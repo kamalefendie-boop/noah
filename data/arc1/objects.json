@@ -1,0 +1,45 @@
+{
+	"_note": "Заглушки. Предметы окружения: клетка (не загораживает), состояния и текущее состояние.",
+	"objects": [
+		{
+			"id": "wine_barrel",
+			"label": "бочка с вином",
+			"cell": [
+				29,
+				21
+			],
+			"states": [
+				"full",
+				"empty",
+				"drugged"
+			],
+			"state": "full"
+		},
+		{
+			"id": "guard_spear",
+			"label": "копьё у шатра",
+			"cell": [
+				29,
+				9
+			],
+			"states": [
+				"ok",
+				"sawn"
+			],
+			"state": "ok"
+		},
+		{
+			"id": "lantern_post",
+			"label": "фонарь у казны",
+			"cell": [
+				34,
+				14
+			],
+			"states": [
+				"lit",
+				"out"
+			],
+			"state": "lit"
+		}
+	]
+}

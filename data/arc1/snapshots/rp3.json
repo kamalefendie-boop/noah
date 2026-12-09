@@ -1,0 +1,228 @@
+{
+	"_note": "Сгенерировано: godot_console --headless -s res://tools/rebuild_snapshots.gd — руками не править.",
+	"arc_outcome": "",
+	"busy_action": "",
+	"busy_until": 0,
+	"combat": {},
+	"counters": {},
+	"dialogue": {},
+	"eavesdrop": false,
+	"errand": {
+		"away": 9,
+		"id": "firewood_d2",
+		"status": "done",
+		"stay": 80
+	},
+	"event_queue": [],
+	"fingerprint": "de522d672604234b09a5ee85e98110a054e26ab180f470e8cb3d2d5abedbb91a",
+	"fired_once": [],
+	"flags": {},
+	"follow": "",
+	"gait": "walk",
+	"ground": [],
+	"hidden": false,
+	"items": {
+		"hands": "firewood",
+		"knives": 4,
+		"pockets": []
+	},
+	"learned": [
+		"barrel_in_kitchen",
+		"sivy_drinks_evenings"
+	],
+	"lies": [],
+	"move_started_step": 17412,
+	"next_cell_step": 17416,
+	"noah": [
+		8,
+		3
+	],
+	"noah_dir": 2,
+	"noah_wounds": 0,
+	"npcs": {
+		"agnes": {
+			"activity": "help",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 7,
+			"entry": 3,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 17316,
+			"next_cell_step": 17320,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 18,
+			"y": 18
+		},
+		"hilda": {
+			"activity": "heal",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 2,
+			"entry": 2,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 10656,
+			"next_cell_step": 10660,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 15,
+			"y": 28
+		},
+		"horst": {
+			"activity": "train",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 7,
+			"entry": 3,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 17324,
+			"next_cell_step": 17328,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 14,
+			"y": 16
+		},
+		"laska": {
+			"activity": "count",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 6,
+			"entry": 2,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 11084,
+			"next_cell_step": 11088,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 33,
+			"y": 17
+		},
+		"shchuka": {
+			"activity": "scout",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 3,
+			"entry": 3,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 17320,
+			"next_cell_step": 17324,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 13,
+			"y": 3
+		},
+		"sivy": {
+			"activity": "train",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 7,
+			"entry": 3,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 17300,
+			"next_cell_step": 17304,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 13,
+			"y": 19
+		},
+		"yon": {
+			"activity": "cook",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 4,
+			"entry": 4,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 18284,
+			"next_cell_step": 18288,
+			"out": "",
+			"path": [],
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 18,
+			"y": 22
+		}
+	},
+	"objects": {
+		"guard_spear": "ok",
+		"lantern_post": "lit",
+		"wine_barrel": "full"
+	},
+	"observations": [],
+	"path": [],
+	"rng_world": {
+		"seed": "101",
+		"state": "7257874260155532883"
+	},
+	"sneak": false,
+	"stashes": {},
+	"step": 20640,
+	"v": 1,
+	"witchcraft": 0
+}

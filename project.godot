@@ -1,0 +1,61 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Noah"
+run/main_scene="res://scenes/camp.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Rng="*res://core/rng.gd"
+WorldState="*res://core/world_state.gd"
+Head="*res://core/head.gd"
+Recorder="*res://core/recorder.gd"
+LoopManager="*res://core/loop_manager.gd"
+Knowledge="*res://core/knowledge.gd"
+Timeline="*res://core/timeline.gd"
+Schedules="*res://core/schedules.gd"
+Perception="*res://core/perception.gd"
+Errands="*res://core/errands.gd"
+Actions="*res://core/actions.gd"
+Combat="*res://core/combat.gd"
+Development="*res://core/development.gd"
+Outcomes="*res://core/outcomes.gd"
+Dialogues="*res://core/dialogues.gd"
+World="*res://core/world.gd"
+Clock="*res://core/clock.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+
+[display]
+
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gut/plugin.cfg")
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://data/arc1/dialogues/sivy.dialogue", "res://data/arc1/dialogues/yon.dialogue")
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+rendering_device/driver.windows="d3d12"

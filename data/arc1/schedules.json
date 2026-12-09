@@ -1,0 +1,283 @@
+{
+	"_note": "Заглушки. Время «dN ЧЧ:ММ», окно [from, to). Записи с условием (if) сильнее обычных; priority — ещё сильнее.",
+	"horst": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d1 23:00",
+			"to": "d2 06:00",
+			"at": "captain_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 06:00",
+			"to": "d2 12:00",
+			"at": "captain_tent",
+			"do": "work"
+		},
+		{
+			"from": "d2 12:00",
+			"to": "d2 19:00",
+			"at": "yard",
+			"do": "train"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "captain_tent",
+			"do": "sleep"
+		}
+	],
+	"sivy": [
+		{
+			"from": "d1 19:00",
+			"to": "d2 01:00",
+			"at": "campfire",
+			"do": "drink"
+		},
+		{
+			"from": "d2 01:00",
+			"to": "d2 06:00",
+			"at": "sivy_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 06:00",
+			"to": "d2 12:00",
+			"at": "sivy_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 12:00",
+			"to": "d2 19:00",
+			"at": "yard",
+			"do": "train"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d3 01:00",
+			"at": "campfire",
+			"do": "drink"
+		},
+		{
+			"from": "d3 01:00",
+			"to": "d3 06:00",
+			"at": "sivy_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d1 21:00",
+			"to": "d2 06:00",
+			"at": "sivy_tent",
+			"do": "sleep",
+			"if": [
+				"state:sivy.drunk>=2"
+			],
+			"priority": 10
+		},
+		{
+			"from": "d2 21:00",
+			"to": "d3 06:00",
+			"at": "sivy_tent",
+			"do": "sleep",
+			"if": [
+				"state:sivy.drunk>=2"
+			],
+			"priority": 10
+		}
+	],
+	"shchuka": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d1 23:00",
+			"to": "d2 06:00",
+			"at": "forest_edge",
+			"do": "watch"
+		},
+		{
+			"from": "d2 06:00",
+			"to": "d2 12:00",
+			"at": "mercs_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 12:00",
+			"to": "d2 19:00",
+			"at": "forest_edge",
+			"do": "scout"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "forest_edge",
+			"do": "watch"
+		}
+	],
+	"laska": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d1 23:00",
+			"to": "d2 07:00",
+			"at": "laska_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 07:00",
+			"to": "d2 19:00",
+			"at": "laska_tent",
+			"do": "count"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "laska_tent",
+			"do": "sleep"
+		}
+	],
+	"agnes": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d1 23:00",
+			"to": "d2 07:00",
+			"at": "agnes_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 07:00",
+			"to": "d2 12:00",
+			"at": "agnes_tent",
+			"do": "sew"
+		},
+		{
+			"from": "d2 12:00",
+			"to": "d2 19:00",
+			"at": "campfire",
+			"do": "help"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"at": "campfire",
+			"do": "dine"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "agnes_tent",
+			"do": "sleep"
+		}
+	],
+	"yon": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 22:00",
+			"at": "campfire",
+			"do": "cook"
+		},
+		{
+			"from": "d1 22:00",
+			"to": "d2 05:00",
+			"at": "kitchen_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 05:00",
+			"to": "d2 12:00",
+			"at": "campfire",
+			"do": "cook"
+		},
+		{
+			"from": "d2 12:00",
+			"to": "d2 14:00",
+			"at": "kitchen_tent",
+			"do": "rest"
+		},
+		{
+			"from": "d2 14:00",
+			"to": "d2 22:00",
+			"at": "campfire",
+			"do": "cook"
+		},
+		{
+			"from": "d2 22:00",
+			"to": "d3 05:00",
+			"at": "kitchen_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d3 05:00",
+			"to": "d3 06:00",
+			"at": "campfire",
+			"do": "cook"
+		}
+	],
+	"hilda": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 22:00",
+			"at": "forest_edge",
+			"do": "herbs"
+		},
+		{
+			"from": "d1 22:00",
+			"to": "d2 07:00",
+			"at": "healer_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 07:00",
+			"to": "d2 19:00",
+			"at": "healer_tent",
+			"do": "heal"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 22:00",
+			"at": "forest_edge",
+			"do": "herbs"
+		},
+		{
+			"from": "d2 22:00",
+			"to": "d3 06:00",
+			"at": "healer_tent",
+			"do": "sleep"
+		}
+	]
+}

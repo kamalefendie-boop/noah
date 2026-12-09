@@ -1,0 +1,45 @@
+{
+	"_note": "Закрытый список причин смерти. Новизна смерти — только по коду причины. heavy: стресс растёт вдвое. Пока только отладочные причины.",
+	"causes": {
+		"debug": {
+			"heavy": false,
+			"label": "отладка"
+		},
+		"debug_heavy": {
+			"heavy": true,
+			"label": "отладка, тяжёлая"
+		},
+		"massacre": {
+			"heavy": true,
+			"label": "резня в лагере (заглушка)"
+		},
+		"hanged": {
+			"heavy": false,
+			"label": "повешен по приказу Хорста"
+		},
+		"beaten_sivy": {
+			"heavy": true,
+			"label": "забит Сивым"
+		},
+		"burned": {
+			"heavy": true,
+			"label": "сожжён как колдун"
+		},
+		"goblin_spear": {
+			"heavy": false,
+			"label": "копьё гоблина"
+		},
+		"goblin_blade": {
+			"heavy": false,
+			"label": "нож гоблина"
+		},
+		"goblin_arrow": {
+			"heavy": false,
+			"label": "стрела гоблина"
+		},
+		"breakdown": {
+			"heavy": false,
+			"label": "срыв"
+		}
+	}
+}

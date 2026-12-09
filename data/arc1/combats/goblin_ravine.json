@@ -1,0 +1,56 @@
+{
+	"_note": "Тренировочный бой (заглушка, раздел 15): разведка из трёх гоблинов в овраге за опушкой. ai: melee / ranged; reach — дальность удара; armor: none / light / plate; cause — причина смерти Ноя от этого бойца. dir — куда боец смотрит в начале (0 = +x, по часовой): разведка сидит лицом вглубь оврага, вошедшего тихо не видит.",
+	"label": "Гоблины в овраге",
+	"zone": "ravine",
+	"round_steps": 16,
+	"units": [
+		{
+			"id": "g_spear",
+			"name": "Гоблин-копейщик",
+			"cell": [
+				3,
+				36
+			],
+			"dir": 4,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 2,
+			"cause": "goblin_spear"
+		},
+		{
+			"id": "g_cutter",
+			"name": "Гоблин-резчик",
+			"cell": [
+				2,
+				34
+			],
+			"dir": 4,
+			"armor": "light",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade"
+		},
+		{
+			"id": "g_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				1,
+				38
+			],
+			"dir": 4,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "ranged",
+			"range": 6,
+			"cause": "goblin_arrow"
+		}
+	],
+	"on_win": [
+		"set:goblins_beaten"
+	],
+	"on_flee": [
+		"event:goblins_drag_someone"
+	]
+}

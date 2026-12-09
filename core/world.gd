@@ -1,0 +1,293 @@
+extends Node
+## Один шаг мира — единственная точка входа логики.
+## step(): применить команды этого шага, продвинуть Ноя, вызвать модули по фиксированному
+## списку, в конце шага — откат, если стоит отметка смерти.
+## Сигнал ticked — только для интерфейса, логика на него не подписывается.
+
+signal ticked
+
+## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
+const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
+## Автосохранение раз в 5 игровых минут.
+const AUTOSAVE_EVERY_STEPS: int = 40
+
+## Команды, пришедшие между шагами. Применяются в начале следующего шага.
+var queue: Array[String] = []
+var grid: AStarGrid2D = AStarGrid2D.new()
+## Ошибки в данных арки, найденные при загрузке. Пусто — данные в порядке.
+var data_errors: Array[String] = []
+
+
+func _ready() -> void:
+	load_arc()
+
+
+func reset() -> void:
+	queue.clear()
+	load_arc()
+
+
+## Прочитать и проверить данные арки: сетка, события, распорядки, начало арки, скрипт пассивного Ноя.
+func load_arc() -> void:
+	ArcData.clear_cache()
+	Rules.clear_cache()
+	_string_cache = {}
+	build_grid()
+	var errors: Array[String] = []
+	Knowledge.load_arc(errors)
+	Timeline.load_arc(errors)
+	Schedules.load_arc(errors)
+	Perception.load_arc(errors)
+	Errands.load_arc(errors)
+	Actions.load_arc(errors)
+	Combat.load_arc(errors)
+	Development.load_arc(errors)
+	Dialogues.load_arc(errors)
+	Outcomes.load_arc(errors)
+	Variants.check_data(errors)
+	_check_start(errors)
+	data_errors = errors
+	for e: String in errors:
+		push_error("Данные арки: " + e)
+
+
+func _check_start(errors: Array[String]) -> void:
+	var start: Dictionary = ArcData.start()
+	if Clock.try_parse_time(str(start.get("time", ""))) < 0:
+		errors.append("start.json: не разобрать time")
+	var noah: Array = start.get("noah", [0, 0])
+	if not is_walkable(Vector2i(int(noah[0]), int(noah[1]))):
+		errors.append("start.json: Ной стоит на занятой клетке")
+	var npcs: Dictionary = start.get("npcs", {})
+	for code: String in ArcData.npc_codes():
+		if not npcs.has(code):
+			errors.append("start.json: нет начальной клетки для «%s»" % code)
+			continue
+		var cell: Array = (npcs[code] as Dictionary).get("cell", [0, 0])
+		if not is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
+			errors.append("start.json: %s стоит на занятой клетке" % code)
+	for c: Variant in ArcData.passive_commands():
+		var cmd: Dictionary = c
+		if Clock.try_parse_time(str(cmd.get("at", ""))) < 0:
+			errors.append("passive.json: не разобрать время «%s»" % cmd.get("at", ""))
+		var text: String = str(cmd.get("cmd", ""))
+		if not (text.begins_with("move:") or text.begins_with("sneak:") or text.begins_with("look:")):
+			errors.append("passive.json: пассивный Ной умеет только move, sneak и look, а не «%s»" % text)
+	for code: Variant in start.get("npcs", {}):
+		if not ArcData.npcs().has(str(code)):
+			errors.append("start.json: нет человека «%s» в npcs.json" % code)
+	var items: Dictionary = start.get("items", {})
+	for it: Variant in items.get("pockets", []):
+		if not ArcData.items().has(str(it)):
+			errors.append("start.json: нет вещи «%s»" % it)
+
+
+## Условия и последствия из кода (диалоги, действия): разобрать один раз и проверять/применять.
+func compile_conditions(list: Array, where: String) -> Array[Dictionary]:
+	var errors: Array[String] = []
+	var out: Array[Dictionary] = Rules.compile_conditions(list, where, errors)
+	for e: String in errors:
+		push_error(e)
+	return out
+
+
+func compile_effects(list: Array, where: String) -> Array[Dictionary]:
+	var errors: Array[String] = []
+	var out: Array[Dictionary] = Rules.compile_effects(list, where, errors)
+	for e: String in errors:
+		push_error(e)
+	return out
+
+
+## Проверить условия: разобранный список или строка языка («fact:x»). Строки кэшируются.
+func check(conds: Variant) -> bool:
+	return Rules.check(_compiled(conds, true))
+
+
+## Применить последствия: разобранный список или строка языка («learn:x»).
+func apply(effects: Variant) -> void:
+	Rules.apply(_compiled(effects, false))
+
+
+var _string_cache: Dictionary = {}
+
+
+func _compiled(v: Variant, is_condition: bool) -> Array[Dictionary]:
+	if v is String:
+		var key: String = ("c:" if is_condition else "e:") + str(v)
+		if not _string_cache.has(key):
+			_string_cache[key] = compile_conditions([v], "строка") if is_condition else compile_effects([v], "строка")
+		return _string_cache[key]
+	var out: Array[Dictionary] = []
+	out.assign(v)
+	return out
+
+
+## Сетка 1 м, та же, что будет в бою. 8 направлений без срезания углов занятых клеток.
+func build_grid() -> void:
+	grid = AStarGrid2D.new()
+	grid.region = Rect2i(Vector2i.ZERO, ArcData.map_size())
+	grid.cell_size = Vector2.ONE
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.jumping_enabled = false
+	grid.update()
+	for c: Vector2i in ArcData.blocked_cells():
+		if grid.is_in_boundsv(c):
+			grid.set_point_solid(c, true)
+
+
+func is_walkable(cell: Vector2i) -> bool:
+	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
+
+
+## Принять команду игрока. Она будет записана и применена в начале следующего шага.
+func submit(cmd: String) -> void:
+	queue.append(cmd)
+
+
+func clear_queue() -> void:
+	queue.clear()
+
+
+func step() -> void:
+	if WorldState.arc_outcome != "":
+		return  # арка закончена, мир стоит
+	var s: int = WorldState.step
+	var pending: Array[String] = queue.duplicate()
+	queue.clear()
+	for cmd: String in pending:
+		Recorder.record(s, cmd)
+		_apply(cmd, s)
+	# Ход Ноя в бою и разговор: время стоит, команды применяются без шага мира.
+	if Combat.is_noah_turn() or Dialogues.is_open():
+		_after_step()
+		return
+	# Модули по фиксированному списку.
+	Timeline.on_step(s)
+	Errands.on_step(s)
+	Schedules.on_step(s)
+	_follow(s)
+	_move_noah(s)
+	Actions.on_step(s)
+	Perception.on_step(s)
+	Combat.on_step(s)
+	Dialogues.on_step(s)
+	WorldState.step = s + 1
+	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
+		Recorder.record_fingerprint(WorldState.step, WorldState.fingerprint())
+	_after_step()
+
+
+func _after_step() -> void:
+	if LoopManager.has_pending_death():
+		LoopManager.resolve_death()
+	elif LoopManager.booted and (Head.dirty or WorldState.step % AUTOSAVE_EVERY_STEPS == 0):
+		LoopManager.save()
+	ticked.emit()
+
+
+## Сколько шагов мира Ной сейчас тратит на клетку.
+func noah_steps_per_cell() -> int:
+	if WorldState.sneak:
+		return int(STEPS_PER_CELL["sneak"])
+	return int(STEPS_PER_CELL[WorldState.gait])
+
+
+# --- команды --------------------------------------------------------------
+# move:x,y        идти;  move:x,y,run — бежать
+# sneak:on|off    красться
+# look:<0–7>      взгляд (направление из WorldState.DIRS; следует за курсором)
+# action:<код>    действие на месте (actions.json или встроенное b:…)
+# deduce:a,b      связать два факта в журнале
+# skill:<код>     выбрать навык из предложенных после смерти
+# say:<static_id> выбор в разговоре; бой — команды Combat (c…)
+# debug_die:<код> умереть (отладка; код — из deaths.json)
+
+func _apply(cmd: String, s: int) -> void:
+	var parts: PackedStringArray = cmd.split(":", true, 1)
+	var verb: String = parts[0]
+	var arg: String = parts[1] if parts.size() > 1 else ""
+	if Combat.handles(verb):
+		Combat.command(verb, arg, s)
+		return
+	if Dialogues.handles(verb):
+		Dialogues.command(verb, arg)
+		return
+	match verb:
+		"move":
+			if WorldState.combat.is_empty():
+				Actions.interrupt()
+				WorldState.hidden = false
+				WorldState.follow = ""
+				_cmd_move(arg, s)
+		"sneak":
+			WorldState.sneak = arg == "on"
+		"look":
+			if arg.is_valid_int():
+				WorldState.noah_dir = posmod(arg.to_int(), 8)
+		"action":
+			Actions.start(arg, s)
+		"skill":
+			Development.choose_skill(arg)
+		"deduce":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() == 2:
+				Knowledge.deduce(p[0], p[1])
+		"debug_die":
+			LoopManager.die(arg)
+		_:
+			push_warning("World: неизвестная команда «%s»" % cmd)
+
+
+## Слежка: держаться в FOLLOW_DISTANCE клеток от человека, путь пересчитывается раз в минуту.
+func _follow(s: int) -> void:
+	if WorldState.follow == "" or not WorldState.combat.is_empty():
+		return
+	if s % Clock.STEPS_PER_MINUTE != 0 and not WorldState.path.is_empty():
+		return
+	var target: Vector2i = WorldState.person_cell(WorldState.follow)
+	if Rules.dist(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
+		return
+	var run: String = ",run" if WorldState.gait == "run" else ""
+	_cmd_move("%d,%d%s" % [target.x, target.y, run], s)
+	# Остановиться за FOLLOW_DISTANCE клеток до цели.
+	while WorldState.path.size() > Actions.FOLLOW_DISTANCE:
+		WorldState.path.remove_at(WorldState.path.size() - 1)
+
+
+func _cmd_move(arg: String, s: int) -> void:
+	var p: PackedStringArray = arg.split(",")
+	if p.size() < 2:
+		return
+	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
+	if not is_walkable(target):
+		return
+	var moving: bool = not WorldState.path.is_empty()
+	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
+	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
+	var found: Array[Vector2i] = grid.get_id_path(start, target)
+	if found.is_empty():
+		return
+	WorldState.gait = "run" if (p.size() > 2 and p[2] == "run") else "walk"
+	var new_path: Array[Vector2i] = []
+	if moving:
+		new_path.append(start)
+	new_path.append_array(found.slice(1))
+	WorldState.path = new_path
+	if not moving and not new_path.is_empty():
+		WorldState.move_started_step = s
+		WorldState.next_cell_step = s + noah_steps_per_cell()
+
+
+func _move_noah(s: int) -> void:
+	if WorldState.path.is_empty() or s < WorldState.next_cell_step:
+		return
+	var next: Vector2i = WorldState.path[0]
+	WorldState.path.remove_at(0)
+	WorldState.noah_x = next.x
+	WorldState.noah_y = next.y
+	if not WorldState.path.is_empty():
+		WorldState.move_started_step = s
+		WorldState.next_cell_step = s + noah_steps_per_cell()

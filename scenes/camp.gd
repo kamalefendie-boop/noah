@@ -1,0 +1,430 @@
+extends Node3D
+## Серый лагерь: вид мира, камера, ввод, интерфейс и отладочные кнопки.
+## Всё здесь — производное от WorldState и Head; ввод уходит в мир только командами.
+##
+## ЛКМ — идти (в бою — шаг или нож в врага), Shift+ЛКМ — бежать, ПКМ по врагу — пригвоздить,
+## Ctrl — красться вкл/выкл, 1–3 — кнопки на месте / ответы, J — журнал, пробел — конец хода
+## в бою, колесо — приближение. Взгляд следует за курсором.
+## Отладка: F3 — подписи и счётчики, F9 — смерть, F10 — тяжёлая смерть, F11 — +1 час,
+## F7 — x1/x5, F12 — новая игра.
+
+const ZOOM_MIN: float = 8.0
+const ZOOM_MAX: float = 32.0
+const CAMERA_DISTANCE: float = 40.0
+
+var _view: WorldView
+var _camera: Camera3D
+var _hud_label: Label
+var _hud: Hud
+var _toast: Label
+var _toast_left: float = 0.0
+var _zoom: float = 16.0
+var _sneak_on: bool = false
+var _fingerprint: String = ""
+var _log: Label
+var _log_lines: Array[String] = []
+var _errors: Label
+var _last_look: int = -1
+## Вид игрока: поручение, солнце (время по наведению), Ной (стадия стресса), подслушанное.
+var _errand_label: Label
+var _sun: Label
+var _noah_face: TextureRect
+var _subtitle: Label
+var _subtitle_left: float = 0.0
+
+
+func _ready() -> void:
+	_setup_environment()
+	_setup_camera()
+	_setup_labels()
+	_hud = Hud.new()
+	add_child(_hud)
+	_hud.command.connect(_submit)
+	_hud.arc_choice.connect(_on_arc_choice)
+	LoopManager.boot()
+	LoopManager.world_restored.connect(_on_world_restored)
+	LoopManager.arc_ended.connect(_on_arc_ended)
+	World.ticked.connect(_on_ticked)
+	Timeline.fired.connect(func(_id: String, label: String) -> void: _log_line(label))
+	Perception.noise_made.connect(func(cell: Vector2i, r: int) -> void:
+		if _view != null:
+			_view.show_noise(cell, r))
+	Perception.overheard.connect(func(who: String, text: String) -> void:
+		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
+		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
+	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
+	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
+	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
+	Combat.combat_log.connect(_log_line)
+	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
+	Development.game_over.connect(func() -> void: _hud.show_game_over())
+	_show_data_errors()
+	_rebuild_view()
+	_on_ticked()
+	if not LoopManager.last_record().is_empty():
+		_hud.show_arc_end(LoopManager.last_record())
+	Clock.running = true
+
+
+func _exit_tree() -> void:
+	Clock.running = false
+
+
+func _process(delta: float) -> void:
+	if _view != null and _view.noah != null:
+		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
+	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
+	Clock.paused = _hud.wants_pause()
+	if _toast_left > 0.0:
+		_toast_left -= delta
+		if _toast_left <= 0.0:
+			_toast.text = ""
+	_hud_label.visible = Hud.debug
+	_log.visible = Hud.debug
+	if Hud.debug:
+		_hud_label.text = _hud_text()
+	if _subtitle_left > 0.0:
+		_subtitle_left -= delta
+		if _subtitle_left <= 0.0:
+			_subtitle.text = ""
+	_update_player_view()
+	_update_look()
+
+
+func _submit(cmd: String) -> void:
+	World.submit(cmd)
+	# В ходе боя и в разговоре время стоит — применить команду сразу.
+	if Combat.is_noah_turn() or Dialogues.is_open() or _hud.wants_pause():
+		World.step()
+
+
+# --- сцена ----------------------------------------------------------------
+
+func _setup_environment() -> void:
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.12, 0.12, 0.13)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.6, 0.6, 0.62)
+	env.ambient_light_energy = 0.6
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55.0, -30.0, 0.0)
+	sun.shadow_enabled = true
+	sun.light_energy = 0.9
+	add_child(sun)
+
+
+## Ортографическая камера под углом сверху, ракурс фиксированный, только приближение.
+func _setup_camera() -> void:
+	_camera = Camera3D.new()
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.size = _zoom
+	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
+	_camera.near = 0.1
+	_camera.far = 200.0
+	add_child(_camera)
+	_camera.make_current()
+
+
+func _setup_labels() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	add_child(layer)
+	_hud_label = _make_label(15)
+	_hud_label.position = Vector2(12, 10)
+	layer.add_child(_hud_label)
+	_toast = _make_label(20)
+	_toast.anchor_left = 0.0
+	_toast.anchor_right = 1.0
+	_toast.anchor_top = 0.62
+	_toast.anchor_bottom = 0.62
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_toast)
+	_log = _make_label(14)
+	_log.anchor_top = 1.0
+	_log.anchor_bottom = 1.0
+	_log.offset_left = 12.0
+	_log.offset_top = -230.0
+	layer.add_child(_log)
+	_errors = _make_label(14)
+	_errors.anchor_left = 1.0
+	_errors.anchor_right = 1.0
+	_errors.offset_left = -620.0
+	_errors.offset_top = 10.0
+	_errors.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_errors.custom_minimum_size = Vector2(600, 0)
+	_errors.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+	layer.add_child(_errors)
+	_errand_label = _make_label(15)
+	_errand_label.position = Vector2(14, 12)
+	_errand_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.75))
+	layer.add_child(_errand_label)
+	_sun = _make_label(34)
+	_sun.anchor_left = 1.0
+	_sun.anchor_right = 1.0
+	_sun.offset_left = -64.0
+	_sun.offset_top = 6.0
+	_sun.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(_sun)
+	_noah_face = TextureRect.new()
+	_noah_face.anchor_top = 1.0
+	_noah_face.anchor_bottom = 1.0
+	_noah_face.offset_left = 14.0
+	_noah_face.offset_top = -150.0
+	_noah_face.offset_right = 114.0
+	_noah_face.offset_bottom = -14.0
+	_noah_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_noah_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	layer.add_child(_noah_face)
+	_subtitle = _make_label(19)
+	_subtitle.anchor_left = 0.15
+	_subtitle.anchor_right = 0.85
+	_subtitle.anchor_top = 1.0
+	_subtitle.anchor_bottom = 1.0
+	_subtitle.offset_top = -150.0
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_subtitle.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
+	layer.add_child(_subtitle)
+
+
+func _make_label(size: int) -> Label:
+	var l: Label = Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	return l
+
+
+## После отката сцена мира пересоздаётся целиком.
+func _rebuild_view() -> void:
+	if _view != null:
+		_view.queue_free()
+	_view = WorldView.new()
+	add_child(_view)
+	_sneak_on = WorldState.sneak
+
+
+func _on_world_restored(info: Dictionary) -> void:
+	_rebuild_view()
+	_on_ticked()
+	_log_lines.clear()
+	_log.text = ""
+	var point: Dictionary = ArcData.point(str(info.get("point", "")))
+	var where: String = "%s, %s" % [Clock.format_step(int(point.get("step", 0))), str(point.get("label", ""))]
+	match str(info.get("reason", "")):
+		"death":
+			var cause: String = str(info.get("cause", ""))
+			var label: String = str(ArcData.death_causes().get(cause, {}).get("label", cause))
+			var novelty: String = "новая смерть" if bool(info.get("new", false)) else "повтор"
+			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
+		"new_game":
+			_show_toast("Новая игра → %s" % where)
+		"next_arc":
+			_show_toast("%s → %s" % [ArcData.arc_title(str(info.get("arc", ""))), where])
+
+
+func _on_ticked() -> void:
+	_fingerprint = WorldState.fingerprint().substr(0, 8)
+	if _view != null:
+		_view.refresh()
+	_hud.refresh()
+
+
+func _log_line(text: String) -> void:
+	_log_lines.append("%s  %s" % [Clock.format_step(WorldState.step), text])
+	while _log_lines.size() > 8:
+		_log_lines.remove_at(0)
+	_log.text = "\n".join(_log_lines)
+
+
+func _on_arc_ended(_outcome: String, record: Dictionary) -> void:
+	_hud.show_arc_end(record)
+
+
+func _on_arc_choice(choice: String) -> void:
+	match choice:
+		"next":
+			_hud.hide_arc_end()
+			LoopManager.next_arc()
+		"new_game":
+			_hud.hide_arc_end()
+			LoopManager.new_game_fresh_seed()
+		"save_path":
+			_toast.text = Paths.save_life_as_path(LoopManager.last_record())
+			_toast_left = 3.0
+
+
+func _show_data_errors() -> void:
+	if World.data_errors.is_empty():
+		_errors.text = ""
+		return
+	var shown: Array[String] = World.data_errors.slice(0, 8)
+	_errors.text = "Ошибки в данных арки (%d):\n%s" % [World.data_errors.size(), "\n".join(shown)]
+
+
+func _show_subtitle(text: String) -> void:
+	_subtitle.text = text
+	_subtitle_left = 4.5
+
+
+## Вид игрока: без чисел. Время — по наведению на солнце, стресс — по лицу Ноя.
+func _update_player_view() -> void:
+	var player: bool = not Hud.debug
+	_errand_label.visible = player
+	_sun.visible = player
+	_noah_face.visible = player and not Dialogues.is_open()
+	if not player:
+		return
+	var e: Dictionary = Errands.current()
+	_errand_label.text = "" if e.is_empty() else "Поручение: %s%s" % [e["text"],
+			{"done": " — сделано", "abandoned": " — брошено"}.get(str(WorldState.errand.get("status", "")), "")]
+	var day: bool = Clock.is_daylight(WorldState.step)
+	_sun.text = "☀" if day else "☾"
+	_sun.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4) if day else Color(0.7, 0.75, 0.9))
+	_sun.tooltip_text = _time_words()
+	var tex: Texture2D = Hud.portrait_texture("noah", str(Development.stage()["id"]))
+	_noah_face.texture = tex
+
+
+## «второй день, к вечеру» — время словами, без часов.
+func _time_words() -> String:
+	var t: Dictionary = Clock.step_to_time(WorldState.step)
+	var days: Array[String] = ["первый", "второй", "третий", "четвёртый", "пятый"]
+	var d: int = clampi(int(t["day"]) - 1, 0, days.size() - 1)
+	var part: String = {"morning": "утро", "noon": "день", "evening": "к вечеру", "night": "ночь", "deep_night": "глухая ночь"}[Clock.day_part(WorldState.step)]
+	return "%s день, %s" % [days[d], part]
+
+
+func _show_toast(text: String) -> void:
+	_toast.text = text
+	_toast_left = 3.5
+
+
+func _hud_text() -> String:
+	var point: Dictionary = ArcData.point(Head.current_point)
+	var mode: String = "крадётся" if WorldState.sneak else ("бег" if WorldState.gait == "run" and not WorldState.path.is_empty() else "ходьба")
+	var e: Dictionary = Errands.current()
+	var errand: String = "—"
+	if not e.is_empty():
+		errand = "%s (%s)" % [e["text"], {"active": "идёт", "done": "сделано", "abandoned": "брошено"}.get(str(WorldState.errand["status"]), "")]
+	var acc: Dictionary = Perception.noah_access()
+	var place: String = {"allowed": "", "suspicious": "  ·  здесь подозрительно", "forbidden": "  ·  сюда нельзя"}.get(str(acc["access"]), "")
+	return "\n".join([
+		"%s   x%d%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else ""],
+		"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
+		"Стадия: %s · бессилие %d · очки навыков %d" % [Development.stage()["label"], Head.helplessness, Head.skill_points],
+		"Поручение: %s" % errand,
+		"Режим: %s%s" % [mode, place],
+		"Мир: %s" % _fingerprint,
+		"",
+		"ЛКМ идти · Shift+ЛКМ бежать · Ctrl красться · 1–3 кнопки · J журнал · колесо — приближение",
+		"F3 вид игрока · F9 смерть · F10 тяжёлая · F11 +1 час · F7 x1/x5 · F12 новая игра",
+	])
+
+
+# --- ввод -----------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if not mb.pressed:
+			return
+		match mb.button_index:
+			MOUSE_BUTTON_LEFT:
+				if _hud.minigame.visible:
+					_hud.stop_minigame()
+				elif not _hud.is_modal():
+					_click(mb.position, mb.shift_pressed, "body")
+			MOUSE_BUTTON_RIGHT:
+				if not _hud.is_modal():
+					_click(mb.position, false, "leg")
+			MOUSE_BUTTON_WHEEL_UP:
+				_zoom = maxf(ZOOM_MIN, _zoom - 1.5)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_zoom = minf(ZOOM_MAX, _zoom + 1.5)
+	elif event is InputEventKey:
+		var key: InputEventKey = event
+		if not key.pressed or key.echo:
+			return
+		if _hud.is_game_over():
+			if key.keycode == KEY_ENTER:
+				_hud.clear_game_over()
+				LoopManager.new_game_fresh_seed()
+			return
+		match key.keycode:
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				var i: int = int(key.keycode - KEY_1)
+				if Dialogues.is_open():
+					_hud.say_option(i)
+				elif not _hud.is_modal():
+					_hud.press_button(i)
+			KEY_J:
+				_hud.toggle_journal()
+			KEY_F3:
+				Hud.debug = not Hud.debug
+				_on_ticked()
+			KEY_SPACE:
+				if _hud.minigame.visible:
+					_hud.stop_minigame()
+				elif Combat.is_noah_turn():
+					_submit("cend")
+			KEY_CTRL:
+				_sneak_on = not _sneak_on
+				_submit("sneak:on" if _sneak_on else "sneak:off")
+			KEY_F9:
+				_submit("debug_die:debug")
+			KEY_F10:
+				_submit("debug_die:debug_heavy")
+			KEY_F11:
+				Clock.advance(Clock.STEPS_PER_HOUR)
+			KEY_F7:
+				Clock.speed = 5 if Clock.speed == 1 else 1
+			KEY_F12:
+				LoopManager.new_game_fresh_seed()
+
+
+func _cell_under(screen_pos: Vector2) -> Vector2i:
+	var origin: Vector3 = _camera.project_ray_origin(screen_pos)
+	var dir: Vector3 = _camera.project_ray_normal(screen_pos)
+	if absf(dir.y) < 0.0001:
+		return Vector2i(-1, -1)
+	var hit: Vector3 = origin + dir * (-origin.y / dir.y)
+	return Vector2i(floori(hit.x), floori(hit.z))
+
+
+## Клик по земле -> клетка -> команда. В бою: враг — нож (вплотную — удар), клетка — шаг.
+func _click(screen_pos: Vector2, run: bool, part: String) -> void:
+	var cell: Vector2i = _cell_under(screen_pos)
+	if Combat.is_noah_turn():
+		for uid: Variant in WorldState.combat["units"]:
+			var u: Dictionary = WorldState.combat["units"][uid]
+			if str(u["out"]) == "" and Vector2i(int(u["x"]), int(u["y"])) == cell:
+				if part == "body" and Combat.can_stab(str(uid)):
+					_submit("cstab:" + str(uid))
+				elif Combat.can_throw(str(uid)):
+					_hud.throw_at(str(uid), part)
+				return
+		_submit("cmove:%d,%d" % [cell.x, cell.y])
+		return
+	if part != "body" or not World.is_walkable(cell):
+		return
+	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
+
+
+## Взгляд следует за курсором: команда look — только когда направление сменилось.
+func _update_look() -> void:
+	if _hud.is_modal() or _view == null:
+		return
+	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
+	if cell == Vector2i(-1, -1) or cell == WorldState.noah_cell():
+		return
+	var v: Vector2i = cell - WorldState.noah_cell()
+	var d: int = posmod(roundi(atan2(float(v.y), float(v.x)) / (PI / 4.0)), 8)
+	if d != WorldState.noah_dir and d != _last_look:
+		_last_look = d
+		_submit("look:%d" % d)
+	elif d == WorldState.noah_dir:
+		_last_look = -1

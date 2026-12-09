@@ -1,0 +1,28 @@
+# Йон у кухни (заглушка; сюжет будет переписан)
+# who: yon
+# label: Поговорить
+using World
+
+~ start
+Йон: Чего встал? Котлы сами себя не отдраят.
+- Сивый опять пьёт? [if check("fact:sivy_drinks_evenings") /] [#fact, #uses=sivy_drinks_evenings, #lie=agnes|hilda] [ID:yon_ask_sivy] => sivy
+- Ночью у опушки кто-то ходит. Собаки лают. [if check("fact:dogs_bark_at_night") /] [#fact, #risky, #uses=dogs_bark_at_night, #lie=shchuka] [ID:yon_ask_dogs] => dogs
+- Ночью на лагерь нападут. Я знаю. [#risky] [ID:yon_warn]
+	do apply("set:camp_warned")
+	=> warned
+- Иду, иду. [ID:yon_bye] => END
+
+~ sivy
+Йон: Пьёт. И бочку мою трогать не смей, понял?
+- Понял. [ID:yon_sivy_ok]
+	do apply("learn:barrel_in_kitchen")
+	=> END
+
+~ dogs
+Йон: Собаки… Щука говорит — лисы. Не твоё дело.
+- Не моё. [ID:yon_dogs_ok] => END
+
+~ warned
+Йон: Нападут, говоришь… [#mood=wary]
+Йон: Ладно. Скажу Хорсту. Но если врёшь — шкуру спущу.
+=> END

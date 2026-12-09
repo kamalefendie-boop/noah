@@ -1,0 +1,217 @@
+{
+	"_note": "Заглушки. verb — глагол (должен быть открыт); target — npc:код / object:код / zone:код; requires — условия; effects — последствия; duration — минуты (пока идёт, Ной занят); noise — радиус шума в клетках; suspicious_to — кому подозрительно (если видит — поимка); lead / errand — для порядка кнопок.",
+	"actions": [
+		{
+			"id": "take_wine",
+			"verb": "steal",
+			"label": "Отлить вина в кувшин",
+			"target": "object:wine_barrel",
+			"requires": [
+				"!object:wine_barrel==empty",
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 1,
+			"noise": 1,
+			"suspicious_to": [
+				"yon",
+				"horst"
+			]
+		},
+		{
+			"id": "pour_wine_sivy",
+			"verb": "use_item",
+			"label": "Подлить Сивому вина",
+			"target": "npc:sivy",
+			"requires": [
+				"item:wine_jug",
+				"at:sivy,campfire"
+			],
+			"effects": [
+				"item_take:wine_jug",
+				"state:sivy.drunk+1"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"lead": "why_sivy_drinks"
+		},
+		{
+			"id": "steal_herbs",
+			"verb": "steal",
+			"label": "Стащить сонной травы",
+			"target": "zone:healer_tent",
+			"requires": [
+				"!item:sleep_herbs"
+			],
+			"effects": [
+				"item_give:sleep_herbs"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"hilda",
+				"agnes"
+			]
+		},
+		{
+			"id": "drug_barrel",
+			"verb": "sabotage",
+			"label": "Подсыпать траву в бочку",
+			"target": "object:wine_barrel",
+			"requires": [
+				"item:sleep_herbs",
+				"object:wine_barrel==full"
+			],
+			"effects": [
+				"item_take:sleep_herbs",
+				"object:wine_barrel=drugged"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			]
+		},
+		{
+			"id": "saw_spear",
+			"verb": "sabotage",
+			"label": "Подпилить копьё",
+			"target": "object:guard_spear",
+			"requires": [
+				"item:file",
+				"object:guard_spear==ok"
+			],
+			"effects": [
+				"object:guard_spear=sawn"
+			],
+			"duration": 5,
+			"noise": 2,
+			"suspicious_to": [
+				"horst",
+				"sivy",
+				"shchuka",
+				"laska"
+			]
+		},
+		{
+			"id": "douse_lantern",
+			"verb": "sabotage",
+			"label": "Задуть фонарь",
+			"target": "object:lantern_post",
+			"requires": [
+				"object:lantern_post==lit"
+			],
+			"effects": [
+				"object:lantern_post=out"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"laska",
+				"horst"
+			]
+		},
+		{
+			"id": "plant_coins",
+			"verb": "plant",
+			"label": "Подбросить монеты Сивому",
+			"target": "zone:sivy_tent",
+			"requires": [
+				"item:coins"
+			],
+			"effects": [
+				"item_take:coins",
+				"set:coins_planted"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"sivy"
+			]
+		},
+		{
+			"id": "steal_coins",
+			"verb": "steal",
+			"label": "Стянуть монеты из казны",
+			"target": "zone:laska_tent",
+			"requires": [
+				"!item:coins"
+			],
+			"effects": [
+				"item_give:coins"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"laska",
+				"horst"
+			]
+		},
+		{
+			"id": "find_file",
+			"verb": "errand",
+			"label": "Взять напильник у кухни",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"!item:file"
+			],
+			"effects": [
+				"item_give:file"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "pick_stone",
+			"verb": "errand",
+			"label": "Подобрать камень",
+			"target": "zone:yard",
+			"requires": [
+				"!item:stone"
+			],
+			"effects": [
+				"item_give:stone"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "look_woodpile",
+			"verb": "errand",
+			"label": "Осмотреть поленницу",
+			"target": "zone:woodpile",
+			"requires": [
+				"!fact:woodpile_hideout"
+			],
+			"effects": [
+				"learn:woodpile_hideout"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"lead": "where_to_hide"
+		},
+		{
+			"id": "ring_alarm",
+			"verb": "distract",
+			"label": "Ударить в котёл",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"any:daypart:night|daypart:deep_night"
+			],
+			"effects": [
+				"set:camp_warned"
+			],
+			"duration": 1,
+			"noise": 7,
+			"suspicious_to": []
+		}
+	]
+}

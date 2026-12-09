@@ -1,0 +1,265 @@
+{
+	"_note": "Заглушки. at — время срабатывания; when — реактивное событие (проверяется каждый шаг, срабатывает один раз за жизнь); без at и when — только через event:/event_in:. lines — реплики, которые Ной может подслушать: {who, text (обрывки через «|»), fact}.",
+	"events": [
+		{
+			"id": "sivy_drink_1_d1",
+			"at": "d1 20:30",
+			"label": "Сивый пьёт у костра",
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_drink_2_d1",
+			"at": "d1 22:00",
+			"label": "Сивый напился",
+			"if": [
+				"state:sivy.drunk>=1"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_sober_d2",
+			"at": "d2 11:00",
+			"label": "Сивый протрезвел",
+			"then": [
+				"state:sivy.drunk=0"
+			]
+		},
+		{
+			"id": "horst_temper_d2",
+			"at": "d2 16:00",
+			"label": "Хорст не в духе",
+			"then": [
+				"state:horst.mood=angry",
+				"event_in:60,horst_calm"
+			]
+		},
+		{
+			"id": "horst_calm",
+			"label": "Хорст остыл",
+			"then": [
+				"state:horst.mood=calm"
+			]
+		},
+		{
+			"id": "sivy_drink_1_d2",
+			"at": "d2 20:30",
+			"label": "Сивый пьёт у костра",
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_drink_2_d2",
+			"at": "d2 22:00",
+			"label": "Сивый напился",
+			"if": [
+				"state:sivy.drunk>=1"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "dogs_bark_d3",
+			"at": "d3 01:30",
+			"label": "Собаки лают у опушки",
+			"then": [
+				"state:shchuka.alert=1"
+			]
+		},
+		{
+			"id": "crisis",
+			"at": "d3 02:00",
+			"label": "Нападение на лагерь (заглушка)",
+			"if": [
+				"any:object:lantern_post==out|flag:signal_missed|flag:crisis_averted"
+			],
+			"then": [
+				"event:arc_resolve"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:camp_warned"
+					],
+					"then": [
+						"out:sivy=dead",
+						"arc_end:ambush"
+					]
+				}
+			],
+			"else": [
+				"set:massacre",
+				"die:massacre"
+			]
+		},
+		{
+			"id": "arc_resolve",
+			"label": "Ночь прошла спокойно",
+			"then": [
+				"arc_end:averted"
+			]
+		},
+		{
+			"id": "yon_gossip_d1",
+			"at": "d1 20:00",
+			"label": "Йон болтает у костра",
+			"if": [
+				"at:yon,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "yon_gossip_1",
+					"who": "yon",
+					"text": "Сивый опять к бочке присосётся.|А Хорст ему голову оторвёт.",
+					"fact": "sivy_drinks_evenings"
+				}
+			]
+		},
+		{
+			"id": "horst_flogs",
+			"label": "Хорст порет Ноя",
+			"then": [
+				"count:camp_suspicion+1"
+			]
+		},
+		{
+			"id": "sivy_beats",
+			"label": "Сивый избивает Ноя",
+			"then": [
+				"count:camp_suspicion+1"
+			]
+		},
+		{
+			"id": "shchuka_covers",
+			"label": "Щука прикрывает Ноя",
+			"then": []
+		},
+		{
+			"id": "shchuka_tells_horst",
+			"label": "Щука доносит Хорсту",
+			"then": [
+				"state:horst.suspicion+1"
+			]
+		},
+		{
+			"id": "laska_tells_horst",
+			"label": "Ласка жалуется Хорсту",
+			"then": [
+				"state:horst.suspicion+1"
+			]
+		},
+		{
+			"id": "agnes_screams",
+			"label": "Агнес поднимает крик",
+			"then": [
+				"count:camp_suspicion+1"
+			]
+		},
+		{
+			"id": "yon_slaps",
+			"label": "Йон отвешивает подзатыльник",
+			"then": []
+		},
+		{
+			"id": "hilda_scolds",
+			"label": "Хильда ругает Ноя",
+			"then": []
+		},
+		{
+			"id": "errand_abandoned",
+			"label": "Ноя хватились: поручение брошено",
+			"then": [
+				"state:yon.suspicion+1",
+				"event:yon_slaps"
+			]
+		},
+		{
+			"id": "barrel_drugged_sleep",
+			"label": "Сивый уснул от сонного вина",
+			"when": [
+				"object:wine_barrel==drugged",
+				"state:sivy.drunk>=1"
+			],
+			"then": [
+				"state:sivy.drunk=2"
+			]
+		},
+		{
+			"id": "witch_pyre",
+			"label": "Ноя тащат на костёр",
+			"when": [
+				"count:witchcraft>=3"
+			],
+			"then": [
+				"die:burned"
+			]
+		},
+		{
+			"id": "ravine_ambush",
+			"label": "Гоблины в овраге!",
+			"when": [
+				"at:noah,ravine",
+				"verb:fight"
+			],
+			"then": [
+				"start_combat:goblin_ravine"
+			]
+		},
+		{
+			"id": "ravine_death",
+			"label": "Из оврага прилетела стрела",
+			"when": [
+				"at:noah,ravine",
+				"!verb:fight"
+			],
+			"then": [
+				"die:goblin_arrow"
+			]
+		},
+		{
+			"id": "goblins_drag_someone",
+			"label": "Гоблины кого-то утащили",
+			"then": []
+		},
+		{
+			"id": "sivy_horst_brawl_d2",
+			"at": "d2 21:30",
+			"label": "Драка у костра",
+			"if": [
+				"state:sivy.drunk>=2",
+				"state:horst.mood==angry"
+			],
+			"then": [
+				"start_brawl:sivy,horst"
+			]
+		},
+		{
+			"id": "signal_drink",
+			"at": "d3 00:30",
+			"label": "Сигнальщик пьёт вино из бочки (заглушка)",
+			"if": [
+				"object:wine_barrel==drugged"
+			],
+			"then": [
+				"set:signal_missed"
+			]
+		},
+		{
+			"id": "watch_setup",
+			"at": "d1 21:00",
+			"label": "Часовые с вечера (вариант мира, заглушка)",
+			"if": [
+				"variant:watch_mood==drunk"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		}
+	]
+}

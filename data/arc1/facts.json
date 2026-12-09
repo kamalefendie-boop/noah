@@ -1,0 +1,65 @@
+{
+	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби.",
+	"facts": [
+		{
+			"id": "sivy_drinks_evenings",
+			"text": "Сивый каждый вечер пьёт у костра, а Хорсту это не нравится.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:yon_gossip_d1",
+					"at": "d1 20:00",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "horst_temper",
+			"text": "После полудня Хорст бывает зол и срывается на всех.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:horst_temper_d2",
+					"at": "d2 16:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "dogs_bark_at_night",
+			"text": "Ночью собаки лают у опушки — там кто-то ходит.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:dogs_d3",
+					"at": "d3 01:30",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "barrel_in_kitchen",
+			"text": "Бочка с вином стоит у кухни, Йон за ней следит.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:barrel",
+					"at": "d1 19:00",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "woodpile_hideout",
+			"text": "За поленницей можно спрятаться и спрятать вещь.",
+			"category": "word",
+			"sources": [
+				{
+					"id": "see:woodpile",
+					"at": "d1 19:00",
+					"passive": false
+				}
+			]
+		}
+	]
+}

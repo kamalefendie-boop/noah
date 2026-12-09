@@ -1,0 +1,148 @@
+extends Node
+## События по расписанию и отложенные события (разделы 7 и 12).
+## Событие с «at» срабатывает ровно на своём шаге; без «at» — только через event: и event_in:.
+## Реактивные события (по состоянию мира) появятся на шаге 5.
+
+## Для интерфейса (журнал событий в углу). Логика на него не подписывается.
+signal fired(id: String, label: String)
+
+## Защита от бесконечной цепочки event:a -> event:b -> event:a.
+const MAX_CHAIN: int = 32
+
+## Код -> {id, label, at, when, if, then, else_if [{if, then}], else, lines}
+var events: Dictionary = {}
+## Шаг -> коды событий с этим «at», по коду.
+var by_step: Dictionary = {}
+## Реактивные события (when), по коду.
+var reactive: Array[String] = []
+var _depth: int = 0
+
+
+func load_arc(errors: Array[String]) -> void:
+	events = {}
+	by_step = {}
+	reactive = []
+	for raw: Variant in ArcData.events():
+		if not raw is Dictionary:
+			errors.append("events.json: событие должно быть объектом")
+			continue
+		var e: Dictionary = raw
+		var id: String = str(e.get("id", ""))
+		var where: String = "events.json: %s" % id
+		if id.is_empty():
+			errors.append("events.json: событие без id")
+			continue
+		if events.has(id):
+			errors.append("%s — id повторяется" % where)
+			continue
+		var at: int = -1
+		if e.has("at"):
+			at = Clock.try_parse_time(str(e["at"]))
+			if at < 0:
+				errors.append("%s — не разобрать время «%s»" % [where, e["at"]])
+		var else_if: Array = []
+		for b: Variant in e.get("else_if", []):
+			var branch: Dictionary = b
+			else_if.append({
+				"if": Rules.compile_conditions(branch.get("if"), where + " else_if", errors),
+				"then": Rules.compile_effects(branch.get("then"), where + " else_if", errors),
+			})
+		var lines: Array = []
+		for l: Variant in e.get("lines", []):
+			var ld: Dictionary = l
+			if not ArcData.npcs().has(str(ld.get("who", ""))):
+				errors.append("%s — реплика: нет человека «%s»" % [where, ld.get("who", "")])
+				continue
+			if str(ld.get("fact", "")) != "" and not (Rules.ctx()["facts"] as Dictionary).has(str(ld["fact"])):
+				errors.append("%s — реплика: нет факта «%s»" % [where, ld["fact"]])
+				continue
+			lines.append({"id": str(ld.get("id", id + "_" + str(lines.size()))), "who": str(ld["who"]),
+					"text": str(ld.get("text", "")), "fact": str(ld.get("fact", ""))})
+		var when: Array[Dictionary] = []
+		if e.has("when"):
+			when = Rules.compile_conditions(e.get("when"), where + " when", errors)
+			if when.is_empty():
+				errors.append("%s — when не может быть пустым" % where)
+			else:
+				reactive.append(id)
+		events[id] = {
+			"id": id,
+			"label": str(e.get("label", id)),
+			"at": at,
+			"when": when,
+			"lines": lines,
+			"if": Rules.compile_conditions(e.get("if"), where, errors),
+			"then": Rules.compile_effects(e.get("then"), where, errors),
+			"else_if": else_if,
+			"else": Rules.compile_effects(e.get("else"), where + " else", errors),
+		}
+		if at >= 0:
+			if not by_step.has(at):
+				by_step[at] = []
+			(by_step[at] as Array).append(id)
+	for key: Variant in by_step:
+		(by_step[key] as Array).sort()
+	reactive.sort()
+
+
+## Вызывается из World.step() в фиксированном порядке модулей.
+func on_step(s: int) -> void:
+	for id: Variant in by_step.get(s, []):
+		fire(str(id))
+	# Реактивные: по состоянию мира, один раз за жизнь, в порядке кода.
+	for id: String in reactive:
+		if not WorldState.fired_once.has(id) and Rules.check(events[id]["when"]):
+			WorldState.fired_once.append(id)
+			fire(id)
+	if WorldState.event_queue.is_empty():
+		return
+	var due: Array = []
+	var rest: Array = []
+	for q: Variant in WorldState.event_queue:
+		var entry: Array = q
+		if int(entry[0]) <= s:
+			due.append(entry)
+		else:
+			rest.append(entry)
+	if due.is_empty():
+		return
+	WorldState.event_queue = rest
+	for q: Variant in due:
+		fire(str((q as Array)[1]))
+
+
+## Сработать сейчас: первая подходящая ветка — if/then, else_if по порядку, иначе else.
+func fire(id: String) -> void:
+	if not events.has(id):
+		push_error("Timeline: нет события «%s»" % id)
+		return
+	if _depth >= MAX_CHAIN:
+		push_error("Timeline: слишком длинная цепочка событий на «%s»" % id)
+		return
+	_depth += 1
+	var e: Dictionary = events[id]
+	var branch: Array[Dictionary] = []
+	var main: bool = Rules.check(e["if"])
+	if main:
+		branch = e["then"]
+	else:
+		var matched: bool = false
+		for b: Variant in e["else_if"]:
+			var br: Dictionary = b
+			if Rules.check(br["if"]):
+				branch = br["then"]
+				matched = true
+				break
+		if not matched:
+			branch = e["else"]
+	Rules.apply(branch)
+	_depth -= 1
+	if main and not (e["lines"] as Array).is_empty():
+		Perception.overhear(e["lines"])
+	if not branch.is_empty() or (main and not (e["lines"] as Array).is_empty()):
+		fired.emit(id, str(e["label"]))
+
+
+## Поставить событие в очередь мира (event_in). Очередь откатывается вместе с миром.
+func schedule(id: String, at_step: int) -> void:
+	WorldState.event_queue.append([at_step, id])

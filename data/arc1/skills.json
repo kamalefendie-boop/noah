@@ -1,0 +1,87 @@
+{
+	"_note": "Навыки (раздел 16): три ступени, каждая — новый приём. offered_on — после каких смертей предлагается; requires — учитель (факт).",
+	"skills": {
+		"throwing": {
+			"name": "Метание",
+			"ranks": [
+				"бросок из укрытия",
+				"в щель доспеха",
+				"два ножа за действие"
+			],
+			"offered_on": [
+				"death:goblin_spear",
+				"death:goblin_blade",
+				"death:goblin_arrow"
+			],
+			"requires": []
+		},
+		"knife_close": {
+			"name": "Нож вблизи",
+			"ranks": [
+				"добить лежащего",
+				"удар по тому, кто не видит",
+				"вырваться из захвата"
+			],
+			"offered_on": [
+				"death:goblin_blade",
+				"death:beaten_sivy"
+			],
+			"requires": []
+		},
+		"stealth": {
+			"name": "Скрытность",
+			"ranks": [
+				"тише шаги",
+				"дольше в тени",
+				"мимо спящих"
+			],
+			"offered_on": [
+				"death:hanged",
+				"death:beaten_sivy",
+				"death:goblin_arrow"
+			],
+			"requires": []
+		},
+		"sleight": {
+			"name": "Ловкость рук",
+			"ranks": [
+				"кража без звука",
+				"подбросить на ходу",
+				"спрятать нож при обыске"
+			],
+			"offered_on": [
+				"death:hanged"
+			],
+			"requires": []
+		},
+		"cooking": {
+			"name": "Кухня",
+			"ranks": [
+				"подмешать травы",
+				"снотворная похлёбка",
+				"похлёбка «живот крутит»"
+			],
+			"offered_on": [
+				"death:massacre"
+			],
+			"requires": [
+				"fact:barrel_in_kitchen"
+			]
+		},
+		"herbs_wounds": {
+			"name": "Травы и раны",
+			"ranks": [
+				"остановить кровь",
+				"снотворное",
+				"читать раны как улики"
+			],
+			"offered_on": [
+				"death:massacre",
+				"death:goblin_spear"
+			],
+			"requires": [
+				"fact:sivy_drinks_evenings"
+			]
+		}
+	}
+}

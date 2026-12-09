@@ -1,0 +1,25 @@
+{
+	"_note": "Какие глаголы открываются в какой жизни (раздел 14). errand и talk открыты всегда.",
+	"always": [
+		"errand",
+		"talk"
+	],
+	"by_life": {
+		"2": [
+			"hide",
+			"eavesdrop",
+			"follow"
+		],
+		"3": [
+			"fight",
+			"knives"
+		],
+		"4": [
+			"steal",
+			"plant",
+			"sabotage",
+			"distract",
+			"use_item"
+		]
+	}
+}

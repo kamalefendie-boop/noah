@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cqmbddjdqmn7b"
+path="res://.godot/imported/sivy.dialogue-7b75a9d6ecb4dcadfbb76a84e24d2294.tres"
+
+[deps]
+
+source_file="res://data/arc1/dialogues/sivy.dialogue"
+dest_files=["res://.godot/imported/sivy.dialogue-7b75a9d6ecb4dcadfbb76a84e24d2294.tres"]
+
+[params]
+
+defaults=true

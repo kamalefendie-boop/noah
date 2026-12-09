@@ -1,0 +1,122 @@
+{
+	"_note": "Заглушки. Поручения Йона по частям дня. target — зона, где делается дело; stay — сколько минут там пробыть; zones — пропуск (там Ной не подозрителен); item — что даётся в руки. Бросил (вне пропуска дольше 20 минут) — on_abandon.",
+	"abandon_minutes": 20,
+	"errands": [
+		{
+			"id": "dinner_d1",
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"giver": "yon",
+			"text": "Подать ужин, отнести капитану",
+			"target": "captain_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"captain_tent",
+				"kitchen_tent"
+			],
+			"stay": 2,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray"
+		},
+		{
+			"id": "pots_d1",
+			"from": "d1 23:00",
+			"to": "d2 02:00",
+			"giver": "yon",
+			"text": "Отдраить котлы",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"kitchen_tent",
+				"campfire"
+			],
+			"stay": 20,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			]
+		},
+		{
+			"id": "water_d2",
+			"from": "d2 06:00",
+			"to": "d2 12:00",
+			"giver": "yon",
+			"text": "Принести воды с брода",
+			"target": "ford",
+			"zones": [
+				"camp",
+				"ford",
+				"kitchen_tent",
+				"campfire"
+			],
+			"stay": 3,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "bucket"
+		},
+		{
+			"id": "firewood_d2",
+			"from": "d2 12:00",
+			"to": "d2 19:00",
+			"giver": "yon",
+			"text": "Набрать хвороста на опушке",
+			"target": "forest_edge",
+			"zones": [
+				"camp",
+				"forest_edge",
+				"kitchen_tent",
+				"campfire"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "firewood"
+		},
+		{
+			"id": "dinner_d2",
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"giver": "yon",
+			"text": "Подать ужин, отнести капитану",
+			"target": "captain_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"captain_tent",
+				"kitchen_tent"
+			],
+			"stay": 2,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray"
+		},
+		{
+			"id": "pots_d2",
+			"from": "d2 23:00",
+			"to": "d3 02:00",
+			"giver": "yon",
+			"text": "Отдраить котлы",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"kitchen_tent",
+				"campfire"
+			],
+			"stay": 20,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			]
+		}
+	]
+}

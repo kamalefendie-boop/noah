@@ -1,0 +1,237 @@
+extends Node
+## Смерть, выбор точки возврата, откат мира, сохранение.
+## die() только ставит отметку; откат — в конце шага (World.step вызывает resolve_death).
+
+## Мир заменён снимком (смерть или новая игра). Сцена мира пересоздаётся целиком.
+signal world_restored(info: Dictionary)
+## Арка закончилась (arc_end:<исход>): record — запись летописи (Outcomes.compose).
+signal arc_ended(outcome: String, record: Dictionary)
+
+const SAVE_VERSION: int = 4  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
+const DEFAULT_SAVE_PATH: String = "user://save.json"
+
+var save_path: String = DEFAULT_SAVE_PATH
+## Игра запущена из сцены (не из тестов): включены автосохранение и сохранение при выходе.
+var booted: bool = false
+var _pending_death: String = ""
+var _death_step: int = 0
+
+
+func reset(test_save_path: String) -> void:
+	save_path = test_save_path
+	booted = false
+	_pending_death = ""
+	_death_step = 0
+
+
+## Запуск из сцены: продолжить сохранение или начать новую игру.
+func boot() -> void:
+	booted = true
+	var data: Dictionary = SaveFile.read(save_path)
+	if data.is_empty() or not load_save_data(data):
+		new_game(_fresh_seed())
+
+
+## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
+## копия памяти дара ложится в голову и внутри прохождения не меняется.
+func new_game(head_seed: int) -> void:
+	if ArcData.arc_id() != ArcData.first_arc_id():
+		ArcData.use_arc(ArcData.first_arc_id())
+		World.load_arc()
+	var first: String = ArcData.first_point_id()
+	Head.new_game(head_seed, first)
+	Head.variants = Variants.choose(head_seed)
+	Head.gift = Outcomes.gift_entries()
+	Outcomes.note_new_playthrough()
+	Snapshots.prepare(Head.variants)
+	WorldState.restore(Snapshots.for_point(first))
+	Recorder.start_life()
+	World.clear_queue()
+	Knowledge.update_leads()
+	_pending_death = ""
+	save()
+	world_restored.emit({"reason": "new_game", "point": first})
+
+
+func new_game_fresh_seed() -> void:
+	new_game(_fresh_seed())
+
+
+# --- смерть ---------------------------------------------------------------
+
+func die(cause: String) -> void:
+	if _pending_death != "":
+		return  # в одном шаге считается первая смерть
+	if not ArcData.has_death_cause(cause):
+		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
+	_pending_death = cause
+	_death_step = WorldState.step
+
+
+func has_pending_death() -> bool:
+	return _pending_death != ""
+
+
+## Вся смерть одним куском, в конце шага.
+func resolve_death() -> void:
+	var cause: String = _pending_death
+	_pending_death = ""
+	var from_point: String = Head.current_point
+	var cell: Vector2i = WorldState.noah_cell()
+
+	# Запись жизни — в голову, как запись для точки, с которой жизнь началась.
+	Head.recordings[from_point] = Recorder.to_dict()
+
+	# Новизна — только по коду причины.
+	var is_new: bool = not Head.has_died_of(cause)
+	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
+	if is_new:
+		Head.skill_points += 1
+	Head.stress += 2 if ArcData.is_heavy_death(cause) else 1
+	if not is_new and not learned_new_facts:
+		Head.helplessness += 1
+
+	if Head.streak_point == from_point:
+		Head.streak_count += 1
+	else:
+		Head.streak_point = from_point
+		Head.streak_count = 1
+
+	Head.life += 1
+	Head.total_lives += 1
+	Head.unlock_verbs()
+	var to_point: String = ReturnRules.choose(ArcData.return_points(), _death_step, Head.life,
+			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head)
+	Head.deaths.append({
+		"cause": cause,
+		"step": _death_step,
+		"x": cell.x,
+		"y": cell.y,
+		"from": from_point,
+		"to": to_point,
+		"new": is_new,
+		"arc": Head.arc,
+	})
+	Head.current_point = to_point
+	Head.facts_at_life_start = Head.facts.size()
+
+	# Мир — снимок точки возврата. Очередь ввода сбрасывается.
+	WorldState.restore(Snapshots.for_point(to_point))
+	World.clear_queue()
+	Recorder.start_life()
+	Knowledge.update_leads()
+	Head.dirty = false
+
+	# Навыки, порча памяти, срыв, конец игры.
+	Development.on_death(cause, is_new)
+
+	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
+	if Development.simulating:
+		return
+	if not (Head.cracked and Head.stress >= Development.limit):
+		save()
+	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "point": to_point})
+
+
+## Конец арки: исход закрепляется, мир дальше не шагает. Итог (эпилог по условиям, наследие)
+## ложится в летопись головы, исход — в память дара. Пассивный прогон и расчёт срыва
+## ничего не закрепляют.
+func arc_end(outcome: String) -> void:
+	if WorldState.arc_outcome != "":
+		return
+	WorldState.arc_outcome = outcome
+	if SnapshotBuilder.building or Development.simulating:
+		return
+	var record: Dictionary = Outcomes.compose(outcome)
+	Head.chronicle.append(record)
+	for e: Variant in record["legacy"]:
+		if not Head.legacy.has(str(e)):
+			Head.legacy.append(str(e))
+	Outcomes.remember(Head.arc, outcome)
+	Head.dirty = true
+	if booted:
+		save()
+	arc_ended.emit(outcome, record)
+
+
+## Итог закрытой арки (последняя запись летописи) или {} — арка ещё идёт.
+func last_record() -> Dictionary:
+	if WorldState.arc_outcome == "" or Head.chronicle.is_empty():
+		return {}
+	return Head.chronicle[Head.chronicle.size() - 1]
+
+
+func has_next_arc() -> bool:
+	return ArcData.next_arc_id() != ""
+
+
+## После итога — следующая арка с её первой точки. Голова остаётся (навыки, глаголы, стресс,
+## трещина, смерти), знания закрытой арки уходят в летопись, номер жизни начинается заново.
+func next_arc() -> bool:
+	var next: String = ArcData.next_arc_id()
+	if WorldState.arc_outcome == "" or next.is_empty():
+		return false
+	Head.archive_arc(int(ArcData.stress_data().get("arc_relief", 0)))
+	ArcData.use_arc(next)
+	World.load_arc()
+	Head.arc = next
+	Head.variants = Variants.choose(Rng.head.seed + Head.chronicle.size())
+	Head.unlock_verbs()
+	var first: String = ArcData.first_point_id()
+	Head.current_point = first
+	Snapshots.prepare(Head.variants)
+	WorldState.restore(Snapshots.for_point(first))
+	Recorder.start_life()
+	World.clear_queue()
+	Knowledge.update_leads()
+	_pending_death = ""
+	save()
+	world_restored.emit({"reason": "next_arc", "point": first, "arc": next})
+	return true
+
+
+# --- сохранение -----------------------------------------------------------
+
+func save_data() -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"head": Head.to_dict(),
+		"world": WorldState.snapshot(),
+		"life_record": Recorder.to_dict(),
+	}
+
+
+func save() -> void:
+	SaveFile.write(save_path, save_data())
+	Head.dirty = false
+
+
+func load_save_data(data: Dictionary) -> bool:
+	if int(data.get("version", 0)) != SAVE_VERSION:
+		push_warning("LoopManager: сохранение другой версии, начинаю новую игру")
+		return false
+	var arc: String = str((data.get("head", {}) as Dictionary).get("arc", ""))
+	if not ArcData.has_arc(arc):
+		return false
+	if arc != ArcData.arc_id():
+		ArcData.use_arc(arc)
+		World.load_arc()
+	Head.from_dict(data.get("head", {}))
+	Snapshots.prepare(Head.variants)
+	WorldState.restore(data.get("world", {}))
+	Recorder.from_dict(data.get("life_record", {}))
+	World.clear_queue()
+	_pending_death = ""
+	if ArcData.point(Head.current_point).is_empty():
+		return false
+	world_restored.emit({"reason": "load", "point": Head.current_point})
+	return true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and booted:
+		save()
+
+
+func _fresh_seed() -> int:
+	return int(Time.get_unix_time_from_system() * 1000.0) ^ Time.get_ticks_usec()

@@ -1,0 +1,314 @@
+extends Node
+## Мир текущей жизни. Всё, что откатывается при смерти, лежит здесь и только здесь.
+## snapshot() / restore() — снимок и восстановление по явной схеме типов
+## (после JSON все числа становятся float, а ключи — строками).
+
+const SCHEMA_VERSION: int = 1
+## 8 направлений взгляда: 0 = +x, дальше по часовой (в координатах клеток, y вниз).
+const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+		Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
+const MAX_POCKETS: int = 3
+
+## Номер шага мира, который будет сделан следующим. Единственное место, где он хранится.
+var step: int = 0
+## Клетка, на которой Ной стоит (или с которой уходит).
+var noah_x: int = 0
+var noah_y: int = 0
+## Оставшийся путь; path[0] — клетка, на которую Ной сейчас переходит.
+var path: Array[Vector2i] = []
+## «walk» или «run» — задаётся последней командой хода.
+var gait: String = "walk"
+var sneak: bool = false
+## Шаг, на котором начался текущий переход, и шаг, на котором Ной встанет на path[0].
+var move_started_step: int = 0
+var next_cell_step: int = 0
+## Куда смотрит Ной (номер из DIRS). Взгляд следует за курсором (команда look).
+var noah_dir: int = 2
+## Режимы: спрятался (hide), подслушивает (eavesdrop), следит за человеком (follow).
+var hidden: bool = false
+var eavesdrop: bool = false
+var follow: String = ""
+## Действие, которое Ной сейчас делает, и шаг, когда оно кончится.
+var busy_action: String = ""
+var busy_until: int = 0
+## Вещи Ноя: руки (одна крупная), карманы (до трёх мелких), ножи на перевязи.
+var items: Dictionary = {"hands": "", "pockets": [], "knives": 0}
+## Вещи на земле: [[x, y, вещь], …]; тайники: зона -> [вещи].
+var ground: Array = []
+var stashes: Dictionary = {}
+## Состояния предметов окружения: код -> состояние.
+var objects: Dictionary = {}
+## Текущее поручение: {id, status (active/done/abandoned), away, stay}.
+var errand: Dictionary = {}
+## Кто что видел в этой жизни: [[шаг, кто, что], …].
+var observations: Array = []
+## Реактивные события, которые уже сработали в этой жизни.
+var fired_once: Array = []
+var noah_wounds: int = 0
+## Идущий бой (пусто — боя нет).
+var combat: Dictionary = {}
+## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
+var dialogue: Dictionary = {}
+## Ложь Ноя: [[кому, на кого сослался, факт, шаг, минуты рядом (-1 — вскрылась)]].
+var lies: Array = []
+## Флаги событий.
+var flags: Dictionary = {}
+## Что Ной узнал в этой петле (включая алиби из снимка точки возврата).
+var learned: Array[String] = []
+var witchcraft: int = 0
+## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
+## states {drunk, mood, awake, alert, suspicion}, catches, cooldown, alert_until, goto, wounds, out}.
+## out: "" — в строю, «dead» — убит, «fled» — сбежал.
+var npcs: Dictionary = {}
+## Счётчики мира (camp_suspicion и т. п.; witchcraft — отдельным полем выше).
+var counters: Dictionary = {}
+## Отложенные события: [[шаг, код события], …] в порядке постановки.
+var event_queue: Array = []
+## Исход арки, если она закончилась; пока пусто — арка идёт.
+var arc_outcome: String = ""
+
+
+func reset() -> void:
+	restore({})
+
+
+func noah_cell() -> Vector2i:
+	return Vector2i(noah_x, noah_y)
+
+
+func snapshot() -> Dictionary:
+	var path_out: Array = []
+	for c: Vector2i in path:
+		path_out.append([c.x, c.y])
+	var learned_out: Array = []
+	for f: String in learned:
+		learned_out.append(f)
+	return {
+		"v": SCHEMA_VERSION,
+		"step": step,
+		"noah": [noah_x, noah_y],
+		"path": path_out,
+		"gait": gait,
+		"sneak": sneak,
+		"move_started_step": move_started_step,
+		"next_cell_step": next_cell_step,
+		"noah_dir": noah_dir,
+		"hidden": hidden,
+		"eavesdrop": eavesdrop,
+		"follow": follow,
+		"busy_action": busy_action,
+		"busy_until": busy_until,
+		"items": items.duplicate(true),
+		"ground": ground.duplicate(true),
+		"stashes": stashes.duplicate(true),
+		"objects": objects.duplicate(true),
+		"errand": errand.duplicate(true),
+		"observations": observations.duplicate(true),
+		"fired_once": fired_once.duplicate(true),
+		"noah_wounds": noah_wounds,
+		"combat": combat.duplicate(true),
+		"dialogue": dialogue.duplicate(true),
+		"lies": lies.duplicate(true),
+		"flags": flags.duplicate(true),
+		"learned": learned_out,
+		"witchcraft": witchcraft,
+		"npcs": npcs.duplicate(true),
+		"counters": counters.duplicate(true),
+		"event_queue": event_queue.duplicate(true),
+		"arc_outcome": arc_outcome,
+		"rng_world": Rng.dump(Rng.world),
+	}
+
+
+## Восстановить мир из снимка. Недостающие поля получают значения по умолчанию
+## (из start.json и objects.json).
+func restore(s: Dictionary) -> void:
+	var start: Dictionary = ArcData.start()
+	step = int(s.get("step", 0))
+	var noah: Array = s.get("noah", start.get("noah", [0, 0]))
+	noah_x = int(noah[0])
+	noah_y = int(noah[1])
+	path.clear()
+	for c: Variant in s.get("path", []):
+		var cell: Array = c
+		path.append(Vector2i(int(cell[0]), int(cell[1])))
+	gait = str(s.get("gait", "walk"))
+	sneak = bool(s.get("sneak", false))
+	move_started_step = int(s.get("move_started_step", step))
+	next_cell_step = int(s.get("next_cell_step", step))
+	noah_dir = int(s.get("noah_dir", 2))
+	hidden = bool(s.get("hidden", false))
+	eavesdrop = bool(s.get("eavesdrop", false))
+	follow = str(s.get("follow", ""))
+	busy_action = str(s.get("busy_action", ""))
+	busy_until = int(s.get("busy_until", 0))
+	var src_items: Dictionary = s.get("items", start.get("items", {}))
+	var pockets: Array = []
+	for it: Variant in src_items.get("pockets", []):
+		pockets.append(str(it))
+	items = {"hands": str(src_items.get("hands", "")), "pockets": pockets, "knives": int(src_items.get("knives", 0))}
+	ground = []
+	for g: Variant in s.get("ground", []):
+		var e: Array = g
+		ground.append([int(e[0]), int(e[1]), str(e[2])])
+	stashes = {}
+	var src_stash: Dictionary = s.get("stashes", {})
+	for z: Variant in src_stash:
+		var list: Array = []
+		for it: Variant in src_stash[z]:
+			list.append(str(it))
+		stashes[str(z)] = list
+	objects = {}
+	var src_obj: Dictionary = s.get("objects", {})
+	for o: Variant in ArcData.objects():
+		var od: Dictionary = o
+		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
+	var src_errand: Dictionary = s.get("errand", {})
+	errand = {}
+	if not src_errand.is_empty():
+		errand = {"id": str(src_errand.get("id", "")), "status": str(src_errand.get("status", "")),
+				"away": int(src_errand.get("away", 0)), "stay": int(src_errand.get("stay", 0))}
+	observations = []
+	for o: Variant in s.get("observations", []):
+		var e: Array = o
+		observations.append([int(e[0]), str(e[1]), str(e[2])])
+	fired_once = []
+	for f: Variant in s.get("fired_once", []):
+		fired_once.append(str(f))
+	noah_wounds = int(s.get("noah_wounds", 0))
+	combat = Combat.normalize(s.get("combat", {}))
+	dialogue = {}
+	var src_dlg: Dictionary = s.get("dialogue", {})
+	for key: String in ["id", "node", "back", "fact", "option"]:
+		if src_dlg.has(key):
+			dialogue[key] = str(src_dlg[key])
+	lies = []
+	for l: Variant in s.get("lies", []):
+		var e: Array = l
+		lies.append([str(e[0]), str(e[1]), str(e[2]), int(e[3]), int(e[4])])
+	flags = {}
+	var src_flags: Dictionary = s.get("flags", {})
+	for key: Variant in src_flags:
+		flags[str(key)] = bool(src_flags[key])
+	learned.clear()
+	for f: Variant in s.get("learned", []):
+		learned.append(str(f))
+	witchcraft = int(s.get("witchcraft", 0))
+	npcs = {}
+	var src_npcs: Dictionary = s.get("npcs", {})
+	var start_npcs: Dictionary = start.get("npcs", {})
+	for code: String in ArcData.npc_codes():
+		npcs[code] = _restore_npc(src_npcs.get(code, {}), start_npcs.get(code, {}))
+	counters = {}
+	var src_counters: Dictionary = s.get("counters", {})
+	for key: Variant in src_counters:
+		counters[str(key)] = int(src_counters[key])
+	event_queue = []
+	for q: Variant in s.get("event_queue", []):
+		var entry: Array = q
+		event_queue.append([int(entry[0]), str(entry[1])])
+	arc_outcome = str(s.get("arc_outcome", ""))
+	Rng.load_into(Rng.world, s.get("rng_world", start.get("rng_world", {"seed": "0"})))
+
+
+func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
+	var cell: Array = src.get("cell", start.get("cell", [0, 0]))
+	if src.has("x"):
+		cell = [src["x"], src["y"]]
+	var path_out: Array = []
+	for c: Variant in src.get("path", []):
+		var p: Array = c
+		path_out.append([int(p[0]), int(p[1])])
+	var states: Dictionary = Rules.default_states()
+	var src_states: Dictionary = src.get("states", start.get("states", {}))
+	for key: String in Rules.STATES:
+		if src_states.has(key):
+			var schema: Dictionary = Rules.STATES[key]
+			states[key] = str(src_states[key]) if schema.has("values") else int(src_states[key])
+	var goto: Array = []
+	for v: Variant in src.get("goto", []):
+		goto.append(int(v))
+	return {
+		"x": int(cell[0]),
+		"y": int(cell[1]),
+		"path": path_out,
+		"gait": str(src.get("gait", "walk")),
+		"move_started_step": int(src.get("move_started_step", step)),
+		"next_cell_step": int(src.get("next_cell_step", step)),
+		"entry": int(src.get("entry", -1)),
+		"activity": str(src.get("activity", "idle")),
+		"dir": int(src.get("dir", 2)),
+		"states": states,
+		"catches": int(src.get("catches", 0)),
+		"cooldown": int(src.get("cooldown", 0)),
+		"alert_until": int(src.get("alert_until", 0)),
+		"goto": goto,
+		"wounds": int(src.get("wounds", 0)),
+		"out": str(src.get("out", "")),
+	}
+
+
+# --- люди и счётчики ------------------------------------------------------
+
+func person_cell(who: String) -> Vector2i:
+	if who == "noah":
+		return noah_cell()
+	var n: Dictionary = npcs[who]
+	return Vector2i(int(n["x"]), int(n["y"]))
+
+
+func person_dir(who: String) -> int:
+	if who == "noah":
+		return noah_dir
+	return int(npcs[who]["dir"])
+
+
+func npc_state(who: String, key: String) -> Variant:
+	return (npcs[who]["states"] as Dictionary)[key]
+
+
+func set_npc_state(who: String, key: String, value: Variant) -> void:
+	(npcs[who]["states"] as Dictionary)[key] = value
+
+
+func counter(name: String) -> int:
+	if name == "witchcraft":
+		return witchcraft
+	return int(counters.get(name, 0))
+
+
+func set_counter(name: String, value: int) -> void:
+	if name == "witchcraft":
+		witchcraft = value
+	else:
+		counters[name] = value
+
+
+# --- вещи Ноя -------------------------------------------------------------
+
+func has_item(id: String) -> bool:
+	return items["hands"] == id or (items["pockets"] as Array).has(id)
+
+
+## Дать Ною вещь: крупная — в руки, мелкая — в карман. Некуда — падает под ноги.
+func give_item(id: String) -> void:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if slot == "hands":
+		if str(items["hands"]) == "":
+			items["hands"] = id
+			return
+	elif (items["pockets"] as Array).size() < MAX_POCKETS:
+		(items["pockets"] as Array).append(id)
+		return
+	ground.append([noah_x, noah_y, id])
+
+
+func take_item(id: String) -> void:
+	if items["hands"] == id:
+		items["hands"] = ""
+		return
+	(items["pockets"] as Array).erase(id)
+
+
+func fingerprint() -> String:
+	return JSON.stringify(snapshot(), "", true).sha256_text()

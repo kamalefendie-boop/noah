@@ -1,0 +1,86 @@
+{
+	"_note": "Люди лагеря (заглушка; сколько их будет в прототипе — открытый вопрос). on_catch — последствия поимки Ноя: первый раз, второй и дальше (последний список повторяется). fighter — дерётся или бежит. armor — none / light / plate.",
+	"horst": {
+		"name": "Хорст",
+		"on_catch": [
+			[
+				"event:horst_flogs"
+			],
+			[
+				"die:hanged"
+			]
+		],
+		"fighter": true,
+		"armor": "plate",
+		"strength": 3
+	},
+	"sivy": {
+		"name": "Сивый",
+		"on_catch": [
+			[
+				"event:sivy_beats"
+			],
+			[
+				"die:beaten_sivy"
+			]
+		],
+		"fighter": true,
+		"armor": "light",
+		"strength": 2
+	},
+	"shchuka": {
+		"name": "Щука",
+		"on_catch": [
+			[
+				"event:shchuka_covers"
+			],
+			[
+				"event:shchuka_tells_horst"
+			]
+		],
+		"fighter": true,
+		"armor": "light",
+		"strength": 2
+	},
+	"laska": {
+		"name": "Ласка",
+		"on_catch": [
+			[
+				"event:laska_tells_horst"
+			]
+		],
+		"fighter": true,
+		"armor": "none",
+		"strength": 1
+	},
+	"agnes": {
+		"name": "Агнес",
+		"on_catch": [
+			[
+				"event:agnes_screams"
+			]
+		],
+		"fighter": false,
+		"armor": "none"
+	},
+	"yon": {
+		"name": "Йон",
+		"on_catch": [
+			[
+				"event:yon_slaps"
+			]
+		],
+		"fighter": false,
+		"armor": "none"
+	},
+	"hilda": {
+		"name": "Хильда",
+		"on_catch": [
+			[
+				"event:hilda_scolds"
+			]
+		],
+		"fighter": false,
+		"armor": "none"
+	}
+}

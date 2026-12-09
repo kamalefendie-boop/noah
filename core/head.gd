@@ -1,0 +1,267 @@
+extends Node
+## Голова Ноя — постоянная память. При смерти не сбрасывается никогда.
+
+## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
+var facts: Array[String] = []
+var facts_at_life_start: int = 0
+## Смерти: {cause, step, x, y, from, to, new}. from — точка, с которой началась жизнь,
+## to — точка, в которую Ной вернулся.
+var deaths: Array[Dictionary] = []
+var stress: int = 0
+var helplessness: int = 0
+var skill_points: int = 0
+var life: int = 1
+## Точка возврата, с которой началась текущая жизнь.
+var current_point: String = ""
+## Сколько раз подряд Ной умер после одной и той же точки (для правила N).
+var streak_point: String = ""
+var streak_count: int = 0
+## Запись ввода последней жизни для каждой точки возврата: код точки -> запись Recorder.
+var recordings: Dictionary = {}
+## Открытые глаголы (раздел 14) и навыки: код -> ступень (1–3).
+var verbs: Array[String] = []
+var skills: Dictionary = {}
+## Навыки, предложенные после новой смерти и ещё не выбранные.
+var skill_offer: Array[String] = []
+## Порядок открытия зацепок (для «свежие сверху»): код -> номер.
+var lead_order: Dictionary = {}
+## Обрывки подслушанных реплик: код реплики -> [номера услышанных частей].
+var fragments: Dictionary = {}
+## Записи журнала, которые память исказила при высоком стрессе: код факта -> true.
+var corrupted: Dictionary = {}
+## Первый предел стресса пройден (срыв был).
+var cracked: bool = false
+## Память намерений: код боя -> {«ход:отпечаток» -> {боец -> намерение}}.
+var combat_memory: Dictionary = {}
+## Услышанные реплики разговоров (для «пропуска знакомого»): ключ -> true.
+var heard: Dictionary = {}
+## Голова изменилась с прошлого сохранения.
+var dirty: bool = false
+
+## --- прохождение целиком (раздел 5, «Исходы, пути и наследие», «Реиграбельность») ---
+## Арка, которая идёт сейчас (код из data/arcs.json).
+var arc: String = ""
+## Варианты мира этого прохождения: переменная -> вариант. Выбираются при новой игре.
+var variants: Dictionary = {}
+## Наследие закрытых арок: строки «арка:что» (arc1:outcome=x, arc1:out:who=dead, arc1:flag:x).
+var legacy: Array[String] = []
+## Копия памяти дара на начало прохождения: строки «арка:outcome=x». Внутри прохождения не меняется.
+var gift: Array[String] = []
+## Летопись: записи закрытых арок {arc, outcome, epilogue, lives, deaths, stage, facts}.
+var chronicle: Array[Dictionary] = []
+## Сколько жизней прожито за всю игру (life — только в текущей арке).
+var total_lives: int = 1
+
+
+func reset() -> void:
+	new_game(0, "")
+
+
+## Новая игра: чистая голова, зерно потока головы задаётся один раз.
+func new_game(head_seed: int, first_point: String) -> void:
+	facts.clear()
+	facts_at_life_start = 0
+	deaths.clear()
+	stress = 0
+	helplessness = 0
+	skill_points = 0
+	life = 1
+	current_point = first_point
+	streak_point = ""
+	streak_count = 0
+	recordings = {}
+	verbs.clear()
+	skills = {}
+	skill_offer.clear()
+	lead_order = {}
+	fragments = {}
+	corrupted = {}
+	cracked = false
+	combat_memory = {}
+	heard = {}
+	dirty = false
+	arc = ArcData.arc_id()
+	variants = {}
+	legacy.clear()
+	gift.clear()
+	chronicle.clear()
+	total_lives = 1
+	Rng.head.seed = head_seed
+	unlock_verbs()
+
+
+## Арка закрыта: знания этой арки уходят в летопись (запись уже в chronicle), номер жизни
+## начинается заново, бессилие отступает, стресс немного снимается. Навыки, глаголы, очки,
+## трещина и список смертей остаются: новизна смерти считается по всей игре.
+func archive_arc(relief: int) -> void:
+	facts.clear()
+	facts_at_life_start = 0
+	lead_order = {}
+	fragments = {}
+	corrupted = {}
+	heard = {}
+	recordings = {}
+	combat_memory = {}
+	streak_point = ""
+	streak_count = 0
+	life = 1
+	helplessness = 0
+	stress = maxi(0, stress - relief)
+	current_point = ""
+	dirty = true
+
+
+func has_died_of(cause: String) -> bool:
+	for d: Dictionary in deaths:
+		if d["cause"] == cause:
+			return true
+	return false
+
+
+func has_verb(verb: String) -> bool:
+	return verbs.has(verb) or (ArcData.verbs_data().get("always", []) as Array).has(verb)
+
+
+func skill_rank(skill: String) -> int:
+	return int(skills.get(skill, 0))
+
+
+## Открыть глаголы, положенные по номеру жизни (verbs.json, by_life).
+func unlock_verbs() -> void:
+	var by_life: Dictionary = ArcData.verbs_data().get("by_life", {})
+	for key: Variant in by_life:
+		if int(str(key)) <= life:
+			for v: Variant in by_life[key]:
+				if not verbs.has(str(v)):
+					verbs.append(str(v))
+
+
+func to_dict() -> Dictionary:
+	var facts_out: Array = []
+	for f: String in facts:
+		facts_out.append(f)
+	var deaths_out: Array = []
+	for d: Dictionary in deaths:
+		deaths_out.append(d.duplicate(true))
+	var verbs_out: Array = []
+	for v: String in verbs:
+		verbs_out.append(v)
+	var offer_out: Array = []
+	for o: String in skill_offer:
+		offer_out.append(o)
+	return {
+		"facts": facts_out,
+		"facts_at_life_start": facts_at_life_start,
+		"deaths": deaths_out,
+		"stress": stress,
+		"helplessness": helplessness,
+		"skill_points": skill_points,
+		"life": life,
+		"current_point": current_point,
+		"streak_point": streak_point,
+		"streak_count": streak_count,
+		"recordings": recordings.duplicate(true),
+		"verbs": verbs_out,
+		"skills": skills.duplicate(true),
+		"skill_offer": offer_out,
+		"lead_order": lead_order.duplicate(true),
+		"fragments": fragments.duplicate(true),
+		"corrupted": corrupted.duplicate(true),
+		"cracked": cracked,
+		"combat_memory": combat_memory.duplicate(true),
+		"heard": heard.duplicate(true),
+		"rng_head": Rng.dump(Rng.head),
+		"arc": arc,
+		"variants": variants.duplicate(true),
+		"legacy": _plain(legacy),
+		"gift": _plain(gift),
+		"chronicle": chronicle.duplicate(true),
+		"total_lives": total_lives,
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	facts.clear()
+	for f: Variant in d.get("facts", []):
+		facts.append(str(f))
+	facts_at_life_start = int(d.get("facts_at_life_start", 0))
+	deaths.clear()
+	for e: Variant in d.get("deaths", []):
+		var src: Dictionary = e
+		deaths.append({
+			"cause": str(src["cause"]),
+			"step": int(src["step"]),
+			"x": int(src["x"]),
+			"y": int(src["y"]),
+			"from": str(src["from"]),
+			"to": str(src["to"]),
+			"new": bool(src["new"]),
+			"arc": str(src.get("arc", "")),
+		})
+	stress = int(d.get("stress", 0))
+	helplessness = int(d.get("helplessness", 0))
+	skill_points = int(d.get("skill_points", 0))
+	life = int(d.get("life", 1))
+	current_point = str(d.get("current_point", ""))
+	streak_point = str(d.get("streak_point", ""))
+	streak_count = int(d.get("streak_count", 0))
+	recordings = {}
+	var src_rec: Dictionary = d.get("recordings", {})
+	for key: Variant in src_rec:
+		recordings[str(key)] = Recorder.normalize(src_rec[key])
+	verbs.clear()
+	for v: Variant in d.get("verbs", []):
+		verbs.append(str(v))
+	skills = {}
+	var src_sk: Dictionary = d.get("skills", {})
+	for key: Variant in src_sk:
+		skills[str(key)] = int(src_sk[key])
+	skill_offer.clear()
+	for o: Variant in d.get("skill_offer", []):
+		skill_offer.append(str(o))
+	lead_order = {}
+	var src_lo: Dictionary = d.get("lead_order", {})
+	for key: Variant in src_lo:
+		lead_order[str(key)] = int(src_lo[key])
+	fragments = {}
+	var src_fr: Dictionary = d.get("fragments", {})
+	for key: Variant in src_fr:
+		var parts: Array = []
+		for p: Variant in src_fr[key]:
+			parts.append(int(p))
+		fragments[str(key)] = parts
+	corrupted = {}
+	var src_co: Dictionary = d.get("corrupted", {})
+	for key: Variant in src_co:
+		corrupted[str(key)] = bool(src_co[key])
+	cracked = bool(d.get("cracked", false))
+	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
+	heard = {}
+	var src_heard: Dictionary = d.get("heard", {})
+	for key: Variant in src_heard:
+		heard[str(key)] = true
+	arc = str(d.get("arc", ""))
+	variants = {}
+	var src_var: Dictionary = d.get("variants", {})
+	for key: Variant in src_var:
+		variants[str(key)] = str(src_var[key])
+	legacy.clear()
+	for e: Variant in d.get("legacy", []):
+		legacy.append(str(e))
+	gift.clear()
+	for e: Variant in d.get("gift", []):
+		gift.append(str(e))
+	chronicle.clear()
+	for e: Variant in d.get("chronicle", []):
+		chronicle.append(Outcomes.normalize_record(e))
+	total_lives = int(d.get("total_lives", life))
+	dirty = false
+	Rng.load_into(Rng.head, d.get("rng_head", {"seed": "0"}))
+
+
+## Копия списка строк для JSON (не ссылка на сам список).
+static func _plain(list: Array[String]) -> Array:
+	var out: Array = []
+	for e: String in list:
+		out.append(e)
+	return out

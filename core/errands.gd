@@ -1,0 +1,134 @@
+extends Node
+## Поручения Йона (раздел 10): на каждую часть дня. Поручение — пропуск в зоны.
+## Бросил (вне пропуска дольше abandon_minutes) — on_abandon: Ноя ищут, растёт подозрение.
+
+## [{id, from, to, text, giver, target, zones, stay, item, on_done, on_abandon}] по времени.
+var errands: Array[Dictionary] = []
+var abandon_steps: int = 160
+
+
+func load_arc(errors: Array[String]) -> void:
+	errands = []
+	var data: Dictionary = ArcData.errands_data()
+	abandon_steps = int(data.get("abandon_minutes", 20)) * Clock.STEPS_PER_MINUTE
+	var zones: Dictionary = ArcData.zones()
+	for e: Variant in data.get("errands", []):
+		var ed: Dictionary = e
+		var where: String = "errands.json: %s" % ed.get("id", "")
+		var from_step: int = Clock.try_parse_time(str(ed.get("from", "")))
+		var to_step: int = Clock.try_parse_time(str(ed.get("to", "")))
+		if from_step < 0 or to_step <= from_step:
+			errors.append("%s — плохое время" % where)
+			continue
+		var target: String = str(ed.get("target", ""))
+		if not zones.has(target):
+			errors.append("%s — нет зоны «%s»" % [where, target])
+			continue
+		for z: Variant in ed.get("zones", []):
+			if not zones.has(str(z)):
+				errors.append("%s — нет зоны «%s»" % [where, z])
+		var item: String = str(ed.get("item", ""))
+		if item != "" and not ArcData.items().has(item):
+			errors.append("%s — нет вещи «%s»" % [where, item])
+		errands.append({
+			"id": str(ed.get("id", "")),
+			"from": from_step,
+			"to": to_step,
+			"text": str(ed.get("text", "")),
+			"target": target,
+			"zones": ed.get("zones", []),
+			"stay": int(ed.get("stay", 1)) * Clock.STEPS_PER_MINUTE,
+			"item": item,
+			"on_done": Rules.compile_effects(ed.get("on_done", []), where, errors),
+			"on_abandon": Rules.compile_effects(ed.get("on_abandon", []), where, errors),
+		})
+	errands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["from"]) < int(b["from"]))
+
+
+func find(id: String) -> Dictionary:
+	for e: Dictionary in errands:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+func at_step(s: int) -> Dictionary:
+	for e: Dictionary in errands:
+		if s >= int(e["from"]) and s < int(e["to"]):
+			return e
+	return {}
+
+
+## Текущее поручение (данные) или пусто.
+func current() -> Dictionary:
+	return find(str(WorldState.errand.get("id", "")))
+
+
+## Зоны-пропуск текущего поручения (пока оно не брошено).
+func pass_zones() -> Array:
+	if WorldState.errand.is_empty() or WorldState.errand["status"] == "abandoned":
+		return []
+	var e: Dictionary = current()
+	if e.is_empty():
+		return []
+	var out: Array = (e["zones"] as Array).duplicate()
+	out.append(e["target"])
+	return out
+
+
+func on_step(s: int) -> void:
+	var e: Dictionary = at_step(s)
+	var cur_id: String = str(WorldState.errand.get("id", ""))
+	if str(e.get("id", "")) != cur_id:
+		_finish_current()
+		if not e.is_empty():
+			_begin(e)
+	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
+		return
+	var cur: Dictionary = current()
+	var cell: Vector2i = WorldState.noah_cell()
+	if Rules.in_zone(cell, str(cur["target"])):
+		WorldState.errand["stay"] = int(WorldState.errand["stay"]) + 1
+		if int(WorldState.errand["stay"]) >= int(cur["stay"]):
+			WorldState.errand["status"] = "done"
+			Rules.apply(cur["on_done"])
+		return
+	for z: Variant in cur["zones"]:
+		if Rules.in_zone(cell, str(z)):
+			return
+	WorldState.errand["away"] = int(WorldState.errand["away"]) + 1
+	if int(WorldState.errand["away"]) >= abandon_steps:
+		WorldState.errand["status"] = "abandoned"
+		Rules.apply(cur["on_abandon"])
+
+
+func _begin(e: Dictionary) -> void:
+	WorldState.errand = {"id": e["id"], "status": "active", "away": 0, "stay": 0}
+	if str(e["item"]) != "" and str(WorldState.items["hands"]) == "":
+		WorldState.items["hands"] = e["item"]
+
+
+## Время поручения кончилось: брошенное — последствия; вещь поручения уходит из рук.
+func _finish_current() -> void:
+	if WorldState.errand.is_empty():
+		return
+	var cur: Dictionary = current()
+	if not cur.is_empty():
+		if WorldState.errand["status"] == "active":
+			WorldState.errand["status"] = "abandoned"
+			Rules.apply(cur["on_abandon"])
+		if str(cur["item"]) != "" and WorldState.items["hands"] == cur["item"]:
+			WorldState.items["hands"] = ""
+	WorldState.errand = {}
+
+
+## Пассивный Ной: в начале поручения идёт в его зону. Шаг -> [команды].
+func passive_commands() -> Dictionary:
+	var out: Dictionary = {}
+	for e: Dictionary in errands:
+		var spots: Array = Schedules.spots.get(e["target"], [])
+		if spots.is_empty():
+			continue
+		var cell: Vector2i = spots[0]
+		out[int(e["from"])] = ["move:%d,%d" % [cell.x, cell.y]]
+	return out

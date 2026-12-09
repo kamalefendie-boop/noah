@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bracyydwdqx32"
+path="res://.godot/imported/yon.dialogue-0659c8a4c0dcc19cacb008d5f2ca5e28.tres"
+
+[deps]
+
+source_file="res://data/arc1/dialogues/yon.dialogue"
+dest_files=["res://.godot/imported/yon.dialogue-0659c8a4c0dcc19cacb008d5f2ca5e28.tres"]
+
+[params]
+
+defaults=true

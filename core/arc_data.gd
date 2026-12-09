@@ -1,0 +1,398 @@
+class_name ArcData
+extends RefCounted
+## Данные текущей арки из её папки (data/arcs.json: порядок арок и папки).
+## Всё сюжетное (места, время, точки возврата, причины смерти, исходы) лежит только в данных,
+## код их не знает.
+
+const ARCS_FILE: String = "res://data/arcs.json"
+## Файлы арки, которых может не быть: тогда считается, что они пустые.
+const OPTIONAL: Array[String] = ["variants.json", "outcomes.json"]
+## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
+const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
+
+static var _cache: Dictionary = {}
+static var _arc_id: String = ""
+static var _arc_dir: String = ""
+## Для тестов: свой список арок вместо data/arcs.json ([{id, dir, title}]).
+static var arcs_override: Array = []
+
+
+# --- цепочка арок ---------------------------------------------------------
+
+## Арки по порядку: [{id, dir, title}].
+static func arcs() -> Array[Dictionary]:
+	var src: Array = arcs_override
+	if src.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARCS_FILE))
+		if parsed is Dictionary:
+			src = (parsed as Dictionary).get("arcs", [])
+	var out: Array[Dictionary] = []
+	for a: Variant in src:
+		var d: Dictionary = a
+		var dir_path: String = str(d.get("dir", "res://data/%s/" % d["id"]))
+		out.append({"id": str(d["id"]), "dir": dir_path if dir_path.ends_with("/") else dir_path + "/",
+				"title": str(d.get("title", d["id"]))})
+	return out
+
+
+static func arc_id() -> String:
+	if _arc_id.is_empty():
+		_select(str(arcs()[0]["id"]))
+	return _arc_id
+
+
+## Папка данных текущей арки (с «/» на конце).
+static func dir() -> String:
+	arc_id()
+	return _arc_dir
+
+
+## Перейти на арку: дальше все данные читаются из её папки.
+static func use_arc(id: String) -> bool:
+	if not has_arc(id):
+		push_error("ArcData: нет арки «%s» в списке арок" % id)
+		return false
+	_select(id)
+	return true
+
+
+static func _select(id: String) -> void:
+	for a: Dictionary in arcs():
+		if a["id"] == id:
+			_arc_id = id
+			_arc_dir = str(a["dir"])
+	clear_cache()
+
+
+static func has_arc(id: String) -> bool:
+	return _arc_index(id) >= 0
+
+
+static func arc_title(id: String) -> String:
+	for a: Dictionary in arcs():
+		if a["id"] == id:
+			return str(a["title"])
+	return id
+
+
+## Арка id идёт раньше текущей.
+static func arc_before_current(id: String) -> bool:
+	return _arc_index(id) >= 0 and _arc_index(id) < _arc_index(arc_id())
+
+
+## Следующая арка после текущей или "" — история кончилась.
+static func next_arc_id() -> String:
+	var i: int = _arc_index(arc_id())
+	var list: Array[Dictionary] = arcs()
+	return str(list[i + 1]["id"]) if i >= 0 and i + 1 < list.size() else ""
+
+
+static func first_arc_id() -> String:
+	return str(arcs()[0]["id"])
+
+
+static func _arc_index(id: String) -> int:
+	var list: Array[Dictionary] = arcs()
+	for i: int in range(list.size()):
+		if list[i]["id"] == id:
+			return i
+	return -1
+
+
+## Разобранный JSON из папки арки. Кэшируется; наружу отдаётся копия.
+static func load_json(rel_path: String) -> Variant:
+	if not _cache.has(rel_path):
+		var path: String = dir() + rel_path
+		var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		if text.is_empty():
+			if OPTIONAL.has(rel_path):
+				_cache[rel_path] = {}
+				return {}
+			push_error("ArcData: не прочитать %s" % path)
+			return null
+		var parsed: Variant = JSON.parse_string(text)
+		if parsed == null:
+			push_error("ArcData: битый JSON в %s" % path)
+			return null
+		_cache[rel_path] = parsed
+	var value: Variant = _cache[rel_path]
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	if value is Array:
+		return (value as Array).duplicate(true)
+	return value
+
+
+static func clear_cache() -> void:
+	_cache.clear()
+
+
+# --- причины смерти -------------------------------------------------------
+
+static func death_causes() -> Dictionary:
+	var d: Dictionary = load_json("deaths.json")
+	return d.get("causes", {})
+
+
+static func has_death_cause(cause: String) -> bool:
+	return death_causes().has(cause)
+
+
+static func is_heavy_death(cause: String) -> bool:
+	var info: Dictionary = death_causes().get(cause, {})
+	return bool(info.get("heavy", false))
+
+
+# --- точки возврата -------------------------------------------------------
+
+## Точки возврата, отсортированные по шагу: [{id, step, label, snapshot}].
+static func return_points() -> Array[Dictionary]:
+	var d: Dictionary = load_json("return_points.json")
+	var out: Array[Dictionary] = []
+	for p: Variant in d.get("points", []):
+		var src: Dictionary = p
+		out.append({
+			"id": str(src["id"]),
+			"step": Clock.parse_time(str(src["time"])),
+			"label": str(src.get("label", "")),
+			"snapshot": str(src["snapshot"]),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["step"]) < int(b["step"]))
+	return out
+
+
+static func first_point_id() -> String:
+	var points: Array[Dictionary] = return_points()
+	return str(points[0]["id"])
+
+
+static func point(point_id: String) -> Dictionary:
+	for p: Dictionary in return_points():
+		if p["id"] == point_id:
+			return p
+	push_error("ArcData: нет точки возврата %s" % point_id)
+	return {}
+
+
+## Заданные точки для жизней 2–4: номер жизни -> код точки.
+static func set_points() -> Dictionary:
+	var d: Dictionary = load_json("return_points.json")
+	var out: Dictionary = {}
+	var src: Dictionary = d.get("set_points", {})
+	for key: Variant in src:
+		out[int(str(key))] = str(src[key])
+	return out
+
+
+static func n_rule() -> int:
+	var d: Dictionary = load_json("return_points.json")
+	return int(d.get("n_rule", 3))
+
+
+## Снимок точки возврата (копия, можно менять).
+static func snapshot(point_id: String) -> Dictionary:
+	var p: Dictionary = point(point_id)
+	var snap: Variant = load_json("snapshots/" + str(p["snapshot"]))
+	if snap == null:
+		return {}
+	return snap
+
+
+# --- карта ----------------------------------------------------------------
+
+static func map() -> Dictionary:
+	return load_json("map.json")
+
+
+static func map_size() -> Vector2i:
+	var m: Dictionary = map()
+	return Vector2i(int(m["width"]), int(m["height"]))
+
+
+## Все клетки, занятые предметами карты.
+static func blocked_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for p: Variant in map().get("props", []):
+		var prop: Dictionary = p
+		var x: int = int(prop["x"])
+		var y: int = int(prop["y"])
+		var w: int = int(prop.get("w", 1))
+		var h: int = int(prop.get("h", 1))
+		for dx: int in range(w):
+			for dy: int in range(h):
+				out.append(Vector2i(x + dx, y + dy))
+	return out
+
+
+# --- живой лагерь ---------------------------------------------------------
+
+## Словарь из файла без служебных ключей (начинаются с «_»).
+static func _clean(rel_path: String) -> Dictionary:
+	var d: Variant = load_json(rel_path)
+	var out: Dictionary = {}
+	if d is Dictionary:
+		for key: Variant in (d as Dictionary):
+			if not str(key).begins_with("_"):
+				out[str(key)] = (d as Dictionary)[key]
+	return out
+
+
+static func npcs() -> Dictionary:
+	return _clean("npcs.json")
+
+
+## Коды людей в фиксированном порядке (по коду).
+static func npc_codes() -> Array[String]:
+	var out: Array[String] = []
+	for key: Variant in npcs():
+		out.append(str(key))
+	out.sort()
+	return out
+
+
+static func npc_name(code: String) -> String:
+	return str(npcs().get(code, {}).get("name", code))
+
+
+static func zones() -> Dictionary:
+	return _clean("zones.json")
+
+
+static func activities() -> Dictionary:
+	return _clean("activities.json")
+
+
+static func schedules() -> Dictionary:
+	return _clean("schedules.json")
+
+
+static func events() -> Array:
+	var d: Dictionary = _clean("events.json")
+	return d.get("events", [])
+
+
+static func declared_flags() -> Dictionary:
+	return _clean("flags.json").get("flags", {})
+
+
+static func declared_counters() -> Dictionary:
+	return _clean("flags.json").get("counters", {})
+
+
+static func start() -> Dictionary:
+	return _clean("start.json")
+
+
+static func passive_commands() -> Array:
+	return _clean("passive.json").get("commands", [])
+
+
+# --- знания, вещи, действия, развитие ------------------------------------
+
+static func facts() -> Array:
+	return _clean("facts.json").get("facts", [])
+
+
+static func fact_text(id: String) -> String:
+	for f: Variant in facts():
+		if (f as Dictionary)["id"] == id:
+			return str((f as Dictionary).get("text", id))
+	for d: Variant in deductions():
+		if (d as Dictionary)["id"] == id:
+			return str((d as Dictionary).get("text", id))
+	return id
+
+
+static func fact_category(id: String) -> String:
+	for f: Variant in facts():
+		if (f as Dictionary)["id"] == id:
+			return str((f as Dictionary).get("category", "fact"))
+	return "guess"
+
+
+static func deductions() -> Array:
+	return _clean("deductions.json").get("deductions", [])
+
+
+static func leads() -> Array:
+	return _clean("leads.json").get("leads", [])
+
+
+static func items() -> Dictionary:
+	return _clean("items.json").get("items", {})
+
+
+static func item_name(id: String) -> String:
+	return str(items().get(id, {}).get("name", id))
+
+
+static func objects() -> Array:
+	return _clean("objects.json").get("objects", [])
+
+
+static func actions() -> Array:
+	return _clean("actions.json").get("actions", [])
+
+
+static func errands_data() -> Dictionary:
+	return _clean("errands.json")
+
+
+static func verbs_data() -> Dictionary:
+	return _clean("verbs.json")
+
+
+static func skills() -> Dictionary:
+	return _clean("skills.json").get("skills", {})
+
+
+static func stress_data() -> Dictionary:
+	return _clean("stress.json")
+
+
+static func breakdown_data() -> Dictionary:
+	return _clean("breakdown.json")
+
+
+## Бои из <папка арки>/combats/*.json: код (имя файла) -> данные.
+static func combats() -> Dictionary:
+	if _cache.has("__combats"):
+		return (_cache["__combats"] as Dictionary).duplicate(true)
+	var out: Dictionary = {}
+	var dir: DirAccess = DirAccess.open(dir() + "combats")
+	if dir != null:
+		for f: String in dir.get_files():
+			if f.ends_with(".json"):
+				var d: Variant = load_json("combats/" + f)
+				if d is Dictionary:
+					out[f.get_basename()] = d
+	_cache["__combats"] = out
+	return out.duplicate(true)
+
+
+# --- исходы и варианты ----------------------------------------------------
+
+## Каталог исходов: код -> {title, text, hidden}.
+static func outcomes() -> Dictionary:
+	return _clean("outcomes.json").get("outcomes", {})
+
+
+## Строки эпилога по порядку: [{if, text, outcomes}].
+static func epilogue() -> Array:
+	return _clean("outcomes.json").get("epilogue", [])
+
+
+## Флаги, которые уходят в наследие следующим аркам.
+static func carry_flags() -> Array:
+	return _clean("outcomes.json").get("carry", [])
+
+
+## Переменные мира: код -> {options: [...], weights: [...]}.
+static func variants() -> Dictionary:
+	return _clean("variants.json").get("variables", {})
+
+
+## Причины, по которым человек выбывает из арки: код -> подпись.
+static func out_reasons() -> Dictionary:
+	var d: Dictionary = _clean("flags.json")
+	return d.get("out_reasons", DEFAULT_OUT_REASONS)

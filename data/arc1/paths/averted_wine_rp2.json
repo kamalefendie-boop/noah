@@ -1,0 +1,51 @@
+{
+	"_note": "Путь к исходу (заглушка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "averted",
+	"from": "rp2",
+	"keys": [
+		"action:drug_barrel"
+	],
+	"plan": [
+		{
+			"wait_until": "d2 19:30"
+		},
+		{
+			"near": "zone:healer_tent"
+		},
+		{
+			"do": "steal_herbs"
+		},
+		{
+			"wait_until": "d2 23:30"
+		},
+		{
+			"near": "object:wine_barrel"
+		},
+		{
+			"do": "drug_barrel"
+		}
+	],
+	"head": {},
+	"commands": [
+		[
+			20880,
+			0,
+			"move:17,28"
+		],
+		[
+			20957,
+			0,
+			"action:steal_herbs"
+		],
+		[
+			22800,
+			0,
+			"move:28,20"
+		],
+		[
+			22845,
+			0,
+			"action:drug_barrel"
+		]
+	]
+}

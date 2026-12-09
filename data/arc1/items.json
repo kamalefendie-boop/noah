@@ -1,0 +1,45 @@
+{
+	"_note": "Заглушки. slot: hands — одна крупная вещь в руках; pocket — мелочь в карман (до 3).",
+	"items": {
+		"bucket": {
+			"name": "ведро",
+			"slot": "hands"
+		},
+		"tray": {
+			"name": "поднос",
+			"slot": "hands"
+		},
+		"firewood": {
+			"name": "хворост",
+			"slot": "hands"
+		},
+		"wine_jug": {
+			"name": "кувшин вина",
+			"slot": "hands"
+		},
+		"lantern": {
+			"name": "фонарь",
+			"slot": "hands"
+		},
+		"sleep_herbs": {
+			"name": "сонная трава",
+			"slot": "pocket"
+		},
+		"coins": {
+			"name": "монеты",
+			"slot": "pocket"
+		},
+		"file": {
+			"name": "напильник",
+			"slot": "pocket"
+		},
+		"stone": {
+			"name": "камень",
+			"slot": "pocket"
+		},
+		"note": {
+			"name": "записка",
+			"slot": "pocket"
+		}
+	}
+}

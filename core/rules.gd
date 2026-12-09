@@ -1,0 +1,689 @@
+class_name Rules
+extends RefCounted
+## Язык условий и последствий (раздел 7 спецификации). Один формат для распорядков,
+## событий, реакций, действий и диалогов.
+##
+## Строки из данных разбираются один раз при загрузке (compile_*) в словари.
+## Опечатка — несуществующий флаг, человек, зона, событие — ошибка при загрузке,
+## а не молчаливое «ложь». Проверка и применение — check() / apply()
+## (снаружи их зовут как World.check() / World.apply()).
+
+## «near:a,b» — двое в пределах стольких клеток (по Чебышёву: диагональ = 1).
+const NEAR_CELLS: int = 3
+
+## Состояния людей (раздел 12). Числа — в пределах min..max, mood — из списка.
+const STATES: Dictionary = {
+	"drunk": {"min": 0, "max": 2, "default": 0},
+	"mood": {"values": ["calm", "angry"], "default": "calm"},
+	"awake": {"min": 0, "max": 1, "default": 1},
+	"alert": {"min": 0, "max": 1, "default": 0},
+	"suspicion": {"min": 0, "max": 3, "default": 0},
+}
+
+## Виды, которые есть в языке, но появятся на следующих шагах.
+const LATER_CONDITIONS: Dictionary = {}
+const LATER_EFFECTS: Dictionary = {}
+## Все глаголы Ноя (раздел 11 и 14). errand и talk открыты всегда.
+const VERBS: Array[String] = ["errand", "talk", "hide", "eavesdrop", "follow", "fight", "knives",
+		"steal", "plant", "sabotage", "distract", "use_item"]
+## Части дня (раздел 6): условие «daypart:night».
+const DAYPARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_night"]
+const OPS: Array[String] = [">=", "<=", "==", "!=", ">", "<"]
+
+static var _ctx: Dictionary = {}
+
+
+static func clear_cache() -> void:
+	_ctx = {}
+
+
+## Коды, которые существуют в данных арки: люди, зоны, флаги, счётчики, события, смерти.
+static func ctx() -> Dictionary:
+	if _ctx.is_empty():
+		var events: Dictionary = {}
+		for e: Variant in ArcData.events():
+			events[str((e as Dictionary).get("id", ""))] = true
+		var persons: Dictionary = {"noah": true}
+		for code: String in ArcData.npc_codes():
+			persons[code] = true
+		var counters: Dictionary = {"witchcraft": true}
+		for c: Variant in ArcData.declared_counters():
+			counters[str(c)] = true
+		var zones: Dictionary = ArcData.zones()
+		var zone_rects: Dictionary = {}
+		for z: Variant in zones:
+			var r: Array = (zones[z] as Dictionary).get("rect", [0, 0, 0, 0])
+			zone_rects[str(z)] = Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+		var facts: Dictionary = {}
+		for f: Variant in ArcData.facts():
+			facts[str((f as Dictionary)["id"])] = true
+		for d: Variant in ArcData.deductions():
+			facts[str((d as Dictionary)["id"])] = true
+		var objects: Dictionary = {}
+		for o: Variant in ArcData.objects():
+			objects[str((o as Dictionary)["id"])] = (o as Dictionary).get("states", [])
+		var verbs: Dictionary = {}
+		for v: String in VERBS:
+			verbs[v] = true
+		var variants: Dictionary = {}
+		for v: Variant in ArcData.variants():
+			variants[str(v)] = (ArcData.variants()[v] as Dictionary).get("options", [])
+		var stage_ids: Dictionary = {}
+		var stage_list: Array = ArcData.stress_data().get("stages", [])
+		for i: int in range(stage_list.size()):
+			stage_ids[str((stage_list[i] as Dictionary)["id"])] = i
+		_ctx = {
+			"persons": persons,
+			"out_reasons": ArcData.out_reasons(),
+			"variants": variants,
+			"stages": stage_ids,
+			"outcomes": ArcData.outcomes(),
+			"zones": zones,
+			"zone_rects": zone_rects,
+			"facts": facts,
+			"items": ArcData.items(),
+			"verbs": verbs,
+			"skills": ArcData.skills(),
+			"objects": objects,
+			"flags": ArcData.declared_flags(),
+			"counters": counters,
+			"events": events,
+			"deaths": ArcData.death_causes(),
+		}
+	return _ctx
+
+
+## Расстояние по Чебышёву (диагональ = 1 клетка).
+static func dist(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+
+## Номер направления (WorldState.DIRS) от одной клетки к другой.
+static func dir_towards(from: Vector2i, to: Vector2i) -> int:
+	var v: Vector2i = Vector2i(signi(to.x - from.x), signi(to.y - from.y))
+	var i: int = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
+			Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)].find(v)
+	return i if i >= 0 else 2
+
+
+static func default_states() -> Dictionary:
+	var out: Dictionary = {}
+	for key: String in STATES:
+		out[key] = (STATES[key] as Dictionary)["default"]
+	return out
+
+
+# --- разбор ---------------------------------------------------------------
+
+static func compile_conditions(list: Variant, where: String, errors: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if list == null:
+		return out
+	if not list is Array:
+		errors.append("%s: условия должны быть списком строк" % where)
+		return out
+	for item: Variant in (list as Array):
+		var c: Dictionary = compile_condition(str(item), where, errors)
+		if not c.is_empty():
+			out.append(c)
+	return out
+
+
+static func compile_effects(list: Variant, where: String, errors: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if list == null:
+		return out
+	if not list is Array:
+		errors.append("%s: последствия должны быть списком строк" % where)
+		return out
+	for item: Variant in (list as Array):
+		var e: Dictionary = compile_effect(str(item), where, errors)
+		if not e.is_empty():
+			out.append(e)
+	return out
+
+
+static func compile_condition(text: String, where: String, errors: Array[String]) -> Dictionary:
+	var src: String = text.strip_edges()
+	var neg: bool = src.begins_with("!")
+	if neg:
+		src = src.substr(1)
+	var at: String = "%s: «%s»" % [where, text]
+	var bare: Dictionary = _compile_bare(src, at, errors)
+	if bare.has("k"):
+		bare["neg"] = neg
+		return bare
+	if bare.has("error"):
+		return {}
+	var parts: PackedStringArray = src.split(":", true, 1)
+	var kind: String = parts[0]
+	var arg: String = parts[1] if parts.size() > 1 else ""
+	if LATER_CONDITIONS.has(kind):
+		errors.append("%s — условие «%s» появится на шаге %d" % [at, kind, LATER_CONDITIONS[kind]])
+		return {}
+	var c: Dictionary = _compile_condition_kind(kind, arg, at, errors)
+	if not c.is_empty():
+		c["neg"] = neg
+	return c
+
+
+## Условия без двоеточия: «cracked», «stage>=nightmares», «lives>=10».
+## Пусто — это не такое условие; {"error": true} — такое, но с ошибкой.
+static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dictionary:
+	if src == "cracked":
+		return {"k": "cracked"}
+	var m: RegExMatch = RegEx.create_from_string("^(stage|lives)(>=|<=|==|!=|>|<)(.+)$").search(src)
+	if m == null:
+		return {}
+	var what: String = m.get_string(1)
+	var op: String = m.get_string(2)
+	var rhs: String = m.get_string(3)
+	if what == "lives":
+		if not rhs.is_valid_int():
+			errors.append("%s — нужно «lives>=число»" % at)
+			return {"error": true}
+		return {"k": "lives", "op": op, "value": rhs.to_int()}
+	if not (ctx()["stages"] as Dictionary).has(rhs):
+		errors.append("%s — нет такой стадии стресса: «%s» (stress.json)" % [at, rhs])
+		return {"error": true}
+	return {"k": "stage", "op": op, "value": int(ctx()["stages"][rhs])}
+
+
+## «a|b|c» — список условий для any и atleast.
+static func _compile_list(arg: String, at: String, errors: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for part: String in arg.split("|"):
+		if part.strip_edges().is_empty():
+			errors.append("%s — пустое условие в списке через «|»" % at)
+			return []
+		var c: Dictionary = compile_condition(part, at, errors)
+		if c.is_empty():
+			return []
+		out.append(c)
+	return out
+
+
+static func _compile_condition_kind(kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	match kind:
+		"any":
+			var items: Array[Dictionary] = _compile_list(arg, at, errors)
+			if items.size() < 2:
+				if not items.is_empty():
+					errors.append("%s — в «any» нужно хотя бы два условия через «|»" % at)
+				return {}
+			return {"k": "any", "list": items}
+		"atleast":
+			var p: PackedStringArray = arg.split(":", true, 1)
+			if p.size() != 2 or not p[0].is_valid_int() or p[0].to_int() < 1:
+				errors.append("%s — нужно «atleast:N:a|b|c»" % at)
+				return {}
+			var items: Array[Dictionary] = _compile_list(p[1], at, errors)
+			if items.is_empty():
+				return {}
+			if p[0].to_int() > items.size():
+				errors.append("%s — нужно %d условий, а в списке %d" % [at, p[0].to_int(), items.size()])
+				return {}
+			return {"k": "atleast", "n": p[0].to_int(), "list": items}
+		"out":
+			# out:кто — выбыл по любой причине; out:кто==причина / !=причина
+			var cmp: Dictionary = _split_compare(arg)
+			var who: String = arg if cmp.is_empty() else str(cmp["lhs"])
+			if not _known(who, "persons", at, "человека", errors):
+				return {}
+			if who == "noah":
+				errors.append("%s — Ной не «выбывает»: для него есть die:" % at)
+				return {}
+			if cmp.is_empty():
+				return {"k": "out", "who": who, "op": "!=", "value": ""}
+			if (cmp["op"] != "==" and cmp["op"] != "!=") or not (ctx()["out_reasons"] as Dictionary).has(cmp["rhs"]):
+				errors.append("%s — нужно «out:кто==причина», причина из flags.json → out_reasons" % at)
+				return {}
+			return {"k": "out", "who": who, "op": cmp["op"], "value": cmp["rhs"]}
+		"variant":
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty() or (cmp["op"] != "==" and cmp["op"] != "!="):
+				errors.append("%s — нужно «variant:переменная==вариант»" % at)
+				return {}
+			if not _known(str(cmp["lhs"]), "variants", at, "переменной (variants.json)", errors):
+				return {}
+			if not (ctx()["variants"][cmp["lhs"]] as Array).has(cmp["rhs"]):
+				errors.append("%s — у «%s» нет варианта «%s»" % [at, cmp["lhs"], cmp["rhs"]])
+				return {}
+			return {"k": "variant", "name": cmp["lhs"], "op": cmp["op"], "value": cmp["rhs"]}
+		"legacy", "gift":
+			var p: PackedStringArray = arg.split(":", true, 1)
+			if p.size() != 2 or p[1].is_empty():
+				errors.append("%s — нужно «%s:арка:что», например «%s:arc1:outcome=averted»" % [at, kind, kind])
+				return {}
+			if not ArcData.has_arc(p[0]):
+				errors.append("%s — нет такой арки «%s» в data/arcs.json" % [at, p[0]])
+				return {}
+			if kind == "legacy" and not ArcData.arc_before_current(p[0]):
+				errors.append("%s — наследие можно брать только у арок раньше текущей" % at)
+				return {}
+			if p[0] == ArcData.arc_id() and p[1].begins_with("outcome="):
+				if not (ctx()["outcomes"] as Dictionary).has(p[1].trim_prefix("outcome=")):
+					errors.append("%s — нет такого исхода в outcomes.json" % at)
+					return {}
+			return {"k": kind, "entry": "%s:%s" % [p[0], p[1]]}
+		"flag":
+			if not _known(arg, "flags", at, "флага", errors):
+				return {}
+			return {"k": "flag", "name": arg}
+		"fact", "learned":
+			if not _known(arg, "facts", at, "факта", errors):
+				return {}
+			return {"k": kind, "name": arg}
+		"item":
+			if not _known(arg, "items", at, "вещи", errors):
+				return {}
+			return {"k": "item", "name": arg}
+		"verb":
+			if not _known(arg, "verbs", at, "глагола", errors):
+				return {}
+			return {"k": "verb", "name": arg}
+		"daypart":
+			if not DAYPARTS.has(arg):
+				errors.append("%s — части дня: %s" % [at, ", ".join(DAYPARTS)])
+				return {}
+			return {"k": "daypart", "name": arg}
+		"skill":
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty() or not str(cmp["rhs"]).is_valid_int():
+				errors.append("%s — нужно «skill:навык>=ступень»" % at)
+				return {}
+			if not _known(str(cmp["lhs"]), "skills", at, "навыка", errors):
+				return {}
+			return {"k": "skill", "name": cmp["lhs"], "op": cmp["op"], "value": str(cmp["rhs"]).to_int()}
+		"object":
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty() or (cmp["op"] != "==" and cmp["op"] != "!="):
+				errors.append("%s — нужно «object:предмет==состояние»" % at)
+				return {}
+			if not _known(str(cmp["lhs"]), "objects", at, "предмета", errors):
+				return {}
+			if not (ctx()["objects"][cmp["lhs"]] as Array).has(cmp["rhs"]):
+				errors.append("%s — у предмета нет состояния «%s»" % [at, cmp["rhs"]])
+				return {}
+			return {"k": "object", "name": cmp["lhs"], "op": cmp["op"], "value": cmp["rhs"]}
+		"state":
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty():
+				errors.append("%s — нужно «state:кто.состояние<оп>значение»" % at)
+				return {}
+			var lhs: PackedStringArray = str(cmp["lhs"]).split(".")
+			if lhs.size() != 2:
+				errors.append("%s — нужно «кто.состояние»" % at)
+				return {}
+			if not _known(lhs[0], "persons", at, "человека", errors) or not _check_state(lhs[0], lhs[1], str(cmp["rhs"]), str(cmp["op"]), at, errors):
+				return {}
+			return {"k": "state", "who": lhs[0], "key": lhs[1], "op": cmp["op"], "value": _state_value(lhs[1], str(cmp["rhs"]))}
+		"at":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() != 2:
+				errors.append("%s — нужно «at:кто,зона»" % at)
+				return {}
+			if not _known(p[0], "persons", at, "человека", errors) or not _known(p[1], "zones", at, "зоны", errors):
+				return {}
+			return {"k": "at", "who": p[0], "zone": p[1]}
+		"near":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() != 2:
+				errors.append("%s — нужно «near:кто,кто»" % at)
+				return {}
+			if not _known(p[0], "persons", at, "человека", errors) or not _known(p[1], "persons", at, "человека", errors):
+				return {}
+			return {"k": "near", "a": p[0], "b": p[1]}
+		"time":
+			var p: PackedStringArray = arg.split("-")
+			if p.size() != 2:
+				errors.append("%s — нужно «time:dN ЧЧ:ММ-dN ЧЧ:ММ»" % at)
+				return {}
+			var from_step: int = Clock.try_parse_time(p[0])
+			var to_step: int = Clock.try_parse_time(p[1])
+			if from_step < 0 or to_step < 0 or to_step <= from_step:
+				errors.append("%s — плохой промежуток времени" % at)
+				return {}
+			return {"k": "time", "from": from_step, "to": to_step}
+		"count":
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty() or not str(cmp["rhs"]).is_valid_int():
+				errors.append("%s — нужно «count:счётчик<оп>число»" % at)
+				return {}
+			if not _known(str(cmp["lhs"]), "counters", at, "счётчика", errors):
+				return {}
+			return {"k": "count", "name": cmp["lhs"], "op": cmp["op"], "value": str(cmp["rhs"]).to_int()}
+	errors.append("%s — неизвестное условие «%s»" % [at, kind])
+	return {}
+
+
+static func compile_effect(text: String, where: String, errors: Array[String]) -> Dictionary:
+	var src: String = text.strip_edges()
+	var parts: PackedStringArray = src.split(":", true, 1)
+	var kind: String = parts[0]
+	var arg: String = parts[1] if parts.size() > 1 else ""
+	var at: String = "%s: «%s»" % [where, text]
+	if LATER_EFFECTS.has(kind):
+		errors.append("%s — последствие «%s» появится на шаге %d" % [at, kind, LATER_EFFECTS[kind]])
+		return {}
+	match kind:
+		"set", "clear":
+			if not _known(arg, "flags", at, "флага", errors):
+				return {}
+			return {"k": kind, "name": arg}
+		"state":
+			# state:кто.состояние+1 / -1 / =значение
+			var re: RegEx = RegEx.create_from_string("^([a-z0-9_]+)\\.([a-z0-9_]+)([+\\-=])(.+)$")
+			var m: RegExMatch = re.search(arg)
+			if m == null:
+				errors.append("%s — нужно «state:кто.состояние+N», «-N» или «=значение»" % at)
+				return {}
+			var who: String = m.get_string(1)
+			var key: String = m.get_string(2)
+			var op: String = m.get_string(3)
+			var raw: String = m.get_string(4)
+			if not _known(who, "persons", at, "человека", errors):
+				return {}
+			if who == "noah":
+				errors.append("%s — у Ноя нет состояний людей" % at)
+				return {}
+			if op != "=" and (not STATES.has(key) or (STATES[key] as Dictionary).has("values") or not raw.is_valid_int()):
+				errors.append("%s — прибавлять можно только числом к числовому состоянию" % at)
+				return {}
+			if not _check_state(who, key, raw if op == "=" else "0", "==", at, errors):
+				return {}
+			if op == "=":
+				return {"k": "state", "who": who, "key": key, "mode": "set", "value": _state_value(key, raw)}
+			return {"k": "state", "who": who, "key": key, "mode": "add", "value": raw.to_int() * (1 if op == "+" else -1)}
+		"count":
+			var re: RegEx = RegEx.create_from_string("^([a-z0-9_]+)([+\\-=])(\\d+)$")
+			var m: RegExMatch = re.search(arg)
+			if m == null:
+				errors.append("%s — нужно «count:счётчик+N», «-N» или «=N»" % at)
+				return {}
+			if not _known(m.get_string(1), "counters", at, "счётчика", errors):
+				return {}
+			return {"k": "count", "name": m.get_string(1), "op": m.get_string(2), "value": m.get_string(3).to_int()}
+		"learn":
+			if not _known(arg, "facts", at, "факта", errors):
+				return {}
+			return {"k": "learn", "name": arg}
+		"item_give", "item_take":
+			if not _known(arg, "items", at, "вещи", errors):
+				return {}
+			return {"k": kind, "name": arg}
+		"suspicion":
+			var re: RegEx = RegEx.create_from_string("^([a-z0-9_]+)([+\\-])(\\d+)$")
+			var m: RegExMatch = re.search(arg)
+			if m == null:
+				errors.append("%s — нужно «suspicion:кто+N»" % at)
+				return {}
+			if not _known(m.get_string(1), "persons", at, "человека", errors) or m.get_string(1) == "noah":
+				return {}
+			return {"k": "state", "who": m.get_string(1), "key": "suspicion", "mode": "add",
+					"value": m.get_string(3).to_int() * (1 if m.get_string(2) == "+" else -1)}
+		"object":
+			var p: PackedStringArray = arg.split("=")
+			if p.size() != 2 or not _known(p[0], "objects", at, "предмета", errors):
+				if p.size() != 2:
+					errors.append("%s — нужно «object:предмет=состояние»" % at)
+				return {}
+			if not (ctx()["objects"][p[0]] as Array).has(p[1]):
+				errors.append("%s — у предмета нет состояния «%s»" % [at, p[1]])
+				return {}
+			return {"k": "object", "name": p[0], "value": p[1]}
+		"start_combat":
+			if not ArcData.combats().has(arg):
+				errors.append("%s — нет такого боя «%s» в combats/" % [at, arg])
+				return {}
+			return {"k": "start_combat", "id": arg}
+		"start_brawl":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() != 2 or not _known(p[0], "persons", at, "человека", errors) or not _known(p[1], "persons", at, "человека", errors):
+				if p.size() != 2:
+					errors.append("%s — нужно «start_brawl:кто,кто»" % at)
+				return {}
+			return {"k": "start_brawl", "a": p[0], "b": p[1]}
+		"event":
+			if not _known(arg, "events", at, "события", errors):
+				return {}
+			return {"k": "event", "id": arg}
+		"event_in":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() != 2 or not p[0].is_valid_int() or p[0].to_int() < 1:
+				errors.append("%s — нужно «event_in:минуты,событие», минут не меньше 1" % at)
+				return {}
+			if not _known(p[1], "events", at, "события", errors):
+				return {}
+			return {"k": "event_in", "minutes": p[0].to_int(), "id": p[1]}
+		"die":
+			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+				return {}
+			return {"k": "die", "cause": arg}
+		"out":
+			# out:кто=причина — человек выбыл; out:кто= — вернулся
+			var p: PackedStringArray = arg.split("=")
+			if p.size() != 2 or not _known(p[0], "persons", at, "человека", errors):
+				if p.size() != 2:
+					errors.append("%s — нужно «out:кто=причина» или «out:кто=»" % at)
+				return {}
+			if p[0] == "noah":
+				errors.append("%s — Ной не «выбывает»: для него есть die:" % at)
+				return {}
+			if p[1] != "" and not (ctx()["out_reasons"] as Dictionary).has(p[1]):
+				errors.append("%s — нет такой причины «%s» (flags.json → out_reasons)" % [at, p[1]])
+				return {}
+			return {"k": "out", "who": p[0], "value": p[1]}
+		"arc_end":
+			if not (ctx()["outcomes"] as Dictionary).has(arg):
+				errors.append("%s — нет такого исхода «%s» в outcomes.json" % [at, arg])
+				return {}
+			return {"k": "arc_end", "outcome": arg}
+	errors.append("%s — неизвестное последствие «%s»" % [at, kind])
+	return {}
+
+
+static func _known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:
+	if (ctx()[table] as Dictionary).has(code):
+		return true
+	errors.append("%s — нет такого %s: «%s»" % [at, what, code])
+	return false
+
+
+static func _split_compare(text: String) -> Dictionary:
+	for op: String in OPS:
+		var i: int = text.find(op)
+		if i > 0:
+			return {"lhs": text.substr(0, i), "op": op, "rhs": text.substr(i + op.length())}
+	return {}
+
+
+static func _check_state(who: String, key: String, raw: String, op: String, at: String, errors: Array[String]) -> bool:
+	if who == "noah":
+		errors.append("%s — у Ноя нет состояний людей" % at)
+		return false
+	if not STATES.has(key):
+		errors.append("%s — нет такого состояния: «%s»" % [at, key])
+		return false
+	var schema: Dictionary = STATES[key]
+	if schema.has("values"):
+		if not (schema["values"] as Array).has(raw):
+			errors.append("%s — у «%s» нет значения «%s»" % [at, key, raw])
+			return false
+		if op != "==" and op != "!=":
+			errors.append("%s — «%s» сравнивается только == или !=" % [at, key])
+			return false
+		return true
+	if not raw.is_valid_int():
+		errors.append("%s — «%s» — число" % [at, key])
+		return false
+	var v: int = raw.to_int()
+	if v < int(schema["min"]) or v > int(schema["max"]):
+		errors.append("%s — «%s» бывает от %d до %d" % [at, key, int(schema["min"]), int(schema["max"])])
+		return false
+	return true
+
+
+static func _state_value(key: String, raw: String) -> Variant:
+	if (STATES[key] as Dictionary).has("values"):
+		return raw
+	return raw.to_int()
+
+
+# --- проверка -------------------------------------------------------------
+
+static func check(conds: Array[Dictionary]) -> bool:
+	for c: Dictionary in conds:
+		if not check_one(c):
+			return false
+	return true
+
+
+static func check_one(c: Dictionary) -> bool:
+	return _check_kind(c) != bool(c.get("neg", false))
+
+
+static func _check_kind(c: Dictionary) -> bool:
+	match str(c["k"]):
+		"fact":
+			return Head.facts.has(c["name"])
+		"learned":
+			return WorldState.learned.has(c["name"])
+		"item":
+			return WorldState.has_item(str(c["name"]))
+		"verb":
+			return Head.has_verb(str(c["name"]))
+		"daypart":
+			return Clock.day_part(WorldState.step) == str(c["name"])
+		"skill":
+			return _compare(Head.skill_rank(str(c["name"])), str(c["op"]), c["value"])
+		"object":
+			return _compare(WorldState.objects.get(c["name"], ""), str(c["op"]), c["value"])
+		"flag":
+			return bool(WorldState.flags.get(c["name"], false))
+		"state":
+			return _compare(WorldState.npc_state(str(c["who"]), str(c["key"])), str(c["op"]), c["value"])
+		"at":
+			return in_zone(WorldState.person_cell(str(c["who"])), str(c["zone"]))
+		"near":
+			return dist(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
+		"time":
+			return WorldState.step >= int(c["from"]) and WorldState.step < int(c["to"])
+		"count":
+			return _compare(WorldState.counter(str(c["name"])), str(c["op"]), c["value"])
+		"any":
+			for sub: Dictionary in c["list"]:
+				if check_one(sub):
+					return true
+			return false
+		"atleast":
+			var hits: int = 0
+			for sub: Dictionary in c["list"]:
+				if check_one(sub):
+					hits += 1
+			return hits >= int(c["n"])
+		"out":
+			return _compare(str(WorldState.npcs[c["who"]]["out"]), str(c["op"]), c["value"])
+		"stage":
+			return _compare(Development.stage_index(), str(c["op"]), c["value"])
+		"cracked":
+			return Head.cracked
+		"lives":
+			return _compare(Head.life, str(c["op"]), c["value"])
+		"variant":
+			return _compare(str(Head.variants.get(c["name"], "")), str(c["op"]), c["value"])
+		"legacy":
+			return Head.legacy.has(c["entry"])
+		"gift":
+			return Head.gift.has(c["entry"])
+	push_error("Rules: неизвестное условие %s" % c)
+	return false
+
+
+static func in_zone(cell: Vector2i, zone: String) -> bool:
+	return (ctx()["zone_rects"][zone] as Rect2i).has_point(cell)
+
+
+static func _compare(a: Variant, op: String, b: Variant) -> bool:
+	if a is String or b is String:
+		match op:
+			"==":
+				return str(a) == str(b)
+			"!=":
+				return str(a) != str(b)
+		return false
+	var x: int = int(a)
+	var y: int = int(b)
+	match op:
+		">=":
+			return x >= y
+		"<=":
+			return x <= y
+		"==":
+			return x == y
+		"!=":
+			return x != y
+		">":
+			return x > y
+		"<":
+			return x < y
+	return false
+
+
+# --- применение -----------------------------------------------------------
+
+static func apply(effects: Array[Dictionary]) -> void:
+	for e: Dictionary in effects:
+		apply_one(e)
+
+
+static func apply_one(e: Dictionary) -> void:
+	match str(e["k"]):
+		"set":
+			WorldState.flags[e["name"]] = true
+		"clear":
+			WorldState.flags.erase(e["name"])
+		"state":
+			var who: String = str(e["who"])
+			var key: String = str(e["key"])
+			if str(e["mode"]) == "set":
+				WorldState.set_npc_state(who, key, e["value"])
+			else:
+				var schema: Dictionary = STATES[key]
+				var v: int = int(WorldState.npc_state(who, key)) + int(e["value"])
+				WorldState.set_npc_state(who, key, clampi(v, int(schema["min"]), int(schema["max"])))
+		"count":
+			var cur: int = WorldState.counter(str(e["name"]))
+			var v: int = int(e["value"])
+			match str(e["op"]):
+				"+":
+					cur += v
+				"-":
+					cur -= v
+				"=":
+					cur = v
+			WorldState.set_counter(str(e["name"]), cur)
+		"learn":
+			Knowledge.learn(str(e["name"]))
+		"item_give":
+			WorldState.give_item(str(e["name"]))
+		"item_take":
+			WorldState.take_item(str(e["name"]))
+		"object":
+			WorldState.objects[e["name"]] = e["value"]
+		"start_combat":
+			Combat.start(str(e["id"]))
+		"start_brawl":
+			Combat.brawl(str(e["a"]), str(e["b"]))
+		"event":
+			Timeline.fire(str(e["id"]))
+		"event_in":
+			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
+		"die":
+			LoopManager.die(str(e["cause"]))
+		"out":
+			WorldState.npcs[e["who"]]["out"] = str(e["value"])
+		"arc_end":
+			LoopManager.arc_end(str(e["outcome"]))
+		_:
+			push_error("Rules: неизвестное последствие %s" % e)

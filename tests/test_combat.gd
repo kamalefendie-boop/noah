@@ -1,0 +1,140 @@
+extends GutTest
+## Бой: старт в мире, ход Ноя без шага мира, ножи и броня, враги, память намерений (тест 6).
+
+const COMBAT: String = "goblin_ravine"
+
+
+func before_each() -> void:
+	TestKit.reset()
+	Head.life = 3
+	Head.unlock_verbs()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 6
+	WorldState.noah_y = 36
+	WorldState.noah_dir = 4
+	WorldState.items["knives"] = 4
+
+
+func _start() -> void:
+	Combat.start(COMBAT)
+	assert_true(Combat.is_noah_turn())
+
+
+func _unit(id: String) -> Dictionary:
+	return WorldState.combat["units"][id]
+
+
+func test_noah_turn_freezes_time() -> void:
+	_start()
+	var s: int = WorldState.step
+	World.submit("cmove:5,36")
+	TestKit.steps(5)
+	assert_eq(WorldState.step, s, "в ход Ноя время стоит")
+	assert_eq(WorldState.noah_cell(), Vector2i(5, 36))
+	World.submit("cend")
+	World.step()
+	assert_gt(WorldState.step, s, "после хода мир живёт")
+
+
+func test_move_limit_and_knife_pickup() -> void:
+	_start()
+	World.submit("cmove:0,36")
+	World.step()
+	assert_eq(WorldState.noah_cell(), Vector2i(6, 36), "дальше NOAH_MOVES за ход нельзя")
+	WorldState.combat["knives"] = [[5, 36]]
+	World.submit("cmove:4,36")
+	World.step()
+	assert_eq(WorldState.items["knives"], 5, "нож подобран на ходу")
+
+
+func test_unarmored_target_always_hit() -> void:
+	_start()
+	World.submit("cthrow:g_spear,body,auto")
+	World.step()
+	assert_eq(int(_unit("g_spear")["wounds"]), 1)
+	assert_eq(int(WorldState.items["knives"]), 3)
+	assert_eq((WorldState.combat["knives"] as Array).size(), 1, "нож лежит на клетке цели")
+
+
+func test_light_armor_needs_timing() -> void:
+	_start()
+	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "у лёгкой брони зона есть всегда")
+	World.submit("cthrow:g_cutter,body,miss")
+	World.step()
+	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "промах по таймингу — броня держит")
+
+
+func test_pin_costs_an_action() -> void:
+	_start()
+	World.submit("cthrow:g_spear,leg,auto")
+	World.submit("cend")
+	World.step()
+	assert_eq(int(_unit("g_spear")["wounds"]), 0, "пригвоздить — без раны")
+	assert_eq(int(_unit("g_spear")["lost"]), 0, "действие потеряно и потрачено")
+
+
+func test_flee_ends_combat() -> void:
+	_start()
+	World.submit("cmove:9,36")
+	World.step()
+	assert_false(Combat.is_active())
+
+
+func test_unaware_enemies_wait_alerted_ones_kill() -> void:
+	_start()
+	World.submit("cend")
+	World.step()
+	assert_eq(Head.deaths.size(), 0, "разведка сидит лицом в овраг и не видит Ноя")
+	while not Combat.is_noah_turn():
+		World.step()
+	World.submit("cthrow:g_cutter,body,miss")
+	World.step()
+	for i: int in range(40):
+		if not Combat.is_active() or Head.life != 3:
+			break
+		if Combat.is_noah_turn():
+			World.submit("cend")
+		World.step()
+	assert_eq(Head.deaths.size(), 1, "растревожил резчика и стоит — смерть")
+	assert_true(str(Head.deaths[0]["cause"]).begins_with("goblin"))
+
+
+## Тест 6. Один и тот же бой с одним и тем же вводом — тот же исход и те же отпечатки;
+## во второй жизни при том же отпечатке хода видны намерения.
+func test_deterministic_and_intent_memory() -> void:
+	var script: Array[String] = ["cthrow:g_spear,body,auto", "cend", "cthrow:g_spear,body,auto", "cend", "cend", "cend"]
+	var fps: Array[String] = []
+	_start()
+	for cmd: String in script:
+		if not Combat.is_active():
+			break
+		while Combat.is_active() and not Combat.is_noah_turn():
+			World.step()
+		if Combat.is_noah_turn():
+			fps.append(Combat.fingerprint())
+			World.submit(cmd)
+			World.step()
+	var memory: Dictionary = Head.combat_memory.duplicate(true)
+	assert_false(memory.is_empty(), "намерения записаны в голову")
+	# Вторая попытка с того же места.
+	before_each()
+	Head.combat_memory = memory
+	_start()
+	assert_false((WorldState.combat["shown"] as Dictionary).is_empty(), "при том же отпечатке хода видны значки")
+	var fps2: Array[String] = []
+	for cmd: String in script:
+		if not Combat.is_active():
+			break
+		while Combat.is_active() and not Combat.is_noah_turn():
+			World.step()
+		if Combat.is_noah_turn():
+			fps2.append(Combat.fingerprint())
+			World.submit(cmd)
+			World.step()
+	assert_eq(fps2, fps, "те же отпечатки боя")
+
+
+func test_brawl_without_noah() -> void:
+	Combat.brawl("sivy", "horst")
+	assert_eq(int(WorldState.npcs["sivy"]["wounds"]), 1, "слабейший ранен")
+	assert_eq(WorldState.npc_state("horst", "mood"), "angry")

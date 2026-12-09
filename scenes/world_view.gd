@@ -1,0 +1,428 @@
+class_name WorldView
+extends Node3D
+## Вид мира из серых примитивов. Только производное от WorldState и данных карты:
+## пересоздаётся целиком после каждого отката и ничего не хранит.
+## Клетка (x, y) — квадрат 1×1 м с центром в (x + 0,5; 0; y + 0,5).
+
+const COLOR_GROUND: Color = Color(0.36, 0.36, 0.34)
+const COLOR_GRID: Color = Color(0.28, 0.28, 0.27)
+const COLOR_TENT: Color = Color(0.55, 0.55, 0.53)
+const COLOR_TREE: Color = Color(0.42, 0.44, 0.40)
+const COLOR_CAULDRON: Color = Color(0.2, 0.2, 0.2)
+const COLOR_NOAH: Color = Color(0.85, 0.85, 0.82)
+const COLOR_NOAH_SNEAK: Color = Color(0.45, 0.45, 0.5)
+const COLOR_TARGET: Color = Color(0.9, 0.9, 0.9, 0.5)
+const COLOR_INK: Color = Color(0.05, 0.05, 0.07)
+
+var noah: Node3D
+var _noah_mat: StandardMaterial3D
+var _target: MeshInstance3D
+var _facing: Vector3 = Vector3(0, 0, 1)
+## Люди: код -> {node, label, facing}
+var _people: Dictionary = {}
+var _activity_labels: Dictionary = {}
+## Тьма вне конуса взгляда Ноя (как в Darkwood).
+var _dark: MeshInstance3D
+var _dark_mesh: ImmediateMesh
+## Бойцы, вещи на земле, ножи в бою, предметы окружения.
+var _units: Dictionary = {}
+var _loose: Node3D
+var _objects: Dictionary = {}
+const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
+const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
+const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
+const INTENT_LABELS: Dictionary = {"attack": "⚔ ударит", "shoot": "➶ выстрелит", "move": "→ подойдёт",
+		"wait": "· ждёт", "lost": "× пропустит", "none": ""}
+
+
+static func cell_center(cell: Vector2i) -> Vector3:
+	return Vector3(float(cell.x) + 0.5, 0.0, float(cell.y) + 0.5)
+
+
+func _ready() -> void:
+	_build_ground()
+	_build_props()
+	_build_death_marks()
+	_build_noah()
+	_build_people()
+	_build_objects()
+	_build_dark()
+	_loose = Node3D.new()
+	add_child(_loose)
+	_update_noah()
+	_update_people()
+	refresh()
+
+
+func _process(_delta: float) -> void:
+	_update_noah()
+	_update_people()
+	_update_dark()
+
+
+## Пересобрать то, что меняется по шагам: вещи на земле, ножи, бойцы, предметы.
+func refresh() -> void:
+	for c: Node in _loose.get_children():
+		c.queue_free()
+	for g: Variant in WorldState.ground:
+		var e: Array = g
+		_add_loose(Vector2i(int(e[0]), int(e[1])), COLOR_ITEM)
+	if not WorldState.combat.is_empty():
+		for k: Variant in WorldState.combat["knives"]:
+			_add_loose(Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85))
+	_update_units()
+	for id: Variant in _objects:
+		var lbl: Label3D = _objects[id]
+		lbl.visible = Hud.debug
+		lbl.text = "%s\n(%s)" % [Actions.object_labels.get(id, id), WorldState.objects.get(id, "")]
+
+
+func _add_loose(cell: Vector2i, color: Color) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.25, 0.12, 0.25)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = _mat(color)
+	mi.position = cell_center(cell) + Vector3(0, 0.06, 0)
+	_loose.add_child(mi)
+
+
+func _build_objects() -> void:
+	for id: Variant in Actions.object_cells:
+		var cell: Vector2i = Actions.object_cells[id]
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.top_radius = 0.3
+		cyl.bottom_radius = 0.3
+		cyl.height = 0.9
+		_add_mesh(cyl, Color(0.4, 0.33, 0.25), cell_center(cell) + Vector3(0, 0.45, 0))
+		var lbl: Label3D = Label3D.new()
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.font_size = 32
+		lbl.outline_size = 8
+		lbl.pixel_size = 0.008
+		lbl.modulate = Color(0.9, 0.85, 0.7)
+		lbl.position = cell_center(cell) + Vector3(0, 1.4, 0)
+		add_child(lbl)
+		_objects[id] = lbl
+
+
+func _update_units() -> void:
+	var units: Dictionary = {} if WorldState.combat.is_empty() else WorldState.combat["units"]
+	for uid: Variant in _units.keys():
+		if not units.has(uid):
+			(_units[uid]["node"] as Node3D).queue_free()
+			_units.erase(uid)
+	for uid: Variant in units:
+		var u: Dictionary = units[uid]
+		if not _units.has(uid):
+			var root: Node3D = Node3D.new()
+			add_child(root)
+			var body: MeshInstance3D = MeshInstance3D.new()
+			var capsule: CapsuleMesh = CapsuleMesh.new()
+			capsule.radius = 0.3
+			capsule.height = 1.3
+			body.mesh = capsule
+			body.material_override = _mat(COLOR_ENEMY)
+			body.position = Vector3(0, 0.65, 0)
+			root.add_child(body)
+			var label: Label3D = Label3D.new()
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.no_depth_test = true
+			label.font_size = 36
+			label.outline_size = 10
+			label.pixel_size = 0.009
+			label.modulate = Color(1.0, 0.75, 0.7)
+			label.position = Vector3(0, 2.0, 0)
+			root.add_child(label)
+			_units[uid] = {"node": root, "label": label}
+		var node: Node3D = _units[uid]["node"]
+		node.position = cell_center(Vector2i(int(u["x"]), int(u["y"])))
+		var f: Vector2i = WorldState.DIRS[int(u["dir"])]
+		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
+		node.visible = str(u["out"]) == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, Vector2i(int(u["x"]), int(u["y"])))
+		var shown: Dictionary = WorldState.combat.get("shown", {})
+		var intent: String = str(INTENT_LABELS.get(str(shown.get(uid, "")), ""))
+		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d%s" % [u["name"], int(u["wounds"]), int(u["wounds_max"]),
+				"\n" + intent if intent != "" else ""]
+
+
+func _build_dark() -> void:
+	_dark_mesh = ImmediateMesh.new()
+	_dark = MeshInstance3D.new()
+	_dark.mesh = _dark_mesh
+	_dark.material_override = _mat(COLOR_DARK, true)
+	_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_dark)
+
+
+## Тьма вне конуса: веер треугольников вокруг Ноя, внутри конуса — только за пределом дальности.
+func _update_dark() -> void:
+	_dark_mesh.clear_surfaces()
+	var c: Vector3 = noah.position + Vector3(0, 0.03, 0)
+	var f: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+	var facing: float = atan2(float(f.y), float(f.x))
+	var near: float = float(Perception.view_range(WorldState.noah_cell())) + 0.5
+	var far: float = 70.0
+	var half: float = acos(Perception.VIEW_COS)
+	var steps: int = 72
+	_dark_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in range(steps):
+		var a0: float = TAU * float(i) / float(steps)
+		var a1: float = TAU * float(i + 1) / float(steps)
+		var mid: float = wrapf((a0 + a1) / 2.0 - facing, -PI, PI)
+		var inner: float = near if absf(mid) <= half else 0.0
+		var p0: Vector3 = c + Vector3(cos(a0), 0, sin(a0)) * inner
+		var p1: Vector3 = c + Vector3(cos(a1), 0, sin(a1)) * inner
+		var q0: Vector3 = c + Vector3(cos(a0), 0, sin(a0)) * far
+		var q1: Vector3 = c + Vector3(cos(a1), 0, sin(a1)) * far
+		_dark_mesh.surface_add_vertex(p0)
+		_dark_mesh.surface_add_vertex(q0)
+		_dark_mesh.surface_add_vertex(q1)
+		if inner > 0.0:
+			_dark_mesh.surface_add_vertex(p0)
+			_dark_mesh.surface_add_vertex(q1)
+			_dark_mesh.surface_add_vertex(p1)
+	_dark_mesh.surface_end()
+
+
+## Волна звука: кольцо расходится до радиуса и гаснет. Только интерфейс.
+func show_noise(cell: Vector2i, radius: int) -> void:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = 0.92
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	var m: StandardMaterial3D = _mat(Color(0.95, 0.95, 1.0, 0.6), true)
+	ring.material_override = m
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = cell_center(cell) + Vector3(0, 0.05, 0)
+	ring.scale = Vector3(0.2, 0.05, 0.2)
+	add_child(ring)
+	var tw: Tween = create_tween()
+	tw.tween_property(ring, "scale", Vector3(float(radius), 0.05, float(radius)), 0.7)
+	tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.7)
+	tw.tween_callback(ring.queue_free)
+
+
+func _mat(color: Color, unshaded: bool = false) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = color
+	if color.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if unshaded:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+
+func _add_mesh(mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _mat(color)
+	mi.position = pos
+	add_child(mi)
+	return mi
+
+
+func _build_ground() -> void:
+	var size: Vector2i = ArcData.map_size()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(float(size.x), float(size.y))
+	_add_mesh(plane, COLOR_GROUND, Vector3(float(size.x) / 2.0, 0.0, float(size.y) / 2.0))
+
+	var lines: ImmediateMesh = ImmediateMesh.new()
+	lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	for x: int in range(size.x + 1):
+		lines.surface_add_vertex(Vector3(float(x), 0.01, 0.0))
+		lines.surface_add_vertex(Vector3(float(x), 0.01, float(size.y)))
+	for y: int in range(size.y + 1):
+		lines.surface_add_vertex(Vector3(0.0, 0.01, float(y)))
+		lines.surface_add_vertex(Vector3(float(size.x), 0.01, float(y)))
+	lines.surface_end()
+	var grid: MeshInstance3D = MeshInstance3D.new()
+	grid.mesh = lines
+	grid.material_override = _mat(COLOR_GRID, true)
+	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grid)
+
+
+func _build_props() -> void:
+	for p: Variant in ArcData.map().get("props", []):
+		var prop: Dictionary = p
+		var x: float = float(prop["x"])
+		var y: float = float(prop["y"])
+		var w: float = float(prop.get("w", 1))
+		var h: float = float(prop.get("h", 1))
+		var center: Vector3 = Vector3(x + w / 2.0, 0.0, y + h / 2.0)
+		match str(prop["kind"]):
+			"tent":
+				var box: BoxMesh = BoxMesh.new()
+				box.size = Vector3(w - 0.1, 2.0, h - 0.1)
+				_add_mesh(box, COLOR_TENT, center + Vector3(0, 1.0, 0))
+			"tree":
+				var trunk: CylinderMesh = CylinderMesh.new()
+				trunk.top_radius = 0.3
+				trunk.bottom_radius = 0.35
+				trunk.height = 3.0
+				_add_mesh(trunk, COLOR_TREE, center + Vector3(0, 1.5, 0))
+			"cauldron":
+				var pot: CylinderMesh = CylinderMesh.new()
+				pot.top_radius = 0.45
+				pot.bottom_radius = 0.35
+				pot.height = 0.7
+				_add_mesh(pot, COLOR_CAULDRON, center + Vector3(0, 0.35, 0))
+			_:
+				var other: BoxMesh = BoxMesh.new()
+				other.size = Vector3(w - 0.1, 1.0, h - 0.1)
+				_add_mesh(other, COLOR_TENT, center + Vector3(0, 0.5, 0))
+
+
+## Чернильные пятна на клетках прошлых смертей — видны только игроку.
+func _build_death_marks() -> void:
+	for d: Dictionary in Head.deaths:
+		var disc: CylinderMesh = CylinderMesh.new()
+		disc.top_radius = 0.45
+		disc.bottom_radius = 0.45
+		disc.height = 0.02
+		var mi: MeshInstance3D = _add_mesh(disc, COLOR_INK, cell_center(Vector2i(int(d["x"]), int(d["y"]))) + Vector3(0, 0.02, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_noah() -> void:
+	noah = Node3D.new()
+	add_child(noah)
+	_noah_mat = _mat(COLOR_NOAH)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	var capsule: CapsuleMesh = CapsuleMesh.new()
+	capsule.radius = 0.28
+	capsule.height = 1.5
+	body.mesh = capsule
+	body.material_override = _noah_mat
+	body.position = Vector3(0, 0.75, 0)
+	noah.add_child(body)
+	# «Нос» — показывает, куда Ной смотрит.
+	var nose: MeshInstance3D = MeshInstance3D.new()
+	var nose_mesh: BoxMesh = BoxMesh.new()
+	nose_mesh.size = Vector3(0.14, 0.14, 0.3)
+	nose.mesh = nose_mesh
+	nose.material_override = _mat(COLOR_CAULDRON)
+	nose.position = Vector3(0, 1.25, 0.3)
+	noah.add_child(nose)
+
+	_target = MeshInstance3D.new()
+	var ring: CylinderMesh = CylinderMesh.new()
+	ring.top_radius = 0.35
+	ring.bottom_radius = 0.35
+	ring.height = 0.02
+	_target.mesh = ring
+	_target.material_override = _mat(COLOR_TARGET, true)
+	_target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_target)
+
+
+## Фигурка плавно движется между клетками. На логику не влияет.
+func _update_noah() -> void:
+	var from: Vector3 = cell_center(WorldState.noah_cell())
+	var pos: Vector3 = from
+	if not WorldState.path.is_empty():
+		var to: Vector3 = cell_center(WorldState.path[0])
+		var span: float = float(maxi(1, WorldState.next_cell_step - WorldState.move_started_step))
+		var now: float = float(WorldState.step) + Clock.fraction
+		var t: float = clampf((now - float(WorldState.move_started_step)) / span, 0.0, 1.0)
+		pos = from.lerp(to, t)
+		var dir: Vector3 = to - from
+		if dir.length_squared() > 0.0001:
+			_facing = dir.normalized()
+		_target.visible = true
+		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
+	else:
+		_target.visible = false
+	noah.position = pos
+	noah.look_at(noah.position + _facing, Vector3.UP, true)
+	_noah_mat.albedo_color = COLOR_NOAH_SNEAK if WorldState.sneak else COLOR_NOAH
+
+
+# --- люди -----------------------------------------------------------------
+
+## Позиция фигурки между клетками: from -> path[0] по доле пройденного перехода.
+static func _lerp_cell(from: Vector2i, path: Array, started: int, next_step: int) -> Dictionary:
+	var pos: Vector3 = cell_center(from)
+	var dir: Vector3 = Vector3.ZERO
+	if not path.is_empty():
+		var p0: Array = path[0]
+		var to: Vector3 = cell_center(Vector2i(int(p0[0]), int(p0[1])))
+		var span: float = float(maxi(1, next_step - started))
+		var now: float = float(WorldState.step) + Clock.fraction
+		pos = pos.lerp(to, clampf((now - float(started)) / span, 0.0, 1.0))
+		dir = to - cell_center(from)
+	return {"pos": pos, "dir": dir}
+
+
+func _build_people() -> void:
+	_activity_labels = ArcData.activities()
+	var codes: Array[String] = ArcData.npc_codes()
+	for i: int in range(codes.size()):
+		var code: String = codes[i]
+		var root: Node3D = Node3D.new()
+		add_child(root)
+		var shade: float = 0.25 + 0.06 * float(i)
+		var body: MeshInstance3D = MeshInstance3D.new()
+		var capsule: CapsuleMesh = CapsuleMesh.new()
+		capsule.radius = 0.3
+		capsule.height = 1.75
+		body.mesh = capsule
+		body.material_override = _mat(Color(shade, shade, shade + 0.03))
+		body.position = Vector3(0, 0.875, 0)
+		root.add_child(body)
+		var nose: MeshInstance3D = MeshInstance3D.new()
+		var nose_mesh: BoxMesh = BoxMesh.new()
+		nose_mesh.size = Vector3(0.14, 0.14, 0.3)
+		nose.mesh = nose_mesh
+		nose.material_override = _mat(COLOR_CAULDRON)
+		nose.position = Vector3(0, 1.45, 0.3)
+		root.add_child(nose)
+		var label: Label3D = Label3D.new()
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		label.font_size = 40
+		label.outline_size = 10
+		label.pixel_size = 0.009
+		label.position = Vector3(0, 2.6, 0)
+		root.add_child(label)
+		_people[code] = {"node": root, "label": label, "facing": Vector3(0, 0, 1), "name": ArcData.npc_name(code)}
+
+
+## Подписи над людьми — отладочные: пока видны у всех. Значки только для тех,
+## кого Ной видит, появятся вместе со зрением (шаг 4).
+func _update_people() -> void:
+	for code: Variant in _people:
+		var p: Dictionary = _people[code]
+		if not WorldState.npcs.has(code):
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		var r: Dictionary = _lerp_cell(Vector2i(int(npc["x"]), int(npc["y"])), npc["path"],
+				int(npc["move_started_step"]), int(npc["next_cell_step"]))
+		var node: Node3D = p["node"]
+		node.position = r["pos"]
+		node.visible = str(npc["out"]) != "fled" and Perception.can_see("noah", str(code))
+		var dir: Vector3 = r["dir"]
+		if dir.length_squared() > 0.0001:
+			p["facing"] = dir.normalized()
+		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
+		var states: Dictionary = npc["states"]
+		var marks: Array[String] = []
+		if int(states["drunk"]) > 0:
+			marks.append("пьян %d" % int(states["drunk"]))
+		if str(states["mood"]) == "angry":
+			marks.append("зол")
+		if int(states["alert"]) > 0:
+			marks.append("настороже")
+		if str(npc["activity"]) == "sleep":
+			marks.append("спит")
+		var label: Label3D = p["label"]
+		if Hud.debug:
+			var activity: String = str(_activity_labels.get(str(npc["activity"]), npc["activity"]))
+			var line: String = activity if marks.is_empty() else "%s · %s" % [activity, ", ".join(marks)]
+			label.text = "%s\n%s" % [p["name"], line]
+		else:
+			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
+			label.text = ", ".join(marks)

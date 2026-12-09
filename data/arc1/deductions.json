@@ -1,0 +1,14 @@
+{
+	"_note": "Заглушки. Факт A + факт B -> догадка (новый факт категории guess). true — верна ли; игроку не показывается.",
+	"deductions": [
+		{
+			"id": "sivy_fears_horst",
+			"from": [
+				"sivy_drinks_evenings",
+				"horst_temper"
+			],
+			"text": "Сивый пьёт, потому что боится Хорста?",
+			"true": false
+		}
+	]
+}

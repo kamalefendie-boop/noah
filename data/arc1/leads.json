@@ -1,0 +1,41 @@
+{
+	"_note": "Заглушки. Зацепка открывается, когда выполнено opens_on, и закрывается closes_on. В журнале — не больше трёх открытых, свежие сверху.",
+	"leads": [
+		{
+			"id": "what_at_night",
+			"text": "Что творится ночью у опушки?",
+			"opens_on": [],
+			"closes_on": [
+				"fact:dogs_bark_at_night"
+			]
+		},
+		{
+			"id": "why_sivy_drinks",
+			"text": "Почему Сивый так пьёт?",
+			"opens_on": [
+				"fact:sivy_drinks_evenings"
+			],
+			"closes_on": [
+				"fact:sivy_fears_horst"
+			]
+		},
+		{
+			"id": "where_to_hide",
+			"text": "Где в лагере можно спрятаться?",
+			"opens_on": [],
+			"closes_on": [
+				"fact:woodpile_hideout"
+			]
+		},
+		{
+			"id": "goblins_in_ravine",
+			"text": "Кто прячется в овраге за опушкой?",
+			"opens_on": [
+				"verb:fight"
+			],
+			"closes_on": [
+				"flag:goblins_beaten"
+			]
+		}
+	]
+}

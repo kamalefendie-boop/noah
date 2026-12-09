@@ -1,0 +1,287 @@
+extends Node
+## Восприятие и подозрение (раздел 9). Одна функция can_see / can_hear для всех.
+## Считается на шагах мира, без физики: конус по взгляду, луч по клеткам сетки.
+
+## Для интерфейса: волны звука, подслушанные реплики, поимки.
+signal noise_made(cell: Vector2i, radius: int)
+signal overheard(who: String, text: String)
+signal caught(who: String, what: String)
+
+## Половина угла конуса — 60°: cos = 0,5.
+const VIEW_COS: float = 0.5
+const VIEW_DAY: int = 9
+const VIEW_NIGHT: int = 4
+## Спрятавшегося видно только вплотную.
+const VIEW_HIDDEN: int = 1
+## Подслушивание: целиком / обрывками; в режиме eavesdrop дальше.
+const HEAR_FULL: int = 3
+const HEAR_FRAGMENT: int = 7
+const HEAR_BONUS_EAVESDROP: int = 3
+## Шум шагов Ноя: бег и ходьба (кто крадётся — без шума).
+const NOISE_RUN: int = 7
+const NOISE_WALK: int = 3
+const ALERT_MINUTES: int = 10
+const CATCH_COOLDOWN_MINUTES: int = 30
+const INVESTIGATE_MINUTES: int = 5
+
+## Последствия поимки по людям: код -> [[эффекты 1-й раз], [2-й и дальше]…] (разобранные).
+var on_catch: Dictionary = {}
+## Доступ зон: зона -> {access, rules [{if, access}], lit, lit_if}.
+var zone_access_data: Dictionary = {}
+## Шумы текущего шага: [[x, y, радиус, отвлекающий]].
+var _noises: Array = []
+
+
+func load_arc(errors: Array[String]) -> void:
+	on_catch = {}
+	zone_access_data = {}
+	var npcs: Dictionary = ArcData.npcs()
+	for code: String in ArcData.npc_codes():
+		var lists: Array = []
+		for l: Variant in (npcs[code] as Dictionary).get("on_catch", []):
+			lists.append(Rules.compile_effects(l, "npcs.json: %s on_catch" % code, errors))
+		on_catch[code] = lists
+	var zones: Dictionary = ArcData.zones()
+	for z: Variant in zones:
+		var zd: Dictionary = zones[z]
+		var where: String = "zones.json: %s" % z
+		var access: String = str(zd.get("access", "allowed"))
+		if not ["allowed", "suspicious", "forbidden"].has(access):
+			errors.append("%s — access бывает allowed, suspicious или forbidden" % where)
+		var rules: Array = []
+		for r: Variant in zd.get("access_rules", []):
+			var rd: Dictionary = r
+			rules.append({"if": Rules.compile_conditions(rd.get("if", []), where, errors), "access": str(rd.get("access", access))})
+		zone_access_data[str(z)] = {
+			"access": access,
+			"rules": rules,
+			"lit": bool(zd.get("lit", false)),
+			"lit_if": Rules.compile_conditions(zd.get("lit_if", []), where + " lit_if", errors) if zd.has("lit_if") else [],
+			"has_lit_if": zd.has("lit_if"),
+			"cover": bool(zd.get("cover", false)),
+			"stash": bool(zd.get("stash", false)),
+		}
+
+
+# --- зрение и слух --------------------------------------------------------
+
+func _active(who: String) -> bool:
+	if who == "noah":
+		return true
+	var n: Dictionary = WorldState.npcs[who]
+	return str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 1
+
+
+## Видит ли a того, кто стоит в клетке b (или человека b).
+func can_see(a: String, b: String) -> bool:
+	if not _active(a):
+		return false
+	if b != "noah" and str(WorldState.npcs[b]["out"]) == "fled":
+		return false
+	var pa: Vector2i = WorldState.person_cell(a)
+	var pb: Vector2i = WorldState.person_cell(b)
+	if b == "noah" and WorldState.hidden and Rules.dist(pa, pb) > VIEW_HIDDEN:
+		return false
+	return can_see_cell(pa, WorldState.person_dir(a), pb)
+
+
+func can_see_cell(from: Vector2i, dir: int, cell: Vector2i) -> bool:
+	if from == cell:
+		return true
+	var d: int = Rules.dist(from, cell)
+	if d > view_range(cell):
+		return false
+	var f: Vector2i = WorldState.DIRS[dir]
+	var v: Vector2i = cell - from
+	var dot: float = float(f.x * v.x + f.y * v.y)
+	if dot <= 0.0 or dot < VIEW_COS * Vector2(f).length() * Vector2(v).length():
+		return false
+	return line_clear(from, cell)
+
+
+## Дальность взгляда до клетки: днём — далеко, ночью — близко, кроме освещённых зон.
+func view_range(cell: Vector2i) -> int:
+	if Clock.is_daylight(WorldState.step) or is_lit(cell):
+		return VIEW_DAY
+	return VIEW_NIGHT
+
+
+func is_lit(cell: Vector2i) -> bool:
+	for z: Variant in zone_access_data:
+		var zd: Dictionary = zone_access_data[z]
+		if not Rules.in_zone(cell, str(z)):
+			continue
+		if bool(zd["has_lit_if"]):
+			if Rules.check(zd["lit_if"]):
+				return true
+		elif bool(zd["lit"]):
+			return true
+	return false
+
+
+## Луч по клеткам (Брезенхем): между концами нет занятых клеток.
+func line_clear(a: Vector2i, b: Vector2i) -> bool:
+	var x: int = a.x
+	var y: int = a.y
+	var dx: int = absi(b.x - a.x)
+	var dy: int = -absi(b.y - a.y)
+	var sx: int = 1 if a.x < b.x else -1
+	var sy: int = 1 if a.y < b.y else -1
+	var err: int = dx + dy
+	while true:
+		if x == b.x and y == b.y:
+			return true
+		if not (x == a.x and y == a.y) and World.grid.is_point_solid(Vector2i(x, y)):
+			return false
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			x += sx
+		if e2 <= dx:
+			err += dx
+			y += sy
+	return true
+
+
+func can_hear(listener: String, cell: Vector2i, radius: int) -> bool:
+	return _active(listener) and Rules.dist(WorldState.person_cell(listener), cell) <= radius
+
+
+# --- шум ------------------------------------------------------------------
+
+## Шум в этом шаге. distract — отвлекающий (люди идут проверить).
+func make_noise(cell: Vector2i, radius: int, distract: bool = false) -> void:
+	if radius <= 0:
+		return
+	_noises.append([cell.x, cell.y, radius, distract])
+	noise_made.emit(cell, radius)
+
+
+# --- доступ зон -----------------------------------------------------------
+
+func zone_access(zone: String) -> String:
+	var zd: Dictionary = zone_access_data.get(zone, {})
+	if zd.is_empty():
+		return "allowed"
+	for r: Variant in zd["rules"]:
+		var rd: Dictionary = r
+		if Rules.check(rd["if"]):
+			return str(rd["access"])
+	return str(zd["access"])
+
+
+## Самый строгий доступ в клетке Ноя с учётом пропуска поручения: {zone, access}.
+func noah_access() -> Dictionary:
+	var cell: Vector2i = WorldState.noah_cell()
+	var granted: Array = Errands.pass_zones()
+	var worst: Dictionary = {"zone": "", "access": "allowed"}
+	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
+	for z: Variant in zone_access_data:
+		if not Rules.in_zone(cell, str(z)) or granted.has(z):
+			continue
+		var acc: String = zone_access(str(z))
+		if int(rank[acc]) > int(rank[worst["access"]]):
+			worst = {"zone": str(z), "access": acc}
+	return worst
+
+
+func zone_flag(cell: Vector2i, key: String) -> String:
+	for z: Variant in zone_access_data:
+		if bool(zone_access_data[z][key]) and Rules.in_zone(cell, str(z)):
+			return str(z)
+	return ""
+
+
+# --- шаг мира -------------------------------------------------------------
+
+func on_step(s: int) -> void:
+	# Шаги Ноя шумят раз в клетку; кто крадётся — без шума.
+	if not WorldState.path.is_empty() and not WorldState.sneak and s == WorldState.move_started_step:
+		# Навык «скрытность»: каждая ступень — шаги тише на клетку.
+		var loud: int = NOISE_RUN if WorldState.gait == "run" else NOISE_WALK
+		make_noise(WorldState.noah_cell(), maxi(0, loud - Head.skill_rank("stealth")))
+	_react_to_noises(s)
+	_noises.clear()
+	for code: String in ArcData.npc_codes():
+		var n: Dictionary = WorldState.npcs[code]
+		if int(n["alert_until"]) > 0 and s >= int(n["alert_until"]):
+			n["alert_until"] = 0
+			(n["states"] as Dictionary)["alert"] = 0
+		if WorldState.combat.is_empty():
+			_watch_noah(code, s)
+
+
+func _react_to_noises(s: int) -> void:
+	for noise: Variant in _noises:
+		var e: Array = noise
+		var cell: Vector2i = Vector2i(int(e[0]), int(e[1]))
+		for code: String in ArcData.npc_codes():
+			if not can_hear(code, cell, int(e[2])):
+				continue
+			var n: Dictionary = WorldState.npcs[code]
+			if WorldState.person_cell(code) == cell:
+				continue
+			n["dir"] = Rules.dir_towards(WorldState.person_cell(code), cell)
+			(n["states"] as Dictionary)["alert"] = 1
+			n["alert_until"] = s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE
+			if bool(e[3]):
+				n["goto"] = [cell.x, cell.y, s + INVESTIGATE_MINUTES * Clock.STEPS_PER_MINUTE]
+
+
+func _watch_noah(code: String, s: int) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	if s < int(n["cooldown"]) or not can_see(code, "noah"):
+		return
+	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
+		catch(code, "action:" + WorldState.busy_action, s)
+		return
+	var acc: Dictionary = noah_access()
+	if acc["access"] == "forbidden":
+		catch(code, "zone:" + str(acc["zone"]), s)
+	elif acc["access"] == "suspicious" and WorldState.path.is_empty():
+		# Пройти мимо — не подозрительно; подозрительно стоять и копаться.
+		observe(code, "zone:" + str(acc["zone"]), s)
+
+
+## Заметил Ноя в подозрительном месте: запись и подозрение +1 (раз на место за жизнь).
+func observe(code: String, what: String, s: int) -> void:
+	for o: Variant in WorldState.observations:
+		var e: Array = o
+		if e[1] == code and e[2] == what:
+			return
+	WorldState.observations.append([s, code, what])
+	var states: Dictionary = WorldState.npcs[code]["states"]
+	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
+
+
+## Поймал Ноя: действие прервано, у каждого свой ответ (npcs.json, on_catch).
+func catch(code: String, what: String, s: int) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	n["catches"] = int(n["catches"]) + 1
+	n["cooldown"] = s + CATCH_COOLDOWN_MINUTES * Clock.STEPS_PER_MINUTE
+	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
+	WorldState.observations.append([s, code, "caught:" + what])
+	var states: Dictionary = n["states"]
+	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
+	WorldState.set_counter("camp_suspicion", WorldState.counter("camp_suspicion") + 1)
+	Actions.interrupt()
+	WorldState.hidden = false
+	caught.emit(code, what)
+	var lists: Array = on_catch.get(code, [])
+	if not lists.is_empty():
+		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
+
+
+## Реплики события: кто из говорящих слышен Ною и насколько.
+func overhear(lines: Array) -> void:
+	var bonus: int = HEAR_BONUS_EAVESDROP if WorldState.eavesdrop else 0
+	for l: Variant in lines:
+		var line: Dictionary = l
+		var who: String = str(line["who"])
+		if who != "noah" and str(WorldState.npcs[who]["out"]) != "":
+			continue
+		var d: int = Rules.dist(WorldState.person_cell(who), WorldState.noah_cell())
+		if d > HEAR_FRAGMENT + bonus:
+			continue
+		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
+		overheard.emit(who, heard)

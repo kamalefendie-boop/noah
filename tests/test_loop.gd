@@ -1,0 +1,130 @@
+extends GutTest
+## Петля: мир откатывается, голова — нет; новизна смерти; смерть одним файлом.
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+## Дойти до шага, после которого не пишется контрольный отпечаток, чтобы запись жизни
+## перед смертью можно было предсказать точно.
+func _align_off_minute() -> void:
+	while (WorldState.step + 1) % Clock.STEPS_PER_MINUTE == 0:
+		World.step()
+
+
+func test_loop_does_not_leak() -> void:
+	World.submit("move:30,30,run")
+	TestKit.steps(37)
+	_align_off_minute()
+
+	var from_point: String = Head.current_point
+	var death_step: int = WorldState.step
+	var death_cell: Vector2i = WorldState.noah_cell()
+	var head_before: Dictionary = Head.to_dict()
+	var expected_record: Dictionary = Recorder.to_dict()
+	(expected_record["commands"] as Array).append([death_step, 0, "debug_die:debug"])
+
+	# Ожидаемую точку и состояние потока головы считаем копией генератора.
+	var rng_copy: RandomNumberGenerator = RandomNumberGenerator.new()
+	Rng.load_into(rng_copy, head_before["rng_head"])
+	var expected_point: String = ReturnRules.choose(ArcData.return_points(), death_step, 2,
+			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy)
+
+	TestKit.die("debug")
+
+	# Мир равен снимку точки возврата.
+	var world_after: String = WorldState.fingerprint()
+	assert_eq(Head.current_point, expected_point)
+	WorldState.restore(ArcData.snapshot(expected_point))
+	assert_eq(world_after, WorldState.fingerprint(), "мир после смерти = снимок точки")
+
+	# Голова отличается ровно на ожидаемое — сравниваем целиком.
+	var expected: Dictionary = head_before.duplicate(true)
+	(expected["deaths"] as Array).append({
+		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
+		"from": from_point, "to": expected_point, "new": true, "arc": "arc1",
+	})
+	expected["stress"] = 1
+	expected["skill_points"] = 1
+	expected["helplessness"] = 0
+	expected["life"] = 2
+	expected["total_lives"] = 2
+	expected["current_point"] = expected_point
+	expected["streak_point"] = from_point
+	expected["streak_count"] = 1
+	expected["facts_at_life_start"] = 0
+	(expected["recordings"] as Dictionary)[from_point] = expected_record
+	expected["rng_head"] = Rng.dump(rng_copy)
+	var verbs: Array = expected["verbs"]
+	for v: Variant in ArcData.verbs_data().get("by_life", {}).get("2", []):
+		if not verbs.has(v):
+			verbs.append(v)
+	expected["skill_offer"] = Head.to_dict()["skill_offer"]  # предложение навыков — свой тест
+	assert_eq_deep(Head.to_dict(), expected)
+
+	# Новая жизнь начинается с пустой записью и пустой очередью.
+	assert_eq((Recorder.to_dict()["commands"] as Array).size(), 0)
+	assert_eq(World.queue.size(), 0)
+
+
+func test_novelty_and_helplessness() -> void:
+	TestKit.die("debug")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 1, 0], "новая смерть")
+	TestKit.die("debug")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 2, 1], "повтор без новых фактов")
+	Head.facts.append("test_fact")
+	TestKit.die("debug")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 3, 1], "повтор, но узнал новое")
+	TestKit.die("debug")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 4, 2], "снова повтор без нового")
+	TestKit.die("debug_heavy")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [2, 6, 2], "новая тяжёлая: стресс +2")
+	TestKit.die("debug_heavy")
+	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [2, 8, 3], "повтор тяжёлой")
+	assert_eq(Head.deaths.size(), 6)
+	assert_eq(Head.life, 7)
+
+
+func test_death_written_as_one_file() -> void:
+	World.submit("move:30,30")
+	TestKit.steps(20)
+	TestKit.die("debug")
+	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	assert_false(data.is_empty(), "файл записан при смерти")
+	var live_world: String = WorldState.fingerprint()
+	var head_in_file: Dictionary = data["head"]
+	assert_eq((head_in_file["deaths"] as Array).size(), 1, "смерть записана один раз")
+	assert_eq(int(head_in_file["life"]), 2)
+	WorldState.restore(data["world"])
+	assert_eq(WorldState.fingerprint(), live_world, "в файле уже восстановленный мир")
+	WorldState.restore(ArcData.snapshot(Head.current_point))
+	assert_eq(WorldState.fingerprint(), live_world, "и он равен снимку точки возврата")
+
+
+func test_no_more_steps_after_death_in_same_frame() -> void:
+	World.submit("debug_die:debug")
+	var done: int = Clock.advance(50)
+	assert_eq(done, 1)
+	assert_eq(WorldState.step, int(ArcData.point(Head.current_point)["step"]))
+
+
+func test_one_death_per_step() -> void:
+	World.submit("debug_die:debug")
+	World.submit("debug_die:debug_heavy")
+	World.step()
+	assert_eq(Head.deaths.size(), 1)
+	assert_eq(Head.deaths[0]["cause"], "debug")
+
+
+func test_never_returns_forward() -> void:
+	var points: Array[Dictionary] = ArcData.return_points()
+	TestKit.reset(777)
+	for i: int in range(30):
+		# Прыгаем вперёд на случайное (детерминированное) число часов и умираем.
+		TestKit.steps(Clock.STEPS_PER_HOUR * (i % 7))
+		var death_step: int = WorldState.step
+		TestKit.die("debug" if i % 2 == 0 else "debug_heavy")
+		var p: Dictionary = ArcData.point(Head.current_point)
+		assert_true(int(p["step"]) <= death_step or Head.current_point == str(points[0]["id"]),
+				"жизнь %d: точка %s позже смерти" % [Head.life, Head.current_point])

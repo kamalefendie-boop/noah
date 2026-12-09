@@ -1,0 +1,73 @@
+class_name TestKit
+extends RefCounted
+## Общий сброс автозагрузок для тестов и мелкие помощники.
+## Тесты пишут в отдельный файл сохранения и не трогают сохранение разработчика.
+
+const SAVE_PATH: String = "user://test_save.json"
+const GIFT_PATH: String = "user://test_gift_memory.json"
+const SNAPSHOT_CACHE: String = "user://test_snapshots/"
+
+
+## Чистая новая игра в первой точке возврата, с заданным зерном головы.
+static func reset(head_seed: int = 12345) -> void:
+	SaveFile.remove_all(SAVE_PATH)
+	SaveFile.remove_all(GIFT_PATH)
+	Outcomes.reset(GIFT_PATH)
+	Snapshots.cache_dir = SNAPSHOT_CACHE
+	Snapshots.clear()
+	ArcData.arcs_override = []
+	ArcData.use_arc(ArcData.first_arc_id())
+	Clock.reset()
+	Rng.reset()
+	World.reset()
+	Recorder.reset()
+	LoopManager.reset(SAVE_PATH)
+	var first: String = ArcData.first_point_id()
+	Head.new_game(head_seed, first)
+	WorldState.restore(Snapshots.for_point(first))
+	Recorder.start_life()
+	Knowledge.update_leads()
+
+
+## Начать жизнь в точке возврата (без смерти).
+static func start_at(point_id: String) -> void:
+	Head.current_point = point_id
+	WorldState.restore(Snapshots.for_point(point_id))
+	Recorder.start_life()
+	World.clear_queue()
+
+
+## Сделать n шагов мира (смерть останавливает, как в игре).
+static func steps(n: int) -> int:
+	return Clock.advance(n)
+
+
+## Умереть отладочной смертью в следующем шаге.
+static func die(cause: String = "debug") -> void:
+	World.submit("debug_die:" + cause)
+	World.step()
+
+
+## Проиграть запись жизни из точки возврата до шага until_step.
+static func replay(record: Dictionary, from_point: String, until_step: int) -> void:
+	start_at(from_point)
+	var by_step: Dictionary = {}
+	for c: Variant in record["commands"]:
+		var entry: Array = c
+		var s: int = int(entry[0])
+		if not by_step.has(s):
+			by_step[s] = []
+		(by_step[s] as Array).append(str(entry[2]))
+	while WorldState.step < until_step:
+		for cmd: Variant in by_step.get(WorldState.step, []):
+			World.submit(str(cmd))
+		World.step()
+
+
+## Хоть одна свободная клетка рядом с Ноем по прямой вправо: для тестов движения.
+static func free_run_right(length: int) -> Vector2i:
+	var start: Vector2i = WorldState.noah_cell()
+	for i: int in range(1, length + 1):
+		if not World.is_walkable(start + Vector2i(i, 0)):
+			return Vector2i(-1, -1)
+	return start + Vector2i(length, 0)
