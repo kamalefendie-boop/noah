@@ -9,7 +9,7 @@
 	"eavesdrop": false,
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "4be2123ed1e28fe6e4c11e1b7234a620514769b28d9730d77d47b7d81027c90e",
+	"fingerprint": "67b285dd202cdf4bf7e091f560b17a2fea4904519483426f0c2351e737147729",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -50,6 +50,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -74,6 +75,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -98,6 +100,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -122,6 +125,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -146,6 +150,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -170,6 +175,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
@@ -194,6 +200,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0

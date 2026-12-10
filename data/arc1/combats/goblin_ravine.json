@@ -1,5 +1,5 @@
 {
-	"_note": "Тренировочный бой (заглушка, раздел 15): разведка из трёх гоблинов в овраге за опушкой. ai: melee / ranged; reach — дальность удара; armor: none / light / plate; cause — причина смерти Ноя от этого бойца. dir — куда боец смотрит в начале (0 = +x, по часовой): разведка сидит лицом вглубь оврага, вошедшего тихо не видит.",
+	"_note": "Тренировочный бой (заглушка, раздел 15): разведка из трёх гоблинов в овраге за опушкой. ai: melee / ranged; reach — дальность удара; armor: none / light / plate; cause — причина смерти Ноя от этого бойца. kind — goblin / human (кого бьёт, раздел 15). power — насколько опасен для людей. traits — черты: coward (бежит, когда сторона дрогнула), berserk (не бежит), leader (вожак: выбыл — сторона дрогнула), thief (тащит брошенные ножи), fearsome (люди дрогнут). side — enemy по умолчанию, camp — свои (часовые, обоз). camp — коды людей лагеря, которые в бою с самого начала; остальные вступают, если видят бой или слышат его. dir — куда боец смотрит в начале (0 = +x, по часовой): разведка сидит лицом вглубь оврага, вошедшего тихо не видит.",
 	"label": "Гоблины в овраге",
 	"zone": "ravine",
 	"round_steps": 16,
@@ -16,7 +16,12 @@
 			"wounds_max": 2,
 			"ai": "melee",
 			"reach": 2,
-			"cause": "goblin_spear"
+			"cause": "goblin_spear",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"thief"
+			]
 		},
 		{
 			"id": "g_cutter",
@@ -30,7 +35,12 @@
 			"wounds_max": 2,
 			"ai": "melee",
 			"reach": 1,
-			"cause": "goblin_blade"
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"thief"
+			]
 		},
 		{
 			"id": "g_archer",
@@ -44,7 +54,12 @@
 			"wounds_max": 1,
 			"ai": "ranged",
 			"range": 6,
-			"cause": "goblin_arrow"
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"thief"
+			]
 		}
 	],
 	"on_win": [

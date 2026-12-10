@@ -51,7 +51,8 @@ func test_unarmored_target_always_hit() -> void:
 	_start()
 	World.submit("cthrow:g_spear,body,auto")
 	World.step()
-	assert_eq(int(_unit("g_spear")["wounds"]), 1)
+	# Разведка сидит лицом в овраг: копейщик Ноя не видит — удар по тому, кто не ждёт, две раны.
+	assert_eq(_unit("g_spear")["out"], "dead", "две раны — копейщик выбыл")
 	assert_eq(int(WorldState.items["knives"]), 3)
 	assert_eq((WorldState.combat["knives"] as Array).size(), 1, "нож лежит на клетке цели")
 
@@ -134,7 +135,15 @@ func test_deterministic_and_intent_memory() -> void:
 	assert_eq(fps2, fps, "те же отпечатки боя")
 
 
+## Драка без Ноя — тем же кодом боя, до первой раны: кто ранен, решают место, взгляд,
+## броня и оружие (у Сивого топор — тяжёлое ранит и латника). Повтор — тот же исход.
 func test_brawl_without_noah() -> void:
 	Combat.brawl("sivy", "horst")
-	assert_eq(int(WorldState.npcs["sivy"]["wounds"]), 1, "слабейший ранен")
+	var w: Array = [int(WorldState.npcs["sivy"]["wounds"]), int(WorldState.npcs["horst"]["wounds"])]
+	assert_eq(w[0] + w[1] > 0 and (w[0] == 0 or w[1] == 0), true, "ранен ровно один")
+	assert_eq(str(WorldState.npcs["sivy"]["out"]) + str(WorldState.npcs["horst"]["out"]), "", "драка не убивает")
 	assert_eq(WorldState.npc_state("horst", "mood"), "angry")
+	assert_eq(WorldState.npc_state("sivy", "mood"), "angry")
+	before_each()
+	Combat.brawl("sivy", "horst")
+	assert_eq([int(WorldState.npcs["sivy"]["wounds"]), int(WorldState.npcs["horst"]["wounds"])], w, "тот же исход")

@@ -31,8 +31,6 @@ var _objects: Dictionary = {}
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
 const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
-const INTENT_LABELS: Dictionary = {"attack": "⚔ ударит", "shoot": "➶ выстрелит", "move": "→ подойдёт",
-		"wait": "· ждёт", "lost": "× пропустит", "none": ""}
 
 
 static func cell_center(cell: Vector2i) -> Vector3:
@@ -114,6 +112,9 @@ func _update_units() -> void:
 			_units.erase(uid)
 	for uid: Variant in units:
 		var u: Dictionary = units[uid]
+		# Люди лагеря в бою рисуются своими фигурами: их клетку бой пишет и в мир.
+		if str(u.get("npc", "")) != "":
+			continue
 		if not _units.has(uid):
 			var root: Node3D = Node3D.new()
 			add_child(root)
@@ -141,7 +142,7 @@ func _update_units() -> void:
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
 		node.visible = str(u["out"]) == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, Vector2i(int(u["x"]), int(u["y"])))
 		var shown: Dictionary = WorldState.combat.get("shown", {})
-		var intent: String = str(INTENT_LABELS.get(str(shown.get(uid, "")), ""))
+		var intent: String = Combat.intent_label(str(shown.get(uid, ""))) if shown.has(uid) else ""
 		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d%s" % [u["name"], int(u["wounds"]), int(u["wounds_max"]),
 				"\n" + intent if intent != "" else ""]
 

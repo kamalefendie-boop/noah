@@ -18,6 +18,8 @@ const STATES: Dictionary = {
 	"awake": {"min": 0, "max": 1, "default": 1},
 	"alert": {"min": 0, "max": 1, "default": 0},
 	"suspicion": {"min": 0, "max": 3, "default": 0},
+	## Долг между человеком и Ноем в любую сторону (раздел 15, «Защита Ноя»): 1 — есть.
+	"debt": {"min": 0, "max": 1, "default": 0},
 }
 
 ## Виды, которые есть в языке, но появятся на следующих шагах.

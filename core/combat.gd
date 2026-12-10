@@ -1,8 +1,17 @@
 extends Node
 ## Бой (раздел 15) — часть того же мира. Пошаговый и детерминированный.
-## Ход Ноя: время стоит (World.step только применяет команды), Ной ходит до NOAH_MOVES клеток
-## и делает одно действие. Конец хода: враги действуют, потом мир живёт round_steps шагов
-## (распорядки, события), и снова ход Ноя.
+##
+## Порядок хода: в начале хода каждый боец выбирает план (цель и способ) только по отпечатку
+## боя; потом ходит Ной (время стоит, World.step только применяет команды); потом остальные
+## в постоянном порядке выполняют план или срывают его; потом мир живёт round_steps шагов.
+##
+## Внимание и спина (решено 10 декабря 2026): каждый смотрит на цель плана и видит только
+## то, что в конусе. Удар от того, кого цель не видит, — две раны, для всех. Занятый боец
+## на шаги не оборачивается. Боец бережёт спину от свободного противника и бьёт в открытую
+## спину, если она рядом. Код не знает ни одного персонажа: всё — данные боя и людей.
+##
+## Ной в бою — боец «noah» стороны camp, но его состояние живёт в WorldState (клетка, раны).
+## Люди лагеря в бою — бойцы с кодом человека; их клетка и раны пишутся и в WorldState.npcs.
 ##
 ## Команды боя: cmove:x,y · cthrow:<боец>,<body|arm|leg>,<auto|hit|precise|miss> · cstab:<боец> · cend
 
@@ -10,10 +19,13 @@ extends Node
 signal combat_log(text: String)
 signal combat_ended(outcome: String)
 
+const NOAH: String = "noah"
+const CAMP: String = "camp"
 const NOAH_MOVES: int = 4
 const NOAH_WOUNDS_MAX: int = 2
 const THROW_RANGE: int = 6
-const ENEMY_MOVES: int = 3
+## Сколько клеток проходит боец за ход, если в данных не сказано иное.
+const UNIT_MOVES: int = 3
 ## Ширина зоны мини-игры (доля полосы): широкая, узкая; поправки.
 const ZONE_WIDE: float = 0.4
 const ZONE_NARROW: float = 0.2
@@ -23,8 +35,14 @@ const ZONE_FAR: float = 0.05
 const ZONE_TREMOR: float = 0.05
 ## Точный бросок — центральная полоса такой доли от зоны.
 const PRECISE_SHARE: float = 0.3
+## Бой слышно на столько клеток: люди лагеря в этом радиусе подтягиваются.
+const JOIN_HEAR: int = 7
+## Драка без Ноя длится не дольше стольких ходов.
+const BRAWL_ROUNDS: int = 8
+const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome"]
+const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "бежит"]
 
-## Код боя -> {label, zone, round_steps, units, on_win, on_flee}
+## Код боя -> {label, zone, round_steps, units, camp, on_win, on_flee}
 var combats: Dictionary = {}
 
 
@@ -40,24 +58,44 @@ func load_arc(errors: Array[String]) -> void:
 		var units: Array = []
 		for u: Variant in cd.get("units", []):
 			var ud: Dictionary = u
+			var uid: String = str(ud.get("id", ""))
 			var cell: Array = ud.get("cell", [0, 0])
 			if not World.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
-				errors.append("%s — %s стоит на занятой клетке" % [where, ud.get("id", "")])
-			if not ArcData.has_death_cause(str(ud.get("cause", ""))):
-				errors.append("%s — %s: нет причины смерти «%s»" % [where, ud.get("id", ""), ud.get("cause", "")])
+				errors.append("%s — %s стоит на занятой клетке" % [where, uid])
+			if str(ud.get("side", "enemy")) != CAMP and not ArcData.has_death_cause(str(ud.get("cause", ""))):
+				errors.append("%s — %s: нет причины смерти «%s»" % [where, uid, ud.get("cause", "")])
 			if not ["none", "light", "plate"].has(str(ud.get("armor", "none"))):
-				errors.append("%s — %s: armor бывает none, light, plate" % [where, ud.get("id", "")])
+				errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
+			if not ["light", "heavy"].has(str(ud.get("weapon", "light"))):
+				errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
+			for t: Variant in ud.get("traits", []):
+				if not TRAITS.has(str(t)):
+					errors.append("%s — %s: неизвестная черта «%s» (%s)" % [where, uid, t, ", ".join(TRAITS)])
 			units.append(ud)
+		var camp: Array[String] = []
+		for n: Variant in cd.get("camp", []):
+			if not ArcData.npcs().has(str(n)):
+				errors.append("%s — camp: нет человека «%s»" % [where, n])
+			else:
+				camp.append(str(n))
 		combats[str(id)] = {
 			"label": str(cd.get("label", id)),
 			"zone": zone,
 			"round_steps": int(cd.get("round_steps", 16)),
 			"units": units,
+			"camp": camp,
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 		}
+	for n: Variant in ArcData.npcs():
+		for t: Variant in (ArcData.npcs()[n] as Dictionary).get("traits", []):
+			if not TRAITS.has(str(t)):
+				errors.append("npcs.json: %s — неизвестная черта «%s»" % [n, t])
 
 
+# --- состояние --------------------------------------------------------------
+
+## Приводит состояние боя к типам после JSON (раздел 4).
 func normalize(c: Variant) -> Dictionary:
 	if not c is Dictionary or (c as Dictionary).is_empty():
 		return {}
@@ -65,15 +103,7 @@ func normalize(c: Variant) -> Dictionary:
 	var units: Dictionary = {}
 	var src_units: Dictionary = src.get("units", {})
 	for uid: Variant in src_units:
-		var u: Dictionary = src_units[uid]
-		units[str(uid)] = {
-			"name": str(u.get("name", uid)), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
-			"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
-			"armor": str(u.get("armor", "none")), "ai": str(u.get("ai", "melee")),
-			"reach": int(u.get("reach", 1)), "range": int(u.get("range", 0)), "cause": str(u.get("cause", "")),
-			"aware": bool(u.get("aware", false)), "lost": int(u.get("lost", 0)), "down": int(u.get("down", 0)),
-			"out": str(u.get("out", "")),
-		}
+		units[str(uid)] = _normalize_unit(src_units[uid])
 	var knives: Array = []
 	for k: Variant in src.get("knives", []):
 		knives.append([int((k as Array)[0]), int((k as Array)[1])])
@@ -81,11 +111,45 @@ func normalize(c: Variant) -> Dictionary:
 	var src_shown: Dictionary = src.get("shown", {})
 	for k: Variant in src_shown:
 		shown[str(k)] = str(src_shown[k])
+	var morale: Dictionary = {}
+	var src_morale: Dictionary = src.get("morale", {})
+	for k: Variant in src_morale:
+		morale[str(k)] = int(src_morale[k])
 	return {
 		"id": str(src.get("id", "")), "turn": int(src.get("turn", 1)), "phase": str(src.get("phase", "noah")),
 		"resume": int(src.get("resume", 0)), "moves": int(src.get("moves", NOAH_MOVES)),
 		"acted": bool(src.get("acted", false)), "units": units, "knives": knives,
-		"start_fp": str(src.get("start_fp", "")), "shown": shown,
+		"start_fp": str(src.get("start_fp", "")), "shown": shown, "morale": morale,
+		"noah": bool(src.get("noah", true)), "zone": str(src.get("zone", "")),
+		"until_wound": bool(src.get("until_wound", false)), "ended": bool(src.get("ended", false)),
+	}
+
+
+func _normalize_unit(v: Variant) -> Dictionary:
+	var u: Dictionary = v
+	var traits: Array = []
+	for t: Variant in u.get("traits", []):
+		traits.append(str(t))
+	var seen: Dictionary = {}
+	var src_seen: Dictionary = u.get("seen", {})
+	for k: Variant in src_seen:
+		seen[str(k)] = [int((src_seen[k] as Array)[0]), int((src_seen[k] as Array)[1])]
+	var plan: Dictionary = {}
+	var src_plan: Dictionary = u.get("plan", {})
+	if not src_plan.is_empty():
+		plan = {"way": str(src_plan.get("way", "wait")), "target": str(src_plan.get("target", "")),
+				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
+	return {
+		"name": str(u.get("name", "")), "side": str(u.get("side", "enemy")), "npc": str(u.get("npc", "")),
+		"kind": str(u.get("kind", "goblin")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
+		"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
+		"armor": str(u.get("armor", "none")), "ai": str(u.get("ai", "melee")),
+		"reach": int(u.get("reach", 1)), "range": int(u.get("range", 0)), "moves": int(u.get("moves", UNIT_MOVES)),
+		"cause": str(u.get("cause", "")), "power": int(u.get("power", 1)), "traits": traits,
+		"weapon": str(u.get("weapon", "light")),
+		"out": str(u.get("out", "")), "down": int(u.get("down", 0)), "lost": int(u.get("lost", 0)),
+		"loot": int(u.get("loot", 0)), "grudge": str(u.get("grudge", "")), "hurt_by": str(u.get("hurt_by", "")),
+		"seen": seen, "plan": plan,
 	}
 
 
@@ -127,23 +191,71 @@ func start(id: String) -> void:
 	for u: Variant in cd["units"]:
 		var ud: Dictionary = u
 		var cell: Array = ud["cell"]
-		units[str(ud["id"])] = {"name": ud.get("name", ud["id"]), "x": cell[0], "y": cell[1], "dir": ud.get("dir", 0),
-				"wounds_max": ud.get("wounds_max", 2), "armor": ud.get("armor", "none"), "ai": ud.get("ai", "melee"),
-				"reach": ud.get("reach", 1), "range": ud.get("range", 0), "cause": ud["cause"]}
-	WorldState.combat = normalize({"id": id, "turn": 1, "phase": "noah", "units": units})
+		var unit: Dictionary = ud.duplicate(true)
+		unit["x"] = cell[0]
+		unit["y"] = cell[1]
+		units[str(ud["id"])] = _normalize_unit(unit)
+	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true})
+	WorldState.combat = c
+	for n: String in cd["camp"]:
+		_join(c, n)
 	WorldState.path.clear()
 	WorldState.follow = ""
-	WorldState.hidden = false
 	Actions.interrupt()
-	for uid: Variant in WorldState.combat["units"]:
-		var u: Dictionary = WorldState.combat["units"][uid]
-		u["aware"] = _unit_sees_noah(u)
-	_begin_noah_turn()
+	_begin_turn(c)
 	combat_log.emit("Бой: %s" % cd["label"])
 
 
-func _end(outcome: String) -> void:
-	var cd: Dictionary = combats.get(str(WorldState.combat.get("id", "")), {})
+## Человек лагеря вступает в бой своей стороной (или как небоец, если не дерётся).
+func _join(c: Dictionary, code: String) -> void:
+	if (c["units"] as Dictionary).has(code) or not WorldState.npcs.has(code):
+		return
+	var w: Dictionary = WorldState.npcs[code]
+	if str(w["out"]) != "":
+		return
+	var nd: Dictionary = ArcData.npcs()[code]
+	var fighter: bool = bool(nd.get("fighter", false))
+	c["units"][code] = _normalize_unit({
+		"name": str(nd.get("name", code)), "side": CAMP, "npc": code, "kind": "human",
+		"x": int(w["x"]), "y": int(w["y"]), "dir": int(w["dir"]), "wounds": int(w["wounds"]),
+		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),
+		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
+		"power": int(nd.get("strength", 1)) if fighter else 0, "traits": nd.get("traits", []),
+		"weapon": str(nd.get("weapon", "light")),
+	})
+	combat_log.emit("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
+
+
+## Кто из людей лагеря видит бой или слышит его — подтягивается (раздел 15, «Стык с миром»).
+func _join_nearby(c: Dictionary) -> void:
+	if not bool(c["noah"]):
+		return
+	var codes: Array = ArcData.npcs().keys()
+	codes.sort()
+	for n: Variant in codes:
+		var code: String = str(n)
+		if (c["units"] as Dictionary).has(code) or not WorldState.npcs.has(code):
+			continue
+		var w: Dictionary = WorldState.npcs[code]
+		if str(w["out"]) != "" or int((w["states"] as Dictionary)["awake"]) == 0:
+			continue
+		var here: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
+		for uid: String in _ids(c):
+			var u: Dictionary = c["units"][uid]
+			if str(u["out"]) != "" or str(u["side"]) == CAMP:
+				continue
+			var there: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
+			if Rules.dist(here, there) <= JOIN_HEAR or Perception.can_see_cell(here, int(w["dir"]), there):
+				_join(c, code)
+				break
+
+
+func _end(c: Dictionary, outcome: String) -> void:
+	_sync_all(c)
+	if not bool(c["noah"]):
+		c["ended"] = true
+		return
+	var cd: Dictionary = combats.get(c["id"], {})
 	WorldState.combat = {}
 	if outcome == "win" and not cd.is_empty():
 		Rules.apply(cd["on_win"])
@@ -152,16 +264,49 @@ func _end(outcome: String) -> void:
 	combat_ended.emit(outcome)
 
 
+## Люди лагеря: клетка, взгляд, раны, смерть — обратно в мир.
+func _sync_all(c: Dictionary) -> void:
+	for uid: String in _ids(c):
+		_sync(c, uid)
+
+
+func _sync(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var code: String = str(u["npc"])
+	if code == "" or not WorldState.npcs.has(code):
+		return
+	var w: Dictionary = WorldState.npcs[code]
+	w["x"] = int(u["x"])
+	w["y"] = int(u["y"])
+	w["dir"] = int(u["dir"])
+	w["wounds"] = int(u["wounds"])
+	w["path"] = []
+	if str(u["out"]) == "dead":
+		w["out"] = "dead"
+
+
 # --- отпечаток и память намерений ----------------------------------------
 
-## Только то, что относится к бою: бойцы, ножи на поле, ход, день/ночь, Ной.
+## Только то, что относится к бою: бойцы (клетка, взгляд, раны, статусы, что видели, кто
+## ранил), ножи на поле, боевой дух, ход, день/ночь, Ной. План не входит: он из отпечатка выводится.
 func fingerprint() -> String:
-	var c: Dictionary = WorldState.combat
+	return _fp(WorldState.combat)
+
+
+func _fp(c: Dictionary) -> String:
+	var units: Dictionary = {}
+	for uid: Variant in c["units"]:
+		var u: Dictionary = (c["units"][uid] as Dictionary).duplicate(true)
+		u.erase("plan")
+		u.erase("hurt_by")
+		units[uid] = u
 	var data: Dictionary = {
-		"turn": c["turn"], "units": c["units"], "knives": c["knives"],
+		"turn": c["turn"], "units": units, "knives": c["knives"], "morale": c["morale"],
 		"day": Clock.is_daylight(WorldState.step),
-		"noah": [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_wounds, WorldState.items["knives"]],
 	}
+	if bool(c["noah"]):
+		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_wounds,
+				WorldState.items["knives"], WorldState.hidden]
 	return JSON.stringify(data, "", true).sha256_text()
 
 
@@ -169,13 +314,30 @@ func _memory_key() -> String:
 	return "%d:%s" % [int(WorldState.combat["turn"]), str(WorldState.combat["start_fp"])]
 
 
-func _begin_noah_turn() -> void:
-	var c: Dictionary = WorldState.combat
+## Начало хода: кто вступил, кто кого видит, боевой дух, отпечаток, планы, память и значки.
+func _begin_turn(c: Dictionary) -> void:
+	_join_nearby(c)
+	for uid: String in _ids(c):
+		(c["units"][uid] as Dictionary)["hurt_by"] = ""
+	_refresh_knowledge(c)
+	_update_morale(c)
+	c["start_fp"] = _fp(c)
+	var order: Array[String] = _plan_order(c)
+	for uid: String in order:
+		var u: Dictionary = c["units"][uid]
+		u["plan"] = {} if str(u["out"]) != "" else _choose_plan(c, uid)
+		_face_plan(c, uid)
+	if not bool(c["noah"]):
+		return
 	c["phase"] = "noah"
 	c["moves"] = NOAH_MOVES
 	c["acted"] = false
-	c["start_fp"] = fingerprint()
-	# Значки намерений: только если отпечаток хода совпал с записанным в прошлой жизни.
+	var intents: Dictionary = {}
+	for uid: String in _ids(c):
+		var u: Dictionary = c["units"][uid]
+		if str(u["out"]) == "":
+			intents[uid] = intent(uid)
+	# Значки: только если отпечаток хода совпал с записанным в прошлой жизни.
 	var known: Dictionary = (Head.combat_memory.get(c["id"], {}) as Dictionary).get(_memory_key(), {})
 	var shown: Dictionary = known.duplicate()
 	# Ложные значки на высоком стрессе — решает поток головы, мир не меняется.
@@ -183,8 +345,465 @@ func _begin_noah_turn() -> void:
 		var keys: Array = shown.keys()
 		keys.sort()
 		var uid: String = str(keys[Rng.head.randi_range(0, keys.size() - 1)])
-		shown[uid] = "move" if shown[uid] != "move" else "attack"
+		shown[uid] = "move" if not str(shown[uid]).begins_with("move") else "strike:" + NOAH
 	c["shown"] = shown
+	if not Head.combat_memory.has(c["id"]):
+		Head.combat_memory[c["id"]] = {}
+	(Head.combat_memory[c["id"]] as Dictionary)[_memory_key()] = intents
+	Head.dirty = true
+
+
+## План бойца строкой для памяти намерений и значка: «strike:цель», «shoot:цель», «move», «flee», …
+func intent(uid: String) -> String:
+	var u: Dictionary = WorldState.combat["units"][uid]
+	var p: Dictionary = u["plan"]
+	if p.is_empty():
+		return "none"
+	var way: String = str(p["way"])
+	return way + ":" + str(p["target"]) if str(p["target"]) != "" else way
+
+
+## Подпись значка: «⚔ Ноя», «➶ Сивого»… target — код бойца.
+func intent_label(value: String) -> String:
+	var parts: PackedStringArray = value.split(":")
+	var way: String = parts[0]
+	var who: String = ""
+	if parts.size() > 1:
+		who = "Ноя" if parts[1] == NOAH else str((WorldState.combat.get("units", {}) as Dictionary).get(parts[1], {}).get("name", parts[1]))
+	match way:
+		"strike":
+			return "⚔ ударит " + who
+		"shoot":
+			return "➶ выстрелит в " + who
+		"move":
+			return "→ подойдёт"
+		"flee":
+			return "↺ побежит"
+		"search":
+			return "? ищет " + who
+		"steal":
+			return "✋ стащит нож"
+		"wait":
+			return "· ждёт"
+	return ""
+
+
+# --- кто где, кто кого видит ------------------------------------------------
+
+func _ids(c: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for uid: Variant in c["units"]:
+		out.append(str(uid))
+	out.sort()
+	return out
+
+
+## Порядок выбора планов: сначала чужие стороны, потом свои — свои видят, кто целится в Ноя.
+func _plan_order(c: Dictionary) -> Array[String]:
+	var first: Array[String] = []
+	var last: Array[String] = []
+	for uid: String in _ids(c):
+		if str(c["units"][uid]["side"]) == CAMP:
+			last.append(uid)
+		else:
+			first.append(uid)
+	return first + last
+
+
+func _active(c: Dictionary, id: String) -> bool:
+	if id == NOAH:
+		return bool(c["noah"]) and WorldState.noah_wounds < NOAH_WOUNDS_MAX
+	return (c["units"] as Dictionary).has(id) and str(c["units"][id]["out"]) == ""
+
+
+func _pos(c: Dictionary, id: String) -> Vector2i:
+	if id == NOAH:
+		return WorldState.noah_cell()
+	return Vector2i(int(c["units"][id]["x"]), int(c["units"][id]["y"]))
+
+
+func _dir(c: Dictionary, id: String) -> int:
+	return WorldState.noah_dir if id == NOAH else int(c["units"][id]["dir"])
+
+
+func _side(c: Dictionary, id: String) -> String:
+	return CAMP if id == NOAH else str(c["units"][id]["side"])
+
+
+func _armor(c: Dictionary, id: String) -> String:
+	return "none" if id == NOAH else str(c["units"][id]["armor"])
+
+
+func _civilian(c: Dictionary, id: String) -> bool:
+	return id != NOAH and str(c["units"][id]["ai"]) == "civilian"
+
+
+func _down(c: Dictionary, id: String) -> bool:
+	return id != NOAH and int(c["units"][id]["down"]) > 0
+
+
+func _has_trait(c: Dictionary, id: String, t: String) -> bool:
+	return id != NOAH and (c["units"][id]["traits"] as Array).has(t)
+
+
+func _wounds_left(c: Dictionary, id: String) -> int:
+	if id == NOAH:
+		return NOAH_WOUNDS_MAX - WorldState.noah_wounds
+	return int(c["units"][id]["wounds_max"]) - int(c["units"][id]["wounds"])
+
+
+## Насколько боец опасен для людей: сила × оставшиеся раны. Ной слаб.
+func _danger(c: Dictionary, id: String) -> int:
+	if id == NOAH:
+		return 1
+	return int(c["units"][id]["power"]) * _wounds_left(c, id)
+
+
+## Все, кто сейчас в бою (и Ной).
+func _all(c: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if _active(c, NOAH):
+		out.append(NOAH)
+	for uid: String in _ids(c):
+		if _active(c, uid):
+			out.append(uid)
+	return out
+
+
+func _opponents(c: Dictionary, a: String, b: String) -> bool:
+	return _side(c, a) != _side(c, b)
+
+
+## a видит b прямо сейчас: конус a, свет, луч. Спрятавшегося Ноя — только вплотную.
+func _sees(c: Dictionary, a: String, b: String) -> bool:
+	var pa: Vector2i = _pos(c, a)
+	var pb: Vector2i = _pos(c, b)
+	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Perception.VIEW_HIDDEN:
+		return false
+	return Perception.can_see_cell(pa, _dir(c, a), pb)
+
+
+## Удар b по a: a его не ждёт, если не видит b (или лежит).
+func _unaware_of(c: Dictionary, a: String, b: String) -> bool:
+	return _down(c, a) or not _sees(c, a, b)
+
+
+## Каждый боец запоминает, где видел противников (последнее место).
+func _refresh_knowledge(c: Dictionary) -> void:
+	for uid: String in _ids(c):
+		if not _active(c, uid):
+			continue
+		var u: Dictionary = c["units"][uid]
+		for o: String in _all(c):
+			if o != uid and _opponents(c, uid, o) and _sees(c, uid, o):
+				var p: Vector2i = _pos(c, o)
+				(u["seen"] as Dictionary)[o] = [p.x, p.y]
+
+
+## Противники, о которых боец знает (видел в этом бою) и которые ещё в бою.
+func _known(c: Dictionary, uid: String) -> Array[String]:
+	var out: Array[String] = []
+	var seen: Dictionary = c["units"][uid]["seen"]
+	for o: String in _all(c):
+		if o != uid and _opponents(c, uid, o) and seen.has(o):
+			out.append(o)
+	return out
+
+
+func _occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for id: String in _all(c):
+		if id != except:
+			out.append(_pos(c, id))
+	return out
+
+
+## Путь по клеткам с занятыми клетками бойцов. Без первой клетки (где стоит).
+func _path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true) -> Array[Vector2i]:
+	var occ: Array[Vector2i] = []
+	if solid_units:
+		occ = _occupied(c, who)
+	var from: Vector2i = _pos(c, who)
+	occ.erase(to)
+	for cell: Vector2i in occ:
+		World.grid.set_point_solid(cell, true)
+	var p: Array[Vector2i] = []
+	if World.is_walkable(to) and (to == from or not occ.has(to)):
+		p = World.grid.get_id_path(from, to)
+	for cell: Vector2i in occ:
+		World.grid.set_point_solid(cell, false)
+	if not p.is_empty():
+		p.remove_at(0)
+	return p
+
+
+## Клетки, куда боец дойдёт за ход (с самой клеткой, где стоит): клетка -> длина пути.
+func _reachable(c: Dictionary, uid: String) -> Dictionary:
+	var out: Dictionary = {}
+	var me: Vector2i = _pos(c, uid)
+	var moves: int = int(c["units"][uid]["moves"])
+	var occ: Array[Vector2i] = _occupied(c, uid)
+	out[me] = 0
+	for dx: int in range(-moves, moves + 1):
+		for dy: int in range(-moves, moves + 1):
+			var cell: Vector2i = me + Vector2i(dx, dy)
+			if cell == me or occ.has(cell) or not World.is_walkable(cell):
+				continue
+			var p: Array[Vector2i] = _path(c, uid, cell)
+			if not p.is_empty() and p.size() <= moves:
+				out[cell] = p.size()
+	return out
+
+
+func _in_reach(c: Dictionary, uid: String, from: Vector2i, target: String) -> bool:
+	var to: Vector2i = _pos(c, target)
+	var d: int = Rules.dist(from, to)
+	return d >= 1 and d <= int(c["units"][uid]["reach"]) and (d <= 1 or Perception.line_clear(from, to))
+
+
+## Дотянется ли за этот ход (грубо: дальность хода плюс досягаемость).
+func _reachable_now(c: Dictionary, uid: String, target: String) -> bool:
+	var u: Dictionary = c["units"][uid]
+	var d: int = Rules.dist(_pos(c, uid), _pos(c, target))
+	if str(u["ai"]) == "ranged":
+		return d <= int(u["range"]) + int(u["moves"])
+	return d <= int(u["moves"]) + int(u["reach"])
+
+
+## Если стоять в from лицом по dir, будут ли видны все эти бойцы.
+func _cone_has(c: Dictionary, from: Vector2i, dir: int, ids: Array[String]) -> bool:
+	for id: String in ids:
+		if not Perception.can_see_cell(from, dir, _pos(c, id)):
+			return false
+	return true
+
+
+## Свободный противник: может ударить меня, ничем другим не занят — его план на меня
+## или без цели, а сам он рядом.
+func _free_threat(c: Dictionary, o: String, me: String) -> bool:
+	if o == NOAH or not _active(c, o) or _civilian(c, o):
+		return false
+	var p: Dictionary = c["units"][o]["plan"]
+	if p.is_empty():
+		return false
+	if str(p["target"]) == me:
+		return true
+	return str(p["target"]) == "" and Rules.dist(_pos(c, o), _pos(c, me)) <= 2
+
+
+# --- боевой дух -------------------------------------------------------------
+
+## Три состояния стороны: 0 держится, 1 дрогнула, 2 бежит. Сдвигают: выбыл вожак,
+## выбыла половина, для своих — нечисть или огонь (черта fearsome у противника).
+func _update_morale(c: Dictionary) -> void:
+	var sides: Dictionary = {}
+	for uid: String in _ids(c):
+		sides[str(c["units"][uid]["side"])] = true
+	for s: Variant in sides:
+		var side: String = str(s)
+		var total: int = 0
+		var gone: int = 0
+		var leader_out: bool = false
+		var fear: bool = false
+		for uid: String in _ids(c):
+			var u: Dictionary = c["units"][uid]
+			if str(u["side"]) != side:
+				if str(u["out"]) == "" and (u["traits"] as Array).has("fearsome"):
+					fear = true
+				continue
+			if str(u["ai"]) == "civilian":
+				continue
+			total += 1
+			if str(u["out"]) != "":
+				gone += 1
+				if (u["traits"] as Array).has("leader"):
+					leader_out = true
+		var level: int = 0
+		if leader_out:
+			level += 1
+		if total > 0 and gone * 2 >= total:
+			level += 1
+		if fear and side == CAMP:
+			level += 1
+		level = mini(level, 2)
+		var before: int = int((c["morale"] as Dictionary).get(side, 0))
+		c["morale"][side] = level
+		if level > before:
+			combat_log.emit("Сторона %s: %s" % ["своих" if side == CAMP else "врага", MORALE_LABELS[level]])
+
+
+func _morale(c: Dictionary, uid: String) -> int:
+	return int((c["morale"] as Dictionary).get(str(c["units"][uid]["side"]), 0))
+
+
+func _breaks(c: Dictionary, uid: String) -> bool:
+	if _has_trait(c, uid, "berserk"):
+		return false
+	var m: int = _morale(c, uid)
+	return m >= 2 or (m == 1 and _has_trait(c, uid, "coward"))
+
+
+# --- план -------------------------------------------------------------------
+
+## План в начале хода — только из отпечатка боя (раздел 15, «Поведение бойцов»).
+func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
+	var u: Dictionary = c["units"][uid]
+	var known: Array[String] = _known(c, uid)
+	if _civilian(c, uid):
+		return {"way": "flee" if not known.is_empty() else "wait", "target": "", "cell": [0, 0]}
+	if _breaks(c, uid) or int(u["loot"]) > 0:
+		return {"way": "flee", "target": "", "cell": [0, 0]}
+	var way: String = "shoot" if str(u["ai"]) == "ranged" else "strike"
+	if known.is_empty():
+		return _steal_plan(c, uid, {"way": "wait", "target": "", "cell": [0, 0]})
+	# 1. Открытая спина рядом — две раны без риска.
+	var backs: Array[String] = []
+	for o: String in known:
+		if _can_hurt(c, uid, o) and _reachable_now(c, uid, o) and not _sees(c, o, uid) and not _civilian(c, o):
+			backs.append(o)
+	if not backs.is_empty():
+		return {"way": way, "target": _nearest(c, uid, backs), "cell": [0, 0]}
+	# 2. Люди бьют того, кто их ранил.
+	var grudge: String = str(u["grudge"])
+	if str(u["kind"]) != "goblin" and known.has(grudge):
+		return {"way": way, "target": grudge, "cell": [0, 0]}
+	# 3. Свои защищают Ноя низшим приоритетом: если им самим ничего не грозит, если между ними
+	# долг (в любую сторону) или если защищать больше некого.
+	if str(u["side"]) == CAMP and _active(c, NOAH) and (not _threatened(c, uid) or _in_debt(uid) or _alone_with_noah(c, uid)):
+		var at_noah: Array[String] = []
+		for o: String in known:
+			var op: Dictionary = c["units"][o]["plan"] if o != NOAH else {}
+			if not op.is_empty() and str(op["target"]) == NOAH:
+				at_noah.append(o)
+		if not at_noah.is_empty():
+			return {"way": way, "target": _nearest(c, uid, at_noah), "cell": [0, 0]}
+	# 4. По виду бойца.
+	var target: String = _goblin_target(c, uid, known) if str(u["kind"]) == "goblin" else _human_target(c, uid, known)
+	if target == "":
+		return _steal_plan(c, uid, {"way": "wait", "target": "", "cell": [0, 0]})
+	var plan: Dictionary = {"way": way, "target": target, "cell": [0, 0]}
+	# Вор тянется к ножу, только если цель в этот ход всё равно не достать.
+	return plan if _reachable_now(c, uid, target) else _steal_plan(c, uid, plan)
+
+
+## Вор (черта thief) тащит брошенный нож, если до него дотянется и рядом нет драки.
+func _steal_plan(c: Dictionary, uid: String, plan: Dictionary) -> Dictionary:
+	if not _has_trait(c, uid, "thief") or (c["knives"] as Array).is_empty():
+		return plan
+	for o: String in _all(c):
+		if o != uid and _opponents(c, uid, o) and Rules.dist(_pos(c, uid), _pos(c, o)) <= 1:
+			return plan
+	var reach: Dictionary = _reachable(c, uid)
+	var best: Array = []
+	for k: Variant in c["knives"]:
+		var cell: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
+		if reach.has(cell) and (best.is_empty() or int(reach[cell]) < int(best[1])):
+			best = [cell, int(reach[cell])]
+	if best.is_empty():
+		return plan
+	var at: Vector2i = best[0]
+	return {"way": "steal", "target": "", "cell": [at.x, at.y]}
+
+
+## Долг между человеком и Ноем (состояние мира debt, откатывается вместе с ним).
+func _in_debt(uid: String) -> bool:
+	return WorldState.npcs.has(uid) and int((WorldState.npcs[uid]["states"] as Dictionary).get("debt", 0)) > 0
+
+
+## Из своих в бою больше некого защищать, кроме Ноя.
+func _alone_with_noah(c: Dictionary, uid: String) -> bool:
+	for o: String in _ids(c):
+		if o != uid and _active(c, o) and str(c["units"][o]["side"]) == CAMP:
+			return false
+	return true
+
+
+## Кому сейчас что-то грозит: кто-то из противников планирует бить его.
+func _threatened(c: Dictionary, uid: String) -> bool:
+	for o: String in _all(c):
+		if o == NOAH or not _opponents(c, uid, o):
+			continue
+		var p: Dictionary = c["units"][o]["plan"]
+		if not p.is_empty() and str(p["target"]) == uid:
+			return true
+	return false
+
+
+## Лёгким оружием латника не ранить, пока он стоит: такого не выбирают целью
+## (гоблины латника не трогают — у них всё оружие лёгкое).
+func _can_hurt(c: Dictionary, uid: String, o: String) -> bool:
+	if str(c["units"][uid]["weapon"]) != "heavy" and _armor(c, o) == "plate" and not _down(c, o):
+		return false
+	return true
+
+
+## Гоблины: самого слабого, до кого дотянутся — небойца, лежащего, потом без брони, потом
+## в лёгкой. Никого не достать — ближайшего из тех, кого можно.
+func _goblin_target(c: Dictionary, uid: String, known: Array[String]) -> String:
+	var tiers: Dictionary = {}
+	var fallback: Array[String] = []
+	for o: String in known:
+		if not _can_hurt(c, uid, o):
+			continue
+		fallback.append(o)
+		if not _reachable_now(c, uid, o):
+			continue
+		var tier: int = 0 if (_civilian(c, o) or _down(c, o)) else (1 if _armor(c, o) == "none" else 2)
+		if not tiers.has(tier):
+			tiers[tier] = [] as Array[String]
+		(tiers[tier] as Array[String]).append(o)
+	for t: int in [0, 1, 2]:
+		if tiers.has(t):
+			return _nearest(c, uid, tiers[t])
+	return _nearest(c, uid, fallback) if not fallback.is_empty() else ""
+
+
+## Люди: самого опасного, потом ближайшего. Небойцов не бьют, пока есть бойцы.
+func _human_target(c: Dictionary, uid: String, known: Array[String]) -> String:
+	var fighters: Array[String] = []
+	for o: String in known:
+		if not _civilian(c, o):
+			fighters.append(o)
+	if fighters.is_empty():
+		fighters = known
+	var best: Array[String] = []
+	var top: int = -1
+	for o: String in fighters:
+		var d: int = _danger(c, o)
+		if d > top:
+			top = d
+			best = [o]
+		elif d == top:
+			best.append(o)
+	return _nearest(c, uid, best)
+
+
+## Ближайший; между равными — поток боя.
+func _nearest(c: Dictionary, uid: String, ids: Array[String]) -> String:
+	if ids.is_empty():
+		return ""
+	var me: Vector2i = _pos(c, uid)
+	var best: Array[String] = []
+	var bd: int = 1 << 20
+	for o: String in ids:
+		var d: int = Rules.dist(me, _pos(c, o))
+		if d < bd:
+			bd = d
+			best = [o]
+		elif d == bd:
+			best.append(o)
+	best.sort()
+	return best[Rng.combat_roll(str(c["start_fp"]), uid, 0, best.size())]
+
+
+## В начале хода боец поворачивается к цели плана: так он и стоит, пока ходит Ной.
+func _face_plan(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var p: Dictionary = u["plan"]
+	if p.is_empty() or str(p["target"]) == "" or not _active(c, str(p["target"])):
+		return
+	if Rules.dist(_pos(c, uid), _pos(c, str(p["target"]))) <= int(u["moves"]) + int(u["reach"]) + 1:
+		u["dir"] = Rules.dir_towards(_pos(c, uid), _pos(c, str(p["target"])))
 
 
 # --- команды Ноя ----------------------------------------------------------
@@ -207,27 +826,8 @@ func command(verb: String, arg: String, s: int) -> void:
 			_end_noah_turn(s)
 
 
-func _occupied() -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
-	for uid: Variant in WorldState.combat["units"]:
-		var u: Dictionary = WorldState.combat["units"][uid]
-		if str(u["out"]) == "":
-			out.append(Vector2i(int(u["x"]), int(u["y"])))
-	return out
-
-
 func path_for_noah(target: Vector2i) -> Array[Vector2i]:
-	var occ: Array[Vector2i] = _occupied()
-	for c: Vector2i in occ:
-		World.grid.set_point_solid(c, true)
-	var p: Array[Vector2i] = []
-	if World.is_walkable(target):
-		p = World.grid.get_id_path(WorldState.noah_cell(), target)
-	for c: Vector2i in occ:
-		World.grid.set_point_solid(c, false)
-	if not p.is_empty():
-		p.remove_at(0)
-	return p
+	return _path(WorldState.combat, NOAH, target)
 
 
 func _noah_move(target: Vector2i) -> void:
@@ -239,25 +839,47 @@ func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_dir = Rules.dir_towards(WorldState.noah_cell(), cell)
 		WorldState.noah_x = cell.x
 		WorldState.noah_y = cell.y
-		_pick_knife(cell)
+		_pick_knife(c, NOAH, cell)
 	c["moves"] = int(c["moves"]) - p.size()
-	var zone: String = str(combats[c["id"]]["zone"])
-	if not Rules.in_zone(WorldState.noah_cell(), zone):
+	WorldState.hidden = false  # вышел из укрытия — его снова видно
+	if not WorldState.sneak:
+		_noise(c, WorldState.noah_cell(), Perception.NOISE_WALK)
+	if not Rules.in_zone(WorldState.noah_cell(), str(c["zone"])):
 		combat_log.emit("Ной ушёл из боя")
-		_end("flee")
+		_end(c, "flee")
 
 
-## Подбор на ходу: нож на клетке подбирается без траты действия.
-func _pick_knife(cell: Vector2i) -> void:
-	var knives: Array = WorldState.combat["knives"]
+## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
+func _noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
+	for uid: String in _ids(c):
+		if not _active(c, uid) or not _opponents(c, uid, NOAH):
+			continue
+		var u: Dictionary = c["units"][uid]
+		var p: Dictionary = u["plan"]
+		if not p.is_empty() and str(p["target"]) != "":
+			continue
+		if Rules.dist(_pos(c, uid), cell) <= radius:
+			u["dir"] = Rules.dir_towards(_pos(c, uid), cell)
+			(u["seen"] as Dictionary)[NOAH] = [cell.x, cell.y]
+
+
+## Подбор на ходу: нож на клетке. Ной подбирает свой, гоблин-вор утаскивает.
+func _pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
+	var knives: Array = c["knives"]
 	for i: int in range(knives.size() - 1, -1, -1):
 		var k: Array = knives[i]
 		if int(k[0]) == cell.x and int(k[1]) == cell.y:
 			knives.remove_at(i)
-			WorldState.items["knives"] = int(WorldState.items["knives"]) + 1
+			if who == NOAH:
+				WorldState.items["knives"] = int(WorldState.items["knives"]) + 1
+			else:
+				c["units"][who]["loot"] = int(c["units"][who]["loot"]) + 1
+				combat_log.emit("%s утащил нож" % c["units"][who]["name"])
 
 
 func _unit_sees_noah(u: Dictionary) -> bool:
+	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell()) > Perception.VIEW_HIDDEN:
+		return false
 	return Perception.can_see_cell(Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell())
 
 
@@ -289,23 +911,26 @@ func throw_zone(uid: String) -> float:
 	return clampf(base, 0.05, 0.9)
 
 
+## Ной бьёт только чужих: удар по своим — отдельная история (раздел 9).
+func _enemy_of_noah(uid: String) -> bool:
+	var c: Dictionary = WorldState.combat
+	return (c["units"] as Dictionary).has(uid) and str(c["units"][uid]["side"]) != CAMP and str(c["units"][uid]["out"]) == ""
+
+
 func can_throw(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not (c["units"] as Dictionary).has(uid) or bool(c["acted"]) \
+	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) \
 			or int(WorldState.items["knives"]) <= 0 or not Head.has_verb("knives"):
 		return false
-	var u: Dictionary = c["units"][uid]
-	var cell: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
-	return str(u["out"]) == "" and Rules.dist(WorldState.noah_cell(), cell) <= THROW_RANGE \
-			and Perception.line_clear(WorldState.noah_cell(), cell)
+	var cell: Vector2i = _pos(c, uid)
+	return Rules.dist(WorldState.noah_cell(), cell) <= THROW_RANGE and Perception.line_clear(WorldState.noah_cell(), cell)
 
 
 func can_stab(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not (c["units"] as Dictionary).has(uid) or bool(c["acted"]) or not Head.has_verb("fight"):
+	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) or not Head.has_verb("fight"):
 		return false
-	var u: Dictionary = c["units"][uid]
-	return str(u["out"]) == "" and Rules.dist(WorldState.noah_cell(), Vector2i(int(u["x"]), int(u["y"]))) == 1
+	return Rules.dist(WorldState.noah_cell(), _pos(c, uid)) == 1
 
 
 ## result — ввод игрока из мини-игры (hit / precise / miss), он пишется вместе с командой.
@@ -314,8 +939,9 @@ func _noah_throw(uid: String, part: String, result: String) -> void:
 		return
 	var c: Dictionary = WorldState.combat
 	var u: Dictionary = c["units"][uid]
-	var cell: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
+	var cell: Vector2i = _pos(c, uid)
 	var zone: float = throw_zone(uid)
+	var unaware: bool = _unaware_of(c, uid, NOAH)
 	var in_cover: bool = Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
 	WorldState.noah_dir = Rules.dir_towards(WorldState.noah_cell(), cell)
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
@@ -323,8 +949,11 @@ func _noah_throw(uid: String, part: String, result: String) -> void:
 	c["acted"] = true
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (result == "hit" or result == "precise"))
 	var precise: bool = zone > 0.0 and result == "precise"
-	if not (in_cover and Head.skill_rank("throwing") >= 1):
-		u["aware"] = true  # бросок из укрытия с навыком не выдаёт Ноя
+	# Бросок из укрытия с навыком не выдаёт Ноя.
+	var reveal: bool = not (in_cover and Head.skill_rank("throwing") >= 1)
+	if reveal:
+		WorldState.hidden = false
+		(u["seen"] as Dictionary)[NOAH] = [WorldState.noah_x, WorldState.noah_y]
 	if not hit:
 		combat_log.emit("Нож отскочил: %s" % u["name"])
 		return
@@ -335,8 +964,9 @@ func _noah_throw(uid: String, part: String, result: String) -> void:
 		u["lost"] = 1
 		combat_log.emit("%s пригвождён и теряет действие" % u["name"])
 		return
-	_wound(uid, 1)
-	if precise and str(u["armor"]) == "light":
+	# Удар по тому, кто не ждёт, — две раны (концепт, «Раны вместо полоски здоровья»).
+	_wound(c, uid, 2 if unaware else 1, NOAH if reveal else "")
+	if precise and str(u["armor"]) == "light" and str(u["out"]) == "":
 		u["lost"] = 1
 
 
@@ -346,139 +976,360 @@ func _noah_stab(uid: String) -> void:
 	var c: Dictionary = WorldState.combat
 	var u: Dictionary = c["units"][uid]
 	c["acted"] = true
-	var unaware: bool = not _unit_sees_noah(u)
+	var unaware: bool = _unaware_of(c, uid, NOAH)
 	var down: bool = int(u["down"]) > 0
-	WorldState.noah_dir = Rules.dir_towards(WorldState.noah_cell(), Vector2i(int(u["x"]), int(u["y"])))
+	WorldState.noah_dir = Rules.dir_towards(WorldState.noah_cell(), _pos(c, uid))
 	var armor: String = str(u["armor"])
 	var ok: bool = armor == "none" or down or (armor == "light" and unaware) \
 			or (armor == "plate" and unaware and Head.skill_rank("knife_close") >= 2)
-	u["aware"] = true
+	(u["seen"] as Dictionary)[NOAH] = [WorldState.noah_x, WorldState.noah_y]
+	WorldState.hidden = false
 	if not ok:
 		combat_log.emit("Нож не берёт: %s" % u["name"])
+		u["hurt_by"] = NOAH
 		return
-	var extra: int = 1 if (unaware and Head.skill_rank("knife_close") >= 2) or (down and Head.skill_rank("knife_close") >= 1) else 0
-	_wound(uid, 1 + extra)
+	# Не ждёт удара — две раны; «добить лежащего» (Нож вблизи 1) — ещё одна.
+	var n: int = 2 if unaware else 1
+	if down and Head.skill_rank("knife_close") >= 1:
+		n += 1
+	_wound(c, uid, n, NOAH)
 
 
-func _wound(uid: String, n: int) -> void:
-	var u: Dictionary = WorldState.combat["units"][uid]
+## Рана бойцу или Ною. by — кто ранил (пусто — не знает кто).
+func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
+	if target == NOAH:
+		WorldState.noah_wounds += n
+		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else "debug"
+		combat_log.emit("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
+				" в спину" if n >= 2 else ""])
+		if WorldState.noah_wounds >= NOAH_WOUNDS_MAX and bool(c["noah"]):
+			LoopManager.die(cause if cause != "" else "debug")
+		return
+	var u: Dictionary = c["units"][target]
 	u["wounds"] = int(u["wounds"]) + n
+	if by != "":
+		u["hurt_by"] = by
+		u["grudge"] = by
+		var bp: Vector2i = _pos(c, by)
+		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
-		combat_log.emit("%s убит" % u["name"])
+		combat_log.emit("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""])
 	else:
-		combat_log.emit("%s ранен" % u["name"])
+		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])
+	if bool(c["until_wound"]):
+		c["ended"] = true
+	_sync(c, target)
 
 
-# --- ход врагов -----------------------------------------------------------
+# --- ход остальных ----------------------------------------------------------
 
 func _end_noah_turn(s: int) -> void:
 	var c: Dictionary = WorldState.combat
-	if _all_out():
-		_end("win")
+	if _check_end(c):
 		return
-	var intents: Dictionary = {}
-	var ids: Array = (c["units"] as Dictionary).keys()
-	ids.sort()
-	for uid: Variant in ids:
-		intents[str(uid)] = _enemy_act(str(uid))
-		if LoopManager.has_pending_death():
-			break
-	if not Head.combat_memory.has(c["id"]):
-		Head.combat_memory[c["id"]] = {}
-	(Head.combat_memory[c["id"]] as Dictionary)[_memory_key()] = intents
-	Head.dirty = true
-	if LoopManager.has_pending_death():
+	_run_others(c)
+	if LoopManager.has_pending_death() or not is_active():
+		return
+	if _check_end(c):
 		return
 	c["phase"] = "world"
 	c["resume"] = s + int(combats[c["id"]]["round_steps"])
 
 
-func _all_out() -> bool:
-	for uid: Variant in WorldState.combat["units"]:
-		if str(WorldState.combat["units"][uid]["out"]) == "":
+func _run_others(c: Dictionary) -> void:
+	for uid: String in _ids(c):
+		if bool(c["ended"]) or (bool(c["noah"]) and LoopManager.has_pending_death()):
+			return
+		if _active(c, uid):
+			_act(c, uid)
+			_sync(c, uid)
+
+
+## Бой кончен, если у чужих не осталось бойцов. Возвращает true, если кончен.
+func _check_end(c: Dictionary) -> bool:
+	if not bool(c["noah"]):
+		return bool(c["ended"])
+	for uid: String in _ids(c):
+		var u: Dictionary = c["units"][uid]
+		if str(u["out"]) == "" and str(u["side"]) != CAMP and str(u["ai"]) != "civilian":
 			return false
+	_end(c, "win")
 	return true
 
 
-func _enemy_act(uid: String) -> String:
-	var u: Dictionary = WorldState.combat["units"][uid]
-	if str(u["out"]) != "":
-		return "none"
+## Ход бойца: план или его срыв (четыре причины), с бережением спины.
+func _act(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
 	if int(u["lost"]) > 0:
-		u["lost"] = 0
-		return "lost"
-	if not bool(u["aware"]):
-		if not _unit_sees_noah(u):
-			return "wait"
-		u["aware"] = true
-	var me: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
-	var noah: Vector2i = WorldState.noah_cell()
-	u["dir"] = Rules.dir_towards(me, noah)
+		u["lost"] = int(u["lost"]) - 1
+		combat_log.emit("%s пропускает действие" % u["name"])
+		return
+	if int(u["down"]) > 0:
+		u["down"] = int(u["down"]) - 1
+		return
+	var plan: Dictionary = u["plan"]
+	if plan.is_empty():
+		return
+	var way: String = str(plan["way"])
+	# Срыв: сторона дрогнула или бежит.
+	if way == "flee" or _breaks(c, uid):
+		_flee(c, uid)
+		return
+	if way == "wait":
+		if str(u["hurt_by"]) != "" and _active(c, str(u["hurt_by"])):
+			_engage(c, uid, str(u["hurt_by"]))
+		return
+	if way == "steal":
+		_steal(c, uid, Vector2i(int((plan["cell"] as Array)[0]), int((plan["cell"] as Array)[1])))
+		return
+	var target: String = str(plan["target"])
+	if not _active(c, target):
+		var known: Array[String] = _known(c, uid)
+		target = _nearest(c, uid, known)
+		if target == "":
+			return
+	# Срыв: ранили в этот ход — бьёт обидчика. Но спину свободному противнику не подставит.
+	var x: String = str(u["hurt_by"])
+	if x != "" and x != target and _active(c, x):
+		if _free_threat(c, target, uid):
+			if _cover_both(c, uid, x, target):
+				return
+			combat_log.emit("%s не оборачивается: перед ним %s" % [u["name"], _name(c, target)])
+		else:
+			target = x
+	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
+	if target == NOAH and WorldState.hidden and Rules.dist(_pos(c, uid), _pos(c, NOAH)) > Perception.VIEW_HIDDEN:
+		var seen: Dictionary = u["seen"]
+		if seen.has(NOAH):
+			var last: Vector2i = Vector2i(int((seen[NOAH] as Array)[0]), int((seen[NOAH] as Array)[1]))
+			_walk(c, uid, _path(c, uid, last), int(u["moves"]))
+		return
+	_engage(c, uid, target)
+
+
+func _name(c: Dictionary, id: String) -> String:
+	return "Ной" if id == NOAH else str(c["units"][id]["name"])
+
+
+## Подойти и ударить (или выстрелить). Место выбирается так, чтобы свободные противники
+## оставались в конусе; путь перекрыт противником — бьёт того, кто перекрыл.
+func _engage(c: Dictionary, uid: String, target: String) -> void:
+	var u: Dictionary = c["units"][uid]
 	if str(u["ai"]) == "ranged":
-		if Rules.dist(me, noah) <= int(u["range"]) and Perception.line_clear(me, noah):
-			if Perception.zone_flag(noah, "cover") != "":
-				combat_log.emit("%s стреляет мимо — Ной в укрытии" % u["name"])
-			else:
-				_hit_noah(u)
-			return "shoot"
-		_enemy_step_towards(uid, u, noah)
-		return "move"
-	if _in_reach(u, noah):
-		_hit_noah(u)
-		return "attack"
-	_enemy_step_towards(uid, u, noah)
-	if _in_reach(u, noah):
-		_hit_noah(u)
-		return "attack"
-	return "move"
+		_engage_ranged(c, uid, target)
+		return
+	if _in_reach(c, uid, _pos(c, uid), target):
+		_face_and_strike(c, uid, target)
+		return
+	var cell: Vector2i = _best_spot(c, uid, target)
+	if cell != Vector2i(-1, -1):
+		_walk(c, uid, _path(c, uid, cell), int(u["moves"]))
+		_face_and_strike(c, uid, target)
+		return
+	# Цель не достать за ход: путь перекрыт противником — бьёт его.
+	var blocker: String = _blocker(c, uid, target)
+	if blocker != "":
+		combat_log.emit("%s бьёт того, кто встал на пути: %s" % [u["name"], _name(c, blocker)])
+		if _in_reach(c, uid, _pos(c, uid), blocker):
+			_face_and_strike(c, uid, blocker)
+			return
+		var bspot: Vector2i = _best_spot(c, uid, blocker)
+		if bspot != Vector2i(-1, -1):
+			_walk(c, uid, _path(c, uid, bspot), int(u["moves"]))
+			_face_and_strike(c, uid, blocker)
+			return
+	# Иначе — ближе к цели одним из одинаково коротких подходов.
+	_approach(c, uid, target)
+	u["dir"] = Rules.dir_towards(_pos(c, uid), _pos(c, target))
 
 
-func _in_reach(u: Dictionary, noah: Vector2i) -> bool:
-	var me: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
-	var d: int = Rules.dist(me, noah)
-	return d <= int(u["reach"]) and (d <= 1 or Perception.line_clear(me, noah))
+func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var me: Vector2i = _pos(c, uid)
+	var to: Vector2i = _pos(c, target)
+	if Rules.dist(me, to) <= int(u["range"]) and Perception.line_clear(me, to):
+		u["dir"] = Rules.dir_towards(me, to)
+		if target == NOAH and Perception.zone_flag(to, "cover") != "":
+			combat_log.emit("%s стреляет мимо — Ной в укрытии" % u["name"])
+			return
+		_strike(c, uid, target)
+		return
+	_approach(c, uid, target)
+	u["dir"] = Rules.dir_towards(_pos(c, uid), _pos(c, target))
 
 
-func _enemy_step_towards(uid: String, u: Dictionary, target: Vector2i) -> void:
-	var me: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
-	var occ: Array[Vector2i] = _occupied()
-	occ.erase(me)
-	occ.append(target)
-	for c: Vector2i in occ:
-		World.grid.set_point_solid(c, true)
-	# Все кратчайшие подходы к цели; между равными выбирает поток боя.
+## Лучшее место для удара по цели в пределах хода: меньше открытой спины, короче путь;
+## между равными — поток боя. (-1, -1) — не дойти.
+func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
+	var reach: Dictionary = _reachable(c, uid)
+	var threats: Array[String] = _free_threats(c, uid, target)
+	var best: Array[Vector2i] = []
+	var best_score: int = 1 << 20
+	var cells: Array = reach.keys()
+	cells.sort()
+	for cv: Variant in cells:
+		var cell: Vector2i = cv
+		if not _in_reach(c, uid, cell, target):
+			continue
+		var dir: int = Rules.dir_towards(cell, _pos(c, target))
+		var exposed: int = 0
+		for t: String in threats:
+			if not Perception.can_see_cell(cell, dir, _pos(c, t)):
+				exposed += 1
+		var score: int = exposed * 100 + int(reach[cell])
+		if score < best_score:
+			best_score = score
+			best = [cell]
+		elif score == best_score:
+			best.append(cell)
+	if best.is_empty():
+		return Vector2i(-1, -1)
+	return best[Rng.combat_roll(str(c["start_fp"]), uid, 1, best.size())]
+
+
+## Свободные противники бойца, кроме цели: те, кто может ударить его в спину.
+func _free_threats(c: Dictionary, uid: String, target: String) -> Array[String]:
+	var out: Array[String] = []
+	for o: String in _all(c):
+		if o != target and o != uid and _opponents(c, uid, o) and _free_threat(c, o, uid):
+			out.append(o)
+	return out
+
+
+## Бережёт спину: ищет место в пределах хода, откуда видны и обидчик x, и свободный
+## противник t. Нашёл — встаёт туда и бьёт обидчика (или t, если x не достать). Нет — false.
+func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> bool:
+	var reach: Dictionary = _reachable(c, uid)
+	var cells: Array = reach.keys()
+	cells.sort()
+	var best: Array = []
+	var best_score: int = 1 << 20
+	for cv: Variant in cells:
+		var cell: Vector2i = cv
+		for d: int in range(8):
+			if not _cone_has(c, cell, d, [x, t] as Array[String]):
+				continue
+			var can_hit: bool = _in_reach(c, uid, cell, x) or _in_reach(c, uid, cell, t)
+			var score: int = (0 if can_hit else 1000) + int(reach[cell]) * 10 + (0 if d == Rules.dir_towards(cell, _pos(c, x)) else 1)
+			if score < best_score:
+				best_score = score
+				best = [[cell, d]]
+			elif score == best_score:
+				best.append([cell, d])
+	if best.is_empty():
+		return false
+	var pick: Array = best[Rng.combat_roll(str(c["start_fp"]), uid, 2, best.size())]
+	var u: Dictionary = c["units"][uid]
+	_walk(c, uid, _path(c, uid, pick[0]), int(u["moves"]))
+	u["dir"] = int(pick[1])
+	combat_log.emit("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], _name(c, x), _name(c, t)])
+	if _in_reach(c, uid, _pos(c, uid), x):
+		_strike(c, uid, x)
+	elif _in_reach(c, uid, _pos(c, uid), t):
+		_strike(c, uid, t)
+	return true
+
+
+## Кто стоит на пути к цели: первая занятая противником клетка на пути без учёта бойцов.
+func _blocker(c: Dictionary, uid: String, target: String) -> String:
+	var free_path: Array[Vector2i] = _path(c, uid, _pos(c, target), false)
+	for cell: Vector2i in free_path:
+		for o: String in _all(c):
+			if o != uid and o != target and _pos(c, o) == cell:
+				return o if _opponents(c, uid, o) else ""
+	return ""
+
+
+## Ближе к цели: все кратчайшие подходы, между равными — поток боя.
+func _approach(c: Dictionary, uid: String, target: String) -> void:
 	var ties: Array = []
+	var to: Vector2i = _pos(c, target)
 	for d: Vector2i in WorldState.DIRS:
-		var goal: Vector2i = target + d
+		var goal: Vector2i = to + d
 		if not World.is_walkable(goal):
 			continue
-		var p: Array[Vector2i] = World.grid.get_id_path(me, goal)
+		var p: Array[Vector2i] = _path(c, uid, goal)
 		if p.is_empty():
 			continue
 		if ties.is_empty() or p.size() < (ties[0] as Array).size():
 			ties = [p]
 		elif p.size() == (ties[0] as Array).size():
 			ties.append(p)
-	for c: Vector2i in occ:
-		World.grid.set_point_solid(c, false)
 	if ties.is_empty():
 		return
-	var best: Array = ties[Rng.combat_roll(str(WorldState.combat["start_fp"]), uid, 0, ties.size())]
-	if best.size() <= 1:
+	var best: Array = ties[Rng.combat_roll(str(c["start_fp"]), uid, 0, ties.size())]
+	var path: Array[Vector2i] = []
+	for cell: Variant in best:
+		path.append(cell)
+	_walk(c, uid, path, int(c["units"][uid]["moves"]))
+
+
+func _walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void:
+	var u: Dictionary = c["units"][uid]
+	var n: int = 0
+	for cell: Vector2i in path:
+		if n >= limit:
+			break
+		u["dir"] = Rules.dir_towards(_pos(c, uid), cell)
+		u["x"] = cell.x
+		u["y"] = cell.y
+		n += 1
+		if _has_trait(c, uid, "thief"):
+			_pick_knife(c, uid, cell)
+
+
+func _face_and_strike(c: Dictionary, uid: String, target: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	u["dir"] = Rules.dir_towards(_pos(c, uid), _pos(c, target))
+	if _in_reach(c, uid, _pos(c, uid), target):
+		_strike(c, uid, target)
+
+
+## Удар бойца. Броня — одно правило для всех (раздел 15): лёгкое оружие ранит лёгкую броню,
+## только если цель не ждёт удара, латника — только лежащего; тяжёлое ранит всех.
+## Тот, кто не ждёт удара, получает две раны.
+func _strike(c: Dictionary, uid: String, target: String) -> void:
+	var unaware: bool = _unaware_of(c, target, uid)
+	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
+	var armor: String = _armor(c, target)
+	var through: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and _down(c, target))
+	if not through:
+		combat_log.emit("%s бьёт %s — броня держит" % [c["units"][uid]["name"], _name(c, target)])
+		if target != NOAH:
+			c["units"][target]["hurt_by"] = uid
 		return
-	var steps: int = mini(ENEMY_MOVES, best.size() - 1)
-	var dest: Vector2i = best[steps]
-	u["x"] = dest.x
-	u["y"] = dest.y
-	u["dir"] = Rules.dir_towards(dest, target)
+	_wound(c, target, 2 if unaware else 1, uid)
 
 
-func _hit_noah(u: Dictionary) -> void:
-	WorldState.noah_wounds += 1
-	combat_log.emit("%s ранит Ноя" % u["name"])
-	if WorldState.noah_wounds >= NOAH_WOUNDS_MAX:
-		LoopManager.die(str(u["cause"]))
+func _steal(c: Dictionary, uid: String, cell: Vector2i) -> void:
+	_walk(c, uid, _path(c, uid, cell), int(c["units"][uid]["moves"]))
+
+
+## Бежит: подальше от известных противников; ушёл из места боя — выбыл.
+func _flee(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var known: Array[String] = _known(c, uid)
+	var reach: Dictionary = _reachable(c, uid)
+	var cells: Array = reach.keys()
+	cells.sort()
+	var best: Vector2i = _pos(c, uid)
+	var best_d: int = -1
+	for cv: Variant in cells:
+		var cell: Vector2i = cv
+		var d: int = 1 << 20
+		for o: String in known:
+			d = mini(d, Rules.dist(cell, _pos(c, o)))
+		if known.is_empty():
+			d = 0
+		if d > best_d:
+			best_d = d
+			best = cell
+	_walk(c, uid, _path(c, uid, best), int(u["moves"]))
+	var zone: String = str(c["zone"])
+	if zone != "" and not Rules.in_zone(_pos(c, uid), zone):
+		u["out"] = "fled"
+		combat_log.emit("%s сбежал%s" % [u["name"], " с ножом" if int(u["loot"]) > 0 else ""])
 
 
 # --- мир между ходами -----------------------------------------------------
@@ -487,20 +1338,41 @@ func on_step(s: int) -> void:
 	if not is_active() or WorldState.combat["phase"] != "world":
 		return
 	if s + 1 >= int(WorldState.combat["resume"]):
-		WorldState.combat["turn"] = int(WorldState.combat["turn"]) + 1
-		_begin_noah_turn()
+		var c: Dictionary = WorldState.combat
+		c["turn"] = int(c["turn"]) + 1
+		_begin_turn(c)
 
 
 # --- драка без Ноя --------------------------------------------------------
 
-## Бой без Ноя между двумя людьми, без пауз: сильнее тот, у кого strength больше
-## (при равенстве — первый по коду). Проигравший ранен, оба злы.
+## Бой без Ноя между двумя людьми тем же кодом, без пауз, до первой раны.
+## Раненый проиграл; оба злы. Клетки и раны — в мир.
 func brawl(a: String, b: String) -> void:
-	var npcs: Dictionary = ArcData.npcs()
-	var sa: int = int((npcs[a] as Dictionary).get("strength", 1))
-	var sb: int = int((npcs[b] as Dictionary).get("strength", 1))
-	var loser: String = b if (sa > sb or (sa == sb and a < b)) else a
-	WorldState.npcs[loser]["wounds"] = int(WorldState.npcs[loser]["wounds"]) + 1
+	var c: Dictionary = normalize({"id": "brawl", "turn": 1, "phase": "world", "units": {}, "noah": false,
+			"until_wound": true, "zone": ""})
+	_join(c, a)
+	_join(c, b)
+	if not ((c["units"] as Dictionary).has(a) and (c["units"] as Dictionary).has(b)):
+		return
+	c["units"][a]["side"] = "brawl_a"
+	c["units"][b]["side"] = "brawl_b"
+	for pair: Array in [[a, b], [b, a]]:
+		var bp: Vector2i = _pos(c, str(pair[1]))
+		(c["units"][pair[0]]["seen"] as Dictionary)[str(pair[1])] = [bp.x, bp.y]
+		c["units"][pair[0]]["ai"] = "melee"
+	var before: Dictionary = {a: int(c["units"][a]["wounds"]), b: int(c["units"][b]["wounds"])}
+	for _r: int in range(BRAWL_ROUNDS):
+		_begin_turn(c)
+		_run_others(c)
+		if bool(c["ended"]):
+			break
+		c["turn"] = int(c["turn"]) + 1
+	_sync_all(c)
+	var loser: String = ""
+	for id: String in [a, b]:
+		if int(c["units"][id]["wounds"]) > int(before[id]):
+			loser = id
 	WorldState.set_npc_state(a, "mood", "angry")
 	WorldState.set_npc_state(b, "mood", "angry")
-	combat_log.emit("Драка: %s и %s, проиграл %s" % [ArcData.npc_name(a), ArcData.npc_name(b), ArcData.npc_name(loser)])
+	combat_log.emit("Драка: %s и %s%s" % [ArcData.npc_name(a), ArcData.npc_name(b),
+			", проиграл " + ArcData.npc_name(loser) if loser != "" else ""])
