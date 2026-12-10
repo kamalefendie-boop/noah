@@ -70,6 +70,22 @@ func test_promise_lasts_to_the_end_of_the_next_part_of_day() -> void:
 	assert_false(Catches.can_promise("yon"), "уже должен")
 
 
+## «Долг виден»: мысль Ноя, когда пообещал, и пометка при наведении; значка над головой нет.
+func test_debt_is_visible_as_a_thought_and_on_hover() -> void:
+	var said: Array[String] = []
+	var on_thought: Callable = func(text: String) -> void: said.append(text)
+	World.noah_thought.connect(on_thought)
+	WorldState.step = Clock.time_to_step(2, 13, 0)
+	assert_eq(Catches.debt_mark("yon"), "", "не должен — пометки нет")
+	_promise_to("yon")
+	World.noah_thought.disconnect(on_thought)
+	assert_eq(said.size(), 1, "мысль — одна строка, когда долг появился")
+	assert_true(said[0].contains(ArcData.npc_name("yon")), "мысль называет кредитора")
+	assert_eq(Catches.debt_mark("yon"), "я должен вина")
+	WorldState.npcs["yon"]["debt_until"] = -1
+	assert_eq(Catches.debt_mark("yon"), "я должен вина — срок вышел")
+
+
 func test_paid_in_time_can_promise_again() -> void:
 	_promise_to("yon")
 	WorldState.give_item("good_wine")

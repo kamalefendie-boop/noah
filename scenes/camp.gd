@@ -62,6 +62,7 @@ func _ready() -> void:
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
 	# Ной догадался сам, проверил догадку, сложил цепочку — строкой мысли (раздел 8, 11).
 	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _show_subtitle("«%s»" % thought))
+	World.noah_thought.connect(func(text: String) -> void: _show_subtitle("«%s»" % text))
 	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
 		_show_subtitle("«%s» — %s" % [thought, ArcData.fact_text(id)]))
 	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
@@ -144,7 +145,7 @@ const REPLAY_STOPPED: Dictionary = {
 
 func _process(delta: float) -> void:
 	_hud.playing = _playing()
-	if _view != null and not WorldState.combat.is_empty():
+	if _view != null:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
@@ -348,8 +349,14 @@ func _on_world_restored(info: Dictionary) -> void:
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
 			_hud.splash_death(Head.deaths.size())
 			# Последнее предупреждение: следующая смерть может довести до предела — мысль Ноя.
+			var thoughts: Array[String] = []
 			if Development.on_edge() and Development.edge_thought() != "":
-				_show_subtitle("«%s»" % Development.edge_thought())
+				thoughts.append("«%s»" % Development.edge_thought())
+			# Сон перед кризисом: без дневного сна свалится с ног раньше ночи.
+			if Body.warn_before_night() and Body.night_thought() != "":
+				thoughts.append("«%s»" % Body.night_thought())
+			if not thoughts.is_empty():
+				_show_subtitle("\n".join(thoughts))
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":

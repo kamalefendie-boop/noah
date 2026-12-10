@@ -671,6 +671,10 @@ func _update_people() -> void:
 			marks.append("спит")
 		if int(npc["sign_until"]) > WorldState.step:
 			marks.append(str(npc["sign"]))
+		# Долг виден только при наведении (значка над головой нет).
+		var debt: String = Catches.debt_mark(str(code))
+		if debt != "" and (Hud.debug or Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell):
+			marks.append(debt)
 		var label: Label3D = p["label"]
 		if Hud.debug:
 			var activity: String = str(_activity_labels.get(str(npc["activity"]), npc["activity"]))

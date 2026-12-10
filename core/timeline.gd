@@ -17,18 +17,21 @@ var events: Dictionary = {}
 var by_step: Dictionary = {}
 ## Реактивные события (when), по коду.
 var reactive: Array[String] = []
+## Шаг кризиса арки (событие с crisis: true и временем) или -1. Нужен тесту 19 (сон перед кризисом).
+var crisis_step: int = -1
 var _depth: int = 0
 
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis"]
 
 
 func load_arc(errors: Array[String]) -> void:
 	events = {}
 	by_step = {}
 	reactive = []
+	crisis_step = -1
 	for raw: Variant in ArcData.events():
 		if not raw is Dictionary:
 			errors.append("events.json: событие должно быть объектом")
@@ -114,6 +117,13 @@ func load_arc(errors: Array[String]) -> void:
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
 		}
+		if bool(e.get("crisis", false)):
+			if at < 0:
+				errors.append("%s — у кризиса должно быть время (at)" % where)
+			elif crisis_step >= 0:
+				errors.append("%s — кризис в арке один" % where)
+			else:
+				crisis_step = at
 		if at >= 0:
 			if not by_step.has(at):
 				by_step[at] = []

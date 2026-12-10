@@ -40,6 +40,29 @@ func test_abandoned_errand_has_consequences() -> void:
 	assert_signal_emitted(Timeline, "fired")
 
 
+func test_outcast_gets_no_errands_and_is_not_searched() -> void:
+	var e: Dictionary = _first_errand_with_item()
+	WorldState.step = int(e["from"])
+	WorldState.items["hands"] = ""
+	World.step()
+	assert_eq(WorldState.errand["id"], e["id"])
+	var fired: Array[String] = []
+	var on_fired: Callable = func(id: String, _label: String) -> void: fired.append(id)
+	Timeline.fired.connect(on_fired)
+	WorldState.flags["outcast"] = true
+	World.step()
+	assert_true(WorldState.errand.is_empty(), "изгою поручений не дают")
+	assert_eq(WorldState.items["hands"], "", "вещь поручения забрали")
+	WorldState.noah_x = 38
+	WorldState.noah_y = 20
+	TestKit.steps(Errands.abandon_steps + 1)
+	Timeline.fired.disconnect(on_fired)
+	assert_true(WorldState.errand.is_empty(), "и следующих не дают")
+	assert_false(fired.has("errand_abandoned"), "от изгоя ничего не ждут — не ищут")
+	assert_false(Errands.can_auto())
+	assert_true(Errands.pass_zones().is_empty(), "без поручения нет пропуска")
+
+
 func _stand_near_object(id: String) -> void:
 	var c: Vector2i = Actions.object_cells[id]
 	for d: Vector2i in WorldState.DIRS:

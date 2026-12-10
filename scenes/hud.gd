@@ -932,6 +932,7 @@ func throw_at(uid: String, part: String) -> void:
 	_mg_grab = false
 	_mg_target = uid
 	_mg_part = part
+	LoopManager.open_strip("cthrow:%s,%s,miss" % [uid, part])
 	_show_band(zone)
 
 
@@ -949,6 +950,7 @@ func _maybe_grab_band() -> void:
 	# В повторе ответ на хватку уже записан (cgrab) — полосу не показывать, время не останавливать.
 	if Combat.is_grab() and not minigame.visible and not playing and not Replay.active:
 		_mg_grab = true
+		LoopManager.open_strip("cgrab:miss")
 		_show_band(Combat.grab_zone())
 
 
@@ -975,6 +977,7 @@ func stop_minigame() -> void:
 	if not minigame.visible:
 		return
 	minigame.visible = false
+	LoopManager.close_strip()
 	var pos: float = 0.5 + 0.5 * sin(_mg_t * _mg_speed)
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:

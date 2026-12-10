@@ -19,6 +19,9 @@ var game_over: bool = false
 var save_requested: bool = false
 ## Шаг последнего автосохранения: пока время стоит (ход в бою, разговор), не писать каждый вызов.
 var last_autosave_step: int = -1
+## Полоса броска или хватки открыта (ревью наград R10): команда «мимо», которая применится,
+## если игру закроют или убьют, пока полоса на экране. Лежит в сохранении, не в мире.
+var strip_miss: String = ""
 var _pending_death: String = ""
 var _death_step: int = 0
 
@@ -29,6 +32,7 @@ func reset(test_save_path: String) -> void:
 	game_over = false
 	save_requested = false
 	last_autosave_step = -1
+	strip_miss = ""
 	_pending_death = ""
 	_death_step = 0
 
@@ -46,6 +50,7 @@ func boot() -> void:
 func new_game(head_seed: int) -> void:
 	Replay.reset()
 	game_over = false
+	strip_miss = ""
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
 		World.load_arc()
@@ -242,7 +247,22 @@ func save_data() -> Dictionary:
 		"head": Head.to_dict(),
 		"world": WorldState.snapshot(),
 		"life_record": Recorder.to_dict(),
+		"strip_miss": strip_miss,
 	}
+
+
+## Полоса показана: сразу пишем сохранение с отметкой. Закрыть игру на полосе — честный промах,
+## перебросить нельзя.
+func open_strip(miss_cmd: String) -> void:
+	strip_miss = miss_cmd
+	save()
+
+
+## Полоса закрыта, результат отправлен командой: отметка снимается, сохранение — в конце шага,
+## уже с применённым результатом.
+func close_strip() -> void:
+	strip_miss = ""
+	save_requested = true
 
 
 func save() -> void:
@@ -269,9 +289,16 @@ func load_save_data(data: Dictionary) -> bool:
 	Recorder.from_dict(data.get("life_record", {}))
 	World.clear_queue()
 	_pending_death = ""
+	strip_miss = ""
 	if ArcData.point(Head.current_point).is_empty():
 		return false
 	world_restored.emit({"reason": "load", "point": Head.current_point})
+	# Игру закрыли на открытой полосе: результат — «мимо», как честный промах (пишется в запись).
+	var miss: String = str(data.get("strip_miss", ""))
+	if miss != "" and Combat.waits_for_noah():
+		World.submit(miss)
+		save_requested = true
+		World.apply_queued()
 	return true
 
 

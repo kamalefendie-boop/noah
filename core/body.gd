@@ -140,6 +140,30 @@ static func sleep_quality() -> int:
 	return maxi(1, q)
 
 
+## Сон перед кризисом (решено 10 декабря 2026 по ревью наград R3): если по обычному распорядку
+## (без дневного сна) Ной свалится с ног раньше ближайшей ночи, при возврате — мысль
+## stress.json → sleep_warning. Ближайшая ночь — начало части дня «ночь» (сейчас ночь — она и есть).
+static func warn_before_night() -> bool:
+	if asleep():
+		return false
+	var collapse_at: int = WorldState.noah_woke_at + _hours("collapse_hours", 22)
+	return collapse_at < night_start(WorldState.step)
+
+
+static func night_thought() -> String:
+	return str(ArcData.stress_data().get("sleep_warning", ""))
+
+
+## Начало ближайшей ночи: сам шаг, если уже ночь или глухая ночь, иначе начало следующей «ночи».
+static func night_start(step: int) -> int:
+	var at: int = step
+	for i: int in 8:
+		if Clock.day_part(at) in ["night", "deep_night"]:
+			return at
+		at = Clock.next_day_part_step(at)
+	return at
+
+
 ## Строка мыслей для интерфейса (по портрету и мыслям, без чисел).
 static func thoughts() -> Array[String]:
 	var out: Array[String] = []

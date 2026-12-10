@@ -70,6 +70,46 @@ func test_light_armor_needs_timing() -> void:
 	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "промах по таймингу — броня держит")
 
 
+## Ревью наград R10: игру закрыли или убили, пока полоса броска на экране, — после загрузки
+## «мимо», как честный промах; перебросить нельзя.
+func test_killed_on_open_strip_means_miss() -> void:
+	_start()
+	var u: Dictionary = _unit("g_cutter")
+	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell())
+	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — нужна полоса")
+	var before: Dictionary = WorldState.snapshot()
+	World.submit("cthrow:g_cutter,body,miss")
+	World.step()
+	var honest: String = WorldState.fingerprint()
+	var honest_combat: String = Combat.fingerprint()
+	# Полоса показана: сохранение с отметкой. Потом игрок попробовал бы ещё раз — и попал.
+	WorldState.restore(before)
+	Recorder.start_life()
+	LoopManager.open_strip("cthrow:g_cutter,body,miss")
+	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	assert_eq(str(data.get("strip_miss", "")), "cthrow:g_cutter,body,miss", "отметка в сохранении")
+	World.submit("cthrow:g_cutter,body,hit")
+	World.step()
+	assert_gt(int(_unit("g_cutter")["wounds"]), 0)
+	# Процесс убит — загрузка с отметкой.
+	assert_true(LoopManager.load_save_data(data))
+	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "мимо — броня держит")
+	assert_eq(WorldState.fingerprint(), honest, "мир как после честного промаха")
+	assert_eq(Combat.fingerprint(), honest_combat, "отпечаток боя тот же")
+	assert_eq(LoopManager.strip_miss, "", "отметка снята")
+	var last: Array = Recorder.commands[Recorder.commands.size() - 1]
+	assert_eq(str(last[2]), "cthrow:g_cutter,body,miss", "промах в записи жизни — повтор пути его повторит")
+
+
+func test_closed_strip_leaves_no_mark() -> void:
+	_start()
+	LoopManager.open_strip("cgrab:miss")
+	LoopManager.close_strip()
+	LoopManager.save()
+	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	assert_eq(str(data.get("strip_miss", "")), "", "полосу закрыли — отметки нет")
+
+
 func test_pin_costs_an_action() -> void:
 	_start()
 	World.submit("cthrow:g_spear,leg,auto")

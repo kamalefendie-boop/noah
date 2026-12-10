@@ -23,6 +23,8 @@ static var _promise_parts: int = 1
 static var _broken: Dictionary = {}
 static var _liar_flag: String = "liar"
 static var _liar_line: String = ""
+## Долг виден (решено 10 декабря 2026): мысль Ноя, когда он пообещал вино; {name} — кому.
+static var _debt_thought: String = ""
 ## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
 const COLLECT_MINUTES: int = 30
 
@@ -39,6 +41,7 @@ static func load_arc(errors: Array[String]) -> void:
 	if not ArcData.declared_flags().has(_liar_flag):
 		errors.append("catches.json: liar_flag — нет такого флага «%s»" % _liar_flag)
 	_liar_line = str(d.get("liar_line", ""))
+	_debt_thought = str(d.get("debt_thought", ""))
 	_broken = {}
 	_bribe_items = {}
 	var bi: Dictionary = d.get("bribe_items", {})
@@ -180,6 +183,13 @@ static func handle(code: String, what: String, s: int) -> void:
 	Perception.throw_out(s)
 
 
+## Пометка долга при наведении на человека (значка над головой нет): пусто — Ной ему не должен.
+static func debt_mark(code: String) -> String:
+	if int(WorldState.npc_state(code, "debt")) == 0:
+		return ""
+	return "я должен вина" if owed_in_time(code) else "я должен вина — срок вышел"
+
+
 ## Ответ Ноя на поимку: give — отдал вино, поимка не считается; promise — пообещал (долг),
 ## поимка не считается; refuse — по лесенке. Потом Ноя выгоняют.
 static func answer(choice: String, s: int) -> void:
@@ -199,6 +209,8 @@ static func answer(choice: String, s: int) -> void:
 		"promise":
 			WorldState.set_npc_state(by, "debt", 1)
 			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
+			if _debt_thought != "":
+				World.noah_thought.emit(_debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
 			punish(by)
 	Perception.throw_out(s)

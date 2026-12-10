@@ -88,6 +88,9 @@ func pass_zones() -> Array:
 
 
 func on_step(s: int) -> void:
+	if Catches.is_outcast():
+		_drop_for_outcast()
+		return
 	var e: Dictionary = at_step(s)
 	var cur_id: String = str(WorldState.errand.get("id", ""))
 	if str(e.get("id", "")) != cur_id:
@@ -189,6 +192,18 @@ func _finish_current() -> void:
 		if str(cur["item"]) != "" and WorldState.items["hands"] == cur["item"]:
 			WorldState.items["hands"] = ""
 	WorldState.errand = {}
+
+
+## Изгою поручений не дают (ревью наград R9): нет пропуска и еды за поручение. Начатое
+## поручение снимается без on_abandon — от изгоя ничего не ждут и его не ищут.
+func _drop_for_outcast() -> void:
+	if not WorldState.errand.is_empty():
+		var cur: Dictionary = current()
+		if not cur.is_empty() and str(cur["item"]) != "" and WorldState.items["hands"] == cur["item"]:
+			WorldState.items["hands"] = ""
+		WorldState.errand = {}
+	if WorldState.auto_errand:
+		stop_auto("done")
 
 
 ## Пассивный Ной: в начале поручения идёт в его зону. Шаг -> [команды].
