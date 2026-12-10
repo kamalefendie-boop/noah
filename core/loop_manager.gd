@@ -82,14 +82,18 @@ func resolve_death() -> void:
 	# Запись жизни — в голову, как запись для точки, с которой жизнь началась.
 	Head.recordings[from_point] = Recorder.to_dict()
 
-	# Новизна — только по коду причины.
+	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
+	# Очко — за новую причину, если с прошлой смерти в голове прибавился факт.
+	# Повторная причина без нового знания стоит вдвое: наказывается застой, а не поиск.
 	var is_new: bool = not Head.has_died_of(cause)
 	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
-	if is_new:
+	var gives_point: bool = is_new and learned_new_facts
+	if gives_point:
 		Head.skill_points += 1
-	Head.stress += 2 if ArcData.is_heavy_death(cause) else 1
+	var cost: int = 2 if ArcData.is_heavy_death(cause) else 1
 	if not is_new and not learned_new_facts:
-		Head.helplessness += 1
+		cost *= 2
+	Head.stress += cost
 
 	if Head.streak_point == from_point:
 		Head.streak_count += 1
@@ -110,6 +114,7 @@ func resolve_death() -> void:
 		"from": from_point,
 		"to": to_point,
 		"new": is_new,
+		"point": gives_point,
 		"arc": Head.arc,
 	})
 	Head.current_point = to_point
@@ -123,14 +128,15 @@ func resolve_death() -> void:
 	Head.dirty = false
 
 	# Навыки, порча памяти, срыв, конец игры.
-	Development.on_death(cause, is_new)
+	Development.on_death(cause, gives_point)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if Development.simulating:
 		return
 	if not (Head.cracked and Head.stress >= Development.limit):
 		save()
-	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "point": to_point})
+	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
+			"learned": learned_new_facts, "point": to_point})
 
 
 ## Конец арки: исход закрепляется, мир дальше не шагает. Итог (эпилог по условиям, наследие)

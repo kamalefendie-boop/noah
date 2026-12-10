@@ -17,6 +17,8 @@ var stages: Array = []
 var limit: int = 30
 var after_breakdown: int = 20
 var corrupt_from: String = ""
+## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
+var relief: Dictionary = {}
 ## Срыв ждёт показа (посчитан при смерти, показывает сцена).
 var pending_moments: Array = []
 ## Идёт расчёт срыва: смерти внутри него не запускают ни срыв, ни сохранение.
@@ -40,6 +42,12 @@ func load_arc(errors: Array[String]) -> void:
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))
+	relief = {}
+	var rd: Dictionary = st.get("relief", {})
+	for k: Variant in rd:
+		if not ["important_fact", "rescue"].has(str(k)):
+			errors.append("stress.json: relief — неизвестный вид «%s» (important_fact, rescue)" % k)
+		relief[str(k)] = int(rd[k])
 	for m: Variant in ArcData.breakdown_data().get("moments", []):
 		if Clock.try_parse_time(str((m as Dictionary).get("at", ""))) < 0:
 			errors.append("breakdown.json: не разобрать время момента")
@@ -71,12 +79,13 @@ func _stage_index_of(id: String) -> int:
 
 
 ## Вызывается из LoopManager.resolve_death после записи смерти.
-func on_death(cause: String, is_new: bool) -> void:
+## gave_point — смерть дала очко (новая причина и новое знание): карты по причине смерти.
+func on_death(cause: String, gave_point: bool) -> void:
 	if simulating:
 		return
 	_grant_scars()
 	if Head.skill_deal.is_empty():
-		deal(cause if is_new else "")
+		deal(cause if gave_point else "")
 	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной.
 	if stage_index() >= _stage_index_of(corrupt_from) and not Head.facts.is_empty():
 		var f: String = Head.facts[Rng.head.randi_range(0, Head.facts.size() - 1)]
@@ -86,6 +95,19 @@ func on_death(cause: String, is_new: bool) -> void:
 			_game_over()
 		else:
 			_breakdown()
+
+
+# --- продвижение немного лечит -------------------------------------------
+
+## Важный факт или спасение снимают стресс, каждое один раз за арку (раздел 5, «Смерть»).
+## key — «fact:код» или «event:код», kind — important_fact или rescue.
+## Пассивный прогон снимков и расчёт срыва голову не трогают.
+func relieve(key: String, kind: String) -> void:
+	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
+		return
+	Head.relieved.append(key)
+	Head.stress = maxi(0, Head.stress - int(relief.get(kind, 0)))
+	Head.dirty = true
 
 
 # --- три карты после смерти ----------------------------------------------

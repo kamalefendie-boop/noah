@@ -35,7 +35,7 @@ func test_next_arc_keeps_the_self_and_archives_the_knowledge() -> void:
 	Head.facts.append("woodpile_hideout")
 	Head.skills = {"stealth": 1}
 	Head.stress = 10
-	Head.helplessness = 2
+	Head.relieved.append("fact:woodpile_hideout")
 	Head.life = 5
 	World.apply(_e(["out:sivy=dead", "arc_end:ambush"]))
 	assert_true(LoopManager.has_next_arc())
@@ -45,7 +45,7 @@ func test_next_arc_keeps_the_self_and_archives_the_knowledge() -> void:
 	assert_eq(Head.facts, [] as Array[String], "знания арки ушли в летопись")
 	assert_eq(Head.skills, {"stealth": 1}, "навыки остались")
 	assert_eq(Head.stress, 10 - int(ArcData.stress_data()["arc_relief"]))
-	assert_eq(Head.helplessness, 0)
+	assert_eq(Head.relieved, [] as Array[String], "снять стресс снова можно в новой арке")
 	assert_eq(Head.life, 1, "номер жизни — заново")
 	assert_eq(Head.total_lives, 1 + 0, "жизни за всю игру не сбрасываются")
 	assert_eq(Head.chronicle.size(), 1)

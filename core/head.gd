@@ -4,11 +4,12 @@ extends Node
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []
 var facts_at_life_start: int = 0
-## Смерти: {cause, step, x, y, from, to, new}. from — точка, с которой началась жизнь,
+## Смерти: {cause, step, x, y, from, to, new, point, arc}. point — смерть дала очко навыка. from — точка, с которой началась жизнь,
 ## to — точка, в которую Ной вернулся.
 var deaths: Array[Dictionary] = []
 var stress: int = 0
-var helplessness: int = 0
+## Что уже сняло стресс в этой арке («fact:код», «event:код»): каждое — один раз за арку.
+var relieved: Array[String] = []
 var skill_points: int = 0
 var life: int = 1
 ## Точка возврата, с которой началась текущая жизнь.
@@ -66,7 +67,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	facts_at_life_start = 0
 	deaths.clear()
 	stress = 0
-	helplessness = 0
+	relieved.clear()
 	skill_points = 0
 	life = 1
 	current_point = first_point
@@ -95,7 +96,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 
 
 ## Арка закрыта: знания этой арки уходят в летопись (запись уже в chronicle), номер жизни
-## начинается заново, бессилие отступает, стресс немного снимается. Навыки, глаголы, очки,
+## начинается заново, отметки «уже снимало стресс» сбрасываются, стресс немного снимается. Навыки, глаголы, очки,
 ## трещина и список смертей остаются: новизна смерти считается по всей игре.
 func archive_arc(relief: int) -> void:
 	facts.clear()
@@ -109,7 +110,7 @@ func archive_arc(relief: int) -> void:
 	streak_point = ""
 	streak_count = 0
 	life = 1
-	helplessness = 0
+	relieved.clear()
 	stress = maxi(0, stress - relief)
 	current_point = ""
 	dirty = true
@@ -158,7 +159,7 @@ func to_dict() -> Dictionary:
 		"facts_at_life_start": facts_at_life_start,
 		"deaths": deaths_out,
 		"stress": stress,
-		"helplessness": helplessness,
+		"relieved": _plain(relieved),
 		"skill_points": skill_points,
 		"life": life,
 		"current_point": current_point,
@@ -201,10 +202,13 @@ func from_dict(d: Dictionary) -> void:
 			"from": str(src["from"]),
 			"to": str(src["to"]),
 			"new": bool(src["new"]),
+			"point": bool(src.get("point", false)),
 			"arc": str(src.get("arc", "")),
 		})
 	stress = int(d.get("stress", 0))
-	helplessness = int(d.get("helplessness", 0))
+	relieved.clear()
+	for r: Variant in d.get("relieved", []):
+		relieved.append(str(r))
 	skill_points = int(d.get("skill_points", 0))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))

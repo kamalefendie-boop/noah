@@ -100,11 +100,3 @@ func test_close_hearing_gives_whole_line() -> void:
 	var heard: String = Knowledge.hear_line(line, 1, Perception.HEAR_FULL)
 	assert_eq(heard, "раз два")
 	assert_true(WorldState.learned.has(_fact(1)))
-
-
-func test_helplessness_recedes_on_new_fact() -> void:
-	TestKit.die()
-	TestKit.die()
-	assert_eq(Head.helplessness, 1)
-	Knowledge.learn(_fact(1))
-	assert_eq(Head.helplessness, 0)

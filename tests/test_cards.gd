@@ -94,7 +94,7 @@ func test_leftover_points_deal_again() -> void:
 
 func test_scars_come_with_stages() -> void:
 	TestKit.reset()
-	TestKit.die("debug")
+	TestKit.die("debug")  # +1
 	assert_eq(Head.scars, [] as Array[String])
 	Head.stress = 13
 	TestKit.die("debug_heavy")

@@ -303,6 +303,14 @@ static func fact_text(id: String) -> String:
 	return id
 
 
+## Важный факт (facts.json → important): впервые узнанный, снимает немного стресса.
+static func fact_important(id: String) -> bool:
+	for f: Variant in facts():
+		if (f as Dictionary)["id"] == id:
+			return bool((f as Dictionary).get("important", false))
+	return false
+
+
 static func fact_category(id: String) -> String:
 	for f: Variant in facts():
 		if (f as Dictionary)["id"] == id:

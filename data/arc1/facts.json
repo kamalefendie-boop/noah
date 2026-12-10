@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби.",
+	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important: true — важный факт: впервые узнанный, снимает немного стресса (раз за арку, stress.json → relief).",
 	"facts": [
 		{
 			"id": "sivy_drinks_evenings",
@@ -27,6 +27,7 @@
 		},
 		{
 			"id": "dogs_bark_at_night",
+			"important": true,
 			"text": "Ночью собаки лают у опушки — там кто-то ходит.",
 			"category": "secret",
 			"sources": [

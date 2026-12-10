@@ -43,11 +43,10 @@ func test_loop_does_not_leak() -> void:
 	var expected: Dictionary = head_before.duplicate(true)
 	(expected["deaths"] as Array).append({
 		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
-		"from": from_point, "to": expected_point, "new": true, "arc": "arc1",
+		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
 	})
 	expected["stress"] = 1
-	expected["skill_points"] = 1
-	expected["helplessness"] = 0
+	expected["skill_points"] = 0  # новая причина, но ничего не узнал — без очка (тест 17)
 	expected["life"] = 2
 	expected["total_lives"] = 2
 	expected["current_point"] = expected_point
@@ -72,24 +71,6 @@ func test_loop_does_not_leak() -> void:
 	# Новая жизнь начинается с пустой записью и пустой очередью.
 	assert_eq((Recorder.to_dict()["commands"] as Array).size(), 0)
 	assert_eq(World.queue.size(), 0)
-
-
-func test_novelty_and_helplessness() -> void:
-	TestKit.die("debug")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 1, 0], "новая смерть")
-	TestKit.die("debug")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 2, 1], "повтор без новых фактов")
-	Head.facts.append("test_fact")
-	TestKit.die("debug")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 3, 1], "повтор, но узнал новое")
-	TestKit.die("debug")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [1, 4, 2], "снова повтор без нового")
-	TestKit.die("debug_heavy")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [2, 6, 2], "новая тяжёлая: стресс +2")
-	TestKit.die("debug_heavy")
-	assert_eq([Head.skill_points, Head.stress, Head.helplessness], [2, 8, 3], "повтор тяжёлой")
-	assert_eq(Head.deaths.size(), 6)
-	assert_eq(Head.life, 7)
 
 
 func test_death_written_as_one_file() -> void:

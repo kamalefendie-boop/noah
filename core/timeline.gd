@@ -75,6 +75,7 @@ func load_arc(errors: Array[String]) -> void:
 			"then": Rules.compile_effects(e.get("then"), where, errors),
 			"else_if": else_if,
 			"else": Rules.compile_effects(e.get("else"), where + " else", errors),
+			"rescue": bool(e.get("rescue", false)),
 		}
 		if at >= 0:
 			if not by_step.has(at):
@@ -136,6 +137,9 @@ func fire(id: String) -> void:
 		if not matched:
 			branch = e["else"]
 	Rules.apply(branch)
+	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
+	if main and bool(e.get("rescue", false)):
+		Development.relieve("event:" + id, "rescue")
 	_depth -= 1
 	if main and not (e["lines"] as Array).is_empty():
 		Perception.overhear(e["lines"])

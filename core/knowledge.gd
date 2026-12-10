@@ -67,9 +67,8 @@ func learn(id: String) -> void:
 		return
 	Head.facts.append(id)
 	Head.dirty = true
-	# Бессилие отступает, когда в этой жизни узнано новое (раз за жизнь).
-	if Head.facts.size() == Head.facts_at_life_start + 1 and Head.helplessness > 0:
-		Head.helplessness -= 1
+	if ArcData.fact_important(id):
+		Development.relieve("fact:" + id, "important_fact")
 	update_leads()
 	fact_learned.emit(id)
 

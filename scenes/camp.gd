@@ -224,7 +224,11 @@ func _on_world_restored(info: Dictionary) -> void:
 		"death":
 			var cause: String = str(info.get("cause", ""))
 			var label: String = str(ArcData.death_causes().get(cause, {}).get("label", cause))
-			var novelty: String = "новая смерть" if bool(info.get("new", false)) else "повтор"
+			var novelty: String = "новая смерть"
+			if not bool(info.get("new", false)):
+				novelty = "повтор" if bool(info.get("learned", false)) else "повтор без нового — вдвое"
+			elif not bool(info.get("gave_point", false)):
+				novelty = "новая, но ничего не узнал — без очка"
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
 			_hud.splash_death(Head.deaths.size())
 		"new_game":
@@ -322,7 +326,7 @@ func _hud_text() -> String:
 	return "\n".join([
 		"%s   x%d%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else ""],
 		"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
-		"Стадия: %s · бессилие %d · очки навыков %d" % [Development.stage()["label"], Head.helplessness, Head.skill_points],
+		"Стадия: %s · стресс %d · очки навыков %d" % [Development.stage()["label"], Head.stress, Head.skill_points],
 		"Поручение: %s" % errand,
 		"Режим: %s%s" % [mode, place],
 		"Мир: %s" % _fingerprint,
