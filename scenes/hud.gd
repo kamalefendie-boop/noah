@@ -54,6 +54,10 @@ var _buttons: Array[Dictionary] = []
 var _picked: Array[String] = []
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
+## Мини-игра идёт за хватку (щит из мяса), а не за бросок.
+var _mg_grab: bool = false
+## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
+var throw_item: String = "knife"
 var _mg_part: String = "body"
 var _mg_zone: float = 0.0
 var _mg_t: float = 0.0
@@ -226,6 +230,7 @@ func refresh() -> void:
 	_refresh_inventory()
 	_refresh_dialogue()
 	_refresh_combat()
+	_maybe_grab_band()
 	_refresh_skills()
 	if journal.visible:
 		_refresh_journal()
@@ -237,6 +242,12 @@ func _refresh_buttons() -> void:
 		list.append_array(Dialogues.available())
 		for a: Dictionary in Actions.available():
 			list.append(a)
+	elif Combat.is_noah_turn():
+		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
+		if Combat.can_free():
+			list.append({"id": "cfree", "label": "Вырваться"})
+		elif Combat.can_hide():
+			list.append({"id": "chide", "label": "Затаиться"})
 	list = list.slice(0, Actions.MAX_BUTTONS)
 	var same: bool = list.size() == _buttons.size()
 	if same:
@@ -263,6 +274,9 @@ func press_button(index: int) -> void:
 
 
 func press_button_id(id: String) -> void:
+	if id == "cfree" or id == "chide":
+		command.emit(id)
+		return
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
 
 
@@ -281,6 +295,14 @@ func _refresh_inventory() -> void:
 		modes.append("подслушивает")
 	if WorldState.follow != "":
 		modes.append("следит: " + ArcData.npc_name(WorldState.follow))
+	if WorldState.noah_poison > 0:
+		modes.append("рана отравлена")
+	if not WorldState.combat.is_empty():
+		var can: Array[String] = Combat.throwables()
+		if not can.has(throw_item):
+			throw_item = "knife" if can.is_empty() else can[0]
+		if not can.is_empty():
+			modes.append("бросать: %s (Q)" % ("нож" if throw_item == "knife" else ArcData.item_name(throw_item)))
 	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %d%s%s" % [
 		ArcData.item_name(hands) if hands != "" else "—",
 		", ".join(pockets) if not pockets.is_empty() else "—",
@@ -728,20 +750,53 @@ func _refresh_combat() -> void:
 		combat_bar.text = ""
 		return
 	var c: Dictionary = WorldState.combat
-	var phase: String = "твой ход: клик по клетке — шаг, по врагу — нож; пробел — конец хода" if Combat.is_noah_turn() else "ход врагов…"
+	var phase: String = "ход остальных…"
+	if Combat.is_grab():
+		phase = "тебя хватают — жми, когда метка в центре"
+	elif Combat.holder() != "":
+		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
+				"слабо" if Combat.grip() == "weak" else "крепко")
+	elif Combat.is_noah_turn():
+		phase = "твой ход: клетка — шаг, враг — удар или бросок (ПКМ — пригвоздить, Shift — точный); пробел — конец хода"
 	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %d/%d\n%s" % [
 		int(c["turn"]), int(c["moves"]), "потрачено" if bool(c["acted"]) else "есть",
 		int(WorldState.items["knives"]), WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX, phase]
 
 
-## Бросок: без брони — сразу; по броне — мини-игра; нет зоны — нож не пробьёт.
+## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.
+## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
 func throw_at(uid: String, part: String) -> void:
-	var zone: float = Combat.throw_zone(uid)
-	if zone < 0.0:
+	var item: String = throw_item
+	if item != "knife":
+		command.emit("cthrow:%s,body,auto,%s" % [uid, item])
+		return
+	var zone: float = Combat.throw_zone(uid, part)
+	if zone < 0.0 or (zone > 0.0 and Combat.sure_hit()):
 		command.emit("cthrow:%s,%s,auto" % [uid, part])
 		return
+	_mg_grab = false
 	_mg_target = uid
 	_mg_part = part
+	_show_band(zone)
+
+
+## Следующая вещь для броска (Q).
+func next_throwable() -> void:
+	var can: Array[String] = Combat.throwables()
+	if can.is_empty():
+		return
+	throw_item = can[(can.find(throw_item) + 1) % can.size()]
+	_refresh_inventory()
+
+
+## Хватка: та же полоса. Центр — не схватили, полоса — слабо, мимо — крепко.
+func _maybe_grab_band() -> void:
+	if Combat.is_grab() and not minigame.visible:
+		_mg_grab = true
+		_show_band(Combat.grab_zone())
+
+
+func _show_band(zone: float) -> void:
 	_mg_zone = zone
 	_mg_t = 0.0
 	minigame.visible = true
@@ -749,7 +804,9 @@ func throw_at(uid: String, part: String) -> void:
 	minigame_bar.custom_minimum_size = Vector2(w, 26)
 	minigame_zone.position = Vector2(w * (0.5 - zone / 2.0), 0)
 	minigame_zone.size = Vector2(w * zone, 26)
+	# Центр полосы нужен только хватке; точный бросок объявляется до броска.
 	var pw: float = zone * Combat.PRECISE_SHARE
+	minigame_precise.visible = _mg_grab
 	minigame_precise.position = Vector2(w * (0.5 - pw / 2.0), 0)
 	minigame_precise.size = Vector2(w * pw, 26)
 	minigame_marker.size = Vector2(4, 26)
@@ -761,11 +818,16 @@ func stop_minigame() -> void:
 	minigame.visible = false
 	var pos: float = 0.5 + 0.5 * sin(_mg_t * 4.0)
 	var off: float = absf(pos - 0.5)
-	var result: String = "miss"
-	if _mg_zone > 0.0 and off <= _mg_zone * Combat.PRECISE_SHARE / 2.0:
-		result = "precise"
-	elif _mg_zone > 0.0 and off <= _mg_zone / 2.0:
-		result = "hit"
+	if _mg_grab:
+		var grab: String = "miss"
+		if off <= _mg_zone * Combat.PRECISE_SHARE / 2.0:
+			grab = "center"
+		elif off <= _mg_zone / 2.0:
+			grab = "band"
+		command.emit("cgrab:" + grab)
+		return
+	# Промах по таймингу — обычный результат, как без мини-игры.
+	var result: String = "hit" if _mg_zone > 0.0 and off <= _mg_zone / 2.0 else "miss"
 	command.emit("cthrow:%s,%s,%s" % [_mg_target, _mg_part, result])
 
 

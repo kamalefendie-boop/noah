@@ -45,6 +45,10 @@ var observations: Array = []
 ## Реактивные события, которые уже сработали в этой жизни.
 var fired_once: Array = []
 var noah_wounds: int = 0
+## Яд (концепт, «Гоблины»): шаг, на котором Ной умрёт от отравленной раны (0 — яда нет),
+## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
+var noah_poison: int = 0
+var poison_cause: String = ""
 ## Идущий бой (пусто — боя нет).
 var combat: Dictionary = {}
 ## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
@@ -106,6 +110,8 @@ func snapshot() -> Dictionary:
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
 		"noah_wounds": noah_wounds,
+		"noah_poison": noah_poison,
+		"poison_cause": poison_cause,
 		"combat": combat.duplicate(true),
 		"dialogue": dialogue.duplicate(true),
 		"lies": lies.duplicate(true),
@@ -176,6 +182,8 @@ func restore(s: Dictionary) -> void:
 	for f: Variant in s.get("fired_once", []):
 		fired_once.append(str(f))
 	noah_wounds = int(s.get("noah_wounds", 0))
+	noah_poison = int(s.get("noah_poison", 0))
+	poison_cause = str(s.get("poison_cause", ""))
 	combat = Combat.normalize(s.get("combat", {}))
 	dialogue = {}
 	var src_dlg: Dictionary = s.get("dialogue", {})
@@ -275,6 +283,19 @@ func counter(name: String) -> int:
 	if name == "witchcraft":
 		return witchcraft
 	return int(counters.get(name, 0))
+
+
+## Отравленная рана: срок — через hours игровых часов; второй яд срок не сдвигает.
+func poison(hours: int, cause: String = "poison") -> void:
+	var at: int = step + hours * Clock.STEPS_PER_HOUR
+	if noah_poison == 0 or at < noah_poison:
+		noah_poison = at
+	poison_cause = cause
+
+
+func cure_poison() -> void:
+	noah_poison = 0
+	poison_cause = ""
 
 
 func set_counter(name: String, value: int) -> void:

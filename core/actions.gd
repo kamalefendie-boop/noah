@@ -41,11 +41,14 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("actions.json: пустой или повторный id «%s»" % id)
 			continue
 		var verb: String = str(ad.get("verb", ""))
-		if not Rules.VERBS.has(verb):
+		# Без глагола — действие на месте, которое не глагол (вылечить рану, поесть, лечь спать).
+		if verb != "" and not Rules.VERBS.has(verb):
 			errors.append("%s — нет такого глагола «%s»" % [where, verb])
 			continue
 		var target: PackedStringArray = str(ad.get("target", "")).split(":")
-		var ok: bool = target.size() == 2 and (
+		if str(ad.get("target", "")) == "self":
+			target = PackedStringArray(["self", ""])
+		var ok: bool = (target[0] == "self") or target.size() == 2 and (
 				(target[0] == "npc" and persons.has(target[1]))
 				or (target[0] == "object" and object_cells.has(target[1]))
 				or (target[0] == "zone" and zones.has(target[1])))
@@ -93,7 +96,7 @@ func available() -> Array[Dictionary]:
 	var ranked: Array = []
 	for id: Variant in actions:
 		var a: Dictionary = actions[id]
-		if Head.has_verb(str(a["verb"])) and _near(a) and Rules.check(a["requires"]):
+		if (str(a["verb"]) == "" or Head.has_verb(str(a["verb"]))) and _near(a) and Rules.check(a["requires"]):
 			var rank: int = 2
 			if str(a["lead"]) != "" and Knowledge.is_lead_open(str(a["lead"])):
 				rank = 0
@@ -123,6 +126,8 @@ func _near(a: Dictionary) -> bool:
 			return Rules.dist(cell, object_cells[a["target"]]) <= NEAR
 		"zone":
 			return Rules.in_zone(cell, str(a["target"]))
+		"self":
+			return true
 	return false
 
 

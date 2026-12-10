@@ -44,12 +44,22 @@ const PRECISE_SHARE: float = 0.3
 const JOIN_HEAR: int = 7
 ## Драка без Ноя длится не дольше стольких ходов.
 const BRAWL_ROUNDS: int = 8
-const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious"]
+const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious", "meat_shield"]
 ## Стиль боя из данных: keep_distance — держит дистанцию своей досягаемости; flanker — обходит,
 ## чтобы бить в спину; skirmisher — стрелок: бьёт открытых, отходит, если подошли.
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
 const RISK: int = 300
+## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
+const COVER_CLOSE: int = 2
+## Боевые эффекты брошенных вещей (items.json → combat): камень оглушает (цель теряет
+## действие), горшок — дым на SMOKE_TURNS ходов, масло — лужа, вошедший падает.
+const ITEM_EFFECTS: Array[String] = ["stun", "smoke", "oil"]
+const SMOKE_TURNS: int = 2
+## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — PRECISE_SHARE полосы.
+const GRAB_ZONE: float = 0.35
+const GRAB_PANIC: float = 0.15
+const GRAB_SURE: float = 0.1
 const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "бежит"]
 
 ## Код боя -> {label, zone, round_steps, units, camp, on_win, on_flee}
@@ -78,6 +88,8 @@ func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
 			if not ["light", "heavy"].has(str(ud.get("weapon", "light"))):
 				errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
+			if int(ud.get("poison_hours", 0)) > 0 and not ArcData.has_death_cause("poison"):
+				errors.append("%s — %s: яд без причины смерти «poison» в deaths.json" % [where, uid])
 			if not STYLES.has(str(ud.get("style", ""))):
 				errors.append("%s — %s: style бывает %s" % [where, uid, ", ".join(STYLES)])
 			for t: Variant in ud.get("traits", []):
@@ -99,6 +111,10 @@ func load_arc(errors: Array[String]) -> void:
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 		}
+	for it: Variant in ArcData.items():
+		var eff: String = str((ArcData.items()[it] as Dictionary).get("combat", ""))
+		if eff != "" and not ITEM_EFFECTS.has(eff):
+			errors.append("items.json: %s — combat бывает %s" % [it, ", ".join(ITEM_EFFECTS)])
 	for n: Variant in ArcData.npcs():
 		for t: Variant in (ArcData.npcs()[n] as Dictionary).get("traits", []):
 			if not TRAITS.has(str(t)):
@@ -127,6 +143,20 @@ func normalize(c: Variant) -> Dictionary:
 	var src_morale: Dictionary = src.get("morale", {})
 	for k: Variant in src_morale:
 		morale[str(k)] = int(src_morale[k])
+	var smoke: Array = []
+	for k: Variant in src.get("smoke", []):
+		smoke.append([int((k as Array)[0]), int((k as Array)[1]), int((k as Array)[2])])
+	var oil: Array = []
+	for k: Variant in src.get("oil", []):
+		oil.append([int((k as Array)[0]), int((k as Array)[1])])
+	var held: Dictionary = {}
+	var src_held: Dictionary = src.get("held", {})
+	if not src_held.is_empty():
+		held = {"by": str(src_held["by"]), "grip": str(src_held["grip"])}
+	var grab: Dictionary = {}
+	var src_grab: Dictionary = src.get("grab", {})
+	if not src_grab.is_empty():
+		grab = {"by": str(src_grab["by"]), "zone": float(src_grab["zone"])}
 	return {
 		"id": str(src.get("id", "")), "turn": int(src.get("turn", 1)), "phase": str(src.get("phase", "noah")),
 		"resume": int(src.get("resume", 0)), "moves": int(src.get("moves", NOAH_MOVES)),
@@ -135,6 +165,8 @@ func normalize(c: Variant) -> Dictionary:
 		"noah": bool(src.get("noah", true)), "zone": str(src.get("zone", "")),
 		"until_wound": bool(src.get("until_wound", false)), "ended": bool(src.get("ended", false)),
 		"noah_reacted": bool(src.get("noah_reacted", false)),
+		"smoke": smoke, "oil": oil, "ambush": bool(src.get("ambush", false)), "held": held, "grab": grab,
+		"after": str(src.get("after", "")),
 	}
 
 
@@ -161,6 +193,7 @@ func _normalize_unit(v: Variant) -> Dictionary:
 		"cause": str(u.get("cause", "")), "power": int(u.get("power", 1)), "traits": traits,
 		"weapon": str(u.get("weapon", "light")), "style": str(u.get("style", "")),
 		"armor_front": bool(u.get("armor_front", false)), "reacted": bool(u.get("reacted", false)),
+		"poison_hours": int(u.get("poison_hours", 0)),
 		"out": str(u.get("out", "")), "down": int(u.get("down", 0)), "lost": int(u.get("lost", 0)),
 		"loot": int(u.get("loot", 0)), "grudge": str(u.get("grudge", "")), "hurt_by": str(u.get("hurt_by", "")),
 		"seen": seen, "plan": plan,
@@ -191,8 +224,17 @@ func is_noah_turn() -> bool:
 	return is_active() and WorldState.combat["phase"] == "noah"
 
 
+## Бой ждёт ввода Ноя: его ход или ответ на хватку. Время мира в это время стоит.
+func waits_for_noah() -> bool:
+	return is_active() and ["noah", "grab"].has(str(WorldState.combat["phase"]))
+
+
+func is_grab() -> bool:
+	return is_active() and WorldState.combat["phase"] == "grab"
+
+
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab"].has(verb)
 
 
 # --- начало и конец --------------------------------------------------------
@@ -316,7 +358,7 @@ func _fp(c: Dictionary) -> String:
 		units[uid] = u
 	var data: Dictionary = {
 		"turn": c["turn"], "units": units, "knives": c["knives"], "morale": c["morale"],
-		"day": Clock.is_daylight(WorldState.step),
+		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
 	}
 	if bool(c["noah"]):
 		# Стадия стресса Ноя меняет решения суеверных (аура смерти) — она часть положения.
@@ -336,6 +378,13 @@ func _begin_turn(c: Dictionary) -> void:
 		(c["units"][uid] as Dictionary)["hurt_by"] = ""
 		(c["units"][uid] as Dictionary)["reacted"] = false
 	c["noah_reacted"] = false
+	c["ambush"] = false
+	var smoke: Array = []
+	for k: Variant in c["smoke"]:
+		if int((k as Array)[2]) > int(c["turn"]):
+			smoke.append(k)
+	c["smoke"] = smoke
+	_holder(c)
 	_refresh_knowledge(c)
 	_update_morale(c)
 	c["start_fp"] = _fp(c)
@@ -507,7 +556,66 @@ func _sees(c: Dictionary, a: String, b: String) -> bool:
 	var pb: Vector2i = _pos(c, b)
 	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Perception.VIEW_HIDDEN:
 		return false
-	return Perception.can_see_cell(pa, _dir(c, a), pb)
+	return _see(c, pa, _dir(c, a), pb)
+
+
+## Видит ли взгляд из from клетку to в бою: конус, свет, стены — и дым (сквозь него и внутри
+## него не видно; вплотную — видно).
+func _see(c: Dictionary, from: Vector2i, dir: int, to: Vector2i) -> bool:
+	return Perception.can_see_cell(from, dir, to) and (Rules.dist(from, to) <= 1 or not _smoke_between(c, from, to))
+
+
+func _smoke_at(c: Dictionary, cell: Vector2i) -> bool:
+	for k: Variant in c["smoke"]:
+		if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
+			return true
+	return false
+
+
+## Дым на линии между клетками, включая их самих.
+func _smoke_between(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	if (c["smoke"] as Array).is_empty():
+		return false
+	var x: int = a.x
+	var y: int = a.y
+	var dx: int = absi(b.x - a.x)
+	var dy: int = -absi(b.y - a.y)
+	var sx: int = 1 if a.x < b.x else -1
+	var sy: int = 1 if a.y < b.y else -1
+	var err: int = dx + dy
+	while true:
+		if _smoke_at(c, Vector2i(x, y)):
+			return true
+		if x == b.x and y == b.y:
+			return false
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			x += sx
+		if e2 <= dx:
+			err += dx
+			y += sy
+	return false
+
+
+func _oil_at(c: Dictionary, cell: Vector2i) -> bool:
+	for k: Variant in c["oil"]:
+		if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
+			return true
+	return false
+
+
+## Поскользнулся в масле: боец падает (лежит до своего следующего действия), Ной теряет шаги.
+func _slip(c: Dictionary, id: String) -> void:
+	if id == NOAH:
+		c["moves"] = 0
+		combat_log.emit("Ной поскользнулся в масле")
+		return
+	var u: Dictionary = c["units"][id]
+	if int(u["down"]) > 0:
+		return
+	u["down"] = 1
+	combat_log.emit("%s поскользнулся и упал" % u["name"])
 
 
 ## Удар b по a: a его не ждёт, если не видит b (или лежит).
@@ -859,8 +967,16 @@ func _face_plan(c: Dictionary, uid: String) -> void:
 
 
 # --- команды Ноя ----------------------------------------------------------
+# Ход Ноя — перемещение и одно действие (концепт, «Ход Ноя»). Действий три: идти (cmove),
+# ударить или бросить (клик по врагу: рядом — cstab, дальше — cthrow того, что выбрано в
+# полоске; пригвоздить и точный — режимы броска), затаиться (chide). Схватили — cfree
+# (вырваться) или, со ступенью навыка, удар по держащему. Ответ на хватку — cgrab.
 
 func command(verb: String, arg: String, s: int) -> void:
+	if is_grab():
+		if verb == "cgrab":
+			_resolve_grab(arg, s)
+		return
 	if not is_noah_turn():
 		return
 	match verb:
@@ -869,11 +985,17 @@ func command(verb: String, arg: String, s: int) -> void:
 			if p.size() == 2:
 				_noah_move(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cthrow":
+			# cthrow:боец,часть,результат[,вещь]; часть — body / arm / leg / precise (точный).
 			var p: PackedStringArray = arg.split(",")
 			if p.size() >= 1:
-				_noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto")
+				_noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto",
+						p[3] if p.size() > 3 else "knife")
 		"cstab":
 			_noah_stab(arg)
+		"chide":
+			_noah_hide()
+		"cfree":
+			_noah_free()
 		"cend":
 			_end_noah_turn(s)
 
@@ -884,11 +1006,15 @@ func path_for_noah(target: Vector2i) -> Array[Vector2i]:
 
 func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
+	if not _holder(c).is_empty():
+		return
 	var p: Array[Vector2i] = path_for_noah(target)
 	if p.is_empty() or p.size() > int(c["moves"]):
 		return
 	var walked: int = 0
 	for cell: Vector2i in p:
+		if int(c["moves"]) - walked <= 0:
+			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
 		_provoke(c, NOAH)
 		if not _active(c, NOAH):
@@ -902,10 +1028,15 @@ func _noah_move(target: Vector2i) -> void:
 		_zone_check(c, NOAH, before)
 		if not _active(c, NOAH):
 			break
-	c["moves"] = int(c["moves"]) - walked
+		if _oil_at(c, cell):
+			_slip(c, NOAH)
+			walked = 0
+			break
+	c["moves"] = maxi(0, int(c["moves"]) - walked)
 	if not _active(c, NOAH):
 		return
 	WorldState.hidden = false  # вышел из укрытия — его снова видно
+	c["ambush"] = false
 	if not WorldState.sneak:
 		_noise(c, WorldState.noah_cell(), Perception.NOISE_WALK)
 	if not Rules.in_zone(WorldState.noah_cell(), str(c["zone"])):
@@ -913,7 +1044,41 @@ func _noah_move(target: Vector2i) -> void:
 		_end(c, "flee")
 
 
-## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
+## Затаиться (концепт, «Ход Ноя»): одна кнопка вместо «спрятаться» и «засады». Ной в укрытии;
+## враг, вышедший на его линию, получает бросок сам (засада — до начала следующего хода).
+func can_hide() -> bool:
+	var c: Dictionary = WorldState.combat
+	return is_noah_turn() and not bool(c["acted"]) and _holder(c).is_empty() \
+			and Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
+
+
+func _noah_hide() -> void:
+	if not can_hide():
+		return
+	var c: Dictionary = WorldState.combat
+	c["acted"] = true
+	c["ambush"] = true
+	WorldState.hidden = true
+	combat_log.emit("Ной затаился")
+
+
+## Засада: враг шагнул на линию Ноя — бросок ножа сам, наверняка; первый бросок выдаёт Ноя
+## (с навыком метания из укрытия — нет).
+func _ambush_check(c: Dictionary, mover: String) -> void:
+	if not bool(c["ambush"]) or not _active(c, NOAH) or not _active(c, mover) or not _enemy_of_noah(mover):
+		return
+	if int(WorldState.items["knives"]) <= 0:
+		return
+	var me: Vector2i = WorldState.noah_cell()
+	var at: Vector2i = _pos(c, mover)
+	if not _see(c, me, WorldState.noah_dir, at) or not _can_hit_from(c, me, at):
+		return
+	c["ambush"] = false
+	combat_log.emit("Ной бросает из засады: %s" % _name(c, mover))
+	_throw(c, mover, "body", "hit", "knife")
+
+
+## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
 func _noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
 	for uid: String in _ids(c):
 		if not _active(c, uid) or not _opponents(c, uid, NOAH):
@@ -944,12 +1109,22 @@ func _pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 func _unit_sees_noah(u: Dictionary) -> bool:
 	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell()) > Perception.VIEW_HIDDEN:
 		return false
-	return Perception.can_see_cell(Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell())
+	return _see(WorldState.combat, Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell())
 
 
 ## Ширина зоны мини-игры для броска в бойца: -1 — брони нет, мини-игры нет;
-## 0 — по этой броне сейчас не пробить.
-func throw_zone(uid: String) -> float:
+## 0 — по этой броне сейчас не пробить. mode precise — точный бросок: объявляется до броска,
+## вся зона сужается (мини-игра есть и по бездоспешному, можно промахнуться совсем).
+func throw_zone(uid: String, mode: String = "body") -> float:
+	var zone: float = _zone_base(uid)
+	if mode != "precise":
+		return zone
+	if zone == 0.0:
+		return 0.0
+	return maxf(0.04, (ZONE_WIDE if zone < 0.0 else zone) * PRECISE_SHARE)
+
+
+func _zone_base(uid: String) -> float:
 	var u: Dictionary = WorldState.combat["units"][uid]
 	var unaware: bool = not _unit_sees_noah(u)
 	var armor: String = "none" if bool(u["armor_front"]) and unaware else str(u["armor"])
@@ -975,53 +1150,98 @@ func throw_zone(uid: String) -> float:
 	return clampf(base, 0.05, 0.9)
 
 
+## Первый бросок из укрытия попадает наверняка (концепт, «Скрытность в бою»): мини-игры нет.
+func sure_hit() -> bool:
+	return WorldState.hidden
+
+
 ## Ной бьёт только чужих: удар по своим — отдельная история (раздел 9).
 func _enemy_of_noah(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
 	return (c["units"] as Dictionary).has(uid) and str(c["units"][uid]["side"]) != CAMP and str(c["units"][uid]["out"]) == ""
 
 
-func can_throw(uid: String) -> bool:
+## Что Ной может бросить сейчас: нож и вещи с боевым эффектом (items.json → combat), по порядку.
+func throwables() -> Array[String]:
+	var out: Array[String] = []
+	if int(WorldState.items["knives"]) > 0:
+		out.append("knife")
+	var have: Array = [WorldState.items["hands"]] + (WorldState.items["pockets"] as Array)
+	for it: Variant in have:
+		var id: String = str(it)
+		if id != "" and item_effect(id) != "" and not out.has(id):
+			out.append(id)
+	return out
+
+
+func item_effect(id: String) -> String:
+	return str((ArcData.items().get(id, {}) as Dictionary).get("combat", ""))
+
+
+func _can_hit_from(c: Dictionary, from: Vector2i, to: Vector2i) -> bool:
+	return Rules.dist(from, to) <= THROW_RANGE and Perception.line_clear(from, to) and not _smoke_between(c, from, to)
+
+
+func can_throw(uid: String, item: String = "knife") -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) \
-			or int(WorldState.items["knives"]) <= 0 or not Head.has_verb("knives"):
+	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) or not Head.has_verb("knives") \
+			or not _holder(c).is_empty():
 		return false
-	var cell: Vector2i = _pos(c, uid)
-	return Rules.dist(WorldState.noah_cell(), cell) <= THROW_RANGE and Perception.line_clear(WorldState.noah_cell(), cell)
+	if item == "knife":
+		if int(WorldState.items["knives"]) <= 0:
+			return false
+	elif item_effect(item) == "" or not WorldState.has_item(item):
+		return false
+	return _can_hit_from(c, WorldState.noah_cell(), _pos(c, uid))
 
 
+## Удар рядом. Схваченный Ной бьёт только держащего — со ступенью «Нож вблизи» 2.
 func can_stab(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
 	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) or not Head.has_verb("fight"):
 		return false
+	var holder: String = _holder(c)
+	if holder != "" and (uid != holder or Head.skill_rank("knife_close") < 2):
+		return false
 	return Rules.dist(WorldState.noah_cell(), _pos(c, uid)) == 1
 
 
-## result — ввод игрока из мини-игры (hit / precise / miss), он пишется вместе с командой.
-func _noah_throw(uid: String, part: String, result: String) -> void:
-	if not can_throw(uid):
+## result — ввод игрока из мини-игры (hit / miss; auto — без мини-игры), пишется вместе с командой.
+func _noah_throw(uid: String, part: String, result: String, item: String) -> void:
+	if not can_throw(uid, item):
 		return
-	var c: Dictionary = WorldState.combat
+	if item != "knife":
+		part = "body"
+	WorldState.combat["acted"] = true
+	_throw(WorldState.combat, uid, part, result, item)
+
+
+## Бросок Ноя (свой ход или засада).
+func _throw(c: Dictionary, uid: String, part: String, result: String, item: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	var cell: Vector2i = _pos(c, uid)
-	var zone: float = throw_zone(uid)
+	var sure: bool = sure_hit()
+	var zone: float = throw_zone(uid, "precise" if part == "precise" else "body")
 	var unaware: bool = _unaware_of(c, uid, NOAH)
+	var light: bool = _armor_vs(c, uid, NOAH) == "light"
 	var in_cover: bool = Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
 	_turn(c, NOAH, Rules.dir_towards(WorldState.noah_cell(), cell))
 	if not _active(c, NOAH):
 		return
-	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
-	(c["knives"] as Array).append([cell.x, cell.y])
-	c["acted"] = true
-	var hit: bool = zone < 0.0 or (zone > 0.0 and (result == "hit" or result == "precise"))
-	var precise: bool = zone > 0.0 and result == "precise"
 	# Бросок из укрытия с навыком не выдаёт Ноя.
 	var reveal: bool = not (in_cover and Head.skill_rank("throwing") >= 1)
 	if reveal:
 		WorldState.hidden = false
 		(u["seen"] as Dictionary)[NOAH] = [WorldState.noah_x, WorldState.noah_y]
+	if item != "knife":
+		WorldState.take_item(item)
+		_throw_item(c, uid, item)
+		return
+	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
+	(c["knives"] as Array).append([cell.x, cell.y])
+	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
 	if not hit:
-		combat_log.emit("Нож отскочил: %s" % u["name"])
+		combat_log.emit(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"])
 		return
 	if part == "arm" or part == "leg":
 		if str(u["armor"]) == "plate":
@@ -1032,8 +1252,42 @@ func _noah_throw(uid: String, part: String, result: String) -> void:
 		return
 	# Удар по тому, кто не ждёт, — две раны (концепт, «Раны вместо полоски здоровья»).
 	_wound(c, uid, 2 if unaware else 1, NOAH if reveal else "")
-	if precise and str(u["armor"]) == "light" and str(u["out"]) == "":
+	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
+	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
+		combat_log.emit("%s теряет действие" % u["name"])
+
+
+## Брошенная вещь: камень оглушает, горшок даёт дым 3×3, масло — лужу 3×3 (кто в ней — падает).
+func _throw_item(c: Dictionary, uid: String, item: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var at: Vector2i = _pos(c, uid)
+	match item_effect(item):
+		"stun":
+			u["lost"] = maxi(1, int(u["lost"]))
+			combat_log.emit("%s оглушён камнем и теряет действие" % u["name"])
+		"smoke":
+			var until: int = int(c["turn"]) + SMOKE_TURNS
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var cell: Vector2i = at + Vector2i(dx, dy)
+					if _smoke_at(c, cell):
+						for k: Variant in c["smoke"]:
+							if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
+								(k as Array)[2] = maxi(int((k as Array)[2]), until)
+					else:
+						(c["smoke"] as Array).append([cell.x, cell.y, until])
+			combat_log.emit("Дым вокруг: %s" % u["name"])
+		"oil":
+			for dy: int in range(-1, 2):
+				for dx: int in range(-1, 2):
+					var cell: Vector2i = at + Vector2i(dx, dy)
+					if World.is_walkable(cell) and not _oil_at(c, cell):
+						(c["oil"] as Array).append([cell.x, cell.y])
+			combat_log.emit("Масло разлито под ногами: %s" % u["name"])
+			for id: String in _all(c):
+				if id != NOAH and _active(c, id) and _oil_at(c, _pos(c, id)):
+					_slip(c, id)
 
 
 func _noah_stab(uid: String) -> void:
@@ -1049,7 +1303,8 @@ func _noah_stab(uid: String) -> void:
 ## Удар Ноя ножом вблизи (свой ход или вне очереди). Броня — правило Ноя.
 func _noah_hit(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
-	var unaware: bool = _unaware_of(c, uid, NOAH)
+	# «Удар по тому, кто не видит или держит» (Нож вблизи 2): держащий — как не ждущий удара.
+	var unaware: bool = _unaware_of(c, uid, NOAH) or (uid == _holder(c) and Head.skill_rank("knife_close") >= 2)
 	var down: bool = int(u["down"]) > 0
 	var armor: String = _armor_vs(c, uid, NOAH)
 	var ok: bool = armor == "none" or down or (armor == "light" and unaware) \
@@ -1072,6 +1327,9 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 	if target == NOAH:
 		WorldState.noah_wounds += n
 		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else "debug"
+		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
+		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:
+			WorldState.poison(int(c["units"][by]["poison_hours"]))
 		combat_log.emit("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
 				" в спину" if n >= 2 else ""])
 		if WorldState.noah_wounds >= NOAH_WOUNDS_MAX and bool(c["noah"]):
@@ -1119,7 +1377,7 @@ func _threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Vector2i
 		return false
 	if b == NOAH and WorldState.hidden and d > Perception.VIEW_HIDDEN:
 		return false
-	return Perception.can_see_cell(_pos(c, a), _dir(c, a), at)
+	return _see(c, _pos(c, a), _dir(c, a), at)
 
 
 ## a занят: кроме b у него в досягаемости есть ещё противник, который дерётся.
@@ -1213,7 +1471,7 @@ func _leave_cost(c: Dictionary, uid: String, from: Vector2i) -> int:
 		if a == uid or not _can_react(c, a) or not _opponents(c, a, uid):
 			continue
 		var d: int = Rules.dist(_pos(c, a), from)
-		if d < 1 or d > _reach(c, a) or not Perception.can_see_cell(_pos(c, a), _dir(c, a), from):
+		if d < 1 or d > _reach(c, a) or not _see(c, _pos(c, a), _dir(c, a), from):
 			continue
 		if _busy(c, a, uid):
 			continue
@@ -1230,7 +1488,7 @@ func _zone_cost(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i) -> i
 		var r: int = _reach(c, a)
 		if Rules.dist(_pos(c, a), cell) > r or Rules.dist(_pos(c, a), from) <= r:
 			continue
-		if Perception.can_see_cell(_pos(c, a), _dir(c, a), cell):
+		if _see(c, _pos(c, a), _dir(c, a), cell):
 			cost += _would_wound(c, a, uid)
 	return cost
 
@@ -1246,7 +1504,7 @@ func _threat_cells(c: Dictionary, uid: String) -> Dictionary:
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
-				if cell != at and Perception.can_see_cell(at, _dir(c, a), cell) \
+				if cell != at and _see(c, at, _dir(c, a), cell) \
 						and (Rules.dist(at, cell) <= 1 or Perception.line_clear(at, cell)):
 					out[cell] = true
 	return out
@@ -1263,6 +1521,11 @@ func _route(c: Dictionary, uid: String, to: Vector2i) -> Array[Vector2i]:
 		var v: Vector2i = cell
 		if v != to and v != me and World.grid.is_in_boundsv(v):
 			World.grid.set_point_weight_scale(v, 100.0)
+			marked.append(v)
+	for k: Variant in c["oil"]:
+		var v: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
+		if v != to and not marked.has(v) and World.grid.is_in_boundsv(v):
+			World.grid.set_point_weight_scale(v, 50.0)
 			marked.append(v)
 	var p: Array[Vector2i] = _path(c, uid, to)
 	for v: Vector2i in marked:
@@ -1303,7 +1566,15 @@ func _end_noah_turn(s: int) -> void:
 	var c: Dictionary = WorldState.combat
 	if _check_end(c):
 		return
-	_run_others(c)
+	c["phase"] = "others"
+	_finish_others(c, "", s)
+
+
+## Ход остальных после Ноя (или продолжение после хватки), потом мир живёт свои шаги.
+func _finish_others(c: Dictionary, after: String, s: int) -> void:
+	_run_others(c, after)
+	if str(c["phase"]) == "grab":
+		return  # показ встал: ждём ответа Ноя на хватку
 	if LoopManager.has_pending_death() or not is_active():
 		return
 	if _check_end(c):
@@ -1312,13 +1583,131 @@ func _end_noah_turn(s: int) -> void:
 	c["resume"] = s + int(combats[c["id"]]["round_steps"])
 
 
-func _run_others(c: Dictionary) -> void:
+## Остальные по коду; after — продолжить после этого бойца (ход прерывала хватка).
+func _run_others(c: Dictionary, after: String = "") -> void:
 	for uid: String in _ids(c):
+		if after != "" and uid <= after:
+			continue
 		if bool(c["ended"]) or (bool(c["noah"]) and LoopManager.has_pending_death()):
 			return
 		if _active(c, uid):
 			_act(c, uid)
 			_sync(c, uid)
+			if str(c["phase"]) == "grab":
+				c["after"] = uid
+				return
+
+
+# --- щит из мяса и захват -------------------------------------------------
+
+## Кто держит Ноя (пусто — никто). Держащий выбыл, упал или бежит — хватка разжата.
+func _holder(c: Dictionary) -> String:
+	var h: Dictionary = c["held"]
+	if h.is_empty():
+		return ""
+	var by: String = str(h["by"])
+	if not _active(c, by) or _down(c, by) or not _active(c, NOAH):
+		c["held"] = {}
+		return ""
+	return by
+
+
+func holder() -> String:
+	return "" if not is_active() else _holder(WorldState.combat)
+
+
+func grip() -> String:
+	return "" if holder() == "" else str(WorldState.combat["held"]["grip"])
+
+
+## Хватает Ноя: черта meat_shield, человек, ранен, Ной рядом, а в бойца целятся (концепт,
+## «Щит из мяса»). Гоблины не хватают.
+func _wants_grab(c: Dictionary, uid: String) -> bool:
+	var u: Dictionary = c["units"][uid]
+	if not bool(c["noah"]) or not _has_trait(c, uid, "meat_shield") or str(u["kind"]) != "human":
+		return false
+	if int(u["wounds"]) <= 0 or not _active(c, NOAH) or not _holder(c).is_empty():
+		return false
+	if Rules.dist(_pos(c, uid), WorldState.noah_cell()) != 1:
+		return false
+	for o: String in _ids(c):
+		if o == uid or not _active(c, o) or not _opponents(c, o, uid):
+			continue
+		var p: Dictionary = c["units"][o]["plan"]
+		if not p.is_empty() and str(p["target"]) == uid:
+			return true
+	return false
+
+
+## Полоса хватки: шире, если хватающий в панике (сторона дрогнула или трус), уже, если уверен;
+## стресс Ноя её сужает.
+func _grab_zone(c: Dictionary, uid: String) -> float:
+	var z: float = GRAB_ZONE
+	if _morale(c, uid) >= 1 or _has_trait(c, uid, "coward"):
+		z += GRAB_PANIC
+	else:
+		z -= GRAB_SURE
+	z -= ZONE_TREMOR * Development.stage_index()
+	return clampf(z, 0.1, 0.9)
+
+
+func grab_zone() -> float:
+	return 0.0 if not is_grab() else float(WorldState.combat["grab"]["zone"])
+
+
+## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
+func _start_grab(c: Dictionary, uid: String) -> void:
+	c["grab"] = {"by": uid, "zone": _grab_zone(c, uid)}
+	c["phase"] = "grab"
+	combat_log.emit("%s хватает Ноя" % c["units"][uid]["name"])
+
+
+## Ответ Ноя на хватку — ввод игрока из той же полосы: center — не схватили, band — схватили
+## слабо, miss — крепко. «Вырваться из захвата» (Нож вблизи 3) поднимает результат на уровень.
+func _resolve_grab(result: String, s: int) -> void:
+	var c: Dictionary = WorldState.combat
+	var by: String = str(c["grab"]["by"])
+	var level: int = 0 if result == "center" else (1 if result == "band" else 2)
+	if Head.skill_rank("knife_close") >= 3:
+		level = maxi(0, level - 1)
+	c["grab"] = {}
+	c["phase"] = "others"
+	if level == 0:
+		combat_log.emit("Ной вывернулся")
+	else:
+		c["held"] = {"by": by, "grip": "weak" if level == 1 else "firm"}
+		combat_log.emit("%s держит Ноя %s" % [_name(c, by), "слабо" if level == 1 else "крепко"])
+	var after: String = str(c["after"])
+	c["after"] = ""
+	_finish_others(c, after, s)
+
+
+## Вырваться: из слабого захвата — действие, из крепкого — весь ход.
+func can_free() -> bool:
+	var c: Dictionary = WorldState.combat
+	return is_noah_turn() and not bool(c["acted"]) and _holder(c) != ""
+
+
+func _noah_free() -> void:
+	if not can_free():
+		return
+	var c: Dictionary = WorldState.combat
+	c["acted"] = true
+	if str(c["held"]["grip"]) == "firm":
+		c["moves"] = 0
+	combat_log.emit("Ной вырвался")
+	c["held"] = {}
+
+
+## Держащий Ноя стоит и бьёт того из противников, кто рядом (не Ноя).
+func _hold_act(c: Dictionary, uid: String) -> void:
+	var near: Array[String] = []
+	for o: String in _known(c, uid):
+		if o != NOAH and _active(c, o) and _in_reach(c, uid, _pos(c, uid), o):
+			near.append(o)
+	var t: String = _nearest(c, uid, near)
+	if t != "":
+		_face_and_strike(c, uid, t)
 
 
 ## Бой кончен, если у чужих не осталось бойцов. Возвращает true, если кончен.
@@ -1342,6 +1731,14 @@ func _act(c: Dictionary, uid: String) -> void:
 		return
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
+		return
+	if _holder(c) == uid:
+		if not _breaks(c, uid):
+			_hold_act(c, uid)
+			return
+		c["held"] = {}  # сторона бежит — бросает Ноя и бежит сам
+	if _wants_grab(c, uid):
+		_start_grab(c, uid)
 		return
 	var plan: Dictionary = u["plan"]
 	if plan.is_empty():
@@ -1433,26 +1830,52 @@ func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 		_skirmish_back(c, uid, target)
 		if not _active(c, uid) or not _active(c, target):
 			return
-	var me: Vector2i = _pos(c, uid)
-	var to: Vector2i = _pos(c, target)
-	if str(u["style"]) == "skirmisher" and _covered(c, target):
-		# Цель за укрытием — перебегает ближе, стрелу не тратит.
-		_approach(c, uid, target)
-		if _active(c, uid) and _active(c, target):
-			_turn(c, uid, Rules.dir_towards(_pos(c, uid), _pos(c, target)))
+	if not _can_shoot_from(c, uid, _pos(c, uid), target):
+		# Цель далеко или за укрытием (оно держит издалека) — перебегает туда, откуда достанет.
+		var spot: Vector2i = _shot_spot(c, uid, target)
+		if spot != Vector2i(-1, -1):
+			combat_log.emit("%s перебегает" % u["name"])
+			_walk(c, uid, _route(c, uid, spot), int(u["moves"]))
+		else:
+			_approach(c, uid, target)
+	if not _active(c, uid) or not _active(c, target):
 		return
-	if Rules.dist(me, to) <= int(u["range"]) and Perception.line_clear(me, to):
-		_turn(c, uid, Rules.dir_towards(me, to))
-		if not _active(c, uid):
-			return
-		if _covered(c, target):
-			combat_log.emit("%s стреляет мимо — %s в укрытии" % [u["name"], _name(c, target)])
-			return
+	_turn(c, uid, Rules.dir_towards(_pos(c, uid), _pos(c, target)))
+	if _active(c, uid) and _active(c, target) and _can_shoot_from(c, uid, _pos(c, uid), target):
 		_strike(c, uid, target)
-		return
-	_approach(c, uid, target)
-	if _active(c, uid) and _active(c, target):
-		_turn(c, uid, Rules.dir_towards(_pos(c, uid), _pos(c, target)))
+
+
+## Выстрел из клетки: в дальности, линия чиста, дыма нет; по цели в укрытии — только вблизи.
+func _can_shoot_from(c: Dictionary, uid: String, from: Vector2i, target: String) -> bool:
+	var to: Vector2i = _pos(c, target)
+	var d: int = Rules.dist(from, to)
+	if d > int(c["units"][uid]["range"]) or not Perception.line_clear(from, to) or _smoke_between(c, from, to):
+		return false
+	return not _covered(c, target) or d <= COVER_CLOSE
+
+
+## Куда перебежать за ход, чтобы выстрелить: меньше ран по пути, короче путь.
+func _shot_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
+	var reach: Dictionary = _reachable(c, uid)
+	var cells: Array = reach.keys()
+	cells.sort()
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_score: int = 1 << 20
+	for cv: Variant in cells:
+		var cell: Vector2i = cv
+		if not _can_shoot_from(c, uid, cell, target):
+			continue
+		var route: Array[Vector2i] = _route(c, uid, cell)
+		if cell != _pos(c, uid) and (route.is_empty() or route.size() > int(c["units"][uid]["moves"])):
+			continue
+		var risk: int = _route_risk(c, uid, route)
+		if risk > 0 and risk >= _wounds_left(c, uid):
+			continue
+		var score: int = risk * RISK + route.size()
+		if score < best_score:
+			best_score = score
+			best = cell
+	return best
 
 
 ## Стрелок отходит от тех, кто подошёл вплотную, на клетку, откуда цель ещё в досягаемости.
@@ -1662,6 +2085,10 @@ func _walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> voi
 		if _has_trait(c, uid, "thief"):
 			_pick_knife(c, uid, cell)
 		_zone_check(c, uid, before)
+		if _active(c, uid) and _oil_at(c, cell):
+			_slip(c, uid)
+			break
+		_ambush_check(c, uid)
 
 
 func _face_and_strike(c: Dictionary, uid: String, target: String) -> void:
@@ -1676,6 +2103,12 @@ func _face_and_strike(c: Dictionary, uid: String, target: String) -> void:
 ## только если цель не ждёт удара, латника — только лежащего; тяжёлое ранит всех.
 ## Тот, кто не ждёт удара, получает две раны.
 func _strike(c: Dictionary, uid: String, target: String) -> void:
+	if _down(c, uid):
+		return
+	# Щит из мяса: удар по тому, кто держит Ноя, приходится в Ноя.
+	if target != NOAH and target == _holder(c) and _active(c, NOAH):
+		combat_log.emit("%s бьёт %s, а попадает в Ноя" % [c["units"][uid]["name"], _name(c, target)])
+		target = NOAH
 	var unaware: bool = _unaware_of(c, target, uid)
 	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
 	var armor: String = _armor_vs(c, target, uid)

@@ -14,7 +14,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "e23ab8d9590cae8ef915ecd84c535d9970c7814fd00c5a2a85034161928ef006",
+	"fingerprint": "279752d8da6a28c11efed7de4a0953045ad1eb1986d223f9c0e93518b98d99b7",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -38,6 +38,7 @@
 		3
 	],
 	"noah_dir": 2,
+	"noah_poison": 0,
 	"noah_wounds": 0,
 	"npcs": {
 		"agnes": {
@@ -223,6 +224,7 @@
 	},
 	"observations": [],
 	"path": [],
+	"poison_cause": "",
 	"sneak": false,
 	"stashes": {},
 	"step": 20640,

@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 func _submit(cmd: String) -> void:
 	World.submit(cmd)
 	# В ходе боя и в разговоре время стоит — применить команду сразу.
-	if Combat.is_noah_turn() or Dialogues.is_open() or _hud.wants_pause():
+	if Combat.waits_for_noah() or Dialogues.is_open() or _hud.wants_pause():
 		World.step()
 
 
@@ -382,6 +382,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_hud.stop_minigame()
 				elif Combat.is_noah_turn():
 					_submit("cend")
+			KEY_Q:
+				if not WorldState.combat.is_empty():
+					_hud.next_throwable()
 			KEY_CTRL:
 				_sneak_on = not _sneak_on
 				_submit("sneak:on" if _sneak_on else "sneak:off")
@@ -415,8 +418,9 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 			if str(u["out"]) == "" and Vector2i(int(u["x"]), int(u["y"])) == cell:
 				if part == "body" and Combat.can_stab(str(uid)):
 					_submit("cstab:" + str(uid))
-				elif Combat.can_throw(str(uid)):
-					_hud.throw_at(str(uid), part)
+				elif Combat.can_throw(str(uid), _hud.throw_item):
+					# Shift — точный бросок (объявляется до броска), ПКМ — пригвоздить.
+					_hud.throw_at(str(uid), "precise" if run and part == "body" else part)
 				return
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return

@@ -174,6 +174,8 @@ static func compile_condition(text: String, where: String, errors: Array[String]
 static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dictionary:
 	if src == "cracked":
 		return {"k": "cracked"}
+	if src == "poisoned":
+		return {"k": "poisoned"}
 	var m: RegExMatch = RegEx.create_from_string("^(stage|lives)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
 		return {}
@@ -476,6 +478,11 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такой причины «%s» (flags.json → out_reasons)" % [at, p[1]])
 				return {}
 			return {"k": "out", "who": p[0], "value": p[1]}
+		"cure":
+			if arg != "poison":
+				errors.append("%s — лечится пока только «cure:poison»" % at)
+				return {}
+			return {"k": "cure", "what": arg}
 		"arc_end":
 			if not (ctx()["outcomes"] as Dictionary).has(arg):
 				errors.append("%s — нет такого исхода «%s» в outcomes.json" % [at, arg])
@@ -590,6 +597,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return _compare(Development.stage_index(), str(c["op"]), c["value"])
 		"cracked":
 			return Head.cracked
+		"poisoned":
+			return WorldState.noah_poison > 0
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
 		"variant":
@@ -687,5 +696,7 @@ static func apply_one(e: Dictionary) -> void:
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
 		"arc_end":
 			LoopManager.arc_end(str(e["outcome"]))
+		"cure":
+			WorldState.cure_poison()
 		_:
 			push_error("Rules: неизвестное последствие %s" % e)

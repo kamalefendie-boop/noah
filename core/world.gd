@@ -160,8 +160,8 @@ func step() -> void:
 	for cmd: String in pending:
 		Recorder.record(s, cmd)
 		_apply(cmd, s)
-	# Ход Ноя в бою и разговор: время стоит, команды применяются без шага мира.
-	if Combat.is_noah_turn() or Dialogues.is_open():
+	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
+	if Combat.waits_for_noah() or Dialogues.is_open():
 		_after_step()
 		return
 	# Модули по фиксированному списку.
@@ -171,6 +171,7 @@ func step() -> void:
 	_follow(s)
 	_move_noah(s)
 	Actions.on_step(s)
+	_poison(s)
 	Perception.on_step(s)
 	Combat.on_step(s)
 	Dialogues.on_step(s)
@@ -178,6 +179,14 @@ func step() -> void:
 	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
 		Recorder.record_fingerprint(WorldState.step, WorldState.fingerprint())
 	_after_step()
+
+
+## Отравленная рана: срок вышел, а её не вылечили — смерть от яда.
+func _poison(s: int) -> void:
+	if WorldState.noah_poison > 0 and s >= WorldState.noah_poison:
+		var cause: String = WorldState.poison_cause
+		WorldState.cure_poison()
+		LoopManager.die(cause)
 
 
 func _after_step() -> void:
