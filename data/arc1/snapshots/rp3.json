@@ -14,8 +14,9 @@
 		"status": "done",
 		"stay": 80
 	},
+	"escort": {},
 	"event_queue": [],
-	"fingerprint": "682b3ea80c2c3f245464a383ba016d0245ecd713aa61f3c4ca561e55fdac8236",
+	"fingerprint": "1bedd18dc845ceb2555108d12401090358e27ed5ab641627601d25484aa370ac",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

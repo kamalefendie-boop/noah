@@ -194,6 +194,8 @@ func step() -> void:
 	Schedules.on_step(s)
 	_follow(s)
 	_move_noah(s)
+	if not WorldState.escort.is_empty() and WorldState.path.is_empty():
+		WorldState.escort = {}  # довели
 	Body.on_step(s)
 	Actions.on_step(s)
 	_poison(s)
@@ -248,6 +250,9 @@ func _apply(cmd: String, s: int) -> void:
 	if WorldState.auto_errand and verb != "look" and verb != "deduce" and cmd != "action:b:auto":
 		Errands.stop_auto("command")
 	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
+	# Ноя ведут после поимки: идти, делать и говорить он сам не может, пока не доведут.
+	if not WorldState.escort.is_empty() and ["move", "action", "talk"].has(verb):
+		return
 	# Мышь (look) спящего не будит и взгляд не двигает; Ctrl (sneak) просто переключается.
 	if Body.asleep() and verb == "look":
 		return

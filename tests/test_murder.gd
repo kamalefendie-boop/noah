@@ -41,14 +41,20 @@ func _kill(code: String) -> void:
 	Rules.apply(Rules.compile_effects(["kill:" + code], "тест", [] as Array[String]))
 
 
-func _report_steps() -> int:
-	return int(ArcData.murder_data().get("report_minutes", 20)) * Clock.STEPS_PER_MINUTE
+func _died_within(minutes: int) -> bool:
+	var deaths: int = Head.deaths.size()
+	for i: int in range(minutes):
+		TestKit.steps(Clock.STEPS_PER_MINUTE)
+		if Head.deaths.size() > deaths:
+			return true
+	return false
 
 
-func test_witness_raises_the_alarm_at_once_and_reports_to_the_noose() -> void:
+func test_witness_raises_the_alarm_and_walks_to_report() -> void:
 	_noah(Vector2i(10, 18))
 	_put("sivy", Vector2i(11, 18), 4)
 	_put("yon", Vector2i(13, 18), 4)  # смотрит на Ноя
+	_put("horst", Vector2i(20, 18), 4)
 	var susp: int = WorldState.counter("camp_suspicion")
 	_kill("sivy")
 	var rec: Dictionary = WorldState.murders[0]
@@ -57,10 +63,30 @@ func test_witness_raises_the_alarm_at_once_and_reports_to_the_noose() -> void:
 	assert_true(bool(WorldState.flags.get("manhunt", false)), "начался розыск")
 	assert_eq(WorldState.counter("camp_suspicion"), susp + 2)
 	assert_eq(int(WorldState.npc_state("yon", "alert")), 1, "все на ногах настороже")
-	var deaths: int = Head.deaths.size()
-	TestKit.steps(_report_steps() + Clock.STEPS_PER_MINUTE)
-	assert_eq(Head.deaths.size(), deaths + 1, "свидетель доложил — петля")
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	assert_lt(Rules.dist(WorldState.person_cell("yon"), Vector2i(20, 18)), 7, "Йон идёт к Хорсту")
+	assert_true(_died_within(10), "дошёл и доложил — петля")
 	assert_eq(str(Head.deaths[-1]["cause"]), "hanged")
+
+
+func test_tough_witness_punishes_himself() -> void:
+	_noah(Vector2i(10, 18))
+	_put("yon", Vector2i(11, 18), 4)
+	_put("sivy", Vector2i(14, 18), 4)  # видит; за убийство забивает сам
+	_put("horst", Vector2i(30, 30), 4)
+	_kill("yon")
+	assert_eq(WorldState.murders[0]["witnesses"], ["sivy"])
+	assert_true(_died_within(5), "подошёл и забил")
+	assert_eq(str(Head.deaths[-1]["cause"]), "beaten_sivy")
+
+
+func test_nobody_to_report_to_means_no_noose_yet() -> void:
+	_noah(Vector2i(10, 18))
+	_put("sivy", Vector2i(11, 18), 4)
+	_put("yon", Vector2i(13, 18), 4)
+	_kill("sivy")
+	assert_false(_died_within(30), "Хорста нет — доложить некому")
+	assert_gt(int(WorldState.murders[0]["report_at"]), 0, "свидетель ждёт")
 
 
 func test_without_witness_the_body_waits_to_be_found_and_no_noose() -> void:
@@ -78,20 +104,18 @@ func test_without_witness_the_body_waits_to_be_found_and_no_noose() -> void:
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_true(bool(rec["found"]), "нашли тело")
 	assert_true(bool(WorldState.flags.get("manhunt", false)))
-	var deaths: int = Head.deaths.size()
-	TestKit.steps(_report_steps() + Clock.STEPS_PER_MINUTE)
-	assert_eq(Head.deaths.size(), deaths, "свидетеля не было — петли нет")
+	_put("horst", Vector2i(20, 25), 4)
+	assert_false(_died_within(25), "свидетеля не было — петли нет")
 
 
 func test_dead_witness_reports_nothing() -> void:
 	_noah(Vector2i(10, 18))
 	_put("sivy", Vector2i(11, 18), 4)
 	_put("yon", Vector2i(13, 18), 4)
+	_put("horst", Vector2i(20, 18), 4)
 	_kill("sivy")
 	WorldState.npcs["yon"]["out"] = "dead"
-	var deaths: int = Head.deaths.size()
-	TestKit.steps(_report_steps() + Clock.STEPS_PER_MINUTE)
-	assert_eq(Head.deaths.size(), deaths)
+	assert_false(_died_within(25))
 	assert_eq(int(WorldState.murders[0]["report_at"]), -1)
 
 

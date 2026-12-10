@@ -33,12 +33,16 @@ func load_arc(errors: Array[String]) -> void:
 		for z: Variant in ed.get("zones", []):
 			if not zones.has(str(z)):
 				errors.append("%s — нет зоны «%s»" % [where, z])
+		var giver: String = str(ed.get("giver", ""))
+		if giver != "" and not ArcData.npcs().has(giver):
+			errors.append("%s — нет человека «%s» (giver)" % [where, giver])
 		var item: String = str(ed.get("item", ""))
 		if item != "" and not ArcData.items().has(item):
 			errors.append("%s — нет вещи «%s»" % [where, item])
 		errands.append({
 			"id": str(ed.get("id", "")),
 			"kind": str(ed.get("kind", ed.get("id", ""))),
+			"giver": str(ed.get("giver", "")),
 			"from": from_step,
 			"to": to_step,
 			"text": str(ed.get("text", "")),

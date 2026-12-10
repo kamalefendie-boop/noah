@@ -42,6 +42,8 @@ var stashes: Dictionary = {}
 var objects: Dictionary = {}
 ## Текущее поручение: {id, status (active/done/abandoned), away, stay}.
 var errand: Dictionary = {}
+## Ноя ведут после поимки (Perception.catch): {by} — кто ведёт; пусто — не ведут.
+var escort: Dictionary = {}
 ## Поручение на автомате (раздел 10): Ной сам идёт и делает, показ на x5; встаёт при любом
 ## событии рядом или любой команде игрока.
 var auto_errand: bool = false
@@ -124,6 +126,7 @@ func snapshot() -> Dictionary:
 		"objects": objects.duplicate(true),
 		"errand": errand.duplicate(true),
 		"auto_errand": auto_errand,
+		"escort": escort.duplicate(true),
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
 		"noah_wounds": noah_wounds,
@@ -194,6 +197,10 @@ func restore(s: Dictionary) -> void:
 		var od: Dictionary = o
 		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
 	auto_errand = bool(s.get("auto_errand", false))
+	escort = {}
+	var src_escort: Dictionary = s.get("escort", {})
+	if src_escort.has("by"):
+		escort = {"by": str(src_escort["by"])}
 	var src_errand: Dictionary = s.get("errand", {})
 	errand = {}
 	if not src_errand.is_empty():

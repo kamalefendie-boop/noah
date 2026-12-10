@@ -232,3 +232,50 @@ func test_k9_passive_noah_skips_combat_turns() -> void:
 		World.step()
 	SnapshotBuilder.building = false
 	assert_gt(WorldState.step, s, "время идёт: пассивный Ной сам заканчивает ход")
+
+
+# --- К6: после поимки — выводят из места к тому, кто даёт поручение -----------
+
+func _caught_in_captain_tent(errand_at: int) -> void:
+	_all_gone()
+	WorldState.step = errand_at
+	World.step()  # поручение этого часа началось
+	WorldState.noah_x = 26
+	WorldState.noah_y = 9
+	WorldState.noah_dir = 0
+	WorldState.path.clear()
+
+
+func test_k6_caught_noah_is_led_to_the_errand_giver() -> void:
+	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))  # утро: вода с брода, шатёр капитана не пропуск
+	assert_eq(str(Errands.current().get("giver", "")), "yon")
+	_put("horst", Vector2i(27, 9), 4)
+	_put("yon", Vector2i(21, 21), 4)
+	World.step()
+	assert_eq(int(WorldState.npcs["horst"]["catches"]), 1, "поймал")
+	assert_false(WorldState.escort.is_empty(), "ведут")
+	World.submit("move:26,9")
+	World.step()
+	assert_false(WorldState.escort.is_empty(), "пока ведут, Ной не слушается")
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 15)
+	assert_true(WorldState.escort.is_empty(), "довели")
+	assert_lte(Rules.dist(WorldState.noah_cell(), WorldState.person_cell("yon")), 1, "к Йону")
+	assert_eq(int(WorldState.npcs["horst"]["catches"]), 1, "по дороге не ловят снова")
+
+
+func test_k6_caught_again_after_coming_back() -> void:
+	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))
+	_put("horst", Vector2i(27, 9), 4)
+	World.step()
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 15)
+	assert_true(WorldState.escort.is_empty())
+	WorldState.noah_x = 26
+	WorldState.noah_y = 9
+	WorldState.path.clear()
+	WorldState.npcs["horst"]["x"] = 27
+	WorldState.npcs["horst"]["y"] = 9
+	WorldState.npcs["horst"]["dir"] = 4
+	WorldState.npcs["horst"]["goto"] = []
+	var deaths: int = Head.deaths.size()
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	assert_eq(Head.deaths.size(), deaths + 1, "вернулся — вторая поимка у Хорста, петля")
