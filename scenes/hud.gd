@@ -7,6 +7,8 @@ signal command(cmd: String)
 ## Выбор на экране итога арки: "next" — следующая арка, "new_game" — новое прохождение,
 ## "save_path" — (отладка) записать эту жизнь как путь к исходу.
 signal arc_choice(choice: String)
+## Короткое сообщение игроку (камп показывает его всплывающей строкой).
+signal notice(text: String)
 
 const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
@@ -34,6 +36,14 @@ var minigame_precise: ColorRect
 var minigame_marker: ColorRect
 var skill_panel: PanelContainer
 var skill_box: VBoxContainer
+## Карты на столе: сколько уже перевёрнуто (переворачиваются по одной, только интерфейс).
+var _cards_shown: int = 0
+var _deal_for: String = ""
+var _deal_key: String = ""
+## Журнал: страница «Память» и страница «Ной».
+var _journal_memory: VBoxContainer
+var _journal_noah: ScrollContainer
+var _noah_box: VBoxContainer
 var overlay: ColorRect
 var overlay_text: Label
 ## Экран итога арки.
@@ -90,8 +100,28 @@ func _ready() -> void:
 	add_child(combat_bar)
 
 	journal = _panel(Vector2(0.18, 0.08), Vector2(0.82, 0.88))
+	var pages: VBoxContainer = VBoxContainer.new()
+	journal.add_child(pages)
+	var tabs: HBoxContainer = HBoxContainer.new()
+	pages.add_child(tabs)
+	for page: String in ["Память", "Ной"]:
+		var tb: Button = Button.new()
+		tb.text = page
+		tb.pressed.connect(func() -> void: show_journal_page(page))
+		tabs.add_child(tb)
+	_journal_noah = ScrollContainer.new()
+	_journal_noah.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal_noah.visible = false
+	_journal_noah.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pages.add_child(_journal_noah)
+	_noah_box = VBoxContainer.new()
+	_noah_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_noah_box.add_theme_constant_override("separation", 10)
+	_journal_noah.add_child(_noah_box)
 	var jv: VBoxContainer = VBoxContainer.new()
-	journal.add_child(jv)
+	jv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pages.add_child(jv)
+	_journal_memory = jv
 	journal_text = RichTextLabel.new()
 	journal_text.bbcode_enabled = true
 	journal_text.fit_content = true
@@ -137,7 +167,7 @@ func _ready() -> void:
 	minigame_bar.add_child(minigame_marker)
 	minigame.visible = false
 
-	skill_panel = _panel(Vector2(0.35, 0.3), Vector2(0.65, 0.6))
+	skill_panel = _panel(Vector2(0.22, 0.24), Vector2(0.78, 0.62))
 	skill_box = VBoxContainer.new()
 	skill_panel.add_child(skill_box)
 	skill_panel.visible = false
@@ -264,7 +294,157 @@ func toggle_journal() -> void:
 	journal.visible = not journal.visible
 	_picked.clear()
 	if journal.visible:
+		show_journal_page("Память")
+
+
+## Открыть журнал на странице: «Память» (факты и зацепки) или «Ной» (он сам).
+func show_journal_page(page: String) -> void:
+	journal.visible = true
+	_journal_memory.visible = page == "Память"
+	_journal_noah.visible = page == "Ной"
+	if page == "Ной":
+		_refresh_noah_page()
+	else:
 		_refresh_journal()
+
+
+# --- страница «Ной» -------------------------------------------------------
+
+## Без чисел: портрет по стадии (после срыва — с трещиной), навыки карточками с насечками,
+## шрамы строками, смерти словами Ноя. Только читает Head.
+func _refresh_noah_page() -> void:
+	for c: Node in _noah_box.get_children():
+		c.queue_free()
+	var top: HBoxContainer = HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	_noah_box.add_child(top)
+	var frame: Control = Control.new()
+	frame.custom_minimum_size = Vector2(180, 240)
+	top.add_child(frame)
+	var face: TextureRect = TextureRect.new()
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.texture = portrait_texture("noah", str(Development.stage()["id"]))
+	frame.add_child(face)
+	if Head.cracked:
+		var crack: CrackOverlay = CrackOverlay.new()
+		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
+		frame.add_child(crack)
+	var right: VBoxContainer = VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(right)
+	right.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
+	var scars: Array[Dictionary] = Development.scar_list()
+	right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
+	if scars.is_empty():
+		right.add_child(_serif("Пока нет.", 16, Color(0.5, 0.47, 0.4), 520.0))
+	for sc: Dictionary in scars:
+		right.add_child(_serif("%s.  + %s  − %s" % [sc["name"], sc["plus"], sc["minus"]], 16, Color(0.82, 0.77, 0.68), 520.0))
+	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45)))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	_noah_box.add_child(grid)
+	# Взятые навыки — лицом, первыми; остальные — рубашкой.
+	var ids: Array = Development.skills.keys()
+	ids.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var ra: bool = Head.skill_rank(str(a)) > 0
+		var rb: bool = Head.skill_rank(str(b)) > 0
+		return str(a) < str(b) if ra == rb else ra)
+	for id: Variant in ids:
+		grid.add_child(_skill_card(str(id), Head.skill_rank(str(id)) == 0, false, false, -1))
+	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45)))
+	if Head.deaths.is_empty():
+		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4)))
+	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
+		var d: Dictionary = Head.deaths[i]
+		var cause: Dictionary = ArcData.death_causes().get(str(d["cause"]), {})
+		var words: String = str(cause.get("noah", cause.get("label", d["cause"])))
+		var point: String = ""
+		if str(d.get("arc", Head.arc)) == Head.arc:
+			for p: Dictionary in ArcData.return_points():
+				if p["id"] == d["to"]:
+					point = str(p.get("label", ""))
+		var where: String = _place_of(int(d.get("x", -1)), int(d.get("y", -1))) if str(d.get("arc", Head.arc)) == Head.arc else ""
+		var parts: PackedStringArray = []
+		for t: String in [where, point]:
+			if t != "":
+				parts.append(t)
+		var tail: String = ", ".join(parts)
+		_noah_box.add_child(_serif("«%s»%s" % [words, " — " + tail if tail != "" else ""], 16, Color(0.78, 0.74, 0.66)))
+
+
+## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
+func _place_of(x: int, y: int) -> String:
+	var best: String = ""
+	var best_area: int = 1 << 30
+	var zones: Dictionary = ArcData.zones()
+	for z: Variant in zones:
+		var zd: Dictionary = zones[z]
+		var r: Array = zd.get("rect", [])
+		if r.size() < 4 or not zd.has("label"):
+			continue
+		var area: int = int(r[2]) * int(r[3])
+		if x >= int(r[0]) and y >= int(r[1]) and x < int(r[0]) + int(r[2]) and y < int(r[1]) + int(r[3]) and area < best_area:
+			best = str(zd["label"])
+			best_area = area
+	return best
+
+
+## Карточка навыка. back — рубашкой (навык не взят или карта закрыта), blot — под кляксой.
+## pick >= 0 — карту можно взять (раздача после смерти).
+func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int) -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(200, 150)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.11, 0.09) if back or flipped_hidden else Color(0.82, 0.76, 0.64)
+	sb.border_color = Color(0.45, 0.38, 0.27)
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(10)
+	card.add_theme_stylebox_override("panel", sb)
+	var v: VBoxContainer = VBoxContainer.new()
+	card.add_child(v)
+	var ink: Color = Color(0.12, 0.09, 0.07)
+	if blot:
+		v.add_child(_serif("●", 64, Color(0.02, 0.02, 0.02)))
+		v.add_child(_serif("Клякса. Эту карту не взять.", 14, Color(0.55, 0.5, 0.42)))
+	elif back or flipped_hidden:
+		v.add_child(_serif("◯", 48, Color(0.6, 0.52, 0.38)))
+		v.add_child(_serif("Закрыта" if flipped_hidden and pick >= 0 else "", 14, Color(0.55, 0.5, 0.42)))
+	else:
+		var sd: Dictionary = Development.skills.get(sid, {})
+		var rank: int = Head.skill_rank(sid)
+		var notches: String = ""
+		for r: int in range(Development.MAX_RANK):
+			notches += "▮" if r < rank else "▯"
+		v.add_child(_serif(str(sd.get("name", sid)), 19, ink))
+		v.add_child(_serif(notches, 16, ink))
+		var ranks: Array = sd.get("ranks", [])
+		for r: int in range(mini(rank, ranks.size())):
+			v.add_child(_serif("· " + str(ranks[r]), 14, Color(0.25, 0.2, 0.15)))
+		if pick >= 0 and rank < ranks.size():
+			v.add_child(_serif("Новый приём: " + str(ranks[rank]), 14, Color(0.45, 0.15, 0.1)))
+	for l: Node in v.get_children():
+		(l as Label).custom_minimum_size = Vector2(180, 0)
+	if pick >= 0 and not blot:
+		var take: Button = Button.new()
+		take.text = "Взять вслепую" if flipped_hidden else "Взять"
+		take.pressed.connect(func() -> void: _take_card(pick))
+		v.add_child(take)
+	return card
+
+
+func _take_card(i: int) -> void:
+	var sid: String = Development.choose_card(i)
+	if sid == "":
+		return
+	var sd: Dictionary = Development.skills.get(sid, {})
+	var ranks: Array = sd.get("ranks", [])
+	var r: int = Head.skill_rank(sid) - 1
+	notice.emit("Навык: %s — %s" % [sd.get("name", sid), ranks[r] if r >= 0 and r < ranks.size() else ""])
+	refresh()
 
 
 func _refresh_journal() -> void:
@@ -554,32 +734,50 @@ func _process(delta: float) -> void:
 
 # --- навыки, срыв, конец игры --------------------------------------------
 
+## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
+## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.
 func _refresh_skills() -> void:
-	var show: bool = not Head.skill_offer.is_empty() and Head.skill_points > 0 and not overlay.visible
-	if show == skill_panel.visible and (not show or skill_box.get_child_count() > 0):
-		return
+	var show: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
+			and not arc_end_panel.visible
 	skill_panel.visible = show
+	if not show:
+		_deal_key = ""
+		_deal_for = ""
+		return
+	var deal: String = JSON.stringify(Head.skill_deal)
+	if deal != _deal_for:
+		_deal_for = deal
+		_cards_shown = 0
+		_flip_next(deal)
+	var key: String = "%s|%d" % [deal, _cards_shown]
+	if key == _deal_key:
+		return
+	_deal_key = key
 	for c: Node in skill_box.get_children():
 		c.queue_free()
-	if not show:
+	skill_box.add_child(_serif("Новая смерть. Возьми карту.", 22, Color(0.92, 0.78, 0.5)))
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	skill_box.add_child(row)
+	for i: int in range(Head.skill_deal.size()):
+		var card: Dictionary = Head.skill_deal[i]
+		var face_down: bool = i >= _cards_shown
+		var shut: bool = bool(card["closed"]) and not face_down
+		var blot: bool = bool(card["blot"]) and not face_down
+		row.add_child(_skill_card(str(card["skill"]), face_down, blot, shut, -1 if face_down else i))
+
+
+## Перевернуть следующую карту через мгновение (только интерфейс, мир стоит).
+func _flip_next(deal: String) -> void:
+	if _cards_shown >= Head.skill_deal.size():
 		return
-	var title: Label = _label(18)
-	title.text = "Новая смерть. Чему научиться? (очков: %d)" % Head.skill_points
-	skill_box.add_child(title)
-	for s: String in Head.skill_offer:
-		var sd: Dictionary = Development.skills.get(s, {})
-		var rank: int = Head.skill_rank(s)
-		var ranks: Array = sd.get("ranks", [])
-		var b: Button = Button.new()
-		b.text = "%s → ступень %d: %s" % [sd.get("name", s), rank + 1, ranks[rank] if rank < ranks.size() else ""]
-		b.pressed.connect(func() -> void: command.emit("skill:" + s))
-		skill_box.add_child(b)
-	var later: Button = Button.new()
-	later.text = "Потом"
-	later.pressed.connect(func() -> void:
-		Head.skill_offer.clear()
-		skill_panel.visible = false)
-	skill_box.add_child(later)
+	get_tree().create_timer(0.45).timeout.connect(func() -> void:
+		if deal != _deal_for:
+			return
+		_cards_shown += 1
+		_refresh_skills()
+		_flip_next(deal))
 
 
 func play_breakdown(moments: Array) -> void:
@@ -618,11 +816,11 @@ func _build_arc_end() -> void:
 	arc_end_panel.visible = false
 
 
-func _serif(text: String, size: int, color: Color) -> Label:
+func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Label:
 	var l: Label = Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size = Vector2(760, 0)
+	l.custom_minimum_size = Vector2(width, 0)
 	l.add_theme_font_override("font", _dialogue_font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
@@ -679,3 +877,17 @@ func is_game_over() -> bool:
 func clear_game_over() -> void:
 	_game_over = false
 	overlay.visible = false
+
+
+## Трещина поверх портрета Ноя после срыва — как на расколотой гравюрной доске.
+class CrackOverlay extends Control:
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var main: PackedVector2Array = [Vector2(w * 0.62, 0), Vector2(w * 0.55, h * 0.18), Vector2(w * 0.6, h * 0.33),
+				Vector2(w * 0.47, h * 0.52), Vector2(w * 0.52, h * 0.7), Vector2(w * 0.4, h)]
+		draw_polyline(main, Color(0.05, 0.04, 0.03), 3.0)
+		draw_polyline(PackedVector2Array([Vector2(w * 0.6, h * 0.33), Vector2(w * 0.78, h * 0.42), Vector2(w, h * 0.4)]),
+				Color(0.05, 0.04, 0.03), 2.0)
+		draw_polyline(PackedVector2Array([Vector2(w * 0.47, h * 0.52), Vector2(w * 0.28, h * 0.6), Vector2(w * 0.12, h * 0.58)]),
+				Color(0.05, 0.04, 0.03), 2.0)

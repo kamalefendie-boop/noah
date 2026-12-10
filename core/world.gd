@@ -201,7 +201,6 @@ func noah_steps_per_cell() -> int:
 # look:<0–7>      взгляд (направление из WorldState.DIRS; следует за курсором)
 # action:<код>    действие на месте (actions.json или встроенное b:…)
 # deduce:a,b      связать два факта в журнале
-# skill:<код>     выбрать навык из предложенных после смерти
 # say:<static_id> выбор в разговоре; бой — команды Combat (c…)
 # debug_die:<код> умереть (отладка; код — из deaths.json)
 
@@ -229,8 +228,6 @@ func _apply(cmd: String, s: int) -> void:
 				WorldState.noah_dir = posmod(arg.to_int(), 8)
 		"action":
 			Actions.start(arg, s)
-		"skill":
-			Development.choose_skill(arg)
 		"deduce":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:

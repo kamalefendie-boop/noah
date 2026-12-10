@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(_hud)
 	_hud.command.connect(_submit)
 	_hud.arc_choice.connect(_on_arc_choice)
+	_hud.notice.connect(_show_toast)
 	LoopManager.boot()
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
@@ -177,6 +178,11 @@ func _setup_labels() -> void:
 	_noah_face.offset_bottom = -14.0
 	_noah_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_noah_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# Щелчок по лицу Ноя — его страница в журнале.
+	_noah_face.mouse_filter = Control.MOUSE_FILTER_STOP
+	_noah_face.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			_hud.show_journal_page("Ной"))
 	layer.add_child(_noah_face)
 	_subtitle = _make_label(19)
 	_subtitle.anchor_left = 0.15

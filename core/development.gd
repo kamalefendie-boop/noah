@@ -8,7 +8,9 @@ signal breakdown_ready(moments: Array)
 signal game_over
 
 const MAX_RANK: int = 3
-const OFFER_SIZE: int = 2
+## Три карты после смерти: сколько карт и сколько из них — связанные с причиной смерти.
+const CARDS: int = 3
+const RELATED_CARDS: int = 2
 
 var skills: Dictionary = {}
 var stages: Array = []
@@ -72,10 +74,9 @@ func _stage_index_of(id: String) -> int:
 func on_death(cause: String, is_new: bool) -> void:
 	if simulating:
 		return
-	if is_new:
-		Head.skill_offer.clear()
-		for s: String in offer_for(cause):
-			Head.skill_offer.append(s)
+	_grant_scars()
+	if Head.skill_deal.is_empty():
+		deal(cause if is_new else "")
 	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной.
 	if stage_index() >= _stage_index_of(corrupt_from) and not Head.facts.is_empty():
 		var f: String = Head.facts[Rng.head.randi_range(0, Head.facts.size() - 1)]
@@ -87,39 +88,106 @@ func on_death(cause: String, is_new: bool) -> void:
 			_breakdown()
 
 
-## Навыки, связанные с причиной смерти (учитель известен, ступень не последняя).
-## Если связанных нет — самые младшие из доступных.
-func offer_for(cause: String) -> Array[String]:
-	var related: Array[String] = []
-	var others: Array[String] = []
+# --- три карты после смерти ----------------------------------------------
+
+## Колода: навыки арки со свободной ступенью, у которых выполнен requires (учитель известен).
+func deck() -> Array[String]:
+	var out: Array[String] = []
 	var ids: Array = skills.keys()
 	ids.sort()
 	for id: Variant in ids:
 		var sid: String = str(id)
-		if Head.skill_rank(sid) >= MAX_RANK or not Rules.check(_requires[sid]):
-			continue
-		if ((skills[sid] as Dictionary).get("offered_on", []) as Array).has("death:" + cause):
-			related.append(sid)
-		else:
-			others.append(sid)
-	others.sort_custom(func(a: String, b: String) -> bool:
-		return Head.skill_rank(a) < Head.skill_rank(b) or (Head.skill_rank(a) == Head.skill_rank(b) and a < b))
-	var out: Array[String] = related.slice(0, OFFER_SIZE)
-	for s: String in others:
-		if out.size() >= OFFER_SIZE or not related.is_empty():
-			break
-		out.append(s)
+		if Head.skill_rank(sid) < MAX_RANK and Rules.check(_requires[sid]):
+			out.append(sid)
 	return out
 
 
-## Команда skill:<код> — взять ступень за очко.
-func choose_skill(id: String) -> void:
-	if Head.skill_points <= 0 or not Head.skill_offer.has(id) or Head.skill_rank(id) >= MAX_RANK:
+## Раздать карты, если есть очко и выбор ещё не ждёт. Две карты — навыки, связанные
+## с причиной смерти, третья — любой другой из колоды; связанных меньше — добор из колоды.
+## Стадия стресса закрывает карты (stress.json, closed_cards), после срыва одна под кляксой.
+## Всё решает поток головы; мир раздача не трогает. Колода пуста — очко копится.
+func deal(cause: String) -> void:
+	if Head.skill_points <= 0 or not Head.skill_deal.is_empty():
 		return
-	Head.skill_points -= 1
-	Head.skills[id] = Head.skill_rank(id) + 1
-	Head.skill_offer.clear()
+	var pool: Array[String] = deck()
+	if pool.is_empty():
+		return
+	var related: Array[String] = []
+	for sid: String in pool:
+		if cause != "" and ((skills[sid] as Dictionary).get("offered_on", []) as Array).has("death:" + cause):
+			related.append(sid)
+	var picks: Array[String] = []
+	while picks.size() < RELATED_CARDS and not related.is_empty():
+		picks.append(related.pop_at(Rng.head.randi_range(0, related.size() - 1)))
+	var rest: Array[String] = []
+	for sid: String in pool:
+		if not picks.has(sid):
+			rest.append(sid)
+	while picks.size() < CARDS and not rest.is_empty():
+		picks.append(rest.pop_at(Rng.head.randi_range(0, rest.size() - 1)))
+	var open: Array[int] = []
+	for i: int in range(picks.size()):
+		open.append(i)
+	var blot: int = -1
+	if Head.cracked and picks.size() >= 2:
+		blot = open.pop_at(Rng.head.randi_range(0, open.size() - 1))
+	var closed: Array[int] = []
+	var n_closed: int = mini(int(stage().get("closed_cards", 0)), open.size())
+	while closed.size() < n_closed:
+		closed.append(open.pop_at(Rng.head.randi_range(0, open.size() - 1)))
+	for i: int in range(picks.size()):
+		Head.skill_deal.append({"skill": picks[i], "closed": closed.has(i), "blot": i == blot})
 	Head.dirty = true
+
+
+## Взять карту номер i (закрытую — вслепую). Под кляксой не берётся. Возвращает код навыка или "".
+## Осталось очко — сразу новая раздача.
+func choose_card(i: int) -> String:
+	if i < 0 or i >= Head.skill_deal.size() or Head.skill_points <= 0:
+		return ""
+	var card: Dictionary = Head.skill_deal[i]
+	if bool(card["blot"]):
+		return ""
+	var sid: String = str(card["skill"])
+	Head.skill_points -= 1
+	Head.skills[sid] = mini(MAX_RANK, Head.skill_rank(sid) + 1)
+	Head.skill_deal.clear()
+	deal("")
+	Head.dirty = true
+	if LoopManager.booted:
+		LoopManager.save()
+	return sid
+
+
+## Приём, который открывает следующая ступень навыка ("" — навык взят до конца).
+func next_technique(sid: String) -> String:
+	var ranks: Array = (skills.get(sid, {}) as Dictionary).get("ranks", [])
+	var r: int = Head.skill_rank(sid)
+	return str(ranks[r]) if r < ranks.size() else ""
+
+
+# --- шрамы смерти ---------------------------------------------------------
+
+## Шрамы стадий, до которых Ной уже дошёл: {id, name, plus, minus} по порядку получения.
+func scar_list() -> Array[Dictionary]:
+	var by_id: Dictionary = {}
+	for s: Variant in stages:
+		var scar: Dictionary = (s as Dictionary).get("scar", {})
+		if not scar.is_empty():
+			by_id[str(scar["id"])] = scar
+	var out: Array[Dictionary] = []
+	for id: String in Head.scars:
+		if by_id.has(id):
+			out.append(by_id[id])
+	return out
+
+
+func _grant_scars() -> void:
+	var idx: int = stage_index()
+	for i: int in range(mini(idx + 1, stages.size())):
+		var scar: Dictionary = (stages[i] as Dictionary).get("scar", {})
+		if not scar.is_empty() and not Head.scars.has(str(scar["id"])):
+			Head.scars.append(str(scar["id"]))
 
 
 # --- срыв и конец игры ----------------------------------------------------
@@ -133,9 +201,10 @@ func _breakdown() -> void:
 	Head.stress = mini(Head.stress, after_breakdown)
 	Head.deaths.append({
 		"cause": str(result["cause"]), "step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
-		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false,
+		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "arc": Head.arc,
 	})
 	Head.life += 1
+	Head.total_lives += 1
 	Head.dirty = true
 	breakdown_ready.emit(pending_moments)
 

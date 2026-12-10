@@ -6,25 +6,22 @@ func before_each() -> void:
 	TestKit.reset()
 
 
-func test_new_death_offers_skills_and_point_buys_rank() -> void:
+func test_new_death_deals_cards_and_point_buys_rank() -> void:
 	TestKit.die("debug")
 	assert_eq(Head.skill_points, 1)
-	assert_gt(Head.skill_offer.size(), 0, "после новой смерти предлагают навыки")
-	assert_lte(Head.skill_offer.size(), Development.OFFER_SIZE)
-	var s: String = Head.skill_offer[0]
-	World.submit("skill:" + s)
-	World.step()
+	assert_gt(Head.skill_deal.size(), 0, "после новой смерти на столе карты")
+	assert_lte(Head.skill_deal.size(), Development.CARDS)
+	var s: String = str(Head.skill_deal[0]["skill"])
+	assert_eq(Development.choose_card(0), s)
 	assert_eq(Head.skill_rank(s), 1)
 	assert_eq(Head.skill_points, 0)
-	assert_eq(Head.skill_offer.size(), 0)
+	assert_eq(Head.skill_deal.size(), 0)
 
 
-func test_offer_follows_cause_and_teacher() -> void:
-	var offer: Array[String] = Development.offer_for("goblin_spear")
-	assert_true(offer.has("throwing"), "смерть от копья — метание")
-	for s: String in offer:
-		var req: Array = (ArcData.skills()[s] as Dictionary).get("requires", [])
-		assert_true(req.is_empty() or Head.facts.has(str(req[0]).trim_prefix("fact:")), "%s: учитель известен" % s)
+func test_deck_needs_the_teacher() -> void:
+	assert_false(Development.deck().has("cooking"), "учитель не известен — ремесла нет в колоде")
+	Head.facts.append("barrel_in_kitchen")
+	assert_true(Development.deck().has("cooking"))
 
 
 func test_stages() -> void:

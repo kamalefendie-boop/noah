@@ -55,13 +55,19 @@ func test_loop_does_not_leak() -> void:
 	expected["streak_count"] = 1
 	expected["facts_at_life_start"] = 0
 	(expected["recordings"] as Dictionary)[from_point] = expected_record
-	expected["rng_head"] = Rng.dump(rng_copy)
 	var verbs: Array = expected["verbs"]
 	for v: Variant in ArcData.verbs_data().get("by_life", {}).get("2", []):
 		if not verbs.has(v):
 			verbs.append(v)
-	expected["skill_offer"] = Head.to_dict()["skill_offer"]  # предложение навыков — свой тест
-	assert_eq_deep(Head.to_dict(), expected)
+	expected["scars"] = Head.to_dict()["scars"]
+	# Раздача карт тянет тот же поток головы после выбора точки: повторяем её на копии.
+	var actual: Dictionary = Head.to_dict()
+	Rng.load_into(Rng.head, Rng.dump(rng_copy))
+	Head.skill_deal.clear()
+	Development.deal("debug")
+	expected["rng_head"] = Rng.dump(Rng.head)
+	expected["skill_deal"] = Head.to_dict()["skill_deal"]
+	assert_eq_deep(actual, expected)
 
 	# Новая жизнь начинается с пустой записью и пустой очередью.
 	assert_eq((Recorder.to_dict()["commands"] as Array).size(), 0)

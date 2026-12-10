@@ -1,6 +1,7 @@
 {
-	"_note": "Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. lit — у зоны свет (ночью видно как днём), cover — укрытие (hide), stash — тайник.",
+	"_note": "Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit — у зоны свет (ночью видно как днём), cover — укрытие (hide), stash — тайник.",
 	"campfire": {
+		"label": "у костра",
 		"rect": [
 			17,
 			17,
@@ -45,6 +46,7 @@
 		"access": "allowed"
 	},
 	"captain_tent": {
+		"label": "в шатре капитана",
 		"rect": [
 			25,
 			9,
@@ -64,6 +66,7 @@
 		"access": "forbidden"
 	},
 	"laska_tent": {
+		"label": "у Ласки",
 		"rect": [
 			33,
 			15,
@@ -86,6 +89,7 @@
 		]
 	},
 	"mercs_tent": {
+		"label": "в шатре наёмников",
 		"rect": [
 			14,
 			12,
@@ -105,6 +109,7 @@
 		"access": "suspicious"
 	},
 	"common_tent": {
+		"label": "в общем шатре",
 		"rect": [
 			8,
 			13,
@@ -124,6 +129,7 @@
 		"access": "suspicious"
 	},
 	"sivy_tent": {
+		"label": "у Сивого",
 		"rect": [
 			8,
 			25,
@@ -143,6 +149,7 @@
 		"access": "suspicious"
 	},
 	"healer_tent": {
+		"label": "у лекарки",
 		"rect": [
 			15,
 			28,
@@ -162,6 +169,7 @@
 		"access": "suspicious"
 	},
 	"agnes_tent": {
+		"label": "у Агнес",
 		"rect": [
 			26,
 			26,
@@ -181,6 +189,7 @@
 		"access": "suspicious"
 	},
 	"kitchen_tent": {
+		"label": "на кухне",
 		"rect": [
 			30,
 			22,
@@ -200,6 +209,7 @@
 		"access": "allowed"
 	},
 	"yard": {
+		"label": "во дворе",
 		"rect": [
 			12,
 			16,
@@ -239,6 +249,7 @@
 		"access": "allowed"
 	},
 	"forest_edge": {
+		"label": "на опушке",
 		"rect": [
 			6,
 			3,
@@ -289,6 +300,7 @@
 		"cover": true
 	},
 	"camp": {
+		"label": "в лагере",
 		"rect": [
 			6,
 			7,
@@ -304,6 +316,7 @@
 		"access": "allowed"
 	},
 	"ford": {
+		"label": "у брода",
 		"rect": [
 			34,
 			32,
@@ -323,6 +336,7 @@
 		"access": "allowed"
 	},
 	"woodpile": {
+		"label": "у поленницы",
 		"rect": [
 			33,
 			8,
@@ -340,6 +354,7 @@
 		"stash": true
 	},
 	"ravine": {
+		"label": "в овраге",
 		"rect": [
 			0,
 			33,
@@ -356,6 +371,7 @@
 		"cover": false
 	},
 	"ravine_mouth": {
+		"label": "у входа в овраг",
 		"rect": [
 			7,
 			35,

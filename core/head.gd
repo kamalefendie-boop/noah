@@ -21,8 +21,11 @@ var recordings: Dictionary = {}
 ## Открытые глаголы (раздел 14) и навыки: код -> ступень (1–3).
 var verbs: Array[String] = []
 var skills: Dictionary = {}
-## Навыки, предложенные после новой смерти и ещё не выбранные.
-var skill_offer: Array[String] = []
+## Раздача трёх карт после смерти (раздел 16, «Три карты»): [{skill, closed, blot}].
+## Не пусто — выбор ещё не сделан; загрузка посреди выбора показывает те же карты.
+var skill_deal: Array[Dictionary] = []
+## Шрамы смерти (коды из stress.json): получены, когда Ной впервые дошёл до стадии.
+var scars: Array[String] = []
 ## Порядок открытия зацепок (для «свежие сверху»): код -> номер.
 var lead_order: Dictionary = {}
 ## Обрывки подслушанных реплик: код реплики -> [номера услышанных частей].
@@ -72,7 +75,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	recordings = {}
 	verbs.clear()
 	skills = {}
-	skill_offer.clear()
+	skill_deal.clear()
+	scars.clear()
 	lead_order = {}
 	fragments = {}
 	corrupted = {}
@@ -146,9 +150,9 @@ func to_dict() -> Dictionary:
 	var verbs_out: Array = []
 	for v: String in verbs:
 		verbs_out.append(v)
-	var offer_out: Array = []
-	for o: String in skill_offer:
-		offer_out.append(o)
+	var deal_out: Array = []
+	for c: Dictionary in skill_deal:
+		deal_out.append(c.duplicate())
 	return {
 		"facts": facts_out,
 		"facts_at_life_start": facts_at_life_start,
@@ -163,7 +167,8 @@ func to_dict() -> Dictionary:
 		"recordings": recordings.duplicate(true),
 		"verbs": verbs_out,
 		"skills": skills.duplicate(true),
-		"skill_offer": offer_out,
+		"skill_deal": deal_out,
+		"scars": _plain(scars),
 		"lead_order": lead_order.duplicate(true),
 		"fragments": fragments.duplicate(true),
 		"corrupted": corrupted.duplicate(true),
@@ -216,9 +221,13 @@ func from_dict(d: Dictionary) -> void:
 	var src_sk: Dictionary = d.get("skills", {})
 	for key: Variant in src_sk:
 		skills[str(key)] = int(src_sk[key])
-	skill_offer.clear()
-	for o: Variant in d.get("skill_offer", []):
-		skill_offer.append(str(o))
+	skill_deal.clear()
+	for c: Variant in d.get("skill_deal", []):
+		var card: Dictionary = c
+		skill_deal.append({"skill": str(card["skill"]), "closed": bool(card["closed"]), "blot": bool(card["blot"])})
+	scars.clear()
+	for e: Variant in d.get("scars", []):
+		scars.append(str(e))
 	lead_order = {}
 	var src_lo: Dictionary = d.get("lead_order", {})
 	for key: Variant in src_lo:
