@@ -88,7 +88,8 @@ var flags: Dictionary = {}
 var learned: Array[String] = []
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
-## states {drunk, mood, awake, alert, suspicion}, catches, cooldown, alert_until, goto, wounds, out}.
+## states {drunk, mood, awake, alert, suspicion}, catches, cooldown, alert_until, goto, wounds, out,
+## notice, seen, chase, chase_what, heard_at, heard_last}.
 ## out: "" — в строю, «dead» — убит, «fled» — сбежал.
 var npcs: Dictionary = {}
 ## Счётчики мира (camp_suspicion и т. п.; witchcraft — отдельным полем выше).
@@ -335,7 +336,23 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"out": str(src.get("out", "")),
 		"sign": str(src.get("sign", "")),
 		"sign_until": int(src.get("sign_until", 0)),
+		# Скрытность (senses.json): внимание к Ною, где видел последним, погоня («Не разглядели»),
+		# когда слышал (дважды за минуту — идёт проверить).
+		"notice": int(src.get("notice", 0)),
+		"seen": _ints(src.get("seen", [])),
+		"chase": int(src.get("chase", 0)),
+		"chase_what": str(src.get("chase_what", "")),
+		"heard_at": int(src.get("heard_at", 0)),
+		"heard_last": int(src.get("heard_last", 0)),
 	}
+
+
+static func _ints(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for x: Variant in v:
+			out.append(int(x))
+	return out
 
 
 # --- люди и счётчики ------------------------------------------------------

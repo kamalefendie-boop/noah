@@ -20,6 +20,7 @@ static func reset(head_seed: int = 12345) -> void:
 	Clock.reset()
 	Catches.interactive = false
 	Replay.reset()
+	Senses.instant_notice = false
 	Rng.reset()
 	World.reset()
 	Recorder.reset()

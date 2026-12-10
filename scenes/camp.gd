@@ -52,6 +52,9 @@ func _ready() -> void:
 	Perception.noise_made.connect(func(cell: Vector2i, r: int) -> void:
 		if _view != null:
 			_view.show_noise(cell, r))
+	Perception.footstep.connect(func(cell: Vector2i, r: int) -> void:
+		if _view != null:
+			_view.show_footstep(cell, r))
 	Perception.overheard.connect(func(who: String, text: String) -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
 		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
@@ -84,6 +87,41 @@ func _exit_tree() -> void:
 var _auto_speed: bool = false
 var _edge_mark: TextureRect
 var _replay_hint: Label
+var _eye: VisEye
+
+
+## Глазок видимости у портрета (скрытность): 2 — светло, 1 — полумрак, 0 — темно, -1 — замер или
+## спрятался (видно только вплотную). Только показ.
+class VisEye extends Control:
+	var level: int = 2
+
+	func set_level(l: int) -> void:
+		if l == level:
+			return
+		level = l
+		tooltip_text = "Меня видно: " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size / 2.0
+		var w: float = size.x / 2.0 - 2.0
+		var h: float = size.y / 2.0 - 2.0
+		var ink: Color = Color(0.9, 0.82, 0.6)
+		if level < 0:
+			draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
+			for i: int in range(-2, 3):
+				draw_line(c + Vector2(w * 0.4 * float(i), 0), c + Vector2(w * 0.45 * float(i), h * 0.6), ink, 1.5)
+			return
+		var pts: PackedVector2Array = PackedVector2Array()
+		for i: int in range(25):
+			var t: float = PI * float(i) / 24.0
+			pts.append(c + Vector2(-cos(t) * w, -sin(t) * h))
+		for i: int in range(1, 25):
+			var t: float = PI * float(i) / 24.0
+			pts.append(c + Vector2(cos(t) * w, sin(t) * h))
+		draw_polyline(pts, ink, 2.0)
+		var fill: Color = Color(0.95, 0.85, 0.5, [0.15, 0.5, 1.0][level])
+		draw_circle(c, h * 0.75, fill)
 ## Повтор шёл в прошлом кадре (кончился — строка, почему).
 var _replay_was: bool = false
 const REPLAY_STOPPED: Dictionary = {
@@ -234,6 +272,15 @@ func _setup_labels() -> void:
 	_edge_mark = Hud.edge_mark(0)
 	_edge_mark.visible = false
 	_noah_face.add_child(_edge_mark)
+	# Глазок: видно ли Ноя там, где он стоит (свет клетки; замер или в укрытии — глаз закрыт).
+	_eye = VisEye.new()
+	_eye.anchor_top = 1.0
+	_eye.anchor_bottom = 1.0
+	_eye.offset_left = 128.0
+	_eye.offset_top = -78.0
+	_eye.offset_right = 176.0
+	_eye.offset_bottom = -50.0
+	layer.add_child(_eye)
 	# «Повторить путь» сразу после возврата: подсказка, пока Ной ничего не сделал.
 	_replay_hint = _make_label(15)
 	_replay_hint.anchor_top = 1.0
@@ -361,6 +408,8 @@ func _update_player_view() -> void:
 	var tex: Texture2D = Hud.portrait_texture("noah", str(Development.stage()["id"]))
 	_noah_face.texture = tex
 	_edge_mark.visible = Development.on_edge()
+	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
+	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
 	_replay_hint.visible = Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal()
 
 

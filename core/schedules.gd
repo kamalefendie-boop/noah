@@ -20,6 +20,9 @@ var codes: Array[String] = []
 var toward: Dictionary = {}
 
 
+## Ищущий на месте шума оглядывается раз в столько шагов (две секунды на x1).
+const SEARCH_TURN_STEPS: int = 16
+
 func load_arc(errors: Array[String]) -> void:
 	entries = {}
 	spots = {}
@@ -153,6 +156,9 @@ func _update(code: String, s: int) -> void:
 				npc["activity"] = "walk"
 				_route(npc, Vector2i(int(goto[0]), int(goto[1])), s)
 			_advance(npc, s, code)
+			# Дошёл — ищет: оглядывается по сторонам, пока не выйдет время (скрытность, «идут проверить»).
+			if (npc["path"] as Array).is_empty() and s % SEARCH_TURN_STEPS == 0:
+				npc["dir"] = posmod(int(npc["dir"]) + 3, 8)
 			return
 		npc["goto"] = []
 		npc["entry"] = -3

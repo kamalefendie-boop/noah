@@ -5,6 +5,7 @@ extends GutTest
 
 func before_each() -> void:
 	TestKit.reset()
+	Senses.instant_notice = true  # здесь проверяются лесенки и места, а не то, как быстро замечают
 	WorldState.step = Clock.time_to_step(2, 13, 0)
 	WorldState.items["hands"] = ""  # руки свободны: вино не падает под ноги
 	WorldState.errand = {}

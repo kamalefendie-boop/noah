@@ -110,7 +110,8 @@ func available_all() -> Array[Dictionary]:
 	var ranked: Array = []
 	for id: Variant in actions:
 		var a: Dictionary = actions[id]
-		if (str(a["verb"]) == "" or Head.has_verb(str(a["verb"]))) and _near(a) and Rules.check(a["requires"]):
+		if (str(a["verb"]) == "" or Head.has_verb(str(a["verb"]))) and _near(a) and Rules.check(a["requires"]) \
+				and not (Development.has_scar("cold_hands") and _is_closeness(a)):
 			var rank: int = 2
 			if str(a["lead"]) != "" and Knowledge.is_lead_open(str(a["lead"])):
 				rank = 0
@@ -196,6 +197,14 @@ func _builtin() -> Array[Dictionary]:
 
 
 # --- выполнение -----------------------------------------------------------
+
+## «Холодные руки»: к Ною больше не подходят — тихих моментов (последствие closeness) на месте нет.
+static func _is_closeness(a: Dictionary) -> bool:
+	for e: Variant in a["effects"]:
+		if str((e as Dictionary).get("k", "")) == "closeness":
+			return true
+	return false
+
 
 ## Команда action:<код>. Недоступное сейчас действие ничего не делает (вернёт false).
 func start(id: String, s: int) -> bool:

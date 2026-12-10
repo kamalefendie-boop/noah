@@ -8,6 +8,7 @@ const FIGHT: String = "test_fight"
 
 func before_each() -> void:
 	TestKit.reset()
+	Senses.instant_notice = true  # здесь проверяются лесенки и места, а не то, как быстро замечают
 
 
 func after_each() -> void:

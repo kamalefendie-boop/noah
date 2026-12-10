@@ -75,6 +75,72 @@ func _process(delta: float) -> void:
 	_update_people()
 	_update_dark()
 	_update_threats()
+	_update_cones()
+
+
+# --- конусы людей, когда Ной крадётся (раздел 9, «Зрение») ---------------------
+
+var _cones_mesh: ImmediateMesh
+var _cones: MeshInstance3D
+
+
+## Пока Ной крадётся, у тех, кого он видит, на земле виден их взгляд: прямо — на сколько они
+## разглядели бы Ноя там, где он стоит (свет его клетки), краем глаза — вдвое ближе.
+func _update_cones() -> void:
+	if _cones == null:
+		_cones_mesh = ImmediateMesh.new()
+		_cones = MeshInstance3D.new()
+		_cones.mesh = _cones_mesh
+		_cones.material_override = _mat(Color(0.85, 0.25, 0.15, 0.16), true)
+		_cones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_cones)
+	_cones_mesh.clear_surfaces()
+	if not WorldState.sneak or not WorldState.combat.is_empty():
+		return
+	var reach: int = Senses.hidden_view() if Perception.frozen() or WorldState.hidden \
+			else Perception.view_range(WorldState.noah_cell())
+	var edge: int = maxi(1, reach / Senses.edge_divisor)
+	var drew: bool = false
+	for code: Variant in _people:
+		var p: Dictionary = _people[code]
+		if not (p["node"] as Node3D).visible or not Perception.present(str(code)):
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		var c: Vector3 = (p["node"] as Node3D).position
+		c.y = 0.04
+		var f: Vector2i = WorldState.DIRS[int(npc["dir"])]
+		var facing: float = atan2(float(f.y), float(f.x))
+		if not drew:
+			_cones_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+			drew = true
+		for i: int in range(-6, 6):
+			var a0: float = facing + deg_to_rad(10.0 * float(i))
+			var a1: float = facing + deg_to_rad(10.0 * float(i + 1))
+			var r: float = float(reach if absi(2 * i + 1) <= 6 else edge) + 0.5
+			_cones_mesh.surface_add_vertex(c)
+			_cones_mesh.surface_add_vertex(c + Vector3(cos(a0), 0, sin(a0)) * r)
+			_cones_mesh.surface_add_vertex(c + Vector3(cos(a1), 0, sin(a1)) * r)
+	if drew:
+		_cones_mesh.surface_end()
+
+
+## Чужие шаги, которые слышит Ной: волна тише и меньше, чем от шума (только показ).
+func show_footstep(cell: Vector2i, radius: int) -> void:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = 0.95
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	var m: StandardMaterial3D = _mat(Color(0.8, 0.8, 0.9, 0.35), true)
+	ring.material_override = m
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = cell_center(cell) + Vector3(0, 0.05, 0)
+	ring.scale = Vector3(0.2, 0.05, 0.2)
+	add_child(ring)
+	var tw: Tween = create_tween()
+	tw.tween_property(ring, "scale", Vector3(float(radius), 0.05, float(radius)), 0.5)
+	tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.5)
+	tw.tween_callback(ring.queue_free)
 
 
 # --- значки намерений и «увидел — знаю» ------------------------------------
@@ -613,5 +679,9 @@ func _update_people() -> void:
 		else:
 			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
 			label.text = ", ".join(marks)
+		# Скрытность: «?» — обернулся и присматривается, «!» — гонится (над головой, крупно).
+		var nm: String = Perception.notice_mark(str(code)) if WorldState.combat.is_empty() else ""
+		if nm != "":
+			label.text = nm if label.text == "" else "%s  %s" % [nm, label.text]
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
 		_style_intent(p["intent"], str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)

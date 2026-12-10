@@ -6,6 +6,7 @@ var code: String
 
 func before_each() -> void:
 	TestKit.reset()
+	Senses.instant_notice = true  # здесь проверяются лесенки и места, а не то, как быстро замечают
 	code = ArcData.npc_codes()[0]
 	# Поставить человека и Ноя в чистое поле, днём.
 	WorldState.step = Clock.time_to_step(2, 12, 0)

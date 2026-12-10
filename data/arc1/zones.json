@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit — у зоны свет (ночью видно как днём), cover — укрытие (hide), stash — тайник.",
+	"_note": "Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник.",
 	"campfire": {
 		"label": "у костра",
 		"rect": [
@@ -42,8 +42,11 @@
 				20
 			]
 		],
-		"lit": true,
-		"access": "allowed"
+		"access": "allowed",
+		"ambient": 2,
+		"ambient_if": [
+			"daypart:evening"
+		]
 	},
 	"captain_tent": {
 		"label": "в шатре капитана",
@@ -63,7 +66,8 @@
 				9
 			]
 		],
-		"access": "forbidden"
+		"access": "forbidden",
+		"floor": "boards"
 	},
 	"laska_tent": {
 		"label": "у Ласки",
@@ -83,10 +87,7 @@
 				17
 			]
 		],
-		"access": "forbidden",
-		"lit_if": [
-			"object:lantern_post==lit"
-		]
+		"access": "forbidden"
 	},
 	"mercs_tent": {
 		"label": "в шатре наёмников",
@@ -266,7 +267,8 @@
 				16
 			]
 		],
-		"access": "allowed"
+		"access": "allowed",
+		"floor": "gravel"
 	},
 	"forest_edge": {
 		"label": "на опушке",
@@ -317,7 +319,9 @@
 				"access": "suspicious"
 			}
 		],
-		"cover": true
+		"cover": true,
+		"floor": "grass",
+		"shade": true
 	},
 	"camp": {
 		"label": "в лагере",
@@ -353,7 +357,9 @@
 				35
 			]
 		],
-		"access": "allowed"
+		"access": "allowed",
+		"floor": "water",
+		"ambient": 2
 	},
 	"woodpile": {
 		"label": "у поленницы",

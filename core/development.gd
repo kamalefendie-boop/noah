@@ -151,12 +151,12 @@ func on_death(cause: String, gave_point: bool) -> void:
 ## Важный факт или спасение снимают стресс, каждое один раз за арку (раздел 5, «Смерть»).
 ## key — «fact:код» или «event:код», kind — important_fact или rescue.
 ## Пассивный прогон снимков и расчёт срыва голову не трогают.
-func relieve(key: String, kind: String) -> void:
+func relieve(key: String, kind: String, divisor: int = 1) -> void:
 	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
 		return
 	Head.relieved.append(key)
 	# Стадии не откатываются: облегчение не опускает стресс ниже начала текущей стадии.
-	Head.stress = maxi(stage_floor(), Head.stress - int(relief.get(kind, 0)))
+	Head.stress = maxi(stage_floor(), Head.stress - int(relief.get(kind, 0)) / maxi(1, divisor))
 	Head.dirty = true
 
 
@@ -206,9 +206,12 @@ func spite(who: String) -> void:
 
 
 ## Тихий момент с тем, кто к Ною добр: раз за арку с каждым; после большой мести не лечит.
+## Близость (раздел 5): после большой мести не лечит. Шрамы (раздел 16): «Онемевший» — вдвое меньше,
+## «Холодные руки» — близости нет вовсе (и действий с ней на месте нет, Actions).
 func closeness(who: String) -> void:
-	if not Head.avenged:
-		relieve("closeness:" + who, "closeness")
+	if Head.avenged or has_scar("cold_hands"):
+		return
+	relieve("closeness:" + who, "closeness", 2 if has_scar("numb") else 1)
 
 
 # --- три карты после смерти ----------------------------------------------

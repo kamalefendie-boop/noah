@@ -40,6 +40,7 @@ func load_arc() -> void:
 	Perception.load_arc(errors)
 	Errands.load_arc(errors)
 	Actions.load_arc(errors)
+	Senses.load_arc(errors)  # после Actions: свет может висеть на предмете окружения
 	Combat.load_arc(errors)
 	Development.load_arc(errors)
 	Dialogues.load_arc(errors)

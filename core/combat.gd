@@ -459,7 +459,7 @@ func _fp(c: Dictionary) -> String:
 		var code: String = str(u["npc"])
 		if code != "" and WorldState.npcs.has(code):
 			states[uid] = [int(WorldState.npc_state(code, "drunk")), int(WorldState.npc_state(code, "debt"))]
-		lit[uid] = Perception.is_lit(Vector2i(int(u["x"]), int(u["y"])))
+		lit[uid] = Senses.light_at(Vector2i(int(u["x"]), int(u["y"])))
 		aura = aura or (u["traits"] as Array).has("superstitious") or (u["traits"] as Array).has("coward")
 	var objects: Dictionary = {}
 	for id: Variant in Actions.object_cells:
@@ -477,7 +477,7 @@ func _fp(c: Dictionary) -> String:
 		# положения, только если такие в бою есть — иначе смена стадии стирала бы всю память боя.
 		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_heading, WorldState.noah_wounds,
 				WorldState.items["knives"], WorldState.hidden, Development.stage_index() if aura else -1,
-				Perception.is_lit(WorldState.noah_cell())]
+				Senses.light_at(WorldState.noah_cell())]
 	return JSON.stringify(data, "", true).sha256_text()
 
 
@@ -845,8 +845,11 @@ func noah_sees(uid: String) -> bool:
 
 
 ## Громкое рядом с Ноем (удар тяжёлым, чья-то смерть): «Пуганый» вздрагивает.
-func _loud(c: Dictionary, cell: Vector2i, by: String) -> void:
+func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false) -> void:
 	if not bool(c["noah"]) or by == NOAH or bool(c["startled"]) or not _active(c, NOAH):
+		return
+	# «Онемевший» (шрам «кошмаров»): смерть и кровь рядом больше не пугают — только шум.
+	if death and Development.has_scar("numb"):
 		return
 	if Development.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
 		c["startled"] = true
@@ -1394,8 +1397,14 @@ func _noah_move(target: Vector2i) -> void:
 ## враг, вышедший на его линию, получает бросок сам (засада — до начала следующего хода).
 func can_hide() -> bool:
 	var c: Dictionary = WorldState.combat
-	return is_noah_turn() and not bool(c["acted"]) and _holder(c).is_empty() \
-			and Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
+	return is_noah_turn() and not bool(c["acted"]) and _holder(c).is_empty() and hide_spot(WorldState.noah_cell())
+
+
+## Где Ной может затаиться: укрытие, а со «Скрытностью» 3 («Затаиться где угодно») — и тень
+## (клетка не на свету).
+func hide_spot(cell: Vector2i) -> bool:
+	return Perception.zone_flag(cell, "cover") != "" \
+			or (Head.skill_rank("stealth") >= 3 and Senses.light_at(cell) < Senses.BRIGHT)
 
 
 func _noah_hide() -> void:
@@ -1503,11 +1512,13 @@ func _zone_base(uid: String) -> float:
 	if base <= 0.0:
 		return 0.0
 	base += ZONE_SKILL_STEP * Head.skill_rank("throwing")
-	if not Clock.is_daylight(WorldState.step):
+	# Темнота сужает зону: цель в тёмной клетке (свет по клеткам, Senses).
+	if Senses.light_at(Vector2i(int(u["x"]), int(u["y"]))) == Senses.DARK:
 		base -= ZONE_NIGHT
 	if Rules.dist(WorldState.noah_cell(), Vector2i(int(u["x"]), int(u["y"]))) > 4:
 		base -= ZONE_FAR
-	if Development.stage_index() >= 1:
+	# «Холодные руки» (шрам «на грани»): стресс больше не сужает полосу броска.
+	if Development.stage_index() >= 1 and not Development.has_scar("cold_hands"):
 		base -= ZONE_TREMOR
 	return clampf(base, 0.05, 0.9)
 
@@ -1746,7 +1757,7 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 		if by == NOAH and _camp_person(u) != "":
 			Development.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
 			Perception.crime(_camp_person(u), _pos(c, target), true, _npc_witnesses(c, target))
-		_loud(c, _pos(c, target), by)
+		_loud(c, _pos(c, target), by, true)
 		_death_noise(c, _pos(c, target))
 	else:
 		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])

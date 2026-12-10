@@ -101,4 +101,4 @@ func test_scars_come_with_stages() -> void:
 	var ids: Array[String] = []
 	for sc: Dictionary in Development.scar_list():
 		ids.append(str(sc["id"]))
-	assert_eq(ids, ["jumpy", "nightmares"] as Array[String], "дрожь и кошмары — по шраму")
+	assert_eq(ids, ["jumpy", "numb"] as Array[String], "дрожь и кошмары — по шраму")

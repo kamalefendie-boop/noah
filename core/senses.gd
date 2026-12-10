@@ -1,0 +1,253 @@
+class_name Senses
+## Скрытность (решено автором 10 декабря 2026): свет по клеткам, шаги и шумные места, внимание.
+## Данные — senses.json, zones.json (floor, ambient, shade), npcs.json и items.json (light).
+## Всё — чистые функции от WorldState и данных: свет и шум детерминированы. Кэш света — только
+## ускорение, по ключу (день, какие источники горят); в мир не входит.
+
+const BRIGHT: int = 2
+const DIM: int = 1
+const DARK: int = 0
+
+## Тесты других систем (лесенки поимок, откуп): увидел — сразу заметил, как до 10 декабря.
+static var instant_notice: bool = false
+
+static var view: Dictionary = {"bright": 9, "dim": 6, "dark": 3, "hidden": 1}
+static var edge_divisor: int = 2
+static var notice: Dictionary = {}
+static var noise: Dictionary = {}
+static var investigate: Dictionary = {}
+## Источники: [{id, cell: Vector2i, bright, dim, if: [условия]}].
+static var lights: Array[Dictionary] = []
+## Зоны: [{zone, floor, ambient, ambient_if, has_ambient_if, shade}] — только те, где что-то задано.
+static var _zones: Array[Dictionary] = []
+static var _npc_lights: Dictionary = {}
+static var _item_lights: Dictionary = {}
+static var _cache_key: String = ""
+static var _cache: PackedByteArray = PackedByteArray()
+static var _w: int = 0
+static var _h: int = 0
+
+const FLOORS: Array[String] = ["gravel", "boards", "water", "grass"]
+
+
+static func load_arc(errors: Array[String]) -> void:
+	var d: Dictionary = ArcData.senses_data()
+	view = {"bright": 9, "dim": 6, "dark": 3, "hidden": 1}
+	view.merge(d.get("view", {}), true)
+	edge_divisor = maxi(1, int(d.get("edge_divisor", 2)))
+	notice = {"full": 96, "glance": 32, "decay": 4, "light": [1, 2, 4], "near": 4, "near_cells": 2,
+			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2}
+	notice.merge(d.get("notice", {}), true)
+	if (notice["light"] as Array).size() != 3:
+		errors.append("senses.json: notice.light — три числа: темно, полумрак, светло")
+	noise = {"walk": 3, "run": 7, "floor": {}}
+	noise.merge(d.get("noise", {}), true)
+	for f: Variant in noise["floor"]:
+		if not FLOORS.has(str(f)):
+			errors.append("senses.json: noise.floor — неизвестный пол «%s» (%s)" % [f, ", ".join(FLOORS)])
+	investigate = {"gap_steps": 16, "within_minutes": 10, "search_minutes": 8, "chase_minutes": 6}
+	investigate.merge(d.get("investigate", {}), true)
+	lights = []
+	for l: Variant in d.get("lights", []):
+		var ld: Dictionary = l
+		var where: String = "senses.json: свет %s" % ld.get("id", "?")
+		var cell: Vector2i = Vector2i(-1, -1)
+		if ld.has("object"):
+			var obj: String = str(ld["object"])
+			if not Actions.object_cells.has(obj):
+				errors.append("%s — нет предмета «%s» (objects.json)" % [where, obj])
+				continue
+			cell = Actions.object_cells[obj]
+		else:
+			var c: Array = ld.get("cell", [])
+			if c.size() != 2:
+				errors.append("%s — нужна клетка cell [x, y] или object" % where)
+				continue
+			cell = Vector2i(int(c[0]), int(c[1]))
+		lights.append({"id": str(ld.get("id", "")), "cell": cell, "bright": int(ld.get("bright", 0)),
+				"dim": int(ld.get("dim", 0)), "if": Rules.compile_conditions(ld.get("if", []), where, errors)})
+	_zones = []
+	var zones: Dictionary = ArcData.zones()
+	for z: Variant in zones:
+		var zd: Dictionary = zones[z]
+		var where: String = "zones.json: %s" % z
+		var fl: String = str(zd.get("floor", ""))
+		if fl != "" and not FLOORS.has(fl):
+			errors.append("%s — floor бывает %s" % [where, ", ".join(FLOORS)])
+		if fl != "" or zd.has("ambient") or bool(zd.get("shade", false)):
+			_zones.append({"zone": str(z), "floor": fl, "ambient": int(zd.get("ambient", 0)),
+					"ambient_if": Rules.compile_conditions(zd.get("ambient_if", []), where + " ambient_if", errors),
+					"shade": bool(zd.get("shade", false))})
+	_npc_lights = {}
+	for code: String in ArcData.npc_codes():
+		var nl: Variant = (ArcData.npcs()[code] as Dictionary).get("light", null)
+		if nl is Dictionary:
+			_npc_lights[code] = [int((nl as Dictionary).get("bright", 0)), int((nl as Dictionary).get("dim", 0))]
+	_item_lights = {}
+	var items: Dictionary = ArcData.items()
+	for it: Variant in items:
+		var il: Variant = (items[it] as Dictionary).get("light", null)
+		if il is Dictionary:
+			_item_lights[str(it)] = [int((il as Dictionary).get("bright", 0)), int((il as Dictionary).get("dim", 0))]
+	_cache_key = ""
+
+
+# --- свет -----------------------------------------------------------------
+
+## Свет в клетке: 2 — светло, 1 — полумрак, 0 — темно.
+static func light_at(cell: Vector2i) -> int:
+	var day: bool = Clock.is_daylight(WorldState.step)
+	if day:
+		return DIM if _in_shade(cell) else BRIGHT
+	var level: int = _static_level(cell)
+	if level >= BRIGHT:
+		return BRIGHT
+	# Свет, который носят: факел дозорного, фонарь в руках Ноя.
+	for code: Variant in _npc_lights:
+		if not Perception.present(str(code)):
+			continue
+		level = maxi(level, _from_source(WorldState.person_cell(str(code)), _npc_lights[code], cell))
+	var hands: String = str(WorldState.items.get("hands", ""))
+	if _item_lights.has(hands):
+		level = maxi(level, _from_source(WorldState.noah_cell(), _item_lights[hands], cell))
+	return mini(level, BRIGHT)
+
+
+static func light_word(level: int) -> String:
+	return ["темно", "полумрак", "светло"][clampi(level, 0, 2)]
+
+
+## На сколько клеток видно того, кто стоит в клетке с таким светом.
+static func view_for(level: int) -> int:
+	return int(view[["dark", "dim", "bright"][clampi(level, 0, 2)]])
+
+
+static func hidden_view() -> int:
+	return int(view["hidden"])
+
+
+static func _in_shade(cell: Vector2i) -> bool:
+	for z: Dictionary in _zones:
+		if bool(z["shade"]) and Rules.in_zone(cell, str(z["zone"])):
+			return true
+	return false
+
+
+static func _from_source(src: Vector2i, radii: Array, cell: Vector2i) -> int:
+	var d: int = Rules.dist(src, cell)
+	if d > int(radii[1]) and d > int(radii[0]):
+		return DARK
+	if d > 0 and not Perception.line_clear(src, cell):
+		return DARK  # за палаткой — тень
+	if d <= int(radii[0]):
+		return BRIGHT
+	return DIM
+
+
+## Ночной свет от неподвижных источников и освещённых зон — кэш по тому, какие горят.
+static func _static_level(cell: Vector2i) -> int:
+	var key: String = ""
+	for l: Dictionary in lights:
+		key += "1" if Rules.check(l["if"]) else "0"
+	for z: Variant in Perception.zone_access_data:
+		key += "1" if Perception.zone_lit(str(z)) else "0"
+	if key != _cache_key or _cache.is_empty():
+		_rebuild_cache(key)
+	if cell.x < 0 or cell.y < 0 or cell.x >= _w or cell.y >= _h:
+		return DARK
+	return _cache[cell.y * _w + cell.x]
+
+
+static func _rebuild_cache(key: String) -> void:
+	_cache_key = key
+	_w = int(World.grid.region.size.x)
+	_h = int(World.grid.region.size.y)
+	_cache = PackedByteArray()
+	_cache.resize(_w * _h)
+	_cache.fill(DARK)
+	var lit_zones: Array[String] = []
+	for z: Variant in Perception.zone_access_data:
+		if Perception.zone_lit(str(z)):
+			lit_zones.append(str(z))
+	for y: int in range(_h):
+		for x: int in range(_w):
+			var cell: Vector2i = Vector2i(x, y)
+			var level: int = DARK
+			for z: String in lit_zones:
+				if Rules.in_zone(cell, z):
+					level = BRIGHT
+			for i: int in range(lights.size()):
+				if level >= BRIGHT:
+					break
+				if key[i] == "1":
+					var l: Dictionary = lights[i]
+					level = maxi(level, _from_source(l["cell"], [l["bright"], l["dim"]], cell))
+			_cache[y * _w + x] = level
+
+
+# --- звук -----------------------------------------------------------------
+
+static func floor_at(cell: Vector2i) -> String:
+	for z: Dictionary in _zones:
+		if str(z["floor"]) != "" and Rules.in_zone(cell, str(z["zone"])):
+			return str(z["floor"])
+	return ""
+
+
+## Шумное место глушит звук на столько клеток (самое шумное из зон клетки).
+static func ambient_at(cell: Vector2i) -> int:
+	var a: int = 0
+	for z: Dictionary in _zones:
+		if int(z["ambient"]) > a and Rules.in_zone(cell, str(z["zone"])) \
+				and ((z["ambient_if"] as Array).is_empty() or Rules.check(z["ambient_if"])):
+			a = int(z["ambient"])
+	return a
+
+
+## Шаг на этой клетке: ходьба или бег плюс пол. Крадётся — без шума.
+static func step_noise(gait: String, cell: Vector2i) -> int:
+	var base: int = int(noise.get("run" if gait == "run" else "walk", 3))
+	return maxi(0, base + int((noise["floor"] as Dictionary).get(floor_at(cell), 0)))
+
+
+# --- внимание -------------------------------------------------------------
+
+static func notice_full() -> int:
+	return 1 if instant_notice else int(notice["full"])
+
+
+static func notice_glance() -> int:
+	return 1 if instant_notice else int(notice["glance"])
+
+
+## Сколько внимания за шаг: свет клетки Ноя, близость, как он движется, занят ли делом,
+## запретное место, насторожен ли смотрящий, краем глаза или прямо.
+static func notice_rate(watcher: String, forbidden: bool) -> int:
+	if instant_notice:
+		return 1
+	var noah: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = WorldState.person_cell(watcher)
+	var rate: int = int((notice["light"] as Array)[light_at(noah)])
+	if Rules.dist(me, noah) <= int(notice["near_cells"]):
+		rate += int(notice["near"])
+	var gait: Dictionary = notice["gait"]
+	if WorldState.busy_action != "":
+		rate += int(notice["busy"])
+	elif WorldState.path.is_empty():
+		rate += int(gait.get("still", 0))
+	elif WorldState.sneak:
+		rate += int(gait.get("sneak", 0))
+	else:
+		rate += int(gait.get("run" if WorldState.gait == "run" else "walk", 0))
+	if forbidden:
+		rate *= int(notice["forbidden_mult"])
+	if int(WorldState.npc_state(watcher, "alert")) > 0:
+		rate *= int(notice["alert_mult"])
+	if not Perception.in_center(me, WorldState.person_dir(watcher), noah):
+		rate = maxi(1, rate / edge_divisor)
+	return maxi(1, rate)
+
+
+static func steps(key: String) -> int:
+	var v: int = int(investigate.get(key, 0))
+	return v if key == "gap_steps" else v * Clock.STEPS_PER_MINUTE

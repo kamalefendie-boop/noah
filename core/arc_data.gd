@@ -402,6 +402,11 @@ static func kinds() -> Dictionary:
 	return _clean("kinds.json") if FileAccess.file_exists(dir() + "kinds.json") else {}
 
 
+## Скрытность: свет, шум, внимание (senses.json).
+static func senses_data() -> Dictionary:
+	return _clean("senses.json") if FileAccess.file_exists(dir() + "senses.json") else {}
+
+
 ## Убийство в лагере (раздел 9): последствия находки тела и доклада свидетеля.
 static func murder_data() -> Dictionary:
 	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}
