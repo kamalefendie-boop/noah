@@ -1696,7 +1696,8 @@ func _about_to_die(c: Dictionary, uid: String) -> bool:
 		if o == uid or not _active(c, o) or not _opponents(c, o, uid) or not known.has(o):
 			continue
 		var p: Dictionary = c["units"][o]["plan"]
-		if p.is_empty() or str(p["target"]) != uid or not _reachable_now(c, o, uid):
+		# Гоблин, который идёт утащить женщину, её не убьёт: это не «сейчас умру».
+		if p.is_empty() or str(p["target"]) != uid or str(p["way"]) == "abduct" or not _reachable_now(c, o, uid):
 			continue
 		total += _would_wound(c, o, uid)
 	return total > 0 and total >= _wounds_left(c, uid)

@@ -115,3 +115,21 @@ func test_unseen_threat_does_not_scare() -> void:
 	_u("m")["seen"] = {}
 	_u("x")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	assert_false(Combat._about_to_die(c, "m"), "о гоблине за спиной он не знает")
+
+
+func test_being_dragged_off_is_not_dying() -> void:
+	var c: Dictionary = _fight([_woman("w", [10, 18], {"traits": ["meat_shield"], "wounds": 2}),
+			_goblin("x", [11, 18], 4)], Vector2i(9, 18), 0)
+	_u("w")["seen"] = {"x": [11, 18]}
+	_u("x")["plan"] = {"way": "abduct", "target": "w", "cell": [0, 0]}
+	assert_false(Combat._about_to_die(c, "w"), "гоблин её тащит, а не убивает")
+
+
+func test_who_hides_behind_noah_in_camp_data() -> void:
+	var npcs: Dictionary = ArcData.npcs()
+	for code: String in ["sivy", "laska", "yon", "hilda"]:
+		assert_true((npcs[code].get("traits", []) as Array).has("meat_shield"), code)
+	for code: String in ["horst", "shchuka", "agnes"]:
+		assert_false((npcs[code].get("traits", []) as Array).has("meat_shield"), code)
+	assert_true(bool(npcs["yon"]["fighter"]), "Йон дерётся")
+	assert_false(bool(npcs["laska"]["fighter"]), "Ласка не боец")
