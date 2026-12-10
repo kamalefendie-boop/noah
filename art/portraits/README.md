@@ -2,20 +2,21 @@
 
 Источник — Google Диск, «Референсы / Портреты для игры (480×600)»: все лица уже приведены к одному
 размеру и рамке 4:5. Файлы `<кто>_portrait_<n>_<выражение>.png` лежат здесь как
-`<код>/<выражение>.png`.
+`<код>/<выражение>.png`. С 10 декабря 2026 портреты обозных девок на Диске названы по именам
+(раньше `pompushka_*`, `devka2_*`, `khabalka_*`; папки «Пия», «Вероника», «Матильда»).
 
 | Диск | Код | Замены выражений |
 |---|---|---|
 | agnes | agnes | — (ещё hatred, cry, smile) |
-| devka2 | veronika | hurt → afraid (ещё irritated, scheming) |
 | hilda | hilda | — |
 | horst | horst | — |
-| khabalka | matilda | hungover → angry, tipsy → drunk, dead_drunk → drunk2 |
 | laska | laska | — |
+| matilda | matilda | hungover → angry, tipsy → drunk, dead_drunk → drunk2 |
 | noah | noah | norm → normal, strain → tremor (стадии стресса; ещё fear, cry, laugh) |
-| pompushka | pia | confused → wary, pout → angry (ещё clueless, blank); Лия берёт лицо Пии (`npcs.json → portrait`) |
+| pia | pia | confused → wary, pout → angry (ещё clueless, blank); Лия берёт лицо Пии (`npcs.json → portrait`) |
 | shchuka | shchuka | — (ещё grief, smile) |
 | sivy | sivy | — (ещё laugh, drunk, drunk_angry) |
+| veronika | veronika | hurt → afraid (ещё irritated, scheming) |
 | yon | yon | — (ещё sly) |
 
 Выражение в игре: тег реплики `[#mood=…]`, иначе по состоянию (`Hud._portrait`): angry / drunk_angry,
