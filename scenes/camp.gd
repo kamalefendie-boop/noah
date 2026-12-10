@@ -530,8 +530,10 @@ func _update_player_view() -> void:
 	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
 	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
+	var lives: Array[int] = [] if fight_replay else Replay.lives_here()
 	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
-			if fight_replay else "R — повторить прошлую жизнь отсюда"
+			if fight_replay else "R — повторить прошлую жизнь отсюда%s" % \
+			(", Shift+R — сразу к бою" if not lives.is_empty() and Replay.has_fight(lives[0]) else "")
 	_replay_hint.visible = fight_replay or (Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal())
 
 
@@ -631,11 +633,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not _hud.is_modal() and Errands.can_wait():
 					_submit("wait")
 			KEY_R:
-				# «Повторить путь»: последняя жизнь с этой точки (остальные — в списке смертей, J → «Ной»).
+				# «Повторить путь»: последняя жизнь с этой точки (в демо — только она, ревью B10);
+				# Shift+R — сразу к бою той жизни («Повтор боя по ходам»).
 				if not _hud.is_modal():
 					var lives: Array[int] = Replay.lives_here()
 					if not lives.is_empty():
-						_start_replay(lives[0])
+						_start_replay(lives[0], key.shift_pressed and Replay.has_fight(lives[0]))
 			KEY_F:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
 				if Combat.is_noah_turn() and not _playing():

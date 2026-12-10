@@ -516,8 +516,9 @@ func _refresh_noah_page() -> void:
 		dl.mouse_filter = Control.MOUSE_FILTER_PASS
 		line.add_child(dl)
 		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
+		# В демо выбор скрыт (ревью избыточности B10): только последняя жизнь — клавиша R.
 		var rec: int = int(d.get("rec", -1))
-		if str(d.get("arc", Head.arc)) == Head.arc and str(d["from"]) == Head.current_point and replayable.has(rec):
+		if LIFE_PICKER and str(d.get("arc", Head.arc)) == Head.arc and str(d["from"]) == Head.current_point and replayable.has(rec):
 			var b: Button = Button.new()
 			b.text = "повторить"
 			b.disabled = not Replay.can_start()
@@ -538,6 +539,11 @@ func _refresh_noah_page() -> void:
 					replay_fight.emit(rec))
 				line.add_child(fb)
 		_noah_box.add_child(line)
+
+
+## Выбор старой жизни для «Повторить путь» в списке смертей. В демо выключен (ревью избыточности
+## B10: старые записи расходятся с миром рано); включить, если лог покажет спрос.
+const LIFE_PICKER: bool = false
 
 
 ## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
