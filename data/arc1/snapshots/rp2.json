@@ -58,10 +58,6 @@
 			"",
 			false
 		],
-		"e:watch_setup@10080": [
-			"",
-			false
-		],
 		"e:yon_gossip_d1@9600": [
 			"",
 			false
@@ -78,7 +74,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "f4bc75b0829cc4966ab634cf623b38f6084d53ff4ea0dff64a9586c899a497ac",
+	"fingerprint": "d558ebc71964fffd6110c17d8b15117c2d70421b64db3e23107517c3eae4fbfd",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

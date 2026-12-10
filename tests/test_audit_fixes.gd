@@ -488,6 +488,7 @@ func test_k36_repeatable_reactive_event_fires_on_each_rise() -> void:
 # --- К28: снимки собираются при любом сочетании вариантов ----------------------
 
 func test_k28_every_variant_combination_builds() -> void:
+	TestKit.two_variants()
 	var vars: Dictionary = ArcData.variants()
 	var combos: Array[Dictionary] = [{}]
 	for n: Variant in vars:

@@ -590,6 +590,22 @@ func apply_dose(who: String, item: String, amount: int, noticed: bool) -> void:
 	Rules.apply(fx[outcome])
 
 
+## Исход дозы этой вещи у человека сейчас (по сумме доз): low / right / high / lethal, "" — не давали.
+## Читает бой: доза из мирной фазы доходит до боя (items.json → dose → combat).
+func dose_tier(who: String, item: String) -> String:
+	if not WorldState.npcs.has(who) or not _dose_effects.has(item):
+		return ""
+	var total: int = int((WorldState.npcs[who]["doses"] as Dictionary).get(item, 0))
+	if total <= 0:
+		return ""
+	var tol: Array = tolerance(who, item)
+	var outcome: String = "low"
+	for i: int in range(3):
+		if total >= int(tol[i]):
+			outcome = DOSE_OUTCOMES[i + 1]
+	return outcome
+
+
 ## Последствие drink_from:кто,предмет — поел или выпил из общего котла (бочки).
 func drink_from(who: String, vessel: String) -> void:
 	var d: Dictionary = WorldState.vessel_doses.get(vessel, {})

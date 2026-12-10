@@ -231,12 +231,12 @@ func _poison(s: int) -> void:
 func _after_step() -> void:
 	if LoopManager.has_pending_death():
 		LoopManager.resolve_death()
-	elif LoopManager.booted and (Head.dirty or LoopManager.save_requested
+	elif LoopManager.booted and not Replay.rewinding() and (Head.dirty or LoopManager.save_requested
 			or (WorldState.step % AUTOSAVE_EVERY_STEPS == 0 and WorldState.step != LoopManager.last_autosave_step)):
 		LoopManager.last_autosave_step = WorldState.step
 		LoopManager.save()
-	# Пассивный прогон и расчёт срыва интерфейсу не показываются.
-	if not SnapshotBuilder.building and not Development.simulating:
+	# Пассивный прогон, расчёт срыва и перемотка повтора к бою интерфейсу не показываются.
+	if not SnapshotBuilder.building and not Development.simulating and not Replay.rewinding():
 		ticked.emit()
 
 

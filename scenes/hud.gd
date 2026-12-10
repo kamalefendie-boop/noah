@@ -11,6 +11,8 @@ signal arc_choice(choice: String)
 signal notice(text: String)
 ## «Повторить путь»: игрок выбрал жизнь в списке смертей (номер записи с текущей точки).
 signal replay_life(rec: int)
+## «Повтор боя по ходам»: та же жизнь, сразу к бою (до него — перемотка без отрисовки).
+signal replay_fight(rec: int)
 
 const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
@@ -525,6 +527,16 @@ func _refresh_noah_page() -> void:
 				journal.visible = false
 				replay_life.emit(rec))
 			line.add_child(b)
+			if Replay.has_fight(rec):
+				var fb: Button = Button.new()
+				fb.text = "повтор боя"
+				fb.disabled = b.disabled
+				fb.tooltip_text = "Сразу к бою той жизни и дальше ход за ходом; клик или клавиша — дальше сам" \
+						if not fb.disabled else b.tooltip_text
+				fb.pressed.connect(func() -> void:
+					journal.visible = false
+					replay_fight.emit(rec))
+				line.add_child(fb)
 		_noah_box.add_child(line)
 
 

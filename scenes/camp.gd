@@ -51,6 +51,7 @@ func _ready() -> void:
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
 	_hud.replay_life.connect(_start_replay)
+	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
 	LoopManager.boot()
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
@@ -211,11 +212,35 @@ func _process(delta: float) -> void:
 		if _subtitle_left <= 0.0:
 			_subtitle.text = ""
 	_update_thoughts(delta)
+	_rewind()
 	if _replay_was and not Replay.active:
 		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
 	_replay_was = Replay.active
 	_update_player_view()
 	_update_look()
+
+
+## Сколько миллисекунд кадра отдавать перемотке повтора к бою.
+const REWIND_MS: int = 40
+
+
+## «Повтор боя по ходам»: до начала боя мир шагает без отрисовки (World не шлёт ticked и не пишет
+## сохранение), сколько успеет за кадр; бой начался — вид пересобирается, бой идёт на x5.
+func _rewind() -> void:
+	if not Replay.rewinding():
+		return
+	Clock.paused = true
+	var t0: int = Time.get_ticks_msec()
+	while Replay.rewinding() and Time.get_ticks_msec() - t0 < REWIND_MS:
+		if WorldState.step > Replay.fight_at:
+			Replay.stop("diverged")  # к шагу боя бой не начался — мир шёл иначе
+			break
+		World.step()
+	if not Replay.rewinding():
+		_rebuild_view()
+		_on_ticked()
+		if Replay.active:
+			_show_toast("Повтор боя: ход за ходом на ускорении. Клик или клавиша — дальше сам")
 
 
 ## Пока показывается ход остальных, Ной ждёт: клики и пробел в бою не принимаются.
@@ -504,7 +529,10 @@ func _update_player_view() -> void:
 	_edge_mark.visible = Development.on_edge()
 	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
-	_replay_hint.visible = Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal()
+	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
+	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
+			if fight_replay else "R — повторить прошлую жизнь отсюда"
+	_replay_hint.visible = fight_replay or (Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal())
 
 
 ## «второй день, к вечеру» — время словами, без часов.
@@ -655,9 +683,9 @@ func _maybe_stop_replay(event: InputEvent) -> void:
 			Replay.stop("player")
 
 
-func _start_replay(rec: int) -> void:
-	if Replay.start(rec):
-		_show_toast("Повтор прошлой жизни… (клик или клавиша — дальше сам)")
+func _start_replay(rec: int, to_fight: bool = false) -> void:
+	if Replay.start(rec, to_fight):
+		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
 	else:
 		_show_toast("Повторить можно только сразу после возврата, пока Ной ничего не сделал")
 
@@ -685,6 +713,11 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 				elif Combat.can_throw(str(uid), _hud.throw_item):
 					# Shift — точный бросок (объявляется до броска), ПКМ — пригвоздить.
 					_hud.throw_at(str(uid), "precise" if run and part == "body" else part)
+				return
+		# Подсвеченный предмет на поле рядом — сделать с ним (раздел 15; objects.json → combat_actions).
+		for fa: Dictionary in Combat.field_actions():
+			if fa["cell"] == cell and bool(fa["near"]) and part == "body":
+				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return

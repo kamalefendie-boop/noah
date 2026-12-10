@@ -52,14 +52,15 @@ static func is_default(chosen: Dictionary) -> bool:
 	return true
 
 
-## Проверка variants.json: у каждой переменной хотя бы два варианта, веса — по числу вариантов.
+## Проверка variants.json: у каждой переменной хотя бы один вариант (в демо — ровно один, ревью
+## избыточности B3), веса — по числу вариантов.
 static func check_data(errors: Array[String]) -> void:
 	var vars: Dictionary = ArcData.variants()
 	for n: Variant in vars:
 		var v: Dictionary = vars[n]
 		var options: Array = v.get("options", [])
-		if options.size() < 2:
-			errors.append("variants.json: у «%s» меньше двух вариантов" % n)
+		if options.is_empty():
+			errors.append("variants.json: у «%s» нет вариантов" % n)
 		var weights: Array = v.get("weights", [])
 		if not weights.is_empty() and weights.size() != options.size():
 			errors.append("variants.json: у «%s» весов не столько, сколько вариантов" % n)

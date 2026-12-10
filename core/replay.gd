@@ -14,6 +14,9 @@ static var _cmds: Array = []
 static var _fps: Dictionary = {}
 static var _i: int = 0
 static var _stop_at: int = 0
+## «Повтор боя по ходам» (раздел 15): шаг, на котором в записи начался бой, — до него мир
+## перематывается без отрисовки (camp.gd), дальше бой идёт на x5 ход за ходом; -1 — обычный повтор.
+static var fight_at: int = -1
 
 
 ## Можно начать: Ной в этой жизни ещё ничего не сделал (только смотрел), не в бою и не в разговоре.
@@ -38,14 +41,40 @@ static func lives_here() -> Array[int]:
 	return out
 
 
-## Начать повтор записи номер rec с текущей точки. Мир — снова снимок точки.
-static func start(rec: int) -> bool:
+## Шаг, на котором в записи начался последний бой с Ноем (первая команда хода Ноя после мирных),
+## или -1, если боя в той жизни не было.
+static func fight_step(r: Dictionary) -> int:
+	var cmds: Array = r.get("commands", [])
+	var at: int = -1
+	var in_fight: bool = false
+	for e: Variant in cmds:
+		var cmd: String = str((e as Array)[2])
+		var fight: bool = Combat.handles(cmd.get_slice(":", 0))
+		if fight and not in_fight:
+			at = int((e as Array)[0])
+		if not cmd.begins_with("look:"):
+			in_fight = fight
+	return at
+
+
+## Жизнь с этой точки, где был бой: можно сразу к нему.
+static func has_fight(rec: int) -> bool:
+	var recs: Array = Head.records_for(Head.current_point)
+	return rec >= 0 and rec < recs.size() and fight_step(recs[rec]) >= 0
+
+
+## Начать повтор записи номер rec с текущей точки. Мир — снова снимок точки. to_fight — сразу к бою:
+## до его начала мир перематывается без отрисовки, бой — на x5, любой клик или клавиша — дальше сам.
+static func start(rec: int, to_fight: bool = false) -> bool:
 	var recs: Array = Head.records_for(Head.current_point)
 	if not can_start() or rec < 0 or rec >= recs.size():
 		return false
 	var r: Dictionary = recs[rec]
 	_stop_at = _last_decision(r)
 	if _stop_at <= 0:
+		return false
+	fight_at = fight_step(r) if to_fight else -1
+	if to_fight and fight_at < 0:
 		return false
 	_cmds = r["commands"]
 	_fps = {}
@@ -89,7 +118,13 @@ static func stop(reason: String) -> void:
 	if not active:
 		return
 	active = false
+	fight_at = -1
 	stopped_reason = reason
+
+
+## Идёт перемотка к бою: повтор с fight_at, а бой ещё не начался.
+static func rewinding() -> bool:
+	return active and fight_at >= 0 and WorldState.combat.is_empty()
 
 
 static func reset() -> void:
@@ -99,6 +134,7 @@ static func reset() -> void:
 	_fps = {}
 	_i = 0
 	_stop_at = 0
+	fight_at = -1
 
 
 ## Номер последнего решения в записи: последняя команда, кроме взгляда и отладочной смерти

@@ -21,15 +21,15 @@
 			]
 		},
 		{
-			"id": "take_good_wine",
+			"id": "take_wine_horst",
 			"verb": "steal",
-			"label": "Стащить хорошее вино Хорста",
+			"label": "Стащить кувшин вина у Хорста",
 			"target": "zone:captain_tent",
 			"requires": [
-				"!item:good_wine"
+				"!item:wine_jug"
 			],
 			"effects": [
-				"item_give:good_wine"
+				"item_give:wine_jug"
 			],
 			"duration": 2,
 			"noise": 1,
@@ -64,38 +64,6 @@
 			"target": "zone:woodpile",
 			"requires": [
 				"variant:wine_cache==woodpile",
-				"!item:wine_jug"
-			],
-			"effects": [
-				"item_give:wine_jug"
-			],
-			"duration": 2,
-			"noise": 0,
-			"suspicious_to": []
-		},
-		{
-			"id": "take_cached_wine_forest_edge",
-			"verb": "steal",
-			"label": "Достать вино из чужого тайника",
-			"target": "zone:forest_edge",
-			"requires": [
-				"variant:wine_cache==forest_edge",
-				"!item:wine_jug"
-			],
-			"effects": [
-				"item_give:wine_jug"
-			],
-			"duration": 2,
-			"noise": 0,
-			"suspicious_to": []
-		},
-		{
-			"id": "take_cached_wine_ford",
-			"verb": "steal",
-			"label": "Достать вино из чужого тайника",
-			"target": "zone:ford",
-			"requires": [
-				"variant:wine_cache==ford",
 				"!item:wine_jug"
 			],
 			"effects": [

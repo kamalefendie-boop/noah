@@ -195,6 +195,26 @@ func test_morale_leader_and_half_out() -> void:
 	assert_eq(Combat.intent("mad"), "strike:noah", "бешеный не бежит")
 
 
+## Вожак (решено 10 декабря 2026): пока жив и свои его видят, сторона не бежит — самое большее
+## дрогнет; не видят — правило обычное.
+func test_live_leader_seen_by_his_side_holds_it_from_running() -> void:
+	_fight([_goblin("terror", [16, 18], 4, {"traits": ["fearsome"]}),
+			_merc("cap", [8, 17], 0, {"traits": ["leader"]}), _merc("m1", [8, 19], 0),
+			_merc("m2", [8, 21], 0), _merc("m3", [8, 23], 0)], Vector2i(9, 25), 0)
+	_u("m2")["out"] = "dead"
+	_u("m3")["out"] = "dead"
+	_u("m1")["dir"] = Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17))
+	_replan()
+	assert_eq(int(WorldState.combat["morale"]["camp"]), 1, "половина выбыла и страшный враг, но вожак жив и на виду — только дрогнули")
+	_u("m1")["dir"] = posmod(Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17)) + 4, 8)
+	_replan()
+	assert_eq(int(WorldState.combat["morale"]["camp"]), 2, "свои вожака не видят — бегут")
+	_u("m1")["dir"] = Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17))
+	_u("cap")["out"] = "dead"
+	_replan()
+	assert_eq(int(WorldState.combat["morale"]["camp"]), 2, "вожак выбыл — ступенью ниже, бегут")
+
+
 func test_idle_merc_protects_noah() -> void:
 	# Наёмник видит двоих: g целится в Ноя, g3 опаснее, но ни на кого не нацелен.
 	_fight([_goblin("g", [10, 18], 4), _goblin("g3", [14, 22], 0, {"power": 3}), _merc("merc", [8, 17], 0)],

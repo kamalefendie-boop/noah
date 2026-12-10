@@ -33,6 +33,7 @@ const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
 const COLOR_SMOKE: Color = Color(0.75, 0.75, 0.78, 0.55)
 const COLOR_OIL: Color = Color(0.12, 0.1, 0.05, 0.8)
+const COLOR_FIELD: Color = Color(0.85, 0.7, 0.25, 0.5)  # предмет на поле, с которым можно что-то сделать
 ## Показ хода остальных: на ускорении x5, а когда целятся в Ноя — как есть (x1).
 ## Секунды на событие: [обычно, когда целятся в Ноя].
 const PLAY_STEP: Array[float] = [0.075, 0.375]
@@ -221,8 +222,19 @@ func refresh() -> void:
 	if Combat.show_serial != _play_serial:
 		_start_play()
 	_update_units()
+	# Предметы на поле, с которыми Ной может что-то сделать (не больше трёх): пятно и подпись.
+	var field: Dictionary = {}
+	if Combat.is_noah_turn() and not is_playing():
+		for fa: Dictionary in Combat.field_actions():
+			field[fa["object"]] = fa
+			_add_patch(fa["cell"], COLOR_FIELD, 0.03)
 	for id: Variant in _objects:
 		var lbl: Label3D = _objects[id]
+		if field.has(id):
+			var fa: Dictionary = field[id]
+			lbl.visible = true
+			lbl.text = str(fa["label"]) if bool(fa["near"]) else "%s (подойти)" % fa["label"]
+			continue
 		lbl.visible = Hud.debug
 		lbl.text = "%s\n(%s)" % [Actions.object_labels.get(id, id), WorldState.objects.get(id, "")]
 

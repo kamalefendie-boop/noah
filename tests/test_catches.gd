@@ -318,30 +318,24 @@ func test_promise_then_pay_then_promise_again() -> void:
 	assert_true(Catches.offer_open())
 
 
-func test_yon_takes_only_good_wine() -> void:
+## Ревью избыточности B4: Йон берёт любое вино, как все.
+func test_yon_takes_any_wine() -> void:
 	Catches.interactive = true
 	WorldState.give_item("wine_jug")
 	_catch("yon")
 	var ids: Array[String] = []
 	for o: Dictionary in Catches.options():
 		ids.append(str(o["id"]))
-	assert_false(ids.has("give"), "простое вино Йону не годится")
+	assert_true(ids.has("give"), "простое вино Йону годится")
 	World.submit("bribe:refuse")
 	World.step()
-	assert_eq(int(WorldState.npcs["yon"]["catches"]), 2, "при обыске нашёл чужой кувшин — кража, ступень дальше")
+	assert_eq(int(WorldState.npcs["yon"]["catches"]), 2, "отказался — при обыске нашёл чужой кувшин: кража, ступень дальше")
 	assert_false(WorldState.has_item("wine_jug"), "кувшин отобрали")
-	WorldState.items["hands"] = ""
-	WorldState.give_item("good_wine")
-	_catch("yon")
-	ids.clear()
-	for o: Dictionary in Catches.options():
-		ids.append(str(o["id"]))
-	assert_true(ids.has("give"))
 
 
 func test_horst_sivy_shchuka_take_no_bribes() -> void:
 	Catches.interactive = true
-	WorldState.give_item("good_wine")
+	WorldState.give_item("wine_jug")
 	for code: String in ["horst", "sivy", "shchuka"]:
 		assert_false(Catches.takes_bribes(code), code)
 
@@ -354,33 +348,47 @@ func test_runs_and_snapshots_never_ask() -> void:
 
 # --- доносчицы ----------------------------------------------------------------------------
 
-func _snitch_seed(code: String, wanted: bool) -> int:
-	for s: int in range(200):
-		Head.playthrough_seed = s
-		if Catches.snitches_now(code) == wanted:
-			return s
-	return -1
+## Часть дня, когда доносчица (не) закладывает, — по её расписанию в данных (snitch.parts).
+func _snitch_part(code: String, wanted: bool) -> String:
+	var parts: Array = ArcData.npcs()[code]["snitch"]["parts"]
+	for p: String in Catches.DAY_PARTS:
+		if parts.has(p) == wanted:
+			return p
+	return ""
 
 
-func test_snitch_tells_on_noah_or_keeps_quiet_per_playthrough() -> void:
+## Шаг второго дня в середине части дня.
+func _step_in(part: String) -> int:
+	var hour: int = {"morning": 8, "noon": 14, "evening": 19, "night": 23, "deep_night": 3}[part]
+	return Clock.time_to_step(2, hour, 30)
+
+
+## В демо — по расписанию из данных, без броска по зерну прохождения (ревью избыточности B3).
+func test_snitch_tells_on_noah_by_her_schedule() -> void:
 	_noah_at("captain_tent")
 	assert_true(_watcher("lia"))
 	WorldState.npcs["yon"]["out"] = ""
-	var quiet: int = _snitch_seed("lia", false)
-	assert_ne(quiet, -1)
+	var quiet: String = _snitch_part("lia", false)
+	var tells: String = _snitch_part("lia", true)
+	assert_ne(quiet, "")
+	assert_ne(tells, "")
+	WorldState.step = _step_in(quiet)
+	for s: int in [1, 2, 3]:
+		Head.playthrough_seed = s
+		assert_false(Catches.snitches_now("lia"), "не её часть дня — молчит при любом зерне")
 	Perception.on_step(WorldState.step)
 	assert_eq(int(WorldState.npcs["yon"]["catches"]), 0, "промолчала")
 	assert_eq(int(WorldState.npcs["lia"]["catches"]), 0, "сама не ловит")
-	var tells: int = _snitch_seed("lia", true)
-	assert_ne(tells, -1)
-	assert_eq(Catches.snitches_now("lia"), Catches.snitches_now("lia"), "в этой части дня — всегда одинаково")
+	WorldState.step = _step_in(tells)
+	assert_true(Catches.snitches_now("lia"))
 	WorldState.npcs["lia"]["cooldown"] = 0
 	Perception.on_step(WorldState.step)
 	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1, "заложила — поимка за Йона")
 
 
 func test_a_bribed_snitch_keeps_quiet() -> void:
-	_snitch_seed("pia", true)
+	WorldState.step = _step_in(_snitch_part("pia", true))
+	assert_true(Catches.snitches_now("pia"))
 	_put("pia", Vector2i(20, 20), 0)
 	WorldState.noah_x = 21
 	WorldState.noah_y = 20

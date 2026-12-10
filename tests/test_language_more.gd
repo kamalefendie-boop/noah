@@ -73,6 +73,7 @@ func test_noah_state_conditions() -> void:
 
 
 func test_variant_condition_reads_head() -> void:
+	TestKit.two_variants()
 	Head.variants = {"watch_mood": "drunk"}
 	assert_true(World.check(_c(["variant:watch_mood==drunk"])))
 	Head.variants = {"watch_mood": "calm"}

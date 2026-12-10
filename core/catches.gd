@@ -5,7 +5,7 @@ class_name Catches
 ## угодно — петля (after_outcast). Сивый (own_rules) живёт по своей лесенке. Кто берёт вино
 ## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. У обещания срок —
 ## не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни не верит никто (ревью
-## наград R5). Лия и Пия не ловят, а могут заложить (snitch): бросок раз за прохождение на часть дня.
+## наград R5). Лия и Пия не ловят, а могут заложить (snitch): в демо — по расписанию частей дня.
 
 ## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
 ## там поимка сразу идёт по лесенке.
@@ -93,8 +93,12 @@ static func load_arc(errors: Array[String]) -> void:
 			var sn: Dictionary = nd["snitch"]
 			if not npcs.has(str(sn.get("to", ""))) or npcs.has(str(sn.get("to", ""))) and (npcs[str(sn["to"])] as Dictionary).has("snitch"):
 				errors.append("%s snitch.to — нужен человек, который ловит сам" % at)
-			if int(sn.get("chance", -1)) < 0 or int(sn.get("chance", -1)) > 100:
-				errors.append("%s snitch.chance — от 0 до 100" % at)
+			if sn.has("parts"):
+				for p: Variant in sn["parts"]:
+					if not DAY_PARTS.has(str(p)):
+						errors.append("%s snitch.parts — бывает %s" % [at, ", ".join(DAY_PARTS)])
+			elif int(sn.get("chance", -1)) < 0 or int(sn.get("chance", -1)) > 100:
+				errors.append("%s snitch — нужно parts (в какие части дня закладывает) или chance от 0 до 100" % at)
 
 
 # --- кто ловит --------------------------------------------------------------
@@ -114,10 +118,19 @@ static func is_snitch(code: String) -> bool:
 
 ## Заложит ли сейчас: подкупленный молчит; иначе бросок раз за прохождение на часть дня
 ## (в одном прохождении можно выучить, кто когда закладывает).
+## Части дня (Clock.day_part) — для расписания доносчиц.
+const DAY_PARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_night"]
+
+
+## Закладывает ли доносчица сейчас. В демо — по расписанию из данных (snitch.parts — в какие части
+## дня), без броска (ревью избыточности B3); chance — бросок раз за прохождение на часть дня
+## (после демо).
 static func snitches_now(code: String) -> bool:
 	if int(WorldState.npc_state(code, "bribed")) > 0:
 		return false
 	var sn: Dictionary = ArcData.npcs()[code]["snitch"]
+	if sn.has("parts"):
+		return (sn["parts"] as Array).has(Clock.day_part(WorldState.step))
 	var day: int = WorldState.step / Clock.STEPS_PER_DAY
 	var key: String = "%d:%s:%s:%d:%s" % [Head.playthrough_seed, ArcData.arc_id(), code, day, Clock.day_part(WorldState.step)]
 	return Variants._roll(key, 100) < int(sn.get("chance", 0))

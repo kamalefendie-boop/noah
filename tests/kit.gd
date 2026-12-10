@@ -16,6 +16,7 @@ static func reset(head_seed: int = 12345) -> void:
 	Snapshots.cache_dir = SNAPSHOT_CACHE
 	Snapshots.clear()
 	ArcData.arcs_override = []
+	ArcData.overlay = {}
 	ArcData.use_arc(ArcData.first_arc_id())
 	Clock.reset()
 	Catches.interactive = false
@@ -31,6 +32,22 @@ static func reset(head_seed: int = 12345) -> void:
 	WorldState.restore(Snapshots.for_point(first))
 	Recorder.start_life()
 	Knowledge.update_leads()
+
+
+## Варианты мира с несколькими вариантами (в демо у каждой переменной один, ревью избыточности B3):
+## подмена variants.json и события, которое читает вариант, — для тестов механизма (тест 14).
+static func two_variants() -> void:
+	var v: Dictionary = ArcData.load_json("variants.json")
+	v["variables"] = {
+		"watch_mood": {"options": ["calm", "drunk"], "weights": [2, 1]},
+		"wine_cache": {"options": ["woodpile", "forest_edge", "ford"], "same_snapshots": true},
+	}
+	var e: Dictionary = ArcData.load_json("events.json")
+	(e["events"] as Array).append({"id": "watch_setup", "at": "d1 21:00", "label": "Часовые с вечера (вариант, тест)",
+			"if": ["variant:watch_mood==drunk"], "then": ["state:sivy.drunk+1"]})
+	ArcData.overlay = {"variants.json": v, "events.json": e}
+	World.load_arc()
+	assert(World.data_errors.is_empty(), "two_variants: %s" % [World.data_errors])
 
 
 ## Начать жизнь в точке возврата (без смерти).

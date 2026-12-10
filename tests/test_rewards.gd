@@ -90,7 +90,7 @@ func test_debt_is_visible_as_a_thought_and_on_hover() -> void:
 
 func test_paid_in_time_can_promise_again() -> void:
 	_promise_to("yon")
-	WorldState.give_item("good_wine")
+	WorldState.give_item("wine_jug")
 	Catches.pay("yon")
 	assert_eq(int(WorldState.npc_state("yon", "debt")), 0)
 	assert_eq(int(WorldState.npcs["yon"]["debt_until"]), 0)

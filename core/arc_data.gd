@@ -99,8 +99,15 @@ static func _arc_index(id: String) -> int:
 	return -1
 
 
+## Подмена файлов арки для тестов механизмов, которых нет в данных демо (например, варианты мира с
+## двумя вариантами): rel_path -> разобранный JSON. clear_cache её не трогает; TestKit.reset чистит.
+static var overlay: Dictionary = {}
+
+
 ## Разобранный JSON из папки арки. Кэшируется; наружу отдаётся копия.
 static func load_json(rel_path: String) -> Variant:
+	if overlay.has(rel_path):
+		_cache[rel_path] = overlay[rel_path]
 	if not _cache.has(rel_path):
 		var path: String = dir() + rel_path
 		var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""

@@ -273,17 +273,6 @@
 			]
 		},
 		{
-			"id": "watch_setup",
-			"at": "d1 21:00",
-			"label": "Часовые с вечера (вариант мира, заглушка)",
-			"if": [
-				"variant:watch_mood==drunk"
-			],
-			"then": [
-				"state:sivy.drunk+1"
-			]
-		},
-		{
 			"id": "supper_portion",
 			"label": "Йон раздаёт ужин",
 			"then": [
