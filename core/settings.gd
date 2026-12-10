@@ -7,6 +7,9 @@ const PATH: String = "user://settings.json"
 ## «Медленная стрелка» в мини-игре броска и хватки: вдвое медленнее, ширина полосы та же
 ## (раздел 15, «Бросок ножа»; решено 10 декабря 2026). По умолчанию выключена.
 static var slow_needle: bool = false
+## Клавиша переключателя «точный бросок» (ревью избыточности B9: Shift — только бег). Имя клавиши,
+## как в OS.find_keycode_from_string; по умолчанию E.
+static var precise_key: String = "E"
 static var _loaded: bool = false
 
 
@@ -20,13 +23,14 @@ static func load_once() -> void:
 	var data: Variant = JSON.parse_string(text)
 	if data is Dictionary:
 		slow_needle = bool((data as Dictionary).get("slow_needle", false))
+		precise_key = str((data as Dictionary).get("precise_key", "E"))
 
 
 static func save() -> void:
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle}, "\t"))
+	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key}, "\t"))
 	f.close()
 
 
@@ -34,3 +38,10 @@ static func save() -> void:
 static func needle_speed() -> float:
 	load_once()
 	return 2.0 if slow_needle else 4.0
+
+
+## Клавиша точного броска (Key). Неизвестное имя — E.
+static func precise_keycode() -> Key:
+	load_once()
+	var k: Key = OS.find_keycode_from_string(precise_key)
+	return k if k != KEY_NONE else KEY_E

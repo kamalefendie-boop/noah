@@ -104,20 +104,31 @@ func edge_thought() -> String:
 	var w: Dictionary = ArcData.stress_data().get("last_warning", {})
 	return str(w.get("end" if Head.cracked else "breakdown", ""))
 
+## Стадия стресса — высшая достигнутая (ревью избыточности B6): начались кошмары — уже не уйдут,
+## даже если облегчение опустило стресс ниже их начала. Срыв и предел — по числу стресса.
 func stage() -> Dictionary:
-	var cur: Dictionary = {"id": "normal", "label": "норма"}
-	for s: Variant in stages:
-		if Head.stress >= int((s as Dictionary)["from"]):
-			cur = s
-	return cur
+	if stages.is_empty():
+		return {"id": "normal", "label": "норма"}
+	return stages[stage_index()]
 
 
 func stage_index() -> int:
+	return maxi(_stress_stage(), Head.top_stage)
+
+
+## Стадия по одному числу стресса (без памяти о высшей).
+func _stress_stage() -> int:
 	var idx: int = 0
 	for i: int in range(stages.size()):
 		if Head.stress >= int((stages[i] as Dictionary)["from"]):
 			idx = i
 	return idx
+
+
+## Запомнить достигнутую стадию (после смерти, когда стресс вырос).
+func note_stage() -> void:
+	if not simulating and not SnapshotBuilder.building:
+		Head.top_stage = stage_index()
 
 
 func _stage_index_of(id: String) -> int:
@@ -132,6 +143,7 @@ func _stage_index_of(id: String) -> int:
 func on_death(cause: String, gave_point: bool) -> void:
 	if simulating:
 		return
+	note_stage()
 	# Убийца из deaths.json — смертельная обида.
 	var killer: String = ArcData.death_killer(cause)
 	if killer != "":
@@ -158,15 +170,14 @@ func on_death(cause: String, gave_point: bool) -> void:
 # --- продвижение немного лечит -------------------------------------------
 
 ## Облегчение (раздел 5): важный факт, спасение, близость, пакость, большая месть — каждое один раз
-## за арку (key — «fact:код», «event:код», «closeness:кто»…). Стадии не откатываются: облегчение не
-## опускает стресс ниже начала текущей стадии. Облегчение, которое сняло бы ноль, отметку не тратит
-## (ревью наград R2). Вернёт, сколько сняло. Пассивный прогон снимков и расчёт срыва голову не трогают.
+## за арку (key — «fact:код», «event:код», «closeness:кто»…). Снимает целиком (не ниже нуля); стадия
+## при этом не откатывается — она высшая достигнутая (ревью избыточности B6; «пола» стадии и правила
+## «ноль не тратит отметку» больше нет). Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
+## срыва голову не трогают.
 func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
 		return 0
-	var got: int = relief_amount(kind, divisor)
-	if got <= 0:
-		return 0
+	var got: int = mini(Head.stress, int(relief.get(kind, 0)) / maxi(1, divisor))
 	Head.relieved.append(key)
 	Head.stress -= got
 	Head.dirty = true
@@ -174,42 +185,25 @@ func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	return got
 
 
-## Сколько облегчение этого вида сняло бы сейчас, с «полом» стадии (только расчёт).
-func relief_amount(kind: String, divisor: int = 1) -> int:
-	var nominal: int = int(relief.get(kind, 0)) / maxi(1, divisor)
-	return Head.stress - maxi(stage_floor(), Head.stress - nominal)
-
-
-## Мысль Ноя на кнопке облегчения (ревью наград R2, R6; только показ, читает Head):
-## близость и пакость — по тому, сколько снимет сейчас («Пока держусь. Не сейчас» / «Станет чуть
-## легче» / «Мне это нужно»), с этим человеком уже было — «Уже не греет»; большая месть — всегда
-## «После этого теплее уже не будет». Тексты — stress.json → relief_thoughts. Нет облегчения — "".
+## Мысль Ноя на кнопке облегчения (ревью наград R2, R6; ревью избыточности B6; только показ):
+## близость и пакость — «Мне это нужно» (need); с этим человеком уже было или после большой мести —
+## «Уже не греет» (spent); близость со шрамом «Онемевший» — «Уже не так греет» (numb); большая
+## месть — всегда «После этого теплее уже не будет» (revenge). Тексты — stress.json → relief_thoughts.
+## Нет облегчения — "".
 func relief_thought(kind: String, who: String) -> String:
 	var t: Dictionary = ArcData.stress_data().get("relief_thoughts", {})
-	var divisor: int = 1
 	match kind:
 		"revenge":
 			return str(t.get("revenge", "")) if has_grudge(who, "mortal") else ""
 		"closeness":
 			if Head.avenged or has_scar("cold_hands") or Head.relieved.has("closeness:" + who):
 				return str(t.get("spent", ""))
-			divisor = 2 if has_scar("numb") else 1
+			return str(t.get("numb" if has_scar("numb") else "need", ""))
 		"spite":
 			if not has_grudge(who, "petty"):
 				return ""
-			if Head.relieved.has("spite:" + who):
-				return str(t.get("spent", ""))
-		_:
-			return ""
-	var got: int = relief_amount(kind, divisor)
-	if got <= 0:
-		return str(t.get("none", ""))
-	return str(t.get("all" if got >= int(relief.get(kind, 0)) / divisor else "some", ""))
-
-
-## С какого стресса начинается текущая стадия.
-func stage_floor() -> int:
-	return int((stages[stage_index()] as Dictionary)["from"]) if not stages.is_empty() else 0
+			return str(t.get("spent" if Head.relieved.has("spite:" + who) else "need", ""))
+	return ""
 
 
 # --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------

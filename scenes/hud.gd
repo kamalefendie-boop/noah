@@ -71,6 +71,12 @@ var minigame_label: Label
 var minigame_lethal: ColorRect
 ## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
 var throw_item: String = "knife"
+## Переключатель «точный бросок» (ревью избыточности B9): объявляется до броска, после броска
+## снимается. Клавиша — Settings.precise_key (по умолчанию E), кнопка — над нижней полоской.
+var precise: bool = false
+var _precise_btn: Button
+## «Пригвоздить» (ПКМ) в интерфейсе демо скрыт (B9); код боя не тронут.
+const PIN_IN_DEMO: bool = false
 var _mg_part: String = "body"
 var _mg_zone: float = 0.0
 var _mg_t: float = 0.0
@@ -106,6 +112,22 @@ func _ready() -> void:
 	inventory.offset_top = -40
 	inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(inventory)
+	_precise_btn = Button.new()
+	_precise_btn.toggle_mode = true
+	_precise_btn.anchor_left = 0.5
+	_precise_btn.anchor_right = 0.5
+	_precise_btn.anchor_top = 1.0
+	_precise_btn.anchor_bottom = 1.0
+	_precise_btn.offset_left = -70
+	_precise_btn.offset_right = 70
+	_precise_btn.offset_top = -76
+	_precise_btn.offset_bottom = -46
+	_precise_btn.focus_mode = Control.FOCUS_NONE
+	_precise_btn.visible = false
+	_precise_btn.toggled.connect(func(on: bool) -> void:
+		precise = on
+		_refresh_inventory())
+	add_child(_precise_btn)
 
 	combat_bar = _label(18)
 	combat_bar.anchor_left = 0.5
@@ -386,7 +408,15 @@ func _refresh_inventory() -> void:
 		if not can.has(throw_item):
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
-			modes.append("бросать: %s (Q)" % ("нож" if throw_item == "knife" else ArcData.item_name(throw_item)))
+			modes.append("бросать: %s (Q)%s" % ["нож" if throw_item == "knife" else ArcData.item_name(throw_item),
+					" — точно" if precise and throw_item == "knife" else ""])
+	# Переключатель точного броска — только для ножа и только в ход Ноя.
+	var show_precise: bool = Combat.is_noah_turn() and throw_item == "knife" and Combat.throwables().has("knife")
+	if not show_precise and precise:
+		precise = false
+	_precise_btn.visible = show_precise
+	_precise_btn.set_pressed_no_signal(precise)
+	_precise_btn.text = "Точно (%s)" % Settings.precise_key
 	# Голод и сон — два значка рядом с ранами.
 	var body: Array[String] = []
 	for icon: String in [Body.hunger_icon(), Body.sleep_icon()]:
@@ -999,6 +1029,7 @@ func _refresh_combat() -> void:
 ## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
 func throw_at(uid: String, part: String) -> void:
 	var item: String = throw_item
+	precise = false  # объявлен на этот бросок
 	if item != "knife":
 		command.emit("cthrow:%s,body,auto,%s" % [uid, item])
 		return
@@ -1011,6 +1042,13 @@ func throw_at(uid: String, part: String) -> void:
 	_mg_part = part
 	LoopManager.open_strip("cthrow:%s,%s,miss" % [uid, part])
 	_show_band(zone)
+
+
+## Переключить точный бросок (клавиша Settings.precise_key).
+func toggle_precise() -> void:
+	if Combat.is_noah_turn() and throw_item == "knife":
+		precise = not precise
+		_refresh_inventory()
 
 
 ## Следующая вещь для броска (Q).

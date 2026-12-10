@@ -129,7 +129,10 @@ func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
 			all_twice = all_twice and int(counts.get(str(p["id"]), 0)) >= 2
 		if all_twice:
 			good += 1
-	assert_gte(good, 800, "каждая точка хотя бы дважды у %d из 1000" % good)
+	var problems: Array[String] = []
+	if good < 800:
+		problems.append("каждая точка хотя бы дважды только у %d из 1000" % good)
+	TestKit.fill_check(self, problems, "тест 11: тысяча зёрен")
 
 
 func test_nearer_one_is_equal_chances() -> void:

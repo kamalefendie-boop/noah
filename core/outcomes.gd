@@ -12,6 +12,9 @@ const GIFT_VERSION: int = 1
 var gift_path: String = DEFAULT_GIFT_PATH
 ## Каталог текущей арки: код -> {title, text, hidden}.
 var catalog: Dictionary = {}
+## Вид исхода (ревью избыточности B11): "" — спасение (без катастрофы), retreat — исход-отступление
+## (дешёвый плохой, но свой), catastrophe — кризис случился. Читает тест 4 (Paths.audit).
+const KINDS: Array[String] = ["", "retreat", "catastrophe"]
 ## Эпилог: [{if: [условия], text, outcomes: [коды]}]; outcomes пустой — строка для любого исхода.
 var _epilogue: Array[Dictionary] = []
 var _carry: Array[String] = []
@@ -28,8 +31,11 @@ func load_arc(errors: Array[String]) -> void:
 		var o: Dictionary = src[id]
 		if str(o.get("title", "")).is_empty():
 			errors.append("outcomes.json: у исхода «%s» нет title" % id)
+		var kind: String = str(o.get("kind", ""))
+		if not KINDS.has(kind):
+			errors.append("outcomes.json: у исхода «%s» kind бывает retreat, catastrophe или пусто (спасение)" % id)
 		catalog[str(id)] = {"title": str(o.get("title", id)), "text": str(o.get("text", "")),
-				"hidden": bool(o.get("hidden", false))}
+				"hidden": bool(o.get("hidden", false)), "kind": kind}
 	_epilogue = []
 	var i: int = 0
 	for e: Variant in ArcData.epilogue():

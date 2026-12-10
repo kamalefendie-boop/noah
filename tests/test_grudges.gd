@@ -51,11 +51,14 @@ func test_murder_without_a_mortal_grudge_is_just_murder() -> void:
 	assert_false(Head.avenged)
 
 
-func test_relief_never_drops_below_the_stage() -> void:
+## B6: облегчение снимает целиком, стадия — высшая достигнутая.
+func test_relief_is_whole_but_the_stage_stays() -> void:
 	Head.grudges = {"sivy": ["mortal"]}
 	Head.stress = _stage_from("nightmares") + 1
+	Development.note_stage()
 	Development.on_kill("sivy")
-	assert_eq(Head.stress, _stage_from("nightmares"), "кошмары уже не уйдут")
+	assert_eq(Head.stress, maxi(0, _stage_from("nightmares") + 1 - _r("revenge")), "снято целиком")
+	assert_eq(str(Development.stage()["id"]), "nightmares", "кошмары уже не уйдут")
 
 
 func test_spite_needs_a_petty_grudge_and_works_once_per_person() -> void:

@@ -1,6 +1,6 @@
 extends GutTest
-## Ревью наград (10 декабря 2026): облегчение, которое сняло бы ноль, отметку не тратит, мысль Ноя на
-## кнопке облегчения и реакция после (R2, R6); у обещания вина срок, кредитор приходит сам, трепачу
+## Ревью наград (10 декабря 2026): мысль Ноя на кнопке облегчения и реакция после (R2, R6; с ревью
+## избыточности B6 — облегчение снимает целиком, стадия высшая достигнутая, мыслей три); у обещания вина срок, кредитор приходит сам, трепачу
 ## не верят, в бою бережёт только кредитор, пока срок не вышел (R5).
 
 
@@ -14,26 +14,43 @@ func _thoughts() -> Dictionary:
 
 # --- облегчение ---------------------------------------------------------------------
 
-func test_empty_relief_does_not_spend_the_mark() -> void:
-	Head.stress = 10  # ровно начало «кошмаров»: снимать некуда
+## B6: шрам остаётся, даже если стало легче — облегчение снимает целиком, стадия не откатывается.
+func test_relief_is_whole_and_the_stage_stays() -> void:
+	var full: int = int(Development.relief["closeness"])
+	Head.stress = 10  # ровно начало «кошмаров»
+	Development.note_stage()
 	Development.closeness("shchuka")
-	assert_eq(Head.stress, 10)
-	assert_false(Head.relieved.has("closeness:shchuka"), "сняло бы ноль — отметка цела")
-	Head.stress = 12
-	Development.closeness("shchuka")
-	assert_eq(Head.stress, 10, "теперь сняло до пола стадии")
+	assert_eq(Head.stress, 10 - full, "ниже начала стадии — можно")
 	assert_true(Head.relieved.has("closeness:shchuka"))
+	assert_eq(str(Development.stage()["id"]), "nightmares", "кошмары уже не уйдут")
+	Head.stress = 0
+	Development.closeness("hilda")
+	assert_true(Head.relieved.has("closeness:hilda"), "снимать нечего — отметка всё равно потрачена")
+
+
+func test_highest_stage_is_remembered_after_death_and_in_the_save() -> void:
+	Head.stress = 9
+	TestKit.die("debug")
+	assert_gte(Head.stress, 10)
+	assert_eq(str(Development.stage()["id"]), "nightmares")
+	Development.closeness("shchuka")
+	assert_lt(Head.stress, 10, "облегчение опустило стресс ниже начала стадии")
+	assert_eq(str(Development.stage()["id"]), "nightmares", "а кошмары остались")
+	LoopManager.save()
+	Head.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	assert_eq(str(Development.stage()["id"]), "nightmares", "высшая стадия — в сохранении")
 
 
 func test_thought_on_the_closeness_button() -> void:
 	var t: Dictionary = _thoughts()
-	var full: int = int(Development.relief["closeness"])
 	Head.stress = 10
-	assert_eq(Actions.thought("sit_with_shchuka"), str(t["none"]), "на полу стадии")
-	Head.stress = 11
-	assert_eq(Actions.thought("sit_with_shchuka"), str(t["some"]) if full > 1 else str(t["all"]))
-	Head.stress = 10 + full
-	assert_eq(Actions.thought("sit_with_shchuka"), str(t["all"]))
+	assert_eq(Actions.thought("sit_with_shchuka"), str(t["need"]))
+	Head.stress = 0
+	assert_eq(Actions.thought("sit_with_shchuka"), str(t["need"]), "одна мысль, сколько бы ни сняло")
+	Head.scars.append("numb")
+	assert_eq(Actions.thought("sit_with_shchuka"), str(t["numb"]), "«Онемевший» — уже не так греет")
+	Head.scars.erase("numb")
 	watch_signals(Development)
 	Development.closeness("shchuka")
 	assert_signal_emitted(Development, "relieved_now", "после — реакция Ноя")
@@ -51,7 +68,7 @@ func test_spite_needs_a_petty_grudge() -> void:
 	assert_eq(Actions.thought("spite_yon_porridge"), "")
 	Development.add_grudge("yon", "petty")
 	Head.stress = 3
-	assert_eq(Actions.thought("spite_yon_porridge"), str(_thoughts()["all"]))
+	assert_eq(Actions.thought("spite_yon_porridge"), str(_thoughts()["need"]))
 
 
 # --- обещание вина -------------------------------------------------------------------

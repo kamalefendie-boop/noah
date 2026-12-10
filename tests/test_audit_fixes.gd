@@ -90,6 +90,33 @@ func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 	assert_eq(str(Head.deaths[-1]["cause"]), "goblin_blade")
 
 
+## Ревью избыточности B9: за поворот головы удара вне очереди нет; в конце хода взгляд — к телу.
+func test_b9_looking_away_from_a_holder_is_not_punished() -> void:
+	Head.life = 3
+	Head.unlock_verbs()
+	_all_gone()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 9
+	WorldState.noah_y = 18
+	WorldState.noah_heading = 0
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
+			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": [g],
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
+	var deaths: int = Head.deaths.size()
+	World.submit("look:4")  # голова от гоблина — сколько позволяет шея
+	World.step()
+	assert_ne(WorldState.noah_dir, 0, "голова повернулась")
+	assert_eq(WorldState.noah_heading, 0, "тело — нет")
+	assert_eq(Head.deaths.size(), deaths, "за взгляд удара нет")
+	assert_eq(int(WorldState.noah_wounds), 0)
+	World.submit("cend")
+	World.step()
+	assert_eq(WorldState.noah_dir, WorldState.noah_heading, "в конце хода взгляд вернулся к телу")
+
+
 # --- К2, К3: сон ---------------------------------------------------------------
 
 func test_k2_mouse_does_not_wake_noah() -> void:

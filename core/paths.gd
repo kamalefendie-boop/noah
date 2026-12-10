@@ -180,9 +180,14 @@ static func _prepare_head(path: Dictionary) -> void:
 
 
 ## Правило наполнения по всем путям: [строки с нарушениями]. Пусто — всё в порядке.
+## Тест 4 (ревью избыточности B11): (а) у каждого исхода два пути с несводимыми ключами — из любых
+## точек; (б) из каждой точки возврата — путь к спасению (исход без пометки kind) и путь к
+## исходу-отступлению (kind: retreat). Раньше требовался путь из каждой точки к каждому исходу.
 static func audit(paths: Array[Dictionary]) -> Array[String]:
 	var problems: Array[String] = []
+	var has_retreat: bool = false
 	for outcome: Variant in Outcomes.catalog:
+		has_retreat = has_retreat or _kind(str(outcome)) == "retreat"
 		var mine: Array[Dictionary] = []
 		for p: Dictionary in paths:
 			if p.get("outcome", "") == outcome:
@@ -191,14 +196,26 @@ static func audit(paths: Array[Dictionary]) -> Array[String]:
 			problems.append("исход «%s»: путей %d, нужно минимум два" % [outcome, mine.size()])
 		elif not _has_irreducible_pair(mine):
 			problems.append("исход «%s»: все пути держатся на одних и тех же ключах" % outcome)
-		for pt: Dictionary in ArcData.return_points():
-			var covered: bool = false
-			for p: Dictionary in mine:
-				if p["from"] == pt["id"]:
-					covered = true
-			if not covered:
-				problems.append("исход «%s»: нет пути из точки «%s»" % [outcome, pt["id"]])
+	if not has_retreat:
+		problems.append("нет исхода-отступления (outcomes.json → kind: retreat)")
+	for pt: Dictionary in ArcData.return_points():
+		var rescue: bool = false
+		var retreat: bool = false
+		for p: Dictionary in paths:
+			if p["from"] != pt["id"]:
+				continue
+			var k: String = _kind(str(p.get("outcome", "")))
+			rescue = rescue or k == ""
+			retreat = retreat or k == "retreat"
+		if not rescue:
+			problems.append("из точки «%s» нет пути к спасению" % pt["id"])
+		if has_retreat and not retreat:
+			problems.append("из точки «%s» нет пути к исходу-отступлению" % pt["id"])
 	return problems
+
+
+static func _kind(outcome: String) -> String:
+	return str((Outcomes.catalog.get(outcome, {}) as Dictionary).get("kind", ""))
 
 
 ## Есть ли два пути, ни один набор ключей которых не содержит другой.

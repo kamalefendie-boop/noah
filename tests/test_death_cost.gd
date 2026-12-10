@@ -37,7 +37,7 @@ func test_death_cost_table() -> void:
 func test_important_fact_relieves_once_per_arc() -> void:
 	assert_true(ArcData.fact_important("dogs_bark_at_night"), "заглушка: важный факт")
 	var r: int = int(ArcData.stress_data()["relief"]["important_fact"])
-	Head.stress = 8  # внутри стадии: облегчение не опускает ниже её начала
+	Head.stress = 8
 	Knowledge.learn("dogs_bark_at_night")
 	assert_eq(Head.stress, 8 - r)
 	assert_true(Head.relieved.has("fact:dogs_bark_at_night"))
@@ -58,7 +58,7 @@ func test_rescue_event_relieves_once_per_arc() -> void:
 	assert_ne(id, "")
 	Timeline.events[id]["rescue"] = true
 	var r: int = int(ArcData.stress_data()["relief"]["rescue"])
-	Head.stress = 8  # внутри стадии: облегчение не опускает ниже её начала
+	Head.stress = 8
 	Timeline.fire(id)
 	assert_eq(Head.stress, 8 - r)
 	Timeline.fire(id)
@@ -79,7 +79,7 @@ func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
 
 
 func test_relief_marks_survive_save() -> void:
-	Head.stress = 3  # есть что снимать: пустое облегчение отметку не тратит
+	Head.stress = 3
 	Knowledge.learn("dogs_bark_at_night")
 	LoopManager.save()
 	Head.reset()

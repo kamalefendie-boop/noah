@@ -47,6 +47,7 @@ func test_loop_does_not_leak() -> void:
 		"heavy": false, "fresh": false, "stale": false, "rec": 0,
 	})
 	expected["stress"] = 1
+	expected["top_stage"] = 0  # смерть запомнила достигнутую стадию (ревью избыточности B6)
 	expected["skill_points"] = 0  # новая причина, но ничего не узнал — без очка (тест 17)
 	expected["life"] = 2
 	expected["total_lives"] = 2

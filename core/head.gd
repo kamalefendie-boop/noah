@@ -26,6 +26,10 @@ var grudges: Dictionary = {}
 var cruelty: int = 0
 ## Была большая месть: после неё близость больше не снимает стресс.
 var avenged: bool = false
+## Высшая достигнутая стадия стресса (индекс в stress.json → stages; ревью избыточности B6): шрам
+## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
+## (старое сохранение: берётся по стрессу).
+var top_stage: int = -1
 ## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
 ## их можно выполнить на автомате (раздел 10, «Автопоручение»).
 var errands_done: Array[String] = []
@@ -111,6 +115,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	grudges = {}
 	cruelty = 0
 	avenged = false
+	top_stage = -1
 	skill_points = 0
 	life = 1
 	current_point = first_point
@@ -270,6 +275,7 @@ func to_dict() -> Dictionary:
 		"grudges": grudges.duplicate(true),
 		"cruelty": cruelty,
 		"avenged": avenged,
+		"top_stage": top_stage,
 		"skill_points": skill_points,
 		"life": life,
 		"current_point": current_point,
@@ -347,6 +353,7 @@ func from_dict(d: Dictionary) -> void:
 		grudges[str(key)] = kinds
 	cruelty = int(d.get("cruelty", 0))
 	avenged = bool(d.get("avenged", false))
+	top_stage = int(d.get("top_stage", -1))
 	skill_points = int(d.get("skill_points", 0))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))

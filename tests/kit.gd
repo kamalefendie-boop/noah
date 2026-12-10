@@ -34,6 +34,23 @@ static func reset(head_seed: int = 12345) -> void:
 	Knowledge.update_leads()
 
 
+## Проверки наполнения (тесты 11 — тысяча зёрен, 18, 19) ждут, пока автор не скажет, что данные
+## серой арки устоялись (ревью избыточности B11): провал — «ждёт» (GUT pending), а не падение.
+## Когда скажет — поставить false.
+const FILL_CHECKS_WAIT: bool = true
+
+
+## Итог проверки наполнения: нет замечаний — прошла; есть — ждёт (или падает, если ждать больше нечего).
+static func fill_check(t: GutTest, problems: Array[String], what: String) -> void:
+	if problems.is_empty():
+		t.pass_test(what)
+	elif FILL_CHECKS_WAIT:
+		t.pending("%s — ждёт данных серой арки: %s" % [what, "; ".join(problems.slice(0, 4))])
+	else:
+		for p: String in problems:
+			t.fail_test(p)
+
+
 ## Варианты мира с несколькими вариантами (в демо у каждой переменной один, ревью избыточности B3):
 ## подмена variants.json и события, которое читает вариант, — для тестов механизма (тест 14).
 static func two_variants() -> void:

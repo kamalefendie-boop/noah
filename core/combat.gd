@@ -1670,8 +1670,7 @@ func command(verb: String, arg: String, s: int) -> void:
 		"cface":
 			# Повернуться всем телом в свой ход: через _turn, со всеми ударами вне очереди за спину.
 			if is_noah_turn() and arg.is_valid_int() and _active(WorldState.combat, NOAH):
-				WorldState.noah_heading = posmod(arg.to_int(), 8)
-				_turn(WorldState.combat, NOAH, WorldState.noah_heading)
+				_turn(WorldState.combat, NOAH, posmod(arg.to_int(), 8))
 		"chide":
 			_noah_hide()
 		"cfree":
@@ -1687,12 +1686,13 @@ func command(verb: String, arg: String, s: int) -> void:
 
 ## Поворот головы в бою (команда look в свой ход): без траты действия, конус идёт за взглядом,
 ## но голова не поворачивается дальше HEAD_TURN шагов (по 45°) от тела — назад не посмотреть
-## (решено автором 10 декабря 2026). Тело — WorldState.noah_heading (последний шаг или cface).
-## Тот, кто держит Ноя и оказался за спиной взгляда, бьёт вне очереди, как при повороте тела.
+## (решено автором 10 декабря 2026). Тело — WorldState.noah_heading (шаг, удар, бросок или cface).
+## За поворот головы удара вне очереди нет; в конце хода Ноя взгляд возвращается к телу (ревью
+## избыточности B9).
 func look(dir: int) -> void:
 	if not is_noah_turn() or not _active(WorldState.combat, NOAH):
 		return
-	_turn(WorldState.combat, NOAH, head_dir(dir))
+	WorldState.noah_dir = head_dir(dir)
 
 
 ## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
@@ -2196,8 +2196,13 @@ func _provoke(c: Dictionary, mover: String) -> void:
 
 
 ## Поворот: кто держит бойца и оказывается у него за спиной, бьёт вне очереди (уже в спину).
+## Поворот всем телом (у Ноя — и голова к телу). Кто держит поворачивающегося под ударом и оказался
+## у него за спиной, бьёт вне очереди. Голова Ноя в свой ход (look) сюда не ходит: за взгляд удара нет
+## (ревью избыточности B9).
 func _turn(c: Dictionary, id: String, dir: int) -> void:
-	var old: int = _dir(c, id)
+	var old: int = WorldState.noah_heading if id == NOAH else _dir(c, id)
+	if id == NOAH:
+		WorldState.noah_dir = old  # сначала голова к телу: спина — по телу
 	if dir == old:
 		return
 	var me: Vector2i = _pos(c, id)
@@ -2208,6 +2213,7 @@ func _turn(c: Dictionary, id: String, dir: int) -> void:
 			behind.append(a)
 	if id == NOAH:
 		WorldState.noah_dir = dir
+		WorldState.noah_heading = dir
 	else:
 		c["units"][id]["dir"] = dir
 		_show({"k": "turn", "who": id, "dir": dir})
@@ -2329,6 +2335,7 @@ func _would_wound(c: Dictionary, a: String, t: String) -> int:
 
 func _end_noah_turn(s: int) -> void:
 	var c: Dictionary = WorldState.combat
+	WorldState.noah_dir = WorldState.noah_heading  # взгляд возвращается к телу (B9)
 	if _check_end(c):
 		return
 	c["phase"] = "others"

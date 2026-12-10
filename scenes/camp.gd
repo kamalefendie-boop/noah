@@ -590,7 +590,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif not _hud.is_modal():
 					_click(mb.position, mb.shift_pressed, "body")
 			MOUSE_BUTTON_RIGHT:
-				if not _hud.is_modal():
+				# «Пригвоздить» в демо скрыт (Hud.PIN_IN_DEMO, ревью B9): ПКМ свободна.
+				if Hud.PIN_IN_DEMO and not _hud.is_modal():
 					_click(mb.position, false, "leg")
 			MOUSE_BUTTON_WHEEL_UP:
 				_zoom = maxf(ZOOM_MIN, _zoom - 1.5)
@@ -604,6 +605,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if key.keycode == KEY_ENTER:
 				_hud.clear_game_over()
 				LoopManager.new_game_fresh_seed()
+			return
+		if key.keycode == Settings.precise_keycode() and not WorldState.combat.is_empty():
+			_hud.toggle_precise()
 			return
 		match key.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4:
@@ -714,8 +718,8 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 				if part == "body" and Combat.can_stab(str(uid)):
 					_submit("cstab:" + str(uid))
 				elif Combat.can_throw(str(uid), _hud.throw_item):
-					# Shift — точный бросок (объявляется до броска), ПКМ — пригвоздить.
-					_hud.throw_at(str(uid), "precise" if run and part == "body" else part)
+					# Точный — переключатель в полоске (клавиша E), а не Shift: Shift — только бег (B9).
+					_hud.throw_at(str(uid), "precise" if _hud.precise and part == "body" else part)
 				return
 		# Подсвеченный предмет на поле рядом — сделать с ним (раздел 15; objects.json → combat_actions).
 		for fa: Dictionary in Combat.field_actions():
