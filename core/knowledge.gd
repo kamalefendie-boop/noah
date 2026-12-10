@@ -4,21 +4,29 @@ extends Node
 
 ## Для интерфейса: Ной узнал новый факт.
 signal fact_learned(id: String)
+## Для интерфейса: Ной сам догадался (строка мысли).
+signal guessed(id: String, thought: String)
+## Для интерфейса: догадка проверилась — обвёл (confirmed) или зачеркнул; строка мысли.
+signal guess_checked(id: String, confirmed: bool, thought: String)
+## Для интерфейса: в журнал легла новая цепочка (или известная стала длиннее).
+signal chain_found(text: String)
 
 const CATEGORIES: Array[String] = ["fact", "secret", "routine", "word", "guess"]
 const MAX_LEADS_SHOWN: int = 3
 
 ## Зацепки: [{id, text, opens, closes}] в порядке файла.
 var leads: Array[Dictionary] = []
-## Догадки: «a|b» (коды по алфавиту) -> {id, text, true}.
-var deductions: Dictionary = {}
+## Догадки (раздел 8): [{id, from, text, thought, true, confirms, refutes}] в порядке файла.
+## Как только все факты from есть в голове, Ной догадывается сам; confirms / refutes — факты,
+## которые догадку подтверждают или опровергают (обвёл или зачеркнул).
+var deductions: Array[Dictionary] = []
 ## Пассивные источники: [[шаг, факт]] — что пассивный Ной застаёт сам (алиби в снимках).
 var passive_sources: Array = []
 
 
 func load_arc(errors: Array[String]) -> void:
 	leads = []
-	deductions = {}
+	deductions = []
 	passive_sources = []
 	var seen: Dictionary = {}
 	for f: Variant in ArcData.facts():
@@ -39,11 +47,34 @@ func load_arc(errors: Array[String]) -> void:
 				passive_sources.append([at, id])
 	for d: Variant in ArcData.deductions():
 		var dd: Dictionary = d
-		var from: Array = dd.get("from", [])
-		if from.size() != 2 or not seen.has(str(from[0])) or not seen.has(str(from[1])):
-			errors.append("deductions.json: %s — from должен быть из двух известных фактов" % dd.get("id", ""))
+		var did: String = str(dd.get("id", ""))
+		var where: String = "deductions.json: %s" % did
+		if did.is_empty() or seen.has(did):
+			errors.append("%s — у догадки пустой код или он совпадает с фактом" % where)
 			continue
-		deductions[_pair(str(from[0]), str(from[1]))] = {"id": str(dd["id"]), "text": str(dd.get("text", "")), "true": bool(dd.get("true", false))}
+		var lists: Dictionary = {}
+		var bad: bool = false
+		for key: String in ["from", "confirms", "refutes"]:
+			var list: Array[String] = []
+			# Опираться можно на факты и на догадки выше по файлу.
+			for f: Variant in dd.get(key, []):
+				if not seen.has(str(f)) or str(f) == did:
+					errors.append("%s — %s: нет факта «%s»" % [where, key, f])
+					bad = true
+				list.append(str(f))
+			lists[key] = list
+		if (lists["from"] as Array).size() < 2:
+			errors.append("%s — from: нужно хотя бы два факта" % where)
+			bad = true
+		if bad:
+			continue
+		seen[did] = true
+		var text: String = str(dd.get("text", ""))
+		deductions.append({"id": did, "from": lists["from"], "text": text, "true": bool(dd.get("true", false)),
+				"thought": str(dd.get("thought", "Погоди… " + text)),
+				"confirms": lists["confirms"], "refutes": lists["refutes"],
+				"confirmed_thought": str(dd.get("confirmed_thought", "Так и есть.")),
+				"refuted_thought": str(dd.get("refuted_thought", "Нет. Не так это было."))})
 	# Непонятные смерти: одна-две на арку, у каждой — зацепка-вопрос (opens_on «death:причина»).
 	var unclear: Array[String] = []
 	for cause: Variant in ArcData.death_causes():
@@ -69,10 +100,6 @@ func load_arc(errors: Array[String]) -> void:
 		})
 
 
-static func _pair(a: String, b: String) -> String:
-	return a + "|" + b if a < b else b + "|" + a
-
-
 ## Узнать факт: в мир (эта жизнь) и в голову (навсегда). В момент смерти — ничего:
 ## знание приходит только из жизни до неё (раздел 5, «Смерть», п. 4).
 func learn(id: String) -> void:
@@ -80,6 +107,7 @@ func learn(id: String) -> void:
 		return
 	if not WorldState.learned.has(id):
 		WorldState.learned.append(id)
+	_count_life(id)
 	if Head.facts.has(id):
 		return
 	Head.facts.append(id)
@@ -88,6 +116,64 @@ func learn(id: String) -> void:
 		Development.relieve("fact:" + id, "important_fact")
 	update_leads()
 	fact_learned.emit(id)
+	_deduce()
+	_check_guesses()
+
+
+## Факт узнан в этой жизни (считается раз за жизнь). Вторая и третья жизнь — «стало твёрже»:
+## новое для цены застоя; с третьей запись не портится, клякса с неё сходит. Четвёртая — уже не новое.
+func _count_life(id: String) -> void:
+	if SnapshotBuilder.building or Development.simulating:
+		return
+	var e: Array = Head.fact_lives.get(id, [0, -1])
+	if int(e[1]) == Head.total_lives:
+		return
+	var n: int = int(e[0]) + 1
+	Head.fact_lives[id] = [n, Head.total_lives]
+	Head.dirty = true
+	if n == 2 or n == 3:
+		Head.note_new()
+	if n >= 3:
+		Head.corrupted.erase(id)
+
+
+## Ной догадывается сам (раздел 8, «Догадки»): все факты правила в голове — догадка ложится
+## в журнал, строка мысли. Верна ли она, не сообщается. Порядок — как в файле.
+func _deduce() -> void:
+	for r: Dictionary in deductions:
+		if Head.facts.has(r["id"]):
+			continue
+		var all: bool = true
+		for f: String in r["from"]:
+			all = all and Head.facts.has(f)
+		if all:
+			learn(str(r["id"]))
+			guessed.emit(str(r["id"]), str(r["thought"]))
+
+
+## Проверенная догадка: узнан факт, который её подтверждает или опровергает, — Ной обводит или
+## зачёркивает запись своей рукой. Один раз; для цены застоя это новое.
+func _check_guesses() -> void:
+	for r: Dictionary in deductions:
+		var gid: String = str(r["id"])
+		if not Head.facts.has(gid) or Head.guess_marks.has(gid):
+			continue
+		var mark: String = ""
+		for f: String in r["confirms"]:
+			if Head.facts.has(f):
+				mark = "confirmed"
+				break
+		if mark == "":
+			for f: String in r["refutes"]:
+				if Head.facts.has(f):
+					mark = "refuted"
+					break
+		if mark == "":
+			continue
+		Head.guess_marks[gid] = mark
+		Head.note_new()
+		var ok: bool = mark == "confirmed"
+		guess_checked.emit(gid, ok, str(r["confirmed_thought"] if ok else r["refuted_thought"]))
 
 
 ## Отметить зацепки, которые открылись (порядок открытия — для «свежие сверху»).
@@ -117,19 +203,6 @@ func is_lead_open(id: String) -> bool:
 		if l["id"] == id:
 			return true
 	return false
-
-
-## Связать два факта в журнале. Вернёт код догадки или пусто, если связи нет.
-## Верна ли догадка — не сообщается.
-func deduce(a: String, b: String) -> String:
-	if not Head.facts.has(a) or not Head.facts.has(b):
-		return ""
-	var key: String = _pair(a, b)
-	if not deductions.has(key):
-		return ""
-	var id: String = str(deductions[key]["id"])
-	learn(id)
-	return id
 
 
 ## Невозможное знание: Ной знает факт, но в этой жизни его не узнавал.
@@ -180,3 +253,97 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		learn(str(line["fact"]))
 	return heard
+
+
+# --- цепочки журнала (раздел 11, «Глубина без порога входа») ---------------------------------
+# Звено — действие Ноя («a:код») или событие («e:код»). Звено связано с предыдущим, если сработало по
+# состоянию, которое то изменило (Rules.apply пишет, кто последним менял флаг, состояние человека,
+# счётчик, предмет, вещь, выбытие), или если его прямо вызвало (event:, event_in:). Мир помнит
+# связи этой жизни (WorldState.chain_*), голова — цепочки, где Ной видел или слышал хотя бы два звена
+# с текстом (chain_text у действия или события). Новая цепочка — новое для цены застоя, не факт.
+
+## Начать звено: связь с предыдущим — прямой вызов (parent) или самое свежее изменение состояния,
+## которое читают условия звена (keys). Вернёт код звена в мире.
+func chain_begin(base: String, keys: Array[String], parent: String) -> String:
+	var link: String = "%s@%d" % [base, WorldState.step]
+	var prev: String = parent
+	if prev == "":
+		var best_step: int = -1
+		for k: String in keys:
+			if not WorldState.chain_cause.has(k):
+				continue
+			var c: Array = WorldState.chain_cause[k]
+			if int(c[1]) > best_step or (int(c[1]) == best_step and str(c[0]) > prev):
+				prev = str(c[0])
+				best_step = int(c[1])
+	if prev == link:
+		prev = ""
+	WorldState.chain_prev[link] = [prev, false]
+	return link
+
+
+## Звено сработало. Если Ной его видел и у него есть текст — собрать цепочку назад по связям
+## из видимых звеньев с текстом; от двух звеньев — в журнал.
+func chain_end(link: String, witnessed: bool) -> void:
+	# Пассивный Ной снимков ничего не видел: его звенья в мире остаются невидимыми.
+	if not witnessed or SnapshotBuilder.building or Development.simulating or not WorldState.chain_prev.has(link):
+		return
+	(WorldState.chain_prev[link] as Array)[1] = true
+	if link_text(link) == "":
+		return
+	var ids: Array = [link_base(link)]
+	var cur: String = str((WorldState.chain_prev[link] as Array)[0])
+	var guard: int = 0
+	while cur != "" and WorldState.chain_prev.has(cur) and guard < 64:
+		var rec: Array = WorldState.chain_prev[cur]
+		if bool(rec[1]) and link_text(cur) != "":
+			ids.push_front(link_base(cur))
+		cur = str(rec[0])
+		guard += 1
+	if ids.size() >= 2 and Head.add_chain(ids):
+		chain_found.emit(chain_line(ids))
+
+
+## «a:код@шаг» -> «a:код».
+static func link_base(link: String) -> String:
+	return link.split("@")[0]
+
+
+## Текст звена: chain_text у действия (a:) или события (e:).
+func link_text(link: String) -> String:
+	var base: String = link_base(link)
+	var id: String = base.substr(2)
+	if base.begins_with("a:"):
+		return str((Actions.actions.get(id, {}) as Dictionary).get("chain_text", ""))
+	if base.begins_with("e:"):
+		return str((Timeline.events.get(id, {}) as Dictionary).get("chain_text", ""))
+	return ""
+
+
+## Строка журнала: «звено → звено → …».
+func chain_line(ids: Array) -> String:
+	var parts: Array[String] = []
+	for i: Variant in ids:
+		parts.append(link_text(str(i)))
+	return " → ".join(parts)
+
+
+## Видел или слышал ли Ной событие: место события (place) у него на глазах или он там; кого-то из
+## участников он видит или стоит так близко, что слышит. Спящий не видит и не слышит ничего.
+func witnessed_event(id: String) -> bool:
+	if Body.asleep() or not Timeline.events.has(id):
+		return false
+	var e: Dictionary = Timeline.events[id]
+	var me: Vector2i = WorldState.noah_cell()
+	var place: String = str(e.get("place", ""))
+	if place != "":
+		var rect: Rect2i = Rules.ctx()["zone_rects"][place]
+		if rect.has_point(me) or Perception.can_see_cell(me, WorldState.noah_dir, rect.get_center()):
+			return true
+	for who: Variant in e.get("people", []):
+		var code: String = str(who)
+		if not Perception.present(code):
+			continue
+		if Perception.can_see("noah", code) or Rules.dist(WorldState.person_cell(code), me) <= Perception.HEAR_FRAGMENT:
+			return true
+	return false

@@ -60,6 +60,11 @@ func _ready() -> void:
 		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
+	# Ной догадался сам, проверил догадку, сложил цепочку — строкой мысли (раздел 8, 11).
+	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _show_subtitle("«%s»" % thought))
+	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
+		_show_subtitle("«%s» — %s" % [thought, ArcData.fact_text(id)]))
+	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
 	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
@@ -496,6 +501,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				if _hud.minigame.visible:
 					_hud.stop_minigame()
+				elif Dialogues.is_open() and Dialogues.repeat_option() != "":
+					_hud.say_repeat()  # «Откуда знаешь?»: прошлый ответ одним нажатием
 				elif Combat.is_noah_turn() and not _playing():
 					_submit("cend")
 			KEY_Q:

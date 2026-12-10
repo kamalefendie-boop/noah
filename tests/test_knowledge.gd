@@ -41,10 +41,10 @@ func test_always_an_open_lead() -> void:
 	assert_gt(Knowledge.open_leads().size(), 0, "в начале игры")
 	for f: Variant in ArcData.facts():
 		Knowledge.learn(str((f as Dictionary)["id"]))
+	# Ной догадывается сам: все факты правила в голове — догадка уже в журнале.
 	var guesses: int = 0
 	for d: Variant in ArcData.deductions():
-		var from: Array = (d as Dictionary)["from"]
-		if Knowledge.deduce(str(from[0]), str(from[1])) != "":
+		if Head.facts.has(str((d as Dictionary)["id"])):
 			guesses += 1
 	# Все заглушечные факты узнаны — зацепки закрыты; в настоящем контенте
 	# тест 4 (пути) проверит, что до конца арки зацепка есть всегда.
@@ -74,11 +74,10 @@ func test_deduction_needs_both_facts() -> void:
 		return
 	var d: Dictionary = ArcData.deductions()[0]
 	var from: Array = d["from"]
-	assert_eq(Knowledge.deduce(str(from[0]), str(from[1])), "", "без фактов — ничего")
-	Knowledge.learn(str(from[0]))
 	Knowledge.learn(str(from[1]))
-	assert_eq(Knowledge.deduce(str(from[1]), str(from[0])), str(d["id"]), "порядок не важен")
-	assert_true(Head.facts.has(str(d["id"])))
+	assert_false(Head.facts.has(str(d["id"])), "одного факта мало")
+	Knowledge.learn(str(from[0]))
+	assert_true(Head.facts.has(str(d["id"])), "оба факта в голове — Ной догадался сам, порядок не важен")
 	assert_eq(ArcData.fact_category(str(d["id"])), "guess")
 
 

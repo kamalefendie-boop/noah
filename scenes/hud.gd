@@ -55,7 +55,6 @@ var arc_end_panel: ColorRect
 var _arc_end_box: VBoxContainer
 
 var _buttons: Array[Dictionary] = []
-var _picked: Array[String] = []
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -139,7 +138,7 @@ func _ready() -> void:
 	journal_text.add_theme_font_size_override("normal_font_size", FONT)
 	jv.add_child(journal_text)
 	var hint: Label = _label(14)
-	hint.text = "Отметь два факта и нажми «Связать». J — закрыть."
+	hint.text = "J — закрыть."
 	jv.add_child(hint)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -147,10 +146,6 @@ func _ready() -> void:
 	journal_facts = VBoxContainer.new()
 	journal_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(journal_facts)
-	var link: Button = Button.new()
-	link.text = "Связать"
-	link.pressed.connect(_on_link)
-	jv.add_child(link)
 	journal.visible = false
 
 	_build_dialogue()
@@ -345,7 +340,6 @@ static func wounds_text(halves: int) -> String:
 
 func toggle_journal() -> void:
 	journal.visible = not journal.visible
-	_picked.clear()
 	if journal.visible:
 		show_journal_page("Память")
 
@@ -595,45 +589,54 @@ func _refresh_journal() -> void:
 	var e: Dictionary = Errands.current()
 	if not e.is_empty():
 		t += "\n[b]Поручение[/b]: %s (%s)\n" % [e["text"], _errand_status()]
+	# Цепочки (раздел 11): «звено → звено → …» — что Ной видел цепью, без пометки «факт».
+	if not Head.chains.is_empty():
+		t += "\n[b]Цепочки[/b]\n"
+		for c: Variant in Head.chains:
+			t += "• %s\n" % Knowledge.chain_line(c)
 	t += "\n[b]Факты[/b] (%d):" % Head.facts.size()
 	journal_text.text = t
 	for c: Node in journal_facts.get_children():
 		c.queue_free()
 	for f: String in Head.facts:
-		var cb: CheckBox = CheckBox.new()
-		cb.text = "[%s] %s" % [_category(ArcData.fact_category(f)), ArcData.fact_text(f)]
+		var row: HBoxContainer = HBoxContainer.new()
+		var line: RichTextLabel = RichTextLabel.new()
+		line.bbcode_enabled = true
+		line.fit_content = true
+		line.scroll_active = false
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.text = fact_line(f)
+		row.add_child(line)
 		if Head.corrupted.has(f):
 			# Неуверенная запись: размазанная клякса у строки.
-			cb.icon = blot_texture("smear", Head.facts.find(f))
-			cb.expand_icon = true
-			cb.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			cb.add_theme_constant_override("icon_max_width", 46)
-			cb.add_theme_color_override("icon_normal_color", INK_ON_DARK)
-			cb.add_theme_color_override("icon_hover_color", INK_ON_DARK)
-			cb.add_theme_color_override("icon_pressed_color", INK_ON_DARK)
-			cb.add_theme_color_override("icon_hover_pressed_color", INK_ON_DARK)
-			cb.add_theme_color_override("icon_focus_color", INK_ON_DARK)
-		cb.button_pressed = _picked.has(f)
-		cb.toggled.connect(func(on: bool) -> void:
-			if on and not _picked.has(f):
-				_picked.append(f)
-			elif not on:
-				_picked.erase(f))
-		journal_facts.add_child(cb)
+			var blot: TextureRect = TextureRect.new()
+			blot.texture = blot_texture("smear", Head.facts.find(f))
+			blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			blot.custom_minimum_size = Vector2(46, 22)
+			blot.modulate = INK_ON_DARK
+			row.add_child(blot)
+		journal_facts.add_child(row)
 
 
-func _category(c: String) -> String:
+## Строка факта в журнале. Догадка, которую Ной проверил, — правка его рукой: подтвердилась —
+## обведена, опровергнута — зачёркнута (раздел 8, «Проверенная догадка»). Только читает Head.
+static func fact_line(f: String) -> String:
+	var text: String = "[%s] %s" % [_category(ArcData.fact_category(f)), ArcData.fact_text(f)]
+	match str(Head.guess_marks.get(f, "")):
+		"confirmed":
+			return "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text
+		"refuted":
+			return "[s]%s[/s] [i](зачеркнул)[/i]" % text
+	return text
+
+
+static func _category(c: String) -> String:
 	return str({"fact": "факт", "secret": "тайна", "routine": "распорядок", "word": "слово", "guess": "догадка"}.get(c, c))
 
 
 func _errand_status() -> String:
 	return str({"active": "идёт", "done": "сделано", "abandoned": "брошено"}.get(str(WorldState.errand.get("status", "")), ""))
-
-
-func _on_link() -> void:
-	if _picked.size() == 2:
-		command.emit("deduce:%s,%s" % [_picked[0], _picked[1]])
-	_picked.clear()
 
 
 # --- разговор -------------------------------------------------------------
@@ -820,7 +823,9 @@ func _refresh_dialogue() -> void:
 		if LEVER_NAMES.has(str(o["type"])):
 			lever = "[%s] " % LEVER_NAMES[str(o["type"])]
 		var risk: String = "  — рискованно" if bool(o["risky"]) else ""
-		b.text = "%d. %s%s%s" % [i + 1, lever, o["text"], risk]
+		# «Откуда знаешь?»: прошлый ответ этому человеку — с пометкой, чем кончилось (пробел — выбрать).
+		var prev: String = "  [в прошлый раз: %s — пробел]" % o["prev"] if str(o.get("prev", "")) != "" else ""
+		b.text = "%d. %s%s%s%s" % [i + 1, lever, o["text"], risk, prev]
 		var oid: String = str(o["id"])
 		var said: String = str(o["text"])
 		b.pressed.connect(func() -> void: _choose(oid, said))
@@ -860,6 +865,15 @@ func _refresh_catch_offer() -> void:
 		var oid: String = str(opts[i]["id"])
 		b.pressed.connect(func() -> void: command.emit("bribe:" + oid))
 		dialogue_options.add_child(b)
+
+
+## Пробел в «Откуда знаешь?» — тот же ответ, что в прошлый раз.
+func say_repeat() -> void:
+	var oid: String = Dialogues.repeat_option()
+	for o: Dictionary in Dialogues.options():
+		if str(o["id"]) == oid:
+			_choose(oid, str(o["text"]))
+			return
 
 
 func say_option(index: int) -> void:

@@ -185,8 +185,18 @@ func options() -> Array[Dictionary]:
 	for o: Variant in current_node().get("options", []):
 		var od: Dictionary = o
 		if Rules.check(od["if"]) and _lever_open(od):
-			out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"]})
+			out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"],
+					"prev": str(od.get("prev", ""))})
 	return out
+
+
+## «Откуда знаешь?»: ответ, который Ной в прошлый раз дал этому человеку, — выбрать одним нажатием.
+## Пусто — прошлого ответа нет или он сейчас недоступен.
+func repeat_option() -> String:
+	for o: Dictionary in options():
+		if str(o["prev"]) != "":
+			return str(o["id"])
+	return ""
 
 
 ## Страх виден только с поздних стадий стресса.
@@ -248,6 +258,8 @@ func _take(chosen: Dictionary) -> void:
 
 ## Общий узел. Ответы строятся сами: соврать, сославшись на того, кто мог рассказать;
 ## промолчать. «Сам видел» здесь недоступно: в этой жизни Ной этого не видел.
+## Ответ, который Ной в прошлый раз дал этому человеку, — первым, с пометкой, чем кончилось
+## («поверил» / «не поверил», Head.how_answers): это память о прошлом разе, а не обещание.
 func _how_node() -> Dictionary:
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
@@ -258,6 +270,14 @@ func _how_node() -> Dictionary:
 			opts.append({"id": "how.lie." + str(ls), "text": "%s рассказал." % ArcData.npc_name(str(ls)),
 					"type": "lie", "if": [] as Array[Dictionary], "risky": true})
 	opts.append({"id": "how.silent", "text": "…(промолчать)", "type": "", "if": [] as Array[Dictionary], "risky": true})
+	var last: Dictionary = Head.how_answers.get(who, {})
+	for i: int in range(opts.size()):
+		if (opts[i] as Dictionary)["id"] == str(last.get("answer", "")):
+			var o: Dictionary = opts[i]
+			o["prev"] = "поверил" if str(last.get("result", "")) == "believed" else "не поверил"
+			opts.remove_at(i)
+			opts.push_front(o)
+			break
 	return {"lines": [{"who": who, "text": "А ты откуда это знаешь?", "if": [] as Array[Dictionary]}], "options": opts,
 			"effects": [] as Array[Dictionary]}
 
@@ -272,6 +292,9 @@ func _find_option(oid: String) -> Dictionary:
 func _answer_how(oid: String, who: String) -> void:
 	var d: Dictionary = WorldState.dialogue
 	var original: Dictionary = _find_option(str(d["option"]))
+	# Память о прошлом разе: промолчал — не поверил; соврал — поверил, пока ложь не вскрылась.
+	Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if oid == "how.silent" else "believed"}
+	Head.dirty = true
 	if oid == "how.silent":
 		# Промолчал — это и есть колдовство.
 		WorldState.witchcraft += 1
@@ -339,3 +362,9 @@ func on_step(_s: int) -> void:
 				lie[4] = -1
 				WorldState.witchcraft += 1
 				WorldState.set_npc_state(str(lie[0]), "suspicion", 3)
+				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
+				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})
+				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not SnapshotBuilder.building \
+						and not Development.simulating:
+					last["result"] = "disbelieved"
+					Head.dirty = true

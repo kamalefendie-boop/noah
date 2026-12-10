@@ -78,6 +78,8 @@ func load_arc(errors: Array[String]) -> void:
 			"suspicious_to": ad.get("suspicious_to", []),
 			"lead": str(ad.get("lead", "")),
 			"errand": str(ad.get("errand", "")),
+			# Текст звена цепочки в журнале (раздел 11); пусто — действие в цепочку не пишется.
+			"chain_text": str(ad.get("chain_text", "")),
 		}
 
 
@@ -311,7 +313,13 @@ func _finish(id: String) -> void:
 	WorldState.busy_action = ""
 	WorldState.busy_until = 0
 	var a: Dictionary = actions[id]
+	# Звено цепочки: действие Ноя (он его видел — сам делал).
+	var link: String = Knowledge.chain_begin("a:" + id, Rules.condition_keys(a["requires"]), Rules.cause_link)
+	var outer: String = Rules.cause_link
+	Rules.cause_link = link
 	Rules.apply(a["effects"])
+	Rules.cause_link = outer
+	Knowledge.chain_end(link, true)
 	finished.emit(id, str(a["label"]))
 
 

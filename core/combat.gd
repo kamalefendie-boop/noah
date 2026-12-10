@@ -598,8 +598,10 @@ func _remember(c: Dictionary, uid: String, plan: String) -> void:
 	if not units.has(uid):
 		units[uid] = {}
 	var plans: Dictionary = units[uid]
-	if int(plans.get(plan, 0)) == 0:
-		Head.note_new()  # план или реакция этого бойца — впервые: для цены застоя это новое
+	if int(plans.get(plan, 0)) < 3:
+		# План или реакция этого бойца в первый, второй или третий раз — для цены застоя это новое
+		# («стало твёрже», ревью наград R1); с четвёртого — уже застой.
+		Head.note_new()
 	plans[plan] = int(plans.get(plan, 0)) + 1
 	Head.dirty = true
 

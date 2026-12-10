@@ -252,7 +252,6 @@ func noah_steps_per_cell() -> int:
 # sneak:on|off    красться
 # look:<0–7>      взгляд (направление из WorldState.DIRS; следует за курсором)
 # action:<код>    действие на месте (actions.json или встроенное b:…)
-# deduce:a,b      связать два факта в журнале
 # wait            подождать до следующей части дня (прерывается, как автопоручение)
 # say:<static_id> выбор в разговоре; бой — команды Combat (c…)
 # debug_die:<код> умереть (отладка; код — из deaths.json)
@@ -262,7 +261,7 @@ func _apply(cmd: String, s: int) -> void:
 	var verb: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""
 	# Любая команда игрока, кроме взгляда за курсором, останавливает автопоручение и ожидание.
-	if (WorldState.auto_errand or WorldState.wait_until >= 0) and verb != "look" and verb != "deduce" \
+	if (WorldState.auto_errand or WorldState.wait_until >= 0) and verb != "look" \
 			and verb != "wait" and cmd != "action:b:auto":
 		Errands.stop_auto("command")
 	# Поймали, и тот берёт вино: пока Ной не ответил (bribe:give|promise|refuse), время стоит
@@ -308,10 +307,6 @@ func _apply(cmd: String, s: int) -> void:
 		"action":
 			if not Actions.start(arg, s) and Replay.active:
 				Replay.unavailable()  # «Повторить путь»: записанное действие сейчас не сделать
-		"deduce":
-			var p: PackedStringArray = arg.split(",")
-			if p.size() == 2:
-				Knowledge.deduce(p[0], p[1])
 		"debug_die":
 			LoopManager.die(arg)
 		_:

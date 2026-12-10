@@ -53,6 +53,17 @@ var lead_order: Dictionary = {}
 var fragments: Dictionary = {}
 ## Записи журнала, которые память исказила при высоком стрессе: код факта -> true.
 var corrupted: Dictionary = {}
+## В скольких разных жизнях Ной узнал факт: код -> [сколько жизней, номер последней (total_lives)].
+## Узнанное в третьей жизни не портится (раздел 8, «Порча памяти»); вторая и третья — новое для цены
+## застоя («стало твёрже», раздел 5, «Смерть», п. 5).
+var fact_lives: Dictionary = {}
+## Проверенные догадки: код догадки -> «confirmed» (обвёл) или «refuted» (зачеркнул).
+var guess_marks: Dictionary = {}
+## Цепочки журнала (раздел 11): списки звеньев «a:действие» / «e:событие» от первого к последнему.
+var chains: Array = []
+## «Откуда знаешь?»: что Ной в прошлый раз ответил этому человеку и чем кончилось.
+## Код человека -> {answer: код ответа, result: believed | disbelieved}.
+var how_answers: Dictionary = {}
 ## Первый предел стресса пройден (срыв был).
 var cracked: bool = false
 ## Память боя по бойцам: код боя -> {боец -> {план -> сколько раз Ной видел, как он его выполнял}}.
@@ -113,6 +124,10 @@ func new_game(head_seed: int, first_point: String) -> void:
 	lead_order = {}
 	fragments = {}
 	corrupted = {}
+	fact_lives = {}
+	guess_marks = {}
+	chains = []
+	how_answers = {}
 	cracked = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -139,6 +154,10 @@ func archive_arc(relief: int) -> void:
 	lead_order = {}
 	fragments = {}
 	corrupted = {}
+	fact_lives = {}
+	guess_marks = {}
+	chains = []
+	how_answers = {}
 	heard = {}
 	recordings = {}
 	combat_memory = {}
@@ -153,7 +172,8 @@ func archive_arc(relief: int) -> void:
 	dirty = true
 
 
-## Ной увидел новое (не факт): план или реакцию бойца, новый ход боя, сложенную фразу.
+## Ной увидел новое (не факт): план или реакцию бойца (первый, второй или третий раз), новый ход боя,
+## сложенную фразу, цепочку, факт во второй или третьей жизни, проверенную догадку.
 func note_new() -> void:
 	news += 1
 	dirty = true
@@ -162,6 +182,36 @@ func note_new() -> void:
 ## С начала жизни (с прошлой смерти) в голове прибавилось новое: факт или news.
 func saw_new_this_life() -> bool:
 	return facts.size() > facts_at_life_start or news > news_at_life_start
+
+
+## Цепочка из звеньев ids: новая или длиннее известной — запомнить, это новое. Уже известная
+## (или её начало) — ничего. Вернёт true, если цепочка новая.
+func add_chain(ids: Array) -> bool:
+	for i: int in range(chains.size()):
+		var known: Array = chains[i]
+		if _starts_with(known, ids):
+			return false
+		if _starts_with(ids, known):
+			chains[i] = ids.duplicate()
+			note_new()
+			return true
+	chains.append(ids.duplicate())
+	note_new()
+	return true
+
+
+static func _starts_with(list: Array, head: Array) -> bool:
+	if head.size() > list.size():
+		return false
+	for i: int in range(head.size()):
+		if str(list[i]) != str(head[i]):
+			return false
+	return true
+
+
+## В скольких разных жизнях Ной узнал этот факт.
+func fact_life_count(id: String) -> int:
+	return int((fact_lives.get(id, [0, -1]) as Array)[0])
 
 
 ## Записи жизней с этой точки.
@@ -233,6 +283,10 @@ func to_dict() -> Dictionary:
 		"lead_order": lead_order.duplicate(true),
 		"fragments": fragments.duplicate(true),
 		"corrupted": corrupted.duplicate(true),
+		"fact_lives": fact_lives.duplicate(true),
+		"guess_marks": guess_marks.duplicate(true),
+		"chains": chains.duplicate(true),
+		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -336,6 +390,26 @@ func from_dict(d: Dictionary) -> void:
 	var src_co: Dictionary = d.get("corrupted", {})
 	for key: Variant in src_co:
 		corrupted[str(key)] = bool(src_co[key])
+	fact_lives = {}
+	var src_fl: Dictionary = d.get("fact_lives", {})
+	for key: Variant in src_fl:
+		var fl: Array = src_fl[key]
+		fact_lives[str(key)] = [int(fl[0]), int(fl[1])]
+	guess_marks = {}
+	var src_gm: Dictionary = d.get("guess_marks", {})
+	for key: Variant in src_gm:
+		guess_marks[str(key)] = str(src_gm[key])
+	chains = []
+	for c: Variant in d.get("chains", []):
+		var ids: Array = []
+		for e: Variant in c:
+			ids.append(str(e))
+		chains.append(ids)
+	how_answers = {}
+	var src_ha: Dictionary = d.get("how_answers", {})
+	for key: Variant in src_ha:
+		var ha: Dictionary = src_ha[key]
+		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
 	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
 	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))

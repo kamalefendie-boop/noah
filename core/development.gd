@@ -84,13 +84,14 @@ func load_arc(errors: Array[String]) -> void:
 
 # --- стресс ---------------------------------------------------------------
 
-## Цена смерти в стрессе (раздел 5, «Смерть», п. 5): +1, тяжёлая +2; повторная без нового — вдвое.
+## Цена смерти в стрессе (раздел 5, «Смерть», п. 5): +1; тяжёлая или повторная без нового — +2.
+## Тяжёлая и повторная не перемножаются, берётся большее (решено 10 декабря 2026, ревью наград R1).
 static func death_cost(heavy: bool, stale: bool) -> int:
-	return (2 if heavy else 1) * (2 if stale else 1)
+	return 2 if heavy or stale else 1
 
 
-## Последнее предупреждение (раздел 16): самая дорогая смерть — тяжёлая повторная без нового —
-## доведёт до предела (до срыва, а после срыва — до конца). Читает только Head.
+## Последнее предупреждение (раздел 16): самая дорогая смерть (+2) доведёт до предела
+## (до срыва, а после срыва — до конца). Читает только Head.
 func on_edge() -> bool:
 	return Head.stress < limit and Head.stress + death_cost(true, true) >= limit
 
@@ -135,10 +136,15 @@ func on_death(cause: String, gave_point: bool) -> void:
 	_grant_scars()
 	if Head.skill_deal.is_empty():
 		deal(cause if gave_point else "")
-	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной.
-	if stage_index() >= _stage_index_of(corrupt_from) and not Head.facts.is_empty():
-		var f: String = Head.facts[Rng.head.randi_range(0, Head.facts.size() - 1)]
-		Head.corrupted[f] = true
+	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной. Запись, которую
+	# Ной узнал в трёх разных жизнях, не портится (правило трёх раз, раздел 8).
+	if stage_index() >= _stage_index_of(corrupt_from):
+		var weak: Array[String] = []
+		for f: String in Head.facts:
+			if Head.fact_life_count(f) < 3:
+				weak.append(f)
+		if not weak.is_empty():
+			Head.corrupted[weak[Rng.head.randi_range(0, weak.size() - 1)]] = true
 	if Head.stress >= limit:
 		if Head.cracked:
 			_game_over()

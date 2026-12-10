@@ -94,8 +94,12 @@ var witchcraft: int = 0
 var npcs: Dictionary = {}
 ## Счётчики мира (camp_suspicion и т. п.; witchcraft — отдельным полем выше).
 var counters: Dictionary = {}
-## Отложенные события: [[шаг, код события], …] в порядке постановки.
+## Отложенные события: [[шаг, код события, звено-причина], …] в порядке постановки.
 var event_queue: Array = []
+## Цепочки (раздел 11): кто последним менял состояние — ключ («flag:x», «state:кто.что», «count:x»,
+## «object:x», «item:x», «out:кто») -> [звено, шаг]; связи звеньев этой жизни — звено -> [предыдущее, видел ли Ной].
+var chain_cause: Dictionary = {}
+var chain_prev: Dictionary = {}
 ## Убийства и нападения Ноя на людей лагеря (раздел 9, «Убийство в лагере»):
 ## [{who, x, y, step, killed, witnesses, found, report_at}]; report_at -1 — уже доложили.
 var murders: Array = []
@@ -166,6 +170,8 @@ func snapshot() -> Dictionary:
 		"npcs": npcs.duplicate(true),
 		"counters": counters.duplicate(true),
 		"event_queue": event_queue.duplicate(true),
+		"chain_cause": chain_cause.duplicate(true),
+		"chain_prev": chain_prev.duplicate(true),
 		"murders": murders.duplicate(true),
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
@@ -286,7 +292,17 @@ func restore(s: Dictionary) -> void:
 	event_queue = []
 	for q: Variant in s.get("event_queue", []):
 		var entry: Array = q
-		event_queue.append([int(entry[0]), str(entry[1])])
+		event_queue.append([int(entry[0]), str(entry[1]), str(entry[2]) if entry.size() > 2 else ""])
+	chain_cause = {}
+	var src_cc: Dictionary = s.get("chain_cause", {})
+	for key: Variant in src_cc:
+		var cc: Array = src_cc[key]
+		chain_cause[str(key)] = [str(cc[0]), int(cc[1])]
+	chain_prev = {}
+	var src_cp: Dictionary = s.get("chain_prev", {})
+	for key: Variant in src_cp:
+		var cp: Array = src_cp[key]
+		chain_prev[str(key)] = [str(cp[0]), bool(cp[1])]
 	murders = []
 	for m: Variant in s.get("murders", []):
 		var md: Dictionary = m

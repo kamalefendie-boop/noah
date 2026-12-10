@@ -35,6 +35,9 @@ const DAYPARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_ni
 const OPS: Array[String] = [">=", "<=", "==", "!=", ">", "<"]
 
 static var _ctx: Dictionary = {}
+## Цепочки (раздел 11): звено, чьи последствия сейчас применяются (Knowledge.chain_begin).
+## Пусто — последствия ничьи (поимка, бой, отладка): причину они не пишут.
+static var cause_link: String = ""
 
 
 static func clear_cache() -> void:
@@ -741,6 +744,50 @@ static func _compare(a: Variant, op: String, b: Variant) -> bool:
 	return false
 
 
+# --- цепочки --------------------------------------------------------------
+
+## Ключи состояния, которые читают условия (для связи звеньев цепочки): флаги, состояния людей,
+## счётчики, предметы, вещи, выбытие; «any» и «atleast» — по всем вложенным.
+static func condition_keys(conds: Array[Dictionary], out: Array[String] = []) -> Array[String]:
+	for c: Dictionary in conds:
+		var key: String = ""
+		match str(c["k"]):
+			"flag":
+				key = "flag:" + str(c["name"])
+			"state":
+				key = "state:%s.%s" % [c["who"], c["key"]]
+			"count":
+				key = "count:" + str(c["name"])
+			"object":
+				key = "object:" + str(c["name"])
+			"item":
+				key = "item:" + str(c["name"])
+			"out":
+				key = "out:" + str(c["who"])
+			"any", "atleast":
+				var inner: Array[Dictionary] = []
+				inner.assign(c["list"])
+				condition_keys(inner, out)
+		if key != "" and not out.has(key):
+			out.append(key)
+	return out
+
+
+## Люди, которых касаются последствия (участники события для «видел ли Ной»).
+static func effect_people(effects: Array[Dictionary], out: Array[String] = []) -> Array[String]:
+	for e: Dictionary in effects:
+		for f: String in ["who", "a", "b"]:
+			var who: String = str(e.get(f, ""))
+			if who != "" and who != "noah" and not out.has(who):
+				out.append(who)
+	return out
+
+
+static func _caused(key: String) -> void:
+	if cause_link != "":
+		WorldState.chain_cause[key] = [cause_link, WorldState.step]
+
+
 # --- применение -----------------------------------------------------------
 
 static func apply(effects: Array[Dictionary]) -> void:
@@ -749,6 +796,7 @@ static func apply(effects: Array[Dictionary]) -> void:
 
 
 static func apply_one(e: Dictionary) -> void:
+	_note_cause(e)
 	match str(e["k"]):
 		"set":
 			WorldState.flags[e["name"]] = true
@@ -827,3 +875,20 @@ static func apply_one(e: Dictionary) -> void:
 			Body.lie_down()
 		_:
 			push_error("Rules: неизвестное последствие %s" % e)
+
+
+## Какое состояние меняет последствие — запомнить звено-причину (для цепочек).
+static func _note_cause(e: Dictionary) -> void:
+	match str(e["k"]):
+		"set", "clear":
+			_caused("flag:" + str(e["name"]))
+		"state":
+			_caused("state:%s.%s" % [e["who"], e["key"]])
+		"count":
+			_caused("count:" + str(e["name"]))
+		"object":
+			_caused("object:" + str(e["name"]))
+		"item_give", "item_take":
+			_caused("item:" + str(e["name"]))
+		"out", "kill":
+			_caused("out:" + str(e["who"]))

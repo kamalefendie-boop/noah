@@ -31,7 +31,7 @@ func test_heavy_and_stale_are_written_into_the_death() -> void:
 	var d: Dictionary = Head.deaths[1]
 	assert_true(bool(d["heavy"]))
 	assert_true(bool(d["stale"]))
-	assert_eq(Head.stress, 2 + 4)
+	assert_eq(Head.stress, 2 + 2, "тяжёлая и повторная не перемножаются")
 
 
 func test_a_phrase_folded_from_fragments_is_new() -> void:
@@ -91,9 +91,17 @@ func test_combat_plans_and_new_turns_are_new() -> void:
 	WorldState.combat = {}
 	_fight()
 	assert_eq(Head.news, after, "тот же первый ход — уже не новое")
-	World.submit("cend")
-	World.step()
-	assert_eq(Head.news, after, "тот же план, тот же второй ход — не новое")
+	# «Стало твёрже» (ревью наград R1): тот же план во второй и третий раз — новое, в четвёртый — застой.
+	var gains: Array = []
+	for i: int in range(3):
+		if i > 0:
+			WorldState.combat = {}
+			_fight()
+		var before: int = Head.news
+		World.submit("cend")
+		World.step()
+		gains.append(Head.news > before)
+	assert_eq(gains, [true, true, false], "второй и третий раз — новое, четвёртый — нет")
 	WorldState.combat = {}
 	Combat.combats.erase("test_fight")
 
@@ -101,10 +109,10 @@ func test_combat_plans_and_new_turns_are_new() -> void:
 # --- последнее предупреждение ------------------------------------------------
 
 func test_last_warning_when_the_next_death_can_reach_the_limit() -> void:
-	Head.stress = Development.limit - 5
+	Head.stress = Development.limit - 3
 	assert_false(Development.on_edge())
-	Head.stress = Development.limit - 4
-	assert_true(Development.on_edge(), "тяжёлая повторная (+4) доведёт до предела")
+	Head.stress = Development.limit - 2
+	assert_true(Development.on_edge(), "самая дорогая смерть (+2) доведёт до предела")
 	assert_ne(Development.edge_thought(), "")
 	var before: String = Development.edge_thought()
 	Head.cracked = true

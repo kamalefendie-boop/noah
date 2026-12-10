@@ -8,6 +8,8 @@ signal fired(id: String, label: String)
 
 ## Защита от бесконечной цепочки event:a -> event:b -> event:a.
 const MAX_CHAIN: int = 32
+## fire(): звено-причина — то, чьи последствия сейчас применяются (Rules.cause_link).
+const CURRENT_CAUSE: String = "<cause>"
 
 ## Код -> {id, label, at, when, if, then, else_if [{if, then}], else, lines}
 var events: Dictionary = {}
@@ -20,7 +22,7 @@ var _depth: int = 0
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop"]
+		"rescue", "place", "once_per_loop", "chain_text"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -73,16 +75,40 @@ func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — when не может быть пустым" % where)
 			else:
 				reactive.append(id)
+		var place: String = str(e.get("place", ""))
+		if place != "" and not ArcData.zones().has(place):
+			errors.append("%s — place: нет зоны «%s»" % [where, place])
+			place = ""
+		var cond_if: Array[Dictionary] = Rules.compile_conditions(e.get("if"), where, errors)
+		var then: Array[Dictionary] = Rules.compile_effects(e.get("then"), where, errors)
+		var otherwise: Array[Dictionary] = Rules.compile_effects(e.get("else"), where + " else", errors)
+		# Участники — для «видел ли Ной» (цепочки журнала): кого касаются условия и последствия, кто говорит.
+		var people: Array[String] = Rules.effect_people(when)
+		Rules.effect_people(cond_if, people)
+		Rules.effect_people(then, people)
+		Rules.effect_people(otherwise, people)
+		for b: Variant in else_if:
+			Rules.effect_people((b as Dictionary)["if"], people)
+			Rules.effect_people((b as Dictionary)["then"], people)
+		for l: Variant in lines:
+			var speaker: String = str((l as Dictionary)["who"])
+			if speaker != "noah" and not people.has(speaker):
+				people.append(speaker)
+		people.sort()
 		events[id] = {
 			"id": id,
 			"label": str(e.get("label", id)),
 			"at": at,
 			"when": when,
 			"lines": lines,
-			"if": Rules.compile_conditions(e.get("if"), where, errors),
-			"then": Rules.compile_effects(e.get("then"), where, errors),
+			"if": cond_if,
+			"then": then,
 			"else_if": else_if,
-			"else": Rules.compile_effects(e.get("else"), where + " else", errors),
+			"else": otherwise,
+			"place": place,
+			"people": people,
+			# Текст звена цепочки в журнале (раздел 11); пусто — событие в цепочку не пишется.
+			"chain_text": str(e.get("chain_text", "")),
 			"rescue": bool(e.get("rescue", false)),
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
@@ -129,11 +155,14 @@ func on_step(s: int) -> void:
 		return
 	WorldState.event_queue = rest
 	for q: Variant in due:
-		fire(str((q as Array)[1]))
+		var entry: Array = q
+		fire(str(entry[1]), str(entry[2]) if entry.size() > 2 else "")
 
 
 ## Сработать сейчас: первая подходящая ветка — if/then, else_if по порядку, иначе else.
-func fire(id: String) -> void:
+## parent — звено цепочки, которое прямо вызвало событие (event:, event_in:); по умолчанию —
+## то, чьи последствия сейчас применяются.
+func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	if not events.has(id):
 		push_error("Timeline: нет события «%s»" % id)
 		return
@@ -143,6 +172,8 @@ func fire(id: String) -> void:
 	_depth += 1
 	var e: Dictionary = events[id]
 	var branch: Array[Dictionary] = []
+	var keys: Array[String] = Rules.condition_keys(e["when"])
+	Rules.condition_keys(e["if"], keys)
 	var main: bool = Rules.check(e["if"])
 	if main:
 		branch = e["then"]
@@ -152,21 +183,30 @@ func fire(id: String) -> void:
 			var br: Dictionary = b
 			if Rules.check(br["if"]):
 				branch = br["then"]
+				Rules.condition_keys(br["if"], keys)
 				matched = true
 				break
 		if not matched:
 			branch = e["else"]
+	if parent == CURRENT_CAUSE:
+		parent = Rules.cause_link
+	var link: String = Knowledge.chain_begin("e:" + id, keys, parent)
+	var outer: String = Rules.cause_link
+	Rules.cause_link = link
 	Rules.apply(branch)
 	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
 	if main and bool(e.get("rescue", false)):
 		Development.relieve("event:" + id, "rescue")
+	Rules.cause_link = outer
 	_depth -= 1
 	if main and not (e["lines"] as Array).is_empty():
 		Perception.overhear(e["lines"])
+	if not SnapshotBuilder.building:
+		Knowledge.chain_end(link, Knowledge.witnessed_event(id))
 	if not branch.is_empty() or (main and not (e["lines"] as Array).is_empty()):
 		fired.emit(id, str(e["label"]))
 
 
 ## Поставить событие в очередь мира (event_in). Очередь откатывается вместе с миром.
 func schedule(id: String, at_step: int) -> void:
-	WorldState.event_queue.append([at_step, id])
+	WorldState.event_queue.append([at_step, id, Rules.cause_link])

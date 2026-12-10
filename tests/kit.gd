@@ -21,6 +21,7 @@ static func reset(head_seed: int = 12345) -> void:
 	Catches.interactive = false
 	Replay.reset()
 	Senses.instant_notice = false
+	Rules.cause_link = ""
 	Rng.reset()
 	World.reset()
 	Recorder.reset()

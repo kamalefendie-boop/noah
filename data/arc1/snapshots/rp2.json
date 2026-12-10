@@ -5,6 +5,66 @@
 	"busy_action": "",
 	"busy_until": 0,
 	"catch_offer": {},
+	"chain_cause": {
+		"item:bread": [
+			"a:eat_bread@16840",
+			16840
+		],
+		"item:supper_bowl": [
+			"a:eat_supper@10400",
+			10400
+		],
+		"state:sivy.drunk": [
+			"e:sivy_sober_d2@16800",
+			16800
+		]
+	},
+	"chain_prev": {
+		"a:eat_bread@16840": [
+			"e:breakfast_portion@14956",
+			false
+		],
+		"a:eat_supper@10400": [
+			"e:supper_portion@9188",
+			false
+		],
+		"a:sleep_bedding@11536": [
+			"",
+			false
+		],
+		"e:breakfast_portion@14956": [
+			"",
+			false
+		],
+		"e:dawn_wake_d2@14880": [
+			"",
+			false
+		],
+		"e:sivy_drink_1_d1@9840": [
+			"",
+			false
+		],
+		"e:sivy_drink_2_d1@10560": [
+			"e:sivy_drink_1_d1@9840",
+			false
+		],
+		"e:sivy_sober_d2@16800": [
+			"",
+			false
+		],
+		"e:supper_portion@9188": [
+			"",
+			false
+		],
+		"e:watch_setup@10080": [
+			"",
+			false
+		],
+		"e:yon_gossip_d1@9600": [
+			"",
+			false
+		]
+	},
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
@@ -16,7 +76,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "de656a03cb92f1edbe105eff3a9bc3547eae1e2e7ed2c5f50797efe7623652c5",
+	"fingerprint": "d43f857f434acd31c5296f84a026f570540adf7ab90c69c9ff5f1911e5b7bbf8",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
