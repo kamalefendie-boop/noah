@@ -47,7 +47,7 @@ res://core/            автозагрузки: rng, world_state, head, recorde
                        knowledge, timeline, schedules, perception, errands, actions,
                        combat, development, outcomes, dialogues, world, clock; классы без
                        состояния: arc_data, rules, return_rules, save_file, snapshot_builder,
-                       snapshots, variants, paths, body, catches, settings, replay, senses
+                       snapshots, variants, paths, body, catches, settings, replay, senses, thoughts
 res://data/arc1/       JSON с данными арки, snapshots/ — снимки точек возврата
 res://scenes/          сцены (лагерь, Ной, интерфейс)
 res://tests/           тесты GUT
