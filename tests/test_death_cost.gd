@@ -36,16 +36,16 @@ func test_death_cost_table() -> void:
 func test_important_fact_relieves_once_per_arc() -> void:
 	assert_true(ArcData.fact_important("dogs_bark_at_night"), "заглушка: важный факт")
 	var r: int = int(ArcData.stress_data()["relief"]["important_fact"])
-	Head.stress = 10
+	Head.stress = 8  # внутри стадии: облегчение не опускает ниже её начала
 	Knowledge.learn("dogs_bark_at_night")
-	assert_eq(Head.stress, 10 - r)
+	assert_eq(Head.stress, 8 - r)
 	assert_true(Head.relieved.has("fact:dogs_bark_at_night"))
 	Knowledge.learn("horst_temper")
-	assert_eq(Head.stress, 10 - r, "обычный факт стресс не снимает")
+	assert_eq(Head.stress, 8 - r, "обычный факт стресс не снимает")
 	# Второй раз за арку — нет: даже если факт каким-то путём узнан снова.
 	Head.facts.erase("dogs_bark_at_night")
 	Knowledge.learn("dogs_bark_at_night")
-	assert_eq(Head.stress, 10 - r)
+	assert_eq(Head.stress, 8 - r)
 
 
 func test_rescue_event_relieves_once_per_arc() -> void:
@@ -57,11 +57,11 @@ func test_rescue_event_relieves_once_per_arc() -> void:
 	assert_ne(id, "")
 	Timeline.events[id]["rescue"] = true
 	var r: int = int(ArcData.stress_data()["relief"]["rescue"])
-	Head.stress = 10
+	Head.stress = 8  # внутри стадии: облегчение не опускает ниже её начала
 	Timeline.fire(id)
-	assert_eq(Head.stress, 10 - r)
+	assert_eq(Head.stress, 8 - r)
 	Timeline.fire(id)
-	assert_eq(Head.stress, 10 - r, "одно и то же спасение — один раз за арку")
+	assert_eq(Head.stress, 8 - r, "одно и то же спасение — один раз за арку")
 	Timeline.events[id]["rescue"] = false
 
 

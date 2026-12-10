@@ -1347,6 +1347,8 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 		return
 	# Удар по тому, кто не ждёт, — две раны (концепт, «Раны вместо полоски здоровья»).
 	_wound(c, uid, 2 if unaware else 1, NOAH if reveal else "")
+	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
+		Development.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
 	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
@@ -1441,6 +1443,8 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 		u["out"] = "dead"
 		combat_log.emit("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""])
 		_release(c, target)
+		if by == NOAH and str(u["npc"]) != "":
+			Development.on_kill(str(u["npc"]))
 		_loud(c, _pos(c, target), by)
 	else:
 		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])

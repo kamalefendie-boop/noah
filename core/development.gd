@@ -19,6 +19,7 @@ var after_breakdown: int = 20
 var corrupt_from: String = ""
 ## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
 var relief: Dictionary = {}
+const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
 ## Срыв ждёт показа (посчитан при смерти, показывает сцена).
 var pending_moments: Array = []
 ## Идёт расчёт срыва: смерти внутри него не запускают ни срыв, ни сохранение.
@@ -42,11 +43,15 @@ func load_arc(errors: Array[String]) -> void:
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))
+	for c: Variant in ArcData.death_causes():
+		var killer: String = ArcData.death_killer(str(c))
+		if killer != "" and not ArcData.npcs().has(killer):
+			errors.append("deaths.json: %s — killer: нет человека «%s»" % [c, killer])
 	relief = {}
 	var rd: Dictionary = st.get("relief", {})
 	for k: Variant in rd:
-		if not ["important_fact", "rescue"].has(str(k)):
-			errors.append("stress.json: relief — неизвестный вид «%s» (important_fact, rescue)" % k)
+		if not RELIEF_KINDS.has(str(k)):
+			errors.append("stress.json: relief — неизвестный вид «%s» (%s)" % [k, ", ".join(RELIEF_KINDS)])
 		relief[str(k)] = int(rd[k])
 	for m: Variant in ArcData.breakdown_data().get("moments", []):
 		if Clock.try_parse_time(str((m as Dictionary).get("at", ""))) < 0:
@@ -83,6 +88,10 @@ func _stage_index_of(id: String) -> int:
 func on_death(cause: String, gave_point: bool) -> void:
 	if simulating:
 		return
+	# Убийца из deaths.json — смертельная обида.
+	var killer: String = ArcData.death_killer(cause)
+	if killer != "":
+		add_grudge(killer, "mortal")
 	_grant_scars()
 	if Head.skill_deal.is_empty():
 		deal(cause if gave_point else "")
@@ -106,8 +115,60 @@ func relieve(key: String, kind: String) -> void:
 	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
 		return
 	Head.relieved.append(key)
-	Head.stress = maxi(0, Head.stress - int(relief.get(kind, 0)))
+	# Стадии не откатываются: облегчение не опускает стресс ниже начала текущей стадии.
+	Head.stress = maxi(stage_floor(), Head.stress - int(relief.get(kind, 0)))
 	Head.dirty = true
+
+
+## С какого стресса начинается текущая стадия.
+func stage_floor() -> int:
+	return int((stages[stage_index()] as Dictionary)["from"]) if not stages.is_empty() else 0
+
+
+# --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------
+
+func _counts() -> bool:
+	return not simulating and not SnapshotBuilder.building
+
+
+## Обида Ноя на человека: mortal — убивал Ноя (killer у причины смерти), petty — ударил, высмеял.
+func add_grudge(who: String, kind: String) -> void:
+	if not _counts():
+		return
+	var kinds: Array = Head.grudges.get(who, [])
+	if not kinds.has(kind):
+		kinds.append(kind)
+		Head.grudges[who] = kinds
+		Head.dirty = true
+
+
+func has_grudge(who: String, kind: String = "") -> bool:
+	var kinds: Array = Head.grudges.get(who, [])
+	return not kinds.is_empty() if kind == "" else kinds.has(kind)
+
+
+## Ной убил человека. Жестокость растёт всегда. Смертельная обида — большая месть: первая за
+## арку снимает стресс, и после неё близость больше не лечит. Без обиды — просто убийство.
+func on_kill(who: String) -> void:
+	if not _counts():
+		return
+	Head.cruelty += 1
+	Head.dirty = true
+	if has_grudge(who, "mortal"):
+		relieve("revenge", "revenge")
+		Head.avenged = true
+
+
+## Мелкая пакость тому, на кого есть мелкая обида: облегчение раз за арку с каждым, без жестокости.
+func spite(who: String) -> void:
+	if has_grudge(who, "petty"):
+		relieve("spite:" + who, "spite")
+
+
+## Тихий момент с тем, кто к Ною добр: раз за арку с каждым; после большой мести не лечит.
+func closeness(who: String) -> void:
+	if not Head.avenged:
+		relieve("closeness:" + who, "closeness")
 
 
 # --- три карты после смерти ----------------------------------------------

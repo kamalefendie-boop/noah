@@ -176,17 +176,17 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 		return {"k": "cracked"}
 	if src == "poisoned":
 		return {"k": "poisoned"}
-	var m: RegExMatch = RegEx.create_from_string("^(stage|lives)(>=|<=|==|!=|>|<)(.+)$").search(src)
+	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
 		return {}
 	var what: String = m.get_string(1)
 	var op: String = m.get_string(2)
 	var rhs: String = m.get_string(3)
-	if what == "lives":
+	if what == "lives" or what == "cruelty":
 		if not rhs.is_valid_int():
-			errors.append("%s — нужно «lives>=число»" % at)
+			errors.append("%s — нужно «%s>=число»" % [at, what])
 			return {"error": true}
-		return {"k": "lives", "op": op, "value": rhs.to_int()}
+		return {"k": what, "op": op, "value": rhs.to_int()}
 	if not (ctx()["stages"] as Dictionary).has(rhs):
 		errors.append("%s — нет такой стадии стресса: «%s» (stress.json)" % [at, rhs])
 		return {"error": true}
@@ -282,6 +282,15 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			if not _known(arg, "items", at, "вещи", errors):
 				return {}
 			return {"k": "item", "name": arg}
+		"grudge":
+			# grudge:кто — у Ноя есть обида на человека (любая); grudge:кто=mortal / =petty — такая.
+			var gp: PackedStringArray = arg.split("=")
+			if not _known(gp[0], "persons", at, "человека", errors):
+				return {}
+			if gp.size() > 1 and not ["mortal", "petty"].has(gp[1]):
+				errors.append("%s — обида бывает mortal или petty" % at)
+				return {}
+			return {"k": "grudge", "who": gp[0], "kind": gp[1] if gp.size() > 1 else ""}
 		"verb":
 			if not _known(arg, "verbs", at, "глагола", errors):
 				return {}
@@ -441,6 +450,12 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такого боя «%s» в combats/" % [at, arg])
 				return {}
 			return {"k": "start_combat", "id": arg}
+		"grudge", "spite", "closeness", "kill":
+			# grudge:кто — мелкая обида (ударил, высмеял); spite:кто — мелкая пакость ему;
+			# closeness:кто — тихий момент с тем, кто к Ною добр; kill:кто — Ной убил человека.
+			if not _known(arg, "persons", at, "человека", errors):
+				return {}
+			return {"k": kind, "who": arg}
 		"noise":
 			# noise:кто,радиус — шум у человека (крик, звон, драка): люди оборачиваются,
 			# «Пуганый» Ной роняет вещь, если рядом.
@@ -569,6 +584,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.learned.has(c["name"])
 		"item":
 			return WorldState.has_item(str(c["name"]))
+		"grudge":
+			return Development.has_grudge(str(c["who"]), str(c["kind"]))
 		"verb":
 			return Head.has_verb(str(c["name"]))
 		"daypart":
@@ -610,6 +627,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.noah_poison > 0
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
+		"cruelty":
+			return _compare(Head.cruelty, str(c["op"]), c["value"])
 		"variant":
 			return _compare(str(Head.variants.get(c["name"], "")), str(c["op"]), c["value"])
 		"legacy":
@@ -695,6 +714,15 @@ static func apply_one(e: Dictionary) -> void:
 			Combat.start(str(e["id"]))
 		"noise":
 			Perception.make_noise(WorldState.person_cell(str(e["who"])), int(e["radius"]))
+		"grudge":
+			Development.add_grudge(str(e["who"]), "petty")
+		"spite":
+			Development.spite(str(e["who"]))
+		"closeness":
+			Development.closeness(str(e["who"]))
+		"kill":
+			WorldState.npcs[e["who"]]["out"] = "dead"
+			Development.on_kill(str(e["who"]))
 		"start_brawl":
 			Combat.brawl(str(e["a"]), str(e["b"]))
 		"event":

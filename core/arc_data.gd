@@ -134,6 +134,11 @@ static func death_causes() -> Dictionary:
 	return d.get("causes", {})
 
 
+## Кто убил Ноя этой смертью (поле killer в deaths.json) — для смертельной обиды.
+static func death_killer(cause: String) -> String:
+	return str((death_causes().get(cause, {}) as Dictionary).get("killer", ""))
+
+
 static func has_death_cause(cause: String) -> bool:
 	return death_causes().has(cause)
 

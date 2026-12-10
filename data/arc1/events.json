@@ -125,14 +125,16 @@
 			"id": "horst_flogs",
 			"label": "Хорст порет Ноя",
 			"then": [
-				"count:camp_suspicion+1"
+				"count:camp_suspicion+1",
+				"grudge:horst"
 			]
 		},
 		{
 			"id": "sivy_beats",
 			"label": "Сивый избивает Ноя",
 			"then": [
-				"count:camp_suspicion+1"
+				"count:camp_suspicion+1",
+				"grudge:sivy"
 			]
 		},
 		{
@@ -164,7 +166,9 @@
 		{
 			"id": "yon_slaps",
 			"label": "Йон отвешивает подзатыльник",
-			"then": []
+			"then": [
+				"grudge:yon"
+			]
 		},
 		{
 			"id": "hilda_scolds",

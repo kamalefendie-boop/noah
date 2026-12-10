@@ -10,6 +10,13 @@ var deaths: Array[Dictionary] = []
 var stress: int = 0
 ## Что уже сняло стресс в этой арке («fact:код», «event:код»): каждое — один раз за арку.
 var relieved: Array[String] = []
+## Обиды Ноя на людей (раздел 5, «Обиды и месть»): код -> ["mortal"] (убивал Ноя) и/или ["petty"]
+## (ударил, высмеял). Мир их не помнит, Ной помнит.
+var grudges: Dictionary = {}
+## Жестокость: сколько раз Ной убил человека (читает эпилог). Не откатывается.
+var cruelty: int = 0
+## Была большая месть: после неё близость больше не снимает стресс.
+var avenged: bool = false
 var skill_points: int = 0
 var life: int = 1
 ## Точка возврата, с которой началась текущая жизнь.
@@ -68,6 +75,9 @@ func new_game(head_seed: int, first_point: String) -> void:
 	deaths.clear()
 	stress = 0
 	relieved.clear()
+	grudges = {}
+	cruelty = 0
+	avenged = false
 	skill_points = 0
 	life = 1
 	current_point = first_point
@@ -160,6 +170,9 @@ func to_dict() -> Dictionary:
 		"deaths": deaths_out,
 		"stress": stress,
 		"relieved": _plain(relieved),
+		"grudges": grudges.duplicate(true),
+		"cruelty": cruelty,
+		"avenged": avenged,
 		"skill_points": skill_points,
 		"life": life,
 		"current_point": current_point,
@@ -209,6 +222,15 @@ func from_dict(d: Dictionary) -> void:
 	relieved.clear()
 	for r: Variant in d.get("relieved", []):
 		relieved.append(str(r))
+	grudges = {}
+	var src_gr: Dictionary = d.get("grudges", {})
+	for key: Variant in src_gr:
+		var kinds: Array = []
+		for k: Variant in src_gr[key]:
+			kinds.append(str(k))
+		grudges[str(key)] = kinds
+	cruelty = int(d.get("cruelty", 0))
+	avenged = bool(d.get("avenged", false))
 	skill_points = int(d.get("skill_points", 0))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))

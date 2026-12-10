@@ -158,6 +158,14 @@ func _builtin() -> Array[Dictionary]:
 					best_d = d
 			if best != "":
 				out.append({"id": "b:follow:" + best, "label": "Следить: " + ArcData.npc_name(best)})
+	# Зарезать спящего (раздел 5, «Обиды и месть»): удар по спящему — две раны, «добить
+	# лежащего» — ещё одна; не хватило — проснётся и убьёт Ноя на месте.
+	if Head.has_verb("fight") and int(WorldState.items["knives"]) > 0:
+		for code: String in ArcData.npc_codes():
+			var n: Dictionary = WorldState.npcs[code]
+			if str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 0 \
+					and Rules.dist(cell, WorldState.person_cell(code)) <= 1:
+				out.append({"id": "b:stab:" + code, "label": "Зарезать спящего: " + ArcData.npc_name(code)})
 	if Head.has_verb("distract") and WorldState.has_item("stone"):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
 	var stash: String = Perception.zone_flag(cell, "stash")
@@ -242,6 +250,22 @@ func _builtin_do(what: String) -> void:
 			var zone: String = Perception.zone_flag(cell, "stash")
 			(WorldState.stashes[zone] as Array).erase(arg)
 			WorldState.give_item(arg)
+		"stab":
+			_stab_sleeper(arg)
+
+
+## Удар ножом по спящему. Хватило ран — убит (Ной убил: жестокость, месть по обиде);
+## нет — проснулся и убивает Ноя (npcs.json → wake_kills, иначе woke_and_killed).
+func _stab_sleeper(code: String) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	var nd: Dictionary = ArcData.npcs()[code]
+	n["wounds"] = int(n["wounds"]) + 2 + (1 if Head.skill_rank("knife_close") >= 1 else 0)
+	if int(n["wounds"]) >= int(nd.get("wounds_max", 3)):
+		Rules.apply(Rules.compile_effects(["kill:" + code], "зарезать", [] as Array[String]))
+		return
+	(n["states"] as Dictionary)["awake"] = 1
+	(n["states"] as Dictionary)["mood"] = "angry"
+	LoopManager.die(str(nd.get("wake_kills", "woke_and_killed")))
 
 
 func on_step(s: int) -> void:
