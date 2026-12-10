@@ -64,6 +64,14 @@ const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "�
 
 ## Код боя -> {label, zone, round_steps, units, camp, on_win, on_flee}
 var combats: Dictionary = {}
+## Показ хода остальных — только для интерфейса, в мир и сохранение не входит.
+## События по порядку: step (боец шагнул), turn, hit, grab; slow — целятся в Ноя (показ на x1,
+## иначе на x5). show_from — где стояли бойцы до хода; show_serial растёт с каждой пачкой.
+var show_events: Array[Dictionary] = []
+var show_from: Dictionary = {}
+var show_serial: int = 0
+var _showing: bool = false
+var _show_slow: bool = false
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -253,6 +261,8 @@ func start(id: String) -> void:
 		units[str(ud["id"])] = _normalize_unit(unit)
 	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true})
 	WorldState.combat = c
+	show_events.clear()
+	show_from = {}
 	for n: String in cd["camp"]:
 		_join(c, n)
 	WorldState.path.clear()
@@ -1446,6 +1456,7 @@ func _turn(c: Dictionary, id: String, dir: int) -> void:
 		WorldState.noah_dir = dir
 	else:
 		c["units"][id]["dir"] = dir
+		_show({"k": "turn", "who": id, "dir": dir})
 	for a: String in behind:
 		if not _active(c, id):
 			return
@@ -1585,17 +1596,39 @@ func _finish_others(c: Dictionary, after: String, s: int) -> void:
 
 ## Остальные по коду; after — продолжить после этого бойца (ход прерывала хватка).
 func _run_others(c: Dictionary, after: String = "") -> void:
+	if bool(c["noah"]):
+		_show_begin(c)
 	for uid: String in _ids(c):
 		if after != "" and uid <= after:
 			continue
 		if bool(c["ended"]) or (bool(c["noah"]) and LoopManager.has_pending_death()):
-			return
+			break
 		if _active(c, uid):
+			var p: Dictionary = c["units"][uid]["plan"]
+			_show_slow = (not p.is_empty() and str(p["target"]) == NOAH) or _wants_grab(c, uid)
 			_act(c, uid)
 			_sync(c, uid)
 			if str(c["phase"]) == "grab":
 				c["after"] = uid
-				return
+				break
+	_showing = false
+
+
+## Новая пачка показа: где кто стоит сейчас.
+func _show_begin(c: Dictionary) -> void:
+	show_events.clear()
+	show_from = {}
+	for uid: String in _ids(c):
+		show_from[uid] = [int(c["units"][uid]["x"]), int(c["units"][uid]["y"]), int(c["units"][uid]["dir"])]
+	show_serial += 1
+	_showing = true
+
+
+func _show(e: Dictionary) -> void:
+	if not _showing:
+		return
+	e["slow"] = _show_slow or str(e.get("target", "")) == NOAH
+	show_events.append(e)
 
 
 # --- щит из мяса и захват -------------------------------------------------
@@ -1657,6 +1690,7 @@ func grab_zone() -> float:
 
 ## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
 func _start_grab(c: Dictionary, uid: String) -> void:
+	_show({"k": "grab", "who": uid, "target": NOAH})
 	c["grab"] = {"by": uid, "zone": _grab_zone(c, uid)}
 	c["phase"] = "grab"
 	combat_log.emit("%s хватает Ноя" % c["units"][uid]["name"])
@@ -2082,6 +2116,7 @@ func _walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> voi
 		u["x"] = cell.x
 		u["y"] = cell.y
 		n += 1
+		_show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
 		if _has_trait(c, uid, "thief"):
 			_pick_knife(c, uid, cell)
 		_zone_check(c, uid, before)
@@ -2109,6 +2144,7 @@ func _strike(c: Dictionary, uid: String, target: String) -> void:
 	if target != NOAH and target == _holder(c) and _active(c, NOAH):
 		combat_log.emit("%s бьёт %s, а попадает в Ноя" % [c["units"][uid]["name"], _name(c, target)])
 		target = NOAH
+	_show({"k": "hit", "who": uid, "target": target})
 	var unaware: bool = _unaware_of(c, target, uid)
 	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
 	var armor: String = _armor_vs(c, target, uid)

@@ -245,3 +245,30 @@ func test_goblins_do_not_grab() -> void:
 			_merc("m", [11, 18], 4)], Vector2i(9, 18), 0)
 	_u("m")["plan"] = {"way": "strike", "target": "x", "cell": [0, 0]}
 	assert_false(Combat._wants_grab(c, "x"))
+
+
+# --- показ хода остальных -----------------------------------------------------
+
+func test_others_turn_is_recorded_for_display_slow_when_aimed_at_noah() -> void:
+	var c: Dictionary = _fight([_goblin("a", [14, 18], 4), _goblin("b", [14, 22], 4), _merc("m", [10, 22], 0)],
+			Vector2i(9, 18), 0)
+	_u("a")["plan"] = {"way": "strike", "target": "noah", "cell": [0, 0]}
+	_u("b")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
+	_u("m")["plan"] = {"way": "wait", "target": "", "cell": [0, 0]}
+	var serial: int = Combat.show_serial
+	c["phase"] = "others"
+	Combat._run_others(c)
+	assert_eq(Combat.show_serial, serial + 1, "новая пачка показа")
+	assert_eq((Combat.show_from["a"] as Array).slice(0, 2), [14, 18], "откуда начинать показ")
+	var a_steps: int = 0
+	var b_steps: int = 0
+	for e: Dictionary in Combat.show_events:
+		if str(e["k"]) == "step" and str(e["who"]) == "a":
+			a_steps += 1
+			assert_true(bool(e["slow"]), "целится в Ноя — показ замедляется")
+		if str(e["k"]) == "step" and str(e["who"]) == "b":
+			b_steps += 1
+			assert_false(bool(e["slow"]), "остальное — на x5")
+	assert_gt(a_steps, 0)
+	assert_gt(b_steps, 0)
+	assert_eq(WorldState.fingerprint(), WorldState.fingerprint(), "показ в мир не входит")

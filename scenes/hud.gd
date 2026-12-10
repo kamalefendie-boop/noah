@@ -54,6 +54,8 @@ var _buttons: Array[Dictionary] = []
 var _picked: Array[String] = []
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
+## Идёт показ хода остальных (камера и ввод ждут).
+var playing: bool = false
 ## Мини-игра идёт за хватку (щит из мяса), а не за бросок.
 var _mg_grab: bool = false
 ## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
@@ -751,7 +753,9 @@ func _refresh_combat() -> void:
 		return
 	var c: Dictionary = WorldState.combat
 	var phase: String = "ход остальных…"
-	if Combat.is_grab():
+	if playing:
+		pass
+	elif Combat.is_grab():
 		phase = "тебя хватают — жми, когда метка в центре"
 	elif Combat.holder() != "":
 		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
@@ -791,7 +795,7 @@ func next_throwable() -> void:
 
 ## Хватка: та же полоса. Центр — не схватили, полоса — слабо, мимо — крепко.
 func _maybe_grab_band() -> void:
-	if Combat.is_grab() and not minigame.visible:
+	if Combat.is_grab() and not minigame.visible and not playing:
 		_mg_grab = true
 		_show_band(Combat.grab_zone())
 

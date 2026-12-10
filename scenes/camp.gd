@@ -72,6 +72,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_hud.playing = _playing()
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
@@ -90,6 +91,11 @@ func _process(delta: float) -> void:
 			_subtitle.text = ""
 	_update_player_view()
 	_update_look()
+
+
+## Пока показывается ход остальных, Ной ждёт: клики и пробел в бою не принимаются.
+func _playing() -> bool:
+	return _view != null and _view.is_playing()
 
 
 func _submit(cmd: String) -> void:
@@ -380,7 +386,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				if _hud.minigame.visible:
 					_hud.stop_minigame()
-				elif Combat.is_noah_turn():
+				elif Combat.is_noah_turn() and not _playing():
 					_submit("cend")
 			KEY_Q:
 				if not WorldState.combat.is_empty():
@@ -412,6 +418,8 @@ func _cell_under(screen_pos: Vector2) -> Vector2i:
 ## Клик по земле -> клетка -> команда. В бою: враг — нож (вплотную — удар), клетка — шаг.
 func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	var cell: Vector2i = _cell_under(screen_pos)
+	if not WorldState.combat.is_empty() and _playing():
+		return
 	if Combat.is_noah_turn():
 		for uid: Variant in WorldState.combat["units"]:
 			var u: Dictionary = WorldState.combat["units"][uid]

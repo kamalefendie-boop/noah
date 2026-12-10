@@ -31,6 +31,19 @@ var _objects: Dictionary = {}
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
 const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
+const COLOR_SMOKE: Color = Color(0.75, 0.75, 0.78, 0.55)
+const COLOR_OIL: Color = Color(0.12, 0.1, 0.05, 0.8)
+## Показ хода остальных: на ускорении x5, а когда целятся в Ноя — как есть (x1).
+## Секунды на событие: [обычно, когда целятся в Ноя].
+const PLAY_STEP: Array[float] = [0.075, 0.375]
+const PLAY_TURN: Array[float] = [0.03, 0.15]
+const PLAY_HIT: Array[float] = [0.15, 0.6]
+var _play_serial: int = -1
+var _play: Array[Dictionary] = []
+var _play_i: int = 0
+var _play_left: float = 0.0
+var _show_pos: Dictionary = {}
+var _show_dir: Dictionary = {}
 
 
 static func cell_center(cell: Vector2i) -> Vector3:
@@ -38,6 +51,8 @@ static func cell_center(cell: Vector2i) -> Vector3:
 
 
 func _ready() -> void:
+	# Новая сцена (после отката) старую пачку показа не проигрывает.
+	_play_serial = Combat.show_serial
 	_build_ground()
 	_build_props()
 	_build_death_marks()
@@ -52,7 +67,8 @@ func _ready() -> void:
 	refresh()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_advance_play(delta)
 	_update_noah()
 	_update_people()
 	_update_dark()
@@ -68,11 +84,80 @@ func refresh() -> void:
 	if not WorldState.combat.is_empty():
 		for k: Variant in WorldState.combat["knives"]:
 			_add_loose(Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85))
+		for k: Variant in WorldState.combat["oil"]:
+			_add_patch(Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, 0.02)
+		for k: Variant in WorldState.combat["smoke"]:
+			_add_patch(Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, 0.9)
+	if Combat.show_serial != _play_serial:
+		_start_play()
 	_update_units()
 	for id: Variant in _objects:
 		var lbl: Label3D = _objects[id]
 		lbl.visible = Hud.debug
 		lbl.text = "%s\n(%s)" % [Actions.object_labels.get(id, id), WorldState.objects.get(id, "")]
+
+
+func _add_patch(cell: Vector2i, color: Color, height: float) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(1.0, maxf(0.01, height), 1.0)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = _mat(color, true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = cell_center(cell) + Vector3(0, height / 2.0, 0)
+	_loose.add_child(mi)
+
+
+# --- показ хода остальных -------------------------------------------------
+
+func is_playing() -> bool:
+	return _play_i < _play.size()
+
+
+func _start_play() -> void:
+	_play_serial = Combat.show_serial
+	_play = Combat.show_events.duplicate(true)
+	_play_i = 0
+	_play_left = 0.0
+	_show_pos = {}
+	_show_dir = {}
+	for uid: Variant in Combat.show_from:
+		var a: Array = Combat.show_from[uid]
+		_show_pos[uid] = Vector2i(int(a[0]), int(a[1]))
+		_show_dir[uid] = int(a[2])
+
+
+func _advance_play(delta: float) -> void:
+	if not is_playing():
+		return
+	_play_left -= delta
+	while _play_left <= 0.0 and is_playing():
+		var e: Dictionary = _play[_play_i]
+		_play_i += 1
+		var who: String = str(e["who"])
+		var slow: int = 1 if bool(e.get("slow", false)) else 0
+		match str(e["k"]):
+			"step":
+				_show_pos[who] = e["cell"]
+				_show_dir[who] = int(e["dir"])
+				_play_left += PLAY_STEP[slow]
+			"turn":
+				_show_dir[who] = int(e["dir"])
+				_play_left += PLAY_TURN[slow]
+			_:
+				_flash(who)
+				_play_left += PLAY_HIT[slow]
+	_update_units()
+
+
+## Удар: фигура бьющего коротко вспыхивает.
+func _flash(uid: String) -> void:
+	if not _units.has(uid):
+		return
+	var root: Node3D = _units[uid]["node"]
+	var tw: Tween = create_tween()
+	tw.tween_property(root, "scale", Vector3(1.25, 1.25, 1.25), 0.06)
+	tw.tween_property(root, "scale", Vector3.ONE, 0.12)
 
 
 func _add_loose(cell: Vector2i, color: Color) -> void:
@@ -137,10 +222,15 @@ func _update_units() -> void:
 			root.add_child(label)
 			_units[uid] = {"node": root, "label": label}
 		var node: Node3D = _units[uid]["node"]
-		node.position = cell_center(Vector2i(int(u["x"]), int(u["y"])))
-		var f: Vector2i = WorldState.DIRS[int(u["dir"])]
+		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
+		var dir: int = int(u["dir"])
+		if is_playing() and _show_pos.has(uid):
+			at = _show_pos[uid]
+			dir = int(_show_dir[uid])
+		node.position = cell_center(at)
+		var f: Vector2i = WorldState.DIRS[dir]
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
-		node.visible = str(u["out"]) == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, Vector2i(int(u["x"]), int(u["y"])))
+		node.visible = (str(u["out"]) == "" or is_playing()) and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
 		var shown: Dictionary = WorldState.combat.get("shown", {})
 		var intent: String = Combat.intent_label(str(shown.get(uid, ""))) if shown.has(uid) else ""
 		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d%s" % [u["name"], int(u["wounds"]), int(u["wounds_max"]),
