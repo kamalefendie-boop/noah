@@ -509,6 +509,11 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
 				return {}
 			return {"k": "die", "cause": arg}
+		"wound":
+			# wound:причина — Ной теряет рану вне боя (избили); ран не осталось — смерть этой причиной.
+			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+				return {}
+			return {"k": "wound", "cause": arg}
 		"out":
 			# out:кто=причина — человек выбыл; out:кто= — вернулся
 			var p: PackedStringArray = arg.split("=")
@@ -775,6 +780,10 @@ static func apply_one(e: Dictionary) -> void:
 			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
 		"die":
 			LoopManager.die(str(e["cause"]))
+		"wound":
+			WorldState.noah_wounds += 1
+			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
+				LoopManager.die(str(e["cause"]))
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
 		"arc_end":

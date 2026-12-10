@@ -132,10 +132,11 @@
 		},
 		{
 			"id": "horst_flogs",
-			"label": "Хорст порет Ноя",
+			"label": "Хорст велит выпороть Ноя",
 			"then": [
 				"count:camp_suspicion+1",
-				"grudge:horst"
+				"grudge:horst",
+				"wound:flogged"
 			]
 		},
 		{
@@ -143,27 +144,14 @@
 			"label": "Сивый избивает Ноя",
 			"then": [
 				"count:camp_suspicion+1",
-				"grudge:sivy"
+				"grudge:sivy",
+				"wound:beaten_sivy"
 			]
 		},
 		{
 			"id": "shchuka_covers",
 			"label": "Щука прикрывает Ноя",
 			"then": []
-		},
-		{
-			"id": "shchuka_tells_horst",
-			"label": "Щука доносит Хорсту",
-			"then": [
-				"state:horst.suspicion+1"
-			]
-		},
-		{
-			"id": "laska_tells_horst",
-			"label": "Ласка жалуется Хорсту",
-			"then": [
-				"state:horst.suspicion+1"
-			]
 		},
 		{
 			"id": "agnes_screams",
@@ -177,6 +165,51 @@
 			"label": "Йон отвешивает подзатыльник",
 			"then": [
 				"grudge:yon"
+			]
+		},
+		{
+			"id": "horst_cuffs",
+			"label": "Хорст отвешивает Ною затрещину и гонит прочь",
+			"then": [
+				"grudge:horst"
+			]
+		},
+		{
+			"id": "sivy_cuffs",
+			"label": "Сивый даёт Ною затрещину и гонит прочь",
+			"then": [
+				"grudge:sivy"
+			]
+		},
+		{
+			"id": "yon_beats",
+			"label": "Йон избивает Ноя",
+			"then": [
+				"grudge:yon",
+				"wound:beaten_yon"
+			]
+		},
+		{
+			"id": "shchuka_scolds",
+			"label": "Щука ругает Ноя и гонит прочь",
+			"then": []
+		},
+		{
+			"id": "laska_scolds",
+			"label": "Ласка гонит Ноя прочь",
+			"then": []
+		},
+		{
+			"id": "breakfast_portion",
+			"label": "Йон раздаёт завтрак",
+			"if": [
+				"!count:witchcraft>=2"
+			],
+			"then": [
+				"item_give:bread"
+			],
+			"else": [
+				"event:yon_refuses_food"
 			]
 		},
 		{

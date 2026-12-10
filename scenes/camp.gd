@@ -479,16 +479,21 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 
 
-## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — нет:
-## там Ной поворачивается клавишей F (к курсору, команда cface).
+## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только
+## в ход Ноя и только головой (не дальше Combat.HEAD_TURN от тела); всем телом — клавиша F.
 func _update_look() -> void:
-	if _hud.is_modal() or _view == null or not WorldState.combat.is_empty():
+	if _hud.is_modal() or _view == null:
+		return
+	var fighting: bool = not WorldState.combat.is_empty()
+	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	if cell == Vector2i(-1, -1) or cell == WorldState.noah_cell():
 		return
 	var v: Vector2i = cell - WorldState.noah_cell()
 	var d: int = posmod(roundi(atan2(float(v.y), float(v.x)) / (PI / 4.0)), 8)
+	if fighting:
+		d = Combat.head_dir(d)
 	if d != WorldState.noah_dir and d != _last_look:
 		_last_look = d
 		_submit("look:%d" % d)

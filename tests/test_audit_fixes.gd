@@ -60,7 +60,12 @@ func test_k1_cursor_does_not_change_the_combat_fingerprint() -> void:
 	var dir: int = WorldState.noah_dir
 	World.submit("look:%d" % ((dir + 4) % 8))
 	World.step()
-	assert_eq(WorldState.noah_dir, dir, "в бою look взгляд не меняет")
+	assert_eq(posmod(WorldState.noah_dir - dir + 4, 8) - 4, -2, "назад голова не повернётся: только на 90°")
+	assert_eq(WorldState.noah_heading, dir, "тело не повернулось")
+	assert_true(Combat.is_noah_turn(), "поворот головы — без траты хода")
+	World.submit("look:%d" % ((dir + 1) % 8))
+	World.step()
+	assert_eq(WorldState.noah_dir, (dir + 1) % 8, "в пределах шеи — куда смотрит курсор")
 
 
 func test_k1_turning_in_combat_goes_through_the_rules() -> void:
@@ -234,7 +239,7 @@ func test_k9_passive_noah_skips_combat_turns() -> void:
 	assert_gt(WorldState.step, s, "время идёт: пассивный Ной сам заканчивает ход")
 
 
-# --- К6: после поимки — выводят из места к тому, кто даёт поручение -----------
+# --- К6: после поимки Ноя выгоняют, управление не отбирают ----------------------
 
 func _caught_in_captain_tent(errand_at: int) -> void:
 	_all_gone()
@@ -246,39 +251,44 @@ func _caught_in_captain_tent(errand_at: int) -> void:
 	WorldState.path.clear()
 
 
-func test_k6_caught_noah_is_led_to_the_errand_giver() -> void:
+func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))  # утро: вода с брода, шатёр капитана не пропуск
-	assert_eq(str(Errands.current().get("giver", "")), "yon")
 	_put("horst", Vector2i(27, 9), 4)
-	_put("yon", Vector2i(21, 21), 4)
+	assert_ne(Perception.access_at(WorldState.noah_cell()), "allowed")
 	World.step()
 	assert_eq(int(WorldState.npcs["horst"]["catches"]), 1, "поймал")
-	assert_false(WorldState.escort.is_empty(), "ведут")
-	World.submit("move:26,9")
-	World.step()
-	assert_false(WorldState.escort.is_empty(), "пока ведут, Ной не слушается")
-	TestKit.steps(Clock.STEPS_PER_MINUTE * 15)
-	assert_true(WorldState.escort.is_empty(), "довели")
-	assert_lte(Rules.dist(WorldState.noah_cell(), WorldState.person_cell("yon")), 1, "к Йону")
-	assert_eq(int(WorldState.npcs["horst"]["catches"]), 1, "по дороге не ловят снова")
+	assert_eq(Perception.access_at(WorldState.noah_cell()), "allowed", "выгнали туда, где можно")
+	assert_eq(WorldState.noah_wounds, 0, "первый раз — затрещина, без раны")
+	var at: Vector2i = WorldState.noah_cell()
+	var to: Vector2i = at
+	for d: Vector2i in WorldState.DIRS:
+		if to == at and World.is_walkable(at + d) and Perception.access_at(at + d) == "allowed":
+			to = at + d
+	World.submit("move:%d,%d" % [to.x, to.y])
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	assert_ne(WorldState.noah_cell(), at, "сразу слушается приказов")
 
 
-func test_k6_caught_again_after_coming_back() -> void:
+func test_k6_caught_again_is_beaten_and_loses_a_wound() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))
 	_put("horst", Vector2i(27, 9), 4)
 	World.step()
-	TestKit.steps(Clock.STEPS_PER_MINUTE * 15)
-	assert_true(WorldState.escort.is_empty())
 	WorldState.noah_x = 26
 	WorldState.noah_y = 9
 	WorldState.path.clear()
-	WorldState.npcs["horst"]["x"] = 27
-	WorldState.npcs["horst"]["y"] = 9
-	WorldState.npcs["horst"]["dir"] = 4
-	WorldState.npcs["horst"]["goto"] = []
-	var deaths: int = Head.deaths.size()
+	_put("horst", Vector2i(27, 9), 4)
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
-	assert_eq(Head.deaths.size(), deaths + 1, "вернулся — вторая поимка у Хорста, петля")
+	assert_eq(int(WorldState.npcs["horst"]["catches"]), 2)
+	assert_eq(WorldState.noah_wounds, 1, "второй раз — выпороли, Ной потерял рану")
+	assert_false(LoopManager.has_pending_death(), "за мелкое не вешают")
+	var deaths: int = Head.deaths.size()
+	WorldState.noah_x = 26
+	WorldState.noah_y = 9
+	WorldState.path.clear()
+	_put("horst", Vector2i(27, 9), 4)
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	assert_eq(Head.deaths.size(), deaths + 1, "ран не осталось — запороли")
+	assert_eq(str(Head.deaths[-1]["cause"]), "flogged")
 
 
 # --- бой: К8, К12, К14, К33, Г4 ----------------------------------------------

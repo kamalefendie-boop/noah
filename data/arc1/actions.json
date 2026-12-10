@@ -279,7 +279,7 @@
 		{
 			"id": "eat_supper",
 			"verb": "",
-			"label": "Поесть",
+			"label": "Съесть похлёбку",
 			"target": "self",
 			"requires": [
 				"item:supper_bowl"
@@ -291,13 +291,25 @@
 			"duration": 10
 		},
 		{
+			"id": "eat_bread",
+			"verb": "",
+			"label": "Съесть хлеб",
+			"target": "self",
+			"requires": [
+				"item:bread"
+			],
+			"effects": [
+				"item_take:bread",
+				"eat"
+			],
+			"duration": 5
+		},
+		{
 			"id": "sleep_bedding",
 			"verb": "",
 			"label": "Лечь спать",
 			"target": "zone:kitchen_tent",
-			"requires": [
-				"sleepy"
-			],
+			"requires": [],
 			"effects": [
 				"sleep"
 			],

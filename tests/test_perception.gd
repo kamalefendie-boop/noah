@@ -123,17 +123,18 @@ func test_caught_in_forbidden_zone() -> void:
 
 
 func test_second_catch_uses_second_list() -> void:
-	# У кого-то вторая поимка — смерть (die:…): проверяем, что берётся второй список.
+	# За мелкое: первый раз — затрещина, второй — избили, Ной теряет рану (берётся второй список).
 	for c: String in ArcData.npc_codes():
-		var lists: Array = Perception.on_catch[c]
-		if lists.size() >= 2 and str((lists[1] as Array)[0]["k"]) == "die":
+		var lists: Array = ArcData.npcs()[c].get("on_catch", [])
+		if lists.size() >= 2:
 			Perception.catch(c, "test", WorldState.step)
-			assert_false(LoopManager.has_pending_death())
+			assert_eq(WorldState.noah_wounds, 0, "%s: первый раз без раны" % c)
 			WorldState.npcs[c]["cooldown"] = 0
 			Perception.catch(c, "test", WorldState.step)
-			assert_true(LoopManager.has_pending_death(), "%s: вторая поимка — смерть" % c)
-			return
-	pass_test("нет смертельной второй поимки")
+			if WorldState.noah_wounds == 1:
+				assert_false(LoopManager.has_pending_death(), "за мелкое не убивают сразу")
+				return
+	fail_test("ни у кого вторая поимка не стоит раны")
 
 
 func test_standing_in_suspicious_zone_is_observed_passing_is_not() -> void:

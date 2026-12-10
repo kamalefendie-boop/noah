@@ -61,6 +61,10 @@
 		"knife": {
 			"name": "нож",
 			"slot": "knives"
+		},
+		"bread": {
+			"name": "краюха хлеба",
+			"slot": "pocket"
 		}
 	}
 }

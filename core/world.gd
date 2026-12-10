@@ -194,8 +194,6 @@ func step() -> void:
 	Schedules.on_step(s)
 	_follow(s)
 	_move_noah(s)
-	if not WorldState.escort.is_empty() and WorldState.path.is_empty():
-		WorldState.escort = {}  # довели
 	Body.on_step(s)
 	Actions.on_step(s)
 	_poison(s)
@@ -267,9 +265,6 @@ func _apply(cmd: String, s: int) -> void:
 		Errands.start_wait(s)
 		return
 	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
-	# Ноя ведут после поимки: идти, делать и говорить он сам не может, пока не доведут.
-	if not WorldState.escort.is_empty() and ["move", "action", "talk"].has(verb):
-		return
 	# Мышь (look) спящего не будит и взгляд не двигает; Ctrl (sneak) просто переключается.
 	if Body.asleep() and verb == "look":
 		return
@@ -293,10 +288,13 @@ func _apply(cmd: String, s: int) -> void:
 		"sneak":
 			WorldState.sneak = arg == "on"
 		"look":
-			# В бою взгляд за курсором не ходит: он решает, одна рана или две, и входит в отпечаток
-			# боя. Там Ной поворачивается шагом, ударом и командой cface (с ударом вне очереди).
-			if arg.is_valid_int() and WorldState.combat.is_empty():
+			# В бою взгляд — поворот головы в свой ход, не дальше чем позволяет шея (Combat.look).
+			if not arg.is_valid_int():
+				pass
+			elif WorldState.combat.is_empty():
 				WorldState.noah_dir = posmod(arg.to_int(), 8)
+			else:
+				Combat.look(posmod(arg.to_int(), 8))
 		"action":
 			Actions.start(arg, s)
 		"deduce":

@@ -78,7 +78,7 @@ func _to_bedding() -> void:
 func test_lie_down_on_bedding_and_wake_rested() -> void:
 	_to_bedding()
 	WorldState.noah_woke_at = WorldState.step
-	assert_false(_ids().has("sleep_bedding"), "не хочет спать — не ляжет")
+	assert_true(_ids().has("sleep_bedding"), "лечь можно и заранее")
 	var awake: int = _stage_hours("normal", "sleepy_hours") + Clock.STEPS_PER_HOUR
 	WorldState.noah_woke_at = WorldState.step - awake
 	assert_true(_ids().has("sleep_bedding"))
@@ -139,8 +139,62 @@ func test_supper_gives_a_bowl_and_eating_feeds() -> void:
 func test_passive_noah_eats_and_sleeps_by_routine() -> void:
 	var rp2: Dictionary = ArcData.snapshot("rp2")
 	assert_eq(str(rp2.get("noah_sleep", "")), "")
-	assert_gte(int(rp2["noah_fed_at"]), Clock.time_to_step(1, 21, 30), "поел миску с ужина")
+	assert_gte(int(rp2["noah_fed_at"]), Clock.time_to_step(2, 11, 0), "позавтракал хлебом после утреннего поручения")
 	assert_gte(int(rp2["noah_woke_at"]), Clock.time_to_step(2, 2, 0), "выспался после котлов")
+
+
+# --- два раза в сутки; сон хуже, если лёг заранее или голоден (10 декабря 2026) -------
+
+func test_two_meals_a_day_are_enough_one_is_not() -> void:
+	var hours: int = _stage_hours("normal", "hunger_hours") / Clock.STEPS_PER_HOUR
+	assert_gte(hours, 13, "от завтрака до ужина не голоден")
+	assert_lt(hours, 24, "одной еды в сутки мало")
+
+
+func test_breakfast_after_the_morning_errand() -> void:
+	Timeline.fire("breakfast_portion")
+	assert_true(WorldState.has_item("bread"))
+	WorldState.noah_fed_at = WorldState.step - Clock.STEPS_PER_HOUR
+	World.submit("action:eat_bread")
+	TestKit.steps(6 * Clock.STEPS_PER_MINUTE)
+	assert_false(WorldState.has_item("bread"), "съесть можно и не голодным")
+	assert_eq(WorldState.noah_fed_at, WorldState.step - (WorldState.step - WorldState.noah_fed_at))
+
+
+func test_early_or_hungry_sleep_is_worse() -> void:
+	var body: Dictionary = ArcData.stress_data()["body"]
+	var full: int = int(body["sleep_rate"])
+	WorldState.noah_fed_at = WorldState.step
+	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "sleepy_hours") - Clock.STEPS_PER_HOUR
+	Body.lie_down()
+	assert_false(WorldState.noah_sleep_early)
+	assert_eq(Body.sleep_rate(), full, "лёг, когда клонит в сон, сытым — полный сон")
+	Body.wake()
+	WorldState.noah_woke_at = WorldState.step - Clock.STEPS_PER_HOUR
+	Body.lie_down()
+	assert_true(WorldState.noah_sleep_early)
+	assert_lt(Body.sleep_rate(), full, "лёг заранее — заснуть труднее")
+	var early: int = Body.sleep_rate()
+	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	assert_lt(Body.sleep_rate(), early, "ещё и голоден — ещё хуже")
+	assert_gte(Body.sleep_rate(), 1)
+
+
+func test_early_sleep_still_rests_ahead() -> void:
+	_to_bedding()
+	WorldState.noah_fed_at = WorldState.step
+	WorldState.noah_woke_at = WorldState.step - 8 * Clock.STEPS_PER_HOUR
+	World.submit("action:sleep_bedding")
+	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
+	assert_eq(WorldState.noah_sleep, "bed")
+	var slept: int = 0
+	while WorldState.noah_sleep != "" and slept < 4 * Clock.STEPS_PER_HOUR:
+		World.step()
+		slept += 1
+	assert_eq(WorldState.noah_sleep, "", "выспался и встал")
+	assert_gte(WorldState.noah_woke_at, WorldState.step - 2, "усталость снята: в сон потянет позже")
+	var full: int = int(ArcData.stress_data()["body"]["sleep_rate"])
+	assert_gt(slept, 8 * Clock.STEPS_PER_HOUR / full, "заранее спится хуже, чем когда клонит в сон")
 
 
 func test_body_survives_save() -> void:

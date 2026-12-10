@@ -14,9 +14,8 @@
 		"status": "done",
 		"stay": 24
 	},
-	"escort": {},
 	"event_queue": [],
-	"fingerprint": "cdfdebfd2780c7743e5c2683948023f6509310b288fbd4f614b686591ad42077",
+	"fingerprint": "989ad6202c6b4330e0415faefa3fa5c6e789ea5fea91eeb39a289b90c5bed1f8",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -41,11 +40,12 @@
 		34
 	],
 	"noah_dir": 2,
-	"noah_fed_at": 10400,
+	"noah_fed_at": 16840,
 	"noah_heading": 1,
 	"noah_poison": 0,
 	"noah_sleep": "",
-	"noah_still_since": 14463,
+	"noah_sleep_early": false,
+	"noah_still_since": 16840,
 	"noah_woke_at": 14100,
 	"noah_wounds": 0,
 	"npcs": {

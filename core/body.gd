@@ -22,7 +22,7 @@ static func _hours(key: String, fallback: int) -> int:
 
 ## Голоден: с последней еды прошло hunger_hours. Голодный не бежит.
 static func hungry() -> bool:
-	return WorldState.step - WorldState.noah_fed_at >= _hours("hunger_hours", 20)
+	return WorldState.step - WorldState.noah_fed_at >= _hours("hunger_hours", 14)
 
 
 ## 0 — бодр, 1 — сонный (конус короче), 2 — валится с ног (заснёт, если долго стоит или прячется).
@@ -52,9 +52,11 @@ static func eat() -> void:
 
 
 ## Последствие sleep: Ной лёг спать (на подстилке). Встаёт сам, когда выспится, или когда
-## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор.
+## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор. Лечь можно и заранее,
+## когда в сон ещё не клонит, но заснуть труднее, и сон хуже (решено автором 10 декабря 2026).
 static func lie_down() -> void:
 	WorldState.noah_sleep = "bed"
+	WorldState.noah_sleep_early = tiredness() == AWAKE
 	WorldState.path.clear()
 	WorldState.follow = ""
 
@@ -63,6 +65,7 @@ static func wake() -> void:
 	if WorldState.noah_sleep == "":
 		return
 	WorldState.noah_sleep = ""
+	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
 
 
@@ -72,8 +75,8 @@ static func wake() -> void:
 ## (body.collapse_idle_minutes), засыпает на месте.
 static func on_step(s: int) -> void:
 	if asleep():
-		# За шаг сна усталость уменьшается на sleep_rate шагов (а за шаг без сна растёт на один).
-		WorldState.noah_woke_at = mini(s + 1, WorldState.noah_woke_at + int(_data().get("sleep_rate", 6)) + 1)
+		# За шаг сна усталость уменьшается на sleep_rate() шагов (а за шаг без сна растёт на один).
+		WorldState.noah_woke_at = mini(s + 1, WorldState.noah_woke_at + sleep_rate() + 1)
 		if WorldState.noah_sleep == "bed" and WorldState.noah_woke_at > s:
 			wake()
 		elif WorldState.noah_sleep == "collapse" and tiredness() == AWAKE:
@@ -90,6 +93,17 @@ static func on_step(s: int) -> void:
 		Errands.stop_auto("collapse")
 
 
+## Во сколько раз сон снимает усталость быстрее, чем она копится: хуже, если Ной лёг, когда
+## в сон ещё не клонило (body.early_penalty), и если он голоден (body.hungry_penalty).
+static func sleep_rate() -> int:
+	var rate: int = int(_data().get("sleep_rate", 6))
+	if WorldState.noah_sleep_early:
+		rate -= int(_data().get("early_penalty", 0))
+	if hungry():
+		rate -= int(_data().get("hungry_penalty", 0))
+	return maxi(1, rate)
+
+
 ## Строка мыслей для интерфейса (по портрету и мыслям, без чисел).
 static func thoughts() -> Array[String]:
 	var out: Array[String] = []
@@ -103,4 +117,6 @@ static func thoughts() -> Array[String]:
 		out.append("клюёт носом")
 	if hungry():
 		out.append("живот сводит от голода")
+	if WorldState.noah_wounds > 0 and WorldState.combat.is_empty():
+		out.append("болят побои")
 	return out

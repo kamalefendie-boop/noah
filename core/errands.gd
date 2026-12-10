@@ -149,10 +149,10 @@ func start_auto() -> void:
 
 
 ## Можно ли сейчас подождать до следующей части дня (раздел 10): не в бою, не в разговоре,
-## не во сне, не когда ведут и не на автопоручении.
+## не во сне и не на автопоручении.
 func can_wait() -> bool:
 	return WorldState.wait_until < 0 and not WorldState.auto_errand and WorldState.combat.is_empty() \
-			and WorldState.dialogue.is_empty() and WorldState.escort.is_empty() and not Body.asleep()
+			and WorldState.dialogue.is_empty() and not Body.asleep()
 
 
 func start_wait(s: int) -> void:

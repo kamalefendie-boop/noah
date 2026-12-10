@@ -42,8 +42,6 @@ var stashes: Dictionary = {}
 var objects: Dictionary = {}
 ## Текущее поручение: {id, status (active/done/abandoned), away, stay}.
 var errand: Dictionary = {}
-## Ноя ведут после поимки (Perception.catch): {by} — кто ведёт; пусто — не ведут.
-var escort: Dictionary = {}
 ## Поручение на автомате (раздел 10): Ной сам идёт и делает, показ на x5; встаёт при любом
 ## событии рядом или любой команде игрока.
 var auto_errand: bool = false
@@ -67,6 +65,8 @@ var noah_fed_at: int = 0
 var noah_woke_at: int = 0
 var noah_still_since: int = 0
 var noah_sleep: String = ""
+## Лёг на подстилку, когда в сон ещё не клонило: сон хуже (Body.sleep_rate).
+var noah_sleep_early: bool = false
 ## Идущий бой (пусто — боя нет).
 var combat: Dictionary = {}
 ## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
@@ -131,7 +131,6 @@ func snapshot() -> Dictionary:
 		"errand": errand.duplicate(true),
 		"auto_errand": auto_errand,
 		"wait_until": wait_until,
-		"escort": escort.duplicate(true),
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
 		"when_active": when_active.duplicate(true),
@@ -142,6 +141,7 @@ func snapshot() -> Dictionary:
 		"noah_woke_at": noah_woke_at,
 		"noah_still_since": noah_still_since,
 		"noah_sleep": noah_sleep,
+		"noah_sleep_early": noah_sleep_early,
 		"combat": combat.duplicate(true),
 		"dialogue": dialogue.duplicate(true),
 		"lies": lies.duplicate(true),
@@ -204,10 +204,6 @@ func restore(s: Dictionary) -> void:
 		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
 	auto_errand = bool(s.get("auto_errand", false))
 	wait_until = int(s.get("wait_until", -1))
-	escort = {}
-	var src_escort: Dictionary = s.get("escort", {})
-	if src_escort.has("by"):
-		escort = {"by": str(src_escort["by"])}
 	var src_errand: Dictionary = s.get("errand", {})
 	errand = {}
 	if not src_errand.is_empty():
@@ -234,6 +230,7 @@ func restore(s: Dictionary) -> void:
 	noah_woke_at = int(s.get("noah_woke_at", woke if woke >= 0 else maxi(0, start_step)))
 	noah_still_since = int(s.get("noah_still_since", step))
 	noah_sleep = str(s.get("noah_sleep", ""))
+	noah_sleep_early = bool(s.get("noah_sleep_early", false))
 	combat = Combat.normalize(s.get("combat", {}))
 	dialogue = {}
 	var src_dlg: Dictionary = s.get("dialogue", {})

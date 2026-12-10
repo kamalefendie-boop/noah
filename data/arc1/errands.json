@@ -59,7 +59,9 @@
 				"campfire"
 			],
 			"stay": 3,
-			"on_done": [],
+			"on_done": [
+				"event:breakfast_portion"
+			],
 			"on_abandon": [
 				"event:errand_abandoned"
 			],

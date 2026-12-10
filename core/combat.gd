@@ -28,6 +28,8 @@ const NOAH: String = "noah"
 const CAMP: String = "camp"
 const NOAH_MOVES: int = 4
 const NOAH_WOUNDS_MAX: int = 2
+## Насколько Ной в бою поворачивает голову без тела: шагов по 45° в каждую сторону.
+const HEAD_TURN: int = 2
 const THROW_RANGE: int = 6
 ## Сколько клеток проходит боец за ход, если в данных не сказано иное.
 const UNIT_MOVES: int = 3
@@ -454,7 +456,7 @@ func _fp(c: Dictionary) -> String:
 	if bool(c["noah"]):
 		# Стадия стресса Ноя меняет решения только суеверных и трусов (аура смерти): она часть
 		# положения, только если такие в бою есть — иначе смена стадии стирала бы всю память боя.
-		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_wounds,
+		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_heading, WorldState.noah_wounds,
 				WorldState.items["knives"], WorldState.hidden, Development.stage_index() if aura else -1,
 				Perception.is_lit(WorldState.noah_cell())]
 	return JSON.stringify(data, "", true).sha256_text()
@@ -1154,15 +1156,33 @@ func command(verb: String, arg: String, s: int) -> void:
 		"cstab":
 			_noah_stab(arg)
 		"cface":
-			# Повернуться в свой ход: через _turn, со всеми ударами вне очереди за спину.
+			# Повернуться всем телом в свой ход: через _turn, со всеми ударами вне очереди за спину.
 			if is_noah_turn() and arg.is_valid_int() and _active(WorldState.combat, NOAH):
-				_turn(WorldState.combat, NOAH, posmod(arg.to_int(), 8))
+				WorldState.noah_heading = posmod(arg.to_int(), 8)
+				_turn(WorldState.combat, NOAH, WorldState.noah_heading)
 		"chide":
 			_noah_hide()
 		"cfree":
 			_noah_free()
 		"cend":
 			_end_noah_turn(s)
+
+
+## Поворот головы в бою (команда look в свой ход): без траты действия, конус идёт за взглядом,
+## но голова не поворачивается дальше HEAD_TURN шагов (по 45°) от тела — назад не посмотреть
+## (решено автором 10 декабря 2026). Тело — WorldState.noah_heading (последний шаг или cface).
+## Тот, кто держит Ноя и оказался за спиной взгляда, бьёт вне очереди, как при повороте тела.
+func look(dir: int) -> void:
+	if not is_noah_turn() or not _active(WorldState.combat, NOAH):
+		return
+	_turn(WorldState.combat, NOAH, head_dir(dir))
+
+
+## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
+static func head_dir(want: int) -> int:
+	var body: int = WorldState.noah_heading
+	var diff: int = posmod(want - body + 4, 8) - 4
+	return posmod(body + clampi(diff, -HEAD_TURN, HEAD_TURN), 8)
 
 
 func path_for_noah(target: Vector2i) -> Array[Vector2i]:
@@ -1186,6 +1206,7 @@ func _noah_move(target: Vector2i) -> void:
 			break
 		var before: Vector2i = WorldState.noah_cell()
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
+		WorldState.noah_heading = WorldState.noah_dir
 		WorldState.noah_x = cell.x
 		WorldState.noah_y = cell.y
 		walked += 1

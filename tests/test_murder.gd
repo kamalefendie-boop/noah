@@ -201,7 +201,8 @@ func test_killing_own_holder_unseen_leaves_a_body_but_no_witness() -> void:
 
 func test_killing_own_holder_before_the_squad_is_murder_in_camp() -> void:
 	Head.skills["knife_close"] = 2
-	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "camp", "kind": "human", "cell": [9, 21], "dir": 6,
+	# Второй свой стоит далеко: в этот ход ни до кого не дотянется, только видит (свидетель).
+	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "camp", "kind": "human", "cell": [9, 25], "dir": 6,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	_held_by_merc([m2])
 	_u("w")["x"] = 9

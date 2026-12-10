@@ -301,7 +301,7 @@ func _react_to_noises(s: int) -> void:
 func _watch_noah(code: String, s: int) -> void:
 	# Пока Ноя ведут после поимки, его не ловят снова (раньше — полчаса слепоты после поимки).
 	# Поймавший сам минуту не ловит повторно: та же поимка не считается дважды.
-	if not WorldState.escort.is_empty() or s < int(WorldState.npcs[code]["cooldown"]) or not can_see(code, "noah"):
+	if s < int(WorldState.npcs[code]["cooldown"]) or not can_see(code, "noah"):
 		return
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
 		catch(code, "action:" + WorldState.busy_action, s)
@@ -326,10 +326,10 @@ func observe(code: String, what: String, s: int) -> void:
 	Errands.stop_auto("noticed")
 
 
-## Поймал Ноя: действие прервано, у каждого свой ответ (npcs.json, on_catch). Потом Ноя выводят
-## из места: ведут к тому, кто даёт поручение (решено автором 10 декабря 2026), а если тот сам
-## поймал, спит или выбыл, — на ближайшее место, где Ною можно быть. Пока ведут, Ной не
-## слушается приказов, и его не ловят снова; дошёл — снова сам по себе.
+## Поймал Ноя: действие прервано, у каждого свой ответ (npcs.json, on_catch: первый раз — обычно
+## подзатыльник или ругань, второй — избивают, Ной теряет рану). Из места Ноя выгоняют: он сразу
+## оказывается на ближайшей клетке, где ему можно быть, и дальше снова сам по себе — управление
+## у игрока не отбирается (решено автором 10 декабря 2026).
 func catch(code: String, what: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	n["catches"] = int(n["catches"]) + 1
@@ -348,29 +348,21 @@ func catch(code: String, what: String, s: int) -> void:
 	if not lists.is_empty():
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
 	if not LoopManager.has_pending_death() and WorldState.combat.is_empty():
-		_escort(code, s)
+		_throw_out(s)
 
 
-## Вывести Ноя после поимки: путь к тому, кто даёт поручение, или прочь из места.
-func _escort(by: String, s: int) -> void:
-	var to: Vector2i = Vector2i(-1, -1)
-	var giver: String = str(Errands.current().get("giver", ""))
-	if giver != "" and giver != by and _active(giver) and access_at(WorldState.person_cell(giver)) == "allowed":
-		to = WorldState.person_cell(giver)
-	else:
-		to = nearest_allowed(WorldState.noah_cell())
-	if to == Vector2i(-1, -1) or to == WorldState.noah_cell():
+## Выгнать Ноя из места, где ему нельзя быть: на ближайшую клетку, где можно.
+func _throw_out(s: int) -> void:
+	if access_at(WorldState.noah_cell()) == "allowed":
+		return
+	var to: Vector2i = nearest_allowed(WorldState.noah_cell())
+	if to == Vector2i(-1, -1):
 		return
 	WorldState.path.clear()
-	World.route_noah(to, s)
-	if WorldState.path.is_empty():
-		return
-	# Остановиться рядом с тем, к кому ведут, а не на нём.
-	if to != WorldState.noah_cell() and WorldState.path.size() > 1 and giver != "" and to == WorldState.person_cell(giver):
-		WorldState.path.remove_at(WorldState.path.size() - 1)
-	WorldState.escort = {"by": by}
 	WorldState.follow = ""
-	_walk_to(by, WorldState.path[WorldState.path.size() - 1], s)
+	WorldState.noah_x = to.x
+	WorldState.noah_y = to.y
+	WorldState.move_started_step = s
 
 
 ## Доступ места для Ноя в клетке (с пропуском поручения): самый строгий из зон.
