@@ -127,9 +127,15 @@ func test_being_dragged_off_is_not_dying() -> void:
 
 func test_who_hides_behind_noah_in_camp_data() -> void:
 	var npcs: Dictionary = ArcData.npcs()
-	for code: String in ["sivy", "laska", "yon", "hilda"]:
+	for code: String in ["sivy", "laska", "yon"]:
 		assert_true((npcs[code].get("traits", []) as Array).has("meat_shield"), code)
-	for code: String in ["horst", "shchuka", "agnes"]:
+	for code: String in ["horst", "shchuka", "hilda", "agnes"]:
 		assert_false((npcs[code].get("traits", []) as Array).has("meat_shield"), code)
 	assert_true(bool(npcs["yon"]["fighter"]), "Йон дерётся")
 	assert_false(bool(npcs["laska"]["fighter"]), "Ласка не боец")
+
+
+func test_nameless_humans_always_hide_behind_noah() -> void:
+	_fight([_human("merc", [10, 18], 0), _goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
+	assert_true((_u("merc")["traits"] as Array).has("meat_shield"), "безымянный наёмник — всегда")
+	assert_false((_u("g")["traits"] as Array).has("meat_shield"), "гоблины — нет")

@@ -263,6 +263,12 @@ func start(id: String) -> void:
 		var unit: Dictionary = ud.duplicate(true)
 		unit["x"] = cell[0]
 		unit["y"] = cell[1]
+		# Безымянные люди (из файла боя, не из npcs.json) прикрываются Ноем всегда.
+		if str(unit.get("kind", "goblin")) == "human" and str(unit.get("npc", "")) == "":
+			var traits: Array = (unit.get("traits", []) as Array).duplicate()
+			if not traits.has("meat_shield"):
+				traits.append("meat_shield")
+			unit["traits"] = traits
 		units[str(ud["id"])] = _normalize_unit(unit)
 	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true})
 	WorldState.combat = c
