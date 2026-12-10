@@ -16,7 +16,7 @@
 	},
 	"escort": {},
 	"event_queue": [],
-	"fingerprint": "4a89062bb6416bdf7fc2e1c8868ff52d743a49069d2ec7ebef2e0435d0490374",
+	"fingerprint": "4cb15e9f82b19395871e01839ea56f23b2a1e7cfcf8fe99709424c686596e98d",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -33,9 +33,9 @@
 		"sivy_drinks_evenings"
 	],
 	"lies": [],
-	"move_started_step": 14440,
+	"move_started_step": 14458,
 	"murders": [],
-	"next_cell_step": 14444,
+	"next_cell_step": 14464,
 	"noah": [
 		36,
 		34
@@ -45,7 +45,7 @@
 	"noah_heading": 1,
 	"noah_poison": 0,
 	"noah_sleep": "",
-	"noah_still_since": 14443,
+	"noah_still_since": 14463,
 	"noah_woke_at": 14100,
 	"noah_wounds": 0,
 	"npcs": {

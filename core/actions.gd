@@ -271,6 +271,7 @@ func _stab_sleeper(code: String) -> void:
 		return
 	(n["states"] as Dictionary)["awake"] = 1
 	(n["states"] as Dictionary)["mood"] = "angry"
+	Development.add_grudge(code, "mortal")  # он убил Ноя, даже если у причины смерти нет убийцы
 	LoopManager.die(str(nd.get("wake_kills", "woke_and_killed")))
 
 

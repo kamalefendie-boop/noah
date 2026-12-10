@@ -365,6 +365,9 @@ func has_item(id: String) -> bool:
 ## Дать Ною вещь: крупная — в руки, мелкая — в карман. Некуда — падает под ноги.
 func give_item(id: String) -> void:
 	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if slot == "knives":
+		items["knives"] = int(items["knives"]) + 1  # нож с земли — обратно на перевязь
+		return
 	if slot == "hands":
 		if str(items["hands"]) == "":
 			items["hands"] = id

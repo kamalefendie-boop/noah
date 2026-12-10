@@ -279,3 +279,86 @@ func test_k6_caught_again_after_coming_back() -> void:
 	var deaths: int = Head.deaths.size()
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
 	assert_eq(Head.deaths.size(), deaths + 1, "вернулся — вторая поимка у Хорста, петля")
+
+
+# --- бой: К8, К12, К14, К33, Г4 ----------------------------------------------
+
+func _merc_fight(debt: int) -> String:
+	_all_gone()
+	Head.life = 3
+	Head.unlock_verbs()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 9
+	WorldState.noah_y = 18
+	WorldState.noah_heading = 0
+	_put("sivy", Vector2i(10, 19), 0)
+	WorldState.set_npc_state("sivy", "debt", debt)
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
+			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": [g],
+			"camp": ["sivy"] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	return Combat.fingerprint()
+
+
+func test_k8_debt_is_part_of_the_combat_position() -> void:
+	var fp0: String = _merc_fight(0)
+	after_each()
+	TestKit.reset()
+	var fp1: String = _merc_fight(1)
+	assert_ne(fp0, fp1, "долг меняет план — меняет и отпечаток")
+
+
+func test_k14_stage_matters_only_with_superstitious_fighters() -> void:
+	_ravine_setup()
+	Combat.start(COMBAT)
+	var fp: String = Combat.fingerprint()
+	Head.stress = 4
+	assert_eq(Combat.fingerprint(), fp, "в овраге нет суеверных — стадия не стирает память боя")
+
+
+func test_k12_knives_left_on_the_field_can_be_picked_up_after() -> void:
+	_ravine_setup()
+	Combat.start(COMBAT)
+	(WorldState.combat["knives"] as Array).append([4, 36])
+	Combat._end(WorldState.combat, "win")
+	var found: bool = false
+	for g: Variant in WorldState.ground:
+		if int((g as Array)[0]) == 4 and int((g as Array)[1]) == 36 and str((g as Array)[2]) == "knife":
+			found = true
+	assert_true(found, "нож лежит в мире")
+	var k: int = int(WorldState.items["knives"])
+	WorldState.noah_x = 4
+	WorldState.noah_y = 36
+	World.submit("action:b:pick:knife")
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), k + 1, "подобрал — снова на перевязи")
+
+
+func test_g4_a_death_nearby_turns_idle_goblins() -> void:
+	_ravine_setup()
+	Combat.start(COMBAT)
+	var c: Dictionary = WorldState.combat
+	var dir_before: int = int(c["units"]["g_cutter"]["dir"])
+	Combat._wound(c, "g_spear", 3, "")
+	assert_ne(int(c["units"]["g_cutter"]["dir"]), dir_before, "сосед упал — обернулся")
+
+
+func test_combat_start_drops_the_load() -> void:
+	_ravine_setup()
+	WorldState.items["hands"] = "bucket"
+	Combat.start(COMBAT)
+	assert_eq(str(WorldState.items["hands"]), "")
+	var dropped: bool = false
+	for g: Variant in WorldState.ground:
+		if str((g as Array)[2]) == "bucket":
+			dropped = true
+	assert_true(dropped)
+
+
+func test_heavy_load_slows_noah() -> void:
+	WorldState.items["hands"] = "bucket"
+	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["carry"]))
+	WorldState.items["hands"] = "tray"
+	WorldState.gait = "walk"
+	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["walk"]))

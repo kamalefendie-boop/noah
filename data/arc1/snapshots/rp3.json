@@ -9,14 +9,14 @@
 	"dialogue": {},
 	"eavesdrop": false,
 	"errand": {
-		"away": 13,
+		"away": 19,
 		"id": "firewood_d2",
 		"status": "done",
 		"stay": 80
 	},
 	"escort": {},
 	"event_queue": [],
-	"fingerprint": "1bedd18dc845ceb2555108d12401090358e27ed5ab641627601d25484aa370ac",
+	"fingerprint": "bf00500ffb9b4050c835962eef932d95c6afd810ca8964221acb1e195fc6e640",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -33,9 +33,9 @@
 		"sivy_drinks_evenings"
 	],
 	"lies": [],
-	"move_started_step": 17412,
+	"move_started_step": 17478,
 	"murders": [],
-	"next_cell_step": 17416,
+	"next_cell_step": 17484,
 	"noah": [
 		8,
 		3
@@ -45,7 +45,7 @@
 	"noah_heading": 6,
 	"noah_poison": 0,
 	"noah_sleep": "",
-	"noah_still_since": 17415,
+	"noah_still_since": 17483,
 	"noah_woke_at": 14100,
 	"noah_wounds": 0,
 	"npcs": {

@@ -154,7 +154,7 @@ func on_kill(who: String) -> void:
 		return
 	Head.cruelty += 1
 	Head.dirty = true
-	if has_grudge(who, "mortal"):
+	if who != "" and has_grudge(who, "mortal"):
 		relieve("revenge", "revenge")
 		Head.avenged = true
 

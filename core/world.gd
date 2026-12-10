@@ -230,6 +230,10 @@ func _after_step() -> void:
 func noah_steps_per_cell() -> int:
 	if WorldState.sneak:
 		return int(STEPS_PER_CELL["sneak"])
+	# С тяжёлой ношей (items.json → heavy: ведро, хворост) — медленнее, бегом тоже.
+	var hands: String = str(WorldState.items["hands"])
+	if hands != "" and bool(ArcData.items().get(hands, {}).get("heavy", false)):
+		return int(STEPS_PER_CELL["carry"])
 	return int(STEPS_PER_CELL[WorldState.gait])
 
 

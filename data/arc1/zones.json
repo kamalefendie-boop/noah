@@ -386,5 +386,22 @@
 		],
 		"access": "allowed",
 		"cover": true
+	},
+	"ravine_rocks": {
+		"label": "за камнями в овраге",
+		"rect": [
+			5,
+			38,
+			2,
+			2
+		],
+		"spots": [
+			[
+				6,
+				39
+			]
+		],
+		"access": "allowed",
+		"cover": true
 	}
 }

@@ -256,6 +256,10 @@ func handles(verb: String) -> bool:
 
 # --- начало и конец --------------------------------------------------------
 
+## Нож на земле в мире (items.json → knife, слот knives): подобрал — ещё один нож на перевязи.
+const KNIFE_ITEM: String = "knife"
+
+
 func start(id: String) -> void:
 	if is_active() or not combats.has(id):
 		return
@@ -263,6 +267,11 @@ func start(id: String) -> void:
 	Errands.stop_auto("combat")
 	# Взгляд в начале боя — по направлению движения, а не по курсору (раздел 15).
 	WorldState.noah_dir = WorldState.noah_heading
+	# Крупная ноша мешает драться: Ной бросает её под ноги (руки заняты — бросать нельзя, раздел 13).
+	var hands: String = str(WorldState.items["hands"])
+	if hands != "":
+		WorldState.items["hands"] = ""
+		WorldState.ground.append([WorldState.noah_x, WorldState.noah_y, hands])
 	var cd: Dictionary = combats[id]
 	var units: Dictionary = {}
 	for u: Variant in cd["units"]:
@@ -280,6 +289,12 @@ func start(id: String) -> void:
 		units[str(ud["id"])] = _normalize_unit(unit)
 	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true})
 	WorldState.combat = c
+	# Ножи, оставшиеся на земле с прошлого раза, — снова ножи на поле.
+	for i: int in range(WorldState.ground.size() - 1, -1, -1):
+		var g: Array = WorldState.ground[i]
+		if str(g[2]) == KNIFE_ITEM and Rules.in_zone(Vector2i(int(g[0]), int(g[1])), str(c["zone"])):
+			(c["knives"] as Array).append([int(g[0]), int(g[1])])
+			WorldState.ground.remove_at(i)
 	show_events.clear()
 	show_from = {}
 	for n: String in cd["camp"]:
@@ -341,6 +356,9 @@ func _end(c: Dictionary, outcome: String) -> void:
 		c["ended"] = true
 		return
 	var cd: Dictionary = combats.get(c["id"], {})
+	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя.
+	for k: Variant in c["knives"]:
+		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), KNIFE_ITEM])
 	WorldState.combat = {}
 	if outcome == "win" and not cd.is_empty():
 		Rules.apply(cd["on_win"])
@@ -385,15 +403,33 @@ func _fp(c: Dictionary) -> String:
 		u.erase("plan")
 		u.erase("hurt_by")
 		units[uid] = u
+	# Всё, что меняет решение бойца, — часть положения (раздел 15, «План и срыв»): у людей лагеря
+	# долг и опьянение (они в мире), у всех — свет их клетки, предметы окружения на поле боя.
+	var states: Dictionary = {}
+	var lit: Dictionary = {}
+	var aura: bool = false
+	for uid: Variant in c["units"]:
+		var u: Dictionary = c["units"][uid]
+		var code: String = str(u["npc"])
+		if code != "" and WorldState.npcs.has(code):
+			states[uid] = [int(WorldState.npc_state(code, "drunk")), int(WorldState.npc_state(code, "debt"))]
+		lit[uid] = Perception.is_lit(Vector2i(int(u["x"]), int(u["y"])))
+		aura = aura or (u["traits"] as Array).has("superstitious") or (u["traits"] as Array).has("coward")
+	var objects: Dictionary = {}
+	for id: Variant in Actions.object_cells:
+		if str(c["zone"]) != "" and Rules.in_zone(Actions.object_cells[id], str(c["zone"])):
+			objects[id] = WorldState.objects.get(id, "")
 	var data: Dictionary = {
 		"turn": c["turn"], "units": units, "knives": c["knives"], "morale": c["morale"],
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
-		"startled": c["startled"],
+		"startled": c["startled"], "states": states, "lit": lit, "objects": objects,
 	}
 	if bool(c["noah"]):
-		# Стадия стресса Ноя меняет решения суеверных (аура смерти) — она часть положения.
+		# Стадия стресса Ноя меняет решения только суеверных и трусов (аура смерти): она часть
+		# положения, только если такие в бою есть — иначе смена стадии стирала бы всю память боя.
 		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_wounds,
-				WorldState.items["knives"], WorldState.hidden, Development.stage_index()]
+				WorldState.items["knives"], WorldState.hidden, Development.stage_index() if aura else -1,
+				Perception.is_lit(WorldState.noah_cell())]
 	return JSON.stringify(data, "", true).sha256_text()
 
 
@@ -1179,7 +1215,7 @@ func _ambush_check(c: Dictionary, mover: String) -> void:
 	_throw(c, mover, "body", "hit", "knife")
 
 
-## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
+## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
 func _noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
 	for uid: String in _ids(c):
 		if not _active(c, uid) or not _opponents(c, uid, NOAH):
@@ -1191,6 +1227,22 @@ func _noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
 		if Rules.dist(_pos(c, uid), cell) <= radius:
 			_turn(c, uid, Rules.dir_towards(_pos(c, uid), cell))
 			(u["seen"] as Dictionary)[NOAH] = [cell.x, cell.y]
+
+
+## Чья-то смерть рядом — шум: кто без цели и в пределах DEATH_NOISE клеток, оборачивается
+## на упавшего (раздел 15: боец без цели оборачивается на шум). Где Ной, он от этого не знает.
+const DEATH_NOISE: int = 6
+
+
+func _death_noise(c: Dictionary, cell: Vector2i) -> void:
+	for uid: String in _ids(c):
+		if not _active(c, uid):
+			continue
+		var p: Dictionary = c["units"][uid]["plan"]
+		if not p.is_empty() and str(p["target"]) != "":
+			continue
+		if Rules.dist(_pos(c, uid), cell) <= DEATH_NOISE and _pos(c, uid) != cell:
+			_turn(c, uid, Rules.dir_towards(_pos(c, uid), cell))
 
 
 ## Подбор на ходу: нож на клетке. Ной подбирает свой, гоблин-вор утаскивает.
@@ -1482,11 +1534,11 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 		u["out"] = "dead"
 		combat_log.emit("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""])
 		_release(c, target)
-		if by == NOAH and str(u["npc"]) != "":
-			Development.on_kill(str(u["npc"]))
 		if by == NOAH and _camp_person(u) != "":
+			Development.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
 			Perception.crime(_camp_person(u), _pos(c, target), true, _npc_witnesses(c, target))
 		_loud(c, _pos(c, target), by)
+		_death_noise(c, _pos(c, target))
 	else:
 		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])
 		# Ной ранил человека лагеря (например, того, кто прикрылся им): тот знает, кто бил.
@@ -2486,6 +2538,10 @@ func on_step(s: int) -> void:
 
 ## Бой без Ноя между двумя людьми тем же кодом, без пауз, до первой раны.
 ## Раненый проиграл; оба злы. Клетки и раны — в мир.
+## Насколько далеко слышна драка без Ноя (клеток).
+const BRAWL_NOISE: int = 10
+
+
 func brawl(a: String, b: String) -> void:
 	var c: Dictionary = normalize({"id": "brawl", "turn": 1, "phase": "world", "units": {}, "noah": false,
 			"until_wound": true, "zone": ""})
@@ -2513,5 +2569,10 @@ func brawl(a: String, b: String) -> void:
 			loser = id
 	WorldState.set_npc_state(a, "mood", "angry")
 	WorldState.set_npc_state(b, "mood", "angry")
+	# После драки распорядок снова ведёт обоих (иначе стоят, где их бросило).
+	for id: String in [a, b]:
+		WorldState.npcs[id]["entry"] = -3
+	# Драка шумит: кто слышит, оборачивается и идёт посмотреть (цепочка «драка отвлекает часового»).
+	Perception.make_noise(WorldState.person_cell(a), BRAWL_NOISE, true)
 	combat_log.emit("Драка: %s и %s%s" % [ArcData.npc_name(a), ArcData.npc_name(b),
 			", проиграл " + ArcData.npc_name(loser) if loser != "" else ""])
