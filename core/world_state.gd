@@ -94,7 +94,7 @@ var flags: Dictionary = {}
 var learned: Array[String] = []
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
-## states {drunk, mood, awake, alert, suspicion}, catches, cooldown, alert_until, goto, wounds, out,
+## states {drunk, mood, awake, alert, debt, bribed}, catches, cooldown, alert_until, goto, wounds, out,
 ## notice, seen, chase, chase_what, heard_at, heard_last}.
 ## out: "" — в строю, «dead» — убит, «fled» — сбежал.
 var npcs: Dictionary = {}

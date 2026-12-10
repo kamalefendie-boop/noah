@@ -184,6 +184,6 @@ func test_standing_in_suspicious_zone_is_observed_passing_is_not() -> void:
 	WorldState.path.clear()
 	Perception.on_step(WorldState.step)
 	assert_eq(WorldState.observations.size(), 1)
-	assert_eq(WorldState.npc_state(code, "suspicion"), 1)
+	assert_eq(WorldState.npc_state(code, "alert"), 1, "заметил — насторожен, отдельного подозрения нет")
 	Perception.on_step(WorldState.step)
 	assert_eq(WorldState.observations.size(), 1, "одно место — одна запись за жизнь")

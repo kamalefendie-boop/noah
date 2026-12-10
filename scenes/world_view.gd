@@ -665,12 +665,13 @@ func _update_people() -> void:
 			marks.append("пьян %d" % int(states["drunk"]))
 		if str(states["mood"]) == "angry":
 			marks.append("зол")
-		if int(states["alert"]) > 0:
-			marks.append("настороже")
+		# Один знак — один смысл (ревью избыточности B8): «?» и «!» стелса и приметы вроде
+		# «косится» — тот же значок «насторожен»; других значков состояний над людьми нет.
+		var nm: String = Perception.notice_mark(str(code)) if WorldState.combat.is_empty() else ""
+		if int(states["alert"]) > 0 or nm != "" or int(npc["sign_until"]) > WorldState.step:
+			marks.append("насторожен")
 		if str(npc["activity"]) == "sleep":
 			marks.append("спит")
-		if int(npc["sign_until"]) > WorldState.step:
-			marks.append(str(npc["sign"]))
 		# Долг виден только при наведении (значка над головой нет).
 		var debt: String = Catches.debt_mark(str(code))
 		if debt != "" and (Hud.debug or Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell):
@@ -683,9 +684,7 @@ func _update_people() -> void:
 		else:
 			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
 			label.text = ", ".join(marks)
-		# Скрытность: «?» — обернулся и присматривается, «!» — гонится (над головой, крупно).
-		var nm: String = Perception.notice_mark(str(code)) if WorldState.combat.is_empty() else ""
-		if nm != "":
-			label.text = nm if label.text == "" else "%s  %s" % [nm, label.text]
+		if Hud.debug and nm != "":
+			label.text = "%s  %s" % [nm, label.text]  # отладка: внимание стелса
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
 		_style_intent(p["intent"], str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)

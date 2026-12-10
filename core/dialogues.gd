@@ -298,7 +298,6 @@ func _answer_how(oid: String, who: String) -> void:
 	if oid == "how.silent":
 		# Промолчал — это и есть колдовство.
 		WorldState.witchcraft += 1
-		WorldState.set_npc_state(who, "suspicion", mini(3, int(WorldState.npc_state(who, "suspicion")) + 1))
 		_close()
 		return
 	var source: String = oid.trim_prefix("how.lie.")
@@ -361,7 +360,6 @@ func on_step(_s: int) -> void:
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
 				lie[4] = -1
 				WorldState.witchcraft += 1
-				WorldState.set_npc_state(str(lie[0]), "suspicion", 3)
 				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
 				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})
 				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not SnapshotBuilder.building \

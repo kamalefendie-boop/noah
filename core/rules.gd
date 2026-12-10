@@ -17,7 +17,6 @@ const STATES: Dictionary = {
 	"mood": {"values": ["calm", "angry"], "default": "calm"},
 	"awake": {"min": 0, "max": 1, "default": 1},
 	"alert": {"min": 0, "max": 1, "default": 0},
-	"suspicion": {"min": 0, "max": 3, "default": 0},
 	## Долг между человеком и Ноем в любую сторону (раздел 15, «Защита Ноя»): 1 — есть.
 	"debt": {"min": 0, "max": 1, "default": 0},
 	## Подкуплен заранее (доносчица взяла вино и молчит до конца жизни): 1 — да.
@@ -457,16 +456,6 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 			if not _known(arg, "items", at, "вещи", errors):
 				return {}
 			return {"k": kind, "name": arg}
-		"suspicion":
-			var re: RegEx = RegEx.create_from_string("^([a-z0-9_]+)([+\\-])(\\d+)$")
-			var m: RegExMatch = re.search(arg)
-			if m == null:
-				errors.append("%s — нужно «suspicion:кто+N»" % at)
-				return {}
-			if not _known(m.get_string(1), "persons", at, "человека", errors) or m.get_string(1) == "noah":
-				return {}
-			return {"k": "state", "who": m.get_string(1), "key": "suspicion", "mode": "add",
-					"value": m.get_string(3).to_int() * (1 if m.get_string(2) == "+" else -1)}
 		"object":
 			var p: PackedStringArray = arg.split("=")
 			if p.size() != 2 or not _known(p[0], "objects", at, "предмета", errors):

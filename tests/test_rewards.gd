@@ -73,7 +73,9 @@ func test_promise_lasts_to_the_end_of_the_next_part_of_day() -> void:
 ## «Долг виден»: мысль Ноя, когда пообещал, и пометка при наведении; значка над головой нет.
 func test_debt_is_visible_as_a_thought_and_on_hover() -> void:
 	var said: Array[String] = []
-	var on_thought: Callable = func(text: String) -> void: said.append(text)
+	var on_thought: Callable = func(kind: String, text: String) -> void:
+		assert_eq(kind, "debt", "вид мысли — долг (состояние)")
+		said.append(text)
 	World.noah_thought.connect(on_thought)
 	WorldState.step = Clock.time_to_step(2, 13, 0)
 	assert_eq(Catches.debt_mark("yon"), "", "не должен — пометки нет")

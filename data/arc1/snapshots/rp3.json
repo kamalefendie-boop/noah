@@ -90,7 +90,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "e846c0bdccdcee1a46234524e9c9d2e6eeb45ec82a5c67e3ea1baf6ea903cc7f",
+	"fingerprint": "9476239e98b445f4715a1a4a58d38971dd29d7047d81f4287d4097a3a28ef229",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -158,8 +158,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 18,
@@ -195,8 +194,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 15,
@@ -232,8 +230,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 14,
@@ -269,8 +266,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 33,
@@ -306,8 +302,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 35,
@@ -343,8 +338,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 30,
@@ -380,8 +374,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 30,
@@ -417,8 +410,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 36,
@@ -454,8 +446,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 11,
@@ -491,8 +482,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 14,
@@ -528,8 +518,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
-				"mood": "calm",
-				"suspicion": 0
+				"mood": "calm"
 			},
 			"wounds": 0,
 			"x": 22,

@@ -379,17 +379,22 @@ func _refresh_inventory() -> void:
 		modes.append("следит: " + ArcData.npc_name(WorldState.follow))
 	if WorldState.noah_poison > 0:
 		modes.append("рана отравлена")
-	modes.append_array(Body.thoughts())
 	if not WorldState.combat.is_empty():
 		var can: Array[String] = Combat.throwables()
 		if not can.has(throw_item):
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
 			modes.append("бросать: %s (Q)" % ("нож" if throw_item == "knife" else ArcData.item_name(throw_item)))
-	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %s%s%s" % [
+	# Голод и сон — два значка рядом с ранами.
+	var body: Array[String] = []
+	for icon: String in [Body.hunger_icon(), Body.sleep_icon()]:
+		if icon != "":
+			body.append(icon)
+	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %s%s%s%s" % [
 		ArcData.item_name(hands) if hands != "" else "—",
 		", ".join(pockets) if not pockets.is_empty() else "—",
-		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds), busy,
+		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
+		"  " + "  ".join(body) if not body.is_empty() else "", busy,
 		"  ·  " + ", ".join(modes) if not modes.is_empty() else ""]
 
 
@@ -452,13 +457,6 @@ func _refresh_noah_page() -> void:
 	var title: Control = Control.new()
 	title.custom_minimum_size = Vector2(520, 44)
 	right.add_child(title)
-	var ring: TextureRect = TextureRect.new()
-	ring.texture = blot_texture("ring", Head.deaths.size())
-	ring.position = Vector2(-14, -18)
-	ring.size = Vector2(80, 80)
-	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ring.modulate = Color(INK_ON_DARK, 0.35)
-	title.add_child(ring)
 	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
 	var scars: Array[Dictionary] = Development.scar_list()
 	right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
@@ -498,31 +496,23 @@ func _refresh_noah_page() -> void:
 			if t != "":
 				parts.append(t)
 		var tail: String = ", ".join(parts)
-		# Отпечаток пальца вместо подписи — как у неграмотного.
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
-		var thumb: TextureRect = TextureRect.new()
-		thumb.texture = blot_texture("thumbprint", i)
-		thumb.custom_minimum_size = Vector2(28, 28)
-		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		thumb.modulate = INK_ON_DARK
-		line.add_child(thumb)
-		# Цена смерти задним числом (раздел 16): повторная без нового — перечёркнута, тяжёлая — с кляксой.
+		# Цена смерти задним числом (раздел 16; один знак — один смысл, ревью избыточности B8):
+		# тяжёлая — жирной строкой, повторная без нового — бледной. Кляксы и зачёркивания здесь нет.
 		var text: String = "«%s»%s" % [words, " — " + tail if tail != "" else ""]
-		if bool(d.get("stale", false)):
-			line.add_child(_serif_struck(text, 16, Color(0.6, 0.56, 0.5), 680.0))
-		else:
-			line.add_child(_serif(text, 16, Color(0.78, 0.74, 0.66), 680.0))
+		var stale: bool = bool(d.get("stale", false))
+		var dl: Label = _serif(text, 16, Color(0.78, 0.74, 0.66, 0.42 if stale else 1.0), 680.0)
 		if bool(d.get("heavy", false)):
-			var blot: TextureRect = TextureRect.new()
-			blot.texture = blot_texture("round", i)
-			blot.custom_minimum_size = Vector2(30, 30)
-			blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			blot.modulate = Color(0.45, 0.08, 0.06, 0.9)
-			blot.tooltip_text = "тяжёлая"
-			line.add_child(blot)
+			dl.add_theme_font_override("font", _bold_font())
+		var notes: PackedStringArray = []
+		if bool(d.get("heavy", false)):
+			notes.append("тяжёлая")
+		if stale:
+			notes.append("ничего нового — вдвое")
+		dl.tooltip_text = ", ".join(notes)
+		dl.mouse_filter = Control.MOUSE_FILTER_PASS
+		line.add_child(dl)
 		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
 		var rec: int = int(d.get("rec", -1))
 		if str(d.get("arc", Head.arc)) == Head.arc and str(d["from"]) == Head.current_point and replayable.has(rec):
@@ -568,8 +558,9 @@ static func card_texture(sid: String) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-## Клякса по виду (round, splash, drips, small, smear, thumbprint, ring, spatter, scribble)
-## и номеру: варианты a/b чередуются.
+## Клякса по виду и номеру: варианты a/b чередуются. Один знак — один смысл (ревью
+## избыточности B8): в игре только smear — порченая запись в памяти — и small — пятна смерти
+## на земле. Остальные файлы в art/ui/blots лежат, но не используются.
 static func blot_texture(kind: String, n: int = 0) -> Texture2D:
 	var ids: Dictionary = {"round": 1, "splash": 2, "drips": 3, "small": 4, "smear": 5, "thumbprint": 6,
 			"ring": 7, "spatter": 8, "scribble": 9}
@@ -577,7 +568,8 @@ static func blot_texture(kind: String, n: int = 0) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-## Карточка навыка. back — рубашкой (навык не взят или карта закрыта), blot — под кляксой.
+## Карточка навыка. back — рубашкой (навык не взят или карта закрыта), blot — треснута
+## (в данных раздачи ключ остался blot; на экране — трещина, не клякса).
 ## pick >= 0 — карту можно взять (раздача после смерти). w — ширина карты.
 func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int, w: float = 200.0) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
@@ -589,14 +581,17 @@ func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick
 	card.rank = -1 if face_down else Head.skill_rank(sid)
 	card.max_rank = Development.MAX_RANK
 	if blot:
-		card.blot = blot_texture("drips", pick if pick >= 0 else 0)
+		var crack: CrackOverlay = CrackOverlay.new()
+		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
+		crack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(crack)
 	box.add_child(card)
 	var sd: Dictionary = Development.skills.get(sid, {})
 	var rank: int = Head.skill_rank(sid)
 	var ranks: Array = sd.get("ranks", [])
 	var text_w: float = w
 	if blot:
-		box.add_child(_serif("Под кляксой. Не взять.", 14, Color(0.55, 0.5, 0.42), text_w))
+		box.add_child(_serif("Треснута. Не взять.", 14, Color(0.55, 0.5, 0.42), text_w))
 	elif flipped_hidden and pick >= 0:
 		box.add_child(_serif("Закрыта. Только вслепую.", 14, Color(0.55, 0.5, 0.42), text_w))
 	elif not face_down:
@@ -790,27 +785,35 @@ func _build_dialogue() -> void:
 
 
 ## Портрет: res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код
-## человека: Лия и Пия — одно лицо). Выражение — из тега реплики [#mood=…], иначе по состоянию:
-## зол или подозревает — angry (пьяный — drunk_angry), насторожен — wary, пьян — drunk
-## (в стельку — drunk2), иначе calm. Нет такого файла — ближайшее (PORTRAIT_FALLBACK), потом calm;
+## человека: Лия и Пия — одно лицо). Выражение — из тега реплики [#mood=…] (рычаг «страх» —
+## afraid), иначе: зол или ловил Ноя в этой жизни дважды и больше — angry (пьяный — drunk_angry);
+## ловил раз или насторожен — wary; пьян — drunk (в стельку — drunk2), иначе calm (ревью
+## избыточности B2: лицо — по поимкам, отдельного подозрения нет). Нет такого файла — ближайшее (PORTRAIT_FALLBACK), потом calm;
 ## нет и его — буква-заглушка.
 func _portrait(who: String, mood: String) -> String:
+	var expr: String = portrait_expr(who, mood)
+	var tex: Texture2D = portrait_texture(who, expr)
+	dialogue_portrait.texture = tex
+	dialogue_portrait_stub.visible = tex == null
+	dialogue_portrait_stub.text = ArcData.npc_name(who).substr(0, 1)
+	return expr
+
+
+## Выражение лица собеседника (см. _portrait). Только читает WorldState.
+static func portrait_expr(who: String, mood: String) -> String:
 	var expr: String = mood
 	if expr == "":
 		expr = "calm"
 		var drunk: int = int(WorldState.npc_state(who, "drunk"))
-		if str(WorldState.npc_state(who, "mood")) == "angry" or int(WorldState.npc_state(who, "suspicion")) >= 2:
+		var caught: int = int(WorldState.npcs[who]["catches"]) if WorldState.npcs.has(who) else 0
+		if str(WorldState.npc_state(who, "mood")) == "angry" or caught >= 2:
 			expr = "drunk_angry" if drunk >= 1 else "angry"
-		elif int(WorldState.npc_state(who, "suspicion")) == 1 or int(WorldState.npc_state(who, "alert")) == 1:
+		elif caught == 1 or int(WorldState.npc_state(who, "alert")) == 1:
 			expr = "wary"
 		elif drunk >= 2:
 			expr = "drunk2"
 		elif drunk >= 1:
 			expr = "drunk"
-	var tex: Texture2D = portrait_texture(who, expr)
-	dialogue_portrait.texture = tex
-	dialogue_portrait_stub.visible = tex == null
-	dialogue_portrait_stub.text = ArcData.npc_name(who).substr(0, 1)
 	return expr
 
 
@@ -864,12 +867,10 @@ func _refresh_dialogue() -> void:
 		if l["who"] == who and str(l["mood"]) != "":
 			last_mood = str(l["mood"])
 	var expr: String = _portrait(who, last_mood)
-	# Подпись под именем не спорит с лицом: подозрение важнее, иначе — настроение портрета.
-	var suspicion: Array[String] = ["", "насторожен", "подозревает", "не верит ни слову"]
-	var faces: Dictionary = {"calm": "спокоен", "wary": "насторожен", "angry": "зол", "afraid": "напуган", "drunk": "пьян"}
-	var caption: String = suspicion[clampi(int(WorldState.npc_state(who, "suspicion")), 0, 3)]
-	if caption == "":
-		caption = str(faces.get(expr, ""))
+	# Подпись под именем — настроение портрета (без чисел).
+	var faces: Dictionary = {"calm": "спокоен", "wary": "насторожен", "angry": "зол", "afraid": "напуган",
+			"drunk": "пьян", "drunk2": "пьян в стельку", "drunk_angry": "пьян и зол"}
+	var caption: String = str(faces.get(expr, ""))
 	dialogue_name.text = "%s\n%s" % [ArcData.npc_name(who), caption]
 	dialogue_text.text = "\n\n".join(_history)
 	for c: Node in dialogue_options.get_children():
@@ -1168,34 +1169,27 @@ func _build_arc_end() -> void:
 	arc_end_panel.visible = false
 
 
-## Строка с засечками, перечёркнутая (повторная смерть без нового).
-func _serif_struck(text: String, size: int, color: Color, width: float) -> RichTextLabel:
-	var l: RichTextLabel = RichTextLabel.new()
-	l.bbcode_enabled = true
-	l.fit_content = true
-	l.scroll_active = false
-	l.custom_minimum_size = Vector2(width, 0)
-	l.add_theme_font_override("normal_font", _dialogue_font)
-	l.add_theme_font_size_override("normal_font_size", size)
-	l.add_theme_color_override("default_color", color)
-	l.text = "[s]%s[/s]" % text.replace("[", "[lb]")
-	return l
+## Жирный вариант шрифта с засечками (тяжёлая смерть в списке).
+func _bold_font() -> Font:
+	var f: FontVariation = FontVariation.new()
+	f.base_font = _dialogue_font
+	f.variation_embolden = 0.9
+	return f
 
 
 ## Знак на портрете Ноя: следующая смерть может довести до предела (раздел 16, «Последнее
-## предупреждение»). Брызги чернил цвета запёкшейся крови в углу портрета.
-static func edge_mark(n: int) -> TextureRect:
-	var t: TextureRect = TextureRect.new()
-	t.texture = blot_texture("spatter", n)
-	t.anchor_left = 0.5
-	t.anchor_top = 0.5
-	t.anchor_right = 1.0
-	t.anchor_bottom = 1.0
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.modulate = Color(0.5, 0.06, 0.05, 0.85)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
+## предупреждение»). Рамка цвета запёкшейся крови — не клякса: клякса только у порченой записи
+## (ревью избыточности B8).
+static func edge_mark(_n: int = 0) -> Panel:
+	var p: Panel = Panel.new()
+	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.border_color = Color(0.5, 0.06, 0.05, 0.95)
+	sb.set_border_width_all(4)
+	p.add_theme_stylebox_override("panel", sb)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
 
 
 func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Label:
@@ -1241,28 +1235,19 @@ func show_arc_end(record: Dictionary) -> void:
 	arc_end_panel.visible = true
 
 
-## Клякса на экране в момент возврата после смерти: расплывается и тает (только интерфейс).
-## Пока это вся подача смерти; настоящая (замедление, флешбек) — позже.
-func splash_death(n: int) -> void:
-	var t: Texture2D = blot_texture("splash" if n % 4 >= 2 else "round", n)
-	if t == null:
-		return
-	var r: TextureRect = TextureRect.new()
-	r.texture = t
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+## Момент возврата после смерти: экран заливает чернилом и оно тает (только интерфейс).
+## Не клякса — клякса только у порченой записи (ревью избыточности B8). Настоящая подача
+## смерти (замедление, флешбек) — позже, вместе с артом.
+func splash_death(_n: int = 0) -> void:
+	var r: ColorRect = ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.color = Color(0.02, 0.02, 0.03, 0.0)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var side: float = get_viewport().get_visible_rect().size.y * 0.8
-	r.size = Vector2(side, side)
-	r.position = (get_viewport().get_visible_rect().size - r.size) / 2.0
-	r.pivot_offset = r.size / 2.0
-	r.scale = Vector2(0.6, 0.6)
-	r.modulate = Color(0.02, 0.02, 0.03, 0.95)
 	add_child(r)
 	var tw: Tween = create_tween()
-	tw.tween_property(r, "scale", Vector2(1.1, 1.1), 0.25)
+	tw.tween_property(r, "color:a", 0.95, 0.25)
 	tw.tween_interval(0.35)
-	tw.tween_property(r, "modulate:a", 0.0, 0.8)
+	tw.tween_property(r, "color:a", 0.0, 0.8)
 	tw.tween_callback(r.queue_free)
 
 
@@ -1300,10 +1285,9 @@ class CrackOverlay extends Control:
 				Color(0.05, 0.04, 0.03), 2.0)
 
 
-## Карта навыка: арт, насечки ступеней в нижней полосе, клякса поверх (под кляксой).
+## Карта навыка: арт и насечки ступеней в нижней полосе (трещина — отдельным слоем сверху).
 class CardArt extends Control:
 	var tex: Texture2D
-	var blot: Texture2D
 	var rank: int = -1
 	var max_rank: int = 3
 
@@ -1327,6 +1311,3 @@ class CardArt extends Control:
 					draw_rect(nr, Color(0.1, 0.07, 0.05))
 				else:
 					draw_rect(nr, Color(0.1, 0.07, 0.05, 0.85), false, 1.5)
-		if blot != null:
-			var b: Rect2 = Rect2(Vector2(-size.x * 0.08, size.y * 0.02), Vector2(size.x * 1.16, size.x * 1.16))
-			draw_texture_rect(blot, b, false, Color(0.02, 0.02, 0.02))

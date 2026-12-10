@@ -164,19 +164,19 @@ static func night_start(step: int) -> int:
 	return at
 
 
-## Строка мыслей для интерфейса (по портрету и мыслям, без чисел).
-static func thoughts() -> Array[String]:
-	var out: Array[String] = []
+## Значки в нижней полоске рядом с ранами (ревью избыточности B8: портрет — только стресс):
+## голод и сон, без чисел. Пусто — значка нет.
+static func hunger_icon() -> String:
+	return "◔ голоден" if hungry() else ""
+
+
+static func sleep_icon() -> String:
 	if WorldState.noah_sleep == "collapse":
-		out.append("уснул, где стоял")
-	elif asleep():
-		out.append("спит")
-	elif tiredness() == COLLAPSING:
-		out.append("валится с ног")
-	elif tiredness() == SLEEPY:
-		out.append("клюёт носом")
-	if hungry():
-		out.append("живот сводит от голода")
-	if WorldState.noah_wounds > 0 and WorldState.combat.is_empty():
-		out.append("болят побои")
-	return out
+		return "☾ уснул, где стоял"
+	if asleep():
+		return "☾ спит"
+	if tiredness() == COLLAPSING:
+		return "☾☾ валится с ног"
+	if tiredness() == SLEEPY:
+		return "☾ клюёт носом"
+	return ""

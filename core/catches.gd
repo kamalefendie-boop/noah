@@ -220,7 +220,7 @@ static func answer(choice: String, s: int) -> void:
 			WorldState.set_npc_state(by, "debt", 1)
 			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
 			if _debt_thought != "":
-				World.noah_thought.emit(_debt_thought.replace("{name}", ArcData.npc_name(by)))
+				World.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
 			punish(by)
 	Perception.throw_out(s)

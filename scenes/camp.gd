@@ -31,6 +31,13 @@ var _sun: Label
 var _noah_face: TextureRect
 var _subtitle: Label
 var _subtitle_left: float = 0.0
+## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
+var _thought: Label
+## Граница мест (раздел 9, «Зоны»): доступ на клетке Ноя и тон по краю экрана.
+var _last_access: String = "allowed"
+var _edge_tone: EdgeTone
+var _last_cell: Vector2i = Vector2i(-1, -1)
+var _last_busy: String = ""
 
 
 func _ready() -> void:
@@ -60,17 +67,16 @@ func _ready() -> void:
 		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
-	# Ной догадался сам, проверил догадку, сложил цепочку — строкой мысли (раздел 8, 11).
-	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _show_subtitle("«%s»" % thought))
-	World.noah_thought.connect(func(text: String) -> void: _show_subtitle("«%s»" % text))
+	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
+	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: Thoughts.push("guess", thought))
+	World.noah_thought.connect(func(kind: String, text: String) -> void: Thoughts.push(kind, text))
 	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
-		_show_subtitle("«%s» — %s" % [thought, ArcData.fact_text(id)]))
+		Thoughts.push("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
 	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
 	# После облегчения — короткая реакция Ноя (ревью наград R2).
-	Development.relieved_now.connect(func(_kind: String, _amount: int) -> void:
+	Development.relieved_now.connect(func(kind: String, _amount: int) -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
-		if after != "":
-			_show_subtitle("«%s»" % after))
+		Thoughts.push("revenge" if kind == "revenge" else "relief", after))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
 	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
@@ -96,13 +102,45 @@ func _exit_tree() -> void:
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
-var _edge_mark: TextureRect
+var _edge_mark: Control
 var _replay_hint: Label
 var _eye: VisEye
 
 
 ## Глазок видимости у портрета (скрытность): 2 — светло, 1 — полумрак, 0 — темно, -1 — замер или
 ## спрятался (видно только вплотную). Только показ.
+## Тон по краю экрана: где Ноя возьмут (раздел 9, «Зоны»; ревью избыточности B8 — не штриховка,
+## штриховка только у того, чего Ной не видит). 1 — подозрительно (лёгкий), 2 — запрещено (густой).
+class EdgeTone extends Control:
+	const BANDS: int = 12
+	var level: int = 0
+	var _shown: float = 0.0
+
+	func set_level(l: int) -> void:
+		level = l
+
+	func _process(delta: float) -> void:
+		var target: float = [0.0, 0.45, 0.9][clampi(level, 0, 2)]
+		if absf(_shown - target) > 0.005:
+			_shown = move_toward(_shown, target, delta * 1.5)
+			queue_redraw()
+
+	func _draw() -> void:
+		if _shown <= 0.0:
+			return
+		var w: float = minf(size.x, size.y) * 0.09
+		for i: int in range(BANDS):
+			var t: float = float(i) / BANDS
+			var inset: float = w * t
+			var a: float = _shown * (1.0 - t) * 0.22
+			var c: Color = Color(0.08, 0.03, 0.02, a)
+			var band: float = w / BANDS + 0.5
+			draw_rect(Rect2(inset, inset, size.x - inset * 2.0, band), c)
+			draw_rect(Rect2(inset, size.y - inset - band, size.x - inset * 2.0, band), c)
+			draw_rect(Rect2(inset, inset + band, band, size.y - (inset + band) * 2.0), c)
+			draw_rect(Rect2(size.x - inset - band, inset + band, band, size.y - (inset + band) * 2.0), c)
+
+
 class VisEye extends Control:
 	var level: int = 2
 
@@ -172,6 +210,7 @@ func _process(delta: float) -> void:
 		_subtitle_left -= delta
 		if _subtitle_left <= 0.0:
 			_subtitle.text = ""
+	_update_thoughts(delta)
 	if _replay_was and not Replay.active:
 		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
 	_replay_was = Replay.active
@@ -311,6 +350,41 @@ func _setup_labels() -> void:
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_subtitle.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
 	layer.add_child(_subtitle)
+	_thought = _make_label(19)
+	_thought.anchor_left = 0.15
+	_thought.anchor_right = 0.85
+	_thought.anchor_top = 1.0
+	_thought.anchor_bottom = 1.0
+	_thought.offset_top = -190.0
+	_thought.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_thought.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_thought.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
+	layer.add_child(_thought)
+	_edge_tone = EdgeTone.new()
+	_edge_tone.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_edge_tone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_edge_tone)
+	layer.move_child(_edge_tone, 0)  # под всем интерфейсом
+
+
+## Мысли Ноя (раздел 14) и граница мест (раздел 9): шаг Ноя — сдвинулся с клетки или начал
+## действие; вошёл туда, где доступ хуже, — мысль вида border; тон по краю — по доступу клетки.
+func _update_thoughts(delta: float) -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell != _last_cell or (WorldState.busy_action != "" and WorldState.busy_action != _last_busy):
+		Thoughts.step_taken()
+	_last_busy = WorldState.busy_action
+	if cell != _last_cell:
+		_last_cell = cell
+		var acc: String = Perception.access_at(cell)
+		var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
+		if int(rank[acc]) > int(rank[_last_access]) and WorldState.combat.is_empty():
+			Thoughts.push("border", Thoughts.border_text(acc, Perception.zone_thought(cell)))
+		_last_access = acc
+	_edge_tone.set_level({"allowed": 0, "suspicious": 1, "forbidden": 2}[_last_access] \
+			if WorldState.combat.is_empty() else 0)
+	if Thoughts.tick(delta):
+		_thought.text = "«%s»" % Thoughts.text() if Thoughts.text() != "" else ""
 
 
 func _make_label(size: int) -> Label:
@@ -331,6 +405,9 @@ func _rebuild_view() -> void:
 
 
 func _on_world_restored(info: Dictionary) -> void:
+	Thoughts.clear()
+	_last_access = Perception.access_at(WorldState.noah_cell())
+	_last_cell = WorldState.noah_cell()
 	_rebuild_view()
 	_on_ticked()
 	_log_lines.clear()
@@ -348,15 +425,15 @@ func _on_world_restored(info: Dictionary) -> void:
 				novelty = "новая, но ничего не узнал — без очка"
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
 			_hud.splash_death(Head.deaths.size())
-			# Последнее предупреждение: следующая смерть может довести до предела — мысль Ноя.
-			var thoughts: Array[String] = []
-			if Development.on_edge() and Development.edge_thought() != "":
-				thoughts.append("«%s»" % Development.edge_thought())
-			# Сон перед кризисом: без дневного сна свалится с ног раньше ночи.
-			if Body.warn_before_night() and Body.night_thought() != "":
-				thoughts.append("«%s»" % Body.night_thought())
-			if not thoughts.is_empty():
-				_show_subtitle("\n".join(thoughts))
+			# После возврата — не больше одной мысли, самой важной (раздел 14): последнее
+			# предупреждение (цена) важнее сна перед кризисом (опасность).
+			var thoughts: Array[Dictionary] = []
+			if Development.on_edge():
+				thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
+			if Body.warn_before_night():
+				thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
+			Thoughts.after_return(thoughts)
+			_last_access = Perception.access_at(WorldState.noah_cell())
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":

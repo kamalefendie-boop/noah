@@ -6,7 +6,8 @@ extends Node
 
 signal ticked
 ## Мысль Ноя строкой (только для интерфейса): «Теперь я должен вина…» и подобное.
-signal noah_thought(text: String)
+## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds.
+signal noah_thought(kind: String, text: String)
 
 ## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
 const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}

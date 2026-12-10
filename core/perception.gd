@@ -93,6 +93,7 @@ func load_arc(errors: Array[String]) -> void:
 			"has_lit_if": zd.has("lit_if"),
 			"cover": bool(zd.get("cover", false)),
 			"stash": bool(zd.get("stash", false)),
+			"thought": str(zd.get("thought", "")),
 		}
 
 
@@ -523,13 +524,15 @@ func _spotted(code: String, what: String, s: int) -> void:
 	catch(to, what, s)
 
 
-## Заметил Ноя в подозрительном месте: запись и подозрение +1 (раз на место за жизнь).
+## Заметил Ноя в подозрительном месте: запись (раз на место за жизнь), человек насторожен.
+## Отдельного подозрения у человека нет (ревью избыточности B2): каждый помнит только свои поимки.
 func observe(code: String, what: String, s: int) -> void:
 	if _observed(code, what):
 		return
 	WorldState.observations.append([s, code, what])
-	var states: Dictionary = WorldState.npcs[code]["states"]
-	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
+	var n: Dictionary = WorldState.npcs[code]
+	(n["states"] as Dictionary)["alert"] = 1
+	n["alert_until"] = maxi(int(n["alert_until"]), s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE)
 	Errands.stop_auto("noticed")
 
 
@@ -542,9 +545,8 @@ func catch(code: String, what: String, s: int) -> void:
 	n["cooldown"] = s + Clock.STEPS_PER_MINUTE
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
 	WorldState.observations.append([s, code, "caught:" + what])
-	var states: Dictionary = n["states"]
-	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
-	WorldState.set_counter("camp_suspicion", WorldState.counter("camp_suspicion") + 1)
+	# Поимка — память этого человека (лесенка, Catches), не подозрение лагеря: лагерь помнит
+	# только громкое — порку, тело, брошенное поручение (ревью избыточности B2).
 	Actions.interrupt()
 	Body.wake()
 	Errands.stop_auto("caught")
@@ -582,6 +584,23 @@ func access_at(cell: Vector2i) -> String:
 		if int(rank[acc]) > int(rank[worst]):
 			worst = acc
 	return worst
+
+
+## Мысль Ноя у входа в место (zones.json → thought) самой строгой зоны на клетке; нет — "".
+## Только интерфейс («Граница мест видна»).
+func zone_thought(cell: Vector2i) -> String:
+	var granted: Array = Errands.pass_zones()
+	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
+	var worst: int = 0
+	var text: String = ""
+	for z: Variant in zone_access_data:
+		if not Rules.in_zone(cell, str(z)) or granted.has(z):
+			continue
+		var r: int = int(rank[zone_access(str(z))])
+		if r > worst:
+			worst = r
+			text = str(zone_access_data[z]["thought"])
+	return text
 
 
 ## Ближайшая проходимая клетка, где Ною можно быть (поиск в ширину, не дальше 40 клеток).

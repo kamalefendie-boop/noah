@@ -1,0 +1,142 @@
+class_name Thoughts
+extends RefCounted
+## Мысли Ноя — один канал («Летопись», раздел 14; ревью избыточности B7). Только показ:
+## мир не читает и не меняет. Каждая система кладёт мысль своим видом (data/thoughts.json → kinds);
+## на экране одна строка; первой идёт самая важная группа (order); следующая ждёт, пока Ной не
+## сделает шаг; после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
+
+const DATA_PATH: String = "res://data/thoughts.json"
+const SHOW_SECONDS: float = 4.5
+
+static var _loaded: bool = false
+static var _order: Array[String] = []
+static var _kinds: Dictionary = {}
+static var _border: Dictionary = {}
+static var _queue: Array[Dictionary] = []
+static var _seq: int = 0
+static var _left: float = 0.0
+static var _moved: bool = true
+## Что на экране сейчас: {kind, text, rank, seq}; пусто — ничего.
+static var current: Dictionary = {}
+
+
+static func _ensure_loaded() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var d: Dictionary = {}
+	if FileAccess.file_exists(DATA_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+		if parsed is Dictionary:
+			d = parsed
+	if d.is_empty():
+		push_error("thoughts.json: не прочитать")
+	for g: Variant in d.get("order", []):
+		_order.append(str(g))
+	_kinds = d.get("kinds", {})
+	_border = d.get("border", {})
+
+
+## Ошибки таблицы: группа вида не из order, нет мысли для границы места.
+static func check_data() -> Array[String]:
+	_ensure_loaded()
+	var errors: Array[String] = []
+	for k: Variant in _kinds:
+		if not _order.has(str(_kinds[k])):
+			errors.append("thoughts.json: у вида «%s» группа «%s» не из order" % [k, _kinds[k]])
+	for acc: String in ["suspicious", "forbidden"]:
+		if str(_border.get(acc, "")) == "":
+			errors.append("thoughts.json: нет border.%s" % acc)
+	return errors
+
+
+## Важность вида: меньше — важнее. Неизвестный вид — ошибка и самая низкая важность.
+static func rank_of(kind: String) -> int:
+	_ensure_loaded()
+	if not _kinds.has(kind):
+		push_error("Мысль Ноя: неизвестный вид «%s» (data/thoughts.json → kinds)" % kind)
+		return _order.size()
+	return _order.find(str(_kinds[kind]))
+
+
+## Мысль при входе в место с таким доступом: своя у зоны (zones.json → thought), иначе общая.
+static func border_text(access: String, zone_thought: String = "") -> String:
+	_ensure_loaded()
+	return zone_thought if zone_thought != "" else str(_border.get(access, ""))
+
+
+## Положить мысль. Тот же вид в очереди заменяется новой строкой. Важнее той, что на экране, —
+## встаёт на экран сразу, а та возвращается в очередь.
+static func push(kind: String, text: String) -> void:
+	if text == "" or str(current.get("text", "")) == text:
+		return
+	for i: int in range(_queue.size() - 1, -1, -1):
+		if str(_queue[i]["kind"]) == kind:
+			_queue.remove_at(i)
+	_seq += 1
+	var e: Dictionary = {"kind": kind, "text": text, "rank": rank_of(kind), "seq": _seq}
+	if not current.is_empty() and int(e["rank"]) < int(current["rank"]):
+		_queue.append(current)
+		_show(e)
+		return
+	_queue.append(e)
+
+
+## Ной сделал шаг (сдвинулся или начал действие): можно показать следующую.
+static func step_taken() -> void:
+	_moved = true
+
+
+## Ход времени показа. true — строка на экране сменилась (или погасла).
+static func tick(delta: float) -> bool:
+	var changed: bool = false
+	if not current.is_empty():
+		_left -= delta
+		if _left <= 0.0:
+			current = {}
+			changed = true
+	if current.is_empty() and _moved and not _queue.is_empty():
+		_show(_pop_best())
+		changed = true
+	return changed
+
+
+## Возврат после смерти: из всех мыслей — одна, самая важная, сразу на экран; остальное забыто.
+static func after_return(cands: Array[Dictionary]) -> void:
+	clear()
+	for c: Dictionary in cands:
+		push(str(c["kind"]), str(c["text"]))
+	if not _queue.is_empty():
+		_show(_pop_best())
+	_queue.clear()
+
+
+static func text() -> String:
+	return str(current.get("text", ""))
+
+
+static func queued() -> int:
+	return _queue.size()
+
+
+static func clear() -> void:
+	_queue.clear()
+	current = {}
+	_left = 0.0
+	_moved = true
+
+
+static func _show(e: Dictionary) -> void:
+	current = e
+	_left = SHOW_SECONDS
+	_moved = false
+
+
+static func _pop_best() -> Dictionary:
+	var best: int = 0
+	for i: int in range(1, _queue.size()):
+		var a: Dictionary = _queue[i]
+		var b: Dictionary = _queue[best]
+		if int(a["rank"]) < int(b["rank"]) or (int(a["rank"]) == int(b["rank"]) and int(a["seq"]) < int(b["seq"])):
+			best = i
+	return _queue.pop_at(best)

@@ -193,7 +193,7 @@
 			"id": "errand_abandoned",
 			"label": "Ноя хватились: поручение брошено",
 			"then": [
-				"state:yon.suspicion+1",
+				"count:camp_suspicion+1",
 				"event:yon_slaps"
 			]
 		},
