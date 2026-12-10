@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dx6wako3dyq4t"
+path="res://.godot/imported/horst.dialogue-dfdf06082213ecfb56bb8a22afc743d1.tres"
+
+[deps]
+
+source_file="res://data/arc1/dialogues/horst.dialogue"
+dest_files=["res://.godot/imported/horst.dialogue-dfdf06082213ecfb56bb8a22afc743d1.tres"]
+
+[params]
+
+defaults=true

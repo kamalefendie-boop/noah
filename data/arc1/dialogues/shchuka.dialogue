@@ -1,0 +1,16 @@
+# Щука (серая арка; сюжет будет переписан)
+# who: shchuka
+# label: Поговорить
+using World
+
+~ start
+Щука: Чего тебе, малой?
+- У брода следы. Свежие, много. [if check("fact:goblin_tracks_ford") /] [#fact] [ID:shchuka_tracks]
+	do apply("set:shchuka_warned")
+	=> tracks
+- Ничего. [ID:shchuka_bye] => END
+
+~ tracks
+Щука: Следы, говоришь… [#mood=wary]
+Щука: Ночью сам гляну у брода. И не болтай.
+=> END

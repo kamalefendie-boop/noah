@@ -366,25 +366,6 @@
 			]
 		},
 		{
-			"id": "douse_lantern",
-			"chain_text": "Потушил фонарь у казны",
-			"verb": "sabotage",
-			"label": "Задуть фонарь",
-			"target": "object:lantern_post",
-			"requires": [
-				"object:lantern_post==lit"
-			],
-			"effects": [
-				"object:lantern_post=out"
-			],
-			"duration": 1,
-			"noise": 0,
-			"suspicious_to": [
-				"laska",
-				"horst"
-			]
-		},
-		{
 			"id": "plant_coins",
 			"verb": "plant",
 			"label": "Подбросить монеты Сивому",
@@ -473,7 +454,7 @@
 			"label": "Ударить в котёл",
 			"target": "zone:kitchen_tent",
 			"requires": [
-				"any:daypart:night|daypart:deep_night"
+				"flag:dogs_barked"
 			],
 			"effects": [
 				"set:camp_warned"
@@ -481,7 +462,20 @@
 			"duration": 1,
 			"noise": 7,
 			"suspicious_to": [],
-			"deed": "raised_alarm"
+			"deed": "raised_alarm",
+			"chain_text": "Ной ударил в котёл",
+			"hint": [
+				{
+					"if": [
+						"fact:dogs_bark_at_night"
+					],
+					"text": "Собаки лают не зря. Сейчас или никогда."
+				},
+				{
+					"if": [],
+					"text": "Перебужу всех. Лишь бы не зря."
+				}
+			]
 		},
 		{
 			"id": "treat_poison_self",
@@ -626,6 +620,57 @@
 				"sleep"
 			],
 			"duration": 1
+		},
+		{
+			"id": "look_tracks",
+			"verb": "errand",
+			"label": "Осмотреть следы у воды",
+			"target": "zone:ford",
+			"requires": [
+				"any:daypart:morning|daypart:noon",
+				"!fact:goblin_tracks_ford"
+			],
+			"effects": [
+				"learn:goblin_tracks_ford"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [],
+			"lead": "where_from",
+			"hint": [
+				{
+					"if": [],
+					"text": "Глина у воды вся истоптана."
+				}
+			]
+		},
+		{
+			"id": "watch_far_bank",
+			"verb": "follow",
+			"label": "Вглядеться в тот берег",
+			"target": "zone:ford",
+			"requires": [
+				"any:daypart:evening|daypart:night",
+				"!fact:goblin_fires_beyond"
+			],
+			"effects": [
+				"learn:goblin_fires_beyond"
+			],
+			"duration": 5,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [
+						"fact:goblin_tracks_ford"
+					],
+					"text": "Если они там — в темноте будет видно огни."
+				},
+				{
+					"if": [],
+					"text": "Там лес. Просто лес?"
+				}
+			]
 		}
 	]
 }

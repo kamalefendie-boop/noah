@@ -1,0 +1,77 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "ford_held",
+	"from": "rp2",
+	"keys": [
+		"action:spike_common_laxative@wine_barrel"
+	],
+	"plan": [
+		{
+			"near": "zone:healer_tent"
+		},
+		{
+			"do": "steal_laxative"
+		},
+		{
+			"wait_until": "d2 23:20"
+		},
+		{
+			"sneak": true
+		},
+		{
+			"near": "object:wine_barrel"
+		},
+		{
+			"do": "spike_common_laxative@wine_barrel",
+			"dose": 50.0
+		},
+		{
+			"sneak": false
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"skills": {
+			"cooking": 2.0
+		}
+	},
+	"commands": [
+		[
+			17280,
+			0,
+			"move:17,28"
+		],
+		[
+			17395,
+			0,
+			"action:steal_laxative"
+		],
+		[
+			22720,
+			0,
+			"sneak:on"
+		],
+		[
+			22721,
+			0,
+			"move:28,20"
+		],
+		[
+			22810,
+			0,
+			"action:spike_common_laxative@wine_barrel#50"
+		],
+		[
+			22843,
+			0,
+			"sneak:off"
+		],
+		[
+			22844,
+			0,
+			"move:30,22"
+		]
+	]
+}

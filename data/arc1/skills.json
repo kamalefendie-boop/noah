@@ -11,7 +11,8 @@
 			"offered_on": [
 				"death:goblin_spear",
 				"death:goblin_blade",
-				"death:goblin_arrow"
+				"death:goblin_arrow",
+				"death:outrider_arrow"
 			],
 			"requires": []
 		},
@@ -38,7 +39,8 @@
 			"offered_on": [
 				"death:hanged",
 				"death:beaten_sivy",
-				"death:goblin_arrow"
+				"death:goblin_arrow",
+				"death:outrider_arrow"
 			],
 			"requires": []
 		},

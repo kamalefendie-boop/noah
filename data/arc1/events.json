@@ -77,19 +77,21 @@
 			"label": "Собаки лают у опушки",
 			"then": [
 				"state:shchuka.alert=1",
+				"set:dogs_barked",
 				"learn:dogs_bark_at_night"
-			]
+			],
+			"chain_text": "Ночью залаяли собаки"
 		},
 		{
 			"id": "crisis",
 			"crisis": true,
 			"at": "d3 02:00",
-			"label": "Нападение на лагерь (заглушка)",
+			"label": "Нападение через брод",
 			"if": [
-				"any:object:lantern_post==out|flag:signal_missed|flag:crisis_averted"
+				"flag:ford_watched"
 			],
 			"then": [
-				"event:arc_resolve"
+				"arc_end:ford_held"
 			],
 			"else_if": [
 				{
@@ -261,18 +263,6 @@
 			]
 		},
 		{
-			"id": "signal_drink",
-			"chain_text": "Выпили из бочки и проспали сигнал",
-			"at": "d3 00:30",
-			"label": "Сигнальщик пьёт вино из бочки (заглушка)",
-			"if": [
-				"object:wine_barrel==drugged"
-			],
-			"then": [
-				"set:signal_missed"
-			]
-		},
-		{
 			"id": "supper_portion",
 			"label": "Йон раздаёт ужин",
 			"then": [
@@ -423,6 +413,145 @@
 			],
 			"else": [
 				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "tracks_tease",
+			"at": "d2 07:40",
+			"label": "Щука у воды",
+			"if": [
+				"at:shchuka,ford"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "shchuka_reads_line",
+					"who": "shchuka",
+					"text": "Покажи мне след —|скажу, кто прошёл.",
+					"fact": "shchuka_reads_tracks"
+				}
+			]
+		},
+		{
+			"id": "laska_fear_d1",
+			"at": "d1 21:00",
+			"label": "Ласка у костра",
+			"if": [
+				"at:laska,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "laska_fear_line",
+					"who": "laska",
+					"text": "Не нравится мне этот лес.|Хорст смеётся, а мне страшно.",
+					"fact": "laska_fears_forest"
+				}
+			]
+		},
+		{
+			"id": "patrol_joins_matilda",
+			"chain_text": "Дозорный засел пить с Матильдой",
+			"at": "d2 23:45",
+			"label": "Дозорный пьёт у костра",
+			"if": [
+				"!object:wine_barrel==drugged",
+				"at:matilda,campfire",
+				"state:matilda.drunk<=1"
+			],
+			"then": [
+				"wine:patrol_2",
+				"wine:patrol_2"
+			],
+			"lines": [
+				{
+					"id": "patrol_drink_line",
+					"who": "patrol_2",
+					"text": "Брод никуда не денется —|наливай!",
+					"fact": "patrol_drinks_at_night"
+				}
+			]
+		},
+		{
+			"id": "patrol_sober_to_ford",
+			"chain_text": "Дозорный трезвым ушёл к броду",
+			"at": "d2 23:45",
+			"label": "Дозорный идёт к броду",
+			"if": [
+				"any:object:wine_barrel==drugged|state:matilda.drunk>=2"
+			],
+			"then": [
+				"event_in:130,ford_watch_patrol"
+			]
+		},
+		{
+			"id": "ford_watch_patrol",
+			"chain_text": "Дозорный не спал у брода",
+			"label": "У брода не спят",
+			"if": [
+				"at:patrol_2,ford",
+				"state:patrol_2.drunk==0"
+			],
+			"then": [
+				"set:ford_watched"
+			]
+		},
+		{
+			"id": "shchuka_goes_ford",
+			"chain_text": "Щука ушёл стеречь брод",
+			"at": "d2 23:00",
+			"label": "Щука идёт к броду",
+			"if": [
+				"flag:shchuka_warned"
+			],
+			"then": [
+				"event_in:175,ford_watch_shchuka"
+			]
+		},
+		{
+			"id": "ford_watch_shchuka",
+			"chain_text": "Щука ждал у брода",
+			"label": "Щука у брода",
+			"if": [
+				"at:shchuka,ford"
+			],
+			"then": [
+				"set:ford_watched"
+			]
+		},
+		{
+			"id": "laska_whispers",
+			"chain_text": "Ласка нашептала Хорсту",
+			"at": "d2 23:30",
+			"label": "Ласка в шатре Хорста",
+			"if": [
+				"flag:laska_scared"
+			],
+			"then": [
+				"set:horst_convinced"
+			]
+		},
+		{
+			"id": "break_camp",
+			"chain_text": "Хорст велел сниматься",
+			"at": "d3 00:00",
+			"label": "Лагерь снимается",
+			"if": [
+				"flag:horst_convinced"
+			],
+			"then": [
+				"event:arc_resolve"
+			]
+		},
+		{
+			"id": "outriders",
+			"at": "d3 01:15",
+			"label": "Загонщики обходят лагерь",
+			"if": [
+				"any:at:noah,forest_edge|at:noah,ford|at:noah,woodpile"
+			],
+			"then": [
+				"die:outrider_arrow"
 			]
 		}
 	]

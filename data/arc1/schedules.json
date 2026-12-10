@@ -132,6 +132,16 @@
 			"to": "d3 06:00",
 			"at": "forest_edge",
 			"do": "watch"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "ford",
+			"do": "watch",
+			"if": [
+				"flag:shchuka_warned"
+			],
+			"priority": 10
 		}
 	],
 	"laska": [
@@ -164,6 +174,16 @@
 			"to": "d3 06:00",
 			"at": "laska_tent",
 			"do": "sleep"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "captain_tent",
+			"do": "sleep",
+			"if": [
+				"flag:laska_scared"
+			],
+			"priority": 10
 		}
 	],
 	"agnes": [
@@ -1159,6 +1179,23 @@
 			"to": "d3 06:00",
 			"at": "whores_tent",
 			"do": "patrol"
+		},
+		{
+			"from": "d2 23:45",
+			"to": "d3 06:00",
+			"at": "ford",
+			"do": "watch",
+			"priority": 5
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "campfire",
+			"do": "sleep",
+			"if": [
+				"state:patrol_2.drunk>=2"
+			],
+			"priority": 10
 		}
 	],
 	"lia": [
@@ -1217,6 +1254,68 @@
 			"to": "d3 06:00",
 			"at": "whores_tent",
 			"do": "rest"
+		}
+	],
+	"veronika": [
+		{
+			"from": "d1 19:00",
+			"to": "d1 23:00",
+			"at": "campfire",
+			"do": "entertain"
+		},
+		{
+			"from": "d1 23:00",
+			"to": "d2 19:00",
+			"at": "whores_tent",
+			"do": "rest"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d2 23:00",
+			"at": "campfire",
+			"do": "entertain"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d3 06:00",
+			"at": "whores_tent",
+			"do": "rest"
+		}
+	],
+	"matilda": [
+		{
+			"from": "d1 19:00",
+			"to": "d2 01:00",
+			"at": "campfire",
+			"do": "drink"
+		},
+		{
+			"from": "d2 01:00",
+			"to": "d2 19:00",
+			"at": "whores_tent",
+			"do": "rest"
+		},
+		{
+			"from": "d2 19:00",
+			"to": "d3 01:00",
+			"at": "campfire",
+			"do": "drink"
+		},
+		{
+			"from": "d3 01:00",
+			"to": "d3 06:00",
+			"at": "whores_tent",
+			"do": "rest"
+		},
+		{
+			"from": "d1 19:00",
+			"to": "d3 06:00",
+			"at": "whores_tent",
+			"do": "sleep",
+			"if": [
+				"state:matilda.drunk>=2"
+			],
+			"priority": 10
 		}
 	]
 }

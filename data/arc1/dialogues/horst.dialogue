@@ -1,0 +1,16 @@
+# Хорст (серая арка; сюжет будет переписан)
+# who: horst
+# label: Обратиться к капитану
+using World
+
+~ start
+Хорст: Говори быстро.
+- За бродом огни. Много костров. [if check("fact:goblin_fires_beyond") /] [#fact, #risky, #uses=goblin_fires_beyond, #lie=shchuka] [ID:horst_fires]
+	do apply("set:horst_convinced")
+	=> fires
+- Ничего. [ID:horst_bye] => END
+
+~ fires
+Хорст: Костры… [#mood=wary]
+Хорст: Если врёшь — повешу. Сворачиваемся к полуночи.
+=> END

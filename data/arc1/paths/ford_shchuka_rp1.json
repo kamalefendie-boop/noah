@@ -1,0 +1,94 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "ford_held",
+	"from": "rp1",
+	"keys": [
+		"say:shchuka_tracks"
+	],
+	"plan": [
+		{
+			"wait_until": "d1 22:30"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d2 07:20"
+		},
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "look_tracks"
+		},
+		{
+			"wait_until": "d2 19:40"
+		},
+		{
+			"near": "npc:shchuka"
+		},
+		{
+			"talk": "shchuka"
+		},
+		{
+			"say": "shchuka_tracks"
+		},
+		{
+			"say": "shchuka.tracks.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {},
+	"commands": [
+		[
+			10800,
+			0,
+			"move:30,22"
+		],
+		[
+			10837,
+			0,
+			"action:sleep_bedding"
+		],
+		[
+			15040,
+			0,
+			"move:34,32"
+		],
+		[
+			15101,
+			0,
+			"action:look_tracks"
+		],
+		[
+			20960,
+			0,
+			"move:21,17"
+		],
+		[
+			21021,
+			0,
+			"talk:shchuka"
+		],
+		[
+			21021,
+			1,
+			"say:shchuka_tracks"
+		],
+		[
+			21021,
+			2,
+			"say:shchuka.tracks.next"
+		],
+		[
+			21022,
+			0,
+			"move:30,22"
+		]
+	]
+}

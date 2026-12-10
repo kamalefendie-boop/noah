@@ -8,6 +8,12 @@
 			"snapshot": "rp1.json"
 		},
 		{
+			"id": "rp_morning",
+			"time": "d2 07:00",
+			"label": "утро, подъём",
+			"snapshot": "rp_morning.json"
+		},
+		{
 			"id": "rp2",
 			"time": "d2 12:00",
 			"label": "полдень, опушка",
@@ -18,6 +24,12 @@
 			"time": "d2 19:00",
 			"label": "вечер, ужин",
 			"snapshot": "rp3.json"
+		},
+		{
+			"id": "rp_night",
+			"time": "d2 21:30",
+			"label": "поздний вечер, ужин",
+			"snapshot": "rp_night.json"
 		}
 	],
 	"set_points": {

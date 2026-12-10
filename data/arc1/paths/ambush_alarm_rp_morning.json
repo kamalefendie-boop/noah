@@ -1,0 +1,57 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "ambush",
+	"from": "rp_morning",
+	"keys": [
+		"action:ring_alarm"
+	],
+	"plan": [
+		{
+			"wait_until": "d2 23:40"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d3 01:22"
+		},
+		{
+			"near": "object:wine_barrel"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait_until": "d3 01:31"
+		},
+		{
+			"do": "ring_alarm"
+		}
+	],
+	"head": {},
+	"commands": [
+		[
+			22880,
+			0,
+			"action:sleep_bedding"
+		],
+		[
+			23696,
+			0,
+			"move:29,22"
+		],
+		[
+			23701,
+			0,
+			"move:30,22"
+		],
+		[
+			23768,
+			0,
+			"action:ring_alarm"
+		]
+	]
+}

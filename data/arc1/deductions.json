@@ -9,6 +9,15 @@
 			],
 			"text": "Сивый пьёт, потому что боится Хорста?",
 			"true": false
+		},
+		{
+			"id": "ford_unwatched",
+			"from": [
+				"goblin_tracks_ford",
+				"patrol_drinks_at_night"
+			],
+			"text": "Брод ночью никто не стережёт.",
+			"true": true
 		}
 	]
 }

@@ -284,7 +284,10 @@
 		],
 		"snitch": {
 			"to": "yon",
-			"parts": ["evening", "night"]
+			"parts": [
+				"evening",
+				"night"
+			]
 		},
 		"fighter": false,
 		"armor": "none",
@@ -302,8 +305,33 @@
 		],
 		"snitch": {
 			"to": "yon",
-			"parts": ["noon", "deep_night"]
+			"parts": [
+				"noon",
+				"deep_night"
+			]
 		},
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		]
+	},
+	"veronika": {
+		"name": "Вероника",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		]
+	},
+	"matilda": {
+		"name": "Матильда",
+		"on_catch": [],
+		"catch_zones": [],
 		"fighter": false,
 		"armor": "none",
 		"woman": true,

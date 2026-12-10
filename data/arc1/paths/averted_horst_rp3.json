@@ -1,0 +1,69 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "averted",
+	"from": "rp3",
+	"keys": [
+		"say:horst_fires"
+	],
+	"plan": [
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "watch_far_bank"
+		},
+		{
+			"near": "npc:horst"
+		},
+		{
+			"talk": "horst"
+		},
+		{
+			"say": "horst_fires"
+		},
+		{
+			"say": "horst.fires.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {},
+	"commands": [
+		[
+			20640,
+			0,
+			"move:34,32"
+		],
+		[
+			20771,
+			0,
+			"action:watch_far_bank"
+		],
+		[
+			20812,
+			0,
+			"move:23,19"
+		],
+		[
+			20865,
+			0,
+			"talk:horst"
+		],
+		[
+			20865,
+			1,
+			"say:horst_fires"
+		],
+		[
+			20865,
+			2,
+			"say:horst.fires.next"
+		],
+		[
+			20866,
+			0,
+			"move:30,22"
+		]
+	]
+}

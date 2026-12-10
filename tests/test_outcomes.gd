@@ -22,17 +22,17 @@ func test_catalog_is_checked_at_load() -> void:
 
 
 func test_epilogue_follows_the_world_and_noah() -> void:
-	World.apply(_e(["object:lantern_post=out"]))
+	World.apply(_e(["object:wine_barrel=drugged"]))
 	Head.stress = 0
 	var calm: Dictionary = Outcomes.compose("averted")
-	assert_has(calm["epilogue"], "Утром фонарь у казны нашли погасшим. Никто не понял, что это значило.")
+	assert_has(calm["epilogue"], "Йон долго ругался из-за испорченного вина. Ной молчал.")
 	assert_has(calm["epilogue"], "Ной прожил эти дни почти без следа. Почти.")
 	Head.stress = 20
 	var dark: Dictionary = Outcomes.compose("averted")
 	assert_does_not_have(dark["epilogue"], "Ной прожил эти дни почти без следа. Почти.")
 	assert_has(dark["epilogue"], "Ной больше не плачет, когда просыпается. Это пугает его сильнее, чем кошмары.")
 	var other: Dictionary = Outcomes.compose("ambush")
-	assert_does_not_have(other["epilogue"], "Утром фонарь у казны нашли погасшим. Никто не понял, что это значило.",
+	assert_does_not_have(other["epilogue"], "Йон долго ругался из-за испорченного вина. Ной молчал.",
 			"строка только для своего исхода")
 
 
@@ -43,7 +43,7 @@ func test_arc_end_writes_chronicle_legacy_and_gift() -> void:
 	assert_eq(Head.chronicle.size(), 1)
 	var rec: Dictionary = Head.chronicle[0]
 	assert_eq(rec["outcome"], "ambush")
-	assert_eq(rec["title"], "Засада")
+	assert_eq(rec["title"], str(Outcomes.catalog["ambush"]["title"]))
 	assert_has(Head.legacy, "arc1:outcome=ambush")
 	assert_has(Head.legacy, "arc1:out:sivy=dead")
 	assert_has(Head.legacy, "arc1:flag:camp_warned")
@@ -66,7 +66,7 @@ func test_gift_survives_new_game_and_is_copied_into_head() -> void:
 func test_board_shows_found_and_silhouettes() -> void:
 	World.apply(_e(["arc_end:averted"]))
 	var board: Array[Dictionary] = Outcomes.board("averted")
-	assert_eq(board.size(), 2)
+	assert_eq(board.size(), Outcomes.catalog.size())
 	for o: Dictionary in board:
 		assert_eq(bool(o["found"]), o["id"] == "averted")
 

@@ -46,6 +46,36 @@
 			"closes_on": [
 				"any:flag:goblins_beaten|death:goblin_spear|death:goblin_blade|death:goblin_arrow"
 			]
+		},
+		{
+			"id": "where_from",
+			"text": "Откуда они приходят ночью?",
+			"opens_on": [
+				"death:massacre"
+			],
+			"closes_on": [
+				"fact:goblin_tracks_ford"
+			]
+		},
+		{
+			"id": "who_watches_ford",
+			"text": "Кто ночью стережёт брод?",
+			"opens_on": [
+				"fact:goblin_tracks_ford"
+			],
+			"closes_on": [
+				"fact:patrol_drinks_at_night"
+			]
+		},
+		{
+			"id": "who_will_listen",
+			"text": "Кто мне поверит?",
+			"opens_on": [
+				"fact:goblin_tracks_ford"
+			],
+			"closes_on": [
+				"any:fact:shchuka_reads_tracks|fact:laska_fears_forest"
+			]
 		}
 	]
 }

@@ -1,5 +1,5 @@
 {
-	"_note": "Путь к исходу (заглушка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
 	"outcome": "ambush",
 	"from": "rp3",
 	"keys": [
@@ -20,30 +20,34 @@
 			"say": "yon.warned.next"
 		}
 	],
-	"head": {},
+	"head": {
+		"facts": [
+			"goblin_tracks_ford"
+		]
+	},
 	"commands": [
 		[
 			20640,
 			0,
-			"move:21,17"
+			"move:21,21"
 		],
 		[
 			20705,
 			0,
-			"move:21,17"
+			"move:21,21"
 		],
 		[
-			20711,
+			20719,
 			0,
 			"talk:yon"
 		],
 		[
-			20711,
+			20719,
 			1,
 			"say:yon_warn"
 		],
 		[
-			20711,
+			20719,
 			2,
 			"say:yon.warned.next"
 		]

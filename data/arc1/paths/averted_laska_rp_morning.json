@@ -1,0 +1,75 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "averted",
+	"from": "rp_morning",
+	"keys": [
+		"say:laska_tracks"
+	],
+	"plan": [
+		{
+			"wait": 5.0
+		},
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "look_tracks"
+		},
+		{
+			"wait_until": "d2 19:40"
+		},
+		{
+			"near": "npc:laska"
+		},
+		{
+			"talk": "laska"
+		},
+		{
+			"say": "laska_tracks"
+		},
+		{
+			"say": "laska.scared.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {},
+	"commands": [
+		[
+			14920,
+			0,
+			"move:34,32"
+		],
+		[
+			14975,
+			0,
+			"action:look_tracks"
+		],
+		[
+			20960,
+			0,
+			"move:24,20"
+		],
+		[
+			21009,
+			0,
+			"talk:laska"
+		],
+		[
+			21009,
+			1,
+			"say:laska_tracks"
+		],
+		[
+			21009,
+			2,
+			"say:laska.scared.next"
+		],
+		[
+			21010,
+			0,
+			"move:30,22"
+		]
+	]
+}

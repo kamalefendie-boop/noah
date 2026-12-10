@@ -7,7 +7,7 @@ using World
 Йон: Чего встал? Котлы сами себя не отдраят.
 - Сивый опять пьёт? [if check("fact:sivy_drinks_evenings") /] [#fact, #uses=sivy_drinks_evenings, #lie=agnes|hilda] [ID:yon_ask_sivy] => sivy
 - Ночью у опушки кто-то ходит. Собаки лают. [if check("fact:dogs_bark_at_night") /] [#fact, #risky, #uses=dogs_bark_at_night, #lie=shchuka] [ID:yon_ask_dogs] => dogs
-- Ночью на лагерь нападут. Я знаю. [#risky] [ID:yon_warn]
+- У брода чужие следы. Ночью нападут. [if check("fact:goblin_tracks_ford") /] [#fact, #risky] [ID:yon_warn]
 	do apply("set:camp_warned")
 	=> warned
 - Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:yon_fear] => afraid

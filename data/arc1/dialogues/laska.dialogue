@@ -1,0 +1,16 @@
+# Ласка (серая арка; сюжет будет переписан)
+# who: laska
+# label: Поговорить
+using World
+
+~ start
+Ласка: Чего крутишься тут?
+- У брода следы. Не людские. [if check("fact:goblin_tracks_ford") /] [#fact, #risky] [ID:laska_tracks]
+	do apply("set:laska_scared")
+	=> scared
+- Ничего. [ID:laska_bye] => END
+
+~ scared
+Ласка: Не людские… [#mood=afraid]
+Ласка: Я скажу Хорсту. Меня он послушает.
+=> END

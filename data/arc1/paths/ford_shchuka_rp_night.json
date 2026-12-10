@@ -1,0 +1,57 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "ford_held",
+	"from": "rp_night",
+	"keys": [
+		"say:shchuka_tracks"
+	],
+	"plan": [
+		{
+			"near": "npc:shchuka"
+		},
+		{
+			"talk": "shchuka"
+		},
+		{
+			"say": "shchuka_tracks"
+		},
+		{
+			"say": "shchuka.tracks.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"goblin_tracks_ford"
+		]
+	},
+	"commands": [
+		[
+			21840,
+			0,
+			"move:19,16"
+		],
+		[
+			21877,
+			0,
+			"talk:shchuka"
+		],
+		[
+			21877,
+			1,
+			"say:shchuka_tracks"
+		],
+		[
+			21877,
+			2,
+			"say:shchuka.tracks.next"
+		],
+		[
+			21878,
+			0,
+			"move:30,22"
+		]
+	]
+}

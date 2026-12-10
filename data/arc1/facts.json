@@ -69,6 +69,70 @@
 			"category": "secret",
 			"wounds_of": "sivy",
 			"sources": []
+		},
+		{
+			"id": "goblin_tracks_ford",
+			"text": "У брода свежие следы. Не людские. Много.",
+			"category": "secret",
+			"important": true,
+			"sources": [
+				{
+					"id": "do:look_tracks",
+					"at": "d2 07:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "goblin_fires_beyond",
+			"text": "За бродом, в лесу, горят костры. Много костров.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "do:watch_far_bank",
+					"at": "d2 19:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "patrol_drinks_at_night",
+			"text": "Ночной дозорный у брода пьёт у костра, если есть с кем.",
+			"category": "routine",
+			"routine_of": "patrol_2",
+			"sources": [
+				{
+					"id": "hear:patrol_drink_line",
+					"at": "d2 23:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "shchuka_reads_tracks",
+			"text": "Щука верит следам больше, чем людям.",
+			"category": "word",
+			"word_for": "shchuka",
+			"sources": [
+				{
+					"id": "hear:shchuka_reads_line",
+					"at": "d2 07:40",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "laska_fears_forest",
+			"text": "Ласка боится леса, а Хорст её слушает.",
+			"category": "word",
+			"word_for": "laska",
+			"sources": [
+				{
+					"id": "hear:laska_fear_line",
+					"at": "d1 21:00",
+					"passive": false
+				}
+			]
 		}
 	]
 }
