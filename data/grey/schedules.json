@@ -17,7 +17,8 @@
 			"from": "d1 12:00",
 			"to": "d1 13:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 1
 		},
 		{
 			"from": "d1 13:00",
@@ -35,7 +36,8 @@
 			"from": "d1 19:00",
 			"to": "d1 22:30",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 1
 		},
 		{
 			"from": "d1 22:30",
@@ -53,7 +55,8 @@
 			"from": "d2 12:00",
 			"to": "d2 12:45",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 1
 		},
 		{
 			"from": "d2 12:45",
@@ -71,7 +74,8 @@
 			"from": "d2 19:00",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 1
 		},
 		{
 			"from": "d3 00:45",
@@ -97,7 +101,8 @@
 			"from": "d1 12:00",
 			"to": "d1 13:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 2
 		},
 		{
 			"from": "d1 13:00",
@@ -115,7 +120,8 @@
 			"from": "d1 19:00",
 			"to": "d2 00:30",
 			"at": "campfire",
-			"do": "drink"
+			"do": "drink",
+			"spot": 2
 		},
 		{
 			"from": "d2 00:30",
@@ -133,7 +139,8 @@
 			"from": "d2 12:00",
 			"to": "d2 13:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 2
 		},
 		{
 			"from": "d2 13:00",
@@ -151,7 +158,8 @@
 			"from": "d2 19:00",
 			"to": "d3 01:00",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 2
 		},
 		{
 			"from": "d3 01:00",
@@ -160,7 +168,7 @@
 			"do": "sleep"
 		},
 		{
-			"from": "d1 21:30",
+			"from": "d1 22:00",
 			"to": "d2 09:00",
 			"at": "sivy_tent",
 			"do": "sleep",
@@ -199,7 +207,8 @@
 			"from": "d1 19:00",
 			"to": "d1 22:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 8
 		},
 		{
 			"from": "d1 22:00",
@@ -233,15 +242,37 @@
 		},
 		{
 			"from": "d2 19:00",
-			"to": "d2 22:00",
+			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "dine"
+			"do": "feast",
+			"spot": 8
+		},
+		{
+			"from": "d3 00:45",
+			"to": "d3 06:00",
+			"at": "mercs_tent",
+			"do": "sleep"
+		},
+		{
+			"from": "d2 14:20",
+			"to": "d2 14:40",
+			"at": "@noah",
+			"do": "scout",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"priority": 5,
+			"keep": 1
 		},
 		{
 			"from": "d2 22:00",
 			"to": "d3 06:00",
-			"at": "forest_edge",
-			"do": "watch"
+			"at": "yard",
+			"do": "guard",
+			"if": [
+				"flag:shchuka_on_duty"
+			],
+			"priority": 10
 		}
 	],
 	"laska": [
@@ -261,7 +292,8 @@
 			"from": "d1 12:00",
 			"to": "d1 13:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 9
 		},
 		{
 			"from": "d1 13:00",
@@ -273,7 +305,8 @@
 			"from": "d1 19:00",
 			"to": "d1 22:30",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 9
 		},
 		{
 			"from": "d1 22:30",
@@ -297,7 +330,8 @@
 			"from": "d2 12:00",
 			"to": "d2 12:45",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 9
 		},
 		{
 			"from": "d2 12:45",
@@ -309,7 +343,8 @@
 			"from": "d2 19:00",
 			"to": "d2 23:00",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 9
 		},
 		{
 			"from": "d2 23:00",
@@ -353,7 +388,8 @@
 			"from": "d1 12:00",
 			"to": "d1 13:00",
 			"at": "campfire",
-			"do": "serve"
+			"do": "serve",
+			"spot": 0
 		},
 		{
 			"from": "d1 13:00",
@@ -365,7 +401,8 @@
 			"from": "d1 19:00",
 			"to": "d1 22:00",
 			"at": "campfire",
-			"do": "serve"
+			"do": "serve",
+			"spot": 0
 		},
 		{
 			"from": "d1 22:00",
@@ -401,7 +438,8 @@
 			"from": "d2 12:00",
 			"to": "d2 13:00",
 			"at": "campfire",
-			"do": "serve"
+			"do": "serve",
+			"spot": 0
 		},
 		{
 			"from": "d2 13:00",
@@ -413,22 +451,36 @@
 			"from": "d2 19:00",
 			"to": "d2 22:00",
 			"at": "campfire",
-			"do": "serve"
+			"do": "serve",
+			"spot": 0
 		},
 		{
 			"from": "d2 22:00",
-			"to": "d2 22:25",
+			"to": "d3 00:30",
 			"at": "ford_reeds",
-			"do": "fetch"
+			"do": "fetch",
+			"if": [
+				"!flag:agnes_armed",
+				"!flag:agnes_plan_broken",
+				"!flag:agnes_exposed"
+			],
+			"priority": 4
 		},
 		{
-			"from": "d2 22:25",
-			"to": "d2 22:55",
+			"from": "d2 22:00",
+			"to": "d3 00:30",
 			"at": "campfire",
-			"do": "serve"
+			"do": "serve",
+			"spot": 3,
+			"if": [
+				"flag:agnes_armed",
+				"!flag:barrel_spiked",
+				"!flag:agnes_only_sivy"
+			],
+			"priority": 4
 		},
 		{
-			"from": "d2 22:55",
+			"from": "d2 22:00",
 			"to": "d3 06:00",
 			"at": "sivy_tent",
 			"do": "sit"
@@ -444,7 +496,7 @@
 			"priority": 15
 		},
 		{
-			"from": "d2 22:25",
+			"from": "d2 22:00",
 			"to": "d3 06:00",
 			"at": "sivy_tent",
 			"do": "sit",
@@ -462,6 +514,32 @@
 				"flag:agnes_flees"
 			],
 			"priority": 20
+		},
+		{
+			"from": "d1 16:00",
+			"to": "d1 16:25",
+			"at": "healer_tent",
+			"do": "visit",
+			"priority": 1
+		},
+		{
+			"from": "d2 16:00",
+			"to": "d2 16:25",
+			"at": "healer_tent",
+			"do": "visit",
+			"priority": 1
+		},
+		{
+			"from": "d2 22:00",
+			"to": "d2 23:35",
+			"at": "campfire",
+			"do": "serve",
+			"spot": 9,
+			"if": [
+				"flag:agnes_only_sivy",
+				"flag:agnes_armed"
+			],
+			"priority": 5
 		}
 	],
 	"yon": [
@@ -475,7 +553,8 @@
 			"from": "d1 10:00",
 			"to": "d1 13:00",
 			"at": "campfire",
-			"do": "cook"
+			"do": "cook",
+			"spot": 7
 		},
 		{
 			"from": "d1 13:00",
@@ -493,7 +572,8 @@
 			"from": "d1 19:00",
 			"to": "d1 22:30",
 			"at": "campfire",
-			"do": "cook"
+			"do": "cook",
+			"spot": 7
 		},
 		{
 			"from": "d1 22:30",
@@ -511,7 +591,8 @@
 			"from": "d2 12:00",
 			"to": "d2 14:00",
 			"at": "campfire",
-			"do": "cook"
+			"do": "cook",
+			"spot": 7
 		},
 		{
 			"from": "d2 14:00",
@@ -523,7 +604,8 @@
 			"from": "d2 19:00",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 7
 		},
 		{
 			"from": "d3 00:45",
@@ -586,7 +668,8 @@
 			"from": "d1 19:00",
 			"to": "d1 21:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 6
 		},
 		{
 			"from": "d1 21:00",
@@ -616,7 +699,8 @@
 			"from": "d2 19:00",
 			"to": "d2 21:00",
 			"at": "campfire",
-			"do": "dine"
+			"do": "dine",
+			"spot": 6
 		},
 		{
 			"from": "d2 21:00",
@@ -1213,6 +1297,13 @@
 			"to": "d3 06:00",
 			"at": "forest_edge",
 			"do": "patrol"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d2 23:50",
+			"at": "yard",
+			"do": "guard",
+			"priority": 1
 		}
 	],
 	"patrol_2": [
@@ -1791,6 +1882,13 @@
 			"to": "d3 06:00",
 			"at": "kitchen_tent",
 			"do": "patrol"
+		},
+		{
+			"from": "d2 23:00",
+			"to": "d2 23:50",
+			"at": "yard",
+			"do": "guard",
+			"priority": 1
 		}
 	],
 	"lia": [
@@ -1816,7 +1914,8 @@
 			"from": "d1 19:00",
 			"to": "d1 23:30",
 			"at": "campfire",
-			"do": "entertain"
+			"do": "entertain",
+			"spot": 5
 		},
 		{
 			"from": "d1 23:30",
@@ -1840,7 +1939,8 @@
 			"from": "d2 19:00",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 5
 		},
 		{
 			"from": "d3 00:45",
@@ -1872,7 +1972,8 @@
 			"from": "d1 19:00",
 			"to": "d1 23:30",
 			"at": "campfire",
-			"do": "entertain"
+			"do": "entertain",
+			"spot": 4
 		},
 		{
 			"from": "d1 23:30",
@@ -1896,7 +1997,8 @@
 			"from": "d2 19:00",
 			"to": "d2 23:30",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 4
 		},
 		{
 			"from": "d2 23:30",
@@ -1912,7 +2014,8 @@
 			"from": "d2 23:30",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 4
 		},
 		{
 			"from": "d3 00:45",
@@ -1944,7 +2047,8 @@
 			"from": "d1 19:00",
 			"to": "d1 23:30",
 			"at": "campfire",
-			"do": "entertain"
+			"do": "entertain",
+			"spot": 4
 		},
 		{
 			"from": "d1 23:30",
@@ -1968,13 +2072,22 @@
 			"from": "d2 19:00",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 4
 		},
 		{
 			"from": "d3 00:45",
 			"to": "d3 06:00",
 			"at": "whores_tent",
 			"do": "sleep"
+		},
+		{
+			"from": "d1 15:15",
+			"to": "d1 15:45",
+			"at": "healer_tent",
+			"do": "visit",
+			"priority": 1,
+			"spot": 0
 		}
 	],
 	"matilda": [
@@ -2000,7 +2113,8 @@
 			"from": "d1 19:00",
 			"to": "d1 23:30",
 			"at": "campfire",
-			"do": "drink"
+			"do": "drink",
+			"spot": 5
 		},
 		{
 			"from": "d1 23:30",
@@ -2024,7 +2138,8 @@
 			"from": "d2 19:00",
 			"to": "d3 00:45",
 			"at": "campfire",
-			"do": "feast"
+			"do": "feast",
+			"spot": 5
 		},
 		{
 			"from": "d3 00:45",

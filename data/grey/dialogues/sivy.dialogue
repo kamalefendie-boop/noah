@@ -5,13 +5,15 @@ using World
 
 ~ start
 Сивый: Чего вылупился, щенок?
-- Агнес хочет сбежать. [if check("fact:agnes_will_drug_feast") /] [#leverage, #risky] [ID:g_sivy_agnes] => betray
+- Агнес копит сонную траву. Она хочет сбежать. [if check("fact:massacre_seen") and check("any:fact:agnes_hoards|fact:agnes_will_drug_feast|fact:agnes_spiked_barrel") /] [#leverage, #risky] [ID:g_sivy_agnes] => betray
 - Ты сдохнешь этой ночью, Сивый. [#fear, #risky, #angry=rage] [ID:g_sivy_fear] => rage
 - Ничего. [ID:g_sivy_bye] => END
 
 ~ betray
 Сивый: Чего?! [#mood=angry]
+Сивый: А ты, значит, подглядывал. За моей.
 do apply("event:agnes_punished")
+do apply("event:sivy_cuffs")
 => END
 
 ~ rage

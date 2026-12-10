@@ -1,0 +1,38 @@
+# Хорст (серая арка)
+# who: horst
+# label: Обратиться
+using World
+
+~ start
+Хорст: Говори. Коротко.
+- В лесу гоблины. Они ждут, когда лагерь уснёт. [if check("fact:goblins_wait_sleep") /] [#fact, #uses=goblins_wait_sleep, #lie=shchuka] [ID:g_horst_goblins] => goblins
+- На пиру всех хотят усыпить. [if check("fact:agnes_will_drug_feast") /] [#fact] [ID:g_horst_drug] => words
+- Этой ночью все умрут. И ты. [#fear, #risky, #angry=rage] [ID:g_horst_fear] => rage
+- Ничего, капитан. [ID:g_horst_bye] => END
+
+~ goblins
+Хорст: Щука прислал? [#mood=wary]
+Хорст: Он мне этими гоблинами третий день уши грызёт. Послезавтра нас тут не будет.
+Хорст: Ещё слово про гоблинов — пойдёт в дозор сам. На всю ночь, без вина.
+do apply("learn:shchuka_warned_horst")
+- Он говорит, ты стал стар и глух, капитан. [if check("fact:massacre_seen") and check("time:d1 06:00-d2 22:00") /] [#lie, #risky] [ID:g_horst_frame] => frame
+- Понял, капитан. [ID:g_horst_ok] => END
+
+~ frame
+Хорст: Вот как. [#mood=angry]
+Хорст: Врёшь ты или нет — мне всё равно. Дозор следопыту не повредит.
+Хорст: Сивый! В ночь пира Щука в дозоре. До рассвета, на воде. А щенку — по уху, чтоб чужих слов не носил.
+do apply("event:shchuka_framed")
+do apply("event:sivy_cuffs")
+=> END
+
+~ words
+Хорст: Слова.
+Хорст: Слов мне каждый день приносят мешок. Принеси то, что можно подержать в руках.
+=> END
+
+~ rage
+Хорст: Сивый. [#mood=angry]
+Хорст: Убери щенка. И объясни ему, с кем он говорит.
+do apply("event:sivy_cuffs")
+=> END

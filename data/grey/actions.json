@@ -535,29 +535,15 @@
 			"duration": 1
 		},
 		{
-			"id": "search_reeds",
-			"verb": "errand",
-			"label": "Пошарить в камышах",
-			"target": "zone:ford_reeds",
-			"requires": [
-				"!fact:agnes_stash",
-				"!flag:bundle_gone"
-			],
-			"effects": [
-				"learn:agnes_stash"
-			],
-			"duration": 3,
-			"noise": 1,
-			"suspicious_to": []
-		},
-		{
 			"id": "take_agnes_bundle",
 			"chain_text": "Забрал узелок Агнес из камышей",
 			"verb": "steal",
 			"label": "Забрать узелок Агнес",
 			"target": "zone:ford_reeds",
 			"requires": [
+				"fact:massacre_seen",
 				"fact:agnes_stash",
+				"fact:bundle_is_sleep_herb",
 				"!flag:bundle_gone"
 			],
 			"effects": [
@@ -597,7 +583,7 @@
 			"target": "self",
 			"requires": [
 				"item:agnes_bundle",
-				"!fact:bundle_is_sleep_herb"
+				"!learned:bundle_is_sleep_herb"
 			],
 			"effects": [
 				"learn:bundle_is_sleep_herb"
@@ -636,7 +622,8 @@
 			"label": "Показать Хорсту узелок",
 			"target": "npc:horst",
 			"requires": [
-				"item:agnes_bundle"
+				"item:agnes_bundle",
+				"fact:agnes_stash"
 			],
 			"effects": [
 				"item_take:agnes_bundle",
@@ -660,6 +647,9 @@
 			"label": "Опрокинуть трофейную бочку",
 			"target": "object:feast_barrel",
 			"requires": [
+				"fact:massacre_seen",
+				"any:fact:agnes_spiked_barrel|fact:agnes_will_drug_feast",
+				"time:d2 19:00-d3 00:40",
 				"!object:feast_barrel==empty"
 			],
 			"effects": [
@@ -685,6 +675,8 @@
 			"label": "Вылить кувшин в грязь",
 			"target": "self",
 			"requires": [
+				"fact:massacre_seen",
+				"any:fact:agnes_spiked_barrel|fact:jug_was_drugged|fact:agnes_will_drug_feast",
 				"item:watch_jug"
 			],
 			"effects": [
@@ -695,6 +687,12 @@
 			"noise": 0,
 			"suspicious_to": [
 				"yon"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Дозор останется трезвым. А Йон спросит, дошёл ли я до двора."
+				}
 			]
 		},
 		{
@@ -703,7 +701,8 @@
 			"label": "Уйти за брод. Насовсем",
 			"target": "zone:ford",
 			"requires": [
-				"time:d1 20:00-d3 02:30"
+				"fact:night_desertion",
+				"any:daypart:night|daypart:deep_night"
 			],
 			"effects": [
 				"arc_end:alone"
@@ -715,7 +714,7 @@
 			"hint": [
 				{
 					"if": [],
-					"text": "Назад дороги не будет."
+					"text": "Вода следа не держит. Назад дороги не будет."
 				}
 			]
 		},
@@ -725,9 +724,12 @@
 			"label": "Уйти в лес. Насовсем",
 			"target": "zone:forest_edge",
 			"requires": [
-				"time:d1 20:00-d2 23:59"
+				"fact:goblins_wait_sleep",
+				"fact:massacre_seen",
+				"time:d2 22:00-d2 23:59"
 			],
 			"effects": [
+				"set:left_by_forest",
 				"arc_end:alone"
 			],
 			"duration": 2,
@@ -737,7 +739,7 @@
 			"hint": [
 				{
 					"if": [],
-					"text": "Назад дороги не будет."
+					"text": "Лесом — след останется. Но утром читать его будет некому."
 				}
 			]
 		},
@@ -756,6 +758,49 @@
 			"duration": 15,
 			"noise": 0,
 			"suspicious_to": []
+		},
+		{
+			"id": "peek_bundle",
+			"verb": "",
+			"label": "Развязать узелок, не забирая",
+			"target": "zone:ford_reeds",
+			"requires": [
+				"fact:agnes_stash",
+				"!flag:bundle_gone",
+				"!learned:bundle_is_sleep_herb"
+			],
+			"effects": [
+				"learn:bundle_is_sleep_herb"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [],
+			"lead": "what_in_reeds"
+		},
+		{
+			"id": "check_woodpile",
+			"verb": "",
+			"label": "Заглянуть за поленницу",
+			"target": "zone:woodpile",
+			"requires": [
+				"fact:laska_stash",
+				"!learned:woodpile_is_coins"
+			],
+			"effects": [
+				"learn:woodpile_is_coins"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Увидит Ласка — добром не кончится."
+				}
+			],
+			"lead": "what_laska_hides"
 		}
 	]
 }

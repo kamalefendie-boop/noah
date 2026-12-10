@@ -24,7 +24,9 @@
 	],
 	"head": {
 		"facts": [
-			"agnes_stash"
+			"massacre_seen",
+			"agnes_stash",
+			"bundle_is_sleep_herb"
 		]
 	},
 	"variants": {},
@@ -42,20 +44,20 @@
 		[
 			9178,
 			0,
-			"move:23,19"
+			"move:21,17"
 		],
 		[
 			9243,
 			0,
-			"move:23,19"
+			"move:21,17"
 		],
 		[
-			9247,
+			9255,
 			0,
 			"action:show_bundle_horst"
 		],
 		[
-			9264,
+			9272,
 			0,
 			"move:30,22"
 		]

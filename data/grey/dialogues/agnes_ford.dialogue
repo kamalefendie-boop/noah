@@ -1,0 +1,39 @@
+# Агнес ночью у брода (серая арка)
+# who: agnes
+# label: Окликнуть
+# if: flag:agnes_flees
+using World
+
+~ start
+Агнес: Ты. [#mood=afraid]
+Агнес: Не кричи. Они не проснутся. Но ты не кричи. [if check("flag:camp_asleep") /]
+Агнес: Тише. Разбудишь лагерь — мне конец. [if not check("flag:camp_asleep") /]
+- Что ты им дала? [if check("flag:barrel_spiked") /] [ID:g_agnes_night_what] => what
+- Что ты дала Сивому? [if check("flag:sivy_drugged") /] [ID:g_agnes_night_sivy] => sivy
+- Дозор тоже спит. Из леса идут гоблины. [if check("flag:watch_asleep") and check("fact:goblins_wait_sleep") /] [#fact] [ID:g_agnes_night_watch] => watch
+- Иди. Я тебя не видел. [#favor] [ID:g_agnes_night_go] => go
+
+~ what
+Агнес: Сонную траву. В бочку.
+Агнес: Месяц носила. По щепоти.
+Агнес: Утром проснутся. С больной головой — и без меня.
+do apply("learn:agnes_spiked_barrel")
+=> END
+
+~ sivy
+Агнес: То, что копила на всех. Хватило одному.
+Агнес: Ты сказал про лес — я услышала. Больше я тебе ничего не должна.
+do apply("set:agnes_trusts_noah")
+=> END
+
+~ watch
+Агнес: Дозор?.. [#mood=afraid]
+Агнес: Им же не наливают. Я смотрела. Месяц смотрела.
+Агнес: …Кувшин. Йон послал им кувшин.
+Агнес: Я не хотела. Я хотела только уйти. [#mood=cry]
+- Иди. Уже поздно. [ID:g_agnes_night_late] => go
+
+~ go
+Агнес: …
+Агнес: Не ходи за мной.
+=> END

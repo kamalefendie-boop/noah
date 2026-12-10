@@ -1,0 +1,52 @@
+# Ласка (серая арка)
+# who: laska
+# label: Заговорить
+using World
+
+~ start
+Ласка: Ты заблудился, мальчик? Кухня в другой стороне.
+- Это лежало в камышах у брода. [if check("item:agnes_bundle") /] [#fact] [ID:g_laska_bundle] => bundle
+- Я видел, что ты прячешь за поленницей. [if check("fact:laska_stash") /] [#leverage, #risky, #uses=laska_stash, #lie=veronika] [ID:g_laska_woodpile] => woodpile
+- Ничего, госпожа. [ID:g_laska_bye] => END
+
+~ bundle
+Ласка: Дай. [#mood=wary]
+Ласка: Сонная трава. Тут на весь стол.
+Ласка: Чьё?
+- Агнес. [if check("fact:agnes_stash") /] [#fact, #uses=agnes_stash, #lie=lia|matilda] [ID:g_laska_agnes] => bundle_agnes
+- Не знаю. [ID:g_laska_dunno] => bundle_unknown
+
+~ bundle_agnes
+Ласка: Сивова девочка.
+Ласка: Я тоже когда-то прятала. Монеты. Мне за это отрубили палец.
+Ласка: Хорсту я не скажу. И ты не скажешь.
+Ласка: Иди, мальчик. Ты ничего не находил.
+do apply("item_take:agnes_bundle")
+do apply("set:laska_holds_bundle")
+=> END
+
+~ bundle_unknown
+Ласка: Не знаешь. [#mood=wary]
+Ласка: Значит, сегодня ночью кто-то будет очень зол. Посмотрим кто.
+Ласка: Оставь. И иди. Ты ничего не находил.
+do apply("item_take:agnes_bundle")
+do apply("set:laska_holds_bundle")
+=> END
+
+~ woodpile
+Ласка: … [#mood=wary]
+Ласка: И чего ты хочешь, мальчик?
+- Что Вероника брала у Хильды? [if check("fact:veronika_buys") /] [ID:g_laska_veronika] => veronika
+- Ничего. Просто видел. [ID:g_laska_nothing] => threat
+
+~ veronika
+Ласка: Дёшево берёшь.
+Ласка: Не сонную. Своё, женское. Йону не говори — убьёт.
+do apply("learn:veronika_potion")
+=> END
+
+~ threat
+Ласка: Видел. [#mood=angry]
+Ласка: Мальчики, которые много видят, в этом отряде не толстеют. Запомни.
+do apply("count:camp_suspicion+1")
+=> END

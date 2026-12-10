@@ -22,6 +22,14 @@
 			"",
 			false
 		],
+		"e:agnes_counts_d1@4160": [
+			"",
+			false
+		],
+		"e:agnes_salve_d1@7760": [
+			"",
+			false
+		],
 		"e:agnes_tends_stash_d1@4160": [
 			"",
 			false
@@ -35,6 +43,14 @@
 			false
 		],
 		"e:hilda_stitches@5280": [
+			"",
+			false
+		],
+		"e:tracks_at_edge@6480": [
+			"",
+			false
+		],
+		"e:veronika_at_hilda@7440": [
 			"",
 			false
 		],
@@ -57,7 +73,7 @@
 	"eavesdrop": false,
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "b2c2ea40f9b9b6271f0028a9cd1e8d14eb512162ce5f44f7844a9568f7ce35a4",
+	"fingerprint": "d6f518de9cc3e6e9d75217a01351e4dc5845e25ada96f3e4cdd8f78e646757d4",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -70,7 +86,8 @@
 		"pockets": []
 	},
 	"learned": [
-		"saw_yon_cook"
+		"saw_yon_cook",
+		"tracks_at_edge"
 	],
 	"lies": [],
 	"move_started_step": 8976,
@@ -102,7 +119,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 3,
+			"dir": 4,
 			"doses": {},
 			"entry": 6,
 			"gait": "walk",
@@ -110,8 +127,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 6272,
-			"next_cell_step": 6276,
+			"move_started_step": 7904,
+			"next_cell_step": 7908,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -180,7 +197,7 @@
 			"gait": "walk",
 			"goto": [],
 			"heard_at": 5794,
-			"heard_last": 5806,
+			"heard_last": 5812,
 			"knocked_until": 0,
 			"move_started_step": 8204,
 			"next_cell_step": 8208,
@@ -218,8 +235,8 @@
 			"heard_at": 5788,
 			"heard_last": 5800,
 			"knocked_until": 0,
-			"move_started_step": 6284,
-			"next_cell_step": 6288,
+			"move_started_step": 6292,
+			"next_cell_step": 6296,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -506,8 +523,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 5620,
-			"next_cell_step": 5624,
+			"move_started_step": 7636,
+			"next_cell_step": 7640,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -542,8 +559,8 @@
 			"heard_at": 8972,
 			"heard_last": 8976,
 			"knocked_until": 0,
-			"move_started_step": 6268,
-			"next_cell_step": 6272,
+			"move_started_step": 6288,
+			"next_cell_step": 6292,
 			"notice": 0,
 			"out": "",
 			"path": [],

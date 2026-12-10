@@ -4,27 +4,81 @@
 		{
 			"id": "how_survive",
 			"text": "Как пережить ночь пира?",
-			"opens_on": [],
+			"opens_on": [
+				"death:massacre"
+			],
 			"closes_on": [
 				"flag:night_survived"
 			]
 		},
 		{
-			"id": "what_happened_night",
-			"text": "Кто пришёл ночью — и почему никто не проснулся?",
-			"opens_on": [],
+			"id": "who_came_at_night",
+			"text": "Кто пришёл ночью из леса?",
+			"opens_on": [
+				"death:massacre"
+			],
 			"closes_on": [
-				"any:fact:sleep_brings_goblins|fact:camp_dead_asleep"
+				"any:fact:goblins_wait_sleep|fact:scouts_went|fact:shchuka_counts"
+			]
+		},
+		{
+			"id": "why_nobody_woke",
+			"text": "Почему в ту ночь никто не проснулся?",
+			"opens_on": [
+				"death:massacre"
+			],
+			"closes_on": [
+				"any:fact:agnes_spiked_barrel|fact:agnes_will_drug_feast"
+			]
+		},
+		{
+			"id": "who_watches",
+			"text": "Кто смотрит на лагерь из леса?",
+			"opens_on": [
+				"any:fact:goblin_eyes|fact:tracks_at_edge"
+			],
+			"closes_on": [
+				"any:fact:goblins_wait_sleep|fact:shchuka_counts"
+			]
+		},
+		{
+			"id": "where_shchuka_goes",
+			"text": "Куда Щука ходит по ночам — и к кому?",
+			"opens_on": [
+				"any:fact:shchuka_nights|fact:shchuka_no_hares"
+			],
+			"closes_on": [
+				"any:fact:shchuka_counts|fact:shchuka_warned_horst"
 			]
 		},
 		{
 			"id": "who_takes_herb",
-			"text": "Кто таскает траву у Хильды?",
+			"text": "Кто таскает сонную траву у Хильды?",
 			"opens_on": [
 				"fact:hilda_missing_herb"
 			],
 			"closes_on": [
-				"fact:herb_thief_agnes"
+				"fact:agnes_hoards"
+			]
+		},
+		{
+			"id": "what_veronika_bought",
+			"text": "Что Вероника купила у Хильды?",
+			"opens_on": [
+				"fact:veronika_buys"
+			],
+			"closes_on": [
+				"fact:veronika_potion"
+			]
+		},
+		{
+			"id": "what_laska_hides",
+			"text": "Что Ласка прячет за поленницей?",
+			"opens_on": [
+				"fact:laska_stash"
+			],
+			"closes_on": [
+				"fact:woodpile_is_coins"
 			]
 		},
 		{
@@ -38,13 +92,23 @@
 			]
 		},
 		{
-			"id": "who_watches",
-			"text": "Кто смотрит на лагерь из леса?",
+			"id": "why_agnes_herb",
+			"text": "Зачем Агнес столько сонной травы?",
 			"opens_on": [
-				"fact:goblin_eyes"
+				"fact:agnes_hoards"
 			],
 			"closes_on": [
-				"fact:goblins_wait_sleep"
+				"any:fact:agnes_will_drug_feast|fact:agnes_spiked_barrel"
+			]
+		},
+		{
+			"id": "why_watch_slept",
+			"text": "Дозор не пирует. Почему уснул и он?",
+			"opens_on": [
+				"any:fact:agnes_spiked_barrel|fact:watch_asleep_seen"
+			],
+			"closes_on": [
+				"fact:jug_was_drugged"
 			]
 		},
 		{
@@ -54,17 +118,7 @@
 				"death:goblin_band"
 			],
 			"closes_on": [
-				"any:fact:scouts_went|fact:goblins_wait_sleep"
-			]
-		},
-		{
-			"id": "goblins_in_ravine",
-			"text": "Кто прячется в овраге за опушкой?",
-			"opens_on": [
-				"death:ravine_unknown"
-			],
-			"closes_on": [
-				"flag:scouts_dead"
+				"any:fact:scouts_went|fact:goblins_wait_sleep|fact:shchuka_counts"
 			]
 		},
 		{

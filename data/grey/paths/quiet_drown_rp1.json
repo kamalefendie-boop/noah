@@ -21,7 +21,9 @@
 	],
 	"head": {
 		"facts": [
-			"agnes_stash"
+			"massacre_seen",
+			"agnes_stash",
+			"bundle_is_sleep_herb"
 		]
 	},
 	"variants": {},

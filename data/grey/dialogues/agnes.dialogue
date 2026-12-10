@@ -1,37 +1,52 @@
 # Агнес (серая арка)
 # who: agnes
 # label: Заговорить
+# if: !flag:agnes_flees
 using World
 
 ~ start
-Агнес: …
+Агнес: … [#mood=wary]
 - Как тебя зовут? По-настоящему. [ID:g_agnes_name] => name
-- Я видел узелок в камышах. [if check("fact:agnes_stash") /] [#leverage, #risky, #uses=agnes_stash] [ID:g_agnes_stash] => stash
-- Если лагерь уснёт — из леса придут гоблины. Все умрут. И ты. [if check("fact:goblins_wait_sleep") and check("fact:agnes_will_drug_feast") /] [#fact, #risky] [ID:g_agnes_goblins] => goblins
+- Я видел узелок в камышах. [if check("fact:agnes_stash") /] [#leverage, #risky, #uses=agnes_stash, #lie=lia|matilda] [ID:g_agnes_stash] => stash
+- Если лагерь уснёт — из леса придут гоблины. Умрут все. И ты. [if check("fact:massacre_seen") and check("fact:goblins_wait_sleep") and check("fact:agnes_will_drug_feast") and not check("flag:barrel_spiked") and not check("flag:agnes_plan_broken") /] [#fact, #risky, #uses=goblins_wait_sleep, #lie=shchuka] [ID:g_agnes_goblins] => goblins
 - Ничего. [ID:g_agnes_bye] => END
 
 ~ name
 Агнес: Здесь меня зовут Агнес. Сивова девка.
 Агнес: Так и зови.
+- Сивый повесил твоего отца. Из-за меня? [if check("fact:agnes_father") /] [#fact] [ID:g_agnes_father] => father
+- Ладно. [ID:g_agnes_ok] => END
+
+~ father
+Агнес: Не из-за тебя. [#mood=hatred]
+Агнес: Он посмотрел Сивому в глаза. Староста не должен так смотреть — вот и вся его вина.
+Агнес: Уйди. Не могу на тебя смотреть.
 => END
 
 ~ stash
 Агнес: Тише… [#mood=afraid]
 Агнес: Не говори ему. Слышишь? Не говори.
-- Не скажу. [ID:g_agnes_promise]
-	do apply("set:agnes_trusts_noah")
-	=> END
-- Зачем тебе столько травы? [ID:g_agnes_why] => why
+- Не скажу. [#favor] [ID:g_agnes_promise] => promise
+- Что в нём? [#leverage] [ID:g_agnes_why] => why
+
+~ promise
+Агнес: Все так говорят.
+Агнес: …Посмотрим.
+do apply("set:agnes_trusts_noah")
+=> END
 
 ~ why
+Агнес: Трава. Сонная. [#mood=afraid]
 Агнес: Чтобы спали. Все. Одну ночь.
 Агнес: Больше мне ничего не надо.
 do apply("learn:bundle_is_sleep_herb")
-=> END
+- Я никому не скажу. [#favor] [ID:g_agnes_promise_2] => promise
+- … [ID:g_agnes_silent] => END
 
 ~ goblins
 Агнес: Врёшь. [#mood=afraid]
 Агнес: …Щука говорил? Он лес знает.
-Агнес: Тогда — только ему. Сивому, в кружку. А дальше я сама.
+Агнес: Тогда — только ему. Сивому, в кружку. Остальные пусть пьют что хотят.
+Агнес: А дальше я сама.
 do apply("set:agnes_only_sivy")
 => END

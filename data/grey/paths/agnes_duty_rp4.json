@@ -1,0 +1,101 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "agnes_gone",
+	"from": "rp4",
+	"keys": [
+		"say:g_horst_frame"
+	],
+	"plan": [
+		{
+			"wait_until": "d2 14:33"
+		},
+		{
+			"near": "npc:shchuka"
+		},
+		{
+			"talk": "shchuka"
+		},
+		{
+			"say": "g_shchuka_forest"
+		},
+		{
+			"say": "shchuka.forest.next"
+		},
+		{
+			"wait_until": "d2 19:10"
+		},
+		{
+			"near": "npc:horst"
+		},
+		{
+			"talk": "horst"
+		},
+		{
+			"say": "g_horst_goblins"
+		},
+		{
+			"say": "g_horst_frame"
+		},
+		{
+			"say": "horst.frame.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen",
+			"tracks_at_edge",
+			"goblins_wait_sleep"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			18504,
+			0,
+			"talk:shchuka"
+		],
+		[
+			18504,
+			1,
+			"say:g_shchuka_forest"
+		],
+		[
+			18504,
+			2,
+			"say:shchuka.forest.next"
+		],
+		[
+			20720,
+			0,
+			"move:19,16"
+		],
+		[
+			20781,
+			0,
+			"talk:horst"
+		],
+		[
+			20781,
+			1,
+			"say:g_horst_goblins"
+		],
+		[
+			20781,
+			2,
+			"say:g_horst_frame"
+		],
+		[
+			20781,
+			3,
+			"say:horst.frame.next"
+		],
+		[
+			20782,
+			0,
+			"move:30,22"
+		]
+	]
+}

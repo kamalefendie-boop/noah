@@ -5,17 +5,40 @@ using World
 
 ~ start
 Хильда: Болит что? Нет — так иди.
-- У тебя траву таскают? [if check("fact:hilda_missing_herb") /] [#fact, #uses=hilda_missing_herb] [ID:g_hilda_herb] => herb
-- Что это за трава? [if check("item:agnes_bundle") and not check("fact:bundle_is_sleep_herb") /] [ID:g_hilda_bundle] => bundle
+- У тебя траву таскают? [if check("fact:hilda_missing_herb") /] [#fact, #uses=hilda_missing_herb, #lie=yon] [ID:g_hilda_herb] => herb
+- Что это за трава? [if check("item:agnes_bundle") /] [#fact] [ID:g_hilda_bundle] => bundle
+- Что у тебя покупала Вероника? [if check("fact:veronika_buys") /] [#leverage, #uses=veronika_buys, #lie=matilda] [ID:g_hilda_veronika] => veronika
 - Ничего. [ID:g_hilda_bye] => END
 
 ~ herb
-Хильда: Сонную. Щепоть в день — кто-то копит.
-Хильда: На бочку уже накопил, поди. Узнаю кто — руки отсохнут.
+Хильда: Уши у тебя длинные. [#mood=wary]
+Хильда: Сонную. По щепоти в день. Думает, старая не считает.
+Хильда: К полке за день трое подходят: Вероника — за своим, Сивова девка — за мазью, Щука — за жиром на тетиву.
+Хильда: Вот и гадай. Я месяц гадаю.
+do apply("learn:hilda_visitors")
 => END
 
 ~ bundle
 Хильда: Где взял? [#mood=wary]
-Хильда: Моя трава. Сонная. Тут на целый лагерь хватит.
+Хильда: Моя. Сонная. Тут весь месяц моей пропажи.
+Хильда: Щепоть — спит один. Этого хватит на целый стол.
 do apply("learn:bundle_is_sleep_herb")
+do apply("learn:hilda_missing_herb")
+- В камышах у брода. [ID:g_hilda_where] => where
+- Нашёл. [ID:g_hilda_found] => found
+
+~ where
+Хильда: У брода бабы стирают. Все до одной.
+Хильда: Положи, где взял, — и гляди, чья рука потянется. Или утопи. Мне всё равно, лишь бы не в котёл.
+=> END
+
+~ found
+Хильда: «Нашёл». Ну-ну.
+Хильда: Носи в кармане — до первой поимки. За такое подзатыльником не отделаешься.
+=> END
+
+~ veronika
+Хильда: Не сонную, если ты об этом. [#mood=wary]
+Хильда: Своё, бабье. Тебе знать незачем. Йону — тем более.
+do apply("learn:veronika_potion")
 => END

@@ -7,7 +7,7 @@
 		},
 		"agnes_gone": {
 			"title": "Босиком через брод",
-			"text": "Утром Сивый ревел на весь лагерь. Агнес ушла — и никто её не догнал."
+			"text": "Утром Сивый ревел на весь лагерь. Агнес ушла — босиком, по воде."
 		},
 		"alone": {
 			"title": "Один",
@@ -18,7 +18,7 @@
 	"epilogue": [
 		{
 			"if": [
-				"deed:betrayed"
+				"flag:agnes_exposed"
 			],
 			"outcomes": [
 				"night_passed"
@@ -27,13 +27,48 @@
 		},
 		{
 			"if": [
-				"flag:agnes_plan_broken",
-				"!deed:betrayed"
+				"deed:betrayed",
+				"!flag:agnes_exposed"
+			],
+			"text": "Однажды он её выдал. Того дня больше нет ни для кого — кроме него."
+		},
+		{
+			"if": [
+				"flag:laska_holds_bundle"
 			],
 			"outcomes": [
 				"night_passed"
 			],
-			"text": "Агнес так и не узнала, кто забрал её узелок. Теперь она смотрит на всех одинаково."
+			"text": "Узелок остался у Ласки. Хорсту она ничего не сказала — и ничего не забыла."
+		},
+		{
+			"if": [
+				"flag:bundle_drowned",
+				"flag:agnes_trusts_noah"
+			],
+			"outcomes": [
+				"night_passed"
+			],
+			"text": "Он обещал Агнес молчать — и промолчал. Просто утопил её узелок."
+		},
+		{
+			"if": [
+				"flag:agnes_plan_broken",
+				"!flag:agnes_exposed",
+				"!flag:laska_holds_bundle",
+				"!flag:agnes_trusts_noah",
+				"!out:agnes"
+			],
+			"outcomes": [
+				"night_passed"
+			],
+			"text": "Агнес так и не узнала, кто забрал у неё эту ночь. Теперь она смотрит на всех одинаково."
+		},
+		{
+			"if": [
+				"out:agnes==dead"
+			],
+			"text": "Агнес нашли утром. Сивый выл над ней до полудня, и никто не посмел подойти."
 		},
 		{
 			"if": [
@@ -72,7 +107,38 @@
 			"outcomes": [
 				"agnes_gone"
 			],
-			"text": "Дозорные до утра ходили с огнём и ругались, что вина им так и не принесли."
+			"text": "Дозорные до утра ходили с огнём и ругались, что кувшин им принесли пустой."
+		},
+		{
+			"if": [
+				"flag:shchuka_on_duty",
+				"flag:watch_asleep"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Щука простоял в дозоре до рассвета — трезвый и злой. Он так и не узнал, кто его оговорил. И что этим спас."
+		},
+		{
+			"if": [
+				"flag:shchuka_on_duty",
+				"!flag:watch_asleep"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Щука простоял в дозоре до рассвета — трезвый и злой. Он так и не узнал, кто его оговорил."
+		},
+		{
+			"if": [
+				"!out:shchuka"
+			],
+			"outcomes": [
+				"agnes_gone"
+			],
+			"text": "Хорст послал за ней Щуку. К полудню тот вернулся один: след ушёл в воду. Врал он или нет — знает только он."
 		},
 		{
 			"if": [
@@ -84,6 +150,29 @@
 			"text": "У брода, в камышах, Ной нашёл обрывок индиговой ленты. Он его не выбросил."
 		},
 		{
+			"if": [
+				"flag:agnes_fled",
+				"!flag:left_by_forest"
+			],
+			"outcomes": [
+				"alone"
+			],
+			"text": "На мокрой глине за бродом были следы босых ног. Он шёл по ним до рассвета. Потом они кончились."
+		},
+		{
+			"if": [
+				"flag:left_by_forest"
+			],
+			"outcomes": [
+				"alone"
+			],
+			"text": "Он ушёл лесом, далеко обходя овраг. К рассвету за спиной стало тихо. Слишком тихо."
+		},
+		{
+			"if": [
+				"!flag:agnes_fled",
+				"!flag:left_by_forest"
+			],
 			"outcomes": [
 				"alone"
 			],
@@ -91,7 +180,17 @@
 		},
 		{
 			"if": [
+				"fact:jug_was_drugged"
+			],
+			"text": "Сколько раз он сам относил дозору тот кувшин — знает только он."
+		},
+		{
+			"if": [
 				"count:witchcraft>=1"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
 			],
 			"text": "Кто-то в лагере теперь крестится, когда Ной проходит мимо."
 		},
@@ -123,6 +222,8 @@
 	"carry": [
 		"agnes_fled",
 		"agnes_exposed",
-		"scouts_dead"
+		"scouts_dead",
+		"laska_holds_bundle",
+		"shchuka_on_duty"
 	]
 }

@@ -7,6 +7,24 @@
 	],
 	"plan": [
 		{
+			"wait_until": "d2 11:20"
+		},
+		{
+			"near": "npc:shchuka"
+		},
+		{
+			"talk": "shchuka"
+		},
+		{
+			"say": "g_shchuka_forest"
+		},
+		{
+			"say": "shchuka.forest.next"
+		},
+		{
+			"wait_until": "d2 12:10"
+		},
+		{
 			"near": "npc:agnes"
 		},
 		{
@@ -17,12 +35,19 @@
 		},
 		{
 			"say": "agnes.goblins.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
 		}
 	],
 	"head": {
 		"facts": [
+			"massacre_seen",
+			"tracks_at_edge",
 			"goblins_wait_sleep",
+			"agnes_stash",
 			"bundle_is_sleep_herb",
+			"agnes_hoards",
 			"feast_tomorrow",
 			"agnes_will_drug_feast"
 		]
@@ -30,39 +55,59 @@
 	"variants": {},
 	"commands": [
 		[
-			15120,
+			16960,
 			0,
-			"move:10,24"
+			"move:13,4"
 		],
 		[
-			15185,
+			17025,
 			0,
-			"move:24,31"
+			"move:13,4"
 		],
 		[
-			15205,
+			17081,
 			0,
-			"move:29,30"
+			"talk:shchuka"
 		],
 		[
-			15236,
-			0,
-			"move:35,33"
+			17081,
+			1,
+			"say:g_shchuka_forest"
 		],
 		[
-			15273,
+			17081,
+			2,
+			"say:shchuka.forest.next"
+		],
+		[
+			17360,
+			0,
+			"move:17,17"
+		],
+		[
+			17425,
+			0,
+			"move:17,17"
+		],
+		[
+			17439,
 			0,
 			"talk:agnes"
 		],
 		[
-			15273,
+			17439,
 			1,
 			"say:g_agnes_goblins"
 		],
 		[
-			15273,
+			17439,
 			2,
 			"say:agnes.goblins.next"
+		],
+		[
+			17440,
+			0,
+			"move:30,22"
 		]
 	]
 }

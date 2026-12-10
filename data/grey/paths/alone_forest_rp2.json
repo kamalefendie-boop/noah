@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d1 20:05"
+			"wait_until": "d2 22:05"
 		},
 		{
 			"near": "zone:forest_edge"
@@ -17,17 +17,20 @@
 		}
 	],
 	"head": {
-		"facts": []
+		"facts": [
+			"massacre_seen",
+			"goblins_wait_sleep"
+		]
 	},
 	"variants": {},
 	"commands": [
 		[
-			9640,
+			22120,
 			0,
 			"move:15,6"
 		],
 		[
-			9713,
+			22193,
 			0,
 			"action:leave_into_forest"
 		]

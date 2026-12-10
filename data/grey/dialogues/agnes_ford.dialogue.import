@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://bjotndgaxdldw"
+path="res://.godot/imported/agnes_ford.dialogue-0094808c2dd049ac5bb80baec5dacdce.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/agnes_ford.dialogue"
+dest_files=["res://.godot/imported/agnes_ford.dialogue-0094808c2dd049ac5bb80baec5dacdce.tres"]
+
+[params]
+
+defaults=true

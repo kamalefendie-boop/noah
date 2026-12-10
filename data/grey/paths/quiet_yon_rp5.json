@@ -10,10 +10,10 @@
 			"wait_until": "d2 22:40"
 		},
 		{
-			"near": "npc:agnes"
+			"near": "zone:feast_barrel_side"
 		},
 		{
-			"wait": 6.0
+			"wait_until": "d2 22:46"
 		},
 		{
 			"near": "npc:yon"
@@ -32,37 +32,39 @@
 		}
 	],
 	"head": {
-		"facts": []
+		"facts": [
+			"massacre_seen"
+		]
 	},
 	"variants": {},
 	"commands": [
 		[
 			22400,
 			0,
-			"move:17,17"
+			"move:23,20"
 		],
 		[
-			22453,
+			22448,
 			0,
-			"move:21,21"
+			"move:18,19"
 		],
 		[
-			22478,
+			22469,
 			0,
 			"talk:yon"
 		],
 		[
-			22478,
+			22469,
 			1,
 			"say:g_yon_barrel"
 		],
 		[
-			22478,
+			22469,
 			2,
 			"say:yon.barrel.next"
 		],
 		[
-			22479,
+			22470,
 			0,
 			"move:30,22"
 		]

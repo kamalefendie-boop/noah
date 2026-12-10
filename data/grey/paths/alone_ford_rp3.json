@@ -7,6 +7,9 @@
 	],
 	"plan": [
 		{
+			"wait_until": "d2 22:30"
+		},
+		{
 			"near": "zone:ford"
 		},
 		{
@@ -14,12 +17,15 @@
 		}
 	],
 	"head": {
-		"facts": []
+		"facts": [
+			"massacre_seen",
+			"night_desertion"
+		]
 	},
 	"variants": {},
 	"commands": [
 		[
-			15120,
+			22320,
 			0,
 			"action:cross_ford"
 		]

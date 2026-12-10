@@ -38,6 +38,14 @@
 			"",
 			false
 		],
+		"e:agnes_counts_d1@4160": [
+			"",
+			false
+		],
+		"e:agnes_salve_d1@7760": [
+			"",
+			false
+		],
 		"e:agnes_tends_stash_d1@4160": [
 			"",
 			false
@@ -74,8 +82,12 @@
 			"",
 			false
 		],
-		"e:shchuka_leaves_d1@10600": [
+		"e:sivy_brand_threat@9680": [
 			"",
+			false
+		],
+		"e:sivy_brawl_check@10440": [
+			"e:sivy_drink_1_d1@9840",
 			false
 		],
 		"e:sivy_drink_1_d1@9840": [
@@ -86,11 +98,19 @@
 			"e:sivy_drink_1_d1@9840",
 			false
 		],
-		"e:sivy_shchuka_brawl@10440": [
+		"e:sivy_needles_shchuka@10400": [
 			"e:sivy_drink_1_d1@9840",
 			false
 		],
 		"e:supper_portion@9184": [
+			"",
+			false
+		],
+		"e:tracks_at_edge@6480": [
+			"",
+			false
+		],
+		"e:veronika_at_hilda@7440": [
 			"",
 			false
 		],
@@ -122,7 +142,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "c82578b8116ab7b4f264c17b200951e1f24eb78fe7bc091d03c94eb638ecbf73",
+	"fingerprint": "1bd99c7343646d90ee272660cc585a8e0a7de1ac743f4682352b1c2091366dce",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -138,7 +158,8 @@
 	},
 	"learned": [
 		"saw_yon_cook",
-		"sivy_hates_shchuka",
+		"tracks_at_edge",
+		"shchuka_no_hares",
 		"march_at_dawn",
 		"feast_tomorrow"
 	],
@@ -213,11 +234,11 @@
 			"entry": 6,
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 9160,
-			"heard_last": 9160,
+			"heard_at": 5890,
+			"heard_last": 5902,
 			"knocked_until": 0,
-			"move_started_step": 10120,
-			"next_cell_step": 10124,
+			"move_started_step": 10100,
+			"next_cell_step": 10104,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -249,11 +270,11 @@
 			"entry": 7,
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 10804,
-			"heard_last": 10812,
+			"heard_at": 10800,
+			"heard_last": 10808,
 			"knocked_until": 0,
-			"move_started_step": 10840,
-			"next_cell_step": 10844,
+			"move_started_step": 10836,
+			"next_cell_step": 10840,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -285,8 +306,8 @@
 			"entry": 6,
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 5788,
-			"heard_last": 5800,
+			"heard_at": 10800,
+			"heard_last": 10828,
 			"knocked_until": 0,
 			"move_started_step": 11188,
 			"next_cell_step": 11192,
@@ -324,8 +345,8 @@
 			"heard_at": 3614,
 			"heard_last": 3620,
 			"knocked_until": 0,
-			"move_started_step": 11328,
-			"next_cell_step": 11332,
+			"move_started_step": 11336,
+			"next_cell_step": 11340,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -465,11 +486,11 @@
 			"entry": 4,
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 10804,
-			"heard_last": 10812,
+			"heard_at": 3656,
+			"heard_last": 3662,
 			"knocked_until": 0,
-			"move_started_step": 11344,
-			"next_cell_step": 11348,
+			"move_started_step": 11328,
+			"next_cell_step": 11332,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -533,7 +554,9 @@
 			"cooldown": 0,
 			"debt_until": 0,
 			"dir": 3,
-			"doses": {},
+			"doses": {
+				"wine": 2
+			},
 			"entry": 13,
 			"gait": "walk",
 			"goto": [],
@@ -573,11 +596,11 @@
 			"entry": 4,
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 10808,
-			"heard_last": 10832,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11328,
-			"next_cell_step": 11332,
+			"move_started_step": 11332,
+			"next_cell_step": 11336,
 			"notice": 0,
 			"out": "",
 			"path": [],
@@ -612,8 +635,8 @@
 			"heard_at": 14884,
 			"heard_last": 14896,
 			"knocked_until": 0,
-			"move_started_step": 10828,
-			"next_cell_step": 10832,
+			"move_started_step": 10848,
+			"next_cell_step": 10852,
 			"notice": 0,
 			"out": "",
 			"path": [],

@@ -1,0 +1,101 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "night_passed",
+	"from": "rp3",
+	"keys": [
+		"say:g_laska_agnes"
+	],
+	"plan": [
+		{
+			"near": "zone:ford_reeds"
+		},
+		{
+			"wait_until": "d2 08:52"
+		},
+		{
+			"do": "peek_bundle"
+		},
+		{
+			"do": "take_agnes_bundle"
+		},
+		{
+			"wait_until": "d2 12:10"
+		},
+		{
+			"near": "npc:laska"
+		},
+		{
+			"talk": "laska"
+		},
+		{
+			"say": "g_laska_bundle"
+		},
+		{
+			"say": "g_laska_agnes"
+		},
+		{
+			"say": "laska.bundle_agnes.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			15120,
+			0,
+			"move:38,36"
+		],
+		[
+			15776,
+			0,
+			"action:peek_bundle"
+		],
+		[
+			15793,
+			0,
+			"action:take_agnes_bundle"
+		],
+		[
+			17360,
+			0,
+			"move:22,18"
+		],
+		[
+			17425,
+			0,
+			"move:22,18"
+		],
+		[
+			17469,
+			0,
+			"talk:laska"
+		],
+		[
+			17469,
+			1,
+			"say:g_laska_bundle"
+		],
+		[
+			17469,
+			2,
+			"say:g_laska_agnes"
+		],
+		[
+			17469,
+			3,
+			"say:laska.bundle_agnes.next"
+		],
+		[
+			17470,
+			0,
+			"move:30,22"
+		]
+	]
+}

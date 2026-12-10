@@ -40,6 +40,14 @@
 			[
 				17,
 				20
+			],
+			[
+				19,
+				21
+			],
+			[
+				21,
+				19
 			]
 		],
 		"access": "allowed",
@@ -67,7 +75,8 @@
 			]
 		],
 		"access": "forbidden",
-		"floor": "boards"
+		"floor": "boards",
+		"thought": "К капитану без подноса — под плеть."
 	},
 	"laska_tent": {
 		"label": "у Ласки",
@@ -87,7 +96,8 @@
 				17
 			]
 		],
-		"access": "forbidden"
+		"access": "forbidden",
+		"thought": "У казны меня видеть не должны."
 	},
 	"mercs_tent": {
 		"label": "в шатре наёмников",
@@ -107,7 +117,8 @@
 				12
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"thought": "Щука не любит, когда трогают его вещи."
 	},
 	"common_tent": {
 		"label": "в общем шатре",
@@ -147,7 +158,8 @@
 				25
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"thought": "У палатки Сивого лучше не стоять."
 	},
 	"healer_tent": {
 		"label": "у лекарки",
@@ -167,7 +179,8 @@
 				28
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"thought": "Хильда не гонит. Гонят те, кто увидит меня здесь без дела."
 	},
 	"agnes_tent": {
 		"label": "у пустой палатки",
@@ -207,7 +220,8 @@
 				27
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"thought": "Сюда меня посылают только с водой."
 	},
 	"kitchen_tent": {
 		"label": "на кухне",
@@ -321,7 +335,8 @@
 		],
 		"cover": true,
 		"floor": "grass",
-		"shade": true
+		"shade": true,
+		"thought": "Ночью на опушке мне делать нечего. Так скажет любой, кто увидит."
 	},
 	"camp": {
 		"label": "в лагере",
@@ -453,5 +468,25 @@
 		"stash": true,
 		"floor": "water",
 		"shade": true
+	},
+	"feast_barrel_side": {
+		"label": "у трофейной бочки",
+		"rect": [
+			23,
+			20,
+			3,
+			3
+		],
+		"spots": [
+			[
+				23,
+				20
+			],
+			[
+				23,
+				22
+			]
+		],
+		"access": "allowed"
 	}
 }

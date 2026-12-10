@@ -5,26 +5,75 @@ using World
 
 ~ start
 Йон: Чего встал? Котлы сами себя не отдраят.
-- Почему Агнес босиком? [ID:g_yon_agnes] => agnes
-- Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
+- Что слышно, Йон? [ID:g_yon_news] => news
+- Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:massacre_seen") and check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
+- Я знаю про жестянку под котлом. [if check("fact:yon_teeth") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
 - Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:g_yon_fear] => afraid
 - Иду. [ID:g_yon_bye] => END
 
+~ news
+Йон: Ишь, уши развесил. Ладно, пока каша преет. [#mood=sly]
+- Почему Агнес босиком? [ID:g_yon_agnes] => agnes
+- Куда Щука ходит по ночам? [ID:g_yon_shchuka] => shchuka
+- Кому на пиру понесут вино? [if check("fact:feast_tomorrow") /] [ID:g_yon_feast_wine] => feast_wine
+- А если кто уйдёт из отряда? [if check("fact:massacre_seen") /] [ID:g_yon_leave] => leave
+
 ~ agnes
-Йон: А ты не знаешь? Сивый её отца в деревне вздёрнул.
-Йон: А сапоги не даёт — чтоб не сбежала. Далеко ли босиком?
+Йон: А ты не знаешь? Сивый её отца в деревне вздёрнул. На осине, при ней.
+Йон: А сапог не даёт — чтоб не сбежала. Далеко ли босиком?
+Йон: В городе, говорит, ещё и клеймо поставит. Чтоб знали, чья.
 do apply("learn:agnes_father")
+do apply("learn:sivy_will_brand")
+=> END
+
+~ shchuka
+Йон: В лес. Говорит — силки. [#mood=sly]
+Йон: А зайца я от него месяц не видел. Вот и думай, малой.
+do apply("learn:shchuka_no_hares")
+=> END
+
+~ feast_wine
+Йон: Всем. Хорст трофейную выкатит — пей, пока стоишь.
+Йон: Дозору — кувшин с неё же, чтоб не выли. Ты и снесёшь.
+do apply("learn:watch_gets_wine")
+=> END
+
+~ leave
+Йон: Типун тебе на язык. [#mood=wary]
+Йон: Был у нас Рябой. Ушёл днём — Щука к вечеру привёл. Хорст его на осине и оставил.
+Йон: Ушёл бы ночью, бродом — до сих пор бы искали.
+do apply("learn:night_desertion")
 => END
 
 ~ barrel
 Йон: Чего?.. [#mood=wary]
 Йон: Тьфу. Трава. Сонная, сука.
+Йон: Сивый! Твоя девка нас всех уложить хотела!
 do apply("object:feast_barrel=empty")
 do apply("set:barrel_poured")
 do apply("event:agnes_punished")
 => END
 
+~ teeth
+Йон: … [#mood=afraid]
+Йон: Матильда, пьянь болтливая. Ну и чего тебе?
+- Кувшин вина. [#favor] [ID:g_yon_teeth_wine] => teeth_wine
+- Ничего. Просто знаю. [ID:g_yon_teeth_none] => teeth_none
+
+~ teeth_wine
+Йон: На. Подавись. [#mood=angry]
+Йон: Пикнешь про жестянку — в котле сварю.
+do apply("item_give:wine_jug")
+=> END
+
+~ teeth_none
+Йон: Знает он… [#mood=angry]
+Йон: Глаз с тебя теперь не спущу, малой.
+do apply("count:camp_suspicion+1")
+=> END
+
 ~ afraid
 Йон: Типун тебе… [#mood=afraid]
-Йон: Ладно, ладно. Иди уже.
+Йон: Я-то при чём? Это у Хильды сонная трава пропадает, не у меня. Сама шепнула. Я не брал!
+do apply("learn:hilda_missing_herb")
 => END

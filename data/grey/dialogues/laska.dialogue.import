@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cnarlaw8gcdox"
+path="res://.godot/imported/laska.dialogue-6b71e6168facb7a10111b3d6c419c1fc.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/laska.dialogue"
+dest_files=["res://.godot/imported/laska.dialogue-6b71e6168facb7a10111b3d6c419c1fc.tres"]
+
+[params]
+
+defaults=true

@@ -5,19 +5,28 @@ using World
 
 ~ start
 Щука: Чего тебе, малой? Есть хочешь?
-- Что там, в лесу? [if check("fact:goblin_eyes") /] [#fact, #uses=goblin_eyes] [ID:g_shchuka_forest] => forest
-- Куда ты ходишь по ночам? [if check("fact:shchuka_nights") /] [#risky, #uses=shchuka_nights] [ID:g_shchuka_nights] => nights
+- Что там, в лесу? [if check("any:fact:goblin_eyes|fact:tracks_at_edge|fact:massacre_seen|death:goblin_band") /] [ID:g_shchuka_forest] => forest
+- Куда ты ходишь по ночам? [if check("fact:shchuka_nights") /] [#leverage, #risky, #uses=shchuka_nights, #lie=yon] [ID:g_shchuka_nights] => nights
+- А если просто уйти из отряда? [if check("fact:massacre_seen") /] [ID:g_shchuka_leave] => leave
 - Ничего. [ID:g_shchuka_bye] => END
 
 ~ forest
-Щука: Гоблины. Третий день на нас смотрят.
+Щука: Гоблины. Третий день на нас смотрят. [#mood=wary]
 Щука: Пока дозор ходит с огнём — не сунутся. Ждут, когда уснём.
-do apply("learn:goblins_wait_sleep")
 Щука: Хорсту я говорил. Смеётся.
-do apply("learn:shchuka_warned_horst")
+do apply("learn:goblins_wait_sleep")
 => END
 
 ~ nights
-Щука: Силки ставлю. [#mood=wary]
-Щука: И смотрю, кто смотрит на нас.
+Щука: Следишь за мной? [#mood=wary]
+Щука: Силки ставлю.
+Щука: Не веришь — приходи на опушку после полуночи. Тихо. И сядь, где скажу.
+=> END
+
+~ leave
+Щука: От Хорста? [#mood=wary]
+Щука: Днём и не думай. Днём я же тебя и приведу, малой. Работа такая.
+Щука: Ночью, по воде — другое дело. Вода следа не держит.
+Щука: Я тебе этого не говорил.
+do apply("learn:night_desertion")
 => END

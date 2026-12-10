@@ -2,40 +2,113 @@
 	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. Все факты from в голове -> Ной догадывается сам (раздел 8): догадка — запись категории «догадка» (своего кода, не из facts.json), строка мысли thought (по умолчанию «Погоди… » + text). true — верна ли; игроку не показывается. confirms / refutes — факты, которые догадку подтверждают или опровергают: узнал — Ной обводит или зачёркивает запись (строка confirmed_thought / refuted_thought); для цены застоя это новое.",
 	"deductions": [
 		{
+			"id": "agnes_hoards",
+			"from": [
+				"agnes_stash",
+				"bundle_is_sleep_herb"
+			],
+			"text": "Сонную траву копит Агнес. Зачем ей столько?",
+			"true": true,
+			"confirms": [
+				"agnes_spiked_barrel"
+			],
+			"thought": "Сонную траву копит Агнес. Зачем ей столько?",
+			"confirmed_thought": "Вот зачем."
+		},
+		{
 			"id": "herb_thief_agnes",
 			"from": [
 				"hilda_missing_herb",
 				"agnes_stash"
 			],
-			"text": "Это Агнес таскает у Хильды сонную траву?",
+			"text": "Траву у Хильды таскает Агнес — и прячет в камышах?",
 			"true": true,
 			"confirms": [
-				"bundle_is_sleep_herb"
+				"agnes_hoards"
 			]
+		},
+		{
+			"id": "herb_thief_veronika",
+			"from": [
+				"hilda_missing_herb",
+				"veronika_buys"
+			],
+			"text": "Траву у Хильды таскает Вероника? Что-то она прячет от Йона.",
+			"true": false,
+			"refutes": [
+				"veronika_potion",
+				"agnes_hoards"
+			],
+			"refuted_thought": "Нет. У Вероники своя беда, не эта."
+		},
+		{
+			"id": "laska_hoards",
+			"from": [
+				"hilda_missing_herb",
+				"laska_stash"
+			],
+			"text": "Ласка тоже что-то прячет по ночам. Траву?",
+			"true": false,
+			"refutes": [
+				"woodpile_is_coins",
+				"agnes_hoards"
+			],
+			"refuted_thought": "Нет. Ласка копит монеты, не траву."
+		},
+		{
+			"id": "shchuka_leads_goblins",
+			"from": [
+				"shchuka_nights",
+				"shchuka_no_hares"
+			],
+			"text": "Щука ходит ночью не к силкам. К тем, кто в лесу?",
+			"true": false,
+			"refutes": [
+				"shchuka_warned_horst",
+				"shchuka_counts"
+			],
+			"refuted_thought": "Нет. Он их сторожит, а не зовёт."
+		},
+		{
+			"id": "shchuka_took_herb",
+			"from": [
+				"hilda_visitors",
+				"shchuka_nights"
+			],
+			"text": "Щука вхож к полке Хильды и ночами уходит в лес. Он усыпит лагерь для тех, кто там?",
+			"true": false,
+			"refutes": [
+				"shchuka_warned_horst",
+				"shchuka_counts",
+				"agnes_hoards"
+			],
+			"refuted_thought": "Нет. Не Щука."
 		},
 		{
 			"id": "agnes_will_drug_feast",
 			"from": [
-				"bundle_is_sleep_herb",
+				"agnes_hoards",
 				"feast_tomorrow"
 			],
-			"text": "Агнес хочет усыпить на пиру весь лагерь?",
+			"text": "Агнес усыпит на пиру весь лагерь?",
 			"true": true,
 			"confirms": [
 				"agnes_spiked_barrel"
-			]
+			],
+			"confirmed_thought": "Она это сделала."
 		},
 		{
 			"id": "agnes_runs",
 			"from": [
-				"agnes_father",
+				"sivy_will_brand",
 				"march_at_dawn"
 			],
-			"text": "Агнес сбежит до похода — или уже никогда?",
+			"text": "Послезавтра поход, в городе — клеймо. Агнес попробует бежать раньше?",
 			"true": true,
 			"confirms": [
 				"agnes_fled_ford"
-			]
+			],
+			"confirmed_thought": "Ушла. Босиком, по воде."
 		},
 		{
 			"id": "sleep_brings_goblins",
@@ -43,33 +116,39 @@
 				"goblins_wait_sleep",
 				"feast_tomorrow"
 			],
-			"text": "Если на пиру все перепьются — гоблины придут?",
+			"text": "Если на пиру все перепьются и дозор задремлет — гоблины придут?",
 			"true": true,
 			"confirms": [
-				"scouts_went",
-				"camp_dead_asleep"
-			]
+				"scouts_went"
+			],
+			"confirmed_thought": "Так и есть. Они только этого и ждали."
 		},
 		{
-			"id": "shchuka_leads_goblins",
+			"id": "yon_drugged_feast",
 			"from": [
-				"shchuka_nights",
-				"goblin_eyes"
+				"saw_yon_cook",
+				"feast_dead_asleep"
 			],
-			"text": "Это Щука водит гоблинов к лагерю?",
+			"text": "Так не пьянеют. Йон умеет подсыпать, чтобы не учуяли. Это он?",
 			"true": false,
 			"refutes": [
-				"shchuka_warned_horst"
-			]
+				"agnes_spiked_barrel"
+			],
+			"refuted_thought": "Нет. Не Йон. Он пил вместе со всеми."
 		},
 		{
-			"id": "laska_runs_with_chest",
+			"id": "jug_was_drugged",
 			"from": [
-				"laska_coins",
-				"march_at_dawn"
+				"agnes_spiked_barrel",
+				"watch_gets_wine"
 			],
-			"text": "Ласка уйдёт с казной до похода?",
-			"true": false
+			"text": "Кувшин дозору наливают из той же бочки. А ношу его я.",
+			"true": true,
+			"confirms": [
+				"watch_asleep_seen"
+			],
+			"thought": "Погоди… Кувшин дозору наливают из той же бочки. А ношу его я.",
+			"confirmed_thought": "Это я их усыпил. Своими руками."
 		}
 	]
 }

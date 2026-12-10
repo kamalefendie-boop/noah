@@ -205,7 +205,7 @@
 			"stay": 2,
 			"on_done": [
 				"set:watch_jug_brought",
-				"event:watch_drinks"
+				"event:watch_jug_arrives"
 			],
 			"on_abandon": [],
 			"item": "watch_jug"

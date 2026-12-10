@@ -10,24 +10,49 @@
 			"wait_until": "d2 23:01"
 		},
 		{
+			"near": [
+				14.0,
+				21.0
+			]
+		},
+		{
 			"do": "spill_watch_jug"
+		},
+		{
+			"near": "zone:yard"
+		},
+		{
+			"wait": 4.0
 		},
 		{
 			"near": "zone:kitchen_tent"
 		}
 	],
 	"head": {
-		"facts": []
+		"facts": [
+			"massacre_seen",
+			"agnes_spiked_barrel"
+		]
 	},
 	"variants": {},
 	"commands": [
 		[
 			22568,
 			0,
+			"move:14,21"
+		],
+		[
+			22585,
+			0,
 			"action:spill_watch_jug"
 		],
 		[
-			22577,
+			22594,
+			0,
+			"move:12,19"
+		],
+		[
+			22635,
 			0,
 			"move:30,22"
 		]
