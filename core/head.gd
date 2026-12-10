@@ -45,8 +45,10 @@ var fragments: Dictionary = {}
 var corrupted: Dictionary = {}
 ## Первый предел стресса пройден (срыв был).
 var cracked: bool = false
-## Память намерений: код боя -> {«ход:отпечаток» -> {боец -> намерение}}.
+## Память боя по бойцам: код боя -> {боец -> {план -> сколько раз Ной видел, как он его выполнял}}.
 var combat_memory: Dictionary = {}
+## «Увидел — знаю»: вид оружия (reach / heavy / light) -> сколько раз Ной видел его реакцию.
+var reactions_seen: Dictionary = {}
 ## Услышанные реплики разговоров (для «пропуска знакомого»): ключ -> true.
 var heard: Dictionary = {}
 ## Голова изменилась с прошлого сохранения.
@@ -100,6 +102,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	corrupted = {}
 	cracked = false
 	combat_memory = {}
+	reactions_seen = {}
 	heard = {}
 	dirty = false
 	arc = ArcData.arc_id()
@@ -124,6 +127,7 @@ func archive_arc(relief: int) -> void:
 	heard = {}
 	recordings = {}
 	combat_memory = {}
+	reactions_seen = {}
 	streak_point = ""
 	streak_count = 0
 	life = 1
@@ -197,6 +201,7 @@ func to_dict() -> Dictionary:
 		"corrupted": corrupted.duplicate(true),
 		"cracked": cracked,
 		"combat_memory": combat_memory.duplicate(true),
+		"reactions_seen": reactions_seen.duplicate(true),
 		"heard": heard.duplicate(true),
 		"rng_head": Rng.dump(Rng.head),
 		"arc": arc,
@@ -284,6 +289,7 @@ func from_dict(d: Dictionary) -> void:
 		corrupted[str(key)] = bool(src_co[key])
 	cracked = bool(d.get("cracked", false))
 	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
+	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))
 	heard = {}
 	var src_heard: Dictionary = d.get("heard", {})
 	for key: Variant in src_heard:

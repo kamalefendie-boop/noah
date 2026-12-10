@@ -127,7 +127,7 @@ func test_deterministic_and_intent_memory() -> void:
 	before_each()
 	Head.combat_memory = memory
 	_start()
-	assert_false((WorldState.combat["shown"] as Dictionary).is_empty(), "при том же отпечатке хода видны значки")
+	assert_false(Combat.shown_icons().is_empty(), "виденные планы — со значками")
 	var fps2: Array[String] = []
 	for cmd: String in script:
 		if not Combat.is_active():

@@ -65,6 +65,7 @@ var throw_item: String = "knife"
 var _mg_part: String = "body"
 var _mg_zone: float = 0.0
 var _mg_t: float = 0.0
+var _mg_speed: float = 4.0
 ## Показ срыва: [{text}], текущий номер, время.
 var _moments: Array = []
 var _moment_i: int = -1
@@ -878,9 +879,12 @@ func _maybe_grab_band() -> void:
 		_show_band(Combat.grab_zone())
 
 
+## Стрелка ходит ровно: стресс только сужает полосу (это видно до броска), дрожь — только в
+## анимации. Скорость — Settings.needle_speed() («медленная стрелка», F8), берётся на весь бросок.
 func _show_band(zone: float) -> void:
 	_mg_zone = zone
 	_mg_t = 0.0
+	_mg_speed = Settings.needle_speed()
 	minigame.visible = true
 	var w: float = 400.0
 	minigame_bar.custom_minimum_size = Vector2(w, 26)
@@ -898,7 +902,7 @@ func stop_minigame() -> void:
 	if not minigame.visible:
 		return
 	minigame.visible = false
-	var pos: float = 0.5 + 0.5 * sin(_mg_t * 4.0)
+	var pos: float = 0.5 + 0.5 * sin(_mg_t * _mg_speed)
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:
 		var grab: String = "miss"
@@ -917,7 +921,7 @@ func _process(delta: float) -> void:
 	if minigame.visible:
 		_mg_t += delta
 		var w: float = minigame_bar.size.x
-		minigame_marker.position = Vector2((0.5 + 0.5 * sin(_mg_t * 4.0)) * w - 2.0, 0)
+		minigame_marker.position = Vector2((0.5 + 0.5 * sin(_mg_t * _mg_speed)) * w - 2.0, 0)
 	if _moment_i >= 0:
 		_moment_left -= delta
 		if _moment_left <= 0.0:

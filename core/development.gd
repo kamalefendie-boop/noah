@@ -50,6 +50,11 @@ func load_arc(errors: Array[String]) -> void:
 		for key: String in ["id", "from", "hunger_hours", "sleepy_hours", "collapse_hours"]:
 			if not sd.has(key):
 				errors.append("stress.json: у стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
+		# Ложные значки (правило трёх раз): [1 из N при «видел раз», 1 из M при «видел дважды»].
+		if sd.has("false_icons"):
+			var fi: Array = sd["false_icons"] if sd["false_icons"] is Array else []
+			if fi.size() != 2 or int(fi[0]) < 1 or int(fi[1]) < 1:
+				errors.append("stress.json: у стадии «%s» false_icons — два числа «один из N» (видел раз, дважды)" % sd.get("id", "?"))
 		if sd.has("scar"):
 			for key: String in ["id", "name", "plus", "minus"]:
 				if not (sd["scar"] as Dictionary).has(key):

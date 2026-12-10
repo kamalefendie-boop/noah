@@ -174,10 +174,6 @@ func normalize(c: Variant) -> Dictionary:
 	var knives: Array = []
 	for k: Variant in src.get("knives", []):
 		knives.append([int((k as Array)[0]), int((k as Array)[1])])
-	var shown: Dictionary = {}
-	var src_shown: Dictionary = src.get("shown", {})
-	for k: Variant in src_shown:
-		shown[str(k)] = str(src_shown[k])
 	var morale: Dictionary = {}
 	var src_morale: Dictionary = src.get("morale", {})
 	for k: Variant in src_morale:
@@ -200,7 +196,7 @@ func normalize(c: Variant) -> Dictionary:
 		"id": str(src.get("id", "")), "turn": int(src.get("turn", 1)), "phase": str(src.get("phase", "noah")),
 		"resume": int(src.get("resume", 0)), "moves": int(src.get("moves", NOAH_MOVES)),
 		"acted": bool(src.get("acted", false)), "units": units, "knives": knives,
-		"start_fp": str(src.get("start_fp", "")), "shown": shown, "morale": morale,
+		"start_fp": str(src.get("start_fp", "")), "morale": morale,
 		"noah": bool(src.get("noah", true)), "zone": str(src.get("zone", "")),
 		"until_wound": bool(src.get("until_wound", false)), "ended": bool(src.get("ended", false)),
 		"noah_reacted": bool(src.get("noah_reacted", false)),
@@ -241,19 +237,35 @@ func _normalize_unit(v: Variant) -> Dictionary:
 	}
 
 
+## Память боя (раздел 15, «Память боя — по бойцам»): бой -> боец -> план -> сколько раз Ной видел,
+## как боец его выполнял. Старый формат (по отпечаткам ходов) при загрузке отбрасывается.
 func normalize_memory(m: Variant) -> Dictionary:
 	var out: Dictionary = {}
 	if not m is Dictionary:
 		return out
 	for cid: Variant in (m as Dictionary):
-		var turns: Dictionary = {}
-		var src: Dictionary = (m as Dictionary)[cid]
-		for key: Variant in src:
-			var intents: Dictionary = {}
-			for uid: Variant in src[key]:
-				intents[str(uid)] = str(src[key][uid])
-			turns[str(key)] = intents
-		out[str(cid)] = turns
+		var units: Dictionary = {}
+		var src: Dictionary = (m as Dictionary)[cid] if (m as Dictionary)[cid] is Dictionary else {}
+		for uid: Variant in src:
+			if not src[uid] is Dictionary:
+				continue
+			var plans: Dictionary = {}
+			for plan: Variant in src[uid]:
+				var n: Variant = src[uid][plan]
+				if n is float or n is int:
+					plans[str(plan)] = int(n)
+			if not plans.is_empty():
+				units[str(uid)] = plans
+		out[str(cid)] = units
+	return out
+
+
+## Виденные реакции по видам оружия (раздел 15, «увидел — знаю»): вид -> сколько раз.
+func normalize_reactions(m: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if m is Dictionary:
+		for k: Variant in (m as Dictionary):
+			out[str(k)] = int((m as Dictionary)[k])
 	return out
 
 
@@ -467,10 +479,6 @@ func _fp(c: Dictionary) -> String:
 	return JSON.stringify(data, "", true).sha256_text()
 
 
-func _memory_key() -> String:
-	return "%d:%s" % [int(WorldState.combat["turn"]), str(WorldState.combat["start_fp"])]
-
-
 ## Начало хода: кто вступил, кто кого видит, боевой дух, отпечаток, планы, память и значки.
 func _begin_turn(c: Dictionary) -> void:
 	_join_nearby(c)
@@ -508,30 +516,16 @@ func _begin_turn(c: Dictionary) -> void:
 		c["startled"] = false
 		c["acted"] = true
 		combat_log.emit("Ной никак не опомнится: действие потеряно")
-	var intents: Dictionary = {}
-	for uid: String in _ids(c):
-		var u: Dictionary = c["units"][uid]
-		if str(u["out"]) == "":
-			intents[uid] = intent(uid)
-	# Значки: только если отпечаток хода совпал с записанным в прошлой жизни.
-	var known: Dictionary = (Head.combat_memory.get(c["id"], {}) as Dictionary).get(_memory_key(), {})
-	var shown: Dictionary = known.duplicate()
-	# Ложные значки на высоком стрессе — решает поток головы, мир не меняется.
-	if not shown.is_empty() and Development.stage_index() >= 2:
-		var keys: Array = shown.keys()
-		keys.sort()
-		var uid: String = str(keys[Rng.head.randi_range(0, keys.size() - 1)])
-		shown[uid] = "move" if not str(shown[uid]).begins_with("move") else "strike:" + NOAH
-	c["shown"] = shown
-	if not Head.combat_memory.has(c["id"]):
-		Head.combat_memory[c["id"]] = {}
-	(Head.combat_memory[c["id"]] as Dictionary)[_memory_key()] = intents
-	Head.dirty = true
+	_compute_shown(c)
 
 
 ## План бойца строкой для памяти намерений и значка: «strike:цель», «shoot:цель», «move», «flee», …
 func intent(uid: String) -> String:
-	var u: Dictionary = WorldState.combat["units"][uid]
+	return _intent_of(WorldState.combat, uid)
+
+
+func _intent_of(c: Dictionary, uid: String) -> String:
+	var u: Dictionary = c["units"][uid]
 	var p: Dictionary = u["plan"]
 	if p.is_empty():
 		return "none"
@@ -570,20 +564,156 @@ func intent_label(value: String) -> String:
 	return ""
 
 
-## Значок над бойцом по памяти намерений (только интерфейс): у врагов — всегда; у своих —
-## только планы с Ноем («прикроет», «схватит»), остальные — при наведении на бойца.
-func icon(uid: String, hovered: bool) -> String:
+# --- память боя и значки (раздел 15, «Память боя — по бойцам», «Ложные значки») -------------
+
+## Значки этого хода: боец -> {value, seen}. Только интерфейс: в мир не входит, считается из
+## Head.combat_memory в начале хода (после загрузки — заново, тем же способом).
+var _shown: Dictionary = {}
+var _shown_for: String = ""
+
+
+func _shown_key(c: Dictionary) -> String:
+	return "%s:%d:%d" % [str(c["id"]), int(c["turn"]), Head.total_lives]
+
+
+## Пишет ли бой в голову: только бой с Ноем и не пассивный прогон.
+func _records(c: Dictionary) -> bool:
+	return bool(c["noah"]) and not SnapshotBuilder.building and not Development.simulating
+
+
+## Ной видел, как боец выполнял план: +1 в памяти этого боя у этого бойца.
+func _remember(c: Dictionary, uid: String, plan: String) -> void:
+	if not _records(c) or plan == "none":
+		return
+	var cid: String = str(c["id"])
+	if not Head.combat_memory.has(cid):
+		Head.combat_memory[cid] = {}
+	var units: Dictionary = Head.combat_memory[cid]
+	if not units.has(uid):
+		units[uid] = {}
+	var plans: Dictionary = units[uid]
+	plans[plan] = int(plans.get(plan, 0)) + 1
+	Head.dirty = true
+
+
+## Сколько раз Ной видел у этого бойца этот план (в этом бою).
+func seen_count(cid: String, uid: String, plan: String) -> int:
+	return int(((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).get(plan, 0))
+
+
+## Вид оружия для «увидел — знаю»: копьё (досягаемость 2+), тяжёлое, лёгкое.
+func weapon_kind(uid: String) -> String:
+	return _weapon_kind(WorldState.combat, uid)
+
+
+func _weapon_kind(c: Dictionary, uid: String) -> String:
+	var u: Dictionary = c["units"][uid]
+	if int(u["reach"]) >= 2:
+		return "reach"
+	return "heavy" if str(u["weapon"]) == "heavy" else "light"
+
+
+## Значки хода: над бойцом — его настоящий план, если Ной этот план у него уже видел. На стрессе
+## значок может врать (правило трёх раз): виденный раз — с шансом из stress.json, дважды — реже,
+## трижды — никогда. Врёт ли — решает голова один раз за жизнь на план бойца (без мигания).
+func _compute_shown(c: Dictionary) -> void:
+	_shown = {}
+	_shown_for = _shown_key(c)
+	var cid: String = str(c["id"])
+	for uid: String in _ids(c):
+		var u: Dictionary = c["units"][uid]
+		if str(u["out"]) != "" or (u["plan"] as Dictionary).is_empty():
+			continue
+		var real: String = intent(uid)
+		var n: int = seen_count(cid, uid, real)
+		if n <= 0:
+			continue
+		var value: String = real
+		if _lies(cid, uid, real, n):
+			value = _false_plan(cid, uid, real)
+		_shown[uid] = {"value": value, "seen": mini(n, 3)}
+
+
+func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
+	if seen >= 3:
+		return false
+	var odds: Array = Development.stage().get("false_icons", [])
+	if odds.size() < seen or int(odds[seen - 1]) <= 1:
+		return false
+	var key: String = "lie:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, plan]
+	return Variants._roll(key, int(odds[seen - 1])) == 0
+
+
+## Неверный значок: другой план, который Ной у этого бойца видел, а если других не было —
+## «подойдёт» вместо удара и удар по Ною вместо всего остального.
+func _false_plan(cid: String, uid: String, real: String) -> String:
+	var others: Array = ((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).keys()
+	others.erase(real)
+	others.sort()
+	if not others.is_empty():
+		var key: String = "lie_pick:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, real]
+		return str(others[Variants._roll(key, others.size())])
+	return "move" if not real.begins_with("move") else "strike:" + NOAH
+
+
+## Значки хода (для тестов и интерфейса): боец -> {value, seen}.
+func shown_icons() -> Dictionary:
 	var c: Dictionary = WorldState.combat
-	if c.is_empty() or not (c["units"] as Dictionary).has(uid):
-		return ""
-	var shown: Dictionary = c.get("shown", {})
+	if c.is_empty():
+		return {}
+	if _shown_for != _shown_key(c):
+		_compute_shown(c)
+	return _shown
+
+
+## План с Ноем: ударит или выстрелит в Ноя, схватит, прикроет, утащит.
+static func involves_noah(value: String) -> bool:
+	return value.ends_with(":" + NOAH) or value.begins_with("guard") or value.begins_with("grab")
+
+
+## Значок над бойцом (только интерфейс), одинаково для врагов и своих: постоянно — только планы
+## с Ноем, остальные — у бойца под курсором (решено 10 декабря 2026).
+func icon(uid: String, hovered: bool) -> String:
+	var shown: Dictionary = shown_icons()
 	if not shown.has(uid):
 		return ""
-	var value: String = str(shown[uid])
-	if str(c["units"][uid]["side"]) == CAMP and not hovered \
-			and not (value.begins_with("guard") or value.begins_with("grab")):
+	var value: String = str(shown[uid]["value"])
+	if not hovered and not involves_noah(value):
 		return ""
 	return intent_label(value)
+
+
+## Насколько твёрд значок: 1 — бледный (видел раз), 2 — плотнее, 3 — твёрдый с контуром.
+func icon_strength(uid: String) -> int:
+	var shown: Dictionary = shown_icons()
+	return int(shown[uid]["seen"]) if shown.has(uid) else 0
+
+
+## «Увидел — знаю» (раздел 15): клетки, которые видимые противники Ноя держат под ударом, — только
+## у тех, чей вид оружия Ной хоть раз видел в реакции (зона удара, удар вне очереди).
+func known_threat_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c: Dictionary = WorldState.combat
+	if c.is_empty() or not bool(c["noah"]):
+		return out
+	for uid: String in _ids(c):
+		if not _active(c, uid) or not _opponents(c, uid, NOAH) or not noah_sees(uid):
+			continue
+		if int(Head.reactions_seen.get(_weapon_kind(c, uid), 0)) <= 0:
+			continue
+		var at: Vector2i = _pos(c, uid)
+		var r: int = _reach(c, uid)
+		for dx: int in range(-r, r + 1):
+			for dy: int in range(-r, r + 1):
+				var cell: Vector2i = at + Vector2i(dx, dy)
+				if cell == at or out.has(cell) or not World.is_walkable(cell):
+					continue
+				var d: int = Rules.dist(at, cell)
+				if d > 1 and not Perception.line_clear(at, cell):
+					continue
+				if _see(c, at, _dir(c, uid), cell):
+					out.append(cell)
+	return out
 
 
 # --- кто где, кто кого видит ------------------------------------------------
@@ -945,11 +1075,14 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	# С женщиной на руках — тащит её прочь, что бы ни было.
 	if str(u["carry"]) != "":
 		return {"way": "abduct", "target": str(u["carry"]), "cell": [0, 0]}
-	if _breaks(c, uid) or int(u["loot"]) > 0:
+	if int(u["loot"]) > 0:
 		return {"way": "flee", "target": "", "cell": [0, 0]}
+	if _breaks(c, uid):
+		# Вор подбирает нож, только когда его сторона бежит, и только если нож на пути прочь.
+		return _steal_plan(c, uid, {"way": "flee", "target": "", "cell": [0, 0]})
 	var way: String = "shoot" if str(u["ai"]) == "ranged" else "strike"
 	if known.is_empty():
-		return _steal_plan(c, uid, {"way": "wait", "target": "", "cell": [0, 0]})
+		return {"way": "wait", "target": "", "cell": [0, 0]}
 	# Аура смерти на «грани»: Ной рядом — суеверный пятится.
 	if _aura(c, uid) >= 2 and known.has(NOAH) and Rules.dist(_pos(c, uid), _pos(c, NOAH)) <= 2:
 		return {"way": "flee", "target": "", "cell": [0, 0]}
@@ -999,29 +1132,38 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 		if not open.is_empty():
 			target = _nearest(c, uid, open)
 	if target == "":
-		return _steal_plan(c, uid, {"way": "wait", "target": "", "cell": [0, 0]})
-	var plan: Dictionary = {"way": way, "target": target, "cell": [0, 0]}
-	# Вор тянется к ножу, только если цель в этот ход всё равно не достать.
-	return plan if _reachable_now(c, uid, target) else _steal_plan(c, uid, plan)
+		return {"way": "wait", "target": "", "cell": [0, 0]}
+	return {"way": way, "target": target, "cell": [0, 0]}
 
 
-## Вор (черта thief) тащит брошенный нож, если до него дотянется и рядом нет драки.
+## Вор (черта thief): когда его сторона бежит, подбирает брошенный нож, если тот лежит на пути
+## прочь — достать в этот ход и не ближе к противникам, чем он сейчас (решено 10 декабря 2026:
+## посреди боя ножи не таскают, нож — единственное оружие Ноя).
 func _steal_plan(c: Dictionary, uid: String, plan: Dictionary) -> Dictionary:
 	if not _has_trait(c, uid, "thief") or (c["knives"] as Array).is_empty():
 		return plan
-	for o: String in _all(c):
-		if o != uid and _opponents(c, uid, o) and Rules.dist(_pos(c, uid), _pos(c, o)) <= 1:
-			return plan
+	var known: Array[String] = _known(c, uid)
+	var here: int = _foe_distance(c, known, _pos(c, uid))
 	var reach: Dictionary = _reachable(c, uid)
 	var best: Array = []
 	for k: Variant in c["knives"]:
 		var cell: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
-		if reach.has(cell) and (best.is_empty() or int(reach[cell]) < int(best[1])):
+		if not reach.has(cell) or _foe_distance(c, known, cell) < here:
+			continue
+		if best.is_empty() or int(reach[cell]) < int(best[1]):
 			best = [cell, int(reach[cell])]
 	if best.is_empty():
 		return plan
 	var at: Vector2i = best[0]
 	return {"way": "steal", "target": "", "cell": [at.x, at.y]}
+
+
+## До ближайшего известного противника из клетки (никого не знает — далеко).
+func _foe_distance(c: Dictionary, known: Array[String], cell: Vector2i) -> int:
+	var d: int = 1 << 20
+	for o: String in known:
+		d = mini(d, Rules.dist(cell, _pos(c, o)))
+	return d
 
 
 ## Долг между человеком и Ноем (состояние мира debt, откатывается вместе с ним).
@@ -1670,6 +1812,11 @@ func _react(c: Dictionary, a: String, t: String, why: String) -> void:
 		c["noah_reacted"] = true
 	else:
 		c["units"][a]["reacted"] = true
+		# «Увидел — знаю»: Ной видел реакцию этого вида оружия — дальше видит, какие клетки держат.
+		if _records(c) and _active(c, NOAH) and _sees(c, NOAH, a):
+			var kind: String = _weapon_kind(c, a)
+			Head.reactions_seen[kind] = int(Head.reactions_seen.get(kind, 0)) + 1
+			Head.dirty = true
 	combat_log.emit("%s %s: %s" % [_name(c, a), why, _name(c, t)])
 	if a == NOAH:
 		_noah_hit(c, t)
@@ -1851,7 +1998,13 @@ func _run_others(c: Dictionary, after: String = "") -> void:
 		if _active(c, uid):
 			var p: Dictionary = c["units"][uid]["plan"]
 			_show_slow = (not p.is_empty() and str(p["target"]) == NOAH) or _wants_grab(c, uid)
+			# Память боя: план засчитан, если боец был в конусе Ноя, когда его выполнял.
+			var rec: bool = _records(c)
+			var plan: String = _intent_of(c, uid) if rec else ""
+			var seen: bool = rec and noah_sees(uid)
 			_act(c, uid)
+			if rec and (seen or noah_sees(uid)):
+				_remember(c, uid, plan)
 			_sync(c, uid)
 			if str(c["phase"]) == "grab":
 				c["after"] = uid
@@ -2157,8 +2310,8 @@ func _act(c: Dictionary, uid: String) -> void:
 	if way == "abduct" and not _breaks(c, uid):
 		_abduct(c, uid, str(plan["target"]))
 		return
-	# Срыв: сторона дрогнула или бежит.
-	if way == "flee" or _breaks(c, uid):
+	# Срыв: сторона дрогнула или бежит (вор при бегстве сначала хватает нож — план steal).
+	if way == "flee" or (way != "steal" and _breaks(c, uid)):
 		_flee(c, uid)
 		return
 	if way == "grab":
@@ -2508,7 +2661,7 @@ func _walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> voi
 		u["hidden"] = false
 		n += 1
 		_show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
-		if _has_trait(c, uid, "thief"):
+		if _has_trait(c, uid, "thief") and ["flee", "steal"].has(str((u["plan"] as Dictionary).get("way", ""))):
 			_pick_knife(c, uid, cell)
 		_zone_check(c, uid, before)
 		if _active(c, uid) and _oil_at(c, cell):

@@ -444,6 +444,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F7:
 				if Hud.debug:
 					Clock.speed = 5 if Clock.speed == 1 else 1
+			KEY_F8:
+				# Настройка «медленная стрелка» (мини-игра броска и хватки вдвое медленнее).
+				Settings.load_once()
+				Settings.slow_needle = not Settings.slow_needle
+				Settings.save()
+				_show_toast("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
 			KEY_F12:
 				if Hud.debug:
 					LoopManager.new_game_fresh_seed()

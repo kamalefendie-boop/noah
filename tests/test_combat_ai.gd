@@ -259,8 +259,10 @@ func test_camp_people_join_and_their_wounds_go_back_to_the_world() -> void:
 
 
 func test_thief_runs_off_with_a_knife() -> void:
-	_fight([_goblin("thief", [10, 18], 4, {"traits": ["thief"]})], Vector2i(20, 25), 4)
-	(WorldState.combat["knives"] as Array).append([11, 18])
+	_fight([_goblin("thief", [10, 18], 4, {"traits": ["thief"]}), _goblin("boss", [30, 30], 0, {"traits": ["leader"]})],
+			Vector2i(20, 25), 4)
+	(WorldState.combat["knives"] as Array).append([9, 18])
+	_u("boss")["out"] = "dead"  # вожак выбыл, половина стороны выбыла — бегут; ножи тащат только при бегстве
 	_replan()
 	assert_eq(Combat.intent("thief"), "steal")
 	_do("cend")

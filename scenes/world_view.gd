@@ -74,6 +74,68 @@ func _process(delta: float) -> void:
 	_update_noah()
 	_update_people()
 	_update_dark()
+	_update_threats()
+
+
+# --- значки намерений и «увидел — знаю» ------------------------------------
+
+## Надпись значка над бойцом: отдельная от имени, чтобы твёрдость значка была видна.
+func _make_intent_label(parent: Node3D, y: float) -> Label3D:
+	var l: Label3D = Label3D.new()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 38
+	l.pixel_size = 0.009
+	l.position = Vector3(0, y, 0)
+	parent.add_child(l)
+	return l
+
+
+## Значок по памяти боя: бледный — Ной видел этот план раз, плотнее — два, твёрдый с контуром —
+## три и больше (правило трёх раз, без цифр). Угроза Ною — красным.
+func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
+	var text: String = Combat.icon(uid, hovered)
+	l.text = text
+	if text == "":
+		return
+	var n: int = Combat.icon_strength(uid)
+	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
+	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
+	base.a = [0.4, 0.4, 0.72, 1.0][clampi(n, 0, 3)]
+	l.modulate = base
+	l.outline_size = [0, 0, 4, 16][clampi(n, 0, 3)]
+	l.outline_modulate = Color(0.05, 0.04, 0.03, base.a)
+
+
+var _threat_root: Node3D
+var _threat_key: String = ""
+
+
+## «Увидел — знаю»: в ход Ноя при наведении на клетку подсвечены клетки, которые видимые
+## противники держат под ударом, — только у оружия, реакцию которого Ной уже видел.
+func _update_threats() -> void:
+	if _threat_root == null:
+		_threat_root = Node3D.new()
+		add_child(_threat_root)
+	var on: bool = Combat.is_noah_turn() and not is_playing() and World.is_walkable(hover_cell)
+	var key: String = "" if not on else "%s:%d:%d:%d" % [hover_cell, int(WorldState.combat["turn"]),
+			int(WorldState.combat["moves"]), Combat.show_serial]
+	if key == _threat_key:
+		return
+	_threat_key = key
+	for ch: Node in _threat_root.get_children():
+		ch.queue_free()
+	if not on:
+		return
+	for cell: Vector2i in Combat.known_threat_cells():
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(0.92, 0.02, 0.92)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = box
+		mi.material_override = _mat(Color(0.75, 0.18, 0.12, 0.45), true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = cell_center(cell) + Vector3(0, 0.03, 0)
+		_threat_root.add_child(mi)
 
 
 ## Пересобрать то, что меняется по шагам: вещи на земле, ножи, бойцы, предметы.
@@ -222,7 +284,7 @@ func _update_units() -> void:
 			label.modulate = Color(1.0, 0.75, 0.7)
 			label.position = Vector3(0, 2.0, 0)
 			root.add_child(label)
-			_units[uid] = {"node": root, "label": label}
+			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55)}
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
@@ -236,9 +298,8 @@ func _update_units() -> void:
 			node.visible = Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
 		else:
 			node.visible = str(u["out"]) == "" and Combat.noah_sees(str(uid))
-		var intent: String = Combat.icon(str(uid), at == hover_cell)
-		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d%s" % [u["name"], int(u["wounds"]), int(u["wounds_max"]),
-				"\n" + intent if intent != "" else ""]
+		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d" % [u["name"], int(u["wounds"]), int(u["wounds_max"])]
+		_style_intent(_units[uid]["intent"], str(uid), at == hover_cell)
 
 
 func _build_dark() -> void:
@@ -504,7 +565,8 @@ func _build_people() -> void:
 		label.pixel_size = 0.009
 		label.position = Vector3(0, 2.6, 0)
 		root.add_child(label)
-		_people[code] = {"node": root, "label": label, "facing": Vector3(0, 0, 1), "name": ArcData.npc_name(code)}
+		_people[code] = {"node": root, "label": label, "facing": Vector3(0, 0, 1), "name": ArcData.npc_name(code),
+				"intent": _make_intent_label(root, 3.2)}
 
 
 ## Подписи над людьми — отладочные: пока видны у всех. Значки только для тех,
@@ -529,6 +591,7 @@ func _update_people() -> void:
 			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 			node.position.y = 0.3
 			(p["label"] as Label3D).text = "тело" if not Hud.debug else "%s\nтело" % p["name"]
+			(p["intent"] as Label3D).text = ""
 			continue
 		var states: Dictionary = npc["states"]
 		var marks: Array[String] = []
@@ -550,7 +613,5 @@ func _update_people() -> void:
 		else:
 			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
 			label.text = ", ".join(marks)
-		# В бою над своими — значок намерения (с Ноем — всегда, остальное — при наведении).
-		var icon: String = Combat.icon(str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)
-		if icon != "":
-			label.text = icon if label.text == "" else "%s\n%s" % [label.text, icon]
+		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
+		_style_intent(p["intent"], str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)
