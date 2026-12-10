@@ -226,6 +226,7 @@ func _on_world_restored(info: Dictionary) -> void:
 			var label: String = str(ArcData.death_causes().get(cause, {}).get("label", cause))
 			var novelty: String = "новая смерть" if bool(info.get("new", false)) else "повтор"
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
+			_hud.splash_death(Head.deaths.size())
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":

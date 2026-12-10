@@ -99,7 +99,7 @@ func _ready() -> void:
 	combat_bar.add_theme_color_override("font_color", Color(1.0, 0.7, 0.6))
 	add_child(combat_bar)
 
-	journal = _panel(Vector2(0.18, 0.08), Vector2(0.82, 0.88))
+	journal = _panel(Vector2(0.1, 0.06), Vector2(0.9, 0.9))
 	var pages: VBoxContainer = VBoxContainer.new()
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
@@ -167,7 +167,7 @@ func _ready() -> void:
 	minigame_bar.add_child(minigame_marker)
 	minigame.visible = false
 
-	skill_panel = _panel(Vector2(0.22, 0.24), Vector2(0.78, 0.62))
+	skill_panel = _panel(Vector2(0.2, 0.12), Vector2(0.8, 0.86))
 	skill_box = VBoxContainer.new()
 	skill_panel.add_child(skill_box)
 	skill_panel.visible = false
@@ -334,16 +334,26 @@ func _refresh_noah_page() -> void:
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
-	right.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
+	var title: Control = Control.new()
+	title.custom_minimum_size = Vector2(520, 44)
+	right.add_child(title)
+	var ring: TextureRect = TextureRect.new()
+	ring.texture = blot_texture("ring", Head.deaths.size())
+	ring.position = Vector2(-14, -18)
+	ring.size = Vector2(80, 80)
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ring.modulate = Color(INK_ON_DARK, 0.35)
+	title.add_child(ring)
+	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
 	var scars: Array[Dictionary] = Development.scar_list()
 	right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
 	if scars.is_empty():
 		right.add_child(_serif("Пока нет.", 16, Color(0.5, 0.47, 0.4), 520.0))
 	for sc: Dictionary in scars:
 		right.add_child(_serif("%s.  + %s  − %s" % [sc["name"], sc["plus"], sc["minus"]], 16, Color(0.82, 0.77, 0.68), 520.0))
-	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45)))
+	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	_noah_box.add_child(grid)
@@ -354,10 +364,10 @@ func _refresh_noah_page() -> void:
 		var rb: bool = Head.skill_rank(str(b)) > 0
 		return str(a) < str(b) if ra == rb else ra)
 	for id: Variant in ids:
-		grid.add_child(_skill_card(str(id), Head.skill_rank(str(id)) == 0, false, false, -1))
-	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45)))
+		grid.add_child(_skill_card(str(id), Head.skill_rank(str(id)) == 0, false, false, -1, 126.0))
+	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
 	if Head.deaths.is_empty():
-		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4)))
+		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4), 300.0))
 	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
 		var d: Dictionary = Head.deaths[i]
 		var cause: Dictionary = ArcData.death_causes().get(str(d["cause"]), {})
@@ -373,7 +383,18 @@ func _refresh_noah_page() -> void:
 			if t != "":
 				parts.append(t)
 		var tail: String = ", ".join(parts)
-		_noah_box.add_child(_serif("«%s»%s" % [words, " — " + tail if tail != "" else ""], 16, Color(0.78, 0.74, 0.66)))
+		# Отпечаток пальца вместо подписи — как у неграмотного.
+		var line: HBoxContainer = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		var thumb: TextureRect = TextureRect.new()
+		thumb.texture = blot_texture("thumbprint", i)
+		thumb.custom_minimum_size = Vector2(28, 28)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		thumb.modulate = INK_ON_DARK
+		line.add_child(thumb)
+		line.add_child(_serif("«%s»%s" % [words, " — " + tail if tail != "" else ""], 16, Color(0.78, 0.74, 0.66), 760.0))
+		_noah_box.add_child(line)
 
 
 ## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
@@ -393,47 +414,64 @@ func _place_of(x: int, y: int) -> String:
 	return best
 
 
+## Арт интерфейса: карты навыков (400×610, внизу пустая полоса под насечки) и кляксы
+## (512×512, чёрное с альфой, цвет задаёт движок). Нет файла — серая заглушка.
+const CARD_ART: String = "res://art/ui/cards/skill_card_%s.png"
+const BLOT_ART: String = "res://art/ui/blots/ink_blot_%s_%s.png"
+const INK: Color = Color(0.12, 0.09, 0.07)
+const INK_ON_DARK: Color = Color(0.62, 0.53, 0.4)
+
+
+static func card_texture(sid: String) -> Texture2D:
+	var path: String = CARD_ART % sid
+	return load(path) if ResourceLoader.exists(path) else null
+
+
+## Клякса по виду (round, splash, drips, small, smear, thumbprint, ring, spatter, scribble)
+## и номеру: варианты a/b чередуются.
+static func blot_texture(kind: String, n: int = 0) -> Texture2D:
+	var ids: Dictionary = {"round": 1, "splash": 2, "drips": 3, "small": 4, "smear": 5, "thumbprint": 6,
+			"ring": 7, "spatter": 8, "scribble": 9}
+	var path: String = BLOT_ART % ["%d_%s" % [ids.get(kind, 1), kind], "a" if n % 2 == 0 else "b"]
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 ## Карточка навыка. back — рубашкой (навык не взят или карта закрыта), blot — под кляксой.
-## pick >= 0 — карту можно взять (раздача после смерти).
-func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int) -> PanelContainer:
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(200, 150)
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.11, 0.09) if back or flipped_hidden else Color(0.82, 0.76, 0.64)
-	sb.border_color = Color(0.45, 0.38, 0.27)
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(10)
-	card.add_theme_stylebox_override("panel", sb)
-	var v: VBoxContainer = VBoxContainer.new()
-	card.add_child(v)
-	var ink: Color = Color(0.12, 0.09, 0.07)
+## pick >= 0 — карту можно взять (раздача после смерти). w — ширина карты.
+func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int, w: float = 200.0) -> VBoxContainer:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var face_down: bool = back or flipped_hidden
+	var card: CardArt = CardArt.new()
+	card.custom_minimum_size = Vector2(w, w * 610.0 / 400.0)
+	card.tex = card_texture("back" if face_down else sid)
+	card.rank = -1 if face_down else Head.skill_rank(sid)
+	card.max_rank = Development.MAX_RANK
 	if blot:
-		v.add_child(_serif("●", 64, Color(0.02, 0.02, 0.02)))
-		v.add_child(_serif("Клякса. Эту карту не взять.", 14, Color(0.55, 0.5, 0.42)))
-	elif back or flipped_hidden:
-		v.add_child(_serif("◯", 48, Color(0.6, 0.52, 0.38)))
-		v.add_child(_serif("Закрыта" if flipped_hidden and pick >= 0 else "", 14, Color(0.55, 0.5, 0.42)))
-	else:
-		var sd: Dictionary = Development.skills.get(sid, {})
-		var rank: int = Head.skill_rank(sid)
-		var notches: String = ""
-		for r: int in range(Development.MAX_RANK):
-			notches += "▮" if r < rank else "▯"
-		v.add_child(_serif(str(sd.get("name", sid)), 19, ink))
-		v.add_child(_serif(notches, 16, ink))
-		var ranks: Array = sd.get("ranks", [])
-		for r: int in range(mini(rank, ranks.size())):
-			v.add_child(_serif("· " + str(ranks[r]), 14, Color(0.25, 0.2, 0.15)))
-		if pick >= 0 and rank < ranks.size():
-			v.add_child(_serif("Новый приём: " + str(ranks[rank]), 14, Color(0.45, 0.15, 0.1)))
-	for l: Node in v.get_children():
-		(l as Label).custom_minimum_size = Vector2(180, 0)
+		card.blot = blot_texture("drips", pick if pick >= 0 else 0)
+	box.add_child(card)
+	var sd: Dictionary = Development.skills.get(sid, {})
+	var rank: int = Head.skill_rank(sid)
+	var ranks: Array = sd.get("ranks", [])
+	var text_w: float = w
+	if blot:
+		box.add_child(_serif("Под кляксой. Не взять.", 14, Color(0.55, 0.5, 0.42), text_w))
+	elif flipped_hidden and pick >= 0:
+		box.add_child(_serif("Закрыта. Только вслепую.", 14, Color(0.55, 0.5, 0.42), text_w))
+	elif not face_down:
+		box.add_child(_serif(str(sd.get("name", sid)), 17 if w >= 180.0 else 15, Color(0.9, 0.8, 0.6), text_w))
+		if pick >= 0:
+			if rank < ranks.size():
+				box.add_child(_serif("Новый приём: " + str(ranks[rank]), 14, Color(0.85, 0.55, 0.42), text_w))
+		else:
+			for r: int in range(mini(rank, ranks.size())):
+				box.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), text_w))
 	if pick >= 0 and not blot:
 		var take: Button = Button.new()
 		take.text = "Взять вслепую" if flipped_hidden else "Взять"
 		take.pressed.connect(func() -> void: _take_card(pick))
-		v.add_child(take)
-	return card
+		box.add_child(take)
+	return box
 
 
 func _take_card(i: int) -> void:
@@ -463,8 +501,18 @@ func _refresh_journal() -> void:
 		c.queue_free()
 	for f: String in Head.facts:
 		var cb: CheckBox = CheckBox.new()
-		var corrupted: String = "  (?)" if Head.corrupted.has(f) else ""
-		cb.text = "[%s] %s%s" % [_category(ArcData.fact_category(f)), ArcData.fact_text(f), corrupted]
+		cb.text = "[%s] %s" % [_category(ArcData.fact_category(f)), ArcData.fact_text(f)]
+		if Head.corrupted.has(f):
+			# Неуверенная запись: размазанная клякса у строки.
+			cb.icon = blot_texture("smear", Head.facts.find(f))
+			cb.expand_icon = true
+			cb.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			cb.add_theme_constant_override("icon_max_width", 46)
+			cb.add_theme_color_override("icon_normal_color", INK_ON_DARK)
+			cb.add_theme_color_override("icon_hover_color", INK_ON_DARK)
+			cb.add_theme_color_override("icon_pressed_color", INK_ON_DARK)
+			cb.add_theme_color_override("icon_hover_pressed_color", INK_ON_DARK)
+			cb.add_theme_color_override("icon_focus_color", INK_ON_DARK)
 		cb.button_pressed = _picked.has(f)
 		cb.toggled.connect(func(on: bool) -> void:
 			if on and not _picked.has(f):
@@ -765,7 +813,14 @@ func _refresh_skills() -> void:
 		var face_down: bool = i >= _cards_shown
 		var shut: bool = bool(card["closed"]) and not face_down
 		var blot: bool = bool(card["blot"]) and not face_down
-		row.add_child(_skill_card(str(card["skill"]), face_down, blot, shut, -1 if face_down else i))
+		var view: VBoxContainer = _skill_card(str(card["skill"]), face_down, blot, shut, -1 if face_down else i, 190.0)
+		row.add_child(view)
+		if i == _cards_shown - 1:
+			# Только что перевёрнутая карта — короткий поворот (только интерфейс).
+			var art: Control = view.get_child(0) as Control
+			art.pivot_offset = art.custom_minimum_size / 2.0
+			art.scale = Vector2(0.05, 1.0)
+			create_tween().tween_property(art, "scale", Vector2.ONE, 0.18)
 
 
 ## Перевернуть следующую карту через мгновение (только интерфейс, мир стоит).
@@ -859,6 +914,31 @@ func show_arc_end(record: Dictionary) -> void:
 	arc_end_panel.visible = true
 
 
+## Клякса на экране в момент возврата после смерти: расплывается и тает (только интерфейс).
+## Пока это вся подача смерти; настоящая (замедление, флешбек) — позже.
+func splash_death(n: int) -> void:
+	var t: Texture2D = blot_texture("splash" if n % 4 >= 2 else "round", n)
+	if t == null:
+		return
+	var r: TextureRect = TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side: float = get_viewport().get_visible_rect().size.y * 0.8
+	r.size = Vector2(side, side)
+	r.position = (get_viewport().get_visible_rect().size - r.size) / 2.0
+	r.pivot_offset = r.size / 2.0
+	r.scale = Vector2(0.6, 0.6)
+	r.modulate = Color(0.02, 0.02, 0.03, 0.95)
+	add_child(r)
+	var tw: Tween = create_tween()
+	tw.tween_property(r, "scale", Vector2(1.1, 1.1), 0.25)
+	tw.tween_interval(0.35)
+	tw.tween_property(r, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(r.queue_free)
+
+
 func hide_arc_end() -> void:
 	arc_end_panel.visible = false
 
@@ -891,3 +971,35 @@ class CrackOverlay extends Control:
 				Color(0.05, 0.04, 0.03), 2.0)
 		draw_polyline(PackedVector2Array([Vector2(w * 0.47, h * 0.52), Vector2(w * 0.28, h * 0.6), Vector2(w * 0.12, h * 0.58)]),
 				Color(0.05, 0.04, 0.03), 2.0)
+
+
+## Карта навыка: арт, насечки ступеней в нижней полосе, клякса поверх (под кляксой).
+class CardArt extends Control:
+	var tex: Texture2D
+	var blot: Texture2D
+	var rank: int = -1
+	var max_rank: int = 3
+
+	func _draw() -> void:
+		var r: Rect2 = Rect2(Vector2.ZERO, size)
+		if tex != null:
+			draw_texture_rect(tex, r, false)
+		else:
+			draw_rect(r, Color(0.3, 0.27, 0.22))
+		if rank >= 0:
+			# Полоса внизу карты — примерно 84–96 % высоты.
+			var band_y: float = size.y * 0.865
+			var band_h: float = size.y * 0.075
+			var notch_w: float = size.x * 0.06
+			var gap: float = size.x * 0.06
+			var total: float = max_rank * notch_w + (max_rank - 1) * gap
+			var x0: float = (size.x - total) / 2.0
+			for i: int in range(max_rank):
+				var nr: Rect2 = Rect2(x0 + i * (notch_w + gap), band_y, notch_w, band_h)
+				if i < rank:
+					draw_rect(nr, Color(0.1, 0.07, 0.05))
+				else:
+					draw_rect(nr, Color(0.1, 0.07, 0.05, 0.85), false, 1.5)
+		if blot != null:
+			var b: Rect2 = Rect2(Vector2(-size.x * 0.08, size.y * 0.02), Vector2(size.x * 1.16, size.x * 1.16))
+			draw_texture_rect(blot, b, false, Color(0.02, 0.02, 0.02))

@@ -277,14 +277,35 @@ func _build_props() -> void:
 
 
 ## Чернильные пятна на клетках прошлых смертей — видны только игроку.
+## Клякса «small» (варианты a/b), поворот — от номера смерти, чтобы пятна не были одинаковыми.
 func _build_death_marks() -> void:
-	for d: Dictionary in Head.deaths:
-		var disc: CylinderMesh = CylinderMesh.new()
-		disc.top_radius = 0.45
-		disc.bottom_radius = 0.45
-		disc.height = 0.02
-		var mi: MeshInstance3D = _add_mesh(disc, COLOR_INK, cell_center(Vector2i(int(d["x"]), int(d["y"]))) + Vector3(0, 0.02, 0))
+	var textures: Array[Texture2D] = [Hud.blot_texture("small", 0), Hud.blot_texture("small", 1)]
+	for i: int in range(Head.deaths.size()):
+		var d: Dictionary = Head.deaths[i]
+		var pos: Vector3 = cell_center(Vector2i(int(d["x"]), int(d["y"]))) + Vector3(0, 0.02 + 0.001 * (i % 7), 0)
+		var tex: Texture2D = textures[i % 2]
+		if tex == null:
+			var disc: CylinderMesh = CylinderMesh.new()
+			disc.top_radius = 0.45
+			disc.bottom_radius = 0.45
+			disc.height = 0.02
+			var dm: MeshInstance3D = _add_mesh(disc, COLOR_INK, pos)
+			dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.size = Vector2(1.3, 1.3)
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.albedo_color = COLOR_INK
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = plane
+		mi.material_override = mat
+		mi.position = pos
+		mi.rotation.y = float((i * 137) % 360) * PI / 180.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 
 
 func _build_noah() -> void:
