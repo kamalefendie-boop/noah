@@ -204,8 +204,8 @@ func _setup_labels() -> void:
 	_noah_face.anchor_top = 1.0
 	_noah_face.anchor_bottom = 1.0
 	_noah_face.offset_left = 14.0
-	_noah_face.offset_top = -150.0
-	_noah_face.offset_right = 114.0
+	_noah_face.offset_top = -149.0
+	_noah_face.offset_right = 122.0  # 108×135 — 4:5, как портреты
 	_noah_face.offset_bottom = -14.0
 	_noah_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_noah_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

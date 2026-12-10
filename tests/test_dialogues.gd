@@ -130,4 +130,4 @@ func test_mood_tag_sets_portrait_expression() -> void:
 	assert_eq(line["text"], "Пусть только сунется…")
 	assert_not_null(Hud.portrait_texture("sivy", "angry"))
 	assert_not_null(Hud.portrait_texture("sivy", "no_such_face"), "нет выражения — берём calm")
-	assert_null(Hud.portrait_texture("yon", "calm"), "нет портрета — буква-заглушка")
+	assert_null(Hud.portrait_texture("patrol_1", "calm"), "нет портрета — буква-заглушка")

@@ -369,7 +369,7 @@ func _refresh_noah_page() -> void:
 	top.add_theme_constant_override("separation", 18)
 	_noah_box.add_child(top)
 	var frame: Control = Control.new()
-	frame.custom_minimum_size = Vector2(180, 240)
+	frame.custom_minimum_size = Vector2(180, 225)  # 4:5
 	top.add_child(frame)
 	var face: TextureRect = TextureRect.new()
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -620,7 +620,7 @@ func _build_dialogue() -> void:
 	head.add_theme_constant_override("separation", 14)
 	col.add_child(head)
 	var frame: PanelContainer = PanelContainer.new()
-	frame.custom_minimum_size = Vector2(168, 236)
+	frame.custom_minimum_size = Vector2(184, 230)  # 4:5, как портреты для игры (480×600)
 	var fsb: StyleBoxFlat = StyleBoxFlat.new()
 	fsb.bg_color = Color(0.12, 0.11, 0.1)
 	fsb.border_color = Color(0.45, 0.38, 0.27)
@@ -669,18 +669,23 @@ func _build_dialogue() -> void:
 	Dialogues.closed.connect(func() -> void: _history.clear())
 
 
-## Портрет: res://art/portraits/<код>/<выражение>.png. Выражение — из тега реплики [#mood=…],
-## иначе по состоянию: зол или подозревает — angry, насторожен — wary, пьян — drunk, иначе calm.
-## Нет такого файла — calm; нет и его — буква-заглушка.
+## Портрет: res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код
+## человека: Лия и Пия — одно лицо). Выражение — из тега реплики [#mood=…], иначе по состоянию:
+## зол или подозревает — angry (пьяный — drunk_angry), насторожен — wary, пьян — drunk
+## (в стельку — drunk2), иначе calm. Нет такого файла — ближайшее (PORTRAIT_FALLBACK), потом calm;
+## нет и его — буква-заглушка.
 func _portrait(who: String, mood: String) -> String:
 	var expr: String = mood
 	if expr == "":
 		expr = "calm"
+		var drunk: int = int(WorldState.npc_state(who, "drunk"))
 		if str(WorldState.npc_state(who, "mood")) == "angry" or int(WorldState.npc_state(who, "suspicion")) >= 2:
-			expr = "angry"
+			expr = "drunk_angry" if drunk >= 1 else "angry"
 		elif int(WorldState.npc_state(who, "suspicion")) == 1 or int(WorldState.npc_state(who, "alert")) == 1:
 			expr = "wary"
-		elif int(WorldState.npc_state(who, "drunk")) >= 1:
+		elif drunk >= 2:
+			expr = "drunk2"
+		elif drunk >= 1:
 			expr = "drunk"
 	var tex: Texture2D = portrait_texture(who, expr)
 	dialogue_portrait.texture = tex
@@ -689,10 +694,20 @@ func _portrait(who: String, mood: String) -> String:
 	return expr
 
 
+## Нет лица для выражения — какое взять вместо (по порядку), потом calm.
+const PORTRAIT_FALLBACK: Dictionary = {"drunk_angry": ["angry", "drunk"], "drunk2": ["drunk"]}
+
+
 static func portrait_texture(who: String, expr: String) -> Texture2D:
-	for e: String in [expr, "calm"]:
+	var face: String = who
+	if who != "noah" and ArcData.npcs().has(who):
+		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
+	var tries: Array = [expr]
+	tries.append_array(PORTRAIT_FALLBACK.get(expr, []))
+	tries.append("calm")
+	for e: Variant in tries:
 		for ext: String in ["png", "jpg", "webp"]:
-			var path: String = "res://art/portraits/%s/%s.%s" % [who, e, ext]
+			var path: String = "res://art/portraits/%s/%s.%s" % [face, e, ext]
 			if ResourceLoader.exists(path):
 				return load(path)
 	return null
