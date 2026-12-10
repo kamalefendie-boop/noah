@@ -8,8 +8,8 @@ extends Node3D
 ## Отладка: F3 — подписи и счётчики, F9 — смерть, F10 — тяжёлая смерть, F11 — +1 час,
 ## F7 — x1/x5, F12 — новая игра.
 
-const ZOOM_MIN: float = 8.0
-const ZOOM_MAX: float = 32.0
+const ZOOM_MIN: float = 7.0
+const ZOOM_MAX: float = 16.0
 const CAMERA_DISTANCE: float = 40.0
 
 var _view: WorldView
@@ -18,7 +18,7 @@ var _hud_label: Label
 var _hud: Hud
 var _toast: Label
 var _toast_left: float = 0.0
-var _zoom: float = 16.0
+var _zoom: float = 11.0
 var _sneak_on: bool = false
 var _fingerprint: String = ""
 var _log: Label
