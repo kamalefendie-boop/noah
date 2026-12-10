@@ -14,7 +14,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "9f4edac2f6d3697f849664aa35fa0093d1c5dcee73e4c23751190449791687d6",
+	"fingerprint": "b5ba6c394aa9f607dfd2d492dd0fe90f0a20a0c8f2d751494a507dd1c85f569f",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -59,6 +59,8 @@
 			"next_cell_step": 11080,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -84,6 +86,8 @@
 			"next_cell_step": 10660,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -109,6 +113,8 @@
 			"next_cell_step": 11084,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -134,6 +140,8 @@
 			"next_cell_step": 11088,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -159,6 +167,8 @@
 			"next_cell_step": 14444,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 0,
@@ -184,6 +194,8 @@
 			"next_cell_step": 10600,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 0,
@@ -209,6 +221,8 @@
 			"next_cell_step": 13968,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,

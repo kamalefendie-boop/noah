@@ -540,6 +540,8 @@ func _update_people() -> void:
 			marks.append("настороже")
 		if str(npc["activity"]) == "sleep":
 			marks.append("спит")
+		if int(npc["sign_until"]) > WorldState.step:
+			marks.append(str(npc["sign"]))
 		var label: Label3D = p["label"]
 		if Hud.debug:
 			var activity: String = str(_activity_labels.get(str(npc["activity"]), npc["activity"]))

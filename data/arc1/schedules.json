@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. Время «dN ЧЧ:ММ», окно [from, to). Записи с условием (if) сильнее обычных; priority — ещё сильнее.",
+	"_note": "Заглушки. Время «dN ЧЧ:ММ», окно [from, to). Записи с условием (if) сильнее обычных; priority — ещё сильнее. at: \"@noah\" — идти к Ною и держаться в keep клетках (следит, ищет, зовёт); every/for — запись действует первые for минут каждых every минут. Приметы колдовства и подозрения (заглушки): Хильда следит за Ноем с witchcraft 2, Йон идёт за ним после доноса, Йон проверяет, где он, с camp_suspicion 3.",
 	"horst": [
 		{
 			"from": "d1 19:00",
@@ -246,6 +246,31 @@
 			"to": "d3 06:00",
 			"at": "campfire",
 			"do": "cook"
+		},
+		{
+			"from": "d1 00:00",
+			"to": "d4 00:00",
+			"at": "@noah",
+			"do": "fetch_noah",
+			"if": [
+				"flag:witch_summoned",
+				"!flag:witch_warned"
+			],
+			"priority": 30,
+			"keep": 1
+		},
+		{
+			"from": "d1 00:00",
+			"to": "d4 00:00",
+			"at": "@noah",
+			"do": "check_noah",
+			"if": [
+				"count:camp_suspicion>=3"
+			],
+			"priority": 15,
+			"keep": 3,
+			"every": 60,
+			"for": 10
 		}
 	],
 	"hilda": [
@@ -278,6 +303,18 @@
 			"to": "d3 06:00",
 			"at": "healer_tent",
 			"do": "sleep"
+		},
+		{
+			"from": "d1 00:00",
+			"to": "d4 00:00",
+			"at": "@noah",
+			"do": "watch_noah",
+			"if": [
+				"count:witchcraft>=2",
+				"!daypart:deep_night"
+			],
+			"priority": 20,
+			"keep": 4
 		}
 	]
 }

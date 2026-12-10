@@ -3,6 +3,12 @@ extends Node
 ## Окно записи — [from, to). Записи с условием (if) сильнее обычных, priority — ещё сильнее;
 ## при равенстве побеждает та, что раньше в списке.
 ## Люди ходят по той же сетке и с той же скоростью (шагов на клетку), что и Ной.
+## at: "@noah" — идти к Ною и держаться в keep клетках от него (следит, ищет, зовёт);
+## every/for — запись действует только первые for минут каждых every минут (проверяет, где он).
+## Отношение к Ною (npcs.json → toward_noah, раздел 8–9, приметы): shun — когда Ной ближе
+## distance клеток, отходит (крестится); glance — раз в every минут оборачивается на Ноя.
+
+const AT_NOAH: String = "@noah"
 
 ## Код человека -> список записей {from, to, zone, do, if, prio, has_if, gait, spot}.
 var entries: Dictionary = {}
@@ -10,11 +16,14 @@ var entries: Dictionary = {}
 var spots: Dictionary = {}
 ## Люди в фиксированном порядке (по коду).
 var codes: Array[String] = []
+## Отношение к Ною: код -> [{if, do (shun/glance), distance, every, sign}].
+var toward: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
 	entries = {}
 	spots = {}
+	toward = {}
 	codes = ArcData.npc_codes()
 	var activities: Dictionary = ArcData.activities()
 	for z: Variant in ArcData.zones():
@@ -44,8 +53,13 @@ func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — плохое время from/to" % where)
 				continue
 			var zone: String = str(e.get("at", ""))
-			if not spots.has(zone):
+			if zone != AT_NOAH and not spots.has(zone):
 				errors.append("%s — нет такой зоны «%s»" % [where, zone])
+				continue
+			var every: int = int(e.get("every", 0))
+			var span: int = int(e.get("for", every))
+			if every < 0 or span <= 0 and every > 0 or span > every:
+				errors.append("%s — every и for: минуты, for не больше every" % where)
 				continue
 			var activity: String = str(e.get("do", ""))
 			if not activities.has(activity):
@@ -66,13 +80,31 @@ func load_arc(errors: Array[String]) -> void:
 				"prio": int(e.get("priority", 0)),
 				"gait": gait,
 				"spot": int(e.get("spot", -1)),
+				"keep": maxi(1, int(e.get("keep", 3))),
+				"every": every * Clock.STEPS_PER_MINUTE,
+				"for": span * Clock.STEPS_PER_MINUTE,
 			})
 		entries[code] = list
+		var rules: Array = []
+		var person: Dictionary = ArcData.npcs()[code]
+		for r: Variant in person.get("toward_noah", []):
+			var rd: Dictionary = r
+			var where: String = "npcs.json: %s toward_noah" % code
+			var what: String = str(rd.get("do", ""))
+			if what != "shun" and what != "glance":
+				errors.append("%s — do бывает shun или glance" % where)
+				continue
+			rules.append({"if": Rules.compile_conditions(rd.get("if", []), where, errors), "do": what,
+					"distance": maxi(1, int(rd.get("distance", 2))),
+					"every": maxi(1, int(rd.get("every", 5))) * Clock.STEPS_PER_MINUTE,
+					"sign": str(rd.get("sign", ""))})
+		toward[code] = rules
 
 
 func on_step(s: int) -> void:
 	for code: String in codes:
 		_update(code, s)
+		_toward_noah(code, s)
 
 
 ## Номер действующей записи распорядка или -1.
@@ -84,6 +116,9 @@ func active_entry(code: String, s: int) -> int:
 		var e: Dictionary = list[i]
 		if s < int(e["from"]) or s >= int(e["to"]):
 			continue
+		var every: int = int(e.get("every", 0))
+		if every > 0 and (s - int(e["from"])) % every >= int(e.get("for", every)):
+			continue
 		if not Rules.check(e["if"]):
 			continue
 		var key: int = int(e["prio"]) * 2 + (1 if bool(e["has_if"]) else 0)
@@ -94,6 +129,8 @@ func active_entry(code: String, s: int) -> int:
 
 
 func target_cell(code: String, entry: Dictionary) -> Vector2i:
+	if str(entry["zone"]) == AT_NOAH:
+		return WorldState.noah_cell()  # keep — в _route_to_noah
 	var list: Array = spots[entry["zone"]]
 	var idx: int = int(entry["spot"])
 	if idx < 0:
@@ -125,17 +162,99 @@ func _update(code: String, s: int) -> void:
 		if idx >= 0:
 			var e: Dictionary = entries[code][idx]
 			npc["gait"] = e["gait"]
-			_route(npc, target_cell(code, e), s)
-			if (npc["path"] as Array).is_empty():
-				_arrive(npc, e)
+			if str(e["zone"]) == AT_NOAH:
+				_route_to_noah(npc, e, s)
 			else:
-				npc["activity"] = "walk"
+				_route(npc, target_cell(code, e), s)
+				if (npc["path"] as Array).is_empty():
+					_arrive(npc, e)
+				else:
+					npc["activity"] = "walk"
 		else:
 			npc["activity"] = "idle"
 			var path: Array = npc["path"]
 			if path.size() > 1:
 				path.resize(1)  # дойти до ближайшей клетки и встать
+	elif idx >= 0 and str(entries[code][idx]["zone"]) == AT_NOAH and s % Clock.STEPS_PER_MINUTE == 0:
+		_route_to_noah(npc, entries[code][idx], s)  # Ной ушёл — догнать
 	_advance(npc, s, code)
+
+
+## Запись «@noah»: подойти к Ною на keep клеток и смотреть на него; путь — раз в минуту.
+func _route_to_noah(npc: Dictionary, e: Dictionary, s: int) -> void:
+	var here: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
+	var noah: Vector2i = WorldState.noah_cell()
+	var keep: int = int(e.get("keep", 3))
+	if Rules.dist(here, noah) <= keep:
+		var path: Array = npc["path"]
+		if path.size() > 1:
+			path.resize(1)
+		if path.is_empty():
+			npc["activity"] = e["do"]
+			npc["dir"] = Rules.dir_towards(here, noah)
+		return
+	_route(npc, noah, s)
+	var path: Array = npc["path"]
+	# Остановиться за keep клеток до Ноя (переход, который уже начался, остаётся).
+	while path.size() > 1:
+		var last: Array = path[path.size() - 1]
+		if Rules.dist(Vector2i(int(last[0]), int(last[1])), noah) > keep:
+			break
+		path.remove_at(path.size() - 1)
+	npc["activity"] = "walk" if not path.is_empty() else e["do"]
+
+
+## Отношение к Ною (npcs.json → toward_noah), раз в минуту, у тех, кто на ногах и не в бою.
+func _toward_noah(code: String, s: int) -> void:
+	if s % Clock.STEPS_PER_MINUTE != 0 or (toward.get(code, []) as Array).is_empty():
+		return
+	var npc: Dictionary = WorldState.npcs[code]
+	if str(npc["out"]) != "" or int((npc["states"] as Dictionary)["awake"]) == 0 \
+			or WorldState.combat.has("units") and (WorldState.combat["units"] as Dictionary).has(code):
+		return
+	var here: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
+	var noah: Vector2i = WorldState.noah_cell()
+	var d: int = Rules.dist(here, noah)
+	for r: Variant in toward[code]:
+		var rule: Dictionary = r
+		if not Rules.check(rule["if"]):
+			continue
+		match str(rule["do"]):
+			"glance":
+				# Чаще смотрит в сторону Ноя: раз в every минут оборачивается, если он в пределах взгляда.
+				if (s / Clock.STEPS_PER_MINUTE) % (int(rule["every"]) / Clock.STEPS_PER_MINUTE) == 0 \
+						and d > 0 and d <= Perception.view_range(noah) and Perception.line_clear(here, noah):
+					npc["dir"] = Rules.dir_towards(here, noah)
+					_sign(npc, str(rule["sign"]), s)
+			"shun":
+				# Крестится и отходит: Ной ближе distance клеток — уйти от него на пару клеток дальше.
+				if d <= int(rule["distance"]) and (npc["goto"] as Array).is_empty():
+					var away: Vector2i = _away_from(here, noah, int(rule["distance"]) + 2)
+					if away != here:
+						npc["goto"] = [away.x, away.y, s + 3 * Clock.STEPS_PER_MINUTE]
+						_sign(npc, str(rule["sign"]), s)
+
+
+## Клетка в стороне от Ноя на n клеток дальше (последняя проходимая по прямой от него).
+func _away_from(here: Vector2i, noah: Vector2i, n: int) -> Vector2i:
+	var v: Vector2i = here - noah
+	var step_dir: Vector2i = Vector2i(signi(v.x), signi(v.y))
+	if step_dir == Vector2i.ZERO:
+		step_dir = Vector2i(1, 0)
+	var best: Vector2i = here
+	for i: int in range(1, n + 1):
+		var c: Vector2i = here + step_dir * i
+		if not World.is_walkable(c):
+			break
+		best = c
+	return best
+
+
+## Видимая примета над человеком (только показ; в мире — чтобы показ был детерминирован).
+func _sign(npc: Dictionary, text: String, s: int) -> void:
+	if text != "":
+		npc["sign"] = text
+		npc["sign_until"] = s + 2 * Clock.STEPS_PER_MINUTE
 
 
 func _steps_per_cell(npc: Dictionary) -> int:

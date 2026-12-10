@@ -285,6 +285,8 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"goto": goto,
 		"wounds": int(src.get("wounds", 0)),
 		"out": str(src.get("out", "")),
+		"sign": str(src.get("sign", "")),
+		"sign_until": int(src.get("sign_until", 0)),
 	}
 
 

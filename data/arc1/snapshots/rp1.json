@@ -9,7 +9,7 @@
 	"eavesdrop": false,
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "dbcbe8fcecf01af65f83d6354d5911e46cdd78ec4be5332db9685a0065a10b58",
+	"fingerprint": "00b02f3a9ee14c036d0dd303d04897fb2f69c8ee973154faad8178ade1230b7b",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -53,6 +53,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -78,6 +80,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -103,6 +107,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -128,6 +134,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -153,6 +161,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -178,6 +188,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,
@@ -203,6 +215,8 @@
 			"next_cell_step": 9120,
 			"out": "",
 			"path": [],
+			"sign": "",
+			"sign_until": 0,
 			"states": {
 				"alert": 0,
 				"awake": 1,

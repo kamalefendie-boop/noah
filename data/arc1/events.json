@@ -198,7 +198,7 @@
 			"id": "witch_pyre",
 			"label": "Ноя тащат на костёр",
 			"when": [
-				"count:witchcraft>=3"
+				"count:witchcraft>=4"
 			],
 			"then": [
 				"die:burned"
@@ -267,9 +267,79 @@
 		},
 		{
 			"id": "supper_portion",
-			"label": "Йон даёт Ною миску похлёбки",
+			"label": "Йон раздаёт ужин",
 			"then": [
 				"item_give:supper_bowl"
+			],
+			"if": [
+				"!count:witchcraft>=2"
+			],
+			"else": [
+				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "yon_refuses_food",
+			"label": "Йон не даёт колдуну есть",
+			"then": [],
+			"lines": [
+				{
+					"id": "yon_no_food",
+					"who": "yon",
+					"text": "Колдуну жрать не дам.|Пошёл вон от котла."
+				}
+			]
+		},
+		{
+			"id": "witch_whispers",
+			"label": "За спиной у Ноя шепчутся",
+			"when": [
+				"count:witchcraft>=1",
+				"near:laska,noah"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "laska_whisper",
+					"who": "laska",
+					"text": "…колдун он, говорю тебе…|…глаза у него нехорошие…"
+				}
+			]
+		},
+		{
+			"id": "witch_denounced",
+			"label": "Донос Хорсту: Ной колдун",
+			"when": [
+				"count:witchcraft>=3"
+			],
+			"then": [
+				"set:witch_summoned"
+			],
+			"lines": [
+				{
+					"id": "laska_denounce",
+					"who": "laska",
+					"text": "Хорст, мальчишка знает то, чего знать не может.|Колдун он."
+				}
+			]
+		},
+		{
+			"id": "witch_summons",
+			"label": "Ноя вызывают к Хорсту: последнее предупреждение",
+			"when": [
+				"flag:witch_summoned",
+				"!flag:witch_warned",
+				"near:yon,noah"
+			],
+			"then": [
+				"set:witch_warned"
+			],
+			"lines": [
+				{
+					"id": "yon_summons",
+					"who": "yon",
+					"text": "Хорст велел передать.|Ещё раз — и на костёр, понял?"
+				}
 			]
 		}
 	]
