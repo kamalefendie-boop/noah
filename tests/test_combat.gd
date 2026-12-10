@@ -57,9 +57,13 @@ func test_unarmored_target_always_hit() -> void:
 	assert_eq((WorldState.combat["knives"] as Array).size(), 1, "нож лежит на клетке цели")
 
 
+## У резчика лёгкая броня только спереди (крышка котла): в лицо нужен тайминг, в спину — нет.
 func test_light_armor_needs_timing() -> void:
 	_start()
-	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "у лёгкой брони зона есть всегда")
+	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "резчик спиной к Ною — крышка не закрывает, попадание всегда")
+	var u: Dictionary = _unit("g_cutter")
+	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell())
+	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — у лёгкой брони зона есть всегда")
 	World.submit("cthrow:g_cutter,body,miss")
 	World.step()
 	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "промах по таймингу — броня держит")
@@ -88,9 +92,10 @@ func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 	assert_eq(Head.deaths.size(), 0, "разведка сидит лицом в овраг и не видит Ноя")
 	while not Combat.is_noah_turn():
 		World.step()
-	World.submit("cthrow:g_cutter,body,miss")
+	# Пригвоздить резчика: без раны, но Ной выдал себя.
+	World.submit("cthrow:g_cutter,leg,auto")
 	World.step()
-	for i: int in range(40):
+	for i: int in range(400):
 		if not Combat.is_active() or Head.life != 3:
 			break
 		if Combat.is_noah_turn():

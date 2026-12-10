@@ -78,19 +78,28 @@ func test_busy_goblin_takes_two_wounds_from_behind() -> void:
 
 
 func test_goblin_guards_its_back_from_a_free_merc() -> void:
-	_fight([_goblin("g", [10, 18], 0), _merc("merc", [11, 18], 4)], Vector2i(8, 18), 0)
-	_do("cmove:9,18")
-	_do("cstab:g")
-	# Ход остальных напрямую: если удар убьёт Ноя, шаг мира откатил бы бой.
+	# Живучий гоблин, Ной бросил нож издалека: уйти из-под наёмника стоит удара вне очереди,
+	# но не жизни, — гоблин уходит туда, откуда видны оба.
+	_fight([_goblin("g", [10, 18], 0, {"wounds_max": 5}), _merc("merc", [11, 18], 4)], Vector2i(8, 18), 0)
+	_do("cthrow:g,body,auto")
+	assert_eq(int(_u("g")["wounds"]), 2, "бросок в спину — две раны")
 	Combat._run_others(WorldState.combat)
-	# Повернуться к Ною — открыть спину наёмнику, чей план на гоблина. Гоблин ищет место,
-	# откуда видны оба, и бьёт оттуда Ноя.
 	var me: Vector2i = _cell("g")
 	var dir: int = int(_u("g")["dir"])
 	assert_ne(me, Vector2i(10, 18), "сдвинулся")
 	assert_true(Perception.can_see_cell(me, dir, WorldState.noah_cell()), "видит Ноя")
 	assert_true(Perception.can_see_cell(me, dir, _cell("merc")), "и наёмника")
-	assert_gt(WorldState.noah_wounds, 0, "ударил Ноя с места, откуда видит обоих")
+	assert_gte(int(_u("g")["wounds"]), 3, "наёмник ударил вне очереди (и потом в свой ход)")
+
+
+func test_wounded_goblin_does_not_step_out_under_a_killing_blow() -> void:
+	# Ной вплотную сзади: уход — это удар наёмника и удар Ноя в спину. Гоблин держит фронт.
+	_fight([_goblin("g", [10, 18], 0, {"wounds_max": 5}), _merc("merc", [11, 18], 4)], Vector2i(8, 18), 0)
+	_do("cmove:9,18")
+	_do("cstab:g")
+	Combat._run_others(WorldState.combat)
+	assert_eq(_cell("g"), Vector2i(10, 18), "три раны осталось, а уход стоит трёх: наёмник и Ной в спину")
+	assert_eq(int(_u("g")["dir"]), 0, "и спиной к наёмнику не поворачивается")
 
 
 func test_goblin_holds_front_when_no_spot_covers_both() -> void:
