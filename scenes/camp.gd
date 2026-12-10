@@ -55,6 +55,7 @@ func _ready() -> void:
 	LoopManager.boot()
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
+	SessionLog.start()  # лог для теста на друзьях: user://session_logs/
 	World.ticked.connect(_on_ticked)
 	Timeline.fired.connect(func(_id: String, label: String) -> void: _log_line(label))
 	Perception.noise_made.connect(func(cell: Vector2i, r: int) -> void:
@@ -184,6 +185,7 @@ const REPLAY_STOPPED: Dictionary = {
 
 func _process(delta: float) -> void:
 	_hud.playing = _playing()
+	SessionLog.screen = _hud.screen_name()
 	if _view != null:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	if _view != null and _view.noah != null:
@@ -217,6 +219,7 @@ func _process(delta: float) -> void:
 	_update_wasd()
 	if _replay_was and not Replay.active:
 		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
+		SessionLog.replay("stop", {"reason": Replay.stopped_reason})
 	_replay_was = Replay.active
 	_update_player_view()
 	_update_look()
@@ -762,6 +765,7 @@ func _maybe_stop_replay(event: InputEvent) -> void:
 
 func _start_replay(rec: int, to_fight: bool = false) -> void:
 	if Replay.start(rec, to_fight):
+		SessionLog.replay("start", {"to_fight": to_fight})
 		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
 	else:
 		_show_toast("Повторить можно только сразу после возврата, пока Ной ничего не сделал")

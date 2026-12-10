@@ -228,8 +228,10 @@ static func answer(choice: String, s: int) -> void:
 	WorldState.catch_offer = {}
 	match choice:
 		"give":
+			SessionLog.promise(by, "given")
 			WorldState.take_item(wine_for(by))
 		"promise":
+			SessionLog.promise(by, "promised")
 			WorldState.set_npc_state(by, "debt", 1)
 			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
 			if _debt_thought != "":
@@ -322,6 +324,7 @@ static func pay(code: String) -> void:
 		return
 	WorldState.take_item(wine)
 	WorldState.set_npc_state(code, "debt", 0)
+	SessionLog.promise(code, "paid")
 	_settle(code)
 
 
@@ -344,6 +347,7 @@ static func on_step(s: int) -> void:
 		var until: int = int(n.get("debt_until", 0))
 		if until > 0 and s >= until:
 			n["debt_until"] = -1  # срок вышел: идёт взыскивать
+			SessionLog.promise(code, "broken")
 			until = -1
 		if until != -1 or not Perception.present(code):
 			continue

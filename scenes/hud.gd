@@ -256,6 +256,27 @@ func wants_pause() -> bool:
 			or arc_end_panel.visible
 
 
+## Где сейчас игрок — для лога сессии (SessionLog.screen).
+func screen_name() -> String:
+	if arc_end_panel.visible:
+		return "arc_end"
+	if overlay.visible:
+		return "overlay"
+	if skill_panel.visible:
+		return "cards"
+	if journal.visible:
+		return "journal"
+	if minigame.visible:
+		return "minigame"
+	if Catches.offer_open():
+		return "catch_offer"
+	if Dialogues.is_open():
+		return "dialogue"
+	if not WorldState.combat.is_empty():
+		return "combat"
+	return "world"
+
+
 func is_modal() -> bool:
 	return wants_pause() or dialogue.visible
 
@@ -449,6 +470,7 @@ func toggle_journal() -> void:
 
 ## Открыть журнал на странице: «Память» (факты и зацепки) или «Ной» (он сам).
 func show_journal_page(page: String) -> void:
+	SessionLog.journal(page)
 	journal.visible = true
 	_journal_memory.visible = page == "Память"
 	_journal_noah.visible = page == "Ной"

@@ -224,6 +224,7 @@ func _say(oid: String) -> void:
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
 	if d["node"] == HOW:
+		SessionLog.how_answer(who, oid, repeat_option())
 		_answer_how(oid, who)
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».

@@ -1,0 +1,451 @@
+extends Node
+## Лог для теста на друзьях («Летопись», раздел 17; очередь «Лог для теста на друзьях», «Лог: награды
+## и цена»). Игра сама пишет, что делал тестер, — без записи экрана и опросов; тестер присылает папку.
+##
+## Только запись в файлы: мир и голову лог не меняет, детерминизм не страдает. Включает сцена
+## лагеря (start); в тестах, снимках, пассивном прогоне и расчёте срыва лог молчит.
+##
+## Файлы (папка user://session_logs/; user://logs/ занята логом самого Godot):
+## - session_<дата>_<время>.jsonl — события этой сессии, по строке JSON на событие: t (секунды
+##   реального времени от начала сессии), kind, step (шаг мира), life (жизнь за игру), replay
+##   (идёт «Повторить путь»), дальше поля события;
+## - playthrough_<зерно>.json — итог прохождения, копится через все сессии (награды и цена,
+##   счётчики); переписывается целиком при каждой смерти и при выходе.
+
+const DIR: String = "user://session_logs/"
+## Бездействие: столько реального времени без клавиш и кнопок мыши.
+const IDLE_MS: int = 60000
+## Выход: что было за последнюю минуту.
+const LAST_MINUTE_MS: int = 60000
+## Быстрый ответ в знакомом узле разговора — считается пропуском знакомого.
+const QUICK_SAY_MS: int = 2000
+const SUMMARY_VERSION: int = 1
+
+var enabled: bool = false
+## Где сейчас игрок (ставит сцена каждый кадр): world, combat, dialogue, journal, cards, catch_offer,
+## arc_end, death.
+var screen: String = "world"
+var dir: String = DIR
+
+var _file: FileAccess
+var _session_path: String = ""
+var _t0: int = 0
+var _recent: Array[Dictionary] = []
+var _last_input_ms: int = 0
+var _idle_since: int = -1
+var _speed: int = 1
+var _life_ms: int = 0
+var _first_new_ms: int = -1
+var _life_rewards: Dictionary = {}
+var _node_ms: int = 0
+var _node_familiar: bool = false
+var _deaths_this_session: int = 0
+var _summary: Dictionary = {}
+
+
+# --- включение и выключение ----------------------------------------------------------
+
+## Начать сессию: новый файл событий, итог прохождения — из его файла (или новый).
+func start(log_dir: String = DIR) -> void:
+	if enabled:
+		return
+	dir = log_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp: String = Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
+	_session_path = dir + "session_%s.jsonl" % stamp
+	_file = FileAccess.open(_session_path, FileAccess.WRITE)
+	if _file == null:
+		return
+	enabled = true
+	_t0 = Time.get_ticks_msec()
+	_last_input_ms = _t0
+	_idle_since = -1
+	_recent = []
+	_speed = Clock.speed
+	_deaths_this_session = 0
+	_new_life()
+	_load_summary()
+	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
+	_connect()
+	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
+			"stage": str(Development.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
+			"playthrough": str(Head.playthrough_seed), "file": ProjectSettings.globalize_path(_session_path)})
+	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
+
+
+## Выключить (тесты): без записи выхода.
+func stop() -> void:
+	if not enabled:
+		return
+	_disconnect()
+	enabled = false
+	if _file != null:
+		_file.close()
+	_file = null
+
+
+func session_path() -> String:
+	return _session_path
+
+
+func summary() -> Dictionary:
+	return _summary
+
+
+func _quiet() -> bool:
+	return not enabled or SnapshotBuilder.building or Development.simulating
+
+
+# --- запись -------------------------------------------------------------------
+
+## Записать событие. Общие поля добавляются сами.
+func event(kind: String, data: Dictionary = {}) -> void:
+	if _quiet() or _file == null:
+		return
+	var now: int = Time.get_ticks_msec()
+	var line: Dictionary = {"t": snappedf(float(now - _t0) / 1000.0, 0.1), "kind": kind,
+			"step": WorldState.step, "life": Head.total_lives}
+	if Replay.active:
+		line["replay"] = true
+	line.merge(data)
+	_file.store_line(JSON.stringify(line))
+	_file.flush()
+	_recent.append({"ms": now, "kind": kind})
+	while not _recent.is_empty() and now - int(_recent[0]["ms"]) > LAST_MINUTE_MS:
+		_recent.pop_front()
+
+
+func _count(key: String, by: int = 1) -> void:
+	_summary[key] = int(_summary.get(key, 0)) + by
+
+
+func _count_in(key: String, sub: String, by: int = 1) -> void:
+	var d: Dictionary = _summary.get(key, {})
+	d[sub] = int(d.get(sub, 0)) + by
+	_summary[key] = d
+
+
+# --- итог прохождения -------------------------------------------------------------
+
+func _summary_path() -> String:
+	return dir + "playthrough_%s.json" % str(Head.playthrough_seed)
+
+
+func _load_summary() -> void:
+	var d: Dictionary = SaveFile.read(_summary_path())
+	if int(d.get("version", 0)) != SUMMARY_VERSION:
+		d = {"version": SUMMARY_VERSION, "playthrough": str(Head.playthrough_seed), "arc": Head.arc}
+	_summary = d
+
+
+func _write_summary() -> void:
+	if not enabled:
+		return
+	_summary["real_minutes"] = snappedf(float(_summary.get("real_ms_before", 0)) / 60000.0
+			+ float(Time.get_ticks_msec() - _t0) / 60000.0, 0.1)
+	_summary["deaths_total"] = Head.deaths.size()
+	_summary["stress_now"] = Head.stress
+	_summary["stage_now"] = str(Development.stage()["id"])
+	SaveFile.write(_summary_path(), _summary)
+
+
+# --- жизнь и награды -------------------------------------------------------------------
+
+func _new_life() -> void:
+	_life_ms = Time.get_ticks_msec()
+	_first_new_ms = -1
+	_life_rewards = {}
+
+
+## Награда этой жизни (ревью наград R7): факт, цепочка, фраза, карта, облегчение, новое в памяти боя.
+func reward(kind: String) -> void:
+	if _quiet():
+		return
+	if not _life_rewards.has(kind):
+		_life_rewards[kind] = true
+		event("reward", {"what": kind})
+
+
+# --- сигналы систем ------------------------------------------------------------------
+
+func _connect() -> void:
+	LoopManager.world_restored.connect(_on_restored)
+	LoopManager.arc_ended.connect(_on_arc_ended)
+	Knowledge.fact_learned.connect(_on_fact)
+	Knowledge.chain_found.connect(_on_chain)
+	Development.relieved_now.connect(_on_relief)
+	Actions.finished.connect(_on_action)
+	Dialogues.node_shown.connect(_on_node)
+	Dialogues.closed.connect(_on_dialogue_closed)
+	Dialogues.said.connect(_on_said)
+	Errands.auto_stopped.connect(_on_auto_stopped)
+	Perception.caught.connect(_on_caught)
+	Combat.combat_ended.connect(_on_combat_ended)
+
+
+func _disconnect() -> void:
+	for pair: Array in [[LoopManager.world_restored, _on_restored], [LoopManager.arc_ended, _on_arc_ended],
+			[Knowledge.fact_learned, _on_fact], [Knowledge.chain_found, _on_chain],
+			[Development.relieved_now, _on_relief], [Actions.finished, _on_action],
+			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
+			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
+			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended]]:
+		var sig: Signal = pair[0]
+		if sig.is_connected(pair[1]):
+			sig.disconnect(pair[1])
+
+
+func _on_restored(info: Dictionary) -> void:
+	var reason: String = str(info.get("reason", ""))
+	if reason == "death":
+		_on_death()
+	elif reason == "new_game":
+		_count_in("woke_at", str(info.get("point", "")))
+		event("new_game", {"point": info.get("point", "")})
+		_new_life()
+	elif reason != "load":
+		event("restart", {"reason": reason, "point": info.get("point", "")})
+		_new_life()
+
+
+func _on_death() -> void:
+	if Head.deaths.is_empty():
+		return
+	var d: Dictionary = Head.deaths[-1]
+	var now: int = Time.get_ticks_msec()
+	var cause: String = str(d["cause"])
+	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))
+	var crisis: int = Timeline.crisis_step
+	var in_crisis: bool = crisis >= 0 and int(d["step"]) >= crisis
+	var life_s: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
+	# Повтор знакомого: сколько реального времени жизнь шла до первого нового (всё — если нового не было).
+	var familiar_s: float = life_s if _first_new_ms < 0 else snappedf(float(_first_new_ms - _life_ms) / 1000.0, 0.1)
+	var rewards: Array = _life_rewards.keys()
+	rewards.sort()
+	_deaths_this_session += 1
+	_count("deaths")
+	if bool(d["new"]):
+		_count("new_deaths")
+	if bool(d["point"]):
+		_count("points")
+		_count_in("points_by_cause", cause)
+	_count("stress_from_deaths", cost)
+	if in_crisis:
+		_count("crisis_deaths")
+		_count("crisis_stress", cost)
+	_count("familiar_seconds", int(familiar_s))
+	_count_in("woke_at", str(d["to"]))
+	# Серия жизней без награды (цель — не больше двух).
+	if rewards.is_empty():
+		_count("lives_without_reward")
+		if int(_summary["lives_without_reward"]) > int(_summary.get("longest_without_reward", 0)):
+			_summary["longest_without_reward"] = _summary["lives_without_reward"]
+			_summary["longest_ended_at_death"] = Head.deaths.size()
+	else:
+		_summary["lives_without_reward"] = 0
+	event("death", {"cause": cause, "new": d["new"], "point": d["point"], "heavy": d["heavy"],
+			"stale": d["stale"], "fresh": d["fresh"], "further": d.get("further", false),
+			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
+			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
+			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size()})
+	_new_life()
+	_write_summary()
+
+
+func _on_arc_ended(outcome: String, _record: Dictionary) -> void:
+	_summary["outcome"] = outcome
+	event("arc_end", {"outcome": outcome, "deaths": Head.deaths.size()})
+	_write_summary()
+
+
+func _on_fact(id: String) -> void:
+	reward("fact")
+	event("fact", {"id": id})
+
+
+func _on_chain(_text: String) -> void:
+	reward("chain")
+
+
+func _on_relief(kind: String, amount: int) -> void:
+	reward("relief")
+	_count("relief_total", amount)
+	_count_in("relief_by_kind", kind, amount)
+	event("relief", {"what": kind, "amount": amount})
+
+
+func _on_action(id: String, _label: String) -> void:
+	_count_in("actions", id)
+	event("action", {"id": id})
+
+
+func _on_node(dialogue: String, node: String) -> void:
+	_node_ms = Time.get_ticks_msec()
+	_node_familiar = Dialogues.fresh_keys.is_empty()
+	if node == Dialogues.HOW:
+		_count("how_opened")
+		event("how_open", {"dialogue": dialogue, "has_prev": Dialogues.repeat_option() != ""})
+
+
+func _on_dialogue_closed() -> void:
+	event("dialogue_closed")
+
+
+func _on_said(dialogue: String, option: String) -> void:
+	var react: int = Time.get_ticks_msec() - _node_ms
+	var quick: bool = _node_familiar and react < QUICK_SAY_MS
+	_count("says")
+	if _node_familiar:
+		_count("familiar_says")
+	if quick:
+		_count("quick_familiar_says")
+	event("say", {"dialogue": dialogue, "option": option, "react_s": snappedf(float(react) / 1000.0, 0.1),
+			"familiar": _node_familiar})
+
+
+## «Откуда знаешь?»: ответ и повторён ли прошлый (зовёт Dialogues до ответа).
+func how_answer(who: String, option: String, prev: String) -> void:
+	if prev != "" and option == prev:
+		_count("how_repeated")
+	event("how_answer", {"who": who, "option": option, "prev": prev, "repeated": prev != "" and option == prev})
+
+
+func _on_auto_stopped(reason: String) -> void:
+	event("auto_stop", {"reason": reason})
+
+
+func _on_caught(who: String, what: String) -> void:
+	_count("caught")
+	event("caught", {"who": who, "what": what})
+
+
+func _on_combat_ended(outcome: String) -> void:
+	event("combat_end", {"outcome": outcome})
+
+
+# --- вызовы из систем (не сигналы) ------------------------------------------------------
+
+func cards_dealt(cause: String, cards: Array) -> void:
+	if _quiet() or cards.is_empty():
+		return
+	var list: Array = []
+	for c: Variant in cards:
+		var cd: Dictionary = c
+		list.append({"skill": cd["skill"], "closed": cd["closed"], "cracked": cd["blot"]})
+		_count_in("cards_offered", str(cd["skill"]))
+	event("cards", {"cause": cause, "cards": list})
+
+
+func card_taken(skill: String, blind: bool) -> void:
+	if _quiet():
+		return
+	reward("card")
+	_count_in("cards_taken", skill)
+	if blind:
+		_count("cards_taken_blind")
+	event("card_taken", {"skill": skill, "blind": blind})
+
+
+func combat_new(plan: String) -> void:
+	if _quiet():
+		return
+	reward("combat")
+
+
+func phrase(id: String) -> void:
+	if _quiet():
+		return
+	reward("phrase")
+	event("phrase", {"id": id})
+
+
+func promise(who: String, kind: String) -> void:
+	if _quiet():
+		return
+	_count_in("wine", kind)
+	event("wine_" + kind, {"who": who})
+
+
+func errand_mode(kind: String) -> void:
+	if _quiet():
+		return
+	_count(kind)
+	event(kind)
+
+
+func replay(what: String, data: Dictionary = {}) -> void:
+	if _quiet():
+		return
+	if what == "start":
+		_count("replays")
+	event("replay_" + what, data)
+
+
+func journal(page: String) -> void:
+	if _quiet():
+		return
+	_count("journal_opens")
+	event("journal", {"page": page})
+
+
+# --- кадр: бездействие, скорость, первое новое; выход -------------------------------------
+
+func _input(e: InputEvent) -> void:
+	if not enabled:
+		return
+	var pressed: bool = (e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo) \
+			or (e is InputEventMouseButton and (e as InputEventMouseButton).pressed)
+	if not pressed:
+		return
+	var now: int = Time.get_ticks_msec()
+	if _idle_since >= 0:
+		var secs: int = (now - _idle_since + IDLE_MS) / 1000
+		_count("idle_periods")
+		_count("idle_seconds", secs)
+		event("idle_end", {"seconds": secs, "screen": screen})
+		_idle_since = -1
+	_last_input_ms = now
+
+
+func _process(_delta: float) -> void:
+	if not enabled:
+		return
+	var now: int = Time.get_ticks_msec()
+	if _idle_since < 0 and now - _last_input_ms > IDLE_MS:
+		_idle_since = now
+		event("idle_start", {"screen": screen})
+	if Clock.speed != _speed:
+		event("speed", {"from": _speed, "to": Clock.speed, "auto": WorldState.auto_errand, "replay": Replay.active})
+		_speed = Clock.speed
+	if _first_new_ms < 0 and Head.saw_new_this_life():
+		_first_new_ms = now
+		event("first_new", {"after_s": snappedf(float(now - _life_ms) / 1000.0, 0.1)})
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and enabled:
+		exit()
+
+
+## Выход из игры: что было за минуту до него и на какой смерти.
+func exit() -> void:
+	if not enabled:
+		return
+	var now: int = Time.get_ticks_msec()
+	var last: Array = []
+	for r: Dictionary in _recent:
+		if now - int(r["ms"]) <= LAST_MINUTE_MS:
+			last.append({"ago_s": snappedf(float(now - int(r["ms"])) / 1000.0, 0.1), "kind": r["kind"]})
+	var since_death: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
+	event("exit", {"screen": screen, "deaths": Head.deaths.size(), "deaths_this_session": _deaths_this_session,
+			"since_return_s": since_death, "stress": Head.stress, "stage": str(Development.stage()["id"]),
+			"last_minute": last})
+	var exits: Array = _summary.get("exits", [])
+	exits.append({"deaths": Head.deaths.size(), "screen": screen, "since_return_s": since_death,
+			"stage": str(Development.stage()["id"])})
+	_summary["exits"] = exits
+	_write_summary()
+	_summary["real_ms_before"] = int(_summary.get("real_ms_before", 0)) + now - _t0
+	_t0 = now
+	SaveFile.write(_summary_path(), _summary)
+	stop()

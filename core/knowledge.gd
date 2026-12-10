@@ -278,6 +278,7 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	# Фраза сложилась целиком впервые — новое и для цены застоя.
 	if got.size() >= parts.size() and before < parts.size():
 		Head.note_new()
+		SessionLog.phrase(id)
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		learn(str(line["fact"]))
 	return heard

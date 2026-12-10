@@ -34,6 +34,7 @@ Outcomes="*res://core/outcomes.gd"
 Dialogues="*res://core/dialogues.gd"
 World="*res://core/world.gd"
 Clock="*res://core/clock.gd"
+SessionLog="*res://core/session_log.gd"
 
 [debug]
 

@@ -170,6 +170,7 @@ func can_auto() -> bool:
 
 func start_auto() -> void:
 	if can_auto():
+		SessionLog.errand_mode("auto_errand")
 		WorldState.auto_errand = true
 		WorldState.follow = ""
 		WorldState.hidden = false
@@ -184,6 +185,7 @@ func can_wait() -> bool:
 
 func start_wait(s: int) -> void:
 	if can_wait():
+		SessionLog.errand_mode("wait")
 		WorldState.wait_until = Clock.next_day_part_step(s)
 		WorldState.follow = ""
 

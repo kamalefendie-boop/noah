@@ -45,7 +45,7 @@
 ```
 res://core/            автозагрузки: rng, world_state, head, recorder, loop_manager,
                        knowledge, timeline, schedules, perception, errands, actions,
-                       combat, development, outcomes, dialogues, world, clock; классы без
+                       combat, development, outcomes, dialogues, world, clock, session_log; классы без
                        состояния: arc_data, rules, return_rules, save_file, snapshot_builder,
                        snapshots, variants, paths, body, catches, settings, replay, senses, thoughts
 res://data/arc1/       JSON с данными арки, snapshots/ — снимки точек возврата
@@ -398,4 +398,14 @@ docs/world-system.md   спецификация
 - **Подождать где угодно, без отрисовки:** ждать можно в любом месте (`Errands.can_wait` места не проверяет). Пока стоит `WorldState.wait_until`, `camp._skip_wait` прогоняет мир `SKIP_MS` (30 мс) за кадр с `World.skipping` — `World.silent()` (ожидание или перемотка повтора к бою): нет `ticked` и сохранения на шагах; кончилось — сохранение и вид заново. Время мира то же. Останавливают те же причины, что автопоручение. x20 больше нет.
 - **Память дара помнит реплики:** `user://gift_memory.json → heard` (ключи «диалог:узел:номер»; `Outcomes.gift_heard`, `note_heard`, кэш читается один раз). `Dialogues._show`: слышанная в прошлом прохождении реплика не свежая (серая) и после новой игры; пассивный прогон и расчёт срыва не пишут.
 - **WASD:** `Settings.wasd` (`user://settings.json`), F6 — вкл/выкл (по умолчанию выключено, клик по клетке работает всегда). Вне боя и окон `camp._update_wasd` шлёт `move:x,y` на соседнюю клетку по направлению от камеры (`camp.gd → wasd_step`: W — вверх по экрану, угол до 8 направлений), когда Ной вошёл в последний переход пути; Shift — бег. Слежка — встроенное `b:follow:<кто>`, как было.
+
+## Лог для теста на друзьях (11 декабря 2026)
+
+Очередь: «Лог для теста на друзьях», «Лог: награды и цена»; спецификация — раздел 17. Тест — `test_session_log`.
+
+- **`SessionLog`** (`core/session_log.gd`, автозагрузка последней): только пишет файлы, мир и голову не меняет. Включает `camp.gd` (`SessionLog.start()` после `LoopManager.boot()`); в тестах (`TestKit.reset` → `stop()`), снимках и расчёте срыва молчит.
+- **Файлы** — `user://session_logs/` (на Windows `%APPDATA%\Godot\app_userdata\Noah\session_logs`; `user://logs/` занята логом самого Godot): `session_<дата>_<время>.jsonl` — события сессии, строка JSON на событие (`t` — секунды реального времени, `kind`, `step`, `life`, `replay`); `playthrough_<зерно>.json` — итог прохождения через все сессии, переписывается при каждой смерти и при выходе.
+- **События:** `session_start`, `death` (причина, новая, очко, тяжёлая, повторная без нового, стоимость в стрессе, стадия, в кризисе — шаг не раньше `Timeline.crisis_step`, откуда и куда, `life_s`, `familiar_s` — реальное время до первого нового в жизни, награды жизни), `first_new`, `reward` (факт, цепочка, фраза, карта, облегчение, новое в памяти боя), `fact`, `phrase`, `cards` / `card_taken`, `relief`, `action`, `say` (время ответа, знакомый ли узел), `how_open` / `how_answer` (повторён ли прошлый ответ), `wine_promised` / `wine_given` / `wine_paid` / `wine_broken`, `wait`, `auto_errand`, `auto_stop`, `replay_start` / `replay_stop`, `journal`, `speed`, `idle_start` / `idle_end` (минута без клавиш и кнопок мыши; где был — `SessionLog.screen` из `Hud.screen_name()`), `caught`, `combat_end`, `arc_end`, `exit` (где был, на какой смерти, что было за минуту до выхода).
+- **Итог прохождения:** смерти, новые, очки и `points_by_cause`, стресс из смертей и из смертей в кризисе, `lives_without_reward` / `longest_without_reward` (цель — не больше двух) и `longest_ended_at_death`, `familiar_seconds`, карты предложенные / взятые / вслепую, облегчение всего и по видам, вино (обещано, отдано, оплачено, не оплачено), `woke_at` (точки возврата), действия по кодам, журнал, «Откуда знаешь?» (открыто, повторено), быстрые ответы в знакомых узлах (`quick_familiar_says`, меньше 2 секунд), повторы, ожидания, автопоручения, бездействие, выходы, реальные минуты.
+- **Крючки в системах:** `Knowledge.hear_line` (`phrase`), `Combat._remember` (`combat_new`), `Development.deal` / `choose_card`, `Dialogues._say` (`how_answer`), `Catches` (вино), `Errands.start_wait` / `start_auto`, `Hud.show_journal_page`, `camp` (повтор); остальное — сигналы систем.
 

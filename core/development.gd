@@ -311,6 +311,7 @@ func deal(cause: String) -> void:
 	for i: int in range(picks.size()):
 		Head.skill_deal.append({"skill": picks[i], "closed": closed.has(i), "blot": i == blot})
 	Head.dirty = true
+	SessionLog.cards_dealt(cause, Head.skill_deal)
 
 
 ## Взять карту номер i (закрытую — вслепую). Под кляксой не берётся. Возвращает код навыка или "".
@@ -322,6 +323,7 @@ func choose_card(i: int) -> String:
 	if bool(card["blot"]):
 		return ""
 	var sid: String = str(card["skill"])
+	SessionLog.card_taken(sid, bool(card["closed"]))
 	Head.skill_points -= 1
 	Head.skills[sid] = mini(MAX_RANK, Head.skill_rank(sid) + 1)
 	Head.skill_deal.clear()
