@@ -217,6 +217,12 @@ static func n_rule() -> int:
 	return int(d.get("n_rule", 3))
 
 
+## Во сколько раз каждый следующий по удалённости от смерти кандидат реже (1 — равные шансы).
+static func nearer_odds() -> int:
+	var d: Dictionary = load_json("return_points.json")
+	return maxi(1, int(d.get("nearer", 2)))
+
+
 ## Снимок точки возврата (копия, можно менять).
 static func snapshot(point_id: String) -> Dictionary:
 	var p: Dictionary = point(point_id)

@@ -19,6 +19,7 @@ static func reset(head_seed: int = 12345) -> void:
 	ArcData.use_arc(ArcData.first_arc_id())
 	Clock.reset()
 	Catches.interactive = false
+	Replay.reset()
 	Rng.reset()
 	World.reset()
 	Recorder.reset()

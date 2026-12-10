@@ -175,6 +175,7 @@ func step() -> void:
 	if WorldState.arc_outcome != "":
 		return  # арка закончена, мир стоит
 	var s: int = WorldState.step
+	Replay.feed(s)  # «Повторить путь»: записанные команды этого шага — как ввод игрока
 	var pending: Array[String] = queue.duplicate()
 	queue.clear()
 	for cmd: String in pending:
@@ -204,7 +205,9 @@ func step() -> void:
 	if WorldState.wait_until >= 0 and WorldState.step >= WorldState.wait_until:
 		Errands.stop_auto("waited")
 	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
-		Recorder.record_fingerprint(WorldState.step, WorldState.fingerprint())
+		var fp: String = WorldState.fingerprint()
+		Recorder.record_fingerprint(WorldState.step, fp)
+		Replay.check(WorldState.step, fp)
 		# Зацепки с условием по миру открываются, когда условие стало верным, а не когда
 		# игрок открыл журнал (пассивный прогон голову не трогает).
 		if not SnapshotBuilder.building and not Development.simulating:
@@ -302,7 +305,8 @@ func _apply(cmd: String, s: int) -> void:
 			else:
 				Combat.look(posmod(arg.to_int(), 8))
 		"action":
-			Actions.start(arg, s)
+			if not Actions.start(arg, s) and Replay.active:
+				Replay.unavailable()  # «Повторить путь»: записанное действие сейчас не сделать
 		"deduce":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:

@@ -9,6 +9,8 @@ signal command(cmd: String)
 signal arc_choice(choice: String)
 ## Короткое сообщение игроку (камп показывает его всплывающей строкой).
 signal notice(text: String)
+## «Повторить путь»: игрок выбрал жизнь в списке смертей (номер записи с текущей точки).
+signal replay_life(rec: int)
 
 const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
@@ -382,6 +384,8 @@ func _refresh_noah_page() -> void:
 		var crack: CrackOverlay = CrackOverlay.new()
 		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame.add_child(crack)
+	if Development.on_edge():
+		frame.add_child(edge_mark(Head.deaths.size()))
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
@@ -419,6 +423,7 @@ func _refresh_noah_page() -> void:
 	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
 	if Head.deaths.is_empty():
 		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4), 300.0))
+	var replayable: Array[int] = Replay.lives_here()
 	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
 		var d: Dictionary = Head.deaths[i]
 		var words: String = ArcData.death_words(str(d["cause"]))
@@ -443,7 +448,33 @@ func _refresh_noah_page() -> void:
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		thumb.modulate = INK_ON_DARK
 		line.add_child(thumb)
-		line.add_child(_serif("«%s»%s" % [words, " — " + tail if tail != "" else ""], 16, Color(0.78, 0.74, 0.66), 760.0))
+		# Цена смерти задним числом (раздел 16): повторная без нового — перечёркнута, тяжёлая — с кляксой.
+		var text: String = "«%s»%s" % [words, " — " + tail if tail != "" else ""]
+		if bool(d.get("stale", false)):
+			line.add_child(_serif_struck(text, 16, Color(0.6, 0.56, 0.5), 680.0))
+		else:
+			line.add_child(_serif(text, 16, Color(0.78, 0.74, 0.66), 680.0))
+		if bool(d.get("heavy", false)):
+			var blot: TextureRect = TextureRect.new()
+			blot.texture = blot_texture("round", i)
+			blot.custom_minimum_size = Vector2(30, 30)
+			blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			blot.modulate = Color(0.45, 0.08, 0.06, 0.9)
+			blot.tooltip_text = "тяжёлая"
+			line.add_child(blot)
+		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
+		var rec: int = int(d.get("rec", -1))
+		if str(d.get("arc", Head.arc)) == Head.arc and str(d["from"]) == Head.current_point and replayable.has(rec):
+			var b: Button = Button.new()
+			b.text = "повторить"
+			b.disabled = not Replay.can_start()
+			b.tooltip_text = "Проиграть эту жизнь до последнего решения" if not b.disabled \
+					else "Только сразу после возврата, пока Ной ничего не сделал"
+			b.pressed.connect(func() -> void:
+				journal.visible = false
+				replay_life.emit(rec))
+			line.add_child(b)
 		_noah_box.add_child(line)
 
 
@@ -535,8 +566,27 @@ func _take_card(i: int) -> void:
 	refresh()
 
 
+## Пометка на журнале после возврата (раздел 8, «Знание в мире»): увидел ли Ной новое с прошлой
+## смерти; нет — повторная смерть стоила вдвое. Только читает Head.
+static func return_mark() -> String:
+	if Head.deaths.is_empty():
+		return ""
+	var d: Dictionary = Head.deaths[Head.deaths.size() - 1]
+	if str(d.get("arc", Head.arc)) != Head.arc:
+		return ""
+	if bool(d.get("stale", false)):
+		return "Ничего нового с прошлой смерти — эта стоила вдвое."
+	if bool(d.get("fresh", true)):
+		return "С прошлой смерти я увидел новое."
+	return "С прошлой смерти — ничего нового."
+
+
 func _refresh_journal() -> void:
-	var t: String = "[b]Журнал «Память»[/b]\n\n[b]Зацепки[/b]\n"
+	var t: String = "[b]Журнал «Память»[/b]\n"
+	var mark: String = return_mark()
+	if mark != "":
+		t += "[i]%s[/i]\n" % mark
+	t += "\n[b]Зацепки[/b]\n"
 	var leads: Array[Dictionary] = Knowledge.open_leads()
 	if leads.is_empty():
 		t += "— нет —\n"
@@ -874,7 +924,8 @@ func next_throwable() -> void:
 
 ## Хватка: та же полоса. Центр — не схватили, полоса — слабо, мимо — крепко.
 func _maybe_grab_band() -> void:
-	if Combat.is_grab() and not minigame.visible and not playing:
+	# В повторе ответ на хватку уже записан (cgrab) — полосу не показывать, время не останавливать.
+	if Combat.is_grab() and not minigame.visible and not playing and not Replay.active:
 		_mg_grab = true
 		_show_band(Combat.grab_zone())
 
@@ -1017,6 +1068,36 @@ func _build_arc_end() -> void:
 	_arc_end_box.add_theme_constant_override("separation", 12)
 	center.add_child(_arc_end_box)
 	arc_end_panel.visible = false
+
+
+## Строка с засечками, перечёркнутая (повторная смерть без нового).
+func _serif_struck(text: String, size: int, color: Color, width: float) -> RichTextLabel:
+	var l: RichTextLabel = RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.custom_minimum_size = Vector2(width, 0)
+	l.add_theme_font_override("normal_font", _dialogue_font)
+	l.add_theme_font_size_override("normal_font_size", size)
+	l.add_theme_color_override("default_color", color)
+	l.text = "[s]%s[/s]" % text.replace("[", "[lb]")
+	return l
+
+
+## Знак на портрете Ноя: следующая смерть может довести до предела (раздел 16, «Последнее
+## предупреждение»). Брызги чернил цвета запёкшейся крови в углу портрета.
+static func edge_mark(n: int) -> TextureRect:
+	var t: TextureRect = TextureRect.new()
+	t.texture = blot_texture("spatter", n)
+	t.anchor_left = 0.5
+	t.anchor_top = 0.5
+	t.anchor_right = 1.0
+	t.anchor_bottom = 1.0
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.modulate = Color(0.5, 0.06, 0.05, 0.85)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
 
 
 func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Label:

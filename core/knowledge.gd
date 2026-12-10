@@ -147,12 +147,17 @@ func passive_facts_until(step: int) -> Array[String]:
 	return out
 
 
+## Последняя реплика, услышанная через hear_line, принесла Ною новое (часть, которой он не слышал).
+var last_heard_new: bool = false
+
+
 ## Подслушать реплику: близко — целиком, дальше — обрывок. Обрывки из разных жизней
 ## складываются в Head; когда собраны все части — факт узнан.
 func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	var parts: PackedStringArray = str(line["text"]).split("|")
 	var id: String = str(line["id"])
 	var got: Array = Head.fragments.get(id, [])
+	var before: int = got.size()
 	var heard: String = ""
 	if distance <= full_radius:
 		got = []
@@ -167,6 +172,11 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 		heard = "…%s…" % parts[idx].strip_edges()
 	Head.fragments[id] = got
 	Head.dirty = true
+	# Новое — часть, которой Ной ещё не слышал (останавливает автопоручение и ожидание).
+	last_heard_new = got.size() > before
+	# Фраза сложилась целиком впервые — новое и для цены застоя.
+	if got.size() >= parts.size() and before < parts.size():
+		Head.note_new()
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		learn(str(line["fact"]))
 	return heard

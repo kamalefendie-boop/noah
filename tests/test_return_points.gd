@@ -1,6 +1,6 @@
 extends GutTest
 ## Выбор точки возврата: только назад; жизни 2–4 — заданные точки с заменой на раннюю;
-## правило N; одинаковый выбор при одном зерне головы.
+## правило N; ближняя к смерти чаще; одинаковый выбор при одном зерне головы.
 
 var points: Array[Dictionary] = [
 	{"id": "a", "step": 100},
@@ -78,11 +78,22 @@ func test_same_seed_same_choices() -> void:
 		assert_eq(_choose(350, 8, "", 0, r1), _choose(350, 8, "", 0, r2))
 
 
-func test_equal_chances() -> void:
+func test_nearer_to_death_more_often() -> void:
+	var counts: Dictionary = {"a": 0, "b": 0, "c": 0}
+	var r: RandomNumberGenerator = _rng(5)
+	for i: int in range(3500):
+		var p: String = _choose(350, 9, "", 0, r)
+		counts[p] = int(counts[p]) + 1
+	assert_between(int(counts["c"]), 1850, 2150, "ближняя к смерти — 4 из 7")
+	assert_between(int(counts["b"]), 850, 1150, "средняя — 2 из 7")
+	assert_between(int(counts["a"]), 380, 620, "дальняя — 1 из 7")
+
+
+func test_nearer_one_is_equal_chances() -> void:
 	var counts: Dictionary = {"a": 0, "b": 0, "c": 0}
 	var r: RandomNumberGenerator = _rng(5)
 	for i: int in range(3000):
-		var p: String = _choose(350, 9, "", 0, r)
+		var p: String = ReturnRules.choose(points, 350, 9, set_points, 3, "", 0, r, 1)
 		counts[p] = int(counts[p]) + 1
 	for k: String in counts:
 		assert_between(int(counts[k]), 850, 1150, "точка %s" % k)

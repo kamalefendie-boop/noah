@@ -84,6 +84,22 @@ func load_arc(errors: Array[String]) -> void:
 
 # --- стресс ---------------------------------------------------------------
 
+## Цена смерти в стрессе (раздел 5, «Смерть», п. 5): +1, тяжёлая +2; повторная без нового — вдвое.
+static func death_cost(heavy: bool, stale: bool) -> int:
+	return (2 if heavy else 1) * (2 if stale else 1)
+
+
+## Последнее предупреждение (раздел 16): самая дорогая смерть — тяжёлая повторная без нового —
+## доведёт до предела (до срыва, а после срыва — до конца). Читает только Head.
+func on_edge() -> bool:
+	return Head.stress < limit and Head.stress + death_cost(true, true) >= limit
+
+
+## Мысль Ноя на краю (stress.json → last_warning: breakdown — до срыва, end — до конца).
+func edge_thought() -> String:
+	var w: Dictionary = ArcData.stress_data().get("last_warning", {})
+	return str(w.get("end" if Head.cracked else "breakdown", ""))
+
 func stage() -> Dictionary:
 	var cur: Dictionary = {"id": "normal", "label": "норма"}
 	for s: Variant in stages:

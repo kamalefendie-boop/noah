@@ -29,7 +29,7 @@ func test_loop_does_not_leak() -> void:
 	var rng_copy: RandomNumberGenerator = RandomNumberGenerator.new()
 	Rng.load_into(rng_copy, head_before["rng_head"])
 	var expected_point: String = ReturnRules.choose(ArcData.return_points(), death_step, 2,
-			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy)
+			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy, ArcData.nearer_odds())
 
 	TestKit.die("debug")
 
@@ -44,6 +44,7 @@ func test_loop_does_not_leak() -> void:
 	(expected["deaths"] as Array).append({
 		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
+		"heavy": false, "fresh": false, "stale": false, "rec": 0,
 	})
 	expected["stress"] = 1
 	expected["skill_points"] = 0  # новая причина, но ничего не узнал — без очка (тест 17)
@@ -53,7 +54,7 @@ func test_loop_does_not_leak() -> void:
 	expected["streak_point"] = from_point
 	expected["streak_count"] = 1
 	expected["facts_at_life_start"] = 0
-	(expected["recordings"] as Dictionary)[from_point] = expected_record
+	(expected["recordings"] as Dictionary)[from_point] = [expected_record]  # все жизни с точки
 	var verbs: Array = expected["verbs"]
 	for v: Variant in ArcData.verbs_data().get("by_life", {}).get("2", []):
 		if not verbs.has(v):

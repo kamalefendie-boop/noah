@@ -44,6 +44,7 @@ func boot() -> void:
 ## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
 ## копия памяти дара ложится в голову и внутри прохождения не меняется.
 func new_game(head_seed: int) -> void:
+	Replay.reset()
 	game_over = false
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
@@ -89,24 +90,29 @@ func has_pending_death() -> bool:
 func resolve_death() -> void:
 	var cause: String = _pending_death
 	_pending_death = ""
+	Replay.stop("diverged")  # в той жизни Ной дожил до последнего решения — значит, мир пошёл иначе
 	var from_point: String = Head.current_point
 	var cell: Vector2i = WorldState.noah_cell()
 
-	# Запись жизни — в голову, как запись для точки, с которой жизнь началась.
-	Head.recordings[from_point] = Recorder.to_dict()
+	# Запись жизни — в голову, к записям всех жизней с точки, с которой жизнь началась.
+	if not Head.recordings.has(from_point):
+		Head.recordings[from_point] = []
+	var recs: Array = Head.recordings[from_point]
+	recs.append(Recorder.to_dict())
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
 	# Очко — за новую причину, если с прошлой смерти в голове прибавился факт.
-	# Повторная причина без нового знания стоит вдвое: наказывается застой, а не поиск.
+	# Повторная причина стоит вдвое, только если с прошлой смерти не было ничего нового: ни факта,
+	# ни нового в памяти боя, ни сложенной фразы (Head.news). Наказывается застой, а не поиск.
 	var is_new: bool = not Head.has_died_of(cause)
 	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
+	var fresh: bool = Head.saw_new_this_life()
 	var gives_point: bool = is_new and learned_new_facts
 	if gives_point:
 		Head.skill_points += 1
-	var cost: int = 2 if ArcData.is_heavy_death(cause) else 1
-	if not is_new and not learned_new_facts:
-		cost *= 2
-	Head.stress += cost
+	var heavy: bool = ArcData.is_heavy_death(cause)
+	var stale: bool = not is_new and not fresh
+	Head.stress += Development.death_cost(heavy, stale)
 
 	if Head.streak_point == from_point:
 		Head.streak_count += 1
@@ -118,7 +124,8 @@ func resolve_death() -> void:
 	Head.total_lives += 1
 	Head.unlock_verbs()
 	var to_point: String = ReturnRules.choose(ArcData.return_points(), _death_step, Head.life,
-			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head)
+			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head,
+			ArcData.nearer_odds())
 	Head.deaths.append({
 		"cause": cause,
 		"step": _death_step,
@@ -129,9 +136,14 @@ func resolve_death() -> void:
 		"new": is_new,
 		"point": gives_point,
 		"arc": Head.arc,
+		"heavy": heavy,
+		"fresh": fresh,
+		"stale": stale,
+		"rec": recs.size() - 1,
 	})
 	Head.current_point = to_point
 	Head.facts_at_life_start = Head.facts.size()
+	Head.news_at_life_start = Head.news
 
 	# Мир — снимок точки возврата. Очередь ввода сбрасывается.
 	WorldState.restore(Snapshots.for_point(to_point))
@@ -149,7 +161,19 @@ func resolve_death() -> void:
 	if not (Head.cracked and Head.stress >= Development.limit):
 		save()
 	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
-			"learned": learned_new_facts, "point": to_point})
+			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
+
+
+## Начать жизнь заново с той же точки, пока Ной ещё ничего не сделал (для «Повторить путь»):
+## мир — снимок точки, запись жизни — с начала. Голова не трогается.
+func restart_life(reason: String) -> void:
+	WorldState.restore(Snapshots.for_point(Head.current_point))
+	World.clear_queue()
+	Recorder.start_life()
+	Knowledge.update_leads()
+	if booted:
+		save()
+	world_restored.emit({"reason": reason, "point": Head.current_point})
 
 
 ## Конец арки: исход закрепляется, мир дальше не шагает. Итог (эпилог по условиям, наследие)

@@ -548,5 +548,7 @@ func overhear(lines: Array) -> void:
 		if d > HEAR_FRAGMENT + bonus:
 			continue
 		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
-		Errands.stop_auto("heard")
+		# Автопоручение и ожидание встают только на новой реплике (раздел 10; уже слышанное — нет).
+		if Knowledge.last_heard_new:
+			Errands.stop_auto("heard")
 		overheard.emit(who, heard)

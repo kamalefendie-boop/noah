@@ -42,6 +42,8 @@ const ZONE_NARROW: float = 0.2
 const ZONE_SKILL_STEP: float = 0.1
 const ZONE_NIGHT: float = 0.1
 const ZONE_FAR: float = 0.05
+## Ключ реакции бойца в его памяти боя (не план: значком не показывается).
+const REACT_KEY: String = "!react"
 const ZONE_TREMOR: float = 0.05
 ## Точный бросок — центральная полоса такой доли от зоны.
 const PRECISE_SHARE: float = 0.3
@@ -516,6 +518,10 @@ func _begin_turn(c: Dictionary) -> void:
 		c["startled"] = false
 		c["acted"] = true
 		combat_log.emit("Ной никак не опомнится: действие потеряно")
+	# Ход боя, до которого Ной раньше не доживал, — новое для цены застоя.
+	if _records(c) and int(c["turn"]) > int(Head.combat_turns.get(str(c["id"]), 0)):
+		Head.combat_turns[str(c["id"])] = int(c["turn"])
+		Head.note_new()
 	_compute_shown(c)
 
 
@@ -592,6 +598,8 @@ func _remember(c: Dictionary, uid: String, plan: String) -> void:
 	if not units.has(uid):
 		units[uid] = {}
 	var plans: Dictionary = units[uid]
+	if int(plans.get(plan, 0)) == 0:
+		Head.note_new()  # план или реакция этого бойца — впервые: для цены застоя это новое
 	plans[plan] = int(plans.get(plan, 0)) + 1
 	Head.dirty = true
 
@@ -649,6 +657,7 @@ func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
 func _false_plan(cid: String, uid: String, real: String) -> String:
 	var others: Array = ((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).keys()
 	others.erase(real)
+	others.erase(REACT_KEY)
 	others.sort()
 	if not others.is_empty():
 		var key: String = "lie_pick:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, real]
@@ -1817,6 +1826,7 @@ func _react(c: Dictionary, a: String, t: String, why: String) -> void:
 			var kind: String = _weapon_kind(c, a)
 			Head.reactions_seen[kind] = int(Head.reactions_seen.get(kind, 0)) + 1
 			Head.dirty = true
+			_remember(c, a, REACT_KEY)  # реакция этого бойца — в его память (новое — один раз)
 	combat_log.emit("%s %s: %s" % [_name(c, a), why, _name(c, t)])
 	if a == NOAH:
 		_noah_hit(c, t)

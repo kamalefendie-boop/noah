@@ -4,9 +4,18 @@ extends Node
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []
 var facts_at_life_start: int = 0
-## Смерти: {cause, step, x, y, from, to, new, point, arc}. point — смерть дала очко навыка. from — точка, с которой началась жизнь,
-## to — точка, в которую Ной вернулся.
+## Смерти: {cause, step, x, y, from, to, new, point, arc, heavy, fresh, stale, rec}. point — смерть дала очко
+## навыка. from — точка, с которой началась жизнь, to — точка, в которую Ной вернулся. heavy — тяжёлая
+## причина; fresh — с прошлой смерти Ной увидел новое (факт или news); stale — повторная без нового,
+## стоила вдвое; rec — номер записи этой жизни в recordings[from] (-1 — записи нет).
 var deaths: Array[Dictionary] = []
+## Новое, кроме фактов (раздел 5, «Смерть», п. 5): сколько раз Ной видел то, чего раньше не видел, —
+## план или реакцию бойца, ход боя, до которого не доживал, фразу, сложенную из обрывков
+## (цепочки журнала — когда появятся). news_at_life_start — сколько было в начале жизни.
+var news: int = 0
+var news_at_life_start: int = 0
+## Дальше какого хода Ной доживал в каждом бою: код боя -> номер хода.
+var combat_turns: Dictionary = {}
 var stress: int = 0
 ## Что уже сняло стресс в этой арке («fact:код», «event:код»): каждое — один раз за арку.
 var relieved: Array[String] = []
@@ -27,7 +36,8 @@ var current_point: String = ""
 ## Сколько раз подряд Ной умер после одной и той же точки (для правила N).
 var streak_point: String = ""
 var streak_count: int = 0
-## Запись ввода последней жизни для каждой точки возврата: код точки -> запись Recorder.
+## Записи ввода всех жизней с каждой точки возврата: код точки -> [запись Recorder, ...] по порядку
+## («Повторить путь», раздел 5).
 var recordings: Dictionary = {}
 ## Открытые глаголы (раздел 14) и навыки: код -> ступень (1–3).
 var verbs: Array[String] = []
@@ -80,6 +90,9 @@ func reset() -> void:
 func new_game(head_seed: int, first_point: String) -> void:
 	facts.clear()
 	facts_at_life_start = 0
+	news = 0
+	news_at_life_start = 0
+	combat_turns = {}
 	deaths.clear()
 	stress = 0
 	relieved.clear()
@@ -121,6 +134,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 func archive_arc(relief: int) -> void:
 	facts.clear()
 	facts_at_life_start = 0
+	news_at_life_start = news
+	combat_turns = {}
 	lead_order = {}
 	fragments = {}
 	corrupted = {}
@@ -136,6 +151,22 @@ func archive_arc(relief: int) -> void:
 	stress = maxi(0, stress - relief)
 	current_point = ""
 	dirty = true
+
+
+## Ной увидел новое (не факт): план или реакцию бойца, новый ход боя, сложенную фразу.
+func note_new() -> void:
+	news += 1
+	dirty = true
+
+
+## С начала жизни (с прошлой смерти) в голове прибавилось новое: факт или news.
+func saw_new_this_life() -> bool:
+	return facts.size() > facts_at_life_start or news > news_at_life_start
+
+
+## Записи жизней с этой точки.
+func records_for(point: String) -> Array:
+	return recordings.get(point, [])
 
 
 func has_died_of(cause: String) -> bool:
@@ -179,6 +210,9 @@ func to_dict() -> Dictionary:
 	return {
 		"facts": facts_out,
 		"facts_at_life_start": facts_at_life_start,
+		"news": news,
+		"news_at_life_start": news_at_life_start,
+		"combat_turns": combat_turns.duplicate(true),
 		"deaths": deaths_out,
 		"stress": stress,
 		"relieved": _plain(relieved),
@@ -219,6 +253,12 @@ func from_dict(d: Dictionary) -> void:
 	for f: Variant in d.get("facts", []):
 		facts.append(str(f))
 	facts_at_life_start = int(d.get("facts_at_life_start", 0))
+	news = int(d.get("news", 0))
+	news_at_life_start = int(d.get("news_at_life_start", news))
+	combat_turns = {}
+	var src_ct: Dictionary = d.get("combat_turns", {})
+	for key: Variant in src_ct:
+		combat_turns[str(key)] = int(src_ct[key])
 	deaths.clear()
 	for e: Variant in d.get("deaths", []):
 		var src: Dictionary = e
@@ -232,6 +272,10 @@ func from_dict(d: Dictionary) -> void:
 			"new": bool(src["new"]),
 			"point": bool(src.get("point", false)),
 			"arc": str(src.get("arc", "")),
+			"heavy": bool(src.get("heavy", false)),
+			"fresh": bool(src.get("fresh", true)),
+			"stale": bool(src.get("stale", false)),
+			"rec": int(src.get("rec", -1)),
 		})
 	stress = int(d.get("stress", 0))
 	relieved.clear()
@@ -257,7 +301,12 @@ func from_dict(d: Dictionary) -> void:
 	recordings = {}
 	var src_rec: Dictionary = d.get("recordings", {})
 	for key: Variant in src_rec:
-		recordings[str(key)] = Recorder.normalize(src_rec[key])
+		# Старый формат — одна запись на точку.
+		var list: Array = src_rec[key] if src_rec[key] is Array else [src_rec[key]]
+		var recs: Array = []
+		for r: Variant in list:
+			recs.append(Recorder.normalize(r))
+		recordings[str(key)] = recs
 	verbs.clear()
 	for v: Variant in d.get("verbs", []):
 		verbs.append(str(v))

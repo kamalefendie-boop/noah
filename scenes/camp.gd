@@ -43,6 +43,7 @@ func _ready() -> void:
 	_hud.command.connect(_submit)
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
+	_hud.replay_life.connect(_start_replay)
 	LoopManager.boot()
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
@@ -81,6 +82,16 @@ func _exit_tree() -> void:
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
+var _edge_mark: TextureRect
+var _replay_hint: Label
+## Повтор шёл в прошлом кадре (кончился — строка, почему).
+var _replay_was: bool = false
+const REPLAY_STOPPED: Dictionary = {
+	"end": "Повтор дошёл до последнего решения — дальше сам",
+	"diverged": "Мир пошёл иначе, чем в той жизни — дальше сам",
+	"unavailable": "Того, что было в той жизни, сейчас не сделать — дальше сам",
+	"player": "Дальше сам",
+}
 
 
 func _process(delta: float) -> void:
@@ -93,7 +104,7 @@ func _process(delta: float) -> void:
 	Clock.paused = _hud.wants_pause()
 	# Автопоручение идёт на x5, ожидание — на x20 (раздел 10); кончилось — обратно, если
 	# скорость ставило оно.
-	var auto_rate: int = 20 if WorldState.wait_until >= 0 else (5 if WorldState.auto_errand else 0)
+	var auto_rate: int = 20 if WorldState.wait_until >= 0 else (5 if WorldState.auto_errand or Replay.active else 0)
 	if auto_rate > 0 and Clock.speed != auto_rate:
 		Clock.speed = auto_rate
 		_auto_speed = true
@@ -112,6 +123,9 @@ func _process(delta: float) -> void:
 		_subtitle_left -= delta
 		if _subtitle_left <= 0.0:
 			_subtitle.text = ""
+	if _replay_was and not Replay.active:
+		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
+	_replay_was = Replay.active
 	_update_player_view()
 	_update_look()
 
@@ -122,6 +136,7 @@ func _playing() -> bool:
 
 
 func _submit(cmd: String) -> void:
+	Replay.stop("player")  # игрок что-то сделал сам — повтор кончился
 	World.submit(cmd)
 	# В ходе боя, в разговоре и при поимке с откупом время стоит — применить команду сразу.
 	if Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open():
@@ -215,6 +230,19 @@ func _setup_labels() -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
 			_hud.show_journal_page("Ной"))
 	layer.add_child(_noah_face)
+	# Последнее предупреждение: знак на портрете, пока следующая смерть может довести до предела.
+	_edge_mark = Hud.edge_mark(0)
+	_edge_mark.visible = false
+	_noah_face.add_child(_edge_mark)
+	# «Повторить путь» сразу после возврата: подсказка, пока Ной ничего не сделал.
+	_replay_hint = _make_label(15)
+	_replay_hint.anchor_top = 1.0
+	_replay_hint.anchor_bottom = 1.0
+	_replay_hint.offset_left = 132.0
+	_replay_hint.offset_top = -40.0
+	_replay_hint.text = "R — повторить прошлую жизнь отсюда"
+	_replay_hint.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
+	layer.add_child(_replay_hint)
 	_subtitle = _make_label(19)
 	_subtitle.anchor_left = 0.15
 	_subtitle.anchor_right = 0.85
@@ -257,11 +285,14 @@ func _on_world_restored(info: Dictionary) -> void:
 			var label: String = ArcData.death_label(cause)
 			var novelty: String = "новая смерть"
 			if not bool(info.get("new", false)):
-				novelty = "повтор" if bool(info.get("learned", false)) else "повтор без нового — вдвое"
+				novelty = "повтор без нового — вдвое" if bool(info.get("stale", false)) else "повтор"
 			elif not bool(info.get("gave_point", false)):
 				novelty = "новая, но ничего не узнал — без очка"
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
 			_hud.splash_death(Head.deaths.size())
+			# Последнее предупреждение: следующая смерть может довести до предела — мысль Ноя.
+			if Development.on_edge() and Development.edge_thought() != "":
+				_show_subtitle("«%s»" % Development.edge_thought())
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":
@@ -329,6 +360,8 @@ func _update_player_view() -> void:
 	_sun.tooltip_text = _time_words()
 	var tex: Texture2D = Hud.portrait_texture("noah", str(Development.stage()["id"]))
 	_noah_face.texture = tex
+	_edge_mark.visible = Development.on_edge()
+	_replay_hint.visible = Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal()
 
 
 ## «второй день, к вечеру» — время словами, без часов.
@@ -372,6 +405,7 @@ func _hud_text() -> String:
 # --- ввод -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	_maybe_stop_replay(event)
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
 		if not mb.pressed:
@@ -423,6 +457,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Z:
 				if not _hud.is_modal() and Errands.can_wait():
 					_submit("wait")
+			KEY_R:
+				# «Повторить путь»: последняя жизнь с этой точки (остальные — в списке смертей, J → «Ной»).
+				if not _hud.is_modal():
+					var lives: Array[int] = Replay.lives_here()
+					if not lives.is_empty():
+						_start_replay(lives[0])
 			KEY_F:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
 				if Combat.is_noah_turn() and not _playing():
@@ -453,6 +493,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F12:
 				if Hud.debug:
 					LoopManager.new_game_fresh_seed()
+
+
+## Любое действие игрока во время повтора (клик, клавиша хода) — дальше он сам.
+## Журнал, отладка, скорость, приближение повтор не прерывают.
+func _maybe_stop_replay(event: InputEvent) -> void:
+	if not Replay.active:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT):
+			Replay.stop("player")
+	elif event is InputEventKey:
+		var key: InputEventKey = event
+		if key.pressed and not key.echo and not [KEY_J, KEY_F3, KEY_F7, KEY_F8, KEY_R].has(key.keycode):
+			Replay.stop("player")
+
+
+func _start_replay(rec: int) -> void:
+	if Replay.start(rec):
+		_show_toast("Повтор прошлой жизни… (клик или клавиша — дальше сам)")
+	else:
+		_show_toast("Повторить можно только сразу после возврата, пока Ной ничего не сделал")
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:
@@ -489,7 +551,7 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 ## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только
 ## в ход Ноя и только головой (не дальше Combat.HEAD_TURN от тела); всем телом — клавиша F.
 func _update_look() -> void:
-	if _hud.is_modal() or _view == null:
+	if _hud.is_modal() or _view == null or Replay.active:
 		return
 	var fighting: bool = not WorldState.combat.is_empty()
 	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):

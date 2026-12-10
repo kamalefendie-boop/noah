@@ -197,17 +197,17 @@ func _builtin() -> Array[Dictionary]:
 
 # --- выполнение -----------------------------------------------------------
 
-## Команда action:<код>. Недоступное сейчас действие ничего не делает.
-func start(id: String, s: int) -> void:
+## Команда action:<код>. Недоступное сейчас действие ничего не делает (вернёт false).
+func start(id: String, s: int) -> bool:
 	var ok: bool = false
 	for b: Dictionary in available_all():
 		if b["id"] == id:
 			ok = true
 	if not ok:
-		return
+		return false
 	if id.begins_with("b:"):
 		_builtin_do(id.substr(2))
-		return
+		return true
 	var a: Dictionary = actions[id]
 	WorldState.path.clear()
 	WorldState.follow = ""
@@ -218,9 +218,10 @@ func start(id: String, s: int) -> void:
 	Perception.make_noise(WorldState.noah_cell(), noise, false, true)
 	if int(a["duration"]) == 0:
 		_finish(id)
-		return
+		return true
 	WorldState.busy_action = id
 	WorldState.busy_until = s + int(a["duration"])
+	return true
 
 
 func _builtin_do(what: String) -> void:
