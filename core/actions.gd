@@ -190,7 +190,7 @@ func start(id: String, s: int) -> void:
 	var noise: int = int(a["noise"])
 	if a["verb"] == "steal" and Head.skill_rank("sleight") >= 1:
 		noise = 0  # ловкость рук: кража без звука
-	Perception.make_noise(WorldState.noah_cell(), noise)
+	Perception.make_noise(WorldState.noah_cell(), noise, false, true)
 	if int(a["duration"]) == 0:
 		_finish(id)
 		return
@@ -224,7 +224,7 @@ func _builtin_do(what: String) -> void:
 					break
 				target = nxt
 			WorldState.ground.append([target.x, target.y, "stone"])
-			Perception.make_noise(target, STONE_NOISE, true)
+			Perception.make_noise(target, STONE_NOISE, true, true)
 		"pick":
 			for i: int in range(WorldState.ground.size()):
 				var e: Array = WorldState.ground[i]

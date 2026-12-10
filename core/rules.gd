@@ -441,6 +441,15 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такого боя «%s» в combats/" % [at, arg])
 				return {}
 			return {"k": "start_combat", "id": arg}
+		"noise":
+			# noise:кто,радиус — шум у человека (крик, звон, драка): люди оборачиваются,
+			# «Пуганый» Ной роняет вещь, если рядом.
+			var np: PackedStringArray = arg.split(",")
+			if np.size() != 2 or not np[1].is_valid_int() or not _known(np[0], "persons", at, "человека", errors):
+				if np.size() != 2 or not np[1].is_valid_int():
+					errors.append("%s — нужно «noise:кто,радиус»" % at)
+				return {}
+			return {"k": "noise", "who": np[0], "radius": np[1].to_int()}
 		"start_brawl":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() != 2 or not _known(p[0], "persons", at, "человека", errors) or not _known(p[1], "persons", at, "человека", errors):
@@ -684,6 +693,8 @@ static func apply_one(e: Dictionary) -> void:
 			WorldState.objects[e["name"]] = e["value"]
 		"start_combat":
 			Combat.start(str(e["id"]))
+		"noise":
+			Perception.make_noise(WorldState.person_cell(str(e["who"])), int(e["radius"]))
 		"start_brawl":
 			Combat.brawl(str(e["a"]), str(e["b"]))
 		"event":

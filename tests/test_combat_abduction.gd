@@ -139,3 +139,39 @@ func test_nameless_humans_always_hide_behind_noah() -> void:
 	_fight([_human("merc", [10, 18], 0), _goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
 	assert_true((_u("merc")["traits"] as Array).has("meat_shield"), "безымянный наёмник — всегда")
 	assert_false((_u("g")["traits"] as Array).has("meat_shield"), "гоблины — нет")
+
+
+# --- значки союзников и хватка планом -----------------------------------------
+
+func test_grab_is_planned_when_noah_is_already_next_to_him() -> void:
+	var c: Dictionary = _fight([_human("m", [10, 18], 0, {"wounds": 2}), _goblin("x", [11, 18], 4)],
+			Vector2i(9, 18), 0)
+	_u("m")["seen"] = {"x": [11, 18]}
+	_u("x")["seen"] = {"m": [10, 18]}
+	Combat._begin_turn(c)
+	assert_eq(Combat.intent("x"), "strike:m")
+	assert_eq(Combat.intent("m"), "grab:noah", "Ной рядом уже в начале хода — план «схватит Ноя»")
+
+
+func test_planned_grab_falls_back_when_noah_steps_away() -> void:
+	var c: Dictionary = _fight([_human("m", [10, 18], 0, {"wounds": 2}), _goblin("x", [11, 18], 4)],
+			Vector2i(9, 18), 0)
+	_u("m")["seen"] = {"x": [11, 18]}
+	_u("x")["seen"] = {"m": [10, 18]}
+	Combat._begin_turn(c)
+	WorldState.noah_x = 7
+	Combat._act(c, "m")
+	assert_eq(str(c["phase"]), "noah", "хватать некого — показ не встаёт")
+	assert_gt(int(_u("x")["wounds"]), 0, "бьёт того, кто метит в него")
+
+
+func test_ally_icons_show_only_plans_with_noah_unless_hovered() -> void:
+	var c: Dictionary = _fight([_human("a", [10, 18], 0), _human("b", [10, 20], 0), _goblin("g", [14, 18], 4)],
+			Vector2i(9, 18), 0)
+	c["shown"] = {"a": "strike:g", "b": "guard:g", "g": "strike:noah"}
+	assert_eq(Combat.icon("a", false), "", "обычный план союзника — только при наведении")
+	assert_ne(Combat.icon("a", true), "")
+	assert_string_contains(Combat.icon("b", false), "прикроет Ноя")
+	assert_ne(Combat.icon("g", false), "", "враг — всегда")
+	c["shown"]["a"] = "grab:noah"
+	assert_string_contains(Combat.icon("a", false), "схватит Ноя")

@@ -55,6 +55,7 @@ func _ready() -> void:
 		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
+	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
@@ -73,6 +74,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_hud.playing = _playing()
+	if _view != null and not WorldState.combat.is_empty():
+		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))

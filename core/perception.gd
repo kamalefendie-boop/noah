@@ -4,6 +4,8 @@ extends Node
 
 ## Для интерфейса: волны звука, подслушанные реплики, поимки.
 signal noise_made(cell: Vector2i, radius: int)
+## «Пуганый»: Ной вздрогнул от шума и уронил вещь (для интерфейса).
+signal startled(item: String)
 signal overheard(who: String, text: String)
 signal caught(who: String, what: String)
 
@@ -20,6 +22,10 @@ const HEAR_BONUS_EAVESDROP: int = 3
 ## Шум шагов Ноя: бег и ходьба (кто крадётся — без шума).
 const NOISE_RUN: int = 7
 const NOISE_WALK: int = 3
+## «Пуганый»: громкий шум (радиус не меньше LOUD) не дальше JUMPY_NEAR клеток от Ноя —
+## Ной вздрагивает и роняет то, что держит в руках. Свой шум его не пугает.
+const LOUD: int = 5
+const JUMPY_NEAR: int = 3
 const ALERT_MINUTES: int = 10
 const CATCH_COOLDOWN_MINUTES: int = 30
 const INVESTIGATE_MINUTES: int = 5
@@ -150,11 +156,17 @@ func can_hear(listener: String, cell: Vector2i, radius: int) -> bool:
 # --- шум ------------------------------------------------------------------
 
 ## Шум в этом шаге. distract — отвлекающий (люди идут проверить).
-func make_noise(cell: Vector2i, radius: int, distract: bool = false) -> void:
+func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
 	if radius <= 0:
 		return
 	_noises.append([cell.x, cell.y, radius, distract])
 	noise_made.emit(cell, radius)
+	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
+			and Development.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
+		var it: String = str(WorldState.items["hands"])
+		WorldState.items["hands"] = ""
+		WorldState.ground.append([WorldState.noah_x, WorldState.noah_y, it])
+		startled.emit(it)
 
 
 # --- доступ зон -----------------------------------------------------------
@@ -199,7 +211,7 @@ func on_step(s: int) -> void:
 	if not WorldState.path.is_empty() and not WorldState.sneak and s == WorldState.move_started_step:
 		# Навык «скрытность»: каждая ступень — шаги тише на клетку.
 		var loud: int = NOISE_RUN if WorldState.gait == "run" else NOISE_WALK
-		make_noise(WorldState.noah_cell(), maxi(0, loud - Head.skill_rank("stealth")))
+		make_noise(WorldState.noah_cell(), maxi(0, loud - Head.skill_rank("stealth")), false, true)
 	_react_to_noises(s)
 	_noises.clear()
 	for code: String in ArcData.npc_codes():

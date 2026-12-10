@@ -191,6 +191,11 @@ func next_technique(sid: String) -> String:
 # --- шрамы смерти ---------------------------------------------------------
 
 ## Шрамы стадий, до которых Ной уже дошёл: {id, name, plus, minus} по порядку получения.
+## Шрам смерти уже получен (механика шрамов читает это; «Пуганый» — jumpy).
+func has_scar(id: String) -> bool:
+	return Head.scars.has(id)
+
+
 func scar_list() -> Array[Dictionary]:
 	var by_id: Dictionary = {}
 	for s: Variant in stages:

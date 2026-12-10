@@ -44,6 +44,8 @@ var _play_i: int = 0
 var _play_left: float = 0.0
 var _show_pos: Dictionary = {}
 var _show_dir: Dictionary = {}
+## Клетка под курсором (ставит лагерь): планы союзников видны при наведении.
+var hover_cell: Vector2i = Vector2i(-99, -99)
 
 
 static func cell_center(cell: Vector2i) -> Vector3:
@@ -230,9 +232,11 @@ func _update_units() -> void:
 		node.position = cell_center(at)
 		var f: Vector2i = WorldState.DIRS[dir]
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
-		node.visible = (str(u["out"]) == "" or is_playing()) and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
-		var shown: Dictionary = WorldState.combat.get("shown", {})
-		var intent: String = Combat.intent_label(str(shown.get(uid, ""))) if shown.has(uid) else ""
+		if is_playing():
+			node.visible = Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+		else:
+			node.visible = str(u["out"]) == "" and Combat.noah_sees(str(uid))
+		var intent: String = Combat.icon(str(uid), at == hover_cell)
 		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d%s" % [u["name"], int(u["wounds"]), int(u["wounds_max"]),
 				"\n" + intent if intent != "" else ""]
 
@@ -538,3 +542,7 @@ func _update_people() -> void:
 		else:
 			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
 			label.text = ", ".join(marks)
+		# В бою над своими — значок намерения (с Ноем — всегда, остальное — при наведении).
+		var icon: String = Combat.icon(str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)
+		if icon != "":
+			label.text = icon if label.text == "" else "%s\n%s" % [label.text, icon]

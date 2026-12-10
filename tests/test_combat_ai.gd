@@ -205,7 +205,7 @@ func test_idle_merc_protects_noah() -> void:
 	_replan()
 	assert_eq(Combat.intent("g"), "strike:noah")
 	assert_eq(Combat.intent("g3"), "wait")
-	assert_eq(Combat.intent("merc"), "strike:g", "ему ничего не грозит — бьёт того, кто целится в Ноя, а не самого опасного")
+	assert_eq(Combat.intent("merc"), "guard:g", "ему ничего не грозит — прикрывает Ноя от того, кто в него целится, а не бьёт самого опасного")
 
 
 func test_blocked_path_strike_the_blocker() -> void:
@@ -306,10 +306,10 @@ func test_debt_or_no_one_else_makes_them_guard_noah() -> void:
 	assert_eq(Combat.intent("sivy"), "strike:g3", "без долга он бьёт свою угрозу")
 	WorldState.set_npc_state("sivy", "debt", 1)
 	_replan()
-	assert_eq(Combat.intent("sivy"), "strike:g", "долг — встаёт за Ноя")
+	assert_eq(Combat.intent("sivy"), "guard:g", "долг — встаёт за Ноя")
 	WorldState.set_npc_state("sivy", "debt", 0)
 	assert_false(Combat._alone_with_noah(WorldState.combat, "sivy"))
 	_u("other")["out"] = "fled"
 	assert_true(Combat._alone_with_noah(WorldState.combat, "sivy"), "из своих в бою больше никого")
 	_replan()
-	assert_eq(Combat.intent("sivy"), "strike:g", "защищать больше некого — встаёт за Ноя")
+	assert_eq(Combat.intent("sivy"), "guard:g", "защищать больше некого — встаёт за Ноя")

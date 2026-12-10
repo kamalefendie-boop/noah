@@ -60,6 +60,9 @@ const SMOKE_TURNS: int = 2
 const GRAB_ZONE: float = 0.35
 const GRAB_PANIC: float = 0.15
 const GRAB_SURE: float = 0.1
+## «Пуганый»: Ною легче увернуться от хватки (полоса шире) и затаившихся он видит дальше.
+const GRAB_JUMPY: float = 0.1
+const JUMPY_SIGHT: int = 2
 ## Гоблин с женщиной на руках тащит её медленнее (клеток за ход).
 const CARRY_MOVES: int = 2
 const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "бежит"]
@@ -178,7 +181,7 @@ func normalize(c: Variant) -> Dictionary:
 		"until_wound": bool(src.get("until_wound", false)), "ended": bool(src.get("ended", false)),
 		"noah_reacted": bool(src.get("noah_reacted", false)),
 		"smoke": smoke, "oil": oil, "ambush": bool(src.get("ambush", false)), "held": held, "grab": grab,
-		"after": str(src.get("after", "")),
+		"after": str(src.get("after", "")), "startled": bool(src.get("startled", false)),
 	}
 
 
@@ -207,6 +210,7 @@ func _normalize_unit(v: Variant) -> Dictionary:
 		"armor_front": bool(u.get("armor_front", false)), "reacted": bool(u.get("reacted", false)),
 		"poison_hours": int(u.get("poison_hours", 0)),
 		"woman": bool(u.get("woman", false)), "carry": str(u.get("carry", "")),
+		"hidden": bool(u.get("hidden", false)),
 		"out": str(u.get("out", "")), "down": int(u.get("down", 0)), "lost": int(u.get("lost", 0)),
 		"loot": int(u.get("loot", 0)), "grudge": str(u.get("grudge", "")), "hurt_by": str(u.get("hurt_by", "")),
 		"seen": seen, "plan": plan,
@@ -380,6 +384,7 @@ func _fp(c: Dictionary) -> String:
 	var data: Dictionary = {
 		"turn": c["turn"], "units": units, "knives": c["knives"], "morale": c["morale"],
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
+		"startled": c["startled"],
 	}
 	if bool(c["noah"]):
 		# Стадия стресса Ноя меняет решения суеверных (аура смерти) — она часть положения.
@@ -414,11 +419,21 @@ func _begin_turn(c: Dictionary) -> void:
 		var u: Dictionary = c["units"][uid]
 		u["plan"] = {} if str(u["out"]) != "" else _choose_plan(c, uid)
 		_face_plan(c, uid)
+	# Хватка — тоже план, если Ной рядом уже в начале хода (значок «схватит Ноя»). Решается после
+	# всех планов: страх смерти считается по тому, кто в кого метит.
+	for uid: String in order:
+		if _active(c, uid) and _wants_grab(c, uid):
+			c["units"][uid]["plan"] = {"way": "grab", "target": NOAH, "cell": [0, 0]}
 	if not bool(c["noah"]):
 		return
 	c["phase"] = "noah"
 	c["moves"] = NOAH_MOVES
 	c["acted"] = false
+	# «Пуганый»: вздрогнул от громкого рядом — этот ход без действия, только шаги.
+	if bool(c["startled"]):
+		c["startled"] = false
+		c["acted"] = true
+		combat_log.emit("Ной никак не опомнится: действие потеряно")
 	var intents: Dictionary = {}
 	for uid: String in _ids(c):
 		var u: Dictionary = c["units"][uid]
@@ -472,9 +487,29 @@ func intent_label(value: String) -> String:
 			return "✋ стащит нож"
 		"abduct":
 			return "⇠ утащит " + who
+		"guard":
+			return "🛡 прикроет Ноя от " + who
+		"grab":
+			return "✋ схватит Ноя"
 		"wait":
 			return "· ждёт"
 	return ""
+
+
+## Значок над бойцом по памяти намерений (только интерфейс): у врагов — всегда; у своих —
+## только планы с Ноем («прикроет», «схватит»), остальные — при наведении на бойца.
+func icon(uid: String, hovered: bool) -> String:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty() or not (c["units"] as Dictionary).has(uid):
+		return ""
+	var shown: Dictionary = c.get("shown", {})
+	if not shown.has(uid):
+		return ""
+	var value: String = str(shown[uid])
+	if str(c["units"][uid]["side"]) == CAMP and not hovered \
+			and not (value.begins_with("guard") or value.begins_with("grab")):
+		return ""
+	return intent_label(value)
 
 
 # --- кто где, кто кого видит ------------------------------------------------
@@ -579,7 +614,29 @@ func _sees(c: Dictionary, a: String, b: String) -> bool:
 	var pb: Vector2i = _pos(c, b)
 	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Perception.VIEW_HIDDEN:
 		return false
+	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
+	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > _hidden_sight(a):
+		return false
 	return _see(c, pa, _dir(c, a), pb)
+
+
+func _hidden_sight(a: String) -> int:
+	return Perception.VIEW_HIDDEN + (JUMPY_SIGHT if a == NOAH and Development.has_scar("jumpy") else 0)
+
+
+## Видит ли Ной бойца сейчас (конус, свет, дым, затаившийся).
+func noah_sees(uid: String) -> bool:
+	var c: Dictionary = WorldState.combat
+	return not c.is_empty() and (c["units"] as Dictionary).has(uid) and _active(c, NOAH) and _sees(c, NOAH, uid)
+
+
+## Громкое рядом с Ноем (удар тяжёлым, чья-то смерть): «Пуганый» вздрагивает.
+func _loud(c: Dictionary, cell: Vector2i, by: String) -> void:
+	if not bool(c["noah"]) or by == NOAH or bool(c["startled"]) or not _active(c, NOAH):
+		return
+	if Development.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
+		c["startled"] = true
+		combat_log.emit("Ной вздрагивает")
 
 
 ## Видит ли взгляд из from клетку to в бою: конус, свет, стены — и дым (сквозь него и внутри
@@ -851,7 +908,7 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 			if not op.is_empty() and str(op["target"]) == NOAH:
 				at_noah.append(o)
 		if not at_noah.is_empty():
-			return {"way": way, "target": _nearest(c, uid, at_noah), "cell": [0, 0]}
+			return {"way": "guard", "target": _nearest(c, uid, at_noah), "cell": [0, 0]}
 	# 4. По виду бойца.
 	var target: String = _goblin_target(c, uid, known) if str(u["kind"]) == "goblin" else _human_target(c, uid, known)
 	# Стрелок-перебежчик бьёт тех, кто не в укрытии, если такие есть.
@@ -1228,6 +1285,8 @@ func can_throw(uid: String, item: String = "knife") -> bool:
 			return false
 	elif item_effect(item) == "" or not WorldState.has_item(item):
 		return false
+	if bool(c["units"][uid]["hidden"]) and not _sees(c, NOAH, uid):
+		return false  # затаившегося не видно — не во что бросать
 	return _can_hit_from(c, WorldState.noah_cell(), _pos(c, uid))
 
 
@@ -1382,6 +1441,7 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 		u["out"] = "dead"
 		combat_log.emit("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""])
 		_release(c, target)
+		_loud(c, _pos(c, target), by)
 	else:
 		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])
 	if bool(c["until_wound"]):
@@ -1718,6 +1778,8 @@ func _grab_zone(c: Dictionary, uid: String) -> float:
 	else:
 		z -= GRAB_SURE
 	z -= ZONE_TREMOR * Development.stage_index()
+	if Development.has_scar("jumpy"):
+		z += GRAB_JUMPY
 	return clampf(z, 0.1, 0.9)
 
 
@@ -1940,6 +2002,17 @@ func _act(c: Dictionary, uid: String) -> void:
 	# Срыв: сторона дрогнула или бежит.
 	if way == "flee" or _breaks(c, uid):
 		_flee(c, uid)
+		return
+	if way == "grab":
+		# Схватить не вышло (Ной отошёл или смерть уже не грозит) — бьёт того, кто метит в него.
+		var at_me: Array[String] = []
+		for o: String in _known(c, uid):
+			var op: Dictionary = c["units"][o]["plan"] if o != NOAH else {}
+			if not op.is_empty() and str(op["target"]) == uid and _active(c, o):
+				at_me.append(o)
+		var t: String = _nearest(c, uid, at_me)
+		if t != "":
+			_engage(c, uid, t)
 		return
 	if way == "wait":
 		if str(u["hurt_by"]) != "" and _active(c, str(u["hurt_by"])):
@@ -2274,6 +2347,7 @@ func _walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> voi
 		u["dir"] = Rules.dir_towards(before, cell)
 		u["x"] = cell.x
 		u["y"] = cell.y
+		u["hidden"] = false
 		n += 1
 		_show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
 		if _has_trait(c, uid, "thief"):
@@ -2306,6 +2380,9 @@ func _strike(c: Dictionary, uid: String, target: String) -> void:
 	_show({"k": "hit", "who": uid, "target": target})
 	var unaware: bool = _unaware_of(c, target, uid)
 	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
+	c["units"][uid]["hidden"] = false
+	if heavy:
+		_loud(c, _pos(c, target), uid)
 	var armor: String = _armor_vs(c, target, uid)
 	var through: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and _down(c, target))
 	if not through:
