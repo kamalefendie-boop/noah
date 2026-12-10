@@ -9,7 +9,7 @@ extends Node3D
 ## F7 — x1/x5, F12 — новая игра.
 
 const ZOOM_MIN: float = 7.0
-const ZOOM_MAX: float = 16.0
+const ZOOM_MAX: float = 13.0
 const CAMERA_DISTANCE: float = 40.0
 
 var _view: WorldView
