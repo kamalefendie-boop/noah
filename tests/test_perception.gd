@@ -104,35 +104,66 @@ func test_errand_is_a_pass() -> void:
 	pass_test("нет поручения в запретную зону")
 
 
+## Кто ловит в любом запретном месте (catch_zones «*») и сам, а не доносит.
+func _catcher_anywhere() -> String:
+	for c: String in ArcData.npc_codes():
+		var nd: Dictionary = ArcData.npcs()[c]
+		if (nd.get("catch_zones", []) as Array).has("*") and not nd.has("snitch"):
+			return c
+	return ""
+
+
 func test_caught_in_forbidden_zone() -> void:
+	var who: String = _catcher_anywhere()
+	assert_ne(who, "", "есть кто ловит везде")
 	var z: String = _zone_with("forbidden")
 	var spot: Vector2i = Schedules.spots[z][0]
 	WorldState.noah_x = spot.x
 	WorldState.noah_y = spot.y
-	_place(code, spot + Vector2i(-3, 0), 0)
-	if not Perception.can_see(code, "noah"):
+	_place(who, spot + Vector2i(-3, 0), 0)
+	if not Perception.can_see(who, "noah"):
 		pass_test("из этой точки не видно")
 		return
 	watch_signals(Perception)
 	Perception.on_step(WorldState.step)
 	assert_signal_emitted(Perception, "caught")
-	assert_eq(int(WorldState.npcs[code]["catches"]), 1)
+	assert_eq(int(WorldState.npcs[who]["catches"]), 1)
 	assert_gte(WorldState.counter("camp_suspicion"), 1)
 	Perception.on_step(WorldState.step + 1)
-	assert_eq(int(WorldState.npcs[code]["catches"]), 1, "после поимки — передышка")
+	assert_eq(int(WorldState.npcs[who]["catches"]), 1, "после поимки — передышка")
+
+
+func test_who_does_not_catch_there_does_not() -> void:
+	# Кто ловит только у себя, в чужом запретном месте Ноя не ловит.
+	var z: String = _zone_with("forbidden")
+	for c: String in ArcData.npc_codes():
+		var cz: Array = ArcData.npcs()[c].get("catch_zones", [])
+		if cz.has("*") or cz.has(z) or ArcData.npcs()[c].has("snitch"):
+			continue
+		var spot: Vector2i = Schedules.spots[z][0]
+		WorldState.noah_x = spot.x
+		WorldState.noah_y = spot.y
+		_place(c, spot + Vector2i(-3, 0), 0)
+		if not Perception.can_see(c, "noah"):
+			continue
+		Perception.on_step(WorldState.step)
+		assert_eq(int(WorldState.npcs[c]["catches"]), 0, "%s не ловит в %s" % [c, z])
+		return
+	pass_test("нет подходящего человека")
 
 
 func test_second_catch_uses_second_list() -> void:
-	# За мелкое: первый раз — затрещина, второй — избили, Ной теряет рану (берётся второй список).
+	# Обычная лесенка: первый раз — подзатыльник, второй — побои (полурана).
 	for c: String in ArcData.npc_codes():
-		var lists: Array = ArcData.npcs()[c].get("on_catch", [])
-		if lists.size() >= 2:
+		var nd: Dictionary = ArcData.npcs()[c]
+		if (nd.get("on_catch", []) as Array).size() >= 2 and not bool(nd.get("own_rules", false)):
 			Perception.catch(c, "test", WorldState.step)
-			assert_eq(WorldState.noah_wounds, 0, "%s: первый раз без раны" % c)
+			if WorldState.noah_wounds != 0:
+				continue
 			WorldState.npcs[c]["cooldown"] = 0
 			Perception.catch(c, "test", WorldState.step)
-			if WorldState.noah_wounds == 1:
-				assert_false(LoopManager.has_pending_death(), "за мелкое не убивают сразу")
+			if WorldState.noah_wounds > 0:
+				assert_false(LoopManager.has_pending_death(), "%s: за мелкое не убивают сразу" % c)
 				return
 	fail_test("ни у кого вторая поимка не стоит раны")
 

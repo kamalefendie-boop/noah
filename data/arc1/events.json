@@ -131,33 +131,12 @@
 			]
 		},
 		{
-			"id": "horst_flogs",
-			"label": "Хорст велит выпороть Ноя",
-			"then": [
-				"count:camp_suspicion+1",
-				"grudge:horst",
-				"wound:flogged"
-			]
-		},
-		{
 			"id": "sivy_beats",
-			"label": "Сивый избивает Ноя",
+			"label": "Сивый забивает Ноя",
 			"then": [
 				"count:camp_suspicion+1",
 				"grudge:sivy",
-				"wound:beaten_sivy"
-			]
-		},
-		{
-			"id": "shchuka_covers",
-			"label": "Щука прикрывает Ноя",
-			"then": []
-		},
-		{
-			"id": "agnes_screams",
-			"label": "Агнес поднимает крик",
-			"then": [
-				"count:camp_suspicion+1"
+				"die:beaten_sivy"
 			]
 		},
 		{
@@ -168,31 +147,28 @@
 			]
 		},
 		{
-			"id": "horst_cuffs",
-			"label": "Хорст отвешивает Ною затрещину и гонит прочь",
-			"then": [
-				"grudge:horst"
-			]
-		},
-		{
 			"id": "sivy_cuffs",
-			"label": "Сивый даёт Ною затрещину и гонит прочь",
+			"label": "Сивый избивает Ноя",
 			"then": [
-				"grudge:sivy"
+				"grudge:sivy",
+				"wound:2,beaten_sivy"
 			]
 		},
 		{
 			"id": "yon_beats",
-			"label": "Йон избивает Ноя",
+			"label": "Йон бьёт Ноя половником",
 			"then": [
 				"grudge:yon",
-				"wound:beaten_yon"
+				"wound:1,beaten_yon"
 			]
 		},
 		{
 			"id": "shchuka_scolds",
-			"label": "Щука ругает Ноя и гонит прочь",
-			"then": []
+			"label": "Щука ругается, отбирает нож и оставляет Ноя без ужина",
+			"then": [
+				"set:no_supper",
+				"item_drop:knife,mercs_tent"
+			]
 		},
 		{
 			"id": "laska_scolds",
@@ -211,11 +187,6 @@
 			"else": [
 				"event:yon_refuses_food"
 			]
-		},
-		{
-			"id": "hilda_scolds",
-			"label": "Хильда ругает Ноя",
-			"then": []
 		},
 		{
 			"id": "errand_abandoned",
@@ -251,7 +222,8 @@
 			"label": "Гоблины в овраге!",
 			"when": [
 				"at:noah,ravine",
-				"verb:fight"
+				"!daypart:night",
+				"!daypart:deep_night"
 			],
 			"then": [
 				"start_combat:goblin_ravine"
@@ -259,10 +231,10 @@
 		},
 		{
 			"id": "ravine_death",
-			"label": "Из оврага что-то прилетело",
+			"label": "Из темноты оврага что-то прилетело",
 			"when": [
 				"at:noah,ravine",
-				"!verb:fight"
+				"any:daypart:night|daypart:deep_night"
 			],
 			"then": [
 				"die:ravine_unknown"
@@ -314,10 +286,11 @@
 				"item_give:supper_bowl"
 			],
 			"if": [
+				"!flag:no_supper",
 				"!count:witchcraft>=2"
 			],
 			"else": [
-				"event:yon_refuses_food"
+				"event:supper_denied"
 			]
 		},
 		{
@@ -382,6 +355,81 @@
 					"who": "yon",
 					"text": "Хорст велел передать.|Ещё раз — и на костёр, понял?"
 				}
+			]
+		},
+		{
+			"id": "dawn_wake_d2",
+			"label": "Йон будит Ноя на рассвете",
+			"at": "d2 07:00",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "shchuka_beats",
+			"label": "Щука избивает Ноя и отбирает ещё нож",
+			"then": [
+				"grudge:shchuka",
+				"wound:2,beaten_shchuka",
+				"item_drop:knife,mercs_tent"
+			]
+		},
+		{
+			"id": "laska_slaps",
+			"label": "Ласка хлещет Ноя по лицу",
+			"then": [
+				"grudge:laska",
+				"wound:1,beaten_laska"
+			]
+		},
+		{
+			"id": "patrol_cuffs",
+			"label": "Дозорный даёт Ною затрещину",
+			"then": []
+		},
+		{
+			"id": "patrol_beats",
+			"label": "Дозорный бьёт Ноя древком",
+			"then": [
+				"wound:1,beaten_patrol"
+			]
+		},
+		{
+			"id": "public_flogging",
+			"label": "Ноя публично порют: теперь он чужой в лагере",
+			"then": [
+				"count:camp_suspicion+1",
+				"grudge:horst",
+				"set:outcast",
+				"wound:2,flogged"
+			]
+		},
+		{
+			"id": "noose",
+			"label": "Ноя вешают",
+			"then": [
+				"die:hanged"
+			]
+		},
+		{
+			"id": "snitched",
+			"label": "Ноя заложили",
+			"then": []
+		},
+		{
+			"id": "supper_denied",
+			"label": "Ною не дают ужин",
+			"then": [
+				"clear:no_supper"
+			],
+			"if": [
+				"flag:no_supper"
+			],
+			"else": [
+				"event:yon_refuses_food"
 			]
 		}
 	]

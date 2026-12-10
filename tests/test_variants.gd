@@ -12,7 +12,8 @@ func test_choice_is_a_function_of_the_seed() -> void:
 	for s: int in range(40):
 		seen[Variants.choose(s)["watch_mood"]] = true
 	assert_eq(seen.size(), 2, "за 40 прохождений встречаются оба варианта")
-	assert_eq(Variants.defaults(), {"watch_mood": "calm"})
+	assert_eq(str(Variants.defaults()["watch_mood"]), "calm")
+	assert_true(Variants.is_default({"watch_mood": "calm", "wine_cache": "ford"}), "тайник со снимками не связан")
 	assert_true(Variants.is_default({}))
 	assert_false(Variants.is_default({"watch_mood": "drunk"}))
 

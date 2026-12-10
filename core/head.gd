@@ -57,6 +57,9 @@ var dirty: bool = false
 var arc: String = ""
 ## Варианты мира этого прохождения: переменная -> вариант. Выбираются при новой игре.
 var variants: Dictionary = {}
+## Зерно прохождения: варианты мира и броски «раз за прохождение» (кто из доносчиц когда
+## закладывает). Задаётся при новой игре и при переходе к следующей арке.
+var playthrough_seed: int = 0
 ## Наследие закрытых арок: строки «арка:что» (arc1:outcome=x, arc1:out:who=dead, arc1:flag:x).
 var legacy: Array[String] = []
 ## Копия памяти дара на начало прохождения: строки «арка:outcome=x». Внутри прохождения не меняется.
@@ -198,6 +201,7 @@ func to_dict() -> Dictionary:
 		"rng_head": Rng.dump(Rng.head),
 		"arc": arc,
 		"variants": variants.duplicate(true),
+		"playthrough_seed": str(playthrough_seed),
 		"legacy": _plain(legacy),
 		"gift": _plain(gift),
 		"chronicle": chronicle.duplicate(true),
@@ -285,6 +289,7 @@ func from_dict(d: Dictionary) -> void:
 	for key: Variant in src_heard:
 		heard[str(key)] = true
 	arc = str(d.get("arc", ""))
+	playthrough_seed = int(str(d.get("playthrough_seed", "0")))
 	variants = {}
 	var src_var: Dictionary = d.get("variants", {})
 	for key: Variant in src_var:

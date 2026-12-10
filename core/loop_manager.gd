@@ -50,6 +50,7 @@ func new_game(head_seed: int) -> void:
 		World.load_arc()
 	var first: String = ArcData.first_point_id()
 	Head.new_game(head_seed, first)
+	Head.playthrough_seed = head_seed
 	Head.variants = Variants.choose(head_seed)
 	Head.gift = Outcomes.gift_entries()
 	Outcomes.note_new_playthrough()
@@ -193,7 +194,8 @@ func next_arc() -> bool:
 	ArcData.use_arc(next)
 	World.load_arc()
 	Head.arc = next
-	Head.variants = Variants.choose(Rng.head.seed + Head.chronicle.size())
+	Head.playthrough_seed = Rng.head.seed + Head.chronicle.size()
+	Head.variants = Variants.choose(Head.playthrough_seed)
 	Head.unlock_verbs()
 	var first: String = ArcData.first_point_id()
 	Head.current_point = first

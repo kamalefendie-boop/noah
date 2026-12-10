@@ -242,7 +242,7 @@ func refresh() -> void:
 
 func _refresh_buttons() -> void:
 	var list: Array[Dictionary] = []
-	if not Dialogues.is_open() and WorldState.combat.is_empty():
+	if not Dialogues.is_open() and not Catches.offer_open() and WorldState.combat.is_empty():
 		list.append_array(Dialogues.available())
 		for a: Dictionary in Actions.available_all():
 			list.append(a)
@@ -322,11 +322,20 @@ func _refresh_inventory() -> void:
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
 			modes.append("бросать: %s (Q)" % ("нож" if throw_item == "knife" else ArcData.item_name(throw_item)))
-	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %d%s%s" % [
+	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %s%s%s" % [
 		ArcData.item_name(hands) if hands != "" else "—",
 		", ".join(pockets) if not pockets.is_empty() else "—",
-		int(WorldState.items["knives"]), WorldState.noah_wounds, busy,
+		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds), busy,
 		"  ·  " + ", ".join(modes) if not modes.is_empty() else ""]
+
+
+## Полураны словами: 0, ½, 1, 1½, 2.
+static func wounds_text(halves: int) -> String:
+	var whole: int = halves / Combat.WOUND_HALVES
+	var half: bool = halves % Combat.WOUND_HALVES != 0
+	if whole == 0:
+		return "½" if half else "0"
+	return "%d%s" % [whole, "½" if half else ""]
 
 
 # --- журнал ---------------------------------------------------------------
@@ -704,6 +713,9 @@ func _append_node() -> void:
 
 func _refresh_dialogue() -> void:
 	var was_open: bool = dialogue.visible
+	if Catches.offer_open():
+		_refresh_catch_offer()
+		return
 	dialogue.visible = Dialogues.is_open()
 	inventory.visible = not dialogue.visible
 	if not dialogue.visible:
@@ -755,7 +767,41 @@ func _choose(oid: String, text: String) -> void:
 	command.emit("say:" + oid)
 
 
+## Поймали, и тот берёт вино (Catches): то же окно справа — кто поймал и три ответа.
+func _refresh_catch_offer() -> void:
+	var by: String = str(WorldState.catch_offer["by"])
+	dialogue.visible = true
+	inventory.visible = false
+	_portrait(by, "angry")
+	dialogue_name.text = "%s\nпоймал" % ArcData.npc_name(by)
+	var line: String = "Попался, щенок. Что скажешь?"
+	if int(WorldState.npc_state(by, "debt")) > 0:
+		line = "Попался, щенок. А обещанное вино где?"
+	dialogue_text.text = "[color=%s]%s[/color] [color=#6e675d]—[/color] [color=%s]%s[/color]" % [
+			COLOR_NPC, _speaker(by), COLOR_TEXT, line]
+	for c: Node in dialogue_options.get_children():
+		c.queue_free()
+	var opts: Array[Dictionary] = Catches.options()
+	for i: int in range(opts.size()):
+		var b: Button = Button.new()
+		b.flat = true
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_override("font", _dialogue_font)
+		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_color_override("font_color", Color(0.78, 0.36, 0.28))
+		b.add_theme_color_override("font_hover_color", Color(1.0, 0.62, 0.45))
+		b.text = "%d. %s" % [i + 1, opts[i]["text"]]
+		var oid: String = str(opts[i]["id"])
+		b.pressed.connect(func() -> void: command.emit("bribe:" + oid))
+		dialogue_options.add_child(b)
+
+
 func say_option(index: int) -> void:
+	if Catches.offer_open():
+		var offer: Array[Dictionary] = Catches.options()
+		if index < offer.size():
+			command.emit("bribe:" + str(offer[index]["id"]))
+		return
 	var opts: Array[Dictionary] = Dialogues.options()
 	if index < opts.size():
 		_choose(str(opts[index]["id"]), str(opts[index]["text"]))
@@ -778,9 +824,10 @@ func _refresh_combat() -> void:
 				"слабо" if Combat.grip() == "weak" else "крепко")
 	elif Combat.is_noah_turn():
 		phase = "твой ход: клетка — шаг, враг — удар или бросок (ПКМ — пригвоздить, Shift — точный); пробел — конец хода"
-	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %d/%d\n%s" % [
+	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [
 		int(c["turn"]), int(c["moves"]), "потрачено" if bool(c["acted"]) else "есть",
-		int(WorldState.items["knives"]), WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX, phase]
+		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
+		wounds_text(Combat.NOAH_WOUNDS_MAX), phase]
 
 
 ## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.

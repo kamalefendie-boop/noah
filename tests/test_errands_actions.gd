@@ -58,7 +58,8 @@ func _ids() -> Array[String]:
 
 func test_closed_verb_hides_action() -> void:
 	_stand_near_object("wine_barrel")
-	assert_false(_ids().has("take_wine"), "кража закрыта в первой жизни")
+	Head.verbs.erase("steal")
+	assert_false(_ids().has("take_wine"), "без глагола кражи кнопки нет")
 	Head.verbs.append("steal")
 	assert_true(_ids().has("take_wine"))
 
@@ -158,11 +159,7 @@ func test_objects_and_reactive_event_once() -> void:
 	assert_eq(WorldState.npc_state("sivy", "drunk"), 1, "второй раз в этой жизни — нет")
 
 
-func test_verbs_open_by_life() -> void:
-	assert_false(Head.has_verb("hide"))
-	TestKit.die()
-	assert_true(Head.has_verb("hide"), "вторая жизнь")
-	TestKit.die()
-	assert_true(Head.has_verb("knives"), "третья")
-	TestKit.die()
-	assert_true(Head.has_verb("steal"), "четвёртая")
+func test_all_verbs_open_from_the_first_life() -> void:
+	# Решено автором 10 декабря 2026: никаких открытий по жизням — всё доступно сразу.
+	for v: String in Rules.VERBS:
+		assert_true(Head.has_verb(v), "глагол %s открыт в первой жизни" % v)

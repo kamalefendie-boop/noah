@@ -31,7 +31,7 @@
 			"id": "goblins_in_ravine",
 			"text": "Кто прячется в овраге за опушкой?",
 			"opens_on": [
-				"verb:fight"
+				"death:ravine_unknown"
 			],
 			"closes_on": [
 				"flag:goblins_beaten"
@@ -44,7 +44,7 @@
 				"death:ravine_unknown"
 			],
 			"closes_on": [
-				"verb:fight"
+				"any:flag:goblins_beaten|death:goblin_spear|death:goblin_blade|death:goblin_arrow"
 			]
 		}
 	]

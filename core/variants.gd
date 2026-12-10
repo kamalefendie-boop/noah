@@ -39,9 +39,14 @@ static func defaults() -> Dictionary:
 	return out
 
 
+## По умолчанию ли сочетание для снимков: переменные с same_snapshots (пассивный Ной их не
+## замечает — например, где лежит чужой тайник) не в счёт, снимки для них общие.
 static func is_default(chosen: Dictionary) -> bool:
 	var d: Dictionary = defaults()
+	var vars: Dictionary = ArcData.variants()
 	for n: Variant in d:
+		if bool((vars[n] as Dictionary).get("same_snapshots", false)):
+			continue
 		if str(chosen.get(n, d[n])) != str(d[n]):
 			return false
 	return true

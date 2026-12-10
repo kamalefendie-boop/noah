@@ -188,6 +188,26 @@
 		],
 		"access": "suspicious"
 	},
+	"whores_tent": {
+		"label": "у палатки шлюх",
+		"rect": [
+			35,
+			27,
+			3,
+			1
+		],
+		"spots": [
+			[
+				35,
+				27
+			],
+			[
+				36,
+				27
+			]
+		],
+		"access": "suspicious"
+	},
 	"kitchen_tent": {
 		"label": "на кухне",
 		"rect": [

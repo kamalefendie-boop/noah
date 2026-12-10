@@ -386,6 +386,11 @@ static func stress_data() -> Dictionary:
 	return _clean("stress.json")
 
 
+## Правила поимок (решено автором 10 декабря 2026): порка, петля, чем откупиться.
+static func catches_data() -> Dictionary:
+	return _clean("catches.json")
+
+
 ## Виды бойцов (не люди): код -> {name, traits}. Повадки вида — черты, код существ не знает.
 static func kinds() -> Dictionary:
 	return _clean("kinds.json") if FileAccess.file_exists(dir() + "kinds.json") else {}

@@ -34,6 +34,7 @@ var _subtitle_left: float = 0.0
 
 
 func _ready() -> void:
+	Catches.interactive = true  # в игре при поимке можно откупиться вином
 	_setup_environment()
 	_setup_camera()
 	_setup_labels()
@@ -122,8 +123,8 @@ func _playing() -> bool:
 
 func _submit(cmd: String) -> void:
 	World.submit(cmd)
-	# В ходе боя и в разговоре время стоит — применить команду сразу.
-	if Combat.waits_for_noah() or Dialogues.is_open():
+	# В ходе боя, в разговоре и при поимке с откупом время стоит — применить команду сразу.
+	if Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open():
 		World.step()
 	elif _hud.wants_pause():
 		World.apply_queued()  # журнал открыт: команда применяется, мир не шагает
@@ -316,7 +317,7 @@ func _update_player_view() -> void:
 	var player: bool = not Hud.debug
 	_errand_label.visible = player
 	_sun.visible = player
-	_noah_face.visible = player and not Dialogues.is_open()
+	_noah_face.visible = player and not Dialogues.is_open() and not Catches.offer_open()
 	if not player:
 		return
 	var e: Dictionary = Errands.current()
@@ -400,7 +401,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				var i: int = int(key.keycode - KEY_1)
-				if Dialogues.is_open():
+				if Dialogues.is_open() or Catches.offer_open():
 					_hud.say_option(i)
 				elif not _hud.is_modal():
 					_hud.press_button(i)

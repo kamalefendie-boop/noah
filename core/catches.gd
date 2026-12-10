@@ -1,0 +1,230 @@
+class_name Catches
+## Поимки Ноя (решено автором 10 декабря 2026). Кто где ловит — npcs.json → catch_zones; что
+## бывает — у каждого своя лесенка (on_catch): первая поимка этим человеком, вторая…; лесенка
+## кончилась — публичная порка (catches.json → flog), Ной изгой; изгоя следующая поимка кем
+## угодно — петля (after_outcast). Сивый (own_rules) живёт по своей лесенке. Кто берёт вино
+## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. Лия и Пия
+## не ловят, а могут заложить (snitch): бросок раз за прохождение на часть дня.
+
+## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
+## там поимка сразу идёт по лесенке.
+static var interactive: bool = false
+
+static var _flog: Array[Dictionary] = []
+static var _after_outcast: Array[Dictionary] = []
+static var _outcast_flag: String = "outcast"
+static var _ladders: Dictionary = {}
+static var _on_flog: Dictionary = {}
+static var _zones: Dictionary = {}
+static var _bribe_items: Dictionary = {}
+
+
+static func load_arc(errors: Array[String]) -> void:
+	var d: Dictionary = ArcData.catches_data()
+	_flog = Rules.compile_effects(d.get("flog", []), "catches.json: flog", errors)
+	_after_outcast = Rules.compile_effects(d.get("after_outcast", []), "catches.json: after_outcast", errors)
+	_outcast_flag = str(d.get("outcast_flag", "outcast"))
+	if not ArcData.declared_flags().has(_outcast_flag):
+		errors.append("catches.json: outcast_flag — нет такого флага «%s»" % _outcast_flag)
+	_bribe_items = {}
+	var bi: Dictionary = d.get("bribe_items", {})
+	for kind: Variant in bi:
+		var list: Array[String] = []
+		for it: Variant in bi[kind]:
+			if not ArcData.items().has(str(it)):
+				errors.append("catches.json: bribe_items.%s — нет вещи «%s»" % [kind, it])
+			list.append(str(it))
+		_bribe_items[str(kind)] = list
+	_ladders = {}
+	_on_flog = {}
+	_zones = {}
+	var npcs: Dictionary = ArcData.npcs()
+	var zones: Dictionary = ArcData.zones()
+	for code: String in ArcData.npc_codes():
+		var nd: Dictionary = npcs[code]
+		var at: String = "npcs.json: %s" % code
+		var lists: Array = []
+		for l: Variant in nd.get("on_catch", []):
+			lists.append(Rules.compile_effects(l, at + " on_catch", errors))
+		_ladders[code] = lists
+		_on_flog[code] = Rules.compile_effects(nd.get("on_flog", []), at + " on_flog", errors)
+		var cz: Array[String] = []
+		for z: Variant in nd.get("catch_zones", []):
+			if str(z) != "*" and not zones.has(str(z)):
+				errors.append("%s catch_zones — нет зоны «%s»" % [at, z])
+			cz.append(str(z))
+		_zones[code] = cz
+		if nd.has("bribe") and not _bribe_items.has(str(nd["bribe"])):
+			errors.append("%s bribe — бывает %s" % [at, " / ".join(_bribe_items.keys())])
+		if bool(nd.get("own_rules", false)) and lists.is_empty():
+			errors.append("%s own_rules — нужна своя лесенка on_catch" % at)
+		if nd.has("snitch"):
+			var sn: Dictionary = nd["snitch"]
+			if not npcs.has(str(sn.get("to", ""))) or npcs.has(str(sn.get("to", ""))) and (npcs[str(sn["to"])] as Dictionary).has("snitch"):
+				errors.append("%s snitch.to — нужен человек, который ловит сам" % at)
+			if int(sn.get("chance", -1)) < 0 or int(sn.get("chance", -1)) > 100:
+				errors.append("%s snitch.chance — от 0 до 100" % at)
+
+
+# --- кто ловит --------------------------------------------------------------
+
+## Ловит ли этот человек Ноя за место: зона в его списке (в подозрительной — если Ной стоит);
+## «*» — любое запретное место.
+static func catches_in(code: String, zone: String, access: String) -> bool:
+	var list: Array = _zones.get(code, [])
+	if list.has(zone):
+		return true
+	return access == "forbidden" and list.has("*")
+
+
+static func is_snitch(code: String) -> bool:
+	return (ArcData.npcs()[code] as Dictionary).has("snitch")
+
+
+## Заложит ли сейчас: подкупленный молчит; иначе бросок раз за прохождение на часть дня
+## (в одном прохождении можно выучить, кто когда закладывает).
+static func snitches_now(code: String) -> bool:
+	if int(WorldState.npc_state(code, "bribed")) > 0:
+		return false
+	var sn: Dictionary = ArcData.npcs()[code]["snitch"]
+	var day: int = WorldState.step / Clock.STEPS_PER_DAY
+	var key: String = "%d:%s:%s:%d:%s" % [Head.playthrough_seed, ArcData.arc_id(), code, day, Clock.day_part(WorldState.step)]
+	return Variants._roll(key, 100) < int(sn.get("chance", 0))
+
+
+static func snitch_target(code: String) -> String:
+	return str(ArcData.npcs()[code]["snitch"]["to"])
+
+
+# --- откуп -------------------------------------------------------------------
+
+static func offer_open() -> bool:
+	return not WorldState.catch_offer.is_empty()
+
+
+## Чем Ной может откупиться от этого человека прямо сейчас: вещь из рук или кармана, или "".
+static func wine_for(code: String) -> String:
+	var kind: String = str((ArcData.npcs()[code] as Dictionary).get("bribe", ""))
+	for it: String in _bribe_items.get(kind, []):
+		if WorldState.has_item(it):
+			return it
+	return ""
+
+
+static func takes_bribes(code: String) -> bool:
+	return (ArcData.npcs()[code] as Dictionary).has("bribe")
+
+
+## Пообещать можно, если этому человеку Ной ещё не должен (обещал и не отдал — не поверит).
+static func can_promise(code: String) -> bool:
+	return takes_bribes(code) and int(WorldState.npc_state(code, "debt")) == 0
+
+
+## Выборы при поимке: give / promise / refuse.
+static func options() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not offer_open():
+		return out
+	var by: String = str(WorldState.catch_offer["by"])
+	var wine: String = wine_for(by)
+	if wine != "":
+		out.append({"id": "give", "text": "Отдать: %s" % ArcData.item_name(wine)})
+	if can_promise(by):
+		out.append({"id": "promise", "text": "Пообещать вино"})
+	out.append({"id": "refuse", "text": "Принять наказание"})
+	return out
+
+
+## Поимка (Perception.catch уже прервал Ноя и записал её): откуп или лесенка.
+static func handle(code: String, what: String, s: int) -> void:
+	if interactive and not SnapshotBuilder.building and not Development.simulating \
+			and takes_bribes(code) and (wine_for(code) != "" or can_promise(code)):
+		WorldState.catch_offer = {"by": code, "what": what}
+		return
+	punish(code)
+	Perception.throw_out(s)
+
+
+## Ответ Ноя на поимку: give — отдал вино, поимка не считается; promise — пообещал (долг),
+## поимка не считается; refuse — по лесенке. Потом Ноя выгоняют.
+static func answer(choice: String, s: int) -> void:
+	if not offer_open():
+		return
+	var by: String = str(WorldState.catch_offer["by"])
+	var ok: bool = false
+	for o: Dictionary in options():
+		if o["id"] == choice:
+			ok = true
+	if not ok:
+		return
+	WorldState.catch_offer = {}
+	match choice:
+		"give":
+			WorldState.take_item(wine_for(by))
+		"promise":
+			WorldState.set_npc_state(by, "debt", 1)
+		_:
+			punish(by)
+	Perception.throw_out(s)
+
+
+## Лесенка: изгоя — петля; своя лесенка (Сивый) — по ней; иначе ступень этого человека, а за
+## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
+static func punish(code: String) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	n["catches"] = int(n["catches"]) + 1
+	var nd: Dictionary = ArcData.npcs()[code]
+	var lists: Array = _ladders.get(code, [])
+	if bool(nd.get("own_rules", false)):
+		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
+		return
+	if bool(WorldState.flags.get(_outcast_flag, false)):
+		Rules.apply(_after_outcast)
+		return
+	if int(n["catches"]) <= lists.size():
+		Rules.apply(lists[int(n["catches"]) - 1])
+		return
+	Rules.apply(_on_flog.get(code, []))
+	Rules.apply(_flog)
+
+
+static func is_outcast() -> bool:
+	return bool(WorldState.flags.get(_outcast_flag, false))
+
+
+# --- долг и подкуп заранее -------------------------------------------------------
+
+## Кнопки рядом с человеком: отдать обещанное вино; подкупить доносчицу заранее.
+static func builtin_actions(cell: Vector2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for code: String in ArcData.npc_codes():
+		if not Perception.present(code) or Rules.dist(cell, WorldState.person_cell(code)) > 1:
+			continue
+		if int(WorldState.npc_state(code, "debt")) > 0 and takes_bribes(code) and wine_for(code) != "":
+			out.append({"id": "b:pay:" + code, "label": "Отдать обещанное вино: " + ArcData.npc_name(code)})
+		elif is_snitch(code) and int(WorldState.npc_state(code, "bribed")) == 0 and _any_wine() != "":
+			out.append({"id": "b:bribe:" + code, "label": "Дать вина, чтобы молчала: " + ArcData.npc_name(code)})
+	return out
+
+
+static func pay(code: String) -> void:
+	var wine: String = wine_for(code)
+	if wine == "" or int(WorldState.npc_state(code, "debt")) == 0:
+		return
+	WorldState.take_item(wine)
+	WorldState.set_npc_state(code, "debt", 0)
+
+
+static func bribe(code: String) -> void:
+	var wine: String = _any_wine()
+	if wine == "" or not is_snitch(code):
+		return
+	WorldState.take_item(wine)
+	WorldState.set_npc_state(code, "bribed", 1)
+
+
+static func _any_wine() -> String:
+	for it: String in _bribe_items.get("wine", []):
+		if WorldState.has_item(it):
+			return it
+	return ""

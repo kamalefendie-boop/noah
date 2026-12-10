@@ -158,7 +158,7 @@ func test_cover_holds_from_afar_so_the_archer_runs_up() -> void:
 	assert_false(Combat._can_shoot_from(c, "a", Vector2i(3, 36), "noah"), "издалека по укрытию не стрелять")
 	Combat._act(c, "a")
 	assert_lte(Rules.dist(_cell("a"), WorldState.noah_cell()), Combat.COVER_CLOSE, "перебежал ближе")
-	assert_eq(WorldState.noah_wounds, 1, "и выстрелил")
+	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES, "и выстрелил")
 
 
 func test_archer_poisons_and_the_wound_kills_unless_treated() -> void:

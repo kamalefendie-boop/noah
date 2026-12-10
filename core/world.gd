@@ -185,7 +185,7 @@ func step() -> void:
 		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"
 		Combat.command("cgrab" if grab else "cend", "miss" if grab else "", s)
 	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
-	if Combat.waits_for_noah() or Dialogues.is_open():
+	if Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open():
 		_after_step()
 		return
 	# Модули по фиксированному списку.
@@ -261,6 +261,12 @@ func _apply(cmd: String, s: int) -> void:
 	if (WorldState.auto_errand or WorldState.wait_until >= 0) and verb != "look" and verb != "deduce" \
 			and verb != "wait" and cmd != "action:b:auto":
 		Errands.stop_auto("command")
+	# Поймали, и тот берёт вино: пока Ной не ответил (bribe:give|promise|refuse), время стоит
+	# и другие команды не действуют.
+	if Catches.offer_open():
+		if verb == "bribe":
+			Catches.answer(arg, s)
+		return
 	if verb == "wait":
 		Errands.start_wait(s)
 		return

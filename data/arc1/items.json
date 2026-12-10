@@ -65,6 +65,14 @@
 		"bread": {
 			"name": "краюха хлеба",
 			"slot": "pocket"
+		},
+		"wound_herbs": {
+			"name": "травы от ран",
+			"slot": "pocket"
+		},
+		"good_wine": {
+			"name": "хорошее вино Хорста",
+			"slot": "hands"
 		}
 	}
 }

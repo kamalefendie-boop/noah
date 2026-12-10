@@ -183,6 +183,7 @@ func _builtin() -> Array[Dictionary]:
 				out.append({"id": "b:stab:" + code, "label": "Зарезать спящего: " + ArcData.npc_name(code)})
 	if Head.has_verb("distract") and WorldState.has_item("stone"):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
+	out.append_array(Catches.builtin_actions(cell))
 	var stash: String = Perception.zone_flag(cell, "stash")
 	if stash != "":
 		for it: Variant in WorldState.stashes.get(stash, []):
@@ -268,6 +269,10 @@ func _builtin_do(what: String) -> void:
 			WorldState.give_item(arg)
 		"stab":
 			_stab_sleeper(arg)
+		"pay":
+			Catches.pay(arg)
+		"bribe":
+			Catches.bribe(arg)
 		"auto":
 			Errands.start_auto()
 

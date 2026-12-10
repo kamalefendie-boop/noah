@@ -18,6 +18,7 @@ static func reset(head_seed: int = 12345) -> void:
 	ArcData.arcs_override = []
 	ArcData.use_arc(ArcData.first_arc_id())
 	Clock.reset()
+	Catches.interactive = false
 	Rng.reset()
 	World.reset()
 	Recorder.reset()

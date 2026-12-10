@@ -27,7 +27,10 @@ signal combat_ended(outcome: String)
 const NOAH: String = "noah"
 const CAMP: String = "camp"
 const NOAH_MOVES: int = 4
-const NOAH_WOUNDS_MAX: int = 2
+## Здоровье Ноя — в полуранах (решено автором 10 декабря 2026): 4 полураны, удар в бою снимает
+## одну рану — две полураны, удар в спину — четыре. Полурана — мелкие побои вне боя (wound:1,…).
+const NOAH_WOUNDS_MAX: int = 4
+const WOUND_HALVES: int = 2
 ## Насколько Ной в бою поворачивает голову без тела: шагов по 45° в каждую сторону.
 const HEAD_TURN: int = 2
 const THROW_RANGE: int = 6
@@ -453,6 +456,8 @@ func _fp(c: Dictionary) -> String:
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
 		"startled": c["startled"], "states": states, "lit": lit, "objects": objects,
 	}
+	if Catches.is_outcast():
+		data["outcast"] = true  # только когда изгой: иначе память прошлых боёв не сбивается
 	if bool(c["noah"]):
 		# Стадия стресса Ноя меняет решения только суеверных и трусов (аура смерти): она часть
 		# положения, только если такие в бою есть — иначе смена стадии стирала бы всю память боя.
@@ -651,7 +656,8 @@ func _has_trait(c: Dictionary, id: String, t: String) -> bool:
 
 func _wounds_left(c: Dictionary, id: String) -> int:
 	if id == NOAH:
-		return NOAH_WOUNDS_MAX - WorldState.noah_wounds
+		# Сколько ещё ударов выдержит: полураны округляются вверх (одна полурана — ещё один удар).
+		return (NOAH_WOUNDS_MAX - WorldState.noah_wounds + WOUND_HALVES - 1) / WOUND_HALVES
 	return int(c["units"][id]["wounds_max"]) - int(c["units"][id]["wounds"])
 
 
@@ -970,8 +976,11 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	if not _has_trait(c, uid, "preys_on_weak") and known.has(grudge):
 		return {"way": way, "target": grudge, "cell": [0, 0]}
 	# 3. Свои защищают Ноя низшим приоритетом: если им самим ничего не грозит, если между ними
-	# долг (в любую сторону) или если защищать больше некого.
-	if str(u["side"]) == CAMP and _active(c, NOAH) and (not _threatened(c, uid) or _in_debt(uid) or _alone_with_noah(c, uid)):
+	# долг (в любую сторону) или если защищать больше некого. Изгоя (после публичной порки)
+	# защищают, только если между ними долг.
+	var guards: bool = _in_debt(uid) if Catches.is_outcast() else \
+			(not _threatened(c, uid) or _in_debt(uid) or _alone_with_noah(c, uid))
+	if str(u["side"]) == CAMP and _active(c, NOAH) and guards:
 		var at_noah: Array[String] = []
 		for o: String in known:
 			var op: Dictionary = c["units"][o]["plan"] if o != NOAH else {}
@@ -1562,7 +1571,7 @@ func _camp_person(u: Dictionary) -> String:
 ## Рана бойцу или Ною. by — кто ранил (пусто — не знает кто).
 func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 	if target == NOAH:
-		WorldState.noah_wounds += n
+		WorldState.noah_wounds += n * WOUND_HALVES
 		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else "debug"
 		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
 		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:

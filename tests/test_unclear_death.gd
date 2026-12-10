@@ -37,8 +37,9 @@ func test_data_cannot_give_a_fact_with_death() -> void:
 	assert_eq(World.data_errors, [] as Array[String], "в данных арки такого нет")
 
 
-func test_ravine_before_fight_is_an_unclear_death() -> void:
-	assert_false(Head.has_verb("fight"))
+func test_ravine_at_night_is_an_unclear_death() -> void:
+	# Ночью в темноте оврага не видно, что прилетело; днём там бой (без привязки к жизням).
+	WorldState.step = Clock.time_to_step(2, 23, 30)
 	var cell: Vector2i = Schedules.spots["ravine"][0]
 	WorldState.noah_x = cell.x
 	WorldState.noah_y = cell.y

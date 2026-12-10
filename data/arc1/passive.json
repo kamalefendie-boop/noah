@@ -6,7 +6,7 @@
 			"cmd": "action:eat_supper"
 		},
 		{
-			"at": "d2 02:01",
+			"at": "d2 00:01",
 			"cmd": "action:sleep_bedding"
 		},
 		{

@@ -20,6 +20,8 @@ const STATES: Dictionary = {
 	"suspicion": {"min": 0, "max": 3, "default": 0},
 	## Долг между человеком и Ноем в любую сторону (раздел 15, «Защита Ноя»): 1 — есть.
 	"debt": {"min": 0, "max": 1, "default": 0},
+	## Подкуплен заранее (доносчица взяла вино и молчит до конца жизни): 1 — да.
+	"bribed": {"min": 0, "max": 1, "default": 0},
 }
 
 ## Виды, которые есть в языке, но появятся на следующих шагах.
@@ -183,8 +185,8 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 		return {"k": "cracked"}
 	if src == "poisoned":
 		return {"k": "poisoned"}
-	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит.
-	if ["hungry", "sleepy", "exhausted", "asleep"].has(src):
+	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит; есть незалеченная рана.
+	if ["hungry", "sleepy", "exhausted", "asleep", "wounded"].has(src):
 		return {"k": src}
 	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
@@ -510,10 +512,30 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				return {}
 			return {"k": "die", "cause": arg}
 		"wound":
-			# wound:причина — Ной теряет рану вне боя (избили); ран не осталось — смерть этой причиной.
-			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+			# wound:полураны,причина — Ноя избили вне боя: 1 — побои, 2 — рана; ран не осталось —
+			# смерть этой причиной (здоровье Ноя — Combat.NOAH_WOUNDS_MAX полуран).
+			var wp: PackedStringArray = arg.split(",")
+			if wp.size() != 2 or not wp[0].is_valid_int() or wp[0].to_int() < 1:
+				errors.append("%s — нужно «wound:полураны,причина» (полураны от 1)" % at)
 				return {}
-			return {"k": "wound", "cause": arg}
+			if not _known(wp[1], "deaths", at, "причины смерти (deaths.json)", errors):
+				return {}
+			return {"k": "wound", "n": wp[0].to_int(), "cause": wp[1]}
+		"heal_in":
+			# heal_in:минуты,полураны — через столько минут закроется столько полуран (перевязка).
+			var hp: PackedStringArray = arg.split(",")
+			if hp.size() != 2 or not hp[0].is_valid_int() or not hp[1].is_valid_int() or hp[1].to_int() < 1:
+				errors.append("%s — нужно «heal_in:минуты,полураны»" % at)
+				return {}
+			return {"k": "heal_in", "minutes": hp[0].to_int(), "n": hp[1].to_int()}
+		"item_drop":
+			# item_drop:вещь,зона — у Ноя отбирают вещь и кладут на землю в этом месте (ножи — по одному).
+			var dp: PackedStringArray = arg.split(",")
+			if dp.size() != 2 or not _known(dp[0], "items", at, "вещи", errors) or not _known(dp[1], "zones", at, "зоны", errors):
+				if dp.size() != 2:
+					errors.append("%s — нужно «item_drop:вещь,зона»" % at)
+				return {}
+			return {"k": "item_drop", "item": dp[0], "zone": dp[1]}
 		"out":
 			# out:кто=причина — человек выбыл; out:кто= — вернулся
 			var p: PackedStringArray = arg.split("=")
@@ -528,8 +550,8 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такой причины «%s» (flags.json → out_reasons)" % [at, p[1]])
 				return {}
 			return {"k": "out", "who": p[0], "value": p[1]}
-		"eat", "sleep":
-			# eat — Ной поел; sleep — Ной лёг спать (раздел 12).
+		"eat", "sleep", "wake":
+			# eat — Ной поел; sleep — Ной лёг спать; wake — Ноя будят на подстилке (раздел 12).
 			if arg != "":
 				errors.append("%s — «%s» пишется без двоеточия" % [at, kind])
 				return {}
@@ -673,6 +695,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Body.tiredness() >= Body.COLLAPSING
 		"asleep":
 			return Body.asleep()
+		"wounded":
+			return Body.untreated() > 0
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
 		"cruelty":
@@ -781,9 +805,16 @@ static func apply_one(e: Dictionary) -> void:
 		"die":
 			LoopManager.die(str(e["cause"]))
 		"wound":
-			WorldState.noah_wounds += 1
+			WorldState.noah_wounds += int(e["n"])
 			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
 				LoopManager.die(str(e["cause"]))
+		"heal_in":
+			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
+		"item_drop":
+			WorldState.confiscate(str(e["item"]), str(e["zone"]))
+		"wake":
+			if WorldState.noah_sleep == "bed":
+				Body.wake()
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
 		"arc_end":

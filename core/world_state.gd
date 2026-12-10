@@ -65,12 +65,21 @@ var noah_fed_at: int = 0
 var noah_woke_at: int = 0
 var noah_still_since: int = 0
 var noah_sleep: String = ""
-## Лёг на подстилку, когда в сон ещё не клонило: сон хуже (Body.sleep_rate).
+## Лёг на подстилку, когда в сон ещё не клонило: сон хуже (Body.sleep_quality).
 var noah_sleep_early: bool = false
+## Шаг, когда лёг на подстилку, и был ли сыт: от этого зависит, заживут ли раны во сне.
+var noah_sleep_from: int = 0
+var noah_sleep_fed: bool = false
+## Остаток сна в четвертях шага (сон снимает усталость дробно, а шаги целые).
+var noah_sleep_acc: int = 0
+## Перевязанные раны: [[шаг, когда закроются, полураны], …].
+var noah_heals: Array = []
 ## Идущий бой (пусто — боя нет).
 var combat: Dictionary = {}
 ## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
 var dialogue: Dictionary = {}
+## Ноя поймал тот, кто берёт вино: {by, what}. Пока не ответил — время стоит (Catches).
+var catch_offer: Dictionary = {}
 ## Ложь Ноя: [[кому, на кого сослался, факт, шаг, минуты рядом (-1 — вскрылась)]].
 var lies: Array = []
 ## Флаги событий.
@@ -142,8 +151,13 @@ func snapshot() -> Dictionary:
 		"noah_still_since": noah_still_since,
 		"noah_sleep": noah_sleep,
 		"noah_sleep_early": noah_sleep_early,
+		"noah_sleep_from": noah_sleep_from,
+		"noah_sleep_fed": noah_sleep_fed,
+		"noah_sleep_acc": noah_sleep_acc,
+		"noah_heals": noah_heals.duplicate(true),
 		"combat": combat.duplicate(true),
 		"dialogue": dialogue.duplicate(true),
+		"catch_offer": catch_offer.duplicate(true),
 		"lies": lies.duplicate(true),
 		"flags": flags.duplicate(true),
 		"learned": learned_out,
@@ -231,7 +245,17 @@ func restore(s: Dictionary) -> void:
 	noah_still_since = int(s.get("noah_still_since", step))
 	noah_sleep = str(s.get("noah_sleep", ""))
 	noah_sleep_early = bool(s.get("noah_sleep_early", false))
+	noah_sleep_from = int(s.get("noah_sleep_from", 0))
+	noah_sleep_fed = bool(s.get("noah_sleep_fed", false))
+	noah_sleep_acc = int(s.get("noah_sleep_acc", 0))
+	noah_heals = []
+	for h: Variant in s.get("noah_heals", []):
+		noah_heals.append([int((h as Array)[0]), int((h as Array)[1])])
 	combat = Combat.normalize(s.get("combat", {}))
+	catch_offer = {}
+	var src_offer: Dictionary = s.get("catch_offer", {})
+	if src_offer.has("by"):
+		catch_offer = {"by": str(src_offer["by"]), "what": str(src_offer.get("what", ""))}
 	dialogue = {}
 	var src_dlg: Dictionary = s.get("dialogue", {})
 	for key: String in ["id", "node", "back", "fact", "option"]:
@@ -386,10 +410,25 @@ func give_item(id: String) -> void:
 
 
 func take_item(id: String) -> void:
+	if str(ArcData.items().get(id, {}).get("slot", "pocket")) == "knives":
+		items["knives"] = maxi(0, int(items["knives"]) - 1)
+		return
 	if items["hands"] == id:
 		items["hands"] = ""
 		return
 	(items["pockets"] as Array).erase(id)
+
+
+## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): нож Щука уносит
+## к себе в палатку — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
+func confiscate(id: String, zone: String) -> void:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if (slot == "knives" and int(items["knives"]) <= 0) or (slot != "knives" and not has_item(id)):
+		return
+	take_item(id)
+	var spots: Array = Schedules.spots.get(zone, [])
+	var cell: Vector2i = spots[0] if not spots.is_empty() else noah_cell()
+	ground.append([cell.x, cell.y, id])
 
 
 func fingerprint() -> String:

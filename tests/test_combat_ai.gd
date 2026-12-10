@@ -123,7 +123,7 @@ func test_goblin_turns_on_noah_when_the_merc_is_busy() -> void:
 	_do("cstab:g")
 	_do("cend")
 	assert_eq(int(_u("g")["dir"]), 4, "наёмник занят — гоблин повернулся к Ною")
-	assert_eq(WorldState.noah_wounds, 1)
+	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES)
 
 
 func test_fighters_take_an_open_back() -> void:
@@ -207,6 +207,19 @@ func test_idle_merc_protects_noah() -> void:
 	assert_eq(Combat.intent("g"), "strike:noah")
 	assert_eq(Combat.intent("g3"), "wait")
 	assert_eq(Combat.intent("merc"), "guard:g", "ему ничего не грозит — прикрывает Ноя от того, кто в него целится, а не бьёт самого опасного")
+
+
+func test_outcast_is_guarded_only_by_those_he_owes() -> void:
+	# То же положение, но Ноя публично выпороли: свободный наёмник за него не встаёт.
+	_fight([_goblin("g", [10, 18], 4), _goblin("g3", [14, 22], 0, {"power": 3}), _merc("merc", [8, 17], 0)],
+			Vector2i(9, 18), 0)
+	_u("g")["seen"] = {"noah": [9, 18], "merc": [8, 17]}
+	_u("g")["dir"] = 4
+	_u("g3")["seen"] = {}
+	_u("merc")["seen"] = {"g": [10, 18], "g3": [14, 22]}
+	WorldState.flags["outcast"] = true
+	_replan()
+	assert_ne(Combat.intent("merc"), "guard:g", "изгоя не прикрывают")
 
 
 func test_blocked_path_strike_the_blocker() -> void:

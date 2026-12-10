@@ -4,6 +4,7 @@
 	"auto_errand": false,
 	"busy_action": "",
 	"busy_until": 0,
+	"catch_offer": {},
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
@@ -15,7 +16,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "ded518ecc354986450183af4b9d3e9dd60537d1b3fe10e13ec5354305810c089",
+	"fingerprint": "a9b53ca5e9fb31cbeec27b97274f08bba9fc7cd9649927577e010de91efda64c",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -42,11 +43,15 @@
 	"noah_dir": 2,
 	"noah_fed_at": 16840,
 	"noah_heading": 6,
+	"noah_heals": [],
 	"noah_poison": 0,
 	"noah_sleep": "",
+	"noah_sleep_acc": 0,
 	"noah_sleep_early": false,
+	"noah_sleep_fed": true,
+	"noah_sleep_from": 11536,
 	"noah_still_since": 17483,
-	"noah_woke_at": 14100,
+	"noah_woke_at": 12909,
 	"noah_wounds": 0,
 	"npcs": {
 		"agnes": {
@@ -67,6 +72,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
@@ -94,6 +100,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
@@ -121,6 +128,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
@@ -148,6 +156,7 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
@@ -156,6 +165,118 @@
 			"wounds": 0,
 			"x": 33,
 			"y": 17
+		},
+		"lia": {
+			"activity": "rest",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 3,
+			"entry": 1,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 11088,
+			"next_cell_step": 11092,
+			"out": "",
+			"path": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 35,
+			"y": 27
+		},
+		"patrol_1": {
+			"activity": "patrol",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 1,
+			"entry": 47,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 20448,
+			"next_cell_step": 20452,
+			"out": "",
+			"path": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 30,
+			"y": 22
+		},
+		"patrol_2": {
+			"activity": "patrol",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 7,
+			"entry": 47,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 20408,
+			"next_cell_step": 20412,
+			"out": "",
+			"path": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 30,
+			"y": 23
+		},
+		"pia": {
+			"activity": "rest",
+			"alert_until": 0,
+			"catches": 0,
+			"cooldown": 0,
+			"dir": 3,
+			"entry": 2,
+			"gait": "walk",
+			"goto": [],
+			"move_started_step": 12072,
+			"next_cell_step": 12076,
+			"out": "",
+			"path": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"mood": "calm",
+				"suspicion": 0
+			},
+			"wounds": 0,
+			"x": 36,
+			"y": 27
 		},
 		"shchuka": {
 			"activity": "scout",
@@ -175,13 +296,14 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
 			},
 			"wounds": 0,
-			"x": 13,
+			"x": 11,
 			"y": 3
 		},
 		"sivy": {
@@ -193,8 +315,8 @@
 			"entry": 3,
 			"gait": "walk",
 			"goto": [],
-			"move_started_step": 17300,
-			"next_cell_step": 17304,
+			"move_started_step": 17312,
+			"next_cell_step": 17316,
 			"out": "",
 			"path": [],
 			"sign": "",
@@ -202,14 +324,15 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
 			},
 			"wounds": 0,
-			"x": 13,
-			"y": 19
+			"x": 14,
+			"y": 16
 		},
 		"yon": {
 			"activity": "cook",
@@ -220,8 +343,8 @@
 			"entry": 4,
 			"gait": "walk",
 			"goto": [],
-			"move_started_step": 18284,
-			"next_cell_step": 18288,
+			"move_started_step": 18268,
+			"next_cell_step": 18272,
 			"out": "",
 			"path": [],
 			"sign": "",
@@ -229,14 +352,15 @@
 			"states": {
 				"alert": 0,
 				"awake": 1,
+				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
 				"mood": "calm",
 				"suspicion": 0
 			},
 			"wounds": 0,
-			"x": 18,
-			"y": 22
+			"x": 22,
+			"y": 18
 		}
 	},
 	"objects": {

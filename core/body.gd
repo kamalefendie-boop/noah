@@ -52,31 +52,54 @@ static func eat() -> void:
 
 
 ## Последствие sleep: Ной лёг спать (на подстилке). Встаёт сам, когда выспится, или когда
-## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор. Лечь можно и заранее,
-## когда в сон ещё не клонит, но заснуть труднее, и сон хуже (решено автором 10 декабря 2026).
+## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор, на рассвете — Йон (wake).
+## Лечь можно и заранее, когда в сон ещё не клонит, но заснуть труднее, и сон хуже (решено
+## автором 10 декабря 2026). Сытым лёг или нет — запоминается: от этого зависит, заживут ли раны.
 static func lie_down() -> void:
 	WorldState.noah_sleep = "bed"
 	WorldState.noah_sleep_early = tiredness() == AWAKE
+	WorldState.noah_sleep_from = WorldState.step
+	WorldState.noah_sleep_fed = not hungry()
+	WorldState.noah_sleep_acc = 0
 	WorldState.path.clear()
 	WorldState.follow = ""
 
 
+## Проснулся. Проспал на подстилке без перерыва body.heal_sleep_hours (сытым —
+## body.heal_sleep_hours_fed) — все раны зажили (решено автором 10 декабря 2026).
 static func wake() -> void:
 	if WorldState.noah_sleep == "":
 		return
+	if WorldState.noah_sleep == "bed":
+		var need: int = int(_data().get("heal_sleep_hours_fed" if WorldState.noah_sleep_fed else "heal_sleep_hours", 8))
+		if WorldState.step - WorldState.noah_sleep_from >= need * Clock.STEPS_PER_HOUR:
+			WorldState.noah_wounds = 0
+			WorldState.noah_heals.clear()
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
 
 
-## Шаг мира (после движения Ноя). Сон снимает усталость в body.sleep_rate раз быстрее,
-## чем она копится: выспался на подстилке — встаёт; свалился где стоял — спит, пока не
-## перестанет валиться с ног и клевать носом. Кто валится с ног и долго стоит или прячется
-## (body.collapse_idle_minutes), засыпает на месте.
+## Сколько полуран ещё не перевязано (для условия wounded и кнопок лечения).
+static func untreated() -> int:
+	var pending: int = 0
+	for h: Variant in WorldState.noah_heals:
+		pending += int((h as Array)[1])
+	return maxi(0, WorldState.noah_wounds - pending)
+
+
+## Шаг мира (после движения Ноя). Перевязанные раны закрываются в свой срок. Сон снимает
+## усталость в sleep_quality()/4 раза быстрее, чем она копится: выспался на подстилке — встаёт;
+## свалился где стоял — спит, пока не перестанет валиться с ног и клевать носом. Кто валится
+## с ног и долго стоит или прячется (body.collapse_idle_minutes), засыпает на месте.
 static func on_step(s: int) -> void:
+	_close_wounds(s)
 	if asleep():
-		# За шаг сна усталость уменьшается на sleep_rate() шагов (а за шаг без сна растёт на один).
-		WorldState.noah_woke_at = mini(s + 1, WorldState.noah_woke_at + sleep_rate() + 1)
+		# За шаг сна усталость стоит на месте и ещё уменьшается на sleep_quality()/4 шага.
+		WorldState.noah_sleep_acc += sleep_quality()
+		var gain: int = WorldState.noah_sleep_acc / 4
+		WorldState.noah_sleep_acc -= gain * 4
+		WorldState.noah_woke_at = mini(s + 1, WorldState.noah_woke_at + 1 + gain)
 		if WorldState.noah_sleep == "bed" and WorldState.noah_woke_at > s:
 			wake()
 		elif WorldState.noah_sleep == "collapse" and tiredness() == AWAKE:
@@ -93,15 +116,28 @@ static func on_step(s: int) -> void:
 		Errands.stop_auto("collapse")
 
 
-## Во сколько раз сон снимает усталость быстрее, чем она копится: хуже, если Ной лёг, когда
-## в сон ещё не клонило (body.early_penalty), и если он голоден (body.hungry_penalty).
-static func sleep_rate() -> int:
-	var rate: int = int(_data().get("sleep_rate", 6))
+static func _close_wounds(s: int) -> void:
+	if WorldState.noah_heals.is_empty():
+		return
+	var left: Array = []
+	for h: Variant in WorldState.noah_heals:
+		if int((h as Array)[0]) <= s:
+			WorldState.noah_wounds = maxi(0, WorldState.noah_wounds - int((h as Array)[1]))
+		else:
+			left.append(h)
+	WorldState.noah_heals = left
+
+
+## Качество сна в четвертях (4 — сон снимает усталость с той же скоростью, с какой она
+## копится): body.sleep_quality, хуже на early_penalty, если лёг, когда не клонило, и на
+## hungry_penalty, если голоден; не меньше 1.
+static func sleep_quality() -> int:
+	var q: int = int(_data().get("sleep_quality", 8))
 	if WorldState.noah_sleep_early:
-		rate -= int(_data().get("early_penalty", 0))
+		q -= int(_data().get("early_penalty", 0))
 	if hungry():
-		rate -= int(_data().get("hungry_penalty", 0))
-	return maxi(1, rate)
+		q -= int(_data().get("hungry_penalty", 0))
+	return maxi(1, q)
 
 
 ## Строка мыслей для интерфейса (по портрету и мыслям, без чисел).

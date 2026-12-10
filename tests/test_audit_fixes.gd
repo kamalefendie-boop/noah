@@ -253,12 +253,12 @@ func _caught_in_captain_tent(errand_at: int) -> void:
 
 func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))  # утро: вода с брода, шатёр капитана не пропуск
-	_put("horst", Vector2i(27, 9), 4)
+	_put("yon", Vector2i(27, 9), 4)
 	assert_ne(Perception.access_at(WorldState.noah_cell()), "allowed")
 	World.step()
-	assert_eq(int(WorldState.npcs["horst"]["catches"]), 1, "поймал")
+	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1, "поймал")
 	assert_eq(Perception.access_at(WorldState.noah_cell()), "allowed", "выгнали туда, где можно")
-	assert_eq(WorldState.noah_wounds, 0, "первый раз — затрещина, без раны")
+	assert_eq(WorldState.noah_wounds, 0, "первый раз — подзатыльник, без раны")
 	var at: Vector2i = WorldState.noah_cell()
 	var to: Vector2i = at
 	for d: Vector2i in WorldState.DIRS:
@@ -269,26 +269,22 @@ func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	assert_ne(WorldState.noah_cell(), at, "сразу слушается приказов")
 
 
-func test_k6_caught_again_is_beaten_and_loses_a_wound() -> void:
+func test_k6_horst_flogs_at_once_and_the_next_catch_is_the_noose() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))
 	_put("horst", Vector2i(27, 9), 4)
 	World.step()
-	WorldState.noah_x = 26
-	WorldState.noah_y = 9
-	WorldState.path.clear()
-	_put("horst", Vector2i(27, 9), 4)
-	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
-	assert_eq(int(WorldState.npcs["horst"]["catches"]), 2)
-	assert_eq(WorldState.noah_wounds, 1, "второй раз — выпороли, Ной потерял рану")
-	assert_false(LoopManager.has_pending_death(), "за мелкое не вешают")
+	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES, "публичная порка — рана")
+	assert_true(Catches.is_outcast(), "после порки Ной изгой")
+	assert_false(LoopManager.has_pending_death(), "порка не убивает здорового")
 	var deaths: int = Head.deaths.size()
 	WorldState.noah_x = 26
 	WorldState.noah_y = 9
 	WorldState.path.clear()
-	_put("horst", Vector2i(27, 9), 4)
+	WorldState.npcs["horst"]["out"] = "fled"
+	_put("yon", Vector2i(27, 9), 4)
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
-	assert_eq(Head.deaths.size(), deaths + 1, "ран не осталось — запороли")
-	assert_eq(str(Head.deaths[-1]["cause"]), "flogged")
+	assert_eq(Head.deaths.size(), deaths + 1, "изгоя поймали снова — петля")
+	assert_eq(str(Head.deaths[-1]["cause"]), "hanged")
 
 
 # --- бой: К8, К12, К14, К33, Г4 ----------------------------------------------
@@ -498,15 +494,18 @@ func test_k28_every_variant_combination_builds() -> void:
 				next.append(d)
 		combos = next
 	var built: int = 0
+	var defaults: int = 0
 	for chosen: Dictionary in combos:
 		if Variants.is_default(chosen):
+			defaults += 1  # снимки из данных (и переменные с общими снимками)
 			continue
 		var result: Dictionary = SnapshotBuilder.build_preserving(chosen)
 		assert_eq(result["errors"], [], "варианты %s" % chosen)
 		for p: Dictionary in ArcData.return_points():
 			assert_true((result["snapshots"] as Dictionary).has(p["id"]), "%s: снимок %s" % [chosen, p["id"]])
 		built += 1
-	assert_eq(built, combos.size() - 1)
+	assert_eq(built, combos.size() - defaults)
+	assert_gt(built, 0)
 
 
 # --- Г1: «Подождать до…» -------------------------------------------------------

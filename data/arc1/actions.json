@@ -21,6 +21,91 @@
 			]
 		},
 		{
+			"id": "take_good_wine",
+			"verb": "steal",
+			"label": "Стащить хорошее вино Хорста",
+			"target": "zone:captain_tent",
+			"requires": [
+				"!item:good_wine"
+			],
+			"effects": [
+				"item_give:good_wine"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"horst",
+				"laska",
+				"sivy"
+			]
+		},
+		{
+			"id": "take_wine_whores",
+			"verb": "steal",
+			"label": "Стащить кувшин вина у шлюх",
+			"target": "zone:whores_tent",
+			"requires": [
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"lia",
+				"pia"
+			]
+		},
+		{
+			"id": "take_cached_wine_woodpile",
+			"verb": "steal",
+			"label": "Достать вино из чужого тайника",
+			"target": "zone:woodpile",
+			"requires": [
+				"variant:wine_cache==woodpile",
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "take_cached_wine_forest_edge",
+			"verb": "steal",
+			"label": "Достать вино из чужого тайника",
+			"target": "zone:forest_edge",
+			"requires": [
+				"variant:wine_cache==forest_edge",
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "take_cached_wine_ford",
+			"verb": "steal",
+			"label": "Достать вино из чужого тайника",
+			"target": "zone:ford",
+			"requires": [
+				"variant:wine_cache==ford",
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
 			"id": "pour_wine_sivy",
 			"verb": "use_item",
 			"label": "Подлить Сивому вина",
@@ -51,10 +136,7 @@
 			],
 			"duration": 2,
 			"noise": 1,
-			"suspicious_to": [
-				"hilda",
-				"agnes"
-			]
+			"suspicious_to": []
 		},
 		{
 			"id": "drug_barrel",
@@ -243,6 +325,48 @@
 			"duration": 15,
 			"noise": 0,
 			"suspicious_to": []
+		},
+		{
+			"id": "gather_wound_herbs",
+			"verb": "",
+			"label": "Нарвать трав от ран",
+			"target": "zone:forest_edge",
+			"requires": [
+				"!item:wound_herbs"
+			],
+			"effects": [
+				"item_give:wound_herbs"
+			],
+			"duration": 15
+		},
+		{
+			"id": "treat_wound_self",
+			"verb": "",
+			"label": "Перевязать рану травами",
+			"target": "self",
+			"requires": [
+				"wounded",
+				"skill:herbs_wounds>=1",
+				"item:wound_herbs"
+			],
+			"effects": [
+				"item_take:wound_herbs",
+				"heal_in:180,2"
+			],
+			"duration": 15
+		},
+		{
+			"id": "hilda_treat_wound",
+			"verb": "",
+			"label": "Попросить Хильду перевязать",
+			"target": "npc:hilda",
+			"requires": [
+				"wounded"
+			],
+			"effects": [
+				"heal_in:60,2"
+			],
+			"duration": 10
 		},
 		{
 			"id": "spite_yon_porridge",

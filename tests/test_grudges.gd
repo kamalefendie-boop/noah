@@ -127,7 +127,7 @@ func _next_to_sleeping(code: String) -> void:
 
 func _ids() -> Array[String]:
 	var out: Array[String] = []
-	for a: Dictionary in Actions.available():
+	for a: Dictionary in Actions.available_all():
 		out.append(str(a["id"]))
 	return out
 

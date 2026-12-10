@@ -31,8 +31,6 @@ const JUMPY_NEAR: int = 3
 const ALERT_MINUTES: int = 10
 const INVESTIGATE_MINUTES: int = 5
 
-## Последствия поимки по людям: код -> [[эффекты 1-й раз], [2-й и дальше]…] (разобранные).
-var on_catch: Dictionary = {}
 ## Доступ зон: зона -> {access, rules [{if, access}], lit, lit_if}.
 var zone_access_data: Dictionary = {}
 ## Шумы текущего шага: [[x, y, радиус, отвлекающий]].
@@ -50,7 +48,6 @@ var on_crime: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
-	on_catch = {}
 	zone_access_data = {}
 	var md: Dictionary = ArcData.murder_data()
 	murder_on_found = Rules.compile_effects(md.get("on_found", []), "murder.json: on_found", errors)
@@ -71,13 +68,8 @@ func load_arc(errors: Array[String]) -> void:
 				continue
 			compiled[str(kind)] = Rules.compile_effects(oc[kind], "npcs.json: %s on_crime.%s" % [code, kind], errors)
 		on_crime[code] = compiled
-	var npcs: Dictionary = ArcData.npcs()
-	for code: String in ArcData.npc_codes():
-		var lists: Array = []
-		for l: Variant in (npcs[code] as Dictionary).get("on_catch", []):
-			lists.append(Rules.compile_effects(l, "npcs.json: %s on_catch" % code, errors))
-		on_catch[code] = lists
 	var zones: Dictionary = ArcData.zones()
+	Catches.load_arc(errors)
 	for z: Variant in zones:
 		var zd: Dictionary = zones[z]
 		var where: String = "zones.json: %s" % z
@@ -299,19 +291,39 @@ func _react_to_noises(s: int) -> void:
 
 
 func _watch_noah(code: String, s: int) -> void:
-	# Пока Ноя ведут после поимки, его не ловят снова (раньше — полчаса слепоты после поимки).
 	# Поймавший сам минуту не ловит повторно: та же поимка не считается дважды.
-	if s < int(WorldState.npcs[code]["cooldown"]) or not can_see(code, "noah"):
+	if s < int(WorldState.npcs[code]["cooldown"]) or Catches.offer_open() or not can_see(code, "noah"):
 		return
+	# За дело ловят те, кому оно подозрительно (actions.json → suspicious_to).
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
-		catch(code, "action:" + WorldState.busy_action, s)
+		_spotted(code, "action:" + WorldState.busy_action, s)
 		return
+	# За место — только там, где этот человек ловит (npcs.json → catch_zones): в запретной зоне
+	# сразу, в подозрительной — если Ной стоит. Остальные в подозрительной зоне только замечают.
 	var acc: Dictionary = noah_access()
-	if acc["access"] == "forbidden":
-		catch(code, "zone:" + str(acc["zone"]), s)
-	elif acc["access"] == "suspicious" and WorldState.path.is_empty():
+	var standing: bool = WorldState.path.is_empty()
+	if acc["access"] != "allowed" and Catches.catches_in(code, str(acc["zone"]), str(acc["access"])) \
+			and (acc["access"] == "forbidden" or standing):
+		_spotted(code, "zone:" + str(acc["zone"]), s)
+	elif acc["access"] == "suspicious" and standing:
 		# Пройти мимо — не подозрительно; подозрительно стоять и копаться.
 		observe(code, "zone:" + str(acc["zone"]), s)
+
+
+## Увидел Ноя там, где за это ловят. Доносчица (snitch) не ловит сама: заложит — поимка за того,
+## кому донесла; промолчит — ничего.
+func _spotted(code: String, what: String, s: int) -> void:
+	if not Catches.is_snitch(code):
+		catch(code, what, s)
+		return
+	WorldState.npcs[code]["cooldown"] = s + Clock.STEPS_PER_MINUTE
+	if not Catches.snitches_now(code):
+		return
+	var to: String = Catches.snitch_target(code)
+	if str(WorldState.npcs[to]["out"]) != "":
+		return
+	WorldState.observations.append([s, code, "snitched:" + what])
+	catch(to, what, s)
 
 
 ## Заметил Ноя в подозрительном месте: запись и подозрение +1 (раз на место за жизнь).
@@ -326,13 +338,12 @@ func observe(code: String, what: String, s: int) -> void:
 	Errands.stop_auto("noticed")
 
 
-## Поймал Ноя: действие прервано, у каждого свой ответ (npcs.json, on_catch: первый раз — обычно
-## подзатыльник или ругань, второй — избивают, Ной теряет рану). Из места Ноя выгоняют: он сразу
-## оказывается на ближайшей клетке, где ему можно быть, и дальше снова сам по себе — управление
-## у игрока не отбирается (решено автором 10 декабря 2026).
+## Поймал Ноя: действие прервано; что дальше — Catches (откуп или лесенка поймавшего:
+## затрещина, побои, публичная порка, петля). Из места Ноя выгоняют: он сразу оказывается на
+## ближайшей клетке, где ему можно быть, и дальше снова сам по себе — управление у игрока не
+## отбирается (решено автором 10 декабря 2026).
 func catch(code: String, what: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
-	n["catches"] = int(n["catches"]) + 1
 	n["cooldown"] = s + Clock.STEPS_PER_MINUTE
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
 	WorldState.observations.append([s, code, "caught:" + what])
@@ -344,15 +355,14 @@ func catch(code: String, what: String, s: int) -> void:
 	Errands.stop_auto("caught")
 	WorldState.hidden = false
 	caught.emit(code, what)
-	var lists: Array = on_catch.get(code, [])
-	if not lists.is_empty():
-		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
-	if not LoopManager.has_pending_death() and WorldState.combat.is_empty():
-		_throw_out(s)
+	Catches.handle(code, what, s)
 
 
-## Выгнать Ноя из места, где ему нельзя быть: на ближайшую клетку, где можно.
-func _throw_out(s: int) -> void:
+## Выгнать Ноя из места, где ему нельзя быть: на ближайшую клетку, где можно (не после смерти
+## и не в бою).
+func throw_out(s: int) -> void:
+	if LoopManager.has_pending_death() or not WorldState.combat.is_empty():
+		return
 	if access_at(WorldState.noah_cell()) == "allowed":
 		return
 	var to: Vector2i = nearest_allowed(WorldState.noah_cell())

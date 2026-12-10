@@ -81,12 +81,12 @@ func test_lie_down_on_bedding_and_wake_rested() -> void:
 	assert_true(_ids().has("sleep_bedding"), "лечь можно и заранее")
 	var awake: int = _stage_hours("normal", "sleepy_hours") + Clock.STEPS_PER_HOUR
 	WorldState.noah_woke_at = WorldState.step - awake
+	WorldState.noah_fed_at = WorldState.step  # сытым: голодный спит хуже
 	assert_true(_ids().has("sleep_bedding"))
 	World.submit("action:sleep_bedding")
 	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
 	assert_eq(WorldState.noah_sleep, "bed")
-	var rate: int = int(ArcData.stress_data()["body"]["sleep_rate"])
-	TestKit.steps(awake / rate + Clock.STEPS_PER_MINUTE)
+	TestKit.steps(awake / _per_step() + Clock.STEPS_PER_MINUTE)
 	assert_eq(WorldState.noah_sleep, "", "выспался и встал сам")
 	assert_eq(Body.tiredness(), Body.AWAKE)
 
@@ -119,8 +119,7 @@ func test_exhausted_noah_falls_asleep_standing_and_does_not_hear_orders() -> voi
 func test_collapse_sleep_lasts_until_he_is_no_longer_sleepy() -> void:
 	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "collapse_hours")
 	WorldState.noah_sleep = "collapse"
-	var rate: int = int(ArcData.stress_data()["body"]["sleep_rate"])
-	var need: int = (_stage_hours("normal", "collapse_hours") - _stage_hours("normal", "sleepy_hours")) / rate
+	var need: int = (_stage_hours("normal", "collapse_hours") - _stage_hours("normal", "sleepy_hours")) / _per_step()
 	TestKit.steps(need + 2)
 	assert_eq(WorldState.noah_sleep, "", "проснулся, как только перестал клевать носом")
 	assert_lt(Body.tiredness(), Body.COLLAPSING, "с ног уже не валится, но настоящий сон ещё нужен")
@@ -163,21 +162,21 @@ func test_breakfast_after_the_morning_errand() -> void:
 
 func test_early_or_hungry_sleep_is_worse() -> void:
 	var body: Dictionary = ArcData.stress_data()["body"]
-	var full: int = int(body["sleep_rate"])
+	var full: int = int(body["sleep_quality"])
 	WorldState.noah_fed_at = WorldState.step
 	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "sleepy_hours") - Clock.STEPS_PER_HOUR
 	Body.lie_down()
 	assert_false(WorldState.noah_sleep_early)
-	assert_eq(Body.sleep_rate(), full, "лёг, когда клонит в сон, сытым — полный сон")
+	assert_eq(Body.sleep_quality(), full, "лёг, когда клонит в сон, сытым — полный сон")
 	Body.wake()
 	WorldState.noah_woke_at = WorldState.step - Clock.STEPS_PER_HOUR
 	Body.lie_down()
 	assert_true(WorldState.noah_sleep_early)
-	assert_lt(Body.sleep_rate(), full, "лёг заранее — заснуть труднее")
-	var early: int = Body.sleep_rate()
+	assert_lt(Body.sleep_quality(), full, "лёг заранее — заснуть труднее")
+	var early: int = Body.sleep_quality()
 	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
-	assert_lt(Body.sleep_rate(), early, "ещё и голоден — ещё хуже")
-	assert_gte(Body.sleep_rate(), 1)
+	assert_lt(Body.sleep_quality(), early, "ещё и голоден — ещё хуже")
+	assert_gte(Body.sleep_quality(), 1)
 
 
 func test_early_sleep_still_rests_ahead() -> void:
@@ -188,13 +187,21 @@ func test_early_sleep_still_rests_ahead() -> void:
 	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
 	assert_eq(WorldState.noah_sleep, "bed")
 	var slept: int = 0
-	while WorldState.noah_sleep != "" and slept < 4 * Clock.STEPS_PER_HOUR:
+	while WorldState.noah_sleep != "" and slept < 8 * Clock.STEPS_PER_HOUR:
 		World.step()
 		slept += 1
 	assert_eq(WorldState.noah_sleep, "", "выспался и встал")
 	assert_gte(WorldState.noah_woke_at, WorldState.step - 2, "усталость снята: в сон потянет позже")
-	var full: int = int(ArcData.stress_data()["body"]["sleep_rate"])
-	assert_gt(slept, 8 * Clock.STEPS_PER_HOUR / full, "заранее спится хуже, чем когда клонит в сон")
+	assert_gt(slept, 8 * Clock.STEPS_PER_HOUR / _per_step(), "заранее спится хуже, чем когда клонит в сон")
+
+
+## Сколько часов усталости снимает шаг полного сна (sleep_quality в четвертях).
+func _per_step() -> int:
+	return int(ArcData.stress_data()["body"]["sleep_quality"]) / 4
+
+
+func test_sleep_is_twice_as_fast_as_being_awake() -> void:
+	assert_eq(_per_step(), 2, "8 часов сна снимают 16 часов на ногах")
 
 
 func test_body_survives_save() -> void:
