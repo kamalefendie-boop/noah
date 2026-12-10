@@ -256,7 +256,7 @@ func _update_dark() -> void:
 	var c: Vector3 = noah.position + Vector3(0, 0.03, 0)
 	var f: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 	var facing: float = atan2(float(f.y), float(f.x))
-	var near: float = float(Perception.view_range(WorldState.noah_cell())) + 0.5
+	var near: float = float(Perception.noah_view_range(WorldState.noah_cell())) + 0.5
 	var far: float = 70.0
 	var half: float = acos(Perception.VIEW_COS)
 	var steps: int = 72

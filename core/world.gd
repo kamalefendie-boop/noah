@@ -55,6 +55,9 @@ func _check_start(errors: Array[String]) -> void:
 	var start: Dictionary = ArcData.start()
 	if Clock.try_parse_time(str(start.get("time", ""))) < 0:
 		errors.append("start.json: не разобрать time")
+	for key: String in ["noah_ate", "noah_woke"]:
+		if start.has(key) and Clock.try_parse_time(str(start[key])) < 0:
+			errors.append("start.json: не разобрать %s" % key)
 	var noah: Array = start.get("noah", [0, 0])
 	if not is_walkable(Vector2i(int(noah[0]), int(noah[1]))):
 		errors.append("start.json: Ной стоит на занятой клетке")
@@ -71,8 +74,8 @@ func _check_start(errors: Array[String]) -> void:
 		if Clock.try_parse_time(str(cmd.get("at", ""))) < 0:
 			errors.append("passive.json: не разобрать время «%s»" % cmd.get("at", ""))
 		var text: String = str(cmd.get("cmd", ""))
-		if not (text.begins_with("move:") or text.begins_with("sneak:") or text.begins_with("look:")):
-			errors.append("passive.json: пассивный Ной умеет только move, sneak и look, а не «%s»" % text)
+		if not (text.begins_with("move:") or text.begins_with("sneak:") or text.begins_with("look:") or text.begins_with("action:")):
+			errors.append("passive.json: пассивный Ной умеет только move, sneak, look и action, а не «%s»" % text)
 	for code: Variant in start.get("npcs", {}):
 		if not ArcData.npcs().has(str(code)):
 			errors.append("start.json: нет человека «%s» в npcs.json" % code)
@@ -170,6 +173,7 @@ func step() -> void:
 	Schedules.on_step(s)
 	_follow(s)
 	_move_noah(s)
+	Body.on_step(s)
 	Actions.on_step(s)
 	_poison(s)
 	Perception.on_step(s)
@@ -217,6 +221,11 @@ func _apply(cmd: String, s: int) -> void:
 	var parts: PackedStringArray = cmd.split(":", true, 1)
 	var verb: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""
+	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
+	if Body.asleep() and ["move", "action", "look", "sneak", "talk"].has(verb):
+		if WorldState.noah_sleep == "collapse":
+			return
+		Body.wake()
 	if Combat.handles(verb):
 		Combat.command(verb, arg, s)
 		return
@@ -276,7 +285,8 @@ func _cmd_move(arg: String, s: int) -> void:
 	var found: Array[Vector2i] = grid.get_id_path(start, target)
 	if found.is_empty():
 		return
-	WorldState.gait = "run" if (p.size() > 2 and p[2] == "run") else "walk"
+	# Голодный не бежит (раздел 12).
+	WorldState.gait = "run" if (p.size() > 2 and p[2] == "run" and not Body.hungry()) else "walk"
 	var new_path: Array[Vector2i] = []
 	if moving:
 		new_path.append(start)

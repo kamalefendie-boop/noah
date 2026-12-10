@@ -102,7 +102,15 @@ func can_see(a: String, b: String) -> bool:
 	var pb: Vector2i = WorldState.person_cell(b)
 	if b == "noah" and WorldState.hidden and Rules.dist(pa, pb) > VIEW_HIDDEN:
 		return false
+	# Сонному Ною конус короче, спящий не видит ничего (раздел 12).
+	if a == "noah" and pa != pb and Rules.dist(pa, pb) > noah_view_range(pb):
+		return false
 	return can_see_cell(pa, WorldState.person_dir(a), pb)
+
+
+## Дальность взгляда Ноя до клетки с учётом сна (Body.view_minus).
+func noah_view_range(cell: Vector2i) -> int:
+	return maxi(0, view_range(cell) - Body.view_minus())
 
 
 func can_see_cell(from: Vector2i, dir: int, cell: Vector2i) -> bool:
@@ -175,6 +183,8 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 		return
 	_noises.append([cell.x, cell.y, radius, distract])
 	noise_made.emit(cell, radius)
+	if not by_noah and radius >= LOUD and Body.asleep() and Rules.dist(cell, WorldState.noah_cell()) <= radius:
+		Body.wake()
 	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
 			and Development.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
 		var it: String = str(WorldState.items["hands"])
@@ -293,6 +303,7 @@ func catch(code: String, what: String, s: int) -> void:
 	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
 	WorldState.set_counter("camp_suspicion", WorldState.counter("camp_suspicion") + 1)
 	Actions.interrupt()
+	Body.wake()
 	WorldState.hidden = false
 	caught.emit(code, what)
 	var lists: Array = on_catch.get(code, [])

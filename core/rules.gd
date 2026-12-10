@@ -176,6 +176,9 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 		return {"k": "cracked"}
 	if src == "poisoned":
 		return {"k": "poisoned"}
+	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит.
+	if ["hungry", "sleepy", "exhausted", "asleep"].has(src):
+		return {"k": src}
 	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
 		return {}
@@ -502,6 +505,12 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такой причины «%s» (flags.json → out_reasons)" % [at, p[1]])
 				return {}
 			return {"k": "out", "who": p[0], "value": p[1]}
+		"eat", "sleep":
+			# eat — Ной поел; sleep — Ной лёг спать (раздел 12).
+			if arg != "":
+				errors.append("%s — «%s» пишется без двоеточия" % [at, kind])
+				return {}
+			return {"k": kind}
 		"cure":
 			if arg != "poison":
 				errors.append("%s — лечится пока только «cure:poison»" % at)
@@ -625,6 +634,14 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.cracked
 		"poisoned":
 			return WorldState.noah_poison > 0
+		"hungry":
+			return Body.hungry()
+		"sleepy":
+			return Body.tiredness() >= Body.SLEEPY
+		"exhausted":
+			return Body.tiredness() >= Body.COLLAPSING
+		"asleep":
+			return Body.asleep()
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
 		"cruelty":
@@ -738,5 +755,9 @@ static func apply_one(e: Dictionary) -> void:
 			LoopManager.arc_end(str(e["outcome"]))
 		"cure":
 			WorldState.cure_poison()
+		"eat":
+			Body.eat()
+		"sleep":
+			Body.lie_down()
 		_:
 			push_error("Rules: неизвестное последствие %s" % e)

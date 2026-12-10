@@ -14,7 +14,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "ac7fe0e21b3728752adaa9a43c73557b52488567310dd9854af4d41e9609a08a",
+	"fingerprint": "dd5627ae9f7f87153c185dcfe8ef69be9b7b1988f1992bbb4c2f5a77854f4a26",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -39,7 +39,11 @@
 		3
 	],
 	"noah_dir": 2,
+	"noah_fed_at": 10400,
 	"noah_poison": 0,
+	"noah_sleep": "",
+	"noah_still_since": 17415,
+	"noah_woke_at": 14100,
 	"noah_wounds": 0,
 	"npcs": {
 		"agnes": {

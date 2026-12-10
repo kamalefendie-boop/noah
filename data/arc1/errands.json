@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. Поручения Йона по частям дня. target — зона, где делается дело; stay — сколько минут там пробыть; zones — пропуск (там Ной не подозрителен); item — что даётся в руки. Бросил (вне пропуска дольше 20 минут) — on_abandon.",
+	"_note": "Заглушки. Поручения Йона по частям дня. target — зона, где делается дело; stay — сколько минут там пробыть; zones — пропуск (там Ной не подозрителен); item — что даётся в руки. Бросил (вне пропуска дольше 20 минут) — on_abandon. Ужин (раздел 12): подал ужин — получил миску (событие supper_portion); бросил — остался без еды.",
 	"abandon_minutes": 20,
 	"errands": [
 		{
@@ -16,7 +16,9 @@
 				"kitchen_tent"
 			],
 			"stay": 2,
-			"on_done": [],
+			"on_done": [
+				"event:supper_portion"
+			],
 			"on_abandon": [
 				"event:errand_abandoned"
 			],
@@ -94,7 +96,9 @@
 				"kitchen_tent"
 			],
 			"stay": 2,
-			"on_done": [],
+			"on_done": [
+				"event:supper_portion"
+			],
 			"on_abandon": [
 				"event:errand_abandoned"
 			],

@@ -9,7 +9,7 @@
 	"eavesdrop": false,
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "15b572dc040c2872f36239f93af8c019b6420d734ddda81a881e4205c31266ab",
+	"fingerprint": "dbcbe8fcecf01af65f83d6354d5911e46cdd78ec4be5332db9685a0065a10b58",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -33,7 +33,11 @@
 		21
 	],
 	"noah_dir": 2,
+	"noah_fed_at": 3360,
 	"noah_poison": 0,
+	"noah_sleep": "",
+	"noah_still_since": 9120,
+	"noah_woke_at": 2880,
 	"noah_wounds": 0,
 	"npcs": {
 		"agnes": {

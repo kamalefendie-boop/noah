@@ -264,6 +264,13 @@
 			"then": [
 				"state:sivy.drunk+1"
 			]
+		},
+		{
+			"id": "supper_portion",
+			"label": "Йон даёт Ною миску похлёбки",
+			"then": [
+				"item_give:supper_bowl"
+			]
 		}
 	]
 }

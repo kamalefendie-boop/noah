@@ -1,0 +1,152 @@
+extends GutTest
+## Сытость и сон Ноя (раздел 12): голоден — не бежит; сонному конус короче; кто валится
+## с ног — засыпает, если долго стоит; скорость — от стадии стресса; ест на ужине, спит
+## на подстилке; пассивный Ной в снимках ест и спит по распорядку.
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+func _stage_hours(id: String, key: String) -> int:
+	for st: Variant in ArcData.stress_data()["stages"]:
+		if str((st as Dictionary)["id"]) == id:
+			return int((st as Dictionary)[key]) * Clock.STEPS_PER_HOUR
+	return 0
+
+
+func _stress_for(id: String) -> int:
+	for st: Variant in ArcData.stress_data()["stages"]:
+		if str((st as Dictionary)["id"]) == id:
+			return int((st as Dictionary)["from"])
+	return 0
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for a: Dictionary in Actions.available():
+		out.append(str(a["id"]))
+	return out
+
+
+func test_hunger_comes_after_hours_and_a_hungry_noah_cannot_run() -> void:
+	WorldState.noah_fed_at = WorldState.step
+	assert_false(Body.hungry())
+	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	assert_true(Body.hungry())
+	assert_true(World.check("hungry"))
+	var to: Vector2i = WorldState.noah_cell() + Vector2i(3, 0)
+	World.submit("move:%d,%d,run" % [to.x, to.y])
+	World.step()
+	assert_eq(WorldState.gait, "walk", "голодный не бежит")
+	Rules.apply(Rules.compile_effects(["eat"], "тест", [] as Array[String]))
+	assert_false(Body.hungry())
+
+
+func test_higher_stage_slows_hunger_and_speeds_up_sleepiness() -> void:
+	assert_gt(_stage_hours("edge", "hunger_hours"), _stage_hours("normal", "hunger_hours"))
+	assert_lt(_stage_hours("edge", "sleepy_hours"), _stage_hours("normal", "sleepy_hours"))
+	WorldState.noah_woke_at = WorldState.step - _stage_hours("edge", "sleepy_hours")
+	assert_eq(Body.tiredness(), Body.AWAKE, "в норме ещё бодр")
+	Head.stress = _stress_for("edge")
+	assert_eq(Body.tiredness(), Body.SLEEPY, "на грани уже клюёт носом")
+
+
+func test_sleepy_noah_sees_shorter() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)  # день: видно далеко
+	var none: Array[Dictionary] = []
+	Schedules.entries["yon"] = none
+	WorldState.noah_x = 10
+	WorldState.noah_y = 18
+	WorldState.noah_dir = 0
+	var far: int = Perception.VIEW_DAY - 1
+	WorldState.npcs["yon"]["x"] = 10 + far
+	WorldState.npcs["yon"]["y"] = 18
+	WorldState.npcs["yon"]["out"] = ""
+	WorldState.noah_woke_at = WorldState.step
+	assert_true(Perception.can_see("noah", "yon"))
+	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "sleepy_hours")
+	assert_false(Perception.can_see("noah", "yon"), "сонному конус короче")
+
+
+func _to_bedding() -> void:
+	WorldState.noah_x = 30
+	WorldState.noah_y = 23
+	WorldState.path.clear()
+
+
+func test_lie_down_on_bedding_and_wake_rested() -> void:
+	_to_bedding()
+	WorldState.noah_woke_at = WorldState.step
+	assert_false(_ids().has("sleep_bedding"), "не хочет спать — не ляжет")
+	var awake: int = _stage_hours("normal", "sleepy_hours") + Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - awake
+	assert_true(_ids().has("sleep_bedding"))
+	World.submit("action:sleep_bedding")
+	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
+	assert_eq(WorldState.noah_sleep, "bed")
+	var rate: int = int(ArcData.stress_data()["body"]["sleep_rate"])
+	TestKit.steps(awake / rate + Clock.STEPS_PER_MINUTE)
+	assert_eq(WorldState.noah_sleep, "", "выспался и встал сам")
+	assert_eq(Body.tiredness(), Body.AWAKE)
+
+
+func test_a_move_order_gets_him_up_from_the_bedding() -> void:
+	_to_bedding()
+	Body.lie_down()
+	World.submit("move:30,24")
+	World.step()
+	assert_eq(WorldState.noah_sleep, "")
+	assert_false(WorldState.path.is_empty())
+
+
+func test_exhausted_noah_falls_asleep_standing_and_does_not_hear_orders() -> void:
+	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "collapse_hours")
+	assert_eq(Body.tiredness(), Body.COLLAPSING)
+	WorldState.noah_still_since = WorldState.step
+	var idle: int = int(ArcData.stress_data()["body"]["collapse_idle_minutes"]) * Clock.STEPS_PER_MINUTE
+	TestKit.steps(idle + 1)
+	assert_eq(WorldState.noah_sleep, "collapse", "долго стоял, валясь с ног, — уснул")
+	var cell: Vector2i = WorldState.noah_cell()
+	World.submit("move:%d,%d" % [cell.x + 2, cell.y])
+	World.step()
+	assert_eq(WorldState.noah_sleep, "collapse", "свалившийся не слышит приказов")
+	assert_true(WorldState.path.is_empty())
+	Perception.make_noise(cell + Vector2i(1, 0), Perception.LOUD)
+	assert_eq(WorldState.noah_sleep, "", "громкий шум рядом будит")
+
+
+func test_collapse_sleep_lasts_until_he_is_no_longer_sleepy() -> void:
+	WorldState.noah_woke_at = WorldState.step - _stage_hours("normal", "collapse_hours")
+	WorldState.noah_sleep = "collapse"
+	var rate: int = int(ArcData.stress_data()["body"]["sleep_rate"])
+	var need: int = (_stage_hours("normal", "collapse_hours") - _stage_hours("normal", "sleepy_hours")) / rate
+	TestKit.steps(need + 2)
+	assert_eq(WorldState.noah_sleep, "", "проснулся, как только перестал клевать носом")
+	assert_lt(Body.tiredness(), Body.COLLAPSING, "с ног уже не валится, но настоящий сон ещё нужен")
+
+
+func test_supper_gives_a_bowl_and_eating_feeds() -> void:
+	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	Timeline.fire("supper_portion")
+	assert_true(WorldState.has_item("supper_bowl"))
+	World.submit("action:eat_supper")
+	TestKit.steps(11 * Clock.STEPS_PER_MINUTE)
+	assert_false(WorldState.has_item("supper_bowl"))
+	assert_false(Body.hungry())
+
+
+func test_passive_noah_eats_and_sleeps_by_routine() -> void:
+	var rp2: Dictionary = ArcData.snapshot("rp2")
+	assert_eq(str(rp2.get("noah_sleep", "")), "")
+	assert_gte(int(rp2["noah_fed_at"]), Clock.time_to_step(1, 21, 30), "поел миску с ужина")
+	assert_gte(int(rp2["noah_woke_at"]), Clock.time_to_step(2, 2, 0), "выспался после котлов")
+
+
+func test_body_survives_save() -> void:
+	WorldState.noah_fed_at = 123
+	WorldState.noah_woke_at = 456
+	WorldState.noah_sleep = "bed"
+	var fp: String = WorldState.fingerprint()
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
+	assert_eq(WorldState.fingerprint(), fp)

@@ -299,6 +299,7 @@ func _refresh_inventory() -> void:
 		modes.append("следит: " + ArcData.npc_name(WorldState.follow))
 	if WorldState.noah_poison > 0:
 		modes.append("рана отравлена")
+	modes.append_array(Body.thoughts())
 	if not WorldState.combat.is_empty():
 		var can: Array[String] = Combat.throwables()
 		if not can.has(throw_item):

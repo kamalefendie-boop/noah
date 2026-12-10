@@ -259,6 +259,7 @@ func handles(verb: String) -> bool:
 func start(id: String) -> void:
 	if is_active() or not combats.has(id):
 		return
+	Body.wake()
 	var cd: Dictionary = combats[id]
 	var units: Dictionary = {}
 	for u: Variant in cd["units"]:

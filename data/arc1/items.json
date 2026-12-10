@@ -51,6 +51,10 @@
 			"name": "масло",
 			"slot": "pocket",
 			"combat": "oil"
+		},
+		"supper_bowl": {
+			"name": "миска похлёбки",
+			"slot": "pocket"
 		}
 	}
 }

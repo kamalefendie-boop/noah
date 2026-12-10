@@ -49,6 +49,13 @@ var noah_wounds: int = 0
 ## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
 var noah_poison: int = 0
 var poison_cause: String = ""
+## Тело Ноя (раздел 12, «Сытость и сон»; class Body): шаг последней еды, шаг, с которого
+## копится усталость (сон сдвигает его вперёд), шаг, с которого Ной стоит без дела,
+## и сон: "" — не спит, «bed» — лёг на подстилку, «collapse» — свалился, где стоял.
+var noah_fed_at: int = 0
+var noah_woke_at: int = 0
+var noah_still_since: int = 0
+var noah_sleep: String = ""
 ## Идущий бой (пусто — боя нет).
 var combat: Dictionary = {}
 ## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
@@ -115,6 +122,10 @@ func snapshot() -> Dictionary:
 		"noah_wounds": noah_wounds,
 		"noah_poison": noah_poison,
 		"poison_cause": poison_cause,
+		"noah_fed_at": noah_fed_at,
+		"noah_woke_at": noah_woke_at,
+		"noah_still_since": noah_still_since,
+		"noah_sleep": noah_sleep,
 		"combat": combat.duplicate(true),
 		"dialogue": dialogue.duplicate(true),
 		"lies": lies.duplicate(true),
@@ -188,6 +199,14 @@ func restore(s: Dictionary) -> void:
 	noah_wounds = int(s.get("noah_wounds", 0))
 	noah_poison = int(s.get("noah_poison", 0))
 	poison_cause = str(s.get("poison_cause", ""))
+	# Без снимка — из start.json: когда Ной в последний раз ел и проснулся (по умолчанию — в начале арки).
+	var start_step: int = Clock.try_parse_time(str(start.get("time", "")))
+	var ate: int = Clock.try_parse_time(str(start.get("noah_ate", "")))
+	var woke: int = Clock.try_parse_time(str(start.get("noah_woke", "")))
+	noah_fed_at = int(s.get("noah_fed_at", ate if ate >= 0 else maxi(0, start_step)))
+	noah_woke_at = int(s.get("noah_woke_at", woke if woke >= 0 else maxi(0, start_step)))
+	noah_still_since = int(s.get("noah_still_since", step))
+	noah_sleep = str(s.get("noah_sleep", ""))
 	combat = Combat.normalize(s.get("combat", {}))
 	dialogue = {}
 	var src_dlg: Dictionary = s.get("dialogue", {})
