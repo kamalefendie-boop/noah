@@ -22,8 +22,10 @@ var sneak: bool = false
 ## Шаг, на котором начался текущий переход, и шаг, на котором Ной встанет на path[0].
 var move_started_step: int = 0
 var next_cell_step: int = 0
-## Куда смотрит Ной (номер из DIRS). Взгляд следует за курсором (команда look).
+## Куда смотрит Ной (номер из DIRS). Взгляд следует за курсором (команда look), в бою — нет.
 var noah_dir: int = 2
+## Куда Ной шёл последним шагом: с этим взглядом он входит в бой (раздел 15, «Вход в бой»).
+var noah_heading: int = 2
 ## Режимы: спрятался (hide), подслушивает (eavesdrop), следит за человеком (follow).
 var hidden: bool = false
 var eavesdrop: bool = false
@@ -110,6 +112,7 @@ func snapshot() -> Dictionary:
 		"move_started_step": move_started_step,
 		"next_cell_step": next_cell_step,
 		"noah_dir": noah_dir,
+		"noah_heading": noah_heading,
 		"hidden": hidden,
 		"eavesdrop": eavesdrop,
 		"follow": follow,
@@ -148,6 +151,7 @@ func snapshot() -> Dictionary:
 ## Восстановить мир из снимка. Недостающие поля получают значения по умолчанию
 ## (из start.json и objects.json).
 func restore(s: Dictionary) -> void:
+	Perception.clear_step()
 	var start: Dictionary = ArcData.start()
 	step = int(s.get("step", 0))
 	var noah: Array = s.get("noah", start.get("noah", [0, 0]))
@@ -162,6 +166,7 @@ func restore(s: Dictionary) -> void:
 	move_started_step = int(s.get("move_started_step", step))
 	next_cell_step = int(s.get("next_cell_step", step))
 	noah_dir = int(s.get("noah_dir", 2))
+	noah_heading = int(s.get("noah_heading", noah_dir))
 	hidden = bool(s.get("hidden", false))
 	eavesdrop = bool(s.get("eavesdrop", false))
 	follow = str(s.get("follow", ""))

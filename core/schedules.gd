@@ -131,7 +131,9 @@ func active_entry(code: String, s: int) -> int:
 func target_cell(code: String, entry: Dictionary) -> Vector2i:
 	if str(entry["zone"]) == AT_NOAH:
 		return WorldState.noah_cell()  # keep — в _route_to_noah
-	var list: Array = spots[entry["zone"]]
+	var list: Array = spots.get(entry["zone"], [])
+	if list.is_empty():
+		return Vector2i(0, 0)  # ошибка данных уже сообщена при загрузке
 	var idx: int = int(entry["spot"])
 	if idx < 0:
 		idx = codes.find(code)

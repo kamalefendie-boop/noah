@@ -3,7 +3,12 @@ extends RefCounted
 
 
 static func record_all() -> bool:
-	var world: Node = Engine.get_main_loop().root.get_node("World")
+	# Пути проигрывают настоящие смерти и концы арки: сохранение и память дара — во временные
+	# файлы, а не в файлы разработчика.
+	var root: Window = Engine.get_main_loop().root
+	root.get_node("LoopManager").call("reset", "user://tool_save.json")
+	root.get_node("Outcomes").call("reset", "user://tool_gift_memory.json")
+	var world: Node = root.get_node("World")
 	world.call("load_arc")
 	var errors: Array = world.get("data_errors")
 	if not errors.is_empty():

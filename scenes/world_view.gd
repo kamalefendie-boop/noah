@@ -519,7 +519,7 @@ func _update_people() -> void:
 				int(npc["move_started_step"]), int(npc["next_cell_step"]))
 		var node: Node3D = p["node"]
 		node.position = r["pos"]
-		node.visible = str(npc["out"]) != "fled" and Perception.can_see("noah", str(code))
+		node.visible = ["", "dead"].has(str(npc["out"])) and Perception.can_see("noah", str(code))
 		var dir: Vector3 = r["dir"]
 		if dir.length_squared() > 0.0001:
 			p["facing"] = dir.normalized()

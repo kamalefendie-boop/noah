@@ -14,6 +14,7 @@ func before_each() -> void:
 func after_each() -> void:
 	Clock.running = false
 	LoopManager.booted = false
+	Hud.debug = false
 
 
 func _key(code: Key) -> void:
@@ -33,6 +34,7 @@ func test_scene_boots_and_time_runs() -> void:
 
 func test_f9_rolls_world_back_and_rebuilds_view() -> void:
 	var view_before: Node = _scene.get("_view")
+	Hud.debug = true  # отладочные клавиши — только в режиме отладки (аудит, К21)
 	World.submit("move:30,30,run")
 	await wait_seconds(0.4)
 	_key(KEY_F9)
@@ -45,6 +47,7 @@ func test_f9_rolls_world_back_and_rebuilds_view() -> void:
 
 func test_f11_skips_an_hour() -> void:
 	var start: int = WorldState.step
+	Hud.debug = true
 	_key(KEY_F11)
 	assert_gte(WorldState.step, start + Clock.STEPS_PER_HOUR)
 

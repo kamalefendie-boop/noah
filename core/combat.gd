@@ -251,7 +251,7 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface"].has(verb)
 
 
 # --- начало и конец --------------------------------------------------------
@@ -261,6 +261,8 @@ func start(id: String) -> void:
 		return
 	Body.wake()
 	Errands.stop_auto("combat")
+	# Взгляд в начале боя — по направлению движения, а не по курсору (раздел 15).
+	WorldState.noah_dir = WorldState.noah_heading
 	var cd: Dictionary = combats[id]
 	var units: Dictionary = {}
 	for u: Variant in cd["units"]:
@@ -1087,6 +1089,10 @@ func command(verb: String, arg: String, s: int) -> void:
 						p[3] if p.size() > 3 else "knife")
 		"cstab":
 			_noah_stab(arg)
+		"cface":
+			# Повернуться в свой ход: через _turn, со всеми ударами вне очереди за спину.
+			if is_noah_turn() and arg.is_valid_int() and _active(WorldState.combat, NOAH):
+				_turn(WorldState.combat, NOAH, posmod(arg.to_int(), 8))
 		"chide":
 			_noah_hide()
 		"cfree":

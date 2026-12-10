@@ -57,15 +57,15 @@ static func _set_for(chosen: Dictionary) -> Dictionary:
 	return _built[key]
 
 
-## Хеш всех файлов данных арки (кроме снимков): меняются данные — меняется ключ кэша.
+## Хеш всех файлов данных арки, вместе со снимками по умолчанию: меняются данные — меняется
+## ключ кэша; меняется формат мира в коде — снимки по умолчанию пересобирают, и кэш тоже устаревает.
 static func _arc_hash() -> String:
 	var arc: String = ArcData.arc_id()
 	if _data_hash.has(arc):
 		return _data_hash[arc]
 	var parts: PackedStringArray = []
 	for f: String in _files(ArcData.dir()):
-		if not f.contains("/snapshots/"):
-			parts.append(f + "\n" + FileAccess.get_file_as_string(f))
+		parts.append(f + "\n" + FileAccess.get_file_as_string(f))
 	var h: String = "\n".join(parts).sha256_text()
 	_data_hash[arc] = h
 	return h

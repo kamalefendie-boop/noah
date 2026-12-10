@@ -1,0 +1,234 @@
+extends GutTest
+## Исправления по аудиту Fable 5.2 от 10 декабря 2026 (claude/review-fable-2026-12-10-code.md).
+## Номера — как в отчёте (К — код, Г — геймплей).
+
+const COMBAT: String = "goblin_ravine"
+const FIGHT: String = "test_fight"
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+func after_each() -> void:
+	Combat.combats.erase(FIGHT)
+	WorldState.combat = {}
+	LoopManager.booted = false
+
+
+func _ravine_setup() -> void:
+	TestKit.reset()
+	Head.life = 3
+	Head.unlock_verbs()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 6
+	WorldState.noah_y = 36
+	WorldState.noah_dir = 4
+	WorldState.noah_heading = 4
+	WorldState.items["knives"] = 4
+
+
+func _put(code: String, cell: Vector2i, dir: int, awake: int = 1) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	n["out"] = ""
+	n["x"] = cell.x
+	n["y"] = cell.y
+	n["dir"] = dir
+	n["path"] = []
+	(n["states"] as Dictionary)["awake"] = awake
+
+
+func _all_gone() -> void:
+	var none: Array[Dictionary] = []
+	for code: String in ArcData.npc_codes():
+		WorldState.npcs[code]["out"] = "gone"
+		Schedules.entries[code] = none.duplicate()
+
+
+# --- К1: взгляд в бою не по курсору -------------------------------------------
+
+func test_k1_cursor_does_not_change_the_combat_fingerprint() -> void:
+	_ravine_setup()
+	Combat.start(COMBAT)
+	var fp1: String = Combat.fingerprint()
+	_ravine_setup()
+	World.submit("look:1")  # курсор в другой стороне перед боем
+	World.step()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	Combat.start(COMBAT)
+	assert_eq(Combat.fingerprint(), fp1, "в начале боя взгляд — по последнему шагу, не по курсору")
+	var dir: int = WorldState.noah_dir
+	World.submit("look:%d" % ((dir + 4) % 8))
+	World.step()
+	assert_eq(WorldState.noah_dir, dir, "в бою look взгляд не меняет")
+
+
+func test_k1_turning_in_combat_goes_through_the_rules() -> void:
+	Head.life = 3
+	Head.unlock_verbs()
+	_all_gone()
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 9
+	WorldState.noah_y = 18
+	WorldState.noah_heading = 0
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
+			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": [g],
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
+	var deaths: int = Head.deaths.size()
+	World.submit("cface:4")  # спиной к гоблину
+	World.step()
+	assert_eq(Head.deaths.size(), deaths + 1, "повернулся спиной к держащему — удар в спину, две раны, смерть")
+	assert_eq(str(Head.deaths[-1]["cause"]), "goblin_blade")
+
+
+# --- К2, К3: сон ---------------------------------------------------------------
+
+func test_k2_mouse_does_not_wake_noah() -> void:
+	Body.lie_down()
+	World.submit("look:%d" % ((WorldState.noah_dir + 3) % 8))
+	World.step()
+	assert_true(Body.asleep(), "движение мыши не будит")
+	World.submit("sneak:on")
+	World.step()
+	assert_true(Body.asleep(), "Ctrl не будит")
+
+
+func test_k3_sleeping_noah_does_not_overhear() -> void:
+	var yon: Vector2i = WorldState.person_cell("yon")
+	WorldState.noah_x = yon.x + 1
+	WorldState.noah_y = yon.y
+	WorldState.noah_sleep = "collapse"
+	Perception.overhear(Timeline.events["yon_gossip_d1"]["lines"])
+	assert_false(Head.facts.has("sivy_drinks_evenings"))
+
+
+# --- К4: конец игры не обходится закрытием окна ------------------------------
+
+func test_k4_no_save_after_game_over() -> void:
+	LoopManager.booted = true
+	LoopManager.save()
+	Development._game_over()
+	assert_false(FileAccess.file_exists(LoopManager.save_path))
+	LoopManager.save()
+	LoopManager._notification(Window.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_false(FileAccess.file_exists(LoopManager.save_path), "закрытие окна сохранение не возвращает")
+	LoopManager.new_game(1)
+	assert_false(LoopManager.game_over, "новая игра — снова сохраняется")
+
+
+# --- К10: слежка держит дистанцию ------------------------------------------
+
+func test_k10_follow_keeps_its_distance() -> void:
+	_all_gone()
+	WorldState.noah_x = 10
+	WorldState.noah_y = 18
+	_put("yon", Vector2i(16, 18), 4)
+	WorldState.follow = "yon"
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	assert_gte(Rules.dist(WorldState.noah_cell(), WorldState.person_cell("yon")), Actions.FOLLOW_DISTANCE)
+
+
+# --- К13: смерть и конец арки в одном шаге -----------------------------------
+
+func test_k13_death_and_arc_end_in_one_step_first_wins() -> void:
+	var chronicle: int = Head.chronicle.size()
+	LoopManager.die("debug")
+	LoopManager.arc_end("averted")
+	World.step()
+	assert_eq(Head.chronicle.size(), chronicle, "умер раньше — исход не закреплён")
+	assert_eq(WorldState.arc_outcome, "")
+
+
+# --- К15: шумы шага не переживают откат ---------------------------------------
+
+func test_k15_step_noises_cleared_on_restore() -> void:
+	Perception.make_noise(WorldState.noah_cell(), 5)
+	WorldState.restore(Snapshots.for_point(ArcData.first_point_id()))
+	assert_eq(Perception._noises.size(), 0)
+
+
+# --- К17, К18: выбывшие и спящие ------------------------------------------------
+
+func test_k17_lie_not_exposed_by_a_corpse() -> void:
+	_all_gone()
+	_put("sivy", Vector2i(10, 18), 0)
+	_put("yon", Vector2i(11, 18), 0)
+	WorldState.npcs["yon"]["out"] = "dead"
+	WorldState.lies = [["sivy", "yon", "horst_temper", WorldState.step, 0]]
+	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 2)
+	assert_eq(int(WorldState.lies[0][4]) >= 0, true, "у мёртвого ложь не вскрывается")
+
+
+func test_k18_gone_people_are_not_in_the_world() -> void:
+	_all_gone()
+	WorldState.noah_x = 10
+	WorldState.noah_y = 18
+	WorldState.noah_dir = 0
+	_put("laska", Vector2i(12, 18), 4)
+	WorldState.npcs["laska"]["out"] = "abducted"
+	assert_false(Perception.can_see("noah", "laska"))
+	assert_false(World.check("near:laska,noah"))
+	WorldState.npcs["laska"]["out"] = "dead"
+	assert_true(Perception.can_see("noah", "laska"), "тело видно")
+	assert_false(World.check("near:laska,noah"), "но рядом её уже нет")
+
+
+# --- К25, К29, К32 ------------------------------------------------------------
+
+func test_k25_an_action_brings_noah_out_of_hiding() -> void:
+	Head.life = 4
+	Head.unlock_verbs()
+	WorldState.hidden = true
+	for a: Dictionary in Actions.available():
+		if not str(a["id"]).begins_with("b:"):
+			Actions.start(str(a["id"]), WorldState.step)
+			assert_false(WorldState.hidden)
+			return
+	pass_test("рядом нет действий из данных — проверять нечего")
+
+
+func test_k29_paths_are_shortest_with_free_diagonals() -> void:
+	# Сверка с поиском в ширину (каждый шаг стоит одинаково, углы занятых клеток не срезаются).
+	var from: Vector2i = WorldState.noah_cell()
+	var dist: Dictionary = {from: 0}
+	var queue: Array[Vector2i] = [from]
+	var head: int = 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		for d: Vector2i in WorldState.DIRS:
+			var n: Vector2i = c + d
+			if dist.has(n) or not World.is_walkable(n):
+				continue
+			if d.x != 0 and d.y != 0 and (not World.is_walkable(c + Vector2i(d.x, 0)) or not World.is_walkable(c + Vector2i(0, d.y))):
+				continue
+			dist[n] = int(dist[c]) + 1
+			queue.append(n)
+	var checked: int = 0
+	for k: int in range(0, queue.size(), 7):
+		var to: Vector2i = queue[k]
+		assert_eq(World.grid.get_id_path(from, to).size() - 1, int(dist[to]), "путь до %s кратчайший" % to)
+		checked += 1
+	assert_gt(checked, 50)
+
+func test_k32_noah_is_not_a_target_for_kill_or_brawl() -> void:
+	for e: String in ["kill:noah", "spite:noah", "closeness:noah", "grudge:noah", "start_brawl:noah,sivy", "start_brawl:sivy,sivy"]:
+		var errors: Array[String] = []
+		Rules.compile_effects([e], "тест", errors)
+		assert_eq(errors.size(), 1, e)
+
+
+# --- К9: пассивный Ной в бою не вешает прогон --------------------------------
+
+func test_k9_passive_noah_skips_combat_turns() -> void:
+	_ravine_setup()
+	SnapshotBuilder.building = true
+	Combat.start(COMBAT)
+	var s: int = WorldState.step
+	for i: int in range(200):
+		World.step()
+	SnapshotBuilder.building = false
+	assert_gt(WorldState.step, s, "время идёт: пассивный Ной сам заканчивает ход")

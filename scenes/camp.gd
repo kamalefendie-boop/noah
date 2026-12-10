@@ -119,8 +119,10 @@ func _playing() -> bool:
 func _submit(cmd: String) -> void:
 	World.submit(cmd)
 	# В ходе боя и в разговоре время стоит — применить команду сразу.
-	if Combat.waits_for_noah() or Dialogues.is_open() or _hud.wants_pause():
+	if Combat.waits_for_noah() or Dialogues.is_open():
 		World.step()
+	elif _hud.wants_pause():
+		World.apply_queued()  # журнал открыт: команда применяется, мир не шагает
 
 
 # --- сцена ----------------------------------------------------------------
@@ -409,19 +411,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q:
 				if not WorldState.combat.is_empty():
 					_hud.next_throwable()
+			KEY_F:
+				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
+				if Combat.is_noah_turn() and not _playing():
+					var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
+					if cell != Vector2i(-1, -1) and cell != WorldState.noah_cell():
+						_submit("cface:%d" % Rules.dir_towards(WorldState.noah_cell(), cell))
 			KEY_CTRL:
 				_sneak_on = not _sneak_on
 				_submit("sneak:on" if _sneak_on else "sneak:off")
 			KEY_F9:
-				_submit("debug_die:debug")
+				if Hud.debug:
+					_submit("debug_die:debug")
 			KEY_F10:
-				_submit("debug_die:debug_heavy")
+				if Hud.debug:
+					_submit("debug_die:debug_heavy")
 			KEY_F11:
-				Clock.advance(Clock.STEPS_PER_HOUR)
+				if Hud.debug:
+					Clock.advance(Clock.STEPS_PER_HOUR)
 			KEY_F7:
-				Clock.speed = 5 if Clock.speed == 1 else 1
+				if Hud.debug:
+					Clock.speed = 5 if Clock.speed == 1 else 1
 			KEY_F12:
-				LoopManager.new_game_fresh_seed()
+				if Hud.debug:
+					LoopManager.new_game_fresh_seed()
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:
@@ -455,9 +468,10 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 
 
-## Взгляд следует за курсором: команда look — только когда направление сменилось.
+## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — нет:
+## там Ной поворачивается клавишей F (к курсору, команда cface).
 func _update_look() -> void:
-	if _hud.is_modal() or _view == null:
+	if _hud.is_modal() or _view == null or not WorldState.combat.is_empty():
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	if cell == Vector2i(-1, -1) or cell == WorldState.noah_cell():

@@ -96,6 +96,8 @@ func on_step(s: int) -> void:
 	var cur: Dictionary = current()
 	var cell: Vector2i = WorldState.noah_cell()
 	if Rules.in_zone(cell, str(cur["target"])):
+		if Body.asleep():
+			return  # спит на месте — дело не делается, но и не брошено
 		WorldState.errand["stay"] = int(WorldState.errand["stay"]) + 1
 		if int(WorldState.errand["stay"]) >= int(cur["stay"]):
 			WorldState.errand["status"] = "done"

@@ -156,7 +156,7 @@ func _builtin() -> Array[Dictionary]:
 			var best_d: int = FOLLOW_PICK + 1
 			for code: String in ArcData.npc_codes():
 				var d: int = Rules.dist(cell, WorldState.person_cell(code))
-				if d < best_d and d > NEAR and Perception.can_see("noah", code):
+				if d < best_d and d > NEAR and str(WorldState.npcs[code]["out"]) == "" and Perception.can_see("noah", code):
 					best = code
 					best_d = d
 			if best != "":
@@ -198,6 +198,7 @@ func start(id: String, s: int) -> void:
 	var a: Dictionary = actions[id]
 	WorldState.path.clear()
 	WorldState.follow = ""
+	WorldState.hidden = false  # делать что-то и прятаться одновременно нельзя
 	var noise: int = int(a["noise"])
 	if a["verb"] == "steal" and Head.skill_rank("sleight") >= 1:
 		noise = 0  # ловкость рук: кража без звука

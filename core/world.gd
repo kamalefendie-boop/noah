@@ -132,8 +132,9 @@ func build_grid() -> void:
 	grid.region = Rect2i(Vector2i.ZERO, ArcData.map_size())
 	grid.cell_size = Vector2.ONE
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	# Диагональ стоит как прямой шаг (решено): оценка Чебышёва, иначе путь бывает длиннее.
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
 	grid.jumping_enabled = false
 	grid.update()
 	for c: Vector2i in ArcData.blocked_cells():
@@ -155,6 +156,17 @@ func route_noah(target: Vector2i, s: int) -> void:
 	_cmd_move("%d,%d" % [target.x, target.y], s)
 
 
+## Применить команды без шага мира (журнал на паузе: Ctrl, «связать факты»). Время стоит.
+func apply_queued() -> void:
+	var s: int = WorldState.step
+	var pending: Array[String] = queue.duplicate()
+	queue.clear()
+	for cmd: String in pending:
+		Recorder.record(s, cmd)
+		_apply(cmd, s)
+	_after_step()
+
+
 func clear_queue() -> void:
 	queue.clear()
 
@@ -168,6 +180,10 @@ func step() -> void:
 	for cmd: String in pending:
 		Recorder.record(s, cmd)
 		_apply(cmd, s)
+	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».
+	if (SnapshotBuilder.building or Development.simulating) and Combat.waits_for_noah():
+		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"
+		Combat.command("cgrab" if grab else "cend", "miss" if grab else "", s)
 	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
 	if Combat.waits_for_noah() or Dialogues.is_open():
 		_after_step()
@@ -203,7 +219,9 @@ func _after_step() -> void:
 		LoopManager.resolve_death()
 	elif LoopManager.booted and (Head.dirty or WorldState.step % AUTOSAVE_EVERY_STEPS == 0):
 		LoopManager.save()
-	ticked.emit()
+	# Пассивный прогон и расчёт срыва интерфейсу не показываются.
+	if not SnapshotBuilder.building and not Development.simulating:
+		ticked.emit()
 
 
 ## Сколько шагов мира Ной сейчас тратит на клетку.
@@ -230,7 +248,10 @@ func _apply(cmd: String, s: int) -> void:
 	if WorldState.auto_errand and verb != "look" and verb != "deduce" and cmd != "action:b:auto":
 		Errands.stop_auto("command")
 	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
-	if Body.asleep() and ["move", "action", "look", "sneak", "talk"].has(verb):
+	# Мышь (look) спящего не будит и взгляд не двигает; Ctrl (sneak) просто переключается.
+	if Body.asleep() and verb == "look":
+		return
+	if Body.asleep() and ["move", "action", "talk"].has(verb):
 		if WorldState.noah_sleep == "collapse":
 			return
 		Body.wake()
@@ -250,7 +271,9 @@ func _apply(cmd: String, s: int) -> void:
 		"sneak":
 			WorldState.sneak = arg == "on"
 		"look":
-			if arg.is_valid_int():
+			# В бою взгляд за курсором не ходит: он решает, одна рана или две, и входит в отпечаток
+			# боя. Там Ной поворачивается шагом, ударом и командой cface (с ударом вне очереди).
+			if arg.is_valid_int() and WorldState.combat.is_empty():
 				WorldState.noah_dir = posmod(arg.to_int(), 8)
 		"action":
 			Actions.start(arg, s)
@@ -275,8 +298,8 @@ func _follow(s: int) -> void:
 		return
 	var run: String = ",run" if WorldState.gait == "run" else ""
 	_cmd_move("%d,%d%s" % [target.x, target.y, run], s)
-	# Остановиться за FOLLOW_DISTANCE клеток до цели.
-	while WorldState.path.size() > Actions.FOLLOW_DISTANCE:
+	# Остановиться за FOLLOW_DISTANCE клеток до цели: срезать хвост пути, который ближе.
+	while WorldState.path.size() > 1 and Rules.dist(WorldState.path[WorldState.path.size() - 1], target) < Actions.FOLLOW_DISTANCE:
 		WorldState.path.remove_at(WorldState.path.size() - 1)
 
 
@@ -310,6 +333,8 @@ func _move_noah(s: int) -> void:
 		return
 	var next: Vector2i = WorldState.path[0]
 	WorldState.path.remove_at(0)
+	if next != WorldState.noah_cell():
+		WorldState.noah_heading = Rules.dir_towards(WorldState.noah_cell(), next)
 	WorldState.noah_x = next.x
 	WorldState.noah_y = next.y
 	if not WorldState.path.is_empty():

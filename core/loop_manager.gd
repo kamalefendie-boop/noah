@@ -13,6 +13,8 @@ const DEFAULT_SAVE_PATH: String = "user://save.json"
 var save_path: String = DEFAULT_SAVE_PATH
 ## Игра запущена из сцены (не из тестов): включены автосохранение и сохранение при выходе.
 var booted: bool = false
+## Конец игры (второй предел при cracked): сохранение стёрто и больше не пишется до новой игры.
+var game_over: bool = false
 var _pending_death: String = ""
 var _death_step: int = 0
 
@@ -20,6 +22,7 @@ var _death_step: int = 0
 func reset(test_save_path: String) -> void:
 	save_path = test_save_path
 	booted = false
+	game_over = false
 	_pending_death = ""
 	_death_step = 0
 
@@ -35,6 +38,7 @@ func boot() -> void:
 ## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
 ## копия памяти дара ложится в голову и внутри прохождения не меняется.
 func new_game(head_seed: int) -> void:
+	game_over = false
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
 		World.load_arc()
@@ -62,6 +66,8 @@ func new_game_fresh_seed() -> void:
 func die(cause: String) -> void:
 	if _pending_death != "":
 		return  # в одном шаге считается первая смерть
+	if WorldState.arc_outcome != "":
+		return  # арка уже закончилась в этом шаге — смерть не считается
 	if not ArcData.has_death_cause(cause):
 		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
 	_pending_death = cause
@@ -143,8 +149,8 @@ func resolve_death() -> void:
 ## ложится в летопись головы, исход — в память дара. Пассивный прогон и расчёт срыва
 ## ничего не закрепляют.
 func arc_end(outcome: String) -> void:
-	if WorldState.arc_outcome != "":
-		return
+	if WorldState.arc_outcome != "" or _pending_death != "":
+		return  # Ной уже умер в этом шаге — исход не закрепляется
 	WorldState.arc_outcome = outcome
 	if SnapshotBuilder.building or Development.simulating:
 		return
@@ -208,6 +214,8 @@ func save_data() -> Dictionary:
 
 
 func save() -> void:
+	if game_over:
+		return  # второй предел: сохранения больше нет, закрытием окна его не вернуть
 	SaveFile.write(save_path, save_data())
 	Head.dirty = false
 

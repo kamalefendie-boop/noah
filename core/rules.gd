@@ -470,6 +470,9 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 			# closeness:кто — тихий момент с тем, кто к Ною добр; kill:кто — Ной убил человека.
 			if not _known(arg, "persons", at, "человека", errors):
 				return {}
+			if arg == "noah":
+				errors.append("%s — «%s» не про Ноя, а про человека лагеря" % [at, kind])
+				return {}
 			return {"k": kind, "who": arg}
 		"noise":
 			# noise:кто,радиус — шум у человека (крик, звон, драка): люди оборачиваются,
@@ -485,6 +488,9 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 			if p.size() != 2 or not _known(p[0], "persons", at, "человека", errors) or not _known(p[1], "persons", at, "человека", errors):
 				if p.size() != 2:
 					errors.append("%s — нужно «start_brawl:кто,кто»" % at)
+				return {}
+			if p[0] == "noah" or p[1] == "noah" or p[0] == p[1]:
+				errors.append("%s — драка без Ноя: двое разных людей лагеря" % at)
 				return {}
 			return {"k": "start_brawl", "a": p[0], "b": p[1]}
 		"event":
@@ -593,6 +599,11 @@ static func check(conds: Array[Dictionary]) -> bool:
 	return true
 
 
+## Человек в мире: Ной или тот, кто не выбыл (убитый, похищенный, ушедший — нет).
+static func _in_world(who: String) -> bool:
+	return who == "noah" or str(WorldState.npcs[who]["out"]) == ""
+
+
 static func check_one(c: Dictionary) -> bool:
 	return _check_kind(c) != bool(c.get("neg", false))
 
@@ -620,9 +631,10 @@ static func _check_kind(c: Dictionary) -> bool:
 		"state":
 			return _compare(WorldState.npc_state(str(c["who"]), str(c["key"])), str(c["op"]), c["value"])
 		"at":
-			return in_zone(WorldState.person_cell(str(c["who"])), str(c["zone"]))
+			return _in_world(str(c["who"])) and in_zone(WorldState.person_cell(str(c["who"])), str(c["zone"]))
 		"near":
-			return dist(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
+			return _in_world(str(c["a"])) and _in_world(str(c["b"])) \
+					and dist(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
 		"time":
 			return WorldState.step >= int(c["from"]) and WorldState.step < int(c["to"])
 		"count":

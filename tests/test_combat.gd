@@ -12,6 +12,7 @@ func before_each() -> void:
 	WorldState.noah_x = 6
 	WorldState.noah_y = 36
 	WorldState.noah_dir = 4
+	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
 
 

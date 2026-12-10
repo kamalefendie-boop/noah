@@ -299,7 +299,8 @@ func _show() -> void:
 		var key: String = "%s:%s:%d" % [d["id"], d["node"], i]
 		if not Head.heard.has(key):
 			fresh_keys[key] = true
-		Head.heard[key] = true
+			Head.heard[key] = true
+			Head.dirty = true
 	node_shown.emit(str(d["id"]), str(d["node"]))
 
 
@@ -329,7 +330,8 @@ func on_step(_s: int) -> void:
 		var lie: Array = l
 		if int(lie[4]) < 0:
 			continue
-		if Rules.dist(WorldState.person_cell(str(lie[0])), WorldState.person_cell(str(lie[1]))) <= Rules.NEAR_CELLS:
+		if Perception.present(str(lie[0])) and Perception.present(str(lie[1])) \
+				and Rules.dist(WorldState.person_cell(str(lie[0])), WorldState.person_cell(str(lie[1]))) <= Rules.NEAR_CELLS:
 			lie[4] = int(lie[4]) + 1
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
 				lie[4] = -1

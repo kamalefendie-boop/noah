@@ -318,12 +318,19 @@ func simulate_breakdown() -> Dictionary:
 	var life: int = Head.life
 	var limit_step: int = WorldState.step + 4 * Clock.STEPS_PER_DAY
 	var death: Dictionary = {"cause": "breakdown", "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
+	var stuck: int = 0
 	while WorldState.step < limit_step and WorldState.arc_outcome == "":
 		for mk: Variant in marks:
 			if int((mk as Array)[0]) == WorldState.step:
 				moments.append({"at": int((mk as Array)[0]), "text": str((mk as Array)[1]), "snapshot": WorldState.snapshot()})
 		WorldState.errand = {"id": str(Errands.at_step(WorldState.step).get("id", "")), "status": "abandoned", "away": 0, "stay": 0}
+		var before: int = WorldState.step
 		World.step()
+		if WorldState.step == before and not Combat.waits_for_noah() and Head.life == life:
+			stuck += 1
+			if stuck > 1000:
+				push_error("Срыв: время встало на шаге %d — расчёт прерван" % WorldState.step)
+				break
 		if Head.life != life:
 			var last: Dictionary = Head.deaths[Head.deaths.size() - 1]
 			death = {"cause": str(last["cause"]), "step": int(last["step"]), "x": int(last["x"]), "y": int(last["y"])}
@@ -340,5 +347,6 @@ func simulate_breakdown() -> Dictionary:
 
 ## Второй предел при cracked: финал, автосохранение удаляется, арка начинается заново.
 func _game_over() -> void:
+	LoopManager.game_over = true
 	SaveFile.remove_all(LoopManager.save_path)
 	game_over.emit()

@@ -51,10 +51,16 @@ static func begin_passive(chosen: Dictionary = {}) -> void:
 ## Шагать пассивным Ноем до шага until_step (или до смерти, или до конца арки).
 static func run_passive(until_step: int, script: Dictionary) -> void:
 	var life: int = Head.life
+	var stuck: int = 0
 	while WorldState.step < until_step and Head.life == life and WorldState.arc_outcome == "":
+		var before: int = WorldState.step
 		for cmd: Variant in script.get(WorldState.step, []):
 			World.submit(str(cmd))
 		World.step()
+		stuck = stuck + 1 if WorldState.step == before else 0
+		if stuck > 1000:
+			push_error("SnapshotBuilder: время встало на шаге %d — пассивный прогон прерван" % WorldState.step)
+			break
 
 
 ## Пересчитать снимки всех точек для вариантов chosen (пусто — по умолчанию).

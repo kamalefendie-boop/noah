@@ -85,6 +85,11 @@ func load_arc(errors: Array[String]) -> void:
 
 # --- зрение и слух --------------------------------------------------------
 
+## Человек на месте: в строю (не выбыл и не убит) и не спит. Для лжи и разговоров рядом.
+func present(who: String) -> bool:
+	return _active(who)
+
+
 func _active(who: String) -> bool:
 	if who == "noah":
 		return true
@@ -96,7 +101,8 @@ func _active(who: String) -> bool:
 func can_see(a: String, b: String) -> bool:
 	if not _active(a):
 		return false
-	if b != "noah" and str(WorldState.npcs[b]["out"]) == "fled":
+	# Выбывшего (ушёл, бежал, похищен, схвачен) в мире нет; убитый лежит телом и виден.
+	if b != "noah" and not ["", "dead"].has(str(WorldState.npcs[b]["out"])):
 		return false
 	var pa: Vector2i = WorldState.person_cell(a)
 	var pb: Vector2i = WorldState.person_cell(b)
@@ -119,10 +125,11 @@ func can_see_cell(from: Vector2i, dir: int, cell: Vector2i) -> bool:
 	var d: int = Rules.dist(from, cell)
 	if d > view_range(cell):
 		return false
+	# Половина угла 60°: dot ≥ ½·|f|·|v| ⇔ 4·dot² ≥ |f|²·|v|² — в целых числах, без дробей.
 	var f: Vector2i = WorldState.DIRS[dir]
 	var v: Vector2i = cell - from
-	var dot: float = float(f.x * v.x + f.y * v.y)
-	if dot <= 0.0 or dot < VIEW_COS * Vector2(f).length() * Vector2(v).length():
+	var dot: int = f.x * v.x + f.y * v.y
+	if dot <= 0 or 4 * dot * dot < (f.x * f.x + f.y * f.y) * (v.x * v.x + v.y * v.y):
 		return false
 	return line_clear(from, cell)
 
@@ -176,6 +183,11 @@ func can_hear(listener: String, cell: Vector2i, radius: int) -> bool:
 
 
 # --- шум ------------------------------------------------------------------
+
+## Шумы текущего шага — часть шага, не мира: при откате и сбросе их не должно остаться.
+func clear_step() -> void:
+	_noises.clear()
+
 
 ## Шум в этом шаге. distract — отвлекающий (люди идут проверить).
 func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
@@ -392,6 +404,8 @@ func _alarm(rec: Dictionary, finder: String, s: int) -> void:
 
 ## Реплики события: кто из говорящих слышен Ною и насколько.
 func overhear(lines: Array) -> void:
+	if Body.asleep():
+		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»
 	var bonus: int = HEAR_BONUS_EAVESDROP if WorldState.eavesdrop else 0
 	for l: Variant in lines:
 		var line: Dictionary = l
