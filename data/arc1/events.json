@@ -217,13 +217,13 @@
 		},
 		{
 			"id": "ravine_death",
-			"label": "Из оврага прилетела стрела",
+			"label": "Из оврага что-то прилетело",
 			"when": [
 				"at:noah,ravine",
 				"!verb:fight"
 			],
 			"then": [
-				"die:goblin_arrow"
+				"die:ravine_unknown"
 			]
 		},
 		{

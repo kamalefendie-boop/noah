@@ -139,6 +139,29 @@ static func death_killer(cause: String) -> String:
 	return str((death_causes().get(cause, {}) as Dictionary).get("killer", ""))
 
 
+## Непонятная смерть (раздел 5, «Смерть», п. 4): журнал пишет только это, причины Ной не знает.
+const UNCLEAR_DEATH: String = "Не знаю, что это было."
+
+
+static func is_unclear_death(cause: String) -> bool:
+	return bool((death_causes().get(cause, {}) as Dictionary).get("unclear", false))
+
+
+## Запись о смерти словами Ноя (журнал, страница «Ной»).
+static func death_words(cause: String) -> String:
+	if is_unclear_death(cause):
+		return UNCLEAR_DEATH
+	var info: Dictionary = death_causes().get(cause, {})
+	return str(info.get("noah", info.get("label", cause)))
+
+
+## Подпись причины для игрока: у непонятной смерти — без причины.
+static func death_label(cause: String) -> String:
+	if is_unclear_death(cause):
+		return UNCLEAR_DEATH
+	return str((death_causes().get(cause, {}) as Dictionary).get("label", cause))
+
+
 static func has_death_cause(cause: String) -> bool:
 	return death_causes().has(cause)
 

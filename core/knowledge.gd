@@ -44,6 +44,20 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("deductions.json: %s — from должен быть из двух известных фактов" % dd.get("id", ""))
 			continue
 		deductions[_pair(str(from[0]), str(from[1]))] = {"id": str(dd["id"]), "text": str(dd.get("text", "")), "true": bool(dd.get("true", false))}
+	# Непонятные смерти: одна-две на арку, у каждой — зацепка-вопрос (opens_on «death:причина»).
+	var unclear: Array[String] = []
+	for cause: Variant in ArcData.death_causes():
+		if ArcData.is_unclear_death(str(cause)):
+			unclear.append(str(cause))
+	if unclear.size() > 2:
+		errors.append("deaths.json: непонятных смертей больше двух на арку (%s)" % ", ".join(unclear))
+	for cause: String in unclear:
+		var has_lead: bool = false
+		for l: Variant in ArcData.leads():
+			if ((l as Dictionary).get("opens_on", []) as Array).has("death:" + cause):
+				has_lead = true
+		if not has_lead:
+			errors.append("deaths.json: у непонятной смерти «%s» нет зацепки (leads.json, opens_on «death:%s»)" % [cause, cause])
 	for l: Variant in ArcData.leads():
 		var ld: Dictionary = l
 		var where: String = "leads.json: %s" % ld.get("id", "")
@@ -59,8 +73,11 @@ static func _pair(a: String, b: String) -> String:
 	return a + "|" + b if a < b else b + "|" + a
 
 
-## Узнать факт: в мир (эта жизнь) и в голову (навсегда).
+## Узнать факт: в мир (эта жизнь) и в голову (навсегда). В момент смерти — ничего:
+## знание приходит только из жизни до неё (раздел 5, «Смерть», п. 4).
 func learn(id: String) -> void:
+	if LoopManager.has_pending_death():
+		return
 	if not WorldState.learned.has(id):
 		WorldState.learned.append(id)
 	if Head.facts.has(id):

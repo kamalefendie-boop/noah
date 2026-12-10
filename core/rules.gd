@@ -138,10 +138,17 @@ static func compile_effects(list: Variant, where: String, errors: Array[String])
 	if not list is Array:
 		errors.append("%s: последствия должны быть списком строк" % where)
 		return out
+	var dies: bool = false
+	var learns: bool = false
 	for item: Variant in (list as Array):
 		var e: Dictionary = compile_effect(str(item), where, errors)
 		if not e.is_empty():
 			out.append(e)
+			dies = dies or str(e["k"]) == "die"
+			learns = learns or str(e["k"]) == "learn"
+	# Сам момент смерти фактов не даёт (раздел 5, «Смерть», п. 4): знание — только из жизни до неё.
+	if dies and learns:
+		errors.append("%s: смерть не даёт фактов — learn: и die: в одном списке нельзя" % where)
 	return out
 
 
@@ -298,6 +305,11 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			if not _known(arg, "verbs", at, "глагола", errors):
 				return {}
 			return {"k": "verb", "name": arg}
+		"death":
+			# death:причина — Ной хоть раз умер этой смертью (например, открыть зацепку непонятной смерти).
+			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+				return {}
+			return {"k": "death", "cause": arg}
 		"daypart":
 			if not DAYPARTS.has(arg):
 				errors.append("%s — части дня: %s" % [at, ", ".join(DAYPARTS)])
@@ -634,6 +646,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.cracked
 		"poisoned":
 			return WorldState.noah_poison > 0
+		"death":
+			return Head.has_died_of(str(c["cause"]))
 		"hungry":
 			return Body.hungry()
 		"sleepy":

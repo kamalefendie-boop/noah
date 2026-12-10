@@ -395,8 +395,7 @@ func _refresh_noah_page() -> void:
 		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4), 300.0))
 	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
 		var d: Dictionary = Head.deaths[i]
-		var cause: Dictionary = ArcData.death_causes().get(str(d["cause"]), {})
-		var words: String = str(cause.get("noah", cause.get("label", d["cause"])))
+		var words: String = ArcData.death_words(str(d["cause"]))
 		var point: String = ""
 		if str(d.get("arc", Head.arc)) == Head.arc:
 			for p: Dictionary in ArcData.return_points():

@@ -232,7 +232,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	match str(info.get("reason", "")):
 		"death":
 			var cause: String = str(info.get("cause", ""))
-			var label: String = str(ArcData.death_causes().get(cause, {}).get("label", cause))
+			var label: String = ArcData.death_label(cause)
 			var novelty: String = "новая смерть"
 			if not bool(info.get("new", false)):
 				novelty = "повтор" if bool(info.get("learned", false)) else "повтор без нового — вдвое"
