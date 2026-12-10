@@ -181,11 +181,12 @@ func test_archer_poisons_and_the_wound_kills_unless_treated() -> void:
 # --- щит из мяса --------------------------------------------------------------
 
 func _grab_fight(extra: Dictionary = {}) -> Dictionary:
-	# Наёмник лицом к гоблину: Ной у него за спиной, рядом.
-	var m: Dictionary = _merc("m", [10, 18], 0, {"traits": ["meat_shield"], "wounds": 1})
+	# Наёмник лицом к гоблину, осталась одна рана: следующий удар его добьёт. Ной за спиной, рядом.
+	var m: Dictionary = _merc("m", [10, 18], 0, {"traits": ["meat_shield"], "wounds": 2})
 	m.merge(extra, true)
-	var c: Dictionary = _fight([_goblin("g", [11, 18], 4), m], Vector2i(9, 18), 0)
-	_u("g")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
+	# Гоблин ходит после наёмника (порядок по коду): наёмник успевает схватить.
+	var c: Dictionary = _fight([_goblin("x", [11, 18], 4), m], Vector2i(9, 18), 0)
+	_u("x")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	c["phase"] = "others"
 	Combat._run_others(c)
 	return c
@@ -200,7 +201,7 @@ func test_wounded_merc_grabs_noah_and_blows_land_in_noah() -> void:
 	assert_eq(Combat.holder(), "m")
 	assert_eq(Combat.grip(), "weak", "попал в полосу — схватили слабо")
 	var before: int = WorldState.noah_wounds
-	Combat._strike(c, "g", "m")
+	Combat._strike(c, "x", "m")
 	assert_gt(WorldState.noah_wounds, before, "удар по держащему приходится в Ноя")
 
 
@@ -216,7 +217,7 @@ func test_break_free_weak_is_one_action_firm_is_the_whole_turn() -> void:
 	c["phase"] = "noah"
 	c["acted"] = false
 	c["moves"] = Combat.NOAH_MOVES
-	assert_false(Combat.can_throw("g"), "схваченный не бросает")
+	assert_false(Combat.can_throw("x"), "схваченный не бросает")
 	_do("cfree")
 	assert_eq(Combat.holder(), "")
 	assert_eq(int(c["moves"]), Combat.NOAH_MOVES, "из слабого — только действие")
