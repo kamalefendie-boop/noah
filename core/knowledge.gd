@@ -22,12 +22,16 @@ var leads: Array[Dictionary] = []
 var deductions: Array[Dictionary] = []
 ## Пассивные источники: [[шаг, факт]] — что пассивный Ной застаёт сам (алиби в снимках).
 var passive_sources: Array = []
+## «Травы и раны» 3 — по ранам понять, кто и чем убит: тело -> [{id, if}] (facts.json →
+## wounds_of, wounds_if).
+var _wounds: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
 	leads = []
 	deductions = []
 	passive_sources = []
+	_wounds = {}
 	var seen: Dictionary = {}
 	for f: Variant in ArcData.facts():
 		var fd: Dictionary = f
@@ -38,6 +42,15 @@ func load_arc(errors: Array[String]) -> void:
 		seen[id] = true
 		if not CATEGORIES.has(str(fd.get("category", "fact"))):
 			errors.append("facts.json: %s — категории: %s" % [id, ", ".join(CATEGORIES)])
+		var body: String = str(fd.get("wounds_of", ""))
+		if body != "":
+			if not ArcData.npcs().has(body):
+				errors.append("facts.json: %s — wounds_of: нет человека «%s»" % [id, body])
+			else:
+				if not _wounds.has(body):
+					_wounds[body] = []
+				(_wounds[body] as Array).append({"id": id,
+						"if": Rules.compile_conditions(fd.get("wounds_if", []), "facts.json: %s wounds_if" % id, errors)})
 		for src: Variant in fd.get("sources", []):
 			var sd: Dictionary = src
 			var at: int = Clock.try_parse_time(str(sd.get("at", "")))
@@ -98,6 +111,16 @@ func load_arc(errors: Array[String]) -> void:
 			"opens": Rules.compile_conditions(ld.get("opens_on", []), where + " opens_on", errors),
 			"closes": Rules.compile_conditions(ld.get("closes_on", []), where + " closes_on", errors),
 		})
+
+
+## Что Ной поймёт по ранам этого тела («Травы и раны» 3): факты, которых ещё нет в голове.
+func wound_facts(body: String) -> Array[String]:
+	var out: Array[String] = []
+	for w: Variant in _wounds.get(body, []):
+		var wd: Dictionary = w
+		if not Head.facts.has(wd["id"]) and Rules.check(wd["if"]):
+			out.append(str(wd["id"]))
+	return out
 
 
 ## Узнать факт: в мир (эта жизнь) и в голову (навсегда). В момент смерти — ничего:
@@ -306,7 +329,7 @@ func chain_end(link: String, witnessed: bool) -> void:
 
 ## «a:код@шаг» -> «a:код».
 static func link_base(link: String) -> String:
-	return link.split("@")[0]
+	return link.substr(0, link.rfind("@"))  # в коде действия-класса тоже «@» (действие@цель)
 
 
 ## Текст звена: chain_text у действия (a:) или события (e:).
@@ -342,8 +365,9 @@ func witnessed_event(id: String) -> bool:
 			return true
 	for who: Variant in e.get("people", []):
 		var code: String = str(who)
-		if not Perception.present(code):
-			continue
+		var out: String = str(WorldState.npcs[code]["out"])
+		if out != "" and out != "dead":
+			continue  # ушёл из мира; спящего и мёртвого видно (свалился от травы — тоже звено)
 		if Perception.can_see("noah", code) or Rules.dist(WorldState.person_cell(code), me) <= Perception.HEAR_FRAGMENT:
 			return true
 	return false

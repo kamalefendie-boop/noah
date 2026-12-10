@@ -33,6 +33,12 @@ var follow: String = ""
 ## Действие, которое Ной сейчас делает, и шаг, когда оно кончится.
 var busy_action: String = ""
 var busy_until: int = 0
+## Доза идущего действия (полоса: 0–100; -1 — у действия дозы нет).
+var busy_arg: int = -1
+## Что Ной подсыпал в общий котёл или бочку: предмет -> {вещь: доза}; и в миски раздачи
+## («Кухня» 3): человек -> {вещь: доза}. Действует, когда из котла едят или миски розданы.
+var vessel_doses: Dictionary = {}
+var bowls: Dictionary = {}
 ## Вещи Ноя: руки (одна крупная), карманы (до трёх мелких), ножи на перевязи.
 var items: Dictionary = {"hands": "", "pockets": [], "knives": 0}
 ## Вещи на земле: [[x, y, вещь], …]; тайники: зона -> [вещи].
@@ -138,6 +144,9 @@ func snapshot() -> Dictionary:
 		"follow": follow,
 		"busy_action": busy_action,
 		"busy_until": busy_until,
+		"busy_arg": busy_arg,
+		"vessel_doses": vessel_doses.duplicate(true),
+		"bowls": bowls.duplicate(true),
 		"items": items.duplicate(true),
 		"ground": ground.duplicate(true),
 		"stashes": stashes.duplicate(true),
@@ -202,6 +211,9 @@ func restore(s: Dictionary) -> void:
 	follow = str(s.get("follow", ""))
 	busy_action = str(s.get("busy_action", ""))
 	busy_until = int(s.get("busy_until", 0))
+	busy_arg = int(s.get("busy_arg", -1))
+	vessel_doses = _dose_table(s.get("vessel_doses", {}))
+	bowls = _dose_table(s.get("bowls", {}))
 	var src_items: Dictionary = s.get("items", start.get("items", {}))
 	var pockets: Array = []
 	for it: Variant in src_items.get("pockets", []):
@@ -362,7 +374,29 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"heard_last": int(src.get("heard_last", 0)),
 		# Обещанное вино (ревью наград R5): шаг, когда выходит срок; -1 — срок вышел, идёт взыскивать.
 		"debt_until": int(src.get("debt_until", 0)),
+		# Сколько чего выпил и съел подсыпанного (переносимость: npcs.json → tolerance): вещь -> доза;
+		# свалился от сонной травы — до какого шага спит (0 — нет).
+		"doses": _int_values(src.get("doses", {})),
+		"knocked_until": int(src.get("knocked_until", 0)),
 	}
+
+
+## {ключ: число} после JSON (числа — float).
+static func _int_values(v: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if v is Dictionary:
+		for k: Variant in v:
+			out[str(k)] = int((v as Dictionary)[k])
+	return out
+
+
+## {ключ: {вещь: доза}} после JSON.
+static func _dose_table(v: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if v is Dictionary:
+		for k: Variant in v:
+			out[str(k)] = _int_values((v as Dictionary)[k])
+	return out
 
 
 static func _ints(v: Variant) -> Array:
@@ -460,6 +494,8 @@ func confiscate(id: String, zone: String) -> void:
 	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
 	if (slot == "knives" and int(items["knives"]) <= 0) or (slot != "knives" and not has_item(id)):
 		return
+	if slot == "knives" and int(items["knives"]) <= 1 and Catches.hides_last_knife():
+		return  # «Ловкость рук» 3: последний нож спрятан при обыске
 	take_item(id)
 	var spots: Array = Schedules.spots.get(zone, [])
 	var cell: Vector2i = spots[0] if not spots.is_empty() else noah_cell()

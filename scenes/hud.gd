@@ -61,6 +61,12 @@ var _mg_target: String = ""
 var playing: bool = false
 ## Мини-игра идёт за хватку (щит из мяса), а не за бросок.
 var _mg_grab: bool = false
+## Полоса дозы (концепт, «Навыки» → «Доза»): какое действие сыплют; пусто — полоса броска/хватки.
+var _mg_pour: String = ""
+## Сколько секунд идёт стрелка дозы от нуля до конца при обычной скорости (Settings.needle_speed).
+const POUR_SPAN: float = 12.0
+var minigame_label: Label
+var minigame_lethal: ColorRect
 ## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
 var throw_item: String = "knife"
 var _mg_part: String = "body"
@@ -158,6 +164,7 @@ func _ready() -> void:
 	ml.text = "Бросок: останови бегунок в светлой зоне (пробел или клик). Центр — точный бросок."
 	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
 	mv.add_child(ml)
+	minigame_label = ml
 	minigame_bar = ColorRect.new()
 	minigame_bar.color = Color(0.15, 0.15, 0.17)
 	minigame_bar.custom_minimum_size = Vector2(0, 26)
@@ -168,6 +175,10 @@ func _ready() -> void:
 	minigame_precise = ColorRect.new()
 	minigame_precise.color = Color(0.95, 0.9, 0.6)
 	minigame_bar.add_child(minigame_precise)
+	minigame_lethal = ColorRect.new()
+	minigame_lethal.color = Color(0.55, 0.1, 0.1)
+	minigame_lethal.visible = false
+	minigame_bar.add_child(minigame_lethal)
 	minigame_marker = ColorRect.new()
 	minigame_marker.color = Color(1, 0.3, 0.25)
 	minigame_bar.add_child(minigame_marker)
@@ -245,6 +256,7 @@ func _refresh_buttons() -> void:
 		for a: Dictionary in Actions.available_all():
 			var entry: Dictionary = a.duplicate()
 			entry["thought"] = Actions.thought(str(a["id"]))
+			entry["hint"] = Actions.hint(str(a["id"])) if not str(a["id"]).begins_with("b:") else ""
 			list.append(entry)
 	elif Combat.is_noah_turn():
 		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
@@ -262,7 +274,8 @@ func _refresh_buttons() -> void:
 	if same:
 		for i: int in range(list.size()):
 			if list[i]["id"] != _buttons[i]["id"] or list[i]["label"] != _buttons[i]["label"] \
-					or str(list[i].get("thought", "")) != str(_buttons[i].get("thought", "")):
+					or str(list[i].get("thought", "")) != str(_buttons[i].get("thought", "")) \
+					or str(list[i].get("hint", "")) != str(_buttons[i].get("hint", "")):
 				same = false
 	if same:
 		return
@@ -276,7 +289,13 @@ func _refresh_buttons() -> void:
 		var thought: String = str(list[i].get("thought", ""))
 		if thought != "":
 			b.text += "\n      «%s»" % thought
-			b.tooltip_text = thought
+		# Мысль Ноя о результате (раздел 11) — при наведении; у облегчения ещё и его цена.
+		var tips: Array[String] = []
+		if str(list[i].get("hint", "")) != "":
+			tips.append(str(list[i]["hint"]))
+		if thought != "":
+			tips.append(thought)
+		b.tooltip_text = "\n".join(tips)
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
 		b.pressed.connect(func() -> void: press_button_id(id))
@@ -301,7 +320,46 @@ func press_button_id(id: String) -> void:
 	if id == "cfree" or id == "chide":
 		command.emit(id)
 		return
+	if not id.begins_with("talk:") and Actions.dose_of(id) != "":
+		_start_pour(id)
+		return
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
+
+
+## Доза: Ной сыплет, стрелка идёт от нуля, игрок останавливает (пробел или клик). Деления —
+## только с «Травами и ранами» 2 и когда сыплют одному человеку (Actions.dose_marks):
+## в самый раз — светлое, много — жёлтое, слишком много — тёмно-красное. Дошла до конца — высыпал всё.
+func _start_pour(id: String) -> void:
+	_mg_grab = false
+	_mg_pour = id
+	_mg_t = 0.0
+	_mg_speed = Settings.needle_speed()
+	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
+	minigame.visible = true
+	var marks: Array = Actions.dose_marks(id)
+	minigame_label.text = "Сыплешь: останови, когда хватит (пробел или клик)." if not marks.is_empty() \
+			else "Сыплешь… сколько — не знаешь. Останови, когда решишь (пробел или клик)."
+	var w: float = 400.0
+	minigame_bar.custom_minimum_size = Vector2(w, 26)
+	minigame_zone.visible = not marks.is_empty()
+	minigame_precise.visible = not marks.is_empty()
+	minigame_lethal.visible = not marks.is_empty()
+	if not marks.is_empty():
+		var r: float = float(marks[0]) / 100.0
+		var h: float = float(marks[1]) / 100.0
+		var l: float = float(marks[2]) / 100.0
+		minigame_zone.position = Vector2(w * r, 0)
+		minigame_zone.size = Vector2(w * (h - r), 26)
+		minigame_precise.position = Vector2(w * h, 0)
+		minigame_precise.size = Vector2(w * (l - h), 26)
+		minigame_lethal.position = Vector2(w * l, 0)
+		minigame_lethal.size = Vector2(w * (1.0 - l), 26)
+	minigame_marker.size = Vector2(4, 26)
+	minigame_marker.position = Vector2(-2, 0)
+
+
+func _pour_pos() -> float:
+	return clampf(_mg_t * _mg_speed / POUR_SPAN, 0.0, 1.0)
 
 
 func _refresh_inventory() -> void:
@@ -958,9 +1016,14 @@ func _maybe_grab_band() -> void:
 ## анимации. Скорость — Settings.needle_speed() («медленная стрелка», F8), берётся на весь бросок.
 func _show_band(zone: float) -> void:
 	_mg_zone = zone
+	_mg_pour = ""
 	_mg_t = 0.0
 	_mg_speed = Settings.needle_speed()
 	minigame.visible = true
+	minigame_label.text = "Хватка: останови бегунок в центре (пробел или клик)." if _mg_grab \
+			else "Бросок: останови бегунок в светлой зоне (пробел или клик)."
+	minigame_zone.visible = true
+	minigame_lethal.visible = false
 	var w: float = 400.0
 	minigame_bar.custom_minimum_size = Vector2(w, 26)
 	minigame_zone.position = Vector2(w * (0.5 - zone / 2.0), 0)
@@ -978,6 +1041,11 @@ func stop_minigame() -> void:
 		return
 	minigame.visible = false
 	LoopManager.close_strip()
+	if _mg_pour != "":
+		var dose: int = roundi(_pour_pos() * 100.0)
+		command.emit("action:%s%s%d" % [_mg_pour, Actions.DOSE_SEP, dose])
+		_mg_pour = ""
+		return
 	var pos: float = 0.5 + 0.5 * sin(_mg_t * _mg_speed)
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:
@@ -997,7 +1065,12 @@ func _process(delta: float) -> void:
 	if minigame.visible:
 		_mg_t += delta
 		var w: float = minigame_bar.size.x
-		minigame_marker.position = Vector2((0.5 + 0.5 * sin(_mg_t * _mg_speed)) * w - 2.0, 0)
+		if _mg_pour != "":
+			minigame_marker.position = Vector2(_pour_pos() * w - 2.0, 0)
+			if _pour_pos() >= 1.0:
+				stop_minigame()  # высыпал всё
+		else:
+			minigame_marker.position = Vector2((0.5 + 0.5 * sin(_mg_t * _mg_speed)) * w - 2.0, 0)
 	if _moment_i >= 0:
 		_moment_left -= delta
 		if _moment_left <= 0.0:

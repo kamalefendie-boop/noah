@@ -3,7 +3,7 @@
 	"outcome": "averted",
 	"from": "rp2",
 	"keys": [
-		"action:drug_barrel"
+		"action:spike_common_sleep@wine_barrel"
 	],
 	"plan": [
 		{
@@ -22,10 +22,15 @@
 			"near": "object:wine_barrel"
 		},
 		{
-			"do": "drug_barrel"
+			"do": "spike_common_sleep@wine_barrel",
+			"dose": 60.0
 		}
 	],
-	"head": {},
+	"head": {
+		"skills": {
+			"cooking": 2.0
+		}
+	},
 	"commands": [
 		[
 			20880,
@@ -45,7 +50,7 @@
 		[
 			22845,
 			0,
-			"action:drug_barrel"
+			"action:spike_common_sleep@wine_barrel#60"
 		]
 	]
 }

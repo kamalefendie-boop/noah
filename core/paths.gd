@@ -82,7 +82,8 @@ static func check_data(paths: Array[Dictionary], errors: Array[String]) -> void:
 			var ok: bool = true
 			match kind:
 				"action":
-					ok = actions.has(arg)
+					# Действие-класс — «действие@цель» (Actions.CLASS_SEP).
+					ok = actions.has(arg) or actions.has(arg.get_slice(Actions.CLASS_SEP, 0)) and Actions.actions.has(arg)
 				"say":
 					ok = Dialogues.option_index.has(arg)
 				"fact":
@@ -267,7 +268,8 @@ static func save_life_as_path(record: Dictionary) -> String:
 ##   {"near": "object:<код>" | "npc:<кто>" | "zone:<зона>" | [x, y]} — дойти и встать рядом
 ##        (у человека — догонять, пока не окажешься рядом);
 ##   {"wait_until": "d2 23:00"}, {"wait": минуты};
-##   {"do": "<действие>"} — начать действие (оно должно быть среди кнопок на месте) и дождаться конца;
+##   {"do": "<действие>"[, "dose": 0–100]} — начать действие (оно должно быть среди кнопок на месте)
+##        и дождаться конца; у действия с дозой — сколько насыпать;
 ##   {"talk": "<разговор>"}, {"say": "<ID ответа>"};
 ##   {"sneak": true|false}, {"run": true|false} — как идти дальше.
 ## Возвращает {commands, errors}. Голова и мир заменяются.
@@ -310,7 +312,9 @@ static func execute_plan(path: Dictionary) -> Dictionary:
 			var finished: Array[String] = []
 			var on_done: Callable = func(done_id: String, _label: String) -> void: finished.append(done_id)
 			Actions.finished.connect(on_done)
-			World.submit("action:" + id)
+			# Доза (полоса игрока) — в плане числом: {"do": "…", "dose": 50}.
+			var dose: String = (Actions.DOSE_SEP + str(int(step["dose"]))) if step.has("dose") else ""
+			World.submit("action:" + id + dose)
 			World.step()
 			_step_while(func() -> bool: return WorldState.busy_action != "", PLAN_STEP_LIMIT)
 			Actions.finished.disconnect(on_done)

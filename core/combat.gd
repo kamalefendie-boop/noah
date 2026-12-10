@@ -204,6 +204,7 @@ func normalize(c: Variant) -> Dictionary:
 		"noah_reacted": bool(src.get("noah_reacted", false)),
 		"smoke": smoke, "oil": oil, "ambush": bool(src.get("ambush", false)), "held": held, "grab": grab,
 		"after": str(src.get("after", "")), "startled": bool(src.get("startled", false)),
+		"second_knife": bool(src.get("second_knife", false)),
 	}
 
 
@@ -513,6 +514,7 @@ func _begin_turn(c: Dictionary) -> void:
 	c["phase"] = "noah"
 	c["moves"] = NOAH_MOVES
 	c["acted"] = false
+	c["second_knife"] = false
 	# «Пуганый»: вздрогнул от громкого рядом — этот ход без действия, только шаги.
 	if bool(c["startled"]):
 		c["startled"] = false
@@ -1560,8 +1562,10 @@ func _can_hit_from(c: Dictionary, from: Vector2i, to: Vector2i) -> bool:
 
 func can_throw(uid: String, item: String = "knife") -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) or not Head.has_verb("knives") \
-			or not _holder(c).is_empty():
+	# «Метание» 3: два ножа за действие — после первого ножа можно метнуть второй.
+	var second: bool = item == "knife" and bool(c["second_knife"])
+	if not is_noah_turn() or not _enemy_of_noah(uid) or (bool(c["acted"]) and not second) \
+			or not Head.has_verb("knives") or not _holder(c).is_empty():
 		return false
 	if item == "knife":
 		if int(WorldState.items["knives"]) <= 0:
@@ -1595,8 +1599,13 @@ func _noah_throw(uid: String, part: String, result: String, item: String) -> voi
 		return
 	if item != "knife":
 		part = "body"
-	WorldState.combat["acted"] = true
-	_throw(WorldState.combat, uid, part, result, item)
+	var c: Dictionary = WorldState.combat
+	if bool(c["acted"]):
+		c["second_knife"] = false  # второй нож того же действия
+	else:
+		c["acted"] = true
+		c["second_knife"] = item == "knife" and Head.skill_rank("throwing") >= 3
+	_throw(c, uid, part, result, item)
 
 
 ## Бросок Ноя (свой ход или засада).

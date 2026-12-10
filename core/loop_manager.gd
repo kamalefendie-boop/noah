@@ -295,7 +295,7 @@ func load_save_data(data: Dictionary) -> bool:
 	world_restored.emit({"reason": "load", "point": Head.current_point})
 	# Игру закрыли на открытой полосе: результат — «мимо», как честный промах (пишется в запись).
 	var miss: String = str(data.get("strip_miss", ""))
-	if miss != "" and Combat.waits_for_noah():
+	if miss != "" and (miss.begins_with("action:") or Combat.waits_for_noah()):
 		World.submit(miss)
 		save_requested = true
 		World.apply_queued()

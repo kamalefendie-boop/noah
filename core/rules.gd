@@ -378,6 +378,18 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — плохой промежуток времени" % at)
 				return {}
 			return {"k": "time", "from": from_step, "to": to_step}
+		"doing":
+			# doing:кто==занятие — чем человек сейчас занят (поле do распорядка; activities.json).
+			var cmp: Dictionary = _split_compare(arg)
+			if cmp.is_empty() or (cmp["op"] != "==" and cmp["op"] != "!="):
+				errors.append("%s — нужно «doing:кто==занятие»" % at)
+				return {}
+			if not _known(str(cmp["lhs"]), "persons", at, "человека", errors):
+				return {}
+			if not ArcData.activities().has(str(cmp["rhs"])):
+				errors.append("%s — нет такого занятия «%s» (activities.json)" % [at, cmp["rhs"]])
+				return {}
+			return {"k": "doing", "who": cmp["lhs"], "op": cmp["op"], "value": cmp["rhs"]}
 		"count":
 			var cmp: Dictionary = _split_compare(arg)
 			if cmp.is_empty() or not str(cmp["rhs"]).is_valid_int():
@@ -553,6 +565,45 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такой причины «%s» (flags.json → out_reasons)" % [at, p[1]])
 				return {}
 			return {"k": "out", "who": p[0], "value": p[1]}
+		"wine":
+			# wine:кто — человеку подлили вина: порция; ступень drunk — по его переносимости
+			# (npcs.json → tolerance.wine: сколько порций до каждой ступени).
+			if not _known(arg, "persons", at, "человека", errors) or arg == "noah":
+				if arg == "noah":
+					errors.append("%s — «wine» — про человека лагеря" % at)
+				return {}
+			return {"k": "wine", "who": arg}
+		"knock_out", "caught":
+			# knock_out:кто,минуты — свалился и спит, где стоял (сонная трава): не будят ни шум,
+			# ни распорядок. caught:кто — этот человек поймал Ноя (вкус выдал: понял, кто подсыпал).
+			var kp: PackedStringArray = arg.split(",")
+			var need: int = 2 if kind == "knock_out" else 1
+			if kp.size() != need or (need == 2 and (not kp[1].is_valid_int() or kp[1].to_int() < 1)):
+				errors.append("%s — нужно «%s»" % [at, "knock_out:кто,минуты" if need == 2 else "caught:кто"])
+				return {}
+			if not _known(kp[0], "persons", at, "человека", errors) or kp[0] == "noah":
+				return {}
+			return {"k": kind, "who": kp[0], "minutes": kp[1].to_int() if need == 2 else 0}
+		"away":
+			# away:кто,зона,минуты — человек уходит в зону и пробывает там (живот крутит, рвёт).
+			var ap: PackedStringArray = arg.split(",")
+			if ap.size() != 3 or not ap[2].is_valid_int() or ap[2].to_int() < 1:
+				errors.append("%s — нужно «away:кто,зона,минуты»" % at)
+				return {}
+			if not _known(ap[0], "persons", at, "человека", errors) or ap[0] == "noah" \
+					or not _known(ap[1], "zones", at, "зоны", errors):
+				return {}
+			return {"k": "away", "who": ap[0], "zone": ap[1], "minutes": ap[2].to_int()}
+		"drink_from":
+			# drink_from:кто,предмет — человек ел или пил из общего котла (бочки): что Ной туда
+			# подсыпал, действует на него по его мере (Actions.apply_dose).
+			var dp2: PackedStringArray = arg.split(",")
+			if dp2.size() != 2 or not _known(dp2[0], "persons", at, "человека", errors) \
+					or not _known(dp2[1], "objects", at, "предмета", errors):
+				if dp2.size() != 2:
+					errors.append("%s — нужно «drink_from:кто,предмет»" % at)
+				return {}
+			return {"k": "drink_from", "who": dp2[0], "object": dp2[1]}
 		"eat", "sleep", "wake":
 			# eat — Ной поел; sleep — Ной лёг спать; wake — Ноя будят на подстилке (раздел 12).
 			if arg != "":
@@ -669,6 +720,9 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.step >= int(c["from"]) and WorldState.step < int(c["to"])
 		"count":
 			return _compare(WorldState.counter(str(c["name"])), str(c["op"]), c["value"])
+		"doing":
+			return _in_world(str(c["who"])) \
+					and _compare(str(WorldState.npcs[c["who"]]["activity"]), str(c["op"]), c["value"])
 		"any":
 			for sub: Dictionary in c["list"]:
 				if check_one(sub):
@@ -869,6 +923,30 @@ static func apply_one(e: Dictionary) -> void:
 			LoopManager.arc_end(str(e["outcome"]))
 		"cure":
 			WorldState.cure_poison()
+		"wine":
+			Actions.add_wine(str(e["who"]))
+		"knock_out":
+			var kn: Dictionary = WorldState.npcs[e["who"]]
+			if str(kn["out"]) == "":
+				kn["knocked_until"] = WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE
+				(kn["states"] as Dictionary)["awake"] = 0
+				kn["activity"] = "sleep"
+				kn["path"] = []
+				kn["goto"] = []
+				kn["chase"] = 0
+		"caught":
+			var cn: Dictionary = WorldState.npcs[e["who"]]
+			if str(cn["out"]) == "" and int((cn["states"] as Dictionary)["awake"]) == 1 \
+					and not LoopManager.has_pending_death():
+				Perception.catch(str(e["who"]), "taste", WorldState.step)
+		"away":
+			var an: Dictionary = WorldState.npcs[e["who"]]
+			var spots: Array = Schedules.spots.get(e["zone"], [])
+			if str(an["out"]) == "" and not spots.is_empty() and int(an["knocked_until"]) <= WorldState.step:
+				var to: Vector2i = spots[0]
+				an["goto"] = [to.x, to.y, WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE]
+		"drink_from":
+			Actions.drink_from(str(e["who"]), str(e["object"]))
 		"eat":
 			Body.eat()
 		"sleep":
@@ -892,3 +970,7 @@ static func _note_cause(e: Dictionary) -> void:
 			_caused("item:" + str(e["name"]))
 		"out", "kill":
 			_caused("out:" + str(e["who"]))
+		"wine":
+			_caused("state:%s.drunk" % e["who"])
+		"knock_out":
+			_caused("state:%s.awake" % e["who"])

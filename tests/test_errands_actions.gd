@@ -174,12 +174,15 @@ func test_stone_distracts() -> void:
 
 
 func test_objects_and_reactive_event_once() -> void:
+	WorldState.vessel_doses["wine_barrel"] = {"sleep_herbs": 60}  # в мере Сивого «в самый раз»
 	World.apply(World.compile_effects(["object:wine_barrel=drugged", "state:sivy.drunk+1"], "тест"))
 	World.step()
-	assert_eq(WorldState.npc_state("sivy", "drunk"), 2, "реактивное событие сработало")
+	assert_eq(WorldState.npc_state("sivy", "awake"), 0, "реактивное событие сработало: выпил из бочки и свалился")
+	WorldState.npcs["sivy"]["knocked_until"] = 0
+	WorldState.set_npc_state("sivy", "awake", 1)
 	World.apply(World.compile_effects(["state:sivy.drunk=1"], "тест"))
 	World.step()
-	assert_eq(WorldState.npc_state("sivy", "drunk"), 1, "второй раз в этой жизни — нет")
+	assert_eq(WorldState.npc_state("sivy", "awake"), 1, "второй раз в этой жизни — нет")
 
 
 func test_all_verbs_open_from_the_first_life() -> void:

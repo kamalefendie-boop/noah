@@ -206,7 +206,7 @@
 				"state:sivy.drunk>=1"
 			],
 			"then": [
-				"state:sivy.drunk=2"
+				"drink_from:sivy,wine_barrel"
 			]
 		},
 		{

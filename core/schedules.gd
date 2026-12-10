@@ -147,6 +147,14 @@ func _update(code: String, s: int) -> void:
 	var npc: Dictionary = WorldState.npcs[code]
 	if str(npc["out"]) != "" or WorldState.combat.has("units") and (WorldState.combat["units"] as Dictionary).has(code):
 		return
+	# Свалился от сонной травы (последствие knock_out): спит, где стоял; распорядок ждёт.
+	if int(npc["knocked_until"]) > 0:
+		if s < int(npc["knocked_until"]):
+			return
+		npc["knocked_until"] = 0
+		(npc["states"] as Dictionary)["awake"] = 1
+		npc["activity"] = "idle"
+		npc["entry"] = -3  # проснулся — распорядок выбирается заново
 	# Проверить шум: пока не вышло время, человек идёт к месту шума, распорядок ждёт.
 	var goto: Array = npc["goto"]
 	if not goto.is_empty():

@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. Предметы окружения: клетка (не загораживает), состояния и текущее состояние.",
+	"_note": "Заглушки. Предметы окружения: клетка (не загораживает), состояния и текущее состояние. kind — вид предмета для действий на класс (object:* + target_kind): common — общий котёл или бочка (из него едят или пьют все), polearm — древковое оружие.",
 	"objects": [
 		{
 			"id": "wine_barrel",
@@ -13,7 +13,8 @@
 				"empty",
 				"drugged"
 			],
-			"state": "full"
+			"state": "full",
+			"kind": "common"
 		},
 		{
 			"id": "guard_spear",
@@ -26,7 +27,8 @@
 				"ok",
 				"sawn"
 			],
-			"state": "ok"
+			"state": "ok",
+			"kind": "polearm"
 		},
 		{
 			"id": "lantern_post",
@@ -40,6 +42,20 @@
 				"out"
 			],
 			"state": "lit"
+		},
+		{
+			"id": "supper_pot",
+			"label": "котёл с ужином",
+			"cell": [
+				29,
+				23
+			],
+			"states": [
+				"ok",
+				"drugged"
+			],
+			"state": "ok",
+			"kind": "common"
 		}
 	]
 }

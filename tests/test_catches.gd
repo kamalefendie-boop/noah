@@ -328,7 +328,8 @@ func test_yon_takes_only_good_wine() -> void:
 	assert_false(ids.has("give"), "простое вино Йону не годится")
 	World.submit("bribe:refuse")
 	World.step()
-	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1)
+	assert_eq(int(WorldState.npcs["yon"]["catches"]), 2, "при обыске нашёл чужой кувшин — кража, ступень дальше")
+	assert_false(WorldState.has_item("wine_jug"), "кувшин отобрали")
 	WorldState.items["hands"] = ""
 	WorldState.give_item("good_wine")
 	_catch("yon")

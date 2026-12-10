@@ -15,8 +15,19 @@ const FOLLOW_PICK: int = 6
 const STONE_RANGE: int = 6
 const STONE_NOISE: int = 6
 
-## Код -> {id, verb, label, kind (npc/object/zone), target, requires, effects, duration, noise, suspicious_to, lead}
+## Цель-класс: кнопка «действие@цель»; доза в команде: «action:действие@цель#доза» (0–100).
+const CLASS_SEP: String = "@"
+const DOSE_SEP: String = "#"
+## Подсказка на кнопке, когда подходящей строки hint нет (раздел 11, «Мысль Ноя о результате»).
+const NO_HINT: String = "Посмотрим, что будет"
+## Исходы дозы по мере человека (npcs.json → tolerance; по умолчанию — items.json → dose.tolerance).
+const DOSE_OUTCOMES: Array[String] = ["low", "right", "high", "lethal"]
+
+## Код -> {id, base, verb, label, kind (npc/object/zone/self/serve), target, requires, effects,
+## duration, noise, suspicious_to, lead, errand, chain_text, dose, hint}
 var actions: Dictionary = {}
+## Доза: вещь -> {tolerance: [в самый раз, много, слишком], effects: {кто: {исход: [последствия]}}}.
+var _dose_effects: Dictionary = {}
 ## Клетки предметов окружения: код -> Vector2i; подписи.
 var object_cells: Dictionary = {}
 var object_labels: Dictionary = {}
@@ -26,34 +37,30 @@ func load_arc(errors: Array[String]) -> void:
 	actions = {}
 	object_cells = {}
 	object_labels = {}
+	_dose_effects = {}
 	for o: Variant in ArcData.objects():
 		var od: Dictionary = o
 		var c: Array = od.get("cell", [0, 0])
 		object_cells[str(od["id"])] = Vector2i(int(c[0]), int(c[1]))
 		object_labels[str(od["id"])] = str(od.get("label", od["id"]))
+	_load_doses(errors)
 	var persons: Dictionary = ArcData.npcs()
 	var zones: Dictionary = ArcData.zones()
 	for a: Variant in ArcData.actions():
 		var ad: Dictionary = a
 		var id: String = str(ad.get("id", ""))
 		var where: String = "actions.json: %s" % id
-		if id.is_empty() or actions.has(id):
-			errors.append("actions.json: пустой или повторный id «%s»" % id)
+		if id.is_empty() or actions.has(id) or id.contains(CLASS_SEP) or id.contains(DOSE_SEP):
+			errors.append("actions.json: пустой, повторный или с «@»/«#» id «%s»" % id)
 			continue
 		var verb: String = str(ad.get("verb", ""))
 		# Без глагола — действие на месте, которое не глагол (вылечить рану, поесть, лечь спать).
 		if verb != "" and not Rules.VERBS.has(verb):
 			errors.append("%s — нет такого глагола «%s»" % [where, verb])
 			continue
-		var target: PackedStringArray = str(ad.get("target", "")).split(":")
-		if str(ad.get("target", "")) == "self":
-			target = PackedStringArray(["self", ""])
-		var ok: bool = (target[0] == "self") or target.size() == 2 and (
-				(target[0] == "npc" and persons.has(target[1]))
-				or (target[0] == "object" and object_cells.has(target[1]))
-				or (target[0] == "zone" and zones.has(target[1])))
-		if not ok:
-			errors.append("%s — цель «%s»: npc:/object:/zone: и существующий код" % [where, ad.get("target", "")])
+		var dose: String = str(ad.get("dose", ""))
+		if dose != "" and not _dose_effects.has(dose):
+			errors.append("%s — dose: у вещи «%s» нет dose в items.json" % [where, dose])
 			continue
 		for who: Variant in ad.get("suspicious_to", []):
 			if not persons.has(str(who)):
@@ -65,22 +72,106 @@ func load_arc(errors: Array[String]) -> void:
 				found = found or str((l as Dictionary).get("id", "")) == lead
 			if not found:
 				errors.append("%s — нет зацепки «%s» (leads.json)" % [where, lead])
-		actions[id] = {
-			"id": id,
-			"verb": verb,
-			"label": str(ad.get("label", id)),
-			"kind": target[0],
-			"target": target[1],
-			"requires": Rules.compile_conditions(ad.get("requires", []), where, errors),
-			"effects": Rules.compile_effects(ad.get("effects", []), where, errors),
-			"duration": maxi(0, int(ad.get("duration", 1))) * Clock.STEPS_PER_MINUTE,
-			"noise": int(ad.get("noise", 0)),
-			"suspicious_to": ad.get("suspicious_to", []),
-			"lead": str(ad.get("lead", "")),
-			"errand": str(ad.get("errand", "")),
-			# Текст звена цепочки в журнале (раздел 11); пусто — действие в цепочку не пишется.
-			"chain_text": str(ad.get("chain_text", "")),
-		}
+		var raw_target: String = str(ad.get("target", ""))
+		if raw_target == "self":
+			_add(ad, id, "self", "", "", errors)
+			continue
+		var target: PackedStringArray = raw_target.split(":")
+		if target.size() != 2:
+			errors.append("%s — цель «%s»: npc:/object:/zone:/serve: и код или *" % [where, raw_target])
+			continue
+		# Цель — класс и состояние (раздел 11): «npc:*», «object:*» (с target_kind), «serve:*»;
+		# у каждой подходящей цели своя кнопка «действие@цель», «@» в условиях — эта цель.
+		if target[1] == "*":
+			var cands: Array[String] = _candidates(target[0], ad, where, errors)
+			if cands.is_empty():
+				continue
+			for i: int in range(cands.size()):
+				var errs: Array[String] = errors if i == 0 else ([] as Array[String])
+				_add(ad, id + CLASS_SEP + cands[i], target[0], cands[i], id, errs)
+			continue
+		var ok: bool = (target[0] == "npc" and persons.has(target[1])) \
+				or (target[0] == "object" and object_cells.has(target[1])) \
+				or (target[0] == "zone" and zones.has(target[1]))
+		if not ok:
+			errors.append("%s — цель «%s»: npc:/object:/zone: и существующий код" % [where, raw_target])
+			continue
+		if dose != "" and target[0] == "zone":
+			errors.append("%s — доза сыплется человеку (npc:), в общий котёл (object:) или в миску (serve:)" % where)
+			continue
+		_add(ad, id, target[0], target[1], "", errors)
+
+
+## Кандидаты цели-класса: все люди (npc:*, serve:*) или предметы нужного вида (object:* + target_kind).
+func _candidates(kind: String, ad: Dictionary, where: String, errors: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	match kind:
+		"npc", "serve":
+			out = ArcData.npc_codes()
+		"object":
+			var kinds: Array = ad.get("target_kind", []) if ad.get("target_kind") is Array else [ad.get("target_kind", "")]
+			for o: Variant in ArcData.objects():
+				var od: Dictionary = o
+				if kinds.has(str(od.get("kind", ""))):
+					out.append(str(od["id"]))
+			out.sort()
+			if out.is_empty():
+				errors.append("%s — object:* — нет предметов вида %s (objects.json → kind)" % [where, kinds])
+		_:
+			errors.append("%s — класс цели только у npc:*, object:*, serve:*" % where)
+	return out
+
+
+## Одна запись действия. Для цели-класса «@» в условиях, последствиях и подсказках — код цели,
+## «{name}» в подписи и звене цепочки — её имя.
+func _add(ad: Dictionary, id: String, kind: String, target: String, base: String, errors: Array[String]) -> void:
+	var where: String = "actions.json: %s" % id
+	var name: String = ""
+	if base != "":
+		name = object_labels.get(target, target) if kind == "object" else ArcData.npc_name(target)
+	var requires: Array = []
+	for c: Variant in ad.get("target_if", []):
+		requires.append(_sub(str(c), target))
+	for c: Variant in ad.get("requires", []):
+		requires.append(_sub(str(c), target))
+	var effects: Array = []
+	for e: Variant in ad.get("effects", []):
+		effects.append(_sub(str(e), target))
+	var hints: Array[Dictionary] = []
+	for h: Variant in ad.get("hint", []):
+		var hd: Dictionary = h
+		var conds: Array = []
+		for c: Variant in hd.get("if", []):
+			conds.append(_sub(str(c), target))
+		hints.append({"if": Rules.compile_conditions(conds, where + " hint", errors),
+				"text": str(hd.get("text", "")).replace("{name}", name)})
+	var label: String = str(ad.get("label", id)).replace("{name}", name)
+	if base != "" and not str(ad.get("label", "")).contains("{name}"):
+		label = "%s: %s" % [label, name]
+	actions[id] = {
+		"id": id,
+		"base": base if base != "" else id,
+		"verb": str(ad.get("verb", "")),
+		"label": label,
+		"kind": kind,
+		"target": target,
+		"requires": Rules.compile_conditions(requires, where, errors),
+		"effects": Rules.compile_effects(effects, where, errors),
+		"duration": maxi(0, int(ad.get("duration", 1))) * Clock.STEPS_PER_MINUTE,
+		"noise": int(ad.get("noise", 0)),
+		"suspicious_to": ad.get("suspicious_to", []),
+		"lead": str(ad.get("lead", "")),
+		"errand": str(ad.get("errand", "")),
+		# Текст звена цепочки в журнале (раздел 11); пусто — действие в цепочку не пишется.
+		"chain_text": str(ad.get("chain_text", "")).replace("{name}", name),
+		# Доза (концепт, «Навыки» → «Доза»): какую вещь сыплют; сколько — полоса игрока.
+		"dose": str(ad.get("dose", "")),
+		"hint": hints,
+	}
+
+
+static func _sub(text: String, target: String) -> String:
+	return text.replace("@", target) if target != "" else text
 
 
 ## Мысль Ноя на кнопке (только показ, читает Head): у облегчения — сколько оно снимет сейчас
@@ -160,6 +251,15 @@ func _near(a: Dictionary) -> bool:
 			return Rules.in_zone(cell, str(a["target"]))
 		"self":
 			return true
+		"serve":
+			# Раздача («Кухня» 3): идёт поручение с раздачей, Ной у его котла, человек в списке.
+			var cur: Dictionary = Errands.current()
+			if WorldState.errand.is_empty() or WorldState.errand["status"] != "active" \
+					or not (cur.get("serves", []) as Array).has(a["target"]):
+				return false
+			var pot: String = str(cur.get("pot", ""))
+			return object_cells.has(pot) and Rules.dist(cell, object_cells[pot]) <= NEAR \
+					and str(WorldState.npcs[a["target"]]["out"]) == ""
 	return false
 
 
@@ -201,6 +301,13 @@ func _builtin() -> Array[Dictionary]:
 			if str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 0 \
 					and Rules.dist(cell, WorldState.person_cell(code)) <= 1:
 				out.append({"id": "b:stab:" + code, "label": "Зарезать спящего: " + ArcData.npc_name(code)})
+	# «Травы и раны» 3: по ранам понять, кто и чем убит (facts.json → wounds_of, wounds_if).
+	if Head.skill_rank("herbs_wounds") >= 3:
+		for code: String in ArcData.npc_codes():
+			var n: Dictionary = WorldState.npcs[code]
+			if str(n["out"]) == "dead" and Rules.dist(cell, WorldState.person_cell(code)) <= NEAR \
+					and not Knowledge.wound_facts(code).is_empty():
+				out.append({"id": "b:wounds:" + code, "label": "Осмотреть раны: " + ArcData.npc_name(code)})
 	if Head.has_verb("distract") and WorldState.has_item("stone"):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
 	out.append_array(Catches.builtin_actions(cell))
@@ -225,8 +332,17 @@ static func _is_closeness(a: Dictionary) -> bool:
 	return false
 
 
-## Команда action:<код>. Недоступное сейчас действие ничего не делает (вернёт false).
-func start(id: String, s: int) -> bool:
+## Команда action:<код>[#доза]. Недоступное сейчас действие ничего не делает (вернёт false).
+## Тихо или быстро (раздел 11): крадётся — действие вдвое дольше и без шума; иначе — duration
+## и шум noise из данных. «Ловкость рук»: 1 — кража без звука, 2 — подбросить на ходу.
+func start(cmd_id: String, s: int) -> bool:
+	var id: String = cmd_id.get_slice(DOSE_SEP, 0)
+	var amount: int = -1
+	if cmd_id.contains(DOSE_SEP):
+		var raw: String = cmd_id.get_slice(DOSE_SEP, 1)
+		if not raw.is_valid_int():
+			return false
+		amount = clampi(raw.to_int(), 0, 100)
 	var ok: bool = false
 	for b: Dictionary in available_all():
 		if b["id"] == id:
@@ -237,18 +353,24 @@ func start(id: String, s: int) -> bool:
 		_builtin_do(id.substr(2))
 		return true
 	var a: Dictionary = actions[id]
-	WorldState.path.clear()
-	WorldState.follow = ""
+	if str(a["dose"]) != "" and amount < 0:
+		amount = 0  # дозу не указали — «рука дрогнула, недосыпал»
+	var on_the_move: bool = str(a["verb"]) == "plant" and Head.skill_rank("sleight") >= 2
+	if not on_the_move:
+		WorldState.path.clear()
+		WorldState.follow = ""
 	WorldState.hidden = false  # делать что-то и прятаться одновременно нельзя
-	var noise: int = int(a["noise"])
+	var noise: int = 0 if WorldState.sneak or on_the_move else int(a["noise"])
 	if a["verb"] == "steal" and Head.skill_rank("sleight") >= 1:
 		noise = 0  # ловкость рук: кража без звука
 	Perception.make_noise(WorldState.noah_cell(), noise, false, true)
-	if int(a["duration"]) == 0:
+	WorldState.busy_arg = amount if str(a["dose"]) != "" else -1
+	var duration: int = int(a["duration"]) * (2 if WorldState.sneak else 1)
+	if duration == 0 or on_the_move:
 		_finish(id)
 		return true
 	WorldState.busy_action = id
-	WorldState.busy_until = s + int(a["duration"])
+	WorldState.busy_until = s + duration
 	return true
 
 
@@ -304,6 +426,9 @@ func _builtin_do(what: String) -> void:
 			Catches.bribe(arg)
 		"auto":
 			Errands.start_auto()
+		"wounds":
+			for f: String in Knowledge.wound_facts(arg):
+				Knowledge.learn(f)
 
 
 ## Удар ножом по спящему. Хватило ран — убит (Ной убил: жестокость, месть по обиде);
@@ -327,14 +452,18 @@ func on_step(s: int) -> void:
 
 
 func _finish(id: String) -> void:
+	var amount: int = maxi(0, WorldState.busy_arg)
 	WorldState.busy_action = ""
 	WorldState.busy_until = 0
+	WorldState.busy_arg = -1
 	var a: Dictionary = actions[id]
 	# Звено цепочки: действие Ноя (он его видел — сам делал).
 	var link: String = Knowledge.chain_begin("a:" + id, Rules.condition_keys(a["requires"]), Rules.cause_link)
 	var outer: String = Rules.cause_link
 	Rules.cause_link = link
 	Rules.apply(a["effects"])
+	if str(a["dose"]) != "":
+		_pour(a, amount)
 	Rules.cause_link = outer
 	Knowledge.chain_end(link, true)
 	finished.emit(id, str(a["label"]))
@@ -344,3 +473,174 @@ func _finish(id: String) -> void:
 func interrupt() -> void:
 	WorldState.busy_action = ""
 	WorldState.busy_until = 0
+	WorldState.busy_arg = -1
+
+
+# --- доза и переносимость (концепт, «Навыки» → «Доза»; раздел 11, «Переносимость») ----------
+
+## items.json → dose у вещи: tolerance (мера по умолчанию: в самый раз, много, слишком много — на
+## шкале 0–100), low / right / high / lethal (что бывает с человеком; «@» — он), noticed (вкус
+## выдал: без «Кухни» 1). Последствия собираются на каждого человека один раз при загрузке.
+func _load_doses(errors: Array[String]) -> void:
+	var items: Dictionary = ArcData.items()
+	var codes: Array[String] = ArcData.npc_codes()
+	for it: Variant in items:
+		var dd: Variant = (items[it] as Dictionary).get("dose")
+		if dd == null:
+			continue
+		var d: Dictionary = dd
+		var where: String = "items.json: %s.dose" % it
+		var tol: Array = _tolerance_list(d.get("tolerance", []), where, errors)
+		var per: Dictionary = {}
+		for i: int in range(codes.size()):
+			var errs: Array[String] = errors if i == 0 else ([] as Array[String])
+			var out: Dictionary = {}
+			var keys: Array[String] = DOSE_OUTCOMES.duplicate()
+			keys.append("noticed")
+			for key: String in keys:
+				var list: Array = []
+				for e: Variant in d.get(key, []):
+					list.append(str(e).replace("@", codes[i]))
+				out[key] = Rules.compile_effects(list, "%s.%s" % [where, key], errs)
+			per[codes[i]] = out
+		_dose_effects[str(it)] = {"tolerance": tol, "effects": per}
+	for code: String in codes:
+		var t: Dictionary = ArcData.npcs()[code].get("tolerance", {})
+		for it: Variant in t:
+			var where: String = "npcs.json: %s.tolerance.%s" % [code, it]
+			if str(it) == "wine":
+				if not t[it] is Array or (t[it] as Array).size() != 2:
+					errors.append("%s — нужно [порций до пьян, порций до в стельку]" % where)
+			elif not _dose_effects.has(str(it)):
+				errors.append("%s — у вещи нет dose в items.json" % where)
+			else:
+				_tolerance_list(t[it], where, errors)
+
+
+static func _tolerance_list(v: Variant, where: String, errors: Array[String]) -> Array:
+	var out: Array = []
+	if v is Array and (v as Array).size() == 3:
+		for x: Variant in v:
+			out.append(int(x))
+	if out.size() != 3 or not (out[0] < out[1] and out[1] < out[2]):
+		errors.append("%s — tolerance: три растущих числа 0–100 (в самый раз, много, слишком много)" % where)
+		return [35, 65, 90]
+	return out
+
+
+## Мера человека для вещи: [в самый раз, много, слишком много] на шкале 0–100.
+func tolerance(who: String, item: String) -> Array:
+	var t: Dictionary = ArcData.npcs().get(who, {}).get("tolerance", {})
+	if t.has(item):
+		return _tolerance_list(t[item], "", [] as Array[String])
+	return _dose_effects.get(item, {}).get("tolerance", [35, 65, 90])
+
+
+## Какую вещь сыплет действие (пусто — это не доза).
+func dose_of(id: String) -> String:
+	return str(actions.get(id.get_slice(DOSE_SEP, 0), {}).get("dose", ""))
+
+
+## Деления на шкале для полосы: видны с «Травами и ранами» 2 и только когда сыплют одному
+## человеку (кружка, миска). Пусто — делений нет: Ной не знает меры.
+func dose_marks(id: String) -> Array:
+	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
+	if a.is_empty() or str(a["dose"]) == "" or Head.skill_rank("herbs_wounds") < 2 \
+			or not ["npc", "serve"].has(str(a["kind"])):
+		return []
+	return tolerance(str(a["target"]), str(a["dose"]))
+
+
+## Сыпанул: человеку — сразу (вкус выдаёт без «Кухни» 1); в общий котёл или бочку — копится
+## в предмете; в миску раздачи — копится у человека до раздачи.
+func _pour(a: Dictionary, amount: int) -> void:
+	var item: String = str(a["dose"])
+	var target: String = str(a["target"])
+	match str(a["kind"]):
+		"npc":
+			apply_dose(target, item, amount, Head.skill_rank("cooking") < 1)
+		"object":
+			_add_dose(WorldState.vessel_doses, target, item, amount)
+		"serve":
+			_add_dose(WorldState.bowls, target, item, amount)
+
+
+static func _add_dose(table: Dictionary, key: String, item: String, amount: int) -> void:
+	if not table.has(key):
+		table[key] = {}
+	(table[key] as Dictionary)[item] = int((table[key] as Dictionary).get(item, 0)) + amount
+
+
+## Доза дошла до человека: копится в нём (две щепоти — как одна большая), исход — по его мере.
+func apply_dose(who: String, item: String, amount: int, noticed: bool) -> void:
+	var n: Dictionary = WorldState.npcs[who]
+	if str(n["out"]) != "" or not _dose_effects.has(item):
+		return
+	var doses: Dictionary = n["doses"]
+	doses[item] = int(doses.get(item, 0)) + amount
+	var total: int = int(doses[item])
+	var tol: Array = tolerance(who, item)
+	var outcome: String = "low"
+	for i: int in range(3):
+		if total >= int(tol[i]):
+			outcome = DOSE_OUTCOMES[i + 1]
+	var fx: Dictionary = (_dose_effects[item]["effects"] as Dictionary)[who]
+	if noticed:
+		Rules.apply(fx["noticed"])
+	Rules.apply(fx[outcome])
+
+
+## Последствие drink_from:кто,предмет — поел или выпил из общего котла (бочки).
+func drink_from(who: String, vessel: String) -> void:
+	var d: Dictionary = WorldState.vessel_doses.get(vessel, {})
+	var items: Array = d.keys()
+	items.sort()
+	for it: Variant in items:
+		apply_dose(who, str(it), int(d[it]), false)
+
+
+## Раздача ужина сделана (Errands, поручение с serves): каждому — из котла и его миску.
+## Котёл и миски после раздачи пусты.
+func serve(errand: Dictionary) -> void:
+	var pot: String = str(errand.get("pot", ""))
+	var who_list: Array = (errand.get("serves", []) as Array).duplicate()
+	who_list.sort()
+	for w: Variant in who_list:
+		var who: String = str(w)
+		if pot != "":
+			drink_from(who, pot)
+		var bowl: Dictionary = WorldState.bowls.get(who, {})
+		var items: Array = bowl.keys()
+		items.sort()
+		for it: Variant in items:
+			apply_dose(who, str(it), int(bowl[it]), false)
+	if pot != "":
+		WorldState.vessel_doses.erase(pot)
+	WorldState.bowls.clear()
+
+
+## Последствие wine:кто — порция вина; пьянеет по своей мере (npcs.json → tolerance.wine:
+## сколько порций до «пьян» и до «в стельку»; по умолчанию 1 и 2).
+func add_wine(who: String) -> void:
+	var n: Dictionary = WorldState.npcs[who]
+	var doses: Dictionary = n["doses"]
+	doses["wine"] = int(doses.get("wine", 0)) + 1
+	var steps: Array = ArcData.npcs().get(who, {}).get("tolerance", {}).get("wine", [1, 2])
+	var level: int = 0
+	for i: int in range(2):
+		if int(doses["wine"]) >= int(steps[i]):
+			level = i + 1
+	var states: Dictionary = n["states"]
+	states["drunk"] = maxi(int(states["drunk"]), level)
+
+
+# --- мысль Ноя о результате (раздел 11) --------------------------------------------------
+
+## Подсказка на кнопке при наведении: первая строка hint с выполненными условиями (Ной
+## предсказывает только то, что уже видел), иначе «Посмотрим, что будет». Только показ.
+func hint(id: String) -> String:
+	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
+	for h: Dictionary in a.get("hint", [] as Array[Dictionary]):
+		if Rules.check(h["if"]):
+			return str(h["text"])
+	return NO_HINT

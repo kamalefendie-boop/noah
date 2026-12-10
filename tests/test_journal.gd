@@ -174,7 +174,8 @@ func _sivy_at(cell: Vector2i) -> void:
 func _drug_the_barrel() -> void:
 	WorldState.objects["wine_barrel"] = "full"
 	WorldState.give_item("sleep_herbs")
-	Actions._finish("drug_barrel")
+	WorldState.busy_arg = 60  # в мере Сивого «в самый раз» — свалится
+	Actions._finish("spike_common_sleep@wine_barrel")
 	WorldState.set_npc_state("sivy", "drunk", 1)
 
 
@@ -184,8 +185,8 @@ func test_action_and_the_event_it_caused_make_a_chain() -> void:
 	var n: int = Head.news
 	watch_signals(Knowledge)
 	Timeline.on_step(WorldState.step)
-	assert_eq(int(WorldState.npc_state("sivy", "drunk")), 2, "реактивное событие сработало")
-	assert_eq(Head.chains, [["a:drug_barrel", "e:barrel_drugged_sleep"]])
+	assert_eq(int(WorldState.npc_state("sivy", "awake")), 0, "реактивное событие сработало")
+	assert_eq(Head.chains, [["a:spike_common_sleep@wine_barrel", "e:barrel_drugged_sleep"]])
 	assert_eq(Head.news, n + 1, "новая цепочка — новое для цены застоя")
 	assert_signal_emitted(Knowledge, "chain_found")
 	assert_string_contains(Knowledge.chain_line(Head.chains[0]), " → ")
@@ -198,7 +199,7 @@ func test_unseen_link_gives_no_chain() -> void:
 	WorldState.noah_dir = posmod(Rules.dir_towards(WorldState.noah_cell(), far) + 4, 8)  # спиной
 	_drug_the_barrel()
 	Timeline.on_step(WorldState.step)
-	assert_eq(int(WorldState.npc_state("sivy", "drunk")), 2)
+	assert_eq(int(WorldState.npc_state("sivy", "awake")), 0)
 	assert_eq(Head.chains, [], "второе звено Ной не видел и не слышал")
 
 
@@ -209,14 +210,14 @@ func test_chain_grows_and_is_not_written_twice() -> void:
 	# Следующее звено — проверочное событие, которое читает состояние Сивого.
 	var errors: Array[String] = []
 	Timeline.events["t_next"] = {"id": "t_next", "label": "t", "at": -1, "when": [] as Array[Dictionary],
-			"lines": [], "if": Rules.compile_conditions(["state:sivy.drunk>=2"], "t", errors),
+			"lines": [], "if": Rules.compile_conditions(["state:sivy.awake==0"], "t", errors),
 			"then": Rules.compile_effects(["set:camp_warned"], "t", errors), "else_if": [],
 			"else": [] as Array[Dictionary], "rescue": false, "once": true, "place": "",
 			"people": ["sivy"] as Array[String], "chain_text": "Сивый захрапел"}
 	assert_eq(errors, [] as Array[String])
 	var n: int = Head.news
 	Timeline.fire("t_next")
-	assert_eq(Head.chains, [["a:drug_barrel", "e:barrel_drugged_sleep", "e:t_next"]], "цепочка стала длиннее")
+	assert_eq(Head.chains, [["a:spike_common_sleep@wine_barrel", "e:barrel_drugged_sleep", "e:t_next"]], "цепочка стала длиннее")
 	assert_eq(Head.news, n + 1)
 	TestKit.die("debug")
 	_sivy_at(WorldState.noah_cell() + Vector2i(1, 0))
@@ -233,4 +234,4 @@ func test_world_remembers_links_and_rolls_them_back() -> void:
 	WorldState.restore(JSON.parse_string(JSON.stringify(snap)))
 	assert_eq(WorldState.snapshot(), snap, "связи цепочек — часть мира, переживают сохранение")
 	TestKit.die("debug")
-	assert_false(WorldState.chain_prev.has("a:drug_barrel@%d" % int(snap["step"])), "после смерти — мир точки возврата")
+	assert_false(WorldState.chain_prev.has("a:spike_common_sleep@wine_barrel@%d" % int(snap["step"])), "после смерти — мир точки возврата")

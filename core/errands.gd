@@ -51,9 +51,31 @@ func load_arc(errors: Array[String]) -> void:
 			"stay": int(ed.get("stay", 1)) * Clock.STEPS_PER_MINUTE,
 			"item": item,
 			"on_done": Rules.compile_effects(ed.get("on_done", []), where, errors),
+			# Раздача («Кухня» 2–3): кому раздают и из какого котла (objects.json).
+			"serves": _serves(ed, where, errors),
+			"pot": str(ed.get("pot", "")),
 			"on_abandon": Rules.compile_effects(ed.get("on_abandon", []), where, errors),
 		})
 	errands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["from"]) < int(b["from"]))
+
+
+static func _serves(ed: Dictionary, where: String, errors: Array[String]) -> Array:
+	var out: Array = []
+	for w: Variant in ed.get("serves", []):
+		if not ArcData.npcs().has(str(w)):
+			errors.append("%s — serves: нет человека «%s»" % [where, w])
+			continue
+		out.append(str(w))
+	var pot: String = str(ed.get("pot", ""))
+	if pot != "":
+		var found: bool = false
+		for o: Variant in ArcData.objects():
+			found = found or str((o as Dictionary)["id"]) == pot
+		if not found:
+			errors.append("%s — pot: нет предмета «%s» (objects.json)" % [where, pot])
+		elif out.is_empty():
+			errors.append("%s — pot без serves: некому раздавать" % where)
+	return out
 
 
 func find(id: String) -> Dictionary:
@@ -111,6 +133,8 @@ func on_step(s: int) -> void:
 			WorldState.errand["status"] = "done"
 			_remember_done(cur)
 			stop_auto("done")
+			if not (cur["serves"] as Array).is_empty():
+				Actions.serve(cur)
 			Rules.apply(cur["on_done"])
 		return
 	if WorldState.auto_errand and WorldState.path.is_empty() and WorldState.busy_action == "":

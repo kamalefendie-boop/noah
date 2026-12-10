@@ -13,6 +13,8 @@ static var interactive: bool = false
 
 static var _flog: Array[Dictionary] = []
 static var _after_outcast: Array[Dictionary] = []
+## Идёт наказание по лесенке (для «Ловкости рук» 3: последний нож не отбирают).
+static var punishing: bool = false
 static var _outcast_flag: String = "outcast"
 static var _ladders: Dictionary = {}
 static var _on_flog: Dictionary = {}
@@ -41,6 +43,14 @@ static func load_arc(errors: Array[String]) -> void:
 	if not ArcData.declared_flags().has(_liar_flag):
 		errors.append("catches.json: liar_flag — нет такого флага «%s»" % _liar_flag)
 	_liar_line = str(d.get("liar_line", ""))
+	for code: String in ArcData.npc_codes():
+		var keeps: String = str(ArcData.npcs()[code].get("keeps_at", ""))
+		if keeps != "" and not ArcData.zones().has(keeps):
+			errors.append("npcs.json: %s — keeps_at: нет зоны «%s»" % [code, keeps])
+	for it: Variant in ArcData.items():
+		var sk: String = str((ArcData.items()[it] as Dictionary).get("search", ""))
+		if sk != "" and sk != "theft" and sk != "grave":
+			errors.append("items.json: %s — search: theft или grave" % it)
 	_debt_thought = str(d.get("debt_thought", ""))
 	_broken = {}
 	_bribe_items = {}
@@ -223,17 +233,55 @@ static func punish(code: String) -> void:
 	n["catches"] = int(n["catches"]) + 1
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])
+	# Обыск (раздел 13, «Вещи Ноя»): чужая вещь — кража, ступень дальше; яд или письмо — сразу
+	# конец лесенки (порка). Отобранное лежит там, куда унёс отобравший (npcs.json → keeps_at).
+	var found: String = search(code)
+	if found == "theft":
+		n["catches"] = int(n["catches"]) + 1
+	elif found == "grave":
+		n["catches"] = maxi(int(n["catches"]), lists.size() + (0 if bool(nd.get("own_rules", false)) else 1))
+	punishing = true
 	if bool(nd.get("own_rules", false)):
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
-		return
-	if bool(WorldState.flags.get(_outcast_flag, false)):
+	elif bool(WorldState.flags.get(_outcast_flag, false)):
 		Rules.apply(_after_outcast)
-		return
-	if int(n["catches"]) <= lists.size():
+	elif int(n["catches"]) <= lists.size():
 		Rules.apply(lists[int(n["catches"]) - 1])
-		return
-	Rules.apply(_on_flog.get(code, []))
-	Rules.apply(_flog)
+	else:
+		Rules.apply(_on_flog.get(code, []))
+		Rules.apply(_flog)
+	punishing = false
+
+
+## Обыск при поимке: вещи с items.json → search («theft» — чужая, «grave» — яд, письмо)
+## отбираются и лежат там, где их держит поймавший (npcs.json → keeps_at, иначе — где поймал).
+## Что нашли худшего: «grave», «theft» или пусто.
+static func search(code: String) -> String:
+	var found: String = ""
+	var held: Array[String] = []
+	if str(WorldState.items["hands"]) != "":
+		held.append(str(WorldState.items["hands"]))
+	for it: Variant in WorldState.items["pockets"]:
+		held.append(str(it))
+	var zone: String = str(ArcData.npcs()[code].get("keeps_at", ""))
+	for it: String in held:
+		var kind: String = str(ArcData.items().get(it, {}).get("search", ""))
+		if kind == "":
+			continue
+		if zone != "":
+			WorldState.confiscate(it, zone)
+		else:
+			WorldState.take_item(it)
+			var at: Vector2i = WorldState.person_cell(code)
+			WorldState.ground.append([at.x, at.y, it])
+		if kind == "grave" or found == "":
+			found = kind
+	return found
+
+
+## «Ловкость рук» 3: при обыске последний нож Ной прячет — его не отбирают (WorldState.confiscate).
+static func hides_last_knife() -> bool:
+	return punishing and Head.skill_rank("sleight") >= 3
 
 
 static func is_outcast() -> bool:

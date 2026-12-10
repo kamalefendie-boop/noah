@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. verb — глагол (должен быть открыт); target — npc:код / object:код / zone:код; requires — условия; effects — последствия; duration — минуты (пока идёт, Ной занят); noise — радиус шума в клетках; suspicious_to — кому подозрительно (если видит — поимка); lead / errand — для порядка кнопок. verb можно не указывать — тогда это действие на месте без глагола (вылечить рану, поесть). target: self — сам Ной, доступно везде. Пакость (заглушка): spite:кто в effects — снимает стресс, только если на этого человека есть мелкая обида. Близость (заглушка): closeness:кто. Тело Ноя (раздел 12): «Поесть» (миска с ужина) и «Лечь спать» (подстилка у кухни, только если клюёт носом) — заглушки. chain_text — текст звена цепочки в журнале (раздел 11).",
+	"_note": "Заглушки. verb — глагол (должен быть открыт); target — npc:код / object:код / zone:код; requires — условия; effects — последствия; duration — минуты (пока идёт, Ной занят); noise — радиус шума в клетках; suspicious_to — кому подозрительно (если видит — поимка); lead / errand — для порядка кнопок. verb можно не указывать — тогда это действие на месте без глагола (вылечить рану, поесть). target: self — сам Ной, доступно везде. Пакость (заглушка): spite:кто в effects — снимает стресс, только если на этого человека есть мелкая обида. Близость (заглушка): closeness:кто. Тело Ноя (раздел 12): «Поесть» (миска с ужина) и «Лечь спать» (подстилка у кухни, только если клюёт носом) — заглушки. chain_text — текст звена цепочки в журнале (раздел 11). Цель — класс и состояние (решено 10 декабря 2026, раздел 11): target npc:* (любой человек), object:* с target_kind (предметы этого вида, objects.json → kind), serve:* (миска раздачи, «Кухня» 3); target_if — условия на цель, «@» — эта цель, «{name}» в label и chain_text — её имя; кнопка у каждой подходящей цели — «действие@цель». dose — какую вещь подсыпают (сколько — полоса игрока, концепт «Навыки» → «Доза»). hint — мысль Ноя о результате при наведении: первая строка с выполненными if, иначе «Посмотрим, что будет». Крадётся — действие вдвое дольше и без шума.",
 	"actions": [
 		{
 			"id": "take_wine",
@@ -106,23 +106,109 @@
 			"suspicious_to": []
 		},
 		{
-			"id": "pour_wine_sivy",
-			"chain_text": "Подлил Сивому вина",
+			"id": "pour_wine",
+			"chain_text": "Подлил вина — {name}",
 			"verb": "use_item",
-			"label": "Подлить Сивому вина",
-			"target": "npc:sivy",
+			"label": "Подлить вина",
+			"target": "npc:*",
+			"target_if": [
+				"doing:@==drink"
+			],
 			"requires": [
-				"item:wine_jug",
-				"at:sivy,campfire"
+				"item:wine_jug"
 			],
 			"effects": [
 				"item_take:wine_jug",
-				"state:sivy.drunk+1"
+				"wine:@"
 			],
 			"duration": 1,
 			"noise": 0,
 			"suspicious_to": [],
-			"lead": "why_sivy_drinks"
+			"lead": "why_sivy_drinks",
+			"hint": [
+				{
+					"if": [
+						"state:@.drunk>=1"
+					],
+					"text": "Ещё кружка — и свалится."
+				},
+				{
+					"if": [
+						"fact:sivy_drinks_evenings"
+					],
+					"text": "Пьёт каждый вечер. Ещё вина — только рад будет."
+				}
+			]
+		},
+		{
+			"id": "spike_drink_sleep",
+			"verb": "sabotage",
+			"label": "Подсыпать сонной травы в кружку",
+			"target": "npc:*",
+			"target_if": [
+				"any:doing:@==drink|doing:@==dine"
+			],
+			"requires": [
+				"item:sleep_herbs"
+			],
+			"effects": [
+				"item_take:sleep_herbs"
+			],
+			"dose": "sleep_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			]
+		},
+		{
+			"id": "spike_drink_laxative",
+			"verb": "sabotage",
+			"label": "Подсыпать слабительного в кружку",
+			"target": "npc:*",
+			"target_if": [
+				"any:doing:@==drink|doing:@==dine"
+			],
+			"requires": [
+				"item:laxative_herbs"
+			],
+			"effects": [
+				"item_take:laxative_herbs"
+			],
+			"dose": "laxative_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			]
 		},
 		{
 			"id": "steal_herbs",
@@ -140,38 +226,155 @@
 			"suspicious_to": []
 		},
 		{
-			"id": "drug_barrel",
-			"chain_text": "Подсыпал сонной травы в бочку",
+			"id": "steal_laxative",
+			"verb": "steal",
+			"label": "Стащить слабительной травы",
+			"target": "zone:healer_tent",
+			"requires": [
+				"!item:laxative_herbs"
+			],
+			"effects": [
+				"item_give:laxative_herbs"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": []
+		},
+		{
+			"id": "spike_common_sleep",
+			"chain_text": "Подсыпал сонной травы — {name}",
 			"verb": "sabotage",
-			"label": "Подсыпать траву в бочку",
-			"target": "object:wine_barrel",
+			"label": "Подсыпать сонной травы",
+			"target": "object:*",
+			"target_kind": "common",
 			"requires": [
 				"item:sleep_herbs",
-				"object:wine_barrel==full"
+				"skill:cooking>=2"
 			],
 			"effects": [
 				"item_take:sleep_herbs",
-				"object:wine_barrel=drugged"
+				"object:@=drugged"
 			],
+			"dose": "sleep_herbs",
 			"duration": 2,
 			"noise": 0,
 			"suspicious_to": [
 				"yon",
 				"horst",
 				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Выпьют все, кто подойдёт. Каждому — по его мере."
+				}
 			]
 		},
 		{
-			"id": "saw_spear",
+			"id": "spike_common_laxative",
 			"verb": "sabotage",
-			"label": "Подпилить копьё",
-			"target": "object:guard_spear",
+			"label": "Подсыпать слабительного",
+			"target": "object:*",
+			"target_kind": "common",
 			"requires": [
-				"item:file",
-				"object:guard_spear==ok"
+				"item:laxative_herbs",
+				"skill:cooking>=2"
 			],
 			"effects": [
-				"object:guard_spear=sawn"
+				"item_take:laxative_herbs",
+				"object:@=drugged"
+			],
+			"dose": "laxative_herbs",
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Выпьют все, кто подойдёт. Каждому — по его мере."
+				}
+			]
+		},
+		{
+			"id": "serve_bowl_sleep",
+			"verb": "sabotage",
+			"label": "Сонной травы в миску",
+			"target": "serve:*",
+			"requires": [
+				"item:sleep_herbs",
+				"skill:cooking>=3"
+			],
+			"effects": [
+				"item_take:sleep_herbs"
+			],
+			"dose": "sleep_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			]
+		},
+		{
+			"id": "serve_bowl_laxative",
+			"verb": "sabotage",
+			"label": "Слабительного в миску",
+			"target": "serve:*",
+			"requires": [
+				"item:laxative_herbs",
+				"skill:cooking>=3"
+			],
+			"effects": [
+				"item_take:laxative_herbs"
+			],
+			"dose": "laxative_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			]
+		},
+		{
+			"id": "saw_polearm",
+			"verb": "sabotage",
+			"label": "Подпилить древко",
+			"target": "object:*",
+			"target_kind": "polearm",
+			"target_if": [
+				"object:@==ok"
+			],
+			"requires": [
+				"item:file"
+			],
+			"effects": [
+				"object:@=sawn"
 			],
 			"duration": 5,
 			"noise": 2,
@@ -180,6 +383,12 @@
 				"sivy",
 				"shchuka",
 				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Сломается на первом ударе."
+				}
 			]
 		},
 		{

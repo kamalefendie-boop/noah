@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important: true — важный факт: впервые узнанный, снимает немного стресса (раз за арку, stress.json → relief).",
+	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important: true — важный факт: впервые узнанный, снимает немного стресса (раз за арку, stress.json → relief). wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка).",
 	"facts": [
 		{
 			"id": "sivy_drinks_evenings",
@@ -61,6 +61,13 @@
 					"passive": false
 				}
 			]
+		},
+		{
+			"id": "sivy_wounds_from_behind",
+			"text": "Сивого ударили сзади, коротким клинком: свой, не гоблин.",
+			"category": "secret",
+			"wounds_of": "sivy",
+			"sources": []
 		}
 	]
 }

@@ -419,6 +419,8 @@ func test_k23_every_fact_can_be_learned() -> void:
 		text += FileAccess.get_file_as_string(ArcData.dir() + "dialogues/" + f)
 	for f: Variant in ArcData.facts():
 		var id: String = str((f as Dictionary)["id"])
+		if str((f as Dictionary).get("wounds_of", "")) != "":
+			continue  # узнаётся по ранам тела («Травы и раны» 3)
 		assert_true(text.contains("\"" + id + "\"") or text.contains(":" + id + "\"") or text.contains(":" + id + ","),
 				"факт «%s» нельзя узнать" % id)
 
