@@ -47,10 +47,14 @@ var escort: Dictionary = {}
 ## Поручение на автомате (раздел 10): Ной сам идёт и делает, показ на x5; встаёт при любом
 ## событии рядом или любой команде игрока.
 var auto_errand: bool = false
+## «Подождать до…»: шаг, на котором ожидание кончается (-1 — Ной не ждёт).
+var wait_until: int = -1
 ## Кто что видел в этой жизни: [[шаг, кто, что], …].
 var observations: Array = []
 ## Реактивные события, которые уже сработали в этой жизни.
 var fired_once: Array = []
+## Повторяемые реактивные события (once_per_loop: false), условие которых сейчас верно.
+var when_active: Array = []
 var noah_wounds: int = 0
 ## Яд (концепт, «Гоблины»): шаг, на котором Ной умрёт от отравленной раны (0 — яда нет),
 ## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
@@ -126,9 +130,11 @@ func snapshot() -> Dictionary:
 		"objects": objects.duplicate(true),
 		"errand": errand.duplicate(true),
 		"auto_errand": auto_errand,
+		"wait_until": wait_until,
 		"escort": escort.duplicate(true),
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
+		"when_active": when_active.duplicate(true),
 		"noah_wounds": noah_wounds,
 		"noah_poison": noah_poison,
 		"poison_cause": poison_cause,
@@ -197,6 +203,7 @@ func restore(s: Dictionary) -> void:
 		var od: Dictionary = o
 		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
 	auto_errand = bool(s.get("auto_errand", false))
+	wait_until = int(s.get("wait_until", -1))
 	escort = {}
 	var src_escort: Dictionary = s.get("escort", {})
 	if src_escort.has("by"):
@@ -213,6 +220,9 @@ func restore(s: Dictionary) -> void:
 	fired_once = []
 	for f: Variant in s.get("fired_once", []):
 		fired_once.append(str(f))
+	when_active = []
+	for f: Variant in s.get("when_active", []):
+		when_active.append(str(f))
 	noah_wounds = int(s.get("noah_wounds", 0))
 	noah_poison = int(s.get("noah_poison", 0))
 	poison_cause = str(s.get("poison_cause", ""))

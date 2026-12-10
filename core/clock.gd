@@ -13,7 +13,9 @@ const MAX_STEPS_PER_FRAME: int = 200
 
 ## Сцена лагеря включает ход времени. В тестах выключено: шаги идут только через advance().
 var running: bool = false
-var speed: int = 1  # 1 или 5
+## Часы, с которых начинаются части дня (day_part).
+const DAY_PART_STARTS: Array[int] = [2, 5, 11, 17, 22]
+var speed: int = 1  # 1, 5 (автопоручение) или 20 (ожидание)
 var paused: bool = false
 ## Накопленная доля следующего шага (0..1). Нужна и для плавного движения фигурок.
 var fraction: float = 0.0
@@ -107,6 +109,17 @@ func day_part(step: int) -> String:
 	if hour >= 22 or hour < 2:
 		return "night"
 	return "deep_night"
+
+
+## Шаг начала следующей части дня (строго позже step): границы 02, 05, 11, 17, 22.
+func next_day_part_step(step: int) -> int:
+	var day: int = int(step_to_time(step)["day"])
+	for d: int in [day, day + 1]:
+		for hour: int in DAY_PART_STARTS:
+			var at: int = time_to_step(d, hour, 0)
+			if at > step:
+				return at
+	return step + STEPS_PER_DAY
 
 
 ## Светло ли (для дальности взгляда): с 06:00 до 20:00.

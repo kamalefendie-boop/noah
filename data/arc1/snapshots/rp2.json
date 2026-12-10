@@ -16,7 +16,7 @@
 	},
 	"escort": {},
 	"event_queue": [],
-	"fingerprint": "4cb15e9f82b19395871e01839ea56f23b2a1e7cfcf8fe99709424c686596e98d",
+	"fingerprint": "cdfdebfd2780c7743e5c2683948023f6509310b288fbd4f614b686591ad42077",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -251,6 +251,8 @@
 	"stashes": {},
 	"step": 17280,
 	"v": 1,
+	"wait_until": -1,
+	"when_active": [],
 	"witchcraft": 0,
 	"world_seed": "101"
 }

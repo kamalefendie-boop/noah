@@ -203,8 +203,14 @@ func step() -> void:
 	Combat.on_step(s)
 	Dialogues.on_step(s)
 	WorldState.step = s + 1
+	if WorldState.wait_until >= 0 and WorldState.step >= WorldState.wait_until:
+		Errands.stop_auto("waited")
 	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
 		Recorder.record_fingerprint(WorldState.step, WorldState.fingerprint())
+		# Зацепки с условием по миру открываются, когда условие стало верным, а не когда
+		# игрок открыл журнал (пассивный прогон голову не трогает).
+		if not SnapshotBuilder.building and not Development.simulating:
+			Knowledge.update_leads()
 	_after_step()
 
 
@@ -219,7 +225,9 @@ func _poison(s: int) -> void:
 func _after_step() -> void:
 	if LoopManager.has_pending_death():
 		LoopManager.resolve_death()
-	elif LoopManager.booted and (Head.dirty or WorldState.step % AUTOSAVE_EVERY_STEPS == 0):
+	elif LoopManager.booted and (Head.dirty or LoopManager.save_requested
+			or (WorldState.step % AUTOSAVE_EVERY_STEPS == 0 and WorldState.step != LoopManager.last_autosave_step)):
+		LoopManager.last_autosave_step = WorldState.step
 		LoopManager.save()
 	# Пассивный прогон и расчёт срыва интерфейсу не показываются.
 	if not SnapshotBuilder.building and not Development.simulating:
@@ -243,6 +251,7 @@ func noah_steps_per_cell() -> int:
 # look:<0–7>      взгляд (направление из WorldState.DIRS; следует за курсором)
 # action:<код>    действие на месте (actions.json или встроенное b:…)
 # deduce:a,b      связать два факта в журнале
+# wait            подождать до следующей части дня (прерывается, как автопоручение)
 # say:<static_id> выбор в разговоре; бой — команды Combat (c…)
 # debug_die:<код> умереть (отладка; код — из deaths.json)
 
@@ -250,9 +259,13 @@ func _apply(cmd: String, s: int) -> void:
 	var parts: PackedStringArray = cmd.split(":", true, 1)
 	var verb: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""
-	# Любая команда игрока, кроме взгляда за курсором, останавливает автопоручение.
-	if WorldState.auto_errand and verb != "look" and verb != "deduce" and cmd != "action:b:auto":
+	# Любая команда игрока, кроме взгляда за курсором, останавливает автопоручение и ожидание.
+	if (WorldState.auto_errand or WorldState.wait_until >= 0) and verb != "look" and verb != "deduce" \
+			and verb != "wait" and cmd != "action:b:auto":
 		Errands.stop_auto("command")
+	if verb == "wait":
+		Errands.start_wait(s)
+		return
 	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
 	# Ноя ведут после поимки: идти, делать и говорить он сам не может, пока не доведут.
 	if not WorldState.escort.is_empty() and ["move", "action", "talk"].has(verb):

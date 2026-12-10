@@ -14,6 +14,8 @@ const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
 static var debug: bool = false
 
+## Страница кнопок на месте (их больше трёх — листаются Tab).
+var button_page: int = 0
 var buttons_box: HBoxContainer
 var inventory: Label
 var journal: PanelContainer
@@ -242,7 +244,7 @@ func _refresh_buttons() -> void:
 	var list: Array[Dictionary] = []
 	if not Dialogues.is_open() and WorldState.combat.is_empty():
 		list.append_array(Dialogues.available())
-		for a: Dictionary in Actions.available():
+		for a: Dictionary in Actions.available_all():
 			list.append(a)
 	elif Combat.is_noah_turn():
 		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
@@ -250,7 +252,12 @@ func _refresh_buttons() -> void:
 			list.append({"id": "cfree", "label": "Вырваться"})
 		elif Combat.can_hide():
 			list.append({"id": "chide", "label": "Затаиться"})
-	list = list.slice(0, Actions.MAX_BUTTONS)
+	# На экране не больше трёх кнопок; остальные — страницами, Tab листает (аудит, К5).
+	var pages: int = maxi(1, ceili(float(list.size()) / float(Actions.MAX_BUTTONS)))
+	button_page = posmod(button_page, pages)
+	list = list.slice(button_page * Actions.MAX_BUTTONS, (button_page + 1) * Actions.MAX_BUTTONS)
+	if pages > 1:
+		list.append({"id": "page", "label": "Tab — ещё (%d/%d)" % [button_page + 1, pages]})
 	var same: bool = list.size() == _buttons.size()
 	if same:
 		for i: int in range(list.size()):
@@ -275,7 +282,16 @@ func press_button(index: int) -> void:
 		press_button_id(str(_buttons[index]["id"]))
 
 
+## Следующая страница кнопок на месте.
+func next_button_page() -> void:
+	button_page += 1
+	_refresh_buttons()
+
+
 func press_button_id(id: String) -> void:
+	if id == "page":
+		next_button_page()
+		return
 	if id == "cfree" or id == "chide":
 		command.emit(id)
 		return

@@ -166,6 +166,7 @@ func _open(did: String) -> void:
 	WorldState.path.clear()
 	Actions.interrupt()
 	WorldState.dialogue = {"id": did, "node": dialogues[did]["start"], "back": "", "fact": "", "option": ""}
+	LoopManager.save_requested = true  # положение в разговоре — в сохранение (раздел 5)
 	_enter()
 
 
@@ -203,6 +204,7 @@ func fear_stage() -> int:
 func _say(oid: String) -> void:
 	if not is_open():
 		return
+	LoopManager.save_requested = true  # каждый выбор в разговоре — в сохранение
 	var chosen: Dictionary = {}
 	for o: Variant in current_node().get("options", []):
 		if (o as Dictionary)["id"] == oid and Rules.check((o as Dictionary)["if"]) and _lever_open(o):

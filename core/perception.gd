@@ -87,6 +87,8 @@ func load_arc(errors: Array[String]) -> void:
 		var rules: Array = []
 		for r: Variant in zd.get("access_rules", []):
 			var rd: Dictionary = r
+			if not ["allowed", "suspicious", "forbidden"].has(str(rd.get("access", ""))):
+				errors.append("%s access_rules — access бывает allowed, suspicious или forbidden" % where)
 			rules.append({"if": Rules.compile_conditions(rd.get("if", []), where, errors), "access": str(rd.get("access", access))})
 		zone_access_data[str(z)] = {
 			"access": access,

@@ -386,6 +386,11 @@ static func stress_data() -> Dictionary:
 	return _clean("stress.json")
 
 
+## Виды бойцов (не люди): код -> {name, traits}. Повадки вида — черты, код существ не знает.
+static func kinds() -> Dictionary:
+	return _clean("kinds.json") if FileAccess.file_exists(dir() + "kinds.json") else {}
+
+
 ## Убийство в лагере (раздел 9): последствия находки тела и доклада свидетеля.
 static func murder_data() -> Dictionary:
 	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}

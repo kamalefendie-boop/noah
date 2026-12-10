@@ -44,7 +44,9 @@ const PRECISE_SHARE: float = 0.3
 const JOIN_HEAR: int = 7
 ## Драка без Ноя длится не дольше стольких ходов.
 const BRAWL_ROUNDS: int = 8
-const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious", "meat_shield"]
+const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious", "meat_shield",
+		"abductor", "preys_on_weak"]
+const AIS: Array[String] = ["melee", "ranged", "civilian"]
 ## Стиль боя из данных: keep_distance — держит дистанцию своей досягаемости; flanker — обходит,
 ## чтобы бить в спину; skirmisher — стрелок: бьёт открытых, отходит, если подошли.
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
@@ -108,6 +110,12 @@ func load_arc(errors: Array[String]) -> void:
 			for t: Variant in ud.get("traits", []):
 				if not TRAITS.has(str(t)):
 					errors.append("%s — %s: неизвестная черта «%s» (%s)" % [where, uid, t, ", ".join(TRAITS)])
+			# Опечатка в виде или повадке иначе молча меняет бойца (аудит, К23).
+			var kind: String = str(ud.get("kind", ""))
+			if kind != "human" and not ArcData.kinds().has(kind):
+				errors.append("%s — %s: kind — human или вид из kinds.json, а не «%s»" % [where, uid, kind])
+			if not AIS.has(str(ud.get("ai", "melee"))):
+				errors.append("%s — %s: ai бывает %s" % [where, uid, ", ".join(AIS)])
 			units.append(ud)
 		var camp: Array[String] = []
 		for n: Variant in cd.get("camp", []):
@@ -131,9 +139,20 @@ func load_arc(errors: Array[String]) -> void:
 	for n: Variant in ArcData.npcs():
 		if n != "_note" and not ["weak", "strong"].has(str((ArcData.npcs()[n] as Dictionary).get("fear", "weak"))):
 			errors.append("npcs.json: %s — fear бывает weak или strong" % n)
-		for t: Variant in (ArcData.npcs()[n] as Dictionary).get("traits", []):
+		var nd: Dictionary = ArcData.npcs()[n]
+		for t: Variant in nd.get("traits", []):
 			if not TRAITS.has(str(t)):
 				errors.append("npcs.json: %s — неизвестная черта «%s»" % [n, t])
+		if not ["none", "light", "plate"].has(str(nd.get("armor", "none"))):
+			errors.append("npcs.json: %s — armor бывает none, light, plate" % n)
+		if not ["light", "heavy"].has(str(nd.get("weapon", "light"))):
+			errors.append("npcs.json: %s — weapon бывает light, heavy" % n)
+		if nd.has("wake_kills") and not ArcData.has_death_cause(str(nd["wake_kills"])):
+			errors.append("npcs.json: %s — wake_kills: нет причины смерти «%s»" % [n, nd["wake_kills"]])
+	for k: Variant in ArcData.kinds():
+		for t: Variant in ((ArcData.kinds()[k] as Dictionary).get("traits", []) as Array):
+			if not TRAITS.has(str(t)):
+				errors.append("kinds.json: %s — неизвестная черта «%s»" % [k, t])
 
 
 # --- состояние --------------------------------------------------------------
@@ -201,7 +220,7 @@ func _normalize_unit(v: Variant) -> Dictionary:
 				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
 	return {
 		"name": str(u.get("name", "")), "side": str(u.get("side", "enemy")), "npc": str(u.get("npc", "")),
-		"kind": str(u.get("kind", "goblin")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
+		"kind": str(u.get("kind", "")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
 		"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
 		"armor": str(u.get("armor", "none")), "ai": str(u.get("ai", "melee")),
 		"reach": int(u.get("reach", 1)), "range": int(u.get("range", 0)), "moves": int(u.get("moves", UNIT_MOVES)),
@@ -281,7 +300,15 @@ func start(id: String) -> void:
 		unit["x"] = cell[0]
 		unit["y"] = cell[1]
 		# Безымянные люди (из файла боя, не из npcs.json) прикрываются Ноем всегда.
-		if str(unit.get("kind", "goblin")) == "human" and str(unit.get("npc", "")) == "":
+		# Черты вида (kinds.json): код не знает существ, повадки вида — данные.
+		var kind_traits: Array = (ArcData.kinds().get(str(unit.get("kind", "")), {}) as Dictionary).get("traits", [])
+		if not kind_traits.is_empty():
+			var merged: Array = (unit.get("traits", []) as Array).duplicate()
+			for t: Variant in kind_traits:
+				if not merged.has(t):
+					merged.append(t)
+			unit["traits"] = merged
+		if str(unit.get("kind", "")) == "human" and str(unit.get("npc", "")) == "":
 			var traits: Array = (unit.get("traits", []) as Array).duplicate()
 			if not traits.has("meat_shield"):
 				traits.append("meat_shield")
@@ -919,8 +946,9 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	if _aura(c, uid) >= 2 and known.has(NOAH) and Rules.dist(_pos(c, uid), _pos(c, NOAH)) <= 2:
 		return {"way": "flee", "target": "", "cell": [0, 0]}
 	known = _aura_filter(c, uid, known)
-	# 0. Гоблины мужчин убивают, а женщин утаскивают живыми (концепт, «Гоблины»).
-	if str(u["kind"]) == "goblin":
+	# 0. Похитители (черта abductor, у гоблинов — kinds.json) мужчин убивают, а женщин утаскивают
+	# живыми (концепт, «Гоблины»).
+	if _has_trait(c, uid, "abductor"):
 		var women: Array[String] = []
 		for o: String in known:
 			if _is_woman(c, o):
@@ -931,13 +959,13 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	var backs: Array[String] = []
 	for o: String in known:
 		if _can_hurt(c, uid, o) and _reachable_now(c, uid, o) and not _sees(c, o, uid) and not _civilian(c, o) \
-				and not (str(u["kind"]) == "goblin" and _is_woman(c, o)):
+				and not (_has_trait(c, uid, "abductor") and _is_woman(c, o)):
 			backs.append(o)
 	if not backs.is_empty():
 		return {"way": way, "target": _nearest(c, uid, backs), "cell": [0, 0]}
-	# 2. Люди бьют того, кто их ранил.
+	# 2. Кто бьёт по слабости (preys_on_weak), не мстит; остальные бьют того, кто их ранил.
 	var grudge: String = str(u["grudge"])
-	if str(u["kind"]) != "goblin" and known.has(grudge):
+	if not _has_trait(c, uid, "preys_on_weak") and known.has(grudge):
 		return {"way": way, "target": grudge, "cell": [0, 0]}
 	# 3. Свои защищают Ноя низшим приоритетом: если им самим ничего не грозит, если между ними
 	# долг (в любую сторону) или если защищать больше некого.
@@ -949,8 +977,8 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 				at_noah.append(o)
 		if not at_noah.is_empty():
 			return {"way": "guard", "target": _nearest(c, uid, at_noah), "cell": [0, 0]}
-	# 4. По виду бойца.
-	var target: String = _goblin_target(c, uid, known) if str(u["kind"]) == "goblin" else _human_target(c, uid, known)
+	# 4. По повадке: бьющий по слабости — самого слабого, остальные — самого опасного.
+	var target: String = _weak_target(c, uid, known) if _has_trait(c, uid, "preys_on_weak") else _human_target(c, uid, known)
 	# Стрелок-перебежчик бьёт тех, кто не в укрытии, если такие есть.
 	if str(u["style"]) == "skirmisher" and target != "" and _covered(c, target):
 		var open: Array[String] = []
@@ -1023,7 +1051,7 @@ func _can_hurt(c: Dictionary, uid: String, o: String) -> bool:
 
 ## Гоблины: самого слабого, до кого дотянутся — небойца, лежащего, потом без брони, потом
 ## в лёгкой. Никого не достать — ближайшего из тех, кого можно.
-func _goblin_target(c: Dictionary, uid: String, known: Array[String]) -> String:
+func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> String:
 	var tiers: Dictionary = {}
 	var fallback: Array[String] = []
 	for o: String in known:

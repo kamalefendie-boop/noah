@@ -58,6 +58,13 @@ func load_arc(errors: Array[String]) -> void:
 		for who: Variant in ad.get("suspicious_to", []):
 			if not persons.has(str(who)):
 				errors.append("%s — suspicious_to: нет человека «%s»" % [where, who])
+		var lead: String = str(ad.get("lead", ""))
+		if lead != "":
+			var found: bool = false
+			for l: Variant in ArcData.leads():
+				found = found or str((l as Dictionary).get("id", "")) == lead
+			if not found:
+				errors.append("%s — нет зацепки «%s» (leads.json)" % [where, lead])
 		actions[id] = {
 			"id": id,
 			"verb": verb,
@@ -87,9 +94,16 @@ func label_of(id: String) -> String:
 
 # --- что доступно здесь и сейчас -----------------------------------------
 
-## Кнопки на месте: [{id, label}], не больше трёх. Порядок: зацепка, поручение, остальные,
-## встроенные (спрятаться, подслушать, следить, подобрать) — последними.
+## Кнопки на месте: [{id, label}], не больше трёх — первая страница available_all().
 func available() -> Array[Dictionary]:
+	var all: Array[Dictionary] = available_all()
+	return all.slice(0, MAX_BUTTONS)
+
+
+## Все действия, доступные здесь и сейчас, по порядку: зацепка, поручение, остальные,
+## встроенные (спрятаться, подслушать, следить, подобрать) — последними. На экране — по три,
+## остальные листаются (Tab); выполнить можно любое из них, не только видимое.
+func available_all() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not WorldState.combat.is_empty() or WorldState.busy_action != "" or WorldState.arc_outcome != "":
 		return out
@@ -111,8 +125,6 @@ func available() -> Array[Dictionary]:
 		return int(x[0]) < int(y[0]) or (int(x[0]) == int(y[0]) and str(x[1]) < str(y[1])))
 	for r: Variant in ranked:
 		out.append((r as Array)[2])
-		if out.size() >= MAX_BUTTONS:
-			break
 	return out
 
 
@@ -187,7 +199,7 @@ func _builtin() -> Array[Dictionary]:
 ## Команда action:<код>. Недоступное сейчас действие ничего не делает.
 func start(id: String, s: int) -> void:
 	var ok: bool = false
-	for b: Dictionary in available():
+	for b: Dictionary in available_all():
 		if b["id"] == id:
 			ok = true
 	if not ok:

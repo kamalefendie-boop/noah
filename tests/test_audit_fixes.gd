@@ -362,3 +362,172 @@ func test_heavy_load_slows_noah() -> void:
 	WorldState.items["hands"] = "tray"
 	WorldState.gait = "walk"
 	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["walk"]))
+
+
+# --- К26: вид бойца — из данных (kinds.json), не из кода ----------------------
+
+func test_k26_kind_traits_come_from_data() -> void:
+	_ravine_setup()
+	Combat.start(COMBAT)
+	var c: Dictionary = WorldState.combat
+	var gob: String = ""
+	for uid: Variant in c["units"]:
+		if str((c["units"][uid] as Dictionary)["kind"]) == "goblin":
+			gob = str(uid)
+	assert_ne(gob, "")
+	var traits: Array = (c["units"][gob] as Dictionary)["traits"]
+	assert_true(traits.has("abductor") and traits.has("preys_on_weak"), "черты вида из kinds.json")
+
+
+func test_k26_unknown_kind_is_a_data_error() -> void:
+	var data: Dictionary = ArcData.combats()
+	(data[COMBAT]["units"][0] as Dictionary)["kind"] = "gobiln"
+	ArcData._cache["__combats"] = data
+	var errors: Array[String] = []
+	Combat.load_arc(errors)
+	assert_true(", ".join(errors).contains("gobiln"), str(errors))
+
+
+# --- К23: опечатки в данных — ошибки загрузки ---------------------------------
+
+func test_k23_unknown_event_key_is_an_error() -> void:
+	var data: Dictionary = ArcData.load_json("events.json")
+	(data["events"][0] as Dictionary)["thn"] = ["set:massacre"]
+	ArcData._cache["events.json"] = data
+	var errors: Array[String] = []
+	Timeline.load_arc(errors)
+	assert_true(", ".join(errors).contains("thn"), str(errors))
+
+
+func test_k23_every_fact_can_be_learned() -> void:
+	# Факт узнаётся, если его даёт хоть что-то: learn: в событиях, строка с fact, разговор,
+	# выводы, взгляд на объект. Ищем код факта в данных вне facts.json.
+	var text: String = ""
+	for f: String in ["events.json", "actions.json", "deductions.json", "objects.json", "zones.json", "errands.json"]:
+		text += FileAccess.get_file_as_string(ArcData.dir() + f)
+	var dd: DirAccess = DirAccess.open(ArcData.dir() + "dialogues")
+	for f: String in dd.get_files():
+		text += FileAccess.get_file_as_string(ArcData.dir() + "dialogues/" + f)
+	for f: Variant in ArcData.facts():
+		var id: String = str((f as Dictionary)["id"])
+		assert_true(text.contains("\"" + id + "\"") or text.contains(":" + id + "\"") or text.contains(":" + id + ","),
+				"факт «%s» нельзя узнать" % id)
+
+
+# --- К5: действий больше трёх — листаются, и любое можно выполнить --------------
+
+func test_k5_more_than_three_actions_page_and_all_work() -> void:
+	var cell: Vector2i = Vector2i(WorldState.noah_x, WorldState.noah_y)
+	for item: String in ["stone", "note", "coins", "oil"]:
+		WorldState.ground.append([cell.x, cell.y, item])
+	var all: Array[Dictionary] = Actions.available_all()
+	assert_gt(all.size(), 3)
+	assert_eq(Actions.available(), all.slice(0, 3), "на экране — первые три")
+	var fourth: String = str(all[3]["id"])
+	World.submit("action:" + fourth)
+	World.step()
+	if fourth.begins_with("b:pick:"):
+		assert_true(WorldState.items.values().has(fourth.trim_prefix("b:pick:")) or str(WorldState.items["hands"]) != "",
+				"четвёртое действие выполнилось")
+
+
+# --- К16: сохранение не на каждый вызов, пока время стоит ----------------------
+
+func test_k16_dialogue_requests_a_save_and_no_resave_while_time_stands() -> void:
+	var yon: Vector2i = WorldState.person_cell("yon")
+	WorldState.noah_x = yon.x + 1
+	WorldState.noah_y = yon.y
+	if not World.is_walkable(WorldState.noah_cell()):
+		WorldState.noah_x = yon.x - 1
+	var no_entries: Array[Dictionary] = []
+	Schedules.entries["yon"] = no_entries
+	LoopManager.booted = true
+	World.submit("talk:yon")
+	World.step()
+	assert_true(Dialogues.is_open())
+	assert_false(LoopManager.save_requested, "открытие разговора записано в конце шага")
+	LoopManager.last_autosave_step = WorldState.step
+	var before: int = WorldState.step
+	World.apply_queued()
+	assert_eq(LoopManager.last_autosave_step, before)
+	assert_false(LoopManager.save_requested)
+
+
+# --- К36: повторяемое реактивное событие ---------------------------------------
+
+func test_k36_repeatable_reactive_event_fires_on_each_rise() -> void:
+	var data: Dictionary = ArcData.load_json("events.json")
+	(data["events"] as Array).append({"id": "test_repeat", "when": ["flag:coins_planted"],
+			"then": ["count:camp_suspicion+1"], "once_per_loop": false})
+	ArcData._cache["events.json"] = data
+	var errors: Array[String] = []
+	Timeline.load_arc(errors)
+	assert_eq(errors, [] as Array[String])
+	var base: int = int(WorldState.counters.get("camp_suspicion", 0))
+	WorldState.flags["coins_planted"] = true
+	TestKit.steps(3)
+	assert_eq(int(WorldState.counters["camp_suspicion"]), base + 1, "сработало один раз, пока условие верно")
+	WorldState.flags["coins_planted"] = false
+	TestKit.steps(2)
+	WorldState.flags["coins_planted"] = true
+	TestKit.steps(2)
+	assert_eq(int(WorldState.counters["camp_suspicion"]), base + 2, "снова стало верно — снова сработало")
+
+
+# --- К28: снимки собираются при любом сочетании вариантов ----------------------
+
+func test_k28_every_variant_combination_builds() -> void:
+	var vars: Dictionary = ArcData.variants()
+	var combos: Array[Dictionary] = [{}]
+	for n: Variant in vars:
+		var next: Array[Dictionary] = []
+		for c: Dictionary in combos:
+			for o: Variant in (vars[n] as Dictionary)["options"]:
+				var d: Dictionary = c.duplicate()
+				d[str(n)] = str(o)
+				next.append(d)
+		combos = next
+	var built: int = 0
+	for chosen: Dictionary in combos:
+		if Variants.is_default(chosen):
+			continue
+		var result: Dictionary = SnapshotBuilder.build_preserving(chosen)
+		assert_eq(result["errors"], [], "варианты %s" % chosen)
+		for p: Dictionary in ArcData.return_points():
+			assert_true((result["snapshots"] as Dictionary).has(p["id"]), "%s: снимок %s" % [chosen, p["id"]])
+		built += 1
+	assert_eq(built, combos.size() - 1)
+
+
+# --- Г1: «Подождать до…» -------------------------------------------------------
+
+func test_g1_wait_until_the_next_part_of_the_day() -> void:
+	_all_gone()
+	WorldState.errand = {}
+	WorldState.step = Clock.time_to_step(1, 12, 30)
+	World.submit("wait")
+	World.step()
+	assert_eq(WorldState.wait_until, Clock.time_to_step(1, 17, 0))
+	TestKit.steps(Clock.time_to_step(1, 17, 0) - WorldState.step + 2)
+	assert_eq(WorldState.wait_until, -1, "дождался — ожидание кончилось само")
+
+
+func test_g1_wait_stops_on_noise_and_on_a_command() -> void:
+	_all_gone()
+	WorldState.errand = {}
+	World.submit("wait")
+	World.step()
+	assert_gt(WorldState.wait_until, 0)
+	Perception.make_noise(Vector2i(WorldState.noah_x + 2, WorldState.noah_y), 6)
+	assert_eq(WorldState.wait_until, -1, "шум рядом будит")
+	World.submit("wait")
+	World.step()
+	World.submit("move:%d,%d" % [WorldState.noah_x + 1, WorldState.noah_y])
+	World.step()
+	assert_eq(WorldState.wait_until, -1, "команда игрока прерывает")
+
+
+func test_g1_next_day_part_boundaries() -> void:
+	assert_eq(Clock.next_day_part_step(Clock.time_to_step(1, 23, 0)), Clock.time_to_step(2, 2, 0))
+	assert_eq(Clock.next_day_part_step(Clock.time_to_step(2, 5, 0)), Clock.time_to_step(2, 11, 0))
+	assert_eq(Clock.next_day_part_step(Clock.time_to_step(2, 4, 59)), Clock.time_to_step(2, 5, 0))

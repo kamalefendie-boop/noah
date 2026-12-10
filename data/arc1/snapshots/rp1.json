@@ -11,7 +11,7 @@
 	"errand": {},
 	"escort": {},
 	"event_queue": [],
-	"fingerprint": "68b90b24a6b61974041b9986d3f77a8d751925aff1979bb671a1d200d8f53038",
+	"fingerprint": "8447c35c562fd2c30915626d297b987d7002be896c0ef90c6f02912e9efdc675",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -245,6 +245,8 @@
 	"stashes": {},
 	"step": 9120,
 	"v": 1,
+	"wait_until": -1,
+	"when_active": [],
 	"witchcraft": 0,
 	"world_seed": "101"
 }

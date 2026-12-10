@@ -13,7 +13,7 @@
 			"from": 0,
 			"label": "норма",
 			"closed_cards": 0,
-			"hunger_hours": 20,
+			"hunger_hours": 24,
 			"sleepy_hours": 16,
 			"collapse_hours": 22
 		},
@@ -28,7 +28,7 @@
 				"plus": "Ною легче увернуться от хватки, и затаившихся он замечает дальше.",
 				"minus": "От громкого шума рядом он вздрагивает: в бою теряет действие, в мире роняет то, что держит."
 			},
-			"hunger_hours": 22,
+			"hunger_hours": 25,
 			"sleepy_hours": 15,
 			"collapse_hours": 20
 		},
@@ -43,7 +43,7 @@
 				"plus": "Во сне он заново проходит прошлые жизни и замечает то, что пропустил.",
 				"minus": "После смерти одна запись журнала становится неуверенной."
 			},
-			"hunger_hours": 24,
+			"hunger_hours": 26,
 			"sleepy_hours": 13,
 			"collapse_hours": 18
 		},
@@ -58,7 +58,7 @@
 				"plus": "Ему почти не страшно.",
 				"minus": "Люди отводят глаза, когда он смеётся."
 			},
-			"hunger_hours": 28,
+			"hunger_hours": 30,
 			"sleepy_hours": 11,
 			"collapse_hours": 15
 		}

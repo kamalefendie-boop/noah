@@ -58,8 +58,10 @@ func _ready() -> void:
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
 	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
-		if reason != "done" and reason != "command":
-			_show_toast("Что-то случилось рядом — Ной очнулся от работы"))
+		if reason == "waited":
+			_log_line("Дождался: " + Clock.format_step(WorldState.step))
+		elif reason != "done" and reason != "command":
+			_show_toast("Что-то случилось рядом — Ной очнулся"))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
@@ -88,11 +90,13 @@ func _process(delta: float) -> void:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	Clock.paused = _hud.wants_pause()
-	# Автопоручение идёт на x5 (раздел 10); кончилось — обратно, если скорость ставило оно.
-	if WorldState.auto_errand and Clock.speed != 5:
-		Clock.speed = 5
+	# Автопоручение идёт на x5, ожидание — на x20 (раздел 10); кончилось — обратно, если
+	# скорость ставило оно.
+	var auto_rate: int = 20 if WorldState.wait_until >= 0 else (5 if WorldState.auto_errand else 0)
+	if auto_rate > 0 and Clock.speed != auto_rate:
+		Clock.speed = auto_rate
 		_auto_speed = true
-	elif not WorldState.auto_errand and _auto_speed:
+	elif auto_rate == 0 and _auto_speed:
 		Clock.speed = 1
 		_auto_speed = false
 	if _toast_left > 0.0:
@@ -350,7 +354,9 @@ func _hud_text() -> String:
 	var acc: Dictionary = Perception.noah_access()
 	var place: String = {"allowed": "", "suspicious": "  ·  здесь подозрительно", "forbidden": "  ·  сюда нельзя"}.get(str(acc["access"]), "")
 	return "\n".join([
-		"%s   x%d%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else ""],
+		"%s   x%d%s%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else "",
+				("   ждёт до %s" % Clock.format_step(WorldState.wait_until)) if WorldState.wait_until >= 0
+				else ("   Z — подождать" if Errands.can_wait() else "")],
 		"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
 		"Стадия: %s · стресс %d · очки навыков %d" % [Development.stage()["label"], Head.stress, Head.skill_points],
 		"Поручение: %s" % errand,
@@ -411,6 +417,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q:
 				if not WorldState.combat.is_empty():
 					_hud.next_throwable()
+			KEY_TAB:
+				_hud.next_button_page()
+			KEY_Z:
+				if not _hud.is_modal() and Errands.can_wait():
+					_submit("wait")
 			KEY_F:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
 				if Combat.is_noah_turn() and not _playing():

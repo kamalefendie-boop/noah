@@ -62,7 +62,7 @@ func test_goblin_goes_for_the_woman_not_the_man() -> void:
 	_u("g")["seen"] = {"man": [8, 17], "w": [8, 19]}
 	Combat._begin_turn(c)
 	assert_eq(Combat.intent("g"), "abduct:w", "женщину — утащить")
-	assert_eq(Combat._goblin_target(c, "g", ["w"] as Array[String]), "", "женщин гоблины не бьют")
+	assert_eq(Combat._weak_target(c, "g", ["w"] as Array[String]), "", "женщин гоблины не бьют")
 
 
 func test_goblin_grabs_and_drags_her_out_and_she_is_gone_from_the_world() -> void:

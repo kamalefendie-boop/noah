@@ -40,6 +40,25 @@ func load_arc(errors: Array[String]) -> void:
 				errors.append("skills.json: %s — offered_on: нет причины смерти «%s»" % [id, cause])
 	var st: Dictionary = ArcData.stress_data()
 	stages = st.get("stages", [])
+	# Стадии по возрастанию порога, у каждой — числа тела; глаголы по жизням — из списка (аудит, К23).
+	var prev: int = -1
+	for stg: Variant in stages:
+		var sd: Dictionary = stg
+		if int(sd.get("from", -1)) <= prev:
+			errors.append("stress.json: стадии должны идти по возрастанию from")
+		prev = int(sd.get("from", -1))
+		for key: String in ["id", "from", "hunger_hours", "sleepy_hours", "collapse_hours"]:
+			if not sd.has(key):
+				errors.append("stress.json: у стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
+		if sd.has("scar"):
+			for key: String in ["id", "name", "plus", "minus"]:
+				if not (sd["scar"] as Dictionary).has(key):
+					errors.append("stress.json: у шрама стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
+	var by_life: Dictionary = ArcData.verbs_data().get("by_life", {})
+	for key: Variant in by_life:
+		for v: Variant in by_life[key]:
+			if not Rules.VERBS.has(str(v)):
+				errors.append("verbs.json: by_life %s — нет такого глагола «%s»" % [key, v])
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))

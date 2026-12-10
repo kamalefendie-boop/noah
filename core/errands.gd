@@ -95,7 +95,8 @@ func on_step(s: int) -> void:
 		if not e.is_empty():
 			_begin(e)
 	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
-		stop_auto("done")
+		if WorldState.auto_errand:
+			stop_auto("done")  # ожидание («Подождать до…») поручение не прерывает
 		return
 	var cur: Dictionary = current()
 	var cell: Vector2i = WorldState.noah_cell()
@@ -147,11 +148,26 @@ func start_auto() -> void:
 		WorldState.hidden = false
 
 
-## Остановить автопоручение: событие рядом, команда игрока или поручение кончилось.
+## Можно ли сейчас подождать до следующей части дня (раздел 10): не в бою, не в разговоре,
+## не во сне, не когда ведут и не на автопоручении.
+func can_wait() -> bool:
+	return WorldState.wait_until < 0 and not WorldState.auto_errand and WorldState.combat.is_empty() \
+			and WorldState.dialogue.is_empty() and WorldState.escort.is_empty() and not Body.asleep()
+
+
+func start_wait(s: int) -> void:
+	if can_wait():
+		WorldState.wait_until = Clock.next_day_part_step(s)
+		WorldState.follow = ""
+
+
+## Остановить автопоручение или ожидание: событие рядом, команда игрока, поручение кончилось,
+## ожидание дошло до своего часа («waited»).
 func stop_auto(reason: String) -> void:
-	if not WorldState.auto_errand:
+	if not WorldState.auto_errand and WorldState.wait_until < 0:
 		return
 	WorldState.auto_errand = false
+	WorldState.wait_until = -1
 	auto_stopped.emit(reason)
 
 

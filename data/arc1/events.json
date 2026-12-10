@@ -35,6 +35,14 @@
 			"then": [
 				"state:horst.mood=angry",
 				"event_in:60,horst_calm"
+			],
+			"lines": [
+				{
+					"id": "horst_temper_line",
+					"who": "horst",
+					"text": "Ещё раз увижу — шкуру спущу.|Пошёл прочь!",
+					"fact": "horst_temper"
+				}
 			]
 		},
 		{
@@ -68,7 +76,8 @@
 			"at": "d3 01:30",
 			"label": "Собаки лают у опушки",
 			"then": [
-				"state:shchuka.alert=1"
+				"state:shchuka.alert=1",
+				"learn:dogs_bark_at_night"
 			]
 		},
 		{

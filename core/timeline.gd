@@ -18,6 +18,11 @@ var reactive: Array[String] = []
 var _depth: int = 0
 
 
+## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
+const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
+		"rescue", "place", "once_per_loop"]
+
+
 func load_arc(errors: Array[String]) -> void:
 	events = {}
 	by_step = {}
@@ -29,6 +34,9 @@ func load_arc(errors: Array[String]) -> void:
 		var e: Dictionary = raw
 		var id: String = str(e.get("id", ""))
 		var where: String = "events.json: %s" % id
+		for key: Variant in e:
+			if not EVENT_KEYS.has(str(key)):
+				errors.append("%s — неизвестное поле «%s» (опечатка?)" % [where, key])
 		if id.is_empty():
 			errors.append("events.json: событие без id")
 			continue
@@ -76,6 +84,9 @@ func load_arc(errors: Array[String]) -> void:
 			"else_if": else_if,
 			"else": Rules.compile_effects(e.get("else"), where + " else", errors),
 			"rescue": bool(e.get("rescue", false)),
+			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
+			# стало верным (once_per_loop: false).
+			"once": bool(e.get("once_per_loop", true)),
 		}
 		if at >= 0:
 			if not by_step.has(at):
@@ -90,11 +101,20 @@ func load_arc(errors: Array[String]) -> void:
 func on_step(s: int) -> void:
 	for id: Variant in by_step.get(s, []):
 		fire(str(id))
-	# Реактивные: по состоянию мира, один раз за жизнь, в порядке кода.
+	# Реактивные: по состоянию мира, в порядке кода; раз за жизнь или на каждом новом «стало верно».
 	for id: String in reactive:
-		if not WorldState.fired_once.has(id) and Rules.check(events[id]["when"]):
-			WorldState.fired_once.append(id)
+		if bool(events[id]["once"]):
+			if not WorldState.fired_once.has(id) and Rules.check(events[id]["when"]):
+				WorldState.fired_once.append(id)
+				fire(id)
+			continue
+		var on: bool = Rules.check(events[id]["when"])
+		var was: bool = WorldState.when_active.has(id)
+		if on and not was:
+			WorldState.when_active.append(id)
 			fire(id)
+		elif not on and was:
+			WorldState.when_active.erase(id)
 	if WorldState.event_queue.is_empty():
 		return
 	var due: Array = []

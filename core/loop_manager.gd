@@ -15,6 +15,10 @@ var save_path: String = DEFAULT_SAVE_PATH
 var booted: bool = false
 ## Конец игры (второй предел при cracked): сохранение стёрто и больше не пишется до новой игры.
 var game_over: bool = false
+## Записать сохранение в конце шага (разговор открыт, сделан выбор, ход в бою).
+var save_requested: bool = false
+## Шаг последнего автосохранения: пока время стоит (ход в бою, разговор), не писать каждый вызов.
+var last_autosave_step: int = -1
 var _pending_death: String = ""
 var _death_step: int = 0
 
@@ -23,6 +27,8 @@ func reset(test_save_path: String) -> void:
 	save_path = test_save_path
 	booted = false
 	game_over = false
+	save_requested = false
+	last_autosave_step = -1
 	_pending_death = ""
 	_death_step = 0
 
@@ -218,6 +224,7 @@ func save() -> void:
 		return  # второй предел: сохранения больше нет, закрытием окна его не вернуть
 	SaveFile.write(save_path, save_data())
 	Head.dirty = false
+	save_requested = false
 
 
 func load_save_data(data: Dictionary) -> bool:
