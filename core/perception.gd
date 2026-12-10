@@ -185,6 +185,8 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 	noise_made.emit(cell, radius)
 	if not by_noah and radius >= LOUD and Body.asleep() and Rules.dist(cell, WorldState.noah_cell()) <= radius:
 		Body.wake()
+	if not by_noah and Rules.dist(cell, WorldState.noah_cell()) <= radius:
+		Errands.stop_auto("noise")  # событие рядом — автопоручение встаёт
 	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
 			and Development.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
 		var it: String = str(WorldState.items["hands"])
@@ -290,6 +292,7 @@ func observe(code: String, what: String, s: int) -> void:
 	WorldState.observations.append([s, code, what])
 	var states: Dictionary = WorldState.npcs[code]["states"]
 	states["suspicion"] = mini(3, int(states["suspicion"]) + 1)
+	Errands.stop_auto("noticed")
 
 
 ## Поймал Ноя: действие прервано, у каждого свой ответ (npcs.json, on_catch).
@@ -304,6 +307,7 @@ func catch(code: String, what: String, s: int) -> void:
 	WorldState.set_counter("camp_suspicion", WorldState.counter("camp_suspicion") + 1)
 	Actions.interrupt()
 	Body.wake()
+	Errands.stop_auto("caught")
 	WorldState.hidden = false
 	caught.emit(code, what)
 	var lists: Array = on_catch.get(code, [])
@@ -382,6 +386,7 @@ func _alarm(rec: Dictionary, finder: String, s: int) -> void:
 			(n["states"] as Dictionary)["alert"] = 1
 			n["alert_until"] = maxi(int(n["alert_until"]), s + murder_alarm_steps)
 	Rules.apply(murder_on_found)
+	Errands.stop_auto("alarm")
 	body_found.emit(finder, str(rec["who"]))
 
 
@@ -397,4 +402,5 @@ func overhear(lines: Array) -> void:
 		if d > HEAR_FRAGMENT + bonus:
 			continue
 		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
+		Errands.stop_auto("heard")
 		overheard.emit(who, heard)

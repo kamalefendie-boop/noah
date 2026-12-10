@@ -56,6 +56,10 @@ func _ready() -> void:
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
+	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
+	Errands.auto_stopped.connect(func(reason: String) -> void:
+		if reason != "done" and reason != "command":
+			_show_toast("Что-то случилось рядом — Ной очнулся от работы"))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
@@ -72,6 +76,10 @@ func _exit_tree() -> void:
 	Clock.running = false
 
 
+## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
+var _auto_speed: bool = false
+
+
 func _process(delta: float) -> void:
 	_hud.playing = _playing()
 	if _view != null and not WorldState.combat.is_empty():
@@ -80,6 +88,13 @@ func _process(delta: float) -> void:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	Clock.paused = _hud.wants_pause()
+	# Автопоручение идёт на x5 (раздел 10); кончилось — обратно, если скорость ставило оно.
+	if WorldState.auto_errand and Clock.speed != 5:
+		Clock.speed = 5
+		_auto_speed = true
+	elif not WorldState.auto_errand and _auto_speed:
+		Clock.speed = 1
+		_auto_speed = false
 	if _toast_left > 0.0:
 		_toast_left -= delta
 		if _toast_left <= 0.0:

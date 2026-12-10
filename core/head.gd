@@ -17,6 +17,9 @@ var grudges: Dictionary = {}
 var cruelty: int = 0
 ## Была большая месть: после неё близость больше не снимает стресс.
 var avenged: bool = false
+## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
+## их можно выполнить на автомате (раздел 10, «Автопоручение»).
+var errands_done: Array[String] = []
 var skill_points: int = 0
 var life: int = 1
 ## Точка возврата, с которой началась текущая жизнь.
@@ -75,6 +78,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	deaths.clear()
 	stress = 0
 	relieved.clear()
+	errands_done.clear()
 	grudges = {}
 	cruelty = 0
 	avenged = false
@@ -121,6 +125,7 @@ func archive_arc(relief: int) -> void:
 	streak_count = 0
 	life = 1
 	relieved.clear()
+	errands_done.clear()
 	stress = maxi(0, stress - relief)
 	current_point = ""
 	dirty = true
@@ -170,6 +175,7 @@ func to_dict() -> Dictionary:
 		"deaths": deaths_out,
 		"stress": stress,
 		"relieved": _plain(relieved),
+		"errands_done": _plain(errands_done),
 		"grudges": grudges.duplicate(true),
 		"cruelty": cruelty,
 		"avenged": avenged,
@@ -222,6 +228,9 @@ func from_dict(d: Dictionary) -> void:
 	relieved.clear()
 	for r: Variant in d.get("relieved", []):
 		relieved.append(str(r))
+	errands_done.clear()
+	for r: Variant in d.get("errands_done", []):
+		errands_done.append(str(r))
 	grudges = {}
 	var src_gr: Dictionary = d.get("grudges", {})
 	for key: Variant in src_gr:

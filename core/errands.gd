@@ -1,6 +1,12 @@
 extends Node
 ## Поручения Йона (раздел 10): на каждую часть дня. Поручение — пропуск в зоны.
 ## Бросил (вне пропуска дольше abandon_minutes) — on_abandon: Ноя ищут, растёт подозрение.
+## Автопоручение (раздел 10): вид поручения (kind), которое Ной уже делал в этой арке
+## (Head.errands_done), можно сделать на автомате — Ной сам идёт в зону и пробывает там;
+## игровое время тратится полностью, показ на x5, любое событие рядом его останавливает.
+
+## Для интерфейса: автопоручение кончилось (reason — почему).
+signal auto_stopped(reason: String)
 
 ## [{id, from, to, text, giver, target, zones, stay, item, on_done, on_abandon}] по времени.
 var errands: Array[Dictionary] = []
@@ -32,6 +38,7 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("%s — нет вещи «%s»" % [where, item])
 		errands.append({
 			"id": str(ed.get("id", "")),
+			"kind": str(ed.get("kind", ed.get("id", ""))),
 			"from": from_step,
 			"to": to_step,
 			"text": str(ed.get("text", "")),
@@ -84,6 +91,7 @@ func on_step(s: int) -> void:
 		if not e.is_empty():
 			_begin(e)
 	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
+		stop_auto("done")
 		return
 	var cur: Dictionary = current()
 	var cell: Vector2i = WorldState.noah_cell()
@@ -91,8 +99,15 @@ func on_step(s: int) -> void:
 		WorldState.errand["stay"] = int(WorldState.errand["stay"]) + 1
 		if int(WorldState.errand["stay"]) >= int(cur["stay"]):
 			WorldState.errand["status"] = "done"
+			_remember_done(cur)
+			stop_auto("done")
 			Rules.apply(cur["on_done"])
 		return
+	if WorldState.auto_errand and WorldState.path.is_empty() and WorldState.busy_action == "":
+		var spots: Array = Schedules.spots.get(cur["target"], [])
+		if not spots.is_empty():
+			var to: Vector2i = spots[0]
+			World.route_noah(to, s)
 	for z: Variant in cur["zones"]:
 		if Rules.in_zone(cell, str(z)):
 			return
@@ -100,6 +115,38 @@ func on_step(s: int) -> void:
 	if int(WorldState.errand["away"]) >= abandon_steps:
 		WorldState.errand["status"] = "abandoned"
 		Rules.apply(cur["on_abandon"])
+
+
+## Отметка в голове: этот вид поручения Ной уже делал (пассивный прогон голову не трогает).
+func _remember_done(e: Dictionary) -> void:
+	if SnapshotBuilder.building or Development.simulating:
+		return
+	if not Head.errands_done.has(str(e["kind"])):
+		Head.errands_done.append(str(e["kind"]))
+		Head.dirty = true
+
+
+## Можно ли сейчас сделать поручение на автомате.
+func can_auto() -> bool:
+	if WorldState.auto_errand or WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
+		return false
+	var cur: Dictionary = current()
+	return not cur.is_empty() and Head.errands_done.has(str(cur["kind"]))
+
+
+func start_auto() -> void:
+	if can_auto():
+		WorldState.auto_errand = true
+		WorldState.follow = ""
+		WorldState.hidden = false
+
+
+## Остановить автопоручение: событие рядом, команда игрока или поручение кончилось.
+func stop_auto(reason: String) -> void:
+	if not WorldState.auto_errand:
+		return
+	WorldState.auto_errand = false
+	auto_stopped.emit(reason)
 
 
 func _begin(e: Dictionary) -> void:

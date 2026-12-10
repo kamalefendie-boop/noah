@@ -40,6 +40,9 @@ var stashes: Dictionary = {}
 var objects: Dictionary = {}
 ## Текущее поручение: {id, status (active/done/abandoned), away, stay}.
 var errand: Dictionary = {}
+## Поручение на автомате (раздел 10): Ной сам идёт и делает, показ на x5; встаёт при любом
+## событии рядом или любой команде игрока.
+var auto_errand: bool = false
 ## Кто что видел в этой жизни: [[шаг, кто, что], …].
 var observations: Array = []
 ## Реактивные события, которые уже сработали в этой жизни.
@@ -117,6 +120,7 @@ func snapshot() -> Dictionary:
 		"stashes": stashes.duplicate(true),
 		"objects": objects.duplicate(true),
 		"errand": errand.duplicate(true),
+		"auto_errand": auto_errand,
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
 		"noah_wounds": noah_wounds,
@@ -184,6 +188,7 @@ func restore(s: Dictionary) -> void:
 	for o: Variant in ArcData.objects():
 		var od: Dictionary = o
 		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
+	auto_errand = bool(s.get("auto_errand", false))
 	var src_errand: Dictionary = s.get("errand", {})
 	errand = {}
 	if not src_errand.is_empty():

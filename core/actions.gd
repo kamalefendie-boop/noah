@@ -106,7 +106,7 @@ func available() -> Array[Dictionary]:
 	# Встроенные (спрятаться, подслушать, следить, подобрать) — после действий из данных:
 	# на месте важнее то, что можно сделать именно здесь.
 	for b: Dictionary in _builtin():
-		ranked.append([3, str(b["id"]), b])
+		ranked.append([int(b.get("rank", 3)), str(b["id"]), {"id": b["id"], "label": b["label"]}])
 	ranked.sort_custom(func(x: Array, y: Array) -> bool:
 		return int(x[0]) < int(y[0]) or (int(x[0]) == int(y[0]) and str(x[1]) < str(y[1])))
 	for r: Variant in ranked:
@@ -134,6 +134,9 @@ func _near(a: Dictionary) -> bool:
 func _builtin() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var cell: Vector2i = WorldState.noah_cell()
+	# Поручение, которое Ной уже делал, — на автомате (раздел 10); стоит рядом с делами поручения.
+	if Errands.can_auto():
+		out.append({"id": "b:auto", "label": "На автомате: " + str(Errands.current()["text"]), "rank": 1})
 	for g: Variant in WorldState.ground:
 		var e: Array = g
 		if int(e[0]) == cell.x and int(e[1]) == cell.y:
@@ -252,6 +255,8 @@ func _builtin_do(what: String) -> void:
 			WorldState.give_item(arg)
 		"stab":
 			_stab_sleeper(arg)
+		"auto":
+			Errands.start_auto()
 
 
 ## Удар ножом по спящему. Хватило ран — убит (Ной убил: жестокость, месть по обиде);

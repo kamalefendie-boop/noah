@@ -87,6 +87,7 @@ static func on_step(s: int) -> void:
 	if tiredness() == COLLAPSING and s - WorldState.noah_still_since >= idle:
 		WorldState.noah_sleep = "collapse"
 		WorldState.follow = ""
+		Errands.stop_auto("collapse")
 
 
 ## Строка мыслей для интерфейса (по портрету и мыслям, без чисел).

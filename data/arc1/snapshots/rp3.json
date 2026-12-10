@@ -1,6 +1,7 @@
 {
 	"_note": "Сгенерировано: godot_console --headless -s res://tools/rebuild_snapshots.gd — руками не править.",
 	"arc_outcome": "",
+	"auto_errand": false,
 	"busy_action": "",
 	"busy_until": 0,
 	"combat": {},
@@ -14,7 +15,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "3998ad1e3aae56a49ecbdc46894483b80529e43911c8653437868a87727acade",
+	"fingerprint": "23e0c37c513fe130d62ea9316c37ba2030f0a86ac8ec214c4c269f8e2f5ecfab",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

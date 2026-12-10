@@ -150,6 +150,11 @@ func submit(cmd: String) -> void:
 	queue.append(cmd)
 
 
+## Ход Ноя по логике мира (автопоручение), а не по команде игрока: в запись не пишется.
+func route_noah(target: Vector2i, s: int) -> void:
+	_cmd_move("%d,%d" % [target.x, target.y], s)
+
+
 func clear_queue() -> void:
 	queue.clear()
 
@@ -221,6 +226,9 @@ func _apply(cmd: String, s: int) -> void:
 	var parts: PackedStringArray = cmd.split(":", true, 1)
 	var verb: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""
+	# Любая команда игрока, кроме взгляда за курсором, останавливает автопоручение.
+	if WorldState.auto_errand and verb != "look" and verb != "deduce" and cmd != "action:b:auto":
+		Errands.stop_auto("command")
 	# Спящий Ной (раздел 12): с подстилки встаёт по первой команде; свалившийся, где стоял, не слышит.
 	if Body.asleep() and ["move", "action", "look", "sneak", "talk"].has(verb):
 		if WorldState.noah_sleep == "collapse":
