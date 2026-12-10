@@ -81,12 +81,28 @@ func test_fact_known_in_three_lives_is_not_corrupted() -> void:
 	for i: int in range(3):
 		Knowledge.learn("horst_temper")
 		TestKit.die("debug")
-	Head.stress = 14  # «кошмары»: память портит записи
+	Head.stress = 16  # «на грани»: память портит записи (ревью избыточности B12)
 	TestKit.die("debug")
 	assert_false(Head.corrupted.has("horst_temper"), "трижды узнанное не портится")
 	Knowledge.learn("barrel_in_kitchen")
 	TestKit.die("debug")
 	assert_true(Head.corrupted.has("barrel_in_kitchen"), "узнанное однажды — портится")
+
+
+## B12: порча — только «на грани»; клякса закрывает часть записи, ложного текста нет.
+func test_memory_blurs_only_on_the_edge_and_never_lies() -> void:
+	Knowledge.learn("horst_temper")
+	Head.stress = 14  # «кошмары»
+	TestKit.die("debug")
+	assert_true(Head.corrupted.is_empty(), "на «кошмарах» журнал не портится")
+	Head.corrupted["sivy_drinks_evenings"] = true
+	var line: String = Hud.fact_line("sivy_drinks_evenings")
+	var text: String = ArcData.fact_text("sivy_drinks_evenings")
+	var part: String = Hud.blot_part(text, ArcData.fact_blur("sivy_drinks_evenings"))
+	assert_eq(part, "Хорсту", "без пометки в данных — первое имя не в начале строки")
+	assert_true(line.contains("[bgcolor="), "клякса поверх куска")
+	assert_true(line.contains("каждый вечер пьёт у костра"), "остальное читается")
+	assert_eq(Hud.blot_part("Йон спит у котла после полуночи.", "после полуночи"), "после полуночи", "кусок из данных")
 
 
 func test_third_life_clears_the_blot() -> void:

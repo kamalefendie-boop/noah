@@ -1914,7 +1914,7 @@ func can_throw(uid: String, item: String = "knife") -> bool:
 	# «Метание» 3: два ножа за действие — после первого ножа можно метнуть второй.
 	var second: bool = item == "knife" and bool(c["second_knife"])
 	if not is_noah_turn() or not _enemy_of_noah(uid) or (bool(c["acted"]) and not second) \
-			or not Head.has_verb("knives") or not _holder(c).is_empty():
+			or not _holder(c).is_empty():
 		return false
 	if item == "knife":
 		if int(WorldState.items["knives"]) <= 0:
@@ -1929,7 +1929,7 @@ func can_throw(uid: String, item: String = "knife") -> bool:
 ## Удар рядом. Схваченный Ной бьёт только держащего (даже своего) — со ступенью «Нож вблизи» 2.
 func can_stab(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or bool(c["acted"]) or not Head.has_verb("fight"):
+	if not is_noah_turn() or bool(c["acted"]):
 		return false
 	var holder: String = _holder(c)
 	if holder != "":
@@ -2115,7 +2115,7 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 ## Может ли боец ответить вне очереди: в бою, дерётся, не лежит, реакция за ход не потрачена.
 func _can_react(c: Dictionary, a: String) -> bool:
 	if a == NOAH:
-		return _active(c, NOAH) and not bool(c["noah_reacted"]) and Head.has_verb("fight")
+		return _active(c, NOAH) and not bool(c["noah_reacted"])
 	if not _active(c, a) or _civilian(c, a) or _down(c, a) or str(c["units"][a]["carry"]) != "":
 		return false  # руки заняты — тащит женщину
 	return not bool(c["units"][a]["reacted"])

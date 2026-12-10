@@ -43,8 +43,8 @@ var streak_count: int = 0
 ## Записи ввода всех жизней с каждой точки возврата: код точки -> [запись Recorder, ...] по порядку
 ## («Повторить путь», раздел 5).
 var recordings: Dictionary = {}
-## Открытые глаголы (раздел 14) и навыки: код -> ступень (1–3).
-var verbs: Array[String] = []
+## Навыки: код -> ступень (1–3). Открытых глаголов больше нет: всё доступно сразу (раздел 14;
+## ревью избыточности B12 — открытие по жизням вырезано).
 var skills: Dictionary = {}
 ## Раздача трёх карт после смерти (раздел 16, «Три карты»): [{skill, closed, blot}].
 ## Не пусто — выбор ещё не сделан; загрузка посреди выбора показывает те же карты.
@@ -122,7 +122,6 @@ func new_game(head_seed: int, first_point: String) -> void:
 	streak_point = ""
 	streak_count = 0
 	recordings = {}
-	verbs.clear()
 	skills = {}
 	skill_deal.clear()
 	scars.clear()
@@ -145,7 +144,6 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chronicle.clear()
 	total_lives = 1
 	Rng.head.seed = head_seed
-	unlock_verbs()
 
 
 ## Арка закрыта: знания этой арки уходят в летопись (запись уже в chronicle), номер жизни
@@ -231,22 +229,8 @@ func has_died_of(cause: String) -> bool:
 	return false
 
 
-func has_verb(verb: String) -> bool:
-	return verbs.has(verb) or (ArcData.verbs_data().get("always", []) as Array).has(verb)
-
-
 func skill_rank(skill: String) -> int:
 	return int(skills.get(skill, 0))
-
-
-## Открыть глаголы, положенные по номеру жизни (verbs.json, by_life).
-func unlock_verbs() -> void:
-	var by_life: Dictionary = ArcData.verbs_data().get("by_life", {})
-	for key: Variant in by_life:
-		if int(str(key)) <= life:
-			for v: Variant in by_life[key]:
-				if not verbs.has(str(v)):
-					verbs.append(str(v))
 
 
 func to_dict() -> Dictionary:
@@ -256,9 +240,6 @@ func to_dict() -> Dictionary:
 	var deaths_out: Array = []
 	for d: Dictionary in deaths:
 		deaths_out.append(d.duplicate(true))
-	var verbs_out: Array = []
-	for v: String in verbs:
-		verbs_out.append(v)
 	var deal_out: Array = []
 	for c: Dictionary in skill_deal:
 		deal_out.append(c.duplicate())
@@ -282,7 +263,6 @@ func to_dict() -> Dictionary:
 		"streak_point": streak_point,
 		"streak_count": streak_count,
 		"recordings": recordings.duplicate(true),
-		"verbs": verbs_out,
 		"skills": skills.duplicate(true),
 		"skill_deal": deal_out,
 		"scars": _plain(scars),
@@ -368,9 +348,6 @@ func from_dict(d: Dictionary) -> void:
 		for r: Variant in list:
 			recs.append(Recorder.normalize(r))
 		recordings[str(key)] = recs
-	verbs.clear()
-	for v: Variant in d.get("verbs", []):
-		verbs.append(str(v))
 	skills = {}
 	var src_sk: Dictionary = d.get("skills", {})
 	for key: Variant in src_sk:

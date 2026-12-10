@@ -133,7 +133,7 @@ func handles(verb: String) -> bool:
 ## Разговоры, которые можно начать здесь и сейчас (собеседник рядом, условия выполнены).
 func available() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if is_open() or not Head.has_verb("talk"):
+	if is_open():
 		return out
 	var ids: Array = dialogues.keys()
 	ids.sort()

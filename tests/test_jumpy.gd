@@ -8,7 +8,6 @@ const FIGHT: String = "test_fight"
 func before_each() -> void:
 	TestKit.reset()
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.items["knives"] = 4
 	for n: Variant in WorldState.npcs:

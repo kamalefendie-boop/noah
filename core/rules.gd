@@ -68,9 +68,6 @@ static func ctx() -> Dictionary:
 		var objects: Dictionary = {}
 		for o: Variant in ArcData.objects():
 			objects[str((o as Dictionary)["id"])] = (o as Dictionary).get("states", [])
-		var verbs: Dictionary = {}
-		for v: String in VERBS:
-			verbs[v] = true
 		var variants: Dictionary = {}
 		for v: Variant in ArcData.variants():
 			variants[str(v)] = (ArcData.variants()[v] as Dictionary).get("options", [])
@@ -88,7 +85,6 @@ static func ctx() -> Dictionary:
 			"zone_rects": zone_rects,
 			"facts": facts,
 			"items": ArcData.items(),
-			"verbs": verbs,
 			"skills": ArcData.skills(),
 			"objects": objects,
 			"flags": ArcData.declared_flags(),
@@ -305,10 +301,6 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — обида бывает mortal или petty" % at)
 				return {}
 			return {"k": "grudge", "who": gp[0], "kind": gp[1] if gp.size() > 1 else ""}
-		"verb":
-			if not _known(arg, "verbs", at, "глагола", errors):
-				return {}
-			return {"k": "verb", "name": arg}
 		"death":
 			# death:причина — Ной хоть раз умер этой смертью (например, открыть зацепку непонятной смерти).
 			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
@@ -688,8 +680,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.has_item(str(c["name"]))
 		"grudge":
 			return Development.has_grudge(str(c["who"]), str(c["kind"]))
-		"verb":
-			return Head.has_verb(str(c["name"]))
 		"daypart":
 			return Clock.day_part(WorldState.step) == str(c["name"])
 		"skill":

@@ -62,11 +62,6 @@ func load_arc(errors: Array[String]) -> void:
 			for key: String in ["id", "name", "plus", "minus"]:
 				if not (sd["scar"] as Dictionary).has(key):
 					errors.append("stress.json: у шрама стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
-	var by_life: Dictionary = ArcData.verbs_data().get("by_life", {})
-	for key: Variant in by_life:
-		for v: Variant in by_life[key]:
-			if not Rules.VERBS.has(str(v)):
-				errors.append("verbs.json: by_life %s — нет такого глагола «%s»" % [key, v])
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))

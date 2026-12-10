@@ -353,6 +353,15 @@ static func fact_important(id: String) -> bool:
 	return false
 
 
+## Что клякса закрывает в испорченной записи (facts.json → blur; ревью избыточности B12): кусок
+## текста — имя, время или место. Нет в данных — "" (тогда — первое имя в тексте, см. Hud.blot_part).
+static func fact_blur(id: String) -> String:
+	for f: Variant in facts():
+		if (f as Dictionary)["id"] == id:
+			return str((f as Dictionary).get("blur", ""))
+	return ""
+
+
 static func fact_category(id: String) -> String:
 	for f: Variant in facts():
 		if (f as Dictionary)["id"] == id:
@@ -387,9 +396,6 @@ static func actions() -> Array:
 static func errands_data() -> Dictionary:
 	return _clean("errands.json")
 
-
-static func verbs_data() -> Dictionary:
-	return _clean("verbs.json")
 
 
 static func skills() -> Dictionary:

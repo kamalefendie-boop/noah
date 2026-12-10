@@ -42,6 +42,8 @@ func load_arc(errors: Array[String]) -> void:
 		seen[id] = true
 		if not CATEGORIES.has(str(fd.get("category", "fact"))):
 			errors.append("facts.json: %s — категории: %s" % [id, ", ".join(CATEGORIES)])
+		if fd.has("blur") and not str(fd.get("text", "")).contains(str(fd["blur"])):
+			errors.append("facts.json: %s — blur должен быть куском text" % id)
 		var body: String = str(fd.get("wounds_of", ""))
 		if body != "":
 			if not ArcData.npcs().has(body):

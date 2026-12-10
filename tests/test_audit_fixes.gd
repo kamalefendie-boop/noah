@@ -20,7 +20,6 @@ func after_each() -> void:
 func _ravine_setup() -> void:
 	TestKit.reset()
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6
 	WorldState.noah_y = 36
@@ -71,7 +70,6 @@ func test_k1_cursor_does_not_change_the_combat_fingerprint() -> void:
 
 func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 	Head.life = 3
-	Head.unlock_verbs()
 	_all_gone()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 9
@@ -93,7 +91,6 @@ func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 ## Ревью избыточности B9: за поворот головы удара вне очереди нет; в конце хода взгляд — к телу.
 func test_b9_looking_away_from_a_holder_is_not_punished() -> void:
 	Head.life = 3
-	Head.unlock_verbs()
 	_all_gone()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 9
@@ -213,7 +210,6 @@ func test_k18_gone_people_are_not_in_the_world() -> void:
 
 func test_k25_an_action_brings_noah_out_of_hiding() -> void:
 	Head.life = 4
-	Head.unlock_verbs()
 	WorldState.hidden = true
 	for a: Dictionary in Actions.available():
 		if not str(a["id"]).begins_with("b:"):
@@ -320,7 +316,6 @@ func test_k6_horst_flogs_at_once_and_the_next_catch_is_the_noose() -> void:
 func _merc_fight(debt: int) -> String:
 	_all_gone()
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 9
 	WorldState.noah_y = 18

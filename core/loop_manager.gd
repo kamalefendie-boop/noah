@@ -127,7 +127,6 @@ func resolve_death() -> void:
 
 	Head.life += 1
 	Head.total_lives += 1
-	Head.unlock_verbs()
 	var to_point: String = ReturnRules.choose(ArcData.return_points(), _death_step, Head.life,
 			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head,
 			ArcData.farther_odds())
@@ -225,7 +224,6 @@ func next_arc() -> bool:
 	Head.arc = next
 	Head.playthrough_seed = Rng.head.seed + Head.chronicle.size()
 	Head.variants = Variants.choose(Head.playthrough_seed)
-	Head.unlock_verbs()
 	var first: String = ArcData.first_point_id()
 	Head.current_point = first
 	Snapshots.prepare(Head.variants)

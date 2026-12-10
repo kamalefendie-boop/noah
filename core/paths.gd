@@ -7,7 +7,7 @@ extends RefCounted
 ##   from     — точка возврата;
 ##   keys     — на чём путь держится: action:<действие>, say:<ответ>, fact:<факт>,
 ##              flag:<флаг>, item:<вещь>, out:<кто>=<причина>; проверяется, что всё это случилось;
-##   head     — голова пути: facts, skills, verbs ("all" — все); по умолчанию все глаголы, без навыков;
+##   head     — голова пути: facts, skills; по умолчанию без навыков (глаголы все открыты сразу);
 ##   variants — варианты мира (по умолчанию — сочетание по умолчанию);
 ##   commands — [[шаг, порядковый номер, команда], ...] как в записи жизни;
 ##   plan     — (необязательно) тот же путь шагами высокого уровня; из него команды
@@ -162,15 +162,6 @@ static func _prepare_head(path: Dictionary) -> void:
 	var chosen: Dictionary = path["variants"]
 	for v: Variant in chosen:
 		Head.variants[str(v)] = str(chosen[v])
-	var verbs: Variant = h.get("verbs", "all")
-	if str(verbs) == "all":
-		for v: String in Rules.VERBS:
-			if not Head.verbs.has(v):
-				Head.verbs.append(v)
-	else:
-		for v: Variant in verbs:
-			if not Head.verbs.has(str(v)):
-				Head.verbs.append(str(v))
 	for f: Variant in h.get("facts", []):
 		Head.facts.append(str(f))
 	Head.facts_at_life_start = Head.facts.size()
@@ -254,15 +245,12 @@ static func save_life_as_path(record: Dictionary) -> String:
 	var facts: Array = []
 	for i: int in range(Head.facts_at_life_start):
 		facts.append(Head.facts[i])
-	var verbs: Array = []
-	for v: String in Head.verbs:
-		verbs.append(v)
 	var data: Dictionary = {
 		"_note": "Записано в игре (отладка). Оставьте в keys только то, на чём путь держится.",
 		"outcome": record["outcome"],
 		"from": Head.current_point,
 		"keys": keys,
-		"head": {"facts": facts, "skills": Head.skills.duplicate(), "verbs": verbs},
+		"head": {"facts": facts, "skills": Head.skills.duplicate()},
 		"variants": Head.variants.duplicate(),
 		"commands": Recorder.commands.duplicate(true),
 	}

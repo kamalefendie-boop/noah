@@ -7,7 +7,6 @@ const COMBAT: String = "goblin_ravine"
 func before_each() -> void:
 	TestKit.reset()
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6
 	WorldState.noah_y = 36

@@ -9,7 +9,6 @@ const FIGHT: String = "test_fight"
 func before_each() -> void:
 	TestKit.reset()
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.items["knives"] = 4
 	WorldState.sneak = true
@@ -122,12 +121,6 @@ func test_noah_strikes_a_goblin_that_walks_off() -> void:
 	assert_eq(_wounds("g"), 2, "ушёл, не видя Ноя, — нож в спину, две раны")
 	assert_true(bool(c["noah_reacted"]))
 
-
-func test_noah_without_fight_verb_does_not_react() -> void:
-	var c: Dictionary = _fight([_goblin("g", [10, 18], 0)], Vector2i(9, 18), 0)
-	Head.verbs.erase("fight")
-	_step("g", Vector2i(11, 18))
-	assert_eq(_wounds("g"), 0)
 
 
 # --- зона удара ---------------------------------------------------------------

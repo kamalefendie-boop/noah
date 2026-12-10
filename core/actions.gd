@@ -220,7 +220,7 @@ func available_all() -> Array[Dictionary]:
 	var ranked: Array = []
 	for id: Variant in actions:
 		var a: Dictionary = actions[id]
-		if (str(a["verb"]) == "" or Head.has_verb(str(a["verb"]))) and _near(a) and Rules.check(a["requires"]) \
+		if _near(a) and Rules.check(a["requires"]) \
 				and not (Development.has_scar("cold_hands") and _is_closeness(a)):
 			var rank: int = 2
 			if str(a["lead"]) != "" and Knowledge.is_lead_open(str(a["lead"])):
@@ -273,29 +273,26 @@ func _builtin() -> Array[Dictionary]:
 		var e: Array = g
 		if int(e[0]) == cell.x and int(e[1]) == cell.y:
 			out.append({"id": "b:pick:" + str(e[2]), "label": "Подобрать: " + ArcData.item_name(str(e[2]))})
-	if Head.has_verb("hide"):
-		if WorldState.hidden:
-			out.append({"id": "b:unhide", "label": "Выйти из укрытия"})
-		elif Perception.zone_flag(cell, "cover") != "":
-			out.append({"id": "b:hide", "label": "Спрятаться"})
-	if Head.has_verb("eavesdrop"):
-		out.append({"id": "b:eavesdrop", "label": "Перестать подслушивать" if WorldState.eavesdrop else "Подслушивать"})
-	if Head.has_verb("follow"):
-		if WorldState.follow != "":
-			out.append({"id": "b:unfollow", "label": "Перестать следить"})
-		else:
-			var best: String = ""
-			var best_d: int = FOLLOW_PICK + 1
-			for code: String in ArcData.npc_codes():
-				var d: int = Rules.dist(cell, WorldState.person_cell(code))
-				if d < best_d and d > NEAR and str(WorldState.npcs[code]["out"]) == "" and Perception.can_see("noah", code):
-					best = code
-					best_d = d
-			if best != "":
-				out.append({"id": "b:follow:" + best, "label": "Следить: " + ArcData.npc_name(best)})
+	if WorldState.hidden:
+		out.append({"id": "b:unhide", "label": "Выйти из укрытия"})
+	elif Perception.zone_flag(cell, "cover") != "":
+		out.append({"id": "b:hide", "label": "Спрятаться"})
+	out.append({"id": "b:eavesdrop", "label": "Перестать подслушивать" if WorldState.eavesdrop else "Подслушивать"})
+	if WorldState.follow != "":
+		out.append({"id": "b:unfollow", "label": "Перестать следить"})
+	else:
+		var best: String = ""
+		var best_d: int = FOLLOW_PICK + 1
+		for code: String in ArcData.npc_codes():
+			var d: int = Rules.dist(cell, WorldState.person_cell(code))
+			if d < best_d and d > NEAR and str(WorldState.npcs[code]["out"]) == "" and Perception.can_see("noah", code):
+				best = code
+				best_d = d
+		if best != "":
+			out.append({"id": "b:follow:" + best, "label": "Следить: " + ArcData.npc_name(best)})
 	# Зарезать спящего (раздел 5, «Обиды и месть»): удар по спящему — две раны, «добить
 	# лежащего» — ещё одна; не хватило — проснётся и убьёт Ноя на месте.
-	if Head.has_verb("fight") and int(WorldState.items["knives"]) > 0:
+	if int(WorldState.items["knives"]) > 0:
 		for code: String in ArcData.npc_codes():
 			var n: Dictionary = WorldState.npcs[code]
 			if str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 0 \
@@ -308,7 +305,7 @@ func _builtin() -> Array[Dictionary]:
 			if str(n["out"]) == "dead" and Rules.dist(cell, WorldState.person_cell(code)) <= NEAR \
 					and not Knowledge.wound_facts(code).is_empty():
 				out.append({"id": "b:wounds:" + code, "label": "Осмотреть раны: " + ArcData.npc_name(code)})
-	if Head.has_verb("distract") and WorldState.has_item("stone"):
+	if WorldState.has_item("stone"):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
 	out.append_array(Catches.builtin_actions(cell))
 	var stash: String = Perception.zone_flag(cell, "stash")

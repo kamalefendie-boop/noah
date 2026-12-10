@@ -115,7 +115,6 @@ func test_grudges_survive_save() -> void:
 
 func _next_to_sleeping(code: String) -> void:
 	Head.life = 3
-	Head.unlock_verbs()
 	WorldState.items["knives"] = 3
 	(WorldState.npcs[code]["states"] as Dictionary)["awake"] = 0
 	var at: Vector2i = WorldState.person_cell(code)

@@ -728,10 +728,35 @@ func _refresh_journal() -> void:
 		journal_facts.add_child(row)
 
 
+## Что закрывает клякса в испорченной записи: blur из данных, иначе первое имя (слово с большой
+## буквы не в начале), иначе самое длинное слово. Только показ.
+static func blot_part(text: String, blur: String) -> String:
+	if blur != "" and text.contains(blur):
+		return blur
+	var words: PackedStringArray = text.split(" ", false)
+	var longest: String = ""
+	for i: int in range(words.size()):
+		var w: String = words[i].strip_edges().trim_suffix(",").trim_suffix(".").trim_suffix(":").trim_suffix(";")
+		if w == "":
+			continue
+		if i > 0 and w.substr(0, 1) != w.substr(0, 1).to_lower():
+			return w
+		if w.length() > longest.length():
+			longest = w
+	return longest
+
+
 ## Строка факта в журнале. Догадка, которую Ной проверил, — правка его рукой: подтвердилась —
 ## обведена, опровергнута — зачёркнута (раздел 8, «Проверенная догадка»). Только читает Head.
 static func fact_line(f: String) -> String:
-	var text: String = "[%s] %s" % [_category(ArcData.fact_category(f)), ArcData.fact_text(f)]
+	var body: String = ArcData.fact_text(f).replace("[", "[lb]")
+	if Head.corrupted.has(f):
+		# Порча памяти (раздел 8; ревью избыточности B12): клякса закрывает часть записи — имя, время
+		# или место; ложного текста нет, остальное читается.
+		var part: String = blot_part(ArcData.fact_text(f), ArcData.fact_blur(f)).replace("[", "[lb]")
+		if part != "":
+			body = body.replace(part, "[bgcolor=#1b1510][color=#1b1510]%s[/color][/bgcolor]" % part)
+	var text: String = "[%s] %s" % [_category(ArcData.fact_category(f)), body]
 	match str(Head.guess_marks.get(f, "")):
 		"confirmed":
 			return "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text

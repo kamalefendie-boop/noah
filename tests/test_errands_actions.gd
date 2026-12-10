@@ -79,16 +79,13 @@ func _ids() -> Array[String]:
 	return out
 
 
-func test_closed_verb_hides_action() -> void:
+## Ревью избыточности B12: открытия действий по жизням нет — кража доступна сразу.
+func test_steal_is_open_from_the_start() -> void:
 	_stand_near_object("wine_barrel")
-	Head.verbs.erase("steal")
-	assert_false(_ids().has("take_wine"), "без глагола кражи кнопки нет")
-	Head.verbs.append("steal")
 	assert_true(_ids().has("take_wine"))
 
 
 func test_action_takes_time_and_applies_effects() -> void:
-	Head.verbs.append("steal")
 	_stand_near_object("wine_barrel")
 	for code: String in ArcData.npc_codes():
 		WorldState.npcs[code]["out"] = "fled"  # без свидетелей
@@ -103,7 +100,6 @@ func test_action_takes_time_and_applies_effects() -> void:
 
 
 func test_interrupted_action_gives_nothing() -> void:
-	Head.verbs.append("steal")
 	_stand_near_object("wine_barrel")
 	for code: String in ArcData.npc_codes():
 		WorldState.npcs[code]["out"] = "fled"
@@ -115,8 +111,6 @@ func test_interrupted_action_gives_nothing() -> void:
 
 
 func test_at_most_three_buttons_lead_first() -> void:
-	for v: String in Rules.VERBS:
-		Head.verbs.append(v)
 	WorldState.items["pockets"] = ["stone"]
 	_stand_near_object("wine_barrel")
 	var buttons: Array[Dictionary] = Actions.available()
@@ -156,7 +150,6 @@ func test_stash_lives_until_end_of_life() -> void:
 
 
 func test_stone_distracts() -> void:
-	Head.verbs.append("distract")
 	WorldState.items["pockets"] = ["stone"]
 	var code: String = ArcData.npc_codes()[0]
 	WorldState.step = Clock.time_to_step(2, 12, 0)
@@ -185,7 +178,9 @@ func test_objects_and_reactive_event_once() -> void:
 	assert_eq(WorldState.npc_state("sivy", "awake"), 1, "второй раз в этой жизни — нет")
 
 
-func test_all_verbs_open_from_the_first_life() -> void:
-	# Решено автором 10 декабря 2026: никаких открытий по жизням — всё доступно сразу.
-	for v: String in Rules.VERBS:
-		assert_true(Head.has_verb(v), "глагол %s открыт в первой жизни" % v)
+func test_verb_condition_is_gone() -> void:
+	# Ревью избыточности B12: всё доступно сразу — условия verb: и открытия по жизням больше нет.
+	var errors: Array[String] = []
+	Rules.compile_conditions(["verb:steal"], "тест", errors)
+	assert_false(errors.is_empty(), "условия verb: нет")
+	assert_false(FileAccess.file_exists(ArcData.dir() + "verbs.json"), "verbs.json убран")
