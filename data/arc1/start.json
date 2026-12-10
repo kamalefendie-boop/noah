@@ -5,9 +5,7 @@
 		21,
 		21
 	],
-	"rng_world": {
-		"seed": "101"
-	},
+	"world_seed": "101",
 	"npcs": {
 		"horst": {
 			"cell": [

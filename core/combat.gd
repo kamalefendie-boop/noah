@@ -422,12 +422,12 @@ func _enemy_act(uid: String) -> String:
 			else:
 				_hit_noah(u)
 			return "shoot"
-		_enemy_step_towards(u, noah)
+		_enemy_step_towards(uid, u, noah)
 		return "move"
 	if _in_reach(u, noah):
 		_hit_noah(u)
 		return "attack"
-	_enemy_step_towards(u, noah)
+	_enemy_step_towards(uid, u, noah)
 	if _in_reach(u, noah):
 		_hit_noah(u)
 		return "attack"
@@ -440,23 +440,31 @@ func _in_reach(u: Dictionary, noah: Vector2i) -> bool:
 	return d <= int(u["reach"]) and (d <= 1 or Perception.line_clear(me, noah))
 
 
-func _enemy_step_towards(u: Dictionary, target: Vector2i) -> void:
+func _enemy_step_towards(uid: String, u: Dictionary, target: Vector2i) -> void:
 	var me: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 	var occ: Array[Vector2i] = _occupied()
 	occ.erase(me)
 	occ.append(target)
 	for c: Vector2i in occ:
 		World.grid.set_point_solid(c, true)
-	var best: Array[Vector2i] = []
+	# Все кратчайшие подходы к цели; между равными выбирает поток боя.
+	var ties: Array = []
 	for d: Vector2i in WorldState.DIRS:
 		var goal: Vector2i = target + d
 		if not World.is_walkable(goal):
 			continue
 		var p: Array[Vector2i] = World.grid.get_id_path(me, goal)
-		if not p.is_empty() and (best.is_empty() or p.size() < best.size()):
-			best = p
+		if p.is_empty():
+			continue
+		if ties.is_empty() or p.size() < (ties[0] as Array).size():
+			ties = [p]
+		elif p.size() == (ties[0] as Array).size():
+			ties.append(p)
 	for c: Vector2i in occ:
 		World.grid.set_point_solid(c, false)
+	if ties.is_empty():
+		return
+	var best: Array = ties[Rng.combat_roll(str(WorldState.combat["start_fp"]), uid, 0, ties.size())]
 	if best.size() <= 1:
 		return
 	var steps: int = mini(ENEMY_MOVES, best.size() - 1)

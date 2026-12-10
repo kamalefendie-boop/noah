@@ -116,7 +116,7 @@ func snapshot() -> Dictionary:
 		"counters": counters.duplicate(true),
 		"event_queue": event_queue.duplicate(true),
 		"arc_outcome": arc_outcome,
-		"rng_world": Rng.dump(Rng.world),
+		"world_seed": Rng.world_seed,
 	}
 
 
@@ -208,7 +208,7 @@ func restore(s: Dictionary) -> void:
 		var entry: Array = q
 		event_queue.append([int(entry[0]), str(entry[1])])
 	arc_outcome = str(s.get("arc_outcome", ""))
-	Rng.load_into(Rng.world, s.get("rng_world", start.get("rng_world", {"seed": "0"})))
+	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
 
 
 func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:

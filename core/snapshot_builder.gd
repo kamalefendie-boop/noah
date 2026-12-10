@@ -20,7 +20,7 @@ static func start_snapshot() -> Dictionary:
 		"step": Clock.parse_time(str(start.get("time", "d1 00:00"))),
 		"noah": start.get("noah", [0, 0]),
 		"npcs": start.get("npcs", {}),
-		"rng_world": start.get("rng_world", {"seed": "0"}),
+		"world_seed": str(start.get("world_seed", "0")),
 	}
 
 

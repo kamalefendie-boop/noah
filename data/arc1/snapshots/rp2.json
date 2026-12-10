@@ -14,7 +14,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "d35a8c7d4a41a735dcdbd2f12bd729db1aeb049167a76b78b5db7b2a1d4d502b",
+	"fingerprint": "0c85a4be49131be42ba32387ce47421ddf141080ca2220e40ec16d654d1f4850",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -216,13 +216,10 @@
 	},
 	"observations": [],
 	"path": [],
-	"rng_world": {
-		"seed": "101",
-		"state": "7257874260155532883"
-	},
 	"sneak": false,
 	"stashes": {},
 	"step": 17280,
 	"v": 1,
-	"witchcraft": 0
+	"witchcraft": 0,
+	"world_seed": "101"
 }

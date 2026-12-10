@@ -14,27 +14,27 @@ func test_save_roundtrip_through_file() -> void:
 	World.submit("sneak:on")
 	World.submit("move:12,20")
 	TestKit.steps(25)
-	Rng.world.randi()  # сдвинуть мировой поток, чтобы state отличался от seed
+	Rng.head.randi()  # сдвинуть поток головы, чтобы state отличался от seed
 
 	LoopManager.save()
 	var fp: String = WorldState.fingerprint()
 	var head: Dictionary = Head.to_dict()
 	var record: Dictionary = Recorder.to_dict()
-	var next_world: int = Rng.world.randi()
+	var world_seed: String = Rng.world_seed
 	var next_head: int = Rng.head.randi()
 
 	# Испортить всё в памяти.
 	WorldState.reset()
 	Head.reset()
 	Recorder.reset()
-	Rng.world.seed = 1
+	Rng.world_seed = "1"
 	Rng.head.seed = 2
 
 	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
 	assert_eq(WorldState.fingerprint(), fp)
 	assert_eq_deep(Head.to_dict(), head)
 	assert_eq_deep(Recorder.to_dict(), record)
-	assert_eq(Rng.world.randi(), next_world)
+	assert_eq(Rng.world_seed, world_seed)
 	assert_eq(Rng.head.randi(), next_head)
 
 
