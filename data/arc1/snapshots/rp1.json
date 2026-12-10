@@ -9,7 +9,7 @@
 	"eavesdrop": false,
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "f3fe3641a04c6290c78c343054a67c4ef77224504cd6b93f590f11cd6afa1df0",
+	"fingerprint": "15b572dc040c2872f36239f93af8c019b6420d734ddda81a881e4205c31266ab",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -26,6 +26,7 @@
 	],
 	"lies": [],
 	"move_started_step": 9120,
+	"murders": [],
 	"next_cell_step": 9120,
 	"noah": [
 		21,

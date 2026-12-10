@@ -8,6 +8,8 @@ signal noise_made(cell: Vector2i, radius: int)
 signal startled(item: String)
 signal overheard(who: String, text: String)
 signal caught(who: String, what: String)
+## Нашли тело (для интерфейса и журнала событий).
+signal body_found(finder: String, victim: String)
 
 ## Половина угла конуса — 60°: cos = 0,5.
 const VIEW_COS: float = 0.5
@@ -36,11 +38,23 @@ var on_catch: Dictionary = {}
 var zone_access_data: Dictionary = {}
 ## Шумы текущего шага: [[x, y, радиус, отвлекающий]].
 var _noises: Array = []
+## Убийство в лагере (murder.json): что бывает, когда нашли тело, и когда свидетель доложил.
+var murder_on_found: Array[Dictionary] = []
+var murder_report_if: Array[Dictionary] = []
+var murder_on_report: Array[Dictionary] = []
+var murder_report_steps: int = 0
+var murder_alarm_steps: int = 0
 
 
 func load_arc(errors: Array[String]) -> void:
 	on_catch = {}
 	zone_access_data = {}
+	var md: Dictionary = ArcData.murder_data()
+	murder_on_found = Rules.compile_effects(md.get("on_found", []), "murder.json: on_found", errors)
+	murder_report_if = Rules.compile_conditions(md.get("report_if", []), "murder.json: report_if", errors)
+	murder_on_report = Rules.compile_effects(md.get("on_report", []), "murder.json: on_report", errors)
+	murder_report_steps = maxi(1, int(md.get("report_minutes", 20))) * Clock.STEPS_PER_MINUTE
+	murder_alarm_steps = maxi(1, int(md.get("alarm_minutes", 30))) * Clock.STEPS_PER_MINUTE
 	var npcs: Dictionary = ArcData.npcs()
 	for code: String in ArcData.npc_codes():
 		var lists: Array = []
@@ -221,6 +235,8 @@ func on_step(s: int) -> void:
 			(n["states"] as Dictionary)["alert"] = 0
 		if WorldState.combat.is_empty():
 			_watch_noah(code, s)
+	if s % Clock.STEPS_PER_MINUTE == 0:
+		_murders(s)
 
 
 func _react_to_noises(s: int) -> void:
@@ -282,6 +298,80 @@ func catch(code: String, what: String, s: int) -> void:
 	var lists: Array = on_catch.get(code, [])
 	if not lists.is_empty():
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
+
+
+# --- убийство в лагере (раздел 9) -------------------------------------------
+
+## Ной убил (killed) или ранил человека лагеря. victim — код из npcs.json, а безымянный
+## наёмник из боя — «~имя». Свидетели — кто видел Ноя в этот миг (seen_by — кто видел в бою;
+## SQUAD — безымянные из отряда), остальных проверяет зрение мира; выживший, который знает,
+## кто его ударил (victim_knows), — тоже свидетель. Тело остаётся на клетке, прятать нельзя.
+## Был свидетель — тело найдено сразу, а через report_minutes он доложит (murder.json).
+const SQUAD: String = "squad"
+
+
+func crime(victim: String, cell: Vector2i, killed: bool, seen_by: Array = [], victim_knows: bool = true) -> void:
+	var s: int = WorldState.step
+	var witnesses: Array = []
+	if seen_by.has(SQUAD):
+		witnesses.append(SQUAD)
+	if not killed and victim_knows and victim.begins_with("~") and not witnesses.has(SQUAD):
+		witnesses.append(SQUAD)
+	for code: String in ArcData.npc_codes():
+		if code == victim:
+			if not killed and victim_knows:
+				witnesses.append(code)
+			continue
+		if seen_by.has(code) or (not _in_combat(code) and can_see(code, "noah")):
+			witnesses.append(code)
+	var rec: Dictionary = {"who": victim, "x": cell.x, "y": cell.y, "step": s, "killed": killed,
+			"witnesses": witnesses, "found": false, "report_at": 0}
+	WorldState.murders.append(rec)
+	if witnesses.is_empty():
+		return
+	rec["report_at"] = s + murder_report_steps
+	if killed:
+		_alarm(rec, str(witnesses[0]), s)
+
+
+func _in_combat(code: String) -> bool:
+	return WorldState.combat.has("units") and (WorldState.combat["units"] as Dictionary).has(code)
+
+
+## Раз в минуту: кто-то увидел тело — тревога; срок вышел и свидетель жив — доклад.
+func _murders(s: int) -> void:
+	for m: Variant in WorldState.murders:
+		var rec: Dictionary = m
+		if bool(rec["killed"]) and not bool(rec["found"]):
+			var body: Vector2i = Vector2i(int(rec["x"]), int(rec["y"]))
+			for code: String in ArcData.npc_codes():
+				if _active(code) and not _in_combat(code) \
+						and can_see_cell(WorldState.person_cell(code), WorldState.person_dir(code), body):
+					_alarm(rec, code, s)
+					break
+		if int(rec["report_at"]) > 0 and s >= int(rec["report_at"]):
+			var alive: bool = false
+			for w: Variant in rec["witnesses"]:
+				# Безымянные из отряда разойдутся по лагерю и расскажут: их не выследить.
+				if str(w) == SQUAD or str(WorldState.npcs[str(w)]["out"]) == "":
+					alive = true
+			if not alive:
+				rec["report_at"] = -1  # свидетели не дожили — докладывать некому
+			elif Rules.check(murder_report_if):
+				rec["report_at"] = -1
+				Rules.apply(murder_on_report)
+
+
+## Тело нашли: все, кто на ногах, настороже, начинается розыск (murder.json → on_found).
+func _alarm(rec: Dictionary, finder: String, s: int) -> void:
+	rec["found"] = true
+	for code: String in ArcData.npc_codes():
+		if _active(code):
+			var n: Dictionary = WorldState.npcs[code]
+			(n["states"] as Dictionary)["alert"] = 1
+			n["alert_until"] = maxi(int(n["alert_until"]), s + murder_alarm_steps)
+	Rules.apply(murder_on_found)
+	body_found.emit(finder, str(rec["who"]))
 
 
 ## Реплики события: кто из говорящих слышен Ною и насколько.

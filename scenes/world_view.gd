@@ -524,6 +524,12 @@ func _update_people() -> void:
 		if dir.length_squared() > 0.0001:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
+		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
+		if str(npc["out"]) == "dead":
+			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+			node.position.y = 0.3
+			(p["label"] as Label3D).text = "тело" if not Hud.debug else "%s\nтело" % p["name"]
+			continue
 		var states: Dictionary = npc["states"]
 		var marks: Array[String] = []
 		if int(states["drunk"]) > 0:

@@ -68,6 +68,9 @@ var npcs: Dictionary = {}
 var counters: Dictionary = {}
 ## Отложенные события: [[шаг, код события], …] в порядке постановки.
 var event_queue: Array = []
+## Убийства и нападения Ноя на людей лагеря (раздел 9, «Убийство в лагере»):
+## [{who, x, y, step, killed, witnesses, found, report_at}]; report_at -1 — уже доложили.
+var murders: Array = []
 ## Исход арки, если она закончилась; пока пусто — арка идёт.
 var arc_outcome: String = ""
 
@@ -121,6 +124,7 @@ func snapshot() -> Dictionary:
 		"npcs": npcs.duplicate(true),
 		"counters": counters.duplicate(true),
 		"event_queue": event_queue.duplicate(true),
+		"murders": murders.duplicate(true),
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
@@ -215,6 +219,15 @@ func restore(s: Dictionary) -> void:
 	for q: Variant in s.get("event_queue", []):
 		var entry: Array = q
 		event_queue.append([int(entry[0]), str(entry[1])])
+	murders = []
+	for m: Variant in s.get("murders", []):
+		var md: Dictionary = m
+		var wit: Array = []
+		for w: Variant in md.get("witnesses", []):
+			wit.append(str(w))
+		murders.append({"who": str(md.get("who", "")), "x": int(md.get("x", 0)), "y": int(md.get("y", 0)),
+				"step": int(md.get("step", 0)), "killed": bool(md.get("killed", true)), "witnesses": wit,
+				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))})
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
 

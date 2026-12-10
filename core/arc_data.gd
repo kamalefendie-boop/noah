@@ -363,6 +363,11 @@ static func stress_data() -> Dictionary:
 	return _clean("stress.json")
 
 
+## Убийство в лагере (раздел 9): последствия находки тела и доклада свидетеля.
+static func murder_data() -> Dictionary:
+	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}
+
+
 static func breakdown_data() -> Dictionary:
 	return _clean("breakdown.json")
 

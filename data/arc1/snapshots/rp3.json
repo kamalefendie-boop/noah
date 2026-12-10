@@ -14,7 +14,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "279752d8da6a28c11efed7de4a0953045ad1eb1986d223f9c0e93518b98d99b7",
+	"fingerprint": "ac7fe0e21b3728752adaa9a43c73557b52488567310dd9854af4d41e9609a08a",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -32,6 +32,7 @@
 	],
 	"lies": [],
 	"move_started_step": 17412,
+	"murders": [],
 	"next_cell_step": 17416,
 	"noah": [
 		8,

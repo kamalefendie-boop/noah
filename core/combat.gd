@@ -1290,13 +1290,18 @@ func can_throw(uid: String, item: String = "knife") -> bool:
 	return _can_hit_from(c, WorldState.noah_cell(), _pos(c, uid))
 
 
-## Удар рядом. Схваченный Ной бьёт только держащего — со ступенью «Нож вблизи» 2.
+## Удар рядом. Схваченный Ной бьёт только держащего (даже своего) — со ступенью «Нож вблизи» 2.
 func can_stab(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not _enemy_of_noah(uid) or bool(c["acted"]) or not Head.has_verb("fight"):
+	if not is_noah_turn() or bool(c["acted"]) or not Head.has_verb("fight"):
 		return false
 	var holder: String = _holder(c)
-	if holder != "" and (uid != holder or Head.skill_rank("knife_close") < 2):
+	if holder != "":
+		# Схваченный бьёт только держащего — и своего тоже: на глазах отряда это
+		# убийство или нападение в лагере (Perception.crime).
+		if uid != holder or Head.skill_rank("knife_close") < 2:
+			return false
+	elif not _enemy_of_noah(uid):
 		return false
 	return Rules.dist(WorldState.noah_cell(), _pos(c, uid)) == 1
 
@@ -1349,6 +1354,8 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 	_wound(c, uid, 2 if unaware else 1, NOAH if reveal else "")
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
 		Development.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
+	if not reveal and str(u["out"]) == "dead" and _camp_person(u) != "":
+		Perception.crime(_camp_person(u), cell, true, _npc_witnesses(c, uid), false)
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
 	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
@@ -1419,6 +1426,30 @@ func _noah_hit(c: Dictionary, uid: String) -> void:
 	_wound(c, uid, n, NOAH)
 
 
+## Люди лагеря в этом бою, которые сейчас видят Ноя (свидетели убийства в лагере, раздел 9):
+## коды из npcs.json, а безымянные свои — одной отметкой Perception.SQUAD.
+func _npc_witnesses(c: Dictionary, target: String) -> Array:
+	var out: Array = []
+	for id: String in _ids(c):
+		var u: Dictionary = c["units"][id]
+		if id == target or not _active(c, id) or not _sees(c, id, NOAH):
+			continue
+		if str(u["npc"]) != "":
+			out.append(str(u["npc"]))
+		elif str(u["kind"]) == "human" and str(u["side"]) == CAMP and not out.has(Perception.SQUAD):
+			out.append(Perception.SQUAD)
+	return out
+
+
+## Человек лагеря (код из npcs.json или безымянный свой) — для убийства в лагере; «~имя» у безымянных.
+func _camp_person(u: Dictionary) -> String:
+	if str(u["npc"]) != "":
+		return str(u["npc"])
+	if str(u["kind"]) == "human" and str(u["side"]) == CAMP:
+		return "~" + str(u["name"])
+	return ""
+
+
 ## Рана бойцу или Ною. by — кто ранил (пусто — не знает кто).
 func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 	if target == NOAH:
@@ -1445,9 +1476,14 @@ func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 		_release(c, target)
 		if by == NOAH and str(u["npc"]) != "":
 			Development.on_kill(str(u["npc"]))
+		if by == NOAH and _camp_person(u) != "":
+			Perception.crime(_camp_person(u), _pos(c, target), true, _npc_witnesses(c, target))
 		_loud(c, _pos(c, target), by)
 	else:
 		combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])
+		# Ной ранил человека лагеря (например, того, кто прикрылся им): тот знает, кто бил.
+		if by == NOAH and _camp_person(u) != "":
+			Perception.crime(_camp_person(u), _pos(c, target), false, _npc_witnesses(c, target))
 	if bool(c["until_wound"]):
 		c["ended"] = true
 	_sync(c, target)

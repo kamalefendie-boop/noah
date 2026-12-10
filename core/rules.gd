@@ -723,6 +723,7 @@ static func apply_one(e: Dictionary) -> void:
 		"kill":
 			WorldState.npcs[e["who"]]["out"] = "dead"
 			Development.on_kill(str(e["who"]))
+			Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
 		"start_brawl":
 			Combat.brawl(str(e["a"]), str(e["b"]))
 		"event":
