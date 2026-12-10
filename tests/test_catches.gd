@@ -402,4 +402,7 @@ func test_playthrough_seed_survives_save() -> void:
 # --- все возможности сразу --------------------------------------------------------------
 
 func test_no_set_points_tied_to_lives() -> void:
-	assert_true(ArcData.set_points().is_empty(), "точки возврата не подбираются под открытие глаголов")
+	# Под открытие глаголов точки не подбираются; есть только общее правило «вторая жизнь — в самую
+	# раннюю точку» (ревью наград R4), без кода конкретной точки.
+	for life: Variant in ArcData.set_points():
+		assert_eq(str(ArcData.set_points()[life]), ReturnRules.EARLIEST)

@@ -83,6 +83,23 @@ func load_arc(errors: Array[String]) -> void:
 		}
 
 
+## Мысль Ноя на кнопке (только показ, читает Head): у облегчения — сколько оно снимет сейчас
+## (Development.relief_thought: близость, пакость, большая месть; «Зарезать спящего» — тоже месть).
+func thought(id: String) -> String:
+	if id.begins_with("b:stab:"):
+		return Development.relief_thought("revenge", id.substr(7))
+	var a: Dictionary = actions.get(id, {})
+	for e: Dictionary in a.get("effects", [] as Array[Dictionary]):
+		match str(e["k"]):
+			"closeness":
+				return Development.relief_thought("closeness", str(e["who"]))
+			"spite":
+				return Development.relief_thought("spite", str(e["who"]))
+			"kill":
+				return Development.relief_thought("revenge", str(e["who"]))
+	return ""
+
+
 func is_suspicious_to(id: String, who: String) -> bool:
 	var a: Dictionary = actions.get(id, {})
 	return not a.is_empty() and (a["suspicious_to"] as Array).has(who)

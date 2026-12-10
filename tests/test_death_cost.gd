@@ -79,6 +79,7 @@ func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
 
 
 func test_relief_marks_survive_save() -> void:
+	Head.stress = 3  # есть что снимать: пустое облегчение отметку не тратит
 	Knowledge.learn("dogs_bark_at_night")
 	LoopManager.save()
 	Head.reset()

@@ -360,6 +360,8 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"chase_what": str(src.get("chase_what", "")),
 		"heard_at": int(src.get("heard_at", 0)),
 		"heard_last": int(src.get("heard_last", 0)),
+		# Обещанное вино (ревью наград R5): шаг, когда выходит срок; -1 — срок вышел, идёт взыскивать.
+		"debt_until": int(src.get("debt_until", 0)),
 	}
 
 

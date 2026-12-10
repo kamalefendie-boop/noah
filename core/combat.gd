@@ -458,7 +458,7 @@ func _fp(c: Dictionary) -> String:
 		var u: Dictionary = c["units"][uid]
 		var code: String = str(u["npc"])
 		if code != "" and WorldState.npcs.has(code):
-			states[uid] = [int(WorldState.npc_state(code, "drunk")), int(WorldState.npc_state(code, "debt"))]
+			states[uid] = [int(WorldState.npc_state(code, "drunk")), 1 if Catches.owed_in_time(code) else 0]
 		lit[uid] = Senses.light_at(Vector2i(int(u["x"]), int(u["y"])))
 		aura = aura or (u["traits"] as Array).has("superstitious") or (u["traits"] as Array).has("coward")
 	var objects: Dictionary = {}
@@ -1180,9 +1180,10 @@ func _foe_distance(c: Dictionary, known: Array[String], cell: Vector2i) -> int:
 	return d
 
 
-## Долг между человеком и Ноем (состояние мира debt, откатывается вместе с ним).
+## Ной должен этому человеку, и срок ещё не вышел: кредитор бережёт должника — мёртвый не заплатит
+## (раздел 15, «Защита Ноя»; изменено по ревью наград R5: раньше долг в любую сторону).
 func _in_debt(uid: String) -> bool:
-	return WorldState.npcs.has(uid) and int((WorldState.npcs[uid]["states"] as Dictionary).get("debt", 0)) > 0
+	return Catches.owed_in_time(uid)
 
 
 ## Из своих в бою больше некого защищать, кроме Ноя.

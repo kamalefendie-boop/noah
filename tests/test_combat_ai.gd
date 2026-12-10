@@ -321,8 +321,12 @@ func test_debt_or_no_one_else_makes_them_guard_noah() -> void:
 	assert_eq(Combat.intent("g3"), "strike:sivy", "Сивому самому грозит гоблин")
 	assert_eq(Combat.intent("sivy"), "strike:g3", "без долга он бьёт свою угрозу")
 	WorldState.set_npc_state("sivy", "debt", 1)
+	WorldState.npcs["sivy"]["debt_until"] = WorldState.step  # срок вышел — не бережёт
 	_replan()
-	assert_eq(Combat.intent("sivy"), "guard:g", "долг — встаёт за Ноя")
+	assert_eq(Combat.intent("sivy"), "strike:g3", "срок обещания вышел — уже не бережёт")
+	WorldState.npcs["sivy"]["debt_until"] = WorldState.step + 1000
+	_replan()
+	assert_eq(Combat.intent("sivy"), "guard:g", "Ной должен ему, срок не вышел — встаёт за Ноя")
 	WorldState.set_npc_state("sivy", "debt", 0)
 	assert_false(Combat._alone_with_noah(WorldState.combat, "sivy"))
 	_u("other")["out"] = "fled"

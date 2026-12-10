@@ -217,10 +217,11 @@ static func n_rule() -> int:
 	return int(d.get("n_rule", 3))
 
 
-## Во сколько раз каждый следующий по удалённости от смерти кандидат реже (1 — равные шансы).
-static func nearer_odds() -> int:
+## Вес каждого следующего по удалённости от смерти кандидата — доля от веса предыдущего
+## (return_points.json → farther; 1 — равные шансы).
+static func farther_odds() -> float:
 	var d: Dictionary = load_json("return_points.json")
-	return maxi(1, int(d.get("nearer", 2)))
+	return clampf(float(d.get("farther", 0.7)), 0.0, 1.0)
 
 
 ## Снимок точки возврата (копия, можно менять).

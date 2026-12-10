@@ -200,6 +200,7 @@ func step() -> void:
 	Actions.on_step(s)
 	_poison(s)
 	Perception.on_step(s)
+	Catches.on_step(s)
 	Combat.on_step(s)
 	Dialogues.on_step(s)
 	WorldState.step = s + 1

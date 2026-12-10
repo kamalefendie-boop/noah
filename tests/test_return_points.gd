@@ -79,21 +79,64 @@ func test_same_seed_same_choices() -> void:
 
 
 func test_nearer_to_death_more_often() -> void:
+	# Множитель 0,7 (ревью наград R4): веса 490 : 700 : 1000 — около 22 / 32 / 46 %.
 	var counts: Dictionary = {"a": 0, "b": 0, "c": 0}
 	var r: RandomNumberGenerator = _rng(5)
 	for i: int in range(3500):
 		var p: String = _choose(350, 9, "", 0, r)
 		counts[p] = int(counts[p]) + 1
-	assert_between(int(counts["c"]), 1850, 2150, "ближняя к смерти — 4 из 7")
-	assert_between(int(counts["b"]), 850, 1150, "средняя — 2 из 7")
-	assert_between(int(counts["a"]), 380, 620, "дальняя — 1 из 7")
+	assert_between(int(counts["c"]), 1450, 1750, "ближняя к смерти — около 46 %")
+	assert_between(int(counts["b"]), 980, 1260, "средняя — около 32 %")
+	assert_between(int(counts["a"]), 660, 910, "дальняя — около 22 %")
+
+
+func test_weights_for_five_points() -> void:
+	assert_eq(ReturnRules.weights(5, 0.7), [240, 343, 490, 700, 1000] as Array[int],
+			"пять кандидатов — около 9 / 12 / 18 / 25 / 36 %")
+	assert_eq(ReturnRules.weights(3, 1.0), [1000, 1000, 1000] as Array[int])
+
+
+func test_second_life_goes_to_the_earliest_point() -> void:
+	var sp: Dictionary = {2: ReturnRules.EARLIEST}
+	for s: int in range(20):
+		assert_eq(ReturnRules.choose(points, 350, 2, sp, 3, "", 0, _rng(s)), "a")
+	assert_eq(ReturnRules.choose(points, 250, 2, sp, 3, "", 0, _rng()), "a", "самая ранняя из тех, что раньше смерти")
+
+
+## Цель подгонки (ревью наград R4): за 15 смертей каждая точка хотя бы дважды у четырёх игроков из
+## пяти. Тысяча зёрен головы, точки и правила — из данных арки, смерть — после последней точки.
+func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
+	var pts: Array[Dictionary] = ArcData.return_points()
+	var last: int = int(pts[pts.size() - 1]["step"])
+	var good: int = 0
+	for seed_i: int in range(1000):
+		var r: RandomNumberGenerator = _rng(seed_i)
+		var counts: Dictionary = {str(pts[0]["id"]): 1}
+		var cur: String = str(pts[0]["id"])
+		var streak_point: String = ""
+		var streak: int = 0
+		for life: int in range(2, 17):
+			if streak_point == cur:
+				streak += 1
+			else:
+				streak_point = cur
+				streak = 1
+			cur = ReturnRules.choose(pts, last + 1, life, ArcData.set_points(), ArcData.n_rule(),
+					streak_point, streak, r, ArcData.farther_odds())
+			counts[cur] = int(counts.get(cur, 0)) + 1
+		var all_twice: bool = true
+		for p: Dictionary in pts:
+			all_twice = all_twice and int(counts.get(str(p["id"]), 0)) >= 2
+		if all_twice:
+			good += 1
+	assert_gte(good, 800, "каждая точка хотя бы дважды у %d из 1000" % good)
 
 
 func test_nearer_one_is_equal_chances() -> void:
 	var counts: Dictionary = {"a": 0, "b": 0, "c": 0}
 	var r: RandomNumberGenerator = _rng(5)
 	for i: int in range(3000):
-		var p: String = ReturnRules.choose(points, 350, 9, set_points, 3, "", 0, r, 1)
+		var p: String = ReturnRules.choose(points, 350, 9, set_points, 3, "", 0, r, 1.0)
 		counts[p] = int(counts[p]) + 1
 	for k: String in counts:
 		assert_between(int(counts[k]), 850, 1150, "точка %s" % k)

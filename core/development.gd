@@ -6,6 +6,9 @@ extends Node
 signal breakdown_ready(moments: Array)
 ## Второй предел: конец игры, сохранение удалено.
 signal game_over
+## Облегчение сняло стресс (kind — важный факт, спасение, близость, пакость, месть; amount — сколько).
+## Для интерфейса: короткая реакция Ноя (ревью наград R2).
+signal relieved_now(kind: String, amount: int)
 
 const MAX_RANK: int = 3
 ## Три карты после смерти: сколько карт и сколько из них — связанные с причиной смерти.
@@ -154,16 +157,54 @@ func on_death(cause: String, gave_point: bool) -> void:
 
 # --- продвижение немного лечит -------------------------------------------
 
-## Важный факт или спасение снимают стресс, каждое один раз за арку (раздел 5, «Смерть»).
-## key — «fact:код» или «event:код», kind — important_fact или rescue.
-## Пассивный прогон снимков и расчёт срыва голову не трогают.
-func relieve(key: String, kind: String, divisor: int = 1) -> void:
+## Облегчение (раздел 5): важный факт, спасение, близость, пакость, большая месть — каждое один раз
+## за арку (key — «fact:код», «event:код», «closeness:кто»…). Стадии не откатываются: облегчение не
+## опускает стресс ниже начала текущей стадии. Облегчение, которое сняло бы ноль, отметку не тратит
+## (ревью наград R2). Вернёт, сколько сняло. Пассивный прогон снимков и расчёт срыва голову не трогают.
+func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
-		return
+		return 0
+	var got: int = relief_amount(kind, divisor)
+	if got <= 0:
+		return 0
 	Head.relieved.append(key)
-	# Стадии не откатываются: облегчение не опускает стресс ниже начала текущей стадии.
-	Head.stress = maxi(stage_floor(), Head.stress - int(relief.get(kind, 0)) / maxi(1, divisor))
+	Head.stress -= got
 	Head.dirty = true
+	relieved_now.emit(kind, got)
+	return got
+
+
+## Сколько облегчение этого вида сняло бы сейчас, с «полом» стадии (только расчёт).
+func relief_amount(kind: String, divisor: int = 1) -> int:
+	var nominal: int = int(relief.get(kind, 0)) / maxi(1, divisor)
+	return Head.stress - maxi(stage_floor(), Head.stress - nominal)
+
+
+## Мысль Ноя на кнопке облегчения (ревью наград R2, R6; только показ, читает Head):
+## близость и пакость — по тому, сколько снимет сейчас («Пока держусь. Не сейчас» / «Станет чуть
+## легче» / «Мне это нужно»), с этим человеком уже было — «Уже не греет»; большая месть — всегда
+## «После этого теплее уже не будет». Тексты — stress.json → relief_thoughts. Нет облегчения — "".
+func relief_thought(kind: String, who: String) -> String:
+	var t: Dictionary = ArcData.stress_data().get("relief_thoughts", {})
+	var divisor: int = 1
+	match kind:
+		"revenge":
+			return str(t.get("revenge", "")) if has_grudge(who, "mortal") else ""
+		"closeness":
+			if Head.avenged or has_scar("cold_hands") or Head.relieved.has("closeness:" + who):
+				return str(t.get("spent", ""))
+			divisor = 2 if has_scar("numb") else 1
+		"spite":
+			if not has_grudge(who, "petty"):
+				return ""
+			if Head.relieved.has("spite:" + who):
+				return str(t.get("spent", ""))
+		_:
+			return ""
+	var got: int = relief_amount(kind, divisor)
+	if got <= 0:
+		return str(t.get("none", ""))
+	return str(t.get("all" if got >= int(relief.get(kind, 0)) / divisor else "some", ""))
 
 
 ## С какого стресса начинается текущая стадия.

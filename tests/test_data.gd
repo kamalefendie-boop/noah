@@ -30,7 +30,8 @@ func test_set_points_exist() -> void:
 	var sp: Dictionary = ArcData.set_points()
 	for life: Variant in sp:
 		assert_between(int(life), 2, 4)
-		assert_false(ArcData.point(str(sp[life])).is_empty(), "заданная точка %s есть" % sp[life])
+		assert_true(str(sp[life]) == ReturnRules.EARLIEST or not ArcData.point(str(sp[life])).is_empty(),
+				"заданная точка %s есть" % sp[life])
 	assert_gt(ArcData.n_rule(), 0)
 
 

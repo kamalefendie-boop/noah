@@ -29,7 +29,7 @@ func test_loop_does_not_leak() -> void:
 	var rng_copy: RandomNumberGenerator = RandomNumberGenerator.new()
 	Rng.load_into(rng_copy, head_before["rng_head"])
 	var expected_point: String = ReturnRules.choose(ArcData.return_points(), death_step, 2,
-			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy, ArcData.nearer_odds())
+			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy, ArcData.farther_odds())
 
 	TestKit.die("debug")
 

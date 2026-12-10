@@ -300,6 +300,8 @@ func _merc_fight(debt: int) -> String:
 	WorldState.noah_heading = 0
 	_put("sivy", Vector2i(10, 19), 0)
 	WorldState.set_npc_state("sivy", "debt", debt)
+	# Ной должен Сивому, срок не вышел (ревью наград R5: бережёт только кредитор, пока срок не вышел).
+	WorldState.npcs["sivy"]["debt_until"] = WorldState.step + 1000 if debt > 0 else 0
 	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": [g],

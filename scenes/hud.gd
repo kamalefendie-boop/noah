@@ -243,7 +243,9 @@ func _refresh_buttons() -> void:
 	if not Dialogues.is_open() and not Catches.offer_open() and WorldState.combat.is_empty():
 		list.append_array(Dialogues.available())
 		for a: Dictionary in Actions.available_all():
-			list.append(a)
+			var entry: Dictionary = a.duplicate()
+			entry["thought"] = Actions.thought(str(a["id"]))
+			list.append(entry)
 	elif Combat.is_noah_turn():
 		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
 		if Combat.can_free():
@@ -259,7 +261,8 @@ func _refresh_buttons() -> void:
 	var same: bool = list.size() == _buttons.size()
 	if same:
 		for i: int in range(list.size()):
-			if list[i]["id"] != _buttons[i]["id"] or list[i]["label"] != _buttons[i]["label"]:
+			if list[i]["id"] != _buttons[i]["id"] or list[i]["label"] != _buttons[i]["label"] \
+					or str(list[i].get("thought", "")) != str(_buttons[i].get("thought", "")):
 				same = false
 	if same:
 		return
@@ -269,6 +272,11 @@ func _refresh_buttons() -> void:
 	for i: int in range(list.size()):
 		var b: Button = Button.new()
 		b.text = "%d  %s" % [i + 1, list[i]["label"]]
+		# Мысль Ноя на кнопке (облегчение: сколько снимет сейчас, цена большой мести).
+		var thought: String = str(list[i].get("thought", ""))
+		if thought != "":
+			b.text += "\n      «%s»" % thought
+			b.tooltip_text = thought
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
 		b.pressed.connect(func() -> void: press_button_id(id))

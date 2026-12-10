@@ -125,7 +125,7 @@ func resolve_death() -> void:
 	Head.unlock_verbs()
 	var to_point: String = ReturnRules.choose(ArcData.return_points(), _death_step, Head.life,
 			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head,
-			ArcData.nearer_odds())
+			ArcData.farther_odds())
 	Head.deaths.append({
 		"cause": cause,
 		"step": _death_step,

@@ -3,8 +3,9 @@ class_name Catches
 ## бывает — у каждого своя лесенка (on_catch): первая поимка этим человеком, вторая…; лесенка
 ## кончилась — публичная порка (catches.json → flog), Ной изгой; изгоя следующая поимка кем
 ## угодно — петля (after_outcast). Сивый (own_rules) живёт по своей лесенке. Кто берёт вино
-## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. Лия и Пия
-## не ловят, а могут заложить (snitch): бросок раз за прохождение на часть дня.
+## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. У обещания срок —
+## не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни не верит никто (ревью
+## наград R5). Лия и Пия не ловят, а могут заложить (snitch): бросок раз за прохождение на часть дня.
 
 ## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
 ## там поимка сразу идёт по лесенке.
@@ -17,6 +18,13 @@ static var _ladders: Dictionary = {}
 static var _on_flog: Dictionary = {}
 static var _zones: Dictionary = {}
 static var _bribe_items: Dictionary = {}
+## Обещание вина (ревью наград R5): срок в частях дня после текущей, что делает кредитор, флаг «трепло».
+static var _promise_parts: int = 1
+static var _broken: Dictionary = {}
+static var _liar_flag: String = "liar"
+static var _liar_line: String = ""
+## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
+const COLLECT_MINUTES: int = 30
 
 
 static func load_arc(errors: Array[String]) -> void:
@@ -26,6 +34,12 @@ static func load_arc(errors: Array[String]) -> void:
 	_outcast_flag = str(d.get("outcast_flag", "outcast"))
 	if not ArcData.declared_flags().has(_outcast_flag):
 		errors.append("catches.json: outcast_flag — нет такого флага «%s»" % _outcast_flag)
+	_promise_parts = maxi(0, int(d.get("promise_parts", 1)))
+	_liar_flag = str(d.get("liar_flag", "liar"))
+	if not ArcData.declared_flags().has(_liar_flag):
+		errors.append("catches.json: liar_flag — нет такого флага «%s»" % _liar_flag)
+	_liar_line = str(d.get("liar_line", ""))
+	_broken = {}
 	_bribe_items = {}
 	var bi: Dictionary = d.get("bribe_items", {})
 	for kind: Variant in bi:
@@ -56,6 +70,10 @@ static func load_arc(errors: Array[String]) -> void:
 		_zones[code] = cz
 		if nd.has("bribe") and not _bribe_items.has(str(nd["bribe"])):
 			errors.append("%s bribe — бывает %s" % [at, " / ".join(_bribe_items.keys())])
+		if nd.has("bribe"):
+			if not nd.has("on_broken_promise"):
+				errors.append("%s — кто берёт вино, тому нужен on_broken_promise (что делает, если Ной не отдал обещанное)" % at)
+			_broken[code] = Rules.compile_effects(nd.get("on_broken_promise", []), at + " on_broken_promise", errors)
 		if bool(nd.get("own_rules", false)) and lists.is_empty():
 			errors.append("%s own_rules — нужна своя лесенка on_catch" % at)
 		if nd.has("snitch"):
@@ -115,9 +133,26 @@ static func takes_bribes(code: String) -> bool:
 	return (ArcData.npcs()[code] as Dictionary).has("bribe")
 
 
-## Пообещать можно, если этому человеку Ной ещё не должен (обещал и не отдал — не поверит).
+## Пообещать можно, если этому человеку Ной ещё не должен и Ноя ещё не назвали треплом
+## (не отдал обещанное в срок — до конца жизни не верит никто).
 static func can_promise(code: String) -> bool:
-	return takes_bribes(code) and int(WorldState.npc_state(code, "debt")) == 0
+	return takes_bribes(code) and int(WorldState.npc_state(code, "debt")) == 0 \
+			and not bool(WorldState.flags.get(_liar_flag, false))
+
+
+## Срок обещания: до конца promise_parts-й части дня после текущей (catches.json; 1 — следующей).
+static func promise_deadline(s: int) -> int:
+	var t: int = s
+	for i: int in range(_promise_parts + 1):
+		t = Clock.next_day_part_step(t)
+	return t
+
+
+## Ной должен этому человеку и срок ещё не вышел: кредитор бережёт должника (раздел 15, «Защита Ноя»).
+static func owed_in_time(code: String) -> bool:
+	var n: Dictionary = WorldState.npcs.get(code, {})
+	return not n.is_empty() and int((n["states"] as Dictionary).get("debt", 0)) > 0 \
+			and int(n.get("debt_until", 0)) > WorldState.step
 
 
 ## Выборы при поимке: give / promise / refuse.
@@ -163,6 +198,7 @@ static func answer(choice: String, s: int) -> void:
 			WorldState.take_item(wine_for(by))
 		"promise":
 			WorldState.set_npc_state(by, "debt", 1)
+			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
 		_:
 			punish(by)
 	Perception.throw_out(s)
@@ -213,6 +249,49 @@ static func pay(code: String) -> void:
 		return
 	WorldState.take_item(wine)
 	WorldState.set_npc_state(code, "debt", 0)
+	_settle(code)
+
+
+## Долг закрыт (отдал или кредитор своё взял): срок снят, кредитор возвращается к распорядку.
+static func _settle(code: String) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	n["debt_until"] = 0
+	if int(n["entry"]) == -2:
+		n["goto"] = []
+		n["entry"] = -3
+
+
+## Каждый шаг (World.step): срок обещания вышел — кредитор идёт к Ною; дошёл — бьёт, при всех зовёт
+## треплом, обещаниям Ноя больше не верят (ревью наград R5). Долг на этом закрыт.
+static func on_step(s: int) -> void:
+	for code: String in ArcData.npc_codes():
+		var n: Dictionary = WorldState.npcs[code]
+		if int((n["states"] as Dictionary).get("debt", 0)) == 0:
+			continue
+		var until: int = int(n.get("debt_until", 0))
+		if until > 0 and s >= until:
+			n["debt_until"] = -1  # срок вышел: идёт взыскивать
+			until = -1
+		if until != -1 or not Perception.present(code):
+			continue
+		var noah: Vector2i = WorldState.noah_cell()
+		if Rules.dist(WorldState.person_cell(code), noah) <= 1:
+			_collect(code)
+			continue
+		var goto: Array = n["goto"]
+		if goto.is_empty() or s % Clock.STEPS_PER_MINUTE == 0 \
+				and (int(goto[0]) != noah.x or int(goto[1]) != noah.y):
+			n["goto"] = [noah.x, noah.y, s + COLLECT_MINUTES * Clock.STEPS_PER_MINUTE]
+			n["entry"] = -3  # Schedules проложит путь заново
+
+
+static func _collect(code: String) -> void:
+	WorldState.set_npc_state(code, "debt", 0)
+	_settle(code)
+	WorldState.flags[_liar_flag] = true
+	Rules.apply(_broken.get(code, [] as Array[Dictionary]))
+	if _liar_line != "":
+		Perception.overhear([{"id": "liar_" + code, "who": code, "text": _liar_line, "fact": ""}])
 
 
 static func bribe(code: String) -> void:
