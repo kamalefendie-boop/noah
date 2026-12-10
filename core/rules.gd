@@ -81,6 +81,7 @@ static func ctx() -> Dictionary:
 			"variants": variants,
 			"stages": stage_ids,
 			"outcomes": ArcData.outcomes(),
+			"deeds": ArcData.deeds(),
 			"zones": zones,
 			"zone_rects": zone_rects,
 			"facts": facts,
@@ -301,6 +302,23 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — обида бывает mortal или petty" % at)
 				return {}
 			return {"k": "grudge", "who": gp[0], "kind": gp[1] if gp.size() > 1 else ""}
+		"deed":
+			# deed:вид — Ной хоть раз сделал поступок этого вида (Head.deeds; раздел 5, «Поступки»).
+			if not _known(arg, "deeds", at, "вида поступка (deeds.json)", errors):
+				return {}
+			return {"k": "deed", "name": arg}
+		"relief":
+			# relief:вид — в этой арке было облегчение этого вида; relief:a,b — сначала a, потом b
+			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — Development.RELIEF_KINDS.
+			var kinds: PackedStringArray = arg.split(",")
+			for k: String in kinds:
+				if not Development.RELIEF_KINDS.has(k):
+					errors.append("%s — облегчение бывает %s" % [at, ", ".join(Development.RELIEF_KINDS)])
+					return {}
+			if kinds.size() > 2:
+				errors.append("%s — relief:вид или relief:сначала,потом" % at)
+				return {}
+			return {"k": "relief", "kinds": kinds}
 		"death":
 			# death:причина — Ной хоть раз умер этой смертью (например, открыть зацепку непонятной смерти).
 			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
@@ -723,6 +741,15 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.noah_poison > 0
 		"death":
 			return Head.has_died_of(str(c["cause"]))
+		"deed":
+			return Head.deeds.has(str(c["name"]))
+		"relief":
+			var kinds: PackedStringArray = c["kinds"]
+			var first: int = Development.relief_index(kinds[0])
+			if kinds.size() == 1:
+				return first >= 0
+			var second: int = Development.relief_index(kinds[1])
+			return first >= 0 and second > first
 		"hungry":
 			return Body.hungry()
 		"sleepy":

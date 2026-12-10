@@ -849,6 +849,7 @@ func _begin_turn(c: Dictionary) -> void:
 	if _records(c) and int(c["turn"]) > int(Head.combat_turns.get(str(c["id"]), 0)):
 		Head.combat_turns[str(c["id"])] = int(c["turn"])
 		Head.note_new()
+		Head.further += 1  # «В этот раз — дальше»
 	_compute_shown(c)
 
 

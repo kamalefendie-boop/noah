@@ -131,3 +131,21 @@ func test_mood_tag_sets_portrait_expression() -> void:
 	assert_not_null(Hud.portrait_texture("sivy", "angry"))
 	assert_not_null(Hud.portrait_texture("sivy", "no_such_face"), "нет выражения — берём calm")
 	assert_null(Hud.portrait_texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
+
+
+func test_gift_memory_keeps_heard_lines_grey_after_new_game() -> void:
+	World.submit("talk:yon")
+	World.step()
+	assert_false(Dialogues.fresh_keys.is_empty(), "в первый раз реплики свежие")
+	var keys: Array = Dialogues.fresh_keys.keys()
+	# Новая игра: голова пустая, файл памяти дара остаётся.
+	Outcomes.reset(TestKit.GIFT_PATH)
+	LoopManager.new_game(777)
+	_stand_by_yon()
+	assert_true(Head.heard.is_empty())
+	World.submit("talk:yon")
+	World.step()
+	assert_true(Dialogues.is_open())
+	for k: Variant in keys:
+		assert_false(Dialogues.fresh_keys.has(k), "слышал в прошлом прохождении — серая: %s" % k)
+	assert_true(Outcomes.gift_heard(str(keys[0])))

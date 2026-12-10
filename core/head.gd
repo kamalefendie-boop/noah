@@ -14,6 +14,10 @@ var deaths: Array[Dictionary] = []
 ## (цепочки журнала — когда появятся). news_at_life_start — сколько было в начале жизни.
 var news: int = 0
 var news_at_life_start: int = 0
+## «В этот раз — дальше» (раздел 16; ревью наград R7): сколько раз Ной дожил в бою до нового хода или
+## увидел новую цепочку; further_at_life_start — сколько было в начале жизни.
+var further: int = 0
+var further_at_life_start: int = 0
 ## Дальше какого хода Ной доживал в каждом бою: код боя -> номер хода.
 var combat_turns: Dictionary = {}
 var stress: int = 0
@@ -30,6 +34,9 @@ var avenged: bool = false
 ## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
 ## (старое сохранение: берётся по стрессу).
 var top_stage: int = -1
+## Поступки (раздел 5, «Поступки»): первый раз каждого вида, по порядку. Без счётчика, не
+## откатывается; эпилог читает условием deed:, страница «Ной» — словами Ноя (deeds.json).
+var deeds: Array[String] = []
 ## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
 ## их можно выполнить на автомате (раздел 10, «Автопоручение»).
 var errands_done: Array[String] = []
@@ -107,6 +114,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	facts_at_life_start = 0
 	news = 0
 	news_at_life_start = 0
+	further = 0
+	further_at_life_start = 0
 	combat_turns = {}
 	deaths.clear()
 	stress = 0
@@ -116,6 +125,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	cruelty = 0
 	avenged = false
 	top_stage = -1
+	deeds.clear()
 	skill_points = 0
 	life = 1
 	current_point = first_point
@@ -153,6 +163,7 @@ func archive_arc(relief: int) -> void:
 	facts.clear()
 	facts_at_life_start = 0
 	news_at_life_start = news
+	further_at_life_start = further
 	combat_turns = {}
 	lead_order = {}
 	fragments = {}
@@ -197,9 +208,11 @@ func add_chain(ids: Array) -> bool:
 		if _starts_with(ids, known):
 			chains[i] = ids.duplicate()
 			note_new()
+			further += 1
 			return true
 	chains.append(ids.duplicate())
 	note_new()
+	further += 1
 	return true
 
 
@@ -248,6 +261,8 @@ func to_dict() -> Dictionary:
 		"facts_at_life_start": facts_at_life_start,
 		"news": news,
 		"news_at_life_start": news_at_life_start,
+		"further": further,
+		"further_at_life_start": further_at_life_start,
 		"combat_turns": combat_turns.duplicate(true),
 		"deaths": deaths_out,
 		"stress": stress,
@@ -257,6 +272,7 @@ func to_dict() -> Dictionary:
 		"cruelty": cruelty,
 		"avenged": avenged,
 		"top_stage": top_stage,
+		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
 		"life": life,
 		"current_point": current_point,
@@ -295,6 +311,8 @@ func from_dict(d: Dictionary) -> void:
 	facts_at_life_start = int(d.get("facts_at_life_start", 0))
 	news = int(d.get("news", 0))
 	news_at_life_start = int(d.get("news_at_life_start", news))
+	further = int(d.get("further", 0))
+	further_at_life_start = int(d.get("further_at_life_start", further))
 	combat_turns = {}
 	var src_ct: Dictionary = d.get("combat_turns", {})
 	for key: Variant in src_ct:
@@ -315,6 +333,7 @@ func from_dict(d: Dictionary) -> void:
 			"heavy": bool(src.get("heavy", false)),
 			"fresh": bool(src.get("fresh", true)),
 			"stale": bool(src.get("stale", false)),
+			"further": bool(src.get("further", false)),
 			"rec": int(src.get("rec", -1)),
 		})
 	stress = int(d.get("stress", 0))
@@ -334,6 +353,9 @@ func from_dict(d: Dictionary) -> void:
 	cruelty = int(d.get("cruelty", 0))
 	avenged = bool(d.get("avenged", false))
 	top_stage = int(d.get("top_stage", -1))
+	deeds.clear()
+	for k: Variant in d.get("deeds", []):
+		deeds.append(str(k))
 	skill_points = int(d.get("skill_points", 0))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
@@ -427,3 +449,10 @@ static func _plain(list: Array[String]) -> Array:
 	for e: String in list:
 		out.append(e)
 	return out
+
+
+## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»).
+func note_deed(kind: String) -> void:
+	if kind != "" and not deeds.has(kind):
+		deeds.append(kind)
+		dirty = true

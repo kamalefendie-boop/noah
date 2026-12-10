@@ -131,6 +131,24 @@ func active_entry(code: String, s: int) -> int:
 	return best
 
 
+## Куда человек пойдёт следующим по распорядку (знание в мире, раздел 8): первая запись после
+## текущей, у которой другая клетка, в пределах суток (шаг по 5 минут). Нет — (-1, -1). Только показ.
+func next_cell(code: String, s: int) -> Vector2i:
+	var list: Array = entries.get(code, [])
+	var cur: int = active_entry(code, s)
+	var here: Vector2i = target_cell(code, list[cur]) if cur >= 0 else Vector2i(-1, -1)
+	var probe: int = 5 * Clock.STEPS_PER_MINUTE
+	var t: int = s + probe
+	while t <= s + Clock.STEPS_PER_DAY:
+		var idx: int = active_entry(code, t)
+		if idx >= 0 and idx != cur and str((list[idx] as Dictionary)["zone"]) != AT_NOAH:
+			var cell: Vector2i = target_cell(code, list[idx])
+			if cell != here:
+				return cell
+		t += probe
+	return Vector2i(-1, -1)
+
+
 func target_cell(code: String, entry: Dictionary) -> Vector2i:
 	if str(entry["zone"]) == AT_NOAH:
 		return WorldState.noah_cell()  # keep — в _route_to_noah

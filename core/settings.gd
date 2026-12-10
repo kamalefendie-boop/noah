@@ -10,6 +10,9 @@ static var slow_needle: bool = false
 ## Клавиша переключателя «точный бросок» (ревью избыточности B9: Shift — только бег). Имя клавиши,
 ## как в OS.find_keycode_from_string; по умолчанию E.
 static var precise_key: String = "E"
+## Ходьба на WASD вне боя (очередь «Управление: слежка и WASD»): клик по клетке работает всегда;
+## по умолчанию выключено, переключает F6. Клавиши шлют те же команды move:x,y на соседнюю клетку.
+static var wasd: bool = false
 static var _loaded: bool = false
 
 
@@ -24,13 +27,14 @@ static func load_once() -> void:
 	if data is Dictionary:
 		slow_needle = bool((data as Dictionary).get("slow_needle", false))
 		precise_key = str((data as Dictionary).get("precise_key", "E"))
+		wasd = bool((data as Dictionary).get("wasd", false))
 
 
 static func save() -> void:
 	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key}, "\t"))
+	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key, "wasd": wasd}, "\t"))
 	f.close()
 
 
@@ -38,6 +42,11 @@ static func save() -> void:
 static func needle_speed() -> float:
 	load_once()
 	return 2.0 if slow_needle else 4.0
+
+
+static func wasd_on() -> bool:
+	load_once()
+	return wasd
 
 
 ## Клавиша точного броска (Key). Неизвестное имя — E.

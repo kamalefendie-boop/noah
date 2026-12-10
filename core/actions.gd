@@ -58,6 +58,8 @@ func load_arc(errors: Array[String]) -> void:
 		if verb != "" and not Rules.VERBS.has(verb):
 			errors.append("%s — нет такого глагола «%s»" % [where, verb])
 			continue
+		if str(ad.get("deed", "")) != "" and not ArcData.deeds().has(str(ad["deed"])):
+			errors.append("%s — deed: нет вида поступка «%s» (deeds.json)" % [where, ad["deed"]])
 		var dose: String = str(ad.get("dose", ""))
 		if dose != "" and not _dose_effects.has(dose):
 			errors.append("%s — dose: у вещи «%s» нет dose в items.json" % [where, dose])
@@ -167,6 +169,7 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		# Доза (концепт, «Навыки» → «Доза»): какую вещь сыплют; сколько — полоса игрока.
 		"dose": str(ad.get("dose", "")),
 		"hint": hints,
+		"deed": str(ad.get("deed", "")),
 	}
 
 
@@ -463,6 +466,8 @@ func _finish(id: String) -> void:
 		_pour(a, amount)
 	Rules.cause_link = outer
 	Knowledge.chain_end(link, true)
+	if str(a["deed"]) != "" and not SnapshotBuilder.building and not Development.simulating:
+		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
 
 

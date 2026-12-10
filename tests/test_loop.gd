@@ -44,7 +44,7 @@ func test_loop_does_not_leak() -> void:
 	(expected["deaths"] as Array).append({
 		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
-		"heavy": false, "fresh": false, "stale": false, "rec": 0,
+		"heavy": false, "fresh": false, "stale": false, "rec": 0, "further": false,
 	})
 	expected["stress"] = 1
 	expected["top_stage"] = 0  # смерть запомнила достигнутую стадию (ревью избыточности B6)

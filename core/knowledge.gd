@@ -44,6 +44,9 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("facts.json: %s — категории: %s" % [id, ", ".join(CATEGORIES)])
 		if fd.has("blur") and not str(fd.get("text", "")).contains(str(fd["blur"])):
 			errors.append("facts.json: %s — blur должен быть куском text" % id)
+		for key: String in ["routine_of", "word_for"]:
+			if fd.has(key) and not ArcData.npcs().has(str(fd[key])):
+				errors.append("facts.json: %s — %s: нет человека «%s»" % [id, key, fd[key]])
 		var body: String = str(fd.get("wounds_of", ""))
 		if body != "":
 			if not ArcData.npcs().has(body):
@@ -371,5 +374,25 @@ func witnessed_event(id: String) -> bool:
 		if out != "" and out != "dead":
 			continue  # ушёл из мира; спящего и мёртвого видно (свалился от травы — тоже звено)
 		if Perception.can_see("noah", code) or Rules.dist(WorldState.person_cell(code), me) <= Perception.HEAR_FRAGMENT:
+			return true
+	return false
+
+
+# --- знание в мире (раздел 8, «Знание в мире»; только показ поверх Head) -------------------
+
+## Ной выследил распорядок человека: знает факт с routine_of == кто.
+func routine_known(who: String) -> bool:
+	return _known_with("routine_of", who)
+
+
+## Ной знает «слово» (пароль, имя), которое действует на этого человека: факт с word_for == кто.
+func word_known(who: String) -> bool:
+	return _known_with("word_for", who)
+
+
+func _known_with(key: String, who: String) -> bool:
+	for f: Variant in ArcData.facts():
+		var fd: Dictionary = f
+		if str(fd.get(key, "")) == who and Head.facts.has(str(fd["id"])):
 			return true
 	return false

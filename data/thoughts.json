@@ -15,7 +15,8 @@
 		"debt": "state",
 		"guess": "hint",
 		"guess_checked": "hint",
-		"combat_goal": "hint"
+		"combat_goal": "hint",
+		"further": "hint"
 	},
 	"border": {
 		"suspicious": "Сюда мне без дела нельзя. Заметят — спросят.",

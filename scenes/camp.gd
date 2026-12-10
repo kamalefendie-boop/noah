@@ -190,9 +190,9 @@ func _process(delta: float) -> void:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	Clock.paused = _hud.wants_pause()
-	# Автопоручение идёт на x5, ожидание — на x20 (раздел 10); кончилось — обратно, если
-	# скорость ставило оно.
-	var auto_rate: int = 20 if WorldState.wait_until >= 0 else (5 if WorldState.auto_errand or Replay.active else 0)
+	# Автопоручение идёт на x5 (раздел 10); кончилось — обратно, если скорость ставило оно.
+	# Ожидание — без отрисовки (_skip_wait).
+	var auto_rate: int = 5 if WorldState.auto_errand or Replay.active else 0
 	if auto_rate > 0 and Clock.speed != auto_rate:
 		Clock.speed = auto_rate
 		_auto_speed = true
@@ -213,6 +213,8 @@ func _process(delta: float) -> void:
 			_subtitle.text = ""
 	_update_thoughts(delta)
 	_rewind()
+	_skip_wait()
+	_update_wasd()
 	if _replay_was and not Replay.active:
 		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
 	_replay_was = Replay.active
@@ -241,6 +243,66 @@ func _rewind() -> void:
 		_on_ticked()
 		if Replay.active:
 			_show_toast("Повтор боя: ход за ходом на ускорении. Клик или клавиша — дальше сам")
+
+
+## Ходьба на WASD (Settings.wasd, F6): вне боя и окон, пока клавиша зажата, — команда move на
+## соседнюю клетку по направлению относительно камеры (W — вверх по экрану). Новая команда — когда
+## Ной вошёл в переход на последнюю клетку пути, чтобы шаг шёл без остановки. Shift — бег.
+func _update_wasd() -> void:
+	if not Settings.wasd_on() or not WorldState.combat.is_empty() or _hud.is_modal() or Dialogues.is_open() \
+			or Replay.active or World.skipping or not World.queue.is_empty() or WorldState.path.size() > 1:
+		return
+	var fw: float = (1.0 if Input.is_physical_key_pressed(KEY_W) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_S) else 0.0)
+	var rt: float = (1.0 if Input.is_physical_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_A) else 0.0)
+	if fw == 0.0 and rt == 0.0:
+		return
+	var step: Vector2i = wasd_step(_camera.global_transform.basis, fw, rt)
+	var base: Vector2i = WorldState.path[0] if WorldState.path.size() == 1 else WorldState.noah_cell()
+	var target: Vector2i = base + step
+	if not World.is_walkable(target):
+		return
+	var run: bool = Input.is_key_pressed(KEY_SHIFT)
+	_submit("move:%d,%d%s" % [target.x, target.y, ",run" if run else ""])
+
+
+## Направление WASD в клетку: вперёд — от камеры по земле, вправо — вправо по экрану; угол
+## округляется до одного из 8 направлений сетки.
+static func wasd_step(basis: Basis, fw: float, rt: float) -> Vector2i:
+	var forward: Vector3 = Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
+	var right: Vector3 = Vector3(basis.x.x, 0.0, basis.x.z).normalized()
+	var v: Vector3 = forward * fw + right * rt
+	var a: float = snappedf(atan2(v.z, v.x), PI / 4.0)
+	return Vector2i(roundi(cos(a)), roundi(sin(a)))
+
+
+## Сколько миллисекунд кадра отдавать ожиданию.
+const SKIP_MS: int = 30
+
+
+## «Подождать» где угодно — без отрисовки: пока стоит WorldState.wait_until, мир шагает молча
+## (World.skipping), сколько успеет за кадр; остановило что-то (шум, новое в подслушанном, заметили,
+## бой) или дождался — сохранение и вид заново. Время мира то же, что и при показе.
+func _skip_wait() -> void:
+	var on: bool = WorldState.wait_until >= 0 and WorldState.combat.is_empty() and not Replay.active \
+			and WorldState.catch_offer.is_empty()
+	if on:
+		if not World.skipping:
+			World.skipping = true
+			_show_toast("Ной ждёт…")
+		Clock.paused = true
+		var t0: int = Time.get_ticks_msec()
+		while WorldState.wait_until >= 0 and WorldState.combat.is_empty() \
+				and WorldState.catch_offer.is_empty() and Time.get_ticks_msec() - t0 < SKIP_MS:
+			World.step()
+		if WorldState.wait_until >= 0 and WorldState.combat.is_empty() and WorldState.catch_offer.is_empty():
+			return
+	if not World.skipping:
+		return
+	World.skipping = false
+	if LoopManager.booted:
+		LoopManager.save()
+	_rebuild_view()
+	_on_ticked()
 
 
 ## Пока показывается ход остальных, Ной ждёт: клики и пробел в бою не принимаются.
@@ -457,6 +519,8 @@ func _on_world_restored(info: Dictionary) -> void:
 				thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
 			if Body.warn_before_night():
 				thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
+			if not Head.deaths.is_empty() and bool(Head.deaths[-1].get("further", false)):
+				thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
 			Thoughts.after_return(thoughts)
 			_last_access = Perception.access_at(WorldState.noah_cell())
 		"new_game":
@@ -664,6 +728,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F7:
 				if Hud.debug:
 					Clock.speed = 5 if Clock.speed == 1 else 1
+			KEY_F6:
+				# Настройка «ходьба на WASD» (клик по клетке работает всегда).
+				Settings.load_once()
+				Settings.wasd = not Settings.wasd
+				Settings.save()
+				_show_toast("Ходьба на WASD: " + ("вкл" if Settings.wasd else "выкл"))
 			KEY_F8:
 				# Настройка «медленная стрелка» (мини-игра броска и хватки вдвое медленнее).
 				Settings.load_once()

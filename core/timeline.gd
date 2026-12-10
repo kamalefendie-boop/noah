@@ -24,7 +24,7 @@ var _depth: int = 0
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text", "crisis"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -45,6 +45,8 @@ func load_arc(errors: Array[String]) -> void:
 		if id.is_empty():
 			errors.append("events.json: событие без id")
 			continue
+		if str(e.get("deed", "")) != "" and not ArcData.deeds().has(str(e["deed"])):
+			errors.append("%s — deed: нет вида поступка «%s» (deeds.json)" % [where, e["deed"]])
 		if events.has(id):
 			errors.append("%s — id повторяется" % where)
 			continue
@@ -113,6 +115,8 @@ func load_arc(errors: Array[String]) -> void:
 			# Текст звена цепочки в журнале (раздел 11); пусто — событие в цепочку не пишется.
 			"chain_text": str(e.get("chain_text", "")),
 			"rescue": bool(e.get("rescue", false)),
+			# Вид поступка Ноя (deeds.json), если главная ветка случилась (раздел 5, «Поступки»).
+			"deed": str(e.get("deed", "")),
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
@@ -207,6 +211,8 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
 	if main and bool(e.get("rescue", false)):
 		Development.relieve("event:" + id, "rescue")
+	if main and str(e.get("deed", "")) != "" and not SnapshotBuilder.building and not Development.simulating:
+		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer
 	_depth -= 1
 	if main and not (e["lines"] as Array).is_empty():

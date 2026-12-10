@@ -20,8 +20,16 @@ var _epilogue: Array[Dictionary] = []
 var _carry: Array[String] = []
 
 
+## Реплики разговоров, слышанные в любом прохождении (память дара, «heard»): ключ «диалог:узел:номер».
+## Кэш файла, читается один раз.
+var _heard: Dictionary = {}
+var _heard_loaded: bool = false
+
+
 func reset(test_gift_path: String) -> void:
 	gift_path = test_gift_path
+	_heard = {}
+	_heard_loaded = false
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -164,6 +172,32 @@ func gift_entries() -> Array[String]:
 func note_new_playthrough() -> void:
 	var d: Dictionary = read_gift()
 	d["playthroughs"] = int(d.get("playthroughs", 0)) + 1
+	SaveFile.write(gift_path, d)
+
+
+## Память дара помнит реплики: слышанное в прошлых прохождениях в окне разговора серое и после
+## новой игры (только показ; мир и Head.heard не трогает).
+func gift_heard(key: String) -> bool:
+	if not _heard_loaded:
+		_heard_loaded = true
+		for k: Variant in read_gift().get("heard", []):
+			_heard[str(k)] = true
+	return _heard.has(key)
+
+
+func note_heard(keys: Array[String]) -> void:
+	gift_heard("")  # загрузить кэш
+	var added: bool = false
+	for k: String in keys:
+		if not _heard.has(k):
+			_heard[k] = true
+			added = true
+	if not added:
+		return
+	var d: Dictionary = read_gift()
+	var list: Array = _heard.keys()
+	list.sort()
+	d["heard"] = list
 	SaveFile.write(gift_path, d)
 
 

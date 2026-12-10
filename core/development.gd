@@ -180,6 +180,17 @@ func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	return got
 
 
+## Где в этой арке впервые было облегчение этого вида (порядок Head.relieved), -1 — не было.
+## Для эпилога: relief:closeness,revenge — «грелся у людей — и зарезал».
+func relief_index(kind: String) -> int:
+	var prefix: String = {"important_fact": "fact:", "rescue": "event:", "closeness": "closeness:",
+			"spite": "spite:", "revenge": "revenge"}.get(kind, "")
+	for i: int in range(Head.relieved.size()):
+		if prefix != "" and Head.relieved[i].begins_with(prefix):
+			return i
+	return -1
+
+
 ## Мысль Ноя на кнопке облегчения (ревью наград R2, R6; ревью избыточности B6; только показ):
 ## близость и пакость — «Мне это нужно» (need); с этим человеком уже было или после большой мести —
 ## «Уже не греет» (spent); близость со шрамом «Онемевший» — «Уже не так греет» (numb); большая

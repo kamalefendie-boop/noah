@@ -545,6 +545,12 @@ func _refresh_noah_page() -> void:
 		dl.tooltip_text = ", ".join(notes)
 		dl.mouse_filter = Control.MOUSE_FILTER_PASS
 		line.add_child(dl)
+		# «В этот раз — дальше» (раздел 16): рукой Ноя — в той жизни дожил в бою до нового хода или
+		# увидел новую цепочку.
+		if bool(d.get("further", false)):
+			var fl: Label = _serif("«%s»" % further_mark(), 15, Color(0.85, 0.66, 0.42), 220.0)
+			fl.add_theme_font_override("font", _italic_font())
+			line.add_child(fl)
 		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
 		# В демо выбор скрыт (ревью избыточности B10): только последняя жизнь — клавиша R.
 		var rec: int = int(d.get("rec", -1))
@@ -569,6 +575,11 @@ func _refresh_noah_page() -> void:
 					replay_fight.emit(rec))
 				line.add_child(fb)
 		_noah_box.add_child(line)
+	# Что Ной сделал (раздел 16): первый раз каждого вида поступка, словами Ноя (deeds.json).
+	if not Head.deeds.is_empty():
+		_noah_box.add_child(_serif("Что Ной сделал", 16, Color(0.6, 0.55, 0.45), 300.0))
+		for k: String in Head.deeds:
+			_noah_box.add_child(_serif(str(ArcData.deeds().get(k, k)), 16, Color(0.78, 0.74, 0.66), 680.0))
 
 
 ## Выбор старой жизни для «Повторить путь» в списке смертей. В демо выключен (ревью избыточности
@@ -1248,6 +1259,19 @@ func _build_arc_end() -> void:
 	_arc_end_box.add_theme_constant_override("separation", 12)
 	center.add_child(_arc_end_box)
 	arc_end_panel.visible = false
+
+
+## Надпись «В этот раз — дальше» (stress.json → further_mark).
+static func further_mark() -> String:
+	return str(ArcData.stress_data().get("further_mark", "В этот раз — дальше"))
+
+
+## Наклонный вариант шрифта с засечками («рукой Ноя»).
+func _italic_font() -> Font:
+	var f: FontVariation = FontVariation.new()
+	f.base_font = _dialogue_font
+	f.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.22, 1.0), Vector2.ZERO)
+	return f
 
 
 ## Жирный вариант шрифта с засечками (тяжёлая смерть в списке).

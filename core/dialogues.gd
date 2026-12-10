@@ -319,12 +319,18 @@ func _show() -> void:
 	var node: Dictionary = current_node()
 	var lines: Array = node.get("lines", [])
 	fresh_keys = {}
+	var new_keys: Array[String] = []
 	for i: int in range(lines.size()):
 		var key: String = "%s:%s:%d" % [d["id"], d["node"], i]
 		if not Head.heard.has(key):
-			fresh_keys[key] = true
 			Head.heard[key] = true
 			Head.dirty = true
+			# Слышал в прошлом прохождении — тоже серая (память дара помнит реплики).
+			if not Outcomes.gift_heard(key):
+				fresh_keys[key] = true
+				new_keys.append(key)
+	if not new_keys.is_empty() and not SnapshotBuilder.building and not Development.simulating:
+		Outcomes.note_heard(new_keys)
 	node_shown.emit(str(d["id"]), str(d["node"]))
 
 

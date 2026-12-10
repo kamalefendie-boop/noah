@@ -77,6 +77,7 @@ func _process(delta: float) -> void:
 	_update_dark()
 	_update_threats()
 	_update_cones()
+	_update_routine()
 
 
 # --- конусы людей, когда Ной крадётся (раздел 9, «Зрение») ---------------------
@@ -203,6 +204,49 @@ func _update_threats() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = cell_center(cell) + Vector3(0, 0.03, 0)
 		_threat_root.add_child(mi)
+
+
+var _routine_root: Node3D
+var _routine_key: String = ""
+
+
+## Знание в мире (раздел 8): при наведении на видимого человека, чей распорядок Ной выследил
+## (факт с routine_of), — пунктир от него к его следующей точке распорядка. Только показ.
+func _update_routine() -> void:
+	if _routine_root == null:
+		_routine_root = Node3D.new()
+		add_child(_routine_root)
+	var who: String = ""
+	if WorldState.combat.is_empty():
+		for code: Variant in _people:
+			var npc: Dictionary = WorldState.npcs.get(code, {})
+			if not npc.is_empty() and Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell \
+					and (_people[code]["node"] as Node3D).visible and Knowledge.routine_known(str(code)):
+				who = str(code)
+	var key: String = "" if who == "" else "%s:%d" % [who, WorldState.step / Clock.STEPS_PER_MINUTE]
+	if key == _routine_key:
+		return
+	_routine_key = key
+	for ch: Node in _routine_root.get_children():
+		ch.queue_free()
+	if who == "":
+		return
+	var from: Vector2i = WorldState.person_cell(who)
+	var to: Vector2i = Schedules.next_cell(who, WorldState.step)
+	if to.x < 0 or to == from:
+		return
+	var n: int = maxi(absi(to.x - from.x), absi(to.y - from.y))
+	for i: int in range(1, n + 1, 2):
+		var t: float = float(i) / float(n)
+		var p: Vector3 = cell_center(from).lerp(cell_center(to), t)
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(0.35, 0.02, 0.35)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = box
+		mi.material_override = _mat(Color(0.9, 0.82, 0.55, 0.7), true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = p + Vector3(0, 0.04, 0)
+		_routine_root.add_child(mi)
 
 
 ## Пересобрать то, что меняется по шагам: вещи на земле, ножи, бойцы, предметы.
@@ -684,6 +728,9 @@ func _update_people() -> void:
 			marks.append("насторожен")
 		if str(npc["activity"]) == "sleep":
 			marks.append("спит")
+		# Знание в мире (раздел 8): известное «слово» действует на этого человека — значок.
+		if Knowledge.word_known(str(code)):
+			marks.append("✦")
 		# Долг виден только при наведении (значка над головой нет).
 		var debt: String = Catches.debt_mark(str(code))
 		if debt != "" and (Hud.debug or Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell):

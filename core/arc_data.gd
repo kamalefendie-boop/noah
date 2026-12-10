@@ -6,7 +6,7 @@ extends RefCounted
 
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
-const OPTIONAL: Array[String] = ["variants.json", "outcomes.json"]
+const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -391,6 +391,11 @@ static func objects() -> Array:
 
 static func actions() -> Array:
 	return _clean("actions.json").get("actions", [])
+
+
+## Виды поступков арки: код -> как Ной их называет (deeds.json; раздел 5, «Поступки»).
+static func deeds() -> Dictionary:
+	return _clean("deeds.json").get("deeds", {})
 
 
 static func errands_data() -> Dictionary:

@@ -19,6 +19,14 @@ var queue: Array[String] = []
 var grid: AStarGrid2D = AStarGrid2D.new()
 ## Ошибки в данных арки, найденные при загрузке. Пусто — данные в порядке.
 var data_errors: Array[String] = []
+## Шаги без показа (только интерфейс, не мир): «Подождать» — камп прогоняет мир, сколько успеет за
+## кадр, без ticked и без сохранения на каждом шаге; сохранение — когда ожидание кончилось.
+var skipping: bool = false
+
+
+## Сейчас шаги не показываются: «Подождать» или перемотка повтора к бою.
+func silent() -> bool:
+	return skipping or Replay.rewinding()
 
 
 func _ready() -> void:
@@ -231,12 +239,12 @@ func _poison(s: int) -> void:
 func _after_step() -> void:
 	if LoopManager.has_pending_death():
 		LoopManager.resolve_death()
-	elif LoopManager.booted and not Replay.rewinding() and (Head.dirty or LoopManager.save_requested
+	elif LoopManager.booted and not silent() and (Head.dirty or LoopManager.save_requested
 			or (WorldState.step % AUTOSAVE_EVERY_STEPS == 0 and WorldState.step != LoopManager.last_autosave_step)):
 		LoopManager.last_autosave_step = WorldState.step
 		LoopManager.save()
 	# Пассивный прогон, расчёт срыва и перемотка повтора к бою интерфейсу не показываются.
-	if not SnapshotBuilder.building and not Development.simulating and not Replay.rewinding():
+	if not SnapshotBuilder.building and not Development.simulating and not silent():
 		ticked.emit()
 
 

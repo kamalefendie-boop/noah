@@ -143,11 +143,13 @@ func resolve_death() -> void:
 		"heavy": heavy,
 		"fresh": fresh,
 		"stale": stale,
+		"further": Head.further > Head.further_at_life_start,
 		"rec": recs.size() - 1,
 	})
 	Head.current_point = to_point
 	Head.facts_at_life_start = Head.facts.size()
 	Head.news_at_life_start = Head.news
+	Head.further_at_life_start = Head.further
 
 	# Мир — снимок точки возврата. Очередь ввода сбрасывается.
 	WorldState.restore(Snapshots.for_point(to_point))
