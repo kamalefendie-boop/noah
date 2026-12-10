@@ -107,6 +107,7 @@ var _auto_speed: bool = false
 var _edge_mark: Control
 var _replay_hint: Label
 var _eye: VisEye
+var _edge_people: EdgeMarks
 
 
 ## Глазок видимости у портрета (скрытность): 2 — светло, 1 — полумрак, 0 — темно, -1 — замер или
@@ -223,6 +224,7 @@ func _process(delta: float) -> void:
 	_replay_was = Replay.active
 	_update_player_view()
 	_update_look()
+	_update_edge_people()
 
 
 ## Сколько миллисекунд кадра отдавать перемотке повтора к бою.
@@ -276,6 +278,43 @@ static func wasd_step(basis: Basis, fw: float, rt: float) -> Vector2i:
 	var v: Vector3 = forward * fw + right * rt
 	var a: float = snappedf(atan2(v.z, v.x), PI / 4.0)
 	return Vector2i(roundi(cos(a)), roundi(sin(a)))
+
+
+## Поля метки у края: сверху и с боков, снизу — над нижней полоской.
+const EDGE_MARGIN: float = 26.0
+const EDGE_BOTTOM: float = 110.0
+
+
+func _update_edge_people() -> void:
+	if _view == null or _hud.is_modal() or Dialogues.is_open():
+		_edge_people.marks = []
+		_edge_people.queue_redraw()
+		return
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var rect: Rect2 = Rect2(Vector2(EDGE_MARGIN, EDGE_MARGIN), size - Vector2(EDGE_MARGIN * 2.0, EDGE_MARGIN + EDGE_BOTTOM))
+	_edge_people.marks = _view.offscreen_marks(_camera, rect)
+	_edge_people.queue_redraw()
+
+
+## Метки у края экрана: треугольник наружу, к человеку за кадром; над ним «!» или «?».
+class EdgeMarks:
+	extends Control
+	var marks: Array[Dictionary] = []
+
+	func _draw() -> void:
+		var font: Font = ThemeDB.fallback_font
+		for m: Dictionary in marks:
+			var p: Vector2 = m["pos"]
+			var d: Vector2 = m["dir"]
+			var side: Vector2 = Vector2(-d.y, d.x)
+			var col: Color = Color(0.85, 0.35, 0.3, 0.9) if bool(m["enemy"]) else Color(0.92, 0.88, 0.78, 0.85)
+			var tip: Vector2 = p + d * 9.0
+			draw_colored_polygon(PackedVector2Array([tip, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
+			var mark: String = str(m["mark"])
+			if mark != "":
+				var mc: Color = Color(1.0, 0.45, 0.35) if mark == "!" else Color(1.0, 0.85, 0.4)
+				draw_string_outline(font, p - d * 20.0 + Vector2(-5, 7), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.8))
+				draw_string(font, p - d * 20.0 + Vector2(-5, 7), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, mc)
 
 
 ## Сколько миллисекунд кадра отдавать ожиданию.
@@ -412,6 +451,11 @@ func _setup_labels() -> void:
 	_edge_mark = Hud.edge_mark(0)
 	_edge_mark.visible = false
 	_noah_face.add_child(_edge_mark)
+	# Кто виден Ною, но за краем кадра, — метка у края экрана (камера ближе, взгляд длиннее кадра).
+	_edge_people = EdgeMarks.new()
+	_edge_people.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_edge_people.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_edge_people)
 	# Глазок: видно ли Ноя там, где он стоит (свет клетки; замер или в укрытии — глаз закрыт).
 	_eye = VisEye.new()
 	_eye.anchor_top = 1.0

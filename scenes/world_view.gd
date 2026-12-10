@@ -249,6 +249,40 @@ func _update_routine() -> void:
 		_routine_root.add_child(mi)
 
 
+## Кто виден Ною, но за краем кадра (камера ближе — дневной взгляд в 9 клеток длиннее экрана):
+## [{pos, dir, mark, enemy}] — точка на краю области rect (экранные пиксели), куда приколоть метку,
+## направление от центра наружу, «!» — заметил Ноя или насторожен, «?» — приглядывается.
+## Только показ: читает видимость узлов и состояния людей.
+func offscreen_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var center: Vector2 = rect.get_center()
+	var all: Array[Array] = []
+	for code: Variant in _people:
+		all.append([str(code), _people[code]["node"], false])
+	for uid: Variant in _units:
+		all.append([str(uid), _units[uid]["node"], true])
+	for e: Array in all:
+		var node: Node3D = e[1]
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		var p: Vector2 = camera.unproject_position(node.global_position + Vector3(0, 1.6, 0))
+		if rect.has_point(p):
+			continue
+		var code: String = e[0]
+		var mark: String = ""
+		if bool(e[2]):
+			mark = "!"
+		elif WorldState.npcs.has(code):
+			var nm: String = Perception.notice_mark(code) if WorldState.combat.is_empty() else ""
+			var st: Dictionary = (WorldState.npcs[code] as Dictionary)["states"]
+			mark = "!" if nm == "!" or int(st.get("alert", 0)) > 0 else ("?" if nm == "?" else "")
+			if str(WorldState.npcs[code]["out"]) == "dead":
+				continue
+		var at: Vector2 = Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
+		out.append({"pos": at, "dir": (p - center).normalized(), "mark": mark, "enemy": bool(e[2])})
+	return out
+
+
 ## Пересобрать то, что меняется по шагам: вещи на земле, ножи, бойцы, предметы.
 func refresh() -> void:
 	for c: Node in _loose.get_children():
