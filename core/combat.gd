@@ -124,6 +124,8 @@ func load_arc(errors: Array[String]) -> void:
 		if eff != "" and not ITEM_EFFECTS.has(eff):
 			errors.append("items.json: %s — combat бывает %s" % [it, ", ".join(ITEM_EFFECTS)])
 	for n: Variant in ArcData.npcs():
+		if n != "_note" and not ["weak", "strong"].has(str((ArcData.npcs()[n] as Dictionary).get("fear", "weak"))):
+			errors.append("npcs.json: %s — fear бывает weak или strong" % n)
 		for t: Variant in (ArcData.npcs()[n] as Dictionary).get("traits", []):
 			if not TRAITS.has(str(t)):
 				errors.append("npcs.json: %s — неизвестная черта «%s»" % [n, t])

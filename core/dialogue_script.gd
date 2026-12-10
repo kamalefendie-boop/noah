@@ -11,13 +11,15 @@ extends RefCounted
 ##   Йон: Реплика.         — реплика (имя — как в npcs.json, «Ной» — сам Ной); [if check("…") /] — условие;
 ##                           [#mood=angry] — с каким лицом сказано (портрет calm / wary / angry / afraid / …)
 ##   - Ответ [if check("…") /] [#fact, #risky, #uses=факт, #lie=кто|кто] [ID:код] => cue
+##     Рычаг #fear (страх, с поздних стадий стресса): слабый идёт в cue, сильный злится —
+##     #angry=узел (без него разговор кончается).
 ##       do apply("…")     — последствие ответа (с отступом под ответом)
 ##       => cue            — куда дальше (или => END)
 ##   do apply("…")         — последствие при входе в узел
 ##   => cue                — узел без ответов: «дальше» сюда
 ## В условии — только check("…"), можно через and и с not; в do — только apply("…").
 
-const LEVERS: Array[String] = ["fact", "lie", "favor", "leverage"]
+const LEVERS: Array[String] = ["fact", "lie", "favor", "leverage", "fear"]
 
 
 ## Разобрать текст файла. Ошибки — в errors с именем файла и номером строки.
@@ -123,7 +125,7 @@ static func _response(body: String, where: String, errors: Array[String]) -> Dic
 		next = _target(body.substr(arrow + 3))
 		body = body.substr(0, arrow)
 	var opt: Dictionary = {"id": "", "text": "", "type": "", "if": _condition(body, where, errors), "do": [],
-			"next": next, "uses": "", "lie_sources": [], "risky": false}
+			"next": next, "uses": "", "lie_sources": [], "risky": false, "angry": ""}
 	var idm: RegExMatch = RegEx.create_from_string("\\[ID:([^\\]]+)\\]").search(body)
 	if idm == null:
 		errors.append("%s — у ответа нет [ID:…]: он нужен для записи выбора" % where)
@@ -140,6 +142,8 @@ static func _response(body: String, where: String, errors: Array[String]) -> Dic
 				opt["uses"] = t.substr(5)
 			elif t.begins_with("lie="):
 				opt["lie_sources"] = Array(t.substr(4).split("|", false))
+			elif t.begins_with("angry="):
+				opt["angry"] = _target(t.substr(6))
 			elif t != "":
 				errors.append("%s — непонятный тег «#%s»" % [where, t])
 	opt["text"] = _clean(body)

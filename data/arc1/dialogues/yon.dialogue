@@ -10,6 +10,7 @@ using World
 - Ночью на лагерь нападут. Я знаю. [#risky] [ID:yon_warn]
 	do apply("set:camp_warned")
 	=> warned
+- Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:yon_fear] => afraid
 - Иду, иду. [ID:yon_bye] => END
 
 ~ sivy
@@ -25,4 +26,10 @@ using World
 ~ warned
 Йон: Нападут, говоришь… [#mood=wary]
 Йон: Ладно. Скажу Хорсту. Но если врёшь — шкуру спущу.
+=> END
+
+~ afraid
+Йон: Типун тебе… [#mood=afraid]
+Йон: Ладно, ладно. Бочка с вином у меня на кухне, бери что хочешь, только не смотри так.
+do apply("learn:barrel_in_kitchen")
 => END

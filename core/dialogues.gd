@@ -3,6 +3,10 @@ extends Node
 ## (формат Dialogue Manager 4, читает DialogueScript) на том же языке условий и последствий. Разговор идёт между шагами мира: время стоит,
 ## каждый выбор — команда say:<id ответа>, положение в разговоре — часть WorldState.
 ##
+## Рычаг «страх» (аура смерти, раздел 16): виден со стадии стресса из stress.json → fear_from.
+## Слабый (npcs.json → fear: weak, по умолчанию) говорит то, что иначе не сказал бы, сильный
+## (fear: strong) злится. Каждое использование растит witchcraft.
+##
 ## Узел «Откуда знаешь?» общий: если ответ ссылается на факт (uses), которого Ной в этой
 ## жизни не узнавал, собеседник спрашивает, откуда он знает. Соврать с источником —
 ## ложь может вскрыться; промолчать — растёт witchcraft. Броски и «убеждение» не используются.
@@ -32,6 +36,9 @@ var fresh_keys: Dictionary = {}
 func load_arc(errors: Array[String]) -> void:
 	dialogues = {}
 	option_index = {}
+	var from: String = str(ArcData.stress_data().get("fear_from", "nightmares"))
+	if not (Rules.ctx()["stages"] as Dictionary).has(from):
+		errors.append("stress.json — fear_from: нет стадии «%s»" % from)
 	var dir: DirAccess = DirAccess.open(dir_path())
 	if dir == null:
 		return
@@ -74,6 +81,9 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 				next = str(nd.get("next", "")) if str(nd.get("next", "")) != "" else "end"
 			if next != "end" and not src_nodes.has(next):
 				errors.append("%s — нет узла «%s»" % [at, next])
+			var angry: String = str(od.get("angry", ""))
+			if angry != "" and angry != "end" and not src_nodes.has(angry):
+				errors.append("%s — #angry: нет узла «%s»" % [at, angry])
 			var uses: String = str(od.get("uses", ""))
 			if uses != "" and not (Rules.ctx()["facts"] as Dictionary).has(uses):
 				errors.append("%s — #uses: нет факта «%s»" % [at, uses])
@@ -88,6 +98,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 				"if": Rules.compile_conditions(od.get("if", []), "%s [%s]" % [at, oid], errors),
 				"do": Rules.compile_effects(od.get("do", []), "%s [%s]" % [at, oid], errors),
 				"next": next, "uses": uses, "lie_sources": lie_sources, "risky": bool(od.get("risky", false)),
+				"angry": angry,
 			})
 		var lines: Array = []
 		for l: Variant in nd.get("lines", []):
@@ -172,9 +183,21 @@ func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for o: Variant in current_node().get("options", []):
 		var od: Dictionary = o
-		if Rules.check(od["if"]):
+		if Rules.check(od["if"]) and _lever_open(od):
 			out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"]})
 	return out
+
+
+## Страх виден только с поздних стадий стресса.
+func _lever_open(od: Dictionary) -> bool:
+	if str(od.get("type", "")) != "fear":
+		return true
+	return Development.stage_index() >= fear_stage()
+
+
+func fear_stage() -> int:
+	var from: String = str(ArcData.stress_data().get("fear_from", "nightmares"))
+	return int((Rules.ctx()["stages"] as Dictionary).get(from, 99))
 
 
 func _say(oid: String) -> void:
@@ -182,7 +205,7 @@ func _say(oid: String) -> void:
 		return
 	var chosen: Dictionary = {}
 	for o: Variant in current_node().get("options", []):
-		if (o as Dictionary)["id"] == oid and Rules.check((o as Dictionary)["if"]):
+		if (o as Dictionary)["id"] == oid and Rules.check((o as Dictionary)["if"]) and _lever_open(o):
 			chosen = o
 	if chosen.is_empty():
 		return
@@ -206,10 +229,18 @@ func _take(chosen: Dictionary) -> void:
 	said.emit(str(WorldState.dialogue["id"]), str(chosen["id"]))
 	Rules.apply(chosen["do"])
 	var d: Dictionary = WorldState.dialogue
-	if str(chosen["next"]) == "end" or not is_open():
+	var next: String = str(chosen["next"])
+	if str(chosen.get("type", "")) == "fear":
+		# Страх: колдовство заметнее; сильный злится и идёт в свой узел.
+		WorldState.set_counter("witchcraft", WorldState.counter("witchcraft") + 1)
+		var who: String = str(dialogues[d["id"]]["who"])
+		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
+			WorldState.set_npc_state(who, "mood", "angry")
+			next = str(chosen.get("angry", "")) if str(chosen.get("angry", "")) != "" else "end"
+	if next == "end" or not is_open():
 		_close()
 		return
-	d["node"] = chosen["next"]
+	d["node"] = next
 	_enter()
 
 

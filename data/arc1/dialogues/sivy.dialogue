@@ -11,6 +11,7 @@ using World
 	do apply("state:sivy.drunk+1")
 	=> END
 - Хорст сегодня злой. Говорят, из-за вас. [if check("fact:horst_temper") /] [#leverage, #risky, #uses=horst_temper, #lie=laska|agnes] [ID:sivy_horst] => angry
+- Я видел, как ты умрёшь. [#fear, #risky, #angry=angry] [ID:sivy_fear] => END
 - Ничего. Ухожу. [ID:sivy_bye] => END
 
 ~ angry

@@ -562,7 +562,7 @@ func _on_link() -> void:
 
 # --- разговор -------------------------------------------------------------
 
-const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "РЫЧАГ"}
+const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "РЫЧАГ", "fear": "СТРАХ"}
 const COLOR_NPC: String = "#d9b779"
 const COLOR_NOAH: String = "#9fb4c7"
 const COLOR_HEARD: String = "#7d7a74"
