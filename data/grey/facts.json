@@ -1,0 +1,288 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important: true — важный факт: впервые узнанный, снимает немного стресса (раз за арку, stress.json → relief). wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка). Знание в мире (раздел 8): routine_of — чей распорядок выслежен этим фактом (при наведении на человека — пунктир к его следующей точке); word_for — на кого действует это «слово» (пароль, имя): у него значок «✦». Только показ.",
+	"facts": [
+		{
+			"id": "saw_yon_cook",
+			"text": "Йон сыплет травы в котёл так, что никто не учует вкуса.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_yon_spices",
+					"at": "d1 06:45",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "saw_hilda_stitch",
+			"text": "Хильда шьёт раны, как сапожник кожу, и знает, сколько травы дать.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:hilda_stitches",
+					"at": "d1 11:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "agnes_washes",
+			"text": "По утрам Агнес стирает у брода, у самых камышей.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "see:agnes_at_ford_d1",
+					"at": "d1 08:00",
+					"passive": false
+				}
+			],
+			"routine_of": "agnes"
+		},
+		{
+			"id": "agnes_stash",
+			"text": "Агнес что-то прячет в камышах у брода. Узелок.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:agnes_tends_stash_d1",
+					"at": "d1 08:40",
+					"passive": false
+				},
+				{
+					"id": "do:search_reeds",
+					"at": "d1 06:30",
+					"passive": false
+				}
+			],
+			"important": true,
+			"blur": "Узелок"
+		},
+		{
+			"id": "hilda_missing_herb",
+			"text": "У Хильды пропадает сонная трава — щепоть за щепотью, каждый день.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_hilda_mutters",
+					"at": "d1 10:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "bundle_is_sleep_herb",
+			"text": "В узелке Агнес — сонная трава. Хватит, чтобы усыпить целую бочку.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "do:sniff_bundle",
+					"at": "d1 06:30",
+					"passive": false
+				},
+				{
+					"id": "say:g_agnes_why",
+					"at": "d1 06:30",
+					"passive": false
+				}
+			],
+			"important": true
+		},
+		{
+			"id": "agnes_father",
+			"text": "Отца Агнес повесил Сивый. А обуви ей не даёт — чтобы не убежала.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_veronika_mocks",
+					"at": "d1 10:50",
+					"passive": false
+				},
+				{
+					"id": "say:g_yon_agnes",
+					"at": "d1 06:30",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "goblin_eyes",
+			"text": "В сумерках из леса на лагерь смотрят. Глаза низко, как у детей. Не дети.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:goblin_eyes_d1",
+					"at": "d1 20:40",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "goblins_wait_sleep",
+			"text": "Гоблины не полезут, пока дозор ходит с огнём. Ждут, когда лагерь уснёт.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_shchuka_warns",
+					"at": "d2 13:00",
+					"passive": false
+				},
+				{
+					"id": "say:g_shchuka_forest",
+					"at": "d1 06:30",
+					"passive": false
+				}
+			],
+			"important": true
+		},
+		{
+			"id": "shchuka_warned_horst",
+			"text": "Щука говорил Хорсту про гоблинов. Хорст отмахнулся: послезавтра уходим.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_horst_dismisses",
+					"at": "d2 13:00",
+					"passive": false
+				},
+				{
+					"id": "say:g_shchuka_forest",
+					"at": "d1 06:30",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "shchuka_nights",
+			"text": "По ночам Щука уходит к опушке и сидит там до утра.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "see:shchuka_leaves_d1",
+					"at": "d1 22:05",
+					"passive": false
+				}
+			],
+			"routine_of": "shchuka"
+		},
+		{
+			"id": "laska_coins",
+			"text": "Ночью Ласка прячет монеты за поленницей.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:laska_hides_d1",
+					"at": "d1 22:50",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "yon_teeth",
+			"text": "Йон копит золотые зубы мертвецов в жестянке под котлом.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_matilda_teeth",
+					"at": "d1 17:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "sivy_hates_shchuka",
+			"text": "Сивый и Щука друг друга ненавидят. Хорст держит обоих.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_yon_gossip",
+					"at": "d1 19:30",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "march_at_dawn",
+			"text": "Хорст сказал: послезавтра на рассвете снимаемся с лагеря.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_horst_march",
+					"at": "d1 20:00",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "feast_tomorrow",
+			"text": "Во вторую ночь Хорст выкатит трофейную бочку — пир для всего отряда.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_yon_feast",
+					"at": "d1 20:00",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "watch_gets_wine",
+			"text": "В ночь пира Йон посылает дозорным кувшин из трофейной бочки.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:g_yon_jug",
+					"at": "d2 23:00",
+					"passive": true
+				}
+			]
+		},
+		{
+			"id": "agnes_spiked_barrel",
+			"text": "Агнес высыпала свой узелок в трофейную бочку.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:agnes_spikes_seen",
+					"at": "d2 22:45",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "camp_dead_asleep",
+			"text": "В ночь пира лагерь уснул мёртвым сном. Даже дозор.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:camp_sleep_seen",
+					"at": "d3 00:45",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "agnes_fled_ford",
+			"text": "Когда все уснули, Агнес ушла через брод.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:agnes_at_ford_night",
+					"at": "d3 01:34",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "scouts_went",
+			"text": "Гоблины из оврага ушли в лес — за своими.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:scouts_call_seen",
+					"at": "d3 01:46",
+					"passive": false
+				}
+			]
+		}
+	]
+}

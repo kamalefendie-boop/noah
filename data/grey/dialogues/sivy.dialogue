@@ -1,0 +1,20 @@
+# Сивый (серая арка)
+# who: sivy
+# label: Заговорить
+using World
+
+~ start
+Сивый: Чего вылупился, щенок?
+- Агнес хочет сбежать. [if check("fact:agnes_will_drug_feast") /] [#leverage, #risky] [ID:g_sivy_agnes] => betray
+- Ты сдохнешь этой ночью, Сивый. [#fear, #risky, #angry=rage] [ID:g_sivy_fear] => rage
+- Ничего. [ID:g_sivy_bye] => END
+
+~ betray
+Сивый: Чего?! [#mood=angry]
+do apply("event:agnes_punished")
+=> END
+
+~ rage
+Сивый: Ах ты гадёныш… [#mood=angry]
+do apply("event:sivy_cuffs")
+=> END

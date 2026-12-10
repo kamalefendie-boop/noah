@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://1visr5abxsiq"
+path="res://.godot/imported/hilda.dialogue-ca04fe26fb6d5ace98494aa98318d604.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/hilda.dialogue"
+dest_files=["res://.godot/imported/hilda.dialogue-ca04fe26fb6d5ace98494aa98318d604.tres"]
+
+[params]
+
+defaults=true

@@ -1,0 +1,148 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. slot: hands — одна крупная вещь в руках; pocket — мелочь в карман (до 3). combat — что вещь делает, если бросить её в бою: stun (цель теряет следующее действие), smoke (дым 3×3 на два хода: сквозь него и внутри него не видно), oil (лужа 3×3: кто в ней или войдёт — падает). slot: knives — нож (лежит на земле после боя; подобрал — снова на перевязи). heavy — тяжёлая ноша: с ней Ной идёт медленнее (6 шагов мира на клетку), бегом тоже. В бою Ной бросает крупную ношу под ноги. light — вещь в руках светит ночью вокруг Ноя: {bright, dim} — радиусы «светло» и «полумрак» (senses.json). dose (решено 10 декабря 2026, концепт «Навыки» → «Доза») — вещь, которую подсыпают: tolerance — мера по умолчанию на шкале 0–100 [в самый раз, много, слишком много] (у человека своя — npcs.json → tolerance); low / right / high / lethal — что бывает с человеком («@» — он); noticed — вкус выдал (без «Кухни» 1); combat — что исход дозы делает в бою (раздел 13, «Подготовка доходит до боя»): weak — входит в бой раненым (на ногах). search — что значит вещь при обыске: theft — чужая (кража, ступень лесенки дальше), grave — яд или письмо (сразу порка). Заглушки.",
+	"items": {
+		"bucket": {
+			"name": "ведро",
+			"slot": "hands",
+			"heavy": true
+		},
+		"tray": {
+			"name": "поднос",
+			"slot": "hands"
+		},
+		"firewood": {
+			"name": "хворост",
+			"slot": "hands",
+			"heavy": true
+		},
+		"wine_jug": {
+			"name": "кувшин вина",
+			"slot": "hands",
+			"search": "theft"
+		},
+		"lantern": {
+			"name": "фонарь",
+			"slot": "hands",
+			"light": {
+				"bright": 1,
+				"dim": 4
+			}
+		},
+		"sleep_herbs": {
+			"name": "сонная трава",
+			"slot": "pocket",
+			"search": "grave",
+			"dose": {
+				"tolerance": [
+					35,
+					65,
+					90
+				],
+				"low": [],
+				"right": [
+					"knock_out:@,240"
+				],
+				"high": [
+					"away:@,forest_edge,15",
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"lethal": [
+					"kill:@"
+				],
+				"noticed": [
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"combat": {
+					"low": "weak"
+				}
+			}
+		},
+		"coins": {
+			"name": "монеты",
+			"slot": "pocket",
+			"search": "theft"
+		},
+		"file": {
+			"name": "напильник",
+			"slot": "pocket"
+		},
+		"stone": {
+			"name": "камень",
+			"slot": "pocket",
+			"combat": "stun"
+		},
+		"note": {
+			"name": "записка",
+			"slot": "pocket",
+			"search": "grave"
+		},
+		"smoke_pot": {
+			"name": "дымовой горшок",
+			"slot": "pocket",
+			"combat": "smoke"
+		},
+		"oil": {
+			"name": "масло",
+			"slot": "pocket",
+			"combat": "oil"
+		},
+		"supper_bowl": {
+			"name": "миска похлёбки",
+			"slot": "pocket"
+		},
+		"knife": {
+			"name": "нож",
+			"slot": "knives"
+		},
+		"bread": {
+			"name": "краюха хлеба",
+			"slot": "pocket"
+		},
+		"wound_herbs": {
+			"name": "травы от ран",
+			"slot": "pocket"
+		},
+		"laxative_herbs": {
+			"name": "слабительная трава",
+			"slot": "pocket",
+			"search": "grave",
+			"dose": {
+				"tolerance": [
+					30,
+					70,
+					95
+				],
+				"low": [],
+				"right": [
+					"away:@,forest_edge,30"
+				],
+				"high": [
+					"away:@,forest_edge,20",
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"lethal": [
+					"kill:@"
+				],
+				"noticed": [
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"combat": {
+					"low": "weak"
+				}
+			}
+		},
+		"agnes_bundle": {
+			"name": "узелок Агнес",
+			"slot": "pocket",
+			"search": "grave"
+		},
+		"watch_jug": {
+			"name": "кувшин для дозора",
+			"slot": "hands"
+		}
+	}
+}

@@ -1,0 +1,23 @@
+# Щука (серая арка)
+# who: shchuka
+# label: Заговорить
+using World
+
+~ start
+Щука: Чего тебе, малой? Есть хочешь?
+- Что там, в лесу? [if check("fact:goblin_eyes") /] [#fact, #uses=goblin_eyes] [ID:g_shchuka_forest] => forest
+- Куда ты ходишь по ночам? [if check("fact:shchuka_nights") /] [#risky, #uses=shchuka_nights] [ID:g_shchuka_nights] => nights
+- Ничего. [ID:g_shchuka_bye] => END
+
+~ forest
+Щука: Гоблины. Третий день на нас смотрят.
+Щука: Пока дозор ходит с огнём — не сунутся. Ждут, когда уснём.
+do apply("learn:goblins_wait_sleep")
+Щука: Хорсту я говорил. Смеётся.
+do apply("learn:shchuka_warned_horst")
+=> END
+
+~ nights
+Щука: Силки ставлю. [#mood=wary]
+Щука: И смотрю, кто смотрит на нас.
+=> END

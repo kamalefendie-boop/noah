@@ -12,6 +12,10 @@ extends GutTest
 
 
 func before_each() -> void:
+	TestKit.reset(12345, true)
+
+
+func after_each() -> void:
 	TestKit.reset()
 
 

@@ -1,0 +1,35 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "agnes_gone",
+	"from": "rp5",
+	"keys": [
+		"action:spill_watch_jug"
+	],
+	"plan": [
+		{
+			"wait_until": "d2 23:01"
+		},
+		{
+			"do": "spill_watch_jug"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": []
+	},
+	"variants": {},
+	"commands": [
+		[
+			22568,
+			0,
+			"action:spill_watch_jug"
+		],
+		[
+			22577,
+			0,
+			"move:30,22"
+		]
+	]
+}

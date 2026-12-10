@@ -1,0 +1,70 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "night_passed",
+	"from": "rp5",
+	"keys": [
+		"say:g_yon_barrel"
+	],
+	"plan": [
+		{
+			"wait_until": "d2 22:40"
+		},
+		{
+			"near": "npc:agnes"
+		},
+		{
+			"wait": 6.0
+		},
+		{
+			"near": "npc:yon"
+		},
+		{
+			"talk": "yon"
+		},
+		{
+			"say": "g_yon_barrel"
+		},
+		{
+			"say": "yon.barrel.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": []
+	},
+	"variants": {},
+	"commands": [
+		[
+			22400,
+			0,
+			"move:17,17"
+		],
+		[
+			22453,
+			0,
+			"move:21,21"
+		],
+		[
+			22478,
+			0,
+			"talk:yon"
+		],
+		[
+			22478,
+			1,
+			"say:g_yon_barrel"
+		],
+		[
+			22478,
+			2,
+			"say:yon.barrel.next"
+		],
+		[
+			22479,
+			0,
+			"move:30,22"
+		]
+	]
+}

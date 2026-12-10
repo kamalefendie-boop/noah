@@ -106,6 +106,7 @@ func test_second_life_goes_to_the_earliest_point() -> void:
 ## Цель подгонки (ревью наград R4): за 15 смертей каждая точка хотя бы дважды у четырёх игроков из
 ## пяти. Тысяча зёрен головы, точки и правила — из данных арки, смерть — после последней точки.
 func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
+	TestKit.reset(12345, true)
 	var pts: Array[Dictionary] = ArcData.return_points()
 	var last: int = int(pts[pts.size() - 1]["step"])
 	var good: int = 0
@@ -132,7 +133,8 @@ func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
 	var problems: Array[String] = []
 	if good < 800:
 		problems.append("каждая точка хотя бы дважды только у %d из 1000" % good)
-	TestKit.fill_check(self, problems, "тест 11: тысяча зёрен")
+	TestKit.fill_check(self, problems, "тест 11: тысяча зёрен (серая арка)")
+	TestKit.reset()
 
 
 func test_nearer_one_is_equal_chances() -> void:

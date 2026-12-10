@@ -1,0 +1,27 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "alone",
+	"from": "rp3",
+	"keys": [
+		"action:cross_ford"
+	],
+	"plan": [
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "cross_ford"
+		}
+	],
+	"head": {
+		"facts": []
+	},
+	"variants": {},
+	"commands": [
+		[
+			15120,
+			0,
+			"action:cross_ford"
+		]
+	]
+}

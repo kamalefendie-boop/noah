@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://djmbkim1kdajk"
+path="res://.godot/imported/agnes.dialogue-fe120d0e01c770d3199f336b0e2faac2.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/agnes.dialogue"
+dest_files=["res://.godot/imported/agnes.dialogue-fe120d0e01c770d3199f336b0e2faac2.tres"]
+
+[params]
+
+defaults=true

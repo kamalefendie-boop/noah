@@ -15,6 +15,9 @@ static var _arc_id: String = ""
 static var _arc_dir: String = ""
 ## Для тестов: свой список арок вместо data/arcs.json ([{id, dir, title}]).
 static var arcs_override: Array = []
+## Заглушки для тестов систем (TestKit.reset без demo). Игра идёт по data/arcs.json — там серая
+## арка; её содержание автору не пересказывать (очередь, «Серая арка — сюрприз для автора»).
+const TEST_ARC: Dictionary = {"id": "arc1", "dir": "res://data/arc1/", "title": "Заглушки (тесты систем)"}
 
 
 # --- цепочка арок ---------------------------------------------------------

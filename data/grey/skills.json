@@ -1,0 +1,94 @@
+{
+	"_note": "Навыки (раздел 16): три ступени, каждая — новый приём. offered_on — после каких смертей предлагается; requires — учитель (факт). Два ремесла без дублей (решено 10 декабря 2026): «Травы и раны» — что и сколько, «Кухня» — как спрятать в еде и кого накормить; снотворное и слабительное — вещи, а не ступени (концепт, «Навыки» → «Доза»).",
+	"skills": {
+		"throwing": {
+			"name": "Метание",
+			"ranks": [
+				"бросок из укрытия",
+				"в щель доспеха",
+				"два ножа за действие"
+			],
+			"offered_on": [
+				"death:goblin_spear",
+				"death:goblin_blade",
+				"death:goblin_arrow",
+				"death:goblin_band"
+			],
+			"requires": []
+		},
+		"knife_close": {
+			"name": "Нож вблизи",
+			"ranks": [
+				"добить лежащего",
+				"удар по тому, кто не видит",
+				"вырваться из захвата"
+			],
+			"offered_on": [
+				"death:goblin_blade",
+				"death:beaten_sivy",
+				"death:sivy_feast",
+				"death:agnes_knife"
+			],
+			"requires": []
+		},
+		"stealth": {
+			"name": "Скрытность",
+			"ranks": [
+				"Замереть: крадётся и стоит не на свету — виден только вплотную",
+				"Не разглядели: заметили издалека или со спины — сначала надо подойти",
+				"Затаиться где угодно: в бою — и в тени, без укрытия"
+			],
+			"offered_on": [
+				"death:hanged",
+				"death:beaten_sivy",
+				"death:goblin_arrow",
+				"death:goblin_band"
+			],
+			"requires": []
+		},
+		"sleight": {
+			"name": "Ловкость рук",
+			"ranks": [
+				"кража без звука",
+				"подбросить на ходу",
+				"спрятать нож при обыске"
+			],
+			"offered_on": [
+				"death:hanged",
+				"death:agnes_knife"
+			],
+			"requires": []
+		},
+		"cooking": {
+			"name": "Кухня",
+			"ranks": [
+				"подмешать незаметно: вкус не выдаёт",
+				"котёл на всех: в общий котёл или бочку",
+				"раздача: кому какая миска"
+			],
+			"offered_on": [
+				"death:massacre",
+				"death:sivy_feast"
+			],
+			"requires": [
+				"fact:saw_yon_cook"
+			]
+		},
+		"herbs_wounds": {
+			"name": "Травы и раны",
+			"ranks": [
+				"лечить: промыть, перевязать, остановить кровь",
+				"знать меру: деления на шкале дозы",
+				"по ранам понять, кто и чем убит"
+			],
+			"offered_on": [
+				"death:massacre",
+				"death:goblin_spear",
+				"death:poison"
+			],
+			"requires": [
+				"fact:saw_hilda_stitch"
+			]
+		}
+	}
+}

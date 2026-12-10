@@ -1,0 +1,984 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. at — время срабатывания; when — реактивное событие (проверяется каждый шаг, срабатывает один раз за жизнь); без at и when — только через event:/event_in:. lines — реплики, которые Ной может подслушать: {who, text (обрывки через «|»), fact}. place — зона события (видна ли Ною); chain_text — текст звена цепочки в журнале (раздел 11): звено связано с тем, кто последним менял состояние из его условий, или с тем, кто его вызвал (event:, event_in:); видел или слышал два звена с текстом — строка «звено → звено» в журнале. crisis: true — событие кризиса арки (одно, со временем at): по нему тест 19 проверяет, что Ной доживает до кризиса на ногах (решено 10 декабря 2026 по ревью наград R3).",
+	"events": [
+		{
+			"id": "sivy_beats",
+			"label": "Сивый забивает Ноя",
+			"then": [
+				"count:camp_suspicion+1",
+				"grudge:sivy",
+				"die:beaten_sivy"
+			]
+		},
+		{
+			"id": "yon_slaps",
+			"label": "Йон отвешивает подзатыльник",
+			"then": [
+				"grudge:yon"
+			]
+		},
+		{
+			"id": "sivy_cuffs",
+			"label": "Сивый избивает Ноя",
+			"then": [
+				"grudge:sivy",
+				"wound:2,beaten_sivy"
+			]
+		},
+		{
+			"id": "yon_beats",
+			"label": "Йон бьёт Ноя половником",
+			"then": [
+				"grudge:yon",
+				"wound:1,beaten_yon"
+			]
+		},
+		{
+			"id": "shchuka_scolds",
+			"label": "Щука ругается, отбирает нож и оставляет Ноя без ужина",
+			"then": [
+				"set:no_supper",
+				"item_drop:knife,mercs_tent"
+			]
+		},
+		{
+			"id": "laska_scolds",
+			"label": "Ласка гонит Ноя прочь",
+			"then": []
+		},
+		{
+			"id": "breakfast_portion",
+			"label": "Йон раздаёт завтрак",
+			"if": [
+				"!count:witchcraft>=2"
+			],
+			"then": [
+				"item_give:bread"
+			],
+			"else": [
+				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "errand_abandoned",
+			"label": "Ноя хватились: поручение брошено",
+			"then": [
+				"count:camp_suspicion+1",
+				"event:yon_slaps"
+			]
+		},
+		{
+			"id": "witch_pyre",
+			"label": "Ноя тащат на костёр",
+			"when": [
+				"count:witchcraft>=4"
+			],
+			"then": [
+				"die:burned"
+			]
+		},
+		{
+			"id": "ravine_ambush",
+			"label": "Гоблины в овраге!",
+			"when": [
+				"at:noah,ravine",
+				"!daypart:night",
+				"!daypart:deep_night"
+			],
+			"then": [
+				"start_combat:goblin_ravine"
+			]
+		},
+		{
+			"id": "ravine_death",
+			"label": "Из темноты оврага что-то прилетело",
+			"when": [
+				"at:noah,ravine",
+				"any:daypart:night|daypart:deep_night"
+			],
+			"then": [
+				"die:ravine_unknown"
+			]
+		},
+		{
+			"id": "goblins_drag_someone",
+			"label": "Гоблины кого-то утащили",
+			"then": []
+		},
+		{
+			"id": "supper_portion",
+			"label": "Йон раздаёт ужин",
+			"then": [
+				"item_give:supper_bowl"
+			],
+			"if": [
+				"!flag:no_supper",
+				"!count:witchcraft>=2"
+			],
+			"else": [
+				"event:supper_denied"
+			]
+		},
+		{
+			"id": "yon_refuses_food",
+			"label": "Йон не даёт колдуну есть",
+			"then": [],
+			"lines": [
+				{
+					"id": "yon_no_food",
+					"who": "yon",
+					"text": "Колдуну жрать не дам.|Пошёл вон от котла."
+				}
+			]
+		},
+		{
+			"id": "witch_whispers",
+			"label": "За спиной у Ноя шепчутся",
+			"when": [
+				"count:witchcraft>=1",
+				"near:laska,noah"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "laska_whisper",
+					"who": "laska",
+					"text": "…колдун он, говорю тебе…|…глаза у него нехорошие…"
+				}
+			]
+		},
+		{
+			"id": "witch_denounced",
+			"label": "Донос Хорсту: Ной колдун",
+			"when": [
+				"count:witchcraft>=3"
+			],
+			"then": [
+				"set:witch_summoned"
+			],
+			"lines": [
+				{
+					"id": "laska_denounce",
+					"who": "laska",
+					"text": "Хорст, мальчишка знает то, чего знать не может.|Колдун он."
+				}
+			]
+		},
+		{
+			"id": "witch_summons",
+			"label": "Ноя вызывают к Хорсту: последнее предупреждение",
+			"when": [
+				"flag:witch_summoned",
+				"!flag:witch_warned",
+				"near:yon,noah"
+			],
+			"then": [
+				"set:witch_warned"
+			],
+			"lines": [
+				{
+					"id": "yon_summons",
+					"who": "yon",
+					"text": "Хорст велел передать.|Ещё раз — и на костёр, понял?"
+				}
+			]
+		},
+		{
+			"id": "dawn_wake_d2",
+			"label": "Йон будит Ноя на рассвете",
+			"at": "d2 07:00",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "shchuka_beats",
+			"label": "Щука избивает Ноя и отбирает ещё нож",
+			"then": [
+				"grudge:shchuka",
+				"wound:2,beaten_shchuka",
+				"item_drop:knife,mercs_tent"
+			]
+		},
+		{
+			"id": "laska_slaps",
+			"label": "Ласка хлещет Ноя по лицу",
+			"then": [
+				"grudge:laska",
+				"wound:1,beaten_laska"
+			]
+		},
+		{
+			"id": "patrol_cuffs",
+			"label": "Дозорный даёт Ною затрещину",
+			"then": []
+		},
+		{
+			"id": "patrol_beats",
+			"label": "Дозорный бьёт Ноя древком",
+			"then": [
+				"wound:1,beaten_patrol"
+			]
+		},
+		{
+			"id": "public_flogging",
+			"label": "Ноя публично порют: теперь он чужой в лагере",
+			"then": [
+				"count:camp_suspicion+1",
+				"grudge:horst",
+				"set:outcast",
+				"wound:2,flogged"
+			]
+		},
+		{
+			"id": "noose",
+			"label": "Ноя вешают",
+			"then": [
+				"die:hanged"
+			]
+		},
+		{
+			"id": "snitched",
+			"label": "Ноя заложили",
+			"then": []
+		},
+		{
+			"id": "supper_denied",
+			"label": "Ною не дают ужин",
+			"then": [
+				"clear:no_supper"
+			],
+			"if": [
+				"flag:no_supper"
+			],
+			"else": [
+				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "yon_spices",
+			"at": "d1 06:45",
+			"label": "Йон колдует над котлом",
+			"if": [
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yon_spices",
+					"who": "yon",
+					"text": "Щепоть сюда — и никто не учует.|Учись, малой, пока я добрый.",
+					"fact": "saw_yon_cook"
+				}
+			]
+		},
+		{
+			"id": "agnes_at_ford_d1",
+			"at": "d1 08:00",
+			"label": "Агнес стирает у брода",
+			"place": "ford",
+			"if": [
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_washes"
+			]
+		},
+		{
+			"id": "agnes_at_ford_d2",
+			"at": "d2 08:00",
+			"label": "Агнес стирает у брода",
+			"place": "ford",
+			"if": [
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_washes"
+			]
+		},
+		{
+			"id": "agnes_tends_stash_d1",
+			"at": "d1 08:40",
+			"label": "Агнес что-то прячет в камышах",
+			"place": "ford_reeds",
+			"if": [
+				"!flag:bundle_gone",
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_stash"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:bundle_gone",
+						"!flag:agnes_plan_broken"
+					],
+					"then": [
+						"event:agnes_finds_nothing"
+					]
+				}
+			]
+		},
+		{
+			"id": "agnes_tends_stash_d2",
+			"at": "d2 08:40",
+			"label": "Агнес что-то прячет в камышах",
+			"place": "ford_reeds",
+			"if": [
+				"!flag:bundle_gone",
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_stash"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:bundle_gone",
+						"!flag:agnes_plan_broken"
+					],
+					"then": [
+						"event:agnes_finds_nothing"
+					]
+				}
+			]
+		},
+		{
+			"id": "agnes_finds_nothing",
+			"label": "Агнес не нашла узелок",
+			"place": "ford_reeds",
+			"chain_text": "Агнес не нашла свой узелок",
+			"then": [
+				"set:agnes_plan_broken"
+			],
+			"lines": [
+				{
+					"id": "g_agnes_nothing",
+					"who": "agnes",
+					"text": "Нет… Где?..|Нет-нет-нет…"
+				}
+			]
+		},
+		{
+			"id": "hilda_mutters_d1",
+			"at": "d1 10:00",
+			"label": "Хильда перебирает травы",
+			"if": [
+				"at:hilda,healer_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_hilda_mutters",
+					"who": "hilda",
+					"text": "Опять меньше.|Щепоть, каждый день щепоть.",
+					"fact": "hilda_missing_herb"
+				}
+			]
+		},
+		{
+			"id": "hilda_mutters_d2",
+			"at": "d2 09:30",
+			"label": "Хильда перебирает травы",
+			"if": [
+				"at:hilda,healer_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_hilda_mutters_2",
+					"who": "hilda",
+					"text": "Кто-то копит, ох копит.|Сонной на бочку уже набрал.",
+					"fact": "hilda_missing_herb"
+				}
+			]
+		},
+		{
+			"id": "veronika_mocks_d1",
+			"at": "d1 10:50",
+			"label": "Вероника цепляется к Агнес",
+			"if": [
+				"at:veronika,sivy_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_veronika_mocks",
+					"who": "veronika",
+					"text": "Что, босоногая, папаша твой всё качается?|Сивый тебе и сапог не даст — не убежишь.",
+					"fact": "agnes_father"
+				}
+			]
+		},
+		{
+			"id": "veronika_mocks_d2",
+			"at": "d2 10:50",
+			"label": "Вероника цепляется к Агнес",
+			"if": [
+				"at:veronika,sivy_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_veronika_mocks_2",
+					"who": "veronika",
+					"text": "Невеста купеческая!|Беги, беги — босиком далеко ли?",
+					"fact": "agnes_father"
+				}
+			]
+		},
+		{
+			"id": "hilda_stitches",
+			"at": "d1 11:00",
+			"label": "Хильда шьёт рану наёмнику",
+			"place": "healer_tent",
+			"if": [
+				"near:hilda,noah"
+			],
+			"then": [
+				"learn:saw_hilda_stitch"
+			]
+		},
+		{
+			"id": "whores_gossip",
+			"at": "d1 17:00",
+			"label": "Матильда сплетничает",
+			"if": [
+				"at:matilda,whores_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_matilda_teeth",
+					"who": "matilda",
+					"text": "Йон зубы мертвецов копит.|В жестянке, под котлом. Корчму хочет, дурак.",
+					"fact": "yon_teeth"
+				}
+			]
+		},
+		{
+			"id": "yon_gossip_d1",
+			"at": "d1 19:30",
+			"label": "Йон болтает у костра",
+			"if": [
+				"at:yon,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yon_gossip",
+					"who": "yon",
+					"text": "Сивый со Щукой друг друга сожрать готовы.|Хорст только и держит.",
+					"fact": "sivy_hates_shchuka"
+				}
+			]
+		},
+		{
+			"id": "horst_announce",
+			"at": "d1 20:00",
+			"label": "Хорст говорит у костра",
+			"if": [
+				"at:horst,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_march",
+					"who": "horst",
+					"text": "Послезавтра на рассвете снимаемся.|Кто не проспится — оставлю гоблинам.",
+					"fact": "march_at_dawn"
+				},
+				{
+					"id": "g_yon_feast",
+					"who": "yon",
+					"text": "Завтра ночью Хорст бочку выкатит.|Трофейную. Пир, мать его.",
+					"fact": "feast_tomorrow"
+				}
+			]
+		},
+		{
+			"id": "goblin_eyes_d1",
+			"at": "d1 20:40",
+			"label": "Из леса кто-то смотрит",
+			"place": "forest_edge",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"learn:goblin_eyes"
+			]
+		},
+		{
+			"id": "goblin_eyes_d2",
+			"at": "d2 20:40",
+			"label": "Из леса кто-то смотрит",
+			"place": "forest_edge",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"learn:goblin_eyes"
+			]
+		},
+		{
+			"id": "sivy_drink_1_d1",
+			"at": "d1 20:30",
+			"label": "Сивый пьёт у костра",
+			"if": [
+				"at:sivy,campfire"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_drink_2_d1",
+			"at": "d1 22:10",
+			"label": "Сивый напился",
+			"if": [
+				"state:sivy.drunk>=1"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_shchuka_brawl",
+			"at": "d1 21:45",
+			"label": "Драка у костра",
+			"chain_text": "Сивый полез на Щуку",
+			"if": [
+				"state:sivy.drunk>=2",
+				"at:shchuka,campfire"
+			],
+			"then": [
+				"start_brawl:sivy,shchuka"
+			]
+		},
+		{
+			"id": "shchuka_leaves_d1",
+			"at": "d1 22:05",
+			"label": "Щука уходит к опушке",
+			"if": [
+				"near:shchuka,noah"
+			],
+			"then": [
+				"learn:shchuka_nights"
+			]
+		},
+		{
+			"id": "laska_hides_d1",
+			"at": "d1 22:50",
+			"label": "Ласка что-то прячет за поленницей",
+			"place": "woodpile",
+			"if": [
+				"at:laska,woodpile",
+				"near:laska,noah"
+			],
+			"then": [
+				"learn:laska_coins"
+			]
+		},
+		{
+			"id": "sivy_sober_d2",
+			"at": "d2 08:00",
+			"label": "Сивый протрезвел",
+			"then": [
+				"state:sivy.drunk=0"
+			]
+		},
+		{
+			"id": "shchuka_warns_horst",
+			"at": "d2 13:00",
+			"label": "Щука докладывает Хорсту",
+			"if": [
+				"at:shchuka,yard",
+				"at:horst,yard"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_shchuka_warns",
+					"who": "shchuka",
+					"text": "Гоблины у оврага, третий день смотрят.|Пока дозор с огнём — не полезут. Ждут, когда уснём.",
+					"fact": "goblins_wait_sleep"
+				},
+				{
+					"id": "g_horst_dismisses",
+					"who": "horst",
+					"text": "Пусть ждут.|Послезавтра нас тут не будет.",
+					"fact": "shchuka_warned_horst"
+				}
+			]
+		},
+		{
+			"id": "sivy_drink_1_d2",
+			"at": "d2 20:30",
+			"label": "Сивый пьёт на пиру",
+			"if": [
+				"at:sivy,campfire"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "sivy_drink_2_d2",
+			"at": "d2 22:00",
+			"label": "Сивый напился на пиру",
+			"if": [
+				"state:sivy.drunk>=1"
+			],
+			"then": [
+				"state:sivy.drunk+1"
+			]
+		},
+		{
+			"id": "agnes_fetches",
+			"at": "d2 22:20",
+			"label": "Агнес у камышей",
+			"place": "ford_reeds",
+			"chain_text": "Агнес достала узелок из камышей",
+			"if": [
+				"!flag:bundle_gone",
+				"!flag:agnes_exposed"
+			],
+			"then": [
+				"set:agnes_armed"
+			],
+			"else_if": [
+				{
+					"if": [
+						"!flag:agnes_exposed",
+						"!flag:agnes_plan_broken"
+					],
+					"then": [
+						"event:agnes_finds_nothing"
+					]
+				}
+			],
+			"lines": [
+				{
+					"id": "g_agnes_tonight",
+					"who": "agnes",
+					"text": "Сегодня.|Сегодня — или никогда."
+				}
+			]
+		},
+		{
+			"id": "agnes_knife",
+			"at": "d2 22:21",
+			"label": "Агнес видит свой узелок у Ноя",
+			"if": [
+				"item:agnes_bundle",
+				"near:agnes,noah"
+			],
+			"then": [
+				"die:agnes_knife"
+			]
+		},
+		{
+			"id": "agnes_spikes",
+			"at": "d2 22:45",
+			"label": "Агнес у трофейной бочки",
+			"place": "campfire",
+			"chain_text": "Агнес высыпала узелок в трофейную бочку",
+			"if": [
+				"flag:agnes_armed",
+				"!flag:agnes_only_sivy",
+				"!object:feast_barrel==empty"
+			],
+			"then": [
+				"object:feast_barrel=drugged",
+				"set:barrel_spiked"
+			]
+		},
+		{
+			"id": "agnes_spikes_seen",
+			"at": "d2 22:45",
+			"label": "Ной видит, что Агнес сыплет в бочку",
+			"if": [
+				"flag:agnes_armed",
+				"!flag:agnes_only_sivy",
+				"!object:feast_barrel==empty",
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_spiked_barrel"
+			]
+		},
+		{
+			"id": "yon_fills_jug",
+			"at": "d2 23:00",
+			"label": "Йон наливает кувшин дозору",
+			"place": "campfire",
+			"chain_text": "Йон налил дозору из трофейной бочки",
+			"if": [
+				"object:feast_barrel==drugged"
+			],
+			"then": [
+				"set:jug_drugged"
+			],
+			"lines": [
+				{
+					"id": "g_yon_jug",
+					"who": "yon",
+					"text": "Отнеси дозорным.|Пусть погреются, бедолаги.",
+					"fact": "watch_gets_wine"
+				}
+			]
+		},
+		{
+			"id": "watch_drinks",
+			"label": "Дозор пьёт из кувшина",
+			"chain_text": "Дозор выпил из кувшина",
+			"if": [
+				"flag:jug_drugged",
+				"!flag:watch_jug_spilled"
+			],
+			"then": [
+				"set:watch_drank"
+			]
+		},
+		{
+			"id": "agnes_drugs_sivy",
+			"at": "d2 23:30",
+			"label": "Агнес подаёт Сивому кружку",
+			"chain_text": "Агнес подсыпала Сивому в кружку",
+			"if": [
+				"flag:agnes_armed",
+				"flag:agnes_only_sivy",
+				"!flag:agnes_exposed"
+			],
+			"then": [
+				"knock_out:sivy,360",
+				"set:sivy_drugged"
+			]
+		},
+		{
+			"id": "yon_checks_jug",
+			"at": "d2 23:35",
+			"label": "Йон посылает Пию с вином к дозору",
+			"chain_text": "Пия отнесла дозору второй кувшин",
+			"if": [
+				"!flag:watch_jug_brought",
+				"!flag:watch_jug_spilled",
+				"!object:feast_barrel==empty"
+			],
+			"then": [
+				"set:pia_carries_jug",
+				"event:watch_drinks_pia"
+			]
+		},
+		{
+			"id": "watch_drinks_pia",
+			"label": "Дозор пьёт из кувшина Пии",
+			"if": [
+				"flag:jug_drugged"
+			],
+			"then": [
+				"set:watch_drank"
+			]
+		},
+		{
+			"id": "sivy_feast_rage",
+			"at": "d2 23:40",
+			"label": "Пьяный Сивый бушует у костра",
+			"if": [
+				"at:noah,campfire",
+				"near:sivy,noah",
+				"state:sivy.drunk>=2",
+				"!flag:sivy_drugged"
+			],
+			"then": [
+				"die:sivy_feast"
+			]
+		},
+		{
+			"id": "goblin_band_1",
+			"at": "d3 00:30",
+			"label": "В лесу кто-то есть",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"die:goblin_band"
+			]
+		},
+		{
+			"id": "camp_knocked_out",
+			"at": "d3 00:40",
+			"label": "Пирующие уснули",
+			"place": "campfire",
+			"chain_text": "Пирующие уснули мёртвым сном",
+			"if": [
+				"object:feast_barrel==drugged"
+			],
+			"then": [
+				"knock_out:sivy,300",
+				"knock_out:horst,300",
+				"knock_out:yon,300",
+				"knock_out:lia,300",
+				"knock_out:pia,300",
+				"knock_out:veronika,300",
+				"knock_out:matilda,300",
+				"set:camp_asleep"
+			]
+		},
+		{
+			"id": "watch_knocked_out",
+			"at": "d3 00:41",
+			"label": "Дозор уснул",
+			"chain_text": "Дозор уснул с факелами в руках",
+			"if": [
+				"flag:watch_drank"
+			],
+			"then": [
+				"knock_out:patrol_1,300",
+				"knock_out:patrol_2,300",
+				"set:watch_asleep"
+			]
+		},
+		{
+			"id": "camp_sleep_seen",
+			"at": "d3 00:45",
+			"label": "Ной видит спящий лагерь",
+			"if": [
+				"any:flag:camp_asleep|flag:watch_asleep",
+				"!asleep"
+			],
+			"then": [
+				"learn:camp_dead_asleep"
+			]
+		},
+		{
+			"id": "agnes_flees",
+			"at": "d3 01:00",
+			"label": "Агнес поднимается",
+			"place": "sivy_tent",
+			"chain_text": "Агнес ушла из палатки Сивого",
+			"if": [
+				"any:flag:camp_asleep|flag:sivy_drugged",
+				"flag:agnes_armed",
+				"!flag:agnes_exposed"
+			],
+			"then": [
+				"set:agnes_flees"
+			]
+		},
+		{
+			"id": "agnes_at_ford_night",
+			"at": "d3 01:34",
+			"label": "Агнес у брода ночью",
+			"place": "ford",
+			"if": [
+				"flag:agnes_flees",
+				"near:agnes,noah"
+			],
+			"then": [
+				"learn:agnes_fled_ford"
+			]
+		},
+		{
+			"id": "agnes_gone",
+			"at": "d3 01:35",
+			"label": "Агнес ушла за брод",
+			"place": "ford",
+			"chain_text": "Агнес ушла за брод",
+			"if": [
+				"flag:agnes_flees"
+			],
+			"then": [
+				"out:agnes=gone",
+				"set:agnes_fled"
+			]
+		},
+		{
+			"id": "goblin_band_2",
+			"at": "d3 01:30",
+			"label": "В лесу кто-то есть",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"die:goblin_band"
+			]
+		},
+		{
+			"id": "scouts_call",
+			"at": "d3 01:45",
+			"label": "Разведка уходит из оврага",
+			"place": "ravine_mouth",
+			"chain_text": "Гоблины из оврага ушли за своими",
+			"if": [
+				"flag:watch_asleep",
+				"!flag:scouts_dead"
+			],
+			"then": [
+				"set:raid_called"
+			]
+		},
+		{
+			"id": "scouts_call_seen",
+			"at": "d3 01:46",
+			"label": "Ной видит, как гоблины уходят в лес",
+			"if": [
+				"flag:raid_called",
+				"any:at:noah,ravine_mouth|at:noah,forest_edge|at:noah,ravine_rocks"
+			],
+			"then": [
+				"learn:scouts_went"
+			]
+		},
+		{
+			"id": "crisis",
+			"crisis": true,
+			"at": "d3 02:30",
+			"label": "Ночь пира",
+			"chain_text": "Гоблины пришли в спящий лагерь",
+			"if": [
+				"flag:raid_called"
+			],
+			"then": [
+				"set:massacre",
+				"die:massacre"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:agnes_fled"
+					],
+					"then": [
+						"set:night_survived",
+						"arc_end:agnes_gone"
+					]
+				}
+			],
+			"else": [
+				"set:night_survived",
+				"arc_end:night_passed"
+			]
+		},
+		{
+			"id": "agnes_punished",
+			"label": "Сивый узнал про узелок Агнес",
+			"chain_text": "Сивый узнал про узелок Агнес",
+			"deed": "betrayed",
+			"then": [
+				"set:agnes_exposed",
+				"set:agnes_plan_broken"
+			],
+			"lines": [
+				{
+					"id": "g_sivy_drags",
+					"who": "sivy",
+					"text": "А ну пошла.|Пошла, я сказал!"
+				}
+			]
+		}
+	]
+}

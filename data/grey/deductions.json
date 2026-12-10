@@ -1,0 +1,75 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. Все факты from в голове -> Ной догадывается сам (раздел 8): догадка — запись категории «догадка» (своего кода, не из facts.json), строка мысли thought (по умолчанию «Погоди… » + text). true — верна ли; игроку не показывается. confirms / refutes — факты, которые догадку подтверждают или опровергают: узнал — Ной обводит или зачёркивает запись (строка confirmed_thought / refuted_thought); для цены застоя это новое.",
+	"deductions": [
+		{
+			"id": "herb_thief_agnes",
+			"from": [
+				"hilda_missing_herb",
+				"agnes_stash"
+			],
+			"text": "Это Агнес таскает у Хильды сонную траву?",
+			"true": true,
+			"confirms": [
+				"bundle_is_sleep_herb"
+			]
+		},
+		{
+			"id": "agnes_will_drug_feast",
+			"from": [
+				"bundle_is_sleep_herb",
+				"feast_tomorrow"
+			],
+			"text": "Агнес хочет усыпить на пиру весь лагерь?",
+			"true": true,
+			"confirms": [
+				"agnes_spiked_barrel"
+			]
+		},
+		{
+			"id": "agnes_runs",
+			"from": [
+				"agnes_father",
+				"march_at_dawn"
+			],
+			"text": "Агнес сбежит до похода — или уже никогда?",
+			"true": true,
+			"confirms": [
+				"agnes_fled_ford"
+			]
+		},
+		{
+			"id": "sleep_brings_goblins",
+			"from": [
+				"goblins_wait_sleep",
+				"feast_tomorrow"
+			],
+			"text": "Если на пиру все перепьются — гоблины придут?",
+			"true": true,
+			"confirms": [
+				"scouts_went",
+				"camp_dead_asleep"
+			]
+		},
+		{
+			"id": "shchuka_leads_goblins",
+			"from": [
+				"shchuka_nights",
+				"goblin_eyes"
+			],
+			"text": "Это Щука водит гоблинов к лагерю?",
+			"true": false,
+			"refutes": [
+				"shchuka_warned_horst"
+			]
+		},
+		{
+			"id": "laska_runs_with_chest",
+			"from": [
+				"laska_coins",
+				"march_at_dawn"
+			],
+			"text": "Ласка уйдёт с казной до похода?",
+			"true": false
+		}
+	]
+}

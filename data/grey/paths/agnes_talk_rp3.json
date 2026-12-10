@@ -1,0 +1,68 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "agnes_gone",
+	"from": "rp3",
+	"keys": [
+		"say:g_agnes_goblins"
+	],
+	"plan": [
+		{
+			"near": "npc:agnes"
+		},
+		{
+			"talk": "agnes"
+		},
+		{
+			"say": "g_agnes_goblins"
+		},
+		{
+			"say": "agnes.goblins.next"
+		}
+	],
+	"head": {
+		"facts": [
+			"goblins_wait_sleep",
+			"bundle_is_sleep_herb",
+			"feast_tomorrow",
+			"agnes_will_drug_feast"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			15120,
+			0,
+			"move:10,24"
+		],
+		[
+			15185,
+			0,
+			"move:24,31"
+		],
+		[
+			15205,
+			0,
+			"move:29,30"
+		],
+		[
+			15236,
+			0,
+			"move:35,33"
+		],
+		[
+			15273,
+			0,
+			"talk:agnes"
+		],
+		[
+			15273,
+			1,
+			"say:g_agnes_goblins"
+		],
+		[
+			15273,
+			2,
+			"say:agnes.goblins.next"
+		]
+	]
+}

@@ -51,7 +51,7 @@ enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://add
 
 [internationalization]
 
-locale/translations_pot_files=PackedStringArray("res://data/arc1/dialogues/sivy.dialogue", "res://data/arc1/dialogues/yon.dialogue", "res://data/arc1/dialogues/shchuka.dialogue", "res://data/arc1/dialogues/laska.dialogue", "res://data/arc1/dialogues/horst.dialogue")
+locale/translations_pot_files=PackedStringArray("res://data/arc1/dialogues/sivy.dialogue", "res://data/arc1/dialogues/yon.dialogue", "res://data/arc1/dialogues/shchuka.dialogue", "res://data/arc1/dialogues/laska.dialogue", "res://data/arc1/dialogues/horst.dialogue", "res://data/grey/dialogues/sivy.dialogue", "res://data/grey/dialogues/yon.dialogue", "res://data/grey/dialogues/agnes.dialogue", "res://data/grey/dialogues/hilda.dialogue", "res://data/grey/dialogues/shchuka.dialogue")
 
 [physics]
 

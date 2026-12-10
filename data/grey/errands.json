@@ -1,0 +1,233 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. Поручения Йона по частям дня. target — зона, где делается дело; stay — сколько минут там пробыть; zones — пропуск (там Ной не подозрителен); item — что даётся в руки. Бросил (вне пропуска дольше 20 минут) — on_abandon. Ужин (раздел 12): подал ужин — получил миску (событие supper_portion); бросил — остался без еды. kind — вид поручения: сделанный хоть раз в этой арке можно потом сделать на автомате (раздел 10, «Автопоручение»). serves и pot (решено 10 декабря 2026, «Кухня» 2–3): поручение-раздача — когда оно сделано, каждому из serves достаётся из котла pot (что туда подсыпали) и его миска.",
+	"abandon_minutes": 20,
+	"errands": [
+		{
+			"id": "water_d1",
+			"kind": "water",
+			"from": "d1 07:00",
+			"to": "d1 10:00",
+			"giver": "yon",
+			"text": "Принести воды с брода",
+			"target": "ford",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"ford"
+			],
+			"stay": 3,
+			"on_done": [
+				"event:breakfast_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "bucket"
+		},
+		{
+			"id": "turnips_d1",
+			"kind": "kitchen",
+			"from": "d1 10:00",
+			"to": "d1 12:00",
+			"giver": "yon",
+			"text": "Почистить репу у кухни",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 30,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			]
+		},
+		{
+			"id": "firewood_d1",
+			"kind": "firewood",
+			"from": "d1 12:00",
+			"to": "d1 17:00",
+			"giver": "yon",
+			"text": "Набрать хвороста на опушке",
+			"target": "forest_edge",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"forest_edge"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "firewood"
+		},
+		{
+			"id": "dinner_d1",
+			"kind": "dinner",
+			"from": "d1 19:00",
+			"to": "d1 22:30",
+			"giver": "yon",
+			"text": "Подать ужин у костра",
+			"target": "campfire",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 5,
+			"on_done": [
+				"event:supper_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray",
+			"serves": [
+				"horst",
+				"laska",
+				"shchuka",
+				"sivy",
+				"yon"
+			],
+			"pot": "supper_pot"
+		},
+		{
+			"id": "pots_d1",
+			"kind": "pots",
+			"from": "d1 22:30",
+			"to": "d1 23:30",
+			"giver": "yon",
+			"text": "Отдраить котлы",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 20,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			]
+		},
+		{
+			"id": "water_d2",
+			"kind": "water",
+			"from": "d2 07:00",
+			"to": "d2 10:00",
+			"giver": "yon",
+			"text": "Принести воды с брода",
+			"target": "ford",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"ford"
+			],
+			"stay": 3,
+			"on_done": [
+				"event:breakfast_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "bucket"
+		},
+		{
+			"id": "firewood_d2",
+			"kind": "firewood",
+			"from": "d2 12:00",
+			"to": "d2 17:00",
+			"giver": "yon",
+			"text": "Набрать хвороста на опушке",
+			"target": "forest_edge",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"forest_edge"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "firewood"
+		},
+		{
+			"id": "feast_d2",
+			"kind": "dinner",
+			"from": "d2 19:00",
+			"to": "d2 22:00",
+			"giver": "yon",
+			"text": "Носить еду на пиру",
+			"target": "campfire",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 5,
+			"on_done": [
+				"event:supper_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray",
+			"serves": [
+				"horst",
+				"laska",
+				"shchuka",
+				"sivy",
+				"yon"
+			],
+			"pot": "supper_pot"
+		},
+		{
+			"id": "watch_wine_d2",
+			"kind": "watch",
+			"from": "d2 23:00",
+			"to": "d2 23:30",
+			"giver": "yon",
+			"text": "Отнести вино дозорным во двор",
+			"target": "yard",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"yard"
+			],
+			"stay": 2,
+			"on_done": [
+				"set:watch_jug_brought",
+				"event:watch_drinks"
+			],
+			"on_abandon": [],
+			"item": "watch_jug"
+		},
+		{
+			"id": "pots_d2",
+			"kind": "pots",
+			"from": "d2 23:30",
+			"to": "d3 00:30",
+			"giver": "yon",
+			"text": "Отдраить котлы",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 20,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			]
+		}
+	]
+}

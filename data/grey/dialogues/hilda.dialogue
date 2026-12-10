@@ -1,0 +1,21 @@
+# Хильда (серая арка)
+# who: hilda
+# label: Заговорить
+using World
+
+~ start
+Хильда: Болит что? Нет — так иди.
+- У тебя траву таскают? [if check("fact:hilda_missing_herb") /] [#fact, #uses=hilda_missing_herb] [ID:g_hilda_herb] => herb
+- Что это за трава? [if check("item:agnes_bundle") and not check("fact:bundle_is_sleep_herb") /] [ID:g_hilda_bundle] => bundle
+- Ничего. [ID:g_hilda_bye] => END
+
+~ herb
+Хильда: Сонную. Щепоть в день — кто-то копит.
+Хильда: На бочку уже накопил, поди. Узнаю кто — руки отсохнут.
+=> END
+
+~ bundle
+Хильда: Где взял? [#mood=wary]
+Хильда: Моя трава. Сонная. Тут на целый лагерь хватит.
+do apply("learn:bundle_is_sleep_herb")
+=> END

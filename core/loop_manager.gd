@@ -7,7 +7,7 @@ signal world_restored(info: Dictionary)
 ## Арка закончилась (arc_end:<исход>): record — запись летописи (Outcomes.compose).
 signal arc_ended(outcome: String, record: Dictionary)
 
-const SAVE_VERSION: int = 5  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
+const SAVE_VERSION: int = 6  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
 const DEFAULT_SAVE_PATH: String = "user://save.json"
 
 var save_path: String = DEFAULT_SAVE_PATH

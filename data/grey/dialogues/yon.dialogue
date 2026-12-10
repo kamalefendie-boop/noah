@@ -1,0 +1,30 @@
+# Йон у кухни (серая арка)
+# who: yon
+# label: Заговорить
+using World
+
+~ start
+Йон: Чего встал? Котлы сами себя не отдраят.
+- Почему Агнес босиком? [ID:g_yon_agnes] => agnes
+- Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
+- Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:g_yon_fear] => afraid
+- Иду. [ID:g_yon_bye] => END
+
+~ agnes
+Йон: А ты не знаешь? Сивый её отца в деревне вздёрнул.
+Йон: А сапоги не даёт — чтоб не сбежала. Далеко ли босиком?
+do apply("learn:agnes_father")
+=> END
+
+~ barrel
+Йон: Чего?.. [#mood=wary]
+Йон: Тьфу. Трава. Сонная, сука.
+do apply("object:feast_barrel=empty")
+do apply("set:barrel_poured")
+do apply("event:agnes_punished")
+=> END
+
+~ afraid
+Йон: Типун тебе… [#mood=afraid]
+Йон: Ладно, ладно. Иди уже.
+=> END

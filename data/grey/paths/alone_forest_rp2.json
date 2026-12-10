@@ -1,0 +1,35 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "alone",
+	"from": "rp2",
+	"keys": [
+		"action:leave_into_forest"
+	],
+	"plan": [
+		{
+			"wait_until": "d1 20:05"
+		},
+		{
+			"near": "zone:forest_edge"
+		},
+		{
+			"do": "leave_into_forest"
+		}
+	],
+	"head": {
+		"facts": []
+	},
+	"variants": {},
+	"commands": [
+		[
+			9640,
+			0,
+			"move:15,6"
+		],
+		[
+			9713,
+			0,
+			"action:leave_into_forest"
+		]
+	]
+}

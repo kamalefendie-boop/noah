@@ -18,6 +18,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	SnapshotBuilder.building = false
+	TestKit.reset()
 
 
 func _stages() -> Array:
@@ -29,6 +30,7 @@ func _collapse(stage: Dictionary) -> int:
 
 
 func test_right_after_return_noah_is_on_his_feet() -> void:
+	TestKit.reset(12345, true)
 	var problems: Array[String] = []
 	for p: Dictionary in ArcData.return_points():
 		for st: Variant in _stages():
@@ -59,6 +61,7 @@ func _passive_until_crisis() -> Array:
 
 
 func test_with_one_short_nap_noah_meets_the_crisis_on_his_feet() -> void:
+	TestKit.reset(12345, true)
 	var problems: Array[String] = []
 	if Timeline.crisis_step <= 0:
 		problems.append("в арке нужен кризис: событие с crisis: true и временем")

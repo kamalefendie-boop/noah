@@ -9,14 +9,17 @@ const SNAPSHOT_CACHE: String = "user://test_snapshots/"
 
 
 ## Чистая новая игра в первой точке возврата, с заданным зерном головы.
-static func reset(head_seed: int = 12345) -> void:
+## demo = false — на заглушках систем (ArcData.TEST_ARC); true — на арке игры из data/arcs.json
+## (серая арка: проверки наполнения и контента — тесты 1, 2, 4, 11, 18, 19).
+static func reset(head_seed: int = 12345, demo: bool = false) -> void:
 	SaveFile.remove_all(SAVE_PATH)
 	SaveFile.remove_all(GIFT_PATH)
 	Outcomes.reset(GIFT_PATH)
 	Snapshots.cache_dir = SNAPSHOT_CACHE
 	Snapshots.clear()
-	ArcData.arcs_override = []
+	ArcData.arcs_override = [] if demo else [ArcData.TEST_ARC.duplicate()]
 	ArcData.overlay = {}
+	ArcData.clear_cache()
 	ArcData.use_arc(ArcData.first_arc_id())
 	Clock.reset()
 	Catches.interactive = false

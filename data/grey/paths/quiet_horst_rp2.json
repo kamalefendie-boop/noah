@@ -1,0 +1,63 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "night_passed",
+	"from": "rp2",
+	"keys": [
+		"action:show_bundle_horst"
+	],
+	"plan": [
+		{
+			"near": "zone:ford_reeds"
+		},
+		{
+			"do": "take_agnes_bundle"
+		},
+		{
+			"near": "npc:horst"
+		},
+		{
+			"do": "show_bundle_horst"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"agnes_stash"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			9120,
+			0,
+			"move:38,36"
+		],
+		[
+			9169,
+			0,
+			"action:take_agnes_bundle"
+		],
+		[
+			9178,
+			0,
+			"move:23,19"
+		],
+		[
+			9243,
+			0,
+			"move:23,19"
+		],
+		[
+			9247,
+			0,
+			"action:show_bundle_horst"
+		],
+		[
+			9264,
+			0,
+			"move:30,22"
+		]
+	]
+}

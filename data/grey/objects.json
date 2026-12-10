@@ -1,0 +1,93 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. Предметы окружения: клетка (не загораживает), состояния и текущее состояние. kind — вид предмета для действий на класс (object:* + target_kind): common — общий котёл или бочка (из него едят или пьют все), polearm — древковое оружие. Подготовка доходит до боя (раздел 13, решено 10 декабря 2026): wielder — кто из людей лагеря этим дерётся; combat — {состояние: что с ним в бою}: breaks_on_first_hit — ломается на первом ударе (удар впустую, дальше вблизи и лёгким), no_shoot — не стреляет. combat_actions — что Ной может сделать с предметом на поле боя своим действием, стоя рядом (подсвечено не больше трёх): from — из каких состояний (пусто — из любого), state — во что, area — что вокруг: smoke (дым 3×3), oil (лужа 3×3 — поскользнулись), down (все рядом падают); noise — шум (клеток). Состояние предмета читают цели боя (reach), свет (senses.json) и данные.",
+	"objects": [
+		{
+			"id": "wine_barrel",
+			"label": "бочка с вином у кухни",
+			"cell": [
+				29,
+				21
+			],
+			"states": [
+				"full",
+				"empty",
+				"drugged"
+			],
+			"state": "full",
+			"kind": "common",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full",
+						"drugged"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			]
+		},
+		{
+			"id": "guard_spear",
+			"label": "копьё у шатра",
+			"cell": [
+				29,
+				9
+			],
+			"states": [
+				"ok",
+				"sawn"
+			],
+			"state": "ok",
+			"kind": "polearm",
+			"wielder": "patrol_1",
+			"combat": {
+				"sawn": "breaks_on_first_hit"
+			}
+		},
+		{
+			"id": "supper_pot",
+			"label": "котёл с ужином",
+			"cell": [
+				29,
+				23
+			],
+			"states": [
+				"ok",
+				"drugged"
+			],
+			"state": "ok",
+			"kind": "common"
+		},
+		{
+			"id": "feast_barrel",
+			"label": "трофейная бочка",
+			"cell": [
+				24,
+				21
+			],
+			"states": [
+				"full",
+				"empty",
+				"drugged"
+			],
+			"state": "full",
+			"kind": "common",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full",
+						"drugged"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			]
+		}
+	]
+}

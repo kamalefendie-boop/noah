@@ -1,0 +1,81 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. Зацепка открывается, когда выполнено opens_on, и закрывается closes_on. В журнале — не больше трёх открытых, свежие сверху. Зацепка непонятной смерти открывается условием «death:причина» (заглушка: what_killed_at_ravine).",
+	"leads": [
+		{
+			"id": "how_survive",
+			"text": "Как пережить ночь пира?",
+			"opens_on": [],
+			"closes_on": [
+				"flag:night_survived"
+			]
+		},
+		{
+			"id": "what_happened_night",
+			"text": "Кто пришёл ночью — и почему никто не проснулся?",
+			"opens_on": [],
+			"closes_on": [
+				"any:fact:sleep_brings_goblins|fact:camp_dead_asleep"
+			]
+		},
+		{
+			"id": "who_takes_herb",
+			"text": "Кто таскает траву у Хильды?",
+			"opens_on": [
+				"fact:hilda_missing_herb"
+			],
+			"closes_on": [
+				"fact:herb_thief_agnes"
+			]
+		},
+		{
+			"id": "what_in_reeds",
+			"text": "Что Агнес прячет в камышах?",
+			"opens_on": [
+				"fact:agnes_stash"
+			],
+			"closes_on": [
+				"fact:bundle_is_sleep_herb"
+			]
+		},
+		{
+			"id": "who_watches",
+			"text": "Кто смотрит на лагерь из леса?",
+			"opens_on": [
+				"fact:goblin_eyes"
+			],
+			"closes_on": [
+				"fact:goblins_wait_sleep"
+			]
+		},
+		{
+			"id": "forest_at_night",
+			"text": "Что было в лесу той ночью?",
+			"opens_on": [
+				"death:goblin_band"
+			],
+			"closes_on": [
+				"any:fact:scouts_went|fact:goblins_wait_sleep"
+			]
+		},
+		{
+			"id": "goblins_in_ravine",
+			"text": "Кто прячется в овраге за опушкой?",
+			"opens_on": [
+				"death:ravine_unknown"
+			],
+			"closes_on": [
+				"flag:scouts_dead"
+			]
+		},
+		{
+			"id": "what_killed_at_ravine",
+			"text": "Что убило меня у оврага?",
+			"opens_on": [
+				"death:ravine_unknown"
+			],
+			"closes_on": [
+				"any:flag:scouts_dead|death:goblin_spear|death:goblin_blade|death:goblin_arrow"
+			]
+		}
+	]
+}

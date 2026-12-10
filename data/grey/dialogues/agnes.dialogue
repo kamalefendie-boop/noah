@@ -1,0 +1,37 @@
+# Агнес (серая арка)
+# who: agnes
+# label: Заговорить
+using World
+
+~ start
+Агнес: …
+- Как тебя зовут? По-настоящему. [ID:g_agnes_name] => name
+- Я видел узелок в камышах. [if check("fact:agnes_stash") /] [#leverage, #risky, #uses=agnes_stash] [ID:g_agnes_stash] => stash
+- Если лагерь уснёт — из леса придут гоблины. Все умрут. И ты. [if check("fact:goblins_wait_sleep") and check("fact:agnes_will_drug_feast") /] [#fact, #risky] [ID:g_agnes_goblins] => goblins
+- Ничего. [ID:g_agnes_bye] => END
+
+~ name
+Агнес: Здесь меня зовут Агнес. Сивова девка.
+Агнес: Так и зови.
+=> END
+
+~ stash
+Агнес: Тише… [#mood=afraid]
+Агнес: Не говори ему. Слышишь? Не говори.
+- Не скажу. [ID:g_agnes_promise]
+	do apply("set:agnes_trusts_noah")
+	=> END
+- Зачем тебе столько травы? [ID:g_agnes_why] => why
+
+~ why
+Агнес: Чтобы спали. Все. Одну ночь.
+Агнес: Больше мне ничего не надо.
+do apply("learn:bundle_is_sleep_herb")
+=> END
+
+~ goblins
+Агнес: Врёшь. [#mood=afraid]
+Агнес: …Щука говорил? Он лес знает.
+Агнес: Тогда — только ему. Сивому, в кружку. А дальше я сама.
+do apply("set:agnes_only_sivy")
+=> END

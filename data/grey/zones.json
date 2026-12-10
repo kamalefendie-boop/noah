@@ -1,0 +1,457 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
+	"campfire": {
+		"label": "у костра",
+		"rect": [
+			17,
+			17,
+			7,
+			7
+		],
+		"spots": [
+			[
+				18,
+				18
+			],
+			[
+				20,
+				17
+			],
+			[
+				22,
+				18
+			],
+			[
+				23,
+				20
+			],
+			[
+				22,
+				22
+			],
+			[
+				20,
+				23
+			],
+			[
+				18,
+				22
+			],
+			[
+				17,
+				20
+			]
+		],
+		"access": "allowed",
+		"ambient": 2,
+		"ambient_if": [
+			"daypart:evening"
+		]
+	},
+	"captain_tent": {
+		"label": "в шатре капитана",
+		"rect": [
+			25,
+			9,
+			4,
+			1
+		],
+		"spots": [
+			[
+				26,
+				9
+			],
+			[
+				27,
+				9
+			]
+		],
+		"access": "forbidden",
+		"floor": "boards"
+	},
+	"laska_tent": {
+		"label": "у Ласки",
+		"rect": [
+			33,
+			15,
+			1,
+			4
+		],
+		"spots": [
+			[
+				33,
+				16
+			],
+			[
+				33,
+				17
+			]
+		],
+		"access": "forbidden"
+	},
+	"mercs_tent": {
+		"label": "в шатре наёмников",
+		"rect": [
+			14,
+			12,
+			3,
+			1
+		],
+		"spots": [
+			[
+				15,
+				12
+			],
+			[
+				14,
+				12
+			]
+		],
+		"access": "suspicious"
+	},
+	"common_tent": {
+		"label": "в общем шатре",
+		"rect": [
+			8,
+			13,
+			4,
+			1
+		],
+		"spots": [
+			[
+				9,
+				13
+			],
+			[
+				10,
+				13
+			]
+		],
+		"access": "suspicious"
+	},
+	"sivy_tent": {
+		"label": "у Сивого",
+		"rect": [
+			8,
+			25,
+			4,
+			1
+		],
+		"spots": [
+			[
+				9,
+				25
+			],
+			[
+				10,
+				25
+			]
+		],
+		"access": "suspicious"
+	},
+	"healer_tent": {
+		"label": "у лекарки",
+		"rect": [
+			15,
+			28,
+			3,
+			1
+		],
+		"spots": [
+			[
+				16,
+				28
+			],
+			[
+				15,
+				28
+			]
+		],
+		"access": "suspicious"
+	},
+	"agnes_tent": {
+		"label": "у пустой палатки",
+		"rect": [
+			26,
+			26,
+			4,
+			1
+		],
+		"spots": [
+			[
+				27,
+				26
+			],
+			[
+				28,
+				26
+			]
+		],
+		"access": "suspicious"
+	},
+	"whores_tent": {
+		"label": "у палатки шлюх",
+		"rect": [
+			35,
+			27,
+			3,
+			1
+		],
+		"spots": [
+			[
+				35,
+				27
+			],
+			[
+				36,
+				27
+			]
+		],
+		"access": "suspicious"
+	},
+	"kitchen_tent": {
+		"label": "на кухне",
+		"rect": [
+			30,
+			22,
+			1,
+			3
+		],
+		"spots": [
+			[
+				30,
+				23
+			],
+			[
+				30,
+				22
+			]
+		],
+		"access": "allowed"
+	},
+	"yard": {
+		"label": "во дворе",
+		"rect": [
+			12,
+			16,
+			5,
+			4
+		],
+		"spots": [
+			[
+				12,
+				16
+			],
+			[
+				13,
+				17
+			],
+			[
+				14,
+				16
+			],
+			[
+				15,
+				18
+			],
+			[
+				16,
+				17
+			],
+			[
+				13,
+				19
+			],
+			[
+				15,
+				16
+			]
+		],
+		"access": "allowed",
+		"floor": "gravel"
+	},
+	"forest_edge": {
+		"label": "на опушке",
+		"rect": [
+			6,
+			3,
+			12,
+			4
+		],
+		"spots": [
+			[
+				8,
+				3
+			],
+			[
+				10,
+				3
+			],
+			[
+				11,
+				3
+			],
+			[
+				12,
+				3
+			],
+			[
+				13,
+				3
+			],
+			[
+				14,
+				3
+			]
+		],
+		"access": "allowed",
+		"access_rules": [
+			{
+				"if": [
+					"daypart:night"
+				],
+				"access": "suspicious"
+			},
+			{
+				"if": [
+					"daypart:deep_night"
+				],
+				"access": "suspicious"
+			}
+		],
+		"cover": true,
+		"floor": "grass",
+		"shade": true
+	},
+	"camp": {
+		"label": "в лагере",
+		"rect": [
+			6,
+			7,
+			30,
+			26
+		],
+		"spots": [
+			[
+				20,
+				15
+			]
+		],
+		"access": "allowed"
+	},
+	"ford": {
+		"label": "у брода",
+		"rect": [
+			34,
+			32,
+			6,
+			6
+		],
+		"spots": [
+			[
+				36,
+				34
+			],
+			[
+				37,
+				35
+			]
+		],
+		"access": "allowed",
+		"floor": "water",
+		"ambient": 2
+	},
+	"woodpile": {
+		"label": "у поленницы",
+		"rect": [
+			33,
+			8,
+			3,
+			3
+		],
+		"spots": [
+			[
+				34,
+				9
+			]
+		],
+		"access": "allowed",
+		"cover": true,
+		"stash": true
+	},
+	"ravine": {
+		"label": "в овраге",
+		"rect": [
+			0,
+			33,
+			7,
+			7
+		],
+		"spots": [
+			[
+				5,
+				36
+			]
+		],
+		"access": "allowed",
+		"cover": false
+	},
+	"ravine_mouth": {
+		"label": "у входа в овраг",
+		"rect": [
+			7,
+			35,
+			3,
+			3
+		],
+		"spots": [
+			[
+				8,
+				36
+			]
+		],
+		"access": "allowed",
+		"cover": true
+	},
+	"ravine_rocks": {
+		"label": "за камнями в овраге",
+		"rect": [
+			5,
+			38,
+			2,
+			2
+		],
+		"spots": [
+			[
+				6,
+				39
+			]
+		],
+		"access": "allowed",
+		"cover": true
+	},
+	"ford_reeds": {
+		"label": "в камышах у брода",
+		"rect": [
+			38,
+			36,
+			2,
+			2
+		],
+		"spots": [
+			[
+				38,
+				37
+			],
+			[
+				39,
+				36
+			]
+		],
+		"access": "allowed",
+		"cover": true,
+		"stash": true,
+		"floor": "water",
+		"shade": true
+	}
+}

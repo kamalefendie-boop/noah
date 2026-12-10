@@ -1,0 +1,108 @@
+extends GutTest
+## Арка игры из data/arcs.json (серая арка — полная тестовая арка на заглушках; её содержание
+## автору не пересказывать). Тесты контента: 1 — пассивный прогон, 2 — снимки, 4 — пути,
+## 5 — ссылки (каждый факт кто-то даёт), файлы разговоров собираются. Тесты систем идут на
+## заглушках (ArcData.TEST_ARC); проверки наполнения 11, 18, 19 — тоже на этой арке, в своих файлах.
+
+const REBUILD: String = "godot_console --headless -s res://tools/rebuild_snapshots.gd"
+const RECORD: String = "godot_console --headless -s res://tools/record_paths.gd"
+
+
+func before_each() -> void:
+	TestKit.reset(12345, true)
+
+
+func after_each() -> void:
+	TestKit.reset()
+
+
+func test_game_arc_is_not_the_stub_arc() -> void:
+	assert_ne(ArcData.dir(), str(ArcData.TEST_ARC["dir"]), "игра идёт не по заглушкам тестов")
+
+
+func test_arc_data_has_no_errors() -> void:
+	assert_eq(World.data_errors, [] as Array[String])
+
+
+## Тест 1. Без вмешательства Ноя кризис случается и Ной погибает позже последней точки возврата.
+func test_passive_run_ends_in_catastrophe() -> void:
+	SnapshotBuilder.begin_passive()
+	var points: Array[Dictionary] = ArcData.return_points()
+	var last_point: int = int(points[points.size() - 1]["step"])
+	SnapshotBuilder.run_passive(WorldState.step + 4 * Clock.STEPS_PER_DAY, SnapshotBuilder.passive_by_step())
+	assert_eq(Head.deaths.size(), 1, "пассивный Ной погибает")
+	if Head.deaths.is_empty():
+		return
+	var death: Dictionary = Head.deaths[0]
+	assert_true(ArcData.is_heavy_death(str(death["cause"])), "катастрофа — тяжёлая смерть")
+	assert_eq(int(death["step"]), Timeline.crisis_step, "погибает в кризис")
+	assert_gt(int(death["step"]), last_point, "всё решающее — позже последней точки возврата")
+
+
+## Тест 2. Пересчёт снимков точек возврата даёт те же отпечатки, что сохранены.
+func test_canonical_snapshots_are_up_to_date() -> void:
+	var result: Dictionary = SnapshotBuilder.build_all()
+	assert_eq(result["errors"], [] as Array[String])
+	var built: Dictionary = result["snapshots"]
+	for p: Dictionary in ArcData.return_points():
+		var id: String = str(p["id"])
+		var stored: Dictionary = ArcData.snapshot(id)
+		assert_eq(str(built[id]["fingerprint"]), str(stored.get("fingerprint", "")), "%s устарел — %s" % [id, REBUILD])
+
+
+func test_new_game_starts_at_the_first_point() -> void:
+	WorldState.restore(SnapshotBuilder.start_snapshot())
+	for f: String in Knowledge.passive_facts_until(WorldState.step):
+		WorldState.learned.append(f)
+	var start_fp: String = WorldState.fingerprint()
+	WorldState.restore(ArcData.snapshot(ArcData.first_point_id()))
+	assert_eq(WorldState.fingerprint(), start_fp, "старт новой игры = первая точка возврата")
+
+
+## Тест 4. Пути приходят к своим исходам, правило путей выполнено, команды не устарели.
+func test_every_path_reaches_its_outcome() -> void:
+	var paths: Array[Dictionary] = Paths.load_all()
+	assert_gt(paths.size(), 0)
+	var errors: Array[String] = []
+	Paths.check_data(paths, errors)
+	assert_eq(errors, [] as Array[String])
+	for p: Dictionary in paths:
+		var r: Dictionary = Paths.run(p)
+		assert_eq(r["outcome"], p["outcome"], "путь %s" % p["id"])
+		assert_false(bool(r["died"]), "путь %s: Ной не умирает" % p["id"])
+		assert_eq(r["missing_keys"], [] as Array[String], "путь %s: ключи случились" % p["id"])
+
+
+func test_paths_follow_the_rule() -> void:
+	assert_eq(Paths.audit(Paths.load_all()), [] as Array[String])
+
+
+func test_recorded_commands_match_the_plans() -> void:
+	for p: Dictionary in Paths.load_all():
+		if (p["plan"] as Array).is_empty():
+			continue
+		var done: Dictionary = Paths.execute_plan(p)
+		assert_eq(done["errors"], [] as Array[String], "план %s" % p["id"])
+		assert_eq(JSON.stringify(done["commands"]), JSON.stringify(p["commands"]),
+				"команды пути %s устарели: %s" % [p["id"], RECORD])
+
+
+## Тест 5 (часть): у каждого факта есть источник — так игрок может его узнать.
+func test_every_fact_has_a_source() -> void:
+	for f: Variant in ArcData.facts():
+		var fd: Dictionary = f
+		if str(fd.get("wounds_of", "")) != "":
+			continue
+		assert_false((fd.get("sources", []) as Array).is_empty(), "факт %s: откуда его узнать" % fd["id"])
+
+
+func test_dialogue_files_compile_in_dialogue_manager() -> void:
+	var compiler: GDScript = load("res://addons/dialogue_manager/compiler/compiler.gd")
+	for f: String in DirAccess.get_files_at(Dialogues.dir_path()):
+		if not f.ends_with(".dialogue"):
+			continue
+		var result: RefCounted = compiler.call("compile_string", FileAccess.get_file_as_string(Dialogues.dir_path() + f), Dialogues.dir_path() + f)
+		var text: Array[String] = []
+		for e: Variant in result.get("errors"):
+			text.append("строка %d: ошибка %d" % [int((e as Object).get("line_number")) + 1, int((e as Object).get("error"))])
+		assert_eq(text, [] as Array[String], "разговор %s" % f)
