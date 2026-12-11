@@ -299,14 +299,14 @@ static func _remove_dir(dir: String) -> void:
 
 ## Хранить кадры только последних KEEP_DEATHS смертей (n — номер новой): старые папки и папки
 ## с номерами больше n (прошлое прохождение) удаляются, у их записей в голове пути снимаются.
-static func prune(n: int) -> void:
-	if DirAccess.dir_exists_absolute(FRAMES_DIR):
-		for d: String in DirAccess.get_directories_at(FRAMES_DIR):
+static func prune(n: int, root: String = FRAMES_DIR) -> void:
+	if DirAccess.dir_exists_absolute(root):
+		for d: String in DirAccess.get_directories_at(root):
 			if not d.is_valid_int():
 				continue
 			var k: int = d.to_int()
 			if k > n or k <= n - KEEP_DEATHS:
-				_remove_dir(FRAMES_DIR + d)
+				_remove_dir(root + d)
 	for i: int in range(mini(Head.deaths.size(), maxi(0, n - KEEP_DEATHS))):
 		(Head.deaths[i] as Dictionary).erase("frames")
 
@@ -407,8 +407,10 @@ static func cuts_length(cuts: Array[Dictionary]) -> float:
 func play_flashback(n: int = -1) -> bool:
 	if n < 0:
 		n = Head.deaths.size()
+	if not enabled() or phase != Phase.IDLE:
+		return false  # без графики не показываем (и чужие кадры с диска не трогаем)
 	var last: Array[String] = frames_of(n)
-	if last.is_empty() or phase != Phase.IDLE:
+	if last.is_empty():
 		return false
 	var older: Array[String] = []
 	for i: int in range(n - 1, maxi(0, n - KEEP_DEATHS), -1):

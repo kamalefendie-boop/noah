@@ -5,8 +5,9 @@ extends Node
 ## Мир заменён снимком (смерть или новая игра). Сцена мира пересоздаётся целиком.
 signal world_restored(info: Dictionary)
 ## Смерть посчитана, мир ещё прежний (до восстановления): сцена запоминает последний миг для показа
-## смерти. info: cause, n (номер смерти в Head.deaths, с 1), new, cell [x, y], hit_from [x, y] (откуда
-## пришёл удар; пусто — неизвестно). Только для показа: в мир и голову обработчик не пишет.
+## смерти. info: cause, n (номер смерти в Head.deaths, с 1), new, cell [x, y], dir (куда обращено тело —
+## noah_heading), hit_from [x, y] (откуда пришёл удар; пусто — неизвестно), crisis (смерть довела до
+## срыва или конца игры — своя подача). Только для показа: в мир и голову обработчик не пишет.
 signal death_presenting(info: Dictionary)
 ## Арка закончилась (arc_end:<исход>): record — запись летописи (Outcomes.compose).
 signal arc_ended(outcome: String, record: Dictionary)
@@ -176,7 +177,7 @@ func resolve_death() -> void:
 	if not Development.simulating and not SnapshotBuilder.building:
 		var from: Array = [] if _death_from == NO_CELL else [_death_from.x, _death_from.y]
 		death_presenting.emit({"cause": cause, "n": Head.deaths.size(), "new": is_new,
-				"cell": [cell.x, cell.y], "dir": WorldState.noah_dir, "hit_from": from, "crisis": crisis})
+				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
 	_death_from = NO_CELL
 
 	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).

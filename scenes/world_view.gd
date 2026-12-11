@@ -915,7 +915,8 @@ func _animate_noah(delta: float) -> void:
 		return
 	if _slump != null:
 		_slump_left = maxf(0.0, _slump_left - delta)
-		_slump.target = 1.0 if WorldState.noah_frozen() or _slump_left > 0.0 else 0.0
+		var awake: bool = WorldState.noah_sleep == ""
+		_slump.target = 1.0 if awake and (WorldState.noah_frozen() or _slump_left > 0.0) else 0.0
 	if delta > 0.0:
 		var speed: float = 0.0 if moved > TELEPORT_M else moved / delta
 		_noah_speed = lerpf(_noah_speed, speed, minf(1.0, delta * SPEED_SMOOTH))
