@@ -582,7 +582,7 @@ func _on_world_restored(info: Dictionary) -> void:
 				thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
 			if Body.warn_before_night():
 				thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
-			if not Head.deaths.is_empty() and bool(Head.deaths[-1].get("further", false)):
+			if bool(Head.last_death().get("further", false)):
 				thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
 			Thoughts.after_return(thoughts)
 			_last_access = Perception.access_at(WorldState.noah_cell())
@@ -644,6 +644,14 @@ func _update_player_view() -> void:
 	_errand_label.visible = player
 	_sun.visible = player
 	_noah_face.visible = player and not Dialogues.is_open() and not Catches.offer_open()
+	# «Повторить путь»: подсказка — только пока можно (первая минута после возврата, Replay.can_start),
+	# и в отладке тоже, иначе она висит с прошлого кадра.
+	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
+	var lives: Array[int] = [] if fight_replay else Replay.lives_here()
+	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
+			if fight_replay else "R — повторить прошлую жизнь отсюда%s" % \
+			(", Shift+R — сразу к бою" if not lives.is_empty() and Replay.has_fight(lives[0]) else "")
+	_replay_hint.visible = fight_replay or (Replay.can_start() and not lives.is_empty() and not _hud.is_modal())
 	if not player:
 		return
 	var e: Dictionary = Errands.current()
@@ -658,12 +666,6 @@ func _update_player_view() -> void:
 	_edge_mark.visible = Development.on_edge()
 	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
-	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
-	var lives: Array[int] = [] if fight_replay else Replay.lives_here()
-	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
-			if fight_replay else "R — повторить прошлую жизнь отсюда%s" % \
-			(", Shift+R — сразу к бою" if not lives.is_empty() and Replay.has_fight(lives[0]) else "")
-	_replay_hint.visible = fight_replay or (Replay.can_start() and not Replay.lives_here().is_empty() and not _hud.is_modal())
 
 
 ## «второй день, к вечеру» — время словами, без часов.
@@ -832,7 +834,7 @@ func _start_replay(rec: int, to_fight: bool = false) -> void:
 		SessionLog.replay("start", {"to_fight": to_fight})
 		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
 	else:
-		_show_toast("Повторить можно только сразу после возврата, пока Ной ничего не сделал")
+		_show_toast("Повторить можно только сразу после возврата: в первую минуту, пока Ной ничего не сделал")
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:

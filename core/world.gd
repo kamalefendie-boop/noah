@@ -339,6 +339,9 @@ func _follow(s: int) -> void:
 	# Остановиться за FOLLOW_DISTANCE клеток до цели: срезать хвост пути, который ближе.
 	while WorldState.path.size() > 1 and Rules.dist(WorldState.path[WorldState.path.size() - 1], target) < Actions.FOLLOW_DISTANCE:
 		WorldState.path.remove_at(WorldState.path.size() - 1)
+	# Пошёл за ним — вышел из укрытия, как по команде move (аудит 11.12, М1: «невидимая ходьба»).
+	if not WorldState.path.is_empty():
+		WorldState.hidden = false
 
 
 func _cmd_move(arg: String, s: int) -> void:

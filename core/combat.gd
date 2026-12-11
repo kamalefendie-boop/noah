@@ -525,6 +525,11 @@ func _join_nearby(c: Dictionary) -> void:
 
 func _end(c: Dictionary, outcome: String) -> void:
 	_sync_all(c)
+	# После боя распорядок снова ведёт людей лагеря — иначе стоят, где их бросил бой (как в brawl()).
+	for uid: String in _ids(c):
+		var code: String = str(c["units"][uid]["npc"])
+		if code != "" and WorldState.npcs.has(code):
+			WorldState.npcs[code]["entry"] = -3
 	if not bool(c["noah"]):
 		c["ended"] = true
 		return

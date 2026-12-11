@@ -8,7 +8,11 @@ var facts_at_life_start: int = 0
 ## навыка. from — точка, с которой началась жизнь, to — точка, в которую Ной вернулся. heavy — тяжёлая
 ## причина; fresh — с прошлой смерти Ной увидел новое (факт или news); stale — повторная без нового,
 ## стоила вдвое; rec — номер записи этой жизни в recordings[from] (-1 — записи нет).
+## Запись срыва «Ной сидит» (Development._breakdown): cause — BREAKDOWN, настоящая причина — real_cause;
+## на новизну причин (has_died_of) она не влияет.
 var deaths: Array[Dictionary] = []
+## Причина записи срыва (deaths.json → breakdown): словами Ноя в списке смертей — она.
+const BREAKDOWN: String = "breakdown"
 ## Новое, кроме фактов (раздел 5, «Смерть», п. 5): сколько раз Ной видел то, чего раньше не видел, —
 ## план или реакцию бойца, ход боя, до которого не доживал, фразу, сложенную из обрывков
 ## (цепочки журнала — когда появятся). news_at_life_start — сколько было в начале жизни.
@@ -260,11 +264,25 @@ func records_for(point: String) -> Array:
 	return recordings.get(point, [])
 
 
+## Ной умирал от этой причины сам. Записи срыва не в счёт: сидящий Ной этой смерти не прожил
+## (аудит 11.12, М3: иначе первая настоящая смерть от неё — повторная, без очка и карт).
 func has_died_of(cause: String) -> bool:
 	for d: Dictionary in deaths:
-		if d["cause"] == cause:
+		if d["cause"] == cause and not is_breakdown(d):
 			return true
 	return false
+
+
+static func is_breakdown(d: Dictionary) -> bool:
+	return str(d.get("cause", "")) == BREAKDOWN
+
+
+## Последняя настоящая смерть (не запись срыва) или {} — для пометок после возврата и лога.
+func last_death() -> Dictionary:
+	for i: int in range(deaths.size() - 1, -1, -1):
+		if not is_breakdown(deaths[i]):
+			return deaths[i]
+	return {}
 
 
 func skill_rank(skill: String) -> int:
@@ -346,7 +364,7 @@ func from_dict(d: Dictionary) -> void:
 	deaths.clear()
 	for e: Variant in d.get("deaths", []):
 		var src: Dictionary = e
-		deaths.append({
+		var death: Dictionary = {
 			"cause": str(src["cause"]),
 			"step": int(src["step"]),
 			"x": int(src["x"]),
@@ -361,7 +379,10 @@ func from_dict(d: Dictionary) -> void:
 			"stale": bool(src.get("stale", false)),
 			"further": bool(src.get("further", false)),
 			"rec": int(src.get("rec", -1)),
-		})
+		}
+		if src.has("real_cause"):
+			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
+		deaths.append(death)
 	stress = int(d.get("stress", 0))
 	relieved.clear()
 	for r: Variant in d.get("relieved", []):

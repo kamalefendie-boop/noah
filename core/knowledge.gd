@@ -136,6 +136,13 @@ func learn(id: String) -> void:
 	if not WorldState.learned.has(id):
 		WorldState.learned.append(id)
 	_count_life(id)
+	_to_head(id)
+
+
+## В голову (навсегда): журнал, облегчение, зацепки, догадки. Догадка приходит только сюда — в мире
+## (WorldState.learned) её нет: иначе отпечаток жизни зависел бы от того, догадался ли Ной раньше,
+## и «Повторить путь» расходился бы на такой жизни (аудит 11.12, Д1).
+func _to_head(id: String) -> void:
 	if Head.facts.has(id):
 		return
 	Head.facts.append(id)
@@ -175,7 +182,8 @@ func _deduce() -> void:
 		for f: String in r["from"]:
 			all = all and Head.facts.has(f)
 		if all:
-			learn(str(r["id"]))
+			_count_life(str(r["id"]))
+			_to_head(str(r["id"]))
 			guessed.emit(str(r["id"]), str(r["thought"]))
 
 
@@ -338,9 +346,15 @@ static func link_base(link: String) -> String:
 	return link.substr(0, link.rfind("@"))  # в коде действия-класса тоже «@» (действие@цель)
 
 
-## Текст звена: chain_text у действия (a:) или события (e:).
+## Текст звена мира («a:код@шаг», «e:код@шаг»): chain_text у действия (a:) или события (e:).
 func link_text(link: String) -> String:
-	var base: String = link_base(link)
+	return base_text(link_base(link))
+
+
+## Текст звена по его коду без шага («a:код», «a:действие@цель», «e:код» — так звенья лежат в
+## Head.chains). У действия на класс — chain_text с именем цели (Actions._add). Второй раз link_base
+## не режется: у действия на класс он отрезал бы «@цель», и звено в журнале было бы пустым.
+func base_text(base: String) -> String:
 	var id: String = base.substr(2)
 	if base.begins_with("a:"):
 		return str((Actions.actions.get(id, {}) as Dictionary).get("chain_text", ""))
@@ -349,11 +363,11 @@ func link_text(link: String) -> String:
 	return ""
 
 
-## Строка журнала: «звено → звено → …».
+## Строка журнала: «звено → звено → …» (звенья — коды без шага, как в Head.chains).
 func chain_line(ids: Array) -> String:
 	var parts: Array[String] = []
 	for i: Variant in ids:
-		parts.append(link_text(str(i)))
+		parts.append(base_text(str(i)))
 	return " → ".join(parts)
 
 

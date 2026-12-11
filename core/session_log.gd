@@ -181,6 +181,7 @@ func _connect() -> void:
 	Errands.auto_stopped.connect(_on_auto_stopped)
 	Perception.caught.connect(_on_caught)
 	Combat.combat_ended.connect(_on_combat_ended)
+	Development.breakdown_ready.connect(_on_breakdown)
 
 
 func _disconnect() -> void:
@@ -189,7 +190,8 @@ func _disconnect() -> void:
 			[Development.relieved_now, _on_relief], [Actions.finished, _on_action],
 			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
 			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
-			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended]]:
+			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended],
+			[Development.breakdown_ready, _on_breakdown]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -208,10 +210,23 @@ func _on_restored(info: Dictionary) -> void:
 		_new_life()
 
 
-func _on_death() -> void:
-	if Head.deaths.is_empty():
+## Срыв «Ной сидит» посчитан и записан (сразу после смерти или, в игре, через несколько кадров —
+## Development.breakdown_tick): отдельным событием.
+func _on_breakdown(_moments: Array) -> void:
+	var last: Dictionary = Head.deaths[-1] if not Head.deaths.is_empty() else {}
+	if not Head.is_breakdown(last):
 		return
-	var d: Dictionary = Head.deaths[-1]
+	_count("breakdowns")
+	event("breakdown", {"real_cause": last.get("real_cause", ""), "at": last["step"], "to": last["to"],
+			"stress": Head.stress, "stage": str(Development.stage()["id"])})
+	_write_summary()
+
+
+## Смерть: последняя настоящая (запись срыва «Ной сидит» идёт после неё — отдельным событием breakdown).
+func _on_death() -> void:
+	var d: Dictionary = Head.last_death()
+	if d.is_empty():
+		return
 	var now: int = Time.get_ticks_msec()
 	var cause: String = str(d["cause"])
 	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))

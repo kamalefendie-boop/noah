@@ -78,6 +78,8 @@ func load_arc(errors: Array[String]) -> void:
 	for m: Variant in ArcData.breakdown_data().get("moments", []):
 		if Clock.try_parse_time(str((m as Dictionary).get("at", ""))) < 0:
 			errors.append("breakdown.json: не разобрать время момента")
+	if not ArcData.has_death_cause(Head.BREAKDOWN):
+		errors.append("deaths.json: нет причины «%s» — запись срыва в списке смертей" % Head.BREAKDOWN)
 
 
 # --- стресс ---------------------------------------------------------------
@@ -387,6 +389,8 @@ func breakdown_running() -> bool:
 
 ## Первый предел: «Ной сидит». Мир от первой точки считается без показа до смерти;
 ## игрок видит моменты из breakdown.json. Смерть не даёт ни очка, ни стресса.
+## Запись в списке смертей — со всеми полями; причина — Head.BREAKDOWN (словами Ноя из deaths.json),
+## от чего погиб сидящий Ной — real_cause: новизну этой причины срыв не тратит (аудит 11.12, М3, К3).
 func _breakdown() -> void:
 	if async_breakdown:
 		Head.breakdown_pending = true
@@ -417,8 +421,10 @@ func _apply_breakdown(result: Dictionary) -> void:
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
 	Head.deaths.append({
-		"cause": str(result["cause"]), "step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
-		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "arc": Head.arc,
+		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]),
+		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
+		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "point": false, "arc": Head.arc,
+		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
 	})
 	Head.life += 1
 	Head.total_lives += 1
@@ -452,7 +458,7 @@ func _sim_begin() -> Dictionary:
 	job["moments"] = []
 	job["life"] = Head.life
 	job["limit"] = WorldState.step + 4 * Clock.STEPS_PER_DAY
-	job["death"] = {"cause": "breakdown", "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
+	job["death"] = {"cause": Head.BREAKDOWN, "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
 	job["stuck"] = 0
 	job["done"] = false
 	return job
