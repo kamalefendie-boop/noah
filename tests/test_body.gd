@@ -1,6 +1,6 @@
 extends GutTest
 ## Сытость и сон Ноя (раздел 12): голоден — не бежит; сонному конус короче; кто валится
-## с ног — засыпает, если долго стоит; скорость — от стадии стресса; ест на ужине, спит
+## с ног — засыпает, если долго стоит; сонливость — от стадии стресса, голод — на всех одинаков; ест на ужине, спит
 ## на подстилке; пассивный Ной в снимках ест и спит по распорядку.
 
 
@@ -32,7 +32,7 @@ func _ids() -> Array[String]:
 func test_hunger_comes_after_hours_and_a_hungry_noah_cannot_run() -> void:
 	WorldState.noah_fed_at = WorldState.step
 	assert_false(Body.hungry())
-	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	assert_true(Body.hungry())
 	assert_true(World.check("hungry"))
 	var to: Vector2i = WorldState.noah_cell() + Vector2i(3, 0)
@@ -43,8 +43,30 @@ func test_hunger_comes_after_hours_and_a_hungry_noah_cannot_run() -> void:
 	assert_false(Body.hungry())
 
 
-func test_higher_stage_slows_hunger_and_speeds_up_sleepiness() -> void:
-	assert_gt(_stage_hours("edge", "hunger_hours"), _stage_hours("normal", "hunger_hours"))
+## Голод одинаков на всех стадиях (решено автором 11 декабря 2026, ревью избыточности B15),
+## сонливость — нет: выше стадия — быстрее клюёт носом.
+func test_hunger_is_the_same_on_every_stage() -> void:
+	for id: String in ["normal", "tremor", "nightmares", "edge"]:
+		Head.stress = _stress_for(id)
+		WorldState.noah_fed_at = WorldState.step - Body.hunger_steps() + 1
+		assert_false(Body.hungry(), "%s: ещё сыт" % id)
+		WorldState.noah_fed_at -= 1
+		assert_true(Body.hungry(), "%s: голоден ровно через body.hunger_hours" % id)
+	assert_eq(Body.hunger_steps(), 14 * Clock.STEPS_PER_HOUR, "14 часов, как в норме")
+
+
+func test_per_stage_hunger_is_a_data_error() -> void:
+	var st: Dictionary = ArcData.load_json("stress.json")
+	(st["stages"][2] as Dictionary)["hunger_hours"] = 16
+	ArcData.overlay["stress.json"] = st
+	var errors: Array[String] = []
+	Development.load_arc(errors)
+	assert_true(", ".join(errors).contains("hunger_hours"), str(errors))
+	ArcData.overlay = {}
+	World.load_arc()
+
+
+func test_higher_stage_speeds_up_sleepiness() -> void:
 	assert_lt(_stage_hours("edge", "sleepy_hours"), _stage_hours("normal", "sleepy_hours"))
 	WorldState.noah_woke_at = WorldState.step - _stage_hours("edge", "sleepy_hours")
 	assert_eq(Body.tiredness(), Body.AWAKE, "в норме ещё бодр")
@@ -126,7 +148,7 @@ func test_collapse_sleep_lasts_until_he_is_no_longer_sleepy() -> void:
 
 
 func test_supper_gives_a_bowl_and_eating_feeds() -> void:
-	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	Timeline.fire("supper_portion")
 	assert_true(WorldState.has_item("supper_bowl"))
 	World.submit("action:eat_supper")
@@ -145,7 +167,7 @@ func test_passive_noah_eats_and_sleeps_by_routine() -> void:
 # --- два раза в сутки; сон хуже, если лёг заранее или голоден (10 декабря 2026) -------
 
 func test_two_meals_a_day_are_enough_one_is_not() -> void:
-	var hours: int = _stage_hours("normal", "hunger_hours") / Clock.STEPS_PER_HOUR
+	var hours: int = Body.hunger_steps() / Clock.STEPS_PER_HOUR
 	assert_gte(hours, 13, "от завтрака до ужина не голоден")
 	assert_lt(hours, 24, "одной еды в сутки мало")
 
@@ -174,7 +196,7 @@ func test_early_or_hungry_sleep_is_worse() -> void:
 	assert_true(WorldState.noah_sleep_early)
 	assert_lt(Body.sleep_quality(), full, "лёг заранее — заснуть труднее")
 	var early: int = Body.sleep_quality()
-	WorldState.noah_fed_at = WorldState.step - _stage_hours("normal", "hunger_hours")
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	assert_lt(Body.sleep_quality(), early, "ещё и голоден — ещё хуже")
 	assert_gte(Body.sleep_quality(), 1)
 

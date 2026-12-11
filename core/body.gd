@@ -3,8 +3,8 @@ extends RefCounted
 ## Сытость и сон Ноя (раздел 12, «Сытость и сон Ноя»). Это состояния, а не шкалы: сыт или
 ## голоден; бодр, сонный или валится с ног. Тело — часть мира: всё лежит в WorldState
 ## (noah_fed_at, noah_woke_at, noah_still_since, noah_sleep) и откатывается вместе с ним.
-## Как быстро приходят голод и сонливость — от стадии стресса (stress.json → stages[]:
-## hunger_hours, sleepy_hours, collapse_hours), остальное — stress.json → body.
+## Голод — через body.hunger_hours на любой стадии; сонливость — от стадии стресса (stress.json →
+## stages[]: sleepy_hours, collapse_hours); остальное — stress.json → body.
 ## Зависит только от Head (стадия) и мира, поэтому детерминизм не страдает.
 
 const AWAKE: int = 0
@@ -20,9 +20,13 @@ static func _hours(key: String, fallback: int) -> int:
 	return int(Development.stage().get(key, fallback)) * Clock.STEPS_PER_HOUR
 
 
-## Голоден: с последней еды прошло hunger_hours. Голодный не бежит.
+## Голоден: с последней еды прошло body.hunger_hours — одно число на всех стадиях. Голодный не бежит.
 static func hungry() -> bool:
-	return WorldState.step - WorldState.noah_fed_at >= _hours("hunger_hours", 14)
+	return WorldState.step - WorldState.noah_fed_at >= hunger_steps()
+
+
+static func hunger_steps() -> int:
+	return int(_data().get("hunger_hours", 14)) * Clock.STEPS_PER_HOUR
 
 
 ## 0 — бодр, 1 — сонный (конус короче), 2 — валится с ног (заснёт, если долго стоит или прячется).

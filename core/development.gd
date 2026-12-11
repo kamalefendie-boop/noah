@@ -50,9 +50,11 @@ func load_arc(errors: Array[String]) -> void:
 		if int(sd.get("from", -1)) <= prev:
 			errors.append("stress.json: стадии должны идти по возрастанию from")
 		prev = int(sd.get("from", -1))
-		for key: String in ["id", "from", "hunger_hours", "sleepy_hours", "collapse_hours"]:
+		for key: String in ["id", "from", "sleepy_hours", "collapse_hours"]:
 			if not sd.has(key):
 				errors.append("stress.json: у стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
+		if sd.has("hunger_hours"):
+			errors.append("stress.json: у стадии «%s» hunger_hours — голод одинаков на всех стадиях: body.hunger_hours" % sd.get("id", "?"))
 		# Ложные значки (правило трёх раз): [1 из N при «видел раз», 1 из M при «видел дважды»].
 		if sd.has("false_icons"):
 			var fi: Array = sd["false_icons"] if sd["false_icons"] is Array else []
@@ -62,6 +64,8 @@ func load_arc(errors: Array[String]) -> void:
 			for key: String in ["id", "name", "plus", "minus"]:
 				if not (sd["scar"] as Dictionary).has(key):
 					errors.append("stress.json: у шрама стадии «%s» нет поля %s" % [sd.get("id", "?"), key])
+	if int((st.get("body", {}) as Dictionary).get("hunger_hours", 0)) <= 0:
+		errors.append("stress.json: нет body.hunger_hours — через сколько часов после еды Ной голоден")
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))
