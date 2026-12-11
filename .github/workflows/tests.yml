@@ -35,9 +35,9 @@ jobs:
       - name: Тесты GUT
         run: |
           set -o pipefail
-          timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee gut.log
+          timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee "$RUNNER_TEMP/gut.log"
           # GUT без падений, но с ошибками скрипта — тоже провал
-          if grep -qE "SCRIPT ERROR|Parse Error" gut.log; then echo "::error::ошибки скриптов в логе"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/gut.log"; then echo "::error::ошибки скриптов в логе"; exit 1; fi
 
       - name: Снимки и пути не устарели
         run: |
@@ -51,12 +51,12 @@ jobs:
 
       - name: Игра запускается
         run: |
-          timeout 120 "$GODOT" --headless --path . --quit-after 60 2>&1 | tee run.log || true
-          if grep -qE "SCRIPT ERROR|Parse Error" run.log; then echo "::error::ошибки при запуске"; exit 1; fi
+          timeout 120 "$GODOT" --headless --path . --quit-after 60 2>&1 | tee "$RUNNER_TEMP/run.log" || true
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/run.log"; then echo "::error::ошибки при запуске"; exit 1; fi
 
       - name: Логи
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: logs
-          path: "*.log"
+          path: ${{ runner.temp }}/*.log
