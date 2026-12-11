@@ -352,17 +352,27 @@ def main() -> int:
             last["cache_control"] = {"type": "ephemeral"}
             marked = last
             try:
-                try:
-                    with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS,
-                                                messages=messages, extra_body={"output_config": {"effort": args.effort}}) as stream:
-                        msg = stream.get_final_message()
-                except anthropic.BadRequestError as e:
-                    if "signature" not in str(e) or strip_thinking(messages) == 0:
-                        raise
-                    log("  мысли прошлых ответов не приняты — убраны, повтор хода")
-                    with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS,
-                                                messages=messages, extra_body={"output_config": {"effort": args.effort}}) as stream:
-                        msg = stream.get_final_message()
+                msg = None
+                for attempt in range(5):
+                    try:
+                        with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS,
+                                                    messages=messages, extra_body={"output_config": {"effort": args.effort}}) as stream:
+                            msg = stream.get_final_message()
+                        break
+                    except anthropic.BadRequestError as e:
+                        if "signature" not in str(e) or strip_thinking(messages) == 0:
+                            raise
+                        log("  мысли прошлых ответов не приняты — убраны, повтор хода")
+                    except (anthropic.APIConnectionError, anthropic.APITimeoutError, anthropic.RateLimitError,
+                            anthropic.InternalServerError) as e:
+                        # Обрыв связи, перегрузка, предел частоты — подождать и повторить ход (не больше 4 раз).
+                        if attempt == 4:
+                            raise
+                        wait = 15 * (2 ** attempt)
+                        log("  связь: %s — повтор через %d с" % (type(e).__name__, wait))
+                        time.sleep(wait)
+                if msg is None:
+                    raise RuntimeError("ход не удался после повторов")
             except KeyboardInterrupt:
                 final = "(остановлено вручную)"
                 stopped = True
