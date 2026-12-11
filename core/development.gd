@@ -78,6 +78,8 @@ func load_arc(errors: Array[String]) -> void:
 	for m: Variant in ArcData.breakdown_data().get("moments", []):
 		if Clock.try_parse_time(str((m as Dictionary).get("at", ""))) < 0:
 			errors.append("breakdown.json: не разобрать время момента")
+	if not ArcData.has_death_cause(Head.BREAKDOWN):
+		errors.append("deaths.json: нет причины «%s» — запись срыва в списке смертей" % Head.BREAKDOWN)
 
 
 # --- стресс ---------------------------------------------------------------
@@ -374,14 +376,18 @@ func _grant_scars() -> void:
 
 ## Первый предел: «Ной сидит». Мир от первой точки считается без показа до смерти;
 ## игрок видит моменты из breakdown.json. Смерть не даёт ни очка, ни стресса.
+## Запись в списке смертей — со всеми полями; причина — Head.BREAKDOWN (словами Ноя из deaths.json),
+## от чего погиб сидящий Ной — real_cause: новизну этой причины срыв не тратит (аудит 11.12, М3, К3).
 func _breakdown() -> void:
 	var result: Dictionary = simulate_breakdown()
 	pending_moments = result["moments"]
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
 	Head.deaths.append({
-		"cause": str(result["cause"]), "step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
-		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "arc": Head.arc,
+		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]),
+		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
+		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "point": false, "arc": Head.arc,
+		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
 	})
 	Head.life += 1
 	Head.total_lives += 1
@@ -409,7 +415,7 @@ func simulate_breakdown() -> Dictionary:
 		marks.append([Clock.parse_time(str((m as Dictionary)["at"])), str((m as Dictionary).get("text", ""))])
 	var life: int = Head.life
 	var limit_step: int = WorldState.step + 4 * Clock.STEPS_PER_DAY
-	var death: Dictionary = {"cause": "breakdown", "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
+	var death: Dictionary = {"cause": Head.BREAKDOWN, "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
 	var stuck: int = 0
 	while WorldState.step < limit_step and WorldState.arc_outcome == "":
 		for mk: Variant in marks:

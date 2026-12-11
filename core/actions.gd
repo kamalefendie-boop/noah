@@ -223,8 +223,7 @@ func available_all() -> Array[Dictionary]:
 	var ranked: Array = []
 	for id: Variant in actions:
 		var a: Dictionary = actions[id]
-		if _near(a) and Rules.check(a["requires"]) \
-				and not (Development.has_scar("cold_hands") and _is_closeness(a)):
+		if _can_do(a):
 			var rank: int = 2
 			if str(a["lead"]) != "" and Knowledge.is_lead_open(str(a["lead"])):
 				rank = 0
@@ -240,6 +239,13 @@ func available_all() -> Array[Dictionary]:
 	for r: Variant in ranked:
 		out.append((r as Array)[2])
 	return out
+
+
+## Условия действия из данных здесь и сейчас: цель рядом (человек в мире, предмет, зона, раздача),
+## requires (время, вещь в руках, факты…), «Холодные руки» не дают близости.
+func _can_do(a: Dictionary) -> bool:
+	return _near(a) and Rules.check(a["requires"]) \
+			and not (Development.has_scar("cold_hands") and _is_closeness(a))
 
 
 func _near(a: Dictionary) -> bool:
@@ -446,9 +452,15 @@ func _stab_sleeper(code: String) -> void:
 	LoopManager.die(str(nd.get("wake_kills", "woke_and_killed")))
 
 
+## Действие дошло до конца. Перед завершением его условия проверяются заново (решение автора,
+## аудит 11 декабря 2026, К2): цель ушла, время вышло, вещи нет в руках — сорвалось без последствий.
 func on_step(s: int) -> void:
 	if WorldState.busy_action != "" and s >= WorldState.busy_until:
-		_finish(WorldState.busy_action)
+		var id: String = WorldState.busy_action
+		if actions.has(id) and _can_do(actions[id]):
+			_finish(id)
+		else:
+			interrupt()
 
 
 func _finish(id: String) -> void:

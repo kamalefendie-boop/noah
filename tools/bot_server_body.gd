@@ -241,8 +241,8 @@ func _connect_signals() -> void:
 	Errands.auto_stopped.connect(func(reason: String) -> void: _note("stop", "Ожидание/автопоручение встало: " + reason))
 	Actions.finished.connect(func(id: String, label: String) -> void: _note("done", "Сделал: %s (%s)" % [label, id]))
 	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
-		if str(info.get("reason", "")) == "death" and not Head.deaths.is_empty():
-			var d: Dictionary = Head.deaths[-1]
+		if str(info.get("reason", "")) == "death" and not Head.last_death().is_empty():
+			var d: Dictionary = Head.last_death()  # настоящая смерть, не запись срыва после неё
 			_note("death", "СМЕРТЬ: %s — «%s». Новая: %s. Вернулся в точку %s." % [
 					ArcData.death_label(str(d["cause"])), ArcData.death_words(str(d["cause"])),
 					"да" if bool(d.get("new", false)) else "нет", str(d.get("to", ""))]))

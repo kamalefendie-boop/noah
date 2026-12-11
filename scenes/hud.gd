@@ -581,7 +581,7 @@ func _refresh_noah_page() -> void:
 			b.text = "повторить"
 			b.disabled = not Replay.can_start()
 			b.tooltip_text = "Проиграть эту жизнь до последнего решения" if not b.disabled \
-					else "Только сразу после возврата, пока Ной ничего не сделал"
+					else "Только сразу после возврата: в первую минуту, пока Ной ничего не сделал"
 			b.pressed.connect(func() -> void:
 				journal.visible = false
 				replay_life.emit(rec))
@@ -705,9 +705,9 @@ func _take_card(i: int) -> void:
 ## Пометка на журнале после возврата (раздел 8, «Знание в мире»): увидел ли Ной новое с прошлой
 ## смерти; нет — повторная смерть стоила вдвое. Только читает Head.
 static func return_mark() -> String:
-	if Head.deaths.is_empty():
+	var d: Dictionary = Head.last_death()  # запись срыва — не про то, что Ной видел
+	if d.is_empty():
 		return ""
-	var d: Dictionary = Head.deaths[Head.deaths.size() - 1]
 	if str(d.get("arc", Head.arc)) != Head.arc:
 		return ""
 	if bool(d.get("stale", false)):

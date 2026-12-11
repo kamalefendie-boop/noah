@@ -208,10 +208,11 @@ func _on_restored(info: Dictionary) -> void:
 		_new_life()
 
 
+## Смерть: последняя настоящая (запись срыва «Ной сидит» идёт после неё — отдельным событием breakdown).
 func _on_death() -> void:
-	if Head.deaths.is_empty():
+	var d: Dictionary = Head.last_death()
+	if d.is_empty():
 		return
-	var d: Dictionary = Head.deaths[-1]
 	var now: int = Time.get_ticks_msec()
 	var cause: String = str(d["cause"])
 	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))
@@ -248,6 +249,12 @@ func _on_death() -> void:
 			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
 			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size()})
+	# Эта смерть довела до первого предела: срыв посчитан и записан следом за ней.
+	var last: Dictionary = Head.deaths[-1]
+	if Head.is_breakdown(last):
+		_count("breakdowns")
+		event("breakdown", {"real_cause": last.get("real_cause", ""), "at": last["step"], "to": last["to"],
+				"stress": Head.stress, "stage": str(Development.stage()["id"])})
 	_new_life()
 	_write_summary()
 

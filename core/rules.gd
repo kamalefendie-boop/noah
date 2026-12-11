@@ -61,10 +61,12 @@ static func ctx() -> Dictionary:
 			var r: Array = (zones[z] as Dictionary).get("rect", [0, 0, 0, 0])
 			zone_rects[str(z)] = Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
 		var facts: Dictionary = {}
+		var guesses: Dictionary = {}
 		for f: Variant in ArcData.facts():
 			facts[str((f as Dictionary)["id"])] = true
 		for d: Variant in ArcData.deductions():
 			facts[str((d as Dictionary)["id"])] = true
+			guesses[str((d as Dictionary)["id"])] = true
 		var objects: Dictionary = {}
 		for o: Variant in ArcData.objects():
 			objects[str((o as Dictionary)["id"])] = (o as Dictionary).get("states", [])
@@ -85,6 +87,7 @@ static func ctx() -> Dictionary:
 			"zones": zones,
 			"zone_rects": zone_rects,
 			"facts": facts,
+			"guesses": guesses,
 			"items": ArcData.items(),
 			"skills": ArcData.skills(),
 			"objects": objects,
@@ -287,6 +290,10 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			return {"k": "flag", "name": arg}
 		"fact", "learned":
 			if not _known(arg, "facts", at, "факта", errors):
+				return {}
+			# Догадка лежит только в голове (Knowledge._deduce), в мире её нет: learned: всегда ложно.
+			if kind == "learned" and (ctx()["guesses"] as Dictionary).has(arg):
+				errors.append("%s — «%s» — догадка, в мире её нет: learned: только для фактов, для догадки — fact:" % [at, arg])
 				return {}
 			return {"k": kind, "name": arg}
 		"item":
