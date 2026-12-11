@@ -15,11 +15,12 @@ func after_each() -> void:
 
 func test_steps_run_in_order_and_built_ins_are_instant() -> void:
 	var t0: int = WorldState.step
-	var res: Array = body.call("_act", [{"near": "zone:campfire"}, {"do": "b:eavesdrop"}, {"wait": 10}])
+	WorldState.give_item("stone")
+	var res: Array = body.call("_act", [{"near": "zone:campfire"}, {"do": "b:stone"}, {"wait": 10}])
 	assert_eq(res.size(), 3)
 	for r: Variant in res:
 		assert_true(bool((r as Dictionary)["ok"]), str(r))
-	assert_true(WorldState.eavesdrop, "подслушивать — сразу, без ожидания конца действия")
+	assert_false(WorldState.has_item("stone"), "бросить камень — сразу, без ожидания конца действия")
 	assert_true(WorldState.step >= t0 + 10 * Clock.STEPS_PER_MINUTE)
 
 

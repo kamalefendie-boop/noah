@@ -27,6 +27,9 @@ signal combat_ended(outcome: String)
 const NOAH: String = "noah"
 const CAMP: String = "camp"
 const NOAH_MOVES: int = 4
+## Крадущийся Ной в бою идёт вдвое медленнее, как в лагере: клетка стоит два шага хода
+## (2 клетки за ход вместо 4); тишина шагов остаётся (решение автора, аудит 11.12, М5).
+const SNEAK_STEP_COST: int = 2
 ## Здоровье Ноя — в полуранах (решено автором 10 декабря 2026): 4 полураны, удар в бою снимает
 ## одну рану — две полураны, удар в спину — четыре. Полурана — мелкие побои вне боя (wound:1,…).
 const NOAH_WOUNDS_MAX: int = 4
@@ -85,6 +88,9 @@ const DOSE_COMBAT: Array[String] = ["weak"]
 const FIELD_AREAS: Array[String] = ["", "smoke", "oil", "down"]
 ## Сколько предметов на поле подсвечено (раздел 15: не больше двух-трёх).
 const FIELD_SHOWN: int = 3
+## Причина смерти Ноя в бою, если ранивший неизвестен или у него нет cause (свои, люди лагеря);
+## проверяется при загрузке (deaths.json, аудит 11.12, О1).
+const FALLBACK_CAUSE: String = "debug"
 
 ## Код боя -> {label, zone, round_steps, units, camp, on_win, on_flee}
 var combats: Dictionary = {}
@@ -157,6 +163,10 @@ func load_arc(errors: Array[String]) -> void:
 			"goals": compile_goals(cd.get("goals", []), units, where, errors),
 		}
 	_load_field(errors)
+	if not ArcData.has_death_cause(FALLBACK_CAUSE):
+		errors.append("deaths.json: нет причины «%s» — ею умирает Ной в бою, когда ранивший неизвестен (Combat.FALLBACK_CAUSE)" % FALLBACK_CAUSE)
+	if not ArcData.items().has(KNIFE_ITEM):
+		errors.append("items.json: нет вещи «%s» — нож Ноя в бою (Combat.KNIFE_ITEM)" % KNIFE_ITEM)
 	for it: Variant in ArcData.items():
 		var eff: String = str((ArcData.items()[it] as Dictionary).get("combat", ""))
 		if eff != "" and not ITEM_EFFECTS.has(eff):
@@ -420,7 +430,12 @@ const KNIFE_ITEM: String = "knife"
 
 
 func start(id: String) -> void:
-	if is_active() or not combats.has(id):
+	# Второй бой, пока идёт первый, не начинается — и не теряется молча: это ошибка данных (аудит 11.12, О3).
+	if is_active():
+		World.runtime_data_error("start_combat:%s — уже идёт бой «%s», второй бой не начался (развести по времени или условиям)"
+				% [id, WorldState.combat.get("id", "")])
+		return
+	if not combats.has(id):
 		return
 	Body.wake()
 	Errands.stop_auto("combat")
@@ -492,7 +507,7 @@ func _join(c: Dictionary, code: String) -> void:
 		"x": int(w["x"]), "y": int(w["y"]), "dir": int(w["dir"]), "wounds": int(w["wounds"]),
 		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
-		"power": int(nd.get("strength", 1)) if fighter else 0, "traits": nd.get("traits", []),
+		"power": int(nd.get("power", 1)) if fighter else 0, "traits": nd.get("traits", []),
 		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
 	})
 	_prepared(c, code)
@@ -922,7 +937,7 @@ func _records(c: Dictionary) -> bool:
 
 ## Ной видел, как боец выполнял план: +1 в памяти этого боя у этого бойца.
 func _remember(c: Dictionary, uid: String, plan: String) -> void:
-	if not _records(c) or plan == "none":
+	if not _records(c) or plan == "none" or LoopManager.has_pending_death():
 		return
 	var cid: String = str(c["id"])
 	if not Head.combat_memory.has(cid):
@@ -1715,16 +1730,28 @@ func path_for_noah(target: Vector2i) -> Array[Vector2i]:
 	return _path(WorldState.combat, NOAH, target)
 
 
+## Сколько клеток Ной ещё пройдёт в этот ход (крадучись — вдвое меньше).
+func noah_cells_left() -> int:
+	if WorldState.combat.is_empty():
+		return 0
+	return int(WorldState.combat["moves"]) / _noah_step_cost()
+
+
+static func _noah_step_cost() -> int:
+	return SNEAK_STEP_COST if WorldState.sneak else 1
+
+
 func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	if not _holder(c).is_empty():
 		return
 	var p: Array[Vector2i] = path_for_noah(target)
-	if p.is_empty() or p.size() > int(c["moves"]):
+	var cost: int = _noah_step_cost()
+	if p.is_empty() or p.size() * cost > int(c["moves"]):
 		return
 	var walked: int = 0
 	for cell: Vector2i in p:
-		if int(c["moves"]) - walked <= 0:
+		if int(c["moves"]) - walked < cost:
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
 		_provoke(c, NOAH)
@@ -1735,7 +1762,7 @@ func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_heading = WorldState.noah_dir
 		WorldState.noah_x = cell.x
 		WorldState.noah_y = cell.y
-		walked += 1
+		walked += cost
 		_pick_knife(c, NOAH, cell)
 		_zone_check(c, NOAH, before)
 		if not _active(c, NOAH):
@@ -2084,14 +2111,14 @@ func _camp_person(u: Dictionary) -> String:
 func _wound(c: Dictionary, target: String, n: int, by: String) -> void:
 	if target == NOAH:
 		WorldState.noah_wounds += n * WOUND_HALVES
-		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else "debug"
+		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else FALLBACK_CAUSE
 		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
 		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:
 			WorldState.poison(int(c["units"][by]["poison_hours"]))
 		combat_log.emit("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
 				" в спину" if n >= 2 else ""])
 		if WorldState.noah_wounds >= NOAH_WOUNDS_MAX and bool(c["noah"]):
-			LoopManager.die(cause if cause != "" else "debug")
+			LoopManager.die(cause if cause != "" else FALLBACK_CAUSE)
 		return
 	var u: Dictionary = c["units"][target]
 	u["wounds"] = int(u["wounds"]) + n
@@ -2379,12 +2406,16 @@ func _run_others(c: Dictionary, after: String = "") -> void:
 		if _active(c, uid):
 			var p: Dictionary = c["units"][uid]["plan"]
 			_show_slow = (not p.is_empty() and str(p["target"]) == NOAH) or _wants_grab(c, uid)
-			# Память боя: план засчитан, если боец был в конусе Ноя, когда его выполнял.
+			# Память боя: план засчитан, если боец был в конусе Ноя, когда его выполнял. Видел до
+			# удара — запомнил до него (смертельный удар тоже: знание из жизни до смерти); вошёл в конус
+			# по ходу — после, и в шаге смерти уже ничего (аудит 11.12, К5).
 			var rec: bool = _records(c)
 			var plan: String = _intent_of(c, uid) if rec else ""
 			var seen: bool = rec and noah_sees(uid)
+			if seen:
+				_remember(c, uid, plan)
 			_act(c, uid)
-			if rec and (seen or noah_sees(uid)):
+			if rec and not seen and noah_sees(uid):
 				_remember(c, uid, plan)
 			_sync(c, uid)
 			if str(c["phase"]) == "grab":

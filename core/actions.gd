@@ -14,6 +14,10 @@ const FOLLOW_DISTANCE: int = 3
 const FOLLOW_PICK: int = 6
 const STONE_RANGE: int = 6
 const STONE_NOISE: int = 6
+## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
+## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
+const STONE_ITEM: String = "stone"
+const WAKE_KILLS_DEFAULT: String = "woke_and_killed"
 
 ## Цель-класс: кнопка «действие@цель»; доза в команде: «action:действие@цель#доза» (0–100).
 const CLASS_SEP: String = "@"
@@ -46,6 +50,12 @@ func load_arc(errors: Array[String]) -> void:
 	_load_doses(errors)
 	var persons: Dictionary = ArcData.npcs()
 	var zones: Dictionary = ArcData.zones()
+	if not ArcData.items().has(STONE_ITEM):
+		errors.append("items.json: нет вещи «%s» — её бросает встроенное «Бросить камень» (Actions.STONE_ITEM)" % STONE_ITEM)
+	for code: String in ArcData.npc_codes():
+		if not (persons[code] as Dictionary).has("wake_kills") and not ArcData.has_death_cause(WAKE_KILLS_DEFAULT):
+			errors.append("deaths.json: нет причины «%s» — ею убивает недорезанный спящий без своей wake_kills (%s, Actions.WAKE_KILLS_DEFAULT)" % [WAKE_KILLS_DEFAULT, code])
+			break
 	for a: Variant in ArcData.actions():
 		var ad: Dictionary = a
 		var id: String = str(ad.get("id", ""))
@@ -286,7 +296,7 @@ func _builtin() -> Array[Dictionary]:
 		out.append({"id": "b:unhide", "label": "Выйти из укрытия"})
 	elif Perception.zone_flag(cell, "cover") != "":
 		out.append({"id": "b:hide", "label": "Спрятаться"})
-	out.append({"id": "b:eavesdrop", "label": "Перестать подслушивать" if WorldState.eavesdrop else "Подслушивать"})
+	# Кнопки «подслушивать» нет: стоит тихо — слышит дальше сам (Perception.listening; аудит 11.12, М6).
 	if WorldState.follow != "":
 		out.append({"id": "b:unfollow", "label": "Перестать следить"})
 	else:
@@ -314,7 +324,7 @@ func _builtin() -> Array[Dictionary]:
 			if str(n["out"]) == "dead" and Rules.dist(cell, WorldState.person_cell(code)) <= NEAR \
 					and not Knowledge.wound_facts(code).is_empty():
 				out.append({"id": "b:wounds:" + code, "label": "Осмотреть раны: " + ArcData.npc_name(code)})
-	if WorldState.has_item("stone"):
+	if WorldState.has_item(STONE_ITEM):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
 	out.append_array(Catches.builtin_actions(cell))
 	var stash: String = Perception.zone_flag(cell, "stash")
@@ -390,14 +400,12 @@ func _builtin_do(what: String) -> void:
 			WorldState.hidden = true
 		"unhide":
 			WorldState.hidden = false
-		"eavesdrop":
-			WorldState.eavesdrop = not WorldState.eavesdrop
 		"follow":
 			WorldState.follow = arg
 		"unfollow":
 			WorldState.follow = ""
 		"stone":
-			WorldState.take_item("stone")
+			WorldState.take_item(STONE_ITEM)
 			var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 			var target: Vector2i = cell
 			for i: int in range(STONE_RANGE):
@@ -405,7 +413,7 @@ func _builtin_do(what: String) -> void:
 				if not World.is_walkable(nxt):
 					break
 				target = nxt
-			WorldState.ground.append([target.x, target.y, "stone"])
+			WorldState.ground.append([target.x, target.y, STONE_ITEM])
 			Perception.make_noise(target, STONE_NOISE, true, true)
 		"pick":
 			for i: int in range(WorldState.ground.size()):
@@ -449,7 +457,7 @@ func _stab_sleeper(code: String) -> void:
 	(n["states"] as Dictionary)["awake"] = 1
 	(n["states"] as Dictionary)["mood"] = "angry"
 	Development.add_grudge(code, "mortal")  # он убил Ноя, даже если у причины смерти нет убийцы
-	LoopManager.die(str(nd.get("wake_kills", "woke_and_killed")))
+	LoopManager.die(str(nd.get("wake_kills", WAKE_KILLS_DEFAULT)))
 
 
 ## Действие дошло до конца. Перед завершением его условия проверяются заново (решение автора,
@@ -586,7 +594,10 @@ static func _add_dose(table: Dictionary, key: String, item: String, amount: int)
 
 
 ## Доза дошла до человека: копится в нём (две щепоти — как одна большая), исход — по его мере.
+## Ничего не сыпал (доза 0, «рука дрогнула») — ничего и не дошло: ни исхода, ни вкуса (аудит 11.12, К6).
 func apply_dose(who: String, item: String, amount: int, noticed: bool) -> void:
+	if amount <= 0:
+		return
 	var n: Dictionary = WorldState.npcs[who]
 	if str(n["out"]) != "" or not _dose_effects.has(item):
 		return

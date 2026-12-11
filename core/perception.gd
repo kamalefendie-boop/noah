@@ -20,7 +20,8 @@ const VIEW_DAY: int = 9
 const VIEW_NIGHT: int = 3
 ## Спрятавшегося видно только вплотную.
 const VIEW_HIDDEN: int = 1
-## Подслушивание: целиком / обрывками; в режиме eavesdrop дальше.
+## Подслушивание: целиком / обрывками; пока Ной стоит и ничего не делает — дальше (отдельной
+## кнопки «подслушивать» нет, решение автора, аудит 11.12, М6).
 const HEAR_FULL: int = 3
 const HEAR_FRAGMENT: int = 7
 const HEAR_BONUS_EAVESDROP: int = 3
@@ -36,8 +37,8 @@ const INVESTIGATE_MINUTES: int = 5
 
 ## Доступ зон: зона -> {access, rules [{if, access}], lit, lit_if}.
 var zone_access_data: Dictionary = {}
-## Шумы текущего шага: [[x, y, радиус, отвлекающий]].
-var _noises: Array = []
+## Шумы, на которые люди ещё не отозвались, — WorldState.noises (часть мира: шум, сделанный после
+## Perception.on_step, ждёт следующего шага и переживает сохранение; аудит 11.12, Д2).
 ## Убийство в лагере (murder.json): что бывает, когда нашли тело, и когда свидетель доложил.
 var murder_on_found: Array[Dictionary] = []
 var murder_report_if: Array[Dictionary] = []
@@ -54,7 +55,7 @@ func load_arc(errors: Array[String]) -> void:
 	zone_access_data = {}
 	var md: Dictionary = ArcData.murder_data()
 	murder_on_found = Rules.compile_effects(md.get("on_found", []), "murder.json: on_found", errors)
-	murder_report_if = Rules.compile_conditions(md.get("report_if", []), "murder.json: report_if", errors)
+	murder_report_if = Rules.compile_world_conditions(md.get("report_if", []), "murder.json: report_if", errors)
 	murder_on_report = Rules.compile_effects(md.get("on_report", []), "murder.json: on_report", errors)
 	murder_report_to = str(md.get("report_to", ""))
 	if murder_report_to != "" and not ArcData.npcs().has(murder_report_to):
@@ -84,12 +85,12 @@ func load_arc(errors: Array[String]) -> void:
 			var rd: Dictionary = r
 			if not ["allowed", "suspicious", "forbidden"].has(str(rd.get("access", ""))):
 				errors.append("%s access_rules — access бывает allowed, suspicious или forbidden" % where)
-			rules.append({"if": Rules.compile_conditions(rd.get("if", []), where, errors), "access": str(rd.get("access", access))})
+			rules.append({"if": Rules.compile_world_conditions(rd.get("if", []), where, errors), "access": str(rd.get("access", access))})
 		zone_access_data[str(z)] = {
 			"access": access,
 			"rules": rules,
 			"lit": bool(zd.get("lit", false)),
-			"lit_if": Rules.compile_conditions(zd.get("lit_if", []), where + " lit_if", errors) if zd.has("lit_if") else [],
+			"lit_if": Rules.compile_world_conditions(zd.get("lit_if", []), where + " lit_if", errors) if zd.has("lit_if") else [],
 			"has_lit_if": zd.has("lit_if"),
 			"cover": bool(zd.get("cover", false)),
 			"stash": bool(zd.get("stash", false)),
@@ -226,12 +227,13 @@ func heard_from(at: Vector2i, cell: Vector2i, radius: int) -> bool:
 
 # --- шум ------------------------------------------------------------------
 
-## Шумы текущего шага — часть шага, не мира: при откате и сбросе их не должно остаться.
+## Забыть шумы, на которые ещё не отозвались (тесты).
 func clear_step() -> void:
-	_noises.clear()
+	WorldState.noises.clear()
 
 
-## Шум в этом шаге. distract — отвлекающий (люди идут проверить).
+## Шум в этом шаге. distract — отвлекающий (люди идут проверить). Люди отзываются на него в
+## Perception.on_step этого шага, а если он сделан позже (поимка, бой) — следующего.
 func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
 	if radius <= 0:
 		return
@@ -239,7 +241,7 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 	var spread: int = radius - Senses.ambient_at(cell)
 	if spread <= 0:
 		return
-	_noises.append([cell.x, cell.y, radius, distract])
+	WorldState.noises.append([cell.x, cell.y, radius, distract])
 	noise_made.emit(cell, spread)
 	var noah_hears: bool = heard_from(WorldState.noah_cell(), cell, radius)
 	if not by_noah and radius >= LOUD and Body.asleep() and noah_hears:
@@ -304,7 +306,7 @@ func on_step(s: int) -> void:
 		make_noise(WorldState.noah_cell(), Senses.step_noise(WorldState.gait, WorldState.noah_cell()), false, true)
 	_footsteps(s)
 	_react_to_noises(s)
-	_noises.clear()
+	WorldState.noises.clear()
 	_loop_access = {}
 	_in_loop = true
 	for code: String in ArcData.npc_codes():
@@ -339,7 +341,7 @@ func _footsteps(s: int) -> void:
 func _react_to_noises(s: int) -> void:
 	var gap: int = Senses.steps("gap_steps")
 	var within: int = Senses.steps("within_minutes")
-	for noise: Variant in _noises:
+	for noise: Variant in WorldState.noises:
 		var e: Array = noise
 		var cell: Vector2i = Vector2i(int(e[0]), int(e[1]))
 		for code: String in ArcData.npc_codes():
@@ -352,29 +354,59 @@ func _react_to_noises(s: int) -> void:
 			(n["states"] as Dictionary)["alert"] = 1
 			n["alert_until"] = s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE
 			if bool(e[3]):
-				n["goto"] = [cell.x, cell.y, s + INVESTIGATE_MINUTES * Clock.STEPS_PER_MINUTE]
+				_check_noise(code, cell, s, true)
 				continue
 			# Услышал второй звук (после тишины) не позже минуты после первого — идёт проверить.
 			if s - int(n["heard_last"]) > gap:
 				if int(n["heard_at"]) > 0 and s - int(n["heard_at"]) <= within:
-					investigate(code, cell, s)
+					_check_noise(code, cell, s, false)
 					n["heard_at"] = 0
 				else:
 					n["heard_at"] = s
 			n["heard_last"] = s
 
 
-## Пойти посмотреть, что там: дойти до клетки и поискать там (senses.json → investigate).
-## Тот, кто уже куда-то идёт по делу (проверить шум, доложить, гонится), не отвлекается.
-func investigate(code: String, cell: Vector2i, s: int) -> void:
+## Пойти проверить шум — раз в час на человека (решение автора, аудит 11.12, М7б): кто уже ходил на
+## шум в последний час игры (npcs[].noise_until), второй раз не идёт — насторожен (уже) и оглядывается
+## на месте. Отвлекающий шум (камень, драка) уводит и от дела; цель сменилась — путь заново (К4).
+func _check_noise(code: String, cell: Vector2i, s: int, distract: bool) -> void:
+	var n: Dictionary = WorldState.npcs[code]
+	if s < int(n["noise_until"]):
+		_look_around(code, s)
+		return
+	if distract:
+		var g: Array = n["goto"]
+		if g.size() < 2 or int(g[0]) != cell.x or int(g[1]) != cell.y:
+			n["entry"] = -3  # Schedules проложит путь к новой цели (иначе шёл бы к прежнему шуму)
+		n["goto"] = [cell.x, cell.y, s + INVESTIGATE_MINUTES * Clock.STEPS_PER_MINUTE]
+	elif not investigate(code, cell, s):
+		return  # занят делом — не пошёл, час не начался
+	n["noise_until"] = s + Clock.STEPS_PER_HOUR
+
+
+## Оглядеться на месте (уже ходил на шум): стоит, где стоял, и оглядывается (Schedules, SEARCH_TURN_STEPS)
+## search_minutes. Кто уже куда-то идёт по делу, так и идёт.
+func _look_around(code: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	if not (n["goto"] as Array).is_empty() or int(n["chase"]) > 0 or not _active(code):
 		return
+	var here: Vector2i = WorldState.person_cell(code)
+	n["goto"] = [here.x, here.y, s + Senses.steps("search_minutes")]
+	n["entry"] = -3
+
+
+## Пойти посмотреть, что там: дойти до клетки и поискать там (senses.json → investigate).
+## Тот, кто уже куда-то идёт по делу (проверить шум, доложить, гонится), не отвлекается. Вернёт, пошёл ли.
+func investigate(code: String, cell: Vector2i, s: int) -> bool:
+	var n: Dictionary = WorldState.npcs[code]
+	if not (n["goto"] as Array).is_empty() or int(n["chase"]) > 0 or not _active(code):
+		return false
 	var walk: int = int(World.STEPS_PER_CELL["walk"]) * Rules.dist(WorldState.person_cell(code), cell) * 2
 	n["goto"] = [cell.x, cell.y, s + walk + Senses.steps("search_minutes")]
 	n["entry"] = -3
 	(n["states"] as Dictionary)["alert"] = 1
 	n["alert_until"] = maxi(int(n["alert_until"]), s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE)
+	return true
 
 
 ## Замечают не сразу (решено автором 10 декабря 2026): пока человек видит Ноя там, где за это ловят
@@ -390,7 +422,10 @@ func _watch_noah(code: String, s: int) -> void:
 		_chase(code, s)
 		_loop_access = {}
 		return
-	var v: Dictionary = _violation(code) if _active(code) else {}
+	var active: bool = _active(code)
+	if not active and not (n["eyed"] as Array).is_empty():
+		n["eyed"] = []
+	var v: Dictionary = _violation(code, _eyed_long(code, s)) if active else {}
 	if v.is_empty() or not can_see(code, "noah"):
 		if int(n["notice"]) > 0:
 			_loop_access = {}  # может пойти проверить — насторожен (условия доступа могут читать alert)
@@ -418,21 +453,44 @@ func _watch_noah(code: String, s: int) -> void:
 ## За что этот человек сейчас взялся бы: {what, kind: catch | observe, forbidden} или {}.
 ## За дело ловят те, кому оно подозрительно (actions.json → suspicious_to). За место — только там,
 ## где этот человек ловит (npcs.json → catch_zones): в запретной зоне — даже на ходу, в подозрительной —
-## если Ной стоит. Остальные в подозрительной зоне только замечают (раз на место за жизнь).
-func _violation(code: String) -> Dictionary:
+## если Ной стоит или пробыл в ней у него на виду дольше минуты, хоть и двигаясь (eyed_long; решение
+## автора, аудит 11.12, М7а). Остальные в подозрительной зоне только замечают (раз на место за жизнь).
+func _violation(code: String, eyed_long: bool = false) -> Dictionary:
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
 		return {"what": "action:" + WorldState.busy_action, "kind": "catch", "forbidden": false}
-	if _loop_access.is_empty() or not _in_loop:
-		_loop_access = noah_access()
-	var acc: Dictionary = _loop_access
+	var acc: Dictionary = _access_now()
 	var standing: bool = WorldState.path.is_empty()
 	var what: String = "zone:" + str(acc["zone"])
 	if acc["access"] != "allowed" and Catches.catches_in(code, str(acc["zone"]), str(acc["access"])) \
-			and (acc["access"] == "forbidden" or standing):
+			and (acc["access"] == "forbidden" or standing or eyed_long):
 		return {"what": what, "kind": "catch", "forbidden": acc["access"] == "forbidden"}
 	if acc["access"] == "suspicious" and standing and not _observed(code, what):
 		return {"what": what, "kind": "observe", "forbidden": false}
 	return {}
+
+
+## Доступ клетки Ноя: внутри прохода по людям — посчитанный раз (_loop_access), иначе заново.
+func _access_now() -> Dictionary:
+	if _loop_access.is_empty() or not _in_loop:
+		_loop_access = noah_access()
+	return _loop_access
+
+
+## Ной в подозрительной зоне, где этот человек ловит, и у него на виду: с какого шага (npcs[].eyed —
+## [шаг, зона]; пропал из виду, ушёл из зоны — заново). Вернёт, дольше ли минуты игры.
+func _eyed_long(code: String, s: int) -> bool:
+	var n: Dictionary = WorldState.npcs[code]
+	var acc: Dictionary = _access_now()
+	var zone: String = str(acc["zone"])
+	var e: Array = n["eyed"]
+	if acc["access"] != "suspicious" or not Catches.catches_in(code, zone, "suspicious") or not can_see(code, "noah"):
+		if not e.is_empty():
+			n["eyed"] = []
+		return false
+	if e.size() != 2 or str(e[1]) != zone:
+		n["eyed"] = [s, zone]
+		return false
+	return s - int(e[0]) > Clock.STEPS_PER_MINUTE
 
 
 func _observed(code: String, what: String) -> bool:
@@ -525,7 +583,9 @@ func notice_mark(code: String) -> String:
 
 
 ## Увидел Ноя там, где за это ловят. Доносчица (snitch) не ловит сама: заложит — поимка за того,
-## кому донесла; промолчит — ничего.
+## кому донесла; промолчит — ничего. Донос засчитывается, только если тот, кому доносят, рядом с ней
+## и на ногах (не выбыл, не спит, не дальше Rules.NEAR_CELLS); нет его — ничего (решение автора,
+## аудит 11.12, М4).
 func _spotted(code: String, what: String, s: int) -> void:
 	if not Catches.is_snitch(code):
 		catch(code, what, s)
@@ -534,7 +594,7 @@ func _spotted(code: String, what: String, s: int) -> void:
 	if not Catches.snitches_now(code):
 		return
 	var to: String = Catches.snitch_target(code)
-	if str(WorldState.npcs[to]["out"]) != "":
+	if not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
 		return
 	WorldState.observations.append([s, code, "snitched:" + what])
 	catch(to, what, s)
@@ -559,8 +619,10 @@ func observe(code: String, what: String, s: int) -> void:
 func catch(code: String, what: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	n["cooldown"] = s + Clock.STEPS_PER_MINUTE
+	n["eyed"] = []
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
 	WorldState.observations.append([s, code, "caught:" + what])
+	LoopManager.save_requested = true  # поимка (и порка по лесенке) — сразу в сохранение (аудит 11.12, Д4)
 	# Поимка — память этого человека (лесенка, Catches), не подозрение лагеря: лагерь помнит
 	# только громкое — порку, тело, брошенное поручение (ревью избыточности B2).
 	Actions.interrupt()
@@ -764,11 +826,16 @@ func _alarm(rec: Dictionary, finder: String, s: int) -> void:
 	body_found.emit(finder, str(rec["who"]))
 
 
+## Ной стоит и ничего не делает (не идёт, не занят действием) — слышит дальше на HEAR_BONUS_EAVESDROP.
+func listening() -> bool:
+	return WorldState.path.is_empty() and WorldState.busy_action == ""
+
+
 ## Реплики события: кто из говорящих слышен Ною и насколько.
 func overhear(lines: Array) -> void:
-	if Body.asleep():
-		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»
-	var bonus: int = HEAR_BONUS_EAVESDROP if WorldState.eavesdrop else 0
+	if Body.asleep() or LoopManager.has_pending_death():
+		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»; умерший — тоже (К5)
+	var bonus: int = HEAR_BONUS_EAVESDROP if listening() else 0
 	for l: Variant in lines:
 		var line: Dictionary = l
 		var who: String = str(line["who"])

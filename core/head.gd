@@ -196,7 +196,10 @@ func archive_arc(relief: int) -> void:
 
 ## Ной увидел новое (не факт): план или реакцию бойца (первый, второй или третий раз), новый ход боя,
 ## сложенную фразу, цепочку, факт во второй или третьей жизни, проверенную догадку.
+## В шаге смерти (после отметки die) — ничего: момент смерти нового не даёт (аудит 11.12, К5).
 func note_new() -> void:
+	if LoopManager.has_pending_death():
+		return
 	news += 1
 	dirty = true
 
@@ -207,8 +210,10 @@ func saw_new_this_life() -> bool:
 
 
 ## Цепочка из звеньев ids: новая или длиннее известной — запомнить, это новое. Уже известная
-## (или её начало) — ничего. Вернёт true, если цепочка новая.
+## (или её начало) — ничего. Вернёт true, если цепочка новая. В шаге смерти — ничего (К5).
 func add_chain(ids: Array) -> bool:
+	if LoopManager.has_pending_death():
+		return false
 	for i: int in range(chains.size()):
 		var known: Array = chains[i]
 		if _starts_with(known, ids):
@@ -499,8 +504,9 @@ static func _plain(list: Array[String]) -> Array:
 	return out
 
 
-## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»).
+## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»). В шаге смерти —
+## ничего: мир откатится, поступка не было (К5).
 func note_deed(kind: String) -> void:
-	if kind != "" and not deeds.has(kind):
+	if kind != "" and not deeds.has(kind) and not LoopManager.has_pending_death():
 		deeds.append(kind)
 		dirty = true

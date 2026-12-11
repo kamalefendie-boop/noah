@@ -103,9 +103,9 @@ func test_second_life_goes_to_the_earliest_point() -> void:
 	assert_eq(ReturnRules.choose(points, 250, 2, sp, 3, "", 0, _rng()), "a", "самая ранняя из тех, что раньше смерти")
 
 
-## Цель подгонки (ревью наград R4): за 15 смертей каждая точка хотя бы дважды у четырёх игроков из
-## пяти. Тысяча зёрен головы, точки и правила — из данных арки, смерть — после последней точки.
-func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
+## Цель подгонки (решение автора, аудит 11.12, Т1): за 15 смертей каждая точка хотя бы раз у трёх
+## игроков из четырёх. Тысяча зёрен головы, точки и правила — из данных арки, смерть — после последней точки.
+func test_every_point_once_in_fifteen_deaths_for_three_of_four() -> void:
 	TestKit.reset(12345, true)
 	var pts: Array[Dictionary] = ArcData.return_points()
 	var last: int = int(pts[pts.size() - 1]["step"])
@@ -125,14 +125,14 @@ func test_every_point_twice_in_fifteen_deaths_for_four_of_five() -> void:
 			cur = ReturnRules.choose(pts, last + 1, life, ArcData.set_points(), ArcData.n_rule(),
 					streak_point, streak, r, ArcData.farther_odds())
 			counts[cur] = int(counts.get(cur, 0)) + 1
-		var all_twice: bool = true
+		var all_seen: bool = true
 		for p: Dictionary in pts:
-			all_twice = all_twice and int(counts.get(str(p["id"]), 0)) >= 2
-		if all_twice:
+			all_seen = all_seen and int(counts.get(str(p["id"]), 0)) >= 1
+		if all_seen:
 			good += 1
 	var problems: Array[String] = []
-	if good < 800:
-		problems.append("каждая точка хотя бы дважды только у %d из 1000" % good)
+	if good < 750:
+		problems.append("каждая точка хотя бы раз только у %d из 1000 (цель — 750)" % good)
 	TestKit.fill_check(self, problems, "тест 11: тысяча зёрен (серая арка)")
 	TestKit.reset()
 

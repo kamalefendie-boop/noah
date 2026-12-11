@@ -29,6 +29,11 @@ var pending_moments: Array = []
 var simulating: bool = false
 ## Требования учителей: навык -> разобранные условия.
 var _requires: Dictionary = {}
+## Навыки и шрамы, ступени которых читает код (Head.skill_rank, has_scar): при загрузке они должны быть
+## в skills.json и в шрамах стадий stress.json (аудит 11.12, О1). Новый код навыка в коде — сюда же
+## (тест test_audit_fable_12_11 сверяет список с кодом).
+const CODE_SKILLS: Array[String] = ["cooking", "herbs_wounds", "knife_close", "sleight", "stealth", "throwing"]
+const CODE_SCARS: Array[String] = ["cold_hands", "jumpy", "numb"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -84,6 +89,17 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("breakdown.json: не разобрать время момента")
 	if not ArcData.has_death_cause(Head.BREAKDOWN):
 		errors.append("deaths.json: нет причины «%s» — запись срыва в списке смертей" % Head.BREAKDOWN)
+	for sid: String in CODE_SKILLS:
+		if not skills.has(sid):
+			errors.append("skills.json: нет навыка «%s» — его ступени читает код (Development.CODE_SKILLS)" % sid)
+	var scars: Array[String] = []
+	for stg: Variant in stages:
+		var scar: Variant = (stg as Dictionary).get("scar", {})
+		if scar is Dictionary and (scar as Dictionary).has("id"):
+			scars.append(str((scar as Dictionary)["id"]))
+	for sc: String in CODE_SCARS:
+		if not scars.has(sc):
+			errors.append("stress.json: нет шрама «%s» ни у одной стадии — его механику знает код (Development.CODE_SCARS)" % sc)
 
 
 # --- стресс ---------------------------------------------------------------
@@ -176,7 +192,8 @@ func on_death(cause: String, gave_point: bool) -> void:
 ## «ноль не тратит отметку» больше нет). Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
 ## срыва голову не трогают.
 func relieve(key: String, kind: String, divisor: int = 1) -> int:
-	if simulating or SnapshotBuilder.building or Head.relieved.has(key):
+	# В шаге смерти (после отметки die) облегчения нет: мир откатится (аудит 11.12, К5).
+	if not _counts() or Head.relieved.has(key):
 		return 0
 	var got: int = mini(Head.stress, int(relief.get(kind, 0)) / maxi(1, divisor))
 	Head.relieved.append(key)
@@ -220,8 +237,10 @@ func relief_thought(kind: String, who: String) -> String:
 
 # --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------
 
+## Пишет ли поступок в голову: не пассивный прогон, не расчёт срыва и не шаг смерти после отметки
+## die() (мир откатится — этого не было; аудит 11.12, К5). Обида на убийцу пишется уже после отметки.
 func _counts() -> bool:
-	return not simulating and not SnapshotBuilder.building
+	return not simulating and not SnapshotBuilder.building and not LoopManager.has_pending_death()
 
 
 ## Обида Ноя на человека: mortal — убивал Ноя (killer у причины смерти), petty — ударил, высмеял.

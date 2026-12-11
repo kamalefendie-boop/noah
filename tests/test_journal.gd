@@ -208,6 +208,28 @@ func test_action_and_the_event_it_caused_make_a_chain() -> void:
 	assert_string_contains(Knowledge.chain_line(Head.chains[0]), " → ")
 
 
+## Звено действия на класс («действие@цель») — его chain_text с именем цели, не пустое
+## (аудит Fable 11 декабря 2026, очередь: «@цель» обрезалось, и первое звено было пустым).
+func test_class_action_link_keeps_its_target_name() -> void:
+	_sivy_at(WorldState.noah_cell() + Vector2i(1, 0))
+	var hr: Dictionary = WorldState.npcs["horst"]
+	hr["out"] = ""
+	hr["x"] = WorldState.noah_x
+	hr["y"] = WorldState.noah_y + 1
+	hr["path"] = []
+	WorldState.give_item("wine_jug")
+	Actions._finish("pour_wine@sivy")
+	WorldState.set_npc_state("sivy", "drunk", 2)
+	WorldState.set_npc_state("horst", "mood", "angry")
+	Timeline.fire("sivy_horst_brawl_d2")
+	assert_eq(Head.chains, [["a:pour_wine@sivy", "e:sivy_horst_brawl_d2"]])
+	var first: String = "Подлил вина — %s" % ArcData.npc_name("sivy")
+	assert_eq(Knowledge.base_text("a:pour_wine@sivy"), first)
+	assert_eq(Knowledge.chain_line(Head.chains[0]), "%s → %s" % [first,
+			Timeline.events["sivy_horst_brawl_d2"]["chain_text"]])
+	WorldState.combat = {}
+
+
 func test_unseen_link_gives_no_chain() -> void:
 	var far: Vector2i = WorldState.noah_cell()
 	far.x = far.x + 20 if far.x < 20 else far.x - 20

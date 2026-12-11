@@ -363,11 +363,39 @@ func _step_in(part: String) -> int:
 	return Clock.time_to_step(2, hour, 30)
 
 
+## Тот, кому доносят, рядом с доносчицей (не дальше Rules.NEAR_CELLS) и лицом от Ноя — сам его не видит.
+func _target_near(snitch: String, target: String) -> bool:
+	var at: Vector2i = WorldState.person_cell(snitch)
+	for dx: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
+		for dy: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
+			var cell: Vector2i = at + Vector2i(dx, dy)
+			if cell == at or cell == WorldState.noah_cell() or not World.is_walkable(cell):
+				continue
+			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
+			if not Perception.can_see(target, "noah"):
+				return true
+	return false
+
+
+## Тот же человек дальше Rules.NEAR_CELLS от доносчицы, лицом от Ноя.
+func _target_far(snitch: String, target: String) -> bool:
+	var at: Vector2i = WorldState.person_cell(snitch)
+	for r: int in range(Rules.NEAR_CELLS + 1, Rules.NEAR_CELLS + 10):
+		for d: Vector2i in WorldState.DIRS:
+			var cell: Vector2i = at + d * r
+			if not World.is_walkable(cell) or Rules.dist(cell, WorldState.noah_cell()) <= Rules.NEAR_CELLS:
+				continue
+			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
+			if not Perception.can_see(target, "noah"):
+				return true
+	return false
+
+
 ## В демо — по расписанию из данных, без броска по зерну прохождения (ревью избыточности B3).
 func test_snitch_tells_on_noah_by_her_schedule() -> void:
 	_noah_at("captain_tent")
 	assert_true(_watcher("lia"))
-	WorldState.npcs["yon"]["out"] = ""
+	assert_true(_target_near("lia", "yon"))
 	var quiet: String = _snitch_part("lia", false)
 	var tells: String = _snitch_part("lia", true)
 	assert_ne(quiet, "")
@@ -384,6 +412,32 @@ func test_snitch_tells_on_noah_by_her_schedule() -> void:
 	WorldState.npcs["lia"]["cooldown"] = 0
 	Perception.on_step(WorldState.step)
 	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1, "заложила — поимка за Йона")
+
+
+## Донос засчитывается, только если тот, кому донесли, рядом и на ногах (решение автора, аудит 11.12, М4).
+func test_snitch_without_her_man_nearby_is_nothing() -> void:
+	_noah_at("captain_tent")
+	assert_true(_watcher("lia"))
+	assert_true(_target_near("lia", "yon"))
+	WorldState.step = _step_in(_snitch_part("lia", true))
+	assert_true(Catches.snitches_now("lia"))
+	var yon: Dictionary = WorldState.npcs["yon"]
+	var near: Vector2i = WorldState.person_cell("yon")
+	var tries: Array[String] = ["gone", "asleep", "far"]
+	for how: String in tries:
+		_put("yon", near, int(yon["dir"]))
+		match how:
+			"gone":
+				yon["out"] = "gone"
+			"asleep":
+				(yon["states"] as Dictionary)["awake"] = 0
+			"far":
+				assert_true(_target_far("lia", "yon"))
+		WorldState.npcs["lia"]["cooldown"] = 0
+		Perception.on_step(WorldState.step)
+		assert_eq(int(yon["catches"]), 0, "Йона нет рядом (%s) — донос ничего не даёт" % how)
+		assert_eq(int(WorldState.npcs["lia"]["catches"]), 0)
+	assert_eq(WorldState.noah_cell(), Schedules.spots["captain_tent"][0], "Ноя не выгоняли")
 
 
 func test_a_bribed_snitch_keeps_quiet() -> void:

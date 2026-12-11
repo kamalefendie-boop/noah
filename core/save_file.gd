@@ -2,18 +2,18 @@ class_name SaveFile
 extends RefCounted
 ## Одно сохранение, всегда целиком: через временный файл и переименование,
 ## прошлая версия остаётся как .bak. Обрыв записи не портит единственное сохранение.
+## Сохранение смерти (no_return) прошлую версию в .bak не оставляет: в .bak ложится то же, что в
+## основном файле, иначе битый основной файл вернул бы мир, где Ной ещё жив (аудит 11.12, Д3).
 
 
-static func write(path: String, data: Dictionary) -> Error:
+static func write(path: String, data: Dictionary, no_return: bool = false) -> Error:
 	var abs_path: String = ProjectSettings.globalize_path(path)
 	var tmp: String = abs_path + ".tmp"
 	var bak: String = abs_path + ".bak"
-	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_error("SaveFile: не открыть %s" % tmp)
-		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(data, "", true))  # без отступов: короче и быстрее (аудит Fable 11 декабря 2026, П2)
-	f.close()
+	var text: String = JSON.stringify(data, "", true)  # без отступов: короче и быстрее (аудит Fable 11 декабря 2026, П2)
+	var err_tmp: Error = _store(tmp, text)
+	if err_tmp != OK:
+		return err_tmp
 	if FileAccess.file_exists(abs_path):
 		if FileAccess.file_exists(bak):
 			DirAccess.remove_absolute(bak)
@@ -24,7 +24,27 @@ static func write(path: String, data: Dictionary) -> Error:
 	var err: Error = DirAccess.rename_absolute(tmp, abs_path)
 	if err != OK:
 		push_error("SaveFile: не переименовать %s" % tmp)
-	return err
+		return err
+	if no_return and FileAccess.file_exists(bak):
+		# Основной файл уже новый и целый; .bak — тот же мир (через свой временный файл).
+		var bak_tmp: String = bak + ".tmp"
+		if _store(bak_tmp, text) == OK:
+			DirAccess.remove_absolute(bak)
+			if DirAccess.rename_absolute(bak_tmp, bak) != OK:
+				push_error("SaveFile: не переименовать %s" % bak_tmp)
+		else:
+			DirAccess.remove_absolute(bak)  # лучше без .bak, чем с миром до смерти
+	return OK
+
+
+static func _store(p: String, text: String) -> Error:
+	var f: FileAccess = FileAccess.open(p, FileAccess.WRITE)
+	if f == null:
+		push_error("SaveFile: не открыть %s" % p)
+		return FileAccess.get_open_error()
+	f.store_string(text)
+	f.close()
+	return OK
 
 
 ## Прочитать сохранение; если основной файл битый или пропал — .bak. Пусто, если нет ни того, ни другого.
@@ -41,6 +61,6 @@ static func read(path: String) -> Dictionary:
 
 static func remove_all(path: String) -> void:
 	var abs_path: String = ProjectSettings.globalize_path(path)
-	for p: String in [abs_path, abs_path + ".bak", abs_path + ".tmp"]:
+	for p: String in [abs_path, abs_path + ".bak", abs_path + ".tmp", abs_path + ".bak.tmp"]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)

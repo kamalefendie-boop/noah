@@ -24,6 +24,7 @@ static func reset(head_seed: int = 12345, demo: bool = false) -> void:
 	Clock.reset()
 	Catches.interactive = false
 	SessionLog.stop()
+	Development.async_breakdown = false  # сцена лагеря включает срыв по кадрам; в тестах — сразу
 	Replay.reset()
 	Senses.instant_notice = false
 	Rules.cause_link = ""
@@ -104,6 +105,35 @@ static func replay(record: Dictionary, from_point: String, until_step: int) -> v
 		for cmd: Variant in by_step.get(WorldState.step, []):
 			World.submit(str(cmd))
 		World.step()
+
+
+## Какие факты данные арки реально дают: последствие learn:<факт> в любом файле арки (события,
+## действия, разговоры, бои, предметы) и реплика с "fact": "<факт>" (подслушанная целиком).
+static func facts_given_in_data(arc_dir: String) -> Dictionary:
+	var out: Dictionary = {}
+	var learn: RegEx = RegEx.create_from_string("learn:([A-Za-z0-9_]+)")
+	var line_fact: RegEx = RegEx.create_from_string("\"fact\"\\s*:\\s*\"([A-Za-z0-9_]+)\"")
+	for path: String in _data_files(arc_dir):
+		if path.get_file() == "facts.json" or path.get_file() == "deductions.json":
+			continue  # справка о фактах, а не источник
+		var text: String = FileAccess.get_file_as_string(path)
+		for m: RegExMatch in learn.search_all(text):
+			out[m.get_string(1)] = true
+		for m: RegExMatch in line_fact.search_all(text):
+			out[m.get_string(1)] = true
+	return out
+
+
+static func _data_files(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	var path: String = dir if dir.ends_with("/") else dir + "/"
+	for f: String in DirAccess.get_files_at(path):
+		if f.ends_with(".json") or f.ends_with(".dialogue"):
+			out.append(path + f)
+	for d: String in DirAccess.get_directories_at(path):
+		if d != "snapshots" and d != "paths":
+			out.append_array(_data_files(path + d))
+	return out
 
 
 ## Хоть одна свободная клетка рядом с Ноем по прямой вправо: для тестов движения.

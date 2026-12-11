@@ -168,7 +168,7 @@ func resolve_death() -> void:
 	if Development.simulating:
 		return
 	if not (Head.cracked and Head.stress >= Development.limit):
-		save()
+		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
 
@@ -268,12 +268,13 @@ func close_strip() -> void:
 	save_requested = true
 
 
-func save() -> void:
+## no_return — сохранение смерти: прошлая версия в .bak не остаётся (SaveFile.write).
+func save(no_return: bool = false) -> void:
 	if game_over:
 		return  # второй предел: сохранения больше нет, закрытием окна его не вернуть
 	if Development.simulating:
 		return  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
-	SaveFile.write(save_path, save_data())
+	SaveFile.write(save_path, save_data(), no_return)
 	Head.dirty = false
 	save_requested = false
 

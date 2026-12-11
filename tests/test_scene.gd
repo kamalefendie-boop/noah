@@ -1,6 +1,8 @@
 extends GutTest
 ## Дымовой тест серого лагеря: сцена грузится, время идёт, клик ведёт Ноя,
 ## F9 откатывает мир и пересобирает вид. Пишет только в тестовое сохранение.
+## Реальное время не ждём (аудит 11.12, Т4): шаги мира — Clock.advance или Clock._process с заданной
+## долей секунды; между ними нет кадров, так что сам движок ничего не досчитывает.
 
 var _scene: Node3D
 
@@ -28,17 +30,22 @@ func test_scene_boots_and_time_runs() -> void:
 	assert_true(Clock.running)
 	assert_eq(LoopManager.save_path, TestKit.SAVE_PATH)
 	var start: int = WorldState.step
-	await wait_seconds(0.5)
-	assert_gt(WorldState.step, start, "время идёт само")
+	Clock.fraction = 0.0  # доля шага, набежавшая за кадры до теста
+	Clock._process(0.5)  # полсекунды реального времени
+	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "время идёт само")
+	Clock.paused = true
+	Clock._process(0.5)
+	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "на паузе стоит")
+	Clock.paused = false
 
 
 func test_f9_rolls_world_back_and_rebuilds_view() -> void:
 	var view_before: Node = _scene.get("_view")
 	Hud.debug = true  # отладочные клавиши — только в режиме отладки (аудит, К21)
 	World.submit("move:30,30,run")
-	await wait_seconds(0.4)
+	Clock.advance(4)
 	_key(KEY_F9)
-	await wait_seconds(0.3)  # команда применяется в следующем шаге мира (~0,1 с на x1)
+	Clock.advance(1)  # команда применяется в следующем шаге мира
 	assert_eq(Head.life, 2)
 	assert_eq(Head.deaths.size(), 1)
 	assert_ne(_scene.get("_view"), view_before, "вид мира пересоздан")
@@ -54,8 +61,8 @@ func test_f11_skips_an_hour() -> void:
 
 func test_ctrl_toggles_sneak() -> void:
 	_key(KEY_CTRL)
-	await wait_seconds(0.3)
+	Clock.advance(1)
 	assert_true(WorldState.sneak)
 	_key(KEY_CTRL)
-	await wait_seconds(0.3)
+	Clock.advance(1)
 	assert_false(WorldState.sneak)

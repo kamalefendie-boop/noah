@@ -312,6 +312,17 @@ static func npcs() -> Dictionary:
 	return _clean("npcs.json")
 
 
+## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World._check_npcs, аудит 11.12, О3):
+## опечатка иначе молча ничего не делает. Поле с «_» в начале — пояснение. Сила — power, как у бойцов
+## в combats/*.json.
+const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
+		"wounds_max", "reach", "traits", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
+		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
+		"idler_line", "light", "tolerance"]
+## Поля, которые переименованы: старое -> новое.
+const NPC_RENAMED: Dictionary = {"strength": "power"}
+
+
 ## Коды людей в фиксированном порядке (по коду). Копия — её можно менять.
 static func npc_codes() -> Array[String]:
 	if _frozen.has("__npc_codes") and not overlay.has("npcs.json"):
