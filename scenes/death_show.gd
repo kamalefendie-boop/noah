@@ -487,11 +487,11 @@ func _end_flashback() -> void:
 
 ## Флешбек показан (или показывать нечего): отметка в голове снимается и пишется.
 func clear_pending() -> void:
-	if not Head.flashback_pending and not Head.dirty:
+	if not Head.flashback_pending:
 		return
 	Head.flashback_pending = false
 	if LoopManager.booted:
-		LoopManager.save()
+		LoopManager.save()  # вместе с путями к кадрам у записи смерти
 
 
 # --- 4. фантомная боль -----------------------------------------------------------------------

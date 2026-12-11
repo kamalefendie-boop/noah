@@ -25,22 +25,18 @@ float noise(vec2 p) {
 			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-float lum(sampler2D tex, vec2 uv, vec2 px) {
-	// Размытие 3×3 — грани мягкие, мелочь пропадает.
-	float s = 0.0;
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			s += dot(texture(tex, uv + vec2(float(x), float(y)) * px).rgb, vec3(0.299, 0.587, 0.114));
-		}
-	}
-	return s / 9.0;
-}
-
 void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE * blur_px;
 	// Чернила дрожат по краю: координаты чуть ведёт шумом.
 	vec2 wob = (vec2(noise(UV * 9.0), noise(UV * 9.0 + 4.7)) - 0.5) * 0.006 * (1.0 + bleed * 2.0);
-	float l = lum(TEXTURE, UV + wob, px);
+	// Размытие 3×3 — грани мягкие, мелочь пропадает.
+	float l = 0.0;
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			l += dot(texture(TEXTURE, UV + wob + vec2(float(x), float(y)) * px).rgb, vec3(0.299, 0.587, 0.114));
+		}
+	}
+	l /= 9.0;
 	// Тёмное сливается: поднимаем порог тьмы.
 	float t1 = 0.30 + 0.08 * bleed;
 	float t2 = 0.62;
