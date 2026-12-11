@@ -91,6 +91,13 @@ static func die(cause: String = "debug") -> void:
 	World.step()
 
 
+## После возврата Ной стоит застывший (stress.json → death.frozen_minutes): команды не принимаются.
+## Дождаться, пока отомрёт (шаги мира, как в игре).
+static func wait_unfrozen() -> void:
+	while WorldState.noah_frozen() and WorldState.arc_outcome == "":
+		World.step()
+
+
 ## Проиграть запись жизни из точки возврата до шага until_step.
 static func replay(record: Dictionary, from_point: String, until_step: int) -> void:
 	start_at(from_point)

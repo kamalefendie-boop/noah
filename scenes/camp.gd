@@ -38,6 +38,10 @@ var _last_access: String = "allowed"
 var _edge_tone: EdgeTone
 var _last_cell: Vector2i = Vector2i(-1, -1)
 var _last_busy: String = ""
+## Подача смерти и возврата (раздел 5): показ последнего мига, камера глаз, флешбек, фантомная боль.
+var _show: DeathShow
+## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
+var _restored_info: Dictionary = {}
 
 
 func _ready() -> void:
@@ -47,6 +51,16 @@ func _ready() -> void:
 	_setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_show = DeathShow.new()
+	add_child(_show)
+	_show.death_shown.connect(_after_death_show)
+	# После флешбека — тело: Ной оседает, пока стоит застывший.
+	_show.flashback_done.connect(func() -> void:
+		if _view != null:
+			_view.slump_after_return())
+	# Есть графика — смерть показывается, флешбек ждёт показа (Head.flashback_pending).
+	LoopManager.present_deaths = DeathShow.can_capture()
+	LoopManager.death_presenting.connect(_on_death_presenting)
 	_hud.command.connect(_submit)
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
@@ -97,11 +111,15 @@ func _ready() -> void:
 	_on_ticked()
 	if not LoopManager.last_record().is_empty():
 		_hud.show_arc_end(LoopManager.last_record())
+	# Игру закрыли посреди показа смерти: мир уже восстановлен, флешбек доигрывается.
+	if Head.flashback_pending and not _show.play_flashback():
+		_show.clear_pending()
 	Clock.running = true
 
 
 func _exit_tree() -> void:
 	Clock.running = false
+	LoopManager.present_deaths = false
 
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
@@ -209,7 +227,11 @@ func _process(delta: float) -> void:
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
-	Clock.paused = _hud.wants_pause()
+	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
+	var showing: bool = _show.blocking()
+	Clock.paused = _hud.wants_pause() or showing
+	if showing:
+		return
 	# Автопоручение идёт на x5 (раздел 10); кончилось — обратно, если скорость ставило оно.
 	# Ожидание — без отрисовки (_skip_wait).
 	var auto_rate: int = 5 if WorldState.auto_errand or Replay.active else 0
@@ -277,7 +299,8 @@ func _rewind() -> void:
 ## Ной вошёл в переход на последнюю клетку пути, чтобы шаг шёл без остановки. Shift — бег.
 func _update_wasd() -> void:
 	if not Settings.wasd_on() or not WorldState.combat.is_empty() or _hud.is_modal() or Dialogues.is_open() \
-			or Replay.active or World.skipping or not World.queue.is_empty() or WorldState.path.size() > 1:
+			or Replay.active or World.skipping or not World.queue.is_empty() or WorldState.path.size() > 1 \
+			or WorldState.noah_frozen():
 		return
 	var fw: float = (1.0 if Input.is_physical_key_pressed(KEY_W) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_S) else 0.0)
 	var rt: float = (1.0 if Input.is_physical_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_A) else 0.0)
@@ -552,8 +575,11 @@ func _make_label(size: int) -> Label:
 	return l
 
 
-## После отката сцена мира пересоздаётся целиком.
+## После отката сцена мира пересоздаётся целиком. Пока идёт показ смерти, вид держит последний миг
+## старого мира — пересоберётся, когда показ кончится (_after_death_show).
 func _rebuild_view() -> void:
+	if _show != null and _show.holding():
+		return
 	if _view != null:
 		_view.queue_free()
 	_view = WorldView.new()
@@ -561,7 +587,30 @@ func _rebuild_view() -> void:
 	_sneak_on = WorldState.sneak
 
 
+## Смерть посчитана, мир ещё прежний: показ последнего мига (DeathShow). Пассивный прогон и
+## расчёт срыва ничего не показывают; срыв и конец игры — своя подача (DeathShow.begin это знает).
+func _on_death_presenting(info: Dictionary) -> void:
+	if _quiet() or _view == null:
+		return
+	if _show.begin(info, _view):
+		Clock.paused = true  # до следующего кадра мир не шагает
+
+
+## Показ смерти кончился: вид — заново по восстановленному миру, дальше флешбек.
+func _after_death_show() -> void:
+	var info: Dictionary = _restored_info
+	_restored_info = {}
+	if info.is_empty():
+		_rebuild_view()
+		_on_ticked()
+		return
+	_on_world_restored(info)
+
+
 func _on_world_restored(info: Dictionary) -> void:
+	if str(info.get("reason", "")) == "death" and _show.holding():
+		_restored_info = info  # вид держит последний миг — применить, когда показ кончится
+		return
 	Thoughts.clear()
 	_subtitle.text = ""
 	_subtitle_left = 0.0
@@ -583,7 +632,13 @@ func _on_world_restored(info: Dictionary) -> void:
 			elif not bool(info.get("gave_point", false)):
 				novelty = "новая, но ничего не узнал — без очка"
 			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
-			_hud.splash_death(Head.deaths.size())
+			# Флешбек из стоп-кадров глазами Ноя; кадров нет (без графики, срыв) — только заливка.
+			if not (Head.flashback_pending and _show.play_flashback()):
+				_show.clear_pending()
+				_hud.splash_death(Head.deaths.size())
+				if _show.enabled() and not Development.breakdown_running():
+					_show.start_phantom()
+					_view.slump_after_return()
 			# После возврата — не больше одной мысли, самой важной (раздел 14): последнее
 			# предупреждение (цена) важнее сна перед кризисом (опасность).
 			var thoughts: Array[Dictionary] = []
@@ -605,6 +660,8 @@ func _on_ticked() -> void:
 	# Отпечаток мира — только в отладке (F3): sha256 всего мира на каждый шаг (аудит Fable 11 декабря 2026, П5).
 	if Hud.debug:
 		_fingerprint = WorldState.fingerprint().substr(0, 8)
+	if _show != null and _show.holding():
+		return  # показ смерти: интерфейс нового мира — после него
 	if _view != null:
 		_view.refresh()
 	_hud.refresh()
@@ -734,8 +791,8 @@ func _hud_text() -> String:
 # --- ввод -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Development.breakdown_running():
-		return  # срыв считается — ввода нет
+	if Development.breakdown_running() or _show.blocking():
+		return  # срыв считается, идёт показ смерти или флешбек — ввода нет
 	_maybe_stop_replay(event)
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
@@ -901,8 +958,8 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 ## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только
 ## в ход Ноя и только головой (не дальше Combat.HEAD_TURN от тела); всем телом — клавиша F.
 func _update_look() -> void:
-	if _hud.is_modal() or _view == null or Replay.active:
-		return
+	if _hud.is_modal() or _view == null or Replay.active or WorldState.noah_frozen():
+		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
 	var fighting: bool = not WorldState.combat.is_empty()
 	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):
 		return

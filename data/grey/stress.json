@@ -103,5 +103,8 @@
 		"heal_sleep_hours_fed": 6,
 		"short_nap_hours": 2
 	},
-	"further_mark": "В этот раз — дальше"
+	"further_mark": "В этот раз — дальше",
+	"death": {
+		"frozen_minutes": 0.5
+	}
 }

@@ -52,6 +52,7 @@ func test_option_needs_fact_and_known_fact_works() -> void:
 func test_impossible_knowledge_and_silence() -> void:
 	Knowledge.learn("dogs_bark_at_night")
 	TestKit.die()
+	TestKit.wait_unfrozen()  # после возврата Ной стоит застывший
 	_stand_by_yon()
 	World.submit("talk:yon")
 	World.step()
@@ -67,6 +68,7 @@ func test_impossible_knowledge_and_silence() -> void:
 func test_lie_with_source_can_be_exposed() -> void:
 	Knowledge.learn("dogs_bark_at_night")
 	TestKit.die()
+	TestKit.wait_unfrozen()
 	_stand_by_yon()
 	World.submit("talk:yon")
 	World.step()

@@ -308,6 +308,9 @@ def main() -> int:
     root = Path(args.project)
     run_dir = Path(args.out) / dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True, exist_ok=True)
+    # Копии скриптов в backup/ — с теми же class_name: без .gdignore Godot при сканировании
+    # (--import, редактор) путает с ними настоящие классы, и ядро перестаёт собираться.
+    (run_dir.parent / ".gdignore").touch(exist_ok=True)
     ws = Workspace(root, run_dir, godot)
     LOG_FILE.append(run_dir / "console.log")
     keep_awake()

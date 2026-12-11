@@ -209,9 +209,20 @@ func apply_queued() -> void:
 	var pending: Array[String] = queue.duplicate()
 	queue.clear()
 	for cmd: String in pending:
+		if not accepts(cmd):
+			continue
 		Recorder.record(s, cmd)
 		_apply(cmd, s)
 	_after_step()
+
+
+## Принимается ли команда игрока сейчас. Ной застыл после возврата (WorldState.noah_frozen_until) —
+## не двигается и не действует: команды не применяются и в запись жизни не пишутся. Окна, где время
+## стоит (ход в бою, разговор, поимка с откупом), и отладка — как всегда.
+func accepts(cmd: String) -> bool:
+	if not WorldState.noah_frozen() or cmd.begins_with("debug_"):
+		return true
+	return Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open()
 
 
 func clear_queue() -> void:
@@ -226,6 +237,8 @@ func step() -> void:
 	var pending: Array[String] = queue.duplicate()
 	queue.clear()
 	for cmd: String in pending:
+		if not accepts(cmd):
+			continue  # Ной застыл после возврата: команда не принимается и не пишется
 		Recorder.record(s, cmd)
 		_apply(cmd, s)
 	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».

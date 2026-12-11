@@ -323,6 +323,7 @@ func _state() -> Dictionary:
 	s["game_over"] = LoopManager.game_over
 	s["noah"] = {"cell": [cell.x, cell.y], "zone": _place(cell), "access": Perception.access_at(cell) if WorldState.combat.is_empty() else "",
 			"sneak": WorldState.sneak, "hidden": WorldState.hidden, "busy": WorldState.busy_action,
+			"frozen": WorldState.noah_frozen(),  # застыл после возврата: команды не принимаются
 			"sleep": WorldState.noah_sleep, "hungry": Body.hungry(), "tired": Body.tiredness(),
 			"wounds_halves": WorldState.noah_wounds, "poisoned": WorldState.noah_poison >= 0,
 			"stress": Head.stress, "stage": str(Development.stage()["id"]), "cracked": Head.cracked,
