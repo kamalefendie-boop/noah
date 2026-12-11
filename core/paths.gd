@@ -287,69 +287,80 @@ static func execute_plan(path: Dictionary) -> Dictionary:
 	World.clear_queue()
 	Knowledge.update_leads()
 	var life: int = Head.life
-	var run_mode: bool = false
+	var ctx: Dictionary = {"run": false}
 	var i: int = 0
 	for st: Variant in path["plan"]:
 		i += 1
 		var step: Dictionary = st
 		var at: String = "paths/%s.json, план, шаг %d" % [path["id"], i]
-		var ok: bool = true
-		if step.has("near"):
-			ok = _plan_near(step["near"], run_mode, at, errors)
-		elif step.has("wait_until"):
-			var t: int = Clock.try_parse_time(str(step["wait_until"]))
-			ok = t >= 0 and _step_while(func() -> bool: return WorldState.step < t, t - WorldState.step + 1)
-		elif step.has("wait"):
-			var t: int = WorldState.step + int(step["wait"]) * Clock.STEPS_PER_MINUTE
-			ok = _step_while(func() -> bool: return WorldState.step < t, t - WorldState.step + 1)
-		elif step.has("do"):
-			var id: String = str(step["do"])
-			var shown: bool = false
-			var buttons: Array[String] = []
-			for b: Dictionary in Actions.available():
-				buttons.append(str(b["id"]))
-				if b["id"] == id:
-					shown = true
-			if not shown:
-				errors.append("%s — действия «%s» нет среди кнопок на месте (кнопки: %s; Ной в %s, %s)" % [
-						at, id, ", ".join(buttons), WorldState.noah_cell(), Clock.format_step(WorldState.step)])
-				break
-			var finished: Array[String] = []
-			var on_done: Callable = func(done_id: String, _label: String) -> void: finished.append(done_id)
-			Actions.finished.connect(on_done)
-			# Доза (полоса игрока) — в плане числом: {"do": "…", "dose": 50}.
-			var dose: String = (Actions.DOSE_SEP + str(int(step["dose"]))) if step.has("dose") else ""
-			World.submit("action:" + id + dose)
-			World.step()
-			_step_while(func() -> bool: return WorldState.busy_action != "", PLAN_STEP_LIMIT)
-			Actions.finished.disconnect(on_done)
-			if not finished.has(id):
-				errors.append("%s — действие «%s» прервано (поймали? ушёл?) в %s" % [at, id, Clock.format_step(WorldState.step)])
-				break
-		elif step.has("talk"):
-			World.submit("talk:" + str(step["talk"]))
-			World.step()
-			ok = Dialogues.is_open()
-		elif step.has("say"):
-			World.submit("say:" + str(step["say"]))
-			World.step()
-		elif step.has("sneak"):
-			World.submit("sneak:" + ("on" if bool(step["sneak"]) else "off"))
-			World.step()
-		elif step.has("run"):
-			run_mode = bool(step["run"])
-		else:
-			errors.append("%s — непонятный шаг %s" % [at, step])
+		var res: String = plan_step(step, ctx, at, errors)
+		if res == "stop":
 			break
 		if Head.life != life:
 			errors.append("%s — Ной умер (%s)" % [at, Head.deaths[Head.deaths.size() - 1]["cause"]])
 			break
-		if not ok:
+		if res == "fail":
 			errors.append("%s — не вышло: %s" % [at, step])
 			break
 		if WorldState.arc_outcome != "":
 			break
 	return {"commands": Recorder.commands.duplicate(true), "errors": errors}
+
+
+## Один шаг плана (формат — выше). ctx: {"run": идти бегом, "any_button": действие может быть не
+## в первой тройке кнопок — для бота-тестера}. Возвращает "ok"; "fail" — шаг не вышел (сообщение
+## пишет вызывающий); "stop" — ошибка уже записана в errors.
+static func plan_step(step: Dictionary, ctx: Dictionary, at: String, errors: Array[String]) -> String:
+	var ok: bool = true
+	if step.has("near"):
+		ok = _plan_near(step["near"], bool(ctx.get("run", false)), at, errors)
+	elif step.has("wait_until"):
+		var t: int = Clock.try_parse_time(str(step["wait_until"]))
+		ok = t >= 0 and _step_while(func() -> bool: return WorldState.step < t, t - WorldState.step + 1)
+	elif step.has("wait"):
+		var t: int = WorldState.step + int(step["wait"]) * Clock.STEPS_PER_MINUTE
+		ok = _step_while(func() -> bool: return WorldState.step < t, t - WorldState.step + 1)
+	elif step.has("do"):
+		var id: String = str(step["do"])
+		var shown: bool = false
+		var buttons: Array[String] = []
+		var list: Array[Dictionary] = Actions.available_all() if bool(ctx.get("any_button", false)) else Actions.available()
+		for b: Dictionary in list:
+			buttons.append(str(b["id"]))
+			if b["id"] == id:
+				shown = true
+		if not shown:
+			errors.append("%s — действия «%s» нет среди кнопок на месте (кнопки: %s; Ной в %s, %s)" % [
+					at, id, ", ".join(buttons), WorldState.noah_cell(), Clock.format_step(WorldState.step)])
+			return "stop"
+		var finished: Array[String] = []
+		var on_done: Callable = func(done_id: String, _label: String) -> void: finished.append(done_id)
+		Actions.finished.connect(on_done)
+		# Доза (полоса игрока) — в плане числом: {"do": "…", "dose": 50}.
+		var dose: String = (Actions.DOSE_SEP + str(int(step["dose"]))) if step.has("dose") else ""
+		World.submit("action:" + id + dose)
+		World.step()
+		_step_while(func() -> bool: return WorldState.busy_action != "", PLAN_STEP_LIMIT)
+		Actions.finished.disconnect(on_done)
+		if not finished.has(id):
+			errors.append("%s — действие «%s» прервано (поймали? ушёл?) в %s" % [at, id, Clock.format_step(WorldState.step)])
+			return "stop"
+	elif step.has("talk"):
+		World.submit("talk:" + str(step["talk"]))
+		World.step()
+		ok = Dialogues.is_open()
+	elif step.has("say"):
+		World.submit("say:" + str(step["say"]))
+		World.step()
+	elif step.has("sneak"):
+		World.submit("sneak:" + ("on" if bool(step["sneak"]) else "off"))
+		World.step()
+	elif step.has("run"):
+		ctx["run"] = bool(step["run"])
+	else:
+		errors.append("%s — непонятный шаг %s" % [at, step])
+		return "stop"
+	return "ok" if ok else "fail"
 
 
 static func _step_while(cond: Callable, limit: int) -> bool:

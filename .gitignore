@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Прогоны бота-тестера (tools/bot): там содержание серой арки
+bot_runs/
+__pycache__/
