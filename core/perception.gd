@@ -444,6 +444,7 @@ func _watch_noah(code: String, s: int) -> void:
 	n["notice"] = now
 	if before < Senses.notice_glance() and now >= Senses.notice_glance():
 		n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())  # «?» — обернулся
+		SessionLog.notice(code, "glance", str(v["what"]))
 	if now < Senses.notice_full():
 		return
 	n["notice"] = 0
@@ -451,6 +452,7 @@ func _watch_noah(code: String, s: int) -> void:
 	_loop_access = {}  # поимка или «заметил» меняют мир — доступ дальше считается заново
 	if str(v["kind"]) == "observe":
 		observe(code, str(v["what"]), s)
+		SessionLog.notice(code, "reset")
 	elif Head.skill_rank("stealth") >= 2 and _unclear_sight(code):
 		_start_chase(code, str(v["what"]), s)  # «Не разглядели»: сначала надо подойти
 	else:
@@ -519,7 +521,10 @@ func _lose_sight(code: String, s: int) -> void:
 	if cur >= Senses.notice_glance() and seen.size() == 2:
 		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s)
 	n["seen"] = []
-	n["notice"] = maxi(0, cur - int(Senses.notice["decay"]))
+	var remaining: int = maxi(0, cur - int(Senses.notice["decay"]))
+	n["notice"] = remaining
+	if cur >= Senses.notice_glance() and remaining < Senses.notice_glance():
+		SessionLog.notice(code, "reset")
 
 
 ## Заметил издалека или со спины (Ной стоит к нему спиной): не разглядел, кто это.
@@ -579,6 +584,7 @@ func _end_chase(code: String, s: int) -> void:
 	n["seen"] = []
 	if seen.size() == 2:
 		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s)
+	SessionLog.notice(code, "reset")
 
 
 ## Для интерфейса: «?» — обернулся и присматривается, «!» — гонится; иначе пусто.
@@ -599,12 +605,14 @@ func _spotted(code: String, what: String, s: int) -> void:
 		return
 	WorldState.npcs[code]["cooldown"] = s + Clock.STEPS_PER_MINUTE
 	if not Catches.snitches_now(code):
+		SessionLog.notice(code, "reset")
 		return
 	var to: String = Catches.snitch_target(code)
 	if not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
+		SessionLog.notice(code, "reset")
 		return
 	WorldState.observations.append([s, code, "snitched:" + what])
-	catch(to, what, s)
+	catch(to, what, s, code)
 
 
 ## Заметил Ноя в подозрительном месте: запись (раз на место за жизнь), человек насторожен.
@@ -623,7 +631,7 @@ func observe(code: String, what: String, s: int) -> void:
 ## затрещина, побои, публичная порка, петля). Из места Ноя выгоняют: он сразу оказывается на
 ## ближайшей клетке, где ему можно быть, и дальше снова сам по себе — управление у игрока не
 ## отбирается (решено автором 10 декабря 2026).
-func catch(code: String, what: String, s: int) -> void:
+func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	n["cooldown"] = s + Clock.STEPS_PER_MINUTE
 	n["eyed"] = []
@@ -636,6 +644,7 @@ func catch(code: String, what: String, s: int) -> void:
 	Body.wake()
 	Errands.stop_auto("caught")
 	WorldState.hidden = false
+	SessionLog.notice(watcher if watcher != "" else code, "caught", what)
 	caught.emit(code, what)
 	Catches.handle(code, what, s)
 

@@ -341,12 +341,16 @@ func _apply(cmd: String, s: int) -> void:
 	match verb:
 		"move":
 			if WorldState.combat.is_empty():
+				SessionLog.interrupt(s)
 				Actions.interrupt()
 				WorldState.hidden = false
 				WorldState.follow = ""
-				_cmd_move(arg, s)
+				_cmd_move(arg, s, true)
 		"sneak":
-			WorldState.sneak = arg == "on"
+			var on: bool = arg == "on"
+			if on != WorldState.sneak:
+				WorldState.sneak = on
+				SessionLog.sneak(on)
 		"look":
 			# В бою взгляд — поворот головы в свой ход, не дальше чем позволяет шея (Combat.look).
 			if not arg.is_valid_int():
@@ -356,8 +360,10 @@ func _apply(cmd: String, s: int) -> void:
 			else:
 				Combat.look(posmod(arg.to_int(), 8))
 		"action":
-			if not Actions.start(arg, s) and Replay.active:
-				Replay.unavailable()  # «Повторить путь»: записанное действие сейчас не сделать
+			if not Actions.start(arg, s):
+				SessionLog.blocked(arg.get_slice(Actions.DOSE_SEP, 0), "unavailable")
+				if Replay.active:
+					Replay.unavailable()  # «Повторить путь»: записанное действие сейчас не сделать
 		"debug_die":
 			LoopManager.die(arg)
 		_:
@@ -406,7 +412,7 @@ func follow_in_sight(who: String) -> bool:
 	return Rules.dist(from, to) <= Perception.noah_view_range(to) and Perception.line_clear(from, to)
 
 
-func _cmd_move(arg: String, s: int) -> void:
+func _cmd_move(arg: String, s: int, from_command: bool = false) -> void:
 	var p: PackedStringArray = arg.split(",")
 	if p.size() < 2:
 		return
@@ -420,7 +426,11 @@ func _cmd_move(arg: String, s: int) -> void:
 	if found.is_empty():
 		return
 	# Голодный не бежит (раздел 12).
-	WorldState.gait = "run" if (p.size() > 2 and p[2] == "run" and not Body.hungry()) else "walk"
+	var run: bool = p.size() > 2 and p[2] == "run"
+	var hungry_run: bool = run and Body.hungry()
+	if from_command and hungry_run:
+		SessionLog.blocked("move", "hungry")
+	WorldState.gait = "run" if run and not hungry_run else "walk"
 	var new_path: Array[Vector2i] = []
 	if moving:
 		new_path.append(start)
@@ -436,10 +446,13 @@ func _move_noah(s: int) -> void:
 		return
 	var next: Vector2i = WorldState.path[0]
 	WorldState.path.remove_at(0)
-	if next != WorldState.noah_cell():
-		WorldState.noah_heading = Rules.dir_towards(WorldState.noah_cell(), next)
+	var from: Vector2i = WorldState.noah_cell()
+	if next != from:
+		WorldState.noah_heading = Rules.dir_towards(from, next)
 	WorldState.noah_x = next.x
 	WorldState.noah_y = next.y
+	if next != from:
+		SessionLog.border(from)
 	if not WorldState.path.is_empty():
 		WorldState.move_started_step = s
 		WorldState.next_cell_step = s + noah_steps_per_cell()

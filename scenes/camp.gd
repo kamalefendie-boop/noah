@@ -195,6 +195,7 @@ func _process(delta: float) -> void:
 	# ни трогать вводом. Досчитал — сохранение, вид заново, дальше показ моментов (Hud.play_breakdown).
 	if Development.breakdown_running():
 		_hud.show_breakdown_wait()
+		SessionLog.screen = _hud.screen_name()
 		Clock.paused = true
 		if Development.breakdown_tick(BREAKDOWN_MS):
 			if LoopManager.booted:
@@ -763,6 +764,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if key.keycode == KEY_ENTER:
 				_hud.clear_game_over()
 				LoopManager.new_game_fresh_seed()
+			elif key.keycode == KEY_R:
+				SessionLog.replay_denied("game_over")
 			return
 		if key.keycode == Settings.precise_keycode() and not WorldState.combat.is_empty():
 			_hud.toggle_precise()
@@ -797,9 +800,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R:
 				# «Повторить путь»: последняя жизнь с этой точки (в демо — только она, ревью B10);
 				# Shift+R — сразу к бою той жизни («Повтор боя по ходам»).
-				if not _hud.is_modal():
+				if _hud.is_modal():
+					SessionLog.replay_denied("modal")
+				else:
 					var lives: Array[int] = Replay.lives_here()
-					if not lives.is_empty():
+					if lives.is_empty():
+						SessionLog.replay_denied("no_recording")
+					else:
 						_start_replay(lives[0], key.shift_pressed and Replay.has_fight(lives[0]))
 			KEY_F:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
@@ -859,6 +866,7 @@ func _start_replay(rec: int, to_fight: bool = false) -> void:
 		SessionLog.replay("start", {"to_fight": to_fight})
 		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
 	else:
+		SessionLog.replay_denied("unavailable")
 		_show_toast("Повторить можно только сразу после возврата: в первую минуту, пока Ной ничего не сделал")
 
 

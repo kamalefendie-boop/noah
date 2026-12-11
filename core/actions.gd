@@ -391,6 +391,7 @@ func start(cmd_id: String, s: int) -> bool:
 		return true
 	WorldState.busy_action = id
 	WorldState.busy_until = s + duration
+	SessionLog.action_started(s)
 	return true
 
 

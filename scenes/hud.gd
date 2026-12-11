@@ -81,6 +81,7 @@ var _mg_part: String = "body"
 var _mg_zone: float = 0.0
 var _mg_t: float = 0.0
 var _mg_speed: float = 4.0
+var _mg_opened_ms: int = 0
 ## Показ срыва: [{text}], текущий номер, время.
 var _moments: Array = []
 var _moment_i: int = -1
@@ -370,8 +371,11 @@ func press_button(index: int) -> void:
 
 ## Следующая страница кнопок на месте.
 func next_button_page() -> void:
+	var before: int = button_page
 	button_page += 1
 	_refresh_buttons()
+	if before != button_page:
+		SessionLog.tab(before + 1, button_page + 1)
 
 
 func press_button_id(id: String) -> void:
@@ -396,8 +400,10 @@ func _start_pour(id: String) -> void:
 	_mg_t = 0.0
 	_mg_speed = Settings.needle_speed() * Development.pour_speed_factor()  # «Кухня»: за ступень медленнее
 	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
+	_mg_opened_ms = Time.get_ticks_msec()
 	minigame.visible = true
 	var marks: Array = Actions.dose_marks(id)
+	_mg_zone = 0.0
 	minigame_label.text = "Сыплешь: останови, когда хватит (пробел или клик)." if not marks.is_empty() \
 			else "Сыплешь… сколько — не знаешь. Останови, когда решишь (пробел или клик)."
 	var w: float = 400.0
@@ -409,6 +415,7 @@ func _start_pour(id: String) -> void:
 		var r: float = float(marks[0]) / 100.0
 		var h: float = float(marks[1]) / 100.0
 		var l: float = float(marks[2]) / 100.0
+		_mg_zone = h - r
 		minigame_zone.position = Vector2(w * r, 0)
 		minigame_zone.size = Vector2(w * (h - r), 26)
 		minigame_precise.position = Vector2(w * h, 0)
@@ -1155,6 +1162,7 @@ func _show_band(zone: float) -> void:
 	_mg_pour = ""
 	_mg_t = 0.0
 	_mg_speed = Settings.needle_speed()
+	_mg_opened_ms = Time.get_ticks_msec()
 	minigame.visible = true
 	minigame_label.text = "Хватка: останови бегунок в центре (пробел или клик)." if _mg_grab \
 			else "Бросок: останови бегунок в светлой зоне (пробел или клик)."
@@ -1175,14 +1183,18 @@ func _show_band(zone: float) -> void:
 func stop_minigame() -> void:
 	if not minigame.visible:
 		return
+	var elapsed_ms: int = Time.get_ticks_msec() - _mg_opened_ms
 	minigame.visible = false
 	LoopManager.close_strip()
 	if _mg_pour != "":
 		var dose: int = roundi(_pour_pos() * 100.0)
+		SessionLog.minigame("dose", _mg_zone, dose, 1, elapsed_ms)
 		command.emit("action:%s%s%d" % [_mg_pour, Actions.DOSE_SEP, dose])
 		_mg_pour = ""
 		return
-	var pos: float = 0.5 - 0.5 * cos(_mg_t * _mg_speed)
+	var phase: float = _mg_t * _mg_speed
+	var pass_number: int = floori(phase / PI) + 1
+	var pos: float = 0.5 - 0.5 * cos(phase)
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:
 		var grab: String = "miss"
@@ -1190,10 +1202,12 @@ func stop_minigame() -> void:
 			grab = "center"
 		elif off <= _mg_zone / 2.0:
 			grab = "band"
+		SessionLog.minigame("grab", _mg_zone, grab, pass_number, elapsed_ms)
 		command.emit("cgrab:" + grab)
 		return
 	# Промах по таймингу — обычный результат, как без мини-игры.
 	var result: String = "hit" if _mg_zone > 0.0 and off <= _mg_zone / 2.0 else "miss"
+	SessionLog.minigame("throw", _mg_zone, result, pass_number, elapsed_ms)
 	command.emit("cthrow:%s,%s,%s" % [_mg_target, _mg_part, result])
 
 
