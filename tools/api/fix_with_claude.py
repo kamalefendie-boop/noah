@@ -198,6 +198,27 @@ class Workspace:
             return "ОШИБКА: %s: %s" % (type(e).__name__, e), True
 
 
+LOG_FILE: list = []
+
+
+def log(text: str) -> None:
+    """Печать в окно и в console.log прогона (чтобы ход работы было видно и без окна)."""
+    print(text, flush=True)
+    if LOG_FILE:
+        with open(LOG_FILE[0], "a", encoding="utf-8") as f:
+            f.write(dt.datetime.now().strftime("%H:%M:%S ") + text + "\n")
+
+
+def keep_awake() -> None:
+    """Windows: не давать компьютеру уснуть, пока скрипт работает (снимается само при выходе)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes  # noqa: PLC0415
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def price(model: str, u) -> float:
     pin, pw, pr, pout = PRICES.get(model, PRICES["claude-opus-5-5"])
     cw = getattr(u, "cache_creation_input_tokens", 0) or 0
@@ -266,6 +287,9 @@ def main() -> int:
     run_dir = Path(args.out) / dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True, exist_ok=True)
     ws = Workspace(root, run_dir, godot)
+    LOG_FILE.append(run_dir / "console.log")
+    keep_awake()
+    log("прогон %s: %s, усилие %s, предел $%.2f" % (run_dir, args.model, args.effort, args.budget))
     head, packs = split_packs(Path(args.tasks).read_text(encoding="utf-8"))
     want = {int(x) for x in args.packs.split(",") if x.strip()} if args.packs else set(range(1, len(packs) + 1))
     transcript = open(run_dir / "transcript.jsonl", "a", encoding="utf-8")
@@ -280,7 +304,7 @@ def main() -> int:
         if spent >= args.budget:
             report.append("## %s\n\nНе начата: бюджет исчерпан.\n" % title)
             continue
-        print("== %s" % title)
+        log("== %s" % title)
         before = len(ws.changed)
         messages: list = [{"role": "user", "content": [{"type": "text", "text": head + "\n\n## " + title + "\n" + body}]}]
         marked: dict | None = None
@@ -308,14 +332,14 @@ def main() -> int:
                 break
             except Exception as e:  # noqa: BLE001
                 final = "(ошибка API: %s: %s)" % (type(e).__name__, str(e)[:500])
-                print("  " + final)
+                log("  " + final)
                 break
             cost = price(args.model, msg.usage)
             spent += cost
             pack_cost += cost
             calls = [b for b in msg.content if getattr(b, "type", "") == "tool_use"]
             text = "\n".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-            print("  ход %d: $%.2f (всего $%.2f), инструментов %d" % (turns, cost, spent, len(calls)))
+            log("  ход %d: $%.2f (всего $%.2f), инструментов %d: %s" % (turns, cost, spent, len(calls), ", ".join(c.name for c in calls)))
             if msg.stop_reason == "max_tokens":
                 # Ответ оборвался (вызов инструмента мог остаться недописанным) — выбросить его и попросить короче.
                 note = {"type": "text", "text": "Твой прошлый ответ оборвался на пределе длины и не принят. Делай за один ход меньше."}
@@ -341,12 +365,12 @@ def main() -> int:
                 (getattr(msg.usage, "cache_creation_input_tokens", 0) or 0)
             if ctx > args.trim_at:
                 trimmed = trim_old_results(messages, keep=16)
-                print("  контекст %d токенов — убрано старых результатов: %d" % (ctx, trimmed))
+                log("  контекст %d токенов — убрано старых результатов: %d" % (ctx, trimmed))
         # Проверка без модели: полный прогон тестов.
         if args.no_final_tests or stopped:
             full = "(полный прогон пропущен: --no-final-tests)"
         else:
-            print("  полный прогон тестов…")
+            log("  полный прогон тестов…")
             full = ws.run_godot("--headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit", 1800)
         files = sorted(list(ws.changed.keys())[before:])
         report += ["## %s" % title, "", "- Ходов: %d; потрачено: $%.2f" % (turns, pack_cost),
@@ -357,7 +381,7 @@ def main() -> int:
     report.insert(1, "Всего потрачено: $%.2f из $%.2f. Откат — `backup/`, список правок — `changed.json`." % (spent, args.budget))
     (run_dir / "report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     transcript.close()
-    print("готово: %s (потрачено $%.2f)" % (run_dir, spent))
+    log("готово: %s (потрачено $%.2f)" % (run_dir, spent))
     return 0
 
 

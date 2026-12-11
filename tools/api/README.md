@@ -16,6 +16,8 @@ pip install -U anthropic
 python tools/api/fix_with_claude.py --tasks tools/api/tasks/fable_2026_12_11.md --budget 30
 ```
 
+Или двойной щелчок по `tools/api/run_fixes.bat` — пачка 1 с пределом $20 (другие: `run_fixes.bat --packs 2,3,4 --budget 40`). Пока скрипт работает, Windows не уходит в сон; ход работы — в `api_runs/<время>/console.log`.
+
 - `--packs 1` — только первая пачка (можно `1,2`). Удобно начать с одной и посмотреть траты.
 - `--effort xhigh` (по умолчанию), `--model claude-opus-5-5` (по умолчанию).
 - `--godot` — путь к `godot_console`, если его нет в PATH.
