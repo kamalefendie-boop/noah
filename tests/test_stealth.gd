@@ -252,6 +252,54 @@ func test_hide_anywhere_in_shadow_in_combat() -> void:
 	assert_false(Combat.hide_spot(Vector2i(21, 20)), "на свету — нет")
 
 
+func test_each_stealth_rank_shortens_the_range_to_noah_by_a_cell() -> void:
+	var noah: Vector2i = Vector2i(20, 15)
+	_noah(noah)
+	var other: Vector2i = Vector2i(21, 15)
+	for rank: int in [0, 1, 2, 3]:
+		Head.skills["stealth"] = rank
+		assert_eq(Perception.view_range(noah), 9 - rank, "светло: на клетку короче за ступень (ступень %d)" % rank)
+		assert_eq(Perception.view_range(other), 9, "для других клеток дальность прежняя")
+	_at(NIGHT)
+	var dark: Vector2i = Vector2i(20, 35)
+	_noah(dark)
+	assert_eq(Senses.light_at(dark), Senses.DARK)
+	var expected: Array[int] = [3, 2, 1, 1]  # короче, но не ближе, чем из укрытия (view.hidden = 1)
+	for rank: int in [0, 1, 2, 3]:
+		Head.skills["stealth"] = rank
+		assert_eq(Perception.view_range(dark), expected[rank], "темно: не короче view.hidden (ступень %d)" % rank)
+	assert_gte(Perception.view_range(dark), Senses.hidden_view())
+
+
+func test_a_guard_makes_out_noah_a_cell_closer_with_each_stealth_rank() -> void:
+	var noah: Vector2i = Vector2i(20, 15)
+	_noah(noah)
+	var seen_at: Array[int] = []
+	for rank: int in [0, 1, 2, 3]:
+		Head.skills["stealth"] = rank
+		var far: int = 0
+		for d: int in range(1, 10):
+			_guard(noah + Vector2i(d, 0), noah)
+			if Perception.can_see("patrol_1", "noah"):
+				far = d
+		seen_at.append(far)
+	assert_eq(seen_at, [9, 8, 7, 6], "дальше всего разглядят: 9, 8, 7, 6 клеток")
+
+
+func test_combat_sight_of_noah_shortens_too() -> void:
+	var noah: Vector2i = Vector2i(20, 15)
+	_noah(noah)
+	var c: Dictionary = Combat.normalize({"id": "t", "turn": 1, "phase": "noah", "units": {}, "zone": "", "noah": true})
+	var from: Vector2i = noah + Vector2i(9, 0)
+	assert_true(Combat._see(c, from, 4, noah), "без навыка — на девять клеток")
+	Head.skills["stealth"] = 1
+	assert_false(Combat._see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
+	assert_true(Combat._see(c, noah + Vector2i(8, 0), 4, noah))
+	Head.skills["stealth"] = 3
+	assert_false(Combat._see(c, noah + Vector2i(7, 0), 4, noah))
+	assert_true(Combat._see(c, noah + Vector2i(6, 0), 4, noah))
+
+
 # --- шрамы ----------------------------------------------------------------------
 
 func test_numb_scar() -> void:

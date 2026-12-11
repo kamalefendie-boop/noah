@@ -401,6 +401,14 @@ func phrase(id: String) -> void:
 	event("phrase", {"id": id})
 
 
+## Жестокий ответ в разговоре (Dialogues._cruel): кому, какой, подменил ли мягкий («на грани»).
+func cruel(who: String, option: String, edge: bool) -> void:
+	if _quiet():
+		return
+	_count("cruel_says")
+	event("cruel", {"who": who, "option": option, "edge": edge})
+
+
 func promise(who: String, kind: String) -> void:
 	if _quiet():
 		return

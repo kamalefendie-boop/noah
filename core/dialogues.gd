@@ -7,6 +7,11 @@ extends Node
 ## Слабый (npcs.json → fear: weak, по умолчанию) говорит то, что иначе не сказал бы, сильный
 ## (fear: strong) злится. Каждое использование растит witchcraft.
 ##
+## Жестокие реплики (раздел 8) — не рычаг и не колдовство: #cruel виден со стадии stress.json →
+## cruel.from; #cruel_of=<ID> со стадии cruel.takes_over_from встаёт на место ответа <ID> того же
+## узла. Цену платит движок (_cruel): собеседник зол и hurt = 1 до конца жизни, в голове — cruel_to
+## (близость с ним не лечит до конца арки), поступок cruel.deed, мысль cruel.thought.
+##
 ## Узел «Откуда знаешь?» общий: если ответ ссылается на факт (uses), которого Ной в этой
 ## жизни не узнавал, собеседник спрашивает, откуда он знает. Соврать с источником —
 ## ложь может вскрыться; промолчать — растёт witchcraft. Броски и «убеждение» не используются.
@@ -41,6 +46,7 @@ func load_arc(errors: Array[String]) -> void:
 	var from: String = str(ArcData.stress_data().get("fear_from", "nightmares"))
 	if not (Rules.ctx()["stages"] as Dictionary).has(from):
 		errors.append("stress.json — fear_from: нет стадии «%s»" % from)
+	_check_cruel_data(errors)
 	var dir: DirAccess = DirAccess.open(dir_path())
 	if dir == null:
 		return
@@ -100,19 +106,44 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			# того, кто ничего не знает (аудит 11.12, О3).
 			if uses != "" and not _has_fact_condition(cond, uses):
 				errors.append("%s [%s] — #uses=%s без условия [if check(\"fact:%s\") /]" % [at, oid, uses, uses])
+			# Жестокий ответ (раздел 8): #cruel и/или #cruel_of=<ID>. Со страхом вместе нельзя — это
+			# разные системы (страх — колдовство, жестокость — нет).
+			var cruel_tag: bool = bool(od.get("cruel", false))
+			var cruel_of: String = str(od.get("cruel_of", ""))
+			if (cruel_tag or cruel_of != "") and str(od.get("type", "")) == "fear":
+				errors.append("%s [%s] — #cruel и #fear в одном ответе нельзя: жестокость — не страх" % [at, oid])
 			options.append({
 				"id": oid, "text": str(od.get("text", "")), "type": str(od.get("type", "")),
 				"if": cond,
 				"do": Rules.compile_effects(od.get("do", []), "%s [%s]" % [at, oid], errors),
 				"next": next, "uses": uses, "lie_sources": lie_sources, "risky": bool(od.get("risky", false)),
 				"angry": angry,
+				"cruel": cruel_tag or cruel_of != "", "cruel_tag": cruel_tag, "cruel_of": cruel_of,
 			})
+		# #cruel_of — только на ответ того же узла, не на себя и не на жестокий; на один ответ — одна подмена.
+		var ids: Dictionary = {}
+		for o: Dictionary in options:
+			ids[str(o["id"])] = o
+		var taken: Dictionary = {}
+		for o: Dictionary in options:
+			var of: String = str(o["cruel_of"])
+			if of == "":
+				continue
+			if not ids.has(of) or of == str(o["id"]):
+				errors.append("%s [%s] — #cruel_of: в этом узле нет ответа «%s»" % [at, o["id"], of])
+			elif bool((ids[of] as Dictionary)["cruel"]):
+				errors.append("%s [%s] — #cruel_of=%s: подменять можно только мягкий ответ" % [at, o["id"], of])
+			elif taken.has(of):
+				errors.append("%s [%s] — #cruel_of=%s: этот ответ уже подменяет «%s»" % [at, o["id"], of, taken[of]])
+			else:
+				taken[of] = str(o["id"])
 		# Окно без выхода (аудит 11.12, О3): если условие есть у всех ответов узла, может не остаться ни
-		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (страх #fear виден
-		# только с поздних стадий — тоже условие).
+		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (страх #fear и жестокий
+		# ответ видны только с поздних стадий — тоже условие).
 		var all_conditional: bool = not options.is_empty()
 		for o: Dictionary in options:
-			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "fear")
+			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "fear"
+					or bool(o["cruel"]))
 		if all_conditional:
 			errors.append("%s — у всех ответов есть условие: может не остаться ни одного (нужен ответ без условия)" % at)
 		var lines: Array = []
@@ -204,14 +235,34 @@ func current_node() -> Dictionary:
 	return dialogues[d["id"]]["nodes"][d["node"]]
 
 
-## Ответы, доступные сейчас: [{id, text, type, risky}].
+## Ответы, доступные сейчас: [{id, text, type, risky, cruel, prev}].
 func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for o: Variant in current_node().get("options", []):
+	for od: Dictionary in _visible_options():
+		out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"],
+				"cruel": bool(od.get("cruel", false)), "prev": str(od.get("prev", ""))})
+	return out
+
+
+## Ответы узла, которые видны сейчас (сами записи узла), по порядку. «На грани» жестокий ответ с
+## #cruel_of встаёт на место мягкого (если его условие выполнено) — мягкого нет.
+func _visible_options() -> Array[Dictionary]:
+	var opts: Array = current_node().get("options", [])
+	var takeover: Dictionary = {}
+	if Development.stage_index() >= cruel_stage("takes_over_from"):
+		for o: Variant in opts:
+			var od: Dictionary = o
+			if str(od.get("cruel_of", "")) != "" and Rules.check(od["if"]):
+				takeover[str(od["cruel_of"])] = od
+	var out: Array[Dictionary] = []
+	for o: Variant in opts:
 		var od: Dictionary = o
-		if Rules.check(od["if"]) and _lever_open(od):
-			out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"],
-					"prev": str(od.get("prev", ""))})
+		if takeover.has(str(od["id"])):
+			out.append(takeover[str(od["id"])])
+		elif takeover.has(str(od.get("cruel_of", ""))):
+			continue  # уже стоит на месте мягкого
+		elif Rules.check(od["if"]) and _lever_open(od):
+			out.append(od)
 	return out
 
 
@@ -224,11 +275,44 @@ func repeat_option() -> String:
 	return ""
 
 
-## Страх виден только с поздних стадий стресса.
+## Страх и жестокие ответы видны только с поздних стадий стресса: #cruel — с cruel.from; ответ только
+## с #cruel_of сам по себе не виден (он встаёт на место мягкого «на грани», _visible_options).
 func _lever_open(od: Dictionary) -> bool:
+	if bool(od.get("cruel", false)):
+		return bool(od.get("cruel_tag", false)) and Development.stage_index() >= cruel_stage("from")
 	if str(od.get("type", "")) != "fear":
 		return true
 	return Development.stage_index() >= fear_stage()
+
+
+## Настройки жестоких реплик арки (stress.json → cruel).
+static func cruel_data() -> Dictionary:
+	return ArcData.stress_data().get("cruel", {})
+
+
+## Индекс стадии из stress.json → cruel: key — from (по умолчанию «кошмары») или takes_over_from
+## («на грани»). Нет такой стадии — недостижимо (ошибка данных при загрузке).
+func cruel_stage(key: String) -> int:
+	var id: String = str(cruel_data().get(key, "nightmares" if key == "from" else "edge"))
+	return int((Rules.ctx()["stages"] as Dictionary).get(id, 99))
+
+
+## Проверка stress.json → cruel при загрузке: стадии есть, вид поступка — в deeds.json, тексты не пусты.
+func _check_cruel_data(errors: Array[String]) -> void:
+	var cr: Dictionary = cruel_data()
+	if cr.is_empty():
+		errors.append("stress.json — нет cruel (жестокие реплики: from, takes_over_from, deed, thought, closeness_thought)")
+		return
+	var stage_ids: Dictionary = Rules.ctx()["stages"]
+	for key: String in ["from", "takes_over_from"]:
+		if cr.has(key) and not stage_ids.has(str(cr[key])):
+			errors.append("stress.json — cruel.%s: нет стадии «%s»" % [key, cr[key]])
+	var deed: String = str(cr.get("deed", ""))
+	if not ArcData.deeds().has(deed):
+		errors.append("stress.json — cruel.deed: нет вида поступка «%s» в deeds.json" % deed)
+	for key: String in ["thought", "closeness_thought"]:
+		if str(cr.get(key, "")) == "":
+			errors.append("stress.json — нет cruel.%s" % key)
 
 
 func fear_stage() -> int:
@@ -241,9 +325,9 @@ func _say(oid: String) -> void:
 		return
 	LoopManager.save_requested = true  # каждый выбор в разговоре — в сохранение
 	var chosen: Dictionary = {}
-	for o: Variant in current_node().get("options", []):
-		if (o as Dictionary)["id"] == oid and Rules.check((o as Dictionary)["if"]) and _lever_open(o):
-			chosen = o
+	for od: Dictionary in _visible_options():
+		if str(od["id"]) == oid:
+			chosen = od
 	if chosen.is_empty():
 		return
 	var d: Dictionary = WorldState.dialogue
@@ -275,11 +359,32 @@ func _take(chosen: Dictionary) -> void:
 		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
 			WorldState.set_npc_state(who, "mood", "angry")
 			next = str(chosen.get("angry", "")) if str(chosen.get("angry", "")) != "" else "end"
+	if bool(chosen.get("cruel", false)):
+		_cruel(str(dialogues[d["id"]]["who"]), str(chosen["id"]))
 	if next == "end" or not is_open():
 		_close()
 		return
 	d["node"] = next
 	_enter()
+
+
+## Цена жестокого ответа (раздел 8, «Жестокие реплики»). Мир: собеседник зол и hurt = 1 до конца
+## жизни. Голова (не в пассивном прогоне, не в расчёте срыва и не в шаге смерти): cruel_to — близость с
+## ним до конца арки не лечит; поступок cruel.deed; мысль cruel.thought (вид cruel), «на грани» — без
+## мысли. witchcraft не растёт: это не колдовство.
+func _cruel(who: String, oid: String) -> void:
+	WorldState.set_npc_state(who, "mood", "angry")
+	WorldState.set_npc_state(who, "hurt", 1)
+	if SnapshotBuilder.building or Development.simulating or LoopManager.has_pending_death():
+		return
+	var cr: Dictionary = cruel_data()
+	var edge: bool = Development.stage_index() >= cruel_stage("takes_over_from")
+	Head.cruel_to[who] = true
+	Head.dirty = true
+	Head.note_deed(str(cr.get("deed", "")))
+	if not edge:
+		World.noah_thought.emit("cruel", str(cr.get("thought", "")))
+	SessionLog.cruel(who, oid, edge)
 
 
 ## Общий узел. Ответы строятся сами: соврать, сославшись на того, кто мог рассказать;

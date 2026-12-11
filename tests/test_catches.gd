@@ -103,7 +103,7 @@ func test_hilda_treats_only_when_wounded() -> void:
 	assert_eq(WorldState.noah_wounds, 0)
 
 
-func test_self_treatment_needs_the_skill_and_herbs_and_takes_three_hours() -> void:
+func test_self_treatment_needs_the_skill_and_herbs_and_takes_an_hour_like_hilda() -> void:
 	WorldState.noah_wounds = 2
 	assert_false(_ids().has("treat_wound_self"))
 	Head.skills["herbs_wounds"] = 1
@@ -112,11 +112,25 @@ func test_self_treatment_needs_the_skill_and_herbs_and_takes_three_hours() -> vo
 	assert_true(_ids().has("treat_wound_self"))
 	World.submit("action:treat_wound_self")
 	TestKit.steps(16 * Clock.STEPS_PER_MINUTE)
-	assert_false(WorldState.has_item("wound_herbs"))
-	TestKit.steps(2 * Clock.STEPS_PER_HOUR)
-	assert_eq(WorldState.noah_wounds, 2, "сам — дольше, чем Хильда")
-	TestKit.steps(Clock.STEPS_PER_HOUR)
-	assert_eq(WorldState.noah_wounds, 0)
+	assert_false(WorldState.has_item("wound_herbs"), "травы потрачены")
+	TestKit.steps(Clock.STEPS_PER_HOUR - 3 * Clock.STEPS_PER_MINUTE)
+	assert_eq(WorldState.noah_wounds, 2, "пока час не прошёл, рана открыта")
+	TestKit.steps(4 * Clock.STEPS_PER_MINUTE)
+	assert_eq(WorldState.noah_wounds, 0, "«Травы и раны» 1: за час, как у Хильды")
+
+
+func test_self_and_hilda_treatment_take_the_same_time_in_both_arcs() -> void:
+	for grey: bool in [false, true]:
+		TestKit.reset(1, grey)
+		var minutes: Dictionary = {}
+		for id: String in ["treat_wound_self", "hilda_treat_wound"]:
+			for a: Variant in (ArcData.load_json("actions.json") as Dictionary)["actions"]:
+				if str((a as Dictionary)["id"]) == id:
+					for e: Variant in (a as Dictionary)["effects"]:
+						if str(e).begins_with("heal_in:"):
+							minutes[id] = str(e).trim_prefix("heal_in:")
+		assert_eq(minutes.size(), 2, "оба действия лечат по времени")
+		assert_eq(minutes["treat_wound_self"], minutes["hilda_treat_wound"], "сам — столько же, сколько Хильда (grey=%s)" % grey)
 
 
 func test_herbs_are_gathered_at_the_forest_edge() -> void:

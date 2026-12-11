@@ -173,7 +173,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "4d4849431e31495e0080d34abe904e382df4005aa32bb084bcbc6c06caa86b6e",
+	"fingerprint": "d72d57b79ded0bb8993b890e7f41a6d72fd7efcdcaf7d0c8178fe43b32beeee3",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -249,6 +249,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -287,6 +288,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -325,6 +327,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -363,6 +366,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -401,6 +405,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -439,6 +444,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -477,6 +483,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -515,6 +522,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -553,6 +561,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -591,6 +600,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -631,6 +641,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -669,6 +680,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -707,6 +719,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,

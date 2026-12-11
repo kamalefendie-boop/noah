@@ -463,6 +463,8 @@ func test_o3_uses_without_fact_condition_is_an_error() -> void:
 
 
 func test_o3_second_start_combat_is_not_lost_silently() -> void:
+	# П12 (ревью боя 11.12) заменило ошибку данных: второй бой откладывается до конца текущего,
+	# а тот же бой, что уже идёт, второй раз не ставится.
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6
@@ -470,17 +472,13 @@ func test_o3_second_start_combat_is_not_lost_silently() -> void:
 	Combat.start(COMBAT)
 	assert_false(WorldState.combat.is_empty())
 	var turn: int = int(WorldState.combat["turn"])
-	watch_signals(World)
 	var errors: Array[String] = []
 	var fx: Array[Dictionary] = Rules.compile_effects(["start_combat:" + COMBAT], "тест", errors)
 	Rules.apply(fx)
 	assert_eq(str(WorldState.combat["id"]), COMBAT, "идёт прежний бой")
 	assert_eq(int(WorldState.combat["turn"]), turn, "бой не начат заново")
-	assert_eq(World.data_errors.size(), 1)
-	assert_true(_has_error(World.data_errors, "уже идёт бой"))
-	assert_signal_emitted(World, "data_errors_changed")
-	Rules.apply(fx)
-	assert_eq(World.data_errors.size(), 1, "та же ошибка — один раз")
+	assert_eq((WorldState.combat["pending"] as Array).size(), 0, "тот же бой не откладывается второй раз")
+	assert_eq(World.data_errors.size(), 0, "это не ошибка данных")
 
 
 func test_o3_killing_the_dead_again_gives_nothing() -> void:

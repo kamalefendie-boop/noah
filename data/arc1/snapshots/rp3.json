@@ -93,7 +93,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "fe5a9dc2ba4c09a09c2f285dd957f7ebb1251fede9f800c2aabfeea3fcefa7a7",
+	"fingerprint": "6563a33118ab338320d1ec93be447148852f5a7341bd1a088780ef01bcc81e31",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -141,7 +141,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 7,
+			"dir": 6,
 			"doses": {},
 			"entry": 3,
 			"eyed": [],
@@ -165,6 +165,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -203,6 +204,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -241,6 +243,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -279,6 +282,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -293,7 +297,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 3,
+			"dir": 4,
 			"doses": {},
 			"entry": 1,
 			"eyed": [],
@@ -317,6 +321,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -355,6 +360,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -393,6 +399,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -431,6 +438,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -445,7 +453,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 3,
+			"dir": 4,
 			"doses": {},
 			"entry": 2,
 			"eyed": [],
@@ -469,6 +477,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -507,6 +516,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -545,6 +555,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -583,6 +594,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -621,6 +633,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,

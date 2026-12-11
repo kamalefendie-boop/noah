@@ -101,7 +101,7 @@
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "8b853af8056983ea06a7180a1f68946758a4118c043dbec172c466eabc13a3db",
+	"fingerprint": "ad7a234715ecd308f56bf21ce2dce2450ee8636e669668c488f9ce8ccc8bbc49",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -151,7 +151,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 7,
+			"dir": 6,
 			"doses": {},
 			"entry": 4,
 			"eyed": [],
@@ -175,6 +175,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -213,6 +214,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -251,6 +253,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -289,6 +292,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -327,6 +331,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -365,6 +370,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -403,6 +409,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -441,6 +448,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -479,6 +487,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -517,6 +526,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -555,6 +565,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 1,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -593,6 +604,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,
@@ -631,6 +643,7 @@
 				"bribed": 0,
 				"debt": 0,
 				"drunk": 0,
+				"hurt": 0,
 				"mood": "calm"
 			},
 			"wounds": 0,

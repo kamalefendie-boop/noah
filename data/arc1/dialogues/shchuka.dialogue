@@ -8,9 +8,16 @@ using World
 - У брода следы. Свежие, много. [if check("fact:goblin_tracks_ford") /] [#fact] [ID:shchuka_tracks]
 	do apply("set:shchuka_warned")
 	=> tracks
+- Чего уставилась? Тебя тут все только терпят. [#cruel] [ID:shchuka_cruel] => hurt
 - Ничего. [ID:shchuka_bye] => END
+- Отвяжись, старая. [#cruel_of=shchuka_bye] [ID:shchuka_bye_cruel] => END
 
 ~ tracks
 Щука: Следы, говоришь… [#mood=wary]
 Щука: Ночью сам гляну у брода. И не болтай.
+=> END
+
+~ hurt
+Щука: Вот ты как, значит… [#mood=angry]
+Щука: Ступай отсюда.
 => END

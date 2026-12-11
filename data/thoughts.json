@@ -13,6 +13,7 @@
 		"border": "danger",
 		"relief": "state",
 		"debt": "state",
+		"cruel": "state",
 		"guess": "hint",
 		"guess_checked": "hint",
 		"combat_goal": "hint",

@@ -84,6 +84,14 @@
 	"corrupt_from": "edge",
 	"arc_relief": 4,
 	"fear_from": "nightmares",
+	"cruel": {
+		"_note": "Жестокие реплики (раздел 8): from — с какой стадии виден ответ #cruel; takes_over_from — с какой стадии ответ #cruel_of=<ID> встаёт на место мягкого; deed — вид поступка (deeds.json); thought — мысль Ноя после жестокого ответа («на грани» — без мысли); closeness_thought — мысль на кнопке близости с тем, кого Ной обидел. Заглушки.",
+		"from": "nightmares",
+		"takes_over_from": "edge",
+		"deed": "cruel_words",
+		"thought": "Зачем я это сказал?",
+		"closeness_thought": "После того, что я сказал, — не подойду."
+	},
 	"body": {
 		"hunger_hours": 14,
 		"sleep_quality": 8,

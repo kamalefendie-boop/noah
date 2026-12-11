@@ -15,6 +15,10 @@ static var _flog: Array[Dictionary] = []
 static var _after_outcast: Array[Dictionary] = []
 ## Идёт наказание по лесенке (для «Ловкости рук» 3: последний нож не отбирают).
 static var punishing: bool = false
+## При обыске Ной уже спрятал одну вещь (поэтому нож не прячется). Только внутри punish.
+static var hid_one: bool = false
+## Опасность вещей при обыске, от меньшей к большей (items.json → search).
+const SEARCH_DANGER: Array[String] = ["theft", "grave"]
 static var _outcast_flag: String = "outcast"
 static var _ladders: Dictionary = {}
 static var _on_flog: Dictionary = {}
@@ -304,18 +308,25 @@ static func punish(code: String) -> void:
 
 ## Обыск при поимке: вещи с items.json → search («theft» — чужая, «grave» — яд, письмо)
 ## отбираются и лежат там, где их держит поймавший (npcs.json → keeps_at, иначе — где поймал).
+## «Ловкость рук» 3 — «Пусто в карманах»: одну вещь Ной прячет, самую опасную (hidden_kind).
 ## Что нашли худшего: «grave», «theft» или пусто.
 static func search(code: String) -> String:
 	var found: String = ""
+	hid_one = false
 	var held: Array[String] = []
 	if str(WorldState.items["hands"]) != "":
 		held.append(str(WorldState.items["hands"]))
 	for it: Variant in WorldState.items["pockets"]:
 		held.append(str(it))
 	var zone: String = str(ArcData.npcs()[code].get("keeps_at", ""))
+	var hidden_item: String = hidden_item_of(held)
 	for it: String in held:
 		var kind: String = str(ArcData.items().get(it, {}).get("search", ""))
 		if kind == "":
+			continue
+		if it == hidden_item:
+			hidden_item = ""  # спрятан (одна такая вещь за обыск)
+			hid_one = true
 			continue
 		if zone != "":
 			WorldState.confiscate(it, zone)
@@ -328,9 +339,25 @@ static func search(code: String) -> String:
 	return found
 
 
-## «Ловкость рук» 3: при обыске последний нож Ной прячет — его не отбирают (WorldState.confiscate).
+## «Ловкость рук» 3: какую вещь из найденных Ной прячет — самую опасную: «grave» важнее «theft»
+## (первая по порядку: руки, потом карманы). Без навыка или без таких вещей — пусто.
+static func hidden_item_of(held: Array[String]) -> String:
+	if Head.skill_rank("sleight") < 3:
+		return ""
+	var best: String = ""
+	var best_rank: int = 0
+	for it: String in held:
+		var rank: int = SEARCH_DANGER.find(str(ArcData.items().get(it, {}).get("search", ""))) + 1
+		if rank > 0 and (best == "" or rank > best_rank):
+			best = it
+			best_rank = rank
+	return best
+
+
+## «Ловкость рук» 3: если прятать из найденного нечего, прячется последний нож — его не отбирают
+## (WorldState.confiscate). Одна вещь за обыск: спрятал яд или краденое — нож отберут.
 static func hides_last_knife() -> bool:
-	return punishing and Head.skill_rank("sleight") >= 3
+	return punishing and not hid_one and Head.skill_rank("sleight") >= 3
 
 
 static func is_outcast() -> bool:

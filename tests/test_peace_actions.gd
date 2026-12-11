@@ -234,11 +234,85 @@ func test_plant_on_the_move() -> void:
 	assert_eq(WorldState.busy_action, "", "не встал")
 
 
-func test_search_on_catch_and_hidden_knife() -> void:
+## Радиусы шума, которые сделало действие, если начать его командой сейчас.
+func _noise_of(cmd: String) -> Array[int]:
+	var heard: Array[int] = []
+	var on_noise: Callable = func(_cell: Vector2i, r: int) -> void: heard.append(r)
+	Perception.noise_made.connect(on_noise)
+	World.submit("action:" + cmd)
+	World.step()
+	Perception.noise_made.disconnect(on_noise)
+	Actions.interrupt()
+	return heard
+
+
+func _at_zone(zone: String) -> void:
+	var cell: Vector2i = Schedules.spots[zone][0]
+	WorldState.noah_x = cell.x
+	WorldState.noah_y = cell.y
+	WorldState.sneak = false
+
+
+func _at_spear() -> void:
+	var c: Vector2i = Actions.object_cells["guard_spear"]
+	WorldState.noah_x = c.x
+	WorldState.noah_y = c.y + 1
+	WorldState.sneak = false
+	WorldState.give_item("file")
+
+
+func test_sleight_1_makes_steal_plant_and_sabotage_quiet() -> void:
+	Actions.actions["plant_coins"]["noise"] = 3  # в заглушках подбросить не шумит — для проверки шумим
+	var cases: Dictionary = {"steal": "steal_herbs", "sabotage": "saw_polearm@guard_spear", "plant": "plant_coins"}
+	for rank: int in [0, 1]:
+		Head.skills["sleight"] = rank
+		for verb: String in cases:
+			var id: String = str(cases[verb])
+			WorldState.items["hands"] = ""
+			WorldState.items["pockets"] = []
+			WorldState.flags.erase("coins_planted")
+			WorldState.objects["guard_spear"] = "ok"
+			if verb == "steal":
+				_at_zone("healer_tent")
+			elif verb == "sabotage":
+				_at_spear()
+			else:
+				_at_zone("sivy_tent")
+				WorldState.give_item("coins")
+			assert_true(_ids().has(id), "%s: кнопка «%s» есть" % [verb, id])
+			var heard: Array[int] = _noise_of(id)
+			if rank == 0:
+				assert_false(heard.is_empty(), "%s без навыка шумит" % verb)
+			else:
+				assert_true(heard.is_empty(), "%s с «Тихими руками» — без звука" % verb)
+
+
+func test_sleight_2_steals_on_the_move_without_dropping_the_path() -> void:
+	_at_zone("healer_tent")
+	var here: Vector2i = WorldState.noah_cell()
+	var way: Array[Vector2i] = [here + Vector2i(1, 0), here + Vector2i(2, 0), here + Vector2i(3, 0)]
+	WorldState.path = way.duplicate()
+	Head.skills["sleight"] = 1
+	World.submit("action:steal_herbs")
+	World.step()
+	assert_true(WorldState.path.is_empty(), "на первой ступени кража — остановка")
+	assert_ne(WorldState.busy_action, "", "и занят делом")
+	Actions.interrupt()
+	WorldState.items["pockets"] = []
+	_at_zone("healer_tent")
+	WorldState.path = way.duplicate()
+	Head.skills["sleight"] = 2
+	World.submit("action:steal_herbs")
+	World.step()
+	assert_true(WorldState.has_item("sleep_herbs"), "украл сразу")
+	assert_eq(WorldState.busy_action, "", "не встал")
+	assert_false(WorldState.path.is_empty(), "путь не сброшен — Ной идёт дальше")
+
+
+func test_search_on_catch() -> void:
 	WorldState.npcs["shchuka"]["out"] = ""
 	WorldState.give_item("coins")
 	WorldState.items["knives"] = 1
-	Head.skills["sleight"] = 3
 	Catches.punish("shchuka")
 	assert_false(WorldState.has_item("coins"), "монеты отобрали")
 	assert_eq(int(WorldState.npcs["shchuka"]["catches"]), 2, "кража — ступень дальше")
@@ -248,7 +322,58 @@ func test_search_on_catch_and_hidden_knife() -> void:
 		there = there or (Vector2i(int((g as Array)[0]), int((g as Array)[1])) == tent and str((g as Array)[2]) == "coins")
 	assert_true(there, "отобранное лежит там, куда унёс отобравший")
 	Catches.punish("shchuka")
-	assert_eq(int(WorldState.items["knives"]), 1, "«Ловкость рук» 3 — последний нож спрятан")
+	assert_eq(int(WorldState.items["knives"]), 0, "без «Ловкости рук» 3 нож отобрали")
+
+
+func _punished_with(items: Array[String], knives: int, catches: int, sleight: int = 3) -> void:
+	WorldState.npcs["shchuka"]["out"] = ""
+	WorldState.npcs["shchuka"]["catches"] = catches
+	WorldState.items["hands"] = ""
+	WorldState.items["pockets"] = []
+	for it: String in items:
+		WorldState.give_item(it)
+	WorldState.items["knives"] = knives
+	Head.skills["sleight"] = sleight
+	Catches.punish("shchuka")
+
+
+func test_sleight_3_hides_the_most_dangerous_thing_theft_before_the_knife() -> void:
+	# Одна вещь за обыск: краденое важнее ножа — прячется оно, нож отберут (лесенка до порки).
+	_punished_with(["coins"] as Array[String], 1, 2)
+	assert_true(WorldState.has_item("coins"), "краденое спрятано")
+	assert_eq(int(WorldState.items["knives"]), 0, "а нож — нет: прячется одна вещь")
+	assert_eq(int(WorldState.npcs["shchuka"]["catches"]), 3, "спрятанное не считается найденным: ступени за кражу нет")
+
+
+func test_sleight_3_hides_the_last_knife_when_nothing_else_is_found() -> void:
+	_punished_with([] as Array[String], 1, 2)
+	assert_eq(int(WorldState.items["knives"]), 1, "нечего прятать другого — прячется последний нож")
+
+
+func test_sleight_3_takes_all_but_the_last_knife() -> void:
+	_punished_with([] as Array[String], 2, 2)
+	assert_eq(int(WorldState.items["knives"]), 1, "из двух ножей один отобрали, последний — нет")
+
+
+func test_sleight_3_hides_grave_before_theft() -> void:
+	_punished_with(["coins", "sleep_herbs"] as Array[String], 0, 0)
+	assert_true(WorldState.has_item("sleep_herbs"), "яд спрятан")
+	assert_false(WorldState.has_item("coins"), "краденое отобрали")
+	assert_false(Catches.is_outcast(), "яда не нашли — без порки")
+	assert_eq(int(WorldState.npcs["shchuka"]["catches"]), 2, "а за кражу — ступень дальше")
+
+
+func test_sleight_3_hides_only_one_of_two_grave_things() -> void:
+	_punished_with(["sleep_herbs", "note"] as Array[String], 0, 0)
+	assert_true(WorldState.has_item("sleep_herbs") != WorldState.has_item("note"), "одну спрятал, другую нашли")
+	assert_true(Catches.is_outcast(), "вторая — яд или письмо: сразу порка")
+
+
+func test_sleight_below_3_hides_nothing_at_search() -> void:
+	_punished_with(["coins", "sleep_herbs"] as Array[String], 1, 0, 2)
+	assert_false(WorldState.has_item("coins"))
+	assert_false(WorldState.has_item("sleep_herbs"))
+	assert_true(Catches.is_outcast())
 
 
 func test_poison_on_search_means_flogging() -> void:

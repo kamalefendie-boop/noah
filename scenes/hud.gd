@@ -394,7 +394,7 @@ func _start_pour(id: String) -> void:
 	_mg_grab = false
 	_mg_pour = id
 	_mg_t = 0.0
-	_mg_speed = Settings.needle_speed()
+	_mg_speed = Settings.needle_speed() * Development.pour_speed_factor()  # «Кухня»: за ступень медленнее
 	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
 	minigame.visible = true
 	var marks: Array = Actions.dose_marks(id)
@@ -691,6 +691,8 @@ func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick
 		box.add_child(_serif("Закрыта. Только вслепую.", 14, Color(0.55, 0.5, 0.42), text_w))
 	elif not face_down:
 		box.add_child(_serif(str(sd.get("name", sid)), 17 if w >= 180.0 else 15, Color(0.9, 0.8, 0.6), text_w))
+		if str(sd.get("each_rank", "")) != "":
+			box.add_child(_serif("С каждой ступенью: " + str(sd["each_rank"]), 13, Color(0.62, 0.7, 0.55), text_w))
 		if pick >= 0:
 			if rank < ranks.size():
 				box.add_child(_serif("Новый приём: " + str(ranks[rank]), 14, Color(0.85, 0.55, 0.42), text_w))
@@ -823,6 +825,8 @@ func _errand_status() -> String:
 # --- разговор -------------------------------------------------------------
 
 const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "РЫЧАГ", "fear": "СТРАХ"}
+## Пометка жестокого ответа (#cruel, #cruel_of) в окне разговора.
+const CRUEL_MARK: String = "ЖЕСТОКО"
 const COLOR_NPC: String = "#d9b779"
 const COLOR_NOAH: String = "#9fb4c7"
 const COLOR_HEARD: String = "#7d7a74"
@@ -926,7 +930,9 @@ static func portrait_expr(who: String, mood: String) -> String:
 		expr = "calm"
 		var drunk: int = int(WorldState.npc_state(who, "drunk"))
 		var caught: int = int(WorldState.npcs[who]["catches"]) if WorldState.npcs.has(who) else 0
-		if str(WorldState.npc_state(who, "mood")) == "angry" or caught >= 2:
+		# Ной ударил его жестоким словом (hurt) — зол до конца жизни, даже если данные успокоили mood.
+		if str(WorldState.npc_state(who, "mood")) == "angry" or int(WorldState.npc_state(who, "hurt")) == 1 \
+				or caught >= 2:
 			expr = "drunk_angry" if drunk >= 1 else "angry"
 		elif caught == 1 or int(WorldState.npc_state(who, "alert")) == 1:
 			expr = "wary"
@@ -1009,6 +1015,9 @@ func _refresh_dialogue() -> void:
 		var lever: String = ""
 		if LEVER_NAMES.has(str(o["type"])):
 			lever = "[%s] " % LEVER_NAMES[str(o["type"])]
+		# Жестокий ответ — своя пометка (не рычаг и не «СТРАХ»; раздел 8).
+		if bool(o.get("cruel", false)):
+			lever = "[%s] %s" % [CRUEL_MARK, lever]
 		var risk: String = "  — рискованно" if bool(o["risky"]) else ""
 		# «Откуда знаешь?»: прошлый ответ этому человеку — с пометкой, чем кончилось (пробел — выбрать).
 		var prev: String = "  [в прошлый раз: %s — пробел]" % o["prev"] if str(o.get("prev", "")) != "" else ""
@@ -1088,7 +1097,7 @@ func _refresh_combat() -> void:
 		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
 				"слабо" if Combat.grip() == "weak" else "крепко")
 	elif Combat.is_noah_turn():
-		phase = "твой ход: клетка — шаг, враг — удар или бросок (ПКМ — пригвоздить, Shift — точный); пробел — конец хода"
+		phase = "твой ход: клетка — шаг, враг — удар или бросок (%s — точный); пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
 	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [
 		int(c["turn"]), Combat.noah_cells_left(), "потрачено" if bool(c["acted"]) else "есть",
 		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
@@ -1173,7 +1182,7 @@ func stop_minigame() -> void:
 		command.emit("action:%s%s%d" % [_mg_pour, Actions.DOSE_SEP, dose])
 		_mg_pour = ""
 		return
-	var pos: float = 0.5 + 0.5 * sin(_mg_t * _mg_speed)
+	var pos: float = 0.5 - 0.5 * cos(_mg_t * _mg_speed)
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:
 		var grab: String = "miss"
@@ -1197,7 +1206,8 @@ func _process(delta: float) -> void:
 			if _pour_pos() >= 1.0:
 				stop_minigame()  # высыпал всё
 		else:
-			minigame_marker.position = Vector2((0.5 + 0.5 * sin(_mg_t * _mg_speed)) * w - 2.0, 0)
+			# Стрелка стартует с края шкалы, а не из центра зоны (ревью Fable 11.12, П5).
+			minigame_marker.position = Vector2((0.5 - 0.5 * cos(_mg_t * _mg_speed)) * w - 2.0, 0)
 	if _moment_i >= 0:
 		_moment_left -= delta
 		if _moment_left <= 0.0:

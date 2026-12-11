@@ -115,6 +115,23 @@ func test_dialogue_files_compile_in_dialogue_manager() -> void:
 		assert_eq(text, [] as Array[String], f)
 
 
+## Теги жестоких реплик (#cruel, #cruel_of=ID) — обычные теги Dialogue Manager: компилятор плагина их
+## принимает, наш разбор — понимает.
+func test_cruel_tags_pass_dialogue_manager() -> void:
+	var text: String = "~ start\nЩука: Ну?\n- Злое. [#cruel] [ID:c_a] => END\n- Ничего. [ID:c_b] => END\n- Отстань. [#cruel_of=c_b] [ID:c_c] => END\n"
+	var compiler: GDScript = load("res://addons/dialogue_manager/compiler/compiler.gd")
+	var result: RefCounted = compiler.call("compile_string", text, "res://cruel_test.dialogue")
+	assert_eq((result.get("errors") as Array).size(), 0, "плагин принимает теги")
+	var errors: Array[String] = []
+	var parsed: Dictionary = DialogueScript.parse(text, "t", errors)
+	assert_eq(errors, [] as Array[String])
+	var opts: Array = parsed["nodes"]["start"]["options"]
+	assert_true(bool((opts[0] as Dictionary)["cruel"]))
+	assert_eq(str((opts[2] as Dictionary)["cruel_of"]), "c_b")
+	var file: String = FileAccess.get_file_as_string(Dialogues.dir_path() + "shchuka.dialogue")
+	assert_true(file.contains("#cruel]") and file.contains("#cruel_of="), "заглушки с тегами есть в файлах арки")
+
+
 func test_parsed_like_dialogue_manager() -> void:
 	assert_true(Dialogues.dialogues.has("yon"))
 	assert_true(Dialogues.dialogues.has("sivy"))

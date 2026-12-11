@@ -14,6 +14,8 @@ extends RefCounted
 ##   - Ответ [if check("…") /] [#fact, #risky, #uses=факт, #lie=кто|кто] [ID:код] => cue
 ##     Рычаг #fear (страх, с поздних стадий стресса): слабый идёт в cue, сильный злится —
 ##     #angry=узел (без него разговор кончается).
+##     Жестокий ответ #cruel (не рычаг; виден со stress.json → cruel.from) и #cruel_of=<ID> (со стадии
+##     cruel.takes_over_from встаёт на место ответа <ID> того же узла; без #cruel до неё не виден).
 ##       do apply("…")     — последствие ответа (с отступом под ответом)
 ##       => cue            — куда дальше (или => END)
 ##   do apply("…")         — последствие при входе в узел
@@ -127,7 +129,7 @@ static func _response(body: String, where: String, errors: Array[String]) -> Dic
 		next = _target(body.substr(arrow + 3))
 		body = body.substr(0, arrow)
 	var opt: Dictionary = {"id": "", "text": "", "type": "", "if": _condition(body, where, errors), "do": [],
-			"next": next, "uses": "", "lie_sources": [], "risky": false, "angry": ""}
+			"next": next, "uses": "", "lie_sources": [], "risky": false, "angry": "", "cruel": false, "cruel_of": ""}
 	var idm: RegExMatch = RegEx.create_from_string("\\[ID:([^\\]]+)\\]").search(body)
 	if idm == null:
 		errors.append("%s — у ответа нет [ID:…]: он нужен для записи выбора" % where)
@@ -140,6 +142,10 @@ static func _response(body: String, where: String, errors: Array[String]) -> Dic
 				opt["type"] = t
 			elif t == "risky":
 				opt["risky"] = true
+			elif t == "cruel":
+				opt["cruel"] = true
+			elif t.begins_with("cruel_of="):
+				opt["cruel_of"] = t.substr(9).strip_edges()
 			elif t.begins_with("uses="):
 				opt["uses"] = t.substr(5)
 			elif t.begins_with("lie="):

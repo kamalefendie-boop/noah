@@ -17,6 +17,8 @@ const STONE_NOISE: int = 6
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"
+## «Ловкость рук» 1: действия с этими глаголами не шумят.
+const SLEIGHT_QUIET: Array[String] = ["steal", "plant", "sabotage"]
 const WAKE_KILLS_DEFAULT: String = "woke_and_killed"
 
 ## Цель-класс: кнопка «действие@цель»; доза в команде: «action:действие@цель#доза» (0–100).
@@ -371,14 +373,16 @@ func start(cmd_id: String, s: int) -> bool:
 	var a: Dictionary = actions[id]
 	if str(a["dose"]) != "" and amount < 0:
 		amount = 0  # дозу не указали — «рука дрогнула, недосыпал»
-	var on_the_move: bool = str(a["verb"]) == "plant" and Head.skill_rank("sleight") >= 2
+	var verb: String = str(a["verb"])
+	# «Ловкость рук» 2 «На ходу»: красть и подбрасывать, не останавливаясь — путь не сбрасывается.
+	var on_the_move: bool = (verb == "steal" or verb == "plant") and Head.skill_rank("sleight") >= 2
 	if not on_the_move:
 		WorldState.path.clear()
 		WorldState.follow = ""
 	WorldState.hidden = false  # делать что-то и прятаться одновременно нельзя
 	var noise: int = 0 if WorldState.sneak or on_the_move else int(a["noise"])
-	if a["verb"] == "steal" and Head.skill_rank("sleight") >= 1:
-		noise = 0  # ловкость рук: кража без звука
+	if SLEIGHT_QUIET.has(verb) and Head.skill_rank("sleight") >= 1:
+		noise = 0  # «Ловкость рук» 1 «Тихие руки»: кража, подкладывание и порча — без звука
 	Perception.make_noise(WorldState.noah_cell(), noise, false, true)
 	WorldState.busy_arg = amount if str(a["dose"]) != "" else -1
 	var duration: int = int(a["duration"]) * (2 if WorldState.sneak else 1)

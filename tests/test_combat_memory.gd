@@ -79,11 +79,20 @@ func test_a_plan_seen_executed_is_remembered_per_fighter() -> void:
 
 
 func test_an_unseen_fighter_is_not_remembered() -> void:
+	_fight([_goblin("g", [1, 18], 0)], Vector2i(9, 18), 0)
+	assert_false(Combat.noah_sees("g"), "гоблин далеко за спиной у Ноя")
+	var plan: String = Combat.intent("g")
+	_end_turn()
+	assert_eq(Combat.seen_count(FIGHT, "g", plan), 0, "не видел и не получил от него — не помнит")
+
+
+## Б1 (ревью боя 11.12): кто ударил самого Ноя, того план помнится, даже если Ной его не видел.
+func test_the_one_who_hit_noah_is_remembered_unseen() -> void:
 	_fight([_goblin("g", [6, 18], 0)], Vector2i(9, 18), 0)
 	assert_false(Combat.noah_sees("g"), "гоблин за спиной у Ноя")
 	var plan: String = Combat.intent("g")
 	_end_turn()
-	assert_eq(Combat.seen_count(FIGHT, "g", plan), 0)
+	assert_eq(Combat.seen_count(FIGHT, "g", plan), 1, "ударил в спину — Ной это помнит")
 
 
 func test_a_new_plan_hides_only_that_fighters_icon() -> void:

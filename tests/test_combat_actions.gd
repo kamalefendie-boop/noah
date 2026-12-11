@@ -273,3 +273,116 @@ func test_others_turn_is_recorded_for_display_slow_when_aimed_at_noah() -> void:
 	assert_gt(a_steps, 0)
 	assert_gt(b_steps, 0)
 	assert_eq(WorldState.fingerprint(), WorldState.fingerprint(), "показ в мир не входит")
+
+
+# --- «Нож вблизи» по ступеням ---------------------------------------------------
+
+## Гоблин стоит вплотную спиной к Ною (не видит его).
+func _back_to_noah(armor: String, rank: int) -> Dictionary:
+	Head.skills["knife_close"] = rank
+	return _fight([_goblin("g", [10, 18], 0, {"armor": armor, "wounds_max": 6})], Vector2i(9, 18), 0)
+
+
+func test_knife_close_rank_0_and_1_cannot_pierce_plate_even_from_behind() -> void:
+	for rank: int in [0, 1]:
+		var c: Dictionary = _back_to_noah("plate", rank)
+		assert_false(Combat._sees(c, "g", "noah"), "гоблин Ноя не видит")
+		assert_eq(Combat._noah_blow(c, "g"), 0, "ступень %d: латы не берёт" % rank)
+		_do("cstab:g")
+		assert_eq(int(_u("g")["wounds"]), 0, "нож не берёт")
+		after_each()
+		before_each()
+
+
+func test_knife_close_rank_2_pierces_any_armor_on_one_who_does_not_see() -> void:
+	var c: Dictionary = _back_to_noah("plate", 2)
+	assert_eq(Combat._noah_blow(c, "g"), 2, "«В щель»: латы не помеха, не ждёт — две раны")
+	_do("cstab:g")
+	assert_eq(int(_u("g")["wounds"]), 2)
+	after_each()
+	before_each()
+	c = _back_to_noah("light", 2)
+	assert_eq(Combat._noah_blow(c, "g"), 2, "лёгкая броня — как прежде")
+	after_each()
+	before_each()
+	# Тот, кто Ноя видит, броню держит: гоблин лицом к Ною.
+	Head.skills["knife_close"] = 2
+	c = _fight([_goblin("g", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
+	assert_true(Combat._sees(c, "g", "noah"))
+	assert_eq(Combat._noah_blow(c, "g"), 0, "видящего латы защищают")
+
+
+func test_knife_close_rank_2_holder_counts_as_unaware_even_if_he_sees() -> void:
+	Head.skills["knife_close"] = 2
+	var c: Dictionary = _fight([_merc("m", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
+	assert_eq(Combat._noah_blow(c, "m"), 0, "пока он не держит — латы целы")
+	c["held"] = {"by": "m", "grip": "weak"}
+	assert_eq(Combat._noah_blow(c, "m"), 2, "держащий (даже свой) — как не ждущий удара")
+	Head.skills["knife_close"] = 1
+	assert_eq(Combat._noah_blow(c, "m"), 0, "до «В щель» — латы держат")
+
+
+func test_knife_close_rank_3_gives_three_wounds_on_one_who_does_not_see() -> void:
+	var c: Dictionary = _back_to_noah("light", 3)
+	assert_eq(Combat._noah_blow(c, "g"), 3, "«Наверняка»: не видит — три раны вместо двух")
+	_do("cstab:g")
+	assert_eq(int(_u("g")["wounds"]), 3)
+	after_each()
+	before_each()
+	c = _back_to_noah("plate", 3)
+	assert_eq(Combat._noah_blow(c, "g"), 3, "и латы не помеха")
+	after_each()
+	before_each()
+	# Видящего третья ступень не усиливает; держащий — как раньше, две.
+	Head.skills["knife_close"] = 3
+	c = _fight([_merc("m", [10, 18], 4, {"wounds_max": 6})], Vector2i(9, 18), 0)
+	c["held"] = {"by": "m", "grip": "weak"}
+	assert_eq(Combat._noah_blow(c, "m"), 2, "держащий видит Ноя: две раны, как на второй ступени")
+
+
+func test_knife_close_rank_1_finishes_the_one_on_the_floor() -> void:
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
+	_u("g")["down"] = 1
+	assert_eq(Combat._noah_blow(c, "g"), 2, "лежащий: латы не помеха, но без навыка — две")
+	Head.skills["knife_close"] = 1
+	assert_eq(Combat._noah_blow(c, "g"), 3, "«добить лежащего» — ещё одна рана")
+
+
+# --- «Травы и раны» 3, «Метание» ------------------------------------------------
+
+func test_herbs_rank_3_doubles_the_poison_term() -> void:
+	var c: Dictionary = _fight([_goblin("a", [12, 18], 4, {"ai": "ranged", "range": 6, "poison_hours": 4})],
+			Vector2i(9, 18), 0)
+	Combat._strike(c, "a", "noah")
+	assert_eq(WorldState.noah_poison - WorldState.step, 4 * Clock.STEPS_PER_HOUR, "без навыка — четыре часа")
+	WorldState.cure_poison()
+	WorldState.noah_wounds = 0
+	Head.skills["herbs_wounds"] = 2
+	Combat._strike(c, "a", "noah")
+	assert_eq(WorldState.noah_poison - WorldState.step, 4 * Clock.STEPS_PER_HOUR, "вторая ступень срок не меняет")
+	WorldState.cure_poison()
+	WorldState.noah_wounds = 0
+	Head.skills["herbs_wounds"] = 3
+	Combat._strike(c, "a", "noah")
+	assert_eq(WorldState.noah_poison - WorldState.step, 8 * Clock.STEPS_PER_HOUR, "третья — вдвое дольше")
+	Rules.apply(Rules.compile_effects(["cure:poison"], "тест", [] as Array[String]))
+	assert_eq(WorldState.noah_poison, 0, "вылечил — яда нет")
+
+
+func test_throwing_rank_pushes_the_far_threshold_by_a_cell_each() -> void:
+	var c: Dictionary = _fight([_goblin("g", [13, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
+	assert_eq(Combat.far_cells(), 4)
+	var width_at: Callable = func(x: int) -> float:
+		_u("g")["x"] = x
+		return Combat.throw_zone("g")
+	var near: float = width_at.call(13)
+	assert_almost_eq(float(width_at.call(14)), near - Combat.ZONE_FAR, 0.0001, "без навыка пятая клетка — «далеко»")
+	for rank: int in [1, 2, 3]:
+		Head.skills["throwing"] = rank
+		assert_eq(Combat.far_cells(), 4 + rank, "порог — плюс клетка за ступень")
+		var at_threshold: float = width_at.call(9 + 4 + rank)
+		var past: float = width_at.call(9 + 5 + rank)
+		assert_almost_eq(past, at_threshold - Combat.ZONE_FAR, 0.0001, "дальше порога штраф «далеко» остаётся")
+		var inside: float = width_at.call(9 + 4)
+		assert_almost_eq(at_threshold, inside, 0.0001, "до порога штрафа нет")
+	assert_not_null(c)

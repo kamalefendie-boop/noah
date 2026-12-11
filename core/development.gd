@@ -34,6 +34,13 @@ var _requires: Dictionary = {}
 ## (тест test_audit_fable_12_11 сверяет список с кодом).
 const CODE_SKILLS: Array[String] = ["cooking", "herbs_wounds", "knife_close", "sleight", "stealth", "throwing"]
 const CODE_SCARS: Array[String] = ["cold_hands", "jumpy", "numb"]
+## Числа навыков, которые читает код (skills.json → numbers): навык → ключи. Нет числа — ошибка данных.
+const CODE_NUMBERS: Dictionary = {
+	"throwing": ["far_cells"],
+	"stealth": ["view_cells"],
+	"cooking": ["needle_slow"],
+	"herbs_wounds": ["poison_factor"],
+}
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -92,6 +99,11 @@ func load_arc(errors: Array[String]) -> void:
 	for sid: String in CODE_SKILLS:
 		if not skills.has(sid):
 			errors.append("skills.json: нет навыка «%s» — его ступени читает код (Development.CODE_SKILLS)" % sid)
+	for sid: Variant in CODE_NUMBERS:
+		var nums: Variant = (skills.get(sid, {}) as Dictionary).get("numbers", {})
+		for key: Variant in CODE_NUMBERS[sid]:
+			if not (nums is Dictionary and (nums as Dictionary).has(key)):
+				errors.append("skills.json: у навыка «%s» нет numbers.%s — число читает код (Development.CODE_NUMBERS)" % [sid, key])
 	var scars: Array[String] = []
 	for stg: Variant in stages:
 		var scar: Variant = (stg as Dictionary).get("scar", {})
@@ -225,6 +237,9 @@ func relief_thought(kind: String, who: String) -> String:
 		"revenge":
 			return str(t.get("revenge", "")) if has_grudge(who, "mortal") else ""
 		"closeness":
+			# Сказал ему жестокое (раздел 8, «Жестокие реплики») — до конца арки не греет, своя мысль.
+			if Head.cruel_to.has(who):
+				return str((ArcData.stress_data().get("cruel", {}) as Dictionary).get("closeness_thought", ""))
 			if Head.avenged or has_scar("cold_hands") or Head.relieved.has("closeness:" + who):
 				return str(t.get("spent", ""))
 			return str(t.get("numb" if has_scar("numb") else "need", ""))
@@ -279,9 +294,10 @@ func spite(who: String) -> void:
 
 ## Тихий момент с тем, кто к Ною добр: раз за арку с каждым; после большой мести не лечит.
 ## Близость (раздел 5): после большой мести не лечит. Шрамы (раздел 16): «Онемевший» — вдвое меньше,
-## «Холодные руки» — близости нет вовсе (и действий с ней на месте нет, Actions).
+## «Холодные руки» — близости нет вовсе (и действий с ней на месте нет, Actions). Тому, кому Ной сказал
+## жестокое (Head.cruel_to), — до конца арки не лечит (раздел 8, «Жестокие реплики»).
 func closeness(who: String) -> void:
-	if Head.avenged or has_scar("cold_hands"):
+	if Head.avenged or has_scar("cold_hands") or Head.cruel_to.has(who):
 		return
 	relieve("closeness:" + who, "closeness", 2 if has_scar("numb") else 1)
 
@@ -357,6 +373,29 @@ func choose_card(i: int) -> String:
 	if LoopManager.booted:
 		LoopManager.save()
 	return sid
+
+
+## Число подгонки навыка из skills.json → numbers (все числа — в данных).
+func skill_number(sid: String, key: String) -> float:
+	var nums: Variant = (skills.get(sid, {}) as Dictionary).get("numbers", {})
+	return float((nums as Dictionary).get(key, 0.0)) if nums is Dictionary else 0.0
+
+
+## Что даёт «каждая ступень» навыка: число из данных × ступень Ноя (0 без навыка).
+func per_rank(sid: String, key: String) -> float:
+	return skill_number(sid, key) * float(Head.skill_rank(sid))
+
+
+## «Травы и раны» 3: срок яда в ране дольше в poison_factor раз (пока Ной не вылечил).
+func poison_hours(base: int) -> int:
+	if Head.skill_rank("herbs_wounds") < MAX_RANK:
+		return base
+	return roundi(float(base) * maxf(1.0, skill_number("herbs_wounds", "poison_factor")))
+
+
+## «Кухня»: скорость стрелки дозы — доля обычной; за каждую ступень теряет needle_slow (не меньше четверти).
+func pour_speed_factor() -> float:
+	return maxf(0.25, 1.0 - per_rank("cooking", "needle_slow"))
 
 
 ## Приём, который открывает следующая ступень навыка ("" — навык взят до конца).

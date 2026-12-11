@@ -21,6 +21,8 @@ const STATES: Dictionary = {
 	"debt": {"min": 0, "max": 1, "default": 0},
 	## Подкуплен заранее (доносчица взяла вино и молчит до конца жизни): 1 — да.
 	"bribed": {"min": 0, "max": 1, "default": 0},
+	## Ной ударил его жестоким словом (раздел 8, «Жестокие реплики»): 1 — до конца жизни; значок «зол».
+	"hurt": {"min": 0, "max": 1, "default": 0},
 }
 
 ## Виды, которые есть в языке, но появятся на следующих шагах.
@@ -104,12 +106,21 @@ static func dist(a: Vector2i, b: Vector2i) -> int:
 	return maxi(absi(a.x - b.x), absi(a.y - b.y))
 
 
-## Номер направления (WorldState.DIRS) от одной клетки к другой.
+## Номер направления (WorldState.DIRS) от одной клетки к другой: ближайшее из восьми, в целых
+## числах (граница — 5/12 ≈ tg 22,6°): почти горизонтальное смещение — по горизонтали, почти
+## вертикальное — по вертикали, остальное — диагональ. Та же клетка — 2 (вниз), как раньше.
 static func dir_towards(from: Vector2i, to: Vector2i) -> int:
-	var v: Vector2i = Vector2i(signi(to.x - from.x), signi(to.y - from.y))
-	var i: int = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1),
-			Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)].find(v)
-	return i if i >= 0 else 2
+	var dx: int = to.x - from.x
+	var dy: int = to.y - from.y
+	if dx == 0 and dy == 0:
+		return 2
+	var sx: int = signi(dx)
+	var sy: int = signi(dy)
+	if 12 * absi(dy) < 5 * absi(dx):
+		sy = 0
+	elif 12 * absi(dx) < 5 * absi(dy):
+		sx = 0
+	return WorldState.DIRS.find(Vector2i(sx, sy))
 
 
 static func default_states() -> Dictionary:

@@ -171,8 +171,15 @@ func in_center(from: Vector2i, dir: int, cell: Vector2i) -> bool:
 
 
 ## Дальность взгляда до клетки — по свету в ней (Senses.light_at: светло, полумрак, темно).
+## Ноя («Скрытность»): разглядят на skills.json → stealth.numbers.view_cells клеток короче за ступень,
+## но не короче, чем из-за укрытия (senses.json → view.hidden). Конусы на земле берут это отсюда же.
 func view_range(cell: Vector2i) -> int:
-	return Senses.view_for(Senses.light_at(cell))
+	var reach: int = Senses.view_for(Senses.light_at(cell))
+	if cell == WorldState.noah_cell():
+		var cut: int = roundi(Development.per_rank("stealth", "view_cells"))
+		if cut > 0:
+			reach = maxi(mini(reach, Senses.hidden_view()), reach - cut)
+	return reach
 
 
 func is_lit(cell: Vector2i) -> bool:

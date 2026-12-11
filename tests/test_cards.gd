@@ -102,3 +102,34 @@ func test_scars_come_with_stages() -> void:
 	for sc: Dictionary in Development.scar_list():
 		ids.append(str(sc["id"]))
 	assert_eq(ids, ["jumpy", "numb"] as Array[String], "дрожь и кошмары — по шраму")
+
+
+# --- «С каждой ступенью» на карте навыка и числа подгонки -----------------------------
+
+const GROWING: Array[String] = ["throwing", "stealth", "cooking"]
+
+
+func test_growing_skills_say_what_each_rank_adds_in_both_arcs() -> void:
+	for demo: bool in [false, true]:
+		TestKit.reset(12345, demo)
+		for sid: Variant in Development.skills:
+			var sd: Dictionary = Development.skills[sid]
+			assert_eq(str(sd.get("each_rank", "")) != "", GROWING.has(str(sid)),
+					"«С каждой ступенью» — у метания, скрытности и кухни, не у %s (серая=%s)" % [sid, demo])
+		for sid: String in Development.CODE_NUMBERS:
+			for key: String in Development.CODE_NUMBERS[sid]:
+				assert_gt(Development.skill_number(sid, key), 0.0, "%s.%s — число в данных (серая=%s)" % [sid, key, demo])
+
+
+func test_cooking_slows_the_dose_needle_by_a_share_per_rank() -> void:
+	assert_eq(Development.pour_speed_factor(), 1.0, "без навыка — как было")
+	var share: float = Development.skill_number("cooking", "needle_slow")
+	for rank: int in [1, 2, 3]:
+		Head.skills["cooking"] = rank
+		assert_almost_eq(Development.pour_speed_factor(), 1.0 - share * float(rank), 0.0001)
+		assert_lt(Development.pour_speed_factor(), 1.0 - share * float(rank - 1) + 0.0001, "каждая ступень медленнее прежней")
+	assert_gt(Development.pour_speed_factor(), 0.0, "стрелка не встаёт")
+	Settings.slow_needle = true
+	var slow: float = Settings.needle_speed() * Development.pour_speed_factor()
+	Settings.slow_needle = false
+	assert_lt(slow, Settings.needle_speed(), "«медленная стрелка» и «Кухня» складываются")

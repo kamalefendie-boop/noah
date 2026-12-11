@@ -753,7 +753,8 @@ func _update_people() -> void:
 		var marks: Array[String] = []
 		if int(states["drunk"]) > 0:
 			marks.append("пьян %d" % int(states["drunk"]))
-		if str(states["mood"]) == "angry":
+		# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
+		if str(states["mood"]) == "angry" or int(states["hurt"]) == 1:
 			marks.append("зол")
 		# Один знак — один смысл (ревью избыточности B8): «?» и «!» стелса и приметы вроде
 		# «косится» — тот же значок «насторожен»; других значков состояний над людьми нет.
