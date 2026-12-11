@@ -1,7 +1,7 @@
 class_name Replay
 ## «Повторить путь» (раздел 5, «Пропуск знакомого»). Head хранит записи всех жизней с каждой точки
-## возврата (Head.recordings). Сразу после возврата — пока Ной ничего не сделал, только смотрел, и не
-## дольше игровой минуты — любую жизнь с этой точки можно проиграть на ускорении: мир возвращается
+## возврата (Head.recordings). Сразу после возврата — пока Ной ничего не сделал, только смотрел, и
+## не истекло окно повтора — любую жизнь с этой точки можно проиграть на ускорении: мир возвращается
 ## к снимку точки, и записанные
 ## команды подаются в шаг мира как ввод игрока (и пишутся в запись новой жизни). Повтор кончается:
 ## перед последним решением той жизни (последней командой, кроме взгляда), когда контрольный отпечаток
@@ -25,13 +25,12 @@ static var keep_all_lives: bool = false
 
 
 ## Можно начать: Ной в этой жизни ещё ничего не сделал (только смотрел), не в бою и не в разговоре,
-## и со времени возврата прошло не больше игровой минуты, как бы оно ни прошло — простой тоже
-## считается (решение автора, аудит 11 декабря 2026, М2: иначе R — бесплатный откат).
+## и ещё в пределах окна из return_points.json. Простой тоже считается.
 static func can_start() -> bool:
 	if active or Head.current_point == "" or WorldState.arc_outcome != "" or not WorldState.combat.is_empty() \
 			or Dialogues.is_open() or Catches.offer_open() or LoopManager.has_pending_death():
 		return false
-	if WorldState.step > _point_step() + Clock.STEPS_PER_MINUTE:
+	if WorldState.step > _point_step() + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
 		return false
 	for c: Variant in Recorder.commands:
 		if not str((c as Array)[2]).begins_with("look:"):

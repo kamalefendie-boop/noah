@@ -3,7 +3,7 @@ extends Node3D
 ## Всё здесь — производное от WorldState и Head; ввод уходит в мир только командами.
 ##
 ## ЛКМ — идти (в бою — шаг или нож в врага), Shift+ЛКМ — бежать, ПКМ по врагу — пригвоздить,
-## Ctrl — красться вкл/выкл, 1–3 — кнопки на месте / ответы, J — журнал, пробел — конец хода
+## Ctrl — красться вкл/выкл, 1–3 — кнопки на месте / ответы / карты, J — журнал, пробел — конец хода
 ## в бою, колесо — приближение. Взгляд следует за курсором.
 ## Отладка: F3 — подписи и счётчики, F9 — смерть, F10 — тяжёлая смерть, F11 — +1 час,
 ## F7 — x1/x5, F12 — новая игра.
@@ -16,8 +16,9 @@ var _view: WorldView
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
-var _toast: Label
-var _toast_left: float = 0.0
+var _messages: VBoxContainer
+var _toast: MessageLine
+var _splash: Tween
 var _zoom: float = 11.0
 var _sneak_on: bool = false
 var _fingerprint: String = ""
@@ -29,8 +30,7 @@ var _last_look: int = -1
 var _errand_label: Label
 var _sun: Label
 var _noah_face: TextureRect
-var _subtitle: Label
-var _subtitle_left: float = 0.0
+var _subtitle: MessageLine
 ## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
 var _thought: Label
 ## Граница мест (раздел 9, «Зоны»): доступ на клетке Ноя и тон по краю экрана.
@@ -38,6 +38,34 @@ var _last_access: String = "allowed"
 var _edge_tone: EdgeTone
 var _last_cell: Vector2i = Vector2i(-1, -1)
 var _last_busy: String = ""
+
+
+## Всплывающие строки и подслушанное читаются независимо, в порядке поступления.
+class MessageLine extends Label:
+	var _waiting: Array[String] = []
+	var _left: float = 0.0
+
+	func push(line: String) -> void:
+		if text.is_empty():
+			_show_line(line)
+		else:
+			_waiting.append(line)
+
+	func _show_line(line: String) -> void:
+		text = line
+		visible = not line.is_empty()
+		_left = maxf(2.5, line.length() / 15.0)
+
+	func tick(delta: float) -> void:
+		if text.is_empty():
+			return
+		_left -= delta
+		if _left <= 0.0:
+			_show_line("" if _waiting.is_empty() else _waiting.pop_front())
+
+	func clear() -> void:
+		_waiting.clear()
+		_show_line("")
 
 
 func _ready() -> void:
@@ -69,7 +97,9 @@ func _ready() -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
 		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
-	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
+	Knowledge.fact_learned.connect(func(id: String) -> void:
+		if ArcData.fact_category(id) != "guess":
+			_show_toast("Запомнил: " + ArcData.fact_text(id)))
 	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
 	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _think("guess", thought))
 	World.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
@@ -94,6 +124,8 @@ func _ready() -> void:
 	_show_data_errors()
 	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
+	if not Head.skill_deal.is_empty():
+		_hud.return_line = _return_words()
 	_on_ticked()
 	if not LoopManager.last_record().is_empty():
 		_hud.show_arc_end(LoopManager.last_record())
@@ -204,8 +236,6 @@ func _process(delta: float) -> void:
 		return
 	_hud.playing = _playing()
 	SessionLog.screen = _hud.screen_name()
-	if _view != null:
-		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
@@ -219,18 +249,15 @@ func _process(delta: float) -> void:
 	elif auto_rate == 0 and _auto_speed:
 		Clock.speed = 1
 		_auto_speed = false
-	if _toast_left > 0.0:
-		_toast_left -= delta
-		if _toast_left <= 0.0:
-			_toast.text = ""
 	_hud_label.visible = Hud.debug
 	_log.visible = Hud.debug
 	if Hud.debug:
 		_hud_label.text = _hud_text()
-	if _subtitle_left > 0.0:
-		_subtitle_left -= delta
-		if _subtitle_left <= 0.0:
-			_subtitle.text = ""
+	_messages.anchor_right = (_hud.dialogue.anchor_left if _hud.dialogue.visible else 1.0) - _messages.anchor_left
+	_messages.visible = _splash == null or not _splash.is_running()
+	if _messages.visible:
+		_toast.tick(delta)
+		_subtitle.tick(delta)
 	_update_thoughts(delta)
 	_rewind()
 	_skip_wait()
@@ -422,13 +449,6 @@ func _setup_labels() -> void:
 	_hud_label = _make_label(15)
 	_hud_label.position = Vector2(12, 10)
 	layer.add_child(_hud_label)
-	_toast = _make_label(20)
-	_toast.anchor_left = 0.0
-	_toast.anchor_right = 1.0
-	_toast.anchor_top = 0.62
-	_toast.anchor_bottom = 0.62
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layer.add_child(_toast)
 	_log = _make_label(14)
 	_log.anchor_top = 1.0
 	_log.anchor_bottom = 1.0
@@ -488,35 +508,42 @@ func _setup_labels() -> void:
 	_eye.offset_right = 176.0
 	_eye.offset_bottom = -50.0
 	layer.add_child(_eye)
+	# Отдельный слой поверх панелей. Длинные строки растут вверх от кнопок, не перекрывая друг друга.
+	var front: CanvasLayer = CanvasLayer.new()
+	front.layer = layer.layer + 1
+	add_child(front)
+	_messages = VBoxContainer.new()
+	_messages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_messages.anchor_left = 0.06
+	_messages.anchor_right = 0.94
+	_messages.anchor_top = 1.0
+	_messages.anchor_bottom = 1.0
+	_messages.offset_top = -115.0
+	_messages.offset_bottom = -115.0
+	_messages.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	front.add_child(_messages)
+	_toast = MessageLine.new()
+	_subtitle = MessageLine.new()
+	_thought = _make_label(19)
+	for line: Label in [_toast, _thought, _subtitle]:
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.visible = false
+		_messages.add_child(line)
+	_style_label(_toast, 20)
+	_style_label(_subtitle, 19)
+	_subtitle.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
+	_thought.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
 	# «Повторить путь» сразу после возврата: подсказка, пока Ной ничего не сделал.
 	_replay_hint = _make_label(15)
 	_replay_hint.anchor_top = 1.0
 	_replay_hint.anchor_bottom = 1.0
 	_replay_hint.offset_left = 132.0
-	_replay_hint.offset_top = -40.0
+	_replay_hint.offset_top = -24.0
 	_replay_hint.text = "R — повторить прошлую жизнь отсюда"
 	_replay_hint.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
-	layer.add_child(_replay_hint)
-	_subtitle = _make_label(19)
-	_subtitle.anchor_left = 0.15
-	_subtitle.anchor_right = 0.85
-	_subtitle.anchor_top = 1.0
-	_subtitle.anchor_bottom = 1.0
-	_subtitle.offset_top = -150.0
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_subtitle.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
-	layer.add_child(_subtitle)
-	_thought = _make_label(19)
-	_thought.anchor_left = 0.15
-	_thought.anchor_right = 0.85
-	_thought.anchor_top = 1.0
-	_thought.anchor_bottom = 1.0
-	_thought.offset_top = -190.0
-	_thought.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_thought.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_thought.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
-	layer.add_child(_thought)
+	front.add_child(_replay_hint)
 	_edge_tone = EdgeTone.new()
 	_edge_tone.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_edge_tone.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -540,16 +567,24 @@ func _update_thoughts(delta: float) -> void:
 		_last_access = acc
 	_edge_tone.set_level({"allowed": 0, "suspicious": 1, "forbidden": 2}[_last_access] \
 			if WorldState.combat.is_empty() else 0)
-	if Thoughts.tick(delta):
-		_thought.text = "«%s»" % Thoughts.text() if Thoughts.text() != "" else ""
+	if not _messages.visible or _hud.skill_panel.visible or _hud.overlay.visible:
+		_thought.visible = false
+		return
+	Thoughts.tick(delta)
+	_thought.visible = Thoughts.text() != ""
+	_thought.text = "«%s»" % Thoughts.text() if _thought.visible else ""
 
 
 func _make_label(size: int) -> Label:
 	var l: Label = Label.new()
+	_style_label(l, size)
+	return l
+
+
+func _style_label(l: Label, size: int) -> void:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_constant_override("outline_size", 4)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	return l
 
 
 ## После отката сцена мира пересоздаётся целиком.
@@ -563,8 +598,10 @@ func _rebuild_view() -> void:
 
 func _on_world_restored(info: Dictionary) -> void:
 	Thoughts.clear()
-	_subtitle.text = ""
-	_subtitle_left = 0.0
+	_thought.visible = false
+	_toast.clear()
+	_subtitle.clear()
+	_hud.return_line = _return_words() if info.get("reason") == "death" or not Head.skill_deal.is_empty() else ""
 	_last_access = Perception.access_at(WorldState.noah_cell())
 	_last_cell = WorldState.noah_cell()
 	_rebuild_view()
@@ -575,15 +612,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	var where: String = "%s, %s" % [Clock.format_step(int(point.get("step", 0))), str(point.get("label", ""))]
 	match str(info.get("reason", "")):
 		"death":
-			var cause: String = str(info.get("cause", ""))
-			var label: String = ArcData.death_label(cause)
-			var novelty: String = "новая смерть"
-			if not bool(info.get("new", false)):
-				novelty = "повтор без нового — вдвое" if bool(info.get("stale", false)) else "повтор"
-			elif not bool(info.get("gave_point", false)):
-				novelty = "новая, но ничего не узнал — без очка"
-			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
-			_hud.splash_death(Head.deaths.size())
+			_splash = _hud.splash_death(Head.deaths.size())
 			# После возврата — не больше одной мысли, самой важной (раздел 14): последнее
 			# предупреждение (цена) важнее сна перед кризисом (опасность).
 			var thoughts: Array[Dictionary] = []
@@ -593,6 +622,11 @@ func _on_world_restored(info: Dictionary) -> void:
 				thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
 			if bool(Head.last_death().get("further", false)):
 				thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
+			if Head.skill_deal.is_empty():
+				# Без панели карт присоединяем возврат к одной выбранной мысли.
+				for t: Dictionary in thoughts:
+					t["text"] = _hud.return_line + "\n" + str(t["text"])
+				thoughts.append({"kind": "return", "text": _hud.return_line})
 			Thoughts.after_return(thoughts)
 			_last_access = Perception.access_at(WorldState.noah_cell())
 		"new_game":
@@ -642,8 +676,7 @@ func _on_arc_choice(choice: String) -> void:
 			_hud.hide_arc_end()
 			LoopManager.new_game_fresh_seed()
 		"save_path":
-			_toast.text = Paths.save_life_as_path(LoopManager.last_record())
-			_toast_left = 3.0
+			_show_toast(Paths.save_life_as_path(LoopManager.last_record()))
 
 
 func _show_data_errors() -> void:
@@ -657,8 +690,7 @@ func _show_data_errors() -> void:
 func _show_subtitle(text: String) -> void:
 	if _quiet():
 		return
-	_subtitle.text = text
-	_subtitle_left = 4.5
+	_subtitle.push(text)
 
 
 ## Вид игрока: без чисел. Время — по наведению на солнце, стресс — по лицу Ноя.
@@ -667,14 +699,17 @@ func _update_player_view() -> void:
 	_errand_label.visible = player
 	_sun.visible = player
 	_noah_face.visible = player and not Dialogues.is_open() and not Catches.offer_open()
-	# «Повторить путь»: подсказка — только пока можно (первая минута после возврата, Replay.can_start),
+	# «Повторить путь»: подсказка — только пока можно (Replay.can_start),
 	# и в отладке тоже, иначе она висит с прошлого кадра.
 	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
 	var lives: Array[int] = [] if fight_replay else Replay.lives_here()
 	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
 			if fight_replay else "R — повторить прошлую жизнь отсюда%s" % \
 			(", Shift+R — сразу к бою" if not lives.is_empty() and Replay.has_fight(lives[0]) else "")
-	_replay_hint.visible = fight_replay or (Replay.can_start() and not lives.is_empty() and not _hud.is_modal())
+	if _hud.skill_panel.visible:
+		_replay_hint.text = "После выбора — R, чтобы повторить прошлую жизнь отсюда"
+	_replay_hint.visible = fight_replay or (Replay.can_start() and not lives.is_empty() \
+			and (_hud.skill_panel.visible or not _hud.is_modal()))
 	if not player:
 		return
 	var e: Dictionary = Errands.current()
@@ -700,11 +735,25 @@ func _time_words() -> String:
 	return "%s день, %s" % [days[d], part]
 
 
+## Та же запись, что в журнале. Время берём в момент возврата, до показа заливки.
+func _return_words() -> String:
+	var death: Dictionary = Head.last_death()
+	if death.is_empty():
+		return ""
+	var line: String = ArcData.death_words(str(death["cause"]))
+	if bool(death["stale"]):
+		line += " Опять то же. И ничего нового."
+	elif not bool(death["new"]):
+		line += " Опять то же. Но кое-что я запомнил."
+	elif not bool(death["point"]):
+		line += " Я так ничего и не узнал."
+	return "%s\nСнова %s — %s." % [line, _time_words(), ArcData.point(Head.current_point)["label"]]
+
+
 func _show_toast(text: String) -> void:
 	if _quiet():
 		return
-	_toast.text = text
-	_toast_left = 3.5
+	_toast.push(text)
 
 
 func _hud_text() -> String:
@@ -770,7 +819,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				var i: int = int(key.keycode - KEY_1)
-				if Dialogues.is_open() or Catches.offer_open():
+				if _hud.skill_panel.visible and i < 3:
+					_hud.take_card(i)
+				elif Dialogues.is_open() or Catches.offer_open():
 					_hud.say_option(i)
 				elif not _hud.is_modal():
 					_hud.press_button(i)
@@ -859,7 +910,7 @@ func _start_replay(rec: int, to_fight: bool = false) -> void:
 		SessionLog.replay("start", {"to_fight": to_fight})
 		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
 	else:
-		_show_toast("Повторить можно только сразу после возврата: в первую минуту, пока Ной ничего не сделал")
+		_show_toast("Повторить путь можно вскоре после возврата, пока Ной только смотрел")
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:
@@ -882,7 +933,7 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 			if str(u["out"]) == "" and Vector2i(int(u["x"]), int(u["y"])) == cell:
 				if part == "body" and Combat.can_stab(str(uid)):
 					_submit("cstab:" + str(uid))
-				elif Combat.can_throw(str(uid), _hud.throw_item):
+				elif Combat.can_target_throw(str(uid), _hud.throw_item):
 					# Точный — переключатель в полоске (клавиша E), а не Shift: Shift — только бег (B9).
 					_hud.throw_at(str(uid), "precise" if _hud.precise and part == "body" else part)
 				return
@@ -901,12 +952,15 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 ## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только
 ## в ход Ноя и только головой (не дальше Combat.HEAD_TURN от тела); всем телом — клавиша F.
 func _update_look() -> void:
-	if _hud.is_modal() or _view == null or Replay.active:
+	if _view == null or get_viewport().gui_get_hovered_control() != null:
+		return
+	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
+	_view.hover_cell = cell
+	if _hud.is_modal() or Replay.active:
 		return
 	var fighting: bool = not WorldState.combat.is_empty()
 	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):
 		return
-	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	if cell == Vector2i(-1, -1) or cell == WorldState.noah_cell():
 		return
 	var v: Vector2i = cell - WorldState.noah_cell()

@@ -35,6 +35,7 @@
 	"set_points": {
 		"2": "earliest"
 	},
+	"replay_window_minutes": 20,
 	"n_rule": 3,
 	"farther": 0.7
 }

@@ -1866,7 +1866,7 @@ func _ambush_check(c: Dictionary, mover: String) -> void:
 		return
 	var me: Vector2i = WorldState.noah_cell()
 	var at: Vector2i = _pos(c, mover)
-	if not _see(c, me, WorldState.noah_dir, at) or not _can_hit_from(c, me, at):
+	if not _see(c, me, WorldState.noah_dir, at) or not _can_hit_from(c, me, at) or throw_zone(mover) == 0.0:
 		return
 	c["ambush"] = false
 	combat_log.emit("Ной бросает из засады: %s" % _name(c, mover))
@@ -2001,6 +2001,11 @@ func _can_hit_from(c: Dictionary, from: Vector2i, to: Vector2i) -> bool:
 
 
 func can_throw(uid: String, item: String = "knife") -> bool:
+	return can_target_throw(uid, item) and (item != KNIFE_ITEM or throw_zone(uid) != 0.0)
+
+
+## У цели в пределах броска броня может не пропускать нож. Интерфейс объяснит это при клике.
+func can_target_throw(uid: String, item: String = "knife") -> bool:
 	var c: Dictionary = WorldState.combat
 	# «Метание» 3: два ножа за действие — после первого ножа можно метнуть второй.
 	var second: bool = item == "knife" and bool(c["second_knife"])

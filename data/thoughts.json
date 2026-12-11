@@ -18,6 +18,7 @@
 		"guess_checked": "hint",
 		"combat_goal": "hint",
 		"further": "hint",
+		"return": "hint",
 		"follow_lost": "state"
 	},
 	"follow_lost": {
