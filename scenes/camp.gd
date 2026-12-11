@@ -60,10 +60,10 @@ func _ready() -> void:
 	World.ticked.connect(_on_ticked)
 	Timeline.fired.connect(func(_id: String, label: String) -> void: _log_line(label))
 	Perception.noise_made.connect(func(cell: Vector2i, r: int) -> void:
-		if _view != null:
+		if _view != null and not _quiet():
 			_view.show_noise(cell, r))
 	Perception.footstep.connect(func(cell: Vector2i, r: int) -> void:
-		if _view != null:
+		if _view != null and not _quiet():
 			_view.show_footstep(cell, r))
 	Perception.overheard.connect(func(who: String, text: String) -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
@@ -71,15 +71,15 @@ func _ready() -> void:
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void: _show_toast("Запомнил: " + ArcData.fact_text(id)))
 	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
-	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: Thoughts.push("guess", thought))
-	World.noah_thought.connect(func(kind: String, text: String) -> void: Thoughts.push(kind, text))
+	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _think("guess", thought))
+	World.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
 	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
-		Thoughts.push("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
+		_think("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
 	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
 	# После облегчения — короткая реакция Ноя (ревью наград R2).
 	Development.relieved_now.connect(func(kind: String, _amount: int) -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
-		Thoughts.push("revenge" if kind == "revenge" else "relief", after))
+		_think("revenge" if kind == "revenge" else "relief", after))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
 	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
@@ -92,6 +92,7 @@ func _ready() -> void:
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
 	Development.game_over.connect(func() -> void: _hud.show_game_over())
 	_show_data_errors()
+	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
 	_on_ticked()
 	if not LoopManager.last_record().is_empty():
@@ -252,6 +253,11 @@ const REWIND_MS: int = 40
 func _rewind() -> void:
 	if not Replay.rewinding():
 		return
+	if WorldState.arc_outcome != "":
+		Replay.stop("end")  # арка кончилась — дальше крутить нечего (аудит 11.12, К10)
+		_rebuild_view()
+		_on_ticked()
+		return
 	Clock.paused = true
 	var t0: int = Time.get_ticks_msec()
 	while Replay.rewinding() and Time.get_ticks_msec() - t0 < REWIND_MS:
@@ -342,7 +348,7 @@ const SKIP_MS: int = 30
 ## бой) или дождался — сохранение и вид заново. Время мира то же, что и при показе.
 func _skip_wait() -> void:
 	var on: bool = WorldState.wait_until >= 0 and WorldState.combat.is_empty() and not Replay.active \
-			and WorldState.catch_offer.is_empty()
+			and WorldState.catch_offer.is_empty() and WorldState.arc_outcome == ""  # К10
 	if on:
 		if not World.skipping:
 			World.skipping = true
@@ -350,9 +356,10 @@ func _skip_wait() -> void:
 		Clock.paused = true
 		var t0: int = Time.get_ticks_msec()
 		while WorldState.wait_until >= 0 and WorldState.combat.is_empty() \
-				and WorldState.catch_offer.is_empty() and Time.get_ticks_msec() - t0 < SKIP_MS:
+				and WorldState.catch_offer.is_empty() and WorldState.arc_outcome == "" and Time.get_ticks_msec() - t0 < SKIP_MS:
 			World.step()
-		if WorldState.wait_until >= 0 and WorldState.combat.is_empty() and WorldState.catch_offer.is_empty():
+		if WorldState.wait_until >= 0 and WorldState.combat.is_empty() and WorldState.catch_offer.is_empty() \
+				and WorldState.arc_outcome == "":
 			return
 	if not World.skipping:
 		return
@@ -529,7 +536,7 @@ func _update_thoughts(delta: float) -> void:
 		var acc: String = Perception.access_at(cell)
 		var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
 		if int(rank[acc]) > int(rank[_last_access]) and WorldState.combat.is_empty():
-			Thoughts.push("border", Thoughts.border_text(acc, Perception.zone_thought(cell)))
+			_think("border", Thoughts.border_text(acc, Perception.zone_thought(cell)))
 		_last_access = acc
 	_edge_tone.set_level({"allowed": 0, "suspicious": 1, "forbidden": 2}[_last_access] \
 			if WorldState.combat.is_empty() else 0)
@@ -556,6 +563,8 @@ func _rebuild_view() -> void:
 
 func _on_world_restored(info: Dictionary) -> void:
 	Thoughts.clear()
+	_subtitle.text = ""
+	_subtitle_left = 0.0
 	_last_access = Perception.access_at(WorldState.noah_cell())
 	_last_cell = WorldState.noah_cell()
 	_rebuild_view()
@@ -601,7 +610,19 @@ func _on_ticked() -> void:
 	_hud.refresh()
 
 
+## Мир шагает не для показа (расчёт срыва, сборка снимков): сигналы не трогают экран (аудит 11.12, К9).
+func _quiet() -> bool:
+	return Development.simulating or SnapshotBuilder.building
+
+
+func _think(kind: String, text: String) -> void:
+	if not _quiet():
+		Thoughts.push(kind, text)
+
+
 func _log_line(text: String) -> void:
+	if _quiet():
+		return
 	_log_lines.append("%s  %s" % [Clock.format_step(WorldState.step), text])
 	while _log_lines.size() > 8:
 		_log_lines.remove_at(0)
@@ -634,6 +655,8 @@ func _show_data_errors() -> void:
 
 
 func _show_subtitle(text: String) -> void:
+	if _quiet():
+		return
 	_subtitle.text = text
 	_subtitle_left = 4.5
 
@@ -678,6 +701,8 @@ func _time_words() -> String:
 
 
 func _show_toast(text: String) -> void:
+	if _quiet():
+		return
 	_toast.text = text
 	_toast_left = 3.5
 
@@ -759,7 +784,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_hud.stop_minigame()
 				elif Dialogues.is_open() and Dialogues.repeat_option() != "":
 					_hud.say_repeat()  # «Откуда знаешь?»: прошлый ответ одним нажатием
-				elif Combat.is_noah_turn() and not _playing():
+				elif Combat.is_noah_turn() and not _playing() and not _hud.is_modal():  # К11
 					_submit("cend")
 			KEY_Q:
 				if not WorldState.combat.is_empty():

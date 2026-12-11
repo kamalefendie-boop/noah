@@ -434,8 +434,6 @@ func _refresh_inventory() -> void:
 	var modes: Array[String] = []
 	if WorldState.hidden:
 		modes.append("в укрытии")
-	if WorldState.eavesdrop:
-		modes.append("подслушивает")
 	if WorldState.follow != "":
 		modes.append("следит: " + ArcData.npc_name(WorldState.follow))
 	if WorldState.noah_poison > 0:
@@ -1034,9 +1032,7 @@ func _refresh_catch_offer() -> void:
 	inventory.visible = false
 	_portrait(by, "angry")
 	dialogue_name.text = "%s\nпоймал" % ArcData.npc_name(by)
-	var line: String = "Попался, щенок. Что скажешь?"
-	if int(WorldState.npc_state(by, "debt")) > 0:
-		line = "Попался, щенок. А обещанное вино где?"
+	var line: String = Catches.offer_line(by)
 	dialogue_text.text = "[color=%s]%s[/color] [color=#6e675d]—[/color] [color=%s]%s[/color]" % [
 			COLOR_NPC, _speaker(by), COLOR_TEXT, line]
 	for c: Node in dialogue_options.get_children():
@@ -1094,7 +1090,7 @@ func _refresh_combat() -> void:
 	elif Combat.is_noah_turn():
 		phase = "твой ход: клетка — шаг, враг — удар или бросок (ПКМ — пригвоздить, Shift — точный); пробел — конец хода"
 	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [
-		int(c["turn"]), int(c["moves"]), "потрачено" if bool(c["acted"]) else "есть",
+		int(c["turn"]), Combat.noah_cells_left(), "потрачено" if bool(c["acted"]) else "есть",
 		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
 		wounds_text(Combat.NOAH_WOUNDS_MAX), phase]
 

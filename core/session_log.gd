@@ -41,6 +41,10 @@ var _node_ms: int = 0
 var _node_familiar: bool = false
 var _deaths_this_session: int = 0
 var _summary: Dictionary = {}
+## Сколько настоящих смертей (не записей срыва) уже в логе: срыв пишется после своей смерти. Без
+## графики срыв считается ещё до того, как смерть дошла до лога, — тогда он ждёт её (_breakdown_waits).
+var _deaths_logged: int = 0
+var _breakdown_waits: bool = false
 
 
 # --- включение и выключение ----------------------------------------------------------
@@ -63,6 +67,8 @@ func start(log_dir: String = DIR) -> void:
 	_recent = []
 	_speed = Clock.speed
 	_deaths_this_session = 0
+	_deaths_logged = _real_deaths()
+	_breakdown_waits = false
 	_new_life()
 	_load_summary()
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
@@ -211,11 +217,18 @@ func _on_restored(info: Dictionary) -> void:
 
 
 ## Срыв «Ной сидит» посчитан и записан (сразу после смерти или, в игре, через несколько кадров —
-## Development.breakdown_tick): отдельным событием.
+## Development.breakdown_tick): отдельным событием, всегда после события смерти.
 func _on_breakdown(_moments: Array) -> void:
 	var last: Dictionary = Head.deaths[-1] if not Head.deaths.is_empty() else {}
 	if not Head.is_breakdown(last):
 		return
+	if _real_deaths() > _deaths_logged:
+		_breakdown_waits = true  # без графики: смерть, после которой срыв, ещё не в логе
+		return
+	_log_breakdown(last)
+
+
+func _log_breakdown(last: Dictionary) -> void:
 	_count("breakdowns")
 	event("breakdown", {"real_cause": last.get("real_cause", ""), "at": last["step"], "to": last["to"],
 			"stress": Head.stress, "stage": str(Development.stage()["id"])})
@@ -265,6 +278,20 @@ func _on_death() -> void:
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size()})
 	_new_life()
 	_write_summary()
+	_deaths_logged = _real_deaths()
+	if _breakdown_waits:
+		_breakdown_waits = false
+		if Head.is_breakdown(Head.deaths[-1]):
+			_log_breakdown(Head.deaths[-1])
+
+
+## Сколько в голове настоящих смертей (без записей срыва).
+func _real_deaths() -> int:
+	var n: int = 0
+	for d: Dictionary in Head.deaths:
+		if not Head.is_breakdown(d):
+			n += 1
+	return n
 
 
 func _on_arc_ended(outcome: String, _record: Dictionary) -> void:

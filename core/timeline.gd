@@ -59,7 +59,7 @@ func load_arc(errors: Array[String]) -> void:
 		for b: Variant in e.get("else_if", []):
 			var branch: Dictionary = b
 			else_if.append({
-				"if": Rules.compile_conditions(branch.get("if"), where + " else_if", errors),
+				"if": Rules.compile_world_conditions(branch.get("if"), where + " else_if", errors),
 				"then": Rules.compile_effects(branch.get("then"), where + " else_if", errors),
 			})
 		var lines: Array = []
@@ -75,7 +75,7 @@ func load_arc(errors: Array[String]) -> void:
 					"text": str(ld.get("text", "")), "fact": str(ld.get("fact", ""))})
 		var when: Array[Dictionary] = []
 		if e.has("when"):
-			when = Rules.compile_conditions(e.get("when"), where + " when", errors)
+			when = Rules.compile_world_conditions(e.get("when"), where + " when", errors)
 			if when.is_empty():
 				errors.append("%s — when не может быть пустым" % where)
 			else:
@@ -84,7 +84,7 @@ func load_arc(errors: Array[String]) -> void:
 		if place != "" and not ArcData.zones().has(place):
 			errors.append("%s — place: нет зоны «%s»" % [where, place])
 			place = ""
-		var cond_if: Array[Dictionary] = Rules.compile_conditions(e.get("if"), where, errors)
+		var cond_if: Array[Dictionary] = Rules.compile_world_conditions(e.get("if"), where, errors)
 		var then: Array[Dictionary] = Rules.compile_effects(e.get("then"), where, errors)
 		var otherwise: Array[Dictionary] = Rules.compile_effects(e.get("else"), where + " else", errors)
 		# Участники — для «видел ли Ной» (цепочки журнала): кого касаются условия и последствия, кто говорит.

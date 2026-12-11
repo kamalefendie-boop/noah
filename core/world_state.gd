@@ -26,9 +26,9 @@ var next_cell_step: int = 0
 var noah_dir: int = 2
 ## Куда Ной шёл последним шагом: с этим взглядом он входит в бой (раздел 15, «Вход в бой»).
 var noah_heading: int = 2
-## Режимы: спрятался (hide), подслушивает (eavesdrop), следит за человеком (follow).
+## Режимы: спрятался (hide), следит за человеком (follow). Подслушивания режимом нет: стоит тихо —
+## слышит дальше (Perception.listening).
 var hidden: bool = false
-var eavesdrop: bool = false
 var follow: String = ""
 ## Действие, которое Ной сейчас делает, и шаг, когда оно кончится.
 var busy_action: String = ""
@@ -44,6 +44,9 @@ var items: Dictionary = {"hands": "", "pockets": [], "knives": 0}
 ## Вещи на земле: [[x, y, вещь], …]; тайники: зона -> [вещи].
 var ground: Array = []
 var stashes: Dictionary = {}
+## Шумы, на которые люди ещё не отозвались: [[x, y, радиус, отвлекающий], …]. Отзываются в
+## Perception.on_step; шум, сделанный позже в шаге (поимка, бой), ждёт следующего (аудит 11.12, Д2).
+var noises: Array = []
 ## Состояния предметов окружения: код -> состояние.
 var objects: Dictionary = {}
 ## Текущее поручение: {id, status (active/done/abandoned), away, stay}.
@@ -97,7 +100,7 @@ var learned: Array[String] = []
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed}, catches, cooldown, alert_until, goto, wounds, out,
-## notice, seen, chase, chase_what, heard_at, heard_last}.
+## notice, seen, chase, chase_what, heard_at, heard_last, noise_until, eyed}.
 ## out: "" — в строю, «dead» — убит, «fled» — сбежал.
 var npcs: Dictionary = {}
 ## Счётчики мира (camp_suspicion и т. п.; witchcraft — отдельным полем выше).
@@ -142,7 +145,6 @@ func snapshot() -> Dictionary:
 		"noah_dir": noah_dir,
 		"noah_heading": noah_heading,
 		"hidden": hidden,
-		"eavesdrop": eavesdrop,
 		"follow": follow,
 		"busy_action": busy_action,
 		"busy_until": busy_until,
@@ -151,6 +153,7 @@ func snapshot() -> Dictionary:
 		"bowls": bowls.duplicate(true),
 		"items": items.duplicate(true),
 		"ground": ground.duplicate(true),
+		"noises": noises.duplicate(true),
 		"stashes": stashes.duplicate(true),
 		"objects": objects.duplicate(true),
 		"errand": errand.duplicate(true),
@@ -193,7 +196,6 @@ func snapshot() -> Dictionary:
 ## Восстановить мир из снимка. Недостающие поля получают значения по умолчанию
 ## (из start.json и objects.json).
 func restore(s: Dictionary) -> void:
-	Perception.clear_step()
 	var start: Dictionary = ArcData.start()
 	step = int(s.get("step", 0))
 	var noah: Array = s.get("noah", start.get("noah", [0, 0]))
@@ -210,7 +212,6 @@ func restore(s: Dictionary) -> void:
 	noah_dir = int(s.get("noah_dir", 2))
 	noah_heading = int(s.get("noah_heading", noah_dir))
 	hidden = bool(s.get("hidden", false))
-	eavesdrop = bool(s.get("eavesdrop", false))
 	follow = str(s.get("follow", ""))
 	busy_action = str(s.get("busy_action", ""))
 	busy_until = int(s.get("busy_until", 0))
@@ -226,6 +227,10 @@ func restore(s: Dictionary) -> void:
 	for g: Variant in s.get("ground", []):
 		var e: Array = g
 		ground.append([int(e[0]), int(e[1]), str(e[2])])
+	noises = []
+	for nz: Variant in s.get("noises", []):
+		var e: Array = nz
+		noises.append([int(e[0]), int(e[1]), int(e[2]), bool(e[3])])
 	stashes = {}
 	var src_stash: Dictionary = s.get("stashes", {})
 	for z: Variant in src_stash:
@@ -376,6 +381,10 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"chase_what": str(src.get("chase_what", "")),
 		"heard_at": int(src.get("heard_at", 0)),
 		"heard_last": int(src.get("heard_last", 0)),
+		# На шум ходят раз в час (аудит 11.12, М7б): до какого шага второй раз не пойдёт — оглядится.
+		"noise_until": int(src.get("noise_until", 0)),
+		# Ной в подозрительной зоне на виду у него (М7а): [шаг, с которого видит, зона] или [].
+		"eyed": _eyed(src.get("eyed", [])),
 		# Обещанное вино (ревью наград R5): шаг, когда выходит срок; -1 — срок вышел, идёт взыскивать.
 		"debt_until": int(src.get("debt_until", 0)),
 		# Сколько чего выпил и съел подсыпанного (переносимость: npcs.json → tolerance): вещь -> доза;
@@ -383,6 +392,11 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 		"doses": _int_values(src.get("doses", {})),
 		"knocked_until": int(src.get("knocked_until", 0)),
 	}
+
+
+static func _eyed(v: Variant) -> Array:
+	var e: Array = v
+	return [int(e[0]), str(e[1])] if e.size() == 2 else []
 
 
 ## {ключ: число} после JSON (числа — float).
@@ -462,7 +476,10 @@ func set_counter(name: String, value: int) -> void:
 
 # --- вещи Ноя -------------------------------------------------------------
 
+## Есть ли у Ноя вещь. Ножи лежат не в руках и карманах, а на перевязи — числом (аудит 11.12, К7).
 func has_item(id: String) -> bool:
+	if str(ArcData.items().get(id, {}).get("slot", "pocket")) == "knives":
+		return int(items["knives"]) > 0
 	return items["hands"] == id or (items["pockets"] as Array).has(id)
 
 

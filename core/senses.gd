@@ -65,7 +65,7 @@ static func load_arc(errors: Array[String]) -> void:
 				continue
 			cell = Vector2i(int(c[0]), int(c[1]))
 		lights.append({"id": str(ld.get("id", "")), "cell": cell, "bright": int(ld.get("bright", 0)),
-				"dim": int(ld.get("dim", 0)), "if": Rules.compile_conditions(ld.get("if", []), where, errors)})
+				"dim": int(ld.get("dim", 0)), "if": Rules.compile_world_conditions(ld.get("if", []), where, errors)})
 	_zones = []
 	var zones: Dictionary = ArcData.zones()
 	for z: Variant in zones:
@@ -76,7 +76,7 @@ static func load_arc(errors: Array[String]) -> void:
 			errors.append("%s — floor бывает %s" % [where, ", ".join(FLOORS)])
 		if fl != "" or zd.has("ambient") or bool(zd.get("shade", false)):
 			_zones.append({"zone": str(z), "floor": fl, "ambient": int(zd.get("ambient", 0)),
-					"ambient_if": Rules.compile_conditions(zd.get("ambient_if", []), where + " ambient_if", errors),
+					"ambient_if": Rules.compile_world_conditions(zd.get("ambient_if", []), where + " ambient_if", errors),
 					"shade": bool(zd.get("shade", false))})
 	_npc_lights = {}
 	for code: String in ArcData.npc_codes():

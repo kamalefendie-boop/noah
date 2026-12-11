@@ -2,6 +2,7 @@
 # who: sivy
 # label: Заговорить
 # if: at:sivy,campfire
+# how: А тебе кто сказал, щенок?
 using World
 
 ~ start

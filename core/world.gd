@@ -8,6 +8,8 @@ signal ticked
 ## Мысль Ноя строкой (только для интерфейса): «Теперь я должен вина…» и подобное.
 ## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds.
 signal noah_thought(kind: String, text: String)
+## В данных нашлась ошибка уже в игре (runtime_data_error) — только для интерфейса.
+signal data_errors_changed
 
 ## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
 const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
@@ -40,6 +42,13 @@ func reset() -> void:
 
 ## Прочитать и проверить данные арки: сетка, события, распорядки, начало арки, скрипт пассивного Ноя.
 func load_arc() -> void:
+	data_errors = read_arc()
+	for e: String in data_errors:
+		push_error("Данные арки: " + e)
+
+
+## То же без вывода в консоль: ошибки данных — списком (тесты проверок данных).
+func read_arc() -> Array[String]:
 	ArcData.clear_cache()
 	Rules.clear_cache()
 	_string_cache = {}
@@ -58,9 +67,8 @@ func load_arc() -> void:
 	Outcomes.load_arc(errors)
 	Variants.check_data(errors)
 	_check_start(errors)
-	data_errors = errors
-	for e: String in errors:
-		push_error("Данные арки: " + e)
+	_check_npcs(errors)
+	return errors
 
 
 func _check_start(errors: Array[String]) -> void:
@@ -95,6 +103,33 @@ func _check_start(errors: Array[String]) -> void:
 	for it: Variant in items.get("pockets", []):
 		if not ArcData.items().has(str(it)):
 			errors.append("start.json: нет вещи «%s»" % it)
+
+
+## Ошибка данных, которая видна только в игре (второй start_combat при идущем бое): в список ошибок
+## данных (красным в углу) один раз и в консоль. Мир от неё не меняется.
+func runtime_data_error(text: String) -> void:
+	if data_errors.has(text):
+		return
+	data_errors.append(text)
+	push_warning("Данные арки: " + text)
+	data_errors_changed.emit()
+
+
+## Поля людей (npcs.json) — только известные (ArcData.NPC_KEYS), как поля событий (Timeline.EVENT_KEYS).
+func _check_npcs(errors: Array[String]) -> void:
+	var npcs: Dictionary = ArcData.npcs()
+	for code: String in ArcData.npc_codes():
+		if not npcs[code] is Dictionary:
+			errors.append("npcs.json: %s — человек должен быть объектом" % code)
+			continue
+		for key: Variant in (npcs[code] as Dictionary):
+			var k: String = str(key)
+			if k.begins_with("_") or ArcData.NPC_KEYS.has(k):
+				continue
+			if ArcData.NPC_RENAMED.has(k):
+				errors.append("npcs.json: %s — поле «%s» теперь «%s»" % [code, k, ArcData.NPC_RENAMED[k]])
+			else:
+				errors.append("npcs.json: %s — неизвестное поле «%s» (опечатка?)" % [code, k])
 
 
 ## Условия и последствия из кода (диалоги, действия): разобрать один раз и проверять/применять.
@@ -222,8 +257,9 @@ func step() -> void:
 		Recorder.record_fingerprint(WorldState.step, fp)
 		Replay.check(WorldState.step, fp)
 		# Зацепки с условием по миру открываются, когда условие стало верным, а не когда
-		# игрок открыл журнал (пассивный прогон голову не трогает).
-		if not SnapshotBuilder.building and not Development.simulating:
+		# игрок открыл журнал (пассивный прогон голову не трогает). В шаге смерти — нет: мир этого
+		# шага откатится, голова после отметки die() не меняется (аудит 11.12, К5).
+		if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
 			Knowledge.update_leads()
 	_after_step()
 
@@ -281,6 +317,7 @@ func _apply(cmd: String, s: int) -> void:
 	if Catches.offer_open():
 		if verb == "bribe":
 			Catches.answer(arg, s)
+			LoopManager.save_requested = true  # ответ на откуп — сразу в сохранение (аудит 11.12, Д4)
 		return
 	if verb == "wait":
 		Errands.start_wait(s)
@@ -295,6 +332,8 @@ func _apply(cmd: String, s: int) -> void:
 		Body.wake()
 	if Combat.handles(verb):
 		Combat.command(verb, arg, s)
+		if verb == "cend":
+			LoopManager.save_requested = true  # конец хода Ноя — сразу в сохранение (аудит 11.12, Д4)
 		return
 	if Dialogues.handles(verb):
 		Dialogues.command(verb, arg)
@@ -326,12 +365,26 @@ func _apply(cmd: String, s: int) -> void:
 
 
 ## Слежка: держаться в FOLLOW_DISTANCE клеток от человека, путь пересчитывается раз в минуту.
+## Обрывается (аудит 11.12, О5), если цель выбыла (убита, ушла, похищена) или Ной её потерял из виду —
+## на пересчёте пути (раз в минуту) её не видно: дальше, чем видно при этом свете, или за стеной.
+## Взгляд за курсором свободен, поэтому конус не в счёт — только дальность и луч.
 func _follow(s: int) -> void:
 	if WorldState.follow == "" or not WorldState.combat.is_empty():
 		return
 	if s % Clock.STEPS_PER_MINUTE != 0 and not WorldState.path.is_empty():
 		return
-	var target: Vector2i = WorldState.person_cell(WorldState.follow)
+	var who: String = WorldState.follow
+	var target: Vector2i = WorldState.person_cell(who)
+	var why: String = ""
+	if str(WorldState.npcs[who]["out"]) != "":
+		why = "gone"
+	elif s % Clock.STEPS_PER_MINUTE == 0 and not follow_in_sight(who):
+		why = "lost"
+	if why != "":
+		WorldState.follow = ""
+		if not SnapshotBuilder.building and not Development.simulating:
+			noah_thought.emit("follow_lost", Thoughts.follow_lost_text(why, ArcData.npc_name(who)))
+		return
 	if Rules.dist(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
 		return
 	var run: String = ",run" if WorldState.gait == "run" else ""
@@ -342,6 +395,15 @@ func _follow(s: int) -> void:
 	# Пошёл за ним — вышел из укрытия, как по команде move (аудит 11.12, М1: «невидимая ходьба»).
 	if not WorldState.path.is_empty():
 		WorldState.hidden = false
+
+
+## Видна ли Ною цель слежки: не дальше, чем он видит при свете её клетки, и луч не загорожен.
+func follow_in_sight(who: String) -> bool:
+	var from: Vector2i = WorldState.noah_cell()
+	var to: Vector2i = WorldState.person_cell(who)
+	if Body.asleep():
+		return false
+	return Rules.dist(from, to) <= Perception.noah_view_range(to) and Perception.line_clear(from, to)
 
 
 func _cmd_move(arg: String, s: int) -> void:

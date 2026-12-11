@@ -73,7 +73,7 @@ func load_arc(errors: Array[String]) -> void:
 			if gait != "walk" and gait != "run":
 				errors.append("%s — gait бывает walk или run" % where)
 				continue
-			var conds: Array[Dictionary] = Rules.compile_conditions(e.get("if"), where, errors)
+			var conds: Array[Dictionary] = Rules.compile_world_conditions(e.get("if"), where, errors)
 			list.append({
 				"from": from_step,
 				"to": to_step,
@@ -98,7 +98,7 @@ func load_arc(errors: Array[String]) -> void:
 			if what != "shun" and what != "glance":
 				errors.append("%s — do бывает shun или glance" % where)
 				continue
-			rules.append({"if": Rules.compile_conditions(rd.get("if", []), where, errors), "do": what,
+			rules.append({"if": Rules.compile_world_conditions(rd.get("if", []), where, errors), "do": what,
 					"distance": maxi(1, int(rd.get("distance", 2))),
 					"every": maxi(1, int(rd.get("every", 5))) * Clock.STEPS_PER_MINUTE,
 					"sign": str(rd.get("sign", ""))})
@@ -162,20 +162,26 @@ func active_entry(code: String, s: int) -> int:
 
 ## Куда человек пойдёт следующим по распорядку (знание в мире, раздел 8): первая запись после
 ## текущей, у которой другая клетка, в пределах суток (шаг по 5 минут). Нет — (-1, -1). Только показ.
+## Условия записей с time: / daypart: проверяются на тот будущий момент, а не на сейчас (аудит 11.12, О6);
+## остальное (флаги, состояния) — как в мире сейчас: будущего мира никто не знает.
 func next_cell(code: String, s: int) -> Vector2i:
 	var list: Array = entries.get(code, [])
 	var cur: int = active_entry(code, s)
 	var here: Vector2i = target_cell(code, list[cur]) if cur >= 0 else Vector2i(-1, -1)
 	var probe: int = 5 * Clock.STEPS_PER_MINUTE
 	var t: int = s + probe
+	var out: Vector2i = Vector2i(-1, -1)
 	while t <= s + Clock.STEPS_PER_DAY:
+		Rules.probe_step = t
 		var idx: int = active_entry(code, t)
+		Rules.probe_step = -1
 		if idx >= 0 and idx != cur and str((list[idx] as Dictionary)["zone"]) != AT_NOAH:
 			var cell: Vector2i = target_cell(code, list[idx])
 			if cell != here:
-				return cell
+				out = cell
+				break
 		t += probe
-	return Vector2i(-1, -1)
+	return out
 
 
 func target_cell(code: String, entry: Dictionary) -> Vector2i:

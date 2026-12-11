@@ -135,6 +135,43 @@ static func compile_conditions(list: Variant, where: String, errors: Array[Strin
 	return out
 
 
+## Условия, которые читают голову Ноя (Head, Development), а не мир.
+const HEAD_KINDS: Array[String] = ["fact", "skill", "grudge", "stage", "cracked", "death", "deed", "relief",
+		"lives", "cruelty", "legacy", "gift"]
+
+
+## Условия мира (события, распорядки, зоны, свет): от головы Ноя они не зависят — снимки точек
+## собираются с пустой головой, а «Повторить путь» сверяет мир; условие головы здесь — ошибка данных
+## (аудит 11.12, Д5). Вариант мира (variant:) можно: снимки собираются на каждый набор вариантов.
+static func compile_world_conditions(list: Variant, where: String, errors: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = compile_conditions(list, where, errors)
+	var found: Array[String] = []
+	_head_kinds(out, found)
+	for k: String in found:
+		var text: String = "%s: условие «%s» читает голову Ноя — мир (события, распорядки, зоны) от головы не зависит, снимки собираются с пустой головой" % [where, k]
+		# Наследие и память дара внутри арки не меняются, а спецификация подключает наследие условиями
+		# мира следующей арки (раздел 5); цепочка арок заморожена до второй арки — пока предупреждение.
+		if ARC_CONSTANT_HEAD_KINDS.has(k):
+			push_warning(text + " (наследие и память дара — постоянны в арке; снимки их пока не учитывают)")
+		else:
+			errors.append(text)
+	return out
+
+
+## Условия головы, которые внутри арки не меняются (наследие прошлых арок, память дара).
+const ARC_CONSTANT_HEAD_KINDS: Array[String] = ["legacy", "gift"]
+
+
+static func _head_kinds(conds: Array, found: Array[String]) -> void:
+	for c: Variant in conds:
+		var cd: Dictionary = c
+		var k: String = str(cd["k"])
+		if HEAD_KINDS.has(k) and not found.has(k):
+			found.append(k)
+		if cd.has("list"):
+			_head_kinds(cd["list"], found)
+
+
 static func compile_effects(list: Variant, where: String, errors: Array[String]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if list == null:
@@ -679,6 +716,15 @@ static func _state_value(key: String, raw: String) -> Variant:
 
 # --- проверка -------------------------------------------------------------
 
+## Шаг, на который проверяются time: и daypart: (-1 — текущий шаг мира). Только показ: «куда
+## пойдёт» (Schedules.next_cell) спрашивает распорядок о будущем моменте (аудит 11.12, О6).
+static var probe_step: int = -1
+
+
+static func _now() -> int:
+	return probe_step if probe_step >= 0 else WorldState.step
+
+
 static func check(conds: Array[Dictionary]) -> bool:
 	for c: Dictionary in conds:
 		if not check_one(c):
@@ -706,7 +752,7 @@ static func _check_kind(c: Dictionary) -> bool:
 		"grudge":
 			return Development.has_grudge(str(c["who"]), str(c["kind"]))
 		"daypart":
-			return Clock.day_part(WorldState.step) == str(c["name"])
+			return Clock.day_part(_now()) == str(c["name"])
 		"skill":
 			return _compare(Head.skill_rank(str(c["name"])), str(c["op"]), c["value"])
 		"object":
@@ -721,7 +767,7 @@ static func _check_kind(c: Dictionary) -> bool:
 			return _in_world(str(c["a"])) and _in_world(str(c["b"])) \
 					and dist(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
 		"time":
-			return WorldState.step >= int(c["from"]) and WorldState.step < int(c["to"])
+			return _now() >= int(c["from"]) and _now() < int(c["to"])
 		"count":
 			return _compare(WorldState.counter(str(c["name"])), str(c["op"]), c["value"])
 		"doing":
@@ -908,6 +954,9 @@ static func apply_one(e: Dictionary) -> void:
 		"closeness":
 			Development.closeness(str(e["who"]))
 		"kill":
+			# Уже мёртвого второй раз не убить: ни жестокости, ни мести, ни преступления (аудит 11.12, О3).
+			if str(WorldState.npcs[e["who"]]["out"]) == "dead":
+				return
 			WorldState.npcs[e["who"]]["out"] = "dead"
 			Development.on_kill(str(e["who"]))
 			Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)

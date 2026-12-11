@@ -177,7 +177,7 @@ func test_k13_death_and_arc_end_in_one_step_first_wins() -> void:
 func test_k15_step_noises_cleared_on_restore() -> void:
 	Perception.make_noise(WorldState.noah_cell(), 5)
 	WorldState.restore(Snapshots.for_point(ArcData.first_point_id()))
-	assert_eq(Perception._noises.size(), 0)
+	assert_eq(WorldState.noises.size(), 0)  # шумы — часть мира (аудит 11.12, Д2): откат их забирает
 
 
 # --- К17, К18: выбывшие и спящие ------------------------------------------------

@@ -29,6 +29,18 @@ static var _liar_line: String = ""
 static var _debt_thought: String = ""
 ## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
 const COLLECT_MINUTES: int = 30
+## Чем подкупают доносчицу заранее (вид в catches.json → bribe_items; проверяется при загрузке, О1).
+const SNITCH_BRIBE: String = "wine"
+## Окно откупа (аудит 11.12, О2): реплика поймавшего и ответы — catches.json → offer; чего там нет —
+## эти тексты. {item} — чем откупиться.
+const OFFER_TEXTS: Dictionary = {
+	"line": "Попался, щенок. Что скажешь?",
+	"line_debt": "Попался, щенок. А обещанное вино где?",
+	"give": "Отдать: {item}",
+	"promise": "Пообещать вино",
+	"refuse": "Принять наказание",
+}
+static var _offer: Dictionary = {}
 
 
 static func load_arc(errors: Array[String]) -> void:
@@ -52,6 +64,16 @@ static func load_arc(errors: Array[String]) -> void:
 		if sk != "" and sk != "theft" and sk != "grave":
 			errors.append("items.json: %s — search: theft или grave" % it)
 	_debt_thought = str(d.get("debt_thought", ""))
+	_offer = OFFER_TEXTS.duplicate()
+	var offer: Variant = d.get("offer", {})
+	if not offer is Dictionary:
+		errors.append("catches.json: offer — {%s}" % ", ".join(OFFER_TEXTS.keys()))
+	else:
+		for k: Variant in (offer as Dictionary):
+			if not OFFER_TEXTS.has(str(k)):
+				errors.append("catches.json: offer — неизвестный текст «%s» (бывает %s)" % [k, ", ".join(OFFER_TEXTS.keys())])
+			elif str((offer as Dictionary)[k]).strip_edges() != "":
+				_offer[str(k)] = str((offer as Dictionary)[k])
 	_broken = {}
 	_bribe_items = {}
 	var bi: Dictionary = d.get("bribe_items", {})
@@ -90,6 +112,8 @@ static func load_arc(errors: Array[String]) -> void:
 		if bool(nd.get("own_rules", false)) and lists.is_empty():
 			errors.append("%s own_rules — нужна своя лесенка on_catch" % at)
 		if nd.has("snitch"):
+			if not _bribe_items.has(SNITCH_BRIBE):
+				errors.append("%s snitch — нет catches.json → bribe_items.%s: этим доносчицу подкупают заранее (Catches.SNITCH_BRIBE)" % [at, SNITCH_BRIBE])
 			var sn: Dictionary = nd["snitch"]
 			if not npcs.has(str(sn.get("to", ""))) or npcs.has(str(sn.get("to", ""))) and (npcs[str(sn["to"])] as Dictionary).has("snitch"):
 				errors.append("%s snitch.to — нужен человек, который ловит сам" % at)
@@ -189,11 +213,21 @@ static func options() -> Array[Dictionary]:
 	var by: String = str(WorldState.catch_offer["by"])
 	var wine: String = wine_for(by)
 	if wine != "":
-		out.append({"id": "give", "text": "Отдать: %s" % ArcData.item_name(wine)})
+		out.append({"id": "give", "text": offer_text("give").replace("{item}", ArcData.item_name(wine))})
 	if can_promise(by):
-		out.append({"id": "promise", "text": "Пообещать вино"})
-	out.append({"id": "refuse", "text": "Принять наказание"})
+		out.append({"id": "promise", "text": offer_text("promise")})
+	out.append({"id": "refuse", "text": offer_text("refuse")})
 	return out
+
+
+## Текст окна откупа (catches.json → offer, иначе OFFER_TEXTS).
+static func offer_text(key: String) -> String:
+	return str(_offer.get(key, OFFER_TEXTS.get(key, "")))
+
+
+## Что говорит поймавший в окне откупа: должен ему Ной — про обещанное вино.
+static func offer_line(by: String) -> String:
+	return offer_text("line_debt" if int(WorldState.npc_state(by, "debt")) > 0 else "line")
 
 
 ## Поимка (Perception.catch уже прервал Ноя и записал её): откуп или лесенка.
@@ -380,7 +414,7 @@ static func bribe(code: String) -> void:
 
 
 static func _any_wine() -> String:
-	for it: String in _bribe_items.get("wine", []):
+	for it: String in _bribe_items.get(SNITCH_BRIBE, []):
 		if WorldState.has_item(it):
 			return it
 	return ""

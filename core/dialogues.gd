@@ -18,6 +18,8 @@ signal closed
 signal said(dialogue: String, option: String)
 
 const HOW: String = "how_do_you_know"
+## Вопрос собеседника в узле «Откуда знаешь?», если в файле разговора нет «# how: …» (аудит 11.12, О2).
+const HOW_LINE: String = "А ты откуда это знаешь?"
 ## Ложь вскрывается, если собеседник и тот, на кого сослался Ной, побудут рядом столько минут.
 const LIE_EXPOSE_MINUTES: int = 10
 
@@ -93,13 +95,26 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 					errors.append("%s — #lie: нет человека «%s»" % [at, ls])
 				lie_sources.append(str(ls))
 			option_index[oid] = [did, str(nid), options.size()]
+			var cond: Array[Dictionary] = Rules.compile_conditions(od.get("if", []), "%s [%s]" % [at, oid], errors)
+			# Ответ на факте (#uses=) виден только тому, кто факт знает: без условия fact: он висел бы и у
+			# того, кто ничего не знает (аудит 11.12, О3).
+			if uses != "" and not _has_fact_condition(cond, uses):
+				errors.append("%s [%s] — #uses=%s без условия [if check(\"fact:%s\") /]" % [at, oid, uses, uses])
 			options.append({
 				"id": oid, "text": str(od.get("text", "")), "type": str(od.get("type", "")),
-				"if": Rules.compile_conditions(od.get("if", []), "%s [%s]" % [at, oid], errors),
+				"if": cond,
 				"do": Rules.compile_effects(od.get("do", []), "%s [%s]" % [at, oid], errors),
 				"next": next, "uses": uses, "lie_sources": lie_sources, "risky": bool(od.get("risky", false)),
 				"angry": angry,
 			})
+		# Окно без выхода (аудит 11.12, О3): если условие есть у всех ответов узла, может не остаться ни
+		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (страх #fear виден
+		# только с поздних стадий — тоже условие).
+		var all_conditional: bool = not options.is_empty()
+		for o: Dictionary in options:
+			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "fear")
+		if all_conditional:
+			errors.append("%s — у всех ответов есть условие: может не остаться ни одного (нужен ответ без условия)" % at)
 		var lines: Array = []
 		for l: Variant in nd.get("lines", []):
 			var ld: Dictionary = l
@@ -114,7 +129,17 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 	dialogues[did] = {
 		"who": who, "start": start, "nodes": nodes, "label": str(dd.get("label", "Поговорить")),
 		"if": Rules.compile_conditions(dd.get("if", []), where + " # if", errors),
+		# Как собеседник спрашивает «Откуда знаешь?» (# how:), по умолчанию — HOW_LINE.
+		"how": str(dd.get("how", "")) if str(dd.get("how", "")) != "" else HOW_LINE,
 	}
+
+
+## Есть ли среди условий «fact:<факт>» (не «!fact:»).
+static func _has_fact_condition(conds: Array[Dictionary], fact: String) -> bool:
+	for c: Dictionary in conds:
+		if str(c["k"]) == "fact" and str(c.get("name", "")) == fact and not bool(c.get("neg", false)):
+			return true
+	return false
 
 
 ## Папка разговоров текущей арки.
@@ -279,7 +304,7 @@ func _how_node() -> Dictionary:
 			opts.remove_at(i)
 			opts.push_front(o)
 			break
-	return {"lines": [{"who": who, "text": "А ты откуда это знаешь?", "if": [] as Array[Dictionary]}], "options": opts,
+	return {"lines": [{"who": who, "text": str(dialogues[d["id"]]["how"]), "if": [] as Array[Dictionary]}], "options": opts,
 			"effects": [] as Array[Dictionary]}
 
 
@@ -293,15 +318,18 @@ func _find_option(oid: String) -> Dictionary:
 func _answer_how(oid: String, who: String) -> void:
 	var d: Dictionary = WorldState.dialogue
 	var original: Dictionary = _find_option(str(d["option"]))
+	var source: String = oid.trim_prefix("how.lie.") if oid.begins_with("how.lie.") else ""
+	# Сослался на того, кого в лагере уже нет (убит, ушёл, похищен), — не поверили сразу, как при
+	# молчании (решение автора, аудит 11.12, М7в): спросить не у кого.
+	var silent: bool = oid == "how.silent" or (source != "" and str(WorldState.npcs[source]["out"]) != "")
 	# Память о прошлом разе: промолчал — не поверил; соврал — поверил, пока ложь не вскрылась.
-	Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if oid == "how.silent" else "believed"}
+	Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if silent else "believed"}
 	Head.dirty = true
-	if oid == "how.silent":
-		# Промолчал — это и есть колдовство.
+	if silent:
+		# Промолчал (или соврал так, что не поверили) — это и есть колдовство.
 		WorldState.witchcraft += 1
 		_close()
 		return
-	var source: String = oid.trim_prefix("how.lie.")
 	WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
 	d["node"] = d["back"]
 	_take(original)
@@ -315,14 +343,14 @@ func _enter() -> void:
 		_show()
 
 
+## Показ узла: слышанными помечаются только реплики, которые прозвучали (current_lines — с учётом
+## условий), а не все реплики узла (аудит 11.12, К8).
 func _show() -> void:
 	var d: Dictionary = WorldState.dialogue
-	var node: Dictionary = current_node()
-	var lines: Array = node.get("lines", [])
 	fresh_keys = {}
 	var new_keys: Array[String] = []
-	for i: int in range(lines.size()):
-		var key: String = "%s:%s:%d" % [d["id"], d["node"], i]
+	for l: Dictionary in current_lines():
+		var key: String = str(l["key"])
 		if not Head.heard.has(key):
 			Head.heard[key] = true
 			Head.dirty = true

@@ -5,7 +5,8 @@ extends RefCounted
 ## движок (core/dialogues.gd), чтобы каждый выбор был обычной командой шага мира.
 ##
 ## Что понимается:
-##   # who: yon            — собеседник (код из npcs.json); ещё # label: … и # if: условие
+##   # who: yon            — собеседник (код из npcs.json); ещё # label: … и # if: условие;
+##   # how: реплика        — как он спрашивает «Откуда знаешь?» (по умолчанию Dialogues.HOW_LINE)
 ##   using World           — чтобы писать check(…) и apply(…) без «World.»
 ##   ~ cue                 — узел разговора; первый — начало
 ##   Йон: Реплика.         — реплика (имя — как в npcs.json, «Ной» — сам Ной); [if check("…") /] — условие;
@@ -24,7 +25,7 @@ const LEVERS: Array[String] = ["fact", "lie", "favor", "leverage", "fear"]
 
 ## Разобрать текст файла. Ошибки — в errors с именем файла и номером строки.
 static func parse(text: String, file: String, errors: Array[String]) -> Dictionary:
-	var meta: Dictionary = {"who": "", "label": "Поговорить", "if": [], "start": ""}
+	var meta: Dictionary = {"who": "", "label": "Поговорить", "if": [], "start": "", "how": ""}
 	var nodes: Dictionary = {}
 	var node: Dictionary = {}
 	var last_option: Dictionary = {}
@@ -38,7 +39,7 @@ static func parse(text: String, file: String, errors: Array[String]) -> Dictiona
 		if line.is_empty():
 			continue
 		if line.begins_with("#"):
-			var m: RegExMatch = RegEx.create_from_string("^#\\s*(who|label|if)\\s*:\\s*(.+)$").search(line)
+			var m: RegExMatch = RegEx.create_from_string("^#\\s*(who|label|if|how)\\s*:\\s*(.+)$").search(line)
 			if m != null:
 				var key: String = m.get_string(1)
 				var value: String = m.get_string(2).strip_edges()
@@ -102,7 +103,8 @@ static func parse(text: String, file: String, errors: Array[String]) -> Dictiona
 			if mm != null:
 				mood = mm.get_string(1)
 			(node["lines"] as Array).append({"who": names[speaker], "text": _clean(body), "if": cond, "mood": mood})
-	return {"who": meta["who"], "label": meta["label"], "if": meta["if"], "start": meta["start"], "nodes": nodes}
+	return {"who": meta["who"], "label": meta["label"], "if": meta["if"], "start": meta["start"], "how": meta["how"],
+			"nodes": nodes}
 
 
 static func _names() -> Dictionary:

@@ -87,13 +87,20 @@ func test_recorded_commands_match_the_plans() -> void:
 				"команды пути %s устарели: %s" % [p["id"], RECORD])
 
 
-## Тест 5 (часть): у каждого факта есть источник — так игрок может его узнать.
+## Тест 5 (часть): каждый факт кто-то реально даёт — так игрок может его узнать (аудит 11.12, Т2).
+## Пометка sources в facts.json — только справка; источник — последствие learn: (события, действия,
+## разговоры, бои), реплика с fact, пассивный источник (застаёт пассивный Ной, снимок) или раны тела.
 func test_every_fact_has_a_source() -> void:
+	var given: Dictionary = TestKit.facts_given_in_data(ArcData.dir())
 	for f: Variant in ArcData.facts():
 		var fd: Dictionary = f
+		var id: String = str(fd["id"])
 		if str(fd.get("wounds_of", "")) != "":
-			continue
-		assert_false((fd.get("sources", []) as Array).is_empty(), "факт %s: откуда его узнать" % fd["id"])
+			continue  # узнаётся по ранам тела (Knowledge.wound_facts, действие «осмотреть раны»)
+		var passive: bool = false
+		for s: Variant in fd.get("sources", []):
+			passive = passive or bool((s as Dictionary).get("passive", false))
+		assert_true(passive or given.has(id), "факт %s: его никто не даёт (learn:, реплика с fact, пассивный источник)" % id)
 
 
 func test_dialogue_files_compile_in_dialogue_manager() -> void:

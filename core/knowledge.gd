@@ -241,9 +241,18 @@ func is_lead_open(id: String) -> bool:
 	return false
 
 
-## Невозможное знание: Ной знает факт, но в этой жизни его не узнавал.
-func is_impossible(id: String) -> bool:
-	return Head.facts.has(id) and not WorldState.learned.has(id)
+## Невозможное знание: Ной знает факт, но в этой жизни его не узнавал. Догадки в мире нет
+## (WorldState.learned, Д1): она невозможна, если невозможен хоть один факт, из которого она сложена.
+func is_impossible(id: String, depth: int = 0) -> bool:
+	if not Head.facts.has(id):
+		return false
+	for r: Dictionary in deductions:
+		if r["id"] == id:
+			for f: String in r["from"]:
+				if depth < 8 and is_impossible(f, depth + 1):
+					return true
+			return false
+	return not WorldState.learned.has(id)
 
 
 ## Факты, которые пассивный Ной застал к шагу step (алиби в снимке точки).
@@ -263,6 +272,10 @@ var last_heard_new: bool = false
 ## Подслушать реплику: близко — целиком, дальше — обрывок. Обрывки из разных жизней
 ## складываются в Head; когда собраны все части — факт узнан.
 func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
+	# В шаге смерти (после отметки die) обрывки не копятся: момент смерти ничего не даёт (К5).
+	if LoopManager.has_pending_death():
+		last_heard_new = false
+		return ""
 	var parts: PackedStringArray = str(line["text"]).split("|")
 	var id: String = str(line["id"])
 	var got: Array = Head.fragments.get(id, [])
