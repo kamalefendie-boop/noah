@@ -1,0 +1,62 @@
+# Проверка каждого PR и пуша в main: тесты GUT, свежесть снимков и путей, запуск игры.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Кэш Godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-4.7.2-stable
+
+      - name: Godot и импорт проекта
+        run: |
+          bash tools/codex/setup.sh
+          echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
+
+      - name: Тесты GUT
+        run: |
+          set -o pipefail
+          timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee gut.log
+          # GUT без падений, но с ошибками скрипта — тоже провал
+          if grep -qE "SCRIPT ERROR|Parse Error" gut.log; then echo "::error::ошибки скриптов в логе"; exit 1; fi
+
+      - name: Снимки и пути не устарели
+        run: |
+          timeout 600 "$GODOT" --headless -s res://tools/rebuild_snapshots.gd
+          timeout 900 "$GODOT" --headless -s res://tools/record_paths.gd
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::снимки или пути не перестроены — запусти tools/rebuild_snapshots.gd и tools/record_paths.gd и закоммить"
+            exit 1
+          fi
+
+      - name: Игра запускается
+        run: |
+          timeout 120 "$GODOT" --headless --path . --quit-after 60 2>&1 | tee run.log || true
+          if grep -qE "SCRIPT ERROR|Parse Error" run.log; then echo "::error::ошибки при запуске"; exit 1; fi
+
+      - name: Логи
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: "*.log"
