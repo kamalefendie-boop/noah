@@ -14,28 +14,50 @@ static var precise_key: String = "E"
 ## по умолчанию выключено, переключает F6. Клавиши шлют те же команды move:x,y на соседнюю клетку.
 static var wasd: bool = false
 static var _loaded: bool = false
+static var _path: String = PATH
+## Подписи клавиш гаснут по отдельности после трёх использований, в том числе в разных жизнях.
+const HINT_USES: int = 3
+static var _uses: Dictionary = {}
 
 
 static func load_once() -> void:
-	if _loaded:
-		return
+	if not _loaded:
+		load_from(PATH)
+
+
+## В тестах настройки, как и сохранение, лежат отдельно от настоящих.
+static func load_from(path: String) -> void:
+	_path = path
 	_loaded = true
-	if not FileAccess.file_exists(PATH):
-		return
-	var text: String = FileAccess.get_file_as_string(PATH)
-	var data: Variant = JSON.parse_string(text)
-	if data is Dictionary:
-		slow_needle = bool((data as Dictionary).get("slow_needle", false))
-		precise_key = str((data as Dictionary).get("precise_key", "E"))
-		wasd = bool((data as Dictionary).get("wasd", false))
+	var data: Dictionary = {}
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary:
+			data = parsed
+	slow_needle = bool(data.get("slow_needle", false))
+	precise_key = str(data.get("precise_key", "E"))
+	wasd = bool(data.get("wasd", false))
+	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 
 
 static func save() -> void:
-	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key, "wasd": wasd}, "\t"))
+	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
+			"wasd": wasd, "uses": _uses}, "\t"))
 	f.close()
+
+
+static func needs_hint(key: String) -> bool:
+	load_once()
+	return int(_uses.get(key, 0)) < HINT_USES
+
+
+static func used(key: String) -> void:
+	if needs_hint(key):
+		_uses[key] = int(_uses.get(key, 0)) + 1
+		save()
 
 
 ## Скорость стрелки (радианы фазы в секунду): обычная 4, медленная — вдвое меньше.

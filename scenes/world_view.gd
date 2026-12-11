@@ -28,6 +28,19 @@ var _dark_mesh: ImmediateMesh
 var _units: Dictionary = {}
 var _loose: Node3D
 var _objects: Dictionary = {}
+var _object_bodies: Dictionary = {}
+var _field: Dictionary = {}
+const STATE_WORDS: Dictionary = {
+	"full": "доверху", "empty": "пусто", "drugged": "с примесью", "ok": "в порядке",
+	"sawn": "виден подпил", "lit": "горит", "out": "потушен",
+}
+## Alt: имена и мягкая подсветка мирных целей. В бою подсветкой поля ведает Combat.
+var inspect_all: bool = false
+var _zones: Node3D
+var _glow: Array[StandardMaterial3D] = []
+var _item_material: StandardMaterial3D
+var _pickable: Array[MeshInstance3D] = []
+var _pointed: MeshInstance3D
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
 const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
@@ -62,6 +75,7 @@ func _ready() -> void:
 	_build_noah()
 	_build_people()
 	_build_objects()
+	_build_highlights()
 	_build_dark()
 	_loose = Node3D.new()
 	add_child(_loose)
@@ -73,7 +87,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_advance_play(delta)
 	_update_noah()
+	_pointed = _body_under_cursor()
 	_update_people()
+	_update_objects()
+	_update_highlights()
 	_update_dark()
 	_update_threats()
 	_update_cones()
@@ -301,20 +318,101 @@ func refresh() -> void:
 		_start_play()
 	_update_units()
 	# Предметы на поле, с которыми Ной может что-то сделать (не больше трёх): пятно и подпись.
-	var field: Dictionary = {}
+	_field.clear()
 	if Combat.is_noah_turn() and not is_playing():
 		for fa: Dictionary in Combat.field_actions():
-			field[fa["object"]] = fa
+			_field[fa["object"]] = fa
 			_add_patch(fa["cell"], COLOR_FIELD, 0.03)
+	_update_objects()
+
+
+func _update_objects() -> void:
 	for id: Variant in _objects:
 		var lbl: Label3D = _objects[id]
-		if field.has(id):
-			var fa: Dictionary = field[id]
-			lbl.visible = true
-			lbl.text = str(fa["label"]) if bool(fa["near"]) else "%s (подойти)" % fa["label"]
+		var cell: Vector2i = Actions.object_cells[id]
+		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
+		var hovered: bool = _pointed == _object_bodies[id] or (_pointed == null and hover_cell == cell)
+		lbl.visible = Hud.debug or near or hovered or _field.has(id)
+		if not lbl.visible:
 			continue
-		lbl.visible = Hud.debug
-		lbl.text = "%s\n(%s)" % [Actions.object_labels.get(id, id), WorldState.objects.get(id, "")]
+		var lines: Array[String] = []
+		if _field.has(id):
+			var fa: Dictionary = _field[id]
+			lines.append(str(fa["label"]) if bool(fa["near"]) else "%s (подойти)" % fa["label"])
+		if Hud.debug or near or hovered:
+			var state: String = str(WorldState.objects.get(id, ""))
+			lines.append(str(Actions.object_labels[id]))
+			var words: String = state if Hud.debug else str(STATE_WORDS.get(state, ""))
+			if words != "":
+				lines.append("(%s)" % words)
+		lbl.text = "\n".join(lines)
+
+
+## Наводятся и на верх фигурки: луч в землю оттуда нередко попадает в соседнюю клетку.
+## Проверяем только видимые модели, без физики и без изменения цели движения.
+func _body_under_cursor() -> MeshInstance3D:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or hover_cell.x < 0:
+		return null
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	var origin: Vector3 = camera.project_ray_origin(mouse)
+	var ray: Vector3 = camera.project_ray_normal(mouse)
+	var best: MeshInstance3D
+	var distance: float = INF
+	for body: MeshInstance3D in _pickable:
+		if not body.is_visible_in_tree():
+			continue
+		var box: AABB = body.global_transform * body.get_aabb()
+		var hit: Variant = box.intersects_ray(origin, ray)
+		if hit != null and origin.distance_squared_to(hit) < distance:
+			distance = origin.distance_squared_to(hit)
+			best = body
+	return best
+
+
+## Берём цели из развёрнутых действий, включая действия на класс. Условия и доступность
+## кнопки не проверяем: подсветка показывает только место, а не способ или время действия.
+func _build_highlights() -> void:
+	_zones = Node3D.new()
+	_zones.visible = false
+	add_child(_zones)
+	_item_material = _mat(COLOR_ITEM)
+	_glow.append(_item_material)
+	var targets: Dictionary = {"object": {}, "npc": {}, "zone": {}}
+	for a: Dictionary in Actions.actions.values():
+		var kind: String = "npc" if a["kind"] == "serve" else str(a["kind"])
+		if targets.has(kind):
+			targets[kind][a["target"]] = true
+	for d: Dictionary in Dialogues.dialogues.values():
+		targets["npc"][d["who"]] = true
+	for o: Dictionary in ArcData.objects():
+		if not (o.get("combat_actions", []) as Array).is_empty():
+			targets["object"][o["id"]] = true
+	for id: Variant in targets["object"]:
+		_glow.append((_object_bodies[id] as MeshInstance3D).material_override)
+	for id: Variant in targets["npc"]:
+		_glow.append((_people[id]["body"] as MeshInstance3D).material_override)
+	for id: Variant in targets["zone"]:
+		var rect: Rect2i = Rules.ctx()["zone_rects"][id]
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.size = Vector2(rect.size)
+		var spot: MeshInstance3D = MeshInstance3D.new()
+		spot.mesh = plane
+		spot.material_override = _mat(Color(0.95, 0.8, 0.45, 0.12), true)
+		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var center: Vector2 = Rect2(rect).get_center()
+		spot.position = Vector3(center.x, 0.02, center.y)
+		_zones.add_child(spot)
+
+
+func _update_highlights() -> void:
+	var on: bool = inspect_all and WorldState.combat.is_empty()
+	if _zones.visible == on:
+		return
+	_zones.visible = on
+	for mat: StandardMaterial3D in _glow:
+		mat.emission = Color(0.34, 0.22, 0.08)
+		mat.emission_enabled = on
 
 
 func _add_patch(cell: Vector2i, color: Color, height: float) -> void:
@@ -385,7 +483,7 @@ func _add_loose(cell: Vector2i, color: Color) -> void:
 	box.size = Vector3(0.25, 0.12, 0.25)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = box
-	mi.material_override = _mat(color)
+	mi.material_override = _item_material if color == COLOR_ITEM else _mat(color)
 	mi.position = cell_center(cell) + Vector3(0, 0.06, 0)
 	_loose.add_child(mi)
 
@@ -397,9 +495,12 @@ func _build_objects() -> void:
 		cyl.top_radius = 0.3
 		cyl.bottom_radius = 0.3
 		cyl.height = 0.9
-		_add_mesh(cyl, Color(0.4, 0.33, 0.25), cell_center(cell) + Vector3(0, 0.45, 0))
+		var body: MeshInstance3D = _add_mesh(cyl, Color(0.4, 0.33, 0.25), cell_center(cell) + Vector3(0, 0.45, 0))
+		_object_bodies[id] = body
+		_pickable.append(body)
 		var lbl: Label3D = Label3D.new()
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.no_depth_test = true
 		lbl.font_size = 32
 		lbl.outline_size = 8
 		lbl.pixel_size = 0.008
@@ -693,6 +794,13 @@ static func _lerp_cell(from: Vector2i, path: Array, started: int, next_step: int
 func _build_people() -> void:
 	_activity_labels = ArcData.activities()
 	var codes: Array[String] = ArcData.npc_codes()
+	# Одно лицо у двоих: имя того, чей это портрет, со знаком вопроса у обоих.
+	var shared: Dictionary = {}
+	for who: String in codes:
+		var face: String = str(ArcData.npcs()[who].get("portrait", who))
+		if face != who and ArcData.npcs().has(face):
+			shared[who] = ArcData.npc_name(face) + "?"
+			shared[face] = shared[who]
 	for i: int in range(codes.size()):
 		var code: String = codes[i]
 		var root: Node3D = Node3D.new()
@@ -721,12 +829,13 @@ func _build_people() -> void:
 		label.pixel_size = 0.009
 		label.position = Vector3(0, 2.6, 0)
 		root.add_child(label)
-		_people[code] = {"node": root, "label": label, "facing": Vector3(0, 0, 1), "name": ArcData.npc_name(code),
+		_pickable.append(body)
+		_people[code] = {"node": root, "body": body, "label": label, "facing": Vector3(0, 0, 1),
+				"name": ArcData.npc_name(code), "caption": shared.get(code, ArcData.npc_name(code)),
 				"intent": _make_intent_label(root, 3.2)}
 
 
-## Подписи над людьми — отладочные: пока видны у всех. Значки только для тех,
-## кого Ной видит, появятся вместе со зрением (шаг 4).
+## Вид игрока: имя при наведении или по Alt. Видимость и значки от этого не меняются.
 func _update_people() -> void:
 	for code: Variant in _people:
 		var p: Dictionary = _people[code]
@@ -742,11 +851,14 @@ func _update_people() -> void:
 		if dir.length_squared() > 0.0001:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
+		var hovered: bool = _pointed == p["body"] or (_pointed == null and hover_cell == WorldState.person_cell(str(code)))
+		var show_name: bool = node.visible and (inspect_all or hovered)
 		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
 		if str(npc["out"]) == "dead":
 			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 			node.position.y = 0.3
-			(p["label"] as Label3D).text = "тело" if not Hud.debug else "%s\nтело" % p["name"]
+			var title: String = str(p["name"]) if Hud.debug else str(p["caption"])
+			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or show_name else "тело"
 			(p["intent"] as Label3D).text = ""
 			continue
 		var states: Dictionary = npc["states"]
@@ -768,7 +880,7 @@ func _update_people() -> void:
 			marks.append("✦")
 		# Долг виден только при наведении (значка над головой нет).
 		var debt: String = Catches.debt_mark(str(code))
-		if debt != "" and (Hud.debug or Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell):
+		if debt != "" and (Hud.debug or hovered):
 			marks.append(debt)
 		var label: Label3D = p["label"]
 		if Hud.debug:
@@ -776,8 +888,11 @@ func _update_people() -> void:
 			var line: String = activity if marks.is_empty() else "%s · %s" % [activity, ", ".join(marks)]
 			label.text = "%s\n%s" % [p["name"], line]
 		else:
-			# Игроку — только значки состояний у тех, кого Ной видит (раздел 9).
-			label.text = ", ".join(marks)
+			var status: String = ", ".join(marks)
+			if show_name:
+				label.text = str(p["caption"]) if status == "" else "%s\n%s" % [p["caption"], status]
+			else:
+				label.text = status
 		if Hud.debug and nm != "":
 			label.text = "%s  %s" % [nm, label.text]  # отладка: внимание стелса
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).

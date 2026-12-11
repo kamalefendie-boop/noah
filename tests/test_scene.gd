@@ -4,19 +4,30 @@ extends GutTest
 ## Реальное время не ждём (аудит 11.12, Т4): шаги мира — Clock.advance или Clock._process с заданной
 ## долей секунды; между ними нет кадров, так что сам движок ничего не досчитывает.
 
+const SETTINGS_PATH: String = "user://test_scene_settings.json"
 var _scene: Node3D
+var _hud: Hud
+var _view: WorldView
 
 
 func before_each() -> void:
 	TestKit.reset()
+	Thoughts.clear()
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(SETTINGS_PATH)
 	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
 	add_child_autofree(_scene)
+	_hud = _scene.get("_hud")
+	_view = _scene.get("_view")
 
 
 func after_each() -> void:
 	Clock.running = false
 	LoopManager.booted = false
 	Hud.debug = false
+	Thoughts.clear()
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(Settings.PATH)
 
 
 func _key(code: Key) -> void:
@@ -66,3 +77,233 @@ func test_ctrl_toggles_sneak() -> void:
 	_key(KEY_CTRL)
 	Clock.advance(1)
 	assert_false(WorldState.sneak)
+
+
+func _person(who: String, cell: Vector2i) -> Label3D:
+	WorldState.npcs[who]["x"] = cell.x
+	WorldState.npcs[who]["y"] = cell.y
+	WorldState.npcs[who]["path"] = []
+	return _view._people[who]["label"]
+
+
+func test_hover_and_alt_show_names_only_in_sight_and_keep_marks() -> void:
+	WorldState.noah_dir = 0
+	var cell: Vector2i = WorldState.noah_cell()
+	var seen: Label3D = _person("sivy", cell + Vector2i.RIGHT)
+	var behind: Label3D = _person("yon", cell + Vector2i.LEFT)
+	WorldState.set_npc_state("sivy", "mood", "angry")
+	_view._update_people()
+	assert_true(seen.text.contains("зол"))
+	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
+	_view.hover_cell = cell + Vector2i.RIGHT
+	_view._update_people()
+	assert_true(seen.text.contains(ArcData.npc_name("sivy")))
+	assert_true(seen.text.contains("зол"))
+	_view.hover_cell = cell + Vector2i.LEFT
+	_view.inspect_all = true
+	_view._update_people()
+	assert_true(seen.text.contains(ArcData.npc_name("sivy")))
+	assert_false(behind.is_visible_in_tree())
+	assert_false(behind.text.contains(ArcData.npc_name("yon")))
+	_view.inspect_all = false
+	_view._update_people()
+	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
+
+
+func test_shared_portrait_uses_one_uncertain_name() -> void:
+	WorldState.noah_dir = 0
+	var a: Label3D = _person("lia", WorldState.noah_cell() + Vector2i.RIGHT)
+	var b: Label3D = _person("pia", WorldState.noah_cell() + Vector2i(1, 1))
+	_view.inspect_all = true
+	_view._update_people()
+	assert_true(a.text.begins_with("Пия?"))
+	assert_true(b.text.begins_with("Пия?"))
+	Hud.debug = true
+	_view._update_people()
+	assert_true(a.text.begins_with(ArcData.npc_name("lia") + "\n"))
+
+
+func test_object_words_on_hover_and_nearby_without_a_tick() -> void:
+	var cell: Vector2i = Actions.object_cells["guard_spear"]
+	var label: Label3D = _view._objects["guard_spear"]
+	_view._update_objects()
+	assert_false(label.visible)
+	_view.hover_cell = cell
+	_view._update_objects()
+	assert_true(label.visible)
+	assert_true(label.text.contains(Actions.object_labels["guard_spear"]))
+	assert_true(label.text.contains("в порядке"))
+	_view.hover_cell = Vector2i(-1, -1)
+	WorldState.noah_x = cell.x + 1
+	WorldState.noah_y = cell.y
+	WorldState.objects["guard_spear"] = "sawn"
+	_view._update_objects()
+	assert_true(label.visible)
+	assert_true(label.text.contains("подпил"))
+	assert_false(label.text.contains("sawn"))
+	for obj: Dictionary in ArcData.objects():
+		for state: String in obj["states"]:
+			assert_true(WorldView.STATE_WORDS.has(state), state)
+
+
+func test_alt_finds_class_actions_and_ignores_objects_without_actions() -> void:
+	Actions.object_cells["test"] = Vector2i(3, 5)
+	Actions.object_labels["test"] = "муляж"
+	_scene._rebuild_view()
+	_view = _scene.get("_view")
+	var active: StandardMaterial3D = _view._object_bodies["guard_spear"].material_override
+	var idle: StandardMaterial3D = _view._object_bodies["test"].material_override
+	assert_false(active.emission_enabled)
+	_view.inspect_all = true
+	_view._update_highlights()
+	assert_true(active.emission_enabled)
+	assert_false(idle.emission_enabled)
+	assert_true(_view._zones.visible)
+	_view.inspect_all = false
+	_view._update_highlights()
+	assert_false(active.emission_enabled)
+	assert_false(_view._zones.visible)
+
+
+func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
+	var start: int = WorldState.step
+	WorldState.wait_until = start + 5
+	_key(KEY_ESCAPE)
+	assert_eq(_hud.screen_name(), "pause")
+	assert_true(_hud.wants_pause())
+	assert_true(Clock.paused)
+	assert_false(_view.is_processing())
+	assert_false(_hud.buttons_box.visible)
+	_key(KEY_CTRL)
+	_key(KEY_Z)
+	_key(KEY_1)
+	_scene._process(0.5)
+	Clock._process(0.5)
+	assert_eq(WorldState.step, start)
+	assert_true(World.queue.is_empty())
+	_key(KEY_ESCAPE)
+	assert_false(_hud.is_modal())
+	assert_false(Clock.paused)
+	assert_true(_view.is_processing())
+	assert_true(_hud.buttons_box.visible)
+	_key(KEY_J)
+	assert_eq(_hud.screen_name(), "journal")
+	_hud.show_journal_page("Ной")
+	_key(KEY_ESCAPE)
+	assert_false(_hud.is_modal())
+	_hud.minigame.visible = true
+	_key(KEY_ESCAPE)
+	assert_true(_hud.minigame.visible, "Esc не решает за игрока")
+	assert_false(_hud.journal.visible)
+
+
+func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
+	var start: int = WorldState.step
+	_key(KEY_ESCAPE)
+	_key(KEY_J)
+	assert_eq(_hud.screen_name(), "journal")
+	assert_true(_view.is_processing())
+	assert_true(_hud.buttons_box.visible)
+	_key(KEY_CTRL)
+	assert_true(WorldState.sneak)
+	assert_eq(WorldState.step, start)
+	assert_true(Clock.paused)
+	_key(KEY_ESCAPE)
+	assert_false(_hud.journal.visible)
+
+
+func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> void:
+	_key(KEY_ESCAPE)
+	var page: PausePage = _hud.pause_page
+	page.wasd.button_pressed = true
+	page.slow.button_pressed = true
+	page.precise.pressed.emit()
+	page.rebind(KEY_SHIFT)
+	assert_true(page.listening)
+	assert_eq(Settings.precise_keycode(), KEY_E)
+	page.rebind(KEY_ESCAPE)
+	assert_false(page.listening)
+	assert_true(_hud.journal.visible)
+	page.precise.pressed.emit()
+	var key: InputEventKey = InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_T
+	_scene._input(key)
+	assert_false(page.listening)
+	Settings.load_from(SETTINGS_PATH)
+	assert_true(Settings.wasd_on())
+	assert_true(Settings.slow_needle)
+	assert_eq(Settings.precise_keycode(), KEY_T)
+	assert_true(page.precise.text.contains("T"))
+	_key(KEY_F6)
+	_key(KEY_F8)
+	assert_false(page.wasd.button_pressed)
+	assert_false(page.slow.button_pressed)
+
+
+func test_hint_counters_are_independent_and_survive_reload() -> void:
+	for i: int in range(3):
+		_key(KEY_CTRL)
+		Clock.advance(1)
+		_scene._update_player_view()
+		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
+		assert_eq(_scene.get("_ctrl_hint").visible, i < 2)
+	assert_true(_scene.get("_journal_hint").visible)
+	assert_true(_scene.get("_wait_hint").visible)
+	for i: int in range(3):
+		_key(KEY_J)
+		_key(KEY_ESCAPE)
+		_key(KEY_Z)
+		World.clear_queue()
+	Settings.load_from(SETTINGS_PATH)
+	_scene._update_player_view()
+	assert_false(_scene.get("_ctrl_hint").visible)
+	assert_false(_scene.get("_journal_hint").visible)
+	assert_false(_scene.get("_wait_hint").visible)
+
+
+func _click(cell: Vector2i, run: bool = false) -> void:
+	var camera: Camera3D = _scene.get("_camera")
+	var mouse: InputEventMouseButton = InputEventMouseButton.new()
+	mouse.pressed = true
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.shift_pressed = run
+	mouse.position = camera.unproject_position(WorldView.cell_center(cell))
+	_scene._unhandled_input(mouse)
+
+
+func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
+	var toast: Label = _scene.get("_toast")
+	_click(ArcData.blocked_cells()[0])
+	assert_true(World.queue.is_empty())
+	assert_true(toast.text.contains("не пройти"))
+	var target: Vector2i = TestKit.free_run_right(2)
+	assert_true(World.is_walkable(target))
+	_click(target - Vector2i.RIGHT)
+	assert_false(toast.text.contains("Shift"))
+	_click(target)
+	assert_true(toast.text.contains("Shift"))
+	toast.text = ""
+	_click(target)
+	assert_eq(toast.text, "", "подсказка только на первый дальний клик")
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
+	for i: int in range(3):
+		_click(target, true)
+	assert_false(Settings.needs_hint("Shift"))
+	Clock.advance(1)
+	assert_eq(WorldState.gait, "walk")
+	assert_false(WorldState.path.is_empty())
+	_scene._update_thoughts(0.0)
+	assert_eq(Thoughts.text(), "Не могу бежать — пусто в животе")
+
+
+func test_stone_button_explains_direction() -> void:
+	WorldState.give_item(Actions.STONE_ITEM)
+	for i: int in range(Actions.available_all().size() + 1):
+		_hud._refresh_buttons()
+		for b: Node in _hud.buttons_box.get_children():
+			if (b as Button).text.contains("Бросить камень"):
+				assert_true((b as Button).tooltip_text.contains("летит, куда смотрю"))
+				return
+		_hud.next_button_page()
+	fail_test("Кнопка камня не найдена")

@@ -29,6 +29,11 @@ var _last_look: int = -1
 var _errand_label: Label
 var _sun: Label
 var _noah_face: TextureRect
+var _ctrl_hint: Label
+var _journal_hint: Label
+var _wait_hint: Label
+const RUN_HINT: String = "Shift + клик — бежать"
+var _run_hint_shown: bool = false
 var _subtitle: Label
 var _subtitle_left: float = 0.0
 ## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
@@ -47,6 +52,11 @@ func _ready() -> void:
 	_setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_hud.journal.visibility_changed.connect(func() -> void:
+		Clock.paused = _hud.wants_pause())
+	_hud.pause_page.visibility_changed.connect(func() -> void:
+		if _view != null:
+			_view.set_process(not _hud.pause_page.is_visible_in_tree()))
 	_hud.command.connect(_submit)
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
@@ -148,12 +158,16 @@ class EdgeTone extends Control:
 
 class VisEye extends Control:
 	var level: int = 2
+	var sneaking: bool = false
 
-	func set_level(l: int) -> void:
-		if l == level:
+	func set_level(l: int, sneak: bool) -> void:
+		if l == level and sneak == sneaking:
 			return
 		level = l
+		sneaking = sneak
 		tooltip_text = "Меня видно: " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
+		if sneaking:
+			tooltip_text += "\nНой крадётся"
 		queue_redraw()
 
 	func _draw() -> void:
@@ -161,6 +175,11 @@ class VisEye extends Control:
 		var w: float = size.x / 2.0 - 2.0
 		var h: float = size.y / 2.0 - 2.0
 		var ink: Color = Color(0.9, 0.82, 0.6)
+		# Два следа у глазка остаются и когда Ной замер.
+		if sneaking:
+			for foot: Vector2 in [Vector2(56, 14), Vector2(64, 6)]:
+				draw_line(foot, foot + Vector2(0, 6), ink, 5.0, true)
+				draw_circle(foot + Vector2(0, 10), 2.0, ink)
 		if level < 0:
 			draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
 			for i: int in range(-2, 3):
@@ -205,7 +224,11 @@ func _process(delta: float) -> void:
 	_hud.playing = _playing()
 	SessionLog.screen = _hud.screen_name()
 	if _view != null:
-		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
+		_view.inspect_all = Input.is_key_pressed(KEY_ALT) and not _hud.is_modal()
+		_view.hover_cell = _cell_under(get_viewport().get_mouse_position()) if not _hud.is_modal() else Vector2i(-1, -1)
+	if _hud.pause_page.is_visible_in_tree():
+		# Перемотка и ожидание шагают сами, в обход часов. На паузе стоят и они.
+		return
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
@@ -455,6 +478,7 @@ func _setup_labels() -> void:
 	_sun.offset_top = 6.0
 	_sun.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(_sun)
+	_wait_hint = _key_hint(_sun, "Z", Vector2(-20, 12))
 	_noah_face = TextureRect.new()
 	_noah_face.anchor_top = 1.0
 	_noah_face.anchor_bottom = 1.0
@@ -474,6 +498,7 @@ func _setup_labels() -> void:
 	_edge_mark = Hud.edge_mark(0)
 	_edge_mark.visible = false
 	_noah_face.add_child(_edge_mark)
+	_journal_hint = _key_hint(_noah_face, "J", Vector2(90, 108))
 	# Кто виден Ною, но за краем кадра, — метка у края экрана (камера ближе, взгляд длиннее кадра).
 	_edge_people = EdgeMarks.new()
 	_edge_people.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -488,6 +513,7 @@ func _setup_labels() -> void:
 	_eye.offset_right = 176.0
 	_eye.offset_bottom = -50.0
 	layer.add_child(_eye)
+	_ctrl_hint = _key_hint(_eye, "Ctrl", Vector2(6, -24))
 	# «Повторить путь» сразу после возврата: подсказка, пока Ной ничего не сделал.
 	_replay_hint = _make_label(15)
 	_replay_hint.anchor_top = 1.0
@@ -542,6 +568,17 @@ func _update_thoughts(delta: float) -> void:
 			if WorldState.combat.is_empty() else 0)
 	if Thoughts.tick(delta):
 		_thought.text = "«%s»" % Thoughts.text() if Thoughts.text() != "" else ""
+
+
+func _key_hint(parent: Control, key: String, pos: Vector2) -> Label:
+	var hint: Label = _make_label(16)
+	hint.position = pos
+	hint.text = key
+	hint.visible = Settings.needs_hint(key)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
+	parent.add_child(hint)
+	return hint
 
 
 func _make_label(size: int) -> Label:
@@ -666,6 +703,10 @@ func _update_player_view() -> void:
 	var player: bool = not Hud.debug
 	_errand_label.visible = player
 	_sun.visible = player
+	_eye.visible = player and WorldState.combat.is_empty() and not _hud.is_modal()
+	_ctrl_hint.visible = Settings.needs_hint("Ctrl")
+	_journal_hint.visible = Settings.needs_hint("J")
+	_wait_hint.visible = Settings.needs_hint("Z") and Errands.can_wait()
 	_noah_face.visible = player and not Dialogues.is_open() and not Catches.offer_open()
 	# «Повторить путь»: подсказка — только пока можно (первая минута после возврата, Replay.can_start),
 	# и в отладке тоже, иначе она висит с прошлого кадра.
@@ -687,8 +728,7 @@ func _update_player_view() -> void:
 	var tex: Texture2D = Hud.portrait_texture("noah", str(Development.stage()["id"]))
 	_noah_face.texture = tex
 	_edge_mark.visible = Development.on_edge()
-	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
-	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
+	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
 
 
 ## «второй день, к вечеру» — время словами, без часов.
@@ -733,9 +773,35 @@ func _hud_text() -> String:
 
 # --- ввод -----------------------------------------------------------------
 
+## При переназначении забираем клавишу раньше кнопок интерфейса (пробел, Tab).
+func _input(event: InputEvent) -> void:
+	if _hud != null and _hud.pause_page.is_visible_in_tree() and _hud.pause_page.listening \
+			and event is InputEventKey and event.pressed and not event.echo:
+		_hud.pause_page.rebind(event.keycode)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Development.breakdown_running():
 		return  # срыв считается — ввода нет
+	if event is InputEventKey and event.keycode == KEY_ESCAPE:
+		if event.pressed and not event.echo:
+			if _hud.journal.visible:
+				_hud.toggle_journal()
+			else:
+				_hud.show_journal_page("Управление")
+		return
+	# Только экран управления перекрывает ввод полностью. В обычном журнале работает Ctrl.
+	if _hud.pause_page.is_visible_in_tree():
+		if event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_J:
+					_hud.show_journal_page("Память")
+					Settings.used("J")
+				KEY_F6, KEY_F8:
+					_toggle_setting(event.keycode)
+					_hud.pause_page.refresh()
+		return
 	_maybe_stop_replay(event)
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
@@ -776,6 +842,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_hud.press_button(i)
 			KEY_J:
 				_hud.toggle_journal()
+				if _hud.journal.visible:
+					Settings.used("J")
 			KEY_F3:
 				Hud.debug = not Hud.debug
 				_on_ticked()
@@ -793,6 +861,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_hud.next_button_page()
 			KEY_Z:
 				if not _hud.is_modal() and Errands.can_wait():
+					Settings.used("Z")
 					_submit("wait")
 			KEY_R:
 				# «Повторить путь»: последняя жизнь с этой точки (в демо — только она, ревью B10);
@@ -808,6 +877,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					if cell != Vector2i(-1, -1) and cell != WorldState.noah_cell():
 						_submit("cface:%d" % Rules.dir_towards(WorldState.noah_cell(), cell))
 			KEY_CTRL:
+				Settings.used("Ctrl")
 				_sneak_on = not _sneak_on
 				_submit("sneak:on" if _sneak_on else "sneak:off")
 			KEY_F9:
@@ -822,21 +892,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F7:
 				if Hud.debug:
 					Clock.speed = 5 if Clock.speed == 1 else 1
-			KEY_F6:
-				# Настройка «ходьба на WASD» (клик по клетке работает всегда).
-				Settings.load_once()
-				Settings.wasd = not Settings.wasd
-				Settings.save()
-				_show_toast("Ходьба на WASD: " + ("вкл" if Settings.wasd else "выкл"))
-			KEY_F8:
-				# Настройка «медленная стрелка» (мини-игра броска и хватки вдвое медленнее).
-				Settings.load_once()
-				Settings.slow_needle = not Settings.slow_needle
-				Settings.save()
-				_show_toast("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
+			KEY_F6, KEY_F8:
+				_toggle_setting(key.keycode)
 			KEY_F12:
 				if Hud.debug:
 					LoopManager.new_game_fresh_seed()
+
+
+func _toggle_setting(code: Key) -> void:
+	Settings.load_once()
+	if code == KEY_F6:
+		Settings.wasd = not Settings.wasd
+		_show_toast("Ходьба на WASD: " + ("вкл" if Settings.wasd else "выкл"))
+	else:
+		Settings.slow_needle = not Settings.slow_needle
+		_show_toast("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
+	Settings.save()
 
 
 ## Любое действие игрока во время повтора (клик, клавиша хода) — дальше он сам.
@@ -850,7 +921,7 @@ func _maybe_stop_replay(event: InputEvent) -> void:
 			Replay.stop("player")
 	elif event is InputEventKey:
 		var key: InputEventKey = event
-		if key.pressed and not key.echo and not [KEY_J, KEY_F3, KEY_F7, KEY_F8, KEY_R].has(key.keycode):
+		if key.pressed and not key.echo and not [KEY_J, KEY_ALT, KEY_F3, KEY_F7, KEY_F8, KEY_R].has(key.keycode):
 			Replay.stop("player")
 
 
@@ -891,10 +962,25 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 			if fa["cell"] == cell and bool(fa["near"]) and part == "body":
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
+		if not World.is_walkable(cell):
+			_show_toast("Туда не пройти")
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return
-	if part != "body" or not World.is_walkable(cell):
+	if part != "body":
 		return
+	if not World.is_walkable(cell):
+		_show_toast("Туда не пройти")
+		return
+	if run:
+		Settings.used("Shift")
+		if not Settings.needs_hint("Shift") and _toast.text == RUN_HINT:
+			_toast.text = ""
+		if Body.hungry():
+			_think("hunger", "Не могу бежать — пусто в животе")
+	elif not _run_hint_shown and Rules.dist(WorldState.noah_cell(), cell) > Actions.NEAR \
+			and Settings.needs_hint("Shift"):
+		_run_hint_shown = true
+		_show_toast(RUN_HINT)
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 
 
