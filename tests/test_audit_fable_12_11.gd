@@ -626,6 +626,20 @@ func test_t3_skipping_runs_the_same_world_without_showing_or_saving() -> void:
 	assert_eq(ticks[0], 1, "ожидание кончилось — снова показ")
 
 
+func test_t3_camp_saves_as_soon_as_wait_ends() -> void:
+	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	add_child_autofree(scene)
+	Clock.running = false
+	# Остался один шаг ожидания. Читаем файл сразу, до первого обычного шага мира.
+	var finish: int = WorldState.step + 1
+	WorldState.wait_until = finish
+	scene._skip_wait()
+	assert_false(World.skipping)
+	var saved: Dictionary = SaveFile.read(TestKit.SAVE_PATH).get("world", {})
+	assert_eq(int(saved.get("step", -1)), finish, "сохранён последний шаг ожидания")
+	assert_eq(int(saved.get("wait_until", 0)), -1, "после загрузки ожидание не возобновится")
+
+
 func test_t3_save_and_load_mid_life_then_go_on_the_same() -> void:
 	_walk_and_wait()
 	World.submit("sneak:on")
