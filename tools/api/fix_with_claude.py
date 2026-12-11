@@ -210,11 +210,12 @@ def log(text: str) -> None:
 
 
 def keep_awake() -> None:
-    """Windows: не давать компьютеру уснуть, пока скрипт работает (снимается само при выходе)."""
+    """Windows: не давать компьютеру уснуть и экрану погаснуть и заблокироваться, пока скрипт работает
+    (снимается само при выходе). Экран нужен, чтобы рабочий чат мог запустить следующий прогон."""
     if sys.platform == "win32":
         try:
             import ctypes  # noqa: PLC0415
-            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
         except Exception:  # noqa: BLE001
             pass
 
