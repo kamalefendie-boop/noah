@@ -235,13 +235,40 @@ func current_node() -> Dictionary:
 	return dialogues[d["id"]]["nodes"][d["node"]]
 
 
-## Ответы, доступные сейчас: [{id, text, type, risky, cruel, prev}].
+## Ответы для показа. impossible — собеседник спросит об источнике, heard — все реплики
+## следующего узла уже слышаны. Конец разговора и пустой узел этого не доказывают.
 func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for od: Dictionary in _visible_options():
 		out.append({"id": od["id"], "text": od["text"], "type": od["type"], "risky": od["risky"],
+				"impossible": _asks_how(od), "heard": _heard_node(_next_node(od)),
 				"cruel": bool(od.get("cruel", false)), "prev": str(od.get("prev", ""))})
 	return out
+
+
+func _asks_how(od: Dictionary) -> bool:
+	var fact: String = str(od.get("uses", ""))
+	return fact != "" and Knowledge.is_impossible(fact)
+
+
+func _next_node(od: Dictionary) -> String:
+	if str(od["type"]) == "fear":
+		var who: String = str(dialogues[WorldState.dialogue["id"]]["who"])
+		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
+			return str(od["angry"]) if str(od["angry"]) != "" else "end"
+	return str(od.get("next", "end"))
+
+
+func _heard_node(node: String) -> bool:
+	if node == "end":
+		return false
+	var did: String = str(WorldState.dialogue["id"])
+	var target: Dictionary = dialogues[did]["nodes"].get(node, {})
+	var lines: Array = target.get("lines", [])
+	for i: int in range(lines.size()):
+		if not Head.heard.has("%s:%s:%d" % [did, node, i]):
+			return false
+	return not lines.is_empty()
 
 
 ## Ответы узла, которые видны сейчас (сами записи узла), по порядку. «На грани» жестокий ответ с
@@ -337,7 +364,7 @@ func _say(oid: String) -> void:
 		_answer_how(oid, who)
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».
-	if str(chosen["uses"]) != "" and Knowledge.is_impossible(str(chosen["uses"])):
+	if _asks_how(chosen):
 		d["back"] = d["node"]
 		d["fact"] = chosen["uses"]
 		d["option"] = oid
@@ -348,17 +375,16 @@ func _say(oid: String) -> void:
 
 
 func _take(chosen: Dictionary) -> void:
+	var next: String = _next_node(chosen)
 	said.emit(str(WorldState.dialogue["id"]), str(chosen["id"]))
 	Rules.apply(chosen["do"])
 	var d: Dictionary = WorldState.dialogue
-	var next: String = str(chosen["next"])
 	if str(chosen.get("type", "")) == "fear":
 		# Страх: колдовство заметнее; сильный злится и идёт в свой узел.
 		WorldState.set_counter("witchcraft", WorldState.counter("witchcraft") + 1)
 		var who: String = str(dialogues[d["id"]]["who"])
 		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
 			WorldState.set_npc_state(who, "mood", "angry")
-			next = str(chosen.get("angry", "")) if str(chosen.get("angry", "")) != "" else "end"
 	if bool(chosen.get("cruel", false)):
 		_cruel(str(dialogues[d["id"]]["who"]), str(chosen["id"]))
 	if next == "end" or not is_open():
@@ -399,8 +425,8 @@ func _how_node() -> Dictionary:
 	for ls: Variant in src.get("lie_sources", []):
 		if str(ls) != who:
 			opts.append({"id": "how.lie." + str(ls), "text": "%s рассказал." % ArcData.npc_name(str(ls)),
-					"type": "lie", "if": [] as Array[Dictionary], "risky": true})
-	opts.append({"id": "how.silent", "text": "…(промолчать)", "type": "", "if": [] as Array[Dictionary], "risky": true})
+					"type": "lie", "if": [] as Array[Dictionary], "risky": _can_compare_stories(who, str(ls))})
+	opts.append({"id": "how.silent", "text": "…(промолчать)", "type": "", "if": [] as Array[Dictionary], "risky": false})
 	var last: Dictionary = Head.how_answers.get(who, {})
 	for i: int in range(opts.size()):
 		if (opts[i] as Dictionary)["id"] == str(last.get("answer", "")):
@@ -433,6 +459,7 @@ func _answer_how(oid: String, who: String) -> void:
 	if silent:
 		# Промолчал (или соврал так, что не поверили) — это и есть колдовство.
 		WorldState.witchcraft += 1
+		_how_thought("disbelieved")
 		_close()
 		return
 	WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
@@ -488,18 +515,29 @@ func _close() -> void:
 	closed.emit()
 
 
+func _how_thought(kind: String) -> void:
+	if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
+		World.noah_thought.emit(kind, Thoughts.how_text(kind))
+
+
+## Риск у ответа и проверка лжи зависят от одного и того же соседства.
+func _can_compare_stories(who: String, source: String) -> bool:
+	return Perception.present(who) and Perception.present(source) \
+			and Rules.dist(WorldState.person_cell(who), WorldState.person_cell(source)) <= Rules.NEAR_CELLS
+
+
 ## Ложь вскрывается, если собеседник и тот, на кого Ной сослался, побудут рядом.
 func on_step(_s: int) -> void:
 	for l: Variant in WorldState.lies:
 		var lie: Array = l
 		if int(lie[4]) < 0:
 			continue
-		if Perception.present(str(lie[0])) and Perception.present(str(lie[1])) \
-				and Rules.dist(WorldState.person_cell(str(lie[0])), WorldState.person_cell(str(lie[1]))) <= Rules.NEAR_CELLS:
+		if _can_compare_stories(str(lie[0]), str(lie[1])):
 			lie[4] = int(lie[4]) + 1
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
 				lie[4] = -1
 				WorldState.witchcraft += 1
+				_how_thought("lie_exposed")
 				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
 				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})
 				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not SnapshotBuilder.building \

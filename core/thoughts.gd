@@ -13,6 +13,7 @@ static var _order: Array[String] = []
 static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
+static var _how: Dictionary = {}
 static var _queue: Array[Dictionary] = []
 static var _seq: int = 0
 static var _left: float = 0.0
@@ -37,6 +38,7 @@ static func _ensure_loaded() -> void:
 	_kinds = d.get("kinds", {})
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
+	_how = d.get("how", {})
 
 
 ## Ошибки таблицы: группа вида не из order, нет мысли для границы места или обрыва слежки.
@@ -52,7 +54,16 @@ static func check_data() -> Array[String]:
 	for why: String in ["lost", "gone"]:
 		if str(_follow_lost.get(why, "")) == "":
 			errors.append("thoughts.json: нет follow_lost.%s" % why)
+	for kind: String in ["disbelieved", "lie_exposed"]:
+		if how_text(kind) == "":
+			errors.append("thoughts.json: нет how.%s" % kind)
 	return errors
+
+
+## Мысль о последствиях ответа в узле «Откуда знаешь?».
+static func how_text(kind: String) -> String:
+	_ensure_loaded()
+	return str(_how.get(kind, ""))
 
 
 ## Мысль при обрыве слежки (World._follow): why — lost (потерял из виду) или gone (выбыл).

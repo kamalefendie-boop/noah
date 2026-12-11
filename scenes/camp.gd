@@ -29,6 +29,7 @@ var _last_look: int = -1
 var _errand_label: Label
 var _sun: Label
 var _noah_face: TextureRect
+var _death_hint: Label
 var _subtitle: Label
 var _subtitle_left: float = 0.0
 ## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
@@ -206,6 +207,7 @@ func _process(delta: float) -> void:
 	SessionLog.screen = _hud.screen_name()
 	if _view != null:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
+		_death_hint.text = "" if _hud.is_modal() else _view.hovered_death()
 	if _view != null and _view.noah != null:
 		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
@@ -455,6 +457,14 @@ func _setup_labels() -> void:
 	_sun.offset_top = 6.0
 	_sun.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(_sun)
+	_death_hint = _make_label(17)
+	_death_hint.anchor_left = 0.15
+	_death_hint.anchor_right = 0.85
+	_death_hint.offset_top = 54.0
+	_death_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_death_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_death_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_death_hint)
 	_noah_face = TextureRect.new()
 	_noah_face.anchor_top = 1.0
 	_noah_face.anchor_bottom = 1.0
@@ -666,7 +676,7 @@ func _update_player_view() -> void:
 	var player: bool = not Hud.debug
 	_errand_label.visible = player
 	_sun.visible = player
-	_noah_face.visible = player and not Dialogues.is_open() and not Catches.offer_open()
+	_noah_face.visible = player and not Catches.offer_open()
 	# «Повторить путь»: подсказка — только пока можно (первая минута после возврата, Replay.can_start),
 	# и в отладке тоже, иначе она висит с прошлого кадра.
 	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
@@ -758,6 +768,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key: InputEventKey = event
 		if not key.pressed or key.echo:
+			return
+		if key.keycode == KEY_ESCAPE and _hud.journal.visible:
+			_hud.toggle_journal()
 			return
 		if _hud.is_game_over():
 			if key.keycode == KEY_ENTER:

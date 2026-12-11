@@ -60,6 +60,8 @@ var recordings: Dictionary = {}
 ## Навыки: код -> ступень (1–3). Открытых глаголов больше нет: всё доступно сразу (раздел 14;
 ## ревью избыточности B12 — открытие по жизням вырезано).
 var skills: Dictionary = {}
+## Навыки, которые Ной видел лицом в раздаче или взял вслепую.
+var seen_skills: Array[String] = []
 ## Раздача трёх карт после смерти (раздел 16, «Три карты»): [{skill, closed, blot}].
 ## Не пусто — выбор ещё не сделан; загрузка посреди выбора показывает те же карты.
 var skill_deal: Array[Dictionary] = []
@@ -69,6 +71,8 @@ var scars: Array[String] = []
 var lead_order: Dictionary = {}
 ## Обрывки подслушанных реплик: код реплики -> [номера услышанных частей].
 var fragments: Dictionary = {}
+## Какой обрывок уже слышал издали: код реплики -> [номер жизни, номер части].
+var fragment_lives: Dictionary = {}
 ## Записи журнала, которые память исказила при высоком стрессе: код факта -> true.
 var corrupted: Dictionary = {}
 ## В скольких разных жизнях Ной узнал факт: код -> [сколько жизней, номер последней (total_lives)].
@@ -144,10 +148,12 @@ func new_game(head_seed: int, first_point: String) -> void:
 	streak_count = 0
 	recordings = {}
 	skills = {}
+	seen_skills.clear()
 	skill_deal.clear()
 	scars.clear()
 	lead_order = {}
 	fragments = {}
+	fragment_lives = {}
 	corrupted = {}
 	fact_lives = {}
 	guess_marks = {}
@@ -179,6 +185,7 @@ func archive_arc(relief: int) -> void:
 	combat_turns = {}
 	lead_order = {}
 	fragments = {}
+	fragment_lives = {}
 	corrupted = {}
 	fact_lives = {}
 	guess_marks = {}
@@ -299,6 +306,12 @@ func skill_rank(skill: String) -> int:
 	return int(skills.get(skill, 0))
 
 
+func note_skill(skill: String) -> void:
+	if not seen_skills.has(skill):
+		seen_skills.append(skill)
+		dirty = true
+
+
 func to_dict() -> Dictionary:
 	var facts_out: Array = []
 	for f: String in facts:
@@ -334,10 +347,12 @@ func to_dict() -> Dictionary:
 		"streak_count": streak_count,
 		"recordings": recordings.duplicate(true),
 		"skills": skills.duplicate(true),
+		"seen_skills": _plain(seen_skills),
 		"skill_deal": deal_out,
 		"scars": _plain(scars),
 		"lead_order": lead_order.duplicate(true),
 		"fragments": fragments.duplicate(true),
+		"fragment_lives": fragment_lives.duplicate(true),
 		"corrupted": corrupted.duplicate(true),
 		"fact_lives": fact_lives.duplicate(true),
 		"guess_marks": guess_marks.duplicate(true),
@@ -436,10 +451,15 @@ func from_dict(d: Dictionary) -> void:
 	var src_sk: Dictionary = d.get("skills", {})
 	for key: Variant in src_sk:
 		skills[str(key)] = int(src_sk[key])
+	seen_skills.clear()
+	for skill: Variant in d.get("seen_skills", []):
+		note_skill(str(skill))
 	skill_deal.clear()
 	for c: Variant in d.get("skill_deal", []):
 		var card: Dictionary = c
 		skill_deal.append({"skill": str(card["skill"]), "closed": bool(card["closed"]), "blot": bool(card["blot"])})
+		if not bool(card["closed"]):
+			note_skill(str(card["skill"]))  # открытая раздача из старого сохранения
 	scars.clear()
 	for e: Variant in d.get("scars", []):
 		scars.append(str(e))
@@ -454,6 +474,11 @@ func from_dict(d: Dictionary) -> void:
 		for p: Variant in src_fr[key]:
 			parts.append(int(p))
 		fragments[str(key)] = parts
+	fragment_lives = {}
+	var src_lives: Dictionary = d.get("fragment_lives", {})
+	for key: Variant in src_lives:
+		var entry: Array = src_lives[key]
+		fragment_lives[str(key)] = [int(entry[0]), int(entry[1])]
 	corrupted = {}
 	var src_co: Dictionary = d.get("corrupted", {})
 	for key: Variant in src_co:
