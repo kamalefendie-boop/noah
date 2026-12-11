@@ -424,7 +424,7 @@ func test_k26_unknown_kind_is_a_data_error() -> void:
 func test_k23_unknown_event_key_is_an_error() -> void:
 	var data: Dictionary = ArcData.load_json("events.json")
 	(data["events"][0] as Dictionary)["thn"] = ["set:massacre"]
-	ArcData._cache["events.json"] = data
+	ArcData.overlay["events.json"] = data
 	var errors: Array[String] = []
 	Timeline.load_arc(errors)
 	assert_true(", ".join(errors).contains("thn"), str(errors))
@@ -492,7 +492,7 @@ func test_k36_repeatable_reactive_event_fires_on_each_rise() -> void:
 	var data: Dictionary = ArcData.load_json("events.json")
 	(data["events"] as Array).append({"id": "test_repeat", "when": ["flag:coins_planted"],
 			"then": ["count:camp_suspicion+1"], "once_per_loop": false})
-	ArcData._cache["events.json"] = data
+	ArcData.overlay["events.json"] = data
 	var errors: Array[String] = []
 	Timeline.load_arc(errors)
 	assert_eq(errors, [] as Array[String])

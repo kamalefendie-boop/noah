@@ -25,6 +25,7 @@ const SEARCH_TURN_STEPS: int = 16
 
 func load_arc(errors: Array[String]) -> void:
 	entries = {}
+	_windows = {}
 	spots = {}
 	toward = {}
 	codes = ArcData.npc_codes()
@@ -110,15 +111,43 @@ func on_step(s: int) -> void:
 		_toward_noah(code, s)
 
 
+## Записи, чьё окно времени [from, to) содержит шаг: человек -> [с какого шага, до какого, номера, список].
+## Набор меняется только на границах окон, поэтому между ними не перебирается весь распорядок
+## (аудит Fable 11 декабря 2026, пачка 2: распорядки — самая дорогая часть шага мира).
+var _windows: Dictionary = {}
+
+
+func _window(code: String, s: int, list: Array) -> PackedInt32Array:
+	var w: Variant = _windows.get(code)
+	if w != null and is_same((w as Array)[3], list) and int((w as Array)[4]) == list.size() \
+			and s >= int((w as Array)[0]) and s < int((w as Array)[1]):
+		return (w as Array)[2]
+	var lo: int = -(1 << 62)
+	var hi: int = 1 << 62
+	var idx: PackedInt32Array = PackedInt32Array()
+	for i: int in range(list.size()):
+		var e: Dictionary = list[i]
+		var f: int = int(e["from"])
+		var t: int = int(e["to"])
+		if s < f:
+			hi = mini(hi, f)
+		elif s >= t:
+			lo = maxi(lo, t)
+		else:
+			idx.append(i)
+			lo = maxi(lo, f)
+			hi = mini(hi, t)
+	_windows[code] = [lo, hi, idx, list, list.size()]
+	return idx
+
+
 ## Номер действующей записи распорядка или -1.
 func active_entry(code: String, s: int) -> int:
 	var best: int = -1
 	var best_key: int = -1
 	var list: Array = entries.get(code, [])
-	for i: int in range(list.size()):
+	for i: int in _window(code, s, list):
 		var e: Dictionary = list[i]
-		if s < int(e["from"]) or s >= int(e["to"]):
-			continue
 		var every: int = int(e.get("every", 0))
 		if every > 0 and (s - int(e["from"])) % every >= int(e.get("for", every)):
 			continue

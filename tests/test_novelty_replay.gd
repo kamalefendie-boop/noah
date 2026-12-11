@@ -170,15 +170,35 @@ func test_replay_runs_to_the_last_decision() -> void:
 	assert_eq(Recorder.commands.size(), 3, "поданное пишется в запись новой жизни")
 
 
-func test_all_lives_from_a_point_are_kept() -> void:
+func test_all_lives_from_a_point_are_kept_when_asked() -> void:
+	Replay.keep_all_lives = true
 	_record_life()
 	_record_life()
+	Replay.keep_all_lives = false
 	assert_eq(Head.records_for("rp1").size(), 2)
 	assert_eq(Replay.lives_here(), [1, 0] as Array[int], "последняя — первой")
 	assert_eq(int(Head.deaths[1]["rec"]), 1)
 	var d: Dictionary = Head.to_dict()
 	Head.from_dict(JSON.parse_string(JSON.stringify(d)))
 	assert_eq(Head.records_for("rp1").size(), 2, "переживает сохранение")
+
+
+## В демо выбора старой жизни нет (ревью избыточности B10): у точки — одна запись, последняя,
+## которую есть что повторить; сохранение не растёт с числом жизней (аудит Fable 11 декабря 2026, П2).
+func test_only_the_last_replayable_life_is_kept() -> void:
+	_record_life()
+	_record_life()
+	assert_eq(Head.records_for("rp1").size(), 1)
+	assert_eq(Replay.lives_here(), [0] as Array[int])
+	assert_eq(int(Head.deaths[0]["rec"]), -1, "запись первой жизни выброшена")
+	assert_eq(int(Head.deaths[1]["rec"]), 0)
+	# Жизнь без решений (только смерть) не вытесняет ту, что есть повторить.
+	TestKit.die("debug")
+	assert_eq(Head.current_point, "rp1")
+	assert_eq(Head.records_for("rp1").size(), 1)
+	assert_eq(int(Head.deaths[1]["rec"]), 0)
+	assert_eq(int(Head.deaths[2]["rec"]), -1)
+	assert_true(Replay.start(0), "R повторяет последнюю жизнь с решениями")
 
 
 func test_old_single_recording_format_loads() -> void:

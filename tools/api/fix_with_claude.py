@@ -301,6 +301,9 @@ def main() -> int:
     for n, (title, body) in enumerate(packs, 1):
         if n not in want or stopped:
             continue
+        if "(сделана)" in title:
+            report.append("## %s\n\nПропущена: уже сделана.\n" % title)
+            continue
         if spent >= args.budget:
             report.append("## %s\n\nНе начата: бюджет исчерпан.\n" % title)
             continue

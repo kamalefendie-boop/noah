@@ -372,10 +372,47 @@ func _grant_scars() -> void:
 
 # --- срыв и конец игры ----------------------------------------------------
 
+## Считать срыв порциями по кадрам (включает camp.gd; аудит Fable 11 декабря 2026, П1): расчёт —
+## тысячи шагов мира, одним куском окно висело секунды. Смерть записывается и сохраняется сразу,
+## с отметкой Head.breakdown_pending; срыв досчитывается в следующих кадрах (breakdown_tick) под
+## затемнением и применяется к голове тем же кодом, что и сразу. В тестах и без графики — сразу.
+var async_breakdown: bool = false
+var _job: Dictionary = {}
+
+
+## Срыв наступил и ещё считается: мир на это время не шагает, ввод не принимается.
+func breakdown_running() -> bool:
+	return Head.breakdown_pending
+
+
 ## Первый предел: «Ной сидит». Мир от первой точки считается без показа до смерти;
 ## игрок видит моменты из breakdown.json. Смерть не даёт ни очка, ни стресса.
 func _breakdown() -> void:
-	var result: Dictionary = simulate_breakdown()
+	if async_breakdown:
+		Head.breakdown_pending = true
+		Head.dirty = true
+		return
+	_apply_breakdown(simulate_breakdown())
+
+
+## Досчитать отложенный срыв, тратя не больше budget_ms за вызов. Кончил — применяет к голове,
+## шлёт breakdown_ready и вернёт true. Пока считается, глобальный мир — мир расчёта: никто, кроме
+## этого вызова, не должен его трогать (camp.gd ничего не делает, пока breakdown_running()).
+func breakdown_tick(budget_ms: int) -> bool:
+	if not Head.breakdown_pending:
+		return true
+	if _job.is_empty():
+		_job = _sim_begin()
+	if not _sim_advance(_job, budget_ms):
+		return false
+	var result: Dictionary = _sim_end(_job)
+	_job = {}
+	_apply_breakdown(result)
+	return true
+
+
+func _apply_breakdown(result: Dictionary) -> void:
+	Head.breakdown_pending = false
 	pending_moments = result["moments"]
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
@@ -390,50 +427,78 @@ func _breakdown() -> void:
 
 
 ## Посчитать «Ной сидит» и вернуть всё как было. Детерминировано: зависит только от данных
-## и снимка первой точки.
+## и снимка первой точки. Сразу целиком; по кадрам — те же _sim_begin / _sim_advance / _sim_end.
 func simulate_breakdown() -> Dictionary:
-	var saved_world: Dictionary = WorldState.snapshot()
-	var saved_head: Dictionary = Head.to_dict()
-	var saved_rec: Dictionary = Recorder.to_dict()
-	var saved_booted: bool = LoopManager.booted
-	var saved_queue: Array[String] = World.queue.duplicate()
+	var job: Dictionary = _sim_begin()
+	_sim_advance(job, -1)
+	return _sim_end(job)
+
+
+func _sim_begin() -> Dictionary:
+	var job: Dictionary = {
+		"world": WorldState.snapshot(), "head": Head.to_dict(), "rec": Recorder.to_dict(),
+		"booted": LoopManager.booted, "queue": World.queue.duplicate(),
+	}
 	LoopManager.booted = false
 	simulating = true
 	World.clear_queue()
 	var first: String = ArcData.first_point_id()
 	WorldState.restore(Snapshots.for_point(first))
 	WorldState.errand = {"id": "", "status": "abandoned", "away": 0, "stay": 0}  # поручения отключены
-	var moments: Array = []
 	var marks: Array = []
 	for m: Variant in ArcData.breakdown_data().get("moments", []):
 		marks.append([Clock.parse_time(str((m as Dictionary)["at"])), str((m as Dictionary).get("text", ""))])
-	var life: int = Head.life
-	var limit_step: int = WorldState.step + 4 * Clock.STEPS_PER_DAY
-	var death: Dictionary = {"cause": "breakdown", "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
-	var stuck: int = 0
-	while WorldState.step < limit_step and WorldState.arc_outcome == "":
-		for mk: Variant in marks:
+	job["marks"] = marks
+	job["moments"] = []
+	job["life"] = Head.life
+	job["limit"] = WorldState.step + 4 * Clock.STEPS_PER_DAY
+	job["death"] = {"cause": "breakdown", "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
+	job["stuck"] = 0
+	job["done"] = false
+	return job
+
+
+## Шагать мир расчёта, пока не кончится (смерть, конец арки, четыре дня) или не выйдет budget_ms
+## (-1 — без предела). Порядок шагов не зависит от того, на сколько вызовов он разбит.
+func _sim_advance(job: Dictionary, budget_ms: int) -> bool:
+	var t0: int = Time.get_ticks_msec()
+	var life: int = int(job["life"])
+	while not bool(job["done"]):
+		if WorldState.step >= int(job["limit"]) or WorldState.arc_outcome != "":
+			job["done"] = true
+			break
+		for mk: Variant in job["marks"]:
 			if int((mk as Array)[0]) == WorldState.step:
-				moments.append({"at": int((mk as Array)[0]), "text": str((mk as Array)[1]), "snapshot": WorldState.snapshot()})
+				(job["moments"] as Array).append({"at": int((mk as Array)[0]), "text": str((mk as Array)[1]),
+						"snapshot": WorldState.snapshot()})
 		WorldState.errand = {"id": str(Errands.at_step(WorldState.step).get("id", "")), "status": "abandoned", "away": 0, "stay": 0}
 		var before: int = WorldState.step
 		World.step()
 		if WorldState.step == before and not Combat.waits_for_noah() and Head.life == life:
-			stuck += 1
-			if stuck > 1000:
+			job["stuck"] = int(job["stuck"]) + 1
+			if int(job["stuck"]) > 1000:
 				push_error("Срыв: время встало на шаге %d — расчёт прерван" % WorldState.step)
+				job["done"] = true
 				break
 		if Head.life != life:
 			var last: Dictionary = Head.deaths[Head.deaths.size() - 1]
-			death = {"cause": str(last["cause"]), "step": int(last["step"]), "x": int(last["x"]), "y": int(last["y"])}
+			job["death"] = {"cause": str(last["cause"]), "step": int(last["step"]), "x": int(last["x"]), "y": int(last["y"])}
+			job["done"] = true
 			break
-	WorldState.restore(saved_world)
-	Head.from_dict(saved_head)
-	Recorder.from_dict(saved_rec)
-	World.queue = saved_queue
-	LoopManager.booted = saved_booted
+		if budget_ms >= 0 and Time.get_ticks_msec() - t0 >= budget_ms:
+			break
+	return bool(job["done"])
+
+
+func _sim_end(job: Dictionary) -> Dictionary:
+	WorldState.restore(job["world"])
+	Head.from_dict(job["head"])
+	Recorder.from_dict(job["rec"])
+	World.queue = job["queue"]
+	LoopManager.booted = bool(job["booted"])
 	simulating = false
-	death["moments"] = moments
+	var death: Dictionary = job["death"]
+	death["moments"] = job["moments"]
 	return death
 
 

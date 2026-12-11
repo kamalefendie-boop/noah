@@ -52,6 +52,7 @@ func _ready() -> void:
 	_hud.notice.connect(_show_toast)
 	_hud.replay_life.connect(_start_replay)
 	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
+	Development.async_breakdown = true  # срыв считается по кадрам под затемнением (П1)
 	LoopManager.boot()
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
@@ -184,7 +185,22 @@ const REPLAY_STOPPED: Dictionary = {
 }
 
 
+## Сколько миллисекунд кадра отдавать расчёту срыва «Ной сидит» (экран затемнён).
+const BREAKDOWN_MS: int = 50
+
+
 func _process(delta: float) -> void:
+	# Срыв считается: глобальный мир сейчас — мир расчёта, его нельзя ни шагать, ни показывать,
+	# ни трогать вводом. Досчитал — сохранение, вид заново, дальше показ моментов (Hud.play_breakdown).
+	if Development.breakdown_running():
+		_hud.show_breakdown_wait()
+		Clock.paused = true
+		if Development.breakdown_tick(BREAKDOWN_MS):
+			if LoopManager.booted:
+				LoopManager.save()
+			_rebuild_view()
+			_on_ticked()
+		return
 	_hud.playing = _playing()
 	SessionLog.screen = _hud.screen_name()
 	if _view != null:
@@ -577,7 +593,9 @@ func _on_world_restored(info: Dictionary) -> void:
 
 
 func _on_ticked() -> void:
-	_fingerprint = WorldState.fingerprint().substr(0, 8)
+	# Отпечаток мира — только в отладке (F3): sha256 всего мира на каждый шаг (аудит Fable 11 декабря 2026, П5).
+	if Hud.debug:
+		_fingerprint = WorldState.fingerprint().substr(0, 8)
 	if _view != null:
 		_view.refresh()
 	_hud.refresh()
@@ -689,6 +707,8 @@ func _hud_text() -> String:
 # --- ввод -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Development.breakdown_running():
+		return  # срыв считается — ввода нет
 	_maybe_stop_replay(event)
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event

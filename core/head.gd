@@ -77,6 +77,9 @@ var chains: Array = []
 var how_answers: Dictionary = {}
 ## Первый предел стресса пройден (срыв был).
 var cracked: bool = false
+## Срыв наступил, но ещё не посчитан: игра считает «Ной сидит» порциями по кадрам (Development, П1);
+## сохранение с этой отметкой после загрузки досчитывает его заново.
+var breakdown_pending: bool = false
 ## Память боя по бойцам: код боя -> {боец -> {план -> сколько раз Ной видел, как он его выполнял}}.
 var combat_memory: Dictionary = {}
 ## «Увидел — знаю»: вид оружия (reach / heavy / light) -> сколько раз Ной видел его реакцию.
@@ -143,6 +146,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chains = []
 	how_answers = {}
 	cracked = false
+	breakdown_pending = false
 	combat_memory = {}
 	reactions_seen = {}
 	heard = {}
@@ -230,6 +234,27 @@ func fact_life_count(id: String) -> int:
 	return int((fact_lives.get(id, [0, -1]) as Array)[0])
 
 
+## Оставить у точки одну запись — последнюю, которую есть что повторить (Replay.keep_all_lives —
+## все). Номера записей в смертях (rec) правятся: оставшаяся — 0, выброшенные — -1. Вернёт номер
+## последней добавленной записи после чистки (-1 — её не оставили).
+func prune_recordings(point: String) -> int:
+	var recs: Array = recordings.get(point, [])
+	if recs.is_empty():
+		return -1
+	if Replay.keep_all_lives:
+		return recs.size() - 1
+	var keep: int = -1
+	for i: int in range(recs.size() - 1, -1, -1):
+		if Replay.replayable(recs[i]):
+			keep = i
+			break
+	for d: Dictionary in deaths:
+		if str(d.get("from", "")) == point and str(d.get("arc", arc)) == arc and int(d.get("rec", -1)) >= 0:
+			d["rec"] = 0 if int(d["rec"]) == keep else -1
+	recordings[point] = [recs[keep]] if keep >= 0 else []
+	return 0 if keep == recs.size() - 1 else -1
+
+
 ## Записи жизней с этой точки.
 func records_for(point: String) -> Array:
 	return recordings.get(point, [])
@@ -290,6 +315,7 @@ func to_dict() -> Dictionary:
 		"chains": chains.duplicate(true),
 		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
+		"breakdown_pending": breakdown_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
 		"heard": heard.duplicate(true),
@@ -417,6 +443,7 @@ func from_dict(d: Dictionary) -> void:
 		var ha: Dictionary = src_ha[key]
 		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
+	breakdown_pending = bool(d.get("breakdown_pending", false))
 	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
 	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))
 	heard = {}

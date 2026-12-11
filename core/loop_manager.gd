@@ -104,6 +104,7 @@ func resolve_death() -> void:
 		Head.recordings[from_point] = []
 	var recs: Array = Head.recordings[from_point]
 	recs.append(Recorder.to_dict())
+	var rec_index: int = recs.size() - 1
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
 	# Очко — за новую причину, если с прошлой смерти в голове прибавился факт.
@@ -144,8 +145,10 @@ func resolve_death() -> void:
 		"fresh": fresh,
 		"stale": stale,
 		"further": Head.further > Head.further_at_life_start,
-		"rec": recs.size() - 1,
+		"rec": rec_index,
 	})
+	rec_index = Head.prune_recordings(from_point)
+	(Head.deaths[Head.deaths.size() - 1] as Dictionary)["rec"] = rec_index
 	Head.current_point = to_point
 	Head.facts_at_life_start = Head.facts.size()
 	Head.news_at_life_start = Head.news
@@ -268,6 +271,8 @@ func close_strip() -> void:
 func save() -> void:
 	if game_over:
 		return  # второй предел: сохранения больше нет, закрытием окна его не вернуть
+	if Development.simulating:
+		return  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
 	SaveFile.write(save_path, save_data())
 	Head.dirty = false
 	save_requested = false
@@ -293,6 +298,10 @@ func load_save_data(data: Dictionary) -> bool:
 	if ArcData.point(Head.current_point).is_empty():
 		return false
 	world_restored.emit({"reason": "load", "point": Head.current_point})
+	# Закрыли игру, пока считался срыв: без графики досчитать сразу (игра досчитает по кадрам сама).
+	if Head.breakdown_pending and not Development.async_breakdown:
+		Development.breakdown_tick(-1)
+		save_requested = true
 	# Игру закрыли на открытой полосе: результат — «мимо», как честный промах (пишется в запись).
 	var miss: String = str(data.get("strip_miss", ""))
 	if miss != "" and (miss.begins_with("action:") or Combat.waits_for_noah()):

@@ -267,6 +267,12 @@ func zone_access(zone: String) -> String:
 	return str(zd["access"])
 
 
+## Доступ клетки Ноя, посчитанный один раз за проход по людям в on_step (аудит Fable 11 декабря 2026,
+## П4): сбрасывается в начале прохода и после всего, что меняет мир (поимка, погоня, «пошёл проверить»).
+var _loop_access: Dictionary = {}
+var _in_loop: bool = false
+
+
 ## Самый строгий доступ в клетке Ноя с учётом пропуска поручения: {zone, access}.
 func noah_access() -> Dictionary:
 	var cell: Vector2i = WorldState.noah_cell()
@@ -299,13 +305,17 @@ func on_step(s: int) -> void:
 	_footsteps(s)
 	_react_to_noises(s)
 	_noises.clear()
+	_loop_access = {}
+	_in_loop = true
 	for code: String in ArcData.npc_codes():
 		var n: Dictionary = WorldState.npcs[code]
 		if int(n["alert_until"]) > 0 and s >= int(n["alert_until"]):
 			n["alert_until"] = 0
 			(n["states"] as Dictionary)["alert"] = 0
+			_loop_access = {}
 		if WorldState.combat.is_empty():
 			_watch_noah(code, s)
+	_in_loop = false
 	if s % Clock.STEPS_PER_MINUTE == 0:
 		_murders(s)
 
@@ -378,9 +388,12 @@ func _watch_noah(code: String, s: int) -> void:
 		return
 	if int(n["chase"]) > 0:
 		_chase(code, s)
+		_loop_access = {}
 		return
 	var v: Dictionary = _violation(code) if _active(code) else {}
 	if v.is_empty() or not can_see(code, "noah"):
+		if int(n["notice"]) > 0:
+			_loop_access = {}  # может пойти проверить — насторожен (условия доступа могут читать alert)
 		_lose_sight(code, s)
 		return
 	n["seen"] = [WorldState.noah_x, WorldState.noah_y]
@@ -393,6 +406,7 @@ func _watch_noah(code: String, s: int) -> void:
 		return
 	n["notice"] = 0
 	n["seen"] = []
+	_loop_access = {}  # поимка или «заметил» меняют мир — доступ дальше считается заново
 	if str(v["kind"]) == "observe":
 		observe(code, str(v["what"]), s)
 	elif Head.skill_rank("stealth") >= 2 and _unclear_sight(code):
@@ -408,7 +422,9 @@ func _watch_noah(code: String, s: int) -> void:
 func _violation(code: String) -> Dictionary:
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
 		return {"what": "action:" + WorldState.busy_action, "kind": "catch", "forbidden": false}
-	var acc: Dictionary = noah_access()
+	if _loop_access.is_empty() or not _in_loop:
+		_loop_access = noah_access()
+	var acc: Dictionary = _loop_access
 	var standing: bool = WorldState.path.is_empty()
 	var what: String = "zone:" + str(acc["zone"])
 	if acc["access"] != "allowed" and Catches.catches_in(code, str(acc["zone"]), str(acc["access"])) \

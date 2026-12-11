@@ -253,7 +253,7 @@ func _panel(from: Vector2, to: Vector2) -> PanelContainer:
 ## Нужна ли пауза часов (журнал, мини-игра, выбор навыка, показ срыва).
 func wants_pause() -> bool:
 	return journal.visible or minigame.visible or skill_panel.visible or overlay.visible \
-			or arc_end_panel.visible
+			or arc_end_panel.visible or Development.breakdown_running()
 
 
 ## Где сейчас игрок — для лога сессии (SessionLog.screen).
@@ -284,7 +284,12 @@ func is_modal() -> bool:
 # --- обновление -----------------------------------------------------------
 
 func refresh() -> void:
-	_refresh_buttons()
+	# Кнопки на месте — не на каждый шаг мира: только когда сменилось то, от чего они зависят (клетка,
+	# дело, вещи, окна, ход боя, жизнь), и раз в игровую минуту (аудит Fable 11 декабря 2026, П5).
+	var key: String = _buttons_key_now()
+	if key != _buttons_key:
+		_buttons_key = key
+		_refresh_buttons()
 	_refresh_inventory()
 	_refresh_dialogue()
 	_refresh_combat()
@@ -292,6 +297,17 @@ func refresh() -> void:
 	_refresh_skills()
 	if journal.visible:
 		_refresh_journal()
+
+
+var _buttons_key: String = ""
+
+
+func _buttons_key_now() -> String:
+	return "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
+			WorldState.busy_action, str(WorldState.items), WorldState.sneak, Dialogues.is_open(),
+			Catches.offer_open(), WorldState.combat.is_empty(), Combat.is_noah_turn(),
+			WorldState.step / Clock.STEPS_PER_MINUTE, button_page, Head.total_lives, Head.facts.size(),
+			WorldState.path.size()]
 
 
 func _refresh_buttons() -> void:
@@ -1245,6 +1261,16 @@ func _flip_next(deal: String) -> void:
 		_cards_shown += 1
 		_refresh_skills()
 		_flip_next(deal))
+
+
+## Срыв ещё считается (Development.breakdown_tick): затемнение без текста, моменты — потом.
+func show_breakdown_wait() -> void:
+	if overlay.visible and _moment_i < 0 and overlay_text.text == "…":
+		return
+	_moments = []
+	_moment_i = -1
+	overlay_text.text = "…"
+	overlay.visible = true
 
 
 func play_breakdown(moments: Array) -> void:

@@ -1284,10 +1284,11 @@ func _occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 
 
 ## Путь по клеткам с занятыми клетками бойцов. Без первой клетки (где стоит).
-func _path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true) -> Array[Vector2i]:
+## occ_in — занятые клетки, если уже посчитаны (_occupied того же бойца; копируется).
+func _path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true, occ_in: Variant = null) -> Array[Vector2i]:
 	var occ: Array[Vector2i] = []
 	if solid_units:
-		occ = _occupied(c, who)
+		occ = (occ_in as Array[Vector2i]).duplicate() if occ_in != null else _occupied(c, who)
 	var from: Vector2i = _pos(c, who)
 	occ.erase(to)
 	for cell: Vector2i in occ:
@@ -1314,7 +1315,7 @@ func _reachable(c: Dictionary, uid: String) -> Dictionary:
 			var cell: Vector2i = me + Vector2i(dx, dy)
 			if cell == me or occ.has(cell) or not World.is_walkable(cell):
 				continue
-			var p: Array[Vector2i] = _path(c, uid, cell)
+			var p: Array[Vector2i] = _path(c, uid, cell, true, occ)
 			if not p.is_empty() and p.size() <= moves:
 				out[cell] = p.size()
 	return out
@@ -2286,12 +2287,15 @@ func _threat_cells(c: Dictionary, uid: String) -> Dictionary:
 
 ## Путь к клетке в обход клеток под ударом: они не закрыты, а дороги, поэтому мимо них
 ## можно пройти по диагонали, а сквозь — только если обхода нет.
-func _route(c: Dictionary, uid: String, to: Vector2i) -> Array[Vector2i]:
+## threats и occ — клетки под ударом и занятые клетки, если уже посчитаны для этого бойца (поиск места
+## перебирает десятки клеток при том же положении всех; аудит Fable 11 декабря 2026, П7).
+func _route(c: Dictionary, uid: String, to: Vector2i, threats: Variant = null, occ: Variant = null) -> Array[Vector2i]:
 	var me: Vector2i = _pos(c, uid)
 	if to == me:
 		return []
 	var marked: Array[Vector2i] = []
-	for cell: Variant in _threat_cells(c, uid):
+	var tc: Dictionary = threats if threats != null else _threat_cells(c, uid)
+	for cell: Variant in tc:
 		var v: Vector2i = cell
 		if v != to and v != me and World.grid.is_in_boundsv(v):
 			World.grid.set_point_weight_scale(v, 100.0)
@@ -2301,7 +2305,7 @@ func _route(c: Dictionary, uid: String, to: Vector2i) -> Array[Vector2i]:
 		if v != to and not marked.has(v) and World.grid.is_in_boundsv(v):
 			World.grid.set_point_weight_scale(v, 50.0)
 			marked.append(v)
-	var p: Array[Vector2i] = _path(c, uid, to)
+	var p: Array[Vector2i] = _path(c, uid, to, true, occ)
 	for v: Vector2i in marked:
 		World.grid.set_point_weight_scale(v, 1.0)
 	return p
@@ -2545,13 +2549,14 @@ func _abduct(c: Dictionary, uid: String, target: String) -> void:
 func _next_to(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var moves: int = int(c["units"][uid]["moves"])
 	var occ: Array[Vector2i] = _occupied(c, uid)
+	var tc: Dictionary = _threat_cells(c, uid)
 	var best: Vector2i = Vector2i(-1, -1)
 	var best_score: int = 1 << 20
 	for d: Vector2i in WorldState.DIRS:
 		var cell: Vector2i = _pos(c, target) + d
 		if occ.has(cell) or not World.is_walkable(cell):
 			continue
-		var route: Array[Vector2i] = _route(c, uid, cell)
+		var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 		if cell != _pos(c, uid) and (route.is_empty() or route.size() > moves):
 			continue
 		var risk: int = _route_risk(c, uid, route)
@@ -2808,13 +2813,15 @@ func _shot_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var reach: Dictionary = _reachable(c, uid)
 	var cells: Array = reach.keys()
 	cells.sort()
+	var tc: Dictionary = _threat_cells(c, uid)
+	var occ: Array[Vector2i] = _occupied(c, uid)
 	var best: Vector2i = Vector2i(-1, -1)
 	var best_score: int = 1 << 20
 	for cv: Variant in cells:
 		var cell: Vector2i = cv
 		if not _can_shoot_from(c, uid, cell, target):
 			continue
-		var route: Array[Vector2i] = _route(c, uid, cell)
+		var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 		if cell != _pos(c, uid) and (route.is_empty() or route.size() > int(c["units"][uid]["moves"])):
 			continue
 		var risk: int = _route_risk(c, uid, route)
@@ -2867,6 +2874,7 @@ func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var moves: int = int(c["units"][uid]["moves"])
 	var occ: Array[Vector2i] = _occupied(c, uid)
 	var threats: Array[String] = _free_threats(c, uid, target)
+	var tc: Dictionary = _threat_cells(c, uid)
 	var best: Array[Vector2i] = []
 	var best_score: int = 1 << 20
 	for dy: int in range(-moves, moves + 1):
@@ -2876,7 +2884,7 @@ func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 				continue
 			if not _in_reach(c, uid, cell, target):
 				continue
-			var route: Array[Vector2i] = _route(c, uid, cell)
+			var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 			if cell != me and (route.is_empty() or route.size() > moves):
 				continue
 			var risk: int = _route_risk(c, uid, route)
@@ -2939,6 +2947,7 @@ func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> bool:
 	var me: Vector2i = _pos(c, uid)
 	var moves: int = int(c["units"][uid]["moves"])
 	var occ: Array[Vector2i] = _occupied(c, uid)
+	var tc: Dictionary = _threat_cells(c, uid)
 	var best: Array = []
 	var best_score: int = 1 << 20
 	for dy: int in range(-moves, moves + 1):
@@ -2946,7 +2955,7 @@ func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> bool:
 			var cell: Vector2i = me + Vector2i(dx, dy)
 			if cell != me and (occ.has(cell) or not World.is_walkable(cell)):
 				continue
-			var route: Array[Vector2i] = _route(c, uid, cell)
+			var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 			if cell != me and (route.is_empty() or route.size() > moves):
 				continue
 			var risk: int = _route_risk(c, uid, route)

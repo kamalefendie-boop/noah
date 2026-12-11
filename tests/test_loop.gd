@@ -44,7 +44,8 @@ func test_loop_does_not_leak() -> void:
 	(expected["deaths"] as Array).append({
 		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
-		"heavy": false, "fresh": false, "stale": false, "rec": 0, "further": false,
+		"heavy": false, "fresh": false, "stale": false, "rec": 0 if Replay.replayable(expected_record) else -1,
+		"further": false,
 	})
 	expected["stress"] = 1
 	expected["top_stage"] = 0  # смерть запомнила достигнутую стадию (ревью избыточности B6)
@@ -55,7 +56,9 @@ func test_loop_does_not_leak() -> void:
 	expected["streak_point"] = from_point
 	expected["streak_count"] = 1
 	expected["facts_at_life_start"] = 0
-	(expected["recordings"] as Dictionary)[from_point] = [expected_record]  # все жизни с точки
+	# У точки — последняя жизнь, которую есть что повторить (одно решение до смерти — нечего: повтор
+	# встал бы на нём же; аудит Fable 11 декабря 2026, П2).
+	(expected["recordings"] as Dictionary)[from_point] = [expected_record] if Replay.replayable(expected_record) else []
 	expected["scars"] = Head.to_dict()["scars"]
 	# Раздача карт тянет тот же поток головы после выбора точки: повторяем её на копии.
 	var actual: Dictionary = Head.to_dict()

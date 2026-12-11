@@ -135,13 +135,32 @@ static func load_json(rel_path: String) -> Variant:
 
 static func clear_cache() -> void:
 	_cache.clear()
+	_frozen.clear()
+
+
+## Разобранные файлы для чтения (без служебных ключей): rel_path -> данные только для чтения.
+## Горячие функции (npcs(), zones(), items()… — зовутся каждый шаг мира) отдают их без копии:
+## аудит Fable 11 декабря 2026, П3 — глубокая копия на каждый вызов стоила ~50 мкс. Менять нельзя —
+## Godot выдаст ошибку «read-only»; нужна своя копия — .duplicate(true).
+static var _frozen: Dictionary = {}
+
+
+## Сделать данные только для чтения на всю глубину.
+static func _freeze(v: Variant) -> void:
+	if v is Dictionary:
+		for k: Variant in (v as Dictionary):
+			_freeze((v as Dictionary)[k])
+		(v as Dictionary).make_read_only()
+	elif v is Array:
+		for x: Variant in (v as Array):
+			_freeze(x)
+		(v as Array).make_read_only()
 
 
 # --- причины смерти -------------------------------------------------------
 
 static func death_causes() -> Dictionary:
-	var d: Dictionary = load_json("deaths.json")
-	return d.get("causes", {})
+	return _clean("deaths.json").get("causes", {})
 
 
 ## Кто убил Ноя этой смертью (поле killer в deaths.json) — для смертельной обиды.
@@ -271,14 +290,21 @@ static func blocked_cells() -> Array[Vector2i]:
 
 # --- живой лагерь ---------------------------------------------------------
 
-## Словарь из файла без служебных ключей (начинаются с «_»).
+## Словарь из файла без служебных ключей (начинаются с «_»). Только для чтения, из кэша (см. _frozen);
+## подмена файла в тестах (overlay) читается каждый раз заново.
 static func _clean(rel_path: String) -> Dictionary:
+	if _frozen.has(rel_path) and not overlay.has(rel_path):
+		return _frozen[rel_path]
 	var d: Variant = load_json(rel_path)
 	var out: Dictionary = {}
 	if d is Dictionary:
 		for key: Variant in (d as Dictionary):
 			if not str(key).begins_with("_"):
 				out[str(key)] = (d as Dictionary)[key]
+	if overlay.has(rel_path):
+		return out
+	_freeze(out)
+	_frozen[rel_path] = out
 	return out
 
 
@@ -286,12 +312,16 @@ static func npcs() -> Dictionary:
 	return _clean("npcs.json")
 
 
-## Коды людей в фиксированном порядке (по коду).
+## Коды людей в фиксированном порядке (по коду). Копия — её можно менять.
 static func npc_codes() -> Array[String]:
+	if _frozen.has("__npc_codes") and not overlay.has("npcs.json"):
+		return (_frozen["__npc_codes"] as Array[String]).duplicate()
 	var out: Array[String] = []
 	for key: Variant in npcs():
 		out.append(str(key))
 	out.sort()
+	if not overlay.has("npcs.json"):
+		_frozen["__npc_codes"] = out.duplicate()
 	return out
 
 

@@ -90,6 +90,7 @@ static func load_arc(errors: Array[String]) -> void:
 		if il is Dictionary:
 			_item_lights[str(it)] = [int((il as Dictionary).get("bright", 0)), int((il as Dictionary).get("dim", 0))]
 	_cache_key = ""
+	_dyn_ready = false
 
 
 # --- свет -----------------------------------------------------------------
@@ -144,13 +145,36 @@ static func _from_source(src: Vector2i, radii: Array, cell: Vector2i) -> int:
 	return DIM
 
 
+## Источники и зоны, у которых свет зависит от условия (if, lit_if): только они входят в ключ кэша —
+## остальные горят всегда или никогда (аудит Fable 11 декабря 2026, П6: ключ из всех зон собирался
+## на каждый вызов). Собираются при первом вызове после загрузки арки.
+static var _dyn_ready: bool = false
+static var _dyn_lights: Array[int] = []
+static var _dyn_zones: Array[String] = []
+
+
+static func _light_key() -> String:
+	if not _dyn_ready:
+		_dyn_lights = []
+		_dyn_zones = []
+		for i: int in range(lights.size()):
+			if not (lights[i]["if"] as Array).is_empty():
+				_dyn_lights.append(i)
+		for z: Variant in Perception.zone_access_data:
+			if bool((Perception.zone_access_data[z] as Dictionary)["has_lit_if"]):
+				_dyn_zones.append(str(z))
+		_dyn_ready = true
+	var key: String = "k"
+	for i: int in _dyn_lights:
+		key += "1" if Rules.check(lights[i]["if"]) else "0"
+	for z: String in _dyn_zones:
+		key += "1" if Perception.zone_lit(z) else "0"
+	return key
+
+
 ## Ночной свет от неподвижных источников и освещённых зон — кэш по тому, какие горят.
 static func _static_level(cell: Vector2i) -> int:
-	var key: String = ""
-	for l: Dictionary in lights:
-		key += "1" if Rules.check(l["if"]) else "0"
-	for z: Variant in Perception.zone_access_data:
-		key += "1" if Perception.zone_lit(str(z)) else "0"
+	var key: String = _light_key()
 	if key != _cache_key or _cache.is_empty():
 		_rebuild_cache(key)
 	if cell.x < 0 or cell.y < 0 or cell.x >= _w or cell.y >= _h:
@@ -169,6 +193,9 @@ static func _rebuild_cache(key: String) -> void:
 	for z: Variant in Perception.zone_access_data:
 		if Perception.zone_lit(str(z)):
 			lit_zones.append(str(z))
+	var on: Array[bool] = []
+	for l: Dictionary in lights:
+		on.append(Rules.check(l["if"]))
 	for y: int in range(_h):
 		for x: int in range(_w):
 			var cell: Vector2i = Vector2i(x, y)
@@ -179,7 +206,7 @@ static func _rebuild_cache(key: String) -> void:
 			for i: int in range(lights.size()):
 				if level >= BRIGHT:
 					break
-				if key[i] == "1":
+				if on[i]:
 					var l: Dictionary = lights[i]
 					level = maxi(level, _from_source(l["cell"], [l["bright"], l["dim"]], cell))
 			_cache[y * _w + x] = level

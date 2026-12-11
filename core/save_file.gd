@@ -12,7 +12,7 @@ static func write(path: String, data: Dictionary) -> Error:
 	if f == null:
 		push_error("SaveFile: не открыть %s" % tmp)
 		return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(data, "\t", true))
+	f.store_string(JSON.stringify(data, "", true))  # без отступов: короче и быстрее (аудит Fable 11 декабря 2026, П2)
 	f.close()
 	if FileAccess.file_exists(abs_path):
 		if FileAccess.file_exists(bak):
