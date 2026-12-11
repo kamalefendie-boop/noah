@@ -53,6 +53,8 @@ var errand: Dictionary = {}
 var auto_errand: bool = false
 ## «Подождать до…»: шаг, на котором ожидание кончается (-1 — Ной не ждёт).
 var wait_until: int = -1
+## «Бездельника гоняют»: с какого шага Ной ждёт на виду у того, кто гоняет бездельников (-1 — нет).
+var idler_since: int = -1
 ## Кто что видел в этой жизни: [[шаг, кто, что], …].
 var observations: Array = []
 ## Реактивные события, которые уже сработали в этой жизни.
@@ -154,6 +156,7 @@ func snapshot() -> Dictionary:
 		"errand": errand.duplicate(true),
 		"auto_errand": auto_errand,
 		"wait_until": wait_until,
+		"idler_since": idler_since,
 		"observations": observations.duplicate(true),
 		"fired_once": fired_once.duplicate(true),
 		"when_active": when_active.duplicate(true),
@@ -237,6 +240,7 @@ func restore(s: Dictionary) -> void:
 		objects[str(od["id"])] = str(src_obj.get(od["id"], od.get("state", "")))
 	auto_errand = bool(s.get("auto_errand", false))
 	wait_until = int(s.get("wait_until", -1))
+	idler_since = int(s.get("idler_since", -1))
 	var src_errand: Dictionary = s.get("errand", {})
 	errand = {}
 	if not src_errand.is_empty():

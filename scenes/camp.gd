@@ -85,7 +85,7 @@ func _ready() -> void:
 	Errands.auto_stopped.connect(func(reason: String) -> void:
 		if reason == "waited":
 			_log_line("Дождался: " + Clock.format_step(WorldState.step))
-		elif reason != "done" and reason != "command":
+		elif reason != "done" and reason != "command" and reason != "shooed":  # окрик и так слышен
 			_show_toast("Что-то случилось рядом — Ной очнулся"))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)

@@ -94,13 +94,14 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "695e6c09e4ffba9b7d6f7b2af23da2a5eb2b1d35761e3face42166e00ff3e28e",
+	"fingerprint": "1442c1c8b51b9d2e550668042f4ffa253596324eecb7a7c82f879c364e38bd30",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
 	"gait": "walk",
 	"ground": [],
 	"hidden": false,
+	"idler_since": -1,
 	"items": {
 		"hands": "firewood",
 		"knives": 4,

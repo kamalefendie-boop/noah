@@ -102,13 +102,14 @@
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "3335407b10ce1395a5b0899e9d50d1d75e191ac7e6594ec0db611167372342b8",
+	"fingerprint": "696167a868343c9b6d3dedb23e245f5ca0b39f71225e79f8fcde7ba0d0ea0226",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
 	"gait": "walk",
 	"ground": [],
 	"hidden": false,
+	"idler_since": -1,
 	"items": {
 		"hands": "tray",
 		"knives": 4,

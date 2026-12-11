@@ -11,12 +11,29 @@ signal auto_stopped(reason: String)
 ## [{id, from, to, text, giver, target, zones, stay, item, on_done, on_abandon}] по времени.
 var errands: Array[Dictionary] = []
 var abandon_steps: int = 160
+## «Бездельника гоняют» (errands.json → idler): через сколько шагов ожидания на виду гонят и с какого
+## расстояния окликают; кто гоняет и что кричит — npcs.json → idler_line (код -> реплика).
+var idler_steps: int = 80
+var idler_distance: int = 3
+var idler_lines: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
 	errands = []
 	var data: Dictionary = ArcData.errands_data()
 	abandon_steps = int(data.get("abandon_minutes", 20)) * Clock.STEPS_PER_MINUTE
+	var idler: Dictionary = data.get("idler", {})
+	idler_steps = maxi(1, int(idler.get("minutes", 10))) * Clock.STEPS_PER_MINUTE
+	idler_distance = maxi(1, int(idler.get("distance", Perception.HEAR_FULL)))
+	idler_lines = {}
+	for code: String in ArcData.npc_codes():
+		var line: Variant = (ArcData.npcs()[code] as Dictionary).get("idler_line", null)
+		if line == null:
+			continue
+		if not line is String or str(line).strip_edges() == "":
+			errors.append("npcs.json: %s — idler_line: реплика строкой" % code)
+			continue
+		idler_lines[code] = str(line)
 	var zones: Dictionary = ArcData.zones()
 	for e: Variant in data.get("errands", []):
 		var ed: Dictionary = e
@@ -111,8 +128,11 @@ func pass_zones() -> Array:
 
 func on_step(s: int) -> void:
 	if Catches.is_outcast():
+		WorldState.idler_since = -1  # изгоя бездельником не гоняют
 		_drop_for_outcast()
 		return
+	if s % Clock.STEPS_PER_MINUTE == 0:
+		_idler(s)
 	var e: Dictionary = at_step(s)
 	var cur_id: String = str(WorldState.errand.get("id", ""))
 	if str(e.get("id", "")) != cur_id:
@@ -192,6 +212,46 @@ func start_wait(s: int) -> void:
 
 ## Остановить автопоручение или ожидание: событие рядом, команда игрока, поручение кончилось,
 ## ожидание дошло до своего часа («waited»).
+## «Бездельника гоняют» (раздел 5, «Пропуск знакомого»): Ной ждёт («Подождать до…») на виду у того,
+## кто гоняет бездельников (npcs.json → idler_line), — не в месте своего поручения, не прячась, не дальше
+## idler.distance клеток. Пробыл так idler.minutes — тот окликает: ожидание прерывается (причина shooed),
+## реплика — как услышанная. Мини-поручений и наказания нет. Раз в минуту, в шаге мира.
+func _idler(s: int) -> void:
+	var who: String = _idler_watcher() if WorldState.wait_until >= 0 else ""
+	if who == "":
+		WorldState.idler_since = -1
+		return
+	if WorldState.idler_since < 0:
+		WorldState.idler_since = s
+		return
+	if s - WorldState.idler_since < idler_steps:
+		return
+	WorldState.idler_since = -1
+	stop_auto("shooed")
+	var n: Dictionary = WorldState.npcs[who]
+	n["dir"] = Rules.dir_towards(WorldState.person_cell(who), WorldState.noah_cell())
+	Perception.overhear([{"id": "idler_" + who, "who": who, "text": idler_lines[who], "fact": ""}])
+
+
+## Кто сейчас видит, как Ной бездельничает (первый по коду), или "".
+func _idler_watcher() -> String:
+	if idler_lines.is_empty() or WorldState.hidden or Body.asleep() or not WorldState.combat.is_empty():
+		return ""
+	var cell: Vector2i = WorldState.noah_cell()
+	if not WorldState.errand.is_empty() and str(WorldState.errand.get("status", "")) == "active":
+		for z: Variant in pass_zones():
+			if Rules.in_zone(cell, str(z)):
+				return ""  # в месте своего поручения — при деле
+	var codes: Array = idler_lines.keys()
+	codes.sort()
+	for c: Variant in codes:
+		var code: String = str(c)
+		if Perception.present(code) and Rules.dist(WorldState.person_cell(code), cell) <= idler_distance \
+				and Perception.can_see(code, "noah"):
+			return code
+	return ""
+
+
 func stop_auto(reason: String) -> void:
 	if not WorldState.auto_errand and WorldState.wait_until < 0:
 		return
