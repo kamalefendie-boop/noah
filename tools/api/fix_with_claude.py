@@ -226,8 +226,25 @@ def price(model: str, u) -> float:
     return (u.input_tokens * pin + cw * pw + cr * pr + u.output_tokens * pout) / 1_000_000
 
 
+def _btype(b) -> str:
+    return b.get("type", "") if isinstance(b, dict) else getattr(b, "type", "")
+
+
+def strip_thinking(messages: list) -> int:
+    """Убрать мысли из прошлых ответов модели. Мысль привязана к тексту разговора до неё: после правки
+    старых сообщений API отвергает её (400 «Invalid signature in thinking block»). Убрать — можно."""
+    n = 0
+    for m in messages:
+        if m["role"] == "assistant" and isinstance(m["content"], list):
+            kept = [b for b in m["content"] if _btype(b) not in ("thinking", "redacted_thinking")]
+            n += len(m["content"]) - len(kept)
+            m["content"] = kept or [{"type": "text", "text": "(…)"}]
+    return n
+
+
 def trim_old_results(messages: list, keep: int) -> int:
-    """Заменить пометкой результаты инструментов старше последних keep ходов (модель может перечитать файл)."""
+    """Заменить пометкой результаты инструментов старше последних keep ходов (модель может перечитать файл).
+    После этого мысли прошлых ответов недействительны — они убираются (strip_thinking)."""
     users = [m for m in messages if m["role"] == "user" and isinstance(m["content"], list)]
     n = 0
     for m in users[:-keep]:
@@ -235,6 +252,8 @@ def trim_old_results(messages: list, keep: int) -> int:
             if isinstance(c, dict) and c.get("type") == "tool_result" and len(str(c.get("content", ""))) > 300:
                 c["content"] = "[старый результат убран ради места — если нужен, вызови инструмент снова]"
                 n += 1
+    if n:
+        strip_thinking(messages)
     return n
 
 
@@ -267,6 +286,8 @@ def main() -> int:
     ap.add_argument("--godot", default="godot_console")
     ap.add_argument("--project", default=str(Path(__file__).resolve().parents[2]))
     ap.add_argument("--out", default="api_runs")
+    ap.add_argument("--note", default="", help="добавить к задачам пачки (например, что уже сделано прошлым прогоном)")
+    ap.add_argument("--note-file", default="", help="то же из файла")
     ap.add_argument("--no-final-tests", action="store_true", help="не гонять полный прогон тестов после пачки (для проверки скрипта)")
     args = ap.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
@@ -309,7 +330,11 @@ def main() -> int:
             continue
         log("== %s" % title)
         before = len(ws.changed)
-        messages: list = [{"role": "user", "content": [{"type": "text", "text": head + "\n\n## " + title + "\n" + body}]}]
+        note = args.note
+        if args.note_file:
+            note = (note + "\n" + Path(args.note_file).read_text(encoding="utf-8")).strip()
+        prompt = head + "\n\n## " + title + "\n" + body + ("\n\n" + note if note else "")
+        messages: list = [{"role": "user", "content": [{"type": "text", "text": prompt}]}]
         marked: dict | None = None
         final = ""
         turns = 0
@@ -326,9 +351,17 @@ def main() -> int:
             last["cache_control"] = {"type": "ephemeral"}
             marked = last
             try:
-                with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS, messages=messages,
-                                            extra_body={"output_config": {"effort": args.effort}}) as stream:
-                    msg = stream.get_final_message()
+                try:
+                    with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS,
+                                                messages=messages, extra_body={"output_config": {"effort": args.effort}}) as stream:
+                        msg = stream.get_final_message()
+                except anthropic.BadRequestError as e:
+                    if "signature" not in str(e) or strip_thinking(messages) == 0:
+                        raise
+                    log("  мысли прошлых ответов не приняты — убраны, повтор хода")
+                    with client.messages.stream(model=args.model, max_tokens=128000, system=system, tools=TOOLS,
+                                                messages=messages, extra_body={"output_config": {"effort": args.effort}}) as stream:
+                        msg = stream.get_final_message()
             except KeyboardInterrupt:
                 final = "(остановлено вручную)"
                 stopped = True
