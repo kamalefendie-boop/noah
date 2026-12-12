@@ -201,32 +201,102 @@ func test_death_presenting_comes_before_the_restore_with_the_blow() -> void:
 	assert_false(Head.flashback_pending, "без графики флешбек не ждёт")
 
 
+func test_show_data_is_valid() -> void:
+	assert_eq(DeathShow.check(), [] as Array[String], "data/death_show.json")
+	assert_lte(DeathShow.flashback_seconds(99), 3.0, "флешбек не дольше трёх секунд на любой стадии")
+
+
+## Кадры последней смерти в нарезке — по порядку (подпоследовательность) и с последним кадром.
+func _assert_last_frames_in_order(cuts: Array[Dictionary], last: Array[String], what: String) -> void:
+	var at: int = -1
+	var mine: Array[String] = []
+	for c: Dictionary in cuts:
+		if bool(c["last"]):
+			var i: int = last.find(str(c["path"]))
+			assert_gt(i, at, "%s: кадры последней смерти по порядку" % what)
+			at = i
+			mine.append(str(c["path"]))
+	assert_false(mine.is_empty(), what)
+	if not mine.is_empty():
+		assert_eq(mine[mine.size() - 1], last[last.size() - 1], "%s: последний кадр — миг смерти" % what)
+
+
 func test_flashback_cuts_grow_with_stage_and_stay_short() -> void:
 	var last: Array[String] = ["a0", "a1", "a2", "a3", "a4"]
 	var older: Array[String] = ["b", "c", "d", "e", "f", "g"]
 	var prev_len: float = 0.0
 	var prev_n: int = 0
+	var prev_old: int = 0
 	for stage: int in range(4):
 		var cuts: Array[Dictionary] = DeathShow.flashback_cuts(last, older, stage, 4)
-		var length: float = DeathShow.cuts_length(cuts) + DeathShow.FLASH_FADE
+		var length: float = DeathShow.cuts_length(cuts) + DeathShow.fade_seconds()
 		assert_lte(length, 3.0, "стадия %d: не дольше трёх секунд" % stage)
+		assert_almost_eq(length, DeathShow.flashback_seconds(stage), 0.001, "стадия %d: длина по данным" % stage)
 		assert_gte(length, prev_len - 0.001, "стадия %d: длиннее с ростом стадии" % stage)
 		assert_gte(cuts.size(), prev_n, "стадия %d: рванее" % stage)
-		prev_len = length
-		prev_n = cuts.size()
-		var mine: Array[String] = []
 		var shortest_last: float = 99.0
 		var longest_old: float = 0.0
+		var olds: int = 0
 		for c: Dictionary in cuts:
 			if bool(c["last"]):
-				mine.append(str(c["path"]))
 				shortest_last = minf(shortest_last, float(c["seconds"]))
 			else:
 				longest_old = maxf(longest_old, float(c["seconds"]))
-		assert_eq(mine, last, "кадры последней смерти — все и по порядку")
+				olds += 1
+		assert_gte(olds, prev_old, "стадия %d: врезок прошлых смертей не меньше" % stage)
+		prev_len = length
+		prev_n = cuts.size()
+		prev_old = olds
+		_assert_last_frames_in_order(cuts, last, "стадия %d" % stage)
 		assert_gt(shortest_last, longest_old, "последняя смерть дольше, старые мелькают")
 		assert_true(bool(cuts[cuts.size() - 1]["last"]), "кончается последней смертью")
+	assert_gt(prev_old, 0, "на верхней стадии прошлые смерти врезаются")
 	assert_true(DeathShow.flashback_cuts([] as Array[String], older, 2, 4).is_empty(), "кадров нет — флешбека нет")
+
+
+## ux U29: не больше трёх смен «светлое/тёмное» в секунду при любой стадии, любом числе кадров
+## и в обоих режимах.
+func test_flashback_never_flips_more_than_three_times_a_second() -> void:
+	var limit: int = int(DeathShow.num("flashback", "max_flips_per_second"))
+	assert_lte(limit, 3)
+	var olders: Array = [[] as Array[String], ["b"] as Array[String], ["b", "c", "d", "e", "f", "g", "h", "i"] as Array[String]]
+	for n_last: int in [1, 3, 5]:
+		var last: Array[String] = []
+		for i: int in range(n_last):
+			last.append("a%d" % i)
+		for older: Variant in olders:
+			for stage: int in range(6):
+				for calm: bool in [false, true]:
+					var cuts: Array[Dictionary] = DeathShow.flashback_cuts(last, older as Array[String], stage, 4, calm)
+					var what: String = "кадров %d, прошлых %d, стадия %d%s" % [n_last, (older as Array).size(), stage,
+							", спокойный" if calm else ""]
+					assert_lte(DeathShow.flips_per_second(cuts), limit, what)
+					for c: Dictionary in cuts:
+						assert_gte(float(c["seconds"]), 1.0 / float(limit), "%s: кадр не короче 1/%d с" % [what, limit])
+					assert_lte(DeathShow.cuts_length(cuts) + DeathShow.fade_seconds(), 3.0 + 0.001, what)
+	# Проверка сама ловит рваную нарезку.
+	var ragged: Array[Dictionary] = []
+	for i: int in range(6):
+		ragged.append({"path": "x", "seconds": 0.1, "last": true})
+	assert_gt(DeathShow.flips_per_second(ragged), 3)
+
+
+func test_calm_flashback_has_longer_frames_and_no_ragged_cuts() -> void:
+	var last: Array[String] = ["a0", "a1", "a2", "a3", "a4"]
+	var older: Array[String] = ["b", "c", "d", "e", "f", "g"]
+	for stage: int in range(4):
+		var calm: Array[Dictionary] = DeathShow.flashback_cuts(last, older, stage, 4, true)
+		var normal: Array[Dictionary] = DeathShow.flashback_cuts(last, older, stage, 4)
+		assert_lte(calm.size(), normal.size(), "стадия %d: кадров не больше обычного" % stage)
+		var shortest_normal: float = 99.0
+		for c: Dictionary in normal:
+			shortest_normal = minf(shortest_normal, float(c["seconds"]))
+		for c: Dictionary in calm:
+			assert_true(bool(c["last"]) and str(c["path"]) != "", "стадия %d: без врезок и чёрного" % stage)
+			assert_gte(float(c["seconds"]), DeathShow.num("calm", "cut_seconds") - 0.001, "кадр держится долго")
+			assert_gt(float(c["seconds"]), shortest_normal, "дольше, чем в обычном")
+		_assert_last_frames_in_order(calm, last, "спокойный, стадия %d" % stage)
+		assert_almost_eq(DeathShow.cuts_length(calm), DeathShow.cuts_length(normal), 0.001, "длина та же")
 
 
 func _camp() -> Node3D:
@@ -255,9 +325,9 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	ev.pressed = true
 	camp._unhandled_input(ev)
 	assert_true(World.queue.is_empty(), "ввод заблокирован")
-	show.advance(DeathShow.NEW_SECONDS * 0.5)
+	show.advance(DeathShow.dying_seconds(true) * 0.5)
 	assert_lt(view.cone, 1.0, "конус сужается")
-	show.advance(DeathShow.NEW_SECONDS)
+	show.advance(DeathShow.dying_seconds(true))
 	assert_false(show.holding(), "показ кончился")
 	assert_ne(camp.get("_view"), view, "вид пересобран по восстановленному миру")
 	assert_false(show.blocking(), "кадров нет — флешбека нет")
@@ -326,6 +396,107 @@ func test_flashback_plays_the_frames_blocks_input_and_clears_the_flag() -> void:
 	_cleanup(TMP)
 
 
+## Три стоп-кадра во временной папке теста (не в user://deaths/ — там кадры игры).
+func _frames() -> Array:
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var paths: Array = []
+	for i: int in range(3):
+		var img: Image = Image.create(64, 64, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.2 * float(i), 0.3, 0.4))
+		var p: String = "%s%d.png" % [TMP, i]
+		assert_eq(img.save_png(p), OK)
+		paths.append(p)
+	return paths
+
+
+## U2 (строка «где и когда я» — отдельная задача): нынешняя строка о смерти — после флешбека.
+func test_death_line_comes_after_the_flashback_not_under_it() -> void:
+	var camp: Node3D = _camp()
+	var show: DeathShow = camp.get("_show")
+	show.force_show = true
+	LoopManager.present_deaths = true  # как с графикой: флешбек ждёт показа
+	var paths: Array = _frames()
+	# Кадры «сняты» до восстановления мира (без графики камера глаз не снимает).
+	var put: Callable = func(_info: Dictionary) -> void:
+		(Head.deaths[Head.deaths.size() - 1] as Dictionary)["frames"] = paths
+	LoopManager.death_presenting.connect(put)
+	World.submit("debug_die:debug")
+	Clock.advance(1)
+	LoopManager.death_presenting.disconnect(put)
+	assert_true(show.holding(), "идёт показ смерти")
+	show.advance(DeathShow.dying_seconds(true) + 0.1)
+	assert_eq(show.phase, DeathShow.Phase.FLASHBACK, "после показа — флешбек")
+	var toast: Label = camp.get("_toast")
+	assert_false(toast.text.begins_with("Смерть"), "строки о смерти под флешбеком нет")
+	for i: int in range(80):
+		show.advance(0.05)
+	assert_false(show.blocking(), "флешбек кончился")
+	assert_true(toast.text.begins_with("Смерть:"), "строка о смерти — после флешбека: %s" % toast.text)
+	_cleanup(TMP)
+
+
+func test_phantom_pain_is_on_the_portrait_not_the_screen_edge() -> void:
+	var camp: Node3D = _camp()
+	var show: DeathShow = camp.get("_show")
+	for ch: Node in show.get_children():
+		assert_null(ch.get_script(), "у показа нет своего рисунка по краю экрана: %s" % ch.name)
+	var face: TextureRect = camp.get("_noah_face")
+	var stage_face: String = str(Development.stage()["id"])
+	var pain_face: Texture2D = Hud.portrait_texture("noah", str((DeathShow.conf()["phantom"] as Dictionary)["face"]))
+	assert_not_null(pain_face, "лицо боли — из портретов Ноя")
+	assert_ne(pain_face, Hud.portrait_texture("noah", stage_face))
+	camp.call("_update_player_view")
+	assert_eq(face.texture, Hud.portrait_texture("noah", stage_face), "без боли — лицо стадии")
+	assert_eq(face.self_modulate, Color.WHITE)
+	show.start_phantom()
+	camp.call("_update_player_view")
+	assert_eq(face.texture, pain_face, "после возврата болит — лицо боли")
+	var tint: Color = face.self_modulate
+	assert_ne(tint, Color.WHITE, "и оттенок")
+	var secs: float = DeathShow.num("phantom", "seconds")
+	Clock.paused = true
+	show.advance(secs)
+	assert_eq(show.phantom_left(), secs, "часы стоят — боль не проходит")
+	Clock.paused = false
+	show.advance(secs * 0.5)
+	camp.call("_update_player_view")
+	assert_eq(face.texture, pain_face, "полминуты ещё не прошло")
+	assert_gt(face.self_modulate.g, tint.g, "оттенок тает")
+	show.advance(secs * 0.5 + 0.1)
+	camp.call("_update_player_view")
+	assert_eq(show.phantom_left(), 0.0)
+	assert_eq(face.texture, Hud.portrait_texture("noah", stage_face), "прошло — лицо стадии")
+	assert_eq(face.self_modulate, Color.WHITE)
+	assert_eq(DeathShow.noah_face("edge", 0.0), "edge")
+
+
+func test_calm_flashback_setting_is_saved_and_used() -> void:
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	var path: String = "user://test_settings.json"
+	Settings.calm_flashback = true
+	Settings.save(path)
+	Settings.calm_flashback = false
+	Settings.load_from(path)
+	assert_true(Settings.calm_flashback, "настройка переживает перезапуск")
+	DirAccess.remove_absolute(path)
+	TestKit.die()
+	var camp: Node3D = _camp()
+	var show: DeathShow = camp.get("_show")
+	show.force_show = true
+	(Head.deaths[0] as Dictionary)["frames"] = _frames()
+	assert_true(show.play_flashback())
+	assert_true(show.calm_now(), "флешбек спокойный")
+	for i: int in range(80):
+		show.advance(0.05)
+	assert_false(show.blocking(), "и кончается")
+	Settings.calm_flashback = false
+	assert_true(show.play_flashback())
+	assert_false(show.calm_now(), "выключили — обычный")
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+
+
 func test_old_death_frames_are_pruned() -> void:
 	var root: String = "user://test_deaths_prune/"
 	for k: int in [1, 2, 5, 14, 15, 20]:
@@ -340,7 +511,8 @@ func test_old_death_frames_are_pruned() -> void:
 	for d: String in DirAccess.get_directories_at(root):
 		left.append(d)
 	left.sort()
-	assert_eq(left, ["14", "15", "5"] as Array[String], "хранятся последние %d смертей" % DeathShow.KEEP_DEATHS)
+	assert_eq(DeathShow.keep_deaths(), 12, "заглушка: 12 смертей")
+	assert_eq(left, ["14", "15", "5"] as Array[String], "хранятся последние %d смертей" % DeathShow.keep_deaths())
 	assert_false((Head.deaths[2] as Dictionary).has("frames"), "у старой записи пути сняты")
 	assert_true((Head.deaths[3] as Dictionary).has("frames"))
 	_cleanup(root)

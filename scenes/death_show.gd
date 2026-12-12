@@ -2,6 +2,7 @@ class_name DeathShow
 extends CanvasLayer
 ## Подача смерти и возврата («Летопись», раздел 5): только интерфейс, в мир не пишет и на шаги мира
 ## не влияет. Мир к началу показа уже восстановлен и записан на диск (LoopManager.resolve_death).
+## Числа подачи — data/death_show.json (conf()).
 ##
 ## 1. Показ смерти (3–5 с): вид держит последний миг старого мира (WorldView.hold), Ной падает
 ##    назад или вперёд на малой скорости, цвет уходит в чернила, звук глохнет, конус зрения
@@ -9,7 +10,10 @@ extends CanvasLayer
 ##    user://deaths/<номер смерти>/<i>.png; в голову — только пути у записи смерти.
 ## 2. Флешбек при возврате: после пересборки вида — нарезка стоп-кадров этой и прошлых смертей
 ##    через чернильный шейдер (shaders/flashback.gdshader); не пропускается. Кадров нет — нет.
-## 3. Фантомная боль: пульс края экрана, пока не пройдут полминуты игры после возврата.
+##    Не больше flashback.max_flips_per_second смен кадра в секунду (ux U29); настройка игрока
+##    «Спокойный флешбек» (Settings.calm_flashback) — кадры дольше, без врезок, переходы плавные.
+## 3. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
+##    игры после возврата: камп читает noah_face() и phantom_tint(). Край экрана занят тоном места.
 ## Без графики (headless) ничего не снимается и не пишется; показ выключен (force_show — для тестов).
 
 signal death_shown
@@ -17,36 +21,14 @@ signal flashback_done
 
 enum Phase { IDLE, DYING, FLASHBACK }
 
-# --- числа подачи (интерфейс, не мир) -------------------------------------------------------
-## Длина показа: новая смерть — целиком, повторная — короче.
-const NEW_SECONDS: float = 4.5
-const REPEAT_SECONDS: float = 2.0
-## Замедление анимации смерти (скорость AnimationPlayer): новая — медленнее.
-const SLOW_NEW: float = 0.6
-const SLOW_REPEAT: float = 0.85
-## Когда снимать стоп-кадры (доли показа): у новой смерти пять, у повторной три.
-const SHOTS_NEW: Array[float] = [0.12, 0.3, 0.5, 0.7, 0.9]
-const SHOTS_REPEAT: Array[float] = [0.2, 0.55, 0.9]
-## Камера глаз.
+const DATA_PATH: String = "res://data/death_show.json"
+## Камера глаз (техника, не подгонка).
 const EYE_SIZE: int = 512
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
-## Кадры хранятся у последних KEEP_DEATHS смертей, старые папки удаляются при записи новой.
-const KEEP_DEATHS: int = 12
 const FRAMES_DIR: String = "user://deaths/"
-## Звук глохнет: срез низкочастотного фильтра и тише на шине Master.
-const MUFFLE_HZ: float = 380.0
-const MUFFLE_DB: float = -22.0
+## Звук открыт: срез фильтра выше слышимого.
 const OPEN_HZ: float = 20500.0
-## Флешбек: длина растёт со стадией стресса, но не больше FLASH_MAX.
-const FLASH_BASE: float = 1.3
-const FLASH_PER_STAGE: float = 0.35
-const FLASH_MAX: float = 2.8
-const FLASH_OLD_CUT: float = 0.09
-const FLASH_GAP: float = 0.05
-const FLASH_FADE: float = 0.3
-## Фантомная боль — секунды игры (часы идут) после возврата.
-const PHANTOM_SECONDS: float = 30.0
 const INK_SHADER: String = "res://shaders/death_ink.gdshader"
 const FLASHBACK_SHADER: String = "res://shaders/flashback.gdshader"
 const INK: Color = Color(0.05, 0.04, 0.035)
@@ -75,15 +57,108 @@ var _cut_i: int = -1
 var _cut_t: float = 0.0
 var _flash_left: float = 0.0
 var _flash_bleed: float = 0.0
-var _phantom: PhantomEdge
+var _calm: bool = false
+var _phantom_left: float = 0.0
 var _lowpass: AudioEffectLowPassFilter
 var _bus_db: float = 0.0
 var _muffle: float = 0.0
+
+static var _conf: Dictionary = {}
 
 
 ## Есть чем снимать: не headless (рендер-заглушка картинку не отдаёт).
 static func can_capture() -> bool:
 	return DisplayServer.get_name() != "headless"
+
+
+# --- числа подачи (data/death_show.json) ----------------------------------------------------
+
+## Разобранный data/death_show.json (читается раз за запуск).
+static func conf() -> Dictionary:
+	if _conf.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+		if data is Dictionary:
+			_conf = data
+		else:
+			push_error("death_show.json: не прочитать")
+			_conf = {"_broken": true}
+	return _conf
+
+
+## Число из раздела (section "" — с верхнего уровня). Нет — ошибка и 0.
+static func num(section: String, key: String) -> float:
+	var d: Variant = conf() if section == "" else conf().get(section, {})
+	if not (d is Dictionary) or not ((d as Dictionary).get(key) is float or (d as Dictionary).get(key) is int):
+		push_error("death_show.json: нет числа %s.%s" % [section, key])
+		return 0.0
+	return float((d as Dictionary)[key])
+
+
+## Ошибки данных подачи (тест): всё, что читает сцена, на месте и в своих пределах.
+static func check() -> Array[String]:
+	var errors: Array[String] = []
+	var need: Dictionary = {
+		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db"],
+		"flashback": ["base_seconds", "per_stage_seconds", "max_seconds", "fade_seconds", "max_flips_per_second",
+				"last_cut_factor", "last_min_frames"],
+		"calm": ["cut_seconds", "blend_seconds"],
+		"phantom": ["seconds"],
+	}
+	for section: String in need:
+		var d: Variant = conf().get(section, null)
+		if not (d is Dictionary):
+			errors.append("death_show.json: нет раздела %s" % section)
+			continue
+		for key: String in need[section]:
+			var v: Variant = (d as Dictionary).get(key)
+			if not (v is float or v is int):
+				errors.append("death_show.json: %s.%s — не число" % [section, key])
+	if not (conf().get("keep_deaths") is float) or int(conf().get("keep_deaths", 0)) < 1:
+		errors.append("death_show.json: keep_deaths — целое от 1")
+	for key: String in ["shots_new", "shots_repeat"]:
+		var shots: Variant = (conf().get("dying", {}) as Dictionary).get(key)
+		if not (shots is Array) or (shots as Array).is_empty() or (shots as Array).size() > 5:
+			errors.append("death_show.json: dying.%s — от 1 до 5 долей показа" % key)
+	if errors.is_empty():
+		if num("flashback", "max_seconds") > 3.0:
+			errors.append("death_show.json: flashback.max_seconds — не больше трёх секунд")
+		if num("flashback", "max_flips_per_second") < 1.0 or num("flashback", "max_flips_per_second") > 3.0:
+			errors.append("death_show.json: flashback.max_flips_per_second — от 1 до 3 (ux U29)")
+		if num("flashback", "last_cut_factor") <= 1.0:
+			errors.append("death_show.json: flashback.last_cut_factor — больше 1 (последняя смерть дольше)")
+		var face: Variant = (conf()["phantom"] as Dictionary).get("face")
+		if not (face is String) or Hud.portrait_texture("noah", str(face)) == null:
+			errors.append("death_show.json: phantom.face — лицо из art/portraits/noah")
+		var tint: Variant = (conf()["phantom"] as Dictionary).get("tint")
+		if not (tint is Array) or (tint as Array).size() != 3:
+			errors.append("death_show.json: phantom.tint — три числа")
+	return errors
+
+
+## Длина показа смерти (с): новая — целиком, повторная — короче.
+static func dying_seconds(is_new: bool) -> float:
+	return num("dying", "new_seconds" if is_new else "repeat_seconds")
+
+
+## Кадры последних скольких смертей хранятся на диске.
+static func keep_deaths() -> int:
+	return maxi(1, int(num("", "keep_deaths")))
+
+
+## Длина флешбека на стадии stage (вместе с затуханием): растёт со стадией, не больше max_seconds.
+static func flashback_seconds(stage: int) -> float:
+	return minf(num("flashback", "max_seconds"),
+			num("flashback", "base_seconds") + num("flashback", "per_stage_seconds") * float(stage))
+
+
+static func fade_seconds() -> float:
+	return num("flashback", "fade_seconds")
+
+
+## Самый короткий кадр нарезки: так, чтобы смен кадра было не больше max_flips_per_second за
+## любую секунду (с запасом на округление).
+static func min_cut() -> float:
+	return 1.01 / maxf(1.0, num("flashback", "max_flips_per_second"))
 
 
 func _ready() -> void:
@@ -112,10 +187,6 @@ func _ready() -> void:
 	_flash.material = _flash_mat
 	_flash.visible = false
 	add_child(_flash)
-	_phantom = PhantomEdge.new()
-	_phantom.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_phantom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_phantom)
 	# Пока идёт показ, клики до интерфейса не доходят (клавиши камп не принимает сам).
 	_blocker = Control.new()
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -160,9 +231,11 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	_info = info.duplicate(true)
 	_view = view
 	var is_new: bool = bool(info.get("new", false))
-	_len = NEW_SECONDS if is_new else REPEAT_SECONDS
+	_len = dying_seconds(is_new)
 	_t = 0.0
-	_shots = SHOTS_NEW.duplicate() if is_new else SHOTS_REPEAT.duplicate()
+	_shots = []
+	for s: Variant in (conf()["dying"] as Dictionary)["shots_new" if is_new else "shots_repeat"]:
+		_shots.append(float(s))
 	_shot_i = 0
 	_paths = []
 	phase = Phase.DYING
@@ -170,11 +243,11 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	var cell: Array = info.get("cell", [0, 0])
 	var back: bool = WorldView.death_falls_back(Vector2i(int(cell[0]), int(cell[1])), int(info.get("dir", 0)),
 			info.get("hit_from", []))
-	var speed: float = SLOW_NEW if is_new else SLOW_REPEAT
+	var speed: float = num("dying", "slow_new" if is_new else "slow_repeat")
 	var from: float = 0.0
 	if not is_new:
 		# Повторная — короче: падение начинается позже, чтобы удар о землю попал в показ.
-		from = maxf(0.0, view.noah_death_length(back) - REPEAT_SECONDS * 0.9 * speed)
+		from = maxf(0.0, view.noah_death_length(back) - _len * 0.9 * speed)
 	view.play_noah_death(back, speed, from)
 	_ink.visible = true
 	_ink.modulate.a = 1.0
@@ -195,8 +268,8 @@ func _process(delta: float) -> void:
 		Phase.FLASHBACK:
 			_advance_flashback(delta)
 	# Фантомная боль тает, только пока идёт игра (часы не стоят).
-	if _phantom.left > 0.0 and not Clock.paused and phase == Phase.IDLE:
-		_phantom.left = maxf(0.0, _phantom.left - delta)
+	if _phantom_left > 0.0 and not Clock.paused and phase == Phase.IDLE:
+		_phantom_left = maxf(0.0, _phantom_left - delta)
 	if phase == Phase.IDLE and _muffle > 0.0:
 		_set_muffle(maxf(0.0, _muffle - delta * 1.5))  # звук возвращается
 		if _muffle <= 0.0:
@@ -210,7 +283,7 @@ func advance(delta: float) -> void:
 
 func _advance_dying(delta: float) -> void:
 	_t += delta
-	var p: float = clampf(_t / _len, 0.0, 1.0)
+	var p: float = clampf(_t / _len, 0.0, 1.0) if _len > 0.0 else 1.0
 	_ink_mat.set_shader_parameter("amount", smoothstep(0.0, 0.75, p))
 	_set_muffle(smoothstep(0.0, 0.6, p))
 	if is_instance_valid(_view):
@@ -297,17 +370,18 @@ static func _remove_dir(dir: String) -> void:
 	DirAccess.remove_absolute(dir)
 
 
-## Хранить кадры только последних KEEP_DEATHS смертей (n — номер новой): старые папки и папки
+## Хранить кадры только последних keep_deaths() смертей (n — номер новой): старые папки и папки
 ## с номерами больше n (прошлое прохождение) удаляются, у их записей в голове пути снимаются.
 static func prune(n: int, root: String = FRAMES_DIR) -> void:
+	var keep: int = keep_deaths()
 	if DirAccess.dir_exists_absolute(root):
 		for d: String in DirAccess.get_directories_at(root):
 			if not d.is_valid_int():
 				continue
 			var k: int = d.to_int()
-			if k > n or k <= n - KEEP_DEATHS:
+			if k > n or k <= n - keep:
 				_remove_dir(root + d)
-	for i: int in range(mini(Head.deaths.size(), maxi(0, n - KEEP_DEATHS))):
+	for i: int in range(mini(Head.deaths.size(), maxi(0, n - keep))):
 		(Head.deaths[i] as Dictionary).erase("frames")
 
 
@@ -337,61 +411,81 @@ static func frames_of(n: int) -> Array[String]:
 
 ## Нарезка флешбека — чистая функция. last — кадры последней смерти (держатся дольше), older —
 ## по кадру прошлых смертей, свежие сначала (мелькают). stage — стадия стресса (0 — норма),
-## stages — сколько их всего. Длина и рваность растут со стадией, всего не больше FLASH_MAX.
-## [{path, seconds, last}], path "" — чёрная вспышка между кадрами.
-static func flashback_cuts(last: Array[String], older: Array[String], stage: int, stages: int) -> Array[Dictionary]:
+## stages — сколько их всего; calm — «Спокойный флешбек». [{path, seconds, last}], path "" —
+## чёрная врезка. Длина — flashback_seconds(stage) без затухания; каждый кадр не короче min_cut(),
+## поэтому смен кадра не больше max_flips_per_second за любую секунду (ux U29). Рваность (сколько
+## врезок прошлых смертей и чёрных) растёт со стадией, сколько влезает в этот предел; кадры
+## последней смерти — по порядку, всегда с последним, сколько влезает.
+static func flashback_cuts(last: Array[String], older: Array[String], stage: int, stages: int,
+		calm: bool = false) -> Array[Dictionary]:
 	var cuts: Array[Dictionary] = []
 	if last.is_empty():
 		return cuts
+	var total: float = flashback_seconds(stage) - fade_seconds()
+	if calm:
+		return _calm_cuts(last, total)
 	var rag: float = clampf(float(stage) / float(maxi(1, stages - 1)), 0.0, 1.0)
-	var total: float = minf(FLASH_MAX, FLASH_BASE + FLASH_PER_STAGE * float(stage)) - FLASH_FADE
-	var n_old: int = mini(older.size(), 1 + stage * 2)
-	# Прошлые смерти: одна-две в начале, дальше — врезками между кадрами последней (чем выше
-	# стадия, тем чаще), на высоких — с чёрными вспышками.
-	var head: int = mini(n_old, 1 + int(rag >= 0.5))
-	var olds: Array[String] = older.slice(0, n_old)
-	var old_i: int = 0
-	var seq: Array[Dictionary] = []
+	var short: float = min_cut()
+	var long: float = short * num("flashback", "last_cut_factor")
+	var k_min: int = clampi(int(num("flashback", "last_min_frames")), 1, last.size())
+	k_min = mini(k_min, maxi(1, floori(total / long + 0.0001)))
+	# Врезки: сколько прошлых смертей хочет стадия, на верхних — и чёрная после первой; не больше,
+	# чем влезает рядом с k_min кадрами последней.
+	var want: Array[String] = []
+	for i: int in range(mini(older.size(), 1 + stage * 2)):
+		want.append(older[i])
+		if i == 0 and rag >= 0.75:
+			want.append("")
+	var fit: int = maxi(0, floori((total - float(k_min) * long) / short + 0.0001))
+	var shorts: Array[String] = want.slice(0, mini(want.size(), fit))
+	var room: float = total - float(shorts.size()) * short
+	var k: int = clampi(k_min + maxi(0, floori((room - float(k_min) * long) / long + 0.0001)), 1, last.size())
+	var frames: Array[String] = _spread(last, k)
+	# Время: врезка — самый короткий кадр; кадры последней — хотя бы long, остаток — им же,
+	# последнему кадру больше всех.
+	var slack: float = maxf(0.0, room - float(k) * long)
+	var each_extra: float = 0.0 if k == 1 else slack * 0.4 / float(k - 1)
+	var final_extra: float = slack if k == 1 else slack * 0.6
+	# Порядок: одна-две врезки в начале, остальные — между кадрами последней смерти; кончается ею.
+	var head: int = shorts.size() if k == 1 else mini(shorts.size(), 1 + int(rag >= 0.5))
 	for i: int in range(head):
-		seq.append({"path": olds[old_i], "last": false})
-		old_i += 1
-		if rag >= 0.5:
-			seq.append({"path": "", "last": false})
-	for j: int in range(last.size()):
-		if j > 0 and old_i < olds.size() and (j % maxi(1, 3 - stage) == 0):
-			seq.append({"path": olds[old_i], "last": false})
-			old_i += 1
-			if rag >= 0.75:
-				seq.append({"path": "", "last": false})
-		seq.append({"path": last[j], "last": true})
-	# Время: врезки — короткие (с дрожью по стадии), остальное — кадрам последней смерти,
-	# последний кадр держится вдвое дольше.
-	var short: float = 0.0
-	var weights: float = 0.0
-	for k: int in range(seq.size()):
-		if bool(seq[k]["last"]):
-			weights += 2.0 if k == seq.size() - 1 else 1.0
-		else:
-			var jitter: float = 1.0 + rag * (float((k * 37 + stage * 11) % 5) - 2.0) * 0.2
-			seq[k]["seconds"] = (FLASH_OLD_CUT if seq[k]["path"] != "" else FLASH_GAP) * jitter
-			short += float(seq[k]["seconds"])
-	var rest: float = maxf(0.2 * float(last.size()), total - short)
-	for k: int in range(seq.size()):
-		if bool(seq[k]["last"]):
-			var w: float = 2.0 if k == seq.size() - 1 else 1.0
-			var jitter: float = 1.0 + rag * (float((k * 53 + stage * 7) % 5) - 2.0) * 0.12
-			seq[k]["seconds"] = rest * w / weights * jitter
-	# Не длиннее предела: лишнее срезаем с конца пропорционально.
-	var sum: float = 0.0
-	for c: Dictionary in seq:
-		sum += float(c["seconds"])
-	var cap: float = FLASH_MAX - FLASH_FADE
-	if sum > cap:
-		for c: Dictionary in seq:
-			c["seconds"] = float(c["seconds"]) * cap / sum
-	for c: Dictionary in seq:
-		cuts.append(c)
+		cuts.append({"path": shorts[i], "seconds": short, "last": false})
+	var rest: Array[String] = shorts.slice(head)
+	var slots: int = maxi(1, k - 1)
+	for j: int in range(k):
+		if j > 0:
+			# Врезки поровну между кадрами (по порядку, сколько осталось).
+			var from: int = floori(float((j - 1) * rest.size()) / float(slots))
+			var to: int = floori(float(j * rest.size()) / float(slots))
+			for r: int in range(from, to):
+				cuts.append({"path": rest[r], "seconds": short, "last": false})
+		var sec: float = long + (final_extra if j == k - 1 else each_extra)
+		cuts.append({"path": frames[j], "seconds": sec, "last": true})
 	return cuts
+
+
+## Спокойный флешбек: только кадры последней смерти, каждый не короче calm.cut_seconds, поровну.
+static func _calm_cuts(last: Array[String], total: float) -> Array[Dictionary]:
+	var cuts: Array[Dictionary] = []
+	var cut: float = maxf(num("calm", "cut_seconds"), min_cut())
+	var k: int = clampi(floori(total / cut + 0.0001), 1, last.size())
+	for p: String in _spread(last, k):
+		cuts.append({"path": p, "seconds": total / float(k), "last": true})
+	return cuts
+
+
+## k кадров из списка по порядку, ровно по всей длине: первый и последний — всегда (k = 1 — последний).
+static func _spread(frames: Array[String], k: int) -> Array[String]:
+	var n: int = frames.size()
+	if k >= n:
+		return frames.duplicate()
+	var out: Array[String] = []
+	if k <= 1:
+		out.append(frames[n - 1])
+		return out
+	for i: int in range(k):
+		out.append(frames[roundi(float(i) * float(n - 1) / float(k - 1))])
+	return out
 
 
 ## Сколько длится нарезка (без затухания).
@@ -402,8 +496,26 @@ static func cuts_length(cuts: Array[Dictionary]) -> float:
 	return s
 
 
+## Самое большее смен кадра за любую секунду нарезки (появление флешбека и начало затухания —
+## тоже смены). Для проверки предела ux U29.
+static func flips_per_second(cuts: Array[Dictionary]) -> int:
+	var times: Array[float] = [0.0]
+	var t: float = 0.0
+	for c: Dictionary in cuts:
+		t += float(c["seconds"])
+		times.append(t)
+	var worst: int = 0
+	for i: int in range(times.size()):
+		var n: int = 0
+		for j: int in range(i, times.size()):
+			if times[j] < times[i] + 1.0 - 0.000001:
+				n += 1
+		worst = maxi(worst, n)
+	return worst
+
+
 ## Флешбек смерти номер n (по умолчанию последней): её кадры и по кадру прошлых. Нет кадров —
-## false, флешбека нет.
+## false, флешбека нет. Спокойный — по настройке игрока (Settings.calm_flashback).
 func play_flashback(n: int = -1) -> bool:
 	if n < 0:
 		n = Head.deaths.size()
@@ -413,28 +525,36 @@ func play_flashback(n: int = -1) -> bool:
 	if last.is_empty():
 		return false
 	var older: Array[String] = []
-	for i: int in range(n - 1, maxi(0, n - KEEP_DEATHS), -1):
+	for i: int in range(n - 1, maxi(0, n - keep_deaths()), -1):
 		var f: Array[String] = frames_of(i)
 		if not f.is_empty():
 			older.append(f[(i * 3) % f.size()])
-	_cuts = flashback_cuts(last, older, Development.stage_index(), maxi(1, Development.stages.size()))
-	_flash_bleed = clampf(float(Development.stage_index()) / float(maxi(1, Development.stages.size() - 1)), 0.0, 1.0)
+	_calm = Settings.calm_flashback_on()
+	var stages: int = maxi(1, Development.stages.size())
+	_cuts = flashback_cuts(last, older, Development.stage_index(), stages, _calm)
+	_flash_bleed = clampf(float(Development.stage_index()) / float(maxi(1, stages - 1)), 0.0, 1.0)
 	_flash_mat.set_shader_parameter("bleed", 0.25 + 0.75 * _flash_bleed)
 	_flash_mat.set_shader_parameter("tones", 3.0 if _flash_bleed < 0.5 else 2.0)
 	_flash_mat.set_shader_parameter("fade", 1.0)
 	_cut_i = -1
 	_cut_t = 0.0
-	_flash_left = cuts_length(_cuts) + FLASH_FADE
+	_flash_left = cuts_length(_cuts) + fade_seconds()
 	phase = Phase.FLASHBACK
 	_flash_bg.visible = true
-	_flash_bg.modulate.a = 1.0
+	_flash_bg.modulate.a = 0.0 if _calm else 1.0  # спокойный — проступает плавно
 	_flash.visible = true
+	_flash.modulate.a = 0.0 if _calm else 1.0
 	_blocker.visible = true
 	_blocker.grab_focus()
 	_muffle_on()
 	_set_muffle(maxf(_muffle, 0.7))
 	_next_cut()
 	return true
+
+
+## Спокойный ли идёт флешбек (тесты, отладка).
+func calm_now() -> bool:
+	return phase == Phase.FLASHBACK and _calm
 
 
 func _next_cut() -> void:
@@ -451,10 +571,11 @@ func _next_cut() -> void:
 			tex = ImageTexture.create_from_image(img)
 	_flash.texture = tex
 	_flash_mat.set_shader_parameter("seed", float(_cut_i) * 1.618)
-	# Последняя смерть — чуть наплывает, прошлые — дёргаются.
+	# Последняя смерть — чуть наплывает, прошлые — дёргаются; в спокойном — только наплыв.
 	_flash.pivot_offset = _flash.size / 2.0
-	_flash.scale = Vector2.ONE * (1.04 if bool(c["last"]) else 1.0 + 0.06 * _flash_bleed)
-	_flash.rotation = 0.0 if bool(c["last"]) else (float(_cut_i % 3) - 1.0) * 0.02 * (1.0 + _flash_bleed)
+	var still: bool = bool(c["last"]) or _calm
+	_flash.scale = Vector2.ONE * (1.04 if still else 1.0 + 0.06 * _flash_bleed)
+	_flash.rotation = 0.0 if still else (float(_cut_i % 3) - 1.0) * 0.02 * (1.0 + _flash_bleed)
 
 
 func _advance_flashback(delta: float) -> void:
@@ -464,15 +585,29 @@ func _advance_flashback(delta: float) -> void:
 		var c: Dictionary = _cuts[_cut_i]
 		if bool(c["last"]):
 			_flash.scale = _flash.scale.lerp(Vector2.ONE * 1.1, minf(1.0, delta * 0.4))
+		if _calm:
+			_calm_blend(float(c["seconds"]))
 		if _cut_t >= float(c["seconds"]):
 			_next_cut()
 	if _cut_i >= _cuts.size():
 		# Затухание: кадр гаснет в чернила, под ним — уже новый мир.
-		var a: float = clampf(_flash_left / FLASH_FADE, 0.0, 1.0)
+		var fade: float = fade_seconds()
+		var a: float = clampf(_flash_left / fade, 0.0, 1.0) if fade > 0.0 else 0.0
 		_flash_bg.modulate.a = a
 		_flash.modulate.a = a
 	if _flash_left <= 0.0:
 		_end_flashback()
+
+
+## Спокойный флешбек: кадр проступает из чернил и уходит в них (не резкой сменой); первый
+## проступает вместе с фоном, последний не гаснет до общего затухания.
+func _calm_blend(seconds: float) -> void:
+	var blend: float = maxf(0.01, num("calm", "blend_seconds"))
+	var rise: float = clampf(_cut_t / blend, 0.0, 1.0)
+	var fall: float = 1.0 if _cut_i == _cuts.size() - 1 else clampf((seconds - _cut_t) / blend, 0.0, 1.0)
+	_flash.modulate.a = minf(rise, fall)
+	if _cut_i == 0:
+		_flash_bg.modulate.a = rise
 
 
 func _end_flashback() -> void:
@@ -481,6 +616,7 @@ func _end_flashback() -> void:
 	_flash.texture = null
 	_flash.modulate.a = 1.0
 	_flash_bg.visible = false
+	_flash_bg.modulate.a = 1.0
 	_blocker.visible = false
 	clear_pending()
 	start_phantom()
@@ -496,43 +632,32 @@ func clear_pending() -> void:
 		LoopManager.save()  # вместе с путями к кадрам у записи смерти
 
 
-# --- 4. фантомная боль -----------------------------------------------------------------------
+# --- 4. фантомная боль (портретом Ноя) ---------------------------------------------------------
 
 func start_phantom() -> void:
-	_phantom.left = PHANTOM_SECONDS
+	_phantom_left = num("phantom", "seconds")
 
 
+## Сколько секунд игры ещё болит (0 — прошло).
 func phantom_left() -> float:
-	return _phantom.left
+	return _phantom_left
 
 
-## Пульс по краю экрана: тёмно-красные полосы, сердцебиение, слабеет к концу.
-class PhantomEdge extends Control:
-	const BANDS: int = 10
-	var left: float = 0.0
-	var _t: float = 0.0
+## Лицо портрета Ноя: пока болит — phantom.face, иначе лицо стадии стресса. Чистая функция.
+static func noah_face(stage_face: String, left: float) -> String:
+	if left <= 0.0:
+		return stage_face
+	return str((conf().get("phantom", {}) as Dictionary).get("face", stage_face))
 
-	func _process(delta: float) -> void:
-		_t += delta
-		if left > 0.0 or visible:
-			queue_redraw()
 
-	func _draw() -> void:
-		if left <= 0.0:
-			return
-		var k: float = clampf(left / DeathShow.PHANTOM_SECONDS, 0.0, 1.0)
-		var beat: float = pow(maxf(0.0, sin(_t * TAU * 0.9)), 6.0)
-		var s: float = k * (0.35 + 0.65 * beat)
-		var w: float = minf(size.x, size.y) * 0.08
-		for i: int in range(BANDS):
-			var t: float = float(i) / BANDS
-			var inset: float = w * t
-			var c: Color = Color(0.35, 0.02, 0.02, s * (1.0 - t) * 0.3)
-			var band: float = w / BANDS + 0.5
-			draw_rect(Rect2(inset, inset, size.x - inset * 2.0, band), c)
-			draw_rect(Rect2(inset, size.y - inset - band, size.x - inset * 2.0, band), c)
-			draw_rect(Rect2(inset, inset + band, band, size.y - (inset + band) * 2.0), c)
-			draw_rect(Rect2(size.x - inset - band, inset + band, band, size.y - (inset + band) * 2.0), c)
+## Оттенок портрета Ноя: в начале боли — phantom.tint, к концу тает до белого (без пульса).
+static func phantom_tint(left: float) -> Color:
+	var secs: float = num("phantom", "seconds")
+	if left <= 0.0 or secs <= 0.0:
+		return Color.WHITE
+	var t: Array = (conf()["phantom"] as Dictionary).get("tint", [1.0, 1.0, 1.0])
+	var tint: Color = Color(float(t[0]), float(t[1]), float(t[2]))
+	return Color.WHITE.lerp(tint, clampf(left / secs, 0.0, 1.0))
 
 
 # --- звук ------------------------------------------------------------------------------------
@@ -555,8 +680,8 @@ func _set_muffle(k: float) -> void:
 	var bus: int = AudioServer.get_bus_index("Master")
 	if _lowpass == null or bus < 0:
 		return
-	_lowpass.cutoff_hz = OPEN_HZ * pow(MUFFLE_HZ / OPEN_HZ, k)
-	AudioServer.set_bus_volume_db(bus, _bus_db + MUFFLE_DB * k)
+	_lowpass.cutoff_hz = OPEN_HZ * pow(num("dying", "muffle_hz") / OPEN_HZ, k)
+	AudioServer.set_bus_volume_db(bus, _bus_db + num("dying", "muffle_db") * k)
 
 
 func _unmuffle() -> void:

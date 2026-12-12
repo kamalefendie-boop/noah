@@ -686,9 +686,14 @@ const HUMANOID_ANIMS: String = "res://assets/anim/humanoid/humanoid.tres"
 ## по взгляду — туда же, куда смотрел «нос» капсулы.
 const NOAH_MODEL_YAW: float = 0.0
 const NOAH_HEAD_BONE: StringName = &"Head"
-## Точка для камеры глаз (в осях модели, в покое): на уровне глаз, около 0,1 м перед лицом.
-## Её −Z — направление взгляда (как у Camera3D); едет за костью головы.
-const NOAH_EYE_REST: Vector3 = Vector3(0.0, 1.39, 0.24)
+## Точка для камеры глаз (в осях модели, в покое): на уровне глаз, около 0,1 м перед лицом
+## (лицо модели — z ≈ 0,1 на уровне глаз). Её −Z — направление взгляда (как у Camera3D); едет за
+## костью головы.
+const NOAH_EYE_REST: Vector3 = Vector3(0.0, 1.39, 0.2)
+## У модели Ноя (авторигер Tripo) пальцы срослись в кулак: дорожки пальцев ему не играются — кисть
+## остаётся такой, как вылеплена (иначе сросшийся меш тянется). Общая библиотека не меняется.
+const NOAH_FINGERS_FUSED: bool = true
+const FINGER_PARTS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
 const ANIM_IDLE: StringName = &"idle"
 const ANIM_DEATH_BACK: StringName = &"death_back"
 const ANIM_DEATH_FORWARD: StringName = &"death_forward"
@@ -859,7 +864,7 @@ func _build_noah_model() -> bool:
 	_noah_anim = AnimationPlayer.new()
 	_noah_anim.name = "NoahAnim"
 	model.add_child(_noah_anim)  # корень дорожек — модель: «%GeneralSkeleton:…»
-	_noah_anim.add_animation_library(&"", lib)
+	_noah_anim.add_animation_library(&"", _noah_library(lib) if NOAH_FINGERS_FUSED else lib)
 	var head: BoneAttachment3D = BoneAttachment3D.new()
 	head.name = "HeadAttachment"
 	head.bone_name = NOAH_HEAD_BONE
@@ -874,6 +879,38 @@ func _build_noah_model() -> bool:
 	sk.add_child(_slump)
 	_noah_anim.play(ANIM_IDLE)
 	return true
+
+
+## Библиотека Ноя: общая без дорожек пальцев (NOAH_FINGERS_FUSED), собирается раз за запуск.
+static var _noah_lib: AnimationLibrary
+static var _noah_lib_src: AnimationLibrary
+
+
+static func _noah_library(lib: AnimationLibrary) -> AnimationLibrary:
+	if _noah_lib == null or _noah_lib_src != lib:
+		_noah_lib = without_fingers(lib)
+		_noah_lib_src = lib
+	return _noah_lib
+
+
+## Копия библиотеки без дорожек костей пальцев (Thumb, Index, Middle, Ring, Little).
+static func without_fingers(lib: AnimationLibrary) -> AnimationLibrary:
+	var out: AnimationLibrary = AnimationLibrary.new()
+	for n: StringName in lib.get_animation_list():
+		var anim: Animation = lib.get_animation(n).duplicate() as Animation
+		for t: int in range(anim.get_track_count() - 1, -1, -1):
+			var path: NodePath = anim.track_get_path(t)
+			if path.get_subname_count() > 0 and is_finger_bone(str(path.get_subname(0))):
+				anim.remove_track(t)
+		out.add_animation(n, anim)
+	return out
+
+
+static func is_finger_bone(bone: String) -> bool:
+	for part: String in FINGER_PARTS:
+		if bone.contains(part):
+			return true
+	return false
 
 
 ## Запасной вариант: капсула и «нос», если модель не загрузилась.

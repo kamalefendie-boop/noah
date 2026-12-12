@@ -120,13 +120,53 @@ func test_view_uses_model_with_eye_anchor_on_the_head() -> void:
 	var player: AnimationPlayer = model.get_node("NoahAnim") as AnimationPlayer
 	for anim_name: StringName in WorldView.NOAH_ANIMS:
 		assert_true(player.has_animation(anim_name), "Ною доступна «%s»" % anim_name)
-	# Контур paper_post — по глубине и нормалям: материал должен быть непрозрачным; тень — как у всех.
-	var mesh: MeshInstance3D = model.find_child("noah", true, false) as MeshInstance3D
-	assert_not_null(mesh, "меш Ноя")
-	if mesh != null:
-		assert_ne(mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Ной отбрасывает тень")
-		var mat: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
-		assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED, "непрозрачный — пишет глубину для контура")
+	# Контур paper_post — по глубине и нормалям: материалы должны быть непрозрачными; тень — как у всех.
+	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	assert_gt(meshes.size(), 0, "меш Ноя")
+	for node: Node in meshes:
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		assert_ne(mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s отбрасывает тень" % mesh.name)
+		for s: int in range(mesh.get_surface_override_material_count()):
+			var mat: BaseMaterial3D = mesh.get_active_material(s) as BaseMaterial3D
+			assert_not_null(mat, "%s: материал %d" % [mesh.name, s])
+			if mat != null:
+				assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED,
+						"%s: непрозрачный — пишет глубину для контура" % mesh.name)
+
+
+## Модель стоит как надо: стопы на нуле, рост около 1,5 м, лицом к +Z (носки впереди пяток, левая
+## рука — на +X). Лишние кости авторигера (концевые …4, HeadTop_End, …Toe_End, neutral_bone) без
+## пары в профиле — не мешают.
+func test_model_stands_on_zero_faces_plus_z() -> void:
+	var sk: Skeleton3D = _skeleton(_model())
+	if sk == null:
+		fail_test("нет скелета")
+		return
+	var top: int = sk.find_bone("mixamorig_HeadTop_End")
+	var head_y: float = sk.get_bone_global_rest(sk.find_bone("Head")).origin.y
+	if top >= 0:
+		assert_almost_eq(sk.get_bone_global_rest(top).origin.y, 1.5, 0.1, "рост около 1,5 м")
+	else:
+		assert_between(head_y, 1.1, 1.45, "голова на высоте взрослого роста 1,5 м")
+	for side: String in ["Left", "Right"]:
+		var foot: Vector3 = sk.get_bone_global_rest(sk.find_bone(side + "Foot")).origin
+		var toes: Vector3 = sk.get_bone_global_rest(sk.find_bone(side + "Toes")).origin
+		assert_lt(foot.y, 0.2, "%s: стопа у земли" % side)
+		assert_gt(toes.z, foot.z, "%s: носок впереди пятки — лицом к +Z" % side)
+	assert_gt(sk.get_bone_global_rest(sk.find_bone("LeftUpperArm")).origin.x, 0.0, "левая рука — на +X")
+
+
+## Пальцы модели срослись в кулак: Ною анимации пальцев не играются, кисть и остальное — да.
+func test_noah_plays_no_finger_tracks() -> void:
+	var view: WorldView = _with_view()
+	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
+	for anim_name: StringName in WorldView.NOAH_ANIMS:
+		var bones: Dictionary = _bones_of(player.get_animation(anim_name))
+		for b: String in bones:
+			assert_false(WorldView.is_finger_bone(b), "«%s»: дорожка пальца %s" % [anim_name, b])
+		assert_true(bones.has("LeftHand") and bones.has("Head"), "«%s»: кисть и голова двигаются" % anim_name)
+	var lib: AnimationLibrary = load(LIB) as AnimationLibrary
+	assert_true(_bones_of(lib.get_animation(&"run")).has("LeftIndexProximal"), "общая библиотека не тронута")
 
 
 func test_face_looks_where_the_nose_looked() -> void:

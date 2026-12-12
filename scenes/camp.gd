@@ -42,6 +42,8 @@ var _last_busy: String = ""
 var _show: DeathShow
 ## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
 var _restored_info: Dictionary = {}
+## Строка о смерти ждёт конца флешбека (показывается после него, не под ним).
+var _death_line: String = ""
 
 
 func _ready() -> void:
@@ -54,10 +56,13 @@ func _ready() -> void:
 	_show = DeathShow.new()
 	add_child(_show)
 	_show.death_shown.connect(_after_death_show)
-	# После флешбека — тело: Ной оседает, пока стоит застывший.
+	# После флешбека — тело: Ной оседает, пока стоит застывший; строка о смерти — после флешбека.
 	_show.flashback_done.connect(func() -> void:
 		if _view != null:
-			_view.slump_after_return())
+			_view.slump_after_return()
+		if _death_line != "":
+			_show_toast(_death_line)
+			_death_line = "")
 	# Есть графика — смерть показывается, флешбек ждёт показа (Head.flashback_pending).
 	LoopManager.present_deaths = DeathShow.can_capture()
 	LoopManager.death_presenting.connect(_on_death_presenting)
@@ -221,7 +226,7 @@ func _process(delta: float) -> void:
 			_on_ticked()
 		return
 	_hud.playing = _playing()
-	SessionLog.screen = _hud.screen_name()
+	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
 	if _view != null:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	if _view != null and _view.noah != null:
@@ -631,9 +636,15 @@ func _on_world_restored(info: Dictionary) -> void:
 				novelty = "повтор без нового — вдвое" if bool(info.get("stale", false)) else "повтор"
 			elif not bool(info.get("gave_point", false)):
 				novelty = "новая, но ничего не узнал — без очка"
-			_show_toast("Смерть: %s (%s) → %s" % [label, novelty, where])
-			# Флешбек из стоп-кадров глазами Ноя; кадров нет (без графики, срыв) — только заливка.
-			if not (Head.flashback_pending and _show.play_flashback()):
+			var line: String = "Смерть: %s (%s) → %s" % [label, novelty, where]
+			# Флешбек из стоп-кадров глазами Ноя (строка о смерти — после него); кадров нет (без
+			# графики, срыв) — только заливка.
+			if Head.flashback_pending and _show.play_flashback():
+				_death_line = line
+				_toast.text = ""  # строка прошлой жизни под флешбеком не висит
+				_toast_left = 0.0
+			else:
+				_show_toast(line)
 				_show.clear_pending()
 				_hud.splash_death(Head.deaths.size())
 				if _show.enabled() and not Development.breakdown_running():
@@ -741,8 +752,11 @@ func _update_player_view() -> void:
 	_sun.text = "☀" if day else "☾"
 	_sun.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4) if day else Color(0.7, 0.75, 0.9))
 	_sun.tooltip_text = _time_words()
-	var tex: Texture2D = Hud.portrait_texture("noah", str(Development.stage()["id"]))
+	# Фантомная боль после возврата — лицом и оттенком портрета (край экрана — тон места).
+	var pain: float = _show.phantom_left()
+	var tex: Texture2D = Hud.portrait_texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
 	_noah_face.texture = tex
+	_noah_face.self_modulate = DeathShow.phantom_tint(pain)  # знак предупреждения на портрете — без оттенка
 	_edge_mark.visible = Development.on_edge()
 	_eye.visible = WorldState.combat.is_empty() and not _hud.is_modal()
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()))
@@ -891,6 +905,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				Settings.slow_needle = not Settings.slow_needle
 				Settings.save()
 				_show_toast("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
+			KEY_F5:
+				# Настройка «спокойный флешбек» (кадры дольше, без рваной нарезки, переходы плавные).
+				Settings.load_once()
+				Settings.calm_flashback = not Settings.calm_flashback
+				Settings.save()
+				_show_toast("Спокойный флешбек: " + ("вкл" if Settings.calm_flashback else "выкл"))
 			KEY_F12:
 				if Hud.debug:
 					LoopManager.new_game_fresh_seed()
@@ -907,7 +927,7 @@ func _maybe_stop_replay(event: InputEvent) -> void:
 			Replay.stop("player")
 	elif event is InputEventKey:
 		var key: InputEventKey = event
-		if key.pressed and not key.echo and not [KEY_J, KEY_F3, KEY_F7, KEY_F8, KEY_R].has(key.keycode):
+		if key.pressed and not key.echo and not [KEY_J, KEY_F3, KEY_F5, KEY_F7, KEY_F8, KEY_R].has(key.keycode):
 			Replay.stop("player")
 
 

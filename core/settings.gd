@@ -13,6 +13,9 @@ static var precise_key: String = "E"
 ## Ходьба на WASD вне боя (очередь «Управление: слежка и WASD»): клик по клетке работает всегда;
 ## по умолчанию выключено, переключает F6. Клавиши шлют те же команды move:x,y на соседнюю клетку.
 static var wasd: bool = false
+## «Спокойный флешбек» (раздел 5, «Подача смерти и возврата»; ux U29): кадры дольше, без рваной
+## нарезки, переходы плавные. По умолчанию выключен, переключает F5.
+static var calm_flashback: bool = false
 static var _loaded: bool = false
 
 
@@ -20,21 +23,29 @@ static func load_once() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	if not FileAccess.file_exists(PATH):
+	load_from(PATH)
+
+
+## Прочитать настройки из файла (тесты — из своего). Нет файла — всё как было.
+static func load_from(path: String) -> void:
+	if not FileAccess.file_exists(path):
 		return
-	var text: String = FileAccess.get_file_as_string(PATH)
+	var text: String = FileAccess.get_file_as_string(path)
 	var data: Variant = JSON.parse_string(text)
 	if data is Dictionary:
-		slow_needle = bool((data as Dictionary).get("slow_needle", false))
-		precise_key = str((data as Dictionary).get("precise_key", "E"))
-		wasd = bool((data as Dictionary).get("wasd", false))
+		var d: Dictionary = data
+		slow_needle = bool(d.get("slow_needle", false))
+		precise_key = str(d.get("precise_key", "E"))
+		wasd = bool(d.get("wasd", false))
+		calm_flashback = bool(d.get("calm_flashback", false))
 
 
-static func save() -> void:
-	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
+static func save(path: String = PATH) -> void:
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key, "wasd": wasd}, "\t"))
+	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key, "wasd": wasd,
+			"calm_flashback": calm_flashback}, "\t"))
 	f.close()
 
 
@@ -47,6 +58,11 @@ static func needle_speed() -> float:
 static func wasd_on() -> bool:
 	load_once()
 	return wasd
+
+
+static func calm_flashback_on() -> bool:
+	load_once()
+	return calm_flashback
 
 
 ## Клавиша точного броска (Key). Неизвестное имя — E.
