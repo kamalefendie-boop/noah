@@ -69,6 +69,9 @@ var noah_wounds: int = 0
 ## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
 var noah_poison: int = 0
 var poison_cause: String = ""
+## Ной застыл после возврата (раздел 5, «Подача смерти и возврата»): до этого шага (не включая) он
+## не двигается и не действует, команды игрока не принимаются; 0 — не застыл. В снимках точек — 0.
+var noah_frozen_until: int = 0
 ## Тело Ноя (раздел 12, «Сытость и сон»; class Body): шаг последней еды, шаг, с которого
 ## копится усталость (сон сдвигает его вперёд), шаг, с которого Ной стоит без дела,
 ## и сон: "" — не спит, «bed» — лёг на подстилку, «collapse» — свалился, где стоял.
@@ -166,6 +169,7 @@ func snapshot() -> Dictionary:
 		"noah_wounds": noah_wounds,
 		"noah_poison": noah_poison,
 		"poison_cause": poison_cause,
+		"noah_frozen_until": noah_frozen_until,
 		"noah_fed_at": noah_fed_at,
 		"noah_woke_at": noah_woke_at,
 		"noah_still_since": noah_still_since,
@@ -263,6 +267,7 @@ func restore(s: Dictionary) -> void:
 		when_active.append(str(f))
 	noah_wounds = int(s.get("noah_wounds", 0))
 	noah_poison = int(s.get("noah_poison", 0))
+	noah_frozen_until = int(s.get("noah_frozen_until", 0))
 	poison_cause = str(s.get("poison_cause", ""))
 	# Без снимка — из start.json: когда Ной в последний раз ел и проснулся (по умолчанию — в начале арки).
 	var start_step: int = Clock.try_parse_time(str(start.get("time", "")))
@@ -465,6 +470,11 @@ func poison(hours: int, cause: String = "poison") -> void:
 func cure_poison() -> void:
 	noah_poison = 0
 	poison_cause = ""
+
+
+## Ной застыл после возврата (шаг мира step < noah_frozen_until).
+func noah_frozen() -> bool:
+	return step < noah_frozen_until
 
 
 func set_counter(name: String, value: int) -> void:

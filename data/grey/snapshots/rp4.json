@@ -173,7 +173,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "d72d57b79ded0bb8993b890e7f41a6d72fd7efcdcaf7d0c8178fe43b32beeee3",
+	"fingerprint": "49aab619ec7dc44cc6b90cfc22baf3957a438c2689e658e3df82201b8476d435",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -204,6 +204,7 @@
 	],
 	"noah_dir": 2,
 	"noah_fed_at": 16600,
+	"noah_frozen_until": 0,
 	"noah_heading": 6,
 	"noah_heals": [],
 	"noah_poison": 0,

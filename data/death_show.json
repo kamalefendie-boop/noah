@@ -1,0 +1,32 @@
+{
+	"_note": "Подача смерти и возврата («Летопись», раздел 5) — только интерфейс (scenes/death_show.gd), мир от этих чисел не зависит. dying — показ последнего мига: new_seconds / repeat_seconds — длина у новой и повторной смерти (с); slow_new / slow_repeat — скорость анимации смерти; shots_new / shots_repeat — когда камера глаз снимает стоп-кадры (доли показа); muffle_hz / muffle_db — звук глохнет (срез фильтра и громкость шины Master). keep_deaths — у скольких последних смертей хранятся кадры (user://deaths/). flashback — нарезка стоп-кадров: длина base_seconds + per_stage_seconds × стадия стресса, не больше max_seconds (вместе с затуханием fade_seconds); max_flips_per_second — не больше стольких смен «светлое/тёмное» в секунду при любой стадии (каждый кадр держится не меньше 1/max_flips_per_second с); last_cut_factor — кадр последней смерти держится хотя бы во столько раз дольше врезки прошлой; last_min_frames — столько кадров последней смерти показывается раньше врезок прошлых смертей. calm — настройка игрока «Спокойный флешбек» (F5): только кадры последней смерти, каждый не короче cut_seconds, переходы — плавно через чернила за blend_seconds. phantom — фантомная боль на портрете Ноя: seconds — сколько секунд игры (часы идут) после возврата; face — лицо портрета (art/portraits/noah/<face>.png); tint — оттенок портрета в начале, тает к концу.",
+	"dying": {
+		"new_seconds": 4.5,
+		"repeat_seconds": 2.0,
+		"slow_new": 0.6,
+		"slow_repeat": 0.85,
+		"shots_new": [0.12, 0.3, 0.5, 0.7, 0.9],
+		"shots_repeat": [0.2, 0.55, 0.9],
+		"muffle_hz": 380.0,
+		"muffle_db": -22.0
+	},
+	"keep_deaths": 12,
+	"flashback": {
+		"base_seconds": 1.6,
+		"per_stage_seconds": 0.4,
+		"max_seconds": 2.8,
+		"fade_seconds": 0.3,
+		"max_flips_per_second": 3,
+		"last_cut_factor": 1.2,
+		"last_min_frames": 3
+	},
+	"calm": {
+		"cut_seconds": 0.8,
+		"blend_seconds": 0.3
+	},
+	"phantom": {
+		"seconds": 30.0,
+		"face": "fear",
+		"tint": [1.0, 0.74, 0.7]
+	}
+}

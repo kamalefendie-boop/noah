@@ -4,7 +4,8 @@ extends Node
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []
 var facts_at_life_start: int = 0
-## Смерти: {cause, step, x, y, from, to, new, point, arc, heavy, fresh, stale, rec}. point — смерть дала очко
+## Смерти: {cause, step, x, y, from, to, new, point, arc, heavy, fresh, stale, rec[, frames]}. frames — пути
+## к стоп-кадрам показа смерти глазами Ноя (пишет сцена; без графики их нет). point — смерть дала очко
 ## навыка. from — точка, с которой началась жизнь, to — точка, в которую Ной вернулся. heavy — тяжёлая
 ## причина; fresh — с прошлой смерти Ной увидел новое (факт или news); stale — повторная без нового,
 ## стоила вдвое; rec — номер записи этой жизни в recordings[from] (-1 — записи нет).
@@ -87,6 +88,10 @@ var cracked: bool = false
 ## Срыв наступил, но ещё не посчитан: игра считает «Ной сидит» порциями по кадрам (Development, П1);
 ## сохранение с этой отметкой после загрузки досчитывает его заново.
 var breakdown_pending: bool = false
+## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
+## сцена показывает смерти (LoopManager.present_deaths), снимает сцена, показав флешбек. Закрыли игру
+## посреди показа — при загрузке флешбек доигрывается.
+var flashback_pending: bool = false
 ## Память боя по бойцам: код боя -> {боец -> {план -> сколько раз Ной видел, как он его выполнял}}.
 var combat_memory: Dictionary = {}
 ## «Увидел — знаю»: вид оружия (reach / heavy / light) -> сколько раз Ной видел его реакцию.
@@ -155,6 +160,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	how_answers = {}
 	cracked = false
 	breakdown_pending = false
+	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
 	heard = {}
@@ -345,6 +351,7 @@ func to_dict() -> Dictionary:
 		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
 		"breakdown_pending": breakdown_pending,
+		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
 		"heard": heard.duplicate(true),
@@ -393,6 +400,11 @@ func from_dict(d: Dictionary) -> void:
 		}
 		if src.has("real_cause"):
 			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
+		if src.has("frames"):
+			var frames: Array = []
+			for p: Variant in src["frames"]:
+				frames.append(str(p))
+			death["frames"] = frames  # стоп-кадры показа смерти: пути к PNG (user://deaths/…)
 		deaths.append(death)
 	stress = int(d.get("stress", 0))
 	relieved.clear()
@@ -480,6 +492,7 @@ func from_dict(d: Dictionary) -> void:
 		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
 	breakdown_pending = bool(d.get("breakdown_pending", false))
+	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
 	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))
 	heard = {}

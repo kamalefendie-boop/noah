@@ -45,6 +45,9 @@ var _summary: Dictionary = {}
 ## графики срыв считается ещё до того, как смерть дошла до лога, — тогда он ждёт её (_breakdown_waits).
 var _deaths_logged: int = 0
 var _breakdown_waits: bool = false
+## Когда была последняя смерть (мс), пока игрок после неё ничего не нажал; -1 — ждать нечего.
+## Первое нажатие — событие death_first_input (ux U29: сколько длится подача смерти для игрока).
+var _death_ms: int = -1
 
 
 # --- включение и выключение ----------------------------------------------------------
@@ -69,6 +72,7 @@ func start(log_dir: String = DIR) -> void:
 	_deaths_this_session = 0
 	_deaths_logged = _real_deaths()
 	_breakdown_waits = false
+	_death_ms = -1
 	_new_life()
 	_load_summary()
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
@@ -278,6 +282,7 @@ func _on_death() -> void:
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size()})
 	_new_life()
 	_write_summary()
+	_death_ms = now
 	_deaths_logged = _real_deaths()
 	if _breakdown_waits:
 		_breakdown_waits = false
@@ -455,6 +460,14 @@ func _input(e: InputEvent) -> void:
 		event("idle_end", {"seconds": secs, "screen": screen})
 		_idle_since = -1
 	_last_input_ms = now
+	# Первое нажатие после смерти: сколько прошло и где игрок (death — ещё идёт показ или флешбек,
+	# ввод не принимается).
+	if _death_ms >= 0:
+		var after: float = snappedf(float(now - _death_ms) / 1000.0, 0.1)
+		_count("death_first_input_ms", now - _death_ms)
+		_count("death_first_inputs")
+		event("death_first_input", {"after_s": after, "screen": screen})
+		_death_ms = -1
 
 
 func _process(_delta: float) -> void:

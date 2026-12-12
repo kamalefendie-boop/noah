@@ -24,7 +24,7 @@ var _depth: int = 0
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -117,6 +117,8 @@ func load_arc(errors: Array[String]) -> void:
 			"rescue": bool(e.get("rescue", false)),
 			# Вид поступка Ноя (deeds.json), если главная ветка случилась (раздел 5, «Поступки»).
 			"deed": str(e.get("deed", "")),
+			# Мысль Ноя, когда главная ветка случилась (канал мыслей, вид «event»; пусто — без мысли).
+			"thought": str(e.get("thought", "")),
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
@@ -217,6 +219,11 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	_depth -= 1
 	if main and not (e["lines"] as Array).is_empty():
 		Perception.overhear(e["lines"])
+	# Мысль Ноя — в шаге смерти нет (мир откатится), в пассивном прогоне и расчёте срыва — тоже.
+	var thought: String = str(e.get("thought", ""))
+	if main and thought != "" and not LoopManager.has_pending_death() \
+			and not SnapshotBuilder.building and not Development.simulating:
+		World.noah_thought.emit("event", thought)
 	if not SnapshotBuilder.building:
 		Knowledge.chain_end(link, Knowledge.witnessed_event(id))
 	if not branch.is_empty() or (main and not (e["lines"] as Array).is_empty()):

@@ -33,11 +33,20 @@ func test_loop_does_not_leak() -> void:
 
 	TestKit.die("debug")
 
-	# Мир равен снимку точки возврата.
+	# Мир равен снимку точки возврата; единственное отличие — Ной стоит застывший
+	# (noah_frozen_until, stress.json → death; в снимке точки — 0).
 	var world_after: String = WorldState.fingerprint()
+	var live: Dictionary = WorldState.snapshot()
 	assert_eq(Head.current_point, expected_point)
-	WorldState.restore(ArcData.snapshot(expected_point))
-	assert_eq(world_after, WorldState.fingerprint(), "мир после смерти = снимок точки")
+	var snap: Dictionary = ArcData.snapshot(expected_point)
+	assert_eq(int(snap.get("noah_frozen_until", 0)), 0, "в снимке точки Ной не застыл")
+	WorldState.restore(snap)
+	var diff: Array[String] = _diff_keys(live, WorldState.snapshot())
+	assert_eq(diff, ["noah_frozen_until"] as Array[String], "после смерти мир отличается от снимка только застыванием")
+	assert_eq(int(live["noah_frozen_until"]), WorldState.step + Development.frozen_steps)
+	assert_gt(Development.frozen_steps, 0)
+	WorldState.noah_frozen_until = int(live["noah_frozen_until"])
+	assert_eq(world_after, WorldState.fingerprint(), "мир после смерти = снимок точки + застывание")
 
 	# Голова отличается ровно на ожидаемое — сравниваем целиком.
 	var expected: Dictionary = head_before.duplicate(true)
@@ -86,8 +95,25 @@ func test_death_written_as_one_file() -> void:
 	assert_eq(int(head_in_file["life"]), 2)
 	WorldState.restore(data["world"])
 	assert_eq(WorldState.fingerprint(), live_world, "в файле уже восстановленный мир")
+	var frozen_until: int = WorldState.noah_frozen_until
 	WorldState.restore(ArcData.snapshot(Head.current_point))
+	WorldState.noah_frozen_until = frozen_until  # Ной после возврата стоит застывший
 	assert_eq(WorldState.fingerprint(), live_world, "и он равен снимку точки возврата")
+
+
+## Ключи мира, в которых два снимка расходятся (сравнение через JSON — как в отпечатке).
+func _diff_keys(a: Dictionary, b: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var keys: Dictionary = {}
+	for k: Variant in a:
+		keys[k] = true
+	for k: Variant in b:
+		keys[k] = true
+	for k: Variant in keys:
+		if JSON.stringify(a.get(k)) != JSON.stringify(b.get(k)):
+			out.append(str(k))
+	out.sort()
+	return out
 
 
 func test_no_more_steps_after_death_in_same_frame() -> void:

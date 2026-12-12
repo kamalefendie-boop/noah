@@ -1,0 +1,20 @@
+[gd_resource type="AnimationLibrary" load_steps=8 format=3]
+
+[ext_resource type="Animation" path="res://assets/anim/humanoid/idle.res" id="1_idle"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/walk.res" id="2_walk"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/run.res" id="3_run"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/sneak.res" id="4_sneak"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/carry.res" id="5_carry"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/death_back.res" id="6_death_back"]
+[ext_resource type="Animation" path="res://assets/anim/humanoid/death_forward.res" id="7_death_forward"]
+
+[resource]
+_data = {
+&"carry": ExtResource("5_carry"),
+&"death_back": ExtResource("6_death_back"),
+&"death_forward": ExtResource("7_death_forward"),
+&"idle": ExtResource("1_idle"),
+&"run": ExtResource("3_run"),
+&"sneak": ExtResource("4_sneak"),
+&"walk": ExtResource("2_walk")
+}
