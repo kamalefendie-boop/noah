@@ -49,16 +49,9 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "blocked",
-      "note": "1ba2adb, GUT 8/8. После #22 подключить в camp.gd, hud.gd, world_view.gd. Полный GUT и PR по очереди после зелёной main с #22.",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "scenes/wayfinding.gd",
-        "scenes/wayfinding.gd.uid",
-        "tests/test_wayfinding.gd",
-        "tests/test_wayfinding.gd.uid"
-      ],
-      "updated": "2026-12-13T21:47:50+00:00"
+      "state": "free",
+      "note": "Переоформление брони для подключения #23, 1ba2adb в origin, текущий владелец сохраняется.",
+      "updated": "2026-12-13T22:20:26+00:00"
     },
     "NO-017": {
       "title": "Сопровождение камерой",
