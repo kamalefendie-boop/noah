@@ -200,10 +200,13 @@ func on_death(cause: String, gave_point: bool) -> void:
 		if not weak.is_empty():
 			Head.corrupted[weak[Rng.head.randi_range(0, weak.size() - 1)]] = true
 	if Head.stress >= limit:
-		if Head.cracked:
-			_game_over()
-		else:
+		if not Head.cracked:
 			_breakdown()
+		elif not Settings.test_build_on():
+			_game_over()
+		elif not Head.beyond_limit():
+			# Один раз за прохождение. Стресс, шрамы и обычный возврат не меняются.
+			Head.last_death()["second_limit"] = true
 
 
 # --- продвижение немного лечит -------------------------------------------

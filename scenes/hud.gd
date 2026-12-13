@@ -685,6 +685,8 @@ func _refresh_noah_page() -> void:
 	title.custom_minimum_size = Vector2(520, 44)
 	right.add_child(title)
 	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
+	if Settings.test_build_on() and Head.beyond_limit():
+		right.add_child(_serif("за пределом — тестовая сборка", 16, Color(0.92, 0.78, 0.5), 520.0))
 	var scars: Array[Dictionary] = Development.scar_list()
 	right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
 	if scars.is_empty():

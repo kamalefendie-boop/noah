@@ -1,6 +1,6 @@
 class_name Settings
 ## Настройки игрока (не сохранение и не мир): лежат в user://settings.json и переживают новую игру.
-## Мир от них не зависит — только показ.
+## Настройки показа, управления и тестовой сборки не входят в состояние мира.
 
 const PATH: String = "user://settings.json"
 
@@ -16,6 +16,8 @@ static var wasd: bool = false
 ## «Спокойный флешбек» (раздел 5, «Подача смерти и возврата»; ux U29): кадры дольше, без рваной
 ## нарезки, переходы плавные. По умолчанию выключен, переключает F5.
 static var calm_flashback: bool = false
+## Включается вручную для отыгрыша на друзьях. Второй предел не завершает прохождение.
+static var test_build: bool = false
 static var _loaded: bool = false
 static var _path: String = PATH
 ## Подписи клавиш гаснут по отдельности после трёх использований, в том числе в разных жизнях.
@@ -41,6 +43,7 @@ static func load_from(path: String) -> void:
 	precise_key = str(data.get("precise_key", "E"))
 	wasd = bool(data.get("wasd", false))
 	calm_flashback = bool(data.get("calm_flashback", false))
+	test_build = data.get("test_build") is bool and data["test_build"]
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 
 
@@ -50,8 +53,13 @@ static func save(path: String = "") -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
-			"wasd": wasd, "calm_flashback": calm_flashback, "uses": _uses}, "\t"))
+			"wasd": wasd, "calm_flashback": calm_flashback, "test_build": test_build, "uses": _uses}, "\t"))
 	f.close()
+
+
+static func test_build_on() -> bool:
+	load_once()
+	return test_build
 
 
 static func needs_hint(key: String) -> bool:
