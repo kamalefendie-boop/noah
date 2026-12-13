@@ -3,8 +3,7 @@ extends Node3D
 ## Только показ. У каждого слоя один пиксель на клетку, без смешивания соседних клеток.
 
 const NIGHT: Array[Color] = [Color("0b152b91"), Color("685e682e"), Color("ffcf7d4d")]
-const EDGE: Color = Color("ffae8240")
-const CENTER: Color = Color("e64a325e")
+const WATCH_FIELD: Shader = preload("res://shaders/watch_field.gdshader")
 const BORDERS: Dictionary = {"suspicious": Color("e7b456"), "forbidden": Color("e87062"),
 		"cover": Color("87d3aa"), "stash": Color("97c9fd")}
 
@@ -12,6 +11,7 @@ var _size: Vector2i
 var _night: MeshInstance3D
 var _dark: MeshInstance3D
 var _watch: MeshInstance3D
+var _watch_texture: ImageTexture
 var _lines: MeshInstance3D
 var _light_key: String = ""
 var _noah_key: Array = []
@@ -23,19 +23,24 @@ func _ready() -> void:
 	_size = ArcData.map_size()
 	_night = _plane(0.014, 1)
 	_dark = _plane(0.03, 2)
-	_watch = _plane(0.04, 3)
+	var field: ShaderMaterial = ShaderMaterial.new()
+	field.shader = WATCH_FIELD
+	_watch = _plane(0.04, 3, field)
 	_lines = _layer(0.05, 4)
 	_lines.mesh = ImmediateMesh.new()
 	(_lines.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
 
 
-func _layer(height: float, priority: int) -> MeshInstance3D:
+func _layer(height: float, priority: int, material: Material = null) -> MeshInstance3D:
 	var node: MeshInstance3D = MeshInstance3D.new()
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.render_priority = priority
-	node.material_override = mat
+	if material == null:
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		material = mat
+	material.render_priority = priority
+	node.material_override = material
 	node.layers = 1 << (WorldView.DARK_LAYER - 1)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position.y = height
@@ -44,13 +49,12 @@ func _layer(height: float, priority: int) -> MeshInstance3D:
 	return node
 
 
-func _plane(height: float, priority: int) -> MeshInstance3D:
-	var node: MeshInstance3D = _layer(height, priority)
+func _plane(height: float, priority: int, material: Material = null) -> MeshInstance3D:
+	var node: MeshInstance3D = _layer(height, priority, material)
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(_size)
 	node.mesh = plane
 	node.position += Vector3(_size.x, 0, _size.y) * 0.5
-	(node.material_override as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	return node
 
 
@@ -126,12 +130,22 @@ func update_sight(watchers: Array[String]) -> void:
 	if key == _watch_key:
 		return
 	_watch_key = key
-	var cells: Dictionary[Vector2i, int] = visible_cells(watchers)
-	var image: Image = Image.create(_size.x, _size.y, false, Image.FORMAT_RGBA8)
-	image.fill(Color.TRANSPARENT)
+	var image: Image = watch_mask(_size, visible_cells(watchers))
+	if _watch_texture == null:
+		_watch_texture = ImageTexture.create_from_image(image)
+		(_watch.material_override as ShaderMaterial).set_shader_parameter("sight", _watch_texture)
+	else:
+		_watch_texture.update(image)
+
+
+## Один канал без цветовой коррекции. Уровни берём из расчёта видимости,
+## внимание и погоня по-прежнему показаны знаками над людьми.
+static func watch_mask(size: Vector2i, cells: Dictionary[Vector2i, int]) -> Image:
+	var pixels: PackedByteArray = PackedByteArray()
+	pixels.resize(size.x * size.y)
 	for cell: Vector2i in cells:
-		image.set_pixelv(cell, CENTER if cells[cell] == 2 else EDGE)
-	_paint(_watch, image)
+		pixels[cell.y * size.x + cell.x] = 255 if cells[cell] == 2 else 128
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, pixels)
 
 
 func _update_borders() -> void:
