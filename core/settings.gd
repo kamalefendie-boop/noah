@@ -17,36 +17,52 @@ static var wasd: bool = false
 ## нарезки, переходы плавные. По умолчанию выключен, переключает F5.
 static var calm_flashback: bool = false
 static var _loaded: bool = false
+static var _path: String = PATH
+## Подписи клавиш гаснут по отдельности после трёх использований, в том числе в разных жизнях.
+const HINT_USES: int = 3
+static var _uses: Dictionary = {}
 
 
 static func load_once() -> void:
-	if _loaded:
-		return
-	_loaded = true
-	load_from(PATH)
+	if not _loaded:
+		load_from(PATH)
 
 
-## Прочитать настройки из файла (тесты — из своего). Нет файла — всё как было.
+## В тестах настройки, как и сохранение, лежат отдельно от настоящих.
 static func load_from(path: String) -> void:
-	if not FileAccess.file_exists(path):
-		return
-	var text: String = FileAccess.get_file_as_string(path)
-	var data: Variant = JSON.parse_string(text)
-	if data is Dictionary:
-		var d: Dictionary = data
-		slow_needle = bool(d.get("slow_needle", false))
-		precise_key = str(d.get("precise_key", "E"))
-		wasd = bool(d.get("wasd", false))
-		calm_flashback = bool(d.get("calm_flashback", false))
+	_path = path
+	_loaded = true
+	var data: Dictionary = {}
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary:
+			data = parsed
+	slow_needle = bool(data.get("slow_needle", false))
+	precise_key = str(data.get("precise_key", "E"))
+	wasd = bool(data.get("wasd", false))
+	calm_flashback = bool(data.get("calm_flashback", false))
+	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 
 
-static func save(path: String = PATH) -> void:
-	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+## Записать настройки — в файл, из которого они прочитаны (тесты — в свой), или в path.
+static func save(path: String = "") -> void:
+	var f: FileAccess = FileAccess.open(path if path != "" else _path, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key, "wasd": wasd,
-			"calm_flashback": calm_flashback}, "\t"))
+	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
+			"wasd": wasd, "calm_flashback": calm_flashback, "uses": _uses}, "\t"))
 	f.close()
+
+
+static func needs_hint(key: String) -> bool:
+	load_once()
+	return int(_uses.get(key, 0)) < HINT_USES
+
+
+static func used(key: String) -> void:
+	if needs_hint(key):
+		_uses[key] = int(_uses.get(key, 0)) + 1
+		save()
 
 
 ## Скорость стрелки (радианы фазы в секунду): обычная 4, медленная — вдвое меньше.

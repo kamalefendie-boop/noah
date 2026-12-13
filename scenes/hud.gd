@@ -23,6 +23,7 @@ var button_page: int = 0
 var buttons_box: HBoxContainer
 var inventory: Label
 var journal: PanelContainer
+var pause_page: PausePage
 var journal_text: RichTextLabel
 var journal_facts: VBoxContainer
 var dialogue: PanelContainer
@@ -48,7 +49,7 @@ var return_line: String = ""
 var _cards_shown: int = 0
 var _deal_for: String = ""
 var _deal_key: String = ""
-## Журнал: страница «Память» и страница «Ной».
+## Страницы журнала.
 var _journal_memory: VBoxContainer
 var _journal_noah: ScrollContainer
 var _noah_box: VBoxContainer
@@ -143,16 +144,35 @@ func _ready() -> void:
 	combat_bar.add_theme_color_override("font_color", Color(1.0, 0.7, 0.6))
 	add_child(combat_bar)
 
+	# Перехватывает клик вне журнала, чтобы с паузы нельзя было нажать кнопку действия.
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.03, 0.03, 0.04, 0.6)
+	shade.visible = false
+	add_child(shade)
 	journal = _panel(Vector2(0.1, 0.06), Vector2(0.9, 0.9))
+	journal.visible = false
 	var pages: VBoxContainer = VBoxContainer.new()
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	pages.add_child(tabs)
-	for page: String in ["Память", "Ной"]:
+	for page: String in ["Память", "Ной", "Управление"]:
 		var tb: Button = Button.new()
 		tb.text = page
 		tb.pressed.connect(func() -> void: show_journal_page(page))
 		tabs.add_child(tb)
+	pause_page = PausePage.new()
+	pause_page.visible = false
+	pages.add_child(pause_page)
+	pause_page.visibility_changed.connect(func() -> void:
+		var paused: bool = pause_page.is_visible_in_tree()
+		shade.visible = paused
+		buttons_box.visible = not paused
+		if paused:
+			_precise_btn.visible = false
+		else:
+			_refresh_inventory()
+			_refresh_combat())
 	_journal_noah = ScrollContainer.new()
 	_journal_noah.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_journal_noah.visible = false
@@ -172,7 +192,7 @@ func _ready() -> void:
 	journal_text.add_theme_font_size_override("normal_font_size", FONT)
 	jv.add_child(journal_text)
 	var hint: Label = _label(14)
-	hint.text = "J — закрыть."
+	hint.text = "J или Esc — закрыть."
 	jv.add_child(hint)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -180,7 +200,6 @@ func _ready() -> void:
 	journal_facts = VBoxContainer.new()
 	journal_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(journal_facts)
-	journal.visible = false
 
 	_build_dialogue()
 	_build_arc_end()
@@ -271,7 +290,7 @@ func screen_name() -> String:
 	if skill_panel.visible:
 		return "cards"
 	if journal.visible:
-		return "journal"
+		return "pause" if pause_page.visible else "journal"
 	if minigame.visible:
 		return "minigame"
 	if Catches.offer_open():
@@ -301,7 +320,7 @@ func refresh() -> void:
 	_refresh_combat()
 	_maybe_grab_band()
 	_refresh_skills()
-	if journal.visible:
+	if journal.visible and _journal_memory.visible:
 		_refresh_journal()
 
 
@@ -324,6 +343,8 @@ func _refresh_buttons() -> void:
 			var entry: Dictionary = a.duplicate()
 			entry["thought"] = Actions.thought(str(a["id"]))
 			entry["hint"] = Actions.hint(str(a["id"])) if not str(a["id"]).begins_with("b:") else ""
+			if a["id"] == "b:stone":
+				entry["hint"] = "Камень летит, куда смотрю, на %d клеток." % Actions.STONE_RANGE
 			list.append(entry)
 	elif Combat.is_noah_turn():
 		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
@@ -463,7 +484,7 @@ func _refresh_inventory() -> void:
 		precise = false
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
-	_precise_btn.text = "Точно (%s)" % Settings.precise_key
+	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
 	# Голод и сон — два значка рядом с ранами.
 	var body: Array[String] = []
 	for icon: String in [Body.hunger_icon(), Body.sleep_icon()]:
@@ -489,18 +510,25 @@ static func wounds_text(halves: int) -> String:
 # --- журнал ---------------------------------------------------------------
 
 func toggle_journal() -> void:
-	journal.visible = not journal.visible
 	if journal.visible:
+		journal.visible = false
+	else:
 		show_journal_page("Память")
 
 
-## Открыть журнал на странице: «Память» (факты и зацепки) или «Ной» (он сам).
+## Управление пользуется паузой журнала. Обязательные решения не закрываем за игрока.
 func show_journal_page(page: String) -> void:
-	SessionLog.journal(page)
-	journal.visible = true
+	if page == "Управление" and not journal.visible and is_modal():
+		return
+	if page != "Управление":
+		SessionLog.journal(page)
 	_journal_memory.visible = page == "Память"
 	_journal_noah.visible = page == "Ной"
-	if page == "Ной":
+	pause_page.visible = page == "Управление"
+	journal.visible = true
+	if pause_page.visible:
+		pause_page.refresh()
+	elif _journal_noah.visible:
 		_refresh_noah_page()
 	else:
 		_refresh_journal()
