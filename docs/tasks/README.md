@@ -4,6 +4,8 @@
 
 | Файл | Issue | Кто | Когда |
 |---|---|---|---|
+| 34-prologue.md | #34 | Codex | **высший приоритет** — сразу после начатого |
+| 33-prologue-guard.md | #33 | Claude | высший приоритет |
 | 20-save-retry-minute.md | #20 | Codex | 1 |
 | 05-ux3-stealth.md, 01-dark-outside-cone.md | #5, #1 | Codex | 2 |
 | 21-sleep-skip.md | #21 | Codex | 3 |
