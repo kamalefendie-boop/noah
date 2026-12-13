@@ -243,6 +243,15 @@
         "tests/test_figure_labels.gd.uid",
         "tests/test_scene.gd"
       ]
+    },
+    "NO-048": {
+      "title": "Параллельные PR и очередь слияний",
+      "issue": 48,
+      "after": [
+        "NO-029"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
