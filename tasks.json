@@ -109,7 +109,7 @@
       "issue": 26,
       "state": "active",
       "note": "",
-      "updated": "2026-12-13T21:44:38+00:00",
+      "updated": "2026-12-13T21:46:14+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "core/development.gd",
@@ -117,9 +117,7 @@
         "core/head.gd",
         "core/session_log.gd",
         "tests/test_second_limit.gd",
-        "tests/test_second_limit.gd.uid",
-        "core/settings.gd",
-        "scenes/hud.gd"
+        "tests/test_second_limit.gd.uid"
       ]
     },
     "NO-010": {
