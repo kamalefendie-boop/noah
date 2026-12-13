@@ -1,0 +1,51 @@
+{
+	"label": "У костра",
+	"zone": "campfire",
+	"attacker": "noah",
+	"round_steps": 16,
+	"units": [
+		{
+			"id": "lesson_raider",
+			"name": "Налётчик",
+			"cell": [
+				21,
+				23
+			],
+			"dir": 6,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": []
+		},
+		{
+			"id": "lesson_ally",
+			"name": "Дозорный",
+			"cell": [
+				22,
+				23
+			],
+			"dir": 4,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "camp",
+			"weapon": "heavy"
+		}
+	],
+	"on_win": [
+		"set:lesson_won",
+		"wound:1,goblin_blade",
+		"item_give:sleep_herbs",
+		"item_drop:sleep_herbs,campfire"
+	],
+	"on_flee": []
+}

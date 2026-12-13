@@ -222,6 +222,13 @@
 			"to": "d3 06:00",
 			"at": "agnes_tent",
 			"do": "sleep"
+		},
+		{
+			"from": "d1 06:40",
+			"to": "d1 09:00",
+			"at": "agnes_tent",
+			"spot": 0,
+			"do": "rest"
 		}
 	],
 	"yon": [
@@ -335,6 +342,13 @@
 			],
 			"priority": 20,
 			"keep": 4
+		},
+		{
+			"from": "d1 06:00",
+			"to": "d1 07:30",
+			"at": "healer_tent",
+			"spot": 0,
+			"do": "heal"
 		}
 	],
 	"patrol_1": [
@@ -756,6 +770,13 @@
 			"from": "d3 05:30",
 			"to": "d3 06:00",
 			"at": "common_tent",
+			"do": "patrol"
+		},
+		{
+			"from": "d1 13:50",
+			"to": "d1 17:00",
+			"at": "yard",
+			"spot": 1,
 			"do": "patrol"
 		}
 	],

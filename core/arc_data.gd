@@ -6,7 +6,7 @@ extends RefCounted
 
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
-const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json"]
+const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 

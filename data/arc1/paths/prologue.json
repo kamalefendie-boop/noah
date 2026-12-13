@@ -1,0 +1,145 @@
+{
+	"id": "prologue",
+	"label": "Обучение до первой точки возврата",
+	"prologue": true,
+	"plan": [
+		{
+			"wait_until": "d1 05:33"
+		},
+		{
+			"cmd": "cthrow:lesson_raider,body,hit"
+		},
+		{
+			"check": "flag:lesson_won"
+		},
+		{
+			"near": [
+				21,
+				23
+			]
+		},
+		{
+			"button": "b:pick:knife"
+		},
+		{
+			"wait_until": "d1 05:46"
+		},
+		{
+			"near": [
+				18,
+				18
+			]
+		},
+		{
+			"button": "b:pick:sleep_herbs"
+		},
+		{
+			"check": "item:sleep_herbs"
+		},
+		{
+			"wait_until": "d1 06:01"
+		},
+		{
+			"near": "npc:hilda"
+		},
+		{
+			"do": "hilda_treat_wound"
+		},
+		{
+			"wait_until": "d1 06:46"
+		},
+		{
+			"near": "object:lesson_cup"
+		},
+		{
+			"do": "lesson_dose",
+			"dose": 50
+		},
+		{
+			"check": "object:lesson_cup==ready"
+		},
+		{
+			"check": "!item:sleep_herbs"
+		},
+		{
+			"wait_until": "d1 09:11"
+		},
+		{
+			"check": "!wounded"
+		},
+		{
+			"dose_for": "agnes",
+			"item": "sleep_herbs",
+			"tier": "right"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait": 12
+		},
+		{
+			"errand": "lesson_kitchen"
+		},
+		{
+			"wait_until": "d1 11:01"
+		},
+		{
+			"sneak": true
+		},
+		{
+			"near": [
+				12,
+				4
+			]
+		},
+		{
+			"button": "b:hide"
+		},
+		{
+			"wait_until": "d1 12:01"
+		},
+		{
+			"check": "learned:lesson_mark"
+		},
+		{
+			"button": "b:unhide"
+		},
+		{
+			"wait_until": "d1 14:01"
+		},
+		{
+			"near": [
+				16,
+				16
+			]
+		},
+		{
+			"do": "lesson_steal"
+		},
+		{
+			"check": "item:file"
+		},
+		{
+			"wait_until": "d1 16:31"
+		},
+		{
+			"near": "npc:yon"
+		},
+		{
+			"sneak": false
+		},
+		{
+			"talk": "yon"
+		},
+		{
+			"say": "yon_lesson_word"
+		},
+		{
+			"check": "flag:lesson_reported"
+		},
+		{
+			"wait_until": "d1 19:00"
+		}
+	]
+}

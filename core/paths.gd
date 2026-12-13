@@ -41,6 +41,9 @@ static func load_all() -> Array[Dictionary]:
 			out.append({"id": str(f).get_basename(), "broken": true})
 			continue
 		var d: Dictionary = parsed
+		# План обучения ведёт к первой точке, а не от точки к исходу. Его проходит test_prologue_path.
+		if f == "prologue.json" and d.get("prologue") == true:
+			continue
 		var keys: Array[String] = []
 		for k: Variant in d.get("keys", []):
 			keys.append(str(k))

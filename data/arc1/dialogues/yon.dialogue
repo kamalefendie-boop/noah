@@ -5,6 +5,9 @@ using World
 
 ~ start
 Йон: Чего встал? Котлы сами себя не отдраят.
+- Щука сказал — ольха. [if check("fact:lesson_mark") and check("time:d1 16:30-d1 19:00") and not check("flag:lesson_reported") /] [#fact, #uses=lesson_mark] [ID:yon_lesson_word]
+	do apply("set:lesson_reported")
+	=> END
 - Сивый опять пьёт? [if check("fact:sivy_drinks_evenings") /] [#fact, #uses=sivy_drinks_evenings, #lie=agnes|hilda] [ID:yon_ask_sivy] => sivy
 - Ночью у опушки кто-то ходит. Собаки лают. [if check("fact:dogs_bark_at_night") /] [#fact, #risky, #uses=dogs_bark_at_night, #lie=shchuka] [ID:yon_ask_dogs] => dogs
 - У брода чужие следы. Ночью нападут. [if check("fact:goblin_tracks_ford") /] [#fact, #risky] [ID:yon_warn]

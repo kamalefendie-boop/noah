@@ -26,6 +26,8 @@ func start_life() -> void:
 
 
 func record(step: int, cmd: String) -> void:
+	if Head.current_point == "":
+		return  # до первой точки возврата путь не записывается
 	var seq: int = 0
 	if not commands.is_empty():
 		var last: Array = commands[commands.size() - 1]

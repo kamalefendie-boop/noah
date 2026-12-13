@@ -44,8 +44,7 @@ func test_canonical_snapshots_are_up_to_date() -> void:
 
 func test_new_game_starts_at_arc_start() -> void:
 	WorldState.restore(SnapshotBuilder.start_snapshot())
-	for f: String in Knowledge.passive_facts_until(WorldState.step):
-		WorldState.learned.append(f)
 	var start_fp: String = WorldState.fingerprint()
-	WorldState.restore(ArcData.snapshot(ArcData.first_point_id()))
-	assert_eq(WorldState.fingerprint(), start_fp, "старт новой игры пока = первая точка возврата")
+	LoopManager.new_game(12345)
+	assert_eq(WorldState.fingerprint(), start_fp, "новая игра с обучением начинается в мире start.json")
+	assert_lt(WorldState.step, int(ArcData.return_points()[0]["step"]))

@@ -15,6 +15,7 @@ const CAMERA_DISTANCE: float = 40.0
 const NOAH_HURT_WORDS: Array[String] = ["ранен", "в спину", "прикрылись"]
 
 var _view: WorldView
+var _prologue: PrologueView = PrologueView.new()
 var _sleep: SleepShow
 var _camera: Camera3D
 var _hud_label: Label
@@ -124,6 +125,9 @@ func _ready() -> void:
 		if _view != null:
 			_view.set_process(not _hud.pause_page.is_visible_in_tree()))
 	_hud.command.connect(_submit)
+	_hud.action_pressed.connect(func(id: String) -> void:
+		_prologue.pressed(id)
+		_hud.focus_button(_prologue.button))
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
 	_hud.replay_life.connect(_start_replay)
@@ -310,7 +314,12 @@ func _process(delta: float) -> void:
 		# Перемотка и ожидание шагают сами, в обход часов. На паузе стоят и они.
 		return
 	if _view != null and _view.noah != null:
-		_camera.position = _view.noah.position + _camera.global_transform.basis.z * CAMERA_DISTANCE
+		var available: bool = not _hud.is_modal() and not _show.blocking() and not Body.asleep() \
+				and not World.skipping and not _playing()
+		var center: Vector3 = _prologue.camera_center(_view.noah.position, delta, available)
+		_camera.position = center + _camera.global_transform.basis.z * CAMERA_DISTANCE
+		_view.focus_light(_prologue.light, _prologue.cell)
+		_hud.focus_button(_prologue.button)
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
@@ -726,7 +735,11 @@ func _update_thoughts(delta: float) -> void:
 	if not _messages.visible or _hud.skill_panel.visible or _hud.overlay.visible:
 		_thought.visible = false
 		return
-	Thoughts.tick(delta)
+	# Несрочную подсказку оставляем до возвращения камеры. Опасность и цену показываем сразу.
+	Thoughts.tick(0.0 if _prologue.showing() else delta)
+	if _prologue.showing() and int(Thoughts.current.get("rank", -1)) == Thoughts.rank_of("guess"):
+		_thought.visible = false
+		return
 	_thought.visible = Thoughts.text() != ""
 	_thought.text = "«%s»" % Thoughts.text() if _thought.visible else ""
 
@@ -791,6 +804,8 @@ func _after_death_show() -> void:
 
 
 func _on_world_restored(info: Dictionary) -> void:
+	_prologue = PrologueView.new()
+	_hud.focus_button("")
 	_sleep.clear()
 	if str(info.get("reason", "")) == "death" and _show.holding():
 		_restored_info = info  # вид держит последний миг — применить, когда показ кончится
@@ -809,7 +824,10 @@ func _on_world_restored(info: Dictionary) -> void:
 	_on_ticked()
 	_log_lines.clear()
 	_log.text = ""
-	var point: Dictionary = ArcData.point(str(info.get("point", "")))
+	var point_id: String = str(info.get("point", ""))
+	if point_id == "":
+		return  # в прологе ещё нет точки возврата
+	var point: Dictionary = ArcData.point(point_id)
 	var where: String = "%s, %s" % [Clock.format_step(int(point.get("step", 0))), str(point.get("label", ""))]
 	match str(info.get("reason", "")):
 		"death":
@@ -851,6 +869,7 @@ func _on_ticked() -> void:
 		_fingerprint = WorldState.fingerprint().substr(0, 8)
 	if _show != null and _show.holding():
 		return  # показ смерти: интерфейс нового мира — после него
+	Prologue.collect(_prologue.pending)
 	if _view != null:
 		_view.refresh()
 	_day.update_errand(_errand_label)
@@ -938,9 +957,9 @@ func _update_player_view() -> void:
 	_errand_label.visible = player
 	_sun.visible = player
 	_eye.visible = player and WorldState.combat.is_empty() and not _hud.is_modal()
-	_ctrl_hint.visible = Settings.needs_hint("Ctrl")
-	_journal_hint.visible = Settings.needs_hint("J")
-	_wait_hint.visible = Settings.needs_hint("Z") and Errands.can_wait()
+	_ctrl_hint.visible = not _prologue.showing() and Settings.needs_hint("Ctrl")
+	_journal_hint.visible = not _prologue.showing() and Settings.needs_hint("J")
+	_wait_hint.visible = not _prologue.showing() and Settings.needs_hint("Z") and Errands.can_wait()
 	_noah_face.visible = player and not Catches.offer_open()
 	# «Повторить путь»: подсказка — только пока можно (Replay.can_start),
 	# и в отладке тоже, иначе она висит с прошлого кадра.
@@ -979,7 +998,7 @@ func _time_words() -> String:
 ## Та же запись, что в журнале. Время берём в момент возврата, до показа заливки.
 func _return_words() -> String:
 	var death: Dictionary = Head.last_death()
-	if death.is_empty():
+	if death.is_empty() or Head.current_point == "":
 		return ""
 	var line: String = ArcData.death_words(str(death["cause"]))
 	if bool(death["stale"]):
@@ -1000,7 +1019,7 @@ func _show_toast(text: String) -> void:
 
 
 func _hud_text() -> String:
-	var point: Dictionary = ArcData.point(Head.current_point)
+	var point: Dictionary = ArcData.point(Head.current_point) if Head.current_point != "" else {}
 	var mode: String = "крадётся" if WorldState.sneak else ("бег" if WorldState.gait == "run" and not WorldState.path.is_empty() else "ходьба")
 	var e: Dictionary = Errands.current()
 	var errand: String = "—"
@@ -1012,7 +1031,8 @@ func _hud_text() -> String:
 		"%s   x%d%s%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else "",
 				("   ждёт до %s" % Clock.format_step(WorldState.wait_until)) if WorldState.wait_until >= 0
 				else ("   Z — подождать" if Errands.can_wait() else "")],
-		"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
+		"Жизнь %d · пролог" % Head.life if point.is_empty() else
+				"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
 		"Стадия: %s · стресс %d · очки навыков %d" % [Development.stage()["label"], Head.stress, Head.skill_points],
 		"Поручение: %s" % errand,
 		"Режим: %s%s" % [mode, place],
@@ -1315,6 +1335,8 @@ func _update_look() -> void:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
+	if _prologue.showing():
+		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя
 	if _hud.is_modal() or Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
 	var fighting: bool = not WorldState.combat.is_empty()

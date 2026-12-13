@@ -4,6 +4,8 @@ extends CanvasLayer
 ## выбор навыка, срыв, конец игры. Только читает WorldState/Head и шлёт команды в World.
 
 signal command(cmd: String)
+## Нажатие подтверждено, в том числе когда открылся выбор из тайника или доза.
+signal action_pressed(id: String)
 ## Выбор на экране итога арки: "next" — следующая арка, "new_game" — новое прохождение,
 ## "save_path" — (отладка) записать эту жизнь как путь к исходу.
 signal arc_choice(choice: String)
@@ -62,6 +64,7 @@ var arc_end_panel: ColorRect
 var _arc_end_box: VBoxContainer
 
 var _buttons: Array[Dictionary] = []
+var _focus_button: String = ""
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -420,6 +423,25 @@ func _refresh_buttons() -> void:
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
 		buttons_box.add_child(b)
+	_paint_focus()
+
+
+func focus_button(id: String) -> void:
+	if id != _focus_button:
+		_focus_button = id
+		_paint_focus()
+
+
+## Подсвечиваем одну из существующих кнопок, сохраняя раскладку и удержание.
+func _paint_focus() -> void:
+	for i: int in range(_buttons.size()):
+		var b: Button = buttons_box.get_child(i)
+		if _buttons[i]["id"] == _focus_button:
+			b.add_theme_color_override("font_color", PrologueView.GOLD)
+			b.add_theme_color_override("font_hover_color", PrologueView.GOLD)
+		else:
+			b.remove_theme_color_override("font_color")
+			b.remove_theme_color_override("font_hover_color")
 
 
 func _bind_hold(b: Button, entry: Dictionary) -> void:
@@ -525,6 +547,7 @@ func choose_talk(talks: Array[Dictionary]) -> void:
 
 ## Отправка уже подтверждённого действия. Физический ввод идёт через press_button или _bind_hold.
 func press_button_id(id: String) -> void:
+	action_pressed.emit(id)
 	if id == Actions.CACHE_BUTTON:
 		open_cache()
 		return

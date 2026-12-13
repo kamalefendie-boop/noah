@@ -16,6 +16,10 @@
 			"a:eat_supper@10400",
 			10400
 		],
+		"object:lesson_cup": [
+			"e:lesson_drink@3840",
+			3840
+		],
 		"state:horst.mood": [
 			"e:horst_calm@19680",
 			19680
@@ -58,6 +62,54 @@
 			"",
 			false
 		],
+		"e:lesson_breakfast@4320": [
+			"",
+			false
+		],
+		"e:lesson_dose@3240": [
+			"",
+			false
+		],
+		"e:lesson_drink@3840": [
+			"e:lesson_dose@3240",
+			false
+		],
+		"e:lesson_fight@2664": [
+			"",
+			false
+		],
+		"e:lesson_heal@2880": [
+			"",
+			false
+		],
+		"e:lesson_hint_barrel@3960": [
+			"",
+			false
+		],
+		"e:lesson_hint_purse@6240": [
+			"",
+			false
+		],
+		"e:lesson_listen@5280": [
+			"",
+			false
+		],
+		"e:lesson_loot@2760": [
+			"",
+			false
+		],
+		"e:lesson_report@7920": [
+			"",
+			false
+		],
+		"e:lesson_steal@6720": [
+			"",
+			false
+		],
+		"e:lesson_whisper@5760": [
+			"",
+			false
+		],
 		"e:sivy_drink_1_d1@9840": [
 			"",
 			false
@@ -93,7 +145,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "8f803c78bb15fcdcb2506ee64f9eb142a30294be55ee3285023e3589f8c44019",
+	"fingerprint": "20d111a0453532bb0bffc8084860c6d101955344f7a232e6b09d8a2f0f18a3f9",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -130,7 +182,7 @@
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 11536,
 	"noah_still_since": 17483,
-	"noah_woke_at": 12909,
+	"noah_woke_at": 12669,
 	"noah_wounds": 0,
 	"noises": [],
 	"npcs": {
@@ -187,8 +239,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 2640,
+			"heard_last": 2644,
 			"knocked_until": 0,
 			"move_started_step": 10656,
 			"next_cell_step": 10660,
@@ -265,8 +317,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 2650,
+			"heard_last": 2656,
 			"knocked_until": 0,
 			"move_started_step": 11084,
 			"next_cell_step": 11088,
@@ -645,6 +697,7 @@
 	"objects": {
 		"guard_spear": "ok",
 		"lantern_post": "lit",
+		"lesson_cup": "empty",
 		"supper_pot": "ok",
 		"wine_barrel": "full"
 	},

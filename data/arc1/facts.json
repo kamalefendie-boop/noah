@@ -133,6 +133,18 @@
 					"passive": false
 				}
 			]
+		},
+		{
+			"id": "lesson_mark",
+			"category": "fact",
+			"text": "Сегодняшнее слово — «ольха».",
+			"sources": [
+				{
+					"id": "hear:lesson_word",
+					"at": "d1 12:00",
+					"passive": false
+				}
+			]
 		}
 	]
 }
