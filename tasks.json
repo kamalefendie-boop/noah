@@ -100,18 +100,9 @@
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
       "issue": 26,
-      "state": "review",
-      "note": "GUT 760/760, запуск без ошибок. Проверка GitHub Actions.",
-      "updated": "2026-12-13T22:38:21+00:00",
-      "owner": "codex-65d09ab1e5764718",
-      "areas": [
-        "core/development.gd",
-        "core/loop_manager.gd",
-        "core/head.gd",
-        "core/session_log.gd",
-        "tests/test_second_limit.gd",
-        "tests/test_second_limit.gd.uid"
-      ],
+      "state": "done",
+      "note": "PR #49, 6cf063b. GUT 760/760, PR и main зелёные, снимки и пути без изменений.",
+      "updated": "2026-12-13T22:52:45+00:00",
       "pr": 49
     },
     "NO-010": {
