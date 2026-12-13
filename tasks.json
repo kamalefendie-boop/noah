@@ -208,16 +208,17 @@
       "after": [],
       "manual": false,
       "state": "active",
+      "note": "",
+      "updated": "2026-12-13T21:24:51+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
         "scenes/figure_pick.gd.uid",
         "tests/test_figure_pick.gd",
         "tests/test_figure_pick.gd.uid",
-        "scenes/camp.gd"
-      ],
-      "note": "",
-      "updated": "2026-12-13T21:19:14+00:00"
+        "scenes/camp.gd",
+        "scenes/world_view.gd"
+      ]
     }
   }
 }
