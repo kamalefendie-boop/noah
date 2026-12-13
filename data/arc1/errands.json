@@ -150,6 +150,22 @@
 			"on_abandon": [
 				"event:errand_abandoned"
 			]
+		},
+		{
+			"id": "lesson_kitchen",
+			"kind": "lesson",
+			"giver": "yon",
+			"text": "Помочь на кухне",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"kitchen_tent"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [],
+			"from": "d1 09:10",
+			"to": "d1 10:30"
 		}
 	]
 }

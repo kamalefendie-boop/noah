@@ -70,6 +70,7 @@ func read_arc() -> Array[String]:
 	Variants.check_data(errors)
 	_check_start(errors)
 	_check_npcs(errors)
+	Prologue.load_arc(errors)
 	return errors
 
 
@@ -268,14 +269,21 @@ func step() -> void:
 	if WorldState.wait_until >= 0 and WorldState.step >= WorldState.wait_until:
 		Errands.stop_auto("waited")
 	if WorldState.step % Clock.STEPS_PER_MINUTE == 0:
-		var fp: String = WorldState.fingerprint()
-		Recorder.record_fingerprint(WorldState.step, fp)
-		Replay.check(WorldState.step, fp)
+		if Head.current_point != "":
+			var fp: String = WorldState.fingerprint()
+			Recorder.record_fingerprint(WorldState.step, fp)
+			Replay.check(WorldState.step, fp)
 		# Зацепки с условием по миру открываются, когда условие стало верным, а не когда
 		# игрок открыл журнал (пассивный прогон голову не трогает). В шаге смерти — нет: мир этого
 		# шага откатится, голова после отметки die() не меняется (аудит 11.12, К5).
 		if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
 			Knowledge.update_leads()
+	# Доучился живым — продолжаем с тем же миром, но записываем путь только отсюда.
+	if Head.current_point == "" and Prologue.enabled and WorldState.step == Prologue.first_step \
+			and not LoopManager.has_pending_death():
+		Head.current_point = ArcData.first_point_id()
+		Head.dirty = true
+		Recorder.start_life()
 	_after_step()
 
 

@@ -12,7 +12,7 @@ signal death_presenting(info: Dictionary)
 ## Арка закончилась (arc_end:<исход>): record — запись летописи (Outcomes.compose).
 signal arc_ended(outcome: String, record: Dictionary)
 
-const SAVE_VERSION: int = 7  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
+const SAVE_VERSION: int = 8  # в голове появились показанные фокусы. В версии 7 их список пуст.
 const DEFAULT_SAVE_PATH: String = "user://save.json"
 ## После ошибки диска автоматически повторяем запись раз в игровую минуту.
 const SAVE_RETRY_STEPS: int = Clock.STEPS_PER_MINUTE
@@ -78,20 +78,20 @@ func new_game(head_seed: int) -> void:
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
 		World.load_arc()
-	var first: String = ArcData.first_point_id()
-	Head.new_game(head_seed, first)
+	var point: String = "" if Prologue.enabled else ArcData.first_point_id()
+	Head.new_game(head_seed, point)
 	Head.playthrough_seed = head_seed
 	Head.variants = Variants.choose(head_seed)
 	Head.gift = Outcomes.gift_entries()
 	Outcomes.note_new_playthrough()
 	Snapshots.prepare(Head.variants)
-	WorldState.restore(Snapshots.for_point(first))
+	WorldState.restore(SnapshotBuilder.start_snapshot() if Prologue.enabled else Snapshots.for_point(point))
 	Recorder.start_life()
 	World.clear_queue()
 	Knowledge.update_leads()
 	_pending_death = ""
 	save()
-	world_restored.emit({"reason": "new_game", "point": first})
+	world_restored.emit({"reason": "new_game", "point": point})
 
 
 func new_game_fresh_seed() -> void:
@@ -127,11 +127,14 @@ func resolve_death() -> void:
 	var cell: Vector2i = WorldState.noah_cell()
 
 	# Запись жизни — в голову, к записям всех жизней с точки, с которой жизнь началась.
-	if not Head.recordings.has(from_point):
-		Head.recordings[from_point] = []
-	var recs: Array = Head.recordings[from_point]
-	recs.append(Recorder.to_dict())
-	var rec_index: int = recs.size() - 1
+	# В прологе ещё нет точки, с которой эту жизнь можно повторить.
+	var rec_index: int = -1
+	if from_point != "":
+		if not Head.recordings.has(from_point):
+			Head.recordings[from_point] = []
+		var recs: Array = Head.recordings[from_point]
+		recs.append(Recorder.to_dict())
+		rec_index = recs.size() - 1
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
 	# «Новое» одно для всего (решено автором 13 декабря 2026): факт, новое в памяти боя, сложенная
@@ -175,8 +178,8 @@ func resolve_death() -> void:
 		"further": Head.further > Head.further_at_life_start,
 		"rec": rec_index,
 	})
-	rec_index = Head.prune_recordings(from_point)
-	(Head.deaths[Head.deaths.size() - 1] as Dictionary)["rec"] = rec_index
+	if rec_index >= 0:
+		(Head.deaths.back() as Dictionary)["rec"] = Head.prune_recordings(from_point)
 	Head.current_point = to_point
 	Head.facts_at_life_start = Head.facts.size()
 	Head.news_at_life_start = Head.news
@@ -349,7 +352,8 @@ func save(no_return: bool = false) -> bool:
 
 
 func load_save_data(data: Dictionary) -> bool:
-	if int(data.get("version", 0)) != SAVE_VERSION:
+	var version: int = int(data.get("version", 0))
+	if version != 7 and version != SAVE_VERSION:
 		push_warning("LoopManager: сохранение другой версии, начинаю новую игру")
 		return false
 	var arc: String = str((data.get("head", {}) as Dictionary).get("arc", ""))
@@ -365,7 +369,10 @@ func load_save_data(data: Dictionary) -> bool:
 	World.clear_queue()
 	_pending_death = ""
 	strip_miss = ""
-	if ArcData.point(Head.current_point).is_empty():
+	if Head.current_point == "":
+		if version == 7 or not Prologue.active():
+			return false
+	elif ArcData.point(Head.current_point).is_empty():
 		return false
 	_reset_saves()
 	world_restored.emit({"reason": "load", "point": Head.current_point})

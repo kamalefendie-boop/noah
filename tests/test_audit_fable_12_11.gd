@@ -111,6 +111,7 @@ func test_replay_window_can_be_overridden_by_the_arc() -> void:
 
 
 func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
+	assert_true(LoopManager.save(), "повтор доступен только с точки возврата")
 	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false

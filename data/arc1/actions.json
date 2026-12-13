@@ -671,6 +671,42 @@
 					"text": "Там лес. Просто лес?"
 				}
 			]
+		},
+		{
+			"id": "lesson_steal",
+			"verb": "steal",
+			"label": "Стащить напильник",
+			"target": "zone:yard",
+			"requires": [
+				"time:d1 14:00-d1 16:30",
+				"!item:file"
+			],
+			"effects": [
+				"item_give:file"
+			],
+			"duration": 3,
+			"noise": 2,
+			"suspicious_to": [
+				"patrol_1"
+			]
+		},
+		{
+			"id": "lesson_dose",
+			"verb": "sabotage",
+			"label": "Подмешать траву по мерке Хильды",
+			"target": "object:lesson_cup",
+			"requires": [
+				"time:d1 06:45-d1 08:00",
+				"object:lesson_cup==shown",
+				"item:sleep_herbs"
+			],
+			"effects": [
+				"item_take:sleep_herbs",
+				"object:lesson_cup=ready"
+			],
+			"dose": "sleep_herbs",
+			"duration": 3,
+			"noise": 0
 		}
 	]
 }

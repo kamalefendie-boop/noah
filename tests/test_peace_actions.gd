@@ -169,6 +169,9 @@ func test_serving_bowls_with_cooking_three() -> void:
 	WorldState.give_item("sleep_herbs")
 	for code: String in e["serves"]:
 		WorldState.npcs[code]["out"] = ""
+	# Как в прежней первой точке, Йон смотрит на юг. После пролога он может обернуться на шум.
+	WorldState.npcs["yon"]["dir"] = WorldState.DIRS.find(Vector2i.DOWN)
+	assert_false(Perception.can_see("yon", "noah"), "Йон не видит, что Ной кладёт в миску")
 	assert_false(_ids().has("serve_bowl_sleep@sivy"), "раздача — «Кухня» 3")
 	Head.skills["cooking"] = 3
 	assert_true(_ids().has("serve_bowl_sleep@sivy"))

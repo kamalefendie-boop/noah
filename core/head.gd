@@ -50,8 +50,10 @@ var deeds: Array[String] = []
 var errands_done: Array[String] = []
 var skill_points: int = 0
 var life: int = 1
-## Точка возврата, с которой началась текущая жизнь.
+## Точка возврата, с которой началась текущая жизнь. В прологе до первой точки — пусто.
 var current_point: String = ""
+## Уже показанные фокусы пролога. Как и другие воспоминания, переживают смерть.
+var prologue_seen: Array[String] = []
 ## Сколько раз подряд Ной умер после одной и той же точки (для правила N).
 var streak_point: String = ""
 var streak_count: int = 0
@@ -149,6 +151,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	skill_points = 0
 	life = 1
 	current_point = first_point
+	prologue_seen.clear()
 	streak_point = ""
 	streak_count = 0
 	recordings = {}
@@ -209,6 +212,7 @@ func archive_arc(relief: int) -> void:
 	errands_done.clear()
 	stress = maxi(0, stress - relief)
 	current_point = ""
+	prologue_seen.clear()
 	dirty = true
 
 
@@ -357,6 +361,7 @@ func to_dict() -> Dictionary:
 		"skill_points": skill_points,
 		"life": life,
 		"current_point": current_point,
+		"prologue_seen": _plain(prologue_seen),
 		"streak_point": streak_point,
 		"streak_count": streak_count,
 		"recordings": recordings.duplicate(true),
@@ -456,6 +461,9 @@ func from_dict(d: Dictionary) -> void:
 	skill_points = int(d.get("skill_points", 0))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
+	prologue_seen.clear()
+	for id: Variant in d.get("prologue_seen", []):
+		prologue_seen.append(str(id))
 	streak_point = str(d.get("streak_point", ""))
 	streak_count = int(d.get("streak_count", 0))
 	recordings = {}
