@@ -1,0 +1,99 @@
+class_name NoahLocator
+extends Node2D
+## Дочерний узел WorldView. Отметка следует за показом Ноя между клетками.
+## Ничего не выбирает мышью и не запрашивает у мира, кто стоит за преградой.
+
+const INK: Color = Color("211b19")
+const LIGHT: Color = Color("fff0bf")
+const FADE_IN: float = 0.07
+const HOLD: float = 0.10
+const FADE_OUT: float = 0.18
+
+var _figure: PackedVector2Array = PackedVector2Array([
+	Vector2(-3, -29), Vector2(-8, -26), Vector2(-10, -13), Vector2(-6, -15),
+	Vector2(-5, 0), Vector2(-2, 0), Vector2(0, -12), Vector2(2, 0), Vector2(5, 0),
+	Vector2(6, -15), Vector2(10, -13), Vector2(8, -26), Vector2(3, -29), Vector2(-3, -29)])
+
+@onready var _view: WorldView = get_parent() as WorldView
+var _props: Array[MeshInstance3D] = []
+var _remaining: float = 0.0
+
+
+func _ready() -> void:
+	self_modulate.a = 0.0
+	# Декорации и предметы создаются вместе с видом. Плоскость земли, разметку,
+	# цель движения и узлы подсветки в проверку не включаем.
+	var floor_height: float = _view._target.get_aabb().size.y
+	for child: Node in _view.get_children():
+		var body: MeshInstance3D = child as MeshInstance3D
+		if body != null and (body.mesh is BoxMesh or body.mesh is CylinderMesh) \
+				and body.get_aabb().size.y > floor_height:
+			_props.append(body)
+
+
+func _process(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or _view.held or not _view.noah.is_visible_in_tree() or _view.is_queued_for_deletion():
+		_remaining = 0.0
+		self_modulate.a = 0.0
+		return
+	if _covered(camera):
+		_remaining = HOLD
+		self_modulate.a = move_toward(self_modulate.a, 1.0, delta / FADE_IN)
+	else:
+		# Короткий просвет между двумя прохожими не должен мигать.
+		var fade: float = maxf(0.0, delta - _remaining)
+		_remaining = maxf(0.0, _remaining - delta)
+		self_modulate.a = move_toward(self_modulate.a, 0.0, fade / FADE_OUT)
+	if self_modulate.a > 0.0:
+		queue_redraw()
+
+
+func _covered(camera: Camera3D) -> bool:
+	# У ортографической камеры все лучи параллельны, даже при сдвиге взгляда.
+	var feet: Vector3 = _view.noah.global_position
+	var head: Vector3 = _view.noah_eye_anchor().global_position
+	var direction: Vector3 = camera.global_basis.z
+	var ray: Vector3 = direction * (camera.global_position - feet).dot(direction)
+	for actors: Dictionary in [_view._people, _view._units]:
+		for id: String in actors:
+			if _blocks(actors[id]["body"], camera, feet, head, ray):
+				return true
+	for body: MeshInstance3D in _props:
+		if _blocks(body, camera, feet, head, ray):
+			return true
+	return false
+
+
+static func _blocks(body: MeshInstance3D, camera: Camera3D, feet: Vector3, head: Vector3, ray: Vector3) -> bool:
+	if not body.is_visible_in_tree() or (body.layers & camera.cull_mask) == 0:
+		return false
+	var box: AABB = body.global_transform * body.get_aabb()
+	var chest: Vector3 = feet.lerp(head, 0.65)
+	return box.intersects_segment(feet, feet + ray) != null \
+			or box.intersects_segment(chest, chest + ray) != null \
+			or box.intersects_segment(head, head + ray) != null
+
+
+func _draw() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or self_modulate.a <= 0.0:
+		return
+	var feet: Vector3 = _view.noah.global_position
+	var center: Vector2 = camera.unproject_position(feet)
+	var scale_px: float = get_viewport_rect().size.y / camera.size
+	# Знак опирается на ту же точку, что и Ной. Над головой прохожего
+	# метка выглядела бы как указатель на самого прохожего.
+	var unit: float = clampf(scale_px / 60.0, 0.85, 1.4)
+	draw_set_transform(center, 0.0, Vector2.ONE * unit)
+	draw_polyline(_figure, INK, 3.0, true)
+	draw_colored_polygon(_figure, LIGHT)
+	draw_circle(Vector2(0, -35), 6.5, INK, true, -1.0, true)
+	draw_circle(Vector2(0, -35), 5.0, LIGHT, true, -1.0, true)
+	# В проекции круга на земле оставляем два просвета для разметки клетки.
+	draw_set_transform(center, 0.0, Vector2(1.0, camera.global_basis.z.y))
+	for side: float in [0.0, PI]:
+		var start: float = side - PI / 3.0
+		var end: float = side + PI / 3.0
+		draw_arc(Vector2.ZERO, scale_px * 0.36, start, end, 17, INK, 4.0, true)
+		draw_arc(Vector2.ZERO, scale_px * 0.36, start, end, 17, LIGHT, 2.0, true)

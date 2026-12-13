@@ -1,0 +1,135 @@
+extends GutTest
+## Перекрытие считаем по показанным телам, независимо от логической клетки прохожего.
+
+var _view: WorldView
+var _camera: Camera3D
+var _locator: NoahLocator
+var _first: Node3D
+var _second: Node3D
+var _front: Vector3
+var _prop: MeshInstance3D
+
+
+func before_each() -> void:
+	TestKit.reset()
+	var window: SubViewport = SubViewport.new()
+	window.size = Vector2i(1152, 648)
+	window.own_world_3d = true
+	add_child_autofree(window)
+	_camera = Camera3D.new()
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
+	window.add_child(_camera)
+	_camera.make_current()
+	_view = WorldView.new()
+	window.add_child(_view)
+	_view.set_process(false)
+	# Пустой участок вне декораций карты, только показ.
+	_view.noah.position = Vector3(-5.0, 0.0, -5.0)
+	_camera.position = _view.noah.position + _camera.global_basis.z * 20.0
+	_front = _view.noah.position + Vector3(0.45, 0.0, 0.45)
+	_first = _view._people["patrol_1"]["node"]
+	_second = _view._people["yon"]["node"]
+	_first.position = _front
+	_second.position = _front
+	_first.hide()
+	_second.hide()
+	_prop = MeshInstance3D.new()
+	_prop.mesh = BoxMesh.new()
+	_prop.position = _front + Vector3.UP * 0.5
+	_prop.hide()
+	_view.add_child(_prop)
+	_locator = NoahLocator.new()
+	_view.add_child(_locator)
+
+
+func test_hidden_and_behind_do_not_give_a_hint() -> void:
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	_first.position = _view.noah.position - Vector3(0.65, 0.0, 0.65)
+	_first.show()
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	_first.position = _front + _camera.global_basis.x * 1.5
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+
+
+func test_crossing_and_short_gap_between_people() -> void:
+	_first.show()
+	_locator._process(0.03)
+	assert_between(_locator.self_modulate.a, 0.01, 0.99)
+	_locator._process(0.1)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_first.hide()
+	_locator._process(0.05)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_second.show()
+	_locator._process(0.1)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_second.hide()
+	_locator._process(0.18)
+	assert_between(_locator.self_modulate.a, 0.01, 0.99)
+	_locator._process(0.2)
+	assert_eq(_locator.self_modulate.a, 0.0)
+
+
+func test_object_and_camera_layers() -> void:
+	_prop.show()
+	_prop.layers = 4
+	_camera.cull_mask = 1
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	_camera.cull_mask = 5
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_prop.hide()
+	_view._target.position = _view.noah.position
+	_view._target.show()
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+
+
+func test_zoom_and_camera_shift_keep_the_mark_on_a_crossing() -> void:
+	_first.show()
+	for size: float in [7.0, 11.0, 13.0]:
+		_camera.size = size
+		_camera.h_offset = 1.5
+		_camera.v_offset = -0.5
+		assert_true(_locator._covered(_camera))
+		_first.position += _camera.global_basis.x * 2.0
+		assert_false(_locator._covered(_camera))
+		_first.position = _front
+
+
+func test_hide_and_death_clear_immediately() -> void:
+	_first.show()
+	_locator._process(0.2)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_view.hide()
+	_locator._process(0.01)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	_view.show()
+	_locator._process(0.2)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_view.held = true
+	_locator._process(0.01)
+	assert_eq(_locator.self_modulate.a, 0.0)
+
+
+func test_two_moving_people_and_interpolated_player() -> void:
+	var start: Vector3 = _view.noah.position
+	_first.show()
+	_second.show()
+	var opacity: Array[float] = []
+	for frame: int in range(61):
+		var progress: float = float(frame) / 60.0
+		var offset: Vector3 = Vector3.RIGHT * progress
+		_view.noah.position = start + offset
+		_first.position = _front + offset + _camera.global_basis.x * (progress * 4.0 - 1.5)
+		_second.position = _front + offset + _camera.global_basis.x * (progress * 4.0 - 2.28)
+		_locator._process(1.0 / 60.0)
+		opacity.append(_locator.self_modulate.a)
+	assert_eq(opacity[0], 0.0)
+	assert_eq(opacity.slice(22, 39).min(), 1.0, "Отметка не гаснет между прохожими")
+	assert_eq(opacity[-1], 0.0)
