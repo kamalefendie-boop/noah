@@ -11,6 +11,7 @@
 		"revenge": "price",
 		"sleep_warning": "danger",
 		"border": "danger",
+		"errand_warning": "danger",
 		"disbelieved": "danger",
 		"lie_exposed": "danger",
 		"relief": "state",

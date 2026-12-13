@@ -31,7 +31,9 @@ var _errors: Label
 var _last_look: int = -1
 ## Вид игрока: поручение, солнце (время по наведению), Ной (стадия стресса), подслушанное.
 var _errand_label: Label
-var _sun: Label
+var _sun: DayTasks.DayArc
+var _day: DayTasks = DayTasks.new()
+var _busy_bar: ProgressBar
 var _noah_face: TextureRect
 ## Лента боя и прочий интерфейс боя (scenes/combat_hud.gd).
 var _combat_hud: CombatHud
@@ -161,8 +163,10 @@ func _ready() -> void:
 	Errands.auto_stopped.connect(func(reason: String) -> void:
 		if reason == "waited":
 			_log_line("Дождался: " + Clock.format_step(WorldState.step))
-		elif reason != "done" and reason != "command" and reason != "shooed":  # окрик и так слышен
-			_show_toast("Что-то случилось рядом — Ной очнулся"))
+		var words: String = DayTasks.stop_words(reason, WorldState.step)
+		if words != "":
+			_toast.drop("Ной ждёт…")
+			_show_toast(words))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Combat.told.connect(_on_told)
@@ -602,16 +606,12 @@ func _setup_labels() -> void:
 	layer.add_child(_errors)
 	_errand_label = _make_label(15)
 	_errand_label.position = Vector2(14, 12)
+	_errand_label.mouse_filter = Control.MOUSE_FILTER_STOP
 	_errand_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.75))
 	layer.add_child(_errand_label)
-	_sun = _make_label(34)
-	_sun.anchor_left = 1.0
-	_sun.anchor_right = 1.0
-	_sun.offset_left = -64.0
-	_sun.offset_top = 6.0
-	_sun.mouse_filter = Control.MOUSE_FILTER_STOP
+	_sun = DayTasks.DayArc.new()
 	layer.add_child(_sun)
-	_wait_hint = _key_hint(_sun, "Z", Vector2(-20, 12))
+	_wait_hint = _key_hint(_sun, "Z", Vector2(72, 33))
 	_death_hint = _make_label(17)
 	_death_hint.anchor_left = 0.15
 	_death_hint.anchor_right = 0.85
@@ -635,6 +635,15 @@ func _setup_labels() -> void:
 		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
 			_hud.show_journal_page("Ной"))
 	layer.add_child(_noah_face)
+	_busy_bar = ProgressBar.new()
+	_busy_bar.show_percentage = false
+	_busy_bar.max_value = 1.0
+	_busy_bar.step = 0.0
+	_busy_bar.position = Vector2(0, -12)
+	_busy_bar.size = Vector2(108, 7)
+	_busy_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_busy_bar.visible = false
+	_noah_face.add_child(_busy_bar)
 	# Последнее предупреждение: знак на портрете, пока следующая смерть может довести до предела.
 	_edge_mark = Hud.edge_mark(0)
 	_edge_mark.visible = false
@@ -789,6 +798,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	Thoughts.clear()
 	_thought.visible = false
 	_toast.clear()
+	_day = DayTasks.new()
 	if _combat_hud != null:
 		_combat_hud.clear()
 	_subtitle.clear()
@@ -843,6 +853,12 @@ func _on_ticked() -> void:
 		return  # показ смерти: интерфейс нового мира — после него
 	if _view != null:
 		_view.refresh()
+	_day.update_errand(_errand_label)
+	var confirming: bool = _day.confirming
+	_busy_bar.value = _day.progress()
+	_busy_bar.visible = WorldState.busy_action != ""
+	if confirming and not _day.confirming:
+		_toast.drop(DayTasks.CONFIRM)
 	_hud.refresh()
 
 
@@ -939,19 +955,15 @@ func _update_player_view() -> void:
 			and (_hud.skill_panel.visible or not _hud.is_modal()))
 	if not player:
 		return
-	var e: Dictionary = Errands.current()
-	_errand_label.text = "" if e.is_empty() else "Поручение: %s%s" % [e["text"],
-			{"done": " — сделано", "abandoned": " — брошено"}.get(str(WorldState.errand.get("status", "")), "")]
-	var day: bool = Clock.is_daylight(WorldState.step)
-	_sun.text = "☀" if day else "☾"
-	_sun.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4) if day else Color(0.7, 0.75, 0.9))
+	_sun.set_step(WorldState.step)
 	_sun.tooltip_text = _time_words()
 	# Фантомная боль после возврата — лицом и оттенком портрета (край экрана — тон места).
 	var pain: float = _show.phantom_left()
 	var tex: Texture2D = Hud.portrait_texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
 	_noah_face.texture = tex
-	_noah_face.self_modulate = DeathShow.phantom_tint(pain)  # знак предупреждения на портрете — без оттенка
 	_edge_mark.visible = Development.on_edge()
+	_noah_face.self_modulate = _day.portrait_tint(DeathShow.phantom_tint(pain), _edge_mark.visible,
+			_hud._journal_noah.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
 
 
@@ -1227,13 +1239,15 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	if who != "" and not Dialogues.talks_with(who, false).is_empty():
 		if _start_talk(who):
 			return
-		if World.is_walkable(cell):
+		if World.is_walkable(cell) and _confirm_move():
 			_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 			_talk_to = who
 			_talk_since = WorldState.step
 			return
 	if not World.is_walkable(cell):
 		_show_toast("Туда не пройти")
+		return
+	if not _confirm_move():
 		return
 	if run:
 		Settings.used("Shift")
@@ -1246,6 +1260,20 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 		_run_hint_shown = true
 		_show_toast(RUN_HINT)
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
+
+
+## Только клик на перемещение может оборвать дело. Первый клик не посылает команду миру.
+func _confirm_move() -> bool:
+	if WorldState.busy_action == "":
+		return true
+	if not _day.confirming:
+		_day.confirming = true
+		_show_toast(DayTasks.CONFIRM)
+		return false
+	_day.confirming = false
+	_toast.drop(DayTasks.CONFIRM)
+	_show_toast("Бросил дело.")
+	return true
 
 
 ## Видимый Ною человек на этой клетке (не выбывший), или "".
