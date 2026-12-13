@@ -225,17 +225,9 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "blocked",
-      "note": "33eed07 в origin, засечки только при наведении. GUT 37/37, запуск ОК, с #35 и #25 26/26. Сверить #23, #35 и справку #25, полный GUT и PR.",
-      "updated": "2026-12-13T22:36:45+00:00",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/figure_labels.gd",
-        "scenes/figure_labels.gd.uid",
-        "tests/test_figure_labels.gd",
-        "tests/test_figure_labels.gd.uid",
-        "tests/test_scene.gd"
-      ]
+      "state": "free",
+      "note": "Расширяю свою бронь до настроек знаков ран по поручению автора.",
+      "updated": "2026-12-13T22:51:12+00:00"
     },
     "NO-048": {
       "title": "Параллельные PR и очередь слияний",
