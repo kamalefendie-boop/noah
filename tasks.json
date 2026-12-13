@@ -254,14 +254,15 @@
       "after": [],
       "manual": false,
       "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:59:27+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/combat_hud.gd",
         "tests/test_combat_hud_layout.gd",
-        "tests/test_combat_hud_layout.gd.uid"
-      ],
-      "note": "",
-      "updated": "2026-12-13T22:48:47+00:00"
+        "tests/test_combat_hud_layout.gd.uid",
+        "scenes/hud.gd"
+      ]
     },
     "NO-050": {
       "title": "Восстановление из резервной копии",
