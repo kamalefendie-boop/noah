@@ -87,16 +87,9 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "blocked",
-      "note": "26065d5, сцена готова, GUT 12/12. Интеграция ждёт общих файлов NO-022 и NO-034.",
-      "updated": "2026-12-13T20:56:13+00:00",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/exploration",
-        "scenes/pause_page.gd",
-        "tests/test_exploration.gd",
-        "tests/test_exploration.gd.uid"
-      ]
+      "state": "free",
+      "note": "Переношу бронь страницы паузы внутри своего чата к #38 для выбора знаков ран. Ветка #25 сохранена.",
+      "updated": "2026-12-13T22:50:49+00:00"
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
