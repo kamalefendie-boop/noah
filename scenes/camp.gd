@@ -214,6 +214,8 @@ func _exit_tree() -> void:
 var _auto_speed: bool = false
 var _edge_mark: Control
 var _replay_hint: Label
+enum ReplayHint { UNKNOWN, NONE, PATH, FIGHT }
+var _replay_option: ReplayHint = ReplayHint.UNKNOWN
 var _eye: VisEye
 var _edge_people: EdgeMarks
 var _places: Wayfinding
@@ -908,6 +910,7 @@ func _after_death_show() -> void:
 
 
 func _on_world_restored(info: Dictionary) -> void:
+	_replay_option = ReplayHint.UNKNOWN
 	_prologue = PrologueView.new()
 	_hud.focus_button("")
 	_sleep.clear()
@@ -1056,6 +1059,33 @@ func _show_subtitle(text: String, who: String = "noah") -> void:
 	_subtitle.push(text, who, WorldState.person_cell(who))
 
 
+## Запись прошлой жизни меняется при восстановлении мира. В каждом кадре
+## проверяем только доступность повтора, поиск боя нужен один раз за жизнь.
+func _update_replay_hint() -> void:
+	if Replay.active and not WorldState.combat.is_empty():
+		_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"])
+		_replay_hint.show()
+		return
+	var cards: bool = _hud.skill_panel.visible
+	if (_hud.is_modal() and not cards) or not Head.recordings.has(Head.current_point) \
+			or _replay_option == ReplayHint.NONE or not Replay.can_start():
+		_replay_hint.hide()
+		return
+	if _replay_option == ReplayHint.UNKNOWN:
+		var lives: Array[int] = Replay.lives_here()
+		if lives.is_empty():
+			_replay_option = ReplayHint.NONE
+			_replay_hint.hide()
+			return
+		_replay_option = ReplayHint.FIGHT if Replay.has_fight(lives[0]) else ReplayHint.PATH
+	if cards:
+		_replay_hint.text = "После выбора — R, чтобы повторить прошлую жизнь отсюда"
+	else:
+		_replay_hint.text = "R — повторить прошлую жизнь отсюда" \
+				+ (", Shift+R — сразу к бою" if _replay_option == ReplayHint.FIGHT else "")
+	_replay_hint.show()
+
+
 ## Вид игрока: без чисел. Время — по наведению на солнце, стресс — по лицу Ноя.
 func _update_player_view() -> void:
 	var player: bool = not Hud.debug
@@ -1066,17 +1096,7 @@ func _update_player_view() -> void:
 	_journal_hint.visible = not _prologue.showing() and Settings.needs_hint("J")
 	_wait_hint.visible = not _prologue.showing() and Settings.needs_hint("Z") and Errands.can_wait()
 	_noah_face.visible = player and not Catches.offer_open()
-	# «Повторить путь»: подсказка — только пока можно (Replay.can_start),
-	# и в отладке тоже, иначе она висит с прошлого кадра.
-	var fight_replay: bool = Replay.active and not WorldState.combat.is_empty()
-	var lives: Array[int] = [] if fight_replay else Replay.lives_here()
-	_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"]) \
-			if fight_replay else "R — повторить прошлую жизнь отсюда%s" % \
-			(", Shift+R — сразу к бою" if not lives.is_empty() and Replay.has_fight(lives[0]) else "")
-	if _hud.skill_panel.visible:
-		_replay_hint.text = "После выбора — R, чтобы повторить прошлую жизнь отсюда"
-	_replay_hint.visible = fight_replay or (Replay.can_start() and not lives.is_empty() \
-			and (_hud.skill_panel.visible or not _hud.is_modal()))
+	_update_replay_hint()
 	if not player:
 		return
 	_sun.set_step(WorldState.step)
