@@ -14,7 +14,6 @@
 | 24-replay-fast.md | #24 | Codex | 8 |
 | 25-misc-gameplay-review.md | #25 | Codex | 9 |
 | 26-test-build-second-limit.md | #26 | Codex | 10 |
-| 04-ux2-combat.md | #4 | Claude | не брать |
 | 10-ux8-after-playthrough.md | #10 | — | после отыгрыша автора |
 
 Слитые задачи отсюда удаляются: текст остаётся в истории git и в issue.
