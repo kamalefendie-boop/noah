@@ -91,7 +91,25 @@
       "issue": 34,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-65d09ab1e5764718",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/recorder.gd",
+        "core/world.gd",
+        "core/head.gd",
+        "core/prologue.gd",
+        "core/arc_data.gd",
+        "core/paths.gd",
+        "scenes/camp.gd",
+        "scenes/world_view.gd",
+        "scenes/hud.gd",
+        "scenes/prologue_view.gd",
+        "data/arc1",
+        "tests"
+      ],
+      "note": "",
+      "updated": "2026-12-13T20:36:50+00:00"
     }
   }
 }

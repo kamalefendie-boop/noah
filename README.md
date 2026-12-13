@@ -17,4 +17,4 @@
 | [NO-026](https://github.com/kamalefendie-boop/noah/issues/26) | Тестовая сборка и сохранение | Свободно | — | Пункт 10 плана |
 | [NO-010](https://github.com/kamalefendie-boop/noah/issues/10) | После отыгрыша автора | По согласованию | — | Только после отыгрыша автора |
 | [NO-029](https://github.com/kamalefendie-boop/noah/issues/29) | Общий протокол выдачи задач | На ревью | codex-ed94ad93e91cbf0f | [PR #30](https://github.com/kamalefendie-boop/noah/pull/30) · Очередь 7/7 · aa54404 · .github, agent_workflow.md, agents.md, claude.md |
-| [NO-034](https://github.com/kamalefendie-boop/noah/issues/34) | Пролог и обучение на тестовой арке | Свободно | — |  |
+| [NO-034](https://github.com/kamalefendie-boop/noah/issues/34) | Пролог и обучение на тестовой арке | В работе | codex-65d09ab1e5764718 | core/loop_manager.gd, core/recorder.gd, core/world.gd, core/head.gd, core/prologue.gd, core/arc_data.gd, core/paths.gd, scenes/camp.gd, scenes/world_view.gd, scenes/hud.gd, scenes/prologue_view.gd, data/arc1, tests |
