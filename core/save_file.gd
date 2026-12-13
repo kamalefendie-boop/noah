@@ -6,12 +6,13 @@ extends RefCounted
 ## основном файле, иначе битый основной файл вернул бы мир, где Ной ещё жив (аудит 11.12, Д3).
 
 
-static func write(path: String, data: Dictionary, no_return: bool = false) -> Error:
+## При повторе LoopManager уже сообщил об ошибке. Остальные файлы пишут ошибки как обычно.
+static func write(path: String, data: Dictionary, no_return: bool = false, report_error: bool = true) -> Error:
 	var abs_path: String = ProjectSettings.globalize_path(path)
 	var tmp: String = abs_path + ".tmp"
 	var bak: String = abs_path + ".bak"
 	var text: String = JSON.stringify(data, "", true)  # без отступов: короче и быстрее (аудит Fable 11 декабря 2026, П2)
-	var err_tmp: Error = _store(tmp, text)
+	var err_tmp: Error = _store(tmp, text, report_error)
 	if err_tmp != OK:
 		return err_tmp
 	if FileAccess.file_exists(abs_path):
@@ -19,11 +20,13 @@ static func write(path: String, data: Dictionary, no_return: bool = false) -> Er
 			DirAccess.remove_absolute(bak)
 		var err_bak: Error = DirAccess.rename_absolute(abs_path, bak)
 		if err_bak != OK:
-			push_error("SaveFile: не переименовать %s в .bak" % abs_path)
+			if report_error:
+				push_error("SaveFile: не переименовать %s в .bak" % abs_path)
 			return err_bak
 	var err: Error = DirAccess.rename_absolute(tmp, abs_path)
 	if err != OK:
-		push_error("SaveFile: не переименовать %s" % tmp)
+		if report_error:
+			push_error("SaveFile: не переименовать %s" % tmp)
 		return err
 	if no_return and FileAccess.file_exists(bak):
 		# Основной файл уже новый и целый; .bak — тот же мир (через свой временный файл).
@@ -37,17 +40,20 @@ static func write(path: String, data: Dictionary, no_return: bool = false) -> Er
 	return OK
 
 
-static func _store(p: String, text: String) -> Error:
+static func _store(p: String, text: String, report_error: bool = true) -> Error:
 	var f: FileAccess = FileAccess.open(p, FileAccess.WRITE)
 	if f == null:
-		push_error("SaveFile: не открыть %s" % p)
-		return FileAccess.get_open_error()
+		var open_error: Error = FileAccess.get_open_error()
+		if report_error:
+			push_error("SaveFile: не открыть %s" % p)
+		return open_error
 	var written: bool = f.store_string(text)
 	f.flush()
 	var err: Error = f.get_error()
 	f.close()
 	if not written or err != OK:
-		push_error("SaveFile: не записать %s" % p)
+		if report_error:
+			push_error("SaveFile: не записать %s" % p)
 		return err if err != OK else ERR_FILE_CANT_WRITE
 	return OK
 
