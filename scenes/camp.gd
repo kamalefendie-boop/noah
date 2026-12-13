@@ -108,7 +108,7 @@ func _ready() -> void:
 	Catches.interactive = true  # в игре при поимке можно откупиться вином
 	_setup_environment()
 	_setup_camera()
-	_setup_labels()
+	var field_layers: Array[CanvasLayer] = _setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
 	_replay_menu = ReplayMenu.new()
@@ -131,6 +131,8 @@ func _ready() -> void:
 	LoopManager.present_deaths = DeathShow.can_capture()
 	LoopManager.death_presenting.connect(_on_death_presenting)
 	_hud.journal.visibility_changed.connect(func() -> void:
+		for layer: CanvasLayer in field_layers:
+			layer.visible = not _hud.journal.visible
 		if _hud.journal.visible:
 			_sleep.visible = false
 		Clock.paused = _hud.wants_pause())
@@ -685,7 +687,7 @@ func _setup_camera() -> void:
 	_camera.make_current()
 
 
-func _setup_labels() -> void:
+func _setup_labels() -> Array[CanvasLayer]:
 	var layer: CanvasLayer = CanvasLayer.new()
 	add_child(layer)
 	_hud_label = _make_label(15)
@@ -816,6 +818,7 @@ func _setup_labels() -> void:
 	_edge_tone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_edge_tone)
 	layer.move_child(_edge_tone, 0)  # под всем интерфейсом
+	return [layer, front]
 
 
 ## Мысли Ноя (раздел 14) и граница мест (раздел 9): шаг Ноя — сдвинулся с клетки или начал
