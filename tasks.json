@@ -138,9 +138,9 @@
       "issue": 34,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T21:24:32+00:00",
+      "state": "review",
+      "note": "GUT 749/749, запуск без ошибок. Проверка GitHub Actions.",
+      "updated": "2026-12-13T21:25:07+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "core/loop_manager.gd",
@@ -166,7 +166,8 @@
         "core/prologue.gd.uid",
         "scenes/prologue_view.gd.uid",
         "tests/test_peace_actions.gd"
-      ]
+      ],
+      "pr": 45
     },
     "NO-040": {
       "title": "Диалоги: сблизить реплику с ответами и выделить риск",
