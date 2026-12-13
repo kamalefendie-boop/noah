@@ -3,7 +3,7 @@
   "prefix": "NO",
   "name": "Ной",
   "version": 1,
-  "guide": "codex/29-github-tasks",
+  "guide": "aa544048a6cae5aaff777ae47ac86560fc836f62",
   "tasks": {
     "NO-005": {
       "title": "Стелс и свет вне конуса",
@@ -20,49 +20,49 @@
       "title": "Сон без отрисовки",
       "issue": 21,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 2"
+      "note": "Пункт 3 плана"
     },
     "NO-008": {
       "title": "Ход дня и поручения",
       "issue": 8,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 3"
+      "note": "Пункт 4 плана"
     },
     "NO-022": {
       "title": "Тихие мысли и вещи Ноя",
       "issue": 22,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 4"
+      "note": "Пункт 5 плана"
     },
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 5"
+      "note": "Пункт 6 плана"
     },
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 6"
+      "note": "Пункт 7 плана"
     },
     "NO-024": {
       "title": "Повтор пути",
       "issue": 24,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 7"
+      "note": "Пункт 8 плана"
     },
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 8"
+      "note": "Пункт 9 плана"
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
       "issue": 26,
       "state": "free",
-      "note": "Приоритет по PLAN.md — 9"
+      "note": "Пункт 10 плана"
     },
     "NO-010": {
       "title": "После отыгрыша автора",
@@ -74,7 +74,7 @@
     "NO-029": {
       "title": "Общий протокол выдачи задач",
       "issue": 29,
-      "state": "active",
+      "state": "review",
       "areas": [
         ".github",
         "agent_workflow.md",
@@ -82,7 +82,9 @@
         "claude.md"
       ],
       "owner": "codex-ed94ad93e91cbf0f",
-      "note": "codex/29-github-tasks"
+      "note": "Очередь 7/7 · aa54404",
+      "pr": 30,
+      "updated": "2026-12-13T18:51:53+00:00"
     }
   }
 }
