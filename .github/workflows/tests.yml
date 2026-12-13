@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Проверка очереди агентов
+        run: python3 -B .github/test_agent_queue.py -v
+
       - name: Кэш Godot
         uses: actions/cache@v4
         with:
