@@ -3,6 +3,7 @@ extends GutTest
 ## мир и голову лог не трогает.
 
 const DIR: String = "user://test_logs/"
+const FIGHT: String = "test_log_fight"
 
 
 func before_each() -> void:
@@ -13,6 +14,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	SessionLog.stop()
+	Combat.combats.erase(FIGHT)
 	_clean()
 
 
@@ -37,6 +39,24 @@ func _kinds() -> Array[String]:
 	for l: Dictionary in _lines():
 		out.append(str(l["kind"]))
 	return out
+
+
+func _events(kind: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for line: Dictionary in _lines():
+		if line["kind"] == kind:
+			result.append(line)
+	return result
+
+
+func _command(cmd: String) -> void:
+	World.submit(cmd)
+	World.apply_queued()
+
+
+func _place_noah(cell: Vector2i) -> void:
+	WorldState.noah_x = cell.x
+	WorldState.noah_y = cell.y
 
 
 func test_session_starts_and_deaths_count_rewards_streak_and_points() -> void:
@@ -125,10 +145,196 @@ func test_quiet_in_passive_runs_and_does_not_touch_the_world() -> void:
 	SnapshotBuilder.building = true
 	Actions._finish("ring_alarm")
 	SessionLog.event("x")
+	SessionLog.sneak(true)
 	SnapshotBuilder.building = false
 	assert_eq(_lines().size(), n, "в прогонах лог молчит")
+	assert_false(SessionLog.summary().has("event_counts"))
 	WorldState.restore(Snapshots.for_point(Head.current_point))
 	fp = WorldState.fingerprint()
 	SessionLog.event("something", {"a": 1})
 	SessionLog.reward("fact")
 	assert_eq(WorldState.fingerprint(), fp)
+
+
+func test_sneak_changes_and_move_interrupts_action_at_its_actual_progress() -> void:
+	var barrel: Vector2i = Actions.object_cells["wine_barrel"]
+	_place_noah(barrel + Vector2i(0, 1))
+	_command("sneak:on")
+	_command("sneak:on")
+	var started: int = WorldState.step
+	_command("action:take_wine")
+	assert_eq(WorldState.busy_action, "take_wine")
+	var duration: int = WorldState.busy_until - started
+	assert_gt(duration, 0)
+	WorldState.step += duration / 2
+	_command("sneak:off")
+	_command("move:%d,%d" % [barrel.x, barrel.y + 1])
+	assert_eq(WorldState.busy_action, "")
+	assert_false(WorldState.has_item("wine_jug"))
+	var changes: Array[Dictionary] = _events("sneak")
+	assert_eq(changes.map(func(e: Dictionary) -> bool: return bool(e["on"])), [true, false])
+	var interrupted: Array[Dictionary] = _events("interrupt")
+	assert_eq(interrupted.size(), 1)
+	assert_eq(str(interrupted[0]["action"]), "take_wine")
+	assert_almost_eq(float(interrupted[0]["progress"]), 0.5, 0.001)
+	var counts: Dictionary = SessionLog.summary()["event_counts"]
+	assert_eq(int(counts["sneak"]), 2)
+	assert_eq(int(counts["interrupt"]), 1)
+
+
+func test_border_logs_entry_once_and_notice_logs_glance_reset_and_catch() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.errand = {}
+	var guard: Dictionary = WorldState.npcs["patrol_1"]
+	guard["out"] = ""
+	guard["x"] = 26
+	guard["y"] = 6
+	guard["path"] = []
+	guard["dir"] = Rules.dir_towards(Vector2i(26, 6), Vector2i(26, 9))
+	(guard["states"] as Dictionary)["awake"] = 1
+	_place_noah(Vector2i(26, 8))
+	WorldState.path.assign([Vector2i(26, 9), Vector2i(27, 9)])
+	World._move_noah(WorldState.next_cell_step)
+	World._move_noah(WorldState.next_cell_step)
+	var entered: Array[Dictionary] = _events("border")
+	assert_eq(entered.size(), 1)
+	assert_eq(str(entered[0]["zone"]), "captain_tent")
+	assert_eq(str(entered[0]["access"]), "forbidden")
+	for i: int in range(40):
+		Perception._watch_noah("patrol_1", WorldState.step)
+		if int(guard["notice"]) >= Senses.notice_glance():
+			break
+	_place_noah(Vector2i(20, 15))
+	for i: int in range(40):
+		Perception._watch_noah("patrol_1", WorldState.step)
+	_place_noah(Vector2i(26, 9))
+	for i: int in range(40):
+		Perception._watch_noah("patrol_1", WorldState.step)
+	var noticed: Array[Dictionary] = _events("notice")
+	assert_eq(noticed.map(func(e: Dictionary) -> String: return str(e["phase"])),
+			["glance", "reset", "glance", "caught"])
+	for e: Dictionary in noticed:
+		assert_eq(str(e["who"]), "patrol_1")
+		assert_gte(float(e["t"]), float(entered[0]["t"]))
+
+
+func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> void:
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
+	var target: Vector2i = TestKit.free_run_right(3)
+	_command("move:%d,%d,run" % [target.x, target.y])
+	assert_eq(WorldState.gait, "walk")
+	assert_false(WorldState.path.is_empty())
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	_place_noah(Vector2i(9, 18))
+	WorldState.noah_heading = 0
+	WorldState.noah_dir = 0
+	WorldState.items["knives"] = 2
+	var enemy: Dictionary = {"id": "armored", "name": "Латник", "kind": "goblin",
+			"cell": [12, 18], "dir": 4, "armor": "plate", "wounds_max": 3, "ai": "melee"}
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": [enemy],
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	WorldState.combat["moves"] = 0
+	_command("cmove:10,18")
+	assert_eq(WorldState.noah_cell(), Vector2i(9, 18))
+	assert_true(Combat.can_throw("armored"))
+	assert_eq(Combat.throw_zone("armored"), 0.0)
+	_command("cthrow:armored,body,miss")
+	assert_eq(int(WorldState.items["knives"]), 1, "пока бросок с нулевой зоной тратит нож")
+	assert_eq(int(WorldState.combat["units"]["armored"]["wounds"]), 0)
+	var blocked: Array[Dictionary] = _events("blocked")
+	assert_eq(blocked.map(func(e: Dictionary) -> String: return str(e["action"])), ["move", "cmove", "cthrow"])
+	assert_eq(blocked.map(func(e: Dictionary) -> String: return str(e["reason"])), ["hungry", "too_far", "no_zone"])
+
+
+func test_minigames_log_the_shown_width_and_submitted_result() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	var commands: Array[String] = []
+	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
+	hud._mg_target = "test_target"
+	hud._show_band(0.2)
+	hud._mg_opened_ms -= 700
+	hud._mg_t = PI * 1.5 / hud._mg_speed
+	hud.stop_minigame()
+	hud._mg_grab = true
+	hud._show_band(0.35)
+	hud._mg_t = PI * 0.5 / hud._mg_speed
+	hud.stop_minigame()
+	Head.skills["herbs_wounds"] = 2
+	hud.press_button_id("spike_drink_sleep@yon")
+	hud._mg_t = Hud.POUR_SPAN * 0.3 / hud._mg_speed
+	hud.stop_minigame()
+	assert_eq(commands, ["cthrow:test_target,body,hit", "cgrab:center", "action:spike_drink_sleep@yon#30"])
+	var games: Array[Dictionary] = _events("minigame")
+	assert_eq(games.size(), 3)
+	assert_eq(games.map(func(e: Dictionary) -> String: return str(e["game"])), ["throw", "grab", "dose"])
+	assert_eq(int(games[0]["pass"]), 2)
+	assert_gte(int(games[0]["elapsed_ms"]), 700)
+	assert_eq(str(games[0]["result"]), "hit")
+	assert_almost_eq(float(games[0]["zone_width"]), 0.2, 0.001)
+	assert_eq(str(games[1]["result"]), "center")
+	assert_almost_eq(float(games[1]["zone_width"]), 0.35, 0.001)
+	assert_eq(int(games[2]["pass"]), 1)
+	assert_eq(int(games[2]["result"]), 30)
+	assert_almost_eq(float(games[2]["zone_width"]), 0.25, 0.001)
+
+
+func test_r_denied_and_tab_logs_real_page_changes() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	var camp: Node3D = (load("res://scenes/camp.gd") as GDScript).new()
+	autofree(camp)
+	camp._hud = hud
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = true
+	camp._unhandled_input(key)
+	hud.journal.visible = true
+	camp._unhandled_input(key)
+	hud.journal.visible = false
+	var denied: Array[Dictionary] = _events("replay_denied")
+	assert_eq(denied.map(func(e: Dictionary) -> String: return str(e["reason"])), ["no_recording", "modal"])
+	assert_false(Replay.active)
+	WorldState.busy_action = "take_wine"
+	hud.next_button_page()
+	assert_true(_events("tab").is_empty(), "одну страницу листать некуда")
+	WorldState.busy_action = ""
+	var cell: Vector2i = WorldState.noah_cell()
+	for item: String in ["knife", "stone", "wine_jug", "sleep_herbs"]:
+		WorldState.ground.append([cell.x, cell.y, item])
+	hud.next_button_page()
+	var tabs: Array[Dictionary] = _events("tab")
+	assert_eq(tabs.size(), 1)
+	assert_eq(int(tabs[0]["from"]), 1)
+	assert_eq(int(tabs[0]["to"]), 2)
+
+
+func test_screen_time_belongs_to_the_ended_life_and_counters_are_saved() -> void:
+	var life: int = Head.total_lives
+	SessionLog.screen = "world"
+	SessionLog._screen_since_ms -= 1500
+	SessionLog.screen = "journal"
+	SessionLog._screen_since_ms -= 750
+	LoopManager.restart_life("replay")
+	assert_true(_events("screen_time").is_empty(), "повтор не завершает жизнь")
+	TestKit.die("debug")
+	var screens: Array[Dictionary] = _events("screen_time")
+	assert_eq(screens.size(), 1)
+	assert_eq(int(screens[0]["life"]), life)
+	assert_eq(str(screens[0]["reason"]), "death")
+	var seconds: Dictionary = screens[0]["seconds"]
+	assert_gte(float(seconds["world"]), 1.5)
+	assert_gte(float(seconds["journal"]), 0.75)
+	SessionLog.screen = "cards"
+	SessionLog._screen_since_ms -= 500
+	SessionLog.exit()
+	screens = _events("screen_time")
+	assert_eq(screens.size(), 2)
+	assert_eq(int(screens[1]["life"]), life + 1)
+	assert_eq(str(screens[1]["reason"]), "exit")
+	seconds = screens[1]["seconds"]
+	assert_false(seconds.has("world"))
+	assert_gte(float(seconds["cards"]), 0.5)
+	var saved: Dictionary = SaveFile.read(DIR + "playthrough_%s.json" % str(Head.playthrough_seed))
+	assert_eq(int(saved["event_counts"]["screen_time"]), 2)

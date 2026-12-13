@@ -22,9 +22,14 @@ const QUICK_SAY_MS: int = 2000
 const SUMMARY_VERSION: int = 1
 
 var enabled: bool = false
-## Где сейчас игрок (ставит сцена каждый кадр): world, combat, dialogue, journal, cards, catch_offer,
-## arc_end, death.
-var screen: String = "world"
+## Где сейчас игрок (ставит сцена каждый кадр).
+var screen: String = "world":
+	set(value):
+		if value == screen:
+			return
+		if not _quiet():
+			_add_screen_time(Time.get_ticks_msec())
+		screen = value
 var dir: String = DIR
 
 var _file: FileAccess
@@ -35,6 +40,10 @@ var _last_input_ms: int = 0
 var _idle_since: int = -1
 var _speed: int = 1
 var _life_ms: int = 0
+var _screen_since_ms: int = 0
+var _screen_life: int = 0
+var _screen_ms: Dictionary = {}
+var _action_started_at: int = -1
 var _first_new_ms: int = -1
 var _life_rewards: Dictionary = {}
 var _node_ms: int = 0
@@ -74,6 +83,10 @@ func start(log_dir: String = DIR) -> void:
 	_breakdown_waits = false
 	_death_ms = -1
 	_new_life()
+	_screen_since_ms = _t0
+	_screen_life = Head.total_lives
+	_screen_ms.clear()
+	_action_started_at = -1
 	_load_summary()
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
 	_connect()
@@ -109,12 +122,12 @@ func _quiet() -> bool:
 # --- запись -------------------------------------------------------------------
 
 ## Записать событие. Общие поля добавляются сами.
-func event(kind: String, data: Dictionary = {}) -> void:
+func event(kind: String, data: Dictionary = {}, life: int = -1) -> void:
 	if _quiet() or _file == null:
 		return
 	var now: int = Time.get_ticks_msec()
 	var line: Dictionary = {"t": snappedf(float(now - _t0) / 1000.0, 0.1), "kind": kind,
-			"step": WorldState.step, "life": Head.total_lives}
+			"step": WorldState.step, "life": Head.total_lives if life < 0 else life}
 	if Replay.active:
 		line["replay"] = true
 	line.merge(data)
@@ -133,6 +146,13 @@ func _count_in(key: String, sub: String, by: int = 1) -> void:
 	var d: Dictionary = _summary.get(key, {})
 	d[sub] = int(d.get(sub, 0)) + by
 	_summary[key] = d
+
+
+func _ux_event(kind: String, data: Dictionary, life: int = -1) -> void:
+	if _quiet():
+		return
+	_count_in("event_counts", kind)
+	event(kind, data, life)
 
 
 # --- итог прохождения -------------------------------------------------------------
@@ -209,6 +229,9 @@ func _disconnect() -> void:
 
 func _on_restored(info: Dictionary) -> void:
 	var reason: String = str(info.get("reason", ""))
+	_action_started_at = -1
+	if reason == "death" or reason == "new_game" or reason == "next_arc" or _screen_life != Head.total_lives:
+		_log_screen_time(reason, Time.get_ticks_msec())
 	if reason == "death":
 		_on_death()
 	elif reason == "new_game":
@@ -436,6 +459,76 @@ func replay(what: String, data: Dictionary = {}) -> void:
 	event("replay_" + what, data)
 
 
+func replay_denied(reason: String) -> void:
+	_ux_event("replay_denied", {"reason": reason})
+
+
+func sneak(on: bool) -> void:
+	_ux_event("sneak", {"on": on})
+
+
+## Ширина — доля шкалы, проходы считаются с единицы. Для дозы результат — количество 0–100.
+func minigame(game: String, width: float, result: Variant, pass_number: int, elapsed_ms: int) -> void:
+	_ux_event("minigame", {"game": game, "zone_width": width, "result": result,
+			"pass": pass_number, "elapsed_ms": elapsed_ms})
+
+
+func notice(who: String, phase: String, what: String = "") -> void:
+	_ux_event("notice", {"who": who, "phase": phase, "what": what})
+
+
+## Вход через границу зоны, которая сейчас определяет доступ. Вызывается до проверки поимок.
+func border(from: Vector2i) -> void:
+	if _quiet():
+		return
+	var access: Dictionary = Perception.noah_access()
+	var zone: String = str(access["zone"])
+	if zone != "" and not Rules.in_zone(from, zone):
+		_ux_event("border", access)
+
+
+func blocked(action: String, reason: String) -> void:
+	_ux_event("blocked", {"action": action, "reason": reason})
+
+
+func action_started(step: int) -> void:
+	if not _quiet():
+		_action_started_at = step
+
+
+func interrupt(step: int) -> void:
+	if _quiet() or WorldState.busy_action == "":
+		return
+	# В старом сохранении могло остаться начатое дело. Шаг его начала в сохранении отсутствует.
+	var progress: Variant = null
+	var duration: int = WorldState.busy_until - _action_started_at
+	if _action_started_at >= 0 and duration > 0:
+		progress = clampf(float(step - _action_started_at) / float(duration), 0.0, 1.0)
+	_ux_event("interrupt", {"action": WorldState.busy_action, "progress": progress})
+	_action_started_at = -1
+
+
+func tab(from: int, to: int) -> void:
+	_ux_event("tab", {"from": from, "to": to})
+
+
+func _add_screen_time(now: int) -> void:
+	_screen_ms[screen] = int(_screen_ms.get(screen, 0)) + now - _screen_since_ms
+	_screen_since_ms = now
+
+
+func _log_screen_time(reason: String, now: int) -> void:
+	if _quiet():
+		return
+	_add_screen_time(now)
+	var seconds: Dictionary = {}
+	for screen_name: String in _screen_ms:
+		seconds[screen_name] = float(_screen_ms[screen_name]) / 1000.0
+	_ux_event("screen_time", {"seconds": seconds, "reason": reason}, _screen_life)
+	_screen_ms.clear()
+	_screen_life = Head.total_lives
+
+
 func journal(page: String) -> void:
 	if _quiet():
 		return
@@ -495,6 +588,7 @@ func exit() -> void:
 	if not enabled:
 		return
 	var now: int = Time.get_ticks_msec()
+	_log_screen_time("exit", now)
 	var last: Array = []
 	for r: Dictionary in _recent:
 		if now - int(r["ms"]) <= LAST_MINUTE_MS:

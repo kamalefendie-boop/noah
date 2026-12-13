@@ -1794,10 +1794,15 @@ static func _noah_step_cost() -> int:
 func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	if not _holder(c).is_empty():
+		SessionLog.blocked("cmove", "held")
 		return
 	var p: Array[Vector2i] = path_for_noah(target)
 	var cost: int = _noah_step_cost()
-	if p.is_empty() or p.size() * cost > int(c["moves"]):
+	if p.is_empty():
+		SessionLog.blocked("cmove", "no_path")
+		return
+	if p.size() * cost > int(c["moves"]):
+		SessionLog.blocked("cmove", "too_far")
 		return
 	var walked: int = 0
 	for cell: Vector2i in p:
@@ -2072,6 +2077,8 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 		WorldState.take_item(item)
 		_throw_item(c, uid, item)
 		return
+	if zone == 0.0:
+		SessionLog.blocked("cthrow", "no_zone")
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
 	(c["knives"] as Array).append([cell.x, cell.y])
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
