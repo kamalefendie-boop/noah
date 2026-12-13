@@ -35,7 +35,7 @@ static func load_arc(errors: Array[String]) -> void:
 	view = {"bright": 9, "dim": 6, "dark": 3, "hidden": 1}
 	view.merge(d.get("view", {}), true)
 	edge_divisor = maxi(1, int(d.get("edge_divisor", 2)))
-	notice = {"full": 96, "glance": 32, "decay": 4, "light": [1, 2, 4], "near": 4, "near_cells": 2,
+	notice = {"full": 96, "glance": 32, "decay": 4, "loiter_minutes": 1, "light": [1, 2, 4], "near": 4, "near_cells": 2,
 			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2}
 	notice.merge(d.get("notice", {}), true)
 	if (notice["light"] as Array).size() != 3:
@@ -147,6 +147,20 @@ static func _from_source(src: Vector2i, radii: Array, cell: Vector2i) -> int:
 static var _dyn_ready: bool = false
 static var _dyn_lights: Array[int] = []
 static var _dyn_zones: Array[String] = []
+
+
+## Ключ показа учитывает и переносной свет, не сбрасывая кэш неподвижных источников.
+static func view_light_key() -> String:
+	if Clock.is_daylight(WorldState.step):
+		return "day"
+	var key: String = _light_key()
+	for code: Variant in _npc_lights:
+		if Perception.present(str(code)):
+			key += "|" + str(code) + str(WorldState.person_cell(str(code)))
+	var hands: String = str(WorldState.items.get("hands", ""))
+	if _item_lights.has(hands):
+		key += "|" + hands + str(WorldState.noah_cell())
+	return key
 
 
 static func _light_key() -> String:
@@ -263,9 +277,9 @@ static func notice_rate(watcher: String, forbidden: bool) -> int:
 	else:
 		rate += int(gait.get("run" if WorldState.gait == "run" else "walk", 0))
 	if forbidden:
-		rate *= int(notice["forbidden_mult"])
+		rate = roundi(rate * float(notice["forbidden_mult"]))
 	if int(WorldState.npc_state(watcher, "alert")) > 0:
-		rate *= int(notice["alert_mult"])
+		rate = roundi(rate * float(notice["alert_mult"]))
 	if not Perception.in_center(me, WorldState.person_dir(watcher), noah):
 		rate = maxi(1, rate / edge_divisor)
 	return maxi(1, rate)

@@ -436,7 +436,9 @@ func _watch_noah(code: String, s: int) -> void:
 		return
 	n["seen"] = [WorldState.noah_x, WorldState.noah_y]
 	var before: int = int(n["notice"])
-	var now: int = mini(Senses.notice_full(), before + Senses.notice_rate(code, bool(v["forbidden"])))
+	# За подозрительным делом сразу оборачиваются. Уже накопленное внимание не теряется.
+	var now: int = Senses.notice_glance() if v.get("action", false) and before < Senses.notice_glance() \
+			else mini(Senses.notice_full(), before + Senses.notice_rate(code, bool(v["forbidden"])))
 	n["notice"] = now
 	if before < Senses.notice_glance() and now >= Senses.notice_glance():
 		n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())  # «?» — обернулся
@@ -458,11 +460,11 @@ func _watch_noah(code: String, s: int) -> void:
 ## За что этот человек сейчас взялся бы: {what, kind: catch | observe, forbidden} или {}.
 ## За дело ловят те, кому оно подозрительно (actions.json → suspicious_to). За место — только там,
 ## где этот человек ловит (npcs.json → catch_zones): в запретной зоне — даже на ходу, в подозрительной —
-## если Ной стоит или пробыл в ней у него на виду дольше минуты, хоть и двигаясь (eyed_long; решение
-## автора, аудит 11.12, М7а). Остальные в подозрительной зоне только замечают (раз на место за жизнь).
+## если Ной стоит или пробыл на виду дольше порога, хоть и двигаясь (eyed_long).
+## Остальные в подозрительной зоне только замечают (раз на место за жизнь).
 func _violation(code: String, eyed_long: bool = false) -> Dictionary:
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
-		return {"what": "action:" + WorldState.busy_action, "kind": "catch", "forbidden": false}
+		return {"what": "action:" + WorldState.busy_action, "kind": "catch", "forbidden": true, "action": true}
 	var acc: Dictionary = _access_now()
 	var standing: bool = WorldState.path.is_empty()
 	var what: String = "zone:" + str(acc["zone"])
@@ -482,7 +484,7 @@ func _access_now() -> Dictionary:
 
 
 ## Ной в подозрительной зоне, где этот человек ловит, и у него на виду: с какого шага (npcs[].eyed —
-## [шаг, зона]; пропал из виду, ушёл из зоны — заново). Вернёт, дольше ли минуты игры.
+## [шаг, зона]; пропал из виду, ушёл из зоны — заново). Порог в игровых минутах.
 func _eyed_long(code: String, s: int) -> bool:
 	var n: Dictionary = WorldState.npcs[code]
 	var acc: Dictionary = _access_now()
@@ -495,7 +497,7 @@ func _eyed_long(code: String, s: int) -> bool:
 	if e.size() != 2 or str(e[1]) != zone:
 		n["eyed"] = [s, zone]
 		return false
-	return s - int(e[0]) > Clock.STEPS_PER_MINUTE
+	return s - int(e[0]) > int(Senses.notice["loiter_minutes"]) * Clock.STEPS_PER_MINUTE
 
 
 func _observed(code: String, what: String) -> bool:

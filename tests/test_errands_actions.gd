@@ -94,7 +94,9 @@ func test_action_takes_time_and_applies_effects() -> void:
 	WorldState.items["hands"] = ""  # поручение дало поднос — освободим руки под кувшин
 	assert_eq(WorldState.busy_action, "take_wine")
 	assert_false(WorldState.has_item("wine_jug"), "пока идёт — последствий нет")
-	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	TestKit.steps(int(Actions.actions["take_wine"]["duration"]) - 1)
+	assert_false(WorldState.has_item("wine_jug"), "до последнего шага действие не закончено")
+	World.step()
 	assert_true(WorldState.has_item("wine_jug"))
 	assert_eq(WorldState.busy_action, "")
 
@@ -106,7 +108,7 @@ func test_interrupted_action_gives_nothing() -> void:
 	World.submit("action:take_wine")
 	World.step()
 	World.submit("move:21,21")
-	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	TestKit.steps(int(Actions.actions["take_wine"]["duration"]) + 1)
 	assert_false(WorldState.has_item("wine_jug"))
 
 

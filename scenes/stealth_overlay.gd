@@ -1,0 +1,169 @@
+class_name StealthOverlay
+extends Node3D
+## Только показ. У каждого слоя один пиксель на клетку, без смешивания соседних клеток.
+
+const NIGHT: Array[Color] = [Color("0b152b91"), Color("685e682e"), Color("ffcf7d4d")]
+const EDGE: Color = Color("ffae8240")
+const CENTER: Color = Color("e64a325e")
+const BORDERS: Dictionary = {"suspicious": Color("e7b456"), "forbidden": Color("e87062"),
+		"cover": Color("87d3aa"), "stash": Color("97c9fd")}
+
+var _size: Vector2i
+var _night: MeshInstance3D
+var _dark: MeshInstance3D
+var _watch: MeshInstance3D
+var _lines: MeshInstance3D
+var _light_key: String = ""
+var _noah_key: Array = []
+var _watch_key: Array = []
+var _access_key: Array = []
+
+
+func _ready() -> void:
+	_size = ArcData.map_size()
+	_night = _plane(0.014, 1)
+	_dark = _plane(0.03, 2)
+	_watch = _plane(0.04, 3)
+	_lines = _layer(0.05, 4)
+	_lines.mesh = ImmediateMesh.new()
+	(_lines.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
+
+
+func _layer(height: float, priority: int) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.render_priority = priority
+	node.material_override = mat
+	node.layers = 1 << (WorldView.DARK_LAYER - 1)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position.y = height
+	node.visible = false
+	add_child(node)
+	return node
+
+
+func _plane(height: float, priority: int) -> MeshInstance3D:
+	var node: MeshInstance3D = _layer(height, priority)
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(_size)
+	node.mesh = plane
+	node.position += Vector3(_size.x, 0, _size.y) * 0.5
+	(node.material_override as StandardMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return node
+
+
+func _paint(node: MeshInstance3D, image: Image) -> void:
+	var mat: StandardMaterial3D = node.material_override
+	if mat.albedo_texture == null:
+		mat.albedo_texture = ImageTexture.create_from_image(image)
+	else:
+		(mat.albedo_texture as ImageTexture).update(image)
+	node.visible = true
+
+
+## Значение 2 — прямо, 1 — краем глаза. Центр любого взгляда сильнее края другого.
+static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
+	var out: Dictionary[Vector2i, int] = {}
+	var radius: int = maxi(Senses.view_for(Senses.BRIGHT), maxi(Senses.view_for(Senses.DIM), Senses.view_for(Senses.DARK)))
+	for who: String in watchers:
+		var origin: Vector2i = WorldState.person_cell(who)
+		var dir: int = WorldState.person_dir(who)
+		var area: Rect2i = World.grid.region.intersection(Rect2i(origin, Vector2i.ONE).grow(radius))
+		for y: int in range(area.position.y, area.end.y):
+			for x: int in range(area.position.x, area.end.x):
+				var cell: Vector2i = Vector2i(x, y)
+				if not Perception.can_see_cell(origin, dir, cell):
+					continue
+				if who == "noah" and Rules.dist(origin, cell) > Perception.noah_view_range(cell):
+					continue
+				if who != "noah" and cell == WorldState.noah_cell() and not Perception.can_see(who, "noah"):
+					continue
+				if Perception.in_center(origin, dir, cell):
+					out[cell] = 2
+				elif not out.has(cell):
+					out[cell] = 1
+	return out
+
+
+static func dark_mask(size: Vector2i) -> Image:
+	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(WorldView.COLOR_DARK)
+	for cell: Vector2i in visible_cells(["noah"]):
+		image.set_pixelv(cell, Color.TRANSPARENT)
+	return image
+
+
+func update_sight(watchers: Array[String]) -> void:
+	var light: String = Senses.view_light_key()
+	if light != _light_key:
+		_light_key = light
+		_night.visible = not Clock.is_daylight(WorldState.step)
+		if _night.visible:
+			var tint: Image = Image.create(_size.x, _size.y, false, Image.FORMAT_RGBA8)
+			for y: int in range(_size.y):
+				for x: int in range(_size.x):
+					tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
+			_paint(_night, tint)
+	var sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus()]
+	if sight != _noah_key:
+		_noah_key = sight
+		_paint(_dark, dark_mask(_size))
+
+	var sneaking: bool = WorldState.sneak and WorldState.combat.is_empty()
+	_lines.visible = sneaking
+	if not sneaking:
+		_watch.visible = false
+		return
+	_update_borders()
+	_watch.visible = not watchers.is_empty()
+	if watchers.is_empty():
+		return
+	var key: Array = [light, WorldState.noah_cell(), WorldState.hidden, Perception.frozen(), Head.skill_rank("stealth")]
+	for who: String in watchers:
+		key.append([who, WorldState.person_cell(who), WorldState.person_dir(who)])
+	if key == _watch_key:
+		return
+	_watch_key = key
+	var cells: Dictionary[Vector2i, int] = visible_cells(watchers)
+	var image: Image = Image.create(_size.x, _size.y, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	for cell: Vector2i in cells:
+		image.set_pixelv(cell, CENTER if cells[cell] == 2 else EDGE)
+	_paint(_watch, image)
+
+
+func _update_borders() -> void:
+	var key: Array = [Errands.pass_zones()]
+	for zone: String in Perception.zone_access_data:
+		key.append(Perception.zone_access(zone))
+	if key == _access_key:
+		return
+	_access_key = key
+	var mesh: ImmediateMesh = _lines.mesh
+	mesh.clear_surfaces()
+	var started: bool = false
+	for y: int in range(_size.y):
+		for x: int in range(_size.x):
+			var cell: Vector2i = Vector2i(x, y)
+			var tags: Array[String] = []
+			var access: String = Perception.access_at(cell)
+			if access != "allowed":
+				tags.append(access)
+			for flag: String in ["cover", "stash"]:
+				if Perception.zone_flag(cell, flag) != "":
+					tags.append(flag)
+			for i: int in range(tags.size()):
+				if not started:
+					mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+					started = true
+				mesh.surface_set_color(BORDERS[tags[i]])
+				var inset: float = 0.05 + i * 0.1
+				var rect: Rect2 = Rect2(Vector2(cell), Vector2.ONE).grow(-inset)
+				for corner: int in range(4):
+					for end: int in [corner, (corner + 1) % 4]:
+						var point: Vector2 = rect.position + Vector2(1 if end in [1, 2] else 0, 1 if end >= 2 else 0) * rect.size
+						mesh.surface_add_vertex(Vector3(point.x, 0, point.y))
+	if started:
+		mesh.surface_end()

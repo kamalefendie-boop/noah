@@ -29,6 +29,7 @@ const CLASS_SEP: String = "@"
 const DOSE_SEP: String = "#"
 ## Подсказка на кнопке, когда подходящей строки hint нет (раздел 11, «Мысль Ноя о результате»).
 const NO_HINT: String = "Посмотрим, что будет"
+const SNEAK_HINT: String = "тихо, но дольше на виду"
 ## Исходы дозы по мере человека (npcs.json → tolerance; по умолчанию — items.json → dose.tolerance).
 const DOSE_OUTCOMES: Array[String] = ["low", "right", "high", "lethal"]
 
@@ -715,7 +716,11 @@ func add_wine(who: String) -> void:
 ## предсказывает только то, что уже видел), иначе «Посмотрим, что будет». Только показ.
 func hint(id: String) -> String:
 	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
+	var text: String = NO_HINT
 	for h: Dictionary in a.get("hint", [] as Array[Dictionary]):
 		if Rules.check(h["if"]):
-			return str(h["text"])
-	return NO_HINT
+			text = str(h["text"])
+			break
+	if WorldState.sneak and int(a.get("duration", 0)) > 0:
+		text += "\n" + SNEAK_HINT
+	return text

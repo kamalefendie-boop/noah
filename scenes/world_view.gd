@@ -36,7 +36,8 @@ var _facing: Vector3 = Vector3(0, 0, 1)
 ## Люди: код -> {node, label, facing}
 var _people: Dictionary = {}
 var _activity_labels: Dictionary = {}
-## Тьма вне конуса взгляда Ноя (как в Darkwood).
+## Клеточный обзор в игре. Отдельный сужающийся конус — только для показа смерти.
+var _stealth: StealthOverlay
 var _dark: MeshInstance3D
 var _dark_mesh: ImmediateMesh
 ## Бойцы, вещи на земле, ножи в бою, предметы окружения.
@@ -93,6 +94,8 @@ func _ready() -> void:
 	_build_people()
 	_build_objects()
 	_build_highlights()
+	_stealth = StealthOverlay.new()
+	add_child(_stealth)
 	_build_dark()
 	_loose = Node3D.new()
 	add_child(_loose)
@@ -117,58 +120,26 @@ func _process(delta: float) -> void:
 	_update_people()
 	_update_objects()
 	_update_highlights()
-	_update_dark()
+	_stealth.update_sight(_watchers())
 	_update_threats()
 	_update_sectors()
 	_update_noah_turn()
-	_update_cones()
 	_update_routine()
 
 
-# --- конусы людей, когда Ной крадётся (раздел 9, «Зрение») ---------------------
-
-var _cones_mesh: ImmediateMesh
-var _cones: MeshInstance3D
-
-
-## Пока Ной крадётся, у тех, кого он видит, на земле виден их взгляд: прямо — на сколько они
-## разглядели бы Ноя там, где он стоит (свет его клетки), краем глаза — вдвое ближе.
-func _update_cones() -> void:
-	if _cones == null:
-		_cones_mesh = ImmediateMesh.new()
-		_cones = MeshInstance3D.new()
-		_cones.mesh = _cones_mesh
-		_cones.material_override = _mat(Color(0.85, 0.25, 0.15, 0.16), true)
-		_cones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_cones)
-	_cones_mesh.clear_surfaces()
+## Только видимые и бодрствующие. Наведение на фигурку важнее клетки под ней.
+func _watchers() -> Array[String]:
+	var watchers: Array[String] = []
 	if not WorldState.sneak or not WorldState.combat.is_empty():
-		return
-	var reach: int = Senses.hidden_view() if Perception.frozen() or WorldState.hidden \
-			else Perception.view_range(WorldState.noah_cell())
-	var edge: int = maxi(1, reach / Senses.edge_divisor)
-	var drew: bool = false
-	for code: Variant in _people:
+		return watchers
+	for code: String in _people:
 		var p: Dictionary = _people[code]
-		if not (p["node"] as Node3D).visible or not Perception.present(str(code)):
+		if not (p["node"] as Node3D).visible or not Perception.present(code):
 			continue
-		var npc: Dictionary = WorldState.npcs[code]
-		var c: Vector3 = (p["node"] as Node3D).position
-		c.y = 0.04
-		var f: Vector2i = WorldState.DIRS[int(npc["dir"])]
-		var facing: float = atan2(float(f.y), float(f.x))
-		if not drew:
-			_cones_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-			drew = true
-		for i: int in range(-6, 6):
-			var a0: float = facing + deg_to_rad(10.0 * float(i))
-			var a1: float = facing + deg_to_rad(10.0 * float(i + 1))
-			var r: float = float(reach if absi(2 * i + 1) <= 6 else edge) + 0.5
-			_cones_mesh.surface_add_vertex(c)
-			_cones_mesh.surface_add_vertex(c + Vector3(cos(a0), 0, sin(a0)) * r)
-			_cones_mesh.surface_add_vertex(c + Vector3(cos(a1), 0, sin(a1)) * r)
-	if drew:
-		_cones_mesh.surface_end()
+		if _pointed == p["body"] or (_pointed == null and hover_cell == WorldState.person_cell(code)):
+			return [code]
+		watchers.append(code)
+	return watchers
 
 
 ## Чужие шаги, которые слышит Ной: волна тише и меньше, чем от шума (только показ).
@@ -391,11 +362,8 @@ func _update_routine() -> void:
 		_routine_root.add_child(mi)
 
 
-## Кто виден Ною, но за краем кадра (камера ближе — дневной взгляд в 9 клеток длиннее экрана):
-## [{pos, dir, mark, enemy}] — точка на краю области rect (экранные пиксели), куда приколоть метку,
-## направление от центра наружу, «!» — заметил Ноя или насторожен, «?» — приглядывается.
-## Только показ: читает видимость узлов и состояния людей.
-func offscreen_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
+## Одинаковая шкала над человеком и у края кадра. В кадре рисуем только внимание и погоню.
+func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var center: Vector2 = rect.get_center()
 	var all: Array[Array] = []
@@ -408,20 +376,30 @@ func offscreen_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 		if not is_instance_valid(node) or not node.visible:
 			continue
 		var p: Vector2 = camera.unproject_position(node.global_position + Vector3(0, 1.6, 0))
-		if rect.has_point(p):
-			continue
+		var edge: bool = not rect.has_point(p)
 		var code: String = e[0]
 		var mark: String = ""
+		var fill: float = 0.0
+		var alert: bool = false
 		if bool(e[2]):
+			if not edge:
+				continue
 			mark = "!"
 		elif WorldState.npcs.has(code):
-			var nm: String = Perception.notice_mark(code) if WorldState.combat.is_empty() else ""
-			var st: Dictionary = (WorldState.npcs[code] as Dictionary)["states"]
-			mark = "!" if nm == "!" or int(st.get("alert", 0)) > 0 else ("?" if nm == "?" else "")
 			if str(WorldState.npcs[code]["out"]) == "dead":
 				continue
+			alert = int(WorldState.npc_state(code, "alert")) > 0
+			if WorldState.combat.is_empty():
+				mark = Perception.notice_mark(code)
+				if mark == "?":
+					fill = clampf(float(WorldState.npcs[code]["notice"]) / Senses.notice_full(), 0.0, 1.0)
+		if not edge:
+			if mark == "":
+				continue
+			p = camera.unproject_position(node.global_position + Vector3(0, 2.6, 0)) - Vector2(0, 24)
 		var at: Vector2 = Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
-		out.append({"pos": at, "dir": (p - center).normalized(), "mark": mark, "enemy": bool(e[2])})
+		out.append({"pos": at, "dir": (p - center).normalized(), "edge": edge,
+				"mark": mark, "fill": fill, "alert": alert, "enemy": bool(e[2])})
 	return out
 
 
@@ -740,17 +718,12 @@ func _update_units() -> void:
 func _build_dark() -> void:
 	_dark_mesh = ImmediateMesh.new()
 	_dark = MeshInstance3D.new()
+	_dark.visible = false
 	_dark.mesh = _dark_mesh
 	_dark.material_override = _mat(COLOR_DARK, true)
 	_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dark.layers = 1 << (DARK_LAYER - 1)  # камера глаз её не видит (DeathShow)
 	add_child(_dark)
-
-
-## Тьма вне конуса: веер треугольников вокруг Ноя, внутри конуса — только за пределом дальности.
-func _update_dark() -> void:
-	var p: Dictionary = _dark_now()
-	_draw_dark(p["c"], float(p["facing"]), float(p["near"]), float(p["half"]))
 
 
 ## Конус зрения Ноя сейчас: центр, направление (рад), дальность (м), половина угла (рад).
@@ -1003,6 +976,8 @@ func hold() -> void:
 	if held:
 		return
 	_held_dark = _dark_now()
+	_stealth.visible = false
+	_dark.visible = true
 	held = true
 	cone = 1.0
 	_target.visible = false
@@ -1392,10 +1367,8 @@ func _update_people() -> void:
 		# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
 		if str(states["mood"]) == "angry" or int(states["hurt"]) == 1:
 			marks.append("зол")
-		# Один знак — один смысл (ревью избыточности B8): «?» и «!» стелса и приметы вроде
-		# «косится» — тот же значок «насторожен»; других значков состояний над людьми нет.
-		var nm: String = Perception.notice_mark(str(code)) if WorldState.combat.is_empty() else ""
-		if int(states["alert"]) > 0 or nm != "" or int(npc["sign_until"]) > WorldState.step:
+		# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.
+		if int(states["alert"]) > 0 or int(npc["sign_until"]) > WorldState.step:
 			marks.append("насторожен")
 		if str(npc["activity"]) == "sleep":
 			marks.append("спит")
@@ -1422,7 +1395,5 @@ func _update_people() -> void:
 					label.text += "\nщелчок — поговорить"
 			else:
 				label.text = status
-		if Hud.debug and nm != "":
-			label.text = "%s  %s" % [nm, label.text]  # отладка: внимание стелса
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
 		_style_intent(p["intent"], str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)
