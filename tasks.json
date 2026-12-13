@@ -283,7 +283,15 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/camp.gd",
+        "tests/test_replay_hint.gd",
+        "tests/test_replay_hint.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T22:58:56+00:00"
     }
   }
 }
