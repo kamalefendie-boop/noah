@@ -39,9 +39,9 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T22:58:39+00:00",
+      "state": "blocked",
+      "note": "e8daeee в origin на 6cf063b. Полный GUT 773/773, запуск ОК. Слот у #52. После зелёной main сверить протокол, rebase, GUT, PR. Далее #50, #51.",
+      "updated": "2026-12-13T23:14:30+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/wayfinding.gd",
