@@ -187,7 +187,18 @@ func handles(verb: String) -> bool:
 
 
 ## Разговоры, которые можно начать здесь и сейчас (собеседник рядом, условия выполнены).
+## На экране кнопок разговора нет: заговорить — щелчок по человеку (camp._click, решено
+## автором 13 декабря 2026); список нужен щелчку, путям и боту.
 func available() -> Array[Dictionary]:
+	return _talks("", true)
+
+
+## Разговоры с этим человеком; need_near — только если он рядом (иначе — подойти и заговорить).
+func talks_with(who: String, need_near: bool = true) -> Array[Dictionary]:
+	return _talks(who, need_near)
+
+
+func _talks(only: String, need_near: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if is_open():
 		return out
@@ -196,12 +207,14 @@ func available() -> Array[Dictionary]:
 	for did: Variant in ids:
 		var d: Dictionary = dialogues[did]
 		var who: String = str(d["who"])
+		if only != "" and who != only:
+			continue
 		if str(WorldState.npcs[who]["out"]) != "" or int(WorldState.npc_state(who, "awake")) == 0:
 			continue
-		if Rules.dist(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
+		if need_near and Rules.dist(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
 			continue
 		if Rules.check(d["if"]):
-			out.append({"id": "talk:" + str(did), "label": "%s: %s" % [d["label"], ArcData.npc_name(who)]})
+			out.append({"id": "talk:" + str(did), "who": who, "label": "%s: %s" % [d["label"], ArcData.npc_name(who)]})
 	return out
 
 

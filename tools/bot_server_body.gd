@@ -165,9 +165,7 @@ func _act(steps: Variant) -> Array:
 		elif step.has("do") and str(step["do"]).begins_with("b:"):
 			# Встроенные приёмы (спрятаться, подслушать, следить…) — мгновенные: без ожидания конца.
 			var bid: String = str(step["do"])
-			var avail: bool = false
-			for b: Dictionary in Actions.available_all():
-				avail = avail or str(b["id"]) == bid
+			var avail: bool = Actions.can_start(bid)
 			if not avail:
 				errors.append("приёма «%s» нет среди кнопок" % bid)
 				ok = false
@@ -336,7 +334,11 @@ func _state() -> Dictionary:
 	var buttons: Array = []
 	if WorldState.combat.is_empty() and not Dialogues.is_open():
 		for b: Dictionary in Actions.available_all():
+			if b["id"] == Actions.CACHE_BUTTON:
+				continue  # «Тайник» — выбор в интерфейсе; боту — сами выборы ниже
 			buttons.append({"id": b["id"], "label": b.get("label", ""), "hint": Actions.hint(str(b["id"]))})
+		for b: Dictionary in Actions.cache_choices():
+			buttons.append({"id": b["id"], "label": b.get("label", ""), "hint": ""})
 	s["buttons"] = buttons
 	var people: Array = []
 	for c: String in ArcData.npc_codes():

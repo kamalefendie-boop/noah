@@ -325,9 +325,10 @@ static func plan_step(step: Dictionary, ctx: Dictionary, at: String, errors: Arr
 		var shown: bool = false
 		var buttons: Array[String] = []
 		var list: Array[Dictionary] = Actions.available_all() if bool(ctx.get("any_button", false)) else Actions.available()
+		var in_cache: bool = id.begins_with("b:stash:") or id.begins_with("b:unstash:")
 		for b: Dictionary in list:
 			buttons.append(str(b["id"]))
-			if b["id"] == id:
+			if b["id"] == id or (in_cache and b["id"] == Actions.CACHE_BUTTON and Actions.can_start(id)):
 				shown = true
 		if not shown:
 			errors.append("%s — действия «%s» нет среди кнопок на месте (кнопки: %s; Ной в %s, %s)" % [

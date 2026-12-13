@@ -447,21 +447,20 @@ func test_k23_every_fact_can_be_learned() -> void:
 				"факт «%s» нельзя узнать" % id)
 
 
-# --- К5: действий больше трёх — листаются, и любое можно выполнить --------------
+# --- К5: действий больше пяти — видны пять, выполнить можно любое (повтор пути, бот) --------------
 
-func test_k5_more_than_three_actions_page_and_all_work() -> void:
+func test_k5_more_than_five_actions_all_work() -> void:
 	var cell: Vector2i = Vector2i(WorldState.noah_x, WorldState.noah_y)
-	for item: String in ["stone", "note", "coins", "oil"]:
+	for item: String in ["stone", "note", "coins", "oil", "file", "lantern"]:
 		WorldState.ground.append([cell.x, cell.y, item])
 	var all: Array[Dictionary] = Actions.available_all()
-	assert_gt(all.size(), 3)
-	assert_eq(Actions.available(), all.slice(0, 3), "на экране — первые три")
-	var fourth: String = str(all[3]["id"])
-	World.submit("action:" + fourth)
+	assert_gt(all.size(), Actions.MAX_BUTTONS)
+	assert_eq(Actions.available(), all.slice(0, Actions.MAX_BUTTONS), "на экране — первые пять")
+	var last: String = str(all[-1]["id"])
+	World.submit("action:" + last)
 	World.step()
-	if fourth.begins_with("b:pick:"):
-		assert_true(WorldState.items.values().has(fourth.trim_prefix("b:pick:")) or str(WorldState.items["hands"]) != "",
-				"четвёртое действие выполнилось")
+	if last.begins_with("b:pick:"):
+		assert_true(WorldState.has_item(last.trim_prefix("b:pick:")), "шестое действие выполнилось")
 
 
 # --- К16: сохранение не на каждый вызов, пока время стоит ----------------------

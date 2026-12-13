@@ -400,13 +400,11 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 
 func test_stone_button_explains_direction() -> void:
 	WorldState.give_item(Actions.STONE_ITEM)
-	for i: int in range(Actions.available_all().size() + 1):
-		_hud._refresh_buttons()
-		for b: Node in _hud.buttons_box.get_children():
-			if (b as Button).text.contains("Бросить камень"):
-				assert_true((b as Button).tooltip_text.contains("летит, куда смотрю"))
-				return
-		_hud.next_button_page()
+	_hud._refresh_buttons()
+	for b: Node in _hud.buttons_box.get_children():
+		if (b as Button).text.contains("Бросить камень"):
+			assert_true((b as Button).tooltip_text.contains("летит, куда смотрю"))
+			return
 	fail_test("Кнопка камня не найдена")
 
 func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
@@ -457,3 +455,62 @@ func test_noah_portrait_is_visible_in_a_dialogue() -> void:
 	var face: TextureRect = _scene.get("_noah_face")
 	assert_true(face.visible)
 	assert_not_null(face.texture)
+
+
+# --- Кнопки (решено автором 13 декабря 2026): разговор — щелчком по человеку, тайник — одной кнопкой ---
+
+func _near_yon() -> void:
+	var yon: Vector2i = WorldState.person_cell("yon")
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if World.is_walkable(yon + d):
+			WorldState.noah_x = yon.x + d.x
+			WorldState.noah_y = yon.y + d.y
+			break
+	WorldState.noah_dir = WorldState.DIRS.find(yon - WorldState.noah_cell())
+
+
+func test_talk_is_a_click_on_the_person_not_a_button() -> void:
+	_near_yon()
+	assert_true(_ids(Dialogues.available()).has("talk:yon"))
+	_hud._refresh_buttons()
+	for b: Node in _hud.buttons_box.get_children():
+		assert_false((b as Button).text.contains("Йон"), "кнопки разговора в ряду нет")
+	_click(WorldState.person_cell("yon"))
+	Clock.advance(1)
+	assert_true(Dialogues.is_open(), "щелчок по человеку рядом — разговор")
+
+
+func test_click_on_far_person_walks_up_and_talks() -> void:
+	var yon: Vector2i = WorldState.person_cell("yon")
+	WorldState.npcs["yon"]["path"] = []
+	var start: Vector2i = Vector2i(-1, -1)
+	for dx: int in range(3, 7):
+		var c: Vector2i = yon + Vector2i(dx, 0)
+		if World.is_walkable(c):
+			start = c
+	if start == Vector2i(-1, -1):
+		pass_test("рядом с Йоном нет свободной клетки — проверка не про карту")
+		return
+	WorldState.noah_x = start.x
+	WorldState.noah_y = start.y
+	WorldState.noah_dir = 4
+	if not Perception.can_see("noah", "yon"):
+		pass_test("Йона не видно с этой клетки")
+		return
+	_click(yon)
+	assert_eq(str(_scene.get("_talk_to")), "yon")
+	for i: int in range(80):
+		WorldState.npcs["yon"]["path"] = []  # Йон стоит
+		Clock.advance(1)
+		_scene._update_talk_to()
+		if Dialogues.is_open():
+			break
+		Clock.advance(1)
+	assert_true(Dialogues.is_open(), "подошёл — заговорил")
+
+
+func _ids(list: Array[Dictionary]) -> Array[String]:
+	var out: Array[String] = []
+	for a: Dictionary in list:
+		out.append(str(a["id"]))
+	return out

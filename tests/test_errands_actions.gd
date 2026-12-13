@@ -110,10 +110,11 @@ func test_interrupted_action_gives_nothing() -> void:
 	assert_false(WorldState.has_item("wine_jug"))
 
 
-func test_at_most_three_buttons_lead_first() -> void:
+func test_at_most_five_buttons_lead_first() -> void:
 	WorldState.items["pockets"] = ["stone"]
 	_stand_near_object("wine_barrel")
 	var buttons: Array[Dictionary] = Actions.available()
+	assert_eq(Actions.MAX_BUTTONS, 5)
 	assert_lte(buttons.size(), Actions.MAX_BUTTONS)
 
 
@@ -140,6 +141,14 @@ func test_stash_lives_until_end_of_life() -> void:
 	WorldState.noah_x = spot.x
 	WorldState.noah_y = spot.y
 	WorldState.items["pockets"] = ["coins"]
+	# Тайник — одна кнопка (13.12.2026), что положить или взять — выбор; команды прежние.
+	var ids: Array[String] = []
+	for b: Dictionary in Actions.available_all():
+		ids.append(str(b["id"]))
+	assert_true(ids.has(Actions.CACHE_BUTTON))
+	assert_false(ids.has("b:stash:coins"), "своей кнопки у вещи нет")
+	assert_eq(Actions.cache_choices().map(func(c: Dictionary) -> String: return str(c["id"])), ["b:stash:coins"])
+	assert_false(Actions.start(Actions.CACHE_BUTTON, WorldState.step), "«Тайник» — не команда мира")
 	World.submit("action:b:stash:coins")
 	World.step()
 	assert_false(WorldState.has_item("coins"))

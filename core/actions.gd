@@ -1,12 +1,15 @@
 extends Node
 ## Действия Ноя (раздел 11) и кнопки на месте (раздел 14).
 ## Действия из данных (actions.json) и встроенные: спрятаться, подслушивать, следить,
-## бросить камень, подобрать вещь, тайник. На экране не больше трёх кнопок.
+## бросить камень, подобрать вещь, тайник. На экране до пяти кнопок в ряд, без листания
+## (решено автором 13 декабря 2026); тайник — одна кнопка, по ней выбирают, что положить или взять.
 
 ## Для интерфейса: действие закончено.
 signal finished(id: String, label: String)
 
-const MAX_BUTTONS: int = 3
+const MAX_BUTTONS: int = 5
+## Кнопка «Тайник»: не команда мира, а выбор в интерфейсе (cache_choices — команды b:stash / b:unstash).
+const CACHE_BUTTON: String = "b:cache"
 ## Насколько близко надо подойти: к человеку и к предмету — соседняя клетка.
 const NEAR: int = 1
 ## Следить — держаться на таком расстоянии; кнопка «следить» — для тех, кто не дальше FOLLOW_PICK.
@@ -219,15 +222,16 @@ func label_of(id: String) -> String:
 
 # --- что доступно здесь и сейчас -----------------------------------------
 
-## Кнопки на месте: [{id, label}], не больше трёх — первая страница available_all().
+## Кнопки на месте: [{id, label}], не больше пяти — первые из available_all(). Листания нет:
+## больше пяти — ошибка наполнения (лог сессии пишет buttons_over).
 func available() -> Array[Dictionary]:
 	var all: Array[Dictionary] = available_all()
 	return all.slice(0, MAX_BUTTONS)
 
 
 ## Все действия, доступные здесь и сейчас, по порядку: зацепка, поручение, остальные,
-## встроенные (спрятаться, подслушать, следить, подобрать) — последними. На экране — по три,
-## остальные листаются (Tab); выполнить можно любое из них, не только видимое.
+## встроенные (спрятаться, следить, подобрать, тайник) — последними. На экране — первые пять;
+## выполнить можно любое из них (повтор пути, бот), не только видимое.
 func available_all() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not WorldState.combat.is_empty() or WorldState.busy_action != "" or WorldState.arc_outcome != "":
@@ -329,15 +333,39 @@ func _builtin() -> Array[Dictionary]:
 	if WorldState.has_item(STONE_ITEM):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
 	out.append_array(Catches.builtin_actions(cell))
-	var stash: String = Perception.zone_flag(cell, "stash")
-	if stash != "":
-		for it: Variant in WorldState.stashes.get(stash, []):
-			out.append({"id": "b:unstash:" + str(it), "label": "Взять из тайника: " + ArcData.item_name(str(it))})
-		if str(WorldState.items["hands"]) != "":
-			out.append({"id": "b:stash:" + str(WorldState.items["hands"]), "label": "Спрятать: " + ArcData.item_name(str(WorldState.items["hands"]))})
-		for it: Variant in WorldState.items["pockets"]:
-			out.append({"id": "b:stash:" + str(it), "label": "Спрятать: " + ArcData.item_name(str(it))})
+	if not cache_choices().is_empty():
+		out.append({"id": CACHE_BUTTON, "label": "Тайник"})
 	return out
+
+
+## Что можно сделать с тайником здесь: взять лежащее, положить из рук и карманов. Кнопка одна —
+## «Тайник», выбор — в интерфейсе; команды прежние (b:unstash:<вещь>, b:stash:<вещь>).
+func cache_choices() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not WorldState.combat.is_empty() or WorldState.busy_action != "" or WorldState.arc_outcome != "":
+		return out
+	var stash: String = Perception.zone_flag(WorldState.noah_cell(), "stash")
+	if stash == "":
+		return out
+	for it: Variant in WorldState.stashes.get(stash, []):
+		out.append({"id": "b:unstash:" + str(it), "label": "Взять из тайника: " + ArcData.item_name(str(it))})
+	if str(WorldState.items["hands"]) != "":
+		out.append({"id": "b:stash:" + str(WorldState.items["hands"]), "label": "Спрятать: " + ArcData.item_name(str(WorldState.items["hands"]))})
+	for it: Variant in WorldState.items["pockets"]:
+		out.append({"id": "b:stash:" + str(it), "label": "Спрятать: " + ArcData.item_name(str(it))})
+	return out
+
+
+## Доступно ли действие сейчас: кнопка на месте или выбор в тайнике (сама кнопка «Тайник» — нет).
+func can_start(id: String) -> bool:
+	if id == CACHE_BUTTON:
+		return false
+	var list: Array[Dictionary] = cache_choices() if id.begins_with("b:stash:") or id.begins_with("b:unstash:") \
+			else available_all()
+	for b: Dictionary in list:
+		if b["id"] == id:
+			return true
+	return false
 
 
 # --- выполнение -----------------------------------------------------------
@@ -361,11 +389,7 @@ func start(cmd_id: String, s: int) -> bool:
 		if not raw.is_valid_int():
 			return false
 		amount = clampi(raw.to_int(), 0, 100)
-	var ok: bool = false
-	for b: Dictionary in available_all():
-		if b["id"] == id:
-			ok = true
-	if not ok:
+	if not can_start(id):
 		return false
 	if id.begins_with("b:"):
 		_builtin_do(id.substr(2))

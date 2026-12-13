@@ -19,7 +19,6 @@ const FONT: int = 16
 static var debug: bool = false
 
 ## Страница кнопок на месте (их больше трёх — листаются Tab).
-var button_page: int = 0
 var buttons_box: HBoxContainer
 var inventory: Label
 var journal: PanelContainer
@@ -349,14 +348,14 @@ func _buttons_key_now() -> String:
 	return "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
 			WorldState.busy_action, str(WorldState.items), WorldState.sneak, Dialogues.is_open(),
 			Catches.offer_open(), WorldState.combat.is_empty(), Combat.is_noah_turn(),
-			WorldState.step / Clock.STEPS_PER_MINUTE, button_page, Head.total_lives, Head.facts.size(),
+			WorldState.step / Clock.STEPS_PER_MINUTE, 0, Head.total_lives, Head.facts.size(),
 			WorldState.path.size()]
 
 
 func _refresh_buttons() -> void:
 	var list: Array[Dictionary] = []
 	if not Dialogues.is_open() and not Catches.offer_open() and WorldState.combat.is_empty():
-		list.append_array(Dialogues.available())
+		# Разговоров в ряду нет: заговорить — щелчок по человеку (решено автором 13 декабря 2026).
 		for a: Dictionary in Actions.available_all():
 			var entry: Dictionary = a.duplicate()
 			entry["thought"] = Actions.thought(str(a["id"]))
@@ -370,12 +369,11 @@ func _refresh_buttons() -> void:
 			list.append({"id": "cfree", "label": "Вырваться"})
 		elif Combat.can_hide():
 			list.append({"id": "chide", "label": "Затаиться"})
-	# На экране не больше трёх кнопок; остальные — страницами, Tab листает (аудит, К5).
-	var pages: int = maxi(1, ceili(float(list.size()) / float(Actions.MAX_BUTTONS)))
-	button_page = posmod(button_page, pages)
-	list = list.slice(button_page * Actions.MAX_BUTTONS, (button_page + 1) * Actions.MAX_BUTTONS)
-	if pages > 1:
-		list.append({"id": "page", "label": "Tab — ещё (%d/%d)" % [button_page + 1, pages]})
+	# До пяти кнопок в ряд, без листания (решено автором 13 декабря 2026). Больше — ошибка
+	# наполнения: лишние не показываются, лог сессии пишет buttons_over.
+	if list.size() > Actions.MAX_BUTTONS:
+		SessionLog.buttons_over(list.size())
+		list = list.slice(0, Actions.MAX_BUTTONS)
 	var same: bool = list.size() == _buttons.size()
 	if same:
 		for i: int in range(list.size()):
@@ -413,18 +411,58 @@ func press_button(index: int) -> void:
 		press_button_id(str(_buttons[index]["id"]))
 
 
-## Следующая страница кнопок на месте.
-func next_button_page() -> void:
-	var before: int = button_page
-	button_page += 1
-	_refresh_buttons()
-	if before != button_page:
-		SessionLog.tab(before + 1, button_page + 1)
+var _cache_menu: PopupMenu = null
+
+
+## «Тайник»: выбор, что положить или взять (Actions.cache_choices); выбор — обычная команда action:.
+func open_cache() -> void:
+	var choices: Array[Dictionary] = Actions.cache_choices()
+	if choices.is_empty():
+		return
+	if _cache_menu == null:
+		_cache_menu = PopupMenu.new()
+		_cache_menu.add_theme_font_size_override("font_size", FONT)
+		add_child(_cache_menu)
+		_cache_menu.index_pressed.connect(func(i: int) -> void:
+			var cid: String = str(_cache_menu.get_item_metadata(i))
+			if Actions.can_start(cid):
+				command.emit("action:" + cid))
+	_cache_menu.clear()
+	for i: int in range(choices.size()):
+		# Клавиши 1–9 выбирают прямо в открытом окне тайника.
+		_cache_menu.add_item("%d  %s" % [i + 1, choices[i]["label"]], -1, (KEY_1 + i) if i < 9 else KEY_NONE)
+		_cache_menu.set_item_metadata(i, str(choices[i]["id"]))
+	var at: Vector2 = buttons_box.global_position
+	_cache_menu.reset_size()
+	_cache_menu.popup(Rect2i(Vector2i(int(at.x), int(at.y) - int(_cache_menu.size.y) - 8), Vector2i.ZERO))
+
+
+var _talk_menu: PopupMenu = null
+
+
+## С человеком несколько разговоров — выбрать какой (щелчок по человеку, camp._start_talk).
+func choose_talk(talks: Array[Dictionary]) -> void:
+	if _talk_menu == null:
+		_talk_menu = PopupMenu.new()
+		_talk_menu.add_theme_font_size_override("font_size", FONT)
+		add_child(_talk_menu)
+		_talk_menu.index_pressed.connect(func(i: int) -> void:
+			command.emit(str(_talk_menu.get_item_metadata(i))))
+	_talk_menu.clear()
+	for i: int in range(talks.size()):
+		_talk_menu.add_item("%d  %s" % [i + 1, talks[i]["label"]], -1, (KEY_1 + i) if i < 9 else KEY_NONE)
+		_talk_menu.set_item_metadata(i, str(talks[i]["id"]))
+	_talk_menu.reset_size()
+	_talk_menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
+
+
+func cache_open() -> bool:
+	return _cache_menu != null and _cache_menu.visible
 
 
 func press_button_id(id: String) -> void:
-	if id == "page":
-		next_button_page()
+	if id == Actions.CACHE_BUTTON:
+		open_cache()
 		return
 	if id == "cfree" or id == "chide":
 		command.emit(id)

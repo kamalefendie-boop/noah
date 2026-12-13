@@ -281,7 +281,7 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 	assert_almost_eq(float(games[2]["zone_width"]), 0.25, 0.001)
 
 
-func test_r_denied_and_tab_logs_real_page_changes() -> void:
+func test_r_denied_and_buttons_over_five_logged_once() -> void:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
 	var camp: Node3D = (load("res://scenes/camp.gd") as GDScript).new()
@@ -297,18 +297,18 @@ func test_r_denied_and_tab_logs_real_page_changes() -> void:
 	var denied: Array[Dictionary] = _events("replay_denied")
 	assert_eq(denied.map(func(e: Dictionary) -> String: return str(e["reason"])), ["no_recording", "modal"])
 	assert_false(Replay.active)
-	WorldState.busy_action = "take_wine"
-	hud.next_button_page()
-	assert_true(_events("tab").is_empty(), "одну страницу листать некуда")
-	WorldState.busy_action = ""
+	# До пяти кнопок без листания (13.12.2026): больше — ошибка наполнения, пишется buttons_over.
+	hud._refresh_buttons()
+	assert_true(_events("buttons_over").is_empty(), "кнопок мало — писать нечего")
 	var cell: Vector2i = WorldState.noah_cell()
-	for item: String in ["knife", "stone", "wine_jug", "sleep_herbs"]:
+	for item: String in ["knife", "stone", "wine_jug", "sleep_herbs", "coins", "note"]:
 		WorldState.ground.append([cell.x, cell.y, item])
-	hud.next_button_page()
-	var tabs: Array[Dictionary] = _events("tab")
-	assert_eq(tabs.size(), 1)
-	assert_eq(int(tabs[0]["from"]), 1)
-	assert_eq(int(tabs[0]["to"]), 2)
+	hud._refresh_buttons()
+	hud._refresh_buttons()
+	var over: Array[Dictionary] = _events("buttons_over")
+	assert_eq(over.size(), 1, "одно и то же число — одна запись")
+	assert_gt(int(over[0]["count"]), Actions.MAX_BUTTONS)
+	assert_eq(hud._buttons.size(), Actions.MAX_BUTTONS, "на экране — пять")
 
 
 func test_screen_time_belongs_to_the_ended_life_and_counters_are_saved() -> void:

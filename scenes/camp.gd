@@ -35,6 +35,10 @@ var _journal_hint: Label
 var _wait_hint: Label
 const RUN_HINT: String = "Shift + клик — бежать"
 var _run_hint_shown: bool = false
+## Заговорить — щелчок по человеку (решено автором 13 декабря 2026): рядом — сразу, дальше — Ной
+## идёт к нему и заговаривает, когда подойдёт. Только интерфейс: в запись жизни идут move и talk.
+var _talk_to: String = ""
+var _talk_since: int = 0
 var _death_hint: Label
 var _subtitle: MessageLine
 ## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
@@ -321,6 +325,7 @@ func _process(delta: float) -> void:
 	_rewind()
 	_skip_wait()
 	_update_wasd()
+	_update_talk_to()
 	if _replay_was and not Replay.active:
 		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
 		SessionLog.replay("stop", {"reason": Replay.stopped_reason})
@@ -463,6 +468,8 @@ func _playing() -> bool:
 
 
 func _submit(cmd: String) -> void:
+	if not cmd.begins_with("talk:") and not cmd.begins_with("look:"):
+		_talk_to = ""  # другая команда — передумал заговаривать
 	Replay.stop("player")  # игрок что-то сделал сам — повтор кончился
 	World.submit(cmd)
 	# В ходе боя, в разговоре и при поимке с откупом время стоит — применить команду сразу.
@@ -973,7 +980,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_hud.toggle_precise()
 			return
 		match key.keycode:
-			KEY_1, KEY_2, KEY_3, KEY_4:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
 				var i: int = int(key.keycode - KEY_1)
 				if _hud.skill_panel.visible and i < 3:
 					_hud.take_card(i)
@@ -998,8 +1005,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_Q:
 				if not WorldState.combat.is_empty():
 					_hud.next_throwable()
-			KEY_TAB:
-				_hud.next_button_page()
 			KEY_Z:
 				if not _hud.is_modal() and Errands.can_wait():
 					Settings.used("Z")
@@ -1118,6 +1123,16 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 		return
 	if part != "body":
 		return
+	# Щелчок по человеку, с которым есть разговор: рядом — заговорить, дальше — подойти и заговорить.
+	var who: String = _person_at(cell)
+	if who != "" and not Dialogues.talks_with(who, false).is_empty():
+		if _start_talk(who):
+			return
+		if World.is_walkable(cell):
+			_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
+			_talk_to = who
+			_talk_since = WorldState.step
+			return
 	if not World.is_walkable(cell):
 		_show_toast("Туда не пройти")
 		return
@@ -1132,6 +1147,38 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 		_run_hint_shown = true
 		_show_toast(RUN_HINT)
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
+
+
+## Видимый Ною человек на этой клетке (не выбывший), или "".
+func _person_at(cell: Vector2i) -> String:
+	for code: String in ArcData.npc_codes():
+		if str(WorldState.npcs[code]["out"]) == "" and WorldState.person_cell(code) == cell \
+				and Perception.can_see("noah", code):
+			return code
+	return ""
+
+
+## Заговорить с человеком, если он рядом: один разговор — сразу, несколько — выбор. false — далеко.
+func _start_talk(who: String) -> bool:
+	var talks: Array[Dictionary] = Dialogues.talks_with(who)
+	if talks.is_empty():
+		return false
+	_talk_to = ""
+	if talks.size() == 1:
+		_submit(str(talks[0]["id"]))
+	else:
+		_hud.choose_talk(talks)
+	return true
+
+
+## Ной идёт к тому, по кому щёлкнули: подошёл — заговорил; дошёл, а тот ушёл, — передумал.
+func _update_talk_to() -> void:
+	if _talk_to == "":
+		return
+	if Dialogues.is_open() or not WorldState.combat.is_empty() or _hud.is_modal():
+		_talk_to = ""
+	elif not _start_talk(_talk_to) and WorldState.path.is_empty() and WorldState.step > _talk_since + 1:
+		_talk_to = ""  # ход уже применён, путь кончился, а он не рядом
 
 
 ## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только

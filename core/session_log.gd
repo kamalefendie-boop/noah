@@ -508,8 +508,16 @@ func interrupt(step: int) -> void:
 	_action_started_at = -1
 
 
-func tab(from: int, to: int) -> void:
-	_ux_event("tab", {"from": from, "to": to})
+var _over_shown: int = 0
+
+
+## На месте больше пяти кнопок (ошибка наполнения: лишние не видны). Пишется, когда число
+## сменилось, а не каждый кадр.
+func buttons_over(n: int) -> void:
+	if n == _over_shown:
+		return
+	_over_shown = n
+	_ux_event("buttons_over", {"count": n})
 
 
 func _add_screen_time(now: int) -> void:
