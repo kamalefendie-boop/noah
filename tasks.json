@@ -66,14 +66,9 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "active",
-      "note": "",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/exploration",
-        "scenes/pause_page.gd"
-      ],
-      "updated": "2026-12-13T20:39:17+00:00"
+      "state": "free",
+      "note": "Уточнение списка путей под отдельные тесты интерфейса",
+      "updated": "2026-12-13T20:46:13+00:00"
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
