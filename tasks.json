@@ -233,7 +233,7 @@
         "NO-029"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         ".github/agent_queue.py",
@@ -243,8 +243,9 @@
         "agent_workflow.md",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-13T22:41:08+00:00"
+      "note": "df9cc33, очередь 14/14. GUT 757/757 до обновления, повтор на 6cf063b и CI. До зелёного main действует прежний порядок.",
+      "updated": "2026-12-13T23:01:57+00:00",
+      "pr": 52
     },
     "NO-036": {
       "title": "Развести очередь, сводку и подсказки боя на экране",
