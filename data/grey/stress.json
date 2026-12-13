@@ -42,11 +42,7 @@
 				"minus": "Тепло доходит хуже: тихие моменты с людьми снимают вдвое меньше."
 			},
 			"sleepy_hours": 13,
-			"collapse_hours": 20,
-			"false_icons": [
-				3,
-				6
-			]
+			"collapse_hours": 20
 		},
 		{
 			"id": "edge",
@@ -60,11 +56,7 @@
 				"minus": "К нему больше не подходят: тихих моментов с людьми нет."
 			},
 			"sleepy_hours": 11,
-			"collapse_hours": 19,
-			"false_icons": [
-				2,
-				4
-			]
+			"collapse_hours": 19
 		}
 	],
 	"limit": 22,

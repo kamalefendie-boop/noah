@@ -9,6 +9,8 @@ const THROW_RANGE: int = 6
 const ZONE_WIDE: float = 0.4
 
 const ZONE_NARROW: float = 0.2
+## Нижний предел окна обычного броска, если пробить вообще можно (ревью UX, U16).
+const ZONE_FLOOR: float = 0.1
 
 const ZONE_SKILL_STEP: float = 0.1
 
@@ -83,7 +85,7 @@ static func _blow_kind(c: Dictionary, target: String, attacker: String, from: Ve
 static func throw_zone(uid: String, mode: String = "body") -> float:
 	var zone: float = _zone_base(uid)
 	if mode != "precise":
-		return zone
+		return maxf(zone, ZONE_FLOOR) if zone > 0.0 else zone  # U16: окно не уже ZONE_FLOOR
 	if zone == 0.0:
 		return 0.0
 	return maxf(0.04, (ZONE_WIDE if zone < 0.0 else zone) * Combat.PRECISE_SHARE)
@@ -308,13 +310,15 @@ static func _noah_hit(c: Dictionary, uid: String) -> void:
 ## удара не ждёт. «Нож вблизи»: 1 «добить лежащего» — упавшему ещё одна; 2 «В щель» — тот, кто не
 ## видит Ноя или держит его (даже свой), считается не ждущим удара: нож проходит любую броню, латы
 ## тоже; 3 «Наверняка» — сзади по тому, кто не видит, три раны вместо двух (сбоку — по-прежнему одна).
-static func _noah_blow(c: Dictionary, uid: String) -> int:
+static func _noah_blow(c: Dictionary, uid: String, from: Vector2i = Vector2i(-99, -99)) -> int:
 	var rank: int = Head.skill_rank("knife_close")
-	var sees: bool = Combat._sees(c, uid, Combat.NOAH)
+	var here: bool = from == Vector2i(-99, -99)
+	var sees: bool = Combat._sees(c, uid, Combat.NOAH) if here \
+			else Combat._see(c, Combat._pos(c, uid), Combat._dir(c, uid), from)
 	var down: bool = Combat._down(c, uid)
-	var kind: Dictionary = _blow_kind(c, uid, Combat.NOAH)
+	var kind: Dictionary = _blow_kind(c, uid, Combat.NOAH, from)
 	var unaware: bool = bool(kind["unaware"]) or (uid == CombatHolds._holder(c) and rank >= 2)
-	var armor: String = _armor_vs(c, uid, Combat.NOAH)
+	var armor: String = _armor_vs(c, uid, Combat.NOAH, from)
 	var ok: bool = armor == "none" or down or (armor == "light" and unaware) \
 			or (armor == "plate" and (not sees or uid == CombatHolds._holder(c)) and rank >= 2)
 	if not ok:

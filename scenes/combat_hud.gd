@@ -15,7 +15,12 @@ const LINES: int = 3
 const LINE_SECONDS: float = 7.0
 const FONT_SIZE: int = 17
 
+## Вид мира (ставит camp при пересборке): какой боец под курсором (WorldView.sector_uid).
+var view: WorldView
 var _label: Label
+var _hover: Label
+var _bar: ZoneBar
+var _hover_key: String = ""
 var _queue: RichTextLabel
 var _queue_key: String = ""
 ## [текст, сколько секунд осталось]
@@ -45,6 +50,15 @@ func _ready() -> void:
 	_queue.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
 	_queue.add_theme_constant_override("outline_size", 5)
 	get_parent().add_child.call_deferred(_queue)
+	_hover = Label.new()
+	_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hover.add_theme_font_size_override("font_size", 15)
+	_hover.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
+	_hover.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
+	_hover.add_theme_constant_override("outline_size", 5)
+	get_parent().add_child.call_deferred(_hover)
+	_bar = ZoneBar.new()
+	get_parent().add_child.call_deferred(_bar)
 
 
 ## Новая строка ленты. Пустую не берём; повтор подряд той же строки — тоже.
@@ -87,6 +101,77 @@ func tick(delta: float, in_combat: bool) -> void:
 func _process(delta: float) -> void:
 	tick(delta, not WorldState.combat.is_empty())
 	_refresh_queue()
+	_refresh_hover()
+
+
+## Что даст удар ножом с каждой стороны — словами (сектора удара, #4).
+static func blow_words(pv: Dictionary) -> String:
+	if pv.is_empty():
+		return ""
+	var words: Array[String] = ["не возьмёт", "рана", "две раны", "три раны"]
+	var parts: Array[String] = []
+	for side: String in ["front", "side", "back"]:
+		parts.append("%s — %s" % [{"front": "спереди", "side": "сбоку", "back": "сзади"}[side],
+				words[clampi(int(pv.get(side, 0)), 0, words.size() - 1)]])
+	return "Нож вплотную: " + " · ".join(parts)
+
+
+## Бросок ножа по бойцу словами (U14б): ширина полосы — та же, что в мини-игре.
+static func throw_words(zone: float, sure: bool) -> String:
+	if sure or zone < 0.0:
+		return "Бросок: наверняка"
+	if zone == 0.0:
+		return "Бросок: нож не возьмёт"
+	return "Бросок: полоса"
+
+
+func _refresh_hover() -> void:
+	if _hover == null or not is_instance_valid(_hover) or _bar == null or not is_instance_valid(_bar):
+		return
+	var uid: String = view.sector_uid if view != null and is_instance_valid(view) else ""
+	var zone: float = Combat.throw_zone(uid) if uid != "" else 0.0
+	var key: String = "" if uid == "" else "%s:%s:%d" % [uid, zone, Combat.show_serial]
+	if key == _hover_key:
+		return
+	_hover_key = key
+	_hover.visible = uid != ""
+	_bar.visible = uid != "" and zone > 0.0 and not Combat.sure_hit()
+	if uid == "":
+		return
+	var lines: Array[String] = [blow_words(Combat.blow_preview(uid))]
+	if Combat.can_target_throw(uid, "knife"):
+		lines.append(throw_words(zone, Combat.sure_hit()))
+		_bar.zone = zone
+		_bar.precise = Combat.throw_zone(uid, "precise")
+		_bar.queue_redraw()
+	else:
+		_bar.visible = false
+	_hover.text = "\n".join(lines)
+	_hover.reset_size()
+	var w: float = get_viewport_rect().size.x
+	_hover.position = Vector2((w - _hover.size.x) * 0.5, 72.0)
+	_bar.position = Vector2((w - ZoneBar.WIDTH) * 0.5 + 60.0, 72.0 + _hover.size.y - 14.0)
+
+
+## Полоса броска до броска (U14б): вся шкала, зона попадания по центру и узкая «точная» внутри.
+class ZoneBar extends Control:
+	const WIDTH: float = 120.0
+	const HEIGHT: float = 8.0
+	var zone: float = 0.0
+	var precise: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(WIDTH, HEIGHT)
+		visible = false
+
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, WIDTH, HEIGHT), Color(0.1, 0.09, 0.08, 0.8))
+		var w: float = WIDTH * clampf(zone, 0.0, 1.0)
+		draw_rect(Rect2((WIDTH - w) * 0.5, 0, w, HEIGHT), Color(0.85, 0.75, 0.45))
+		var p: float = WIDTH * clampf(precise, 0.0, 1.0)
+		if p > 0.0:
+			draw_rect(Rect2((WIDTH - p) * 0.5, 0, p, HEIGHT), Color(0.95, 0.5, 0.3))
 
 
 ## Полоска очереди: «Очередь: ~~гоблин~~ · [Ной] · латник». Пересобирается, только когда очередь сменилась.

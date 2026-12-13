@@ -84,6 +84,13 @@ const PIN_IN_DEMO: bool = false
 var _mg_part: String = "body"
 var _mg_zone: float = 0.0
 var _mg_t: float = 0.0
+## Замах перед стрелкой (U16): стрелка стоит у края столько секунд; нажатие в замахе не считается.
+const WINDUP_THROW: float = 0.35
+const WINDUP_GRAB: float = 0.5
+## Сколько промахов броска подряд — и предложить «медленную стрелку» (U16; раз за запуск игры).
+const MISSES_FOR_SLOW_HINT: int = 3
+var _throw_misses: int = 0
+var _slow_hint_given: bool = false
 var _mg_speed: float = 4.0
 var _mg_opened_ms: int = 0
 ## Показ срыва: [{text}], текущий номер, время.
@@ -1279,7 +1286,7 @@ func _maybe_grab_band() -> void:
 func _show_band(zone: float) -> void:
 	_mg_zone = zone
 	_mg_pour = ""
-	_mg_t = 0.0
+	_mg_t = -(WINDUP_GRAB if _mg_grab else WINDUP_THROW)
 	_mg_speed = Settings.needle_speed()
 	_mg_opened_ms = Time.get_ticks_msec()
 	minigame.visible = true
@@ -1292,7 +1299,7 @@ func _show_band(zone: float) -> void:
 	minigame_zone.position = Vector2(w * (0.5 - zone / 2.0), 0)
 	minigame_zone.size = Vector2(w * zone, 26)
 	# Центр полосы нужен только хватке; точный бросок объявляется до броска.
-	var pw: float = zone * Combat.PRECISE_SHARE
+	var pw: float = zone * Combat.GRAB_CENTER_SHARE
 	minigame_precise.visible = _mg_grab
 	minigame_precise.position = Vector2(w * (0.5 - pw / 2.0), 0)
 	minigame_precise.size = Vector2(w * pw, 26)
@@ -1300,8 +1307,8 @@ func _show_band(zone: float) -> void:
 
 
 func stop_minigame() -> void:
-	if not minigame.visible:
-		return
+	if not minigame.visible or (_mg_pour == "" and _mg_t < 0.0):
+		return  # в замахе нажатие не считается
 	var elapsed_ms: int = Time.get_ticks_msec() - _mg_opened_ms
 	minigame.visible = false
 	LoopManager.close_strip()
@@ -1317,7 +1324,7 @@ func stop_minigame() -> void:
 	var off: float = absf(pos - 0.5)
 	if _mg_grab:
 		var grab: String = "miss"
-		if off <= _mg_zone * Combat.PRECISE_SHARE / 2.0:
+		if off <= _mg_zone * Combat.GRAB_CENTER_SHARE / 2.0:
 			grab = "center"
 		elif off <= _mg_zone / 2.0:
 			grab = "band"
@@ -1326,6 +1333,10 @@ func stop_minigame() -> void:
 		return
 	# Промах по таймингу — обычный результат, как без мини-игры.
 	var result: String = "hit" if _mg_zone > 0.0 and off <= _mg_zone / 2.0 else "miss"
+	_throw_misses = _throw_misses + 1 if result == "miss" else 0
+	if _throw_misses >= MISSES_FOR_SLOW_HINT and not Settings.slow_needle and not _slow_hint_given:
+		_slow_hint_given = true
+		notice.emit("Не успеваешь за стрелкой? F8 — медленная стрелка (есть и в паузе)")
 	SessionLog.minigame("throw", _mg_zone, result, pass_number, elapsed_ms)
 	command.emit("cthrow:%s,%s,%s" % [_mg_target, _mg_part, result])
 
@@ -1340,7 +1351,7 @@ func _process(delta: float) -> void:
 				stop_minigame()  # высыпал всё
 		else:
 			# Стрелка стартует с края шкалы, а не из центра зоны (ревью Fable 11.12, П5).
-			minigame_marker.position = Vector2((0.5 - 0.5 * cos(_mg_t * _mg_speed)) * w - 2.0, 0)
+			minigame_marker.position = Vector2((0.5 - 0.5 * cos(maxf(_mg_t, 0.0) * _mg_speed)) * w - 2.0, 0)
 	if _moment_i >= 0:
 		_moment_left -= delta
 		if _moment_left <= 0.0:

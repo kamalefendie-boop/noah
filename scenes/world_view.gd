@@ -15,6 +15,9 @@ const COLOR_INK: Color = Color(0.05, 0.05, 0.07)
 ## Слово над бойцом (лента боя, U13): высота над клеткой и сколько держится.
 const WORD_HEIGHT: float = 2.3
 const WORD_SECONDS: float = 1.4
+## Сектора удара: 0 — нож не возьмёт, 1 — рана, 2 — две, 3 — три.
+const SECTOR_COLORS: Array[Color] = [Color(0.35, 0.35, 0.38, 0.55), Color(0.85, 0.68, 0.25, 0.5),
+		Color(0.85, 0.3, 0.2, 0.55), Color(0.6, 0.08, 0.08, 0.65)]
 
 ## Строка боя дошла в показе до своего места (Combat.tell во время хода остальных): лента и слово над бойцом.
 signal said(text: String, who: String, word: String)
@@ -108,6 +111,7 @@ func _process(delta: float) -> void:
 	_update_highlights()
 	_update_dark()
 	_update_threats()
+	_update_sectors()
 	_update_cones()
 	_update_routine()
 
@@ -201,8 +205,10 @@ func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
 	var n: int = Combat.icon_strength(uid)
 	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
 	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
-	base.a = [0.4, 0.4, 0.72, 1.0][clampi(n, 0, 3)]
+	base.a = [0.75, 0.75, 0.88, 1.0][clampi(n, 0, 3)]  # U17: бледный, но читается
 	l.modulate = base
+	# «Сколько раз видел» — точки под значком: • / •• / ••• (правило трёх раз).
+	l.text = "%s\n%s" % [text, "•".repeat(clampi(n, 1, 3))]
 	l.outline_size = [0, 0, 4, 16][clampi(n, 0, 3)]
 	l.outline_modulate = Color(0.05, 0.04, 0.03, base.a)
 
@@ -236,6 +242,47 @@ func _update_threats() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = cell_center(cell) + Vector3(0, 0.03, 0)
 		_threat_root.add_child(mi)
+
+
+var _sector_root: Node3D
+var _sector_key: String = ""
+## Боец под курсором в ход Ноя, вокруг которого нарисованы сектора удара ("" — нет). Читает CombatHud.
+var sector_uid: String = ""
+
+
+## Сектора удара (#4): в ход Ноя при наведении на видимого врага — восемь клеток вокруг него
+## цветом исхода удара ножом Ноя с той стороны (Combat.blow_preview): не возьмёт / рана / две / три.
+func _update_sectors() -> void:
+	if _sector_root == null:
+		_sector_root = Node3D.new()
+		add_child(_sector_root)
+	var uid: String = Combat.target_at(hover_cell) if Combat.is_noah_turn() and not is_playing() else ""
+	sector_uid = uid
+	var key: String = "" if uid == "" else "%s:%s:%d:%d:%d" % [uid, hover_cell, int(WorldState.combat["turn"]),
+			int(WorldState.combat["moves"]), Combat.show_serial]
+	if key == _sector_key:
+		return
+	_sector_key = key
+	for ch: Node in _sector_root.get_children():
+		ch.queue_free()
+	if uid == "":
+		return
+	var pv: Dictionary = Combat.blow_preview(uid)
+	var u: Dictionary = WorldState.combat["units"][uid]
+	var tc: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
+	for k: int in range(8):
+		var cell: Vector2i = tc + WorldState.DIRS[k]
+		if not World.is_walkable(cell):
+			continue
+		var n: int = int(pv.get(Combat.side_of(tc, int(u["dir"]), cell), 0))
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(0.86, 0.02, 0.86)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = box
+		mi.material_override = _mat(SECTOR_COLORS[clampi(n, 0, SECTOR_COLORS.size() - 1)], true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = cell_center(cell) + Vector3(0, 0.035, 0)
+		_sector_root.add_child(mi)
 
 
 var _routine_root: Node3D

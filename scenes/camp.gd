@@ -529,6 +529,7 @@ func _setup_labels() -> void:
 	layer.add_child(_log)
 	_combat_hud = CombatHud.new()
 	layer.add_child(_combat_hud)
+	_combat_hud.view = _view
 	_errors = _make_label(14)
 	_errors.anchor_left = 1.0
 	_errors.anchor_right = 1.0
@@ -693,6 +694,8 @@ func _rebuild_view() -> void:
 	_view = WorldView.new()
 	add_child(_view)
 	_view.said.connect(_on_told)
+	if _combat_hud != null:
+		_combat_hud.view = _view
 	_sneak_on = WorldState.sneak
 
 

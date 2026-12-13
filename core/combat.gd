@@ -57,7 +57,9 @@ const ZONE_FAR: float = 0.05
 const REACT_KEY: String = "!react"
 const ZONE_TREMOR: float = 0.05
 ## Точный бросок — центральная полоса такой доли от зоны.
-const PRECISE_SHARE: float = 0.3
+const PRECISE_SHARE: float = 0.5  # 0,3 → 0,5: «точный» шире (ревью UX, U16)
+## Центр полосы хватки (вывернулся) — доля полосы; осталась прежней, когда «точный» стал шире.
+const GRAB_CENTER_SHARE: float = 0.3
 ## Бой слышно на столько клеток: люди лагеря в этом радиусе подтягиваются.
 const JOIN_HEAR: int = 7
 ## Драка без Ноя длится не дольше стольких ходов.
@@ -1417,6 +1419,31 @@ func queue_view() -> Array[Dictionary]:
 		var state: String = "done" if i < int(c["qi"]) else ("now" if i == int(c["qi"]) else "next")
 		out.append({"uid": uid, "name": "Ной" if uid == NOAH else _name(c, uid), "side": CAMP if uid == NOAH else _side(c, uid),
 				"state": state})
+	return out
+
+
+## Боец на клетке, которого Ной сейчас видит (наведение мышью в бою). "" — нет такого.
+func target_at(cell: Vector2i) -> String:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty():
+		return ""
+	for uid: String in _ids(c):
+		if _active(c, uid) and _pos(c, uid) == cell and noah_sees(uid):
+			return uid
+	return ""
+
+
+## Сколько ран даст удар ножом Ноя по бойцу, если встать вплотную с каждой стороны его тела
+## (сектора при наведении, #4): {front, side, back} — 0 значит «нож не возьмёт». Только показ.
+func blow_preview(uid: String) -> Dictionary:
+	var c: Dictionary = WorldState.combat
+	var out: Dictionary = {}
+	if c.is_empty() or not (c["units"] as Dictionary).has(uid):
+		return out
+	var tc: Vector2i = _pos(c, uid)
+	var d: int = _dir(c, uid)
+	for pair: Array in [["front", 0], ["side", 2], ["back", 4]]:
+		out[pair[0]] = CombatStrikes._noah_blow(c, uid, tc + WorldState.DIRS[(d + int(pair[1])) % 8])
 	return out
 
 

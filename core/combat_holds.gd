@@ -3,7 +3,7 @@ class_name CombatHolds
 ## Часть автозагрузки Combat (core/combat.gd): состояние боя — в WorldState.combat, общее — в Combat.
 ## Снаружи зовите через Combat; здесь только статические функции.
 
-## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — PRECISE_SHARE полосы.
+## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — GRAB_CENTER_SHARE полосы.
 const GRAB_ZONE: float = 0.35
 
 const GRAB_PANIC: float = 0.15

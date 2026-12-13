@@ -108,3 +108,46 @@ func test_turn_spent_and_tired_thought() -> void:
 	assert_eq(Combat.noah_turn_spent(), CombatNoah.noah_cells_left() == 0)
 	assert_ne(CombatFatigue.tier_thought(Combat.SPENT), "", "у «выдохся» есть мысль")
 	assert_eq(CombatFatigue.tier_thought(Combat.FRESH), "")
+
+
+func test_blow_preview_by_side_and_words() -> void:
+	_fight([_goblin("g", [14, 10], 4)], Vector2i(10, 10), 0)
+	var pv: Dictionary = Combat.blow_preview("g")
+	assert_eq(int(pv["front"]), 1, "спереди и видит — рана")
+	assert_eq(int(pv["side"]), 1, "сбоку — рана")
+	assert_eq(int(pv["back"]), 2, "сзади — две")
+	WorldState.combat["units"]["g"]["armor"] = "plate"
+	assert_eq(int(Combat.blow_preview("g")["front"]), 0, "латы спереди — не возьмёт")
+	assert_string_contains(CombatHud.blow_words({"front": 0, "side": 1, "back": 2}), "спереди — не возьмёт")
+	assert_eq(CombatHud.throw_words(0.0, false), "Бросок: нож не возьмёт")
+	assert_eq(CombatHud.throw_words(-1.0, false), "Бросок: наверняка")
+
+
+func test_target_at_only_what_noah_sees() -> void:
+	_fight([_goblin("g", [14, 18], 4)], Vector2i(10, 18), 0)
+	assert_eq(Combat.target_at(Vector2i(14, 18)), "g", "впереди и видно")
+	assert_eq(Combat.target_at(Vector2i(13, 18)), "", "пустая клетка")
+	WorldState.noah_dir = 4
+	WorldState.noah_heading = 4
+	assert_eq(Combat.target_at(Vector2i(14, 18)), "", "за спиной Ноя — не видно, не подсвечивается")
+
+
+func test_minigame_windup_ignores_early_press_and_slow_hint_after_misses() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	var commands: Array[String] = []
+	var notes: Array[String] = []
+	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
+	hud.notice.connect(func(t: String) -> void: notes.append(t))
+	hud._mg_target = "x"
+	hud._show_band(0.2)
+	assert_lt(hud._mg_t, 0.0, "замах: стрелка ещё стоит")
+	hud.stop_minigame()
+	assert_eq(commands.size(), 0, "нажатие в замахе не считается")
+	for i: int in range(Hud.MISSES_FOR_SLOW_HINT):
+		hud._show_band(0.2)
+		hud._mg_t = 0.001  # у края — мимо
+		hud.stop_minigame()
+	assert_eq(commands.size(), Hud.MISSES_FOR_SLOW_HINT)
+	assert_eq(notes.size(), 1, "после трёх промахов подряд — одна подсказка про медленную стрелку")
+	LoopManager.close_strip()
