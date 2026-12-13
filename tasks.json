@@ -152,7 +152,7 @@
       "issue": 39,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "scenes/stealth_overlay.gd",
@@ -162,7 +162,7 @@
         "tests/test_watch_field.gd.uid"
       ],
       "note": "1a58726 в origin, 36/36, запуск и кадры, сверены #22/#17/#37. Остались rebase после #23, полный GUT, PR, CI и слияние.",
-      "updated": "2026-12-13T23:47:28+00:00"
+      "updated": "2026-12-13T23:48:17+00:00"
     },
     "NO-035": {
       "title": "Единый выбор видимой фигуры при наведении и щелчке",
