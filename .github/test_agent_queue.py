@@ -79,7 +79,123 @@ class Rules(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.origin()
 
+    def test_scope_and_resume(self):
+        self.act("claim CR-001 --area own --area scenes/hud.gd")
+        self.act("scope CR-001 --area own")
+        self.act("claim CR-003 --approved --area scenes --area other", "second")
+        for who in ("first", "second"):
+            with self.assertRaises(ValueError):
+                self.act("scope CR-001 --area scenes/hud.gd", who)
+        self.act("block CR-001 --note wait")
+        row = self.board["tasks"]["CR-001"]
+        before = copy.deepcopy(row)
+        with self.assertRaisesRegex(ValueError, "CR-003"):
+            self.act("resume CR-001 --area own --area SCENES/Hud.gd")
+        self.assertEqual(row, before)
+        with self.assertRaises(ValueError):
+            self.act("block CR-003 --note wait --area new", "second")
+        self.act("block CR-003 --note wait --area other", "second")
+        self.act("resume CR-001 --area own --area scenes/hud.gd")
+        self.assertEqual(row["areas"], ["own", "scenes/hud.gd"])
+        self.assertEqual(row["owner"], "first")
+
+    def test_recheck_saved_paths_and_dependencies(self):
+        self.act("claim CR-001 --area docs")
+        self.act("block CR-001 --note wait")
+        rows = self.board["tasks"]
+        rows["CR-003"].update(state="active", areas=["docs/a"], owner="second")
+        with self.assertRaisesRegex(ValueError, "CR-003"):
+            self.act("resume CR-001")
+        rows["CR-001"]["after"] = ["CR-003"]
+        with self.assertRaisesRegex(ValueError, "зависимости"):
+            self.act("resume CR-001 --area own")
+        self.assertIn("ждёт CR-003", q.render(self.board))
+        rows["CR-003"]["state"] = "done"
+        self.act("resume CR-001")
+
+    def parallel(self):
+        self.board["version"] = 2
+        for n in range(4, 8):
+            self.act(f"register CR-00{n} --issue 1{n} --title test")
+            self.act(f"claim CR-00{n} --area own{n}")
+
+    def test_pr_limit_and_pauses(self):
+        self.parallel()
+        with self.assertRaises(ValueError):
+            self.act("review CR-004 --pr 10 --note missing")
+        for n in range(4, 7):
+            self.act(f"reserve CR-00{n}")
+        self.assertIn("3/3", q.render(self.board))
+        with self.assertRaises(ValueError):
+            self.act("reserve CR-007")
+        self.act("unreserve CR-006")
+        self.act("reserve CR-007")
+        self.act("block CR-007 --note stopped")
+        self.act("reserve CR-006")
+        self.act("review CR-006 --pr 10 --note tested")
+        self.act("block CR-006 --note paused")
+        self.act("resume CR-007")
+        with self.assertRaises(ValueError):
+            self.act("reserve CR-007")
+        with self.assertRaises(ValueError):
+            self.act("unreserve CR-006")
+        self.act("resume CR-006")
+        self.act("review CR-006 --pr 10 --note retested")
+
+    def test_merge_until_green(self):
+        self.parallel()
+        for n in (4, 5):
+            self.act(f"reserve CR-00{n}")
+            self.act(f"review CR-00{n} --pr {n} --note tested")
+        self.act("merge CR-004")
+        for cmd in ["merge CR-005", "resume CR-004", "done CR-004 --merged --note wait",
+                    "done CR-005 --merged --green --note wait"]:
+            with self.assertRaises(ValueError):
+                self.act(cmd)
+        with self.assertRaises(ValueError):
+            self.act("unmerge CR-004 --note wait", "second")
+        self.act("unmerge CR-004 --note rebase")
+        self.act("merge CR-005")
+        self.act("done CR-005 --merged --green --note verified")
+        self.assertEqual(q.holders(self.board, "slot"), ["CR-004"])
+        self.act("merge CR-004")
+
+    def test_transition(self):
+        self.board = dict(repo="team/demo", name="Ной", prefix="NO", guide="old", version=1,
+                          tasks={"NO-048": dict(state="review", pr=50, owner="first"),
+                                 "NO-026": dict(state="review", pr=49, owner="codex-other"),
+                                 "NO-035": dict(state="blocked"),
+                                 "NO-037": dict(state="blocked", owner="second", areas=["own"])})
+        with self.assertRaises(ValueError):
+            self.act("done NO-048 --parallel --merged --note missing")
+        self.act("done NO-048 --parallel --merged --green --note ok")
+        self.assertEqual(self.board["version"], 2)
+        self.assertEqual(q.holders(self.board, "slot"), ["NO-026"])
+        row = self.board["tasks"]["NO-037"]
+        self.assertEqual(q.waiting(self.board, row), ["NO-035"])
+        self.assertEqual((row["owner"], row["areas"]), ("second", ["own"]))
+
     def test_race(self):
+        self.race(["claim CR-001 --area docs"] * 2, ["CR-001"] * 2)
+
+    def test_race_for_last_slot(self):
+        self.parallel()
+        self.act("reserve CR-004")
+        self.act("reserve CR-005")
+        self.board["tasks"]["CR-006"]["owner"] = "0"
+        self.board["tasks"]["CR-007"]["owner"] = "1"
+        self.race(["reserve CR-006", "reserve CR-007"], ["CR-006", "CR-007"])
+
+    def test_race_for_merge(self):
+        self.parallel()
+        for i in range(2):
+            key = f"CR-00{i + 4}"
+            self.act(f"reserve {key}")
+            self.act(f"review {key} --pr {i + 1} --note ready")
+            self.board["tasks"][key]["owner"] = str(i)
+        self.race(["merge CR-004", "merge CR-005"], ["CR-004", "CR-005"])
+
+    def race(self, commands, keys):
         # Каждый клиент пишет свой дочерний коммит от одной версии доски.
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -109,7 +225,7 @@ class Rules(unittest.TestCase):
                 commits = []
                 for client, run in enumerate(runs):
                     board = copy.deepcopy(self.board)
-                    q.change(board, q.parse("claim CR-001 --area docs".split()), str(client))
+                    q.change(board, q.parse(commands[client].split()), str(client))
                     def prepare(*args, **kw):
                         if args[0] == "push":
                             commits.append(args)
@@ -128,8 +244,19 @@ class Rules(unittest.TestCase):
                 self.assertEqual(sum(winners), 1)
                 for run in runs:
                     with patch.object(q, "git", run):
-                        row = q.read_board()[1]["tasks"]["CR-001"]
-                        self.assertEqual(row["owner"], str(winners.index(True)))
+                        board = q.read_board()[1]
+                        winner = winners.index(True)
+                        row = board["tasks"][keys[winner]]
+                        self.assertEqual(row["owner"], str(winner))
+                        if board["version"] == 2:
+                            self.assertTrue(row["slot"])
+                            if commands[winner].startswith("merge "):
+                                self.assertEqual(q.holders(board, "merging"), [keys[winner]])
+                            else:
+                                self.assertEqual(len(q.holders(board, "slot")), 3)
+                            loser = 1 - winner
+                            with self.assertRaises(ValueError):
+                                q.change(board, q.parse(commands[loser].split()), str(loser))
                         self.assertFalse(q.git("status", "--porcelain"))
 
 

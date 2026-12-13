@@ -17,3 +17,4 @@
 | NO-026 | [Тестовая сборка и сохранение](https://github.com/kamalefendie-boop/noah/issues/26) | По плану |
 | NO-010 | [После отыгрыша автора](https://github.com/kamalefendie-boop/noah/issues/10) | Согласовать с автором |
 | NO-029 | [Общий протокол выдачи задач](https://github.com/kamalefendie-boop/noah/issues/29) | По плану |
+| NO-048 | [Параллельные PR и очередь слияний](https://github.com/kamalefendie-boop/noah/issues/48) | После NO-029, по поручению автора |
