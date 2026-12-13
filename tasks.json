@@ -41,7 +41,7 @@
       "issue": 23,
       "state": "review",
       "note": "eb10e41 на 22f4a4d, полный GUT 773/773, запуск ОК. PR #54 ждёт CI. Слияние первое после #52.",
-      "updated": "2026-12-13T23:47:44+00:00",
+      "updated": "2026-12-13T23:53:13+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/wayfinding.gd",
@@ -51,7 +51,8 @@
         "scenes/world_view.gd"
       ],
       "slot": true,
-      "pr": 54
+      "pr": 54,
+      "merging": true
     },
     "NO-017": {
       "title": "Сопровождение камерой",
