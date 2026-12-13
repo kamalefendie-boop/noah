@@ -191,7 +191,7 @@
       "issue": 39,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/stealth_overlay.gd",
@@ -200,8 +200,8 @@
         "tests/test_watch_field.gd",
         "tests/test_watch_field.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-13T21:14:44+00:00"
+      "note": "1a58726 в origin. GUT 36/36, запуск, 5 сцен до и после, с #22 проверено. Ждём #37 для сверки силуэта, затем полный GUT и PR.",
+      "updated": "2026-12-13T21:25:16+00:00"
     },
     "NO-035": {
       "title": "Единый выбор видимой фигуры при наведении и щелчке",
