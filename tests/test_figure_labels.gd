@@ -1,0 +1,217 @@
+extends GutTest
+## Имена в мире зависят от попадания указателя в одну видимую фигуру.
+const FIGHT: String = "test_figure_labels"
+const HERE: Vector2i = Vector2i(22, 18)
+var screen: SubViewport
+var camp: Node3D
+var view: WorldView
+var camera: Camera3D
+
+
+func before_each() -> void:
+	TestKit.reset()
+	LoopManager.save()
+	screen = SubViewport.new()
+	screen.size = Vector2i(1152, 648)
+	screen.own_world_3d = true
+	screen.handle_input_locally = true
+	add_child(screen)
+	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	screen.add_child(camp)
+	Clock.running = false
+	TestKit.start_at(ArcData.first_point_id())
+	view = camp.get("_view")
+	camera = camp.get("_camera")
+	WorldState.path.clear()
+	WorldState.noah_x = HERE.x
+	WorldState.noah_y = HERE.y
+	WorldState.noah_dir = 0
+	WorldState.noah_heading = 0
+	for code: String in WorldState.npcs:
+		WorldState.npcs[code]["out"] = "gone"
+	view._update_noah()
+	view._update_people()
+	camera.position = view.noah.position + camera.global_basis.z * camp.CAMERA_DISTANCE
+	camera.force_update_transform()
+
+
+func after_each() -> void:
+	camp.process_mode = Node.PROCESS_MODE_DISABLED
+	await get_tree().process_frame
+	await get_tree().process_frame
+	screen.free()
+	Clock.running = false
+	LoopManager.booted = false
+	Combat.combats.erase(FIGHT)
+	Hud.debug = false
+
+
+func _point(pixel: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = pixel
+	motion.global_position = pixel
+	screen.push_input(motion, true)
+	camp._update_look()
+	view._process(0.0)
+
+
+func _person(id: String, delta: Vector2i) -> Label3D:
+	var npc: Dictionary = WorldState.npcs[id]
+	npc["x"] = HERE.x + delta.x
+	npc["y"] = HERE.y + delta.y
+	npc["out"] = ""
+	npc["path"] = []
+	view._update_people()
+	return view._people[id]["label"]
+
+
+func _pixel(actor: Dictionary) -> Vector2:
+	return camera.unproject_position((actor["body"] as MeshInstance3D).global_position)
+
+
+func test_one_name_even_with_alt_then_none_after_departure_or_loss_of_sight() -> void:
+	var first: Label3D = _person("yon", Vector2i(1, 1))
+	var second: Label3D = _person("sivy", Vector2i(2, 0))
+	view.inspect_all = true
+	_point(_pixel(view._people["yon"]))
+	assert_string_contains(first.text, ArcData.npc_name("yon"))
+	assert_false(second.text.contains(ArcData.npc_name("sivy")))
+	_point(_pixel(view._people["sivy"]))
+	assert_false(first.text.contains(ArcData.npc_name("yon")))
+	assert_string_contains(second.text, ArcData.npc_name("sivy"))
+	_point(Vector2(800, 435))
+	assert_false(second.text.contains(ArcData.npc_name("sivy")))
+	_point(_pixel(view._people["sivy"]))
+	WorldState.noah_dir = 4
+	view._process(0.0)
+	assert_false(second.is_visible_in_tree())
+	assert_false(second.text.contains(ArcData.npc_name("sivy")))
+
+
+func test_attention_and_body_do_not_reveal_a_name() -> void:
+	var label: Label3D = _person("yon", Vector2i(1, 1))
+	WorldState.npcs["yon"]["chase"] = 1
+	var marks: Array[Dictionary] = view.attention_marks(camera, screen.get_visible_rect())
+	assert_eq(marks.size(), 1)
+	assert_eq(marks[0]["mark"], "!")
+	_point(_pixel(view._people["yon"]))
+	var rects: Array[Rect2] = view._figure_labels._occupied
+	assert_false(rects[0].intersects(rects.back()))
+	WorldState.npcs["yon"]["out"] = "dead"
+	view.inspect_all = true
+	_point(Vector2(800, 435))
+	assert_eq(label.text, "тело")
+	_point(_pixel(view._people["yon"]))
+	assert_string_contains(label.text, ArcData.npc_name("yon"))
+	assert_string_contains(label.text, "тело")
+
+
+func test_interface_and_modal_window_clear_name_without_moving_cursor() -> void:
+	var label: Label3D = _person("yon", Vector2i(1, 1))
+	var pixel: Vector2 = _pixel(view._people["yon"])
+	_point(pixel)
+	assert_string_contains(label.text, ArcData.npc_name("yon"))
+	var blocker: Control = Control.new()
+	blocker.position = pixel - Vector2(20, 20)
+	blocker.size = Vector2(40, 40)
+	screen.add_child(blocker)
+	_point(pixel)
+	assert_same(screen.gui_get_hovered_control(), blocker)
+	assert_false(label.text.contains(ArcData.npc_name("yon")))
+	blocker.hide()
+	_point(pixel)
+	assert_string_contains(label.text, ArcData.npc_name("yon"))
+	camp._hud.toggle_journal()
+	camp._process(0.0)
+	view._process(0.0)
+	assert_eq(view.hover_cell, Vector2i(-1, -1))
+	assert_false(label.text.contains(ArcData.npc_name("yon")))
+	camp._hud.toggle_journal()
+
+
+func _fight() -> void:
+	Combat.no_quiet = true
+	var units: Array[Dictionary] = []
+	for i: int in range(2):
+		units.append({"id": "unit%d" % i, "name": ["Старший дозорный", "Младший дозорный"][i],
+				"kind": "goblin", "cell": [23 + i, 19 - i], "dir": 4, "armor": "none",
+				"wounds_max": 4, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1})
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah",
+			"units": units, "camp": [] as Array[String], "on_win": [] as Array[Dictionary],
+			"on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	WorldState.combat["units"]["unit0"]["wounds"] = 1
+	view._update_units()
+
+
+func test_active_and_quiet_units_update_between_turns() -> void:
+	_fight()
+	var first: Label3D = view._units["unit0"]["label"]
+	var second: Label3D = view._units["unit1"]["label"]
+	for quiet: bool in [false, true]:
+		if quiet:
+			WorldState.quiet_combat = WorldState.combat
+			WorldState.combat = {}
+			view._update_units()
+		view.inspect_all = true
+		_point(_pixel(view._units["unit0"]))
+		assert_string_contains(first.text, "Старший дозорный")
+		assert_string_contains(first.text, "раны 1/4")
+		assert_eq(second.text, "")
+		_point(_pixel(view._units["unit1"]))
+		assert_eq(first.text, "1/4")
+		assert_string_contains(second.text, "Младший дозорный")
+		_point(Vector2(800, 435))
+		assert_eq(second.text, "")
+		Hud.debug = true
+		view._process(0.0)
+		assert_string_contains(first.text, "Старший дозорный")
+		assert_string_contains(second.text, "Младший дозорный")
+		Hud.debug = false
+	var body: MeshInstance3D = view._units["unit0"]["body"]
+	WorldState.quiet_combat = {}
+	view._update_units()
+	assert_false(view._pickable.has(body))
+
+
+func test_intent_keeps_warning_without_naming_another_figure() -> void:
+	_fight()
+	Combat._shown_for = CombatMemory._shown_key(WorldState.combat)
+	Combat._shown = {"unit0": {"value": "guard:unit1", "seen": 2}, "unit1": {"value": "strike:unit0", "seen": 1}}
+	var guard: Label3D = view._units["unit0"]["intent"]
+	var other: Label3D = view._units["unit1"]["intent"]
+	_point(_pixel(view._units["unit1"]))
+	assert_string_contains(guard.text, "прикроет Ноя")
+	assert_string_contains(guard.text, "••")
+	assert_false(guard.text.contains("Младший дозорный"))
+	assert_string_contains(other.text, "ударит")
+	assert_false(other.text.contains("Старший дозорный"))
+	_point(Vector2(800, 435))
+	assert_string_contains(guard.text, "прикроет Ноя")
+	assert_eq(other.text, "")
+
+
+func test_adjacent_labels_and_words_clear_figures_at_all_zooms() -> void:
+	_fight()
+	view.float_word("unit0", "заметил")
+	view.float_word("unit1", "заметил")
+	for zoom: float in [7.0, 8.5, 10.0, 11.5, 13.0]:
+		camera.size = zoom
+		for edge: float in [0.0, 0.43, -0.43]:
+			var pixel: Vector2 = _pixel(view._units["unit1"])
+			camera.h_offset += (pixel.x - (0.5 + edge) * screen.size.x) * zoom / screen.size.y
+			camera.force_update_transform()
+			_point(_pixel(view._units["unit1"]))
+			var rects: Array[Rect2] = view._figure_labels._occupied
+			assert_string_contains(view._units["unit1"]["label"].text, "Младший дозорный")
+			# В центре видны Ной, обе фигуры, оба текста и два всплывающих слова.
+			if edge == 0.0:
+				assert_gte(rects.size(), 7)
+			var n: int = 1
+			for actor: Dictionary in view._units.values():
+				if view._figure_labels._bounds(actor["body"]).intersects(screen.get_visible_rect()):
+					n += 1
+			for i: int in range(n, rects.size()):
+				assert_true(screen.get_visible_rect().encloses(rects[i]))
+				for j: int in range(i):
+					assert_false(rects[i].intersects(rects[j]), "%s, %s: %s, %s" % [zoom, edge, rects[i], rects[j]])

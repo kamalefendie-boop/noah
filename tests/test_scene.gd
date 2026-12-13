@@ -293,7 +293,7 @@ func _person(who: String, cell: Vector2i) -> Label3D:
 	return _view._people[who]["label"]
 
 
-func test_hover_and_alt_show_names_only_in_sight_and_keep_marks() -> void:
+func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	WorldState.noah_dir = 0
 	var cell: Vector2i = WorldState.noah_cell()
 	var seen: Label3D = _person("sivy", cell + Vector2i.RIGHT)
@@ -304,12 +304,17 @@ func test_hover_and_alt_show_names_only_in_sight_and_keep_marks() -> void:
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
 	_view.hover_cell = cell + Vector2i.RIGHT
 	_view._update_people()
+	assert_false(seen.text.contains(ArcData.npc_name("sivy")), "Одна клетка без попадания в фигуру не даёт имя")
+	_view._pointed = _view._people["sivy"]["body"]
+	_view._update_people()
 	assert_true(seen.text.contains(ArcData.npc_name("sivy")))
 	assert_true(seen.text.contains("зол"))
 	_view.hover_cell = cell + Vector2i.LEFT
 	_view.inspect_all = true
+	_view._pointed = _view._people["yon"]["body"]
 	_view._update_people()
-	assert_true(seen.text.contains(ArcData.npc_name("sivy")))
+	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
+	assert_string_contains(seen.text, "зол")
 	assert_false(behind.is_visible_in_tree())
 	assert_false(behind.text.contains(ArcData.npc_name("yon")))
 	_view.inspect_all = false
@@ -323,7 +328,15 @@ func test_shared_portrait_uses_one_uncertain_name() -> void:
 	var b: Label3D = _person("pia", WorldState.noah_cell() + Vector2i(1, 1))
 	_view.inspect_all = true
 	_view._update_people()
+	assert_false(a.text.contains("Пия?"))
+	assert_false(b.text.contains("Пия?"))
+	_view._pointed = _view._people["lia"]["body"]
+	_view._update_people()
 	assert_true(a.text.begins_with("Пия?"))
+	assert_false(b.text.contains("Пия?"))
+	_view._pointed = _view._people["pia"]["body"]
+	_view._update_people()
+	assert_false(a.text.contains("Пия?"))
 	assert_true(b.text.begins_with("Пия?"))
 	Hud.debug = true
 	_view._update_people()
