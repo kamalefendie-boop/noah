@@ -1,5 +1,6 @@
 extends GutTest
 ## Имена в мире зависят от попадания указателя в одну видимую фигуру.
+const SETTINGS_PATH: String = "user://test_wound_style.json"
 const FIGHT: String = "test_figure_labels"
 const HERE: Vector2i = Vector2i(22, 18)
 var screen: SubViewport
@@ -10,6 +11,8 @@ var camera: Camera3D
 
 func before_each() -> void:
 	TestKit.reset()
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(SETTINGS_PATH)
 	LoopManager.save()
 	screen = SubViewport.new()
 	screen.size = Vector2i(1152, 648)
@@ -43,6 +46,8 @@ func after_each() -> void:
 	Clock.running = false
 	LoopManager.booted = false
 	Combat.combats.erase(FIGHT)
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(Settings.PATH)
 	Hud.debug = false
 
 
@@ -159,7 +164,8 @@ func test_active_and_quiet_units_update_between_turns() -> void:
 		view.inspect_all = true
 		_point(_pixel(view._units["unit0"]))
 		assert_string_contains(first.text, "Старший дозорный")
-		assert_string_contains(first.text, "раны 1/4")
+		assert_eq(first.text, "Старший дозорный", "Раны показаны только значками")
+		assert_false(first.text.contains("1/4"))
 		assert_true(first.is_visible_in_tree())
 		assert_true(view._figure_labels._wounds.is_visible_in_tree())
 		assert_eq(view._figure_labels._wounds.count, 1)
@@ -181,6 +187,50 @@ func test_active_and_quiet_units_update_between_turns() -> void:
 	WorldState.quiet_combat = {}
 	view._update_units()
 	assert_false(view._pickable.has(body))
+
+
+func _click_setting(button: Button) -> void:
+	var center: Vector2 = button.get_global_rect().get_center()
+	_point(center)
+	for down: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = center
+		event.global_position = center
+		event.pressed = down
+		screen.push_input(event, true)
+
+
+func test_wound_style_in_pause_persists_and_changes_the_same_target() -> void:
+	_fight()
+	WorldState.combat["units"]["unit0"]["wounds"] = 2
+	var actor: Dictionary = view._units["unit0"]
+	_point(_pixel(actor))
+	var marks: WorldView.FigureLabels.WoundMarks = view._figure_labels._wounds
+	assert_false(marks.drops)
+	assert_eq(marks.count, 2)
+	for drops: bool in [true, false]:
+		camp._hud.show_journal_page("Управление")
+		var page: PausePage = camp._hud.pause_page
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var button: Button = page.wound_drops if drops else page.wound_slashes
+		assert_true(page.get_global_rect().encloses(button.get_global_rect()))
+		_click_setting(button)
+		assert_eq(page.wound_drops.button_pressed, drops)
+		assert_eq(page.wound_slashes.button_pressed, not drops)
+		Settings.load_from(SETTINGS_PATH)
+		assert_eq(Settings.wound_drops, drops)
+		page.refresh()
+		assert_true(button.button_pressed)
+		camp._hud.toggle_journal()
+		_point(_pixel(actor))
+		assert_true(marks.visible)
+		assert_eq(marks.drops, drops)
+		assert_eq(marks.count, 2)
+		assert_eq((actor["label"] as Label3D).text, "Старший дозорный")
+		_point(Vector2(800, 435))
+		assert_false(marks.visible)
 
 
 func test_wounds_follow_only_the_pointed_person_and_clear_under_windows() -> void:

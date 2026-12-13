@@ -13,24 +13,41 @@ var _wounds: WoundMarks
 
 ## Один знак на каждую рану. Рисуем под ногами в масштабе интерфейса, без перехвата ввода.
 class WoundMarks extends Node2D:
-	const STEP: float = 9.0
+	const SLASH_STEP: float = 9.0
+	const DROP_STEP: float = 14.0
+	var drops: bool = false
 	var count: int = 0
 
-	func show_at(rect: Rect2, wounds: int) -> void:
+	static func spacing(use_drops: bool) -> float:
+		return DROP_STEP if use_drops else SLASH_STEP
+
+	func show_at(rect: Rect2, wounds: int, use_drops: bool) -> void:
 		position = rect.get_center().round()
-		if wounds != count:
+		if wounds != count or drops != use_drops:
+			drops = use_drops
 			count = wounds
 			queue_redraw()
 		show()
 
 	func _draw() -> void:
-		var slash: PackedVector2Array = PackedVector2Array([
-			Vector2(-6, 9), Vector2(-1, -3), Vector2(6, -9), Vector2(2, 2), Vector2(-6, 9)])
+		var shape: PackedVector2Array
+		if drops:
+			shape = PackedVector2Array([Vector2(0, -9), Vector2(2, -4), Vector2(5, 0),
+					Vector2(5.5, 3), Vector2(4, 6), Vector2(2, 7.5), Vector2(0, 8),
+					Vector2(-2, 7.5), Vector2(-4, 6), Vector2(-5.5, 3), Vector2(-5, 0), Vector2(-2, -4)])
+		else:
+			shape = PackedVector2Array([Vector2(-6, 9), Vector2(-1, -3), Vector2(6, -9), Vector2(2, 2)])
+		var border: PackedVector2Array = shape.duplicate()
+		border.append(shape[0])
 		for i: int in range(count):
-			draw_set_transform(Vector2((i - (count - 1) * 0.5) * STEP, 0))
-			draw_polyline(slash, Color("160f0b"), 3.0, true)
-			draw_colored_polygon(slash.slice(0, 4), Color("ee6846"))
-			draw_line(Vector2(-3, 4), Vector2(3, -5), Color("ffce8d"), 1.2, true)
+			draw_set_transform(Vector2((i - (count - 1) * 0.5) * spacing(drops), 0))
+			draw_polyline(border, Color("160f0b"), 3.0, true)
+			draw_colored_polygon(shape, Color("de5037") if drops else Color("ee6846"))
+			if drops:
+				draw_polyline(PackedVector2Array([Vector2(-3, 3), Vector2(-3, 1), Vector2(-1, -2)]),
+						Color("ffe3ab"), 1.5, true)
+			else:
+				draw_line(Vector2(-3, 4), Vector2(3, -5), Color("ffce8d"), 1.2, true)
 
 
 func track(word: Label3D) -> void:
@@ -85,6 +102,11 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 				var state: Dictionary = fighters.get(id, WorldState.npcs.get(id, {}))
 				if str(state.get("out", "")) == "":
 					wounds = int(state.get("wounds", 0))
+				# Число ран передают сами знаки. Подпись оставляем для имени и усталости.
+				if fighter and not Hud.debug:
+					var title: String = str(state.get("name", ""))
+					var fatigue: String = Combat.tier_word(id)
+					(actor["label"] as Label3D).text = title if fatigue.is_empty() else title + "\n" + fatigue
 			for label: Label3D in [actor["intent"], actor["label"]]:
 				# Скрываем постоянный счётчик бойца, но не его намерение или состояние жителя лагеря.
 				label.visible = not fighter or label == actor["intent"] or body == pointed or Hud.debug
@@ -108,7 +130,8 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 
 
 func _show_wounds(world: Node3D, body: Rect2, wounds: int) -> void:
-	var size: Vector2 = Vector2(16.0 + WoundMarks.STEP * (wounds - 1), 22.0)
+	Settings.load_once()
+	var size: Vector2 = Vector2(16.0 + WoundMarks.spacing(Settings.wound_drops) * (wounds - 1), 22.0)
 	var anchor: Vector2 = Vector2(body.get_center().x, body.end.y + 18.0)
 	var rect: Rect2 = place(_screen, anchor, size, _occupied, body)
 	if not is_instance_valid(_wounds):
@@ -116,7 +139,7 @@ func _show_wounds(world: Node3D, body: Rect2, wounds: int) -> void:
 		world.add_child(_wounds)
 		# Node2D не наследует видимость родителя Node3D, например во сне.
 		world.visibility_changed.connect(_wounds.hide)
-	_wounds.show_at(rect, wounds)
+	_wounds.show_at(rect, wounds, Settings.wound_drops)
 	_occupied.append(rect)
 
 

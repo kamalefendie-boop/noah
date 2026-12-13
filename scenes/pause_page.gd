@@ -2,6 +2,10 @@ class_name PausePage
 extends ScrollContainer
 ## Пауза — страница журнала. Здесь меняются только настройки интерфейса.
 
+const FigureLabels = preload("res://scenes/figure_labels.gd")
+
+var wound_slashes: Button
+var wound_drops: Button
 var wasd: CheckButton
 var slow: CheckButton
 var calm: CheckButton
@@ -12,12 +16,13 @@ var listening: bool = false
 func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	follow_focus = true
 	var box: VBoxContainer = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	_line(box, "Пауза", true)
-	_line(box, "Esc — продолжить   ·   J — журнал   ·   Alt — удерживай, чтобы увидеть имена и места действий")
+	_line(box, "Esc — продолжить   ·   J — журнал   ·   Alt — подсветить места и предметы")
 	_line(box, "ЛКМ — идти   ·   Shift + ЛКМ — бежать   ·   Ctrl — красться   ·   Колесо — приближение")
 	_line(box, "1–3 — действие или ответ   ·   Tab — ещё действия   ·   Z — подождать")
 	_line(box, "R — повторить путь   ·   Shift + R — повторить бой")
@@ -25,6 +30,17 @@ func _ready() -> void:
 	_line(box, "ЛКМ — шаг, удар или бросок   ·   Q — сменить предмет   ·   F — повернуться")
 	_line(box, "Пробел — конец хода   ·   В мини-игре пробел или клик — остановить стрелку")
 	_line(box, "Настройки", true)
+	var row: HBoxContainer = HBoxContainer.new()
+	box.add_child(row)
+	row.add_theme_constant_override("separation", 12)
+	var caption: Label = Label.new()
+	caption.text = "Раны при наведении"
+	row.add_child(caption)
+	var group: ButtonGroup = ButtonGroup.new()
+	wound_slashes = _wound_choice("Засечки", false, group)
+	wound_drops = _wound_choice("Капли", true, group)
+	row.add_child(wound_slashes)
+	row.add_child(wound_drops)
 	wasd = CheckButton.new()
 	wasd.text = "Ходьба на WASD   ·   F6"
 	wasd.toggled.connect(func(on: bool) -> void:
@@ -50,6 +66,36 @@ func _ready() -> void:
 	box.add_child(precise)
 
 
+## В кнопках — тот же рисунок, что под фигурой в мире.
+func _wound_choice(title: String, drops: bool, group: ButtonGroup) -> Button:
+	var button: Button = Button.new()
+	button.text = title
+	button.toggle_mode = true
+	button.button_group = group
+	button.custom_minimum_size = Vector2(130, 36)
+	button.add_theme_color_override("font_pressed_color", Color("f6d797"))
+	button.add_theme_color_override("font_hover_pressed_color", Color("f6d797"))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var selected: bool = state.contains("pressed")
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.set_border_width_all(1)
+		style.border_color = Color("dfb86c") if selected else Color("75644d")
+		style.bg_color = Color("433627") if selected else Color("241f1b")
+		if state.contains("hover"):
+			style.bg_color = style.bg_color.lightened(0.08)
+		style.content_margin_left = 42
+		style.content_margin_right = 10
+		button.add_theme_stylebox_override(state, style)
+	var marks: FigureLabels.WoundMarks = FigureLabels.WoundMarks.new()
+	button.add_child(marks)
+	button.resized.connect(func() -> void: marks.show_at(Rect2(0, 0, 46, button.size.y), 2, drops))
+	button.pressed.connect(func() -> void:
+		if Settings.wound_drops != drops:
+			Settings.wound_drops = drops
+			Settings.save())
+	return button
+
+
 func _line(box: VBoxContainer, text: String, heading: bool = false) -> void:
 	var line: Label = Label.new()
 	line.text = text
@@ -62,6 +108,8 @@ func _line(box: VBoxContainer, text: String, heading: bool = false) -> void:
 
 func refresh() -> void:
 	Settings.load_once()
+	wound_slashes.set_pressed_no_signal(not Settings.wound_drops)
+	wound_drops.set_pressed_no_signal(Settings.wound_drops)
 	wasd.set_pressed_no_signal(Settings.wasd)
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)

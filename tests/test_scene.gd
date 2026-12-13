@@ -461,6 +461,28 @@ func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> 
 	assert_false(page.slow.button_pressed)
 
 
+func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences() -> void:
+	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"wasd": true, "test_build": true, "uses": {"J": 3}}))
+	file.close()
+	Settings.load_from(SETTINGS_PATH)
+	assert_false(Settings.wound_drops)
+	_key(KEY_ESCAPE)
+	var page: PausePage = _hud.pause_page
+	assert_true(page.wound_slashes.button_pressed)
+	assert_false(page.wound_drops.button_pressed)
+	page.wound_drops.pressed.emit()
+	Settings.load_from(SETTINGS_PATH)
+	assert_true(Settings.wound_drops)
+	assert_true(Settings.wasd_on())
+	assert_true(Settings.test_build_on())
+	assert_false(Settings.needs_hint("J"))
+	_key(KEY_ESCAPE)
+	_key(KEY_ESCAPE)
+	assert_true(page.wound_drops.button_pressed)
+	assert_false(page.wound_slashes.button_pressed)
+
+
 func test_hint_counters_are_independent_and_survive_reload() -> void:
 	for i: int in range(3):
 		_key(KEY_CTRL)
