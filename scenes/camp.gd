@@ -20,6 +20,7 @@ var _sleep: SleepShow
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
+var _quiet_thoughts: QuietThoughts = QuietThoughts.new()
 var _messages: VBoxContainer
 var _toast: MessageLine
 var _splash: Tween
@@ -179,8 +180,10 @@ func _ready() -> void:
 	_show_data_errors()
 	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
+	_quiet_thoughts.reset()
 	if not Head.skill_deal.is_empty():
 		_hud.return_line = _return_words()
+		_return_thought()
 	_on_ticked()
 	if not LoopManager.last_record().is_empty():
 		_hud.show_arc_end(LoopManager.last_record())
@@ -817,6 +820,8 @@ func _on_world_restored(info: Dictionary) -> void:
 	if _combat_hud != null:
 		_combat_hud.clear()
 	_subtitle.clear()
+	_hud.card_changes = _quiet_thoughts.card_changes() if info.get("reason") == "death" else ""
+	_quiet_thoughts.reset()
 	_hud.return_line = _return_words() if info.get("reason") == "death" or not Head.skill_deal.is_empty() else ""
 	_last_access = Perception.access_at(WorldState.noah_cell())
 	_last_cell = WorldState.noah_cell()
@@ -841,26 +846,24 @@ func _on_world_restored(info: Dictionary) -> void:
 				if _show.enabled() and not Development.breakdown_running():
 					_show.start_phantom()
 					_view.slump_after_return()
-			# После возврата — не больше одной мысли, самой важной (раздел 14): последнее
-			# предупреждение (цена) важнее сна перед кризисом (опасность).
-			var thoughts: Array[Dictionary] = []
-			if Development.on_edge():
-				thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
-			if Body.warn_before_night():
-				thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
-			if bool(Head.last_death().get("further", false)):
-				thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
-			if Head.skill_deal.is_empty():
-				# Без панели карт присоединяем возврат к одной выбранной мысли.
-				for t: Dictionary in thoughts:
-					t["text"] = _hud.return_line + "\n" + str(t["text"])
-				thoughts.append({"kind": "return", "text": _hud.return_line})
-			Thoughts.after_return(thoughts)
+			_return_thought()
 			_last_access = Perception.access_at(WorldState.noah_cell())
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":
 			_show_toast("%s → %s" % [ArcData.arc_title(str(info.get("arc", ""))), where])
+
+
+## Мысль ждёт закрытия карт: пока они видны, _update_thoughts не расходует время показа.
+func _return_thought() -> void:
+	var thoughts: Array[Dictionary] = []
+	if Development.on_edge():
+		thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
+	if Body.warn_before_night():
+		thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
+	if bool(Head.last_death().get("further", false)):
+		thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
+	_quiet_thoughts.after_return(thoughts, _hud.return_line, not Head.skill_deal.is_empty())
 
 
 func _on_ticked() -> void:
@@ -873,6 +876,7 @@ func _on_ticked() -> void:
 	if _view != null:
 		_view.refresh()
 	_day.update_errand(_errand_label)
+	_quiet_thoughts.update()
 	var confirming: bool = _day.confirming
 	_busy_bar.value = _day.progress()
 	_busy_bar.visible = WorldState.busy_action != ""

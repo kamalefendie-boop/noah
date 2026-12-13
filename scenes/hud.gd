@@ -23,7 +23,7 @@ static var debug: bool = false
 ## До пяти действий на месте. Для необратимых действий клавишу или кнопку нужно держать.
 var _hold: ActionKeys = ActionKeys.new()
 var buttons_box: HBoxContainer
-var inventory: Label
+var inventory: InventoryLine
 var journal: PanelContainer
 var pause_page: PausePage
 var journal_text: RichTextLabel
@@ -47,6 +47,7 @@ var skill_panel: PanelContainer
 var skill_box: VBoxContainer
 ## Смерть и точка возврата словами Ноя. Лагерь заполняет строку и при загрузке раздачи.
 var return_line: String = ""
+var card_changes: String = ""
 ## Карты на столе: сколько уже перевёрнуто (переворачиваются по одной, только интерфейс).
 var _cards_shown: int = 0
 var _deal_for: String = ""
@@ -119,16 +120,7 @@ func _ready() -> void:
 	buttons_box.add_theme_constant_override("separation", 10)
 	add_child(buttons_box)
 
-	inventory = _label(FONT)
-	inventory.anchor_left = 0.5
-	inventory.anchor_right = 0.5
-	inventory.anchor_top = 1.0
-	inventory.anchor_bottom = 1.0
-	inventory.offset_left = -360
-	inventory.offset_right = 360
-	inventory.offset_top = -48
-	inventory.offset_bottom = -25  # под вещами остаётся строка для R
-	inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inventory = InventoryLine.new()
 	add_child(inventory)
 	_precise_btn = Button.new()
 	_precise_btn.toggle_mode = true
@@ -138,8 +130,8 @@ func _ready() -> void:
 	_precise_btn.anchor_bottom = 1.0
 	_precise_btn.offset_left = -70
 	_precise_btn.offset_right = 70
-	_precise_btn.offset_top = -76
-	_precise_btn.offset_bottom = -46
+	_precise_btn.offset_top = -86
+	_precise_btn.offset_bottom = -54
 	_precise_btn.focus_mode = Control.FOCUS_NONE
 	_precise_btn.visible = false
 	_precise_btn.toggled.connect(func(on: bool) -> void:
@@ -600,27 +592,14 @@ func _pour_pos() -> float:
 
 
 func _refresh_inventory() -> void:
-	var hands: String = str(WorldState.items["hands"])
-	var pockets: Array[String] = []
-	for it: Variant in WorldState.items["pockets"]:
-		pockets.append(ArcData.item_name(str(it)))
-	var busy: String = ""
-	if WorldState.busy_action != "":
-		busy = "  ·  занят: %s" % Actions.label_of(WorldState.busy_action)
-	var modes: Array[String] = []
-	if WorldState.hidden:
-		modes.append("в укрытии")
-	if WorldState.follow != "":
-		modes.append("следит: " + ArcData.npc_name(WorldState.follow))
-	if WorldState.noah_poison > 0:
-		modes.append("рана отравлена")
+	var throwing: String = ""
 	if not WorldState.combat.is_empty():
 		var can: Array[String] = Combat.throwables()
 		if not can.has(throw_item):
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
-			modes.append("бросать: %s (Q)%s" % ["нож" if throw_item == "knife" else ArcData.item_name(throw_item),
-					" — точно" if precise and throw_item == "knife" else ""])
+			throwing = "бросать: %s (Q)%s" % ["нож" if throw_item == "knife" else ArcData.item_name(throw_item),
+					" — точно" if precise and throw_item == "knife" else ""]
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
 	var show_precise: bool = Combat.is_noah_turn() and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:
@@ -628,17 +607,7 @@ func _refresh_inventory() -> void:
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
 	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
-	# Усталость в бою, голод и сон — значки рядом с ранами (чисел нет).
-	var body: Array[String] = []
-	for icon: String in [Combat.noah_tired_icon(), Body.hunger_icon(), Body.sleep_icon()]:
-		if icon != "":
-			body.append(icon)
-	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %s%s%s%s" % [
-		ArcData.item_name(hands) if hands != "" else "—",
-		", ".join(pockets) if not pockets.is_empty() else "—",
-		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
-		"  " + "  ".join(body) if not body.is_empty() else "", busy,
-		"  ·  " + ", ".join(modes) if not modes.is_empty() else ""]
+	inventory.refresh(wounds_text(WorldState.noah_wounds), throwing)
 
 
 ## Полураны словами: 0, ½, 1, 1½, 2.
@@ -1452,6 +1421,8 @@ func _refresh_skills() -> void:
 			and not arc_end_panel.visible
 	skill_panel.visible = show
 	inventory.visible = not dialogue.visible and not show
+	if not inventory.visible:
+		_precise_btn.visible = false
 	if not show:
 		_deal_key = ""
 		_deal_for = ""
@@ -1461,7 +1432,7 @@ func _refresh_skills() -> void:
 		_deal_for = deal
 		_cards_shown = 0
 		_flip_next(deal)
-	var key: String = "%s|%d" % [deal, _cards_shown]
+	var key: String = "%s|%d|%s|%s" % [deal, _cards_shown, return_line, card_changes]
 	if key == _deal_key:
 		return
 	_deal_key = key
@@ -1469,6 +1440,8 @@ func _refresh_skills() -> void:
 		c.queue_free()
 	if return_line != "":
 		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
+	if card_changes != "":
+		skill_box.add_child(_serif(card_changes, 16, Color(0.92, 0.78, 0.5)))
 	skill_box.add_child(_serif("Возьми карту (1–3). Две — от того, как я умер.", 21, Color(0.92, 0.78, 0.5)))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

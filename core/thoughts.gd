@@ -6,7 +6,6 @@ extends RefCounted
 ## сделает шаг; после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
 
 const DATA_PATH: String = "res://data/thoughts.json"
-const SHOW_SECONDS: float = 4.5
 
 static var _loaded: bool = false
 static var _order: Array[String] = []
@@ -14,6 +13,8 @@ static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
 static var _how: Dictionary = {}
+static var _duration: Dictionary = {}
+static var _body: Dictionary = {}
 static var _collapse_wake: String = ""
 static var _queue: Array[Dictionary] = []
 static var _seq: int = 0
@@ -40,6 +41,8 @@ static func _ensure_loaded() -> void:
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
 	_how = d.get("how", {})
+	_duration = d.get("duration", {})
+	_body = d.get("body", {})
 	_collapse_wake = str(d.get("collapse_wake", ""))
 
 
@@ -47,6 +50,15 @@ static func _ensure_loaded() -> void:
 static func check_data() -> Array[String]:
 	_ensure_loaded()
 	var errors: Array[String] = []
+	if float(_duration.get("per_char", 0)) <= 0 or float(_duration.get("min", 0)) <= 0 \
+			or float(_duration.get("max", 0)) < float(_duration.get("min", 0)):
+		errors.append("thoughts.json: неверное время показа мысли")
+	for kind: String in ["hunger", "sleepy", "collapsing", "poison", "poison_half"]:
+		if body_text(kind).is_empty() or _kinds.get(kind) != "state":
+			errors.append("thoughts.json: нет мысли о состоянии «%s»" % kind)
+	for kind: String in ["lead_open", "lead_closed"]:
+		if _kinds.get(kind) != "hint":
+			errors.append("thoughts.json: нет подсказки «%s»" % kind)
 	if _collapse_wake.is_empty() or _kinds.get("collapse_wake") != "state":
 		errors.append("thoughts.json: нет мысли состояния при пробуждении на земле")
 	for k: Variant in _kinds:
@@ -62,6 +74,16 @@ static func check_data() -> Array[String]:
 		if how_text(kind) == "":
 			errors.append("thoughts.json: нет how.%s" % kind)
 	return errors
+
+
+static func duration(line: String) -> float:
+	_ensure_loaded()
+	return clampf(line.length() * float(_duration["per_char"]), float(_duration["min"]), float(_duration["max"]))
+
+
+static func body_text(kind: String) -> String:
+	_ensure_loaded()
+	return str(_body.get(kind, ""))
 
 
 static func collapse_wake_text() -> String:
@@ -146,6 +168,15 @@ static func text() -> String:
 	return str(current.get("text", ""))
 
 
+static func has_kind(kind: String) -> bool:
+	if current.get("kind") == kind:
+		return true
+	for entry: Dictionary in _queue:
+		if entry["kind"] == kind:
+			return true
+	return false
+
+
 static func queued() -> int:
 	return _queue.size()
 
@@ -159,7 +190,7 @@ static func clear() -> void:
 
 static func _show(e: Dictionary) -> void:
 	current = e
-	_left = SHOW_SECONDS
+	_left = duration(str(e["text"]))
 	_moved = false
 
 

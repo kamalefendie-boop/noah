@@ -17,6 +17,12 @@
 		"relief": "state",
 		"debt": "state",
 		"hunger": "state",
+		"sleepy": "state",
+		"collapsing": "state",
+		"poison": "state",
+		"poison_half": "state",
+		"lead_open": "hint",
+		"lead_closed": "hint",
 		"collapse_wake": "state",
 		"cruel": "state",
 		"guess": "hint",
@@ -27,6 +33,14 @@
 		"return": "hint",
 		"follow_lost": "state",
 		"event": "state"
+	},
+	"duration": {"per_char": 0.07, "min": 2.5, "max": 7.0},
+	"body": {
+		"hunger": "В животе урчит. Поесть бы.",
+		"sleepy": "Глаза слипаются.",
+		"collapsing": "Сейчас упаду.",
+		"poison": "В ране яд.",
+		"poison_half": "Яд берёт своё."
 	},
 	"collapse_wake": "Уснул, где стоял. Сколько прошло?",
 	"follow_lost": {
