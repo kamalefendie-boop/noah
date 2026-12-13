@@ -109,6 +109,7 @@
       "issue": 26,
       "state": "active",
       "note": "",
+      "updated": "2026-12-13T21:43:55+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "core/development.gd",
@@ -116,9 +117,9 @@
         "core/head.gd",
         "core/session_log.gd",
         "tests/test_second_limit.gd",
-        "tests/test_second_limit.gd.uid"
-      ],
-      "updated": "2026-12-13T21:39:19+00:00"
+        "tests/test_second_limit.gd.uid",
+        "core/settings.gd"
+      ]
     },
     "NO-010": {
       "title": "После отыгрыша автора",
