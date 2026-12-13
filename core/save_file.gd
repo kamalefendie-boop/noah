@@ -7,7 +7,8 @@ extends RefCounted
 
 
 ## При повторе LoopManager уже сообщил об ошибке. Остальные файлы пишут ошибки как обычно.
-static func write(path: String, data: Dictionary, no_return: bool = false, report_error: bool = true) -> Error:
+static func write(path: String, data: Dictionary, no_return: bool = false, report_error: bool = true,
+		keep_backup: bool = false) -> Error:
 	var abs_path: String = ProjectSettings.globalize_path(path)
 	var tmp: String = abs_path + ".tmp"
 	var bak: String = abs_path + ".bak"
@@ -15,7 +16,9 @@ static func write(path: String, data: Dictionary, no_return: bool = false, repor
 	var err_tmp: Error = _store(tmp, text, report_error)
 	if err_tmp != OK:
 		return err_tmp
-	if FileAccess.file_exists(abs_path):
+	# После загрузки из .bak старый основной файл непригоден. Заменяем его
+	# готовым .tmp, не вытесняя единственную исправную копию.
+	if not keep_backup and FileAccess.file_exists(abs_path):
 		if FileAccess.file_exists(bak):
 			DirAccess.remove_absolute(bak)
 		var err_bak: Error = DirAccess.rename_absolute(abs_path, bak)
@@ -59,7 +62,8 @@ static func _store(p: String, text: String, report_error: bool = true) -> Error:
 
 
 ## Прочитать сохранение; если основной файл битый или пропал — .bak. Пусто, если нет ни того, ни другого.
-static func read(path: String) -> Dictionary:
+## Для прохождения LoopManager проверяет содержимое каждого файла отдельно.
+static func read(path: String, allow_backup: bool = true) -> Dictionary:
 	var abs_path: String = ProjectSettings.globalize_path(path)
 	for p: String in [abs_path, abs_path + ".bak"]:
 		if FileAccess.file_exists(p):
@@ -67,6 +71,8 @@ static func read(path: String) -> Dictionary:
 			if json.parse(FileAccess.get_file_as_string(p)) == OK and json.data is Dictionary:
 				return json.data
 			push_warning("SaveFile: битый файл %s" % p)
+		if not allow_backup:
+			break
 	return {}
 
 
