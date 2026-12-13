@@ -147,7 +147,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir  # в бой Ной входит с взглядом по последнему шагу
 	WorldState.items["knives"] = 4
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": units,
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
 			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat

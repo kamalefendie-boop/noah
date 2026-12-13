@@ -76,7 +76,7 @@ func _fight() -> void:
 	WorldState.noah_heading = 0
 	for n: Variant in WorldState.npcs:
 		WorldState.npcs[n]["out"] = "gone"
-	Combat.combats["test_fight"] = {"label": "Тест", "zone": "camp", "round_steps": 16, "camp": [] as Array[String],
+	Combat.combats["test_fight"] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "camp": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary],
 			"units": [{"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}]}

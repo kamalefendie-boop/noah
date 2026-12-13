@@ -115,6 +115,12 @@ func test_pin_costs_an_action() -> void:
 	World.submit("cend")
 	World.step()
 	assert_eq(int(_unit("g_spear")["wounds"]), 0, "пригвоздить — без раны")
+	# Ходят по очереди (13.12.2026): копейщик мог сходить ещё до Ноя — тогда теряет действие в
+	# следующем раунде. К следующему ходу Ноя действие потеряно и потрачено.
+	var n: int = 0
+	while Combat.is_active() and not Combat.is_noah_turn() and n < 400:
+		World.step()
+		n += 1
 	assert_eq(int(_unit("g_spear")["lost"]), 0, "действие потеряно и потрачено")
 
 

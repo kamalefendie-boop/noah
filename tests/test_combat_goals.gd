@@ -43,7 +43,7 @@ func _fight(units: Array, noah: Vector2i, goals: Array = []) -> Dictionary:
 	var errors: Array[String] = []
 	var compiled: Array[Dictionary] = Combat.compile_goals(goals, units, "тест", errors)
 	assert_eq(errors, [] as Array[String])
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": units, "camp": [] as Array[String],
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "camp": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary], "goals": compiled}
 	Combat.start(FIGHT)
 	assert_true(Combat.is_noah_turn())

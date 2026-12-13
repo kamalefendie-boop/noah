@@ -39,7 +39,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_y = noah.y
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": units,
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
 			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
@@ -160,3 +160,43 @@ func test_busy_avenger_holds_the_front() -> void:
 	var side: String = Combat.side_of(Vector2i(int(c["units"]["r2"]["x"]), int(c["units"]["r2"]["y"])),
 			int(c["units"]["r2"]["dir"]), Vector2i(int(c["units"]["m"]["x"]), int(c["units"]["m"]["y"])))
 	assert_ne(side, "back", "спину наёмнику не подставил")
+
+
+# --- Очередь хода: сторона за стороной, начинает напавший ------------------------------------
+
+func _fight_as(attacker: String, units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = noah_dir
+	WorldState.noah_heading = noah_dir
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": attacker, "units": units,
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	return WorldState.combat
+
+
+func test_turn_order_alternates_sides_attacker_first_nearest_first() -> void:
+	# Враги далеко друг от друга и от Ноя: в первый ход никто никого не достанет.
+	var c: Dictionary = _fight_as("enemy", [_goblin("far", [20, 10], 4), _goblin("near", [16, 18], 4),
+			_merc("m", [3, 18], 0)], Vector2i(9, 18), 0)
+	assert_eq(c["queue"], ["near", "noah", "far", "m"], "враг, свой, враг, свой; внутри стороны — кто ближе к противнику")
+	assert_true(Combat.is_noah_turn(), "до Ноя сходил ближний гоблин — теперь ход Ноя")
+	after_each()
+	before_each()
+	c = _fight_as("camp", [_goblin("far", [20, 10], 4), _goblin("near", [16, 18], 4),
+			_merc("m", [13, 18], 0)], Vector2i(9, 18), 0)
+	assert_eq(c["queue"], ["m", "near", "noah", "far"], "напали свои: свой ближний первым")
+	after_each()
+	before_each()
+	c = _fight_as("noah", [_goblin("far", [20, 10], 4), _goblin("near", [16, 18], 4),
+			_merc("m", [13, 18], 0)], Vector2i(9, 18), 0)
+	assert_eq(c["queue"][0], "noah", "напал сам Ной — ходит первым")
+
+
+func test_ravine_ambush_enemies_move_before_noah() -> void:
+	assert_eq(str(Combat.combats["goblin_ravine"].get("attacker", "enemy")), "enemy")
+	WorldState.noah_x = 6
+	WorldState.noah_y = 30
+	Combat.start("goblin_ravine")
+	var c: Dictionary = WorldState.combat
+	assert_ne(str(c["queue"][0]), "noah", "засада: первыми ходят враги")
