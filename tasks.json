@@ -39,9 +39,17 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "free",
-      "note": "Сужение брони после интеграции e8daeee, #23 готова, владелец сохраняется. hud.gd для #36, camp.gd для #51.",
-      "updated": "2026-12-13T22:58:29+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:58:39+00:00",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/wayfinding.gd",
+        "scenes/wayfinding.gd.uid",
+        "tests/test_wayfinding.gd",
+        "tests/test_wayfinding.gd.uid",
+        "scenes/world_view.gd"
+      ]
     },
     "NO-017": {
       "title": "Сопровождение камерой",
