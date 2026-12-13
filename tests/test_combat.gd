@@ -6,6 +6,7 @@ const COMBAT: String = "goblin_ravine"
 
 func before_each() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6

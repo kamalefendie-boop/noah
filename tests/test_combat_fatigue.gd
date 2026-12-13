@@ -1,0 +1,222 @@
+extends GutTest
+## Бой: усталость, бой затихает, Ной нападает первым (решено автором 13 декабря 2026; «Летопись»,
+## раздел 15 — «Усталость», «Стык с миром»). Числа — fatigue.json.
+
+const FIGHT: String = "test_fight_fatigue"
+const RAVINE: String = "goblin_ravine"
+
+
+func before_each() -> void:
+	TestKit.reset()
+	Combat.no_quiet = true  # синтетические бои с незамеченным Ноем проверяют усталость, не затишье
+	Head.life = 3
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_fed_at = WorldState.step
+	WorldState.noah_woke_at = WorldState.step
+	WorldState.items["knives"] = 4
+
+
+func after_each() -> void:
+	Combat.combats.erase(FIGHT)
+	WorldState.combat = {}
+	WorldState.quiet_combat = {}
+
+
+func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
+	var u: Dictionary = {"id": id, "name": id, "kind": "goblin", "cell": cell, "dir": dir, "armor": "none",
+			"wounds_max": 6, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+	u.merge(extra, true)
+	return u
+
+
+func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
+	for n: Variant in WorldState.npcs:
+		WorldState.npcs[n]["out"] = "gone"
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = noah_dir
+	WorldState.noah_heading = noah_dir
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	return WorldState.combat
+
+
+func _free_next(at: Vector2i) -> Vector2i:
+	for d: Vector2i in WorldState.DIRS:
+		if World.is_walkable(at + d):
+			return at + d
+	return at
+
+
+## С какого хода боец на ступени: в начале хода k за плечами k-1 раундов работы.
+func _turn_of(gain: int, threshold: int) -> int:
+	var k: int = 1
+	while (k - 1) * gain < threshold:
+		k += 1
+	return k
+
+
+func _check_tuning() -> void:
+	var f: Dictionary = ArcData.fatigue_data()
+	assert_false(f.is_empty(), "fatigue.json есть")
+	var g: Dictionary = f["gain"]
+	var w: int = int(f["winded"])
+	var sp: int = int(f["spent"])
+	assert_eq([_turn_of(int(g["normal"]), w), _turn_of(int(g["normal"]), sp)], [3, 5], "обычный — к 3-му и 5-му")
+	assert_eq([_turn_of(int(g["tough"]), w), _turn_of(int(g["tough"]), sp)], [5, 8], "двужильный — к 5-му и 8-му")
+	var noah: int = int(g[str(f["noah_stamina"])])
+	assert_eq([_turn_of(noah, w), _turn_of(noah, sp)], [2, 4], "Ной — ко 2-му и 4-му")
+
+
+func test_tuning_in_both_arcs() -> void:
+	_check_tuning()
+	TestKit.reset(12345, true)
+	_check_tuning()
+
+
+func test_rest_does_not_tire_and_work_does() -> void:
+	# Гоблин смотрит в сторону и Ноя не видит: стоит весь ход — не устаёт. Ной стоит — тоже.
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(14, 18), 4)
+	assert_true(Combat.is_noah_turn())
+	var to: Vector2i = _free_next(Vector2i(14, 18))
+	World.submit("cend")
+	TestKit.steps(20)
+	assert_eq(int(c["units"]["g"]["tired"]), 0, "стоял — не устал")
+	assert_eq(int(c["noah_tired"]), 0, "Ной стоял — не устал")
+	# Ной шагнул — устал на прибавку своей выносливости.
+	assert_true(Combat.is_noah_turn())
+	World.submit("cmove:%d,%d" % [to.x, to.y])
+	World.submit("cend")
+	TestKit.steps(20)
+	var f: Dictionary = ArcData.fatigue_data()
+	var gain: int = int((f["gain"] as Dictionary)[str(f["noah_stamina"])])
+	assert_eq(int(c["noah_tired"]), gain, "шагнул — устал")
+
+
+func test_hungry_noah_tires_faster() -> void:
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(14, 18), 4)
+	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps() - 1
+	var to: Vector2i = _free_next(Vector2i(14, 18))
+	World.submit("cmove:%d,%d" % [to.x, to.y])
+	World.submit("cend")
+	TestKit.steps(20)
+	var f: Dictionary = ArcData.fatigue_data()
+	var gain: int = int((f["gain"] as Dictionary)[str(f["noah_stamina"])]) + int(f["noah_body_extra"])
+	assert_eq(int(c["noah_tired"]), gain, "голоден — прибавка больше")
+
+
+func test_winded_light_armor_does_not_save_from_the_front() -> void:
+	# Гоблин в лёгкой броне лицом к Ною и видит его: свежий — нож не берёт.
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"})], Vector2i(11, 18), 4)
+	World.submit("cstab:g")
+	World.step()
+	assert_eq(int(c["units"]["g"]["wounds"]), 0, "свежий спереди закрылся")
+	WorldState.combat = {}
+	c = _fight([_goblin("g", [10, 18], 0, {"armor": "light", "tired": int(ArcData.fatigue_data()["winded"])})],
+			Vector2i(11, 18), 4)
+	assert_eq(Combat.tier_word("g"), "запыхался")
+	World.submit("cstab:g")
+	World.step()
+	assert_eq(int(c["units"]["g"]["wounds"]), 1, "запыхался — лёгкая броня не спасает, рана одна")
+
+
+func test_winded_plate_still_holds() -> void:
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "plate", "tired": int(ArcData.fatigue_data()["winded"])})],
+			Vector2i(11, 18), 4)
+	World.submit("cstab:g")
+	World.step()
+	assert_eq(int(c["units"]["g"]["wounds"]), 0, "латы держат, как прежде")
+	assert_eq(int(c["units"]["g"]["down"]), 0, "запыхался — не падает")
+
+
+func test_spent_falls_from_a_blow_the_armor_held() -> void:
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "plate", "tired": int(ArcData.fatigue_data()["spent"])})],
+			Vector2i(11, 18), 4)
+	assert_eq(Combat.tier_word("g"), "выдохся")
+	World.submit("cstab:g")
+	World.step()
+	assert_eq(int(c["units"]["g"]["wounds"]), 0, "латы удержали")
+	assert_eq(int(c["units"]["g"]["down"]), 1, "но выдохшийся упал")
+
+
+func test_spent_moves_less_and_does_not_strike_out_of_turn() -> void:
+	var spent: int = int(ArcData.fatigue_data()["spent"])
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"reach": 2, "tired": spent})], Vector2i(14, 18), 4)
+	assert_eq(Combat._moves(c, "g"), maxi(1, Combat.UNIT_MOVES - int(ArcData.fatigue_data()["spent_moves"])))
+	assert_false(Combat._can_react(c, "g"), "вне очереди не бьёт")
+	assert_false(Combat._has_zone(c, "g"), "зону удара не держит")
+
+
+func test_two_light_armored_fighters_end_with_a_wound() -> void:
+	# Двое в лёгкой броне с лёгким оружием лицом к лицу: свежие закрываются, но устают — бой кончается раной.
+	var c: Dictionary = _fight([
+		_goblin("a", [10, 18], 0, {"armor": "light", "side": "enemy"}),
+		_goblin("b", [11, 18], 4, {"armor": "light", "side": "camp", "kind": "human"}),
+	], Vector2i(30, 30), 0)
+	var ok: bool = false
+	for _t: int in range(12):
+		if not Combat.is_active():
+			break
+		if Combat.is_noah_turn():
+			World.submit("cend")
+		TestKit.steps(20)
+		if int(c["units"]["a"]["wounds"]) > 0 or int(c["units"]["b"]["wounds"]) > 0:
+			ok = true
+			break
+	assert_true(ok, "рана за конечное число ходов")
+
+
+# --- бой затихает; «Напасть» ------------------------------------------------------
+
+func _ravine(noah: Vector2i, dir: int) -> void:
+	Combat.no_quiet = false
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = dir
+	WorldState.noah_heading = dir
+
+
+func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
+	_ravine(Vector2i(6, 36), 4)  # разведка сидит лицом вглубь оврага — вошедшего тихо не видит
+	Combat.start(RAVINE)
+	assert_false(Combat.is_active(), "никто не заметил — пошагового режима нет")
+	assert_false(WorldState.quiet_combat.is_empty(), "бой ждёт в мире")
+	assert_eq(str(WorldState.quiet_combat["phase"]), "quiet")
+	var fp: String = WorldState.fingerprint()
+	assert_true(WorldState.snapshot().has("quiet_combat"), "затихший бой — часть мира")
+	WorldState.restore(WorldState.snapshot())
+	assert_eq(WorldState.fingerprint(), fp, "переживает снимок")
+	# Копейщик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
+	WorldState.quiet_combat["units"]["g_spear"]["dir"] = 0
+	WorldState.noah_x = 10
+	WorldState.noah_y = 36
+	World.step()
+	assert_true(Combat.is_active(), "увидел — бой снова")
+	assert_true(WorldState.quiet_combat.is_empty())
+	assert_eq(str(WorldState.combat["attacker"]), "enemy")
+
+
+func test_attack_starts_the_fight_with_noah_first() -> void:
+	_ravine(Vector2i(4, 36), 4)  # вплотную за спиной у копейщика
+	Combat.start(RAVINE)
+	assert_false(Combat.is_active())
+	var ids: Array = []
+	for b: Dictionary in Actions.available_all():
+		ids.append(b["id"])
+	assert_has(ids, "b:attack:g_spear", "«Напасть» на того, кого видит и достанет")
+	World.submit("action:b:attack:g_spear")
+	World.step()
+	assert_true(Combat.is_noah_turn(), "Ной ходит первым")
+	assert_eq(str(WorldState.combat["attacker"]), "noah")
+	World.submit("cstab:g_spear")
+	World.step()
+	assert_eq(str(WorldState.combat["units"]["g_spear"]["out"]), "dead", "со спины — две раны")
+
+
+func test_no_attack_on_whom_noah_cannot_reach() -> void:
+	_ravine(Vector2i(14, 36), 4)
+	WorldState.items["knives"] = 0
+	Combat.start(RAVINE)
+	assert_false(WorldState.quiet_combat.is_empty())
+	assert_eq(Combat.attack_targets(), [] as Array[String], "без ножа и издали не напасть")

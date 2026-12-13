@@ -212,6 +212,7 @@ func _connect() -> void:
 	Perception.caught.connect(_on_caught)
 	Combat.combat_ended.connect(_on_combat_ended)
 	Development.breakdown_ready.connect(_on_breakdown)
+	LoopManager.death_presenting.connect(_on_death_presenting)
 
 
 func _disconnect() -> void:
@@ -221,7 +222,7 @@ func _disconnect() -> void:
 			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
 			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
 			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended],
-			[Development.breakdown_ready, _on_breakdown]]:
+			[Development.breakdown_ready, _on_breakdown], [LoopManager.death_presenting, _on_death_presenting]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -263,6 +264,14 @@ func _log_breakdown(last: Dictionary) -> void:
 
 
 ## Смерть: последняя настоящая (запись срыва «Ной сидит» идёт после неё — отдельным событием breakdown).
+## Ступень усталости Ноя, если он умер в бою (мир ещё старый: показ смерти идёт до отката).
+var _death_fatigue: String = ""
+
+
+func _on_death_presenting(_info: Dictionary) -> void:
+	_death_fatigue = ["fresh", "winded", "spent"][Combat.tier(Combat.NOAH)] if Combat.tier(Combat.NOAH) >= 0 else ""
+
+
 func _on_death() -> void:
 	var d: Dictionary = Head.last_death()
 	if d.is_empty():
@@ -302,7 +311,9 @@ func _on_death() -> void:
 			"stale": d["stale"], "fresh": d["fresh"], "further": d.get("further", false),
 			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
 			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
-			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size()})
+			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
+			"fatigue": _death_fatigue})
+	_death_fatigue = ""
 	_new_life()
 	_write_summary()
 	_death_ms = now

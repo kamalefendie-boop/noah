@@ -8,6 +8,7 @@ const FIGHT: String = "test_fight"
 
 func before_each() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Senses.instant_notice = true  # здесь проверяются лесенки и места, а не то, как быстро замечают
 
 
@@ -19,6 +20,7 @@ func after_each() -> void:
 
 func _ravine_setup() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6
@@ -336,6 +338,7 @@ func test_k8_debt_is_part_of_the_combat_position() -> void:
 	var fp0: String = _merc_fight(0)
 	after_each()
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	var fp1: String = _merc_fight(1)
 	assert_ne(fp0, fp1, "долг меняет план — меняет и отпечаток")
 

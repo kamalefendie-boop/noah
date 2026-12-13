@@ -332,6 +332,9 @@ func _builtin() -> Array[Dictionary]:
 				out.append({"id": "b:wounds:" + code, "label": "Осмотреть раны: " + ArcData.npc_name(code)})
 	if WorldState.has_item(STONE_ITEM):
 		out.append({"id": "b:stone", "label": "Бросить камень (отвлечь)"})
+	# «Напасть» (раздел 15, «Бой затихает»): боец затихшего боя, которого Ной видит и достанет.
+	for uid: String in Combat.attack_targets():
+		out.append({"id": "b:attack:" + uid, "label": "Напасть: " + Combat.quiet_name(uid), "rank": 0})
 	out.append_array(Catches.builtin_actions(cell))
 	if not cache_choices().is_empty():
 		out.append({"id": CACHE_BUTTON, "label": "Тайник"})
@@ -463,6 +466,8 @@ func _builtin_do(what: String) -> void:
 			WorldState.give_item(arg)
 		"stab":
 			_stab_sleeper(arg)
+		"attack":
+			Combat.attack(arg)
 		"pay":
 			Catches.pay(arg)
 		"bribe":

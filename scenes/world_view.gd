@@ -521,8 +521,18 @@ func _build_objects() -> void:
 		_objects[id] = lbl
 
 
+## Наклон по ступени усталости: свежий, запыхался, выдохся (Ной — доля позы «осел», враги — наклон фигуры, рад).
+const TIRED_LEAN: Array[float] = [0.0, 0.5, 1.0]
+const TIRED_TILT: Array[float] = [0.0, 0.22, 0.45]
+## Сбитый с ног (лежит до своего хода) — фигура почти лёжа, пока нет анимации падения.
+const DOWN_TILT: float = 1.3
+
+
 func _update_units() -> void:
-	var units: Dictionary = {} if WorldState.combat.is_empty() else WorldState.combat["units"]
+	# Затихший бой рисуется в мире, как люди: враги на своих клетках (раздел 15, «Бой затихает»).
+	var quiet: bool = WorldState.combat.is_empty() and not WorldState.quiet_combat.is_empty()
+	var units: Dictionary = WorldState.combat["units"] if not WorldState.combat.is_empty() \
+			else (WorldState.quiet_combat["units"] if quiet else {})
 	for uid: Variant in _units.keys():
 		if not units.has(uid):
 			(_units[uid]["node"] as Node3D).queue_free()
@@ -552,7 +562,7 @@ func _update_units() -> void:
 			label.modulate = Color(1.0, 0.75, 0.7)
 			label.position = Vector3(0, 2.0, 0)
 			root.add_child(label)
-			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55)}
+			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body}
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
@@ -562,11 +572,20 @@ func _update_units() -> void:
 		node.position = cell_center(at)
 		var f: Vector2i = WorldState.DIRS[dir]
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
-		if is_playing():
-			node.visible = Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+		if is_playing() or quiet:
+			node.visible = str(u["out"]) == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
 		else:
 			node.visible = str(u["out"]) == "" and Combat.noah_sees(str(uid))
-		(_units[uid]["label"] as Label3D).text = "%s · раны %d/%d" % [u["name"], int(u["wounds"]), int(u["wounds_max"])]
+		# Усталость — наклоном фигуры; сбитый с ног — почти лёжа. Чисел нет; слово — при наведении.
+		var t: int = maxi(0, Combat.tier(str(uid)))
+		var tilt: float = DOWN_TILT if int(u["down"]) > 0 and not quiet else TIRED_TILT[t]
+		var body: MeshInstance3D = _units[uid]["body"]
+		body.rotation = Vector3(-tilt, 0.0, 0.0)
+		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
+		var text: String = "%s · раны %d/%d" % [u["name"], int(u["wounds"]), int(u["wounds_max"])]
+		if at == hover_cell and Combat.tier_word(str(uid)) != "":
+			text += "\n" + Combat.tier_word(str(uid))
+		(_units[uid]["label"] as Label3D).text = text
 		_style_intent(_units[uid]["intent"], str(uid), at == hover_cell)
 
 
@@ -1063,6 +1082,8 @@ func _animate_noah(delta: float) -> void:
 		_slump_left = maxf(0.0, _slump_left - delta)
 		var awake: bool = WorldState.noah_sleep == ""
 		_slump.target = 1.0 if awake and (WorldState.noah_frozen() or _slump_left > 0.0) else 0.0
+		# Усталость в бою — та же поза наклоном костей: запыхался — вполовину, выдохся — целиком.
+		_slump.target = maxf(_slump.target, TIRED_LEAN[maxi(0, Combat.tier(Combat.NOAH))])
 	if delta > 0.0:
 		var speed: float = 0.0 if moved > TELEPORT_M else moved / delta
 		_noah_speed = lerpf(_noah_speed, speed, minf(1.0, delta * SPEED_SMOOTH))
@@ -1240,6 +1261,8 @@ func _update_people() -> void:
 		var debt: String = Catches.debt_mark(str(code))
 		if debt != "" and (Hud.debug or hovered):
 			marks.append(debt)
+		if hovered and Combat.tier_word(str(code)) != "":
+			marks.append(Combat.tier_word(str(code)))  # усталость в бою — словом при наведении
 		var label: Label3D = p["label"]
 		if Hud.debug:
 			var activity: String = str(_activity_labels.get(str(npc["activity"]), npc["activity"]))

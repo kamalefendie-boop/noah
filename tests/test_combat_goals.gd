@@ -8,6 +8,7 @@ const FIGHT: String = "test_goals"
 
 func before_each() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.items["knives"] = 4

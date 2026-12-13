@@ -541,9 +541,9 @@ func _refresh_inventory() -> void:
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
 	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
-	# Голод и сон — два значка рядом с ранами.
+	# Усталость в бою, голод и сон — значки рядом с ранами (чисел нет).
 	var body: Array[String] = []
-	for icon: String in [Body.hunger_icon(), Body.sleep_icon()]:
+	for icon: String in [Combat.noah_tired_icon(), Body.hunger_icon(), Body.sleep_icon()]:
 		if icon != "":
 			body.append(icon)
 	inventory.text = "Руки: %s  ·  Карманы: %s  ·  Ножи: %d  ·  Раны: %s%s%s%s" % [

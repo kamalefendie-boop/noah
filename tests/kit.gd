@@ -28,6 +28,7 @@ static func reset(head_seed: int = 12345, demo: bool = false) -> void:
 	Replay.reset()
 	Senses.instant_notice = false
 	Rules.cause_link = ""
+	Combat.no_quiet = false
 	Rng.reset()
 	World.reset()
 	Recorder.reset()

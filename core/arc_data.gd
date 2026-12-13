@@ -326,7 +326,7 @@ static func npcs() -> Dictionary:
 const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
 		"wounds_max", "reach", "traits", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
 		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
-		"idler_line", "light", "tolerance"]
+		"idler_line", "light", "tolerance", "stamina"]
 ## Поля, которые переименованы: старое -> новое.
 const NPC_RENAMED: Dictionary = {"strength": "power"}
 
@@ -471,6 +471,11 @@ static func catches_data() -> Dictionary:
 ## Виды бойцов (не люди): код -> {name, traits}. Повадки вида — черты, код существ не знает.
 static func kinds() -> Dictionary:
 	return _clean("kinds.json") if FileAccess.file_exists(dir() + "kinds.json") else {}
+
+
+## Усталость в бою (fatigue.json, раздел 15): прибавка по выносливости, пороги ступеней.
+static func fatigue_data() -> Dictionary:
+	return _clean("fatigue.json") if FileAccess.file_exists(dir() + "fatigue.json") else {}
 
 
 ## Скрытность: свет, шум, внимание (senses.json).

@@ -9,6 +9,7 @@ const LOG_DIR: String = "user://test_logs_12_11/"
 
 func before_each() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 
 
 func after_each() -> void:

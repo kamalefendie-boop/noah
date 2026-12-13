@@ -6,6 +6,7 @@ extends GutTest
 
 func before_each() -> void:
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	WorldState.step = Clock.time_to_step(2, 13, 0)
 	WorldState.items["hands"] = ""
 	WorldState.errand = {}
@@ -82,6 +83,7 @@ func test_dose_scale_little_right_much_too_much() -> void:
 	assert_eq(int(WorldState.npc_state("yon", "awake")), 1, "мало — не подействовало")
 	assert_false(WorldState.has_item("sleep_herbs"), "трава ушла")
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	before_each()
 	Head.skills["cooking"] = 1
 	_spike("yon", 30)
@@ -90,12 +92,14 @@ func test_dose_scale_little_right_much_too_much() -> void:
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 10)
 	assert_eq(int(WorldState.npc_state("yon", "awake")), 0, "шум и распорядок не будят")
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	before_each()
 	Head.skills["cooking"] = 1
 	_spike("yon", 50)
 	assert_eq(str(WorldState.npc_state("yon", "mood")), "angry", "много — рвёт, злой")
 	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1, "понял, что питьё испорчено, — поймал")
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	before_each()
 	Head.skills["cooking"] = 1
 	_spike("yon", 80)
@@ -396,6 +400,7 @@ func test_two_knives_per_action() -> void:
 	assert_false(Combat.can_throw("g_cutter"), "без «Метания» 3 — одно действие")
 	WorldState.combat = {}
 	TestKit.reset()
+	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_x = 6
 	WorldState.noah_y = 36

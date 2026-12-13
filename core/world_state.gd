@@ -90,6 +90,9 @@ var noah_sleep_acc: int = 0
 var noah_heals: Array = []
 ## Идущий бой (пусто — боя нет).
 var combat: Dictionary = {}
+## Затихший бой (раздел 15, «Бой затихает»): враги никого со стороны Ноя не заметили — бой ждёт в
+## мире, пока кто-то из них не увидит Ноя или своих, или пока Ной не нападёт первым. Пусто — нет.
+var quiet_combat: Dictionary = {}
 ## Открытый разговор {id, node, back, fact, option} (пусто — разговора нет).
 var dialogue: Dictionary = {}
 ## Ноя поймал тот, кто берёт вино: {by, what}. Пока не ответил — время стоит (Catches).
@@ -136,7 +139,7 @@ func snapshot() -> Dictionary:
 	var learned_out: Array = []
 	for f: String in learned:
 		learned_out.append(f)
-	return {
+	var out: Dictionary = {
 		"v": SCHEMA_VERSION,
 		"step": step,
 		"noah": [noah_x, noah_y],
@@ -195,6 +198,9 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
+	if not quiet_combat.is_empty():
+		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
+	return out
 
 
 ## Восстановить мир из снимка. Недостающие поля получают значения по умолчанию
@@ -285,6 +291,7 @@ func restore(s: Dictionary) -> void:
 	for h: Variant in s.get("noah_heals", []):
 		noah_heals.append([int((h as Array)[0]), int((h as Array)[1])])
 	combat = Combat.normalize(s.get("combat", {}))
+	quiet_combat = Combat.normalize(s.get("quiet_combat", {}))
 	catch_offer = {}
 	var src_offer: Dictionary = s.get("catch_offer", {})
 	if src_offer.has("by"):
