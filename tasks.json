@@ -31,9 +31,9 @@
     "NO-022": {
       "title": "Тихие мысли и вещи Ноя",
       "issue": 22,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T21:52:13+00:00",
+      "state": "review",
+      "note": "e67215b, полный GUT 757/757, запуск и кадры 1152 × 648 проверены. Общие файлы свободны. Идёт GitHub Actions.",
+      "updated": "2026-12-13T22:14:59+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/thoughts.gd",
@@ -43,7 +43,8 @@
         "scenes/quiet_thoughts.gd.uid",
         "scenes/inventory_line.gd",
         "scenes/inventory_line.gd.uid"
-      ]
+      ],
+      "pr": 46
     },
     "NO-023": {
       "title": "Подсказки и цели поручений",
