@@ -297,7 +297,15 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "core/world_state.gd",
+        "scenes/quiet_thoughts.gd",
+        "tests/test_thoughts.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-13T23:22:25+00:00"
     }
   }
 }
