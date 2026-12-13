@@ -226,7 +226,16 @@
       "issue": 37,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/noah_locator.gd",
+        "scenes/noah_locator.gd.uid",
+        "tests/test_noah_locator.gd",
+        "tests/test_noah_locator.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T21:29:23+00:00"
     }
   }
 }
