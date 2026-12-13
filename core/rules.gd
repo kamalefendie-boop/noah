@@ -994,7 +994,7 @@ static func apply_one(e: Dictionary) -> void:
 			WorldState.confiscate(str(e["item"]), str(e["zone"]))
 		"wake":
 			if WorldState.noah_sleep == "bed":
-				Body.wake()
+				Body.wake("wake")
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
 		"arc_end":

@@ -107,6 +107,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return  # сон под чёрным экраном
 	if held:
 		# Показ смерти: мир уже восстановлен, а здесь — последний миг старого. Ничего не читаем из мира,
 		# только конус зрения сужается (анимация смерти идёт в своём AnimationPlayer).
@@ -1015,21 +1017,48 @@ class NoahSlump extends SkeletonModifier3D:
 	const FALL: float = 1.2
 	var target: float = 0.0
 	var weight: float = 0.0
+	var crouch: float = 0.0
 	var _ids: Dictionary = {}
 
 	func _process_modification_with_delta(delta: float) -> void:
 		weight = move_toward(weight, target, delta * (RISE if target > weight else FALL))
 		var sk: Skeleton3D = get_skeleton()
-		if sk == null or weight <= 0.0:
+		if sk == null or maxf(weight, crouch) <= 0.0:
 			return
+		if crouch > 0.0:
+			_bend_legs(sk)
 		for b: StringName in BONES:
 			if not _ids.has(b):
 				_ids[b] = sk.find_bone(b)
 			var i: int = int(_ids[b])
 			if i < 0:
 				continue
-			var q: Quaternion = sk.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, float(BONES[b]) * weight)
+			var q: Quaternion = sk.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, float(BONES[b]) * maxf(weight, crouch))
 			sk.set_bone_pose_rotation(i, q)
+
+	## Колени вперёд, стопы остаются на земле. Высоту таза берём по длине ног скелета.
+	func _bend_legs(sk: Skeleton3D) -> void:
+		var hips: int = sk.find_bone("Hips")
+		if hips < 0:
+			return
+		var angle: float = 1.05 * crouch
+		var height: float = 0.0
+		for side: String in ["Left", "Right"]:
+			var thigh: int = sk.find_bone(side + "UpperLeg")
+			var shin: int = sk.find_bone(side + "LowerLeg")
+			var foot: int = sk.find_bone(side + "Foot")
+			if mini(thigh, mini(shin, foot)) < 0:
+				continue
+			height = sk.get_bone_global_rest(thigh).origin.y - sk.get_bone_global_rest(foot).origin.y
+			for i: int in [thigh, shin, foot]:
+				var turn: float = angle * 2.0 if i == shin else -angle
+				sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, turn))
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) - Vector3.UP * height * (1.0 - cos(angle)))
+
+
+func sleep_pose(crouch: float) -> void:
+	if _slump != null:
+		_slump.crouch = crouch if WorldState.path.is_empty() and not _noah_dying else 0.0
 
 
 ## После флешбека: Ной застыл — поза осевшего, пока идёт застывание (и не короче SLUMP_MIN_SECONDS).

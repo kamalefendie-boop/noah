@@ -71,9 +71,13 @@ static func lie_down() -> void:
 
 ## Проснулся. Проспал на подстилке без перерыва body.heal_sleep_hours (сытым —
 ## body.heal_sleep_hours_fed) — все раны зажили (решено автором 10 декабря 2026).
-static func wake() -> void:
+static func wake(reason: String = "command") -> void:
 	if WorldState.noah_sleep == "":
 		return
+	var mode: String = WorldState.noah_sleep
+	if not WorldState.combat.is_empty():
+		reason = "combat"
+	SessionLog.sleep_ended(reason)
 	if WorldState.noah_sleep == "bed":
 		var need: int = int(_data().get("heal_sleep_hours_fed" if WorldState.noah_sleep_fed else "heal_sleep_hours", 8))
 		if WorldState.step - WorldState.noah_sleep_from >= need * Clock.STEPS_PER_HOUR:
@@ -82,6 +86,8 @@ static func wake() -> void:
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
+	if not SnapshotBuilder.building and not Development.simulating:
+		World.noah_woke.emit(mode, reason)
 
 
 ## Сколько полуран ещё не перевязано (для условия wounded и кнопок лечения).
@@ -105,9 +111,9 @@ static func on_step(s: int) -> void:
 		WorldState.noah_sleep_acc -= gain * 4
 		WorldState.noah_woke_at = mini(s + 1, WorldState.noah_woke_at + 1 + gain)
 		if WorldState.noah_sleep == "bed" and WorldState.noah_woke_at > s:
-			wake()
+			wake("rested")
 		elif WorldState.noah_sleep == "collapse" and tiredness() == AWAKE:
-			wake()
+			wake("rested")
 		return
 	if not WorldState.path.is_empty() or WorldState.busy_action != "" or not WorldState.combat.is_empty() \
 			or not WorldState.dialogue.is_empty():
@@ -116,6 +122,7 @@ static func on_step(s: int) -> void:
 	var idle: int = int(_data().get("collapse_idle_minutes", 10)) * Clock.STEPS_PER_MINUTE
 	if tiredness() == COLLAPSING and s - WorldState.noah_still_since >= idle:
 		WorldState.noah_sleep = "collapse"
+		SessionLog.collapse_started(s)
 		WorldState.follow = ""
 		Errands.stop_auto("collapse")
 

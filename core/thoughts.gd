@@ -14,6 +14,7 @@ static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
 static var _how: Dictionary = {}
+static var _collapse_wake: String = ""
 static var _queue: Array[Dictionary] = []
 static var _seq: int = 0
 static var _left: float = 0.0
@@ -39,12 +40,15 @@ static func _ensure_loaded() -> void:
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
 	_how = d.get("how", {})
+	_collapse_wake = str(d.get("collapse_wake", ""))
 
 
 ## Ошибки таблицы: группа вида не из order, нет мысли для границы места или обрыва слежки.
 static func check_data() -> Array[String]:
 	_ensure_loaded()
 	var errors: Array[String] = []
+	if _collapse_wake.is_empty() or _kinds.get("collapse_wake") != "state":
+		errors.append("thoughts.json: нет мысли состояния при пробуждении на земле")
 	for k: Variant in _kinds:
 		if not _order.has(str(_kinds[k])):
 			errors.append("thoughts.json: у вида «%s» группа «%s» не из order" % [k, _kinds[k]])
@@ -58,6 +62,11 @@ static func check_data() -> Array[String]:
 		if how_text(kind) == "":
 			errors.append("thoughts.json: нет how.%s" % kind)
 	return errors
+
+
+static func collapse_wake_text() -> String:
+	_ensure_loaded()
+	return _collapse_wake
 
 
 ## Мысль о последствиях ответа в узле «Откуда знаешь?».

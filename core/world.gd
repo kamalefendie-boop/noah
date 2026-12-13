@@ -5,6 +5,8 @@ extends Node
 ## Сигнал ticked — только для интерфейса, логика на него не подписывается.
 
 signal ticked
+## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
+signal noah_woke(mode: String, reason: String)
 ## Мысль Ноя строкой (только для интерфейса): «Теперь я должен вина…» и подобное.
 ## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds.
 signal noah_thought(kind: String, text: String)
