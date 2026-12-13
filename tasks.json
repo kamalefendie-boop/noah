@@ -214,9 +214,17 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Сужаю бронь после коммита 4ee613b, общие настройки и страница паузы свободны.",
-      "updated": "2026-12-13T22:59:48+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:59:59+00:00",
+      "owner": "codex-c8e1fe954b4ecdfb",
+      "areas": [
+        "scenes/figure_labels.gd",
+        "scenes/figure_labels.gd.uid",
+        "tests/test_figure_labels.gd",
+        "tests/test_figure_labels.gd.uid",
+        "tests/test_scene.gd"
+      ]
     },
     "NO-048": {
       "title": "Параллельные PR и очередь слияний",
