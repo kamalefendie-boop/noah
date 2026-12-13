@@ -31,8 +31,19 @@
     "NO-022": {
       "title": "Тихие мысли и вещи Ноя",
       "issue": 22,
-      "state": "free",
-      "note": "Пункт 5 плана"
+      "state": "active",
+      "note": "",
+      "owner": "codex-f43df29cce146861",
+      "areas": [
+        "core/thoughts.gd",
+        "data/thoughts.json",
+        "tests/test_thoughts.gd",
+        "scenes/quiet_thoughts.gd",
+        "scenes/quiet_thoughts.gd.uid",
+        "scenes/inventory_line.gd",
+        "scenes/inventory_line.gd.uid"
+      ],
+      "updated": "2026-12-13T20:45:55+00:00"
     },
     "NO-023": {
       "title": "Подсказки и цели поручений",
