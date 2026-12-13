@@ -107,12 +107,12 @@ static func _arc_index(id: String) -> int:
 static var overlay: Dictionary = {}
 
 
-## Разобранный JSON из папки арки. Кэшируется; наружу отдаётся копия.
+## Разобранный JSON из папки арки или по полному пути к общим данным. Наружу отдаётся копия.
 static func load_json(rel_path: String) -> Variant:
 	if overlay.has(rel_path):
 		_cache[rel_path] = overlay[rel_path]
 	if not _cache.has(rel_path):
-		var path: String = dir() + rel_path
+		var path: String = rel_path if rel_path.begins_with("res://data/") else dir() + rel_path
 		var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
 		if text.is_empty():
 			if OPTIONAL.has(rel_path):
@@ -244,6 +244,14 @@ static func set_points() -> Dictionary:
 static func n_rule() -> int:
 	var d: Dictionary = load_json("return_points.json")
 	return int(d.get("n_rule", 3))
+
+
+## Окно повтора от точки возврата. Арка без своей настройки берёт общее значение.
+static func replay_window_minutes() -> int:
+	var d: Dictionary = _clean("return_points.json")
+	if not d.has("replay_window_minutes"):
+		d = _clean("res://data/return_points.json")
+	return int(d["replay_window_minutes"])
 
 
 ## Вес каждого следующего по удалённости от смерти кандидата — доля от веса предыдущего

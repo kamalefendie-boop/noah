@@ -1,0 +1,4 @@
+{
+	"_note": "Общее окно повтора в игровых минутах. В return_points.json арки можно задать своё.",
+	"replay_window_minutes": 20
+}

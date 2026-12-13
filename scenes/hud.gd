@@ -42,6 +42,8 @@ var minigame_precise: ColorRect
 var minigame_marker: ColorRect
 var skill_panel: PanelContainer
 var skill_box: VBoxContainer
+## Смерть и точка возврата словами Ноя. Лагерь заполняет строку и при загрузке раздачи.
+var return_line: String = ""
 ## Карты на столе: сколько уже перевёрнуто (переворачиваются по одной, только интерфейс).
 var _cards_shown: int = 0
 var _deal_for: String = ""
@@ -99,6 +101,7 @@ func _ready() -> void:
 	buttons_box.offset_right = 360
 	buttons_box.offset_top = -96
 	buttons_box.offset_bottom = -56
+	buttons_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	buttons_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons_box.add_theme_constant_override("separation", 10)
 	add_child(buttons_box)
@@ -110,7 +113,8 @@ func _ready() -> void:
 	inventory.anchor_bottom = 1.0
 	inventory.offset_left = -360
 	inventory.offset_right = 360
-	inventory.offset_top = -40
+	inventory.offset_top = -48
+	inventory.offset_bottom = -25  # под вещами остаётся строка для R
 	inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(inventory)
 	_precise_btn = Button.new()
@@ -131,11 +135,10 @@ func _ready() -> void:
 	add_child(_precise_btn)
 
 	combat_bar = _label(18)
-	combat_bar.anchor_left = 0.5
-	combat_bar.anchor_right = 0.5
-	combat_bar.offset_left = -360
-	combat_bar.offset_right = 360
-	combat_bar.offset_top = 8
+	combat_bar.anchor_left = 0.05
+	combat_bar.anchor_right = 0.95
+	combat_bar.offset_top = 44  # ниже поручения
+	combat_bar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	combat_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	combat_bar.add_theme_color_override("font_color", Color(1.0, 0.7, 0.6))
 	add_child(combat_bar)
@@ -209,7 +212,9 @@ func _ready() -> void:
 	minigame_bar.add_child(minigame_marker)
 	minigame.visible = false
 
-	skill_panel = _panel(Vector2(0.2, 0.12), Vector2(0.8, 0.86))
+	skill_panel = _panel(Vector2(0.15, 0.03), Vector2(0.85, 0.92))
+	skill_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	skill_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	skill_box = VBoxContainer.new()
 	skill_panel.add_child(skill_box)
 	skill_panel.visible = false
@@ -707,14 +712,18 @@ func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick
 			for r: int in range(mini(rank, ranks.size())):
 				box.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), text_w))
 	if pick >= 0 and not blot:
+		box.add_spacer(false)
 		var take: Button = Button.new()
 		take.text = "Взять вслепую" if flipped_hidden else "Взять"
-		take.pressed.connect(func() -> void: _take_card(pick))
+		take.pressed.connect(func() -> void: take_card(pick))
 		box.add_child(take)
 	return box
 
 
-func _take_card(i: int) -> void:
+## Цифра и кнопка выбирают только уже открывшуюся для выбора карту.
+func take_card(i: int) -> void:
+	if not skill_panel.visible or i >= _cards_shown:
+		return
 	var sid: String = Development.choose_card(i)
 	if sid == "":
 		return
@@ -988,7 +997,6 @@ func _refresh_dialogue() -> void:
 		_refresh_catch_offer()
 		return
 	dialogue.visible = Dialogues.is_open()
-	inventory.visible = not dialogue.visible
 	if not dialogue.visible:
 		return
 	var d: Dictionary = WorldState.dialogue
@@ -1104,7 +1112,7 @@ func _refresh_combat() -> void:
 		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
 				"слабо" if Combat.grip() == "weak" else "крепко")
 	elif Combat.is_noah_turn():
-		phase = "твой ход: клетка — шаг, враг — удар или бросок (%s — точный); пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
+		phase = "Твой ход. Клетка — шаг · враг — удар или бросок (%s — точный) · F — поворот телом · пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
 	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [
 		int(c["turn"]), Combat.noah_cells_left(), "потрачено" if bool(c["acted"]) else "есть",
 		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
@@ -1115,12 +1123,16 @@ func _refresh_combat() -> void:
 ## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
 func throw_at(uid: String, part: String) -> void:
 	var item: String = throw_item
-	precise = false  # объявлен на этот бросок
 	if item != "knife":
+		precise = false
 		command.emit("cthrow:%s,body,auto,%s" % [uid, item])
 		return
 	var zone: float = Combat.throw_zone(uid, part)
-	if zone < 0.0 or (zone > 0.0 and Combat.sure_hit()):
+	if zone == 0.0:
+		notice.emit("Нож не возьмёт")
+		return
+	precise = false  # объявлен на этот бросок
+	if zone < 0.0 or Combat.sure_hit():
 		command.emit("cthrow:%s,%s,auto" % [uid, part])
 		return
 	_mg_grab = false
@@ -1236,6 +1248,7 @@ func _refresh_skills() -> void:
 	var show: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
 			and not arc_end_panel.visible
 	skill_panel.visible = show
+	inventory.visible = not dialogue.visible and not show
 	if not show:
 		_deal_key = ""
 		_deal_for = ""
@@ -1251,9 +1264,12 @@ func _refresh_skills() -> void:
 	_deal_key = key
 	for c: Node in skill_box.get_children():
 		c.queue_free()
-	skill_box.add_child(_serif("Новая смерть. Возьми карту.", 22, Color(0.92, 0.78, 0.5)))
+	if return_line != "":
+		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
+	skill_box.add_child(_serif("Возьми карту (1–3). Две — от того, как я умер.", 21, Color(0.92, 0.78, 0.5)))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 14)
 	skill_box.add_child(row)
 	for i: int in range(Head.skill_deal.size()):
@@ -1411,7 +1427,7 @@ func show_arc_end(record: Dictionary) -> void:
 ## Момент возврата после смерти: экран заливает чернилом и оно тает (только интерфейс).
 ## Не клякса — клякса только у порченой записи (ревью избыточности B8). Это запасная подача:
 ## когда есть стоп-кадры, вместо неё — флешбек (DeathShow, раздел 5, «Подача смерти и возврата»).
-func splash_death(_n: int = 0) -> void:
+func splash_death(_n: int = 0) -> Tween:
 	var r: ColorRect = ColorRect.new()
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.color = Color(0.02, 0.02, 0.03, 0.0)
@@ -1422,6 +1438,7 @@ func splash_death(_n: int = 0) -> void:
 	tw.tween_interval(0.35)
 	tw.tween_property(r, "color:a", 0.0, 0.8)
 	tw.tween_callback(r.queue_free)
+	return tw
 
 
 func hide_arc_end() -> void:

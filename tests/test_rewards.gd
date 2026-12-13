@@ -25,7 +25,7 @@ func test_relief_is_whole_and_the_stage_stays() -> void:
 	assert_eq(str(Development.stage()["id"]), "nightmares", "кошмары уже не уйдут")
 	Head.stress = 0
 	Development.closeness("hilda")
-	assert_true(Head.relieved.has("closeness:hilda"), "снимать нечего — отметка всё равно потрачена")
+	assert_false(Head.relieved.has("closeness:hilda"), "снимать нечего — отметка осталась")
 
 
 func test_highest_stage_is_remembered_after_death_and_in_the_save() -> void:
@@ -47,13 +47,18 @@ func test_thought_on_the_closeness_button() -> void:
 	Head.stress = 10
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["need"]))
 	Head.stress = 0
-	assert_eq(Actions.thought("sit_with_shchuka"), str(t["need"]), "одна мысль, сколько бы ни сняло")
+	assert_eq(Actions.thought("sit_with_shchuka"), "Сейчас и так ничего")
+	watch_signals(Development)
+	Development.closeness("shchuka")
+	assert_signal_not_emitted(Development, "relieved_now", "нет ложной мысли об облегчении")
+	assert_false(Head.relieved.has("closeness:shchuka"))
+	Head.stress = 3
 	Head.scars.append("numb")
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["numb"]), "«Онемевший» — уже не так греет")
 	Head.scars.erase("numb")
-	watch_signals(Development)
 	Development.closeness("shchuka")
 	assert_signal_emitted(Development, "relieved_now", "после — реакция Ноя")
+	assert_eq(Head.stress, 3 - int(Development.relief["closeness"]), "отметкой можно воспользоваться позже")
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["spent"]), "с этим человеком уже было")
 
 
@@ -67,6 +72,9 @@ func test_big_revenge_always_shows_its_price() -> void:
 func test_spite_needs_a_petty_grudge() -> void:
 	assert_eq(Actions.thought("spite_yon_porridge"), "")
 	Development.add_grudge("yon", "petty")
+	assert_eq(Actions.thought("spite_yon_porridge"), "Сейчас и так ничего")
+	Development.spite("yon")
+	assert_false(Head.relieved.has("spite:yon"))
 	Head.stress = 3
 	assert_eq(Actions.thought("spite_yon_porridge"), str(_thoughts()["need"]))
 

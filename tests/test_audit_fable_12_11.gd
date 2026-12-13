@@ -78,20 +78,35 @@ func test_m1_follow_without_moving_keeps_cover() -> void:
 	assert_true(WorldState.hidden, "стоит в укрытии — остаётся спрятанным")
 
 
-# --- М2: «Повторить путь» — только первую игровую минуту после возврата ----------------
+# --- М2, U1: «Повторить путь» — окно из данных, от шага возврата ----------------------
 
-func test_m2_replay_only_within_a_game_minute_of_the_point() -> void:
+func test_m2_replay_only_within_the_window_from_the_point() -> void:
 	_record_life()
 	var p0: int = Replay._point_step()
 	assert_eq(p0, int(ArcData.point("rp1")["step"]))
 	assert_eq(WorldState.step, p0, "жизнь начинается на шаге точки")
 	assert_true(Replay.can_start())
-	TestKit.steps(Clock.STEPS_PER_MINUTE)  # простой: ничего не нажимал
-	assert_eq(WorldState.step, p0 + Clock.STEPS_PER_MINUTE)
-	assert_true(Replay.can_start(), "ровно минута — ещё можно")
+	assert_eq(ArcData.replay_window_minutes(), 20)
+	World.submit("look:2")
+	TestKit.steps(20 * Clock.STEPS_PER_MINUTE)
+	assert_eq(WorldState.step, p0 + 20 * Clock.STEPS_PER_MINUTE)
+	assert_true(Replay.can_start(), "ровно двадцать минут и только взгляд — ещё можно")
 	TestKit.steps(1)
-	assert_false(Replay.can_start(), "простоял дольше минуты — повторять поздно")
+	assert_false(Replay.can_start(), "простоял на шаг дольше — повторять поздно")
 	assert_false(Replay.start(0))
+
+
+func test_replay_window_can_be_overridden_by_the_arc() -> void:
+	_record_life()
+	var data: Dictionary = ArcData.load_json("return_points.json")
+	data.erase("replay_window_minutes")
+	ArcData.overlay["return_points.json"] = data
+	assert_eq(ArcData.replay_window_minutes(), 20, "без своего окна берём общее")
+	data["replay_window_minutes"] = 1
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	assert_true(Replay.can_start())
+	TestKit.steps(1)
+	assert_false(Replay.can_start())
 
 
 func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
@@ -105,10 +120,10 @@ func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 	var hint: Label = scene.get("_replay_hint")
 	scene._update_player_view()
 	assert_true(hint.visible, "сразу после возврата — подсказка R")
-	WorldState.step = p0 + Clock.STEPS_PER_MINUTE + 1
+	WorldState.step = p0 + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE + 1
 	scene._update_player_view()
 	assert_false(Replay.can_start())
-	assert_false(hint.visible, "минута прошла — подсказки нет")
+	assert_false(hint.visible, "окно закрылось — подсказки нет")
 
 
 # --- М3: срыв не тратит новизну причины ------------------------------------------------

@@ -62,6 +62,28 @@ func _do(cmd: String) -> void:
 
 # --- бросок -------------------------------------------------------------------
 
+func test_zero_zone_refuses_knife_without_spending_an_action_or_opening_the_strip() -> void:
+	var c: Dictionary = _fight([_goblin("g", [12, 18], 4, {"armor": "plate"})], Vector2i(9, 18), 0)
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	watch_signals(hud)
+	hud._refresh_combat()
+	assert_string_contains(hud.combat_bar.text, "F — поворот телом")
+	assert_true(Combat.can_target_throw("g"))
+	assert_false(Combat.can_throw("g"))
+	for mode: String in ["body", "precise"]:
+		assert_eq(Combat.throw_zone("g", mode), 0.0)
+		hud.throw_at("g", mode)
+		assert_false(hud.minigame.visible)
+		_do("cthrow:g,%s,hit" % mode)
+		assert_false(bool(c["acted"]))
+		assert_eq(int(WorldState.items["knives"]), 4)
+	assert_signal_not_emitted(hud, "command")
+	assert_signal_emitted_with_parameters(hud, "notice", ["Нож не возьмёт"])
+	WorldState.give_item("stone")
+	assert_true(Combat.can_throw("g", "stone"), "на другие вещи броня не влияет")
+
+
 func test_precise_throw_narrows_the_zone_and_can_miss_even_the_unarmored() -> void:
 	_fight([_goblin("g", [12, 18], 4), _goblin("far", [12, 22], 0)], Vector2i(9, 18), 0)
 	assert_lt(Combat.throw_zone("g"), 0.0, "обычный бросок по бездоспешному — без мини-игры")

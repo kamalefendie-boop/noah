@@ -210,14 +210,16 @@ func on_death(cause: String, gave_point: bool) -> void:
 
 ## Облегчение (раздел 5): важный факт, спасение, близость, пакость, большая месть — каждое один раз
 ## за арку (key — «fact:код», «event:код», «closeness:кто»…). Снимает целиком (не ниже нуля); стадия
-## при этом не откатывается — она высшая достигнутая (ревью избыточности B6; «пола» стадии и правила
-## «ноль не тратит отметку» больше нет). Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
+## при этом не откатывается — она высшая достигнутая. Если стресс не уменьшился, отметка остаётся
+## свободной и мысли об облегчении нет. Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
 ## срыва голову не трогают.
 func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	# В шаге смерти (после отметки die) облегчения нет: мир откатится (аудит 11.12, К5).
 	if not _counts() or Head.relieved.has(key):
 		return 0
 	var got: int = mini(Head.stress, int(relief.get(kind, 0)) / maxi(1, divisor))
+	if got <= 0:
+		return 0
 	Head.relieved.append(key)
 	Head.stress -= got
 	Head.dirty = true
@@ -243,6 +245,7 @@ func relief_index(kind: String) -> int:
 ## Нет облегчения — "".
 func relief_thought(kind: String, who: String) -> String:
 	var t: Dictionary = ArcData.stress_data().get("relief_thoughts", {})
+	var calm: String = "Сейчас и так ничего"
 	match kind:
 		"revenge":
 			return str(t.get("revenge", "")) if has_grudge(who, "mortal") else ""
@@ -252,11 +255,15 @@ func relief_thought(kind: String, who: String) -> String:
 				return str((ArcData.stress_data().get("cruel", {}) as Dictionary).get("closeness_thought", ""))
 			if Head.avenged or has_scar("cold_hands") or Head.relieved.has("closeness:" + who):
 				return str(t.get("spent", ""))
+			if Head.stress == 0:
+				return calm
 			return str(t.get("numb" if has_scar("numb") else "need", ""))
 		"spite":
 			if not has_grudge(who, "petty"):
 				return ""
-			return str(t.get("spent" if Head.relieved.has("spite:" + who) else "need", ""))
+			if Head.relieved.has("spite:" + who):
+				return str(t.get("spent", ""))
+			return calm if Head.stress == 0 else str(t.get("need", ""))
 	return ""
 
 
