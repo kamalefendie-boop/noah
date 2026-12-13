@@ -238,19 +238,9 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T22:01:29+00:00",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/world_view.gd",
-        "tests/test_scene.gd",
-        "scenes/figure_labels.gd",
-        "scenes/figure_labels.gd.uid",
-        "tests/test_figure_labels.gd",
-        "tests/test_figure_labels.gd.uid",
-        "scenes/camp.gd"
-      ]
+      "state": "free",
+      "note": "Правки camp.gd и world_view.gd завершены в ветке #38, сужаю бронь для #23.",
+      "updated": "2026-12-13T22:12:34+00:00"
     }
   }
 }
