@@ -409,7 +409,7 @@ func _frames() -> Array:
 	return paths
 
 
-## U2 (строка «где и когда я» — отдельная задача): нынешняя строка о смерти — после флешбека.
+## U2: строка о смерти и возврате — словами Ноя и только после флешбека, не под ним.
 func test_death_line_comes_after_the_flashback_not_under_it() -> void:
 	var camp: Node3D = _camp()
 	var show: DeathShow = camp.get("_show")
@@ -426,12 +426,19 @@ func test_death_line_comes_after_the_flashback_not_under_it() -> void:
 	assert_true(show.holding(), "идёт показ смерти")
 	show.advance(DeathShow.dying_seconds(true) + 0.1)
 	assert_eq(show.phase, DeathShow.Phase.FLASHBACK, "после показа — флешбек")
-	var toast: Label = camp.get("_toast")
-	assert_false(toast.text.begins_with("Смерть"), "строки о смерти под флешбеком нет")
+	var words: String = ArcData.death_words("debug")
+	var hud: Hud = camp.get("_hud")
+	assert_true(hud.return_line.begins_with(words), "строка словами Ноя: %s" % hud.return_line)
+	camp.call("_process", 0.1)
+	var messages: Control = camp.get("_messages")
+	assert_false(messages.visible, "под флешбеком строк и мыслей нет")
 	for i: int in range(80):
 		show.advance(0.05)
 	assert_false(show.blocking(), "флешбек кончился")
-	assert_true(toast.text.begins_with("Смерть:"), "строка о смерти — после флешбека: %s" % toast.text)
+	camp.call("_process", 0.1)
+	var thought: Label = camp.get("_thought")
+	assert_true(messages.visible and thought.visible, "после флешбека — строка видна")
+	assert_true(thought.text.contains(words), "строка о смерти — после флешбека: %s" % thought.text)
 	_cleanup(TMP)
 
 
