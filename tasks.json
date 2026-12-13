@@ -66,9 +66,16 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "free",
-      "note": "Уточнение списка путей под отдельные тесты интерфейса",
-      "updated": "2026-12-13T20:46:13+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T20:46:21+00:00",
+      "owner": "codex-c8e1fe954b4ecdfb",
+      "areas": [
+        "scenes/exploration",
+        "scenes/pause_page.gd",
+        "tests/test_exploration.gd",
+        "tests/test_exploration.gd.uid"
+      ]
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
