@@ -207,6 +207,33 @@ func test_own_tent_is_caught_only_when_standing() -> void:
 	assert_eq(int(WorldState.npcs["shchuka"]["catches"]), 1, "стоит в его палатке — поймал")
 
 
+func test_loiter_limit_comes_from_data_and_resets_out_of_sight() -> void:
+	var spot: Vector2i = _noah_at("mercs_tent")
+	assert_true(_watcher("shchuka"))
+	WorldState.path.assign([spot + Vector2i.RIGHT])
+	var start: int = WorldState.step
+	assert_eq(int(Senses.notice["loiter_minutes"]), 5)
+	assert_false(Perception._eyed_long("shchuka", start))
+	assert_false(Perception._eyed_long("shchuka", start + 5 * Clock.STEPS_PER_MINUTE))
+	assert_true(Perception._eyed_long("shchuka", start + 5 * Clock.STEPS_PER_MINUTE + 1))
+	var guard: Dictionary = WorldState.npcs["shchuka"]
+	guard["dir"] = (int(guard["dir"]) + 4) % 8
+	assert_false(Perception._eyed_long("shchuka", start + 6 * Clock.STEPS_PER_MINUTE))
+	guard["dir"] = (int(guard["dir"]) + 4) % 8
+	var data: Dictionary = ArcData.load_json("senses.json")
+	data["notice"]["loiter_minutes"] = 2
+	ArcData.overlay["senses.json"] = data
+	var errors: Array[String] = []
+	Senses.load_arc(errors)
+	assert_eq(errors, [])
+	var again: int = start + 7 * Clock.STEPS_PER_MINUTE
+	Perception._watch_noah("shchuka", again)
+	Perception._watch_noah("shchuka", again + 2 * Clock.STEPS_PER_MINUTE)
+	assert_eq(int(guard["catches"]), 0)
+	Perception._watch_noah("shchuka", again + 2 * Clock.STEPS_PER_MINUTE + 1)
+	assert_eq(int(guard["catches"]), 1)
+
+
 func test_agnes_and_hilda_never_catch() -> void:
 	for code: String in ["agnes", "hilda"]:
 		_noah_at("captain_tent")

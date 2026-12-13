@@ -94,6 +94,185 @@ func test_view_range_by_light_and_edge_of_the_eye() -> void:
 
 # --- внимание -------------------------------------------------------------------
 
+func test_darkness_and_watchers_agree_behind_tent() -> void:
+	_noah(Vector2i(9, 9))
+	WorldState.noah_dir = 2
+	_guard(Vector2i(10, 9), Vector2i(10, 13))
+	var behind: Vector2i = Vector2i(10, 13)
+	assert_false(Perception.line_clear(WorldState.noah_cell(), behind))
+	assert_gt(StealthOverlay.dark_mask(ArcData.map_size()).get_pixelv(behind).a, 0.0)
+	assert_false(StealthOverlay.visible_cells(["patrol_1"]).has(behind))
+
+
+func test_night_mask_uses_light_of_target_at_same_distance() -> void:
+	_at(NIGHT)
+	WorldState.noah_woke_at = WorldState.step
+	_noah(Vector2i(32, 5))
+	WorldState.noah_dir = 2
+	var lit: Vector2i = Vector2i(34, 13)
+	var dark: Vector2i = Vector2i(29, 13)
+	assert_eq(Rules.dist(WorldState.noah_cell(), dark), Rules.dist(WorldState.noah_cell(), lit))
+	assert_true(Perception.line_clear(WorldState.noah_cell(), dark))
+	assert_eq(Senses.light_at(lit), Senses.BRIGHT)
+	assert_eq(Senses.light_at(dark), Senses.DARK)
+	var mask: Image = StealthOverlay.dark_mask(ArcData.map_size())
+	assert_eq(mask.get_pixelv(lit).a, 0.0)
+	assert_gt(mask.get_pixelv(dark).a, 0.0)
+	WorldState.objects["lantern_post"] = "out"
+	assert_gt(StealthOverlay.dark_mask(ArcData.map_size()).get_pixelv(lit).a, 0.0)
+
+
+func test_overlay_combines_gazes_and_filters_hover_without_writing_world() -> void:
+	_noah(Vector2i(17, 15))
+	WorldState.noah_dir = 0
+	WorldState.sneak = true
+	var first: Dictionary = _guard(Vector2i(20, 15), Vector2i(23, 15))
+	var second: Dictionary = WorldState.npcs["yon"]
+	second["out"] = ""
+	second["states"]["awake"] = 1
+	second["x"] = 20
+	second["y"] = 17
+	second["dir"] = 0
+	second["path"] = []
+	var overlap: Vector2i = Vector2i(22, 17)
+	var fp: String = WorldState.fingerprint()
+	var head: Dictionary = Head.to_dict()
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	assert_eq(StealthOverlay.visible_cells(["patrol_1"])[overlap], 1)
+	assert_eq(StealthOverlay.visible_cells(view._watchers())[overlap], 2)
+	view.hover_cell = WorldState.person_cell("patrol_1")
+	assert_eq(view._watchers(), ["patrol_1"])
+	view._stealth.update_sight(view._watchers())
+	assert_true(view._stealth._watch.visible)
+	assert_gt(view._stealth._lines.mesh.get_surface_count(), 0)
+	assert_eq(WorldState.fingerprint(), fp)
+	assert_eq_deep(Head.to_dict(), head)
+	WorldState.sneak = false
+	view._stealth.update_sight(view._watchers())
+	assert_false(view._stealth._watch.visible)
+	assert_false(view._stealth._lines.visible)
+	_at(NIGHT)
+	var key: String = Senses.view_light_key()
+	first["x"] = 21
+	assert_ne(Senses.view_light_key(), key)
+	view._stealth.update_sight([])
+	assert_true(view._stealth._night.visible)
+
+
+func test_attention_arc_is_the_same_on_screen_and_at_edge() -> void:
+	_noah(Vector2i(17, 15))
+	WorldState.noah_dir = 0
+	var guard: Dictionary = _guard(Vector2i(20, 15), WorldState.noah_cell())
+	guard["states"]["alert"] = 1
+	guard["notice"] = Senses.notice_full() / 2
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	var camera: Camera3D = Camera3D.new()
+	add_child_autofree(camera)
+	camera.position = Vector3(20, 8, 25)
+	camera.look_at(Vector3(20, 1, 15))
+	var inside: Rect2 = Rect2(-5000, -5000, 10000, 10000)
+	var outside: Rect2 = Rect2(-5000, -5000, 50, 50)
+	var on_screen: Array[Dictionary] = view.attention_marks(camera, inside)
+	var at_edge: Array[Dictionary] = view.attention_marks(camera, outside)
+	assert_eq(on_screen.size(), 1)
+	assert_eq(at_edge.size(), 1)
+	if on_screen.is_empty() or at_edge.is_empty():
+		return
+	assert_false(on_screen[0]["edge"])
+	assert_true(at_edge[0]["edge"])
+	for mark: Dictionary in [on_screen[0], at_edge[0]]:
+		assert_eq(mark["mark"], "?")
+		assert_eq(mark["fill"], 0.5)
+	assert_true((view._people["patrol_1"]["label"] as Label3D).text.contains("насторожен"))
+	guard["chase"] = WorldState.step + 1
+	assert_eq(view.attention_marks(camera, inside)[0]["mark"], "!")
+	guard["chase"] = 0
+	guard["notice"] = 0
+	assert_true(view.attention_marks(camera, inside).is_empty(), "настороженность не означает погоню")
+	assert_eq(view.attention_marks(camera, outside)[0]["mark"], "")
+
+
+func test_alerted_guard_gives_time_to_react_in_daylight() -> void:
+	var guard: Dictionary = _guard()
+	_noah(Vector2i(26, 9))
+	guard["states"]["alert"] = 1
+	WorldState.path.assign([Vector2i(26, 8)])
+	WorldState.gait = "run"
+	var glance: int = -1
+	for i: int in range(Senses.notice_full()):
+		_watch(1)
+		if glance < 0 and Perception.notice_mark("patrol_1") == "?":
+			glance = i
+		if _caught():
+			assert_gte(glance, 0)
+			assert_gte((i - glance) / Clock.STEPS_PER_SECOND, 1.5)
+			return
+	fail_test("дозорный не поймал Ноя на виду")
+
+
+func _caught_during_action(sneak: bool) -> int:
+	var n: Dictionary = WorldState.npcs["yon"]
+	_noah(Actions.object_cells["wine_barrel"] + Vector2i.DOWN)
+	n["out"] = ""
+	n["states"]["awake"] = 1
+	n["states"]["alert"] = 0
+	n["x"] = WorldState.noah_x - 3
+	n["y"] = WorldState.noah_y
+	n["dir"] = 0
+	n["path"] = []
+	WorldState.sneak = sneak
+	var start: int = WorldState.step
+	assert_true(Actions.start("take_wine", start))
+	var duration: int = WorldState.busy_until - start
+	assert_eq(Actions.hint("take_wine").contains(Actions.SNEAK_HINT), sneak)
+	assert_true(Perception.can_see("yon", "noah"))
+	for elapsed: int in range(duration):
+		WorldState.step = start + elapsed
+		Actions.on_step(WorldState.step)
+		Perception._watch_noah("yon", WorldState.step)
+		if elapsed == 0:
+			assert_eq(int(n["notice"]), Senses.notice_glance())
+		if elapsed == 1:
+			assert_eq(int(n["notice"]), Senses.notice_glance() + Senses.notice_rate("yon", true))
+		if int(n["catches"]) > 0:
+			assert_eq(WorldState.busy_action, "")
+			return elapsed
+	fail_test("дело закончилось на глазах раньше поимки")
+	return -1
+
+
+func test_suspicious_action_is_caught_with_or_without_ctrl() -> void:
+	var normal: int = _caught_during_action(false)
+	assert_gte(normal / Clock.STEPS_PER_SECOND, 1.5)
+	before_each()
+	var quiet: int = _caught_during_action(true)
+	assert_gte(quiet, normal)
+
+
+## На первом шаге — «глянул», затем накопление в центре взгляда при свете, не вплотную.
+func _too_short() -> Array[String]:
+	var rate: int = int(Senses.notice["light"][Senses.BRIGHT]) + int(Senses.notice["busy"])
+	rate = maxi(1, roundi(rate * float(Senses.notice["forbidden_mult"])))
+	var needed: int = 1 + ceili(float(Senses.notice_full() - Senses.notice_glance()) / rate)
+	var problems: Array[String] = []
+	for id: String in Actions.actions:
+		var action: Dictionary = Actions.actions[id]
+		if not (action["suspicious_to"] as Array).is_empty() and int(action["duration"]) < needed:
+			problems.append("действие короче %d шагов" % needed)
+	return problems
+
+
+func test_suspicious_actions_last_long_enough_to_be_seen() -> void:
+	assert_eq(_too_short(), [])
+
+
+func test_demo_action_lengths() -> void:
+	TestKit.reset(4242, true)
+	TestKit.fill_check(self, _too_short(), "время подозрительных действий")
+
+
 func test_noticing_takes_time_and_then_catches() -> void:
 	_guard()
 	_noah(Vector2i(26, 9))

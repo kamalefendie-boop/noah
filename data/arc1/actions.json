@@ -13,7 +13,7 @@
 			"effects": [
 				"item_give:wine_jug"
 			],
-			"duration": 1,
+			"duration": 3,
 			"noise": 1,
 			"suspicious_to": [
 				"yon",
@@ -31,7 +31,7 @@
 			"effects": [
 				"item_give:wine_jug"
 			],
-			"duration": 2,
+			"duration": 3,
 			"noise": 1,
 			"suspicious_to": [
 				"horst",
@@ -50,7 +50,7 @@
 			"effects": [
 				"item_give:wine_jug"
 			],
-			"duration": 2,
+			"duration": 3,
 			"noise": 1,
 			"suspicious_to": [
 				"lia",
@@ -123,7 +123,7 @@
 				"item_take:sleep_herbs"
 			],
 			"dose": "sleep_herbs",
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon",
@@ -159,7 +159,7 @@
 				"item_take:laxative_herbs"
 			],
 			"dose": "laxative_herbs",
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon",
@@ -226,7 +226,7 @@
 				"object:@=drugged"
 			],
 			"dose": "sleep_herbs",
-			"duration": 2,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon",
@@ -256,7 +256,7 @@
 				"object:@=drugged"
 			],
 			"dose": "laxative_herbs",
-			"duration": 2,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon",
@@ -284,7 +284,7 @@
 				"item_take:sleep_herbs"
 			],
 			"dose": "sleep_herbs",
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon"
@@ -316,7 +316,7 @@
 				"item_take:laxative_herbs"
 			],
 			"dose": "laxative_herbs",
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon"
@@ -377,7 +377,7 @@
 				"item_take:coins",
 				"set:coins_planted"
 			],
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"sivy"
@@ -395,7 +395,7 @@
 			"effects": [
 				"item_give:coins"
 			],
-			"duration": 2,
+			"duration": 3,
 			"noise": 1,
 			"suspicious_to": [
 				"laska",
@@ -561,7 +561,7 @@
 			"effects": [
 				"spite:yon"
 			],
-			"duration": 1,
+			"duration": 3,
 			"noise": 0,
 			"suspicious_to": [
 				"yon"

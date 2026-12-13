@@ -411,11 +411,11 @@ func _update_edge_people() -> void:
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var rect: Rect2 = Rect2(Vector2(EDGE_MARGIN, EDGE_MARGIN), size - Vector2(EDGE_MARGIN * 2.0, EDGE_MARGIN + EDGE_BOTTOM))
-	_edge_people.marks = _view.offscreen_marks(_camera, rect)
+	_edge_people.marks = _view.attention_marks(_camera, rect)
 	_edge_people.queue_redraw()
 
 
-## Метки у края экрана: треугольник наружу, к человеку за кадром; над ним «!» или «?».
+## Внимание над людьми и у края экрана. Треугольник указывает на человека за кадром.
 class EdgeMarks:
 	extends Control
 	var marks: Array[Dictionary] = []
@@ -425,15 +425,20 @@ class EdgeMarks:
 		for m: Dictionary in marks:
 			var p: Vector2 = m["pos"]
 			var d: Vector2 = m["dir"]
-			var side: Vector2 = Vector2(-d.y, d.x)
-			var col: Color = Color(0.85, 0.35, 0.3, 0.9) if bool(m["enemy"]) else Color(0.92, 0.88, 0.78, 0.85)
-			var tip: Vector2 = p + d * 9.0
-			draw_colored_polygon(PackedVector2Array([tip, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
+			if bool(m["edge"]):
+				var side: Vector2 = Vector2(-d.y, d.x)
+				var col: Color = Color("ed6356") if bool(m["enemy"]) else Color("e9e0c8")
+				if bool(m["alert"]):
+					col = Color("f3b35a")
+				draw_colored_polygon(PackedVector2Array([p + d * 9.0, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
+				p -= d * 23.0
 			var mark: String = str(m["mark"])
 			if mark != "":
 				var mc: Color = Color(1.0, 0.45, 0.35) if mark == "!" else Color(1.0, 0.85, 0.4)
-				draw_string_outline(font, p - d * 20.0 + Vector2(-5, 7), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.8))
-				draw_string(font, p - d * 20.0 + Vector2(-5, 7), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, mc)
+				draw_circle(p, 14.0, Color("16151ce6"), true, -1, true)
+				if mark == "?":
+					draw_arc(p, 13.0, -PI / 2, TAU * float(m["fill"]) - PI / 2, 40, mc, 2.5, true)
+				draw_string(font, p + Vector2(-10, 7), mark, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, mc)
 
 
 ## Сколько миллисекунд кадра отдавать ожиданию.
