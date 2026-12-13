@@ -270,7 +270,15 @@
       "issue": 50,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "core/save_file.gd",
+        "core/loop_manager.gd",
+        "tests/test_save.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-13T22:57:33+00:00"
     }
   }
 }
