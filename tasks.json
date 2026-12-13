@@ -263,7 +263,15 @@
       "issue": 36,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-f43df29cce146861",
+      "areas": [
+        "scenes/combat_hud.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_combat_hud_layout.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T22:48:47+00:00"
     }
   }
 }
