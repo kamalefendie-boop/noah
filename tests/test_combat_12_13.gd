@@ -123,3 +123,40 @@ func test_jumpy_flinches_once_per_fight() -> void:
 	before_each()
 	c = _fight([_goblin("g", [10, 18], 4, {"weapon": "heavy"})], Vector2i(9, 18), 0)
 	assert_false(bool(c["jumped"]), "в новом бою — снова может вздрогнуть")
+
+
+# --- «Кто режет наших — того бьют первым» ------------------------------------------------
+
+func _raider(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
+	var u: Dictionary = {"id": id, "name": id, "side": "enemy", "kind": "human", "cell": cell, "dir": dir,
+			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 1, "cause": "goblin_blade"}
+	u.merge(extra, true)
+	return u
+
+
+func test_who_saw_noah_cut_a_comrade_goes_for_noah_first() -> void:
+	# Ной на (9,18) лицом на восток; r1 к нему спиной, r2 смотрит на Ноя, r3 смотрит прочь.
+	var c: Dictionary = _fight([_raider("r1", [10, 18], 0), _raider("r2", [12, 18], 4), _raider("r3", [12, 21], 0),
+			_merc("m", [15, 18], 4, {"power": 3})], Vector2i(9, 18), 0)
+	(c["units"]["r2"]["seen"] as Dictionary)["m"] = [15, 18]
+	assert_ne(str(Combat._choose_plan(c, "r2")["target"]), "noah", "до удара — самый опасный, наёмник")
+	World.submit("cstab:r1")
+	World.step()
+	assert_true((c["avengers"] as Array).has("r2"), "r2 видел удар")
+	assert_false((c["avengers"] as Array).has("r3"), "r3 смотрел прочь — не видел")
+	assert_eq(str(Combat._choose_plan(c, "r2")["target"]), "noah", "видевший бьёт Ноя первым")
+
+
+func test_busy_avenger_holds_the_front() -> void:
+	var c: Dictionary = _fight([_raider("r1", [10, 18], 0), _raider("r2", [12, 18], 4),
+			_merc("m", [13, 18], 4)], Vector2i(9, 18), 0)
+	World.submit("cstab:r1")
+	World.step()
+	assert_true((c["avengers"] as Array).has("r2"))
+	# Наёмник вплотную метит в r2 — повернуться к Ною значит подставить ему спину.
+	c["units"]["m"]["plan"] = {"way": "strike", "target": "r2", "cell": [0, 0]}
+	c["units"]["r2"]["plan"] = {"way": "strike", "target": "noah", "cell": [0, 0]}
+	Combat._act(c, "r2")
+	var side: String = Combat.side_of(Vector2i(int(c["units"]["r2"]["x"]), int(c["units"]["r2"]["y"])),
+			int(c["units"]["r2"]["dir"]), Vector2i(int(c["units"]["m"]["x"]), int(c["units"]["m"]["y"])))
+	assert_ne(side, "back", "спину наёмнику не подставил")

@@ -361,6 +361,7 @@ func normalize(c: Variant) -> Dictionary:
 		"after": str(src.get("after", "")), "startled": bool(src.get("startled", false)),
 		"jumped": bool(src.get("jumped", false)),
 		"engaged_turns": int(src.get("engaged_turns", 0)), "routed": _str_list(src.get("routed", [])),
+		"avengers": _str_list(src.get("avengers", [])),
 		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
 		"pending": pending,
 	}
@@ -878,6 +879,8 @@ func _fp(c: Dictionary) -> String:
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
 		"startled": c["startled"], "states": states, "lit": lit, "objects": objects,
 	}
+	if not (c["avengers"] as Array).is_empty():
+		data["avengers"] = c["avengers"]  # только когда есть: иначе отпечатки прежних боёв не меняются
 	if not (c["routed"] as Array).is_empty():
 		data["routed"] = c["routed"]  # только когда есть: иначе отпечатки прежних боёв не меняются
 	if bool(c["jumped"]):
@@ -1611,6 +1614,9 @@ func _choose_plan(c: Dictionary, uid: String) -> Dictionary:
 				women.append(o)
 		if not women.is_empty():
 			return {"way": "abduct", "target": _nearest(c, uid, women), "cell": [0, 0]}
+	# 0а. Кто видел, как Ной режет своих, бьёт его первым (занятый бережёт спину — в _act).
+	if (c["avengers"] as Array).has(uid) and known.has(NOAH) and _active(c, NOAH) and _can_hurt(c, uid, NOAH):
+		return {"way": way, "target": NOAH, "cell": [0, 0]}
 	# 1. Открытая спина рядом — две раны без риска.
 	var backs: Array[String] = []
 	for o: String in known:
@@ -2297,6 +2303,8 @@ func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand: bool =
 		return
 	var u: Dictionary = c["units"][target]
 	u["wounds"] = int(u["wounds"]) + n
+	if by == NOAH or noah_hand:
+		_mark_avengers(c, target)
 	if by != "":
 		u["hurt_by"] = by
 		u["grudge"] = by
@@ -2319,6 +2327,20 @@ func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand: bool =
 	if bool(c["until_wound"]):
 		c["ended"] = true
 	_sync(c, target)
+
+
+## «Кто режет наших — того бьют первым» (решено автором 13 декабря 2026): кто видит Ноя в миг,
+## когда тот ранит или убивает бойца его стороны, до конца боя ставит Ноя первой целью.
+func _mark_avengers(c: Dictionary, victim: String) -> void:
+	var side: String = _side(c, victim)
+	if side == CAMP:
+		return
+	for w: String in _ids(c):
+		if w == victim or not _active(c, w) or _side(c, w) != side or _civilian(c, w):
+			continue
+		if _sees(c, w, NOAH) and not (c["avengers"] as Array).has(w):
+			(c["avengers"] as Array).append(w)
+			combat_log.emit("%s видел, как Ной режет своих" % c["units"][w]["name"])
 
 
 # --- вне очереди: атака по возможности и зона удара ----------------------
@@ -2934,6 +2956,17 @@ func _act(c: Dictionary, uid: String) -> void:
 		var known: Array[String] = _known(c, uid)
 		target = _nearest(c, uid, known)
 		if target == "":
+			return
+	# «Кто режет наших»: занятый (на него метит свободный противник) к Ною поворачивается, только если
+	# найдёт место, откуда видны оба; не нашёл — держит фронт, Ной у него следующий.
+	if target == NOAH and (c["avengers"] as Array).has(uid):
+		var busy: Array[String] = _free_threats(c, uid, NOAH)
+		if not busy.is_empty():
+			var front: String = _nearest(c, uid, busy)
+			if _cover_both(c, uid, NOAH, front):
+				return
+			combat_log.emit("%s держит фронт: перед ним %s, Ной — следующий" % [u["name"], _name(c, front)])
+			_engage(c, uid, front)
 			return
 	# Срыв: ранили в этот ход — бьёт обидчика. Но спину свободному противнику не подставит.
 	var x: String = str(u["hurt_by"])
