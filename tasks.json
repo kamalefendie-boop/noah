@@ -291,15 +291,15 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
         "scenes/quiet_thoughts.gd",
         "tests/test_thoughts.gd"
       ],
-      "note": "",
-      "updated": "2026-12-13T23:22:25+00:00"
+      "note": "a16ca6c в origin, 37/37, запуск ОК. Снимки и пути совпали. После #23 и #50 проверить совместимость загрузки, полный GUT и PR.",
+      "updated": "2026-12-13T23:52:20+00:00"
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",
