@@ -232,9 +232,9 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "note": "ca86b23 в origin, GUT 79/79, запуск ОК. С #35 и #25 в тестовой копии 24/24. Общие файлы свободны. Сверить #23, #35, справку #25, полный GUT и PR.",
-      "updated": "2026-12-13T22:17:33+00:00",
+      "updated": "2026-12-13T22:31:12+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/figure_labels.gd",
