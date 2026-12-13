@@ -66,6 +66,7 @@ var _arc_end_box: VBoxContainer
 
 var _buttons: Array[Dictionary] = []
 var _focus_button: String = ""
+var _focus_target: String = ""
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
@@ -359,8 +360,17 @@ func _refresh_buttons() -> void:
 	var list: Array[Dictionary] = []
 	if not Dialogues.is_open() and not Catches.offer_open() and WorldState.combat.is_empty():
 		# Разговоров в ряду нет: заговорить — щелчок по человеку (решено автором 13 декабря 2026).
-		for a: Dictionary in Actions.available_all():
+		var available: Array[Dictionary] = Actions.available_all()
+		var opened: Array[Dictionary] = []
+		for lead: Dictionary in Knowledge.leads:
+			if Head.lead_order.has(lead["id"]) and not Rules.check(lead["closes"]):
+				opened.append(lead)
+		for a: Dictionary in available:
 			var entry: Dictionary = a.duplicate()
+			var action: Dictionary = Actions.actions.get(a["id"], {})
+			entry["target_key"] = Wayfinding.button_target(str(a["id"]), Actions.actions)
+			if Wayfinding.has_lead(action, opened):
+				entry["label"] = "✦ " + str(a["label"])
 			entry["thought"] = Actions.thought(str(a["id"]))
 			entry["hint"] = Actions.hint(str(a["id"])) if not str(a["id"]).begins_with("b:") else ""
 			if a["id"] == "b:stone":
@@ -415,7 +425,29 @@ func _refresh_buttons() -> void:
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
 		buttons_box.add_child(b)
+		# Старые кнопки ждут queue_free() до конца кадра. Индексы новых уже совпадают с _buttons.
+		buttons_box.move_child(b, i)
 	_paint_focus()
+
+
+func hovered_button_target(control: Control) -> String:
+	if control == null or control.get_parent() != buttons_box or control.is_queued_for_deletion():
+		return ""
+	return str(_buttons[control.get_index()].get("target_key", ""))
+
+
+func zone_target_at(cell: Vector2i) -> String:
+	for entry: Dictionary in _buttons:
+		var key: String = str(entry.get("target_key", ""))
+		if key.begins_with("zone:") and Rules.in_zone(cell, key.trim_prefix("zone:")):
+			return key
+	return ""
+
+
+func focus_target(key: String) -> void:
+	if key != _focus_target:
+		_focus_target = key
+		_paint_focus()
 
 
 func focus_button(id: String) -> void:
@@ -428,7 +460,7 @@ func focus_button(id: String) -> void:
 func _paint_focus() -> void:
 	for i: int in range(_buttons.size()):
 		var b: Button = buttons_box.get_child(i)
-		if _buttons[i]["id"] == _focus_button:
+		if _buttons[i]["id"] == _focus_button or (_focus_target != "" and _buttons[i].get("target_key") == _focus_target):
 			b.add_theme_color_override("font_color", PrologueView.GOLD)
 			b.add_theme_color_override("font_hover_color", PrologueView.GOLD)
 		else:
