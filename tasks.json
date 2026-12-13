@@ -62,8 +62,19 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "free",
-      "note": "Пункт 7 плана"
+      "state": "active",
+      "note": "",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/camera_follow.gd",
+        "scenes/camera_follow.gd.uid",
+        "data/camera.json",
+        "tests/test_camera_follow.gd",
+        "tests/test_camera_follow.gd.uid",
+        "core/settings.gd",
+        "scenes/camp.tscn"
+      ],
+      "updated": "2026-12-13T20:59:31+00:00"
     },
     "NO-024": {
       "title": "Повтор пути",
