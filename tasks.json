@@ -238,9 +238,19 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "До правок расширяю бронь на сброс наведения при открытии окна в camp.gd.",
-      "updated": "2026-12-13T22:01:22+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:01:29+00:00",
+      "owner": "codex-c8e1fe954b4ecdfb",
+      "areas": [
+        "scenes/world_view.gd",
+        "tests/test_scene.gd",
+        "scenes/figure_labels.gd",
+        "scenes/figure_labels.gd.uid",
+        "tests/test_figure_labels.gd",
+        "tests/test_figure_labels.gd.uid",
+        "scenes/camp.gd"
+      ]
     }
   }
 }
