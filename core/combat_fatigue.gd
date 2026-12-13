@@ -78,7 +78,7 @@ static func _go_quiet(c: Dictionary) -> void:
 	WorldState.combat = {}
 	Combat.show_events.clear()
 	Combat._showing = false
-	Combat.combat_log.emit("Бой затих: Ноя никто не заметил")
+	Combat.tell("Бой затих: Ноя никто не заметил")
 	for id: Variant in pending:
 		Combat.start(str(id))
 
@@ -130,7 +130,7 @@ static func _resume(c: Dictionary, attacker: String, spotted: String) -> void:
 		Combat._join(c, n)
 	Combat._begin_turn(c)
 	Combat._enter_noah()
-	Combat.combat_log.emit(("Ной нападает: %s" if attacker == Combat.NOAH else "Бой снова: %s")
+	Combat.tell(("Ной нападает: %s" if attacker == Combat.NOAH else "Бой снова: %s")
 			% str(Combat.combats.get(str(c["id"]), {}).get("label", c["id"])))
 	if not bool(c["announced"]) and Combat.combats.has(str(c["id"])):
 		c["announced"] = true
@@ -237,7 +237,7 @@ static func _knock(c: Dictionary, target: String) -> void:
 		c["noah_down"] = 1
 	else:
 		c["units"][target]["down"] = 1
-	Combat.combat_log.emit("%s падает без сил" % Combat._name(c, target))
+	Combat.tell("%s падает без сил" % Combat._name(c, target), target, "без сил")
 
 
 ## Конец раунда: кто в свой ход шагал или бил, устаёт на прибавку по выносливости; Ной голоден или

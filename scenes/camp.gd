@@ -11,6 +11,8 @@ extends Node3D
 const ZOOM_MIN: float = 7.0
 const ZOOM_MAX: float = 13.0
 const CAMERA_DISTANCE: float = 40.0
+## Слова боя о Ное, от которых его портрет вспыхивает (лента боя, U13).
+const NOAH_HURT_WORDS: Array[String] = ["ранен", "в спину", "прикрылись"]
 
 var _view: WorldView
 var _camera: Camera3D
@@ -30,6 +32,8 @@ var _last_look: int = -1
 var _errand_label: Label
 var _sun: Label
 var _noah_face: TextureRect
+## Лента боя и прочий интерфейс боя (scenes/combat_hud.gd).
+var _combat_hud: CombatHud
 var _ctrl_hint: Label
 var _journal_hint: Label
 var _wait_hint: Label
@@ -155,6 +159,7 @@ func _ready() -> void:
 			_show_toast("Что-то случилось рядом — Ной очнулся"))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
+	Combat.told.connect(_on_told)
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
 	Development.game_over.connect(func() -> void: _hud.show_game_over())
 	_show_data_errors()
@@ -522,6 +527,8 @@ func _setup_labels() -> void:
 	_log.offset_left = 12.0
 	_log.offset_top = -230.0
 	layer.add_child(_log)
+	_combat_hud = CombatHud.new()
+	layer.add_child(_combat_hud)
 	_errors = _make_label(14)
 	_errors.anchor_left = 1.0
 	_errors.anchor_right = 1.0
@@ -685,6 +692,7 @@ func _rebuild_view() -> void:
 		_view.queue_free()
 	_view = WorldView.new()
 	add_child(_view)
+	_view.said.connect(_on_told)
 	_sneak_on = WorldState.sneak
 
 
@@ -715,6 +723,8 @@ func _on_world_restored(info: Dictionary) -> void:
 	Thoughts.clear()
 	_thought.visible = false
 	_toast.clear()
+	if _combat_hud != null:
+		_combat_hud.clear()
 	_subtitle.clear()
 	_hud.return_line = _return_words() if info.get("reason") == "death" or not Head.skill_deal.is_empty() else ""
 	_last_access = Perception.access_at(WorldState.noah_cell())
@@ -771,6 +781,26 @@ func _on_ticked() -> void:
 
 
 ## Мир шагает не для показа (расчёт срыва, сборка снимков): сигналы не трогают экран (аудит 11.12, К9).
+## Строка боя для игрока (Combat.told сразу или WorldView.said по ходу показа): в ленту,
+## слово над бойцом; ранили Ноя — портрет вспыхивает.
+func _on_told(text: String, who: String, word: String) -> void:
+	if _quiet() or _combat_hud == null:
+		return
+	_combat_hud.push(text)
+	if word != "" and _view != null:
+		_view.float_word(who, word)
+	if who == Combat.NOAH and word in NOAH_HURT_WORDS:
+		_flash_face()
+
+
+func _flash_face() -> void:
+	if _noah_face == null:
+		return
+	var tw: Tween = create_tween()
+	tw.tween_property(_noah_face, "modulate", Color(1.0, 0.35, 0.3), 0.08)
+	tw.tween_property(_noah_face, "modulate", Color.WHITE, 0.45)
+
+
 func _quiet() -> bool:
 	return Development.simulating or SnapshotBuilder.building
 

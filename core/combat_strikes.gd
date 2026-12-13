@@ -43,7 +43,7 @@ static func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false
 	if Development.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
 		c["startled"] = true
 		c["jumped"] = true
-		Combat.combat_log.emit("Ной вздрагивает")
+		Combat.tell("Ной вздрагивает", Combat.NOAH, "вздрогнул")
 
 
 ## С какой стороны удар по телу цели (решено автором 13 декабря 2026): по восьми направлениям от
@@ -241,16 +241,16 @@ static func _throw(c: Dictionary, uid: String, part: String, result: String, ite
 	(c["knives"] as Array).append([cell.x, cell.y])
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
 	if not hit:
-		Combat.combat_log.emit(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"])
+		Combat.tell(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"], uid, "мимо" if part == "precise" else "отскочил")
 		if zone == 0.0:
 			CombatFatigue._knock(c, uid)  # броня удержала — удар всё равно пришёлся
 		return
 	if part == "arm" or part == "leg":
 		if str(u["armor"]) == "plate":
-			Combat.combat_log.emit("Латы: пригвоздить нельзя")
+			Combat.tell("Латы: пригвоздить нельзя")
 			return
 		u["lost"] = 1
-		Combat.combat_log.emit("%s пригвождён и теряет действие" % u["name"])
+		Combat.tell("%s пригвождён и теряет действие" % u["name"], uid, "пригвождён")
 		return
 	# В спину — две раны, сбоку и спереди — одна (решено автором 13 декабря 2026).
 	_wound(c, uid, blow, Combat.NOAH if reveal else "", true)
@@ -262,7 +262,7 @@ static func _throw(c: Dictionary, uid: String, part: String, result: String, ite
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
 	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
-		Combat.combat_log.emit("%s теряет действие" % u["name"])
+		Combat.tell("%s теряет действие" % u["name"])
 
 
 ## Брошенная вещь: камень оглушает, горшок даёт дым 3×3, масло — лужу 3×3 (кто в ней — падает).
@@ -272,7 +272,7 @@ static func _throw_item(c: Dictionary, uid: String, item: String) -> void:
 	match item_effect(item):
 		"stun":
 			u["lost"] = maxi(1, int(u["lost"]))
-			Combat.combat_log.emit("%s оглушён камнем и теряет действие" % u["name"])
+			Combat.tell("%s оглушён камнем и теряет действие" % u["name"], uid, "оглушён")
 		"smoke", "oil":
 			Combat._area(c, item_effect(item), at, str(u["name"]))
 
@@ -295,7 +295,7 @@ static func _noah_hit(c: Dictionary, uid: String) -> void:
 	WorldState.hidden = false
 	CombatMemory._note_turn(c)  # Ной нападает — ход не пустой
 	if n == 0:
-		Combat.combat_log.emit("Нож не берёт: %s" % u["name"])
+		Combat.tell("Нож не берёт: %s" % u["name"], uid, "не берёт")
 		u["hurt_by"] = Combat.NOAH
 		CombatFatigue._knock(c, uid)
 		return
@@ -363,8 +363,8 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
 		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:
 			WorldState.poison(Development.poison_hours(int(c["units"][by]["poison_hours"])))  # «Травы и раны» 3: срок дольше
-		Combat.combat_log.emit("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
-				" в спину" if n >= 2 else ""])
+		Combat.tell("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
+				" в спину" if n >= 2 else ""], Combat.NOAH, "в спину" if n >= 2 else "ранен")
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
 			# Откуда пришёл удар — только для показа смерти (падение назад или вперёд).
 			var from: Vector2i = Combat._pos(c, by) if (c["units"] as Dictionary).has(by) else LoopManager.NO_CELL
@@ -381,7 +381,7 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
-		Combat.combat_log.emit("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""])
+		Combat.tell("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""], target, "убит")
 		CombatHolds._release(c, target)
 		if by == Combat.NOAH and _camp_person(u) != "":
 			Development.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
@@ -389,7 +389,7 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		_loud(c, Combat._pos(c, target), Combat.NOAH if noah_hand else by, true)
 		Combat._death_noise(c, Combat._pos(c, target))
 	else:
-		Combat.combat_log.emit("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""])
+		Combat.tell("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""], target, "в спину" if n >= 2 else "ранен")
 		# Ной ранил человека лагеря (например, того, кто прикрылся им): тот знает, кто бил.
 		if by == Combat.NOAH and _camp_person(u) != "":
 			Perception.crime(_camp_person(u), Combat._pos(c, target), false, _npc_witnesses(c, target))
@@ -409,7 +409,7 @@ static func _mark_avengers(c: Dictionary, victim: String) -> void:
 			continue
 		if Combat._sees(c, w, Combat.NOAH) and not (c["avengers"] as Array).has(w):
 			(c["avengers"] as Array).append(w)
-			Combat.combat_log.emit("%s видел, как Ной режет своих" % c["units"][w]["name"])
+			Combat.tell("%s видел, как Ной режет своих" % c["units"][w]["name"])
 
 
 # --- вне очереди: атака по возможности и зона удара ----------------------
@@ -488,7 +488,7 @@ static func _react(c: Dictionary, a: String, t: String, why: String) -> void:
 			Head.reactions_seen[kind] = int(Head.reactions_seen.get(kind, 0)) + 1
 			Head.dirty = true
 			CombatMemory._remember(c, a, Combat.REACT_KEY)  # реакция этого бойца — в его память (новое — один раз)
-	Combat.combat_log.emit("%s %s: %s" % [Combat._name(c, a), why, Combat._name(c, t)])
+	Combat.tell("%s %s: %s" % [Combat._name(c, a), why, Combat._name(c, t)])
 	if a == Combat.NOAH:
 		_noah_hit(c, t)
 	else:
@@ -580,7 +580,7 @@ static func _strike(c: Dictionary, uid: String, target: String) -> void:
 	# Щит из мяса: удар по тому, кто держит Ноя, приходится в Ноя — и смерть от него своя («прикрылись мной»).
 	var cause: String = ""
 	if target != Combat.NOAH and target == CombatHolds._holder(c) and Combat._active(c, Combat.NOAH):
-		Combat.combat_log.emit("%s бьёт %s, а попадает в Ноя" % [c["units"][uid]["name"], Combat._name(c, target)])
+		Combat.tell("%s бьёт %s, а попадает в Ноя" % [c["units"][uid]["name"], Combat._name(c, target)], Combat.NOAH, "прикрылись")
 		target = Combat.NOAH
 		cause = Combat.SHIELD_CAUSE
 	if target == Combat.NOAH:
@@ -594,7 +594,7 @@ static func _strike(c: Dictionary, uid: String, target: String) -> void:
 		att["broken"] = true
 		att["reach"] = 1
 		att["weapon"] = "light"
-		Combat.combat_log.emit("%s бьёт %s — оружие ломается" % [att["name"], Combat._name(c, target)])
+		Combat.tell("%s бьёт %s — оружие ломается" % [att["name"], Combat._name(c, target)], uid, "сломалось")
 		return
 	var kind: Dictionary = _blow_kind(c, target, uid)
 	var unaware: bool = bool(kind["unaware"])
@@ -605,7 +605,7 @@ static func _strike(c: Dictionary, uid: String, target: String) -> void:
 	var armor: String = _armor_vs(c, target, uid)
 	var through: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and Combat._down(c, target))
 	if not through:
-		Combat.combat_log.emit("%s бьёт %s — броня держит" % [c["units"][uid]["name"], Combat._name(c, target)])
+		Combat.tell("%s бьёт %s — броня держит" % [c["units"][uid]["name"], Combat._name(c, target)], target, "броня")
 		if target != Combat.NOAH:
 			c["units"][target]["hurt_by"] = uid
 		CombatFatigue._knock(c, target)

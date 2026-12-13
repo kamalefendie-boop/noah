@@ -75,7 +75,7 @@ static func _update_morale(c: Dictionary) -> void:
 		var before: int = int((c["morale"] as Dictionary).get(side, 0))
 		c["morale"][side] = level
 		if level > before:
-			Combat.combat_log.emit("Сторона %s: %s" % ["своих" if side == Combat.CAMP else "врага", MORALE_LABELS[level]])
+			Combat.tell("Сторона %s: %s" % ["своих" if side == Combat.CAMP else "врага", MORALE_LABELS[level]])
 
 
 ## Живого вожака видит хоть кто-то из своих (не он сам и не небоец).
@@ -386,7 +386,7 @@ static func _act(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	if int(u["lost"]) > 0:
 		u["lost"] = int(u["lost"]) - 1
-		Combat.combat_log.emit("%s пропускает действие" % u["name"])
+		Combat.tell("%s пропускает действие" % u["name"])
 		return
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
@@ -445,7 +445,7 @@ static func _act(c: Dictionary, uid: String) -> void:
 			var front: String = _nearest(c, uid, busy)
 			if _cover_both(c, uid, Combat.NOAH, front):
 				return
-			Combat.combat_log.emit("%s держит фронт: перед ним %s, Ной — следующий" % [u["name"], Combat._name(c, front)])
+			Combat.tell("%s держит фронт: перед ним %s, Ной — следующий" % [u["name"], Combat._name(c, front)])
 			_engage(c, uid, front)
 			return
 	# Срыв: ранили в этот ход — бьёт обидчика. Но спину свободному противнику не подставит.
@@ -454,7 +454,7 @@ static func _act(c: Dictionary, uid: String) -> void:
 		if _free_threat(c, target, uid):
 			if _cover_both(c, uid, x, target):
 				return
-			Combat.combat_log.emit("%s не оборачивается: перед ним %s" % [u["name"], Combat._name(c, target)])
+			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat._name(c, target)])
 		else:
 			target = x
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
@@ -514,7 +514,7 @@ static func _engage(c: Dictionary, uid: String, target: String) -> void:
 	# Цель не достать за ход: путь перекрыт противником — бьёт его.
 	var blocker: String = _blocker(c, uid, target)
 	if blocker != "":
-		Combat.combat_log.emit("%s бьёт того, кто встал на пути: %s" % [u["name"], Combat._name(c, blocker)])
+		Combat.tell("%s бьёт того, кто встал на пути: %s" % [u["name"], Combat._name(c, blocker)])
 		if Combat._in_reach(c, uid, Combat._pos(c, uid), blocker):
 			CombatStrikes._face_and_strike(c, uid, blocker)
 			return
@@ -540,7 +540,7 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 		# Цель далеко или за укрытием (оно держит издалека) — перебегает туда, откуда достанет.
 		var spot: Vector2i = _shot_spot(c, uid, target)
 		if spot != Vector2i(-1, -1):
-			Combat.combat_log.emit("%s перебегает" % u["name"])
+			Combat.tell("%s перебегает" % u["name"])
 			Combat._walk(c, uid, _route(c, uid, spot), CombatFatigue._moves(c, uid))
 		else:
 			_approach(c, uid, target)
@@ -614,7 +614,7 @@ static func _skirmish_back(c: Dictionary, uid: String, target: String) -> void:
 			best_score = score
 			best = cell
 	if best != Combat._pos(c, uid):
-		Combat.combat_log.emit("%s отходит" % u["name"])
+		Combat.tell("%s отходит" % u["name"])
 		Combat._walk(c, uid, Combat._path(c, uid, best), CombatFatigue._moves(c, uid))
 
 
@@ -737,7 +737,7 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	Combat._turn(c, uid, int(pick[1]))
 	if not Combat._active(c, uid):
 		return true
-	Combat.combat_log.emit("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat._name(c, x), Combat._name(c, t)])
+	Combat.tell("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat._name(c, x), Combat._name(c, t)])
 	if Combat._in_reach(c, uid, Combat._pos(c, uid), x):
 		CombatStrikes._strike(c, uid, x)
 	elif Combat._in_reach(c, uid, Combat._pos(c, uid), t):
@@ -806,7 +806,7 @@ static func _flee(c: Dictionary, uid: String) -> void:
 	var zone: String = str(c["zone"])
 	if zone != "" and not Rules.in_zone(Combat._pos(c, uid), zone):
 		u["out"] = "fled"
-		Combat.combat_log.emit("%s сбежал%s" % [u["name"], " с ножом" if int(u["loot"]) > 0 else ""])
+		Combat.tell("%s сбежал%s" % [u["name"], " с ножом" if int(u["loot"]) > 0 else ""])
 
 
 # --- усталость ----------------------------------------------------------------

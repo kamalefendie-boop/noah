@@ -12,6 +12,12 @@ const COLOR_CAULDRON: Color = Color(0.2, 0.2, 0.2)
 const COLOR_NOAH: Color = Color(0.85, 0.85, 0.82)
 const COLOR_TARGET: Color = Color(0.9, 0.9, 0.9, 0.5)
 const COLOR_INK: Color = Color(0.05, 0.05, 0.07)
+## Слово над бойцом (лента боя, U13): высота над клеткой и сколько держится.
+const WORD_HEIGHT: float = 2.3
+const WORD_SECONDS: float = 1.4
+
+## Строка боя дошла в показе до своего места (Combat.tell во время хода остальных): лента и слово над бойцом.
+signal said(text: String, who: String, word: String)
 
 var noah: Node3D
 var _target: MeshInstance3D
@@ -444,6 +450,10 @@ func is_playing() -> bool:
 
 
 func _start_play() -> void:
+	# Новый показ начался раньше, чем доиграл старый: его строки боя не теряются — отдать сразу.
+	for i: int in range(_play_i, _play.size()):
+		if str(_play[i]["k"]) == "say":
+			_tell(_play[i])
 	_play_serial = Combat.show_serial
 	_play = Combat.show_events.duplicate(true)
 	_play_i = 0
@@ -473,10 +483,38 @@ func _advance_play(delta: float) -> void:
 			"turn":
 				_show_dir[who] = int(e["dir"])
 				_play_left += PLAY_TURN[slow]
+			"say":
+				_tell(e)
 			_:
 				_flash(who)
 				_play_left += PLAY_HIT[slow]
 	_update_units()
+
+
+func _tell(e: Dictionary) -> void:
+	said.emit(str(e["text"]), str(e.get("who", "")), str(e.get("word", "")))
+
+
+## 1–2 слова над бойцом (или над Ноем) в момент события боя: всплывают и гаснут (только показ).
+func float_word(who: String, word: String) -> void:
+	var node: Node3D = noah if who == Combat.NOAH else (_units[who]["node"] as Node3D if _units.has(who) else null)
+	if node == null or word == "" or not is_inside_tree():
+		return
+	var l: Label3D = Label3D.new()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.font_size = 34
+	l.pixel_size = 0.009
+	l.outline_size = 10
+	l.outline_modulate = Color(0.05, 0.04, 0.03)
+	l.modulate = Color(0.95, 0.45, 0.4) if who == Combat.NOAH else Color(0.95, 0.92, 0.85)
+	l.text = word
+	add_child(l)
+	l.global_position = node.global_position + Vector3(0, WORD_HEIGHT, 0)
+	var tw: Tween = create_tween()
+	tw.tween_property(l, "global_position:y", l.global_position.y + 0.6, WORD_SECONDS)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, WORD_SECONDS).set_delay(WORD_SECONDS * 0.5)
+	tw.tween_callback(l.queue_free)
 
 
 ## Удар: фигура бьющего коротко вспыхивает.

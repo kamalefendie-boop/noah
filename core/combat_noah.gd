@@ -135,7 +135,7 @@ static func _noah_move(target: Vector2i) -> void:
 		Combat._escape(c)
 	elif Combat._noah_outside(c) and int(c["chase"]) == 0:
 		c["chase"] = 1
-		Combat.combat_log.emit("Ной убегает — за ним гонятся")
+		Combat.tell("Ной убегает — за ним гонятся")
 
 
 ## Затаиться (концепт, «Ход Ноя»): одна кнопка вместо «спрятаться» и «засады». Ной в укрытии;
@@ -159,7 +159,7 @@ static func _noah_hide() -> void:
 	c["acted"] = true
 	c["ambush"] = true
 	WorldState.hidden = true
-	Combat.combat_log.emit("Ной затаился")
+	Combat.tell("Ной затаился")
 
 
 ## Засада: враг шагнул на линию Ноя — бросок ножа сам, наверняка; первый бросок выдаёт Ноя
@@ -174,7 +174,7 @@ static func _ambush_check(c: Dictionary, mover: String) -> void:
 	if not Combat._see(c, me, WorldState.noah_dir, at) or not CombatStrikes._can_hit_from(c, me, at) or CombatStrikes.throw_zone(mover) == 0.0:
 		return
 	c["ambush"] = false
-	Combat.combat_log.emit("Ной бросает из засады: %s" % Combat._name(c, mover))
+	Combat.tell("Ной бросает из засады: %s" % Combat._name(c, mover))
 	CombatStrikes._throw(c, mover, "body", "hit", "knife")
 
 
@@ -189,7 +189,7 @@ static func _pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 				WorldState.items["knives"] = int(WorldState.items["knives"]) + 1
 			else:
 				c["units"][who]["loot"] = int(c["units"][who]["loot"]) + 1
-				Combat.combat_log.emit("%s утащил нож" % c["units"][who]["name"])
+				Combat.tell("%s утащил нож" % c["units"][who]["name"])
 
 
 static func _end_noah_turn(s: int) -> void:

@@ -36,6 +36,10 @@ extends Node
 ## Для интерфейса: что случилось в бою.
 signal combat_log(text: String)
 signal combat_ended(outcome: String)
+## Для игрока (лента боя, U13): строка, о ком она и слово над ним. Пока идёт расчёт хода остальных,
+## строки не шлются сразу, а ложатся в показ (show_events, вид «say»): WorldView отдаёт их, когда
+## доиграет до этого места. Только показ — в мир не пишет.
+signal told(text: String, who: String, word: String)
 
 const NOAH: String = "noah"
 const CAMP: String = "camp"
@@ -437,7 +441,7 @@ func start(id: String) -> void:
 		var c: Dictionary = WorldState.combat
 		if str(c["id"]) != id and not (c["pending"] as Array).has(id):
 			(c["pending"] as Array).append(id)
-			combat_log.emit("Бой «%s» — после этого" % str(combats[id]["label"]))
+			tell("Бой «%s» — после этого" % str(combats[id]["label"]))
 		return
 	# Затихший бой с тем же кодом начинается снова (первыми — враги); другой затихший — забыт.
 	if not WorldState.quiet_combat.is_empty():
@@ -486,7 +490,7 @@ func start(id: String) -> void:
 	if CombatFatigue._maybe_quiet(c):
 		return
 	_enter_noah()
-	combat_log.emit("Бой: %s" % cd["label"])
+	tell("Бой: %s" % cd["label"])
 	c["announced"] = true
 	CombatGoals._announce_goals(cd)
 	_run_queue(c, WorldState.step)
@@ -537,7 +541,7 @@ func _join(c: Dictionary, code: String) -> void:
 		"stamina": str(nd.get("stamina", "normal")),
 	})
 	_prepared(c, code)
-	combat_log.emit("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
+	tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
 
 
 ## Кто из людей лагеря видит бой или слышит его — подтягивается (раздел 15, «Стык с миром»).
@@ -579,6 +583,10 @@ func _end(c: Dictionary, outcome: String) -> void:
 	for k: Variant in c["knives"]:
 		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), KNIFE_ITEM])
 	var closed: Array[Array] = CombatGoals._close_goals(c, outcome)
+	if end_line(outcome) != "":
+		tell(end_line(outcome))
+	for g: Array in closed:
+		tell(CombatGoals.goal_line(str(c["id"]), str(g[0]), str(c["goals"][g[0]])))
 	var pending: Array = (c["pending"] as Array).duplicate()
 	WorldState.combat = {}
 	for g: Array in closed:
@@ -662,7 +670,7 @@ func _noah_use(oid: String, aid: String) -> void:
 	var cell: Vector2i = Actions.object_cells[oid]
 	_turn(c, NOAH, Rules.dir_towards(WorldState.noah_cell(), cell))
 	WorldState.objects[oid] = str(act["state"])
-	combat_log.emit("Ной: %s" % act["label"])
+	tell("Ной: %s" % act["label"])
 	if int(act["noise"]) > 0:
 		_noise(c, cell, int(act["noise"]))
 	_area(c, str(act["area"]), cell, str(Actions.object_labels.get(oid, oid)))
@@ -682,14 +690,14 @@ func _area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 								(k as Array)[2] = maxi(int((k as Array)[2]), until)
 					else:
 						(c["smoke"] as Array).append([cell.x, cell.y, until])
-			combat_log.emit("Дым вокруг: %s" % what)
+			tell("Дым вокруг: %s" % what)
 		"oil":
 			for dy: int in range(-1, 2):
 				for dx: int in range(-1, 2):
 					var cell: Vector2i = at + Vector2i(dx, dy)
 					if World.is_walkable(cell) and not _oil_at(c, cell):
 						(c["oil"] as Array).append([cell.x, cell.y])
-			combat_log.emit("Лужа под ногами: %s" % what)
+			tell("Лужа под ногами: %s" % what)
 			for id: String in _all(c):
 				if id != NOAH and _active(c, id) and _oil_at(c, _pos(c, id)):
 					_slip(c, id)
@@ -697,7 +705,7 @@ func _area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 			for id: String in _all(c):
 				if id != NOAH and _active(c, id) and Rules.dist(_pos(c, id), at) <= 1:
 					_slip(c, id)
-			combat_log.emit("Рядом с ним все падают: %s" % what)
+			tell("Рядом с ним все падают: %s" % what)
 
 
 ## Люди лагеря: клетка, взгляд, раны, смерть — обратно в мир.
@@ -826,7 +834,7 @@ func _begin_turn(c: Dictionary) -> void:
 	if bool(c["startled"]):
 		c["startled"] = false
 		c["acted"] = true
-		combat_log.emit("Ной никак не опомнится: действие потеряно")
+		tell("Ной никак не опомнится: действие потеряно")
 	for uid: String in order:
 		if _active(c, uid) and str((c["units"][uid]["plan"] as Dictionary).get("target", "")) == NOAH:
 			CombatMemory._note_turn(c)  # кто-то целится в Ноя — ход не пустой
@@ -1001,13 +1009,13 @@ func _oil_at(c: Dictionary, cell: Vector2i) -> bool:
 func _slip(c: Dictionary, id: String) -> void:
 	if id == NOAH:
 		c["moves"] = 0
-		combat_log.emit("Ной поскользнулся в масле")
+		tell("Ной поскользнулся в масле")
 		return
 	var u: Dictionary = c["units"][id]
 	if int(u["down"]) > 0:
 		return
 	u["down"] = 1
-	combat_log.emit("%s поскользнулся и упал" % u["name"])
+	tell("%s поскользнулся и упал" % u["name"])
 	CombatHolds._release(c, id)
 
 
@@ -1252,7 +1260,7 @@ func _run_queue(c: Dictionary, s: int) -> void:
 			if _down(c, NOAH):
 				c["noah_down"] = int(c["noah_down"]) - 1
 				c["qi"] = int(c["qi"]) + 1
-				combat_log.emit("Ной поднимается")
+				tell("Ной поднимается")
 				continue
 			# Погоня: Ной за краем места боя. Никто из врагов его не видит или гонятся уже дольше,
 			# чем гонятся в этом бою (chase_turns), — отстали: Ной ушёл.
@@ -1273,7 +1281,7 @@ func _run_queue(c: Dictionary, s: int) -> void:
 			if bool(c["startled"]) and not bool(c["acted"]):
 				c["startled"] = false
 				c["acted"] = true
-				combat_log.emit("Ной никак не опомнится: действие потеряно")
+				tell("Ной никак не опомнится: действие потеряно")
 			CombatMemory._compute_shown(c)
 			return
 		c["qi"] = int(c["qi"]) + 1
@@ -1323,7 +1331,7 @@ func _enemy_sees_noah(c: Dictionary) -> bool:
 ## Ной ушёл из боя незаметно: свои, которые ещё дерутся с врагами, досчитывают бой без него тем же
 ## кодом, что драка без Ноя (без пауз, итог — в мир), потом бой кончается для Ноя бегством.
 func _escape(c: Dictionary) -> void:
-	combat_log.emit("Ной ушёл из боя")
+	tell("Ной ушёл из боя")
 	c["noah"] = false
 	for _r: int in range(FINISH_ROUNDS):
 		if not _sides_still_fight(c):
@@ -1381,6 +1389,21 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 
 
 ## Новая пачка показа: где кто стоит сейчас.
+## Строка боя: в отладочный журнал (combat_log) и игроку (told) — сразу или в очереди показа.
+## who — боец, над которым всплывает word (1–2 слова); пусто — только строка.
+func tell(text: String, who: String = "", word: String = "") -> void:
+	combat_log.emit(text)
+	if _showing:
+		_show({"k": "say", "who": who, "text": text, "word": word})
+	else:
+		told.emit(text, who, word)
+
+
+## Чем кончился бой — строка для ленты (переписывается при конце боя).
+static func end_line(outcome: String) -> String:
+	return {"win": "Бой кончен: враги не держатся", "flee": ""}.get(outcome, "Бой кончен")  # уход — своя строка
+
+
 func _show_begin(c: Dictionary) -> void:
 	show_events.clear()
 	show_from = {}
@@ -1505,7 +1528,7 @@ func brawl(a: String, b: String) -> void:
 		WorldState.npcs[id]["entry"] = -3
 	# Драка шумит: кто слышит, оборачивается и идёт посмотреть (цепочка «драка отвлекает часового»).
 	Perception.make_noise(WorldState.person_cell(a), BRAWL_NOISE, true)
-	combat_log.emit("Драка: %s и %s%s" % [ArcData.npc_name(a), ArcData.npc_name(b),
+	tell("Драка: %s и %s%s" % [ArcData.npc_name(a), ArcData.npc_name(b),
 			", проиграл " + ArcData.npc_name(loser) if loser != "" else ""])
 
 

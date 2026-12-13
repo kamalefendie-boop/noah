@@ -88,7 +88,7 @@ static func _start_grab(c: Dictionary, uid: String) -> void:
 	c["grab"] = {"by": uid, "zone": _grab_zone(c, uid)}
 	CombatFatigue._work(c, uid)
 	c["phase"] = "grab"
-	Combat.combat_log.emit("%s хватает Ноя" % c["units"][uid]["name"])
+	Combat.tell("%s хватает Ноя" % c["units"][uid]["name"], uid, "хватает")
 
 
 ## Ответ Ноя на хватку — ввод игрока из той же полосы: center — не схватили, band — схватили
@@ -102,10 +102,10 @@ static func _resolve_grab(result: String, s: int) -> void:
 	c["grab"] = {}
 	c["phase"] = "others"
 	if level == 0:
-		Combat.combat_log.emit("Ной вывернулся")
+		Combat.tell("Ной вывернулся")
 	else:
 		c["held"] = {"by": by, "grip": "weak" if level == 1 else "firm"}
-		Combat.combat_log.emit("%s держит Ноя %s" % [Combat._name(c, by), "слабо" if level == 1 else "крепко"])
+		Combat.tell("%s держит Ноя %s" % [Combat._name(c, by), "слабо" if level == 1 else "крепко"])
 	Combat._run_queue(c, s)  # очередь — дальше с того, кто шёл за хватавшим
 
 
@@ -122,7 +122,7 @@ static func _noah_free() -> void:
 	c["acted"] = true
 	if str(c["held"]["grip"]) == "firm":
 		c["moves"] = 0
-	Combat.combat_log.emit("Ной вырвался")
+	Combat.tell("Ной вырвался", Combat.NOAH, "вырвался")
 	c["held"] = {}
 
 
@@ -149,7 +149,7 @@ static func _abduct(c: Dictionary, uid: String, target: String) -> void:
 		w["out"] = "carried"
 		u["carry"] = target
 		Combat._show({"k": "hit", "who": uid, "target": target})
-		Combat.combat_log.emit("%s хватает %s и тащит прочь" % [u["name"], w["name"]])
+		Combat.tell("%s хватает %s и тащит прочь" % [u["name"], w["name"]])
 		_carry_along(c, uid)
 
 
@@ -208,7 +208,7 @@ static func _drag(c: Dictionary, uid: String) -> void:
 	if zone != "" and not Rules.in_zone(Combat._pos(c, uid), zone):
 		var w: Dictionary = c["units"][u["carry"]]
 		w["out"] = "abducted"
-		Combat.combat_log.emit("%s утащил %s" % [u["name"], w["name"]])
+		Combat.tell("%s утащил %s" % [u["name"], w["name"]])
 		Combat._sync(c, str(u["carry"]))
 		u["carry"] = ""
 		u["out"] = "fled"
@@ -240,7 +240,7 @@ static func _release(c: Dictionary, uid: String) -> void:
 			break
 	w["x"] = spot.x
 	w["y"] = spot.y
-	Combat.combat_log.emit("%s вырвалась" % w["name"])
+	Combat.tell("%s вырвалась" % w["name"])
 	Combat._sync(c, wid)
 
 

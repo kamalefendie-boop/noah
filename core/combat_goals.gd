@@ -77,7 +77,7 @@ static func _check_goals(c: Dictionary) -> void:
 		var st: String = _goal_now(c, g)
 		if st != "":
 			c["goals"][g["id"]] = st
-			Combat.combat_log.emit("Цель «%s»: %s" % [g["id"], "сделано" if st == "done" else "провалено"])
+			Combat.tell(goal_line(str(c["id"]), str(g["id"]), st))
 			fx.append(g["on_success"] if st == "done" else g["on_fail"])
 			if st == "done" and str(g["kind"]) == "hold":
 				_rout_enemies(c)  # продержались — враги отступают: их сторона бежит
@@ -153,6 +153,15 @@ static func _close_goals(c: Dictionary, outcome: String) -> Array[Array]:
 		c["goals"][g["id"]] = st
 		out.append([g["id"], g["on_success"] if st == "done" else g["on_fail"]])
 	return out
+
+
+## Строка ленты о цели боя: «Цель выполнена: <мысль Ноя о ней>» / «Цель провалена…».
+static func goal_line(combat_id: String, goal_id: String, st: String) -> String:
+	var head: String = "Цель выполнена" if st == "done" else "Цель провалена"
+	for g: Dictionary in Combat.combats.get(combat_id, {}).get("goals", []):
+		if str(g["id"]) == goal_id and str(g.get("thought", "")) != "":
+			return "%s: %s" % [head, str(g["thought"])]
+	return head
 
 
 ## Выбыл ли боец или человек лагеря (код бойца или человека): причина или "".

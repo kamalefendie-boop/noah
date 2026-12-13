@@ -1,0 +1,88 @@
+extends GutTest
+## Бой рассказывает, что произошло (#4, U13): строки боя игроку — сразу или по ходу показа хода
+## остальных; слово над бойцом; лента CombatHud; строки о конце боя и целях.
+
+const FIGHT: String = "test_fight_tell"
+
+var _told: Array[Array] = []
+
+
+func before_each() -> void:
+	TestKit.reset()
+	Combat.no_quiet = true
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.items["knives"] = 4
+	for n: Variant in WorldState.npcs:
+		WorldState.npcs[n]["out"] = "gone"
+	_told.clear()
+	Combat.told.connect(_on_told)
+
+
+func after_each() -> void:
+	Combat.told.disconnect(_on_told)
+	Combat.combats.erase(FIGHT)
+	WorldState.combat = {}
+
+
+func _on_told(text: String, who: String, word: String) -> void:
+	_told.append([text, who, word])
+
+
+func _fight(units: Array, noah: Vector2i, noah_dir: int, extra: Dictionary = {}) -> Dictionary:
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = noah_dir
+	WorldState.noah_heading = noah_dir
+	var cd: Dictionary = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	cd.merge(extra, true)
+	Combat.combats[FIGHT] = cd
+	Combat.start(FIGHT)
+	return WorldState.combat
+
+
+func _goblin(id: String, cell: Array, dir: int) -> Dictionary:
+	return {"id": id, "name": id, "kind": "goblin", "cell": cell, "dir": dir, "armor": "none",
+			"wounds_max": 6, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+
+
+func test_tell_outside_the_show_goes_to_the_player_at_once() -> void:
+	Combat.tell("Ной затаился", Combat.NOAH, "затаился")
+	assert_eq(_told, [["Ной затаился", "noah", "затаился"]] as Array[Array])
+
+
+func test_lines_of_the_others_turn_wait_for_the_show() -> void:
+	_fight([_goblin("g", [11, 10], 4)], Vector2i(10, 10), 0)
+	_told.clear()
+	World.submit("cend")
+	World.step()
+	var says: Array[Dictionary] = []
+	for e: Dictionary in Combat.show_events:
+		if str(e["k"]) == "say":
+			says.append(e)
+	var hurt: bool = false
+	for e: Dictionary in says:
+		hurt = hurt or (str(e["who"]) == Combat.NOAH and str(e["word"]) == "ранен")
+	assert_true(hurt, "удар гоблина по Ною — строка со словом «ранен» над Ноем — в показе: %s" % str(says))
+	for t: Array in _told:
+		assert_ne(str(t[1]), Combat.NOAH, "пока показ не дошёл, строка о ране Ноя игроку не ушла")
+
+
+func test_hud_keeps_three_lines_in_fight_and_fades_after() -> void:
+	var hud: CombatHud = CombatHud.new()
+	add_child_autofree(hud)
+	for t: String in ["раз", "два", "два", "три", "четыре"]:
+		hud.push(t)
+	assert_eq(hud.lines(), ["два", "три", "четыре"] as Array[String], "три последних, повтор подряд не берётся")
+	hud.tick(CombatHud.LINE_SECONDS * 2.0, true)
+	assert_eq(hud.lines().size(), 3, "в бою строки не гаснут")
+	hud.tick(CombatHud.LINE_SECONDS + 0.1, false)
+	assert_eq(hud.lines().size(), 0, "после боя гаснут")
+
+
+func test_end_and_goal_lines() -> void:
+	assert_eq(Combat.end_line("flee"), "", "уход — своя строка, без второй")
+	assert_ne(Combat.end_line("win"), "")
+	Combat.combats[FIGHT] = {"goals": [{"id": "hold_on", "thought": "Продержаться бы."}]}
+	assert_eq(CombatGoals.goal_line(FIGHT, "hold_on", "done"), "Цель выполнена: Продержаться бы.")
+	assert_eq(CombatGoals.goal_line(FIGHT, "other", "failed"), "Цель провалена")
