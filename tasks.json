@@ -62,9 +62,9 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T21:43:21+00:00",
+      "state": "blocked",
+      "note": "3199c04 в origin, GUT 9/9, рендер ОК. core/settings.gd свободен для #26. После пачки A сверить настройки, фокусы, полный GUT и PR.",
+      "updated": "2026-12-13T21:43:40+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/camera_follow.gd",
