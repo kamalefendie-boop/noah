@@ -33,6 +33,7 @@
       "issue": 22,
       "state": "active",
       "note": "",
+      "updated": "2026-12-13T20:53:09+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/thoughts.gd",
@@ -41,9 +42,10 @@
         "scenes/quiet_thoughts.gd",
         "scenes/quiet_thoughts.gd.uid",
         "scenes/inventory_line.gd",
-        "scenes/inventory_line.gd.uid"
-      ],
-      "updated": "2026-12-13T20:45:55+00:00"
+        "scenes/inventory_line.gd.uid",
+        "scenes/hud.gd",
+        "scenes/camp.gd"
+      ]
     },
     "NO-023": {
       "title": "Подсказки и цели поручений",
