@@ -76,9 +76,9 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T20:46:21+00:00",
+      "state": "blocked",
+      "note": "26065d5, сцена готова, GUT 12/12. Интеграция ждёт общих файлов NO-022 и NO-034.",
+      "updated": "2026-12-13T20:56:13+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",

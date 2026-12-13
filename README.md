@@ -13,7 +13,7 @@
 | [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | В работе | codex-5a7157f718dc22d8 | scenes/wayfinding.gd, scenes/wayfinding.gd.uid, tests/test_wayfinding.gd, tests/test_wayfinding.gd.uid |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Свободно | — | Пункт 7 плана |
 | [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | Свободно | — | Пункт 8 плана |
-| [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | В работе | codex-c8e1fe954b4ecdfb | scenes/exploration, scenes/pause_page.gd, tests/test_exploration.gd, tests/test_exploration.gd.uid |
+| [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | Пауза | codex-c8e1fe954b4ecdfb | 26065d5, сцена готова, GUT 12/12. Интеграция ждёт общих файлов NO-022 и NO-034. · scenes/exploration, scenes/pause_page.gd, tests/test_exploration.gd, tests/test_exploration.gd.uid |
 | [NO-026](https://github.com/kamalefendie-boop/noah/issues/26) | Тестовая сборка и сохранение | Свободно | — | Пункт 10 плана |
 | [NO-010](https://github.com/kamalefendie-boop/noah/issues/10) | После отыгрыша автора | По согласованию | — | Только после отыгрыша автора |
 | [NO-029](https://github.com/kamalefendie-boop/noah/issues/29) | Общий протокол выдачи задач | На ревью | codex-ed94ad93e91cbf0f | [PR #30](https://github.com/kamalefendie-boop/noah/pull/30) · Очередь 7/7 · aa54404 · .github, agent_workflow.md, agents.md, claude.md |
