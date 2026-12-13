@@ -24,6 +24,10 @@ var game_over: bool = false
 var save_requested: bool = false
 ## Шаг последнего автосохранения: пока время стоит (ход в бою, разговор), не писать каждый вызов.
 var last_autosave_step: int = -1
+## До смены шага не повторяем неудачную запись автоматически. Явное сохранение доступно сразу.
+var failed_save_step: int = -1
+## При повторе записи смерти резервная копия тоже должна быть после возврата.
+var _retry_no_return: bool = false
 ## Полоса броска или хватки открыта (ревью наград R10): команда «мимо», которая применится,
 ## если игру закроют или убьют, пока полоса на экране. Лежит в сохранении, не в мире.
 var strip_miss: String = ""
@@ -41,8 +45,7 @@ func reset(test_save_path: String) -> void:
 	save_path = test_save_path
 	booted = false
 	game_over = false
-	save_requested = false
-	last_autosave_step = -1
+	_reset_saves()
 	strip_miss = ""
 	present_deaths = false
 	_pending_death = ""
@@ -62,6 +65,7 @@ func boot() -> void:
 ## копия памяти дара ложится в голову и внутри прохождения не меняется.
 func new_game(head_seed: int) -> void:
 	Replay.reset()
+	_reset_saves()
 	game_over = false
 	strip_miss = ""
 	if ArcData.arc_id() != ArcData.first_arc_id():
@@ -188,7 +192,6 @@ func resolve_death() -> void:
 	World.clear_queue()
 	Recorder.start_life()
 	Knowledge.update_leads()
-	Head.dirty = false
 
 	# Навыки, порча памяти, срыв, конец игры.
 	Development.on_death(cause, gives_point)
@@ -302,15 +305,29 @@ func close_strip() -> void:
 	save_requested = true
 
 
+func _reset_saves() -> void:
+	save_requested = false
+	last_autosave_step = -1
+	failed_save_step = -1
+	_retry_no_return = false
+
+
 ## no_return — сохранение смерти: прошлая версия в .bak не остаётся (SaveFile.write).
-func save(no_return: bool = false) -> void:
+func save(no_return: bool = false) -> bool:
 	if game_over:
-		return  # второй предел: сохранения больше нет, закрытием окна его не вернуть
+		return false  # второй предел: сохранения больше нет, закрытием окна его не вернуть
 	if Development.simulating:
-		return  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
-	SaveFile.write(save_path, save_data(), no_return)
+		return false  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
+	_retry_no_return = _retry_no_return or no_return
+	if SaveFile.write(save_path, save_data(), _retry_no_return) != OK:
+		failed_save_step = WorldState.step
+		save_requested = true
+		return false
+	failed_save_step = -1
+	_retry_no_return = false
 	Head.dirty = false
 	save_requested = false
+	return true
 
 
 func load_save_data(data: Dictionary) -> bool:
@@ -332,6 +349,7 @@ func load_save_data(data: Dictionary) -> bool:
 	strip_miss = ""
 	if ArcData.point(Head.current_point).is_empty():
 		return false
+	_reset_saves()
 	world_restored.emit({"reason": "load", "point": Head.current_point})
 	# Закрыли игру, пока считался срыв: без графики досчитать сразу (игра досчитает по кадрам сама).
 	if Head.breakdown_pending and not Development.async_breakdown:

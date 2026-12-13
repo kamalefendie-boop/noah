@@ -7,6 +7,60 @@ func before_each() -> void:
 	TestKit.reset(4242)
 
 
+## Вложенный файл внутри обычного файла создать нельзя на любой платформе.
+func _block_write() -> void:
+	LoopManager.save()
+	LoopManager.save_path = TestKit.SAVE_PATH.path_join("blocked.json")
+	LoopManager.booted = true
+
+
+func test_failed_save_retries_current_state_once_time_moves() -> void:
+	_block_write()
+	Head.dirty = true
+	LoopManager.save_requested = true
+	World.apply_queued()
+	assert_push_error("SaveFile: не открыть")
+	assert_true(Head.dirty)
+	assert_true(LoopManager.save_requested)
+	assert_eq(LoopManager.last_autosave_step, -1)
+
+	LoopManager.save_path = TestKit.SAVE_PATH
+	World.apply_queued()
+	assert_true(LoopManager.save_requested, "пока шаг тот же, повторной записи нет")
+	World.step()
+	assert_false(Head.dirty)
+	assert_false(LoopManager.save_requested)
+	assert_eq(LoopManager.last_autosave_step, WorldState.step)
+	var saved: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	assert_eq(int(saved["world"]["step"]), WorldState.step, "записан уже новый шаг")
+
+
+func test_failed_periodic_save_retries_before_next_interval() -> void:
+	_block_write()
+	assert_eq(WorldState.step % World.AUTOSAVE_EVERY_STEPS, 0)
+	World.apply_queued()
+	assert_push_error("SaveFile: не открыть")
+	assert_true(LoopManager.save_requested)
+	LoopManager.save_path = TestKit.SAVE_PATH
+	World.step()
+	assert_false(LoopManager.save_requested)
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["world"]["step"]), WorldState.step)
+
+
+func test_failed_death_save_retries_with_post_death_backup() -> void:
+	_block_write()
+	TestKit.die()
+	assert_push_error("SaveFile: не открыть")
+	assert_true(LoopManager.save_requested)
+	LoopManager.save_path = TestKit.SAVE_PATH
+	World.step()
+	assert_false(LoopManager.save_requested)
+	var saved: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	assert_eq(int(saved["head"]["life"]), 2)
+	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
+	assert_eq(FileAccess.get_sha256(TestKit.SAVE_PATH + ".bak"), FileAccess.get_sha256(TestKit.SAVE_PATH))
+
+
 func test_save_roundtrip_through_file() -> void:
 	World.submit("move:30,30,run")
 	TestKit.steps(30)
