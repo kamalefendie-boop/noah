@@ -252,9 +252,9 @@
       "issue": 36,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T23:06:50+00:00",
+      "state": "blocked",
+      "note": "ab150dc в origin, GUT 766/766 в Actions, с #23 прошло 19/19. hud.gd свободен. После #52 сверить main, очередь #23 и место для PR.",
+      "updated": "2026-12-13T23:20:16+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/combat_hud.gd",
