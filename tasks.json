@@ -62,9 +62,18 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "free",
-      "note": "Переоформление брони без core/settings.gd для #26. Ветка codex/17-camera, 3199c04, владелец тот же.",
-      "updated": "2026-12-13T21:43:09+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T21:43:21+00:00",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/camera_follow.gd",
+        "scenes/camera_follow.gd.uid",
+        "data/camera.json",
+        "tests/test_camera_follow.gd",
+        "tests/test_camera_follow.gd.uid",
+        "scenes/camp.tscn"
+      ]
     },
     "NO-024": {
       "title": "Повтор пути",
