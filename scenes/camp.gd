@@ -15,6 +15,7 @@ const CAMERA_DISTANCE: float = 40.0
 const NOAH_HURT_WORDS: Array[String] = ["ранен", "в спину", "прикрылись"]
 
 var _view: WorldView
+var _sleep: SleepShow
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
@@ -99,6 +100,9 @@ func _ready() -> void:
 	_setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_sleep = SleepShow.new()
+	add_child(_sleep)
+	World.noah_woke.connect(_on_woke)
 	_show = DeathShow.new()
 	add_child(_show)
 	_show.death_shown.connect(_after_death_show)
@@ -111,6 +115,8 @@ func _ready() -> void:
 	LoopManager.present_deaths = DeathShow.can_capture()
 	LoopManager.death_presenting.connect(_on_death_presenting)
 	_hud.journal.visibility_changed.connect(func() -> void:
+		if _hud.journal.visible:
+			_sleep.visible = false
 		Clock.paused = _hud.wants_pause())
 	_hud.pause_page.visibility_changed.connect(func() -> void:
 		if _view != null:
@@ -308,6 +314,8 @@ func _process(delta: float) -> void:
 	if showing:
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
 		return
+	if _skip_sleep(delta):
+		return
 	# Автопоручение идёт на x5 (раздел 10); кончилось — обратно, если скорость ставило оно.
 	# Ожидание — без отрисовки (_skip_wait).
 	var auto_rate: int = 5 if WorldState.auto_errand or Replay.active else 0
@@ -340,6 +348,54 @@ func _process(delta: float) -> void:
 	_update_edge_people()
 
 
+func _on_woke(mode: String, reason: String) -> void:
+	if Replay.rewinding():
+		return
+	_sleep.wake(reason)
+	if mode == "collapse":
+		Thoughts.step_taken()
+		_think("collapse_wake", Thoughts.collapse_wake_text())
+
+
+func _can_skip_sleep() -> bool:
+	var blocked: bool = not WorldState.combat.is_empty() or Dialogues.is_open() or Catches.offer_open() \
+			or _hud.wants_pause() or _show.blocking()
+	return SleepShow.can_skip(WorldState.noah_sleep, blocked, Replay.rewinding(), WorldState.arc_outcome)
+
+
+## Как при ожидании, шаги идут порциями. Повтор подаёт команды сам в World.step(),
+## а перемотка к бою уже пропускает отрисовку и не должна получить второй цикл шагов.
+func _skip_sleep(delta: float) -> bool:
+	if _hud.wants_pause() or Replay.rewinding() or WorldState.arc_outcome != "":
+		_sleep.visible = false
+		_view.visible = true
+		return false
+	var sleeping: bool = _can_skip_sleep()
+	var dark: bool = _sleep.tick(delta, sleeping)
+	if _view != null:
+		_view.visible = not dark
+		_view.sleep_pose(_sleep.crouch())
+	if not sleeping:
+		return false
+	Clock.paused = true
+	if not dark:
+		return true
+	var life: int = Head.life
+	var t0: int = Time.get_ticks_msec()
+	World.skipping = true
+	while _can_skip_sleep() and Head.life == life and Time.get_ticks_msec() - t0 < SKIP_MS:
+		World.step()
+	World.skipping = false
+	if Head.life != life or _show.blocking() or Development.breakdown_running():
+		return true
+	if not _can_skip_sleep():
+		_view.visible = true
+		if LoopManager.booted and WorldState.arc_outcome == "":
+			LoopManager.save()
+		_on_ticked()
+	return true
+
+
 ## Сколько миллисекунд кадра отдавать перемотке повтора к бою.
 const REWIND_MS: int = 40
 
@@ -356,7 +412,7 @@ func _rewind() -> void:
 		return
 	Clock.paused = true
 	var t0: int = Time.get_ticks_msec()
-	while Replay.rewinding() and Time.get_ticks_msec() - t0 < REWIND_MS:
+	while Replay.rewinding() and WorldState.arc_outcome == "" and Time.get_ticks_msec() - t0 < REWIND_MS:
 		if WorldState.step > Replay.fight_at:
 			Replay.stop("diverged")  # к шагу боя бой не начался — мир шёл иначе
 			break
@@ -709,6 +765,7 @@ func _rebuild_view() -> void:
 func _on_death_presenting(info: Dictionary) -> void:
 	if _quiet() or _view == null:
 		return
+	_view.visible = true
 	if _show.begin(info, _view):
 		Clock.paused = true  # до следующего кадра мир не шагает
 
@@ -725,6 +782,7 @@ func _after_death_show() -> void:
 
 
 func _on_world_restored(info: Dictionary) -> void:
+	_sleep.clear()
 	if str(info.get("reason", "")) == "death" and _show.holding():
 		_restored_info = info  # вид держит последний миг — применить, когда показ кончится
 		return
@@ -828,6 +886,7 @@ func _log_line(text: String) -> void:
 
 
 func _on_arc_ended(_outcome: String, record: Dictionary) -> void:
+	_sleep.clear()
 	_hud.show_arc_end(record)
 
 

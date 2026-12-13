@@ -44,6 +44,7 @@ var _screen_since_ms: int = 0
 var _screen_life: int = 0
 var _screen_ms: Dictionary = {}
 var _action_started_at: int = -1
+var _collapse_at: int = -1
 var _first_new_ms: int = -1
 var _life_rewards: Dictionary = {}
 var _node_ms: int = 0
@@ -87,6 +88,7 @@ func start(log_dir: String = DIR) -> void:
 	_screen_life = Head.total_lives
 	_screen_ms.clear()
 	_action_started_at = -1
+	_collapse_at = -1
 	_load_summary()
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
 	_connect()
@@ -231,6 +233,7 @@ func _disconnect() -> void:
 func _on_restored(info: Dictionary) -> void:
 	var reason: String = str(info.get("reason", ""))
 	_action_started_at = -1
+	_collapse_at = -1
 	if reason == "death" or reason == "new_game" or reason == "next_arc" or _screen_life != Head.total_lives:
 		_log_screen_time(reason, Time.get_ticks_msec())
 	if reason == "death":
@@ -334,6 +337,8 @@ func _real_deaths() -> int:
 
 
 func _on_arc_ended(outcome: String, _record: Dictionary) -> void:
+	if Body.asleep():
+		sleep_ended("arc_end")
 	_summary["outcome"] = outcome
 	event("arc_end", {"outcome": outcome, "deaths": Head.deaths.size()})
 	_write_summary()
@@ -500,6 +505,23 @@ func border(from: Vector2i) -> void:
 
 func blocked(action: String, reason: String) -> void:
 	_ux_event("blocked", {"action": action, "reason": reason})
+
+
+## У сна на земле нет шага начала в сохранении. Храним его только для лога текущей жизни.
+func collapse_started(step: int) -> void:
+	if not _quiet():
+		_collapse_at = step
+
+
+func sleep_ended(reason: String) -> void:
+	if _quiet():
+		return
+	var mode: String = WorldState.noah_sleep
+	var start: int = WorldState.noah_sleep_from if mode == "bed" else _collapse_at
+	# При загрузке посреди сна на земле полная длительность неизвестна.
+	var hours: Variant = float(WorldState.step - start) / Clock.STEPS_PER_HOUR if start >= 0 else null
+	event("sleep", {"mode": mode, "hours": hours, "reason": reason})
+	_collapse_at = -1
 
 
 func action_started(step: int) -> void:

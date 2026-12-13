@@ -37,6 +37,111 @@ func _key(code: Key) -> void:
 	_scene._unhandled_input(ev)
 
 
+func test_sleep_skip_and_wake_time_depend_on_state() -> void:
+	for mode: String in ["bed", "collapse"]:
+		assert_true(SleepShow.can_skip(mode, false, false, ""))
+		assert_false(SleepShow.can_skip(mode, true, false, ""))
+		assert_false(SleepShow.can_skip(mode, false, true, ""))
+		assert_false(SleepShow.can_skip(mode, false, false, "end"))
+	assert_false(SleepShow.can_skip("", false, false, ""))
+	for reason: String in ["noise", "caught", "combat"]:
+		assert_eq(SleepShow.fade_seconds(reason), 1.0)
+	for reason: String in ["rested", "wake", "command"]:
+		assert_eq(SleepShow.fade_seconds(reason), 5.0)
+
+
+func test_sleep_steps_match_the_visible_world_and_save_at_waking() -> void:
+	WorldState.noah_woke_at = WorldState.step - 20
+	Body.lie_down()
+	var before: Dictionary = WorldState.snapshot()
+	for i: int in range(100):
+		if not Body.asleep():
+			break
+		World.step()
+	assert_false(Body.asleep())
+	var expected: String = WorldState.fingerprint()
+	WorldState.restore(before)
+	var ticks: Array[int] = [0]
+	var count: Callable = func() -> void: ticks[0] += 1
+	World.ticked.connect(count)
+	assert_true(_scene._skip_sleep(0.1))
+	assert_eq(WorldState.step, int(before["step"]), "до затемнения мир стоит")
+	for i: int in range(100):
+		if not Body.asleep():
+			break
+		_scene._skip_sleep(1.0)
+	World.ticked.disconnect(count)
+	assert_eq(ticks[0], 0)
+	assert_false(World.skipping)
+	assert_eq(WorldState.fingerprint(), expected)
+	var saved: Dictionary = SaveFile.read(TestKit.SAVE_PATH)["world"]
+	assert_eq(int(saved["step"]), WorldState.step)
+	assert_eq(saved["noah_sleep"], "")
+	assert_false(_scene._skip_sleep(2.5))
+	assert_true(_scene._sleep.visible)
+	assert_gt(_scene._sleep.crouch(), 0.0)
+	_scene._skip_sleep(2.5)
+	assert_false(_scene._sleep.visible)
+	assert_eq(_scene._sleep.crouch(), 0.0)
+
+
+func test_collapse_wakes_with_thought_and_stops_at_arc_end() -> void:
+	WorldState.noah_sleep = "collapse"
+	WorldState.noah_woke_at = WorldState.step
+	_scene._skip_sleep(1.0)
+	assert_false(Body.asleep())
+	Thoughts.tick(0.1)
+	assert_eq(Thoughts.text(), Thoughts.collapse_wake_text())
+	assert_ne(Thoughts.text(), "")
+	assert_eq(Thoughts.rank_of("collapse_wake"), Thoughts.rank_of("hunger"))
+	Body.lie_down()
+	WorldState.arc_outcome = "end"
+	var last: int = WorldState.step
+	assert_false(_scene._skip_sleep(1.0))
+	assert_eq(WorldState.step, last)
+	assert_false(World.skipping)
+	assert_false(_scene._sleep.visible)
+
+
+func test_replay_feeds_waking_command_and_rewind_owns_its_steps() -> void:
+	var start: int = WorldState.step
+	WorldState.noah_woke_at = start - Clock.STEPS_PER_HOUR
+	Body.lie_down()
+	Replay._cmds = [[start + 3, 0, "move:30,24"], [start + 5, 0, "sneak:on"]]
+	Replay._stop_at = 1
+	Replay.active = true
+	Replay.fight_at = start + 10
+	assert_false(_scene._skip_sleep(1.0))
+	assert_eq(WorldState.step, start)
+	Replay.fight_at = -1
+	for i: int in range(10):
+		if Body.asleep():
+			_scene._skip_sleep(1.0)
+	assert_eq(WorldState.step, start + 4)
+	assert_false(Body.asleep())
+	assert_true(Replay.active)
+	assert_false(World.skipping)
+	Replay.reset()
+
+
+func test_rewind_crosses_sleep_without_a_second_skip_or_fade() -> void:
+	var start: int = WorldState.step
+	WorldState.noah_woke_at = start - Clock.STEPS_PER_HOUR
+	Body.lie_down()
+	Replay._cmds = [[start + 3, 0, "move:30,24"], [start + 5, 0, "sneak:on"]]
+	Replay._stop_at = 1
+	Replay.active = true
+	Replay.fight_at = start + 10
+	for i: int in range(10):
+		if Replay.rewinding():
+			_scene._rewind()
+	assert_eq(Replay.stopped_reason, "end")
+	assert_eq(WorldState.step, start + 6)
+	assert_false(Body.asleep())
+	assert_false(World.skipping)
+	assert_false(_scene._sleep.visible)
+
+
 func test_scene_boots_and_time_runs() -> void:
 	assert_true(Clock.running)
 	assert_eq(LoopManager.save_path, TestKit.SAVE_PATH)

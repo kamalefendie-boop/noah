@@ -59,6 +59,28 @@ func _place_noah(cell: Vector2i) -> void:
 	WorldState.noah_y = cell.y
 
 
+func test_sleep_log_uses_game_hours_and_the_actual_wake_reason() -> void:
+	Body.lie_down()
+	WorldState.step += 2 * Clock.STEPS_PER_HOUR
+	Body.wake("rested")
+	Body.wake()
+	WorldState.noah_woke_at = WorldState.step - Clock.STEPS_PER_DAY
+	WorldState.noah_still_since = WorldState.noah_woke_at
+	Body.on_step(WorldState.step)
+	assert_eq(WorldState.noah_sleep, "collapse")
+	WorldState.step += Clock.STEPS_PER_HOUR / 2
+	Perception.make_noise(WorldState.noah_cell(), Perception.LOUD)
+	var rows: Array[Dictionary] = _events("sleep")
+	assert_eq(rows.size(), 2)
+	if rows.size() == 2:
+		assert_eq(rows[0]["mode"], "bed")
+		assert_eq(rows[0]["reason"], "rested")
+		assert_eq(rows[0]["hours"], 2.0)
+		assert_eq(rows[1]["mode"], "collapse")
+		assert_eq(rows[1]["reason"], "noise")
+		assert_eq(rows[1]["hours"], 0.5)
+
+
 func test_session_starts_and_deaths_count_rewards_streak_and_points() -> void:
 	assert_eq(_kinds()[0], "session_start")
 	TestKit.die("debug")  # жизнь без награды

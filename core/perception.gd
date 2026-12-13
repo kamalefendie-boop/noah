@@ -248,7 +248,7 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 	noise_made.emit(cell, spread)
 	var noah_hears: bool = heard_from(WorldState.noah_cell(), cell, radius)
 	if not by_noah and radius >= LOUD and Body.asleep() and noah_hears:
-		Body.wake()
+		Body.wake("noise")
 	if not by_noah and noah_hears:
 		Errands.stop_auto("noise")  # событие рядом — автопоручение встаёт
 	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
@@ -639,7 +639,7 @@ func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 	# Поимка — память этого человека (лесенка, Catches), не подозрение лагеря: лагерь помнит
 	# только громкое — порку, тело, брошенное поручение (ревью избыточности B2).
 	Actions.interrupt()
-	Body.wake()
+	Body.wake("caught")
 	Errands.stop_auto("caught")
 	WorldState.hidden = false
 	SessionLog.notice(watcher if watcher != "" else code, "caught", what)

@@ -16,6 +16,7 @@
 		"relief": "state",
 		"debt": "state",
 		"hunger": "state",
+		"collapse_wake": "state",
 		"cruel": "state",
 		"guess": "hint",
 		"guess_checked": "hint",
@@ -26,6 +27,7 @@
 		"follow_lost": "state",
 		"event": "state"
 	},
+	"collapse_wake": "Уснул, где стоял. Сколько прошло?",
 	"follow_lost": {
 		"lost": "Упустил из виду — {name}.",
 		"gone": "Не за кем больше идти — {name} здесь нет."
