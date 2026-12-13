@@ -267,15 +267,15 @@
       "issue": 50,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/save_file.gd",
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
-      "note": "",
-      "updated": "2026-12-13T22:57:33+00:00"
+      "note": "a2c8d37 в origin, GUT 35/35, запуск ОК. После #52 и #23 сверить main, полный GUT и PR. Совместная проверка #23/#50/#51 35/35.",
+      "updated": "2026-12-13T23:12:46+00:00"
     },
     "NO-051": {
       "title": "Стоимость скрытой подсказки повтора",
