@@ -1,7 +1,8 @@
 extends GutTest
 ## Починки боя по ревью Fable 11 декабря 2026 (`claude/review-fable-2026-12-11-combat.md`):
 ## Б2 спина по телу, Б3 поворот к ближайшему направлению, Б4 двое на одной клетке, Б5 причина
-## «прикрылись мной», Б6 остался один — бежит, П10 нож и бросок, П11 вне очереди, П12 второй бой.
+## «прикрылись мной», Б6 остался один — бежит, Б7 «Пуганый», П9 пустые ходы,
+## П10 нож и бросок, П11 вне очереди, П12 второй бой.
 
 const FIGHT: String = "test_fight_review"
 
@@ -63,6 +64,49 @@ func test_b6_last_one_of_a_side_flees_but_not_beside_noah() -> void:
 	c["units"]["g1"]["out"] = "dead"
 	Combat._update_morale(c)
 	assert_eq(int((c["morale"] as Dictionary).get("enemy", 0)), 2, "остался один гоблин — бежит")
+
+
+func test_b7_jumpy_noah_does_not_startle_at_his_own_stab() -> void:
+	Head.scars.append("jumpy")
+	var g: Dictionary = _goblin("g", [10, 18], 4)
+	g["wounds_max"] = 1
+	_fight([g], Vector2i(9, 18), 0)
+	World.submit("cstab:g")
+	World.step()
+	assert_eq(str(WorldState.combat["units"]["g"]["out"]), "dead", "смерть рядом от удара Ноя")
+	assert_false(bool(WorldState.combat["startled"]))
+
+
+func test_b7_jumpy_noah_does_not_startle_at_his_own_throw_from_cover() -> void:
+	Head.scars.append("jumpy")
+	Head.skills["throwing"] = 1  # из укрытия Ной не выдаёт себя
+	WorldState.hidden = true
+	var g: Dictionary = _goblin("g", [6, 36], 0)
+	g["wounds_max"] = 1
+	_fight([g], Vector2i(8, 36), 4)
+	World.submit("cthrow:g,body,hit")
+	World.step()
+	var target: Dictionary = WorldState.combat["units"]["g"]
+	assert_eq(str(target["out"]), "dead", "смерть рядом от броска Ноя")
+	assert_eq(str(target["hurt_by"]), "", "цель не знает, кто бросил")
+	assert_false(bool(WorldState.combat["startled"]))
+
+
+func test_p9_idle_plans_are_remembered_but_the_empty_turn_is_not_new() -> void:
+	var news: int = Head.news
+	var further: int = Head.further
+	# Ной видит бойцов со спины. Все ждут, два других пустых плана задаём явно.
+	_fight([_goblin("w", [12, 18], 0), _goblin("m", [12, 17], 0), _goblin("s", [12, 19], 0)],
+			Vector2i(9, 18), 0)
+	WorldState.combat["units"]["m"]["plan"]["way"] = "move"
+	WorldState.combat["units"]["s"]["plan"]["way"] = "search"
+	World.submit("cend")
+	World.step()
+	assert_eq(Combat.seen_count(FIGHT, "w", "wait"), 1)
+	assert_eq(Combat.seen_count(FIGHT, "m", "move"), 1)
+	assert_eq(Combat.seen_count(FIGHT, "s", "search"), 1)
+	assert_eq(Head.news, news, "увиденные пустые планы и сам ход не дают нового")
+	assert_eq(Head.further, further, "никто не целился в Ноя и Ной не нападал")
 
 
 func test_p10_no_stab_without_a_knife_no_throw_at_the_unseen() -> void:
