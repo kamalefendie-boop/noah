@@ -245,7 +245,18 @@
         "NO-029"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-6c4e68921ff008d2",
+      "areas": [
+        ".github/agent_queue.py",
+        ".github/test_agent_queue.py",
+        ".github/agent_tasks.md",
+        ".github/workflows/tests.yml",
+        "agent_workflow.md",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-13T22:41:08+00:00"
     }
   }
 }
