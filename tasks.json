@@ -79,8 +79,18 @@
     "NO-024": {
       "title": "Повтор пути",
       "issue": 24,
-      "state": "free",
-      "note": "Пункт 8 плана"
+      "state": "active",
+      "note": "",
+      "owner": "codex-f43df29cce146861",
+      "areas": [
+        "core/replay.gd",
+        "tests/test_replay_skip.gd",
+        "tests/test_replay_skip.gd.uid",
+        "scenes/replay_menu.gd",
+        "scenes/replay_menu.gd.uid",
+        "scenes/camp.gd"
+      ],
+      "updated": "2026-12-13T21:04:10+00:00"
     },
     "NO-025": {
       "title": "Доработки после ревью",
