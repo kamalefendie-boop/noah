@@ -443,20 +443,64 @@ func _update_objects() -> void:
 		var cell: Vector2i = Actions.object_cells[id]
 		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
 		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and hover_cell == cell)
-		lbl.visible = Hud.debug or near or hovered or _field.has(id)
+		var inspect: bool = inspect_all and _glow.has((_object_bodies[id] as MeshInstance3D).material_override)
+		lbl.visible = Hud.debug or near or hovered or inspect or _field.has(id)
 		if not lbl.visible:
 			continue
 		var lines: Array[String] = []
 		if _field.has(id):
 			var fa: Dictionary = _field[id]
 			lines.append(str(fa["label"]) if bool(fa["near"]) else "%s (подойти)" % fa["label"])
-		if Hud.debug or near or hovered:
+		if Hud.debug or near or hovered or inspect:
 			var state: String = str(WorldState.objects.get(id, ""))
 			lines.append(str(Actions.object_labels[id]))
 			var words: String = state if Hud.debug else str(STATE_WORDS.get(state, ""))
 			if words != "":
 				lines.append("(%s)" % words)
 		lbl.text = "\n".join(lines)
+
+
+## Для подписей не выдаём положение скрытого говорящего.
+func visible_speaker(who: String) -> Node3D:
+	var node: Node3D = noah if who == "noah" else _people.get(who, {}).get("node")
+	return node if node != null and node.is_visible_in_tree() else null
+
+
+## Тот же видимый объект, по которому показывается подпись.
+func pointed_target() -> String:
+	if _pointed != null and _pointed.is_visible_in_tree():
+		for code: String in _people:
+			if _people[code]["body"] == _pointed:
+				return "npc:" + code
+	for id: String in _object_bodies:
+		var body: MeshInstance3D = _object_bodies[id]
+		if body.is_visible_in_tree() and (body == _pointed or (_pointed == null and Actions.object_cells[id] == hover_cell)):
+			return "object:" + id
+	return ""
+
+
+var _button_body: MeshInstance3D
+var _button_light: StandardMaterial3D
+
+
+## Независимо от Alt и подсветки пролога. Чужой слой не затираем.
+func light_button_target(key: String) -> void:
+	var body: MeshInstance3D
+	if key.begins_with("npc:"):
+		body = _people.get(key.trim_prefix("npc:"), {}).get("body")
+	elif key.begins_with("object:"):
+		body = _object_bodies.get(key.trim_prefix("object:"))
+	if body != null and not body.is_visible_in_tree():
+		body = null
+	if _button_body == body and (body == null or body.material_overlay != null):
+		return
+	if _button_body != null and _button_body.material_overlay == _button_light:
+		_button_body.material_overlay = null
+	_button_body = body
+	if body != null and body.material_overlay == null:
+		if _button_light == null:
+			_button_light = _mat(Color(1.0, 0.78, 0.3, 0.55), true)
+		body.material_overlay = _button_light
 
 
 ## Наводятся и на верх фигурки: луч в землю оттуда нередко попадает в соседнюю клетку.

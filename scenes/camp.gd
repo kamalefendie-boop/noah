@@ -65,36 +65,42 @@ var _restored_info: Dictionary = {}
 
 ## Всплывающие строки и подслушанное читаются независимо, в порядке поступления.
 class MessageLine extends Label:
-	var _waiting: Array[String] = []
+	var _waiting: Array[Dictionary] = []
+	var speaker: String = ""
+	var source: Vector2i
 	var _left: float = 0.0
 
-	func push(line: String) -> void:
+	func push(line: String, who: String = "", cell: Vector2i = Vector2i.ZERO) -> void:
+		_waiting.append({"text": line, "who": who, "cell": cell})
 		if text.is_empty():
-			_show_line(line)
-		else:
-			_waiting.append(line)
+			_next()
 
-	func _show_line(line: String) -> void:
-		text = line
-		visible = not line.is_empty()
-		_left = maxf(2.5, line.length() / 15.0)
+	func _next() -> void:
+		var item: Dictionary = {} if _waiting.is_empty() else _waiting.pop_front()
+		text = str(item.get("text", ""))
+		speaker = str(item.get("who", ""))
+		source = item.get("cell", Vector2i.ZERO)
+		visible = not text.is_empty()
+		_left = maxf(2.5, text.length() / 15.0)
 
 	func tick(delta: float) -> void:
 		if text.is_empty():
 			return
 		_left -= delta
 		if _left <= 0.0:
-			_show_line("" if _waiting.is_empty() else _waiting.pop_front())
+			_next()
 
 	func clear() -> void:
 		_waiting.clear()
-		_show_line("")
+		_next()
 
 	## Убрать строку: если она на экране — сразу следующая из очереди.
 	func drop(line: String) -> void:
-		_waiting.erase(line)
+		for i: int in range(_waiting.size() - 1, -1, -1):
+			if _waiting[i]["text"] == line:
+				_waiting.remove_at(i)
 		if text == line:
-			_show_line("" if _waiting.is_empty() else _waiting.pop_front())
+			_next()
 
 
 func _ready() -> void:
@@ -148,7 +154,7 @@ func _ready() -> void:
 			_view.show_footstep(cell, r))
 	Perception.overheard.connect(func(who: String, text: String) -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
-		_show_subtitle("%s: «%s»" % [ArcData.npc_name(who), text]))
+		_show_subtitle("«%s»" % text, who))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
 	Knowledge.fact_learned.connect(func(id: String) -> void:
 		if ArcData.fact_category(id) != "guess":
@@ -204,6 +210,7 @@ var _edge_mark: Control
 var _replay_hint: Label
 var _eye: VisEye
 var _edge_people: EdgeMarks
+var _places: Wayfinding
 
 
 ## Глазок видимости у портрета (скрытность): 2 — светло, 1 — полумрак, 0 — темно, -1 — замер или
@@ -314,6 +321,7 @@ func _process(delta: float) -> void:
 			_view.hover_cell = Vector2i(-1, -1)  # под окнами имён и подсветки нет
 		_death_hint.text = "" if _hud.is_modal() else _view.hovered_death()
 	if _hud.pause_page.is_visible_in_tree():
+		_update_edge_people()
 		# Перемотка и ожидание шагают сами, в обход часов. На паузе стоят и они.
 		return
 	if _view != null and _view.noah != null:
@@ -328,6 +336,7 @@ func _process(delta: float) -> void:
 	var showing: bool = _show.blocking()
 	Clock.paused = _hud.wants_pause() or showing
 	if showing:
+		_update_edge_people()
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
 		return
 	if _skip_sleep(delta):
@@ -477,14 +486,45 @@ const EDGE_BOTTOM: float = 110.0
 
 
 func _update_edge_people() -> void:
-	if _view == null or _hud.is_modal() or Dialogues.is_open():
+	_places.visible = _view != null and _view.visible and not _hud.is_modal() and not Dialogues.is_open() and not _show.blocking()
+	if not _places.visible:
+		_hud.focus_target("")
+		if _view != null:
+			_view.light_button_target("")
 		_edge_people.marks = []
 		_edge_people.queue_redraw()
 		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var rect: Rect2 = Rect2(Vector2(EDGE_MARGIN, EDGE_MARGIN), size - Vector2(EDGE_MARGIN * 2.0, EDGE_MARGIN + EDGE_BOTTOM))
 	_edge_people.marks = _view.attention_marks(_camera, rect)
+	var control: Control = get_viewport().gui_get_hovered_control()
+	_update_wayfinding(control, rect)
 	_edge_people.queue_redraw()
+
+
+func _update_wayfinding(control: Control, frame: Rect2) -> void:
+	var peaceful: bool = WorldState.combat.is_empty()
+	var target: String = _view.pointed_target() if control == null and peaceful else ""
+	var cell: Vector2i = _view.hover_cell if control == null and target == "" else Vector2i(-1, -1)
+	if peaceful and cell.x >= 0:
+		target = _hud.zone_target_at(cell)
+	_hud.focus_target(target)
+	var button: String = _hud.hovered_button_target(control) if peaceful else ""
+	_view.light_button_target(button)
+	var area: Rect2i
+	if peaceful and _errand_label.visible:
+		area = Wayfinding.errand_area(WorldState.errand, Errands.current(), Rules.ctx()["zone_rects"])
+		var mark: Dictionary = Wayfinding.project_errand(area, _camera, frame)
+		if not mark.is_empty():
+			_edge_people.marks.append(mark)
+	var show_area: bool = control == _errand_label and area.has_area()
+	if show_area or target != "" or button != "":
+		_toast.drop(RUN_HINT)
+	var outline: Rect2i = area if show_area else Rect2i()
+	if button.begins_with("zone:"):
+		outline = Rules.ctx()["zone_rects"][button.trim_prefix("zone:")]
+	_places.places(_camera, cell, _view.inspect_all, outline, _view.noah)
+	_places.speech(_subtitle, _camera, _view.visible_speaker(_subtitle.speaker), _subtitle.source, frame)
 
 
 ## Внимание над людьми и у края экрана. Треугольник указывает на человека за кадром.
@@ -500,6 +540,8 @@ class EdgeMarks:
 			if bool(m["edge"]):
 				var side: Vector2 = Vector2(-d.y, d.x)
 				var col: Color = Color("ed6356") if bool(m["enemy"]) else Color("e9e0c8")
+				if m["mark"] == "⚑":
+					col = Wayfinding.GOLD
 				if bool(m["alert"]):
 					col = Color("f3b35a")
 				draw_colored_polygon(PackedVector2Array([p + d * 9.0, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
@@ -508,6 +550,10 @@ class EdgeMarks:
 			if mark != "":
 				var mc: Color = Color(1.0, 0.45, 0.35) if mark == "!" else Color(1.0, 0.85, 0.4)
 				draw_circle(p, 14.0, Color("16151ce6"), true, -1, true)
+				if mark == "⚑":
+					draw_line(p + Vector2(-5, -8), p + Vector2(-5, 8), mc, 2.0, true)
+					draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -8), p + Vector2(8, -4), p + Vector2(-4, 1)]), mc)
+					continue
 				if mark == "?":
 					draw_arc(p, 13.0, -PI / 2, TAU * float(m["fill"]) - PI / 2, 40, mc, 2.5, true)
 				draw_string(font, p + Vector2(-10, 7), mark, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, mc)
@@ -692,14 +738,20 @@ func _setup_labels() -> void:
 	_toast = MessageLine.new()
 	_subtitle = MessageLine.new()
 	_thought = _make_label(19)
-	for line: Label in [_toast, _thought, _subtitle]:
+	for line: Label in [_toast, _thought]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.visible = false
 		_messages.add_child(line)
 	_style_label(_toast, 20)
-	_style_label(_subtitle, 19)
+	_places = Wayfinding.new()
+	_edge_people.add_child(_places)
+	_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_places.add_child(_subtitle)
+	_style_label(_subtitle, 18)
 	_subtitle.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
 	_thought.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
 	_ctrl_hint = _key_hint(_eye, "Ctrl", Vector2(6, -24))
@@ -949,10 +1001,10 @@ func _show_data_errors() -> void:
 	_errors.text = "Ошибки в данных арки (%d):\n%s" % [World.data_errors.size(), "\n".join(shown)]
 
 
-func _show_subtitle(text: String) -> void:
+func _show_subtitle(text: String, who: String = "noah") -> void:
 	if _quiet():
 		return
-	_subtitle.push(text)
+	_subtitle.push(text, who, WorldState.person_cell(who))
 
 
 ## Вид игрока: без чисел. Время — по наведению на солнце, стресс — по лицу Ноя.
@@ -1279,7 +1331,8 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 			_toast.drop(RUN_HINT)
 		if Body.hungry():
 			_think("hunger", "Не могу бежать — пусто в животе")
-	elif not _run_hint_shown and Rules.dist(WorldState.noah_cell(), cell) > Actions.NEAR \
+	elif not _run_hint_shown and who == "" and _view.pointed_target() == "" and not _prologue.showing() \
+			and Rules.dist(WorldState.noah_cell(), cell) > Actions.NEAR \
 			and Settings.needs_hint("Shift"):
 		_run_hint_shown = true
 		_show_toast(RUN_HINT)
