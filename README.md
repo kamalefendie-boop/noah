@@ -27,3 +27,4 @@
 | [NO-048](https://github.com/kamalefendie-boop/noah/issues/48) | Параллельные PR и очередь слияний | В работе | codex-6c4e68921ff008d2 | .github/agent_queue.py, .github/test_agent_queue.py, .github/agent_tasks.md, .github/workflows/tests.yml, agent_workflow.md, docs/plan.md |
 | [NO-036](https://github.com/kamalefendie-boop/noah/issues/36) | Развести очередь, сводку и подсказки боя на экране | В работе | codex-f43df29cce146861 | scenes/combat_hud.gd, tests/test_combat_hud_layout.gd, tests/test_combat_hud_layout.gd.uid |
 | [NO-050](https://github.com/kamalefendie-boop/noah/issues/50) | Восстановление из резервной копии | В работе | codex-5a7157f718dc22d8 | core/save_file.gd, core/loop_manager.gd, tests/test_save.gd |
+| [NO-051](https://github.com/kamalefendie-boop/noah/issues/51) | Стоимость скрытой подсказки повтора | Свободно | — |  |
