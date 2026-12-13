@@ -223,7 +223,7 @@
       "issue": 42,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-2d03d138b10cfc01",
       "areas": [
         "scenes/skill_cards.gd",
@@ -231,8 +231,8 @@
         "tests/test_skill_cards.gd",
         "tests/test_skill_cards.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-13T21:57:20+00:00"
+      "note": "f9fc0ae в origin. GUT 19/19, кадры 1152 и 1920. Ждёт общих файлов #23, полного GUT и ревью координатора до PR и слияния.",
+      "updated": "2026-12-13T22:17:16+00:00"
     },
     "NO-038": {
       "title": "Имена только при наведении и читаемые подписи соседних фигур",
