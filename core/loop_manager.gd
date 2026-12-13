@@ -4,10 +4,15 @@ extends Node
 
 ## Мир заменён снимком (смерть или новая игра). Сцена мира пересоздаётся целиком.
 signal world_restored(info: Dictionary)
+## Смерть посчитана, мир ещё прежний (до восстановления): сцена запоминает последний миг для показа
+## смерти. info: cause, n (номер смерти в Head.deaths, с 1), new, cell [x, y], dir (куда обращено тело —
+## noah_heading), hit_from [x, y] (откуда пришёл удар; пусто — неизвестно), crisis (смерть довела до
+## срыва или конца игры — своя подача). Только для показа: в мир и голову обработчик не пишет.
+signal death_presenting(info: Dictionary)
 ## Арка закончилась (arc_end:<исход>): record — запись летописи (Outcomes.compose).
 signal arc_ended(outcome: String, record: Dictionary)
 
-const SAVE_VERSION: int = 6  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
+const SAVE_VERSION: int = 7  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
 const DEFAULT_SAVE_PATH: String = "user://save.json"
 
 var save_path: String = DEFAULT_SAVE_PATH
@@ -22,8 +27,14 @@ var last_autosave_step: int = -1
 ## Полоса броска или хватки открыта (ревью наград R10): команда «мимо», которая применится,
 ## если игру закроют или убьют, пока полоса на экране. Лежит в сохранении, не в мире.
 var strip_miss: String = ""
+## Сцена показывает смерть и флешбек (есть графика — камп ставит при запуске): после смерти в голове
+## ставится Head.flashback_pending, и сохранение с ним пишется до показа. Без графики — false.
+var present_deaths: bool = false
+## Клетка, откуда пришёл смертельный удар (только для показа смерти; NO_CELL — неизвестно).
+const NO_CELL: Vector2i = Vector2i(-99999, -99999)
 var _pending_death: String = ""
 var _death_step: int = 0
+var _death_from: Vector2i = NO_CELL
 
 
 func reset(test_save_path: String) -> void:
@@ -33,8 +44,10 @@ func reset(test_save_path: String) -> void:
 	save_requested = false
 	last_autosave_step = -1
 	strip_miss = ""
+	present_deaths = false
 	_pending_death = ""
 	_death_step = 0
+	_death_from = NO_CELL
 
 
 ## Запуск из сцены: продолжить сохранение или начать новую игру.
@@ -76,7 +89,9 @@ func new_game_fresh_seed() -> void:
 
 # --- смерть ---------------------------------------------------------------
 
-func die(cause: String) -> void:
+## hit_from — клетка того, кто нанёс смертельный удар (бой, проснувшийся спящий): по ней показ
+## выбирает падение назад или вперёд. На мир не влияет.
+func die(cause: String, hit_from: Vector2i = NO_CELL) -> void:
 	if _pending_death != "":
 		return  # в одном шаге считается первая смерть
 	if WorldState.arc_outcome != "":
@@ -85,6 +100,7 @@ func die(cause: String) -> void:
 		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
 	_pending_death = cause
 	_death_step = WorldState.step
+	_death_from = hit_from
 
 
 func has_pending_death() -> bool:
@@ -154,8 +170,20 @@ func resolve_death() -> void:
 	Head.news_at_life_start = Head.news
 	Head.further_at_life_start = Head.further
 
-	# Мир — снимок точки возврата. Очередь ввода сбрасывается.
+	# Показ смерти (раздел 5, «Подача смерти и возврата»): сцена запоминает последний миг старого
+	# мира — он ещё на месте. Только для показа; пассивный прогон и расчёт срыва ничего не показывают.
+	# crisis — смерть доводит до предела (срыв или конец игры): у них своя подача.
+	var crisis: bool = Head.stress >= Development.limit
+	if not Development.simulating and not SnapshotBuilder.building:
+		var from: Array = [] if _death_from == NO_CELL else [_death_from.x, _death_from.y]
+		death_presenting.emit({"cause": cause, "n": Head.deaths.size(), "new": is_new,
+				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
+	_death_from = NO_CELL
+
+	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).
+	# Очередь ввода сбрасывается; запись жизни помнит, что жизнь началась с застывания.
 	WorldState.restore(Snapshots.for_point(to_point))
+	WorldState.noah_frozen_until = WorldState.step + Development.frozen_steps
 	World.clear_queue()
 	Recorder.start_life()
 	Knowledge.update_leads()
@@ -167,6 +195,9 @@ func resolve_death() -> void:
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if Development.simulating:
 		return
+	# Флешбек при возврате ждёт показа (закрыли игру посреди — доиграется при загрузке). У срыва
+	# и конца игры своя подача — флешбека нет.
+	Head.flashback_pending = present_deaths and not crisis
 	if not (Head.cracked and Head.stress >= Development.limit):
 		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
@@ -174,9 +205,11 @@ func resolve_death() -> void:
 
 
 ## Начать жизнь заново с той же точки, пока Ной ещё ничего не сделал (для «Повторить путь»):
-## мир — снимок точки, запись жизни — с начала. Голова не трогается.
-func restart_life(reason: String) -> void:
+## мир — снимок точки, запись жизни — с начала. Голова не трогается. frozen_until — застывание, с
+## которым началась повторяемая жизнь (запись жизни, Recorder.frozen_until): повтор начинается так же.
+func restart_life(reason: String, frozen_until: int = 0) -> void:
 	WorldState.restore(Snapshots.for_point(Head.current_point))
+	WorldState.noah_frozen_until = frozen_until
 	World.clear_queue()
 	Recorder.start_life()
 	Knowledge.update_leads()

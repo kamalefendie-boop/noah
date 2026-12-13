@@ -91,6 +91,34 @@ func test_actions_how_answers_wine_and_exit() -> void:
 	assert_eq(int(saved["sessions"]), 1)
 
 
+## ux U29: сколько прошло от смерти до первого нажатия игрока (одно событие на смерть).
+func test_time_from_death_to_first_input() -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_A
+	key.pressed = true
+	SessionLog._input(key)
+	assert_false(_kinds().has("death_first_input"), "до смерти ждать нечего")
+	TestKit.die("debug")
+	SessionLog.screen = "death"
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	SessionLog._input(click)
+	SessionLog._input(key)
+	var firsts: Array[Dictionary] = []
+	for l: Dictionary in _lines():
+		if l["kind"] == "death_first_input":
+			firsts.append(l)
+	assert_eq(firsts.size(), 1, "одно событие — первое нажатие")
+	assert_gte(float(firsts[0]["after_s"]), 0.0)
+	assert_eq(firsts[0]["screen"], "death", "ещё идёт показ — ввод не принят")
+	assert_eq(int(SessionLog.summary()["death_first_inputs"]), 1)
+	TestKit.die("debug")
+	SessionLog.screen = "world"
+	SessionLog._input(key)
+	assert_eq(_kinds().count("death_first_input"), 2, "у следующей смерти — своё")
+
+
 func test_quiet_in_passive_runs_and_does_not_touch_the_world() -> void:
 	var fp: String = WorldState.fingerprint()
 	var n: int = _lines().size()

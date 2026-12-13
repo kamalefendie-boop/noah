@@ -99,7 +99,8 @@ static func start(rec: int, to_fight: bool = false) -> bool:
 		_fps[int((f as Array)[0])] = str((f as Array)[1])
 	_i = 0
 	stopped_reason = ""
-	LoopManager.restart_life("replay")
+	# Жизнь после смерти началась с застывания — повтор начинается так же, иначе мир разойдётся.
+	LoopManager.restart_life("replay", int(r.get("frozen_until", 0)))
 	active = true
 	return true
 

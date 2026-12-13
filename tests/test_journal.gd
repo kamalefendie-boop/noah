@@ -129,6 +129,7 @@ func _stand_by_yon() -> void:
 
 
 func _ask_dogs() -> void:
+	TestKit.wait_unfrozen()  # после возврата Ной стоит застывший
 	_stand_by_yon()
 	World.submit("talk:yon")
 	World.step()

@@ -20,6 +20,8 @@ var stages: Array = []
 var limit: int = 30
 var after_breakdown: int = 20
 var corrupt_from: String = ""
+## Сколько шагов мира Ной стоит застывший после возврата (stress.json → death.frozen_minutes).
+var frozen_steps: int = 0
 ## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
 var relief: Dictionary = {}
 const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
@@ -81,6 +83,14 @@ func load_arc(errors: Array[String]) -> void:
 	limit = int(st.get("limit", 30))
 	after_breakdown = int(st.get("after_breakdown", 20))
 	corrupt_from = str(st.get("corrupt_from", ""))
+	# Застывание после возврата — в игровых минутах, дробь округляется до шага (раздел 5).
+	var dd: Variant = st.get("death", {})
+	var fm: Variant = (dd as Dictionary).get("frozen_minutes") if dd is Dictionary else null
+	frozen_steps = 0
+	if not (fm is float or fm is int) or float(fm) < 0.0:
+		errors.append("stress.json: нет death.frozen_minutes — сколько игровых минут Ной стоит застывший после возврата (0 — не стоит)")
+	else:
+		frozen_steps = roundi(float(fm) * float(Clock.STEPS_PER_MINUTE))
 	for c: Variant in ArcData.death_causes():
 		var killer: String = ArcData.death_killer(str(c))
 		if killer != "" and not ArcData.npcs().has(killer):

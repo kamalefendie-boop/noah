@@ -210,6 +210,7 @@ func test_old_single_recording_format_loads() -> void:
 
 func test_replay_only_right_after_return() -> void:
 	_record_life()
+	TestKit.wait_unfrozen()  # после возврата Ной стоит застывший — команды не принимаются
 	World.submit("look:3")
 	World.step()
 	assert_true(Replay.can_start(), "посмотреть по сторонам можно")

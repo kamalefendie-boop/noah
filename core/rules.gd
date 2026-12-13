@@ -235,6 +235,9 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 		return {"k": "cracked"}
 	if src == "poisoned":
 		return {"k": "poisoned"}
+	# Ной застыл после возврата (WorldState.noah_frozen_until): люди рядом реагируют.
+	if src == "frozen":
+		return {"k": "frozen"}
 	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит; есть незалеченная рана.
 	if ["hungry", "sleepy", "exhausted", "asleep", "wounded"].has(src):
 		return {"k": src}
@@ -803,6 +806,8 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.cracked
 		"poisoned":
 			return WorldState.noah_poison > 0
+		"frozen":
+			return WorldState.noah_frozen()
 		"death":
 			return Head.has_died_of(str(c["cause"]))
 		"deed":
