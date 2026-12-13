@@ -368,6 +368,8 @@ func deal(cause: String) -> void:
 		closed.append(open.pop_at(Rng.head.randi_range(0, open.size() - 1)))
 	for i: int in range(picks.size()):
 		Head.skill_deal.append({"skill": picks[i], "closed": closed.has(i), "blot": i == blot})
+		if not closed.has(i):
+			Head.note_skill(picks[i])
 	Head.dirty = true
 	SessionLog.cards_dealt(cause, Head.skill_deal)
 
@@ -384,6 +386,7 @@ func choose_card(i: int) -> String:
 	SessionLog.card_taken(sid, bool(card["closed"]))
 	Head.skill_points -= 1
 	Head.skills[sid] = mini(MAX_RANK, Head.skill_rank(sid) + 1)
+	Head.note_skill(sid)
 	Head.skill_deal.clear()
 	deal("")
 	Head.dirty = true

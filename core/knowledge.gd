@@ -287,10 +287,18 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 			got.append(i)
 		heard = " ".join(parts)
 	else:
-		var idx: int = (distance - full_radius - 1) % parts.size()
-		if not got.has(idx):
-			got.append(idx)
-			got.sort()
+		# В одной жизни расстояние не меняет обрывок. В следующей — первый пропуск,
+		# в том числе у старых сохранений, где части собраны не по порядку.
+		var last: Array = Head.fragment_lives.get(id, [-1, 0])
+		var idx: int = clampi(int(last[1]), 0, parts.size() - 1)
+		if int(last[0]) != Head.total_lives and before < parts.size():
+			for i: int in range(parts.size()):
+				if not got.has(i):
+					idx = i
+					got.append(i)
+					got.sort()
+					Head.fragment_lives[id] = [Head.total_lives, i]
+					break
 		heard = "…%s…" % parts[idx].strip_edges()
 	Head.fragments[id] = got
 	Head.dirty = true
@@ -303,6 +311,22 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		learn(str(line["fact"]))
 	return heard
+
+
+## Неполные фразы для журнала. Даже после загрузки показываем только услышанные части.
+func unfinished_lines() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in Head.fragments:
+		var got: Array = Head.fragments[id]
+		if got.is_empty() or not Timeline.line_text.has(id):
+			continue
+		var parts: PackedStringArray = str(Timeline.line_text[id]).split("|")
+		if got.size() >= parts.size():
+			continue
+		for i: int in range(parts.size()):
+			parts[i] = parts[i].strip_edges() if got.has(i) else "[не разобрал]"
+		out.append(" … ".join(parts))
+	return out
 
 
 # --- цепочки журнала (раздел 11, «Глубина без порога входа») ---------------------------------

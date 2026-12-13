@@ -407,3 +407,52 @@ func test_stone_button_explains_direction() -> void:
 				return
 		_hud.next_button_page()
 	fail_test("Кнопка камня не найдена")
+
+func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
+	var hud: Hud = _scene.get("_hud")
+	_key(KEY_J)
+	assert_eq((hud._journal_tabs.get_pressed_button() as Button).text, "Память")
+	var hint: Label = hud.journal.get_child(0).get_child(-1)
+	assert_string_contains(hint.text, "Esc")
+	assert_true(hint.is_visible_in_tree())
+	_key(KEY_ESCAPE)
+	assert_false(hud.journal.visible)
+	hud.show_journal_page("Ной")
+	assert_eq((hud._journal_tabs.get_pressed_button() as Button).text, "Ной")
+	assert_true(hint.is_visible_in_tree())
+	var title: Label = hud._noah_box.get_child(1)
+	assert_eq(hud.journal_text.get_theme_font("normal_font"), title.get_theme_font("font"))
+	_key(KEY_ESCAPE)
+	assert_false(hud.journal.visible)
+	_key(KEY_ESCAPE)
+	assert_false(hud.journal.visible, "Esc не открывает журнал")
+
+
+func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:
+	TestKit.die()
+	TestKit.die()
+	var hud: Hud = _scene.get("_hud")
+	hud.show_journal_page("Ной")
+	var view: WorldView = _scene.get("_view")
+	var d: Dictionary = Head.last_death()
+	view.hover_cell = Vector2i(int(d["x"]), int(d["y"]))
+	var entry: Label = hud._noah_box.get_child(2).get_child(0)
+	assert_eq(view.hovered_death(), entry.text)
+	assert_string_contains(entry.text, "ничего нового — вдвое")
+	assert_almost_eq(entry.get_theme_color("font_color").a, 0.65, 0.001)
+	assert_true(hud._noah_box.get_child(-1) is GridContainer, "навыки ниже смертей")
+	view.hover_cell = Vector2i(-1, -1)
+	assert_eq(view.hovered_death(), "")
+
+
+func test_noah_portrait_is_visible_in_a_dialogue() -> void:
+	var yon: Vector2i = WorldState.person_cell("yon")
+	WorldState.noah_x = yon.x + 1
+	WorldState.noah_y = yon.y
+	World.submit("talk:yon")
+	World.step()
+	assert_true(Dialogues.is_open())
+	_scene._update_player_view()
+	var face: TextureRect = _scene.get("_noah_face")
+	assert_true(face.visible)
+	assert_not_null(face.texture)

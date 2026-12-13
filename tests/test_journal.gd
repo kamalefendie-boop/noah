@@ -8,6 +8,68 @@ func before_each() -> void:
 	TestKit.reset()
 
 
+func test_memory_marks_facts_and_news_in_this_life() -> void:
+	Knowledge.learn("dogs_bark_at_night")
+	TestKit.die()
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.show_journal_page("Память")
+	assert_string_contains(hud.journal_text.text, "В этой жизни пока ничего нового")
+	var old: RichTextLabel = hud.journal_facts.get_child(0).get_child(0)
+	assert_string_contains(old.text, "в этой жизни не слышал")
+	assert_false(old.text.contains("Новое"))
+	Knowledge.learn("dogs_bark_at_night")
+	assert_false(Hud.fact_line("dogs_bark_at_night").contains("в этой жизни не слышал"))
+	hud.refresh()
+	assert_string_contains(hud.journal_text.text, "В этой жизни я уже узнал новое", "повторное знание тоже крепнет")
+	Knowledge.learn("woodpile_hideout")
+	hud.refresh()
+	var fresh: RichTextLabel = hud.journal_facts.get_child(-1).get_child(0)
+	assert_string_contains(fresh.text, "Новое")
+	assert_false(fresh.text.contains("в этой жизни не слышал"))
+
+
+func test_memory_shows_only_the_heard_parts_and_removes_complete_lines() -> void:
+	var line: Dictionary = Timeline.events["horst_temper_d2"]["lines"][0]
+	Knowledge.hear_line(line, 5, 2)
+	LoopManager.save()
+	Head.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.show_journal_page("Память")
+	var text: String = hud.journal_text.get_parsed_text()
+	assert_string_contains(text, "Недослышанное")
+	assert_string_contains(text, "Ещё раз увижу — шкуру спущу. … [не разобрал]")
+	assert_false(text.contains("Пошёл прочь!"))
+	TestKit.die()
+	Knowledge.hear_line(line, 5, 2)
+	hud.refresh()
+	assert_false(hud.journal_text.text.contains("Недослышанное"))
+	assert_true(Head.facts.has("horst_temper"))
+
+
+func test_memory_can_expand_older_leads_below_the_three_freshest() -> void:
+	Knowledge.learn("goblin_tracks_ford")
+	var leads: Array[Dictionary] = Knowledge.open_leads(0)
+	assert_gt(leads.size(), Knowledge.MAX_LEADS_SHOWN)
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.show_journal_page("Память")
+	var text: String = hud.journal_text.get_parsed_text()
+	assert_string_contains(text, "и ещё %d — давние" % (leads.size() - 3))
+	for i: int in range(leads.size()):
+		assert_eq(text.contains(str(leads[i]["text"])), i < 3)
+	hud.journal_text.meta_clicked.emit("old_leads")
+	var last: int = -1
+	for lead: Dictionary in leads:
+		var pos: int = hud.journal_text.get_parsed_text().find(str(lead["text"]))
+		assert_gt(pos, last, "свежие сверху, давние ниже")
+		last = pos
+	hud.journal_text.meta_clicked.emit("old_leads")
+	assert_eq(hud.journal_text.get_parsed_text(), text)
+
+
 # --- догадки ---------------------------------------------------------------
 
 func _with_rule(rule: Dictionary) -> Array[Dictionary]:

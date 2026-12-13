@@ -13,6 +13,8 @@ const CURRENT_CAUSE: String = "<cause>"
 
 ## Код -> {id, label, at, when, if, then, else_if [{if, then}], else, lines}
 var events: Dictionary = {}
+## Код реплики -> текст с границами обрывков для раздела «Недослышанное».
+var line_text: Dictionary = {}
 ## Шаг -> коды событий с этим «at», по коду.
 var by_step: Dictionary = {}
 ## Реактивные события (when), по коду.
@@ -29,6 +31,7 @@ const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "e
 
 func load_arc(errors: Array[String]) -> void:
 	events = {}
+	line_text = {}
 	by_step = {}
 	reactive = []
 	crisis_step = -1
@@ -71,8 +74,9 @@ func load_arc(errors: Array[String]) -> void:
 			if str(ld.get("fact", "")) != "" and not (Rules.ctx()["facts"] as Dictionary).has(str(ld["fact"])):
 				errors.append("%s — реплика: нет факта «%s»" % [where, ld["fact"]])
 				continue
-			lines.append({"id": str(ld.get("id", id + "_" + str(lines.size()))), "who": str(ld["who"]),
-					"text": str(ld.get("text", "")), "fact": str(ld.get("fact", ""))})
+			var line_id: String = str(ld.get("id", id + "_" + str(lines.size())))
+			line_text[line_id] = str(ld.get("text", ""))
+			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", ""))})
 		var when: Array[Dictionary] = []
 		if e.has("when"):
 			when = Rules.compile_world_conditions(e.get("when"), where + " when", errors)

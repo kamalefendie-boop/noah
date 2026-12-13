@@ -11,6 +11,8 @@
 		"revenge": "price",
 		"sleep_warning": "danger",
 		"border": "danger",
+		"disbelieved": "danger",
+		"lie_exposed": "danger",
 		"relief": "state",
 		"debt": "state",
 		"hunger": "state",
@@ -26,6 +28,10 @@
 	"follow_lost": {
 		"lost": "Упустил из виду — {name}.",
 		"gone": "Не за кем больше идти — {name} здесь нет."
+	},
+	"how": {
+		"disbelieved": "Не поверил. Запомнит.",
+		"lie_exposed": "Они поговорили. Теперь он знает, что я соврал."
 	},
 	"border": {
 		"suspicious": "Сюда мне без дела нельзя. Заметят — спросят.",

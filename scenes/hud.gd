@@ -49,10 +49,12 @@ var return_line: String = ""
 var _cards_shown: int = 0
 var _deal_for: String = ""
 var _deal_key: String = ""
-## Страницы журнала.
-var _journal_memory: VBoxContainer
+## Страницы журнала: «Память», «Ной» и «Управление» (пауза).
+var _journal_tabs: ButtonGroup = ButtonGroup.new()
+var _journal_memory: ScrollContainer
 var _journal_noah: ScrollContainer
 var _noah_box: VBoxContainer
+var _show_old_leads: bool = false
 var overlay: ColorRect
 var overlay_text: Label
 ## Экран итога арки.
@@ -150,7 +152,14 @@ func _ready() -> void:
 	shade.color = Color(0.03, 0.03, 0.04, 0.6)
 	shade.visible = false
 	add_child(shade)
+	_dialogue_font = SystemFont.new()
+	_dialogue_font.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Times New Roman", "Liberation Serif", "DejaVu Serif"])
 	journal = _panel(Vector2(0.1, 0.06), Vector2(0.9, 0.9))
+	journal.theme = Theme.new()
+	journal.theme.default_font = _dialogue_font
+	journal.theme.set_font("normal_font", "RichTextLabel", _dialogue_font)
+	journal.theme.set_font("bold_font", "RichTextLabel", _bold_font())
+	journal.theme.set_font("italics_font", "RichTextLabel", _italic_font())
 	journal.visible = false
 	var pages: VBoxContainer = VBoxContainer.new()
 	journal.add_child(pages)
@@ -159,6 +168,9 @@ func _ready() -> void:
 	for page: String in ["Память", "Ной", "Управление"]:
 		var tb: Button = Button.new()
 		tb.text = page
+		tb.toggle_mode = true
+		tb.button_group = _journal_tabs
+		tb.add_theme_color_override("font_pressed_color", Color(0.92, 0.78, 0.5))
 		tb.pressed.connect(func() -> void: show_journal_page(page))
 		tabs.add_child(tb)
 	pause_page = PausePage.new()
@@ -182,24 +194,30 @@ func _ready() -> void:
 	_noah_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_noah_box.add_theme_constant_override("separation", 10)
 	_journal_noah.add_child(_noah_box)
+	# Обе страницы прокручиваются целиком, вкладки и подсказка остаются на месте.
+	_journal_memory = ScrollContainer.new()
+	_journal_memory.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal_memory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pages.add_child(_journal_memory)
 	var jv: VBoxContainer = VBoxContainer.new()
-	jv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pages.add_child(jv)
-	_journal_memory = jv
+	jv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_journal_memory.add_child(jv)
 	journal_text = RichTextLabel.new()
 	journal_text.bbcode_enabled = true
 	journal_text.fit_content = true
+	journal_text.scroll_active = false
 	journal_text.add_theme_font_size_override("normal_font_size", FONT)
+	journal_text.meta_clicked.connect(func(meta: Variant) -> void:
+		if str(meta) == "old_leads":
+			_show_old_leads = not _show_old_leads
+			_refresh_journal())
 	jv.add_child(journal_text)
-	var hint: Label = _label(14)
-	hint.text = "J или Esc — закрыть."
-	jv.add_child(hint)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	jv.add_child(scroll)
 	journal_facts = VBoxContainer.new()
 	journal_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(journal_facts)
+	jv.add_child(journal_facts)
+	var hint: Label = _label(14)
+	hint.text = "J или Esc — закрыть."
+	pages.add_child(hint)
 
 	_build_dialogue()
 	_build_arc_end()
@@ -522,6 +540,13 @@ func show_journal_page(page: String) -> void:
 		return
 	if page != "Управление":
 		SessionLog.journal(page)
+	if not journal.visible:
+		_show_old_leads = false
+		_journal_memory.scroll_vertical = 0
+		_journal_noah.scroll_vertical = 0
+	for tab: BaseButton in _journal_tabs.get_buttons():
+		if (tab as Button).text == page:
+			tab.button_pressed = true
 	_journal_memory.visible = page == "Память"
 	_journal_noah.visible = page == "Ной"
 	pause_page.visible = page == "Управление"
@@ -572,54 +597,20 @@ func _refresh_noah_page() -> void:
 		right.add_child(_serif("Пока нет.", 16, Color(0.5, 0.47, 0.4), 520.0))
 	for sc: Dictionary in scars:
 		right.add_child(_serif("%s.  + %s  − %s" % [sc["name"], sc["plus"], sc["minus"]], 16, Color(0.82, 0.77, 0.68), 520.0))
-	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	_noah_box.add_child(grid)
-	# Взятые навыки — лицом, первыми; остальные — рубашкой.
-	var ids: Array = Development.skills.keys()
-	ids.sort_custom(func(a: Variant, b: Variant) -> bool:
-		var ra: bool = Head.skill_rank(str(a)) > 0
-		var rb: bool = Head.skill_rank(str(b)) > 0
-		return str(a) < str(b) if ra == rb else ra)
-	for id: Variant in ids:
-		grid.add_child(_skill_card(str(id), Head.skill_rank(str(id)) == 0, false, false, -1, 126.0))
 	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
 	if Head.deaths.is_empty():
 		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4), 300.0))
 	var replayable: Array[int] = Replay.lives_here()
 	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
 		var d: Dictionary = Head.deaths[i]
-		var words: String = ArcData.death_words(str(d["cause"]))
-		var point: String = ""
-		if str(d.get("arc", Head.arc)) == Head.arc:
-			for p: Dictionary in ArcData.return_points():
-				if p["id"] == d["to"]:
-					point = str(p.get("label", ""))
-		var where: String = _place_of(int(d.get("x", -1)), int(d.get("y", -1))) if str(d.get("arc", Head.arc)) == Head.arc else ""
-		var parts: PackedStringArray = []
-		for t: String in [where, point]:
-			if t != "":
-				parts.append(t)
-		var tail: String = ", ".join(parts)
 		var line: HBoxContainer = HBoxContainer.new()
 		line.add_theme_constant_override("separation", 8)
 		# Цена смерти задним числом (раздел 16; один знак — один смысл, ревью избыточности B8):
 		# тяжёлая — жирной строкой, повторная без нового — бледной. Кляксы и зачёркивания здесь нет.
-		var text: String = "«%s»%s" % [words, " — " + tail if tail != "" else ""]
 		var stale: bool = bool(d.get("stale", false))
-		var dl: Label = _serif(text, 16, Color(0.78, 0.74, 0.66, 0.42 if stale else 1.0), 680.0)
+		var dl: Label = _serif(death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 680.0)
 		if bool(d.get("heavy", false)):
 			dl.add_theme_font_override("font", _bold_font())
-		var notes: PackedStringArray = []
-		if bool(d.get("heavy", false)):
-			notes.append("тяжёлая")
-		if stale:
-			notes.append("ничего нового — вдвое")
-		dl.tooltip_text = ", ".join(notes)
-		dl.mouse_filter = Control.MOUSE_FILTER_PASS
 		line.add_child(dl)
 		# «В этот раз — дальше» (раздел 16): рукой Ноя — в той жизни дожил в бою до нового хода или
 		# увидел новую цепочку.
@@ -656,6 +647,21 @@ func _refresh_noah_page() -> void:
 		_noah_box.add_child(_serif("Что Ной сделал", 16, Color(0.6, 0.55, 0.45), 300.0))
 		for k: String in Head.deeds:
 			_noah_box.add_child(_serif(str(ArcData.deeds().get(k, k)), 16, Color(0.78, 0.74, 0.66), 680.0))
+	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	_noah_box.add_child(grid)
+	# Взятые навыки — первыми. Рубашкой остаются только незнакомые.
+	var ids: Array = Development.skills.keys()
+	ids.sort_custom(func(a: Variant, b: Variant) -> bool:
+		var ra: bool = Head.skill_rank(str(a)) > 0
+		var rb: bool = Head.skill_rank(str(b)) > 0
+		return str(a) < str(b) if ra == rb else ra)
+	for id: Variant in ids:
+		var back: bool = Head.skill_rank(str(id)) == 0 and not Head.seen_skills.has(str(id))
+		grid.add_child(_skill_card(str(id), back, false, false, -1, 126.0))
 
 
 ## Выбор старой жизни для «Повторить путь» в списке смертей. В демо выключен (ревью избыточности
@@ -663,8 +669,30 @@ func _refresh_noah_page() -> void:
 const LIFE_PICKER: bool = false
 
 
+## Одна и та же запись на странице «Ной» и при наведении на пятно смерти.
+static func death_line(d: Dictionary) -> String:
+	var text: String = "«%s»" % ArcData.death_words(str(d["cause"]))
+	if str(d.get("arc", Head.arc)) == Head.arc:
+		var parts: PackedStringArray = []
+		var place: String = _place_of(int(d.get("x", -1)), int(d.get("y", -1)))
+		if place != "":
+			parts.append(place)
+		for p: Dictionary in ArcData.return_points():
+			if p["id"] == d.get("to", "") and str(p.get("label", "")) != "":
+				parts.append(str(p["label"]))
+				break
+		if not parts.is_empty():
+			text += " — " + ", ".join(parts)
+	var notes: PackedStringArray = []
+	if bool(d.get("heavy", false)):
+		notes.append("тяжёлая")
+	if bool(d.get("stale", false)):
+		notes.append("ничего нового — вдвое")
+	return text if notes.is_empty() else "%s (%s)" % [text, ", ".join(notes)]
+
+
 ## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
-func _place_of(x: int, y: int) -> String:
+static func _place_of(x: int, y: int) -> String:
 	var best: String = ""
 	var best_area: int = 1 << 30
 	var zones: Dictionary = ArcData.zones()
@@ -703,7 +731,7 @@ static func blot_texture(kind: String, n: int = 0) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-## Карточка навыка. back — рубашкой (навык не взят или карта закрыта), blot — треснута
+## Карточка навыка. back — рубашкой (навык незнаком или карта закрыта), blot — треснута
 ## (в данных раздачи ключ остался blot; на экране — трещина, не клякса).
 ## pick >= 0 — карту можно взять (раздача после смерти). w — ширина карты.
 func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int, w: float = 200.0) -> VBoxContainer:
@@ -779,15 +807,21 @@ static func return_mark() -> String:
 
 func _refresh_journal() -> void:
 	var t: String = "[b]Журнал «Память»[/b]\n"
+	t += "В этой жизни я уже узнал новое\n" if Head.saw_new_this_life() else "В этой жизни пока ничего нового\n"
 	var mark: String = return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
 	t += "\n[b]Зацепки[/b]\n"
-	var leads: Array[Dictionary] = Knowledge.open_leads()
+	var leads: Array[Dictionary] = Knowledge.open_leads(0)
 	if leads.is_empty():
 		t += "— нет —\n"
-	for l: Dictionary in leads:
-		t += "• %s\n" % l["text"]
+	for i: int in range(leads.size()):
+		if i == Knowledge.MAX_LEADS_SHOWN:
+			var more: String = "и ещё %d — давние" % (leads.size() - i)
+			t += "[url=old_leads]%s[/url]\n" % ("свернуть давние" if _show_old_leads else more)
+			if not _show_old_leads:
+				break
+		t += "• %s\n" % leads[i]["text"]
 	var e: Dictionary = Errands.current()
 	if not e.is_empty():
 		t += "\n[b]Поручение[/b]: %s (%s)\n" % [e["text"], _errand_status()]
@@ -796,23 +830,30 @@ func _refresh_journal() -> void:
 		t += "\n[b]Цепочки[/b]\n"
 		for c: Variant in Head.chains:
 			t += "• %s\n" % Knowledge.chain_line(c)
+	var unfinished: Array[String] = Knowledge.unfinished_lines()
+	if not unfinished.is_empty():
+		t += "\n[b]Недослышанное[/b]\n"
+		for phrase: String in unfinished:
+			t += "• %s\n" % phrase.replace("[", "[lb]")
 	t += "\n[b]Факты[/b] (%d):" % Head.facts.size()
 	journal_text.text = t
 	for c: Node in journal_facts.get_children():
 		c.queue_free()
-	for f: String in Head.facts:
+	for i: int in range(Head.facts.size()):
+		var f: String = Head.facts[i]
 		var row: HBoxContainer = HBoxContainer.new()
 		var line: RichTextLabel = RichTextLabel.new()
 		line.bbcode_enabled = true
 		line.fit_content = true
 		line.scroll_active = false
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.text = fact_line(f)
+		var fresh: String = "[color=#eac782][b]Новое · [/b][/color]" if i >= Head.facts_at_life_start else ""
+		line.text = fresh + fact_line(f)
 		row.add_child(line)
 		if Head.corrupted.has(f):
 			# Неуверенная запись: размазанная клякса у строки.
 			var blot: TextureRect = TextureRect.new()
-			blot.texture = blot_texture("smear", Head.facts.find(f))
+			blot.texture = blot_texture("smear", i)
 			blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			blot.custom_minimum_size = Vector2(46, 22)
@@ -852,9 +893,11 @@ static func fact_line(f: String) -> String:
 	var text: String = "[%s] %s" % [_category(ArcData.fact_category(f)), body]
 	match str(Head.guess_marks.get(f, "")):
 		"confirmed":
-			return "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text
+			text = "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text
 		"refuted":
-			return "[s]%s[/s] [i](зачеркнул)[/i]" % text
+			text = "[s]%s[/s] [i](зачеркнул)[/i]" % text
+	if Knowledge.is_impossible(f):
+		text += " [color=#bcb4a8][i](в этой жизни не слышал)[/i][/color]"
 	return text
 
 
@@ -868,7 +911,7 @@ func _errand_status() -> String:
 
 # --- разговор -------------------------------------------------------------
 
-const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "РЫЧАГ", "fear": "СТРАХ"}
+const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "fear": "СТРАХ"}
 ## Пометка жестокого ответа (#cruel, #cruel_of) в окне разговора.
 const CRUEL_MARK: String = "ЖЕСТОКО"
 const COLOR_NPC: String = "#d9b779"
@@ -879,8 +922,6 @@ const COLOR_TEXT: String = "#e8e2d6"
 
 ## Окно разговора как в Disco Elysium: колонка справа, портрет, история реплик, ответы.
 func _build_dialogue() -> void:
-	_dialogue_font = SystemFont.new()
-	_dialogue_font.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Times New Roman", "Liberation Serif", "DejaVu Serif"])
 	dialogue = PanelContainer.new()
 	dialogue.anchor_left = 0.64
 	dialogue.anchor_right = 1.0
@@ -927,21 +968,17 @@ func _build_dialogue() -> void:
 	dialogue_name.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
 	dialogue_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(dialogue_name)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
 	dialogue_text = RichTextLabel.new()
 	dialogue_text.bbcode_enabled = true
-	dialogue_text.fit_content = true
 	dialogue_text.scroll_following = true
+	dialogue_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dialogue_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dialogue_text.add_theme_font_override("normal_font", _dialogue_font)
 	dialogue_text.add_theme_font_override("bold_font", _dialogue_font)
 	dialogue_text.add_theme_font_size_override("normal_font_size", 18)
 	dialogue_text.add_theme_font_size_override("bold_font_size", 18)
 	dialogue_text.add_theme_constant_override("line_separation", 6)
-	scroll.add_child(dialogue_text)
+	col.add_child(dialogue_text)
 	var sep: HSeparator = HSeparator.new()
 	col.add_child(sep)
 	dialogue_options = VBoxContainer.new()
@@ -949,7 +986,10 @@ func _build_dialogue() -> void:
 	col.add_child(dialogue_options)
 	dialogue.visible = false
 	Dialogues.node_shown.connect(func(_d: String, _n: String) -> void: _append_node())
-	Dialogues.closed.connect(func() -> void: _history.clear())
+	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
+		if str(info["reason"]) in ["death", "next_arc", "new_game"]:
+			_history.clear()
+			dialogue_text.clear())
 
 
 ## Портрет: res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код
@@ -1053,7 +1093,7 @@ func _refresh_dialogue() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD
 		b.add_theme_font_override("font", _dialogue_font)
 		b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_color_override("font_color", Color(0.78, 0.36, 0.28))
+		b.add_theme_color_override("font_color", Color(COLOR_HEARD) if o["heard"] else Color(0.78, 0.36, 0.28))
 		b.add_theme_color_override("font_hover_color", Color(1.0, 0.62, 0.45))
 		var lever: String = ""
 		if LEVER_NAMES.has(str(o["type"])):
@@ -1062,6 +1102,8 @@ func _refresh_dialogue() -> void:
 		if bool(o.get("cruel", false)):
 			lever = "[%s] %s" % [CRUEL_MARK, lever]
 		var risk: String = "  — рискованно" if bool(o["risky"]) else ""
+		if bool(o["impossible"]):
+			risk += "  — спросит, откуда знаю"
 		# «Откуда знаешь?»: прошлый ответ этому человеку — с пометкой, чем кончилось (пробел — выбрать).
 		var prev: String = "  [в прошлый раз: %s — пробел]" % o["prev"] if str(o.get("prev", "")) != "" else ""
 		b.text = "%d. %s%s%s%s" % [i + 1, lever, o["text"], risk, prev]

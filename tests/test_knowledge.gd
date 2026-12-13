@@ -99,3 +99,30 @@ func test_close_hearing_gives_whole_line() -> void:
 	var heard: String = Knowledge.hear_line(line, 1, Perception.HEAR_FULL)
 	assert_eq(heard, "раз два")
 	assert_true(WorldState.learned.has(_fact(1)))
+
+
+func test_each_life_gives_the_next_piece_at_the_same_distance() -> void:
+	var line: Dictionary = {"id": "test", "text": "раз|два|три", "fact": _fact(1)}
+	for piece: String in ["раз", "два", "три"]:
+		assert_eq(Knowledge.hear_line(line, 5, 2), "…%s…" % piece)
+		assert_true(Knowledge.last_heard_new)
+		LoopManager.save()
+		Head.reset()
+		assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+		assert_eq(Knowledge.hear_line(line, 3, 2), "…%s…" % piece, "загрузка и смена места не дают новую часть")
+		assert_false(Knowledge.last_heard_new)
+		assert_eq(Head.facts.has(_fact(1)), piece == "три")
+		if piece != "три":
+			TestKit.die()
+	assert_eq(Head.fragments["test"], [0, 1, 2])
+	Head.archive_arc(0)
+	assert_eq(Head.fragment_lives, {})
+
+
+func test_incomplete_phrase_in_old_save_fills_the_first_gap() -> void:
+	var line: Dictionary = {"id": "test", "text": "раз|два|три"}
+	Head.fragments["test"] = [1]
+	assert_eq(Knowledge.hear_line(line, 4, 2), "…раз…")
+	assert_eq(Head.fragments["test"], [0, 1])
+	assert_eq(Knowledge.hear_line(line, 1, 2), "раз два три", "вблизи в той же жизни слышна вся фраза")
+	assert_eq(Head.fragments["test"], [0, 1, 2])

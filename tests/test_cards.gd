@@ -73,6 +73,33 @@ func test_loading_mid_choice_shows_the_same_cards() -> void:
 	assert_eq(Head.skill_deal, deal)
 
 
+func test_journal_shows_seen_cards_after_save_but_keeps_blind_ones_hidden() -> void:
+	var deal: Array[Dictionary] = _deal(9, "goblin_arrow", 22, false)
+	var blind: int = -1
+	for i: int in range(deal.size()):
+		assert_eq(Head.seen_skills.has(str(deal[i]["skill"])), not bool(deal[i]["closed"]))
+		if bool(deal[i]["closed"]):
+			blind = i
+	var taken: String = Development.choose_card(blind)
+	assert_true(Head.seen_skills.has(taken))
+	LoopManager.save()
+	Head.reset()
+	assert_true(Head.seen_skills.is_empty())
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	assert_eq(Head.seen_skills.size(), 2, "открытая и взятая вслепую")
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.show_journal_page("Ной")
+	var grid: GridContainer = hud._noah_box.get_child(-1)
+	var ranks: Array[int] = []
+	for box: Node in grid.get_children():
+		var card: Hud.CardArt = box.get_child(0)
+		ranks.append(card.rank)
+	assert_eq(ranks[0], 1, "взятая карта первая")
+	assert_eq(ranks.count(0), 1, "видел, но не взял — лицом без насечек")
+	assert_eq(ranks.count(-1), Development.skills.size() - 2, "остальные рубашкой")
+
+
 func test_empty_deck_keeps_the_point() -> void:
 	TestKit.reset()
 	for sid: Variant in Development.skills:
