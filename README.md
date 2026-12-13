@@ -10,7 +10,7 @@
 | [NO-021](https://github.com/kamalefendie-boop/noah/issues/21) | Сон без отрисовки | Свободно | — | Пункт 3 плана |
 | [NO-008](https://github.com/kamalefendie-boop/noah/issues/8) | Ход дня и поручения | Свободно | — | Пункт 4 плана |
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | В работе | codex-f43df29cce146861 | core/thoughts.gd, data/thoughts.json, tests/test_thoughts.gd, scenes/quiet_thoughts.gd, scenes/quiet_thoughts.gd.uid, scenes/inventory_line.gd, scenes/inventory_line.gd.uid |
-| [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | Свободно | — | Пункт 6 плана |
+| [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | В работе | codex-5a7157f718dc22d8 | scenes/wayfinding.gd, scenes/wayfinding.gd.uid, tests/test_wayfinding.gd, tests/test_wayfinding.gd.uid |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Свободно | — | Пункт 7 плана |
 | [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | Свободно | — | Пункт 8 плана |
 | [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | В работе | codex-c8e1fe954b4ecdfb | scenes/exploration, scenes/pause_page.gd, tests/test_exploration.gd, tests/test_exploration.gd.uid |

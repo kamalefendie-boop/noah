@@ -48,8 +48,16 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "free",
-      "note": "Пункт 6 плана"
+      "state": "active",
+      "note": "",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/wayfinding.gd",
+        "scenes/wayfinding.gd.uid",
+        "tests/test_wayfinding.gd",
+        "tests/test_wayfinding.gd.uid"
+      ],
+      "updated": "2026-12-13T20:46:28+00:00"
     },
     "NO-017": {
       "title": "Сопровождение камерой",
