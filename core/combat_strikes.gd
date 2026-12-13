@@ -46,12 +46,6 @@ static func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false
 		Combat.combat_log.emit("Ной вздрагивает")
 
 
-## Удар b по a: a его не ждёт, если не видит b (или лежит).
-## Ждёт ли a удара от b (лежит, сбоку, сзади или не видит спереди — не ждёт).
-static func _unaware_of(c: Dictionary, a: String, b: String) -> bool:
-	return bool(_blow_kind(c, a, b)["unaware"])
-
-
 ## С какой стороны удар по телу цели (решено автором 13 декабря 2026): по восьми направлениям от
 ## тела цели (у Ноя — noah_heading) к бьющему; удар издали — по направлению от цели к бьющему.
 ## Спереди — три клетки перед лицом, сбоку — две (слева и справа), сзади — три.

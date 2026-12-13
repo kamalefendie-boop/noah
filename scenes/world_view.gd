@@ -914,9 +914,6 @@ func slump_after_return() -> void:
 	_slump_left = SLUMP_MIN_SECONDS
 
 
-## Тело Ноя сейчас осело (для тестов и отладки).
-func slumped() -> bool:
-	return _slump != null and _slump.target > 0.0
 ## Скорость шага анимаций на скелете Ноя (м/с при скорости 1), считается раз за запуск.
 static var _stride_cache: Dictionary = {}
 

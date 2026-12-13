@@ -107,11 +107,6 @@ static func seen_count(cid: String, uid: String, plan: String) -> int:
 	return int(((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).get(plan, 0))
 
 
-## Вид оружия для «увидел — знаю»: копьё (досягаемость 2+), тяжёлое, лёгкое.
-static func weapon_kind(uid: String) -> String:
-	return _weapon_kind(WorldState.combat, uid)
-
-
 static func _weapon_kind(c: Dictionary, uid: String) -> String:
 	var u: Dictionary = c["units"][uid]
 	if int(u["reach"]) >= 2:

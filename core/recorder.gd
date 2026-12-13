@@ -38,16 +38,6 @@ func record_fingerprint(step: int, fp: String) -> void:
 	fingerprints.append([step, fp])
 
 
-## Команды, записанные на этом шаге, в порядке записи.
-func commands_at(step: int) -> Array[String]:
-	var out: Array[String] = []
-	for c: Variant in commands:
-		var entry: Array = c
-		if int(entry[0]) == step:
-			out.append(str(entry[2]))
-	return out
-
-
 func to_dict() -> Dictionary:
 	return {"commands": commands.duplicate(true), "fingerprints": fingerprints.duplicate(true),
 			"frozen_until": frozen_until}

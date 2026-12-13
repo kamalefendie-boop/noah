@@ -418,13 +418,6 @@ func pour_speed_factor() -> float:
 	return maxf(0.25, 1.0 - per_rank("cooking", "needle_slow"))
 
 
-## Приём, который открывает следующая ступень навыка ("" — навык взят до конца).
-func next_technique(sid: String) -> String:
-	var ranks: Array = (skills.get(sid, {}) as Dictionary).get("ranks", [])
-	var r: int = Head.skill_rank(sid)
-	return str(ranks[r]) if r < ranks.size() else ""
-
-
 # --- шрамы смерти ---------------------------------------------------------
 
 ## Шрамы стадий, до которых Ной уже дошёл: {id, name, plus, minus} по порядку получения.

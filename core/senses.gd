@@ -114,10 +114,6 @@ static func light_at(cell: Vector2i) -> int:
 	return mini(level, BRIGHT)
 
 
-static func light_word(level: int) -> String:
-	return ["темно", "полумрак", "светло"][clampi(level, 0, 2)]
-
-
 ## На сколько клеток видно того, кто стоит в клетке с таким светом.
 static func view_for(level: int) -> int:
 	return int(view[["dark", "dim", "bright"][clampi(level, 0, 2)]])

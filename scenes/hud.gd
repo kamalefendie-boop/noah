@@ -456,10 +456,6 @@ func choose_talk(talks: Array[Dictionary]) -> void:
 	_talk_menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
 
 
-func cache_open() -> bool:
-	return _cache_menu != null and _cache_menu.visible
-
-
 func press_button_id(id: String) -> void:
 	if id == Actions.CACHE_BUTTON:
 		open_cache()

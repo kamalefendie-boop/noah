@@ -182,10 +182,6 @@ func view_range(cell: Vector2i) -> int:
 	return reach
 
 
-func is_lit(cell: Vector2i) -> bool:
-	return Senses.light_at(cell) >= Senses.BRIGHT
-
-
 ## Зона освещена целиком (zones.json → lit / lit_if) — для света по клеткам (Senses).
 func zone_lit(z: String) -> bool:
 	var zd: Dictionary = zone_access_data.get(z, {})

@@ -13,7 +13,7 @@
 
 ```
 pip install -U anthropic
-python tools/api/fix_with_claude.py --tasks tools/api/tasks/fable_2026_12_11.md --budget 30
+python tools/api/fix_with_claude.py --tasks tools/api/tasks/<задачи>.md --budget 30
 ```
 
 Или двойной щелчок по `tools/api/run_fixes.bat`: аргументы — первая строка `tools/api/next_args.txt` (если есть, не в git), иначе `--packs 1 --budget 20`. Пока скрипт работает, Windows не уходит в сон и экран не гаснет; ход работы — в `api_runs/<время>/console.log`.

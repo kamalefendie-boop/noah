@@ -6,7 +6,7 @@
 
 Запуск (PowerShell, из корня проекта; ключ — переменная пользователя Windows NOAH_API_KEY):
     pip install anthropic
-    python tools/api/fix_with_claude.py --tasks tools/api/tasks/fable_2026_12_11.md --budget 30
+    python tools/api/fix_with_claude.py --tasks tools/api/tasks/<задачи>.md --budget 30
 
 Оплата — только API-кредиты: ключ берётся явно из NOAH_API_KEY; ANTHROPIC_API_KEY не нужен и не читается.
 Не запускать через Claude Code.
