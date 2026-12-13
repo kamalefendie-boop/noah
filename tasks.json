@@ -141,7 +141,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-13T20:52:42+00:00",
+      "updated": "2026-12-13T21:06:12+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "core/loop_manager.gd",
@@ -157,9 +157,6 @@
         "tests/test_passive.gd",
         "tests/test_audit_fable_12_11.gd",
         "tests/test_scene.gd",
-        "tests/test_death_show.gd",
-        "tests/test_save.gd",
-        "tests/test_dialogues.gd",
         "tests/test_prologue_focus.gd",
         "tests/test_prologue_focus.gd.uid",
         "tests/test_prologue_life.gd",
@@ -169,7 +166,8 @@
         "tests/test_prologue_path.gd",
         "tests/test_prologue_path.gd.uid",
         "core/prologue.gd.uid",
-        "scenes/prologue_view.gd.uid"
+        "scenes/prologue_view.gd.uid",
+        "tests/test_peace_actions.gd"
       ]
     },
     "NO-040": {
