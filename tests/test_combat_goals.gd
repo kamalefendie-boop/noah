@@ -72,13 +72,26 @@ func _idle_goblin(id: String = "far") -> Dictionary:
 # --- цели боя -------------------------------------------------------------------
 
 func test_hold_n_turns_done_at_the_end_of_the_round_with_consequences() -> void:
-	_fight([_idle_goblin()], Vector2i(20, 30), [{"id": "hold", "kind": "hold", "turns": 2, "on_success": ["set:ravine_held"]}])
+	var c: Dictionary = _fight([_idle_goblin()], Vector2i(20, 30),
+			[{"id": "hold", "kind": "hold", "turns": 2, "on_success": ["set:ravine_held"]}])
+	# Гоблин знает, где Ной (видел его) — ходы «продержаться» идут (решено автором 13 декабря 2026).
+	(c["units"]["far"]["seen"] as Dictionary)["noah"] = [20, 30]
 	_round()
 	assert_eq(Combat.goal_status("hold"), "", "после первого хода ещё рано")
 	_round()
 	assert_eq(Combat.goal_status("hold"), "done")
 	assert_true(bool(WorldState.flags["ravine_held"]), "последствия цели — в мир")
-	assert_true(Combat.is_active(), "сделанная цель бой не кончает")
+	assert_true((WorldState.combat["routed"] as Array).has("enemy"), "продержались — враги отступают")
+	assert_eq(int(WorldState.combat["morale"]["enemy"]), 2, "их сторона бежит")
+
+
+func test_hold_turns_do_not_run_while_enemies_know_nothing() -> void:
+	_fight([_idle_goblin()], Vector2i(20, 30), [{"id": "hold", "kind": "hold", "turns": 2, "on_success": ["set:ravine_held"]}])
+	_round()
+	_round()
+	_round()
+	assert_eq(Combat.goal_status("hold"), "", "о Ное не знают — отсидеться не считается")
+	assert_eq(int(WorldState.combat["engaged_turns"]), 0)
 
 
 func test_failed_protect_does_not_end_the_fight() -> void:

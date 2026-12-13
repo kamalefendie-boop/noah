@@ -305,6 +305,14 @@ func _load_field(errors: Array[String]) -> void:
 # --- состояние --------------------------------------------------------------
 
 ## Приводит состояние боя к типам после JSON (раздел 4).
+static func _str_list(v: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if v is Array:
+		for x: Variant in v:
+			out.append(str(x))
+	return out
+
+
 func normalize(c: Variant) -> Dictionary:
 	if not c is Dictionary or (c as Dictionary).is_empty():
 		return {}
@@ -351,6 +359,8 @@ func normalize(c: Variant) -> Dictionary:
 		"noah_reacted": bool(src.get("noah_reacted", false)),
 		"smoke": smoke, "oil": oil, "ambush": bool(src.get("ambush", false)), "held": held, "grab": grab,
 		"after": str(src.get("after", "")), "startled": bool(src.get("startled", false)),
+		"jumped": bool(src.get("jumped", false)),
+		"engaged_turns": int(src.get("engaged_turns", 0)), "routed": _str_list(src.get("routed", [])),
 		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
 		"pending": pending,
 	}
@@ -613,15 +623,42 @@ func _check_goals(c: Dictionary) -> void:
 			c["goals"][g["id"]] = st
 			combat_log.emit("Цель «%s»: %s" % [g["id"], "сделано" if st == "done" else "провалено"])
 			fx.append(g["on_success"] if st == "done" else g["on_fail"])
+			if st == "done" and str(g["kind"]) == "hold":
+				_rout_enemies(c)  # продержались — враги отступают: их сторона бежит
 	for f: Variant in fx:
 		Rules.apply(f)
+
+
+## Конец раунда: засчитать ход «продержаться», если хоть один враг (не бегущий) видит кого-то со
+## стороны Ноя или знает, где его видел, — ищет (решено автором 13 декабря 2026: отсидеться не выйдет,
+## но и ходы, пока о тебе не знают, не идут).
+func _count_engaged(c: Dictionary) -> void:
+	if not bool(c["noah"]):
+		return
+	for uid: String in _ids(c):
+		if not _active(c, uid) or _side(c, uid) == CAMP or _civilian(c, uid) or _breaks(c, uid):
+			continue
+		for o: String in _all(c):
+			if _active(c, o) and _side(c, o) == CAMP and (_sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
+				c["engaged_turns"] = int(c["engaged_turns"]) + 1
+				return
+
+
+## Враги отступают: их стороны бегут до конца боя (вожак уже не удержит).
+func _rout_enemies(c: Dictionary) -> void:
+	for uid: String in _ids(c):
+		var side: String = _side(c, uid)
+		if side != CAMP and not (c["routed"] as Array).has(side):
+			(c["routed"] as Array).append(side)
+	_update_morale(c)
 
 
 ## Что с целью сейчас: done / failed / "" (ещё не ясно).
 func _goal_now(c: Dictionary, g: Dictionary) -> String:
 	match str(g["kind"]):
 		"hold":
-			if (int(g["turns"]) > 0 and int(c["turn"]) >= int(g["turns"])) \
+			# Ходы «продержаться» идут, только пока враги знают о стороне Ноя (_count_engaged).
+			if (int(g["turns"]) > 0 and int(c["engaged_turns"]) >= int(g["turns"])) \
 					or (int(g["until"]) >= 0 and WorldState.step >= int(g["until"])):
 				return "done"
 		"reach":
@@ -841,6 +878,10 @@ func _fp(c: Dictionary) -> String:
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
 		"startled": c["startled"], "states": states, "lit": lit, "objects": objects,
 	}
+	if not (c["routed"] as Array).is_empty():
+		data["routed"] = c["routed"]  # только когда есть: иначе отпечатки прежних боёв не меняются
+	if bool(c["jumped"]):
+		data["jumped"] = true  # только когда уже вздрогнул: иначе отпечатки прежних боёв не меняются
 	if Catches.is_outcast():
 		data["outcast"] = true  # только когда изгой: иначе память прошлых боёв не сбивается
 	if bool(c["noah"]):
@@ -1246,13 +1287,15 @@ func noah_sees(uid: String) -> bool:
 
 ## Громкое рядом с Ноем (удар тяжёлым, чья-то смерть): «Пуганый» вздрагивает.
 func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false) -> void:
-	if not bool(c["noah"]) or by == NOAH or bool(c["startled"]) or not _active(c, NOAH):
+	# «Пуганый» вздрагивает один раз за бой — от первого громкого (решено автором 13 декабря 2026).
+	if not bool(c["noah"]) or by == NOAH or bool(c["startled"]) or bool(c["jumped"]) or not _active(c, NOAH):
 		return
 	# «Онемевший» (шрам «кошмаров»): смерть и кровь рядом больше не пугают — только шум.
 	if death and Development.has_scar("numb"):
 		return
 	if Development.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
 		c["startled"] = true
+		c["jumped"] = true
 		combat_log.emit("Ной вздрагивает")
 
 
@@ -1506,6 +1549,8 @@ func _update_morale(c: Dictionary) -> void:
 		# бежит — самое большее дрогнет.
 		if level >= 2 and _leader_seen(c, side, leaders):
 			level = 1
+		if (c["routed"] as Array).has(side):
+			level = 2  # «продержаться» выполнено — враги отступают
 		var before: int = int((c["morale"] as Dictionary).get(side, 0))
 		c["morale"][side] = level
 		if level > before:
@@ -3336,6 +3381,7 @@ func on_step(s: int) -> void:
 		return
 	if s + 1 >= int(WorldState.combat["resume"]):
 		var c: Dictionary = WorldState.combat
+		_count_engaged(c)
 		_check_goals(c)
 		if WorldState.combat.is_empty():
 			return

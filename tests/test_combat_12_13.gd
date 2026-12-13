@@ -1,5 +1,5 @@
 extends GutTest
-## Сторона удара — по телу цели (решено автором 13 декабря 2026; «Летопись», раздел 15, «Внимание
+## Бой по решениям автора 13 декабря 2026 («Летопись», раздел 15). Сторона удара — по телу цели («Внимание
 ## и спина»): спереди три клетки, сбоку две, сзади три. Спереди и видит — ждёт удара, рана одна;
 ## сбоку — не ждёт (лёгкая броня не спасает), рана одна; сзади — не ждёт, две раны.
 
@@ -106,3 +106,20 @@ func test_ai_that_cannot_pierce_head_on_looks_for_a_flank() -> void:
 	var spot: Vector2i = Combat._best_spot(c, "m", "g")
 	assert_ne(spot, Vector2i(-1, -1))
 	assert_gt(Combat._would_wound(c, "m", "g", spot), 0, "выбрал место сбоку или сзади, откуда пробьёт")
+
+
+# --- «Пуганый» вздрагивает один раз за бой -------------------------------------------------
+
+func test_jumpy_flinches_once_per_fight() -> void:
+	Head.scars.append("jumpy")
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"weapon": "heavy"})], Vector2i(9, 18), 0)
+	Combat._loud(c, Vector2i(10, 18), "g")
+	assert_true(bool(c["startled"]), "первое громкое — вздрогнул")
+	assert_true(bool(c["jumped"]))
+	c["startled"] = false  # следующий ход
+	Combat._loud(c, Vector2i(10, 18), "g")
+	assert_false(bool(c["startled"]), "второй раз в этом бою — уже привык")
+	after_each()
+	before_each()
+	c = _fight([_goblin("g", [10, 18], 4, {"weapon": "heavy"})], Vector2i(9, 18), 0)
+	assert_false(bool(c["jumped"]), "в новом бою — снова может вздрогнуть")
