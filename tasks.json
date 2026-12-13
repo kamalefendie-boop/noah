@@ -282,9 +282,14 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Сужаю бронь, 0b6c193 в origin. Владелец сохраняется.",
-      "updated": "2026-12-13T23:26:21+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T23:26:31+00:00",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "tests/test_replay_hint.gd",
+        "tests/test_replay_hint.gd.uid"
+      ]
     },
     "NO-053": {
       "title": "Срок предупреждения после загрузки",
