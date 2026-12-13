@@ -47,6 +47,7 @@ var _objects: Dictionary = {}
 var _object_bodies: Dictionary = {}
 var _field: Dictionary = {}
 const STATE_WORDS: Dictionary = {
+	"shown": "показана мерка", "ready": "готово",
 	"full": "доверху", "empty": "пусто", "drugged": "с примесью", "ok": "в порядке",
 	"sawn": "виден подпил", "lit": "горит", "out": "потушен",
 }
@@ -55,6 +56,9 @@ var inspect_all: bool = false
 var _zones: Node3D
 var _glow: Array[StandardMaterial3D] = []
 var _item_material: StandardMaterial3D
+var _focus_id: String = ""
+var _focus_cell: Vector2i
+var _focus_glow: StandardMaterial3D
 var _pickable: Array[MeshInstance3D] = []
 var _pointed: MeshInstance3D
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
@@ -413,10 +417,10 @@ func refresh() -> void:
 		c.queue_free()
 	for g: Variant in WorldState.ground:
 		var e: Array = g
-		_add_loose(Vector2i(int(e[0]), int(e[1])), COLOR_ITEM)
+		_add_loose(Vector2i(int(e[0]), int(e[1])), COLOR_ITEM, str(e[2]))
 	if not WorldState.combat.is_empty():
 		for k: Variant in WorldState.combat["knives"]:
-			_add_loose(Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85))
+			_add_loose(Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM)
 		for k: Variant in WorldState.combat["oil"]:
 			_add_patch(Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, 0.02)
 		for k: Variant in WorldState.combat["smoke"]:
@@ -438,7 +442,7 @@ func _update_objects() -> void:
 		var lbl: Label3D = _objects[id]
 		var cell: Vector2i = Actions.object_cells[id]
 		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
-		var hovered: bool = _pointed == _object_bodies[id] or (_pointed == null and hover_cell == cell)
+		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and hover_cell == cell)
 		lbl.visible = Hud.debug or near or hovered or _field.has(id)
 		if not lbl.visible:
 			continue
@@ -617,13 +621,38 @@ func _flash(uid: String) -> void:
 	tw.tween_property(root, "scale", Vector3.ONE, 0.12)
 
 
-func _add_loose(cell: Vector2i, color: Color) -> void:
+## Отдельный слой не меняет общий материал всех вещей и не гасит подсветку по Alt.
+func focus_light(id: String, cell: Vector2i) -> void:
+	if _focus_id == id and (_focus_cell == cell or id == ""):
+		return
+	if _object_bodies.has(_focus_id):
+		(_object_bodies[_focus_id] as MeshInstance3D).material_overlay = null
+	_focus_id = id
+	_focus_cell = cell
+	if id != "" and _focus_glow == null:
+		_focus_glow = _mat(PrologueView.GOLD, true)
+	if _object_bodies.has(id):
+		(_object_bodies[id] as MeshInstance3D).material_overlay = _focus_glow
+	for piece: MeshInstance3D in _loose.get_children():
+		if piece.has_meta("item"):
+			_light_item(piece)
+
+
+func _light_item(piece: MeshInstance3D) -> void:
+	var lit: bool = _focus_id != "" and piece.get_meta("item") == _focus_id \
+			and Vector2i(floori(piece.position.x), floori(piece.position.z)) == _focus_cell
+	piece.material_overlay = _focus_glow if lit else null
+
+
+func _add_loose(cell: Vector2i, color: Color, item: String) -> void:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(0.25, 0.12, 0.25)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = box
 	mi.material_override = _item_material if color == COLOR_ITEM else _mat(color)
 	mi.position = cell_center(cell) + Vector3(0, 0.06, 0)
+	mi.set_meta("item", item)
+	_light_item(mi)
 	_loose.add_child(mi)
 
 
