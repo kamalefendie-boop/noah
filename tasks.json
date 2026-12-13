@@ -87,9 +87,15 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "free",
-      "note": "Переношу бронь страницы паузы внутри своего чата к #38 для выбора знаков ран. Ветка #25 сохранена.",
-      "updated": "2026-12-13T22:50:49+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:50:57+00:00",
+      "owner": "codex-c8e1fe954b4ecdfb",
+      "areas": [
+        "scenes/exploration",
+        "tests/test_exploration.gd",
+        "tests/test_exploration.gd.uid"
+      ]
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
