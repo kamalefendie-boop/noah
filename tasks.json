@@ -125,17 +125,10 @@
     "NO-029": {
       "title": "Общий протокол выдачи задач",
       "issue": 29,
-      "state": "review",
-      "areas": [
-        ".github",
-        "agent_workflow.md",
-        "agents.md",
-        "claude.md"
-      ],
-      "owner": "codex-6c4e68921ff008d2",
-      "note": "По подтверждению автора передано от codex-ed94ad93e91cbf0f для закрытия после слияния PR 30.",
+      "state": "done",
+      "note": "PR 30 слит в main, 29ad800, проверка main прошла. Issue закрыт.",
       "pr": 30,
-      "updated": "2026-12-13T22:40:35+00:00"
+      "updated": "2026-12-13T22:40:51+00:00"
     },
     "NO-034": {
       "title": "Пролог и обучение на тестовой арке",
