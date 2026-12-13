@@ -42,8 +42,13 @@ static func _store(p: String, text: String) -> Error:
 	if f == null:
 		push_error("SaveFile: не открыть %s" % p)
 		return FileAccess.get_open_error()
-	f.store_string(text)
+	var written: bool = f.store_string(text)
+	f.flush()
+	var err: Error = f.get_error()
 	f.close()
+	if not written or err != OK:
+		push_error("SaveFile: не записать %s" % p)
+		return err if err != OK else ERR_FILE_CANT_WRITE
 	return OK
 
 
