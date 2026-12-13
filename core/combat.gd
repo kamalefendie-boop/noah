@@ -65,6 +65,8 @@ const AIS: Array[String] = ["melee", "ranged", "civilian"]
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
 const RISK: int = 300
+## ИИ: место, откуда удар не пробьёт цель (в лоб по броне), дороже — ищут бок или спину.
+const PIERCE_MISS: int = 150
 ## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
 const COVER_CLOSE: int = 2
 ## Боевые эффекты брошенных вещей (items.json → combat): камень оглушает (цель теряет
@@ -1168,10 +1170,13 @@ func _armor(c: Dictionary, id: String) -> String:
 	return "none" if id == NOAH else str(c["units"][id]["armor"])
 
 
-## Броня против конкретного удара: щит спереди (armor_front) не закрывает спину.
-func _armor_vs(c: Dictionary, target: String, attacker: String) -> String:
-	if target != NOAH and bool(c["units"][target]["armor_front"]) and not _sees(c, target, attacker):
-		return "none"
+## Броня против конкретного удара: щит спереди (armor_front) закрывает только перёд, и только когда
+## цель видит бьющего.
+func _armor_vs(c: Dictionary, target: String, attacker: String, from: Vector2i = Vector2i(-99, -99)) -> String:
+	if target != NOAH and bool(c["units"][target]["armor_front"]):
+		var k: Dictionary = _blow_kind(c, target, attacker, from)
+		if str(k["side"]) != "front" or bool(k["unaware"]):
+			return "none"
 	return _armor(c, target)
 
 
@@ -1312,8 +1317,39 @@ func _slip(c: Dictionary, id: String) -> void:
 
 
 ## Удар b по a: a его не ждёт, если не видит b (или лежит).
+## Ждёт ли a удара от b (лежит, сбоку, сзади или не видит спереди — не ждёт).
 func _unaware_of(c: Dictionary, a: String, b: String) -> bool:
-	return _down(c, a) or not _sees(c, a, b)
+	return bool(_blow_kind(c, a, b)["unaware"])
+
+
+## С какой стороны удар по телу цели (решено автором 13 декабря 2026): по восьми направлениям от
+## тела цели (у Ноя — noah_heading) к бьющему; удар издали — по направлению от цели к бьющему.
+## Спереди — три клетки перед лицом, сбоку — две (слева и справа), сзади — три.
+static func side_of(target_cell: Vector2i, target_dir: int, from: Vector2i) -> String:
+	var rel: int = posmod(Rules.dir_towards(target_cell, from) - target_dir, 8)
+	if rel <= 1 or rel == 7:
+		return "front"
+	if rel == 2 or rel == 6:
+		return "side"
+	return "back"
+
+
+## Удар бьющего (с его клетки или с клетки from) по цели: ждёт ли цель удара и сколько ран.
+## Спереди и видит — ждёт, рана одна; спереди и не видит (темнота, дым, затаился) или сбоку — не ждёт,
+## рана одна; сзади — не ждёт, две раны; лежащий — не ждёт, две раны. «Сбоку — не закрылся, со спины — насмерть».
+func _blow_kind(c: Dictionary, target: String, attacker: String, from: Vector2i = Vector2i(-99, -99)) -> Dictionary:
+	if _down(c, target):
+		return {"unaware": true, "n": 2, "side": "down"}
+	var at: Vector2i = _pos(c, attacker) if from == Vector2i(-99, -99) else from
+	var tc: Vector2i = _pos(c, target)
+	var side: String = side_of(tc, _dir(c, target), at)
+	match side:
+		"back":
+			return {"unaware": true, "n": 2, "side": side}
+		"side":
+			return {"unaware": true, "n": 1, "side": side}
+	var sees: bool = _sees(c, target, attacker) if from == Vector2i(-99, -99) else _see(c, tc, _dir(c, target), at)
+	return {"unaware": not sees, "n": 1, "side": side}
 
 
 ## Каждый боец запоминает, где видел противников (последнее место).
@@ -1947,7 +1983,9 @@ func far_cells() -> int:
 
 func _zone_base(uid: String) -> float:
 	var u: Dictionary = WorldState.combat["units"][uid]
-	var unaware: bool = not _unit_sees_noah(u)
+	# Сбоку и сзади цель удара не ждёт (сторона — по телу цели, решено автором 13 декабря 2026).
+	var unaware: bool = not _unit_sees_noah(u) \
+			or side_of(Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell()) != "front"
 	var armor: String = "none" if bool(u["armor_front"]) and unaware else str(u["armor"])
 	if armor == "none":
 		return -1.0
@@ -2068,7 +2106,7 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 	var cell: Vector2i = _pos(c, uid)
 	var sure: bool = sure_hit()
 	var zone: float = throw_zone(uid, "precise" if part == "precise" else "body")
-	var unaware: bool = _unaware_of(c, uid, NOAH)
+	var blow: int = int(_blow_kind(c, uid, NOAH)["n"])  # сбоку — одна рана, в спину — две
 	var light: bool = _armor_vs(c, uid, NOAH) == "light"
 	var in_cover: bool = Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
 	_note_turn(c)  # Ной нападает — ход не пустой
@@ -2097,8 +2135,8 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 		u["lost"] = 1
 		combat_log.emit("%s пригвождён и теряет действие" % u["name"])
 		return
-	# Удар по тому, кто не ждёт, — две раны (концепт, «Раны вместо полоски здоровья»).
-	_wound(c, uid, 2 if unaware else 1, NOAH if reveal else "", true)
+	# В спину — две раны, сбоку и спереди — одна (решено автором 13 декабря 2026).
+	_wound(c, uid, blow, NOAH if reveal else "", true)
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
 		Development.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
 	if not reveal and str(u["out"]) == "dead" and _camp_person(u) != "":
@@ -2145,25 +2183,27 @@ func _noah_hit(c: Dictionary, uid: String) -> void:
 	_wound(c, uid, n, NOAH)
 
 
-## Сколько ран нанесёт удар Ноя ножом вблизи по uid прямо сейчас (0 — нож не берёт). «Нож вблизи»:
-## не ждёт удара — две раны; 1 «добить лежащего» — упавшему ещё одна; 2 «В щель» — тот, кто не видит
-## Ноя или держит его (даже свой), считается не ждущим удара: нож проходит любую броню, латы тоже;
-## 3 «Наверняка» — по тому, кто не видит, три раны вместо двух.
+## Сколько ран нанесёт удар Ноя ножом вблизи по uid прямо сейчас (0 — нож не берёт). Сторона —
+## по телу цели: в спину — две раны, сбоку и спереди — одна; сбоку, сзади или не видя Ноя цель
+## удара не ждёт. «Нож вблизи»: 1 «добить лежащего» — упавшему ещё одна; 2 «В щель» — тот, кто не
+## видит Ноя или держит его (даже свой), считается не ждущим удара: нож проходит любую броню, латы
+## тоже; 3 «Наверняка» — сзади по тому, кто не видит, три раны вместо двух (сбоку — по-прежнему одна).
 func _noah_blow(c: Dictionary, uid: String) -> int:
 	var rank: int = Head.skill_rank("knife_close")
 	var sees: bool = _sees(c, uid, NOAH)
 	var down: bool = _down(c, uid)
-	var unaware: bool = down or not sees or (uid == _holder(c) and rank >= 2)
+	var kind: Dictionary = _blow_kind(c, uid, NOAH)
+	var unaware: bool = bool(kind["unaware"]) or (uid == _holder(c) and rank >= 2)
 	var armor: String = _armor_vs(c, uid, NOAH)
 	var ok: bool = armor == "none" or down or (armor == "light" and unaware) \
-			or (armor == "plate" and unaware and rank >= 2)
+			or (armor == "plate" and (not sees or uid == _holder(c)) and rank >= 2)
 	if not ok:
 		return 0
-	var n: int = 2 if unaware else 1
+	var n: int = int(kind["n"])
 	if down and rank >= 1:
 		n += 1
-	if not sees and rank >= 3:
-		n = maxi(n, 3)  # «Наверняка»: не видит — три раны вместо двух (упавшему больше трёх не нужно)
+	if str(kind["side"]) == "back" and not sees and rank >= 3:
+		n = maxi(n, 3)  # «Наверняка»: сзади по не видящему — три раны вместо двух
 	return n
 
 
@@ -2335,9 +2375,11 @@ func _turn(c: Dictionary, id: String, dir: int) -> void:
 		return
 	var me: Vector2i = _pos(c, id)
 	var behind: Array[String] = []
+	# Держащий после поворота ушёл из передних клеток — бьёт вне очереди: сбоку — рана одна,
+	# за спиной — две (сторона — по телу, решено автором 13 декабря 2026).
 	for a: String in _reactors(c):
 		if _can_react(c, a) and _threatens(c, a, id) and not _busy(c, a, id) \
-				and Perception.can_see_cell(me, old, _pos(c, a)) and not Perception.can_see_cell(me, dir, _pos(c, a)):
+				and side_of(me, old, _pos(c, a)) == "front" and side_of(me, dir, _pos(c, a)) != "front":
 			behind.append(a)
 	if id == NOAH:
 		WorldState.noah_dir = dir
@@ -2446,17 +2488,18 @@ func _route_risk(c: Dictionary, uid: String, route: Array[Vector2i]) -> int:
 
 
 ## Сколько ран нанесёт удар a по t прямо сейчас (для ИИ): броня, видит ли t бьющего, лежит ли.
-func _would_wound(c: Dictionary, a: String, t: String) -> int:
-	if a == NOAH:
+func _would_wound(c: Dictionary, a: String, t: String, from: Vector2i = Vector2i(-99, -99)) -> int:
+	if a == NOAH and from == Vector2i(-99, -99):
 		return _noah_blow(c, t)
-	var unaware: bool = _unaware_of(c, t, a)
-	var armor: String = _armor_vs(c, t, a)
+	var kind: Dictionary = _blow_kind(c, t, a, from)
+	var unaware: bool = bool(kind["unaware"])
+	var armor: String = _armor_vs(c, t, a, from)
 	var down: bool = _down(c, t)
-	var ok: bool = str(c["units"][a]["weapon"]) == "heavy" or armor == "none" or (armor == "light" and unaware) \
-			or (armor == "plate" and down)
+	var heavy: bool = a != NOAH and str(c["units"][a]["weapon"]) == "heavy"
+	var ok: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and down)
 	if not ok:
 		return 0
-	return 2 if unaware else 1
+	return int(kind["n"])
 
 
 # --- ход остальных ----------------------------------------------------------
@@ -3050,7 +3093,9 @@ func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 			for t: String in threats:
 				if not Perception.can_see_cell(cell, dir, _pos(c, t)):
 					exposed += 1
-			var score: int = risk * RISK + exposed * 100 + route.size() + _style_score(c, uid, cell, target)
+			# Кто не пробивает цель с этой клетки (в лоб), ищет место сбоку или сзади, как обходчик.
+			var pierce: int = 0 if str(c["units"][uid]["ai"]) == "ranged" else (0 if _would_wound(c, uid, target, cell) > 0 else PIERCE_MISS)
+			var score: int = risk * RISK + exposed * 100 + pierce + route.size() + _style_score(c, uid, cell, target)
 			if score < best_score:
 				best_score = score
 				best = [cell]
@@ -3238,7 +3283,8 @@ func _strike(c: Dictionary, uid: String, target: String) -> void:
 		att["weapon"] = "light"
 		combat_log.emit("%s бьёт %s — оружие ломается" % [att["name"], _name(c, target)])
 		return
-	var unaware: bool = _unaware_of(c, target, uid)
+	var kind: Dictionary = _blow_kind(c, target, uid)
+	var unaware: bool = bool(kind["unaware"])
 	var heavy: bool = str(c["units"][uid]["weapon"]) == "heavy"
 	c["units"][uid]["hidden"] = false
 	if heavy:
@@ -3250,7 +3296,7 @@ func _strike(c: Dictionary, uid: String, target: String) -> void:
 		if target != NOAH:
 			c["units"][target]["hurt_by"] = uid
 		return
-	_wound(c, target, 2 if unaware else 1, uid, false, cause)
+	_wound(c, target, int(kind["n"]), uid, false, cause)  # сбоку — одна, в спину — две
 
 
 func _steal(c: Dictionary, uid: String, cell: Vector2i) -> void:

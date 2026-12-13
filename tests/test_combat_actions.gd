@@ -165,7 +165,8 @@ func test_hide_needs_cover_and_ambushes_the_first_on_the_line() -> void:
 	assert_true(WorldState.hidden)
 	assert_true(bool(c["acted"]), "затаиться — действие хода")
 	Combat._walk(c, "g", [Vector2i(3, 36)] as Array[Vector2i], 1)
-	assert_eq(int(_u("g")["wounds"]), 2, "вышел на линию — нож сам, наверняка и в того, кто не ждёт")
+	# Вышел на линию лицом к Ною: спереди, но не видит затаившегося — не ждёт, рана одна (13.12.2026).
+	assert_eq(int(_u("g")["wounds"]), 1, "вышел на линию — нож сам, наверняка; спереди — рана одна")
 	assert_eq(int(WorldState.items["knives"]), 3)
 	assert_false(bool(c["ambush"]), "засада — один бросок")
 
@@ -339,7 +340,7 @@ func test_knife_close_rank_2_holder_counts_as_unaware_even_if_he_sees() -> void:
 	var c: Dictionary = _fight([_merc("m", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
 	assert_eq(Combat._noah_blow(c, "m"), 0, "пока он не держит — латы целы")
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(Combat._noah_blow(c, "m"), 2, "держащий (даже свой) — как не ждущий удара")
+	assert_eq(Combat._noah_blow(c, "m"), 1, "держащий (даже свой) — как не ждущий удара: латы не держат; спереди — рана одна")
 	Head.skills["knife_close"] = 1
 	assert_eq(Combat._noah_blow(c, "m"), 0, "до «В щель» — латы держат")
 
@@ -359,7 +360,7 @@ func test_knife_close_rank_3_gives_three_wounds_on_one_who_does_not_see() -> voi
 	Head.skills["knife_close"] = 3
 	c = _fight([_merc("m", [10, 18], 4, {"wounds_max": 6})], Vector2i(9, 18), 0)
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(Combat._noah_blow(c, "m"), 2, "держащий видит Ноя: две раны, как на второй ступени")
+	assert_eq(Combat._noah_blow(c, "m"), 1, "держащий видит Ноя спереди: рана одна, «Наверняка» — только сзади")
 
 
 func test_knife_close_rank_1_finishes_the_one_on_the_floor() -> void:

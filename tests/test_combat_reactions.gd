@@ -177,7 +177,10 @@ func test_flanker_goes_around_to_the_side() -> void:
 	assert_eq(Rules.dist(_cell("f"), _cell("m")), 1, "дошёл")
 	assert_false(Perception.can_see_cell(_cell("m"), int(_u("m")["dir"]), _cell("f")), "встал вне взгляда наёмника")
 	assert_eq(_wounds("f"), 0, "обошёл, не подставившись")
-	assert_eq(_wounds("m"), 2, "удар с неожиданной стороны")
+	# Сторона — по телу цели (13.12.2026): сбоку — рана одна, со спины — две.
+	var side: String = Combat.side_of(_cell("m"), int(_u("m")["dir"]), _cell("f"))
+	assert_ne(side, "front", "зашёл не спереди")
+	assert_eq(_wounds("m"), 2 if side == "back" else 1, "удар с неожиданной стороны")
 
 
 func test_skirmisher_backs_off_only_when_it_is_free() -> void:

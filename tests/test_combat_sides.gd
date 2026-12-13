@@ -1,0 +1,108 @@
+extends GutTest
+## Сторона удара — по телу цели (решено автором 13 декабря 2026; «Летопись», раздел 15, «Внимание
+## и спина»): спереди три клетки, сбоку две, сзади три. Спереди и видит — ждёт удара, рана одна;
+## сбоку — не ждёт (лёгкая броня не спасает), рана одна; сзади — не ждёт, две раны.
+
+const FIGHT: String = "test_fight_sides"
+
+
+func before_each() -> void:
+	TestKit.reset()
+	Head.life = 3
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.items["knives"] = 4
+	for n: Variant in WorldState.npcs:
+		WorldState.npcs[n]["out"] = "gone"
+
+
+func after_each() -> void:
+	Combat.combats.erase(FIGHT)
+	WorldState.combat = {}
+
+
+func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
+	var u: Dictionary = {"id": id, "name": id, "kind": "goblin", "cell": cell, "dir": dir, "armor": "none",
+			"wounds_max": 6, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
+	u.merge(extra, true)
+	return u
+
+
+func _merc(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
+	var u: Dictionary = {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
+	u.merge(extra, true)
+	return u
+
+
+func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = noah_dir
+	WorldState.noah_heading = noah_dir
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "units": units,
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	return WorldState.combat
+
+
+func test_side_of_eight_cells() -> void:
+	var me: Vector2i = Vector2i(10, 10)
+	# Смотрит на восток (0): спереди — В, СВ, ЮВ; сбоку — С и Ю; сзади — З, СЗ, ЮЗ.
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(1, 1), Vector2i(1, -1)]:
+		assert_eq(Combat.side_of(me, 0, me + d), "front", str(d))
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(0, -1)]:
+		assert_eq(Combat.side_of(me, 0, me + d), "side", str(d))
+	for d: Vector2i in [Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		assert_eq(Combat.side_of(me, 0, me + d), "back", str(d))
+	assert_eq(Combat.side_of(me, 0, me + Vector2i(5, 1)), "front", "издали — по направлению к бьющему")
+	assert_eq(Combat.side_of(me, 0, me + Vector2i(0, 6)), "side")
+
+
+func test_noah_knife_front_side_back_on_light_armor() -> void:
+	# Гоблин в лёгкой броне справа от Ноя (Ной на (9,18)).
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
+	assert_eq(Combat._noah_blow(c, "g"), 0, "спереди и видит — лёгкая броня держит нож")
+	after_each()
+	before_each()
+	c = _fight([_goblin("g", [10, 18], 2, {"armor": "light"})], Vector2i(9, 18), 0)
+	assert_false(Combat._sees(c, "g", "noah"))
+	assert_eq(Combat._noah_blow(c, "g"), 1, "сбоку — не ждёт удара, броня не спасает, но рана одна")
+	after_each()
+	before_each()
+	c = _fight([_goblin("g", [10, 18], 0, {"armor": "light"})], Vector2i(9, 18), 0)
+	assert_eq(Combat._noah_blow(c, "g"), 2, "со спины — две раны")
+
+
+func test_strike_on_noah_side_does_not_kill_back_does() -> void:
+	# Ной смотрит на север, гоблин справа — бок: одна рана (две полураны из четырёх).
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 6)
+	assert_eq(Combat._would_wound(c, "g", "noah"), 1)
+	Combat._strike(c, "g", "noah")
+	assert_eq(int(WorldState.noah_wounds), Combat.WOUND_HALVES, "сбоку Ноя не убивает")
+	after_each()
+	before_each()
+	# Ной смотрит на запад, гоблин за спиной — две раны: насмерть.
+	c = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 4)
+	assert_eq(Combat._would_wound(c, "g", "noah"), 2, "со спины — насмерть")
+
+
+func test_turning_side_on_costs_one_wound_back_two() -> void:
+	# Наёмник держит гоблина спереди; гоблин поворачивается боком — удар вне очереди, рана одна.
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 4), _merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
+	Combat._turn(c, "g", 2)
+	assert_eq(int(c["units"]["g"]["wounds"]), 1, "бок к держащему — одна рана")
+	after_each()
+	before_each()
+	c = _fight([_goblin("g", [10, 18], 4), _merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
+	Combat._turn(c, "g", 0)
+	assert_eq(int(c["units"]["g"]["wounds"]), 2, "спиной к держащему — две")
+
+
+func test_ai_that_cannot_pierce_head_on_looks_for_a_flank() -> void:
+	# Гоблин в лёгкой броне смотрит на наёмника: в лоб лёгкое оружие его не берёт.
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"}), _merc("m", [12, 18], 4)],
+			Vector2i(2, 30), 0)
+	assert_eq(Combat._would_wound(c, "m", "g", Vector2i(11, 18)), 0, "в лоб не пробить")
+	var spot: Vector2i = Combat._best_spot(c, "m", "g")
+	assert_ne(spot, Vector2i(-1, -1))
+	assert_gt(Combat._would_wound(c, "m", "g", spot), 0, "выбрал место сбоку или сзади, откуда пробьёт")
