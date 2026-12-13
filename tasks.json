@@ -108,8 +108,18 @@
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
       "issue": 26,
-      "state": "free",
-      "note": "Пункт 10 плана"
+      "state": "active",
+      "note": "",
+      "owner": "codex-65d09ab1e5764718",
+      "areas": [
+        "core/development.gd",
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "core/session_log.gd",
+        "tests/test_second_limit.gd",
+        "tests/test_second_limit.gd.uid"
+      ],
+      "updated": "2026-12-13T21:39:19+00:00"
     },
     "NO-010": {
       "title": "После отыгрыша автора",
