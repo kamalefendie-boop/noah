@@ -49,9 +49,19 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "free",
-      "note": "Переоформление брони для подключения #23, 1ba2adb в origin, текущий владелец сохраняется.",
-      "updated": "2026-12-13T22:20:26+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T22:20:35+00:00",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/wayfinding.gd",
+        "scenes/wayfinding.gd.uid",
+        "tests/test_wayfinding.gd",
+        "tests/test_wayfinding.gd.uid",
+        "scenes/camp.gd",
+        "scenes/hud.gd",
+        "scenes/world_view.gd"
+      ]
     },
     "NO-017": {
       "title": "Сопровождение камерой",
