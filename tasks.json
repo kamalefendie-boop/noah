@@ -140,7 +140,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-13T21:06:12+00:00",
+      "updated": "2026-12-13T21:24:32+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "core/loop_manager.gd",
@@ -150,7 +150,6 @@
         "core/prologue.gd",
         "core/arc_data.gd",
         "core/paths.gd",
-        "scenes/world_view.gd",
         "scenes/prologue_view.gd",
         "data/arc1",
         "tests/test_passive.gd",
