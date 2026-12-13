@@ -171,6 +171,13 @@
         "core/prologue.gd.uid",
         "scenes/prologue_view.gd.uid"
       ]
+    },
+    "NO-040": {
+      "title": "Диалоги: сблизить реплику с ответами и выделить риск",
+      "issue": 40,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
