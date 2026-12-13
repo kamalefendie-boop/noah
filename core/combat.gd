@@ -65,6 +65,11 @@ const AIS: Array[String] = ["melee", "ranged", "civilian"]
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
 const RISK: int = 300
+## Погоня (решено автором 13 декабря 2026): сколько ходов враги гонятся за Ноем за краем места боя,
+## пока видят его (по умолчанию; в данных боя — chase_turns). Потом отстают — Ной ушёл.
+const CHASE_TURNS: int = 4
+## Свои с врагами дерутся без Ноя: досчитать не больше стольких ходов (тем же кодом, без пауз).
+const FINISH_ROUNDS: int = 12
 ## ИИ: место, откуда удар не пробьёт цель (в лоб по броне), дороже — ищут бок или спину.
 const PIERCE_MISS: int = 150
 ## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
@@ -172,6 +177,7 @@ func load_arc(errors: Array[String]) -> void:
 			"attacker": attacker,
 			"zone": zone,
 			"round_steps": int(cd.get("round_steps", 16)),
+			"chase_turns": int(cd.get("chase_turns", CHASE_TURNS)),
 			"units": units,
 			"camp": camp,
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
@@ -367,7 +373,7 @@ func normalize(c: Variant) -> Dictionary:
 		"engaged_turns": int(src.get("engaged_turns", 0)), "routed": _str_list(src.get("routed", [])),
 		"avengers": _str_list(src.get("avengers", [])),
 		"attacker": str(src.get("attacker", "enemy")), "queue": _str_list(src.get("queue", [])),
-		"qi": int(src.get("qi", 0)),
+		"qi": int(src.get("qi", 0)), "chase": int(src.get("chase", 0)),
 		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
 		"pending": pending,
 	}
@@ -1932,9 +1938,13 @@ func _noah_move(target: Vector2i) -> void:
 	c["ambush"] = false
 	if not WorldState.sneak:
 		_noise(c, WorldState.noah_cell(), Perception.NOISE_WALK)
-	if not Rules.in_zone(WorldState.noah_cell(), str(c["zone"])):
-		combat_log.emit("Ной ушёл из боя")
-		_end(c, "flee")
+	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
+	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
+	if _noah_outside(c) and not _enemy_sees_noah(c):
+		_escape(c)
+	elif _noah_outside(c) and int(c["chase"]) == 0:
+		c["chase"] = 1
+		combat_log.emit("Ной убегает — за ним гонятся")
 
 
 ## Затаиться (концепт, «Ход Ноя»): одна кнопка вместо «спрятаться» и «засады». Ной в укрытии;
@@ -2671,6 +2681,17 @@ func _run_queue(c: Dictionary, s: int) -> void:
 			if not _active(c, NOAH):
 				c["qi"] = int(c["qi"]) + 1
 				continue
+			# Погоня: Ной за краем места боя. Никто из врагов его не видит или гонятся уже дольше,
+			# чем гонятся в этом бою (chase_turns), — отстали: Ной ушёл.
+			if int(c["chase"]) > 0 and not _noah_outside(c):
+				c["chase"] = 0  # вернулся в место боя — погони больше нет
+			if int(c["chase"]) > 0:
+				var limit: int = int(combats.get(c["id"], {}).get("chase_turns", CHASE_TURNS))
+				if not _enemy_sees_noah(c) or int(c["chase"]) > limit:
+					_showing = false
+					_escape(c)
+					return
+				c["chase"] = int(c["chase"]) + 1
 			_showing = false
 			if int(c["qi"]) > 0 and _check_end(c):
 				return  # до Ноя уже ходили — может, бой кончился
@@ -2710,6 +2731,54 @@ func _run_others(c: Dictionary) -> void:
 			if str(c["phase"]) == "grab":
 				break
 	_showing = false
+
+
+## Ной за краем места боя.
+func _noah_outside(c: Dictionary) -> bool:
+	return str(c["zone"]) != "" and not Rules.in_zone(WorldState.noah_cell(), str(c["zone"]))
+
+
+## Видит ли Ноя хоть один враг, который ещё дерётся (не небоец, его сторона не бежит).
+func _enemy_sees_noah(c: Dictionary) -> bool:
+	for uid: String in _ids(c):
+		if _active(c, uid) and _side(c, uid) != CAMP and not _civilian(c, uid) and not _breaks(c, uid) \
+				and _sees(c, uid, NOAH):
+			return true
+	return false
+
+
+## Ной ушёл из боя незаметно: свои, которые ещё дерутся с врагами, досчитывают бой без него тем же
+## кодом, что драка без Ноя (без пауз, итог — в мир), потом бой кончается для Ноя бегством.
+func _escape(c: Dictionary) -> void:
+	combat_log.emit("Ной ушёл из боя")
+	c["noah"] = false
+	for _r: int in range(FINISH_ROUNDS):
+		if not _sides_still_fight(c):
+			break
+		c["turn"] = int(c["turn"]) + 1
+		_begin_turn(c)
+		_run_queue(c, WorldState.step)
+	_sync_all(c)
+	c["noah"] = true
+	if not WorldState.combat.is_empty():
+		_end(c, "flee")
+
+
+## Ещё дерутся: есть свой боец (не Ной, не небоец) и враг, который знает хоть о ком-то из них.
+func _sides_still_fight(c: Dictionary) -> bool:
+	var camp: bool = false
+	for uid: String in _ids(c):
+		if _active(c, uid) and _side(c, uid) == CAMP and not _civilian(c, uid):
+			camp = true
+	if not camp:
+		return false
+	for uid: String in _ids(c):
+		if not _active(c, uid) or _side(c, uid) == CAMP or _civilian(c, uid) or _breaks(c, uid):
+			continue
+		for o: String in _known(c, uid):
+			if o != NOAH and _side(c, o) == CAMP:
+				return true
+	return false
 
 
 ## Один боец делает свой ход (с показом и памятью боя).

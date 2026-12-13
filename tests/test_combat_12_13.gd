@@ -200,3 +200,61 @@ func test_ravine_ambush_enemies_move_before_noah() -> void:
 	Combat.start("goblin_ravine")
 	var c: Dictionary = WorldState.combat
 	assert_ne(str(c["queue"][0]), "noah", "засада: первыми ходят враги")
+
+
+# --- Погоня и приманка ------------------------------------------------------------------
+
+func _fight_in(zone: String, units: Array, noah: Vector2i, noah_dir: int, extra: Dictionary = {}) -> Dictionary:
+	WorldState.noah_x = noah.x
+	WorldState.noah_y = noah.y
+	WorldState.noah_dir = noah_dir
+	WorldState.noah_heading = noah_dir
+	var cd: Dictionary = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units,
+			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	cd.merge(extra, true)
+	Combat.combats[FIGHT] = cd
+	Combat.start(FIGHT)
+	return WorldState.combat
+
+
+func _to_noah_turn() -> void:
+	var n: int = 0
+	while Combat.is_active() and not Combat.is_noah_turn() and n < 400:
+		World.step()
+		n += 1
+
+
+func test_seen_noah_is_chased_beyond_the_edge_then_escapes() -> void:
+	var ended: Array[String] = []
+	var on_end: Callable = func(o: String) -> void: ended.append(o)
+	Combat.combat_ended.connect(on_end)
+	_fight_in("yard", [_goblin("g", [12, 18], 0)], Vector2i(16, 18), 0, {"chase_turns": 0})
+	assert_true(Combat._sees(WorldState.combat, "g", "noah"), "гоблин видит Ноя")
+	World.submit("cmove:17,18")
+	World.step()
+	assert_true(Combat.is_active(), "за краем, а его видят — бой не кончился: за ним гонятся")
+	assert_eq(int(WorldState.combat["chase"]), 1)
+	World.submit("cend")
+	World.step()
+	_to_noah_turn()
+	Combat.combat_ended.disconnect(on_end)
+	assert_false(Combat.is_active(), "погоня кончилась (chase_turns) — Ной ушёл")
+	assert_eq(ended, ["flee"] as Array[String])
+
+
+func test_unseen_noah_leaves_and_allies_finish_the_fight_without_him() -> void:
+	var lines: Array[String] = []
+	var on_log: Callable = func(t: String) -> void: lines.append(t)
+	Combat.combat_log.connect(on_log)
+	var c: Dictionary = _fight_in("yard", [_goblin("g", [13, 17], 4), _merc("m", [12, 17], 0)], Vector2i(16, 18), 0)
+	(c["units"]["g"]["seen"] as Dictionary)["m"] = [12, 17]
+	(c["units"]["m"]["seen"] as Dictionary)["g"] = [13, 17]
+	assert_false(Combat._sees(c, "g", "noah"), "гоблин смотрит на наёмника — Ноя не видит")
+	World.submit("cmove:17,18")
+	World.step()
+	Combat.combat_log.disconnect(on_log)
+	assert_false(Combat.is_active(), "ушёл незаметно — бой для Ноя кончился")
+	var fought: bool = false
+	for t: String in lines:
+		fought = fought or t.contains("ранен") or t.contains("убит") or t.contains("броня держит")
+	assert_true(fought, "свои с врагами досчитали бой без Ноя: %s" % [lines])
