@@ -68,6 +68,7 @@ var noah_wounds: int = 0
 ## Яд (концепт, «Гоблины»): шаг, на котором Ной умрёт от отравленной раны (0 — яда нет),
 ## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
 var noah_poison: int = 0
+var poison_half_step: int = 0  # только для мысли о середине срока
 var poison_cause: String = ""
 ## Ной застыл после возврата (раздел 5, «Подача смерти и возврата»): до этого шага (не включая) он
 ## не двигается и не действует, команды игрока не принимаются; 0 — не застыл. В снимках точек — 0.
@@ -198,6 +199,8 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
+	if poison_half_step > 0:
+		out["poison_half_step"] = poison_half_step
 	if not quiet_combat.is_empty():
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
 	return out
@@ -273,6 +276,7 @@ func restore(s: Dictionary) -> void:
 		when_active.append(str(f))
 	noah_wounds = int(s.get("noah_wounds", 0))
 	noah_poison = int(s.get("noah_poison", 0))
+	poison_half_step = int(s.get("poison_half_step", 0)) if noah_poison > 0 else 0
 	noah_frozen_until = int(s.get("noah_frozen_until", 0))
 	poison_cause = str(s.get("poison_cause", ""))
 	# Без снимка — из start.json: когда Ной в последний раз ел и проснулся (по умолчанию — в начале арки).
@@ -470,12 +474,14 @@ func counter(name: String) -> int:
 func poison(hours: int, cause: String = "poison") -> void:
 	var at: int = step + hours * Clock.STEPS_PER_HOUR
 	if noah_poison == 0 or at < noah_poison:
+		poison_half_step = step + (at - step) / 2
 		noah_poison = at
 	poison_cause = cause
 
 
 func cure_poison() -> void:
 	noah_poison = 0
+	poison_half_step = 0
 	poison_cause = ""
 
 
@@ -541,4 +547,6 @@ func confiscate(id: String, zone: String) -> void:
 
 
 func fingerprint() -> String:
-	return JSON.stringify(snapshot(), "", true).sha256_text()
+	var state: Dictionary = snapshot()
+	state.erase("poison_half_step")  # показ мысли не влияет на мир и старые повторы
+	return JSON.stringify(state, "", true).sha256_text()

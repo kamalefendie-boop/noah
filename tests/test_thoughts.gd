@@ -123,6 +123,66 @@ func test_body_changes_once_on_entering_a_state() -> void:
 	assert_eq(Thoughts.queued(), 0, "пробуждение не объявляет сонливость")
 
 
+func _reload_poison() -> QuietThoughts:
+	assert_true(LoopManager.save())
+	WorldState.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	Thoughts.clear()
+	var watch: QuietThoughts = QuietThoughts.new()
+	watch.reset()
+	return watch
+
+
+func test_reload_keeps_original_poison_halfway_without_repeating_it() -> void:
+	WorldState.poison(2)
+	var halfway: int = WorldState.step + Clock.STEPS_PER_HOUR
+	WorldState.step += 20
+	var watch: QuietThoughts = _reload_poison()
+	WorldState.step = halfway - 1
+	watch.update()
+	assert_eq(Thoughts.queued(), 0)
+	WorldState.step = halfway
+	_expect_once(watch, "poison_half", Thoughts.body_text("poison_half"))
+	watch = _reload_poison()
+	WorldState.step += 20
+	watch.update()
+	assert_eq(Thoughts.queued(), 0, "после середины предупреждение не повторяется")
+
+
+func test_poison_shorter_deadline_survives_load_and_cure_clears_reminder() -> void:
+	WorldState.poison(6)
+	WorldState.step += 10
+	WorldState.poison(2)
+	var halfway: int = WorldState.step + Clock.STEPS_PER_HOUR
+	WorldState.step += 10
+	WorldState.poison(4)
+	var watch: QuietThoughts = _reload_poison()
+	WorldState.step = halfway
+	_expect_once(watch, "poison_half", Thoughts.body_text("poison_half"))
+	WorldState.cure_poison()
+	assert_false(WorldState.snapshot().has("poison_half_step"))
+	WorldState.poison(2)
+	watch = _reload_poison()
+	WorldState.cure_poison()
+	WorldState.step += Clock.STEPS_PER_HOUR
+	watch.update()
+	assert_eq(Thoughts.queued(), 0)
+
+
+func test_legacy_poison_has_same_fingerprint_and_no_guessed_reminder() -> void:
+	WorldState.poison(2)
+	var fp: String = WorldState.fingerprint()
+	var old: Dictionary = WorldState.snapshot()
+	assert_true(old.erase("poison_half_step"))
+	WorldState.restore(old)
+	assert_eq(WorldState.fingerprint(), fp)
+	var watch: QuietThoughts = QuietThoughts.new()
+	watch.reset()
+	WorldState.step += Clock.STEPS_PER_HOUR
+	watch.update()
+	assert_eq(Thoughts.queued(), 0)
+
+
 func test_poison_halfway_once_and_cure_cancels_warning() -> void:
 	var watch: QuietThoughts = QuietThoughts.new()
 	watch.reset()
