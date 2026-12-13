@@ -39,9 +39,9 @@
     "NO-023": {
       "title": "Подсказки и цели поручений",
       "issue": 23,
-      "state": "active",
-      "note": "e8daeee в origin на 6cf063b. Полный GUT 773/773, запуск ОК. Слот у #52. После зелёной main сверить протокол, rebase, GUT, PR. Далее #50, #51.",
-      "updated": "2026-12-13T23:47:10+00:00",
+      "state": "review",
+      "note": "eb10e41 на 22f4a4d, полный GUT 773/773, запуск ОК. PR #54 ждёт CI. Слияние первое после #52.",
+      "updated": "2026-12-13T23:47:44+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/wayfinding.gd",
@@ -50,7 +50,8 @@
         "tests/test_wayfinding.gd.uid",
         "scenes/world_view.gd"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 54
     },
     "NO-017": {
       "title": "Сопровождение камерой",
