@@ -61,6 +61,9 @@ var _focus_cell: Vector2i
 var _focus_glow: StandardMaterial3D
 var _pickable: Array[MeshInstance3D] = []
 var _pointed: MeshInstance3D
+var _pointer_hit: FigurePick
+var _observer_cell: Vector2i
+var _observer_dir: int
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
 const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
@@ -142,7 +145,7 @@ func _watchers() -> Array[String]:
 		var p: Dictionary = _people[code]
 		if not (p["node"] as Node3D).visible or not Perception.present(code):
 			continue
-		if _pointed == p["body"] or (_pointed == null and hover_cell == WorldState.person_cell(code)):
+		if _hovering(code):
 			return [code]
 		watchers.append(code)
 	return watchers
@@ -339,7 +342,7 @@ func _update_routine() -> void:
 	if WorldState.combat.is_empty():
 		for code: Variant in _people:
 			var npc: Dictionary = WorldState.npcs.get(code, {})
-			if not npc.is_empty() and Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell \
+			if not npc.is_empty() and _hovering(str(code)) \
 					and (_people[code]["node"] as Node3D).visible and Knowledge.routine_known(str(code)):
 				who = str(code)
 	var key: String = "" if who == "" else "%s:%d" % [who, WorldState.step / Clock.STEPS_PER_MINUTE]
@@ -503,26 +506,50 @@ func light_button_target(key: String) -> void:
 		body.material_overlay = _button_light
 
 
-## Наводятся и на верх фигурки: луч в землю оттуда нередко попадает в соседнюю клетку.
-## Проверяем только видимые модели, без физики и без изменения цели движения.
-func _body_under_cursor() -> MeshInstance3D:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null or hover_cell.x < 0:
-		return null
-	var mouse: Vector2 = get_viewport().get_mouse_position()
-	var origin: Vector3 = camera.project_ray_origin(mouse)
-	var ray: Vector3 = camera.project_ray_normal(mouse)
-	var best: MeshInstance3D
-	var distance: float = INF
-	for body: MeshInstance3D in _pickable:
-		if not body.is_visible_in_tree():
+## У идущего человека фигура уже между клетками. Выбираем её по экрану,
+## а для команд возвращаем текущую клетку мира и код именно этого человека.
+func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
+	# После перемещения или поворота ввод может прийти раньше следующего кадра.
+	if _observer_cell != WorldState.noah_cell() or _observer_dir != WorldState.noah_dir:
+		_update_people()
+	var hit: FigurePick = FigurePick.new(camera, screen, _pickable)
+	_pointer_hit = hit
+	_pointed = hit.body
+	if hit.body == null:
+		return hit
+	for code: String in _people:
+		if hit.body != _people[code]["body"]:
 			continue
-		var box: AABB = body.global_transform * body.get_aabb()
-		var hit: Variant = box.intersects_ray(origin, ray)
-		if hit != null and origin.distance_squared_to(hit) < distance:
-			distance = origin.distance_squared_to(hit)
-			best = body
-	return best
+		if Perception.can_see("noah", code):
+			hit.cell = WorldState.person_cell(code)
+			if str(WorldState.npcs[code]["out"]) == "":
+				hit.person = code
+		else:
+			hit.body = null
+			_pointed = null
+		return hit
+	for uid: String in _units:
+		if hit.body == _units[uid]["body"]:
+			var pos: Vector3 = (_units[uid]["node"] as Node3D).position
+			hit.cell = Vector2i(floori(pos.x), floori(pos.z))
+			break
+	return hit
+
+
+## Лагерь уже пересёк луч с моделями при расчёте взгляда в этом кадре.
+## Сцена исследования может переопределить наведение при открытом меню.
+func _body_under_cursor() -> MeshInstance3D:
+	if hover_cell.x < 0 or get_viewport().gui_get_hovered_control() != null:
+		_pointer_hit = null
+	return _pointer_hit.body if _pointer_hit != null else null
+
+
+## Наведение по клетке без указателя сохраняется. При вводе мышью промах
+## мимо фигуры означает землю, даже если человек числится на этой клетке.
+func _hovering(code: String) -> bool:
+	if _pointed != null or _pointer_hit != null:
+		return _pointed == _people[code]["body"]
+	return hover_cell == WorldState.person_cell(code)
 
 
 ## Берём цели из развёрнутых действий, включая действия на класс. Условия и доступность
@@ -736,6 +763,7 @@ func _update_units() -> void:
 			else (WorldState.quiet_combat["units"] if quiet else {})
 	for uid: Variant in _units.keys():
 		if not units.has(uid):
+			_pickable.erase(_units[uid]["body"])
 			(_units[uid]["node"] as Node3D).queue_free()
 			_units.erase(uid)
 	for uid: Variant in units:
@@ -763,6 +791,7 @@ func _update_units() -> void:
 			label.modulate = Color(1.0, 0.75, 0.7)
 			label.position = Vector3(0, 2.0, 0)
 			root.add_child(label)
+			_pickable.append(body)
 			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body}
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
@@ -1438,6 +1467,8 @@ func _build_people() -> void:
 
 ## Вид игрока: имя при наведении или по Alt. Видимость и значки от этого не меняются.
 func _update_people() -> void:
+	_observer_cell = WorldState.noah_cell()
+	_observer_dir = WorldState.noah_dir
 	for code: Variant in _people:
 		var p: Dictionary = _people[code]
 		if not WorldState.npcs.has(code):
@@ -1452,7 +1483,7 @@ func _update_people() -> void:
 		if dir.length_squared() > 0.0001:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
-		var hovered: bool = _pointed == p["body"] or (_pointed == null and hover_cell == WorldState.person_cell(str(code)))
+		var hovered: bool = _hovering(str(code))
 		var show_name: bool = node.visible and (inspect_all or hovered)
 		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
 		if str(npc["out"]) == "dead":
@@ -1498,4 +1529,4 @@ func _update_people() -> void:
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
-		_style_intent(p["intent"], str(code), Vector2i(int(npc["x"]), int(npc["y"])) == hover_cell)
+		_style_intent(p["intent"], str(code), hovered)
