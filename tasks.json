@@ -311,9 +311,17 @@
       "issue": 41,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Расширяю бронь на camp.gd. Владелец сохраняется.",
-      "updated": "2026-12-13T23:26:51+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-13T23:27:01+00:00",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/pause_page.gd",
+        "scenes/hud.gd",
+        "tests/test_journal_layout.gd",
+        "tests/test_journal_layout.gd.uid",
+        "scenes/camp.gd"
+      ]
     }
   }
 }
