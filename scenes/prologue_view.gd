@@ -11,6 +11,8 @@ var _elapsed: float = 0.0
 var _hold: float = 0.0
 var _home_time: float = 0.0
 var _button_cell: Vector2i
+var _button_visible: bool = false
+var _checked_step: int = -1
 var pending: Array[String] = []
 var cell: Vector2i
 var light: String = ""
@@ -26,7 +28,9 @@ func begin(focus: Dictionary, here: Vector2i) -> void:
 	light = str(focus["light"])
 	if focus["button"] != "":
 		button = str(focus["button"])
-		_button_cell = here
+		_button_visible = false
+		_checked_step = -1
+		_track_button(here)
 	_hold = float(focus["seconds"])
 	_elapsed = 0.0
 
@@ -34,6 +38,25 @@ func begin(focus: Dictionary, here: Vector2i) -> void:
 func pressed(id: String) -> void:
 	if id == button:
 		button = ""
+
+
+## У далёкой цели кнопки ещё нет. Уход с клетки гасит её только после появления.
+func _track_button(here: Vector2i) -> void:
+	if button == "":
+		return
+	if _button_visible:
+		if here != _button_cell:
+			button = ""
+		return
+	if _checked_step == WorldState.step and here == _button_cell:
+		return
+	_checked_step = WorldState.step
+	_button_cell = here
+	var actions: Array[Dictionary] = Actions.available_all()
+	for i: int in range(mini(actions.size(), Actions.MAX_BUTTONS)):
+		if actions[i]["id"] == button:
+			_button_visible = true
+			break
 
 
 func camera_center(home: Vector3, delta: float, available: bool) -> Vector3:
@@ -45,8 +68,7 @@ func camera_center(home: Vector3, delta: float, available: bool) -> Vector3:
 		button = ""
 		return home
 	var here: Vector2i = WorldState.noah_cell()
-	if here != _button_cell:
-		button = ""
+	_track_button(here)
 	if not showing() and available:
 		# Показываем Ноя до первого перевода взгляда и между двумя подсказками.
 		if _home_time < ESTABLISH:

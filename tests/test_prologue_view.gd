@@ -36,6 +36,27 @@ func test_visit_holds_for_requested_seconds_then_returns_to_moving_noah() -> voi
 	assert_eq(shot.button, "")
 
 
+func test_button_waits_until_noah_reaches_the_item() -> void:
+	LoopManager.new_game(12345)
+	var shot: PrologueView = PrologueView.new()
+	var here: Vector2i = WorldState.noah_cell()
+	var cell: Vector2i = here + Vector2i(2, 0)
+	WorldState.ground = [[cell.x, cell.y, Actions.STONE_ITEM]]
+	var id: String = "b:pick:" + Actions.STONE_ITEM
+	shot.begin({"cell": cell, "seconds": 2.0, "light": Actions.STONE_ITEM, "button": id}, here)
+	WorldState.noah_x += 1
+	shot.camera_center(Vector3.ZERO, 3.5, true)
+	assert_false(Actions.can_start(id))
+	assert_eq(shot.button, id, "по дороге к предмету не теряем подсказку")
+	WorldState.noah_x += 1
+	shot.camera_center(Vector3.ZERO, 0.1, true)
+	assert_true(Actions.can_start(id))
+	assert_eq(shot.button, id)
+	WorldState.noah_x -= 1
+	shot.camera_center(Vector3.ZERO, 0.1, true)
+	assert_eq(shot.button, "", "ушли с места подбора")
+
+
 func test_one_item_lit_across_refresh_and_alt_keeps_its_own_material() -> void:
 	var view: WorldView = WorldView.new()
 	add_child_autofree(view)
