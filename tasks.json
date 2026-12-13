@@ -191,7 +191,17 @@
       "issue": 39,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/stealth_overlay.gd",
+        "shaders/watch_field.gdshader",
+        "shaders/watch_field.gdshader.uid",
+        "tests/test_watch_field.gd",
+        "tests/test_watch_field.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T21:14:44+00:00"
     }
   }
 }
