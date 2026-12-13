@@ -296,6 +296,14 @@ func has_died_of(cause: String) -> bool:
 	return false
 
 
+## Причина уже давала очко (раздел 5, «Смерть», п. 4): тогда больше не даст. Срыв не считается.
+func cause_paid(cause: String) -> bool:
+	for d: Dictionary in deaths:
+		if d["cause"] == cause and bool(d.get("point", false)) and not is_breakdown(d):
+			return true
+	return false
+
+
 static func is_breakdown(d: Dictionary) -> bool:
 	return str(d.get("cause", "")) == BREAKDOWN
 

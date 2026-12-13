@@ -875,6 +875,8 @@ func _return_words() -> String:
 	var line: String = ArcData.death_words(str(death["cause"]))
 	if bool(death["stale"]):
 		line += " Опять то же. И ничего нового."
+	elif not bool(death["new"]) and bool(death["point"]):
+		line += " Опять то же. Но теперь я понял."
 	elif not bool(death["new"]):
 		line += " Опять то же. Но кое-что я запомнил."
 	elif not bool(death["point"]):

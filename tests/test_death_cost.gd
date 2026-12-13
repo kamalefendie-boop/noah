@@ -1,6 +1,7 @@
 extends GutTest
-## Тест 17. Цена смерти (раздел 5, «Смерть», пп. 4–5; раздел 16): новая причина с новым фактом —
-## +1 стресса и очко; новая без нового факта — +1 без очка; повторная без нового — +2; тяжёлая — +2;
+## Тест 17. Цена смерти (раздел 5, «Смерть», пп. 4–5; раздел 16): «новое» одно для всего; очко —
+## за причину, которая ещё не давала очка, если в жизни было новое (причина не сгорает); без нового —
+## +1 без очка; повторная без нового — +2; тяжёлая — +2;
 ## тяжёлая повторная без нового — тоже +2: не перемножаются (ревью наград R1); важный факт и спасение
 ## снимают стресс один раз за арку.
 
@@ -21,17 +22,20 @@ func test_death_cost_table() -> void:
 	assert_eq(_state(), [0, 3], "повтор без нового: вдвое")
 	Knowledge.learn("horst_temper")
 	TestKit.die("debug")
-	assert_eq(_state(), [0, 4], "повтор, но узнал новое: +1")
+	assert_eq(_state(), [1, 4], "повтор, но узнал новое: +1 и очко — причина ещё не платила")
 	Knowledge.learn("sivy_drinks_evenings")
 	TestKit.die("debug_heavy")
-	assert_eq(_state(), [1, 6], "новая тяжёлая с новым знанием: +2 и очко")
+	assert_eq(_state(), [2, 6], "новая тяжёлая с новым знанием: +2 и очко")
 	assert_gt(Head.skill_deal.size(), 0, "очко — карты на столе")
 	TestKit.die("debug_heavy")
-	assert_eq(_state(), [1, 8], "повтор тяжёлой без нового: +2, не +4 — берётся большее")
+	assert_eq(_state(), [2, 8], "повтор тяжёлой без нового: +2, не +4 — берётся большее")
+	Head.note_new()
+	TestKit.die("debug")
+	assert_eq(_state(), [2, 9], "причина уже платила — второго очка не даст")
 	var points: Array = []
 	for d: Dictionary in Head.deaths:
 		points.append(d["point"])
-	assert_eq(points, [false, false, false, true, false])
+	assert_eq(points, [false, false, true, true, false, false])
 
 
 func test_important_fact_relieves_once_per_arc() -> void:

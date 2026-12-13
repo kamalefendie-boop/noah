@@ -123,13 +123,14 @@ func resolve_death() -> void:
 	var rec_index: int = recs.size() - 1
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
-	# Очко — за новую причину, если с прошлой смерти в голове прибавился факт.
-	# Повторная причина стоит вдвое, только если с прошлой смерти не было ничего нового: ни факта,
-	# ни нового в памяти боя, ни сложенной фразы (Head.news). Наказывается застой, а не поиск.
+	# «Новое» одно для всего (решено автором 13 декабря 2026): факт, новое в памяти боя, сложенная
+	# фраза, цепочка, проверенная догадка (Head.saw_new_this_life). Очко — за причину, которая ещё не
+	# давала очка, если в этой жизни было новое: причина не сгорает, пока не заплатила («умер так же,
+	# но теперь понял как»). Повторная причина стоит вдвое, только если нового не было.
 	var is_new: bool = not Head.has_died_of(cause)
 	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
 	var fresh: bool = Head.saw_new_this_life()
-	var gives_point: bool = is_new and learned_new_facts
+	var gives_point: bool = fresh and not Head.cause_paid(cause)
 	if gives_point:
 		Head.skill_points += 1
 	var heavy: bool = ArcData.is_heavy_death(cause)
