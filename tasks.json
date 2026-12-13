@@ -312,7 +312,16 @@
       "issue": 41,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "scenes/pause_page.gd",
+        "scenes/hud.gd",
+        "tests/test_journal_layout.gd",
+        "tests/test_journal_layout.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T23:23:16+00:00"
     }
   }
 }
