@@ -53,9 +53,9 @@ func test_scar_comes_with_tremor() -> void:
 
 func test_easier_to_slip_a_grab() -> void:
 	var c: Dictionary = _fight([_human("m", [10, 18], 0), _goblin("x", [11, 18], 4)], Vector2i(9, 18), 0)
-	var plain: float = Combat._grab_zone(c, "m")
+	var plain: float = CombatHolds._grab_zone(c, "m")
 	Head.scars.append("jumpy")
-	assert_almost_eq(Combat._grab_zone(c, "m"), plain + Combat.GRAB_JUMPY, 0.001, "полоса хватки шире")
+	assert_almost_eq(CombatHolds._grab_zone(c, "m"), plain + Combat.GRAB_JUMPY, 0.001, "полоса хватки шире")
 
 
 func test_spots_hidden_enemies_farther() -> void:
@@ -77,7 +77,7 @@ func test_heavy_blow_nearby_costs_noah_his_action() -> void:
 	Head.scars.append("jumpy")
 	var c: Dictionary = _fight([_human("axe", [10, 18], 0, {"weapon": "heavy"}), _goblin("g", [11, 18], 4, {"wounds_max": 5})],
 			Vector2i(9, 18), 0)
-	Combat._strike(c, "axe", "g")
+	CombatStrikes._strike(c, "axe", "g")
 	assert_true(bool(c["startled"]), "топор рядом — вздрогнул")
 	Combat._begin_turn(c)
 	assert_true(bool(c["acted"]), "действие этого хода потеряно")
@@ -87,7 +87,7 @@ func test_heavy_blow_nearby_costs_noah_his_action() -> void:
 func test_no_scar_no_startle() -> void:
 	var c: Dictionary = _fight([_human("axe", [10, 18], 0, {"weapon": "heavy"}), _goblin("g", [11, 18], 4, {"wounds_max": 5})],
 			Vector2i(9, 18), 0)
-	Combat._strike(c, "axe", "g")
+	CombatStrikes._strike(c, "axe", "g")
 	assert_false(bool(c["startled"]))
 
 

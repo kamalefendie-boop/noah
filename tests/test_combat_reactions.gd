@@ -138,17 +138,17 @@ func test_spear_meets_the_first_who_steps_into_its_zone() -> void:
 func test_drunk_heavy_weapon_holds_no_zone() -> void:
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4), _merc("h", [8, 18], 0, {"weapon": "heavy"})],
 			Vector2i(2, 30), 0)
-	assert_true(Combat._has_zone(c, "h"), "тяжёлое оружие держит зону")
+	assert_true(CombatStrikes._has_zone(c, "h"), "тяжёлое оружие держит зону")
 	_u("h")["npc"] = "horst"
 	WorldState.npcs["horst"]["states"]["drunk"] = 1
-	assert_false(Combat._has_zone(c, "h"), "пьяный зону не держит")
+	assert_false(CombatStrikes._has_zone(c, "h"), "пьяный зону не держит")
 
 
 func test_ai_does_not_walk_into_a_killing_zone() -> void:
 	var c: Dictionary = _fight([_goblin("s", [10, 18], 4, {"reach": 2}), _merc("m", [7, 18], 0, {"wounds_max": 1})],
 			Vector2i(2, 30), 0)
-	assert_eq(Combat._zone_cost(c, "m", Vector2i(7, 18), Vector2i(8, 18)), 1, "вход в зону стоит раны")
-	assert_eq(Combat._best_spot(c, "m", "s"), Vector2i(-1, -1), "последняя рана — к копью не лезет")
+	assert_eq(CombatStrikes._zone_cost(c, "m", Vector2i(7, 18), Vector2i(8, 18)), 1, "вход в зону стоит раны")
+	assert_eq(CombatAI._best_spot(c, "m", "s"), Vector2i(-1, -1), "последняя рана — к копью не лезет")
 
 
 # --- повадки ------------------------------------------------------------------
@@ -157,14 +157,14 @@ func test_keep_distance_steps_back_only_when_it_is_free() -> void:
 	var c: Dictionary = _fight([_goblin("s", [10, 18], 4, {"reach": 2, "style": "keep_distance"}),
 			_merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
 	Combat._begin_turn(c)
-	Combat._act(c, "s")
+	CombatAI._act(c, "s")
 	assert_eq(_cell("s"), Vector2i(10, 18), "наёмник свободен — отход стоит удара, копейщик стоит")
 	after_each()
 	before_each()
 	c = _fight([_goblin("s", [10, 18], 4, {"reach": 2, "style": "keep_distance"}),
 			_merc("m", [9, 18], 0), _goblin("g2", [8, 18], 0)], Vector2i(2, 30), 0)
 	Combat._begin_turn(c)
-	Combat._act(c, "s")
+	CombatAI._act(c, "s")
 	assert_eq(Rules.dist(_cell("s"), _cell("m")), 2, "наёмник занят — копейщик отошёл на длину копья")
 	assert_eq(_wounds("s"), 0)
 	assert_gt(_wounds("m"), 0, "и ударил")
@@ -174,7 +174,7 @@ func test_flanker_goes_around_to_the_side() -> void:
 	var c: Dictionary = _fight([_goblin("f", [7, 18], 0, {"style": "flanker"}), _merc("m", [10, 18], 4)],
 			Vector2i(2, 30), 0)
 	Combat._begin_turn(c)
-	Combat._act(c, "f")
+	CombatAI._act(c, "f")
 	assert_eq(Rules.dist(_cell("f"), _cell("m")), 1, "дошёл")
 	assert_false(Perception.can_see_cell(_cell("m"), int(_u("m")["dir"]), _cell("f")), "встал вне взгляда наёмника")
 	assert_eq(_wounds("f"), 0, "обошёл, не подставившись")
@@ -188,7 +188,7 @@ func test_skirmisher_backs_off_only_when_it_is_free() -> void:
 	var c: Dictionary = _fight([_goblin("a", [10, 18], 4, {"ai": "ranged", "range": 6, "style": "skirmisher"}),
 			_merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
 	Combat._begin_turn(c)
-	Combat._act(c, "a")
+	CombatAI._act(c, "a")
 	assert_eq(_cell("a"), Vector2i(10, 18), "отход стоил бы удара — лучник стоит")
 	assert_eq(_wounds("a"), 0)
 	after_each()
@@ -196,7 +196,7 @@ func test_skirmisher_backs_off_only_when_it_is_free() -> void:
 	c = _fight([_goblin("a", [10, 18], 4, {"ai": "ranged", "range": 6, "style": "skirmisher"}),
 			_merc("m", [9, 18], 0), _goblin("g2", [8, 18], 0)], Vector2i(2, 30), 0)
 	Combat._begin_turn(c)
-	Combat._act(c, "a")
+	CombatAI._act(c, "a")
 	assert_gte(Rules.dist(_cell("a"), _cell("m")), 2, "наёмник занят — лучник отошёл")
 	assert_eq(_wounds("a"), 0)
 
@@ -206,10 +206,10 @@ func test_skirmisher_backs_off_only_when_it_is_free() -> void:
 func test_front_armor_does_not_cover_the_back() -> void:
 	var c: Dictionary = _fight([_goblin("cut", [10, 18], 4, {"armor": "light", "armor_front": true}),
 			_merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
-	Combat._strike(c, "m", "cut")
+	CombatStrikes._strike(c, "m", "cut")
 	assert_eq(_wounds("cut"), 0, "в лицо — щит держит")
 	_u("cut")["dir"] = 0
-	Combat._strike(c, "m", "cut")
+	CombatStrikes._strike(c, "m", "cut")
 	assert_eq(_wounds("cut"), 2, "в спину щита нет")
 
 

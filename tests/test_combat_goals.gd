@@ -214,18 +214,18 @@ func test_sawn_spear_breaks_on_the_first_hit() -> void:
 	WorldState.objects["guard_spear"] = "sawn"
 	var p: Dictionary = _join_patrol()
 	assert_eq(str(p["gear"]), "breaks_on_first_hit", "подпиленное копьё — его копьё")
-	Combat._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 0, "первый удар — впустую, древко сломалось")
 	assert_true(bool(p["broken"]))
 	assert_eq(int(p["reach"]), 1)
-	Combat._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 1, "дальше бьёт, но вблизи")
 
 
 func test_whole_spear_hits_at_once() -> void:
 	var p: Dictionary = _join_patrol()
 	assert_eq(str(p["gear"]), "")
-	Combat._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 1)
 
 

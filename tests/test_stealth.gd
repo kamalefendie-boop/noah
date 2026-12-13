@@ -305,9 +305,9 @@ func test_combat_sight_of_noah_shortens_too() -> void:
 func test_numb_scar() -> void:
 	Head.scars = ["jumpy", "numb"] as Array[String]
 	var c: Dictionary = Combat.normalize({"id": "t", "turn": 1, "phase": "noah", "units": {}, "zone": "", "noah": true})
-	Combat._loud(c, WorldState.noah_cell(), "x", true)
+	CombatStrikes._loud(c, WorldState.noah_cell(), "x", true)
 	assert_false(bool(c["startled"]), "смерть рядом больше не пугает")
-	Combat._loud(c, WorldState.noah_cell(), "x", false)
+	CombatStrikes._loud(c, WorldState.noah_cell(), "x", false)
 	assert_true(bool(c["startled"]), "шум — по-прежнему")
 
 
@@ -333,7 +333,7 @@ func test_cold_hands_keep_the_throw_band() -> void:
 	var u: Dictionary = {"x": 22, "y": 15, "armor": "light", "armor_front": false, "down": 0, "dir": 4}
 	WorldState.combat = {"units": {"t": u}, "smoke": [], "oil": []}
 	_noah(Vector2i(20, 15))
-	var narrow: float = Combat._zone_base("t")
+	var narrow: float = CombatStrikes._zone_base("t")
 	Head.scars = ["cold_hands"] as Array[String]
-	assert_gt(Combat._zone_base("t"), narrow, "стресс больше не сужает полосу")
+	assert_gt(CombatStrikes._zone_base("t"), narrow, "стресс больше не сужает полосу")
 	WorldState.combat = {}

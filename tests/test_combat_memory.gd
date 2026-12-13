@@ -106,7 +106,7 @@ func test_a_new_plan_hides_only_that_fighters_icon() -> void:
 
 func test_only_plans_with_noah_are_always_visible() -> void:
 	var c: Dictionary = _fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
-	Combat._shown_for = Combat._shown_key(c)
+	Combat._shown_for = CombatMemory._shown_key(c)
 	Combat._shown = {"g": {"value": "move", "seen": 3}}
 	assert_eq(Combat.icon("g", false), "", "без Ноя — только под курсором")
 	assert_ne(Combat.icon("g", true), "")
@@ -126,7 +126,7 @@ func _stress_for(id: String) -> int:
 func _lies(seen: int) -> int:
 	var n: int = 0
 	for i: int in range(120):
-		if Combat._lies(FIGHT, "u%d" % i, "strike:noah", seen):
+		if CombatMemory._lies(FIGHT, "u%d" % i, "strike:noah", seen):
 			n += 1
 	return n
 
@@ -148,21 +148,21 @@ func test_a_lie_does_not_flicker_within_a_life_but_changes_between_lives() -> vo
 	Head.stress = _stress_for("nightmares")
 	var first: Array[bool] = []
 	for i: int in range(40):
-		first.append(Combat._lies(FIGHT, "u%d" % i, "strike:noah", 1))
+		first.append(CombatMemory._lies(FIGHT, "u%d" % i, "strike:noah", 1))
 	for i: int in range(40):
-		assert_eq(Combat._lies(FIGHT, "u%d" % i, "strike:noah", 1), first[i], "в одной жизни — одинаково")
+		assert_eq(CombatMemory._lies(FIGHT, "u%d" % i, "strike:noah", 1), first[i], "в одной жизни — одинаково")
 	Head.total_lives += 1
 	var changed: bool = false
 	for i: int in range(40):
-		changed = changed or Combat._lies(FIGHT, "u%d" % i, "strike:noah", 1) != first[i]
+		changed = changed or CombatMemory._lies(FIGHT, "u%d" % i, "strike:noah", 1) != first[i]
 	assert_true(changed, "в другой жизни бросок другой")
 
 
 func test_a_wrong_icon_shows_another_plan() -> void:
 	Head.combat_memory = {FIGHT: {"g": {"strike:noah": 1, "move": 2}}}
-	assert_eq(Combat._false_plan(FIGHT, "g", "strike:noah"), "move", "другой план, который Ной у него видел")
+	assert_eq(CombatMemory._false_plan(FIGHT, "g", "strike:noah"), "move", "другой план, который Ной у него видел")
 	Head.combat_memory = {FIGHT: {"g": {"strike:noah": 1}}}
-	assert_ne(Combat._false_plan(FIGHT, "g", "strike:noah"), "strike:noah")
+	assert_ne(CombatMemory._false_plan(FIGHT, "g", "strike:noah"), "strike:noah")
 
 
 # --- «увидел — знаю» ----------------------------------------------------------
@@ -200,7 +200,7 @@ func test_thief_picks_a_knife_on_the_way_when_his_side_runs() -> void:
 	(c["knives"] as Array).append([13, 18])
 	(c["knives"] as Array).append([10, 18])
 	c["morale"]["enemy"] = 2
-	_u("t")["plan"] = Combat._choose_plan(c, "t")
+	_u("t")["plan"] = CombatAI._choose_plan(c, "t")
 	assert_eq(Combat.intent("t"), "steal", "бежит — по пути прочь подбирает нож")
 	assert_eq(Array(_u("t")["plan"]["cell"]), [13, 18], "только тот, что не ближе к Ною")
 

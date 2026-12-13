@@ -143,9 +143,9 @@ func test_spent_falls_from_a_blow_the_armor_held() -> void:
 func test_spent_moves_less_and_does_not_strike_out_of_turn() -> void:
 	var spent: int = int(ArcData.fatigue_data()["spent"])
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"reach": 2, "tired": spent})], Vector2i(14, 18), 4)
-	assert_eq(Combat._moves(c, "g"), maxi(1, Combat.UNIT_MOVES - int(ArcData.fatigue_data()["spent_moves"])))
-	assert_false(Combat._can_react(c, "g"), "вне очереди не бьёт")
-	assert_false(Combat._has_zone(c, "g"), "зону удара не держит")
+	assert_eq(CombatFatigue._moves(c, "g"), maxi(1, Combat.UNIT_MOVES - int(ArcData.fatigue_data()["spent_moves"])))
+	assert_false(CombatStrikes._can_react(c, "g"), "вне очереди не бьёт")
+	assert_false(CombatStrikes._has_zone(c, "g"), "зону удара не держит")
 
 
 func test_two_light_armored_fighters_end_with_a_wound() -> void:

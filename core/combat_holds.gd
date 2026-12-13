@@ -1,0 +1,256 @@
+class_name CombatHolds
+## Бой: хватка («щит из мяса»), похищение, ношение.
+## Часть автозагрузки Combat (core/combat.gd): состояние боя — в WorldState.combat, общее — в Combat.
+## Снаружи зовите через Combat; здесь только статические функции.
+
+## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — PRECISE_SHARE полосы.
+const GRAB_ZONE: float = 0.35
+
+const GRAB_PANIC: float = 0.15
+
+const GRAB_SURE: float = 0.1
+
+## Гоблин с женщиной на руках тащит её медленнее (клеток за ход).
+const CARRY_MOVES: int = 2
+
+## Кто держит Ноя (пусто — никто). Держащий выбыл, упал или бежит — хватка разжата.
+static func _holder(c: Dictionary) -> String:
+	var h: Dictionary = c["held"]
+	if h.is_empty():
+		return ""
+	var by: String = str(h["by"])
+	if not Combat._active(c, by) or Combat._down(c, by) or not Combat._active(c, Combat.NOAH):
+		c["held"] = {}
+		return ""
+	return by
+
+
+static func holder() -> String:
+	return "" if not Combat.is_active() else _holder(WorldState.combat)
+
+
+static func grip() -> String:
+	return "" if holder() == "" else str(WorldState.combat["held"]["grip"])
+
+
+## Хватает Ноя: черта meat_shield, человек, ранен, Ной рядом, а в бойца целятся (концепт,
+## «Щит из мяса»). Гоблины не хватают.
+static func _wants_grab(c: Dictionary, uid: String) -> bool:
+	var u: Dictionary = c["units"][uid]
+	if not bool(c["noah"]) or not Combat._has_trait(c, uid, "meat_shield") or str(u["kind"]) != "human":
+		return false
+	if not Combat._active(c, Combat.NOAH) or not _holder(c).is_empty():
+		return false
+	if Rules.dist(Combat._pos(c, uid), WorldState.noah_cell()) != 1:
+		return false
+	return _about_to_die(c, uid)
+
+
+## Думает, что сейчас умрёт: удары тех, кто в него метит и дотянется в этот ход, его добьют.
+## Считает только тех, кого видел; Ной не в счёт — им от Ноя не прикроешься.
+static func _about_to_die(c: Dictionary, uid: String) -> bool:
+	var known: Array[String] = Combat._known(c, uid)
+	var total: int = 0
+	for o: String in Combat._ids(c):
+		if o == uid or not Combat._active(c, o) or not Combat._opponents(c, o, uid) or not known.has(o):
+			continue
+		var p: Dictionary = c["units"][o]["plan"]
+		# Гоблин, который идёт утащить женщину, её не убьёт: это не «сейчас умру».
+		if p.is_empty() or str(p["target"]) != uid or str(p["way"]) == "abduct" or not Combat._reachable_now(c, o, uid):
+			continue
+		total += CombatStrikes._would_wound(c, o, uid)
+	return total > 0 and total >= Combat._wounds_left(c, uid)
+
+
+## Полоса хватки: шире, если хватающий в панике (сторона дрогнула или трус), уже, если уверен;
+## стресс Ноя её сужает.
+static func _grab_zone(c: Dictionary, uid: String) -> float:
+	var z: float = GRAB_ZONE
+	if CombatAI._morale(c, uid) >= 1 or Combat._has_trait(c, uid, "coward"):
+		z += GRAB_PANIC
+	else:
+		z -= GRAB_SURE
+	z -= Combat.ZONE_TREMOR * Development.stage_index()
+	if Development.has_scar("jumpy"):
+		z += Combat.GRAB_JUMPY
+	return clampf(z, 0.1, 0.9)
+
+
+static func grab_zone() -> float:
+	return 0.0 if not Combat.is_grab() else float(WorldState.combat["grab"]["zone"])
+
+
+## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
+static func _start_grab(c: Dictionary, uid: String) -> void:
+	Combat._hit_noah[uid] = true
+	CombatMemory._note_turn(c)
+	Combat._show({"k": "grab", "who": uid, "target": Combat.NOAH})
+	c["grab"] = {"by": uid, "zone": _grab_zone(c, uid)}
+	CombatFatigue._work(c, uid)
+	c["phase"] = "grab"
+	Combat.combat_log.emit("%s хватает Ноя" % c["units"][uid]["name"])
+
+
+## Ответ Ноя на хватку — ввод игрока из той же полосы: center — не схватили, band — схватили
+## слабо, miss — крепко. «Вырваться из захвата» (Нож вблизи 3) поднимает результат на уровень.
+static func _resolve_grab(result: String, s: int) -> void:
+	var c: Dictionary = WorldState.combat
+	var by: String = str(c["grab"]["by"])
+	var level: int = 0 if result == "center" else (1 if result == "band" else 2)
+	if Head.skill_rank("knife_close") >= 3:
+		level = maxi(0, level - 1)
+	c["grab"] = {}
+	c["phase"] = "others"
+	if level == 0:
+		Combat.combat_log.emit("Ной вывернулся")
+	else:
+		c["held"] = {"by": by, "grip": "weak" if level == 1 else "firm"}
+		Combat.combat_log.emit("%s держит Ноя %s" % [Combat._name(c, by), "слабо" if level == 1 else "крепко"])
+	Combat._run_queue(c, s)  # очередь — дальше с того, кто шёл за хватавшим
+
+
+## Вырваться: из слабого захвата — действие, из крепкого — весь ход.
+static func can_free() -> bool:
+	var c: Dictionary = WorldState.combat
+	return Combat.is_noah_turn() and not bool(c["acted"]) and _holder(c) != ""
+
+
+static func _noah_free() -> void:
+	if not can_free():
+		return
+	var c: Dictionary = WorldState.combat
+	c["acted"] = true
+	if str(c["held"]["grip"]) == "firm":
+		c["moves"] = 0
+	Combat.combat_log.emit("Ной вырвался")
+	c["held"] = {}
+
+
+# --- гоблины утаскивают женщин ---------------------------------------------
+
+
+static func _is_woman(c: Dictionary, id: String) -> bool:
+	return id != Combat.NOAH and bool(c["units"][id]["woman"])
+
+
+## Подойти к женщине и схватить (вплотную). Схваченная выбывает из боя на время: её тащат.
+static func _abduct(c: Dictionary, uid: String, target: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	if not Combat._active(c, target):
+		return
+	if Rules.dist(Combat._pos(c, uid), Combat._pos(c, target)) > 1:
+		var spot: Vector2i = _next_to(c, uid, target)
+		if spot != Vector2i(-1, -1):
+			Combat._walk(c, uid, CombatAI._route(c, uid, spot), CombatFatigue._moves(c, uid))
+		else:
+			CombatAI._approach(c, uid, target)
+	if Combat._active(c, uid) and not Combat._down(c, uid) and Combat._active(c, target) and Rules.dist(Combat._pos(c, uid), Combat._pos(c, target)) <= 1:
+		var w: Dictionary = c["units"][target]
+		w["out"] = "carried"
+		u["carry"] = target
+		Combat._show({"k": "hit", "who": uid, "target": target})
+		Combat.combat_log.emit("%s хватает %s и тащит прочь" % [u["name"], w["name"]])
+		_carry_along(c, uid)
+
+
+## Клетка рядом с целью, куда дойти за ход, не подставившись насмерть.
+static func _next_to(c: Dictionary, uid: String, target: String) -> Vector2i:
+	var moves: int = CombatFatigue._moves(c, uid)
+	var occ: Array[Vector2i] = Combat._occupied(c, uid)
+	var tc: Dictionary = CombatAI._threat_cells(c, uid)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_score: int = 1 << 20
+	for d: Vector2i in WorldState.DIRS:
+		var cell: Vector2i = Combat._pos(c, target) + d
+		if occ.has(cell) or not World.is_walkable(cell):
+			continue
+		var route: Array[Vector2i] = CombatAI._route(c, uid, cell, tc, occ)
+		if cell != Combat._pos(c, uid) and (route.is_empty() or route.size() > moves):
+			continue
+		var risk: int = CombatAI._route_risk(c, uid, route)
+		if risk > 0 and risk >= Combat._wounds_left(c, uid):
+			continue
+		var score: int = risk * Combat.RISK + route.size()
+		if score < best_score:
+			best_score = score
+			best = cell
+	return best
+
+
+## Тащит прочь от тех, кого видел, медленнее обычного; вышел из места боя — утащил.
+static func _drag(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	var known: Array[String] = Combat._known(c, uid)
+	var reach: Dictionary = Combat._reachable(c, uid)
+	var cells: Array = reach.keys()
+	cells.sort()
+	var best: Vector2i = Combat._pos(c, uid)
+	var best_d: int = -1
+	for cv: Variant in cells:
+		var cell: Vector2i = cv
+		if int(reach[cell]) > CARRY_MOVES:
+			continue
+		var d: int = 1 << 20
+		for o: String in known:
+			d = mini(d, Rules.dist(cell, Combat._pos(c, o)))
+		if known.is_empty():
+			d = 0
+		var outside: bool = str(c["zone"]) != "" and not Rules.in_zone(cell, str(c["zone"]))
+		d += 100 if outside else 0
+		if d > best_d:
+			best_d = d
+			best = cell
+	Combat._walk(c, uid, Combat._path(c, uid, best), CARRY_MOVES)
+	if not Combat._active(c, uid) or str(u["carry"]) == "":
+		return
+	_carry_along(c, uid)
+	var zone: String = str(c["zone"])
+	if zone != "" and not Rules.in_zone(Combat._pos(c, uid), zone):
+		var w: Dictionary = c["units"][u["carry"]]
+		w["out"] = "abducted"
+		Combat.combat_log.emit("%s утащил %s" % [u["name"], w["name"]])
+		Combat._sync(c, str(u["carry"]))
+		u["carry"] = ""
+		u["out"] = "fled"
+
+
+## Схваченная — там же, где тот, кто её тащит.
+static func _carry_along(c: Dictionary, uid: String) -> void:
+	var w: Dictionary = c["units"][c["units"][uid]["carry"]]
+	w["x"] = int(c["units"][uid]["x"])
+	w["y"] = int(c["units"][uid]["y"])
+	Combat._sync(c, str(c["units"][uid]["carry"]))
+
+
+## Того, кто тащит, убили или свалили — схваченная вырывается рядом.
+static func _release(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	if str(u["carry"]) == "":
+		return
+	var wid: String = str(u["carry"])
+	var w: Dictionary = c["units"][wid]
+	u["carry"] = ""
+	w["out"] = ""
+	var at: Vector2i = Combat._pos(c, uid)
+	var occ: Array[Vector2i] = Combat._occupied(c, wid)
+	var spot: Vector2i = at
+	for d: Vector2i in WorldState.DIRS:
+		if World.is_walkable(at + d) and not occ.has(at + d):
+			spot = at + d
+			break
+	w["x"] = spot.x
+	w["y"] = spot.y
+	Combat.combat_log.emit("%s вырвалась" % w["name"])
+	Combat._sync(c, wid)
+
+
+## Держащий Ноя стоит и бьёт того из противников, кто рядом (не Ноя).
+static func _hold_act(c: Dictionary, uid: String) -> void:
+	CombatFatigue._work(c, uid)  # держать Ноя — тоже работа
+	var near: Array[String] = []
+	for o: String in Combat._known(c, uid):
+		if o != Combat.NOAH and Combat._active(c, o) and Combat._in_reach(c, uid, Combat._pos(c, uid), o):
+			near.append(o)
+	var t: String = CombatAI._nearest(c, uid, near)
+	if t != "":
+		CombatStrikes._face_and_strike(c, uid, t)

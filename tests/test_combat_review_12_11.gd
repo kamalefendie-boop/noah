@@ -63,7 +63,7 @@ func test_b6_last_one_of_a_side_flees_but_not_beside_noah() -> void:
 	_fight([_goblin("g1", [14, 18], 4), _goblin("g2", [14, 20], 4)], Vector2i(9, 18), 0)
 	var c: Dictionary = WorldState.combat
 	c["units"]["g1"]["out"] = "dead"
-	Combat._update_morale(c)
+	CombatAI._update_morale(c)
 	assert_eq(int((c["morale"] as Dictionary).get("enemy", 0)), 2, "остался один гоблин — бежит")
 
 
@@ -123,12 +123,12 @@ func test_p10_no_stab_without_a_knife_no_throw_at_the_unseen() -> void:
 func test_p11_hidden_or_startled_noah_does_not_react() -> void:
 	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
 	var c: Dictionary = WorldState.combat
-	assert_true(Combat._can_react(c, Combat.NOAH))
+	assert_true(CombatStrikes._can_react(c, Combat.NOAH))
 	WorldState.hidden = true
-	assert_false(Combat._can_react(c, Combat.NOAH), "затаился — вне очереди не бьёт")
+	assert_false(CombatStrikes._can_react(c, Combat.NOAH), "затаился — вне очереди не бьёт")
 	WorldState.hidden = false
 	c["startled"] = true
-	assert_false(Combat._can_react(c, Combat.NOAH), "вздрогнул — вне очереди не бьёт")
+	assert_false(CombatStrikes._can_react(c, Combat.NOAH), "вздрогнул — вне очереди не бьёт")
 
 
 func test_p12_second_combat_waits_for_the_first() -> void:

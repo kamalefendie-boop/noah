@@ -62,29 +62,29 @@ func test_side_of_eight_cells() -> void:
 func test_noah_knife_front_side_back_on_light_armor() -> void:
 	# Гоблин в лёгкой броне справа от Ноя (Ной на (9,18)).
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
-	assert_eq(Combat._noah_blow(c, "g"), 0, "спереди и видит — лёгкая броня держит нож")
+	assert_eq(CombatStrikes._noah_blow(c, "g"), 0, "спереди и видит — лёгкая броня держит нож")
 	after_each()
 	before_each()
 	c = _fight([_goblin("g", [10, 18], 2, {"armor": "light"})], Vector2i(9, 18), 0)
 	assert_false(Combat._sees(c, "g", "noah"))
-	assert_eq(Combat._noah_blow(c, "g"), 1, "сбоку — не ждёт удара, броня не спасает, но рана одна")
+	assert_eq(CombatStrikes._noah_blow(c, "g"), 1, "сбоку — не ждёт удара, броня не спасает, но рана одна")
 	after_each()
 	before_each()
 	c = _fight([_goblin("g", [10, 18], 0, {"armor": "light"})], Vector2i(9, 18), 0)
-	assert_eq(Combat._noah_blow(c, "g"), 2, "со спины — две раны")
+	assert_eq(CombatStrikes._noah_blow(c, "g"), 2, "со спины — две раны")
 
 
 func test_strike_on_noah_side_does_not_kill_back_does() -> void:
 	# Ной смотрит на север, гоблин справа — бок: одна рана (две полураны из четырёх).
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 6)
-	assert_eq(Combat._would_wound(c, "g", "noah"), 1)
-	Combat._strike(c, "g", "noah")
+	assert_eq(CombatStrikes._would_wound(c, "g", "noah"), 1)
+	CombatStrikes._strike(c, "g", "noah")
 	assert_eq(int(WorldState.noah_wounds), Combat.WOUND_HALVES, "сбоку Ноя не убивает")
 	after_each()
 	before_each()
 	# Ной смотрит на запад, гоблин за спиной — две раны: насмерть.
 	c = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 4)
-	assert_eq(Combat._would_wound(c, "g", "noah"), 2, "со спины — насмерть")
+	assert_eq(CombatStrikes._would_wound(c, "g", "noah"), 2, "со спины — насмерть")
 
 
 func test_turning_side_on_costs_one_wound_back_two() -> void:
@@ -103,10 +103,10 @@ func test_ai_that_cannot_pierce_head_on_looks_for_a_flank() -> void:
 	# Гоблин в лёгкой броне смотрит на наёмника: в лоб лёгкое оружие его не берёт.
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"}), _merc("m", [12, 18], 4)],
 			Vector2i(2, 30), 0)
-	assert_eq(Combat._would_wound(c, "m", "g", Vector2i(11, 18)), 0, "в лоб не пробить")
-	var spot: Vector2i = Combat._best_spot(c, "m", "g")
+	assert_eq(CombatStrikes._would_wound(c, "m", "g", Vector2i(11, 18)), 0, "в лоб не пробить")
+	var spot: Vector2i = CombatAI._best_spot(c, "m", "g")
 	assert_ne(spot, Vector2i(-1, -1))
-	assert_gt(Combat._would_wound(c, "m", "g", spot), 0, "выбрал место сбоку или сзади, откуда пробьёт")
+	assert_gt(CombatStrikes._would_wound(c, "m", "g", spot), 0, "выбрал место сбоку или сзади, откуда пробьёт")
 
 
 # --- «Пуганый» вздрагивает один раз за бой -------------------------------------------------
@@ -114,11 +114,11 @@ func test_ai_that_cannot_pierce_head_on_looks_for_a_flank() -> void:
 func test_jumpy_flinches_once_per_fight() -> void:
 	Head.scars.append("jumpy")
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"weapon": "heavy"})], Vector2i(9, 18), 0)
-	Combat._loud(c, Vector2i(10, 18), "g")
+	CombatStrikes._loud(c, Vector2i(10, 18), "g")
 	assert_true(bool(c["startled"]), "первое громкое — вздрогнул")
 	assert_true(bool(c["jumped"]))
 	c["startled"] = false  # следующий ход
-	Combat._loud(c, Vector2i(10, 18), "g")
+	CombatStrikes._loud(c, Vector2i(10, 18), "g")
 	assert_false(bool(c["startled"]), "второй раз в этом бою — уже привык")
 	after_each()
 	before_each()
@@ -140,12 +140,12 @@ func test_who_saw_noah_cut_a_comrade_goes_for_noah_first() -> void:
 	var c: Dictionary = _fight([_raider("r1", [10, 18], 0), _raider("r2", [12, 18], 4), _raider("r3", [12, 21], 0),
 			_merc("m", [15, 18], 4, {"power": 3})], Vector2i(9, 18), 0)
 	(c["units"]["r2"]["seen"] as Dictionary)["m"] = [15, 18]
-	assert_ne(str(Combat._choose_plan(c, "r2")["target"]), "noah", "до удара — самый опасный, наёмник")
+	assert_ne(str(CombatAI._choose_plan(c, "r2")["target"]), "noah", "до удара — самый опасный, наёмник")
 	World.submit("cstab:r1")
 	World.step()
 	assert_true((c["avengers"] as Array).has("r2"), "r2 видел удар")
 	assert_false((c["avengers"] as Array).has("r3"), "r3 смотрел прочь — не видел")
-	assert_eq(str(Combat._choose_plan(c, "r2")["target"]), "noah", "видевший бьёт Ноя первым")
+	assert_eq(str(CombatAI._choose_plan(c, "r2")["target"]), "noah", "видевший бьёт Ноя первым")
 
 
 func test_busy_avenger_holds_the_front() -> void:
@@ -157,7 +157,7 @@ func test_busy_avenger_holds_the_front() -> void:
 	# Наёмник вплотную метит в r2 — повернуться к Ною значит подставить ему спину.
 	c["units"]["m"]["plan"] = {"way": "strike", "target": "r2", "cell": [0, 0]}
 	c["units"]["r2"]["plan"] = {"way": "strike", "target": "noah", "cell": [0, 0]}
-	Combat._act(c, "r2")
+	CombatAI._act(c, "r2")
 	var side: String = Combat.side_of(Vector2i(int(c["units"]["r2"]["x"]), int(c["units"]["r2"]["y"])),
 			int(c["units"]["r2"]["dir"]), Vector2i(int(c["units"]["m"]["x"]), int(c["units"]["m"]["y"])))
 	assert_ne(side, "back", "спину наёмнику не подставил")

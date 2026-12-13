@@ -374,7 +374,7 @@ func test_g4_a_death_nearby_turns_idle_goblins() -> void:
 	Combat.start(COMBAT)
 	var c: Dictionary = WorldState.combat
 	var dir_before: int = int(c["units"]["g_cutter"]["dir"])
-	Combat._wound(c, "g_spear", 3, "")
+	CombatStrikes._wound(c, "g_spear", 3, "")
 	assert_ne(int(c["units"]["g_cutter"]["dir"]), dir_before, "сосед упал — обернулся")
 
 

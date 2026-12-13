@@ -310,17 +310,17 @@ func test_one_armor_rule_for_everyone() -> void:
 	_fight([_goblin("g", [10, 18], 0), _merc("light", [11, 18], 4), _merc("plate", [10, 19], 6, {"armor": "plate"}),
 			_goblin("axe", [12, 19], 4, {"kind": "human", "weapon": "heavy"})], Vector2i(30, 30), 4)
 	var c: Dictionary = WorldState.combat
-	Combat._strike(c, "g", "light")
+	CombatStrikes._strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 0, "лёгкое оружие не берёт лёгкую броню того, кто ждёт удара")
 	_u("light")["dir"] = 0
-	Combat._strike(c, "g", "light")
+	CombatStrikes._strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 2, "не ждёт — две раны и сквозь лёгкую броню")
-	assert_false(Combat._can_hurt(c, "g", "plate"), "стоящего латника лёгким не ранить — целью не выбирают")
+	assert_false(CombatAI._can_hurt(c, "g", "plate"), "стоящего латника лёгким не ранить — целью не выбирают")
 	_u("plate")["down"] = 1
-	assert_true(Combat._can_hurt(c, "g", "plate"), "лежащего — можно")
+	assert_true(CombatAI._can_hurt(c, "g", "plate"), "лежащего — можно")
 	_u("plate")["down"] = 0
 	_u("plate")["dir"] = 0
-	Combat._strike(c, "axe", "plate")
+	CombatStrikes._strike(c, "axe", "plate")
 	assert_eq(int(_u("plate")["wounds"]), 1, "тяжёлое ранит и латника")
 
 
@@ -348,8 +348,8 @@ func test_debt_or_no_one_else_makes_them_guard_noah() -> void:
 	_replan()
 	assert_eq(Combat.intent("sivy"), "guard:g", "Ной должен ему, срок не вышел — встаёт за Ноя")
 	WorldState.set_npc_state("sivy", "debt", 0)
-	assert_false(Combat._alone_with_noah(WorldState.combat, "sivy"))
+	assert_false(CombatAI._alone_with_noah(WorldState.combat, "sivy"))
 	_u("other")["out"] = "fled"
-	assert_true(Combat._alone_with_noah(WorldState.combat, "sivy"), "из своих в бою больше никого")
+	assert_true(CombatAI._alone_with_noah(WorldState.combat, "sivy"), "из своих в бою больше никого")
 	_replan()
 	assert_eq(Combat.intent("sivy"), "guard:g", "защищать больше некого — встаёт за Ноя")
