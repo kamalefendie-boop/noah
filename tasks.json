@@ -158,17 +158,9 @@
       "issue": 40,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/hud.gd",
-        "scenes/dialogue_panel.gd",
-        "scenes/dialogue_panel.gd.uid",
-        "tests/test_dialogue_panel.gd",
-        "tests/test_dialogue_panel.gd.uid"
-      ],
-      "note": "",
-      "updated": "2026-12-13T21:04:55+00:00"
+      "state": "free",
+      "note": "Сужаю бронь до панели и тестов. Правки hud.gd завершены в 89c6faa, общий файл свободен.",
+      "updated": "2026-12-13T21:44:16+00:00"
     },
     "NO-039": {
       "title": "Скрытность: граница поля зрения, центр и край без опоры на цвет",
