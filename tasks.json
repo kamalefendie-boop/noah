@@ -1,0 +1,88 @@
+{
+  "repo": "kamalefendie-boop/noah",
+  "prefix": "NO",
+  "name": "Ной",
+  "version": 1,
+  "guide": "codex/29-github-tasks",
+  "tasks": {
+    "NO-005": {
+      "title": "Стелс и свет вне конуса",
+      "issue": 5,
+      "state": "review",
+      "also": [
+        1
+      ],
+      "pr": 28,
+      "owner": "Codex-PR28",
+      "note": "Одна задача с NO-001, не дублировать"
+    },
+    "NO-021": {
+      "title": "Сон без отрисовки",
+      "issue": 21,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 2"
+    },
+    "NO-008": {
+      "title": "Ход дня и поручения",
+      "issue": 8,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 3"
+    },
+    "NO-022": {
+      "title": "Тихие мысли и вещи Ноя",
+      "issue": 22,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 4"
+    },
+    "NO-023": {
+      "title": "Подсказки и цели поручений",
+      "issue": 23,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 5"
+    },
+    "NO-017": {
+      "title": "Сопровождение камерой",
+      "issue": 17,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 6"
+    },
+    "NO-024": {
+      "title": "Повтор пути",
+      "issue": 24,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 7"
+    },
+    "NO-025": {
+      "title": "Доработки после ревью",
+      "issue": 25,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 8"
+    },
+    "NO-026": {
+      "title": "Тестовая сборка и сохранение",
+      "issue": 26,
+      "state": "free",
+      "note": "Приоритет по PLAN.md — 9"
+    },
+    "NO-010": {
+      "title": "После отыгрыша автора",
+      "issue": 10,
+      "state": "free",
+      "manual": true,
+      "note": "Только после отыгрыша автора"
+    },
+    "NO-029": {
+      "title": "Общий протокол выдачи задач",
+      "issue": 29,
+      "state": "active",
+      "areas": [
+        ".github",
+        "agent_workflow.md",
+        "agents.md",
+        "claude.md"
+      ],
+      "owner": "codex-ed94ad93e91cbf0f",
+      "note": "codex/29-github-tasks"
+    }
+  }
+}
