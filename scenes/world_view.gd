@@ -15,6 +15,14 @@ const COLOR_INK: Color = Color(0.05, 0.05, 0.07)
 ## Слово над бойцом (лента боя, U13): высота над клеткой и сколько держится.
 const WORD_HEIGHT: float = 2.3
 const WORD_SECONDS: float = 1.4
+## Ход Ноя (U15): куда дойдёт, укрытие, край поля, путь и клетки под ударом на пути.
+const COLOR_REACH: Color = Color(0.9, 0.88, 0.8, 0.16)
+const COLOR_REACH_COVER: Color = Color(0.45, 0.7, 0.45, 0.32)
+const COLOR_FIELD_EDGE: Color = Color(0.9, 0.65, 0.3, 0.28)
+const COLOR_PATH: Color = Color(0.95, 0.92, 0.82, 0.85)
+const COLOR_PATH_THREAT: Color = Color(0.9, 0.2, 0.15, 0.9)
+## Край поля боя рисуется в этом радиусе вокруг Ноя.
+const EDGE_RADIUS: int = 12
 ## Сектора удара: 0 — нож не возьмёт, 1 — рана, 2 — две, 3 — три.
 const SECTOR_COLORS: Array[Color] = [Color(0.35, 0.35, 0.38, 0.55), Color(0.85, 0.68, 0.25, 0.5),
 		Color(0.85, 0.3, 0.2, 0.55), Color(0.6, 0.08, 0.08, 0.65)]
@@ -112,6 +120,7 @@ func _process(delta: float) -> void:
 	_update_dark()
 	_update_threats()
 	_update_sectors()
+	_update_noah_turn()
 	_update_cones()
 	_update_routine()
 
@@ -283,6 +292,60 @@ func _update_sectors() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = cell_center(cell) + Vector3(0, 0.035, 0)
 		_sector_root.add_child(mi)
+
+
+var _turn_root: Node3D
+var _turn_key: String = ""
+
+
+## Ход Ноя (U15): куда дойдёт (светлые клетки), укрытия среди них, край поля боя, путь под курсором
+## (точки; клетки под ударом, которые Ной знает, — красные). Только показ.
+func _update_noah_turn() -> void:
+	if _turn_root == null:
+		_turn_root = Node3D.new()
+		add_child(_turn_root)
+	var on: bool = Combat.is_noah_turn() and not is_playing()
+	var key: String = "" if not on else "%s:%d:%d:%s:%d" % [hover_cell, int(WorldState.combat["turn"]),
+			int(WorldState.combat["moves"]), WorldState.combat["acted"], Combat.show_serial]
+	if key == _turn_key:
+		return
+	_turn_key = key
+	for ch: Node in _turn_root.get_children():
+		ch.queue_free()
+	if not on:
+		return
+	var reach: Dictionary = CombatNoah.noah_reach()
+	for cell: Variant in reach:
+		_turn_patch(cell, COLOR_REACH_COVER if CombatNoah.hide_spot(cell) else COLOR_REACH, 0.92, 0.012)
+	if CombatNoah.hide_spot(WorldState.noah_cell()):
+		_turn_patch(WorldState.noah_cell(), COLOR_REACH_COVER, 0.92, 0.012)
+	var zone: String = str(WorldState.combat.get("zone", ""))
+	if zone != "":
+		var me: Vector2i = WorldState.noah_cell()
+		for dy: int in range(-EDGE_RADIUS, EDGE_RADIUS + 1):
+			for dx: int in range(-EDGE_RADIUS, EDGE_RADIUS + 1):
+				var cell: Vector2i = me + Vector2i(dx, dy)
+				if not Rules.in_zone(cell, zone) or not World.is_walkable(cell):
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if World.is_walkable(cell + d) and not Rules.in_zone(cell + d, zone):
+						_turn_patch(cell, COLOR_FIELD_EDGE, 0.92, 0.016)
+						break
+	if reach.has(hover_cell):
+		var threats: Array[Vector2i] = Combat.known_threat_cells()
+		for cell: Vector2i in CombatNoah.path_for_noah(hover_cell):
+			_turn_patch(cell, COLOR_PATH_THREAT if threats.has(cell) else COLOR_PATH, 0.28, 0.05)
+
+
+func _turn_patch(cell: Vector2i, color: Color, size: float, y: float) -> void:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(size, 0.02, size)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = box
+	mi.material_override = _mat(color, true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = cell_center(cell) + Vector3(0, y, 0)
+	_turn_root.add_child(mi)
 
 
 var _routine_root: Node3D

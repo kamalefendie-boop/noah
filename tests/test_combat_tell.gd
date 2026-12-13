@@ -151,3 +151,17 @@ func test_minigame_windup_ignores_early_press_and_slow_hint_after_misses() -> vo
 	assert_eq(commands.size(), Hud.MISSES_FOR_SLOW_HINT)
 	assert_eq(notes.size(), 1, "после трёх промахов подряд — одна подсказка про медленную стрелку")
 	LoopManager.close_strip()
+
+
+func test_noah_reach_within_moves_and_cursor_words() -> void:
+	_fight([_goblin("g", [16, 18], 4)], Vector2i(10, 18), 0)
+	var reach: Dictionary = CombatNoah.noah_reach()
+	var left: int = Combat.noah_cells_left()
+	assert_gt(reach.size(), 0, "в свой ход Ной куда-то дойдёт")
+	for cell: Variant in reach:
+		assert_lte(int(reach[cell]), left, "не дальше, чем шагов осталось")
+		assert_eq(CombatNoah.path_for_noah(cell).size(), int(reach[cell]))
+	assert_false(reach.has(Vector2i(16, 18)), "на клетку врага не встать")
+	assert_eq(CombatHud.cursor_words(3, false), "шагов 3 · действие есть")
+	WorldState.combat["phase"] = "others"
+	assert_eq(CombatNoah.noah_reach().size(), 0, "не его ход — пусто")

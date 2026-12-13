@@ -76,6 +76,24 @@ static func path_for_noah(target: Vector2i) -> Array[Vector2i]:
 	return Combat._path(WorldState.combat, Combat.NOAH, target)
 
 
+## Куда Ной дойдёт в этот ход (U15, только показ): клетка -> длина пути. Пусто — не его ход.
+static func noah_reach() -> Dictionary:
+	var out: Dictionary = {}
+	var r: int = noah_cells_left()
+	if not Combat.is_noah_turn() or r <= 0 or not CombatHolds._holder(WorldState.combat).is_empty():
+		return out
+	var me: Vector2i = WorldState.noah_cell()
+	for dy: int in range(-r, r + 1):
+		for dx: int in range(-r, r + 1):
+			var cell: Vector2i = me + Vector2i(dx, dy)
+			if cell == me:
+				continue
+			var p: Array[Vector2i] = path_for_noah(cell)
+			if not p.is_empty() and p.size() <= r:
+				out[cell] = p.size()
+	return out
+
+
 ## Сколько клеток Ной ещё пройдёт в этот ход (крадучись — вдвое меньше).
 static func noah_cells_left() -> int:
 	if WorldState.combat.is_empty():

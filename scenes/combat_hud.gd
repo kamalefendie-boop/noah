@@ -21,6 +21,7 @@ var _label: Label
 var _hover: Label
 var _bar: ZoneBar
 var _hover_key: String = ""
+var _cursor: Label
 var _queue: RichTextLabel
 var _queue_key: String = ""
 ## [текст, сколько секунд осталось]
@@ -59,6 +60,14 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(_hover)
 	_bar = ZoneBar.new()
 	get_parent().add_child.call_deferred(_bar)
+	_cursor = Label.new()
+	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cursor.add_theme_font_size_override("font_size", 13)
+	_cursor.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
+	_cursor.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
+	_cursor.add_theme_constant_override("outline_size", 4)
+	_cursor.visible = false
+	get_parent().add_child.call_deferred(_cursor)
 
 
 ## Новая строка ленты. Пустую не берём; повтор подряд той же строки — тоже.
@@ -102,6 +111,23 @@ func _process(delta: float) -> void:
 	tick(delta, not WorldState.combat.is_empty())
 	_refresh_queue()
 	_refresh_hover()
+	_refresh_cursor()
+
+
+## Шаги и действие Ноя — у курсора (U15), в его ход.
+static func cursor_words(cells: int, acted: bool) -> String:
+	return "шагов %d · %s" % [cells, "действие потрачено" if acted else "действие есть"]
+
+
+func _refresh_cursor() -> void:
+	if _cursor == null or not is_instance_valid(_cursor):
+		return
+	var on: bool = Combat.is_noah_turn() and (view == null or not is_instance_valid(view) or not view.is_playing())
+	_cursor.visible = on
+	if not on:
+		return
+	_cursor.text = cursor_words(Combat.noah_cells_left(), bool(WorldState.combat["acted"]))
+	_cursor.position = get_viewport().get_mouse_position() + Vector2(18, 14)
 
 
 ## Что даст удар ножом с каждой стороны — словами (сектора удара, #4).
