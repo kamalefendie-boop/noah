@@ -151,7 +151,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-5a7157f718dc22d8",
+      "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "scenes/stealth_overlay.gd",
         "shaders/watch_field.gdshader",
@@ -159,8 +159,8 @@
         "tests/test_watch_field.gd",
         "tests/test_watch_field.gd.uid"
       ],
-      "note": "1a58726 в origin, GUT 36/36, запуск и кадры. Сверены #22, #17 и #37. После очереди на свежей main полный GUT и PR.",
-      "updated": "2026-12-13T21:46:37+00:00"
+      "note": "1a58726 в origin, 36/36, запуск и кадры, сверены #22/#17/#37. Остались rebase после #23, полный GUT, PR, CI и слияние.",
+      "updated": "2026-12-13T23:47:28+00:00"
     },
     "NO-035": {
       "title": "Единый выбор видимой фигуры при наведении и щелчке",
