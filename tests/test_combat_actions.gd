@@ -280,6 +280,8 @@ func test_others_turn_is_recorded_for_display_slow_when_aimed_at_noah() -> void:
 	_u("a")["plan"] = {"way": "strike", "target": "noah", "cell": [0, 0]}
 	_u("b")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	_u("m")["plan"] = {"way": "wait", "target": "", "cell": [0, 0]}
+	# Скорость по новизне (#4, 13.12): план «b» Ной уже видел — на x5; план «a» — ещё нет — медленно.
+	Head.combat_memory[str(c["id"])] = {"b": {"strike:m": 1}}
 	var serial: int = Combat.show_serial
 	c["phase"] = "others"
 	Combat._run_others(c)
@@ -290,10 +292,10 @@ func test_others_turn_is_recorded_for_display_slow_when_aimed_at_noah() -> void:
 	for e: Dictionary in Combat.show_events:
 		if str(e["k"]) == "step" and str(e["who"]) == "a":
 			a_steps += 1
-			assert_true(bool(e["slow"]), "целится в Ноя — показ замедляется")
+			assert_true(bool(e["slow"]), "план ещё не виден Ною — показ медленный")
 		if str(e["k"]) == "step" and str(e["who"]) == "b":
 			b_steps += 1
-			assert_false(bool(e["slow"]), "остальное — на x5")
+			assert_false(bool(e["slow"]), "знакомый план — на x5")
 	assert_gt(a_steps, 0)
 	assert_gt(b_steps, 0)
 	assert_eq(WorldState.fingerprint(), WorldState.fingerprint(), "показ в мир не входит")

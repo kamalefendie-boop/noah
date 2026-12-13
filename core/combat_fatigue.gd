@@ -5,6 +5,8 @@ class_name CombatFatigue
 
 ## Ступени усталости словами (при наведении): свежий — без слова.
 const TIER_WORDS: Array[String] = ["", "запыхался", "выдохся"]
+## Мысль Ноя при своей новой ступени (если в fatigue.json нет noah_thoughts).
+const TIER_THOUGHTS: Array[String] = ["", "Дышать нечем. Долго так не выстою.", "Ноги не держат. Ещё удар — и упаду."]
 
 ## Усталость (fatigue.json): прибавка по каждой выносливости, пороги по порядку. Нет файла — никто не устаёт.
 static func _check_fatigue(errors: Array[String]) -> void:
@@ -252,10 +254,23 @@ static func _tire(c: Dictionary) -> void:
 		if Combat._active(c, uid) and bool(u["worked"]):
 			u["tired"] = int(u["tired"]) + int(gain.get(str(u["stamina"]), 0))
 	if Combat._active(c, Combat.NOAH) and bool(c["noah_worked"]):
+		var before: int = _tier(c, Combat.NOAH)
 		var g: int = int(gain.get(str(f.get("noah_stamina", "weak")), 0))
 		if Body.hungry() or Body.tiredness() >= 1:
 			g += int(f.get("noah_body_extra", 0))
 		c["noah_tired"] = int(c["noah_tired"]) + g
+		var after: int = _tier(c, Combat.NOAH)
+		if after > before and CombatMemory._records(c):
+			World.noah_thought.emit("combat_tired", tier_thought(after))
+
+
+## Мысль Ноя, когда он сам устал сильнее (#4): fatigue.json → noah_thoughts [свежий, запыхался,
+## выдохся], иначе слова по умолчанию. Только показ.
+static func tier_thought(t: int) -> String:
+	var own: Array = ArcData.fatigue_data().get("noah_thoughts", [])
+	if t < own.size() and str(own[t]) != "":
+		return str(own[t])
+	return TIER_THOUGHTS[clampi(t, 0, TIER_THOUGHTS.size() - 1)]
 
 
 # --- мир между ходами -----------------------------------------------------

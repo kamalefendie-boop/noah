@@ -1215,6 +1215,8 @@ func _refresh_combat() -> void:
 	elif Combat.holder() != "":
 		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
 				"слабо" if Combat.grip() == "weak" else "крепко")
+	elif Combat.noah_turn_spent():
+		phase = "Ход потрачен — пробел: конец хода"
 	elif Combat.is_noah_turn():
 		phase = "Твой ход. Клетка — шаг · враг — удар или бросок (%s — точный) · F — поворот телом · пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
 	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [

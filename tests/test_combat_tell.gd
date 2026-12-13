@@ -86,3 +86,25 @@ func test_end_and_goal_lines() -> void:
 	Combat.combats[FIGHT] = {"goals": [{"id": "hold_on", "thought": "Продержаться бы."}]}
 	assert_eq(CombatGoals.goal_line(FIGHT, "hold_on", "done"), "Цель выполнена: Продержаться бы.")
 	assert_eq(CombatGoals.goal_line(FIGHT, "other", "failed"), "Цель провалена")
+
+
+func test_queue_view_marks_done_now_next() -> void:
+	_fight([_goblin("g", [14, 10], 4)], Vector2i(10, 10), 0)
+	var v: Array[Dictionary] = Combat.queue_view()
+	assert_eq(v.size(), 2)
+	assert_eq(str(v[0]["uid"]), Combat.NOAH, "напал Ной — он первый")
+	assert_eq(str(v[0]["state"]), "now")
+	assert_eq(str(v[1]["state"]), "next")
+	assert_string_contains(CombatHud.queue_bbcode(v), "▸ Ной")
+	WorldState.combat = {}
+	assert_eq(Combat.queue_view().size(), 0, "вне боя очереди нет")
+
+
+func test_turn_spent_and_tired_thought() -> void:
+	_fight([_goblin("g", [16, 10], 4)], Vector2i(10, 10), 0)
+	assert_false(Combat.noah_turn_spent(), "в начале хода есть и шаги, и действие")
+	WorldState.combat["acted"] = true
+	WorldState.combat["moves"] = 0
+	assert_eq(Combat.noah_turn_spent(), CombatNoah.noah_cells_left() == 0)
+	assert_ne(CombatFatigue.tier_thought(Combat.SPENT), "", "у «выдохся» есть мысль")
+	assert_eq(CombatFatigue.tier_thought(Combat.FRESH), "")

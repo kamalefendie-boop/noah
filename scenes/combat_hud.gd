@@ -6,6 +6,9 @@ extends Control
 ## Лента (U13): последние строки Combat.tell — три в бою; после боя строки гаснут через
 ## LINE_SECONDS. Пока идёт ход остальных, строки приходят тогда, когда показ до них доиграл
 ## (WorldView.said), а не тогда, когда ход посчитан.
+##
+## Очередь хода — полоска сверху по центру (Combat.queue_view): кто уже сходил, кто сейчас, кто следом;
+## свои светлым, враги красноватым.
 
 const LINES: int = 3
 ## После боя (и вне боя) строка держится столько секунд.
@@ -13,6 +16,8 @@ const LINE_SECONDS: float = 7.0
 const FONT_SIZE: int = 17
 
 var _label: Label
+var _queue: RichTextLabel
+var _queue_key: String = ""
 ## [текст, сколько секунд осталось]
 var _lines: Array[Array] = []
 
@@ -29,6 +34,17 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
 	_label.add_theme_constant_override("outline_size", 6)
 	add_child(_label)
+	_queue = RichTextLabel.new()
+	_queue.bbcode_enabled = true
+	_queue.fit_content = true
+	_queue.scroll_active = false
+	_queue.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_queue.add_theme_font_size_override("normal_font_size", 16)
+	_queue.add_theme_font_size_override("bold_font_size", 17)
+	_queue.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
+	_queue.add_theme_constant_override("outline_size", 5)
+	get_parent().add_child.call_deferred(_queue)
 
 
 ## Новая строка ленты. Пустую не берём; повтор подряд той же строки — тоже.
@@ -70,6 +86,38 @@ func tick(delta: float, in_combat: bool) -> void:
 
 func _process(delta: float) -> void:
 	tick(delta, not WorldState.combat.is_empty())
+	_refresh_queue()
+
+
+## Полоска очереди: «Очередь: ~~гоблин~~ · [Ной] · латник». Пересобирается, только когда очередь сменилась.
+static func queue_bbcode(view: Array[Dictionary]) -> String:
+	if view.is_empty():
+		return ""
+	var parts: Array[String] = []
+	for q: Dictionary in view:
+		var color: String = "#e8e2d0" if str(q["side"]) == Combat.CAMP else "#e08a78"
+		match str(q["state"]):
+			"done":
+				parts.append("[color=#7a756c]%s[/color]" % q["name"])
+			"now":
+				parts.append("[b][color=%s]▸ %s[/color][/b]" % [color, q["name"]])
+			_:
+				parts.append("[color=%s]%s[/color]" % [color, q["name"]])
+	return "Очередь: " + " · ".join(parts)
+
+
+func _refresh_queue() -> void:
+	if _queue == null or not is_instance_valid(_queue):
+		return
+	var text: String = queue_bbcode(Combat.queue_view())
+	if text == _queue_key:
+		return
+	_queue_key = text
+	_queue.text = text
+	_queue.visible = text != ""
+	_queue.reset_size()
+	var w: float = get_viewport_rect().size.x
+	_queue.position = Vector2(maxf(0.0, (w - _queue.get_content_width()) * 0.5), 44.0)
 
 
 func _redraw() -> void:

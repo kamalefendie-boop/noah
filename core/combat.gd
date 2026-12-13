@@ -1366,7 +1366,11 @@ func _sides_still_fight(c: Dictionary) -> bool:
 ## Один боец делает свой ход (с показом и памятью боя).
 func _act_shown(c: Dictionary, uid: String) -> void:
 	var p: Dictionary = c["units"][uid]["plan"]
-	_show_slow = (not p.is_empty() and str(p["target"]) == NOAH) or CombatHolds._wants_grab(c, uid)
+	# Скорость показа по новизне (#4): план, которого Ной у этого бойца ещё не видел, — медленно
+	# (x1), знакомый — быстро (x5); хватка — всегда медленно. Удар по самому Ною — медленно (_show).
+	var intent: String = CombatMemory._intent_of(c, uid)
+	_show_slow = CombatHolds._wants_grab(c, uid) or (intent != "none"
+			and not CombatMemory.IDLE_WAYS.has(str(p.get("way", ""))) and CombatMemory.seen_count(str(c["id"]), uid, intent) == 0)
 	# Память боя: план засчитан, если боец был в конусе Ноя, когда его выполнял. Видел до
 	# удара — запомнил до него (смертельный удар тоже: знание из жизни до смерти); вошёл в конус
 	# по ходу — после, и в шаге смерти уже ничего (аудит 11.12, К5). Ударил, выстрелил или
@@ -1397,6 +1401,28 @@ func tell(text: String, who: String = "", word: String = "") -> void:
 		_show({"k": "say", "who": who, "text": text, "word": word})
 	else:
 		told.emit(text, who, word)
+
+
+## Очередь хода для показа (#4): [{uid, name, side, state}], state — done / now / next. Вне боя — пусто.
+func queue_view() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var c: Dictionary = WorldState.combat
+	if c.is_empty():
+		return out
+	var queue: Array = c["queue"]
+	for i: int in range(queue.size()):
+		var uid: String = str(queue[i])
+		if uid != NOAH and (not (c["units"] as Dictionary).has(uid) or not _active(c, uid)):
+			continue
+		var state: String = "done" if i < int(c["qi"]) else ("now" if i == int(c["qi"]) else "next")
+		out.append({"uid": uid, "name": "Ной" if uid == NOAH else _name(c, uid), "side": CAMP if uid == NOAH else _side(c, uid),
+				"state": state})
+	return out
+
+
+## Ход Ноя потрачен: шагов не осталось и действие сделано — остаётся только конец хода.
+func noah_turn_spent() -> bool:
+	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and bool(WorldState.combat["acted"])
 
 
 ## Чем кончился бой — строка для ленты (переписывается при конце боя).
