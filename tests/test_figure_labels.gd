@@ -108,15 +108,18 @@ func test_attention_and_body_do_not_reveal_a_name() -> void:
 
 func test_interface_and_modal_window_clear_name_without_moving_cursor() -> void:
 	var label: Label3D = _person("yon", Vector2i(1, 1))
+	WorldState.npcs["yon"]["wounds"] = 1
 	var pixel: Vector2 = _pixel(view._people["yon"])
 	_point(pixel)
 	assert_string_contains(label.text, ArcData.npc_name("yon"))
+	assert_true(view._figure_labels._wounds.visible)
 	var blocker: Control = Control.new()
 	blocker.position = pixel - Vector2(20, 20)
 	blocker.size = Vector2(40, 40)
 	screen.add_child(blocker)
 	_point(pixel)
 	assert_same(screen.gui_get_hovered_control(), blocker)
+	assert_false(view._figure_labels._wounds.visible)
 	assert_false(label.text.contains(ArcData.npc_name("yon")))
 	blocker.hide()
 	_point(pixel)
@@ -157,12 +160,18 @@ func test_active_and_quiet_units_update_between_turns() -> void:
 		_point(_pixel(view._units["unit0"]))
 		assert_string_contains(first.text, "Старший дозорный")
 		assert_string_contains(first.text, "раны 1/4")
+		assert_true(first.is_visible_in_tree())
+		assert_true(view._figure_labels._wounds.is_visible_in_tree())
+		assert_eq(view._figure_labels._wounds.count, 1)
 		assert_eq(second.text, "")
 		_point(_pixel(view._units["unit1"]))
-		assert_eq(first.text, "1/4")
+		assert_false(first.is_visible_in_tree(), "Без наведения нет ни счётчика, ни засечек")
+		assert_false(view._figure_labels._wounds.visible)
 		assert_string_contains(second.text, "Младший дозорный")
 		_point(Vector2(800, 435))
 		assert_eq(second.text, "")
+		assert_false(view._figure_labels._wounds.visible)
+		assert_false(first.is_visible_in_tree())
 		Hud.debug = true
 		view._process(0.0)
 		assert_string_contains(first.text, "Старший дозорный")
@@ -172,6 +181,53 @@ func test_active_and_quiet_units_update_between_turns() -> void:
 	WorldState.quiet_combat = {}
 	view._update_units()
 	assert_false(view._pickable.has(body))
+
+
+func test_wounds_follow_only_the_pointed_person_and_clear_under_windows() -> void:
+	var label: Label3D = _person("yon", Vector2i(1, 1))
+	WorldState.npcs["yon"]["wounds"] = 2
+	var pixel: Vector2 = _pixel(view._people["yon"])
+	_point(pixel)
+	var marks: WorldView.FigureLabels.WoundMarks = view._figure_labels._wounds
+	assert_true(marks.visible)
+	assert_eq(marks.count, 2)
+	assert_true(label.visible)
+	WorldState.npcs["yon"]["wounds"] = 1
+	view._process(0.0)
+	assert_eq(marks.count, 1)
+	view.inspect_all = true
+	_point(Vector2(800, 435))
+	assert_false(marks.visible)
+	_point(pixel)
+	assert_true(marks.visible)
+	camp._hud.toggle_journal()
+	camp._process(0.0)
+	view._process(0.0)
+	assert_false(marks.visible)
+	camp._hud.toggle_journal()
+	_point(pixel)
+	WorldState.npcs["yon"]["out"] = "dead"
+	view._process(0.0)
+	assert_false(marks.visible)
+
+
+func test_marks_change_target_and_stay_below_the_feet_at_every_zoom() -> void:
+	_fight()
+	WorldState.combat["units"]["unit1"]["wounds"] = 2
+	for zoom: float in [7.0, 8.5, 10.0, 11.5, 13.0]:
+		camera.size = zoom
+		for i: int in range(2):
+			var actor: Dictionary = view._units["unit%d" % i]
+			_point(_pixel(actor))
+			var marks: WorldView.FigureLabels.WoundMarks = view._figure_labels._wounds
+			assert_true(marks.visible)
+			assert_eq(marks.count, i + 1)
+			var bounds: Rect2 = view._figure_labels._bounds(actor["body"])
+			assert_almost_eq(marks.position.x, bounds.get_center().x, 1.0)
+			assert_gt(marks.position.y, bounds.end.y)
+			assert_true(screen.get_visible_rect().has_point(marks.position))
+	view.hide()
+	assert_false(view._figure_labels._wounds.is_visible_in_tree())
 
 
 func test_intent_keeps_warning_without_naming_another_figure() -> void:
@@ -193,6 +249,7 @@ func test_intent_keeps_warning_without_naming_another_figure() -> void:
 
 func test_adjacent_labels_and_words_clear_figures_at_all_zooms() -> void:
 	_fight()
+	WorldState.combat["units"]["unit1"]["wounds"] = 2
 	view.float_word("unit0", "заметил")
 	view.float_word("unit1", "заметил")
 	for zoom: float in [7.0, 8.5, 10.0, 11.5, 13.0]:
@@ -204,7 +261,7 @@ func test_adjacent_labels_and_words_clear_figures_at_all_zooms() -> void:
 			_point(_pixel(view._units["unit1"]))
 			var rects: Array[Rect2] = view._figure_labels._occupied
 			assert_string_contains(view._units["unit1"]["label"].text, "Младший дозорный")
-			# В центре видны Ной, обе фигуры, оба текста и два всплывающих слова.
+			# В центре видны Ной, обе фигуры, имя, засечки и два всплывающих слова.
 			if edge == 0.0:
 				assert_gte(rects.size(), 7)
 			var n: int = 1

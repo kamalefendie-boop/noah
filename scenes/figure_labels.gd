@@ -8,6 +8,29 @@ var _occupied: Array[Rect2] = []
 var _screen: Rect2
 var _camera: Camera3D
 var _pixels: float
+var _wounds: WoundMarks
+
+
+## Один знак на каждую рану. Рисуем под ногами в масштабе интерфейса, без перехвата ввода.
+class WoundMarks extends Node2D:
+	const STEP: float = 9.0
+	var count: int = 0
+
+	func show_at(rect: Rect2, wounds: int) -> void:
+		position = rect.get_center().round()
+		if wounds != count:
+			count = wounds
+			queue_redraw()
+		show()
+
+	func _draw() -> void:
+		var slash: PackedVector2Array = PackedVector2Array([
+			Vector2(-6, 9), Vector2(-1, -3), Vector2(6, -9), Vector2(2, 2), Vector2(-6, 9)])
+		for i: int in range(count):
+			draw_set_transform(Vector2((i - (count - 1) * 0.5) * STEP, 0))
+			draw_polyline(slash, Color("160f0b"), 3.0, true)
+			draw_colored_polygon(slash.slice(0, 4), Color("ee6846"))
+			draw_line(Vector2(-3, 4), Vector2(3, -5), Color("ffce8d"), 1.2, true)
 
 
 func track(word: Label3D) -> void:
@@ -17,6 +40,8 @@ func track(word: Label3D) -> void:
 
 func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionary, pointed: MeshInstance3D) -> void:
 	if camera == null:
+		if is_instance_valid(_wounds):
+			_wounds.hide()
 		return
 	_camera = camera
 	var viewport: Rect2 = camera.get_viewport().get_visible_rect()
@@ -37,7 +62,12 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 	_occupied.append(Rect2(origin, top - origin).abs().grow(_pixels * 0.28))
 	var labels: Array[Label3D] = []
 	var heads: Dictionary[Label3D, Rect2] = {}
+	var target: Rect2
+	var wounds: int = 0
+	var combat: Dictionary = WorldState.combat if not WorldState.combat.is_empty() else WorldState.quiet_combat
+	var fighters: Dictionary = combat.get("units", {})
 	for group: Dictionary in [people, units]:
+		var fighter: bool = is_same(group, units)
 		for id: String in group:
 			var actor: Dictionary = group[id]
 			var body: MeshInstance3D = actor["body"]
@@ -50,21 +80,44 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 				(actor["intent"] as Label3D).visible = false
 				continue
 			_occupied.append(bounds)
+			if body == pointed:
+				target = bounds
+				var state: Dictionary = fighters.get(id, WorldState.npcs.get(id, {}))
+				if str(state.get("out", "")) == "":
+					wounds = int(state.get("wounds", 0))
 			for label: Label3D in [actor["intent"], actor["label"]]:
-				label.visible = true
-				if label.text.is_empty():
+				# Скрываем постоянный счётчик бойца, но не его намерение или состояние жителя лагеря.
+				label.visible = not fighter or label == actor["intent"] or body == pointed or Hud.debug
+				if not label.visible or label.text.is_empty():
 					continue
 				heads[label] = bounds
 				if body == pointed:
 					labels.push_front(label)
 				else:
 					labels.append(label)
+	if wounds > 0:
+		_show_wounds(noah.get_parent() as Node3D, target, wounds)
+	elif is_instance_valid(_wounds):
+		_wounds.hide()
 	for label: Label3D in labels:
 		_arrange(label, heads[label])
 	for word: Label3D in _words:
 		word.visible = viewport.has_point(camera.unproject_position(word.global_position))
 		if word.visible:
 			_arrange(word)
+
+
+func _show_wounds(world: Node3D, body: Rect2, wounds: int) -> void:
+	var size: Vector2 = Vector2(16.0 + WoundMarks.STEP * (wounds - 1), 22.0)
+	var anchor: Vector2 = Vector2(body.get_center().x, body.end.y + 18.0)
+	var rect: Rect2 = place(_screen, anchor, size, _occupied, body)
+	if not is_instance_valid(_wounds):
+		_wounds = WoundMarks.new()
+		world.add_child(_wounds)
+		# Node2D не наследует видимость родителя Node3D, например во сне.
+		world.visibility_changed.connect(_wounds.hide)
+	_wounds.show_at(rect, wounds)
+	_occupied.append(rect)
 
 
 func _bounds(body: MeshInstance3D) -> Rect2:
