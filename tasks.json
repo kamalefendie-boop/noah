@@ -282,9 +282,9 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T23:26:31+00:00",
+      "state": "blocked",
+      "note": "0b6c193 в origin, 51/51. camp.gd свободен, после #23 rebase полный GUT и PR.",
+      "updated": "2026-12-13T23:26:41+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_replay_hint.gd",
