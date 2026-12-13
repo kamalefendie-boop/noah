@@ -18,7 +18,8 @@ const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
 static var debug: bool = false
 
-## Страница кнопок на месте (их больше трёх — листаются Tab).
+## До пяти действий на месте. Для необратимых действий клавишу или кнопку нужно держать.
+var _hold: ActionKeys = ActionKeys.new()
 var buttons_box: HBoxContainer
 var inventory: Label
 var journal: PanelContainer
@@ -381,21 +382,26 @@ func _refresh_buttons() -> void:
 	if list.size() > Actions.MAX_BUTTONS:
 		SessionLog.buttons_over(list.size())
 		list = list.slice(0, Actions.MAX_BUTTONS)
+	ActionKeys.assign(list)
 	var same: bool = list.size() == _buttons.size()
 	if same:
 		for i: int in range(list.size()):
 			if list[i]["id"] != _buttons[i]["id"] or list[i]["label"] != _buttons[i]["label"] \
+					or list[i]["hold"] != _buttons[i]["hold"] or list[i]["key"] != _buttons[i]["key"] \
 					or str(list[i].get("thought", "")) != str(_buttons[i].get("thought", "")) \
 					or str(list[i].get("hint", "")) != str(_buttons[i].get("hint", "")):
 				same = false
 	if same:
 		return
+	_hold.cancel()
 	_buttons = list
 	for c: Node in buttons_box.get_children():
+		(c as Button).hide()
 		c.queue_free()
 	for i: int in range(list.size()):
 		var b: Button = Button.new()
-		b.text = "%d  %s" % [i + 1, list[i]["label"]]
+		var digit: int = int(list[i]["key"])
+		b.text = ("%d  " % digit if digit > 0 else "") + str(list[i]["label"])
 		# Мысль Ноя на кнопке (облегчение: сколько снимет сейчас, цена большой мести).
 		var thought: String = str(list[i].get("thought", ""))
 		if thought != "":
@@ -409,13 +415,67 @@ func _refresh_buttons() -> void:
 		b.tooltip_text = "\n".join(tips)
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
-		b.pressed.connect(func() -> void: press_button_id(id))
+		if list[i]["hold"]:
+			_bind_hold(b, list[i])
+		else:
+			b.pressed.connect(func() -> void: press_button_id(id))
 		buttons_box.add_child(b)
 
 
+func _bind_hold(b: Button, entry: Dictionary) -> void:
+	b.focus_mode = Control.FOCUS_NONE
+	b.text += "\nУдерживать 0,6 с"
+	var bar: ColorRect = ColorRect.new()
+	bar.color = Color("f2b35f")
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.anchor_top = 1
+	bar.anchor_bottom = 1
+	bar.offset_top = -4
+	b.add_child(bar)
+	entry["bar"] = bar
+	var id: String = str(entry["id"])
+	b.button_down.connect(func() -> void: _hold.begin(id, 0, bar))
+	var release: Callable = func() -> void:
+		if _hold.key == 0 and _hold.id == id:
+			_hold.cancel()
+	b.button_up.connect(release)
+	b.mouse_exited.connect(release)
+
+
 func press_button(index: int) -> void:
-	if index < _buttons.size():
-		press_button_id(str(_buttons[index]["id"]))
+	if index < 0 or is_modal():
+		return
+	_hold.cancel()
+	for entry: Dictionary in _buttons:
+		if int(entry["key"]) != index + 1:
+			continue
+		if entry["hold"]:
+			_hold.begin(str(entry["id"]), index + 1, entry["bar"])
+		else:
+			press_button_id(str(entry["id"]))
+		return
+
+
+func _input(event: InputEvent) -> void:
+	if _hold.key > 0 and event is InputEventKey and not event.pressed \
+			and int(event.keycode) == KEY_1 + _hold.key - 1:
+		_hold.cancel()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_hold.cancel()
+
+
+func _update_hold(now: int) -> void:
+	if _hold.id == "":
+		return
+	if is_modal() or playing or WorldState.noah_frozen():
+		_hold.cancel()
+		return
+	var id: String = _hold.advance(now)
+	if id != "" and Actions.can_start(id):
+		press_button_id(id)
 
 
 var _cache_menu: PopupMenu = null
@@ -463,6 +523,7 @@ func choose_talk(talks: Array[Dictionary]) -> void:
 	_talk_menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
 
 
+## Отправка уже подтверждённого действия. Физический ввод идёт через press_button или _bind_hold.
 func press_button_id(id: String) -> void:
 	if id == Actions.CACHE_BUTTON:
 		open_cache()
@@ -1342,6 +1403,7 @@ func stop_minigame() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_hold(Time.get_ticks_msec())
 	if minigame.visible:
 		_mg_t += delta
 		var w: float = minigame_bar.size.x

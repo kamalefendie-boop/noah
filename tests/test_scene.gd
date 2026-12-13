@@ -503,6 +503,25 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	assert_eq(Thoughts.text(), "Не могу бежать — пусто в животе")
 
 
+func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
+	var target: Vector2i = TestKit.free_run_right(1)
+	var toast: Label = _scene.get("_toast")
+	WorldState.busy_action = "take_wine"
+	WorldState.busy_until = WorldState.step + int(Actions.actions["take_wine"]["duration"])
+	_scene._on_ticked()
+	assert_true(_scene.get("_busy_bar").visible)
+	World.clear_queue()
+	_click(target)
+	assert_true(World.queue.is_empty())
+	assert_eq(toast.text, DayTasks.CONFIRM)
+	_click(target)
+	assert_eq(World.queue.size(), 1)
+	assert_eq(toast.text, "Бросил дело.")
+	World.step()
+	assert_eq(WorldState.busy_action, "")
+	assert_false(_scene.get("_busy_bar").visible)
+
+
 func test_stone_button_explains_direction() -> void:
 	WorldState.give_item(Actions.STONE_ITEM)
 	_hud._refresh_buttons()
