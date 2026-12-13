@@ -220,6 +220,13 @@
         "scenes/camp.gd",
         "scenes/world_view.gd"
       ]
+    },
+    "NO-037": {
+      "title": "Видимость Ноя и его клетки в толпе",
+      "issue": 37,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
