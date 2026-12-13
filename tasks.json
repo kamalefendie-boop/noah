@@ -152,7 +152,7 @@
       "issue": 39,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "scenes/stealth_overlay.gd",
@@ -161,9 +161,10 @@
         "tests/test_watch_field.gd",
         "tests/test_watch_field.gd.uid"
       ],
-      "note": "1a58726 в origin, 36/36, запуск и кадры, сверены #22/#17/#37. Остались rebase после #23, полный GUT, PR, CI и слияние.",
-      "updated": "2026-12-13T23:55:46+00:00",
-      "slot": true
+      "note": "f32ac16 на 3814017, GUT 766/766 до rebase. Кадры проверены. Полный повтор в CI PR.",
+      "updated": "2026-12-13T23:56:17+00:00",
+      "slot": true,
+      "pr": 55
     },
     "NO-035": {
       "title": "Единый выбор видимой фигуры при наведении и щелчке",
