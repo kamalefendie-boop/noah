@@ -311,6 +311,11 @@
 					"id": "hear:g_shchuka_counts",
 					"at": "d2 00:00",
 					"passive": false
+				},
+				{
+					"id": "say:g_shchuka_cruel",
+					"at": "d1 06:30",
+					"passive": false
 				}
 			]
 		},

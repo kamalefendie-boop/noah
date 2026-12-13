@@ -5,9 +5,10 @@
 using World
 
 ~ start
-Агнес: … [#mood=wary]
-- Как тебя зовут? По-настоящему. [ID:g_agnes_name] => name
-- Я видел узелок в камышах. [if check("fact:agnes_stash") /] [#leverage, #risky, #uses=agnes_stash, #lie=lia|matilda] [ID:g_agnes_stash] => stash
+Агнес: … [#mood=wary] [if not check("state:agnes.hurt==1") /]
+Агнес: Уйди. [if check("state:agnes.hurt==1") /]
+- Как тебя зовут? По-настоящему. [if not check("state:agnes.hurt==1") /] [ID:g_agnes_name] => name
+- Я видел узелок в камышах. [if check("fact:agnes_stash") and not check("state:agnes.hurt==1") /] [#leverage, #risky, #uses=agnes_stash, #lie=lia|matilda] [ID:g_agnes_stash] => stash
 - Если лагерь уснёт — из леса придут гоблины. Умрут все. И ты. [if check("fact:massacre_seen") and check("fact:goblins_wait_sleep") and check("fact:agnes_will_drug_feast") and not check("flag:barrel_spiked") and not check("flag:agnes_plan_broken") /] [#fact, #risky, #uses=goblins_wait_sleep, #lie=shchuka] [ID:g_agnes_goblins] => goblins
 - Ничего. [ID:g_agnes_bye] => END
 
@@ -27,7 +28,15 @@ using World
 Агнес: Тише… [#mood=afraid]
 Агнес: Не говори ему. Слышишь? Не говори.
 - Не скажу. [#favor] [ID:g_agnes_promise] => promise
+- Никуда ты не уйдёшь. Босую приведут к вечеру — и тогда он возьмётся всерьёз. [#cruel, #cruel_of=g_agnes_promise] [ID:g_agnes_crush] => crushed
 - Что в нём? [#leverage] [ID:g_agnes_why] => why
+
+~ crushed
+Агнес: … [#mood=cry]
+Агнес: Забери его. Утопи. Мне всё равно.
+Агнес: Я больше не могу считать.
+do apply("set:agnes_plan_broken")
+=> END
 
 ~ promise
 Агнес: Все так говорят.
@@ -41,7 +50,13 @@ do apply("set:agnes_trusts_noah")
 Агнес: Больше мне ничего не надо.
 do apply("learn:bundle_is_sleep_herb")
 - Я никому не скажу. [#favor] [ID:g_agnes_promise_2] => promise
+- Спать будут они. А вешать утром будут тебя. [#cruel_of=g_agnes_promise_2] [ID:g_agnes_mock] => mocked
 - … [ID:g_agnes_silent] => END
+
+~ mocked
+Агнес: … [#mood=cry]
+Агнес: Уйди.
+=> END
 
 ~ goblins
 Агнес: Врёшь. [#mood=afraid]

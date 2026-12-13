@@ -57,12 +57,40 @@
 				"!flag:agnes_exposed",
 				"!flag:laska_holds_bundle",
 				"!flag:agnes_trusts_noah",
+				"state:agnes.hurt==0",
 				"!out:agnes"
 			],
 			"outcomes": [
 				"night_passed"
 			],
 			"text": "Агнес так и не узнала, кто забрал у неё эту ночь. Теперь она смотрит на всех одинаково."
+		},
+		{
+			"if": [
+				"flag:agnes_plan_broken",
+				"state:agnes.hurt==1",
+				"!flag:agnes_exposed",
+				"!out:agnes"
+			],
+			"outcomes": [
+				"night_passed"
+			],
+			"text": "Агнес больше ничего не копит и ничего не ждёт. На это хватило нескольких слов."
+		},
+		{
+			"if": [
+				"state:shchuka.hurt==1",
+				"!out:shchuka"
+			],
+			"text": "Щука больше не зовёт его к костру и не суёт сухарь. Ной знает почему."
+		},
+		{
+			"if": [
+				"deed:cruel_words",
+				"state:agnes.hurt==0",
+				"state:shchuka.hurt==0"
+			],
+			"text": "Однажды он сказал человеку то, что хуже удара. Того дня больше нет ни для кого — кроме него."
 		},
 		{
 			"if": [

@@ -4,7 +4,8 @@
 using World
 
 ~ start
-Щука: Чего тебе, малой? Есть хочешь?
+Щука: Чего тебе, малой? Есть хочешь? [if not check("state:shchuka.hurt==1") /]
+Щука: Чего тебе. [if check("state:shchuka.hurt==1") /]
 - Что там, в лесу? [if check("any:fact:goblin_eyes|fact:tracks_at_edge|fact:massacre_seen|death:goblin_band") /] [ID:g_shchuka_forest] => forest
 - Куда ты ходишь по ночам? [if check("fact:shchuka_nights") /] [#leverage, #risky, #uses=shchuka_nights, #lie=yon] [ID:g_shchuka_nights] => nights
 - А если просто уйти из отряда? [if check("fact:massacre_seen") /] [ID:g_shchuka_leave] => leave
@@ -21,6 +22,14 @@ do apply("learn:goblins_wait_sleep")
 Щука: Следишь за мной? [#mood=wary]
 Щука: Силки ставлю.
 Щука: Не веришь — приходи на опушку после полуночи. Тихо. И сядь, где скажу.
+- Силки? Зайца от тебя месяц не видели. Ты как они все — только врёшь ласковей. [if check("fact:shchuka_no_hares") /] [#cruel] [ID:g_shchuka_cruel] => stung
+- Приду. [ID:g_shchuka_ok] => END
+
+~ stung
+Щука: Вот как. [#mood=wary]
+Щука: Не силки. Гоблинов считаю. Трое в подлеске — дозорные. Хорсту говорил.
+Щука: Сухарь теперь у других проси, малой.
+do apply("learn:shchuka_counts")
 => END
 
 ~ leave

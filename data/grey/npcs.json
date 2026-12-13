@@ -15,6 +15,7 @@
 	},
 	"sivy": {
 		"name": "Сивый",
+		"idler_line": "Чего встал, щенок? Ноги лишние?",
 		"weapon": "heavy",
 		"on_catch": [
 			[
@@ -165,6 +166,7 @@
 	},
 	"yon": {
 		"name": "Йон",
+		"idler_line": "Опять столбом стоишь? Половника захотел?",
 		"on_catch": [
 			[
 				"event:yon_slaps"
@@ -208,6 +210,7 @@
 	},
 	"hilda": {
 		"name": "Хильда",
+		"idler_line": "Не стой над душой. Нет дела — найди.",
 		"on_catch": [],
 		"fighter": false,
 		"armor": "none",
