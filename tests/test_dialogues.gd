@@ -100,6 +100,10 @@ func test_lie_with_source_can_be_exposed() -> void:
 	assert_false(_option("how.lie.shchuka")["risky"])
 	sh["x"] = y.x
 	sh["y"] = y.y + 1
+	# Щука стоит рядом с Йоном и никуда не уходит по распорядку (иначе на границе записи он уйдёт).
+	sh["path"] = []
+	var no_entries: Array[Dictionary] = []
+	Schedules.entries["shchuka"] = no_entries
 	assert_true(_option("how.lie.shchuka")["risky"], "могут поговорить прямо сейчас")
 	World.submit("say:how.lie.shchuka")
 	World.step()
@@ -107,9 +111,6 @@ func test_lie_with_source_can_be_exposed() -> void:
 	assert_eq(WorldState.dialogue["node"], "dogs", "разговор пошёл дальше")
 	World.submit("say:yon_dogs_ok")
 	World.step()
-	sh["path"] = []
-	var no_entries: Array[Dictionary] = []
-	Schedules.entries["shchuka"] = no_entries
 	watch_signals(World)
 	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 1)
 	assert_eq(WorldState.witchcraft, 1, "Йон поговорил со Щукой — ложь вскрылась")

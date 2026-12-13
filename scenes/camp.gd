@@ -916,7 +916,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Development.breakdown_running() or _show.blocking():
+	if Development.breakdown_running() or (_show != null and _show.blocking()):
 		return  # срыв считается, идёт показ смерти или флешбек — ввода нет
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if event.pressed and not event.echo:

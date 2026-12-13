@@ -377,13 +377,14 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	_click(ArcData.blocked_cells()[0])
 	assert_true(World.queue.is_empty())
 	assert_true(toast.text.contains("не пройти"))
+	_scene.get("_toast").clear()  # строки идут очередью — следующая не ждёт за этой
 	var target: Vector2i = TestKit.free_run_right(2)
 	assert_true(World.is_walkable(target))
 	_click(target - Vector2i.RIGHT)
 	assert_false(toast.text.contains("Shift"))
 	_click(target)
 	assert_true(toast.text.contains("Shift"))
-	toast.text = ""
+	_scene.get("_toast").clear()
 	_click(target)
 	assert_eq(toast.text, "", "подсказка только на первый дальний клик")
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
@@ -425,7 +426,7 @@ func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
 	_key(KEY_ESCAPE)
 	assert_false(hud.journal.visible)
 	_key(KEY_ESCAPE)
-	assert_false(hud.journal.visible, "Esc не открывает журнал")
+	assert_true(hud.journal.visible and hud.pause_page.visible, "Esc при закрытом журнале — пауза (U5)")
 
 
 func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:

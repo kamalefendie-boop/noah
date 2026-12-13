@@ -2048,6 +2048,8 @@ func can_stab(uid: String) -> bool:
 ## result — ввод игрока из мини-игры (hit / miss; auto — без мини-игры), пишется вместе с командой.
 func _noah_throw(uid: String, part: String, result: String, item: String) -> void:
 	if not can_throw(uid, item):
+		if can_target_throw(uid, item):
+			SessionLog.blocked("cthrow", "no_zone")  # нож не возьмёт (U14а): ни полосы, ни траты ножа
 		return
 	if item != "knife":
 		part = "body"
@@ -2082,8 +2084,6 @@ func _throw(c: Dictionary, uid: String, part: String, result: String, item: Stri
 		WorldState.take_item(item)
 		_throw_item(c, uid, item)
 		return
-	if zone == 0.0:
-		SessionLog.blocked("cthrow", "no_zone")
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
 	(c["knives"] as Array).append([cell.x, cell.y])
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))

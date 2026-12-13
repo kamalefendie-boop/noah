@@ -1199,6 +1199,7 @@ func throw_at(uid: String, part: String) -> void:
 		return
 	var zone: float = Combat.throw_zone(uid, part)
 	if zone == 0.0:
+		SessionLog.blocked("cthrow", "no_zone")
 		notice.emit("Нож не возьмёт")
 		return
 	precise = false  # объявлен на этот бросок
