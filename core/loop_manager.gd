@@ -14,17 +14,24 @@ signal arc_ended(outcome: String, record: Dictionary)
 
 const SAVE_VERSION: int = 7  # меняется, когда меняется устройство мира; старые сохранения начинают новую игру
 const DEFAULT_SAVE_PATH: String = "user://save.json"
+## После ошибки диска автоматически повторяем запись раз в игровую минуту.
+const SAVE_RETRY_STEPS: int = Clock.STEPS_PER_MINUTE
 
 var save_path: String = DEFAULT_SAVE_PATH
 ## Игра запущена из сцены (не из тестов): включены автосохранение и сохранение при выходе.
 var booted: bool = false
 ## Конец игры (второй предел при cracked): сохранение стёрто и больше не пишется до новой игры.
 var game_over: bool = false
-## Записать сохранение в конце шага (разговор открыт, сделан выбор, ход в бою).
-var save_requested: bool = false
+## Новый запрос (разговор, выбор, ход в бою) не ждёт отложенного повтора.
+var _explicit_save_requested: bool = false
+var save_requested: bool:
+	get:
+		return _explicit_save_requested or failed_save_step >= 0
+	set(value):
+		_explicit_save_requested = value
 ## Шаг последнего автосохранения: пока время стоит (ход в бою, разговор), не писать каждый вызов.
 var last_autosave_step: int = -1
-## До смены шага не повторяем неудачную запись автоматически. Явное сохранение доступно сразу.
+## Шаг последней ошибки записи, -1 — нет ожидающего повтора.
 var failed_save_step: int = -1
 ## При повторе записи смерти резервная копия тоже должна быть после возврата.
 var _retry_no_return: bool = false
@@ -312,6 +319,15 @@ func _reset_saves() -> void:
 	_retry_no_return = false
 
 
+## Проверяем срок до сериализации. При паузе шаг не меняется, явный запрос действует сразу.
+func autosave_due(periodic: bool) -> bool:
+	if _explicit_save_requested:
+		return true
+	if failed_save_step >= 0:
+		return WorldState.step - failed_save_step >= SAVE_RETRY_STEPS
+	return Head.dirty or periodic
+
+
 ## no_return — сохранение смерти: прошлая версия в .bak не остаётся (SaveFile.write).
 func save(no_return: bool = false) -> bool:
 	if game_over:
@@ -319,14 +335,16 @@ func save(no_return: bool = false) -> bool:
 	if Development.simulating:
 		return false  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
 	_retry_no_return = _retry_no_return or no_return
-	if SaveFile.write(save_path, save_data(), _retry_no_return) != OK:
+	var retrying: bool = failed_save_step >= 0
+	_explicit_save_requested = false
+	if SaveFile.write(save_path, save_data(), _retry_no_return, not retrying) != OK:
 		failed_save_step = WorldState.step
-		save_requested = true
 		return false
+	if retrying:
+		print("сохранение снова пишется")
 	failed_save_step = -1
 	_retry_no_return = false
 	Head.dirty = false
-	save_requested = false
 	return true
 
 

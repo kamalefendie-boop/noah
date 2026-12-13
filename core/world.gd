@@ -288,9 +288,9 @@ func _poison(s: int) -> void:
 func _after_step() -> void:
 	if LoopManager.has_pending_death():
 		LoopManager.resolve_death()
-	elif LoopManager.booted and not silent() and WorldState.step != LoopManager.failed_save_step:
+	elif LoopManager.booted and not silent():
 		var periodic: bool = WorldState.step % AUTOSAVE_EVERY_STEPS == 0 and WorldState.step != LoopManager.last_autosave_step
-		if (Head.dirty or LoopManager.save_requested or periodic) and LoopManager.save():
+		if LoopManager.autosave_due(periodic) and LoopManager.save():
 			LoopManager.last_autosave_step = WorldState.step
 	# Пассивный прогон, расчёт срыва и перемотка повтора к бою интерфейсу не показываются.
 	if not SnapshotBuilder.building and not Development.simulating and not silent():

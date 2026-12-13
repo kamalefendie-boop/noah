@@ -14,8 +14,9 @@ func _block_write() -> void:
 	LoopManager.booted = true
 
 
-func test_failed_save_retries_current_state_once_time_moves() -> void:
+func test_failed_save_retries_current_state_after_one_minute() -> void:
 	_block_write()
+	World.step()  # сбой вне границы минуты
 	Head.dirty = true
 	LoopManager.save_requested = true
 	World.apply_queued()
@@ -27,6 +28,9 @@ func test_failed_save_retries_current_state_once_time_moves() -> void:
 	LoopManager.save_path = TestKit.SAVE_PATH
 	World.apply_queued()
 	assert_true(LoopManager.save_requested, "пока шаг тот же, повторной записи нет")
+	TestKit.steps(Clock.STEPS_PER_MINUTE - 1)
+	assert_true(Head.dirty)
+	assert_true(LoopManager.save_requested, "до истечения минуты не повторяем")
 	World.step()
 	assert_false(Head.dirty)
 	assert_false(LoopManager.save_requested)
@@ -42,7 +46,7 @@ func test_failed_periodic_save_retries_before_next_interval() -> void:
 	assert_push_error("SaveFile: не открыть")
 	assert_true(LoopManager.save_requested)
 	LoopManager.save_path = TestKit.SAVE_PATH
-	World.step()
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_false(LoopManager.save_requested)
 	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["world"]["step"]), WorldState.step)
 
@@ -53,12 +57,82 @@ func test_failed_death_save_retries_with_post_death_backup() -> void:
 	assert_push_error("SaveFile: не открыть")
 	assert_true(LoopManager.save_requested)
 	LoopManager.save_path = TestKit.SAVE_PATH
-	World.step()
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_false(LoopManager.save_requested)
 	var saved: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
 	assert_eq(int(saved["head"]["life"]), 2)
 	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
 	assert_eq(FileAccess.get_sha256(TestKit.SAVE_PATH + ".bak"), FileAccess.get_sha256(TestKit.SAVE_PATH))
+
+
+func test_persistent_failure_retries_once_a_minute_and_logs_once_per_series() -> void:
+	_block_write()
+	Head.dirty = true
+	var start: int = WorldState.step
+	World.apply_queued()
+	var attempts: Array[int] = [LoopManager.failed_save_step - start]
+	for i: int in range(3 * Clock.STEPS_PER_MINUTE):
+		var previous: int = LoopManager.failed_save_step
+		World.step()
+		if LoopManager.failed_save_step != previous:
+			attempts.append(LoopManager.failed_save_step - start)
+	var minute: int = Clock.STEPS_PER_MINUTE
+	assert_eq(attempts, [0, minute, 2 * minute, 3 * minute])
+	assert_push_error_count(1)
+	assert_true(Head.dirty)
+	LoopManager.save_path = TestKit.SAVE_PATH
+	TestKit.steps(minute)
+	assert_false(LoopManager.save_requested)
+	assert_eq(LoopManager.failed_save_step, -1)
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["world"]["step"]), WorldState.step)
+	_block_write()
+	assert_false(LoopManager.save())
+	assert_push_error("SaveFile: не открыть", "новая серия снова сообщает об ошибке")
+
+
+func test_death_does_not_wait_for_retry() -> void:
+	_block_write()
+	assert_false(LoopManager.save())
+	assert_push_error("SaveFile: не открыть")
+	LoopManager.save_path = TestKit.SAVE_PATH
+	TestKit.die()
+	assert_false(LoopManager.save_requested)
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["head"]["life"]), 2)
+	assert_eq(FileAccess.get_sha256(TestKit.SAVE_PATH + ".bak"), FileAccess.get_sha256(TestKit.SAVE_PATH))
+
+
+func test_strip_and_exit_save_immediately_during_failure() -> void:
+	_block_write()
+	assert_false(LoopManager.save())
+	assert_push_error("SaveFile: не открыть")
+	LoopManager.save_path = TestKit.SAVE_PATH
+	LoopManager.open_strip("cgrab:miss")
+	assert_eq(SaveFile.read(TestKit.SAVE_PATH)["strip_miss"], "cgrab:miss")
+	LoopManager.close_strip()
+	LoopManager.save_path = TestKit.SAVE_PATH.path_join("blocked.json")
+	World.apply_queued()
+	assert_push_error("SaveFile: не открыть")
+	LoopManager.save_path = TestKit.SAVE_PATH
+	LoopManager._notification(Window.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_false(LoopManager.save_requested)
+	assert_eq(SaveFile.read(TestKit.SAVE_PATH)["strip_miss"], "")
+
+
+func test_dialogue_request_does_not_wait_for_retry_on_paused_step() -> void:
+	_block_write()
+	assert_false(LoopManager.save())
+	assert_push_error("SaveFile: не открыть")
+	LoopManager.save_path = TestKit.SAVE_PATH
+	var cell: Vector2i = WorldState.person_cell("yon")
+	WorldState.noah_x = cell.x + 1 if World.is_walkable(cell + Vector2i.RIGHT) else cell.x - 1
+	WorldState.noah_y = cell.y
+	var step: int = WorldState.step
+	World.submit("talk:yon")
+	World.step()
+	assert_true(Dialogues.is_open())
+	assert_eq(WorldState.step, step)
+	assert_false(LoopManager.save_requested)
+	assert_false((SaveFile.read(TestKit.SAVE_PATH)["world"]["dialogue"] as Dictionary).is_empty())
 
 
 func test_save_roundtrip_through_file() -> void:
