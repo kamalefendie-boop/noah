@@ -312,6 +312,14 @@ static func is_breakdown(d: Dictionary) -> bool:
 	return str(d.get("cause", "")) == BREAKDOWN
 
 
+## Метка остаётся с прохождением, даже если Ной потом снизил стресс.
+func beyond_limit() -> bool:
+	for death: Dictionary in deaths:
+		if death.get("second_limit", false):
+			return true
+	return false
+
+
 ## Последняя настоящая смерть (не запись срыва) или {} — для пометок после возврата и лога.
 func last_death() -> Dictionary:
 	for i: int in range(deaths.size() - 1, -1, -1):
@@ -428,6 +436,8 @@ func from_dict(d: Dictionary) -> void:
 		}
 		if src.has("real_cause"):
 			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
+		if src.get("second_limit", false):
+			death["second_limit"] = true
 		if src.has("frames"):
 			var frames: Array = []
 			for p: Variant in src["frames"]:

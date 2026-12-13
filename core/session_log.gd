@@ -316,6 +316,8 @@ func _on_death() -> void:
 			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
 			"fatigue": _death_fatigue})
+	if d.get("second_limit", false):
+		event("second_limit", {"cause": cause, "stress": Head.stress})
 	_death_fatigue = ""
 	_new_life()
 	_write_summary()

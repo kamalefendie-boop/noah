@@ -188,7 +188,7 @@ func resolve_death() -> void:
 	# Показ смерти (раздел 5, «Подача смерти и возврата»): сцена запоминает последний миг старого
 	# мира — он ещё на месте. Только для показа; пассивный прогон и расчёт срыва ничего не показывают.
 	# crisis — смерть доводит до предела (срыв или конец игры): у них своя подача.
-	var crisis: bool = Head.stress >= Development.limit
+	var crisis: bool = Head.stress >= Development.limit and not (Head.cracked and Settings.test_build_on())
 	if not Development.simulating and not SnapshotBuilder.building:
 		var from: Array = [] if _death_from == NO_CELL else [_death_from.x, _death_from.y]
 		death_presenting.emit({"cause": cause, "n": Head.deaths.size(), "new": is_new,
@@ -212,7 +212,7 @@ func resolve_death() -> void:
 	# Флешбек при возврате ждёт показа (закрыли игру посреди — доиграется при загрузке). У срыва
 	# и конца игры своя подача — флешбека нет.
 	Head.flashback_pending = present_deaths and not crisis
-	if not (Head.cracked and Head.stress >= Development.limit):
+	if not game_over:
 		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
