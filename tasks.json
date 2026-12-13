@@ -192,17 +192,15 @@
       "issue": 35,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-13T21:24:51+00:00",
+      "state": "blocked",
+      "note": "5f68c67 в origin, с #17, #34 и сценой #25 прошло 20/20. Общие файлы свободны. Ждёт очереди полного GUT и PR после пачки A.",
+      "updated": "2026-12-13T21:45:44+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
         "scenes/figure_pick.gd.uid",
         "tests/test_figure_pick.gd",
-        "tests/test_figure_pick.gd.uid",
-        "scenes/camp.gd",
-        "scenes/world_view.gd"
+        "tests/test_figure_pick.gd.uid"
       ]
     },
     "NO-037": {
