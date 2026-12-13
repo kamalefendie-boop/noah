@@ -2,8 +2,8 @@
   "repo": "kamalefendie-boop/noah",
   "prefix": "NO",
   "name": "Ной",
-  "version": 1,
-  "guide": "aa544048a6cae5aaff777ae47ac86560fc836f62",
+  "version": 2,
+  "guide": "main",
   "tasks": {
     "NO-005": {
       "title": "Стелс и свет вне конуса",
@@ -180,7 +180,9 @@
     "NO-037": {
       "title": "Видимость Ноя и его клетки в толпе",
       "issue": 37,
-      "after": [],
+      "after": [
+        "NO-035"
+      ],
       "manual": false,
       "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
@@ -233,18 +235,9 @@
         "NO-029"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "codex-6c4e68921ff008d2",
-      "areas": [
-        ".github/agent_queue.py",
-        ".github/test_agent_queue.py",
-        ".github/agent_tasks.md",
-        ".github/workflows/tests.yml",
-        "agent_workflow.md",
-        "docs/plan.md"
-      ],
-      "note": "PR 52 слит, 22f4a4d. GUT 760/760, очередь 14/14. Ждём проверку main. До активации версии 2 не занимать места PR.",
-      "updated": "2026-12-13T23:30:19+00:00",
+      "state": "done",
+      "note": "PR 52, 22f4a4d. GUT 760/760, очередь 14/14, PR и main зелёные. Версия 2 активна. До трёх PR через reserve, слияния по одному через merge.",
+      "updated": "2026-12-13T23:36:19+00:00",
       "pr": 52
     },
     "NO-036": {
