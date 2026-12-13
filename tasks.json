@@ -222,7 +222,16 @@
       "issue": 42,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-2d03d138b10cfc01",
+      "areas": [
+        "scenes/skill_cards.gd",
+        "scenes/skill_cards.gd.uid",
+        "tests/test_skill_cards.gd",
+        "tests/test_skill_cards.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-13T21:57:20+00:00"
     }
   }
 }
