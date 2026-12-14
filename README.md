@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-040, NO-036, NO-050 · Слияние и проверка main — NO-036
+Места PR Codex 2/3 · NO-040, NO-050 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -29,7 +29,7 @@
 | [NO-042](https://github.com/kamalefendie-boop/noah/issues/42) | Выбор навыка: связать цифры, гравюры и кнопки | В работе | codex-5a7157f718dc22d8 | Карточки Сола подключены к #23, GUT 48/48 и запуск ОК. HUD и camp свободны. Проверить с #41 и #51, полный GUT и PR. · scenes/skill_cards.gd, scenes/skill_cards.gd.uid, tests/test_skill_cards.gd, tests/test_skill_cards.gd.uid, scenes/camp.gd |
 | [NO-038](https://github.com/kamalefendie-boop/noah/issues/38) | Имена только при наведении и читаемые подписи соседних фигур | В работе | codex-c8e1fe954b4ecdfb | 4ee613b в origin. Засечки или капли без чисел. GUT 39/39, запуск ОК, с #35 и #25 27/27. Сверить #23, #35, #25, настройки #17, полный GUT и PR. · scenes/figure_labels.gd, scenes/figure_labels.gd.uid, tests/test_figure_labels.gd, tests/test_figure_labels.gd.uid, tests/test_scene.gd |
 | [NO-048](https://github.com/kamalefendie-boop/noah/issues/48) | Параллельные PR и очередь слияний | Готово | — | [PR #52](https://github.com/kamalefendie-boop/noah/pull/52) · PR 52, 22f4a4d. GUT 760/760, очередь 14/14, PR и main зелёные. Версия 2 активна. До трёх PR через reserve, слияния по одному через merge. |
-| [NO-036](https://github.com/kamalefendie-boop/noah/issues/36) | Развести очередь, сводку и подсказки боя на экране | На ревью | codex-f43df29cce146861 | [PR #56](https://github.com/kamalefendie-boop/noah/pull/56) · 5cc64f0 на dbce6c6, полный GUT 785/785, снимки, пути и запуск ОК. PR #56 зелёный, общие файлы свободны. · scenes/combat_hud.gd, tests/test_combat_hud_layout.gd, tests/test_combat_hud_layout.gd.uid |
+| [NO-036](https://github.com/kamalefendie-boop/noah/issues/36) | Развести очередь, сводку и подсказки боя на экране | Готово | — | [PR #56](https://github.com/kamalefendie-boop/noah/pull/56) · PR #56 слит в a92291a, Issue закрыт. GUT 785/785, снимки, пути, запуск, CI PR и main зелёные. |
 | [NO-050](https://github.com/kamalefendie-boop/noah/issues/50) | Восстановление из резервной копии | На ревью | codex-5a7157f718dc22d8 | [PR #58](https://github.com/kamalefendie-boop/noah/pull/58) · 7bc95e4 на a92291a. GUT до rebase 779/779, запуск ОК, патч совпал. Ждём повторный CI и очередь слияния. · core/save_file.gd, core/loop_manager.gd, tests/test_save.gd |
 | [NO-051](https://github.com/kamalefendie-boop/noah/issues/51) | Стоимость скрытой подсказки повтора | В работе | codex-5a7157f718dc22d8 | 0b6c193 в origin, 51/51. camp.gd свободен, после #23 rebase полный GUT и PR. · tests/test_replay_hint.gd, tests/test_replay_hint.gd.uid |
 | [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | В работе | codex-5a7157f718dc22d8 | a16ca6c в origin, 37/37, запуск ОК. Снимки и пути совпали. После #23 и #50 проверить совместимость загрузки, полный GUT и PR. · core/world_state.gd, scenes/quiet_thoughts.gd, tests/test_thoughts.gd |

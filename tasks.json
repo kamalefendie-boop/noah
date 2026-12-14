@@ -234,18 +234,10 @@
       "issue": 36,
       "after": [],
       "manual": false,
-      "state": "review",
-      "note": "5cc64f0 на dbce6c6, полный GUT 785/785, снимки, пути и запуск ОК. PR #56 зелёный, общие файлы свободны.",
-      "updated": "2026-12-14T00:14:28+00:00",
-      "owner": "codex-f43df29cce146861",
-      "areas": [
-        "scenes/combat_hud.gd",
-        "tests/test_combat_hud_layout.gd",
-        "tests/test_combat_hud_layout.gd.uid"
-      ],
-      "slot": true,
-      "pr": 56,
-      "merging": true
+      "state": "done",
+      "note": "PR #56 слит в a92291a, Issue закрыт. GUT 785/785, снимки, пути, запуск, CI PR и main зелёные.",
+      "updated": "2026-12-14T00:21:54+00:00",
+      "pr": 56
     },
     "NO-050": {
       "title": "Восстановление из резервной копии",
