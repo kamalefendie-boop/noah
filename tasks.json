@@ -291,7 +291,7 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
@@ -299,7 +299,7 @@
         "tests/test_thoughts.gd"
       ],
       "note": "a16ca6c в origin, 37/37, запуск ОК. Снимки и пути совпали. После #23 и #50 проверить совместимость загрузки, полный GUT и PR.",
-      "updated": "2026-12-13T23:52:20+00:00"
+      "updated": "2026-12-14T00:10:40+00:00"
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",
