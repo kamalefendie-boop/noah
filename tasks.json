@@ -63,9 +63,9 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "active",
-      "note": "26065d5, GUT 12/12. Ждёт интеграции после общих задач, сверить #35 и #38. Страница паузы свободна для #38.",
-      "updated": "2026-12-14T01:58:09+00:00",
+      "state": "review",
+      "note": "fb580c7 на #41. Полный GUT 856/856 до переноса. Проверить после #42.",
+      "updated": "2026-12-14T01:59:39+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",
@@ -74,7 +74,8 @@
         "scenes/day_tasks.gd",
         "tests/test_journal.gd"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 69
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
