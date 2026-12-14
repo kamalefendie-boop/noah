@@ -948,7 +948,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	if point_id == "":
 		return  # в прологе ещё нет точки возврата
 	var point: Dictionary = ArcData.point(point_id)
-	var where: String = "%s, %s" % [Clock.format_step(int(point.get("step", 0))), str(point.get("label", ""))]
+	var where: String = "%s, %s" % [DayTasks.moment_words(int(point.get("step", 0))), str(point.get("label", ""))]
 	match str(info.get("reason", "")):
 		"death":
 			# Флешбек из стоп-кадров глазами Ноя; строка о смерти и возврате словами Ноя (U2) —

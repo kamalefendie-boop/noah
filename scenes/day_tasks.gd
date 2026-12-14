@@ -128,3 +128,14 @@ func portrait_tint(base: Color, on_edge: bool, page_open: bool, seconds: float) 
 		return base
 	var pulse: float = (1.0 - cos(seconds * TAU)) * 0.5
 	return base * Color.WHITE.lerp(Color("ff7878"), pulse)
+
+
+## Время на слайдах памяти и при начале игры. Длинные арки сохраняют номер дня.
+static func moment_words(step: int) -> String:
+	var part: String = PARTS[Clock.day_part(step)]
+	var day: int = int(Clock.step_to_time(step)["day"])
+	var days: Array[String] = ["первого", "второго", "третьего", "четвёртого", "пятого",
+			"шестого", "седьмого", "восьмого", "девятого", "десятого"]
+	if day > days.size():
+		return "%s %d-го дня" % [part, day]
+	return "%s %s дня" % [part, days[day - 1]]

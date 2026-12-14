@@ -1016,33 +1016,52 @@ func _refresh_journal() -> void:
 		for phrase: String in unfinished:
 			t += "• %s\n" % phrase.replace("[", "[lb]")
 	if not Head.facts.is_empty():
-		t += "\n[b]Факты[/b] (%d)" % Head.facts.size()
+		t += "\n[b]Записи[/b] (%d)" % Head.facts.size()
 	_size_journal(Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty()
 			and not _show_old_leads)
 	journal_text.text = t
 	for c: Node in journal_facts.get_children():
+		journal_facts.remove_child(c)
 		c.queue_free()
+	# Новое — в начале каждого раздела. Внутри обеих групп сохраняется порядок открытия.
+	var groups: Dictionary = {}
 	for i: int in range(Head.facts.size()):
-		var f: String = Head.facts[i]
-		var row: HBoxContainer = HBoxContainer.new()
-		var line: RichTextLabel = RichTextLabel.new()
-		line.bbcode_enabled = true
-		line.fit_content = true
-		line.scroll_active = false
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fresh: String = "[color=#eac782][b]Новое · [/b][/color]" if i >= Head.facts_at_life_start else ""
-		line.text = fresh + fact_line(f)
-		row.add_child(line)
-		if Head.corrupted.has(f):
-			# Неуверенная запись: размазанная клякса у строки.
-			var blot: TextureRect = TextureRect.new()
-			blot.texture = blot_texture("smear", i)
-			blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			blot.custom_minimum_size = Vector2(46, 22)
-			blot.modulate = INK_ON_DARK
-			row.add_child(blot)
-		journal_facts.add_child(row)
+		var category: String = ArcData.fact_category(Head.facts[i])
+		if not groups.has(category):
+			groups[category] = []
+		groups[category].append(i)
+	for category: String in groups:
+		var title: Label = Label.new()
+		title.text = _category(category)
+		title.add_theme_color_override("font_color", Color("eac782"))
+		journal_facts.add_child(title)
+		for fresh: bool in [true, false]:
+			for i: int in groups[category]:
+				if (i >= Head.facts_at_life_start) == fresh:
+					_add_fact_row(i, fresh)
+
+
+func _add_fact_row(i: int, is_new: bool) -> void:
+	var f: String = Head.facts[i]
+	var row: HBoxContainer = HBoxContainer.new()
+	var line: RichTextLabel = RichTextLabel.new()
+	line.bbcode_enabled = true
+	line.fit_content = true
+	line.scroll_active = false
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fresh: String = "[color=#eac782][b]Новое · [/b][/color]" if is_new else ""
+	line.text = fresh + fact_line(f)
+	row.add_child(line)
+	if Head.corrupted.has(f):
+		# Неуверенная запись: размазанная клякса у строки.
+		var blot: TextureRect = TextureRect.new()
+		blot.texture = blot_texture("smear", i)
+		blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		blot.custom_minimum_size = Vector2(46, 22)
+		blot.modulate = INK_ON_DARK
+		row.add_child(blot)
+	journal_facts.add_child(row)
 
 
 ## Что закрывает клякса в испорченной записи: blur из данных, иначе первое имя (слово с большой
@@ -1073,7 +1092,7 @@ static func fact_line(f: String) -> String:
 		var part: String = blot_part(ArcData.fact_text(f), ArcData.fact_blur(f)).replace("[", "[lb]")
 		if part != "":
 			body = body.replace(part, "[bgcolor=#1b1510][color=#1b1510]%s[/color][/bgcolor]" % part)
-	var text: String = "[%s] %s" % [_category(ArcData.fact_category(f)), body]
+	var text: String = body
 	match str(Head.guess_marks.get(f, "")):
 		"confirmed":
 			text = "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text
@@ -1085,7 +1104,7 @@ static func fact_line(f: String) -> String:
 
 
 static func _category(c: String) -> String:
-	return str({"fact": "факт", "secret": "тайна", "routine": "распорядок", "word": "слово", "guess": "догадка"}.get(c, c))
+	return str({"fact": "Факты", "secret": "Тайны", "routine": "Распорядок", "word": "Слова", "guess": "Догадки"}.get(c, c))
 
 
 func _errand_status() -> String:
@@ -1539,7 +1558,7 @@ func _next_moment() -> void:
 		overlay.visible = false
 		return
 	var m: Dictionary = _moments[_moment_i]
-	overlay_text.text = "%s\n\n%s" % [Clock.format_step(int(m["at"])), m["text"]]
+	overlay_text.text = "%s\n\n%s" % [DayTasks.moment_words(int(m["at"])), m["text"]]
 	_moment_left = 4.0
 
 
