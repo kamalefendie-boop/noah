@@ -294,6 +294,13 @@
         "tests/test_journal_layout.gd",
         "tests/test_journal_layout.gd.uid"
       ]
+    },
+    "NO-061": {
+      "title": "Параллельный прогон GitHub Actions",
+      "issue": 61,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
