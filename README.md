@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-074 · Слияние и проверка main — NO-074
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -39,7 +39,7 @@
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | Готово | — | [PR #90](https://github.com/kamalefendie-boop/noah/pull/90) · PR 90, main 07c56a4, GUT 872/872. Windows x64, 10 путей и D3D12 проверены. |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Готово | — | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров. |
 | [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |
-| [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | На ревью | codex-6c4e68921ff008d2 | [PR #133](https://github.com/kamalefendie-boop/noah/pull/133) · 3fb1d4d GUT 925/925. CI PR 133. · tests/test_log_folder.gd, tests/test_log_folder.gd.uid |
+| [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Готово | — | [PR #133](https://github.com/kamalefendie-boop/noah/pull/133) · PR 133, main 0f42f85, GUT 925/925. Снимки, пути и запуск OK. |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно | — |  |
 | [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | Готово | — | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · PR #91 слит в 1a17e1d. Main зелёный, GUT 873/873, запуск, снимки и пути прошли. Issue закрыта. |
