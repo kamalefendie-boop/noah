@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-025, NO-042, NO-053 · Слияние и проверка main — NO-042
+Места PR Codex 2/3 · NO-025, NO-053 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -26,7 +26,7 @@
 | [NO-039](https://github.com/kamalefendie-boop/noah/issues/39) | Скрытность: граница поля зрения, центр и край без опоры на цвет | Готово | — | [PR #55](https://github.com/kamalefendie-boop/noah/pull/55) · PR 55, dbce6c6. GUT 779/779, снимки, пути и запуск ОК. PR и main зелёные, кадры сверены. |
 | [NO-035](https://github.com/kamalefendie-boop/noah/issues/35) | Единый выбор видимой фигуры при наведении и щелчке | Готово | — | [PR #62](https://github.com/kamalefendie-boop/noah/pull/62) · PR #62 слит в 90f2b1e, Issue закрыт. GUT 825/825, снимки, пути, запуск, CI PR и main зелёные. |
 | [NO-037](https://github.com/kamalefendie-boop/noah/issues/37) | Видимость Ноя и его клетки в толпе | В работе | codex-6c4e68921ff008d2 | codex/37-noah-locator 3eb278b, GUT 6/6, запуск ОК. Кадры loc-final-* у #51. После #38 добавить NoahLocator в WorldView, модели, GUT и PR. · scenes/noah_locator.gd, scenes/noah_locator.gd.uid, tests/test_noah_locator.gd, tests/test_noah_locator.gd.uid |
-| [NO-042](https://github.com/kamalefendie-boop/noah/issues/42) | Выбор навыка: связать цифры, гравюры и кнопки | На ревью | codex-5a7157f718dc22d8 | [PR #67](https://github.com/kamalefendie-boop/noah/pull/67) · d27ab74 на f43b7b2, GUT 850/850, снимки, пути, запуск и CI зелёные. Готово по очереди. · scenes/skill_cards.gd, scenes/skill_cards.gd.uid, tests/test_skill_cards.gd, tests/test_skill_cards.gd.uid |
+| [NO-042](https://github.com/kamalefendie-boop/noah/issues/42) | Выбор навыка: связать цифры, гравюры и кнопки | Готово | — | [PR #67](https://github.com/kamalefendie-boop/noah/pull/67) · PR #67, 73bb801. GUT 850/850, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-038](https://github.com/kamalefendie-boop/noah/issues/38) | Имена только при наведении и читаемые подписи соседних фигур | Готово | — | [PR #65](https://github.com/kamalefendie-boop/noah/pull/65) · PR #65, 790483b. GUT 840/840, снимки и пути без изменений, запуск ОК. PR и main зелёные. |
 | [NO-048](https://github.com/kamalefendie-boop/noah/issues/48) | Параллельные PR и очередь слияний | Готово | — | [PR #52](https://github.com/kamalefendie-boop/noah/pull/52) · PR 52, 22f4a4d. GUT 760/760, очередь 14/14, PR и main зелёные. Версия 2 активна. До трёх PR через reserve, слияния по одному через merge. |
 | [NO-036](https://github.com/kamalefendie-boop/noah/issues/36) | Развести очередь, сводку и подсказки боя на экране | Готово | — | [PR #56](https://github.com/kamalefendie-boop/noah/pull/56) · PR #56 слит в a92291a, Issue закрыт. GUT 785/785, снимки, пути, запуск, CI PR и main зелёные. |
