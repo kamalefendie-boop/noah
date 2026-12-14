@@ -411,19 +411,10 @@
       "issue": 84,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_field_layout.gd",
-        "tests/test_field_layout.gd.uid",
-        "scenes/field_layout.gd",
-        "scenes/field_layout.gd.uid"
-      ],
-      "note": "d559797 на 167cd00, полный GUT 890/890, запуск ОК. Проверки в PR #104.",
-      "updated": "2026-12-14T09:14:42+00:00",
-      "slot": true,
-      "pr": 104,
-      "merging": true
+      "state": "done",
+      "note": "PR #104 слит в 4e64383. Полный GUT 890/890, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T09:20:52+00:00",
+      "pr": 104
     },
     "NO-085": {
       "title": "Бой — компактная сводка хода и единое оформление панели Ноя",
