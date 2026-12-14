@@ -53,6 +53,11 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 	var errand: Label = _scene.get("_errand_label")
 	var start: int = WorldState.step
 	await get_tree().process_frame
+	# До открытия журнала первый кадр может повернуть Ноя к курсору.
+	for cmd: String in World.queue:
+		assert_true(cmd.begins_with("look:"), cmd)
+	World.apply_queued()
+	assert_true(World.queue.is_empty())
 	assert_true(face.is_visible_in_tree())
 	assert_true(_hud.inventory.is_visible_in_tree())
 	for close: Key in [KEY_J, KEY_ESCAPE]:
@@ -67,10 +72,12 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 			assert_false(errand.is_visible_in_tree())
 			assert_false(_hud.inventory.is_visible_in_tree())
 			assert_false(_hud.buttons_box.is_visible_in_tree())
+			var before: String = WorldState.fingerprint()
 			_click(face.get_global_rect().get_center())
 			_click(Vector2(8, 8))
 			assert_eq((_hud._journal_tabs.get_pressed_button() as Button).text, page)
 			assert_true(World.queue.is_empty())
+			assert_eq(WorldState.fingerprint(), before)
 			assert_eq(WorldState.step, start)
 		_key(close)
 		assert_false(_hud.journal.visible)
