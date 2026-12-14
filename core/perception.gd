@@ -859,7 +859,11 @@ func overhear(lines: Array) -> void:
 		if d > HEAR_FRAGMENT + bonus:
 			continue
 		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
-		# Автопоручение и ожидание встают только на новой реплике (раздел 10; уже слышанное — нет).
-		if Knowledge.last_heard_new:
-			Errands.stop_auto("heard")
+		# Повтор должен встать на том же шаге, даже если в голове фраза уже сложилась.
+		if not SnapshotBuilder.building and not Development.simulating:
+			var id: String = str(line["id"])
+			var full: bool = d <= HEAR_FULL + bonus or not str(line["text"]).contains("|")
+			if not WorldState.heard_lines.has(id) or (full and not WorldState.heard_lines[id]):
+				WorldState.heard_lines[id] = full
+				Errands.stop_auto("heard")
 		overheard.emit(who, heard)

@@ -104,6 +104,8 @@ var lies: Array = []
 var flags: Dictionary = {}
 ## Что Ной узнал в этой петле (включая алиби из снимка точки возврата).
 var learned: Array[String] = []
+## Код услышанной в этой жизни реплики -> слышал целиком (false — пока только обрывок).
+var heard_lines: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -199,6 +201,8 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
+	if not heard_lines.is_empty():
+		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
 		out["poison_half_step"] = poison_half_step
 	if not quiet_combat.is_empty():
@@ -316,6 +320,11 @@ func restore(s: Dictionary) -> void:
 	learned.clear()
 	for f: Variant in s.get("learned", []):
 		learned.append(str(f))
+	heard_lines = {}
+	if s.get("heard_lines") is Dictionary:
+		for id: Variant in s["heard_lines"]:
+			if id is String and s["heard_lines"][id] is bool:
+				heard_lines[id] = s["heard_lines"][id]
 	witchcraft = int(s.get("witchcraft", 0))
 	npcs = {}
 	var src_npcs: Dictionary = s.get("npcs", {})

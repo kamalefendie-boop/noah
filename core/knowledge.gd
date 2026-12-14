@@ -302,14 +302,20 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 		heard = "…%s…" % parts[idx].strip_edges()
 	Head.fragments[id] = got
 	Head.dirty = true
-	# Новое — часть, которой Ной ещё не слышал (останавливает автопоручение и ожидание).
+	# Новизна для памяти Ноя за все жизни.
 	last_heard_new = got.size() > before
 	# Фраза сложилась целиком впервые — новое и для цены застоя.
 	if got.size() >= parts.size() and before < parts.size():
 		Head.note_new()
 		SessionLog.phrase(id)
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
-		learn(str(line["fact"]))
+		var fact: String = str(line["fact"])
+		if distance <= full_radius or parts.size() == 1:
+			learn(fact)
+		else:
+			# Из обрывков разных жизней факт сложился только в голове, как догадка.
+			_count_life(fact)
+			_to_head(fact)
 	return heard
 
 

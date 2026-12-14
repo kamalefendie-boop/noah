@@ -65,6 +65,34 @@ func test_first_point_starts_recording_without_replacing_world() -> void:
 	assert_eq(Recorder.fingerprints.size(), 1)
 
 
+func test_continued_prologue_is_not_offered_for_replay_even_after_load() -> void:
+	LoopManager.new_game(SEED)
+	World.submit("sneak:on")
+	TestKit.steps(Prologue.first_step - WorldState.step)
+	World.submit("sneak:off")
+	World.step()
+	World.submit("sneak:on")
+	World.step()
+	assert_eq(Recorder.commands.size(), 2)
+	assert_true(LoopManager.save())
+	Recorder.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	TestKit.die()
+	assert_eq(Head.last_death()["rec"], -1)
+	assert_true(Replay.lives_here().is_empty())
+	assert_false(Replay.start(0))
+
+	# Следующая жизнь начинается из снимка и уже доступна для повтора.
+	TestKit.steps(maxi(0, WorldState.noah_frozen_until - WorldState.step))
+	World.submit("sneak:on")
+	World.step()
+	World.submit("sneak:off")
+	World.step()
+	TestKit.die()
+	assert_eq(Replay.lives_here(), [0] as Array[int])
+	assert_true(Replay.start(0))
+
+
 func test_death_on_last_tutorial_step_returns_without_recording() -> void:
 	LoopManager.new_game(SEED)
 	TestKit.steps(Prologue.first_step - WorldState.step - 1)

@@ -38,7 +38,7 @@ func test_a_phrase_folded_from_fragments_is_new() -> void:
 	var line: Dictionary = {"id": "test_line", "who": "yon", "text": "раз|два", "fact": ""}
 	var n: int = Head.news
 	Knowledge.hear_line(line, 10, 2)
-	assert_true(Knowledge.last_heard_new, "первый обрывок — новое для автопоручения")
+	assert_true(Knowledge.last_heard_new, "первый обрывок — новое в памяти")
 	assert_eq(Head.news, n, "обрывок — ещё не фраза")
 	Knowledge.hear_line(line, 10, 2)
 	assert_false(Knowledge.last_heard_new, "тот же обрывок — не новое")
@@ -52,6 +52,44 @@ func test_a_phrase_folded_from_fragments_is_new() -> void:
 	Knowledge.hear_line(line, 1, 2)
 	assert_false(Knowledge.last_heard_new, "целиком уже слышал")
 	assert_eq(Head.news, n + 1)
+
+
+func test_fragment_from_another_life_completes_only_the_memory() -> void:
+	var fact: String = str(ArcData.facts()[1]["id"])
+	var line: Dictionary = {"id": "test_parts", "text": "один|два", "fact": fact}
+	var start: Dictionary = WorldState.snapshot()
+	Knowledge.hear_line(line, 5, 2)
+	var fp: String = WorldState.fingerprint()
+	TestKit.die()
+	WorldState.restore(start)
+	Knowledge.hear_line(line, 5, 2)
+	assert_true(Head.facts.has(fact))
+	assert_eq(WorldState.fingerprint(), fp, "тот же обрывок по дальности — тот же мир")
+	Knowledge.hear_line(line, 1, 2)
+	assert_true(WorldState.learned.has(fact))
+
+
+func test_heard_fragment_survives_save_and_full_line_still_stops_once() -> void:
+	var yon: Dictionary = WorldState.npcs["yon"]
+	yon["x"] = WorldState.noah_x + Perception.HEAR_FRAGMENT
+	yon["y"] = WorldState.noah_y
+	yon["out"] = ""
+	var lines: Array = [{"id": "test_far", "who": "yon", "text": "один|два", "fact": ""}]
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_false(WorldState.auto_errand)
+	assert_true(LoopManager.save())
+	WorldState.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_true(WorldState.auto_errand)
+	WorldState.npcs["yon"]["x"] = WorldState.noah_x + 1
+	Perception.overhear(lines)
+	assert_false(WorldState.auto_errand)
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_true(WorldState.auto_errand)
 
 
 func test_auto_errand_stops_only_on_a_new_line() -> void:
@@ -155,6 +193,31 @@ func _record_life() -> Array:
 	TestKit.die("debug")
 	assert_eq(Head.current_point, "rp1", "смерть до второй точки — снова rp1")
 	return [last_step, cell]
+
+
+func test_replay_wait_stops_on_the_same_line_even_if_head_remembers_it() -> void:
+	var at: int = WorldState.step + 1
+	var empty: Array[Dictionary] = []
+	var line: Dictionary = {"id": "test_wait", "who": "noah", "text": "фраза", "fact": ""}
+	Timeline.events["test_wait"] = {"id": "test_wait", "label": "", "when": empty,
+			"if": empty, "then": empty, "lines": [line]}
+	Timeline.by_step[at] = ["test_wait"]
+	World.submit("wait")
+	World.step()
+	assert_gte(WorldState.wait_until, 0)
+	World.step()
+	assert_eq(WorldState.wait_until, -1)
+	assert_true(Head.fragments.has("test_wait"))
+	# До следующей команды повтор сверит отпечаток с уже прерванным ожиданием.
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	World.submit("sneak:on")
+	World.step()
+	TestKit.die()
+	assert_true(Replay.start(0))
+	TestKit.steps(2)
+	assert_eq(WorldState.wait_until, -1)
+	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
+	assert_eq(Replay.stopped_reason, "end")
 
 
 func test_replay_runs_to_the_last_decision() -> void:
