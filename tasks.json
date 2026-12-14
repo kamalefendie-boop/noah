@@ -148,7 +148,7 @@
         "NO-035"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "scenes/noah_locator.gd",
@@ -157,7 +157,7 @@
         "tests/test_noah_locator.gd.uid"
       ],
       "note": "Черновик 9730790. GUT 847/847 до переноса. Не сливать до проверки итоговых моделей.",
-      "updated": "2026-12-14T02:07:08+00:00",
+      "updated": "2026-12-14T02:15:36+00:00",
       "slot": true,
       "pr": 70
     },
