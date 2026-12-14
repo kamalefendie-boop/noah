@@ -63,9 +63,9 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "active",
-      "note": "fb580c7 на #41. Полный GUT 856/856 до переноса. Проверить после #42.",
-      "updated": "2026-12-14T02:06:41+00:00",
+      "state": "review",
+      "note": "858b574 на d67fba4. GUT 859/859 до #42 и #53, проверяется итоговый CI.",
+      "updated": "2026-12-14T02:09:24+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",
