@@ -126,9 +126,9 @@
       "issue": 40,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "note": "e770e24 на 3814017, GUT 778/778, с #23 и #36 вместе 24/24. Запуск ОК. Дождаться CI и сверить базу.",
-      "updated": "2026-12-14T00:02:13+00:00",
+      "updated": "2026-12-14T00:15:13+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/dialogue_panel.gd",
