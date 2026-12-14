@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-040, NO-039, NO-036 · Слияние и проверка main — NO-039
+Места PR Codex 2/3 · NO-040, NO-036 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -23,7 +23,7 @@
 | [NO-029](https://github.com/kamalefendie-boop/noah/issues/29) | Общий протокол выдачи задач | Готово | — | [PR #30](https://github.com/kamalefendie-boop/noah/pull/30) · PR 30 слит в main, 29ad800, проверка main прошла. Issue закрыт. |
 | [NO-034](https://github.com/kamalefendie-boop/noah/issues/34) | Пролог и обучение на тестовой арке | Готово | — | [PR #45](https://github.com/kamalefendie-boop/noah/pull/45) · PR #45, ea9c28f. GUT 749/749, CI PR и main прошли, снимки и пути проверены. |
 | [NO-040](https://github.com/kamalefendie-boop/noah/issues/40) | Диалоги: сблизить реплику с ответами и выделить риск | На ревью | codex-c8e1fe954b4ecdfb | [PR #57](https://github.com/kamalefendie-boop/noah/pull/57) · e770e24 на 3814017, GUT 778/778, с #23 и #36 вместе 24/24. Запуск ОК. Дождаться CI и сверить базу. · scenes/dialogue_panel.gd, scenes/dialogue_panel.gd.uid, tests/test_dialogue_panel.gd, tests/test_dialogue_panel.gd.uid |
-| [NO-039](https://github.com/kamalefendie-boop/noah/issues/39) | Скрытность: граница поля зрения, центр и край без опоры на цвет | На ревью | codex-6c4e68921ff008d2 | [PR #55](https://github.com/kamalefendie-boop/noah/pull/55) · f32ac16 на 3814017, GUT 766/766 до rebase. Кадры проверены. Полный повтор в CI PR. · scenes/stealth_overlay.gd, shaders/watch_field.gdshader, shaders/watch_field.gdshader.uid, tests/test_watch_field.gd, tests/test_watch_field.gd.uid |
+| [NO-039](https://github.com/kamalefendie-boop/noah/issues/39) | Скрытность: граница поля зрения, центр и край без опоры на цвет | Готово | — | [PR #55](https://github.com/kamalefendie-boop/noah/pull/55) · PR 55, dbce6c6. GUT 779/779, снимки, пути и запуск ОК. PR и main зелёные, кадры сверены. |
 | [NO-035](https://github.com/kamalefendie-boop/noah/issues/35) | Единый выбор видимой фигуры при наведении и щелчке | В работе | codex-f43df29cce146861 | 5f68c67 в origin, с #17, #34 и сценой #25 прошло 20/20. Общие файлы свободны. Ждёт очереди полного GUT и PR после пачки A. · scenes/figure_pick.gd, scenes/figure_pick.gd.uid, tests/test_figure_pick.gd, tests/test_figure_pick.gd.uid |
 | [NO-037](https://github.com/kamalefendie-boop/noah/issues/37) | Видимость Ноя и его клетки в толпе | Пауза · ждёт NO-035 | codex-5a7157f718dc22d8 | 3eb278b в origin. GUT 6/6, запуск, кадры с #17 и #39. После #35 подключить в WorldView, проверить итоговые модели, полный GUT и PR. · scenes/noah_locator.gd, scenes/noah_locator.gd.uid, tests/test_noah_locator.gd, tests/test_noah_locator.gd.uid |
 | [NO-042](https://github.com/kamalefendie-boop/noah/issues/42) | Выбор навыка: связать цифры, гравюры и кнопки | Пауза | codex-5a7157f718dc22d8 | Карточки Сола подключены к #23, GUT 48/48 и запуск ОК. HUD и camp свободны. Проверить с #41 и #51, полный GUT и PR. · scenes/skill_cards.gd, scenes/skill_cards.gd.uid, tests/test_skill_cards.gd, tests/test_skill_cards.gd.uid |
