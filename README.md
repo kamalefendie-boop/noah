@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-042, NO-053, NO-041 · Слияние и проверка main — NO-041
+Места PR Codex 2/3 · NO-042, NO-053 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,5 +33,5 @@
 | [NO-050](https://github.com/kamalefendie-boop/noah/issues/50) | Восстановление из резервной копии | Готово | — | [PR #58](https://github.com/kamalefendie-boop/noah/pull/58) · PR #58, 54c3687. GUT 796/796, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-051](https://github.com/kamalefendie-boop/noah/issues/51) | Стоимость скрытой подсказки повтора | Готово | — | [PR #63](https://github.com/kamalefendie-boop/noah/pull/63) · PR #63, 906edb3. GUT 829/829, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | На ревью | codex-5a7157f718dc22d8 | [PR #68](https://github.com/kamalefendie-boop/noah/pull/68) · 3790e6b на f43b7b2, до переноса GUT 799/799 и запуск ОК. PR #68 ждёт повторный CI. · core/world_state.gd, scenes/quiet_thoughts.gd, tests/test_thoughts.gd |
-| [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | На ревью | codex-5a7157f718dc22d8 | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · db1508a на a6489c5, GUT 843/843, снимки, пути, запуск и CI зелёные. Готово по очереди. · tests/test_journal_layout.gd, tests/test_journal_layout.gd.uid |
+| [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | Готово | — | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · PR #66, f43b7b2. GUT 843/843, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
