@@ -237,6 +237,7 @@ func step() -> void:
 		return  # арка закончена, мир стоит
 	var s: int = WorldState.step
 	Replay.feed(s)  # «Повторить путь»: записанные команды этого шага — как ввод игрока
+	var replaying_path: bool = Replay.skipping_path()
 	var pending: Array[String] = queue.duplicate()
 	queue.clear()
 	for cmd: String in pending:
@@ -244,6 +245,12 @@ func step() -> void:
 			continue  # Ной застыл после возврата: команда не принимается и не пишется
 		Recorder.record(s, cmd)
 		_apply(cmd, s)
+		# Запись может содержать несколько команд на один шаг. После остановки
+		# оставшиеся команды этой жизни нельзя ни выполнять, ни записывать.
+		if replaying_path and (not Replay.active or LoopManager.has_pending_death()):
+			break
+	if replaying_path:
+		Replay.finish_input(s)
 	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».
 	if (SnapshotBuilder.building or Development.simulating) and Combat.waits_for_noah():
 		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"

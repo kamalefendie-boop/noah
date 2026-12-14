@@ -111,6 +111,11 @@ func _ready() -> void:
 	_setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_replay_menu = ReplayMenu.new()
+	add_child(_replay_menu)
+	_replay_menu.closed.connect(func() -> void: Clock.paused = _hud.wants_pause())
+	_replay_menu.chosen.connect(func(rec: int, target: Replay.Target) -> void:
+		_start_replay(rec, false, target))
 	_sleep = SleepShow.new()
 	add_child(_sleep)
 	World.noah_woke.connect(_on_woke)
@@ -289,7 +294,11 @@ class VisEye extends Control:
 		draw_circle(c, h * 0.75, fill)
 ## Повтор шёл в прошлом кадре (кончился — строка, почему).
 var _replay_was: bool = false
+var _replay_menu: ReplayMenu
 const REPLAY_STOPPED: Dictionary = {
+	"night": "Повтор: дошёл до ночи",
+	"morning": "Повтор: дошёл до утра",
+	"fight": "Повтор: дошёл до боя",
 	"end": "Повтор дошёл до последнего решения — дальше сам",
 	"diverged": "Мир пошёл иначе, чем в той жизни — дальше сам",
 	"unavailable": "Того, что было в той жизни, сейчас не сделать — дальше сам",
@@ -313,6 +322,12 @@ func _process(delta: float) -> void:
 				LoopManager.save()
 			_rebuild_view()
 			_on_ticked()
+		return
+	if _replay_menu.visible:
+		Clock.paused = true
+		return
+	if Replay.skipping_path():
+		_skip_path()
 		return
 	_hud.playing = _playing()
 	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
@@ -422,8 +437,37 @@ func _skip_sleep(delta: float) -> bool:
 	return true
 
 
-## Сколько миллисекунд кадра отдавать перемотке повтора к бою.
+## Сколько миллисекунд кадра отдавать перемотке повтора.
 const REWIND_MS: int = 40
+
+
+## Обычный R: мир шагает порциями без промежуточных кадров и автосохранений.
+func _skip_path() -> void:
+	Clock.paused = true
+	var life: int = Head.total_lives
+	var start: int = Time.get_ticks_msec()
+	while Replay.skipping_path() and Time.get_ticks_msec() - start < REWIND_MS:
+		Replay.skip_step()
+	if not Replay.active:
+		# При смерти у восстановления свой показ, сохранение и мысль.
+		_finish_path(Head.total_lives != life or Development.breakdown_running())
+
+
+func _finish_path(restored: bool = false) -> void:
+	_replay_was = false
+	SessionLog.replay("stop", {"reason": Replay.stopped_reason})
+	if restored:
+		return
+	_replay_hint.visible = false
+	_rebuild_view()
+	_on_ticked()
+	if LoopManager.booted and WorldState.arc_outcome == "":
+		LoopManager.save()
+	_toast.clear()
+	Thoughts.step_taken()
+	_think("return", str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
+	_update_thoughts(0.0)
+	Clock.paused = _hud.wants_pause() or _show.blocking()
 
 
 ## «Повтор боя по ходам»: до начала боя мир шагает без отрисовки (World не шлёт ticked и не пишет
@@ -960,7 +1004,7 @@ func _flash_face() -> void:
 
 
 func _quiet() -> bool:
-	return Development.simulating or SnapshotBuilder.building
+	return Development.simulating or SnapshotBuilder.building or Replay.skipping_path()
 
 
 func _think(kind: String, text: String) -> void:
@@ -1104,13 +1148,33 @@ func _hud_text() -> String:
 
 ## При переназначении забираем клавишу раньше кнопок интерфейса (пробел, Tab).
 func _input(event: InputEvent) -> void:
+	if _replay_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _hud != null and _hud.pause_page.is_visible_in_tree() and _hud.pause_page.listening \
 			and event is InputEventKey and event.pressed and not event.echo:
 		_hud.pause_page.rebind(event.keycode)
 		get_viewport().set_input_as_handled()
 
 
+## Перехват до кнопок HUD: клик останавливает перемотку и не уходит в мир.
+func _replay_input(event: InputEvent) -> bool:
+	if _replay_menu != null and _replay_menu.visible:
+		if event is InputEventKey:
+			_replay_menu.key(event)
+			return true
+		return false
+	if not Replay.skipping_path():
+		return false
+	_maybe_stop_replay(event)
+	if not Replay.active:
+		_finish_path()
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _replay_input(event) or (_replay_menu != null and _replay_menu.visible):
+		return
 	if Development.breakdown_running() or (_show != null and _show.blocking()):
 		return  # срыв считается, идёт показ смерти или флешбек — ввода нет
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
@@ -1206,6 +1270,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					var lives: Array[int] = Replay.lives_here()
 					if lives.is_empty():
 						SessionLog.replay_denied("no_recording")
+					elif not key.shift_pressed and Replay.can_start():
+						Clock.paused = true
+						_replay_menu.open(lives[0])
 					else:
 						_start_replay(lives[0], key.shift_pressed and Replay.has_fight(lives[0]))
 			KEY_F:
@@ -1267,10 +1334,15 @@ func _maybe_stop_replay(event: InputEvent) -> void:
 			Replay.stop("player")
 
 
-func _start_replay(rec: int, to_fight: bool = false) -> void:
-	if Replay.start(rec, to_fight):
+func _start_replay(rec: int, to_fight: bool = false, target: Replay.Target = Replay.Target.LAST) -> void:
+	if Replay.start(rec, to_fight, target):
 		SessionLog.replay("start", {"to_fight": to_fight})
-		_show_toast("Перемотка к бою…" if to_fight else "Повтор прошлой жизни… (клик или клавиша — дальше сам)")
+		if to_fight:
+			_show_toast("Перемотка к бою…")
+		else:
+			Clock.paused = true
+			_replay_hint.text = "Повтор пути… Клик или клавиша — дальше сам"
+			_replay_hint.visible = true
 	else:
 		SessionLog.replay_denied("unavailable")
 		_show_toast("Повторить путь можно вскоре после возврата, пока Ной только смотрел")

@@ -9,8 +9,14 @@ class_name Replay
 ## Мир о повторе не знает: это тот же ввод, только поданный за игрока.
 
 static var active: bool = false
-## Почему повтор кончился: end, diverged, unavailable, player (для строки на экране).
+## Почему повтор кончился: night, morning, fight, end, diverged, unavailable, player.
 static var stopped_reason: String = ""
+## Обычный R останавливается у выбранной границы. Shift+R после перемотки продолжает бой.
+enum Target { NIGHT, MORNING, FIGHT, LAST }
+static var _skip_path: bool = false
+static var _stepping: bool = false
+static var _target: Target = Target.LAST
+static var _boundary: int = -1
 static var _cmds: Array = []
 static var _fps: Dictionary = {}
 static var _i: int = 0
@@ -81,7 +87,7 @@ static func has_fight(rec: int) -> bool:
 
 ## Начать повтор записи номер rec с текущей точки. Мир — снова снимок точки. to_fight — сразу к бою:
 ## до его начала мир перематывается без отрисовки, бой — на x5, любой клик или клавиша — дальше сам.
-static func start(rec: int, to_fight: bool = false) -> bool:
+static func start(rec: int, to_fight: bool = false, target: Target = Target.LAST) -> bool:
 	var recs: Array = Head.records_for(Head.current_point)
 	if not can_start() or rec < 0 or rec >= recs.size():
 		return false
@@ -89,9 +95,18 @@ static func start(rec: int, to_fight: bool = false) -> bool:
 	_stop_at = _last_decision(r)
 	if _stop_at <= 0:
 		return false
-	fight_at = fight_step(r) if to_fight else -1
-	if to_fight and fight_at < 0:
+	var fight: int = fight_step(r) if to_fight or target == Target.FIGHT else -1
+	if (to_fight or target == Target.FIGHT) and fight < 0:
 		return false
+	fight_at = fight if to_fight else -1
+	_skip_path = not to_fight
+	_target = target
+	_boundary = fight
+	if _skip_path and target in [Target.NIGHT, Target.MORNING]:
+		var part: String = "night" if target == Target.NIGHT else "morning"
+		_boundary = Clock.next_day_part_step(_point_step())
+		while Clock.day_part(_boundary) != part:
+			_boundary = Clock.next_day_part_step(_boundary)
 	_cmds = r["commands"]
 	_fps = {}
 	for f: Variant in r["fingerprints"]:
@@ -104,6 +119,49 @@ static func start(rec: int, to_fight: bool = false) -> bool:
 	return true
 
 
+## Один шаг обычной перемотки. Граница — состояние ДО ввода следующего шага.
+## Нельзя бесконечно ждать команду на остановившихся часах разговора или боя.
+static func skip_step() -> void:
+	if not skipping_path():
+		return
+	if WorldState.arc_outcome != "":
+		stop("end")
+		return
+	if _target == Target.FIGHT and WorldState.step >= _boundary:
+		if not WorldState.combat.is_empty():
+			stop("fight")
+			return
+		# Мирная команда могла открыть бой на том же шаге, что и первый приказ.
+		if _i >= _stop_at or _fight_order(_cmds[_i]):
+			stop("diverged")
+			return
+	var previous_step: int = WorldState.step
+	var previous_command: int = _i
+	_stepping = true
+	World.step()
+	_stepping = false
+	if not active:
+		return
+	if _target == Target.FIGHT and WorldState.step >= _boundary and not WorldState.combat.is_empty():
+		stop("fight")
+	elif _target == Target.FIGHT and previous_step >= _boundary:
+		stop("diverged")
+	elif _at_last_decision(previous_step):
+		stop("end")
+	elif _target in [Target.NIGHT, Target.MORNING] and WorldState.step >= _boundary:
+		stop("night" if _target == Target.NIGHT else "morning")
+	elif previous_step == WorldState.step and previous_command == _i:
+		stop("diverged")
+
+
+static func _fight_order(entry: Array) -> bool:
+	return Combat.handles(str(entry[2]).get_slice(":", 0))
+
+
+static func _at_last_decision(s: int) -> bool:
+	return _i >= _stop_at and s >= int((_cmds[_stop_at] as Array)[0])
+
+
 ## Шаг мира: подать записанные команды этого шага. Последнее решение не подаётся: на его шаге
 ## повтор кончается, и решает игрок.
 static func feed(s: int) -> void:
@@ -114,9 +172,18 @@ static func feed(s: int) -> void:
 		if int(e[0]) < s:
 			stop("diverged")  # шаг прошёл, а команда не подана: мир шёл иначе
 			return
+		if _stepping and _target == Target.FIGHT and s == _boundary and _fight_order(e):
+			break
 		World.submit(str(e[2]))
 		_i += 1
-	if _i >= _stop_at and s >= int((_cmds[_stop_at] as Array)[0]):
+	if not _skip_path and _at_last_decision(s):
+		stop("end")
+
+
+## При прямом шаге мира проверяем конец записи после применения команд.
+## При перемотке skip_step дополнительно ждёт проверки отпечатка и границы.
+static func finish_input(s: int) -> void:
+	if not _stepping and active and _at_last_decision(s):
 		stop("end")
 
 
@@ -139,13 +206,21 @@ static func stop(reason: String) -> void:
 	stopped_reason = reason
 
 
-## Идёт перемотка к бою: повтор с fight_at, а бой ещё не начался.
+static func skipping_path() -> bool:
+	return active and _skip_path
+
+
+## Обычный повтор целиком без отрисовки, Shift+R — только до боя.
 static func rewinding() -> bool:
-	return active and fight_at >= 0 and WorldState.combat.is_empty()
+	return _stepping or skipping_path() or (active and fight_at >= 0 and WorldState.combat.is_empty())
 
 
 static func reset() -> void:
 	active = false
+	_skip_path = false
+	_stepping = false
+	_boundary = -1
+	_target = Target.LAST
 	stopped_reason = ""
 	_cmds = []
 	_fps = {}
