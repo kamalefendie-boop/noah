@@ -316,17 +316,10 @@
       "issue": 77,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-119fc85e69523df2",
-      "areas": [
-        "core/loop_manager.gd",
-        "tests/test_save.gd"
-      ],
-      "note": "e338ff7 на свежем main, полный GUT 873/873, снимки, пути и запуск прошли.",
-      "updated": "2026-12-14T03:26:05+00:00",
-      "slot": true,
-      "pr": 91,
-      "merging": true
+      "state": "done",
+      "note": "PR #91 слит в 1a17e1d. Main зелёный, GUT 873/873, запуск, снимки и пути прошли. Issue закрыта.",
+      "updated": "2026-12-14T08:33:52+00:00",
+      "pr": 91
     },
     "NO-078": {
       "title": "Остановить Shift+R при зависании перемотки в диалоге",

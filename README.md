@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-033, NO-077 · Слияние и проверка main — NO-077
+Места PR Codex 2/3 · NO-037, NO-033 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -42,7 +42,7 @@
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно | — |  |
-| [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | На ревью | codex-119fc85e69523df2 | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · e338ff7 на свежем main, полный GUT 873/873, снимки, пути и запуск прошли. · core/loop_manager.gd, tests/test_save.gd |
+| [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | Готово | — | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · PR #91 слит в 1a17e1d. Main зелёный, GUT 873/873, запуск, снимки и пути прошли. Issue закрыта. |
 | [NO-078](https://github.com/kamalefendie-boop/noah/issues/78) | Остановить Shift+R при зависании перемотки в диалоге | В работе | codex-119fc85e69523df2 | core/replay.gd, tests/test_replay_skip.gd |
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | В работе | codex-119fc85e69523df2 | tests/test_scene.gd |
 | [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | В работе | codex-5a7157f718dc22d8 | tests/test_loose_items.gd, tests/test_loose_items.gd.uid |
