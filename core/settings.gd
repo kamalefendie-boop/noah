@@ -18,6 +18,8 @@ static var wasd: bool = false
 static var calm_flashback: bool = false
 ## Включается вручную для отыгрыша на друзьях. Второй предел не завершает прохождение.
 static var test_build: bool = false
+## Плавный сдвиг камеры по взгляду. Shift + Home переключает его.
+static var camera_lead: bool = true
 static var _loaded: bool = false
 static var _path: String = PATH
 ## Подписи клавиш гаснут по отдельности после трёх использований, в том числе в разных жизнях.
@@ -44,6 +46,7 @@ static func load_from(path: String) -> void:
 	wasd = bool(data.get("wasd", false))
 	calm_flashback = bool(data.get("calm_flashback", false))
 	test_build = data.get("test_build") is bool and data["test_build"]
+	camera_lead = bool(data.get("camera_lead", true))
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 
 
@@ -53,7 +56,8 @@ static func save(path: String = "") -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
-			"wasd": wasd, "calm_flashback": calm_flashback, "test_build": test_build, "uses": _uses}, "\t"))
+			"wasd": wasd, "calm_flashback": calm_flashback,
+			"camera_lead": camera_lead, "test_build": test_build, "uses": _uses}, "\t"))
 	f.close()
 
 

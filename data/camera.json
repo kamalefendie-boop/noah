@@ -1,0 +1,7 @@
+{
+	"follow_seconds": 0.055,
+	"dead_zone_degrees": 40.0,
+	"hold_seconds": 0.12,
+	"travel_seconds": 0.38,
+	"lead_meters": 2.25
+}
