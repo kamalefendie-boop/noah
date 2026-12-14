@@ -878,6 +878,7 @@ func _rebuild_view() -> void:
 	if _view != null:
 		_view.queue_free()
 	_view = WorldView.new()
+	_view._figure_labels.speech = _subtitle
 	add_child(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.
 	if first_view:
@@ -1472,13 +1473,13 @@ func _update_talk_to() -> void:
 ## Взгляд следует за курсором: команда look — только когда направление сменилось. В бою — только
 ## в ход Ноя и только головой (не дальше Combat.HEAD_TURN от тела); всем телом — клавиша F.
 func _update_look() -> void:
-	if _view == null or get_viewport().gui_get_hovered_control() != null:
+	if _view == null or _hud.is_modal() or get_viewport().gui_get_hovered_control() != null:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
 	if _camera_panned or _prologue.showing():
 		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя
-	if _hud.is_modal() or Replay.active or WorldState.noah_frozen():
+	if Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
 	var fighting: bool = not WorldState.combat.is_empty()
 	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):

@@ -51,7 +51,7 @@ const STATE_WORDS: Dictionary = {
 	"full": "доверху", "empty": "пусто", "drugged": "с примесью", "ok": "в порядке",
 	"sawn": "виден подпил", "lit": "горит", "out": "потушен",
 }
-## Alt: имена и мягкая подсветка мирных целей. В бою подсветкой поля ведает Combat.
+## Alt: мягкая подсветка мирных целей без имён. В бою подсветкой поля ведает Combat.
 var inspect_all: bool = false
 var _zones: Node3D
 var _glow: Array[StandardMaterial3D] = []
@@ -64,6 +64,8 @@ var _pointed: MeshInstance3D
 var _pointer_hit: FigurePick
 var _observer_cell: Vector2i
 var _observer_dir: int
+const FigureLabels = preload("res://scenes/figure_labels.gd")
+var _figure_labels: FigureLabels = FigureLabels.new()
 const COLOR_ENEMY: Color = Color(0.55, 0.22, 0.2)
 const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
@@ -127,6 +129,8 @@ func _process(delta: float) -> void:
 	_animate_noah(delta)
 	_pointed = _body_under_cursor()
 	_update_people()
+	_update_unit_labels()
+	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
 	_update_highlights()
 	_stealth.update_sight(_watchers())
@@ -188,6 +192,13 @@ func _make_intent_label(parent: Node3D, y: float) -> Label3D:
 ## три и больше (правило трёх раз, без цифр). Угроза Ною — красным.
 func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
 	var text: String = Combat.icon(uid, hovered)
+	# Значок описывает намерение, но не называет другую фигуру (в том числе незнакомую).
+	if not text.is_empty() and not Hud.debug:
+		var plan: String = str(Combat.shown_icons()[uid]["value"])
+		var target: String = plan.get_slice(":", 1) if plan.contains(":") else ""
+		if not target.is_empty() and target != Combat.NOAH:
+			var unit: Dictionary = WorldState.combat["units"].get(target, {})
+			text = text.trim_suffix(str(unit.get("name", target))).strip_edges().trim_suffix(" от").trim_suffix(" в")
 	l.text = text
 	if text == "":
 		return
@@ -409,6 +420,7 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 		var at: Vector2 = Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
 		out.append({"pos": at, "dir": (p - center).normalized(), "edge": edge,
 				"mark": mark, "fill": fill, "alert": alert, "enemy": bool(e[2])})
+	_figure_labels.attention = out
 	return out
 
 
@@ -675,6 +687,7 @@ func float_word(who: String, word: String) -> void:
 	l.modulate = Color(0.95, 0.45, 0.4) if who == Combat.NOAH else Color(0.95, 0.92, 0.85)
 	l.text = word
 	add_child(l)
+	_figure_labels.track(l)
 	l.global_position = node.global_position + Vector3(0, WORD_HEIGHT, 0)
 	var tw: Tween = create_tween()
 	tw.tween_property(l, "global_position:y", l.global_position.y + 0.6, WORD_SECONDS)
@@ -812,11 +825,32 @@ func _update_units() -> void:
 		var body: MeshInstance3D = _units[uid]["body"]
 		body.rotation = Vector3(-tilt, 0.0, 0.0)
 		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
-		var text: String = "%s · раны %d/%d" % [u["name"], int(u["wounds"]), int(u["wounds_max"])]
-		if at == hover_cell and Combat.tier_word(str(uid)) != "":
-			text += "\n" + Combat.tier_word(str(uid))
-		(_units[uid]["label"] as Label3D).text = text
-		_style_intent(_units[uid]["intent"], str(uid), at == hover_cell)
+	_update_unit_labels()
+
+
+## Наведение меняется и между ходами, когда геометрия бойцов остаётся прежней.
+func _update_unit_labels() -> void:
+	var combat: Dictionary = WorldState.combat if not WorldState.combat.is_empty() else WorldState.quiet_combat
+	var units: Dictionary = combat.get("units", {})
+	for uid: String in _units:
+		var p: Dictionary = _units[uid]
+		var label: Label3D = p["label"]
+		if not units.has(uid) or not (p["node"] as Node3D).visible:
+			label.text = ""
+			(p["intent"] as Label3D).text = ""
+			continue
+		var u: Dictionary = units[uid]
+		var hovered: bool = _pointed == p["body"]
+		var wounds: String = "%d/%d" % [int(u["wounds"]), int(u["wounds_max"])]
+		if hovered or Hud.debug:
+			var title: String = str(u["name"])
+			label.text = (title + "\n" if not title.is_empty() else "") + "раны " + wounds
+			var tier: String = Combat.tier_word(uid)
+			if tier != "":
+				label.text += "\n" + tier
+		else:
+			label.text = wounds if int(u["wounds"]) > 0 else ""
+		_style_intent(p["intent"], uid, hovered)
 
 
 func _build_dark() -> void:
@@ -1465,13 +1499,15 @@ func _build_people() -> void:
 				"intent": _make_intent_label(root, 3.2)}
 
 
-## Вид игрока: имя при наведении или по Alt. Видимость и значки от этого не меняются.
+## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.
 func _update_people() -> void:
 	_observer_cell = WorldState.noah_cell()
 	_observer_dir = WorldState.noah_dir
 	for code: Variant in _people:
 		var p: Dictionary = _people[code]
 		if not WorldState.npcs.has(code):
+			(p["node"] as Node3D).visible = false
+			(p["label"] as Label3D).text = ""
 			continue
 		var npc: Dictionary = WorldState.npcs[code]
 		var r: Dictionary = _lerp_cell(Vector2i(int(npc["x"]), int(npc["y"])), npc["path"],
@@ -1483,14 +1519,13 @@ func _update_people() -> void:
 		if dir.length_squared() > 0.0001:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
-		var hovered: bool = _hovering(str(code))
-		var show_name: bool = node.visible and (inspect_all or hovered)
+		var hovered: bool = node.visible and _pointed == p["body"]
 		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
 		if str(npc["out"]) == "dead":
 			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
 			node.position.y = 0.3
 			var title: String = str(p["name"]) if Hud.debug else str(p["caption"])
-			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or show_name else "тело"
+			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or hovered else "тело"
 			(p["intent"] as Label3D).text = ""
 			continue
 		var states: Dictionary = npc["states"]
@@ -1521,10 +1556,10 @@ func _update_people() -> void:
 			label.text = "%s\n%s" % [p["name"], line]
 		else:
 			var status: String = ", ".join(marks)
-			if show_name:
+			if hovered:
 				label.text = str(p["caption"]) if status == "" else "%s\n%s" % [p["caption"], status]
 				# Заговорить — щелчком по человеку (решено автором 13 декабря 2026): подсказка при наведении.
-				if hovered and WorldState.combat.is_empty() and not Dialogues.talks_with(str(code), false).is_empty():
+				if WorldState.combat.is_empty() and not Dialogues.talks_with(str(code), false).is_empty():
 					label.text += "\nщелчок — поговорить"
 			else:
 				label.text = status

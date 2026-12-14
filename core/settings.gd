@@ -7,6 +7,8 @@ const PATH: String = "user://settings.json"
 ## «Медленная стрелка» в мини-игре броска и хватки: вдвое медленнее, ширина полосы та же
 ## (раздел 15, «Бросок ножа»; решено 10 декабря 2026). По умолчанию выключена.
 static var slow_needle: bool = false
+## Знак ранения под фигурой при наведении. По умолчанию — засечки.
+static var wound_drops: bool = false
 ## Клавиша переключателя «точный бросок» (ревью избыточности B9: Shift — только бег). Имя клавиши,
 ## как в OS.find_keycode_from_string; по умолчанию E.
 static var precise_key: String = "E"
@@ -42,6 +44,7 @@ static func load_from(path: String) -> void:
 		if parsed is Dictionary:
 			data = parsed
 	slow_needle = bool(data.get("slow_needle", false))
+	wound_drops = data.get("wound_drops") is bool and data["wound_drops"]
 	precise_key = str(data.get("precise_key", "E"))
 	wasd = bool(data.get("wasd", false))
 	calm_flashback = bool(data.get("calm_flashback", false))
@@ -56,6 +59,7 @@ static func save(path: String = "") -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
+			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback,
 			"camera_lead": camera_lead, "test_build": test_build, "uses": _uses}, "\t"))
 	f.close()
