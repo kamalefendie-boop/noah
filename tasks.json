@@ -295,13 +295,16 @@
       "issue": 41,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "note": "ede7797 в origin, 60/60 и запуск ОК. Кадры проверены. camp, hud, pause_page свободны. После #23 сверить интеграцию и пройти полный GUT.",
-      "updated": "2026-12-13T23:35:41+00:00",
+      "updated": "2026-12-14T00:15:42+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_journal_layout.gd",
-        "tests/test_journal_layout.gd.uid"
+        "tests/test_journal_layout.gd.uid",
+        "scenes/camp.gd",
+        "scenes/hud.gd",
+        "scenes/pause_page.gd"
       ]
     }
   }
