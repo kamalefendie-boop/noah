@@ -62,3 +62,4 @@
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | По согласованию | — |  |
+| [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | По согласованию | — |  |

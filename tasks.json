@@ -504,6 +504,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-111": {
+      "title": "Бой: очередь хода после загрузки (аудит К1)",
+      "issue": 111,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
