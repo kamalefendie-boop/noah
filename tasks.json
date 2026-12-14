@@ -257,7 +257,8 @@
         "tests/test_noah_guard.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-14T02:36:00+00:00"
+      "updated": "2026-12-14T03:22:19+00:00",
+      "slot": true
     },
     "NO-072": {
       "title": "Тестовая сборка Windows x86_64",
