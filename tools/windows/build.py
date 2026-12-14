@@ -60,6 +60,9 @@ def build(target, editor):
     version = subprocess.check_output([editor, "--version"], text=True).strip()
     if not version.startswith(VERSION + "."):
         raise ValueError("Требуется Godot " + VERSION)
+    build_id = subprocess.check_output(
+        ["git", "describe", "--always", "--dirty", "--abbrev=12", "--exclude", "*"],
+        cwd=ROOT, text=True).strip()
     target.parent.mkdir(parents=True, exist_ok=True)
     log_dir = Path(tempfile.mkdtemp(prefix="noah-windows-logs-"))
     print("Журналы", log_dir, flush=True)
@@ -78,6 +81,7 @@ def build(target, editor):
         profile = "NoahSmoke-" + uuid.uuid4().hex
         override = package / "override.cfg"
         override.write_text('[application]\nconfig/use_custom_user_dir=true\n'
+                            f'config/version="{build_id}"\n'
                             f'config/custom_user_dir_name="{profile}"\n', encoding="utf-8")
         hashes = Path(temp) / "files.json"
         hashes.write_text(json.dumps(manifest), encoding="utf-8")
@@ -96,6 +100,14 @@ def build(target, editor):
         run(exe, package, log_dir / "start.log", "--quit-after", "60")
         if not save.is_file() or save.stat().st_size == 0:
             raise RuntimeError("После запуска EXE не найдено сохранение в отдельном профиле")
+        sessions = list((save.parent / "session_logs").glob("session_*.jsonl"))
+        if len(sessions) != 1:
+            raise RuntimeError("Ожидался один журнал запуска EXE в отдельном профиле")
+        with sessions[0].open(encoding="utf-8") as log:
+            first = json.loads(log.readline())
+        if first.get("kind") != "session_start" or first.get("build") != build_id:
+            raise RuntimeError("Версия в журнале запуска EXE не совпадает со сборкой")
+        print("Версия в журнале", build_id, flush=True)
         override.write_text(override.read_text(encoding="utf-8").replace(profile, "NoahWindowsTest"),
                             encoding="utf-8")
         shutil.copytree(package, target)

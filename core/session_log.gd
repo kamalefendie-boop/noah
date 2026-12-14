@@ -62,6 +62,12 @@ var _death_ms: int = -1
 
 # --- включение и выключение ----------------------------------------------------------
 
+## Экспорт Windows задаёт версию в override.cfg рядом с исполняемым файлом.
+func build_version() -> String:
+	var version: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	return version if not version.is_empty() else "из исходников"
+
+
 ## Начать сессию: новый файл событий, итог прохождения — из его файла (или новый).
 func start(log_dir: String = DIR) -> void:
 	if enabled:
@@ -94,7 +100,7 @@ func start(log_dir: String = DIR) -> void:
 	_connect()
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
 			"stage": str(Development.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
-			"playthrough": str(Head.playthrough_seed), "file": ProjectSettings.globalize_path(_session_path)})
+			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
 
