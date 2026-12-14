@@ -47,9 +47,9 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "blocked",
+      "state": "active",
       "note": "3199c04 в origin, GUT 9/9, рендер ОК. Чистая camera-17/noah. После #23 совместить настройки #26, проверить фокус, полный GUT, PR и CI.",
-      "updated": "2026-12-13T23:49:55+00:00",
+      "updated": "2026-12-14T00:02:06+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "scenes/camera_follow.gd",
@@ -57,7 +57,8 @@
         "data/camera.json",
         "tests/test_camera_follow.gd",
         "tests/test_camera_follow.gd.uid",
-        "scenes/camp.tscn"
+        "scenes/camp.tscn",
+        "core/settings.gd"
       ]
     },
     "NO-024": {
