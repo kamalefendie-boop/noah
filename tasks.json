@@ -629,6 +629,16 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-128": {
+      "title": "Драматург: темп и план цикла",
+      "issue": 128,
+      "after": [
+        "NO-122",
+        "NO-125"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
