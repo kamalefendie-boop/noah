@@ -407,7 +407,15 @@
       "issue": 83,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-6c4e68921ff008d2",
+      "areas": [
+        "scenes/exploration/bar.gd",
+        "tests/test_camp_signs.gd",
+        "tests/test_camp_signs.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-14T08:39:42+00:00"
     },
     "NO-084": {
       "title": "Развести подписи мест, статус персонажа, мысли и меню действий",
