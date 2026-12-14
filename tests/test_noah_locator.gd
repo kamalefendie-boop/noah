@@ -22,6 +22,10 @@ func before_each() -> void:
 	window.add_child(_camera)
 	_camera.make_current()
 	_view = WorldView.new()
+	_prop = MeshInstance3D.new()
+	_prop.mesh = BoxMesh.new()
+	_prop.hide()
+	_view.add_child(_prop)
 	window.add_child(_view)
 	_view.set_process(false)
 	# Пустой участок вне декораций карты, только показ.
@@ -34,13 +38,27 @@ func before_each() -> void:
 	_second.position = _front
 	_first.hide()
 	_second.hide()
-	_prop = MeshInstance3D.new()
-	_prop.mesh = BoxMesh.new()
 	_prop.position = _front + Vector3.UP * 0.5
-	_prop.hide()
-	_view.add_child(_prop)
-	_locator = NoahLocator.new()
-	_view.add_child(_locator)
+	_locator = _view.get_node("NoahLocator") as NoahLocator
+
+
+func test_world_view_installs_one_marker_without_changing_the_world() -> void:
+	var markers: int = 0
+	for child: Node in _view.get_children():
+		if child is NoahLocator:
+			markers += 1
+	assert_eq(markers, 1)
+	assert_not_null(_locator)
+	var before: String = WorldState.fingerprint()
+	var head: Dictionary = Head.to_dict()
+	_first.show()
+	_locator._process(0.2)
+	assert_eq(_locator.self_modulate.a, 1.0)
+	_first.hide()
+	_locator._process(0.5)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	assert_eq(WorldState.fingerprint(), before)
+	assert_eq(Head.to_dict(), head)
 
 
 func test_hidden_and_behind_do_not_give_a_hint() -> void:

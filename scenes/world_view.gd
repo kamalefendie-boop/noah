@@ -113,6 +113,10 @@ func _ready() -> void:
 	_animate_noah(0.0)
 	_update_people()
 	refresh()
+	# Отметка собирает препятствия после создания декораций и предметов.
+	var locator: NoahLocator = NoahLocator.new()
+	locator.name = &"NoahLocator"
+	add_child(locator)
 
 
 func _process(delta: float) -> void:
