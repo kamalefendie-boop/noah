@@ -346,13 +346,13 @@
       "issue": 79,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "tests/test_scene.gd"
       ],
       "note": "a08a79e GUT 871/871 до переноса. Ждём повторный CI.",
-      "updated": "2026-12-14T08:52:13+00:00",
+      "updated": "2026-12-14T08:55:10+00:00",
       "slot": true,
       "pr": 103
     },
