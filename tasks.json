@@ -353,6 +353,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-080": {
+      "title": "Не исполнять остаток команд шага после остановки Shift+R",
+      "issue": 80,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
