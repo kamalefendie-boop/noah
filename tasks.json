@@ -565,7 +565,7 @@
       "issue": 122,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/responses.gd",
@@ -576,9 +576,10 @@
         "tests/test_responses.gd.uid",
         "data/arc1/responses"
       ],
-      "note": "",
-      "updated": "2026-12-14T18:44:57+00:00",
-      "slot": true
+      "note": "0360b23 на 0f42f85, полный GUT 933/933, запуск ОК. Проверки в PR #134.",
+      "updated": "2026-12-14T18:45:24+00:00",
+      "slot": true,
+      "pr": 134
     },
     "NO-123": {
       "title": "Отклик: следы, отложенные последствия и особые реакции",
