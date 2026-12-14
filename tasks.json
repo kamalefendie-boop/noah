@@ -374,7 +374,17 @@
       "issue": 88,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-65d09ab1e5764718",
+      "areas": [
+        "scenes/combat_hud.gd",
+        "scenes/figure_labels.gd",
+        "scenes/turn_portraits.gd",
+        "scenes/turn_portraits.gd.uid",
+        "tests/test_combat_hud_layout.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:49:18+00:00"
     }
   }
 }
