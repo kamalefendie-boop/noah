@@ -1,0 +1,56 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ной · Раны персонажей</title>
+<style>
+*{box-sizing:border-box}body{background:#151511;color:#ede2cb;margin:0;padding:clamp(15px,3vw,54px);font:16px/1.5 system-ui}main{max-width:1440px;margin:auto}
+small{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:#d6b179}h1,h2{font:normal 46px/1.1 Georgia,serif;margin:12px 0}h2{font-size:27px;margin:0}p{color:#c8beaa;margin:6px 0 14px}
+form,nav,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}form{justify-content:space-between;margin:26px 0 18px;gap:15px}button{cursor:pointer;color:#e7dabe;background:#292722;border:1px solid #655337;border-radius:4px;font:inherit;padding:5px 12px}
+button:hover,button:focus-visible{border-color:#f6d099}button[aria-pressed=true]{color:#241c11;background:#dfbc83;border-color:#dfbc83}label{margin-right:4px;color:#c6baa4;font-size:14px}article{background:#211f1a;border:1px solid #4b4031;min-width:0}header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:8px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article p{padding:10px 18px;font-size:15px}article button{font-size:13px}svg{display:block;width:100%;height:auto;background:#3e3e3c}svg g[tabindex]{outline:none;cursor:help;touch-action:manipulation}
+.tip{opacity:0;pointer-events:none}g[tabindex]:is(:hover,:focus-visible,.on) .tip{opacity:1}
+footer{color:#b8ac96;font-size:14px;margin:14px 0}nav{margin-bottom:14px}nav[hidden],section[hidden]{display:none}#wide{max-width:1154px;margin:auto;grid-template-columns:1fr}#wide article{border-color:#736144}
+@media(max-width:900px){section{grid-template-columns:1fr}article{max-width:580px;margin:auto}h1{font-size:36px}form{align-items:flex-start;flex-direction:column}.group{gap:5px}button{padding:6px 10px}#wide article{max-width:100%}}
+</style>
+<main><small>Ной　 /　 Интерфейс в бою</small><h1>Как показать раны</h1>
+<p>Наведите указатель на фигуру или коснитесь её. Имя и точное число ран появятся под меткой.</p>
+<form id="settings"></form>
+<nav id="tabs" hidden></nav><section id="cards"></section><section id="wide" hidden></section>
+<footer>Кадры Godot 4.7.2 · 1152 × 648　 /　 У здорового персонажа метки нет. При выборе «Весь кадр» видна исходная композиция.</footer>
+</main>
+<script>
+const imgs={7:"camera7.png",10:"camera10.png",13:"camera13.png"};
+const titles=['Засечки','Ромбы','Капля'];
+const notes=['Одна засечка за каждую рану. Чем больше ран, тем больше видимых штрихов.','Светлые ромбы показывают оставшееся здоровье. Каждый тёмный ромб означает рану.','Один знак на персонажа. Число светлых надрезов на капле растёт с тяжестью ранения.'];
+let wounds=[1,2],zoom=10,wide=-1;
+const el=id=>document.getElementById(id);
+function group(label,values,current,f){
+const container=document.createElement("div");container.className="group";container.setAttribute("role","group");container.setAttribute("aria-label",label);container.innerHTML="<label>"+label+"</label>";
+values.forEach((name,i)=>{let b=document.createElement("button");b.type="button";b.textContent=name;b.setAttribute("aria-pressed",i===current);b.onclick=()=>{for(let q of container.querySelectorAll('button'))q.setAttribute('aria-pressed',b===q);f(i);render()};container.append(b)});el("settings").append(container)}
+group("Раны слева",[0,1,2,3],1,n=>wounds[0]=n);group("Раны справа",[0,1,2,3],2,n=>wounds[1]=n);group("Камера",["Близко","Обычно","Далеко"],1,n=>zoom=[7,10,13][n]);
+function mark(type,n){
+ if(!n)return '';
+ let paths='';
+ if(type===0)for(let i=0;i<n;i++)paths+='<g transform="translate('+((i-(n-1)/2)*9)+' 0)"><path d="M-6 9 L-1 -3 6 -9 2 2Z" stroke="#160f0b" stroke-linejoin="round" stroke-width="2.4" fill="#ee6846"/><path d="M-3 4L0 -2 4 -6" stroke="#ffce8d" stroke-width="1.2" fill="none"/></g>';
+ if(type===1)for(let i=0;i<4;i++)paths+='<path transform="translate('+((i-1.5)*11)+' 0)" d="M-5 0L0 -5 5 0 0 5Z" stroke="#1a130d" stroke-width="1.8" fill="'+(i<4-n?'#fae4b4':'#494540')+'"/>';
+ if(type===2){paths='<path d="M0 -10 C-1 -6 -7 -1 -7 3 A7 7 0 0 0 7 3 C7 -1 2 -6 0 -10Z" fill="'+['','#a43d2b','#dc553a','#f47348'][n]+'" stroke="#1b100d" stroke-width="2" stroke-linejoin="round"/><path d="M-4 2L-1 -3" stroke="#ffd590" stroke-width="1.4"/>';
+ if(n>=2)paths+='<path d="M-4 6L4 -2" stroke="#24150d" stroke-width="3.4"/><path d="M-4 6L4 -2" stroke="#ffe5b5" stroke-width="1.9"/>';
+ if(n===3)paths+='<path d="M0 8L5 3" stroke="#24150d" stroke-width="3.4"/><path d="M0 8L5 3" stroke="#ffe5b5" stroke-width="1.9"/>'}
+ return paths;
+}
+function actor(t,i){
+ let n=wounds[i],x=576+i*916.41/zoom,y=324+431.269/zoom,r=194.4/zoom,h=340.2/zoom;
+ let title=i?'Младший дозорный':'Старший дозорный';
+ let detail=n?'Раны  '+n+' из 4':'Без ран';
+ let tag=y+h+18;
+ return '<g tabindex="0" role="button" aria-label="'+title+', '+detail+'" onclick="pin(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pin(this)}"><rect x="'+(x-r)+'" y="'+(y-h)+'" width="'+(2*r)+'" height="'+(2*h)+'" rx="'+r+'" fill="transparent"/><g transform="translate('+x+' '+tag+')">'+mark(t,n)+'</g><g class="tip" transform="translate('+x+' '+(tag+19)+')"><path d="M-108 0H-5L0 -5 5 0H108V57H-108Z" fill="#1a1814" stroke="#c6a36a" stroke-width="1.2"/><text text-anchor="middle" y="23" fill="#f4dfb9" font-family="Georgia,serif" font-size="18">'+title+'</text><text text-anchor="middle" y="45" fill="#e2d8c4" font-family="system-ui" font-size="14">'+detail+'</text></g></g>'
+}
+function pin(g){let old=g.classList.contains('on');document.querySelectorAll('.on').forEach(a=>a.classList.remove('on'));if(!old && matchMedia('(hover: none)').matches)g.classList.add('on')}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest('g[tabindex]'))document.querySelectorAll('.on').forEach(a=>a.classList.remove('on'))});
+function scene(t,full){let view=full?'0 0 1152 648':(576+458.2/zoom-207)+' 171 414 378';
+ return '<article><header><h2>'+titles[t]+'</h2><button onclick="mode('+(full?-1:t)+')">'+(full?'Сравнить все':'Весь кадр')+'</button></header><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'"><image width="1152" height="648" href="'+imgs[zoom]+'"/>'+actor(t,0)+actor(t,1)+'</svg><p>'+notes[t]+'</p></article>'}
+function mode(t){wide=t;render()}
+function render(){
+ el('wide').hidden=wide<0;el('tabs').hidden=wide<0;el('cards').hidden=wide>=0;
+ el('wide').innerHTML=wide<0?'':scene(wide,true);
+ el('cards').innerHTML=wide<0?titles.map((a,i)=>scene(i,false)).join(''):'';
+ el('tabs').innerHTML=titles.map((a,i)=>'<button aria-pressed="'+(i===wide)+'" onclick="mode('+i+')">'+a+'</button>').join('')
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')mode(-1)});render()
+</script></html>
