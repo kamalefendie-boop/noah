@@ -633,6 +633,9 @@ const SKIP_MS: int = 30
 ## (World.skipping), сколько успеет за кадр; остановило что-то (шум, новое в подслушанном, заметили,
 ## бой) или дождался — сохранение и вид заново. Время мира то же, что и при показе.
 func _skip_wait() -> void:
+	# Ожидание двигает мир в обход часов. На паузе сохраняем и цель, и текущую перемотку.
+	if _hud.wants_pause():
+		return
 	var on: bool = WorldState.wait_until >= 0 and WorldState.combat.is_empty() and not Replay.active \
 			and WorldState.catch_offer.is_empty() and WorldState.arc_outcome == ""  # К10
 	if on:
