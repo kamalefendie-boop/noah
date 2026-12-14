@@ -167,6 +167,12 @@ static func _at_last_decision(s: int) -> bool:
 static func feed(s: int) -> void:
 	if not active:
 		return
+	# До боя часы стоят на вопросе, а ответ из будущего шага уже не наступит.
+	# Возвращаем управление игроку через обычное завершение перемотки в лагере.
+	if not _skip_path and rewinding() and (Dialogues.is_open() or Catches.offer_open()) \
+			and int(_cmds[_i][0]) > s:
+		stop("diverged")
+		return
 	while _i < _stop_at and int((_cmds[_i] as Array)[0]) <= s:
 		var e: Array = _cmds[_i]
 		if int(e[0]) < s:
