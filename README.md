@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-122 · Слияние и проверка main — NO-122
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -71,12 +71,12 @@
 | [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | Свободно · ждёт NO-117 | — |  |
 | [NO-120](https://github.com/kamalefendie-boop/noah/issues/120) | Петля: копилка роста и карты по способу смерти | Свободно · ждёт NO-116 | — |  |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | Свободно · ждёт NO-116 | — |  |
-| [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | На ревью | codex-5a7157f718dc22d8 | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · 0360b23 на 0f42f85, полный GUT 933/933, запуск ОК. Проверки в PR #134. · core/responses.gd, core/responses.gd.uid, core/world_changes.gd, core/world_changes.gd.uid, tests/test_responses.gd, tests/test_responses.gd.uid, data/arc1/responses |
-| [NO-123](https://github.com/kamalefendie-boop/noah/issues/123) | Отклик: следы, отложенные последствия и особые реакции | Свободно · ждёт NO-122 | — |  |
-| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | Свободно · ждёт NO-122 | — |  |
-| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Свободно · ждёт NO-124, NO-122 | — |  |
+| [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | Готово | — | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта. |
+| [NO-123](https://github.com/kamalefendie-boop/noah/issues/123) | Отклик: следы, отложенные последствия и особые реакции | Свободно | — |  |
+| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | Свободно | — |  |
+| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Свободно · ждёт NO-124 | — |  |
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно · ждёт NO-125 | — |  |
-| [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125, NO-122 | — |  |
-| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно · ждёт NO-122, NO-125 | — |  |
+| [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125 | — |  |
+| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно · ждёт NO-125 | — |  |
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | По согласованию | — |  |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — |  |

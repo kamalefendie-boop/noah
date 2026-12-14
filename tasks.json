@@ -565,22 +565,10 @@
       "issue": 122,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "core/responses.gd",
-        "core/responses.gd.uid",
-        "core/world_changes.gd",
-        "core/world_changes.gd.uid",
-        "tests/test_responses.gd",
-        "tests/test_responses.gd.uid",
-        "data/arc1/responses"
-      ],
-      "note": "0360b23 на 0f42f85, полный GUT 933/933, запуск ОК. Проверки в PR #134.",
-      "updated": "2026-12-14T18:51:10+00:00",
-      "slot": true,
-      "pr": 134,
-      "merging": true
+      "state": "done",
+      "note": "PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T18:55:28+00:00",
+      "pr": 134
     },
     "NO-123": {
       "title": "Отклик: следы, отложенные последствия и особые реакции",
