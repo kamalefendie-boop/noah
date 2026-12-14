@@ -390,6 +390,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-083": {
+      "title": "Лагерь — уточнить значки поручения, времени и вещей Ноя",
+      "issue": 83,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }

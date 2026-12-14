@@ -49,3 +49,4 @@
 | [NO-080](https://github.com/kamalefendie-boop/noah/issues/80) | Не исполнять остаток команд шага после остановки Shift+R | В работе | codex-119fc85e69523df2 | core/world.gd |
 | [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | В работе | codex-65d09ab1e5764718 | scenes/combat_hud.gd, scenes/figure_labels.gd, scenes/turn_portraits.gd, scenes/turn_portraits.gd.uid, tests/test_combat_hud_layout.gd |
 | [NO-082](https://github.com/kamalefendie-boop/noah/issues/82) | Журнал «Память» — сдержанный разворот летописи и пометки о новом | Свободно | — |  |
+| [NO-083](https://github.com/kamalefendie-boop/noah/issues/83) | Лагерь — уточнить значки поручения, времени и вещей Ноя | Свободно | — |  |
