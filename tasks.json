@@ -258,15 +258,15 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
         "scenes/quiet_thoughts.gd",
         "tests/test_thoughts.gd"
       ],
-      "note": "13ff2bc на dbce6c6. Actions 782/782, снимки, пути и запуск ОК. После #50 и свободного места обновить базу и PR.",
-      "updated": "2026-12-14T00:37:52+00:00"
+      "note": "5f6a572 на 54c3687 с #50. GUT 799/799 и запуск ОК, снимки и пути совпали. PR после освобождения места в очереди.",
+      "updated": "2026-12-14T01:00:40+00:00"
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",
