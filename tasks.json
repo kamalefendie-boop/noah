@@ -248,7 +248,16 @@
       "issue": 33,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-f43df29cce146861",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_strikes.gd",
+        "tests/test_noah_guard.gd",
+        "tests/test_noah_guard.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:36:00+00:00"
     }
   }
 }
