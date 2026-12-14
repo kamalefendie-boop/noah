@@ -430,10 +430,13 @@
         "tests/test_field_layout.gd",
         "tests/test_field_layout.gd.uid",
         "scenes/field_layout.gd",
-        "scenes/field_layout.gd.uid"
+        "scenes/field_layout.gd.uid",
+        "scenes/exploration/exploration.gd",
+        "scenes/exploration/person_menu.gd",
+        "scenes/wayfinding.gd"
       ],
       "note": "",
-      "updated": "2026-12-14T03:09:08+00:00"
+      "updated": "2026-12-14T03:16:26+00:00"
     },
     "NO-085": {
       "title": "Бой — компактная сводка хода и единое оформление панели Ноя",
