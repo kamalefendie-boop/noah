@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-071 · Слияние и проверка main — NO-071
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -37,7 +37,7 @@
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
 | [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | В работе | codex-f43df29cce146861 | core/combat.gd, core/combat_strikes.gd, tests/test_noah_guard.gd, tests/test_noah_guard.gd.uid |
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | В работе | codex-6c4e68921ff008d2 | export_presets.cfg, tools/windows, tests/test_windows_export.gd, tests/test_windows_export.gd.uid |
-| [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | На ревью | codex-c8e1fe954b4ecdfb | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · 9b09ba3, локально 15/15, полный прогон в Actions 870/870, запуск и 16 пар кадров проверены · scenes/camp.gd, tests/test_exploration.gd |
+| [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Готово | — | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров. |
 | [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |

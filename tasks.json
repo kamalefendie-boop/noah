@@ -280,17 +280,10 @@
       "issue": 71,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/camp.gd",
-        "tests/test_exploration.gd"
-      ],
-      "note": "9b09ba3, локально 15/15, полный прогон в Actions 870/870, запуск и 16 пар кадров проверены",
-      "updated": "2026-12-14T03:00:38+00:00",
-      "slot": true,
-      "pr": 89,
-      "merging": true
+      "state": "done",
+      "note": "PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров.",
+      "updated": "2026-12-14T03:06:01+00:00",
+      "pr": 89
     },
     "NO-073": {
       "title": "Ограничить отладочные клавиши",
