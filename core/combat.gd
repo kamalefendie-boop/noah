@@ -176,6 +176,17 @@ func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — camp: нет человека «%s»" % [where, n])
 			else:
 				camp.append(str(n))
+		var guard: String = ""
+		if cd.has("noah_guard"):
+			guard = str(cd["noah_guard"])
+			var ally: bool = camp.has(guard)
+			# Как и при старте боя, участник из units имеет приоритет над camp.
+			for unit: Dictionary in units:
+				if str(unit.get("id", "")) == guard:
+					ally = str(unit.get("side", "enemy")) == CAMP
+			if not cd["noah_guard"] is String or guard == "" or guard == NOAH or not ally:
+				errors.append("%s — noah_guard: нужен свой боец или человек из camp этого боя" % where)
+				guard = ""
 		var attacker: String = str(cd.get("attacker", "enemy"))
 		if not ["enemy", CAMP, NOAH].has(attacker):
 			errors.append("%s — attacker бывает enemy, camp или noah (кто напал — ходит первым; noah — сам Ной)" % where)
@@ -186,7 +197,7 @@ func load_arc(errors: Array[String]) -> void:
 			"round_steps": int(cd.get("round_steps", 16)),
 			"chase_turns": int(cd.get("chase_turns", CHASE_TURNS)),
 			"units": units,
-			"camp": camp,
+			"camp": camp, "noah_guard": guard,
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 			"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
@@ -319,7 +330,7 @@ func normalize(c: Variant) -> Dictionary:
 	var pending: Array = []
 	for p: Variant in src.get("pending", []):
 		pending.append(str(p))
-	return {
+	var result: Dictionary = {
 		"id": str(src.get("id", "")), "turn": int(src.get("turn", 1)), "phase": str(src.get("phase", "noah")),
 		"resume": int(src.get("resume", 0)), "moves": int(src.get("moves", NOAH_MOVES)),
 		"acted": bool(src.get("acted", false)), "units": units, "knives": knives,
@@ -339,6 +350,10 @@ func normalize(c: Variant) -> Dictionary:
 		"noah_worked": bool(src.get("noah_worked", false)), "noah_down": int(src.get("noah_down", 0)),
 		"announced": bool(src.get("announced", false)),
 	}
+	# Не меняем снимки и отпечатки боёв без стража.
+	if str(src.get("noah_guard", "")) != "":
+		result["noah_guard"] = str(src["noah_guard"])
+	return result
 
 
 func _normalize_unit(v: Variant) -> Dictionary:
@@ -480,7 +495,7 @@ func start(id: String) -> void:
 	for g: Dictionary in cd.get("goals", []):
 		goals[str(g["id"])] = ""
 	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
-			"goals": goals, "attacker": str(cd.get("attacker", "enemy"))})
+			"goals": goals, "attacker": str(cd.get("attacker", "enemy")), "noah_guard": cd.get("noah_guard", "")})
 	WorldState.combat = c
 	_collect_knives(c)
 	show_events.clear()
@@ -771,6 +786,8 @@ func _fp(c: Dictionary) -> String:
 		"day": Clock.is_daylight(WorldState.step), "smoke": c["smoke"], "oil": c["oil"], "held": c["held"],
 		"startled": c["startled"], "states": states, "lit": lit, "objects": objects,
 	}
+	if c.has("noah_guard"):
+		data["noah_guard"] = c["noah_guard"]
 	if str(c["attacker"]) != "enemy":
 		data["attacker"] = c["attacker"]  # кто напал — ходит первым (по умолчанию враги — не пишется)
 	if not (c["avengers"] as Array).is_empty():

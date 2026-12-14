@@ -374,6 +374,10 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 			var from: Vector2i = Combat._pos(c, by) if (c["units"] as Dictionary).has(by) else LoopManager.NO_CELL
 			LoopManager.die(cause if cause != "" else Combat.FALLBACK_CAUSE, from)
 		return
+	_wound_unit(c, target, n, by, noah_hand)
+
+
+static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_hand: bool, intercepted: bool = false) -> void:
 	var u: Dictionary = c["units"][target]
 	u["wounds"] = int(u["wounds"]) + n
 	if by == Combat.NOAH or noah_hand:
@@ -385,7 +389,10 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
-		Combat.tell("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""], target, "убит")
+		if intercepted:
+			Combat.tell("%s прикрывает Ноя. %s убит" % [Combat._name(c, by), u["name"]], by, "прикрыл")
+		else:
+			Combat.tell("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""], target, "убит")
 		CombatHolds._release(c, target)
 		if by == Combat.NOAH and _camp_person(u) != "":
 			Development.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
@@ -575,6 +582,19 @@ static func _face_and_strike(c: Dictionary, uid: String, target: String) -> void
 		_strike(c, uid, target)
 
 
+## Перехват до раны: ни яд, ни падение от отменённого удара не применяются.
+## Ответ происходит сразу, без отдельного хода и повторного расчёта удара.
+static func _intercept(c: Dictionary, attacker: String) -> bool:
+	var guard: String = str(c.get("noah_guard", ""))
+	if guard == "" or guard == Combat.NOAH or guard == attacker or not Combat._active(c, guard) \
+			or Combat._side(c, guard) != Combat.CAMP or Combat._down(c, guard):
+		return false
+	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - 1
+	Combat._show({"k": "hit", "who": guard, "target": attacker})
+	_wound_unit(c, attacker, Combat._wounds_left(c, attacker), guard, false, true)
+	return true
+
+
 ## Удар бойца. Броня — одно правило для всех (раздел 15): лёгкое оружие ранит лёгкую броню,
 ## только если цель не ждёт удара, латника — только лежащего; тяжёлое ранит всех.
 ## Тот, кто не ждёт удара, получает две раны.
@@ -613,6 +633,8 @@ static func _strike(c: Dictionary, uid: String, target: String) -> void:
 		if target != Combat.NOAH:
 			c["units"][target]["hurt_by"] = uid
 		CombatFatigue._knock(c, target)
+		return
+	if target == Combat.NOAH and int(kind["n"]) >= Combat._wounds_left(c, Combat.NOAH) and _intercept(c, uid):
 		return
 	_wound(c, target, int(kind["n"]), uid, false, cause)  # сбоку — одна, в спину — две
 	CombatFatigue._knock(c, target)
