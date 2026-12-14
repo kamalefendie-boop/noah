@@ -228,15 +228,15 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
         "scenes/quiet_thoughts.gd",
         "tests/test_thoughts.gd"
       ],
-      "note": "3790e6b на f43b7b2, до переноса GUT 799/799 и запуск ОК. PR #68 ждёт повторный CI.",
-      "updated": "2026-12-14T02:00:00+00:00",
+      "note": "89aba4f на 73bb801, GUT 853/853, снимки, пути, запуск и CI зелёные. Готово по очереди.",
+      "updated": "2026-12-14T02:06:19+00:00",
       "slot": true,
       "pr": 68
     },
