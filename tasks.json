@@ -251,16 +251,17 @@
       "issue": 50,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/save_file.gd",
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
-      "note": "a2c8d37 в origin, GUT 35/35, запуск ОК. После #52 и #23 сверить main, полный GUT и PR. Совместная проверка #23/#50/#51 35/35.",
-      "updated": "2026-12-14T00:18:08+00:00",
-      "slot": true
+      "note": "7bc95e4 на a92291a. GUT до rebase 779/779, запуск ОК, патч совпал. Ждём повторный CI и очередь слияния.",
+      "updated": "2026-12-14T00:18:41+00:00",
+      "slot": true,
+      "pr": 58
     },
     "NO-051": {
       "title": "Стоимость скрытой подсказки повтора",
