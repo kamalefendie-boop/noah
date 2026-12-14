@@ -280,15 +280,15 @@
       "issue": 61,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         ".github/workflows/tests.yml",
         ".github/gut_shards.py",
         ".github/test_gut_shards.py"
       ],
-      "note": "b897019 на 8b81993c. Полный GUT 819/819, 22215 проверок. Снимки, пути и запуск зелёные. Контрольный CI около 4:21 вместо 6:38. Ждём проверку PR.",
-      "updated": "2026-12-14T01:12:34+00:00",
+      "note": "f92a874 на 90f2b1e3. PR CI зелёный, GUT 825/825, 22398 проверок, снимки, пути и запуск ОК. Ждём зелёный main после #35 и очередь.",
+      "updated": "2026-12-14T01:17:59+00:00",
       "slot": true,
       "pr": 64
     }
