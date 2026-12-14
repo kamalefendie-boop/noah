@@ -27,7 +27,7 @@ func _ready() -> void:
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
 	layer.move_child(bar, 1)
-	bar.setup(_errand_label, _eye)
+	bar.setup(_errand_label, _eye, _wait_hint)
 	bar.sneak_pressed.connect(func() -> void:
 		if not _hud.is_modal() and not _show.blocking():
 			_sneak_on = not WorldState.sneak
