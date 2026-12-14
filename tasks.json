@@ -490,6 +490,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-097": {
+      "title": "Сравнить поручения, еду, сон и вещи в первой и третьей жизнях",
+      "issue": 97,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
