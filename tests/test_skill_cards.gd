@@ -192,6 +192,7 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 		assert_true(hud.skill_panel.visible)
 		assert_false(hud.buttons_box.visible)
 		assert_false(errand.visible)
+		assert_false(camp.bar._gear.is_visible_in_tree())
 		assert_false(hud._skill_cards.can_pick(index))
 		hud._cards_shown = 3
 		hud._refresh_skills()
@@ -213,7 +214,8 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 		assert_false(hud.skill_panel.visible)
 		assert_false(hud._skill_shade.visible)
 		assert_true((camp.get("_messages") as VBoxContainer).visible, "мысль доступна сразу после выбора")
-		assert_true(hud.inventory.visible)
+		assert_true(camp.bar._gear.is_visible_in_tree(), "после выбора сразу видны предметы")
+		assert_false(hud.inventory.visible, "нет дублирующей строки")
 		assert_true(hud.buttons_box.visible)
 		assert_true(errand.visible)
 	LoopManager.booted = false
