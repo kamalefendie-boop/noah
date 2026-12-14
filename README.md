@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-033, NO-088 · Слияние и проверка main — NO-033
+Места PR Codex 2/3 · NO-037, NO-088 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -35,7 +35,7 @@
 | [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | Готово | — | [PR #68](https://github.com/kamalefendie-boop/noah/pull/68) · PR #68, d67fba4. GUT 853/853, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | Готово | — | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · PR #66, f43b7b2. GUT 843/843, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
-| [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | На ревью | codex-f43df29cce146861 | [PR #98](https://github.com/kamalefendie-boop/noah/pull/98) · 5761f00 на 1a17e1d, полный GUT 882/882, снимки, пути и запуск прошли. PR #98 зелёный. · core/combat.gd, core/combat_strikes.gd, tests/test_noah_guard.gd, tests/test_noah_guard.gd.uid |
+| [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | Готово | — | [PR #98](https://github.com/kamalefendie-boop/noah/pull/98) · PR #98 слит в 0e86db4, задача закрыта. GUT 882/882, снимки, пути, запуск и CI PR и main прошли. |
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | Готово | — | [PR #90](https://github.com/kamalefendie-boop/noah/pull/90) · PR 90, main 07c56a4, GUT 872/872. Windows x64, 10 путей и D3D12 проверены. |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Готово | — | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров. |
 | [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |

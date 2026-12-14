@@ -248,19 +248,10 @@
       "issue": 33,
       "after": [],
       "manual": true,
-      "state": "review",
-      "owner": "codex-f43df29cce146861",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_strikes.gd",
-        "tests/test_noah_guard.gd",
-        "tests/test_noah_guard.gd.uid"
-      ],
-      "note": "5761f00 на 1a17e1d, полный GUT 882/882, снимки, пути и запуск прошли. PR #98 зелёный.",
-      "updated": "2026-12-14T08:36:06+00:00",
-      "slot": true,
-      "pr": 98,
-      "merging": true
+      "state": "done",
+      "note": "PR #98 слит в 0e86db4, задача закрыта. GUT 882/882, снимки, пути, запуск и CI PR и main прошли.",
+      "updated": "2026-12-14T08:42:41+00:00",
+      "pr": 98
     },
     "NO-072": {
       "title": "Тестовая сборка Windows x86_64",
