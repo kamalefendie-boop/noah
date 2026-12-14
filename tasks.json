@@ -318,6 +318,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-077": {
+      "title": "Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak",
+      "issue": 77,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }

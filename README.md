@@ -42,3 +42,4 @@
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно · ждёт NO-072 | — |  |
+| [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | Свободно | — |  |
