@@ -39,3 +39,4 @@
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | В работе | codex-6c4e68921ff008d2 | export_presets.cfg, tools/windows, tests/test_windows_export.gd, tests/test_windows_export.gd.uid |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | В работе | codex-c8e1fe954b4ecdfb | scenes/camp.gd, tests/test_exploration.gd |
 | [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |
+| [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
