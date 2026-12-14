@@ -295,3 +295,36 @@ func test_click_does_not_redirect_follow_to_nearer_person() -> void:
 	_key(KEY_4)
 	assert_true(World.queue.is_empty())
 	assert_true(camp.menu.visible)
+
+
+func test_sneak_tracks_clear_of_portrait_eye_and_text_after_resize_and_journal() -> void:
+	var captions: Array[String] = ["Спрятался", "В темноте", "В полумраке", "На свету"]
+	for res: Vector2i in [Vector2i(1152, 648), Vector2i(1920, 1080), Vector2i(1152, 648)]:
+		screen.size = res
+		await get_tree().process_frame
+		camp._update_player_view()
+		for level: int in [-1, 0, 1, 2]:
+			for sneak: bool in [false, true]:
+				camp._eye.set_level(level, sneak)
+				camp.bar.refresh("")
+				assert_eq(camp.bar._light.text, captions[level + 1])
+				var tracks: Rect2 = camp._eye.tracks_rect()
+				assert_eq(tracks.has_area(), sneak)
+				if not sneak:
+					continue
+				tracks.position += camp._eye.global_position
+				assert_true(screen.get_visible_rect().encloses(tracks))
+				assert_false(tracks.intersects(camp._noah_face.get_global_rect().grow(6)))
+				for control: Control in [camp._eye, camp.bar._light, camp.bar._status, camp.bar._extra]:
+					assert_false(tracks.intersects(control.get_global_rect().grow(2)))
+	WorldState.sneak = true
+	_key(KEY_J)
+	camp._update_player_view()
+	assert_false(camp._eye.is_visible_in_tree())
+	_key(KEY_ESCAPE)
+	camp._update_player_view()
+	assert_true(camp._eye.is_visible_in_tree())
+	assert_true(camp._eye.tracks_rect().has_area())
+	WorldState.sneak = false
+	camp._update_player_view()
+	assert_false(camp._eye.tracks_rect().has_area())

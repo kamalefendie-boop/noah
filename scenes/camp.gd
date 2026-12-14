@@ -272,16 +272,26 @@ class VisEye extends Control:
 			tooltip_text += "\nНой крадётся"
 		queue_redraw()
 
+	func tracks_rect() -> Rect2:
+		if not sneaking:
+			return Rect2()
+		# У компактного глаза справа начинается подпись освещения.
+		var box: Vector2 = Vector2(14, 16)
+		var x: float = -box.x - 4.0 if size.x < box.x * 2.0 else size.x + 4.0
+		return Rect2(Vector2(x, floorf((size.y - box.y) * 0.5)), box)
+
 	func _draw() -> void:
 		var c: Vector2 = size / 2.0
 		var w: float = size.x / 2.0 - 2.0
 		var h: float = size.y / 2.0 - 2.0
 		var ink: Color = Color(0.9, 0.82, 0.6)
 		# Два следа у глазка остаются и когда Ной замер.
-		if sneaking:
-			for foot: Vector2 in [Vector2(56, 14), Vector2(64, 6)]:
-				draw_line(foot, foot + Vector2(0, 6), ink, 5.0, true)
-				draw_circle(foot + Vector2(0, 10), 2.0, ink)
+		var tracks: Rect2 = tracks_rect()
+		if tracks.has_area():
+			for offset: Vector2 in [Vector2(3, 5), Vector2(10, 1)]:
+				var foot: Vector2 = tracks.position + offset
+				draw_line(foot, foot + Vector2(0, 5), ink, 4.0, true)
+				draw_circle(foot + Vector2(0, 8), 1.7, ink)
 		if level < 0:
 			draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
 			for i: int in range(-2, 3):
