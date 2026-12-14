@@ -365,15 +365,15 @@
       "issue": 80,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/replay.gd",
         "core/world.gd",
         "tests/test_replay_skip.gd"
       ],
-      "note": "675daa4 GUT 871/871 до переноса. Ждём повторный CI.",
-      "updated": "2026-12-14T09:15:55+00:00",
+      "note": "6ce9e5e GUT 892/892, снимки, пути и запуск прошли.",
+      "updated": "2026-12-14T09:27:20+00:00",
       "slot": true,
       "pr": 105
     },
