@@ -467,16 +467,10 @@
       "issue": 95,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_exploration.gd"
-      ],
-      "note": "3591dce на fae848c, полный GUT 908/908, запуск ОК. Проверки в PR #114.",
-      "updated": "2026-12-14T11:44:43+00:00",
-      "slot": true,
-      "pr": 114,
-      "merging": true
+      "state": "done",
+      "note": "PR #114 слит в f1168ca. Полный GUT 908/908, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T11:50:27+00:00",
+      "pr": 114
     },
     "NO-096": {
       "title": "Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться",
