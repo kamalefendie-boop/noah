@@ -3,6 +3,7 @@ extends PanelContainer
 const Ink = preload("ink.gd")
 
 signal chosen(id: String, who: String, run: bool)
+signal unavailable(who: String)
 
 var target: String = ""
 var entries: Array[Dictionary] = []
@@ -42,7 +43,14 @@ static func in_sight(who: String) -> bool:
 		return false
 	if WorldState.npcs.has(who):
 		return WorldState.npcs[who]["out"] in ["", "dead"] and Perception.can_see("noah", who)
-	return Combat.attack_targets().has(who)
+	# Видимость участника затихшего боя та же, что в WorldView._update_units.
+	# Возможность действовать проверяет Actions.available_all() при сборке меню.
+	var units: Dictionary = WorldState.quiet_combat.get("units", {})
+	if not units.has(who):
+		return false
+	var unit: Dictionary = units[who]
+	var cell: Vector2i = Vector2i(int(unit["x"]), int(unit["y"]))
+	return unit["out"] == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, cell)
 
 
 static func options(who: String) -> Array[Dictionary]:
@@ -172,6 +180,8 @@ func _choose(id: String) -> void:
 		if current["id"] == id:
 			chosen.emit(id, who, _run)
 			return
+	# Цифра, щелчок или конец удержания могут опередить обновление списка.
+	unavailable.emit(who)
 
 
 func advance(now: int) -> void:
