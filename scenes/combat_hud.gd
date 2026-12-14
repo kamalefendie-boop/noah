@@ -1,73 +1,73 @@
 class_name CombatHud
 extends Control
-## Интерфейс боя для игрока (#4 и «Бой рассказывает, что произошло»). Только показ: читает
-## WorldState и Combat, в мир не пишет. Здесь — то, что не живёт в Hud: лента боя слева.
-##
-## Лента (U13): последние строки Combat.tell — три в бою; после боя строки гаснут через
-## LINE_SECONDS. Пока идёт ход остальных, строки приходят тогда, когда показ до них доиграл
-## (WorldView.said), а не тогда, когда ход посчитан.
-##
-## Очередь хода — полоска сверху по центру (Combat.queue_view): кто уже сходил, кто сейчас, кто следом;
-## свои светлым, враги красноватым.
+## Экранный интерфейс боя. Лента и подсказка принадлежат слою лагеря,
+## полоса хода — Hud. Только читаем состояние боя и события показа.
 
 const LINES: int = 3
-## После боя (и вне боя) строка держится столько секунд.
 const LINE_SECONDS: float = 7.0
 const FONT_SIZE: int = 17
+const INK: Color = Color(0.93, 0.9, 0.82)
 
-## Вид мира (ставит camp при пересборке): какой боец под курсором (WorldView.sector_uid).
 var view: WorldView
 var _label: Label
+var _tip: PanelContainer
 var _hover: Label
 var _bar: ZoneBar
 var _hover_key: String = ""
 var _cursor: Label
-var _queue: RichTextLabel
-var _queue_key: String = ""
 ## [текст, сколько секунд осталось]
 var _lines: Array[Array] = []
 
 
+static func _text(font_size: int, color: Color = INK) -> Label:
+	var label: Label = Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
+	label.add_theme_constant_override("outline_size", 4)
+	return label
+
+
+static func _panel(panel: PanelContainer) -> VBoxContainer:
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var paper: StyleBoxFlat = StyleBoxFlat.new()
+	paper.bg_color = Color(0.075, 0.06, 0.055, 0.86)
+	paper.set_content_margin_all(6)
+	paper.set_corner_radius_all(4)
+	panel.add_theme_stylebox_override("panel", paper)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 3)
+	panel.add_child(column)
+	return column
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	anchor_top = 0.32
-	anchor_bottom = 0.32
-	position.x = 16
-	_label = Label.new()
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", FONT_SIZE)
-	_label.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
-	_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
-	_label.add_theme_constant_override("outline_size", 6)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_label = _text(FONT_SIZE)
+	_label.anchor_top = 0.34
+	_label.anchor_bottom = 0.34
+	_label.anchor_right = 0.38
+	_label.offset_left = 16
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_label)
-	_queue = RichTextLabel.new()
-	_queue.bbcode_enabled = true
-	_queue.fit_content = true
-	_queue.scroll_active = false
-	_queue.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_queue.add_theme_font_size_override("normal_font_size", 16)
-	_queue.add_theme_font_size_override("bold_font_size", 17)
-	_queue.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
-	_queue.add_theme_constant_override("outline_size", 5)
-	get_parent().add_child.call_deferred(_queue)
-	_hover = Label.new()
-	_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hover.add_theme_font_size_override("font_size", 15)
-	_hover.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
-	_hover.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
-	_hover.add_theme_constant_override("outline_size", 5)
-	get_parent().add_child.call_deferred(_hover)
+	_tip = PanelContainer.new()
+	var column: VBoxContainer = _panel(_tip)
+	add_child(_tip)
+	_cursor = _text(15)
+	column.add_child(_cursor)
+	_hover = _text(15)
+	_hover.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hover.custom_minimum_size.x = 340
+	_hover.visible = false
+	column.add_child(_hover)
 	_bar = ZoneBar.new()
-	get_parent().add_child.call_deferred(_bar)
-	_cursor = Label.new()
-	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cursor.add_theme_font_size_override("font_size", 13)
-	_cursor.add_theme_color_override("font_color", Color(0.93, 0.9, 0.82))
-	_cursor.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04))
-	_cursor.add_theme_constant_override("outline_size", 4)
-	_cursor.visible = false
-	get_parent().add_child.call_deferred(_cursor)
+	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_bar)
+	_tip.minimum_size_changed.connect(_tip.reset_size)
+	_tip.visible = false
 
 
 ## Новая строка ленты. Пустую не берём; повтор подряд той же строки — тоже.
@@ -109,7 +109,6 @@ func tick(delta: float, in_combat: bool) -> void:
 
 func _process(delta: float) -> void:
 	tick(delta, not WorldState.combat.is_empty())
-	_refresh_queue()
 	_refresh_hover()
 	_refresh_cursor()
 
@@ -120,14 +119,35 @@ static func cursor_words(cells: int, acted: bool) -> String:
 
 
 func _refresh_cursor() -> void:
-	if _cursor == null or not is_instance_valid(_cursor):
+	_tip.visible = Combat.is_noah_turn() and (not is_instance_valid(view) or not view.is_playing())
+	if not _tip.visible:
 		return
-	var on: bool = Combat.is_noah_turn() and (view == null or not is_instance_valid(view) or not view.is_playing())
-	_cursor.visible = on
-	if not on:
-		return
-	_cursor.text = cursor_words(Combat.noah_cells_left(), bool(WorldState.combat["acted"]))
-	_cursor.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+	var acted: bool = bool(WorldState.combat["acted"])
+	_cursor.text = cursor_words(Combat.noah_cells_left(), acted)
+	_cursor.modulate = Color("ffb59a") if acted else Color("cbeab4")
+	_place_tip(get_viewport().get_mouse_position())
+
+
+## Переносим подсказку целиком на другую сторону цели. У самой границы
+## оставляем отступ и учитываем высоту описания и полосы при наведении.
+func _place_tip(mouse: Vector2) -> void:
+	var bounds: Vector2 = get_viewport_rect().size
+	# Сверху полоса хода, снизу портрет, кнопки, вещи и повтор.
+	var margin: Vector2 = Vector2(8, minf(_label.position.y, 210))
+	var limit: Vector2 = (bounds - _tip.size - Vector2(8, 150)).max(margin)
+	var gap: float = 20.0
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if _hover.visible and camera != null and camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		gap = maxf(gap, ceilf(bounds.y / camera.size))
+	var pos: Vector2 = mouse + Vector2(gap, 14)
+	if pos.x > limit.x:
+		pos.x = mouse.x - gap - _tip.size.x
+	if pos.y > limit.y:
+		pos.y = mouse.y - _tip.size.y - 14
+	pos = pos.clamp(margin, limit)
+	if not _label.text.is_empty() and _label.get_global_rect().intersects(Rect2(pos, _tip.size)):
+		pos.y = minf(limit.y, _label.get_global_rect().end.y + 8)
+	_tip.position = pos
 
 
 ## Что даст удар ножом с каждой стороны — словами (сектора удара, #4).
@@ -152,9 +172,10 @@ static func throw_words(zone: float, sure: bool) -> String:
 
 
 func _refresh_hover() -> void:
-	if _hover == null or not is_instance_valid(_hover) or _bar == null or not is_instance_valid(_bar):
-		return
-	var uid: String = view.sector_uid if view != null and is_instance_valid(view) else ""
+	var uid: String = view.sector_uid if is_instance_valid(view) and Combat.is_noah_turn() else ""
+	# После смены хода вид сектора может ещё на кадр отставать от мира.
+	if uid != "" and not WorldState.combat["units"].has(uid):
+		uid = ""
 	var zone: float = Combat.throw_zone(uid) if uid != "" else 0.0
 	var key: String = "" if uid == "" else "%s:%s:%d" % [uid, zone, Combat.show_serial]
 	if key == _hover_key:
@@ -173,10 +194,6 @@ func _refresh_hover() -> void:
 	else:
 		_bar.visible = false
 	_hover.text = "\n".join(lines)
-	_hover.reset_size()
-	var w: float = get_viewport_rect().size.x
-	_hover.position = Vector2((w - _hover.size.x) * 0.5, 72.0)
-	_bar.position = Vector2((w - ZoneBar.WIDTH) * 0.5 + 60.0, 72.0 + _hover.size.y - 14.0)
 
 
 ## Полоса броска до броска (U14б): вся шкала, зона попадания по центру и узкая «точная» внутри.
@@ -200,35 +217,112 @@ class ZoneBar extends Control:
 			draw_rect(Rect2((WIDTH - p) * 0.5, 0, p, HEIGHT), Color(0.95, 0.5, 0.3))
 
 
-## Полоска очереди: «Очередь: ~~гоблин~~ · [Ной] · латник». Пересобирается, только когда очередь сменилась.
-static func queue_bbcode(view: Array[Dictionary]) -> String:
-	if view.is_empty():
-		return ""
+## Выделяем ровно одного следующего участника, сохраняя порядок Combat.queue_view().
+static func queue_bbcode(entries: Array[Dictionary]) -> String:
 	var parts: Array[String] = []
-	for q: Dictionary in view:
-		var color: String = "#e8e2d0" if str(q["side"]) == Combat.CAMP else "#e08a78"
-		match str(q["state"]):
+	var next_marked: bool = false
+	for entry: Dictionary in entries:
+		var color: String = "#e8e2d0" if str(entry["side"]) == Combat.CAMP else "#efa28c"
+		var title: String = str(entry["name"]).replace("[", "[lb]")
+		match str(entry["state"]):
 			"done":
-				parts.append("[color=#7a756c]%s[/color]" % q["name"])
+				parts.append("[color=#aba49a]%s[/color]" % title)
 			"now":
-				parts.append("[b][color=%s]▸ %s[/color][/b]" % [color, q["name"]])
+				parts.append("[b][color=#ffdb88]▸ %s[/color][/b]" % title)
 			_:
-				parts.append("[color=%s]%s[/color]" % [color, q["name"]])
-	return "Очередь: " + " · ".join(parts)
+				var mark: String = "" if next_marked else "[b]Далее[/b]  "
+				parts.append("%s[color=%s]%s[/color]" % [mark, color, title])
+				next_marked = true
+	return "   ·   ".join(parts)
 
 
-func _refresh_queue() -> void:
-	if _queue == null or not is_instance_valid(_queue):
-		return
-	var text: String = queue_bbcode(Combat.queue_view())
-	if text == _queue_key:
-		return
-	_queue_key = text
-	_queue.text = text
-	_queue.visible = text != ""
-	_queue.reset_size()
-	var w: float = get_viewport_rect().size.x
-	_queue.position = Vector2(maxf(0.0, (w - _queue.get_content_width()) * 0.5), 44.0)
+## Все строки используют ширину одной колонки. При изменении окна Godot
+## переносит текст и сдвигает строки ниже, даже если очередь не менялась.
+class TurnStrip extends PanelContainer:
+	var queue: RichTextLabel
+	var status: Label
+	var controls: Label
+	var _asked: bool = false
+	var _playing: bool = false
+	var _goal: String = ""
+	var _goal_fight: Dictionary = {}
+
+	func _ready() -> void:
+		anchor_left = 0.14
+		anchor_right = 0.86
+		position.y = 44
+		# Контейнер сам растёт при переносе. При расширении окна убираем
+		# освободившееся место, не меняя ширину, заданную якорями.
+		minimum_size_changed.connect(func() -> void:
+			offset_bottom = offset_top + get_combined_minimum_size().y)
+		var column: VBoxContainer = CombatHud._panel(self)
+		queue = RichTextLabel.new()
+		queue.bbcode_enabled = true
+		queue.fit_content = true
+		queue.scroll_active = false
+		queue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		queue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		queue.add_theme_font_size_override("normal_font_size", 16)
+		queue.add_theme_font_size_override("bold_font_size", 17)
+		column.add_child(queue)
+		status = CombatHud._text(16, Color("ffda9a"))
+		controls = CombatHud._text(15)
+		for line: Label in [status, controls]:
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			column.add_child(line)
+		World.noah_thought.connect(_remember_goal)
+		visible = false
+
+	## Запоминаем только произнесённую мысль, не раскрывая неизвестные цели.
+	func _remember_goal(kind: String, words: String) -> void:
+		if kind == "combat_goal":
+			_goal = words
+			_goal_fight = WorldState.combat
+
+	func _input(event: InputEvent) -> void:
+		if event is InputEventKey and event.keycode == KEY_ALT and not event.echo:
+			_asked = event.pressed
+			refresh(_playing)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _asked:
+			_asked = false
+			refresh(_playing)
+
+	func refresh(playing: bool) -> void:
+		_playing = playing
+		var c: Dictionary = WorldState.combat
+		visible = not c.is_empty()
+		if not _goal.is_empty() and (not visible or not is_same(_goal_fight, c)):
+			_goal = ""
+			_goal_fight = {}
+		if not visible:
+			controls.text = ""
+			return
+		var order: String = CombatHud.queue_bbcode(Combat.queue_view())
+		queue.visible = not order.is_empty() and not playing
+		var centered: String = "[center]" + order + "[/center]"
+		if queue.visible and queue.text != centered:
+			queue.text = centered
+		var phase: String = "Ход остальных…"
+		var own: bool = not playing and Combat.is_noah_turn()
+		if not playing and Combat.is_grab():
+			phase = "Тебя хватают — жми, когда метка в центре"
+		elif not playing and Combat.holder() != "":
+			phase = "Тебя держат (%s) — вырвись или, с навыком, бей держащего · Пробел — конец хода" % (
+					"слабо" if Combat.grip() == "weak" else "крепко")
+		elif own and Combat.noah_turn_spent():
+			phase = "Ход потрачен — пробел: конец хода"
+		elif own:
+			phase = "Твой ход"
+		var hint: String = "Alt — памятка" if _goal.is_empty() else "Alt — памятка и цель"
+		status.text = "Ход %d   ·   %s   ·   %s" % [int(c["turn"]), phase, hint]
+		controls.visible = _asked or (own and int(c["turn"]) == 1 and not Combat.noah_turn_spent())
+		var guide: String = "Клетка — шаг · Враг — удар или бросок · %s — точный · F — поворот телом · Пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
+		if _asked and not _goal.is_empty():
+			guide += "\n«%s»" % _goal
+		controls.text = guide
 
 
 func _redraw() -> void:

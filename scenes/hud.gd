@@ -38,6 +38,7 @@ var dialogue_name: Label
 var _history: Array[String] = []
 var _dialogue_font: SystemFont
 var combat_bar: Label
+var turn_strip: CombatHud.TurnStrip
 var minigame: PanelContainer
 var minigame_bar: ColorRect
 var minigame_zone: ColorRect
@@ -70,7 +71,12 @@ var _focus_target: String = ""
 ## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
 var _mg_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
-var playing: bool = false
+var playing: bool = false:
+	set(value):
+		if playing != value:
+			playing = value
+			if is_node_ready():
+				_refresh_combat()
 ## Мини-игра идёт за хватку (щит из мяса), а не за бросок.
 var _mg_grab: bool = false
 ## Полоса дозы (концепт, «Навыки» → «Доза»): какое действие сыплют; пусто — полоса броска/хватки.
@@ -140,14 +146,9 @@ func _ready() -> void:
 		_refresh_inventory())
 	add_child(_precise_btn)
 
-	combat_bar = _label(18)
-	combat_bar.anchor_left = 0.05
-	combat_bar.anchor_right = 0.95
-	combat_bar.offset_top = 44  # ниже поручения
-	combat_bar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	combat_bar.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	combat_bar.add_theme_color_override("font_color", Color(1.0, 0.7, 0.6))
-	add_child(combat_bar)
+	turn_strip = CombatHud.TurnStrip.new()
+	add_child(turn_strip)
+	combat_bar = turn_strip.controls
 
 	# Перехватывает клик вне журнала, чтобы с паузы нельзя было нажать кнопку действия.
 	var shade: ColorRect = ColorRect.new()
@@ -639,7 +640,10 @@ func _refresh_inventory() -> void:
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
 	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
-	inventory.refresh(wounds_text(WorldState.noah_wounds), throwing)
+	var wounds: String = wounds_text(WorldState.noah_wounds)
+	if not WorldState.combat.is_empty():
+		wounds += " из " + wounds_text(Combat.NOAH_WOUNDS_MAX)
+	inventory.refresh(wounds, throwing)
 
 
 ## Полураны словами: 0, ½, 1, 1½, 2.
@@ -1297,26 +1301,7 @@ func say_option(index: int) -> void:
 # --- бой ------------------------------------------------------------------
 
 func _refresh_combat() -> void:
-	if WorldState.combat.is_empty():
-		combat_bar.text = ""
-		return
-	var c: Dictionary = WorldState.combat
-	var phase: String = "ход остальных…"
-	if playing:
-		pass
-	elif Combat.is_grab():
-		phase = "тебя хватают — жми, когда метка в центре"
-	elif Combat.holder() != "":
-		phase = "тебя держат (%s) — вырвись или, с навыком, бей держащего; пробел — конец хода" % (
-				"слабо" if Combat.grip() == "weak" else "крепко")
-	elif Combat.noah_turn_spent():
-		phase = "Ход потрачен — пробел: конец хода"
-	elif Combat.is_noah_turn():
-		phase = "Твой ход. Клетка — шаг · враг — удар или бросок (%s — точный) · F — поворот телом · пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
-	combat_bar.text = "Бой · ход %d · шагов %d · действие %s · ножей %d · ран %s из %s\n%s" % [
-		int(c["turn"]), Combat.noah_cells_left(), "потрачено" if bool(c["acted"]) else "есть",
-		int(WorldState.items["knives"]), wounds_text(WorldState.noah_wounds),
-		wounds_text(Combat.NOAH_WOUNDS_MAX), phase]
+	turn_strip.refresh(playing)
 
 
 ## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.
