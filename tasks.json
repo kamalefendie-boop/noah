@@ -65,7 +65,7 @@
       "issue": 25,
       "state": "review",
       "note": "858b574 на d67fba4. GUT 859/859 до #42 и #53, проверяется итоговый CI.",
-      "updated": "2026-12-14T02:09:24+00:00",
+      "updated": "2026-12-14T02:14:45+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",
@@ -75,7 +75,8 @@
         "tests/test_journal.gd"
       ],
       "slot": true,
-      "pr": 69
+      "pr": 69,
+      "merging": true
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
