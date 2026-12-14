@@ -42,7 +42,7 @@
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно · ждёт NO-072 | — |  |
-| [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | В работе | codex-119fc85e69523df2 | core/loop_manager.gd, tests/test_save.gd |
+| [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | На ревью | codex-119fc85e69523df2 | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · e1591cc, GUT 871/871, запуск и снимки прошли. Ждём проверку PR. · core/loop_manager.gd, tests/test_save.gd |
 | [NO-078](https://github.com/kamalefendie-boop/noah/issues/78) | Остановить Shift+R при зависании перемотки в диалоге | В работе | codex-119fc85e69523df2 | core/replay.gd, tests/test_replay_skip.gd |
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | В работе | codex-119fc85e69523df2 | tests/test_scene.gd, scenes/camp.gd |
 | [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | В работе | codex-5a7157f718dc22d8 | tests/test_loose_items.gd, tests/test_loose_items.gd.uid |

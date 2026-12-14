@@ -322,15 +322,16 @@
       "issue": 77,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T03:11:13+00:00",
-      "slot": true
+      "note": "e1591cc, GUT 871/871, запуск и снимки прошли. Ждём проверку PR.",
+      "updated": "2026-12-14T03:13:09+00:00",
+      "slot": true,
+      "pr": 91
     },
     "NO-078": {
       "title": "Остановить Shift+R при зависании перемотки в диалоге",
