@@ -873,12 +873,9 @@ static func death_line(d: Dictionary) -> String:
 				break
 		if not parts.is_empty():
 			text += " — " + ", ".join(parts)
-	var notes: PackedStringArray = []
-	if bool(d.get("heavy", false)):
-		notes.append("тяжёлая")
-	if bool(d.get("stale", false)):
-		notes.append("ничего нового — вдвое")
-	return text if notes.is_empty() else "%s (%s)" % [text, ", ".join(notes)]
+	if Head.is_breakdown(d):
+		return text
+	return "%s (%s)" % [text, return_summary(d)]
 
 
 ## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
@@ -969,19 +966,57 @@ func take_card(i: int) -> void:
 	refresh()
 
 
-## Пометка на журнале после возврата (раздел 8, «Знание в мире»): увидел ли Ной новое с прошлой
-## смерти; нет — повторная смерть стоила вдвое. Только читает Head.
+## Хранится лишь последняя жизнь, в которой добавился обрывок каждой реплики.
+## Вблизи реплика могла уже сложиться целиком, не меняя эту отметку.
+static func _new_fragment(life: int) -> bool:
+	for id: String in Head.fragment_lives:
+		var last: Array = Head.fragment_lives[id]
+		if int(last[0]) != life or not Timeline.line_text.has(id):
+			continue
+		var got: Array = Head.fragments.get(id, [])
+		if got.has(int(last[1])) and got.size() < str(Timeline.line_text[id]).split("|").size():
+			return true
+	return false
+
+
+## Только последнюю запись можно прямо сопоставить с предыдущей жизнью.
+## Срыв тоже меняет номер жизни. Старым записям не приписываем конкретную находку.
+static func return_summary(d: Dictionary) -> String:
+	var latest: bool = not Head.deaths.is_empty() and is_same(d, Head.deaths.back()) \
+			and str(d.get("arc", Head.arc)) == Head.arc
+	var fragment: bool = latest and _new_fragment(Head.total_lives - 1)
+	var fresh: bool = bool(d.get("fresh", false))
+	var stale: bool = bool(d.get("stale", false))
+	var heavy: bool = bool(d.get("heavy", false))
+	var notes: PackedStringArray = []
+	if fragment:
+		notes.append("запомнил обрывок")
+	if fresh:
+		notes.append("было и новое открытие" if fragment else "узнал новое")
+	elif latest and Head.fragments.is_empty() and stale and not heavy:
+		notes.append("опять то же. И ничего нового")
+	else:
+		notes.append("повтор без открытия" if stale else "без открытия")
+	if heavy:
+		notes.append("тяжёлая")
+	if stale or heavy:
+		notes[-1] += " — вдвое больше стресса"
+	else:
+		notes.append("обычная цена")
+	if bool(d.get("point", false)):
+		notes.append("+1 очко")
+	elif fresh:
+		notes.append("очко уже получено")
+	else:
+		notes.append("без очка")
+	return ", ".join(notes)
+
+
 static func return_mark() -> String:
-	var d: Dictionary = Head.last_death()  # запись срыва — не про то, что Ной видел
-	if d.is_empty():
+	var d: Dictionary = Head.last_death()
+	if d.is_empty() or str(d.get("arc", Head.arc)) != Head.arc:
 		return ""
-	if str(d.get("arc", Head.arc)) != Head.arc:
-		return ""
-	if bool(d.get("stale", false)):
-		return "Ничего нового с прошлой смерти — эта стоила вдвое."
-	if bool(d.get("fresh", true)):
-		return "С прошлой смерти я увидел новое."
-	return "С прошлой смерти — ничего нового."
+	return "Прошлая смерть — %s." % return_summary(d)
 
 
 func _size_journal(compact: bool) -> void:
@@ -994,7 +1029,15 @@ func _size_journal(compact: bool) -> void:
 
 func _refresh_journal() -> void:
 	var t: String = ""
-	t += "В этой жизни я уже узнал новое\n" if Head.saw_new_this_life() else "В этой жизни пока ничего нового\n"
+	if _new_fragment(Head.total_lives):
+		t += "В этой жизни я запомнил обрывок"
+		t += " и узнал новое.\n" if Head.saw_new_this_life() else ". Для открытия нужна вся фраза.\n"
+	elif Head.saw_new_this_life():
+		t += "В этой жизни я уже узнал новое\n"
+	elif not Head.fragments.is_empty():
+		t += "В этой жизни пока без открытий\n"
+	else:
+		t += "В этой жизни пока ничего нового\n"
 	var mark: String = return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
