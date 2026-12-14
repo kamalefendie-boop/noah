@@ -463,7 +463,7 @@ func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> 
 
 func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences() -> void:
 	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
-	file.store_string(JSON.stringify({"wasd": true, "test_build": true, "uses": {"J": 3}}))
+	file.store_string(JSON.stringify({"wasd": true, "test_build": true, "camera_lead": false, "uses": {"J": 3}}))
 	file.close()
 	Settings.load_from(SETTINGS_PATH)
 	assert_false(Settings.wound_drops)
@@ -474,6 +474,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	page.wound_drops.pressed.emit()
 	Settings.load_from(SETTINGS_PATH)
 	assert_true(Settings.wound_drops)
+	assert_false(Settings.camera_lead)
 	assert_true(Settings.wasd_on())
 	assert_true(Settings.test_build_on())
 	assert_false(Settings.needs_hint("J"))
