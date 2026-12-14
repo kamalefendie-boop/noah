@@ -166,15 +166,13 @@
       "manual": false,
       "state": "active",
       "note": "5f68c67 в origin, с #17, #34 и сценой #25 прошло 20/20. Общие файлы свободны. Ждёт очереди полного GUT и PR после пачки A.",
-      "updated": "2026-12-14T00:10:28+00:00",
+      "updated": "2026-12-14T00:11:41+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
         "scenes/figure_pick.gd.uid",
         "tests/test_figure_pick.gd",
-        "tests/test_figure_pick.gd.uid",
-        "scenes/world_view.gd",
-        "scenes/camp.gd"
+        "tests/test_figure_pick.gd.uid"
       ]
     },
     "NO-037": {
