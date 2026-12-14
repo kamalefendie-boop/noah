@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-023, NO-039, NO-036 · Слияние и проверка main — NO-023
+Места PR Codex 2/3 · NO-039, NO-036 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -14,7 +14,7 @@
 | [NO-021](https://github.com/kamalefendie-boop/noah/issues/21) | Сон без отрисовки | Свободно | — | Пункт 3 плана |
 | [NO-008](https://github.com/kamalefendie-boop/noah/issues/8) | Ход дня и поручения | Свободно | — | Пункт 4 плана |
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | Готово | — | [PR #46](https://github.com/kamalefendie-boop/noah/pull/46) · PR #46, b88ef47, GUT 757/757. GitHub Actions зелёные на PR и main, снимки, пути и запуск проверены. Общие файлы свободны. |
-| [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | На ревью | codex-5a7157f718dc22d8 | [PR #54](https://github.com/kamalefendie-boop/noah/pull/54) · eb10e41 на 22f4a4d, полный GUT 773/773, запуск ОК. PR #54 ждёт CI. Слияние первое после #52. · scenes/wayfinding.gd, scenes/wayfinding.gd.uid, tests/test_wayfinding.gd, tests/test_wayfinding.gd.uid, scenes/world_view.gd |
+| [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | Готово | — | [PR #54](https://github.com/kamalefendie-boop/noah/pull/54) · PR #54, 3814017. GUT 773/773, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Пауза | codex-65d09ab1e5764718 | 3199c04 в origin, GUT 9/9, рендер ОК. Чистая camera-17/noah. После #23 совместить настройки #26, проверить фокус, полный GUT, PR и CI. · scenes/camera_follow.gd, scenes/camera_follow.gd.uid, data/camera.json, tests/test_camera_follow.gd, tests/test_camera_follow.gd.uid, scenes/camp.tscn |
 | [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | В работе | codex-f43df29cce146861 | 4976253 локально, 51/51, запуск ОК. camp.gd свободен. После приоритетной #34 сверить main, полный GUT и PR по очереди. · core/replay.gd, tests/test_replay_skip.gd, tests/test_replay_skip.gd.uid, scenes/replay_menu.gd, scenes/replay_menu.gd.uid, core/world.gd |
 | [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | Пауза | codex-c8e1fe954b4ecdfb | 26065d5, GUT 12/12. Ждёт интеграции после общих задач, сверить #35 и #38. Страница паузы свободна для #38. · scenes/exploration, tests/test_exploration.gd, tests/test_exploration.gd.uid |
