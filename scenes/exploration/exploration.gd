@@ -1,5 +1,5 @@
 extends "res://scenes/camp.gd"
-## Отдельная сцена исследования. Переиспользует обычный лагерь, команды и часы.
+## Интерфейс исследования. Переиспользует обычный лагерь, команды и часы.
 const Bar = preload("bar.gd")
 const Menu = preload("person_menu.gd")
 const Figures = preload("figures.gd")
@@ -14,7 +14,9 @@ var _last_step: int = -1
 
 func _ready() -> void:
 	super()
-	_hud.pause_page.use_person_menu()
+	_hud.person_menu = true
+	_hud.inventory.visible = _hud.inventory.visible and (Hud.debug or not WorldState.combat.is_empty())
+	_hud._refresh_buttons()
 	bar = Bar.new()
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
@@ -45,15 +47,15 @@ func _ready() -> void:
 	_hud.journal.visibility_changed.connect(func() -> void:
 		menu.close()
 		if _hud.journal.visible:
-			var figures: Figures = _view as Figures
-			figures.blocked = true
-			figures.pointed_id = ""
-			figures._pointed = null
-			figures._update_people()
+			_view.hover_cell = Vector2i(-1, -1)
+			_view._pointed = null
+			_view._update_people()
 			bar.hide()
 			_noah_face.hide()
 			_eye.hide()
-			_sun.hide())
+			_sun.hide()
+		else:
+			_update_player_view())
 	_refresh_row()
 	_update_player_view()
 
@@ -64,13 +66,7 @@ func _rebuild_view() -> void:
 	if menu != null:
 		menu.close()
 	_talk_to = ""
-	if _view != null:
-		_view.queue_free()
-	_view = Figures.new()
-	add_child(_view)
-	_view.said.connect(_on_told)
-	_combat_hud.view = _view
-	_sneak_on = WorldState.sneak
+	super()
 
 
 func _on_ticked() -> void:
@@ -90,7 +86,6 @@ func _refresh_row() -> void:
 		var b: Button = node as Button
 		var entry: Dictionary = _hud._buttons[index]
 		index += 1
-		b.visible = Menu.owner_of(entry["id"]).is_empty()
 		if b.visible:
 			shown += 1
 			if not b.has_theme_stylebox_override("normal"):
@@ -116,9 +111,7 @@ func _update_player_view() -> void:
 		return
 	var peace: bool = WorldState.combat.is_empty()
 	bar.visible = peace and not Hud.debug and not _hud.is_modal() and not _show.blocking()
-	(_view as Figures).blocked = _hud.is_modal() or _show.blocking()
-	_hud.inventory.visible = (not peace or Hud.debug) and not _hud.is_modal()
-	_errand_label.visible = not peace and not Hud.debug
+	_errand_label.visible = bar.visible or (not peace and not Hud.debug)
 	_noah_face.set_offset(SIDE_LEFT, 22 if peace else 14)
 	_noah_face.set_offset(SIDE_RIGHT, 102 if peace else 122)
 	_noah_face.offset_top = -121 if peace else -149
@@ -127,8 +120,11 @@ func _update_player_view() -> void:
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
+	if not peace:
+		_replay_hint.offset_left = 132
+		_replay_hint.offset_top = -24
 	if peace:
-		_ctrl_hint.visible = false
+		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
 		_replay_hint.offset_left = 330
 		_replay_hint.offset_top = -20
 		_eye.offset_left = 131
@@ -143,22 +139,19 @@ func _update_player_view() -> void:
 				clock_text = day.left(1).to_upper() + day.substr(1) + " день"
 			bar.refresh(clock_text)
 		_sun.visible = bar.visible
-		_noah_face.visible = bar.visible and not Catches.offer_open()
+		_noah_face.visible = (bar.visible or _hud.dialogue.visible) and not Catches.offer_open()
 		_eye.visible = bar.visible
 	if menu.visible:
 		_pin_menu()
 
 
 func _pin_menu() -> void:
-	var target: MeshInstance3D = (_view as Figures).figure(menu.target)
+	var target: MeshInstance3D = Figures.figure(_view, menu.target)
 	var bounds: Vector2 = get_viewport().get_visible_rect().size
-	if not bar.visible or target == null or not target.is_visible_in_tree() or not Menu.in_sight(menu.target):
+	if _hud.is_modal() or _show.blocking() or not _target_visible(menu.target):
 		menu.close()
 		return
 	var at: Vector2 = _camera.unproject_position(target.global_position)
-	if not Rect2(Vector2.ZERO, bounds).has_point(at):
-		menu.close()
-		return
 	if _last_step != WorldState.step:
 		_last_step = WorldState.step
 		var options: Array[Dictionary] = Menu.options(menu.target)
@@ -180,7 +173,15 @@ func _pin_menu() -> void:
 
 func _input(event: InputEvent) -> void:
 	super(event)
-	if menu == null or not menu.visible:
+	if get_viewport().is_input_handled() or menu == null:
+		return
+	if event is InputEventKey and event.keycode == KEY_ENTER and event.pressed and not event.echo \
+			and bar.visible and not _hud.is_modal() and not _show.blocking() and WorldState.combat.is_empty() \
+			and not Replay.active and not _hud.is_game_over():
+		_next_person()
+		get_viewport().set_input_as_handled()
+		return
+	if not menu.visible:
 		return
 	if _hud.is_modal() or not WorldState.combat.is_empty() or _show.blocking():
 		menu.close()
@@ -205,37 +206,46 @@ func _input(event: InputEvent) -> void:
 			menu.close()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not _hud.is_modal() and WorldState.combat.is_empty():
-		for entry: Dictionary in _hud._buttons:
-			if int(entry["key"]) > 0 and event.keycode == KEY_1 + int(entry["key"]) - 1 \
-					and Menu.owner_of(entry["id"]) != "":
-				return
-	super(event)
+func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
+	if WorldState.combat.is_empty() and part == "body":
+		var who: String = Figures.person(_view, hit)
+		if who != "":
+			_open_person(who, run)
+			return
+	super(hit, run, part)
 
 
-func _click(pos: Vector2, run: bool, part: String) -> void:
-	if not WorldState.combat.is_empty() or part != "body":
-		super(pos, run, part)
+## Цикл по тем же видимым целям для игры без мыши. Выбор ещё не команда.
+func _next_person() -> void:
+	var targets: Array[String] = []
+	for group: Dictionary in [_view._people, _view._units]:
+		for id: String in group:
+			if _target_visible(id) and not Menu.options(id).is_empty() and not targets.has(id):
+				targets.append(id)
+	if targets.is_empty():
+		menu.close()
 		return
-	var who: String = (_view as Figures).pick(_camera, pos)
-	if who.is_empty():
-		super(pos, run, part)
-		return
+	targets.sort()
+	_open_person(targets[(targets.find(menu.target) + 1) % targets.size()], false)
+
+
+func _target_visible(who: String) -> bool:
+	var body: MeshInstance3D = Figures.figure(_view, who)
+	return body != null and body.is_visible_in_tree() and Menu.in_sight(who) \
+			and get_viewport().get_visible_rect().has_point(_camera.unproject_position(body.global_position))
+
+
+func _open_person(who: String, run: bool) -> void:
 	_hud._hold.cancel()
 	_talk_to = ""
+	_last_step = WorldState.step
 	menu.open_for(who, run)
 	if menu.visible:
 		_pin_menu()
 
 
-## Промах по модели — щелчок по земле. Старая проверка клетки не запускает разговор.
-func _person_at(_cell: Vector2i) -> String:
-	return ""
-
-
 func _choose(id: String, who: String, run: bool) -> void:
-	if _hud.is_modal() or _show.blocking() or not Menu.in_sight(who):
+	if _hud.is_modal() or _show.blocking() or not _target_visible(who):
 		return
 	if not id.begins_with("talk:"):
 		_hud.press_button_id(id)
@@ -264,18 +274,7 @@ func _start_talk(who: String) -> bool:
 
 func _update_look() -> void:
 	if menu != null and menu.visible:
-		return
-	if _view == null or _hud.is_modal() or get_viewport().gui_get_hovered_control() != null:
+		# Наведение меняется и под открытым меню, но поворот не записывается в путь.
+		_view.hover_cell = _cell_under(get_viewport().get_mouse_position()) if get_viewport().gui_get_hovered_control() == null else Vector2i(-1, -1)
 		return
 	super()
-
-
-func _cell_under(pos: Vector2) -> Vector2i:
-	if WorldState.combat.is_empty() and _view is Figures:
-		var id: String = (_view as Figures).pick(_camera, pos)
-		if WorldState.npcs.has(id):
-			return WorldState.person_cell(id)
-		var units: Dictionary = WorldState.quiet_combat.get("units", {})
-		if units.has(id):
-			return Vector2i(int(units[id]["x"]), int(units[id]["y"]))
-	return super(pos)

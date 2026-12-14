@@ -1389,7 +1389,10 @@ func _cell_under(screen_pos: Vector2) -> Vector2i:
 
 ## Щелчок по видимой фигуре или по земле за ней.
 func _click(screen_pos: Vector2, run: bool, part: String) -> void:
-	var hit: FigurePick = _view.pick_at(_camera, screen_pos)
+	_click_hit(_view.pick_at(_camera, screen_pos), run, part)
+
+
+func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	var cell: Vector2i = hit.cell
 	if not WorldState.combat.is_empty() and _playing():
 		return

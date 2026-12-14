@@ -71,6 +71,8 @@ var overlay_text: Label
 var arc_end_panel: ColorRect
 var _arc_end_box: VBoxContainer
 
+const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
+var person_menu: bool = false
 var _buttons: Array[Dictionary] = []
 var _focus_button: String = ""
 var _focus_target: String = ""
@@ -419,6 +421,9 @@ func _refresh_buttons() -> void:
 			if Head.lead_order.has(lead["id"]) and not Rules.check(lead["closes"]):
 				opened.append(lead)
 		for a: Dictionary in available:
+			# Действия с людьми не занимают места и клавиши нижнего ряда.
+			if person_menu and PersonMenu.owner_of(str(a["id"])) != "":
+				continue
 			var entry: Dictionary = a.duplicate()
 			var action: Dictionary = Actions.actions.get(a["id"], {})
 			entry["target_key"] = Wayfinding.button_target(str(a["id"]), Actions.actions)
@@ -1490,7 +1495,7 @@ func _refresh_skills() -> void:
 	skill_panel.visible = show
 	_skill_shade.visible = show
 	buttons_box.visible = not show and not pause_page.is_visible_in_tree()
-	inventory.visible = not dialogue.visible and not show
+	inventory.visible = not dialogue.visible and not show and (not person_menu or debug or not WorldState.combat.is_empty())
 	if not inventory.visible:
 		_precise_btn.visible = false
 	if not show:

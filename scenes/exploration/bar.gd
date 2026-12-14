@@ -12,14 +12,12 @@ var _light: Label
 var _extra: Label
 var _gear: Label
 var _mode: Button
-var _source: Label
 var _eye: Control
 var _activity: Label
 var _em: Font = Ink.font()
 
 
 func setup(source: Label, eye: Control) -> void:
-	_source = source
 	_eye = eye
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -27,7 +25,9 @@ func setup(source: Label, eye: Control) -> void:
 	theme.default_font = _em
 	_caption = Ink.line(self, "П О Р У Ч Е Н И Е", 12, Ink.GOLD)
 	_caption.position = Vector2(64, 20)
-	_task = Ink.line(self, "", 19)
+	_task = source
+	_task.add_theme_font_override("font", _em)
+	_task.add_theme_font_size_override("font_size", 19)
 	_task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_task.mouse_filter = MOUSE_FILTER_STOP
 	_task.position = Vector2(64, 40)
@@ -59,6 +59,10 @@ func setup(source: Label, eye: Control) -> void:
 	_activity.grow_horizontal = GROW_DIRECTION_BEGIN
 	_activity.position = Vector2(size.x - 244, size.y - 80)
 	_activity.size.x = 220
+	for label: Label in [_activity, _extra]:
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.mouse_filter = MOUSE_FILTER_STOP
 	_mode = Button.new()
 	_mode.set_anchors_preset(PRESET_BOTTOM_RIGHT)
 	_mode.focus_mode = FOCUS_NONE
@@ -74,21 +78,21 @@ func _layout() -> void:
 	_task.size.x = clampf(size.x * 0.35, 240, 520)
 	_gear.size = Vector2(clampf(size.x - 620, 180, 420), 31)
 	_gear.position = Vector2((size.x - _gear.size.x) * 0.5, size.y - 55)
+	_extra.size.x = maxf(120, _gear.position.x - 143)
 	_mode.size = Vector2(154, 36)
 	_mode.position = Vector2(size.x - 177, size.y - 57)
 	queue_redraw()
 
 
 func refresh(words: String) -> void:
-	var task: String = _source.text.trim_prefix("Поручение: ")
+	var task: String = _task.text.trim_prefix("Поручение: ")
 	if task != _task.text:
 		_task.text = task
 		_task.size.y = 0
+	if _caption.visible != (task != ""):
 		_caption.visible = task != ""
 		queue_redraw()
-	_task.visible = task != ""
-	_caption.visible = task != ""
-	_task.tooltip_text = _source.tooltip_text
+	_task.mouse_filter = MOUSE_FILTER_IGNORE if task.is_empty() else MOUSE_FILTER_STOP
 	_time.text = words
 	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + Hud.wounds_text(WorldState.noah_wounds)
 	var level: int = _eye.get("level")
@@ -100,6 +104,7 @@ func refresh(words: String) -> void:
 	if WorldState.noah_poison > 0:
 		body.append("Рана отравлена")
 	_extra.text = " · ".join(body)
+	_extra.tooltip_text = _extra.text
 	var hands: String = str(WorldState.items["hands"])
 	var pockets: Array[String] = []
 	for item: Variant in WorldState.items["pockets"]:
@@ -124,6 +129,7 @@ func refresh(words: String) -> void:
 	if WorldState.busy_action != "":
 		doing.append(Actions.label_of(WorldState.busy_action))
 	_activity.text = "  ·  ".join(doing)
+	_activity.tooltip_text = _activity.text
 
 
 func _draw() -> void:

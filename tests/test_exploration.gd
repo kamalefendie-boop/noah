@@ -6,7 +6,7 @@ const Figures = preload("res://scenes/exploration/figures.gd")
 
 var camp: Camp
 var screen: SubViewport
-var view: Figures
+var view: WorldView
 
 
 func before_each() -> void:
@@ -16,7 +16,7 @@ func before_each() -> void:
 	screen.size = Vector2i(1152, 648)
 	screen.own_world_3d = true
 	add_child_autofree(screen)
-	camp = Camp.new()
+	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate() as Camp
 	screen.add_child(camp)
 	view = camp._view
 	Clock.running = false
@@ -71,7 +71,7 @@ func _key(k: Key) -> void:
 
 
 func _point(id: String) -> Vector2:
-	return camp._camera.unproject_position(view.figure(id).global_position)
+	return camp._camera.unproject_position(Figures.figure(view, id).global_position)
 
 
 func test_click_on_body_at_three_zooms_and_cancel() -> void:
@@ -79,7 +79,7 @@ func test_click_on_body_at_three_zooms_and_cancel() -> void:
 	for zoom: float in [7.0, 11.0, 13.0]:
 		camp._camera.size = zoom
 		for dy: float in [0.67, 0.0, -0.67]:
-			var p: Vector2 = camp._camera.unproject_position(view.figure("yon").global_position + Vector3.UP * dy)
+			var p: Vector2 = camp._camera.unproject_position(Figures.figure(view, "yon").global_position + Vector3.UP * dy)
 			_click(p)
 			assert_eq(camp.menu.target, "yon", str(p))
 			assert_false(camp._hud.wants_pause())
@@ -144,6 +144,8 @@ func test_quiet_opponent_and_hold() -> void:
 	if camp.menu.entries.is_empty():
 		return
 	assert_eq(camp.menu.entries[0]["id"], "b:attack:g_spear")
+	for entry: Dictionary in camp._hud._buttons:
+		assert_eq(Menu.owner_of(entry["id"]), "", "действия с людьми не занимают места и клавиши нижнего ряда")
 	for b: Button in camp._hud.buttons_box.get_children():
 		assert_false(b.visible and b.text.contains("Напасть"))
 	_key(KEY_2)
@@ -162,8 +164,7 @@ func test_intro_and_hover_never_show_all_names() -> void:
 	view._pointed = null
 	view._update_people()
 	assert_false(label.text.contains(ArcData.npc_name("yon")))
-	view._pointed = view.figure("yon")
-	view.pointed_id = "yon"
+	view._pointed = Figures.figure(view, "yon")
 	view._update_people()
 	assert_true(label.text.contains(ArcData.npc_name("yon")))
 	_key(KEY_J)
@@ -182,6 +183,7 @@ func test_menu_stays_inside_at_edges_and_hud_consumes_click() -> void:
 	for at: Vector2 in [Vector2.ZERO, bounds.end, Vector2(0, bounds.size.y)]:
 		camp.menu.place(at, bounds.size, 43)
 		assert_true(bounds.encloses(camp.menu.get_global_rect()))
+
 
 func test_release_and_removed_target_cancel_hold() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
@@ -217,7 +219,7 @@ func test_moving_target_and_shifted_camera() -> void:
 	var ground: Vector2i = WorldState.noah_cell() + Vector2i.RIGHT
 	assert_true(World.is_walkable(ground))
 	var point: Vector2 = camp._camera.unproject_position(WorldView.cell_center(ground))
-	assert_eq(view.pick(camp._camera, point), "")
+	assert_eq(Figures.person(view, view.pick_at(camp._camera, point)), "")
 	_click(point)
 	assert_eq(World.queue, ["move:%d,%d" % [ground.x, ground.y]] as Array[String])
 
@@ -234,6 +236,7 @@ func test_mouse_selects_only_one_command() -> void:
 	assert_true(World.queue[0].begins_with("move:"))
 	assert_eq(camp._talk_to, "yon")
 
+
 func test_pause_explains_menu_and_world_keeps_running_during_choice() -> void:
 	assert_string_contains(camp._hud.pause_page._actions.text, "1–5")
 	assert_string_contains(camp._hud.pause_page._actions.text, "Щелчок по персонажу")
@@ -246,6 +249,7 @@ func test_pause_explains_menu_and_world_keeps_running_during_choice() -> void:
 	assert_false(camp._hud.wants_pause())
 	assert_true(World.queue.is_empty())
 
+
 func test_hud_layout_and_menu_on_wide_and_small_screens() -> void:
 	for resolution: Vector2i in [Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]:
 		screen.size = resolution
@@ -257,3 +261,37 @@ func test_hud_layout_and_menu_on_wide_and_small_screens() -> void:
 		assert_true(screen.get_visible_rect().encloses(camp.menu.get_global_rect()))
 		assert_false(camp.menu.get_global_rect().has_point(_point("yon")))
 		_key(KEY_ESCAPE)
+
+
+func test_keyboard_reaches_visible_target_and_rechecks_before_command() -> void:
+	var fp: String = WorldState.fingerprint()
+	for i: int in range(WorldState.npcs.size()):
+		_key(KEY_ENTER)
+		if camp.menu.target == "yon":
+			break
+	assert_eq(camp.menu.target, "yon")
+	assert_eq(WorldState.fingerprint(), fp)
+	assert_true(World.queue.is_empty())
+	(view._people["yon"]["node"] as Node3D).hide()
+	_key(KEY_1)
+	assert_true(World.queue.is_empty())
+	assert_false(camp.menu.visible)
+
+
+func test_click_does_not_redirect_follow_to_nearer_person() -> void:
+	var c: Vector2i = WorldState.noah_cell() + Vector2i(-2, 1)
+	var other: Dictionary = WorldState.npcs["sivy"]
+	other["x"] = c.x
+	other["y"] = c.y
+	other["path"] = []
+	other["out"] = ""
+	_position()
+	var available: Array[Dictionary] = Actions.available_all()
+	assert_true(available.any(func(a: Dictionary) -> bool: return a["id"] == "b:follow:sivy"))
+	_click(_point("yon"))
+	assert_eq(camp.menu.target, "yon")
+	for entry: Dictionary in camp.menu.entries:
+		assert_false(str(entry["id"]).begins_with("b:follow:"))
+	_key(KEY_4)
+	assert_true(World.queue.is_empty())
+	assert_true(camp.menu.visible)
