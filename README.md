@@ -47,3 +47,4 @@
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | Свободно | — |  |
 | [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | Свободно | — |  |
 | [NO-080](https://github.com/kamalefendie-boop/noah/issues/80) | Не исполнять остаток команд шага после остановки Shift+R | В работе | codex-119fc85e69523df2 | core/replay.gd, core/world.gd, tests/test_replay_skip.gd |
+| [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | Свободно | — |  |
