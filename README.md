@@ -64,3 +64,4 @@
 | [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | По согласованию | — |  |
 | [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | По согласованию | — |  |
 | [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Свободно | — |  |
+| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
