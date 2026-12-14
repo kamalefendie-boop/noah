@@ -47,21 +47,10 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "review",
-      "note": "GUT 806/806 на 54c3687, проверка снимков, путей и запуска зелёная.",
-      "updated": "2026-12-14T00:49:16+00:00",
-      "owner": "codex-65d09ab1e5764718",
-      "areas": [
-        "scenes/camera_follow.gd",
-        "scenes/camera_follow.gd.uid",
-        "data/camera.json",
-        "tests/test_camera_follow.gd",
-        "tests/test_camera_follow.gd.uid",
-        "scenes/camp.tscn"
-      ],
-      "slot": true,
-      "pr": 59,
-      "merging": true
+      "state": "done",
+      "note": "PR #59, 56df1c7. Проверки PR и main зелёные, GUT 806/806, снимки, пути, запуск в порядке.",
+      "updated": "2026-12-14T00:59:04+00:00",
+      "pr": 59
     },
     "NO-024": {
       "title": "Повтор пути",
