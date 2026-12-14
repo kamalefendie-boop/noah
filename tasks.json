@@ -229,17 +229,10 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "review",
-      "note": "0415605 на 90f2b1e, GUT 829/829, снимки, пути, запуск и CI зелёные. Готово по очереди.",
-      "updated": "2026-12-14T01:21:37+00:00",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_replay_hint.gd",
-        "tests/test_replay_hint.gd.uid"
-      ],
-      "slot": true,
-      "pr": 63,
-      "merging": true
+      "state": "done",
+      "note": "PR #63, 906edb3. GUT 829/829, запуск, PR и main зелёные. Issue закрыта.",
+      "updated": "2026-12-14T01:31:52+00:00",
+      "pr": 63
     },
     "NO-053": {
       "title": "Срок предупреждения после загрузки",
