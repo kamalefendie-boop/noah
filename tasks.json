@@ -479,6 +479,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-109": {
+      "title": "Значки состояний и иконки предметов (ждёт картинки)",
+      "issue": 109,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }

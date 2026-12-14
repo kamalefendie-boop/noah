@@ -60,3 +60,4 @@
 | [NO-095](https://github.com/kamalefendie-boop/noah/issues/95) | Дать отклик на щелчок без доступных действий и потерю цели в меню | Свободно | — |  |
 | [NO-096](https://github.com/kamalefendie-boop/noah/issues/96) | Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
+| [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
