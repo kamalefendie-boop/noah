@@ -288,15 +288,11 @@
       "state": "active",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
-        "core/session_log.gd",
-        "scenes/pause_page.gd",
-        "tools/windows/build.py",
-        "tools/windows/readme.md",
         "tests/test_log_folder.gd",
         "tests/test_log_folder.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-14T08:41:07+00:00"
+      "updated": "2026-12-14T18:08:03+00:00"
     },
     "NO-075": {
       "title": "Стартовый экран и карточка управления",
