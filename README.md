@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-072, NO-077 · Слияние и проверка main — NO-072
+Места PR Codex 2/3 · NO-037, NO-077 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -36,12 +36,12 @@
 | [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | Готово | — | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · PR #66, f43b7b2. GUT 843/843, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
 | [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | В работе | codex-f43df29cce146861 | core/combat.gd, core/combat_strikes.gd, tests/test_noah_guard.gd, tests/test_noah_guard.gd.uid |
-| [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | На ревью | codex-6c4e68921ff008d2 | [PR #90](https://github.com/kamalefendie-boop/noah/pull/90) · 09028fd на 0c93270. GUT 872/872. Windows, 115 файлов, 10 путей и D3D12 в порядке. · export_presets.cfg, tools/windows, tests/test_windows_export.gd, tests/test_windows_export.gd.uid |
+| [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | Готово | — | [PR #90](https://github.com/kamalefendie-boop/noah/pull/90) · PR 90, main 07c56a4, GUT 872/872. Windows x64, 10 путей и D3D12 проверены. |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Готово | — | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров. |
 | [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Свободно | — |  |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
-| [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно · ждёт NO-072 | — |  |
+| [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно | — |  |
 | [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | В работе | codex-119fc85e69523df2 | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · e1591cc, GUT 871/871, запуск и снимки прошли. Ждём проверку PR. · core/loop_manager.gd, tests/test_save.gd |
 | [NO-078](https://github.com/kamalefendie-boop/noah/issues/78) | Остановить Shift+R при зависании перемотки в диалоге | В работе | codex-119fc85e69523df2 | core/replay.gd, tests/test_replay_skip.gd |
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | В работе | codex-119fc85e69523df2 | tests/test_scene.gd |
