@@ -646,6 +646,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-130": {
+      "title": "Проверка: где системы смотрят на сюжет (Fable)",
+      "issue": 130,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
