@@ -246,9 +246,9 @@
       "issue": 41,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "5a488e2 на 790483b, до переноса GUT 788/788 и запуск ОК. PR #66 ждёт повторный CI.",
-      "updated": "2026-12-14T01:35:56+00:00",
+      "state": "review",
+      "note": "db1508a на a6489c5, GUT 843/843, снимки, пути, запуск и CI зелёные. Готово по очереди.",
+      "updated": "2026-12-14T01:47:48+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_journal_layout.gd",
