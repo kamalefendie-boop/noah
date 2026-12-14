@@ -15,14 +15,21 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [gut-1, gut-2, project]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Проверка очереди агентов
-        run: python3 -B .github/test_agent_queue.py -v
+      - name: Проверка очереди и разбиения тестов
+        if: matrix.suite == 'project'
+        run: |
+          python3 -B .github/test_agent_queue.py -v
+          python3 -B .github/test_gut_shards.py -v
 
       - name: Кэш Godot
         uses: actions/cache@v4
@@ -36,16 +43,25 @@ jobs:
           echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
 
       - name: Тесты GUT
+        if: matrix.suite != 'project'
+        env:
+          GUT_SUITE: ${{ matrix.suite }}
         run: |
           set -o pipefail
-          timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee "$RUNNER_TEMP/gut.log"
+          scripts="$(python3 -B .github/gut_shards.py "${GUT_SUITE#gut-}")"
+          timeout 1500 "$GODOT" --headless -s addons/gut/gut_cmdln.gd "-gtest=$scripts" -gexit 2>&1 | tee "$RUNNER_TEMP/gut.log"
           # GUT без падений, но с ошибками скрипта — тоже провал
-          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/gut.log"; then echo "::error::ошибки скриптов в логе"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/gut.log"; then
+            echo "::error::ошибки скриптов в логе"
+            exit 1
+          fi
 
       - name: Снимки и пути не устарели
+        if: matrix.suite == 'project'
         run: |
-          timeout 600 "$GODOT" --headless -s res://tools/rebuild_snapshots.gd
-          timeout 900 "$GODOT" --headless -s res://tools/record_paths.gd
+          set -o pipefail
+          timeout 600 "$GODOT" --headless -s res://tools/rebuild_snapshots.gd 2>&1 | tee "$RUNNER_TEMP/snapshots.log"
+          timeout 900 "$GODOT" --headless -s res://tools/record_paths.gd 2>&1 | tee "$RUNNER_TEMP/paths.log"
           if [ -n "$(git status --porcelain)" ]; then
             git status --short
             echo "::error::снимки или пути не перестроены — запусти tools/rebuild_snapshots.gd и tools/record_paths.gd и закоммить"
@@ -53,13 +69,28 @@ jobs:
           fi
 
       - name: Игра запускается
+        if: matrix.suite == 'project'
         run: |
-          timeout 120 "$GODOT" --headless --path . --quit-after 60 2>&1 | tee "$RUNNER_TEMP/run.log" || true
-          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/run.log"; then echo "::error::ошибки при запуске"; exit 1; fi
+          set -o pipefail
+          timeout 120 "$GODOT" --headless --path . --quit-after 60 2>&1 | tee "$RUNNER_TEMP/run.log"
+          if grep -qE "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/run.log"; then
+            echo "::error::ошибки при запуске"
+            exit 1
+          fi
 
       - name: Логи
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: logs
+          name: logs-${{ matrix.suite }}
           path: ${{ runner.temp }}/*.log
+
+  test:
+    if: always()
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Результат всех проверок
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: test "$CHECKS_RESULT" = success
