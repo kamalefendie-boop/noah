@@ -445,7 +445,13 @@
       "issue": 93,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "tests/test_replay_hint.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T09:53:42+00:00"
     },
     "NO-094": {
       "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
