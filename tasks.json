@@ -196,18 +196,16 @@
       "issue": 42,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/skill_cards.gd",
         "scenes/skill_cards.gd.uid",
         "tests/test_skill_cards.gd",
-        "tests/test_skill_cards.gd.uid",
-        "scenes/camp.gd",
-        "scenes/hud.gd"
+        "tests/test_skill_cards.gd.uid"
       ],
-      "note": "codex/42-skill-cards f9fc0ae. GUT 19/19, ревью и 102 проверки ОК. После #23 подключить патч, повторное ревью, полный GUT и PR.",
-      "updated": "2026-12-13T23:55:59+00:00"
+      "note": "Карточки Сола подключены к #23, GUT 48/48 и запуск ОК. HUD и camp свободны. Проверить с #41 и #51, полный GUT и PR.",
+      "updated": "2026-12-14T00:01:11+00:00"
     },
     "NO-038": {
       "title": "Имена только при наведении и читаемые подписи соседних фигур",
