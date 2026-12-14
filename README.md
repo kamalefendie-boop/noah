@@ -65,3 +65,4 @@
 | [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | По согласованию | — |  |
 | [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Готово | — | [PR #115](https://github.com/kamalefendie-boop/noah/pull/115) · PR #115 слит в 4041c18. Полный GUT 912/912, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
+| [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Свободно | — |  |

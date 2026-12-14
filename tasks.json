@@ -523,6 +523,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-116": {
+      "title": "Петля: причина смерти = способ + исполнитель",
+      "issue": 116,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
