@@ -260,15 +260,16 @@
       "issue": 41,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "c73878f на a92291a. Actions 788/788, запуск ОК. С #36 совместимо, TurnStrip скрывается. Поворот до открытия учтён. Далее rebase и PR по очереди.",
-      "updated": "2026-12-14T01:33:49+00:00",
+      "state": "review",
+      "note": "5a488e2 на 790483b, до переноса GUT 788/788 и запуск ОК. PR #66 ждёт повторный CI.",
+      "updated": "2026-12-14T01:35:08+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_journal_layout.gd",
         "tests/test_journal_layout.gd.uid"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 66
     },
     "NO-061": {
       "title": "Параллельный прогон GitHub Actions",
