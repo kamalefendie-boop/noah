@@ -426,16 +426,10 @@
       "issue": 87,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_dialogue_panel.gd"
-      ],
-      "note": "8fccc5f на fea7b1d, полный GUT 903/903, запуск ОК. Проверки в PR #110.",
-      "updated": "2026-12-14T11:11:16+00:00",
-      "slot": true,
-      "pr": 110,
-      "merging": true
+      "state": "done",
+      "note": "PR #110 слит в eb62c88. Полный GUT 903/903, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T11:16:57+00:00",
+      "pr": 110
     },
     "NO-092": {
       "title": "Согласовать слова Ноя после возврата с запомненными обрывками фразы",
