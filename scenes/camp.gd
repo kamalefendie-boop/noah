@@ -1151,14 +1151,8 @@ func _return_words() -> String:
 	if death.is_empty() or Head.current_point == "":
 		return ""
 	var line: String = ArcData.death_words(str(death["cause"]))
-	if bool(death["stale"]):
-		line += " Опять то же. И ничего нового."
-	elif not bool(death["new"]) and bool(death["point"]):
-		line += " Опять то же. Но теперь я понял."
-	elif not bool(death["new"]):
-		line += " Опять то же. Но кое-что я запомнил."
-	elif not bool(death["point"]):
-		line += " Я так ничего и не узнал."
+	var summary: String = Hud.return_summary(death)
+	line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
 	return "%s\nСнова %s — %s." % [line, _time_words(), ArcData.point(Head.current_point)["label"]]
 
 
