@@ -55,7 +55,7 @@ func _ready() -> void:
 			_eye.hide()
 			_sun.hide()
 		else:
-			_update_player_view())
+			_refresh_exploration())
 	_refresh_row()
 	_update_player_view()
 
@@ -107,6 +107,11 @@ func _refresh_row() -> void:
 
 func _update_player_view() -> void:
 	super()
+	_refresh_exploration()
+
+
+## При закрытии журнала восстанавливаем только панель. Историю повтора проверит обычный кадр.
+func _refresh_exploration() -> void:
 	if bar == null:
 		return
 	var peace: bool = WorldState.combat.is_empty()
