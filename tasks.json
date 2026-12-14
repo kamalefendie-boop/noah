@@ -130,7 +130,7 @@
       "manual": false,
       "state": "review",
       "note": "865d753 на a92291a, 778/778 до обновления. Перенос идентичен. Полный GUT повторяется в PR после #56.",
-      "updated": "2026-12-14T00:15:52+00:00",
+      "updated": "2026-12-14T00:24:34+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/dialogue_panel.gd",
@@ -139,7 +139,8 @@
         "tests/test_dialogue_panel.gd.uid"
       ],
       "slot": true,
-      "pr": 57
+      "pr": 57,
+      "merging": true
     },
     "NO-039": {
       "title": "Скрытность: граница поля зрения, центр и край без опоры на цвет",
