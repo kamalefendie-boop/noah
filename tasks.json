@@ -204,9 +204,9 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "note": "4ee613b в origin. Засечки или капли без чисел. GUT 39/39, запуск ОК, с #35 и #25 27/27. Сверить #23, #35, #25, настройки #17, полный GUT и PR.",
-      "updated": "2026-12-13T23:00:11+00:00",
+      "updated": "2026-12-14T00:16:41+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/figure_labels.gd",
