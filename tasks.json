@@ -242,9 +242,9 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "note": "f853608 на 56df1c7, до rebase 783/783 и запуск ОК. Совместно #24 17/17. Ждём CI и #60, #62.",
-      "updated": "2026-12-14T01:00:18+00:00",
+      "updated": "2026-12-14T01:01:30+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_replay_hint.gd",
