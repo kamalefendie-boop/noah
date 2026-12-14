@@ -830,7 +830,9 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_replay_hint.anchor_bottom = 1.0
 	_replay_hint.offset_left = 132.0
 	_replay_hint.offset_top = -24.0
-	_replay_hint.text = "R — повторить прошлую жизнь отсюда"
+	_replay_hint.offset_bottom = -2.0
+	_replay_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_replay_hint.hide()
 	_replay_hint.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
 	front.add_child(_replay_hint)
 	_edge_tone = EdgeTone.new()
@@ -1102,11 +1104,10 @@ func _update_replay_hint() -> void:
 			_replay_hint.hide()
 			return
 		_replay_option = ReplayHint.FIGHT if Replay.has_fight(lives[0]) else ReplayHint.PATH
-	if cards:
-		_replay_hint.text = "После выбора — R, чтобы повторить прошлую жизнь отсюда"
-	else:
-		_replay_hint.text = "R — повторить прошлую жизнь отсюда" \
-				+ (", Shift+R — сразу к бою" if _replay_option == ReplayHint.FIGHT else "")
+	var key: String = "После выбора — R для повтора пути" if cards else "R — повторить путь"
+	var fight: String = " · Shift+R — к бою" if not cards and _replay_option == ReplayHint.FIGHT else ""
+	_replay_hint.text = "%s%s · первые %d мин. игры, пока Ной только смотрел" \
+			% [key, fight, ArcData.replay_window_minutes()]
 	_replay_hint.show()
 
 
@@ -1317,7 +1318,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					var lives: Array[int] = Replay.lives_here()
 					if lives.is_empty():
-						SessionLog.replay_denied("no_recording")
+						_replay_denied("no_recording")
 					elif not key.shift_pressed and Replay.can_start():
 						Clock.paused = true
 						_replay_menu.open(lives[0])
@@ -1392,8 +1393,20 @@ func _start_replay(rec: int, to_fight: bool = false, target: Replay.Target = Rep
 			_replay_hint.text = "Повтор пути… Клик или клавиша — дальше сам"
 			_replay_hint.visible = true
 	else:
-		SessionLog.replay_denied("unavailable")
-		_show_toast("Повторить путь можно вскоре после возврата, пока Ной только смотрел")
+		_replay_denied(Replay.start_blocker())
+
+
+func _replay_denied(reason: String) -> void:
+	SessionLog.replay_denied(reason if reason != "" else "unavailable")
+	match reason:
+		"no_recording":
+			_show_toast("Для этой точки возврата нет записи пути")
+		"expired":
+			_show_toast("Время повтора истекло. С возврата прошло больше %d мин. игры" % ArcData.replay_window_minutes())
+		"acted":
+			_show_toast("Ной уже действовал. Повтор был доступен, пока он только смотрел")
+		_:
+			_show_toast("Сейчас повторить путь нельзя")
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:

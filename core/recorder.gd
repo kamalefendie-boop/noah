@@ -6,6 +6,8 @@ extends Node
 
 ## [[шаг, порядковый номер, команда], ...] — в одном шаге может быть несколько команд.
 var commands: Array = []
+## Производный признак для R. В сохранении достаточно самих команд.
+var has_non_look: bool = false
 ## [[шаг, отпечаток], ...]
 var fingerprints: Array = []
 ## С каким застыванием началась жизнь (WorldState.noah_frozen_until на её начале; 0 — без него):
@@ -21,6 +23,7 @@ func reset() -> void:
 ## Новая жизнь: мир уже восстановлен (и застывание поставлено) — запись берёт его отсюда.
 func start_life() -> void:
 	commands = []
+	has_non_look = false
 	fingerprints = []
 	frozen_until = WorldState.noah_frozen_until
 
@@ -34,6 +37,8 @@ func record(step: int, cmd: String) -> void:
 		if int(last[0]) == step:
 			seq = int(last[1]) + 1
 	commands.append([step, seq, cmd])
+	if not cmd.begins_with("look:"):
+		has_non_look = true
 
 
 func record_fingerprint(step: int, fp: String) -> void:
@@ -48,6 +53,11 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	var n: Dictionary = normalize(d)
 	commands = n["commands"]
+	has_non_look = false
+	for entry: Array in commands:
+		if not str(entry[2]).begins_with("look:"):
+			has_non_look = true
+			break
 	fingerprints = n["fingerprints"]
 	frozen_until = int(n["frozen_until"])
 

@@ -33,15 +33,19 @@ static var keep_all_lives: bool = false
 ## Можно начать: Ной в этой жизни ещё ничего не сделал (только смотрел), не в бою и не в разговоре,
 ## и ещё в пределах окна из return_points.json. Простой тоже считается.
 static func can_start() -> bool:
+	return start_blocker() == ""
+
+
+## Условия текущей жизни. Подходящую прошлую запись ищем отдельно, как и для меню.
+static func start_blocker() -> String:
 	if active or Head.current_point == "" or WorldState.arc_outcome != "" or not WorldState.combat.is_empty() \
 			or Dialogues.is_open() or Catches.offer_open() or LoopManager.has_pending_death():
-		return false
+		return "unavailable"
 	if WorldState.step > _point_step() + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
-		return false
-	for c: Variant in Recorder.commands:
-		if not str((c as Array)[2]).begins_with("look:"):
-			return false
-	return true
+		return "expired"
+	if Recorder.has_non_look:
+		return "acted"
+	return ""
 
 
 ## Шаг точки возврата, с которой началась эта жизнь (-1 — такой точки нет).

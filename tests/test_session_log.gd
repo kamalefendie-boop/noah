@@ -312,7 +312,10 @@ func test_r_denied_and_buttons_over_five_logged_once() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.keycode = KEY_R
 	key.pressed = true
+	camp._toast = camp.MessageLine.new()
+	camp.add_child(camp._toast)
 	camp._unhandled_input(key)
+	assert_string_contains(camp._toast.text, "нет записи")
 	hud.journal.visible = true
 	camp._unhandled_input(key)
 	hud.journal.visible = false
