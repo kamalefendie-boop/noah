@@ -2,7 +2,7 @@ extends Node
 ## Запись ввода текущей жизни командами со смыслом, привязанными к шагу мира,
 ## и контрольный отпечаток мира раз в игровую минуту.
 ## Запись — отдельная часть сохранения, в отпечаток мира не входит.
-## При смерти уходит в Head как запись для точки, с которой жизнь началась.
+## При смерти в Head уходят только записи, начатые из снимка точки.
 
 ## [[шаг, порядковый номер, команда], ...] — в одном шаге может быть несколько команд.
 var commands: Array = []
@@ -13,6 +13,8 @@ var fingerprints: Array = []
 ## С каким застыванием началась жизнь (WorldState.noah_frozen_until на её начале; 0 — без него):
 ## жизнь после смерти начинается с застывания, и «Повторить путь» начинает её так же.
 var frozen_until: int = 0
+## Путь начат в мире, унаследованном от пролога. Снимок точки его не восстановит.
+var from_prologue: bool = false
 
 
 func reset() -> void:
@@ -21,7 +23,8 @@ func reset() -> void:
 
 
 ## Новая жизнь: мир уже восстановлен (и застывание поставлено) — запись берёт его отсюда.
-func start_life() -> void:
+func start_life(continued_prologue: bool = false) -> void:
+	from_prologue = continued_prologue
 	commands = []
 	has_non_look = false
 	fingerprints = []
@@ -46,8 +49,11 @@ func record_fingerprint(step: int, fp: String) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"commands": commands.duplicate(true), "fingerprints": fingerprints.duplicate(true),
+	var out: Dictionary = {"commands": commands.duplicate(true), "fingerprints": fingerprints.duplicate(true),
 			"frozen_until": frozen_until}
+	if from_prologue:
+		out["from_prologue"] = true
+	return out
 
 
 func from_dict(d: Dictionary) -> void:
@@ -60,6 +66,7 @@ func from_dict(d: Dictionary) -> void:
 			break
 	fingerprints = n["fingerprints"]
 	frozen_until = int(n["frozen_until"])
+	from_prologue = bool(d.get("from_prologue", false))
 
 
 ## Привести запись из JSON к нужным типам.

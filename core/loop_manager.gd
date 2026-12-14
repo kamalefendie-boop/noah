@@ -131,9 +131,9 @@ func resolve_death() -> void:
 	var cell: Vector2i = WorldState.noah_cell()
 
 	# Запись жизни — в голову, к записям всех жизней с точки, с которой жизнь началась.
-	# В прологе ещё нет точки, с которой эту жизнь можно повторить.
+	# До первой точки и при продолжении пролога у пути нет исходного снимка.
 	var rec_index: int = -1
-	if from_point != "":
+	if from_point != "" and not Recorder.from_prologue:
 		if not Head.recordings.has(from_point):
 			Head.recordings[from_point] = []
 		var recs: Array = Head.recordings[from_point]

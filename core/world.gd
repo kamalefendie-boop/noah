@@ -290,7 +290,7 @@ func step() -> void:
 			and not LoopManager.has_pending_death():
 		Head.current_point = ArcData.first_point_id()
 		Head.dirty = true
-		Recorder.start_life()
+		Recorder.start_life(true)  # продолжение пролога, а не снимок первой точки
 	_after_step()
 
 
