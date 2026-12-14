@@ -516,16 +516,10 @@
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_novelty_replay.gd",
-        "tests/test_prologue_life.gd",
-        "core/world_state.gd",
-        "core/perception.gd",
-        "core/knowledge.gd",
-        "core/world.gd",
-        "core/recorder.gd",
-        "core/loop_manager.gd"
+        "tests/test_prologue_life.gd"
       ],
       "note": "",
-      "updated": "2026-12-14T12:12:11+00:00"
+      "updated": "2026-12-14T12:22:45+00:00"
     },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
