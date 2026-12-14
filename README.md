@@ -55,7 +55,7 @@
 | [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | Свободно | — |  |
 | [NO-087](https://github.com/kamalefendie-boop/noah/issues/87) | Разговор — выделить текущую реплику и сохранить акценты риска | Свободно | — |  |
 | [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | В работе | codex-6c4e68921ff008d2 | tests/test_return_words.gd, tests/test_return_words.gd.uid |
-| [NO-093](https://github.com/kamalefendie-boop/noah/issues/93) | Предупредить об ограничении повтора пути до первой команды и объяснять отказ | В работе | codex-5a7157f718dc22d8 | tests/test_replay_hint.gd, tests/test_session_log.gd |
+| [NO-093](https://github.com/kamalefendie-boop/noah/issues/93) | Предупредить об ограничении повтора пути до первой команды и объяснять отказ | В работе | codex-5a7157f718dc22d8 | tests/test_replay_hint.gd |
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-095](https://github.com/kamalefendie-boop/noah/issues/95) | Дать отклик на щелчок без доступных действий и потерю цели в меню | Свободно | — |  |
 | [NO-096](https://github.com/kamalefendie-boop/noah/issues/96) | Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться | По согласованию | — |  |
