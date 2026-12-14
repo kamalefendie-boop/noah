@@ -129,11 +129,28 @@ func open_for(who: String, run: bool) -> void:
 	reset_size()
 
 
-func place(at: Vector2, bounds: Vector2, gap: float) -> void:
-	var x: float = at.x - size.x - gap
-	if x < 8:
-		x = at.x + gap
-	position = Vector2(x, at.y - size.y * 0.5).clamp(Vector2(8, 8), bounds - size - Vector2(8, 8))
+## Сохраняем привычную сторону, пока она свободна. У края проверяем
+## противоположную сторону и положения выше и ниже всей фигуры.
+func place(at: Vector2, bounds: Vector2, gap: float, occupied: Array[Rect2] = []) -> void:
+	var frame: Rect2 = Rect2(Vector2(8, 8), bounds - Vector2(16, 16))
+	var best: Vector2 = (at - size * 0.5).clamp(frame.position, frame.end - size)
+	var least: float = INF
+	var reach: Vector2 = size * 0.5 + Vector2(gap, gap * 1.65)
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+			Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var corner: Vector2 = at + reach * side - size * 0.5
+		var rect: Rect2 = Rect2(corner.clamp(frame.position, frame.end - size), size)
+		if rect.grow(gap - 1).has_point(at):
+			continue
+		var overlap: float = 0.0
+		for obstacle: Rect2 in occupied:
+			overlap += rect.intersection(obstacle.grow(5)).get_area()
+		if overlap < least:
+			best = rect.position
+			least = overlap
+		if least == 0.0:
+			break
+	position = best.round()
 
 
 func digit_pressed(digit: int) -> void:

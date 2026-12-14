@@ -12,6 +12,7 @@ var _wave: Vector2
 var _heard: bool = false
 var _speaker_tip: Vector2
 var _speech_rect: Rect2
+var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
 
 
@@ -85,11 +86,14 @@ func _draw() -> void:
 		draw_circle(_speaker_tip, 3.0, GOLD)
 	var font: Font = ThemeDB.fallback_font
 	var placed: Array[Rect2] = [_hero_rect, _speech_rect]
+	placed.append_array(reserved)
 	var bounds: Rect2 = Rect2(Vector2(8, 52), size - Vector2(16, 165))
 	for entry: Dictionary in _labels:
 		var label: String = entry["text"]
 		var dim: Vector2 = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 		var rect: Rect2 = label_rect(entry["pos"], dim, bounds, placed)
+		if not rect.has_area():
+			continue  # Общая подпись уступает место предмету.
 		placed.append(rect)
 		var baseline: Vector2 = rect.position + Vector2(0, font.get_ascent(16))
 		draw_string_outline(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
@@ -99,7 +103,7 @@ func _draw() -> void:
 ## Ищем свободную строку сначала рядом с местом. Не закрываем героя и реплику.
 static func label_rect(anchor: Vector2, dim: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
 	var pos: Vector2 = speech_position(anchor, dim, bounds)
-	for i: int in range(1 + 2 * ceili(bounds.size.y / (dim.y + 3.0))):
+	for i: int in range(9):  # Не уводить подпись дальше четырёх строк от места.
 		@warning_ignore("integer_division")
 		var row: int = (i + 1) / 2 * (-1 if i % 2 else 1)
 		var rect: Rect2 = Rect2(pos + Vector2(0, row * (dim.y + 3.0)), dim)
@@ -112,7 +116,7 @@ static func label_rect(anchor: Vector2, dim: Vector2, bounds: Rect2, placed: Arr
 				break
 		if free_row:
 			return rect
-	return Rect2(pos, dim)
+	return Rect2()
 
 
 ## Прямоугольник в клетках годится и для контура на земле, и для проекции на экран.

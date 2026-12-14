@@ -1,10 +1,12 @@
 extends "res://scenes/camp.gd"
 ## Интерфейс исследования. Переиспользует обычный лагерь, команды и часы.
+const FieldLayout = preload("res://scenes/field_layout.gd")
 const Bar = preload("bar.gd")
 const Menu = preload("person_menu.gd")
 const Figures = preload("figures.gd")
 const Ink = preload("ink.gd")
 
+var _field_layout: FieldLayout
 var bar: Bar
 var menu: Menu
 var _ring: Control
@@ -42,6 +44,12 @@ func _ready() -> void:
 		_ring.draw_arc(Vector2.ZERO, 22, 0, TAU, 48, Ink.GOLD, 2.0, true))
 	menu = Menu.new()
 	_hud.add_child(menu)
+	_field_layout = FieldLayout.new()
+	_field_layout.view = _view
+	_field_layout.menu = menu
+	_field_layout.places = _places
+	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label]
+	add_child(_field_layout)
 	menu.chosen.connect(_choose)
 	menu.visibility_changed.connect(func() -> void: _ring.visible = menu.visible)
 	_hud.journal.visibility_changed.connect(func() -> void:
@@ -67,6 +75,8 @@ func _rebuild_view() -> void:
 		menu.close()
 	_talk_to = ""
 	super()
+	if _field_layout != null:
+		_field_layout.view = _view
 
 
 func _on_ticked() -> void:
@@ -114,6 +124,10 @@ func _update_player_view() -> void:
 func _refresh_exploration() -> void:
 	if bar == null:
 		return
+	var width: float = get_viewport().get_visible_rect().size.x * (_messages.anchor_right - _messages.anchor_left)
+	var inset: float = maxf(0, (width - FieldLayout.LINE_WIDTH) * 0.5)
+	_messages.offset_left = inset
+	_messages.offset_right = -inset
 	var peace: bool = WorldState.combat.is_empty()
 	bar.visible = peace and not Hud.debug and not _hud.is_modal() and not _show.blocking()
 	_errand_label.visible = bar.visible or (not peace and not Hud.debug)
@@ -152,11 +166,9 @@ func _refresh_exploration() -> void:
 
 func _pin_menu() -> void:
 	var target: MeshInstance3D = Figures.figure(_view, menu.target)
-	var bounds: Vector2 = get_viewport().get_visible_rect().size
 	if _hud.is_modal() or _show.blocking() or not _target_visible(menu.target):
 		menu.close()
 		return
-	var at: Vector2 = _camera.unproject_position(target.global_position)
 	if _last_step != WorldState.step:
 		_last_step = WorldState.step
 		var options: Array[Dictionary] = Menu.options(menu.target)
@@ -167,11 +179,6 @@ func _pin_menu() -> void:
 			if menu.entries[i]["id"] != options[i]["id"]:
 				menu.close()
 				return
-	menu.place(at, bounds, maxf(43, bounds.y / _camera.size * 0.55))
-	if not _combat_hud.lines().is_empty():
-		var log_rect: Rect2 = _combat_hud._label.get_global_rect().grow(8)
-		if menu.get_global_rect().intersects(log_rect) and log_rect.end.y + menu.size.y < bounds.y - 8:
-			menu.position.y = log_rect.end.y
 	_ring.position = _camera.unproject_position(target.get_parent_node_3d().global_position)
 	menu.advance(Time.get_ticks_msec())
 
@@ -247,6 +254,7 @@ func _open_person(who: String, run: bool) -> void:
 	menu.open_for(who, run)
 	if menu.visible:
 		_pin_menu()
+		_field_layout.arrange()
 
 
 func _choose(id: String, who: String, run: bool) -> void:
