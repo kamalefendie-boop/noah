@@ -280,7 +280,14 @@
       "issue": 71,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-c8e1fe954b4ecdfb",
+      "areas": [
+        "scenes/camp.gd",
+        "tests/test_exploration.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:38:29+00:00"
     },
     "NO-073": {
       "title": "Ограничить отладочные клавиши",
