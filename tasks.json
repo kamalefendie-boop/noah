@@ -363,11 +363,10 @@
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_loose_items.gd",
-        "tests/test_loose_items.gd.uid",
-        "scenes/world_view.gd"
+        "tests/test_loose_items.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-14T03:14:52+00:00"
+      "updated": "2026-12-14T03:23:17+00:00"
     },
     "NO-080": {
       "title": "Не исполнять остаток команд шага после остановки Shift+R",
