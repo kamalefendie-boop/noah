@@ -511,6 +511,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-112": {
+      "title": "Повтор пути расходится (аудит В1, В2)",
+      "issue": 112,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }

@@ -63,3 +63,4 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | По согласованию | — |  |
 | [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | По согласованию | — |  |
+| [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Свободно | — |  |
