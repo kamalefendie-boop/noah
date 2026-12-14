@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-042, NO-041, NO-061 · Слияние и проверка main — NO-061
+Места PR Codex 2/3 · NO-042, NO-041 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -34,4 +34,4 @@
 | [NO-051](https://github.com/kamalefendie-boop/noah/issues/51) | Стоимость скрытой подсказки повтора | Готово | — | [PR #63](https://github.com/kamalefendie-boop/noah/pull/63) · PR #63, 906edb3. GUT 829/829, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | Пауза | codex-5a7157f718dc22d8 | 5f6a572 на 54c3687 с #50. GUT 799/799 и запуск ОК, снимки и пути совпали. PR после освобождения места в очереди. · core/world_state.gd, scenes/quiet_thoughts.gd, tests/test_thoughts.gd |
 | [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | В работе | codex-5a7157f718dc22d8 | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · 5a488e2 на 790483b, до переноса GUT 788/788 и запуск ОК. PR #66 ждёт повторный CI. · tests/test_journal_layout.gd, tests/test_journal_layout.gd.uid |
-| [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | На ревью | codex-119fc85e69523df2 | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · e9bd135 на 790483b8. PR CI зелёный, GUT 840/840, 22927 проверок, снимки, пути и запуск ОК. Ждём зелёный main после #38. · .github/workflows/tests.yml, .github/gut_shards.py, .github/test_gut_shards.py |
+| [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |

@@ -262,18 +262,10 @@
       "issue": 61,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-119fc85e69523df2",
-      "areas": [
-        ".github/workflows/tests.yml",
-        ".github/gut_shards.py",
-        ".github/test_gut_shards.py"
-      ],
-      "note": "e9bd135 на 790483b8. PR CI зелёный, GUT 840/840, 22927 проверок, снимки, пути и запуск ОК. Ждём зелёный main после #38.",
-      "updated": "2026-12-14T01:40:42+00:00",
-      "slot": true,
-      "pr": 64,
-      "merging": true
+      "state": "done",
+      "note": "PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном.",
+      "updated": "2026-12-14T01:45:29+00:00",
+      "pr": 64
     }
   }
 }
