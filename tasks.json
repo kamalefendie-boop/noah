@@ -135,7 +135,7 @@
       "manual": false,
       "state": "review",
       "note": "3c45c71 на 8b81993, полный GUT 825/825, снимки, пути и запуск ОК. PR #62 зелёный, общие файлы свободны.",
-      "updated": "2026-12-14T01:11:13+00:00",
+      "updated": "2026-12-14T01:11:36+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
@@ -144,7 +144,8 @@
         "tests/test_figure_pick.gd.uid"
       ],
       "slot": true,
-      "pr": 62
+      "pr": 62,
+      "merging": true
     },
     "NO-037": {
       "title": "Видимость Ноя и его клетки в толпе",
