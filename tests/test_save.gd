@@ -289,6 +289,30 @@ func test_incomplete_nested_data_cannot_replace_a_valid_backup() -> void:
 	_assert_backup_loaded(before, "нет такой точки")
 
 
+func test_broken_paths_leave_state_intact_and_recover_from_backup() -> void:
+	var before: Dictionary = _prepare_backup()
+	var good: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")
+	var npc: String = good["world"]["npcs"].keys()[0]
+	TestKit.steps(2)
+	var current: String = JSON.stringify(LoopManager.save_data())
+	for broken: Variant in [null, [null], [[3]], [[1, 2, 3]], [[1, "2"]], [[1.5, 2]], [[0, 1], [2]]]:
+		for is_npc: bool in [false, true]:
+			var bad: Dictionary = good.duplicate(true)
+			var actor: Dictionary = bad["world"]["npcs"][npc] if is_npc else bad["world"]
+			actor["path"] = broken
+			assert_false(LoopManager.load_save_data(bad))
+			assert_eq(JSON.stringify(LoopManager.save_data()), current)
+	for is_npc: bool in [false, true]:
+		var bad: Dictionary = good.duplicate(true)
+		var actor: Dictionary = bad["world"]["npcs"][npc] if is_npc else bad["world"]
+		actor["path"] = [[3]]
+		_replace_main(JSON.stringify(bad))
+		_assert_backup_loaded(before, "битая клетка пути")
+		assert_true(LoopManager.save())
+		assert_eq(FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak"), backup)
+
+
 func test_failed_first_write_after_recovery_preserves_the_only_good_copy() -> void:
 	var before: Dictionary = _prepare_backup()
 	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")

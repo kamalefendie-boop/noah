@@ -379,8 +379,11 @@ func _complete_save(data: Dictionary) -> bool:
 	if not _whole(world.get("step")) or not world.get("noah") is Array or world["noah"].size() != 2 \
 			or not _whole(world["noah"][0]) or not _whole(world["noah"][1]) \
 			or not world.get("npcs") is Dictionary or not world.get("world_seed") is String \
-			or not world.get("items") is Dictionary or not world.get("path") is Array:
+			or not world.get("items") is Dictionary or not _valid_path(world.get("path")):
 		return false
+	for npc: Variant in world["npcs"].values():
+		if not npc is Dictionary or not _valid_path(npc.get("path", [])):
+			return false
 	for key: String in ["commands", "fingerprints"]:
 		if not record.get(key) is Array:
 			return false
@@ -389,6 +392,16 @@ func _complete_save(data: Dictionary) -> bool:
 			if not row is Array or row.size() != length or not _whole(row[0]) or not row[-1] is String \
 					or (length == 3 and not _whole(row[1])):
 				return false
+	return true
+
+
+## Проверяем весь путь до восстановления, пока можно безопасно перейти к .bak.
+func _valid_path(path: Variant) -> bool:
+	if not path is Array:
+		return false
+	for cell: Variant in path:
+		if not cell is Array or cell.size() != 2 or not _whole(cell[0]) or not _whole(cell[1]):
+			return false
 	return true
 
 
