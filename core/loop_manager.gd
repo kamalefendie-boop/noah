@@ -35,6 +35,8 @@ var last_autosave_step: int = -1
 var failed_save_step: int = -1
 ## При повторе записи смерти резервная копия тоже должна быть после возврата.
 var _retry_no_return: bool = false
+## До успешной записи не заменяем исправную .bak повреждённым основным файлом.
+var _keep_backup: bool = false
 ## Полоса броска или хватки открыта (ревью наград R10): команда «мимо», которая применится,
 ## если игру закроют или убьют, пока полоса на экране. Лежит в сохранении, не в мире.
 var strip_miss: String = ""
@@ -63,9 +65,11 @@ func reset(test_save_path: String) -> void:
 ## Запуск из сцены: продолжить сохранение или начать новую игру.
 func boot() -> void:
 	booted = true
-	var data: Dictionary = SaveFile.read(save_path)
-	if data.is_empty() or not load_save_data(data):
-		new_game(_fresh_seed())
+	if load_save_data(SaveFile.read(save_path, false)):
+		return
+	if load_save_data(SaveFile.read(save_path + ".bak", false), true):
+		return
+	new_game(_fresh_seed())
 
 
 ## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
@@ -316,6 +320,7 @@ func close_strip() -> void:
 
 
 func _reset_saves() -> void:
+	_keep_backup = false
 	save_requested = false
 	last_autosave_step = -1
 	failed_save_step = -1
@@ -340,41 +345,93 @@ func save(no_return: bool = false) -> bool:
 	_retry_no_return = _retry_no_return or no_return
 	var retrying: bool = failed_save_step >= 0
 	_explicit_save_requested = false
-	if SaveFile.write(save_path, save_data(), _retry_no_return, not retrying) != OK:
+	if SaveFile.write(save_path, save_data(), _retry_no_return, not retrying, _keep_backup) != OK:
 		failed_save_step = WorldState.step
 		return false
 	if retrying:
 		print("сохранение снова пишется")
 	failed_save_step = -1
 	_retry_no_return = false
+	_keep_backup = false
 	Head.dirty = false
 	return true
 
 
-func load_save_data(data: Dictionary) -> bool:
-	var version: int = int(data.get("version", 0))
-	if version != 7 and version != SAVE_VERSION:
-		push_warning("LoopManager: сохранение другой версии, начинаю новую игру")
+## Проверяем обязательные части до восстановления. Иначе значения по умолчанию
+## из restore() превращают неполный файл в новую жизнь с чужой головой.
+func _complete_save(data: Dictionary) -> bool:
+	if not _whole(data.get("version")) or int(data["version"]) not in [7, SAVE_VERSION]:
 		return false
-	var arc: String = str((data.get("head", {}) as Dictionary).get("arc", ""))
-	if not ArcData.has_arc(arc):
+	for key: String in ["head", "world", "life_record"]:
+		if not data.get(key) is Dictionary:
+			return false
+	var head: Dictionary = data["head"]
+	var world: Dictionary = data["world"]
+	var record: Dictionary = data["life_record"]
+	if not head.get("arc") is String or not ArcData.has_arc(head["arc"]) \
+			or not head.get("current_point") is String or not head.get("rng_head") is Dictionary \
+			or not _whole(head.get("life")) or head["life"] < 1 \
+			or not head.get("facts") is Array or not head.get("deaths") is Array:
 		return false
-	if arc != ArcData.arc_id():
+	var rng: Dictionary = head["rng_head"]
+	if not str(rng.get("seed", "")).is_valid_int() or not str(rng.get("state", "")).is_valid_int():
+		return false
+	if not _whole(world.get("step")) or not world.get("noah") is Array or world["noah"].size() != 2 \
+			or not _whole(world["noah"][0]) or not _whole(world["noah"][1]) \
+			or not world.get("npcs") is Dictionary or not world.get("world_seed") is String \
+			or not world.get("items") is Dictionary or not world.get("path") is Array:
+		return false
+	for key: String in ["commands", "fingerprints"]:
+		if not record.get(key) is Array:
+			return false
+		var length: int = 3 if key == "commands" else 2
+		for row: Variant in record[key]:
+			if not row is Array or row.size() != length or not _whole(row[0]) or not row[-1] is String \
+					or (length == 3 and not _whole(row[1])):
+				return false
+	return true
+
+
+## Числа из JSON приходят как float, из save_data() — как int.
+func _whole(value: Variant) -> bool:
+	return (value is int or value is float) and value >= 0 and value == int(value)
+
+
+func _valid_point(data: Dictionary) -> bool:
+	var head: Dictionary = data["head"]
+	var point: String = head["current_point"]
+	if point == "":
+		var world: Dictionary = data["world"]
+		return data["version"] == SAVE_VERSION and Prologue.enabled and head["life"] == 1 \
+				and world["step"] < Prologue.first_step and world.get("arc_outcome", "") == ""
+	for entry: Dictionary in ArcData.return_points():
+		if entry["id"] == point:
+			return true
+	return false
+
+
+func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
+	if not _complete_save(data):
+		return false
+	var arc: String = data["head"]["arc"]
+	var previous: String = ArcData.arc_id()
+	if arc != previous:
 		ArcData.use_arc(arc)
 		World.load_arc()
-	Head.from_dict(data.get("head", {}))
+	if not _valid_point(data):
+		if arc != previous:
+			ArcData.use_arc(previous)
+			World.load_arc()
+		return false
+	Head.from_dict(data["head"])
 	Snapshots.prepare(Head.variants)
-	WorldState.restore(data.get("world", {}))
-	Recorder.from_dict(data.get("life_record", {}))
+	WorldState.restore(data["world"])
+	Recorder.from_dict(data["life_record"])
 	World.clear_queue()
 	_pending_death = ""
 	strip_miss = ""
-	if Head.current_point == "":
-		if version == 7 or not Prologue.active():
-			return false
-	elif ArcData.point(Head.current_point).is_empty():
-		return false
 	_reset_saves()
+	_keep_backup = from_backup
 	world_restored.emit({"reason": "load", "point": Head.current_point})
 	# Закрыли игру, пока считался срыв: без графики досчитать сразу (игра досчитает по кадрам сама).
 	if Head.breakdown_pending and not Development.async_breakdown:

@@ -188,6 +188,132 @@ func test_broken_main_file_falls_back_to_bak() -> void:
 	assert_true(data.has("world"))
 
 
+## У резервной копии другое время, состояние головы и запись команд.
+func _prepare_backup() -> Dictionary:
+	World.submit("sneak:on")
+	TestKit.steps(8)
+	Head.stress += 1
+	assert_true(LoopManager.save())
+	var before: Dictionary = {"fp": WorldState.fingerprint(), "stress": Head.stress,
+			"record": Recorder.to_dict(), "rng": Rng.dump(Rng.head)}
+	World.submit("sneak:off")
+	TestKit.steps(8)
+	Head.stress += 1
+	assert_true(LoopManager.save())
+	return before
+
+
+func _replace_main(text: String) -> void:
+	var file: FileAccess = FileAccess.open(TestKit.SAVE_PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _assert_backup_loaded(before: Dictionary, why: String) -> void:
+	LoopManager.boot()
+	assert_eq(WorldState.fingerprint(), before["fp"], why)
+	assert_eq(Head.stress, before["stress"], why)
+	assert_eq(Rng.dump(Rng.head), before["rng"], why)
+	assert_eq(Recorder.to_dict(), before["record"], why)
+	LoopManager.booted = false
+
+
+func test_incomplete_primary_uses_previous_complete_life() -> void:
+	var before: Dictionary = _prepare_backup()
+	var good: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")
+	for key: String in ["all", "head", "world", "life_record"]:
+		var bad: Dictionary = good.duplicate(true)
+		if key == "all":
+			bad.clear()
+		else:
+			bad.erase(key)
+		_replace_main(JSON.stringify(bad))
+		_assert_backup_loaded(before, key)
+		assert_eq(FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak"), backup, key)
+		if FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak") != backup:
+			break
+
+
+func test_recovery_keeps_backup_until_next_complete_rotation() -> void:
+	var before: Dictionary = _prepare_backup()
+	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")
+	_replace_main("{обрыв")
+	_assert_backup_loaded(before, "после обрыва")
+	TestKit.steps(3)
+	var recovered_step: int = WorldState.step
+	assert_true(LoopManager.save())
+	assert_eq(FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak"), backup)
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["world"]["step"]), recovered_step)
+	TestKit.steps(2)
+	assert_true(LoopManager.save())
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH + ".bak")["world"]["step"]), recovered_step)
+
+
+func test_bad_sections_are_rejected_before_restoring_state() -> void:
+	var good: Dictionary = LoopManager.save_data()
+	World.submit("sneak:on")
+	TestKit.steps(3)
+	Head.stress += 1
+	var before: String = JSON.stringify(LoopManager.save_data())
+	for key: String in ["world", "head", "life_record"]:
+		var bad: Dictionary = good.duplicate(true)
+		bad[key] = {}
+		assert_false(LoopManager.load_save_data(bad), key)
+		assert_eq(JSON.stringify(LoopManager.save_data()), before, key)
+	var missing: Dictionary = good.duplicate(true)
+	missing["head"]["current_point"] = ""
+	assert_false(LoopManager.load_save_data(missing))
+	assert_eq(JSON.stringify(LoopManager.save_data()), before)
+
+
+func test_incomplete_nested_data_cannot_replace_a_valid_backup() -> void:
+	var before: Dictionary = _prepare_backup()
+	var good: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	for key: String in ["step", "noah", "world_seed", "items"]:
+		var bad: Dictionary = good.duplicate(true)
+		bad["world"].erase(key)
+		_replace_main(JSON.stringify(bad))
+		_assert_backup_loaded(before, key)
+	var broken: Dictionary = good.duplicate(true)
+	broken["head"]["rng_head"].erase("state")
+	_replace_main(JSON.stringify(broken))
+	_assert_backup_loaded(before, "поток головы")
+	broken = good.duplicate(true)
+	broken["life_record"]["commands"] = [[10, 0]]
+	_replace_main(JSON.stringify(broken))
+	_assert_backup_loaded(before, "неполная команда")
+	broken = good.duplicate(true)
+	broken["head"]["current_point"] = "missing_point"
+	_replace_main(JSON.stringify(broken))
+	_assert_backup_loaded(before, "нет такой точки")
+
+
+func test_failed_first_write_after_recovery_preserves_the_only_good_copy() -> void:
+	var before: Dictionary = _prepare_backup()
+	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")
+	_replace_main("{}")
+	_assert_backup_loaded(before, "перед ошибкой записи")
+	LoopManager.save_path = TestKit.SAVE_PATH.path_join("blocked.json")
+	assert_false(LoopManager.save())
+	assert_push_error("SaveFile: не открыть")
+	LoopManager.save_path = TestKit.SAVE_PATH
+	assert_true(LoopManager.save())
+	assert_eq(FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak"), backup)
+	assert_eq(int(SaveFile.read(TestKit.SAVE_PATH)["world"]["step"]), WorldState.step)
+
+
+func test_recovery_then_death_updates_both_copies() -> void:
+	var before: Dictionary = _prepare_backup()
+	_replace_main("{}")
+	_assert_backup_loaded(before, "перед смертью")
+	TestKit.die()
+	var main: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	var backup: Dictionary = SaveFile.read(TestKit.SAVE_PATH + ".bak")
+	assert_eq(int(main["head"]["life"]), 2)
+	assert_eq(backup, main)
+
+
 func test_tests_do_not_touch_developer_save() -> void:
 	assert_ne(LoopManager.save_path, LoopManager.DEFAULT_SAVE_PATH)
 
