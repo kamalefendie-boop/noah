@@ -65,9 +65,9 @@
     "NO-024": {
       "title": "Повтор пути",
       "issue": 24,
-      "state": "active",
-      "note": "4976253 локально, 51/51, запуск ОК. camp.gd свободен. После приоритетной #34 сверить main, полный GUT и PR по очереди.",
-      "updated": "2026-12-14T00:35:53+00:00",
+      "state": "review",
+      "note": "4b8439a на e4e4ab1, GUT до переноса 798/798, снимки, пути и запуск ОК. PR #60 ждёт CI. Общие файлы свободны.",
+      "updated": "2026-12-14T00:36:31+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/replay.gd",
@@ -76,7 +76,8 @@
         "scenes/replay_menu.gd",
         "scenes/replay_menu.gd.uid"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 60
     },
     "NO-025": {
       "title": "Доработки после ревью",
