@@ -447,16 +447,10 @@
       "issue": 93,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_replay_hint.gd"
-      ],
-      "note": "e264429 на ab29ca9, полный GUT 900/900, запуск ОК. Проверки в PR #108.",
-      "updated": "2026-12-14T10:31:11+00:00",
-      "slot": true,
-      "pr": 108,
-      "merging": true
+      "state": "done",
+      "note": "PR #108 слит в c94ec91. Полный GUT 900/900, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T10:36:57+00:00",
+      "pr": 108
     },
     "NO-094": {
       "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
