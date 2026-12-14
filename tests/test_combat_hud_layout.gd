@@ -56,6 +56,9 @@ func after_each() -> void:
 func test_queue_and_status_after_resize_without_advancing_turn() -> void:
 	assert_true(Combat.is_noah_turn())
 	var original: Array[Dictionary] = Combat.queue_view()
+	request_help(true)
+	await wait_process_frames(5)
+	assert_true(strip.queue.is_visible_in_tree())
 	var order: String = strip.queue.get_parsed_text()
 	assert_string_contains(order, "▸ Ной")
 	assert_string_contains(order, "Далее")
@@ -85,6 +88,7 @@ func check_header(window: Vector2i) -> void:
 
 
 func test_long_names_wrap_and_shrink_again() -> void:
+	request_help(true)
 	for unit: Dictionary in WorldState.combat["units"].values():
 		unit["name"] = "Разведчик из далёкого горного отряда"
 	strip.refresh(false)
@@ -96,6 +100,102 @@ func test_long_names_wrap_and_shrink_again() -> void:
 	await wait_process_frames(5)
 	check_header(SIZES[-1])
 	assert_lt(strip.queue.size.y, tall)
+
+
+func test_portraits_show_remaining_wounds_in_both_styles() -> void:
+	# Дождаться отложенной инициализации лагеря до сравнения состояния мира.
+	await wait_process_frames(5)
+	var old_drops: bool = Settings.wound_drops
+	var entries: Array[Dictionary] = Combat.queue_view()
+	var hero: int = entries.find_custom(func(e: Dictionary) -> bool: return e["uid"] == Combat.NOAH)
+	var npc: int = entries.find_custom(func(e: Dictionary) -> bool: return e["uid"] != Combat.NOAH)
+	var unit: Dictionary = WorldState.combat["units"][entries[npc]["uid"]]
+	unit["npc"] = ""
+	unit["wounds_max"] = 3
+	unit["wounds"] = 1
+	WorldState.noah_wounds = 1
+	for drops: bool in [false, true]:
+		Settings.wound_drops = drops
+		var before: String = WorldState.fingerprint()
+		strip.refresh(false)
+		assert_eq(WorldState.fingerprint(), before)
+		await wait_process_frames(4)
+		assert_true(strip.portraits.is_visible_in_tree())
+		assert_false(strip.queue.visible)
+		var noah: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(hero).get_child(1)
+		var other: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(npc).get_child(1)
+		assert_true(noah.face.visible)
+		assert_not_null(noah.face.texture)
+		move_cursor(noah.get_global_rect().get_center())
+		assert_eq(screen.gui_get_hovered_control(), noah)
+		assert_false(noah.title.visible)
+		assert_eq(noah.tooltip_text, "Ной\nОсталось ран: 1½")
+		assert_eq(noah.marks.count, 2)
+		assert_true(noah.marks.half_last)
+		assert_eq(noah.marks.drops, drops)
+		assert_true(other.title.visible)
+		assert_eq(other.title.text, entries[npc]["name"])
+		assert_eq(other.marks.count, 2)
+		assert_false(other.marks.half_last)
+		assert_eq(other.marks.drops, drops)
+		assert_eq(WorldState.fingerprint(), before)
+	Settings.wound_drops = old_drops
+	WorldState.noah_wounds = 2
+	unit["npc"] = "yon"
+	unit["wounds"] = 2
+	strip.refresh(false)
+	var first: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(hero).get_child(1)
+	var second: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(npc).get_child(1)
+	assert_eq(first.marks.count, 1)
+	assert_false(first.marks.half_last)
+	assert_true(second.face.visible)
+	assert_false(second.title.visible)
+	assert_eq(second.marks.count, 1)
+	assert_string_contains(second.tooltip_text, str(entries[npc]["name"]))
+
+
+func test_portraits_follow_turn_resize_and_playback() -> void:
+	var c: Dictionary = WorldState.combat
+	var entries: Array[Dictionary] = Combat.queue_view()
+	c["qi"] = 0
+	strip.refresh(false)
+	assert_eq(strip.portraits.get_child(0).get_child(0).text, "▸")
+	c["qi"] = 1
+	c["units"][entries[2]["uid"]]["out"] = "dead"
+	for unit: Dictionary in c["units"].values():
+		unit["name"] = "Разведчик из далёкого горного отряда"
+	strip.refresh(false)
+	var order: Array[Dictionary] = Combat.queue_view()
+	assert_eq(order.size(), entries.size() - 1)
+	for window: Vector2i in SIZES:
+		screen.size = window
+		await wait_process_frames(5)
+		var area: Rect2 = strip.portraits.get_global_rect()
+		assert_true(area.has_area())
+		assert_true(Rect2(Vector2.ZERO, Vector2(window)).encloses(strip.get_global_rect()))
+		assert_lte(area.end.y, strip.status.get_global_rect().position.y)
+		assert_eq(strip.portraits.get_child_count(), order.size())
+		var next_count: int = 0
+		for i: int in range(order.size()):
+			var row: Control = strip.portraits.get_child(i)
+			var prefix: Label = row.get_child(0)
+			var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = row.get_child(1)
+			assert_true(area.encloses(row.get_global_rect()))
+			assert_true(fighter.tooltip_text.begins_with(str(order[i]["name"]) + "\n"))
+			assert_eq(fighter.modulate != Color.WHITE, i == 0)
+			assert_eq(prefix.visible and prefix.text == "▸", i == 1)
+			if prefix.visible and prefix.text == "Далее":
+				next_count += 1
+		assert_eq(next_count, 1)
+		assert_eq(Combat.queue_view(), order)
+	request_help(true)
+	assert_false(strip.portraits.visible)
+	assert_true(strip.queue.visible)
+	request_help(false)
+	assert_true(strip.portraits.visible)
+	strip.refresh(true)
+	assert_false(strip.portraits.visible)
+	assert_false(strip.queue.visible)
 
 
 func test_help_recalls_only_announced_goal_on_request() -> void:

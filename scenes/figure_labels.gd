@@ -18,15 +18,17 @@ class WoundMarks extends Node2D:
 	const DROP_STEP: float = 14.0
 	var drops: bool = false
 	var count: int = 0
+	var half_last: bool = false
 
 	static func spacing(use_drops: bool) -> float:
 		return DROP_STEP if use_drops else SLASH_STEP
 
-	func show_at(rect: Rect2, wounds: int, use_drops: bool) -> void:
+	func show_at(rect: Rect2, wounds: int, use_drops: bool, half: bool = false) -> void:
 		position = rect.get_center().round()
-		if wounds != count or drops != use_drops:
+		if wounds != count or drops != use_drops or half != half_last:
 			drops = use_drops
 			count = wounds
+			half_last = half
 			queue_redraw()
 		show()
 
@@ -43,6 +45,14 @@ class WoundMarks extends Node2D:
 		for i: int in range(count):
 			draw_set_transform(Vector2((i - (count - 1) * 0.5) * spacing(drops), 0))
 			draw_polyline(border, Color("160f0b"), 3.0, true)
+			if half_last and i == count - 1:
+				# В очереди хода у Ноя может остаться половина раны.
+				draw_colored_polygon(shape, Color("60544b"))
+				var bottom: PackedVector2Array = PackedVector2Array([
+						Vector2(-10, 0), Vector2(10, 0), Vector2(10, 10), Vector2(-10, 10)])
+				for part: PackedVector2Array in Geometry2D.intersect_polygons(shape, bottom):
+					draw_colored_polygon(part, Color("ff7952"))
+				continue
 			draw_colored_polygon(shape, Color("de5037") if drops else Color("ee6846"))
 			if drops:
 				draw_polyline(PackedVector2Array([Vector2(-3, 3), Vector2(-3, 1), Vector2(-1, -2)]),

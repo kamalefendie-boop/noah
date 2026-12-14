@@ -239,6 +239,8 @@ static func queue_bbcode(entries: Array[Dictionary]) -> String:
 ## Все строки используют ширину одной колонки. При изменении окна Godot
 ## переносит текст и сдвигает строки ниже, даже если очередь не менялась.
 class TurnStrip extends PanelContainer:
+	const TurnPortraits = preload("res://scenes/turn_portraits.gd")
+	var portraits: TurnPortraits
 	var queue: RichTextLabel
 	var status: Label
 	var controls: Label
@@ -256,6 +258,8 @@ class TurnStrip extends PanelContainer:
 		minimum_size_changed.connect(func() -> void:
 			offset_bottom = offset_top + get_combined_minimum_size().y)
 		var column: VBoxContainer = CombatHud._panel(self)
+		portraits = TurnPortraits.new()
+		column.add_child(portraits)
 		queue = RichTextLabel.new()
 		queue.bbcode_enabled = true
 		queue.fit_content = true
@@ -300,11 +304,16 @@ class TurnStrip extends PanelContainer:
 		if not visible:
 			controls.text = ""
 			return
-		var order: String = CombatHud.queue_bbcode(Combat.queue_view())
-		queue.visible = not order.is_empty() and not playing
-		var centered: String = "[center]" + order + "[/center]"
-		if queue.visible and queue.text != centered:
-			queue.text = centered
+		# В памятке по Alt можно прочесть сразу все имена, в том числе у похожих лиц.
+		var entries: Array[Dictionary] = Combat.queue_view()
+		portraits.visible = not playing and not _asked and not entries.is_empty()
+		queue.visible = not playing and _asked and not entries.is_empty()
+		if portraits.visible:
+			portraits.refresh(entries)
+		elif queue.visible:
+			var centered: String = "[center]" + CombatHud.queue_bbcode(entries) + "[/center]"
+			if queue.text != centered:
+				queue.text = centered
 		var phase: String = "Ход остальных…"
 		var own: bool = not playing and Combat.is_noah_turn()
 		if not playing and Combat.is_grab():
