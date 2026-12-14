@@ -65,9 +65,9 @@
     "NO-024": {
       "title": "Повтор пути",
       "issue": 24,
-      "state": "review",
+      "state": "active",
       "note": "4b8439a на e4e4ab1, GUT до переноса 798/798, снимки, пути и запуск ОК. PR #60 ждёт CI. Общие файлы свободны.",
-      "updated": "2026-12-14T00:36:31+00:00",
+      "updated": "2026-12-14T00:38:45+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/replay.gd",
