@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-078, NO-088 · Слияние и проверка main — NO-088
+Места PR Codex 2/3 · NO-037, NO-078 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -47,7 +47,7 @@
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | В работе | codex-119fc85e69523df2 | tests/test_scene.gd |
 | [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | В работе | codex-5a7157f718dc22d8 | tests/test_loose_items.gd, tests/test_loose_items.gd.uid |
 | [NO-080](https://github.com/kamalefendie-boop/noah/issues/80) | Не исполнять остаток команд шага после остановки Shift+R | В работе | codex-119fc85e69523df2 | core/world.gd |
-| [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | На ревью | codex-65d09ab1e5764718 | [PR #101](https://github.com/kamalefendie-boop/noah/pull/101) · Перенос 86caf85 на 1a17e1d, GUT 872/872 до переноса, повтор в Actions. · scenes/combat_hud.gd, scenes/figure_labels.gd, scenes/turn_portraits.gd, scenes/turn_portraits.gd.uid, tests/test_combat_hud_layout.gd |
+| [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | Готово | — | [PR #101](https://github.com/kamalefendie-boop/noah/pull/101) · PR #101 слит, 6494a14. GUT 884/884 в PR и main, снимки, пути, запуск в порядке. |
 | [NO-082](https://github.com/kamalefendie-boop/noah/issues/82) | Журнал «Память» — сдержанный разворот летописи и пометки о новом | Свободно | — |  |
 | [NO-083](https://github.com/kamalefendie-boop/noah/issues/83) | Лагерь — уточнить значки поручения, времени и вещей Ноя | В работе | codex-6c4e68921ff008d2 | scenes/exploration/bar.gd, tests/test_camp_signs.gd, tests/test_camp_signs.gd.uid, scenes/exploration/exploration.gd |
 | [NO-084](https://github.com/kamalefendie-boop/noah/issues/84) | Развести подписи мест, статус персонажа, мысли и меню действий | В работе | codex-5a7157f718dc22d8 | tests/test_field_layout.gd, tests/test_field_layout.gd.uid, scenes/field_layout.gd, scenes/field_layout.gd.uid |

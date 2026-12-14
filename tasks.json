@@ -385,20 +385,10 @@
       "issue": 88,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-65d09ab1e5764718",
-      "areas": [
-        "scenes/combat_hud.gd",
-        "scenes/figure_labels.gd",
-        "scenes/turn_portraits.gd",
-        "scenes/turn_portraits.gd.uid",
-        "tests/test_combat_hud_layout.gd"
-      ],
-      "note": "Перенос 86caf85 на 1a17e1d, GUT 872/872 до переноса, повтор в Actions.",
-      "updated": "2026-12-14T08:43:50+00:00",
-      "slot": true,
-      "pr": 101,
-      "merging": true
+      "state": "done",
+      "note": "PR #101 слит, 6494a14. GUT 884/884 в PR и main, снимки, пути, запуск в порядке.",
+      "updated": "2026-12-14T08:50:38+00:00",
+      "pr": 101
     },
     "NO-082": {
       "title": "Журнал «Память» — сдержанный разворот летописи и пометки о новом",
