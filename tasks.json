@@ -426,7 +426,16 @@
       "issue": 87,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "tests/test_dialogue_panel.gd",
+        "tests/test_dialogues.gd",
+        "scenes/hud.gd",
+        "scenes/dialogue_panel.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T10:47:03+00:00"
     },
     "NO-092": {
       "title": "Согласовать слова Ноя после возврата с запомненными обрывками фразы",
