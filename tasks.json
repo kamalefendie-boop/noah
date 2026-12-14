@@ -578,10 +578,11 @@
         "core/world.gd",
         "core/world_state.gd",
         "data/arc1/snapshots",
-        "data/arc1/paths"
+        "data/arc1/paths",
+        "docs/responses.md"
       ],
       "note": "",
-      "updated": "2026-12-14T18:21:35+00:00"
+      "updated": "2026-12-14T18:32:33+00:00"
     },
     "NO-123": {
       "title": "Отклик: следы, отложенные последствия и особые реакции",
