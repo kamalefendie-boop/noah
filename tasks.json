@@ -234,7 +234,7 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
@@ -242,7 +242,7 @@
         "tests/test_thoughts.gd"
       ],
       "note": "3790e6b на f43b7b2, до переноса GUT 799/799 и запуск ОК. PR #68 ждёт повторный CI.",
-      "updated": "2026-12-14T01:53:21+00:00",
+      "updated": "2026-12-14T02:00:00+00:00",
       "slot": true,
       "pr": 68
     },
