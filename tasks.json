@@ -329,15 +329,16 @@
       "issue": 78,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/replay.gd",
         "tests/test_replay_skip.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T08:43:37+00:00",
-      "slot": true
+      "note": "7357567 GUT 875/875 до переноса. Ждём повторный CI.",
+      "updated": "2026-12-14T08:44:42+00:00",
+      "slot": true,
+      "pr": 102
     },
     "NO-079": {
       "title": "Останавливать ускоренное ожидание при открытом журнале",
