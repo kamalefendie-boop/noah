@@ -212,6 +212,7 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 		assert_eq(Head.skill_rank(skill), rank + 1)
 		assert_false(hud.skill_panel.visible)
 		assert_false(hud._skill_shade.visible)
+		assert_true((camp.get("_messages") as VBoxContainer).visible, "мысль доступна сразу после выбора")
 		assert_true(hud.inventory.visible)
 		assert_true(hud.buttons_box.visible)
 		assert_true(errand.visible)

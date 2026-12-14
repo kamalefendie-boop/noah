@@ -139,6 +139,7 @@ func _ready() -> void:
 	_hud.pause_page.visibility_changed.connect(func() -> void:
 		if _view != null:
 			_view.set_process(not _hud.pause_page.is_visible_in_tree()))
+	_hud.skill_panel.visibility_changed.connect(_sync_messages)
 	_hud.command.connect(_submit)
 	_hud.action_pressed.connect(func(id: String) -> void:
 		_prologue.pressed(id)
@@ -314,6 +315,12 @@ const REPLAY_STOPPED: Dictionary = {
 const BREAKDOWN_MS: int = 50
 
 
+# При выборе карты мысль о возврате нужна сразу, до следующего кадра.
+func _sync_messages() -> void:
+	_messages.visible = not _show.blocking() and not _hud.skill_panel.visible \
+			and (_splash == null or not _splash.is_running())
+
+
 func _process(delta: float) -> void:
 	# Срыв считается: глобальный мир сейчас — мир расчёта, его нельзя ни шагать, ни показывать,
 	# ни трогать вводом. Досчитал — сохранение, вид заново, дальше показ моментов (Hud.play_breakdown).
@@ -375,7 +382,7 @@ func _process(delta: float) -> void:
 	if Hud.debug:
 		_hud_label.text = _hud_text()
 	_messages.anchor_right = (_hud.dialogue.anchor_left if _hud.dialogue.visible else 1.0) - _messages.anchor_left
-	_messages.visible = (_splash == null or not _splash.is_running()) and not _hud.skill_panel.visible
+	_sync_messages()
 	if _messages.visible:
 		_toast.tick(delta)
 		_subtitle.tick(delta)
