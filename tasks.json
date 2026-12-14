@@ -371,10 +371,12 @@
       "state": "active",
       "owner": "codex-119fc85e69523df2",
       "areas": [
-        "core/world.gd"
+        "core/replay.gd",
+        "core/world.gd",
+        "tests/test_replay_skip.gd"
       ],
       "note": "",
-      "updated": "2026-12-14T02:49:28+00:00"
+      "updated": "2026-12-14T08:59:48+00:00"
     },
     "NO-088": {
       "title": "Бой — портреты в очереди ходов и оставшиеся раны",
