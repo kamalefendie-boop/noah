@@ -329,14 +329,14 @@
       "issue": 78,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/replay.gd",
         "tests/test_replay_skip.gd"
       ],
-      "note": "7357567 GUT 875/875 до переноса. Ждём повторный CI.",
-      "updated": "2026-12-14T08:46:36+00:00",
+      "note": "570cfa9 GUT 886/886, снимки, пути и запуск прошли.",
+      "updated": "2026-12-14T08:52:50+00:00",
       "slot": true,
       "pr": 102
     },
