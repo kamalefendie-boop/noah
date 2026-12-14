@@ -59,7 +59,11 @@ func _ready() -> void:
 		Settings.calm_flashback = on
 		Settings.save())
 	box.add_child(calm)
+	for toggle: CheckButton in [wasd, slow, calm]:
+		toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		toggle.custom_minimum_size.x = 300
 	precise = Button.new()
+	precise.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	precise.pressed.connect(func() -> void:
 		listening = true
 		precise.text = "Нажми клавишу точного броска   ·   Esc — отмена")

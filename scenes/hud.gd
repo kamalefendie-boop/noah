@@ -116,6 +116,11 @@ var _game_over: bool = false
 
 
 func _ready() -> void:
+	# Общий родитель сохраняет видимость каждого элемента для текущего режима.
+	var field: Control = Control.new()
+	field.set_anchors_preset(Control.PRESET_FULL_RECT)
+	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(field)
 	buttons_box = HBoxContainer.new()
 	buttons_box.anchor_left = 0.5
 	buttons_box.anchor_right = 0.5
@@ -128,10 +133,10 @@ func _ready() -> void:
 	buttons_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	buttons_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons_box.add_theme_constant_override("separation", 10)
-	add_child(buttons_box)
+	field.add_child(buttons_box)
 
 	inventory = InventoryLine.new()
-	add_child(inventory)
+	field.add_child(inventory)
 	_precise_btn = Button.new()
 	_precise_btn.toggle_mode = true
 	_precise_btn.anchor_left = 0.5
@@ -147,21 +152,31 @@ func _ready() -> void:
 	_precise_btn.toggled.connect(func(on: bool) -> void:
 		precise = on
 		_refresh_inventory())
-	add_child(_precise_btn)
+	field.add_child(_precise_btn)
 
 	turn_strip = CombatHud.TurnStrip.new()
-	add_child(turn_strip)
+	field.add_child(turn_strip)
 	combat_bar = turn_strip.controls
 
-	# Перехватывает клик вне журнала, чтобы с паузы нельзя было нажать кнопку действия.
+	# За пределами любой вкладки мышь остаётся в журнале.
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.03, 0.03, 0.04, 0.6)
+	shade.mouse_force_pass_scroll_events = false
 	shade.visible = false
 	add_child(shade)
 	_dialogue_font = SystemFont.new()
 	_dialogue_font.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Times New Roman", "Liberation Serif", "DejaVu Serif"])
-	journal = _panel(Vector2(0.1, 0.06), Vector2(0.9, 0.9))
+	journal = _panel(Vector2(0.12, 0.06), Vector2(0.88, 0.94))
+	journal.mouse_force_pass_scroll_events = false
+	journal.visibility_changed.connect(func() -> void:
+		shade.visible = journal.visible
+		field.visible = not journal.visible)
+	var paper: StyleBoxFlat = journal.get_theme_stylebox("panel") as StyleBoxFlat
+	paper.bg_color = Color("211e1b")
+	paper.set_border_width_all(1)
+	paper.border_color = Color("80694c")
+	paper.set_content_margin_all(20)
 	journal.theme = Theme.new()
 	journal.theme.default_font = _dialogue_font
 	journal.theme.set_font("normal_font", "RichTextLabel", _dialogue_font)
@@ -169,12 +184,23 @@ func _ready() -> void:
 	journal.theme.set_font("italics_font", "RichTextLabel", _italic_font())
 	journal.visible = false
 	var pages: VBoxContainer = VBoxContainer.new()
+	pages.add_theme_constant_override("separation", 14)
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	pages.add_child(tabs)
 	for page: String in ["Память", "Ной", "Управление"]:
 		var tb: Button = Button.new()
 		tb.text = page
+		tb.custom_minimum_size = Vector2(124, 36)
+		tb.add_theme_font_size_override("font_size", 18)
+		tb.add_theme_color_override("font_hover_pressed_color", Color("f4d494"))
+		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+			var tab: StyleBoxFlat = StyleBoxFlat.new()
+			tab.bg_color = Color("382f26") if state != "normal" else Color.TRANSPARENT
+			if state.contains("pressed"):
+				tab.border_width_bottom = 2
+				tab.border_color = Color("eac782")
+			tb.add_theme_stylebox_override(state, tab)
 		tb.toggle_mode = true
 		tb.button_group = _journal_tabs
 		tb.add_theme_color_override("font_pressed_color", Color(0.92, 0.78, 0.5))
@@ -185,7 +211,6 @@ func _ready() -> void:
 	pages.add_child(pause_page)
 	pause_page.visibility_changed.connect(func() -> void:
 		var paused: bool = pause_page.is_visible_in_tree()
-		shade.visible = paused
 		buttons_box.visible = not paused
 		if paused:
 			_precise_btn.visible = false
@@ -211,6 +236,8 @@ func _ready() -> void:
 	_journal_memory.add_child(jv)
 	journal_text = RichTextLabel.new()
 	journal_text.bbcode_enabled = true
+	journal_text.add_theme_constant_override("line_separation", 5)
+	journal_text.add_theme_color_override("default_color", Color("efe6d6"))
 	journal_text.fit_content = true
 	journal_text.scroll_active = false
 	journal_text.add_theme_font_size_override("normal_font_size", FONT)
@@ -224,6 +251,7 @@ func _ready() -> void:
 	jv.add_child(journal_facts)
 	var hint: Label = _label(14)
 	hint.text = "J или Esc — закрыть."
+	hint.add_theme_color_override("font_color", Color("c5b69e"))
 	pages.add_child(hint)
 
 	_build_dialogue()
@@ -684,6 +712,8 @@ func show_journal_page(page: String) -> void:
 	_journal_noah.visible = page == "Ной"
 	pause_page.visible = page == "Управление"
 	journal.visible = true
+	if not _journal_memory.visible:
+		_size_journal(false)
 	if pause_page.visible:
 		pause_page.refresh()
 	elif _journal_noah.visible:
@@ -727,14 +757,12 @@ func _refresh_noah_page() -> void:
 	if Settings.test_build_on() and Head.beyond_limit():
 		right.add_child(_serif("за пределом — тестовая сборка", 16, Color(0.92, 0.78, 0.5), 520.0))
 	var scars: Array[Dictionary] = Development.scar_list()
-	right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
-	if scars.is_empty():
-		right.add_child(_serif("Пока нет.", 16, Color(0.5, 0.47, 0.4), 520.0))
+	if not scars.is_empty():
+		right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
 	for sc: Dictionary in scars:
 		right.add_child(_serif("%s.  + %s  − %s" % [sc["name"], sc["plus"], sc["minus"]], 16, Color(0.82, 0.77, 0.68), 520.0))
-	_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
-	if Head.deaths.is_empty():
-		_noah_box.add_child(_serif("Пока ни одной.", 16, Color(0.5, 0.47, 0.4), 300.0))
+	if not Head.deaths.is_empty():
+		_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
 	var replayable: Array[int] = Replay.lives_here()
 	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
 		var d: Dictionary = Head.deaths[i]
@@ -940,16 +968,23 @@ static func return_mark() -> String:
 	return "С прошлой смерти — ничего нового."
 
 
+func _size_journal(compact: bool) -> void:
+	var inset: float = 0.23 if compact else 0.12
+	journal.anchor_left = inset
+	journal.anchor_right = 1.0 - inset
+	journal.anchor_top = 0.23 if compact else 0.06
+	journal.anchor_bottom = 1.0 - journal.anchor_top
+
+
 func _refresh_journal() -> void:
-	var t: String = "[b]Журнал «Память»[/b]\n"
+	var t: String = ""
 	t += "В этой жизни я уже узнал новое\n" if Head.saw_new_this_life() else "В этой жизни пока ничего нового\n"
 	var mark: String = return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
-	t += "\n[b]Зацепки[/b]\n"
 	var leads: Array[Dictionary] = Knowledge.open_leads(0)
-	if leads.is_empty():
-		t += "— нет —\n"
+	if not leads.is_empty():
+		t += "\n[color=#eac782][b]Зацепки[/b][/color]\n"
 	for i: int in range(leads.size()):
 		if i == Knowledge.MAX_LEADS_SHOWN:
 			var more: String = "и ещё %d — давние" % (leads.size() - i)
@@ -959,7 +994,7 @@ func _refresh_journal() -> void:
 		t += "• %s\n" % leads[i]["text"]
 	var e: Dictionary = Errands.current()
 	if not e.is_empty():
-		t += "\n[b]Поручение[/b]: %s (%s)\n" % [e["text"], _errand_status()]
+		t += "\n[color=#eac782][b]Поручение[/b][/color] · %s (%s)\n" % [e["text"], _errand_status()]
 	# Цепочки (раздел 11): «звено → звено → …» — что Ной видел цепью, без пометки «факт».
 	if not Head.chains.is_empty():
 		t += "\n[b]Цепочки[/b]\n"
@@ -970,7 +1005,10 @@ func _refresh_journal() -> void:
 		t += "\n[b]Недослышанное[/b]\n"
 		for phrase: String in unfinished:
 			t += "• %s\n" % phrase.replace("[", "[lb]")
-	t += "\n[b]Факты[/b] (%d):" % Head.facts.size()
+	if not Head.facts.is_empty():
+		t += "\n[b]Факты[/b] (%d)" % Head.facts.size()
+	_size_journal(Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty()
+			and not _show_old_leads)
 	journal_text.text = t
 	for c: Node in journal_facts.get_children():
 		c.queue_free()
