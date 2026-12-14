@@ -277,12 +277,11 @@
       "manual": false,
       "state": "active",
       "note": "0b6c193 в origin, 51/51. camp.gd свободен, после #23 rebase полный GUT и PR.",
-      "updated": "2026-12-14T00:08:01+00:00",
+      "updated": "2026-12-14T00:08:52+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_replay_hint.gd",
-        "tests/test_replay_hint.gd.uid",
-        "scenes/camp.gd"
+        "tests/test_replay_hint.gd.uid"
       ]
     },
     "NO-053": {
