@@ -190,6 +190,34 @@ func test_world_step_stops_at_unavailable_even_with_more_input() -> void:
 	assert_true(World.queue.is_empty())
 
 
+func test_both_replays_discard_remaining_input_on_refusal() -> void:
+	var start: int = WorldState.step
+	for shift: bool in [false, true]:
+		for delay: int in [0, 3]:
+			TestKit.start_at(Head.current_point)
+			_record([[start, 0, "action:no_such_action"], [start, 1, "sneak:on"], [start + delay, 2 if delay == 0 else 0, "cend"]])
+			assert_true(Replay.start(0, shift))
+			if shift:
+				World.step()
+			else:
+				_run_skip()
+			assert_eq(Replay.stopped_reason, "unavailable")
+			assert_false(WorldState.sneak)
+			assert_eq(Recorder.commands, [[start, 0, "action:no_such_action"]])
+			assert_true(World.queue.is_empty())
+
+
+func test_shift_r_keeps_valid_input_before_last_decision() -> void:
+	var start: int = WorldState.step
+	_record([[start, 0, "look:1"], [start, 1, "sneak:on"], [start, 2, "cend"]])
+	assert_true(Replay.start(0, true))
+	World.step()
+	assert_eq(Replay.stopped_reason, "end")
+	assert_true(WorldState.sneak)
+	assert_eq(Recorder.commands, [[start, 0, "look:1"], [start, 1, "sneak:on"]])
+	assert_true(World.queue.is_empty())
+
+
 func test_death_ends_skip_without_replaying_new_life() -> void:
 	var start: int = WorldState.step
 	var lives: int = Head.total_lives

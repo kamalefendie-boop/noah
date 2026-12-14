@@ -182,10 +182,9 @@ static func feed(s: int) -> void:
 			break
 		World.submit(str(e[2]))
 		_i += 1
-	if not _skip_path and _at_last_decision(s):
-		stop("end")
 
 
+## В обоих режимах отказ команды важнее достижения последнего решения.
 ## При прямом шаге мира проверяем конец записи после применения команд.
 ## При перемотке skip_step дополнительно ждёт проверки отпечатка и границы.
 static func finish_input(s: int) -> void:
