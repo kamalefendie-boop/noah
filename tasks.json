@@ -264,7 +264,16 @@
       "issue": 72,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-6c4e68921ff008d2",
+      "areas": [
+        "export_presets.cfg",
+        "tools/windows",
+        "tests/test_windows_export.gd",
+        "tests/test_windows_export.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:37:28+00:00"
     }
   }
 }
