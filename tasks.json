@@ -161,7 +161,7 @@
       "issue": 42,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/skill_cards.gd",
@@ -169,8 +169,8 @@
         "tests/test_skill_cards.gd",
         "tests/test_skill_cards.gd.uid"
       ],
-      "note": "6e6f506 на a6489c5, до переноса GUT 792/792 и запуск ОК. PR #67 ждёт повторный CI.",
-      "updated": "2026-12-14T01:51:17+00:00",
+      "note": "d27ab74 на f43b7b2, GUT 850/850, снимки, пути, запуск и CI зелёные. Готово по очереди.",
+      "updated": "2026-12-14T01:56:59+00:00",
       "slot": true,
       "pr": 67
     },
