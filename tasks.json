@@ -512,15 +512,16 @@
       "issue": 112,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_novelty_replay.gd",
         "tests/test_prologue_life.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T12:34:13+00:00",
-      "slot": true
+      "note": "d1a948e на f1168ca, полный GUT 912/912, запуск ОК. Проверки в PR #115.",
+      "updated": "2026-12-14T12:34:41+00:00",
+      "slot": true,
+      "pr": 115
     },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
