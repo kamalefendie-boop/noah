@@ -49,6 +49,8 @@ var minigame_precise: ColorRect
 var minigame_marker: ColorRect
 var skill_panel: PanelContainer
 var skill_box: VBoxContainer
+var _skill_shade: ColorRect
+var _skill_cards: SkillCards
 ## Смерть и точка возврата словами Ноя. Лагерь заполняет строку и при загрузке раздачи.
 var return_line: String = ""
 var card_changes: String = ""
@@ -56,6 +58,7 @@ var card_changes: String = ""
 var _cards_shown: int = 0
 var _deal_for: String = ""
 var _deal_key: String = ""
+var _deal_turn: int = 0
 ## Страницы журнала: «Память», «Ной» и «Управление» (пауза).
 var _journal_tabs: ButtonGroup = ButtonGroup.new()
 var _journal_memory: ScrollContainer
@@ -211,7 +214,7 @@ func _ready() -> void:
 	pages.add_child(pause_page)
 	pause_page.visibility_changed.connect(func() -> void:
 		var paused: bool = pause_page.is_visible_in_tree()
-		buttons_box.visible = not paused
+		buttons_box.visible = not paused and not skill_panel.visible
 		if paused:
 			_precise_btn.visible = false
 		else:
@@ -284,11 +287,25 @@ func _ready() -> void:
 	minigame_bar.add_child(minigame_marker)
 	minigame.visible = false
 
+	_skill_shade = ColorRect.new()
+	_skill_shade.color = Color(0.04, 0.035, 0.03, 0.78)
+	_skill_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_skill_shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_skill_shade.mouse_force_pass_scroll_events = false
+	_skill_shade.hide()
+	add_child(_skill_shade)
 	skill_panel = _panel(Vector2(0.15, 0.03), Vector2(0.85, 0.92))
+	skill_panel.mouse_force_pass_scroll_events = false
 	skill_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	skill_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	get_viewport().size_changed.connect(_fit_skill_panel)
+	_fit_skill_panel()
 	skill_box = VBoxContainer.new()
 	skill_panel.add_child(skill_box)
+	_skill_cards = SkillCards.new()
+	_skill_cards.setup(_dialogue_font, _skill_art)
+	_skill_cards.picked.connect(take_card)
+	skill_box.add_child(_skill_cards)
 	skill_panel.visible = false
 
 	overlay = ColorRect.new()
@@ -311,6 +328,10 @@ func _label(size: int) -> Label:
 	l.add_theme_constant_override("outline_size", 4)
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 	return l
+
+
+func _fit_skill_panel() -> void:
+	SkillCards.fit_panel(skill_panel, get_viewport().get_visible_rect().size)
 
 
 func _panel(from: Vector2, to: Vector2) -> PanelContainer:
@@ -824,7 +845,7 @@ func _refresh_noah_page() -> void:
 		return str(a) < str(b) if ra == rb else ra)
 	for id: Variant in ids:
 		var back: bool = Head.skill_rank(str(id)) == 0 and not Head.seen_skills.has(str(id))
-		grid.add_child(_skill_card(str(id), back, false, false, -1, 126.0))
+		grid.add_child(_skill_card(str(id), back, 126.0))
 
 
 ## Выбор старой жизни для «Повторить путь» в списке смертей. В демо выключен (ревью избыточности
@@ -894,13 +915,8 @@ static func blot_texture(kind: String, n: int = 0) -> Texture2D:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-## Карточка навыка. back — рубашкой (навык незнаком или карта закрыта), blot — треснута
-## (в данных раздачи ключ остался blot; на экране — трещина, не клякса).
-## pick >= 0 — карту можно взять (раздача после смерти). w — ширина карты.
-func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick: int, w: float = 200.0) -> VBoxContainer:
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var face_down: bool = back or flipped_hidden
+## Один рисунок и одна пропорция для раздачи и страницы «Ной».
+func _skill_art(sid: String, face_down: bool, blot: bool, w: float) -> CardArt:
 	var card: CardArt = CardArt.new()
 	card.custom_minimum_size = Vector2(w, w * 610.0 / 400.0)
 	card.tex = card_texture("back" if face_down else sid)
@@ -911,37 +927,30 @@ func _skill_card(sid: String, back: bool, blot: bool, flipped_hidden: bool, pick
 		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
 		crack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(crack)
-	box.add_child(card)
+	return card
+
+
+## На странице «Ной» видны только уже изученные ступени знакомой карты.
+func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(_skill_art(sid, face_down, false, w))
+	if face_down:
+		return box
 	var sd: Dictionary = Development.skills.get(sid, {})
 	var rank: int = Head.skill_rank(sid)
 	var ranks: Array = sd.get("ranks", [])
-	var text_w: float = w
-	if blot:
-		box.add_child(_serif("Треснута. Не взять.", 14, Color(0.55, 0.5, 0.42), text_w))
-	elif flipped_hidden and pick >= 0:
-		box.add_child(_serif("Закрыта. Только вслепую.", 14, Color(0.55, 0.5, 0.42), text_w))
-	elif not face_down:
-		box.add_child(_serif(str(sd.get("name", sid)), 17 if w >= 180.0 else 15, Color(0.9, 0.8, 0.6), text_w))
-		if str(sd.get("each_rank", "")) != "":
-			box.add_child(_serif("С каждой ступенью: " + str(sd["each_rank"]), 13, Color(0.62, 0.7, 0.55), text_w))
-		if pick >= 0:
-			if rank < ranks.size():
-				box.add_child(_serif("Новый приём: " + str(ranks[rank]), 14, Color(0.85, 0.55, 0.42), text_w))
-		else:
-			for r: int in range(mini(rank, ranks.size())):
-				box.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), text_w))
-	if pick >= 0 and not blot:
-		box.add_spacer(false)
-		var take: Button = Button.new()
-		take.text = "Взять вслепую" if flipped_hidden else "Взять"
-		take.pressed.connect(func() -> void: take_card(pick))
-		box.add_child(take)
+	box.add_child(_serif(str(sd.get("name", sid)), 17 if w >= 180.0 else 15, Color(0.9, 0.8, 0.6), w))
+	if str(sd.get("each_rank", "")) != "":
+		box.add_child(_serif("С каждой ступенью: " + str(sd["each_rank"]), 13, Color(0.62, 0.7, 0.55), w))
+	for r: int in range(mini(rank, ranks.size())):
+		box.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), w))
 	return box
 
 
 ## Цифра и кнопка выбирают только уже открывшуюся для выбора карту.
 func take_card(i: int) -> void:
-	if not skill_panel.visible or i >= _cards_shown:
+	if not skill_panel.visible or not _skill_cards.can_pick(i):
 		return
 	var sid: String = Development.choose_card(i)
 	if sid == "":
@@ -950,6 +959,7 @@ func take_card(i: int) -> void:
 	var ranks: Array = sd.get("ranks", [])
 	var r: int = Head.skill_rank(sid) - 1
 	notice.emit("Навык: %s — %s" % [sd.get("name", sid), ranks[r] if r >= 0 and r < ranks.size() else ""])
+	_deal_for = ""  # Ещё одна раздача может совпасть с прошлой по составу и состояниям.
 	refresh()
 
 
@@ -1459,6 +1469,8 @@ func _refresh_skills() -> void:
 	var show: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
 			and not arc_end_panel.visible
 	skill_panel.visible = show
+	_skill_shade.visible = show
+	buttons_box.visible = not show and not pause_page.is_visible_in_tree()
 	inventory.visible = not dialogue.visible and not show
 	if not inventory.visible:
 		_precise_btn.visible = false
@@ -1469,49 +1481,38 @@ func _refresh_skills() -> void:
 	var deal: String = JSON.stringify(Head.skill_deal)
 	if deal != _deal_for:
 		_deal_for = deal
+		_deal_key = ""
 		_cards_shown = 0
-		_flip_next(deal)
-	var key: String = "%s|%d|%s|%s" % [deal, _cards_shown, return_line, card_changes]
+		_deal_turn += 1
+		_skill_cards.start_deal(Head.skill_deal.size())
+		_flip_next(_deal_turn)
+	_skill_cards.reveal(Head.skill_deal, _cards_shown)
+	var key: String = "%s|%s" % [return_line, card_changes]
 	if key == _deal_key:
 		return
 	_deal_key = key
-	for c: Node in skill_box.get_children():
-		c.queue_free()
+	for child: Node in skill_box.get_children():
+		if child != _skill_cards:
+			skill_box.remove_child(child)
+			child.queue_free()
 	if return_line != "":
 		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
 	if card_changes != "":
 		skill_box.add_child(_serif(card_changes, 16, Color(0.92, 0.78, 0.5)))
-	skill_box.add_child(_serif("Возьми карту (1–3). Две — от того, как я умер.", 21, Color(0.92, 0.78, 0.5)))
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 14)
-	skill_box.add_child(row)
-	for i: int in range(Head.skill_deal.size()):
-		var card: Dictionary = Head.skill_deal[i]
-		var face_down: bool = i >= _cards_shown
-		var shut: bool = bool(card["closed"]) and not face_down
-		var blot: bool = bool(card["blot"]) and not face_down
-		var view: VBoxContainer = _skill_card(str(card["skill"]), face_down, blot, shut, -1 if face_down else i, 190.0)
-		row.add_child(view)
-		if i == _cards_shown - 1:
-			# Только что перевёрнутая карта — короткий поворот (только интерфейс).
-			var art: Control = view.get_child(0) as Control
-			art.pivot_offset = art.custom_minimum_size / 2.0
-			art.scale = Vector2(0.05, 1.0)
-			create_tween().tween_property(art, "scale", Vector2.ONE, 0.18)
+	skill_box.add_child(_serif("Возьми карту. Две — от того, как я умер.", 21, Color(0.92, 0.78, 0.5)))
+	skill_box.move_child(_skill_cards, -1)
 
 
 ## Перевернуть следующую карту через мгновение (только интерфейс, мир стоит).
-func _flip_next(deal: String) -> void:
+func _flip_next(turn: int) -> void:
 	if _cards_shown >= Head.skill_deal.size():
 		return
 	get_tree().create_timer(0.45).timeout.connect(func() -> void:
-		if deal != _deal_for:
+		if turn != _deal_turn or not skill_panel.visible:
 			return
 		_cards_shown += 1
 		_refresh_skills()
-		_flip_next(deal))
+		_flip_next(turn))
 
 
 ## Срыв ещё считается (Development.breakdown_tick): затемнение без текста, моменты — потом.

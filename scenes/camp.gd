@@ -375,7 +375,7 @@ func _process(delta: float) -> void:
 	if Hud.debug:
 		_hud_label.text = _hud_text()
 	_messages.anchor_right = (_hud.dialogue.anchor_left if _hud.dialogue.visible else 1.0) - _messages.anchor_left
-	_messages.visible = _splash == null or not _splash.is_running()
+	_messages.visible = (_splash == null or not _splash.is_running()) and not _hud.skill_panel.visible
 	if _messages.visible:
 		_toast.tick(delta)
 		_subtitle.tick(delta)
@@ -1093,7 +1093,7 @@ func _update_replay_hint() -> void:
 ## Вид игрока: без чисел. Время — по наведению на солнце, стресс — по лицу Ноя.
 func _update_player_view() -> void:
 	var player: bool = not Hud.debug
-	_errand_label.visible = player
+	_errand_label.visible = player and not _hud.skill_panel.visible
 	_sun.visible = player
 	_eye.visible = player and WorldState.combat.is_empty() and not _hud.is_modal()
 	_ctrl_hint.visible = not _prologue.showing() and Settings.needs_hint("Ctrl")

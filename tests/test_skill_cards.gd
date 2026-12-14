@@ -171,6 +171,54 @@ func test_loaded_deal_starts_face_down_and_reopens_the_same_cards() -> void:
 	assert_false(_row.can_pick(2))
 
 
+func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
+	_row.hide()
+	_viewport.own_world_3d = true
+	assert_true(LoopManager.save())
+	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_viewport.add_child(camp)
+	Clock.running = false
+	var hud: Hud = camp.get("_hud")
+	var errand: Label = camp.get("_errand_label")
+	for choice: int in range(4):
+		var index: int = choice % 3
+		_viewport.size = Vector2i(1152, 648) if choice < 2 else Vector2i(1920, 1080)
+		Head.skill_points = 1
+		Development.deal("debug")
+		var skill: String = str(Head.skill_deal[index]["skill"])
+		var rank: int = Head.skill_rank(skill)
+		hud.refresh()
+		camp._update_player_view()
+		assert_true(hud.skill_panel.visible)
+		assert_false(hud.buttons_box.visible)
+		assert_false(errand.visible)
+		assert_false(hud._skill_cards.can_pick(index))
+		hud._cards_shown = 3
+		hud._refresh_skills()
+		await wait_process_frames(3)
+		var column: SkillCards.Column = hud._skill_cards.get_child(index)
+		assert_eq((column.get_child(0) as Label).text, str(index + 1))
+		assert_true(hud.skill_panel.get_global_rect().encloses(column.take.get_global_rect()))
+		if choice == 3:
+			var point: Vector2 = column.take.get_global_rect().get_center()
+			_motion(point)
+			_click(point)
+		else:
+			var event: InputEventKey = InputEventKey.new()
+			event.keycode = [KEY_1, KEY_2, KEY_3][index]
+			event.pressed = true
+			_viewport.push_input(event, true)
+		camp._update_player_view()
+		assert_eq(Head.skill_rank(skill), rank + 1)
+		assert_false(hud.skill_panel.visible)
+		assert_false(hud._skill_shade.visible)
+		assert_true(hud.inventory.visible)
+		assert_true(hud.buttons_box.visible)
+		assert_true(errand.visible)
+	LoopManager.booted = false
+	Thoughts.clear()
+
+
 func test_panel_fits_the_large_window_without_stretching_the_columns() -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	_viewport.add_child(panel)
