@@ -467,14 +467,15 @@
       "issue": 95,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_exploration.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T11:39:55+00:00",
-      "slot": true
+      "note": "3591dce на fae848c, полный GUT 908/908, запуск ОК. Проверки в PR #114.",
+      "updated": "2026-12-14T11:40:22+00:00",
+      "slot": true,
+      "pr": 114
     },
     "NO-096": {
       "title": "Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться",

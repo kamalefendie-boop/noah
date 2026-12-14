@@ -57,7 +57,7 @@
 | [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | В работе | codex-6c4e68921ff008d2 | tests/test_return_words.gd, tests/test_return_words.gd.uid |
 | [NO-093](https://github.com/kamalefendie-boop/noah/issues/93) | Предупредить об ограничении повтора пути до первой команды и объяснять отказ | Готово | — | [PR #108](https://github.com/kamalefendie-boop/noah/pull/108) · PR #108 слит в c94ec91. Полный GUT 900/900, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
-| [NO-095](https://github.com/kamalefendie-boop/noah/issues/95) | Дать отклик на щелчок без доступных действий и потерю цели в меню | В работе | codex-5a7157f718dc22d8 | tests/test_exploration.gd |
+| [NO-095](https://github.com/kamalefendie-boop/noah/issues/95) | Дать отклик на щелчок без доступных действий и потерю цели в меню | На ревью | codex-5a7157f718dc22d8 | [PR #114](https://github.com/kamalefendie-boop/noah/pull/114) · 3591dce на fae848c, полный GUT 908/908, запуск ОК. Проверки в PR #114. · tests/test_exploration.gd |
 | [NO-096](https://github.com/kamalefendie-boop/noah/issues/96) | Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
