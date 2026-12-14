@@ -339,16 +339,10 @@
       "issue": 79,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-119fc85e69523df2",
-      "areas": [
-        "tests/test_scene.gd"
-      ],
-      "note": "db0262f GUT 887/887, снимки, пути и запуск прошли.",
-      "updated": "2026-12-14T09:04:23+00:00",
-      "slot": true,
-      "pr": 103,
-      "merging": true
+      "state": "done",
+      "note": "PR #103 слит в 167cd00. На main GUT 887/887, снимки, пути и запуск прошли. Issue закрыта.",
+      "updated": "2026-12-14T09:10:32+00:00",
+      "pr": 103
     },
     "NO-081": {
       "title": "Не пересоздавать неизменившиеся предметы на земле при каждом обновлении",
