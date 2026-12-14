@@ -324,7 +324,14 @@
       "issue": 77,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-119fc85e69523df2",
+      "areas": [
+        "core/loop_manager.gd",
+        "tests/test_save.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:42:53+00:00"
     }
   }
 }
