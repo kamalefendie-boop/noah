@@ -43,6 +43,7 @@ var _dark_mesh: ImmediateMesh
 ## Бойцы, вещи на земле, ножи в бою, предметы окружения.
 var _units: Dictionary = {}
 var _loose: Node3D
+var _pieces: Dictionary = {}
 var _objects: Dictionary = {}
 var _object_bodies: Dictionary = {}
 var _field: Dictionary = {}
@@ -428,18 +429,17 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 func refresh() -> void:
 	if held:
 		return  # показ смерти: мир уже другой, вид держит последний миг старого
-	for c: Node in _loose.get_children():
-		c.queue_free()
+	var counts: Dictionary = {}
 	for g: Variant in WorldState.ground:
 		var e: Array = g
-		_add_loose(Vector2i(int(e[0]), int(e[1])), COLOR_ITEM, str(e[2]))
+		_show_piece(counts, Vector2i(int(e[0]), int(e[1])), COLOR_ITEM, str(e[2]))
 	if not WorldState.combat.is_empty():
 		for k: Variant in WorldState.combat["knives"]:
-			_add_loose(Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM)
+			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM)
 		for k: Variant in WorldState.combat["oil"]:
-			_add_patch(Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, 0.02)
+			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02)
 		for k: Variant in WorldState.combat["smoke"]:
-			_add_patch(Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, 0.9)
+			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
 	if Combat.show_serial != _play_serial:
 		_start_play()
 	_update_units()
@@ -448,7 +448,8 @@ func refresh() -> void:
 	if Combat.is_noah_turn() and not is_playing():
 		for fa: Dictionary in Combat.field_actions():
 			_field[fa["object"]] = fa
-			_add_patch(fa["cell"], COLOR_FIELD, 0.03)
+			_show_piece(counts, fa["cell"], COLOR_FIELD, "", 0.03)
+	_remove_unused(counts)
 	_update_objects()
 
 
@@ -609,7 +610,32 @@ func _update_highlights() -> void:
 		mat.emission_enabled = on
 
 
-func _add_patch(cell: Vector2i, color: Color, height: float) -> void:
+## Один ключ описывает вид, а не срок действия эффекта. На клетке бывает
+## несколько одинаковых вещей, поэтому у каждого ключа свой список узлов.
+func _show_piece(counts: Dictionary, cell: Vector2i, color: Color, item: String, height: float = 0.0) -> void:
+	var key: Array = [cell, color, item, height]
+	var index: int = counts.get(key, 0)
+	counts[key] = index + 1
+	if not _pieces.has(key):
+		_pieces[key] = []
+	var group: Array = _pieces[key]
+	if index == group.size():
+		group.append(_add_patch(cell, color, height) if height > 0.0 else _add_loose(cell, color, item))
+
+
+func _remove_unused(counts: Dictionary) -> void:
+	for key: Array in _pieces.keys():
+		var group: Array = _pieces[key]
+		var keep: int = counts.get(key, 0)
+		while group.size() > keep:
+			var piece: MeshInstance3D = group.pop_back()
+			_loose.remove_child(piece)
+			piece.queue_free()
+		if group.is_empty():
+			_pieces.erase(key)
+
+
+func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(1.0, maxf(0.01, height), 1.0)
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -618,6 +644,7 @@ func _add_patch(cell: Vector2i, color: Color, height: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = cell_center(cell) + Vector3(0, height / 2.0, 0)
 	_loose.add_child(mi)
+	return mi
 
 
 # --- показ хода остальных -------------------------------------------------
@@ -728,7 +755,7 @@ func _light_item(piece: MeshInstance3D) -> void:
 	piece.material_overlay = _focus_glow if lit else null
 
 
-func _add_loose(cell: Vector2i, color: Color, item: String) -> void:
+func _add_loose(cell: Vector2i, color: Color, item: String) -> MeshInstance3D:
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(0.25, 0.12, 0.25)
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -738,6 +765,7 @@ func _add_loose(cell: Vector2i, color: Color, item: String) -> void:
 	mi.set_meta("item", item)
 	_light_item(mi)
 	_loose.add_child(mi)
+	return mi
 
 
 func _build_objects() -> void:
