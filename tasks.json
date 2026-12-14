@@ -316,14 +316,14 @@
       "issue": 77,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
-      "note": "e1591cc, GUT 871/871, запуск и снимки прошли. Ждём проверку PR.",
-      "updated": "2026-12-14T03:18:00+00:00",
+      "note": "e338ff7 на свежем main, полный GUT 873/873, снимки, пути и запуск прошли.",
+      "updated": "2026-12-14T03:24:42+00:00",
       "slot": true,
       "pr": 91
     },
