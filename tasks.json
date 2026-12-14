@@ -349,14 +349,14 @@
       "issue": 81,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_loose_items.gd",
         "tests/test_loose_items.gd.uid"
       ],
       "note": "bb2d668 на f305275, полный GUT 889/889, запуск ОК. Проверки в PR #106.",
-      "updated": "2026-12-14T09:26:02+00:00",
+      "updated": "2026-12-14T09:30:12+00:00",
       "slot": true,
       "pr": 106
     },
