@@ -363,16 +363,17 @@
       "issue": 80,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/replay.gd",
         "core/world.gd",
         "tests/test_replay_skip.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T09:12:04+00:00",
-      "slot": true
+      "note": "675daa4 GUT 871/871 до переноса. Ждём повторный CI.",
+      "updated": "2026-12-14T09:12:59+00:00",
+      "slot": true,
+      "pr": 105
     },
     "NO-088": {
       "title": "Бой — портреты в очереди ходов и оставшиеся раны",
