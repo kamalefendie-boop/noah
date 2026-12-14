@@ -539,6 +539,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-118": {
+      "title": "Петля: срыв — предохранитель с выбором глубины",
+      "issue": 118,
+      "after": [
+        "NO-117"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

@@ -67,3 +67,4 @@
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
 | [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Свободно | — |  |
 | [NO-117](https://github.com/kamalefendie-boop/noah/issues/117) | Петля: возврат в снимок этой жизни, предпоследнее пробуждение | Свободно · ждёт NO-116 | — |  |
+| [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Свободно · ждёт NO-117 | — |  |
