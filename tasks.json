@@ -292,9 +292,10 @@
         "tests/test_log_folder.gd.uid"
       ],
       "note": "3fb1d4d GUT 925/925. CI PR 133.",
-      "updated": "2026-12-14T18:23:09+00:00",
+      "updated": "2026-12-14T18:23:47+00:00",
       "slot": true,
-      "pr": 133
+      "pr": 133,
+      "merging": true
     },
     "NO-075": {
       "title": "Стартовый экран и карточка управления",
