@@ -47,9 +47,9 @@
     "NO-017": {
       "title": "Сопровождение камерой",
       "issue": 17,
-      "state": "review",
+      "state": "active",
       "note": "Полный GUT 789/789, запуск чистый. На a92291a файлы те же, полный повтор в CI.",
-      "updated": "2026-12-14T00:24:26+00:00",
+      "updated": "2026-12-14T00:26:00+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "scenes/camera_follow.gd",
