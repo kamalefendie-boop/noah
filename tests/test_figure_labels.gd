@@ -111,6 +111,26 @@ func test_attention_and_body_do_not_reveal_a_name() -> void:
 	assert_string_contains(label.text, "тело")
 
 
+func test_hovered_name_clears_speech_and_returns_after_it_fades() -> void:
+	var label: Label3D = _person("yon", Vector2i(1, 1))
+	var pixel: Vector2 = _pixel(view._people["yon"])
+	_point(pixel)
+	var before: Rect2 = view._figure_labels._occupied.back()
+	camp._show_subtitle("Поговорим позже.", "yon")
+	camp._update_edge_people()
+	_point(pixel)
+	var line: Rect2 = camp._subtitle.get_global_rect()
+	assert_true(line.has_area())
+	assert_true(before.intersects(line))
+	assert_string_contains(label.text, ArcData.npc_name("yon"))
+	var name_rect: Rect2 = view._figure_labels._occupied.back()
+	assert_false(name_rect.intersects(line))
+	camp._subtitle.clear()
+	_point(pixel)
+	assert_eq(view._figure_labels._occupied.back(), before)
+	assert_string_contains(label.text, ArcData.npc_name("yon"))
+
+
 func test_interface_and_modal_window_clear_name_without_moving_cursor() -> void:
 	var label: Label3D = _person("yon", Vector2i(1, 1))
 	WorldState.npcs["yon"]["wounds"] = 1

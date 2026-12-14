@@ -878,6 +878,7 @@ func _rebuild_view() -> void:
 	if _view != null:
 		_view.queue_free()
 	_view = WorldView.new()
+	_view._figure_labels.speech = _subtitle
 	add_child(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.
 	if first_view:

@@ -3,6 +3,7 @@ extends RefCounted
 
 const GAP: float = 4.0
 var attention: Array[Dictionary] = []
+var speech: Label
 var _words: Array[Label3D] = []
 var _occupied: Array[Rect2] = []
 var _screen: Rect2
@@ -66,6 +67,9 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 	# У ортографической камеры масштаб одинаков на любой глубине.
 	_pixels = viewport.size.y / camera.size
 	_occupied.clear()
+	# Реплика уже привязана к говорящему или к волне звука в текущем кадре.
+	if is_instance_valid(speech) and speech.is_visible_in_tree() and not speech.text.is_empty():
+		_occupied.append(speech.get_global_rect())
 	for mark: Dictionary in attention:
 		var pos: Vector2 = mark["pos"]
 		if mark["edge"]:
