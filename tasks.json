@@ -248,14 +248,15 @@
       "manual": false,
       "state": "review",
       "note": "db1508a на a6489c5, GUT 843/843, снимки, пути, запуск и CI зелёные. Готово по очереди.",
-      "updated": "2026-12-14T01:47:48+00:00",
+      "updated": "2026-12-14T01:48:42+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_journal_layout.gd",
         "tests/test_journal_layout.gd.uid"
       ],
       "slot": true,
-      "pr": 66
+      "pr": 66,
+      "merging": true
     },
     "NO-061": {
       "title": "Параллельный прогон GitHub Actions",
