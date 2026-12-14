@@ -512,17 +512,10 @@
       "issue": 112,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_novelty_replay.gd",
-        "tests/test_prologue_life.gd"
-      ],
-      "note": "d1a948e на f1168ca, полный GUT 912/912, запуск ОК. Проверки в PR #115.",
-      "updated": "2026-12-14T12:40:11+00:00",
-      "slot": true,
-      "pr": 115,
-      "merging": true
+      "state": "done",
+      "note": "PR #115 слит в 4041c18. Полный GUT 912/912, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T12:45:52+00:00",
+      "pr": 115
     },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
