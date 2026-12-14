@@ -239,18 +239,10 @@
       "issue": 50,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "core/save_file.gd",
-        "core/loop_manager.gd",
-        "tests/test_save.gd"
-      ],
-      "note": "e23fc59 на e4e4ab1. Полный GUT 796/796, снимки, пути, запуск и CI зелёные. Далее слияние, проверка main.",
-      "updated": "2026-12-14T00:36:48+00:00",
-      "slot": true,
-      "pr": 58,
-      "merging": true
+      "state": "done",
+      "note": "PR #58, 54c3687. GUT 796/796, запуск, PR и main зелёные. Issue закрыта.",
+      "updated": "2026-12-14T00:46:52+00:00",
+      "pr": 58
     },
     "NO-051": {
       "title": "Стоимость скрытой подсказки повтора",
