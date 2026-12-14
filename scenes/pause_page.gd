@@ -10,6 +10,10 @@ var wasd: CheckButton
 var slow: CheckButton
 var calm: CheckButton
 var precise: Button
+var logs: Button
+var log_info: Label
+var _folder_exists: Callable = DirAccess.dir_exists_absolute
+var _open_folder: Callable = OS.shell_open
 var listening: bool = false
 var _inspect: Label
 var _actions: Label
@@ -70,6 +74,23 @@ func _ready() -> void:
 		listening = true
 		precise.text = "Нажми клавишу точного броска   ·   Esc — отмена")
 	box.add_child(precise)
+	_line(box, "Логи   ·   сборка %s" % SessionLog.build_version(), true)
+	log_info = _line(box, "")
+	logs = Button.new()
+	logs.text = "Открыть папку с логами"
+	logs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	logs.pressed.connect(_show_logs)
+	box.add_child(logs)
+
+
+func _show_logs() -> void:
+	var folder: String = ProjectSettings.globalize_path(SessionLog.DIR)
+	if not _folder_exists.call(folder):
+		log_info.text = "Папка с логами пока не создана."
+	elif _open_folder.call(folder) != OK:
+		log_info.text = "Не удалось открыть папку с логами. Попробуй ещё раз."
+	else:
+		log_info.text = "Папка открыта. Игра ничего не отправляет."
 
 
 ## В кнопках — тот же рисунок, что под фигурой в мире.
@@ -121,6 +142,7 @@ func refresh() -> void:
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)
 	listening = false
+	log_info.text = "Если заметишь ошибку, можешь сам прислать последний файл session_…jsonl и описание. Игра ничего не отправляет."
 	precise.text = "Точный бросок   ·   %s   —   изменить клавишу" % OS.get_keycode_string(Settings.precise_keycode())
 
 
