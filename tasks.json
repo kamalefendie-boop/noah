@@ -65,15 +65,14 @@
       "issue": 24,
       "state": "active",
       "note": "4976253 локально, 51/51, запуск ОК. camp.gd свободен. После приоритетной #34 сверить main, полный GUT и PR по очереди.",
-      "updated": "2026-12-14T00:00:40+00:00",
+      "updated": "2026-12-14T00:07:14+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/replay.gd",
         "tests/test_replay_skip.gd",
         "tests/test_replay_skip.gd.uid",
         "scenes/replay_menu.gd",
-        "scenes/replay_menu.gd.uid",
-        "core/world.gd"
+        "scenes/replay_menu.gd.uid"
       ]
     },
     "NO-025": {
