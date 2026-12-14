@@ -205,14 +205,15 @@
       "manual": false,
       "state": "active",
       "note": "4ee613b в origin. Засечки или капли без чисел. GUT 39/39, запуск ОК, с #35 и #25 27/27. Сверить #23, #35, #25, настройки #17, полный GUT и PR.",
-      "updated": "2026-12-14T00:23:52+00:00",
+      "updated": "2026-12-14T00:50:23+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/figure_labels.gd",
         "scenes/figure_labels.gd.uid",
         "tests/test_figure_labels.gd",
         "tests/test_figure_labels.gd.uid",
-        "tests/test_scene.gd"
+        "tests/test_scene.gd",
+        "core/settings.gd"
       ]
     },
     "NO-048": {
