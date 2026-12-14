@@ -285,14 +285,14 @@
       "issue": 74,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "tests/test_log_folder.gd",
         "tests/test_log_folder.gd.uid"
       ],
-      "note": "5fca36c GUT 921/921. CI PR 133.",
-      "updated": "2026-12-14T18:17:02+00:00",
+      "note": "3fb1d4d GUT 925/925. CI PR 133.",
+      "updated": "2026-12-14T18:23:09+00:00",
       "slot": true,
       "pr": 133
     },
