@@ -413,7 +413,16 @@
       "issue": 84,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "tests/test_field_layout.gd",
+        "tests/test_field_layout.gd.uid",
+        "scenes/field_layout.gd",
+        "scenes/field_layout.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-14T03:09:08+00:00"
     },
     "NO-085": {
       "title": "Бой — компактная сводка хода и единое оформление панели Ноя",
