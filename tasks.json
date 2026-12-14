@@ -231,7 +231,7 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
@@ -239,7 +239,7 @@
         "tests/test_thoughts.gd"
       ],
       "note": "5f6a572 на 54c3687 с #50. GUT 799/799 и запуск ОК, снимки и пути совпали. PR после освобождения места в очереди.",
-      "updated": "2026-12-14T01:00:40+00:00"
+      "updated": "2026-12-14T01:51:51+00:00"
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",
