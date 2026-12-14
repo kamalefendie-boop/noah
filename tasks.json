@@ -238,15 +238,15 @@
       "issue": 50,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/save_file.gd",
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
-      "note": "7bc95e4 на a92291a. GUT до rebase 779/779, запуск ОК, патч совпал. Ждём повторный CI и очередь слияния.",
-      "updated": "2026-12-14T00:26:07+00:00",
+      "note": "e23fc59 на e4e4ab1. Полный GUT 796/796, снимки, пути, запуск и CI зелёные. Далее слияние, проверка main.",
+      "updated": "2026-12-14T00:36:24+00:00",
       "slot": true,
       "pr": 58
     },
