@@ -365,18 +365,10 @@
       "issue": 80,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-119fc85e69523df2",
-      "areas": [
-        "core/replay.gd",
-        "core/world.gd",
-        "tests/test_replay_skip.gd"
-      ],
-      "note": "6ce9e5e GUT 892/892, снимки, пути и запуск прошли.",
-      "updated": "2026-12-14T09:28:25+00:00",
-      "slot": true,
-      "pr": 105,
-      "merging": true
+      "state": "done",
+      "note": "PR #105 слит в 2b9562b, Issue закрыта. После правок документации main a6272dd прошёл GUT 892/892, снимки, пути и запуск. Прогон 49255716675.",
+      "updated": "2026-12-14T09:40:54+00:00",
+      "pr": 105
     },
     "NO-088": {
       "title": "Бой — портреты в очереди ходов и оставшиеся раны",
