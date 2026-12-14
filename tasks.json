@@ -300,7 +300,15 @@
       "issue": 61,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-119fc85e69523df2",
+      "areas": [
+        ".github/workflows/tests.yml",
+        ".github/gut_shards.py",
+        ".github/test_gut_shards.py"
+      ],
+      "note": "",
+      "updated": "2026-12-14T00:46:38+00:00"
     }
   }
 }
