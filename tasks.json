@@ -345,14 +345,15 @@
       "issue": 79,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "tests/test_scene.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T08:51:31+00:00",
-      "slot": true
+      "note": "a08a79e GUT 871/871 до переноса. Ждём повторный CI.",
+      "updated": "2026-12-14T08:52:13+00:00",
+      "slot": true,
+      "pr": 103
     },
     "NO-081": {
       "title": "Не пересоздавать неизменившиеся предметы на земле при каждом обновлении",
