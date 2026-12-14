@@ -323,14 +323,14 @@
       "issue": 77,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/loop_manager.gd",
         "tests/test_save.gd"
       ],
       "note": "e1591cc, GUT 871/871, запуск и снимки прошли. Ждём проверку PR.",
-      "updated": "2026-12-14T03:13:09+00:00",
+      "updated": "2026-12-14T03:18:00+00:00",
       "slot": true,
       "pr": 91
     },
