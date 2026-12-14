@@ -194,11 +194,10 @@
         "scenes/skill_cards.gd",
         "scenes/skill_cards.gd.uid",
         "tests/test_skill_cards.gd",
-        "tests/test_skill_cards.gd.uid",
-        "scenes/camp.gd"
+        "tests/test_skill_cards.gd.uid"
       ],
       "note": "Карточки Сола подключены к #23, GUT 48/48 и запуск ОК. HUD и camp свободны. Проверить с #41 и #51, полный GUT и PR.",
-      "updated": "2026-12-14T00:20:03+00:00"
+      "updated": "2026-12-14T00:22:08+00:00"
     },
     "NO-038": {
       "title": "Имена только при наведении и читаемые подписи соседних фигур",
