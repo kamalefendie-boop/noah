@@ -264,7 +264,7 @@
       "issue": 72,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "export_presets.cfg",
@@ -272,9 +272,10 @@
         "tests/test_windows_export.gd",
         "tests/test_windows_export.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-14T03:09:29+00:00",
-      "slot": true
+      "note": "09028fd на 0c93270. GUT 872/872. Windows, 115 файлов, 10 путей и D3D12 в порядке.",
+      "updated": "2026-12-14T03:10:39+00:00",
+      "slot": true,
+      "pr": 90
     },
     "NO-071": {
       "title": "Развести следы скрытности и подпись освещения у портрета Ноя",
