@@ -273,7 +273,7 @@
       "issue": 61,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         ".github/workflows/tests.yml",
@@ -281,7 +281,7 @@
         ".github/test_gut_shards.py"
       ],
       "note": "f92a874 на 90f2b1e3. PR CI зелёный, GUT 825/825, 22398 проверок, снимки, пути и запуск ОК. Ждём зелёный main после #35 и очередь.",
-      "updated": "2026-12-14T01:17:59+00:00",
+      "updated": "2026-12-14T01:22:25+00:00",
       "slot": true,
       "pr": 64
     }
