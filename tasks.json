@@ -426,14 +426,15 @@
       "issue": 87,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_dialogue_panel.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T11:05:33+00:00",
-      "slot": true
+      "note": "8fccc5f на fea7b1d, полный GUT 903/903, запуск ОК. Проверки в PR #110.",
+      "updated": "2026-12-14T11:06:01+00:00",
+      "slot": true,
+      "pr": 110
     },
     "NO-092": {
       "title": "Согласовать слова Ноя после возврата с запомненными обрывками фразы",
