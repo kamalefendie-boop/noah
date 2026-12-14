@@ -71,6 +71,7 @@ func read_arc() -> Array[String]:
 	_check_start(errors)
 	_check_npcs(errors)
 	Prologue.load_arc(errors)
+	Responses.load_arc(errors)
 	return errors
 
 
@@ -251,12 +252,15 @@ func step() -> void:
 			break
 	if replaying and not LoopManager.has_pending_death():
 		Replay.finish_input(s)
+	var changes: WorldChanges = WorldChanges.new() if Responses.enabled() else null
 	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».
 	if (SnapshotBuilder.building or Development.simulating) and Combat.waits_for_noah():
 		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"
 		Combat.command("cgrab" if grab else "cend", "miss" if grab else "", s)
 	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
 	if Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open():
+		if changes != null:
+			changes.finish()
 		_after_step()
 		return
 	# Модули по фиксированному списку.
@@ -272,6 +276,8 @@ func step() -> void:
 	Catches.on_step(s)
 	Combat.on_step(s)
 	Dialogues.on_step(s)
+	if changes != null:
+		changes.finish()
 	WorldState.step = s + 1
 	if WorldState.wait_until >= 0 and WorldState.step >= WorldState.wait_until:
 		Errands.stop_auto("waited")
@@ -335,6 +341,14 @@ func noah_steps_per_cell() -> int:
 # debug_die:<код> умереть (отладка; код — из deaths.json)
 
 func _apply(cmd: String, s: int) -> void:
+	# Запись может подать сразу несколько команд, которые игрок вводил по одной на паузе.
+	var changes: WorldChanges = WorldChanges.new() if Responses.enabled() else null
+	_apply_command(cmd, s)
+	if changes != null:
+		changes.finish()
+
+
+func _apply_command(cmd: String, s: int) -> void:
 	var parts: PackedStringArray = cmd.split(":", true, 1)
 	var verb: String = parts[0]
 	var arg: String = parts[1] if parts.size() > 1 else ""

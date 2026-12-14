@@ -123,6 +123,98 @@
 			false
 		]
 	},
+	"changes": [
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "shown"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3240,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3840,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "notice_item",
+			"speaker": "yon",
+			"step": 9120,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 9188,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 10400,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 11040,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 14880,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 14956,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16840,
+			"type": "item_lost"
+		}
+	],
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
@@ -133,7 +225,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "fe1194976fe29169d410d84741a0f5f8f3496bbc6dd5292ee17bb4f267efea56",
+	"fingerprint": "08fff44d2b3aa68c340ef9ab8b2ab4c22fe1c9a3545e20b2f4e0e432acd910c3",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -692,6 +784,9 @@
 	"observations": [],
 	"path": [],
 	"poison_cause": "",
+	"response_steps": {
+		"notice_item": 9120
+	},
 	"sneak": false,
 	"stashes": {},
 	"step": 17280,

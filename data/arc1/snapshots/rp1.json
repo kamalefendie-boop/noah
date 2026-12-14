@@ -63,12 +63,34 @@
 			false
 		]
 	},
+	"changes": [
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "shown"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3240,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3840,
+			"type": "place_changed"
+		}
+	],
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "3f5890728beac663c8905d5b38714f95b13148a31795be686c978b0e2ad85a8d",
+	"fingerprint": "e25251a33758ed2e01ac04e48ed6fe29e2c4d87a3217a905b62ec6e3a2251fb1",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

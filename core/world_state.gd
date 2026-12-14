@@ -106,6 +106,9 @@ var flags: Dictionary = {}
 var learned: Array[String] = []
 ## Код услышанной в этой жизни реплики -> слышал целиком (false — пока только обрывок).
 var heard_lines: Dictionary = {}
+## Отклик: изменения этой жизни и шаги ответов с ограничением частоты.
+var changes: Array[Dictionary] = []
+var response_steps: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -201,6 +204,10 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
+	if not changes.is_empty():
+		out["changes"] = changes.duplicate(true)
+	if not response_steps.is_empty():
+		out["response_steps"] = response_steps.duplicate()
 	if not heard_lines.is_empty():
 		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
@@ -320,6 +327,14 @@ func restore(s: Dictionary) -> void:
 	learned.clear()
 	for f: Variant in s.get("learned", []):
 		learned.append(str(f))
+	changes.clear()
+	if s.get("changes") is Array:
+		for entry: Variant in s.changes:
+			if entry is Dictionary and entry.get("type") in Responses.TYPES and entry.get("participants") is Dictionary:
+				changes.append({"step": int(entry.get("step", 0)), "type": entry.type,
+						"participants": entry.participants.duplicate(true), "response": str(entry.get("response", "")),
+						"speaker": str(entry.get("speaker", ""))})
+	response_steps = _int_values(s.get("response_steps", {}))
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:
