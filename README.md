@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-083, NO-092 · Слияние и проверка main — NO-092
+Места PR Codex 2/3 · NO-037, NO-083 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -54,7 +54,7 @@
 | [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | Свободно | — | Решение автора 14.12: сводку хода оставить как в #36; остаток #85 — проверка глазами на отыгрыше |
 | [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | Свободно | — |  |
 | [NO-087](https://github.com/kamalefendie-boop/noah/issues/87) | Разговор — выделить текущую реплику и сохранить акценты риска | Готово | — | [PR #110](https://github.com/kamalefendie-boop/noah/pull/110) · PR #110 слит в eb62c88. Полный GUT 903/903, запуск, снимки и пути на main прошли. Issue закрыта. |
-| [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | На ревью | codex-6c4e68921ff008d2 | [PR #131](https://github.com/kamalefendie-boop/noah/pull/131) · c91a5af GUT 916/916. CI PR 131. · tests/test_return_words.gd, tests/test_return_words.gd.uid |
+| [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | Готово | — | [PR #131](https://github.com/kamalefendie-boop/noah/pull/131) · PR 131, main a37f35d, GUT 916/916. Снимки, пути и запуск OK. |
 | [NO-093](https://github.com/kamalefendie-boop/noah/issues/93) | Предупредить об ограничении повтора пути до первой команды и объяснять отказ | Готово | — | [PR #108](https://github.com/kamalefendie-boop/noah/pull/108) · PR #108 слит в c94ec91. Полный GUT 900/900, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-095](https://github.com/kamalefendie-boop/noah/issues/95) | Дать отклик на щелчок без доступных действий и потерю цели в меню | Готово | — | [PR #114](https://github.com/kamalefendie-boop/noah/pull/114) · PR #114 слит в f1168ca. Полный GUT 908/908, запуск, снимки и пути на main прошли. Issue закрыта. |

@@ -434,17 +434,10 @@
       "issue": 92,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-6c4e68921ff008d2",
-      "areas": [
-        "tests/test_return_words.gd",
-        "tests/test_return_words.gd.uid"
-      ],
-      "note": "c91a5af GUT 916/916. CI PR 131.",
-      "updated": "2026-12-14T18:06:27+00:00",
-      "slot": true,
-      "pr": 131,
-      "merging": true
+      "state": "done",
+      "note": "PR 131, main a37f35d, GUT 916/916. Снимки, пути и запуск OK.",
+      "updated": "2026-12-14T18:11:17+00:00",
+      "pr": 131
     },
     "NO-093": {
       "title": "Предупредить об ограничении повтора пути до первой команды и объяснять отказ",
