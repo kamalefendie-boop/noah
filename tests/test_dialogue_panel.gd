@@ -93,6 +93,9 @@ func test_number_and_mouse_send_same_choices_in_order() -> void:
 	for count: int in [1, 4]:
 		if count == 4:
 			_four_choices()
+			Head.heard["yon:warned:0"] = true
+			Head.heard["yon:warned:1"] = true
+			hud.refresh()
 		await _layout()
 		var options: Array[Dictionary] = Dialogues.options()
 		assert_eq(options.size(), count)
@@ -135,6 +138,60 @@ func test_combined_warnings_fit_and_overflow_is_scrollable() -> void:
 	await _layout()
 	assert_gt(panel.scroll.scroll_vertical, 0)
 	assert_gte(panel.history.size.y, float(panel.history.get_content_height()))
+
+
+func test_current_line_uses_header_and_history_restores_the_speaker() -> void:
+	var first: String = str(Dialogues.current_lines()[0]["text"])
+	assert_eq(hud.dialogue_name.text, ArcData.npc_name("yon"))
+	assert_eq(hud.dialogue_text.get_parsed_text(), first)
+	var current: String = hud.dialogue_text.text
+	assert_string_contains(current, Hud.COLOR_CURRENT)
+	_four_choices()
+	Head.heard["yon:warned:0"] = true
+	Head.heard["yon:warned:1"] = true
+	hud.refresh()
+	var answer: Button = hud.dialogue_options.get_child(2)
+	assert_false(answer.disabled)
+	answer.grab_focus()
+	hud.refresh()
+	assert_same(hud.dialogue_options.get_child(2), answer)
+	assert_true(answer.has_focus())
+	hud.command.connect(World.submit)
+	answer.pressed.emit()
+	World.step()
+	hud.refresh()
+	var lines: Array[Dictionary] = Dialogues.current_lines()
+	assert_eq(lines.size(), 2)
+	var transcript: String = hud.dialogue_text.get_parsed_text()
+	assert_true(transcript.begins_with(hud.dialogue_name.text.to_upper() + " — " + first))
+	assert_string_contains(transcript, "НОЙ — ")
+	assert_eq(transcript.count(hud.dialogue_name.text.to_upper()), 1)
+	assert_true(transcript.ends_with(str(lines[0]["text"]) + "\n" + str(lines[1]["text"])))
+	assert_false(hud.dialogue_text.text.contains(current), "Предыдущий узел перешёл в историю")
+	assert_string_contains(hud.dialogue_text.text, Hud.COLOR_PAST)
+	assert_string_contains(hud.dialogue_text.text, Hud.COLOR_FAMILIAR)
+
+
+func test_current_speech_stands_out_even_when_familiar() -> void:
+	var past: Color = Color(Hud.COLOR_PAST)
+	_check_contrast(past, Hud.DialoguePanel.BACKGROUND)
+	for color: Color in [Color(Hud.COLOR_CURRENT), Color(Hud.COLOR_FAMILIAR)]:
+		assert_gt(color.srgb_to_linear().get_luminance(), past.srgb_to_linear().get_luminance())
+	assert_ne(Hud.COLOR_CURRENT, Hud.COLOR_FAMILIAR)
+
+
+func test_speaker_changes_keep_attribution() -> void:
+	var node: Dictionary = Dialogues.current_node()
+	var original: Array = node["lines"]
+	var lines: Array[Dictionary] = []
+	for who: String in ["yon", "noah", "yon"]:
+		lines.append({"who": who, "text": "Реплика"})
+	node["lines"] = lines
+	Dialogues.node_shown.emit("yon", "start")
+	hud.refresh()
+	node["lines"] = original
+	var text: String = hud.dialogue_text.get_parsed_text()
+	assert_true(text.ends_with("НОЙ — Реплика\n\n%s — Реплика" % hud.dialogue_name.text.to_upper()))
 
 
 func test_contrast_of_reply_states() -> void:

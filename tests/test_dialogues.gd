@@ -142,7 +142,8 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	World.submit("talk:yon")
 	World.step()
 	hud.refresh()
-	var first: String = hud.dialogue_text.text
+	# После ответа цвет меняется, а имя из шапки возвращается в историю.
+	var first: String = hud.dialogue_text.get_parsed_text()
 	assert_ne(first, "")
 	var reply: String = str(_option("yon_bye")["text"])
 	hud.say_option(_ids(Dialogues.options()).find("yon_bye"))
@@ -152,8 +153,11 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	World.submit("talk:yon")
 	World.step()
 	hud.refresh()
-	assert_string_contains(hud.dialogue_text.text, first)
-	assert_string_contains(hud.dialogue_text.text, reply)
+	var history: String = hud.dialogue_text.get_parsed_text()
+	assert_string_contains(history, first)
+	assert_string_contains(history, reply)
+	assert_eq(history.count(first), 2)
+	assert_true(history.begins_with(hud.dialogue_name.text.to_upper() + " — " + first))
 	World.submit("say:yon_bye")
 	World.step()
 	TestKit.die()
