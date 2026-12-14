@@ -103,7 +103,7 @@ func _draw() -> void:
 ## Ищем свободную строку сначала рядом с местом. Не закрываем героя и реплику.
 static func label_rect(anchor: Vector2, dim: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
 	var pos: Vector2 = speech_position(anchor, dim, bounds)
-	for i: int in range(9):  # Не уводить подпись дальше четырёх строк от места.
+	for i: int in range(1 + 2 * ceili(bounds.size.y / (dim.y + 3.0))):
 		@warning_ignore("integer_division")
 		var row: int = (i + 1) / 2 * (-1 if i % 2 else 1)
 		var rect: Rect2 = Rect2(pos + Vector2(0, row * (dim.y + 3.0)), dim)
