@@ -417,6 +417,30 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	assert_false(_hud.journal.visible)
 
 
+func test_journal_pauses_wait_before_and_during_skip() -> void:
+	for started: bool in [false, true]:
+		var start: int = WorldState.step
+		var finish: int = start + 5
+		WorldState.wait_until = finish
+		World.skipping = started
+		_key(KEY_J)
+		for page: String in ["Память", "Ной"]:
+			_hud.show_journal_page(page)
+			_scene._process(0.016)
+			Clock._process(0.5)
+			assert_true(Clock.paused)
+			assert_eq(WorldState.step, start)
+			assert_eq(WorldState.wait_until, finish)
+			assert_eq(World.skipping, started)
+		_key(KEY_J)
+		for i: int in range(5):
+			if WorldState.wait_until >= 0:
+				_scene._process(0.016)
+		assert_eq(WorldState.step, finish)
+		assert_eq(WorldState.wait_until, -1)
+		assert_false(World.skipping)
+
+
 func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 	var start: int = WorldState.step
 	_key(KEY_ESCAPE)
