@@ -178,9 +178,9 @@
       "issue": 38,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "4ee613b в origin. Засечки или капли без чисел. GUT 39/39, запуск ОК, с #35 и #25 27/27. Сверить #23, #35, #25, настройки #17, полный GUT и PR.",
-      "updated": "2026-12-14T01:23:05+00:00",
+      "state": "review",
+      "note": "1da6dab, база 906edb3. До #35 GUT 830/830, после 69/69, полный повтор в CI.",
+      "updated": "2026-12-14T01:23:32+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/figure_labels.gd",
@@ -189,7 +189,8 @@
         "tests/test_figure_labels.gd.uid",
         "tests/test_scene.gd"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 65
     },
     "NO-048": {
       "title": "Параллельные PR и очередь слияний",
