@@ -51,7 +51,7 @@
 | [NO-082](https://github.com/kamalefendie-boop/noah/issues/82) | Журнал «Память» — сдержанный разворот летописи и пометки о новом | Свободно | — |  |
 | [NO-083](https://github.com/kamalefendie-boop/noah/issues/83) | Лагерь — уточнить значки поручения, времени и вещей Ноя | В работе | codex-6c4e68921ff008d2 | tests/test_camp_signs.gd, tests/test_camp_signs.gd.uid |
 | [NO-084](https://github.com/kamalefendie-boop/noah/issues/84) | Развести подписи мест, статус персонажа, мысли и меню действий | Готово | — | [PR #104](https://github.com/kamalefendie-boop/noah/pull/104) · PR #104 слит в 4e64383. Полный GUT 890/890, запуск, снимки и пути на main прошли. Issue закрыта. |
-| [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | В работе | agent-5d8ebfadb22a9f05 | scenes/combat_hud.gd |
+| [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | Пауза | agent-5d8ebfadb22a9f05 | Claude: п.1 противоречит решению #36 (шаги и действие убраны из строки хода, это проверяет тест); ждём решения автора · scenes/combat_hud.gd |
 | [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | Свободно | — |  |
 | [NO-087](https://github.com/kamalefendie-boop/noah/issues/87) | Разговор — выделить текущую реплику и сохранить акценты риска | Свободно | — |  |
 | [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | В работе | codex-6c4e68921ff008d2 | tests/test_return_words.gd, tests/test_return_words.gd.uid |
