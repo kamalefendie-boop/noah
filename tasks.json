@@ -476,6 +476,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-095": {
+      "title": "Дать отклик на щелчок без доступных действий и потерю цели в меню",
+      "issue": 95,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
