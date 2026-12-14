@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-025, NO-037 · Слияние и проверка main — NO-025
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,7 +17,7 @@
 | [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | Готово | — | [PR #54](https://github.com/kamalefendie-boop/noah/pull/54) · PR #54, 3814017. GUT 773/773, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Готово | — | [PR #59](https://github.com/kamalefendie-boop/noah/pull/59) · PR #59, 56df1c7. Проверки PR и main зелёные, GUT 806/806, снимки, пути, запуск в порядке. |
 | [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | Готово | — | [PR #60](https://github.com/kamalefendie-boop/noah/pull/60) · PR #60 слит в 8b81993, Issue закрыт. GUT 819/819, снимки, пути, запуск, CI PR и main зелёные. |
-| [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | На ревью | codex-c8e1fe954b4ecdfb | [PR #69](https://github.com/kamalefendie-boop/noah/pull/69) · 858b574 на d67fba4. GUT 859/859 до #42 и #53, проверяется итоговый CI. · scenes/exploration, tests/test_exploration.gd, tests/test_exploration.gd.uid, scenes/day_tasks.gd, tests/test_journal.gd |
+| [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | Готово | — | [PR #69](https://github.com/kamalefendie-boop/noah/pull/69) · PR #69, e9de09e. В PR и main прошли 869/869 тестов и 23 511 проверок. Снимки и пути актуальны, запуск ОК. Меню и пауза проверены в игре. |
 | [NO-026](https://github.com/kamalefendie-boop/noah/issues/26) | Тестовая сборка и сохранение | Готово | — | [PR #49](https://github.com/kamalefendie-boop/noah/pull/49) · PR #49, 6cf063b. GUT 760/760, PR и main зелёные, снимки и пути без изменений. |
 | [NO-010](https://github.com/kamalefendie-boop/noah/issues/10) | После отыгрыша автора | По согласованию | — | Только после отыгрыша автора |
 | [NO-029](https://github.com/kamalefendie-boop/noah/issues/29) | Общий протокол выдачи задач | Готово | — | [PR #30](https://github.com/kamalefendie-boop/noah/pull/30) · PR 30 слит в main, 29ad800, проверка main прошла. Issue закрыт. |

@@ -63,20 +63,10 @@
     "NO-025": {
       "title": "Доработки после ревью",
       "issue": 25,
-      "state": "review",
-      "note": "858b574 на d67fba4. GUT 859/859 до #42 и #53, проверяется итоговый CI.",
-      "updated": "2026-12-14T02:14:45+00:00",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/exploration",
-        "tests/test_exploration.gd",
-        "tests/test_exploration.gd.uid",
-        "scenes/day_tasks.gd",
-        "tests/test_journal.gd"
-      ],
-      "slot": true,
-      "pr": 69,
-      "merging": true
+      "state": "done",
+      "note": "PR #69, e9de09e. В PR и main прошли 869/869 тестов и 23 511 проверок. Снимки и пути актуальны, запуск ОК. Меню и пауза проверены в игре.",
+      "updated": "2026-12-14T02:20:52+00:00",
+      "pr": 69
     },
     "NO-026": {
       "title": "Тестовая сборка и сохранение",
