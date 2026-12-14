@@ -219,6 +219,50 @@ func _key(scene: Node3D, code: Key, shift: bool = false) -> void:
 	scene._unhandled_input(key)
 
 
+func _start_dialogue_rewind(with_answer: bool) -> void:
+	var start: int = WorldState.step
+	var commands: Array = [[start, 0, "talk:yon"]]
+	if with_answer:
+		commands.append([start, 1, "say:yon_bye"])
+	commands.append([start + 3, 0, "cend"])
+	_record(commands)
+	assert_true(Replay.start(0, true))
+	var yon: Vector2i = WorldState.person_cell("yon")
+	WorldState.noah_x = yon.x + 1
+	WorldState.noah_y = yon.y
+	if not World.is_walkable(WorldState.noah_cell()):
+		WorldState.noah_x = yon.x - 1
+
+
+func test_shift_r_returns_control_when_dialogue_blocks_next_command() -> void:
+	var scene: Node3D = _camp()
+	var start: int = WorldState.step
+	_start_dialogue_rewind(false)
+	World.step()
+	assert_true(Dialogues.is_open())
+	assert_true(Replay.rewinding())
+	var view: WorldView = scene.get("_view")
+	scene._rewind()
+	assert_eq(Replay.stopped_reason, "diverged")
+	assert_false(World.silent())
+	assert_eq(WorldState.step, start)
+	assert_eq(Recorder.commands, [[start, 0, "talk:yon"]])
+	assert_ne(scene.get("_view"), view)
+	assert_true(scene.get("_hud").dialogue.visible)
+	scene._submit("say:yon_bye")
+	assert_false(Dialogues.is_open())
+
+
+func test_shift_r_accepts_dialogue_answer_on_same_step() -> void:
+	var start: int = WorldState.step
+	_start_dialogue_rewind(true)
+	World.step()
+	assert_false(Dialogues.is_open())
+	assert_true(Replay.rewinding())
+	assert_eq(WorldState.step, start + 1)
+	assert_eq(Recorder.commands, [[start, 0, "talk:yon"], [start, 1, "say:yon_bye"]])
+
+
 func test_menu_escape_missing_fight_and_short_repeat() -> void:
 	var scene: Node3D = _camp()
 	var menu: ReplayMenu = scene.get("_replay_menu")
