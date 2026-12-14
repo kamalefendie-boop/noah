@@ -363,7 +363,7 @@
       "issue": 80,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-119fc85e69523df2",
       "areas": [
         "core/replay.gd",
@@ -371,7 +371,7 @@
         "tests/test_replay_skip.gd"
       ],
       "note": "675daa4 GUT 871/871 до переноса. Ждём повторный CI.",
-      "updated": "2026-12-14T09:12:59+00:00",
+      "updated": "2026-12-14T09:15:55+00:00",
       "slot": true,
       "pr": 105
     },
