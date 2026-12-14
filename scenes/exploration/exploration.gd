@@ -12,6 +12,10 @@ var menu: Menu
 var _ring: Control
 var _chosen_talk: String = ""
 var _last_step: int = -1
+var _menu_notice: String = ""
+
+const LOST_TARGET: String = "Цель больше не видна"
+const LOST_ACTION: String = "Действие больше недоступно"
 
 
 func _ready() -> void:
@@ -51,6 +55,7 @@ func _ready() -> void:
 	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label]
 	add_child(_field_layout)
 	menu.chosen.connect(_choose)
+	menu.unavailable.connect(_unavailable)
 	menu.visibility_changed.connect(func() -> void: _ring.visible = menu.visible)
 	_hud.journal.visibility_changed.connect(func() -> void:
 		menu.close()
@@ -164,21 +169,49 @@ func _refresh_exploration() -> void:
 		_pin_menu()
 
 
+## Повторный щелчок заменяет только предыдущую подсказку меню.
+func _menu_feedback(text: String) -> void:
+	if _menu_notice != "":
+		_toast.drop(_menu_notice)
+	_menu_notice = text
+	if text != "":
+		_show_toast(text)
+
+
+func _unavailable(who: String) -> void:
+	if not _hud.is_modal() and not _show.blocking():
+		_menu_feedback(LOST_ACTION if _target_visible(who) else LOST_TARGET)
+
+
+## Доступные действия могут измениться, пока мир идёт. Не переназначаем цифры под рукой.
+func _menu_change(options: Array[Dictionary]) -> String:
+	var changed: bool = options.size() != menu.entries.size()
+	for i: int in range(menu.entries.size()):
+		var id: String = menu.entries[i]["id"]
+		if i < options.size() and options[i]["id"] == id:
+			continue
+		if not options.any(func(entry: Dictionary) -> bool: return entry["id"] == id):
+			return LOST_ACTION
+		changed = true
+	return "Список действий изменился" if changed else ""
+
+
 func _pin_menu() -> void:
-	var target: MeshInstance3D = Figures.figure(_view, menu.target)
-	if _hud.is_modal() or _show.blocking() or not _target_visible(menu.target):
+	if _hud.is_modal() or _show.blocking():
 		menu.close()
+		return
+	if not _target_visible(menu.target):
+		menu.close()
+		_menu_feedback(LOST_TARGET)
 		return
 	if _last_step != WorldState.step:
 		_last_step = WorldState.step
-		var options: Array[Dictionary] = Menu.options(menu.target)
-		if options.size() != menu.entries.size():
+		var change: String = _menu_change(Menu.options(menu.target))
+		if change != "":
 			menu.close()
+			_menu_feedback(change)
 			return
-		for i: int in range(options.size()):
-			if menu.entries[i]["id"] != options[i]["id"]:
-				menu.close()
-				return
+	var target: MeshInstance3D = Figures.figure(_view, menu.target)
 	_ring.position = _camera.unproject_position(target.get_parent_node_3d().global_position)
 	menu.advance(Time.get_ticks_msec())
 
@@ -252,13 +285,19 @@ func _open_person(who: String, run: bool) -> void:
 	_talk_to = ""
 	_last_step = WorldState.step
 	menu.open_for(who, run)
-	if menu.visible:
-		_pin_menu()
-		_field_layout.arrange()
+	if not menu.visible:
+		_menu_feedback("Сейчас нет доступных действий")
+		return
+	_menu_feedback("")
+	_pin_menu()
+	_field_layout.arrange()
 
 
 func _choose(id: String, who: String, run: bool) -> void:
-	if _hud.is_modal() or _show.blocking() or not _target_visible(who):
+	if _hud.is_modal() or _show.blocking():
+		return
+	if not _target_visible(who):
+		_menu_feedback(LOST_TARGET)
 		return
 	if not id.begins_with("talk:"):
 		_hud.press_button_id(id)
