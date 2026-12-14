@@ -436,15 +436,16 @@
       "issue": 92,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "tests/test_return_words.gd",
         "tests/test_return_words.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-14T17:52:52+00:00",
-      "slot": true
+      "note": "9a633fd GUT 891/891. CI PR 131.",
+      "updated": "2026-12-14T17:53:27+00:00",
+      "slot": true,
+      "pr": 131
     },
     "NO-093": {
       "title": "Предупредить об ограничении повтора пути до первой команды и объяснять отказ",
