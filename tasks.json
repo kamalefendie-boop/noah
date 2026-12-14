@@ -147,7 +147,7 @@
         "NO-035"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "scenes/noah_locator.gd",
@@ -155,9 +155,10 @@
         "tests/test_noah_locator.gd",
         "tests/test_noah_locator.gd.uid"
       ],
-      "note": "codex/37-noah-locator 3eb278b, GUT 6/6, запуск ОК. Кадры loc-final-* у #51. После #38 добавить NoahLocator в WorldView, модели, GUT и PR.",
-      "updated": "2026-12-14T02:04:48+00:00",
-      "slot": true
+      "note": "Черновик 9730790. GUT 847/847 до переноса. Не сливать до проверки итоговых моделей.",
+      "updated": "2026-12-14T02:07:08+00:00",
+      "slot": true,
+      "pr": 70
     },
     "NO-042": {
       "title": "Выбор навыка: связать цифры, гравюры и кнопки",
