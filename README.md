@@ -36,3 +36,4 @@
 | [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | Готово | — | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · PR #66, f43b7b2. GUT 843/843, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
 | [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | В работе | codex-f43df29cce146861 | core/combat.gd, core/combat_strikes.gd, tests/test_noah_guard.gd, tests/test_noah_guard.gd.uid |
+| [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | Свободно | — |  |

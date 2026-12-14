@@ -258,6 +258,13 @@
       ],
       "note": "",
       "updated": "2026-12-14T02:36:00+00:00"
+    },
+    "NO-072": {
+      "title": "Тестовая сборка Windows x86_64",
+      "issue": 72,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
