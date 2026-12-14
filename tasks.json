@@ -610,6 +610,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-126": {
+      "title": "Лица: роли и смута, порядок от черт главного",
+      "issue": 126,
+      "after": [
+        "NO-125"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
