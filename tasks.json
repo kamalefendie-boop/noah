@@ -329,17 +329,10 @@
       "issue": 78,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-119fc85e69523df2",
-      "areas": [
-        "core/replay.gd",
-        "tests/test_replay_skip.gd"
-      ],
-      "note": "570cfa9 GUT 886/886, снимки, пути и запуск прошли.",
-      "updated": "2026-12-14T08:53:56+00:00",
-      "slot": true,
-      "pr": 102,
-      "merging": true
+      "state": "done",
+      "note": "PR #102 слит в f21e9dc. На main GUT 886/886, снимки, пути и запуск прошли. Issue закрыта.",
+      "updated": "2026-12-14T08:58:45+00:00",
+      "pr": 102
     },
     "NO-079": {
       "title": "Останавливать ускоренное ожидание при открытом журнале",
