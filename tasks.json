@@ -65,7 +65,7 @@
       "issue": 25,
       "state": "active",
       "note": "26065d5, GUT 12/12. Ждёт интеграции после общих задач, сверить #35 и #38. Страница паузы свободна для #38.",
-      "updated": "2026-12-14T01:33:59+00:00",
+      "updated": "2026-12-14T01:40:57+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",
@@ -78,7 +78,8 @@
         "tests/test_journal.gd",
         "scenes/day_tasks.gd",
         "tests/test_figure_pick.gd",
-        "scenes/world_view.gd"
+        "scenes/world_view.gd",
+        "tests/test_scene.gd"
       ]
     },
     "NO-026": {
