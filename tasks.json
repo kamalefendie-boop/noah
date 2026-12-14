@@ -470,12 +470,10 @@
       "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
-        "tests/test_exploration.gd",
-        "scenes/exploration/exploration.gd",
-        "scenes/exploration/person_menu.gd"
+        "tests/test_exploration.gd"
       ],
       "note": "",
-      "updated": "2026-12-14T11:19:30+00:00"
+      "updated": "2026-12-14T11:27:48+00:00"
     },
     "NO-096": {
       "title": "Проверить, понимает ли застрявший игрок цену повторной смерти и способы восстановиться",
