@@ -582,6 +582,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-123": {
+      "title": "Отклик: следы, отложенные последствия и особые реакции",
+      "issue": 123,
+      "after": [
+        "NO-122"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
