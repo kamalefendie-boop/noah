@@ -243,12 +243,13 @@
       "manual": false,
       "state": "active",
       "note": "ce0e76b на dbce6c6. Actions 783/783, запуск ОК. Вместе с #24 ece52e4 17/17. После #24 и #35 обновить базу и PR. camp свободен.",
-      "updated": "2026-12-14T00:53:21+00:00",
+      "updated": "2026-12-14T00:59:34+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_replay_hint.gd",
         "tests/test_replay_hint.gd.uid"
-      ]
+      ],
+      "slot": true
     },
     "NO-053": {
       "title": "Срок предупреждения после загрузки",
