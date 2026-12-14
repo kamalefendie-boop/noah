@@ -50,7 +50,7 @@
 | [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | В работе | codex-65d09ab1e5764718 | scenes/combat_hud.gd, scenes/figure_labels.gd, scenes/turn_portraits.gd, scenes/turn_portraits.gd.uid, tests/test_combat_hud_layout.gd |
 | [NO-082](https://github.com/kamalefendie-boop/noah/issues/82) | Журнал «Память» — сдержанный разворот летописи и пометки о новом | Свободно | — |  |
 | [NO-083](https://github.com/kamalefendie-boop/noah/issues/83) | Лагерь — уточнить значки поручения, времени и вещей Ноя | Свободно | — |  |
-| [NO-084](https://github.com/kamalefendie-boop/noah/issues/84) | Развести подписи мест, статус персонажа, мысли и меню действий | В работе | codex-5a7157f718dc22d8 | tests/test_field_layout.gd, tests/test_field_layout.gd.uid, scenes/field_layout.gd, scenes/field_layout.gd.uid, scenes/exploration/exploration.gd, scenes/exploration/person_menu.gd, scenes/wayfinding.gd |
+| [NO-084](https://github.com/kamalefendie-boop/noah/issues/84) | Развести подписи мест, статус персонажа, мысли и меню действий | В работе | codex-5a7157f718dc22d8 | tests/test_field_layout.gd, tests/test_field_layout.gd.uid, scenes/field_layout.gd, scenes/field_layout.gd.uid |
 | [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | Свободно | — |  |
 | [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | Свободно | — |  |
 | [NO-087](https://github.com/kamalefendie-boop/noah/issues/87) | Разговор — выделить текущую реплику и сохранить акценты риска | Свободно | — |  |
