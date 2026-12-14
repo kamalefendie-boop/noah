@@ -380,7 +380,7 @@
       "issue": 88,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "scenes/combat_hud.gd",
@@ -389,9 +389,10 @@
         "scenes/turn_portraits.gd.uid",
         "tests/test_combat_hud_layout.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T08:34:29+00:00",
-      "slot": true
+      "note": "86caf85 на 1a17e1d. GUT 872/872 до переноса и запуск прошли, полный повтор в CI PR.",
+      "updated": "2026-12-14T08:35:42+00:00",
+      "slot": true,
+      "pr": 101
     },
     "NO-082": {
       "title": "Журнал «Память» — сдержанный разворот летописи и пометки о новом",
