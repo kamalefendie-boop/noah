@@ -16,6 +16,7 @@ const NOAH_HURT_WORDS: Array[String] = ["ранен", "в спину", "прик
 
 var _view: WorldView
 var _prologue: PrologueView = PrologueView.new()
+var _camera_panned: bool = false
 var _sleep: SleepShow
 var _camera: Camera3D
 var _hud_label: Label
@@ -1392,7 +1393,7 @@ func _update_look() -> void:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
-	if _prologue.showing():
+	if _camera_panned or _prologue.showing():
 		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя
 	if _hud.is_modal() or Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)

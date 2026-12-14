@@ -19,7 +19,6 @@ var _from: Vector2
 var _elapsed: float = 0.0
 var _walking: bool = false
 var _dragging: bool = false
-var _detached: bool = false
 var _cell: Vector2i
 
 
@@ -29,18 +28,12 @@ func _ready() -> void:
 	Settings.load_once()
 
 
-func _focus_active() -> bool:
-	# У арок без механизма фокусов камера всегда свободна.
-	var focus: RefCounted = _camp.get("_prologue")
-	return focus != null and focus.showing()
-
-
 func _blocked() -> bool:
 	return _camp._hud.is_modal() or _camp._show.blocking() or Body.asleep()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _blocked() or _focus_active():
+	if _blocked() or _camp._prologue.showing():
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_HOME:
 		if event.shift_pressed:
@@ -57,7 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var camera: Camera3D = _camp._camera
 		var delta: Vector2 = ground_at(camera, event.position - event.relative) - ground_at(camera, event.position)
 		_center = (_center + delta).clamp(Vector2.ZERO, _map_size)
-		_detached = true
+		_camp._camera_panned = true
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -76,7 +69,7 @@ static func ground_at(camera: Camera3D, point: Vector2) -> Vector2:
 
 
 func recenter() -> void:
-	_detached = false
+	_camp._camera_panned = false
 	_dragging = false
 
 
@@ -101,7 +94,7 @@ func _process(delta: float) -> void:
 	if _blocked():
 		_dragging = false
 		return
-	if _focus_active():
+	if _camp._prologue.showing():
 		recenter()
 		_reset_lead()
 		_center = _center.lerp(home, _weight(delta))
@@ -115,7 +108,7 @@ func _process(delta: float) -> void:
 	var heading: Vector2i = WorldState.path[0] - cell if walking else WorldState.DIRS[WorldState.noah_dir]
 	var lead: bool = Settings.camera_lead and WorldState.combat.is_empty()
 	var offset: Vector2 = advance_lead(delta, Vector2(heading), lead)
-	if not _detached:
+	if not _camp._camera_panned:
 		var target: Vector2 = (home + offset).clamp(Vector2.ZERO, _map_size)
 		_center = _center.lerp(target, _weight(delta))
 	_apply(camera, home)

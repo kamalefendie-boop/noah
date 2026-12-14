@@ -132,9 +132,12 @@ func test_setting_survives_reload_and_does_not_change_world() -> void:
 	var fingerprint: String = WorldState.fingerprint()
 	assert_true(Settings.camera_lead)
 	Settings.wasd = true
+	Settings.test_build = true
 	_home(true)
+	Settings.test_build = false
 	Settings.load_from(TEST_SETTINGS)
 	assert_false(Settings.camera_lead)
+	assert_true(Settings.test_build)
 	assert_true(Settings.wasd)
 	_follow._process(1.0)
 	assert_almost_eq(_center(), _hero(), Vector2.ONE * 0.02)
@@ -174,7 +177,30 @@ func test_pause_blocks_drag_and_rebuilding_forgets_pan() -> void:
 	_camp._rebuild_view()
 	_view = _camp.get("_view")
 	_follow._process(0.0)
-	assert_false(_follow._detached)
+	assert_false(_camp._camera_panned)
+	assert_almost_eq(_center(), _hero(), Vector2.ONE * 0.02)
+
+
+func test_manual_pan_does_not_turn_noah_and_yields_to_prologue() -> void:
+	Clock.running = false
+	_drag(Vector2(160, 0))
+	assert_true(_camp._camera_panned)
+	World.clear_queue()
+	_camp._update_look()
+	assert_true(World.queue.is_empty(), "осмотр карты не посылает команд взгляда")
+	assert_true(Prologue.active())
+	var cell: Vector2i = WorldState.noah_cell() + Vector2i(2, 1)
+	var shot: PrologueView = _camp._prologue
+	shot.begin({"cell": cell, "seconds": 2.0, "light": "", "button": ""}, WorldState.noah_cell())
+	_follow._process(PrologueView.TRAVEL)
+	_camp._process(PrologueView.TRAVEL)
+	assert_false(_camp._camera_panned)
+	assert_almost_eq(_center(), Vector2(cell) + Vector2(0.5, 0.5), Vector2.ONE * 0.02)
+	_drag(Vector2(-200, 50))
+	assert_false(_camp._camera_panned)
+	_follow._process(3.0)
+	_camp._process(3.0)
+	assert_false(shot.showing())
 	assert_almost_eq(_center(), _hero(), Vector2.ONE * 0.02)
 
 
