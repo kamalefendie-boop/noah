@@ -176,8 +176,14 @@ static func feed(s: int) -> void:
 			break
 		World.submit(str(e[2]))
 		_i += 1
-	# При перемотке сначала проверяем доступность уже поданных команд и отпечаток.
-	if not _stepping and _at_last_decision(s):
+	if not _skip_path and _at_last_decision(s):
+		stop("end")
+
+
+## При прямом шаге мира проверяем конец записи после применения команд.
+## При перемотке skip_step дополнительно ждёт проверки отпечатка и границы.
+static func finish_input(s: int) -> void:
+	if not _stepping and active and _at_last_decision(s):
 		stop("end")
 
 

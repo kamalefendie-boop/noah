@@ -168,6 +168,28 @@ func test_unavailable_order_before_last_decision_on_same_step() -> void:
 	assert_eq(Recorder.commands, [[start, 0, "action:no_such_action"]])
 
 
+func test_unavailable_discards_rest_of_step_before_last_decision() -> void:
+	var start: int = WorldState.step
+	_record([[start, 0, "action:no_such_action"], [start, 1, "sneak:on"], [start, 2, "sneak:off"]])
+	assert_true(Replay.start(0))
+	_run_skip()
+	assert_eq(Replay.stopped_reason, "unavailable")
+	assert_false(WorldState.sneak)
+	assert_eq(Recorder.commands, [[start, 0, "action:no_such_action"]])
+	assert_true(World.queue.is_empty())
+
+
+func test_world_step_stops_at_unavailable_even_with_more_input() -> void:
+	var start: int = WorldState.step
+	_record([[start, 0, "action:no_such_action"], [start, 1, "sneak:on"], [start, 2, "sneak:off"]])
+	assert_true(Replay.start(0))
+	World.step()
+	assert_eq(Replay.stopped_reason, "unavailable")
+	assert_false(WorldState.sneak)
+	assert_eq(Recorder.commands, [[start, 0, "action:no_such_action"]])
+	assert_true(World.queue.is_empty())
+
+
 func test_death_ends_skip_without_replaying_new_life() -> void:
 	var start: int = WorldState.step
 	var lives: int = Head.total_lives
