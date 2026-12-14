@@ -43,3 +43,4 @@
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно · ждёт NO-072 | — |  |
 | [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | В работе | codex-119fc85e69523df2 | core/loop_manager.gd, tests/test_save.gd |
+| [NO-078](https://github.com/kamalefendie-boop/noah/issues/78) | Остановить Shift+R при зависании перемотки в диалоге | Свободно | — |  |
