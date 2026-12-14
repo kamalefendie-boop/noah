@@ -151,9 +151,9 @@
       "issue": 35,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "note": "0349788 на 54c3687, GUT до переноса 791/791, снимки, пути и запуск ОК. PR #62 ждёт CI. Общие файлы свободны.",
-      "updated": "2026-12-14T00:48:17+00:00",
+      "updated": "2026-12-14T00:51:10+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
