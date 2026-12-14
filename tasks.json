@@ -150,9 +150,9 @@
       "issue": 35,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "5f68c67 в origin, с #17, #34 и сценой #25 прошло 20/20. Общие файлы свободны. Ждёт очереди полного GUT и PR после пачки A.",
-      "updated": "2026-12-14T00:47:46+00:00",
+      "state": "review",
+      "note": "0349788 на 54c3687, GUT до переноса 791/791, снимки, пути и запуск ОК. PR #62 ждёт CI. Общие файлы свободны.",
+      "updated": "2026-12-14T00:48:17+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/figure_pick.gd",
@@ -160,7 +160,8 @@
         "tests/test_figure_pick.gd",
         "tests/test_figure_pick.gd.uid"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 62
     },
     "NO-037": {
       "title": "Видимость Ноя и его клетки в толпе",
