@@ -469,6 +469,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-094": {
+      "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
+      "issue": 94,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
