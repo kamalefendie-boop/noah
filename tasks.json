@@ -455,6 +455,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-092": {
+      "title": "Согласовать слова Ноя после возврата с запомненными обрывками фразы",
+      "issue": 92,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
