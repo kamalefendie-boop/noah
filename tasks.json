@@ -386,14 +386,14 @@
       "issue": 83,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "tests/test_camp_signs.gd",
         "tests/test_camp_signs.gd.uid"
       ],
       "note": "54156b4 GUT 891/891. CI PR 132.",
-      "updated": "2026-12-14T17:55:37+00:00",
+      "updated": "2026-12-14T18:07:25+00:00",
       "slot": true,
       "pr": 132
     },
