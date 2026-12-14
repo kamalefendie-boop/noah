@@ -180,7 +180,7 @@
       "manual": false,
       "state": "review",
       "note": "1da6dab, база 906edb3. До #35 GUT 830/830, после 69/69, полный повтор в CI.",
-      "updated": "2026-12-14T01:23:32+00:00",
+      "updated": "2026-12-14T01:32:41+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/figure_labels.gd",
@@ -190,7 +190,8 @@
         "tests/test_scene.gd"
       ],
       "slot": true,
-      "pr": 65
+      "pr": 65,
+      "merging": true
     },
     "NO-048": {
       "title": "Параллельные PR и очередь слияний",
