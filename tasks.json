@@ -49,7 +49,7 @@
       "issue": 17,
       "state": "active",
       "note": "3199c04 в origin, GUT 9/9, рендер ОК. Чистая camera-17/noah. После #23 совместить настройки #26, проверить фокус, полный GUT, PR и CI.",
-      "updated": "2026-12-14T00:02:06+00:00",
+      "updated": "2026-12-14T00:04:21+00:00",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "scenes/camera_follow.gd",
@@ -58,7 +58,8 @@
         "tests/test_camera_follow.gd",
         "tests/test_camera_follow.gd.uid",
         "scenes/camp.tscn",
-        "core/settings.gd"
+        "core/settings.gd",
+        "scenes/camp.gd"
       ]
     },
     "NO-024": {
