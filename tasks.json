@@ -450,10 +450,11 @@
       "areas": [
         "tests/test_replay_hint.gd",
         "core/replay.gd",
-        "scenes/camp.gd"
+        "scenes/camp.gd",
+        "core/recorder.gd"
       ],
       "note": "",
-      "updated": "2026-12-14T09:53:52+00:00"
+      "updated": "2026-12-14T09:54:41+00:00"
     },
     "NO-094": {
       "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
