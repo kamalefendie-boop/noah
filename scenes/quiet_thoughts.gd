@@ -16,7 +16,8 @@ func reset() -> void:
 	_hungry = Body.hungry()
 	_tired = Body.tiredness()
 	_poison = WorldState.noah_poison
-	_half_at = 0
+	# У старых сохранений середина неизвестна. Уже прошедшую не объявляем заново.
+	_half_at = WorldState.poison_half_step if WorldState.poison_half_step > WorldState.step else 0
 	_open = _open_leads()
 	_stage = Development.stage_index()
 	_scars = Head.scars.duplicate()
@@ -33,13 +34,9 @@ func update() -> void:
 	_tired = tired
 	var deadline: int = WorldState.noah_poison
 	if deadline != _poison:
-		if deadline > 0:
-			if _poison == 0:
-				_body("poison")
-			# Удар мог прийти в конце шага, до увеличения счётчика мира.
-			_half_at = WorldState.step + (deadline - WorldState.step) / 2
-		else:
-			_half_at = 0
+		if deadline > 0 and _poison == 0:
+			_body("poison")
+		_half_at = WorldState.poison_half_step
 		_poison = deadline
 	if _half_at > 0 and WorldState.step >= _half_at and WorldState.step < deadline:
 		_half_at = 0
