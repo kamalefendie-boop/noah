@@ -55,20 +55,10 @@
     "NO-024": {
       "title": "Повтор пути",
       "issue": 24,
-      "state": "review",
-      "note": "7e67e21 на 56df1c7, полный GUT 819/819, снимки, пути и запуск ОК. PR #60 зелёный, общие файлы свободны.",
-      "updated": "2026-12-14T01:00:31+00:00",
-      "owner": "codex-f43df29cce146861",
-      "areas": [
-        "core/replay.gd",
-        "tests/test_replay_skip.gd",
-        "tests/test_replay_skip.gd.uid",
-        "scenes/replay_menu.gd",
-        "scenes/replay_menu.gd.uid"
-      ],
-      "slot": true,
-      "pr": 60,
-      "merging": true
+      "state": "done",
+      "note": "PR #60 слит в 8b81993, Issue закрыт. GUT 819/819, снимки, пути, запуск, CI PR и main зелёные.",
+      "updated": "2026-12-14T01:08:22+00:00",
+      "pr": 60
     },
     "NO-025": {
       "title": "Доработки после ревью",

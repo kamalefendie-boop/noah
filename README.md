@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-024, NO-035, NO-051 · Слияние и проверка main — NO-024
+Места PR Codex 2/3 · NO-035, NO-051 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -16,7 +16,7 @@
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | Готово | — | [PR #46](https://github.com/kamalefendie-boop/noah/pull/46) · PR #46, b88ef47, GUT 757/757. GitHub Actions зелёные на PR и main, снимки, пути и запуск проверены. Общие файлы свободны. |
 | [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | Готово | — | [PR #54](https://github.com/kamalefendie-boop/noah/pull/54) · PR #54, 3814017. GUT 773/773, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Готово | — | [PR #59](https://github.com/kamalefendie-boop/noah/pull/59) · PR #59, 56df1c7. Проверки PR и main зелёные, GUT 806/806, снимки, пути, запуск в порядке. |
-| [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | На ревью | codex-f43df29cce146861 | [PR #60](https://github.com/kamalefendie-boop/noah/pull/60) · 7e67e21 на 56df1c7, полный GUT 819/819, снимки, пути и запуск ОК. PR #60 зелёный, общие файлы свободны. · core/replay.gd, tests/test_replay_skip.gd, tests/test_replay_skip.gd.uid, scenes/replay_menu.gd, scenes/replay_menu.gd.uid |
+| [NO-024](https://github.com/kamalefendie-boop/noah/issues/24) | Повтор пути | Готово | — | [PR #60](https://github.com/kamalefendie-boop/noah/pull/60) · PR #60 слит в 8b81993, Issue закрыт. GUT 819/819, снимки, пути, запуск, CI PR и main зелёные. |
 | [NO-025](https://github.com/kamalefendie-boop/noah/issues/25) | Доработки после ревью | Пауза | codex-c8e1fe954b4ecdfb | 26065d5, GUT 12/12. Ждёт интеграции после общих задач, сверить #35 и #38. Страница паузы свободна для #38. · scenes/exploration, tests/test_exploration.gd, tests/test_exploration.gd.uid |
 | [NO-026](https://github.com/kamalefendie-boop/noah/issues/26) | Тестовая сборка и сохранение | Готово | — | [PR #49](https://github.com/kamalefendie-boop/noah/pull/49) · PR #49, 6cf063b. GUT 760/760, PR и main зелёные, снимки и пути без изменений. |
 | [NO-010](https://github.com/kamalefendie-boop/noah/issues/10) | После отыгрыша автора | По согласованию | — | Только после отыгрыша автора |
