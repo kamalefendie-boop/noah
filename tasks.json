@@ -235,9 +235,9 @@
       "issue": 51,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "f853608 на 56df1c7, до rebase 783/783 и запуск ОК. Совместно #24 17/17. Ждём CI и #60, #62.",
-      "updated": "2026-12-14T01:01:30+00:00",
+      "state": "review",
+      "note": "0415605 на 90f2b1e, GUT 829/829, снимки, пути, запуск и CI зелёные. Готово по очереди.",
+      "updated": "2026-12-14T01:19:50+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_replay_hint.gd",
