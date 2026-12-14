@@ -161,7 +161,7 @@
       "issue": 42,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "scenes/skill_cards.gd",
@@ -169,9 +169,10 @@
         "tests/test_skill_cards.gd",
         "tests/test_skill_cards.gd.uid"
       ],
-      "note": "b315c46 на a92291a, Actions 792/792, запуск ОК. Исправлена мысль после выбора. После #41 при переносе сохранить общее затемнение и скрытие кнопок.",
-      "updated": "2026-12-14T01:43:45+00:00",
-      "slot": true
+      "note": "6e6f506 на a6489c5, до переноса GUT 792/792 и запуск ОК. PR #67 ждёт повторный CI.",
+      "updated": "2026-12-14T01:44:37+00:00",
+      "slot": true,
+      "pr": 67
     },
     "NO-038": {
       "title": "Имена только при наведении и читаемые подписи соседних фигур",
