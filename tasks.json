@@ -381,7 +381,7 @@
       "issue": 88,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-65d09ab1e5764718",
       "areas": [
         "scenes/combat_hud.gd",
@@ -390,8 +390,8 @@
         "scenes/turn_portraits.gd.uid",
         "tests/test_combat_hud_layout.gd"
       ],
-      "note": "86caf85 на 1a17e1d. GUT 872/872 до переноса и запуск прошли, полный повтор в CI PR.",
-      "updated": "2026-12-14T08:37:22+00:00",
+      "note": "Перенос 86caf85 на 1a17e1d, GUT 872/872 до переноса, повтор в Actions.",
+      "updated": "2026-12-14T08:38:15+00:00",
       "slot": true,
       "pr": 101
     },
