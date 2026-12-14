@@ -271,7 +271,7 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "core/world_state.gd",
@@ -279,7 +279,7 @@
         "tests/test_thoughts.gd"
       ],
       "note": "13ff2bc на dbce6c6. Actions 782/782, снимки, пути и запуск ОК. После #50 и свободного места обновить базу и PR.",
-      "updated": "2026-12-14T00:27:54+00:00"
+      "updated": "2026-12-14T00:37:52+00:00"
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",
