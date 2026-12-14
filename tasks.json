@@ -280,15 +280,16 @@
       "issue": 71,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/camp.gd",
         "tests/test_exploration.gd"
       ],
-      "note": "",
-      "updated": "2026-12-14T02:54:13+00:00",
-      "slot": true
+      "note": "9b09ba3, локально 15/15, полный прогон в Actions 870/870, запуск и 16 пар кадров проверены",
+      "updated": "2026-12-14T02:55:10+00:00",
+      "slot": true,
+      "pr": 89
     },
     "NO-073": {
       "title": "Ограничить отладочные клавиши",
