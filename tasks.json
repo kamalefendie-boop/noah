@@ -65,16 +65,14 @@
       "issue": 25,
       "state": "active",
       "note": "fb580c7 на #41. Полный GUT 856/856 до переноса. Проверить после #42.",
-      "updated": "2026-12-14T02:05:01+00:00",
+      "updated": "2026-12-14T02:06:41+00:00",
       "owner": "codex-c8e1fe954b4ecdfb",
       "areas": [
         "scenes/exploration",
         "tests/test_exploration.gd",
         "tests/test_exploration.gd.uid",
         "scenes/day_tasks.gd",
-        "tests/test_journal.gd",
-        "scenes/hud.gd",
-        "tests/test_skill_cards.gd"
+        "tests/test_journal.gd"
       ],
       "slot": true,
       "pr": 69
