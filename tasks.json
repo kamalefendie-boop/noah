@@ -246,9 +246,9 @@
       "issue": 36,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "note": "3e565a3 на 3814017, GUT до обновления базы 766/766, снимки, пути и запуск ОК. PR #56 ждёт CI. Общие файлы свободны.",
-      "updated": "2026-12-13T23:58:21+00:00",
+      "updated": "2026-12-14T00:06:05+00:00",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "scenes/combat_hud.gd",
