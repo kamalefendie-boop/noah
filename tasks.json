@@ -151,11 +151,10 @@
         "scenes/noah_locator.gd",
         "scenes/noah_locator.gd.uid",
         "tests/test_noah_locator.gd",
-        "tests/test_noah_locator.gd.uid",
-        "scenes/world_view.gd"
+        "tests/test_noah_locator.gd.uid"
       ],
       "note": "codex/37-noah-locator 3eb278b, GUT 6/6, запуск ОК. Кадры loc-final-* у #51. После #38 добавить NoahLocator в WorldView, модели, GUT и PR.",
-      "updated": "2026-12-14T01:21:52+00:00"
+      "updated": "2026-12-14T01:33:07+00:00"
     },
     "NO-042": {
       "title": "Выбор навыка: связать цифры, гравюры и кнопки",
