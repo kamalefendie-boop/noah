@@ -248,7 +248,7 @@
       "issue": 33,
       "after": [],
       "manual": true,
-      "state": "review",
+      "state": "active",
       "owner": "codex-f43df29cce146861",
       "areas": [
         "core/combat.gd",
@@ -257,7 +257,7 @@
         "tests/test_noah_guard.gd.uid"
       ],
       "note": "3c196fb на 07c56a4, GUT 878/878 до переноса, снимки и пути без изменений, запуск ОК. Полный повтор в CI PR.",
-      "updated": "2026-12-14T03:23:03+00:00",
+      "updated": "2026-12-14T03:27:02+00:00",
       "slot": true,
       "pr": 98
     },
