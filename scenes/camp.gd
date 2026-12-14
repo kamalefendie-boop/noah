@@ -872,10 +872,14 @@ func _style_label(l: Label, size: int) -> void:
 func _rebuild_view() -> void:
 	if _show != null and _show.holding():
 		return
+	var first_view: bool = _view == null
 	if _view != null:
 		_view.queue_free()
 	_view = WorldView.new()
 	add_child(_view)
+	# Уже до первого _process луч должен идти от камеры над лагерем.
+	if first_view:
+		_camera.position = _view.noah.position + _camera.global_basis.z * CAMERA_DISTANCE
 	_view.said.connect(_on_told)
 	if _combat_hud != null:
 		_combat_hud.view = _view
@@ -1349,17 +1353,13 @@ func _start_replay(rec: int, to_fight: bool = false, target: Replay.Target = Rep
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:
-	var origin: Vector3 = _camera.project_ray_origin(screen_pos)
-	var dir: Vector3 = _camera.project_ray_normal(screen_pos)
-	if absf(dir.y) < 0.0001:
-		return Vector2i(-1, -1)
-	var hit: Vector3 = origin + dir * (-origin.y / dir.y)
-	return Vector2i(floori(hit.x), floori(hit.z))
+	return _view.pick_at(_camera, screen_pos).cell
 
 
-## Клик по земле -> клетка -> команда. В бою: враг — нож (вплотную — удар), клетка — шаг.
+## Щелчок по видимой фигуре или по земле за ней.
 func _click(screen_pos: Vector2, run: bool, part: String) -> void:
-	var cell: Vector2i = _cell_under(screen_pos)
+	var hit: FigurePick = _view.pick_at(_camera, screen_pos)
+	var cell: Vector2i = hit.cell
 	if not WorldState.combat.is_empty() and _playing():
 		return
 	if Combat.is_noah_turn():
@@ -1384,7 +1384,7 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	if part != "body":
 		return
 	# Щелчок по человеку, с которым есть разговор: рядом — заговорить, дальше — подойти и заговорить.
-	var who: String = _person_at(cell)
+	var who: String = hit.person
 	if who != "" and not Dialogues.talks_with(who, false).is_empty():
 		if _start_talk(who):
 			return
@@ -1424,15 +1424,6 @@ func _confirm_move() -> bool:
 	_toast.drop(DayTasks.CONFIRM)
 	_show_toast("Бросил дело.")
 	return true
-
-
-## Видимый Ною человек на этой клетке (не выбывший), или "".
-func _person_at(cell: Vector2i) -> String:
-	for code: String in ArcData.npc_codes():
-		if str(WorldState.npcs[code]["out"]) == "" and WorldState.person_cell(code) == cell \
-				and Perception.can_see("noah", code):
-			return code
-	return ""
 
 
 ## Заговорить с человеком, если он рядом: один разговор — сразу, несколько — выбор. false — далеко.
