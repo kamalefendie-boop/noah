@@ -11,6 +11,8 @@ var slow: CheckButton
 var calm: CheckButton
 var precise: Button
 var listening: bool = false
+var _inspect: Label
+var _actions: Label
 
 
 func _ready() -> void:
@@ -22,9 +24,9 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	_line(box, "Пауза", true)
-	_line(box, "Esc — продолжить   ·   J — журнал   ·   Alt — подсветить места и предметы")
+	_inspect = _line(box, "Esc — продолжить   ·   J — журнал   ·   Alt — подсветить места и предметы")
 	_line(box, "ЛКМ — идти   ·   Shift + ЛКМ — бежать   ·   Ctrl — красться   ·   Колесо — приближение")
-	_line(box, "1–3 — действие или ответ   ·   Tab — ещё действия   ·   Z — подождать")
+	_actions = _line(box, "Наведи на персонажа, чтобы увидеть имя. Щелчок по персонажу — доступные действия.\nEnter — выбрать персонажа   ·   Esc — закрыть меню   ·   1–5 — действие или ответ   ·   Z — подождать")
 	_line(box, "R — повторить путь   ·   Shift + R — повторить бой")
 	_line(box, "Бой", true)
 	_line(box, "ЛКМ — шаг, удар или бросок   ·   Q — сменить предмет   ·   F — повернуться")
@@ -100,7 +102,7 @@ func _wound_choice(title: String, drops: bool, group: ButtonGroup) -> Button:
 	return button
 
 
-func _line(box: VBoxContainer, text: String, heading: bool = false) -> void:
+func _line(box: VBoxContainer, text: String, heading: bool = false) -> Label:
 	var line: Label = Label.new()
 	line.text = text
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -108,6 +110,7 @@ func _line(box: VBoxContainer, text: String, heading: bool = false) -> void:
 		line.add_theme_font_size_override("font_size", 20)
 		line.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
 	box.add_child(line)
+	return line
 
 
 func refresh() -> void:

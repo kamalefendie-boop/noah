@@ -948,7 +948,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	if point_id == "":
 		return  # в прологе ещё нет точки возврата
 	var point: Dictionary = ArcData.point(point_id)
-	var where: String = "%s, %s" % [Clock.format_step(int(point.get("step", 0))), str(point.get("label", ""))]
+	var where: String = "%s, %s" % [DayTasks.moment_words(int(point.get("step", 0))), str(point.get("label", ""))]
 	match str(info.get("reason", "")):
 		"death":
 			# Флешбек из стоп-кадров глазами Ноя; строка о смерти и возврате словами Ноя (U2) —
@@ -1389,7 +1389,10 @@ func _cell_under(screen_pos: Vector2) -> Vector2i:
 
 ## Щелчок по видимой фигуре или по земле за ней.
 func _click(screen_pos: Vector2, run: bool, part: String) -> void:
-	var hit: FigurePick = _view.pick_at(_camera, screen_pos)
+	_click_hit(_view.pick_at(_camera, screen_pos), run, part)
+
+
+func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	var cell: Vector2i = hit.cell
 	if not WorldState.combat.is_empty() and _playing():
 		return

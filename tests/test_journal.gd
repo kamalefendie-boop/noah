@@ -15,7 +15,7 @@ func test_memory_marks_facts_and_news_in_this_life() -> void:
 	add_child_autofree(hud)
 	hud.show_journal_page("Память")
 	assert_string_contains(hud.journal_text.text, "В этой жизни пока ничего нового")
-	var old: RichTextLabel = hud.journal_facts.get_child(0).get_child(0)
+	var old: RichTextLabel = hud.journal_facts.get_child(1).get_child(0)
 	assert_string_contains(old.text, "в этой жизни не слышал")
 	assert_false(old.text.contains("Новое"))
 	Knowledge.learn("dogs_bark_at_night")
@@ -336,3 +336,35 @@ func test_world_remembers_links_and_rolls_them_back() -> void:
 	assert_eq(WorldState.snapshot(), snap, "связи цепочек — часть мира, переживают сохранение")
 	TestKit.die("debug")
 	assert_false(WorldState.chain_prev.has("a:spike_common_sleep@wine_barrel@%d" % int(snap["step"])), "после смерти — мир точки возврата")
+
+
+func test_memory_groups_by_category_with_new_entries_first() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	Head.facts.assign(["dogs_bark_at_night", "woodpile_hideout", "sivy_wounds_from_behind", "goblin_tracks_ford"])
+	Head.facts_at_life_start = 2
+	var original: Array[String] = Head.facts.duplicate()
+	hud.show_journal_page("Память")
+	var rows: VBoxContainer = hud.journal_facts
+	assert_eq(rows.get_child_count(), 6)
+	assert_eq(rows.get_child(0).text, "Тайны")
+	assert_eq(rows.get_child(4).text, "Слова")
+	var row_ids: Array[int] = [2, 3, 0, 1]
+	var indices: Array[int] = [1, 2, 3, 5]
+	for i: int in range(indices.size()):
+		var line: RichTextLabel = rows.get_child(indices[i]).get_child(0)
+		assert_string_contains(line.text, Hud.fact_line(original[row_ids[i]]))
+		assert_eq(line.text.contains("Новое"), row_ids[i] >= 2)
+	assert_eq(Head.facts, original)
+
+
+func test_breakdown_uses_the_time_of_each_memory() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.play_breakdown([{"at": Clock.time_to_step(1, 19, 0), "text": "Встреча"},
+			{"at": Clock.time_to_step(2, 7, 30), "text": "Дорога"}])
+	assert_eq(hud.overlay_text.text, "вечер первого дня\n\nВстреча")
+	hud._next_moment()
+	assert_eq(hud.overlay_text.text, "утро второго дня\n\nДорога")
+	hud._next_moment()
+	assert_false(hud.overlay.visible)

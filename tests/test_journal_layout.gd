@@ -59,7 +59,8 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 	World.apply_queued()
 	assert_true(World.queue.is_empty())
 	assert_true(face.is_visible_in_tree())
-	assert_true(_hud.inventory.is_visible_in_tree())
+	assert_true(_scene.bar._gear.is_visible_in_tree())
+	assert_false(_hud.inventory.is_visible_in_tree(), "без второй строки инвентаря")
 	for close: Key in [KEY_J, KEY_ESCAPE]:
 		_key(KEY_J)
 		assert_true(_hud.journal.visible)
@@ -71,6 +72,7 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 			assert_false(face.is_visible_in_tree())
 			assert_false(errand.is_visible_in_tree())
 			assert_false(_hud.inventory.is_visible_in_tree())
+			assert_false(_scene.bar._gear.is_visible_in_tree())
 			assert_false(_hud.buttons_box.is_visible_in_tree())
 			var before: String = WorldState.fingerprint()
 			_click(face.get_global_rect().get_center())
@@ -82,7 +84,8 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 		_key(close)
 		assert_false(_hud.journal.visible)
 		assert_true(face.is_visible_in_tree())
-		assert_true(_hud.inventory.is_visible_in_tree())
+		assert_true(_scene.bar._gear.is_visible_in_tree())
+		assert_false(_hud.inventory.is_visible_in_tree(), "без второй строки инвентаря")
 		assert_true(_hud.buttons_box.is_visible_in_tree())
 		assert_false(_hud._precise_btn.is_visible_in_tree())
 
@@ -108,6 +111,7 @@ func test_short_memory_and_scrolled_history_survive_tab_switch() -> void:
 	await get_tree().process_frame
 	var short_size: Vector2 = _hud.journal.size
 	assert_false(_hud.journal_text.get_parsed_text().contains("Факты"))
+	assert_false(_hud.journal_text.get_parsed_text().contains("Записи"))
 	assert_string_contains(_hud.journal_text.get_parsed_text(), "Зацепки")
 	for i: int in range(40):
 		Head.chains.append(["a:pour_wine@sivy", "e:sivy_horst_brawl_d2"])

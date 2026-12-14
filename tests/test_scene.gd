@@ -490,7 +490,7 @@ func test_hint_counters_are_independent_and_survive_reload() -> void:
 		Clock.advance(1)
 		_scene._update_player_view()
 		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
-		assert_eq(_scene.get("_ctrl_hint").visible, i < 2)
+		assert_eq(_scene.bar._mode.text.contains("Ctrl"), i < 2)
 	assert_true(_scene.get("_journal_hint").visible)
 	assert_true(_scene.get("_wait_hint").visible)
 	for i: int in range(3):
@@ -500,7 +500,7 @@ func test_hint_counters_are_independent_and_survive_reload() -> void:
 		World.clear_queue()
 	Settings.load_from(SETTINGS_PATH)
 	_scene._update_player_view()
-	assert_false(_scene.get("_ctrl_hint").visible)
+	assert_false(_scene.bar._mode.text.contains("Ctrl"))
 	assert_false(_scene.get("_journal_hint").visible)
 	assert_false(_scene.get("_wait_hint").visible)
 
@@ -631,15 +631,23 @@ func _near_yon() -> void:
 	WorldState.noah_dir = WorldState.DIRS.find(yon - WorldState.noah_cell())
 
 
-func test_talk_is_a_click_on_the_person_not_a_button() -> void:
+func _choose_talk(cell: Vector2i) -> void:
+	World.clear_queue()
+	_click(cell)
+	assert_true(World.queue.is_empty())
+	assert_eq(_scene.menu.target, "yon")
+	_scene.menu.digit_pressed(1)
+
+
+func test_talk_is_in_the_person_menu_not_in_the_row() -> void:
 	_near_yon()
 	assert_true(_ids(Dialogues.available()).has("talk:yon"))
 	_hud._refresh_buttons()
 	for b: Node in _hud.buttons_box.get_children():
 		assert_false((b as Button).text.contains("Йон"), "кнопки разговора в ряду нет")
-	_click(WorldState.person_cell("yon"))
+	_choose_talk(WorldState.person_cell("yon"))
 	Clock.advance(1)
-	assert_true(Dialogues.is_open(), "щелчок по человеку рядом — разговор")
+	assert_true(Dialogues.is_open(), "выбор разговора рядом сразу начинает диалог")
 
 
 func test_click_on_far_person_walks_up_and_talks() -> void:
@@ -659,7 +667,7 @@ func test_click_on_far_person_walks_up_and_talks() -> void:
 	if not Perception.can_see("noah", "yon"):
 		pass_test("Йона не видно с этой клетки")
 		return
-	_click(yon)
+	_choose_talk(yon)
 	assert_eq(str(_scene.get("_talk_to")), "yon")
 	for i: int in range(80):
 		WorldState.npcs["yon"]["path"] = []  # Йон стоит

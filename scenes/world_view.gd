@@ -1558,9 +1558,6 @@ func _update_people() -> void:
 			var status: String = ", ".join(marks)
 			if hovered:
 				label.text = str(p["caption"]) if status == "" else "%s\n%s" % [p["caption"], status]
-				# Заговорить — щелчком по человеку (решено автором 13 декабря 2026): подсказка при наведении.
-				if WorldState.combat.is_empty() and not Dialogues.talks_with(str(code), false).is_empty():
-					label.text += "\nщелчок — поговорить"
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).

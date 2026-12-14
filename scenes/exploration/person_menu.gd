@@ -1,0 +1,168 @@
+extends PanelContainer
+## Меню живёт только в интерфейсе. Номер строки никогда не служит кодом цели.
+const Ink = preload("ink.gd")
+
+signal chosen(id: String, who: String, run: bool)
+
+var target: String = ""
+var entries: Array[Dictionary] = []
+var hold: ActionKeys = ActionKeys.new()
+var _list: VBoxContainer
+var _run: bool = false
+
+
+func _draw() -> void:
+	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("80623f"), false, 1)
+
+
+func _init() -> void:
+	hide()
+	theme = Theme.new()
+	theme.default_font = Ink.font()
+	add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Ink.GOLD, 11))
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 2)
+	_list.custom_minimum_size.x = 176
+	add_child(_list)
+	Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+
+
+static func owner_of(id: String) -> String:
+	if id.begins_with("b:"):
+		if id.get_slice(":", 1) in ["attack", "follow", "stab", "wounds", "bribe", "pay"]:
+			return id.get_slice(":", 2)
+		return ""
+	var data: Dictionary = Actions.actions.get(id, {})
+	return str(data["target"]) if data.get("kind") == "npc" else ""
+
+
+static func in_sight(who: String) -> bool:
+	if who.is_empty() or not WorldState.combat.is_empty() or WorldState.noah_frozen() \
+			or Dialogues.is_open() or Catches.offer_open() or WorldState.arc_outcome != "":
+		return false
+	if WorldState.npcs.has(who):
+		return WorldState.npcs[who]["out"] in ["", "dead"] and Perception.can_see("noah", who)
+	return Combat.attack_targets().has(who)
+
+
+static func options(who: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not in_sight(who):
+		return out
+	var talks: Array[Dictionary] = Dialogues.talks_with(who, false)
+	for talk: Dictionary in talks:
+		var title: String = "Поговорить" if talks.size() == 1 else str(talk["label"]).trim_suffix(": " + ArcData.npc_name(who))
+		out.append({"id": talk["id"], "label": title})
+	for action: Dictionary in Actions.available_all():
+		var id: String = str(action["id"])
+		if owner_of(id) != who:
+			continue
+		var label: String = str(action["label"])
+		if id.begins_with("b:attack:"):
+			label = "Напасть"
+		else:
+			label = label.trim_suffix(": " + ArcData.npc_name(who))
+		out.append({"id": id, "label": label})
+	ActionKeys.assign(out)
+	return out
+
+
+func close() -> void:
+	hold.cancel()
+	target = ""
+	entries.clear()
+	hide()
+
+
+func open_for(who: String, run: bool) -> void:
+	close()
+	entries = options(who)
+	if entries.is_empty():
+		return
+	target = who
+	_run = run
+	while _list.get_child_count() > 1:
+		var old: Node = _list.get_child(-1)
+		_list.remove_child(old)
+		old.free()
+	for entry: Dictionary in entries:
+		var b: Button = Button.new()
+		var digit: int = entry["key"]
+		var id: String = entry["id"]
+		b.text = str(entry["label"])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = FOCUS_NONE
+		b.custom_minimum_size.y = 38
+		b.custom_minimum_size.x = 205
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Ink.style(b, entry["hold"])
+		for state: String in ["normal", "hover", "pressed"]:
+			b.get_theme_stylebox(state).content_margin_left = 38
+		if not id.begins_with("b:") and not id.begins_with("talk:"):
+			b.tooltip_text = Actions.hint(id)
+		_list.add_child(b)
+		if digit > 0:
+			var badge: Label = Ink.line(b, str(digit), 14, Ink.GOLD)
+			badge.add_theme_stylebox_override("normal", Ink.panel(Ink.INK, Color("896d3f"), 2))
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			badge.custom_minimum_size.x = 21
+			badge.position = Vector2(7, 8)
+		if entry["hold"]:
+			b.text += "\nУдерживать 0,6 с"
+			var bar: ColorRect = ColorRect.new()
+			bar.color = Ink.RISK
+			bar.mouse_filter = MOUSE_FILTER_IGNORE
+			bar.anchor_top = 1
+			bar.anchor_bottom = 1
+			bar.offset_top = -4
+			b.add_child(bar)
+			entry["bar"] = bar
+			b.button_down.connect(func() -> void: hold.begin(id, 0, bar))
+			var cancel: Callable = func() -> void:
+				if hold.key == 0 and hold.id == id:
+					hold.cancel()
+			b.button_up.connect(cancel)
+			b.mouse_exited.connect(cancel)
+		else:
+			b.pressed.connect(_choose.bind(id))
+	show()
+	reset_size()
+
+
+func place(at: Vector2, bounds: Vector2, gap: float) -> void:
+	var x: float = at.x - size.x - gap
+	if x < 8:
+		x = at.x + gap
+	position = Vector2(x, at.y - size.y * 0.5).clamp(Vector2(8, 8), bounds - size - Vector2(8, 8))
+
+
+func digit_pressed(digit: int) -> void:
+	hold.cancel()
+	for entry: Dictionary in entries:
+		if entry["key"] != digit:
+			continue
+		if entry["hold"]:
+			hold.begin(entry["id"], digit, entry["bar"])
+		else:
+			_choose(entry["id"])
+		return
+
+
+func _choose(id: String) -> void:
+	var who: String = target
+	close()
+	for current: Dictionary in options(who):
+		if current["id"] == id:
+			chosen.emit(id, who, _run)
+			return
+
+
+func advance(now: int) -> void:
+	var id: String = hold.advance(now)
+	if id != "":
+		_choose(id)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		close()
