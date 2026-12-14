@@ -571,7 +571,23 @@
       "issue": 122,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "core/responses.gd",
+        "core/responses.gd.uid",
+        "core/world_changes.gd",
+        "core/world_changes.gd.uid",
+        "tests/test_responses.gd",
+        "tests/test_responses.gd.uid",
+        "data/arc1/responses",
+        "core/world.gd",
+        "core/world_state.gd",
+        "data/arc1/snapshots",
+        "data/arc1/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-14T18:21:35+00:00"
     },
     "NO-123": {
       "title": "Отклик: следы, отложенные последствия и особые реакции",
