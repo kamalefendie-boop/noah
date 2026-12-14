@@ -38,3 +38,4 @@
 | [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | В работе | codex-f43df29cce146861 | core/combat.gd, core/combat_strikes.gd, tests/test_noah_guard.gd, tests/test_noah_guard.gd.uid |
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | В работе | codex-6c4e68921ff008d2 | export_presets.cfg, tools/windows, tests/test_windows_export.gd, tests/test_windows_export.gd.uid |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Свободно | — |  |
+| [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Свободно | — |  |
