@@ -70,3 +70,4 @@
 | [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Свободно · ждёт NO-117 | — |  |
 | [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | Свободно · ждёт NO-117 | — |  |
 | [NO-120](https://github.com/kamalefendie-boop/noah/issues/120) | Петля: копилка роста и карты по способу смерти | Свободно · ждёт NO-116 | — |  |
+| [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | Свободно · ждёт NO-116 | — |  |
