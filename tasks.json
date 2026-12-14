@@ -575,6 +575,13 @@
       ],
       "manual": true,
       "state": "free"
+    },
+    "NO-122": {
+      "title": "Отклик: журнал изменений мира и движок совпадений",
+      "issue": 122,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
