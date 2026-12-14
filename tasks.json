@@ -227,18 +227,10 @@
       "issue": 53,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "core/world_state.gd",
-        "scenes/quiet_thoughts.gd",
-        "tests/test_thoughts.gd"
-      ],
-      "note": "89aba4f на 73bb801, GUT 853/853, снимки, пути, запуск и CI зелёные. Готово по очереди.",
-      "updated": "2026-12-14T02:07:29+00:00",
-      "slot": true,
-      "pr": 68,
-      "merging": true
+      "state": "done",
+      "note": "PR #68, d67fba4. GUT 853/853, запуск, PR и main зелёные. Issue закрыта.",
+      "updated": "2026-12-14T02:11:51+00:00",
+      "pr": 68
     },
     "NO-041": {
       "title": "Читаемость журнала и паузы",

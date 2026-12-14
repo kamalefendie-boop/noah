@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-025, NO-037, NO-053 · Слияние и проверка main — NO-053
+Места PR Codex 2/3 · NO-025, NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,6 +32,6 @@
 | [NO-036](https://github.com/kamalefendie-boop/noah/issues/36) | Развести очередь, сводку и подсказки боя на экране | Готово | — | [PR #56](https://github.com/kamalefendie-boop/noah/pull/56) · PR #56 слит в a92291a, Issue закрыт. GUT 785/785, снимки, пути, запуск, CI PR и main зелёные. |
 | [NO-050](https://github.com/kamalefendie-boop/noah/issues/50) | Восстановление из резервной копии | Готово | — | [PR #58](https://github.com/kamalefendie-boop/noah/pull/58) · PR #58, 54c3687. GUT 796/796, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-051](https://github.com/kamalefendie-boop/noah/issues/51) | Стоимость скрытой подсказки повтора | Готово | — | [PR #63](https://github.com/kamalefendie-boop/noah/pull/63) · PR #63, 906edb3. GUT 829/829, запуск, PR и main зелёные. Issue закрыта. |
-| [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | На ревью | codex-5a7157f718dc22d8 | [PR #68](https://github.com/kamalefendie-boop/noah/pull/68) · 89aba4f на 73bb801, GUT 853/853, снимки, пути, запуск и CI зелёные. Готово по очереди. · core/world_state.gd, scenes/quiet_thoughts.gd, tests/test_thoughts.gd |
+| [NO-053](https://github.com/kamalefendie-boop/noah/issues/53) | Срок предупреждения после загрузки | Готово | — | [PR #68](https://github.com/kamalefendie-boop/noah/pull/68) · PR #68, d67fba4. GUT 853/853, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-041](https://github.com/kamalefendie-boop/noah/issues/41) | Читаемость журнала и паузы | Готово | — | [PR #66](https://github.com/kamalefendie-boop/noah/pull/66) · PR #66, f43b7b2. GUT 843/843, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-061](https://github.com/kamalefendie-boop/noah/issues/61) | Параллельный прогон GitHub Actions | Готово | — | [PR #64](https://github.com/kamalefendie-boop/noah/pull/64) · PR #64 слит в a6489c5. Main зелёный за 3:18, GUT 840/840, 22927 проверок. Снимки, пути и запуск ОК. Список тестов совпал с исходным прогоном. |
