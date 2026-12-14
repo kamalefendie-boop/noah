@@ -349,17 +349,10 @@
       "issue": 81,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-5a7157f718dc22d8",
-      "areas": [
-        "tests/test_loose_items.gd",
-        "tests/test_loose_items.gd.uid"
-      ],
-      "note": "9226f82 на a6272dd, полный GUT 895/895, запуск ОК. Проверки в PR #106.",
-      "updated": "2026-12-14T09:42:34+00:00",
-      "slot": true,
-      "pr": 106,
-      "merging": true
+      "state": "done",
+      "note": "PR #106 слит в ab29ca9. Полный GUT 895/895, запуск, снимки и пути на main прошли. Issue закрыта.",
+      "updated": "2026-12-14T09:47:19+00:00",
+      "pr": 106
     },
     "NO-080": {
       "title": "Не исполнять остаток команд шага после остановки Shift+R",

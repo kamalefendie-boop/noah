@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-081 · Слияние и проверка main — NO-081
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -45,7 +45,7 @@
 | [NO-077](https://github.com/kamalefendie-boop/noah/issues/77) | Проверять пути Ноя и NPC до загрузки сохранения и использовать исправную .bak | Готово | — | [PR #91](https://github.com/kamalefendie-boop/noah/pull/91) · PR #91 слит в 1a17e1d. Main зелёный, GUT 873/873, запуск, снимки и пути прошли. Issue закрыта. |
 | [NO-078](https://github.com/kamalefendie-boop/noah/issues/78) | Остановить Shift+R при зависании перемотки в диалоге | Готово | — | [PR #102](https://github.com/kamalefendie-boop/noah/pull/102) · PR #102 слит в f21e9dc. На main GUT 886/886, снимки, пути и запуск прошли. Issue закрыта. |
 | [NO-079](https://github.com/kamalefendie-boop/noah/issues/79) | Останавливать ускоренное ожидание при открытом журнале | Готово | — | [PR #103](https://github.com/kamalefendie-boop/noah/pull/103) · PR #103 слит в 167cd00. На main GUT 887/887, снимки, пути и запуск прошли. Issue закрыта. |
-| [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | На ревью | codex-5a7157f718dc22d8 | [PR #106](https://github.com/kamalefendie-boop/noah/pull/106) · 9226f82 на a6272dd, полный GUT 895/895, запуск ОК. Проверки в PR #106. · tests/test_loose_items.gd, tests/test_loose_items.gd.uid |
+| [NO-081](https://github.com/kamalefendie-boop/noah/issues/81) | Не пересоздавать неизменившиеся предметы на земле при каждом обновлении | Готово | — | [PR #106](https://github.com/kamalefendie-boop/noah/pull/106) · PR #106 слит в ab29ca9. Полный GUT 895/895, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-080](https://github.com/kamalefendie-boop/noah/issues/80) | Не исполнять остаток команд шага после остановки Shift+R | Готово | — | [PR #105](https://github.com/kamalefendie-boop/noah/pull/105) · PR #105 слит в 2b9562b, Issue закрыта. После правок документации main a6272dd прошёл GUT 892/892, снимки, пути и запуск. Прогон 49255716675. |
 | [NO-088](https://github.com/kamalefendie-boop/noah/issues/88) | Бой — портреты в очереди ходов и оставшиеся раны | Готово | — | [PR #101](https://github.com/kamalefendie-boop/noah/pull/101) · PR #101 слит, 6494a14. GUT 884/884 в PR и main, снимки, пути, запуск в порядке. |
 | [NO-082](https://github.com/kamalefendie-boop/noah/issues/82) | Журнал «Память» — сдержанный разворот летописи и пометки о новом | Свободно | — |  |
