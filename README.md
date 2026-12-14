@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-017, NO-040, NO-050 · Слияние и проверка main — NO-040
+Места PR Codex 2/3 · NO-017, NO-050 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,7 +22,7 @@
 | [NO-010](https://github.com/kamalefendie-boop/noah/issues/10) | После отыгрыша автора | По согласованию | — | Только после отыгрыша автора |
 | [NO-029](https://github.com/kamalefendie-boop/noah/issues/29) | Общий протокол выдачи задач | Готово | — | [PR #30](https://github.com/kamalefendie-boop/noah/pull/30) · PR 30 слит в main, 29ad800, проверка main прошла. Issue закрыт. |
 | [NO-034](https://github.com/kamalefendie-boop/noah/issues/34) | Пролог и обучение на тестовой арке | Готово | — | [PR #45](https://github.com/kamalefendie-boop/noah/pull/45) · PR #45, ea9c28f. GUT 749/749, CI PR и main прошли, снимки и пути проверены. |
-| [NO-040](https://github.com/kamalefendie-boop/noah/issues/40) | Диалоги: сблизить реплику с ответами и выделить риск | На ревью | codex-c8e1fe954b4ecdfb | [PR #57](https://github.com/kamalefendie-boop/noah/pull/57) · 865d753 на a92291a, 778/778 до обновления. Перенос идентичен. Полный GUT повторяется в PR после #56. · scenes/dialogue_panel.gd, scenes/dialogue_panel.gd.uid, tests/test_dialogue_panel.gd, tests/test_dialogue_panel.gd.uid |
+| [NO-040](https://github.com/kamalefendie-boop/noah/issues/40) | Диалоги: сблизить реплику с ответами и выделить риск | Готово | — | [PR #57](https://github.com/kamalefendie-boop/noah/pull/57) · PR 57, e4e4ab1. Полный GUT 790/790, запуск, снимки и пути ОК. PR и main зелёные, задача закрыта. |
 | [NO-039](https://github.com/kamalefendie-boop/noah/issues/39) | Скрытность: граница поля зрения, центр и край без опоры на цвет | Готово | — | [PR #55](https://github.com/kamalefendie-boop/noah/pull/55) · PR 55, dbce6c6. GUT 779/779, снимки, пути и запуск ОК. PR и main зелёные, кадры сверены. |
 | [NO-035](https://github.com/kamalefendie-boop/noah/issues/35) | Единый выбор видимой фигуры при наведении и щелчке | В работе | codex-f43df29cce146861 | 5f68c67 в origin, с #17, #34 и сценой #25 прошло 20/20. Общие файлы свободны. Ждёт очереди полного GUT и PR после пачки A. · scenes/figure_pick.gd, scenes/figure_pick.gd.uid, tests/test_figure_pick.gd, tests/test_figure_pick.gd.uid |
 | [NO-037](https://github.com/kamalefendie-boop/noah/issues/37) | Видимость Ноя и его клетки в толпе | Пауза · ждёт NO-035 | codex-5a7157f718dc22d8 | 3eb278b в origin. GUT 6/6, запуск, кадры с #17 и #39. После #35 подключить в WorldView, проверить итоговые модели, полный GUT и PR. · scenes/noah_locator.gd, scenes/noah_locator.gd.uid, tests/test_noah_locator.gd, tests/test_noah_locator.gd.uid |

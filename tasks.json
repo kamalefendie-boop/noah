@@ -128,19 +128,10 @@
       "issue": 40,
       "after": [],
       "manual": false,
-      "state": "review",
-      "note": "865d753 на a92291a, 778/778 до обновления. Перенос идентичен. Полный GUT повторяется в PR после #56.",
-      "updated": "2026-12-14T00:24:34+00:00",
-      "owner": "codex-c8e1fe954b4ecdfb",
-      "areas": [
-        "scenes/dialogue_panel.gd",
-        "scenes/dialogue_panel.gd.uid",
-        "tests/test_dialogue_panel.gd",
-        "tests/test_dialogue_panel.gd.uid"
-      ],
-      "slot": true,
-      "pr": 57,
-      "merging": true
+      "state": "done",
+      "note": "PR 57, e4e4ab1. Полный GUT 790/790, запуск, снимки и пути ОК. PR и main зелёные, задача закрыта.",
+      "updated": "2026-12-14T00:35:24+00:00",
+      "pr": 57
     },
     "NO-039": {
       "title": "Скрытность: граница поля зрения, центр и край без опоры на цвет",
