@@ -99,12 +99,74 @@
 			false
 		]
 	},
+	"changes": [
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "shown"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3240,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3840,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "notice_item",
+			"speaker": "yon",
+			"step": 9120,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 9188,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 10400,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 11040,
+			"type": "item_lost"
+		}
+	],
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "8e83e3db659bf80aee6a61947da82f8d29d1bb70f29fe6a397f36d91b21bb188",
+	"fingerprint": "0a56141ea11d775a201324593db4079659ea8aeafcbe44eec37a1094ed6c856b",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -663,6 +725,9 @@
 	"observations": [],
 	"path": [],
 	"poison_cause": "",
+	"response_steps": {
+		"notice_item": 9120
+	},
 	"sneak": false,
 	"stashes": {},
 	"step": 14880,
