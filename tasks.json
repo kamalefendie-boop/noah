@@ -397,6 +397,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-084": {
+      "title": "Развести подписи мест, статус персонажа, мысли и меню действий",
+      "issue": 84,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
