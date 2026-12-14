@@ -352,7 +352,13 @@
       "issue": 79,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-119fc85e69523df2",
+      "areas": [
+        "tests/test_scene.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-14T02:52:59+00:00"
     },
     "NO-081": {
       "title": "Не пересоздавать неизменившиеся предметы на земле при каждом обновлении",
