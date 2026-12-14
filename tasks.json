@@ -256,12 +256,13 @@
       "manual": false,
       "state": "active",
       "note": "c73878f на a92291a. Actions 788/788, запуск ОК. С #36 совместимо, TurnStrip скрывается. Поворот до открытия учтён. Далее rebase и PR по очереди.",
-      "updated": "2026-12-14T01:02:29+00:00",
+      "updated": "2026-12-14T01:33:49+00:00",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "tests/test_journal_layout.gd",
         "tests/test_journal_layout.gd.uid"
-      ]
+      ],
+      "slot": true
     },
     "NO-061": {
       "title": "Параллельный прогон GitHub Actions",
