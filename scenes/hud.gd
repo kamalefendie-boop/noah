@@ -39,6 +39,7 @@ var dialogue_portrait_stub: Label
 var dialogue_name: Label
 ## История разговора (только интерфейс): строки BBCode.
 var _history: Array[String] = []
+var _current_lines: Array[Dictionary] = []
 var _dialogue_font: SystemFont
 var combat_bar: Label
 var turn_strip: CombatHud.TurnStrip
@@ -1125,6 +1126,9 @@ const COLOR_NPC: String = "#d9b779"
 const COLOR_NOAH: String = "#9fb4c7"
 const COLOR_HEARD: String = DialoguePanel.HEARD_HEX
 const COLOR_TEXT: String = "#e8e2d6"
+const COLOR_CURRENT: String = "#fff1d2"
+const COLOR_FAMILIAR: String = "#d7d4cc"
+const COLOR_PAST: String = "#aba599"
 
 
 ## Окно разговора как в Disco Elysium: колонка справа, портрет, история реплик, ответы.
@@ -1198,9 +1202,11 @@ func _build_dialogue() -> void:
 	_dialogue_body.setup(head, dialogue_text, dialogue_options, _dialogue_font)
 	dialogue.visible = false
 	Dialogues.node_shown.connect(func(_d: String, _n: String) -> void: _append_node())
+	Dialogues.closed.connect(_archive_node)
 	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
 		if str(info["reason"]) in ["death", "next_arc", "new_game"]:
 			_history.clear()
+			_current_lines.clear()
 			dialogue_text.clear())
 
 
@@ -1262,13 +1268,41 @@ func _speaker(who: String) -> String:
 	return "НОЙ" if who == "noah" else ArcData.npc_name(who).to_upper()
 
 
+func _remember_line(who: String, text: String) -> void:
+	_history.append("[color=%s]%s[/color] [color=%s]— %s[/color]" % [
+			COLOR_NOAH if who == "noah" else COLOR_NPC, _speaker(who), COLOR_PAST, text])
+
+
+## В истории собеседник может уже не совпадать с портретом.
+func _archive_node() -> void:
+	for line: Dictionary in _current_lines:
+		_remember_line(line["who"], line["text"])
+	_current_lines.clear()
+
+
 func _append_node() -> void:
-	for l: Dictionary in Dialogues.current_lines():
-		var heard: bool = not Dialogues.fresh_keys.has(l["key"])
-		var color: String = COLOR_NOAH if l["who"] == "noah" else COLOR_NPC
-		var text_color: String = COLOR_HEARD if heard else COLOR_TEXT
-		_history.append("[color=%s]%s[/color] [color=#a39987]—[/color] [color=%s]%s[/color]" % [
-				COLOR_HEARD if heard else color, _speaker(str(l["who"])), text_color, l["text"]])
+	_archive_node()
+	_current_lines = Dialogues.current_lines()
+
+
+func _transcript(who: String) -> String:
+	var text: String = ""
+	var previous: String = ""
+	for line: Dictionary in _current_lines:
+		var speaker: String = line["who"]
+		if not text.is_empty():
+			text += "\n" if previous == speaker else "\n\n"
+		# Первый говорящий уже назван в шапке. После смены голоса подписываем и его.
+		if speaker != previous and (speaker != who or previous != ""):
+			text += "[color=%s]%s — [/color]" % [COLOR_NOAH if speaker == "noah" else COLOR_NPC, _speaker(speaker)]
+		var color: String = COLOR_CURRENT if Dialogues.fresh_keys.has(line["key"]) else COLOR_FAMILIAR
+		text += "[font_size=20][color=%s]%s[/color][/font_size]" % [color, line["text"]]
+		previous = speaker
+	# Длинную историю соединяем с репликой один раз, после оформления всех строк.
+	var paragraphs: PackedStringArray = PackedStringArray(_history)
+	if not text.is_empty():
+		paragraphs.append(text)
+	return "\n\n".join(paragraphs)
 
 
 func _refresh_dialogue() -> void:
@@ -1281,7 +1315,7 @@ func _refresh_dialogue() -> void:
 		return
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(Dialogues.dialogues[d["id"]]["who"])
-	if not was_open and _history.is_empty():
+	if not was_open and _history.is_empty() and _current_lines.is_empty():
 		_append_node()  # открыли после загрузки — показать текущий узел
 	var last_mood: String = ""
 	for l: Dictionary in Dialogues.current_lines():
@@ -1294,7 +1328,7 @@ func _refresh_dialogue() -> void:
 	var caption: String = str(faces.get(expr, ""))
 	dialogue_name.text = ArcData.npc_name(who)
 	_dialogue_mood.text = caption
-	_dialogue_body.update_text("\n\n".join(_history))
+	_dialogue_body.update_text(_transcript(who))
 	var opts: Array[Dictionary] = Dialogues.options()
 	if not _dialogue_body.replace_options(opts):
 		return
@@ -1309,8 +1343,9 @@ func _refresh_dialogue() -> void:
 
 
 func _choose(oid: String, text: String) -> void:
+	_archive_node()
 	if text != "…":
-		_history.append("[color=%s]НОЙ[/color] [color=#a39987]—[/color] [color=#b8b2a6]%s[/color]" % [COLOR_NOAH, text])
+		_remember_line("noah", text)
 	command.emit("say:" + oid)
 
 
