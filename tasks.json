@@ -438,14 +438,14 @@
       "issue": 92,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-6c4e68921ff008d2",
       "areas": [
         "tests/test_return_words.gd",
         "tests/test_return_words.gd.uid"
       ],
-      "note": "9a633fd GUT 891/891. CI PR 131.",
-      "updated": "2026-12-14T17:56:04+00:00",
+      "note": "c91a5af GUT 916/916. CI PR 131.",
+      "updated": "2026-12-14T18:03:54+00:00",
       "slot": true,
       "pr": 131
     },
