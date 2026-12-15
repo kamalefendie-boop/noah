@@ -601,7 +601,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/faces.gd",
@@ -621,9 +621,10 @@
         "docs/plan.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-15T21:03:50+00:00",
-      "slot": true
+      "note": "PR 158 шаг 1, GUT 964/964, CI зелёный",
+      "updated": "2026-12-15T21:09:12+00:00",
+      "slot": true,
+      "pr": 158
     },
     "NO-125": {
       "title": "Лица: отношения, знание о Ное, Молва, прозвища",
