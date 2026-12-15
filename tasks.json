@@ -715,19 +715,10 @@
       "issue": 143,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/turn_portraits.gd",
-        "tests/test_combat_hud_layout.gd",
-        "tests/test_turn_window.gd",
-        "tests/test_turn_window.gd.uid"
-      ],
-      "note": "PR 144",
-      "updated": "2026-12-15T12:35:22+00:00",
-      "slot": true,
-      "pr": 144,
-      "merging": true
+      "state": "done",
+      "note": "PR 144 слит, CI зелёный",
+      "updated": "2026-12-15T12:35:30+00:00",
+      "pr": 144
     }
   }
 }
