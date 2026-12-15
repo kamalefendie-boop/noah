@@ -552,7 +552,32 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/development.gd",
+        "core/outcomes.gd",
+        "core/state_schema.gd",
+        "core/head.gd",
+        "core/settings.gd",
+        "scenes/hud.gd",
+        "scenes/camp.gd",
+        "scenes/pause_page.gd",
+        "scenes/exploration/exploration.gd",
+        "data/arc1/outcomes.json",
+        "tests/test_second_limit.gd",
+        "tests/test_development.gd",
+        "tests/test_audit_fixes.gd",
+        "tests/test_bot_server.gd",
+        "tests/test_arc_restart.gd",
+        "tools/bot_server_body.gd",
+        "tools/bot/noah_bot.py",
+        "docs/world-system.md",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-15T19:04:51+00:00"
     },
     "NO-120": {
       "title": "Петля: копилка роста и карты по способу смерти",
