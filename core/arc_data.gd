@@ -6,7 +6,7 @@ extends RefCounted
 
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
-const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json"]
+const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json", "nameless.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -321,13 +321,23 @@ static func npcs() -> Dictionary:
 	return _clean("npcs.json")
 
 
+## Каталог черт по граням (data/traits.json, общий для всех арок; #124).
+static func traits_catalog() -> Dictionary:
+	return _clean("res://data/traits.json")
+
+
+## Наборы черт безымянных по виду (nameless.json арки; #124): вид -> {label, traits, count [от, до]}.
+static func nameless() -> Dictionary:
+	return _clean("nameless.json")
+
+
 ## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World._check_npcs, аудит 11.12, О3):
 ## опечатка иначе молча ничего не делает. Поле с «_» в начале — пояснение. Сила — power, как у бойцов
 ## в combats/*.json.
 const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
 		"wounds_max", "reach", "traits", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
 		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
-		"idler_line", "light", "tolerance", "stamina"]
+		"idler_line", "light", "tolerance", "stamina", "character", "nameless"]
 ## Поля, которые переименованы: старое -> новое.
 const NPC_RENAMED: Dictionary = {"strength": "power"}
 

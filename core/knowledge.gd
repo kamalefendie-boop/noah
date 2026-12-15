@@ -315,6 +315,8 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	if got.size() >= parts.size() and before < parts.size():
 		Head.note_new()
 		Trace.write("phrase", [id])
+	if got.size() >= parts.size() and before < parts.size():
+		Faces.hear_ref(str(line.get("trait", "")))  # слух о черте (#124)
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		var fact: String = str(line["fact"])
 		if distance <= full_radius or parts.size() == 1:

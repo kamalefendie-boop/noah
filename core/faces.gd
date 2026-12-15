@@ -1,0 +1,188 @@
+class_name Faces
+extends RefCounted
+## Лица, шаг 1 (каркас 14.12, раздел 8 «Понять людей»; #124). Черты людей по граням из закрытого
+## каталога (data/traits.json): угроза, что злит, кого бережёт, слабость; распорядок — из распорядка.
+## Черты раздаёт сюжет: людям — npcs.json → character, безымянным — набор по виду (nameless.json арки),
+## 1–2 черты выпадают раз на прохождение от зерна прохождения и одинаковы во всех жизнях; одна
+## карточка на вид. Мир черты не меняют: Ной видит человека, пока проявление черты верно, — черта
+## узнана (голова, Head.faces, уровень SEEN); слух (rumor:кто.черта, реплика с trait) — HEARD,
+## половина. Распорядок — увидел человека в routine_places разных записях его распорядка за арку.
+## Условия knows:кто.грань|черта и heard:… открывают действия и реплики.
+
+const HEARD: int = 1
+const SEEN: int = 2
+
+## Человек -> [{trait, conds}]: проявления, которые проверяются, пока Ной его видит.
+static var _watch: Dictionary = {}
+static var _routine_places: int = 3
+
+
+static func load_arc(errors: Array[String]) -> void:
+	_watch = {}
+	var cat: Dictionary = ArcData.traits_catalog()
+	var traits: Dictionary = cat.get("traits", {})
+	_routine_places = int(cat.get("routine_places", 3))
+	for id: String in traits:
+		var td: Dictionary = traits[id]
+		if not StateSchema.FACETS.has(str(td.get("facet", ""))) or str(td.get("facet", "")) == StateSchema.ROUTINE:
+			errors.append("traits.json: у черты «%s» грань бывает %s (кроме routine)" % [id, StateSchema.FACETS])
+	var kinds: Dictionary = ArcData.nameless()
+	for kind: String in kinds:
+		var kd: Dictionary = kinds[kind]
+		if ArcData.npcs().has(kind):
+			errors.append("nameless.json: вид «%s» совпадает с кодом человека" % kind)
+		var count: Array = kd.get("count", [1, 2])
+		if count.size() != 2 or int(count[0]) < 1 or int(count[1]) < int(count[0]):
+			errors.append("nameless.json: %s — count [от, до], от 1" % kind)
+		for t: Variant in kd.get("traits", []):
+			if str(t).begins_with("guards") or not traits.has(str(t)):
+				errors.append("nameless.json: %s — нет такой черты «%s» (без guards)" % [kind, t])
+			elif ((traits[str(t)] as Dictionary).get("shows", []) as Array).is_empty():
+				errors.append("nameless.json: %s — у черты «%s» нет проявления по умолчанию" % [kind, t])
+	for who: String in ArcData.npc_codes():
+		var nd: Dictionary = ArcData.npcs()[who]
+		var list: Array[Dictionary] = []
+		var kind: String = str(nd.get("nameless", ""))
+		if kind != "":
+			if not kinds.has(kind):
+				errors.append("npcs.json: %s — нет такого вида безымянных «%s» (nameless.json)" % [who, kind])
+				continue
+			for t: Variant in (kinds[kind] as Dictionary).get("traits", []):
+				if traits.has(str(t)):
+					list.append(_compile(who, str(t), {}, traits, errors))
+		var own: Dictionary = nd.get("character", {})
+		for t: String in own:
+			list.append(_compile(who, t, own[t] if own[t] is Dictionary else {}, traits, errors))
+		_watch[who] = list
+
+
+static func _compile(who: String, id: String, own: Dictionary, traits: Dictionary, errors: Array[String]) -> Dictionary:
+	var where: String = "npcs.json: %s, черта %s" % [who, id]
+	var base: String = id.get_slice(":", 0)
+	var target: String = id.get_slice(":", 1) if id.contains(":") else ""
+	if not traits.has(base):
+		errors.append("%s — нет такой черты в traits.json" % where)
+		return {"trait": id, "conds": [] as Array[Dictionary]}
+	if (base == "guards") != (target != ""):
+		errors.append("%s — цель пишется только у guards: guards:<кто>" % where)
+	elif target != "" and not ArcData.npcs().has(target):
+		errors.append("%s — нет такого человека «%s»" % [where, target])
+	var shows: Array = own.get("shows", (traits[base] as Dictionary).get("shows", []))
+	if shows.is_empty():
+		errors.append("%s — у черты нет проявления (shows): мир должен показывать её сам" % where)
+	var raw: Array = []
+	for c: Variant in shows:
+		raw.append(str(c).replace("{who}", who).replace("{target}", target))
+	return {"trait": id, "conds": Rules.compile_world_conditions(raw, where, errors)}
+
+
+## Кому принадлежит знание: безымянный — его вид (одна карточка на вид), иначе сам человек.
+static func subject_of(who: String) -> String:
+	var kind: String = str((ArcData.npcs().get(who, {}) as Dictionary).get("nameless", ""))
+	return kind if kind != "" else who
+
+
+## Черты человека или вида. Безымянным — выпавшие в этом прохождении.
+static func traits_of(subject: String) -> Array[String]:
+	var out: Array[String] = []
+	var kinds: Dictionary = ArcData.nameless()
+	if kinds.has(subject):
+		return rolled(subject, Head.playthrough_seed)
+	for t: String in ((ArcData.npcs().get(subject, {}) as Dictionary).get("character", {}) as Dictionary):
+		out.append(t)
+	return out
+
+
+## Черты вида безымянных на прохождение: чистая функция от зерна прохождения и вида.
+static func rolled(kind: String, playthrough: int) -> Array[String]:
+	var kd: Dictionary = ArcData.nameless().get(kind, {})
+	var pool: Array[String] = []
+	for t: Variant in kd.get("traits", []):
+		pool.append(str(t))
+	var count: Array = kd.get("count", [1, 2])
+	var bytes: PackedByteArray = ("%d:%s" % [playthrough, kind]).sha256_buffer()
+	var n: int = mini(pool.size(), int(count[0]) + bytes[0] % (int(count[1]) - int(count[0]) + 1))
+	var out: Array[String] = []
+	for i: int in range(n):
+		out.append(pool.pop_at(bytes[i + 1] % pool.size()))
+	out.sort()
+	return out
+
+
+static func facet_of(trait_id: String) -> String:
+	var td: Dictionary = (ArcData.traits_catalog().get("traits", {}) as Dictionary).get(trait_id.get_slice(":", 0), {})
+	return str(td.get("facet", ""))
+
+
+## Что Ной знает: черта (HEARD / SEEN, 0 — ничего) или грань — лучшая из её черт.
+static func level(subject: String, name: String) -> int:
+	var known: Dictionary = Head.faces.get(subject, {})
+	if not StateSchema.FACETS.has(name) or name == StateSchema.ROUTINE:
+		return int(known.get(name, 0))
+	var best: int = 0
+	for t: String in known:
+		if facet_of(t) == name:
+			best = maxi(best, int(known[t]))
+	return best
+
+
+static func _counts() -> bool:
+	return not RunState.building and not RunState.simulating and not DeathMark.pending()
+
+
+## Ной увидел проявление: черта узнана целиком. Новое для цены застоя.
+static func see(subject: String, name: String) -> void:
+	_raise(subject, name, SEEN)
+
+
+## Слух: половина, только если черта ещё не узнана.
+static func hear(subject: String, name: String) -> void:
+	_raise(subject, name, HEARD)
+
+
+static func _raise(subject: String, name: String, to: int) -> void:
+	if not _counts() or level(subject, name) >= to:
+		return
+	if not Head.faces.has(subject):
+		Head.faces[subject] = {}
+	(Head.faces[subject] as Dictionary)[name] = to
+	Head.note_new()
+	Head.dirty = true
+
+
+## Реплика с пометкой trait («кто.черта») услышана целиком — слух.
+static func hear_ref(ref: String) -> void:
+	if ref == "":
+		return
+	hear(subject_of(ref.get_slice(".", 0)), ref.substr(ref.find(".") + 1))
+
+
+## Каждый шаг мира: кого Ной видит — проявления его черт и запись распорядка.
+static func on_step() -> void:
+	if not _counts():
+		return
+	for who: String in _watch:
+		var n: Dictionary = WorldState.npcs[who]
+		if str(n["out"]) != "" or not Perception.can_see("noah", who):
+			continue
+		var subject: String = subject_of(who)
+		var has: Array[String] = traits_of(subject)
+		for w: Dictionary in _watch[who]:
+			var t: String = w["trait"]
+			if has.has(t) and level(subject, t) < SEEN and Rules.check(w["conds"]):
+				see(subject, t)
+		if subject == who:
+			_note_routine(subject, int(n["entry"]))  # у безымянных распорядка как грани нет
+
+
+static func _note_routine(subject: String, entry: int) -> void:
+	if entry < 0 or level(subject, StateSchema.ROUTINE) >= SEEN:
+		return
+	var seen: Array = Head.routine_seen.get(subject, [])
+	if seen.has(entry):
+		return
+	seen.append(entry)
+	Head.routine_seen[subject] = seen
+	Head.dirty = true
+	if seen.size() >= _routine_places:
+		see(subject, StateSchema.ROUTINE)

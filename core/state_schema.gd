@@ -25,6 +25,11 @@ const UNKNOWN_EXECUTOR: String = "unknown"
 const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
 
 ## Типы изменений мира (Отклик, #122).
+## Грани черт людей (каркас, раздел 8; #124): закрытый список.
+const FACETS: Array[String] = ["threat", "anger", "guards", "weakness", "routine"]
+## Черта-грань «распорядок»: открывается распорядком, не проявлением.
+const ROUTINE: String = "routine"
+
 const CHANGE_TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
 		"role_changed", "relation_changed", "left", "arrived", "place_changed", "noah_acted"]
 

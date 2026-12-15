@@ -118,6 +118,10 @@ var forgotten: Array[String] = []
 var zero_head: Dictionary = {}
 ## Голова на начало арки целиком (без пробуждений и записей жизней) — «Начать арку заново» (#119).
 var arc_start: Dictionary = {}
+## Черты людей, которые Ной знает (#124): человек или вид безымянных -> {черта или routine -> 1 слух, 2 видел}.
+var faces: Dictionary = {}
+## Записи распорядка, в которых Ной видел человека за арку (#124): кто -> [номер записи].
+var routine_seen: Dictionary = {}
 ## Смерти людей, которые Ной видел (или видел тело) в этой арке (#141): [{who, step, by}].
 var deaths_seen: Array[Dictionary] = []
 ## Засчитанные спасения этой арки (#141): «кто:шаг» — раз за арку.
@@ -203,6 +207,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	arc_start = {}
 	deaths_seen.clear()
 	rescued.clear()
+	faces = {}
+	routine_seen = {}
 	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -244,6 +250,8 @@ func archive_arc(relief: int) -> void:
 	wakes = []
 	deaths_seen.clear()
 	rescued.clear()
+	faces = {}
+	routine_seen = {}
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -356,7 +364,7 @@ static func as_saved(d: Dictionary) -> Dictionary:
 ## смерти, обиды, поступки и жестокость остаются.
 const MEMORY_KEYS: Array[String] = ["facts", "lead_order", "fragments", "fragment_lives", "corrupted",
 		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
-		"combat_turns", "errands_done"]
+		"combat_turns", "errands_done", "faces", "routine_seen"]
 
 
 ## Откатить память к снимку головы точки (snapshot_for_wake или zero_head). Забытые факты — в forgotten.
@@ -520,6 +528,8 @@ func to_dict() -> Dictionary:
 		"arc_start": arc_start.duplicate(true),
 		"deaths_seen": deaths_seen.duplicate(true),
 		"rescued": _plain(rescued),
+		"faces": faces.duplicate(true),
+		"routine_seen": routine_seen.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -702,6 +712,20 @@ func from_dict(d: Dictionary) -> void:
 	rescued.clear()
 	for e: Variant in d.get("rescued", []):
 		rescued.append(str(e))
+	faces = {}
+	var src_faces: Dictionary = d.get("faces", {})
+	for subject: Variant in src_faces:
+		var known: Dictionary = {}
+		for t: Variant in src_faces[subject]:
+			known[str(t)] = int(src_faces[subject][t])
+		faces[str(subject)] = known
+	routine_seen = {}
+	var src_rs: Dictionary = d.get("routine_seen", {})
+	for subject: Variant in src_rs:
+		var entries: Array = []
+		for e: Variant in src_rs[subject]:
+			entries.append(int(e))
+		routine_seen[str(subject)] = entries
 	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
