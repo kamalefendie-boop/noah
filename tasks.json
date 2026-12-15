@@ -592,11 +592,13 @@
         "tests/test_unclear_death.gd",
         "tests/test_session_log.gd",
         "tests/test_grudges.gd",
+        "tests/test_scene.gd",
+        "tests/test_thoughts.gd",
         "docs/world-system.md",
         "docs/plan.md"
       ],
       "note": "",
-      "updated": "2026-12-15T22:27:05+00:00"
+      "updated": "2026-12-15T22:43:19+00:00"
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
