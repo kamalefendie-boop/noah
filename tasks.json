@@ -564,7 +564,7 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/state_schema.gd",
@@ -581,7 +581,7 @@
         "docs/plan.md"
       ],
       "note": "Шаги 1–2 слиты (PR 160, 162), дальше шаг 3",
-      "updated": "2026-12-15T23:34:29+00:00",
+      "updated": "2026-12-15T23:34:31+00:00",
       "slot": true,
       "pr": 160,
       "merging": false
