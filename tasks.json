@@ -731,7 +731,28 @@
       "issue": 147,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/state_schema.gd",
+        "core/combat_schema.gd",
+        "core/head.gd",
+        "core/world_state.gd",
+        "core/clock.gd",
+        "core/world.gd",
+        "core/catches.gd",
+        "core/replay.gd",
+        "core/loop_manager.gd",
+        "core/combat.gd",
+        "core/rules.gd",
+        "core/recorder.gd",
+        "core/outcomes.gd",
+        "core/responses.gd",
+        "tests/test_layers.gd",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-15T13:58:26+00:00"
     },
     "NO-148": {
       "title": "Слои, шаг 2: системы не зовут петлю",
