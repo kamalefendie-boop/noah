@@ -771,7 +771,8 @@
         "tests/test_rule_words.gd"
       ],
       "note": "",
-      "updated": "2026-12-15T15:42:48+00:00"
+      "updated": "2026-12-15T15:43:00+00:00",
+      "slot": true
     }
   }
 }
