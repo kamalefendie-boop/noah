@@ -674,6 +674,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-138": {
+      "title": "Каркас: убрать лагерь и сеттинг из системных имён",
+      "issue": 138,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
