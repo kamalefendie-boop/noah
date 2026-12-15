@@ -715,7 +715,16 @@
       "issue": 143,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/turn_portraits.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_turn_window.gd",
+        "tests/test_turn_window.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-15T12:17:02+00:00"
     }
   }
 }
