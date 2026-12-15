@@ -48,7 +48,8 @@ const NO_CELL: Vector2i = DeathMark.NO_CELL
 const UNKNOWN: String = StateSchema.UNKNOWN_EXECUTOR
 
 
-func _ready() -> void:
+## Ставится при создании (а не в _ready): инструменты без графики (-s) зовут мир до _ready.
+func _init() -> void:
 	Rules.arc_end_hook = arc_end
 
 
