@@ -617,8 +617,8 @@
       "areas": [
         "core/responses.gd",
         "core/world_changes.gd",
-        "core/traces.gd",
-        "core/traces.gd.uid",
+        "core/world_traces.gd",
+        "core/world_traces.gd.uid",
         "core/meetings.gd",
         "core/meetings.gd.uid",
         "core/world.gd",
@@ -637,7 +637,7 @@
         "data/arc1/paths"
       ],
       "note": "",
-      "updated": "2026-12-15T23:11:40+00:00"
+      "updated": "2026-12-15T23:18:23+00:00"
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
