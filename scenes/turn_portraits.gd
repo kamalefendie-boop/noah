@@ -1,5 +1,8 @@
 extends HFlowContainer
-## Одна ячейка на участника. Порядок и пропуск выбывших определяет Combat.
+## Очередь хода портретами (#143): окно на WINDOW мест от того, кто ходит; стрелки и колесо листают
+## очередь текущего круга (дальше круга она не известна — в начале круга считается заново).
+## Если Ноя нет в окне — его портрет справа с плашкой «через N» или «след. круг».
+## Порядок и пропуск выбывших определяет Combat; здесь только показ.
 const WoundMarks = preload("res://scenes/figure_labels.gd").WoundMarks
 
 
@@ -83,28 +86,139 @@ class Fighter extends PanelContainer:
 		marks.position = Vector2(roundf(size.x * 0.5), size.y - 13)
 
 
+const WINDOW: int = 5
+
+var _left: Button = _arrow("‹")
+var _right: Button = _arrow("›")
+var _slots: Array[HBoxContainer] = []
+var _noah_row: HBoxContainer = HBoxContainer.new()
+var _noah_badge: Label = CombatHud._text(15, Color("ffda9a"))
+var _noah: Fighter = Fighter.new()
+var _entries: Array[Dictionary] = []
+var _start: int = 0
+var _shift: int = 0
+var _now_key: String = ""
+
+
 func _init() -> void:
 	alignment = FlowContainer.ALIGNMENT_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("h_separation", 7)
+	_left.pressed.connect(scroll.bind(-1))
+	_right.pressed.connect(scroll.bind(1))
+	add_child(_left)
+	for k: int in range(WINDOW):
+		var group: HBoxContainer = HBoxContainer.new()
+		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.add_child(CombatHud._text(15))
+		var fighter: Fighter = Fighter.new()
+		fighter.gui_input.connect(_wheel)
+		group.add_child(fighter)
+		group.visible = false
+		add_child(group)
+		_slots.append(group)
+	add_child(_right)
+	_noah_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_noah_row.add_theme_constant_override("separation", 5)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size.x = 14
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_noah_row.add_child(gap)
+	_noah_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_noah_row.add_child(_noah_badge)
+	_noah.gui_input.connect(_wheel)
+	_noah_row.add_child(_noah)
+	_noah_row.visible = false
+	add_child(_noah_row)
+
+
+static func _arrow(glyph: String) -> Button:
+	var b: Button = Button.new()
+	b.text = glyph
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE  # пробел — конец хода, а не кнопка
+	b.add_theme_font_size_override("font_size", 24)
+	b.visible = false
+	return b
+
+
+## Видимая ячейка окна (0 — первая слева). Для тестов и подсказок.
+func slot(k: int) -> HBoxContainer:
+	return _slots[k]
+
+
+func shown() -> int:
+	return _slots.filter(func(g: HBoxContainer) -> bool: return g.visible).size()
+
+
+func first_shown() -> int:
+	return _start
+
+
+func noah_row() -> HBoxContainer:
+	return _noah_row
+
+
+func noah_badge() -> String:
+	return _noah_badge.text if _noah_row.visible else ""
+
+
+func scroll(by: int) -> void:
+	_shift += by
+	refresh(_entries)
+
+
+func _wheel(event: InputEvent) -> void:
+	var b: InputEventMouseButton = event as InputEventMouseButton
+	if b == null or not b.pressed or _entries.size() <= WINDOW:
+		return
+	if b.button_index == MOUSE_BUTTON_WHEEL_UP:
+		scroll(-1)
+		accept_event()
+	elif b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		scroll(1)
+		accept_event()
 
 
 func refresh(entries: Array[Dictionary]) -> void:
-	while get_child_count() > entries.size():
-		get_child(-1).free()
-	var marked_next: bool = false
-	for i: int in range(entries.size()):
-		if i == get_child_count():
-			var group: HBoxContainer = HBoxContainer.new()
-			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			group.add_child(CombatHud._text(15))
-			group.add_child(Fighter.new())
-			add_child(group)
-		var row: HBoxContainer = get_child(i)
-		var prefix: Label = row.get_child(0)
-		var fighter: Fighter = row.get_child(1)
+	_entries = entries
+	var n: int = entries.size()
+	var now: int = entries.find_custom(func(e: Dictionary) -> bool: return e["state"] != "done")
+	if now < 0:
+		now = n
+	# С новым ходом окно возвращается к тому, кто ходит.
+	var key: String = "%d:%s" % [int(WorldState.combat.get("turn", 0)), str(entries[now]["uid"]) if now < n else ""]
+	if key != _now_key:
+		_now_key = key
+		_shift = 0
+	var last: int = maxi(0, n - WINDOW)
+	var auto: int = clampi(now, 0, last)
+	_start = clampi(auto + _shift, 0, last)
+	_shift = _start - auto
+	var first_next: int = entries.find_custom(func(e: Dictionary) -> bool: return e["state"] == "next")
+	for k: int in range(WINDOW):
+		var i: int = _start + k
+		var group: HBoxContainer = _slots[k]
+		group.visible = i < n
+		if i >= n:
+			continue
 		var state: String = str(entries[i]["state"])
-		prefix.visible = state == "now" or (state == "next" and not marked_next)
+		var prefix: Label = group.get_child(0)
+		prefix.visible = state == "now" or i == first_next
 		prefix.text = "▸" if state == "now" else "Далее"
-		marked_next = marked_next or state == "next"
-		fighter.refresh(entries[i])
+		(group.get_child(1) as Fighter).refresh(entries[i])
+	_left.visible = n > WINDOW
+	_right.visible = n > WINDOW
+	_left.disabled = _start == 0
+	_right.disabled = _start >= last
+	var ni: int = entries.find_custom(func(e: Dictionary) -> bool: return e["uid"] == Combat.NOAH)
+	_noah_row.visible = ni >= 0 and (ni < _start or ni >= _start + WINDOW)
+	if _noah_row.visible:
+		var noah_state: String = str(entries[ni]["state"])
+		if noah_state == "done":
+			_noah_badge.text = "след. круг"
+		elif noah_state == "now":
+			_noah_badge.text = "ходит"
+		else:
+			_noah_badge.text = "через %d" % (ni - now)
+		_noah.refresh(entries[ni])

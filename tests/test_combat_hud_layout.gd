@@ -122,8 +122,8 @@ func test_portraits_show_remaining_wounds_in_both_styles() -> void:
 		await wait_process_frames(4)
 		assert_true(strip.portraits.is_visible_in_tree())
 		assert_false(strip.queue.visible)
-		var noah: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(hero).get_child(1)
-		var other: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(npc).get_child(1)
+		var noah: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero).get_child(1)
+		var other: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc).get_child(1)
 		assert_true(noah.face.visible)
 		assert_not_null(noah.face.texture)
 		move_cursor(noah.get_global_rect().get_center())
@@ -144,8 +144,8 @@ func test_portraits_show_remaining_wounds_in_both_styles() -> void:
 	unit["npc"] = "yon"
 	unit["wounds"] = 2
 	strip.refresh(false)
-	var first: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(hero).get_child(1)
-	var second: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.get_child(npc).get_child(1)
+	var first: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero).get_child(1)
+	var second: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc).get_child(1)
 	assert_eq(first.marks.count, 1)
 	assert_false(first.marks.half_last)
 	assert_true(second.face.visible)
@@ -159,7 +159,7 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 	var entries: Array[Dictionary] = Combat.queue_view()
 	c["qi"] = 0
 	strip.refresh(false)
-	assert_eq(strip.portraits.get_child(0).get_child(0).text, "▸")
+	assert_eq(strip.portraits.slot(0).get_child(0).text, "▸")
 	c["qi"] = 1
 	c["units"][entries[2]["uid"]]["out"] = "dead"
 	for unit: Dictionary in c["units"].values():
@@ -174,10 +174,10 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 		assert_true(area.has_area())
 		assert_true(Rect2(Vector2.ZERO, Vector2(window)).encloses(strip.get_global_rect()))
 		assert_lte(area.end.y, strip.status.get_global_rect().position.y)
-		assert_eq(strip.portraits.get_child_count(), order.size())
+		assert_eq(strip.portraits.shown(), order.size())
 		var next_count: int = 0
 		for i: int in range(order.size()):
-			var row: Control = strip.portraits.get_child(i)
+			var row: Control = strip.portraits.slot(i)
 			var prefix: Label = row.get_child(0)
 			var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = row.get_child(1)
 			assert_true(area.encloses(row.get_global_rect()))
