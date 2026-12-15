@@ -29,6 +29,9 @@ const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "s
 const FACETS: Array[String] = ["threat", "anger", "guards", "weakness", "routine"]
 ## Черта-грань «распорядок»: открывается распорядком, не проявлением.
 const ROUTINE: String = "routine"
+## Умение учителя (#120): черта «teaches:<навык>» в npcs.json → character — без грани, своё проявление
+## обязательно; увидел Ной его за работой — навык учителя входит в колоду карт.
+const TEACHES: String = "teaches"
 
 const CHANGE_TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
 		"role_changed", "relation_changed", "left", "arrived", "place_changed", "noah_acted"]

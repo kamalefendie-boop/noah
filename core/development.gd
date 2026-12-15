@@ -59,10 +59,22 @@ func load_arc(errors: Array[String]) -> void:
 	for id: Variant in skills:
 		var sd: Dictionary = skills[id]
 		_requires[str(id)] = Rules.compile_conditions(sd.get("requires", []), "skills.json: %s" % id, errors)
+		# offered_on (#120): death:<причина> (старые данные), way:<способ смерти>, survived:<способ> —
+		# пережил такую угрозу в этой жизни.
 		for o: Variant in sd.get("offered_on", []):
-			var cause: String = str(o).trim_prefix("death:")
-			if not ArcData.has_death_cause(cause):
-				errors.append("skills.json: %s — offered_on: нет причины смерти «%s»" % [id, cause])
+			var kind: String = str(o).get_slice(":", 0)
+			var arg: String = str(o).get_slice(":", 1)
+			if kind == "death" and not ArcData.has_death_cause(arg):
+				errors.append("skills.json: %s — offered_on: нет причины смерти «%s»" % [id, arg])
+			elif (kind == "way" or kind == "survived") and not ArcData.death_ways().has(arg):
+				errors.append("skills.json: %s — offered_on: нет способа смерти «%s» (deaths.json → ways)" % [id, arg])
+			elif not ["death", "way", "survived"].has(kind):
+				errors.append("skills.json: %s — offered_on бывает death:, way: или survived:" % id)
+		# Учитель (#120) — человек с умением (npcs.json → character, «teaches:<навык>»), не сюжетный факт.
+		var teacher: String = str(sd.get("teacher", ""))
+		if teacher != "" and not ((ArcData.npcs().get(teacher, {}) as Dictionary).get("character", {}) as Dictionary) \
+				.has("%s:%s" % [StateSchema.TEACHES, id]):
+			errors.append("skills.json: %s — teacher «%s»: у него нет умения teaches:%s в npcs.json" % [id, teacher, id])
 	var st: Dictionary = ArcData.stress_data()
 	stages = st.get("stages", [])
 	# Стадии по возрастанию порога, у каждой — числа тела; глаголы по жизням — из списка (аудит, К23).
@@ -252,7 +264,9 @@ func deck() -> Array[String]:
 	ids.sort()
 	for id: Variant in ids:
 		var sid: String = str(id)
-		if Head.skill_rank(sid) < MAX_RANK and Rules.check(_requires[sid]):
+		var teacher: String = str((skills[sid] as Dictionary).get("teacher", ""))
+		if Head.skill_rank(sid) < MAX_RANK and Rules.check(_requires[sid]) \
+				and (teacher == "" or Faces.knows_teacher(teacher, sid)):
 			out.append(sid)
 	return out
 
@@ -267,10 +281,19 @@ func deal(cause: String) -> void:
 	var pool: Array[String] = deck()
 	if pool.is_empty():
 		return
+	# Связанные карты (#120): по причине и способу смерти и по тому, что Ной пережил в этой жизни.
+	var keys: Array[String] = []
+	if cause != "":
+		keys.append("death:" + cause)
+		keys.append("way:" + ArcData.death_way(cause))
+	for w: String in Head.survived_life:
+		keys.append("survived:" + w)
 	var related: Array[String] = []
 	for sid: String in pool:
-		if cause != "" and ((skills[sid] as Dictionary).get("offered_on", []) as Array).has("death:" + cause):
-			related.append(sid)
+		for k: Variant in (skills[sid] as Dictionary).get("offered_on", []):
+			if keys.has(str(k)):
+				related.append(sid)
+				break
 	var picks: Array[String] = []
 	while picks.size() < RELATED_CARDS and not related.is_empty():
 		picks.append(related.pop_at(Rng.head.randi_range(0, related.size() - 1)))
