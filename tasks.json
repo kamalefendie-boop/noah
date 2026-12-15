@@ -753,7 +753,25 @@
       "issue": 152,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core",
+        "project.godot",
+        "scenes/camp.gd",
+        "scenes/combat_hud.gd",
+        "scenes/hud.gd",
+        "scenes/wayfinding.gd",
+        "scenes/world_view.gd",
+        "tests/test_combat_reactions.gd",
+        "tests/test_layers.gd",
+        "tests/test_log_folder.gd",
+        "tests/test_prologue_focus.gd",
+        "tools/model_info.gd",
+        "tests/test_rule_words.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-15T15:42:48+00:00"
     }
   }
 }
