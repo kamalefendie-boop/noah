@@ -107,6 +107,15 @@ var cracked: bool = false
 ## Срыв наступил, но ещё не посчитан: игра считает «Ной сидит» порциями по кадрам (Development, П1);
 ## сохранение с этой отметкой после загрузки досчитывает его заново.
 var breakdown_pending: bool = false
+## Срыв ждёт выбора глубины (#118): {near, far — коды точек, voluntary}; пусто — не ждёт.
+var breakdown_choice: Dictionary = {}
+## Точка, в которую ведёт выбранный срыв (пока он считается).
+var breakdown_point: String = ""
+## Забытое при срыве (#118): факты, которых нет в памяти той точки, — журнал показывает их размытыми.
+## Узнал снова — запись возвращается, но новым это не считается (очка не даёт).
+var forgotten: Array[String] = []
+## Память на миг точки ноль (начало арки после пролога) — откат памяти при срыве до неё (#118).
+var zero_head: Dictionary = {}
 ## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
 ## сцена показывает смерти (LoopManager.present_deaths), снимает сцена, показав флешбек. Закрыли игру
 ## посреди показа — при загрузке флешбек доигрывается.
@@ -181,6 +190,10 @@ func new_game(head_seed: int, first_point: String) -> void:
 	how_answers = {}
 	cracked = false
 	breakdown_pending = false
+	breakdown_choice = {}
+	breakdown_point = ""
+	forgotten.clear()
+	zero_head = {}
 	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -193,6 +206,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chronicle.clear()
 	total_lives = 1
 	Rng.head.seed = head_seed
+	if first_point != "":
+		zero_head = snapshot_for_wake()  # память точки ноль — пустая: срыв до неё забывает всё (#118)
 
 
 ## Арка закрыта: знания этой арки уходят в летопись (запись уже в chronicle), номер жизни
@@ -292,7 +307,41 @@ func snapshot_for_wake() -> Dictionary:
 	var d: Dictionary = to_dict()
 	d.erase("wakes")
 	d.erase("recordings")
-	return d
+	d.erase("zero_head")
+	return as_saved(d)
+
+
+## Как после записи и чтения файла (числа — float): снимок в голове одинаков до и после загрузки.
+static func as_saved(d: Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(d))
+
+
+## Ключи памяти Ноя (#118): при срыве откатываются к точке; навыки, очки, стресс, шрамы, трещина,
+## смерти, обиды, поступки и жестокость остаются.
+const MEMORY_KEYS: Array[String] = ["facts", "lead_order", "fragments", "fragment_lives", "corrupted",
+		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
+		"combat_turns", "errands_done"]
+
+
+## Откатить память к снимку головы точки (snapshot_for_wake или zero_head). Забытые факты — в forgotten.
+func restore_memory(snapshot: Dictionary) -> void:
+	var kept: Array = snapshot.get("facts", [])
+	for f: String in facts:
+		if not kept.has(f) and not forgotten.has(f):
+			forgotten.append(f)
+	var d: Dictionary = to_dict()
+	for key: String in MEMORY_KEYS:
+		if snapshot.has(key):
+			d[key] = (snapshot[key] as Variant)
+		elif d[key] is Array:
+			d[key] = []  # в той точке этого ещё не было
+		else:
+			d[key] = {}
+	from_dict(d)
+	for f: String in facts:
+		forgotten.erase(f)
+	facts_at_life_start = facts.size()
+	news_at_life_start = news
 
 
 ## Записи жизней с этой точки.
@@ -428,6 +477,10 @@ func to_dict() -> Dictionary:
 		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
 		"breakdown_pending": breakdown_pending,
+		"breakdown_choice": breakdown_choice.duplicate(true),
+		"breakdown_point": breakdown_point,
+		"forgotten": _plain(forgotten),
+		"zero_head": zero_head.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -590,6 +643,18 @@ func from_dict(d: Dictionary) -> void:
 		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
 	breakdown_pending = bool(d.get("breakdown_pending", false))
+	breakdown_choice = {}
+	var src_choice: Dictionary = d.get("breakdown_choice", {})
+	for k: Variant in src_choice:
+		if str(k) == "voluntary":
+			breakdown_choice[str(k)] = bool(src_choice[k])
+		else:
+			breakdown_choice[str(k)] = str(src_choice[k])
+	breakdown_point = str(d.get("breakdown_point", ""))
+	forgotten.clear()
+	for f: Variant in d.get("forgotten", []):
+		forgotten.append(str(f))
+	zero_head = d.get("zero_head", {})
 	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))

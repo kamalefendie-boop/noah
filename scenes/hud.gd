@@ -49,6 +49,11 @@ var minigame_zone: ColorRect
 var minigame_precise: ColorRect
 var minigame_marker: ColorRect
 var skill_panel: PanelContainer
+## Срыв (#118): выбор глубины и кнопка добровольного срыва сразу после возврата.
+var breakdown_panel: PanelContainer
+var _breakdown_box: VBoxContainer
+var _breakdown_key: String = ""
+var break_button: Button
 var skill_box: VBoxContainer
 var _skill_shade: ColorRect
 var _skill_cards: SkillCards
@@ -310,6 +315,27 @@ func _ready() -> void:
 	_skill_cards.picked.connect(take_card)
 	skill_box.add_child(_skill_cards)
 	skill_panel.visible = false
+	breakdown_panel = _panel(Vector2(0.3, 0.32), Vector2(0.7, 0.62))
+	breakdown_panel.mouse_force_pass_scroll_events = false
+	_breakdown_box = VBoxContainer.new()
+	_breakdown_box.add_theme_constant_override("separation", 10)
+	breakdown_panel.add_child(_breakdown_box)
+	breakdown_panel.visible = false
+	break_button = Button.new()
+	break_button.text = "Сорваться"
+	break_button.focus_mode = Control.FOCUS_NONE
+	break_button.tooltip_text = "Слишком много раз подряд — сюда же. Сорваться и проснуться раньше: память откатится, тело — нет."
+	break_button.anchor_left = 0.5
+	break_button.anchor_right = 0.5
+	break_button.anchor_top = 0.86
+	break_button.anchor_bottom = 0.86
+	break_button.position.x = -70
+	break_button.custom_minimum_size = Vector2(140, 34)
+	break_button.pressed.connect(func() -> void:
+		Development.break_voluntarily()
+		refresh())
+	break_button.visible = false
+	add_child(break_button)
 
 	overlay = ColorRect.new()
 	overlay.color = Color(0, 0, 0, 0.92)
@@ -355,7 +381,7 @@ func _panel(from: Vector2, to: Vector2) -> PanelContainer:
 ## Нужна ли пауза часов (журнал, мини-игра, выбор навыка, показ срыва).
 func wants_pause() -> bool:
 	return journal.visible or minigame.visible or skill_panel.visible or overlay.visible \
-			or arc_end_panel.visible or Development.breakdown_running()
+			or arc_end_panel.visible or Development.breakdown_running() or breakdown_panel.visible
 
 
 ## Где сейчас игрок — для лога сессии (SessionLog.screen).
@@ -397,6 +423,7 @@ func refresh() -> void:
 	_refresh_combat()
 	_maybe_grab_band()
 	_refresh_skills()
+	_refresh_breakdown()
 	if journal.visible and _journal_memory.visible:
 		_refresh_journal()
 
@@ -783,6 +810,11 @@ func _refresh_noah_page() -> void:
 	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
 	if Settings.test_build_on() and Head.beyond_limit():
 		right.add_child(_serif("за пределом — тестовая сборка", 16, Color(0.92, 0.78, 0.5), 520.0))
+	# Глубокая точка известна заранее (#118): куда уведёт срыв.
+	if not Head.cracked and Head.current_point != "":
+		var depths: Dictionary = Development.breakdown_depths()
+		right.add_child(_serif("Если сорвусь — проснусь %s." % DayTasks.moment_words(maxi(0, Snapshots.point_step(str(depths["far"])))),
+				16, Color(0.6, 0.55, 0.45), 520.0))
 	var scars: Array[Dictionary] = Development.scar_list()
 	if not scars.is_empty():
 		right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
@@ -1088,6 +1120,22 @@ func _refresh_journal() -> void:
 			for i: int in groups[category]:
 				if (i >= Head.facts_at_life_start) == fresh:
 					_add_fact_row(i, fresh)
+	# Забытое при срыве (#118): размытые записи — почти не видно, что там было. Не клякса: клякса —
+	# только испорченная запись (один знак — один смысл).
+	if not Head.forgotten.is_empty():
+		var lost: Label = Label.new()
+		lost.text = "Забытое"
+		lost.add_theme_color_override("font_color", Color(0.6, 0.55, 0.45))
+		journal_facts.add_child(lost)
+		for f: String in Head.forgotten:
+			var faded: RichTextLabel = RichTextLabel.new()
+			faded.bbcode_enabled = true
+			faded.fit_content = true
+			faded.scroll_active = false
+			faded.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			faded.text = "[i]%s[/i]" % fact_line(f)
+			faded.modulate = Color(1, 1, 1, 0.22)
+			journal_facts.add_child(faded)
 
 
 func _add_fact_row(i: int, is_new: bool) -> void:
@@ -1564,6 +1612,34 @@ func _process(delta: float) -> void:
 
 
 # --- навыки, срыв, конец игры --------------------------------------------
+
+## Срыв (#118): ждёт выбора глубины — окно с одной или двумя точками; сразу после возврата, если
+## можно сорваться добровольно, — кнопка «Сорваться».
+func _refresh_breakdown() -> void:
+	var choice: Dictionary = Head.breakdown_choice
+	breakdown_panel.visible = not choice.is_empty() and not overlay.visible and not arc_end_panel.visible
+	break_button.visible = choice.is_empty() and not overlay.visible and not skill_panel.visible \
+			and not Recorder.has_non_look and Development.can_break_voluntarily()
+	var key: String = JSON.stringify(choice)
+	if key == _breakdown_key:
+		return
+	_breakdown_key = key
+	for ch: Node in _breakdown_box.get_children():
+		ch.queue_free()
+	if choice.is_empty():
+		return
+	_breakdown_box.add_child(_serif("Больше не могу." if not bool(choice.get("voluntary", false)) else "Хватит.", 22, Color(0.92, 0.78, 0.5), 480.0))
+	_breakdown_box.add_child(_serif("Где проснуться? Всё, что было после, забудется. Руки и шрамы — останутся.", 16, Color(0.82, 0.77, 0.68), 480.0))
+	var options: Array = [["near", "Ближе"], ["far", "Глубже"]]
+	if str(choice["near"]) == str(choice["far"]):
+		options = [["near", "Проснуться"]]
+	for o: Array in options:
+		var point: String = str(choice[o[0]])
+		var b: Button = Button.new()
+		b.text = "%s — %s, %s" % [o[1], DayTasks.moment_words(maxi(0, Snapshots.point_step(point))), Snapshots.point_label(point)]
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(Development.choose_breakdown.bind(str(o[0])))
+		_breakdown_box.add_child(b)
 
 ## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
 ## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.

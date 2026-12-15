@@ -1217,8 +1217,8 @@ func _replay_input(event: InputEvent) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if _replay_input(event) or (_replay_menu != null and _replay_menu.visible):
 		return
-	if Development.breakdown_running() or (_show != null and _show.blocking()):
-		return  # срыв считается, идёт показ смерти или флешбек — ввода нет
+	if Development.breakdown_running() or not Head.breakdown_choice.is_empty() or (_show != null and _show.blocking()):
+		return  # срыв считается или ждёт выбора глубины, идёт показ смерти или флешбек — ввода нет
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if event.pressed and not event.echo:
 			if _hud.journal.visible:

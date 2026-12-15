@@ -194,7 +194,7 @@ func on_death(cause: String, gave_point: bool, by: String = "") -> void:
 			Head.corrupted[weak[Rng.head.randi_range(0, weak.size() - 1)]] = true
 	if Head.stress >= limit:
 		if not Head.cracked:
-			_breakdown()
+			_offer_breakdown(false)
 		elif not Settings.test_build_on():
 			_game_over()
 		elif not Head.beyond_limit():
@@ -367,6 +367,71 @@ func breakdown_running() -> bool:
 	return Head.breakdown_pending
 
 
+# --- срыв с выбором глубины (каркас, раздел 4; #118) ------------------------
+
+## Тесты и инструменты без интерфейса: глубина выбирается сама («near»/«far»); пусто — ждём игрока.
+var auto_depth: String = ""
+
+
+## Куда может увести срыв: ближняя — точка до текущей (пробуждение раньше неё), дальняя — самая ранняя
+## из хранимых за неделю, иначе точка ноль. Глубже некуда — обе совпадают с ближайшей ранней.
+func breakdown_depths() -> Dictionary:
+	var here: int = Snapshots.point_step(Head.current_point)
+	var earlier: Array[String] = []
+	for w: Variant in Head.wakes:
+		var wd: Dictionary = w
+		if int(wd["step"]) < here:
+			earlier.append(str(wd["id"]))
+	var zero: String = ArcData.first_point_id()
+	var oldest_kept: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
+	var near: String = earlier[earlier.size() - 1] if not earlier.is_empty() else zero
+	var far: String = earlier[0] if not earlier.is_empty() else zero
+	if Snapshots.point_step(zero) >= oldest_kept and Snapshots.point_step(zero) < here:
+		far = zero  # начало арки ещё в пределах недели — туда и ведёт глубокий срыв
+	if Snapshots.is_wake(Head.current_point) and earlier.is_empty():
+		near = zero
+	return {"near": near, "far": far}
+
+
+## Добровольный срыв (#118): не сорвался ещё ни разу, и последние N смертей подряд вернули Ноя в одну
+## и ту же точку (return_points.json → voluntary_breakdown_after).
+func can_break_voluntarily() -> bool:
+	if Head.cracked or not Head.breakdown_choice.is_empty() or Head.breakdown_pending or Head.current_point == "":
+		return false
+	var need: int = ArcData.return_setting("voluntary_breakdown_after")
+	var streak: int = 0
+	for i: int in range(Head.deaths.size() - 1, -1, -1):
+		var d: Dictionary = Head.deaths[i]
+		if Head.is_breakdown(d) or str(d.get("to", "")) != Head.current_point:
+			break
+		streak += 1
+	return streak >= need
+
+
+func break_voluntarily() -> void:
+	if can_break_voluntarily():
+		_offer_breakdown(true)
+
+
+func _offer_breakdown(voluntary: bool) -> void:
+	var depths: Dictionary = breakdown_depths()
+	depths["voluntary"] = voluntary
+	Head.breakdown_choice = depths
+	Head.dirty = true
+	if auto_depth != "":
+		choose_breakdown(auto_depth)
+
+
+## Игрок выбрал глубину: «Ной сидит» от этой точки, потом откат туда — мир и память.
+func choose_breakdown(depth: String) -> void:
+	if Head.breakdown_choice.is_empty() or not ["near", "far"].has(depth):
+		return
+	Head.breakdown_point = str(Head.breakdown_choice[depth])
+	Head.breakdown_choice = {}
+	Head.dirty = true
+	_breakdown()
+
+
 ## Первый предел: «Ной сидит». Мир от первой точки считается без показа до смерти;
 ## игрок видит моменты из breakdown.json. Смерть не даёт ни очка, ни стресса.
 ## Запись в списке смертей — со всеми полями; причина — Head.BREAKDOWN (словами Ноя из deaths.json),
@@ -400,16 +465,40 @@ func _apply_breakdown(result: Dictionary) -> void:
 	pending_moments = result["moments"]
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
+	var point: String = Head.breakdown_point if Head.breakdown_point != "" else ArcData.first_point_id()
+	var from_point: String = Head.current_point
 	Head.deaths.append({
 		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]), "way": Head.BREAKDOWN, "by": StateSchema.UNKNOWN_EXECUTOR,
 		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
-		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "point": false, "arc": Head.arc,
+		"from": from_point, "to": point, "new": false, "point": false, "arc": Head.arc,
 		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
 	})
 	Head.life += 1
 	Head.total_lives += 1
+	# Голова сдвигается, тело остаётся (каркас, раздел 4): мир и память — как в той точке; навыки,
+	# стресс, шрамы, трещина, смерти — нет. Всё после точки теряется и проживается заново.
+	var memory: Dictionary = Head.zero_head if not Snapshots.is_wake(point) \
+			else (Head.wake_record(point).get("head", {}) as Dictionary)
+	Head.restore_memory(memory)
+	_drop_later_recordings(point)
+	Head.current_point = point
+	Head.breakdown_point = ""
+	WorldState.restore(Snapshots.for_point(point))
+	LoopManager.trim_wakes(point)
+	WorldState.noah_frozen_until = WorldState.step + frozen_steps
+	World.clear_queue()
+	Recorder.start_life()
+	Knowledge.update_leads()
 	Head.dirty = true
 	breakdown_ready.emit(pending_moments)
+
+
+## Записи жизней с точек позже точки срыва — из потерянного: выбросить.
+func _drop_later_recordings(point: String) -> void:
+	var at: int = Snapshots.point_step(point)
+	for key: Variant in Head.recordings.keys():
+		if Snapshots.point_step(str(key)) > at or Snapshots.point_step(str(key)) < 0:
+			Head.recordings.erase(key)
 
 
 ## Посчитать «Ной сидит» и вернуть всё как было. Детерминировано: зависит только от данных
@@ -428,7 +517,7 @@ func _sim_begin() -> Dictionary:
 	LoopManager.booted = false
 	RunState.simulating = true
 	World.clear_queue()
-	var first: String = ArcData.first_point_id()
+	var first: String = Head.breakdown_point if Head.breakdown_point != "" else ArcData.first_point_id()
 	WorldState.restore(Snapshots.for_point(first))
 	WorldState.errand = {"id": "", "status": "abandoned", "away": 0, "stay": 0}  # поручения отключены
 	var marks: Array = []

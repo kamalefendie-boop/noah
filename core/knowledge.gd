@@ -145,7 +145,14 @@ func learn(id: String) -> void:
 func _to_head(id: String) -> void:
 	if Head.facts.has(id):
 		return
-	Head.facts.append(id)
+	if Head.forgotten.has(id):
+		# Забытое при срыве вспомнилось (#118): запись возвращается, но новым не считается — очка нет;
+		# в журнале встаёт к старым, а не к узнанным в этой жизни.
+		Head.forgotten.erase(id)
+		Head.facts.insert(Head.facts_at_life_start, id)
+		Head.facts_at_life_start += 1
+	else:
+		Head.facts.append(id)
 	Head.dirty = true
 	if ArcData.fact_important(id):
 		Growth.relieve("fact:" + id, "important_fact")
