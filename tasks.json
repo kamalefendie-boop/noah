@@ -715,7 +715,7 @@
       "issue": 143,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/turn_portraits.gd",
@@ -723,9 +723,10 @@
         "tests/test_turn_window.gd",
         "tests/test_turn_window.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-15T12:30:53+00:00",
-      "slot": true
+      "note": "PR 144",
+      "updated": "2026-12-15T12:30:59+00:00",
+      "slot": true,
+      "pr": 144
     }
   }
 }
