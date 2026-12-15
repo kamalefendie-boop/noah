@@ -720,34 +720,10 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/rescues.gd",
-        "core/world.gd",
-        "core/world_state.gd",
-        "core/head.gd",
-        "core/growth.gd",
-        "core/timeline.gd",
-        "core/development.gd",
-        "core/state_schema.gd",
-        "core/actions.gd",
-        "core/dialogues.gd",
-        "core/combat_strikes.gd",
-        "data/arc1/responses/basic.json",
-        "data/arc1/stress.json",
-        "tests/test_death_cost.gd",
-        "tests/test_second_half.gd",
-        "tests/test_rescue.gd",
-        "docs/world-system.md",
-        "docs/plan.md",
-        "docs/code-notes.md"
-      ],
-      "note": "PR 157, GUT 956/956, CI зелёный",
-      "updated": "2026-12-15T20:32:25+00:00",
-      "slot": true,
-      "pr": 157,
-      "merging": true
+      "state": "done",
+      "note": "PR 157, 53911193, GUT 956/956, main зелёный",
+      "updated": "2026-12-15T20:37:16+00:00",
+      "pr": 157
     },
     "NO-143": {
       "title": "Бой: полоса очереди на 5 портретов",

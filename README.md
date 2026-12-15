@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-141 · Слияние и проверка main — NO-141
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -86,7 +86,7 @@
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Свободно | — |  |
 | [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-135, NO-136, NO-137 | — |  |
-| [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | На ревью | agent-864c8a764cfd3b92 | [PR #157](https://github.com/kamalefendie-boop/noah/pull/157) · PR 157, GUT 956/956, CI зелёный · core/rescues.gd, core/world.gd, core/world_state.gd, core/head.gd, core/growth.gd, core/timeline.gd, core/development.gd, core/state_schema.gd, core/actions.gd, core/dialogues.gd, core/combat_strikes.gd, data/arc1/responses/basic.json, data/arc1/stress.json, tests/test_death_cost.gd, tests/test_second_half.gd, tests/test_rescue.gd, docs/world-system.md, docs/plan.md, docs/code-notes.md |
+| [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Готово | — | [PR #157](https://github.com/kamalefendie-boop/noah/pull/157) · PR 157, 53911193, GUT 956/956, main зелёный |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
 | [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Готово | — | [PR #150](https://github.com/kamalefendie-boop/noah/pull/150) · PR 150 и 151 слиты, CI зелёный |
