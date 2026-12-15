@@ -724,7 +724,8 @@
         "tests/test_turn_window.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-15T12:17:02+00:00"
+      "updated": "2026-12-15T12:30:53+00:00",
+      "slot": true
     }
   }
 }
