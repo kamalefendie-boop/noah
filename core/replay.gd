@@ -39,7 +39,7 @@ static func can_start() -> bool:
 ## Условия текущей жизни. Подходящую прошлую запись ищем отдельно, как и для меню.
 static func start_blocker() -> String:
 	if active or Head.current_point == "" or WorldState.arc_outcome != "" or not WorldState.combat.is_empty() \
-			or Dialogues.is_open() or Catches.offer_open() or LoopManager.has_pending_death():
+			or Dialogues.is_open() or Catches.offer_open() or DeathMark.pending():
 		return "unavailable"
 	if WorldState.step > Snapshots.point_step(Head.current_point) + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
 		return "expired"

@@ -236,7 +236,7 @@ static func offer_line(by: String) -> String:
 
 ## Поимка (Perception.catch уже прервал Ноя и записал её): откуп или лесенка.
 static func handle(code: String, what: String, s: int) -> void:
-	if interactive and not SnapshotBuilder.building and not Development.simulating \
+	if interactive and not RunState.building and not RunState.simulating \
 			and takes_bribes(code) and (wine_for(code) != "" or can_promise(code)):
 		WorldState.catch_offer = {"by": code, "what": what}
 		return
@@ -273,7 +273,7 @@ static func answer(choice: String, s: int) -> void:
 			WorldState.set_npc_state(by, "debt", 1)
 			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
 			if _debt_thought != "":
-				World.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
+				Head.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
 			punish(by)
 	Perception.throw_out(s)

@@ -275,7 +275,7 @@ class TurnStrip extends PanelContainer:
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			column.add_child(line)
-		World.noah_thought.connect(_remember_goal)
+		Head.noah_thought.connect(_remember_goal)
 		visible = false
 
 	## Запоминаем только произнесённую мысль, не раскрывая неизвестные цели.

@@ -443,7 +443,7 @@ func _builtin_do(what: String) -> void:
 			var target: Vector2i = cell
 			for i: int in range(STONE_RANGE):
 				var nxt: Vector2i = target + dir
-				if not World.is_walkable(nxt):
+				if not Grid.is_walkable(nxt):
 					break
 				target = nxt
 			WorldState.ground.append([target.x, target.y, STONE_ITEM])
@@ -491,7 +491,7 @@ func _stab_sleeper(code: String) -> void:
 		return
 	(n["states"] as Dictionary)["awake"] = 1
 	(n["states"] as Dictionary)["mood"] = "angry"
-	LoopManager.die(str(nd.get("wake_kills", WAKE_KILLS_DEFAULT)), WorldState.person_cell(code), code)
+	DeathMark.mark(str(nd.get("wake_kills", WAKE_KILLS_DEFAULT)), WorldState.person_cell(code), code)
 
 
 ## Действие дошло до конца. Перед завершением его условия проверяются заново (решение автора,
@@ -520,7 +520,7 @@ func _finish(id: String) -> void:
 		_pour(a, amount)
 	Rules.cause_link = outer
 	Knowledge.chain_end(link, true)
-	if str(a["deed"]) != "" and not SnapshotBuilder.building and not Development.simulating:
+	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
 

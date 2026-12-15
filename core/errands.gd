@@ -173,7 +173,7 @@ func on_step(s: int) -> void:
 
 ## Отметка в голове: этот вид поручения Ной уже делал (пассивный прогон голову не трогает).
 func _remember_done(e: Dictionary) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	if not Head.errands_done.has(str(e["kind"])):
 		Head.errands_done.append(str(e["kind"]))

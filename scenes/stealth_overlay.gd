@@ -74,7 +74,7 @@ static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 	for who: String in watchers:
 		var origin: Vector2i = WorldState.person_cell(who)
 		var dir: int = WorldState.person_dir(who)
-		var area: Rect2i = World.grid.region.intersection(Rect2i(origin, Vector2i.ONE).grow(radius))
+		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(radius))
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)

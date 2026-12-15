@@ -49,9 +49,9 @@ func _breakdown_by_chunks(budget_ms: int) -> Dictionary:
 	var calls: int = 0
 	while not Development.breakdown_tick(budget_ms):
 		calls += 1
-		assert_true(Development.simulating, "между порциями — мир расчёта")
+		assert_true(RunState.simulating, "между порциями — мир расчёта")
 	assert_false(Development.breakdown_running())
-	assert_false(Development.simulating)
+	assert_false(RunState.simulating)
 	assert_signal_emitted(Development, "breakdown_ready")
 	return {"head": Head.to_dict(), "world": WorldState.fingerprint(), "calls": calls,
 			"moments": Development.pending_moments.size()}
@@ -77,7 +77,7 @@ func test_breakdown_left_unfinished_is_finished_after_loading() -> void:
 	TestKit.die("debug")
 	assert_true(Head.breakdown_pending)
 	Development.breakdown_tick(0)  # чуть посчитал — и игру закрыли
-	assert_true(Development.simulating)
+	assert_true(RunState.simulating)
 	LoopManager.save()  # закрытие окна во время расчёта ничего не пишет
 	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
 	Development._sim_end(Development._job)  # расчёт брошен

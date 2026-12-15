@@ -233,7 +233,7 @@ func _connect_signals() -> void:
 	Knowledge.guess_checked.connect(func(_id: String, confirmed: bool, thought: String) -> void:
 		_note("guess", ("подтвердилось: " if confirmed else "не так: ") + thought))
 	Knowledge.chain_found.connect(func(text: String) -> void: _note("chain", "Цепочка: " + text))
-	World.noah_thought.connect(func(_kind: String, text: String) -> void: _note("thought", text))
+	Head.noah_thought.connect(func(_kind: String, text: String) -> void: _note("thought", text))
 	Development.relieved_now.connect(func(kind: String, amount: int) -> void:
 		_note("relief", "Стало легче (%s, %d)" % [kind, amount]))
 	Errands.auto_stopped.connect(func(reason: String) -> void: _note("stop", "Ожидание/автопоручение встало: " + reason))
@@ -249,7 +249,7 @@ func _connect_signals() -> void:
 
 
 func _note(kind: String, text: String) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	_events.append({"t": Clock.format_step(WorldState.step), "kind": kind, "text": text})
 

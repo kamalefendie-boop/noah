@@ -258,7 +258,7 @@ func _start_dialogue_rewind(with_answer: bool) -> void:
 	var yon: Vector2i = WorldState.person_cell("yon")
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
-	if not World.is_walkable(WorldState.noah_cell()):
+	if not Grid.is_walkable(WorldState.noah_cell()):
 		WorldState.noah_x = yon.x - 1
 
 

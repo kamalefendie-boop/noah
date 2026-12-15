@@ -235,7 +235,7 @@ func test_walk_speed_matches_cells() -> void:
 	for anim_name: StringName in [&"walk", &"run", &"sneak", &"carry"]:
 		var stride: float = view._stride(anim_name)
 		assert_gt(stride, 0.1, "«%s»: опорная стопа уходит назад" % anim_name)
-		var steps: int = int(World.STEPS_PER_CELL[anim_name])
+		var steps: int = int(Grid.STEPS_PER_CELL[anim_name])
 		var speed: float = cell_m * Clock.STEPS_PER_SECOND / float(steps)
 		var k: float = speed / stride
 		assert_between(k, 0.3, 4.0, "«%s»: %.2f м/с при шаге анимации %.2f м/с — ×%.2f" % [anim_name, speed, stride, k])

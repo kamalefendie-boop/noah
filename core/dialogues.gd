@@ -235,7 +235,7 @@ func _open(did: String) -> void:
 	WorldState.path.clear()
 	Actions.interrupt()
 	WorldState.dialogue = {"id": did, "node": dialogues[did]["start"], "back": "", "fact": "", "option": ""}
-	LoopManager.save_requested = true  # положение в разговоре — в сохранение (раздел 5)
+	RunState.save_requested = true  # положение в разговоре — в сохранение (раздел 5)
 	_enter()
 
 
@@ -363,7 +363,7 @@ func fear_stage() -> int:
 func _say(oid: String) -> void:
 	if not is_open():
 		return
-	LoopManager.save_requested = true  # каждый выбор в разговоре — в сохранение
+	RunState.save_requested = true  # каждый выбор в разговоре — в сохранение
 	var chosen: Dictionary = {}
 	for od: Dictionary in _visible_options():
 		if str(od["id"]) == oid:
@@ -414,7 +414,7 @@ func _take(chosen: Dictionary) -> void:
 func _cruel(who: String, oid: String) -> void:
 	WorldState.set_npc_state(who, "mood", "angry")
 	WorldState.set_npc_state(who, "hurt", 1)
-	if SnapshotBuilder.building or Development.simulating or LoopManager.has_pending_death():
+	if RunState.building or RunState.simulating or DeathMark.pending():
 		return
 	var cr: Dictionary = cruel_data()
 	var edge: bool = Development.stage_index() >= cruel_stage("takes_over_from")
@@ -422,7 +422,7 @@ func _cruel(who: String, oid: String) -> void:
 	Head.dirty = true
 	Head.note_deed(str(cr.get("deed", "")))
 	if not edge:
-		World.noah_thought.emit("cruel", str(cr.get("thought", "")))
+		Head.noah_thought.emit("cruel", str(cr.get("thought", "")))
 	SessionLog.cruel(who, oid, edge)
 
 
@@ -503,7 +503,7 @@ func _show() -> void:
 			if not Outcomes.gift_heard(key):
 				fresh_keys[key] = true
 				new_keys.append(key)
-	if not new_keys.is_empty() and not SnapshotBuilder.building and not Development.simulating:
+	if not new_keys.is_empty() and not RunState.building and not RunState.simulating:
 		Outcomes.note_heard(new_keys)
 	node_shown.emit(str(d["id"]), str(d["node"]))
 
@@ -529,8 +529,8 @@ func _close() -> void:
 
 
 func _how_thought(kind: String) -> void:
-	if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
-		World.noah_thought.emit(kind, Thoughts.how_text(kind))
+	if not RunState.building and not RunState.simulating and not DeathMark.pending():
+		Head.noah_thought.emit(kind, Thoughts.how_text(kind))
 
 
 ## Риск у ответа и проверка лжи зависят от одного и того же соседства.
@@ -553,7 +553,7 @@ func on_step(_s: int) -> void:
 				_how_thought("lie_exposed")
 				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
 				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})
-				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not SnapshotBuilder.building \
-						and not Development.simulating:
+				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not RunState.building \
+						and not RunState.simulating:
 					last["result"] = "disbelieved"
 					Head.dirty = true

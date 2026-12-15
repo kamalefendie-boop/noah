@@ -48,7 +48,7 @@ func test_walls_block() -> void:
 	var blocked: Vector2i = ArcData.blocked_cells()[0]
 	var from: Vector2i = blocked + Vector2i(-2, 0)
 	var to: Vector2i = blocked + Vector2i(2, 0)
-	if not World.is_walkable(from) or not World.is_walkable(to):
+	if not Grid.is_walkable(from) or not Grid.is_walkable(to):
 		pass_test("нет удобной стены")
 		return
 	assert_false(Perception.line_clear(from, to))

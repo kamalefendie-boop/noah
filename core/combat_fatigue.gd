@@ -94,7 +94,7 @@ static func _forget_quiet() -> void:
 ## снова, первыми ходят враги.
 static func _watch_quiet(_s: int) -> void:
 	var c: Dictionary = WorldState.quiet_combat
-	if c.is_empty() or LoopManager.has_pending_death():
+	if c.is_empty() or DeathMark.pending():
 		return
 	var codes: Array[String] = ArcData.npc_codes()
 	for uid: String in Combat._ids(c):
@@ -261,7 +261,7 @@ static func _tire(c: Dictionary) -> void:
 		c["noah_tired"] = int(c["noah_tired"]) + g
 		var after: int = _tier(c, Combat.NOAH)
 		if after > before and CombatMemory._records(c):
-			World.noah_thought.emit("combat_tired", tier_thought(after))
+			Head.noah_thought.emit("combat_tired", tier_thought(after))
 
 
 ## Мысль Ноя, когда он сам устал сильнее (#4): fatigue.json → noah_thoughts [свежий, запыхался,

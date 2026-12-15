@@ -20,9 +20,9 @@ func test_first_deed_of_each_kind_is_remembered_and_never_rolled_back() -> void:
 
 
 func test_passive_runs_do_not_record_deeds() -> void:
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Actions._finish("ring_alarm")
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_eq(Head.deeds, [] as Array[String])
 
 

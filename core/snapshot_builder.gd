@@ -9,8 +9,6 @@ extends RefCounted
 
 const NOTE: String = "Сгенерировано: godot_console --headless -s res://tools/rebuild_snapshots.gd — руками не править."
 
-## Идёт пассивный прогон: конец арки не пишет летопись и память дара, ничего не сохраняется.
-static var building: bool = false
 
 
 ## Мир в начале арки в формате WorldState.snapshot().
@@ -72,7 +70,7 @@ static func build_all(chosen: Dictionary = {}) -> Dictionary:
 	var snapshots: Dictionary = {}
 	if not errors.is_empty():
 		return {"snapshots": snapshots, "errors": errors}
-	building = true
+	RunState.building = true
 	begin_passive(chosen if not chosen.is_empty() else Variants.defaults())
 	var script: Dictionary = passive_by_step()
 	for p: Dictionary in ArcData.return_points():
@@ -95,7 +93,7 @@ static func build_all(chosen: Dictionary = {}) -> Dictionary:
 		snap["fingerprint"] = WorldState.fingerprint()
 		snap["_note"] = NOTE
 		snapshots[str(p["id"])] = snap
-	building = false
+	RunState.building = false
 	return {"snapshots": snapshots, "errors": errors}
 
 
@@ -107,7 +105,7 @@ static func build_preserving(chosen: Dictionary) -> Dictionary:
 	var queue: Array[String] = World.queue.duplicate()
 	var booted: bool = LoopManager.booted
 	var result: Dictionary = build_all(chosen)
-	building = false
+	RunState.building = false
 	Head.from_dict(head)
 	WorldState.restore(world)
 	Recorder.from_dict(record)

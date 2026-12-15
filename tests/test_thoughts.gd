@@ -83,9 +83,9 @@ func test_after_return_only_the_most_important_one() -> void:
 func test_debt_thought_goes_into_the_channel_with_its_kind() -> void:
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
-	World.noah_thought.emit("debt", "x")
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.connect(f)
+	Head.noah_thought.emit("debt", "x")
+	Head.noah_thought.disconnect(f)
 	assert_eq(got, [["debt", "x"]])
 
 

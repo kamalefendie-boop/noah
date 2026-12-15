@@ -12,7 +12,7 @@ func _stand_by_yon() -> void:
 	var yon: Vector2i = WorldState.person_cell("yon")
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
-	if not World.is_walkable(WorldState.noah_cell()):
+	if not Grid.is_walkable(WorldState.noah_cell()):
 		WorldState.noah_x = yon.x - 1
 	var no_entries: Array[Dictionary] = []
 	Schedules.entries["yon"] = no_entries
@@ -75,12 +75,12 @@ func test_impossible_knowledge_and_silence() -> void:
 	World.step()
 	assert_eq(WorldState.dialogue["node"], Dialogues.HOW, "«Откуда знаешь?»")
 	assert_false(_option("how.silent")["risky"])
-	watch_signals(World)
+	watch_signals(Head)
 	World.submit("say:how.silent")
 	World.step()
 	assert_eq(WorldState.witchcraft, 1, "промолчал — колдовство")
 	assert_false(Dialogues.is_open())
-	assert_signal_emitted_with_parameters(World, "noah_thought", ["disbelieved", "Не поверил. Запомнит."])
+	assert_signal_emitted_with_parameters(Head, "noah_thought", ["disbelieved", "Не поверил. Запомнит."])
 	assert_eq(Thoughts.rank_of("disbelieved"), Thoughts.rank_of("border"))
 
 
@@ -111,10 +111,10 @@ func test_lie_with_source_can_be_exposed() -> void:
 	assert_eq(WorldState.dialogue["node"], "dogs", "разговор пошёл дальше")
 	World.submit("say:yon_dogs_ok")
 	World.step()
-	watch_signals(World)
+	watch_signals(Head)
 	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 1)
 	assert_eq(WorldState.witchcraft, 1, "Йон поговорил со Щукой — ложь вскрылась")
-	assert_signal_emitted_with_parameters(World, "noah_thought", ["lie_exposed", "Они поговорили. Теперь он знает, что я соврал."])
+	assert_signal_emitted_with_parameters(Head, "noah_thought", ["lie_exposed", "Они поговорили. Теперь он знает, что я соврал."])
 	assert_eq(Thoughts.rank_of("lie_exposed"), Thoughts.rank_of("border"))
 
 

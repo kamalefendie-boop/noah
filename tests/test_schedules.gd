@@ -82,9 +82,9 @@ func test_people_walk_at_noah_speed() -> void:
 	if (npc["path"] as Array).is_empty():
 		pass_test("уже на месте")
 		return
-	assert_eq(int(npc["next_cell_step"]) - int(npc["move_started_step"]), int(World.STEPS_PER_CELL["walk"]))
+	assert_eq(int(npc["next_cell_step"]) - int(npc["move_started_step"]), int(Grid.STEPS_PER_CELL["walk"]))
 	var cell: Vector2i = WorldState.person_cell(code)
-	TestKit.steps(int(World.STEPS_PER_CELL["walk"]) - 1)
+	TestKit.steps(int(Grid.STEPS_PER_CELL["walk"]) - 1)
 	assert_eq(WorldState.person_cell(code), cell, "ещё в пути")
 	TestKit.steps(1)
 	assert_ne(WorldState.person_cell(code), cell, "через 4 шага — на следующей клетке")

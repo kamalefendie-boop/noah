@@ -84,13 +84,26 @@ static func wake(reason: String = "command") -> void:
 			WorldState.noah_wounds = 0
 			WorldState.noah_heals.clear()
 	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
-	if WorldState.step - WorldState.noah_sleep_from >= LoopManager.wake_sleep_steps():
-		LoopManager.note_wake()
+	if WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps():
+		note_wake()
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
-	if not SnapshotBuilder.building and not Development.simulating:
-		World.noah_woke.emit(mode, reason)
+	if not RunState.building and not RunState.simulating:
+		Head.noah_woke.emit(mode, reason)
+
+
+## Сколько часов сна — настоящее пробуждение (return_points.json → wake_sleep_hours, общее
+## значение — data/return_points.json; #117).
+static func wake_sleep_steps() -> int:
+	return ArcData.return_setting("wake_sleep_hours") * Clock.STEPS_PER_HOUR
+
+
+## Пробуждение: снимок мира и головы — в конце шага, если Ной в нём не умер (LoopManager.record_wake).
+static func note_wake() -> void:
+	if RunState.building or RunState.simulating or Head.current_point == "":
+		return
+	RunState.wake_pending = true
 
 
 ## Сколько полуран ещё не перевязано (для условия wounded и кнопок лечения).

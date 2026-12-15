@@ -148,6 +148,6 @@ static func _data_files(dir: String) -> Array[String]:
 static func free_run_right(length: int) -> Vector2i:
 	var start: Vector2i = WorldState.noah_cell()
 	for i: int in range(1, length + 1):
-		if not World.is_walkable(start + Vector2i(i, 0)):
+		if not Grid.is_walkable(start + Vector2i(i, 0)):
 			return Vector2i(-1, -1)
 	return start + Vector2i(length, 0)

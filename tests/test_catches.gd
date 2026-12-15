@@ -43,7 +43,7 @@ func _watcher(code: String) -> bool:
 	var at: Vector2i = WorldState.noah_cell()
 	for d: int in range(8):
 		var cell: Vector2i = at - WorldState.DIRS[d] * 2
-		if World.is_walkable(cell):
+		if Grid.is_walkable(cell):
 			_put(code, cell, d)
 			if Perception.can_see(code, "noah"):
 				return true
@@ -410,7 +410,7 @@ func _target_near(snitch: String, target: String) -> bool:
 	for dx: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
 		for dy: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
 			var cell: Vector2i = at + Vector2i(dx, dy)
-			if cell == at or cell == WorldState.noah_cell() or not World.is_walkable(cell):
+			if cell == at or cell == WorldState.noah_cell() or not Grid.is_walkable(cell):
 				continue
 			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
 			if not Perception.can_see(target, "noah"):
@@ -424,7 +424,7 @@ func _target_far(snitch: String, target: String) -> bool:
 	for r: int in range(Rules.NEAR_CELLS + 1, Rules.NEAR_CELLS + 10):
 		for d: Vector2i in WorldState.DIRS:
 			var cell: Vector2i = at + d * r
-			if not World.is_walkable(cell) or Rules.dist(cell, WorldState.noah_cell()) <= Rules.NEAR_CELLS:
+			if not Grid.is_walkable(cell) or Rules.dist(cell, WorldState.noah_cell()) <= Rules.NEAR_CELLS:
 				continue
 			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
 			if not Perception.can_see(target, "noah"):
