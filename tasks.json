@@ -564,7 +564,7 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/head.gd",
@@ -597,9 +597,10 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-15T22:57:03+00:00",
-      "slot": true
+      "note": "Шаг 1 PR 160, GUT 972/972, CI зелёный",
+      "updated": "2026-12-15T23:01:51+00:00",
+      "slot": true,
+      "pr": 160
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
