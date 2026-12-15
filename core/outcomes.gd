@@ -106,25 +106,7 @@ func compose(outcome: String) -> Dictionary:
 
 ## Запись летописи после JSON: типы по схеме.
 func normalize_record(e: Variant) -> Dictionary:
-	var src: Dictionary = e
-	var lines: Array = []
-	for l: Variant in src.get("epilogue", []):
-		lines.append(str(l))
-	var legacy: Array = []
-	for l: Variant in src.get("legacy", []):
-		legacy.append(str(l))
-	return {
-		"arc": str(src.get("arc", "")),
-		"outcome": str(src.get("outcome", "")),
-		"title": str(src.get("title", "")),
-		"text": str(src.get("text", "")),
-		"epilogue": lines,
-		"legacy": legacy,
-		"lives": int(src.get("lives", 0)),
-		"deaths": int(src.get("deaths", 0)),
-		"stage": str(src.get("stage", "")),
-		"cracked": bool(src.get("cracked", false)),
-	}
+	return StateSchema.chronicle_record(e)
 
 
 ## Исходы текущей арки для экрана итога: [{id, title, found, current}], скрытые ненайденные не попадают.

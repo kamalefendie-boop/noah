@@ -29,6 +29,35 @@ var skipping: bool = false
 
 
 ## Сейчас шаги не показываются: «Подождать» или перемотка повтора к бою.
+## Ход времени по кадрам (перенесён из Clock: часы — нижний слой и мир не зовут).
+func _process(delta: float) -> void:
+	if not Clock.running or Clock.paused:
+		return
+	Clock.fraction += delta * Clock.STEPS_PER_SECOND * float(Clock.speed)
+	var n: int = floori(Clock.fraction)
+	if n <= 0:
+		return
+	Clock.fraction -= float(n)
+	if n > Clock.MAX_STEPS_PER_FRAME:
+		n = Clock.MAX_STEPS_PER_FRAME
+		Clock.fraction = 0.0
+	advance(n)
+
+
+## Сделать до n шагов мира. После смерти в этом кадре шагов больше нет.
+## Возвращает число сделанных шагов.
+func advance(n: int) -> int:
+	var done: int = 0
+	var life_before: int = Head.life
+	while done < n and WorldState.arc_outcome == "":
+		step()
+		done += 1
+		if Head.life != life_before:
+			Clock.fraction = 0.0
+			break
+	return done
+
+
 func silent() -> bool:
 	return skipping or Replay.rewinding()
 

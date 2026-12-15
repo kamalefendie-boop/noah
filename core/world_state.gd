@@ -309,8 +309,8 @@ func restore(s: Dictionary) -> void:
 	noah_heals = []
 	for h: Variant in s.get("noah_heals", []):
 		noah_heals.append([int((h as Array)[0]), int((h as Array)[1])])
-	combat = Combat.normalize(s.get("combat", {}))
-	quiet_combat = Combat.normalize(s.get("quiet_combat", {}))
+	combat = CombatSchema.combat(s.get("combat", {}))
+	quiet_combat = CombatSchema.combat(s.get("quiet_combat", {}))
 	catch_offer = {}
 	var src_offer: Dictionary = s.get("catch_offer", {})
 	if src_offer.has("by"):
@@ -334,7 +334,7 @@ func restore(s: Dictionary) -> void:
 	changes.clear()
 	if s.get("changes") is Array:
 		for entry: Variant in s.changes:
-			if entry is Dictionary and entry.get("type") in Responses.TYPES and entry.get("participants") is Dictionary:
+			if entry is Dictionary and entry.get("type") in StateSchema.CHANGE_TYPES and entry.get("participants") is Dictionary:
 				changes.append({"step": int(entry.get("step", 0)), "type": entry.type,
 						"participants": entry.participants.duplicate(true), "response": str(entry.get("response", "")),
 						"speaker": str(entry.get("speaker", ""))})
@@ -389,11 +389,11 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 	for c: Variant in src.get("path", []):
 		var p: Array = c
 		path_out.append([int(p[0]), int(p[1])])
-	var states: Dictionary = Rules.default_states()
+	var states: Dictionary = StateSchema.default_states()
 	var src_states: Dictionary = src.get("states", start.get("states", {}))
-	for key: String in Rules.STATES:
+	for key: String in StateSchema.NPC_STATES:
 		if src_states.has(key):
-			var schema: Dictionary = Rules.STATES[key]
+			var schema: Dictionary = StateSchema.NPC_STATES[key]
 			states[key] = str(src_states[key]) if schema.has("values") else int(src_states[key])
 	var goto: Array = []
 	for v: Variant in src.get("goto", []):
@@ -560,20 +560,6 @@ func take_item(id: String) -> void:
 		items["hands"] = ""
 		return
 	(items["pockets"] as Array).erase(id)
-
-
-## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): нож Щука уносит
-## к себе в палатку — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
-func confiscate(id: String, zone: String) -> void:
-	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
-	if (slot == "knives" and int(items["knives"]) <= 0) or (slot != "knives" and not has_item(id)):
-		return
-	if slot == "knives" and int(items["knives"]) <= 1 and Catches.hides_last_knife():
-		return  # «Ловкость рук» 3: последний нож спрятан при обыске
-	take_item(id)
-	var spots: Array = Schedules.spots.get(zone, [])
-	var cell: Vector2i = spots[0] if not spots.is_empty() else noah_cell()
-	ground.append([cell.x, cell.y, id])
 
 
 func fingerprint() -> String:

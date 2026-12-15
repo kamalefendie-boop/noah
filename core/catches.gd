@@ -329,7 +329,7 @@ static func search(code: String) -> String:
 			hid_one = true
 			continue
 		if zone != "":
-			WorldState.confiscate(it, zone)
+			confiscate(it, zone)
 		else:
 			WorldState.take_item(it)
 			var at: Vector2i = WorldState.person_cell(code)
@@ -445,3 +445,17 @@ static func _any_wine() -> String:
 		if WorldState.has_item(it):
 			return it
 	return ""
+
+
+## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): нож Щука уносит
+## к себе в палатку — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
+static func confiscate(id: String, zone: String) -> void:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if (slot == "knives" and int(WorldState.items["knives"]) <= 0) or (slot != "knives" and not WorldState.has_item(id)):
+		return
+	if slot == "knives" and int(WorldState.items["knives"]) <= 1 and hides_last_knife():
+		return  # «Ловкость рук» 3: последний нож спрятан при обыске
+	WorldState.take_item(id)
+	var spots: Array = Schedules.spots.get(zone, [])
+	var cell: Vector2i = spots[0] if not spots.is_empty() else WorldState.noah_cell()
+	WorldState.ground.append([cell.x, cell.y, id])

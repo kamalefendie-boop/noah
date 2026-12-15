@@ -50,7 +50,7 @@ var _pending_by: String = ""
 var _death_step: int = 0
 var _death_from: Vector2i = NO_CELL
 ## Исполнитель смерти, которого Ной не видел (каркас, раздел 2).
-const UNKNOWN: String = "unknown"
+const UNKNOWN: String = StateSchema.UNKNOWN_EXECUTOR
 
 
 func reset(test_save_path: String) -> void:
@@ -61,6 +61,7 @@ func reset(test_save_path: String) -> void:
 	strip_miss = ""
 	present_deaths = false
 	_pending_death = ""
+	Head.death_marked = false
 	_pending_by = ""
 	_pending_wake = false
 	_death_step = 0
@@ -99,6 +100,7 @@ func new_game(head_seed: int) -> void:
 	World.clear_queue()
 	Knowledge.update_leads()
 	_pending_death = ""
+	Head.death_marked = false
 	save()
 	world_restored.emit({"reason": "new_game", "point": point})
 
@@ -122,6 +124,7 @@ func die(cause: String, hit_from: Vector2i = NO_CELL, by: String = "") -> void:
 	if not ArcData.has_death_cause(cause):
 		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
 	_pending_death = cause
+	Head.death_marked = true
 	_pending_by = by if by != "" else ArcData.death_killer(cause)
 	if _pending_by == "":
 		_pending_by = UNKNOWN
@@ -139,6 +142,7 @@ func resolve_death() -> void:
 	var by: String = _pending_by
 	var way: String = ArcData.death_way(cause)
 	_pending_death = ""
+	Head.death_marked = false
 	_pending_by = ""
 	Replay.stop("diverged")  # в той жизни Ной дожил до последнего решения — значит, мир пошёл иначе
 	# Жизнь началась с точки, с которой её пишет Recorder: точка могла уйти вперёд при пробуждении.
@@ -194,7 +198,7 @@ func resolve_death() -> void:
 		"rec": rec_index,
 	})
 	if rec_index >= 0:
-		(Head.deaths.back() as Dictionary)["rec"] = Head.prune_recordings(from_point)
+		(Head.deaths.back() as Dictionary)["rec"] = Replay.prune(from_point)
 	Head.current_point = to_point
 	Head.facts_at_life_start = Head.facts.size()
 	Head.news_at_life_start = Head.news
@@ -347,6 +351,7 @@ func next_arc() -> bool:
 	World.clear_queue()
 	Knowledge.update_leads()
 	_pending_death = ""
+	Head.death_marked = false
 	save()
 	world_restored.emit({"reason": "next_arc", "point": first, "arc": next})
 	return true
@@ -507,6 +512,7 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	Recorder.from_dict(data["life_record"])
 	World.clear_queue()
 	_pending_death = ""
+	Head.death_marked = false
 	strip_miss = ""
 	_reset_saves()
 	_keep_backup = from_backup

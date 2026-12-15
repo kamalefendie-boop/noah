@@ -73,15 +73,6 @@ func from_dict(d: Dictionary) -> void:
 	point = str(d.get("point", Head.current_point))
 
 
-## Привести запись из JSON к нужным типам.
+## Привести запись из JSON к нужным типам (форма — StateSchema.life_record).
 func normalize(d: Variant) -> Dictionary:
-	var src: Dictionary = d if d is Dictionary else {}
-	var cmds: Array = []
-	for c: Variant in src.get("commands", []):
-		var entry: Array = c
-		cmds.append([int(entry[0]), int(entry[1]), str(entry[2])])
-	var fps: Array = []
-	for f: Variant in src.get("fingerprints", []):
-		var entry: Array = f
-		fps.append([int(entry[0]), str(entry[1])])
-	return {"commands": cmds, "fingerprints": fps, "frozen_until": int(src.get("frozen_until", 0))}
+	return StateSchema.life_record(d)

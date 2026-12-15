@@ -116,7 +116,7 @@ func _diff_keys(a: Dictionary, b: Dictionary) -> Array[String]:
 
 func test_no_more_steps_after_death_in_same_frame() -> void:
 	World.submit("debug_die:debug")
-	var done: int = Clock.advance(50)
+	var done: int = World.advance(50)
 	assert_eq(done, 1)
 	assert_eq(WorldState.step, int(ArcData.point(Head.current_point)["step"]))
 

@@ -27,7 +27,7 @@ func test_time_to_step_and_back() -> void:
 
 func test_advance_does_exactly_n_steps() -> void:
 	var start: int = WorldState.step
-	assert_eq(Clock.advance(100), 100)
+	assert_eq(World.advance(100), 100)
 	assert_eq(WorldState.step, start + 100)
 
 

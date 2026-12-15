@@ -1,7 +1,7 @@
 extends GutTest
 ## Дымовой тест серого лагеря: сцена грузится, время идёт, клик ведёт Ноя,
 ## F9 откатывает мир и пересобирает вид. Пишет только в тестовое сохранение.
-## Реальное время не ждём (аудит 11.12, Т4): шаги мира — Clock.advance или Clock._process с заданной
+## Реальное время не ждём (аудит 11.12, Т4): шаги мира — World.advance или World._process с заданной
 ## долей секунды; между ними нет кадров, так что сам движок ничего не досчитывает.
 
 const SETTINGS_PATH: String = "user://test_scene_settings.json"
@@ -149,10 +149,10 @@ func test_scene_boots_and_time_runs() -> void:
 	assert_eq(LoopManager.save_path, TestKit.SAVE_PATH)
 	var start: int = WorldState.step
 	Clock.fraction = 0.0  # доля шага, набежавшая за кадры до теста
-	Clock._process(0.5)  # полсекунды реального времени
+	World._process(0.5)  # полсекунды реального времени
 	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "время идёт само")
 	Clock.paused = true
-	Clock._process(0.5)
+	World._process(0.5)
 	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "на паузе стоит")
 	Clock.paused = false
 
@@ -161,9 +161,9 @@ func test_f9_rolls_world_back_and_rebuilds_view() -> void:
 	var view_before: Node = _scene.get("_view")
 	Hud.debug = true  # отладочные клавиши — только в режиме отладки (аудит, К21)
 	World.submit("move:30,30,run")
-	Clock.advance(4)
+	World.advance(4)
 	_key(KEY_F9)
-	Clock.advance(1)  # команда применяется в следующем шаге мира
+	World.advance(1)  # команда применяется в следующем шаге мира
 	assert_eq(Head.life, 2)
 	assert_eq(Head.deaths.size(), 1)
 	assert_ne(_scene.get("_view"), view_before, "вид мира пересоздан")
@@ -179,10 +179,10 @@ func test_f11_skips_an_hour() -> void:
 
 func test_ctrl_toggles_sneak() -> void:
 	_key(KEY_CTRL)
-	Clock.advance(1)
+	World.advance(1)
 	assert_true(WorldState.sneak)
 	_key(KEY_CTRL)
-	Clock.advance(1)
+	World.advance(1)
 	assert_false(WorldState.sneak)
 
 
@@ -398,7 +398,7 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	_key(KEY_Z)
 	_key(KEY_1)
 	_scene._process(0.5)
-	Clock._process(0.5)
+	World._process(0.5)
 	assert_eq(WorldState.step, start)
 	assert_true(World.queue.is_empty())
 	_key(KEY_ESCAPE)
@@ -427,7 +427,7 @@ func test_journal_pauses_wait_before_and_during_skip() -> void:
 		for page: String in ["Память", "Ной"]:
 			_hud.show_journal_page(page)
 			_scene._process(0.016)
-			Clock._process(0.5)
+			World._process(0.5)
 			assert_true(Clock.paused)
 			assert_eq(WorldState.step, start)
 			assert_eq(WorldState.wait_until, finish)
@@ -511,7 +511,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 func test_hint_counters_are_independent_and_survive_reload() -> void:
 	for i: int in range(3):
 		_key(KEY_CTRL)
-		Clock.advance(1)
+		World.advance(1)
 		_scene._update_player_view()
 		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
 		assert_eq(_scene.bar._mode.text.contains("Ctrl"), i < 2)
@@ -558,7 +558,7 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	for i: int in range(3):
 		_click(target, true)
 	assert_false(Settings.needs_hint("Shift"))
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(WorldState.gait, "walk")
 	assert_false(WorldState.path.is_empty())
 	_scene._update_thoughts(0.0)
@@ -670,7 +670,7 @@ func test_talk_is_in_the_person_menu_not_in_the_row() -> void:
 	for b: Node in _hud.buttons_box.get_children():
 		assert_false((b as Button).text.contains("Йон"), "кнопки разговора в ряду нет")
 	_choose_talk(WorldState.person_cell("yon"))
-	Clock.advance(1)
+	World.advance(1)
 	assert_true(Dialogues.is_open(), "выбор разговора рядом сразу начинает диалог")
 
 
@@ -695,11 +695,11 @@ func test_click_on_far_person_walks_up_and_talks() -> void:
 	assert_eq(str(_scene.get("_talk_to")), "yon")
 	for i: int in range(80):
 		WorldState.npcs["yon"]["path"] = []  # Йон стоит
-		Clock.advance(1)
+		World.advance(1)
 		_scene._update_talk_to()
 		if Dialogues.is_open():
 			break
-		Clock.advance(1)
+		World.advance(1)
 	assert_true(Dialogues.is_open(), "подошёл — заговорил")
 
 

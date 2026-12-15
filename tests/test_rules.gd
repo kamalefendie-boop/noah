@@ -134,6 +134,6 @@ func test_arc_end_stops_the_world() -> void:
 	World.apply(_eff(["arc_end:averted"]))
 	assert_eq(WorldState.arc_outcome, "averted")
 	var s: int = WorldState.step
-	assert_eq(Clock.advance(10), 0)
+	assert_eq(World.advance(10), 0)
 	World.step()
 	assert_eq(WorldState.step, s)
