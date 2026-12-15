@@ -65,7 +65,7 @@
 | [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | Готово | — | [PR #142](https://github.com/kamalefendie-boop/noah/pull/142) · PR 142 слит, CI зелёный |
 | [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Готово | — | [PR #115](https://github.com/kamalefendie-boop/noah/pull/115) · PR #115 слит в 4041c18. Полный GUT 912/912, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
-| [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Свободно | — |  |
+| [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | В работе | agent-864c8a764cfd3b92 | core/loop_manager.gd, core/head.gd, core/arc_data.gd, core/rules.gd, core/development.gd, core/world_state.gd, core/world.gd, core/actions.gd, core/combat.gd, core/combat_strikes.gd, data/arc1/deaths.json, docs/world-system.md, tests/test_death_pair.gd |
 | [NO-117](https://github.com/kamalefendie-boop/noah/issues/117) | Петля: возврат в снимок этой жизни, предпоследнее пробуждение | Свободно · ждёт NO-116 | — |  |
 | [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Свободно · ждёт NO-117 | — |  |
 | [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | Свободно · ждёт NO-117 | — |  |

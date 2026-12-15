@@ -516,7 +516,25 @@
       "issue": 116,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "core/arc_data.gd",
+        "core/rules.gd",
+        "core/development.gd",
+        "core/world_state.gd",
+        "core/world.gd",
+        "core/actions.gd",
+        "core/combat.gd",
+        "core/combat_strikes.gd",
+        "data/arc1/deaths.json",
+        "docs/world-system.md",
+        "tests/test_death_pair.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-15T13:05:28+00:00"
     },
     "NO-117": {
       "title": "Петля: возврат в снимок этой жизни, предпоследнее пробуждение",
