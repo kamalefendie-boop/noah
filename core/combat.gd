@@ -302,6 +302,7 @@ func normalize(c: Variant) -> Dictionary:
 	var src_units: Dictionary = src.get("units", {})
 	for uid: Variant in src_units:
 		units[str(uid)] = _normalize_unit(src_units[uid])
+	_fill_order(units)
 	var knives: Array = []
 	for k: Variant in src.get("knives", []):
 		knives.append([int((k as Array)[0]), int((k as Array)[1])])
@@ -386,8 +387,29 @@ func _normalize_unit(v: Variant) -> Dictionary:
 		"loot": int(u.get("loot", 0)), "grudge": str(u.get("grudge", "")), "hurt_by": str(u.get("hurt_by", "")),
 		"seen": seen, "plan": plan, "gear": str(u.get("gear", "")), "broken": bool(u.get("broken", false)),
 		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
-		"worked": bool(u.get("worked", false)),
+		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
 	}
+
+
+## Порядок вступления в бой (аудит К1, #111): равные по дистанции ходят в этом порядке, а не в порядке
+## ключей словаря — после загрузки ключи идут по алфавиту. Бойцу без номера (старое сохранение)
+## номер дают по порядку словаря, после уже выданных.
+static func _fill_order(units: Dictionary) -> void:
+	var next: int = 0
+	for uid: Variant in units:
+		next = maxi(next, int((units[uid] as Dictionary)["order"]) + 1)
+	for uid: Variant in units:
+		var u: Dictionary = units[uid]
+		if int(u["order"]) < 0:
+			u["order"] = next
+			next += 1
+
+
+static func _next_order(c: Dictionary) -> int:
+	var next: int = 0
+	for uid: Variant in c["units"]:
+		next = maxi(next, int((c["units"][uid] as Dictionary)["order"]) + 1)
+	return next
 
 
 ## Память боя (раздел 15, «Память боя — по бойцам»): бой -> боец -> план -> сколько раз Ной видел,
@@ -490,6 +512,7 @@ func start(id: String) -> void:
 			if not traits.has("meat_shield"):
 				traits.append("meat_shield")
 			unit["traits"] = traits
+		unit["order"] = units.size()
 		units[str(ud["id"])] = _normalize_unit(unit)
 	var goals: Dictionary = {}
 	for g: Dictionary in cd.get("goals", []):
@@ -555,7 +578,7 @@ func _join(c: Dictionary, code: String) -> void:
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
 		"power": int(nd.get("power", 1)) if fighter else 0, "traits": nd.get("traits", []),
 		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
-		"stamina": str(nd.get("stamina", "normal")),
+		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c),
 	})
 	_prepared(c, code)
 	tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
@@ -761,6 +784,7 @@ func _fp(c: Dictionary) -> String:
 		u.erase("plan")
 		u.erase("hurt_by")
 		u.erase("worked")  # отметка хода — только для усталости в конце раунда
+		u.erase("order")  # порядок вступления (#111): отпечатки и память боя прежние
 		u.erase("stamina")  # выносливость не меняется; в положении — сама усталость
 		if int(u["tired"]) == 0:
 			u.erase("tired")  # свежий: отпечатки прежних боёв не меняются
@@ -1206,10 +1230,8 @@ func _turn_order(c: Dictionary) -> Array[String]:
 	var by_side: Dictionary = {}
 	var tail: Array[String] = []
 	var data_idx: Dictionary = {}
-	var i: int = 0
 	for uid: Variant in c["units"]:
-		data_idx[str(uid)] = i
-		i += 1
+		data_idx[str(uid)] = int((c["units"][uid] as Dictionary)["order"])
 	var ids: Array[String] = _ids(c)
 	if bool(c["noah"]):
 		ids.append(NOAH)
