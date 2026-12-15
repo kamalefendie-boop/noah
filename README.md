@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-119 · Слияние и проверка main — NO-119
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -68,7 +68,7 @@
 | [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Готово | — | [PR #145](https://github.com/kamalefendie-boop/noah/pull/145) · PR 145 слит, CI зелёный |
 | [NO-117](https://github.com/kamalefendie-boop/noah/issues/117) | Петля: возврат в снимок этой жизни, предпоследнее пробуждение | Готово | — | [PR #146](https://github.com/kamalefendie-boop/noah/pull/146) · PR 146 слит, CI зелёный; main впереди только на документ аудита |
 | [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Готово | — | [PR #155](https://github.com/kamalefendie-boop/noah/pull/155) · PR 155 слит: gut-1, gut-2, project зелёные; сводная job не стартовала — лимит Actions |
-| [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | На ревью | agent-864c8a764cfd3b92 | [PR #156](https://github.com/kamalefendie-boop/noah/pull/156) · PR 156, GUT 952/952, CI зелёный · core/loop_manager.gd, core/development.gd, core/outcomes.gd, core/state_schema.gd, core/head.gd, core/settings.gd, scenes/hud.gd, scenes/camp.gd, scenes/pause_page.gd, scenes/exploration/exploration.gd, data/arc1/outcomes.json, tests/test_second_limit.gd, tests/test_development.gd, tests/test_audit_fixes.gd, tests/test_bot_server.gd, tests/test_arc_restart.gd, tools/bot_server_body.gd, tools/bot/noah_bot.py, docs/world-system.md, docs/plan.md, docs/code-notes.md |
+| [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | Готово | — | [PR #156](https://github.com/kamalefendie-boop/noah/pull/156) · PR 156, 5a3bc587, GUT 952/952, main зелёный |
 | [NO-120](https://github.com/kamalefendie-boop/noah/issues/120) | Петля: копилка роста и карты по способу смерти | Свободно | — |  |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | Готово | — | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта. |
@@ -82,7 +82,7 @@
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | По согласованию | — |  |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
-| [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно · ждёт NO-119, NO-135 | — |  |
+| [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно · ждёт NO-135 | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Свободно | — |  |
 | [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-135, NO-136, NO-137 | — |  |
