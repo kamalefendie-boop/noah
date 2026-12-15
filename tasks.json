@@ -552,7 +552,7 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -577,9 +577,10 @@
         "docs/plan.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-15T19:30:08+00:00",
-      "slot": true
+      "note": "PR 156, GUT 952/952, CI зелёный",
+      "updated": "2026-12-15T19:30:15+00:00",
+      "slot": true,
+      "pr": 156
     },
     "NO-120": {
       "title": "Петля: копилка роста и карты по способу смерти",
