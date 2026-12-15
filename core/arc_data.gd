@@ -498,9 +498,9 @@ static func combats() -> Dictionary:
 	if _cache.has("__combats"):
 		return (_cache["__combats"] as Dictionary).duplicate(true)
 	var out: Dictionary = {}
-	var dir: DirAccess = DirAccess.open(dir() + "combats")
-	if dir != null:
-		for f: String in dir.get_files():
+	var folder: DirAccess = DirAccess.open(dir() + "combats")
+	if folder != null:
+		for f: String in folder.get_files():
 			if f.ends_with(".json"):
 				var d: Variant = load_json("combats/" + f)
 				if d is Dictionary:

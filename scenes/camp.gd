@@ -538,9 +538,9 @@ func _update_wasd() -> void:
 
 ## Направление WASD в клетку: вперёд — от камеры по земле, вправо — вправо по экрану; угол
 ## округляется до одного из 8 направлений сетки.
-static func wasd_step(basis: Basis, fw: float, rt: float) -> Vector2i:
-	var forward: Vector3 = Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
-	var right: Vector3 = Vector3(basis.x.x, 0.0, basis.x.z).normalized()
+static func wasd_step(cam_basis: Basis, fw: float, rt: float) -> Vector2i:
+	var forward: Vector3 = Vector3(-cam_basis.z.x, 0.0, -cam_basis.z.z).normalized()
+	var right: Vector3 = Vector3(cam_basis.x.x, 0.0, cam_basis.x.z).normalized()
 	var v: Vector3 = forward * fw + right * rt
 	var a: float = snappedf(atan2(v.z, v.x), PI / 4.0)
 	return Vector2i(roundi(cos(a)), roundi(sin(a)))

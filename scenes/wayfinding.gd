@@ -196,11 +196,11 @@ static func button_target(id: String, actions: Dictionary) -> String:
 
 ## Опорная точка — над видимым говорящим или у волны звука, если его не видно.
 ## После переноса длинной строки используем фактический размер блока текста.
-static func speech_position(anchor: Vector2, size: Vector2, frame: Rect2) -> Vector2:
-	var p: Vector2 = anchor - Vector2(size.x * 0.5, size.y)
+static func speech_position(anchor: Vector2, box: Vector2, frame: Rect2) -> Vector2:
+	var p: Vector2 = anchor - Vector2(box.x * 0.5, box.y)
 	if p.y < frame.position.y:
 		p.y = anchor.y
-	return p.clamp(frame.position, (frame.end - size).max(frame.position))
+	return p.clamp(frame.position, (frame.end - box).max(frame.position))
 
 
 ## Метка и линия на земле используют одну и ту же цель и текущую камеру.

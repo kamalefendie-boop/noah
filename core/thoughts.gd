@@ -120,14 +120,14 @@ static func border_text(access: String, zone_thought: String = "") -> String:
 
 ## Положить мысль. Тот же вид в очереди заменяется новой строкой. Важнее той, что на экране, —
 ## встаёт на экран сразу, а та возвращается в очередь.
-static func push(kind: String, text: String) -> void:
-	if text == "" or str(current.get("text", "")) == text:
+static func push(kind: String, line: String) -> void:
+	if line == "" or str(current.get("text", "")) == line:
 		return
 	for i: int in range(_queue.size() - 1, -1, -1):
 		if str(_queue[i]["kind"]) == kind:
 			_queue.remove_at(i)
 	_seq += 1
-	var e: Dictionary = {"kind": kind, "text": text, "rank": rank_of(kind), "seq": _seq}
+	var e: Dictionary = {"kind": kind, "text": line, "rank": rank_of(kind), "seq": _seq}
 	if not current.is_empty() and int(e["rank"]) < int(current["rank"]):
 		_queue.append(current)
 		_show(e)

@@ -55,12 +55,12 @@ func test_low_layer_does_not_call_upwards() -> void:
 	var found: Array[String] = []
 	for low: String in LOW + SIDE:
 		var code: String = _code(low)
-		for name: Variant in names:
-			var target: String = names[name]
+		for code_name: Variant in names:
+			var target: String = names[code_name]
 			if LOW.has(target):
 				continue
-			if RegEx.create_from_string("(?<![\\w.])%s\\." % name).search(code) != null:
-				found.append("%s → %s" % [low, name])
+			if RegEx.create_from_string("(?<![\\w.])%s\\." % code_name).search(code) != null:
+				found.append("%s → %s" % [low, code_name])
 	assert_eq(found, [] as Array[String], "нижний слой зовёт верхний")
 
 
@@ -72,10 +72,10 @@ func test_systems_do_not_call_the_loop_layer() -> void:
 		if not f.ends_with(".gd") or LOW.has(file) or TOP.has(file) or SIDE.has(file):
 			continue
 		var code: String = _code(file)
-		for name: Variant in names:
-			if not TOP.has(str(names[name])):
+		for code_name: Variant in names:
+			if not TOP.has(str(names[code_name])):
 				continue
-			var n: int = RegEx.create_from_string("(?<![\\w.])%s\\." % name).search_all(code).size()
+			var n: int = RegEx.create_from_string("(?<![\\w.])%s\\." % code_name).search_all(code).size()
 			if n > 0:
-				counts[name] = int(counts.get(name, 0)) + n
+				counts[code_name] = int(counts.get(code_name, 0)) + n
 	assert_eq(counts, SYSTEMS_UP_LEFT, "системы мира зовут петлю и обвязку (см. SYSTEMS_UP_LEFT)")

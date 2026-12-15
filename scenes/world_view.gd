@@ -1456,14 +1456,14 @@ static func bone_pose_at(anim: Animation, sk: Skeleton3D, bone: int, t: float) -
 		var rest: Transform3D = sk.get_bone_rest(c)
 		var path: NodePath = NodePath("%%%s:%s" % [sk.name, sk.get_bone_name(c)])
 		var origin: Vector3 = rest.origin
-		var basis: Basis = rest.basis
+		var bone_basis: Basis = rest.basis
 		var pt: int = anim.find_track(path, Animation.TYPE_POSITION_3D)
 		if pt >= 0:
 			origin = anim.position_track_interpolate(pt, t) * sk.motion_scale
 		var rt: int = anim.find_track(path, Animation.TYPE_ROTATION_3D)
 		if rt >= 0:
-			basis = Basis(anim.rotation_track_interpolate(rt, t))
-		g = g * Transform3D(basis, origin)
+			bone_basis = Basis(anim.rotation_track_interpolate(rt, t))
+		g = g * Transform3D(bone_basis, origin)
 	return g
 
 

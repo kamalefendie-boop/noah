@@ -77,7 +77,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			raw_options = [{"id": "%s.%s.next" % [did, nid], "text": "…", "type": "", "if": [], "do": [],
 					"next": nd.get("next", "end") if str(nd.get("next", "")) != "" else "end",
 					"uses": "", "lie_sources": [], "risky": false}]
-		var options: Array = []
+		var found: Array = []
 		for o: Variant in raw_options:
 			var od: Dictionary = o
 			var oid: String = str(od.get("id", ""))
@@ -100,7 +100,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 				if not ArcData.npcs().has(str(ls)):
 					errors.append("%s — #lie: нет человека «%s»" % [at, ls])
 				lie_sources.append(str(ls))
-			option_index[oid] = [did, str(nid), options.size()]
+			option_index[oid] = [did, str(nid), found.size()]
 			var cond: Array[Dictionary] = Rules.compile_conditions(od.get("if", []), "%s [%s]" % [at, oid], errors)
 			# Ответ на факте (#uses=) виден только тому, кто факт знает: без условия fact: он висел бы и у
 			# того, кто ничего не знает (аудит 11.12, О3).
@@ -112,7 +112,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			var cruel_of: String = str(od.get("cruel_of", ""))
 			if (cruel_tag or cruel_of != "") and str(od.get("type", "")) == "fear":
 				errors.append("%s [%s] — #cruel и #fear в одном ответе нельзя: жестокость — не страх" % [at, oid])
-			options.append({
+			found.append({
 				"id": oid, "text": str(od.get("text", "")), "type": str(od.get("type", "")),
 				"if": cond,
 				"do": Rules.compile_effects(od.get("do", []), "%s [%s]" % [at, oid], errors),
@@ -122,10 +122,10 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			})
 		# #cruel_of — только на ответ того же узла, не на себя и не на жестокий; на один ответ — одна подмена.
 		var ids: Dictionary = {}
-		for o: Dictionary in options:
+		for o: Dictionary in found:
 			ids[str(o["id"])] = o
 		var taken: Dictionary = {}
-		for o: Dictionary in options:
+		for o: Dictionary in found:
 			var of: String = str(o["cruel_of"])
 			if of == "":
 				continue
@@ -140,8 +140,8 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 		# Окно без выхода (аудит 11.12, О3): если условие есть у всех ответов узла, может не остаться ни
 		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (страх #fear и жестокий
 		# ответ видны только с поздних стадий — тоже условие).
-		var all_conditional: bool = not options.is_empty()
-		for o: Dictionary in options:
+		var all_conditional: bool = not found.is_empty()
+		for o: Dictionary in found:
 			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "fear"
 					or bool(o["cruel"]))
 		if all_conditional:
@@ -151,7 +151,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			var ld: Dictionary = l
 			lines.append({"who": str(ld.get("who", who)), "text": str(ld.get("text", "")), "mood": str(ld.get("mood", "")),
 					"if": Rules.compile_conditions(ld.get("if", []), at, errors)})
-		nodes[str(nid)] = {"lines": lines, "options": options,
+		nodes[str(nid)] = {"lines": lines, "options": found,
 				"effects": Rules.compile_effects(nd.get("effects", []), at, errors)}
 	var start: String = str(dd.get("start", ""))
 	if not nodes.has(start):

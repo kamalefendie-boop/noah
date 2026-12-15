@@ -68,8 +68,8 @@ func _init() -> void:
 	Trace.sink = _on_trace
 
 
-func _on_trace(event: String, args: Array) -> void:
-	callv(event, args)
+func _on_trace(what: String, args: Array) -> void:
+	callv(what, args)
 
 
 func build_version() -> String:
@@ -449,7 +449,7 @@ func card_taken(skill: String, blind: bool) -> void:
 	event("card_taken", {"skill": skill, "blind": blind})
 
 
-func combat_new(plan: String) -> void:
+func combat_new(_plan: String) -> void:
 	if _quiet():
 		return
 	reward("combat")
@@ -534,9 +534,11 @@ func sleep_ended(reason: String) -> void:
 	if _quiet():
 		return
 	var mode: String = WorldState.noah_sleep
-	var start: int = WorldState.noah_sleep_from if mode == "bed" else _collapse_at
+	var slept_from: int = WorldState.noah_sleep_from if mode == "bed" else _collapse_at
 	# При загрузке посреди сна на земле полная длительность неизвестна.
-	var hours: Variant = float(WorldState.step - start) / Clock.STEPS_PER_HOUR if start >= 0 else null
+	var hours: Variant = null
+	if slept_from >= 0:
+		hours = float(WorldState.step - slept_from) / Clock.STEPS_PER_HOUR
 	event("sleep", {"mode": mode, "hours": hours, "reason": reason})
 	_collapse_at = -1
 

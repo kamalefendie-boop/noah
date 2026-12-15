@@ -93,19 +93,19 @@ func test_open_and_return_preserve_pending_commands() -> void:
 	esc.pressed = true
 	World.submit("move:1,2")
 	World.submit("move:2,3")
-	var pending: Array[String] = World.queue.duplicate()
+	var queued: Array[String] = World.queue.duplicate()
 	var step: int = WorldState.step
 	camp._unhandled_input(esc)
 	assert_true(page.is_visible_in_tree())
 	assert_true(Clock.paused)
 	page.logs.pressed.emit()
 	assert_eq(_opened, [ProjectSettings.globalize_path(SessionLog.DIR)])
-	assert_eq(World.queue, pending)
+	assert_eq(World.queue, queued)
 	assert_true(Clock.paused)
 	camp._unhandled_input(esc)
 	assert_false(Clock.paused)
 	assert_false(hud.is_modal())
-	assert_eq(World.queue, pending)
+	assert_eq(World.queue, queued)
 	assert_eq(WorldState.step, step)
 	World.clear_queue()
 	Clock.running = false
