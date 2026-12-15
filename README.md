@@ -73,7 +73,7 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | Готово | — | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-123](https://github.com/kamalefendie-boop/noah/issues/123) | Отклик: следы, отложенные последствия и особые реакции | Свободно | — |  |
-| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | Свободно | — |  |
+| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | В работе | agent-864c8a764cfd3b92 | core/faces.gd, core/arc_data.gd, core/head.gd, core/knowledge.gd, core/rule_words.gd, core/rules.gd, core/state_schema.gd, core/timeline.gd, core/world.gd, data/arc1/npcs.json, data/arc1/nameless.json, data/traits.json, tests/test_faces.gd, docs/world-system.md, docs/plan.md, docs/code-notes.md |
 | [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Свободно · ждёт NO-124 | — |  |
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно · ждёт NO-125 | — |  |
 | [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125 | — |  |

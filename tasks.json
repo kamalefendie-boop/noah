@@ -601,7 +601,28 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/faces.gd",
+        "core/arc_data.gd",
+        "core/head.gd",
+        "core/knowledge.gd",
+        "core/rule_words.gd",
+        "core/rules.gd",
+        "core/state_schema.gd",
+        "core/timeline.gd",
+        "core/world.gd",
+        "data/arc1/npcs.json",
+        "data/arc1/nameless.json",
+        "data/traits.json",
+        "tests/test_faces.gd",
+        "docs/world-system.md",
+        "docs/plan.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-15T20:52:33+00:00"
     },
     "NO-125": {
       "title": "Лица: отношения, знание о Ное, Молва, прозвища",
