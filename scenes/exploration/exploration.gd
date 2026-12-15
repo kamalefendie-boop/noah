@@ -222,7 +222,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.keycode == KEY_ENTER and event.pressed and not event.echo \
 			and bar.visible and not _hud.is_modal() and not _show.blocking() and WorldState.combat.is_empty() \
-			and not Replay.active and not _hud.is_game_over():
+			and not Replay.active:
 		_next_person()
 		get_viewport().set_input_as_handled()
 		return

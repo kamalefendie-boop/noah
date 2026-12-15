@@ -123,7 +123,6 @@ var _mg_opened_ms: int = 0
 var _moments: Array = []
 var _moment_i: int = -1
 var _moment_left: float = 0.0
-var _game_over: bool = false
 
 
 func _ready() -> void:
@@ -1792,6 +1791,8 @@ func show_arc_end(record: Dictionary) -> void:
 		c.queue_free()
 	var ink: Color = Color(0.88, 0.82, 0.7)
 	_arc_end_box.add_child(_serif(ArcData.arc_title(str(record["arc"])), 17, Color(0.6, 0.55, 0.45)))
+	if bool(record.get("limit", false)):
+		_arc_end_box.add_child(_serif("Ной больше не может.", 19, Color(0.7, 0.45, 0.4)))
 	_arc_end_box.add_child(_serif(str(record["title"]), 34, Color(0.92, 0.78, 0.5)))
 	if str(record["text"]) != "":
 		_arc_end_box.add_child(_serif(str(record["text"]), 20, ink))
@@ -1810,6 +1811,16 @@ func show_arc_end(record: Dictionary) -> void:
 	go.text = "Дальше" if LoopManager.has_next_arc() else "Новое прохождение"
 	go.pressed.connect(func() -> void: arc_choice.emit("next" if LoopManager.has_next_arc() else "new_game"))
 	row.add_child(go)
+	if LoopManager.can_restart_arc():
+		var again: Button = Button.new()
+		again.text = "Начать арку заново"
+		again.pressed.connect(func() -> void: arc_choice.emit("restart_arc"))
+		row.add_child(again)
+	if LoopManager.can_forgive():
+		var back: Button = Button.new()
+		back.text = "Назад на неделю"
+		back.pressed.connect(func() -> void: arc_choice.emit("forgive"))
+		row.add_child(back)
 	if debug:
 		var rec: Button = Button.new()
 		rec.text = "Сохранить путь (отладка)"
@@ -1838,21 +1849,6 @@ func splash_death(_n: int = 0) -> Tween:
 func hide_arc_end() -> void:
 	arc_end_panel.visible = false
 
-
-func show_game_over() -> void:
-	_game_over = true
-	overlay.visible = true
-	_moment_i = -1
-	overlay_text.text = "Ной больше не может.\n\nСохранение стёрто. Нажми Enter, чтобы начать арку заново."
-
-
-func is_game_over() -> bool:
-	return _game_over
-
-
-func clear_game_over() -> void:
-	_game_over = false
-	overlay.visible = false
 
 
 ## Трещина поверх портрета Ноя после срыва — как на расколотой гравюрной доске.

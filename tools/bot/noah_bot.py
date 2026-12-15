@@ -330,8 +330,8 @@ def main() -> int:
             if brain.spent >= args.budget:
                 print("бюджет исчерпан: $%.3f" % brain.spent)
                 break
-            if state.get("game_over"):
-                dead_ends.append({"decision": decision, "why": "конец игры (второй предел стресса)"})
+            if state.get("limit"):
+                dead_ends.append({"decision": decision, "why": "второй предел стресса — худший исход арки"})
                 state = game.request("new_game", seed=args.seed + decision)["state"]
                 life_steps = []
                 continue

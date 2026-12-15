@@ -52,7 +52,7 @@ func test_breakdown_is_deterministic_and_ends_in_death() -> void:
 	assert_eq((a["moments"] as Array).size(), (ArcData.breakdown_data()["moments"] as Array).size())
 
 
-func test_first_limit_is_breakdown_second_is_game_over() -> void:
+func test_first_limit_is_breakdown_second_ends_arc() -> void:
 	Head.stress = Development.limit - 1
 	watch_signals(Development)
 	TestKit.die("debug")
@@ -62,5 +62,5 @@ func test_first_limit_is_breakdown_second_is_game_over() -> void:
 	Head.stress = Development.limit - 1
 	LoopManager.save()
 	TestKit.die("debug")
-	assert_signal_emitted(Development, "game_over")
-	assert_true(SaveFile.read(TestKit.SAVE_PATH).is_empty(), "сохранение удалено")
+	assert_eq(WorldState.arc_outcome, Outcomes.worst_outcome(), "второй предел — худший исход арки (#119)")
+	assert_false(SaveFile.read(TestKit.SAVE_PATH).is_empty(), "сохранение цело")

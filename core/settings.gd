@@ -18,7 +18,10 @@ static var wasd: bool = false
 ## «Спокойный флешбек» (раздел 5, «Подача смерти и возврата»; ux U29): кадры дольше, без рваной
 ## нарезки, переходы плавные. По умолчанию выключен, переключает F5.
 static var calm_flashback: bool = false
-## Включается вручную для отыгрыша на друзьях. Второй предел не завершает прохождение.
+## «Прощающий режим» (каркас, раздел 5; #119): после конца арки можно откатиться на неделю.
+## По умолчанию выключен.
+static var forgiving: bool = false
+## Включается вручную для отыгрыша на друзьях. Второй предел не кончает арку.
 static var test_build: bool = false
 ## Плавный сдвиг камеры по взгляду. Shift + Home переключает его.
 static var camera_lead: bool = true
@@ -48,6 +51,7 @@ static func load_from(path: String) -> void:
 	precise_key = str(data.get("precise_key", "E"))
 	wasd = bool(data.get("wasd", false))
 	calm_flashback = bool(data.get("calm_flashback", false))
+	forgiving = data.get("forgiving") is bool and data["forgiving"]
 	test_build = data.get("test_build") is bool and data["test_build"]
 	camera_lead = bool(data.get("camera_lead", true))
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
@@ -60,7 +64,7 @@ static func save(path: String = "") -> void:
 		return
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
-			"wasd": wasd, "calm_flashback": calm_flashback,
+			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
 			"camera_lead": camera_lead, "test_build": test_build, "uses": _uses}, "\t"))
 	f.close()
 
@@ -90,6 +94,11 @@ static func needle_speed() -> float:
 static func wasd_on() -> bool:
 	load_once()
 	return wasd
+
+
+static func forgiving_on() -> bool:
+	load_once()
+	return forgiving
 
 
 static func calm_flashback_on() -> bool:

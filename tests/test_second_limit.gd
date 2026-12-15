@@ -47,18 +47,14 @@ func _near_limit() -> void:
 	assert_true(LoopManager.save())
 
 
-func test_default_limit_still_deletes_both_files() -> void:
+func test_default_limit_ends_arc_and_keeps_save() -> void:
 	assert_false(Settings.test_build_on())
 	_near_limit()
 	assert_true(LoopManager.save())
-	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
-	watch_signals(Development)
 	TestKit.die()
-	assert_signal_emitted(Development, "game_over")
-	assert_true(LoopManager.game_over)
-	assert_false(LoopManager.save())
-	assert_false(FileAccess.file_exists(TestKit.SAVE_PATH))
-	assert_false(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
+	assert_eq(WorldState.arc_outcome, Outcomes.worst_outcome(), "второй предел — худший исход арки (#119)")
+	assert_true(LoopManager.save())
+	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH))
 	assert_eq(_limit_events(), 0)
 	assert_false(Head.beyond_limit())
 
@@ -71,11 +67,9 @@ func test_test_build_keeps_return_and_logs_limit_once() -> void:
 	assert_true(Settings.test_build_on())
 	_near_limit()
 	assert_false(_has_mark(), "первого срыва недостаточно")
-	watch_signals(Development)
 	var life: int = Head.life
 	TestKit.die()
-	assert_signal_not_emitted(Development, "game_over")
-	assert_false(LoopManager.game_over)
+	assert_eq(WorldState.arc_outcome, "", "в тестовой сборке арка идёт дальше")
 	assert_eq(Head.life, life + 1)
 	assert_true(Head.cracked)
 	assert_gte(Head.stress, Development.limit)
