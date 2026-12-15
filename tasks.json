@@ -516,7 +516,7 @@
       "issue": 116,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -533,9 +533,10 @@
         "docs/world-system.md",
         "tests/test_death_pair.gd"
       ],
-      "note": "",
-      "updated": "2026-12-15T13:05:48+00:00",
-      "slot": true
+      "note": "PR 145",
+      "updated": "2026-12-15T13:05:50+00:00",
+      "slot": true,
+      "pr": 145
     },
     "NO-117": {
       "title": "Петля: возврат в снимок этой жизни, предпоследнее пробуждение",
