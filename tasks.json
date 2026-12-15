@@ -681,6 +681,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-139": {
+      "title": "Каркас: сторож при загрузке данных",
+      "issue": 139,
+      "after": [
+        "NO-116"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
