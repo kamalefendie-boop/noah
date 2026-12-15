@@ -528,7 +528,7 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -547,9 +547,10 @@
         "tests/test_wake_points.gd",
         "tests/test_return_points.gd"
       ],
-      "note": "",
-      "updated": "2026-12-15T13:31:06+00:00",
-      "slot": true
+      "note": "PR 146",
+      "updated": "2026-12-15T13:31:09+00:00",
+      "slot": true,
+      "pr": 146
     },
     "NO-118": {
       "title": "Петля: срыв — предохранитель с выбором глубины",
