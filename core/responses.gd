@@ -4,8 +4,7 @@ extends RefCounted
 ## Поля ответа: id, type, kind (line/reaction/scene), text, if, participants, role,
 ## once, cooldown (в шагах). У типа ровно один безусловный ответ без ограничений.
 
-const TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
-		"role_changed", "relation_changed", "left", "arrived", "place_changed"]
+const TYPES: Array[String] = StateSchema.CHANGE_TYPES
 
 static var _rules: Dictionary = {}
 static var _roles: Dictionary = {}

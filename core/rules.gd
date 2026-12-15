@@ -11,19 +11,8 @@ extends RefCounted
 ## «near:a,b» — двое в пределах стольких клеток (по Чебышёву: диагональ = 1).
 const NEAR_CELLS: int = 3
 
-## Состояния людей (раздел 12). Числа — в пределах min..max, mood — из списка.
-const STATES: Dictionary = {
-	"drunk": {"min": 0, "max": 2, "default": 0},
-	"mood": {"values": ["calm", "angry"], "default": "calm"},
-	"awake": {"min": 0, "max": 1, "default": 1},
-	"alert": {"min": 0, "max": 1, "default": 0},
-	## Долг между человеком и Ноем в любую сторону (раздел 15, «Защита Ноя»): 1 — есть.
-	"debt": {"min": 0, "max": 1, "default": 0},
-	## Подкуплен заранее (доносчица взяла вино и молчит до конца жизни): 1 — да.
-	"bribed": {"min": 0, "max": 1, "default": 0},
-	## Ной ударил его жестоким словом (раздел 8, «Жестокие реплики»): 1 — до конца жизни; значок «зол».
-	"hurt": {"min": 0, "max": 1, "default": 0},
-}
+## Состояния людей (раздел 12): форма — в StateSchema (нижний слой).
+const STATES: Dictionary = StateSchema.NPC_STATES
 
 ## Виды, которые есть в языке, но появятся на следующих шагах.
 const LATER_CONDITIONS: Dictionary = {}
@@ -124,10 +113,7 @@ static func dir_towards(from: Vector2i, to: Vector2i) -> int:
 
 
 static func default_states() -> Dictionary:
-	var out: Dictionary = {}
-	for key: String in STATES:
-		out[key] = (STATES[key] as Dictionary)["default"]
-	return out
+	return StateSchema.default_states()
 
 
 # --- разбор ---------------------------------------------------------------
@@ -1026,7 +1012,7 @@ static func apply_one(e: Dictionary) -> void:
 		"heal_in":
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
 		"item_drop":
-			WorldState.confiscate(str(e["item"]), str(e["zone"]))
+			Catches.confiscate(str(e["item"]), str(e["zone"]))
 		"wake":
 			if WorldState.noah_sleep == "bed":
 				Body.wake("wake")

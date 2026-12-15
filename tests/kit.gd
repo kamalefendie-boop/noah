@@ -83,7 +83,7 @@ static func start_at(point_id: String) -> void:
 
 ## Сделать n шагов мира (смерть останавливает, как в игре).
 static func steps(n: int) -> int:
-	return Clock.advance(n)
+	return World.advance(n)
 
 
 ## Умереть отладочной смертью в следующем шаге.

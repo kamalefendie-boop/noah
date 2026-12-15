@@ -1335,7 +1335,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_submit("debug_die:debug_heavy")
 			KEY_F11:
 				if Hud.debug:
-					Clock.advance(Clock.STEPS_PER_HOUR)
+					World.advance(Clock.STEPS_PER_HOUR)
 			KEY_F7:
 				if Hud.debug:
 					Clock.speed = 5 if Clock.speed == 1 else 1

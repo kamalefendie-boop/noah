@@ -1,0 +1,53 @@
+extends GutTest
+## Слои кода (раздел 4 «Слои»; решение автора 15 декабря 2026 — меньше связей). Нижний слой — время,
+## случайность, данные арки, файл сохранения, формы данных, мир и голова — не зовёт модули выше себя.
+## Тогда правка в бою, восприятии или петле не доходит до часов и состояния мира, а нижний слой
+## можно менять, глядя только на него. Новое обращение вверх — ошибка этого теста: перенесите знание
+## вниз (форму данных — в StateSchema / CombatSchema) или зовите нижний слой сверху.
+
+## Файлы нижнего слоя (core/<имя>.gd).
+const LOW: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_schema", "combat_schema",
+		"world_state", "head"]
+
+
+func _module_names() -> Dictionary:
+	var names: Dictionary = {}  # имя в коде -> файл
+	for prop: Dictionary in ProjectSettings.get_property_list():
+		var key: String = str(prop["name"])
+		if key.begins_with("autoload/"):
+			var path: String = str(ProjectSettings.get_setting(key)).trim_prefix("*")
+			if path.begins_with("res://core/"):
+				names[key.trim_prefix("autoload/")] = path.get_file().get_basename()
+	var re: RegEx = RegEx.create_from_string("(?m)^class_name (\\w+)")
+	for f: String in DirAccess.get_files_at("res://core/"):
+		if not f.ends_with(".gd"):
+			continue
+		var m: RegExMatch = re.search(FileAccess.get_file_as_string("res://core/" + f))
+		if m != null:
+			names[m.get_string(1)] = f.get_basename()
+	return names
+
+
+## Текст файла без комментариев.
+func _code(file: String) -> String:
+	var out: PackedStringArray = []
+	for line: String in FileAccess.get_file_as_string("res://core/%s.gd" % file).split("\n"):
+		var cut: int = line.find("#")
+		out.append(line if cut < 0 else line.substr(0, cut))
+	return "\n".join(out)
+
+
+func test_low_layer_does_not_call_upwards() -> void:
+	var names: Dictionary = _module_names()
+	for low: String in LOW:
+		assert_true(FileAccess.file_exists("res://core/%s.gd" % low), low)
+	var found: Array[String] = []
+	for low: String in LOW:
+		var code: String = _code(low)
+		for name: Variant in names:
+			var target: String = names[name]
+			if LOW.has(target):
+				continue
+			if RegEx.create_from_string("(?<![\\w.])%s\\." % name).search(code) != null:
+				found.append("%s → %s" % [low, name])
+	assert_eq(found, [] as Array[String], "нижний слой зовёт верхний")

@@ -54,6 +54,9 @@ var life: int = 1
 ## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
 ## становится предпоследним пробуждением. В прологе до первой точки — пусто.
 var current_point: String = ""
+## Ной умер в этом шаге (ставит LoopManager.die, снимает возврат): голова в шаге смерти не
+## меняется (аудит 11.12, К5). Не сохраняется.
+var death_marked: bool = false
 ## Снимки пробуждений этой линии жизни (#117): [{id, step, world, head}] по порядку, за последнюю
 ## неделю игрового времени (точку не выбрасывают). Возврат — в current_point; после возврата
 ## пробуждения позже точки (они из погибшей линии) выбрасываются. head — голова на миг пробуждения
@@ -222,7 +225,7 @@ func archive_arc(relief: int) -> void:
 ## сложенную фразу, цепочку, факт во второй или третьей жизни, проверенную догадку.
 ## В шаге смерти (после отметки die) — ничего: момент смерти нового не даёт (аудит 11.12, К5).
 func note_new() -> void:
-	if LoopManager.has_pending_death():
+	if death_marked:
 		return
 	news += 1
 	dirty = true
@@ -236,7 +239,7 @@ func saw_new_this_life() -> bool:
 ## Цепочка из звеньев ids: новая или длиннее известной — запомнить, это новое. Уже известная
 ## (или её начало) — ничего. Вернёт true, если цепочка новая. В шаге смерти — ничего (К5).
 func add_chain(ids: Array) -> bool:
-	if LoopManager.has_pending_death():
+	if death_marked:
 		return false
 	for i: int in range(chains.size()):
 		var known: Array = chains[i]
@@ -286,24 +289,6 @@ func snapshot_for_wake() -> Dictionary:
 	return d
 
 
-func prune_recordings(point: String) -> int:
-	var recs: Array = recordings.get(point, [])
-	if recs.is_empty():
-		return -1
-	if Replay.keep_all_lives:
-		return recs.size() - 1
-	var keep: int = -1
-	for i: int in range(recs.size() - 1, -1, -1):
-		if Replay.replayable(recs[i]):
-			keep = i
-			break
-	for d: Dictionary in deaths:
-		if str(d.get("from", "")) == point and str(d.get("arc", arc)) == arc and int(d.get("rec", -1)) >= 0:
-			d["rec"] = 0 if int(d["rec"]) == keep else -1
-	recordings[point] = [recs[keep]] if keep >= 0 else []
-	return 0 if keep == recs.size() - 1 else -1
-
-
 ## Записи жизней с этой точки.
 func records_for(point: String) -> Array:
 	return recordings.get(point, [])
@@ -328,7 +313,7 @@ static func death_by_of(d: Dictionary) -> String:
 	if d.has("by"):
 		return str(d["by"])
 	var killer: String = ArcData.death_killer(str(d.get("cause", "")))
-	return killer if killer != "" else LoopManager.UNKNOWN
+	return killer if killer != "" else StateSchema.UNKNOWN_EXECUTOR
 
 
 ## Ной уже умирал так: тот же способ, тот же исполнитель (каркас, раздел 2; #116). Срыв не считается.
@@ -539,7 +524,7 @@ func from_dict(d: Dictionary) -> void:
 		var list: Array = src_rec[key] if src_rec[key] is Array else [src_rec[key]]
 		var recs: Array = []
 		for r: Variant in list:
-			recs.append(Recorder.normalize(r))
+			recs.append(StateSchema.life_record(r))
 		recordings[str(key)] = recs
 	skills = {}
 	var src_sk: Dictionary = d.get("skills", {})
@@ -600,8 +585,8 @@ func from_dict(d: Dictionary) -> void:
 	cracked = bool(d.get("cracked", false))
 	breakdown_pending = bool(d.get("breakdown_pending", false))
 	flashback_pending = bool(d.get("flashback_pending", false))
-	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
-	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))
+	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
+	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
 	heard = {}
 	var src_heard: Dictionary = d.get("heard", {})
 	for key: Variant in src_heard:
@@ -620,7 +605,7 @@ func from_dict(d: Dictionary) -> void:
 		gift.append(str(e))
 	chronicle.clear()
 	for e: Variant in d.get("chronicle", []):
-		chronicle.append(Outcomes.normalize_record(e))
+		chronicle.append(StateSchema.chronicle_record(e))
 	total_lives = int(d.get("total_lives", life))
 	dirty = false
 	Rng.load_into(Rng.head, d.get("rng_head", {"seed": "0"}))
@@ -637,6 +622,6 @@ static func _plain(list: Array[String]) -> Array:
 ## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»). В шаге смерти —
 ## ничего: мир откатится, поступка не было (К5).
 func note_deed(kind: String) -> void:
-	if kind != "" and not deeds.has(kind) and not LoopManager.has_pending_death():
+	if kind != "" and not deeds.has(kind) and not death_marked:
 		deeds.append(kind)
 		dirty = true

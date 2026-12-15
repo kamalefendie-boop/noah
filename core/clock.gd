@@ -28,34 +28,6 @@ func reset() -> void:
 	fraction = 0.0
 
 
-func _process(delta: float) -> void:
-	if not running or paused:
-		return
-	fraction += delta * STEPS_PER_SECOND * float(speed)
-	var n: int = floori(fraction)
-	if n <= 0:
-		return
-	fraction -= float(n)
-	if n > MAX_STEPS_PER_FRAME:
-		n = MAX_STEPS_PER_FRAME
-		fraction = 0.0
-	advance(n)
-
-
-## Сделать до n шагов мира. После смерти в этом кадре шагов больше нет.
-## Возвращает число сделанных шагов.
-func advance(n: int) -> int:
-	var done: int = 0
-	var life_before: int = Head.life
-	while done < n and WorldState.arc_outcome == "":
-		World.step()
-		done += 1
-		if Head.life != life_before:
-			fraction = 0.0
-			break
-	return done
-
-
 # --- перевод времени ------------------------------------------------------
 
 func time_to_step(day: int, hour: int, minute: int) -> int:

@@ -244,3 +244,23 @@ static func _last_decision(r: Dictionary) -> int:
 		if not cmd.begins_with("look:") and not cmd.begins_with("debug_die:"):
 			return i
 	return 0
+
+
+## Оставить у точки одну запись — последнюю, которую есть что повторить (без keep_all_lives).
+## Вернёт номер записи только что умершей жизни (0) или -1 — её не повторить.
+static func prune(point: String) -> int:
+	var recs: Array = Head.recordings.get(point, [])
+	if recs.is_empty():
+		return -1
+	if keep_all_lives:
+		return recs.size() - 1
+	var keep: int = -1
+	for i: int in range(recs.size() - 1, -1, -1):
+		if replayable(recs[i]):
+			keep = i
+			break
+	for d: Dictionary in Head.deaths:
+		if str(d.get("from", "")) == point and str(d.get("arc", Head.arc)) == Head.arc and int(d.get("rec", -1)) >= 0:
+			d["rec"] = 0 if int(d["rec"]) == keep else -1
+	Head.recordings[point] = [recs[keep]] if keep >= 0 else []
+	return 0 if keep == recs.size() - 1 else -1

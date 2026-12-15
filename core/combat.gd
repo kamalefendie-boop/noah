@@ -43,7 +43,7 @@ signal told(text: String, who: String, word: String)
 
 const NOAH: String = "noah"
 const CAMP: String = "camp"
-const NOAH_MOVES: int = 4
+const NOAH_MOVES: int = CombatSchema.NOAH_MOVES
 ## Здоровье Ноя — в полуранах (решено автором 10 декабря 2026): 4 полураны, удар в бою снимает
 ## одну рану — две полураны, удар в спину — четыре. Полурана — мелкие побои вне боя (wound:1,…).
 const NOAH_WOUNDS_MAX: int = 4
@@ -51,7 +51,7 @@ const WOUND_HALVES: int = 2
 ## Насколько Ной в бою поворачивает голову без тела: шагов по 45° в каждую сторону.
 const HEAD_TURN: int = 2
 ## Сколько клеток проходит боец за ход, если в данных не сказано иное.
-const UNIT_MOVES: int = 3
+const UNIT_MOVES: int = CombatSchema.UNIT_MOVES
 const ZONE_FAR: float = 0.05
 ## Ключ реакции бойца в его памяти боя (не план: значком не показывается).
 const REACT_KEY: String = "!react"
@@ -285,124 +285,16 @@ func _load_field(errors: Array[String]) -> void:
 
 # --- состояние --------------------------------------------------------------
 
-## Приводит состояние боя к типам после JSON (раздел 4).
-static func _str_list(v: Variant) -> Array[String]:
-	var out: Array[String] = []
-	if v is Array:
-		for x: Variant in v:
-			out.append(str(x))
-	return out
-
-
 func normalize(c: Variant) -> Dictionary:
-	if not c is Dictionary or (c as Dictionary).is_empty():
-		return {}
-	var src: Dictionary = c
-	var units: Dictionary = {}
-	var src_units: Dictionary = src.get("units", {})
-	for uid: Variant in src_units:
-		units[str(uid)] = _normalize_unit(src_units[uid])
-	_fill_order(units)
-	var knives: Array = []
-	for k: Variant in src.get("knives", []):
-		knives.append([int((k as Array)[0]), int((k as Array)[1])])
-	var morale: Dictionary = {}
-	var src_morale: Dictionary = src.get("morale", {})
-	for k: Variant in src_morale:
-		morale[str(k)] = int(src_morale[k])
-	var smoke: Array = []
-	for k: Variant in src.get("smoke", []):
-		smoke.append([int((k as Array)[0]), int((k as Array)[1]), int((k as Array)[2])])
-	var oil: Array = []
-	for k: Variant in src.get("oil", []):
-		oil.append([int((k as Array)[0]), int((k as Array)[1])])
-	var held: Dictionary = {}
-	var src_held: Dictionary = src.get("held", {})
-	if not src_held.is_empty():
-		held = {"by": str(src_held["by"]), "grip": str(src_held["grip"])}
-	var goals: Dictionary = {}
-	var src_goals: Dictionary = src.get("goals", {})
-	for k: Variant in src_goals:
-		goals[str(k)] = str(src_goals[k])
-	var grab: Dictionary = {}
-	var src_grab: Dictionary = src.get("grab", {})
-	if not src_grab.is_empty():
-		grab = {"by": str(src_grab["by"]), "zone": float(src_grab["zone"])}
-	var pending: Array = []
-	for p: Variant in src.get("pending", []):
-		pending.append(str(p))
-	var result: Dictionary = {
-		"id": str(src.get("id", "")), "turn": int(src.get("turn", 1)), "phase": str(src.get("phase", "noah")),
-		"resume": int(src.get("resume", 0)), "moves": int(src.get("moves", NOAH_MOVES)),
-		"acted": bool(src.get("acted", false)), "units": units, "knives": knives,
-		"start_fp": str(src.get("start_fp", "")), "morale": morale,
-		"noah": bool(src.get("noah", true)), "zone": str(src.get("zone", "")),
-		"until_wound": bool(src.get("until_wound", false)), "ended": bool(src.get("ended", false)),
-		"noah_reacted": bool(src.get("noah_reacted", false)),
-		"smoke": smoke, "oil": oil, "ambush": bool(src.get("ambush", false)), "held": held, "grab": grab,
-		"after": str(src.get("after", "")), "startled": bool(src.get("startled", false)),
-		"jumped": bool(src.get("jumped", false)),
-		"engaged_turns": int(src.get("engaged_turns", 0)), "routed": _str_list(src.get("routed", [])),
-		"avengers": _str_list(src.get("avengers", [])),
-		"attacker": str(src.get("attacker", "enemy")), "queue": _str_list(src.get("queue", [])),
-		"qi": int(src.get("qi", 0)), "chase": int(src.get("chase", 0)),
-		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
-		"pending": pending, "noah_tired": int(src.get("noah_tired", 0)),
-		"noah_worked": bool(src.get("noah_worked", false)), "noah_down": int(src.get("noah_down", 0)),
-		"announced": bool(src.get("announced", false)),
-	}
-	# Не меняем снимки и отпечатки боёв без стража.
-	if str(src.get("noah_guard", "")) != "":
-		result["noah_guard"] = str(src["noah_guard"])
-	return result
+	return CombatSchema.combat(c)
 
 
-func _normalize_unit(v: Variant) -> Dictionary:
-	var u: Dictionary = v
-	var traits: Array = []
-	for t: Variant in u.get("traits", []):
-		traits.append(str(t))
-	var seen: Dictionary = {}
-	var src_seen: Dictionary = u.get("seen", {})
-	for k: Variant in src_seen:
-		seen[str(k)] = [int((src_seen[k] as Array)[0]), int((src_seen[k] as Array)[1])]
-	var plan: Dictionary = {}
-	var src_plan: Dictionary = u.get("plan", {})
-	if not src_plan.is_empty():
-		plan = {"way": str(src_plan.get("way", "wait")), "target": str(src_plan.get("target", "")),
-				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
-	return {
-		"name": str(u.get("name", "")), "side": str(u.get("side", "enemy")), "npc": str(u.get("npc", "")),
-		"kind": str(u.get("kind", "")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
-		"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
-		"armor": str(u.get("armor", "none")), "ai": str(u.get("ai", "melee")),
-		"reach": int(u.get("reach", 1)), "range": int(u.get("range", 0)), "moves": int(u.get("moves", UNIT_MOVES)),
-		"cause": str(u.get("cause", "")), "power": int(u.get("power", 1)), "traits": traits,
-		"weapon": str(u.get("weapon", "light")), "style": str(u.get("style", "")),
-		"armor_front": bool(u.get("armor_front", false)), "reacted": bool(u.get("reacted", false)),
-		"poison_hours": int(u.get("poison_hours", 0)),
-		"woman": bool(u.get("woman", false)), "carry": str(u.get("carry", "")),
-		"hidden": bool(u.get("hidden", false)),
-		"out": str(u.get("out", "")), "down": int(u.get("down", 0)), "lost": int(u.get("lost", 0)),
-		"loot": int(u.get("loot", 0)), "grudge": str(u.get("grudge", "")), "hurt_by": str(u.get("hurt_by", "")),
-		"seen": seen, "plan": plan, "gear": str(u.get("gear", "")), "broken": bool(u.get("broken", false)),
-		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
-		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
-	}
+func normalize_memory(m: Variant) -> Dictionary:
+	return CombatSchema.memory(m)
 
 
-## Порядок вступления в бой (аудит К1, #111): равные по дистанции ходят в этом порядке, а не в порядке
-## ключей словаря — после загрузки ключи идут по алфавиту. Бойцу без номера (старое сохранение)
-## номер дают по порядку словаря, после уже выданных.
-static func _fill_order(units: Dictionary) -> void:
-	var next: int = 0
-	for uid: Variant in units:
-		next = maxi(next, int((units[uid] as Dictionary)["order"]) + 1)
-	for uid: Variant in units:
-		var u: Dictionary = units[uid]
-		if int(u["order"]) < 0:
-			u["order"] = next
-			next += 1
+func normalize_reactions(m: Variant) -> Dictionary:
+	return CombatSchema.reactions(m)
 
 
 static func _next_order(c: Dictionary) -> int:
@@ -410,38 +302,6 @@ static func _next_order(c: Dictionary) -> int:
 	for uid: Variant in c["units"]:
 		next = maxi(next, int((c["units"][uid] as Dictionary)["order"]) + 1)
 	return next
-
-
-## Память боя (раздел 15, «Память боя — по бойцам»): бой -> боец -> план -> сколько раз Ной видел,
-## как боец его выполнял. Старый формат (по отпечаткам ходов) при загрузке отбрасывается.
-func normalize_memory(m: Variant) -> Dictionary:
-	var out: Dictionary = {}
-	if not m is Dictionary:
-		return out
-	for cid: Variant in (m as Dictionary):
-		var units: Dictionary = {}
-		var src: Dictionary = (m as Dictionary)[cid] if (m as Dictionary)[cid] is Dictionary else {}
-		for uid: Variant in src:
-			if not src[uid] is Dictionary:
-				continue
-			var plans: Dictionary = {}
-			for plan: Variant in src[uid]:
-				var n: Variant = src[uid][plan]
-				if n is float or n is int:
-					plans[str(plan)] = int(n)
-			if not plans.is_empty():
-				units[str(uid)] = plans
-		out[str(cid)] = units
-	return out
-
-
-## Виденные реакции по видам оружия (раздел 15, «увидел — знаю»): вид -> сколько раз.
-func normalize_reactions(m: Variant) -> Dictionary:
-	var out: Dictionary = {}
-	if m is Dictionary:
-		for k: Variant in (m as Dictionary):
-			out[str(k)] = int((m as Dictionary)[k])
-	return out
 
 
 func is_active() -> bool:
@@ -513,7 +373,7 @@ func start(id: String) -> void:
 				traits.append("meat_shield")
 			unit["traits"] = traits
 		unit["order"] = units.size()
-		units[str(ud["id"])] = _normalize_unit(unit)
+		units[str(ud["id"])] = CombatSchema.unit(unit)
 	var goals: Dictionary = {}
 	for g: Dictionary in cd.get("goals", []):
 		goals[str(g["id"])] = ""
@@ -571,7 +431,7 @@ func _join(c: Dictionary, code: String) -> void:
 		return
 	var nd: Dictionary = ArcData.npcs()[code]
 	var fighter: bool = bool(nd.get("fighter", false))
-	c["units"][code] = _normalize_unit({
+	c["units"][code] = CombatSchema.unit({
 		"name": str(nd.get("name", code)), "side": CAMP, "npc": code, "kind": "human",
 		"x": int(w["x"]), "y": int(w["y"]), "dir": int(w["dir"]), "wounds": int(w["wounds"]),
 		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),

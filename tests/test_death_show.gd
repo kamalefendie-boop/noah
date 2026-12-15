@@ -313,7 +313,7 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	show.force_show = true  # показ и без графики — снимать нечем
 	var view: WorldView = camp.get("_view")
 	World.submit("debug_die:debug")
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(Head.deaths.size(), 1)
 	assert_true(show.holding(), "идёт показ смерти")
 	assert_true(view.held, "вид держит последний миг старого мира")
@@ -421,7 +421,7 @@ func test_death_line_comes_after_the_flashback_not_under_it() -> void:
 		(Head.deaths[Head.deaths.size() - 1] as Dictionary)["frames"] = paths
 	LoopManager.death_presenting.connect(put)
 	World.submit("debug_die:debug")
-	Clock.advance(1)
+	World.advance(1)
 	LoopManager.death_presenting.disconnect(put)
 	assert_true(show.holding(), "идёт показ смерти")
 	show.advance(DeathShow.dying_seconds(true) + 0.1)

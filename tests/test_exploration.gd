@@ -195,7 +195,7 @@ func test_no_options_matches_control_at_same_steps() -> void:
 			_click(_point("yon"))
 		for i: int in range(3):
 			assert_true(World.queue.is_empty())
-			Clock.advance(1)
+			World.advance(1)
 			assert_eq(WorldState.step, step + i + 1)
 			var result: Dictionary = {"queue": World.queue.duplicate(), "record": Recorder.to_dict(),
 					"world": WorldState.fingerprint()}
@@ -359,7 +359,7 @@ func test_pause_explains_menu_and_world_keeps_running_during_choice() -> void:
 	_click(_point("yon"))
 	assert_true(camp.menu.visible)
 	var step: int = WorldState.step
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(WorldState.step, step + 1)
 	assert_false(camp._hud.wants_pause())
 	assert_true(World.queue.is_empty())
