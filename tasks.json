@@ -612,7 +612,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/responses.gd",
@@ -637,7 +637,7 @@
         "data/arc1/paths"
       ],
       "note": "Шаг 1 слит, задача продолжается",
-      "updated": "2026-12-15T23:33:55+00:00",
+      "updated": "2026-12-15T23:33:58+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
