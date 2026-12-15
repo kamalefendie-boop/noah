@@ -28,15 +28,15 @@ func _init() -> void:
 
 func finish() -> void:
 	if WorldState.noah_wounds > _wounds:
-		Responses.record("wounded", {"who": "noah"})
+		Responses.record("wounded", {"who": "noah", "cell": _cell_of("noah")})
 	var i: int = 0
 	for id: String in WorldState.npcs:
 		var npc: Dictionary = WorldState.npcs[id]
 		if npc.wounds > _people[i + 1]:
-			Responses.record("wounded", {"who": id})
+			Responses.record("wounded", {"who": id, "cell": _cell_of(id)})
 		if npc.out != _people[i]:
 			if npc.out == "dead":
-				Responses.record("died", {"who": id})
+				Responses.record("died", {"who": id, "cell": _cell_of(id)})
 			elif npc.out == "":
 				Responses.record("arrived", {"who": id})
 			elif _people[i] == "":
@@ -60,6 +60,12 @@ func finish() -> void:
 	for id: String in WorldState.objects:
 		if _objects.get(id) != WorldState.objects[id]:
 			Responses.record("place_changed", {"object": id, "state": WorldState.objects[id]})
+
+
+## Где это случилось — для следов (WorldTraces): человек потом уходит, а след остаётся.
+static func _cell_of(who: String) -> String:
+	var c: Vector2i = WorldState.person_cell(who)
+	return "%d,%d" % [c.x, c.y]
 
 
 func _inventory() -> void:

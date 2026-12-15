@@ -100,6 +100,7 @@ func read_arc() -> Array[String]:
 	Prologue.load_arc(errors)
 	Responses.load_arc(errors)
 	Faces.load_arc(errors)
+	WorldTraces.load_data(errors)
 	return errors
 
 
@@ -321,6 +322,8 @@ func _poison(s: int) -> void:
 
 func _after_step() -> void:
 	Rescues.after_step()
+	if not silent():
+		Meetings.after_step()
 	LoopManager.record_wake()
 	if DeathMark.pending():
 		LoopManager.resolve_death()

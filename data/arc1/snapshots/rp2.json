@@ -159,8 +159,8 @@
 				"item": "supper_bowl",
 				"who": "noah"
 			},
-			"response": "default_item_found",
-			"speaker": "",
+			"response": "thought_found",
+			"speaker": "noah",
 			"step": 9188,
 			"type": "item_found"
 		},
@@ -189,8 +189,8 @@
 				"item": "bucket",
 				"who": "noah"
 			},
-			"response": "default_item_found",
-			"speaker": "",
+			"response": "thought_found",
+			"speaker": "noah",
 			"step": 14880,
 			"type": "item_found"
 		},
@@ -225,7 +225,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "08fff44d2b3aa68c340ef9ab8b2ab4c22fe1c9a3545e20b2f4e0e432acd910c3",
+	"fingerprint": "9a925ae3ab869f2df34e8552b6c574ac54ae5e70e0eb30902252b18df4dd5e3b",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -785,7 +785,8 @@
 	"path": [],
 	"poison_cause": "",
 	"response_steps": {
-		"notice_item": 9120
+		"notice_item": 9120,
+		"thought_found": 14880
 	},
 	"sneak": false,
 	"stashes": {},

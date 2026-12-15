@@ -1,0 +1,12 @@
+{
+	"_note": "Заглушки особых реакций Отклика (#123) — для тестов систем, не сюжет. last_words: говорит сам умирающий, Ной рядом. thought: внутренний голос Ноя. recall: «помнишь…» — в журнале этой жизни раньше было past с тем же человеком. met_dead: Ной видит живым того, чью смерть видел в прошлой жизни (только строка, мир не меняет). Черты (traits) — из каталога data/traits.json.",
+	"roles": {},
+	"responses": [
+		{"id": "last_words_any", "type": "died", "kind": "last_words", "text": "{имя}: «Скажи им… нет, никому не говори.»"},
+		{"id": "last_words_drinker", "type": "died", "kind": "last_words", "traits": {"who": "drinks"}, "text": "{имя}: «Дай глотнуть… последний.»"},
+		{"id": "thought_own_wound", "type": "wounded", "kind": "thought", "participants": {"who": "noah"}, "text": "Кровь. Моя. Не останавливаться."},
+		{"id": "thought_found", "type": "item_found", "kind": "thought", "participants": {"who": "noah"}, "cooldown": 480, "text": "Пригодится. Только бы не увидели."},
+		{"id": "recall_debt", "type": "noah_acted", "kind": "recall", "past": "relation_changed", "once": true, "text": "{имя}: «Помнишь, когда ты… Я не забыл.»"},
+		{"id": "met_dead_any", "type": "died", "kind": "met_dead", "text": "{имя}… живой. Я же видел, как…"}
+	]
+}

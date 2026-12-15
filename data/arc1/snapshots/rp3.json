@@ -171,8 +171,8 @@
 				"item": "supper_bowl",
 				"who": "noah"
 			},
-			"response": "default_item_found",
-			"speaker": "",
+			"response": "thought_found",
+			"speaker": "noah",
 			"step": 9188,
 			"type": "item_found"
 		},
@@ -201,8 +201,8 @@
 				"item": "bucket",
 				"who": "noah"
 			},
-			"response": "default_item_found",
-			"speaker": "",
+			"response": "thought_found",
+			"speaker": "noah",
 			"step": 14880,
 			"type": "item_found"
 		},
@@ -241,8 +241,8 @@
 				"item": "firewood",
 				"who": "noah"
 			},
-			"response": "default_item_found",
-			"speaker": "",
+			"response": "thought_found",
+			"speaker": "noah",
 			"step": 17280,
 			"type": "item_found"
 		}
@@ -257,7 +257,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "13ea41dfbcf3a31cf18d4435961f3d71b22eb0e4ac3871eb8eadda1939a3d865",
+	"fingerprint": "ae31f2e4d2ba2fef4a52761280fb6ddd038087ff4439cf5ffeddcdf9afb8a366",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -817,7 +817,8 @@
 	"path": [],
 	"poison_cause": "",
 	"response_steps": {
-		"notice_item": 9120
+		"notice_item": 9120,
+		"thought_found": 17280
 	},
 	"sneak": false,
 	"stashes": {},
