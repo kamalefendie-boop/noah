@@ -131,7 +131,7 @@ func wound_facts(body: String) -> Array[String]:
 ## Узнать факт: в мир (эта жизнь) и в голову (навсегда). В момент смерти — ничего:
 ## знание приходит только из жизни до неё (раздел 5, «Смерть», п. 4).
 func learn(id: String) -> void:
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		return
 	if not WorldState.learned.has(id):
 		WorldState.learned.append(id)
@@ -158,7 +158,7 @@ func _to_head(id: String) -> void:
 ## Факт узнан в этой жизни (считается раз за жизнь). Вторая и третья жизнь — «стало твёрже»:
 ## новое для цены застоя; с третьей запись не портится, клякса с неё сходит. Четвёртая — уже не новое.
 func _count_life(id: String) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	var e: Array = Head.fact_lives.get(id, [0, -1])
 	if int(e[1]) == Head.total_lives:
@@ -273,7 +273,7 @@ var last_heard_new: bool = false
 ## складываются в Head; когда собраны все части — факт узнан.
 func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	# В шаге смерти (после отметки die) обрывки не копятся: момент смерти ничего не даёт (К5).
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		last_heard_new = false
 		return ""
 	var parts: PackedStringArray = str(line["text"]).split("|")
@@ -366,7 +366,7 @@ func chain_begin(base: String, keys: Array[String], parent: String) -> String:
 ## из видимых звеньев с текстом; от двух звеньев — в журнал.
 func chain_end(link: String, witnessed: bool) -> void:
 	# Пассивный Ной снимков ничего не видел: его звенья в мире остаются невидимыми.
-	if not witnessed or SnapshotBuilder.building or Development.simulating or not WorldState.chain_prev.has(link):
+	if not witnessed or RunState.building or RunState.simulating or not WorldState.chain_prev.has(link):
 		return
 	(WorldState.chain_prev[link] as Array)[1] = true
 	if link_text(link) == "":

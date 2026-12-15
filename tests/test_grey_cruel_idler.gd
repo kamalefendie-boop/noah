@@ -9,7 +9,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Development.simulating = false
+	RunState.simulating = false
 	TestKit.reset()
 
 

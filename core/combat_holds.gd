@@ -162,7 +162,7 @@ static func _next_to(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var best_score: int = 1 << 20
 	for d: Vector2i in WorldState.DIRS:
 		var cell: Vector2i = Combat._pos(c, target) + d
-		if occ.has(cell) or not World.is_walkable(cell):
+		if occ.has(cell) or not Grid.is_walkable(cell):
 			continue
 		var route: Array[Vector2i] = CombatAI._route(c, uid, cell, tc, occ)
 		if cell != Combat._pos(c, uid) and (route.is_empty() or route.size() > moves):
@@ -235,7 +235,7 @@ static func _release(c: Dictionary, uid: String) -> void:
 	var occ: Array[Vector2i] = Combat._occupied(c, wid)
 	var spot: Vector2i = at
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(at + d) and not occ.has(at + d):
+		if Grid.is_walkable(at + d) and not occ.has(at + d):
 			spot = at + d
 			break
 	w["x"] = spot.x

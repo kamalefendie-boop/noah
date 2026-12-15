@@ -25,6 +25,9 @@ const DAYPARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_ni
 const OPS: Array[String] = [">=", "<=", "==", "!=", ">", "<"]
 
 static var _ctx: Dictionary = {}
+## Конец арки (последствие arc_end): петля ставит сюда свой LoopManager.arc_end при запуске —
+## язык условий стоит ниже петли и её не зовёт (раздел 3 «Слои», #148).
+static var arc_end_hook: Callable = Callable()
 ## Цепочки (раздел 11): звено, чьи последствия сейчас применяются (Knowledge.chain_begin).
 ## Пусто — последствия ничьи (поимка, бой, отладка): причину они не пишут.
 static var cause_link: String = ""
@@ -693,7 +696,7 @@ static func _death_key_known(key: String) -> bool:
 
 ## Исполнитель смерти: код человека, kind:вид, place:зона или unknown (#116).
 static func _executor_known(by: String) -> bool:
-	if by == LoopManager.UNKNOWN or ArcData.npcs().has(by):
+	if by == StateSchema.UNKNOWN_EXECUTOR or ArcData.npcs().has(by):
 		return true
 	if by.begins_with("kind:"):
 		return ArcData.kinds().has(by.substr(5))
@@ -1004,11 +1007,11 @@ static func apply_one(e: Dictionary) -> void:
 		"event_in":
 			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
 		"die":
-			LoopManager.die(str(e["cause"]), LoopManager.NO_CELL, str(e.get("by", "")))
+			DeathMark.mark(str(e["cause"]), DeathMark.NO_CELL, str(e.get("by", "")))
 		"wound":
 			WorldState.noah_wounds += int(e["n"])
 			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
-				LoopManager.die(str(e["cause"]), LoopManager.NO_CELL, str(e.get("by", "")))
+				DeathMark.mark(str(e["cause"]), DeathMark.NO_CELL, str(e.get("by", "")))
 		"heal_in":
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
 		"item_drop":
@@ -1019,7 +1022,10 @@ static func apply_one(e: Dictionary) -> void:
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
 		"arc_end":
-			LoopManager.arc_end(str(e["outcome"]))
+			if arc_end_hook.is_valid():
+				arc_end_hook.call(str(e["outcome"]))
+			else:
+				push_error("Rules: arc_end без петли")
 		"cure":
 			WorldState.cure_poison()
 		"wine":
@@ -1036,7 +1042,7 @@ static func apply_one(e: Dictionary) -> void:
 		"caught":
 			var cn: Dictionary = WorldState.npcs[e["who"]]
 			if str(cn["out"]) == "" and int((cn["states"] as Dictionary)["awake"]) == 1 \
-					and not LoopManager.has_pending_death():
+					and not DeathMark.pending():
 				Perception.catch(str(e["who"]), "taste", WorldState.step)
 		"away":
 			var an: Dictionary = WorldState.npcs[e["who"]]

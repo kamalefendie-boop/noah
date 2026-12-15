@@ -10,7 +10,7 @@ const IDLE_WAYS: Array[String] = ["wait", "move", "search"]
 ## только если в этот ход кто-то целился в Ноя или Ной нападал: пустые ходы нового не дают и
 ## двойную цену смерти не обходят (ревью Fable 11.12, П9). В шаге смерти — ничего (К5).
 static func _note_turn(c: Dictionary) -> void:
-	if not _records(c) or LoopManager.has_pending_death():
+	if not _records(c) or DeathMark.pending():
 		return
 	var cid: String = str(c["id"])
 	if int(c["turn"]) <= int(Head.combat_turns.get(cid, 0)):
@@ -74,14 +74,14 @@ static func _shown_key(c: Dictionary) -> String:
 
 ## Пишет ли бой в голову: только бой с Ноем и не пассивный прогон.
 static func _records(c: Dictionary) -> bool:
-	return bool(c["noah"]) and not SnapshotBuilder.building and not Development.simulating
+	return bool(c["noah"]) and not RunState.building and not RunState.simulating
 
 
 ## Ной видел, как боец выполнял план: +1 в памяти этого боя у этого бойца. hit — боец ударил,
 ## выстрелил или схватил самого Ноя: помнится и в шаге смерти (убийца). Новым для цены застоя
 ## план без дела (IDLE_WAYS) не считается, а в шаге смерти нового нет вовсе (Head.note_new).
 static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = false) -> void:
-	if not _records(c) or plan == "none" or (LoopManager.has_pending_death() and not hit):
+	if not _records(c) or plan == "none" or (DeathMark.pending() and not hit):
 		return
 	var cid: String = str(c["id"])
 	if not Head.combat_memory.has(cid):
@@ -91,7 +91,7 @@ static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = fals
 		units[uid] = {}
 	var plans: Dictionary = units[uid]
 	# Пустой план (ждёт, подойдёт, ищет) — не новое (ревью Fable 11.12, П9); в шаге смерти — тоже.
-	var fresh: bool = not IDLE_WAYS.has(plan.get_slice(":", 0)) and not LoopManager.has_pending_death()
+	var fresh: bool = not IDLE_WAYS.has(plan.get_slice(":", 0)) and not DeathMark.pending()
 	if int(plans.get(plan, 0)) == 0 and fresh:
 		SessionLog.combat_new(plan)  # лог: новое в памяти боя — награда жизни
 	if int(plans.get(plan, 0)) < 3 and fresh:
@@ -208,7 +208,7 @@ static func known_threat_cells() -> Array[Vector2i]:
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
-				if cell == at or out.has(cell) or not World.is_walkable(cell):
+				if cell == at or out.has(cell) or not Grid.is_walkable(cell):
 					continue
 				var d: int = Rules.dist(at, cell)
 				if d > 1 and not Perception.line_clear(at, cell):

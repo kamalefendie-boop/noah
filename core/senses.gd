@@ -194,8 +194,8 @@ static func _static_level(cell: Vector2i) -> int:
 
 static func _rebuild_cache(key: String) -> void:
 	_cache_key = key
-	_w = int(World.grid.region.size.x)
-	_h = int(World.grid.region.size.y)
+	_w = int(Grid.astar.region.size.x)
+	_h = int(Grid.astar.region.size.y)
 	_cache = PackedByteArray()
 	_cache.resize(_w * _h)
 	_cache.fill(DARK)

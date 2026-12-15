@@ -546,7 +546,7 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	assert_true(toast.text.contains("не пройти"))
 	_scene.get("_toast").clear()  # строки идут очередью — следующая не ждёт за этой
 	var target: Vector2i = TestKit.free_run_right(2)
-	assert_true(World.is_walkable(target))
+	assert_true(Grid.is_walkable(target))
 	_click(target - Vector2i.RIGHT)
 	assert_false(toast.text.contains("Shift"))
 	_click(target)
@@ -648,7 +648,7 @@ func test_noah_portrait_is_visible_in_a_dialogue() -> void:
 func _near_yon() -> void:
 	var yon: Vector2i = WorldState.person_cell("yon")
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		if World.is_walkable(yon + d):
+		if Grid.is_walkable(yon + d):
 			WorldState.noah_x = yon.x + d.x
 			WorldState.noah_y = yon.y + d.y
 			break
@@ -680,7 +680,7 @@ func test_click_on_far_person_walks_up_and_talks() -> void:
 	var start: Vector2i = Vector2i(-1, -1)
 	for dx: int in range(3, 7):
 		var c: Vector2i = yon + Vector2i(dx, 0)
-		if World.is_walkable(c):
+		if Grid.is_walkable(c):
 			start = c
 	if start == Vector2i(-1, -1):
 		pass_test("рядом с Йоном нет свободной клетки — проверка не про карту")

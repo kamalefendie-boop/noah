@@ -86,11 +86,11 @@ func _fire_ids(n_steps: int) -> Dictionary:
 	var on_fired: Callable = func(id: String, _label: String) -> void: (out["ids"] as Array).append(id)
 	var on_thought: Callable = func(kind: String, text: String) -> void: (out["thoughts"] as Array).append([kind, text])
 	Timeline.fired.connect(on_fired)
-	World.noah_thought.connect(on_thought)
+	Head.noah_thought.connect(on_thought)
 	for i: int in range(n_steps):
 		World.step()
 	Timeline.fired.disconnect(on_fired)
-	World.noah_thought.disconnect(on_thought)
+	Head.noah_thought.disconnect(on_thought)
 	return out
 
 

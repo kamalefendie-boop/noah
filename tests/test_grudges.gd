@@ -119,7 +119,7 @@ func _next_to_sleeping(code: String) -> void:
 	(WorldState.npcs[code]["states"] as Dictionary)["awake"] = 0
 	var at: Vector2i = WorldState.person_cell(code)
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(at + d):
+		if Grid.is_walkable(at + d):
 			WorldState.noah_x = (at + d).x
 			WorldState.noah_y = (at + d).y
 			break

@@ -146,7 +146,7 @@ func load_arc(errors: Array[String]) -> void:
 			var ud: Dictionary = u
 			var uid: String = str(ud.get("id", ""))
 			var cell: Array = ud.get("cell", [0, 0])
-			if not World.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
+			if not Grid.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
 				errors.append("%s — %s стоит на занятой клетке" % [where, uid])
 			if str(ud.get("side", "enemy")) != CAMP and not ArcData.has_death_cause(str(ud.get("cause", ""))):
 				errors.append("%s — %s: нет причины смерти «%s»" % [where, uid, ud.get("cause", "")])
@@ -595,7 +595,7 @@ func _area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 			for dy: int in range(-1, 2):
 				for dx: int in range(-1, 2):
 					var cell: Vector2i = at + Vector2i(dx, dy)
-					if World.is_walkable(cell) and not _oil_at(c, cell):
+					if Grid.is_walkable(cell) and not _oil_at(c, cell):
 						(c["oil"] as Array).append([cell.x, cell.y])
 			tell("Лужа под ногами: %s" % what)
 			for id: String in _all(c):
@@ -861,11 +861,11 @@ func _hidden_sight(a: String) -> int:
 func executor(uid: String) -> String:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty() or not (c["units"] as Dictionary).has(uid) or not noah_sees(uid):
-		return LoopManager.UNKNOWN
+		return StateSchema.UNKNOWN_EXECUTOR
 	var u: Dictionary = c["units"][uid]
 	if str(u["npc"]) != "":
 		return str(u["npc"])
-	return "kind:" + str(u["kind"]) if str(u["kind"]) != "" else LoopManager.UNKNOWN
+	return "kind:" + str(u["kind"]) if str(u["kind"]) != "" else StateSchema.UNKNOWN_EXECUTOR
 
 
 ## Видит ли Ной бойца сейчас (конус головы, свет, дым, затаившийся).
@@ -975,12 +975,12 @@ func _path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true, o
 	if to != from and occ.has(to):
 		return [] as Array[Vector2i]
 	for cell: Vector2i in occ:
-		World.grid.set_point_solid(cell, true)
+		Grid.astar.set_point_solid(cell, true)
 	var p: Array[Vector2i] = []
-	if World.is_walkable(to) and (to == from or not occ.has(to)):
-		p = World.grid.get_id_path(from, to)
+	if Grid.is_walkable(to) and (to == from or not occ.has(to)):
+		p = Grid.astar.get_id_path(from, to)
 	for cell: Vector2i in occ:
-		World.grid.set_point_solid(cell, false)
+		Grid.astar.set_point_solid(cell, false)
 	if not p.is_empty():
 		p.remove_at(0)
 	return p
@@ -996,7 +996,7 @@ func _reachable(c: Dictionary, uid: String) -> Dictionary:
 	for dx: int in range(-moves, moves + 1):
 		for dy: int in range(-moves, moves + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
-			if cell == me or occ.has(cell) or not World.is_walkable(cell):
+			if cell == me or occ.has(cell) or not Grid.is_walkable(cell):
 				continue
 			var p: Array[Vector2i] = _path(c, uid, cell, true, occ)
 			if not p.is_empty() and p.size() <= moves:
@@ -1162,7 +1162,7 @@ func _run_queue(c: Dictionary, s: int) -> void:
 		_show_begin(c)
 	var queue: Array = c["queue"]
 	while int(c["qi"]) < queue.size():
-		if bool(c["ended"]) or (bool(c["noah"]) and LoopManager.has_pending_death()):
+		if bool(c["ended"]) or (bool(c["noah"]) and DeathMark.pending()):
 			break
 		var uid: String = str(queue[int(c["qi"])])
 		if uid == NOAH:
@@ -1205,7 +1205,7 @@ func _run_queue(c: Dictionary, s: int) -> void:
 			_showing = false
 			return  # показ встал: ждём ответа Ноя на хватку, потом очередь дальше
 	_showing = false
-	if LoopManager.has_pending_death() or not is_active():
+	if DeathMark.pending() or not is_active():
 		return
 	if _check_end(c):
 		return
@@ -1218,7 +1218,7 @@ func _run_others(c: Dictionary) -> void:
 	if bool(c["noah"]):
 		_show_begin(c)
 	for uid: String in _ids(c):
-		if bool(c["ended"]) or (bool(c["noah"]) and LoopManager.has_pending_death()):
+		if bool(c["ended"]) or (bool(c["noah"]) and DeathMark.pending()):
 			break
 		if _active(c, uid):
 			_act_shown(c, uid)

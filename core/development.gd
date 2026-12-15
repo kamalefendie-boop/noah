@@ -27,8 +27,6 @@ var relief: Dictionary = {}
 const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
 ## Срыв ждёт показа (посчитан при смерти, показывает сцена).
 var pending_moments: Array = []
-## Идёт расчёт срыва: смерти внутри него не запускают ни срыв, ни сохранение.
-var simulating: bool = false
 ## Требования учителей: навык -> разобранные условия.
 var _requires: Dictionary = {}
 ## Навыки и шрамы, ступени которых читает код (Head.skill_rank, has_scar): при загрузке они должны быть
@@ -169,7 +167,7 @@ func _stress_stage() -> int:
 
 ## Запомнить достигнутую стадию (после смерти, когда стресс вырос).
 func note_stage() -> void:
-	if not simulating and not SnapshotBuilder.building:
+	if not RunState.simulating and not RunState.building:
 		Head.top_stage = stage_index()
 
 
@@ -183,7 +181,7 @@ func _stage_index_of(id: String) -> int:
 ## Вызывается из LoopManager.resolve_death после записи смерти.
 ## gave_point — смерть дала очко (новая причина и новое знание): карты по причине смерти.
 func on_death(cause: String, gave_point: bool, by: String = "") -> void:
-	if simulating:
+	if RunState.simulating:
 		return
 	note_stage()
 	# Смертельная обида — на исполнителя, если это человек (каркас, раздел 2; #116).
@@ -277,7 +275,7 @@ func relief_thought(kind: String, who: String) -> String:
 ## Пишет ли поступок в голову: не пассивный прогон, не расчёт срыва и не шаг смерти после отметки
 ## die() (мир откатится — этого не было; аудит 11.12, К5). Обида на убийцу пишется уже после отметки.
 func _counts() -> bool:
-	return not simulating and not SnapshotBuilder.building and not LoopManager.has_pending_death()
+	return not RunState.simulating and not RunState.building and not DeathMark.pending()
 
 
 ## Обида Ноя на человека: mortal — убивал Ноя (killer у причины смерти), petty — ударил, высмеял.
@@ -501,7 +499,7 @@ func _apply_breakdown(result: Dictionary) -> void:
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
 	Head.deaths.append({
-		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]), "way": Head.BREAKDOWN, "by": LoopManager.UNKNOWN,
+		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]), "way": Head.BREAKDOWN, "by": StateSchema.UNKNOWN_EXECUTOR,
 		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
 		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "point": false, "arc": Head.arc,
 		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
@@ -526,7 +524,7 @@ func _sim_begin() -> Dictionary:
 		"booted": LoopManager.booted, "queue": World.queue.duplicate(),
 	}
 	LoopManager.booted = false
-	simulating = true
+	RunState.simulating = true
 	World.clear_queue()
 	var first: String = ArcData.first_point_id()
 	WorldState.restore(Snapshots.for_point(first))
@@ -582,7 +580,7 @@ func _sim_end(job: Dictionary) -> Dictionary:
 	Recorder.from_dict(job["rec"])
 	World.queue = job["queue"]
 	LoopManager.booted = bool(job["booted"])
-	simulating = false
+	RunState.simulating = false
 	var death: Dictionary = job["death"]
 	death["moments"] = job["moments"]
 	return death

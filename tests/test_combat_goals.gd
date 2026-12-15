@@ -130,7 +130,7 @@ func test_unresolved_goals_close_by_outcome() -> void:
 func test_noah_remembers_the_goal_only_if_he_knows_it() -> void:
 	var said: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: said.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	var goal: Dictionary = {"id": "hold", "kind": "hold", "turns": 3, "known_if": ["fact:dogs_bark_at_night"],
 			"thought": "Продержаться."}
 	_fight([_idle_goblin()], Vector2i(20, 30), [goal])
@@ -138,7 +138,7 @@ func test_noah_remembers_the_goal_only_if_he_knows_it() -> void:
 	WorldState.combat = {}
 	Head.facts.append("dogs_bark_at_night")
 	_fight([_idle_goblin()], Vector2i(20, 30), [goal])
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_eq(said, [["combat_goal", "Продержаться."]])
 	assert_true(Thoughts.rank_of("combat_goal") >= 0, "вид мысли есть в таблице")
 
@@ -151,7 +151,7 @@ func test_ravine_data_has_goals() -> void:
 
 func _beside(cell: Vector2i) -> Vector2i:
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(cell + d):
+		if Grid.is_walkable(cell + d):
 			return cell + d
 	return cell
 
@@ -188,7 +188,7 @@ func test_tipped_barrel_spills_and_knocks_down_who_stands_there() -> void:
 	var noah: Vector2i = _beside(barrel)
 	var g_cell: Vector2i = Vector2i(-1, -1)
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(barrel + d) and barrel + d != noah:
+		if Grid.is_walkable(barrel + d) and barrel + d != noah:
 			g_cell = barrel + d
 			break
 	_fight([_goblin("g", [g_cell.x, g_cell.y], 4)], noah)

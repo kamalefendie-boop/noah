@@ -101,11 +101,11 @@ func test_debt_is_visible_as_a_thought_and_on_hover() -> void:
 	var on_thought: Callable = func(kind: String, text: String) -> void:
 		assert_eq(kind, "debt", "вид мысли — долг (состояние)")
 		said.append(text)
-	World.noah_thought.connect(on_thought)
+	Head.noah_thought.connect(on_thought)
 	WorldState.step = Clock.time_to_step(2, 13, 0)
 	assert_eq(Catches.debt_mark("yon"), "", "не должен — пометки нет")
 	_promise_to("yon")
-	World.noah_thought.disconnect(on_thought)
+	Head.noah_thought.disconnect(on_thought)
 	assert_eq(said.size(), 1, "мысль — одна строка, когда долг появился")
 	assert_true(said[0].contains(ArcData.npc_name("yon")), "мысль называет кредитора")
 	assert_eq(Catches.debt_mark("yon"), "я должен вина")

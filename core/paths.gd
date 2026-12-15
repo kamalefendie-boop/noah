@@ -425,9 +425,9 @@ static func _near_cell(target: Variant) -> Vector2i:
 	var best_len: int = 1 << 30
 	var from: Vector2i = WorldState.noah_cell()
 	for c: Vector2i in candidates:
-		if not World.is_walkable(c):
+		if not Grid.is_walkable(c):
 			continue
-		var length: int = 0 if c == from else World.grid.get_id_path(from, c).size()
+		var length: int = 0 if c == from else Grid.astar.get_id_path(from, c).size()
 		if (length > 0 or c == from) and length < best_len:
 			best = c
 			best_len = length

@@ -124,7 +124,7 @@ func test_dialogue_request_does_not_wait_for_retry_on_paused_step() -> void:
 	assert_push_error("SaveFile: не открыть")
 	LoopManager.save_path = TestKit.SAVE_PATH
 	var cell: Vector2i = WorldState.person_cell("yon")
-	WorldState.noah_x = cell.x + 1 if World.is_walkable(cell + Vector2i.RIGHT) else cell.x - 1
+	WorldState.noah_x = cell.x + 1 if Grid.is_walkable(cell + Vector2i.RIGHT) else cell.x - 1
 	WorldState.noah_y = cell.y
 	var step: int = WorldState.step
 	World.submit("talk:yon")

@@ -22,13 +22,12 @@ var save_path: String = DEFAULT_SAVE_PATH
 var booted: bool = false
 ## Конец игры (второй предел при cracked): сохранение стёрто и больше не пишется до новой игры.
 var game_over: bool = false
-## Новый запрос (разговор, выбор, ход в бою) не ждёт отложенного повтора.
-var _explicit_save_requested: bool = false
+## Новый запрос (разговор, выбор, ход в бою) не ждёт отложенного повтора (RunState.save_requested).
 var save_requested: bool:
 	get:
-		return _explicit_save_requested or failed_save_step >= 0
+		return RunState.save_requested or failed_save_step >= 0
 	set(value):
-		_explicit_save_requested = value
+		RunState.save_requested = value
 ## Шаг последнего автосохранения: пока время стоит (ход в бою, разговор), не писать каждый вызов.
 var last_autosave_step: int = -1
 ## Шаг последней ошибки записи, -1 — нет ожидающего повтора.
@@ -43,14 +42,15 @@ var strip_miss: String = ""
 ## Сцена показывает смерть и флешбек (есть графика — камп ставит при запуске): после смерти в голове
 ## ставится Head.flashback_pending, и сохранение с ним пишется до показа. Без графики — false.
 var present_deaths: bool = false
-## Клетка, откуда пришёл смертельный удар (только для показа смерти; NO_CELL — неизвестно).
-const NO_CELL: Vector2i = Vector2i(-99999, -99999)
-var _pending_death: String = ""
-var _pending_by: String = ""
-var _death_step: int = 0
-var _death_from: Vector2i = NO_CELL
+## Клетка, откуда пришёл смертельный удар (DeathMark.NO_CELL).
+const NO_CELL: Vector2i = DeathMark.NO_CELL
 ## Исполнитель смерти, которого Ной не видел (каркас, раздел 2).
 const UNKNOWN: String = StateSchema.UNKNOWN_EXECUTOR
+
+
+## Ставится при создании (а не в _ready): инструменты без графики (-s) зовут мир до _ready.
+func _init() -> void:
+	Rules.arc_end_hook = arc_end
 
 
 func reset(test_save_path: String) -> void:
@@ -60,12 +60,8 @@ func reset(test_save_path: String) -> void:
 	_reset_saves()
 	strip_miss = ""
 	present_deaths = false
-	_pending_death = ""
-	Head.death_marked = false
-	_pending_by = ""
-	_pending_wake = false
-	_death_step = 0
-	_death_from = NO_CELL
+	DeathMark.clear()
+	RunState.wake_pending = false
 
 
 ## Запуск из сцены: продолжить сохранение или начать новую игру.
@@ -99,8 +95,7 @@ func new_game(head_seed: int) -> void:
 	Recorder.start_life()
 	World.clear_queue()
 	Knowledge.update_leads()
-	_pending_death = ""
-	Head.death_marked = false
+	DeathMark.clear()
 	save()
 	world_restored.emit({"reason": "new_game", "point": point})
 
@@ -111,39 +106,23 @@ func new_game_fresh_seed() -> void:
 
 # --- смерть ---------------------------------------------------------------
 
-## hit_from — клетка того, кто нанёс смертельный удар (бой, проснувшийся спящий): по ней показ
-## выбирает падение назад или вперёд. На мир не влияет.
-## by — исполнитель (каркас, раздел 2; #116), его даёт система, что убила: код человека, «kind:вид»
-## для безымянного, «place:зона» для места, UNKNOWN — Ной не видел. Пусто — запасной killer причины
-## из deaths.json, иначе UNKNOWN. Для казни — тот, кто приказал.
+## Отметка смерти (DeathMark.mark): системы ставят её сами, здесь — для петли и тестов.
 func die(cause: String, hit_from: Vector2i = NO_CELL, by: String = "") -> void:
-	if _pending_death != "":
-		return  # в одном шаге считается первая смерть
-	if WorldState.arc_outcome != "":
-		return  # арка уже закончилась в этом шаге — смерть не считается
-	if not ArcData.has_death_cause(cause):
-		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
-	_pending_death = cause
-	Head.death_marked = true
-	_pending_by = by if by != "" else ArcData.death_killer(cause)
-	if _pending_by == "":
-		_pending_by = UNKNOWN
-	_death_step = WorldState.step
-	_death_from = hit_from
+	DeathMark.mark(cause, hit_from, by)
 
 
 func has_pending_death() -> bool:
-	return _pending_death != ""
+	return DeathMark.pending()
 
 
 ## Вся смерть одним куском, в конце шага.
 func resolve_death() -> void:
-	var cause: String = _pending_death
-	var by: String = _pending_by
+	var cause: String = DeathMark.cause
+	var by: String = DeathMark.by
 	var way: String = ArcData.death_way(cause)
-	_pending_death = ""
-	Head.death_marked = false
-	_pending_by = ""
+	var death_step: int = DeathMark.step
+	var death_from: Vector2i = DeathMark.from
+	DeathMark.clear()
 	Replay.stop("diverged")  # в той жизни Ной дожил до последнего решения — значит, мир пошёл иначе
 	# Жизнь началась с точки, с которой её пишет Recorder: точка могла уйти вперёд при пробуждении.
 	var from_point: String = Recorder.point
@@ -183,7 +162,7 @@ func resolve_death() -> void:
 		"cause": cause,
 		"way": way,
 		"by": by,
-		"step": _death_step,
+		"step": death_step,
 		"x": cell.x,
 		"y": cell.y,
 		"from": from_point,
@@ -208,11 +187,10 @@ func resolve_death() -> void:
 	# мира — он ещё на месте. Только для показа; пассивный прогон и расчёт срыва ничего не показывают.
 	# crisis — смерть доводит до предела (срыв или конец игры): у них своя подача.
 	var crisis: bool = Head.stress >= Development.limit and not (Head.cracked and Settings.test_build_on())
-	if not Development.simulating and not SnapshotBuilder.building:
-		var from: Array = [] if _death_from == NO_CELL else [_death_from.x, _death_from.y]
+	if not RunState.simulating and not RunState.building:
+		var from: Array = [] if death_from == NO_CELL else [death_from.x, death_from.y]
 		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
 				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
-	_death_from = NO_CELL
 
 	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).
 	# Очередь ввода сбрасывается; запись жизни помнит, что жизнь началась с застывания.
@@ -227,7 +205,7 @@ func resolve_death() -> void:
 	Development.on_death(cause, gives_point, by)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
-	if Development.simulating:
+	if RunState.simulating:
 		return
 	# Флешбек при возврате ждёт показа (закрыли игру посреди — доиграется при загрузке). У срыва
 	# и конца игры своя подача — флешбека нет.
@@ -246,28 +224,21 @@ func _trim_wakes(point: String) -> void:
 
 # --- пробуждения (каркас, раздел 3; #117) ----------------------------------
 
-var _pending_wake: bool = false
-
-
-## Ной проснулся после настоящего сна (Body.wake): снимок — в конце шага, если Ной в нём не умер.
+## Ной проснулся после настоящего сна (Body.note_wake): снимок — в конце шага, если Ной в нём не умер.
 func note_wake() -> void:
-	if SnapshotBuilder.building or Development.simulating or Head.current_point == "":
-		return
-	_pending_wake = true
+	Body.note_wake()
 
 
-## Сколько часов сна — настоящее пробуждение (return_points.json → wake_sleep_hours, общее
-## значение — data/return_points.json).
 func wake_sleep_steps() -> int:
-	return ArcData.return_setting("wake_sleep_hours") * Clock.STEPS_PER_HOUR
+	return Body.wake_sleep_steps()
 
 
 ## Снимок мира и головы в пробуждение; точка — предпоследнее пробуждение, только вперёд.
 ## Пробуждения старше недели (return_points.json → keep_wake_days) выбрасываются, точка — никогда.
 func record_wake() -> void:
-	if not _pending_wake:
+	if not RunState.wake_pending:
 		return
-	_pending_wake = false
+	RunState.wake_pending = false
 	if has_pending_death():
 		return
 	var id: String = Snapshots.WAKE_PREFIX + str(WorldState.step)
@@ -303,10 +274,10 @@ func restart_life(reason: String, frozen_until: int = 0) -> void:
 ## ложится в летопись головы, исход — в память дара. Пассивный прогон и расчёт срыва
 ## ничего не закрепляют.
 func arc_end(outcome: String) -> void:
-	if WorldState.arc_outcome != "" or _pending_death != "":
+	if WorldState.arc_outcome != "" or DeathMark.pending():
 		return  # Ной уже умер в этом шаге — исход не закрепляется
 	WorldState.arc_outcome = outcome
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	var record: Dictionary = Outcomes.compose(outcome)
 	Head.chronicle.append(record)
@@ -350,8 +321,7 @@ func next_arc() -> bool:
 	Recorder.start_life()
 	World.clear_queue()
 	Knowledge.update_leads()
-	_pending_death = ""
-	Head.death_marked = false
+	DeathMark.clear()
 	save()
 	world_restored.emit({"reason": "next_arc", "point": first, "arc": next})
 	return true
@@ -393,7 +363,7 @@ func _reset_saves() -> void:
 
 ## Проверяем срок до сериализации. При паузе шаг не меняется, явный запрос действует сразу.
 func autosave_due(periodic: bool) -> bool:
-	if _explicit_save_requested:
+	if RunState.save_requested:
 		return true
 	if failed_save_step >= 0:
 		return WorldState.step - failed_save_step >= SAVE_RETRY_STEPS
@@ -404,11 +374,11 @@ func autosave_due(periodic: bool) -> bool:
 func save(no_return: bool = false) -> bool:
 	if game_over:
 		return false  # второй предел: сохранения больше нет, закрытием окна его не вернуть
-	if Development.simulating:
+	if RunState.simulating:
 		return false  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
 	_retry_no_return = _retry_no_return or no_return
 	var retrying: bool = failed_save_step >= 0
-	_explicit_save_requested = false
+	RunState.save_requested = false
 	if SaveFile.write(save_path, save_data(), _retry_no_return, not retrying, _keep_backup) != OK:
 		failed_save_step = WorldState.step
 		return false
@@ -511,8 +481,7 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	WorldState.restore(data["world"])
 	Recorder.from_dict(data["life_record"])
 	World.clear_queue()
-	_pending_death = ""
-	Head.death_marked = false
+	DeathMark.clear()
 	strip_miss = ""
 	_reset_saves()
 	_keep_backup = from_backup

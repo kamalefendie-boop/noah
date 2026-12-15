@@ -21,7 +21,7 @@ func _put(code: String, activity: String = "drink") -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	var here: Vector2i = WorldState.noah_cell()
 	var cell: Vector2i = here + Vector2i(1, 0)
-	if not World.is_walkable(cell):
+	if not Grid.is_walkable(cell):
 		cell = here + Vector2i(-1, 0)
 	n["out"] = ""
 	n["x"] = cell.x

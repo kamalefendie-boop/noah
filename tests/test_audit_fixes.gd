@@ -232,16 +232,16 @@ func test_k29_paths_are_shortest_with_free_diagonals() -> void:
 		head += 1
 		for d: Vector2i in WorldState.DIRS:
 			var n: Vector2i = c + d
-			if dist.has(n) or not World.is_walkable(n):
+			if dist.has(n) or not Grid.is_walkable(n):
 				continue
-			if d.x != 0 and d.y != 0 and (not World.is_walkable(c + Vector2i(d.x, 0)) or not World.is_walkable(c + Vector2i(0, d.y))):
+			if d.x != 0 and d.y != 0 and (not Grid.is_walkable(c + Vector2i(d.x, 0)) or not Grid.is_walkable(c + Vector2i(0, d.y))):
 				continue
 			dist[n] = int(dist[c]) + 1
 			queue.append(n)
 	var checked: int = 0
 	for k: int in range(0, queue.size(), 7):
 		var to: Vector2i = queue[k]
-		assert_eq(World.grid.get_id_path(from, to).size() - 1, int(dist[to]), "путь до %s кратчайший" % to)
+		assert_eq(Grid.astar.get_id_path(from, to).size() - 1, int(dist[to]), "путь до %s кратчайший" % to)
 		checked += 1
 	assert_gt(checked, 50)
 
@@ -256,12 +256,12 @@ func test_k32_noah_is_not_a_target_for_kill_or_brawl() -> void:
 
 func test_k9_passive_noah_skips_combat_turns() -> void:
 	_ravine_setup()
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Combat.start(COMBAT)
 	var s: int = WorldState.step
 	for i: int in range(200):
 		World.step()
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_gt(WorldState.step, s, "время идёт: пассивный Ной сам заканчивает ход")
 
 
@@ -288,7 +288,7 @@ func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	var at: Vector2i = WorldState.noah_cell()
 	var to: Vector2i = at
 	for d: Vector2i in WorldState.DIRS:
-		if to == at and World.is_walkable(at + d) and Perception.access_at(at + d) == "allowed":
+		if to == at and Grid.is_walkable(at + d) and Perception.access_at(at + d) == "allowed":
 			to = at + d
 	World.submit("move:%d,%d" % [to.x, to.y])
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
@@ -392,10 +392,10 @@ func test_combat_start_drops_the_load() -> void:
 
 func test_heavy_load_slows_noah() -> void:
 	WorldState.items["hands"] = "bucket"
-	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["carry"]))
+	assert_eq(World.noah_steps_per_cell(), int(Grid.STEPS_PER_CELL["carry"]))
 	WorldState.items["hands"] = "tray"
 	WorldState.gait = "walk"
-	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["walk"]))
+	assert_eq(World.noah_steps_per_cell(), int(Grid.STEPS_PER_CELL["walk"]))
 
 
 # --- К26: вид бойца — из данных (kinds.json), не из кода ----------------------
@@ -472,7 +472,7 @@ func test_k16_dialogue_requests_a_save_and_no_resave_while_time_stands() -> void
 	var yon: Vector2i = WorldState.person_cell("yon")
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
-	if not World.is_walkable(WorldState.noah_cell()):
+	if not Grid.is_walkable(WorldState.noah_cell()):
 		WorldState.noah_x = yon.x - 1
 	var no_entries: Array[Dictionary] = []
 	Schedules.entries["yon"] = no_entries

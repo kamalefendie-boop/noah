@@ -23,7 +23,7 @@ func test_snapshots_match_points() -> void:
 		assert_false(snap.is_empty(), "есть снимок %s" % p["id"])
 		assert_eq(int(snap["step"]), int(p["step"]), "время снимка %s совпадает с точкой" % p["id"])
 		var noah: Array = snap["noah"]
-		assert_true(World.is_walkable(Vector2i(int(noah[0]), int(noah[1]))), "Ной в %s стоит на свободной клетке" % p["id"])
+		assert_true(Grid.is_walkable(Vector2i(int(noah[0]), int(noah[1]))), "Ной в %s стоит на свободной клетке" % p["id"])
 
 
 func test_debug_death_causes_exist() -> void:

@@ -5,22 +5,14 @@ extends Node
 ## Сигнал ticked — только для интерфейса, логика на него не подписывается.
 
 signal ticked
-## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
-signal noah_woke(mode: String, reason: String)
-## Мысль Ноя строкой (только для интерфейса): «Теперь я должен вина…» и подобное.
-## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds.
-signal noah_thought(kind: String, text: String)
 ## В данных нашлась ошибка уже в игре (runtime_data_error) — только для интерфейса.
 signal data_errors_changed
 
-## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
-const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
 ## Автосохранение раз в 5 игровых минут.
 const AUTOSAVE_EVERY_STEPS: int = 40
 
 ## Команды, пришедшие между шагами. Применяются в начале следующего шага.
 var queue: Array[String] = []
-var grid: AStarGrid2D = AStarGrid2D.new()
 ## Ошибки в данных арки, найденные при загрузке. Пусто — данные в порядке.
 var data_errors: Array[String] = []
 ## Шаги без показа (только интерфейс, не мир): «Подождать» — камп прогоняет мир, сколько успеет за
@@ -83,7 +75,7 @@ func read_arc() -> Array[String]:
 	ArcData.clear_cache()
 	Rules.clear_cache()
 	_string_cache = {}
-	build_grid()
+	Grid.build()
 	var errors: Array[String] = []
 	Knowledge.load_arc(errors)
 	Timeline.load_arc(errors)
@@ -112,7 +104,7 @@ func _check_start(errors: Array[String]) -> void:
 		if start.has(key) and Clock.try_parse_time(str(start[key])) < 0:
 			errors.append("start.json: не разобрать %s" % key)
 	var noah: Array = start.get("noah", [0, 0])
-	if not is_walkable(Vector2i(int(noah[0]), int(noah[1]))):
+	if not Grid.is_walkable(Vector2i(int(noah[0]), int(noah[1]))):
 		errors.append("start.json: Ной стоит на занятой клетке")
 	var npcs: Dictionary = start.get("npcs", {})
 	for code: String in ArcData.npc_codes():
@@ -120,7 +112,7 @@ func _check_start(errors: Array[String]) -> void:
 			errors.append("start.json: нет начальной клетки для «%s»" % code)
 			continue
 		var cell: Array = (npcs[code] as Dictionary).get("cell", [0, 0])
-		if not is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
+		if not Grid.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
 			errors.append("start.json: %s стоит на занятой клетке" % code)
 	for c: Variant in ArcData.passive_commands():
 		var cmd: Dictionary = c
@@ -206,26 +198,6 @@ func _compiled(v: Variant, is_condition: bool) -> Array[Dictionary]:
 	return out
 
 
-## Сетка 1 м, та же, что будет в бою. 8 направлений без срезания углов занятых клеток.
-func build_grid() -> void:
-	grid = AStarGrid2D.new()
-	grid.region = Rect2i(Vector2i.ZERO, ArcData.map_size())
-	grid.cell_size = Vector2.ONE
-	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	# Диагональ стоит как прямой шаг (решено): оценка Чебышёва, иначе путь бывает длиннее.
-	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
-	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
-	grid.jumping_enabled = false
-	grid.update()
-	for c: Vector2i in ArcData.blocked_cells():
-		if grid.is_in_boundsv(c):
-			grid.set_point_solid(c, true)
-
-
-func is_walkable(cell: Vector2i) -> bool:
-	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
-
-
 ## Принять команду игрока. Она будет записана и применена в начале следующего шага.
 func submit(cmd: String) -> void:
 	queue.append(cmd)
@@ -277,13 +249,13 @@ func step() -> void:
 		_apply(cmd, s)
 		# Запись может содержать несколько команд на один шаг. После остановки
 		# оставшиеся команды этой жизни нельзя ни выполнять, ни записывать.
-		if replaying and (not Replay.active or LoopManager.has_pending_death()):
+		if replaying and (not Replay.active or DeathMark.pending()):
 			break
-	if replaying and not LoopManager.has_pending_death():
+	if replaying and not DeathMark.pending():
 		Replay.finish_input(s)
 	var changes: WorldChanges = WorldChanges.new() if Responses.enabled() else null
 	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».
-	if (SnapshotBuilder.building or Development.simulating) and Combat.waits_for_noah():
+	if (RunState.building or RunState.simulating) and Combat.waits_for_noah():
 		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"
 		Combat.command("cgrab" if grab else "cend", "miss" if grab else "", s)
 	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
@@ -318,11 +290,11 @@ func step() -> void:
 		# Зацепки с условием по миру открываются, когда условие стало верным, а не когда
 		# игрок открыл журнал (пассивный прогон голову не трогает). В шаге смерти — нет: мир этого
 		# шага откатится, голова после отметки die() не меняется (аудит 11.12, К5).
-		if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
+		if not RunState.building and not RunState.simulating and not DeathMark.pending():
 			Knowledge.update_leads()
 	# Доучился живым — продолжаем с тем же миром, но записываем путь только отсюда.
 	if Head.current_point == "" and Prologue.enabled and WorldState.step == Prologue.first_step \
-			and not LoopManager.has_pending_death():
+			and not DeathMark.pending():
 		Head.current_point = ArcData.first_point_id()
 		Head.dirty = true
 		Recorder.start_life(true)  # продолжение пролога, а не снимок первой точки
@@ -335,31 +307,31 @@ func _poison(s: int) -> void:
 		var cause: String = WorldState.poison_cause
 		var by: String = WorldState.poison_by
 		WorldState.cure_poison()
-		LoopManager.die(cause, LoopManager.NO_CELL, by)
+		DeathMark.mark(cause, DeathMark.NO_CELL, by)
 
 
 func _after_step() -> void:
 	LoopManager.record_wake()
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		LoopManager.resolve_death()
 	elif LoopManager.booted and not silent():
 		var periodic: bool = WorldState.step % AUTOSAVE_EVERY_STEPS == 0 and WorldState.step != LoopManager.last_autosave_step
 		if LoopManager.autosave_due(periodic) and LoopManager.save():
 			LoopManager.last_autosave_step = WorldState.step
 	# Пассивный прогон, расчёт срыва и перемотка повтора к бою интерфейсу не показываются.
-	if not SnapshotBuilder.building and not Development.simulating and not silent():
+	if not RunState.building and not RunState.simulating and not silent():
 		ticked.emit()
 
 
 ## Сколько шагов мира Ной сейчас тратит на клетку.
 func noah_steps_per_cell() -> int:
 	if WorldState.sneak:
-		return int(STEPS_PER_CELL["sneak"])
+		return int(Grid.STEPS_PER_CELL["sneak"])
 	# С тяжёлой ношей (items.json → heavy: ведро, хворост) — медленнее, бегом тоже.
 	var hands: String = str(WorldState.items["hands"])
 	if hands != "" and bool(ArcData.items().get(hands, {}).get("heavy", false)):
-		return int(STEPS_PER_CELL["carry"])
-	return int(STEPS_PER_CELL[WorldState.gait])
+		return int(Grid.STEPS_PER_CELL["carry"])
+	return int(Grid.STEPS_PER_CELL[WorldState.gait])
 
 
 # --- команды --------------------------------------------------------------
@@ -440,7 +412,7 @@ func _apply_command(cmd: String, s: int) -> void:
 				if Replay.active:
 					Replay.unavailable()  # «Повторить путь»: записанное действие сейчас не сделать
 		"debug_die":
-			LoopManager.die(arg)
+			DeathMark.mark(arg)
 		_:
 			push_warning("World: неизвестная команда «%s»" % cmd)
 
@@ -463,8 +435,8 @@ func _follow(s: int) -> void:
 		why = "lost"
 	if why != "":
 		WorldState.follow = ""
-		if not SnapshotBuilder.building and not Development.simulating:
-			noah_thought.emit("follow_lost", Thoughts.follow_lost_text(why, ArcData.npc_name(who)))
+		if not RunState.building and not RunState.simulating:
+			Head.noah_thought.emit("follow_lost", Thoughts.follow_lost_text(why, ArcData.npc_name(who)))
 		return
 	if Rules.dist(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
 		return
@@ -492,12 +464,12 @@ func _cmd_move(arg: String, s: int, from_command: bool = false) -> void:
 	if p.size() < 2:
 		return
 	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
-	if not is_walkable(target):
+	if not Grid.is_walkable(target):
 		return
 	var moving: bool = not WorldState.path.is_empty()
 	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
 	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
-	var found: Array[Vector2i] = grid.get_id_path(start, target)
+	var found: Array[Vector2i] = Grid.astar.get_id_path(start, target)
 	if found.is_empty():
 		return
 	# Голодный не бежит (раздел 12).

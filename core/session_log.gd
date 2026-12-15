@@ -124,7 +124,7 @@ func summary() -> Dictionary:
 
 
 func _quiet() -> bool:
-	return not enabled or SnapshotBuilder.building or Development.simulating
+	return not enabled or RunState.building or RunState.simulating
 
 
 # --- запись -------------------------------------------------------------------

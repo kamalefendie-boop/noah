@@ -15,7 +15,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Development.simulating = false
+	RunState.simulating = false
 
 
 func _ids() -> Array[String]:
@@ -132,10 +132,10 @@ func test_deed_and_thought() -> void:
 	_stage("nightmares")
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	_open()
 	Dialogues.command("say", CRUEL)
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_true(Head.deeds.has(str(_cruel()["deed"])), "поступок записан")
 	assert_eq(got, [["cruel", str(_cruel()["thought"])]], "мысль Ноя вида cruel")
 	assert_eq(Thoughts.rank_of("cruel"), Thoughts.rank_of("relief"), "группа «состояние»")
@@ -145,20 +145,20 @@ func test_no_thought_on_the_edge() -> void:
 	_stage("edge")
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	_open()
 	Dialogues.command("say", TAKES_OVER)
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_eq(got, [], "«на грани» — без мысли")
 	assert_true(Head.deeds.has(str(_cruel()["deed"])), "поступок — всё равно")
 
 
 func test_passive_run_writes_nothing_to_head() -> void:
 	_stage("nightmares")
-	Development.simulating = true
+	RunState.simulating = true
 	_open()
 	Dialogues.command("say", CRUEL)
-	Development.simulating = false
+	RunState.simulating = false
 	assert_eq(int(WorldState.npc_state(WHO, "hurt")), 1, "мир — как всегда")
 	assert_true(Head.cruel_to.is_empty(), "голова не тронута")
 	assert_false(Head.deeds.has(str(_cruel()["deed"])))

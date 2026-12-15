@@ -224,7 +224,7 @@ func _update_threats() -> void:
 	if _threat_root == null:
 		_threat_root = Node3D.new()
 		add_child(_threat_root)
-	var on: bool = Combat.is_noah_turn() and not is_playing() and World.is_walkable(hover_cell)
+	var on: bool = Combat.is_noah_turn() and not is_playing() and Grid.is_walkable(hover_cell)
 	var key: String = "" if not on else "%s:%d:%d:%d" % [hover_cell, int(WorldState.combat["turn"]),
 			int(WorldState.combat["moves"]), Combat.show_serial]
 	if key == _threat_key:
@@ -273,7 +273,7 @@ func _update_sectors() -> void:
 	var tc: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 	for k: int in range(8):
 		var cell: Vector2i = tc + WorldState.DIRS[k]
-		if not World.is_walkable(cell):
+		if not Grid.is_walkable(cell):
 			continue
 		var n: int = int(pv.get(Combat.side_of(tc, int(u["dir"]), cell), 0))
 		var box: BoxMesh = BoxMesh.new()
@@ -317,10 +317,10 @@ func _update_noah_turn() -> void:
 		for dy: int in range(-EDGE_RADIUS, EDGE_RADIUS + 1):
 			for dx: int in range(-EDGE_RADIUS, EDGE_RADIUS + 1):
 				var cell: Vector2i = me + Vector2i(dx, dy)
-				if not Rules.in_zone(cell, zone) or not World.is_walkable(cell):
+				if not Rules.in_zone(cell, zone) or not Grid.is_walkable(cell):
 					continue
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-					if World.is_walkable(cell + d) and not Rules.in_zone(cell + d, zone):
+					if Grid.is_walkable(cell + d) and not Rules.in_zone(cell + d, zone):
 						_turn_patch(cell, COLOR_FIELD_EDGE, 0.92, 0.016)
 						break
 	if reach.has(hover_cell):
@@ -1112,7 +1112,7 @@ const FINGER_PARTS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little
 const ANIM_IDLE: StringName = &"idle"
 const ANIM_DEATH_BACK: StringName = &"death_back"
 const ANIM_DEATH_FORWARD: StringName = &"death_forward"
-## Все анимации Ноя: петли (ключи походок — как у World.STEPS_PER_CELL) и две смерти.
+## Все анимации Ноя: петли (ключи походок — как у Grid.STEPS_PER_CELL) и две смерти.
 const NOAH_ANIMS: Array[StringName] = [&"idle", &"walk", &"run", &"sneak", &"carry", &"death_back", &"death_forward"]
 const ANIM_BLEND: float = 0.2
 const DEATH_BLEND: float = 0.15

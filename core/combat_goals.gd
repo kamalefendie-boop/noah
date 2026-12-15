@@ -59,11 +59,11 @@ static func compile_goals(raw: Array, units: Array, where: String, errors: Array
 ## Начало боя: Ной вспоминает цель строкой мысли, если знает её (known_if), — первую такую по
 ## порядку в данных. На экране цели нет (раздел 15). Только интерфейс: в прогонах молчит.
 static func _announce_goals(cd: Dictionary) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	for g: Dictionary in cd.get("goals", []):
 		if str(g["thought"]) != "" and Rules.check(g["known_if"]):
-			World.noah_thought.emit("combat_goal", str(g["thought"]))
+			Head.noah_thought.emit("combat_goal", str(g["thought"]))
 			return
 
 

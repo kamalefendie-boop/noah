@@ -79,7 +79,7 @@ static func _target(row: Dictionary, at: String, errors: Array[String]) -> Vecto
 				errors.append(at + " — нужны целочисленные координаты")
 				return Vector2i.ZERO
 		var pos: Vector2i = Vector2i(int(cell[0]), int(cell[1]))
-		if World.grid.region.has_point(pos):
+		if Grid.astar.region.has_point(pos):
 			return pos
 	errors.append(at + " — неизвестная цель или клетка за границей карты")
 	return Vector2i.ZERO
@@ -102,7 +102,7 @@ static func _known_button(id: String) -> bool:
 
 static func active() -> bool:
 	return enabled and Head.current_point == "" and Head.life == 1 and WorldState.step < first_step \
-			and not SnapshotBuilder.building and not Development.simulating and WorldState.arc_outcome == ""
+			and not RunState.building and not RunState.simulating and WorldState.arc_outcome == ""
 
 
 ## Короткое условие может закончиться, пока камера показывает другую цель.

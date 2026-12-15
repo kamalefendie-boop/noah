@@ -1,6 +1,12 @@
 extends Node
 ## Голова Ноя — постоянная память. При смерти не сбрасывается никогда.
 
+## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds. Сигналы мыслей
+## и подъёма — у головы (нижний слой): их шлют системы мира, слушает интерфейс.
+signal noah_thought(kind: String, text: String)
+## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
+signal noah_woke(mode: String, reason: String)
+
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []
 var facts_at_life_start: int = 0
@@ -54,9 +60,6 @@ var life: int = 1
 ## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
 ## становится предпоследним пробуждением. В прологе до первой точки — пусто.
 var current_point: String = ""
-## Ной умер в этом шаге (ставит LoopManager.die, снимает возврат): голова в шаге смерти не
-## меняется (аудит 11.12, К5). Не сохраняется.
-var death_marked: bool = false
 ## Снимки пробуждений этой линии жизни (#117): [{id, step, world, head}] по порядку, за последнюю
 ## неделю игрового времени (точку не выбрасывают). Возврат — в current_point; после возврата
 ## пробуждения позже точки (они из погибшей линии) выбрасываются. head — голова на миг пробуждения
@@ -225,7 +228,7 @@ func archive_arc(relief: int) -> void:
 ## сложенную фразу, цепочку, факт во второй или третьей жизни, проверенную догадку.
 ## В шаге смерти (после отметки die) — ничего: момент смерти нового не даёт (аудит 11.12, К5).
 func note_new() -> void:
-	if death_marked:
+	if DeathMark.pending():
 		return
 	news += 1
 	dirty = true
@@ -239,7 +242,7 @@ func saw_new_this_life() -> bool:
 ## Цепочка из звеньев ids: новая или длиннее известной — запомнить, это новое. Уже известная
 ## (или её начало) — ничего. Вернёт true, если цепочка новая. В шаге смерти — ничего (К5).
 func add_chain(ids: Array) -> bool:
-	if death_marked:
+	if DeathMark.pending():
 		return false
 	for i: int in range(chains.size()):
 		var known: Array = chains[i]
@@ -622,6 +625,6 @@ static func _plain(list: Array[String]) -> Array:
 ## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»). В шаге смерти —
 ## ничего: мир откатится, поступка не было (К5).
 func note_deed(kind: String) -> void:
-	if kind != "" and not deeds.has(kind) and not death_marked:
+	if kind != "" and not deeds.has(kind) and not DeathMark.pending():
 		deeds.append(kind)
 		dirty = true

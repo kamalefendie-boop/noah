@@ -118,7 +118,7 @@ func _ready() -> void:
 		_start_replay(rec, false, target))
 	_sleep = SleepShow.new()
 	add_child(_sleep)
-	World.noah_woke.connect(_on_woke)
+	Head.noah_woke.connect(_on_woke)
 	_show = DeathShow.new()
 	add_child(_show)
 	_show.death_shown.connect(_after_death_show)
@@ -170,7 +170,7 @@ func _ready() -> void:
 			_show_toast("Запомнил: " + ArcData.fact_text(id)))
 	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
 	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _think("guess", thought))
-	World.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
+	Head.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
 	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
 		_think("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
 	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
@@ -530,7 +530,7 @@ func _update_wasd() -> void:
 	var step: Vector2i = wasd_step(_camera.global_transform.basis, fw, rt)
 	var base: Vector2i = WorldState.path[0] if WorldState.path.size() == 1 else WorldState.noah_cell()
 	var target: Vector2i = base + step
-	if not World.is_walkable(target):
+	if not Grid.is_walkable(target):
 		return
 	var run: bool = Input.is_key_pressed(KEY_SHIFT)
 	_submit("move:%d,%d%s" % [target.x, target.y, ",run" if run else ""])
@@ -1036,7 +1036,7 @@ func _flash_face() -> void:
 
 
 func _quiet() -> bool:
-	return Development.simulating or SnapshotBuilder.building or Replay.skipping_path()
+	return RunState.simulating or RunState.building or Replay.skipping_path()
 
 
 func _think(kind: String, text: String) -> void:
@@ -1430,7 +1430,7 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 			if fa["cell"] == cell and bool(fa["near"]) and part == "body":
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
-		if not World.is_walkable(cell):
+		if not Grid.is_walkable(cell):
 			_show_toast("Туда не пройти")
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return
@@ -1441,12 +1441,12 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	if who != "" and not Dialogues.talks_with(who, false).is_empty():
 		if _start_talk(who):
 			return
-		if World.is_walkable(cell) and _confirm_move():
+		if Grid.is_walkable(cell) and _confirm_move():
 			_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 			_talk_to = who
 			_talk_since = WorldState.step
 			return
-	if not World.is_walkable(cell):
+	if not Grid.is_walkable(cell):
 		_show_toast("Туда не пройти")
 		return
 	if not _confirm_move():

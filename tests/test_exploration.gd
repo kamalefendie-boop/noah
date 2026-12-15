@@ -331,7 +331,7 @@ func test_moving_target_and_shifted_camera() -> void:
 	_key(KEY_ESCAPE)
 	camp._toast.clear()
 	var ground: Vector2i = WorldState.noah_cell() + Vector2i.RIGHT
-	assert_true(World.is_walkable(ground))
+	assert_true(Grid.is_walkable(ground))
 	var point: Vector2 = camp._camera.unproject_position(WorldView.cell_center(ground))
 	assert_eq(Figures.person(view, view.pick_at(camp._camera, point)), "")
 	_click(point)

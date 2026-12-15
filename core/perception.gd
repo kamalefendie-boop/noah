@@ -204,7 +204,7 @@ func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	while true:
 		if x == b.x and y == b.y:
 			return true
-		if not (x == a.x and y == a.y) and World.grid.is_point_solid(Vector2i(x, y)):
+		if not (x == a.x and y == a.y) and Grid.astar.is_point_solid(Vector2i(x, y)):
 			return false
 		var e2: int = 2 * err
 		if e2 >= dy:
@@ -328,7 +328,7 @@ func on_step(s: int) -> void:
 ## Шаги людей: Ной слышит их вне конуса (волны), если звук до него доходит. Только показ:
 ## мир и люди от этого не меняются, в прогонах без графики не считается.
 func _footsteps(s: int) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	var noah: Vector2i = WorldState.noah_cell()
 	for code: String in ArcData.npc_codes():
@@ -404,7 +404,7 @@ func investigate(code: String, cell: Vector2i, s: int) -> bool:
 	var n: Dictionary = WorldState.npcs[code]
 	if not (n["goto"] as Array).is_empty() or int(n["chase"]) > 0 or not _active(code):
 		return false
-	var walk: int = int(World.STEPS_PER_CELL["walk"]) * Rules.dist(WorldState.person_cell(code), cell) * 2
+	var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Rules.dist(WorldState.person_cell(code), cell) * 2
 	n["goto"] = [cell.x, cell.y, s + walk + Senses.steps("search_minutes")]
 	n["entry"] = -3
 	(n["states"] as Dictionary)["alert"] = 1
@@ -635,7 +635,7 @@ func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 	n["eyed"] = []
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
 	WorldState.observations.append([s, code, "caught:" + what])
-	LoopManager.save_requested = true  # поимка (и порка по лесенке) — сразу в сохранение (аудит 11.12, Д4)
+	RunState.save_requested = true  # поимка (и порка по лесенке) — сразу в сохранение (аудит 11.12, Д4)
 	# Поимка — память этого человека (лесенка, Catches), не подозрение лагеря: лагерь помнит
 	# только громкое — порку, тело, брошенное поручение (ревью избыточности B2).
 	Actions.interrupt()
@@ -650,7 +650,7 @@ func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 ## Выгнать Ноя из места, где ему нельзя быть: на ближайшую клетку, где можно (не после смерти
 ## и не в бою).
 func throw_out(s: int) -> void:
-	if LoopManager.has_pending_death() or not WorldState.combat.is_empty():
+	if DeathMark.pending() or not WorldState.combat.is_empty():
 		return
 	if access_at(WorldState.noah_cell()) == "allowed":
 		return
@@ -709,7 +709,7 @@ func nearest_allowed(from: Vector2i) -> Vector2i:
 			continue
 		for d: Vector2i in WorldState.DIRS:
 			var nxt: Vector2i = c + d
-			if not seen.has(nxt) and World.is_walkable(nxt):
+			if not seen.has(nxt) and Grid.is_walkable(nxt):
 				seen[nxt] = true
 				queue.append(nxt)
 	return Vector2i(-1, -1)
@@ -847,7 +847,7 @@ func listening() -> bool:
 
 ## Реплики события: кто из говорящих слышен Ною и насколько.
 func overhear(lines: Array) -> void:
-	if Body.asleep() or LoopManager.has_pending_death():
+	if Body.asleep() or DeathMark.pending():
 		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»; умерший — тоже (К5)
 	var bonus: int = HEAR_BONUS_EAVESDROP if listening() else 0
 	for l: Variant in lines:
@@ -860,7 +860,7 @@ func overhear(lines: Array) -> void:
 			continue
 		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
 		# Повтор должен встать на том же шаге, даже если в голове фраза уже сложилась.
-		if not SnapshotBuilder.building and not Development.simulating:
+		if not RunState.building and not RunState.simulating:
 			var id: String = str(line["id"])
 			var full: bool = d <= HEAR_FULL + bonus or not str(line["text"]).contains("|")
 			if not WorldState.heard_lines.has(id) or (full and not WorldState.heard_lines[id]):

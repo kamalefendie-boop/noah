@@ -373,8 +373,8 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 				" в спину" if n >= 2 else ""], Combat.NOAH, "в спину" if n >= 2 else "ранен")
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
 			# Откуда пришёл удар — только для показа смерти (падение назад или вперёд).
-			var from: Vector2i = Combat._pos(c, by) if (c["units"] as Dictionary).has(by) else LoopManager.NO_CELL
-			LoopManager.die(cause if cause != "" else Combat.FALLBACK_CAUSE, from, killer)
+			var from: Vector2i = Combat._pos(c, by) if (c["units"] as Dictionary).has(by) else DeathMark.NO_CELL
+			DeathMark.mark(cause if cause != "" else Combat.FALLBACK_CAUSE, from, killer)
 		return
 	_wound_unit(c, target, n, by, noah_hand)
 

@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	SnapshotBuilder.building = false
+	RunState.building = false
 	TestKit.reset()
 
 
@@ -46,7 +46,7 @@ func test_right_after_return_noah_is_on_his_feet() -> void:
 ## Распорядок пассивного Ноя от начала арки до кризиса: по шагам — [усталость, спит].
 func _passive_until_crisis() -> Array:
 	var trace: Array = []
-	SnapshotBuilder.building = true
+	RunState.building = true
 	SnapshotBuilder.begin_passive(Variants.defaults())
 	var script: Dictionary = SnapshotBuilder.passive_by_step()
 	var life: int = Head.life
@@ -56,7 +56,7 @@ func _passive_until_crisis() -> Array:
 			World.submit(str(cmd))
 		World.step()
 	trace.append([WorldState.step, WorldState.step - WorldState.noah_woke_at, WorldState.noah_sleep != ""])
-	SnapshotBuilder.building = false
+	RunState.building = false
 	return trace
 
 

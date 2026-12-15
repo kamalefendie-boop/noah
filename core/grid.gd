@@ -1,0 +1,28 @@
+class_name Grid
+extends RefCounted
+## Сетка 1 м, та же, что в бою (раздел 4) — нижний слой (раздел 3 «Слои», шаг 2, #148): системы
+## спрашивают проходимость и путь здесь, а не у шага мира. 8 направлений без срезания углов занятых клеток.
+
+## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
+const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
+
+static var astar: AStarGrid2D = AStarGrid2D.new()
+
+
+static func build() -> void:
+	astar = AStarGrid2D.new()
+	astar.region = Rect2i(Vector2i.ZERO, ArcData.map_size())
+	astar.cell_size = Vector2.ONE
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	# Диагональ стоит как прямой шаг (решено): оценка Чебышёва, иначе путь бывает длиннее.
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_CHEBYSHEV
+	astar.jumping_enabled = false
+	astar.update()
+	for c: Vector2i in ArcData.blocked_cells():
+		if astar.is_in_boundsv(c):
+			astar.set_point_solid(c, true)
+
+
+static func is_walkable(cell: Vector2i) -> bool:
+	return astar.is_in_boundsv(cell) and not astar.is_point_solid(cell)

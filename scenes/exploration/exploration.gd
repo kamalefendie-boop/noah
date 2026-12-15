@@ -306,7 +306,7 @@ func _choose(id: String, who: String, run: bool) -> void:
 	if _start_talk(who):
 		return
 	var cell: Vector2i = WorldState.person_cell(who)
-	if World.is_walkable(cell) and _confirm_move():
+	if Grid.is_walkable(cell) and _confirm_move():
 		_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 		_talk_to = who
 		_talk_since = WorldState.step

@@ -217,7 +217,7 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
 	if main and bool(e.get("rescue", false)):
 		Development.relieve("event:" + id, "rescue")
-	if main and str(e.get("deed", "")) != "" and not SnapshotBuilder.building and not Development.simulating:
+	if main and str(e.get("deed", "")) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer
 	_depth -= 1
@@ -225,10 +225,10 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 		Perception.overhear(e["lines"])
 	# Мысль Ноя — в шаге смерти нет (мир откатится), в пассивном прогоне и расчёте срыва — тоже.
 	var thought: String = str(e.get("thought", ""))
-	if main and thought != "" and not LoopManager.has_pending_death() \
-			and not SnapshotBuilder.building and not Development.simulating:
-		World.noah_thought.emit("event", thought)
-	if not SnapshotBuilder.building:
+	if main and thought != "" and not DeathMark.pending() \
+			and not RunState.building and not RunState.simulating:
+		Head.noah_thought.emit("event", thought)
+	if not RunState.building:
 		Knowledge.chain_end(link, Knowledge.witnessed_event(id))
 	if not branch.is_empty() or (main and not (e["lines"] as Array).is_empty()):
 		fired.emit(id, str(e["label"]))

@@ -357,17 +357,17 @@ static func _route(c: Dictionary, uid: String, to: Vector2i, threats: Variant = 
 	var tc: Dictionary = threats if threats != null else _threat_cells(c, uid)
 	for cell: Variant in tc:
 		var v: Vector2i = cell
-		if v != to and v != me and World.grid.is_in_boundsv(v):
-			World.grid.set_point_weight_scale(v, 100.0)
+		if v != to and v != me and Grid.astar.is_in_boundsv(v):
+			Grid.astar.set_point_weight_scale(v, 100.0)
 			marked.append(v)
 	for k: Variant in c["oil"]:
 		var v: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
-		if v != to and not marked.has(v) and World.grid.is_in_boundsv(v):
-			World.grid.set_point_weight_scale(v, 50.0)
+		if v != to and not marked.has(v) and Grid.astar.is_in_boundsv(v):
+			Grid.astar.set_point_weight_scale(v, 50.0)
 			marked.append(v)
 	var p: Array[Vector2i] = Combat._path(c, uid, to, true, occ)
 	for v: Vector2i in marked:
-		World.grid.set_point_weight_scale(v, 1.0)
+		Grid.astar.set_point_weight_scale(v, 1.0)
 	return p
 
 
@@ -473,7 +473,7 @@ static func _act(c: Dictionary, uid: String) -> void:
 static func _free_near(c: Dictionary, uid: String, cell: Vector2i) -> Vector2i:
 	var me: Vector2i = Combat._pos(c, uid)
 	var occ: Array[Vector2i] = Combat._occupied(c, uid)
-	if cell == me or (World.is_walkable(cell) and not occ.has(cell)):
+	if cell == me or (Grid.is_walkable(cell) and not occ.has(cell)):
 		return cell
 	var best: Vector2i = Vector2i(-1, -1)
 	var best_len: int = 1 << 20
@@ -481,7 +481,7 @@ static func _free_near(c: Dictionary, uid: String, cell: Vector2i) -> Vector2i:
 		var near: Vector2i = cell + d
 		if near == me:
 			return me
-		if occ.has(near) or not World.is_walkable(near):
+		if occ.has(near) or not Grid.is_walkable(near):
 			continue
 		var p: Array[Vector2i] = Combat._path(c, uid, near, true, occ)
 		if not p.is_empty() and p.size() < best_len:
@@ -632,7 +632,7 @@ static func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 	for dy: int in range(-moves, moves + 1):
 		for dx: int in range(-moves, moves + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
-			if cell != me and (occ.has(cell) or not World.is_walkable(cell)):
+			if cell != me and (occ.has(cell) or not Grid.is_walkable(cell)):
 				continue
 			if not Combat._in_reach(c, uid, cell, target):
 				continue
@@ -707,7 +707,7 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	for dy: int in range(-moves, moves + 1):
 		for dx: int in range(-moves, moves + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
-			if cell != me and (occ.has(cell) or not World.is_walkable(cell)):
+			if cell != me and (occ.has(cell) or not Grid.is_walkable(cell)):
 				continue
 			var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 			if cell != me and (route.is_empty() or route.size() > moves):
@@ -761,7 +761,7 @@ static func _approach(c: Dictionary, uid: String, target: String) -> void:
 	var to: Vector2i = Combat._pos(c, target)
 	for d: Vector2i in WorldState.DIRS:
 		var goal: Vector2i = to + d
-		if not World.is_walkable(goal):
+		if not Grid.is_walkable(goal):
 			continue
 		var p: Array[Vector2i] = Combat._path(c, uid, goal)
 		if p.is_empty():

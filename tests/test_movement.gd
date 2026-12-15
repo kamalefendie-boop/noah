@@ -54,14 +54,14 @@ func test_no_corner_cutting() -> void:
 	var size: Vector2i = ArcData.map_size()
 	var checked: int = 0
 	for target: Vector2i in [Vector2i(2, size.y - 2), Vector2i(size.x - 2, 8), Vector2i(10, 13), Vector2i(33, 30)]:
-		var path: Array[Vector2i] = World.grid.get_id_path(WorldState.noah_cell(), target)
+		var path: Array[Vector2i] = Grid.astar.get_id_path(WorldState.noah_cell(), target)
 		for i: int in range(1, path.size()):
 			var a: Vector2i = path[i - 1]
 			var b: Vector2i = path[i]
-			assert_true(World.is_walkable(b))
+			assert_true(Grid.is_walkable(b))
 			if a.x != b.x and a.y != b.y:
 				checked += 1
-				assert_true(World.is_walkable(Vector2i(b.x, a.y)) and World.is_walkable(Vector2i(a.x, b.y)),
+				assert_true(Grid.is_walkable(Vector2i(b.x, a.y)) and Grid.is_walkable(Vector2i(a.x, b.y)),
 						"диагональ %s -> %s срезает угол" % [a, b])
 	assert_gt(checked, 0, "в путях должны быть диагонали")
 

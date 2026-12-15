@@ -164,11 +164,11 @@ func test_time_from_death_to_first_input() -> void:
 func test_quiet_in_passive_runs_and_does_not_touch_the_world() -> void:
 	var fp: String = WorldState.fingerprint()
 	var n: int = _lines().size()
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Actions._finish("ring_alarm")
 	SessionLog.event("x")
 	SessionLog.sneak(true)
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_eq(_lines().size(), n, "в прогонах лог молчит")
 	assert_false(SessionLog.summary().has("event_counts"))
 	WorldState.restore(Snapshots.for_point(Head.current_point))

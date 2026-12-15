@@ -44,7 +44,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 
 func _free_next(at: Vector2i) -> Vector2i:
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(at + d):
+		if Grid.is_walkable(at + d):
 			return at + d
 	return at
 
