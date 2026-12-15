@@ -106,3 +106,42 @@ func test_faces_saved_and_reset_with_arc() -> void:
 	assert_eq(Head.routine_seen["yon"], [1])
 	Head.archive_arc(0)
 	assert_true(Head.faces.is_empty())
+
+
+func _texts(n: Node) -> Array[String]:
+	var out: Array[String] = []
+	for l: Node in n.find_children("*", "Label", true, false):
+		out.append((l as Label).text)
+	return out
+
+
+func test_people_page_shows_facets_and_empty_cells() -> void:
+	var hud: Hud = Hud.new()
+	add_child_autofree(hud)
+	hud.show_journal_page("Люди")
+	assert_true(hud.people_page.visible)
+	assert_true(_texts(hud.people_page).has("Я ещё ни к кому не приглядывался."))
+	Faces.see("sivy", "drinks")
+	Faces.hear("sivy", "armed")
+	Head.playthrough_seed = 1
+	Head.faces["patrol"] = {}
+	hud.show_journal_page("Люди")
+	var card: Node = hud.people_page.find_child("card_sivy", true, false)
+	assert_not_null(card)
+	var texts: Array[String] = _texts(card)
+	assert_true(texts.has("Пьёт"))
+	assert_true(texts.has("Вооружён" + PeoplePage.HEARD_MARK), "слух — с пометкой")
+	assert_true(texts.has(PeoplePage.EMPTY), "неузнанная грань — пустая клетка")
+	assert_false(texts.has("Бережёт: Агнес"), "неузнанная черта не выдаётся")
+	var patrol: Node = hud.people_page.find_child("card_patrol", true, false)
+	assert_not_null(patrol, "безымянные — одна карточка на вид")
+	assert_false(_texts(patrol).has("Кого бережёт"))
+	assert_false(hud.people_page.find_child("card_yon", true, false) != null, "не встречал — карточки нет")
+
+
+func test_meeting_someone_makes_an_empty_card() -> void:
+	_stand_by_noah("yon")
+	Faces.on_step()
+	assert_true(Head.faces.has("yon"))
+	var subjects: Array = Faces.cards().map(func(c: Dictionary) -> String: return str(c["subject"]))
+	assert_true(subjects.has("yon"))

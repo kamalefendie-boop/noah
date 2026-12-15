@@ -69,6 +69,8 @@ var _deal_turn: int = 0
 var _journal_tabs: ButtonGroup = ButtonGroup.new()
 var _journal_memory: ScrollContainer
 var _journal_noah: ScrollContainer
+## Страница «Люди» (#124): кого Ной встречал, грани их черт.
+var people_page: PeoplePage
 var _noah_box: VBoxContainer
 var _show_old_leads: bool = false
 var overlay: ColorRect
@@ -198,7 +200,7 @@ func _ready() -> void:
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	pages.add_child(tabs)
-	for page: String in ["Память", "Ной", "Управление"]:
+	for page: String in ["Память", "Ной", "Люди", "Управление"]:
 		var tb: Button = Button.new()
 		tb.text = page
 		tb.custom_minimum_size = Vector2(124, 36)
@@ -236,6 +238,9 @@ func _ready() -> void:
 	_noah_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_noah_box.add_theme_constant_override("separation", 10)
 	_journal_noah.add_child(_noah_box)
+	people_page = PeoplePage.new(_dialogue_font)
+	people_page.visible = false
+	pages.add_child(people_page)
 	# Обе страницы прокручиваются целиком, вкладки и подсказка остаются на месте.
 	_journal_memory = ScrollContainer.new()
 	_journal_memory.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -763,6 +768,7 @@ func show_journal_page(page: String) -> void:
 			tab.button_pressed = true
 	_journal_memory.visible = page == "Память"
 	_journal_noah.visible = page == "Ной"
+	people_page.visible = page == "Люди"
 	pause_page.visible = page == "Управление"
 	journal.visible = true
 	if not _journal_memory.visible:
@@ -771,6 +777,8 @@ func show_journal_page(page: String) -> void:
 		pause_page.refresh()
 	elif _journal_noah.visible:
 		_refresh_noah_page()
+	elif people_page.visible:
+		people_page.refresh()
 	else:
 		_refresh_journal()
 
