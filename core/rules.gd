@@ -34,7 +34,7 @@ const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sl
 		"wounded", "knows", "heard"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
-		"drink_from", "eat", "sleep", "arc_end", "rumor"]
+		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure"]
 
 
 static func register_check(kind: String, test: Callable) -> void:
@@ -1039,8 +1039,6 @@ static func apply_one(e: Dictionary) -> void:
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
-		"cure":
-			WorldState.cure_poison()
 		"knock_out":
 			var kn: Dictionary = WorldState.npcs[e["who"]]
 			if str(kn["out"]) == "":

@@ -32,7 +32,7 @@
 		"further": "hint",
 		"return": "hint",
 		"follow_lost": "state",
-		"event": "state"
+		"event": "state", "point": "hint"
 	},
 	"duration": {"per_char": 0.07, "min": 2.5, "max": 7.0},
 	"body": {

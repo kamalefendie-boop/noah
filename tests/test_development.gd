@@ -7,7 +7,7 @@ func before_each() -> void:
 
 
 func test_new_death_deals_cards_and_point_buys_rank() -> void:
-	Knowledge.learn("horst_temper")  # очко — только если с прошлой смерти узнано новое
+	Head.skill_points = 1  # очко из копилки (#120): смерть его тратит на карты
 	TestKit.die("debug")
 	assert_eq(Head.skill_points, 1)
 	assert_gt(Head.skill_deal.size(), 0, "после новой смерти на столе карты")

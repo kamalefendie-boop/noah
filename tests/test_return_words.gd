@@ -25,19 +25,19 @@ func _camp() -> Node3D:
 	return camp
 
 
-func _die(fresh: bool, stale: bool, point: bool, cause: String = "debug") -> void:
+## point — бывшее «очко за смерть»: с копилки (#120) смерть очков не даёт, параметр остался для таблицы.
+func _die(fresh: bool, stale: bool, _point: bool, cause: String = "debug") -> void:
 	var stress: int = Head.stress
 	var points: int = Head.skill_points
 	TestKit.die(cause)
 	var death: Dictionary = Head.last_death()
-	assert_eq([death.fresh, death.stale, death.point], [fresh, stale, point])
+	assert_eq([death.fresh, death.stale, death.point], [fresh, stale, false])
 	assert_eq(Head.stress - stress, 2 if stale or cause == "debug_heavy" else 1)
-	assert_eq(Head.skill_points - points, int(point))
+	assert_eq(Head.skill_points, points, "смерть очков не даёт")
 	var before: Dictionary = Head.to_dict()
 	var summary: String = Hud.return_summary(death)
 	assert_string_contains(Hud.return_mark(), summary)
 	assert_string_contains(Hud.death_line(death), summary)
-	assert_string_contains(summary, "+1 очко" if point else ("уже получено" if fresh else "без очка"))
 	assert_string_contains(summary, "вдвое" if stale or cause == "debug_heavy" else "обычная цена")
 	assert_eq(Head.to_dict(), before)
 
@@ -74,7 +74,7 @@ func test_empty_then_fragment_without_cards_then_old_fragment() -> void:
 	var thought: Label = camp.get("_thought")
 	assert_true(thought.visible)
 	assert_string_contains(thought.text, "Запомнил обрывок")
-	assert_string_contains(thought.text, "повтор без открытия — вдвое больше стресса, без очка")
+	assert_string_contains(thought.text, "повтор без открытия — вдвое больше стресса")
 	hud._refresh_journal()
 	assert_false(hud.journal_text.text.get_slice("\n", 0).contains("обрывок"))
 	_die(false, true, false)
@@ -89,12 +89,12 @@ func test_independent_discovery_with_cards_load_and_paid_cause() -> void:
 	Head.note_new()
 	hud._refresh_journal()
 	assert_string_contains(hud.journal_text.text, "запомнил обрывок и узнал новое")
+	Head.skill_points = 1  # очко копилки (#120) — карты на смерти
 	_die(true, false, true)
 	assert_gt(Head.skill_deal.size(), 0)
 	var words: String = hud.return_line
 	assert_string_contains(words, "Запомнил обрывок")
 	assert_string_contains(words, "новое открытие")
-	assert_string_contains(words, "+1 очко")
 	var save: Dictionary = LoopManager.save_data()
 	assert_true(LoopManager.load_save_data(save))
 	hud._refresh_skills()
@@ -104,7 +104,7 @@ func test_independent_discovery_with_cards_load_and_paid_cause() -> void:
 	assert_false(Hud.return_mark().contains("обрывок"), "отметка уже относится к этой жизни")
 	Head.note_new()
 	_die(true, false, false)
-	assert_string_contains(hud.return_line, "очко уже получено")
+	assert_string_contains(hud.return_line, "новое открытие")
 
 
 func test_completed_up_close_and_missing_old_stamp() -> void:

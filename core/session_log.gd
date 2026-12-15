@@ -290,6 +290,15 @@ func _on_death_presenting(_info: Dictionary) -> void:
 	_death_fatigue = ["fresh", "winded", "spent"][Combat.tier(Combat.NOAH)] if Combat.tier(Combat.NOAH) >= 0 else ""
 
 
+## Копилка дала очко (#120, Trace из Growth): источник — understand или survive.
+func point_gained(source: String) -> void:
+	if _quiet():
+		return
+	reward("point")
+	_count("points")
+	_count_in("points_by_source", source)
+
+
 func _on_death() -> void:
 	var d: Dictionary = Head.last_death()
 	if d.is_empty():
@@ -308,9 +317,6 @@ func _on_death() -> void:
 	_count("deaths")
 	if bool(d["new"]):
 		_count("new_deaths")
-	if bool(d["point"]):
-		_count("points")
-		_count_in("points_by_cause", cause)
 	_count("stress_from_deaths", cost)
 	if in_crisis:
 		_count("crisis_deaths")

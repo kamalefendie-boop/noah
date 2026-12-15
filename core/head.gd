@@ -57,7 +57,15 @@ var deeds: Array[String] = []
 ## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
 ## их можно выполнить на автомате (раздел 10, «Автопоручение»).
 var errands_done: Array[String] = []
+## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти — по карте на очко.
 var skill_points: int = 0
+## Копилка до следующего очка — в половинах грани (слух — 1, грань — 2; порог — Growth.point_threshold).
+var bank: int = 0
+## Засчитанное понимание людей за арку: «кто.грань» -> уровень (не откатывается срывом: заново узнанное
+## очков не даёт).
+var understood: Dictionary = {}
+## Пережитые угрозы за арку: «способ|исполнитель» — каждая пара даёт очко один раз.
+var survived: Array[String] = []
 var life: int = 1
 ## Точка возврата (каркас, раздел 3; #117): канонический снимок начала арки (точка ноль) или
 ## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
@@ -181,6 +189,9 @@ func new_game(head_seed: int, first_point: String) -> void:
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
+	bank = 0
+	understood = {}
+	survived.clear()
 	life = 1
 	current_point = first_point
 	prologue_seen.clear()
@@ -252,6 +263,8 @@ func archive_arc(relief: int) -> void:
 	rescued.clear()
 	faces = {}
 	routine_seen = {}
+	understood = {}
+	survived.clear()
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -435,14 +448,6 @@ func has_died_matching(key: String) -> bool:
 	return false
 
 
-## Эта пара уже давала очко (раздел 5, «Смерть», п. 4): тогда больше не даст. Срыв не считается.
-func pair_paid(way: String, by: String) -> bool:
-	for d: Dictionary in deaths:
-		if death_way_of(d) == way and death_by_of(d) == by and bool(d.get("point", false)) and not is_breakdown(d):
-			return true
-	return false
-
-
 static func is_breakdown(d: Dictionary) -> bool:
 	return str(d.get("cause", "")) == BREAKDOWN
 
@@ -502,6 +507,9 @@ func to_dict() -> Dictionary:
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
+		"bank": bank,
+		"understood": understood.duplicate(),
+		"survived": _plain(survived),
 		"life": life,
 		"current_point": current_point,
 		"prologue_seen": _plain(prologue_seen),
@@ -616,6 +624,14 @@ func from_dict(d: Dictionary) -> void:
 	for k: Variant in d.get("deeds", []):
 		deeds.append(str(k))
 	skill_points = int(d.get("skill_points", 0))
+	bank = int(d.get("bank", 0))
+	understood = {}
+	var src_und: Dictionary = d.get("understood", {})
+	for k: Variant in src_und:
+		understood[str(k)] = int(src_und[k])
+	survived.clear()
+	for e: Variant in d.get("survived", []):
+		survived.append(str(e))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
 	prologue_seen.clear()

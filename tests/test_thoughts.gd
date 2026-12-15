@@ -291,7 +291,7 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	add_child_autofree(camp)
 	Clock.running = false
 	var hud: Hud = camp.get("_hud")
-	Knowledge.learn("horst_temper")
+	Head.skill_points = 1  # очко копилки (#120): карты на смерти
 	Head.stress = int(Development.stages[1]["from"]) - 1
 	TestKit.die("debug")
 	var splash: Tween = camp.get("_splash")

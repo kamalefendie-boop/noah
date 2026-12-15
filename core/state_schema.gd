@@ -22,7 +22,7 @@ const NPC_STATES: Dictionary = {
 const UNKNOWN_EXECUTOR: String = "unknown"
 
 ## Виды облегчения стресса (раздел 5, «Три источника облегчения»).
-const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
+const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge", "overcome"]
 
 ## Типы изменений мира (Отклик, #122).
 ## Грани черт людей (каркас, раздел 8; #124): закрытый список.

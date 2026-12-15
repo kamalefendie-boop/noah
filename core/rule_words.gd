@@ -38,6 +38,7 @@ static func register() -> void:
 	Rules.register_effect("sleep", _do_sleep)
 	Rules.register_effect("arc_end", _do_arc_end)
 	Rules.register_effect("rumor", _do_rumor)
+	Rules.register_effect("cure", _do_cure)
 
 
 # --- условия ---------------------------------------------------------------
@@ -48,6 +49,13 @@ static func _check_knows(c: Dictionary) -> bool:
 
 static func _check_heard(c: Dictionary) -> bool:
 	return Faces.level(str(c["who"]), str(c["name"])) >= Faces.HEARD
+
+
+## Яд вылечен: его яд попал, а Ной выжил (копилка «выжить», #120).
+static func _do_cure(_e: Dictionary) -> void:
+	if WorldState.noah_poison > 0:
+		Growth.survived(WorldState.poison_by, "poison")
+	WorldState.cure_poison()
 
 
 static func _do_rumor(e: Dictionary) -> void:

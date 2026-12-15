@@ -148,16 +148,13 @@ func test_m3_breakdown_keeps_the_real_cause_new() -> void:
 	assert_eq(Head.last_death(), Head.deaths[0], "последняя настоящая смерть — до срыва")
 	Head.from_dict(JSON.parse_string(JSON.stringify(Head.to_dict())))
 	assert_eq(str(Head.deaths[Head.deaths.size() - 1]["real_cause"]), real, "переживает сохранение")
-	# Первая настоящая смерть от этой причины — новая: очко и карты.
-	Knowledge.learn("horst_temper")
-	var points: int = Head.skill_points
+	# Первая настоящая смерть от этой причины — новая; очко из копилки (#120) тратится на карты.
+	Head.skill_points = 1
 	TestKit.die(real)
 	var d: Dictionary = Head.deaths[Head.deaths.size() - 1]
 	assert_eq(str(d["cause"]), real)
 	assert_true(bool(d["new"]), "новая причина")
-	assert_true(bool(d["point"]), "с новым фактом — очко")
-	assert_eq(Head.skill_points, points + 1)
-	assert_gt(Head.skill_deal.size(), 0, "после новой смерти — карты")
+	assert_gt(Head.skill_deal.size(), 0, "после смерти — карты на очко копилки")
 
 
 # --- К1: после боя людей лагеря снова ведёт распорядок ---------------------------------

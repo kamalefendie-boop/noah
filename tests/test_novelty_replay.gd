@@ -22,7 +22,7 @@ func test_new_in_combat_memory_keeps_a_repeat_at_normal_price() -> void:
 	TestKit.die("debug")
 	assert_eq(Head.stress, 4, "повтор без нового — вдвое")
 	assert_true(bool(Head.deaths[2]["stale"]))
-	assert_eq(Head.skill_points, 1, "новое в памяти боя — тоже новое: причина, ещё не плативши, даёт очко (13.12)")
+	assert_eq(Head.skill_points, 0, "смерть очков не даёт — они копятся в жизни (копилка, #120)")
 
 
 func test_heavy_and_stale_are_written_into_the_death() -> void:
