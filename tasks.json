@@ -753,28 +753,10 @@
       "issue": 152,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core",
-        "project.godot",
-        "scenes/camp.gd",
-        "scenes/combat_hud.gd",
-        "scenes/hud.gd",
-        "scenes/wayfinding.gd",
-        "scenes/world_view.gd",
-        "tests/test_combat_reactions.gd",
-        "tests/test_layers.gd",
-        "tests/test_log_folder.gd",
-        "tests/test_prologue_focus.gd",
-        "tools/model_info.gd",
-        "tests/test_rule_words.gd"
-      ],
-      "note": "PR 153, часть 1",
-      "updated": "2026-12-15T16:08:22+00:00",
-      "slot": true,
-      "pr": 153,
-      "merging": true
+      "state": "done",
+      "note": "PR 153 и 154 слиты, CI зелёный",
+      "updated": "2026-12-15T16:08:25+00:00",
+      "pr": 153
     }
   }
 }
