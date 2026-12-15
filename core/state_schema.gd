@@ -21,6 +21,9 @@ const NPC_STATES: Dictionary = {
 ## Исполнитель смерти, которого Ной не видел (каркас, раздел 2; #116).
 const UNKNOWN_EXECUTOR: String = "unknown"
 
+## Виды облегчения стресса (раздел 5, «Три источника облегчения»).
+const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
+
 ## Типы изменений мира (Отклик, #122).
 const CHANGE_TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
 		"role_changed", "relation_changed", "left", "arrived", "place_changed"]

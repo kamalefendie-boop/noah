@@ -48,11 +48,6 @@ const NO_CELL: Vector2i = DeathMark.NO_CELL
 const UNKNOWN: String = StateSchema.UNKNOWN_EXECUTOR
 
 
-## Ставится при создании (а не в _ready): инструменты без графики (-s) зовут мир до _ready.
-func _init() -> void:
-	Rules.arc_end_hook = arc_end
-
-
 func reset(test_save_path: String) -> void:
 	save_path = test_save_path
 	booted = false
@@ -502,8 +497,6 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and booted:
 		save()
-	elif what == NOTIFICATION_PREDELETE:
-		Rules.arc_end_hook = Callable()  # статическая ссылка не переживает петлю
 
 
 func _fresh_seed() -> int:

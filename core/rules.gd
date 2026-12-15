@@ -25,9 +25,37 @@ const DAYPARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_ni
 const OPS: Array[String] = [">=", "<=", "==", "!=", ">", "<"]
 
 static var _ctx: Dictionary = {}
-## Конец арки (последствие arc_end): петля ставит сюда свой LoopManager.arc_end при запуске —
-## язык условий стоит ниже петли и её не зовёт (раздел 3 «Слои», #148).
-static var arc_end_hook: Callable = Callable()
+## Реестр слов, которые выполняют системы мира (раздел 3 «Слои», шаг 3, #152): вид -> функция.
+## Разбор и проверка по данным — здесь; выполнение — у систем (RuleWords.register).
+static var _checks: Dictionary = {}
+static var _effects: Dictionary = {}
+## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
+const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
+		"wounded"]
+const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
+		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
+		"drink_from", "eat", "sleep", "arc_end"]
+
+
+static func register_check(kind: String, test: Callable) -> void:
+	_checks[kind] = test
+
+
+static func register_effect(kind: String, act: Callable) -> void:
+	_effects[kind] = act
+
+
+static func has_check(kind: String) -> bool:
+	return (_checks.get(kind, Callable()) as Callable).is_valid()
+
+
+static func has_effect(kind: String) -> bool:
+	return (_effects.get(kind, Callable()) as Callable).is_valid()
+
+
+## Сравнение для слов систем (stage>=… и подобные).
+static func compare(a: Variant, op: String, b: Variant) -> bool:
+	return _compare(a, op, b)
 ## Цепочки (раздел 11): звено, чьи последствия сейчас применяются (Knowledge.chain_begin).
 ## Пусто — последствия ничьи (поимка, бой, отладка): причину они не пишут.
 static var cause_link: String = ""
@@ -356,11 +384,11 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			return {"k": "deed", "name": arg}
 		"relief":
 			# relief:вид — в этой арке было облегчение этого вида; relief:a,b — сначала a, потом b
-			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — Growth.RELIEF_KINDS.
+			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — StateSchema.RELIEF_KINDS.
 			var kinds: PackedStringArray = arg.split(",")
 			for k: String in kinds:
-				if not Growth.RELIEF_KINDS.has(k):
-					errors.append("%s — облегчение бывает %s" % [at, ", ".join(Growth.RELIEF_KINDS)])
+				if not StateSchema.RELIEF_KINDS.has(k):
+					errors.append("%s — облегчение бывает %s" % [at, ", ".join(StateSchema.RELIEF_KINDS)])
 					return {}
 			if kinds.size() > 2:
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
@@ -787,8 +815,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.learned.has(c["name"])
 		"item":
 			return WorldState.has_item(str(c["name"]))
-		"grudge":
-			return Growth.has_grudge(str(c["who"]), str(c["kind"]))
 		"daypart":
 			return Clock.day_part(_now()) == str(c["name"])
 		"skill":
@@ -824,8 +850,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return hits >= int(c["n"])
 		"out":
 			return _compare(str(WorldState.npcs[c["who"]]["out"]), str(c["op"]), c["value"])
-		"stage":
-			return _compare(Growth.stage_index(), str(c["op"]), c["value"])
 		"cracked":
 			return Head.cracked
 		"poisoned":
@@ -836,23 +860,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.has_died_matching(str(c["cause"]))
 		"deed":
 			return Head.deeds.has(str(c["name"]))
-		"relief":
-			var kinds: PackedStringArray = c["kinds"]
-			var first: int = Growth.relief_index(kinds[0])
-			if kinds.size() == 1:
-				return first >= 0
-			var second: int = Growth.relief_index(kinds[1])
-			return first >= 0 and second > first
-		"hungry":
-			return Body.hungry()
-		"sleepy":
-			return Body.tiredness() >= Body.SLEEPY
-		"exhausted":
-			return Body.tiredness() >= Body.COLLAPSING
-		"asleep":
-			return Body.asleep()
-		"wounded":
-			return Body.untreated() > 0
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
 		"cruelty":
@@ -863,6 +870,9 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.legacy.has(c["entry"])
 		"gift":
 			return Head.gift.has(c["entry"])
+	var test: Callable = _checks.get(str(c["k"]), Callable())
+	if test.is_valid():
+		return bool(test.call(c))
 	push_error("Rules: неизвестное условие %s" % c)
 	return false
 
@@ -975,61 +985,20 @@ static func apply_one(e: Dictionary) -> void:
 				"=":
 					cur = v
 			WorldState.set_counter(str(e["name"]), cur)
-		"learn":
-			Knowledge.learn(str(e["name"]))
 		"item_give":
 			WorldState.give_item(str(e["name"]))
 		"item_take":
 			WorldState.take_item(str(e["name"]))
 		"object":
 			WorldState.objects[e["name"]] = e["value"]
-		"start_combat":
-			Combat.start(str(e["id"]))
-		"noise":
-			Perception.make_noise(WorldState.person_cell(str(e["who"])), int(e["radius"]))
-		"grudge":
-			Growth.add_grudge(str(e["who"]), "petty")
-		"spite":
-			Growth.spite(str(e["who"]))
-		"closeness":
-			Growth.closeness(str(e["who"]))
-		"kill":
-			# Уже мёртвого второй раз не убить: ни жестокости, ни мести, ни преступления (аудит 11.12, О3).
-			if str(WorldState.npcs[e["who"]]["out"]) == "dead":
-				return
-			WorldState.npcs[e["who"]]["out"] = "dead"
-			Growth.on_kill(str(e["who"]))
-			Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
-		"start_brawl":
-			Combat.brawl(str(e["a"]), str(e["b"]))
-		"event":
-			Timeline.fire(str(e["id"]))
-		"event_in":
-			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
 		"die":
 			DeathMark.mark(str(e["cause"]), DeathMark.NO_CELL, str(e.get("by", "")))
-		"wound":
-			WorldState.noah_wounds += int(e["n"])
-			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
-				DeathMark.mark(str(e["cause"]), DeathMark.NO_CELL, str(e.get("by", "")))
 		"heal_in":
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
-		"item_drop":
-			Catches.confiscate(str(e["item"]), str(e["zone"]))
-		"wake":
-			if WorldState.noah_sleep == "bed":
-				Body.wake("wake")
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
-		"arc_end":
-			if arc_end_hook.is_valid():
-				arc_end_hook.call(str(e["outcome"]))
-			else:
-				push_error("Rules: arc_end без петли")
 		"cure":
 			WorldState.cure_poison()
-		"wine":
-			Actions.add_wine(str(e["who"]))
 		"knock_out":
 			var kn: Dictionary = WorldState.npcs[e["who"]]
 			if str(kn["out"]) == "":
@@ -1039,25 +1008,12 @@ static func apply_one(e: Dictionary) -> void:
 				kn["path"] = []
 				kn["goto"] = []
 				kn["chase"] = 0
-		"caught":
-			var cn: Dictionary = WorldState.npcs[e["who"]]
-			if str(cn["out"]) == "" and int((cn["states"] as Dictionary)["awake"]) == 1 \
-					and not DeathMark.pending():
-				Perception.catch(str(e["who"]), "taste", WorldState.step)
-		"away":
-			var an: Dictionary = WorldState.npcs[e["who"]]
-			var spots: Array = Schedules.spots.get(e["zone"], [])
-			if str(an["out"]) == "" and not spots.is_empty() and int(an["knocked_until"]) <= WorldState.step:
-				var to: Vector2i = spots[0]
-				an["goto"] = [to.x, to.y, WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE]
-		"drink_from":
-			Actions.drink_from(str(e["who"]), str(e["object"]))
-		"eat":
-			Body.eat()
-		"sleep":
-			Body.lie_down()
 		_:
-			push_error("Rules: неизвестное последствие %s" % e)
+			var act: Callable = _effects.get(str(e["k"]), Callable())
+			if act.is_valid():
+				act.call(e)
+			else:
+				push_error("Rules: неизвестное последствие %s" % e)
 
 
 ## Какое состояние меняет последствие — запомнить звено-причину (для цепочек).
