@@ -696,6 +696,16 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-141": {
+      "title": "Петля: спасение по миру",
+      "issue": 141,
+      "after": [
+        "NO-116",
+        "NO-117"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

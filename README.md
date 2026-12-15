@@ -86,3 +86,4 @@
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Свободно · ждёт NO-116 | — |  |
 | [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-135, NO-136, NO-137 | — |  |
+| [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Свободно · ждёт NO-116, NO-117 | — |  |
