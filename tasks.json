@@ -540,7 +540,24 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/development.gd",
+        "core/head.gd",
+        "core/knowledge.gd",
+        "core/loop_manager.gd",
+        "core/world.gd",
+        "scenes/hud.gd",
+        "scenes/camp.gd",
+        "data/return_points.json",
+        "docs/world-system.md",
+        "tests/kit.gd",
+        "tests/test_breakdown_depth.gd",
+        "tests/test_breakdown_depth.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-15T16:38:17+00:00"
     },
     "NO-119": {
       "title": "Петля: второй предел кончает арку; перезапуск арки; «прощающий режим»",
