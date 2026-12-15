@@ -787,7 +787,8 @@
         "tools/bot_server_body.gd"
       ],
       "note": "",
-      "updated": "2026-12-15T14:24:02+00:00"
+      "updated": "2026-12-15T14:24:05+00:00",
+      "slot": true
     }
   }
 }
