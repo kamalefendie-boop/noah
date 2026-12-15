@@ -601,7 +601,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/faces.gd",
@@ -622,7 +622,7 @@
         "docs/code-notes.md"
       ],
       "note": "Шаг 1 слит (PR 158), Issue открыт для шага 2",
-      "updated": "2026-12-15T21:15:12+00:00",
+      "updated": "2026-12-15T21:15:15+00:00",
       "slot": true,
       "pr": 158,
       "merging": false
