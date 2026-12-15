@@ -46,8 +46,11 @@ var present_deaths: bool = false
 ## Клетка, откуда пришёл смертельный удар (только для показа смерти; NO_CELL — неизвестно).
 const NO_CELL: Vector2i = Vector2i(-99999, -99999)
 var _pending_death: String = ""
+var _pending_by: String = ""
 var _death_step: int = 0
 var _death_from: Vector2i = NO_CELL
+## Исполнитель смерти, которого Ной не видел (каркас, раздел 2).
+const UNKNOWN: String = "unknown"
 
 
 func reset(test_save_path: String) -> void:
@@ -58,6 +61,7 @@ func reset(test_save_path: String) -> void:
 	strip_miss = ""
 	present_deaths = false
 	_pending_death = ""
+	_pending_by = ""
 	_death_step = 0
 	_death_from = NO_CELL
 
@@ -106,7 +110,10 @@ func new_game_fresh_seed() -> void:
 
 ## hit_from — клетка того, кто нанёс смертельный удар (бой, проснувшийся спящий): по ней показ
 ## выбирает падение назад или вперёд. На мир не влияет.
-func die(cause: String, hit_from: Vector2i = NO_CELL) -> void:
+## by — исполнитель (каркас, раздел 2; #116), его даёт система, что убила: код человека, «kind:вид»
+## для безымянного, «place:зона» для места, UNKNOWN — Ной не видел. Пусто — запасной killer причины
+## из deaths.json, иначе UNKNOWN. Для казни — тот, кто приказал.
+func die(cause: String, hit_from: Vector2i = NO_CELL, by: String = "") -> void:
 	if _pending_death != "":
 		return  # в одном шаге считается первая смерть
 	if WorldState.arc_outcome != "":
@@ -114,6 +121,9 @@ func die(cause: String, hit_from: Vector2i = NO_CELL) -> void:
 	if not ArcData.has_death_cause(cause):
 		push_error("LoopManager: причины «%s» нет в deaths.json" % cause)
 	_pending_death = cause
+	_pending_by = by if by != "" else ArcData.death_killer(cause)
+	if _pending_by == "":
+		_pending_by = UNKNOWN
 	_death_step = WorldState.step
 	_death_from = hit_from
 
@@ -125,7 +135,10 @@ func has_pending_death() -> bool:
 ## Вся смерть одним куском, в конце шага.
 func resolve_death() -> void:
 	var cause: String = _pending_death
+	var by: String = _pending_by
+	var way: String = ArcData.death_way(cause)
 	_pending_death = ""
+	_pending_by = ""
 	Replay.stop("diverged")  # в той жизни Ной дожил до последнего решения — значит, мир пошёл иначе
 	var from_point: String = Head.current_point
 	var cell: Vector2i = WorldState.noah_cell()
@@ -140,15 +153,15 @@ func resolve_death() -> void:
 		recs.append(Recorder.to_dict())
 		rec_index = recs.size() - 1
 
-	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — только по коду причины.
+	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — по паре «способ + исполнитель» (каркас, #116).
 	# «Новое» одно для всего (решено автором 13 декабря 2026): факт, новое в памяти боя, сложенная
 	# фраза, цепочка, проверенная догадка (Head.saw_new_this_life). Очко — за причину, которая ещё не
 	# давала очка, если в этой жизни было новое: причина не сгорает, пока не заплатила («умер так же,
 	# но теперь понял как»). Повторная причина стоит вдвое, только если нового не было.
-	var is_new: bool = not Head.has_died_of(cause)
+	var is_new: bool = not Head.has_died_by(way, by)
 	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
 	var fresh: bool = Head.saw_new_this_life()
-	var gives_point: bool = fresh and not Head.cause_paid(cause)
+	var gives_point: bool = fresh and not Head.pair_paid(way, by)
 	if gives_point:
 		Head.skill_points += 1
 	var heavy: bool = ArcData.is_heavy_death(cause)
@@ -168,6 +181,8 @@ func resolve_death() -> void:
 			ArcData.farther_odds())
 	Head.deaths.append({
 		"cause": cause,
+		"way": way,
+		"by": by,
 		"step": _death_step,
 		"x": cell.x,
 		"y": cell.y,
@@ -195,7 +210,7 @@ func resolve_death() -> void:
 	var crisis: bool = Head.stress >= Development.limit and not (Head.cracked and Settings.test_build_on())
 	if not Development.simulating and not SnapshotBuilder.building:
 		var from: Array = [] if _death_from == NO_CELL else [_death_from.x, _death_from.y]
-		death_presenting.emit({"cause": cause, "n": Head.deaths.size(), "new": is_new,
+		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
 				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
 	_death_from = NO_CELL
 
@@ -208,7 +223,7 @@ func resolve_death() -> void:
 	Knowledge.update_leads()
 
 	# Навыки, порча памяти, срыв, конец игры.
-	Development.on_death(cause, gives_point)
+	Development.on_death(cause, gives_point, by)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if Development.simulating:
@@ -218,7 +233,7 @@ func resolve_death() -> void:
 	Head.flashback_pending = present_deaths and not crisis
 	if not game_over:
 		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
-	world_restored.emit({"reason": "death", "cause": cause, "new": is_new, "gave_point": gives_point,
+	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new, "gave_point": gives_point,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
 
 

@@ -365,14 +365,16 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		if cause_override != "":
 			cause = cause_override
 		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
+		var killer: String = Combat.executor(by)
 		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:
-			WorldState.poison(Development.poison_hours(int(c["units"][by]["poison_hours"])))  # «Травы и раны» 3: срок дольше
+			# «Травы и раны» 3: срок дольше. Отравил тот, кто ранил (#116).
+			WorldState.poison(Development.poison_hours(int(c["units"][by]["poison_hours"])), "poison", killer)
 		Combat.tell("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
 				" в спину" if n >= 2 else ""], Combat.NOAH, "в спину" if n >= 2 else "ранен")
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
 			# Откуда пришёл удар — только для показа смерти (падение назад или вперёд).
 			var from: Vector2i = Combat._pos(c, by) if (c["units"] as Dictionary).has(by) else LoopManager.NO_CELL
-			LoopManager.die(cause if cause != "" else Combat.FALLBACK_CAUSE, from)
+			LoopManager.die(cause if cause != "" else Combat.FALLBACK_CAUSE, from, killer)
 		return
 	_wound_unit(c, target, n, by, noah_hand)
 

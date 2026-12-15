@@ -70,6 +70,7 @@ var noah_wounds: int = 0
 var noah_poison: int = 0
 var poison_half_step: int = 0  # только для мысли о середине срока
 var poison_cause: String = ""
+var poison_by: String = ""  # кто отравил — исполнитель смерти от яда (#116); пусто — «неизвестный»
 ## Ной застыл после возврата (раздел 5, «Подача смерти и возврата»): до этого шага (не включая) он
 ## не двигается и не действует, команды игрока не принимаются; 0 — не застыл. В снимках точек — 0.
 var noah_frozen_until: int = 0
@@ -212,6 +213,8 @@ func snapshot() -> Dictionary:
 		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
 		out["poison_half_step"] = poison_half_step
+	if poison_by != "":
+		out["poison_by"] = poison_by
 	if not quiet_combat.is_empty():
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
 	return out
@@ -290,6 +293,7 @@ func restore(s: Dictionary) -> void:
 	poison_half_step = int(s.get("poison_half_step", 0)) if noah_poison > 0 else 0
 	noah_frozen_until = int(s.get("noah_frozen_until", 0))
 	poison_cause = str(s.get("poison_cause", ""))
+	poison_by = str(s.get("poison_by", "")) if noah_poison > 0 else ""
 	# Без снимка — из start.json: когда Ной в последний раз ел и проснулся (по умолчанию — в начале арки).
 	var start_step: int = Clock.try_parse_time(str(start.get("time", "")))
 	var ate: int = Clock.try_parse_time(str(start.get("noah_ate", "")))
@@ -495,18 +499,20 @@ func counter(name: String) -> int:
 
 
 ## Отравленная рана: срок — через hours игровых часов; второй яд срок не сдвигает.
-func poison(hours: int, cause: String = "poison") -> void:
+func poison(hours: int, cause: String = "poison", by: String = "") -> void:
 	var at: int = step + hours * Clock.STEPS_PER_HOUR
 	if noah_poison == 0 or at < noah_poison:
 		poison_half_step = step + (at - step) / 2
 		noah_poison = at
 	poison_cause = cause
+	poison_by = by
 
 
 func cure_poison() -> void:
 	noah_poison = 0
 	poison_half_step = 0
 	poison_cause = ""
+	poison_by = ""
 
 
 ## Ной застыл после возврата (шаг мира step < noah_frozen_until).

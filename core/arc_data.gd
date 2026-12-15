@@ -163,9 +163,21 @@ static func death_causes() -> Dictionary:
 	return _clean("deaths.json").get("causes", {})
 
 
-## Кто убил Ноя этой смертью (поле killer в deaths.json) — для смертельной обиды.
+## Кто убил Ноя этой смертью (поле killer в deaths.json). Устарело (каркас 14.12, #116): исполнитель
+## берётся из мира в момент смерти; killer — только запасной исполнитель для данных без него.
 static func death_killer(cause: String) -> String:
 	return str((death_causes().get(cause, {}) as Dictionary).get("killer", ""))
+
+
+## Закрытый список способов смерти (каркас, раздел 2; deaths.json → ways). Пусто — данные ещё по старому.
+static func death_ways() -> Dictionary:
+	return _clean("deaths.json").get("ways", {})
+
+
+## Способ смерти по причине (deaths.json → causes.<код>.way). Без поля — сам код причины: данные,
+## ещё не переведённые на каркас, работают как раньше (пара «код + исполнитель»).
+static func death_way(cause: String) -> String:
+	return str((death_causes().get(cause, {}) as Dictionary).get("way", cause))
 
 
 ## Непонятная смерть (раздел 5, «Смерть», п. 4): журнал пишет только это, причины Ной не знает.
@@ -195,9 +207,12 @@ static func has_death_cause(cause: String) -> bool:
 	return death_causes().has(cause)
 
 
+## Тяжёлая смерть: поле причины, иначе — способа (deaths.json → ways.<способ>.heavy).
 static func is_heavy_death(cause: String) -> bool:
 	var info: Dictionary = death_causes().get(cause, {})
-	return bool(info.get("heavy", false))
+	if info.has("heavy"):
+		return bool(info["heavy"])
+	return bool((death_ways().get(death_way(cause), {}) as Dictionary).get("heavy", false))
 
 
 # --- точки возврата -------------------------------------------------------

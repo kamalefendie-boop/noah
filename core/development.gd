@@ -95,6 +95,9 @@ func load_arc(errors: Array[String]) -> void:
 		var killer: String = ArcData.death_killer(str(c))
 		if killer != "" and not ArcData.npcs().has(killer):
 			errors.append("deaths.json: %s — killer: нет человека «%s»" % [c, killer])
+		var cd: Dictionary = ArcData.death_causes()[c]
+		if cd.has("way") and not ArcData.death_ways().has(str(cd["way"])):
+			errors.append("deaths.json: %s — way: нет способа «%s» в ways" % [c, cd["way"]])
 	relief = {}
 	var rd: Dictionary = st.get("relief", {})
 	for k: Variant in rd:
@@ -179,14 +182,13 @@ func _stage_index_of(id: String) -> int:
 
 ## Вызывается из LoopManager.resolve_death после записи смерти.
 ## gave_point — смерть дала очко (новая причина и новое знание): карты по причине смерти.
-func on_death(cause: String, gave_point: bool) -> void:
+func on_death(cause: String, gave_point: bool, by: String = "") -> void:
 	if simulating:
 		return
 	note_stage()
-	# Убийца из deaths.json — смертельная обида.
-	var killer: String = ArcData.death_killer(cause)
-	if killer != "":
-		add_grudge(killer, "mortal")
+	# Смертельная обида — на исполнителя, если это человек (каркас, раздел 2; #116).
+	if ArcData.npcs().has(by):
+		add_grudge(by, "mortal")
 	_grant_scars()
 	if Head.skill_deal.is_empty():
 		deal(cause if gave_point else "")
@@ -499,7 +501,7 @@ func _apply_breakdown(result: Dictionary) -> void:
 	Head.cracked = true
 	Head.stress = mini(Head.stress, after_breakdown)
 	Head.deaths.append({
-		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]),
+		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]), "way": Head.BREAKDOWN, "by": LoopManager.UNKNOWN,
 		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
 		"from": ArcData.first_point_id(), "to": Head.current_point, "new": false, "point": false, "arc": Head.arc,
 		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
