@@ -89,3 +89,4 @@
 | [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Свободно | — |  |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Свободно | — |  |
+| [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Свободно · ждёт NO-147 | — |  |
