@@ -612,7 +612,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/responses.gd",
@@ -636,9 +636,10 @@
         "data/arc1/snapshots",
         "data/arc1/paths"
       ],
-      "note": "",
-      "updated": "2026-12-15T23:28:03+00:00",
-      "slot": true
+      "note": "PR 161, GUT 984/984",
+      "updated": "2026-12-15T23:29:11+00:00",
+      "slot": true,
+      "pr": 161
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
