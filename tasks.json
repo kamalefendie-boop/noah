@@ -720,7 +720,7 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/rescues.gd",
@@ -743,9 +743,10 @@
         "docs/plan.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-15T20:28:03+00:00",
-      "slot": true
+      "note": "PR 157, GUT 956/956, CI зелёный",
+      "updated": "2026-12-15T20:32:23+00:00",
+      "slot": true,
+      "pr": 157
     },
     "NO-143": {
       "title": "Бой: полоса очереди на 5 портретов",
