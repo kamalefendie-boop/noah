@@ -601,22 +601,10 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/faces.gd",
-        "data/traits.json",
-        "scenes/people_page.gd",
-        "scenes/hud.gd",
-        "tests/test_faces.gd",
-        "docs/world-system.md",
-        "docs/plan.md"
-      ],
-      "note": "Шаг 2 — PR 159, GUT 966/966, CI зелёный",
-      "updated": "2026-12-15T21:47:16+00:00",
-      "slot": true,
-      "pr": 158,
-      "merging": true
+      "state": "done",
+      "note": "Шаг 1 PR 158 (ff8a0dae), шаг 2 PR 159 (fbe1f983); GUT 966/966, main зелёный",
+      "updated": "2026-12-15T21:53:37+00:00",
+      "pr": 158
     },
     "NO-125": {
       "title": "Лица: отношения, знание о Ное, Молва, прозвища",

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-124 · Слияние и проверка main — NO-124
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -73,8 +73,8 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | Готово | — | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-123](https://github.com/kamalefendie-boop/noah/issues/123) | Отклик: следы, отложенные последствия и особые реакции | Свободно | — |  |
-| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | На ревью | agent-864c8a764cfd3b92 | [PR #158](https://github.com/kamalefendie-boop/noah/pull/158) · Шаг 2 — PR 159, GUT 966/966, CI зелёный · core/faces.gd, data/traits.json, scenes/people_page.gd, scenes/hud.gd, tests/test_faces.gd, docs/world-system.md, docs/plan.md |
-| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Свободно · ждёт NO-124 | — |  |
+| [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | Готово | — | [PR #158](https://github.com/kamalefendie-boop/noah/pull/158) · Шаг 1 PR 158 (ff8a0dae), шаг 2 PR 159 (fbe1f983); GUT 966/966, main зелёный |
+| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Свободно | — |  |
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно · ждёт NO-125 | — |  |
 | [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125 | — |  |
 | [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно · ждёт NO-125 | — |  |
