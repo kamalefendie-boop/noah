@@ -304,8 +304,9 @@ func step() -> void:
 func _poison(s: int) -> void:
 	if WorldState.noah_poison > 0 and s >= WorldState.noah_poison:
 		var cause: String = WorldState.poison_cause
+		var by: String = WorldState.poison_by
 		WorldState.cure_poison()
-		LoopManager.die(cause)
+		LoopManager.die(cause, LoopManager.NO_CELL, by)
 
 
 func _after_step() -> void:

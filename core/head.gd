@@ -300,10 +300,43 @@ func has_died_of(cause: String) -> bool:
 	return false
 
 
-## Причина уже давала очко (раздел 5, «Смерть», п. 4): тогда больше не даст. Срыв не считается.
-func cause_paid(cause: String) -> bool:
+## Способ записи смерти; у записей до #116 — код причины.
+static func death_way_of(d: Dictionary) -> String:
+	return str(d["way"]) if d.has("way") else ArcData.death_way(str(d.get("cause", "")))
+
+
+## Исполнитель записи смерти; у записей до #116 — запасной killer причины или «неизвестный».
+static func death_by_of(d: Dictionary) -> String:
+	if d.has("by"):
+		return str(d["by"])
+	var killer: String = ArcData.death_killer(str(d.get("cause", "")))
+	return killer if killer != "" else LoopManager.UNKNOWN
+
+
+## Ной уже умирал так: тот же способ, тот же исполнитель (каркас, раздел 2; #116). Срыв не считается.
+func has_died_by(way: String, by: String) -> bool:
 	for d: Dictionary in deaths:
-		if d["cause"] == cause and bool(d.get("point", false)) and not is_breakdown(d):
+		if death_way_of(d) == way and death_by_of(d) == by and not is_breakdown(d):
+			return true
+	return false
+
+
+## Ной умирал этим способом (death:способ) или этой парой (death:способ:исполнитель), или этой
+## причиной (старые данные). Для условий и зацепок.
+func has_died_matching(key: String) -> bool:
+	for d: Dictionary in deaths:
+		if is_breakdown(d):
+			continue
+		var way: String = death_way_of(d)
+		if key == str(d["cause"]) or key == way or key == way + ":" + death_by_of(d):
+			return true
+	return false
+
+
+## Эта пара уже давала очко (раздел 5, «Смерть», п. 4): тогда больше не даст. Срыв не считается.
+func pair_paid(way: String, by: String) -> bool:
+	for d: Dictionary in deaths:
+		if death_way_of(d) == way and death_by_of(d) == by and bool(d.get("point", false)) and not is_breakdown(d):
 			return true
 	return false
 
@@ -434,6 +467,10 @@ func from_dict(d: Dictionary) -> void:
 			"further": bool(src.get("further", false)),
 			"rec": int(src.get("rec", -1)),
 		}
+		if src.has("way"):
+			death["way"] = str(src["way"])  # пара «способ + исполнитель» (#116); у старых записей нет
+		if src.has("by"):
+			death["by"] = str(src["by"])
 		if src.has("real_cause"):
 			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
 		if src.get("second_limit", false):

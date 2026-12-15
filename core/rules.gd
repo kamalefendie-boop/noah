@@ -378,8 +378,10 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				return {}
 			return {"k": "relief", "kinds": kinds}
 		"death":
-			# death:причина — Ной хоть раз умер этой смертью (например, открыть зацепку непонятной смерти).
-			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+			# death:способ или death:способ:исполнитель — Ной хоть раз так умер (каркас, #116);
+			# death:причина — старые данные (например, открыть зацепку непонятной смерти).
+			if not _death_key_known(arg):
+				errors.append("%s — нет такой смерти: «%s» (способ, способ:исполнитель или причина из deaths.json)" % [at, arg])
 				return {}
 			return {"k": "death", "cause": arg}
 		"daypart":
@@ -580,19 +582,30 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				return {}
 			return {"k": "event_in", "minutes": p[0].to_int(), "id": p[1]}
 		"die":
-			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+			# die:причина[,исполнитель] — исполнитель: код человека, kind:вид, place:зона, unknown (#116).
+			var dp: PackedStringArray = arg.split(",")
+			if dp.size() > 2 or not _known(dp[0], "deaths", at, "причины смерти (deaths.json)", errors):
 				return {}
-			return {"k": "die", "cause": arg}
+			var by: String = dp[1] if dp.size() == 2 else ""
+			if by != "" and not _executor_known(by):
+				errors.append("%s — нет такого исполнителя смерти: «%s»" % [at, by])
+				return {}
+			return {"k": "die", "cause": dp[0], "by": by}
 		"wound":
 			# wound:полураны,причина — Ноя избили вне боя: 1 — побои, 2 — рана; ран не осталось —
 			# смерть этой причиной (здоровье Ноя — Combat.NOAH_WOUNDS_MAX полуран).
+			# Третьим — исполнитель, если смерть (#116): wound:полураны,причина,исполнитель.
 			var wp: PackedStringArray = arg.split(",")
-			if wp.size() != 2 or not wp[0].is_valid_int() or wp[0].to_int() < 1:
-				errors.append("%s — нужно «wound:полураны,причина» (полураны от 1)" % at)
+			if wp.size() < 2 or wp.size() > 3 or not wp[0].is_valid_int() or wp[0].to_int() < 1:
+				errors.append("%s — нужно «wound:полураны,причина[,исполнитель]» (полураны от 1)" % at)
 				return {}
 			if not _known(wp[1], "deaths", at, "причины смерти (deaths.json)", errors):
 				return {}
-			return {"k": "wound", "n": wp[0].to_int(), "cause": wp[1]}
+			var wby: String = wp[2] if wp.size() == 3 else ""
+			if wby != "" and not _executor_known(wby):
+				errors.append("%s — нет такого исполнителя смерти: «%s»" % [at, wby])
+				return {}
+			return {"k": "wound", "n": wp[0].to_int(), "cause": wp[1], "by": wby}
 		"heal_in":
 			# heal_in:минуты,полураны — через столько минут закроется столько полуран (перевязка).
 			var hp: PackedStringArray = arg.split(",")
@@ -679,6 +692,28 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 			return {"k": "arc_end", "outcome": arg}
 	errors.append("%s — неизвестное последствие «%s»" % [at, kind])
 	return {}
+
+
+## Ключ условия death: — причина, способ или «способ:исполнитель» (#116).
+static func _death_key_known(key: String) -> bool:
+	if (ctx()["deaths"] as Dictionary).has(key):
+		return true
+	var parts: PackedStringArray = key.split(":", true, 1)
+	var ways: Dictionary = ArcData.death_ways()
+	if not ways.has(parts[0]):
+		return false
+	return parts.size() == 1 or _executor_known(parts[1])
+
+
+## Исполнитель смерти: код человека, kind:вид, place:зона или unknown (#116).
+static func _executor_known(by: String) -> bool:
+	if by == LoopManager.UNKNOWN or ArcData.npcs().has(by):
+		return true
+	if by.begins_with("kind:"):
+		return ArcData.kinds().has(by.substr(5))
+	if by.begins_with("place:"):
+		return ArcData.zones().has(by.substr(6))
+	return false
 
 
 static func _known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:
@@ -809,7 +844,7 @@ static func _check_kind(c: Dictionary) -> bool:
 		"frozen":
 			return WorldState.noah_frozen()
 		"death":
-			return Head.has_died_of(str(c["cause"]))
+			return Head.has_died_matching(str(c["cause"]))
 		"deed":
 			return Head.deeds.has(str(c["name"]))
 		"relief":
@@ -983,11 +1018,11 @@ static func apply_one(e: Dictionary) -> void:
 		"event_in":
 			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
 		"die":
-			LoopManager.die(str(e["cause"]))
+			LoopManager.die(str(e["cause"]), LoopManager.NO_CELL, str(e.get("by", "")))
 		"wound":
 			WorldState.noah_wounds += int(e["n"])
 			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
-				LoopManager.die(str(e["cause"]))
+				LoopManager.die(str(e["cause"]), LoopManager.NO_CELL, str(e.get("by", "")))
 		"heal_in":
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
 		"item_drop":

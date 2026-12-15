@@ -51,7 +51,7 @@ func test_loop_does_not_leak() -> void:
 	# Голова отличается ровно на ожидаемое — сравниваем целиком.
 	var expected: Dictionary = head_before.duplicate(true)
 	(expected["deaths"] as Array).append({
-		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
+		"cause": "debug", "way": "debug", "by": LoopManager.UNKNOWN, "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
 		"heavy": false, "fresh": false, "stale": false, "rec": 0 if Replay.replayable(expected_record) else -1,
 		"further": false,

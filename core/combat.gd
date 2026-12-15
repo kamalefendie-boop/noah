@@ -996,6 +996,18 @@ func _hidden_sight(a: String) -> int:
 	return Perception.VIEW_HIDDEN + (JUMPY_SIGHT if a == NOAH and Development.has_scar("jumpy") else 0)
 
 
+## Исполнитель смерти Ноя от бойца (каркас, раздел 2; #116): человек — его код, безымянный —
+## «kind:вид», не видел Ной этого бойца — «неизвестный».
+func executor(uid: String) -> String:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty() or not (c["units"] as Dictionary).has(uid) or not noah_sees(uid):
+		return LoopManager.UNKNOWN
+	var u: Dictionary = c["units"][uid]
+	if str(u["npc"]) != "":
+		return str(u["npc"])
+	return "kind:" + str(u["kind"]) if str(u["kind"]) != "" else LoopManager.UNKNOWN
+
+
 ## Видит ли Ной бойца сейчас (конус головы, свет, дым, затаившийся).
 func noah_sees(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
