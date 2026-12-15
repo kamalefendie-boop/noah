@@ -690,6 +690,17 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-140": {
+      "title": "Каркас: разделы Летописи без владельца",
+      "issue": 140,
+      "after": [
+        "NO-135",
+        "NO-136",
+        "NO-137"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
