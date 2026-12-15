@@ -70,8 +70,8 @@ static func _grab_zone(c: Dictionary, uid: String) -> float:
 		z += GRAB_PANIC
 	else:
 		z -= GRAB_SURE
-	z -= Combat.ZONE_TREMOR * Development.stage_index()
-	if Development.has_scar("jumpy"):
+	z -= Combat.ZONE_TREMOR * Growth.stage_index()
+	if Growth.has_scar("jumpy"):
 		z += Combat.GRAB_JUMPY
 	return clampf(z, 0.1, 0.9)
 

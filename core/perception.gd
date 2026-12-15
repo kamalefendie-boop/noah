@@ -176,7 +176,7 @@ func in_center(from: Vector2i, dir: int, cell: Vector2i) -> bool:
 func view_range(cell: Vector2i) -> int:
 	var reach: int = Senses.view_for(Senses.light_at(cell))
 	if cell == WorldState.noah_cell():
-		var cut: int = roundi(Development.per_rank("stealth", "view_cells"))
+		var cut: int = roundi(Growth.per_rank("stealth", "view_cells"))
 		if cut > 0:
 			reach = maxi(mini(reach, Senses.hidden_view()), reach - cut)
 	return reach
@@ -252,7 +252,7 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 	if not by_noah and noah_hears:
 		Errands.stop_auto("noise")  # событие рядом — автопоручение встаёт
 	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
-			and Development.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
+			and Growth.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
 		var it: String = str(WorldState.items["hands"])
 		WorldState.items["hands"] = ""
 		WorldState.ground.append([WorldState.noah_x, WorldState.noah_y, it])
@@ -442,7 +442,7 @@ func _watch_noah(code: String, s: int) -> void:
 	n["notice"] = now
 	if before < Senses.notice_glance() and now >= Senses.notice_glance():
 		n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())  # «?» — обернулся
-		SessionLog.notice(code, "glance", str(v["what"]))
+		Trace.write("notice", [code, "glance", str(v["what"])])
 	if now < Senses.notice_full():
 		return
 	n["notice"] = 0
@@ -450,7 +450,7 @@ func _watch_noah(code: String, s: int) -> void:
 	_loop_access = {}  # поимка или «заметил» меняют мир — доступ дальше считается заново
 	if str(v["kind"]) == "observe":
 		observe(code, str(v["what"]), s)
-		SessionLog.notice(code, "reset")
+		Trace.write("notice", [code, "reset"])
 	elif Head.skill_rank("stealth") >= 2 and _unclear_sight(code):
 		_start_chase(code, str(v["what"]), s)  # «Не разглядели»: сначала надо подойти
 	else:
@@ -522,7 +522,7 @@ func _lose_sight(code: String, s: int) -> void:
 	var remaining: int = maxi(0, cur - int(Senses.notice["decay"]))
 	n["notice"] = remaining
 	if cur >= Senses.notice_glance() and remaining < Senses.notice_glance():
-		SessionLog.notice(code, "reset")
+		Trace.write("notice", [code, "reset"])
 
 
 ## Заметил издалека или со спины (Ной стоит к нему спиной): не разглядел, кто это.
@@ -582,7 +582,7 @@ func _end_chase(code: String, s: int) -> void:
 	n["seen"] = []
 	if seen.size() == 2:
 		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s)
-	SessionLog.notice(code, "reset")
+	Trace.write("notice", [code, "reset"])
 
 
 ## Для интерфейса: «?» — обернулся и присматривается, «!» — гонится; иначе пусто.
@@ -603,11 +603,11 @@ func _spotted(code: String, what: String, s: int) -> void:
 		return
 	WorldState.npcs[code]["cooldown"] = s + Clock.STEPS_PER_MINUTE
 	if not Catches.snitches_now(code):
-		SessionLog.notice(code, "reset")
+		Trace.write("notice", [code, "reset"])
 		return
 	var to: String = Catches.snitch_target(code)
 	if not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
-		SessionLog.notice(code, "reset")
+		Trace.write("notice", [code, "reset"])
 		return
 	WorldState.observations.append([s, code, "snitched:" + what])
 	catch(to, what, s, code)
@@ -642,7 +642,7 @@ func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 	Body.wake("caught")
 	Errands.stop_auto("caught")
 	WorldState.hidden = false
-	SessionLog.notice(watcher if watcher != "" else code, "caught", what)
+	Trace.write("notice", [watcher if watcher != "" else code, "caught", what])
 	caught.emit(code, what)
 	Catches.handle(code, what, s)
 

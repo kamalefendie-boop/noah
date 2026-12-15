@@ -99,7 +99,7 @@ func compose(outcome: String) -> Dictionary:
 		"legacy": legacy,
 		"lives": Head.life,
 		"deaths": deaths,
-		"stage": str(Development.stage()["id"]),
+		"stage": str(Growth.stage()["id"]),
 		"cracked": Head.cracked,
 	})
 

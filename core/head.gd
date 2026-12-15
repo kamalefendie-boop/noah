@@ -6,6 +6,9 @@ extends Node
 signal noah_thought(kind: String, text: String)
 ## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
 signal noah_woke(mode: String, reason: String)
+## Облегчение сняло стресс (kind — важный факт, спасение, близость, пакость, месть; amount — сколько).
+## Для интерфейса: короткая реакция Ноя (ревью наград R2).
+signal relieved_now(kind: String, amount: int)
 
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []

@@ -63,6 +63,15 @@ var _death_ms: int = -1
 # --- включение и выключение ----------------------------------------------------------
 
 ## Экспорт Windows задаёт версию в override.cfg рядом с исполняемым файлом.
+## Системы мира пишут в лог через Trace (нижний слой): лог — приёмник (раздел 3 «Слои», #148).
+func _init() -> void:
+	Trace.sink = _on_trace
+
+
+func _on_trace(event: String, args: Array) -> void:
+	callv(event, args)
+
+
 func build_version() -> String:
 	var version: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
 	return version if not version.is_empty() else "из исходников"
@@ -211,7 +220,7 @@ func _connect() -> void:
 	LoopManager.arc_ended.connect(_on_arc_ended)
 	Knowledge.fact_learned.connect(_on_fact)
 	Knowledge.chain_found.connect(_on_chain)
-	Development.relieved_now.connect(_on_relief)
+	Head.relieved_now.connect(_on_relief)
 	Actions.finished.connect(_on_action)
 	Dialogues.node_shown.connect(_on_node)
 	Dialogues.closed.connect(_on_dialogue_closed)
@@ -226,7 +235,7 @@ func _connect() -> void:
 func _disconnect() -> void:
 	for pair: Array in [[LoopManager.world_restored, _on_restored], [LoopManager.arc_ended, _on_arc_ended],
 			[Knowledge.fact_learned, _on_fact], [Knowledge.chain_found, _on_chain],
-			[Development.relieved_now, _on_relief], [Actions.finished, _on_action],
+			[Head.relieved_now, _on_relief], [Actions.finished, _on_action],
 			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
 			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
 			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended],
@@ -630,6 +639,8 @@ func _process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and enabled:
 		exit()
+	elif what == NOTIFICATION_PREDELETE and Trace.sink.is_valid() and Trace.sink.get_object() == self:
+		Trace.sink = Callable()  # статическая ссылка не переживает лог: иначе падение при выходе
 
 
 ## Выход из игры: что было за минуту до него и на какой смерти.

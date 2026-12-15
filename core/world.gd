@@ -205,7 +205,7 @@ func submit(cmd: String) -> void:
 
 ## Ход Ноя по логике мира (автопоручение), а не по команде игрока: в запись не пишется.
 func route_noah(target: Vector2i, s: int) -> void:
-	_cmd_move("%d,%d" % [target.x, target.y], s)
+	Body.route(target, s)
 
 
 ## Применить команды без шага мира (журнал на паузе: Ctrl, «связать факты»). Время стоит.
@@ -325,13 +325,7 @@ func _after_step() -> void:
 
 ## Сколько шагов мира Ной сейчас тратит на клетку.
 func noah_steps_per_cell() -> int:
-	if WorldState.sneak:
-		return int(Grid.STEPS_PER_CELL["sneak"])
-	# С тяжёлой ношей (items.json → heavy: ведро, хворост) — медленнее, бегом тоже.
-	var hands: String = str(WorldState.items["hands"])
-	if hands != "" and bool(ArcData.items().get(hands, {}).get("heavy", false)):
-		return int(Grid.STEPS_PER_CELL["carry"])
-	return int(Grid.STEPS_PER_CELL[WorldState.gait])
+	return Grid.noah_steps_per_cell()
 
 
 # --- команды --------------------------------------------------------------
@@ -460,32 +454,7 @@ func follow_in_sight(who: String) -> bool:
 
 
 func _cmd_move(arg: String, s: int, from_command: bool = false) -> void:
-	var p: PackedStringArray = arg.split(",")
-	if p.size() < 2:
-		return
-	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
-	if not Grid.is_walkable(target):
-		return
-	var moving: bool = not WorldState.path.is_empty()
-	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
-	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
-	var found: Array[Vector2i] = Grid.astar.get_id_path(start, target)
-	if found.is_empty():
-		return
-	# Голодный не бежит (раздел 12).
-	var run: bool = p.size() > 2 and p[2] == "run"
-	var hungry_run: bool = run and Body.hungry()
-	if from_command and hungry_run:
-		SessionLog.blocked("move", "hungry")
-	WorldState.gait = "run" if run and not hungry_run else "walk"
-	var new_path: Array[Vector2i] = []
-	if moving:
-		new_path.append(start)
-	new_path.append_array(found.slice(1))
-	WorldState.path = new_path
-	if not moving and not new_path.is_empty():
-		WorldState.move_started_step = s
-		WorldState.next_cell_step = s + noah_steps_per_cell()
+	Body.move_command(arg, s, from_command)
 
 
 func _move_noah(s: int) -> void:

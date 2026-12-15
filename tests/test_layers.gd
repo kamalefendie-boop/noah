@@ -7,18 +7,18 @@ extends GutTest
 
 ## Файлы нижнего слоя (core/<имя>.gd).
 const LOW: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_schema", "combat_schema",
-		"world_state", "head", "run_state", "death_mark", "grid"]
+		"world_state", "head", "run_state", "death_mark", "grid", "trace"]
 ## Верхний слой — петля и обвязка: шаг мира, смерть и возврат, развитие Ноя, исходы, повтор, снимки,
-## пути, пролог, лог сессии. Средний — системы мира (всё остальное в core/, кроме LOW и SIDE):
-## они не зовут верхний слой (шаг 2, #148).
-const TOP: Array[String] = ["world", "loop_manager", "development", "outcomes", "replay", "snapshots",
+## пути, пролог, лог сессии. Средний — системы мира (всё остальное в core/, кроме LOW и SIDE, в том
+## числе рост Ноя Growth и исходы Outcomes): они не зовут верхний слой (шаг 2, #148).
+const TOP: Array[String] = ["world", "loop_manager", "development", "replay", "snapshots",
 		"snapshot_builder", "session_log", "prologue", "paths"]
 ## Сбоку — без состояния мира, зовут только нижний слой: настройки, мысли, варианты, разбор разговоров,
 ## запись жизни.
 const SIDE: Array[String] = ["settings", "thoughts", "variants", "dialogue_script", "recorder"]
-## Оставшиеся вызовы систем вверх — убираются шагом 2b (#148): имя модуля -> сколько обращений.
-## Убрали часть — уменьшите число; ноль — уберите строку. Расти число не может.
-const SYSTEMS_UP_LEFT: Dictionary = {"Development": 38, "SessionLog": 24, "Outcomes": 2, "World": 1}
+## Системы мира не зовут верхний слой совсем (шаг 2b, #148): лог — через Trace, рост — Growth,
+## ход Ноя — Body, конец арки — Rules.arc_end_hook.
+const SYSTEMS_UP_LEFT: Dictionary = {}
 
 
 func _module_names() -> Dictionary:

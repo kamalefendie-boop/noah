@@ -161,7 +161,7 @@ func on_step(s: int) -> void:
 		var spots: Array = Schedules.spots.get(cur["target"], [])
 		if not spots.is_empty():
 			var to: Vector2i = spots[0]
-			World.route_noah(to, s)
+			Body.route(to, s)
 	for z: Variant in cur["zones"]:
 		if Rules.in_zone(cell, str(z)):
 			return
@@ -190,7 +190,7 @@ func can_auto() -> bool:
 
 func start_auto() -> void:
 	if can_auto():
-		SessionLog.errand_mode("auto_errand")
+		Trace.write("errand_mode", ["auto_errand"])
 		WorldState.auto_errand = true
 		WorldState.follow = ""
 		WorldState.hidden = false
@@ -205,7 +205,7 @@ func can_wait() -> bool:
 
 func start_wait(s: int) -> void:
 	if can_wait():
-		SessionLog.errand_mode("wait")
+		Trace.write("errand_mode", ["wait"])
 		WorldState.wait_until = Clock.next_day_part_step(s)
 		WorldState.follow = ""
 

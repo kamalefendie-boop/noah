@@ -6,25 +6,38 @@ extends Node
 signal breakdown_ready(moments: Array)
 ## Второй предел: конец игры, сохранение удалено.
 signal game_over
-## Облегчение сняло стресс (kind — важный факт, спасение, близость, пакость, месть; amount — сколько).
-## Для интерфейса: короткая реакция Ноя (ревью наград R2).
-signal relieved_now(kind: String, amount: int)
 
-const MAX_RANK: int = 3
+const MAX_RANK: int = Growth.MAX_RANK
 ## Три карты после смерти: сколько карт и сколько из них — связанные с причиной смерти.
 const CARDS: int = 3
 const RELATED_CARDS: int = 2
 
-var skills: Dictionary = {}
-var stages: Array = []
-var limit: int = 30
+var skills: Dictionary:
+	get:
+		return Growth.skills
+	set(value):
+		Growth.skills = value
+var stages: Array:
+	get:
+		return Growth.stages
+	set(value):
+		Growth.stages = value
+var limit: int:
+	get:
+		return Growth.limit
+	set(value):
+		Growth.limit = value
 var after_breakdown: int = 20
 var corrupt_from: String = ""
 ## Сколько шагов мира Ной стоит застывший после возврата (stress.json → death.frozen_minutes).
 var frozen_steps: int = 0
 ## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
-var relief: Dictionary = {}
-const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
+var relief: Dictionary:
+	get:
+		return Growth.relief
+	set(value):
+		Growth.relief = value
+const RELIEF_KINDS: Array[String] = Growth.RELIEF_KINDS
 ## Срыв ждёт показа (посчитан при смерти, показывает сцена).
 var pending_moments: Array = []
 ## Требования учителей: навык -> разобранные условия.
@@ -127,55 +140,35 @@ func load_arc(errors: Array[String]) -> void:
 
 # --- стресс ---------------------------------------------------------------
 
-## Цена смерти в стрессе (раздел 5, «Смерть», п. 5): +1; тяжёлая или повторная без нового — +2.
-## Тяжёлая и повторная не перемножаются, берётся большее (решено 10 декабря 2026, ревью наград R1).
 static func death_cost(heavy: bool, stale: bool) -> int:
-	return 2 if heavy or stale else 1
+	return Growth.death_cost(heavy, stale)
 
 
-## Последнее предупреждение (раздел 16): самая дорогая смерть (+2) доведёт до предела
-## (до срыва, а после срыва — до конца). Читает только Head.
 func on_edge() -> bool:
-	return Head.stress < limit and Head.stress + death_cost(true, true) >= limit
+	return Growth.on_edge()
 
 
-## Мысль Ноя на краю (stress.json → last_warning: breakdown — до срыва, end — до конца).
 func edge_thought() -> String:
-	var w: Dictionary = ArcData.stress_data().get("last_warning", {})
-	return str(w.get("end" if Head.cracked else "breakdown", ""))
+	return Growth.edge_thought()
 
-## Стадия стресса — высшая достигнутая (ревью избыточности B6): начались кошмары — уже не уйдут,
-## даже если облегчение опустило стресс ниже их начала. Срыв и предел — по числу стресса.
 func stage() -> Dictionary:
-	if stages.is_empty():
-		return {"id": "normal", "label": "норма"}
-	return stages[stage_index()]
+	return Growth.stage()
 
 
 func stage_index() -> int:
-	return maxi(_stress_stage(), Head.top_stage)
+	return Growth.stage_index()
 
 
-## Стадия по одному числу стресса (без памяти о высшей).
 func _stress_stage() -> int:
-	var idx: int = 0
-	for i: int in range(stages.size()):
-		if Head.stress >= int((stages[i] as Dictionary)["from"]):
-			idx = i
-	return idx
+	return Growth._stress_stage()
 
 
-## Запомнить достигнутую стадию (после смерти, когда стресс вырос).
 func note_stage() -> void:
-	if not RunState.simulating and not RunState.building:
-		Head.top_stage = stage_index()
+	Growth.note_stage()
 
 
 func _stage_index_of(id: String) -> int:
-	for i: int in range(stages.size()):
-		if (stages[i] as Dictionary)["id"] == id:
-			return i
-	return 999
+	return Growth._stage_index_of(id)
 
 
 ## Вызывается из LoopManager.resolve_death после записи смерти.
@@ -211,115 +204,42 @@ func on_death(cause: String, gave_point: bool, by: String = "") -> void:
 
 # --- продвижение немного лечит -------------------------------------------
 
-## Облегчение (раздел 5): важный факт, спасение, близость, пакость, большая месть — каждое один раз
-## за арку (key — «fact:код», «event:код», «closeness:кто»…). Снимает целиком (не ниже нуля); стадия
-## при этом не откатывается — она высшая достигнутая. Если стресс не уменьшился, отметка остаётся
-## свободной и мысли об облегчении нет. Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
-## срыва голову не трогают.
 func relieve(key: String, kind: String, divisor: int = 1) -> int:
-	# В шаге смерти (после отметки die) облегчения нет: мир откатится (аудит 11.12, К5).
-	if not _counts() or Head.relieved.has(key):
-		return 0
-	var got: int = mini(Head.stress, int(relief.get(kind, 0)) / maxi(1, divisor))
-	if got <= 0:
-		return 0
-	Head.relieved.append(key)
-	Head.stress -= got
-	Head.dirty = true
-	relieved_now.emit(kind, got)
-	return got
+	return Growth.relieve(key, kind, divisor)
 
 
-## Где в этой арке впервые было облегчение этого вида (порядок Head.relieved), -1 — не было.
-## Для эпилога: relief:closeness,revenge — «грелся у людей — и зарезал».
 func relief_index(kind: String) -> int:
-	var prefix: String = {"important_fact": "fact:", "rescue": "event:", "closeness": "closeness:",
-			"spite": "spite:", "revenge": "revenge"}.get(kind, "")
-	for i: int in range(Head.relieved.size()):
-		if prefix != "" and Head.relieved[i].begins_with(prefix):
-			return i
-	return -1
+	return Growth.relief_index(kind)
 
 
-## Мысль Ноя на кнопке облегчения (ревью наград R2, R6; ревью избыточности B6; только показ):
-## близость и пакость — «Мне это нужно» (need); с этим человеком уже было или после большой мести —
-## «Уже не греет» (spent); близость со шрамом «Онемевший» — «Уже не так греет» (numb); большая
-## месть — всегда «После этого теплее уже не будет» (revenge). Тексты — stress.json → relief_thoughts.
-## Нет облегчения — "".
 func relief_thought(kind: String, who: String) -> String:
-	var t: Dictionary = ArcData.stress_data().get("relief_thoughts", {})
-	var calm: String = "Сейчас и так ничего"
-	match kind:
-		"revenge":
-			return str(t.get("revenge", "")) if has_grudge(who, "mortal") else ""
-		"closeness":
-			# Сказал ему жестокое (раздел 8, «Жестокие реплики») — до конца арки не греет, своя мысль.
-			if Head.cruel_to.has(who):
-				return str((ArcData.stress_data().get("cruel", {}) as Dictionary).get("closeness_thought", ""))
-			if Head.avenged or has_scar("cold_hands") or Head.relieved.has("closeness:" + who):
-				return str(t.get("spent", ""))
-			if Head.stress == 0:
-				return calm
-			return str(t.get("numb" if has_scar("numb") else "need", ""))
-		"spite":
-			if not has_grudge(who, "petty"):
-				return ""
-			if Head.relieved.has("spite:" + who):
-				return str(t.get("spent", ""))
-			return calm if Head.stress == 0 else str(t.get("need", ""))
-	return ""
+	return Growth.relief_thought(kind, who)
 
 
 # --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------
 
-## Пишет ли поступок в голову: не пассивный прогон, не расчёт срыва и не шаг смерти после отметки
-## die() (мир откатится — этого не было; аудит 11.12, К5). Обида на убийцу пишется уже после отметки.
 func _counts() -> bool:
-	return not RunState.simulating and not RunState.building and not DeathMark.pending()
+	return Growth._counts()
 
 
-## Обида Ноя на человека: mortal — убивал Ноя (killer у причины смерти), petty — ударил, высмеял.
 func add_grudge(who: String, kind: String) -> void:
-	if not _counts():
-		return
-	var kinds: Array = Head.grudges.get(who, [])
-	if not kinds.has(kind):
-		kinds.append(kind)
-		Head.grudges[who] = kinds
-		Head.dirty = true
+	Growth.add_grudge(who, kind)
 
 
 func has_grudge(who: String, kind: String = "") -> bool:
-	var kinds: Array = Head.grudges.get(who, [])
-	return not kinds.is_empty() if kind == "" else kinds.has(kind)
+	return Growth.has_grudge(who, kind)
 
 
-## Ной убил человека. Жестокость растёт всегда. Смертельная обида — большая месть: первая за
-## арку снимает стресс, и после неё близость больше не лечит. Без обиды — просто убийство.
 func on_kill(who: String) -> void:
-	if not _counts():
-		return
-	Head.cruelty += 1
-	Head.dirty = true
-	if who != "" and has_grudge(who, "mortal"):
-		relieve("revenge", "revenge")
-		Head.avenged = true
+	Growth.on_kill(who)
 
 
-## Мелкая пакость тому, на кого есть мелкая обида: облегчение раз за арку с каждым, без жестокости.
 func spite(who: String) -> void:
-	if has_grudge(who, "petty"):
-		relieve("spite:" + who, "spite")
+	Growth.spite(who)
 
 
-## Тихий момент с тем, кто к Ною добр: раз за арку с каждым; после большой мести не лечит.
-## Близость (раздел 5): после большой мести не лечит. Шрамы (раздел 16): «Онемевший» — вдвое меньше,
-## «Холодные руки» — близости нет вовсе (и действий с ней на месте нет, Actions). Тому, кому Ной сказал
-## жестокое (Head.cruel_to), — до конца арки не лечит (раздел 8, «Жестокие реплики»).
 func closeness(who: String) -> void:
-	if Head.avenged or has_scar("cold_hands") or Head.cruel_to.has(who):
-		return
-	relieve("closeness:" + who, "closeness", 2 if has_scar("numb") else 1)
+	Growth.closeness(who)
 
 
 # --- три карты после смерти ----------------------------------------------
@@ -398,48 +318,30 @@ func choose_card(i: int) -> String:
 	return sid
 
 
-## Число подгонки навыка из skills.json → numbers (все числа — в данных).
 func skill_number(sid: String, key: String) -> float:
-	var nums: Variant = (skills.get(sid, {}) as Dictionary).get("numbers", {})
-	return float((nums as Dictionary).get(key, 0.0)) if nums is Dictionary else 0.0
+	return Growth.skill_number(sid, key)
 
 
-## Что даёт «каждая ступень» навыка: число из данных × ступень Ноя (0 без навыка).
 func per_rank(sid: String, key: String) -> float:
-	return skill_number(sid, key) * float(Head.skill_rank(sid))
+	return Growth.per_rank(sid, key)
 
 
-## «Травы и раны» 3: срок яда в ране дольше в poison_factor раз (пока Ной не вылечил).
 func poison_hours(base: int) -> int:
-	if Head.skill_rank("herbs_wounds") < MAX_RANK:
-		return base
-	return roundi(float(base) * maxf(1.0, skill_number("herbs_wounds", "poison_factor")))
+	return Growth.poison_hours(base)
 
 
-## «Кухня»: скорость стрелки дозы — доля обычной; за каждую ступень теряет needle_slow (не меньше четверти).
 func pour_speed_factor() -> float:
-	return maxf(0.25, 1.0 - per_rank("cooking", "needle_slow"))
+	return Growth.pour_speed_factor()
 
 
 # --- шрамы смерти ---------------------------------------------------------
 
-## Шрамы стадий, до которых Ной уже дошёл: {id, name, plus, minus} по порядку получения.
-## Шрам смерти уже получен (механика шрамов читает это; «Пуганый» — jumpy).
 func has_scar(id: String) -> bool:
-	return Head.scars.has(id)
+	return Growth.has_scar(id)
 
 
 func scar_list() -> Array[Dictionary]:
-	var by_id: Dictionary = {}
-	for s: Variant in stages:
-		var scar: Dictionary = (s as Dictionary).get("scar", {})
-		if not scar.is_empty():
-			by_id[str(scar["id"])] = scar
-	var out: Array[Dictionary] = []
-	for id: String in Head.scars:
-		if by_id.has(id):
-			out.append(by_id[id])
-	return out
+	return Growth.scar_list()
 
 
 func _grant_scars() -> void:

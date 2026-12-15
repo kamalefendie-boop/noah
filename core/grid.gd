@@ -26,3 +26,14 @@ static func build() -> void:
 
 static func is_walkable(cell: Vector2i) -> bool:
 	return astar.is_in_boundsv(cell) and not astar.is_point_solid(cell)
+
+
+## Шагов мира на клетку для Ноя сейчас: крадётся сильнее ноши, тяжёлая ноша сильнее бега.
+static func noah_steps_per_cell() -> int:
+	if WorldState.sneak:
+		return int(STEPS_PER_CELL["sneak"])
+	# С тяжёлой ношей (items.json → heavy: ведро, хворост) — медленнее, бегом тоже.
+	var hands: String = str(WorldState.items["hands"])
+	if hands != "" and bool(ArcData.items().get(hands, {}).get("heavy", false)):
+		return int(STEPS_PER_CELL["carry"])
+	return int(STEPS_PER_CELL[WorldState.gait])

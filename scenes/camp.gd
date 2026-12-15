@@ -175,7 +175,7 @@ func _ready() -> void:
 		_think("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
 	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
 	# После облегчения — короткая реакция Ноя (ревью наград R2).
-	Development.relieved_now.connect(func(kind: String, _amount: int) -> void:
+	Head.relieved_now.connect(func(kind: String, _amount: int) -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
 		_think("revenge" if kind == "revenge" else "relief", after))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
