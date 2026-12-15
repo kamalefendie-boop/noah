@@ -724,9 +724,10 @@
         "tests/test_turn_window.gd.uid"
       ],
       "note": "PR 144",
-      "updated": "2026-12-15T12:30:59+00:00",
+      "updated": "2026-12-15T12:35:22+00:00",
       "slot": true,
-      "pr": 144
+      "pr": 144,
+      "merging": true
     }
   }
 }
