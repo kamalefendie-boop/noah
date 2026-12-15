@@ -639,14 +639,9 @@
       "issue": 130,
       "after": [],
       "manual": true,
-      "state": "active",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/reviews/plot-coupling-2026-12-15.md",
-        "docs/world-system.md"
-      ],
-      "note": "",
-      "updated": "2026-12-15T10:24:14+00:00"
+      "state": "free",
+      "note": "ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать",
+      "updated": "2026-12-15T10:30:39+00:00"
     },
     "NO-135": {
       "title": "Каркас: кризис арки убрать из систем",
