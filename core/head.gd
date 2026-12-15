@@ -118,6 +118,10 @@ var forgotten: Array[String] = []
 var zero_head: Dictionary = {}
 ## Голова на начало арки целиком (без пробуждений и записей жизней) — «Начать арку заново» (#119).
 var arc_start: Dictionary = {}
+## Смерти людей, которые Ной видел (или видел тело) в этой арке (#141): [{who, step, by}].
+var deaths_seen: Array[Dictionary] = []
+## Засчитанные спасения этой арки (#141): «кто:шаг» — раз за арку.
+var rescued: Array[String] = []
 ## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
 ## сцена показывает смерти (LoopManager.present_deaths), снимает сцена, показав флешбек. Закрыли игру
 ## посреди показа — при загрузке флешбек доигрывается.
@@ -197,6 +201,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	forgotten.clear()
 	zero_head = {}
 	arc_start = {}
+	deaths_seen.clear()
+	rescued.clear()
 	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -236,6 +242,8 @@ func archive_arc(relief: int) -> void:
 	combat_memory = {}
 	reactions_seen = {}
 	wakes = []
+	deaths_seen.clear()
+	rescued.clear()
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -313,6 +321,21 @@ func snapshot_for_wake() -> Dictionary:
 	d.erase("zero_head")
 	d.erase("arc_start")
 	return as_saved(d)
+
+
+## Ной видел эту смерть (или тело) — #141.
+func saw_death_of(who: String, step: int) -> bool:
+	for d: Dictionary in deaths_seen:
+		if d["who"] == who and int(d["step"]) == step:
+			return true
+	return false
+
+
+func note_death_seen(who: String, step: int, by: String) -> void:
+	if saw_death_of(who, step) or DeathMark.pending():
+		return
+	deaths_seen.append({"who": who, "step": step, "by": by})
+	dirty = true
 
 
 ## Голова на начало арки (#119): как snapshot_for_wake, но с памятью точки ноль.
@@ -495,6 +518,8 @@ func to_dict() -> Dictionary:
 		"forgotten": _plain(forgotten),
 		"zero_head": zero_head.duplicate(true),
 		"arc_start": arc_start.duplicate(true),
+		"deaths_seen": deaths_seen.duplicate(true),
+		"rescued": _plain(rescued),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -670,6 +695,13 @@ func from_dict(d: Dictionary) -> void:
 		forgotten.append(str(f))
 	zero_head = d.get("zero_head", {})
 	arc_start = d.get("arc_start", {})
+	deaths_seen.clear()
+	for e: Variant in d.get("deaths_seen", []):
+		var ds: Dictionary = e
+		deaths_seen.append({"who": str(ds["who"]), "step": int(ds["step"]), "by": str(ds.get("by", ""))})
+	rescued.clear()
+	for e: Variant in d.get("rescued", []):
+		rescued.append(str(e))
 	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))

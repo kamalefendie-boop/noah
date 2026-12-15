@@ -5,8 +5,8 @@ extends GutTest
 ## (TestKit.fill_check, ревью избыточности B11).
 ##
 ## Как считается по данным:
-## - облегчение после последней точки — важный факт с источником не раньше неё; событие-спасение
-##   (rescue) не раньше неё или реактивное (без времени); действие с близостью или пакостью;
+## - облегчение после последней точки — важный факт с источником не раньше неё; действие с близостью
+##   или пакостью (спасение — по миру, #141: по данным заранее не видно);
 ## - «смерть, которой раньше не встретить» — причина, которую дают только события не раньше последней
 ##   точки (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка она в offered_on.
 
@@ -50,10 +50,6 @@ func _relief_after(last: int) -> Array[String]:
 			if Clock.try_parse_time(str((src as Dictionary).get("at", ""))) >= last:
 				found.append("факт " + str(fd["id"]))
 				break
-	for e: Variant in ArcData.events():
-		var ed: Dictionary = e
-		if bool(ed.get("rescue", false)) and (_event_step(ed) < 0 or _event_step(ed) >= last):
-			found.append("спасение " + str(ed["id"]))
 	for a: Variant in ArcData.actions():
 		for x: Variant in (a as Dictionary).get("effects", []):
 			if str(x).begins_with("closeness:") or str(x).begins_with("spite:"):

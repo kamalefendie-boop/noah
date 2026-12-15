@@ -26,7 +26,7 @@ const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "s
 
 ## Типы изменений мира (Отклик, #122).
 const CHANGE_TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
-		"role_changed", "relation_changed", "left", "arrived", "place_changed"]
+		"role_changed", "relation_changed", "left", "arrived", "place_changed", "noah_acted"]
 
 
 static func default_states() -> Dictionary:

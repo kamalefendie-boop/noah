@@ -25,6 +25,8 @@ var _depth: int = 0
 
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
+## rescue — устаревшая пометка: спасение теперь по миру (Rescues, #141); поле принимается и ничего не
+## делает, пока данные серой арки не переведены на каркас (#129).
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
 		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought"]
 
@@ -118,7 +120,6 @@ func load_arc(errors: Array[String]) -> void:
 			"people": people,
 			# Текст звена цепочки в журнале (раздел 11); пусто — событие в цепочку не пишется.
 			"chain_text": str(e.get("chain_text", "")),
-			"rescue": bool(e.get("rescue", false)),
 			# Вид поступка Ноя (deeds.json), если главная ветка случилась (раздел 5, «Поступки»).
 			"deed": str(e.get("deed", "")),
 			# Мысль Ноя, когда главная ветка случилась (канал мыслей, вид «event»; пусто — без мысли).
@@ -214,9 +215,6 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	var outer: String = Rules.cause_link
 	Rules.cause_link = link
 	Rules.apply(branch)
-	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
-	if main and bool(e.get("rescue", false)):
-		Growth.relieve("event:" + id, "rescue")
 	if main and str(e.get("deed", "")) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer
