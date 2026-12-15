@@ -20,8 +20,6 @@ const SAVE_RETRY_STEPS: int = Clock.STEPS_PER_MINUTE
 var save_path: String = DEFAULT_SAVE_PATH
 ## Игра запущена из сцены (не из тестов): включены автосохранение и сохранение при выходе.
 var booted: bool = false
-## Конец игры (второй предел при cracked): сохранение стёрто и больше не пишется до новой игры.
-var game_over: bool = false
 ## Новый запрос (разговор, выбор, ход в бою) не ждёт отложенного повтора (RunState.save_requested).
 var save_requested: bool:
 	get:
@@ -51,7 +49,6 @@ const UNKNOWN: String = StateSchema.UNKNOWN_EXECUTOR
 func reset(test_save_path: String) -> void:
 	save_path = test_save_path
 	booted = false
-	game_over = false
 	_reset_saves()
 	strip_miss = ""
 	present_deaths = false
@@ -74,7 +71,6 @@ func boot() -> void:
 func new_game(head_seed: int) -> void:
 	Replay.reset()
 	_reset_saves()
-	game_over = false
 	strip_miss = ""
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
@@ -89,6 +85,7 @@ func new_game(head_seed: int) -> void:
 	WorldState.restore(SnapshotBuilder.start_snapshot() if Prologue.enabled else Snapshots.for_point(point))
 	if point != "":
 		Head.zero_head = Head.snapshot_for_wake()  # память точки ноль — для срыва до неё (#118)
+	Head.arc_start = Head.start_of_arc()
 	Recorder.start_life()
 	World.clear_queue()
 	Knowledge.update_leads()
@@ -184,12 +181,21 @@ func resolve_death() -> void:
 
 	# Показ смерти (раздел 5, «Подача смерти и возврата»): сцена запоминает последний миг старого
 	# мира — он ещё на месте. Только для показа; пассивный прогон и расчёт срыва ничего не показывают.
-	# crisis — смерть доводит до предела (срыв или конец игры): у них своя подача.
+	# crisis — смерть доводит до предела (срыв или конец арки): у них своя подача.
 	var crisis: bool = Head.stress >= Development.limit and not (Head.cracked and Settings.test_build_on())
+	# Второй предел кончает арку, а не игру (каркас, раздел 5; #119): мир остаётся на миг смерти — по нему
+	# считается итог, сохранение цело. Пассивный прогон и расчёт срыва арку не кончают.
+	var ends_arc: bool = crisis and Head.cracked and not RunState.simulating and not RunState.building
 	if not RunState.simulating and not RunState.building:
 		var from: Array = [] if death_from == NO_CELL else [death_from.x, death_from.y]
 		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
 				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
+	if ends_arc:
+		Development.on_death(cause, gives_point, by)  # шрамы, обида, раздача — как у любой смерти
+		World.clear_queue()
+		Head.flashback_pending = false
+		arc_end(Outcomes.worst_outcome(), true)
+		return
 
 	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).
 	# Очередь ввода сбрасывается; запись жизни помнит, что жизнь началась с застывания.
@@ -200,17 +206,16 @@ func resolve_death() -> void:
 	Recorder.start_life()
 	Knowledge.update_leads()
 
-	# Навыки, порча памяти, срыв, конец игры.
+	# Навыки, порча памяти, срыв.
 	Development.on_death(cause, gives_point, by)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if RunState.simulating:
 		return
 	# Флешбек при возврате ждёт показа (закрыли игру посреди — доиграется при загрузке). У срыва
-	# и конца игры своя подача — флешбека нет.
+	# своя подача — флешбека нет.
 	Head.flashback_pending = present_deaths and not crisis
-	if not game_over:
-		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
+	save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new, "gave_point": gives_point,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": Head.current_point})
 
@@ -271,14 +276,14 @@ func restart_life(reason: String, frozen_until: int = 0) -> void:
 
 ## Конец арки: исход закрепляется, мир дальше не шагает. Итог (эпилог по условиям, наследие)
 ## ложится в летопись головы, исход — в память дара. Пассивный прогон и расчёт срыва
-## ничего не закрепляют.
-func arc_end(outcome: String) -> void:
+## ничего не закрепляют. limit — арку кончил второй предел (#119).
+func arc_end(outcome: String, limit: bool = false) -> void:
 	if WorldState.arc_outcome != "" or DeathMark.pending():
 		return  # Ной уже умер в этом шаге — исход не закрепляется
 	WorldState.arc_outcome = outcome
 	if RunState.building or RunState.simulating:
 		return
-	var record: Dictionary = Outcomes.compose(outcome)
+	var record: Dictionary = Outcomes.compose(outcome, limit)
 	Head.chronicle.append(record)
 	for e: Variant in record["legacy"]:
 		if not Head.legacy.has(str(e)):
@@ -316,6 +321,7 @@ func next_arc() -> bool:
 	var first: String = ArcData.first_point_id()
 	Head.current_point = first
 	Head.zero_head = Head.snapshot_for_wake()
+	Head.arc_start = Head.start_of_arc()
 	Snapshots.prepare(Head.variants)
 	WorldState.restore(Snapshots.for_point(first))
 	Recorder.start_life()
@@ -324,6 +330,85 @@ func next_arc() -> bool:
 	DeathMark.clear()
 	save()
 	world_restored.emit({"reason": "next_arc", "point": first, "arc": next})
+	return true
+
+
+## «Начать арку заново» (каркас, раздел 5; #119): после любого конца арки — мир и Ной как на начале
+## этой арки (Head.arc_start), прежние концы остаются в летописи как попытки. Наследие этой арки
+## уходит вместе с головой (на начале арки его ещё не было).
+func can_restart_arc() -> bool:
+	return WorldState.arc_outcome != "" and not Head.arc_start.is_empty()
+
+
+func restart_arc() -> bool:
+	if not can_restart_arc():
+		return false
+	var attempts: Array[Dictionary] = Head.chronicle.duplicate(true)
+	var start: Dictionary = Head.arc_start
+	Head.from_dict(start)
+	Head.arc_start = start
+	Head.chronicle = attempts
+	Replay.reset()
+	_reset_saves()
+	strip_miss = ""
+	var point: String = Head.current_point
+	Snapshots.prepare(Head.variants)
+	WorldState.restore(SnapshotBuilder.start_snapshot() if point == "" else Snapshots.for_point(point))
+	Recorder.start_life()
+	World.clear_queue()
+	Knowledge.update_leads()
+	DeathMark.clear()
+	Head.dirty = true
+	save()
+	world_restored.emit({"reason": "restart_arc", "point": point, "arc": Head.arc})
+	return true
+
+
+## «Прощающий режим» (Settings.forgiving; каркас, раздел 5; #119): после конца арки — назад на неделю,
+## в самое раннее пробуждение не дальше keep_wake_days дней от конца (или в начало арки, если оно
+## ближе). Голова остаётся, как при возврате; прежний конец — в летописи как попытка, наследие этой
+## арки снимается: арка ещё идёт.
+func can_forgive() -> bool:
+	return WorldState.arc_outcome != "" and Settings.forgiving_on() and forgive_point() != ""
+
+
+func forgive_point() -> String:
+	var bound: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
+	var zero: String = ArcData.first_point_id()
+	if Snapshots.point_step(zero) >= bound:
+		return zero
+	for w: Variant in Head.wakes:
+		if int((w as Dictionary)["step"]) >= bound:
+			return str((w as Dictionary)["id"])
+	return Head.current_point
+
+
+func forgive() -> bool:
+	if not can_forgive():
+		return false
+	var point: String = forgive_point()
+	var prefix: String = Head.arc + ":"
+	var kept: Array[String] = []
+	for e: String in Head.legacy:
+		if not e.begins_with(prefix):
+			kept.append(e)
+	Head.legacy = kept
+	Head.life += 1
+	Head.total_lives += 1
+	Head.facts_at_life_start = Head.facts.size()
+	Head.news_at_life_start = Head.news
+	Head.further_at_life_start = Head.further
+	Head.current_point = point
+	Head.flashback_pending = false
+	WorldState.restore(Snapshots.for_point(point))
+	trim_wakes(point)
+	Recorder.start_life()
+	World.clear_queue()
+	Knowledge.update_leads()
+	DeathMark.clear()
+	Head.dirty = true
+	save()
+	world_restored.emit({"reason": "forgive", "point": point})
 	return true
 
 
@@ -372,8 +457,6 @@ func autosave_due(periodic: bool) -> bool:
 
 ## no_return — сохранение смерти: прошлая версия в .bak не остаётся (SaveFile.write).
 func save(no_return: bool = false) -> bool:
-	if game_over:
-		return false  # второй предел: сохранения больше нет, закрытием окна его не вернуть
 	if RunState.simulating:
 		return false  # идёт расчёт срыва: в мире сейчас не тот мир (сохранение с отметкой срыва уже есть)
 	_retry_no_return = _retry_no_return or no_return

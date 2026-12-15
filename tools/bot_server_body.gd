@@ -318,7 +318,7 @@ func _state() -> Dictionary:
 	s["lives_total"] = Head.total_lives
 	s["point"] = Head.current_point
 	s["outcome"] = WorldState.arc_outcome
-	s["game_over"] = LoopManager.game_over
+	s["limit"] = bool(LoopManager.last_record().get("limit", false))  # арку кончил второй предел (#119)
 	s["noah"] = {"cell": [cell.x, cell.y], "zone": _place(cell), "access": Perception.access_at(cell) if WorldState.combat.is_empty() else "",
 			"sneak": WorldState.sneak, "hidden": WorldState.hidden, "busy": WorldState.busy_action,
 			"frozen": WorldState.noah_frozen(),  # застыл после возврата: команды не принимаются

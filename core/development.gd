@@ -1,12 +1,9 @@
 extends Node
 ## Развитие Ноя (раздел 16): навыки за новые смерти, стадии стресса, порча памяти,
-## срыв «Ной сидит» на первом пределе и конец игры на втором.
+## срыв «Ной сидит» на первом пределе (второй кончает арку — LoopManager, #119).
 
 ## Срыв посчитан: моменты для показа [{at, text, snapshot}] и смерть.
 signal breakdown_ready(moments: Array)
-## Второй предел: конец игры, сохранение удалено.
-signal game_over
-
 const MAX_RANK: int = Growth.MAX_RANK
 ## Три карты после смерти: сколько карт и сколько из них — связанные с причиной смерти.
 const CARDS: int = 3
@@ -192,12 +189,12 @@ func on_death(cause: String, gave_point: bool, by: String = "") -> void:
 				weak.append(f)
 		if not weak.is_empty():
 			Head.corrupted[weak[Rng.head.randi_range(0, weak.size() - 1)]] = true
+	# Второй предел при cracked кончает арку (LoopManager.resolve_death, #119); в тестовой сборке —
+	# отметка и обычный возврат.
 	if Head.stress >= limit:
 		if not Head.cracked:
 			_offer_breakdown(false)
-		elif not Settings.test_build_on():
-			_game_over()
-		elif not Head.beyond_limit():
+		elif Settings.test_build_on() and not Head.beyond_limit():
 			# Один раз за прохождение. Стресс, шрамы и обычный возврат не меняются.
 			Head.last_death()["second_limit"] = true
 
@@ -576,9 +573,3 @@ func _sim_end(job: Dictionary) -> Dictionary:
 	death["moments"] = job["moments"]
 	return death
 
-
-## Второй предел при cracked: финал, автосохранение удаляется, арка начинается заново.
-func _game_over() -> void:
-	LoopManager.game_over = true
-	SaveFile.remove_all(LoopManager.save_path)
-	game_over.emit()

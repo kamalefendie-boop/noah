@@ -70,4 +70,5 @@ static func chronicle_record(e: Variant) -> Dictionary:
 		"deaths": int(src.get("deaths", 0)),
 		"stage": str(src.get("stage", "")),
 		"cracked": bool(src.get("cracked", false)),
+		"limit": bool(src.get("limit", false)),
 	}

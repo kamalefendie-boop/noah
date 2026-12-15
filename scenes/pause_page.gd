@@ -9,6 +9,7 @@ var wound_drops: Button
 var wasd: CheckButton
 var slow: CheckButton
 var calm: CheckButton
+var forgiving: CheckButton
 var precise: Button
 var logs: Button
 var log_info: Label
@@ -65,7 +66,13 @@ func _ready() -> void:
 		Settings.calm_flashback = on
 		Settings.save())
 	box.add_child(calm)
-	for toggle: CheckButton in [wasd, slow, calm]:
+	forgiving = CheckButton.new()
+	forgiving.text = "Прощающий режим: после конца арки — назад на неделю"
+	forgiving.toggled.connect(func(on: bool) -> void:
+		Settings.forgiving = on
+		Settings.save())
+	box.add_child(forgiving)
+	for toggle: CheckButton in [wasd, slow, calm, forgiving]:
 		toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		toggle.custom_minimum_size.x = 300
 	precise = Button.new()
@@ -141,6 +148,7 @@ func refresh() -> void:
 	wasd.set_pressed_no_signal(Settings.wasd)
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)
+	forgiving.set_pressed_no_signal(Settings.forgiving)
 	listening = false
 	log_info.text = "Если заметишь ошибку, можешь сам прислать последний файл session_…jsonl и описание. Игра ничего не отправляет."
 	precise.text = "Точный бросок   ·   %s   —   изменить клавишу" % OS.get_keycode_string(Settings.precise_keycode())

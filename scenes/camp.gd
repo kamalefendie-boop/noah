@@ -191,7 +191,6 @@ func _ready() -> void:
 	Combat.combat_log.connect(_log_line)
 	Combat.told.connect(_on_told)
 	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
-	Development.game_over.connect(func() -> void: _hud.show_game_over())
 	_show_data_errors()
 	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
@@ -981,6 +980,10 @@ func _on_world_restored(info: Dictionary) -> void:
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":
 			_show_toast("%s → %s" % [ArcData.arc_title(str(info.get("arc", ""))), where])
+		"restart_arc":
+			_show_toast("Арка заново → %s" % where)
+		"forgive":
+			_show_toast("Назад на неделю → %s" % where)
 
 
 ## Мысль ждёт закрытия карт: пока они видны, _update_thoughts не расходует время показа.
@@ -1066,6 +1069,12 @@ func _on_arc_choice(choice: String) -> void:
 		"new_game":
 			_hud.hide_arc_end()
 			LoopManager.new_game_fresh_seed()
+		"restart_arc":
+			_hud.hide_arc_end()
+			LoopManager.restart_arc()
+		"forgive":
+			_hud.hide_arc_end()
+			LoopManager.forgive()
 		"save_path":
 			_show_toast(Paths.save_life_as_path(LoopManager.last_record()))
 
@@ -1262,13 +1271,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if key.keycode == KEY_ESCAPE and _hud.journal.visible:
 			_hud.toggle_journal()
-			return
-		if _hud.is_game_over():
-			if key.keycode == KEY_ENTER:
-				_hud.clear_game_over()
-				LoopManager.new_game_fresh_seed()
-			elif key.keycode == KEY_R:
-				SessionLog.replay_denied("game_over")
 			return
 		if key.keycode == Settings.precise_keycode() and not WorldState.combat.is_empty():
 			_hud.toggle_precise()

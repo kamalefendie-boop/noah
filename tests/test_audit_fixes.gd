@@ -137,20 +137,6 @@ func test_k3_sleeping_noah_does_not_overhear() -> void:
 	assert_false(Head.facts.has("sivy_drinks_evenings"))
 
 
-# --- К4: конец игры не обходится закрытием окна ------------------------------
-
-func test_k4_no_save_after_game_over() -> void:
-	LoopManager.booted = true
-	LoopManager.save()
-	Development._game_over()
-	assert_false(FileAccess.file_exists(LoopManager.save_path))
-	LoopManager.save()
-	LoopManager._notification(Window.NOTIFICATION_WM_CLOSE_REQUEST)
-	assert_false(FileAccess.file_exists(LoopManager.save_path), "закрытие окна сохранение не возвращает")
-	LoopManager.new_game(1)
-	assert_false(LoopManager.game_over, "новая игра — снова сохраняется")
-
-
 # --- К10: слежка держит дистанцию ------------------------------------------
 
 func test_k10_follow_keeps_its_distance() -> void:

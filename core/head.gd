@@ -116,6 +116,8 @@ var breakdown_point: String = ""
 var forgotten: Array[String] = []
 ## Память на миг точки ноль (начало арки после пролога) — откат памяти при срыве до неё (#118).
 var zero_head: Dictionary = {}
+## Голова на начало арки целиком (без пробуждений и записей жизней) — «Начать арку заново» (#119).
+var arc_start: Dictionary = {}
 ## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
 ## сцена показывает смерти (LoopManager.present_deaths), снимает сцена, показав флешбек. Закрыли игру
 ## посреди показа — при загрузке флешбек доигрывается.
@@ -194,6 +196,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	breakdown_point = ""
 	forgotten.clear()
 	zero_head = {}
+	arc_start = {}
 	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -308,6 +311,16 @@ func snapshot_for_wake() -> Dictionary:
 	d.erase("wakes")
 	d.erase("recordings")
 	d.erase("zero_head")
+	d.erase("arc_start")
+	return as_saved(d)
+
+
+## Голова на начало арки (#119): как snapshot_for_wake, но с памятью точки ноль.
+func start_of_arc() -> Dictionary:
+	var d: Dictionary = to_dict()
+	d.erase("wakes")
+	d.erase("recordings")
+	d.erase("arc_start")
 	return as_saved(d)
 
 
@@ -481,6 +494,7 @@ func to_dict() -> Dictionary:
 		"breakdown_point": breakdown_point,
 		"forgotten": _plain(forgotten),
 		"zero_head": zero_head.duplicate(true),
+		"arc_start": arc_start.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -655,6 +669,7 @@ func from_dict(d: Dictionary) -> void:
 	for f: Variant in d.get("forgotten", []):
 		forgotten.append(str(f))
 	zero_head = d.get("zero_head", {})
+	arc_start = d.get("arc_start", {})
 	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
