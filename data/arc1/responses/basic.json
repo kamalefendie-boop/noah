@@ -11,6 +11,7 @@
 		{"id":"default_left","type":"left","kind":"reaction","text":"Человек ушёл."},
 		{"id":"default_arrived","type":"arrived","kind":"reaction","text":"Человек вернулся."},
 		{"id":"default_place_changed","type":"place_changed","kind":"reaction","text":"Место изменилось."},
+		{"id":"default_noah_acted","type":"noah_acted","kind":"reaction","text":"Ной вмешался."},
 		{"id":"notice_item","type":"item_found","kind":"line","role":"observer","if":["near:yon,noah"],"text":"{свидетель} замечает находку.","once":true}
 	]
 }

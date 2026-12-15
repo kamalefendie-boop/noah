@@ -67,7 +67,7 @@ static func _stage_index_of(id: String) -> int:
 
 
 ## Облегчение (раздел 5): важный факт, спасение, близость, пакость, большая месть — каждое один раз
-## за арку (key — «fact:код», «event:код», «closeness:кто»…). Снимает целиком (не ниже нуля); стадия
+## за арку (key — «fact:код», «rescue:кто:шаг», «closeness:кто»…). Снимает целиком (не ниже нуля); стадия
 ## при этом не откатывается — она высшая достигнутая. Если стресс не уменьшился, отметка остаётся
 ## свободной и мысли об облегчении нет. Вернёт, сколько сняло. Пассивный прогон снимков и расчёт
 ## срыва голову не трогают.
@@ -88,7 +88,7 @@ static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 ## Где в этой арке впервые было облегчение этого вида (порядок Head.relieved), -1 — не было.
 ## Для эпилога: relief:closeness,revenge — «грелся у людей — и зарезал».
 static func relief_index(kind: String) -> int:
-	var prefix: String = {"important_fact": "fact:", "rescue": "event:", "closeness": "closeness:",
+	var prefix: String = {"important_fact": "fact:", "rescue": "rescue:", "closeness": "closeness:",
 			"spite": "spite:", "revenge": "revenge"}.get(kind, "")
 	for i: int in range(Head.relieved.size()):
 		if prefix != "" and Head.relieved[i].begins_with(prefix):

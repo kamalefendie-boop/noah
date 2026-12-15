@@ -53,23 +53,6 @@ func test_important_fact_relieves_once_per_arc() -> void:
 	assert_eq(Head.stress, 8 - r)
 
 
-func test_rescue_event_relieves_once_per_arc() -> void:
-	var id: String = ""
-	for e: Variant in Timeline.events:
-		if (Timeline.events[e]["if"] as Array).is_empty() and not (Timeline.events[e]["then"] as Array).is_empty():
-			id = str(e)
-			break
-	assert_ne(id, "")
-	Timeline.events[id]["rescue"] = true
-	var r: int = int(ArcData.stress_data()["relief"]["rescue"])
-	Head.stress = 8
-	Timeline.fire(id)
-	assert_eq(Head.stress, 8 - r)
-	Timeline.fire(id)
-	assert_eq(Head.stress, 8 - r, "одно и то же спасение — один раз за арку")
-	Timeline.events[id]["rescue"] = false
-
-
 func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
 	Head.stress = 0
 	Development.relieve("event:x", "rescue")

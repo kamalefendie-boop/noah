@@ -466,12 +466,15 @@ func _builtin_do(what: String) -> void:
 			(WorldState.stashes[zone] as Array).erase(arg)
 			WorldState.give_item(arg)
 		"stab":
+			Rescues.note_acted(arg)
 			_stab_sleeper(arg)
 		"attack":
 			Combat.attack(arg)
 		"pay":
+			Rescues.note_acted(arg)
 			Catches.pay(arg)
 		"bribe":
+			Rescues.note_acted(arg)
 			Catches.bribe(arg)
 		"auto":
 			Errands.start_auto()
@@ -515,6 +518,8 @@ func _finish(id: String) -> void:
 	var link: String = Knowledge.chain_begin("a:" + id, Rules.condition_keys(a["requires"]), Rules.cause_link)
 	var outer: String = Rules.cause_link
 	Rules.cause_link = link
+	if ["npc", "serve"].has(str(a["kind"])):
+		Rescues.note_acted(str(a["target"]))  # Ной действовал на человека — журнал Отклика (#141)
 	Rules.apply(a["effects"])
 	if str(a["dose"]) != "":
 		_pour(a, amount)

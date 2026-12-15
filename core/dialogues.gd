@@ -372,6 +372,7 @@ func _say(oid: String) -> void:
 		return
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
+	Rescues.note_acted(who)  # разговор — Ной действовал на человека (журнал Отклика, #141)
 	if d["node"] == HOW:
 		Trace.write("how_answer", [who, oid, repeat_option()])
 		_answer_how(oid, who)

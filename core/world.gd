@@ -318,6 +318,7 @@ func _poison(s: int) -> void:
 
 
 func _after_step() -> void:
+	Rescues.after_step()
 	LoopManager.record_wake()
 	if DeathMark.pending():
 		LoopManager.resolve_death()

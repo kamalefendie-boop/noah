@@ -299,6 +299,7 @@ static func _noah_hit(c: Dictionary, uid: String) -> void:
 	if n == 0:
 		Combat.tell("Нож не берёт: %s" % u["name"], uid, "не берёт")
 		u["hurt_by"] = Combat.NOAH
+		Rescues.note_acted(str(u["npc"]))
 		CombatFatigue._knock(c, uid)
 		return
 	_wound(c, uid, n, Combat.NOAH)
@@ -384,6 +385,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 	u["wounds"] = int(u["wounds"]) + n
 	if by == Combat.NOAH or noah_hand:
 		_mark_avengers(c, target)
+		Rescues.note_acted(str(u["npc"]))  # журнал Отклика (#141)
 	if by != "":
 		u["hurt_by"] = by
 		u["grudge"] = by

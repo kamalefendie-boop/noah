@@ -110,6 +110,8 @@ var heard_lines: Dictionary = {}
 ## Отклик: изменения этой жизни и шаги ответов с ограничением частоты.
 var changes: Array[Dictionary] = []
 var response_steps: Dictionary = {}
+## Шаг смерти людей этой жизни и кто убил (#141, Rescues): код -> {step, by}.
+var dead_at: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -217,6 +219,8 @@ func snapshot() -> Dictionary:
 		out["poison_by"] = poison_by
 	if not quiet_combat.is_empty():
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
+	if not dead_at.is_empty():
+		out["dead_at"] = dead_at.duplicate(true)
 	return out
 
 
@@ -339,6 +343,11 @@ func restore(s: Dictionary) -> void:
 						"participants": entry.participants.duplicate(true), "response": str(entry.get("response", "")),
 						"speaker": str(entry.get("speaker", ""))})
 	response_steps = _int_values(s.get("response_steps", {}))
+	dead_at = {}
+	var src_dead: Dictionary = s.get("dead_at", {})
+	for who: Variant in src_dead:
+		var dd: Dictionary = src_dead[who]
+		dead_at[str(who)] = {"step": int(dd.get("step", 0)), "by": str(dd.get("by", ""))}
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:
