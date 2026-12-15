@@ -82,3 +82,4 @@
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | В работе | agent-864c8a764cfd3b92 | docs/reviews/plot-coupling-2026-12-15.md, docs/world-system.md |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | По согласованию | — |  |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | Свободно · ждёт NO-117 | — |  |
+| [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно · ждёт NO-117, NO-119, NO-135 | — |  |

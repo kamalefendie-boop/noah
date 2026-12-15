@@ -663,6 +663,17 @@
       ],
       "manual": true,
       "state": "free"
+    },
+    "NO-137": {
+      "title": "Каркас: тесты и правила наполнения",
+      "issue": 137,
+      "after": [
+        "NO-117",
+        "NO-119",
+        "NO-135"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
