@@ -574,10 +574,11 @@
         "tools/bot_server_body.gd",
         "tools/bot/noah_bot.py",
         "docs/world-system.md",
-        "docs/plan.md"
+        "docs/plan.md",
+        "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-15T19:04:51+00:00"
+      "updated": "2026-12-15T19:09:23+00:00"
     },
     "NO-120": {
       "title": "Петля: копилка роста и карты по способу смерти",
