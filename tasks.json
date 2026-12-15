@@ -528,30 +528,10 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/loop_manager.gd",
-        "core/head.gd",
-        "core/snapshots.gd",
-        "core/replay.gd",
-        "core/recorder.gd",
-        "core/body.gd",
-        "core/world.gd",
-        "core/arc_data.gd",
-        "core/return_rules.gd",
-        "scenes/camp.gd",
-        "data/return_points.json",
-        "data/arc1/return_points.json",
-        "docs/world-system.md",
-        "tests/test_wake_points.gd",
-        "tests/test_return_points.gd"
-      ],
-      "note": "PR 146",
-      "updated": "2026-12-15T13:35:17+00:00",
-      "slot": true,
-      "pr": 146,
-      "merging": true
+      "state": "done",
+      "note": "PR 146 слит, CI зелёный; main впереди только на документ аудита",
+      "updated": "2026-12-15T13:35:28+00:00",
+      "pr": 146
     },
     "NO-118": {
       "title": "Петля: срыв — предохранитель с выбором глубины",
