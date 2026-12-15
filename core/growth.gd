@@ -234,7 +234,8 @@ static func understanding_total() -> int:
 			continue
 		var facets: Dictionary = {}
 		for t: Variant in (nd.get("character", {}) as Dictionary):
-			facets[Faces.facet_of(str(t))] = true
+			if Faces.facet_of(str(t)) != "":
+				facets[Faces.facet_of(str(t))] = true
 		if schedules.has(who):
 			facets[StateSchema.ROUTINE] = true
 		total += facets.size()
@@ -285,6 +286,8 @@ static func survived(by: String, how: String) -> void:
 		if Head.survived.has(key) or str((ArcData.death_ways().get(way, {}) as Dictionary).get("survive", "combat")) != how:
 			continue
 		Head.survived.append(key)
+		if not Head.survived_life.has(way):
+			Head.survived_life.append(way)
 		Head.dirty = true
 		_gain_point("survive")
 		relieve("overcome:" + key, "overcome")

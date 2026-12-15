@@ -60,6 +60,15 @@ static func _compile(who: String, id: String, own: Dictionary, traits: Dictionar
 	var where: String = "npcs.json: %s, черта %s" % [who, id]
 	var base: String = id.get_slice(":", 0)
 	var target: String = id.get_slice(":", 1) if id.contains(":") else ""
+	if base == StateSchema.TEACHES:
+		if not ArcData.skills().has(target):
+			errors.append("%s — нет такого навыка «%s» (skills.json)" % [where, target])
+		if not own.has("shows"):
+			errors.append("%s — у умения нет проявления (shows): Ной должен видеть его за работой" % where)
+		var raw_t: Array = []
+		for c: Variant in own.get("shows", []):
+			raw_t.append(str(c).replace("{who}", who))
+		return {"trait": id, "conds": Rules.compile_world_conditions(raw_t, where, errors)}
 	if not traits.has(base):
 		errors.append("%s — нет такой черты в traits.json" % where)
 		return {"trait": id, "conds": [] as Array[Dictionary]}
@@ -149,7 +158,8 @@ static func _raise(subject: String, name: String, to: int) -> void:
 	Head.note_new()
 	Head.dirty = true
 	var facet: String = StateSchema.ROUTINE if name == StateSchema.ROUTINE else facet_of(name)
-	Growth.understand("%s.%s" % [subject, facet], level(subject, facet))  # копилка (#120)
+	if facet != "":
+		Growth.understand("%s.%s" % [subject, facet], level(subject, facet))  # копилка (#120)
 
 
 ## Реплика с пометкой trait («кто.черта») услышана целиком — слух.
@@ -191,6 +201,12 @@ static func _note_routine(subject: String, entry: int) -> void:
 	Head.dirty = true
 	if seen.size() >= _routine_places:
 		see(subject, StateSchema.ROUTINE)
+
+
+## Ной знает учителя навыка (#120): видел его умение за работой или был с ним близок (облегчение
+## «близость» с ним снято в этой арке).
+static func knows_teacher(who: String, skill: String) -> bool:
+	return level(who, "%s:%s" % [StateSchema.TEACHES, skill]) >= SEEN or Head.relieved.has("closeness:" + who)
 
 
 ## Страница «Люди» журнала (#124, шаг 2): кого Ной встречал — в порядке кодов, сначала люди, потом

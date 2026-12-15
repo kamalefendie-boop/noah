@@ -82,3 +82,25 @@ func test_bank_marks() -> void:
 	assert_eq(Hud.bank_marks(0, 0, 4), "○")
 	assert_eq(Hud.bank_marks(2, 2, 4), "●●◑")
 	assert_eq(Hud.bank_marks(7, 3, 4), "●●●●●+2◕")
+
+
+func test_cards_by_way_and_by_what_was_survived() -> void:
+	LoopManager.die("debug", DeathMark.NO_CELL, "sivy")
+	World.step()
+	TestKit.wait_unfrozen()
+	Head.deaths[0]["way"] = "blade"  # как будто Сивый зарубил
+	Growth.survived("sivy", "combat")
+	assert_eq(Head.survived_life, ["blade"] as Array[String])
+	Head.skill_points = 3
+	TestKit.die("debug")
+	var dealt: Array[String] = []
+	for c: Dictionary in Head.skill_deal:
+		dealt.append(str(c["skill"]))
+	assert_true(dealt.has("knife_close"), "пережил клинок — карта ножа вблизи среди связанных")
+	assert_true(Head.survived_life.is_empty(), "новая жизнь — пережитое с нуля")
+
+
+func test_teacher_skill_is_not_understanding() -> void:
+	var t: int = Growth.point_threshold()
+	Faces.see("yon", "teaches:cooking")
+	assert_eq(Head.bank + Head.skill_points * t, 0, "умение учителя — не грань, копилку не наполняет")

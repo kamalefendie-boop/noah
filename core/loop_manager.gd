@@ -188,6 +188,7 @@ func resolve_death() -> void:
 				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
+		Head.survived_life.clear()
 		World.clear_queue()
 		Head.flashback_pending = false
 		arc_end(Outcomes.worst_outcome(), true)
@@ -204,6 +205,7 @@ func resolve_death() -> void:
 
 	# Навыки, порча памяти, срыв.
 	Development.on_death(cause, by)
+	Head.survived_life.clear()  # пережитое — для карт этой смерти (#120); новая жизнь — с нуля
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if RunState.simulating:

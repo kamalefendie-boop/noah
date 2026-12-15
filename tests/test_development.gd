@@ -21,8 +21,11 @@ func test_new_death_deals_cards_and_point_buys_rank() -> void:
 
 func test_deck_needs_the_teacher() -> void:
 	assert_false(Development.deck().has("cooking"), "учитель не известен — ремесла нет в колоде")
-	Head.facts.append("barrel_in_kitchen")
-	assert_true(Development.deck().has("cooking"))
+	assert_false(Development.deck().has("herbs_wounds"))
+	Faces.see("yon", "teaches:cooking")
+	assert_true(Development.deck().has("cooking"), "видел учителя за работой (#120)")
+	Head.relieved.append("closeness:hilda")
+	assert_true(Development.deck().has("herbs_wounds"), "или был с ним близок")
 
 
 func test_stages() -> void:
