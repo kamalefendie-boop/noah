@@ -90,3 +90,4 @@
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
 | [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Готово | — | [PR #150](https://github.com/kamalefendie-boop/noah/pull/150) · PR 150 и 151 слиты, CI зелёный |
+| [NO-152](https://github.com/kamalefendie-boop/noah/issues/152) | Слои, шаг 3: регистрация слов языка условий | Свободно | — |  |
