@@ -605,24 +605,15 @@
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/faces.gd",
-        "core/arc_data.gd",
-        "core/head.gd",
-        "core/knowledge.gd",
-        "core/rule_words.gd",
-        "core/rules.gd",
-        "core/state_schema.gd",
-        "core/timeline.gd",
-        "core/world.gd",
-        "data/arc1/npcs.json",
-        "data/arc1/nameless.json",
         "data/traits.json",
+        "scenes/people_page.gd",
+        "scenes/hud.gd",
         "tests/test_faces.gd",
         "docs/world-system.md",
-        "docs/plan.md",
-        "docs/code-notes.md"
+        "docs/plan.md"
       ],
       "note": "Шаг 1 слит (PR 158), Issue открыт для шага 2",
-      "updated": "2026-12-15T21:15:15+00:00",
+      "updated": "2026-12-15T21:25:17+00:00",
       "slot": true,
       "pr": 158,
       "merging": false
