@@ -639,7 +639,14 @@
       "issue": 130,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "docs/reviews/plot-coupling-2026-12-15.md",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-15T10:24:14+00:00"
     }
   }
 }
