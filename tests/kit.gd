@@ -25,6 +25,7 @@ static func reset(head_seed: int = 12345, demo: bool = false) -> void:
 	Catches.interactive = false
 	SessionLog.stop()
 	Development.async_breakdown = false  # сцена лагеря включает срыв по кадрам; в тестах — сразу
+	Development.auto_depth = "near"  # выбор глубины срыва (#118): в тестах — ближняя; test_breakdown_depth — сам
 	Replay.reset()
 	Senses.instant_notice = false
 	Rules.cause_link = ""

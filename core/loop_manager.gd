@@ -87,6 +87,8 @@ func new_game(head_seed: int) -> void:
 	Outcomes.note_new_playthrough()
 	Snapshots.prepare(Head.variants)
 	WorldState.restore(SnapshotBuilder.start_snapshot() if Prologue.enabled else Snapshots.for_point(point))
+	if point != "":
+		Head.zero_head = Head.snapshot_for_wake()  # память точки ноль — для срыва до неё (#118)
 	Recorder.start_life()
 	World.clear_queue()
 	Knowledge.update_leads()
@@ -174,6 +176,8 @@ func resolve_death() -> void:
 	if rec_index >= 0:
 		(Head.deaths.back() as Dictionary)["rec"] = Replay.prune(from_point)
 	Head.current_point = to_point
+	if Head.zero_head.is_empty():
+		Head.zero_head = Head.snapshot_for_wake()  # смерть в прологе — первая встреча с точкой ноль
 	Head.facts_at_life_start = Head.facts.size()
 	Head.news_at_life_start = Head.news
 	Head.further_at_life_start = Head.further
@@ -190,7 +194,7 @@ func resolve_death() -> void:
 	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).
 	# Очередь ввода сбрасывается; запись жизни помнит, что жизнь началась с застывания.
 	WorldState.restore(Snapshots.for_point(to_point))
-	_trim_wakes(to_point)
+	trim_wakes(to_point)
 	WorldState.noah_frozen_until = WorldState.step + Development.frozen_steps
 	World.clear_queue()
 	Recorder.start_life()
@@ -208,11 +212,11 @@ func resolve_death() -> void:
 	if not game_over:
 		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new, "gave_point": gives_point,
-			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
+			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": Head.current_point})
 
 
 ## Пробуждения позже точки — из погибшей линии жизни: выбросить (#117).
-func _trim_wakes(point: String) -> void:
+func trim_wakes(point: String) -> void:
 	var at: int = Snapshots.point_step(point) if Snapshots.is_wake(point) else -1
 	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool: return int(w["step"]) <= at)
 
@@ -239,7 +243,7 @@ func record_wake() -> void:
 	var id: String = Snapshots.WAKE_PREFIX + str(WorldState.step)
 	if not Head.wake_record(id).is_empty():
 		return
-	Head.wakes.append({"id": id, "step": WorldState.step, "world": WorldState.snapshot(),
+	Head.wakes.append({"id": id, "step": WorldState.step, "world": Head.as_saved(WorldState.snapshot()),
 			"head": Head.snapshot_for_wake()})
 	if Head.wakes.size() >= 2:
 		var candidate: Dictionary = Head.wakes[Head.wakes.size() - 2]
@@ -311,6 +315,7 @@ func next_arc() -> bool:
 	Head.variants = Variants.choose(Head.playthrough_seed)
 	var first: String = ArcData.first_point_id()
 	Head.current_point = first
+	Head.zero_head = Head.snapshot_for_wake()
 	Snapshots.prepare(Head.variants)
 	WorldState.restore(Snapshots.for_point(first))
 	Recorder.start_life()

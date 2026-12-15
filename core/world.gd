@@ -302,6 +302,7 @@ func step() -> void:
 	if Head.current_point == "" and Prologue.enabled and WorldState.step == Prologue.first_step \
 			and not DeathMark.pending():
 		Head.current_point = ArcData.first_point_id()
+		Head.zero_head = Head.snapshot_for_wake()  # память точки ноль — для срыва до неё (#118)
 		Head.dirty = true
 		Recorder.start_life(true)  # продолжение пролога, а не снимок первой точки
 	_after_step()
