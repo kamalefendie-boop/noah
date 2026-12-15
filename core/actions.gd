@@ -144,9 +144,9 @@ func _candidates(kind: String, ad: Dictionary, where: String, errors: Array[Stri
 ## «{name}» в подписи и звене цепочки — её имя.
 func _add(ad: Dictionary, id: String, kind: String, target: String, base: String, errors: Array[String]) -> void:
 	var where: String = "actions.json: %s" % id
-	var name: String = ""
+	var label_name: String = ""
 	if base != "":
-		name = object_labels.get(target, target) if kind == "object" else ArcData.npc_name(target)
+		label_name = object_labels.get(target, target) if kind == "object" else ArcData.npc_name(target)
 	var requires: Array = []
 	for c: Variant in ad.get("target_if", []):
 		requires.append(_sub(str(c), target))
@@ -162,10 +162,10 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		for c: Variant in hd.get("if", []):
 			conds.append(_sub(str(c), target))
 		hints.append({"if": Rules.compile_conditions(conds, where + " hint", errors),
-				"text": str(hd.get("text", "")).replace("{name}", name)})
-	var label: String = str(ad.get("label", id)).replace("{name}", name)
+				"text": str(hd.get("text", "")).replace("{name}", label_name)})
+	var label: String = str(ad.get("label", id)).replace("{name}", label_name)
 	if base != "" and not str(ad.get("label", "")).contains("{name}"):
-		label = "%s: %s" % [label, name]
+		label = "%s: %s" % [label, label_name]
 	actions[id] = {
 		"id": id,
 		"base": base if base != "" else id,
@@ -181,7 +181,7 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		"lead": str(ad.get("lead", "")),
 		"errand": str(ad.get("errand", "")),
 		# Текст звена цепочки в журнале (раздел 11); пусто — действие в цепочку не пишется.
-		"chain_text": str(ad.get("chain_text", "")).replace("{name}", name),
+		"chain_text": str(ad.get("chain_text", "")).replace("{name}", label_name),
 		# Доза (концепт, «Навыки» → «Доза»): какую вещь сыплют; сколько — полоса игрока.
 		"dose": str(ad.get("dose", "")),
 		"hint": hints,

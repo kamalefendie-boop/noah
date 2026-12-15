@@ -1568,15 +1568,15 @@ func _process(delta: float) -> void:
 ## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
 ## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.
 func _refresh_skills() -> void:
-	var show: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
+	var visible_now: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
 			and not arc_end_panel.visible
-	skill_panel.visible = show
-	_skill_shade.visible = show
-	buttons_box.visible = not show and not pause_page.is_visible_in_tree()
-	inventory.visible = not dialogue.visible and not show and (not person_menu or debug or not WorldState.combat.is_empty())
+	skill_panel.visible = visible_now
+	_skill_shade.visible = visible_now
+	buttons_box.visible = not visible_now and not pause_page.is_visible_in_tree()
+	inventory.visible = not dialogue.visible and not visible_now and (not person_menu or debug or not WorldState.combat.is_empty())
 	if not inventory.visible:
 		_precise_btn.visible = false
-	if not show:
+	if not visible_now:
 		_deal_key = ""
 		_deal_for = ""
 		return

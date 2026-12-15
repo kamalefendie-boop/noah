@@ -28,14 +28,14 @@ func _dump(path: String) -> void:
 	if not (res is PackedScene):
 		print("  не сцена и не библиотека: ", res)
 		return
-	var root: Node = (res as PackedScene).instantiate()
-	_walk(root, root, 1)
-	root.free()
+	var scene_root: Node = (res as PackedScene).instantiate()
+	_walk(scene_root, scene_root, 1)
+	scene_root.free()
 
 
-func _walk(root: Node, node: Node, depth: int) -> void:
+func _walk(scene_root: Node, node: Node, depth: int) -> void:
 	var pad: String = "  ".repeat(depth)
-	print("%s%s (%s) %s" % [pad, node.name, node.get_class(), root.get_path_to(node)])
+	print("%s%s (%s) %s" % [pad, node.name, node.get_class(), scene_root.get_path_to(node)])
 	if node is Node3D and not (node as Node3D).transform.is_equal_approx(Transform3D.IDENTITY):
 		print("%s  трансформ: %s" % [pad, (node as Node3D).transform])
 	if node is Skeleton3D:
@@ -70,7 +70,7 @@ func _walk(root: Node, node: Node, depth: int) -> void:
 			print("%s  библиотека «%s»" % [pad, lib_name])
 			_dump_library(ap.get_animation_library(lib_name), pad + "  ")
 	for ch: Node in node.get_children():
-		_walk(root, ch, depth + 1)
+		_walk(scene_root, ch, depth + 1)
 
 
 func _dump_library(lib: AnimationLibrary, pad: String = "  ") -> void:

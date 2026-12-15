@@ -41,25 +41,25 @@ func test_brief_condition_waits_for_camera_and_uses_current_position() -> void:
 			"if": ["flag:" + flag], "seconds": 1.5, "button": "b:hide"}]), [])
 	LoopManager.new_game(999)
 	WorldState.flags.erase(flag)
-	var pending: Array[String] = []
+	var seen_pending: Array[String] = []
 	var fp: String = WorldState.fingerprint()
-	var first: Dictionary = Prologue.take_focus(pending)
+	var first: Dictionary = Prologue.take_focus(seen_pending)
 	assert_eq(first.get("id"), "here")
 	assert_eq(first.get("seconds"), 2.0)
 	assert_eq(WorldState.fingerprint(), fp)
 	assert_true(Head.dirty)
 	WorldState.flags[flag] = true
-	Prologue.collect(pending)
-	Prologue.collect(pending)
-	assert_eq(pending, ["there"])
+	Prologue.collect(seen_pending)
+	Prologue.collect(seen_pending)
+	assert_eq(seen_pending, ["there"])
 	WorldState.flags.erase(flag)
 	WorldState.npcs[who]["x"] = 7
-	var next: Dictionary = Prologue.take_focus(pending)
+	var next: Dictionary = Prologue.take_focus(seen_pending)
 	assert_eq(next.get("cell"), WorldState.person_cell(who))
 	assert_eq(next.get("seconds"), 1.5)
 	assert_eq(next.get("button"), "b:hide")
 	WorldState.flags[flag] = true
-	assert_true(Prologue.take_focus(pending).is_empty())
+	assert_true(Prologue.take_focus(seen_pending).is_empty())
 	assert_eq(Head.prologue_seen, ["here", "there"])
 
 

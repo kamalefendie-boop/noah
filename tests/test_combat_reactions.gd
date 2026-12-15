@@ -81,14 +81,14 @@ func test_turning_is_free_when_the_merc_has_a_second_goblin() -> void:
 
 
 func test_stepping_away_provokes_unless_the_merc_is_busy() -> void:
-	var c: Dictionary = _fight([_goblin("g", [10, 18], 0), _merc("merc", [11, 18], 4)], Vector2i(2, 18), 0)
+	_fight([_goblin("g", [10, 18], 0), _merc("merc", [11, 18], 4)], Vector2i(2, 18), 0)
 	_step("g", Vector2i(9, 18))
 	assert_eq(_cell("g"), Vector2i(9, 18), "отошёл")
 	assert_eq(_wounds("g"), 1, "отход лицом к наёмнику — одна рана вне очереди")
 	assert_true(bool(_u("merc")["reacted"]), "удар вне очереди один за ход")
 	after_each()
 	before_each()
-	c = _fight([_goblin("g", [10, 18], 0), _merc("merc", [11, 18], 4), _goblin("g2", [12, 18], 4)],
+	_fight([_goblin("g", [10, 18], 0), _merc("merc", [11, 18], 4), _goblin("g2", [12, 18], 4)],
 			Vector2i(2, 18), 0)
 	_step("g", Vector2i(9, 18))
 	assert_eq(_wounds("g"), 0, "против наёмника двое — один отходит свободно")
@@ -127,7 +127,7 @@ func test_noah_strikes_a_goblin_that_walks_off() -> void:
 # --- зона удара ---------------------------------------------------------------
 
 func test_spear_meets_the_first_who_steps_into_its_zone() -> void:
-	var c: Dictionary = _fight([_goblin("s", [10, 18], 4, {"reach": 2}),
+	_fight([_goblin("s", [10, 18], 4, {"reach": 2}),
 			_merc("m1", [7, 18], 0), _merc("m2", [7, 17], 0)], Vector2i(2, 30), 0)
 	_step("m1", Vector2i(8, 18))
 	assert_eq(_wounds("m1"), 1, "вошёл в зону копья — удар")

@@ -394,7 +394,10 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 	for key: String in StateSchema.NPC_STATES:
 		if src_states.has(key):
 			var schema: Dictionary = StateSchema.NPC_STATES[key]
-			states[key] = str(src_states[key]) if schema.has("values") else int(src_states[key])
+			if schema.has("values"):
+				states[key] = str(src_states[key])
+			else:
+				states[key] = int(src_states[key])
 	var goto: Array = []
 	for v: Variant in src.get("goto", []):
 		goto.append(int(v))
@@ -492,10 +495,10 @@ func set_npc_state(who: String, key: String, value: Variant) -> void:
 	(npcs[who]["states"] as Dictionary)[key] = value
 
 
-func counter(name: String) -> int:
-	if name == "witchcraft":
+func counter(counter_name: String) -> int:
+	if counter_name == "witchcraft":
 		return witchcraft
-	return int(counters.get(name, 0))
+	return int(counters.get(counter_name, 0))
 
 
 ## Отравленная рана: срок — через hours игровых часов; второй яд срок не сдвигает.
@@ -520,11 +523,11 @@ func noah_frozen() -> bool:
 	return step < noah_frozen_until
 
 
-func set_counter(name: String, value: int) -> void:
-	if name == "witchcraft":
+func set_counter(counter_name: String, value: int) -> void:
+	if counter_name == "witchcraft":
 		witchcraft = value
 	else:
-		counters[name] = value
+		counters[counter_name] = value
 
 
 # --- вещи Ноя -------------------------------------------------------------

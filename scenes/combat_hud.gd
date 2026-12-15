@@ -185,15 +185,15 @@ func _refresh_hover() -> void:
 	_bar.visible = uid != "" and zone > 0.0 and not Combat.sure_hit()
 	if uid == "":
 		return
-	var lines: Array[String] = [blow_words(Combat.blow_preview(uid))]
+	var texts: Array[String] = [blow_words(Combat.blow_preview(uid))]
 	if Combat.can_target_throw(uid, "knife"):
-		lines.append(throw_words(zone, Combat.sure_hit()))
+		texts.append(throw_words(zone, Combat.sure_hit()))
 		_bar.zone = zone
 		_bar.precise = Combat.throw_zone(uid, "precise")
 		_bar.queue_redraw()
 	else:
 		_bar.visible = false
-	_hover.text = "\n".join(lines)
+	_hover.text = "\n".join(texts)
 
 
 ## Полоса броска до броска (U14б): вся шкала, зона попадания по центру и узкая «точная» внутри.
