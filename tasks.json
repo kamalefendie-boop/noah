@@ -621,11 +621,11 @@
         "docs/plan.md",
         "docs/code-notes.md"
       ],
-      "note": "PR 158 шаг 1, GUT 964/964, CI зелёный",
-      "updated": "2026-12-15T21:09:14+00:00",
+      "note": "Шаг 1 слит (PR 158), Issue открыт для шага 2",
+      "updated": "2026-12-15T21:15:12+00:00",
       "slot": true,
       "pr": 158,
-      "merging": true
+      "merging": false
     },
     "NO-125": {
       "title": "Лица: отношения, знание о Ное, Молва, прозвища",
