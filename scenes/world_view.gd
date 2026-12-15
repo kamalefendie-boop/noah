@@ -88,6 +88,10 @@ var _show_dir: Dictionary = {}
 var hover_cell: Vector2i = Vector2i(-99, -99)
 ## Пятна на одной клетке перекрываются. Наверху последняя запись журнала.
 var _death_lines: Dictionary = {}
+## Следы в мире (Отклик, #123): «клетка:подпись» -> подпись над пятном.
+var _trace_labels: Dictionary = {}
+const COLOR_TRACE: Color = Color(0.12, 0.09, 0.07)
+const TRACE_HEIGHT: float = 0.012
 
 
 static func cell_center(cell: Vector2i) -> Vector3:
@@ -440,6 +444,7 @@ func refresh() -> void:
 			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02)
 		for k: Variant in WorldState.combat["smoke"]:
 			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
+	_update_traces(counts)
 	if Combat.show_serial != _play_serial:
 		_start_play()
 	_update_units()
@@ -451,6 +456,35 @@ func refresh() -> void:
 			_show_piece(counts, fa["cell"], COLOR_FIELD, "", 0.03)
 	_remove_unused(counts)
 	_update_objects()
+
+
+## Следы из журнала изменений: тёмное пятно на клетке, подпись — когда Ной рядом (или отладка).
+func _update_traces(counts: Dictionary) -> void:
+	var keep: Dictionary = {}
+	for t: Dictionary in WorldTraces.current():
+		var cell: Vector2i = t["cell"]
+		_show_piece(counts, cell, COLOR_TRACE, "", TRACE_HEIGHT)
+		var key: String = "%d,%d:%s" % [cell.x, cell.y, t["label"]]
+		keep[key] = true
+		if not _trace_labels.has(key):
+			var lbl: Label3D = Label3D.new()
+			lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			lbl.no_depth_test = true
+			lbl.font_size = 26
+			lbl.outline_size = 8
+			lbl.pixel_size = 0.008
+			lbl.modulate = Color(0.85, 0.8, 0.7)
+			lbl.text = str(t["label"])
+			lbl.position = cell_center(cell) + Vector3(0, 0.5, 0)
+			add_child(lbl)
+			_trace_labels[key] = {"label": lbl, "cell": cell}
+	for key: String in _trace_labels.keys():
+		var e: Dictionary = _trace_labels[key]
+		if not keep.has(key):
+			(e["label"] as Label3D).queue_free()
+			_trace_labels.erase(key)
+			continue
+		(e["label"] as Label3D).visible = Hud.debug or Rules.dist(WorldState.noah_cell(), e["cell"]) <= Actions.NEAR
 
 
 func _update_objects() -> void:

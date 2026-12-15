@@ -116,7 +116,8 @@ func test_systems_write_before_fingerprint_and_replay_is_identical() -> void:
 	for entry: Dictionary in WorldState.changes.slice(base):
 		if entry.step == s + 1:
 			seen[entry.type] = entry.participants
-	assert_eq(seen.get("died"), {"who": "yon"})
+	var at: Vector2i = WorldState.person_cell("yon")
+	assert_eq(seen.get("died"), {"who": "yon", "cell": "%d,%d" % [at.x, at.y]}, "клетка — для следов")
 	assert_eq(seen.get("item_found"), {"who": "noah", "item": "coins"})
 	assert_true(seen.has("revealed"))
 	var fp: String = WorldState.fingerprint()

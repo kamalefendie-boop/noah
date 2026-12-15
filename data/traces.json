@@ -1,0 +1,10 @@
+{
+	"_note": "Следы в мире (Отклик, #123): тип изменения → след; общий для всех арок, без сюжетных кодов. at: cell — клетка изменения, bed — место сна человека по распорядку, object — предмет окружения. state — новое состояние предмета (только place_changed). after_minutes — появится не сразу, for_minutes — сколько держится (нет — до конца жизни). Следы выводятся из журнала изменений и откатываются с миром.",
+	"traces": [
+		{"type": "died", "at": "bed", "label": "пустая лежанка"},
+		{"type": "died", "at": "cell", "after_minutes": 720, "label": "свежая могила"},
+		{"type": "wounded", "at": "cell", "for_minutes": 360, "label": "кровь на земле"},
+		{"type": "place_changed", "state": "burned", "at": "object", "label": "пепелище"},
+		{"type": "place_changed", "state": "broken", "at": "object", "label": "обломки"}
+	]
+}
