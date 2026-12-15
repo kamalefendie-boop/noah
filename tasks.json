@@ -540,27 +540,10 @@
         "NO-117"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/development.gd",
-        "core/head.gd",
-        "core/knowledge.gd",
-        "core/loop_manager.gd",
-        "core/world.gd",
-        "scenes/hud.gd",
-        "scenes/camp.gd",
-        "data/return_points.json",
-        "docs/world-system.md",
-        "tests/kit.gd",
-        "tests/test_breakdown_depth.gd",
-        "tests/test_breakdown_depth.gd.uid"
-      ],
-      "note": "PR 155",
-      "updated": "2026-12-15T16:56:49+00:00",
-      "slot": true,
-      "pr": 155,
-      "merging": true
+      "state": "done",
+      "note": "PR 155 слит: gut-1, gut-2, project зелёные; сводная job не стартовала — лимит Actions",
+      "updated": "2026-12-15T16:56:51+00:00",
+      "pr": 155
     },
     "NO-119": {
       "title": "Петля: второй предел кончает арку; перезапуск арки; «прощающий режим»",

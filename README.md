@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-118 · Слияние и проверка main — NO-118
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -67,7 +67,7 @@
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
 | [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Готово | — | [PR #145](https://github.com/kamalefendie-boop/noah/pull/145) · PR 145 слит, CI зелёный |
 | [NO-117](https://github.com/kamalefendie-boop/noah/issues/117) | Петля: возврат в снимок этой жизни, предпоследнее пробуждение | Готово | — | [PR #146](https://github.com/kamalefendie-boop/noah/pull/146) · PR 146 слит, CI зелёный; main впереди только на документ аудита |
-| [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | На ревью | agent-864c8a764cfd3b92 | [PR #155](https://github.com/kamalefendie-boop/noah/pull/155) · PR 155 · core/development.gd, core/head.gd, core/knowledge.gd, core/loop_manager.gd, core/world.gd, scenes/hud.gd, scenes/camp.gd, data/return_points.json, docs/world-system.md, tests/kit.gd, tests/test_breakdown_depth.gd, tests/test_breakdown_depth.gd.uid |
+| [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Готово | — | [PR #155](https://github.com/kamalefendie-boop/noah/pull/155) · PR 155 слит: gut-1, gut-2, project зелёные; сводная job не стартовала — лимит Actions |
 | [NO-119](https://github.com/kamalefendie-boop/noah/issues/119) | Петля: второй предел кончает арку; перезапуск арки; «прощающий режим» | Свободно | — |  |
 | [NO-120](https://github.com/kamalefendie-boop/noah/issues/120) | Петля: копилка роста и карты по способу смерти | Свободно | — |  |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
