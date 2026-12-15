@@ -28,8 +28,8 @@ func test_loop_does_not_leak() -> void:
 	# Ожидаемую точку и состояние потока головы считаем копией генератора.
 	var rng_copy: RandomNumberGenerator = RandomNumberGenerator.new()
 	Rng.load_into(rng_copy, head_before["rng_head"])
-	var expected_point: String = ReturnRules.choose(ArcData.return_points(), death_step, 2,
-			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy, ArcData.farther_odds())
+	# Возврат — в закреплённую точку (#117): без пробуждений это та же точка, поток головы не тратится.
+	var expected_point: String = from_point
 
 	TestKit.die("debug")
 
@@ -62,8 +62,6 @@ func test_loop_does_not_leak() -> void:
 	expected["life"] = 2
 	expected["total_lives"] = 2
 	expected["current_point"] = expected_point
-	expected["streak_point"] = from_point
-	expected["streak_count"] = 1
 	expected["facts_at_life_start"] = 0
 	# У точки — последняя жизнь, которую есть что повторить (одно решение до смерти — нечего: повтор
 	# встал бы на нём же; аудит Fable 11 декабря 2026, П2).

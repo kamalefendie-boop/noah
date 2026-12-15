@@ -310,6 +310,7 @@ func _poison(s: int) -> void:
 
 
 func _after_step() -> void:
+	LoopManager.record_wake()
 	if LoopManager.has_pending_death():
 		LoopManager.resolve_death()
 	elif LoopManager.booted and not silent():

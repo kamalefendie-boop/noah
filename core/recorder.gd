@@ -15,6 +15,8 @@ var fingerprints: Array = []
 var frozen_until: int = 0
 ## Путь начат в мире, унаследованном от пролога. Снимок точки его не восстановит.
 var from_prologue: bool = false
+## Точка, с которой началась эта жизнь (#117: Head.current_point может уйти вперёд при пробуждении).
+var point: String = ""
 
 
 func reset() -> void:
@@ -25,6 +27,7 @@ func reset() -> void:
 ## Новая жизнь: мир уже восстановлен (и застывание поставлено) — запись берёт его отсюда.
 func start_life(continued_prologue: bool = false) -> void:
 	from_prologue = continued_prologue
+	point = Head.current_point
 	commands = []
 	has_non_look = false
 	fingerprints = []
@@ -50,7 +53,7 @@ func record_fingerprint(step: int, fp: String) -> void:
 
 func to_dict() -> Dictionary:
 	var out: Dictionary = {"commands": commands.duplicate(true), "fingerprints": fingerprints.duplicate(true),
-			"frozen_until": frozen_until}
+			"frozen_until": frozen_until, "point": point}
 	if from_prologue:
 		out["from_prologue"] = true
 	return out
@@ -67,6 +70,7 @@ func from_dict(d: Dictionary) -> void:
 	fingerprints = n["fingerprints"]
 	frozen_until = int(n["frozen_until"])
 	from_prologue = bool(d.get("from_prologue", false))
+	point = str(d.get("point", Head.current_point))
 
 
 ## Привести запись из JSON к нужным типам.

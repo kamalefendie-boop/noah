@@ -962,8 +962,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	var point_id: String = str(info.get("point", ""))
 	if point_id == "":
 		return  # в прологе ещё нет точки возврата
-	var point: Dictionary = ArcData.point(point_id)
-	var where: String = "%s, %s" % [DayTasks.moment_words(int(point.get("step", 0))), str(point.get("label", ""))]
+	var where: String = "%s, %s" % [DayTasks.moment_words(maxi(0, Snapshots.point_step(point_id))), Snapshots.point_label(point_id)]
 	match str(info.get("reason", "")):
 		"death":
 			# Флешбек из стоп-кадров глазами Ноя; строка о смерти и возврате словами Ноя (U2) —
@@ -1153,7 +1152,7 @@ func _return_words() -> String:
 	var line: String = ArcData.death_words(str(death["cause"]))
 	var summary: String = Hud.return_summary(death)
 	line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
-	return "%s\nСнова %s — %s." % [line, _time_words(), ArcData.point(Head.current_point)["label"]]
+	return "%s\nСнова %s — %s." % [line, _time_words(), Snapshots.point_label(Head.current_point)]
 
 
 func _show_toast(text: String) -> void:
@@ -1163,7 +1162,7 @@ func _show_toast(text: String) -> void:
 
 
 func _hud_text() -> String:
-	var point: Dictionary = ArcData.point(Head.current_point) if Head.current_point != "" else {}
+	var point_label: String = Snapshots.point_label(Head.current_point) if Head.current_point != "" else ""
 	var mode: String = "крадётся" if WorldState.sneak else ("бег" if WorldState.gait == "run" and not WorldState.path.is_empty() else "ходьба")
 	var e: Dictionary = Errands.current()
 	var errand: String = "—"
@@ -1175,8 +1174,8 @@ func _hud_text() -> String:
 		"%s   x%d%s%s" % [Clock.format_step(WorldState.step), Clock.speed, "   (пауза)" if Clock.paused else "",
 				("   ждёт до %s" % Clock.format_step(WorldState.wait_until)) if WorldState.wait_until >= 0
 				else ("   Z — подождать" if Errands.can_wait() else "")],
-		"Жизнь %d · пролог" % Head.life if point.is_empty() else
-				"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, str(point.get("label", ""))],
+		"Жизнь %d · пролог" % Head.life if Head.current_point == "" else
+				"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, point_label],
 		"Стадия: %s · стресс %d · очки навыков %d" % [Development.stage()["label"], Head.stress, Head.skill_points],
 		"Поручение: %s" % errand,
 		"Режим: %s%s" % [mode, place],

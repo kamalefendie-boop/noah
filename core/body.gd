@@ -83,6 +83,9 @@ static func wake(reason: String = "command") -> void:
 		if WorldState.step - WorldState.noah_sleep_from >= need * Clock.STEPS_PER_HOUR:
 			WorldState.noah_wounds = 0
 			WorldState.noah_heals.clear()
+	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
+	if WorldState.step - WorldState.noah_sleep_from >= LoopManager.wake_sleep_steps():
+		LoopManager.note_wake()
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
@@ -122,6 +125,7 @@ static func on_step(s: int) -> void:
 	var idle: int = int(_data().get("collapse_idle_minutes", 10)) * Clock.STEPS_PER_MINUTE
 	if tiredness() == COLLAPSING and s - WorldState.noah_still_since >= idle:
 		WorldState.noah_sleep = "collapse"
+		WorldState.noah_sleep_from = s
 		SessionLog.collapse_started(s)
 		WorldState.follow = ""
 		Errands.stop_auto("collapse")
