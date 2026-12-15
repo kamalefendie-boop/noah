@@ -629,7 +629,32 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/responses.gd",
+        "core/world_changes.gd",
+        "core/traces.gd",
+        "core/traces.gd.uid",
+        "core/meetings.gd",
+        "core/meetings.gd.uid",
+        "core/world.gd",
+        "scenes/world_view.gd",
+        "data/traces.json",
+        "data/arc1/responses/basic.json",
+        "data/arc1/responses/special.json",
+        "tests/test_responses.gd",
+        "tests/test_traces.gd",
+        "tests/test_traces.gd.uid",
+        "tests/test_responses_special.gd",
+        "tests/test_responses_special.gd.uid",
+        "docs/code-notes.md",
+        "docs/index.md",
+        "data/arc1/snapshots",
+        "data/arc1/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-15T23:11:40+00:00"
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
