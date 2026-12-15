@@ -753,7 +753,7 @@
       "issue": 152,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core",
@@ -770,9 +770,10 @@
         "tools/model_info.gd",
         "tests/test_rule_words.gd"
       ],
-      "note": "",
-      "updated": "2026-12-15T15:43:00+00:00",
-      "slot": true
+      "note": "PR 153, часть 1",
+      "updated": "2026-12-15T15:43:03+00:00",
+      "slot": true,
+      "pr": 153
     }
   }
 }
