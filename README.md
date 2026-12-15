@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-111 · Слияние и проверка main — NO-111
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -62,7 +62,7 @@
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | По согласованию | — |  |
-| [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | На ревью | agent-864c8a764cfd3b92 | [PR #142](https://github.com/kamalefendie-boop/noah/pull/142) · PR 142, тесты локально зелёные · core/combat.gd, tests/test_combat_turn_order.gd, tests/test_combat_turn_order.gd.uid |
+| [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | Готово | — | [PR #142](https://github.com/kamalefendie-boop/noah/pull/142) · PR 142 слит, CI зелёный |
 | [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Готово | — | [PR #115](https://github.com/kamalefendie-boop/noah/pull/115) · PR #115 слит в 4041c18. Полный GUT 912/912, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Свободно | — |  |
 | [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Свободно | — |  |
