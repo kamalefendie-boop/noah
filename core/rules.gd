@@ -31,10 +31,10 @@ static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded"]
+		"wounded", "knows", "heard"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
-		"drink_from", "eat", "sleep", "arc_end"]
+		"drink_from", "eat", "sleep", "arc_end", "rumor"]
 
 
 static func register_check(kind: String, test: Callable) -> void:
@@ -165,7 +165,7 @@ static func compile_conditions(list: Variant, where: String, errors: Array[Strin
 
 ## Условия, которые читают голову Ноя (Head, Development), а не мир.
 const HEAD_KINDS: Array[String] = ["fact", "skill", "grudge", "stage", "cracked", "death", "deed", "relief",
-		"lives", "cruelty", "legacy", "gift"]
+		"lives", "cruelty", "legacy", "gift", "knows", "heard"]
 
 
 ## Условия мира (события, распорядки, зоны, свет): от головы Ноя они не зависят — снимки точек
@@ -394,6 +394,12 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
 				return {}
 			return {"k": "relief", "kinds": kinds}
+		"knows", "heard":
+			# knows:кто.грань|черта — Ной видел проявление (#124); heard:кто.грань|черта — хотя бы слух.
+			var r: Dictionary = trait_ref(arg, at, errors, true)
+			if r.is_empty():
+				return {}
+			return {"k": kind, "who": r["who"], "name": r["name"]}
 		"death":
 			# death:способ или death:способ:исполнитель — Ной хоть раз так умер (каркас, #116);
 			# death:причина — старые данные (например, открыть зацепку непонятной смерти).
@@ -702,6 +708,12 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — лечится пока только «cure:poison»" % at)
 				return {}
 			return {"k": "cure", "what": arg}
+		"rumor":
+			# rumor:кто.черта — Ной услышал о черте: половина грани (#124).
+			var rr: Dictionary = trait_ref(arg, at, errors, false)
+			if rr.is_empty():
+				return {}
+			return {"k": "rumor", "who": rr["who"], "name": rr["name"]}
 		"arc_end":
 			if not (ctx()["outcomes"] as Dictionary).has(arg):
 				errors.append("%s — нет такого исхода «%s» в outcomes.json" % [at, arg])
@@ -731,6 +743,36 @@ static func _executor_known(by: String) -> bool:
 	if by.begins_with("place:"):
 		return ArcData.zones().has(by.substr(6))
 	return false
+
+
+## Ссылка на черту «кто.черта» (#124): кто — человек или вид безымянных (nameless.json; безымянный
+## человек — его вид); черта — из его черт (guards:<кто> — с целью), facet_ok — можно и грань.
+## {who, name} или {} с ошибкой.
+static func trait_ref(text: String, at: String, errors: Array[String], facet_ok: bool) -> Dictionary:
+	var dot: int = text.find(".")
+	if dot <= 0:
+		errors.append("%s — черта пишется «кто.черта»: «%s»" % [at, text])
+		return {}
+	var who: String = text.substr(0, dot)
+	var name: String = text.substr(dot + 1)
+	var people: Dictionary = ArcData.npcs()
+	var kinds: Dictionary = ArcData.nameless()
+	var has: Array = []
+	if people.has(who) and str((people[who] as Dictionary).get("nameless", "")) != "":
+		who = str((people[who] as Dictionary)["nameless"])
+	if kinds.has(who):
+		has = (kinds[who] as Dictionary).get("traits", [])
+	elif people.has(who):
+		has = ((people[who] as Dictionary).get("character", {}) as Dictionary).keys()
+	else:
+		errors.append("%s — нет такого человека или вида безымянных: «%s»" % [at, who])
+		return {}
+	if facet_ok and StateSchema.FACETS.has(name):
+		return {"who": who, "name": name}
+	if not has.has(name):
+		errors.append("%s — у «%s» нет черты «%s»" % [at, who, name])
+		return {}
+	return {"who": who, "name": name}
 
 
 static func _known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:

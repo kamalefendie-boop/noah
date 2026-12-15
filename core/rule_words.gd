@@ -15,6 +15,8 @@ static func register() -> void:
 	Rules.register_check("exhausted", _check_exhausted)
 	Rules.register_check("asleep", _check_asleep)
 	Rules.register_check("wounded", _check_wounded)
+	Rules.register_check("knows", _check_knows)
+	Rules.register_check("heard", _check_heard)
 	Rules.register_effect("learn", _do_learn)
 	Rules.register_effect("start_combat", _do_start_combat)
 	Rules.register_effect("start_brawl", _do_start_brawl)
@@ -35,9 +37,22 @@ static func register() -> void:
 	Rules.register_effect("eat", _do_eat)
 	Rules.register_effect("sleep", _do_sleep)
 	Rules.register_effect("arc_end", _do_arc_end)
+	Rules.register_effect("rumor", _do_rumor)
 
 
 # --- условия ---------------------------------------------------------------
+
+static func _check_knows(c: Dictionary) -> bool:
+	return Faces.level(str(c["who"]), str(c["name"])) >= Faces.SEEN
+
+
+static func _check_heard(c: Dictionary) -> bool:
+	return Faces.level(str(c["who"]), str(c["name"])) >= Faces.HEARD
+
+
+static func _do_rumor(e: Dictionary) -> void:
+	Faces.hear(str(e["who"]), str(e["name"]))
+
 
 static func _check_grudge(c: Dictionary) -> bool:
 	return Growth.has_grudge(str(c["who"]), str(c["kind"]))

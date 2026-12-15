@@ -76,9 +76,14 @@ func load_arc(errors: Array[String]) -> void:
 			if str(ld.get("fact", "")) != "" and not (Rules.ctx()["facts"] as Dictionary).has(str(ld["fact"])):
 				errors.append("%s — реплика: нет факта «%s»" % [where, ld["fact"]])
 				continue
+			# trait — слух о черте «кто.черта» (#124): услышал реплику целиком — половина грани.
+			var about: String = str(ld.get("trait", ""))
+			if about != "" and Rules.trait_ref(about, where + " — реплика", errors, false).is_empty():
+				continue
 			var line_id: String = str(ld.get("id", id + "_" + str(lines.size())))
 			line_text[line_id] = str(ld.get("text", ""))
-			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", ""))})
+			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", "")),
+					"trait": about})
 		var when: Array[Dictionary] = []
 		if e.has("when"):
 			when = Rules.compile_world_conditions(e.get("when"), where + " when", errors)

@@ -99,6 +99,7 @@ func read_arc() -> Array[String]:
 	_check_npcs(errors)
 	Prologue.load_arc(errors)
 	Responses.load_arc(errors)
+	Faces.load_arc(errors)
 	return errors
 
 
@@ -283,6 +284,7 @@ func step() -> void:
 	Catches.on_step(s)
 	Combat.on_step(s)
 	Dialogues.on_step(s)
+	Faces.on_step()
 	if changes != null:
 		changes.finish()
 	WorldState.step = s + 1
