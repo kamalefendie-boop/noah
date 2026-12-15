@@ -497,7 +497,8 @@
         "tests/test_combat_turn_order.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-15T11:00:12+00:00"
+      "updated": "2026-12-15T11:00:47+00:00",
+      "slot": true
     },
     "NO-112": {
       "title": "Повтор пути расходится (аудит В1, В2)",
