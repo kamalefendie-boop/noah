@@ -5,8 +5,8 @@ extends GutTest
 ## (TestKit.fill_check, ревью избыточности B11).
 ##
 ## Как считается по данным:
-## - облегчение после последней точки — важный факт с источником не раньше неё; действие с близостью
-##   или пакостью (спасение — по миру, #141: по данным заранее не видно);
+## - облегчение после последней точки — укрытие (hideout); действие с близостью или пакостью (спасение,
+##   обман, страх — по миру, по данным заранее не видно; важного факта больше нет, #120);
 ## - «смерть, которой раньше не встретить» — причина, которую дают только события не раньше последней
 ##   точки (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка она в offered_on.
 
@@ -40,16 +40,12 @@ func _effects(e: Dictionary) -> Array[String]:
 	return out
 
 
-func _relief_after(last: int) -> Array[String]:
+func _relief_after(_last: int) -> Array[String]:
 	var found: Array[String] = []
-	for f: Variant in ArcData.facts():
-		var fd: Dictionary = f
-		if not bool(fd.get("important", false)):
-			continue
-		for src: Variant in fd.get("sources", []):
-			if Clock.try_parse_time(str((src as Dictionary).get("at", ""))) >= last:
-				found.append("факт " + str(fd["id"]))
-				break
+	# Укрытие (опора одиночки, #120): в него можно лечь в любое время.
+	for z: Variant in ArcData.zones():
+		if bool((ArcData.zones()[z] as Dictionary).get("hideout", false)):
+			found.append("укрытие " + str(z))
 	for a: Variant in ArcData.actions():
 		for x: Variant in (a as Dictionary).get("effects", []):
 			if str(x).begins_with("closeness:") or str(x).begins_with("spite:"):

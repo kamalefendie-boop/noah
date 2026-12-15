@@ -22,7 +22,11 @@ const NPC_STATES: Dictionary = {
 const UNKNOWN_EXECUTOR: String = "unknown"
 
 ## Виды облегчения стресса (раздел 5, «Три источника облегчения»).
-const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge", "overcome"]
+## important_fact — устарело (#120, шаг 3): облегчения за важный факт больше нет, вид принимается в
+## данных, пока серая арка не переведена (#129). Опоры ролей: альтруист — closeness, rescue; трикстер —
+## spite, deceit; злодей — revenge, fear; одиночка — safety; всем — overcome.
+const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge", "overcome",
+		"deceit", "fear", "safety"]
 
 ## Типы изменений мира (Отклик, #122).
 ## Грани черт людей (каркас, раздел 8; #124): закрытый список.

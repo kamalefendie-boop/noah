@@ -94,6 +94,7 @@ func load_arc(errors: Array[String]) -> void:
 			"has_lit_if": zd.has("lit_if"),
 			"cover": bool(zd.get("cover", false)),
 			"stash": bool(zd.get("stash", false)),
+			"hideout": bool(zd.get("hideout", false)),
 			"thought": str(zd.get("thought", "")),
 		}
 
