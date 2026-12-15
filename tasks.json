@@ -731,7 +731,7 @@
       "issue": 147,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/state_schema.gd",
@@ -751,9 +751,10 @@
         "tests/test_layers.gd",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-15T13:58:43+00:00",
-      "slot": true
+      "note": "PR 149",
+      "updated": "2026-12-15T13:58:45+00:00",
+      "slot": true,
+      "pr": 149
     },
     "NO-148": {
       "title": "Слои, шаг 2: системы не зовут петлю",
