@@ -108,15 +108,15 @@ static func _noah_step_cost() -> int:
 static func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	if not CombatHolds._holder(c).is_empty():
-		SessionLog.blocked("cmove", "held")
+		Trace.write("blocked", ["cmove", "held"])
 		return
 	var p: Array[Vector2i] = path_for_noah(target)
 	var cost: int = _noah_step_cost()
 	if p.is_empty():
-		SessionLog.blocked("cmove", "no_path")
+		Trace.write("blocked", ["cmove", "no_path"])
 		return
 	if p.size() * cost > int(c["moves"]):
-		SessionLog.blocked("cmove", "too_far")
+		Trace.write("blocked", ["cmove", "too_far"])
 		return
 	var walked: int = 0
 	for cell: Vector2i in p:

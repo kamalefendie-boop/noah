@@ -675,7 +675,7 @@ static func _style_score(c: Dictionary, uid: String, cell: Vector2i, target: Str
 static func _aura(c: Dictionary, uid: String) -> int:
 	if not bool(c["noah"]) or not (Combat._has_trait(c, uid, "superstitious") or Combat._has_trait(c, uid, "coward")):
 		return 0
-	return maxi(0, Development.stage_index() - 1)
+	return maxi(0, Growth.stage_index() - 1)
 
 
 static func _aura_filter(c: Dictionary, uid: String, ids: Array[String]) -> Array[String]:

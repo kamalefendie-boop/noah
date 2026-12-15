@@ -93,7 +93,7 @@ static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = fals
 	# Пустой план (ждёт, подойдёт, ищет) — не новое (ревью Fable 11.12, П9); в шаге смерти — тоже.
 	var fresh: bool = not IDLE_WAYS.has(plan.get_slice(":", 0)) and not DeathMark.pending()
 	if int(plans.get(plan, 0)) == 0 and fresh:
-		SessionLog.combat_new(plan)  # лог: новое в памяти боя — награда жизни
+		Trace.write("combat_new", [plan])  # лог: новое в памяти боя — награда жизни
 	if int(plans.get(plan, 0)) < 3 and fresh:
 		# План или реакция этого бойца в первый, второй или третий раз — для цены застоя это новое
 		# («стало твёрже», ревью наград R1); с четвёртого — уже застой.
@@ -138,7 +138,7 @@ static func _compute_shown(c: Dictionary) -> void:
 static func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
 	if seen >= 3:
 		return false
-	var odds: Array = Development.stage().get("false_icons", [])
+	var odds: Array = Growth.stage().get("false_icons", [])
 	if odds.size() < seen or int(odds[seen - 1]) <= 1:
 		return false
 	var key: String = "lie:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, plan]

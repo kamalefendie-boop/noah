@@ -17,7 +17,7 @@ static func _data() -> Dictionary:
 
 
 static func _hours(key: String, fallback: int) -> int:
-	return int(Development.stage().get(key, fallback)) * Clock.STEPS_PER_HOUR
+	return int(Growth.stage().get(key, fallback)) * Clock.STEPS_PER_HOUR
 
 
 ## Голоден: с последней еды прошло body.hunger_hours — одно число на всех стадиях. Голодный не бежит.
@@ -77,7 +77,7 @@ static func wake(reason: String = "command") -> void:
 	var mode: String = WorldState.noah_sleep
 	if not WorldState.combat.is_empty():
 		reason = "combat"
-	SessionLog.sleep_ended(reason)
+	Trace.write("sleep_ended", [reason])
 	if WorldState.noah_sleep == "bed":
 		var need: int = int(_data().get("heal_sleep_hours_fed" if WorldState.noah_sleep_fed else "heal_sleep_hours", 8))
 		if WorldState.step - WorldState.noah_sleep_from >= need * Clock.STEPS_PER_HOUR:
@@ -139,7 +139,7 @@ static func on_step(s: int) -> void:
 	if tiredness() == COLLAPSING and s - WorldState.noah_still_since >= idle:
 		WorldState.noah_sleep = "collapse"
 		WorldState.noah_sleep_from = s
-		SessionLog.collapse_started(s)
+		Trace.write("collapse_started", [s])
 		WorldState.follow = ""
 		Errands.stop_auto("collapse")
 
@@ -208,3 +208,38 @@ static func sleep_icon() -> String:
 	if tiredness() == SLEEPY:
 		return "☾ клюёт носом"
 	return ""
+
+
+## Ход Ноя к клетке (команда move или автопоручение): путь по сетке, голодный не бежит.
+static func move_command(arg: String, s: int, from_command: bool = false) -> void:
+	var p: PackedStringArray = arg.split(",")
+	if p.size() < 2:
+		return
+	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
+	if not Grid.is_walkable(target):
+		return
+	var moving: bool = not WorldState.path.is_empty()
+	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
+	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
+	var found: Array[Vector2i] = Grid.astar.get_id_path(start, target)
+	if found.is_empty():
+		return
+	# Голодный не бежит (раздел 12).
+	var run: bool = p.size() > 2 and p[2] == "run"
+	var hungry_run: bool = run and hungry()
+	if from_command and hungry_run:
+		Trace.write("blocked", ["move", "hungry"])
+	WorldState.gait = "run" if run and not hungry_run else "walk"
+	var new_path: Array[Vector2i] = []
+	if moving:
+		new_path.append(start)
+	new_path.append_array(found.slice(1))
+	WorldState.path = new_path
+	if not moving and not new_path.is_empty():
+		WorldState.move_started_step = s
+		WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+
+
+## Ход Ноя по логике мира (автопоручение), а не по команде игрока: в запись не пишется.
+static func route(target: Vector2i, s: int) -> void:
+	move_command("%d,%d" % [target.x, target.y], s)

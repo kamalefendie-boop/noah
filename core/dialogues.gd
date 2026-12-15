@@ -289,7 +289,7 @@ func _heard_node(node: String) -> bool:
 func _visible_options() -> Array[Dictionary]:
 	var opts: Array = current_node().get("options", [])
 	var takeover: Dictionary = {}
-	if Development.stage_index() >= cruel_stage("takes_over_from"):
+	if Growth.stage_index() >= cruel_stage("takes_over_from"):
 		for o: Variant in opts:
 			var od: Dictionary = o
 			if str(od.get("cruel_of", "")) != "" and Rules.check(od["if"]):
@@ -319,10 +319,10 @@ func repeat_option() -> String:
 ## с #cruel_of сам по себе не виден (он встаёт на место мягкого «на грани», _visible_options).
 func _lever_open(od: Dictionary) -> bool:
 	if bool(od.get("cruel", false)):
-		return bool(od.get("cruel_tag", false)) and Development.stage_index() >= cruel_stage("from")
+		return bool(od.get("cruel_tag", false)) and Growth.stage_index() >= cruel_stage("from")
 	if str(od.get("type", "")) != "fear":
 		return true
-	return Development.stage_index() >= fear_stage()
+	return Growth.stage_index() >= fear_stage()
 
 
 ## Настройки жестоких реплик арки (stress.json → cruel).
@@ -373,7 +373,7 @@ func _say(oid: String) -> void:
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
 	if d["node"] == HOW:
-		SessionLog.how_answer(who, oid, repeat_option())
+		Trace.write("how_answer", [who, oid, repeat_option()])
 		_answer_how(oid, who)
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».
@@ -417,13 +417,13 @@ func _cruel(who: String, oid: String) -> void:
 	if RunState.building or RunState.simulating or DeathMark.pending():
 		return
 	var cr: Dictionary = cruel_data()
-	var edge: bool = Development.stage_index() >= cruel_stage("takes_over_from")
+	var edge: bool = Growth.stage_index() >= cruel_stage("takes_over_from")
 	Head.cruel_to[who] = true
 	Head.dirty = true
 	Head.note_deed(str(cr.get("deed", "")))
 	if not edge:
 		Head.noah_thought.emit("cruel", str(cr.get("thought", "")))
-	SessionLog.cruel(who, oid, edge)
+	Trace.write("cruel", [who, oid, edge])
 
 
 ## Общий узел. Ответы строятся сами: соврать, сославшись на того, кто мог рассказать;

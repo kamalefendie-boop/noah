@@ -216,7 +216,7 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	Rules.apply(branch)
 	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
 	if main and bool(e.get("rescue", false)):
-		Development.relieve("event:" + id, "rescue")
+		Growth.relieve("event:" + id, "rescue")
 	if main and str(e.get("deed", "")) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer

@@ -40,9 +40,9 @@ static func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false
 	if not bool(c["noah"]) or by == Combat.NOAH or bool(c["startled"]) or bool(c["jumped"]) or not Combat._active(c, Combat.NOAH):
 		return
 	# «Онемевший» (шрам «кошмаров»): смерть и кровь рядом больше не пугают — только шум.
-	if death and Development.has_scar("numb"):
+	if death and Growth.has_scar("numb"):
 		return
-	if Development.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
+	if Growth.has_scar("jumpy") and Rules.dist(cell, WorldState.noah_cell()) <= Perception.JUMPY_NEAR:
 		c["startled"] = true
 		c["jumped"] = true
 		Combat.tell("Ной вздрагивает", Combat.NOAH, "вздрогнул")
@@ -93,7 +93,7 @@ static func throw_zone(uid: String, mode: String = "body") -> float:
 
 ## Порог «далеко» для броска Ноя: FAR_CELLS плюс клетка (число из данных) за ступень «Метания».
 static func far_cells() -> int:
-	return FAR_CELLS + roundi(Development.per_rank("throwing", "far_cells"))
+	return FAR_CELLS + roundi(Growth.per_rank("throwing", "far_cells"))
 
 
 static func _zone_base(uid: String) -> float:
@@ -123,7 +123,7 @@ static func _zone_base(uid: String) -> float:
 	if Rules.dist(WorldState.noah_cell(), Vector2i(int(u["x"]), int(u["y"]))) > far_cells():
 		base -= Combat.ZONE_FAR
 	# «Холодные руки» (шрам «на грани»): стресс больше не сужает полосу броска.
-	if Development.stage_index() >= 1 and not Development.has_scar("cold_hands"):
+	if Growth.stage_index() >= 1 and not Growth.has_scar("cold_hands"):
 		base -= Combat.ZONE_TREMOR
 	return clampf(base, 0.05, 0.9)
 
@@ -204,7 +204,7 @@ static func can_stab(uid: String) -> bool:
 static func _noah_throw(uid: String, part: String, result: String, item: String) -> void:
 	if not can_throw(uid, item):
 		if can_target_throw(uid, item):
-			SessionLog.blocked("cthrow", "no_zone")  # нож не возьмёт (U14а): ни полосы, ни траты ножа
+			Trace.write("blocked", ["cthrow", "no_zone"])  # нож не возьмёт (U14а): ни полосы, ни траты ножа
 		return
 	if item != "knife":
 		part = "body"
@@ -258,7 +258,7 @@ static func _throw(c: Dictionary, uid: String, part: String, result: String, ite
 	_wound(c, uid, blow, Combat.NOAH if reveal else "", true)
 	CombatFatigue._knock(c, uid)
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
-		Development.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
+		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
 	if not reveal and str(u["out"]) == "dead" and _camp_person(u) != "":
 		Perception.crime(_camp_person(u), cell, true, _npc_witnesses(c, uid), false)
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
@@ -368,7 +368,7 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		var killer: String = Combat.executor(by)
 		if (c["units"] as Dictionary).has(by) and int(c["units"][by]["poison_hours"]) > 0:
 			# «Травы и раны» 3: срок дольше. Отравил тот, кто ранил (#116).
-			WorldState.poison(Development.poison_hours(int(c["units"][by]["poison_hours"])), "poison", killer)
+			WorldState.poison(Growth.poison_hours(int(c["units"][by]["poison_hours"])), "poison", killer)
 		Combat.tell("%s ранит Ноя%s" % [c["units"][by]["name"] if (c["units"] as Dictionary).has(by) else "Кто-то",
 				" в спину" if n >= 2 else ""], Combat.NOAH, "в спину" if n >= 2 else "ранен")
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
@@ -397,7 +397,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 			Combat.tell("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""], target, "убит")
 		CombatHolds._release(c, target)
 		if by == Combat.NOAH and _camp_person(u) != "":
-			Development.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
+			Growth.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
 			Perception.crime(_camp_person(u), Combat._pos(c, target), true, _npc_witnesses(c, target))
 		_loud(c, Combat._pos(c, target), Combat.NOAH if noah_hand else by, true)
 		Combat._death_noise(c, Combat._pos(c, target))

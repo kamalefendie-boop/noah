@@ -148,7 +148,7 @@ func _to_head(id: String) -> void:
 	Head.facts.append(id)
 	Head.dirty = true
 	if ArcData.fact_important(id):
-		Development.relieve("fact:" + id, "important_fact")
+		Growth.relieve("fact:" + id, "important_fact")
 	update_leads()
 	fact_learned.emit(id)
 	_deduce()
@@ -307,7 +307,7 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	# Фраза сложилась целиком впервые — новое и для цены застоя.
 	if got.size() >= parts.size() and before < parts.size():
 		Head.note_new()
-		SessionLog.phrase(id)
+		Trace.write("phrase", [id])
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
 		var fact: String = str(line["fact"])
 		if distance <= full_radius or parts.size() == 1:

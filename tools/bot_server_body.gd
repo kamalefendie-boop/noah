@@ -234,7 +234,7 @@ func _connect_signals() -> void:
 		_note("guess", ("подтвердилось: " if confirmed else "не так: ") + thought))
 	Knowledge.chain_found.connect(func(text: String) -> void: _note("chain", "Цепочка: " + text))
 	Head.noah_thought.connect(func(_kind: String, text: String) -> void: _note("thought", text))
-	Development.relieved_now.connect(func(kind: String, amount: int) -> void:
+	Head.relieved_now.connect(func(kind: String, amount: int) -> void:
 		_note("relief", "Стало легче (%s, %d)" % [kind, amount]))
 	Errands.auto_stopped.connect(func(reason: String) -> void: _note("stop", "Ожидание/автопоручение встало: " + reason))
 	Actions.finished.connect(func(id: String, label: String) -> void: _note("done", "Сделал: %s (%s)" % [label, id]))

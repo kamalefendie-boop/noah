@@ -194,19 +194,19 @@ static func _sub(text: String, target: String) -> String:
 
 
 ## Мысль Ноя на кнопке (только показ, читает Head): у облегчения — сколько оно снимет сейчас
-## (Development.relief_thought: близость, пакость, большая месть; «Зарезать спящего» — тоже месть).
+## (Growth.relief_thought: близость, пакость, большая месть; «Зарезать спящего» — тоже месть).
 func thought(id: String) -> String:
 	if id.begins_with("b:stab:"):
-		return Development.relief_thought("revenge", id.substr(7))
+		return Growth.relief_thought("revenge", id.substr(7))
 	var a: Dictionary = actions.get(id, {})
 	for e: Dictionary in a.get("effects", [] as Array[Dictionary]):
 		match str(e["k"]):
 			"closeness":
-				return Development.relief_thought("closeness", str(e["who"]))
+				return Growth.relief_thought("closeness", str(e["who"]))
 			"spite":
-				return Development.relief_thought("spite", str(e["who"]))
+				return Growth.relief_thought("spite", str(e["who"]))
 			"kill":
-				return Development.relief_thought("revenge", str(e["who"]))
+				return Growth.relief_thought("revenge", str(e["who"]))
 	return ""
 
 
@@ -262,7 +262,7 @@ func available_all() -> Array[Dictionary]:
 ## requires (время, вещь в руках, факты…), «Холодные руки» не дают близости.
 func _can_do(a: Dictionary) -> bool:
 	return _near(a) and Rules.check(a["requires"]) \
-			and not (Development.has_scar("cold_hands") and _is_closeness(a))
+			and not (Growth.has_scar("cold_hands") and _is_closeness(a))
 
 
 func _near(a: Dictionary) -> bool:
@@ -419,7 +419,7 @@ func start(cmd_id: String, s: int) -> bool:
 		return true
 	WorldState.busy_action = id
 	WorldState.busy_until = s + duration
-	SessionLog.action_started(s)
+	Trace.write("action_started", [s])
 	return true
 
 

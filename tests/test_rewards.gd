@@ -48,16 +48,16 @@ func test_thought_on_the_closeness_button() -> void:
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["need"]))
 	Head.stress = 0
 	assert_eq(Actions.thought("sit_with_shchuka"), "Сейчас и так ничего")
-	watch_signals(Development)
+	watch_signals(Head)
 	Development.closeness("shchuka")
-	assert_signal_not_emitted(Development, "relieved_now", "нет ложной мысли об облегчении")
+	assert_signal_not_emitted(Head, "relieved_now", "нет ложной мысли об облегчении")
 	assert_false(Head.relieved.has("closeness:shchuka"))
 	Head.stress = 3
 	Head.scars.append("numb")
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["numb"]), "«Онемевший» — уже не так греет")
 	Head.scars.erase("numb")
 	Development.closeness("shchuka")
-	assert_signal_emitted(Development, "relieved_now", "после — реакция Ноя")
+	assert_signal_emitted(Head, "relieved_now", "после — реакция Ноя")
 	assert_eq(Head.stress, 3 - int(Development.relief["closeness"]), "отметкой можно воспользоваться позже")
 	assert_eq(Actions.thought("sit_with_shchuka"), str(t["spent"]), "с этим человеком уже было")
 

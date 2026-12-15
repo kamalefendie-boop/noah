@@ -690,7 +690,7 @@ func _fp(c: Dictionary) -> String:
 		# Стадия стресса Ноя меняет решения только суеверных и трусов (аура смерти): она часть
 		# положения, только если такие в бою есть — иначе смена стадии стирала бы всю память боя.
 		data["noah"] = [WorldState.noah_x, WorldState.noah_y, WorldState.noah_dir, WorldState.noah_heading, WorldState.noah_wounds,
-				WorldState.items["knives"], WorldState.hidden, Development.stage_index() if aura else -1,
+				WorldState.items["knives"], WorldState.hidden, Growth.stage_index() if aura else -1,
 				Senses.light_at(WorldState.noah_cell())]
 	return JSON.stringify(data, "", true).sha256_text()
 
@@ -853,7 +853,7 @@ func _sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 
 
 func _hidden_sight(a: String) -> int:
-	return Perception.VIEW_HIDDEN + (JUMPY_SIGHT if a == NOAH and Development.has_scar("jumpy") else 0)
+	return Perception.VIEW_HIDDEN + (JUMPY_SIGHT if a == NOAH and Growth.has_scar("jumpy") else 0)
 
 
 ## Исполнитель смерти Ноя от бойца (каркас, раздел 2; #116): человек — его код, безымянный —

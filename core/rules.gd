@@ -356,11 +356,11 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			return {"k": "deed", "name": arg}
 		"relief":
 			# relief:вид — в этой арке было облегчение этого вида; relief:a,b — сначала a, потом b
-			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — Development.RELIEF_KINDS.
+			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — Growth.RELIEF_KINDS.
 			var kinds: PackedStringArray = arg.split(",")
 			for k: String in kinds:
-				if not Development.RELIEF_KINDS.has(k):
-					errors.append("%s — облегчение бывает %s" % [at, ", ".join(Development.RELIEF_KINDS)])
+				if not Growth.RELIEF_KINDS.has(k):
+					errors.append("%s — облегчение бывает %s" % [at, ", ".join(Growth.RELIEF_KINDS)])
 					return {}
 			if kinds.size() > 2:
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
@@ -788,7 +788,7 @@ static func _check_kind(c: Dictionary) -> bool:
 		"item":
 			return WorldState.has_item(str(c["name"]))
 		"grudge":
-			return Development.has_grudge(str(c["who"]), str(c["kind"]))
+			return Growth.has_grudge(str(c["who"]), str(c["kind"]))
 		"daypart":
 			return Clock.day_part(_now()) == str(c["name"])
 		"skill":
@@ -825,7 +825,7 @@ static func _check_kind(c: Dictionary) -> bool:
 		"out":
 			return _compare(str(WorldState.npcs[c["who"]]["out"]), str(c["op"]), c["value"])
 		"stage":
-			return _compare(Development.stage_index(), str(c["op"]), c["value"])
+			return _compare(Growth.stage_index(), str(c["op"]), c["value"])
 		"cracked":
 			return Head.cracked
 		"poisoned":
@@ -838,10 +838,10 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.deeds.has(str(c["name"]))
 		"relief":
 			var kinds: PackedStringArray = c["kinds"]
-			var first: int = Development.relief_index(kinds[0])
+			var first: int = Growth.relief_index(kinds[0])
 			if kinds.size() == 1:
 				return first >= 0
-			var second: int = Development.relief_index(kinds[1])
+			var second: int = Growth.relief_index(kinds[1])
 			return first >= 0 and second > first
 		"hungry":
 			return Body.hungry()
@@ -988,17 +988,17 @@ static func apply_one(e: Dictionary) -> void:
 		"noise":
 			Perception.make_noise(WorldState.person_cell(str(e["who"])), int(e["radius"]))
 		"grudge":
-			Development.add_grudge(str(e["who"]), "petty")
+			Growth.add_grudge(str(e["who"]), "petty")
 		"spite":
-			Development.spite(str(e["who"]))
+			Growth.spite(str(e["who"]))
 		"closeness":
-			Development.closeness(str(e["who"]))
+			Growth.closeness(str(e["who"]))
 		"kill":
 			# Уже мёртвого второй раз не убить: ни жестокости, ни мести, ни преступления (аудит 11.12, О3).
 			if str(WorldState.npcs[e["who"]]["out"]) == "dead":
 				return
 			WorldState.npcs[e["who"]]["out"] = "dead"
-			Development.on_kill(str(e["who"]))
+			Growth.on_kill(str(e["who"]))
 			Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
 		"start_brawl":
 			Combat.brawl(str(e["a"]), str(e["b"]))

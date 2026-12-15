@@ -502,6 +502,8 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and booted:
 		save()
+	elif what == NOTIFICATION_PREDELETE:
+		Rules.arc_end_hook = Callable()  # статическая ссылка не переживает петлю
 
 
 func _fresh_seed() -> int:
