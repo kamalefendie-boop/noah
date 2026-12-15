@@ -489,7 +489,15 @@
       "issue": 111,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/combat.gd",
+        "tests/test_combat_turn_order.gd",
+        "tests/test_combat_turn_order.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-15T11:00:12+00:00"
     },
     "NO-112": {
       "title": "Повтор пути расходится (аудит В1, В2)",
