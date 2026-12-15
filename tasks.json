@@ -528,7 +528,27 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "core/snapshots.gd",
+        "core/replay.gd",
+        "core/recorder.gd",
+        "core/body.gd",
+        "core/world.gd",
+        "core/arc_data.gd",
+        "core/return_rules.gd",
+        "scenes/camp.gd",
+        "data/return_points.json",
+        "data/arc1/return_points.json",
+        "docs/world-system.md",
+        "tests/test_wake_points.gd",
+        "tests/test_return_points.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-15T13:21:04+00:00"
     },
     "NO-118": {
       "title": "Петля: срыв — предохранитель с выбором глубины",
