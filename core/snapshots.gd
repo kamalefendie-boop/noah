@@ -19,13 +19,45 @@ static func clear() -> void:
 	_data_hash = {}
 
 
-## Снимок точки для вариантов текущего прохождения (копия, можно менять).
+## Код точки-пробуждения: «w:<шаг>» (#117).
+const WAKE_PREFIX: String = "w:"
+
+
+static func is_wake(point_id: String) -> bool:
+	return point_id.begins_with(WAKE_PREFIX)
+
+
+## Снимок точки (копия, можно менять): пробуждение этой жизни — из Head.wakes; каноническая
+## точка (начало арки, пути, тесты) — для вариантов текущего прохождения.
 static func for_point(point_id: String) -> Dictionary:
+	if is_wake(point_id):
+		return (Head.wake_record(point_id).get("world", {}) as Dictionary).duplicate(true)
 	if Variants.is_default(Head.variants):
 		return ArcData.snapshot(point_id)
 	var snaps: Dictionary = _set_for(Head.variants)
 	var snap: Dictionary = snaps.get(point_id, {})
 	return snap.duplicate(true)
+
+
+## Шаг мира точки (-1 — нет такой).
+static func point_step(point_id: String) -> int:
+	if is_wake(point_id):
+		var w: Dictionary = Head.wake_record(point_id)
+		return int(w["step"]) if not w.is_empty() else -1
+	for p: Dictionary in ArcData.return_points():
+		if p["id"] == point_id:
+			return int(p["step"])
+	return -1
+
+
+## Подпись точки для игрока: у канонической — из данных, у пробуждения — «после сна».
+const WAKE_LABEL: String = "после сна"
+
+
+static func point_label(point_id: String) -> String:
+	if is_wake(point_id):
+		return WAKE_LABEL
+	return str(ArcData.point(point_id).get("label", ""))
 
 
 ## Убедиться, что снимки для вариантов есть (при новой игре — сразу, а не при первой смерти).

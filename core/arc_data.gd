@@ -246,19 +246,12 @@ static func point(point_id: String) -> Dictionary:
 	return {}
 
 
-## Заданные точки для жизней 2–4: номер жизни -> код точки.
-static func set_points() -> Dictionary:
-	var d: Dictionary = load_json("return_points.json")
-	var out: Dictionary = {}
-	var src: Dictionary = d.get("set_points", {})
-	for key: Variant in src:
-		out[int(str(key))] = str(src[key])
-	return out
-
-
-static func n_rule() -> int:
-	var d: Dictionary = load_json("return_points.json")
-	return int(d.get("n_rule", 3))
+## Число из return_points.json арки, иначе общее из data/return_points.json (#117).
+static func return_setting(key: String) -> int:
+	var d: Dictionary = _clean("return_points.json")
+	if not d.has(key):
+		d = _clean("res://data/return_points.json")
+	return int(d[key])
 
 
 ## Окно повтора от точки возврата. Арка без своей настройки берёт общее значение.
@@ -267,13 +260,6 @@ static func replay_window_minutes() -> int:
 	if not d.has("replay_window_minutes"):
 		d = _clean("res://data/return_points.json")
 	return int(d["replay_window_minutes"])
-
-
-## Вес каждого следующего по удалённости от смерти кандидата — доля от веса предыдущего
-## (return_points.json → farther; 1 — равные шансы).
-static func farther_odds() -> float:
-	var d: Dictionary = load_json("return_points.json")
-	return clampf(float(d.get("farther", 0.7)), 0.0, 1.0)
 
 
 ## Снимок точки возврата (копия, можно менять).

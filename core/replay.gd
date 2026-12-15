@@ -41,19 +41,11 @@ static func start_blocker() -> String:
 	if active or Head.current_point == "" or WorldState.arc_outcome != "" or not WorldState.combat.is_empty() \
 			or Dialogues.is_open() or Catches.offer_open() or LoopManager.has_pending_death():
 		return "unavailable"
-	if WorldState.step > _point_step() + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
+	if WorldState.step > Snapshots.point_step(Head.current_point) + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
 		return "expired"
 	if Recorder.has_non_look:
 		return "acted"
 	return ""
-
-
-## Шаг точки возврата, с которой началась эта жизнь (-1 — такой точки нет).
-static func _point_step() -> int:
-	for p: Dictionary in ArcData.return_points():
-		if p["id"] == Head.current_point:
-			return int(p["step"])
-	return -1
 
 
 ## Жизни с текущей точки, которые есть что повторить: номера записей в Head.recordings[точка],
@@ -108,7 +100,7 @@ static func start(rec: int, to_fight: bool = false, target: Target = Target.LAST
 	_boundary = fight
 	if _skip_path and target in [Target.NIGHT, Target.MORNING]:
 		var part: String = "night" if target == Target.NIGHT else "morning"
-		_boundary = Clock.next_day_part_step(_point_step())
+		_boundary = Clock.next_day_part_step(Snapshots.point_step(Head.current_point))
 		while Clock.day_part(_boundary) != part:
 			_boundary = Clock.next_day_part_step(_boundary)
 	_cmds = r["commands"]

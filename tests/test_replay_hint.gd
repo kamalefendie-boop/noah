@@ -194,7 +194,7 @@ func test_hint_keeps_window_when_cards_close_without_rescanning() -> void:
 
 func test_stop_message_distinguishes_last_decision_and_divergence() -> void:
 	for diverged: bool in [false, true]:
-		var start: int = Replay._point_step()
+		var start: int = Snapshots.point_step(Head.current_point)
 		var check: int = start + Clock.STEPS_PER_MINUTE
 		Head.recordings[Head.current_point] = [{
 			"commands": [[start, 0, "look:1"], [check + 1, 0, "sneak:on"]],

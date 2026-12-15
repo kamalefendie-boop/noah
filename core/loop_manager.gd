@@ -62,6 +62,7 @@ func reset(test_save_path: String) -> void:
 	present_deaths = false
 	_pending_death = ""
 	_pending_by = ""
+	_pending_wake = false
 	_death_step = 0
 	_death_from = NO_CELL
 
@@ -140,7 +141,8 @@ func resolve_death() -> void:
 	_pending_death = ""
 	_pending_by = ""
 	Replay.stop("diverged")  # в той жизни Ной дожил до последнего решения — значит, мир пошёл иначе
-	var from_point: String = Head.current_point
+	# Жизнь началась с точки, с которой её пишет Recorder: точка могла уйти вперёд при пробуждении.
+	var from_point: String = Recorder.point
 	var cell: Vector2i = WorldState.noah_cell()
 
 	# Запись жизни — в голову, к записям всех жизней с точки, с которой жизнь началась.
@@ -168,17 +170,11 @@ func resolve_death() -> void:
 	var stale: bool = not is_new and not fresh
 	Head.stress += Development.death_cost(heavy, stale)
 
-	if Head.streak_point == from_point:
-		Head.streak_count += 1
-	else:
-		Head.streak_point = from_point
-		Head.streak_count = 1
-
 	Head.life += 1
 	Head.total_lives += 1
-	var to_point: String = ReturnRules.choose(ArcData.return_points(), _death_step, Head.life,
-			ArcData.set_points(), ArcData.n_rule(), Head.streak_point, Head.streak_count, Rng.head,
-			ArcData.farther_odds())
+	# Возврат — в закреплённую точку (каркас, раздел 3; #117): предпоследнее пробуждение этой линии,
+	# двигается только вперёд; случайного выбора нет. До первой точки (пролог) — точка ноль.
+	var to_point: String = Head.current_point if Head.current_point != "" else ArcData.first_point_id()
 	Head.deaths.append({
 		"cause": cause,
 		"way": way,
@@ -217,6 +213,7 @@ func resolve_death() -> void:
 	# Мир — снимок точки возврата; Ной в нём сначала стоит застывший (stress.json → death).
 	# Очередь ввода сбрасывается; запись жизни помнит, что жизнь началась с застывания.
 	WorldState.restore(Snapshots.for_point(to_point))
+	_trim_wakes(to_point)
 	WorldState.noah_frozen_until = WorldState.step + Development.frozen_steps
 	World.clear_queue()
 	Recorder.start_life()
@@ -235,6 +232,53 @@ func resolve_death() -> void:
 		save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
 	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new, "gave_point": gives_point,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": to_point})
+
+
+## Пробуждения позже точки — из погибшей линии жизни: выбросить (#117).
+func _trim_wakes(point: String) -> void:
+	var at: int = Snapshots.point_step(point) if Snapshots.is_wake(point) else -1
+	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool: return int(w["step"]) <= at)
+
+
+# --- пробуждения (каркас, раздел 3; #117) ----------------------------------
+
+var _pending_wake: bool = false
+
+
+## Ной проснулся после настоящего сна (Body.wake): снимок — в конце шага, если Ной в нём не умер.
+func note_wake() -> void:
+	if SnapshotBuilder.building or Development.simulating or Head.current_point == "":
+		return
+	_pending_wake = true
+
+
+## Сколько часов сна — настоящее пробуждение (return_points.json → wake_sleep_hours, общее
+## значение — data/return_points.json).
+func wake_sleep_steps() -> int:
+	return ArcData.return_setting("wake_sleep_hours") * Clock.STEPS_PER_HOUR
+
+
+## Снимок мира и головы в пробуждение; точка — предпоследнее пробуждение, только вперёд.
+## Пробуждения старше недели (return_points.json → keep_wake_days) выбрасываются, точка — никогда.
+func record_wake() -> void:
+	if not _pending_wake:
+		return
+	_pending_wake = false
+	if has_pending_death():
+		return
+	var id: String = Snapshots.WAKE_PREFIX + str(WorldState.step)
+	if not Head.wake_record(id).is_empty():
+		return
+	Head.wakes.append({"id": id, "step": WorldState.step, "world": WorldState.snapshot(),
+			"head": Head.snapshot_for_wake()})
+	if Head.wakes.size() >= 2:
+		var candidate: Dictionary = Head.wakes[Head.wakes.size() - 2]
+		if int(candidate["step"]) > Snapshots.point_step(Head.current_point):
+			Head.current_point = str(candidate["id"])
+	var oldest: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
+	var point: String = Head.current_point
+	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool: return int(w["step"]) >= oldest or str(w["id"]) == point)
+	Head.dirty = true
 
 
 ## Начать жизнь заново с той же точки, пока Ной ещё ничего не сделал (для «Повторить путь»):
@@ -432,6 +476,12 @@ func _valid_point(data: Dictionary) -> bool:
 		var world: Dictionary = data["world"]
 		return data["version"] == SAVE_VERSION and Prologue.enabled and head["life"] == 1 \
 				and world["step"] < Prologue.first_step and world.get("arc_outcome", "") == ""
+	if Snapshots.is_wake(point):
+		# Пробуждение — его снимок лежит в голове этого же сохранения (#117).
+		for w: Variant in head.get("wakes", []):
+			if w is Dictionary and str((w as Dictionary).get("id", "")) == point and (w as Dictionary).get("world") is Dictionary:
+				return true
+		return false
 	for entry: Dictionary in ArcData.return_points():
 		if entry["id"] == point:
 			return true

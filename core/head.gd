@@ -50,13 +50,17 @@ var deeds: Array[String] = []
 var errands_done: Array[String] = []
 var skill_points: int = 0
 var life: int = 1
-## Точка возврата, с которой началась текущая жизнь. В прологе до первой точки — пусто.
+## Точка возврата (каркас, раздел 3; #117): канонический снимок начала арки (точка ноль) или
+## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
+## становится предпоследним пробуждением. В прологе до первой точки — пусто.
 var current_point: String = ""
+## Снимки пробуждений этой линии жизни (#117): [{id, step, world, head}] по порядку, за последнюю
+## неделю игрового времени (точку не выбрасывают). Возврат — в current_point; после возврата
+## пробуждения позже точки (они из погибшей линии) выбрасываются. head — голова на миг пробуждения
+## без wakes и recordings (для срыва с откатом памяти, #118).
+var wakes: Array = []
 ## Уже показанные фокусы пролога. Как и другие воспоминания, переживают смерть.
 var prologue_seen: Array[String] = []
-## Сколько раз подряд Ной умер после одной и той же точки (для правила N).
-var streak_point: String = ""
-var streak_count: int = 0
 ## Записи ввода всех жизней с каждой точки возврата: код точки -> [запись Recorder, ...] по порядку
 ## («Повторить путь», раздел 5).
 var recordings: Dictionary = {}
@@ -152,8 +156,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	life = 1
 	current_point = first_point
 	prologue_seen.clear()
-	streak_point = ""
-	streak_count = 0
+	wakes = []
 	recordings = {}
 	skills = {}
 	seen_skills.clear()
@@ -205,8 +208,7 @@ func archive_arc(relief: int) -> void:
 	recordings = {}
 	combat_memory = {}
 	reactions_seen = {}
-	streak_point = ""
-	streak_count = 0
+	wakes = []
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -268,6 +270,22 @@ func fact_life_count(id: String) -> int:
 ## Оставить у точки одну запись — последнюю, которую есть что повторить (Replay.keep_all_lives —
 ## все). Номера записей в смертях (rec) правятся: оставшаяся — 0, выброшенные — -1. Вернёт номер
 ## последней добавленной записи после чистки (-1 — её не оставили).
+## Пробуждение по коду (пусто — нет такого).
+func wake_record(id: String) -> Dictionary:
+	for w: Variant in wakes:
+		if str((w as Dictionary)["id"]) == id:
+			return w
+	return {}
+
+
+## Голова на миг пробуждения: всё, кроме самих пробуждений и записей жизней (#117, для #118).
+func snapshot_for_wake() -> Dictionary:
+	var d: Dictionary = to_dict()
+	d.erase("wakes")
+	d.erase("recordings")
+	return d
+
+
 func prune_recordings(point: String) -> int:
 	var recs: Array = recordings.get(point, [])
 	if recs.is_empty():
@@ -403,8 +421,7 @@ func to_dict() -> Dictionary:
 		"life": life,
 		"current_point": current_point,
 		"prologue_seen": _plain(prologue_seen),
-		"streak_point": streak_point,
-		"streak_count": streak_count,
+		"wakes": wakes.duplicate(true),
 		"recordings": recordings.duplicate(true),
 		"skills": skills.duplicate(true),
 		"seen_skills": _plain(seen_skills),
@@ -511,8 +528,10 @@ func from_dict(d: Dictionary) -> void:
 	prologue_seen.clear()
 	for id: Variant in d.get("prologue_seen", []):
 		prologue_seen.append(str(id))
-	streak_point = str(d.get("streak_point", ""))
-	streak_count = int(d.get("streak_count", 0))
+	wakes = []
+	for w: Variant in d.get("wakes", []):
+		var wd: Dictionary = w
+		wakes.append({"id": str(wd["id"]), "step": int(wd["step"]), "world": wd["world"], "head": wd.get("head", {})})
 	recordings = {}
 	var src_rec: Dictionary = d.get("recordings", {})
 	for key: Variant in src_rec:

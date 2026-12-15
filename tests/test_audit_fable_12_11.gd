@@ -83,7 +83,7 @@ func test_m1_follow_without_moving_keeps_cover() -> void:
 
 func test_m2_replay_only_within_the_window_from_the_point() -> void:
 	_record_life()
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	assert_eq(p0, int(ArcData.point("rp1")["step"]))
 	assert_eq(WorldState.step, p0, "жизнь начинается на шаге точки")
 	assert_true(Replay.can_start())
@@ -115,7 +115,7 @@ func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	assert_eq(WorldState.step, p0)
 	Head.recordings[Head.current_point] = [{"commands": [[p0 + 3, 0, "move:1,1"], [p0 + 9, 1, "move:2,2"]],
 			"fingerprints": []}]
@@ -588,7 +588,7 @@ func test_t3_restart_life_returns_to_the_point_and_keeps_the_head() -> void:
 	watch_signals(LoopManager)
 	LoopManager.restart_life("replay")
 	assert_eq(WorldState.fingerprint(), fp0, "мир — снимок точки")
-	assert_eq(WorldState.step, Replay._point_step())
+	assert_eq(WorldState.step, Snapshots.point_step(Head.current_point))
 	assert_true(Recorder.commands.is_empty(), "запись жизни — с начала")
 	assert_true(Head.facts.has("horst_temper"), "голова не трогается")
 	assert_eq(Head.life, life, "это не смерть")
@@ -597,7 +597,7 @@ func test_t3_restart_life_returns_to_the_point_and_keeps_the_head() -> void:
 
 func test_t3_replay_after_idle_time_starts_again_from_the_point() -> void:
 	_record_life()
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	World.submit("look:2")  # только смотрел
 	TestKit.steps(Clock.STEPS_PER_MINUTE - 2)
 	assert_true(Replay.can_start(), "меньше минуты и только взгляд — можно")
