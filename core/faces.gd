@@ -166,6 +166,9 @@ static func on_step() -> void:
 		if str(n["out"]) != "" or not Perception.can_see("noah", who):
 			continue
 		var subject: String = subject_of(who)
+		if not Head.faces.has(subject):
+			Head.faces[subject] = {}  # встретил — карточка в журнале, все клетки пустые
+			Head.dirty = true
 		var has: Array[String] = traits_of(subject)
 		for w: Dictionary in _watch[who]:
 			var t: String = w["trait"]
@@ -186,3 +189,53 @@ static func _note_routine(subject: String, entry: int) -> void:
 	Head.dirty = true
 	if seen.size() >= _routine_places:
 		see(subject, StateSchema.ROUTINE)
+
+
+## Страница «Люди» журнала (#124, шаг 2): кого Ной встречал — в порядке кодов, сначала люди, потом
+## виды безымянных. {subject, name, portrait, facets: [{label, items: [{text, level}]}]}; у неузнанной
+## грани items пуст — пустая клетка. Сколько у человека черт, страница не выдаёт.
+static func cards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var order: Array[String] = []
+	for who: String in ArcData.npc_codes():
+		if Head.faces.has(who):
+			order.append(who)
+	var kinds: Array[String] = []
+	for k: String in ArcData.nameless():
+		if Head.faces.has(k):
+			kinds.append(k)
+	kinds.sort()
+	order.append_array(kinds)
+	var cat: Dictionary = ArcData.traits_catalog()
+	var labels: Dictionary = cat.get("facets", {})
+	var traits: Dictionary = cat.get("traits", {})
+	for subject: String in order:
+		var known: Dictionary = Head.faces[subject]
+		var nameless: bool = ArcData.nameless().has(subject)
+		var facets: Array[Dictionary] = []
+		for f: String in StateSchema.FACETS:
+			if nameless and (f == "guards" or f == StateSchema.ROUTINE):
+				continue  # у безымянных — без «кого бережёт» и без распорядка
+			var items: Array[Dictionary] = []
+			if f == StateSchema.ROUTINE:
+				if int(known.get(StateSchema.ROUTINE, 0)) >= SEEN:
+					items.append({"text": str(cat.get("routine_label", "")), "level": SEEN})
+			else:
+				var ids: Array = known.keys()
+				ids.sort()
+				for t: Variant in ids:
+					if facet_of(str(t)) != f:
+						continue
+					var target: String = str(t).get_slice(":", 1) if str(t).contains(":") else ""
+					var label: String = str((traits[str(t).get_slice(":", 0)] as Dictionary).get("label", t))
+					items.append({"text": label.replace("{target}", ArcData.npc_name(target)), "level": int(known[t])})
+			facets.append({"label": str(labels.get(f, f)), "items": items})
+		var first: String = subject
+		if nameless:
+			for who: String in ArcData.npc_codes():
+				if subject_of(who) == subject:
+					first = who
+					break
+		out.append({"subject": subject, "portrait": first, "facets": facets,
+				"name": str((ArcData.nameless()[subject] as Dictionary).get("label", subject)) if nameless else ArcData.npc_name(subject)})
+	return out
