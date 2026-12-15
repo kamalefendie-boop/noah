@@ -654,6 +654,15 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-136": {
+      "title": "Каркас: невозможное знание без пассивного Ноя",
+      "issue": 136,
+      "after": [
+        "NO-117"
+      ],
+      "manual": true,
+      "state": "free"
     }
   }
 }
