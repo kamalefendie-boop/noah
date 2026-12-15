@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 2/3 · NO-037, NO-147 · Слияние и проверка main — NO-147
+Места PR Codex 1/3 · NO-037 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -88,5 +88,5 @@
 | [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-135, NO-136, NO-137 | — |  |
 | [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Свободно | — |  |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
-| [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | На ревью | agent-864c8a764cfd3b92 | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 · core/state_schema.gd, core/combat_schema.gd, core/head.gd, core/world_state.gd, core/clock.gd, core/world.gd, core/catches.gd, core/replay.gd, core/loop_manager.gd, core/combat.gd, core/rules.gd, core/recorder.gd, core/outcomes.gd, core/responses.gd, tests/test_layers.gd, docs/world-system.md |
-| [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Свободно · ждёт NO-147 | — |  |
+| [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
+| [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Свободно | — |  |
