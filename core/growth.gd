@@ -11,7 +11,7 @@ static var limit: int = 30
 static var relief: Dictionary = {}
 ## Последняя ступень навыка (Development.MAX_RANK).
 const MAX_RANK: int = 3
-const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge"]
+const RELIEF_KINDS: Array[String] = StateSchema.RELIEF_KINDS
 
 
 ## Цена смерти в стрессе (раздел 5, «Смерть», п. 5): +1; тяжёлая или повторная без нового — +2.

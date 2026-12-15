@@ -9,15 +9,15 @@ extends GutTest
 const LOW: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_schema", "combat_schema",
 		"world_state", "head", "run_state", "death_mark", "grid", "trace"]
 ## Верхний слой — петля и обвязка: шаг мира, смерть и возврат, развитие Ноя, исходы, повтор, снимки,
-## пути, пролог, лог сессии. Средний — системы мира (всё остальное в core/, кроме LOW и SIDE, в том
+## пути, пролог, лог сессии, проводка слов языка условий (rule_words). Средний — системы мира (всё остальное в core/, кроме LOW и SIDE, в том
 ## числе рост Ноя Growth и исходы Outcomes): они не зовут верхний слой (шаг 2, #148).
 const TOP: Array[String] = ["world", "loop_manager", "development", "replay", "snapshots",
-		"snapshot_builder", "session_log", "prologue", "paths"]
+		"snapshot_builder", "session_log", "prologue", "paths", "rule_words"]
 ## Сбоку — без состояния мира, зовут только нижний слой: настройки, мысли, варианты, разбор разговоров,
 ## запись жизни.
 const SIDE: Array[String] = ["settings", "thoughts", "variants", "dialogue_script", "recorder"]
 ## Системы мира не зовут верхний слой совсем (шаг 2b, #148): лог — через Trace, рост — Growth,
-## ход Ноя — Body, конец арки — Rules.arc_end_hook.
+## ход Ноя — Body, слова языка условий — реестр Rules (RuleWords).
 const SYSTEMS_UP_LEFT: Dictionary = {}
 
 
@@ -79,3 +79,17 @@ func test_systems_do_not_call_the_loop_layer() -> void:
 			if n > 0:
 				counts[code_name] = int(counts.get(code_name, 0)) + n
 	assert_eq(counts, SYSTEMS_UP_LEFT, "системы мира зовут петлю и обвязку (см. SYSTEMS_UP_LEFT)")
+
+
+## Язык условий не знает систем (шаг 3, #152): только нижний слой; слова систем — через реестр.
+func test_rules_call_only_the_low_layer() -> void:
+	var names: Dictionary = _module_names()
+	var code: String = _code("rules")
+	var found: Array[String] = []
+	for code_name: Variant in names:
+		var target: String = names[code_name]
+		if LOW.has(target) or target == "rules":
+			continue
+		if RegEx.create_from_string("(?<![\\w.])%s\\." % code_name).search(code) != null:
+			found.append(str(code_name))
+	assert_eq(found, [] as Array[String], "rules.gd зовёт системы")
