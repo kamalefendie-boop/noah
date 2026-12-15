@@ -89,7 +89,7 @@ static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 ## Для эпилога: relief:closeness,revenge — «грелся у людей — и зарезал».
 static func relief_index(kind: String) -> int:
 	var prefix: String = {"important_fact": "fact:", "rescue": "rescue:", "closeness": "closeness:",
-			"spite": "spite:", "revenge": "revenge"}.get(kind, "")
+			"spite": "spite:", "revenge": "revenge", "overcome": "overcome:"}.get(kind, "")
 	for i: int in range(Head.relieved.size()):
 		if prefix != "" and Head.relieved[i].begins_with(prefix):
 			return i
@@ -215,3 +215,85 @@ static func scar_list() -> Array[Dictionary]:
 		if by_id.has(id):
 			out.append(by_id[id])
 	return out
+
+
+# --- копилка (каркас, раздел 7; #120) ---------------------------------------
+
+## Если в данных арки нет stress.json → points_per_arc.
+const DEFAULT_POINTS_PER_ARC: int = 10
+
+
+## Всё понимание людей арки в половинах: по грани на каждую грань с чертами у именных (и распорядок,
+## если у человека он есть), у видов безымянных — грани их набора.
+static func understanding_total() -> int:
+	var total: int = 0
+	var schedules: Dictionary = ArcData.schedules()
+	for who: String in ArcData.npc_codes():
+		var nd: Dictionary = ArcData.npcs()[who]
+		if str(nd.get("nameless", "")) != "":
+			continue
+		var facets: Dictionary = {}
+		for t: Variant in (nd.get("character", {}) as Dictionary):
+			facets[Faces.facet_of(str(t))] = true
+		if schedules.has(who):
+			facets[StateSchema.ROUTINE] = true
+		total += facets.size()
+	var kinds: Dictionary = ArcData.nameless()
+	for k: String in kinds:
+		var facets: Dictionary = {}
+		for t: Variant in (kinds[k] as Dictionary).get("traits", []):
+			facets[Faces.facet_of(str(t))] = true
+		total += facets.size()
+	return total * 2
+
+
+## Порог очка в половинах: всё понимание арки, поделённое на points_per_arc (не меньше 1).
+static func point_threshold() -> int:
+	var per_arc: int = maxi(1, int(ArcData.stress_data().get("points_per_arc", DEFAULT_POINTS_PER_ARC)))
+	return maxi(1, (understanding_total() + per_arc / 2) / per_arc)
+
+
+## Грань человека поднялась до level (половины: слух 1, грань 2). Засчитанное раньше — в том числе до
+## срыва — второй раз не считается.
+static func understand(key: String, level: int) -> void:
+	if not _counts():
+		return
+	var had: int = int(Head.understood.get(key, 0))
+	if level <= had:
+		return
+	Head.understood[key] = level
+	Head.bank += level - had
+	Head.dirty = true
+	var t: int = point_threshold()
+	while Head.bank >= t:
+		Head.bank -= t
+		_gain_point("understand")
+
+
+## «Выжить»: та же угроза снова сработала против Ноя, а он жив. how — как она сработала: combat (бой
+## с этим исполнителем кончился), catch (поймал и решал он), poison (его яд попал и Ной выжил);
+## у способа смерти — deaths.json → ways.<способ>.survive (по умолчанию combat). Каждая пара — очко
+## один раз за арку, преодоление снимает стресс (relief → overcome).
+static func survived(by: String, how: String) -> void:
+	if not _counts() or by == "" or by == StateSchema.UNKNOWN_EXECUTOR:
+		return
+	for d: Dictionary in Head.deaths:
+		if Head.is_breakdown(d) or str(d.get("arc", "")) != Head.arc or Head.death_by_of(d) != by:
+			continue
+		var way: String = Head.death_way_of(d)
+		var key: String = "%s|%s" % [way, by]
+		if Head.survived.has(key) or str((ArcData.death_ways().get(way, {}) as Dictionary).get("survive", "combat")) != how:
+			continue
+		Head.survived.append(key)
+		Head.dirty = true
+		_gain_point("survive")
+		relieve("overcome:" + key, "overcome")
+
+
+static func _gain_point(source: String) -> void:
+	Head.skill_points += 1
+	Head.dirty = true
+	Trace.write("point_gained", [source])
+	var text: String = str(ArcData.stress_data().get("point_thought", ""))
+	if text != "":
+		Head.noah_thought.emit("point", text)

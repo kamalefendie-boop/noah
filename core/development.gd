@@ -106,6 +106,10 @@ func load_arc(errors: Array[String]) -> void:
 		var cd: Dictionary = ArcData.death_causes()[c]
 		if cd.has("way") and not ArcData.death_ways().has(str(cd["way"])):
 			errors.append("deaths.json: %s — way: нет способа «%s» в ways" % [c, cd["way"]])
+	for w: Variant in ArcData.death_ways():
+		var how: String = str((ArcData.death_ways()[w] as Dictionary).get("survive", "combat"))
+		if not ["combat", "catch", "poison", "none"].has(how):
+			errors.append("deaths.json: ways.%s — survive бывает combat, catch, poison или none" % w)
 	relief = {}
 	var rd: Dictionary = st.get("relief", {})
 	for k: Variant in rd:
@@ -169,8 +173,8 @@ func _stage_index_of(id: String) -> int:
 
 
 ## Вызывается из LoopManager.resolve_death после записи смерти.
-## gave_point — смерть дала очко (новая причина и новое знание): карты по причине смерти.
-func on_death(cause: String, gave_point: bool, by: String = "") -> void:
+## Очки копилки (#120) тратятся здесь: по карте на очко, карты — по причине смерти.
+func on_death(cause: String, by: String = "") -> void:
 	if RunState.simulating:
 		return
 	note_stage()
@@ -179,7 +183,7 @@ func on_death(cause: String, gave_point: bool, by: String = "") -> void:
 		add_grudge(by, "mortal")
 	_grant_scars()
 	if Head.skill_deal.is_empty():
-		deal(cause if gave_point else "")
+		deal(cause)
 	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной. Запись, которую
 	# Ной узнал в трёх разных жизнях, не портится (правило трёх раз, раздел 8).
 	if stage_index() >= _stage_index_of(corrupt_from):
@@ -292,6 +296,17 @@ func deal(cause: String) -> void:
 			Head.note_skill(picks[i])
 	Head.dirty = true
 	SessionLog.cards_dealt(cause, Head.skill_deal)
+
+
+## Не брать карты (#120): очко остаётся в копилке до следующей смерти.
+func skip_cards() -> void:
+	if Head.skill_deal.is_empty():
+		return
+	SessionLog.event("cards_skipped", {"points": Head.skill_points})
+	Head.skill_deal.clear()
+	Head.dirty = true
+	if LoopManager.booted:
+		LoopManager.save()
 
 
 ## Взять карту номер i (закрытую — вслепую). Под кляксой не берётся. Возвращает код навыка или "".

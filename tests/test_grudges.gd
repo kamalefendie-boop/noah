@@ -19,7 +19,7 @@ func _r(kind: String) -> int:
 
 
 func test_killer_leaves_a_mortal_grudge_and_events_leave_petty_ones() -> void:
-	Development.on_death("beaten_sivy", false, "sivy")
+	Development.on_death("beaten_sivy", "sivy")
 	assert_true(Development.has_grudge("sivy", "mortal"), "Сивый забил — смертельная обида")
 	assert_false(Development.has_grudge("horst"))
 	Rules.apply(Rules.compile_effects(["grudge:yon"], "тест", [] as Array[String]))

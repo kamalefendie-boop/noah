@@ -215,6 +215,8 @@ func _exit_tree() -> void:
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
 var _edge_mark: Control
+## Копилка у портрета (#120): очки — кружками, путь к следующему — четвертью круга.
+var _bank: Label
 var _replay_hint: Label
 enum ReplayHint { UNKNOWN, NONE, PATH, FIGHT }
 var _replay_option: ReplayHint = ReplayHint.UNKNOWN
@@ -774,6 +776,13 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_edge_mark = Hud.edge_mark(0)
 	_edge_mark.visible = false
 	_noah_face.add_child(_edge_mark)
+	_bank = Label.new()
+	_bank.position = Vector2(2, -28)
+	_bank.add_theme_font_size_override("font_size", 18)
+	_bank.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
+	_bank.mouse_filter = Control.MOUSE_FILTER_PASS
+	_bank.tooltip_text = "Копилка: что понял о людях и что пережил. На смерти — по карте навыка на каждый кружок."
+	_noah_face.add_child(_bank)
 	_journal_hint = _key_hint(_noah_face, "J", Vector2(90, 108))
 	# Кто виден Ною, но за краем кадра, — метка у края экрана (камера ближе, взгляд длиннее кадра).
 	_edge_people = EdgeMarks.new()
@@ -1139,6 +1148,7 @@ func _update_player_view() -> void:
 	var tex: Texture2D = Hud.portrait_texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
 	_noah_face.texture = tex
 	_edge_mark.visible = Development.on_edge()
+	_bank.text = Hud.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
 	_noah_face.self_modulate = _day.portrait_tint(DeathShow.phantom_tint(pain), _edge_mark.visible,
 			_hud._journal_noah.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)

@@ -192,7 +192,7 @@ func test_return_header_replay_hint_and_card_keys() -> void:
 	World.step()
 	World.submit("move:30,30")
 	World.step()
-	Knowledge.learn("horst_temper")
+	Head.skill_points = 1  # очко копилки (#120): карты на смерти
 	TestKit.die("debug")
 	var hud: Hud = _scene.get("_hud")
 	assert_true(hud.skill_panel.visible)

@@ -134,15 +134,11 @@ func resolve_death() -> void:
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — по паре «способ + исполнитель» (каркас, #116).
 	# «Новое» одно для всего (решено автором 13 декабря 2026): факт, новое в памяти боя, сложенная
-	# фраза, цепочка, проверенная догадка (Head.saw_new_this_life). Очко — за причину, которая ещё не
-	# давала очка, если в этой жизни было новое: причина не сгорает, пока не заплатила («умер так же,
-	# но теперь понял как»). Повторная причина стоит вдвое, только если нового не было.
+	# фраза, цепочка, проверенная догадка, узнанная черта (Head.saw_new_this_life). Повторная пара стоит
+	# вдвое, только если нового не было. Очков смерть не даёт: они копятся в жизни (копилка, #120).
 	var is_new: bool = not Head.has_died_by(way, by)
 	var learned_new_facts: bool = Head.facts.size() > Head.facts_at_life_start
 	var fresh: bool = Head.saw_new_this_life()
-	var gives_point: bool = fresh and not Head.pair_paid(way, by)
-	if gives_point:
-		Head.skill_points += 1
 	var heavy: bool = ArcData.is_heavy_death(cause)
 	var stale: bool = not is_new and not fresh
 	Head.stress += Development.death_cost(heavy, stale)
@@ -162,7 +158,7 @@ func resolve_death() -> void:
 		"from": from_point,
 		"to": to_point,
 		"new": is_new,
-		"point": gives_point,
+		"point": false,  # очков смерть больше не даёт (копилка, #120); поле — для старых читателей
 		"arc": Head.arc,
 		"heavy": heavy,
 		"fresh": fresh,
@@ -191,7 +187,7 @@ func resolve_death() -> void:
 		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
 				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
 	if ends_arc:
-		Development.on_death(cause, gives_point, by)  # шрамы, обида, раздача — как у любой смерти
+		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
 		World.clear_queue()
 		Head.flashback_pending = false
 		arc_end(Outcomes.worst_outcome(), true)
@@ -207,7 +203,7 @@ func resolve_death() -> void:
 	Knowledge.update_leads()
 
 	# Навыки, порча памяти, срыв.
-	Development.on_death(cause, gives_point, by)
+	Development.on_death(cause, by)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if RunState.simulating:
@@ -216,7 +212,7 @@ func resolve_death() -> void:
 	# своя подача — флешбека нет.
 	Head.flashback_pending = present_deaths and not crisis
 	save(true)  # .bak — тоже после смерти, не мир, где Ной ещё жив (аудит 11.12, Д3)
-	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new, "gave_point": gives_point,
+	world_restored.emit({"reason": "death", "cause": cause, "way": way, "by": by, "new": is_new,
 			"learned": learned_new_facts, "fresh": fresh, "stale": stale, "point": Head.current_point})
 
 

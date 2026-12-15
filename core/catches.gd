@@ -304,6 +304,7 @@ static func punish(code: String) -> void:
 		Rules.apply(_on_flog.get(code, []))
 		Rules.apply(_flog)
 	punishing = false
+	Growth.survived(code, "catch")  # снова поймал и решал он, а Ной жив (копилка, #120)
 
 
 ## Обыск при поимке: вещи с items.json → search («theft» — чужая, «grave» — яд, письмо)

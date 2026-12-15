@@ -312,12 +312,21 @@ func _ready() -> void:
 	skill_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	get_viewport().size_changed.connect(_fit_skill_panel)
 	_fit_skill_panel()
+	var skill_outer: VBoxContainer = VBoxContainer.new()
+	skill_panel.add_child(skill_outer)
 	skill_box = VBoxContainer.new()
-	skill_panel.add_child(skill_box)
+	skill_outer.add_child(skill_box)
 	_skill_cards = SkillCards.new()
 	_skill_cards.setup(_dialogue_font, _skill_art)
 	_skill_cards.picked.connect(take_card)
 	skill_box.add_child(_skill_cards)
+	# Карту можно не брать (#120): очко остаётся в копилке до следующей смерти.
+	var skip: Button = Button.new()
+	skip.text = "Не брать — оставить на потом"
+	skip.focus_mode = Control.FOCUS_NONE
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	skip.pressed.connect(skip_cards)
+	skill_outer.add_child(skip)
 	skill_panel.visible = false
 	breakdown_panel = _panel(Vector2(0.3, 0.32), Vector2(0.7, 0.62))
 	breakdown_panel.mouse_force_pass_scroll_events = false
@@ -991,6 +1000,14 @@ func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
 
 
 ## Цифра и кнопка выбирают только уже открывшуюся для выбора карту.
+func skip_cards() -> void:
+	if not skill_panel.visible:
+		return
+	Development.skip_cards()
+	_deal_for = ""
+	refresh()
+
+
 func take_card(i: int) -> void:
 	if not skill_panel.visible or not _skill_cards.can_pick(i):
 		return
@@ -1042,13 +1059,7 @@ static func return_summary(d: Dictionary) -> String:
 		notes[-1] += " — вдвое больше стресса"
 	else:
 		notes.append("обычная цена")
-	if bool(d.get("point", false)):
-		notes.append("+1 очко")
-	elif fresh:
-		notes.append("очко уже получено")
-	else:
-		notes.append("без очка")
-	return ", ".join(notes)
+	return ", ".join(notes)  # очков смерть не даёт: они копятся в жизни (копилка, #120)
 
 
 static func return_mark() -> String:
@@ -1770,6 +1781,14 @@ func _bold_font() -> Font:
 ## Знак на портрете Ноя: следующая смерть может довести до предела (раздел 16, «Последнее
 ## предупреждение»). Рамка цвета запёкшейся крови — не клякса: клякса только у порченой записи
 ## (ревью избыточности B8).
+## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом), путь к следующему —
+## четверть круга «○ ◔ ◑ ◕». Чисел понимания игрок не видит.
+static func bank_marks(points: int, bank: int, threshold: int) -> String:
+	var full: String = "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")
+	var part: String = ["○", "◔", "◑", "◕"][clampi(bank * 4 / maxi(1, threshold), 0, 3)]
+	return full + part
+
+
 static func edge_mark(_n: int = 0) -> Panel:
 	var p: Panel = Panel.new()
 	p.set_anchors_preset(Control.PRESET_FULL_RECT)

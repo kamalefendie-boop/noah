@@ -16,26 +16,21 @@ func _state() -> Array:
 
 func test_death_cost_table() -> void:
 	TestKit.die("debug")
-	assert_eq(_state(), [0, 1], "новая, ничего не узнал: +1, без очка")
+	assert_eq(_state(), [0, 1], "новая, ничего не узнал: +1 (очков смерть не даёт — копилка, #120)")
 	assert_eq(Head.skill_deal.size(), 0, "без очка карт нет")
 	TestKit.die("debug")
 	assert_eq(_state(), [0, 3], "повтор без нового: вдвое")
 	Knowledge.learn("horst_temper")
 	TestKit.die("debug")
-	assert_eq(_state(), [1, 4], "повтор, но узнал новое: +1 и очко — причина ещё не платила")
+	assert_eq(_state(), [0, 4], "повтор, но узнал новое: +1")
 	Knowledge.learn("sivy_drinks_evenings")
 	TestKit.die("debug_heavy")
-	assert_eq(_state(), [2, 6], "новая тяжёлая с новым знанием: +2 и очко")
-	assert_gt(Head.skill_deal.size(), 0, "очко — карты на столе")
+	assert_eq(_state(), [0, 6], "новая тяжёлая: +2")
 	TestKit.die("debug_heavy")
-	assert_eq(_state(), [2, 8], "повтор тяжёлой без нового: +2, не +4 — берётся большее")
+	assert_eq(_state(), [0, 8], "повтор тяжёлой без нового: +2, не +4 — берётся большее")
 	Head.note_new()
 	TestKit.die("debug")
-	assert_eq(_state(), [2, 9], "причина уже платила — второго очка не даст")
-	var points: Array = []
-	for d: Dictionary in Head.deaths:
-		points.append(d["point"])
-	assert_eq(points, [false, false, true, true, false, false])
+	assert_eq(_state(), [0, 9], "повтор с новым: +1")
 
 
 func test_important_fact_relieves_once_per_arc() -> void:
