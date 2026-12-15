@@ -743,7 +743,7 @@
         "NO-147"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core",
@@ -786,9 +786,10 @@
         "tests/test_thoughts.gd",
         "tools/bot_server_body.gd"
       ],
-      "note": "",
-      "updated": "2026-12-15T14:24:05+00:00",
-      "slot": true
+      "note": "PR 150, шаг 2a",
+      "updated": "2026-12-15T14:24:07+00:00",
+      "slot": true,
+      "pr": 150
     }
   }
 }
