@@ -410,7 +410,15 @@
       "issue": 86,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/pause_page.gd",
+        "tests/test_controls_page.gd",
+        "tests/test_controls_page.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-16T14:21:00+00:00"
     },
     "NO-087": {
       "title": "Разговор — выделить текущую реплику и сохранить акценты риска",
