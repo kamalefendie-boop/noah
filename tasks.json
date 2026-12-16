@@ -539,11 +539,11 @@
         "data/arc1/paths",
         "data/arc1/snapshots"
       ],
-      "note": "В6, В8: PR 187, GUT 1059/1059",
-      "updated": "2026-12-16T17:03:01+00:00",
+      "note": "В6, В8 слиты: PR 187",
+      "updated": "2026-12-16T17:03:07+00:00",
       "slot": true,
       "pr": 187,
-      "merging": true
+      "merging": false
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
