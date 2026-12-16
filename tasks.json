@@ -527,20 +527,13 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/paths.gd",
-        "core/dialogues.gd",
-        "tests/test_audit_v6_v8.gd",
-        "tests/test_audit_v6_v8.gd.uid",
-        "claude.md",
-        "docs/code-notes.md",
-        "data/arc1/paths",
-        "data/arc1/snapshots"
+        "core/paths.gd"
       ],
       "note": "В6, В8 слиты: PR 187",
-      "updated": "2026-12-16T17:03:07+00:00",
+      "updated": "2026-12-16T17:03:16+00:00",
       "slot": true,
       "pr": 187,
       "merging": false
