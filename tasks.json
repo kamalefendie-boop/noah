@@ -689,13 +689,13 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/code-notes.md"
       ],
       "note": "Код слит (PR 192); раздел в world-system.md ждёт #181",
-      "updated": "2026-12-16T17:29:16+00:00",
+      "updated": "2026-12-16T17:52:27+00:00",
       "slot": true,
       "pr": 192
     },
