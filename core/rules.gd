@@ -31,7 +31,7 @@ static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive"]
+		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive", "unrest", "order"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
 		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear", "role"]
@@ -417,6 +417,22 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — нужно «role:роль», «role:роль==кто» или «role:роль!=кто»" % at)
 				return {}
 			return {"k": "role", "role": rid, "op": rc["op"], "value": str(rc["rhs"])}
+		"unrest":
+			# unrest:роль — по роли идёт смута; unrest:any — по какой-нибудь (#126).
+			if arg != "any" and not (ArcData.roles_data().get("roles", {}) as Dictionary).has(arg):
+				errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, arg])
+				return {}
+			return {"k": "unrest", "role": arg}
+		"order":
+			# order:флаг — порядок в лагере от черт главного (roles.json → order.flags; #126).
+			var known_flags: Array = []
+			var od_flags: Dictionary = (ArcData.roles_data().get("order", {}) as Dictionary).get("flags", {})
+			for t: Variant in od_flags:
+				known_flags.append_array(od_flags[t] as Array)
+			if not known_flags.has(arg):
+				errors.append("%s — нет такого флага порядка «%s» (roles.json → order.flags)" % [at, arg])
+				return {}
+			return {"k": "order", "flag": arg}
 		"alive":
 			# alive>=N — сколько людей на месте (опора арки, #126). Пишется «alive>=N».
 			errors.append("%s — пишется «alive>=N» без двоеточия" % at)

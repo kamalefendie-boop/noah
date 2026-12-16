@@ -21,6 +21,8 @@ static func register() -> void:
 	Rules.register_check("seen", _check_seen)
 	Rules.register_check("role", _check_role)
 	Rules.register_check("alive", _check_alive)
+	Rules.register_check("unrest", _check_unrest)
+	Rules.register_check("order", _check_order)
 	Rules.register_effect("role", _do_role)
 	Rules.register_effect("trust", _do_scale)
 	Rules.register_effect("fear", _do_scale)
@@ -62,6 +64,14 @@ static func _check_role(c: Dictionary) -> bool:
 
 static func _check_alive(c: Dictionary) -> bool:
 	return Rules._compare(Roles.alive(), str(c["op"]), c["value"])
+
+
+static func _check_unrest(c: Dictionary) -> bool:
+	return not WorldState.unrest.is_empty() if str(c["role"]) == "any" else Roles.in_unrest(str(c["role"]))
+
+
+static func _check_order(c: Dictionary) -> bool:
+	return Roles.order_flags().has(str(c["flag"]))
 
 
 static func _do_role(e: Dictionary) -> void:

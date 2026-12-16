@@ -122,6 +122,8 @@ var talk: Dictionary = {}
 var reports: Dictionary = {}
 ## Носители ролей, изменённые в этой жизни (#126): роль -> код ("" — пуста).
 var role_holders: Dictionary = {}
+## Смута (#126, шаг 2): роль -> шаг, когда кончится.
+var unrest: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -241,6 +243,8 @@ func snapshot() -> Dictionary:
 		out["reports"] = reports.duplicate()
 	if not role_holders.is_empty():
 		out["role_holders"] = role_holders.duplicate()
+	if not unrest.is_empty():
+		out["unrest"] = unrest.duplicate()
 	return out
 
 
@@ -394,6 +398,10 @@ func restore(s: Dictionary) -> void:
 	var src_roles: Dictionary = s.get("role_holders", {})
 	for r: Variant in src_roles:
 		role_holders[str(r)] = str(src_roles[r])
+	unrest = {}
+	var src_unrest: Dictionary = s.get("unrest", {})
+	for r: Variant in src_unrest:
+		unrest[str(r)] = int(src_unrest[r])
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:
