@@ -595,14 +595,14 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/world_traces.gd",
         "core/meetings.gd"
       ],
       "note": "Шаг 1 слит (PR 161); дальше — с #125 и после #120",
-      "updated": "2026-12-15T23:34:00+00:00",
+      "updated": "2026-12-16T11:19:26+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
