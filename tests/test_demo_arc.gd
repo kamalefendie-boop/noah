@@ -24,7 +24,8 @@ func test_arc_data_has_no_errors() -> void:
 	assert_eq(World.data_errors, [] as Array[String])
 
 
-## Тест 1. Без вмешательства Ноя кризис случается и Ной погибает позже последней точки возврата.
+## Тест 1. Без вмешательства Ноя арка доходит до конца: пассивный Ной погибает (убивает кто-то в мире)
+## позже последней точки возврата. «Кризиса арки» в системах нет (#135).
 func test_passive_run_ends_in_catastrophe() -> void:
 	SnapshotBuilder.begin_passive()
 	var points: Array[Dictionary] = ArcData.return_points()
@@ -34,8 +35,6 @@ func test_passive_run_ends_in_catastrophe() -> void:
 	if Head.deaths.is_empty():
 		return
 	var death: Dictionary = Head.deaths[0]
-	assert_true(ArcData.is_heavy_death(str(death["cause"])), "катастрофа — тяжёлая смерть")
-	assert_eq(int(death["step"]), Timeline.crisis_step, "погибает в кризис")
 	assert_gt(int(death["step"]), last_point, "всё решающее — позже последней точки возврата")
 
 

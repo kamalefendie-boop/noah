@@ -532,6 +532,11 @@ static func outcomes() -> Dictionary:
 
 
 ## Строки эпилога по порядку: [{if, text, outcomes}].
+## Конец арки условием на мир (#135): {if: [условия мира]} или {} — арку кончают только arc_end:.
+static func outcomes_end() -> Dictionary:
+	return _clean("outcomes.json").get("end", {})
+
+
 static func epilogue() -> Array:
 	return _clean("outcomes.json").get("epilogue", [])
 

@@ -34,9 +34,15 @@ func reset(test_gift_path: String) -> void:
 	_heard_loaded = false
 
 
+## Конец арки условием на мир (каркас, раздел 17; #135): outcomes.json → end.if. Пусто — арку кончают
+## только последствия arc_end: в данных.
+var _end_if: Array[Dictionary] = []
+
+
 func load_arc(errors: Array[String]) -> void:
 	catalog = {}
 	worst = ""
+	_end_if = Rules.compile_world_conditions((ArcData.outcomes_end() as Dictionary).get("if", []), "outcomes.json: end", errors)
 	var src: Dictionary = ArcData.outcomes()
 	for id: Variant in src:
 		var o: Dictionary = src[id]
@@ -51,7 +57,9 @@ func load_arc(errors: Array[String]) -> void:
 			else:
 				worst = str(id)
 		catalog[str(id)] = {"title": str(o.get("title", id)), "text": str(o.get("text", "")),
-				"hidden": bool(o.get("hidden", false)), "kind": kind}
+				"hidden": bool(o.get("hidden", false)), "kind": kind,
+				# if — когда арку кончило условие end, исход — первый по порядку, чьи условия мира верны.
+				"if": Rules.compile_world_conditions(o.get("if", []), "outcomes.json: %s, if" % id, errors)}
 	_epilogue = []
 	var i: int = 0
 	for e: Variant in ArcData.epilogue():
@@ -76,6 +84,18 @@ func load_arc(errors: Array[String]) -> void:
 
 func title(id: String) -> String:
 	return str((catalog.get(id, {}) as Dictionary).get("title", id))
+
+
+## Условие конца арки выполнено (#135): исход по миру — первый по порядку в outcomes.json, чьи условия
+## if верны (без if — подходит всегда); ни один не подошёл — худший. "" — конца нет. Систему не
+## интересует, что в мире случилось: она знает только «условие конца выполнено».
+func end_reached() -> String:
+	if _end_if.is_empty() or WorldState.arc_outcome != "" or not Rules.check(_end_if):
+		return ""
+	for id: Variant in catalog:
+		if Rules.check((catalog[id] as Dictionary)["if"]):
+			return str(id)
+	return worst_outcome()
 
 
 ## Исход второго предела: помеченный worst. Пока в данных арки он не помечен — отступление,

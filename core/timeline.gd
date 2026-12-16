@@ -19,12 +19,12 @@ var line_text: Dictionary = {}
 var by_step: Dictionary = {}
 ## Реактивные события (when), по коду.
 var reactive: Array[String] = []
-## Шаг кризиса арки (событие с crisis: true и временем) или -1. Нужен тесту 19 (сон перед кризисом).
-var crisis_step: int = -1
 var _depth: int = 0
 
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
+## crisis — устаревшая пометка: «кризиса арки» в системах нет (каркас, раздел 17; #135), конец арки —
+## условием на мир (outcomes.json → end); поле принимается и ничего не делает до перевода серой арки (#129).
 ## rescue — устаревшая пометка: спасение теперь по миру (Rescues, #141); поле принимается и ничего не
 ## делает, пока данные серой арки не переведены на каркас (#129).
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
@@ -36,7 +36,6 @@ func load_arc(errors: Array[String]) -> void:
 	line_text = {}
 	by_step = {}
 	reactive = []
-	crisis_step = -1
 	for raw: Variant in ArcData.events():
 		if not raw is Dictionary:
 			errors.append("events.json: событие должно быть объектом")
@@ -133,13 +132,6 @@ func load_arc(errors: Array[String]) -> void:
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
 		}
-		if bool(e.get("crisis", false)):
-			if at < 0:
-				errors.append("%s — у кризиса должно быть время (at)" % where)
-			elif crisis_step >= 0:
-				errors.append("%s — кризис в арке один" % where)
-			else:
-				crisis_step = at
 		if at >= 0:
 			if not by_step.has(at):
 				by_step[at] = []
