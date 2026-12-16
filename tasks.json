@@ -72,7 +72,19 @@
       "issue": 107,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/grey/combats/prologue_edge.json",
+        "data/grey/paths",
+        "data/grey/snapshots",
+        "data/grey/prologue.json",
+        "tests/test_grey_prologue.gd",
+        "tests/test_prologue_fight.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T23:12:43+00:00"
     },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
