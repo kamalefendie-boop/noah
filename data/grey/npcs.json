@@ -18,6 +18,7 @@
 		"on_catch": [],
 		"fighter": true,
 		"armor": "plate",
+		"stamina": "tough",
 		"power": 3,
 		"fear": "strong",
 		"catch_zones": [
@@ -109,6 +110,7 @@
 		],
 		"fighter": true,
 		"armor": "light",
+		"stamina": "tough",
 		"power": 2,
 		"toward_noah": [
 			{
@@ -230,6 +232,7 @@
 		],
 		"fighter": true,
 		"armor": "none",
+		"stamina": "weak",
 		"power": 1,
 		"traits": [
 			"meat_shield"

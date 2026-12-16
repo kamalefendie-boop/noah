@@ -60,7 +60,8 @@
 			"power": 1,
 			"traits": [],
 			"style": "skirmisher",
-			"poison_hours": 4
+			"poison_hours": 4,
+			"stamina": "weak"
 		}
 	],
 	"on_win": [

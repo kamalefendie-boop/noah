@@ -25,7 +25,29 @@ func _last_point_step() -> int:
 
 
 func _event_step(e: Dictionary) -> int:
-	return Clock.try_parse_time(str(e["at"])) if e.has("at") else -1
+	if e.has("at"):
+		return Clock.try_parse_time(str(e["at"]))
+	# Угроза по состоянию мира (каркас 14.12, раздел 2): появляется не раньше, чем событие
+	# по часам поставит флаг из её условий.
+	var at: int = -1
+	for c: Variant in e.get("when", []):
+		var cond: String = str(c)
+		if cond.begins_with("flag:"):
+			at = maxi(at, _flag_set_step(cond.trim_prefix("flag:")))
+	return at
+
+
+## Самый ранний шаг, когда событие по часам ставит флаг; -1 — ставится не по часам.
+func _flag_set_step(flag: String) -> int:
+	var best: int = -1
+	for e: Variant in ArcData.events():
+		var ed: Dictionary = e
+		if not ed.has("at") or not _effects(ed).has("set:" + flag):
+			continue
+		var at: int = Clock.try_parse_time(str(ed["at"]))
+		if best < 0 or at < best:
+			best = at
+	return best
 
 
 ## Все строки последствий события (then, else, ветки else_if) одним списком.
@@ -62,7 +84,7 @@ func _late_deaths_with_cards(last: int) -> Array[String]:
 		var at: int = _event_step(ed)
 		for x: String in _effects(ed):
 			if x.begins_with("die:"):
-				var cause: String = x.trim_prefix("die:")
+				var cause: String = x.trim_prefix("die:").split(",")[0]  # третьим полем — исполнитель (#116)
 				if at >= last:
 					late[cause] = true
 				else:
