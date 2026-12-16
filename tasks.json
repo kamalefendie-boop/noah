@@ -627,7 +627,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/relations.gd",
@@ -650,7 +650,7 @@
         "docs/plan.md"
       ],
       "note": "Шаг 1 слит (PR 164), дальше шаги 2–3",
-      "updated": "2026-12-16T10:16:41+00:00",
+      "updated": "2026-12-16T10:16:43+00:00",
       "slot": true,
       "pr": 164,
       "merging": false
