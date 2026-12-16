@@ -99,5 +99,5 @@
 | [NO-188](https://github.com/kamalefendie-boop/noah/issues/188) | Аудит, бой: В11 (из #113) | Готово | — | [PR #189](https://github.com/kamalefendie-boop/noah/pull/189) · PR 189 слит, GUT 1083/1083, снимки и пути без изменений, CI зелёный |
 | [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | На ревью | agent-b35492f5faa93813 | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 открыт по поручению автора; перебазировать на свежий main, GUT и CI, слить · data/grey, tests/test_grey_roles.gd, tests/test_grey_roles.gd.uid, tests/test_grey_ravine.gd, tests/test_grey_ravine.gd.uid |
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
-| [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Свободно | — |  |
+| [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | В работе | agent-94490bd96fd0673a | .github/agent_queue.py, .github/test_agent_queue.py, agent_workflow.md, agents.md, claude.md |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | Свободно | — |  |
