@@ -137,7 +137,7 @@
       "issue": 198,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/arc_data.gd",
@@ -204,11 +204,12 @@
         "tests/test_thoughts.gd",
         "tests/test_wayfinding.gd"
       ],
-      "note": "Автор 17.12 01:45: чат-владелец не найден, задачу передал agent-733f1fce8ed5b04f. Часть 1 (PR 202) слита.",
-      "updated": "2026-12-16T23:54:37+00:00",
+      "note": "f5dc46e, GUT 1107/1109, снимки и пути те же; ждёт CI",
+      "updated": "2026-12-16T23:54:52+00:00",
       "merging": false,
       "merged": true,
-      "slot": true
+      "slot": true,
+      "pr": 214
     },
     "NO-208": {
       "title": "Пол мира первой арки — земля, тропы, берег и вода",
