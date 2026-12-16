@@ -530,16 +530,15 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/paths.gd"
       ],
-      "note": "PR 187 слит (e9dea12)",
-      "updated": "2026-12-16T18:24:27+00:00",
-      "slot": true,
-      "pr": 187,
-      "merging": true
+      "note": "В6, В8 слиты (PR 187)",
+      "updated": "2026-12-16T18:24:29+00:00",
+      "merging": false,
+      "merged": true
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",

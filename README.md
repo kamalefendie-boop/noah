@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-082, NO-113, NO-181, NO-193 · Слияние и проверка main — NO-113
+Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-082, NO-181, NO-193 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -64,7 +64,7 @@
 | [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | По согласованию | — |  |
 | [NO-111](https://github.com/kamalefendie-boop/noah/issues/111) | Бой: очередь хода после загрузки (аудит К1) | Готово | — | [PR #142](https://github.com/kamalefendie-boop/noah/pull/142) · PR 142 слит, CI зелёный |
 | [NO-112](https://github.com/kamalefendie-boop/noah/issues/112) | Повтор пути расходится (аудит В1, В2) | Готово | — | [PR #115](https://github.com/kamalefendie-boop/noah/pull/115) · PR #115 слит в 4041c18. Полный GUT 912/912, запуск, снимки и пути на main прошли. Issue закрыта. |
-| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | На ревью | agent-94490bd96fd0673a | [PR #187](https://github.com/kamalefendie-boop/noah/pull/187) · PR 187 слит (e9dea12) · core/paths.gd |
+| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | В работе | agent-94490bd96fd0673a | В6, В8 слиты (PR 187) · core/paths.gd |
 | [NO-116](https://github.com/kamalefendie-boop/noah/issues/116) | Петля: причина смерти = способ + исполнитель | Готово | — | [PR #145](https://github.com/kamalefendie-boop/noah/pull/145) · PR 145 слит, CI зелёный |
 | [NO-117](https://github.com/kamalefendie-boop/noah/issues/117) | Петля: возврат в снимок этой жизни, предпоследнее пробуждение | Готово | — | [PR #146](https://github.com/kamalefendie-boop/noah/pull/146) · PR 146 слит, CI зелёный; main впереди только на документ аудита |
 | [NO-118](https://github.com/kamalefendie-boop/noah/issues/118) | Петля: срыв — предохранитель с выбором глубины | Готово | — | [PR #155](https://github.com/kamalefendie-boop/noah/pull/155) · PR 155 слит: gut-1, gut-2, project зелёные; сводная job не стартовала — лимит Actions |
