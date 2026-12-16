@@ -276,18 +276,18 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 	add_child_autofree(hud)
 	var commands: Array[String] = []
 	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
-	hud._mg_target = "test_target"
-	hud._show_band(0.2)
-	hud._mg_opened_ms -= 700
-	hud._mg_t = PI * 1.5 / hud._mg_speed
+	hud.minigame.target = "test_target"
+	hud.minigame.show_band(0.2)
+	hud.minigame.opened_ms -= 700
+	hud.minigame.t = PI * 1.5 / hud.minigame.speed
 	hud.stop_minigame()
-	hud._mg_grab = true
-	hud._show_band(0.35)
-	hud._mg_t = PI * 0.5 / hud._mg_speed
+	hud.minigame.grab = true
+	hud.minigame.show_band(0.35)
+	hud.minigame.t = PI * 0.5 / hud.minigame.speed
 	hud.stop_minigame()
 	Head.skills["herbs_wounds"] = 2
 	hud.press_button_id("spike_drink_sleep@yon")
-	hud._mg_t = Hud.POUR_SPAN * 0.3 / hud._mg_speed
+	hud.minigame.t = MinigameBand.POUR_SPAN * 0.3 / hud.minigame.speed
 	hud.stop_minigame()
 	assert_eq(commands, ["cthrow:test_target,body,hit", "cgrab:center", "action:spike_drink_sleep@yon#30"])
 	var games: Array[Dictionary] = _events("minigame")

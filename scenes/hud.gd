@@ -43,11 +43,7 @@ var _current_lines: Array[Dictionary] = []
 var _dialogue_font: SystemFont
 var combat_bar: Label
 var turn_strip: CombatHud.TurnStrip
-var minigame: PanelContainer
-var minigame_bar: ColorRect
-var minigame_zone: ColorRect
-var minigame_precise: ColorRect
-var minigame_marker: ColorRect
+var minigame: MinigameBand
 var skill_panel: PanelContainer
 ## Срыв (#118): выбор глубины и кнопка добровольного срыва сразу после возврата.
 var breakdown_panel: PanelContainer
@@ -82,8 +78,6 @@ var person_menu: bool = false
 var _buttons: Array[Dictionary] = []
 var _focus_button: String = ""
 var _focus_target: String = ""
-## Мини-игра: цель, часть тела, ширина зоны, положение бегунка.
-var _mg_target: String = ""
 ## Идёт показ хода остальных (камера и ввод ждут).
 var playing: bool = false:
 	set(value):
@@ -91,14 +85,6 @@ var playing: bool = false:
 			playing = value
 			if is_node_ready():
 				_refresh_combat()
-## Мини-игра идёт за хватку (щит из мяса), а не за бросок.
-var _mg_grab: bool = false
-## Полоса дозы (концепт, «Навыки» → «Доза»): какое действие сыплют; пусто — полоса броска/хватки.
-var _mg_pour: String = ""
-## Сколько секунд идёт стрелка дозы от нуля до конца при обычной скорости (Settings.needle_speed).
-const POUR_SPAN: float = 12.0
-var minigame_label: Label
-var minigame_lethal: ColorRect
 ## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
 var throw_item: String = "knife"
 ## Переключатель «точный бросок» (ревью избыточности B9): объявляется до броска, после броска
@@ -107,18 +93,6 @@ var precise: bool = false
 var _precise_btn: Button
 ## «Пригвоздить» (ПКМ) в интерфейсе демо скрыт (B9); код боя не тронут.
 const PIN_IN_DEMO: bool = false
-var _mg_part: String = "body"
-var _mg_zone: float = 0.0
-var _mg_t: float = 0.0
-## Замах перед стрелкой (U16): стрелка стоит у края столько секунд; нажатие в замахе не считается.
-const WINDUP_THROW: float = 0.35
-const WINDUP_GRAB: float = 0.5
-## Сколько промахов броска подряд — и предложить «медленную стрелку» (U16; раз за запуск игры).
-const MISSES_FOR_SLOW_HINT: int = 3
-var _throw_misses: int = 0
-var _slow_hint_given: bool = false
-var _mg_speed: float = 4.0
-var _mg_opened_ms: int = 0
 ## Показ срыва: [{text}], текущий номер, время.
 var _moments: Array = []
 var _moment_i: int = -1
@@ -256,32 +230,10 @@ func _ready() -> void:
 	_build_dialogue()
 	_build_arc_end()
 
-	minigame = _panel(Vector2(0.3, 0.42), Vector2(0.7, 0.56))
-	var mv: VBoxContainer = VBoxContainer.new()
-	minigame.add_child(mv)
-	var ml: Label = _label(15)
-	ml.text = "Бросок: останови бегунок в светлой зоне (пробел или клик). Центр — точный бросок."
-	ml.autowrap_mode = TextServer.AUTOWRAP_WORD
-	mv.add_child(ml)
-	minigame_label = ml
-	minigame_bar = ColorRect.new()
-	minigame_bar.color = Color(0.15, 0.15, 0.17)
-	minigame_bar.custom_minimum_size = Vector2(0, 26)
-	mv.add_child(minigame_bar)
-	minigame_zone = ColorRect.new()
-	minigame_zone.color = Color(0.6, 0.6, 0.55)
-	minigame_bar.add_child(minigame_zone)
-	minigame_precise = ColorRect.new()
-	minigame_precise.color = Color(0.95, 0.9, 0.6)
-	minigame_bar.add_child(minigame_precise)
-	minigame_lethal = ColorRect.new()
-	minigame_lethal.color = Color(0.55, 0.1, 0.1)
-	minigame_lethal.visible = false
-	minigame_bar.add_child(minigame_lethal)
-	minigame_marker = ColorRect.new()
-	minigame_marker.color = Color(1, 0.3, 0.25)
-	minigame_bar.add_child(minigame_marker)
-	minigame.visible = false
+	minigame = MinigameBand.new()  # бросок, хватка и доза — отдельный узел (#198)
+	minigame.command.connect(func(cmd: String) -> void: command.emit(cmd))
+	minigame.notice.connect(func(text: String) -> void: notice.emit(text))
+	add_child(minigame)
 
 	_skill_shade = ColorRect.new()
 	_skill_shade.color = Color(0.04, 0.035, 0.03, 0.78)
@@ -662,48 +614,9 @@ func press_button_id(id: String) -> void:
 		command.emit(id)
 		return
 	if not id.begins_with("talk:") and Actions.dose_of(id) != "":
-		_start_pour(id)
+		minigame.start_pour(id)
 		return
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
-
-
-## Доза: Ной сыплет, стрелка идёт от нуля, игрок останавливает (пробел или клик). Деления —
-## только с «Травами и ранами» 2 и когда сыплют одному человеку (Actions.dose_marks):
-## в самый раз — светлое, много — жёлтое, слишком много — тёмно-красное. Дошла до конца — высыпал всё.
-func _start_pour(id: String) -> void:
-	_mg_grab = false
-	_mg_pour = id
-	_mg_t = 0.0
-	_mg_speed = Settings.needle_speed() * Development.pour_speed_factor()  # «Кухня»: за ступень медленнее
-	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
-	_mg_opened_ms = Time.get_ticks_msec()
-	minigame.visible = true
-	var marks: Array = Actions.dose_marks(id)
-	_mg_zone = 0.0
-	minigame_label.text = "Сыплешь: останови, когда хватит (пробел или клик)." if not marks.is_empty() \
-			else "Сыплешь… сколько — не знаешь. Останови, когда решишь (пробел или клик)."
-	var w: float = 400.0
-	minigame_bar.custom_minimum_size = Vector2(w, 26)
-	minigame_zone.visible = not marks.is_empty()
-	minigame_precise.visible = not marks.is_empty()
-	minigame_lethal.visible = not marks.is_empty()
-	if not marks.is_empty():
-		var r: float = float(marks[0]) / 100.0
-		var h: float = float(marks[1]) / 100.0
-		var l: float = float(marks[2]) / 100.0
-		_mg_zone = h - r
-		minigame_zone.position = Vector2(w * r, 0)
-		minigame_zone.size = Vector2(w * (h - r), 26)
-		minigame_precise.position = Vector2(w * h, 0)
-		minigame_precise.size = Vector2(w * (l - h), 26)
-		minigame_lethal.position = Vector2(w * l, 0)
-		minigame_lethal.size = Vector2(w * (1.0 - l), 26)
-	minigame_marker.size = Vector2(4, 26)
-	minigame_marker.position = Vector2(-2, 0)
-
-
-func _pour_pos() -> float:
-	return clampf(_mg_t * _mg_speed / POUR_SPAN, 0.0, 1.0)
 
 
 func _refresh_inventory() -> void:
@@ -1148,11 +1061,11 @@ func throw_at(uid: String, part: String) -> void:
 	if zone < 0.0 or Combat.sure_hit():
 		command.emit("cthrow:%s,%s,auto" % [uid, part])
 		return
-	_mg_grab = false
-	_mg_target = uid
-	_mg_part = part
+	minigame.grab = false
+	minigame.target = uid
+	minigame.part = part
 	LoopManager.open_strip("cthrow:%s,%s,miss" % [uid, part])
-	_show_band(zone)
+	minigame.show_band(zone)
 
 
 ## Переключить точный бросок (клавиша Settings.precise_key).
@@ -1175,83 +1088,18 @@ func next_throwable() -> void:
 func _maybe_grab_band() -> void:
 	# В повторе ответ на хватку уже записан (cgrab) — полосу не показывать, время не останавливать.
 	if Combat.is_grab() and not minigame.visible and not playing and not Replay.active:
-		_mg_grab = true
+		minigame.grab = true
 		LoopManager.open_strip("cgrab:miss")
-		_show_band(Combat.grab_zone())
-
-
-## Стрелка ходит ровно: стресс только сужает полосу (это видно до броска), дрожь — только в
-## анимации. Скорость — Settings.needle_speed() («медленная стрелка», F8), берётся на весь бросок.
-func _show_band(zone: float) -> void:
-	_mg_zone = zone
-	_mg_pour = ""
-	_mg_t = -(WINDUP_GRAB if _mg_grab else WINDUP_THROW)
-	_mg_speed = Settings.needle_speed()
-	_mg_opened_ms = Time.get_ticks_msec()
-	minigame.visible = true
-	minigame_label.text = "Хватка: останови бегунок в центре (пробел или клик)." if _mg_grab \
-			else "Бросок: останови бегунок в светлой зоне (пробел или клик)."
-	minigame_zone.visible = true
-	minigame_lethal.visible = false
-	var w: float = 400.0
-	minigame_bar.custom_minimum_size = Vector2(w, 26)
-	minigame_zone.position = Vector2(w * (0.5 - zone / 2.0), 0)
-	minigame_zone.size = Vector2(w * zone, 26)
-	# Центр полосы нужен только хватке; точный бросок объявляется до броска.
-	var pw: float = zone * Combat.GRAB_CENTER_SHARE
-	minigame_precise.visible = _mg_grab
-	minigame_precise.position = Vector2(w * (0.5 - pw / 2.0), 0)
-	minigame_precise.size = Vector2(w * pw, 26)
-	minigame_marker.size = Vector2(4, 26)
+		minigame.show_band(Combat.grab_zone())
 
 
 func stop_minigame() -> void:
-	if not minigame.visible or (_mg_pour == "" and _mg_t < 0.0):
-		return  # в замахе нажатие не считается
-	var elapsed_ms: int = Time.get_ticks_msec() - _mg_opened_ms
-	minigame.visible = false
-	LoopManager.close_strip()
-	if _mg_pour != "":
-		var dose: int = roundi(_pour_pos() * 100.0)
-		SessionLog.minigame("dose", _mg_zone, dose, 1, elapsed_ms)
-		command.emit("action:%s%s%d" % [_mg_pour, Actions.DOSE_SEP, dose])
-		_mg_pour = ""
-		return
-	var phase: float = _mg_t * _mg_speed
-	var pass_number: int = floori(phase / PI) + 1
-	var pos: float = 0.5 - 0.5 * cos(phase)
-	var off: float = absf(pos - 0.5)
-	if _mg_grab:
-		var grab: String = "miss"
-		if off <= _mg_zone * Combat.GRAB_CENTER_SHARE / 2.0:
-			grab = "center"
-		elif off <= _mg_zone / 2.0:
-			grab = "band"
-		SessionLog.minigame("grab", _mg_zone, grab, pass_number, elapsed_ms)
-		command.emit("cgrab:" + grab)
-		return
-	# Промах по таймингу — обычный результат, как без мини-игры.
-	var result: String = "hit" if _mg_zone > 0.0 and off <= _mg_zone / 2.0 else "miss"
-	_throw_misses = _throw_misses + 1 if result == "miss" else 0
-	if _throw_misses >= MISSES_FOR_SLOW_HINT and not Settings.slow_needle and not _slow_hint_given:
-		_slow_hint_given = true
-		notice.emit("Не успеваешь за стрелкой? F8 — медленная стрелка (есть и в паузе)")
-	SessionLog.minigame("throw", _mg_zone, result, pass_number, elapsed_ms)
-	command.emit("cthrow:%s,%s,%s" % [_mg_target, _mg_part, result])
+	minigame.stop()
 
 
 func _process(delta: float) -> void:
 	_update_hold(Time.get_ticks_msec())
-	if minigame.visible:
-		_mg_t += delta
-		var w: float = minigame_bar.size.x
-		if _mg_pour != "":
-			minigame_marker.position = Vector2(_pour_pos() * w - 2.0, 0)
-			if _pour_pos() >= 1.0:
-				stop_minigame()  # высыпал всё
-		else:
-			# Стрелка стартует с края шкалы, а не из центра зоны (ревью Fable 11.12, П5).
-			minigame_marker.position = Vector2((0.5 - 0.5 * cos(maxf(_mg_t, 0.0) * _mg_speed)) * w - 2.0, 0)
+	minigame.tick(delta)
 	if _moment_i >= 0:
 		_moment_left -= delta
 		if _moment_left <= 0.0:
