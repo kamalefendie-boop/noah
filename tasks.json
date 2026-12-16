@@ -684,7 +684,7 @@
       "issue": 129,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "data/grey",
@@ -693,9 +693,10 @@
         "tests/test_grey_karkas.gd.uid",
         "tests/test_second_half.gd"
       ],
-      "note": "",
-      "updated": "2026-12-16T12:38:15+00:00",
-      "slot": true
+      "note": "e813b6c, GUT 1013/1013, пути 23/23; дальше пролог отдельным PR",
+      "updated": "2026-12-16T12:38:36+00:00",
+      "slot": true,
+      "pr": 171
     },
     "NO-130": {
       "title": "Проверка: где системы смотрят на сюжет (Fable)",
