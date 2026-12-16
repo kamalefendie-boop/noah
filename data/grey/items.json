@@ -143,6 +143,10 @@
 		"watch_jug": {
 			"name": "кувшин для дозора",
 			"slot": "hands"
+		},
+		"flask": {
+			"name": "фляга дозорного",
+			"slot": "pocket"
 		}
 	}
 }

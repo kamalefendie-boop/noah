@@ -88,6 +88,20 @@
 					"noise": 4
 				}
 			]
+		},
+		{
+			"id": "pro_cup",
+			"label": "кружка лекарки",
+			"cell": [
+				17,
+				27
+			],
+			"states": [
+				"empty",
+				"shown",
+				"ready"
+			],
+			"state": "empty"
 		}
 	]
 }

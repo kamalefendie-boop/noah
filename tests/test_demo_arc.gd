@@ -55,7 +55,13 @@ func test_canonical_snapshots_are_up_to_date() -> void:
 		assert_eq(str(built[id]["fingerprint"]), str(stored.get("fingerprint", "")), "%s устарел — %s" % [id, REBUILD])
 
 
+## С прологом новая игра начинается раньше первой точки: обучение ведёт к ней (test_grey_prologue);
+## без пролога старт и есть первая точка возврата.
 func test_new_game_starts_at_the_first_point() -> void:
+	if Prologue.enabled:
+		var first: int = int(ArcData.return_points()[0]["step"])
+		assert_lt(SnapshotBuilder.start_snapshot()["step"], first, "пролог — до первой точки возврата")
+		return
 	WorldState.restore(SnapshotBuilder.start_snapshot())
 	for f: String in Knowledge.passive_facts_until(WorldState.step):
 		WorldState.learned.append(f)

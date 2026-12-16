@@ -8,6 +8,25 @@
 	},
 	"errands": [
 		{
+			"id": "pro_kitchen",
+			"kind": "kitchen",
+			"from": "d1 08:30",
+			"to": "d1 10:00",
+			"giver": "yon",
+			"text": "Помочь на кухне",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 10,
+			"on_done": [
+				"event:breakfast_portion"
+			],
+			"on_abandon": []
+		},
+		{
 			"id": "water_d1",
 			"kind": "water",
 			"from": "d2 07:00",
