@@ -89,7 +89,7 @@ func test_meeting_the_dead_is_head_only_and_once_per_life() -> void:
 	Meetings.after_step()
 	assert_signal_emit_count(Head, "noah_thought", 1, "раз за жизнь")
 	assert_signal_emitted_with_parameters(Head, "noah_thought",
-			["event", ArcData.npc_name("yon") + "… живой. Я же видел, как…"])
+			["met_dead", ArcData.npc_name("yon") + "… живой. Я же видел, как…"])
 	assert_eq(WorldState.fingerprint(), fp, "встреча — показ, мир не меняется")
 	Head.life += 1
 	Meetings.after_step()

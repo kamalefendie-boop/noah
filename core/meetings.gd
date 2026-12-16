@@ -1,7 +1,8 @@
 class_name Meetings
 extends RefCounted
 ## Встреча с погибшим (Отклик, особая реакция met_dead; #123): Ной видит живым того, чью смерть
-## или тело он видел в прошлой жизни (Head.deaths_seen). Это показ, не мир: строка — мыслью Ноя,
+## или тело он видел в прошлой жизни (Head.deaths_seen). Это показ, не мир: строка — мыслью Ноя
+## своего вида met_dead (группа «память»: свой цвет, портрет вздрагивает),
 ## мир от неё не зависит и ничего не пишет. Раз на человека за жизнь; после загрузки может
 ## повториться один раз (память показа не сохраняется).
 
@@ -33,4 +34,4 @@ static func after_step() -> void:
 		_shown[who] = true
 		var text: String = Responses.met_dead_text(who)
 		if text != "":
-			Head.noah_thought.emit("event", text)
+			Head.noah_thought.emit("met_dead", text)

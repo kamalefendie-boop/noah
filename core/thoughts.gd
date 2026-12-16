@@ -16,6 +16,9 @@ static var _how: Dictionary = {}
 static var _duration: Dictionary = {}
 static var _body: Dictionary = {}
 static var _collapse_wake: String = ""
+static var _style: Dictionary = {}
+## Цвет строки мысли, если у группы нет своего (style).
+const DEFAULT_COLOR: Color = Color(0.92, 0.84, 0.66)
 static var _queue: Array[Dictionary] = []
 static var _seq: int = 0
 static var _left: float = 0.0
@@ -44,12 +47,19 @@ static func _ensure_loaded() -> void:
 	_duration = d.get("duration", {})
 	_body = d.get("body", {})
 	_collapse_wake = str(d.get("collapse_wake", ""))
+	_style = d.get("style", {})
 
 
 ## Ошибки таблицы: группа вида не из order, нет мысли для границы места или обрыва слежки.
 static func check_data() -> Array[String]:
 	_ensure_loaded()
 	var errors: Array[String] = []
+	for group: Variant in _style:
+		var st: Variant = _style[group]
+		var color: Variant = (st as Dictionary).get("color", [1, 1, 1]) if st is Dictionary else null
+		if not _order.has(str(group)) or not color is Array or (color as Array).size() != 3 \
+				or not (st as Dictionary).get("flinch", false) is bool:
+			errors.append("thoughts.json: style «%s» — группа из order, color из трёх чисел, flinch логическое" % group)
 	if float(_duration.get("per_char", 0)) <= 0 or float(_duration.get("min", 0)) <= 0 \
 			or float(_duration.get("max", 0)) < float(_duration.get("min", 0)):
 		errors.append("thoughts.json: неверное время показа мысли")
@@ -104,6 +114,23 @@ static func follow_lost_text(why: String, who_name: String) -> String:
 
 
 ## Важность вида: меньше — важнее. Неизвестный вид — ошибка и самая низкая важность.
+## Цвет строки мысли этого вида (style группы; нет — общий).
+static func color_of(kind: String) -> Color:
+	_ensure_loaded()
+	var st: Variant = _style.get(str(_kinds.get(kind, "")), {})
+	var c: Variant = (st as Dictionary).get("color", []) if st is Dictionary else []
+	if c is Array and (c as Array).size() == 3:
+		return Color(float(c[0]), float(c[1]), float(c[2]))
+	return DEFAULT_COLOR
+
+
+## Вздрагивает ли портрет Ноя, когда мысль этого вида встаёт на экран.
+static func flinches(kind: String) -> bool:
+	_ensure_loaded()
+	var st: Variant = _style.get(str(_kinds.get(kind, "")), {})
+	return st is Dictionary and bool((st as Dictionary).get("flinch", false))
+
+
 static func rank_of(kind: String) -> int:
 	_ensure_loaded()
 	if not _kinds.has(kind):
