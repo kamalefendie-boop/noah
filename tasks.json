@@ -910,7 +910,7 @@
       "issue": 188,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -937,9 +937,10 @@
         "tests/test_noah_guard.gd",
         "tests/test_stealth.gd"
       ],
-      "note": "",
-      "updated": "2026-12-16T17:09:52+00:00",
-      "slot": true
+      "note": "2b7acb9e на e9dea12, ждёт GUT и CI",
+      "updated": "2026-12-16T17:09:56+00:00",
+      "slot": true,
+      "pr": 189
     }
   }
 }
