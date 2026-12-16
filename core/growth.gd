@@ -7,7 +7,7 @@ extends RefCounted
 static var skills: Dictionary = {}
 static var stages: Array = []
 static var limit: int = 30
-## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
+## Сколько стресса снимает облегчение по видам (stress.json → relief; StateSchema.RELIEF_KINDS).
 static var relief: Dictionary = {}
 ## Последняя ступень навыка (Development.MAX_RANK).
 const MAX_RANK: int = 3
@@ -89,7 +89,8 @@ static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 ## Для эпилога: relief:closeness,revenge — «грелся у людей — и зарезал».
 static func relief_index(kind: String) -> int:
 	var prefix: String = {"important_fact": "fact:", "rescue": "rescue:", "closeness": "closeness:",
-			"spite": "spite:", "revenge": "revenge", "overcome": "overcome:"}.get(kind, "")
+			"spite": "spite:", "revenge": "revenge", "overcome": "overcome:",
+			"deceit": "deceit:", "fear": "fear:", "safety": "safety:"}.get(kind, "")
 	for i: int in range(Head.relieved.size()):
 		if prefix != "" and Head.relieved[i].begins_with(prefix):
 			return i

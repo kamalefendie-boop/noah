@@ -393,12 +393,16 @@ func _take(chosen: Dictionary) -> void:
 	said.emit(str(WorldState.dialogue["id"]), str(chosen["id"]))
 	Rules.apply(chosen["do"])
 	var d: Dictionary = WorldState.dialogue
+	if str(chosen.get("type", "")) == "lie":
+		Growth.relieve("deceit:" + str(dialogues[d["id"]]["who"]), "deceit")  # ложь-рычаг сошла с рук (#120)
 	if str(chosen.get("type", "")) == "fear":
 		# Страх: колдовство заметнее; сильный злится и идёт в свой узел.
 		WorldState.set_counter("witchcraft", WorldState.counter("witchcraft") + 1)
 		var who: String = str(dialogues[d["id"]]["who"])
 		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
 			WorldState.set_npc_state(who, "mood", "angry")
+		else:
+			Growth.relieve("fear:" + who, "fear")  # страх сработал — опора злодея (#120), раз за арку с каждым
 	if bool(chosen.get("cruel", false)):
 		_cruel(str(dialogues[d["id"]]["who"]), str(chosen["id"]))
 	if next == "end" or not is_open():
@@ -477,6 +481,7 @@ func _answer_how(oid: String, who: String) -> void:
 		_close()
 		return
 	WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
+	Growth.relieve("deceit:" + who, "deceit")  # ложь сошла с рук — опора трикстера (#120)
 	d["node"] = d["back"]
 	_take(original)
 

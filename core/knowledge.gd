@@ -153,9 +153,7 @@ func _to_head(id: String) -> void:
 		Head.facts_at_life_start += 1
 	else:
 		Head.facts.append(id)
-	Head.dirty = true
-	if ArcData.fact_important(id):
-		Growth.relieve("fact:" + id, "important_fact")
+	Head.dirty = true  # облегчения за важный факт больше нет (каркас, раздел 9; #120)
 	update_leads()
 	fact_learned.emit(id)
 	_deduce()

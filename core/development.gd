@@ -28,7 +28,7 @@ var after_breakdown: int = 20
 var corrupt_from: String = ""
 ## Сколько шагов мира Ной стоит застывший после возврата (stress.json → death.frozen_minutes).
 var frozen_steps: int = 0
-## Сколько стресса снимает продвижение (stress.json → relief): important_fact, rescue.
+## Сколько стресса снимает облегчение по видам (stress.json → relief; StateSchema.RELIEF_KINDS).
 var relief: Dictionary:
 	get:
 		return Growth.relief

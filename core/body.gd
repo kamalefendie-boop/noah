@@ -86,6 +86,11 @@ static func wake(reason: String = "command") -> void:
 	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
 	if WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps():
 		note_wake()
+		# Безопасность — опора одиночки (#120): проспал до конца в укрытии (zones.json → hideout),
+		# и его никто не нашёл. Раз за арку на укрытие.
+		var hideout: String = Perception.zone_flag(WorldState.noah_cell(), "hideout")
+		if hideout != "" and (reason == "rested" or reason == "command"):
+			Growth.relieve("safety:" + hideout, "safety")
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step

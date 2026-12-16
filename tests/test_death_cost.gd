@@ -33,19 +33,10 @@ func test_death_cost_table() -> void:
 	assert_eq(_state(), [0, 9], "повтор с новым: +1")
 
 
-func test_important_fact_relieves_once_per_arc() -> void:
-	assert_true(ArcData.fact_important("dogs_bark_at_night"), "заглушка: важный факт")
-	var r: int = int(ArcData.stress_data()["relief"]["important_fact"])
+func test_important_fact_no_longer_relieves() -> void:
 	Head.stress = 8
 	Knowledge.learn("dogs_bark_at_night")
-	assert_eq(Head.stress, 8 - r)
-	assert_true(Head.relieved.has("fact:dogs_bark_at_night"))
-	Knowledge.learn("horst_temper")
-	assert_eq(Head.stress, 8 - r, "обычный факт стресс не снимает")
-	# Второй раз за арку — нет: даже если факт каким-то путём узнан снова.
-	Head.facts.erase("dogs_bark_at_night")
-	Knowledge.learn("dogs_bark_at_night")
-	assert_eq(Head.stress, 8 - r)
+	assert_eq(Head.stress, 8, "облегчения за важный факт больше нет (#120)")
 
 
 func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
@@ -62,8 +53,8 @@ func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
 
 func test_relief_marks_survive_save() -> void:
 	Head.stress = 3
-	Knowledge.learn("dogs_bark_at_night")
+	Growth.relieve("deceit:yon", "deceit")
 	LoopManager.save()
 	Head.reset()
 	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
-	assert_eq(Head.relieved, ["fact:dogs_bark_at_night"] as Array[String])
+	assert_eq(Head.relieved, ["deceit:yon"] as Array[String])
