@@ -256,5 +256,6 @@ static func cards() -> Array[Dictionary]:
 					break
 		out.append({"subject": subject, "portrait": first, "facets": facets,
 				"attitude": "" if nameless else Relations.words(subject),
-				"name": str((ArcData.nameless()[subject] as Dictionary).get("label", subject)) if nameless else ArcData.npc_name(subject)})
+				"name": str(Head.nicknames.get(subject, (ArcData.nameless()[subject] as Dictionary).get("label", subject))) \
+						if nameless else ArcData.npc_name(subject)})
 	return out

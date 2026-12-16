@@ -218,3 +218,141 @@ static func words(who: String) -> String:
 		if text != "":
 			out.append(text)
 	return " ".join(out)
+
+
+
+# --- Влияние (#125, шаг 3) ---------------------------------------------------
+
+static func influence() -> Dictionary:
+	return data().get("influence", {})
+
+
+## Страх не ниже avoid_fear: человек отходит от Ноя и не ловит его (Perception._violation).
+static func avoids(who: String) -> bool:
+	return value(who, NOAH, "fear") >= int(influence().get("avoid_fear", 2))
+
+
+## Раз в игровую минуту (после Молвы): доносы, избегание.
+static func influence_minute(s: int) -> void:
+	if not WorldState.combat.is_empty():
+		return  # в бою не до доносов и не до прогулок
+	_reports(s)
+	_avoid(s)
+
+
+## Донос: кто не доверяет Ною (report_trust) и знает за ним поступок из report_acts, идёт к тому, кому
+## докладывают (murder.json → report_to). Дошёл: кража — поимка от его имени (Catches.punish), удар
+## и убийство — как доклад свидетеля (on_report). Раз за жизнь (WorldState.reports: кто -> поступок,
+## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
+static func _reports(s: int) -> void:
+	var to: String = Perception.murder_report_to
+	if to == "":
+		return
+	var inf: Dictionary = influence()
+	for who: String in ArcData.npc_codes():
+		if who == to or str(WorldState.reports.get(who, "")) == "done" or not Perception._active(who):
+			continue
+		if not WorldState.reports.has(who):
+			if value(who, NOAH, "trust") > int(inf.get("report_trust", -2)):
+				continue
+			var what: String = _report_act(who, inf.get("report_acts", []))
+			if what == "":
+				continue
+			WorldState.reports[who] = what
+			_warn(who)
+		if not Perception._active(to):
+			continue  # докладывать некому сейчас — ждёт
+		var at: Vector2i = WorldState.person_cell(to)
+		if Rules.dist(WorldState.person_cell(who), at) > 1:
+			Perception._walk_to(who, at, s)
+			continue
+		var what_done: String = str(WorldState.reports[who])
+		WorldState.reports[who] = "done"
+		if what_done == "theft":
+			Catches.punish(to)
+		elif Perception._report_ready():
+			Rules.apply(Perception.murder_on_report)
+
+
+static func _report_act(who: String, acts: Array) -> String:
+	for a: Variant in acts:
+		if not knows(who, str(a)):
+			continue
+		if str(a) != "theft" and _witness(who):
+			continue  # свидетель удара или убийства уже докладывает сам (Perception)
+		return str(a)
+	return ""
+
+
+static func _witness(who: String) -> bool:
+	for m: Variant in WorldState.murders:
+		if ((m as Dictionary)["witnesses"] as Array).has(who):
+			return true
+	return false
+
+
+## Предупредит: на Ноя пошли доносить — тот, кто ему доверяет (warn_trust) и рядом (warn_distance),
+## окликает его (подслушанная реплика warn_line) — Ной думает warn_thought.
+static func _warn(denouncer: String) -> void:
+	var inf: Dictionary = influence()
+	var noah: Vector2i = WorldState.noah_cell()
+	for who: String in ArcData.npc_codes():
+		if who == denouncer or not Perception._active(who) or value(who, NOAH, "trust") < int(inf.get("warn_trust", 2)):
+			continue
+		if Rules.dist(WorldState.person_cell(who), noah) > int(inf.get("warn_distance", 8)):
+			continue
+		Perception.overheard.emit(who, say(str(inf.get("warn_line", ""))))
+		if not RunState.building and not RunState.simulating and str(inf.get("warn_thought", "")) != "":
+			Head.noah_thought.emit("warned", str(inf["warn_thought"]))
+		return
+
+
+## Избегает: страх не ниже avoid_fear — Ной ближе avoid_distance клеток, человек отходит.
+static func _avoid(s: int) -> void:
+	var dist: int = int(influence().get("avoid_distance", 3))
+	var noah: Vector2i = WorldState.noah_cell()
+	for who: String in ArcData.npc_codes():
+		var n: Dictionary = WorldState.npcs[who]
+		if not avoids(who) or not Perception._active(who) or WorldState.reports.has(who) and str(WorldState.reports[who]) != "done":
+			continue
+		var here: Vector2i = WorldState.person_cell(who)
+		if Rules.dist(here, noah) > dist or not (n["goto"] as Array).is_empty():
+			continue
+		var away: Vector2i = Schedules._away_from(here, noah, dist + 2)
+		if away != here:
+			n["goto"] = [away.x, away.y, s + 3 * Clock.STEPS_PER_MINUTE]
+
+
+# --- Прозвища безымянным (#125, шаг 3) ---------------------------------------
+
+## Безымянный вид (nameless.json) или вид существ из боя («kind:вид») убил Ноя или Ной пережил его угрозу —
+## прозвище в голове Ноя (Head.nicknames): слово из узнанной черты вида, иначе шаблон killer / survived.
+## Убийца перекрывает пережитого, обратного нет.
+static func name_nameless(by: String, why: String) -> void:
+	if RunState.building or RunState.simulating or by == "":
+		return
+	var subject: String = Faces.subject_of(by)
+	var label: String = ""
+	if ArcData.nameless().has(subject):
+		label = str((ArcData.nameless()[subject] as Dictionary).get("label", subject))
+	elif subject.begins_with("kind:"):
+		label = str((ArcData.kinds().get(subject.trim_prefix("kind:"), {}) as Dictionary).get("name", ""))
+	if label == "" or (Head.nicknames.has(subject) and why != "killer"):
+		return
+	var nn: Dictionary = data().get("nicknames_nameless", {})
+	var text: String = ""
+	var adjectives: Dictionary = nn.get("traits", {})
+	for t: String in Faces.traits_of(subject):
+		if Faces.level(subject, t) >= Faces.SEEN and adjectives.has(t):
+			text = "%s %s" % [adjectives[t], label.to_lower()]
+			break
+	if text == "":
+		text = str(nn.get(why, "{label}")).replace("{label}", label)
+	Head.nicknames[subject] = text
+	Head.dirty = true
+
+
+## Как Ной зовёт безымянного (вид или «kind:вид»): прозвище или подпись вида; не безымянный — "".
+static func nameless_name(by: String) -> String:
+	var subject: String = Faces.subject_of(by)
+	return str(Head.nicknames.get(subject, ""))

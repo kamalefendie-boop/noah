@@ -134,6 +134,8 @@ var faces: Dictionary = {}
 var routine_seen: Dictionary = {}
 ## Смерти людей, которые Ной видел (или видел тело) в этой арке (#141): [{who, step, by}].
 var deaths_seen: Array[Dictionary] = []
+## Прозвища безымянных, которые Ной им дал (#125): вид или «kind:вид» -> прозвище.
+var nicknames: Dictionary = {}
 ## Засчитанные спасения этой арки (#141): «кто:шаг» — раз за арку.
 var rescued: Array[String] = []
 ## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
@@ -221,6 +223,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	arc_start = {}
 	deaths_seen.clear()
 	rescued.clear()
+	nicknames = {}
 	faces = {}
 	routine_seen = {}
 	flashback_pending = false
@@ -264,6 +267,7 @@ func archive_arc(relief: int) -> void:
 	wakes = []
 	deaths_seen.clear()
 	rescued.clear()
+	nicknames = {}
 	faces = {}
 	routine_seen = {}
 	understood = {}
@@ -541,6 +545,7 @@ func to_dict() -> Dictionary:
 		"arc_start": arc_start.duplicate(true),
 		"deaths_seen": deaths_seen.duplicate(true),
 		"rescued": _plain(rescued),
+		"nicknames": nicknames.duplicate(),
 		"faces": faces.duplicate(true),
 		"routine_seen": routine_seen.duplicate(true),
 		"flashback_pending": flashback_pending,
@@ -736,6 +741,10 @@ func from_dict(d: Dictionary) -> void:
 	rescued.clear()
 	for e: Variant in d.get("rescued", []):
 		rescued.append(str(e))
+	nicknames = {}
+	var src_nick: Dictionary = d.get("nicknames", {})
+	for k: Variant in src_nick:
+		nicknames[str(k)] = str(src_nick[k])
 	faces = {}
 	var src_faces: Dictionary = d.get("faces", {})
 	for subject: Variant in src_faces:

@@ -921,6 +921,9 @@ static func death_line(d: Dictionary) -> String:
 		var place: String = _place_of(int(d.get("x", -1)), int(d.get("y", -1)))
 		if place != "":
 			parts.append(place)
+		var killer: String = Relations.nameless_name(Head.death_by_of(d))
+		if killer != "":
+			parts.append(killer)  # прозвище безымянного убийцы (#125)
 		for p: Dictionary in ArcData.return_points():
 			if p["id"] == d.get("to", "") and str(p.get("label", "")) != "":
 				parts.append(str(p["label"]))

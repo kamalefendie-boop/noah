@@ -464,6 +464,8 @@ func _watch_noah(code: String, s: int) -> void:
 ## если Ной стоит или пробыл на виду дольше порога, хоть и двигаясь (eyed_long).
 ## Остальные в подозрительной зоне только замечают (раз на место за жизнь).
 func _violation(code: String, eyed_long: bool = false) -> Dictionary:
+	if Relations.avoids(code):
+		return {}  # боится Ноя — не ловит его (#125)
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):
 		return {"what": "action:" + WorldState.busy_action, "kind": "catch", "forbidden": true, "action": true}
 	var acc: Dictionary = _access_now()
