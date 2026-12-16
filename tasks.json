@@ -601,29 +601,10 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/responses.gd",
-        "core/relations.gd",
-        "core/world.gd",
-        "core/world_state.gd",
-        "data/arc1/responses/special.json",
-        "tests/test_interject.gd",
-        "tests/test_responses_later.gd",
-        "tests/test_responses_later.gd.uid",
-        "tests/test_responses_special.gd",
-        "tests/test_responses.gd",
-        "docs/code-notes.md",
-        "docs/world-system.md",
-        "data/arc1/snapshots",
-        "data/arc1/paths"
-      ],
-      "note": "шаг 4: PR 178, GUT 1035/1035",
-      "updated": "2026-12-16T15:18:38+00:00",
-      "slot": true,
-      "pr": 161,
-      "merging": true
+      "state": "done",
+      "note": "Шаги: PR 161 (1eb80af), 168 (a958a10), 174 (7ff434b), 178 (3c3c25b); GUT 1035/1035, CI PR на свежей базе зелёный",
+      "updated": "2026-12-16T15:28:53+00:00",
+      "pr": 161
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
