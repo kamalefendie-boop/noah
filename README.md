@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-209 · Слияние и проверка main — NO-209
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -103,4 +103,3 @@
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-733f1fce8ed5b04f | Автор 17.12 01:45: чат-владелец не найден, задачу передал agent-733f1fce8ed5b04f. Часть 1 (PR 202) слита. · scenes/hud.gd, scenes/camp.gd |
 | [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | Готово | — | [PR #204](https://github.com/kamalefendie-boop/noah/pull/204) · PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md |
 | [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | В работе | codex-a00a11e5ffbad4bd | Шаг 1, codex/208-ground 59cfc65. Ожидаем выбора автора по коллажу из 18 плиток и 5 листов. До выбора шаги 2–4 и PR не начинать. · docs/art/ground |
-| [NO-209](https://github.com/kamalefendie-boop/noah/issues/209) | Очередь: готовая задача уходит с доски | На ревью | agent-94490bd96fd0673a | [PR #210](https://github.com/kamalefendie-boop/noah/pull/210) · Тесты очереди 17/17 · .github/agent_queue.py, .github/test_agent_queue.py, agent_workflow.md, agents.md |
