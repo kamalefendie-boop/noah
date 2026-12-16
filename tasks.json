@@ -815,6 +815,13 @@
       "note": "PR 153 и 154 слиты, CI зелёный",
       "updated": "2026-12-15T16:08:25+00:00",
       "pr": 153
+    },
+    "NO-169": {
+      "title": "Раздельные места PR: 3 Codex + 3 Claude",
+      "issue": 169,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
