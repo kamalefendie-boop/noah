@@ -938,7 +938,8 @@
         "tests/test_stealth.gd"
       ],
       "note": "",
-      "updated": "2026-12-16T17:05:26+00:00"
+      "updated": "2026-12-16T17:09:52+00:00",
+      "slot": true
     }
   }
 }
