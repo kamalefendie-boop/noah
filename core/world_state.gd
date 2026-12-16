@@ -110,6 +110,8 @@ var heard_lines: Dictionary = {}
 ## Отклик: изменения этой жизни и шаги ответов с ограничением частоты.
 var changes: Array[Dictionary] = []
 var response_steps: Dictionary = {}
+## Отложенные ответы Отклика (after, #123): [{at, response, type, participants, speaker}] по порядку постановки.
+var responses_later: Array[Dictionary] = []
 ## Шаг смерти людей этой жизни и кто убил (#141, Rescues): код -> {step, by}.
 var dead_at: Dictionary = {}
 ## Отношения (#125, Relations): кто -> {к кому (noah или человек) -> {trust, fear}}, только изменённые.
@@ -219,6 +221,8 @@ func snapshot() -> Dictionary:
 		out["changes"] = changes.duplicate(true)
 	if not response_steps.is_empty():
 		out["response_steps"] = response_steps.duplicate()
+	if not responses_later.is_empty():
+		out["responses_later"] = responses_later.duplicate(true)
 	if not heard_lines.is_empty():
 		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
@@ -359,6 +363,15 @@ func restore(s: Dictionary) -> void:
 						"participants": entry.participants.duplicate(true), "response": str(entry.get("response", "")),
 						"speaker": str(entry.get("speaker", ""))})
 	response_steps = _int_values(s.get("response_steps", {}))
+	responses_later.clear()
+	if s.get("responses_later") is Array:
+		for entry: Variant in s.responses_later:
+			if entry is Dictionary and entry.get("participants") is Dictionary:
+				var parts: Dictionary = {}
+				for key: Variant in entry.participants:
+					parts[str(key)] = str(entry.participants[key])
+				responses_later.append({"at": int(entry.get("at", 0)), "response": str(entry.get("response", "")),
+						"type": str(entry.get("type", "")), "participants": parts, "speaker": str(entry.get("speaker", ""))})
 	dead_at = {}
 	var src_dead: Dictionary = s.get("dead_at", {})
 	for who: Variant in src_dead:
