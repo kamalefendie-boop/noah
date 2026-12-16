@@ -6,7 +6,7 @@ extends GutTest
 func before_each() -> void:
 	TestKit.reset()
 	Meetings._life = -1
-	for who: String in ["yon", "sivy", "agnes"]:
+	for who: String in ["yon", "sivy", "agnes", "laska"]:
 		WorldState.npcs[who].out = ""
 
 
@@ -37,9 +37,12 @@ func test_last_words_only_when_noah_hears() -> void:
 	var text: String = Responses.describe(near).text
 	assert_true(text.begins_with(ArcData.npc_name("yon")))
 	assert_signal_emitted_with_parameters(Perception, "overheard", ["yon", text])
-	var far: Dictionary = _die("agnes", Perception.HEAR_FULL + 2)
-	assert_ne(far.response, "last_words_any", "далеко — не слышно последних слов")
-	assert_signal_emit_count(Perception, "overheard", 1)
+	var mid: Dictionary = _die("agnes", Perception.HEAR_FULL + 2)
+	assert_eq(mid.response, "last_words_any", "дальше — обрывками")
+	assert_signal_emitted_with_parameters(Perception, "overheard", ["agnes", "…никому… не говори…"])
+	var far: Dictionary = _die("laska", Perception.HEAR_FRAGMENT + 2)
+	assert_ne(far.response, "last_words_any", "совсем далеко — не слышно")
+	assert_signal_emit_count(Perception, "overheard", 2)
 
 
 func test_last_words_by_trait_win() -> void:
