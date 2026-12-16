@@ -1,0 +1,111 @@
+extends Node3D
+## Изолированная проба. Дополнительный пояс не участвует в логике игры.
+
+const ART: String = "res://assets/ground/"
+const WORLD: Vector2 = Vector2(150, 140)
+const PAD: Vector2 = Vector2(20, 20)
+const EXTENT: Vector2 = WORLD + PAD * 2
+const TILES: Array[String] = ["earth_dry", "mud", "grass", "forest_floor", "bank", "rock"]
+const VIEW: Vector3 = Vector3(-50, 45, 0)
+
+@onready var camera: Camera3D = $Camera3D
+var focus: Vector2 = Vector2(71, 87)
+var grid: bool = false
+
+
+func _ready() -> void:
+	var land: ShaderMaterial = _plane($Land, preload("res://shaders/ground.gdshader"), 0.0)
+	for key: String in TILES:
+		land.set_shader_parameter(key, load(ART + key + ".png"))
+	land.set_shader_parameter("weights0", preload("res://assets/ground/weights0_pad.png"))
+	land.set_shader_parameter("weights1", preload("res://assets/ground/weights1_pad.png"))
+	var river: ShaderMaterial = _plane($Water, preload("res://shaders/ground_water.gdshader"), .008)
+	river.set_shader_parameter("water", preload("res://assets/ground/water_pad.png"))
+	river.set_shader_parameter("bank", preload("res://assets/ground/bank.png"))
+	river.render_priority = 2
+	_details($Details)
+	camera.rotation_degrees = VIEW
+	get_viewport().size_changed.connect(_resize)
+	_resize()
+	inspect_at(focus, 11.0)
+
+
+func _plane(node: MeshInstance3D, shader: Shader, height: float) -> ShaderMaterial:
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = EXTENT
+	node.mesh = plane
+	node.position = Vector3(WORLD.x * .5, height, WORLD.y * .5)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("extent", EXTENT)
+	mat.set_shader_parameter("margin", PAD)
+	node.material_override = mat
+	return mat
+
+
+func _details(node: MultiMeshInstance3D) -> void:
+	var entries: Array = JSON.parse_string(FileAccess.get_file_as_string(ART + "patches_atlas.json"))
+	var patches: Array = JSON.parse_string(FileAccess.get_file_as_string(ART + "patches.json"))
+	var atlas: Texture2D = preload("res://assets/ground/patches_atlas.png")
+	var mat: ShaderMaterial = node.material_override.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("atlas", atlas)
+	mat.set_shader_parameter("extent", EXTENT)
+	mat.set_shader_parameter("margin", PAD)
+	node.material_override = mat
+	var quad: PlaneMesh = PlaneMesh.new()
+	quad.size = Vector2.ONE
+	var batch: MultiMesh = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.use_colors = true
+	batch.mesh = quad
+	batch.instance_count = patches.size()
+	var tex: Vector2 = atlas.get_size()
+	for i: int in patches.size():
+		var row: Array = patches[i]
+		var entry: Dictionary = entries[int(row[3])]
+		var rect: Array = entry.rect
+		var metres: Array = entry.metres
+		var kind: String = row[4]
+		if kind == "path":
+			kind = "earth_dry"
+		elif kind == "ruts":
+			kind = "mud"
+		var ratio: float = float(entry.gain[kind])
+		var axes: Basis = Basis(Vector3.UP, row[2]).scaled_local(Vector3(metres[0], 1, metres[1]))
+		batch.set_instance_transform(i, Transform3D(axes, Vector3(row[0], .015, row[1])))
+		batch.set_instance_color(i, Color(ratio * .25, 0, 0))
+		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
+	node.multimesh = batch
+
+
+func _resize() -> void:
+	# При сверхшироком окне ограничиваем ширину проекции, чтобы не открыть край плоскости.
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	camera.keep_aspect = Camera3D.KEEP_WIDTH if viewport_size.aspect() > 2.75 else Camera3D.KEEP_HEIGHT
+
+
+func inspect_at(point: Vector2, zoom: float) -> void:
+	focus = point.clamp(Vector2.ZERO, WORLD)
+	camera.size = clampf(zoom, 7.0, 13.0)
+	camera.position = Vector3(focus.x, 0, focus.y) + camera.basis.z * 55.0
+
+
+func _process(delta: float) -> void:
+	var move: Vector2 = Vector2(
+		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
+		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
+	if move != Vector2.ZERO:
+		inspect_at(focus + move.normalized().rotated(-PI/4) * delta * camera.size, camera.size)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			inspect_at(focus, camera.size - 1.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			inspect_at(focus, camera.size + 1.0)
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
+		grid = not grid
+		for node: MeshInstance3D in [$Land, $Water]:
+			(node.material_override as ShaderMaterial).set_shader_parameter("grid", grid)

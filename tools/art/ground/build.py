@@ -87,6 +87,9 @@ def make_maps():
         return result
 
     dx, dy = field(), field()
+    river_offset = nd.gaussian_filter1d(rng.normal(size=w), 5)
+    river_offset = river_offset / river_offset.std() * .27
+    shoreline = y + dy*.38 + river_offset[None, :]
     land = np.zeros((h, w, 8))
     land[:, :, KINDS.index(LAYOUT["default_material"])] = 1
 
@@ -113,11 +116,14 @@ def make_maps():
         pts = r["polygon"]
         if r["material"] == "bank":
             u = np.clip(x, 2, W-2)
-            v = y + dy*.38
+            v = shoreline
         else:
             u, v = x + dx, y + dy
             if r["id"] == "forest":
                 v = np.maximum(v, 2)
+                u = np.clip(u, 2, W-2)
+            elif r["id"] == "forest_east":
+                u = np.minimum(u, W-2)
         paint(r["material"], polygon(pts, u, v))
 
     for path in LAYOUT["paths"]:
@@ -138,9 +144,9 @@ def make_maps():
             weight = smooth(.5 + (path["width"]/2 - d)/1.18)
         paint(path["material"], weight)
 
-    water = np.maximum.reduce([polygon(r["polygon"], np.clip(x, 2, W-2), y+dy*.38, .65)
+    water = np.maximum.reduce([polygon(r["polygon"], np.clip(x, 2, W-2), shoreline, .6)
                                for r in LAYOUT["water"]])
-    ford = polygon(LAYOUT["ford"]["polygon"], x+dx*.08, y, .52)
+    ford = polygon(LAYOUT["ford"]["polygon"], x+dx*.19, shoreline, .72)
     paint("bank", water)
     paint("rock", ford*water*.76)
     # Точное сохранение суммы весов даже в 8 битах.
@@ -166,6 +172,8 @@ def cutout(sheet, item):
     noise = np.percentile(abs(border-bg), 93)
     hit = (delta > max(13, noise*1.6)) & (detail > max(8, noise*.8))
     hit |= delta > max(25, noise*2.3)
+    if item["source"] == "fire":
+        hit &= (delta > 26) | (detail > 24)
     labels, _ = nd.label(nd.binary_closing(hit, iterations=2))
     keep = np.bincount(labels.ravel()) >= max(9, w*h*.00022)
     keep[0] = False
@@ -174,7 +182,7 @@ def cutout(sheet, item):
         raise ValueError(item["name"])
     alpha = nd.gaussian_filter(body.astype(float), 1.15)
     if item["source"] == "fire":
-        alpha *= smooth(delta/40)
+        alpha *= smooth(delta/34)
     image = Image.fromarray(np.dstack((pixels, np.rint(alpha*255))).astype("uint8"))
     image = image.resize(tuple(item["size_px"]), Image.Resampling.LANCZOS)
     return image.crop(image.getbbox(alpha_only=True))
@@ -217,7 +225,8 @@ def scatter(entries, fields):
     rng = np.random.default_rng(SEED+1)
     groups = {
         "grass": ["grass"]*6 + ["stone"],
-        "earth_dry": ["chip", "straw", "stone", "straw", "ash", "grass", "chip", "char", "burn"],
+        "earth_dry": ["chip", "straw", "stone", "straw", "ash", "grass", "chip", "char", "burn",
+                      "grass", "stone", "straw", "chip", "stone", "straw", "chip"],
         "mud": ["stone", "chip", "straw"],
         "forest_floor": ["leaf", "root", "cone", "twig", "leaf", "cone"],
         "bank": ["stone", "stone", "twig"],
