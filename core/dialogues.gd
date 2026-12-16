@@ -392,6 +392,10 @@ func _take(chosen: Dictionary) -> void:
 	var next: String = _next_node(chosen)
 	said.emit(str(WorldState.dialogue["id"]), str(chosen["id"]))
 	Rules.apply(chosen["do"])
+	# Ответ убил Ноя (die:): мир этого шага откатится — дальше в голову ничего не пишем (аудит 14.12, В8).
+	if DeathMark.pending():
+		_close()
+		return
 	var d: Dictionary = WorldState.dialogue
 	if str(chosen.get("type", "")) == "lie":
 		Growth.relieve("deceit:" + str(dialogues[d["id"]]["who"]), "deceit")  # ложь-рычаг сошла с рук (#120)
@@ -474,8 +478,10 @@ func _answer_how(oid: String, who: String) -> void:
 	# молчании (решение автора, аудит 11.12, М7в): спросить не у кого.
 	var silent: bool = oid == "how.silent" or (source != "" and str(WorldState.npcs[source]["out"]) != "")
 	# Память о прошлом разе: промолчал — не поверил; соврал — поверил, пока ложь не вскрылась.
-	Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if silent else "believed"}
-	Head.dirty = true
+	# В шаге смерти голову не трогаем: мир откатится (аудит 14.12, В8).
+	if not DeathMark.pending():
+		Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if silent else "believed"}
+		Head.dirty = true
 	if silent:
 		# Промолчал (или соврал так, что не поверили) — это и есть колдовство.
 		WorldState.witchcraft += 1
@@ -492,6 +498,9 @@ func _answer_how(oid: String, who: String) -> void:
 func _enter() -> void:
 	var node: Dictionary = current_node()
 	Rules.apply(node.get("effects", [] as Array[Dictionary]))
+	if DeathMark.pending():
+		_close()  # узел убил Ноя: реплики не прозвучали (аудит 14.12, В8)
+		return
 	if is_open():
 		_show()
 
@@ -499,6 +508,8 @@ func _enter() -> void:
 ## Показ узла: слышанными помечаются только реплики, которые прозвучали (current_lines — с учётом
 ## условий), а не все реплики узла (аудит 11.12, К8).
 func _show() -> void:
+	if DeathMark.pending():
+		return  # мир откатится: слышанными не помечаем (аудит 14.12, В8)
 	var d: Dictionary = WorldState.dialogue
 	fresh_keys = {}
 	var new_keys: Array[String] = []
