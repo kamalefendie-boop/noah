@@ -8,14 +8,14 @@
     "NO-005": {
       "title": "Стелс и свет вне конуса",
       "issue": 5,
-      "state": "active",
+      "state": "review",
       "also": [
         1
       ],
       "pr": 28,
       "owner": "agent-733f1fce8ed5b04f",
-      "note": "PR 28 слит 13.12, Issue 5 и 1 закрыты. Закрываю запись по поручению автора 16.12",
-      "updated": "2026-12-16T18:17:05+00:00",
+      "note": "PR 28 слит 13.12, Issue 5 и 1 закрыты",
+      "updated": "2026-12-16T18:17:08+00:00",
       "areas": [
         ".github/agent_tasks.md"
       ],

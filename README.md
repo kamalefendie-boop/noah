@@ -10,7 +10,7 @@
 
 | Задача | Что сделать | Состояние | Исполнитель | Условия и результат |
 |---|---|---|---|---|
-| [NO-005](https://github.com/kamalefendie-boop/noah/issues/5) + [#1](https://github.com/kamalefendie-boop/noah/issues/1) | Стелс и свет вне конуса | В работе | agent-733f1fce8ed5b04f | [PR #28](https://github.com/kamalefendie-boop/noah/pull/28) · PR 28 слит 13.12, Issue 5 и 1 закрыты. Закрываю запись по поручению автора 16.12 · .github/agent_tasks.md |
+| [NO-005](https://github.com/kamalefendie-boop/noah/issues/5) + [#1](https://github.com/kamalefendie-boop/noah/issues/1) | Стелс и свет вне конуса | На ревью | agent-733f1fce8ed5b04f | [PR #28](https://github.com/kamalefendie-boop/noah/pull/28) · PR 28 слит 13.12, Issue 5 и 1 закрыты · .github/agent_tasks.md |
 | [NO-021](https://github.com/kamalefendie-boop/noah/issues/21) | Сон без отрисовки | Свободно | — | Пункт 3 плана |
 | [NO-008](https://github.com/kamalefendie-boop/noah/issues/8) | Ход дня и поручения | Свободно | — | Пункт 4 плана |
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | Готово | — | [PR #46](https://github.com/kamalefendie-boop/noah/pull/46) · PR #46, b88ef47, GUT 757/757. GitHub Actions зелёные на PR и main, снимки, пути и запуск проверены. Общие файлы свободны. |
