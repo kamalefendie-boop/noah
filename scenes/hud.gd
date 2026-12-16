@@ -41,9 +41,7 @@ var turn_strip: CombatHud.TurnStrip
 var minigame: MinigameBand
 var skill_panel: PanelContainer
 ## Срыв (#118): выбор глубины и кнопка добровольного срыва сразу после возврата.
-var breakdown_panel: PanelContainer
-var _breakdown_box: VBoxContainer
-var _breakdown_key: String = ""
+var breakdown_panel: BreakdownChoice
 var break_button: Button
 var skill_box: VBoxContainer
 var _skill_shade: ColorRect
@@ -63,7 +61,8 @@ var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
 var _show_old_leads: bool = false
-var overlay: ColorRect
+## Показ срыва (BreakdownShow) и его строка.
+var overlay: BreakdownShow
 var overlay_text: Label
 ## Экран итога арки.
 var arc_end_panel: ArcEndPanel
@@ -88,10 +87,6 @@ var precise: bool = false
 var _precise_btn: Button
 ## «Пригвоздить» (ПКМ) в интерфейсе демо скрыт (B9); код боя не тронут.
 const PIN_IN_DEMO: bool = false
-## Показ срыва: [{text}], текущий номер, время.
-var _moments: Array = []
-var _moment_i: int = -1
-var _moment_left: float = 0.0
 
 
 func _ready() -> void:
@@ -259,12 +254,8 @@ func _ready() -> void:
 	skip.pressed.connect(skip_cards)
 	skill_outer.add_child(skip)
 	skill_panel.visible = false
-	breakdown_panel = _panel(Vector2(0.3, 0.32), Vector2(0.7, 0.62))
-	breakdown_panel.mouse_force_pass_scroll_events = false
-	_breakdown_box = VBoxContainer.new()
-	_breakdown_box.add_theme_constant_override("separation", 10)
-	breakdown_panel.add_child(_breakdown_box)
-	breakdown_panel.visible = false
+	breakdown_panel = BreakdownChoice.new(_dialogue_font)
+	add_child(breakdown_panel)
 	break_button = Button.new()
 	break_button.text = "Сорваться"
 	break_button.focus_mode = Control.FOCUS_NONE
@@ -281,18 +272,9 @@ func _ready() -> void:
 	break_button.visible = false
 	add_child(break_button)
 
-	overlay = ColorRect.new()
-	overlay.color = Color(0, 0, 0, 0.92)
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay = BreakdownShow.new()
 	add_child(overlay)
-	overlay_text = _label(24)
-	overlay_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	overlay_text.autowrap_mode = TextServer.AUTOWRAP_WORD
-	overlay.add_child(overlay_text)
-	overlay.visible = false
+	overlay_text = overlay.label
 
 
 func _label(size: int) -> Label:
@@ -893,10 +875,7 @@ func stop_minigame() -> void:
 func _process(delta: float) -> void:
 	_update_hold(Time.get_ticks_msec())
 	minigame.tick(delta)
-	if _moment_i >= 0:
-		_moment_left -= delta
-		if _moment_left <= 0.0:
-			_next_moment()
+	overlay.tick(delta)
 
 
 # --- навыки, срыв, конец игры --------------------------------------------
@@ -908,26 +887,8 @@ func _refresh_breakdown() -> void:
 	breakdown_panel.visible = not choice.is_empty() and not overlay.visible and not arc_end_panel.visible
 	break_button.visible = choice.is_empty() and not overlay.visible and not skill_panel.visible \
 			and not Recorder.has_non_look and Development.can_break_voluntarily()
-	var key: String = JSON.stringify(choice)
-	if key == _breakdown_key:
-		return
-	_breakdown_key = key
-	for ch: Node in _breakdown_box.get_children():
-		ch.queue_free()
-	if choice.is_empty():
-		return
-	_breakdown_box.add_child(_serif("Больше не могу." if not bool(choice.get("voluntary", false)) else "Хватит.", 22, Color(0.92, 0.78, 0.5), 480.0))
-	_breakdown_box.add_child(_serif("Где проснуться? Всё, что было после, забудется. Руки и шрамы — останутся.", 16, Color(0.82, 0.77, 0.68), 480.0))
-	var options: Array = [["near", "Ближе"], ["far", "Глубже"]]
-	if str(choice["near"]) == str(choice["far"]):
-		options = [["near", "Проснуться"]]
-	for o: Array in options:
-		var point: String = str(choice[o[0]])
-		var b: Button = Button.new()
-		b.text = "%s — %s, %s" % [o[1], DayTasks.moment_words(maxi(0, Snapshots.point_step(point))), Snapshots.point_label(point)]
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(Development.choose_breakdown.bind(str(o[0])))
-		_breakdown_box.add_child(b)
+	breakdown_panel.show_choice(choice)
+
 
 ## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
 ## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.
@@ -983,30 +944,11 @@ func _flip_next(turn: int) -> void:
 
 ## Срыв ещё считается (Development.breakdown_tick): затемнение без текста, моменты — потом.
 func show_breakdown_wait() -> void:
-	if overlay.visible and _moment_i < 0 and overlay_text.text == "…":
-		return
-	_moments = []
-	_moment_i = -1
-	overlay_text.text = "…"
-	overlay.visible = true
+	overlay.show_wait()
 
 
 func play_breakdown(moments: Array) -> void:
-	_moments = moments
-	_moment_i = -1
-	overlay.visible = true
-	_next_moment()
-
-
-func _next_moment() -> void:
-	_moment_i += 1
-	if _moment_i >= _moments.size():
-		_moment_i = -1
-		overlay.visible = false
-		return
-	var m: Dictionary = _moments[_moment_i]
-	overlay_text.text = "%s\n\n%s" % [DayTasks.moment_words(int(m["at"])), m["text"]]
-	_moment_left = 4.0
+	overlay.play(moments)
 
 
 # --- итог арки ------------------------------------------------------------
