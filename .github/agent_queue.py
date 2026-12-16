@@ -17,7 +17,7 @@ COMMANDS = ("status", "whoami", "register", "claim", "block", "resume",
             "reserve", "unreserve", "merge", "unmerge")
 # Места PR раздельные (решение автора 16.12.2026): Codex работает на ноутбуке автора,
 # чаты Claude — в облаке, и друг друга они не ждут.
-PR_LIMITS = {"codex": 3, "claude": 3}
+PR_LIMITS = {"codex": 3, "claude": 4}  # решение автора 16 декабря 2026: у Claude четыре места
 KIND_NAMES = {"codex": "Codex", "claude": "Claude"}
 
 
