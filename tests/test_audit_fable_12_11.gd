@@ -564,7 +564,9 @@ func test_t2_every_stub_fact_has_a_real_source() -> void:
 	var given: Dictionary = TestKit.facts_given_in_data(ArcData.dir())
 	for f: Variant in ArcData.facts():
 		var fd: Dictionary = f
-		var passive: bool = bool(fd.get("common", false))
+		var passive: bool = false
+		for s: Variant in fd.get("sources", []):
+			passive = passive or bool((s as Dictionary).get("passive", false))
 		assert_true(passive or given.has(str(fd["id"])) or str(fd.get("wounds_of", "")) != "", "факт %s" % fd["id"])
 
 
