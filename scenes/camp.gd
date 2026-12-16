@@ -113,6 +113,36 @@ class MessageLine extends Label:
 
 
 func _ready() -> void:
+	# Встроенный лагерь (проверки сцен, инструменты) запускается сразу.
+	if get_tree().current_scene == self:
+		_show_start()
+	else:
+		_prepare_scene()
+		LoopManager.boot()
+		_start_play()
+
+
+func _show_start() -> void:
+	# Камера и лагерь не получают ввод, пока игрок выбирает прохождение.
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var start: StartMenu = StartMenu.new()
+	start.process_mode = Node.PROCESS_MODE_ALWAYS
+	start.chosen.connect(func(fresh: bool) -> void:
+		if _hud == null:
+			_prepare_scene()
+		if fresh:
+			LoopManager.boot_new()
+		elif not LoopManager.try_continue():
+			start.load_failed()
+			return
+		start.hide()
+		start.queue_free()
+		_start_play()
+		process_mode = Node.PROCESS_MODE_INHERIT)
+	add_child(start)
+
+
+func _prepare_scene() -> void:
 	Catches.interactive = true  # в игре при поимке можно откупиться вином
 	if not debug_keys:
 		Hud.debug = false  # в релизе режим отладки не включается ничем
@@ -159,7 +189,9 @@ func _ready() -> void:
 	_hud.replay_life.connect(_start_replay)
 	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
 	Development.async_breakdown = true  # срыв считается по кадрам под затемнением (П1)
-	LoopManager.boot()
+
+
+func _start_play() -> void:
 	LoopManager.world_restored.connect(_on_world_restored)
 	LoopManager.arc_ended.connect(_on_arc_ended)
 	SessionLog.start()  # лог для теста на друзьях: user://session_logs/

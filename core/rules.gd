@@ -31,7 +31,7 @@ static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive", "unrest", "order"]
+		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive", "unrest", "order", "plan"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
 		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear", "role"]
@@ -417,6 +417,22 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — нужно «role:роль», «role:роль==кто» или «role:роль!=кто»" % at)
 				return {}
 			return {"k": "role", "role": rid, "op": rc["op"], "value": str(rc["rhs"])}
+		"plan":
+			# plan:кто==стадия — нить замысла сейчас на стадии; plan:кто>=стадия — дошла или дальше (#127).
+			var pc: Dictionary = _split_compare(arg)
+			if pc.is_empty() or not ["==", ">="].has(str(pc["op"])):
+				errors.append("%s — нужно «plan:кто==стадия» или «plan:кто>=стадия»" % at)
+				return {}
+			var pw: String = str(pc["lhs"])
+			var pd: Dictionary = ArcData.designs().get(pw, {})
+			var ids: Array = []
+			for key: String in ["stages", "fallback"]:
+				for st: Variant in pd.get(key, []):
+					ids.append(str((st as Dictionary).get("id", "")))
+			if not ids.has(str(pc["rhs"])):
+				errors.append("%s — у замысла «%s» нет стадии «%s» (designs.json)" % [at, pw, pc["rhs"]])
+				return {}
+			return {"k": "plan", "who": pw, "stage": str(pc["rhs"]), "exact": str(pc["op"]) == "=="}
 		"unrest":
 			# unrest:роль — по роли идёт смута; unrest:any — по какой-нибудь (#126).
 			if arg != "any" and not (ArcData.roles_data().get("roles", {}) as Dictionary).has(arg):
@@ -853,6 +869,8 @@ static func trait_ref(text: String, at: String, errors: Array[String], facet_ok:
 		return {}
 	if facet_ok and StateSchema.FACETS.has(name):
 		return {"who": who, "name": name}
+	if StateSchema.DESIGN_FACETS.has(name) and ((ArcData.designs().get(who, {}) as Dictionary).has(name)):
+		return {"who": who, "name": name}  # желание и страх замысла (#127)
 	if not has.has(name):
 		errors.append("%s — у «%s» нет черты «%s»" % [at, who, name])
 		return {}

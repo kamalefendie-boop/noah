@@ -458,7 +458,7 @@ static func _act(c: Dictionary, uid: String) -> void:
 		else:
 			target = x
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
-	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat._pos(c, uid), Combat._pos(c, Combat.NOAH)) > Perception.VIEW_HIDDEN:
+	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat._pos(c, uid), Combat._pos(c, Combat.NOAH)) > Senses.hidden_view():
 		var seen: Dictionary = u["seen"]
 		if seen.has(Combat.NOAH):
 			var last: Vector2i = _free_near(c, uid, Vector2i(int((seen[Combat.NOAH] as Array)[0]), int((seen[Combat.NOAH] as Array)[1])))

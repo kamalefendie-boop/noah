@@ -18,7 +18,7 @@ const LOST_TARGET: String = "Цель больше не видна"
 const LOST_ACTION: String = "Действие больше недоступно"
 
 
-func _ready() -> void:
+func _start_play() -> void:
 	super()
 	_hud.person_menu = true
 	_hud.inventory.visible = _hud.inventory.visible and (Hud.debug or not WorldState.combat.is_empty())

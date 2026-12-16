@@ -146,7 +146,7 @@ static func _noah_move(target: Vector2i) -> void:
 	WorldState.hidden = false  # вышел из укрытия — его снова видно
 	c["ambush"] = false
 	if not WorldState.sneak:
-		Combat._noise(c, WorldState.noah_cell(), Perception.NOISE_WALK)
+		Combat._noise(c, WorldState.noah_cell(), Senses.step_noise("walk", WorldState.noah_cell()))
 	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
 	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
 	if Combat._noah_outside(c) and not Combat._enemy_sees_noah(c):
