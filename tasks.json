@@ -863,7 +863,21 @@
       "issue": 181,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-80f9f5ca582f92c0",
+      "areas": [
+        "core/guard.gd",
+        "tests/test_guard.gd",
+        "tests/test_death_pair.gd",
+        "data/arc1/deaths.json",
+        "data/arc1/events.json",
+        "data/arc1/npcs.json",
+        "data/arc1/murder.json",
+        "data/arc1/flags.json",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T16:17:26+00:00"
     },
     "NO-182": {
       "title": "Аудит, бой: В3 и В4 (из #113)",
