@@ -79,9 +79,21 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Остались В9 (данные) и В12 (hud); paths.gd отпущен для NO-137",
-      "updated": "2026-12-16T21:42:31+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-16T22:59:54+00:00",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/rule_words.gd",
+        "tests/test_audit_v7.gd",
+        "tests/test_audit_v7.gd.uid",
+        "core/combat.gd",
+        "core/combat_strikes.gd",
+        "core/combat_holds.gd",
+        "core/combat_ai.gd",
+        "core/arc_data.gd",
+        "data/combat.json"
+      ]
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
