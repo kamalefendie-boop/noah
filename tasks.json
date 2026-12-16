@@ -377,20 +377,10 @@
       "issue": 82,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/hud.gd",
-        "scenes/memory_page.gd",
-        "scenes/memory_page.gd.uid",
-        "tests/test_memory_page.gd",
-        "tests/test_memory_page.gd.uid"
-      ],
-      "note": "Проверен, c1c4880 на 5613bb2, CI зелёный",
-      "updated": "2026-12-16T18:31:44+00:00",
-      "slot": true,
-      "pr": 190,
-      "merging": true
+      "state": "done",
+      "note": "PR 190 (39d8815), CI зелёный на свежей базе, тесты журнала 24/24",
+      "updated": "2026-12-16T18:31:57+00:00",
+      "pr": 190
     },
     "NO-083": {
       "title": "Лагерь — уточнить значки поручения, времени и вещей Ноя",
