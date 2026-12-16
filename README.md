@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-123, NO-135 · Слияние и проверка main — NO-135
+Места PR Codex 2/3 · NO-037, NO-123 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -80,12 +80,12 @@
 | [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно | — |  |
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | В работе | agent-b35492f5faa93813 | data/grey, data/arcs.json, tests/test_grey_karkas.gd, tests/test_grey_karkas.gd.uid, tests/test_second_half.gd |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
-| [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | На ревью | agent-864c8a764cfd3b92 | [PR #167](https://github.com/kamalefendie-boop/noah/pull/167) · PR 167, GUT 1007/1007, CI зелёный · core/outcomes.gd, core/arc_data.gd, core/timeline.gd, core/session_log.gd, core/world.gd, data/arc1/events.json, tests/test_arc_end_by_world.gd, tests/test_demo_arc.gd, tests/test_sleep_before_crisis.gd, tests/test_session_log.gd, docs/world-system.md, docs/plan.md |
+| [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | Готово | — | [PR #167](https://github.com/kamalefendie-boop/noah/pull/167) · PR 167 (a21297f), GUT 1007/1007, main зелёный |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
-| [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно · ждёт NO-135 | — |  |
+| [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Свободно | — |  |
-| [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-135, NO-136, NO-137 | — |  |
+| [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-136, NO-137 | — |  |
 | [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Готово | — | [PR #157](https://github.com/kamalefendie-boop/noah/pull/157) · PR 157, 53911193, GUT 956/956, main зелёный |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
