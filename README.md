@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 5/5: NO-082, NO-113, NO-128, NO-181, NO-193 · Слияние и проверка main — NO-128
+Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-082, NO-113, NO-181, NO-193 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -77,7 +77,7 @@
 | [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Готово | — | [PR #164](https://github.com/kamalefendie-boop/noah/pull/164) · Шаги: PR 164 (cef5b07), 165 (948bc24), 166 (9197aeb); GUT 1003/1003, main зелёный |
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Готово | — | [PR #177](https://github.com/kamalefendie-boop/noah/pull/177) · PR 177 слит, GUT 1055/1055, main зелёный |
 | [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Готово | — | [PR #186](https://github.com/kamalefendie-boop/noah/pull/186) · PR 186 слит, GUT 1063/1063, main зелёный |
-| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | На ревью | agent-94490bd96fd0673a | [PR #192](https://github.com/kamalefendie-boop/noah/pull/192) · PR 192 слит (1f6797e) · docs/code-notes.md |
+| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Готово | — | [PR #192](https://github.com/kamalefendie-boop/noah/pull/192) · PR 192 (1f6797e), GUT 1085/1085, CI PR зелёный; раздел спецификации — в #140 |
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | Готово | — | [PR #171](https://github.com/kamalefendie-boop/noah/pull/171) · Шаг 1 слит: PR #171, fab8381, GUT 1013/1013, пути 23/23. Issue открыт: пролог и куски на ролях — следующими PR |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | Готово | — | [PR #167](https://github.com/kamalefendie-boop/noah/pull/167) · PR 167 (a21297f), GUT 1007/1007, main зелёный |

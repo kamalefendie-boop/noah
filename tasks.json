@@ -689,16 +689,10 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "docs/code-notes.md"
-      ],
-      "note": "PR 192 слит (1f6797e)",
-      "updated": "2026-12-16T18:15:21+00:00",
-      "slot": true,
-      "pr": 192,
-      "merging": true
+      "state": "done",
+      "note": "PR 192 (1f6797e), GUT 1085/1085, CI PR зелёный; раздел спецификации — в #140",
+      "updated": "2026-12-16T18:15:25+00:00",
+      "pr": 192
     },
     "NO-129": {
       "title": "Серая арка под каркас (чат «Идеи»)",
