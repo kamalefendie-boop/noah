@@ -95,3 +95,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-180](https://github.com/kamalefendie-boop/noah/issues/180) | Серая арка: пролог по каркасу | В работе | agent-b35492f5faa93813 | data/grey, tests/test_grey_karkas.gd, tests/test_grey_prologue.gd, tests/test_grey_prologue.gd.uid, tests/test_demo_arc.gd |
 | [NO-181](https://github.com/kamalefendie-boop/noah/issues/181) | Сторож: оставшиеся правила (остаток #139) | Свободно | — |  |
+| [NO-182](https://github.com/kamalefendie-boop/noah/issues/182) | Аудит, бой: В3 и В4 (из #113) | Свободно | — |  |
