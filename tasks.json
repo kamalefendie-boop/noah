@@ -278,15 +278,15 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/camp.gd",
         "tests/test_debug_keys.gd",
         "tests/test_debug_keys.gd.uid"
       ],
-      "note": "c9be794 на fab8381, GUT 1018/1018, ждёт CI",
-      "updated": "2026-12-16T13:17:09+00:00",
+      "note": "6505c7f на a958a10, GUT 1025/1025, ждёт CI",
+      "updated": "2026-12-16T13:34:02+00:00",
       "slot": true,
       "pr": 172
     },
