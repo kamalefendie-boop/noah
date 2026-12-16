@@ -278,7 +278,7 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/camp.gd",
@@ -286,7 +286,7 @@
         "tests/test_debug_keys.gd.uid"
       ],
       "note": "c9be794 на fab8381, GUT 1018/1018, ждёт CI",
-      "updated": "2026-12-16T13:10:34+00:00",
+      "updated": "2026-12-16T13:17:09+00:00",
       "slot": true,
       "pr": 172
     },
