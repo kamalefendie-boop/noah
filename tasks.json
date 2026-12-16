@@ -945,13 +945,13 @@
       "issue": 208,
       "after": [],
       "manual": true,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/ground"
       ],
       "note": "Шаг 1, codex/208-ground 59cfc65. Ожидаем выбора автора по коллажу из 18 плиток и 5 листов. До выбора шаги 2–4 и PR не начинать.",
-      "updated": "2026-12-16T22:53:24+00:00"
+      "updated": "2026-12-16T22:58:13+00:00"
     },
     "NO-209": {
       "title": "Очередь: готовая задача уходит с доски",
