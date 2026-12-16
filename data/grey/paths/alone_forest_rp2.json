@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d2 22:05"
+			"wait_until": "d3 22:05"
 		},
 		{
 			"near": "zone:forest_edge"
@@ -25,12 +25,12 @@
 	"variants": {},
 	"commands": [
 		[
-			22120,
+			33640,
 			0,
 			"move:15,6"
 		],
 		[
-			22193,
+			33713,
 			0,
 			"action:leave_into_forest"
 		]

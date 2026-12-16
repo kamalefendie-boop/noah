@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d2 22:30"
+			"wait_until": "d3 22:30"
 		},
 		{
 			"near": "zone:ford"
@@ -25,12 +25,12 @@
 	"variants": {},
 	"commands": [
 		[
-			22320,
+			33840,
 			0,
 			"move:34,32"
 		],
 		[
-			22449,
+			33969,
 			0,
 			"action:cross_ford"
 		]

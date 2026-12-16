@@ -193,7 +193,7 @@
 		{
 			"id": "dawn_wake_d2",
 			"label": "Йон будит Ноя на рассвете",
-			"at": "d2 07:00",
+			"at": "d3 07:00",
 			"if": [
 				"asleep"
 			],
@@ -267,7 +267,7 @@
 		},
 		{
 			"id": "yon_spices",
-			"at": "d1 06:45",
+			"at": "d2 06:45",
 			"label": "Йон колдует над котлом",
 			"if": [
 				"at:yon,kitchen_tent"
@@ -284,7 +284,7 @@
 		},
 		{
 			"id": "agnes_at_ford_d1",
-			"at": "d1 08:00",
+			"at": "d2 08:00",
 			"label": "Агнес стирает у брода",
 			"place": "ford",
 			"if": [
@@ -297,7 +297,7 @@
 		},
 		{
 			"id": "agnes_counts_d1",
-			"at": "d1 08:40",
+			"at": "d2 08:40",
 			"label": "Агнес шепчет в камышах",
 			"place": "ford_reeds",
 			"if": [
@@ -315,7 +315,7 @@
 		},
 		{
 			"id": "agnes_tends_stash_d1",
-			"at": "d1 08:40",
+			"at": "d2 08:40",
 			"label": "Ной видит из камышей тайник Агнес",
 			"place": "ford_reeds",
 			"if": [
@@ -357,7 +357,7 @@
 		},
 		{
 			"id": "hilda_mutters_d1",
-			"at": "d1 10:00",
+			"at": "d2 10:00",
 			"label": "Хильда перебирает травы",
 			"if": [
 				"at:hilda,healer_tent"
@@ -374,7 +374,7 @@
 		},
 		{
 			"id": "veronika_mocks_d1",
-			"at": "d1 10:50",
+			"at": "d2 10:50",
 			"label": "Вероника цепляется к Агнес",
 			"if": [
 				"at:veronika,sivy_tent",
@@ -392,7 +392,7 @@
 		},
 		{
 			"id": "hilda_stitches",
-			"at": "d1 11:00",
+			"at": "d2 11:00",
 			"label": "Хильда шьёт рану наёмнику",
 			"place": "healer_tent",
 			"if": [
@@ -405,7 +405,7 @@
 		},
 		{
 			"id": "tracks_at_edge",
-			"at": "d1 13:30",
+			"at": "d2 13:30",
 			"label": "Хильда и Щука на опушке",
 			"if": [
 				"at:hilda,forest_edge",
@@ -428,7 +428,7 @@
 		},
 		{
 			"id": "veronika_at_hilda",
-			"at": "d1 15:30",
+			"at": "d2 15:30",
 			"label": "Вероника у лекарки",
 			"if": [
 				"at:veronika,healer_tent",
@@ -451,7 +451,7 @@
 		},
 		{
 			"id": "agnes_salve_d1",
-			"at": "d1 16:10",
+			"at": "d2 16:10",
 			"label": "Агнес берёт мазь у Хильды",
 			"if": [
 				"at:agnes,healer_tent",
@@ -468,7 +468,7 @@
 		},
 		{
 			"id": "whores_gossip",
-			"at": "d1 17:00",
+			"at": "d2 17:00",
 			"label": "Матильда сплетничает",
 			"if": [
 				"at:matilda,whores_tent"
@@ -485,7 +485,7 @@
 		},
 		{
 			"id": "yon_gossip_d1",
-			"at": "d1 19:30",
+			"at": "d2 19:30",
 			"label": "Йон болтает у костра",
 			"if": [
 				"at:yon,campfire"
@@ -502,7 +502,7 @@
 		},
 		{
 			"id": "horst_announce",
-			"at": "d1 20:00",
+			"at": "d2 20:00",
 			"label": "Хорст говорит у костра",
 			"if": [
 				"at:horst,campfire"
@@ -525,7 +525,7 @@
 		},
 		{
 			"id": "sivy_brand_threat",
-			"at": "d1 20:10",
+			"at": "d2 20:10",
 			"label": "Сивый говорит с Агнес",
 			"if": [
 				"at:sivy,campfire",
@@ -543,7 +543,7 @@
 		},
 		{
 			"id": "sivy_drink_1_d1",
-			"at": "d1 20:30",
+			"at": "d2 20:30",
 			"label": "Сивый пьёт у костра",
 			"if": [
 				"at:sivy,campfire",
@@ -555,7 +555,7 @@
 		},
 		{
 			"id": "goblin_eyes_d1",
-			"at": "d1 20:40",
+			"at": "d2 20:40",
 			"label": "Из леса кто-то смотрит",
 			"place": "forest_edge",
 			"if": [
@@ -567,7 +567,7 @@
 		},
 		{
 			"id": "sivy_needles_shchuka",
-			"at": "d1 21:40",
+			"at": "d2 21:40",
 			"label": "Сивый цепляется к Щуке",
 			"if": [
 				"at:sivy,campfire",
@@ -591,7 +591,7 @@
 		},
 		{
 			"id": "sivy_brawl_check",
-			"at": "d1 21:45",
+			"at": "d2 21:45",
 			"label": "Сивый пьян и зол",
 			"if": [
 				"state:sivy.drunk>=2",
@@ -617,7 +617,7 @@
 				"learn:shchuka_nights"
 			],
 			"when": [
-				"time:d1 22:00-d1 22:20",
+				"time:d2 22:00-d2 22:20",
 				"near:shchuka,noah",
 				"!at:shchuka,campfire",
 				"!at:noah,campfire"
@@ -627,7 +627,7 @@
 			"id": "shchuka_at_edge_seen",
 			"label": "Ной видит Щуку ночью на опушке",
 			"when": [
-				"time:d1 22:05-d2 05:00",
+				"time:d2 22:05-d3 05:00",
 				"at:shchuka,forest_edge",
 				"at:noah,forest_edge"
 			],
@@ -637,7 +637,7 @@
 		},
 		{
 			"id": "sivy_drink_2_d1",
-			"at": "d1 22:10",
+			"at": "d2 22:10",
 			"label": "Сивый напился",
 			"if": [
 				"state:sivy.drunk>=1"
@@ -653,7 +653,7 @@
 				"at:shchuka,forest_edge",
 				"doing:shchuka==watch",
 				"near:shchuka,noah",
-				"time:d1 22:00-d2 00:00"
+				"time:d2 22:00-d3 00:00"
 			],
 			"then": [],
 			"lines": [
@@ -671,7 +671,7 @@
 				"at:shchuka,forest_edge",
 				"doing:shchuka==watch",
 				"near:shchuka,noah",
-				"time:d2 00:00-d2 05:00"
+				"time:d3 00:00-d3 05:00"
 			],
 			"then": [],
 			"lines": [
@@ -685,7 +685,7 @@
 		},
 		{
 			"id": "laska_hides_d1",
-			"at": "d1 22:50",
+			"at": "d2 22:50",
 			"label": "Ласка что-то прячет за поленницей",
 			"place": "woodpile",
 			"if": [
@@ -698,7 +698,7 @@
 		},
 		{
 			"id": "sivy_sober_d2",
-			"at": "d2 08:00",
+			"at": "d3 08:00",
 			"label": "Сивый протрезвел",
 			"then": [
 				"state:sivy.drunk=0"
@@ -706,7 +706,7 @@
 		},
 		{
 			"id": "agnes_at_ford_d2",
-			"at": "d2 08:00",
+			"at": "d3 08:00",
 			"label": "Агнес стирает у брода",
 			"place": "ford",
 			"if": [
@@ -719,7 +719,7 @@
 		},
 		{
 			"id": "agnes_counts_d2",
-			"at": "d2 08:40",
+			"at": "d3 08:40",
 			"label": "Агнес шепчет в камышах",
 			"place": "ford_reeds",
 			"if": [
@@ -737,7 +737,7 @@
 		},
 		{
 			"id": "agnes_tends_stash_d2",
-			"at": "d2 08:40",
+			"at": "d3 08:40",
 			"label": "Ной видит из камышей тайник Агнес",
 			"place": "ford_reeds",
 			"if": [
@@ -763,7 +763,7 @@
 		},
 		{
 			"id": "hilda_mutters_d2",
-			"at": "d2 09:30",
+			"at": "d3 09:30",
 			"label": "Хильда перебирает травы",
 			"if": [
 				"at:hilda,healer_tent"
@@ -780,7 +780,7 @@
 		},
 		{
 			"id": "veronika_mocks_d2",
-			"at": "d2 10:50",
+			"at": "d3 10:50",
 			"label": "Вероника цепляется к Агнес",
 			"if": [
 				"at:veronika,sivy_tent",
@@ -798,7 +798,7 @@
 		},
 		{
 			"id": "shchuka_warns_horst",
-			"at": "d2 13:00",
+			"at": "d3 13:00",
 			"label": "Щука докладывает Хорсту",
 			"if": [
 				"at:shchuka,yard",
@@ -822,7 +822,7 @@
 		},
 		{
 			"id": "shchuka_advice",
-			"at": "d2 14:30",
+			"at": "d3 14:30",
 			"label": "Щука подходит к Ною на опушке",
 			"if": [
 				"near:shchuka,noah",
@@ -840,7 +840,7 @@
 		},
 		{
 			"id": "agnes_salve_d2",
-			"at": "d2 16:10",
+			"at": "d3 16:10",
 			"label": "Агнес берёт мазь у Хильды",
 			"if": [
 				"at:agnes,healer_tent",
@@ -857,7 +857,7 @@
 		},
 		{
 			"id": "yon_plans_feast",
-			"at": "d2 17:30",
+			"at": "d3 17:30",
 			"label": "Йон готовится к пиру",
 			"if": [
 				"at:yon,kitchen_tent"
@@ -874,7 +874,7 @@
 		},
 		{
 			"id": "sivy_drink_1_d2",
-			"at": "d2 20:30",
+			"at": "d3 20:30",
 			"label": "Сивый пьёт на пиру",
 			"if": [
 				"at:sivy,campfire"
@@ -885,7 +885,7 @@
 		},
 		{
 			"id": "goblin_eyes_d2",
-			"at": "d2 20:40",
+			"at": "d3 20:40",
 			"label": "Из леса кто-то смотрит",
 			"place": "forest_edge",
 			"if": [
@@ -897,7 +897,7 @@
 		},
 		{
 			"id": "horst_holds_shchuka",
-			"at": "d2 21:50",
+			"at": "d3 21:50",
 			"label": "Хорст не отпускает Щуку в лес",
 			"if": [
 				"at:horst,campfire",
@@ -920,7 +920,7 @@
 		},
 		{
 			"id": "sivy_drink_2_d2",
-			"at": "d2 22:00",
+			"at": "d3 22:00",
 			"label": "Сивый напился на пиру",
 			"if": [
 				"state:sivy.drunk>=1"
@@ -933,7 +933,7 @@
 			"id": "agnes_fetch_check",
 			"label": "Агнес у камышей",
 			"when": [
-				"time:d2 22:00-d3 00:30",
+				"time:d3 22:00-d4 00:30",
 				"at:agnes,ford_reeds",
 				"doing:agnes==fetch",
 				"!flag:agnes_exposed",
@@ -949,7 +949,7 @@
 			"id": "agnes_reeds_empty_check",
 			"label": "Агнес у камышей: узелка нет",
 			"when": [
-				"time:d2 22:00-d3 00:30",
+				"time:d3 22:00-d4 00:30",
 				"at:agnes,ford_reeds",
 				"doing:agnes==fetch",
 				"!flag:agnes_exposed",
@@ -963,7 +963,7 @@
 		},
 		{
 			"id": "agnes_fetch_late",
-			"at": "d2 22:40",
+			"at": "d3 22:40",
 			"label": "Агнес всё-таки добралась до узелка",
 			"if": [
 				"!flag:agnes_armed",
@@ -1020,7 +1020,7 @@
 		},
 		{
 			"id": "veronika_jeers",
-			"at": "d2 22:44",
+			"at": "d3 22:44",
 			"label": "Вероника смеётся над Агнес у бочки",
 			"if": [
 				"flag:agnes_armed",
@@ -1043,7 +1043,7 @@
 			"id": "agnes_spike_check",
 			"label": "Агнес у трофейной бочки",
 			"when": [
-				"time:d2 22:45-d3 00:30",
+				"time:d3 22:45-d4 00:30",
 				"at:agnes,feast_barrel_side",
 				"doing:agnes==serve",
 				"flag:agnes_armed",
@@ -1067,7 +1067,7 @@
 			"id": "agnes_barrel_empty_check",
 			"label": "Агнес у пустой бочки",
 			"when": [
-				"time:d2 22:45-d3 00:30",
+				"time:d3 22:45-d4 00:30",
 				"at:agnes,feast_barrel_side",
 				"doing:agnes==serve",
 				"flag:agnes_armed",
@@ -1083,7 +1083,7 @@
 		},
 		{
 			"id": "agnes_spike_late",
-			"at": "d2 22:58",
+			"at": "d3 22:58",
 			"label": "Агнес успела к бочке до кувшина",
 			"if": [
 				"flag:agnes_armed",
@@ -1133,7 +1133,7 @@
 		},
 		{
 			"id": "yon_fills_jug",
-			"at": "d2 23:00",
+			"at": "d3 23:00",
 			"label": "Йон собирает кувшин дозору",
 			"if": [
 				"!object:feast_barrel==empty"
@@ -1189,7 +1189,7 @@
 		},
 		{
 			"id": "sivy_feast_warning",
-			"at": "d2 23:20",
+			"at": "d3 23:20",
 			"label": "Йон гонит Ноя от костра",
 			"if": [
 				"state:sivy.drunk>=2",
@@ -1208,7 +1208,7 @@
 		},
 		{
 			"id": "agnes_drugs_sivy_check",
-			"at": "d2 23:30",
+			"at": "d3 23:30",
 			"label": "Агнес у Сивого",
 			"if": [
 				"flag:agnes_armed",
@@ -1231,7 +1231,7 @@
 		},
 		{
 			"id": "pia_jug_check",
-			"at": "d2 23:35",
+			"at": "d3 23:35",
 			"label": "Йон хватился кувшина",
 			"if": [
 				"!flag:watch_jug_brought",
@@ -1269,7 +1269,7 @@
 		},
 		{
 			"id": "sivy_feast_rage",
-			"at": "d2 23:40",
+			"at": "d3 23:40",
 			"label": "Пьяный Сивый бушует у костра",
 			"if": [
 				"at:sivy,campfire",
@@ -1295,7 +1295,7 @@
 		},
 		{
 			"id": "goblins_gather",
-			"at": "d3 00:30",
+			"at": "d4 00:30",
 			"label": "В лесу собираются гоблины",
 			"then": [
 				"set:goblins_in_forest"
@@ -1314,7 +1314,7 @@
 		},
 		{
 			"id": "camp_sleep_check",
-			"at": "d3 00:40",
+			"at": "d4 00:40",
 			"label": "Сонная трава берёт своё",
 			"if": [
 				"object:feast_barrel==drugged"
@@ -1352,7 +1352,7 @@
 		},
 		{
 			"id": "watch_sleep_check",
-			"at": "d3 00:41",
+			"at": "d4 00:41",
 			"label": "Что с дозором",
 			"if": [
 				"flag:watch_drank"
@@ -1391,7 +1391,7 @@
 		},
 		{
 			"id": "shchuka_duty_check",
-			"at": "d3 00:42",
+			"at": "d4 00:42",
 			"label": "Щука в дозоре",
 			"if": [
 				"flag:watch_asleep",
@@ -1434,7 +1434,7 @@
 		},
 		{
 			"id": "agnes_flee_check",
-			"at": "d3 01:00",
+			"at": "d4 01:00",
 			"label": "Агнес слушает, как спит лагерь",
 			"if": [
 				"any:flag:camp_asleep|flag:sivy_drugged",
@@ -1456,7 +1456,7 @@
 		},
 		{
 			"id": "agnes_at_ford_night",
-			"at": "d3 01:34",
+			"at": "d4 01:34",
 			"label": "Агнес у брода ночью",
 			"place": "ford",
 			"if": [
@@ -1469,7 +1469,7 @@
 		},
 		{
 			"id": "agnes_gone_check",
-			"at": "d3 01:35",
+			"at": "d4 01:35",
 			"label": "Агнес у воды",
 			"if": [
 				"flag:agnes_flees"
@@ -1490,7 +1490,7 @@
 		},
 		{
 			"id": "scouts_check",
-			"at": "d3 01:45",
+			"at": "d4 01:45",
 			"label": "Разведка смотрит на лагерь",
 			"if": [
 				"flag:watch_asleep",
@@ -1512,7 +1512,7 @@
 		},
 		{
 			"id": "scouts_call_seen",
-			"at": "d3 01:46",
+			"at": "d4 01:46",
 			"label": "Ной видит, как гоблины уходят в лес",
 			"if": [
 				"flag:raid_called",
@@ -1524,7 +1524,7 @@
 		},
 		{
 			"id": "raid_check",
-			"at": "d3 02:29",
+			"at": "d4 02:29",
 			"label": "Из леса идут",
 			"if": [
 				"flag:raid_called"
@@ -1544,7 +1544,7 @@
 		},
 		{
 			"id": "raid",
-			"at": "d3 02:30",
+			"at": "d4 02:30",
 			"label": "Ночь пира",
 			"if": [
 				"flag:raid_called"
@@ -1570,7 +1570,7 @@
 		},
 		{
 			"id": "raid_leaves",
-			"at": "d3 03:00",
+			"at": "d4 03:00",
 			"label": "Гоблины уходят из лагеря",
 			"if": [
 				"flag:massacre"

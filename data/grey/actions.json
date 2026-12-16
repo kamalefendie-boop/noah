@@ -649,7 +649,7 @@
 			"requires": [
 				"fact:massacre_seen",
 				"any:fact:agnes_spiked_barrel|fact:agnes_will_drug_feast",
-				"time:d2 19:00-d3 00:40",
+				"time:d3 19:00-d4 00:40",
 				"!object:feast_barrel==empty"
 			],
 			"effects": [
@@ -726,7 +726,7 @@
 			"requires": [
 				"fact:goblins_wait_sleep",
 				"fact:massacre_seen",
-				"time:d2 22:00-d2 23:59"
+				"time:d3 22:00-d3 23:59"
 			],
 			"effects": [
 				"set:left_by_forest",
