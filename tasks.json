@@ -527,7 +527,13 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/paths.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-16T16:22:55+00:00"
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
