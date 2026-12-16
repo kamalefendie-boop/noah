@@ -733,7 +733,7 @@
         "NO-117"
       ],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/knowledge.gd",
@@ -744,9 +744,10 @@
         "tests/test_knowledge.gd",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T17:38:10+00:00",
-      "slot": true
+      "note": "две отметки, common",
+      "updated": "2026-12-16T17:47:40+00:00",
+      "slot": true,
+      "pr": 195
     },
     "NO-137": {
       "title": "Каркас: тесты и правила наполнения",
