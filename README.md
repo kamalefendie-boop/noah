@@ -11,7 +11,6 @@
 | Задача | Что сделать | Состояние | Исполнитель | Условия и результат |
 |---|---|---|---|---|
 | [NO-005](https://github.com/kamalefendie-boop/noah/issues/5) + [#1](https://github.com/kamalefendie-boop/noah/issues/1) | Стелс и свет вне конуса | Готово | — | [PR #28](https://github.com/kamalefendie-boop/noah/pull/28) · PR 28 слит 13.12.2026, Issue 5 и 1 закрыты; запись закрыта по поручению автора |
-| [NO-021](https://github.com/kamalefendie-boop/noah/issues/21) | Сон без отрисовки | Свободно | — | Пункт 3 плана |
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | Готово | — | [PR #46](https://github.com/kamalefendie-boop/noah/pull/46) · PR #46, b88ef47, GUT 757/757. GitHub Actions зелёные на PR и main, снимки, пути и запуск проверены. Общие файлы свободны. |
 | [NO-023](https://github.com/kamalefendie-boop/noah/issues/23) | Подсказки и цели поручений | Готово | — | [PR #54](https://github.com/kamalefendie-boop/noah/pull/54) · PR #54, 3814017. GUT 773/773, запуск, PR и main зелёные. Issue закрыта. |
 | [NO-017](https://github.com/kamalefendie-boop/noah/issues/17) | Сопровождение камерой | Готово | — | [PR #59](https://github.com/kamalefendie-boop/noah/pull/59) · PR #59, 56df1c7. Проверки PR и main зелёные, GUT 806/806, снимки, пути, запуск в порядке. |
