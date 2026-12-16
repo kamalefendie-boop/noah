@@ -833,10 +833,11 @@
         "data/grey",
         "tests/test_grey_karkas.gd",
         "tests/test_grey_prologue.gd",
-        "tests/test_grey_prologue.gd.uid"
+        "tests/test_grey_prologue.gd.uid",
+        "tests/test_demo_arc.gd"
       ],
       "note": "",
-      "updated": "2026-12-16T15:05:57+00:00"
+      "updated": "2026-12-16T15:50:15+00:00"
     }
   }
 }

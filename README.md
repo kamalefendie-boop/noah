@@ -93,4 +93,4 @@
 | [NO-152](https://github.com/kamalefendie-boop/noah/issues/152) | Слои, шаг 3: регистрация слов языка условий | Готово | — | [PR #153](https://github.com/kamalefendie-boop/noah/pull/153) · PR 153 и 154 слиты, CI зелёный |
 | [NO-169](https://github.com/kamalefendie-boop/noah/issues/169) | Раздельные места PR: 3 Codex + 3 Claude | Готово | — | [PR #170](https://github.com/kamalefendie-boop/noah/pull/170) · PR 170 слит в e049b8c, очередь 15/15, CI PR на свежей базе зелёный |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
-| [NO-180](https://github.com/kamalefendie-boop/noah/issues/180) | Серая арка: пролог по каркасу | В работе | agent-b35492f5faa93813 | data/grey, tests/test_grey_karkas.gd, tests/test_grey_prologue.gd, tests/test_grey_prologue.gd.uid |
+| [NO-180](https://github.com/kamalefendie-boop/noah/issues/180) | Серая арка: пролог по каркасу | В работе | agent-b35492f5faa93813 | data/grey, tests/test_grey_karkas.gd, tests/test_grey_prologue.gd, tests/test_grey_prologue.gd.uid, tests/test_demo_arc.gd |
