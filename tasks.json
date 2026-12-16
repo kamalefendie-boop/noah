@@ -727,7 +727,20 @@
         "NO-135"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/paths.gd",
+        "core/knowledge.gd",
+        "data/arc1/paths",
+        "tests/test_paths.gd",
+        "tests/test_demo_arc.gd",
+        "tests/test_second_half.gd",
+        "tests/test_sleep_before_crisis.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T21:42:38+00:00"
     },
     "NO-138": {
       "title": "Каркас: убрать лагерь и сеттинг из системных имён",
