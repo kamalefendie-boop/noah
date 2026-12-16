@@ -627,7 +627,30 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/relations.gd",
+        "core/arc_data.gd",
+        "core/world_state.gd",
+        "core/rules.gd",
+        "core/rule_words.gd",
+        "core/state_schema.gd",
+        "core/world.gd",
+        "core/actions.gd",
+        "core/dialogues.gd",
+        "core/perception.gd",
+        "core/errands.gd",
+        "core/catches.gd",
+        "core/faces.gd",
+        "scenes/people_page.gd",
+        "data/relations.json",
+        "tests/test_relations.gd",
+        "docs/world-system.md",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T09:57:54+00:00"
     },
     "NO-126": {
       "title": "Лица: роли и смута, порядок от черт главного",
