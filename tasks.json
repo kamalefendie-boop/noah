@@ -924,7 +924,7 @@
       "issue": 193,
       "after": [],
       "manual": true,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/grey",
@@ -934,7 +934,7 @@
         "tests/test_grey_ravine.gd.uid"
       ],
       "note": "Автор 16.12: открыть PR на освободившееся место, потом вернуть владельцу",
-      "updated": "2026-12-16T18:09:14+00:00"
+      "updated": "2026-12-16T18:09:19+00:00"
     },
     "NO-194": {
       "title": "Очередь: не прятать ответ agent_queue.py",
