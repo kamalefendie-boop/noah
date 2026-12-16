@@ -67,7 +67,7 @@ var _deal_key: String = ""
 var _deal_turn: int = 0
 ## Страницы журнала: «Память», «Ной» и «Управление» (пауза).
 var _journal_tabs: ButtonGroup = ButtonGroup.new()
-var _journal_memory: ScrollContainer
+var _journal_memory: MemoryPage
 var _journal_noah: ScrollContainer
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
@@ -205,17 +205,18 @@ func _ready() -> void:
 		tb.text = page
 		tb.custom_minimum_size = Vector2(124, 36)
 		tb.add_theme_font_size_override("font_size", 18)
-		tb.add_theme_color_override("font_hover_pressed_color", Color("f4d494"))
+		tb.add_theme_color_override("font_hover_pressed_color", MemoryPage.OCHRE)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 			var tab: StyleBoxFlat = StyleBoxFlat.new()
 			tab.bg_color = Color("382f26") if state != "normal" else Color.TRANSPARENT
 			if state.contains("pressed"):
-				tab.border_width_bottom = 2
-				tab.border_color = Color("eac782")
+				tab.bg_color = MemoryPage.PAPER
+				tab.border_width_left = 5
+				tab.border_color = Color("a35636")
 			tb.add_theme_stylebox_override(state, tab)
 		tb.toggle_mode = true
 		tb.button_group = _journal_tabs
-		tb.add_theme_color_override("font_pressed_color", Color(0.92, 0.78, 0.5))
+		tb.add_theme_color_override("font_pressed_color", MemoryPage.INK)
 		tb.pressed.connect(func() -> void: show_journal_page(page))
 		tabs.add_child(tb)
 	pause_page = PausePage.new()
@@ -242,28 +243,14 @@ func _ready() -> void:
 	people_page.visible = false
 	pages.add_child(people_page)
 	# Обе страницы прокручиваются целиком, вкладки и подсказка остаются на месте.
-	_journal_memory = ScrollContainer.new()
-	_journal_memory.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_journal_memory.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_journal_memory = MemoryPage.new()
 	pages.add_child(_journal_memory)
-	var jv: VBoxContainer = VBoxContainer.new()
-	jv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_journal_memory.add_child(jv)
-	journal_text = RichTextLabel.new()
-	journal_text.bbcode_enabled = true
-	journal_text.add_theme_constant_override("line_separation", 5)
-	journal_text.add_theme_color_override("default_color", Color("efe6d6"))
-	journal_text.fit_content = true
-	journal_text.scroll_active = false
-	journal_text.add_theme_font_size_override("normal_font_size", FONT)
+	journal_text = _journal_memory.notes
+	journal_facts = _journal_memory.facts
 	journal_text.meta_clicked.connect(func(meta: Variant) -> void:
 		if str(meta) == "old_leads":
 			_show_old_leads = not _show_old_leads
 			_refresh_journal())
-	jv.add_child(journal_text)
-	journal_facts = VBoxContainer.new()
-	journal_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	jv.add_child(journal_facts)
 	var hint: Label = _label(14)
 	hint.text = "J или Esc — закрыть."
 	hint.add_theme_color_override("font_color", Color("c5b69e"))
@@ -1080,6 +1067,8 @@ static func return_mark() -> String:
 
 func _size_journal(compact: bool) -> void:
 	var inset: float = 0.23 if compact else 0.12
+	if not compact and _journal_memory.visible:
+		inset = 0.075
 	journal.anchor_left = inset
 	journal.anchor_right = 1.0 - inset
 	journal.anchor_top = 0.23 if compact else 0.06
@@ -1087,7 +1076,7 @@ func _size_journal(compact: bool) -> void:
 
 
 func _refresh_journal() -> void:
-	var t: String = ""
+	var t: String = "[i]"
 	if _new_fragment(Head.total_lives):
 		t += "В этой жизни я запомнил обрывок"
 		t += " и узнал новое.\n" if Head.saw_new_this_life() else ". Для открытия нужна вся фраза.\n"
@@ -1097,36 +1086,36 @@ func _refresh_journal() -> void:
 		t += "В этой жизни пока без открытий\n"
 	else:
 		t += "В этой жизни пока ничего нового\n"
+	t += "[/i]"
 	var mark: String = return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
 	var leads: Array[Dictionary] = Knowledge.open_leads(0)
 	if not leads.is_empty():
-		t += "\n[color=#eac782][b]Зацепки[/b][/color]\n"
+		t += MemoryPage.section("Зацепки") + "\n"
 	for i: int in range(leads.size()):
 		if i == Knowledge.MAX_LEADS_SHOWN:
 			var more: String = "и ещё %d — давние" % (leads.size() - i)
 			t += "[url=old_leads]%s[/url]\n" % ("свернуть давние" if _show_old_leads else more)
 			if not _show_old_leads:
 				break
-		t += "• %s\n" % leads[i]["text"]
+		t += "• %s\n" % str(leads[i]["text"]).replace("[", "[lb]")
 	var e: Dictionary = Errands.current()
 	if not e.is_empty():
-		t += "\n[color=#eac782][b]Поручение[/b][/color] · %s (%s)\n" % [e["text"], _errand_status()]
+		t += MemoryPage.section("Поручение") + " · %s (%s)\n" % [str(e["text"]).replace("[", "[lb]"), _errand_status()]
 	# Цепочки (раздел 11): «звено → звено → …» — что Ной видел цепью, без пометки «факт».
 	if not Head.chains.is_empty():
-		t += "\n[b]Цепочки[/b]\n"
+		t += MemoryPage.section("Цепочки") + "\n"
 		for c: Variant in Head.chains:
-			t += "• %s\n" % Knowledge.chain_line(c)
+			t += "• %s\n" % Knowledge.chain_line(c).replace("[", "[lb]")
 	var unfinished: Array[String] = Knowledge.unfinished_lines()
 	if not unfinished.is_empty():
-		t += "\n[b]Недослышанное[/b]\n"
+		t += MemoryPage.section("Недослышанное") + "\n"
 		for phrase: String in unfinished:
 			t += "• %s\n" % phrase.replace("[", "[lb]")
-	if not Head.facts.is_empty():
-		t += "\n[b]Записи[/b] (%d)" % Head.facts.size()
+	_journal_memory.set_count(Head.facts.size(), not Head.forgotten.is_empty())
 	_size_journal(Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty()
-			and not _show_old_leads)
+			and Head.forgotten.is_empty() and not _show_old_leads)
 	journal_text.text = t
 	for c: Node in journal_facts.get_children():
 		journal_facts.remove_child(c)
@@ -1139,10 +1128,7 @@ func _refresh_journal() -> void:
 			groups[category] = []
 		groups[category].append(i)
 	for category: String in groups:
-		var title: Label = Label.new()
-		title.text = _category(category)
-		title.add_theme_color_override("font_color", Color("eac782"))
-		journal_facts.add_child(title)
+		journal_facts.add_child(MemoryPage.heading(_category(category)))
 		for fresh: bool in [true, false]:
 			for i: int in groups[category]:
 				if (i >= Head.facts_at_life_start) == fresh:
@@ -1150,16 +1136,9 @@ func _refresh_journal() -> void:
 	# Забытое при срыве (#118): размытые записи — почти не видно, что там было. Не клякса: клякса —
 	# только испорченная запись (один знак — один смысл).
 	if not Head.forgotten.is_empty():
-		var lost: Label = Label.new()
-		lost.text = "Забытое"
-		lost.add_theme_color_override("font_color", Color(0.6, 0.55, 0.45))
-		journal_facts.add_child(lost)
+		journal_facts.add_child(MemoryPage.heading("Забытое"))
 		for f: String in Head.forgotten:
-			var faded: RichTextLabel = RichTextLabel.new()
-			faded.bbcode_enabled = true
-			faded.fit_content = true
-			faded.scroll_active = false
-			faded.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var faded: RichTextLabel = MemoryPage.entry()
 			faded.text = "[i]%s[/i]" % fact_line(f)
 			faded.modulate = Color(1, 1, 1, 0.22)
 			journal_facts.add_child(faded)
@@ -1168,12 +1147,8 @@ func _refresh_journal() -> void:
 func _add_fact_row(i: int, is_new: bool) -> void:
 	var f: String = Head.facts[i]
 	var row: HBoxContainer = HBoxContainer.new()
-	var line: RichTextLabel = RichTextLabel.new()
-	line.bbcode_enabled = true
-	line.fit_content = true
-	line.scroll_active = false
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fresh: String = "[color=#eac782][b]Новое · [/b][/color]" if is_new else ""
+	var line: RichTextLabel = MemoryPage.entry()
+	var fresh: String = "[color=#853b20][b]Новое · [/b][/color]" if is_new else ""
 	line.text = fresh + fact_line(f)
 	row.add_child(line)
 	if Head.corrupted.has(f):
@@ -1183,8 +1158,10 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 		blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		blot.custom_minimum_size = Vector2(46, 22)
-		blot.modulate = INK_ON_DARK
+		blot.modulate = MemoryPage.INK
 		row.add_child(blot)
+	elif ArcData.fact_category(f) == "routine":
+		_journal_memory.illustrate(row, f)
 	journal_facts.add_child(row)
 
 
@@ -1219,11 +1196,14 @@ static func fact_line(f: String) -> String:
 	var text: String = body
 	match str(Head.guess_marks.get(f, "")):
 		"confirmed":
-			text = "[color=#d8c08a]◯ %s[/color] [i](обвёл)[/i]" % text
+			text = "[b]Подтверждено[/b] · ◯ %s [i](обвёл)[/i]" % text
 		"refuted":
-			text = "[s]%s[/s] [i](зачеркнул)[/i]" % text
+			text = "[b]Опровергнуто[/b] · [s]%s[/s] [i](зачеркнул)[/i]" % text
+		_:
+			if ArcData.fact_category(f) == "guess":
+				text = "[i]Не проверено[/i] · " + text
 	if Knowledge.is_impossible(f):
-		text += " [color=#bcb4a8][i](в этой жизни не слышал)[/i][/color]"
+		text += " [color=#654e38][i](в этой жизни не слышал)[/i][/color]"
 	return text
 
 
