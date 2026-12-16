@@ -85,10 +85,6 @@ static func build_all(chosen: Dictionary = {}) -> Dictionary:
 		if WorldState.arc_outcome != "":
 			errors.append("арка закончилась до точки %s" % p["id"])
 			break
-		# Алиби: что пассивный Ной застал сам (источники с passive: true).
-		for f: String in Knowledge.passive_facts_until(target):
-			if not WorldState.learned.has(f):
-				WorldState.learned.append(f)
 		var snap: Dictionary = WorldState.snapshot()
 		snap["fingerprint"] = WorldState.fingerprint()
 		snap["_note"] = NOTE

@@ -166,7 +166,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "9bd96868cb9a3d091ab94213011ac436f231a8bcd375ab20d9ea4b8d450dc2ce",
+	"fingerprint": "4034ee61057b5b50df5557a269c82aec5524d5cfa3d167ad259351a4834410ec",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -179,10 +179,7 @@
 		"knives": 4,
 		"pockets": []
 	},
-	"learned": [
-		"barrel_in_kitchen",
-		"sivy_drinks_evenings"
-	],
+	"learned": [],
 	"lies": [],
 	"move_started_step": 11100,
 	"murders": [],

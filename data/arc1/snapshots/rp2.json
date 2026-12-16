@@ -225,7 +225,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "9a925ae3ab869f2df34e8552b6c574ac54ae5e70e0eb30902252b18df4dd5e3b",
+	"fingerprint": "9026a89acaabf98ebd7acc2f69ed084e754330f69de75a4dc2b2157fd80473f7",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -238,10 +238,7 @@
 		"knives": 4,
 		"pockets": []
 	},
-	"learned": [
-		"barrel_in_kitchen",
-		"sivy_drinks_evenings"
-	],
+	"learned": [],
 	"lies": [],
 	"move_started_step": 14938,
 	"murders": [],

@@ -28,12 +28,25 @@ func test_impossible_knowledge_after_return() -> void:
 	assert_true(Knowledge.is_impossible(f), "сослаться на него — невозможное знание")
 
 
-func test_passive_facts_are_alibi_not_memory() -> void:
-	var first: String = ArcData.first_point_id()
-	var alibi: Array[String] = Knowledge.passive_facts_until(int(ArcData.point(first)["step"]))
-	for f: String in alibi:
-		assert_true(WorldState.learned.has(f), "%s в снимке как алиби" % f)
-		assert_false(Head.facts.has(f), "%s не в голове" % f)
+## #136: пассивного Ноя нет — в снимках точек ничего «узнанного» нет; общеизвестный факт (common)
+## никогда не невозможное знание.
+func test_no_alibi_in_snapshots_and_common_fact_is_never_impossible() -> void:
+	for p: Dictionary in ArcData.return_points():
+		assert_eq((ArcData.snapshot(str(p["id"])).get("learned", []) as Array).size(), 0, "%s без алиби" % p["id"])
+	var common: String = ""
+	var plain: String = ""
+	for f: Variant in ArcData.facts():
+		var id: String = str((f as Dictionary)["id"])
+		if bool((f as Dictionary).get("common", false)):
+			common = id if common == "" else common
+		elif plain == "":
+			plain = id
+	assert_ne(common, "", "в заглушках есть общеизвестный факт")
+	Knowledge.learn(common)
+	Knowledge.learn(plain)
+	TestKit.die()
+	assert_false(Knowledge.is_impossible(common), "общеизвестное знать можно")
+	assert_true(Knowledge.is_impossible(plain), "своё — в этой жизни не узнавал")
 
 
 ## Тест 8: пока арка не пройдена, у Ноя всегда есть хотя бы одна открытая зацепка.
