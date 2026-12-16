@@ -941,15 +941,9 @@
       "issue": 194,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "agent_workflow.md",
-        "claude.md",
-        "agents.md"
-      ],
-      "note": "",
-      "updated": "2026-12-16T17:51:11+00:00"
+      "state": "free",
+      "note": "Влито в NO-197 (решение автора 16.12), не брать",
+      "updated": "2026-12-16T18:05:18+00:00"
     },
     "NO-197": {
       "title": "Очередь: меньше лишних ожиданий",
