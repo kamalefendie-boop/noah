@@ -14,7 +14,7 @@ STATES = {"free": "Свободно", "active": "В работе", "review": "Н
           "blocked": "Пауза", "done": "Готово"}
 COMMANDS = ("status", "whoami", "register", "claim", "block", "resume",
             "review", "release", "handoff", "recover", "done", "scope",
-            "reserve", "unreserve", "merge", "unmerge")
+            "reserve", "unreserve", "merge", "unmerge", "drop", "prune")
 # Места PR раздельные (решение автора 16.12.2026): Codex работает на ноутбуке автора,
 # чаты Claude — в облаке, и друг друга они не ждут.
 PR_LIMITS = {"codex": 3, "claude": 5}  # решение автора 16 декабря 2026: у Claude пять мест
@@ -63,7 +63,16 @@ def read_board():
 
 
 def waiting(board, row):
-    return [key for key in row.get("after", []) if board["tasks"][key]["state"] != "done"]
+    return [key for key in row.get("after", [])
+            if key in board["tasks"] and board["tasks"][key]["state"] != "done"]
+
+
+def remove(board, key):
+    """Закрытая задача уходит с доски (решение автора 17.12.2026): строка и ссылки на неё в after."""
+    del board["tasks"][key]
+    for row in board["tasks"].values():
+        if key in row.get("after", []):
+            row["after"] = [k for k in row["after"] if k != key]
 
 
 def holders(board, field):
@@ -203,6 +212,11 @@ def change(board, args, owner):
         return
     require(key in rows, "Задача не зарегистрирована. Проверьте также связанные номера в реестре.")
     row = rows[key]
+    if op == "drop":
+        # Задача без работы — Issue закрыт или влит в другую (решение автора 17.12.2026).
+        require(args.closed and row["state"] == "free", "Убрать можно только свободную задачу с закрытым Issue (--closed).")
+        remove(board, key)
+        return
     if op == "recover":
         require(args.approved and row["state"] in ("active", "review", "blocked"),
                 "Для передачи без прежнего чата нужно прямое согласие автора.")
@@ -290,6 +304,9 @@ def change(board, args, owner):
             row.pop("merged", None)
             if args.parallel:
                 enable_parallel(board)
+            if op == "done":
+                remove(board, key)  # готовая задача уходит с доски (решение автора 17.12.2026)
+                return
     row["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
@@ -301,7 +318,7 @@ def parse(argv=None):
         p.add_argument("--" + name)
     for name in ("pr", "issue"):
         p.add_argument("--" + name, type=int)
-    for name in ("manual", "approved", "merged", "green", "parallel"):
+    for name in ("manual", "approved", "merged", "green", "parallel", "closed"):
         p.add_argument("--" + name, action="store_true")
     for name in ("area", "after"):
         p.add_argument("--" + name, action="append", default=[])
@@ -323,7 +340,7 @@ def main():
         print(identity())
         return
     head, board = read_board()
-    if args.command != "register":
+    if args.command not in ("register", "prune"):
         args.key = resolve(board, args.key)
     if args.command == "status":
         if args.key:
@@ -333,6 +350,14 @@ def main():
             print(render(board))
         return
     owner = identity()
+    if args.command == "prune":
+        # Разовая уборка: готовые задачи, оставшиеся с прежних версий клиента.
+        gone = [k for k, r in board["tasks"].items() if r["state"] == "done"]
+        for k in gone:
+            remove(board, k)
+        commit = publish(head, board, f"prune {len(gone)} {owner}")
+        print("prune", len(gone), owner, commit)
+        return
     change(board, args, owner)
     commit = publish(head, board, f"{args.key} {args.command} {owner}")
     print(args.key, args.command, owner, commit)
