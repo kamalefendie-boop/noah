@@ -821,7 +821,15 @@
       "issue": 169,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        ".github/agent_queue.py",
+        ".github/test_agent_queue.py",
+        "agent_workflow.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T12:16:08+00:00"
     }
   }
 }

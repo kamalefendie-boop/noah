@@ -91,4 +91,4 @@
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
 | [NO-148](https://github.com/kamalefendie-boop/noah/issues/148) | Слои, шаг 2: системы не зовут петлю | Готово | — | [PR #150](https://github.com/kamalefendie-boop/noah/pull/150) · PR 150 и 151 слиты, CI зелёный |
 | [NO-152](https://github.com/kamalefendie-boop/noah/issues/152) | Слои, шаг 3: регистрация слов языка условий | Готово | — | [PR #153](https://github.com/kamalefendie-boop/noah/pull/153) · PR 153 и 154 слиты, CI зелёный |
-| [NO-169](https://github.com/kamalefendie-boop/noah/issues/169) | Раздельные места PR: 3 Codex + 3 Claude | Свободно | — |  |
+| [NO-169](https://github.com/kamalefendie-boop/noah/issues/169) | Раздельные места PR: 3 Codex + 3 Claude | В работе | agent-733f1fce8ed5b04f | .github/agent_queue.py, .github/test_agent_queue.py, agent_workflow.md |
