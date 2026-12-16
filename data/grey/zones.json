@@ -1,5 +1,5 @@
 {
-	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
+	"_note": "hideout — укрытие Ноя: проспал здесь до конца, никто не нашёл — облегчение safety (#120). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
 	"campfire": {
 		"label": "у костра",
 		"rect": [
@@ -392,7 +392,8 @@
 		],
 		"access": "allowed",
 		"cover": true,
-		"stash": true
+		"stash": true,
+		"hideout": true
 	},
 	"ravine": {
 		"label": "в овраге",

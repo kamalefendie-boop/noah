@@ -7,7 +7,7 @@
 			"then": [
 				"count:camp_suspicion+1",
 				"grudge:sivy",
-				"die:beaten_sivy"
+				"die:beaten_sivy,sivy"
 			]
 		},
 		{
@@ -22,7 +22,7 @@
 			"label": "Сивый избивает Ноя",
 			"then": [
 				"grudge:sivy",
-				"wound:2,beaten_sivy"
+				"wound:2,beaten_sivy,sivy"
 			]
 		},
 		{
@@ -30,7 +30,7 @@
 			"label": "Йон бьёт Ноя половником",
 			"then": [
 				"grudge:yon",
-				"wound:1,beaten_yon"
+				"wound:1,beaten_yon,yon"
 			]
 		},
 		{
@@ -81,7 +81,7 @@
 				"count:witchcraft>=4"
 			],
 			"then": [
-				"die:burned"
+				"die:burned,horst"
 			]
 		},
 		{
@@ -206,7 +206,7 @@
 			"label": "Щука избивает Ноя и отбирает ещё нож",
 			"then": [
 				"grudge:shchuka",
-				"wound:2,beaten_shchuka",
+				"wound:2,beaten_shchuka,shchuka",
 				"item_drop:knife,mercs_tent"
 			]
 		},
@@ -215,7 +215,7 @@
 			"label": "Ласка хлещет Ноя по лицу",
 			"then": [
 				"grudge:laska",
-				"wound:1,beaten_laska"
+				"wound:1,beaten_laska,laska"
 			]
 		},
 		{
@@ -237,14 +237,14 @@
 				"count:camp_suspicion+1",
 				"grudge:horst",
 				"set:outcast",
-				"wound:2,flogged"
+				"wound:2,flogged,horst"
 			]
 		},
 		{
 			"id": "noose",
 			"label": "Ноя вешают",
 			"then": [
-				"die:hanged"
+				"die:hanged,horst"
 			]
 		},
 		{
@@ -1009,14 +1009,13 @@
 			"id": "agnes_knife",
 			"label": "Агнес видит свой узелок у Ноя",
 			"when": [
-				"time:d2 22:00-d3 00:30",
 				"at:agnes,ford_reeds",
 				"doing:agnes==fetch",
 				"item:agnes_bundle",
 				"near:agnes,noah"
 			],
 			"then": [
-				"die:agnes_knife"
+				"die:agnes_knife,agnes"
 			]
 		},
 		{
@@ -1225,7 +1224,6 @@
 			"id": "agnes_drugs_sivy",
 			"label": "Агнес подаёт Сивому кружку",
 			"chain_text": "Агнес подала Сивому кружку",
-			"rescue": true,
 			"then": [
 				"knock_out:sivy,360",
 				"set:sivy_drugged"
@@ -1274,24 +1272,44 @@
 			"at": "d2 23:40",
 			"label": "Пьяный Сивый бушует у костра",
 			"if": [
-				"at:noah,campfire",
-				"near:sivy,noah",
+				"at:sivy,campfire",
 				"state:sivy.drunk>=2",
 				"!flag:sivy_drugged"
 			],
 			"then": [
-				"die:sivy_feast"
+				"set:sivy_raging"
 			]
 		},
 		{
-			"id": "goblin_band_1",
-			"at": "d3 00:30",
-			"label": "В лесу кто-то есть",
-			"if": [
-				"at:noah,forest_edge"
+			"id": "sivy_rage_hits",
+			"label": "Сивый бьёт того, кто под руку",
+			"when": [
+				"flag:sivy_raging",
+				"doing:sivy==feast",
+				"at:noah,campfire",
+				"near:sivy,noah"
 			],
 			"then": [
-				"die:goblin_band"
+				"die:sivy_feast,sivy"
+			]
+		},
+		{
+			"id": "goblins_gather",
+			"at": "d3 00:30",
+			"label": "В лесу собираются гоблины",
+			"then": [
+				"set:goblins_in_forest"
+			]
+		},
+		{
+			"id": "goblin_band",
+			"label": "В лесу кто-то есть",
+			"when": [
+				"at:noah,forest_edge",
+				"flag:goblins_in_forest"
+			],
+			"then": [
+				"die:goblin_band,unknown"
 			]
 		},
 		{
@@ -1368,7 +1386,6 @@
 			"id": "watch_holds",
 			"label": "Дозор не пил",
 			"place": "camp",
-			"rescue": true,
 			"chain_text": "Дозор не пил и до утра ходил с огнём",
 			"then": []
 		},
@@ -1388,7 +1405,6 @@
 			"id": "shchuka_holds_watch",
 			"label": "Щука остался в дозоре один",
 			"place": "camp",
-			"rescue": true,
 			"chain_text": "Щука остался в дозоре один — трезвый, с огнём",
 			"then": []
 		},
@@ -1436,17 +1452,6 @@
 			"chain_text": "Агнес ушла из палатки Сивого",
 			"then": [
 				"set:agnes_flees"
-			]
-		},
-		{
-			"id": "goblin_band_2",
-			"at": "d3 01:30",
-			"label": "В лесу кто-то есть",
-			"if": [
-				"at:noah,forest_edge"
-			],
-			"then": [
-				"die:goblin_band"
 			]
 		},
 		{
@@ -1543,13 +1548,24 @@
 			"at": "d3 02:30",
 			"label": "Ночь пира",
 			"if": [
-				"flag:raid_called"
+				"flag:raid_called",
+				"at:noah,camp",
+				"!at:noah,woodpile"
 			],
 			"then": [
 				"set:massacre",
-				"die:massacre"
+				"die:massacre,kind:goblin"
 			],
 			"else_if": [
+				{
+					"if": [
+						"flag:raid_called"
+					],
+					"then": [
+						"set:massacre",
+						"arc_end:alone"
+					]
+				},
 				{
 					"if": [
 						"flag:agnes_fled"
@@ -1598,7 +1614,6 @@
 			"when": [
 				"flag:scouts_dead"
 			],
-			"rescue": true,
 			"then": []
 		}
 	]
