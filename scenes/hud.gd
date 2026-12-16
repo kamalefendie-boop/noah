@@ -831,6 +831,12 @@ func _refresh_noah_page() -> void:
 		var depths: Dictionary = Development.breakdown_depths()
 		right.add_child(_serif("Если сорвусь — проснусь %s." % DayTasks.moment_words(maxi(0, Snapshots.point_step(str(depths["far"])))),
 				16, Color(0.6, 0.55, 0.45), 520.0))
+	# Прозвище по Молве (#125): зеркало того, что обо мне говорят в этой жизни.
+	var nick: String = Relations.nickname_line()
+	if nick != "":
+		var nick_label: Label = _serif(nick, 18, Color(0.88, 0.82, 0.7), 520.0)
+		nick_label.name = "nickname"
+		right.add_child(nick_label)
 	var scars: Array[Dictionary] = Development.scar_list()
 	if not scars.is_empty():
 		right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))

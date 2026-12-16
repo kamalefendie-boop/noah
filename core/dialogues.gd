@@ -526,7 +526,7 @@ func current_lines() -> Array[Dictionary]:
 	for i: int in range(lines.size()):
 		var l: Dictionary = lines[i]
 		if Rules.check(l.get("if", [] as Array[Dictionary])):
-			out.append({"who": l["who"], "text": l["text"], "mood": str(l.get("mood", "")),
+			out.append({"who": l["who"], "text": Relations.say(str(l["text"])), "mood": str(l.get("mood", "")),
 					"key": "%s:%s:%d" % [d["id"], d["node"], i]})
 	return out
 

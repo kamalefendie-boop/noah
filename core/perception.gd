@@ -868,4 +868,4 @@ func overhear(lines: Array) -> void:
 			if not WorldState.heard_lines.has(id) or (full and not WorldState.heard_lines[id]):
 				WorldState.heard_lines[id] = full
 				Errands.stop_auto("heard")
-		overheard.emit(who, heard)
+		overheard.emit(who, Relations.say(heard))  # {noah} — прозвище Ноя в этой жизни (#125)

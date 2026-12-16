@@ -75,3 +75,63 @@ func test_people_page_shows_attitude() -> void:
 	Relations.act("threat", "sivy", ["sivy"])
 	var card: Dictionary = Faces.cards().filter(func(c: Dictionary) -> bool: return c["subject"] == "sivy")[0]
 	assert_eq(str(card["attitude"]), "Опасается меня.")
+
+
+# --- Молва (шаг 2) ----------------------------------------------------------
+
+## Все далеко от Ноя и друг от друга.
+func _nobody_sees() -> void:
+	var i: int = 0
+	for who: String in ArcData.npc_codes():
+		WorldState.npcs[who]["x"] = i * 4
+		WorldState.npcs[who]["y"] = 0
+		i += 1
+
+
+func _together(a: String, b: String) -> void:
+	var cell: Vector2i = WorldState.person_cell(a)
+	WorldState.npcs[b]["x"] = cell.x
+	WorldState.npcs[b]["y"] = cell.y + 1
+
+
+func test_rumor_passes_between_those_who_talk_and_is_weaker() -> void:
+	_nobody_sees()
+	Relations.act("idle", "", ["yon"])
+	_together("yon", "agnes")
+	var need: int = int(Relations.data()["rumor"]["talk_minutes"])
+	for i: int in range(need - 1):
+		Relations.on_minute()
+	assert_false(Relations.knows("agnes", "idle"), "мало пробыли вместе")
+	Relations.on_minute()
+	assert_true(Relations.knows("agnes", "idle"), "слух дошёл")
+	assert_eq(Relations.value("agnes", "noah", "trust"), 0, "слабее увиденного: -1 → 0")
+	assert_true(WorldState.talk.is_empty(), "пересказали — счётчик пуст")
+
+
+func test_enemies_do_not_share_rumors() -> void:
+	_nobody_sees()
+	Relations.act("idle", "", ["yon"])
+	_together("yon", "agnes")
+	Relations.shift("agnes", "yon", "trust", -1)
+	for i: int in range(10):
+		Relations.on_minute()
+	assert_false(Relations.knows("agnes", "idle"))
+
+
+func test_passive_world_keeps_no_counters() -> void:
+	_together("yon", "agnes")
+	Relations.on_minute()
+	assert_true(WorldState.talk.is_empty(), "рассказывать нечего — ничего не копится")
+
+
+func test_nickname_by_main_rumor() -> void:
+	assert_eq(Relations.noah_name(), "Ной")
+	assert_eq(Relations.say("Эй, {noah}!"), "Эй, Ной!")
+	assert_eq(Relations.nickname_line(), "")
+	for who: String in ["yon", "sivy", "agnes"]:
+		Relations._remember(who, "theft")
+	assert_eq(Relations.noah_name(), "Воронёнок", "трое знают о краже")
+	assert_eq(Relations.say("Эй, {noah}!"), "Эй, Воронёнок!")
+	assert_eq(Relations.nickname_line(), "Меня тут зовут «Воронёнок».")
+	TestKit.die()
+	assert_eq(Relations.noah_name(), "Ной", "новая жизнь — молвы нет")
