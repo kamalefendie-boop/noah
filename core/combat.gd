@@ -849,7 +849,7 @@ func _opponents(c: Dictionary, a: String, b: String) -> bool:
 func _sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 	var pa: Vector2i = _pos(c, a)
 	var pb: Vector2i = _pos(c, b)
-	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Perception.VIEW_HIDDEN:
+	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Senses.hidden_view():
 		return false
 	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
 	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > _hidden_sight(a):
@@ -858,7 +858,7 @@ func _sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 
 
 func _hidden_sight(a: String) -> int:
-	return Perception.VIEW_HIDDEN + (JUMPY_SIGHT if a == NOAH and Growth.has_scar("jumpy") else 0)
+	return Senses.hidden_view() + (JUMPY_SIGHT if a == NOAH and Growth.has_scar("jumpy") else 0)
 
 
 ## Исполнитель смерти Ноя от бойца (каркас, раздел 2; #116): человек — его код, безымянный —
@@ -1063,7 +1063,7 @@ func _death_noise(c: Dictionary, cell: Vector2i) -> void:
 
 
 func _unit_sees_noah(u: Dictionary) -> bool:
-	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell()) > Perception.VIEW_HIDDEN:
+	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell()) > Senses.hidden_view():
 		return false
 	return _see(WorldState.combat, Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell())
 
