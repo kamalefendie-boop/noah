@@ -263,12 +263,6 @@ func is_impossible(id: String, depth: int = 0) -> bool:
 	return not WorldState.learned.has(id)
 
 
-## Устарело (#136): пассивного Ноя и алиби в снимках нет — всегда пусто. Осталось, пока
-## tests/test_demo_arc.gd держит NO-180; убрать вместе с вызовом там.
-func passive_facts_until(_step: int) -> Array[String]:
-	return []
-
-
 ## Последняя реплика, услышанная через hear_line, принесла Ною новое (часть, которой он не слышал).
 var last_heard_new: bool = false
 

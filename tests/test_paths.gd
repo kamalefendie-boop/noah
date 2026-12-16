@@ -1,6 +1,6 @@
 extends GutTest
 ## Пути к исходам (тест 4): каждый путь приходит к своему исходу и его ключи случаются;
-## у каждого исхода минимум два несводимых пути; из каждой точки есть путь к каждому исходу;
+## у каждого исхода минимум два несводимых пути; из начала арки есть путь к каждому исходу (#137);
 ## записанные команды не устарели относительно плана.
 
 
@@ -42,3 +42,11 @@ func test_audit_catches_a_single_path() -> void:
 			one.append(p)
 	var problems: Array[String] = Paths.audit(one)
 	assert_false(problems.is_empty())
+
+
+func test_audit_wants_every_outcome_from_the_start() -> void:
+	var later: Array[Dictionary] = []
+	for p: Dictionary in Paths.load_all():
+		if p["from"] != ArcData.first_point_id() or p["outcome"] != "averted":
+			later.append(p)
+	assert_true(", ".join(Paths.audit(later)).contains("из начала арки нет пути к исходу «averted»"))
