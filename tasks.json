@@ -869,9 +869,10 @@
         "tests/test_second_half.gd"
       ],
       "note": "rebase на main, CI идёт",
-      "updated": "2026-12-16T17:07:35+00:00",
+      "updated": "2026-12-16T17:07:38+00:00",
       "slot": true,
-      "pr": 184
+      "pr": 184,
+      "merging": true
     },
     "NO-181": {
       "title": "Сторож: оставшиеся правила (остаток #139)",
