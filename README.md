@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-181, NO-193, NO-198 · Слияние и проверка main — NO-193
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-181, NO-198 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -97,7 +97,7 @@
 | [NO-181](https://github.com/kamalefendie-boop/noah/issues/181) | Сторож: оставшиеся правила (остаток #139) | На ревью | agent-80f9f5ca582f92c0 | [PR #191](https://github.com/kamalefendie-boop/noah/pull/191) · 9f2746d на 12dc87c. GUT 1094/1095 (1 ждёт), снимки и пути без изменений, CI идёт. · core/guard.gd, tests/test_guard.gd, tests/test_death_pair.gd, data/arc1/deaths.json, data/arc1/events.json, data/arc1/npcs.json, data/arc1/murder.json, data/arc1/flags.json, docs/world-system.md |
 | [NO-182](https://github.com/kamalefendie-boop/noah/issues/182) | Аудит, бой: В3 и В4 (из #113) | Готово | — | [PR #183](https://github.com/kamalefendie-boop/noah/pull/183) · PR 183 слит, GUT 1059/1060 (1 ждёт данных), снимки и пути без изменений, CI зелёный |
 | [NO-188](https://github.com/kamalefendie-boop/noah/issues/188) | Аудит, бой: В11 (из #113) | Готово | — | [PR #189](https://github.com/kamalefendie-boop/noah/pull/189) · PR 189 слит, GUT 1083/1083, снимки и пути без изменений, CI зелёный |
-| [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | На ревью | agent-b35492f5faa93813 | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · c1954fc4 на 39d8815c, GUT 1097/1097 до rebase, grey-тесты зелёные; ждёт CI · data/grey, tests/test_grey_roles.gd, tests/test_grey_roles.gd.uid, tests/test_grey_ravine.gd, tests/test_grey_ravine.gd.uid |
+| [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | Готово | — | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 слит в ca0ad57; CI на свежей базе зелёный; GUT 1097/1097; пути 13/13 |
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | На ревью | agent-94490bd96fd0673a | [PR #202](https://github.com/kamalefendie-boop/noah/pull/202) · Часть 1: PR 202, GUT 1096/1096 · scenes/hud.gd, scenes/camp.gd |
