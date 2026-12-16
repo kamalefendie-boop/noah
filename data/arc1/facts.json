@@ -3,7 +3,6 @@
 	"facts": [
 		{
 			"id": "sivy_drinks_evenings",
-			"common": true,
 			"text": "Сивый каждый вечер пьёт у костра, а Хорсту это не нравится.",
 			"category": "routine",
 			"sources": [
