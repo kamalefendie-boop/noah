@@ -1,0 +1,250 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Замыслы именных (каркас 14.12, раздел 12; #127): want / fear — желание и страх (грани на странице «Люди»: label, shows — проявление в мире); contradiction — только для автора; leans_on — опора нити (не больше двух); stages — 4–6 стадий по условиям на мир (раз в минуту следующая, если её if верно); fallback — если опора выбыла; results — 2–3 итога, первый с верными if, пишется в летопись.",
+	"agnes": {
+		"want": {
+			"label": "Вырваться от Сивого",
+			"shows": [
+				"at:{who},ford_reeds"
+			]
+		},
+		"fear": {
+			"label": "Клейма",
+			"shows": [
+				"near:{who},sivy"
+			]
+		},
+		"contradiction": "Готова сбежать, но одна в лесу с гоблинами почти наверняка пропадёт.",
+		"stages": [
+			{
+				"id": "endures",
+				"if": []
+			},
+			{
+				"id": "hides",
+				"if": [
+					"at:agnes,ford_reeds"
+				]
+			},
+			{
+				"id": "armed",
+				"if": [
+					"flag:agnes_armed"
+				]
+			},
+			{
+				"id": "flees",
+				"if": [
+					"flag:agnes_flees"
+				]
+			},
+			{
+				"id": "gone",
+				"if": [
+					"flag:agnes_fled"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "gone",
+				"label": "ушла за брод",
+				"if": [
+					"flag:agnes_fled"
+				]
+			},
+			{
+				"id": "broken",
+				"label": "осталась, сломанная",
+				"if": [
+					"flag:agnes_plan_broken"
+				]
+			},
+			{
+				"id": "stayed",
+				"label": "осталась при Сивом",
+				"if": []
+			}
+		]
+	},
+	"laska": {
+		"want": {
+			"label": "Казна — её",
+			"shows": [
+				"doing:{who}==count"
+			]
+		},
+		"fear": {
+			"label": "Лишиться второго пальца",
+			"shows": [
+				"near:{who},horst"
+			]
+		},
+		"contradiction": "Держит чужие тайны, чтобы никто не добрался до её собственной.",
+		"stages": [
+			{
+				"id": "counts",
+				"if": []
+			},
+			{
+				"id": "hides",
+				"if": [
+					"at:laska,woodpile"
+				]
+			},
+			{
+				"id": "holds",
+				"if": [
+					"flag:laska_holds_bundle"
+				]
+			},
+			{
+				"id": "keeps",
+				"if": [
+					"flag:night_survived"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "holds",
+				"label": "держит чужую тайну",
+				"if": [
+					"flag:laska_holds_bundle"
+				]
+			},
+			{
+				"id": "kept",
+				"label": "казна при ней",
+				"if": []
+			}
+		]
+	},
+	"shchuka": {
+		"want": {
+			"label": "Выкупить сестру",
+			"shows": [
+				"at:{who},mercs_tent"
+			]
+		},
+		"fear": {
+			"label": "Что лагерь вырежут во сне",
+			"shows": [
+				"at:{who},forest_edge",
+				"any:daypart:night|daypart:deep_night"
+			]
+		},
+		"contradiction": "Копит на чужую свободу и рискует головой за отряд, который его не слушает.",
+		"stages": [
+			{
+				"id": "snares",
+				"if": []
+			},
+			{
+				"id": "counts",
+				"if": [
+					"at:shchuka,forest_edge",
+					"any:daypart:night|daypart:deep_night"
+				]
+			},
+			{
+				"id": "warns",
+				"if": [
+					"time:d3 13:00-d5 00:00"
+				]
+			},
+			{
+				"id": "on_duty",
+				"if": [
+					"flag:shchuka_on_duty"
+				]
+			},
+			{
+				"id": "held",
+				"if": [
+					"flag:night_survived"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "held",
+				"label": "выстоял ночь в дозоре",
+				"if": [
+					"flag:shchuka_on_duty",
+					"flag:night_survived"
+				]
+			},
+			{
+				"id": "lost",
+				"label": "не уберёг лагерь",
+				"if": [
+					"flag:massacre"
+				]
+			},
+			{
+				"id": "quiet",
+				"label": "считал глаза в подлеске и молчал",
+				"if": []
+			}
+		]
+	},
+	"sivy": {
+		"want": {
+			"label": "Агнес — только его",
+			"shows": [
+				"near:{who},agnes"
+			]
+		},
+		"fear": {
+			"label": "Показаться слабым",
+			"shows": [
+				"state:{who}.drunk>=2"
+			]
+		},
+		"contradiction": "Любит её — и клеймит.",
+		"stages": [
+			{
+				"id": "sober",
+				"if": []
+			},
+			{
+				"id": "drinks",
+				"if": [
+					"state:sivy.drunk>=1"
+				]
+			},
+			{
+				"id": "drunk",
+				"if": [
+					"state:sivy.drunk>=2"
+				]
+			},
+			{
+				"id": "rages",
+				"if": [
+					"flag:sivy_raging"
+				]
+			},
+			{
+				"id": "wakes_alone",
+				"if": [
+					"flag:agnes_fled"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "lost",
+				"label": "проснулся без Агнес",
+				"if": [
+					"flag:agnes_fled"
+				]
+			},
+			{
+				"id": "kept",
+				"label": "Агнес осталась при нём",
+				"if": []
+			}
+		]
+	}
+}

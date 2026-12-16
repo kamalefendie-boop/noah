@@ -571,7 +571,7 @@
 		"stay": 40
 	},
 	"event_queue": [],
-	"fingerprint": "8c17603cca8ca9d345ed4087659b96186e90d79b953eb640451ca45c5e942334",
+	"fingerprint": "2fccb73a64da664bdf360eb3da2764d4d1a81d3a83b6541cbec841d029a7932d",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -1139,6 +1139,24 @@
 	},
 	"observations": [],
 	"path": [],
+	"plans": {
+		"agnes": {
+			"branch": "main",
+			"stage": "hides"
+		},
+		"laska": {
+			"branch": "main",
+			"stage": "hides"
+		},
+		"shchuka": {
+			"branch": "main",
+			"stage": "warns"
+		},
+		"sivy": {
+			"branch": "main",
+			"stage": "drunk"
+		}
+	},
 	"poison_cause": "",
 	"response_steps": {
 		"g_thought_found": 32160
