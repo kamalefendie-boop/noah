@@ -925,7 +925,7 @@
       "after": [],
       "manual": true,
       "state": "blocked",
-      "owner": "agent-b35492f5faa93813",
+      "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/grey",
         "tests/test_grey_roles.gd",
@@ -933,8 +933,8 @@
         "tests/test_grey_ravine.gd",
         "tests/test_grey_ravine.gd.uid"
       ],
-      "note": "Ветка claude/193-grey-roles готова: GUT 1097/1097, пути 13/13. Ждёт места PR.",
-      "updated": "2026-12-16T17:59:49+00:00"
+      "note": "Автор 16.12: открыть PR на освободившееся место, потом вернуть владельцу",
+      "updated": "2026-12-16T18:09:14+00:00"
     },
     "NO-194": {
       "title": "Очередь: не прятать ответ agent_queue.py",
