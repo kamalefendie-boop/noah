@@ -298,7 +298,7 @@
       "issue": 75,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-70b9aab9b1d83e3c",
       "areas": [
         "scenes/start_menu.gd",
@@ -306,9 +306,10 @@
         "tests/test_start_menu.gd",
         "tests/test_start_menu.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-16T16:29:50+00:00",
-      "slot": true
+      "note": "2bf3a91 на cfbe399. GUT 1061/1062, 1 pending, 0 падений. Запуск и два разрешения проверены. Ждём CI.",
+      "updated": "2026-12-16T16:29:58+00:00",
+      "slot": true,
+      "pr": 185
     },
     "NO-076": {
       "title": "Проверка на слабом компьютере",
