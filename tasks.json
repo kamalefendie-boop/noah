@@ -925,17 +925,16 @@
       "issue": 198,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/hud.gd",
         "scenes/camp.gd"
       ],
-      "note": "Часть 1: PR 202, GUT 1096/1096",
-      "updated": "2026-12-16T19:04:40+00:00",
-      "slot": true,
-      "pr": 202,
-      "merging": true
+      "note": "Часть 1 слита: PR 202 (14881ed)",
+      "updated": "2026-12-16T19:04:51+00:00",
+      "merging": false,
+      "merged": true
     }
   }
 }

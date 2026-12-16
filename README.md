@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-181, NO-198 · Слияние и проверка main — NO-198
+Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-181 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -100,4 +100,4 @@
 | [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | Готово | — | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 слит в ca0ad57; CI на свежей базе зелёный; GUT 1097/1097; пути 13/13 |
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
-| [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | На ревью | agent-94490bd96fd0673a | [PR #202](https://github.com/kamalefendie-boop/noah/pull/202) · Часть 1: PR 202, GUT 1096/1096 · scenes/hud.gd, scenes/camp.gd |
+| [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-94490bd96fd0673a | Часть 1 слита: PR 202 (14881ed) · scenes/hud.gd, scenes/camp.gd |
