@@ -140,7 +140,7 @@ func _refresh_exploration() -> void:
 	_noah_face.set_offset(SIDE_RIGHT, 102 if peace else 122)
 	_noah_face.offset_top = -121 if peace else -149
 	_noah_face.offset_bottom = -21 if peace else -14
-	_busy_bar.size.x = _noah_face.size.x
+	_noah_face.busy_bar.size.x = _noah_face.size.x
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
