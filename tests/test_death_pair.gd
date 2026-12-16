@@ -18,7 +18,18 @@ func test_pair_is_written_to_the_death_record() -> void:
 	assert_eq(str(d["by"]), "horst")
 
 
+## Запасной killer — только для старых данных (серая арка до перевода); у заглушек его нет (сторож, #181).
+func _with_old_killer(cause: String, who: String) -> void:
+	var deaths: Dictionary = (ArcData.load_json("deaths.json") as Dictionary).duplicate(true)
+	(deaths["causes"][cause] as Dictionary)["killer"] = who
+	ArcData.overlay["deaths.json"] = deaths
+
+
 func test_no_executor_falls_back_to_killer_then_unknown() -> void:
+	_die("beaten_sivy")
+	assert_eq(str(Head.deaths[-1]["by"]), LoopManager.UNKNOWN, "у заглушек killer нет — без исполнителя неизвестный")
+	TestKit.wait_unfrozen()
+	_with_old_killer("beaten_sivy", "sivy")
 	_die("beaten_sivy")
 	assert_eq(str(Head.deaths[-1]["by"]), "sivy", "запасной killer из deaths.json")
 	TestKit.wait_unfrozen()
@@ -76,5 +87,6 @@ func test_poison_remembers_who_wounded() -> void:
 
 
 func test_old_save_records_read_as_pairs() -> void:
+	_with_old_killer("beaten_sivy", "sivy")
 	Head.deaths = [{"cause": "beaten_sivy", "step": 0, "x": 0, "y": 0, "from": "", "to": "", "new": true}]
 	assert_true(Head.has_died_by("beating", "sivy"), "старая запись: способ из причины, исполнитель — killer")

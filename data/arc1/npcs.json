@@ -49,7 +49,7 @@
 				"event:sivy_beats"
 			],
 			"murder": [
-				"die:beaten_sivy"
+				"die:beaten_sivy,sivy"
 			]
 		},
 		"catch_zones": [
@@ -136,7 +136,7 @@
 		],
 		"bribe": "wine",
 		"on_broken_promise": [
-			"wound:1,beaten_laska",
+			"wound:1,beaten_laska,laska",
 			"noise:laska,6",
 			"grudge:laska"
 		],
@@ -195,7 +195,7 @@
 		],
 		"bribe": "wine",
 		"on_broken_promise": [
-			"wound:1,beaten_yon",
+			"wound:1,beaten_yon,yon",
 			"noise:yon,6",
 			"grudge:yon"
 		],

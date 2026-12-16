@@ -36,3 +36,58 @@ func test_old_fields_are_errors() -> void:
 	var events: Dictionary = ArcData.load_json("events.json")
 	(events["events"][0] as Dictionary)["crisis"] = true
 	assert_string_contains(_errors_with("events.json", events), "crisis устарел")
+
+
+## Остаток #139 (#181): killer, смерть по часам, код человека вместо роли.
+func test_killer_is_an_error() -> void:
+	var deaths: Dictionary = ArcData.load_json("deaths.json")
+	(deaths["causes"]["beaten_sivy"] as Dictionary)["killer"] = "sivy"
+	assert_string_contains(_errors_with("deaths.json", deaths), "beaten_sivy — killer устарел")
+
+
+func test_die_by_the_clock_is_an_error() -> void:
+	var events: Dictionary = ArcData.load_json("events.json")
+	var timed: Dictionary = _event(events, "outriders")
+	timed["then"] = ["die:outrider_arrow"]
+	assert_string_contains(_errors_with("events.json", events), "outriders — die: по часам")
+	TestKit.reset()
+	events = ArcData.load_json("events.json")
+	var crisis: Dictionary = _event(events, "crisis")
+	crisis["else"] = ["set:massacre", "die:massacre"]
+	assert_string_contains(_errors_with("events.json", events), "crisis — die: по часам", "и в ветке else")
+	TestKit.reset()
+	events = ArcData.load_json("events.json")
+	var shot: Dictionary = _event(events, "outrider_shot")
+	shot["when"] = ["time:d3 01:15-d3 01:16", "at:noah,ford"]
+	assert_string_contains(_errors_with("events.json", events), "outrider_shot — die: по часам", "time: в when — тоже часы")
+
+
+func test_reactive_death_is_not_by_the_clock() -> void:
+	for e: Variant in ArcData.events():
+		var ed: Dictionary = e
+		if str(ed.get("id", "")) in ["massacre_finds_noah", "outrider_shot", "ravine_death"]:
+			assert_false(Guard._by_clock(ed), str(ed["id"]))
+			assert_true(Guard._kills(ed), str(ed["id"]))
+
+
+func test_person_with_a_role_is_an_error() -> void:
+	var murder: Dictionary = ArcData.load_json("murder.json")
+	murder["report_to"] = "horst"
+	assert_string_contains(_errors_with("murder.json", murder), "report_to «horst» — у человека есть роль, ссылайся на неё: «@command»")
+	TestKit.reset()
+	var npcs: Dictionary = ArcData.load_json("npcs.json")
+	(npcs["lia"]["snitch"] as Dictionary)["to"] = "yon"
+	assert_string_contains(_errors_with("npcs.json", npcs), "lia — snitch.to «yon»: у человека есть роль, ссылайся на неё: «@cook»")
+	TestKit.reset()
+	npcs = ArcData.load_json("npcs.json")
+	(npcs["lia"]["snitch"] as Dictionary)["to"] = "sivy"
+	ArcData.overlay["npcs.json"] = npcs
+	assert_false(", ".join(Guard.check()).contains("snitch.to"), "без роли — код человека можно")
+
+
+func _event(events: Dictionary, id: String) -> Dictionary:
+	for e: Variant in events["events"]:
+		if str((e as Dictionary).get("id", "")) == id:
+			return e
+	fail_test("нет события %s" % id)
+	return {}

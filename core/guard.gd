@@ -1,14 +1,14 @@
 class_name Guard
 extends RefCounted
-## Сторож каркаса при загрузке данных (каркас 14.12; #139): чтобы привязки к сюжету не вернулись.
+## Сторож каркаса при загрузке данных (каркас 14.12; #139, #181): чтобы привязки к сюжету не вернулись.
 ## Каждое правило включено, когда закрыта задача, которая убрала эту привязку из систем. Нарушения
 ## заглушек (тестовая арка) — ошибки загрузки; у арки игры — список для перевода на каркас
 ## (World.legacy, проверка наполнения в test_demo_arc «ждёт», пока серую арку не перевели, #129).
 ##
-## Включено: important у факта (#120), set_points / n_rule / farther у точек возврата (#117),
-## offered_on: death:… и requires: fact:… у навыка (#120), crisis и rescue у события (#135, #141).
-## Позже (нужно переписать заглушки, их снимки и пути): killer у причины смерти (#116), die: в событии
-## со временем at (#135), код человека вместо роли в report_to и snitch.to (#126).
+## Правила: important у факта (#120), set_points / n_rule / farther у точек возврата (#117),
+## offered_on: death:… и requires: fact:… у навыка (#120), crisis и rescue у события (#135, #141),
+## killer у причины смерти (#116), die: в событии по часам — с at или с time: в when (#116, #135),
+## код человека с ролью в murder.json → report_to и npcs.json → snitch.to (#126).
 
 
 static func check() -> Array[String]:
@@ -36,4 +36,56 @@ static func check() -> Array[String]:
 			if ed.has(key):
 				out.append("events.json: %s — %s устарел: %s" % [ed.get("id", "?"), key,
 						"конец арки — условием на мир, outcomes.json → end (#135)" if key == "crisis" else "спасение — по миру (#141)"])
+		if _by_clock(ed) and _kills(ed):
+			out.append("events.json: %s — die: по часам: смерть — от систем (бой, яд, поимка, место) или по условию на мир, событие по времени только меняет мир (#116, #135)" % ed.get("id", "?"))
+	var causes: Dictionary = ArcData.death_causes()
+	for c: Variant in causes:
+		if (causes[c] as Dictionary).has("killer"):
+			out.append("deaths.json: %s — killer устарел: исполнителя даёт система, что убила, или die:/wound: третьим полем (#116)" % c)
+	var report_to: String = str(ArcData.murder_data().get("report_to", ""))
+	if _role_of(report_to) != "":
+		out.append("murder.json: report_to «%s» — у человека есть роль, ссылайся на неё: «@%s» (#126)" % [report_to, _role_of(report_to)])
+	var npcs: Dictionary = ArcData.npcs()
+	for code: Variant in npcs:
+		var sn: Variant = (npcs[code] as Dictionary).get("snitch")
+		if not sn is Dictionary:
+			continue
+		var to: String = str((sn as Dictionary).get("to", ""))
+		if _role_of(to) != "":
+			out.append("npcs.json: %s — snitch.to «%s»: у человека есть роль, ссылайся на неё: «@%s» (#126)" % [code, to, _role_of(to)])
 	return out
+
+
+## Событие идёт по часам: своё время at или условие time: в when.
+static func _by_clock(ed: Dictionary) -> bool:
+	if ed.has("at"):
+		return true
+	for c: Variant in ed.get("when", []):
+		if str(c).begins_with("time:"):
+			return true
+	return false
+
+
+## В какой-нибудь ветке события смерть Ноя (die:).
+static func _kills(ed: Dictionary) -> bool:
+	var branches: Array = [ed.get("then", []), ed.get("else", [])]
+	for b: Variant in ed.get("else_if", []):
+		if b is Dictionary:
+			branches.append((b as Dictionary).get("then", []))
+	for list: Variant in branches:
+		if not list is Array:
+			continue
+		for fx: Variant in list:
+			if str(fx).begins_with("die:"):
+				return true
+	return false
+
+
+## Первая роль человека, если ссылка — код человека с ролью (npcs.json → roles); иначе "".
+static func _role_of(ref: String) -> String:
+	if ref == "" or ref.begins_with("@") or not ArcData.npcs().has(ref):
+		return ""
+	var roles: Variant = (ArcData.npcs()[ref] as Dictionary).get("roles", [])
+	if roles is Array and not (roles as Array).is_empty():
+		return str((roles as Array)[0])
+	return ""
