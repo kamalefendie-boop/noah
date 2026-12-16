@@ -536,10 +536,10 @@
         "core/paths.gd"
       ],
       "note": "PR 187 слит (e9dea12)",
-      "updated": "2026-12-16T18:24:24+00:00",
+      "updated": "2026-12-16T18:24:27+00:00",
       "slot": true,
       "pr": 187,
-      "merging": false
+      "merging": true
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
