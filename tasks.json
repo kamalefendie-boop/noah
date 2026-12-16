@@ -72,7 +72,7 @@
       "issue": 107,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/grey/combats/prologue_edge.json",
@@ -84,9 +84,10 @@
         "tests/test_prologue_fight.gd.uid",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T23:35:53+00:00",
-      "slot": true
+      "note": "бой пролога, GUT 1109, CI зелёный на свежем main",
+      "updated": "2026-12-16T23:59:44+00:00",
+      "slot": true,
+      "pr": 212
     },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
