@@ -2,10 +2,11 @@ class_name Catches
 ## Поимки Ноя (решено автором 10 декабря 2026). Кто где ловит — npcs.json → catch_zones; что
 ## бывает — у каждого своя лесенка (on_catch): первая поимка этим человеком, вторая…; лесенка
 ## кончилась — публичная порка (catches.json → flog), Ной изгой; изгоя следующая поимка кем
-## угодно — петля (after_outcast). Сивый (own_rules) живёт по своей лесенке. Кто берёт вино
-## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. У обещания срок —
-## не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни не верит никто (ревью
-## наград R5). Лия и Пия не ловят, а могут заложить (snitch): в демо — по расписанию частей дня.
+## угодно — петля (after_outcast). У кого own_rules — живёт по своей лесенке. Кто берёт откуп
+## (bribe — вид из catches.json → bribe_items), тому при поимке можно отдать или пообещать: поимка не
+## считается. У обещания срок — не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни
+## не верит никто (ревью наград R5). Доносчики (snitch) не ловят, а закладывают: в демо — по расписанию
+## частей дня.
 
 ## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
 ## там поимка сразу идёт по лесенке.
@@ -33,15 +34,16 @@ static var _liar_line: String = ""
 static var _debt_thought: String = ""
 ## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
 const COLLECT_MINUTES: int = 30
-## Чем подкупают доносчицу заранее (вид в catches.json → bribe_items; проверяется при загрузке, О1).
-const SNITCH_BRIBE: String = "wine"
+## Чем подкупают доносчика заранее: catches.json → snitch_bribe — вид из bribe_items; нет поля —
+## единственный вид откупа (#138). Проверяется при загрузке (О1).
+static var snitch_bribe: String = ""
 ## Окно откупа (аудит 11.12, О2): реплика поймавшего и ответы — catches.json → offer; чего там нет —
-## эти тексты. {item} — чем откупиться.
+## эти тексты, без сеттинга (#138). {item} — чем откупиться.
 const OFFER_TEXTS: Dictionary = {
-	"line": "Попался, щенок. Что скажешь?",
-	"line_debt": "Попался, щенок. А обещанное вино где?",
+	"line": "Попался. Что скажешь?",
+	"line_debt": "Попался. А обещанное где?",
 	"give": "Отдать: {item}",
-	"promise": "Пообещать вино",
+	"promise": "Пообещать принести",
 	"refuse": "Принять наказание",
 }
 static var _offer: Dictionary = {}
@@ -88,6 +90,9 @@ static func load_arc(errors: Array[String]) -> void:
 				errors.append("catches.json: bribe_items.%s — нет вещи «%s»" % [kind, it])
 			list.append(str(it))
 		_bribe_items[str(kind)] = list
+	snitch_bribe = str(d.get("snitch_bribe", ""))
+	if snitch_bribe == "" and _bribe_items.size() == 1:
+		snitch_bribe = str(_bribe_items.keys()[0])
 	_ladders = {}
 	_on_flog = {}
 	_zones = {}
@@ -116,8 +121,8 @@ static func load_arc(errors: Array[String]) -> void:
 		if bool(nd.get("own_rules", false)) and lists.is_empty():
 			errors.append("%s own_rules — нужна своя лесенка on_catch" % at)
 		if nd.has("snitch"):
-			if not _bribe_items.has(SNITCH_BRIBE):
-				errors.append("%s snitch — нет catches.json → bribe_items.%s: этим доносчицу подкупают заранее (Catches.SNITCH_BRIBE)" % [at, SNITCH_BRIBE])
+			if not _bribe_items.has(snitch_bribe):
+				errors.append("%s snitch — нет catches.json → snitch_bribe (вид из bribe_items): этим доносчика подкупают заранее" % at)
 			var sn: Dictionary = nd["snitch"]
 			var sto: String = str(sn.get("to", ""))
 			if sto.begins_with("@"):
@@ -287,7 +292,7 @@ static func answer(choice: String, s: int) -> void:
 	Perception.throw_out(s)
 
 
-## Лесенка: изгоя — петля; своя лесенка (Сивый) — по ней; иначе ступень этого человека, а за
+## Лесенка: изгоя — петля; своя лесенка (own_rules) — по ней; иначе ступень этого человека, а за
 ## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
 static func punish(code: String) -> void:
 	Relations.act("caught", "", [code])  # попался — отношения (#125)
@@ -451,14 +456,14 @@ static func bribe(code: String) -> void:
 
 
 static func _any_wine() -> String:
-	for it: String in _bribe_items.get(SNITCH_BRIBE, []):
+	for it: String in _bribe_items.get(snitch_bribe, []):
 		if WorldState.has_item(it):
 			return it
 	return ""
 
 
-## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): нож Щука уносит
-## к себе в палатку — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
+## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): отобранное лежит
+## в указанном месте — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
 static func confiscate(id: String, zone: String) -> void:
 	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
 	if (slot == "knives" and int(WorldState.items["knives"]) <= 0) or (slot != "knives" and not WorldState.has_item(id)):

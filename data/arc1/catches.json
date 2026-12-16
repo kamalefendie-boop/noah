@@ -7,6 +7,7 @@
 	"after_outcast": [
 		"event:noose"
 	],
+	"snitch_bribe": "wine",
 	"bribe_items": {
 		"wine": [
 			"wine_jug"

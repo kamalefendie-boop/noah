@@ -222,7 +222,7 @@ static func queue_bbcode(entries: Array[Dictionary]) -> String:
 	var parts: Array[String] = []
 	var next_marked: bool = false
 	for entry: Dictionary in entries:
-		var color: String = "#e8e2d0" if str(entry["side"]) == Combat.CAMP else "#efa28c"
+		var color: String = "#e8e2d0" if str(entry["side"]) == Combat.OURS else "#efa28c"
 		var title: String = str(entry["name"]).replace("[", "[lb]")
 		match str(entry["state"]):
 			"done":

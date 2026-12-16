@@ -37,7 +37,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -152,7 +152,7 @@ func test_two_light_armored_fighters_end_with_a_wound() -> void:
 	# Двое в лёгкой броне с лёгким оружием лицом к лицу: свежие закрываются, но устают — бой кончается раной.
 	var c: Dictionary = _fight([
 		_goblin("a", [10, 18], 0, {"armor": "light", "side": "enemy"}),
-		_goblin("b", [11, 18], 4, {"armor": "light", "side": "camp", "kind": "human"}),
+		_goblin("b", [11, 18], 4, {"armor": "light", "side": "ours", "kind": "human"}),
 	], Vector2i(30, 30), 0)
 	var ok: bool = false
 	for _t: int in range(12):

@@ -20,7 +20,7 @@ func before_each() -> void:
 		units.append({"id": "g%d" % k, "name": "g%d" % k, "kind": "goblin", "cell": [9 + k, 22], "dir": 4,
 				"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1})
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "enemy",
-			"units": units, "camp": [] as Array[String],
+			"units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	strip = TurnPortraits.new()

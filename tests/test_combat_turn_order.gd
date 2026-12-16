@@ -29,7 +29,7 @@ func _start() -> Dictionary:
 	WorldState.noah_dir = 0
 	WorldState.noah_heading = 0
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "enemy",
-			"units": [_goblin("zz", [13, 18]), _goblin("aa", [5, 18])], "camp": [] as Array[String],
+			"units": [_goblin("zz", [13, 18]), _goblin("aa", [5, 18])], "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat

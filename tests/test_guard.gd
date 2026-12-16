@@ -91,3 +91,25 @@ func _event(events: Dictionary, id: String) -> Dictionary:
 			return e
 	fail_test("нет события %s" % id)
 	return {}
+
+
+## #138: прежнее имя стороны своих — ошибка у заглушек; бой со старым именем всё равно читается.
+func test_old_side_name_is_an_error_but_still_reads() -> void:
+	var lesson: Dictionary = (ArcData.load_json("combats/lesson.json") as Dictionary).duplicate(true)
+	for u: Variant in lesson["units"]:
+		if str((u as Dictionary).get("side", "")) == Combat.OURS:
+			(u as Dictionary)["side"] = Combat.LEGACY_OURS
+	lesson["attacker"] = Combat.LEGACY_OURS
+	assert_string_contains(_errors_with("combats/lesson.json", lesson), "combats/lesson.json — сторона «camp» устарела")
+	assert_eq(str(Combat.combats["lesson"]["attacker"]), Combat.OURS)
+	var sides: Array = []
+	for u: Variant in Combat.combats["lesson"]["units"]:
+		sides.append(str((u as Dictionary).get("side", "enemy")))
+	assert_true(sides.has(Combat.OURS), "side «camp» читается как свои")
+	assert_false(sides.has(Combat.LEGACY_OURS))
+
+
+func test_old_side_in_a_save_reads_as_ours() -> void:
+	assert_eq(CombatSchema.side("camp"), Combat.OURS)
+	assert_eq(CombatSchema.side("enemy"), "enemy")
+

@@ -34,7 +34,7 @@ static func intent_of(c: Dictionary, uid: String) -> String:
 	return way + ":" + str(p["target"]) if str(p["target"]) != "" else way
 
 
-## Подпись значка: «⚔ Ноя», «➶ Сивого»… target — код бойца.
+## Подпись значка: «⚔ Ноя», «➶ <имя>»… target — код бойца.
 static func intent_label(value: String) -> String:
 	var parts: PackedStringArray = value.split(":")
 	var way: String = parts[0]

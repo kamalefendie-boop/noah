@@ -392,8 +392,8 @@ func test_o1_codes_known_to_code_are_checked_at_load() -> void:
 			if str(scar.get("id", "")) == "jumpy":
 				scar["id"] = "jumpy_renamed")
 	assert_true(_has_error(e, "нет шрама «jumpy»"), "шрам: %s" % [e])
-	e = _errors_with("catches.json", func(d: Dictionary) -> void: (d["bribe_items"] as Dictionary).erase(Catches.SNITCH_BRIBE))
-	assert_true(_has_error(e, "Catches.SNITCH_BRIBE"), "откуп доносчицы: %s" % [e])
+	e = _errors_with("catches.json", func(d: Dictionary) -> void: (d["bribe_items"] as Dictionary).erase(Catches.snitch_bribe))
+	assert_true(_has_error(e, "snitch_bribe"), "откуп доносчицы: %s" % [e])
 
 
 ## Список навыков и шрамов, которые проверяются при загрузке, — все, что код читает по имени.
