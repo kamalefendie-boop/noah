@@ -893,7 +893,7 @@
       "issue": 181,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-80f9f5ca582f92c0",
       "areas": [
         "core/guard.gd",
@@ -906,9 +906,10 @@
         "data/arc1/flags.json",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T17:20:27+00:00",
-      "slot": true
+      "note": "71b7f58 на e9dea12. GUT 1077/1078 (1 ждёт) на 5dceec0, повтор на e9dea12 идёт. Снимки и пути без изменений.",
+      "updated": "2026-12-16T17:20:53+00:00",
+      "slot": true,
+      "pr": 191
     },
     "NO-182": {
       "title": "Аудит, бой: В3 и В4 (из #113)",
