@@ -71,7 +71,7 @@ func test_visible_from_nightmares_with_own_mark() -> void:
 		if str(o["id"]) == CRUEL:
 			assert_true(bool(o["cruel"]), "своя пометка")
 			assert_ne(str(o["type"]), "fear", "это не рычаг «страх»")
-	assert_ne(Hud.CRUEL_MARK, str(Hud.LEVER_NAMES["fear"]))
+	assert_ne(DialogueView.CRUEL_MARK, str(DialogueView.LEVER_NAMES["fear"]))
 
 
 func test_edge_takes_over_the_soft_answer() -> void:
