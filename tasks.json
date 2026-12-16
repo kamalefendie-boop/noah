@@ -906,9 +906,10 @@
         "tests/test_grey_ravine.gd.uid"
       ],
       "note": "c1954fc4 на 39d8815c, GUT 1097/1097 до rebase, grey-тесты зелёные; ждёт CI",
-      "updated": "2026-12-16T18:47:47+00:00",
+      "updated": "2026-12-16T18:56:27+00:00",
       "slot": true,
-      "pr": 200
+      "pr": 200,
+      "merging": true
     },
     "NO-194": {
       "title": "Очередь: не прятать ответ agent_queue.py",
