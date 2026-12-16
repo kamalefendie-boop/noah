@@ -286,7 +286,8 @@
         "tests/test_debug_keys.gd.uid"
       ],
       "note": "Ветка claude/73-debug-keys 5ee1dd8, GUT 1008/1008, ждёт места PR",
-      "updated": "2026-12-16T12:30:56+00:00"
+      "updated": "2026-12-16T12:47:54+00:00",
+      "slot": true
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
