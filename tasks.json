@@ -380,13 +380,14 @@
       "state": "active",
       "owner": "codex-70b9aab9b1d83e3c",
       "areas": [
+        "scenes/hud.gd",
         "scenes/memory_page.gd",
         "scenes/memory_page.gd.uid",
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-16T16:59:31+00:00"
+      "updated": "2026-12-16T17:06:27+00:00"
     },
     "NO-083": {
       "title": "Лагерь — уточнить значки поручения, времени и вещей Ноя",
