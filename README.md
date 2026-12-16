@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR Codex 3/3 · NO-037, NO-123, NO-125 · Слияние и проверка main — NO-125
+Места PR Codex 2/3 · NO-037, NO-123 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -74,10 +74,10 @@
 | [NO-122](https://github.com/kamalefendie-boop/noah/issues/122) | Отклик: журнал изменений мира и движок совпадений | Готово | — | [PR #134](https://github.com/kamalefendie-boop/noah/pull/134) · PR #134 слит в a53a37a. Полный GUT 933/933, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-123](https://github.com/kamalefendie-boop/noah/issues/123) | Отклик: следы, отложенные последствия и особые реакции | В работе | agent-94490bd96fd0673a | [PR #161](https://github.com/kamalefendie-boop/noah/pull/161) · Шаг 1 слит (PR 161); дальше — с #125 и после #120 · core/responses.gd, core/world_traces.gd, core/meetings.gd, data/arc1/responses/special.json, data/arc1/responses/basic.json, tests/test_responses_special.gd, tests/test_interject.gd, tests/test_interject.gd.uid, docs/code-notes.md, docs/index.md, data/arc1/snapshots, data/arc1/paths |
 | [NO-124](https://github.com/kamalefendie-boop/noah/issues/124) | Лица: черты по граням, страница человека, безымянные по зерну | Готово | — | [PR #158](https://github.com/kamalefendie-boop/noah/pull/158) · Шаг 1 PR 158 (ff8a0dae), шаг 2 PR 159 (fbe1f983); GUT 966/966, main зелёный |
-| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | На ревью | agent-864c8a764cfd3b92 | [PR #164](https://github.com/kamalefendie-boop/noah/pull/164) · Шаг 3 — PR 166, GUT 1003/1003, CI зелёный · core/relations.gd, core/world_state.gd, core/world.gd, core/perception.gd, core/head.gd, core/growth.gd, core/faces.gd, core/loop_manager.gd, scenes/hud.gd, data/relations.json, data/thoughts.json, tests/test_relations.gd, docs/world-system.md, docs/plan.md |
-| [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно · ждёт NO-125 | — |  |
-| [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125 | — |  |
-| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно · ждёт NO-125 | — |  |
+| [NO-125](https://github.com/kamalefendie-boop/noah/issues/125) | Лица: отношения, знание о Ное, Молва, прозвища | Готово | — | [PR #164](https://github.com/kamalefendie-boop/noah/pull/164) · Шаги: PR 164 (cef5b07), 165 (948bc24), 166 (9197aeb); GUT 1003/1003, main зелёный |
+| [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно | — |  |
+| [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно | — |  |
+| [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно | — |  |
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | В работе | agent-b35492f5faa93813 | data/grey, data/arcs.json |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | По согласованию | — |  |

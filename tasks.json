@@ -637,29 +637,10 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/relations.gd",
-        "core/world_state.gd",
-        "core/world.gd",
-        "core/perception.gd",
-        "core/head.gd",
-        "core/growth.gd",
-        "core/faces.gd",
-        "core/loop_manager.gd",
-        "scenes/hud.gd",
-        "data/relations.json",
-        "data/thoughts.json",
-        "tests/test_relations.gd",
-        "docs/world-system.md",
-        "docs/plan.md"
-      ],
-      "note": "Шаг 3 — PR 166, GUT 1003/1003, CI зелёный",
-      "updated": "2026-12-16T11:27:06+00:00",
-      "slot": true,
-      "pr": 164,
-      "merging": true
+      "state": "done",
+      "note": "Шаги: PR 164 (cef5b07), 165 (948bc24), 166 (9197aeb); GUT 1003/1003, main зелёный",
+      "updated": "2026-12-16T11:33:59+00:00",
+      "pr": 164
     },
     "NO-126": {
       "title": "Лица: роли и смута, порядок от черт главного",
