@@ -140,7 +140,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "b978feabd17a8dc62cc7bb1c0257a79dfd666edf98286b33ec1a3726ad583d30",
+	"fingerprint": "aca6f40d26349d36ec779d033fa65e674fbd14a1aeeda3df2aeef75d002db5b8",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -697,6 +697,24 @@
 	},
 	"observations": [],
 	"path": [],
+	"plans": {
+		"agnes": {
+			"branch": "main",
+			"stage": "hides"
+		},
+		"laska": {
+			"branch": "main",
+			"stage": "hides"
+		},
+		"shchuka": {
+			"branch": "main",
+			"stage": "counts"
+		},
+		"sivy": {
+			"branch": "main",
+			"stage": "sober"
+		}
+	},
 	"poison_cause": "",
 	"response_steps": {
 		"g_thought_found": 4164
