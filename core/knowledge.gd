@@ -20,8 +20,9 @@ var leads: Array[Dictionary] = []
 ## Как только все факты from есть в голове, Ной догадывается сам; confirms / refutes — факты,
 ## которые догадку подтверждают или опровергают (обвёл или зачеркнул).
 var deductions: Array[Dictionary] = []
-## Пассивные источники: [[шаг, факт]] — что пассивный Ной застаёт сам (алиби в снимках).
-var passive_sources: Array = []
+## Общеизвестные факты (facts.json → common: true; #136): знать их не стыдно — никогда не
+## невозможное знание. Пассивного Ноя и алиби в снимках больше нет (каркас 14.12, раздел 17).
+var common: Dictionary = {}
 ## «Травы и раны» 3 — по ранам понять, кто и чем убит: тело -> [{id, if}] (facts.json →
 ## wounds_of, wounds_if).
 var _wounds: Dictionary = {}
@@ -30,7 +31,7 @@ var _wounds: Dictionary = {}
 func load_arc(errors: Array[String]) -> void:
 	leads = []
 	deductions = []
-	passive_sources = []
+	common = {}
 	_wounds = {}
 	var seen: Dictionary = {}
 	for f: Variant in ArcData.facts():
@@ -61,8 +62,8 @@ func load_arc(errors: Array[String]) -> void:
 			var at: int = Clock.try_parse_time(str(sd.get("at", "")))
 			if at < 0:
 				errors.append("facts.json: %s — не разобрать время источника" % id)
-			elif bool(sd.get("passive", false)):
-				passive_sources.append([at, id])
+		if bool(fd.get("common", false)):
+			common[id] = true
 	for d: Variant in ArcData.deductions():
 		var dd: Dictionary = d
 		var did: String = str(dd.get("id", ""))
@@ -246,10 +247,12 @@ func is_lead_open(id: String) -> bool:
 	return false
 
 
-## Невозможное знание: Ной знает факт, но в этой жизни его не узнавал. Догадки в мире нет
-## (WorldState.learned, Д1): она невозможна, если невозможен хоть один факт, из которого она сложена.
+## Невозможное знание (#136): две отметки — в голове «знает» (Head.facts, не откатывается) и в мире
+## «узнал в этой жизни» (WorldState.learned, откатывается). Невозможное — в голове есть, в мире нет и
+## факт не общеизвестный (common). Догадки в мире нет (Д1): она невозможна, если невозможен хоть один
+## факт, из которого она сложена.
 func is_impossible(id: String, depth: int = 0) -> bool:
-	if not Head.facts.has(id):
+	if not Head.facts.has(id) or common.has(id):
 		return false
 	for r: Dictionary in deductions:
 		if r["id"] == id:
@@ -260,14 +263,10 @@ func is_impossible(id: String, depth: int = 0) -> bool:
 	return not WorldState.learned.has(id)
 
 
-## Факты, которые пассивный Ной застал к шагу step (алиби в снимке точки).
-func passive_facts_until(step: int) -> Array[String]:
-	var out: Array[String] = []
-	for p: Variant in passive_sources:
-		var e: Array = p
-		if int(e[0]) <= step and not out.has(str(e[1])):
-			out.append(str(e[1]))
-	return out
+## Устарело (#136): пассивного Ноя и алиби в снимках нет — всегда пусто. Осталось, пока
+## tests/test_demo_arc.gd держит NO-180; убрать вместе с вызовом там.
+func passive_facts_until(_step: int) -> Array[String]:
+	return []
 
 
 ## Последняя реплика, услышанная через hear_line, принесла Ною новое (часть, которой он не слышал).

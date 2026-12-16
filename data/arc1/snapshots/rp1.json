@@ -90,7 +90,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "e25251a33758ed2e01ac04e48ed6fe29e2c4d87a3217a905b62ec6e3a2251fb1",
+	"fingerprint": "4621b674a9e7648e8476d557b1d9057c1efe716c919a9907efc03d4455c13d99",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -103,9 +103,7 @@
 		"knives": 4,
 		"pockets": []
 	},
-	"learned": [
-		"barrel_in_kitchen"
-	],
+	"learned": [],
 	"lies": [],
 	"move_started_step": 8672,
 	"murders": [],

@@ -1,5 +1,5 @@
 {
-	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important устарел (облегчения за важный факт нет, #120; сторож — #139). wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка). Знание в мире (раздел 8): routine_of — чей распорядок выслежен этим фактом (при наведении на человека — пунктир к его следующей точке); word_for — на кого действует это «слово» (пароль, имя): у него значок «✦». Только показ.",
+	"_note": "Заглушки. category: fact / secret / routine / word / guess. sources: {id, at} — справка, где факт можно узнать. common: true — общеизвестный факт: знать его не стыдно, никогда не «невозможное знание» (#136; пассивного Ноя и алиби в снимках нет). important устарел (облегчения за важный факт нет, #120; сторож — #139). wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка). Знание в мире (раздел 8): routine_of — чей распорядок выслежен этим фактом (при наведении на человека — пунктир к его следующей точке); word_for — на кого действует это «слово» (пароль, имя): у него значок «✦». Только показ.",
 	"facts": [
 		{
 			"id": "sivy_drinks_evenings",
@@ -8,8 +8,7 @@
 			"sources": [
 				{
 					"id": "hear:yon_gossip_d1",
-					"at": "d1 20:00",
-					"passive": true
+					"at": "d1 20:00"
 				}
 			],
 			"routine_of": "sivy"
@@ -21,8 +20,7 @@
 			"sources": [
 				{
 					"id": "see:horst_temper_d2",
-					"at": "d2 16:00",
-					"passive": false
+					"at": "d2 16:00"
 				}
 			]
 		},
@@ -33,20 +31,19 @@
 			"sources": [
 				{
 					"id": "hear:dogs_d3",
-					"at": "d3 01:30",
-					"passive": false
+					"at": "d3 01:30"
 				}
 			]
 		},
 		{
 			"id": "barrel_in_kitchen",
+			"common": true,
 			"text": "Бочка с вином стоит у кухни, Йон за ней следит.",
 			"category": "fact",
 			"sources": [
 				{
 					"id": "see:barrel",
-					"at": "d1 19:00",
-					"passive": true
+					"at": "d1 19:00"
 				}
 			]
 		},
@@ -57,8 +54,7 @@
 			"sources": [
 				{
 					"id": "see:woodpile",
-					"at": "d1 19:00",
-					"passive": false
+					"at": "d1 19:00"
 				}
 			]
 		},
@@ -76,8 +72,7 @@
 			"sources": [
 				{
 					"id": "do:look_tracks",
-					"at": "d2 07:00",
-					"passive": false
+					"at": "d2 07:00"
 				}
 			]
 		},
@@ -88,8 +83,7 @@
 			"sources": [
 				{
 					"id": "do:watch_far_bank",
-					"at": "d2 19:00",
-					"passive": false
+					"at": "d2 19:00"
 				}
 			]
 		},
@@ -101,8 +95,7 @@
 			"sources": [
 				{
 					"id": "hear:patrol_drink_line",
-					"at": "d2 23:00",
-					"passive": false
+					"at": "d2 23:00"
 				}
 			]
 		},
@@ -114,8 +107,7 @@
 			"sources": [
 				{
 					"id": "hear:shchuka_reads_line",
-					"at": "d2 07:40",
-					"passive": false
+					"at": "d2 07:40"
 				}
 			]
 		},
@@ -127,8 +119,7 @@
 			"sources": [
 				{
 					"id": "hear:laska_fear_line",
-					"at": "d1 21:00",
-					"passive": false
+					"at": "d1 21:00"
 				}
 			]
 		},
@@ -139,8 +130,7 @@
 			"sources": [
 				{
 					"id": "hear:lesson_word",
-					"at": "d1 12:00",
-					"passive": false
+					"at": "d1 12:00"
 				}
 			]
 		}
