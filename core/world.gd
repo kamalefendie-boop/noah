@@ -287,6 +287,8 @@ func step() -> void:
 	Combat.on_step(s)
 	Dialogues.on_step(s)
 	Faces.on_step()
+	if s % Clock.STEPS_PER_MINUTE == 0:
+		Relations.on_minute()  # Молва (#125)
 	if changes != null:
 		changes.finish()
 	WorldState.step = s + 1

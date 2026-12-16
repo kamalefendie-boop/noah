@@ -292,7 +292,7 @@ static func _present(change: Dictionary) -> void:
 		Head.noah_thought.emit("event", str(said.text))
 	elif said.kind in SPOKEN and said.speaker != "" and said.speaker != "noah" \
 			and near_noah(cell_of(change.participants, str(said.speaker))):
-		Perception.overheard.emit(str(said.speaker), str(said.text))
+		Perception.overheard.emit(str(said.speaker), Relations.say(str(said.text)))
 
 
 ## Строка встречи с тем, чью смерть Ной видел (самое точное совпадение). Пусто — сказать нечего.
