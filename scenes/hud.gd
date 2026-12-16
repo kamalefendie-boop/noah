@@ -28,18 +28,13 @@ var journal: PanelContainer
 var pause_page: PausePage
 var journal_text: RichTextLabel
 var journal_facts: VBoxContainer
-const DialoguePanel = preload("res://scenes/dialogue_panel.gd")
-var _dialogue_body: DialoguePanel
-var _dialogue_mood: Label
-var dialogue: PanelContainer
+## Окно разговора (DialogueView); ссылки на его части — для лагеря и тестов.
+var dialogue: DialogueView
 var dialogue_text: RichTextLabel
 var dialogue_options: VBoxContainer
 var dialogue_portrait: TextureRect
 var dialogue_portrait_stub: Label
 var dialogue_name: Label
-## История разговора (только интерфейс): строки BBCode.
-var _history: Array[String] = []
-var _current_lines: Array[Dictionary] = []
 var _dialogue_font: SystemFont
 var combat_bar: Label
 var turn_strip: CombatHud.TurnStrip
@@ -809,233 +804,31 @@ func _errand_status() -> String:
 
 # --- разговор -------------------------------------------------------------
 
-const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "fear": "СТРАХ"}
-## Пометка жестокого ответа (#cruel, #cruel_of) в окне разговора.
-const CRUEL_MARK: String = "ЖЕСТОКО"
-const COLOR_NPC: String = "#d9b779"
-const COLOR_NOAH: String = "#9fb4c7"
-const COLOR_HEARD: String = DialoguePanel.HEARD_HEX
-const COLOR_TEXT: String = "#e8e2d6"
-const COLOR_CURRENT: String = "#fff1d2"
-const COLOR_FAMILIAR: String = "#d7d4cc"
-const COLOR_PAST: String = "#aba599"
-
-
-## Окно разговора как в Disco Elysium: колонка справа, портрет, история реплик, ответы.
+## Окно разговора как в Disco Elysium — отдельный узел (#198).
 func _build_dialogue() -> void:
-	dialogue = PanelContainer.new()
-	dialogue.anchor_left = 0.64
-	dialogue.anchor_right = 1.0
-	dialogue.anchor_top = 0.0
-	dialogue.anchor_bottom = 1.0
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = DialoguePanel.BACKGROUND
-	sb.border_color = Color("b38f53")
-	sb.border_width_left = 2
-	sb.content_margin_left = 26
-	sb.content_margin_right = 22
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 20
-	dialogue.add_theme_stylebox_override("panel", sb)
+	dialogue = DialogueView.new(_dialogue_font)
+	dialogue.command.connect(func(cmd: String) -> void: command.emit(cmd))
 	add_child(dialogue)
-	_dialogue_body = DialoguePanel.new()
-	dialogue.add_child(_dialogue_body)
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	var frame: PanelContainer = PanelContainer.new()
-	frame.custom_minimum_size = Vector2(132, 165)  # 4:5, как портреты для игры (480×600)
-	var fsb: StyleBoxFlat = StyleBoxFlat.new()
-	fsb.bg_color = Color(0.12, 0.11, 0.1)
-	fsb.border_color = Color("d8ad66")
-	fsb.set_border_width_all(1)
-	fsb.set_content_margin_all(4)
-	frame.add_theme_stylebox_override("panel", fsb)
-	head.add_child(frame)
-	dialogue_portrait = TextureRect.new()
-	dialogue_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	dialogue_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	frame.add_child(dialogue_portrait)
-	dialogue_portrait_stub = Label.new()
-	dialogue_portrait_stub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dialogue_portrait_stub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dialogue_portrait_stub.add_theme_font_override("font", _dialogue_font)
-	dialogue_portrait_stub.add_theme_font_size_override("font_size", 54)
-	dialogue_portrait_stub.add_theme_color_override("font_color", Color(0.85, 0.72, 0.48))
-	frame.add_child(dialogue_portrait_stub)
-	var person: VBoxContainer = VBoxContainer.new()
-	person.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	person.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_child(person)
-	dialogue_name = Label.new()
-	dialogue_name.add_theme_font_override("font", _dialogue_font)
-	dialogue_name.add_theme_font_size_override("font_size", 29)
-	dialogue_name.add_theme_color_override("font_color", DialoguePanel.GOLD)
-	dialogue_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	person.add_child(dialogue_name)
-	_dialogue_mood = Label.new()
-	_dialogue_mood.add_theme_font_override("font", Serif.italic(_dialogue_font))
-	_dialogue_mood.add_theme_font_size_override("font_size", 17)
-	_dialogue_mood.add_theme_color_override("font_color", Color("d5c5a7"))
-	_dialogue_mood.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	person.add_child(_dialogue_mood)
-	dialogue_text = RichTextLabel.new()
-	dialogue_text.bbcode_enabled = true
-	dialogue_text.scroll_following = true
-	dialogue_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	dialogue_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dialogue_text.add_theme_font_override("normal_font", _dialogue_font)
-	dialogue_text.add_theme_font_override("bold_font", _dialogue_font)
-	dialogue_text.add_theme_font_size_override("normal_font_size", 18)
-	dialogue_text.add_theme_font_size_override("bold_font_size", 18)
-	dialogue_text.add_theme_constant_override("line_separation", 6)
-	dialogue_options = VBoxContainer.new()
-	_dialogue_body.setup(head, dialogue_text, dialogue_options, _dialogue_font)
-	dialogue.visible = false
-	Dialogues.node_shown.connect(func(_d: String, _n: String) -> void: _append_node())
-	Dialogues.closed.connect(_archive_node)
-	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
-		if str(info["reason"]) in ["death", "next_arc", "new_game"]:
-			_history.clear()
-			_current_lines.clear()
-			dialogue_text.clear())
-
-
-## Портрет: res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код
-## человека: Лия и Пия — одно лицо). Выражение — из тега реплики [#mood=…] (рычаг «страх» —
-## afraid), иначе: зол или ловил Ноя в этой жизни дважды и больше — angry (пьяный — drunk_angry);
-## ловил раз или насторожен — wary; пьян — drunk (в стельку — drunk2), иначе calm (ревью
-## избыточности B2: лицо — по поимкам, отдельного подозрения нет). Нет такого файла — ближайшее (Portraits.FALLBACK), потом calm;
-## нет и его — буква-заглушка.
-func _portrait(who: String, mood: String) -> String:
-	var expr: String = Portraits.expression(who, mood)
-	var tex: Texture2D = Portraits.texture(who, expr)
-	dialogue_portrait.texture = tex
-	dialogue_portrait_stub.visible = tex == null
-	dialogue_portrait_stub.text = ArcData.npc_name(who).substr(0, 1)
-	return expr
-
-
-func _speaker(who: String) -> String:
-	return "НОЙ" if who == "noah" else ArcData.npc_name(who).to_upper()
-
-
-func _remember_line(who: String, text: String) -> void:
-	_history.append("[color=%s]%s[/color] [color=%s]— %s[/color]" % [
-			COLOR_NOAH if who == "noah" else COLOR_NPC, _speaker(who), COLOR_PAST, text])
-
-
-## В истории собеседник может уже не совпадать с портретом.
-func _archive_node() -> void:
-	for line: Dictionary in _current_lines:
-		_remember_line(line["who"], line["text"])
-	_current_lines.clear()
-
-
-func _append_node() -> void:
-	_archive_node()
-	_current_lines = Dialogues.current_lines()
-
-
-func _transcript(who: String) -> String:
-	var text: String = ""
-	var previous: String = ""
-	for line: Dictionary in _current_lines:
-		var speaker: String = line["who"]
-		if not text.is_empty():
-			text += "\n" if previous == speaker else "\n\n"
-		# Первый говорящий уже назван в шапке. После смены голоса подписываем и его.
-		if speaker != previous and (speaker != who or previous != ""):
-			text += "[color=%s]%s — [/color]" % [COLOR_NOAH if speaker == "noah" else COLOR_NPC, _speaker(speaker)]
-		var color: String = COLOR_CURRENT if Dialogues.fresh_keys.has(line["key"]) else COLOR_FAMILIAR
-		text += "[font_size=20][color=%s]%s[/color][/font_size]" % [color, line["text"]]
-		previous = speaker
-	# Длинную историю соединяем с репликой один раз, после оформления всех строк.
-	var paragraphs: PackedStringArray = PackedStringArray(_history)
-	if not text.is_empty():
-		paragraphs.append(text)
-	return "\n\n".join(paragraphs)
+	dialogue_text = dialogue.text
+	dialogue_options = dialogue.options
+	dialogue_portrait = dialogue.portrait
+	dialogue_portrait_stub = dialogue.portrait_stub
+	dialogue_name = dialogue.speaker_name
 
 
 func _refresh_dialogue() -> void:
-	var was_open: bool = dialogue.visible
+	dialogue.refresh()
 	if Catches.offer_open():
-		_refresh_catch_offer()
-		return
-	dialogue.visible = Dialogues.is_open()
-	if not dialogue.visible:
-		return
-	var d: Dictionary = WorldState.dialogue
-	var who: String = str(Dialogues.dialogues[d["id"]]["who"])
-	if not was_open and _history.is_empty() and _current_lines.is_empty():
-		_append_node()  # открыли после загрузки — показать текущий узел
-	var last_mood: String = ""
-	for l: Dictionary in Dialogues.current_lines():
-		if l["who"] == who and str(l["mood"]) != "":
-			last_mood = str(l["mood"])
-	var expr: String = _portrait(who, last_mood)
-	# Подпись под именем — настроение портрета (без чисел).
-	var faces: Dictionary = {"calm": "спокоен", "wary": "насторожен", "angry": "зол", "afraid": "напуган",
-			"drunk": "пьян", "drunk2": "пьян в стельку", "drunk_angry": "пьян и зол"}
-	var caption: String = str(faces.get(expr, ""))
-	dialogue_name.text = ArcData.npc_name(who)
-	_dialogue_mood.text = caption
-	_dialogue_body.update_text(_transcript(who))
-	var opts: Array[Dictionary] = Dialogues.options()
-	if not _dialogue_body.replace_options(opts):
-		return
-	for i: int in range(opts.size()):
-		var o: Dictionary = opts[i]
-		var tags: Array[String] = []
-		if bool(o.get("cruel", false)):
-			tags.append(CRUEL_MARK)
-		if LEVER_NAMES.has(str(o["type"])):
-			tags.append(LEVER_NAMES[o["type"]])
-		_dialogue_body.add_reply(i, o, tags, _choose.bind(str(o["id"]), str(o["text"])))
-
-
-func _choose(oid: String, text: String) -> void:
-	_archive_node()
-	if text != "…":
-		_remember_line("noah", text)
-	command.emit("say:" + oid)
-
-
-## Поймали, и тот берёт вино (Catches): то же окно справа — кто поймал и три ответа.
-func _refresh_catch_offer() -> void:
-	var by: String = str(WorldState.catch_offer["by"])
-	dialogue.visible = true
-	inventory.visible = false
-	_portrait(by, "angry")
-	dialogue_name.text = ArcData.npc_name(by)
-	_dialogue_mood.text = "поймал"
-	_dialogue_body.update_text("[color=%s]%s[/color] [color=#a39987]—[/color] [color=%s]%s[/color]" % [
-			COLOR_NPC, _speaker(by), COLOR_TEXT, Catches.offer_line(by)])
-	var opts: Array[Dictionary] = Catches.options()
-	if not _dialogue_body.replace_options(opts):
-		return
-	for i: int in range(opts.size()):
-		var oid: String = str(opts[i]["id"])
-		_dialogue_body.add_reply(i, opts[i], [], func() -> void: command.emit("bribe:" + oid))
+		inventory.visible = false
 
 
 ## Пробел в «Откуда знаешь?» — тот же ответ, что в прошлый раз.
 func say_repeat() -> void:
-	var oid: String = Dialogues.repeat_option()
-	for o: Dictionary in Dialogues.options():
-		if str(o["id"]) == oid:
-			_choose(oid, str(o["text"]))
-			return
+	dialogue.say_repeat()
 
 
 func say_option(index: int) -> void:
-	if Catches.offer_open():
-		var offer: Array[Dictionary] = Catches.options()
-		if index < offer.size():
-			command.emit("bribe:" + str(offer[index]["id"]))
-		return
-	var opts: Array[Dictionary] = Dialogues.options()
-	if index < opts.size():
-		_choose(str(opts[index]["id"]), str(opts[index]["text"]))
+	dialogue.say_option(index)
 
 
 # --- бой ------------------------------------------------------------------
