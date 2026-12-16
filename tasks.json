@@ -621,11 +621,11 @@
         "data/arc1/snapshots",
         "data/arc1/paths"
       ],
-      "note": "шаг 2: PR 168, GUT 1010/1010",
-      "updated": "2026-12-16T13:02:14+00:00",
+      "note": "Шаг 2 слит (PR 168)",
+      "updated": "2026-12-16T13:09:26+00:00",
       "slot": true,
       "pr": 161,
-      "merging": true
+      "merging": false
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
