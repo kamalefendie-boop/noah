@@ -298,6 +298,15 @@
 			"keep": 3,
 			"every": 60,
 			"for": 10
+		},
+		{
+			"from": "d1 00:00",
+			"to": "d4 00:00",
+			"at": "kitchen_tent",
+			"do": "rest",
+			"if": ["plan:yon==hoards", "!daypart:night"],
+			"priority": 5,
+			"_note": "замысел (#127, заглушка): копит припасы — сидит у кухни"
 		}
 	],
 	"hilda": [
