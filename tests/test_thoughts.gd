@@ -371,13 +371,13 @@ func test_no_personal_suspicion_state() -> void:
 
 func test_catch_does_not_raise_camp_suspicion_and_face_follows_catches() -> void:
 	var before: int = WorldState.counter("camp_suspicion")
-	assert_eq(Hud.portrait_expr("sivy", ""), "calm")
+	assert_eq(Portraits.expression("sivy", ""), "calm")
 	WorldState.npcs["sivy"]["catches"] = 1
-	assert_eq(Hud.portrait_expr("sivy", ""), "wary", "раз ловил — насторожен")
+	assert_eq(Portraits.expression("sivy", ""), "wary", "раз ловил — насторожен")
 	WorldState.npcs["sivy"]["catches"] = 2
-	assert_eq(Hud.portrait_expr("sivy", ""), "angry", "дважды и больше — зол")
+	assert_eq(Portraits.expression("sivy", ""), "angry", "дважды и больше — зол")
 	WorldState.set_npc_state("sivy", "drunk", 1)
-	assert_eq(Hud.portrait_expr("sivy", ""), "drunk_angry")
-	assert_eq(Hud.portrait_expr("sivy", "afraid"), "afraid", "тег реплики важнее")
+	assert_eq(Portraits.expression("sivy", ""), "drunk_angry")
+	assert_eq(Portraits.expression("sivy", "afraid"), "afraid", "тег реплики важнее")
 	Perception.catch("laska", "test", WorldState.step)
 	assert_eq(WorldState.counter("camp_suspicion"), before, "поимка — не громкое")

@@ -164,13 +164,13 @@ func test_last_warning_when_the_next_death_can_reach_the_limit() -> void:
 
 
 func test_journal_mark_after_return() -> void:
-	assert_eq(Hud.return_mark(), "")
+	assert_eq(LifeWords.return_mark(), "")
 	TestKit.die("debug")
 	TestKit.die("debug")
-	assert_string_contains(Hud.return_mark(), "вдвое")
+	assert_string_contains(LifeWords.return_mark(), "вдвое")
 	Head.note_new()
 	TestKit.die("debug")
-	assert_string_contains(Hud.return_mark(), "новое")
+	assert_string_contains(LifeWords.return_mark(), "новое")
 
 
 # --- «Повторить путь» ---------------------------------------------------------

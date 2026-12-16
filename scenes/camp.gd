@@ -815,7 +815,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_busy_bar.visible = false
 	_noah_face.add_child(_busy_bar)
 	# Последнее предупреждение: знак на портрете, пока следующая смерть может довести до предела.
-	_edge_mark = Hud.edge_mark(0)
+	_edge_mark = Portraits.edge_mark(0)
 	_edge_mark.visible = false
 	_noah_face.add_child(_edge_mark)
 	_bank = Label.new()
@@ -1068,7 +1068,7 @@ func _return_thought() -> void:
 	if Body.warn_before_night():
 		thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
 	if bool(Head.last_death().get("further", false)):
-		thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
+		thoughts.append({"kind": "further", "text": LifeWords.further_mark() + "."})
 	_quiet_thoughts.after_return(thoughts, _hud.return_line, not Head.skill_deal.is_empty())
 
 
@@ -1210,10 +1210,10 @@ func _update_player_view() -> void:
 	_sun.tooltip_text = _time_words()
 	# Фантомная боль после возврата — лицом и оттенком портрета (край экрана — тон места).
 	var pain: float = _show.phantom_left()
-	var tex: Texture2D = Hud.portrait_texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
+	var tex: Texture2D = Portraits.texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
 	_noah_face.texture = tex
 	_edge_mark.visible = Development.on_edge()
-	_bank.text = Hud.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
+	_bank.text = LifeWords.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
 	_noah_face.self_modulate = _day.portrait_tint(DeathShow.phantom_tint(pain), _edge_mark.visible,
 			_hud._journal_noah.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
@@ -1234,7 +1234,7 @@ func _return_words() -> String:
 	if death.is_empty() or Head.current_point == "":
 		return ""
 	var line: String = ArcData.death_words(str(death["cause"]))
-	var summary: String = Hud.return_summary(death)
+	var summary: String = LifeWords.return_summary(death)
 	line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
 	return "%s\nСнова %s — %s." % [line, _time_words(), Snapshots.point_label(Head.current_point)]
 

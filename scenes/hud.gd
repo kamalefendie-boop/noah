@@ -303,7 +303,7 @@ func _ready() -> void:
 	skill_box = VBoxContainer.new()
 	skill_outer.add_child(skill_box)
 	_skill_cards = SkillCards.new()
-	_skill_cards.setup(_dialogue_font, _skill_art)
+	_skill_cards.setup(_dialogue_font, CardArt.make)
 	_skill_cards.picked.connect(take_card)
 	skill_box.add_child(_skill_cards)
 	# Карту можно не брать (#120): очко остаётся в копилке до следующей смерти.
@@ -724,19 +724,10 @@ func _refresh_inventory() -> void:
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
 	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
-	var wounds: String = wounds_text(WorldState.noah_wounds)
+	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
-		wounds += " из " + wounds_text(Combat.NOAH_WOUNDS_MAX)
+		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
 	inventory.refresh(wounds, throwing)
-
-
-## Полураны словами: 0, ½, 1, 1½, 2.
-static func wounds_text(halves: int) -> String:
-	var whole: int = halves / Combat.WOUND_HALVES
-	var half: bool = halves % Combat.WOUND_HALVES != 0
-	if whole == 0:
-		return "½" if half else "0"
-	return "%d%s" % [whole, "½" if half else ""]
 
 
 # --- журнал ---------------------------------------------------------------
@@ -795,14 +786,14 @@ func _refresh_noah_page() -> void:
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.texture = portrait_texture("noah", str(Development.stage()["id"]))
+	face.texture = Portraits.texture("noah", str(Development.stage()["id"]))
 	frame.add_child(face)
 	if Head.cracked:
 		var crack: CrackOverlay = CrackOverlay.new()
 		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame.add_child(crack)
 	if Development.on_edge():
-		frame.add_child(edge_mark(Head.deaths.size()))
+		frame.add_child(Portraits.edge_mark(Head.deaths.size()))
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
@@ -838,14 +829,14 @@ func _refresh_noah_page() -> void:
 		# Цена смерти задним числом (раздел 16; один знак — один смысл, ревью избыточности B8):
 		# тяжёлая — жирной строкой, повторная без нового — бледной. Кляксы и зачёркивания здесь нет.
 		var stale: bool = bool(d.get("stale", false))
-		var dl: Label = _serif(death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 680.0)
+		var dl: Label = _serif(LifeWords.death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 680.0)
 		if bool(d.get("heavy", false)):
 			dl.add_theme_font_override("font", _bold_font())
 		line.add_child(dl)
 		# «В этот раз — дальше» (раздел 16): рукой Ноя — в той жизни дожил в бою до нового хода или
 		# увидел новую цепочку.
 		if bool(d.get("further", false)):
-			var fl: Label = _serif("«%s»" % further_mark(), 15, Color(0.85, 0.66, 0.42), 220.0)
+			var fl: Label = _serif("«%s»" % LifeWords.further_mark(), 15, Color(0.85, 0.66, 0.42), 220.0)
 			fl.add_theme_font_override("font", _italic_font())
 			line.add_child(fl)
 		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
@@ -899,88 +890,11 @@ func _refresh_noah_page() -> void:
 const LIFE_PICKER: bool = false
 
 
-## Одна и та же запись на странице «Ной» и при наведении на пятно смерти.
-static func death_line(d: Dictionary) -> String:
-	var text: String = "«%s»" % ArcData.death_words(str(d["cause"]))
-	if str(d.get("arc", Head.arc)) == Head.arc:
-		var parts: PackedStringArray = []
-		var place: String = _place_of(int(d.get("x", -1)), int(d.get("y", -1)))
-		if place != "":
-			parts.append(place)
-		var killer: String = Relations.nameless_name(Head.death_by_of(d))
-		if killer != "":
-			parts.append(killer)  # прозвище безымянного убийцы (#125)
-		for p: Dictionary in ArcData.return_points():
-			if p["id"] == d.get("to", "") and str(p.get("label", "")) != "":
-				parts.append(str(p["label"]))
-				break
-		if not parts.is_empty():
-			text += " — " + ", ".join(parts)
-	if Head.is_breakdown(d):
-		return text
-	return "%s (%s)" % [text, return_summary(d)]
-
-
-## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
-static func _place_of(x: int, y: int) -> String:
-	var best: String = ""
-	var best_area: int = 1 << 30
-	var zones: Dictionary = ArcData.zones()
-	for z: Variant in zones:
-		var zd: Dictionary = zones[z]
-		var r: Array = zd.get("rect", [])
-		if r.size() < 4 or not zd.has("label"):
-			continue
-		var area: int = int(r[2]) * int(r[3])
-		if x >= int(r[0]) and y >= int(r[1]) and x < int(r[0]) + int(r[2]) and y < int(r[1]) + int(r[3]) and area < best_area:
-			best = str(zd["label"])
-			best_area = area
-	return best
-
-
-## Арт интерфейса: карты навыков (400×610, внизу пустая полоса под насечки) и кляксы
-## (512×512, чёрное с альфой, цвет задаёт движок). Нет файла — серая заглушка.
-const CARD_ART: String = "res://art/ui/cards/skill_card_%s.png"
-const BLOT_ART: String = "res://art/ui/blots/ink_blot_%s_%s.png"
-const INK: Color = Color(0.12, 0.09, 0.07)
-const INK_ON_DARK: Color = Color(0.62, 0.53, 0.4)
-
-
-static func card_texture(sid: String) -> Texture2D:
-	var path: String = CARD_ART % sid
-	return load(path) if ResourceLoader.exists(path) else null
-
-
-## Клякса по виду и номеру: варианты a/b чередуются. Один знак — один смысл (ревью
-## избыточности B8): в игре только smear — порченая запись в памяти — и small — пятна смерти
-## на земле. Остальные файлы в art/ui/blots лежат, но не используются.
-static func blot_texture(kind: String, n: int = 0) -> Texture2D:
-	var ids: Dictionary = {"round": 1, "splash": 2, "drips": 3, "small": 4, "smear": 5, "thumbprint": 6,
-			"ring": 7, "spatter": 8, "scribble": 9}
-	var path: String = BLOT_ART % ["%d_%s" % [ids.get(kind, 1), kind], "a" if n % 2 == 0 else "b"]
-	return load(path) if ResourceLoader.exists(path) else null
-
-
-## Один рисунок и одна пропорция для раздачи и страницы «Ной».
-func _skill_art(sid: String, face_down: bool, blot: bool, w: float) -> CardArt:
-	var card: CardArt = CardArt.new()
-	card.custom_minimum_size = Vector2(w, w * 610.0 / 400.0)
-	card.tex = card_texture("back" if face_down else sid)
-	card.rank = -1 if face_down else Head.skill_rank(sid)
-	card.max_rank = Development.MAX_RANK
-	if blot:
-		var crack: CrackOverlay = CrackOverlay.new()
-		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
-		crack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card.add_child(crack)
-	return card
-
-
 ## На странице «Ной» видны только уже изученные ступени знакомой карты.
 func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
-	box.add_child(_skill_art(sid, face_down, false, w))
+	box.add_child(CardArt.make(sid, face_down, false, w))
 	if face_down:
 		return box
 	var sd: Dictionary = Development.skills.get(sid, {})
@@ -1017,53 +931,6 @@ func take_card(i: int) -> void:
 	refresh()
 
 
-## Хранится лишь последняя жизнь, в которой добавился обрывок каждой реплики.
-## Вблизи реплика могла уже сложиться целиком, не меняя эту отметку.
-static func _new_fragment(life: int) -> bool:
-	for id: String in Head.fragment_lives:
-		var last: Array = Head.fragment_lives[id]
-		if int(last[0]) != life or not Timeline.line_text.has(id):
-			continue
-		var got: Array = Head.fragments.get(id, [])
-		if got.has(int(last[1])) and got.size() < str(Timeline.line_text[id]).split("|").size():
-			return true
-	return false
-
-
-## Только последнюю запись можно прямо сопоставить с предыдущей жизнью.
-## Срыв тоже меняет номер жизни. Старым записям не приписываем конкретную находку.
-static func return_summary(d: Dictionary) -> String:
-	var latest: bool = not Head.deaths.is_empty() and is_same(d, Head.deaths.back()) \
-			and str(d.get("arc", Head.arc)) == Head.arc
-	var fragment: bool = latest and _new_fragment(Head.total_lives - 1)
-	var fresh: bool = bool(d.get("fresh", false))
-	var stale: bool = bool(d.get("stale", false))
-	var heavy: bool = bool(d.get("heavy", false))
-	var notes: PackedStringArray = []
-	if fragment:
-		notes.append("запомнил обрывок")
-	if fresh:
-		notes.append("было и новое открытие" if fragment else "узнал новое")
-	elif latest and Head.fragments.is_empty() and stale and not heavy:
-		notes.append("опять то же. И ничего нового")
-	else:
-		notes.append("повтор без открытия" if stale else "без открытия")
-	if heavy:
-		notes.append("тяжёлая")
-	if stale or heavy:
-		notes[-1] += " — вдвое больше стресса"
-	else:
-		notes.append("обычная цена")
-	return ", ".join(notes)  # очков смерть не даёт: они копятся в жизни (копилка, #120)
-
-
-static func return_mark() -> String:
-	var d: Dictionary = Head.last_death()
-	if d.is_empty() or str(d.get("arc", Head.arc)) != Head.arc:
-		return ""
-	return "Прошлая смерть — %s." % return_summary(d)
-
-
 func _size_journal(compact: bool) -> void:
 	var inset: float = 0.23 if compact else 0.12
 	if not compact and _journal_memory.visible:
@@ -1076,7 +943,7 @@ func _size_journal(compact: bool) -> void:
 
 func _refresh_journal() -> void:
 	var t: String = "[i]"
-	if _new_fragment(Head.total_lives):
+	if LifeWords.new_fragment(Head.total_lives):
 		t += "В этой жизни я запомнил обрывок"
 		t += " и узнал новое.\n" if Head.saw_new_this_life() else ". Для открытия нужна вся фраза.\n"
 	elif Head.saw_new_this_life():
@@ -1086,7 +953,7 @@ func _refresh_journal() -> void:
 	else:
 		t += "В этой жизни пока ничего нового\n"
 	t += "[/i]"
-	var mark: String = return_mark()
+	var mark: String = LifeWords.return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
 	var leads: Array[Dictionary] = Knowledge.open_leads(0)
@@ -1127,7 +994,7 @@ func _refresh_journal() -> void:
 			groups[category] = []
 		groups[category].append(i)
 	for category: String in groups:
-		journal_facts.add_child(MemoryPage.heading(_category(category)))
+		journal_facts.add_child(MemoryPage.heading(LifeWords.category(category)))
 		for fresh: bool in [true, false]:
 			for i: int in groups[category]:
 				if (i >= Head.facts_at_life_start) == fresh:
@@ -1138,7 +1005,7 @@ func _refresh_journal() -> void:
 		journal_facts.add_child(MemoryPage.heading("Забытое"))
 		for f: String in Head.forgotten:
 			var faded: RichTextLabel = MemoryPage.entry()
-			faded.text = "[i]%s[/i]" % fact_line(f)
+			faded.text = "[i]%s[/i]" % LifeWords.fact_line(f)
 			faded.modulate = Color(1, 1, 1, 0.22)
 			journal_facts.add_child(faded)
 
@@ -1148,12 +1015,12 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	var line: RichTextLabel = MemoryPage.entry()
 	var fresh: String = "[color=#853b20][b]Новое · [/b][/color]" if is_new else ""
-	line.text = fresh + fact_line(f)
+	line.text = fresh + LifeWords.fact_line(f)
 	row.add_child(line)
 	if Head.corrupted.has(f):
 		# Неуверенная запись: размазанная клякса у строки.
 		var blot: TextureRect = TextureRect.new()
-		blot.texture = blot_texture("smear", i)
+		blot.texture = CardArt.blot_texture("smear", i)
 		blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		blot.custom_minimum_size = Vector2(46, 22)
@@ -1162,52 +1029,6 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 	elif ArcData.fact_category(f) == "routine":
 		_journal_memory.illustrate(row, f)
 	journal_facts.add_child(row)
-
-
-## Что закрывает клякса в испорченной записи: blur из данных, иначе первое имя (слово с большой
-## буквы не в начале), иначе самое длинное слово. Только показ.
-static func blot_part(text: String, blur: String) -> String:
-	if blur != "" and text.contains(blur):
-		return blur
-	var words: PackedStringArray = text.split(" ", false)
-	var longest: String = ""
-	for i: int in range(words.size()):
-		var w: String = words[i].strip_edges().trim_suffix(",").trim_suffix(".").trim_suffix(":").trim_suffix(";")
-		if w == "":
-			continue
-		if i > 0 and w.substr(0, 1) != w.substr(0, 1).to_lower():
-			return w
-		if w.length() > longest.length():
-			longest = w
-	return longest
-
-
-## Строка факта в журнале. Догадка, которую Ной проверил, — правка его рукой: подтвердилась —
-## обведена, опровергнута — зачёркнута (раздел 8, «Проверенная догадка»). Только читает Head.
-static func fact_line(f: String) -> String:
-	var body: String = ArcData.fact_text(f).replace("[", "[lb]")
-	if Head.corrupted.has(f):
-		# Порча памяти (раздел 8; ревью избыточности B12): клякса закрывает часть записи — имя, время
-		# или место; ложного текста нет, остальное читается.
-		var part: String = blot_part(ArcData.fact_text(f), ArcData.fact_blur(f)).replace("[", "[lb]")
-		if part != "":
-			body = body.replace(part, "[bgcolor=#1b1510][color=#1b1510]%s[/color][/bgcolor]" % part)
-	var text: String = body
-	match str(Head.guess_marks.get(f, "")):
-		"confirmed":
-			text = "[b]Подтверждено[/b] · ◯ %s [i](обвёл)[/i]" % text
-		"refuted":
-			text = "[b]Опровергнуто[/b] · [s]%s[/s] [i](зачеркнул)[/i]" % text
-		_:
-			if ArcData.fact_category(f) == "guess":
-				text = "[i]Не проверено[/i] · " + text
-	if Knowledge.is_impossible(f):
-		text += " [color=#654e38][i](в этой жизни не слышал)[/i][/color]"
-	return text
-
-
-static func _category(c: String) -> String:
-	return str({"fact": "Факты", "secret": "Тайны", "routine": "Распорядок", "word": "Слова", "guess": "Догадки"}.get(c, c))
 
 
 func _errand_status() -> String:
@@ -1311,54 +1132,15 @@ func _build_dialogue() -> void:
 ## человека: Лия и Пия — одно лицо). Выражение — из тега реплики [#mood=…] (рычаг «страх» —
 ## afraid), иначе: зол или ловил Ноя в этой жизни дважды и больше — angry (пьяный — drunk_angry);
 ## ловил раз или насторожен — wary; пьян — drunk (в стельку — drunk2), иначе calm (ревью
-## избыточности B2: лицо — по поимкам, отдельного подозрения нет). Нет такого файла — ближайшее (PORTRAIT_FALLBACK), потом calm;
+## избыточности B2: лицо — по поимкам, отдельного подозрения нет). Нет такого файла — ближайшее (Portraits.FALLBACK), потом calm;
 ## нет и его — буква-заглушка.
 func _portrait(who: String, mood: String) -> String:
-	var expr: String = portrait_expr(who, mood)
-	var tex: Texture2D = portrait_texture(who, expr)
+	var expr: String = Portraits.expression(who, mood)
+	var tex: Texture2D = Portraits.texture(who, expr)
 	dialogue_portrait.texture = tex
 	dialogue_portrait_stub.visible = tex == null
 	dialogue_portrait_stub.text = ArcData.npc_name(who).substr(0, 1)
 	return expr
-
-
-## Выражение лица собеседника (см. _portrait). Только читает WorldState.
-static func portrait_expr(who: String, mood: String) -> String:
-	var expr: String = mood
-	if expr == "":
-		expr = "calm"
-		var drunk: int = int(WorldState.npc_state(who, "drunk"))
-		var caught: int = int(WorldState.npcs[who]["catches"]) if WorldState.npcs.has(who) else 0
-		# Ной ударил его жестоким словом (hurt) — зол до конца жизни, даже если данные успокоили mood.
-		if str(WorldState.npc_state(who, "mood")) == "angry" or int(WorldState.npc_state(who, "hurt")) == 1 \
-				or caught >= 2:
-			expr = "drunk_angry" if drunk >= 1 else "angry"
-		elif caught == 1 or int(WorldState.npc_state(who, "alert")) == 1:
-			expr = "wary"
-		elif drunk >= 2:
-			expr = "drunk2"
-		elif drunk >= 1:
-			expr = "drunk"
-	return expr
-
-
-## Нет лица для выражения — какое взять вместо (по порядку), потом calm.
-const PORTRAIT_FALLBACK: Dictionary = {"drunk_angry": ["angry", "drunk"], "drunk2": ["drunk"]}
-
-
-static func portrait_texture(who: String, expr: String) -> Texture2D:
-	var face: String = who
-	if who != "noah" and ArcData.npcs().has(who):
-		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
-	var tries: Array = [expr]
-	tries.append_array(PORTRAIT_FALLBACK.get(expr, []))
-	tries.append("calm")
-	for e: Variant in tries:
-		for ext: String in ["png", "jpg", "webp"]:
-			var path: String = "res://art/portraits/%s/%s.%s" % [face, e, ext]
-			if ResourceLoader.exists(path):
-				return load(path)
-	return null
 
 
 func _speaker(who: String) -> String:
@@ -1735,11 +1517,6 @@ func _build_arc_end() -> void:
 	add_child(arc_end_panel)
 
 
-## Надпись «В этот раз — дальше» (stress.json → further_mark).
-static func further_mark() -> String:
-	return str(ArcData.stress_data().get("further_mark", "В этот раз — дальше"))
-
-
 ## Наклонный вариант шрифта с засечками («рукой Ноя»).
 func _italic_font() -> Font:
 	var f: FontVariation = FontVariation.new()
@@ -1754,29 +1531,6 @@ func _bold_font() -> Font:
 	f.base_font = _dialogue_font
 	f.variation_embolden = 0.9
 	return f
-
-
-## Знак на портрете Ноя: следующая смерть может довести до предела (раздел 16, «Последнее
-## предупреждение»). Рамка цвета запёкшейся крови — не клякса: клякса только у порченой записи
-## (ревью избыточности B8).
-## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом), путь к следующему —
-## четверть круга «○ ◔ ◑ ◕». Чисел понимания игрок не видит.
-static func bank_marks(points: int, bank: int, threshold: int) -> String:
-	var full: String = "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")
-	var part: String = ["○", "◔", "◑", "◕"][clampi(bank * 4 / maxi(1, threshold), 0, 3)]
-	return full + part
-
-
-static func edge_mark(_n: int = 0) -> Panel:
-	var p: Panel = Panel.new()
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.draw_center = false
-	sb.border_color = Color(0.5, 0.06, 0.05, 0.95)
-	sb.set_border_width_all(4)
-	p.add_theme_stylebox_override("panel", sb)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return p
 
 
 func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Label:
@@ -1815,46 +1569,3 @@ func splash_death(_n: int = 0) -> Tween:
 
 func hide_arc_end() -> void:
 	arc_end_panel.visible = false
-
-
-
-## Трещина поверх портрета Ноя после срыва — как на расколотой гравюрной доске.
-class CrackOverlay extends Control:
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		var main: PackedVector2Array = [Vector2(w * 0.62, 0), Vector2(w * 0.55, h * 0.18), Vector2(w * 0.6, h * 0.33),
-				Vector2(w * 0.47, h * 0.52), Vector2(w * 0.52, h * 0.7), Vector2(w * 0.4, h)]
-		draw_polyline(main, Color(0.05, 0.04, 0.03), 3.0)
-		draw_polyline(PackedVector2Array([Vector2(w * 0.6, h * 0.33), Vector2(w * 0.78, h * 0.42), Vector2(w, h * 0.4)]),
-				Color(0.05, 0.04, 0.03), 2.0)
-		draw_polyline(PackedVector2Array([Vector2(w * 0.47, h * 0.52), Vector2(w * 0.28, h * 0.6), Vector2(w * 0.12, h * 0.58)]),
-				Color(0.05, 0.04, 0.03), 2.0)
-
-
-## Карта навыка: арт и насечки ступеней в нижней полосе (трещина — отдельным слоем сверху).
-class CardArt extends Control:
-	var tex: Texture2D
-	var rank: int = -1
-	var max_rank: int = 3
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		if tex != null:
-			draw_texture_rect(tex, r, false)
-		else:
-			draw_rect(r, Color(0.3, 0.27, 0.22))
-		if rank >= 0:
-			# Полоса внизу карты — примерно 84–96 % высоты.
-			var band_y: float = size.y * 0.865
-			var band_h: float = size.y * 0.075
-			var notch_w: float = size.x * 0.06
-			var gap: float = size.x * 0.06
-			var total: float = max_rank * notch_w + (max_rank - 1) * gap
-			var x0: float = (size.x - total) / 2.0
-			for i: int in range(max_rank):
-				var nr: Rect2 = Rect2(x0 + i * (notch_w + gap), band_y, notch_w, band_h)
-				if i < rank:
-					draw_rect(nr, Color(0.1, 0.07, 0.05))
-				else:
-					draw_rect(nr, Color(0.1, 0.07, 0.05, 0.85), false, 1.5)

@@ -88,7 +88,7 @@ func test_errand_in_test_arc_matches_the_journal_without_changing_the_world() ->
 	var area: Rect2i = Wayfinding.errand_area(WorldState.errand, Errands.current(), rects)
 	assert_true(area.has_area())
 	var cell: Vector2i = area.get_center()
-	assert_eq(Wayfinding.place_at(cell, ArcData.zones(), rects), Hud._place_of(cell.x, cell.y))
+	assert_eq(Wayfinding.place_at(cell, ArcData.zones(), rects), LifeWords.place_of(cell.x, cell.y))
 	assert_eq(WorldState.fingerprint(), before)
 
 

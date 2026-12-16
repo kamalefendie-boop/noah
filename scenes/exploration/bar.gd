@@ -136,7 +136,7 @@ func refresh(words: String) -> void:
 		queue_redraw()
 	_task.mouse_filter = MOUSE_FILTER_IGNORE if task.is_empty() else MOUSE_FILTER_STOP
 	_time.text = words
-	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + Hud.wounds_text(WorldState.noah_wounds)
+	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + LifeWords.wounds_text(WorldState.noah_wounds)
 	var level: int = _eye.get("level")
 	_light.text = "Спрятался" if level < 0 else ["В темноте", "В полумраке", "На свету"][level]
 	var body: Array[String] = []

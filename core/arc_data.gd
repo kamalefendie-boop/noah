@@ -443,7 +443,7 @@ static func fact_important(id: String) -> bool:
 
 
 ## Что клякса закрывает в испорченной записи (facts.json → blur; ревью избыточности B12): кусок
-## текста — имя, время или место. Нет в данных — "" (тогда — первое имя в тексте, см. Hud.blot_part).
+## текста — имя, время или место. Нет в данных — "" (тогда — первое имя в тексте, см. LifeWords.blot_part).
 static func fact_blur(id: String) -> String:
 	for f: Variant in facts():
 		if (f as Dictionary)["id"] == id:

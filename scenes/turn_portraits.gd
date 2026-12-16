@@ -53,7 +53,7 @@ class Fighter extends PanelContainer:
 		var key: String = who + "/" + expression
 		if key != _portrait:
 			_portrait = key
-			face.texture = Hud.portrait_texture(who, expression) if who != "" else null
+			face.texture = Portraits.texture(who, expression) if who != "" else null
 			face.visible = face.texture != null
 			title.visible = not face.visible
 		var fighter_name: String = str(entry["name"])
@@ -72,7 +72,7 @@ class Fighter extends PanelContainer:
 			frame.border_color = Color("ffdb88") if state == "now" else ink
 			frame.set_border_width_all(2 if state == "now" else 1)
 			modulate = Color("a69e95") if state == "done" else Color.WHITE
-		var hint: String = "%s\nОсталось ран: %s" % [fighter_name, Hud.wounds_text(halves)]
+		var hint: String = "%s\nОсталось ран: %s" % [fighter_name, LifeWords.wounds_text(halves)]
 		if tooltip_text != hint:
 			tooltip_text = hint
 		var count: int = ceili(float(halves) / Combat.WOUND_HALVES)
