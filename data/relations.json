@@ -1,0 +1,30 @@
+{
+	"_note": "Отношения (каркас 14.12, раздел 9; #125, шаг 1). Каждый человек к Ною и к другим: доверие (trust, от и до) и страх (fear); долг — отдельная отметка (состояние debt). Всё в мире, откатывается смертью. Поступок Ноя, который человек видел, сдвигает его шкалы к Ною: acts.<поступок>.seen — тем, кто видел, victim — тому, на ком поступок (закрытый список поступков, их узнают системы: assault — ударил, murder — убил, theft — украл, caught — попался, lie_exposed — ложь вскрылась, cruel — жестокое слово, threat — запугал, closeness — тихий момент, idle — бездельничал на виду, deed — поступок с пометкой в данных). traits.<черта>.<поступок> — поправка смотрящему с этой чертой (data/traits.json). words — как страница «Люди» пишет отношение к Ною (за эту жизнь, без чисел). Числа — заглушки для подгонки.",
+	"trust": [-3, 3],
+	"fear": [0, 3],
+	"acts": {
+		"assault": {"seen": {"trust": -1, "fear": 1}, "victim": {"trust": -2, "fear": 1}},
+		"murder": {"seen": {"trust": -2, "fear": 2}},
+		"theft": {"seen": {"trust": -1}, "victim": {"trust": -1}},
+		"caught": {"seen": {"trust": -1}},
+		"lie_exposed": {"victim": {"trust": -2}},
+		"cruel": {"seen": {"trust": -1}, "victim": {"trust": -2, "fear": 1}},
+		"threat": {"victim": {"fear": 1}},
+		"closeness": {"victim": {"trust": 1}},
+		"idle": {"seen": {"trust": -1}},
+		"deed": {"seen": {"trust": -1}}
+	},
+	"traits": {
+		"hates_thieves": {"theft": {"trust": -1}},
+		"hates_lies": {"lie_exposed": {"trust": -1}},
+		"hates_idlers": {"idle": {"trust": -1}},
+		"punishes": {"theft": {"trust": -1}, "caught": {"trust": -1}},
+		"hits_weak": {"assault": {"fear": -1}},
+		"superstitious": {"threat": {"fear": 1}},
+		"fears_boss": {"threat": {"fear": 1}}
+	},
+	"words": {
+		"trust": {"-3": "Ненавидит меня.", "-2": "Смотрит косо.", "-1": "Не доверяет мне.", "1": "Ко мне по-доброму.", "2": "Доверяет мне.", "3": "За меня горой."},
+		"fear": {"1": "Опасается меня.", "2": "Боится меня.", "3": "Дрожит при мне."}
+	}
+}

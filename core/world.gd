@@ -100,6 +100,7 @@ func read_arc() -> Array[String]:
 	Prologue.load_arc(errors)
 	Responses.load_arc(errors)
 	Faces.load_arc(errors)
+	Relations.load_arc(errors)
 	WorldTraces.load_data(errors)
 	return errors
 

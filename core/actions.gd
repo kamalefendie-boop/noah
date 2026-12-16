@@ -525,6 +525,11 @@ func _finish(id: String) -> void:
 		_pour(a, amount)
 	Rules.cause_link = outer
 	Knowledge.chain_end(link, true)
+	# Отношения (#125): кража и поступок с пометкой — сдвиг у тех, кто видел.
+	if str(a["verb"]) == "steal":
+		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "")
+	if str(a["deed"]) != "":
+		Relations.act("deed")
 	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))

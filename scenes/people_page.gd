@@ -62,6 +62,10 @@ func _card(card: Dictionary) -> Control:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(right)
 	right.add_child(_label(str(card["name"]), 22, GOLD))
+	if str(card.get("attitude", "")) != "":
+		var att: Label = _label(str(card["attitude"]), 16, INK)
+		att.name = "attitude"
+		right.add_child(att)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)

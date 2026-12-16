@@ -31,10 +31,10 @@ static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded", "knows", "heard"]
+		"wounded", "knows", "heard", "trust", "fear", "seen"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
-		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure"]
+		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear"]
 
 
 static func register_check(kind: String, test: Callable) -> void:
@@ -394,6 +394,25 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
 				return {}
 			return {"k": "relief", "kinds": kinds}
+		"trust", "fear":
+			# trust:кто>=N — доверие человека к Ною; trust:кто.другой>=N — к другому человеку (#125).
+			var c2: Dictionary = _split_compare(arg)
+			if c2.is_empty() or not str(c2["rhs"]).is_valid_int():
+				errors.append("%s — нужно «%s:кто<оп>число» или «%s:кто.другой<оп>число»" % [at, kind, kind])
+				return {}
+			var pair: Dictionary = _rel_pair(str(c2["lhs"]), at, errors)
+			if pair.is_empty():
+				return {}
+			return {"k": kind, "who": pair["who"], "other": pair["other"], "op": c2["op"], "value": int(str(c2["rhs"]))}
+		"seen":
+			# seen:кто.поступок — человек видел за Ноем этот поступок в этой жизни (#125).
+			var sp: PackedStringArray = arg.split(".")
+			if sp.size() != 2 or not StateSchema.RELATION_ACTS.has(sp[1]):
+				errors.append("%s — нужно «seen:кто.поступок», поступки: %s" % [at, StateSchema.RELATION_ACTS])
+				return {}
+			if not _known(sp[0], "persons", at, "человека", errors):
+				return {}
+			return {"k": "seen", "who": sp[0], "act": sp[1]}
 		"knows", "heard":
 			# knows:кто.грань|черта — Ной видел проявление (#124); heard:кто.грань|черта — хотя бы слух.
 			var r: Dictionary = trait_ref(arg, at, errors, true)
@@ -708,6 +727,17 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — лечится пока только «cure:poison»" % at)
 				return {}
 			return {"k": "cure", "what": arg}
+		"trust", "fear":
+			# trust:кто+N / -N (к Ною) или trust:кто.другой+N — сдвиг шкалы (#125).
+			var re2: RegEx = RegEx.create_from_string("^([a-z0-9_.]+)([+\\-]\\d+)$")
+			var m2: RegExMatch = re2.search(arg)
+			if m2 == null:
+				errors.append("%s — нужно «%s:кто+N» или «%s:кто.другой-N»" % [at, kind, kind])
+				return {}
+			var pr: Dictionary = _rel_pair(m2.get_string(1), at, errors)
+			if pr.is_empty():
+				return {}
+			return {"k": kind, "who": pr["who"], "other": pr["other"], "by": int(m2.get_string(2))}
 		"rumor":
 			# rumor:кто.черта — Ной услышал о черте: половина грани (#124).
 			var rr: Dictionary = trait_ref(arg, at, errors, false)
@@ -743,6 +773,17 @@ static func _executor_known(by: String) -> bool:
 	if by.begins_with("place:"):
 		return ArcData.zones().has(by.substr(6))
 	return false
+
+
+## «кто» или «кто.другой» для шкал отношений (#125): {who, other}, other по умолчанию — Ной.
+static func _rel_pair(text: String, at: String, errors: Array[String]) -> Dictionary:
+	var parts: PackedStringArray = text.split(".")
+	var who: String = parts[0]
+	var other: String = parts[1] if parts.size() == 2 else "noah"
+	if parts.size() > 2 or who == "noah" or not ArcData.npcs().has(who) or (other != "noah" and not ArcData.npcs().has(other)):
+		errors.append("%s — нет таких людей «%s»" % [at, text])
+		return {}
+	return {"who": who, "other": other}
 
 
 ## Ссылка на черту «кто.черта» (#124): кто — человек или вид безымянных (nameless.json; безымянный
