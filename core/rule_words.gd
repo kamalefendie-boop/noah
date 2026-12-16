@@ -19,6 +19,9 @@ static func register() -> void:
 	Rules.register_check("trust", _check_scale)
 	Rules.register_check("fear", _check_scale)
 	Rules.register_check("seen", _check_seen)
+	Rules.register_check("role", _check_role)
+	Rules.register_check("alive", _check_alive)
+	Rules.register_effect("role", _do_role)
 	Rules.register_effect("trust", _do_scale)
 	Rules.register_effect("fear", _do_scale)
 	Rules.register_check("heard", _check_heard)
@@ -50,6 +53,19 @@ static func register() -> void:
 
 static func _check_scale(c: Dictionary) -> bool:
 	return Rules.compare(Relations.value(str(c["who"]), str(c["other"]), str(c["k"])), str(c["op"]), int(c["value"]))
+
+
+static func _check_role(c: Dictionary) -> bool:
+	var h: String = Roles.holder(str(c["role"]))
+	return h == str(c["value"]) if str(c["op"]) == "==" else h != str(c["value"])
+
+
+static func _check_alive(c: Dictionary) -> bool:
+	return Rules._compare(Roles.alive(), str(c["op"]), c["value"])
+
+
+static func _do_role(e: Dictionary) -> void:
+	Roles.assign(str(e["role"]), str(e["who"]))
 
 
 static func _check_seen(c: Dictionary) -> bool:

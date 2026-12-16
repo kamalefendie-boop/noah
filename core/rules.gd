@@ -31,10 +31,10 @@ static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded", "knows", "heard", "trust", "fear", "seen"]
+		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
-		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear"]
+		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear", "role"]
 
 
 static func register_check(kind: String, test: Callable) -> void:
@@ -258,13 +258,13 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит; есть незалеченная рана.
 	if ["hungry", "sleepy", "exhausted", "asleep", "wounded"].has(src):
 		return {"k": src}
-	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty)(>=|<=|==|!=|>|<)(.+)$").search(src)
+	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty|alive)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
 		return {}
 	var what: String = m.get_string(1)
 	var op: String = m.get_string(2)
 	var rhs: String = m.get_string(3)
-	if what == "lives" or what == "cruelty":
+	if what == "lives" or what == "cruelty" or what == "alive":
 		if not rhs.is_valid_int():
 			errors.append("%s — нужно «%s>=число»" % [at, what])
 			return {"error": true}
@@ -404,6 +404,23 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			if pair.is_empty():
 				return {}
 			return {"k": kind, "who": pair["who"], "other": pair["other"], "op": c2["op"], "value": int(str(c2["rhs"]))}
+		"role":
+			# role:роль — роль занята; role:роль==кто / !=кто — её носитель (#126).
+			var rc: Dictionary = _split_compare(arg)
+			var rid: String = str(rc.get("lhs", arg)) if not rc.is_empty() else arg
+			if not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid):
+				errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, rid])
+				return {}
+			if rc.is_empty():
+				return {"k": "role", "role": rid, "op": "!=", "value": ""}
+			if not ["==", "!="].has(str(rc["op"])) or (str(rc["rhs"]) != "" and not _known(str(rc["rhs"]), "persons", at, "человека", errors)):
+				errors.append("%s — нужно «role:роль», «role:роль==кто» или «role:роль!=кто»" % at)
+				return {}
+			return {"k": "role", "role": rid, "op": rc["op"], "value": str(rc["rhs"])}
+		"alive":
+			# alive>=N — сколько людей на месте (опора арки, #126). Пишется «alive>=N».
+			errors.append("%s — пишется «alive>=N» без двоеточия" % at)
+			return {}
 		"seen":
 			# seen:кто.поступок — человек видел за Ноем этот поступок в этой жизни (#125).
 			var sp: PackedStringArray = arg.split(".")
@@ -727,6 +744,16 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — лечится пока только «cure:poison»" % at)
 				return {}
 			return {"k": "cure", "what": arg}
+		"role":
+			# role:роль=кто — назначить носителя; role:роль= — освободить (#126).
+			var eq: int = arg.find("=")
+			var rid2: String = arg.substr(0, eq) if eq > 0 else ""
+			var who2: String = arg.substr(eq + 1) if eq > 0 else ""
+			if eq <= 0 or not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid2) \
+					or (who2 != "" and not _known(who2, "persons", at, "человека", errors)):
+				errors.append("%s — нужно «role:роль=кто» или «role:роль=» (роль из data/roles.json)" % at)
+				return {}
+			return {"k": "role", "role": rid2, "who": who2}
 		"trust", "fear":
 			# trust:кто+N / -N (к Ною) или trust:кто.другой+N — сдвиг шкалы (#125).
 			var re2: RegEx = RegEx.create_from_string("^([a-z0-9_.]+)([+\\-]\\d+)$")

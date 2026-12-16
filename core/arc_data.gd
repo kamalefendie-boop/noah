@@ -321,6 +321,11 @@ static func npcs() -> Dictionary:
 	return _clean("npcs.json")
 
 
+## Роли (data/roles.json, общий для всех арок; #126).
+static func roles_data() -> Dictionary:
+	return _clean("res://data/roles.json")
+
+
 ## Отношения (data/relations.json, общий для всех арок; #125).
 static func relations_data() -> Dictionary:
 	return _clean("res://data/relations.json")
@@ -342,7 +347,7 @@ static func nameless() -> Dictionary:
 const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
 		"wounds_max", "reach", "traits", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
 		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
-		"idler_line", "light", "tolerance", "stamina", "character", "nameless", "to_noah", "relations"]
+		"idler_line", "light", "tolerance", "stamina", "character", "nameless", "to_noah", "relations", "roles"]
 ## Поля, которые переименованы: старое -> новое.
 const NPC_RENAMED: Dictionary = {"strength": "power"}
 

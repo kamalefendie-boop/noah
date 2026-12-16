@@ -120,6 +120,8 @@ var knows_noah: Dictionary = {}
 var talk: Dictionary = {}
 ## Доносы этой жизни (#125, шаг 3): кто -> поступок, за которым идёт, или «done».
 var reports: Dictionary = {}
+## Носители ролей, изменённые в этой жизни (#126): роль -> код ("" — пуста).
+var role_holders: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -237,6 +239,8 @@ func snapshot() -> Dictionary:
 		out["talk"] = talk.duplicate()
 	if not reports.is_empty():
 		out["reports"] = reports.duplicate()
+	if not role_holders.is_empty():
+		out["role_holders"] = role_holders.duplicate()
 	return out
 
 
@@ -386,6 +390,10 @@ func restore(s: Dictionary) -> void:
 	var src_rep: Dictionary = s.get("reports", {})
 	for who: Variant in src_rep:
 		reports[str(who)] = str(src_rep[who])
+	role_holders = {}
+	var src_roles: Dictionary = s.get("role_holders", {})
+	for r: Variant in src_roles:
+		role_holders[str(r)] = str(src_roles[r])
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:

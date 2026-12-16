@@ -1,0 +1,9 @@
+{
+	"_note": "Роли (каркас 14.12, раздел 10; #126). Общий список для всех арок: кто командует, лечит, кормит, сторожит. Сюжет назначает людей (npcs.json → roles: [роль]), у роли один носитель. Данные ссылаются на роль, а не на человека: «@роль» в murder.json → report_to, npcs.json → snitch.to; условия role:роль (занята), role:роль==кто, последствие role:роль=кто (пусто — освободить). Носитель роли — в мире (откатывается). candidates — черты (data/traits.json) или умения (teaches:<навык>), по которым выбирают наследника в смуту (шаг 2). label — как роль зовут в журнале.",
+	"roles": {
+		"command": {"label": "Командир", "candidates": ["punishes", "armed"]},
+		"healer": {"label": "Лекарь", "candidates": ["teaches:herbs_wounds"]},
+		"cook": {"label": "Кашевар", "candidates": ["teaches:cooking"]},
+		"watch": {"label": "Старший дозора", "candidates": ["armed", "shoots"]}
+	}
+}

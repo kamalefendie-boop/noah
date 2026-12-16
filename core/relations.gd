@@ -245,7 +245,7 @@ static func influence_minute(s: int) -> void:
 ## и убийство — как доклад свидетеля (on_report). Раз за жизнь (WorldState.reports: кто -> поступок,
 ## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
 static func _reports(s: int) -> void:
-	var to: String = Perception.murder_report_to
+	var to: String = Perception.report_to()
 	if to == "":
 		return
 	var inf: Dictionary = influence()
