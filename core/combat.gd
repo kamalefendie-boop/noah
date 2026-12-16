@@ -54,18 +54,18 @@ const WOUND_HALVES: int = 2
 const HEAD_TURN: int = 2
 ## Сколько клеток проходит боец за ход, если в данных не сказано иное.
 const UNIT_MOVES: int = CombatSchema.UNIT_MOVES
-const ZONE_FAR: float = 0.05
+static var ZONE_FAR: float  # data/combat.json (аудит В5)
 ## Ключ реакции бойца в его памяти боя (не план: значком не показывается).
 const REACT_KEY: String = "!react"
-const ZONE_TREMOR: float = 0.05
+static var ZONE_TREMOR: float  # data/combat.json (аудит В5)
 ## Точный бросок — центральная полоса такой доли от зоны.
-const PRECISE_SHARE: float = 0.5  # 0,3 → 0,5: «точный» шире (ревью UX, U16)
+static var PRECISE_SHARE: float  # data/combat.json (аудит В5)  # 0,3 → 0,5: «точный» шире (ревью UX, U16)
 ## Центр полосы хватки (вывернулся) — доля полосы; осталась прежней, когда «точный» стал шире.
-const GRAB_CENTER_SHARE: float = 0.3
+static var GRAB_CENTER_SHARE: float  # data/combat.json (аудит В5)
 ## Бой слышно на столько клеток: люди лагеря в этом радиусе подтягиваются.
-const JOIN_HEAR: int = 7
+static var JOIN_HEAR: int  # data/combat.json (аудит В5)
 ## Драка без Ноя длится не дольше стольких ходов.
-const BRAWL_ROUNDS: int = 8
+static var BRAWL_ROUNDS: int  # data/combat.json (аудит В5)
 const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious", "meat_shield",
 		"abductor", "preys_on_weak"]
 const AIS: Array[String] = ["melee", "ranged", "civilian"]
@@ -73,21 +73,21 @@ const AIS: Array[String] = ["melee", "ranged", "civilian"]
 ## чтобы бить в спину; skirmisher — стрелок: бьёт открытых, отходит, если подошли.
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
-const RISK: int = 300
+static var RISK: int  # data/combat.json (аудит В5)
 ## Погоня (решено автором 13 декабря 2026): сколько ходов враги гонятся за Ноем за краем места боя,
 ## пока видят его (по умолчанию; в данных боя — chase_turns). Потом отстают — Ной ушёл.
-const CHASE_TURNS: int = 4
+static var CHASE_TURNS: int  # data/combat.json (аудит В5)
 ## Свои с врагами дерутся без Ноя: досчитать не больше стольких ходов (тем же кодом, без пауз).
-const FINISH_ROUNDS: int = 12
+static var FINISH_ROUNDS: int  # data/combat.json (аудит В5)
 ## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
-const COVER_CLOSE: int = 2
+static var COVER_CLOSE: int  # data/combat.json (аудит В5)
 ## Боевые эффекты брошенных вещей (items.json → combat): камень оглушает (цель теряет
 ## действие), горшок — дым на SMOKE_TURNS ходов, масло — лужа, вошедший падает.
 const ITEM_EFFECTS: Array[String] = ["stun", "smoke", "oil"]
-const SMOKE_TURNS: int = 2
+static var SMOKE_TURNS: int  # data/combat.json (аудит В5)
 ## «Пуганый»: Ною легче увернуться от хватки (полоса шире) и затаившихся он видит дальше.
-const GRAB_JUMPY: float = 0.1
-const JUMPY_SIGHT: int = 2
+static var GRAB_JUMPY: float  # data/combat.json (аудит В5)
+static var JUMPY_SIGHT: int  # data/combat.json (аудит В5)
 ## Подготовка доходит до боя (раздел 13): что состояние предмета делает с тем, кто им дерётся.
 const GEAR_EFFECTS: Array[String] = ["breaks_on_first_hit", "no_shoot"]
 ## Что делает с бойцом доза из мирной фазы (items.json → dose → combat): weak — входит в бой раненым.
@@ -95,7 +95,7 @@ const DOSE_COMBAT: Array[String] = ["weak"]
 ## Действие с предметом на поле (objects.json → combat_actions): что творится вокруг предмета.
 const FIELD_AREAS: Array[String] = ["", "smoke", "oil", "down"]
 ## Сколько предметов на поле подсвечено (раздел 15: не больше двух-трёх).
-const FIELD_SHOWN: int = 3
+static var FIELD_SHOWN: int  # data/combat.json (аудит В5)
 ## Причина смерти Ноя в бою, если ранивший неизвестен или у него нет cause (свои, люди лагеря);
 ## проверяется при загрузке (deaths.json, аудит 11.12, О1).
 const FALLBACK_CAUSE: String = "debug"
@@ -135,6 +135,7 @@ var no_quiet: bool = false
 
 
 func load_arc(errors: Array[String]) -> void:
+	load_tuning(errors)
 	combats = {}
 	var data: Dictionary = ArcData.combats()
 	for id: Variant in data:
@@ -1647,3 +1648,52 @@ func tier_word(id: String) -> String:
 ## Значок Ноя в нижней полоске рядом с ранами, голодом и сном: ступень усталости словом, без чисел.
 func noah_tired_icon() -> String:
 	return CombatFatigue.noah_tired_icon()
+
+
+## Числа подгонки боя — data/combat.json (аудит В5, #113): общие для всех арок, без запасных значений.
+static func load_tuning(errors: Array[String]) -> void:
+	var d: Dictionary = ArcData.combat_tuning()
+	ZONE_FAR = _tune_f(d, "zone_far", errors)
+	ZONE_TREMOR = _tune_f(d, "zone_tremor", errors)
+	PRECISE_SHARE = _tune_f(d, "precise_share", errors)
+	GRAB_CENTER_SHARE = _tune_f(d, "grab_center_share", errors)
+	JOIN_HEAR = _tune_i(d, "join_hear", errors)
+	BRAWL_ROUNDS = _tune_i(d, "brawl_rounds", errors)
+	RISK = _tune_i(d, "risk", errors)
+	CHASE_TURNS = _tune_i(d, "chase_turns", errors)
+	FINISH_ROUNDS = _tune_i(d, "finish_rounds", errors)
+	COVER_CLOSE = _tune_i(d, "cover_close", errors)
+	SMOKE_TURNS = _tune_i(d, "smoke_turns", errors)
+	GRAB_JUMPY = _tune_f(d, "grab_jumpy", errors)
+	JUMPY_SIGHT = _tune_i(d, "jumpy_sight", errors)
+	FIELD_SHOWN = _tune_i(d, "field_shown", errors)
+	CombatStrikes.THROW_RANGE = _tune_i(d, "throw_range", errors)
+	CombatStrikes.ZONE_WIDE = _tune_f(d, "zone_wide", errors)
+	CombatStrikes.ZONE_NARROW = _tune_f(d, "zone_narrow", errors)
+	CombatStrikes.ZONE_FLOOR = _tune_f(d, "zone_floor", errors)
+	CombatStrikes.ZONE_SKILL_STEP = _tune_f(d, "zone_skill_step", errors)
+	CombatStrikes.ZONE_NIGHT = _tune_f(d, "zone_night", errors)
+	CombatStrikes.FAR_CELLS = _tune_i(d, "far_cells", errors)
+	CombatHolds.GRAB_ZONE = _tune_f(d, "grab_zone", errors)
+	CombatHolds.GRAB_PANIC = _tune_f(d, "grab_panic", errors)
+	CombatHolds.GRAB_SURE = _tune_f(d, "grab_sure", errors)
+	CombatHolds.CARRY_MOVES = _tune_i(d, "carry_moves", errors)
+	CombatAI.PIERCE_MISS = _tune_i(d, "pierce_miss", errors)
+	CombatAI.THREAT_WEIGHT = _tune_f(d, "threat_weight", errors)
+	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
+
+
+static func _tune_i(d: Dictionary, k: String, errors: Array[String]) -> int:
+	var v: Variant = d.get(k)
+	if not (v is int or v is float) or int(v) != v or int(v) < 0:
+		errors.append("combat.json — %s: целое от нуля" % k)
+		return 0
+	return int(v)
+
+
+static func _tune_f(d: Dictionary, k: String, errors: Array[String]) -> float:
+	var v: Variant = d.get(k)
+	if not (v is int or v is float) or float(v) < 0.0:
+		errors.append("combat.json — %s: число от нуля" % k)
+		return 0.0
+	return float(v)

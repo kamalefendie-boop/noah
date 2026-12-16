@@ -3,22 +3,22 @@ class_name CombatStrikes
 ## Часть автозагрузки Combat (core/combat.gd): состояние боя — в WorldState.combat, общее — в Combat.
 ## Снаружи зовите через Combat; здесь только статические функции.
 
-const THROW_RANGE: int = 6
+static var THROW_RANGE: int  # data/combat.json (аудит В5)
 
 ## Ширина зоны мини-игры (доля полосы): широкая, узкая; поправки.
-const ZONE_WIDE: float = 0.4
+static var ZONE_WIDE: float  # data/combat.json (аудит В5)
 
-const ZONE_NARROW: float = 0.2
+static var ZONE_NARROW: float  # data/combat.json (аудит В5)
 ## Нижний предел окна обычного броска, если пробить вообще можно (ревью UX, U16).
-const ZONE_FLOOR: float = 0.1
+static var ZONE_FLOOR: float  # data/combat.json (аудит В5)
 
-const ZONE_SKILL_STEP: float = 0.1
+static var ZONE_SKILL_STEP: float  # data/combat.json (аудит В5)
 
-const ZONE_NIGHT: float = 0.1
+static var ZONE_NIGHT: float  # data/combat.json (аудит В5)
 
 ## Дальше скольких клеток бросок считается «далёким» (штраф ZONE_FAR); «Метание» сдвигает порог
 ## на skills.json → throwing.numbers.far_cells за ступень (far_cells()).
-const FAR_CELLS: int = 4
+static var FAR_CELLS: int  # data/combat.json (аудит В5)
 
 static func _armor(c: Dictionary, id: String) -> String:
 	return "none" if id == Combat.NOAH else str(c["units"][id]["armor"])

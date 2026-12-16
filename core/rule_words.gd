@@ -224,8 +224,13 @@ static func _do_caught(e: Dictionary) -> void:
 static func _do_away(e: Dictionary) -> void:
 	var an: Dictionary = WorldState.npcs[e["who"]]
 	var spots: Array = Schedules.spots.get(e["zone"], [])
-	if str(an["out"]) == "" and not spots.is_empty() and int(an["knocked_until"]) <= WorldState.step:
+	# Спящего не отправляем, как и свалившегося (аудит 14.12, В7): иначе он шёл бы «во сне».
+	if str(an["out"]) == "" and not spots.is_empty() and int(an["knocked_until"]) <= WorldState.step \
+			and WorldState.npc_state(str(e["who"]), "awake") != 0:
 		var to: Vector2i = spots[0]
+		var g: Array = an["goto"]
+		if g.size() < 2 or int(g[0]) != to.x or int(g[1]) != to.y:
+			an["entry"] = -3  # уже шёл на шум — путь к новой цели прокладывается заново (В7)
 		an["goto"] = [to.x, to.y, WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE]
 
 
