@@ -976,7 +976,14 @@
       "issue": 203,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "docs/art",
+        "docs/index.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T20:32:21+00:00"
     }
   }
 }

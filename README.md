@@ -101,4 +101,4 @@
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-94490bd96fd0673a | Часть 1 слита: PR 202 (14881ed) · scenes/hud.gd, scenes/camp.gd |
-| [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | Свободно | — |  |
+| [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | В работе | agent-733f1fce8ed5b04f | docs/art, docs/index.md |
