@@ -662,7 +662,28 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/roles.gd",
+        "core/arc_data.gd",
+        "core/world_state.gd",
+        "core/rules.gd",
+        "core/rule_words.gd",
+        "core/world.gd",
+        "core/perception.gd",
+        "core/catches.gd",
+        "core/relations.gd",
+        "core/guard.gd",
+        "data/roles.json",
+        "data/arc1/npcs.json",
+        "data/arc1/murder.json",
+        "tests/test_roles.gd",
+        "tests/test_guard.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T14:22:53+00:00"
     },
     "NO-127": {
       "title": "Лица: замыслы и итоги именных",
