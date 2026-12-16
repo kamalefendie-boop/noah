@@ -606,13 +606,13 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/responses.gd"
       ],
-      "note": "Шаг 3 слит: PR 174 (7ff434b), GUT 1028/1028, CI зелёный",
-      "updated": "2026-12-16T14:31:51+00:00",
+      "note": "Шаги 1–3 слиты (PR 161, 168, 174). Осталось: отложенные последствия; встрявшая реплика в Молву как слух",
+      "updated": "2026-12-16T14:31:54+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
