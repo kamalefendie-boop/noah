@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 5/5: NO-082, NO-113, NO-181, NO-193, NO-197 · Слияние и проверка main — NO-197
+Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-082, NO-113, NO-181, NO-193 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -99,5 +99,5 @@
 | [NO-188](https://github.com/kamalefendie-boop/noah/issues/188) | Аудит, бой: В11 (из #113) | Готово | — | [PR #189](https://github.com/kamalefendie-boop/noah/pull/189) · PR 189 слит, GUT 1083/1083, снимки и пути без изменений, CI зелёный |
 | [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | На ревью | agent-b35492f5faa93813 | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 открыт по поручению автора; перебазировать на свежий main, GUT и CI, слить · data/grey, tests/test_grey_roles.gd, tests/test_grey_roles.gd.uid, tests/test_grey_ravine.gd, tests/test_grey_ravine.gd.uid |
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
-| [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | На ревью | agent-94490bd96fd0673a | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201, тесты очереди 16/16 · .github/agent_queue.py, .github/test_agent_queue.py, agent_workflow.md, agents.md, claude.md |
+| [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | Свободно | — |  |
