@@ -898,7 +898,8 @@
         "tests/test_combat_audit_v3_v4.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-16T16:18:11+00:00"
+      "updated": "2026-12-16T16:18:14+00:00",
+      "slot": true
     }
   }
 }
