@@ -966,7 +966,16 @@
       "issue": 209,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        ".github/agent_queue.py",
+        ".github/test_agent_queue.py",
+        "agent_workflow.md",
+        "agents.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T22:49:15+00:00"
     }
   }
 }
