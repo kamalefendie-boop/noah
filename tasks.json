@@ -145,13 +145,13 @@
       "issue": 208,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/ground"
       ],
-      "note": "Шаг 1, codex/208-ground 59cfc65. Ожидаем выбора автора по коллажу из 18 плиток и 5 листов. До выбора шаги 2–4 и PR не начинать.",
-      "updated": "2026-12-16T22:58:13+00:00"
+      "note": "Пробы 3×3 и масштаб готовы. До масок согласовать выход goblin_camp за северный край на 1 м. Ветка codex/208-ground, 59cfc65.",
+      "updated": "2026-12-16T23:10:41+00:00"
     }
   }
 }
