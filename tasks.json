@@ -684,20 +684,10 @@
       "issue": 129,
       "after": [],
       "manual": true,
-      "state": "review",
-      "owner": "agent-b35492f5faa93813",
-      "areas": [
-        "data/grey",
-        "data/arcs.json",
-        "tests/test_grey_karkas.gd",
-        "tests/test_grey_karkas.gd.uid",
-        "tests/test_second_half.gd"
-      ],
-      "note": "e813b6c, GUT 1013/1013, пути 23/23; дальше пролог отдельным PR",
-      "updated": "2026-12-16T12:44:57+00:00",
-      "slot": true,
-      "pr": 171,
-      "merging": true
+      "state": "done",
+      "note": "Шаг 1 слит: PR #171, fab8381, GUT 1013/1013, пути 23/23. Issue открыт: пролог и куски на ролях — следующими PR",
+      "updated": "2026-12-16T12:45:27+00:00",
+      "pr": 171
     },
     "NO-130": {
       "title": "Проверка: где системы смотрят на сюжет (Fable)",

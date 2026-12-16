@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/3: NO-123, NO-129 · Слияние и проверка main — NO-129
+Места PR · Codex 1/3: NO-037 · Claude 1/3: NO-123 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -78,7 +78,7 @@
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно | — |  |
 | [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно | — |  |
 | [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно | — |  |
-| [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | На ревью | agent-b35492f5faa93813 | [PR #171](https://github.com/kamalefendie-boop/noah/pull/171) · e813b6c, GUT 1013/1013, пути 23/23; дальше пролог отдельным PR · data/grey, data/arcs.json, tests/test_grey_karkas.gd, tests/test_grey_karkas.gd.uid, tests/test_second_half.gd |
+| [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | Готово | — | [PR #171](https://github.com/kamalefendie-boop/noah/pull/171) · Шаг 1 слит: PR #171, fab8381, GUT 1013/1013, пути 23/23. Issue открыт: пролог и куски на ролях — следующими PR |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | Готово | — | [PR #167](https://github.com/kamalefendie-boop/noah/pull/167) · PR 167 (a21297f), GUT 1007/1007, main зелёный |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
