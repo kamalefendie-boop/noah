@@ -24,6 +24,12 @@ func test_arc_data_has_no_errors() -> void:
 	assert_eq(World.data_errors, [] as Array[String])
 
 
+## Сторож каркаса (#139): старые привязки к сюжету в арке игры — список для перевода на каркас (#129).
+## Пока чат «Идеи» не перевёл серую арку, провал «ждёт».
+func test_game_arc_has_no_legacy_plot_ties() -> void:
+	TestKit.fill_check(self, World.legacy, "сторож каркаса: арка игры переведена на каркас")
+
+
 ## Тест 1. Без вмешательства Ноя арка доходит до конца: пассивный Ной погибает (убивает кто-то в мире)
 ## позже последней точки возврата. «Кризиса арки» в системах нет (#135).
 func test_passive_run_ends_in_catastrophe() -> void:
