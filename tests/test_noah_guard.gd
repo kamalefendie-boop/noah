@@ -45,10 +45,10 @@ func _start(guard: String = GUARD) -> Dictionary:
 
 
 func _expect_death(c: Dictionary) -> void:
-	CombatStrikes._strike(c, FOE, Combat.NOAH)
+	CombatStrikes.strike(c, FOE, Combat.NOAH)
 	assert_true(LoopManager.has_pending_death())
 	assert_eq(WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX)
-	assert_true(Combat._active(c, FOE))
+	assert_true(Combat.active(c, FOE))
 
 
 func test_guard_intercepts_lethal_hit_and_shows_the_counter() -> void:
@@ -56,7 +56,7 @@ func test_guard_intercepts_lethal_hit_and_shows_the_counter() -> void:
 	c["units"][FOE]["poison_hours"] = 1
 	c["units"][FOE]["wounds_max"] = 3
 	Combat._show_begin(c)
-	CombatStrikes._strike(c, FOE, Combat.NOAH)
+	CombatStrikes.strike(c, FOE, Combat.NOAH)
 	Combat._showing = false
 	assert_false(LoopManager.has_pending_death())
 	assert_eq(WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX - 1)
@@ -78,12 +78,12 @@ func test_guard_intercepts_lethal_hit_and_shows_the_counter() -> void:
 func test_nonlethal_hit_then_lethal_hit_from_the_side() -> void:
 	var c: Dictionary = _start()
 	WorldState.noah_heading = 6
-	CombatStrikes._strike(c, FOE, Combat.NOAH)
+	CombatStrikes.strike(c, FOE, Combat.NOAH)
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES)
-	assert_true(Combat._active(c, FOE))
-	CombatStrikes._strike(c, FOE, Combat.NOAH)
+	assert_true(Combat.active(c, FOE))
+	CombatStrikes.strike(c, FOE, Combat.NOAH)
 	assert_eq(WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX - 1)
-	assert_false(Combat._active(c, FOE))
+	assert_false(Combat.active(c, FOE))
 	assert_false(LoopManager.has_pending_death())
 
 
@@ -96,7 +96,7 @@ func test_camp_person_can_guard_and_survives_save_roundtrip() -> void:
 	assert_ne(Combat.fingerprint(), fp)
 	WorldState.restore(JSON.parse_string(JSON.stringify(saved)))
 	assert_eq(Combat.fingerprint(), fp)
-	CombatStrikes._strike(WorldState.combat, FOE, Combat.NOAH)
+	CombatStrikes.strike(WorldState.combat, FOE, Combat.NOAH)
 	assert_eq(WorldState.combat["units"][FOE]["hurt_by"], "yon")
 	assert_false(LoopManager.has_pending_death())
 
