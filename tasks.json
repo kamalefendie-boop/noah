@@ -158,13 +158,24 @@
       "issue": 208,
       "after": [],
       "manual": true,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
-        "docs/art/ground"
+        "docs/art/ground",
+        "assets/ground",
+        "tools/art/ground",
+        "scenes/levels/ground_test.gd",
+        "scenes/levels/ground_test.gd.uid",
+        "scenes/levels/ground_test.tscn",
+        "shaders/ground.gdshader",
+        "shaders/ground.gdshader.uid",
+        "shaders/ground_water.gdshader",
+        "shaders/ground_water.gdshader.uid",
+        "tests/test_ground_layout.gd",
+        "tests/test_ground_layout.gd.uid"
       ],
       "note": "Пробы 3×3 и масштаб готовы. До масок согласовать выход goblin_camp за северный край на 1 м. Ветка codex/208-ground, 59cfc65.",
-      "updated": "2026-12-16T23:10:41+00:00"
+      "updated": "2026-12-16T23:16:24+00:00"
     }
   }
 }
