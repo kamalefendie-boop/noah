@@ -738,7 +738,19 @@
         "NO-117"
       ],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/knowledge.gd",
+        "core/snapshot_builder.gd",
+        "data/arc1/facts.json",
+        "data/arc1/snapshots",
+        "data/arc1/paths",
+        "tests/test_knowledge.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T17:12:37+00:00"
     },
     "NO-137": {
       "title": "Каркас: тесты и правила наполнения",

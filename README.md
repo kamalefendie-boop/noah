@@ -81,7 +81,7 @@
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | Готово | — | [PR #171](https://github.com/kamalefendie-boop/noah/pull/171) · Шаг 1 слит: PR #171, fab8381, GUT 1013/1013, пути 23/23. Issue открыт: пролог и куски на ролях — следующими PR |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | Готово | — | [PR #167](https://github.com/kamalefendie-boop/noah/pull/167) · PR 167 (a21297f), GUT 1007/1007, main зелёный |
-| [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
+| [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | В работе | agent-864c8a764cfd3b92 | core/knowledge.gd, core/snapshot_builder.gd, data/arc1/facts.json, data/arc1/snapshots, data/arc1/paths, tests/test_knowledge.gd, docs/plan.md |
 | [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Готово | — | [PR #173](https://github.com/kamalefendie-boop/noah/pull/173) · Основа слита: PR 173, main зелёный; остаток правил — в docs/PLAN.md |
