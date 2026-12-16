@@ -17,10 +17,19 @@ func after_each() -> void:
 func test_table_is_valid_and_covers_every_kind_in_use() -> void:
 	assert_eq(Thoughts.check_data(), [] as Array[String])
 	for kind: String in ["last_warning", "revenge", "sleep_warning", "border", "relief", "debt", "guess", "guess_checked"]:
-		assert_true(Thoughts.rank_of(kind) >= 0 and Thoughts.rank_of(kind) < 4, kind)
+		assert_true(Thoughts.rank_of(kind) >= 0 and Thoughts.rank_of(kind) < 5, kind)
 	assert_lt(Thoughts.rank_of("last_warning"), Thoughts.rank_of("border"), "цена важнее опасности")
 	assert_lt(Thoughts.rank_of("border"), Thoughts.rank_of("debt"), "опасность важнее состояния")
 	assert_lt(Thoughts.rank_of("debt"), Thoughts.rank_of("guess"), "состояние важнее подсказки")
+
+
+func test_meeting_the_dead_has_own_look() -> void:
+	assert_lt(Thoughts.rank_of("border"), Thoughts.rank_of("met_dead"), "опасность важнее памяти")
+	assert_lt(Thoughts.rank_of("met_dead"), Thoughts.rank_of("debt"), "память важнее состояния")
+	assert_ne(Thoughts.color_of("met_dead"), Thoughts.color_of("debt"), "свой цвет строки")
+	assert_eq(Thoughts.color_of("debt"), Thoughts.DEFAULT_COLOR)
+	assert_true(Thoughts.flinches("met_dead"), "портрет вздрагивает")
+	assert_false(Thoughts.flinches("border"))
 
 
 func test_one_line_most_important_first_next_waits_for_a_step() -> void:
