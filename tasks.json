@@ -530,13 +530,13 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/paths.gd"
       ],
       "note": "В6, В8 слиты (PR 187); В12 — следующим, В9 — с чатом Идеи",
-      "updated": "2026-12-16T17:03:18+00:00",
+      "updated": "2026-12-16T18:24:22+00:00",
       "slot": true,
       "pr": 187,
       "merging": false
