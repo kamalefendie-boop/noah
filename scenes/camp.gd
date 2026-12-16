@@ -6,13 +6,15 @@ extends Node3D
 ## Ctrl — красться вкл/выкл, 1–3 — кнопки на месте / ответы / карты, J — журнал, пробел — конец хода
 ## в бою, колесо — приближение. Взгляд следует за курсором.
 ## Отладка: F3 — подписи и счётчики, F9 — смерть, F10 — тяжёлая смерть, F11 — +1 час,
-## F7 — x1/x5, F12 — новая игра.
+## F7 — x1/x5, F12 — новая игра. F3 и F9–F12 работают только в отладочной сборке (#73).
 
 const ZOOM_MIN: float = 7.0
 const ZOOM_MAX: float = 13.0
 const CAMERA_DISTANCE: float = 40.0
 ## Слова боя о Ное, от которых его портрет вспыхивает (лента боя, U13).
 const NOAH_HURT_WORDS: Array[String] = ["ранен", "в спину", "прикрылись"]
+## Отладочные клавиши: в релизной сборке молчат и не прерывают повтор (#73).
+const DEBUG_KEYS: Array[Key] = [KEY_F3, KEY_F9, KEY_F10, KEY_F11, KEY_F12]
 
 var _view: WorldView
 var _prologue: PrologueView = PrologueView.new()
@@ -27,6 +29,8 @@ var _toast: MessageLine
 var _splash: Tween
 var _zoom: float = 11.0
 var _sneak_on: bool = false
+## Отладочные клавиши доступны: только в отладочной сборке. Тесты подменяют, чтобы проверить релиз.
+var debug_keys: bool = OS.is_debug_build()
 var _fingerprint: String = ""
 var _log: Label
 var _log_lines: Array[String] = []
@@ -106,6 +110,8 @@ class MessageLine extends Label:
 
 func _ready() -> void:
 	Catches.interactive = true  # в игре при поимке можно откупиться вином
+	if not debug_keys:
+		Hud.debug = false  # в релизе режим отладки не включается ничем
 	_setup_environment()
 	_setup_camera()
 	var field_layers: Array[CanvasLayer] = _setup_labels()
@@ -1256,6 +1262,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_toggle_setting(event.keycode)
 					_hud.pause_page.refresh()
 		return
+	if _blocked_debug_key(event):
+		return
 	_maybe_stop_replay(event)
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
@@ -1356,6 +1364,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F12:
 				if Hud.debug:
 					LoopManager.new_game_fresh_seed()
+
+
+## В релизной сборке F3 и F9–F12 ничего не делают — ни команды, ни остановки повтора (#73).
+func _blocked_debug_key(event: InputEvent) -> bool:
+	if debug_keys or not (event is InputEventKey):
+		return false
+	return DEBUG_KEYS.has((event as InputEventKey).keycode)
 
 
 func _toggle_setting(code: Key) -> void:
