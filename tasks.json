@@ -848,6 +848,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-180": {
+      "title": "Серая арка: пролог по каркасу",
+      "issue": 180,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
