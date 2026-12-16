@@ -627,7 +627,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/relations.gd",
@@ -649,9 +649,10 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T10:12:12+00:00",
-      "slot": true
+      "note": "Шаг 1 PR 164, GUT 995/995, CI зелёный",
+      "updated": "2026-12-16T10:16:31+00:00",
+      "slot": true,
+      "pr": 164
     },
     "NO-126": {
       "title": "Лица: роли и смута, порядок от черт главного",
