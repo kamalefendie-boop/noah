@@ -42,9 +42,9 @@ signal combat_ended(outcome: String)
 signal told(text: String, who: String, word: String)
 
 const NOAH: String = "noah"
-const OURS: String = "ours"
+const OURS: String = CombatSchema.OURS
 ## Прежнее имя стороны своих (#138): данные со старым именем читаются как OURS, сторож их перечисляет.
-const LEGACY_OURS: String = "camp"
+const LEGACY_OURS: String = CombatSchema.LEGACY_OURS
 const NOAH_MOVES: int = CombatSchema.NOAH_MOVES
 ## Здоровье Ноя — в полуранах (решено автором 10 декабря 2026): 4 полураны, удар в бою снимает
 ## одну рану — две полураны, удар в спину — четыре. Полурана — мелкие побои вне боя (wound:1,…).

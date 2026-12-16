@@ -5,6 +5,9 @@ extends RefCounted
 
 const NOAH_MOVES: int = 4
 const UNIT_MOVES: int = 3
+## Сторона своих в бою и её прежнее имя (#138): старое читается как новое.
+const OURS: String = "ours"
+const LEGACY_OURS: String = "camp"
 
 
 static func _str_list(v: Variant) -> Array[String]:
@@ -160,4 +163,4 @@ static func reactions(m: Variant) -> Dictionary:
 
 ## Сторона из сохранения: прежнее имя своих (до #138) читается как новое.
 static func side(s: String) -> String:
-	return Combat.OURS if s == Combat.LEGACY_OURS else s
+	return OURS if s == LEGACY_OURS else s
