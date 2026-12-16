@@ -278,16 +278,17 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/camp.gd",
         "tests/test_debug_keys.gd",
         "tests/test_debug_keys.gd.uid"
       ],
-      "note": "Ветка claude/73-debug-keys 5ee1dd8, GUT 1008/1008, ждёт места PR",
-      "updated": "2026-12-16T12:47:54+00:00",
-      "slot": true
+      "note": "c48832d, GUT 1012/1012, ждёт CI",
+      "updated": "2026-12-16T12:47:58+00:00",
+      "slot": true,
+      "pr": 172
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
