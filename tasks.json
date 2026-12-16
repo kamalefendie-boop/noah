@@ -966,7 +966,7 @@
       "issue": 209,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         ".github/agent_queue.py",
@@ -974,9 +974,10 @@
         "agent_workflow.md",
         "agents.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T22:49:20+00:00",
-      "slot": true
+      "note": "Тесты очереди 17/17",
+      "updated": "2026-12-16T22:49:29+00:00",
+      "slot": true,
+      "pr": 210
     }
   }
 }
