@@ -103,7 +103,11 @@ static func check_data(paths: Array[Dictionary], errors: Array[String]) -> void:
 				errors.append("%s — непонятный ключ «%s»" % [at, k])
 
 
-## Проиграть путь. Возвращает {outcome, died, missing_keys}.
+## Сколько кругов подряд время может стоять, прежде чем путь считается застрявшим.
+const STUCK_LIMIT: int = 1000
+
+
+## Проиграть путь. Возвращает {outcome, died, missing_keys, stalled}.
 ## Голова и мир заменяются: зовётся из тестов и отладки, не посреди игры.
 static func run(path: Dictionary) -> Dictionary:
 	var hit: Dictionary = {}
@@ -128,17 +132,32 @@ static func run(path: Dictionary) -> Dictionary:
 		last = maxi(last, s)
 	var life: int = Head.life
 	var limit: int = last + TAIL_STEPS
+	# Команды шага подаются один раз: пока время стоит (разговор открыт), шаг не растёт, и повторная
+	# подача применила бы их заново. Круги без движения считаем, как в SnapshotBuilder.run_passive:
+	# план, который оставил разговор открытым, кончается ошибкой, а не зависанием (аудит 14.12, В6).
+	var fed: int = -1
+	var stuck: int = 0
+	var stalled: bool = false
 	while WorldState.arc_outcome == "" and Head.life == life and WorldState.step <= limit:
-		for cmd: Variant in by_step.get(WorldState.step, []):
-			World.submit(str(cmd))
+		var before: int = WorldState.step
+		if before != fed:
+			fed = before
+			for cmd: Variant in by_step.get(before, []):
+				World.submit(str(cmd))
 		World.step()
+		stuck = stuck + 1 if WorldState.step == before and Head.life == life else 0
+		if stuck > STUCK_LIMIT:
+			push_error("Paths: время встало на шаге %d — путь «%s» прерван (разговор открыт? нужен шаг say … .next)" \
+					% [WorldState.step, str(path.get("id", ""))])
+			stalled = true
+			break
 	Actions.finished.disconnect(on_action)
 	Dialogues.said.disconnect(on_say)
 	var missing: Array[String] = []
 	for k: String in path["keys"]:
 		if not _key_happened(k, hit):
 			missing.append(k)
-	return {"outcome": WorldState.arc_outcome, "died": Head.life != life, "missing_keys": missing}
+	return {"outcome": WorldState.arc_outcome, "died": Head.life != life, "missing_keys": missing, "stalled": stalled}
 
 
 static func _key_happened(k: String, hit: Dictionary) -> bool:
