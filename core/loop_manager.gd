@@ -56,14 +56,30 @@ func reset(test_save_path: String) -> void:
 	RunState.wake_pending = false
 
 
-## Запуск из сцены: продолжить сохранение или начать новую игру.
+## Встроенная сцена без стартового экрана сохраняет прежний порядок запуска.
 func boot() -> void:
+	if not try_continue():
+		boot_new()
+
+
+func has_save_files() -> bool:
+	return FileAccess.file_exists(save_path) or FileAccess.file_exists(save_path + ".bak")
+
+
+## Не подменяем неудачную загрузку новой игрой: до выбора в меню даже выход не пишет файл.
+func try_continue() -> bool:
 	booted = true
 	if load_save_data(SaveFile.read(save_path, false)):
-		return
+		return true
 	if load_save_data(SaveFile.read(save_path + ".bak", false), true):
-		return
-	new_game(_fresh_seed())
+		return true
+	booted = false
+	return false
+
+
+func boot_new() -> void:
+	booted = true
+	new_game_fresh_seed()
 
 
 ## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
