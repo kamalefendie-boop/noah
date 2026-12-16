@@ -940,6 +940,13 @@
       "slot": true,
       "pr": 189,
       "merging": true
+    },
+    "NO-193": {
+      "title": "Серая арка: роли, замыслы, овраг",
+      "issue": 193,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
