@@ -934,7 +934,7 @@
       "issue": 197,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         ".github/agent_queue.py",
@@ -943,9 +943,10 @@
         "agents.md",
         "claude.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T18:18:27+00:00",
-      "slot": true
+      "note": "PR 201, тесты очереди 16/16",
+      "updated": "2026-12-16T18:18:38+00:00",
+      "slot": true,
+      "pr": 201
     },
     "NO-198": {
       "title": "Интерфейс: разрезать hud.gd и camp.gd",
