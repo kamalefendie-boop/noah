@@ -709,7 +709,7 @@
       "issue": 135,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/outcomes.gd",
@@ -725,9 +725,10 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T12:04:40+00:00",
-      "slot": true
+      "note": "PR 167, GUT 1007/1007, CI зелёный",
+      "updated": "2026-12-16T12:09:26+00:00",
+      "slot": true,
+      "pr": 167
     },
     "NO-136": {
       "title": "Каркас: невозможное знание без пассивного Ноя",
