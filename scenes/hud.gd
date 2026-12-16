@@ -68,10 +68,9 @@ var _deal_turn: int = 0
 ## Страницы журнала: «Память», «Ной» и «Управление» (пауза).
 var _journal_tabs: ButtonGroup = ButtonGroup.new()
 var _journal_memory: MemoryPage
-var _journal_noah: ScrollContainer
+var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
-var _noah_box: VBoxContainer
 var _show_old_leads: bool = false
 var overlay: ColorRect
 var overlay_text: Label
@@ -191,8 +190,8 @@ func _ready() -> void:
 	journal.theme = Theme.new()
 	journal.theme.default_font = _dialogue_font
 	journal.theme.set_font("normal_font", "RichTextLabel", _dialogue_font)
-	journal.theme.set_font("bold_font", "RichTextLabel", _bold_font())
-	journal.theme.set_font("italics_font", "RichTextLabel", _italic_font())
+	journal.theme.set_font("bold_font", "RichTextLabel", Serif.bold(_dialogue_font))
+	journal.theme.set_font("italics_font", "RichTextLabel", Serif.italic(_dialogue_font))
 	journal.visible = false
 	var pages: VBoxContainer = VBoxContainer.new()
 	pages.add_theme_constant_override("separation", 14)
@@ -229,15 +228,14 @@ func _ready() -> void:
 		else:
 			_refresh_inventory()
 			_refresh_combat())
-	_journal_noah = ScrollContainer.new()
-	_journal_noah.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_journal_noah.visible = false
-	_journal_noah.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pages.add_child(_journal_noah)
-	_noah_box = VBoxContainer.new()
-	_noah_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_noah_box.add_theme_constant_override("separation", 10)
-	_journal_noah.add_child(_noah_box)
+	noah_page = NoahPage.new(_dialogue_font)
+	noah_page.replay.connect(func(rec: int, fight: bool) -> void:
+		journal.visible = false
+		if fight:
+			replay_fight.emit(rec)
+		else:
+			replay_life.emit(rec))
+	pages.add_child(noah_page)
 	people_page = PeoplePage.new(_dialogue_font)
 	people_page.visible = false
 	pages.add_child(people_page)
@@ -748,12 +746,12 @@ func show_journal_page(page: String) -> void:
 	if not journal.visible:
 		_show_old_leads = false
 		_journal_memory.scroll_vertical = 0
-		_journal_noah.scroll_vertical = 0
+		noah_page.scroll_vertical = 0
 	for tab: BaseButton in _journal_tabs.get_buttons():
 		if (tab as Button).text == page:
 			tab.button_pressed = true
 	_journal_memory.visible = page == "Память"
-	_journal_noah.visible = page == "Ной"
+	noah_page.visible = page == "Ной"
 	people_page.visible = page == "Люди"
 	pause_page.visible = page == "Управление"
 	journal.visible = true
@@ -761,151 +759,12 @@ func show_journal_page(page: String) -> void:
 		_size_journal(false)
 	if pause_page.visible:
 		pause_page.refresh()
-	elif _journal_noah.visible:
-		_refresh_noah_page()
+	elif noah_page.visible:
+		noah_page.refresh()
 	elif people_page.visible:
 		people_page.refresh()
 	else:
 		_refresh_journal()
-
-
-# --- страница «Ной» -------------------------------------------------------
-
-## Без чисел: портрет по стадии (после срыва — с трещиной), навыки карточками с насечками,
-## шрамы строками, смерти словами Ноя. Только читает Head.
-func _refresh_noah_page() -> void:
-	for c: Node in _noah_box.get_children():
-		c.queue_free()
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 18)
-	_noah_box.add_child(top)
-	var frame: Control = Control.new()
-	frame.custom_minimum_size = Vector2(180, 225)  # 4:5
-	top.add_child(frame)
-	var face: TextureRect = TextureRect.new()
-	face.set_anchors_preset(Control.PRESET_FULL_RECT)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.texture = Portraits.texture("noah", str(Development.stage()["id"]))
-	frame.add_child(face)
-	if Head.cracked:
-		var crack: CrackOverlay = CrackOverlay.new()
-		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
-		frame.add_child(crack)
-	if Development.on_edge():
-		frame.add_child(Portraits.edge_mark(Head.deaths.size()))
-	var right: VBoxContainer = VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(right)
-	var title: Control = Control.new()
-	title.custom_minimum_size = Vector2(520, 44)
-	right.add_child(title)
-	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
-	if Settings.test_build_on() and Head.beyond_limit():
-		right.add_child(_serif("за пределом — тестовая сборка", 16, Color(0.92, 0.78, 0.5), 520.0))
-	# Глубокая точка известна заранее (#118): куда уведёт срыв.
-	if not Head.cracked and Head.current_point != "":
-		var depths: Dictionary = Development.breakdown_depths()
-		right.add_child(_serif("Если сорвусь — проснусь %s." % DayTasks.moment_words(maxi(0, Snapshots.point_step(str(depths["far"])))),
-				16, Color(0.6, 0.55, 0.45), 520.0))
-	# Прозвище по Молве (#125): зеркало того, что обо мне говорят в этой жизни.
-	var nick: String = Relations.nickname_line()
-	if nick != "":
-		var nick_label: Label = _serif(nick, 18, Color(0.88, 0.82, 0.7), 520.0)
-		nick_label.name = "nickname"
-		right.add_child(nick_label)
-	var scars: Array[Dictionary] = Development.scar_list()
-	if not scars.is_empty():
-		right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
-	for sc: Dictionary in scars:
-		right.add_child(_serif("%s.  + %s  − %s" % [sc["name"], sc["plus"], sc["minus"]], 16, Color(0.82, 0.77, 0.68), 520.0))
-	if not Head.deaths.is_empty():
-		_noah_box.add_child(_serif("Смерти", 16, Color(0.6, 0.55, 0.45), 300.0))
-	var replayable: Array[int] = Replay.lives_here()
-	for i: int in range(Head.deaths.size() - 1, maxi(-1, Head.deaths.size() - 31), -1):
-		var d: Dictionary = Head.deaths[i]
-		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 8)
-		# Цена смерти задним числом (раздел 16; один знак — один смысл, ревью избыточности B8):
-		# тяжёлая — жирной строкой, повторная без нового — бледной. Кляксы и зачёркивания здесь нет.
-		var stale: bool = bool(d.get("stale", false))
-		var dl: Label = _serif(LifeWords.death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 680.0)
-		if bool(d.get("heavy", false)):
-			dl.add_theme_font_override("font", _bold_font())
-		line.add_child(dl)
-		# «В этот раз — дальше» (раздел 16): рукой Ноя — в той жизни дожил в бою до нового хода или
-		# увидел новую цепочку.
-		if bool(d.get("further", false)):
-			var fl: Label = _serif("«%s»" % LifeWords.further_mark(), 15, Color(0.85, 0.66, 0.42), 220.0)
-			fl.add_theme_font_override("font", _italic_font())
-			line.add_child(fl)
-		# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
-		# В демо выбор скрыт (ревью избыточности B10): только последняя жизнь — клавиша R.
-		var rec: int = int(d.get("rec", -1))
-		if LIFE_PICKER and str(d.get("arc", Head.arc)) == Head.arc and str(d["from"]) == Head.current_point and replayable.has(rec):
-			var b: Button = Button.new()
-			b.text = "повторить"
-			b.disabled = not Replay.can_start()
-			b.tooltip_text = "Проиграть эту жизнь до последнего решения" if not b.disabled \
-					else "Только сразу после возврата: в первую минуту, пока Ной ничего не сделал"
-			b.pressed.connect(func() -> void:
-				journal.visible = false
-				replay_life.emit(rec))
-			line.add_child(b)
-			if Replay.has_fight(rec):
-				var fb: Button = Button.new()
-				fb.text = "повтор боя"
-				fb.disabled = b.disabled
-				fb.tooltip_text = "Сразу к бою той жизни и дальше ход за ходом; клик или клавиша — дальше сам" \
-						if not fb.disabled else b.tooltip_text
-				fb.pressed.connect(func() -> void:
-					journal.visible = false
-					replay_fight.emit(rec))
-				line.add_child(fb)
-		_noah_box.add_child(line)
-	# Что Ной сделал (раздел 16): первый раз каждого вида поступка, словами Ноя (deeds.json).
-	if not Head.deeds.is_empty():
-		_noah_box.add_child(_serif("Что Ной сделал", 16, Color(0.6, 0.55, 0.45), 300.0))
-		for k: String in Head.deeds:
-			_noah_box.add_child(_serif(str(ArcData.deeds().get(k, k)), 16, Color(0.78, 0.74, 0.66), 680.0))
-	_noah_box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	_noah_box.add_child(grid)
-	# Взятые навыки — первыми. Рубашкой остаются только незнакомые.
-	var ids: Array = Development.skills.keys()
-	ids.sort_custom(func(a: Variant, b: Variant) -> bool:
-		var ra: bool = Head.skill_rank(str(a)) > 0
-		var rb: bool = Head.skill_rank(str(b)) > 0
-		return str(a) < str(b) if ra == rb else ra)
-	for id: Variant in ids:
-		var back: bool = Head.skill_rank(str(id)) == 0 and not Head.seen_skills.has(str(id))
-		grid.add_child(_skill_card(str(id), back, 126.0))
-
-
-## Выбор старой жизни для «Повторить путь» в списке смертей. В демо выключен (ревью избыточности
-## B10: старые записи расходятся с миром рано); включить, если лог покажет спрос.
-const LIFE_PICKER: bool = false
-
-
-## На странице «Ной» видны только уже изученные ступени знакомой карты.
-func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.add_child(CardArt.make(sid, face_down, false, w))
-	if face_down:
-		return box
-	var sd: Dictionary = Development.skills.get(sid, {})
-	var rank: int = Head.skill_rank(sid)
-	var ranks: Array = sd.get("ranks", [])
-	box.add_child(_serif(str(sd.get("name", sid)), 17 if w >= 180.0 else 15, Color(0.9, 0.8, 0.6), w))
-	if str(sd.get("each_rank", "")) != "":
-		box.add_child(_serif("С каждой ступенью: " + str(sd["each_rank"]), 13, Color(0.62, 0.7, 0.55), w))
-	for r: int in range(mini(rank, ranks.size())):
-		box.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), w))
-	return box
 
 
 ## Цифра и кнопка выбирают только уже открывшуюся для выбора карту.
@@ -1101,7 +960,7 @@ func _build_dialogue() -> void:
 	dialogue_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	person.add_child(dialogue_name)
 	_dialogue_mood = Label.new()
-	_dialogue_mood.add_theme_font_override("font", _italic_font())
+	_dialogue_mood.add_theme_font_override("font", Serif.italic(_dialogue_font))
 	_dialogue_mood.add_theme_font_size_override("font_size", 17)
 	_dialogue_mood.add_theme_color_override("font_color", Color("d5c5a7"))
 	_dialogue_mood.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1517,31 +1376,8 @@ func _build_arc_end() -> void:
 	add_child(arc_end_panel)
 
 
-## Наклонный вариант шрифта с засечками («рукой Ноя»).
-func _italic_font() -> Font:
-	var f: FontVariation = FontVariation.new()
-	f.base_font = _dialogue_font
-	f.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.22, 1.0), Vector2.ZERO)
-	return f
-
-
-## Жирный вариант шрифта с засечками (тяжёлая смерть в списке).
-func _bold_font() -> Font:
-	var f: FontVariation = FontVariation.new()
-	f.base_font = _dialogue_font
-	f.variation_embolden = 0.9
-	return f
-
-
-func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Label:
-	var l: Label = Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.custom_minimum_size = Vector2(width, 0)
-	l.add_theme_font_override("font", _dialogue_font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	return l
+func _serif(text: String, font_size: int, color: Color, width: float = 760.0) -> Label:
+	return Serif.label(_dialogue_font, text, font_size, color, width)
 
 
 ## Итог: исход, текст, эпилог по условиям, исходы арки (найденные — названием, остальные — силуэтом).

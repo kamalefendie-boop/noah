@@ -1215,7 +1215,7 @@ func _update_player_view() -> void:
 	_edge_mark.visible = Development.on_edge()
 	_bank.text = LifeWords.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
 	_noah_face.self_modulate = _day.portrait_tint(DeathShow.phantom_tint(pain), _edge_mark.visible,
-			_hud._journal_noah.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
+			_hud.noah_page.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
 
 
