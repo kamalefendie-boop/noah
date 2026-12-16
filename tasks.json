@@ -946,7 +946,17 @@
       "issue": 193,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "data/grey",
+        "tests/test_grey_roles.gd",
+        "tests/test_grey_roles.gd.uid",
+        "tests/test_grey_ravine.gd",
+        "tests/test_grey_ravine.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-16T17:29:32+00:00"
     }
   }
 }
