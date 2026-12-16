@@ -2,7 +2,8 @@ extends GutTest
 ## Тест 19 (решено 10 декабря 2026 по ревью наград R3): сон перед кризисом.
 ## 1. Сразу после возврата Ной не валится с ног — ни в одной точке, ни на одной стадии.
 ## 2. С распорядком пассивного Ноя и одним коротким сном (stress.json → body.short_nap_hours)
-##    он доживает до кризиса (событие с crisis: true) на ногах — из каждой точки, на каждой стадии.
+##    он доживает до развязки — конца пассивного прогона (смерть пассивного Ноя или конец арки; «кризиса
+##    арки» в системах нет, #135) — на ногах, из каждой точки, на каждой стадии.
 ## Не проходит — подгонять числа в stress.json. Пока данные серой арки не устоялись, провал — «ждёт»
 ## (TestKit.fill_check, ревью избыточности B11).
 ##
@@ -43,14 +44,16 @@ func test_right_after_return_noah_is_on_his_feet() -> void:
 	TestKit.fill_check(self, problems, "тест 19: после возврата на ногах")
 
 
-## Распорядок пассивного Ноя от начала арки до кризиса: по шагам — [усталость, спит].
-func _passive_until_crisis() -> Array:
+## Распорядок пассивного Ноя от начала арки до развязки (смерть, конец арки или четыре дня): по шагам —
+## [шаг, усталость, спит].
+func _passive_until_end() -> Array:
 	var trace: Array = []
 	RunState.building = true
 	SnapshotBuilder.begin_passive(Variants.defaults())
 	var script: Dictionary = SnapshotBuilder.passive_by_step()
 	var life: int = Head.life
-	while WorldState.step < Timeline.crisis_step and Head.life == life and WorldState.arc_outcome == "":
+	var limit: int = WorldState.step + 4 * Clock.STEPS_PER_DAY
+	while WorldState.step < limit and Head.life == life and WorldState.arc_outcome == "":
 		trace.append([WorldState.step, WorldState.step - WorldState.noah_woke_at, WorldState.noah_sleep != ""])
 		for cmd: Variant in script.get(WorldState.step, []):
 			World.submit(str(cmd))
@@ -63,13 +66,8 @@ func _passive_until_crisis() -> Array:
 func test_with_one_short_nap_noah_meets_the_crisis_on_his_feet() -> void:
 	TestKit.reset(12345, true)
 	var problems: Array[String] = []
-	if Timeline.crisis_step <= 0:
-		problems.append("в арке нужен кризис: событие с crisis: true и временем")
-		TestKit.fill_check(self, problems, "тест 19: с коротким сном до кризиса")
-		return
-	var trace: Array = _passive_until_crisis()
-	if int((trace[-1] as Array)[0]) != Timeline.crisis_step:
-		problems.append("пассивный Ной не дожил до кризиса")
+	var trace: Array = _passive_until_end()
+	var end: int = int((trace[-1] as Array)[0])
 	var body: Dictionary = ArcData.stress_data().get("body", {})
 	var nap: int = int(body.get("short_nap_hours", 2)) * Clock.STEPS_PER_HOUR
 	var q: int = maxi(1, int(body.get("sleep_quality", 8)) - int(body.get("early_penalty", 0)))
@@ -78,7 +76,7 @@ func test_with_one_short_nap_noah_meets_the_crisis_on_his_feet() -> void:
 	var first: int = int((trace[0] as Array)[0])
 	for p: Dictionary in ArcData.return_points():
 		var from: int = int(p["step"]) - first
-		if from < 0 or int(p["step"]) >= Timeline.crisis_step:
+		if from < 0 or int(p["step"]) >= end:
 			continue
 		# Когда лечь: после последнего сна в окне, но не раньше возврата.
 		var nap_at: int = from

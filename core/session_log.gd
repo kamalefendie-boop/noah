@@ -306,8 +306,6 @@ func _on_death() -> void:
 	var now: int = Time.get_ticks_msec()
 	var cause: String = str(d["cause"])
 	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))
-	var crisis: int = Timeline.crisis_step
-	var in_crisis: bool = crisis >= 0 and int(d["step"]) >= crisis
 	var life_s: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
 	# Повтор знакомого: сколько реального времени жизнь шла до первого нового (всё — если нового не было).
 	var familiar_s: float = life_s if _first_new_ms < 0 else snappedf(float(_first_new_ms - _life_ms) / 1000.0, 0.1)
@@ -318,9 +316,6 @@ func _on_death() -> void:
 	if bool(d["new"]):
 		_count("new_deaths")
 	_count("stress_from_deaths", cost)
-	if in_crisis:
-		_count("crisis_deaths")
-		_count("crisis_stress", cost)
 	_count("familiar_seconds", int(familiar_s))
 	_count_in("woke_at", str(d["to"]))
 	# Серия жизней без награды (цель — не больше двух).
@@ -334,7 +329,7 @@ func _on_death() -> void:
 	event("death", {"cause": cause, "new": d["new"], "point": d["point"], "heavy": d["heavy"],
 			"stale": d["stale"], "fresh": d["fresh"], "further": d.get("further", false),
 			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
-			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
+			"from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
 			"fatigue": _death_fatigue})
 	if d.get("second_limit", false):

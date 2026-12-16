@@ -290,6 +290,10 @@ func step() -> void:
 	if s % Clock.STEPS_PER_MINUTE == 0:
 		Relations.on_minute()  # Молва (#125)
 		Relations.influence_minute(s)  # донесёт, избегает, предупредит
+		# Конец арки условием на мир (#135): исход считается по миру.
+		var end: String = Outcomes.end_reached()
+		if end != "" and not RunState.building:
+			LoopManager.arc_end(end)
 	if changes != null:
 		changes.finish()
 	WorldState.step = s + 1
