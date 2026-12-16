@@ -62,6 +62,10 @@ var _last_access: String = "allowed"
 var _edge_tone: EdgeTone
 var _last_cell: Vector2i = Vector2i(-1, -1)
 var _last_busy: String = ""
+## Вздрагивание портрета Ноя (мысль группы со style.flinch, #123): последняя показанная мысль и твин.
+var _flinch_seq: int = -1
+var _flinch: Tween
+var _face_home: Vector2 = Vector2.ZERO
 ## Подача смерти и возврата (раздел 5): показ последнего мига, камера глаз, флешбек, фантомная боль.
 var _show: DeathShow
 ## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
@@ -883,6 +887,29 @@ func _update_thoughts(delta: float) -> void:
 		return
 	_thought.visible = Thoughts.text() != ""
 	_thought.text = "«%s»" % Thoughts.text() if _thought.visible else ""
+	if _thought.visible:
+		var kind: String = str(Thoughts.current.get("kind", ""))
+		_thought.add_theme_color_override("font_color", Thoughts.color_of(kind))
+		var seq: int = int(Thoughts.current.get("seq", -1))
+		if seq != _flinch_seq:
+			_flinch_seq = seq
+			if Thoughts.flinches(kind):
+				_flinch_portrait()
+
+
+## Портрет в нижней полоске вздрагивает: вспышка оттенка и короткая дрожь (при «спокойном
+## флешбеке» — только оттенок). Только показ.
+func _flinch_portrait() -> void:
+	if _flinch != null and _flinch.is_valid():
+		_flinch.kill()
+		_noah_face.position = _face_home
+	_face_home = _noah_face.position
+	_noah_face.modulate = Color(1.35, 0.82, 0.78)
+	_flinch = create_tween()
+	if not Settings.calm_flashback_on():
+		for dx: float in [5.0, -4.0, 3.0, -2.0, 0.0]:
+			_flinch.tween_property(_noah_face, "position", _face_home + Vector2(dx, -absf(dx) * 0.3), 0.05)
+	_flinch.tween_property(_noah_face, "modulate", Color.WHITE, 0.45)
 
 
 func _key_hint(parent: Control, key: String, pos: Vector2) -> Label:
