@@ -1,5 +1,5 @@
 {
-	"_note": "Навыки (раздел 16): три ступени, каждая — новый приём. offered_on — после каких смертей предлагается; requires — учитель (факт). Два ремесла без дублей (решено 10 декабря 2026): «Травы и раны» — что и сколько, «Кухня» — как спрятать в еде и кого накормить; снотворное и слабительное — вещи, а не ступени (концепт, «Навыки» → «Доза»). each_rank — строка на карте «С каждой ступенью: …» (только у навыков, что растут с каждой ступенью); numbers — числа подгонки, которые читает код (Development.skill_number): far_cells — на сколько клеток дальше порог «далеко» в броске за ступень, view_cells — на сколько клеток ближе разглядят Ноя за ступень, needle_slow — какая доля скорости стрелки дозы теряется за ступень, poison_factor — во сколько раз дольше срок яда на 3 ступени.",
+	"_note": "Навыки (раздел 16): три ступени, каждая — новый приём. offered_on — после каких смертей предлагается: death:<причина>, way:<способ смерти>, survived:<способ> — пережил такую угрозу в этой жизни (#120); teacher — учитель: человек с умением teaches:<навык> в npcs.json → character; навык в колоде, когда Ной видел его за работой или был с ним близок; requires — условия (старые данные; учитель теперь — teacher). Два ремесла без дублей (решено 10 декабря 2026): «Травы и раны» — что и сколько, «Кухня» — как спрятать в еде и кого накормить; снотворное и слабительное — вещи, а не ступени (концепт, «Навыки» → «Доза»). each_rank — строка на карте «С каждой ступенью: …» (только у навыков, что растут с каждой ступенью); numbers — числа подгонки, которые читает код (Development.skill_number): far_cells — на сколько клеток дальше порог «далеко» в броске за ступень, view_cells — на сколько клеток ближе разглядят Ноя за ступень, needle_slow — какая доля скорости стрелки дозы теряется за ступень, poison_factor — во сколько раз дольше срок яда на 3 ступени.",
 	"skills": {
 		"throwing": {
 			"name": "Метание",
@@ -16,7 +16,9 @@
 				"death:goblin_spear",
 				"death:goblin_blade",
 				"death:goblin_arrow",
-				"death:goblin_band"
+				"death:goblin_band",
+				"way:arrow",
+				"survived:arrow"
 			],
 			"requires": []
 		},
@@ -31,7 +33,10 @@
 				"death:goblin_blade",
 				"death:beaten_sivy",
 				"death:sivy_feast",
-				"death:agnes_knife"
+				"death:agnes_knife",
+				"way:blade",
+				"way:beating",
+				"survived:blade"
 			],
 			"requires": []
 		},
@@ -50,7 +55,9 @@
 				"death:hanged",
 				"death:beaten_sivy",
 				"death:goblin_arrow",
-				"death:goblin_band"
+				"death:goblin_band",
+				"way:noose",
+				"way:arrow"
 			],
 			"requires": []
 		},
@@ -63,7 +70,9 @@
 			],
 			"offered_on": [
 				"death:hanged",
-				"death:agnes_knife"
+				"death:agnes_knife",
+				"way:noose",
+				"survived:noose"
 			],
 			"requires": []
 		},
@@ -80,11 +89,10 @@
 			},
 			"offered_on": [
 				"death:massacre",
-				"death:sivy_feast"
+				"death:sivy_feast",
+				"way:poison"
 			],
-			"requires": [
-				"fact:saw_yon_cook"
-			]
+			"teacher": "yon"
 		},
 		"herbs_wounds": {
 			"name": "Травы и раны",
@@ -99,11 +107,12 @@
 			"offered_on": [
 				"death:massacre",
 				"death:goblin_spear",
-				"death:poison"
+				"death:poison",
+				"way:poison",
+				"survived:poison",
+				"survived:arrow"
 			],
-			"requires": [
-				"fact:saw_hilda_stitch"
-			]
+			"teacher": "hilda"
 		}
 	}
 }

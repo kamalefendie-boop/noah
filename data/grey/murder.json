@@ -8,7 +8,7 @@
 	"report_to": "horst",
 	"report_if": [],
 	"on_report": [
-		"die:hanged"
+		"die:hanged,horst"
 	],
 	"squad_report_minutes": 20
 }
