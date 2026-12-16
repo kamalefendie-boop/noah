@@ -876,7 +876,7 @@
       "issue": 181,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-80f9f5ca582f92c0",
       "areas": [
         "core/guard.gd",
@@ -890,7 +890,7 @@
         "docs/world-system.md"
       ],
       "note": "main ушёл на 12dc87c — перебазирую и гоняю заново",
-      "updated": "2026-12-16T17:42:53+00:00",
+      "updated": "2026-12-16T17:42:55+00:00",
       "slot": true,
       "pr": 191,
       "merging": false
