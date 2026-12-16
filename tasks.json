@@ -522,12 +522,12 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "agent-94490bd96fd0673a",
+      "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/paths.gd"
       ],
-      "note": "В6, В8 слиты (PR 187); В12 ждёт hud.gd (NO-082), В9 — с чатом Идеи",
-      "updated": "2026-12-16T18:24:32+00:00",
+      "note": "Автор 17.12 разрешил забрать core/paths.gd для NO-137: у паузы В9 (данные) и В12 (hud) этот файл не нужен",
+      "updated": "2026-12-16T21:42:20+00:00",
       "merging": false,
       "merged": true
     },
