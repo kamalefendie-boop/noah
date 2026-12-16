@@ -415,10 +415,11 @@
       "areas": [
         "scenes/pause_page.gd",
         "tests/test_controls_page.gd",
-        "tests/test_controls_page.gd.uid"
+        "tests/test_controls_page.gd.uid",
+        "tests/test_figure_labels.gd"
       ],
       "note": "",
-      "updated": "2026-12-16T14:21:00+00:00"
+      "updated": "2026-12-16T14:33:53+00:00"
     },
     "NO-087": {
       "title": "Разговор — выделить текущую реплику и сохранить акценты риска",
