@@ -216,7 +216,7 @@
       "issue": 208,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/ground",
@@ -232,9 +232,10 @@
         "tests/test_ground_layout.gd",
         "tests/test_ground_layout.gd.uid"
       ],
-      "note": "Пробы 3×3 и масштаб готовы. До масок согласовать выход goblin_camp за северный край на 1 м. Ветка codex/208-ground, 59cfc65.",
-      "updated": "2026-12-16T23:53:58+00:00",
-      "slot": true
+      "note": "709be07. Новые тесты 4/4. Полный прогон 1111/1113, два ожидают. Повтор на новой базе и CI идут.",
+      "updated": "2026-12-16T23:55:20+00:00",
+      "slot": true,
+      "pr": 213
     }
   }
 }
