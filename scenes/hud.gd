@@ -60,7 +60,6 @@ var _journal_memory: MemoryPage
 var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
-var _show_old_leads: bool = false
 ## Показ срыва (BreakdownShow) и его строка.
 var overlay: BreakdownShow
 var overlay_text: Label
@@ -210,7 +209,7 @@ func _ready() -> void:
 	journal_facts = _journal_memory.facts
 	journal_text.meta_clicked.connect(func(meta: Variant) -> void:
 		if str(meta) == "old_leads":
-			_show_old_leads = not _show_old_leads
+			_journal_memory.show_old_leads = not _journal_memory.show_old_leads
 			_refresh_journal())
 	var hint: Label = _label(14)
 	hint.text = "J или Esc — закрыть."
@@ -634,7 +633,7 @@ func show_journal_page(page: String) -> void:
 	if page != "Управление":
 		SessionLog.journal(page)
 	if not journal.visible:
-		_show_old_leads = false
+		_journal_memory.show_old_leads = false
 		_journal_memory.scroll_vertical = 0
 		noah_page.scroll_vertical = 0
 	for tab: BaseButton in _journal_tabs.get_buttons():
@@ -691,97 +690,7 @@ func _size_journal(compact: bool) -> void:
 
 
 func _refresh_journal() -> void:
-	var t: String = "[i]"
-	if LifeWords.new_fragment(Head.total_lives):
-		t += "В этой жизни я запомнил обрывок"
-		t += " и узнал новое.\n" if Head.saw_new_this_life() else ". Для открытия нужна вся фраза.\n"
-	elif Head.saw_new_this_life():
-		t += "В этой жизни я уже узнал новое\n"
-	elif not Head.fragments.is_empty():
-		t += "В этой жизни пока без открытий\n"
-	else:
-		t += "В этой жизни пока ничего нового\n"
-	t += "[/i]"
-	var mark: String = LifeWords.return_mark()
-	if mark != "":
-		t += "[i]%s[/i]\n" % mark
-	var leads: Array[Dictionary] = Knowledge.open_leads(0)
-	if not leads.is_empty():
-		t += MemoryPage.section("Зацепки") + "\n"
-	for i: int in range(leads.size()):
-		if i == Knowledge.MAX_LEADS_SHOWN:
-			var more: String = "и ещё %d — давние" % (leads.size() - i)
-			t += "[url=old_leads]%s[/url]\n" % ("свернуть давние" if _show_old_leads else more)
-			if not _show_old_leads:
-				break
-		t += "• %s\n" % str(leads[i]["text"]).replace("[", "[lb]")
-	var e: Dictionary = Errands.current()
-	if not e.is_empty():
-		t += MemoryPage.section("Поручение") + " · %s (%s)\n" % [str(e["text"]).replace("[", "[lb]"), _errand_status()]
-	# Цепочки (раздел 11): «звено → звено → …» — что Ной видел цепью, без пометки «факт».
-	if not Head.chains.is_empty():
-		t += MemoryPage.section("Цепочки") + "\n"
-		for c: Variant in Head.chains:
-			t += "• %s\n" % Knowledge.chain_line(c).replace("[", "[lb]")
-	var unfinished: Array[String] = Knowledge.unfinished_lines()
-	if not unfinished.is_empty():
-		t += MemoryPage.section("Недослышанное") + "\n"
-		for phrase: String in unfinished:
-			t += "• %s\n" % phrase.replace("[", "[lb]")
-	_journal_memory.set_count(Head.facts.size(), not Head.forgotten.is_empty())
-	_size_journal(Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty()
-			and Head.forgotten.is_empty() and not _show_old_leads)
-	journal_text.text = t
-	for c: Node in journal_facts.get_children():
-		journal_facts.remove_child(c)
-		c.queue_free()
-	# Новое — в начале каждого раздела. Внутри обеих групп сохраняется порядок открытия.
-	var groups: Dictionary = {}
-	for i: int in range(Head.facts.size()):
-		var category: String = ArcData.fact_category(Head.facts[i])
-		if not groups.has(category):
-			groups[category] = []
-		groups[category].append(i)
-	for category: String in groups:
-		journal_facts.add_child(MemoryPage.heading(LifeWords.category(category)))
-		for fresh: bool in [true, false]:
-			for i: int in groups[category]:
-				if (i >= Head.facts_at_life_start) == fresh:
-					_add_fact_row(i, fresh)
-	# Забытое при срыве (#118): размытые записи — почти не видно, что там было. Не клякса: клякса —
-	# только испорченная запись (один знак — один смысл).
-	if not Head.forgotten.is_empty():
-		journal_facts.add_child(MemoryPage.heading("Забытое"))
-		for f: String in Head.forgotten:
-			var faded: RichTextLabel = MemoryPage.entry()
-			faded.text = "[i]%s[/i]" % LifeWords.fact_line(f)
-			faded.modulate = Color(1, 1, 1, 0.22)
-			journal_facts.add_child(faded)
-
-
-func _add_fact_row(i: int, is_new: bool) -> void:
-	var f: String = Head.facts[i]
-	var row: HBoxContainer = HBoxContainer.new()
-	var line: RichTextLabel = MemoryPage.entry()
-	var fresh: String = "[color=#853b20][b]Новое · [/b][/color]" if is_new else ""
-	line.text = fresh + LifeWords.fact_line(f)
-	row.add_child(line)
-	if Head.corrupted.has(f):
-		# Неуверенная запись: размазанная клякса у строки.
-		var blot: TextureRect = TextureRect.new()
-		blot.texture = CardArt.blot_texture("smear", i)
-		blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		blot.custom_minimum_size = Vector2(46, 22)
-		blot.modulate = MemoryPage.INK
-		row.add_child(blot)
-	elif ArcData.fact_category(f) == "routine":
-		_journal_memory.illustrate(row, f)
-	journal_facts.add_child(row)
-
-
-func _errand_status() -> String:
-	return str({"active": "идёт", "done": "сделано", "abandoned": "брошено"}.get(str(WorldState.errand.get("status", "")), ""))
+	_size_journal(_journal_memory.refresh())
 
 
 # --- разговор -------------------------------------------------------------
