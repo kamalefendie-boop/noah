@@ -92,9 +92,9 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-16T23:35:03+00:00",
+      "state": "review",
+      "note": "В7, В5 бой: PR 211, GUT 1109/1109",
+      "updated": "2026-12-16T23:35:13+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/rule_words.gd",
@@ -108,7 +108,8 @@
         "data/combat.json",
         "docs/code-notes.md"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 211
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
