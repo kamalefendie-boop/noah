@@ -399,6 +399,7 @@ func _take(chosen: Dictionary) -> void:
 		# Страх: колдовство заметнее; сильный злится и идёт в свой узел.
 		WorldState.set_counter("witchcraft", WorldState.counter("witchcraft") + 1)
 		var who: String = str(dialogues[d["id"]]["who"])
+		Relations.act("threat", who)  # отношения (#125)
 		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
 			WorldState.set_npc_state(who, "mood", "angry")
 		else:
@@ -419,6 +420,7 @@ func _take(chosen: Dictionary) -> void:
 func _cruel(who: String, oid: String) -> void:
 	WorldState.set_npc_state(who, "mood", "angry")
 	WorldState.set_npc_state(who, "hurt", 1)
+	Relations.act("cruel", who)  # отношения (#125)
 	if RunState.building or RunState.simulating or DeathMark.pending():
 		return
 	var cr: Dictionary = cruel_data()
@@ -556,6 +558,7 @@ func on_step(_s: int) -> void:
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
 				lie[4] = -1
 				WorldState.witchcraft += 1
+				Relations.act("lie_exposed", str(lie[0]), [str(lie[0])])  # отношения (#125)
 				_how_thought("lie_exposed")
 				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
 				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})

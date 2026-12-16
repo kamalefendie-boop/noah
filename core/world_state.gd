@@ -112,6 +112,10 @@ var changes: Array[Dictionary] = []
 var response_steps: Dictionary = {}
 ## Шаг смерти людей этой жизни и кто убил (#141, Rescues): код -> {step, by}.
 var dead_at: Dictionary = {}
+## Отношения (#125, Relations): кто -> {к кому (noah или человек) -> {trust, fear}}, только изменённые.
+var rel: Dictionary = {}
+## Что человек видел за Ноем в этой жизни (#125): кто -> [поступок].
+var knows_noah: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -221,6 +225,10 @@ func snapshot() -> Dictionary:
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
 	if not dead_at.is_empty():
 		out["dead_at"] = dead_at.duplicate(true)
+	if not rel.is_empty():
+		out["rel"] = rel.duplicate(true)
+	if not knows_noah.is_empty():
+		out["knows_noah"] = knows_noah.duplicate(true)
 	return out
 
 
@@ -348,6 +356,23 @@ func restore(s: Dictionary) -> void:
 	for who: Variant in src_dead:
 		var dd: Dictionary = src_dead[who]
 		dead_at[str(who)] = {"step": int(dd.get("step", 0)), "by": str(dd.get("by", ""))}
+	rel = {}
+	var src_rel: Dictionary = s.get("rel", {})
+	for who: Variant in src_rel:
+		var mine: Dictionary = {}
+		for other: Variant in src_rel[who]:
+			var pair: Dictionary = {}
+			for sc: Variant in src_rel[who][other]:
+				pair[str(sc)] = int(src_rel[who][other][sc])
+			mine[str(other)] = pair
+		rel[str(who)] = mine
+	knows_noah = {}
+	var src_kn: Dictionary = s.get("knows_noah", {})
+	for who: Variant in src_kn:
+		var acts: Array = []
+		for a: Variant in src_kn[who]:
+			acts.append(str(a))
+		knows_noah[str(who)] = acts
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:

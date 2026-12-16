@@ -282,6 +282,7 @@ static func answer(choice: String, s: int) -> void:
 ## Лесенка: изгоя — петля; своя лесенка (Сивый) — по ней; иначе ступень этого человека, а за
 ## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
 static func punish(code: String) -> void:
+	Relations.act("caught", "", [code])  # попался — отношения (#125)
 	var n: Dictionary = WorldState.npcs[code]
 	n["catches"] = int(n["catches"]) + 1
 	var nd: Dictionary = ArcData.npcs()[code]

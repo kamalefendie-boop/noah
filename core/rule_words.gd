@@ -16,6 +16,11 @@ static func register() -> void:
 	Rules.register_check("asleep", _check_asleep)
 	Rules.register_check("wounded", _check_wounded)
 	Rules.register_check("knows", _check_knows)
+	Rules.register_check("trust", _check_scale)
+	Rules.register_check("fear", _check_scale)
+	Rules.register_check("seen", _check_seen)
+	Rules.register_effect("trust", _do_scale)
+	Rules.register_effect("fear", _do_scale)
 	Rules.register_check("heard", _check_heard)
 	Rules.register_effect("learn", _do_learn)
 	Rules.register_effect("start_combat", _do_start_combat)
@@ -42,6 +47,18 @@ static func register() -> void:
 
 
 # --- условия ---------------------------------------------------------------
+
+static func _check_scale(c: Dictionary) -> bool:
+	return Rules.compare(Relations.value(str(c["who"]), str(c["other"]), str(c["k"])), str(c["op"]), int(c["value"]))
+
+
+static func _check_seen(c: Dictionary) -> bool:
+	return Relations.knows(str(c["who"]), str(c["act"]))
+
+
+static func _do_scale(e: Dictionary) -> void:
+	Relations.shift(str(e["who"]), str(e["other"]), str(e["k"]), int(e["by"]))
+
 
 static func _check_knows(c: Dictionary) -> bool:
 	return Faces.level(str(c["who"]), str(c["name"])) >= Faces.SEEN
@@ -126,6 +143,7 @@ static func _do_spite(e: Dictionary) -> void:
 
 
 static func _do_closeness(e: Dictionary) -> void:
+	Relations.act("closeness", str(e["who"]), [str(e["who"])])  # отношения (#125)
 	Growth.closeness(str(e["who"]))
 
 

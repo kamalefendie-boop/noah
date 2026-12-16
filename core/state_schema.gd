@@ -37,6 +37,10 @@ const ROUTINE: String = "routine"
 ## обязательно; увидел Ной его за работой — навык учителя входит в колоду карт.
 const TEACHES: String = "teaches"
 
+## Поступки Ноя, которые сдвигают отношения (#125; data/relations.json → acts): закрытый список.
+const RELATION_ACTS: Array[String] = ["assault", "murder", "theft", "caught", "lie_exposed", "cruel", "threat",
+		"closeness", "idle", "deed"]
+
 const CHANGE_TYPES: Array[String] = ["died", "wounded", "item_lost", "item_found", "revealed",
 		"role_changed", "relation_changed", "left", "arrived", "place_changed", "noah_acted"]
 

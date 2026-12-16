@@ -747,6 +747,7 @@ func crime(victim: String, cell: Vector2i, killed: bool, seen_by: Array = [], vi
 	var rec: Dictionary = {"who": victim, "x": cell.x, "y": cell.y, "step": s, "killed": killed,
 			"witnesses": witnesses, "found": false, "report_at": 0}
 	WorldState.murders.append(rec)
+	Relations.act("murder" if killed else "assault", "" if killed else victim, witnesses)  # отношения (#125)
 	if witnesses.is_empty():
 		return
 	rec["report_at"] = s + murder_squad_steps  # >0 — свидетели ещё не ответили
