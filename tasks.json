@@ -852,24 +852,10 @@
       "issue": 181,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-80f9f5ca582f92c0",
-      "areas": [
-        "core/guard.gd",
-        "tests/test_guard.gd",
-        "tests/test_death_pair.gd",
-        "data/arc1/deaths.json",
-        "data/arc1/events.json",
-        "data/arc1/npcs.json",
-        "data/arc1/murder.json",
-        "data/arc1/flags.json",
-        "docs/world-system.md"
-      ],
-      "note": "9f2746d на 12dc87c. GUT 1094/1095 (1 ждёт), снимки и пути без изменений, CI идёт.",
-      "updated": "2026-12-16T19:31:18+00:00",
-      "slot": true,
-      "pr": 191,
-      "merging": true
+      "state": "done",
+      "note": "PR #191 слит в c3da375. GUT 1105/1106 (1 ждёт), снимки и пути без изменений, CI PR и проверка main зелёные. Issue закрыт.",
+      "updated": "2026-12-16T19:37:14+00:00",
+      "pr": 191
     },
     "NO-182": {
       "title": "Аудит, бой: В3 и В4 (из #113)",

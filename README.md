@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-181 · Слияние и проверка main — NO-181
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -94,7 +94,7 @@
 | [NO-169](https://github.com/kamalefendie-boop/noah/issues/169) | Раздельные места PR: 3 Codex + 3 Claude | Готово | — | [PR #170](https://github.com/kamalefendie-boop/noah/pull/170) · PR 170 слит в e049b8c, очередь 15/15, CI PR на свежей базе зелёный |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-180](https://github.com/kamalefendie-boop/noah/issues/180) | Серая арка: пролог по каркасу | Готово | — | [PR #184](https://github.com/kamalefendie-boop/noah/pull/184) · PR 184 слит в 96e88cd; CI PR на свежей базе зелёный; локально GUT 1065/1065; пути серой 13/13 |
-| [NO-181](https://github.com/kamalefendie-boop/noah/issues/181) | Сторож: оставшиеся правила (остаток #139) | На ревью | agent-80f9f5ca582f92c0 | [PR #191](https://github.com/kamalefendie-boop/noah/pull/191) · 9f2746d на 12dc87c. GUT 1094/1095 (1 ждёт), снимки и пути без изменений, CI идёт. · core/guard.gd, tests/test_guard.gd, tests/test_death_pair.gd, data/arc1/deaths.json, data/arc1/events.json, data/arc1/npcs.json, data/arc1/murder.json, data/arc1/flags.json, docs/world-system.md |
+| [NO-181](https://github.com/kamalefendie-boop/noah/issues/181) | Сторож: оставшиеся правила (остаток #139) | Готово | — | [PR #191](https://github.com/kamalefendie-boop/noah/pull/191) · PR #191 слит в c3da375. GUT 1105/1106 (1 ждёт), снимки и пути без изменений, CI PR и проверка main зелёные. Issue закрыт. |
 | [NO-182](https://github.com/kamalefendie-boop/noah/issues/182) | Аудит, бой: В3 и В4 (из #113) | Готово | — | [PR #183](https://github.com/kamalefendie-boop/noah/pull/183) · PR 183 слит, GUT 1059/1060 (1 ждёт данных), снимки и пути без изменений, CI зелёный |
 | [NO-188](https://github.com/kamalefendie-boop/noah/issues/188) | Аудит, бой: В11 (из #113) | Готово | — | [PR #189](https://github.com/kamalefendie-boop/noah/pull/189) · PR 189 слит, GUT 1083/1083, снимки и пути без изменений, CI зелёный |
 | [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | Готово | — | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 слит в ca0ad57; CI на свежей базе зелёный; GUT 1097/1097; пути 13/13 |
