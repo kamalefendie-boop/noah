@@ -278,7 +278,15 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/camp.gd",
+        "tests/test_debug_keys.gd",
+        "tests/test_debug_keys.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-16T11:51:30+00:00"
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
