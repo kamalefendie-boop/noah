@@ -100,4 +100,4 @@
 | [NO-193](https://github.com/kamalefendie-boop/noah/issues/193) | Серая арка: роли, замыслы, овраг | На ревью | agent-b35492f5faa93813 | [PR #200](https://github.com/kamalefendie-boop/noah/pull/200) · PR 200 открыт по поручению автора; перебазировать на свежий main, GUT и CI, слить · data/grey, tests/test_grey_roles.gd, tests/test_grey_roles.gd.uid, tests/test_grey_ravine.gd, tests/test_grey_ravine.gd.uid |
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
-| [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | Свободно | — |  |
+| [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-94490bd96fd0673a | scenes/hud.gd, scenes/camp.gd |

@@ -934,7 +934,14 @@
       "issue": 198,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/hud.gd",
+        "scenes/camp.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-16T18:32:05+00:00"
     }
   }
 }
