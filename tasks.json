@@ -378,15 +378,15 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-70b9aab9b1d83e3c",
+      "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/memory_page.gd",
         "scenes/memory_page.gd.uid",
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
-      "note": "Пауза по просьбе разработчика. PR 190, 9a4df40, GUT 1088/1088, CI зелёный. Нужны rebase на main, GUT, запуск и CI.",
-      "updated": "2026-12-16T17:38:29+00:00",
+      "note": "Автор поручил довести PR 190 (16.12): Codex поставил на паузу",
+      "updated": "2026-12-16T17:49:37+00:00",
       "slot": true,
       "pr": 190
     },
