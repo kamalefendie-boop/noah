@@ -737,10 +737,11 @@
         "tests/test_demo_arc.gd",
         "tests/test_second_half.gd",
         "tests/test_sleep_before_crisis.gd",
+        "tools/record_paths_impl.gd",
         "docs/plan.md"
       ],
       "note": "",
-      "updated": "2026-12-16T22:04:09+00:00",
+      "updated": "2026-12-16T22:16:58+00:00",
       "slot": true
     },
     "NO-138": {
