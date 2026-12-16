@@ -913,7 +913,7 @@
       "after": [],
       "manual": true,
       "state": "review",
-      "owner": "agent-94490bd96fd0673a",
+      "owner": "agent-b35492f5faa93813",
       "areas": [
         "data/grey",
         "tests/test_grey_roles.gd",
@@ -921,8 +921,8 @@
         "tests/test_grey_ravine.gd",
         "tests/test_grey_ravine.gd.uid"
       ],
-      "note": "PR 200 открыт по поручению автора; нужно перебазировать на свежий main",
-      "updated": "2026-12-16T18:15:13+00:00",
+      "note": "PR 200 открыт по поручению автора; перебазировать на свежий main, GUT и CI, слить",
+      "updated": "2026-12-16T18:15:17+00:00",
       "slot": true,
       "pr": 200
     },
