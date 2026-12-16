@@ -121,22 +121,24 @@ class Rules(unittest.TestCase):
 
     def test_pr_limit_and_pauses(self):
         self.parallel()
+        self.act("register CR-012 --issue 112 --title test")
+        self.act("claim CR-012 --area own12")
         with self.assertRaises(ValueError):
             self.act("review CR-004 --pr 10 --note missing")
-        for n in range(4, 7):
+        for n in range(4, 8):
             self.act(f"reserve CR-00{n}")
-        self.assertIn("3/3", q.render(self.board))
+        self.assertIn("4/4", q.render(self.board))
         with self.assertRaises(ValueError):
-            self.act("reserve CR-007")
+            self.act("reserve CR-012")
         self.act("unreserve CR-006")
-        self.act("reserve CR-007")
-        self.act("block CR-007 --note stopped")
+        self.act("reserve CR-012")
+        self.act("block CR-012 --note stopped")
         self.act("reserve CR-006")
         self.act("review CR-006 --pr 10 --note tested")
         self.act("block CR-006 --note paused")
-        self.act("resume CR-007")
+        self.act("resume CR-012")
         with self.assertRaises(ValueError):
-            self.act("reserve CR-007")
+            self.act("reserve CR-012")
         with self.assertRaises(ValueError):
             self.act("unreserve CR-006")
         self.act("resume CR-006")
@@ -149,25 +151,27 @@ class Rules(unittest.TestCase):
             self.act(f"claim CR-0{n:02d} --area codex{n}", "codex-" + "a" * 16)
         self.act("register CR-011 --issue 31 --title codex")
         self.act("claim CR-011 --area codex11", "codex-" + "b" * 16)
-        for n in range(4, 7):
-            self.act(f"reserve CR-00{n}")  # чат Claude занимает все три своих места
+        self.act("register CR-012 --issue 112 --title test")
+        self.act("claim CR-012 --area own12")
+        for n in range(4, 8):
+            self.act(f"reserve CR-00{n}")  # чаты Claude занимают все четыре своих места
         with self.assertRaises(ValueError):
-            self.act("reserve CR-007")
+            self.act("reserve CR-012")
         for n in range(8, 11):  # у Codex свои три места
             self.act(f"reserve CR-0{n:02d}", "codex-" + "a" * 16)
         with self.assertRaises(ValueError):
             self.act("reserve CR-011", "codex-" + "b" * 16)
         text = q.render(self.board)
         self.assertIn("Codex 3/3", text)
-        self.assertIn("Claude 3/3", text)
+        self.assertIn("Claude 4/4", text)
         # Занятое место нельзя передать виду, у которого мест нет.
         with self.assertRaises(ValueError):
             self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
         self.act("unreserve CR-008", "codex-" + "a" * 16)
         self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
         self.assertIn("Codex 3/3", q.render(self.board))
-        self.assertIn("Claude 2/3", q.render(self.board))
-        self.act("reserve CR-007")
+        self.assertIn("Claude 3/4", q.render(self.board))
+        self.act("reserve CR-012")
 
     def test_merge_until_green(self):
         self.parallel()
@@ -207,8 +211,11 @@ class Rules(unittest.TestCase):
 
     def test_race_for_last_slot(self):
         self.parallel()
+        self.act("register CR-012 --issue 112 --title test")
+        self.act("claim CR-012 --area own12")
         self.act("reserve CR-004")
         self.act("reserve CR-005")
+        self.act("reserve CR-012")  # занято три места из четырёх
         self.board["tasks"]["CR-006"]["owner"] = "0"
         self.board["tasks"]["CR-007"]["owner"] = "1"
         self.race(["reserve CR-006", "reserve CR-007"], ["CR-006", "CR-007"])
@@ -280,7 +287,7 @@ class Rules(unittest.TestCase):
                             if commands[winner].startswith("merge "):
                                 self.assertEqual(q.holders(board, "merging"), [keys[winner]])
                             else:
-                                self.assertEqual(len(q.holders(board, "slot")), 3)
+                                self.assertEqual(len(q.holders(board, "slot")), q.PR_LIMITS["claude"])
                             loser = 1 - winner
                             with self.assertRaises(ValueError):
                                 q.change(board, q.parse(commands[loser].split()), str(loser))
