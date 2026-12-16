@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/4: NO-086, NO-123, NO-126 · Слияние и проверка main — NO-086
+Места PR · Codex 1/3: NO-037 · Claude 2/4: NO-123, NO-126 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -52,7 +52,7 @@
 | [NO-083](https://github.com/kamalefendie-boop/noah/issues/83) | Лагерь — уточнить значки поручения, времени и вещей Ноя | Готово | — | [PR #132](https://github.com/kamalefendie-boop/noah/pull/132) · PR 132, main abbe99d, GUT 920/920. Снимки, пути и запуск OK. |
 | [NO-084](https://github.com/kamalefendie-boop/noah/issues/84) | Развести подписи мест, статус персонажа, мысли и меню действий | Готово | — | [PR #104](https://github.com/kamalefendie-boop/noah/pull/104) · PR #104 слит в 4e64383. Полный GUT 890/890, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | Свободно | — | Решение автора 14.12: сводку хода оставить как в #36; остаток #85 — проверка глазами на отыгрыше |
-| [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | На ревью | agent-733f1fce8ed5b04f | [PR #176](https://github.com/kamalefendie-boop/noah/pull/176) · 8b85ed0e на 7ff434b, ждёт GUT и CI · scenes/pause_page.gd, tests/test_controls_page.gd, tests/test_controls_page.gd.uid, tests/test_figure_labels.gd |
+| [NO-086](https://github.com/kamalefendie-boop/noah/issues/86) | Управление — сгруппировать клавиши и сделать состояния переключателей заметнее | Готово | — | [PR #176](https://github.com/kamalefendie-boop/noah/pull/176) · PR 176 слит, GUT 1035/1036 (1 ждёт данных), CI PR на свежей базе зелёный |
 | [NO-087](https://github.com/kamalefendie-boop/noah/issues/87) | Разговор — выделить текущую реплику и сохранить акценты риска | Готово | — | [PR #110](https://github.com/kamalefendie-boop/noah/pull/110) · PR #110 слит в eb62c88. Полный GUT 903/903, запуск, снимки и пути на main прошли. Issue закрыта. |
 | [NO-092](https://github.com/kamalefendie-boop/noah/issues/92) | Согласовать слова Ноя после возврата с запомненными обрывками фразы | Готово | — | [PR #131](https://github.com/kamalefendie-boop/noah/pull/131) · PR 131, main a37f35d, GUT 916/916. Снимки, пути и запуск OK. |
 | [NO-093](https://github.com/kamalefendie-boop/noah/issues/93) | Предупредить об ограничении повтора пути до первой команды и объяснять отказ | Готово | — | [PR #108](https://github.com/kamalefendie-boop/noah/pull/108) · PR #108 слит в c94ec91. Полный GUT 900/900, запуск, снимки и пути на main прошли. Issue закрыта. |

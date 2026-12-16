@@ -410,19 +410,10 @@
       "issue": 86,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/pause_page.gd",
-        "tests/test_controls_page.gd",
-        "tests/test_controls_page.gd.uid",
-        "tests/test_figure_labels.gd"
-      ],
-      "note": "8b85ed0e на 7ff434b, ждёт GUT и CI",
-      "updated": "2026-12-16T14:52:06+00:00",
-      "slot": true,
-      "pr": 176,
-      "merging": true
+      "state": "done",
+      "note": "PR 176 слит, GUT 1035/1036 (1 ждёт данных), CI PR на свежей базе зелёный",
+      "updated": "2026-12-16T15:10:50+00:00",
+      "pr": 176
     },
     "NO-087": {
       "title": "Разговор — выделить текущую реплику и сохранить акценты риска",
