@@ -184,18 +184,46 @@ class Rules(unittest.TestCase):
         for n in (4, 5):
             self.act(f"reserve CR-00{n}")
             self.act(f"review CR-00{n} --pr {n} --note tested")
-        self.act("merge CR-004")
-        for cmd in ["merge CR-005", "resume CR-004", "done CR-004 --merged --note wait",
+        self.act("merge CR-004 --green")
+        for cmd in ["merge CR-005 --green", "resume CR-004", "done CR-004 --merged --note wait",
                     "done CR-005 --merged --green --note wait"]:
             with self.assertRaises(ValueError):
                 self.act(cmd)
         with self.assertRaises(ValueError):
             self.act("unmerge CR-004 --note wait", "second")
         self.act("unmerge CR-004 --note rebase")
-        self.act("merge CR-005")
+        self.act("merge CR-005 --green")
         self.act("done CR-005 --merged --green --note verified")
         self.assertEqual(q.holders(self.board, "slot"), ["CR-004"])
-        self.act("merge CR-004")
+        self.act("merge CR-004 --green")
+
+    def test_merge_lock_only_for_merging(self):
+        self.parallel()
+        self.act("reserve CR-004")
+        self.act("review CR-004 --pr 4 --note tested")
+        with self.assertRaises(ValueError):
+            self.act("merge CR-004")  # бронь — после зелёной проверки
+        self.act("merge CR-004 --green")
+        self.act("unmerge CR-004 --merged --note step1")
+        row = self.board["tasks"]["CR-004"]
+        self.assertEqual((row["state"], row.get("slot"), row.get("pr")), ("active", None, None))
+        self.assertFalse(q.holders(self.board, "merging"))
+        self.act("reserve CR-004")  # следующий шаг — новое место и новый PR
+        self.act("review CR-004 --pr 7 --note step2")
+        with self.assertRaises(ValueError):
+            self.act("done CR-004 --merged --green --note open")  # открытый PR — только под бронью
+        self.act("merge CR-004 --green")
+        self.act("unmerge CR-004 --merged --note step2")
+        self.act("block CR-004 --note later")
+        # Другой держит бронь — уже слитую задачу всё равно можно закрыть.
+        self.act("reserve CR-005")
+        self.act("review CR-005 --pr 5 --note tested")
+        self.act("merge CR-005 --green")
+        with self.assertRaises(ValueError):
+            self.act("done CR-004 --merged --note no-green")
+        self.act("done CR-004 --merged --green --note closed")
+        self.assertEqual(self.board["tasks"]["CR-004"]["state"], "done")
+        self.assertNotIn("merged", self.board["tasks"]["CR-004"])
 
     def test_transition(self):
         self.board = dict(repo="team/demo", name="Ной", prefix="NO", guide="old", version=1,
@@ -236,7 +264,7 @@ class Rules(unittest.TestCase):
             self.act(f"reserve {key}")
             self.act(f"review {key} --pr {i + 1} --note ready")
             self.board["tasks"][key]["owner"] = str(i)
-        self.race(["merge CR-004", "merge CR-005"], ["CR-004", "CR-005"])
+        self.race(["merge CR-004 --green", "merge CR-005 --green"], ["CR-004", "CR-005"])
 
     def race(self, commands, keys):
         # Каждый клиент пишет свой дочерний коммит от одной версии доски.
