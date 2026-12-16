@@ -669,7 +669,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/designs.gd",
@@ -689,9 +689,10 @@
         "tests/test_designs.gd.uid",
         "tests/test_faces.gd"
       ],
-      "note": "",
-      "updated": "2026-12-16T16:36:50+00:00",
-      "slot": true
+      "note": "замыслы, GUT 1063",
+      "updated": "2026-12-16T16:45:21+00:00",
+      "slot": true,
+      "pr": 186
     },
     "NO-128": {
       "title": "Драматург: темп и план цикла",
