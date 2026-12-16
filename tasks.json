@@ -976,15 +976,16 @@
       "issue": 203,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "docs/art",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T20:37:53+00:00",
-      "slot": true
+      "note": "1a0a3bd, только документы, ждёт CI",
+      "updated": "2026-12-16T20:38:04+00:00",
+      "slot": true,
+      "pr": 204
     }
   }
 }
