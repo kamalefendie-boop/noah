@@ -58,7 +58,10 @@ func load_arc(errors: Array[String]) -> void:
 	murder_report_if = Rules.compile_world_conditions(md.get("report_if", []), "murder.json: report_if", errors)
 	murder_on_report = Rules.compile_effects(md.get("on_report", []), "murder.json: on_report", errors)
 	murder_report_to = str(md.get("report_to", ""))
-	if murder_report_to != "" and not ArcData.npcs().has(murder_report_to):
+	if murder_report_to.begins_with("@"):
+		if not Roles.ids().has(murder_report_to.substr(1)):
+			errors.append("murder.json: report_to — нет роли «%s» (data/roles.json)" % murder_report_to)
+	elif murder_report_to != "" and not ArcData.npcs().has(murder_report_to):
 		errors.append("murder.json: report_to — нет человека «%s»" % murder_report_to)
 	murder_squad_steps = maxi(1, int(md.get("squad_report_minutes", 20))) * Clock.STEPS_PER_MINUTE
 	murder_alarm_steps = maxi(1, int(md.get("alarm_minutes", 30))) * Clock.STEPS_PER_MINUTE
@@ -609,11 +612,16 @@ func _spotted(code: String, what: String, s: int) -> void:
 		Trace.write("notice", [code, "reset"])
 		return
 	var to: String = Catches.snitch_target(code)
-	if not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
+	if to == "" or not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
 		Trace.write("notice", [code, "reset"])
 		return
 	WorldState.observations.append([s, code, "snitched:" + what])
 	catch(to, what, s, code)
+
+
+## Кому докладывают сейчас: murder.json → report_to, «@роль» — её носитель (#126); "" — некому.
+func report_to() -> String:
+	return Roles.resolve(murder_report_to)
 
 
 ## Заметил Ноя в подозрительном месте: запись (раз на место за жизнь), человек насторожен.
@@ -807,10 +815,11 @@ func _witness_acts(rec: Dictionary, s: int) -> void:
 		else:
 			_walk_to(actor, WorldState.noah_cell(), s)
 		return
-	if murder_report_to == "" or not _active(murder_report_to):
-		return  # докладывать некому сейчас — ждёт
-	var to: Vector2i = WorldState.person_cell(murder_report_to)
-	if actor == murder_report_to or Rules.dist(here, to) <= 1:
+	var boss: String = report_to()
+	if boss == "" or not _active(boss):
+		return  # докладывать некому сейчас (роль пуста — смута) — ждёт
+	var to: Vector2i = WorldState.person_cell(boss)
+	if actor == boss or Rules.dist(here, to) <= 1:
 		if _report_ready():
 			rec["report_at"] = -1
 			Rules.apply(murder_on_report)

@@ -119,7 +119,13 @@ static func load_arc(errors: Array[String]) -> void:
 			if not _bribe_items.has(SNITCH_BRIBE):
 				errors.append("%s snitch — нет catches.json → bribe_items.%s: этим доносчицу подкупают заранее (Catches.SNITCH_BRIBE)" % [at, SNITCH_BRIBE])
 			var sn: Dictionary = nd["snitch"]
-			if not npcs.has(str(sn.get("to", ""))) or npcs.has(str(sn.get("to", ""))) and (npcs[str(sn["to"])] as Dictionary).has("snitch"):
+			var sto: String = str(sn.get("to", ""))
+			if sto.begins_with("@"):
+				if not Roles.ids().has(sto.substr(1)):
+					errors.append("%s snitch.to — нет роли «%s» (data/roles.json)" % [at, sto])
+				elif Roles.base_holder(sto.substr(1)) != "" and (npcs[Roles.base_holder(sto.substr(1))] as Dictionary).has("snitch"):
+					errors.append("%s snitch.to — носитель роли %s сам доносчик, а нужен тот, кто ловит" % [at, sto])
+			elif not npcs.has(sto) or (npcs[sto] as Dictionary).has("snitch"):
 				errors.append("%s snitch.to — нужен человек, который ловит сам" % at)
 			if sn.has("parts"):
 				for p: Variant in sn["parts"]:
@@ -164,8 +170,10 @@ static func snitches_now(code: String) -> bool:
 	return Variants._roll(key, 100) < int(sn.get("chance", 0))
 
 
+## Кому доносит: код или «@роль» — её носитель сейчас (#126); "" — роль пуста, доносить некому.
 static func snitch_target(code: String) -> String:
-	return str(ArcData.npcs()[code]["snitch"]["to"])
+	var to: String = Roles.resolve(str(ArcData.npcs()[code]["snitch"]["to"]))
+	return "" if to == code else to
 
 
 # --- откуп -------------------------------------------------------------------

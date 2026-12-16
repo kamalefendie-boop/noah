@@ -107,6 +107,7 @@ func read_arc() -> Array[String]:
 	Responses.load_arc(errors)
 	Faces.load_arc(errors)
 	Relations.load_arc(errors)
+	Roles.load_arc(errors)
 	WorldTraces.load_data(errors)
 	return errors
 
@@ -297,6 +298,7 @@ func step() -> void:
 		Relations.on_minute()  # Молва (#125)
 		Responses.on_minute()  # отложенные ответы Отклика (#123)
 		Relations.influence_minute(s)  # донесёт, избегает, предупредит
+		Roles.on_minute(s)  # смута: выбыл носитель роли (#126)
 		# Конец арки условием на мир (#135): исход считается по миру.
 		var end: String = Outcomes.end_reached()
 		if end != "" and not RunState.building:
