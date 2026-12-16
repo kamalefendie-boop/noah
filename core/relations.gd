@@ -98,6 +98,12 @@ static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
 			continue
 		_apply(who, kind, table.get("victim" if is_victim else "seen", {}), 0)
 		_remember(who, kind)
+	# Поступок — повод Отклику (#123): встрявшая реплика о нём разносит слух сразу. После увиденного:
+	# кто видел сам, уже знает и слабее по слуху не сдвигается.
+	var said: Dictionary = {"act": kind, "cell": "%d,%d" % [WorldState.noah_x, WorldState.noah_y]}
+	if victim != "":
+		said["who"] = victim
+	Responses.record("noah_acted", said)
 
 
 ## Сдвиг шкал человека к Ною по части таблицы и его чертам; weaker — насколько слабее (слух).
@@ -161,10 +167,18 @@ static func _news(from: String, to: String) -> Array[String]:
 
 
 static func _tell(from: String, to: String) -> void:
-	var weaker: int = int((data().get("rumor", {}) as Dictionary).get("weaker", 1))
 	for k: String in _news(from, to):
-		_apply(to, k, ((data().get("acts", {}) as Dictionary).get(k, {}) as Dictionary).get("seen", {}), weaker)
-		_remember(to, k)
+		hear(to, k)
+
+
+## Человек услышал о поступке Ноя (пересказ или встрявшая реплика): знает его и сдвигает шкалы слабее
+## увиденного. Уже знает — ничего.
+static func hear(who: String, kind: String) -> void:
+	if knows(who, kind) or not ACTS.has(kind):
+		return
+	var weaker: int = int((data().get("rumor", {}) as Dictionary).get("weaker", 1))
+	_apply(who, kind, ((data().get("acts", {}) as Dictionary).get(kind, {}) as Dictionary).get("seen", {}), weaker)
+	_remember(who, kind)
 
 
 ## Прозвище Ноя: поступок, который знают не меньше rumor.nickname_from человек (больше всего знающих,

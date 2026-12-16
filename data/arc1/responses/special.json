@@ -9,6 +9,7 @@
 		{"id": "recall_debt", "type": "noah_acted", "kind": "recall", "past": "relation_changed", "once": true, "text": "{имя}: «Помнишь, когда ты… Я не забыл.»"},
 		{"id": "bystander_any", "type": "noah_acted", "kind": "line", "speaker": "bystander", "pause": 60, "text": "{свидетель}: «Чего это он?»"},
 		{"id": "bystander_idlers", "type": "noah_acted", "kind": "line", "speaker": "bystander", "speaker_traits": ["hates_idlers"], "pause": 60, "text": "{свидетель}: «Опять щенок крутится без дела.»", "far": "…опять щенок…"},
+		{"id": "later_theft_told", "type": "noah_acted", "kind": "line", "participants": {"act": "theft"}, "speaker": "bystander", "speaker_relation": {"trust": -1}, "after": 180, "if": ["trust:{speaker}<0"], "then": ["trust:{who}-1"], "text": "{свидетель}: «Это {noah} у тебя таскал, я видел.»"},
 		{"id": "met_dead_any", "type": "died", "kind": "met_dead", "text": "{имя}… живой. Я же видел, как…"}
 	]
 }

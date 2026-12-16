@@ -18,13 +18,22 @@ extends RefCounted
 ## speaker_traits — его черты, speaker_named — только именной, speaker_relation — {шкала: порог}
 ## к Ною (порог ≥ 0 — не ниже, < 0 — не выше). Именной выигрывает у безымянного, при равенстве —
 ## Rng.world_roll. pause — минуты, пока тот же человек не встрянет снова (WorldState.response_steps["@кто"]).
+##
+## Слух (#123, шаг 4): сказанное вслух человеком о поступке Ноя (повод noah_acted с act) сразу узнают все,
+## кто слышал целиком (не спят, до HEAR_FULL от говорящего), — как пересказ, слабее увиденного (Relations.hear).
+##
+## Отложенный ответ (#123, шаг 4): after — через сколько игровых минут ответ сработает; then — что он сделает
+## в мире (последствия языка условий); без text ответ только меняет мир. В if и then можно подставлять
+## участников и говорящего: «trust:{speaker}<0», «trust:{who}-2». Ответ с after в момент повода только
+## встаёт в очередь (WorldState.responses_later; once и cooldown считаются с этой минуты); в срок условия
+## и участники проверяются заново: выбыл говорящий — ответа нет, спит — ждёт, пока проснётся.
 
 const TYPES: Array[String] = StateSchema.CHANGE_TYPES
 const KINDS: Array[String] = ["line", "reaction", "scene", "last_words", "thought", "recall", "met_dead"]
 ## Виды, которые договаривают вслух рядом с Ноем (строкой над говорящим).
 const SPOKEN: Array[String] = ["line", "last_words", "recall"]
 const FIELDS: Array[String] = ["id", "type", "kind", "text", "if", "participants", "role", "once", "cooldown",
-		"speaker", "witness", "past", "traits", "far", "speaker_traits", "speaker_named", "speaker_relation", "pause"]
+		"speaker", "witness", "past", "traits", "far", "speaker_traits", "speaker_named", "speaker_relation", "pause", "after", "then"]
 const BYSTANDER: String = "bystander"
 const SCALES: Array[String] = ["trust", "fear"]
 
@@ -111,8 +120,16 @@ static func _compile(raw: Dictionary, path: String, defaults: Dictionary, errors
 		errors.append("%s: cooldown — целое число шагов от нуля, once — логическое значение" % at)
 		return
 	var kind: String = str(raw.get("kind", ""))
-	if kind not in KINDS or not raw.get("text") is String or raw.text.is_empty():
-		errors.append("%s: нужны kind (%s) и непустой text" % [at, "/".join(KINDS)])
+	var later: Variant = raw.get("after", 0)
+	if not (later is int or later is float) or int(later) != later or int(later) < 0 or not raw.get("then", []) is Array:
+		errors.append("%s: after — целые минуты от нуля, then — список последствий" % at)
+		return
+	var then_raw: Array = raw.get("then", [])
+	if kind not in KINDS or not raw.get("text", "") is String or (str(raw.get("text", "")).is_empty() and then_raw.is_empty()):
+		errors.append("%s: нужны kind (%s) и непустой text (без text — только с then)" % [at, "/".join(KINDS)])
+		return
+	if kind == "met_dead" and (raw.has("after") or raw.has("then")):
+		errors.append("%s: met_dead — только показ, без after и then" % at)
 		return
 	if not raw.get("participants", {}) is Dictionary or not raw.get("if", []) is Array:
 		errors.append("%s: нужны словарь participants и список if" % at)
@@ -125,28 +142,84 @@ static func _compile(raw: Dictionary, path: String, defaults: Dictionary, errors
 	var special: Dictionary = _special(raw, kind, type, role, at, errors)
 	if special.is_empty():
 		return
-	var conditions: Array[Dictionary] = Rules.compile_world_conditions(raw.get("if", []), at, errors)
+	var if_raw: Array = raw.get("if", [])
+	var conditions: Array[Dictionary] = []
+	var effects: Array[Dictionary] = []
+	if _templated(if_raw):
+		_check_template(if_raw, at, false, errors)
+	else:
+		if_raw = []
+		conditions = Rules.compile_world_conditions(raw.get("if", []), at, errors)
+	if _templated(then_raw):
+		_check_template(then_raw, at, true, errors)
+	else:
+		effects = Rules.compile_effects(then_raw, at, errors)
+		then_raw = []
 	var traits: Dictionary = special.traits
 	var by: Dictionary = special.bystander
-	var score: int = conditions.size() + participants.size() + int(role != "") + int(special.speaker != "") \
+	var score: int = conditions.size() + if_raw.size() + participants.size() + int(role != "") + int(special.speaker != "") \
 			+ int(special.witness) + int(special.past != "") + traits.size() + (by.traits as Array).size() \
 			+ int(by.named) + (by.relation as Dictionary).size()
-	var rule: Dictionary = {"id": id, "kind": kind, "text": raw.text, "role": role, "score": score,
+	var rule: Dictionary = {"id": id, "kind": kind, "text": str(raw.get("text", "")), "role": role, "score": score,
 			"conditions": conditions, "participants": participants, "once": raw.get("once", false),
 			"cooldown": int(delay), "speaker": special.speaker, "witness": special.witness,
-			"past": special.past, "traits": traits, "far": special.far, "by": by}
+			"past": special.past, "traits": traits, "far": special.far, "by": by,
+			"if_raw": if_raw, "then_raw": then_raw, "then": effects,
+			"after": int(later) * Clock.STEPS_PER_MINUTE}
 	_by_id[id] = rule
 	if kind == "met_dead":
 		_met_dead.append(rule)
 		return
 	if score == 0:
-		if defaults.has(type) or raw.get("once", false) or delay != 0 or kind not in ["line", "reaction", "scene"]:
+		if defaults.has(type) or raw.get("once", false) or delay != 0 or kind not in ["line", "reaction", "scene"] \
+				or int(later) != 0 or not raw.get("then", []).is_empty():
 			errors.append("%s: нужен единственный неограниченный ответ по умолчанию" % at)
 			return
 		defaults[type] = id
 	if not _rules.has(type):
 		_rules[type] = []
 	_rules[type].append(rule)
+
+
+## В строках условий или последствий есть подстановки {участник} / {speaker}.
+static func _templated(list: Array) -> bool:
+	for item: Variant in list:
+		if str(item).contains("{"):
+			return true
+	return false
+
+
+## Проверка шаблона при загрузке: подставляем на место каждого {ключа} какого-нибудь человека арки.
+static func _check_template(list: Array, at: String, effects: bool, errors: Array[String]) -> void:
+	var codes: Array[String] = ArcData.npc_codes()
+	if codes.is_empty():
+		errors.append("%s: подстановки в if/then — в арке нет людей" % at)
+		return
+	var values: Dictionary = {}
+	var keys: RegEx = RegEx.create_from_string("\\{([a-z_]+)\\}")
+	for item: Variant in list:
+		for m: RegExMatch in keys.search_all(str(item)):
+			values[m.get_string(1)] = codes[0]
+	var bound: Array = []
+	for item: Variant in list:
+		bound.append(str(item).format(values))
+	if effects:
+		Rules.compile_effects(bound, at, errors)
+	else:
+		Rules.compile_world_conditions(bound, at, errors)
+
+
+## Шаблон с подставленными участниками и говорящим. Не собрался (нет такого участника) — ok = false.
+static func _bound(list: Array, participants: Dictionary, speaker: String, effects: bool) -> Dictionary:
+	var values: Dictionary = participants.duplicate()
+	values["speaker"] = speaker
+	var bound: Array = []
+	for item: Variant in list:
+		bound.append(str(item).format(values))
+	var errors: Array[String] = []
+	var out: Array[Dictionary] = Rules.compile_effects(bound, "", errors) if effects \
+			else Rules.compile_world_conditions(bound, "", errors)
+	return {"ok": errors.is_empty(), "list": out}
 
 
 ## Поля особых реакций. Пусто — ошибка уже записана.
@@ -242,7 +315,7 @@ static func _speaker(role: String) -> String:
 	return ""
 
 
-static func _matches(rule: Dictionary, type: String, participants: Dictionary) -> bool:
+static func _matches(rule: Dictionary, type: String, participants: Dictionary, speaker: String = "") -> bool:
 	for key: String in rule.participants:
 		if participants.get(key) != rule.participants[key]:
 			return false
@@ -252,6 +325,9 @@ static func _matches(rule: Dictionary, type: String, participants: Dictionary) -
 			return false
 	if rule.past != "" and not _earlier(rule.past, str(participants.get("who", "")), type):
 		return false
+	if not (rule.if_raw as Array).is_empty():
+		var b: Dictionary = _bound(rule.if_raw, participants, speaker, false)
+		return b.ok and Rules.check(b.list)
 	return Rules.check(rule.conditions)
 
 
@@ -357,10 +433,10 @@ static func record(type: String, participants: Dictionary) -> void:
 			var last: int = WorldState.response_steps[rule.id]
 			if rule.once or WorldState.step - last < rule.cooldown:
 				continue
-		if not _matches(rule, type, participants):
-			continue
 		var speaker: String = _voice(rule, type, participants)
 		if (rule.role != "" or rule.speaker != "") and speaker.is_empty():
+			continue
+		if not _matches(rule, type, participants, speaker):
 			continue
 		if not _witnessed(rule, participants, speaker):
 			continue
@@ -368,11 +444,66 @@ static func record(type: String, participants: Dictionary) -> void:
 			WorldState.response_steps[rule.id] = WorldState.step
 		if rule.speaker == BYSTANDER and int(rule.by.pause) > 0:
 			WorldState.response_steps["@" + speaker] = WorldState.step
-		var change: Dictionary = {"step": WorldState.step, "type": type, "participants": participants.duplicate(),
-				"response": rule.id, "speaker": speaker}
-		WorldState.changes.append(change)
-		_present(change)
+		if int(rule.after) > 0:
+			WorldState.responses_later.append({"at": WorldState.step + int(rule.after), "response": rule.id,
+					"type": type, "participants": participants.duplicate(), "speaker": speaker})
+		else:
+			_fire(rule, type, participants, speaker)
 		return
+
+
+## Ответ сработал: запись в журнал, последствия в мире, слух, показ.
+static func _fire(rule: Dictionary, type: String, participants: Dictionary, speaker: String) -> void:
+	var change: Dictionary = {"step": WorldState.step, "type": type, "participants": participants.duplicate(),
+			"response": rule.id, "speaker": speaker}
+	WorldState.changes.append(change)
+	if not (rule.then_raw as Array).is_empty():
+		var b: Dictionary = _bound(rule.then_raw, participants, speaker, true)
+		if b.ok:
+			Rules.apply(b.list)
+	elif not (rule.then as Array).is_empty():
+		Rules.apply(rule.then)
+	_spread(rule, participants, speaker)
+	_present(change)
+
+
+## Сказанное вслух о поступке Ноя узнают все, кто слышал целиком.
+static func _spread(rule: Dictionary, participants: Dictionary, speaker: String) -> void:
+	var act: String = str(participants.get("act", ""))
+	if act == "" or str(rule.text) == "" or rule.kind not in SPOKEN or not WorldState.npcs.has(speaker):
+		return
+	var at: Vector2i = WorldState.person_cell(speaker)
+	var codes: Array = WorldState.npcs.keys()
+	codes.sort()
+	for who: String in codes:
+		if who == speaker or str(WorldState.npcs[who].out) != "" or WorldState.npc_state(who, "awake") == 0:
+			continue
+		if Rules.dist(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
+			Relations.hear(who, act)
+
+
+## Раз в игровую минуту (World.step): отложенные ответы, чей срок пришёл, — по порядку постановки.
+static func on_minute() -> void:
+	if WorldState.responses_later.is_empty():
+		return
+	var due: Array[Dictionary] = []
+	var kept: Array[Dictionary] = []
+	for entry: Dictionary in WorldState.responses_later:
+		(due if int(entry.at) <= WorldState.step else kept).append(entry)
+	WorldState.responses_later = kept
+	for entry: Dictionary in due:
+		var rule: Dictionary = _by_id.get(str(entry.response), {})
+		var speaker: String = str(entry.speaker)
+		if rule.is_empty():
+			continue
+		if WorldState.npcs.has(speaker):
+			if str(WorldState.npcs[speaker].out) != "":
+				continue
+			if WorldState.npc_state(speaker, "awake") == 0:
+				WorldState.responses_later.append(entry)
+				continue
+		if _matches(rule, str(entry.type), entry.participants, speaker):
+			_fire(rule, str(entry.type), entry.participants, speaker)
 
 
 ## Показ: внутренний голос — мыслью Ноя, сказанное — строкой над говорящим, если Ной рядом.
@@ -381,7 +512,7 @@ static func _present(change: Dictionary) -> void:
 	if RunState.building or RunState.simulating:
 		return
 	var said: Dictionary = describe(change)
-	if said.is_empty():
+	if said.is_empty() or str(said.text) == "":
 		return
 	if said.kind == "thought":
 		Head.noah_thought.emit("event", str(said.text))

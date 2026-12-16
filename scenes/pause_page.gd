@@ -18,6 +18,16 @@ var _open_folder: Callable = OS.shell_open
 var listening: bool = false
 var _inspect: Label
 var _actions: Label
+## Клавиша точного броска в разделе «Бой» — та, что назначена сейчас (#86).
+var _precise_keys: HBoxContainer
+## Переключатель → подпись без состояния: состояние дописывается словом «вкл» / «выкл» (#86).
+var _toggle_names: Dictionary = {}
+
+## Клавиши — плашками, как надписи на гравюре: тёмное поле, тонкая охра, светлый текст.
+const KEY_TEXT: Color = Color("f6d797")
+const KEY_BORDER: Color = Color("75644d")
+const KEY_FILL: Color = Color("241f1b")
+const KEY_COLUMN: float = 190.0
 
 
 func _ready() -> void:
@@ -29,13 +39,38 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	_line(box, "Пауза", true)
-	_inspect = _line(box, "Esc — продолжить   ·   J — журнал   ·   Alt — подсветить места и предметы")
-	_line(box, "ЛКМ — идти   ·   Shift + ЛКМ — бежать   ·   Ctrl — красться   ·   Колесо — приближение")
-	_actions = _line(box, "Наведи на персонажа, чтобы увидеть имя. Щелчок по персонажу — доступные действия.\nEnter — выбрать персонажа   ·   Esc — закрыть меню   ·   1–5 — действие или ответ   ·   Z — подождать")
-	_line(box, "R — повторить путь   ·   Shift + R — повторить бой")
-	_line(box, "Бой", true)
-	_line(box, "ЛКМ — шаг, удар или бросок   ·   Q — сменить предмет   ·   F — повернуться")
-	_line(box, "Пробел — конец хода   ·   В мини-игре пробел или клик — остановить стрелку")
+	# Клавиши по группам (#86): клавиша — плашкой в левом столбце, действие — справа, одна команда — одна строка.
+	var general: GridContainer = _group(box, "Общее")
+	_key_row(general, "Esc", "продолжить")
+	_key_row(general, "J", "журнал")
+	_inspect = _key_row(general, "Alt", "подсветить места и предметы")
+	var walk: GridContainer = _group(box, "Ходьба и камера")
+	_key_row(walk, "ЛКМ", "идти")
+	_key_row(walk, "Shift + ЛКМ", "бежать")
+	_key_row(walk, "Ctrl", "красться — включить или выключить")
+	_key_row(walk, "W A S D", "ходьба, если она включена в настройках")
+	_key_row(walk, "Колесо", "приближение")
+	_key_row(walk, "Средняя кнопка", "зажать и тянуть — сдвинуть камеру")
+	_key_row(walk, "Home", "вернуть камеру к Ною")
+	_key_row(walk, "Shift + Home", "сдвиг камеры по взгляду — включить или выключить")
+	var people: GridContainer = _group(box, "Люди и действия")
+	_actions = _line(box, "Наведи на персонажа, чтобы увидеть имя. Щелчок по персонажу — доступные действия, 1–5 — выбрать.")
+	box.move_child(_actions, people.get_index())
+	_key_row(people, "Enter", "выбрать персонажа")
+	_key_row(people, "1–5", "действие или ответ")
+	_key_row(people, "Esc", "закрыть меню")
+	_key_row(people, "Z", "подождать")
+	var replay: GridContainer = _group(box, "Повтор")
+	_key_row(replay, "R", "повторить путь")
+	_key_row(replay, "Shift + R", "повторить бой")
+	var fight: GridContainer = _group(box, "Бой")
+	_key_row(fight, "ЛКМ", "шаг, удар или бросок")
+	_key_row(fight, "Q", "сменить предмет")
+	_key_row(fight, "F", "повернуться к курсору")
+	_key_row(fight, "E", "точный бросок")
+	_precise_keys = fight.get_child(fight.get_child_count() - 2) as HBoxContainer
+	_key_row(fight, "Пробел", "конец хода")
+	_key_row(fight, "Пробел или ЛКМ", "остановить стрелку в мини-игре")
 	_line(box, "Настройки", true)
 	var row: HBoxContainer = HBoxContainer.new()
 	box.add_child(row)
@@ -48,33 +83,21 @@ func _ready() -> void:
 	wound_drops = _wound_choice("Капли", true, group)
 	row.add_child(wound_slashes)
 	row.add_child(wound_drops)
-	wasd = CheckButton.new()
-	wasd.text = "Ходьба на WASD   ·   F6"
-	wasd.toggled.connect(func(on: bool) -> void:
+	wasd = _toggle(box, "Ходьба на WASD   ·   F6", func(on: bool) -> void:
 		Settings.wasd = on
 		Settings.save())
-	box.add_child(wasd)
-	slow = CheckButton.new()
-	slow.text = "Медленная стрелка   ·   F8"
-	slow.toggled.connect(func(on: bool) -> void:
+	slow = _toggle(box, "Медленная стрелка   ·   F8", func(on: bool) -> void:
 		Settings.slow_needle = on
 		Settings.save())
-	box.add_child(slow)
-	calm = CheckButton.new()
-	calm.text = "Спокойный флешбек   ·   F5"
-	calm.toggled.connect(func(on: bool) -> void:
+	calm = _toggle(box, "Спокойный флешбек   ·   F5", func(on: bool) -> void:
 		Settings.calm_flashback = on
 		Settings.save())
-	box.add_child(calm)
-	forgiving = CheckButton.new()
-	forgiving.text = "Прощающий режим: после конца арки — назад на неделю"
-	forgiving.toggled.connect(func(on: bool) -> void:
+	forgiving = _toggle(box, "Прощающий режим: после конца арки — назад на неделю", func(on: bool) -> void:
 		Settings.forgiving = on
 		Settings.save())
-	box.add_child(forgiving)
 	for toggle: CheckButton in [wasd, slow, calm, forgiving]:
 		toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		toggle.custom_minimum_size.x = 300
+		toggle.custom_minimum_size.x = 340
 	precise = Button.new()
 	precise.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	precise.pressed.connect(func() -> void:
@@ -123,11 +146,114 @@ func _wound_choice(title: String, drops: bool, group: ButtonGroup) -> Button:
 	var marks: FigureLabels.WoundMarks = FigureLabels.WoundMarks.new()
 	button.add_child(marks)
 	button.resized.connect(func() -> void: marks.show_at(Rect2(0, 0, 46, button.size.y), 2, drops))
+	button.set_meta("title", title)
+	button.toggled.connect(func(_on: bool) -> void: _sync_wounds())
 	button.pressed.connect(func() -> void:
 		if Settings.wound_drops != drops:
 			Settings.wound_drops = drops
 			Settings.save())
 	return button
+
+
+## Выбранный рисунок ран — не только цветом, но и словом.
+func _sync_wounds() -> void:
+	for button: Button in [wound_slashes, wound_drops]:
+		if button != null:
+			button.text = str(button.get_meta("title")) + ("   ·   выбрано" if button.button_pressed else "")
+
+
+## Переключатель с состоянием словом справа: «вкл» / «выкл» видно и без цвета (#86).
+func _toggle(box: VBoxContainer, title: String, apply: Callable) -> CheckButton:
+	var toggle: CheckButton = CheckButton.new()
+	_toggle_names[toggle] = title
+	toggle.toggled.connect(func(on: bool) -> void:
+		apply.call(on)
+		_sync_toggle(toggle))
+	box.add_child(toggle)
+	_sync_toggle(toggle)
+	return toggle
+
+
+func _sync_toggle(toggle: CheckButton) -> void:
+	toggle.text = "%s   ·   %s" % [_toggle_names[toggle], "вкл" if toggle.button_pressed else "выкл"]
+	var color: Color = KEY_TEXT if toggle.button_pressed else Color(0.72, 0.68, 0.62)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		toggle.add_theme_color_override(state, color)
+
+
+## Подзаголовок группы и сетка «клавиша — действие» под ним.
+func _group(box: VBoxContainer, title: String) -> GridContainer:
+	var heading: Label = _line(box, title)
+	heading.add_theme_font_size_override("font_size", 17)
+	heading.add_theme_color_override("font_color", Color(0.8, 0.68, 0.46))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 5)
+	box.add_child(grid)
+	return grid
+
+
+## Одна команда — одна строка: плашки клавиш (сочетание — через «+») и действие словами.
+func _key_row(grid: GridContainer, keys: String, action: String) -> Label:
+	var cell: HBoxContainer = HBoxContainer.new()
+	cell.custom_minimum_size.x = KEY_COLUMN
+	cell.alignment = BoxContainer.ALIGNMENT_END
+	cell.add_theme_constant_override("separation", 4)
+	grid.add_child(cell)
+	_fill_keys(cell, keys)
+	var text: Label = Label.new()
+	text.text = action
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(text)
+	return text
+
+
+func _fill_keys(cell: HBoxContainer, keys: String) -> void:
+	for child: Node in cell.get_children():
+		cell.remove_child(child)
+		child.queue_free()
+	# «Shift + ЛКМ» — сочетание, «Пробел или ЛКМ» — любая из двух: связки пишутся между плашками.
+	for word: String in keys.replace(" + ", "\n+\n").replace(" или ", "\nили\n").split("\n"):
+		if word == "+" or word == "или":
+			var link: Label = Label.new()
+			link.text = word
+			link.add_theme_color_override("font_color", KEY_BORDER.lightened(0.3))
+			cell.add_child(link)
+		else:
+			cell.add_child(_key_chip(word))
+
+
+func _key_chip(key: String) -> Label:
+	var chip: Label = Label.new()
+	chip.text = key
+	chip.add_theme_color_override("font_color", KEY_TEXT)
+	chip.add_theme_font_size_override("font_size", 15)
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = KEY_FILL
+	style.border_color = KEY_BORDER
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 7
+	style.content_margin_right = 7
+	style.content_margin_top = 1
+	style.content_margin_bottom = 1
+	chip.add_theme_stylebox_override("normal", style)
+	return chip
+
+
+## Клавиши строки в разделе «Бой» — для проверки и для подстановки назначенной клавиши.
+func key_texts(cell: HBoxContainer) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for child: Node in cell.get_children():
+		if child is Label and not (child as Label).text in ["+", "или"]:
+			out.append((child as Label).text)
+	return out
+
+
+func precise_key_cell() -> HBoxContainer:
+	return _precise_keys
 
 
 func _line(box: VBoxContainer, text: String, heading: bool = false) -> Label:
@@ -149,6 +275,10 @@ func refresh() -> void:
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)
 	forgiving.set_pressed_no_signal(Settings.forgiving)
+	for toggle: CheckButton in [wasd, slow, calm, forgiving]:
+		_sync_toggle(toggle)
+	_sync_wounds()
+	_fill_keys(_precise_keys, OS.get_keycode_string(Settings.precise_keycode()))
 	listening = false
 	log_info.text = "Если заметишь ошибку, можешь сам прислать последний файл session_…jsonl и описание. Игра ничего не отправляет."
 	precise.text = "Точный бросок   ·   %s   —   изменить клавишу" % OS.get_keycode_string(Settings.precise_keycode())
