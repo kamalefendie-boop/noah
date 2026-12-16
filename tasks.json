@@ -612,17 +612,18 @@
         "core/world_traces.gd",
         "core/meetings.gd",
         "data/arc1/responses/special.json",
-        "data/arc1/responses/basic.json",
         "tests/test_responses_special.gd",
-        "tests/test_interject.gd",
-        "tests/test_interject.gd.uid",
         "docs/code-notes.md",
         "docs/index.md",
         "data/arc1/snapshots",
-        "data/arc1/paths"
+        "data/arc1/paths",
+        "data/thoughts.json",
+        "core/thoughts.gd",
+        "tests/test_thoughts.gd",
+        "docs/world-system.md"
       ],
       "note": "Шаг 2 слит (PR 168)",
-      "updated": "2026-12-16T13:09:28+00:00",
+      "updated": "2026-12-16T13:09:36+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
