@@ -865,10 +865,11 @@
         "tests/test_grey_karkas.gd",
         "tests/test_grey_prologue.gd",
         "tests/test_grey_prologue.gd.uid",
-        "tests/test_demo_arc.gd"
+        "tests/test_demo_arc.gd",
+        "tests/test_second_half.gd"
       ],
       "note": "",
-      "updated": "2026-12-16T15:50:15+00:00"
+      "updated": "2026-12-16T16:20:38+00:00"
     },
     "NO-181": {
       "title": "Сторож: оставшиеся правила (остаток #139)",
