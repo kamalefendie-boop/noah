@@ -104,7 +104,16 @@
 				}
 			],
 			"else": [
-				"set:massacre",
+				"set:massacre"
+			]
+		},
+		{
+			"id": "massacre_finds_noah",
+			"label": "Резня находит Ноя",
+			"when": [
+				"flag:massacre"
+			],
+			"then": [
 				"die:massacre"
 			]
 		},
@@ -138,7 +147,7 @@
 			"then": [
 				"count:camp_suspicion+1",
 				"grudge:sivy",
-				"die:beaten_sivy"
+				"die:beaten_sivy,sivy"
 			]
 		},
 		{
@@ -153,7 +162,7 @@
 			"label": "Сивый избивает Ноя",
 			"then": [
 				"grudge:sivy",
-				"wound:2,beaten_sivy"
+				"wound:2,beaten_sivy,sivy"
 			]
 		},
 		{
@@ -161,7 +170,7 @@
 			"label": "Йон бьёт Ноя половником",
 			"then": [
 				"grudge:yon",
-				"wound:1,beaten_yon"
+				"wound:1,beaten_yon,yon"
 			]
 		},
 		{
@@ -355,7 +364,7 @@
 			"label": "Щука избивает Ноя и отбирает ещё нож",
 			"then": [
 				"grudge:shchuka",
-				"wound:2,beaten_shchuka",
+				"wound:2,beaten_shchuka,shchuka",
 				"item_drop:knife,mercs_tent"
 			]
 		},
@@ -364,7 +373,7 @@
 			"label": "Ласка хлещет Ноя по лицу",
 			"then": [
 				"grudge:laska",
-				"wound:1,beaten_laska"
+				"wound:1,beaten_laska,laska"
 			]
 		},
 		{
@@ -386,14 +395,14 @@
 				"count:camp_suspicion+1",
 				"grudge:horst",
 				"set:outcast",
-				"wound:2,flogged"
+				"wound:2,flogged,horst"
 			]
 		},
 		{
 			"id": "noose",
 			"label": "Ноя вешают",
 			"then": [
-				"die:hanged"
+				"die:hanged,horst"
 			]
 		},
 		{
@@ -546,7 +555,15 @@
 			"id": "outriders",
 			"at": "d3 01:15",
 			"label": "Загонщики обходят лагерь",
-			"if": [
+			"then": [
+				"set:outriders_out"
+			]
+		},
+		{
+			"id": "outrider_shot",
+			"label": "Стрела загонщика с края лагеря",
+			"when": [
+				"flag:outriders_out",
 				"any:at:noah,forest_edge|at:noah,ford|at:noah,woodpile"
 			],
 			"then": [
