@@ -455,7 +455,7 @@ static func _threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = V
 	var d: int = Rules.dist(Combat._pos(c, a), at)
 	if d < 1 or d > _reach(c, a) or (d > 1 and not Perception.line_clear(Combat._pos(c, a), at)):
 		return false
-	if b == Combat.NOAH and WorldState.hidden and d > Perception.VIEW_HIDDEN:
+	if b == Combat.NOAH and WorldState.hidden and d > Senses.hidden_view():
 		return false
 	return Combat._see(c, Combat._pos(c, a), Combat._dir(c, a), at)
 
