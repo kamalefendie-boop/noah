@@ -1543,42 +1543,40 @@
 			]
 		},
 		{
-			"id": "crisis",
-			"crisis": true,
+			"id": "raid",
 			"at": "d3 02:30",
 			"label": "Ночь пира",
 			"if": [
-				"flag:raid_called",
+				"flag:raid_called"
+			],
+			"then": [
+				"set:massacre"
+			],
+			"else": [
+				"set:night_survived"
+			]
+		},
+		{
+			"id": "raid_finds_noah",
+			"label": "Гоблины находят Ноя в лагере",
+			"when": [
+				"flag:massacre",
 				"at:noah,camp",
 				"!at:noah,woodpile"
 			],
 			"then": [
-				"set:massacre",
 				"die:massacre,kind:goblin"
+			]
+		},
+		{
+			"id": "raid_leaves",
+			"at": "d3 03:00",
+			"label": "Гоблины уходят из лагеря",
+			"if": [
+				"flag:massacre"
 			],
-			"else_if": [
-				{
-					"if": [
-						"flag:raid_called"
-					],
-					"then": [
-						"set:massacre",
-						"arc_end:alone"
-					]
-				},
-				{
-					"if": [
-						"flag:agnes_fled"
-					],
-					"then": [
-						"set:night_survived",
-						"arc_end:agnes_gone"
-					]
-				}
-			],
-			"else": [
-				"set:night_survived",
-				"arc_end:night_passed"
+			"then": [
+				"set:raid_over"
 			]
 		},
 		{

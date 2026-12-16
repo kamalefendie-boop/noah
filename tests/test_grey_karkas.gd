@@ -56,12 +56,12 @@ func test_teachers_are_people_not_facts() -> void:
 	assert_eq(str((skills["herbs_wounds"] as Dictionary).get("teacher", "")) != "", true)
 
 
-## В данных нет смертей по часам: событие со временем никого не убивает, кроме кризиса
-## (набег находит Ноя только в лагере, остальное — угрозы по состоянию мира).
+## В данных нет смертей по часам: событие со временем только меняет мир, убивают угрозы
+## по состоянию мира (набег находит Ноя только в лагере).
 func test_no_deaths_by_the_clock() -> void:
 	for e: Variant in ArcData.load_json("events.json")["events"]:
 		var ev: Dictionary = e
-		if not ev.has("at") or bool(ev.get("crisis", false)):
+		if not ev.has("at"):
 			continue
 		var text: String = JSON.stringify([ev.get("then", []), ev.get("else", []), ev.get("else_if", [])])
 		assert_false(text.contains("die:"), "событие %s по часам никого не убивает" % ev["id"])
