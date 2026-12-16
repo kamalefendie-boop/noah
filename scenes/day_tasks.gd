@@ -5,7 +5,7 @@ extends RefCounted
 const CONFIRM: String = "Ещё один щелчок — бросить дело."
 const STOPS: Dictionary = {
 	"noise": "Шум.", "noticed": "На меня смотрят.", "heard": "Новое в разговоре.",
-	"shooed": "Меня окликнули.", "alarm": "В лагере тревога.", "caught": "Меня поймали.",
+	"shooed": "Меня окликнули.", "alarm": "Тревога.", "caught": "Меня поймали.",
 	"combat": "Начался бой.", "collapse": "Свалился с ног.", "command": "Остановился.",
 	"done": "Поручение окончено."
 }

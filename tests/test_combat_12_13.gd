@@ -29,7 +29,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _merc(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
-	var u: Dictionary = {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	var u: Dictionary = {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	u.merge(extra, true)
 	return u
@@ -41,7 +41,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -171,7 +171,7 @@ func _fight_as(attacker: String, units: Array, noah: Vector2i, noah_dir: int) ->
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": attacker, "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -184,7 +184,7 @@ func test_turn_order_alternates_sides_attacker_first_nearest_first() -> void:
 	assert_true(Combat.is_noah_turn(), "до Ноя сходил ближний гоблин — теперь ход Ноя")
 	after_each()
 	before_each()
-	c = _fight_as("camp", [_goblin("far", [20, 10], 4), _goblin("near", [16, 18], 4),
+	c = _fight_as("ours", [_goblin("far", [20, 10], 4), _goblin("near", [16, 18], 4),
 			_merc("m", [13, 18], 0)], Vector2i(9, 18), 0)
 	assert_eq(c["queue"], ["m", "near", "noah", "far"], "напали свои: свой ближний первым")
 	after_each()
@@ -211,7 +211,7 @@ func _fight_in(zone: String, units: Array, noah: Vector2i, noah_dir: int, extra:
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
 	var cd: Dictionary = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	cd.merge(extra, true)
 	Combat.combats[FIGHT] = cd
 	Combat.start(FIGHT)

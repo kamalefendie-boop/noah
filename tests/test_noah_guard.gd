@@ -88,7 +88,7 @@ func test_nonlethal_hit_then_lethal_hit_from_the_side() -> void:
 
 
 func test_camp_person_can_guard_and_survives_save_roundtrip() -> void:
-	_lesson["camp"] = ["yon"]
+	_lesson["ours"] = ["yon"]
 	var c: Dictionary = _start("yon")
 	var fp: String = Combat.fingerprint()
 	var saved: Dictionary = WorldState.snapshot()
@@ -133,7 +133,7 @@ func test_down_guard_does_not_intercept() -> void:
 
 
 func test_absent_camp_person_does_not_intercept() -> void:
-	_lesson["camp"] = ["yon"]
+	_lesson["ours"] = ["yon"]
 	WorldState.npcs["yon"]["out"] = "gone"
 	_expect_death(_start("yon"))
 

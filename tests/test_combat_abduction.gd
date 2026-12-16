@@ -28,7 +28,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _human(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
-	var u: Dictionary = {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	var u: Dictionary = {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	u.merge(extra, true)
 	return u
@@ -46,7 +46,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int, zone: String = "camp") 
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir  # в бой Ной входит с взглядом по последнему шагу
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
 

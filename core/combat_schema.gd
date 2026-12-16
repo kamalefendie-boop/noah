@@ -30,7 +30,7 @@ static func combat(c: Variant) -> Dictionary:
 	var morale: Dictionary = {}
 	var src_morale: Dictionary = src.get("morale", {})
 	for k: Variant in src_morale:
-		morale[str(k)] = int(src_morale[k])
+		morale[side(str(k))] = int(src_morale[k])
 	var smoke: Array = []
 	for k: Variant in src.get("smoke", []):
 		smoke.append([int((k as Array)[0]), int((k as Array)[1]), int((k as Array)[2])])
@@ -65,7 +65,7 @@ static func combat(c: Variant) -> Dictionary:
 		"jumped": bool(src.get("jumped", false)),
 		"engaged_turns": int(src.get("engaged_turns", 0)), "routed": _str_list(src.get("routed", [])),
 		"avengers": _str_list(src.get("avengers", [])),
-		"attacker": str(src.get("attacker", "enemy")), "queue": _str_list(src.get("queue", [])),
+		"attacker": side(str(src.get("attacker", "enemy"))), "queue": _str_list(src.get("queue", [])),
 		"qi": int(src.get("qi", 0)), "chase": int(src.get("chase", 0)),
 		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
 		"pending": pending, "noah_tired": int(src.get("noah_tired", 0)),
@@ -93,7 +93,7 @@ static func unit(v: Variant) -> Dictionary:
 		plan = {"way": str(src_plan.get("way", "wait")), "target": str(src_plan.get("target", "")),
 				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
 	return {
-		"name": str(u.get("name", "")), "side": str(u.get("side", "enemy")), "npc": str(u.get("npc", "")),
+		"name": str(u.get("name", "")), "side": side(str(u.get("side", "enemy"))), "npc": str(u.get("npc", "")),
 		"kind": str(u.get("kind", "")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
 		"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
 		"armor": str(u.get("armor", "none")), "ai": str(u.get("ai", "melee")),
@@ -156,3 +156,8 @@ static func reactions(m: Variant) -> Dictionary:
 		for k: Variant in (m as Dictionary):
 			out[str(k)] = int((m as Dictionary)[k])
 	return out
+
+
+## Сторона из сохранения: прежнее имя своих (до #138) читается как новое.
+static func side(s: String) -> String:
+	return Combat.OURS if s == Combat.LEGACY_OURS else s

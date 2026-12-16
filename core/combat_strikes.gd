@@ -136,7 +136,7 @@ static func sure_hit() -> bool:
 ## Ной бьёт только чужих: удар по своим — отдельная история (раздел 9).
 static func enemy_of_noah(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	return (c["units"] as Dictionary).has(uid) and str(c["units"][uid]["side"]) != Combat.CAMP and str(c["units"][uid]["out"]) == ""
+	return (c["units"] as Dictionary).has(uid) and str(c["units"][uid]["side"]) != Combat.OURS and str(c["units"][uid]["out"]) == ""
 
 
 ## Что Ной может бросить сейчас: нож и вещи с боевым эффектом (items.json → combat), по порядку.
@@ -259,8 +259,8 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	CombatFatigue.knock(c, uid)
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
 		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
-	if not reveal and str(u["out"]) == "dead" and _camp_person(u) != "":
-		Perception.crime(_camp_person(u), cell, true, _npc_witnesses(c, uid), false)
+	if not reveal and str(u["out"]) == "dead" and _ours_person(u) != "":
+		Perception.crime(_ours_person(u), cell, true, _npc_witnesses(c, uid), false)
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
 	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
@@ -342,16 +342,16 @@ static func _npc_witnesses(c: Dictionary, target: String) -> Array:
 			continue
 		if str(u["npc"]) != "":
 			out.append(str(u["npc"]))
-		elif str(u["kind"]) == "human" and str(u["side"]) == Combat.CAMP and not out.has(Perception.SQUAD):
+		elif str(u["kind"]) == "human" and str(u["side"]) == Combat.OURS and not out.has(Perception.SQUAD):
 			out.append(Perception.SQUAD)
 	return out
 
 
 ## Человек лагеря (код из npcs.json или безымянный свой) — для убийства в лагере; «~имя» у безымянных.
-static func _camp_person(u: Dictionary) -> String:
+static func _ours_person(u: Dictionary) -> String:
 	if str(u["npc"]) != "":
 		return str(u["npc"])
-	if str(u["kind"]) == "human" and str(u["side"]) == Combat.CAMP:
+	if str(u["kind"]) == "human" and str(u["side"]) == Combat.OURS:
 		return "~" + str(u["name"])
 	return ""
 
@@ -398,16 +398,16 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		else:
 			Combat.tell("%s убит%s" % [u["name"], " ударом в спину" if n >= 2 else ""], target, "убит")
 		CombatHolds.release(c, target)
-		if by == Combat.NOAH and _camp_person(u) != "":
+		if by == Combat.NOAH and _ours_person(u) != "":
 			Growth.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
-			Perception.crime(_camp_person(u), Combat.pos(c, target), true, _npc_witnesses(c, target))
+			Perception.crime(_ours_person(u), Combat.pos(c, target), true, _npc_witnesses(c, target))
 		_loud(c, Combat.pos(c, target), Combat.NOAH if noah_hand else by, true)
 		Combat.death_noise(c, Combat.pos(c, target))
 	else:
 		Combat.tell("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""], target, "в спину" if n >= 2 else "ранен")
 		# Ной ранил человека лагеря (например, того, кто прикрылся им): тот знает, кто бил.
-		if by == Combat.NOAH and _camp_person(u) != "":
-			Perception.crime(_camp_person(u), Combat.pos(c, target), false, _npc_witnesses(c, target))
+		if by == Combat.NOAH and _ours_person(u) != "":
+			Perception.crime(_ours_person(u), Combat.pos(c, target), false, _npc_witnesses(c, target))
 	if bool(c["until_wound"]):
 		c["ended"] = true
 	Combat.sync(c, target)
@@ -417,7 +417,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 ## когда тот ранит или убивает бойца его стороны, до конца боя ставит Ноя первой целью.
 static func _mark_avengers(c: Dictionary, victim: String) -> void:
 	var side: String = Combat._side(c, victim)
-	if side == Combat.CAMP:
+	if side == Combat.OURS:
 		return
 	for w: String in Combat._ids(c):
 		if w == victim or not Combat.active(c, w) or Combat._side(c, w) != side or Combat.civilian(c, w):
@@ -591,7 +591,7 @@ static func face_and_strike(c: Dictionary, uid: String, target: String) -> void:
 static func _intercept(c: Dictionary, attacker: String) -> bool:
 	var guard: String = str(c.get("noah_guard", ""))
 	if guard == "" or guard == Combat.NOAH or guard == attacker or not Combat.active(c, guard) \
-			or Combat._side(c, guard) != Combat.CAMP or Combat.down(c, guard):
+			or Combat._side(c, guard) != Combat.OURS or Combat.down(c, guard):
 		return false
 	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - 1
 	Combat.show({"k": "hit", "who": guard, "target": attacker})
