@@ -768,7 +768,15 @@
         "NO-137"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "docs/world-system.md",
+        "docs/index.md",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T22:36:17+00:00"
     },
     "NO-141": {
       "title": "Петля: спасение по миру",
