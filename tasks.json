@@ -768,18 +768,10 @@
         "NO-137"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/world-system.md",
-        "docs/index.md",
-        "docs/plan.md"
-      ],
-      "note": "только документы, CI для них не запускается",
-      "updated": "2026-12-16T22:46:59+00:00",
-      "slot": true,
-      "pr": 207,
-      "merging": true
+      "state": "done",
+      "note": "PR 207 слит, только документы, main зелёный",
+      "updated": "2026-12-16T22:56:29+00:00",
+      "pr": 207
     },
     "NO-141": {
       "title": "Петля: спасение по миру",

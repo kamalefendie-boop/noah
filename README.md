@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-140, NO-209 · Слияние и проверка main — NO-140
+Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-209 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -85,7 +85,7 @@
 | [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Готово | — | [PR #206](https://github.com/kamalefendie-boop/noah/pull/206) · PR 206 слит, GUT 1107/1107, main зелёный; разделы Летописи — в NO-140 |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | Готово | — | [PR #173](https://github.com/kamalefendie-boop/noah/pull/173) · Основа слита: PR 173, main зелёный; остаток правил — в docs/PLAN.md |
-| [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | На ревью | agent-864c8a764cfd3b92 | [PR #207](https://github.com/kamalefendie-boop/noah/pull/207) · только документы, CI для них не запускается · docs/world-system.md, docs/index.md, docs/plan.md |
+| [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Готово | — | [PR #207](https://github.com/kamalefendie-boop/noah/pull/207) · PR 207 слит, только документы, main зелёный |
 | [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Готово | — | [PR #157](https://github.com/kamalefendie-boop/noah/pull/157) · PR 157, 53911193, GUT 956/956, main зелёный |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
 | [NO-147](https://github.com/kamalefendie-boop/noah/issues/147) | Слои, шаг 1: нижний слой не зовёт верхний | Готово | — | [PR #149](https://github.com/kamalefendie-boop/noah/pull/149) · PR 149 слит, CI зелёный |
