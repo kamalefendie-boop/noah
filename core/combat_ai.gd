@@ -4,7 +4,10 @@ class_name CombatAI
 ## Снаружи зовите через Combat; здесь только статические функции.
 
 ## ИИ: место, откуда удар не пробьёт цель (в лоб по броне), дороже — ищут бок или спину.
-const PIERCE_MISS: int = 150
+## Обход клеток пути: под ударом и в луже масла дороже во столько раз (data/combat.json, аудит В5).
+static var THREAT_WEIGHT: float
+static var OIL_WEIGHT: float
+static var PIERCE_MISS: int  # data/combat.json (аудит В5)
 
 const MORALE_LABELS: Array[String] = ["держится", "дрогнула", "бежит"]
 
@@ -358,12 +361,12 @@ static func _route(c: Dictionary, uid: String, to: Vector2i, threats: Variant = 
 	for cell: Variant in tc:
 		var v: Vector2i = cell
 		if v != to and v != me and Grid.astar.is_in_boundsv(v):
-			Grid.astar.set_point_weight_scale(v, 100.0)
+			Grid.astar.set_point_weight_scale(v, THREAT_WEIGHT)
 			marked.append(v)
 	for k: Variant in c["oil"]:
 		var v: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
 		if v != to and not marked.has(v) and Grid.astar.is_in_boundsv(v):
-			Grid.astar.set_point_weight_scale(v, 50.0)
+			Grid.astar.set_point_weight_scale(v, OIL_WEIGHT)
 			marked.append(v)
 	var p: Array[Vector2i] = Combat._path(c, uid, to, true, occ)
 	for v: Vector2i in marked:

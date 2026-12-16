@@ -337,6 +337,11 @@ static func roles_data() -> Dictionary:
 	return _clean("res://data/roles.json")
 
 
+## Числа подгонки боя (data/combat.json, общий для всех арок; аудит В5).
+static func combat_tuning() -> Dictionary:
+	return _clean("res://data/combat.json")
+
+
 ## Отношения (data/relations.json, общий для всех арок; #125).
 static func relations_data() -> Dictionary:
 	return _clean("res://data/relations.json")
