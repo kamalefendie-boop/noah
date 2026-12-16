@@ -260,16 +260,26 @@ def change(board, args, owner):
             row.update(state="review", pr=args.pr, areas=areas, note=clean(args.note))
         elif op == "merge":
             require(row["state"] == "review" and row.get("slot"), "Нужен опубликованный PR.")
+            # Бронь — только на минуты слияния (#197): полный GUT и зелёная проверка PR на свежем main — до неё.
+            require(args.green, "Сначала полный GUT и зелёная проверка PR на свежем main, потом merge --green.")
             require(not holders(board, "merging"), "Дождитесь слияния и проверки main.")
             row["merging"] = True
         elif op == "unmerge":
             require(row.get("merging"), "Брони слияния нет.")
-            row.update(merging=False, note=clean(args.note))
+            if args.merged:
+                # Шаг слит (#197): бронь, место и PR освобождаются, задача продолжается следующим шагом.
+                row.update(merging=False, state="active", merged=True, note=clean(args.note))
+                row.pop("slot", None)
+                row.pop("pr", None)
+            else:
+                row.update(merging=False, note=clean(args.note))
         elif op in ("release", "done"):
             if op == "done":
-                require(row["state"] == "review" and args.merged, "Сначала подтвердите слияние PR.")
-                require(not parallel or (row.get("merging") and args.green),
-                        "Нужна бронь слияния и подтверждение зелёной проверки main (--green).")
+                # Последний шаг уже слит под бронью (unmerge --merged) — закрыть можно без брони (#197).
+                landed = bool(row.get("merged")) and not row.get("pr") and row["state"] in ("active", "blocked")
+                require(args.merged and (row["state"] == "review" or landed), "Сначала подтвердите слияние PR.")
+                require(not parallel or (args.green and (row.get("merging") or landed)),
+                        "Нужна бронь слияния (или шаг уже слит: unmerge --merged) и --green.")
             else:
                 require(not row.get("pr"), "Открытый PR передавайте через handoff.")
             row.update(state="done" if op == "done" else "free", note=clean(args.note))
@@ -277,6 +287,7 @@ def change(board, args, owner):
             row.pop("areas", None)
             row.pop("slot", None)
             row.pop("merging", None)
+            row.pop("merged", None)
             if args.parallel:
                 enable_parallel(board)
     row["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
