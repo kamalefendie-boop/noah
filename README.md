@@ -102,4 +102,4 @@
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-94490bd96fd0673a | Часть 1 слита: PR 202 (14881ed) · scenes/hud.gd, scenes/camp.gd |
 | [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | Готово | — | [PR #204](https://github.com/kamalefendie-boop/noah/pull/204) · PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md |
-| [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | По согласованию | — |  |
+| [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | В работе | codex-a00a11e5ffbad4bd | docs/art/ground |
