@@ -638,18 +638,10 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "tests/test_relations.gd",
-        "core/roles.gd.uid",
-        "tests/test_roles.gd.uid"
-      ],
-      "note": "шаг 1 из 3: роли",
-      "updated": "2026-12-16T15:28:58+00:00",
-      "slot": true,
-      "pr": 177,
-      "merging": true
+      "state": "done",
+      "note": "PR 177 слит, GUT 1055/1055, main зелёный",
+      "updated": "2026-12-16T15:55:54+00:00",
+      "pr": 177
     },
     "NO-127": {
       "title": "Лица: замыслы и итоги именных",
