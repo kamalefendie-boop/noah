@@ -735,22 +735,10 @@
         "NO-117"
       ],
       "manual": true,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/knowledge.gd",
-        "core/snapshot_builder.gd",
-        "data/arc1/facts.json",
-        "data/arc1/snapshots",
-        "data/arc1/paths",
-        "tests/test_knowledge.gd",
-        "docs/plan.md"
-      ],
-      "note": "две отметки, common",
-      "updated": "2026-12-16T17:47:43+00:00",
-      "slot": true,
-      "pr": 195,
-      "merging": true
+      "state": "done",
+      "note": "PR 195 слит, GUT 1091/1091, main зелёный",
+      "updated": "2026-12-16T18:14:51+00:00",
+      "pr": 195
     },
     "NO-137": {
       "title": "Каркас: тесты и правила наполнения",
