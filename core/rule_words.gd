@@ -22,6 +22,7 @@ static func register() -> void:
 	Rules.register_check("role", _check_role)
 	Rules.register_check("alive", _check_alive)
 	Rules.register_check("unrest", _check_unrest)
+	Rules.register_check("plan", _check_plan)
 	Rules.register_check("order", _check_order)
 	Rules.register_effect("role", _do_role)
 	Rules.register_effect("trust", _do_scale)
@@ -64,6 +65,10 @@ static func _check_role(c: Dictionary) -> bool:
 
 static func _check_alive(c: Dictionary) -> bool:
 	return Rules._compare(Roles.alive(), str(c["op"]), c["value"])
+
+
+static func _check_plan(c: Dictionary) -> bool:
+	return Designs.reached(str(c["who"]), str(c["stage"]), bool(c["exact"]))
 
 
 static func _check_unrest(c: Dictionary) -> bool:

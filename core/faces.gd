@@ -24,8 +24,9 @@ static func load_arc(errors: Array[String]) -> void:
 	_routine_places = int(cat.get("routine_places", 3))
 	for id: String in traits:
 		var td: Dictionary = traits[id]
-		if not StateSchema.FACETS.has(str(td.get("facet", ""))) or str(td.get("facet", "")) == StateSchema.ROUTINE:
-			errors.append("traits.json: у черты «%s» грань бывает %s (кроме routine)" % [id, StateSchema.FACETS])
+		var tf: String = str(td.get("facet", ""))
+		if not StateSchema.FACETS.has(tf) or tf == StateSchema.ROUTINE or StateSchema.DESIGN_FACETS.has(tf):
+			errors.append("traits.json: у черты «%s» грань бывает %s (кроме routine, want, fear — они из замысла)" % [id, StateSchema.FACETS])
 	var kinds: Dictionary = ArcData.nameless()
 	for kind: String in kinds:
 		var kd: Dictionary = kinds[kind]
@@ -53,6 +54,13 @@ static func load_arc(errors: Array[String]) -> void:
 		var own: Dictionary = nd.get("character", {})
 		for t: String in own:
 			list.append(_compile(who, t, own[t] if own[t] is Dictionary else {}, traits, errors))
+		for f: String in StateSchema.DESIGN_FACETS:
+			# Желание и страх замысла (#127): узнаются, как черты, по проявлению в мире.
+			var raw_d: Array = []
+			for c: Variant in Designs.facet(who, f).get("shows", []):
+				raw_d.append(str(c).replace("{who}", who))
+			if not raw_d.is_empty():
+				list.append({"trait": f, "conds": Rules.compile_world_conditions(raw_d, "designs.json: %s, %s" % [who, f], errors)})
 		_watch[who] = list
 
 
@@ -99,6 +107,9 @@ static func traits_of(subject: String) -> Array[String]:
 		return rolled(subject, Head.playthrough_seed)
 	for t: String in ((ArcData.npcs().get(subject, {}) as Dictionary).get("character", {}) as Dictionary):
 		out.append(t)
+	for f: String in StateSchema.DESIGN_FACETS:
+		if not Designs.facet(subject, f).is_empty():
+			out.append(f)
 	return out
 
 
@@ -119,6 +130,8 @@ static func rolled(kind: String, playthrough: int) -> Array[String]:
 
 
 static func facet_of(trait_id: String) -> String:
+	if StateSchema.DESIGN_FACETS.has(trait_id):
+		return trait_id
 	var td: Dictionary = (ArcData.traits_catalog().get("traits", {}) as Dictionary).get(trait_id.get_slice(":", 0), {})
 	return str(td.get("facet", ""))
 
@@ -232,7 +245,7 @@ static func cards() -> Array[Dictionary]:
 		var nameless: bool = ArcData.nameless().has(subject)
 		var facets: Array[Dictionary] = []
 		for f: String in StateSchema.FACETS:
-			if nameless and (f == "guards" or f == StateSchema.ROUTINE):
+			if nameless and (f == "guards" or f == StateSchema.ROUTINE or StateSchema.DESIGN_FACETS.has(f)):
 				continue  # у безымянных — без «кого бережёт» и без распорядка
 			var items: Array[Dictionary] = []
 			if f == StateSchema.ROUTINE:
@@ -245,7 +258,8 @@ static func cards() -> Array[Dictionary]:
 					if facet_of(str(t)) != f:
 						continue
 					var target: String = str(t).get_slice(":", 1) if str(t).contains(":") else ""
-					var label: String = str((traits[str(t).get_slice(":", 0)] as Dictionary).get("label", t))
+					var label: String = str(Designs.facet(subject, f).get("label", t)) if StateSchema.DESIGN_FACETS.has(f) \
+							else str((traits[str(t).get_slice(":", 0)] as Dictionary).get("label", t))
 					items.append({"text": label.replace("{target}", ArcData.npc_name(target)), "level": int(known[t])})
 			facets.append({"label": str(labels.get(f, f)), "items": items})
 		var first: String = subject

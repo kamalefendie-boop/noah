@@ -30,7 +30,11 @@ const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "s
 
 ## Типы изменений мира (Отклик, #122).
 ## Грани черт людей (каркас, раздел 8; #124): закрытый список.
-const FACETS: Array[String] = ["threat", "anger", "guards", "weakness", "routine"]
+const FACETS: Array[String] = ["threat", "anger", "guards", "weakness", "want", "fear", "routine"]
+## Грани замысла (#127): желание и страх именного — из <арка>/designs.json, не из каталога черт.
+const WANT: String = "want"
+const FEAR: String = "fear"
+const DESIGN_FACETS: Array[String] = [WANT, FEAR]
 ## Черта-грань «распорядок»: открывается распорядком, не проявлением.
 const ROUTINE: String = "routine"
 ## Умение учителя (#120): черта «teaches:<навык>» в npcs.json → character — без грани, своё проявление

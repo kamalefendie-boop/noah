@@ -1,0 +1,23 @@
+{
+	"_note": "Замыслы именных (каркас 14.12, раздел 12; #127). Заглушка для тестов систем. У человека: want / fear — желание и страх (грани на странице «Люди»: label — подпись, shows — проявление в мире, узнаются, как черты); contradiction — противоречие, только для автора; leans_on — на кого нить опирается (не больше двух); stages — 4–6 стадий: if — условие на мир, then — последствия; распорядок стадии — в schedules.json условием plan:кто==стадия; fallback — запасная ветка, если опора выбыла; results — 2–3 итога, первый с верными if, в конце арки пишется в летопись.",
+	"yon": {
+		"want": {"label": "Уйти из отряда", "shows": ["plan:{who}>=hoards", "at:{who},kitchen_tent"]},
+		"fear": {"label": "Хорста", "shows": ["near:{who},horst", "fear:{who}.horst>=1"]},
+		"contradiction": "Хочет уйти, но без отряда пропадёт.",
+		"leans_on": ["hilda"],
+		"stages": [
+			{"id": "grumbles", "if": ["trust:yon>=1"]},
+			{"id": "hoards", "if": [], "then": ["fear:yon.horst+1"]},
+			{"id": "decides", "if": ["daypart:night"]},
+			{"id": "ready", "if": []}
+		],
+		"fallback": [
+			{"id": "alone", "if": []},
+			{"id": "stays", "if": []}
+		],
+		"results": [
+			{"id": "left", "label": "ушёл", "if": ["plan:yon>=ready"]},
+			{"id": "stayed", "label": "остался", "if": []}
+		]
+	}
+}

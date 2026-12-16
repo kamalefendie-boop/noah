@@ -128,6 +128,12 @@ func compose(outcome: String, limit: bool = false) -> Dictionary:
 	for f: String in _carry:
 		if bool(WorldState.flags.get(f, false)):
 			legacy.append("%s:flag:%s" % [arc, f])
+	# Итоги замыслов именных (#127): в летопись — строкой эпилога и пометкой для следующих арок.
+	var res: Dictionary = Designs.results()
+	for who: String in ArcData.npc_codes():
+		if res.has(who):
+			legacy.append("%s:plan:%s=%s" % [arc, who, res[who]])
+			lines.append("%s — %s" % [ArcData.npc_name(who), Designs.result_label(who, str(res[who]))])
 	var deaths: int = 0
 	for d: Dictionary in Head.deaths:
 		if str(d.get("arc", "")) == arc:
