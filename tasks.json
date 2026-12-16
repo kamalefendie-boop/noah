@@ -745,7 +745,7 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/guard.gd",
@@ -756,9 +756,10 @@
         "tests/test_demo_arc.gd",
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T13:33:56+00:00",
-      "slot": true
+      "note": "Основа PR 173, GUT 1022/1022, CI зелёный",
+      "updated": "2026-12-16T13:39:16+00:00",
+      "slot": true,
+      "pr": 173
     },
     "NO-140": {
       "title": "Каркас: разделы Летописи без владельца",
