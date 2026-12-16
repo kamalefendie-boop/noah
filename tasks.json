@@ -909,7 +909,35 @@
       "issue": 188,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_ai.gd",
+        "core/combat_fatigue.gd",
+        "core/combat_goals.gd",
+        "core/combat_holds.gd",
+        "core/combat_memory.gd",
+        "core/combat_noah.gd",
+        "core/combat_strikes.gd",
+        "tests/test_audit_fable_12_11.gd",
+        "tests/test_catches.gd",
+        "tests/test_combat_12_13.gd",
+        "tests/test_combat_abduction.gd",
+        "tests/test_combat_actions.gd",
+        "tests/test_combat_ai.gd",
+        "tests/test_combat_audit_v3_v4.gd",
+        "tests/test_combat_fatigue.gd",
+        "tests/test_combat_goals.gd",
+        "tests/test_combat_memory.gd",
+        "tests/test_combat_reactions.gd",
+        "tests/test_combat_review_12_11.gd",
+        "tests/test_jumpy.gd",
+        "tests/test_noah_guard.gd",
+        "tests/test_stealth.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-16T17:05:26+00:00"
     }
   }
 }
