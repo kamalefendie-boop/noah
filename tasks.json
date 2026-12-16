@@ -849,7 +849,23 @@
       "issue": 182,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat_holds.gd",
+        "core/combat_schema.gd",
+        "core/combat.gd",
+        "core/combat_ai.gd",
+        "core/combat_strikes.gd",
+        "core/combat_noah.gd",
+        "core/perception.gd",
+        "tests/test_combat_audit_v3_v4.gd",
+        "tests/test_combat_audit_v3_v4.gd.uid",
+        "data/arc1/snapshots",
+        "data/arc1/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-16T16:11:17+00:00"
     }
   }
 }
