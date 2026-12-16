@@ -4,13 +4,13 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 5/5: NO-005, NO-082, NO-113, NO-181, NO-193 · Слияние и проверка main — NO-005
+Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-082, NO-113, NO-181, NO-193 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
 | Задача | Что сделать | Состояние | Исполнитель | Условия и результат |
 |---|---|---|---|---|
-| [NO-005](https://github.com/kamalefendie-boop/noah/issues/5) + [#1](https://github.com/kamalefendie-boop/noah/issues/1) | Стелс и свет вне конуса | На ревью | agent-733f1fce8ed5b04f | [PR #28](https://github.com/kamalefendie-boop/noah/pull/28) · PR 28 слит 13.12, Issue 5 и 1 закрыты · .github/agent_tasks.md |
+| [NO-005](https://github.com/kamalefendie-boop/noah/issues/5) + [#1](https://github.com/kamalefendie-boop/noah/issues/1) | Стелс и свет вне конуса | Готово | — | [PR #28](https://github.com/kamalefendie-boop/noah/pull/28) · PR 28 слит 13.12.2026, Issue 5 и 1 закрыты; запись закрыта по поручению автора |
 | [NO-021](https://github.com/kamalefendie-boop/noah/issues/21) | Сон без отрисовки | Свободно | — | Пункт 3 плана |
 | [NO-008](https://github.com/kamalefendie-boop/noah/issues/8) | Ход дня и поручения | Свободно | — | Пункт 4 плана |
 | [NO-022](https://github.com/kamalefendie-boop/noah/issues/22) | Тихие мысли и вещи Ноя | Готово | — | [PR #46](https://github.com/kamalefendie-boop/noah/pull/46) · PR #46, b88ef47, GUT 757/757. GitHub Actions зелёные на PR и main, снимки, пути и запуск проверены. Общие файлы свободны. |
