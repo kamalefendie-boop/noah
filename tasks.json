@@ -564,7 +564,7 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/state_schema.gd",
@@ -582,8 +582,8 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "note": "Шаги 1–2 слиты (PR 160, 162), дальше шаг 3",
-      "updated": "2026-12-15T23:37:53+00:00",
+      "note": "Шаг 3 — PR 163, GUT 988/988, CI зелёный",
+      "updated": "2026-12-16T00:00:29+00:00",
       "slot": true,
       "pr": 160,
       "merging": false
