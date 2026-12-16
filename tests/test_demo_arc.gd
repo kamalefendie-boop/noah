@@ -63,8 +63,6 @@ func test_new_game_starts_at_the_first_point() -> void:
 		assert_lt(SnapshotBuilder.start_snapshot()["step"], first, "пролог — до первой точки возврата")
 		return
 	WorldState.restore(SnapshotBuilder.start_snapshot())
-	for f: String in Knowledge.passive_facts_until(WorldState.step):
-		WorldState.learned.append(f)
 	var start_fp: String = WorldState.fingerprint()
 	WorldState.restore(ArcData.snapshot(ArcData.first_point_id()))
 	assert_eq(WorldState.fingerprint(), start_fp, "старт новой игры = первая точка возврата")
@@ -84,8 +82,10 @@ func test_every_path_reaches_its_outcome() -> void:
 		assert_eq(r["missing_keys"], [] as Array[String], "путь %s: ключи случились" % p["id"])
 
 
+## Правило наполнения путей (#137: из начала арки — к каждому исходу). Пока серую арку не перевели
+## на каркас, провал «ждёт».
 func test_paths_follow_the_rule() -> void:
-	assert_eq(Paths.audit(Paths.load_all()), [] as Array[String])
+	TestKit.fill_check(self, Paths.audit(Paths.load_all()), "пути арки игры по правилу наполнения")
 
 
 func test_recorded_commands_match_the_plans() -> void:

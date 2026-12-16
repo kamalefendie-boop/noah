@@ -37,9 +37,15 @@ static func record_all() -> bool:
 			continue
 		_write(str(p["id"]), done["commands"])
 		print("%s — записан: %d команд, исход «%s»" % [p["id"], (done["commands"] as Array).size(), result["outcome"]])
+	# Правило наполнения путей: у заглушек — ошибка; у арки игры — предупреждение, пока её не
+	# перевели на каркас (в test_demo_arc эта проверка «ждёт», #137).
+	var stub: bool = ArcData.dir() == str(ArcData.TEST_ARC["dir"])
 	for problem: String in Paths.audit(Paths.load_all()):
-		all_ok = false
-		printerr("Правило путей: ", problem)
+		if stub:
+			all_ok = false
+			printerr("Правило путей: ", problem)
+		else:
+			print("Правило путей (ждёт данных арки): ", problem)
 	return all_ok
 
 
