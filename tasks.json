@@ -957,6 +957,13 @@
       ],
       "note": "",
       "updated": "2026-12-16T17:29:32+00:00"
+    },
+    "NO-194": {
+      "title": "Очередь: не прятать ответ agent_queue.py",
+      "issue": 194,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
