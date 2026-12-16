@@ -606,7 +606,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/responses.gd",
@@ -624,8 +624,8 @@
         "docs/world-system.md",
         "scenes/camp.gd"
       ],
-      "note": "шаг 3: PR 174",
-      "updated": "2026-12-16T14:09:08+00:00",
+      "note": "шаг 3: PR 174, GUT 1028/1028",
+      "updated": "2026-12-16T14:25:48+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
