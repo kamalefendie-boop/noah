@@ -28,7 +28,7 @@ var _depth: int = 0
 ## rescue — устаревшая пометка: спасение теперь по миру (Rescues, #141); поле принимается и ничего не
 ## делает, пока данные серой арки не переведены на каркас (#129).
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought", "piece"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -131,6 +131,9 @@ func load_arc(errors: Array[String]) -> void:
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
+			# Кусок истории для Драматурга (#128): сила, время дня, окно, «про Ноя». Сам не срабатывает —
+			# время ставит план цикла (Drama); поле проверяет Drama.load_arc.
+			"piece": (e.get("piece", {}) as Dictionary).duplicate(true) if e.get("piece") is Dictionary else {},
 		}
 		if at >= 0:
 			if not by_step.has(at):

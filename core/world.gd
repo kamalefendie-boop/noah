@@ -109,6 +109,7 @@ func read_arc() -> Array[String]:
 	Relations.load_arc(errors)
 	Roles.load_arc(errors)
 	Designs.load_arc(errors)
+	Drama.load_arc(errors)  # после Timeline: куски истории — события
 	WorldTraces.load_data(errors)
 	return errors
 
@@ -301,6 +302,8 @@ func step() -> void:
 		Relations.influence_minute(s)  # донесёт, избегает, предупредит
 		Roles.on_minute(s)  # смута: выбыл носитель роли (#126)
 		Designs.on_minute()  # замыслы именных: шаг к желанию (#127)
+		if not (Prologue.enabled and s < Prologue.first_step):
+			Drama.on_minute(s)  # Драматург: план цикла и куски истории (#128); в прологе выключен
 		# Конец арки условием на мир (#135): исход считается по миру.
 		var end: String = Outcomes.end_reached()
 		if end != "" and not RunState.building:
