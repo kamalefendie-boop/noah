@@ -1,0 +1,152 @@
+{
+	"id": "prologue",
+	"label": "Обучение до первой точки возврата",
+	"prologue": true,
+	"plan": [
+		{
+			"wait_until": "d1 06:03"
+		},
+		{
+			"fight": [
+				"cface:6",
+				"cthrow:pg_archer,body,hit"
+			]
+		},
+		{
+			"check": "flag:pro_won"
+		},
+		{
+			"pick": "knife"
+		},
+		{
+			"wait_until": "d1 06:31"
+		},
+		{
+			"near": "npc:hilda"
+		},
+		{
+			"do": "hilda_treat_wound"
+		},
+		{
+			"wait_until": "d1 07:16"
+		},
+		{
+			"near": "object:pro_cup"
+		},
+		{
+			"do": "pro_dose",
+			"dose": 50
+		},
+		{
+			"check": "object:pro_cup==ready"
+		},
+		{
+			"check": "!item:sleep_herbs"
+		},
+		{
+			"wait_until": "d1 08:31"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait": 12
+		},
+		{
+			"errand": "pro_kitchen"
+		},
+		{
+			"wait_until": "d1 11:01"
+		},
+		{
+			"sneak": true
+		},
+		{
+			"near": [
+				9,
+				5
+			]
+		},
+		{
+			"button": "b:hide"
+		},
+		{
+			"wait_until": "d1 11:55"
+		},
+		{
+			"check": "learned:pro_watchword"
+		},
+		{
+			"button": "b:unhide"
+		},
+		{
+			"sneak": false
+		},
+		{
+			"wait_until": "d1 12:01"
+		},
+		{
+			"near": "npc:laska"
+		},
+		{
+			"talk": "laska"
+		},
+		{
+			"say": "g_laska_watchword"
+		},
+		{
+			"say": "laska.watchword.next"
+		},
+		{
+			"check": "flag:pro_reported"
+		},
+		{
+			"wait_until": "d1 13:01"
+		},
+		{
+			"sneak": true
+		},
+		{
+			"near": [
+				14,
+				18
+			]
+		},
+		{
+			"do": "pro_steal_flask"
+		},
+		{
+			"check": "item:flask"
+		},
+		{
+			"sneak": false
+		},
+		{
+			"wait_until": "d1 15:01"
+		},
+		{
+			"near": "npc:yon"
+		},
+		{
+			"do": "pro_give_flask"
+		},
+		{
+			"check": "flag:pro_flask_brought"
+		},
+		{
+			"mark": "lessons_done"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait_until": "d1 20:01"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d2 06:30"
+		}
+	]
+}

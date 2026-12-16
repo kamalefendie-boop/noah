@@ -170,7 +170,7 @@ func test_k1_camp_people_return_to_their_schedule_after_combat() -> void:
 	p["out"] = ""
 	p["x"] = 7
 	p["y"] = 36
-	Combat._join(c, "patrol_1")
+	Combat.join(c, "patrol_1")
 	p["entry"] = 0  # будто до боя шёл по записи распорядка
 	var u: Dictionary = c["units"]["patrol_1"]
 	u["x"] = 8  # бой занёс его в сторону
@@ -531,7 +531,7 @@ func test_o3_unknown_npc_fields_are_errors_and_power_is_one_field() -> void:
 	Combat.start(COMBAT)
 	var c: Dictionary = WorldState.combat
 	_put(fighter, Vector2i(7, 36))
-	Combat._join(c, fighter)
+	Combat.join(c, fighter)
 	assert_eq(int(c["units"][fighter]["power"]), int(d[fighter]["power"]))
 
 

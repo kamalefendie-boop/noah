@@ -127,16 +127,16 @@ func test_stone_stuns_without_a_wound() -> void:
 func test_smoke_blocks_sight_for_two_turns() -> void:
 	var c: Dictionary = _fight([_goblin("g", [12, 18], 4), _merc("m", [15, 18], 4)], Vector2i(9, 18), 0)
 	WorldState.give_item("smoke_pot")
-	assert_true(Combat._sees(c, "m", "g"), "до дыма наёмник видит гоблина")
+	assert_true(Combat.sees(c, "m", "g"), "до дыма наёмник видит гоблина")
 	_do("cthrow:g,body,auto,smoke_pot")
-	assert_false(Combat._sees(c, "m", "g"), "сквозь дым не видно")
-	assert_false(Combat._sees(c, "g", "noah"), "изнутри дыма не видно")
+	assert_false(Combat.sees(c, "m", "g"), "сквозь дым не видно")
+	assert_false(Combat.sees(c, "g", "noah"), "изнутри дыма не видно")
 	assert_false(Combat.can_throw("g"), "и бросить в дым нельзя")
 	c["turn"] = 2
-	Combat._begin_turn(c)
-	assert_false(Combat._sees(c, "m", "g"), "второй ход — дым ещё стоит")
+	Combat.begin_turn(c)
+	assert_false(Combat.sees(c, "m", "g"), "второй ход — дым ещё стоит")
 	c["turn"] = 3
-	Combat._begin_turn(c)
+	Combat.begin_turn(c)
 	assert_true((c["smoke"] as Array).is_empty(), "дым рассеялся")
 
 
@@ -146,9 +146,9 @@ func test_oil_drops_those_in_it_and_those_who_step_in() -> void:
 	WorldState.give_item("oil")
 	_do("cthrow:g,body,auto,oil")
 	assert_eq(int(_u("g")["down"]), 1, "гоблин в луже упал")
-	CombatStrikes._strike(c, "m", "g")
+	CombatStrikes.strike(c, "m", "g")
 	assert_eq(int(_u("g")["wounds"]), 2, "лежащего лёгкое оружие ранит даже сквозь лёгкую броню")
-	Combat._walk(c, "m", [Vector2i(11, 19)] as Array[Vector2i], 1)
+	Combat.walk(c, "m", [Vector2i(11, 19)] as Array[Vector2i], 1)
 	assert_eq(int(_u("m")["down"]), 1, "вошёл в масло — упал")
 
 
@@ -165,7 +165,7 @@ func test_hide_needs_cover_and_ambushes_the_first_on_the_line() -> void:
 	_do("chide")
 	assert_true(WorldState.hidden)
 	assert_true(bool(c["acted"]), "затаиться — действие хода")
-	Combat._walk(c, "g", [Vector2i(3, 36)] as Array[Vector2i], 1)
+	Combat.walk(c, "g", [Vector2i(3, 36)] as Array[Vector2i], 1)
 	# Вышел на линию лицом к Ною: спереди, но не видит затаившегося — не ждёт, рана одна (13.12.2026).
 	assert_eq(int(_u("g")["wounds"]), 1, "вышел на линию — нож сам, наверняка; спереди — рана одна")
 	assert_eq(int(WorldState.items["knives"]), 3)
@@ -179,7 +179,7 @@ func test_cover_holds_from_afar_so_the_archer_runs_up() -> void:
 			Vector2i(7, 36), 4)
 	assert_true(CombatAI._covered(c, "noah"), "Ной в устье оврага")
 	assert_false(CombatAI._can_shoot_from(c, "a", Vector2i(3, 36), "noah"), "издалека по укрытию не стрелять")
-	CombatAI._act(c, "a")
+	CombatAI.act(c, "a")
 	assert_lte(Rules.dist(_cell("a"), WorldState.noah_cell()), Combat.COVER_CLOSE, "перебежал ближе")
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES, "и выстрелил")
 
@@ -187,13 +187,13 @@ func test_cover_holds_from_afar_so_the_archer_runs_up() -> void:
 func test_archer_poisons_and_the_wound_kills_unless_treated() -> void:
 	var c: Dictionary = _fight([_goblin("a", [12, 18], 4, {"ai": "ranged", "range": 6, "poison_hours": 4})],
 			Vector2i(9, 18), 0)
-	CombatStrikes._strike(c, "a", "noah")
+	CombatStrikes.strike(c, "a", "noah")
 	assert_gt(WorldState.noah_poison, WorldState.step, "рана отравлена")
 	assert_true(Rules.check(Rules.compile_conditions(["poisoned"], "тест", [] as Array[String])))
 	Rules.apply(Rules.compile_effects(["cure:poison"], "тест", [] as Array[String]))
 	assert_eq(WorldState.noah_poison, 0, "вылечили")
 	WorldState.noah_wounds = 0
-	CombatStrikes._strike(c, "a", "noah")
+	CombatStrikes.strike(c, "a", "noah")
 	WorldState.combat = {}
 	var deadline: int = WorldState.noah_poison
 	WorldState.step = deadline - 1
@@ -225,7 +225,7 @@ func test_wounded_merc_grabs_noah_and_blows_land_in_noah() -> void:
 	assert_eq(Combat.holder(), "m")
 	assert_eq(Combat.grip(), "weak", "попал в полосу — схватили слабо")
 	var before: int = WorldState.noah_wounds
-	CombatStrikes._strike(c, "x", "m")
+	CombatStrikes.strike(c, "x", "m")
 	assert_gt(WorldState.noah_wounds, before, "удар по держащему приходится в Ноя")
 
 
@@ -269,7 +269,7 @@ func test_goblins_do_not_grab() -> void:
 	var c: Dictionary = _fight([_goblin("x", [10, 18], 4, {"traits": ["meat_shield"], "wounds": 1}),
 			_merc("m", [11, 18], 4)], Vector2i(9, 18), 0)
 	_u("m")["plan"] = {"way": "strike", "target": "x", "cell": [0, 0]}
-	assert_false(CombatHolds._wants_grab(c, "x"))
+	assert_false(CombatHolds.wants_grab(c, "x"))
 
 
 # --- показ хода остальных -----------------------------------------------------
@@ -312,8 +312,8 @@ func _back_to_noah(armor: String, rank: int) -> Dictionary:
 func test_knife_close_rank_0_and_1_cannot_pierce_plate_even_from_behind() -> void:
 	for rank: int in [0, 1]:
 		var c: Dictionary = _back_to_noah("plate", rank)
-		assert_false(Combat._sees(c, "g", "noah"), "гоблин Ноя не видит")
-		assert_eq(CombatStrikes._noah_blow(c, "g"), 0, "ступень %d: латы не берёт" % rank)
+		assert_false(Combat.sees(c, "g", "noah"), "гоблин Ноя не видит")
+		assert_eq(CombatStrikes.noah_blow(c, "g"), 0, "ступень %d: латы не берёт" % rank)
 		_do("cstab:g")
 		assert_eq(int(_u("g")["wounds"]), 0, "нож не берёт")
 		after_each()
@@ -322,56 +322,56 @@ func test_knife_close_rank_0_and_1_cannot_pierce_plate_even_from_behind() -> voi
 
 func test_knife_close_rank_2_pierces_any_armor_on_one_who_does_not_see() -> void:
 	var c: Dictionary = _back_to_noah("plate", 2)
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 2, "«В щель»: латы не помеха, не ждёт — две раны")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "«В щель»: латы не помеха, не ждёт — две раны")
 	_do("cstab:g")
 	assert_eq(int(_u("g")["wounds"]), 2)
 	after_each()
 	before_each()
 	c = _back_to_noah("light", 2)
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 2, "лёгкая броня — как прежде")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "лёгкая броня — как прежде")
 	after_each()
 	before_each()
 	# Тот, кто Ноя видит, броню держит: гоблин лицом к Ною.
 	Head.skills["knife_close"] = 2
 	c = _fight([_goblin("g", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
-	assert_true(Combat._sees(c, "g", "noah"))
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 0, "видящего латы защищают")
+	assert_true(Combat.sees(c, "g", "noah"))
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 0, "видящего латы защищают")
 
 
 func test_knife_close_rank_2_holder_counts_as_unaware_even_if_he_sees() -> void:
 	Head.skills["knife_close"] = 2
 	var c: Dictionary = _fight([_merc("m", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
-	assert_eq(CombatStrikes._noah_blow(c, "m"), 0, "пока он не держит — латы целы")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "пока он не держит — латы целы")
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(CombatStrikes._noah_blow(c, "m"), 1, "держащий (даже свой) — как не ждущий удара: латы не держат; спереди — рана одна")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 1, "держащий (даже свой) — как не ждущий удара: латы не держат; спереди — рана одна")
 	Head.skills["knife_close"] = 1
-	assert_eq(CombatStrikes._noah_blow(c, "m"), 0, "до «В щель» — латы держат")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "до «В щель» — латы держат")
 
 
 func test_knife_close_rank_3_gives_three_wounds_on_one_who_does_not_see() -> void:
 	var c: Dictionary = _back_to_noah("light", 3)
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 3, "«Наверняка»: не видит — три раны вместо двух")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 3, "«Наверняка»: не видит — три раны вместо двух")
 	_do("cstab:g")
 	assert_eq(int(_u("g")["wounds"]), 3)
 	after_each()
 	before_each()
 	c = _back_to_noah("plate", 3)
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 3, "и латы не помеха")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 3, "и латы не помеха")
 	after_each()
 	before_each()
 	# Видящего третья ступень не усиливает; держащий — как раньше, две.
 	Head.skills["knife_close"] = 3
 	c = _fight([_merc("m", [10, 18], 4, {"wounds_max": 6})], Vector2i(9, 18), 0)
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(CombatStrikes._noah_blow(c, "m"), 1, "держащий видит Ноя спереди: рана одна, «Наверняка» — только сзади")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 1, "держащий видит Ноя спереди: рана одна, «Наверняка» — только сзади")
 
 
 func test_knife_close_rank_1_finishes_the_one_on_the_floor() -> void:
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
 	_u("g")["down"] = 1
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 2, "лежащий: латы не помеха, но без навыка — две")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "лежащий: латы не помеха, но без навыка — две")
 	Head.skills["knife_close"] = 1
-	assert_eq(CombatStrikes._noah_blow(c, "g"), 3, "«добить лежащего» — ещё одна рана")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 3, "«добить лежащего» — ещё одна рана")
 
 
 # --- «Травы и раны» 3, «Метание» ------------------------------------------------
@@ -379,17 +379,17 @@ func test_knife_close_rank_1_finishes_the_one_on_the_floor() -> void:
 func test_herbs_rank_3_doubles_the_poison_term() -> void:
 	var c: Dictionary = _fight([_goblin("a", [12, 18], 4, {"ai": "ranged", "range": 6, "poison_hours": 4})],
 			Vector2i(9, 18), 0)
-	CombatStrikes._strike(c, "a", "noah")
+	CombatStrikes.strike(c, "a", "noah")
 	assert_eq(WorldState.noah_poison - WorldState.step, 4 * Clock.STEPS_PER_HOUR, "без навыка — четыре часа")
 	WorldState.cure_poison()
 	WorldState.noah_wounds = 0
 	Head.skills["herbs_wounds"] = 2
-	CombatStrikes._strike(c, "a", "noah")
+	CombatStrikes.strike(c, "a", "noah")
 	assert_eq(WorldState.noah_poison - WorldState.step, 4 * Clock.STEPS_PER_HOUR, "вторая ступень срок не меняет")
 	WorldState.cure_poison()
 	WorldState.noah_wounds = 0
 	Head.skills["herbs_wounds"] = 3
-	CombatStrikes._strike(c, "a", "noah")
+	CombatStrikes.strike(c, "a", "noah")
 	assert_eq(WorldState.noah_poison - WorldState.step, 8 * Clock.STEPS_PER_HOUR, "третья — вдвое дольше")
 	Rules.apply(Rules.compile_effects(["cure:poison"], "тест", [] as Array[String]))
 	assert_eq(WorldState.noah_poison, 0, "вылечил — яда нет")

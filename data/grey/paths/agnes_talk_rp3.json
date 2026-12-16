@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d2 11:20"
+			"wait_until": "d3 11:20"
 		},
 		{
 			"near": "npc:shchuka"
@@ -22,7 +22,7 @@
 			"say": "shchuka.forest.next"
 		},
 		{
-			"wait_until": "d2 12:10"
+			"wait_until": "d3 12:10"
 		},
 		{
 			"near": "npc:agnes"
@@ -55,57 +55,57 @@
 	"variants": {},
 	"commands": [
 		[
-			16960,
+			28480,
 			0,
 			"move:13,4"
 		],
 		[
-			17025,
+			28545,
 			0,
 			"move:13,4"
 		],
 		[
-			17081,
+			28601,
 			0,
 			"talk:shchuka"
 		],
 		[
-			17081,
+			28601,
 			1,
 			"say:g_shchuka_forest"
 		],
 		[
-			17081,
+			28601,
 			2,
 			"say:shchuka.forest.next"
 		],
 		[
-			17360,
+			28880,
 			0,
 			"move:17,17"
 		],
 		[
-			17425,
+			28945,
 			0,
 			"move:17,17"
 		],
 		[
-			17439,
+			28959,
 			0,
 			"talk:agnes"
 		],
 		[
-			17439,
+			28959,
 			1,
 			"say:g_agnes_goblins"
 		],
 		[
-			17439,
+			28959,
 			2,
 			"say:agnes.goblins.next"
 		],
 		[
-			17440,
+			28960,
 			0,
 			"move:30,22"
 		]

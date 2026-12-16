@@ -69,7 +69,7 @@ func test_noah_has_four_halves_and_a_blow_takes_two() -> void:
 	assert_eq(Combat.NOAH_WOUNDS_MAX, 4)
 	assert_eq(Combat.WOUND_HALVES, 2)
 	WorldState.noah_wounds = 1
-	assert_eq(Combat._wounds_left({}, Combat.NOAH), 2, "три полураны — два удара: второй добьёт")
+	assert_eq(Combat.wounds_left({}, Combat.NOAH), 2, "три полураны — два удара: второй добьёт")
 	World.apply(World.compile_effects(["wound:1,beaten_yon"], "тест"))
 	assert_eq(WorldState.noah_wounds, 2)
 	assert_false(LoopManager.has_pending_death())

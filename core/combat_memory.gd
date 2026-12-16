@@ -9,8 +9,8 @@ const IDLE_WAYS: Array[String] = ["wait", "move", "search"]
 ## Ход боя, до которого Ной раньше не доживал, — новое для цены застоя и «в этот раз — дальше», но
 ## только если в этот ход кто-то целился в Ноя или Ной нападал: пустые ходы нового не дают и
 ## двойную цену смерти не обходят (ревью Fable 11.12, П9). В шаге смерти — ничего (К5).
-static func _note_turn(c: Dictionary) -> void:
-	if not _records(c) or DeathMark.pending():
+static func note_turn(c: Dictionary) -> void:
+	if not records(c) or DeathMark.pending():
 		return
 	var cid: String = str(c["id"])
 	if int(c["turn"]) <= int(Head.combat_turns.get(cid, 0)):
@@ -22,10 +22,10 @@ static func _note_turn(c: Dictionary) -> void:
 
 ## План бойца строкой для памяти намерений и значка: «strike:цель», «shoot:цель», «move», «flee», …
 static func intent(uid: String) -> String:
-	return _intent_of(WorldState.combat, uid)
+	return intent_of(WorldState.combat, uid)
 
 
-static func _intent_of(c: Dictionary, uid: String) -> String:
+static func intent_of(c: Dictionary, uid: String) -> String:
 	var u: Dictionary = c["units"][uid]
 	var p: Dictionary = u["plan"]
 	if p.is_empty():
@@ -73,15 +73,15 @@ static func _shown_key(c: Dictionary) -> String:
 
 
 ## Пишет ли бой в голову: только бой с Ноем и не пассивный прогон.
-static func _records(c: Dictionary) -> bool:
+static func records(c: Dictionary) -> bool:
 	return bool(c["noah"]) and not RunState.building and not RunState.simulating
 
 
 ## Ной видел, как боец выполнял план: +1 в памяти этого боя у этого бойца. hit — боец ударил,
 ## выстрелил или схватил самого Ноя: помнится и в шаге смерти (убийца). Новым для цены застоя
 ## план без дела (IDLE_WAYS) не считается, а в шаге смерти нового нет вовсе (Head.note_new).
-static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = false) -> void:
-	if not _records(c) or plan == "none" or (DeathMark.pending() and not hit):
+static func remember(c: Dictionary, uid: String, plan: String, hit: bool = false) -> void:
+	if not records(c) or plan == "none" or (DeathMark.pending() and not hit):
 		return
 	var cid: String = str(c["id"])
 	if not Head.combat_memory.has(cid):
@@ -107,7 +107,7 @@ static func seen_count(cid: String, uid: String, plan: String) -> int:
 	return int(((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).get(plan, 0))
 
 
-static func _weapon_kind(c: Dictionary, uid: String) -> String:
+static func weapon_kind(c: Dictionary, uid: String) -> String:
 	var u: Dictionary = c["units"][uid]
 	if int(u["reach"]) >= 2:
 		return "reach"
@@ -117,7 +117,7 @@ static func _weapon_kind(c: Dictionary, uid: String) -> String:
 ## Значки хода: над бойцом — его настоящий план, если Ной этот план у него уже видел. На стрессе
 ## значок может врать (правило трёх раз): виденный раз — с шансом из stress.json, дважды — реже,
 ## трижды — никогда. Врёт ли — решает голова один раз за жизнь на план бойца (без мигания).
-static func _compute_shown(c: Dictionary) -> void:
+static func compute_shown(c: Dictionary) -> void:
 	Combat._shown = {}
 	Combat._shown_for = _shown_key(c)
 	var cid: String = str(c["id"])
@@ -164,7 +164,7 @@ static func shown_icons() -> Dictionary:
 	if c.is_empty():
 		return {}
 	if Combat._shown_for != _shown_key(c):
-		_compute_shown(c)
+		compute_shown(c)
 	return Combat._shown
 
 
@@ -199,12 +199,12 @@ static func known_threat_cells() -> Array[Vector2i]:
 	if c.is_empty() or not bool(c["noah"]):
 		return out
 	for uid: String in Combat._ids(c):
-		if not Combat._active(c, uid) or not Combat._opponents(c, uid, Combat.NOAH) or not Combat.noah_sees(uid):
+		if not Combat.active(c, uid) or not Combat.opponents(c, uid, Combat.NOAH) or not Combat.noah_sees(uid):
 			continue
-		if int(Head.reactions_seen.get(_weapon_kind(c, uid), 0)) <= 0:
+		if int(Head.reactions_seen.get(weapon_kind(c, uid), 0)) <= 0:
 			continue
-		var at: Vector2i = Combat._pos(c, uid)
-		var r: int = CombatStrikes._reach(c, uid)
+		var at: Vector2i = Combat.pos(c, uid)
+		var r: int = CombatStrikes.reach(c, uid)
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
@@ -213,7 +213,7 @@ static func known_threat_cells() -> Array[Vector2i]:
 				var d: int = Rules.dist(at, cell)
 				if d > 1 and not Perception.line_clear(at, cell):
 					continue
-				if Combat._see(c, at, Combat._dir(c, uid), cell):
+				if Combat.see(c, at, Combat._dir(c, uid), cell):
 					out.append(cell)
 	return out
 

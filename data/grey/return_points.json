@@ -3,31 +3,31 @@
 	"points": [
 		{
 			"id": "rp1",
-			"time": "d1 06:30",
+			"time": "d2 06:30",
 			"label": "утро, у кухни",
 			"snapshot": "rp1.json"
 		},
 		{
 			"id": "rp2",
-			"time": "d1 19:00",
+			"time": "d2 19:00",
 			"label": "вечер, у котла",
 			"snapshot": "rp2.json"
 		},
 		{
 			"id": "rp3",
-			"time": "d2 07:30",
+			"time": "d3 07:30",
 			"label": "утро, у брода",
 			"snapshot": "rp3.json"
 		},
 		{
 			"id": "rp4",
-			"time": "d2 14:00",
+			"time": "d3 14:00",
 			"label": "день, на опушке",
 			"snapshot": "rp4.json"
 		},
 		{
 			"id": "rp5",
-			"time": "d2 21:30",
+			"time": "d3 21:30",
 			"label": "ночь пира, у костра",
 			"snapshot": "rp5.json"
 		}

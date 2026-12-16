@@ -1,0 +1,94 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Бой пролога (каркас 14.12, раздел 6): Ной, Щука и безымянный наёмник против трёх гоблинов на рассвете у опушки. attacker noah — Ной бьёт первым (бросок по лучнику). noah_guard — Щука перехватывает смертельный удар по Ною. Поля — как в goblin_ravine.json.",
+	"label": "Гоблины у опушки",
+	"zone": "forest_edge",
+	"attacker": "noah",
+	"round_steps": 16,
+	"camp": [
+		"shchuka"
+	],
+	"noah_guard": "shchuka",
+	"units": [
+		{
+			"id": "pg_blade",
+			"name": "Гоблин",
+			"cell": [
+				12,
+				3
+			],
+			"dir": 2,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			]
+		},
+		{
+			"id": "pg_creeper",
+			"name": "Гоблин с ножом",
+			"cell": [
+				11,
+				6
+			],
+			"dir": 7,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			],
+			"style": "flanker"
+		},
+		{
+			"id": "pg_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				13,
+				1
+			],
+			"dir": 2,
+			"armor": "light",
+			"wounds_max": 1,
+			"ai": "ranged",
+			"range": 5,
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"style": "skirmisher",
+			"stamina": "weak"
+		},
+		{
+			"id": "pg_merc",
+			"name": "Наёмник",
+			"cell": [
+				14,
+				5
+			],
+			"dir": 6,
+			"armor": "light",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "camp",
+			"weapon": "heavy"
+		}
+	],
+	"on_win": [
+		"set:pro_won"
+	],
+	"on_flee": []
+}

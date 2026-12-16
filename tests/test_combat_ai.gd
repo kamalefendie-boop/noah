@@ -65,7 +65,7 @@ func _do(cmd: String) -> void:
 
 ## Пересчитать планы после ручной расстановки (то же, что в начале хода).
 func _replan() -> void:
-	Combat._begin_turn(WorldState.combat)
+	Combat.begin_turn(WorldState.combat)
 
 
 func test_busy_goblin_takes_two_wounds_from_behind() -> void:
@@ -274,7 +274,7 @@ func test_camp_people_join_and_their_wounds_go_back_to_the_world() -> void:
 	assert_true((WorldState.combat["units"] as Dictionary).has("sivy"), "Сивый слышит бой и вступает")
 	assert_eq(str(_u("sivy")["side"]), "camp")
 	_u("sivy")["wounds"] = 1
-	Combat._sync(WorldState.combat, "sivy")
+	Combat.sync(WorldState.combat, "sivy")
 	assert_eq(int(WorldState.npcs["sivy"]["wounds"]), 1, "раны — в мир")
 
 
@@ -310,17 +310,17 @@ func test_one_armor_rule_for_everyone() -> void:
 	_fight([_goblin("g", [10, 18], 0), _merc("light", [11, 18], 4), _merc("plate", [10, 19], 6, {"armor": "plate"}),
 			_goblin("axe", [12, 19], 4, {"kind": "human", "weapon": "heavy"})], Vector2i(30, 30), 4)
 	var c: Dictionary = WorldState.combat
-	CombatStrikes._strike(c, "g", "light")
+	CombatStrikes.strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 0, "лёгкое оружие не берёт лёгкую броню того, кто ждёт удара")
 	_u("light")["dir"] = 0
-	CombatStrikes._strike(c, "g", "light")
+	CombatStrikes.strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 2, "не ждёт — две раны и сквозь лёгкую броню")
 	assert_false(CombatAI._can_hurt(c, "g", "plate"), "стоящего латника лёгким не ранить — целью не выбирают")
 	_u("plate")["down"] = 1
 	assert_true(CombatAI._can_hurt(c, "g", "plate"), "лежащего — можно")
 	_u("plate")["down"] = 0
 	_u("plate")["dir"] = 0
-	CombatStrikes._strike(c, "axe", "plate")
+	CombatStrikes.strike(c, "axe", "plate")
 	assert_eq(int(_u("plate")["wounds"]), 1, "тяжёлое ранит и латника")
 
 

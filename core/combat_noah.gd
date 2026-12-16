@@ -10,7 +10,7 @@ const SNEAK_STEP_COST: int = 2
 static func command(verb: String, arg: String, s: int) -> void:
 	if Combat.is_grab():
 		if verb == "cgrab":
-			CombatHolds._resolve_grab(arg, s)
+			CombatHolds.resolve_grab(arg, s)
 		return
 	if not Combat.is_noah_turn():
 		return
@@ -33,23 +33,23 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 			# cthrow:боец,часть,результат[,вещь]; часть — body / arm / leg / precise (точный).
 			var p: PackedStringArray = arg.split(",")
 			if p.size() >= 1:
-				CombatStrikes._noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto",
+				CombatStrikes.noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto",
 						p[3] if p.size() > 3 else "knife")
 		"cstab":
-			CombatStrikes._noah_stab(arg)
+			CombatStrikes.noah_stab(arg)
 		"cface":
 			# Повернуться всем телом в свой ход: через _turn, со всеми ударами вне очереди за спину.
-			if Combat.is_noah_turn() and arg.is_valid_int() and Combat._active(WorldState.combat, Combat.NOAH):
-				Combat._turn(WorldState.combat, Combat.NOAH, posmod(arg.to_int(), 8))
+			if Combat.is_noah_turn() and arg.is_valid_int() and Combat.active(WorldState.combat, Combat.NOAH):
+				Combat.turn(WorldState.combat, Combat.NOAH, posmod(arg.to_int(), 8))
 		"chide":
 			_noah_hide()
 		"cfree":
-			CombatHolds._noah_free()
+			CombatHolds.noah_free()
 		"cuse":
 			# cuse:предмет,действие — сделать что-то с предметом на поле (objects.json → combat_actions).
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
-				Combat._noah_use(p[0], p[1])
+				Combat.noah_use(p[0], p[1])
 		"cend":
 			_end_noah_turn(s)
 
@@ -60,7 +60,7 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 ## За поворот головы удара вне очереди нет; в конце хода Ноя взгляд возвращается к телу (ревью
 ## избыточности B9).
 static func look(dir: int) -> void:
-	if not Combat.is_noah_turn() or not Combat._active(WorldState.combat, Combat.NOAH):
+	if not Combat.is_noah_turn() or not Combat.active(WorldState.combat, Combat.NOAH):
 		return
 	WorldState.noah_dir = head_dir(dir)
 
@@ -98,10 +98,10 @@ static func noah_reach() -> Dictionary:
 static func noah_cells_left() -> int:
 	if WorldState.combat.is_empty():
 		return 0
-	return int(WorldState.combat["moves"]) / _noah_step_cost()
+	return int(WorldState.combat["moves"]) / noah_step_cost()
 
 
-static func _noah_step_cost() -> int:
+static func noah_step_cost() -> int:
 	return SNEAK_STEP_COST if WorldState.sneak else 1
 
 
@@ -111,7 +111,7 @@ static func _noah_move(target: Vector2i) -> void:
 		Trace.write("blocked", ["cmove", "held"])
 		return
 	var p: Array[Vector2i] = path_for_noah(target)
-	var cost: int = _noah_step_cost()
+	var cost: int = noah_step_cost()
 	if p.is_empty():
 		Trace.write("blocked", ["cmove", "no_path"])
 		return
@@ -123,8 +123,8 @@ static func _noah_move(target: Vector2i) -> void:
 		if int(c["moves"]) - walked < cost:
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
-		CombatStrikes._provoke(c, Combat.NOAH)
-		if not Combat._active(c, Combat.NOAH):
+		CombatStrikes.provoke(c, Combat.NOAH)
+		if not Combat.active(c, Combat.NOAH):
 			break
 		var before: Vector2i = WorldState.noah_cell()
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
@@ -132,26 +132,26 @@ static func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_x = cell.x
 		WorldState.noah_y = cell.y
 		walked += cost
-		_pick_knife(c, Combat.NOAH, cell)
-		CombatStrikes._zone_check(c, Combat.NOAH, before)
-		if not Combat._active(c, Combat.NOAH):
+		pick_knife(c, Combat.NOAH, cell)
+		CombatStrikes.zone_check(c, Combat.NOAH, before)
+		if not Combat.active(c, Combat.NOAH):
 			break
-		if Combat._oil_at(c, cell):
-			Combat._slip(c, Combat.NOAH)
+		if Combat.oil_at(c, cell):
+			Combat.slip(c, Combat.NOAH)
 			walked = 0
 			break
 	c["moves"] = maxi(0, int(c["moves"]) - walked)
-	if not Combat._active(c, Combat.NOAH):
+	if not Combat.active(c, Combat.NOAH):
 		return
 	WorldState.hidden = false  # вышел из укрытия — его снова видно
 	c["ambush"] = false
 	if not WorldState.sneak:
-		Combat._noise(c, WorldState.noah_cell(), Senses.step_noise("walk", WorldState.noah_cell()))
+		Combat.noise(c, WorldState.noah_cell(), Senses.step_noise("walk", WorldState.noah_cell()))
 	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
 	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
-	if Combat._noah_outside(c) and not Combat._enemy_sees_noah(c):
-		Combat._escape(c)
-	elif Combat._noah_outside(c) and int(c["chase"]) == 0:
+	if Combat.noah_outside(c) and not Combat.enemy_sees_noah(c):
+		Combat.escape(c)
+	elif Combat.noah_outside(c) and int(c["chase"]) == 0:
 		c["chase"] = 1
 		Combat.tell("Ной убегает — за ним гонятся")
 
@@ -182,22 +182,22 @@ static func _noah_hide() -> void:
 
 ## Засада: враг шагнул на линию Ноя — бросок ножа сам, наверняка; первый бросок выдаёт Ноя
 ## (с навыком метания из укрытия — нет).
-static func _ambush_check(c: Dictionary, mover: String) -> void:
-	if not bool(c["ambush"]) or not Combat._active(c, Combat.NOAH) or not Combat._active(c, mover) or not CombatStrikes._enemy_of_noah(mover):
+static func ambush_check(c: Dictionary, mover: String) -> void:
+	if not bool(c["ambush"]) or not Combat.active(c, Combat.NOAH) or not Combat.active(c, mover) or not CombatStrikes.enemy_of_noah(mover):
 		return
 	if int(WorldState.items["knives"]) <= 0:
 		return
 	var me: Vector2i = WorldState.noah_cell()
-	var at: Vector2i = Combat._pos(c, mover)
-	if not Combat._see(c, me, WorldState.noah_dir, at) or not CombatStrikes._can_hit_from(c, me, at) or CombatStrikes.throw_zone(mover) == 0.0:
+	var at: Vector2i = Combat.pos(c, mover)
+	if not Combat.see(c, me, WorldState.noah_dir, at) or not CombatStrikes.can_hit_from(c, me, at) or CombatStrikes.throw_zone(mover) == 0.0:
 		return
 	c["ambush"] = false
 	Combat.tell("Ной бросает из засады: %s" % Combat._name(c, mover))
-	CombatStrikes._throw(c, mover, "body", "hit", "knife")
+	CombatStrikes.throw(c, mover, "body", "hit", "knife")
 
 
 ## Подбор на ходу: нож на клетке. Ной подбирает свой, гоблин-вор утаскивает.
-static func _pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
+static func pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 	var knives: Array = c["knives"]
 	for i: int in range(knives.size() - 1, -1, -1):
 		var k: Array = knives[i]
@@ -213,8 +213,8 @@ static func _pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 static func _end_noah_turn(s: int) -> void:
 	var c: Dictionary = WorldState.combat
 	WorldState.noah_dir = WorldState.noah_heading  # взгляд возвращается к телу (B9)
-	if Combat._check_end(c):
+	if Combat.check_end(c):
 		return
 	c["phase"] = "others"
 	c["qi"] = int(c["qi"]) + 1  # Ной сходил — очередь дальше
-	Combat._run_queue(c, s)
+	Combat.run_queue(c, s)

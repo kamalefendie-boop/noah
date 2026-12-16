@@ -470,13 +470,13 @@ func test_combat_sight_of_noah_shortens_too() -> void:
 	_noah(noah)
 	var c: Dictionary = Combat.normalize({"id": "t", "turn": 1, "phase": "noah", "units": {}, "zone": "", "noah": true})
 	var from: Vector2i = noah + Vector2i(9, 0)
-	assert_true(Combat._see(c, from, 4, noah), "без навыка — на девять клеток")
+	assert_true(Combat.see(c, from, 4, noah), "без навыка — на девять клеток")
 	Head.skills["stealth"] = 1
-	assert_false(Combat._see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
-	assert_true(Combat._see(c, noah + Vector2i(8, 0), 4, noah))
+	assert_false(Combat.see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
+	assert_true(Combat.see(c, noah + Vector2i(8, 0), 4, noah))
 	Head.skills["stealth"] = 3
-	assert_false(Combat._see(c, noah + Vector2i(7, 0), 4, noah))
-	assert_true(Combat._see(c, noah + Vector2i(6, 0), 4, noah))
+	assert_false(Combat.see(c, noah + Vector2i(7, 0), 4, noah))
+	assert_true(Combat.see(c, noah + Vector2i(6, 0), 4, noah))
 
 
 # --- шрамы ----------------------------------------------------------------------
