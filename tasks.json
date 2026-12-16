@@ -924,7 +924,7 @@
       "issue": 193,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "data/grey",
@@ -933,8 +933,8 @@
         "tests/test_grey_ravine.gd",
         "tests/test_grey_ravine.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-16T17:29:32+00:00"
+      "note": "Ветка claude/193-grey-roles готова: GUT 1097/1097, пути 13/13. Ждёт места PR.",
+      "updated": "2026-12-16T17:59:49+00:00"
     },
     "NO-194": {
       "title": "Очередь: не прятать ответ agent_queue.py",
