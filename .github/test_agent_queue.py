@@ -222,8 +222,20 @@ class Rules(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.act("done CR-004 --merged --note no-green")
         self.act("done CR-004 --merged --green --note closed")
-        self.assertEqual(self.board["tasks"]["CR-004"]["state"], "done")
-        self.assertNotIn("merged", self.board["tasks"]["CR-004"])
+        self.assertNotIn("CR-004", self.board["tasks"], "готовая задача уходит с доски")
+
+    def test_done_and_drop_leave_the_board(self):
+        rows = self.board["tasks"]
+        rows["CR-001"]["after"] = ["CR-003"]
+        with self.assertRaises(ValueError):
+            self.act("drop CR-003")  # без подтверждения закрытого Issue
+        self.act("drop CR-003 --closed")
+        self.assertNotIn("CR-003", rows)
+        self.assertEqual(rows["CR-001"]["after"], [], "ссылки на убранную задачу убраны")
+        rows["CR-002"].update(state="active", owner="second")
+        with self.assertRaises(ValueError):
+            self.act("drop CR-002 --closed")  # в работе — не убрать
+        self.assertIn("CR-002", rows)
 
     def test_transition(self):
         self.board = dict(repo="team/demo", name="Ной", prefix="NO", guide="old", version=1,
