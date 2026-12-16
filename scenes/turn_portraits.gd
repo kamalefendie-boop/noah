@@ -67,7 +67,7 @@ class Fighter extends PanelContainer:
 		if side != _side or state != _state:
 			_side = side
 			_state = state
-			var ink: Color = Color("e8e2d0") if side == Combat.CAMP else Color("efa28c")
+			var ink: Color = Color("e8e2d0") if side == Combat.OURS else Color("efa28c")
 			title.add_theme_color_override("font_color", ink)
 			frame.border_color = Color("ffdb88") if state == "now" else ink
 			frame.set_border_width_all(2 if state == "now" else 1)

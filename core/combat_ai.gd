@@ -61,9 +61,9 @@ static func update_morale(c: Dictionary) -> void:
 			level += 1
 		# Второй порог потерь: остался один — бежит (ревью Fable 11.12, Б6). Рядом с живым Ноем свой не
 		# один: последний из своих встаёт за Ноя («защищать больше некого», раздел 15).
-		if gone > 0 and total - gone == 1 and not (side == Combat.CAMP and Combat.active(c, Combat.NOAH)):
+		if gone > 0 and total - gone == 1 and not (side == Combat.OURS and Combat.active(c, Combat.NOAH)):
 			level += 1
-		if fear and side == Combat.CAMP:
+		if fear and side == Combat.OURS:
 			level += 1
 		level = mini(level, 2)
 		# Вожак (раздел 15, решено 10 декабря 2026): пока он жив и его видят свои, сторона не
@@ -75,7 +75,7 @@ static func update_morale(c: Dictionary) -> void:
 		var before: int = int((c["morale"] as Dictionary).get(side, 0))
 		c["morale"][side] = level
 		if level > before:
-			Combat.tell("Сторона %s: %s" % ["своих" if side == Combat.CAMP else "врага", MORALE_LABELS[level]])
+			Combat.tell("Сторона %s: %s" % ["своих" if side == Combat.OURS else "врага", MORALE_LABELS[level]])
 
 
 ## Живого вожака видит хоть кто-то из своих (не он сам и не небоец).
@@ -153,7 +153,7 @@ static func choose_plan(c: Dictionary, uid: String) -> Dictionary:
 	# защищают, только если между ними долг.
 	var guards: bool = _in_debt(uid) if Catches.is_outcast() else \
 			(not _threatened(c, uid) or _in_debt(uid) or _alone_with_noah(c, uid))
-	if str(u["side"]) == Combat.CAMP and Combat.active(c, Combat.NOAH) and guards:
+	if str(u["side"]) == Combat.OURS and Combat.active(c, Combat.NOAH) and guards:
 		var at_noah: Array[String] = []
 		for o: String in known:
 			var op: Dictionary = c["units"][o]["plan"] if o != Combat.NOAH else {}
@@ -215,7 +215,7 @@ static func _in_debt(uid: String) -> bool:
 ## Из своих в бою больше некого защищать, кроме Ноя.
 static func _alone_with_noah(c: Dictionary, uid: String) -> bool:
 	for o: String in Combat._ids(c):
-		if o != uid and Combat.active(c, o) and str(c["units"][o]["side"]) == Combat.CAMP:
+		if o != uid and Combat.active(c, o) and str(c["units"][o]["side"]) == Combat.OURS:
 			return false
 	return true
 

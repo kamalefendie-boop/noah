@@ -15,7 +15,7 @@ extends Node
 ## если у бьющего нет в досягаемости другого противника; зона удара — копьё или тяжёлое оружие
 ## бьёт того, кто входит в его клетки. Правило одно для всех, и для Ноя.
 ##
-## Ной в бою — боец «noah» стороны camp, но его состояние живёт в WorldState (клетка, раны).
+## Ной в бою — боец «noah» стороны ours (свои), но его состояние живёт в WorldState (клетка, раны).
 ## Люди лагеря в бою — бойцы с кодом человека; их клетка и раны пишутся и в WorldState.npcs.
 ##
 ## Команды боя: cmove:x,y · cthrow:<боец>,<body|arm|leg>,<auto|hit|precise|miss> · cstab:<боец> · cend
@@ -42,7 +42,9 @@ signal combat_ended(outcome: String)
 signal told(text: String, who: String, word: String)
 
 const NOAH: String = "noah"
-const CAMP: String = "camp"
+const OURS: String = CombatSchema.OURS
+## Прежнее имя стороны своих (#138): данные со старым именем читаются как OURS, сторож их перечисляет.
+const LEGACY_OURS: String = CombatSchema.LEGACY_OURS
 const NOAH_MOVES: int = CombatSchema.NOAH_MOVES
 ## Здоровье Ноя — в полуранах (решено автором 10 декабря 2026): 4 полураны, удар в бою снимает
 ## одну рану — две полураны, удар в спину — четыре. Полурана — мелкие побои вне боя (wound:1,…).
@@ -106,7 +108,7 @@ const FRESH: int = 0
 const WINDED: int = 1
 const SPENT: int = 2
 
-## Код боя -> {label, zone, round_steps, units, camp, on_win, on_flee}
+## Код боя -> {label, zone, round_steps, units, ours, on_win, on_flee}
 var combats: Dictionary = {}
 ## Человек лагеря -> [[предмет, {состояние: эффект}]] — чем он дерётся (objects.json → wielder).
 var _gear: Dictionary = {}
@@ -144,11 +146,15 @@ func load_arc(errors: Array[String]) -> void:
 		var units: Array = []
 		for u: Variant in cd.get("units", []):
 			var ud: Dictionary = u
+			if str(ud.get("side", "")) == LEGACY_OURS:
+				# Старое имя стороны (серая арка до перевода, #138): читается как ours; сторож пишет в список.
+				ud = ud.duplicate(true)
+				ud["side"] = OURS
 			var uid: String = str(ud.get("id", ""))
 			var cell: Array = ud.get("cell", [0, 0])
 			if not Grid.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
 				errors.append("%s — %s стоит на занятой клетке" % [where, uid])
-			if str(ud.get("side", "enemy")) != CAMP and not ArcData.has_death_cause(str(ud.get("cause", ""))):
+			if str(ud.get("side", "enemy")) != OURS and not ArcData.has_death_cause(str(ud.get("cause", ""))):
 				errors.append("%s — %s: нет причины смерти «%s»" % [where, uid, ud.get("cause", "")])
 			if not ["none", "light", "plate"].has(str(ud.get("armor", "none"))):
 				errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
@@ -170,26 +176,28 @@ func load_arc(errors: Array[String]) -> void:
 			if not STAMINAS.has(str(ud.get("stamina", "normal"))):
 				errors.append("%s — %s: stamina бывает %s" % [where, uid, ", ".join(STAMINAS)])
 			units.append(ud)
-		var camp: Array[String] = []
-		for n: Variant in cd.get("camp", []):
+		var ours: Array[String] = []
+		for n: Variant in cd.get(OURS, cd.get(LEGACY_OURS, [])):
 			if not ArcData.npcs().has(str(n)):
-				errors.append("%s — camp: нет человека «%s»" % [where, n])
+				errors.append("%s — ours: нет человека «%s»" % [where, n])
 			else:
-				camp.append(str(n))
+				ours.append(str(n))
 		var guard: String = ""
 		if cd.has("noah_guard"):
 			guard = str(cd["noah_guard"])
-			var ally: bool = camp.has(guard)
-			# Как и при старте боя, участник из units имеет приоритет над camp.
+			var ally: bool = ours.has(guard)
+			# Как и при старте боя, участник из units имеет приоритет над ours.
 			for unit: Dictionary in units:
 				if str(unit.get("id", "")) == guard:
-					ally = str(unit.get("side", "enemy")) == CAMP
+					ally = str(unit.get("side", "enemy")) == OURS
 			if not cd["noah_guard"] is String or guard == "" or guard == NOAH or not ally:
-				errors.append("%s — noah_guard: нужен свой боец или человек из camp этого боя" % where)
+				errors.append("%s — noah_guard: нужен свой боец или человек из ours этого боя" % where)
 				guard = ""
 		var attacker: String = str(cd.get("attacker", "enemy"))
-		if not ["enemy", CAMP, NOAH].has(attacker):
-			errors.append("%s — attacker бывает enemy, camp или noah (кто напал — ходит первым; noah — сам Ной)" % where)
+		if attacker == LEGACY_OURS:
+			attacker = OURS
+		if not ["enemy", OURS, NOAH].has(attacker):
+			errors.append("%s — attacker бывает enemy, ours или noah (кто напал — ходит первым; noah — сам Ной)" % where)
 		combats[str(id)] = {
 			"label": str(cd.get("label", id)),
 			"attacker": attacker,
@@ -197,7 +205,7 @@ func load_arc(errors: Array[String]) -> void:
 			"round_steps": int(cd.get("round_steps", 16)),
 			"chase_turns": int(cd.get("chase_turns", CHASE_TURNS)),
 			"units": units,
-			"camp": camp, "noah_guard": guard,
+			"ours": ours, "noah_guard": guard,
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 			"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
@@ -383,7 +391,7 @@ func start(id: String) -> void:
 	collect_knives(c)
 	show_events.clear()
 	show_from = {}
-	for n: String in cd["camp"]:
+	for n: String in cd["ours"]:
 		join(c, n)
 	begin_turn(c)
 	# Враги никого со стороны Ноя не заметили (тихий вход) — бой сразу затихает и ждёт в мире.
@@ -432,7 +440,7 @@ func join(c: Dictionary, code: String) -> void:
 	var nd: Dictionary = ArcData.npcs()[code]
 	var fighter: bool = bool(nd.get("fighter", false))
 	c["units"][code] = CombatSchema.unit({
-		"name": str(nd.get("name", code)), "side": CAMP, "npc": code, "kind": "human",
+		"name": str(nd.get("name", code)), "side": OURS, "npc": code, "kind": "human",
 		"x": int(w["x"]), "y": int(w["y"]), "dir": int(w["dir"]), "wounds": int(w["wounds"]),
 		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
@@ -460,7 +468,7 @@ func _join_nearby(c: Dictionary) -> void:
 		var here: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
 		for uid: String in _ids(c):
 			var u: Dictionary = c["units"][uid]
-			if str(u["out"]) != "" or str(u["side"]) == CAMP:
+			if str(u["out"]) != "" or str(u["side"]) == OURS:
 				continue
 			var there: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 			if Rules.dist(here, there) <= JOIN_HEAR or Perception.can_see_cell(here, int(w["dir"]), there):
@@ -769,7 +777,7 @@ func _plan_order(c: Dictionary) -> Array[String]:
 	var first: Array[String] = []
 	var last: Array[String] = []
 	for uid: String in _ids(c):
-		if str(c["units"][uid]["side"]) == CAMP:
+		if str(c["units"][uid]["side"]) == OURS:
 			last.append(uid)
 		else:
 			first.append(uid)
@@ -798,7 +806,7 @@ func _dir(c: Dictionary, id: String) -> int:
 
 
 func _side(c: Dictionary, id: String) -> String:
-	return CAMP if id == NOAH else str(c["units"][id]["side"])
+	return OURS if id == NOAH else str(c["units"][id]["side"])
 
 
 func civilian(c: Dictionary, id: String) -> bool:
@@ -1132,18 +1140,18 @@ func _turn_order(c: Dictionary) -> Array[String]:
 	sides.sort()
 	var att: String = str(c["attacker"])
 	if att == NOAH:
-		att = CAMP  # напал сам Ной: его сторона начинает, и он — первым в ней (ниже)
+		att = OURS  # напал сам Ной: его сторона начинает, и он — первым в ней (ниже)
 	if sides.has(att):
 		sides.erase(att)
 		sides.push_front(att)
 	for sd: String in sides:
 		(by_side[sd] as Array).sort_custom(func(x: Array, y: Array) -> bool:
 			return int(x[0]) < int(y[0]) or (int(x[0]) == int(y[0]) and int(x[1]) < int(y[1])))
-	if str(c["attacker"]) == NOAH and by_side.has(CAMP):
-		var camp: Array = by_side[CAMP]
-		for j: int in range(camp.size()):
-			if str((camp[j] as Array)[2]) == NOAH:
-				camp.push_front(camp.pop_at(j))
+	if str(c["attacker"]) == NOAH and by_side.has(OURS):
+		var own: Array = by_side[OURS]
+		for j: int in range(own.size()):
+			if str((own[j] as Array)[2]) == NOAH:
+				own.push_front(own.pop_at(j))
 				break
 	var out: Array[String] = []
 	var left: bool = true
@@ -1240,7 +1248,7 @@ func noah_outside(c: Dictionary) -> bool:
 ## Видит ли Ноя хоть один враг, который ещё дерётся (не небоец, его сторона не бежит).
 func enemy_sees_noah(c: Dictionary) -> bool:
 	for uid: String in _ids(c):
-		if active(c, uid) and _side(c, uid) != CAMP and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
+		if active(c, uid) and _side(c, uid) != OURS and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
 				and sees(c, uid, NOAH):
 			return true
 	return false
@@ -1266,17 +1274,17 @@ func escape(c: Dictionary) -> void:
 
 ## Ещё дерутся: есть свой боец (не Ной, не небоец) и враг, который знает хоть о ком-то из них.
 func _sides_still_fight(c: Dictionary) -> bool:
-	var camp: bool = false
+	var own: bool = false
 	for uid: String in _ids(c):
-		if active(c, uid) and _side(c, uid) == CAMP and not civilian(c, uid):
-			camp = true
-	if not camp:
+		if active(c, uid) and _side(c, uid) == OURS and not civilian(c, uid):
+			own = true
+	if not own:
 		return false
 	for uid: String in _ids(c):
-		if not active(c, uid) or _side(c, uid) == CAMP or civilian(c, uid) or CombatAI.breaks(c, uid):
+		if not active(c, uid) or _side(c, uid) == OURS or civilian(c, uid) or CombatAI.breaks(c, uid):
 			continue
 		for o: String in known(c, uid):
-			if o != NOAH and _side(c, o) == CAMP:
+			if o != NOAH and _side(c, o) == OURS:
 				return true
 	return false
 
@@ -1333,7 +1341,7 @@ func queue_view() -> Array[Dictionary]:
 		if uid != NOAH and (not (c["units"] as Dictionary).has(uid) or not active(c, uid)):
 			continue
 		var state: String = "done" if i < int(c["qi"]) else ("now" if i == int(c["qi"]) else "next")
-		out.append({"uid": uid, "name": "Ной" if uid == NOAH else _name(c, uid), "side": CAMP if uid == NOAH else _side(c, uid),
+		out.append({"uid": uid, "name": "Ной" if uid == NOAH else _name(c, uid), "side": OURS if uid == NOAH else _side(c, uid),
 				"state": state})
 	return out
 
@@ -1398,7 +1406,7 @@ func check_end(c: Dictionary) -> bool:
 		return bool(c["ended"])
 	for uid: String in _ids(c):
 		var u: Dictionary = c["units"][uid]
-		if str(u["out"]) == "" and str(u["side"]) != CAMP and str(u["ai"]) != "civilian":
+		if str(u["out"]) == "" and str(u["side"]) != OURS and str(u["ai"]) != "civilian":
 			return false
 	_end(c, "win")
 	return true

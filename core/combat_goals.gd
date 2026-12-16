@@ -92,10 +92,10 @@ static func count_engaged(c: Dictionary) -> void:
 	if not bool(c["noah"]):
 		return
 	for uid: String in Combat._ids(c):
-		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.CAMP or Combat.civilian(c, uid) or CombatAI.breaks(c, uid):
+		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.OURS or Combat.civilian(c, uid) or CombatAI.breaks(c, uid):
 			continue
 		for o: String in Combat.all(c):
-			if Combat.active(c, o) and Combat._side(c, o) == Combat.CAMP and (Combat.sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
+			if Combat.active(c, o) and Combat._side(c, o) == Combat.OURS and (Combat.sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
 				c["engaged_turns"] = int(c["engaged_turns"]) + 1
 				return
 
@@ -104,7 +104,7 @@ static func count_engaged(c: Dictionary) -> void:
 static func _rout_enemies(c: Dictionary) -> void:
 	for uid: String in Combat._ids(c):
 		var side: String = Combat._side(c, uid)
-		if side != Combat.CAMP and not (c["routed"] as Array).has(side):
+		if side != Combat.OURS and not (c["routed"] as Array).has(side):
 			(c["routed"] as Array).append(side)
 	CombatAI.update_morale(c)
 

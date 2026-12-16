@@ -32,7 +32,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _merc(id: String, cell: Array, dir: int) -> Dictionary:
-	return {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	return {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "light", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 
 
@@ -44,7 +44,7 @@ func _fight(units: Array, noah: Vector2i, goals: Array = []) -> Dictionary:
 	var errors: Array[String] = []
 	var compiled: Array[Dictionary] = Combat.compile_goals(goals, units, "тест", errors)
 	assert_eq(errors, [] as Array[String])
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "camp": [] as Array[String],
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary], "goals": compiled}
 	Combat.start(FIGHT)
 	assert_true(Combat.is_noah_turn())

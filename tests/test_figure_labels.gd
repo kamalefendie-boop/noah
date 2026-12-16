@@ -165,7 +165,7 @@ func _fight() -> void:
 				"kind": "goblin", "cell": [23 + i, 19 - i], "dir": 4, "armor": "none",
 				"wounds_max": 4, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1})
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah",
-			"units": units, "camp": [] as Array[String], "on_win": [] as Array[Dictionary],
+			"units": units, "ours": [] as Array[String], "on_win": [] as Array[Dictionary],
 			"on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["units"]["unit0"]["wounds"] = 1

@@ -148,7 +148,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_heading = noah_dir  # в бой Ной входит с взглядом по последнему шагу
 	WorldState.items["knives"] = 4
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -158,7 +158,7 @@ func _u(id: String) -> Dictionary:
 
 
 func _held_by_merc(extra_units: Array = []) -> Dictionary:
-	var m: Dictionary = {"id": "m", "name": "Наёмник", "side": "camp", "kind": "human", "cell": [10, 18], "dir": 0,
+	var m: Dictionary = {"id": "m", "name": "Наёмник", "side": "ours", "kind": "human", "cell": [10, 18], "dir": 0,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2,
 			"traits": ["meat_shield"], "wounds": 2}
 	var g: Dictionary = {"id": "x", "name": "x", "kind": "goblin", "cell": [11, 18], "dir": 4, "armor": "none",
@@ -201,7 +201,7 @@ func test_killing_own_holder_unseen_leaves_a_body_but_no_witness() -> void:
 func test_killing_own_holder_before_the_squad_is_murder_in_camp() -> void:
 	Head.skills["knife_close"] = 2
 	# Второй свой стоит далеко: в этот ход ни до кого не дотянется, только видит (свидетель).
-	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "camp", "kind": "human", "cell": [9, 25], "dir": 6,
+	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "ours", "kind": "human", "cell": [9, 25], "dir": 6,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	_held_by_merc([m2])
 	_u("w")["x"] = 9

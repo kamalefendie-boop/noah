@@ -8,7 +8,9 @@ extends RefCounted
 ## Правила: important у факта (#120), set_points / n_rule / farther у точек возврата (#117),
 ## offered_on: death:… и requires: fact:… у навыка (#120), crisis и rescue у события (#135, #141),
 ## killer у причины смерти (#116), die: в событии по часам — с at или с time: в when (#116, #135),
-## код человека с ролью в murder.json → report_to и npcs.json → snitch.to (#126).
+## код человека с ролью в murder.json → report_to и npcs.json → snitch.to (#126),
+## прежнее имя стороны своих «camp» в combats/*.json — ключ, side, attacker; нет catches.json → offer,
+## когда кто-то берёт откуп (#138).
 
 
 static func check() -> Array[String]:
@@ -53,6 +55,20 @@ static func check() -> Array[String]:
 		var to: String = str((sn as Dictionary).get("to", ""))
 		if _role_of(to) != "":
 			out.append("npcs.json: %s — snitch.to «%s»: у человека есть роль, ссылайся на неё: «@%s» (#126)" % [code, to, _role_of(to)])
+	if not ArcData.catches_data().has("offer"):
+		for code: Variant in npcs:
+			if (npcs[code] as Dictionary).has("bribe"):
+				out.append("catches.json: нет offer — тексты окна откупа задаёт арка, в коде только нейтральные (#138)")
+				break
+	var combats: Dictionary = ArcData.combats()
+	for cid: Variant in combats:
+		var cd: Dictionary = combats[cid]
+		var old: bool = cd.has(Combat.LEGACY_OURS) or str(cd.get("attacker", "")) == Combat.LEGACY_OURS
+		for u: Variant in cd.get("units", []):
+			if u is Dictionary and str((u as Dictionary).get("side", "")) == Combat.LEGACY_OURS:
+				old = true
+		if old:
+			out.append("combats/%s.json — сторона «%s» устарела: своих зовут «%s» (ключ, side, attacker; #138)" % [cid, Combat.LEGACY_OURS, Combat.OURS])
 	return out
 
 

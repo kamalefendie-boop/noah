@@ -19,7 +19,7 @@ func reset() -> void:
 	head.seed = 0
 
 
-## Число 0..total-1 для мира: кто, на каком шаге, зачем (например «npc:sivy», 1200, «spot»).
+## Число 0..total-1 для мира: кто, на каком шаге, зачем (например «npc:<код>», 1200, «spot»).
 func world_roll(who: String, step: int, what: String, total: int) -> int:
 	return roll("w|%s|%s|%d|%s" % [world_seed, who, step, what], total)
 

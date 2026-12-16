@@ -255,7 +255,7 @@ func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> voi
 	var enemy: Dictionary = {"id": "armored", "name": "Латник", "kind": "goblin",
 			"cell": [12, 18], "dir": 4, "armor": "plate", "wounds_max": 3, "ai": "melee"}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [enemy],
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["moves"] = 0
 	_command("cmove:10,18")

@@ -29,11 +29,11 @@ static func check_fatigue(errors: Array[String]) -> void:
 ## Видел ли кто-то из врагов (ещё в бою) в этом бою кого-нибудь со стороны Ноя.
 static func _noticed(c: Dictionary) -> bool:
 	for uid: String in Combat._ids(c):
-		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.CAMP:
+		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.OURS:
 			continue
 		for k: Variant in c["units"][uid]["seen"]:
 			var o: String = str(k)
-			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat._side(c, o) == Combat.CAMP):
+			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat._side(c, o) == Combat.OURS):
 				return true
 	return false
 
@@ -53,7 +53,7 @@ static func _go_quiet(c: Dictionary) -> void:
 	Combat.sync_all(c)
 	for uid: String in Combat._ids(c):
 		var u: Dictionary = c["units"][uid]
-		if Combat._side(c, uid) == Combat.CAMP:
+		if Combat._side(c, uid) == Combat.OURS:
 			var code: String = str(u["npc"])
 			if code != "" and WorldState.npcs.has(code):
 				WorldState.npcs[code]["entry"] = -3
@@ -98,7 +98,7 @@ static func watch_quiet(_s: int) -> void:
 		return
 	var codes: Array[String] = ArcData.npc_codes()
 	for uid: String in Combat._ids(c):
-		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.CAMP or Combat.civilian(c, uid):
+		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
 			continue
 		if Combat.sees(c, uid, Combat.NOAH):
 			resume(c, "enemy", "")
@@ -128,7 +128,7 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 	Combat.show_from = {}
 	if spotted != "":
 		Combat.join(c, spotted)
-	for n: String in Combat.combats.get(str(c["id"]), {}).get("camp", []):
+	for n: String in Combat.combats.get(str(c["id"]), {}).get("ours", []):
 		Combat.join(c, n)
 	Combat.begin_turn(c)
 	Combat.enter_noah()
@@ -146,7 +146,7 @@ static func can_attack(uid: String) -> bool:
 	var c: Dictionary = WorldState.quiet_combat
 	if c.is_empty() or Combat.is_active() or not (c["units"] as Dictionary).has(uid) or not Combat.active(c, uid):
 		return false
-	if Combat._side(c, uid) == Combat.CAMP or not Combat.sees(c, Combat.NOAH, uid, true):
+	if Combat._side(c, uid) == Combat.OURS or not Combat.sees(c, Combat.NOAH, uid, true):
 		return false
 	var d: int = Rules.dist(WorldState.noah_cell(), Combat.pos(c, uid))
 	if d <= 1 and int(WorldState.items["knives"]) > 0:
