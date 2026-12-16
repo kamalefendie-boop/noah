@@ -80,7 +80,7 @@
 | [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно | — |  |
 | [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | В работе | agent-b35492f5faa93813 | data/grey, data/arcs.json |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
-| [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | По согласованию | — |  |
+| [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | В работе | agent-864c8a764cfd3b92 | core/outcomes.gd, core/arc_data.gd, core/timeline.gd, core/session_log.gd, core/world.gd, data/arc1/events.json, tests/test_arc_end_by_world.gd, tests/test_demo_arc.gd, tests/test_sleep_before_crisis.gd, tests/test_session_log.gd, docs/world-system.md, docs/plan.md |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
 | [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно · ждёт NO-135 | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |

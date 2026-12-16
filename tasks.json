@@ -699,7 +699,24 @@
       "issue": 135,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/outcomes.gd",
+        "core/arc_data.gd",
+        "core/timeline.gd",
+        "core/session_log.gd",
+        "core/world.gd",
+        "data/arc1/events.json",
+        "tests/test_arc_end_by_world.gd",
+        "tests/test_demo_arc.gd",
+        "tests/test_sleep_before_crisis.gd",
+        "tests/test_session_log.gd",
+        "docs/world-system.md",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T11:47:18+00:00"
     },
     "NO-136": {
       "title": "Каркас: невозможное знание без пассивного Ноя",
