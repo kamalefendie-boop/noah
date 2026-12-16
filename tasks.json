@@ -821,16 +821,17 @@
       "issue": 169,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         ".github/agent_queue.py",
         ".github/test_agent_queue.py",
         "agent_workflow.md"
       ],
-      "note": "",
-      "updated": "2026-12-16T12:16:47+00:00",
-      "slot": true
+      "note": "017f4d4, тест очереди 15/15, ждёт CI",
+      "updated": "2026-12-16T12:16:59+00:00",
+      "slot": true,
+      "pr": 170
     }
   }
 }
