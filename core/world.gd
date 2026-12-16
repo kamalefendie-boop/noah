@@ -289,6 +289,7 @@ func step() -> void:
 	Faces.on_step()
 	if s % Clock.STEPS_PER_MINUTE == 0:
 		Relations.on_minute()  # Молва (#125)
+		Relations.influence_minute(s)  # донесёт, избегает, предупредит
 	if changes != null:
 		changes.finish()
 	WorldState.step = s + 1

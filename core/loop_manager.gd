@@ -168,6 +168,7 @@ func resolve_death() -> void:
 	})
 	if rec_index >= 0:
 		(Head.deaths.back() as Dictionary)["rec"] = Replay.prune(from_point)
+	Relations.name_nameless(by, "killer")  # безымянный убийца получает прозвище (#125)
 	Head.current_point = to_point
 	if Head.zero_head.is_empty():
 		Head.zero_head = Head.snapshot_for_wake()  # смерть в прологе — первая встреча с точкой ноль

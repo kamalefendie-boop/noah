@@ -135,3 +135,61 @@ func test_nickname_by_main_rumor() -> void:
 	assert_eq(Relations.nickname_line(), "Меня тут зовут «Воронёнок».")
 	TestKit.die()
 	assert_eq(Relations.noah_name(), "Ной", "новая жизнь — молвы нет")
+
+
+# --- Влияние и прозвища безымянным (шаг 3) ----------------------------------
+
+func test_hostile_witness_of_theft_goes_to_report_and_it_is_a_catch() -> void:
+	_nobody_sees()
+	Relations.act("theft", "", ["yon"])
+	Relations.shift("yon", "noah", "trust", -5)
+	var to: String = Perception.murder_report_to
+	assert_ne(to, "")
+	Relations.influence_minute(WorldState.step)
+	assert_eq(str(WorldState.reports["yon"]), "theft", "пошёл доносить")
+	var at: Vector2i = WorldState.person_cell(to)
+	WorldState.npcs["yon"]["x"] = at.x + 1
+	WorldState.npcs["yon"]["y"] = at.y
+	Relations.influence_minute(WorldState.step)
+	assert_eq(str(WorldState.reports["yon"]), "done", "донёс — раз за жизнь")
+	assert_true(Relations.knows(to, "caught"), "поимка от имени того, кому донесли")
+
+
+func test_trusting_one_warns_noah() -> void:
+	_nobody_sees()
+	Relations.act("theft", "", ["yon"])
+	Relations.shift("yon", "noah", "trust", -5)
+	Relations.shift("agnes", "noah", "trust", 3)
+	var cell: Vector2i = WorldState.noah_cell()
+	WorldState.npcs["agnes"]["x"] = cell.x + 1
+	WorldState.npcs["agnes"]["y"] = cell.y
+	var heard: Array[String] = []
+	Perception.overheard.connect(func(who: String, text: String) -> void: heard.append(who + ":" + text))
+	Relations.influence_minute(WorldState.step)
+	assert_eq(heard.size(), 1)
+	assert_string_contains(heard[0], "agnes:")
+
+
+func test_afraid_one_steps_away_and_does_not_catch() -> void:
+	Relations.shift("yon", "noah", "fear", 3)
+	assert_true(Relations.avoids("yon"))
+	var cell: Vector2i = WorldState.noah_cell()
+	WorldState.npcs["yon"]["x"] = cell.x + 1
+	WorldState.npcs["yon"]["y"] = cell.y
+	WorldState.npcs["yon"]["goto"] = []
+	Relations.influence_minute(WorldState.step)
+	assert_false((WorldState.npcs["yon"]["goto"] as Array).is_empty(), "отходит от Ноя")
+	assert_true(Perception._violation("yon").is_empty(), "боится — не ловит")
+
+
+func test_nameless_killer_gets_a_nickname() -> void:
+	Head.playthrough_seed = 1
+	LoopManager.die("debug", DeathMark.NO_CELL, "patrol_1")
+	World.step()
+	assert_eq(Relations.nameless_name("patrol_2"), "Дозорный, что меня убил", "одно прозвище на вид")
+	Faces.see("patrol", Faces.traits_of("patrol")[0])
+	Relations.name_nameless("patrol_1", "killer")
+	assert_string_ends_with(Relations.nameless_name("patrol_1"), "дозорный")
+	assert_true(Hud.death_line(Head.deaths[0]).contains("дозорный"))
+	var card: Dictionary = Faces.cards().filter(func(c: Dictionary) -> bool: return c["subject"] == "patrol")[0]
+	assert_string_ends_with(str(card["name"]), "дозорный")

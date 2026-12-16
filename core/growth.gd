@@ -290,6 +290,7 @@ static func survived(by: String, how: String) -> void:
 		if not Head.survived_life.has(way):
 			Head.survived_life.append(way)
 		Head.dirty = true
+		Relations.name_nameless(by, "survived")  # прозвище безымянному (#125)
 		_gain_point("survive")
 		relieve("overcome:" + key, "overcome")
 

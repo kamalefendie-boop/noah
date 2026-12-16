@@ -118,6 +118,8 @@ var rel: Dictionary = {}
 var knows_noah: Dictionary = {}
 ## Молва (#125): сколько минут пара «a|b» пробыла вместе, пока одному есть что рассказать.
 var talk: Dictionary = {}
+## Доносы этой жизни (#125, шаг 3): кто -> поступок, за которым идёт, или «done».
+var reports: Dictionary = {}
 var witchcraft: int = 0
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
@@ -233,6 +235,8 @@ func snapshot() -> Dictionary:
 		out["knows_noah"] = knows_noah.duplicate(true)
 	if not talk.is_empty():
 		out["talk"] = talk.duplicate()
+	if not reports.is_empty():
+		out["reports"] = reports.duplicate()
 	return out
 
 
@@ -378,6 +382,10 @@ func restore(s: Dictionary) -> void:
 			acts.append(str(a))
 		knows_noah[str(who)] = acts
 	talk = _int_values(s.get("talk", {}))
+	reports = {}
+	var src_rep: Dictionary = s.get("reports", {})
+	for who: Variant in src_rep:
+		reports[str(who)] = str(src_rep[who])
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:
