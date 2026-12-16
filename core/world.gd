@@ -15,6 +15,9 @@ const AUTOSAVE_EVERY_STEPS: int = 40
 var queue: Array[String] = []
 ## Ошибки в данных арки, найденные при загрузке. Пусто — данные в порядке.
 var data_errors: Array[String] = []
+## Старые привязки к сюжету в данных арки игры (сторож каркаса, Guard; #139): у заглушек — ошибки
+## загрузки, у арки игры — список для перевода на каркас (#129).
+var legacy: Array[String] = []
 ## Шаги без показа (только интерфейс, не мир): «Подождать» — камп прогоняет мир, сколько успеет за
 ## кадр, без ticked и без сохранения на каждом шаге; сохранение — когда ожидание кончилось.
 var skipping: bool = false
@@ -83,6 +86,9 @@ func read_arc() -> Array[String]:
 	_string_cache = {}
 	Grid.build()
 	var errors: Array[String] = []
+	legacy = Guard.check()
+	if ArcData.dir() == str(ArcData.TEST_ARC["dir"]):
+		errors.append_array(legacy)
 	Knowledge.load_arc(errors)
 	Timeline.load_arc(errors)
 	Schedules.load_arc(errors)
