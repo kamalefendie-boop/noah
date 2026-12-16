@@ -521,15 +521,9 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "blocked",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/paths.gd"
-      ],
-      "note": "Автор 17.12 разрешил забрать core/paths.gd для NO-137: у паузы В9 (данные) и В12 (hud) этот файл не нужен",
-      "updated": "2026-12-16T21:42:20+00:00",
-      "merging": false,
-      "merged": true
+      "state": "free",
+      "note": "Остались В9 (данные) и В12 (hud); paths.gd отпущен для NO-137",
+      "updated": "2026-12-16T21:42:31+00:00"
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
