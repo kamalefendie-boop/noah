@@ -93,21 +93,12 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "В7, В5 бой слиты: PR 211 (1fa86db)",
-      "updated": "2026-12-16T23:43:10+00:00",
+      "state": "blocked",
+      "note": "Слиты В6-В8, В5-бой. Ждут: В5 прочее, В10 (решение о test_build), В12 (#198), В9 (Идеи)",
+      "updated": "2026-12-16T23:43:19+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/rule_words.gd",
-        "tests/test_audit_v7.gd",
-        "tests/test_audit_v7.gd.uid",
-        "core/combat.gd",
-        "core/combat_strikes.gd",
-        "core/combat_holds.gd",
-        "core/combat_ai.gd",
-        "core/arc_data.gd",
-        "data/combat.json",
-        "docs/code-notes.md"
+        "data/combat.json"
       ],
       "merging": false,
       "merged": true
