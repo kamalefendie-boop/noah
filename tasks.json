@@ -880,7 +880,7 @@
       "issue": 181,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-80f9f5ca582f92c0",
       "areas": [
         "core/guard.gd",
@@ -893,8 +893,8 @@
         "data/arc1/flags.json",
         "docs/world-system.md"
       ],
-      "note": "main ушёл на 12dc87c — перебазирую и гоняю заново",
-      "updated": "2026-12-16T17:42:55+00:00",
+      "note": "9f2746d на 12dc87c. GUT 1094/1095 (1 ждёт), снимки и пути без изменений, CI идёт.",
+      "updated": "2026-12-16T18:03:04+00:00",
       "slot": true,
       "pr": 191,
       "merging": false
