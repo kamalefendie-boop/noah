@@ -278,14 +278,15 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
+        "scenes/camp.gd",
         "tests/test_debug_keys.gd",
         "tests/test_debug_keys.gd.uid"
       ],
       "note": "Ветка claude/73-debug-keys 5ee1dd8, GUT 1008/1008, ждёт места PR",
-      "updated": "2026-12-16T12:07:20+00:00"
+      "updated": "2026-12-16T12:30:56+00:00"
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
