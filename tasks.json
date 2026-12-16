@@ -912,7 +912,7 @@
       "issue": 193,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/grey",
@@ -921,9 +921,10 @@
         "tests/test_grey_ravine.gd",
         "tests/test_grey_ravine.gd.uid"
       ],
-      "note": "Автор 16.12: открыть PR на освободившееся место, потом вернуть владельцу",
-      "updated": "2026-12-16T18:15:01+00:00",
-      "slot": true
+      "note": "PR 200 открыт по поручению автора; нужно перебазировать на свежий main",
+      "updated": "2026-12-16T18:15:13+00:00",
+      "slot": true,
+      "pr": 200
     },
     "NO-194": {
       "title": "Очередь: не прятать ответ agent_queue.py",
