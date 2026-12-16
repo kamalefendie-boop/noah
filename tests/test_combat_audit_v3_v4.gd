@@ -82,9 +82,9 @@ func test_v4_hidden_noah_in_combat_follows_senses() -> void:
 	var c: Dictionary = _fight([_goblin("g", [11, 18], 4)], Vector2i(9, 18), 0)
 	WorldState.hidden = true
 	Senses.view["hidden"] = 1
-	assert_false(Combat._sees(c, "g", Combat.NOAH), "спрятавшегося на двух клетках не видно")
+	assert_false(Combat.sees(c, "g", Combat.NOAH), "спрятавшегося на двух клетках не видно")
 	Senses.view["hidden"] = 2
-	assert_true(Combat._sees(c, "g", Combat.NOAH), "senses.json → view.hidden — и в бою")
+	assert_true(Combat.sees(c, "g", Combat.NOAH), "senses.json → view.hidden — и в бою")
 
 
 func test_v4_step_noise_in_combat_follows_senses() -> void:
