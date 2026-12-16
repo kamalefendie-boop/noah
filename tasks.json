@@ -884,7 +884,7 @@
       "issue": 182,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_holds.gd",
@@ -897,9 +897,10 @@
         "tests/test_combat_audit_v3_v4.gd",
         "tests/test_combat_audit_v3_v4.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-16T16:18:14+00:00",
-      "slot": true
+      "note": "921e24e9 на cfbe399, ждёт GUT и CI",
+      "updated": "2026-12-16T16:18:18+00:00",
+      "slot": true,
+      "pr": 183
     }
   }
 }
