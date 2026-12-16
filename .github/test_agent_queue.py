@@ -142,6 +142,33 @@ class Rules(unittest.TestCase):
         self.act("resume CR-006")
         self.act("review CR-006 --pr 10 --note retested")
 
+    def test_separate_slots_for_codex_and_claude(self):
+        self.parallel()
+        for n in range(8, 11):
+            self.act(f"register CR-0{n:02d} --issue 2{n} --title codex")
+            self.act(f"claim CR-0{n:02d} --area codex{n}", "codex-" + "a" * 16)
+        self.act("register CR-011 --issue 31 --title codex")
+        self.act("claim CR-011 --area codex11", "codex-" + "b" * 16)
+        for n in range(4, 7):
+            self.act(f"reserve CR-00{n}")  # чат Claude занимает все три своих места
+        with self.assertRaises(ValueError):
+            self.act("reserve CR-007")
+        for n in range(8, 11):  # у Codex свои три места
+            self.act(f"reserve CR-0{n:02d}", "codex-" + "a" * 16)
+        with self.assertRaises(ValueError):
+            self.act("reserve CR-011", "codex-" + "b" * 16)
+        text = q.render(self.board)
+        self.assertIn("Codex 3/3", text)
+        self.assertIn("Claude 3/3", text)
+        # Занятое место нельзя передать виду, у которого мест нет.
+        with self.assertRaises(ValueError):
+            self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
+        self.act("unreserve CR-008", "codex-" + "a" * 16)
+        self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
+        self.assertIn("Codex 3/3", q.render(self.board))
+        self.assertIn("Claude 2/3", q.render(self.board))
+        self.act("reserve CR-007")
+
     def test_merge_until_green(self):
         self.parallel()
         for n in (4, 5):

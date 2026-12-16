@@ -15,7 +15,10 @@ STATES = {"free": "Свободно", "active": "В работе", "review": "Н
 COMMANDS = ("status", "whoami", "register", "claim", "block", "resume",
             "review", "release", "handoff", "recover", "done", "scope",
             "reserve", "unreserve", "merge", "unmerge")
-PR_LIMIT = 3
+# Места PR раздельные (решение автора 16.12.2026): Codex работает на ноутбуке автора,
+# чаты Claude — в облаке, и друг друга они не ждут.
+PR_LIMITS = {"codex": 3, "claude": 3}
+KIND_NAMES = {"codex": "Codex", "claude": "Claude"}
 
 
 def require(ok, reason):
@@ -67,6 +70,19 @@ def holders(board, field):
     return [key for key, row in board["tasks"].items() if row.get(field)]
 
 
+def kind(owner):
+    # Вид исполнителя по ID из whoami: codex-… — Codex, остальные чаты — Claude.
+    return "codex" if str(owner or "").startswith("codex-") else "claude"
+
+
+def slots_of(board, who):
+    return [key for key in holders(board, "slot") if kind(board["tasks"][key].get("owner")) == who]
+
+
+def slot_free(board, who):
+    return len(slots_of(board, who)) < PR_LIMITS[who]
+
+
 def render(board):
     url = "https://github.com/" + board["repo"]
     lines = ["# " + board["name"] + " · Задачи агентов", "",
@@ -75,9 +91,12 @@ def render(board):
              "Состояние меняет команда из [инструкции](" + url + "/blob/" +
              board["guide"] + "/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.", ""]
     if board["version"] == 2:
-        slots = holders(board, "slot")
-        lines += [f"Места PR Codex {len(slots)}/{PR_LIMIT} · " +
-                  (", ".join(slots) or "все свободны") + " · Слияние и проверка main — " +
+        parts = []
+        for who in PR_LIMITS:
+            slots = slots_of(board, who)
+            parts.append(f"{KIND_NAMES[who]} {len(slots)}/{PR_LIMITS[who]}" +
+                         (": " + ", ".join(slots) if slots else ""))
+        lines += ["Места PR · " + " · ".join(parts) + " · Слияние и проверка main — " +
                   (", ".join(holders(board, "merging")) or "свободно"), "",
                   "Для старых рабочих копий возьмите клиент очереди из свежей main.", ""]
     lines += ["| Задача | Что сделать | Состояние | Исполнитель | Условия и результат |",
@@ -146,7 +165,9 @@ def enable_parallel(board):
     rows = board["tasks"]
     existing = [row for row in rows.values() if row.get("pr") and
                 row.get("owner", "").startswith(("codex-", "agent-")) and row["state"] != "done"]
-    require(len(existing) <= PR_LIMIT, "Сверьте открытые PR перед переходом.")
+    for who in PR_LIMITS:
+        require(sum(kind(row.get("owner")) == who for row in existing) <= PR_LIMITS[who],
+                "Сверьте открытые PR перед переходом.")
     for row in existing:
         row["slot"] = True
     # Уточняем уже согласованную зависимость подключения, сохраняя бронь и заметку.
@@ -202,6 +223,9 @@ def change(board, args, owner):
             areas = checked_areas(board, key, args.area or row.get("areas", []))
         if op == "handoff":
             require(re.fullmatch(r"(codex|agent)-[a-f0-9]{16}", args.to or ""), "Нужен ID из whoami.")
+            # Место PR переходит вместе с задачей: у нового вида исполнителя оно должно быть.
+            require(not row.get("slot") or kind(args.to) == kind(row.get("owner")) or slot_free(board, kind(args.to)),
+                    f"У {KIND_NAMES[kind(args.to)]} нет свободного места PR.")
             row.update(owner=args.to, note=clean(args.note))
         elif op == "scope":
             require(args.area and row["state"] == "active", "Укажите все пути активной задачи.")
@@ -221,7 +245,8 @@ def change(board, args, owner):
             row.update(state="active", areas=areas)
         elif op == "reserve":
             require(row["state"] == "active" and not row.get("slot"), "Проверьте состояние и место PR.")
-            require(len(holders(board, "slot")) < PR_LIMIT, "Все три места PR заняты.")
+            who = kind(row.get("owner"))
+            require(slot_free(board, who), f"Все места PR {KIND_NAMES[who]} заняты ({PR_LIMITS[who]}).")
             row["slot"] = True
         elif op == "unreserve":
             require(row.get("slot") and not row.get("pr"), "Можно вернуть только неиспользованное место.")
