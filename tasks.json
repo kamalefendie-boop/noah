@@ -377,7 +377,7 @@
       "issue": 82,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/hud.gd",
@@ -386,8 +386,8 @@
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
-      "note": "Автор 16.12: проверить PR 190 и слить",
-      "updated": "2026-12-16T18:26:43+00:00",
+      "note": "Проверен, c1c4880 на 5613bb2, CI зелёный",
+      "updated": "2026-12-16T18:31:40+00:00",
       "slot": true,
       "pr": 190
     },
