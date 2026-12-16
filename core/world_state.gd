@@ -129,6 +129,8 @@ var unrest: Dictionary = {}
 ## Нити замыслов (#127): кто -> {stage, branch}.
 var plans: Dictionary = {}
 var witchcraft: int = 0
+## Драматург (#128): план цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски]}; пусто — не начинал.
+var drama: Dictionary = {}
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
 ## notice, seen, chase, chase_what, heard_at, heard_last, noise_until, eyed}.
@@ -227,6 +229,8 @@ func snapshot() -> Dictionary:
 		out["changes"] = changes.duplicate(true)
 	if not response_steps.is_empty():
 		out["response_steps"] = response_steps.duplicate()
+	if not drama.is_empty():
+		out["drama"] = drama.duplicate(true)
 	if not responses_later.is_empty():
 		out["responses_later"] = responses_later.duplicate(true)
 	if not heard_lines.is_empty():
@@ -430,6 +434,21 @@ func restore(s: Dictionary) -> void:
 			if id is String and s["heard_lines"][id] is bool:
 				heard_lines[id] = s["heard_lines"][id]
 	witchcraft = int(s.get("witchcraft", 0))
+	drama = {}
+	var src_drama: Variant = s.get("drama", {})
+	if src_drama is Dictionary and not (src_drama as Dictionary).is_empty():
+		var sd: Dictionary = src_drama
+		var plan: Array = []
+		for p: Variant in sd.get("plan", []):
+			plan.append([int((p as Array)[0]), str((p as Array)[1])])
+		var held: Array = []
+		for h: Variant in sd.get("held", []):
+			held.append(str(h))
+		var done: Array = []
+		for d: Variant in sd.get("done", []):
+			done.append(str(d))
+		drama = {"cycle": int(sd.get("cycle", -1)), "notice": int(sd.get("notice", 0)), "plan": plan,
+				"held": held, "done": done}
 	npcs = {}
 	var src_npcs: Dictionary = s.get("npcs", {})
 	var start_npcs: Dictionary = start.get("npcs", {})

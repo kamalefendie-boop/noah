@@ -7,7 +7,7 @@ extends RefCounted
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
 const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json", "nameless.json",
-		"designs.json"]
+		"designs.json", "drama.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -320,6 +320,11 @@ static func _clean(rel_path: String) -> Dictionary:
 
 static func npcs() -> Dictionary:
 	return _clean("npcs.json")
+
+
+## Ритм Драматурга (<арка>/drama.json, необязательный; #128): нет файла — Драматург выключен.
+static func drama() -> Dictionary:
+	return _clean("drama.json")
 
 
 ## Замыслы именных (<арка>/designs.json, необязательный; #127): кто -> замысел.
