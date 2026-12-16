@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/3: NO-073, NO-123, NO-139 · Слияние и проверка main — NO-073
+Места PR · Codex 1/3: NO-037 · Claude 2/3: NO-123, NO-139 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -38,7 +38,7 @@
 | [NO-033](https://github.com/kamalefendie-boop/noah/issues/33) | Перехват смертельного удара по Ною в прологе | Готово | — | [PR #98](https://github.com/kamalefendie-boop/noah/pull/98) · PR #98 слит в 0e86db4, задача закрыта. GUT 882/882, снимки, пути, запуск и CI PR и main прошли. |
 | [NO-072](https://github.com/kamalefendie-boop/noah/issues/72) | Тестовая сборка Windows x86_64 | Готово | — | [PR #90](https://github.com/kamalefendie-boop/noah/pull/90) · PR 90, main 07c56a4, GUT 872/872. Windows x64, 10 путей и D3D12 проверены. |
 | [NO-071](https://github.com/kamalefendie-boop/noah/issues/71) | Развести следы скрытности и подпись освещения у портрета Ноя | Готово | — | [PR #89](https://github.com/kamalefendie-boop/noah/pull/89) · PR #89, 0c93270. В ветке, PR и main 870/870, 23 635 проверок. Снимки, пути и запуск в порядке. Сверены 16 пар кадров. |
-| [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | На ревью | agent-733f1fce8ed5b04f | [PR #172](https://github.com/kamalefendie-boop/noah/pull/172) · 6505c7f на a958a10, GUT 1025/1025, ждёт CI · scenes/camp.gd, tests/test_debug_keys.gd, tests/test_debug_keys.gd.uid |
+| [NO-073](https://github.com/kamalefendie-boop/noah/issues/73) | Ограничить отладочные клавиши | Готово | — | [PR #172](https://github.com/kamalefendie-boop/noah/pull/172) · PR 172 слит в 0eda488, GUT 1027/1028 (1 ждёт данных), CI PR на свежей базе зелёный |
 | [NO-074](https://github.com/kamalefendie-boop/noah/issues/74) | Папка логов и версия сборки | Готово | — | [PR #133](https://github.com/kamalefendie-boop/noah/pull/133) · PR 133, main 0f42f85, GUT 925/925. Снимки, пути и запуск OK. |
 | [NO-075](https://github.com/kamalefendie-boop/noah/issues/75) | Стартовый экран и карточка управления | Свободно | — |  |
 | [NO-076](https://github.com/kamalefendie-boop/noah/issues/76) | Проверка на слабом компьютере | Свободно | — |  |

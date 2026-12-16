@@ -278,18 +278,10 @@
       "issue": 73,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/camp.gd",
-        "tests/test_debug_keys.gd",
-        "tests/test_debug_keys.gd.uid"
-      ],
-      "note": "6505c7f на a958a10, GUT 1025/1025, ждёт CI",
-      "updated": "2026-12-16T13:41:35+00:00",
-      "slot": true,
-      "pr": 172,
-      "merging": true
+      "state": "done",
+      "note": "PR 172 слит в 0eda488, GUT 1027/1028 (1 ждёт данных), CI PR на свежей базе зелёный",
+      "updated": "2026-12-16T13:58:56+00:00",
+      "pr": 172
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
