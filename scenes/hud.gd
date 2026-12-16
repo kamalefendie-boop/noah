@@ -76,8 +76,7 @@ var _show_old_leads: bool = false
 var overlay: ColorRect
 var overlay_text: Label
 ## Экран итога арки.
-var arc_end_panel: ColorRect
-var _arc_end_box: VBoxContainer
+var arc_end_panel: ArcEndPanel
 
 const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
 var person_menu: bool = false
@@ -1731,19 +1730,9 @@ func _next_moment() -> void:
 # --- итог арки ------------------------------------------------------------
 
 func _build_arc_end() -> void:
-	arc_end_panel = ColorRect.new()
-	arc_end_panel.color = Color(0.04, 0.035, 0.03, 0.97)
-	arc_end_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	arc_end_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	arc_end_panel = ArcEndPanel.new()  # итог арки — отдельный узел (#198)
+	arc_end_panel.choice.connect(func(kind: String) -> void: arc_choice.emit(kind))
 	add_child(arc_end_panel)
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	arc_end_panel.add_child(center)
-	_arc_end_box = VBoxContainer.new()
-	_arc_end_box.custom_minimum_size = Vector2(760, 0)
-	_arc_end_box.add_theme_constant_override("separation", 12)
-	center.add_child(_arc_end_box)
-	arc_end_panel.visible = false
 
 
 ## Надпись «В этот раз — дальше» (stress.json → further_mark).
@@ -1803,46 +1792,8 @@ func _serif(text: String, size: int, color: Color, width: float = 760.0) -> Labe
 
 ## Итог: исход, текст, эпилог по условиям, исходы арки (найденные — названием, остальные — силуэтом).
 func show_arc_end(record: Dictionary) -> void:
-	for c: Node in _arc_end_box.get_children():
-		c.queue_free()
-	var ink: Color = Color(0.88, 0.82, 0.7)
-	_arc_end_box.add_child(_serif(ArcData.arc_title(str(record["arc"])), 17, Color(0.6, 0.55, 0.45)))
-	if bool(record.get("limit", false)):
-		_arc_end_box.add_child(_serif("Ной больше не может.", 19, Color(0.7, 0.45, 0.4)))
-	_arc_end_box.add_child(_serif(str(record["title"]), 34, Color(0.92, 0.78, 0.5)))
-	if str(record["text"]) != "":
-		_arc_end_box.add_child(_serif(str(record["text"]), 20, ink))
-	for line: Variant in record["epilogue"]:
-		_arc_end_box.add_child(_serif(str(line), 19, Color(0.78, 0.74, 0.66)))
-	_arc_end_box.add_child(HSeparator.new())
-	_arc_end_box.add_child(_serif("Чем это могло кончиться", 15, Color(0.55, 0.5, 0.42)))
-	for o: Dictionary in Outcomes.board(str(record["outcome"])):
-		var text: String = str(o["title"]) if bool(o["found"]) else "· · · · · ·"
-		var color: Color = Color(0.92, 0.78, 0.5) if bool(o["current"]) else (ink if bool(o["found"]) else Color(0.4, 0.37, 0.32))
-		_arc_end_box.add_child(_serif(text, 18, color))
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_arc_end_box.add_child(row)
-	var go: Button = Button.new()
-	go.text = "Дальше" if LoopManager.has_next_arc() else "Новое прохождение"
-	go.pressed.connect(func() -> void: arc_choice.emit("next" if LoopManager.has_next_arc() else "new_game"))
-	row.add_child(go)
-	if LoopManager.can_restart_arc():
-		var again: Button = Button.new()
-		again.text = "Начать арку заново"
-		again.pressed.connect(func() -> void: arc_choice.emit("restart_arc"))
-		row.add_child(again)
-	if LoopManager.can_forgive():
-		var back: Button = Button.new()
-		back.text = "Назад на неделю"
-		back.pressed.connect(func() -> void: arc_choice.emit("forgive"))
-		row.add_child(back)
-	if debug:
-		var rec: Button = Button.new()
-		rec.text = "Сохранить путь (отладка)"
-		rec.pressed.connect(func() -> void: arc_choice.emit("save_path"))
-		row.add_child(rec)
-	arc_end_panel.visible = true
+	arc_end_panel.font = _dialogue_font
+	arc_end_panel.show_record(record, debug)
 
 
 ## Момент возврата после смерти: экран заливает чернилом и оно тает (только интерфейс).
