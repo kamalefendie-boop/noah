@@ -602,7 +602,7 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/responses.gd",
@@ -618,8 +618,8 @@
         "data/arc1/snapshots",
         "data/arc1/paths"
       ],
-      "note": "Шаг 1 слит (PR 161); дальше — с #125 и после #120",
-      "updated": "2026-12-16T11:19:29+00:00",
+      "note": "шаг 2: PR 168, GUT 1010/1010",
+      "updated": "2026-12-16T12:08:11+00:00",
       "slot": true,
       "pr": 161,
       "merging": false
