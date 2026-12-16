@@ -727,24 +727,10 @@
         "NO-135"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/paths.gd",
-        "core/knowledge.gd",
-        "data/arc1/paths",
-        "tests/test_paths.gd",
-        "tests/test_demo_arc.gd",
-        "tests/test_second_half.gd",
-        "tests/test_sleep_before_crisis.gd",
-        "tools/record_paths_impl.gd",
-        "docs/plan.md"
-      ],
-      "note": "пути от начала, тесты 18 и 19, GUT 1107",
-      "updated": "2026-12-16T22:26:41+00:00",
-      "slot": true,
-      "pr": 206,
-      "merging": true
+      "state": "done",
+      "note": "PR 206 слит, GUT 1107/1107, main зелёный; разделы Летописи — в NO-140",
+      "updated": "2026-12-16T22:36:08+00:00",
+      "pr": 206
     },
     "NO-138": {
       "title": "Каркас: убрать лагерь и сеттинг из системных имён",
