@@ -94,7 +94,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-16T23:16:05+00:00",
+      "updated": "2026-12-16T23:35:03+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/rule_words.gd",
@@ -107,7 +107,8 @@
         "core/arc_data.gd",
         "data/combat.json",
         "docs/code-notes.md"
-      ]
+      ],
+      "slot": true
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
