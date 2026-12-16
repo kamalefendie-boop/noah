@@ -295,6 +295,7 @@ func step() -> void:
 	Faces.on_step()
 	if s % Clock.STEPS_PER_MINUTE == 0:
 		Relations.on_minute()  # Молва (#125)
+		Responses.on_minute()  # отложенные ответы Отклика (#123)
 		Relations.influence_minute(s)  # донесёт, избегает, предупредит
 		# Конец арки условием на мир (#135): исход считается по миру.
 		var end: String = Outcomes.end_reached()
