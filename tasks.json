@@ -944,10 +944,12 @@
       "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "agent_workflow.md"
+        "agent_workflow.md",
+        "claude.md",
+        "agents.md"
       ],
       "note": "",
-      "updated": "2026-12-16T17:51:08+00:00"
+      "updated": "2026-12-16T17:51:11+00:00"
     }
   }
 }
