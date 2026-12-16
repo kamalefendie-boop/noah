@@ -745,7 +745,19 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/guard.gd",
+        "core/world.gd",
+        "data/arc1/skills.json",
+        "data/arc1/facts.json",
+        "tests/test_guard.gd",
+        "tests/test_demo_arc.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-16T13:21:02+00:00"
     },
     "NO-140": {
       "title": "Каркас: разделы Летописи без владельца",
