@@ -19,7 +19,7 @@ func test_memory_marks_facts_and_news_in_this_life() -> void:
 	assert_string_contains(old.text, "в этой жизни не слышал")
 	assert_false(old.text.contains("Новое"))
 	Knowledge.learn("dogs_bark_at_night")
-	assert_false(Hud.fact_line("dogs_bark_at_night").contains("в этой жизни не слышал"))
+	assert_false(LifeWords.fact_line("dogs_bark_at_night").contains("в этой жизни не слышал"))
 	hud.refresh()
 	assert_string_contains(hud.journal_text.text, "В этой жизни я уже узнал новое", "повторное знание тоже крепнет")
 	Knowledge.learn("woodpile_hideout")
@@ -108,8 +108,8 @@ func test_checked_guess_is_circled_or_struck_and_is_new() -> void:
 	assert_eq(Head.guess_marks, {"t_yes": "confirmed", "t_no": "refuted"})
 	assert_eq(Head.news, n + 2, "проверенная догадка — новое для цены застоя")
 	assert_signal_emit_count(Knowledge, "guess_checked", 2)
-	assert_string_contains(Hud.fact_line("t_yes"), "обвёл")
-	assert_string_contains(Hud.fact_line("t_no"), "[s]")
+	assert_string_contains(LifeWords.fact_line("t_yes"), "обвёл")
+	assert_string_contains(LifeWords.fact_line("t_no"), "[s]")
 	Knowledge.learn("woodpile_hideout")
 	assert_eq(Head.news, n + 2, "второй раз не считается")
 	Knowledge.deductions = saved
@@ -158,13 +158,13 @@ func test_memory_blurs_only_on_the_edge_and_never_lies() -> void:
 	TestKit.die("debug")
 	assert_true(Head.corrupted.is_empty(), "на «кошмарах» журнал не портится")
 	Head.corrupted["sivy_drinks_evenings"] = true
-	var line: String = Hud.fact_line("sivy_drinks_evenings")
+	var line: String = LifeWords.fact_line("sivy_drinks_evenings")
 	var text: String = ArcData.fact_text("sivy_drinks_evenings")
-	var part: String = Hud.blot_part(text, ArcData.fact_blur("sivy_drinks_evenings"))
+	var part: String = LifeWords.blot_part(text, ArcData.fact_blur("sivy_drinks_evenings"))
 	assert_eq(part, "Хорсту", "без пометки в данных — первое имя не в начале строки")
 	assert_true(line.contains("[bgcolor="), "клякса поверх куска")
 	assert_true(line.contains("каждый вечер пьёт у костра"), "остальное читается")
-	assert_eq(Hud.blot_part("Йон спит у котла после полуночи.", "после полуночи"), "после полуночи", "кусок из данных")
+	assert_eq(LifeWords.blot_part("Йон спит у котла после полуночи.", "после полуночи"), "после полуночи", "кусок из данных")
 
 
 func test_third_life_clears_the_blot() -> void:
@@ -353,7 +353,7 @@ func test_memory_groups_by_category_with_new_entries_first() -> void:
 	var indices: Array[int] = [1, 2, 3, 5]
 	for i: int in range(indices.size()):
 		var line: RichTextLabel = rows.get_child(indices[i]).get_child(0)
-		assert_string_contains(line.text, Hud.fact_line(original[row_ids[i]]))
+		assert_string_contains(line.text, LifeWords.fact_line(original[row_ids[i]]))
 		assert_eq(line.text.contains("Новое"), row_ids[i] >= 2)
 	assert_eq(Head.facts, original)
 

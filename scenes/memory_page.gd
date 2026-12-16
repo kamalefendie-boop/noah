@@ -119,7 +119,7 @@ func illustrate(row: HBoxContainer, id: String) -> void:
 		if who.is_empty() or not Head.faces.has(who) or not ArcData.npcs().has(who) \
 				or ArcData.npc_name(who).is_empty() or not str(fact.get("text", "")).contains(ArcData.npc_name(who)):
 			return
-		var texture: Texture2D = Hud.portrait_texture(who, "calm")
+		var texture: Texture2D = Portraits.texture(who, "calm")
 		if texture == null:
 			return
 		var face: TextureRect = TextureRect.new()

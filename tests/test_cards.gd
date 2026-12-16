@@ -93,7 +93,7 @@ func test_journal_shows_seen_cards_after_save_but_keeps_blind_ones_hidden() -> v
 	var grid: GridContainer = hud._noah_box.get_child(-1)
 	var ranks: Array[int] = []
 	for box: Node in grid.get_children():
-		var card: Hud.CardArt = box.get_child(0)
+		var card: CardArt = box.get_child(0)
 		ranks.append(card.rank)
 	assert_eq(ranks[0], 1, "взятая карта первая")
 	assert_eq(ranks.count(0), 1, "видел, но не взял — лицом без насечек")

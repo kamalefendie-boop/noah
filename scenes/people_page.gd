@@ -44,7 +44,7 @@ func _card(card: Dictionary) -> Control:
 	var frame: Control = Control.new()
 	frame.custom_minimum_size = Vector2(96, 120)  # 4:5, как портрет Ноя
 	row.add_child(frame)
-	var tex: Texture2D = Hud.portrait_texture(str(card["portrait"]), "calm")
+	var tex: Texture2D = Portraits.texture(str(card["portrait"]), "calm")
 	if tex != null:
 		var face: TextureRect = TextureRect.new()
 		face.set_anchors_preset(Control.PRESET_FULL_RECT)

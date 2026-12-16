@@ -127,7 +127,7 @@ static func check() -> Array[String]:
 		if num("flashback", "last_cut_factor") <= 1.0:
 			errors.append("death_show.json: flashback.last_cut_factor — больше 1 (последняя смерть дольше)")
 		var face: Variant = (conf()["phantom"] as Dictionary).get("face")
-		if not (face is String) or Hud.portrait_texture("noah", str(face)) == null:
+		if not (face is String) or Portraits.texture("noah", str(face)) == null:
 			errors.append("death_show.json: phantom.face — лицо из art/portraits/noah")
 		var tint: Variant = (conf()["phantom"] as Dictionary).get("tint")
 		if not (tint is Array) or (tint as Array).size() != 3:
