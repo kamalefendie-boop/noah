@@ -235,6 +235,9 @@ func test_wound_style_in_pause_persists_and_changes_the_same_target() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var button: Button = page.wound_drops if drops else page.wound_slashes
+		# Клавиши теперь по группам (#86), настройки ниже — докручиваем, как игрок.
+		page.ensure_control_visible(button)
+		await get_tree().process_frame
 		assert_true(page.get_global_rect().encloses(button.get_global_rect()))
 		_click_setting(button)
 		assert_eq(page.wound_drops.button_pressed, drops)
