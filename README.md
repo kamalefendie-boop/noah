@@ -103,3 +103,4 @@
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-733f1fce8ed5b04f | Автор 17.12 01:45: чат-владелец не найден, задачу передал agent-733f1fce8ed5b04f. Часть 1 (PR 202) слита. · scenes/hud.gd, scenes/camp.gd |
 | [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | Готово | — | [PR #204](https://github.com/kamalefendie-boop/noah/pull/204) · PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md |
 | [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | В работе | codex-a00a11e5ffbad4bd | docs/art/ground |
+| [NO-209](https://github.com/kamalefendie-boop/noah/issues/209) | Очередь: готовая задача уходит с доски | Свободно | — |  |
