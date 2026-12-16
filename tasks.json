@@ -976,17 +976,10 @@
       "issue": 203,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "docs/art",
-        "docs/index.md"
-      ],
-      "note": "1a0a3bd, только документы, ждёт CI",
-      "updated": "2026-12-16T20:42:15+00:00",
-      "slot": true,
-      "pr": 204,
-      "merging": true
+      "state": "done",
+      "note": "PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md",
+      "updated": "2026-12-16T20:42:29+00:00",
+      "pr": 204
     }
   }
 }

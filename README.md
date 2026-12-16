@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-203 · Слияние и проверка main — NO-203
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -101,4 +101,4 @@
 | [NO-194](https://github.com/kamalefendie-boop/noah/issues/194) | Очередь: не прятать ответ agent_queue.py | Свободно | — | Влито в NO-197 (решение автора 16.12), не брать |
 | [NO-197](https://github.com/kamalefendie-boop/noah/issues/197) | Очередь: меньше лишних ожиданий | Готово | — | [PR #201](https://github.com/kamalefendie-boop/noah/pull/201) · PR 201 (5613bb2), тесты очереди 16/16, CI PR зелёный |
 | [NO-198](https://github.com/kamalefendie-boop/noah/issues/198) | Интерфейс: разрезать hud.gd и camp.gd | В работе | agent-94490bd96fd0673a | Часть 1 слита: PR 202 (14881ed) · scenes/hud.gd, scenes/camp.gd |
-| [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | На ревью | agent-733f1fce8ed5b04f | [PR #204](https://github.com/kamalefendie-boop/noah/pull/204) · 1a0a3bd, только документы, ждёт CI · docs/art, docs/index.md |
+| [NO-203](https://github.com/kamalefendie-boop/noah/issues/203) | Копии документов по арту в docs/art | Готово | — | [PR #204](https://github.com/kamalefendie-boop/noah/pull/204) · PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md |
