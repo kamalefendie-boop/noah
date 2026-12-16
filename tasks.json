@@ -649,11 +649,11 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "note": "Шаг 1 PR 164, GUT 995/995, CI зелёный",
-      "updated": "2026-12-16T10:16:33+00:00",
+      "note": "Шаг 1 слит (PR 164), дальше шаги 2–3",
+      "updated": "2026-12-16T10:16:41+00:00",
       "slot": true,
       "pr": 164,
-      "merging": true
+      "merging": false
     },
     "NO-126": {
       "title": "Лица: роли и смута, порядок от черт главного",
