@@ -48,7 +48,7 @@ static func combat(c: Variant) -> Dictionary:
 	var grab: Dictionary = {}
 	var src_grab: Dictionary = src.get("grab", {})
 	if not src_grab.is_empty():
-		grab = {"by": str(src_grab["by"]), "zone": float(src_grab["zone"])}
+		grab = {"by": str(src_grab["by"])}  # ширина полосы — при показе (В3)
 	var pending: Array = []
 	for p: Variant in src.get("pending", []):
 		pending.append(str(p))

@@ -76,8 +76,10 @@ static func _grab_zone(c: Dictionary, uid: String) -> float:
 	return clampf(z, 0.1, 0.9)
 
 
+## Ширина полосы хватки — только для показа: считается из головы (стадия, шрам) и боя в момент хватки,
+## в мире и в отпечатке не лежит (аудит 14.12, В3).
 static func grab_zone() -> float:
-	return 0.0 if not Combat.is_grab() else float(WorldState.combat["grab"]["zone"])
+	return 0.0 if not Combat.is_grab() else _grab_zone(WorldState.combat, str(WorldState.combat["grab"]["by"]))
 
 
 ## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
@@ -85,7 +87,7 @@ static func _start_grab(c: Dictionary, uid: String) -> void:
 	Combat._hit_noah[uid] = true
 	CombatMemory._note_turn(c)
 	Combat._show({"k": "grab", "who": uid, "target": Combat.NOAH})
-	c["grab"] = {"by": uid, "zone": _grab_zone(c, uid)}
+	c["grab"] = {"by": uid}
 	CombatFatigue._work(c, uid)
 	c["phase"] = "grab"
 	Combat.tell("%s хватает Ноя" % c["units"][uid]["name"], uid, "хватает")
