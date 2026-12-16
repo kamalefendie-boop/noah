@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/3: NO-073, NO-123, NO-139 · Слияние и проверка main — NO-139
+Места PR · Codex 1/3: NO-037 · Claude 3/3: NO-073, NO-123, NO-139 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -84,7 +84,7 @@
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |
 | [NO-137](https://github.com/kamalefendie-boop/noah/issues/137) | Каркас: тесты и правила наполнения | Свободно | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Свободно | — |  |
-| [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | На ревью | agent-864c8a764cfd3b92 | [PR #173](https://github.com/kamalefendie-boop/noah/pull/173) · Основа PR 173, GUT 1022/1022, CI зелёный · core/guard.gd, core/world.gd, data/arc1/skills.json, data/arc1/facts.json, tests/test_guard.gd, tests/test_demo_arc.gd, docs/plan.md |
+| [NO-139](https://github.com/kamalefendie-boop/noah/issues/139) | Каркас: сторож при загрузке данных | На ревью | agent-864c8a764cfd3b92 | [PR #173](https://github.com/kamalefendie-boop/noah/pull/173) · Основа слита (PR 173); оставшиеся правила — после NO-123 и #126 · core/guard.gd, core/world.gd, data/arc1/skills.json, data/arc1/facts.json, tests/test_guard.gd, tests/test_demo_arc.gd, docs/plan.md |
 | [NO-140](https://github.com/kamalefendie-boop/noah/issues/140) | Каркас: разделы Летописи без владельца | Свободно · ждёт NO-136, NO-137 | — |  |
 | [NO-141](https://github.com/kamalefendie-boop/noah/issues/141) | Петля: спасение по миру | Готово | — | [PR #157](https://github.com/kamalefendie-boop/noah/pull/157) · PR 157, 53911193, GUT 956/956, main зелёный |
 | [NO-143](https://github.com/kamalefendie-boop/noah/issues/143) | Бой: полоса очереди на 5 портретов | Готово | — | [PR #144](https://github.com/kamalefendie-boop/noah/pull/144) · PR 144 слит, CI зелёный |
