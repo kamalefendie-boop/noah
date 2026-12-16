@@ -624,11 +624,11 @@
         "docs/world-system.md",
         "scenes/camp.gd"
       ],
-      "note": "шаг 3: PR 174, GUT 1028/1028",
-      "updated": "2026-12-16T14:31:36+00:00",
+      "note": "Шаг 3 слит: PR 174 (7ff434b), GUT 1028/1028, CI зелёный",
+      "updated": "2026-12-16T14:31:49+00:00",
       "slot": true,
       "pr": 161,
-      "merging": true
+      "merging": false
     },
     "NO-124": {
       "title": "Лица: черты по граням, страница человека, безымянные по зерну",
