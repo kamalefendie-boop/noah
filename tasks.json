@@ -379,7 +379,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "agent-733f1fce8ed5b04f",
+      "owner": "agent-ada03fdd764a1012",
       "areas": [
         "scenes/hud.gd",
         "scenes/memory_page.gd",
@@ -387,8 +387,8 @@
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
-      "note": "Автор поручил довести PR 190 (16.12): Codex поставил на паузу",
-      "updated": "2026-12-16T17:49:50+00:00",
+      "note": "По команде автора и с согласия Codex, PR 190",
+      "updated": "2026-12-16T18:00:34+00:00",
       "slot": true,
       "pr": 190
     },
