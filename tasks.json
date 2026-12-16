@@ -298,19 +298,10 @@
       "issue": 75,
       "after": [],
       "manual": false,
-      "state": "review",
-      "owner": "codex-70b9aab9b1d83e3c",
-      "areas": [
-        "scenes/start_menu.gd",
-        "scenes/start_menu.gd.uid",
-        "tests/test_start_menu.gd",
-        "tests/test_start_menu.gd.uid"
-      ],
-      "note": "a9b5fed на ef36a1b. GUT 1065/1066, 1 pending, 0 падений. Запуск и два разрешения проверены.",
-      "updated": "2026-12-16T16:43:32+00:00",
-      "slot": true,
-      "pr": 185,
-      "merging": true
+      "state": "done",
+      "note": "PR 185 слит, bfd74ac. GUT 1065/1066, 1 pending. CI зелёный, запуск и оба разрешения проверены.",
+      "updated": "2026-12-16T16:44:10+00:00",
+      "pr": 185
     },
     "NO-076": {
       "title": "Проверка на слабом компьютере",
