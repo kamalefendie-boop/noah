@@ -123,11 +123,14 @@ class Rules(unittest.TestCase):
         self.parallel()
         self.act("register CR-012 --issue 112 --title test")
         self.act("claim CR-012 --area own12")
+        self.act("register CR-013 --issue 113 --title test")
+        self.act("claim CR-013 --area own13")
         with self.assertRaises(ValueError):
             self.act("review CR-004 --pr 10 --note missing")
         for n in range(4, 8):
             self.act(f"reserve CR-00{n}")
-        self.assertIn("4/4", q.render(self.board))
+        self.act("reserve CR-013")
+        self.assertIn("5/5", q.render(self.board))
         with self.assertRaises(ValueError):
             self.act("reserve CR-012")
         self.act("unreserve CR-006")
@@ -153,25 +156,28 @@ class Rules(unittest.TestCase):
         self.act("claim CR-011 --area codex11", "codex-" + "b" * 16)
         self.act("register CR-012 --issue 112 --title test")
         self.act("claim CR-012 --area own12")
+        self.act("register CR-013 --issue 113 --title test")
+        self.act("claim CR-013 --area own13")
         for n in range(4, 8):
-            self.act(f"reserve CR-00{n}")  # чаты Claude занимают все четыре своих места
+            self.act(f"reserve CR-00{n}")
+        self.act("reserve CR-012")  # чаты Claude занимают все пять своих мест
         with self.assertRaises(ValueError):
-            self.act("reserve CR-012")
+            self.act("reserve CR-013")
         for n in range(8, 11):  # у Codex свои три места
             self.act(f"reserve CR-0{n:02d}", "codex-" + "a" * 16)
         with self.assertRaises(ValueError):
             self.act("reserve CR-011", "codex-" + "b" * 16)
         text = q.render(self.board)
         self.assertIn("Codex 3/3", text)
-        self.assertIn("Claude 4/4", text)
+        self.assertIn("Claude 5/5", text)
         # Занятое место нельзя передать виду, у которого мест нет.
         with self.assertRaises(ValueError):
             self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
         self.act("unreserve CR-008", "codex-" + "a" * 16)
         self.act("handoff CR-004 --to codex-" + "c" * 16 + " --note move")
         self.assertIn("Codex 3/3", q.render(self.board))
-        self.assertIn("Claude 3/4", q.render(self.board))
-        self.act("reserve CR-012")
+        self.assertIn("Claude 4/5", q.render(self.board))
+        self.act("reserve CR-013")
 
     def test_merge_until_green(self):
         self.parallel()
@@ -215,7 +221,10 @@ class Rules(unittest.TestCase):
         self.act("claim CR-012 --area own12")
         self.act("reserve CR-004")
         self.act("reserve CR-005")
-        self.act("reserve CR-012")  # занято три места из четырёх
+        self.act("register CR-013 --issue 113 --title test")
+        self.act("claim CR-013 --area own13")
+        self.act("reserve CR-012")
+        self.act("reserve CR-013")  # занято четыре места из пяти
         self.board["tasks"]["CR-006"]["owner"] = "0"
         self.board["tasks"]["CR-007"]["owner"] = "1"
         self.race(["reserve CR-006", "reserve CR-007"], ["CR-006", "CR-007"])
