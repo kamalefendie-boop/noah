@@ -945,9 +945,10 @@
         "tests/test_stealth.gd"
       ],
       "note": "2b7acb9e на e9dea12, ждёт GUT и CI",
-      "updated": "2026-12-16T17:09:56+00:00",
+      "updated": "2026-12-16T17:23:26+00:00",
       "slot": true,
-      "pr": 189
+      "pr": 189,
+      "merging": true
     }
   }
 }
