@@ -872,21 +872,10 @@
       "issue": 180,
       "after": [],
       "manual": true,
-      "state": "review",
-      "owner": "agent-b35492f5faa93813",
-      "areas": [
-        "data/grey",
-        "tests/test_grey_karkas.gd",
-        "tests/test_grey_prologue.gd",
-        "tests/test_grey_prologue.gd.uid",
-        "tests/test_demo_arc.gd",
-        "tests/test_second_half.gd"
-      ],
-      "note": "rebase на main, CI идёт",
-      "updated": "2026-12-16T17:07:38+00:00",
-      "slot": true,
-      "pr": 184,
-      "merging": true
+      "state": "done",
+      "note": "PR 184 слит в 96e88cd; CI PR на свежей базе зелёный; локально GUT 1065/1065; пути серой 13/13",
+      "updated": "2026-12-16T17:22:13+00:00",
+      "pr": 184
     },
     "NO-181": {
       "title": "Сторож: оставшиеся правила (остаток #139)",
