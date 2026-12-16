@@ -685,13 +685,22 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "docs/decisions"
+        "core/drama.gd",
+        "core/drama.gd.uid",
+        "core/arc_data.gd",
+        "core/timeline.gd",
+        "core/world.gd",
+        "core/world_state.gd",
+        "tests/test_drama.gd",
+        "tests/test_drama.gd.uid",
+        "docs/code-notes.md",
+        "docs/index.md"
       ],
       "note": "Ждёт NO-127: world.gd, world_state.gd, arc_data.gd. Решения автора 16.12 записаны",
-      "updated": "2026-12-16T16:15:49+00:00"
+      "updated": "2026-12-16T17:03:35+00:00"
     },
     "NO-129": {
       "title": "Серая арка под каркас (чат «Идеи»)",
