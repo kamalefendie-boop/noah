@@ -364,7 +364,7 @@ func test_breakdown_uses_the_time_of_each_memory() -> void:
 	hud.play_breakdown([{"at": Clock.time_to_step(1, 19, 0), "text": "Встреча"},
 			{"at": Clock.time_to_step(2, 7, 30), "text": "Дорога"}])
 	assert_eq(hud.overlay_text.text, "вечер первого дня\n\nВстреча")
-	hud._next_moment()
+	hud.overlay.next_moment()
 	assert_eq(hud.overlay_text.text, "утро второго дня\n\nДорога")
-	hud._next_moment()
+	hud.overlay.next_moment()
 	assert_false(hud.overlay.visible)
