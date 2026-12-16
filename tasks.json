@@ -829,7 +829,8 @@
         "agent_workflow.md"
       ],
       "note": "",
-      "updated": "2026-12-16T12:16:08+00:00"
+      "updated": "2026-12-16T12:16:47+00:00",
+      "slot": true
     }
   }
 }
