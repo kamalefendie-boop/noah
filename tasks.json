@@ -785,10 +785,11 @@
         "tests/test_novelty_replay.gd",
         "tests/test_session_log.gd",
         "tests/test_turn_window.gd",
-        "core/combat_schema.gd"
+        "core/combat_schema.gd",
+        "tests/test_audit_fable_12_11.gd"
       ],
       "note": "",
-      "updated": "2026-12-16T19:55:02+00:00"
+      "updated": "2026-12-16T19:56:07+00:00"
     },
     "NO-139": {
       "title": "Каркас: сторож при загрузке данных",
