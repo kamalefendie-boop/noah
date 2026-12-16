@@ -678,31 +678,10 @@
         "NO-122"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/designs.gd",
-        "core/designs.gd.uid",
-        "core/arc_data.gd",
-        "core/world.gd",
-        "core/world_state.gd",
-        "core/rules.gd",
-        "core/rule_words.gd",
-        "core/state_schema.gd",
-        "core/faces.gd",
-        "core/outcomes.gd",
-        "data/traits.json",
-        "data/arc1/designs.json",
-        "data/arc1/schedules.json",
-        "tests/test_designs.gd",
-        "tests/test_designs.gd.uid",
-        "tests/test_faces.gd"
-      ],
-      "note": "замыслы, GUT 1063",
-      "updated": "2026-12-16T16:45:25+00:00",
-      "slot": true,
-      "pr": 186,
-      "merging": true
+      "state": "done",
+      "note": "PR 186 слит, GUT 1063/1063, main зелёный",
+      "updated": "2026-12-16T17:02:55+00:00",
+      "pr": 186
     },
     "NO-128": {
       "title": "Драматург: темп и план цикла",
