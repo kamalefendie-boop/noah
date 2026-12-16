@@ -93,7 +93,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-16T22:59:54+00:00",
+      "updated": "2026-12-16T23:16:05+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/rule_words.gd",
@@ -104,7 +104,8 @@
         "core/combat_holds.gd",
         "core/combat_ai.gd",
         "core/arc_data.gd",
-        "data/combat.json"
+        "data/combat.json",
+        "docs/code-notes.md"
       ]
     },
     "NO-121": {
