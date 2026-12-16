@@ -739,22 +739,10 @@
         "NO-116"
       ],
       "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/guard.gd",
-        "core/world.gd",
-        "data/arc1/skills.json",
-        "data/arc1/facts.json",
-        "tests/test_guard.gd",
-        "tests/test_demo_arc.gd",
-        "docs/plan.md"
-      ],
-      "note": "Основа PR 173",
-      "updated": "2026-12-16T14:16:59+00:00",
-      "slot": true,
-      "pr": 173,
-      "merging": true
+      "state": "done",
+      "note": "Основа слита: PR 173, main зелёный; остаток правил — в docs/PLAN.md",
+      "updated": "2026-12-16T14:17:05+00:00",
+      "pr": 173
     },
     "NO-140": {
       "title": "Каркас: разделы Летописи без владельца",
