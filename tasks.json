@@ -957,6 +957,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-198": {
+      "title": "Интерфейс: разрезать hud.gd и camp.gd",
+      "issue": 198,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
