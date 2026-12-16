@@ -286,9 +286,10 @@
         "tests/test_debug_keys.gd.uid"
       ],
       "note": "6505c7f на a958a10, GUT 1025/1025, ждёт CI",
-      "updated": "2026-12-16T13:34:02+00:00",
+      "updated": "2026-12-16T13:41:35+00:00",
       "slot": true,
-      "pr": 172
+      "pr": 172,
+      "merging": true
     },
     "NO-074": {
       "title": "Папка логов и версия сборки",
