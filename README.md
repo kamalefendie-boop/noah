@@ -78,7 +78,7 @@
 | [NO-126](https://github.com/kamalefendie-boop/noah/issues/126) | Лица: роли и смута, порядок от черт главного | Свободно · ждёт NO-125 | — |  |
 | [NO-127](https://github.com/kamalefendie-boop/noah/issues/127) | Лица: замыслы и итоги именных | Свободно · ждёт NO-125 | — |  |
 | [NO-128](https://github.com/kamalefendie-boop/noah/issues/128) | Драматург: темп и план цикла | Свободно · ждёт NO-125 | — |  |
-| [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | По согласованию | — |  |
+| [NO-129](https://github.com/kamalefendie-boop/noah/issues/129) | Серая арка под каркас (чат «Идеи») | В работе | agent-b35492f5faa93813 | data/grey, data/arcs.json |
 | [NO-130](https://github.com/kamalefendie-boop/noah/issues/130) | Проверка: где системы смотрят на сюжет (Fable) | По согласованию | — | ГОТОВО прямым коммитом 6beae5f (только документы, PR нет), Issue закрыт — не брать |
 | [NO-135](https://github.com/kamalefendie-boop/noah/issues/135) | Каркас: кризис арки убрать из систем | По согласованию | — |  |
 | [NO-136](https://github.com/kamalefendie-boop/noah/issues/136) | Каркас: невозможное знание без пассивного Ноя | По согласованию | — |  |

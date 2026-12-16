@@ -695,7 +695,14 @@
       "issue": 129,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "data/grey",
+        "data/arcs.json"
+      ],
+      "note": "",
+      "updated": "2026-12-16T11:27:58+00:00"
     },
     "NO-130": {
       "title": "Проверка: где системы смотрят на сюжет (Fable)",
