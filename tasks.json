@@ -378,7 +378,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "agent-ada03fdd764a1012",
+      "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/hud.gd",
         "scenes/memory_page.gd",
@@ -386,8 +386,8 @@
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
-      "note": "По команде автора и с согласия Codex, PR 190",
-      "updated": "2026-12-16T18:00:34+00:00",
+      "note": "Автор 16.12: проверить PR 190 и слить",
+      "updated": "2026-12-16T18:26:43+00:00",
       "slot": true,
       "pr": 190
     },
