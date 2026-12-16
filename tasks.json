@@ -687,22 +687,13 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/drama.gd",
-        "core/drama.gd.uid",
-        "core/arc_data.gd",
-        "core/timeline.gd",
-        "core/world.gd",
-        "core/world_state.gd",
-        "tests/test_drama.gd",
-        "tests/test_drama.gd.uid",
-        "docs/code-notes.md",
-        "docs/index.md"
+        "docs/code-notes.md"
       ],
       "note": "PR 192, GUT 1085/1085",
-      "updated": "2026-12-16T17:23:17+00:00",
+      "updated": "2026-12-16T17:29:14+00:00",
       "slot": true,
       "pr": 192
     },
