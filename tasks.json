@@ -530,10 +530,17 @@
       "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/paths.gd"
+        "core/paths.gd",
+        "core/dialogues.gd",
+        "tests/test_audit_v6_v8.gd",
+        "tests/test_audit_v6_v8.gd.uid",
+        "claude.md",
+        "docs/code-notes.md",
+        "data/arc1/paths",
+        "data/arc1/snapshots"
       ],
       "note": "",
-      "updated": "2026-12-16T16:22:55+00:00"
+      "updated": "2026-12-16T16:23:03+00:00"
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
