@@ -35,7 +35,7 @@ func _has_mark() -> bool:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
 	hud.show_journal_page("Ной")
-	for label: Node in hud._noah_box.find_children("*", "Label", true, false):
+	for label: Node in hud.noah_page.box.find_children("*", "Label", true, false):
 		if (label as Label).text == "за пределом — тестовая сборка":
 			return true
 	return false
