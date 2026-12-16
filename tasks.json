@@ -666,16 +666,17 @@
         "NO-125"
       ],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "tests/test_relations.gd",
         "core/roles.gd.uid",
         "tests/test_roles.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-16T15:00:53+00:00",
-      "slot": true
+      "note": "шаг 1 из 3: роли",
+      "updated": "2026-12-16T15:00:56+00:00",
+      "slot": true,
+      "pr": 177
     },
     "NO-127": {
       "title": "Лица: замыслы и итоги именных",
