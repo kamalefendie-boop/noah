@@ -7,6 +7,7 @@ using World
 Ласка: Ты заблудился, мальчик? Кухня в другой стороне.
 - Это лежало в камышах у брода. [if check("item:agnes_bundle") /] [#fact] [ID:g_laska_bundle] => bundle
 - Я видел, что ты прячешь за поленницей. [if check("fact:laska_stash") /] [#leverage, #risky, #uses=laska_stash, #lie=veronika] [ID:g_laska_woodpile] => woodpile
+- На опушке сменился дозор. Отзыв — «кремень». [if check("fact:pro_watchword") and check("time:d1 12:00-d1 19:00") and not check("flag:pro_reported") /] [#fact, #uses=pro_watchword] [ID:g_laska_watchword] => watchword
 - Ничего, госпожа. [ID:g_laska_bye] => END
 
 ~ bundle
@@ -49,4 +50,10 @@ do apply("learn:veronika_potion")
 Ласка: Видел. [#mood=angry]
 Ласка: Мальчики, которые много видят, в этом отряде не толстеют. Запомни.
 do apply("count:camp_suspicion+1")
+=> END
+
+~ watchword
+Ласка: Кремень.
+Ласка: Уши у тебя есть, мальчик. И язык за зубами держишь. Запомню.
+do apply("set:pro_reported")
 => END

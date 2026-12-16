@@ -13,12 +13,9 @@
 				"far_cells": 1
 			},
 			"offered_on": [
-				"death:goblin_spear",
-				"death:goblin_blade",
-				"death:goblin_arrow",
-				"death:goblin_band",
 				"way:arrow",
-				"survived:arrow"
+				"survived:arrow",
+				"way:blade"
 			],
 			"requires": []
 		},
@@ -30,10 +27,6 @@
 				"Наверняка: удар по тому, кто не видит, — три раны вместо двух; из захвата вырваться легче"
 			],
 			"offered_on": [
-				"death:goblin_blade",
-				"death:beaten_sivy",
-				"death:sivy_feast",
-				"death:agnes_knife",
 				"way:blade",
 				"way:beating",
 				"survived:blade"
@@ -52,12 +45,9 @@
 				"view_cells": 1
 			},
 			"offered_on": [
-				"death:hanged",
-				"death:beaten_sivy",
-				"death:goblin_arrow",
-				"death:goblin_band",
 				"way:noose",
-				"way:arrow"
+				"way:arrow",
+				"way:beating"
 			],
 			"requires": []
 		},
@@ -69,8 +59,6 @@
 				"Пусто в карманах: при обыске прячет одну вещь — самую опасную"
 			],
 			"offered_on": [
-				"death:hanged",
-				"death:agnes_knife",
 				"way:noose",
 				"survived:noose"
 			],
@@ -88,9 +76,8 @@
 				"needle_slow": 0.15
 			},
 			"offered_on": [
-				"death:massacre",
-				"death:sivy_feast",
-				"way:poison"
+				"way:poison",
+				"survived:poison"
 			],
 			"teacher": "yon"
 		},
@@ -105,9 +92,6 @@
 				"poison_factor": 2
 			},
 			"offered_on": [
-				"death:massacre",
-				"death:goblin_spear",
-				"death:poison",
 				"way:poison",
 				"survived:poison",
 				"survived:arrow"

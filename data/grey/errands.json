@@ -8,10 +8,29 @@
 	},
 	"errands": [
 		{
+			"id": "pro_kitchen",
+			"kind": "kitchen",
+			"from": "d1 08:30",
+			"to": "d1 10:00",
+			"giver": "yon",
+			"text": "Помочь на кухне",
+			"target": "kitchen_tent",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 10,
+			"on_done": [
+				"event:breakfast_portion"
+			],
+			"on_abandon": []
+		},
+		{
 			"id": "water_d1",
 			"kind": "water",
-			"from": "d1 07:00",
-			"to": "d1 10:00",
+			"from": "d2 07:00",
+			"to": "d2 10:00",
 			"giver": "yon",
 			"text": "Принести воды с брода",
 			"target": "ford",
@@ -33,8 +52,8 @@
 		{
 			"id": "turnips_d1",
 			"kind": "kitchen",
-			"from": "d1 10:00",
-			"to": "d1 12:00",
+			"from": "d2 10:00",
+			"to": "d2 12:00",
 			"giver": "yon",
 			"text": "Почистить репу у кухни",
 			"target": "kitchen_tent",
@@ -52,8 +71,8 @@
 		{
 			"id": "firewood_d1",
 			"kind": "firewood",
-			"from": "d1 12:00",
-			"to": "d1 17:00",
+			"from": "d2 12:00",
+			"to": "d2 17:00",
 			"giver": "yon",
 			"text": "Набрать хвороста на опушке",
 			"target": "forest_edge",
@@ -73,8 +92,8 @@
 		{
 			"id": "dinner_d1",
 			"kind": "dinner",
-			"from": "d1 19:00",
-			"to": "d1 22:30",
+			"from": "d2 19:00",
+			"to": "d2 22:30",
 			"giver": "yon",
 			"text": "Подать ужин у костра",
 			"target": "campfire",
@@ -103,8 +122,8 @@
 		{
 			"id": "pots_d1",
 			"kind": "pots",
-			"from": "d1 22:30",
-			"to": "d1 23:30",
+			"from": "d2 22:30",
+			"to": "d2 23:30",
 			"giver": "yon",
 			"text": "Отдраить котлы",
 			"target": "kitchen_tent",
@@ -122,8 +141,8 @@
 		{
 			"id": "water_d2",
 			"kind": "water",
-			"from": "d2 07:00",
-			"to": "d2 10:00",
+			"from": "d3 07:00",
+			"to": "d3 10:00",
 			"giver": "yon",
 			"text": "Принести воды с брода",
 			"target": "ford",
@@ -145,8 +164,8 @@
 		{
 			"id": "firewood_d2",
 			"kind": "firewood",
-			"from": "d2 12:00",
-			"to": "d2 17:00",
+			"from": "d3 12:00",
+			"to": "d3 17:00",
 			"giver": "yon",
 			"text": "Набрать хвороста на опушке",
 			"target": "forest_edge",
@@ -166,8 +185,8 @@
 		{
 			"id": "feast_d2",
 			"kind": "dinner",
-			"from": "d2 19:00",
-			"to": "d2 22:00",
+			"from": "d3 19:00",
+			"to": "d3 22:00",
 			"giver": "yon",
 			"text": "Носить еду на пиру",
 			"target": "campfire",
@@ -196,8 +215,8 @@
 		{
 			"id": "watch_wine_d2",
 			"kind": "watch",
-			"from": "d2 23:00",
-			"to": "d2 23:30",
+			"from": "d3 23:00",
+			"to": "d3 23:30",
 			"giver": "yon",
 			"text": "Отнести вино дозорным во двор",
 			"target": "yard",
@@ -218,8 +237,8 @@
 		{
 			"id": "pots_d2",
 			"kind": "pots",
-			"from": "d2 23:30",
-			"to": "d3 00:30",
+			"from": "d3 23:30",
+			"to": "d4 00:30",
 			"giver": "yon",
 			"text": "Отдраить котлы",
 			"target": "kitchen_tent",

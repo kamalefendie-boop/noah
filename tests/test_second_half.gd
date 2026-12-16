@@ -8,7 +8,8 @@ extends GutTest
 ## - облегчение после последней точки — укрытие (hideout); действие с близостью или пакостью (спасение,
 ##   обман, страх — по миру, по данным заранее не видно; важного факта больше нет, #120);
 ## - «смерть, которой раньше не встретить» — причина, которую дают только события не раньше последней
-##   точки (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка она в offered_on.
+##   точки (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка в offered_on
+##   есть её способ (way:) или пережитый способ (survived:).
 
 
 func before_each() -> void:
@@ -101,13 +102,17 @@ func _late_deaths_with_cards(last: int) -> Array[String]:
 			for piece: String in raw.split("die:"):
 				if piece != raw.split("die:")[0]:
 					early[piece.split("\"")[0]] = true
-	var with_cards: Dictionary = {}
+	# Карты — по способу смерти (way:) или пережитому (survived:), каркас 14.12 (#120).
+	var offers: Dictionary = {}
 	for s: Variant in ArcData.skills().values():
 		for o: Variant in (s as Dictionary).get("offered_on", []):
-			with_cards[str(o).trim_prefix("death:")] = true
+			offers[str(o)] = true
+	var causes: Dictionary = ArcData.load_json("deaths.json").get("causes", {})
 	var out: Array[String] = []
 	for cause: Variant in late:
-		if not early.has(cause) and with_cards.has(cause):
+		var way: String = str((causes.get(cause, {}) as Dictionary).get("way", ""))
+		var cards: bool = offers.has("way:" + way) or offers.has("survived:" + way)
+		if not early.has(cause) and way != "" and cards:
 			out.append(str(cause))
 	return out
 

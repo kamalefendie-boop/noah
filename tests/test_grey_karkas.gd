@@ -96,7 +96,7 @@ func test_the_raid_kills_noah_in_the_open() -> void:
 func test_the_night_forest_kills_only_after_the_goblins_gather() -> void:
 	TestKit.start_at("rp5")
 	_put_noah(_zone_cell("kitchen_tent"))
-	assert_true(_advance_to("d3 00:20"), "до леса Ной дожил")
+	assert_true(_advance_to("d4 00:20"), "до леса Ной дожил")
 	_put_noah(_zone_cell("forest_edge"))
 	var deaths: int = Head.deaths.size()
 	for i: int in 8 * 5:

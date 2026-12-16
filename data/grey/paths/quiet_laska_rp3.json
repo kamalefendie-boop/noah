@@ -10,7 +10,7 @@
 			"near": "zone:ford_reeds"
 		},
 		{
-			"wait_until": "d2 08:52"
+			"wait_until": "d3 08:52"
 		},
 		{
 			"do": "peek_bundle"
@@ -19,7 +19,7 @@
 			"do": "take_agnes_bundle"
 		},
 		{
-			"wait_until": "d2 12:10"
+			"wait_until": "d3 12:10"
 		},
 		{
 			"near": "npc:laska"
@@ -48,52 +48,52 @@
 	"variants": {},
 	"commands": [
 		[
-			15120,
+			26640,
 			0,
 			"move:38,36"
 		],
 		[
-			15776,
+			27296,
 			0,
 			"action:peek_bundle"
 		],
 		[
-			15793,
+			27313,
 			0,
 			"action:take_agnes_bundle"
 		],
 		[
-			17360,
+			28880,
 			0,
 			"move:22,18"
 		],
 		[
-			17425,
+			28945,
 			0,
 			"move:22,18"
 		],
 		[
-			17469,
+			28989,
 			0,
 			"talk:laska"
 		],
 		[
-			17469,
+			28989,
 			1,
 			"say:g_laska_bundle"
 		],
 		[
-			17469,
+			28989,
 			2,
 			"say:g_laska_agnes"
 		],
 		[
-			17469,
+			28989,
 			3,
 			"say:laska.bundle_agnes.next"
 		],
 		[
-			17470,
+			28990,
 			0,
 			"move:30,22"
 		]
