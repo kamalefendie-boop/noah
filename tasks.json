@@ -945,6 +945,13 @@
       "note": "PR 204 слит, 637c898: docs/art/art-pipeline.md и art-status.md",
       "updated": "2026-12-16T20:42:29+00:00",
       "pr": 204
+    },
+    "NO-208": {
+      "title": "Пол мира первой арки — земля, тропы, берег и вода",
+      "issue": 208,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
