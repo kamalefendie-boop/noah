@@ -30,7 +30,7 @@ func setup(source: Label, eye: Control, wait_hint: Label) -> void:
 	_caption = Ink.line(self, "П О Р У Ч Е Н И Е", 12, Ink.GOLD)
 	_caption.position = Vector2(64, 20)
 	# Та же отрисовка, что и у края кадра, только без стрелки направления.
-	var flag: Camp.EdgeMarks = Camp.EdgeMarks.new()
+	var flag: EdgeMarks = EdgeMarks.new()
 	flag.mouse_filter = MOUSE_FILTER_IGNORE
 	flag.marks.append({"pos": Vector2(-24, 12), "dir": Vector2.ZERO, "edge": false, "mark": "⚑"})
 	_caption.add_child(flag)

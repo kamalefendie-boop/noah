@@ -571,7 +571,7 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	WorldState.busy_action = "take_wine"
 	WorldState.busy_until = WorldState.step + int(Actions.actions["take_wine"]["duration"])
 	_scene._on_ticked()
-	assert_true(_scene.get("_busy_bar").visible)
+	assert_true((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 	World.clear_queue()
 	_click(target)
 	assert_true(World.queue.is_empty())
@@ -581,7 +581,7 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	assert_eq(toast.text, "Бросил дело.")
 	World.step()
 	assert_eq(WorldState.busy_action, "")
-	assert_false(_scene.get("_busy_bar").visible)
+	assert_false((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 
 
 func test_stone_button_explains_direction() -> void:
