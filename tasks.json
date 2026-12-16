@@ -526,7 +526,7 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/paths.gd",
@@ -538,9 +538,10 @@
         "data/arc1/paths",
         "data/arc1/snapshots"
       ],
-      "note": "",
-      "updated": "2026-12-16T16:43:07+00:00",
-      "slot": true
+      "note": "В6, В8: PR 187, GUT 1059/1059",
+      "updated": "2026-12-16T16:43:14+00:00",
+      "slot": true,
+      "pr": 187
     },
     "NO-116": {
       "title": "Петля: причина смерти = способ + исполнитель",
