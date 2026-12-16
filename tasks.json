@@ -932,9 +932,10 @@
         "scenes/camp.gd"
       ],
       "note": "Часть 1: PR 202, GUT 1096/1096",
-      "updated": "2026-12-16T18:49:27+00:00",
+      "updated": "2026-12-16T19:04:40+00:00",
       "slot": true,
-      "pr": 202
+      "pr": 202,
+      "merging": true
     }
   }
 }
