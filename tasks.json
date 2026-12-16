@@ -377,7 +377,7 @@
       "issue": 82,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-70b9aab9b1d83e3c",
       "areas": [
         "scenes/memory_page.gd",
@@ -385,8 +385,8 @@
         "tests/test_memory_page.gd",
         "tests/test_memory_page.gd.uid"
       ],
-      "note": "48ad41a на e9dea12. GUT 1082/1083, 1 pending, 0 падений. Запуск и кадры в двух разрешениях проверены.",
-      "updated": "2026-12-16T17:22:56+00:00",
+      "note": "9a4df40 на 96e88cd. GUT 1088/1088, 0 pending, 0 падений. Запуск и кадры в двух разрешениях проверены.",
+      "updated": "2026-12-16T17:29:44+00:00",
       "slot": true,
       "pr": 190
     },
