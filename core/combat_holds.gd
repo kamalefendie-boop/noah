@@ -4,14 +4,14 @@ class_name CombatHolds
 ## Снаружи зовите через Combat; здесь только статические функции.
 
 ## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — GRAB_CENTER_SHARE полосы.
-const GRAB_ZONE: float = 0.35
+static var GRAB_ZONE: float  # data/combat.json (аудит В5)
 
-const GRAB_PANIC: float = 0.15
+static var GRAB_PANIC: float  # data/combat.json (аудит В5)
 
-const GRAB_SURE: float = 0.1
+static var GRAB_SURE: float  # data/combat.json (аудит В5)
 
 ## Гоблин с женщиной на руках тащит её медленнее (клеток за ход).
-const CARRY_MOVES: int = 2
+static var CARRY_MOVES: int  # data/combat.json (аудит В5)
 
 ## Кто держит Ноя (пусто — никто). Держащий выбыл, упал или бежит — хватка разжата.
 static func _holder(c: Dictionary) -> String:
