@@ -88,29 +88,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-274": {
-      "title": "Разбить world_view.gd: модель и анимации Ноя — свой файл",
-      "issue": 274,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/world_view.gd",
-        "scenes/noah_figure.gd",
-        "scenes/noah_figure.gd.uid",
-        "tests/test_noah_model.gd",
-        "scenes/combat_cells.gd",
-        "scenes/combat_cells.gd.uid",
-        "tests/test_combat_cells.gd",
-        "tests/test_combat_cells.gd.uid"
-      ],
-      "note": "части 1–2: NoahFigure, CombatCells",
-      "updated": "2026-12-17T19:12:24+00:00",
-      "slot": true,
-      "pr": 278,
-      "merging": true
-    },
     "NO-279": {
       "title": "Смута: рычаг Ноя через доверие (1Б)",
       "issue": 279,

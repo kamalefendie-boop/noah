@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-274 · Слияние и проверка main — NO-274
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,7 +20,6 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
-| [NO-274](https://github.com/kamalefendie-boop/noah/issues/274) | Разбить world_view.gd: модель и анимации Ноя — свой файл | На ревью | agent-733f1fce8ed5b04f | [PR #278](https://github.com/kamalefendie-boop/noah/pull/278) · части 1–2: NoahFigure, CombatCells · scenes/world_view.gd, scenes/noah_figure.gd, scenes/noah_figure.gd.uid, tests/test_noah_model.gd, scenes/combat_cells.gd, scenes/combat_cells.gd.uid, tests/test_combat_cells.gd, tests/test_combat_cells.gd.uid |
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
 | [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | Свободно | — |  |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
