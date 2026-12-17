@@ -1,0 +1,76 @@
+extends GutTest
+## Люди в лагере — модели вместо капсул и кости ткани (#286).
+
+const GREY_NPCS: String = "res://data/grey/npcs.json"
+
+
+func test_table_models_load_and_people_exist() -> void:
+	var people: Dictionary = PersonFigure.table()
+	assert_gt(people.size(), 0, "таблица data/figures.json не пуста")
+	var npcs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GREY_NPCS))
+	for code: String in people:
+		assert_true(npcs.has(code), "%s есть среди людей арки" % code)
+		var path: String = PersonFigure.model_path(code)
+		assert_true(ResourceLoader.exists(path), path)
+		var scene: PackedScene = load(path) as PackedScene
+		assert_not_null(scene, path)
+		if scene == null:
+			continue
+		var m: Node = scene.instantiate()
+		assert_not_null(m.find_child("GeneralSkeleton", true, false), path + " GeneralSkeleton")
+		m.free()
+	assert_eq(PersonFigure.model_path("nobody"), "", "кого нет в таблице — капсула")
+
+
+func test_anim_by_speed() -> void:
+	assert_eq(PersonFigure.anim_for(0.0), NoahFigure.ANIM_IDLE)
+	assert_eq(PersonFigure.anim_for(2.67), &"walk", "ходьба фигурки")
+	assert_eq(PersonFigure.anim_for(5.33), &"run", "бег фигурки")
+
+
+func _figure_with_cloth() -> Array:
+	for code: String in PersonFigure.table():
+		var node: Node3D = Node3D.new()
+		add_child_autofree(node)
+		var fig: PersonFigure = PersonFigure.new()
+		if fig.build(node, code) and fig.cloth != null:
+			return [node, fig]
+	return []
+
+
+func test_build_walk_and_dead() -> void:
+	var got: Array = _figure_with_cloth()
+	assert_false(got.is_empty(), "в таблице есть модель с костями ткани")
+	if got.is_empty():
+		return
+	var node: Node3D = got[0]
+	var fig: PersonFigure = got[1]
+	assert_not_null(fig.glow, "материал подсветки")
+	assert_eq(fig.current_anim(), NoahFigure.ANIM_IDLE)
+	for i: int in range(30):
+		node.position.z += 2.67 / 30.0
+		fig.animate(1.0 / 30.0, false)
+	assert_eq(fig.current_anim(), &"walk", "идёт — шаг")
+	fig.animate(1.0 / 30.0, true)
+	assert_eq(fig.current_anim(), NoahFigure.ANIM_DEATH_BACK, "убитый — смерть назад")
+
+
+func test_cloth_follows_leg() -> void:
+	var got: Array = _figure_with_cloth()
+	if got.is_empty():
+		fail_test("нет модели с костями ткани")
+		return
+	var fig: PersonFigure = got[1]
+	var sk: Skeleton3D = fig.skeleton
+	var hem: int = sk.find_bone("Hem.L")
+	if hem < 0:
+		pass_test("у первой модели с тканью нет подола — проверяется другой тест")
+		return
+	sk.reset_bone_poses()
+	fig.cloth._process_modification_with_delta(0.0)
+	var still: Quaternion = sk.get_bone_pose_rotation(hem)
+	var leg: int = sk.find_bone("LeftUpperLeg")
+	sk.set_bone_pose_rotation(leg, sk.get_bone_pose_rotation(leg) * Quaternion(Vector3.RIGHT, 0.8))
+	fig.cloth._process_modification_with_delta(0.0)
+	var moved: Quaternion = sk.get_bone_pose_rotation(hem)
+	assert_gt(still.angle_to(moved), 0.1, "подол пошёл за ногой")
