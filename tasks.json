@@ -74,7 +74,7 @@
       "manual": false,
       "state": "active",
       "note": "В11 вне боя и В9 слиты (PR 262); дальше В5 вне боя",
-      "updated": "2026-12-17T17:26:05+00:00",
+      "updated": "2026-12-17T17:46:47+00:00",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/settings.gd",
@@ -89,6 +89,7 @@
         "core/rules.gd",
         "tests/test_tuning.gd",
         "tests/test_tuning.gd.uid",
+        "tests/test_systems.gd",
         "docs/world-system.md",
         "docs/plan.md"
       ],
