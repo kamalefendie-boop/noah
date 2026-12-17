@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-233 · Слияние и проверка main — NO-233
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -26,4 +26,3 @@
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
-| [NO-233](https://github.com/kamalefendie-boop/noah/issues/233) | Реестр систем, шаг 2: система сама хранит свою часть мира | На ревью | agent-733f1fce8ed5b04f | [PR #234](https://github.com/kamalefendie-boop/noah/pull/234) · Части мира систем: Лица, Отклик, Драматург · core/designs.gd, core/drama.gd, core/drama_state.gd, core/drama_state.gd.uid, core/faces_state.gd, core/faces_state.gd.uid, core/relations.gd, core/rescues.gd, core/responses.gd, core/responses_state.gd, core/responses_state.gd.uid, core/roles.gd, core/rule_words.gd, core/state_part.gd, core/state_part.gd.uid, core/state_parts.gd, core/state_parts.gd.uid, core/world_state.gd, core/world_traces.gd, docs/index.md, docs/code-notes.md, docs/world-system.md, tests/test_drama.gd, tests/test_interject.gd, tests/test_layers.gd, tests/test_relations.gd, tests/test_responses.gd, tests/test_responses_later.gd, tests/test_responses_special.gd, tests/test_roles.gd, tests/test_state_parts.gd, tests/test_state_parts.gd.uid |
