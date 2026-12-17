@@ -72,9 +72,9 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "review",
-      "note": "В10 часть 2: PR 218, GUT 1111/1111",
-      "updated": "2026-12-17T01:13:20+00:00",
+      "state": "active",
+      "note": "В10 слита целиком: PR 216, 218",
+      "updated": "2026-12-17T01:13:30+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/settings.gd",
@@ -83,10 +83,8 @@
         "tests/test_camera_follow.gd",
         "docs/code-notes.md"
       ],
-      "merging": true,
-      "merged": true,
-      "slot": true,
-      "pr": 218
+      "merging": false,
+      "merged": true
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
