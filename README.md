@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-121, NO-284 · Слияние и проверка main — NO-121
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-121, NO-284 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,7 +17,7 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
-| [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | На ревью | agent-864c8a764cfd3b92 | [PR #299](https://github.com/kamalefendie-boop/noah/pull/299) · шаг 1: камера, узнавание, карточка · core/loop_manager.gd, scenes/main.gd, scenes/camera_follow.gd, scenes/people_page.gd, core/thoughts.gd, data/thoughts.json, tests/test_killer_seen.gd, tests/test_killer_seen.gd.uid |
+| [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | На ревью | agent-864c8a764cfd3b92 | [PR #299](https://github.com/kamalefendie-boop/noah/pull/299) · шаг 1 слит, PR 299 · core/loop_manager.gd, scenes/main.gd, scenes/camera_follow.gd, scenes/people_page.gd, core/thoughts.gd, data/thoughts.json, tests/test_killer_seen.gd, tests/test_killer_seen.gd.uid |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |

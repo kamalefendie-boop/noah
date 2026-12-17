@@ -84,11 +84,11 @@
         "tests/test_killer_seen.gd",
         "tests/test_killer_seen.gd.uid"
       ],
-      "note": "шаг 1: камера, узнавание, карточка",
-      "updated": "2026-12-17T23:17:53+00:00",
+      "note": "шаг 1 слит, PR 299",
+      "updated": "2026-12-17T23:29:09+00:00",
       "slot": true,
       "pr": 299,
-      "merging": true
+      "merging": false
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
