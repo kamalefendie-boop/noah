@@ -72,7 +72,8 @@ func _button(id: String) -> bool:
 	return true
 
 
-## Бой пролога: в первый ход Ной делает команды плана, дальше заканчивает ход, пока бой не кончится.
+## Бой пролога: Ной идёт по урокам боя (#215; «lessons» в плане) или в первый ход делает команды
+## плана; дальше заканчивает ход, пока бой не кончится.
 func _fight(first: Array, errors: Array[String]) -> bool:
 	var guard: int = 0
 	while not Combat.is_active() and guard < 64:
@@ -82,10 +83,18 @@ func _fight(first: Array, errors: Array[String]) -> bool:
 		errors.append("бой не начался")
 		return false
 	var sent: bool = false
+	var turn: int = -1
 	guard = 0
 	while Combat.is_active() and Head.life == 1 and guard < 20000:
 		if Combat.is_noah_turn():
-			if sent:
+			if first == ["lessons"]:
+				var t: int = int(WorldState.combat.get("turn", 0))
+				if not sent or t != turn:
+					turn = t
+					for cmd: String in CombatLessons.tutor_commands():
+						World.submit(cmd)
+				World.submit("cend")
+			elif sent:
 				World.submit("cend")
 			else:
 				for cmd: Variant in first:

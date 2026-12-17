@@ -9,7 +9,7 @@
 			],
 			"cell": [
 				13,
-				1
+				4
 			]
 		},
 		{
@@ -19,8 +19,8 @@
 				"flag:pro_won"
 			],
 			"cell": [
-				13,
-				1
+				17,
+				5
 			],
 			"button": "b:pick:knife"
 		},
