@@ -182,7 +182,8 @@
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-17T11:43:30+00:00"
+      "updated": "2026-12-17T11:43:33+00:00",
+      "slot": true
     }
   }
 }
