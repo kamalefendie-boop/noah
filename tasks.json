@@ -102,11 +102,11 @@
         "tests/test_systems.gd",
         "tests/test_dialogue_panel.gd"
       ],
-      "note": "шаг 2 PR 291: наговор и заступничество",
-      "updated": "2026-12-17T22:06:11+00:00",
+      "note": "шаги 1-2 слиты, PR 289 и 291",
+      "updated": "2026-12-17T22:20:06+00:00",
       "slot": true,
       "pr": 289,
-      "merging": true
+      "merging": false
     },
     "NO-281": {
       "title": "Черты: один список, разделить fear (3А)",
