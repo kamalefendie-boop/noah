@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 2/5: NO-221, NO-222 · Слияние и проверка main — свободно
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 3/5: NO-221, NO-222, NO-240 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
