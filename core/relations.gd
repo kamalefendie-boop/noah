@@ -148,6 +148,12 @@ static func shift(who: String, other: String, scale: String, by: int) -> void:
 	(mine[other] as Dictionary)[scale] = to
 
 
+## Человек сейчас идёт доносить на Ноя (донос в пути, ещё не «done») — значок «доносит» (#251).
+static func reporting(who: String) -> bool:
+	var what: String = str(FacesState.of().reports.get(who, ""))
+	return what != "" and what != "done"
+
+
 ## Что человек видел за Ноем в этой жизни (поступки, по разу).
 static func knows(who: String, what: String) -> bool:
 	return (FacesState.of().knows_noah.get(who, []) as Array).has(what)
