@@ -19,6 +19,10 @@ extends RefCounted
 ##   поступок lie_exposed (собеседник — жертва). Кому собеседник успел пересказать, те помнят.
 ## - Заступничество (шаг 2): «Заступиться за…» → человек. Собеседник, который доверяет Ною не ниже
 ##   vouch_trust, доверяет ему на vouch_shift больше.
+## - Подстава (шаг 3): у Ноя в руках или в кармане чужая вещь (items.json → search: theft), он рядом
+##   с человеком, который его не видит, — кнопка «Подсунуть» (b:frame:<кто>). Вещь пропадает. Кто
+##   видит того человека, но не видит Ноя, — видел кражу (как did:кто.theft); кто видел Ноя, — видел
+##   его поступок deed.
 ## Всё — в мире (GossipState), откатывается смертью. Систем сюжет не видит: кто и что сделал — только из данных.
 
 const FILE: String = "res://data/gossip.json"
@@ -48,7 +52,7 @@ static func load_arc(errors: Array[String]) -> void:
 		if not str(k).begins_with("_"):
 			_d[str(k)] = (raw as Dictionary)[k]
 	for k: String in ["open", "ask", "tell", "back", "slander", "slander_who", "slander_what", "vouch", "vouch_who",
-			"vouch_for"]:
+			"vouch_for", "frame"]:
 		if str(_d.get(k, "")) == "":
 			errors.append("gossip.json: нет строки «%s»" % k)
 	for k: String in ["believe_trust", "told_weaker", "vouch_trust", "vouch_shift"]:
@@ -341,3 +345,48 @@ static func _vouch(listener: String, about: String) -> void:
 		Relations.shift(listener, about, "trust", int(_d.get("vouch_shift", 1)))
 
 
+
+
+# --- подстава ------------------------------------------------------------------------
+
+## Чужая вещь у Ноя: в руках, иначе первая в карманах; нет — пусто.
+static func _stolen_item() -> String:
+	var held: Array[String] = []
+	if str(WorldState.items["hands"]) != "":
+		held.append(str(WorldState.items["hands"]))
+	for it: Variant in WorldState.items["pockets"]:
+		held.append(str(it))
+	for it: String in held:
+		if str(ArcData.items().get(it, {}).get("search", "")) == "theft":
+			return it
+	return ""
+
+
+## Кнопки «Подсунуть»: рядом стоит человек на месте, который Ноя не видит.
+static func builtin_actions(cell: Vector2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var item: String = _stolen_item()
+	if item == "":
+		return out
+	for who: String in ArcData.npc_codes():
+		if Perception.present(who) and Rules.dist(cell, WorldState.person_cell(who)) <= 1 \
+				and not Perception.can_see(who, Relations.NOAH):
+			out.append({"id": "b:frame:" + who, "label": str(_d.get("frame", "")) \
+					.replace("{item}", ArcData.item_name(item)).replace("{name}", ArcData.npc_name(who))})
+	return out
+
+
+## Подсунуть краденое: вещь пропадает; видевшие человека, но не Ноя, видели его кражу.
+static func frame(who: String) -> void:
+	var item: String = _stolen_item()
+	if item == "" or not Perception.present(who):
+		return
+	WorldState.take_item(item)
+	var saw_noah: Array = []
+	for w: String in ArcData.npc_codes():
+		if w != who and Perception.can_see(w, Relations.NOAH):
+			saw_noah.append(w)
+	Relations.act("deed", "", saw_noah)
+	for w: String in ArcData.npc_codes():
+		if w != who and not saw_noah.has(w) and Perception.can_see(w, who) and not knows_of(w, who, "theft"):
+			_learn(w, who, "theft", 0)
