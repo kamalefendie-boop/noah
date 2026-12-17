@@ -183,7 +183,7 @@
       "issue": 272,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -201,9 +201,10 @@
         "tests/test_figure_labels.gd",
         "tests/test_noah_guard.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T18:26:33+00:00",
-      "slot": true
+      "note": "Открытые функции боя",
+      "updated": "2026-12-17T18:26:37+00:00",
+      "slot": true,
+      "pr": 273
     }
   }
 }
