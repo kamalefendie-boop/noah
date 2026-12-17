@@ -28,7 +28,7 @@ func after_each() -> void:
 	await wait_process_frames(2)
 	Clock.running = false
 	LoopManager.booted = false
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 	Thoughts.clear()
 
 

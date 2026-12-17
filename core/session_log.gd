@@ -31,6 +31,8 @@ var screen: String = "world":
 			_add_screen_time(Time.get_ticks_msec())
 		screen = value
 var dir: String = DIR
+## Куда пишет лог, если папку не назвали (start()): игра — DIR, тесты — папка своего прогона (#240).
+var default_dir: String = DIR
 
 var _file: FileAccess
 var _session_path: String = ""
@@ -78,10 +80,10 @@ func build_version() -> String:
 
 
 ## Начать сессию: новый файл событий, итог прохождения — из его файла (или новый).
-func start(log_dir: String = DIR) -> void:
+func start(log_dir: String = "") -> void:
 	if enabled:
 		return
-	dir = log_dir
+	dir = log_dir if log_dir != "" else default_dir
 	DirAccess.make_dir_recursive_absolute(dir)
 	var stamp: String = Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
 	_session_path = dir + "session_%s.jsonl" % stamp

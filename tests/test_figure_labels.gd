@@ -47,7 +47,7 @@ func after_each() -> void:
 	LoopManager.booted = false
 	Combat.combats.erase(FIGHT)
 	SaveFile.remove_all(SETTINGS_PATH)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 	Hud.debug = false
 
 

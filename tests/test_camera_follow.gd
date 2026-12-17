@@ -33,7 +33,7 @@ func after_each() -> void:
 	await get_tree().process_frame
 	LoopManager.booted = false
 	SaveFile.remove_all(TEST_SETTINGS)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _drag(by: Vector2) -> void:
