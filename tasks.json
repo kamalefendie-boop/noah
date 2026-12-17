@@ -173,15 +173,12 @@
         "core/rescues.gd",
         "tests/test_faces_changes.gd",
         "tests/test_faces_changes.gd.uid",
-        "data/arc1/snapshots",
-        "data/arc1/paths",
-        "data/grey/snapshots",
-        "data/grey/paths",
+        "tests/test_responses.gd",
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-17T14:17:45+00:00"
+      "updated": "2026-12-17T14:36:31+00:00"
     }
   }
 }
