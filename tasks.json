@@ -123,7 +123,7 @@
       "issue": 251,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/world_view.gd",
@@ -133,9 +133,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T15:29:51+00:00",
-      "slot": true
+      "note": "Значок «доносит»",
+      "updated": "2026-12-17T15:29:55+00:00",
+      "slot": true,
+      "pr": 252
     }
   }
 }
