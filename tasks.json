@@ -86,7 +86,7 @@
       "issue": 279,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/gossip.gd",
@@ -103,7 +103,7 @@
         "tests/test_dialogue_panel.gd"
       ],
       "note": "шаги 1-2 слиты, PR 289 и 291",
-      "updated": "2026-12-17T22:20:06+00:00",
+      "updated": "2026-12-17T22:20:10+00:00",
       "slot": true,
       "pr": 289,
       "merging": false
