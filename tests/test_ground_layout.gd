@@ -148,3 +148,21 @@ func test_ford_stones_and_patch_tone() -> void:
 	var details: ShaderMaterial = scene.get_node("Details").material_override
 	var river: ShaderMaterial = scene.get_node("Water").material_override
 	assert_gt(details.render_priority, river.render_priority)
+
+
+func test_print_is_optional() -> void:
+	var scene: Node3D = (load("res://scenes/levels/ground_test.tscn") as PackedScene).instantiate()
+	add_child_autofree(scene)
+	var layer: CanvasLayer = scene.get_node("Print")
+	var camera: Camera3D = scene.get_node("Camera3D")
+	var before: Transform3D = camera.transform
+	var button: InputEventKey = InputEventKey.new()
+	button.physical_keycode = KEY_O
+	button.pressed = true
+	assert_false(layer.visible)
+	scene.call("_unhandled_input", button)
+	assert_true(layer.visible)
+	assert_eq(camera.transform, before)
+	assert_false(scene.get("grid"))
+	scene.call("_unhandled_input", button)
+	assert_false(layer.visible)

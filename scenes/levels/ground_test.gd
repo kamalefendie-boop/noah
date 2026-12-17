@@ -110,6 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			inspect_at(focus, camera.size - 1.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			inspect_at(focus, camera.size + 1.0)
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_O:
+		$Print.visible = not $Print.visible
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
 		grid = not grid
 		for node: MeshInstance3D in [$Land, $Water]:
