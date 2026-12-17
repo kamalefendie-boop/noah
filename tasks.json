@@ -170,7 +170,7 @@
       "issue": 231,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/world.gd",
@@ -186,9 +186,10 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T12:02:33+00:00",
-      "slot": true
+      "note": "Реестр систем: порядок в core/systems.gd",
+      "updated": "2026-12-17T12:02:37+00:00",
+      "slot": true,
+      "pr": 232
     }
   }
 }
