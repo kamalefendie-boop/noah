@@ -167,7 +167,8 @@
         "tests/test_end_turn_button.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-17T13:37:36+00:00"
+      "updated": "2026-12-17T13:39:03+00:00",
+      "slot": true
     },
     "NO-223": {
       "title": "UX: выход в меню и из игры",
