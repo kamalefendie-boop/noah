@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-259 · Claude 3/5: NO-113, NO-255, NO-258 · Слияние и проверка main — NO-259
+Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-113, NO-255, NO-258 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,6 +22,5 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-255](https://github.com/kamalefendie-boop/noah/issues/255) | Мелкие баги аудита: дни после пятого, замер скорости | На ревью | agent-733f1fce8ed5b04f | [PR #257](https://github.com/kamalefendie-boop/noah/pull/257) · Шаг мира быстрее на четверть · tests_perf/test_perf.gd, core/perception.gd, core/senses.gd, core/faces.gd, core/roles.gd, tests/test_step_speed.gd, tests/test_step_speed.gd.uid |
 | [NO-258](https://github.com/kamalefendie-boop/noah/issues/258) | Журнал изменений помнит неделю, поступки Ноя — всю жизнь | На ревью | agent-733f1fce8ed5b04f | [PR #260](https://github.com/kamalefendie-boop/noah/pull/260) · Журнал помнит неделю · core/responses.gd, tests/test_changes_memory.gd, tests/test_changes_memory.gd.uid |
-| [NO-259](https://github.com/kamalefendie-boop/noah/issues/259) | Пол первой арки — мокрый брод, плавные тропы и тёмная умбра | На ревью | codex-a00a11e5ffbad4bd | [PR #263](https://github.com/kamalefendie-boop/noah/pull/263) · 65f0ff2. Локальный GUT 1155/1157, два ожидают. Пол 8/8, игра запускается, CI идёт. · docs/art/ground, assets/ground, tools/art/ground, shaders/ground.gdshader, shaders/ground_water.gdshader, shaders/ground_print.gdshader, shaders/ground_print.gdshader.uid, scenes/levels/ground_test.gd, scenes/levels/ground_test.tscn, tests/test_ground_layout.gd |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-264](https://github.com/kamalefendie-boop/noah/issues/264) | Разбудил бой — это не пробуждение | В работе | agent-733f1fce8ed5b04f | core/body.gd, tests/test_wake_in_combat.gd, tests/test_wake_in_combat.gd.uid |

@@ -149,31 +149,6 @@
       "slot": true,
       "pr": 260
     },
-    "NO-259": {
-      "title": "Пол первой арки — мокрый брод, плавные тропы и тёмная умбра",
-      "issue": 259,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-a00a11e5ffbad4bd",
-      "areas": [
-        "docs/art/ground",
-        "assets/ground",
-        "tools/art/ground",
-        "shaders/ground.gdshader",
-        "shaders/ground_water.gdshader",
-        "shaders/ground_print.gdshader",
-        "shaders/ground_print.gdshader.uid",
-        "scenes/levels/ground_test.gd",
-        "scenes/levels/ground_test.tscn",
-        "tests/test_ground_layout.gd"
-      ],
-      "note": "65f0ff2. Локальный GUT 1155/1157, два ожидают. Пол 8/8, игра запускается, CI идёт.",
-      "updated": "2026-12-17T17:28:27+00:00",
-      "slot": true,
-      "pr": 263,
-      "merging": true
-    },
     "NO-261": {
       "title": "Время словами после пятого дня",
       "issue": 261,
