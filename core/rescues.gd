@@ -27,7 +27,10 @@ static func acted_on(who: String) -> bool:
 		var p: Dictionary = ch["participants"]
 		if str(p.get("who", "")) != who:
 			continue
-		if ch["type"] == "noah_acted" or (ch["type"] == "relation_changed" and str(p.get("other", "")) == "noah"):
+		# Связь — поступок Ноя или долг между ними; сдвиг доверия или страха (#247) связью не считается:
+		# его даёт и Молва без Ноя.
+		if ch["type"] == "noah_acted" or (ch["type"] == "relation_changed" and str(p.get("other", "")) == "noah" \
+				and str(p.get("relation", "")) == "debt"):
 			return true
 	return false
 
