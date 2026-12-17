@@ -26,3 +26,4 @@
 | [NO-220](https://github.com/kamalefendie-boop/noah/issues/220) | UX: меню человека — цена, имя, зацепка | Свободно | — |  |
 | [NO-221](https://github.com/kamalefendie-boop/noah/issues/221) | UX: срочные строки вперёд очереди | Свободно | — |  |
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
+| [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
