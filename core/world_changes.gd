@@ -10,6 +10,9 @@ var _people: Array = []
 var _objects: Dictionary
 var _items: Dictionary
 var _ground: Array
+## Лица (#247): шкалы отношений (копия FacesState.rel) и носители ролей в начале шага.
+var _rel: Dictionary
+var _roles: Dictionary = {}
 
 
 func _init() -> void:
@@ -18,6 +21,9 @@ func _init() -> void:
 	_objects = WorldState.objects.duplicate()
 	_items = WorldState.items.duplicate(true)
 	_ground = WorldState.ground.duplicate()
+	_rel = FacesState.of().rel.duplicate(true)
+	for role: String in Roles.ids():
+		_roles[role] = Roles.holder(role)
 	# WorldState.restore собирает людей в постоянном порядке кодов.
 	for id: String in WorldState.npcs:
 		var npc: Dictionary = WorldState.npcs[id]
@@ -44,6 +50,7 @@ func finish() -> void:
 		if npc.states.debt != _people[i + 2]:
 			Responses.record("relation_changed", {"who": id, "other": "noah", "relation": "debt"})
 		i += 3
+	_faces()
 	if _items != WorldState.items:
 		_inventory()
 	if _ground != WorldState.ground:
@@ -86,3 +93,37 @@ func _inventory() -> void:
 	if now.knives != _items.knives:
 		Responses.record("item_found" if now.knives > _items.knives else "item_lost",
 				{"who": "noah", "slot": "knives"})
+
+
+## Лица → Отклик (Г4 аудита 17.12; #247). Сдвиг доверия или страха — relation_changed: у шкал по 4–7
+## ступеней, и у каждой своя подпись (relations.json → words), так что любой сдвиг и есть порог.
+## Смена носителя роли (назначили, взял преемник, носитель выбыл) — role_changed. Порядок — по кодам.
+func _faces() -> void:
+	var now: Dictionary = FacesState.of().rel
+	if now != _rel:
+		var whos: Array = now.keys()
+		whos.sort()
+		for who: String in whos:
+			var others: Array = (now[who] as Dictionary).keys()
+			others.sort()
+			for other: String in others:
+				for scale: String in Relations.SCALES:
+					var to: int = Relations.value(who, other, scale)
+					var was: int = _was(who, other, scale)
+					if to != was:
+						Responses.record("relation_changed", {"who": who, "other": other, "relation": scale,
+								"dir": "up" if to > was else "down", "level": str(to)})
+	for role: String in Roles.ids():
+		var holder: String = Roles.holder(role)
+		if holder != str(_roles.get(role, "")):
+			Responses.record("role_changed", {"role": role, "who": holder, "was": str(_roles.get(role, ""))})
+
+
+## Шкала в начале шага: из копии, иначе — как в данных (Relations.value без изменений мира).
+func _was(who: String, other: String, scale: String) -> int:
+	var mine: Dictionary = _rel.get(who, {})
+	if mine.has(other) and (mine[other] as Dictionary).has(scale):
+		return int(mine[other][scale])
+	var nd: Dictionary = ArcData.npcs().get(who, {})
+	var base: Dictionary = nd.get("to_noah", {}) if other == Relations.NOAH else (nd.get("relations", {}) as Dictionary).get(other, {})
+	return int(base.get(scale, 0))

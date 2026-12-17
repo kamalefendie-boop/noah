@@ -191,7 +191,9 @@ func test_changes_only_and_old_snapshot_without_log() -> void:
 	var types: Array[String] = []
 	for entry: Dictionary in ResponsesState.of().changes.slice(index):
 		types.append(entry.type)
-	assert_eq(types, ["wounded", "left", "relation_changed", "item_lost", "place_changed", "arrived"] as Array[String])
+	# У Йона роль (заглушки): ушёл — роль опустела, вернулся — снова его (#247).
+	assert_eq(types, ["wounded", "left", "relation_changed", "role_changed", "item_lost", "place_changed", "arrived",
+			"role_changed"] as Array[String])
 	WorldState.restore(old)
 	assert_false(WorldState.snapshot().has("changes"))
 	assert_false(WorldState.snapshot().has("response_steps"))
