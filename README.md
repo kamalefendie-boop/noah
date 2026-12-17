@@ -25,3 +25,4 @@
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | В работе | agent-864c8a764cfd3b92 | core/perception.gd, core/meetings.gd, core/tuning.gd, data/tuning.json, tests/test_tuning.gd |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | В работе | codex-a00a11e5ffbad4bd | docs/art/tent |
+| [NO-284](https://github.com/kamalefendie-boop/noah/issues/284) | Копилка: бои и преодоление, потолок за арку | Свободно | — |  |
