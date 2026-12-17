@@ -194,7 +194,19 @@
       "issue": 268,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        ".gitattributes",
+        ".gitignore",
+        "assets/characters",
+        "tests/test_noah_model.gd",
+        "tests/test_character_catalog.gd",
+        "tests/test_character_catalog.gd.uid",
+        ".github/workflows/tests.yml"
+      ],
+      "note": "",
+      "updated": "2026-12-17T17:40:43+00:00"
     }
   }
 }

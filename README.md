@@ -25,4 +25,4 @@
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-264](https://github.com/kamalefendie-boop/noah/issues/264) | Разбудил бой — это не пробуждение | На ревью | agent-733f1fce8ed5b04f | [PR #265](https://github.com/kamalefendie-boop/noah/pull/265) · Бой — не пробуждение · core/body.gd, tests/test_wake_in_combat.gd, tests/test_wake_in_combat.gd.uid |
 | [NO-266](https://github.com/kamalefendie-boop/noah/issues/266) | Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS | На ревью | agent-733f1fce8ed5b04f | [PR #267](https://github.com/kamalefendie-boop/noah/pull/267) · CLAUDE.md и AGENT_TASKS · claude.md, .github/agent_tasks.md |
-| [NO-268](https://github.com/kamalefendie-boop/noah/issues/268) | Модели героев от Codex в git через LFS | Свободно | — |  |
+| [NO-268](https://github.com/kamalefendie-boop/noah/issues/268) | Модели героев от Codex в git через LFS | В работе | agent-94490bd96fd0673a | .gitattributes, .gitignore, assets/characters, tests/test_noah_model.gd, tests/test_character_catalog.gd, tests/test_character_catalog.gd.uid, .github/workflows/tests.yml |
