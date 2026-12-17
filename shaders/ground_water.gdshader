@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D water : filter_linear, repeat_disable;
-uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_enable;
+uniform float frozen_time = -1.0;
 uniform vec2 extent;
 uniform vec2 margin;
 uniform bool grid;
@@ -24,26 +24,35 @@ float noise2(vec2 p) {
 		mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), t.x), t.y);
 }
 
+
+// Отдельные сужающиеся штрихи вдоль течения. Фазы соседних полос независимы.
+float ripple(vec2 p, float t) {
+	vec2 cell = p * vec2(1.21, 5.8);
+	float row = floor(cell.y);
+	cell.x += hash(vec2(row, 7.0))*8.0;
+	vec2 key = floor(cell);
+	float k = hash(key);
+	float phase = t*.73 + k*43.;
+	vec2 q = fract(cell) - .5;
+	q.x -= .12*sin(phase);
+	q.y += (hash(key+8.)-.5)*.51 + .036*sin(q.x*18.+phase) + q.x*q.x*1.1;
+	float tip = 1.-smoothstep(.03, .12+.19*hash(key-17.), abs(q.x));
+	float aa = max(.009, fwidth(cell.y)*.52);
+	float stroke = 1.-smoothstep(-aa,aa,abs(q.y)-.039*tip);
+	return stroke*tip*smoothstep(.55,.86,k)*(.59+.41*sin(phase));
+}
+
 void fragment() {
 	vec2 p = ground;
 	vec2 uv = (p + margin) / extent;
-	float t = TIME*.22;
-	float grain = texture(bank, p*vec2(.14,.31)).r;
-	float drift = noise2(p*vec2(2.,4.)-vec2(t,0.));
-	float ripples = noise2(p*vec2(7.,11.)-vec2(t*2.,0.));
-	vec2 mask = texture(water, uv+vec2(.0,((drift-.5)*.23+(ripples-.5)*.075)/extent.y)).rg;
-	float depth = smoothstep(.12,1.,mask.x)*(1.-.84*mask.y);
-	// Короткие штрихи течения. На мелководье дно и камни остаются видны.
-	vec2 flow_uv = vec2(p.x*3.3-t, p.y*15.+drift*2.7+ripples*.93);
-	float wave = noise2(flow_uv);
-	float stripe = 1.-smoothstep(.025,.17,abs(wave-.56));
-	float glint = stripe*smoothstep(.48,.85,noise2(flow_uv*.47+34.));
-	float foam = smoothstep(.28,.55,mask.x)*(1.-smoothstep(.56,.76,mask.x));
-	foam *= smoothstep(.4,.85,ripples)*smoothstep(.1,.42,grain);
-	vec3 river = mix(vec3(.009,.012,.011),vec3(.061,.073,.069),smoothstep(.29,.67,wave));
-	river *= .48+grain+drift*.32;
-	river += vec3(.59,.48,.32)*(glint*.31+foam*.47);
+	float t = frozen_time < 0. ? TIME : frozen_time;
+	float shore = (noise2(p*4.)-.5)*.21 + (noise2(p*16.)-.5)*.085;
+	float cover = texture(water, uv+vec2(.0,shore/extent.y)).r;
+	float stroke = ripple(p,t);
+	vec3 river = vec3(.026,.024,.017) * (.94 + .12*noise2(p*vec2(1.4,8.)));
+	river += vec3(.114,.092,.061)*stroke;
+	river *= .57 + .43*smoothstep(.47,.58,cover);
 	vec2 border = min(uv,1.-uv)*extent;
 	ALBEDO = mix(vec3(.011,.007,.005),river,smoothstep(0.,10.,min(border.x,border.y)));
-	ALPHA = smoothstep(.02,.64,mask.x)*clamp(.12+.67*depth+glint*.46+foam,.0,.94)*(grid ? .61 : 1.);
+	ALPHA = smoothstep(.425,.48,cover)*(grid ? .64 : 1.);
 }

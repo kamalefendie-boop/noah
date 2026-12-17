@@ -117,3 +117,52 @@ func test_ground_scene() -> void:
 	scene.call("inspect_at", Vector2(170, -3), 6.0)
 	assert_eq(scene.get("focus"), Vector2(150, 0))
 	assert_eq(cam.size, 7.0)
+
+
+func test_ford_stones_and_patch_tone() -> void:
+	var atlas: Array = _json(ART + "patches_atlas.json")
+	var patches: Array = _json(ART + "patches.json")
+	var water: Image = _image("water_pad")
+	var scene: Node3D = (load("res://scenes/levels/ground_test.tscn") as PackedScene).instantiate()
+	add_child_autofree(scene)
+	var batch: MultiMesh = (scene.get_node("Details") as MultiMeshInstance3D).multimesh
+	var caps: int = 0
+	var muted: int = 0
+	var invalid: int = 0
+	for i: int in patches.size():
+		var row: Array = patches[i]
+		var entry: Dictionary = atlas[int(row[3])]
+		var colour: Color = batch.get_instance_color(i)
+		if row.size() > 5:
+			var mask: Color = water.get_pixel(floori((row[0]+20.)*2), floori((row[1]+20.)*2))
+			if row[5] != "ford" or entry.kind != "stone" or mask.r < .69 or mask.g < .64:
+				invalid += 1
+			caps += 1
+		elif entry.kind in ["ash", "burn", "puddle"]:
+			muted += 1
+			if colour.b > .16:
+				invalid += 1
+	assert_gt(caps, 20)
+	assert_gt(muted, 0)
+	assert_eq(invalid, 0)
+	var details: ShaderMaterial = scene.get_node("Details").material_override
+	var river: ShaderMaterial = scene.get_node("Water").material_override
+	assert_gt(details.render_priority, river.render_priority)
+
+
+func test_print_is_optional() -> void:
+	var scene: Node3D = (load("res://scenes/levels/ground_test.tscn") as PackedScene).instantiate()
+	add_child_autofree(scene)
+	var layer: CanvasLayer = scene.get_node("Print")
+	var camera: Camera3D = scene.get_node("Camera3D")
+	var before: Transform3D = camera.transform
+	var button: InputEventKey = InputEventKey.new()
+	button.physical_keycode = KEY_O
+	button.pressed = true
+	assert_false(layer.visible)
+	scene.call("_unhandled_input", button)
+	assert_true(layer.visible)
+	assert_eq(camera.transform, before)
+	assert_false(scene.get("grid"))
+	scene.call("_unhandled_input", button)
+	assert_false(layer.visible)

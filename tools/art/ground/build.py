@@ -258,11 +258,19 @@ def scatter(entries, fields):
         index = int(rng.choice(pools[kind]))
         patches.append([round(x-PAD, 4), round(y-PAD, 4), round(rng.uniform(-np.pi, np.pi), 5),
                         index, mat])
-    # Камни брода на слое дна, видимом сквозь мелкую воду.
-    for j, i in np.argwhere((water > .8) & (ford > .8)):
-        if rng.random() < .48:
-            patches.append([i*.5+.25-PAD, j*.5+.25-PAD, round(rng.uniform(-np.pi, np.pi), 5),
-                            int(rng.choice(pools["stone"])), "rock"])
+    # Внутри маски брода оставляем между валунами просветы воды.
+    big = [k for k in pools["stone"] if max(entries[k]["metres"]) >= .4]
+    cells = np.argwhere((water > .70) & (ford > .65))
+    placed = []
+    for j, i in rng.permutation(cells):
+        x, y = (np.array([i, j])+.5)*.5 - PAD + rng.uniform(-.21, .21, 2)
+        index = int(rng.choice(big if rng.random() < .78 else pools["stone"]))
+        radius = .5*max(entries[index]["metres"])
+        if any(np.hypot(x-u, y-v) < radius+r+.075 for u, v, r in placed):
+            continue
+        placed.append((x, y, radius))
+        patches.append([round(float(x), 4), round(float(y), 4), round(rng.uniform(-np.pi, np.pi), 5),
+                        index, "rock", "ford"])
     missing = set(range(len(entries))) - {row[3] for row in patches}
     assert not missing, [entries[i]['id'] for i in sorted(missing)]
     dump("patches.json", patches)
