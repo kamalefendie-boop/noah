@@ -142,16 +142,17 @@
       "issue": 220,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/exploration/person_menu.gd",
         "tests/test_person_menu_cost.gd",
         "tests/test_person_menu_cost.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T11:10:47+00:00",
-      "slot": true
+      "note": "PR 228, GUT 1116/1116",
+      "updated": "2026-12-17T11:10:54+00:00",
+      "slot": true,
+      "pr": 228
     },
     "NO-221": {
       "title": "UX: срочные строки вперёд очереди",
