@@ -227,7 +227,25 @@
       "issue": 215,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_schema.gd",
+        "core/combat_strikes.gd",
+        "core/combat_lessons.gd",
+        "core/combat_lessons.gd.uid",
+        "scenes/combat_hud.gd",
+        "data/grey/combats/prologue_edge.json",
+        "data/grey/paths",
+        "data/grey/snapshots",
+        "data/grey/prologue.json",
+        "tests/test_prologue_fight.gd",
+        "tests/test_grey_prologue.gd",
+        "docs/plan.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T00:19:16+00:00"
     }
   }
 }
