@@ -184,8 +184,8 @@
         "tests/test_wayfinding.gd"
       ],
       "note": "f5dc46e, GUT 1107/1109, снимки и пути те же; ждёт CI",
-      "updated": "2026-12-16T23:54:52+00:00",
-      "merging": false,
+      "updated": "2026-12-17T00:14:42+00:00",
+      "merging": true,
       "merged": true,
       "slot": true,
       "pr": 214
