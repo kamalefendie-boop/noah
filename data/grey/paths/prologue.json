@@ -8,12 +8,14 @@
 		},
 		{
 			"fight": [
-				"cface:6",
-				"cthrow:pg_archer,body,hit"
+				"lessons"
 			]
 		},
 		{
 			"check": "flag:pro_won"
+		},
+		{
+			"pick": "knife"
 		},
 		{
 			"pick": "knife"

@@ -209,6 +209,7 @@ static func noah_throw(uid: String, part: String, result: String, item: String) 
 	if item != "knife":
 		part = "body"
 	var c: Dictionary = WorldState.combat
+	CombatLessons.note(c, uid, "throw")  # урок начального боя (#215): только отметка в голове
 	if bool(c["acted"]):
 		c["second_knife"] = false  # второй нож того же действия
 	else:
@@ -284,6 +285,7 @@ static func noah_stab(uid: String) -> void:
 		return
 	var c: Dictionary = WorldState.combat
 	c["acted"] = true
+	CombatLessons.note(c, uid, "stab")  # урок начального боя (#215): только отметка в голове
 	Combat.turn(c, Combat.NOAH, Rules.dir_towards(WorldState.noah_cell(), Combat.pos(c, uid)))
 	if Combat.active(c, Combat.NOAH) and Combat.active(c, uid):
 		_noah_hit(c, uid)

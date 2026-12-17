@@ -210,6 +210,7 @@ func load_arc(errors: Array[String]) -> void:
 			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
 			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
 			"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
+			"lessons": CombatLessons.compile(cd.get("lessons"), units, where, errors),
 		}
 	_load_field(errors)
 	if not ArcData.has_death_cause(FALLBACK_CAUSE):
