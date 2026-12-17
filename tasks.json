@@ -137,44 +137,6 @@
       "slot": true,
       "pr": 213
     },
-    "NO-219": {
-      "title": "Срыв без «Ной сидит»; добровольный срыв всю арку",
-      "issue": 219,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/arc_data.gd",
-        "core/development.gd",
-        "core/head.gd",
-        "core/loop_manager.gd",
-        "core/session_log.gd",
-        "data/arc1/breakdown.json",
-        "data/arc1/deaths.json",
-        "data/return_points.json",
-        "docs/code-notes.md",
-        "docs/world-system.md",
-        "scenes/breakdown_choice.gd",
-        "scenes/breakdown_show.gd",
-        "scenes/breakdown_show.gd.uid",
-        "scenes/camp.gd",
-        "scenes/hud.gd",
-        "scenes/world_view.gd",
-        "tests/kit.gd",
-        "tests/test_audit_fable_12_11.gd",
-        "tests/test_breakdown_depth.gd",
-        "tests/test_development.gd",
-        "tests/test_journal.gd",
-        "tests/test_second_limit.gd",
-        "tests/test_speed_fixes.gd"
-      ],
-      "note": "7de1358, GUT 1109/1111, снимки и пути те же; ждёт CI",
-      "updated": "2026-12-17T11:05:04+00:00",
-      "slot": true,
-      "pr": 225,
-      "merging": true
-    },
     "NO-220": {
       "title": "UX: меню человека — цена, имя, зацепка",
       "issue": 220,
@@ -221,9 +183,7 @@
     "NO-226": {
       "title": "Точка ноль — снимок мира этой жизни",
       "issue": 226,
-      "after": [
-        "NO-219"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
