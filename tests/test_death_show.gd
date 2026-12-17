@@ -300,7 +300,7 @@ func test_calm_flashback_has_longer_frames_and_no_ragged_cuts() -> void:
 
 
 func _camp() -> Node3D:
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	return scene
 

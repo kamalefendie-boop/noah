@@ -39,7 +39,7 @@
 
 ## Чтобы не мешать друг другу
 - **Только Claude:** `core/combat*.gd`, `scenes/combat_hud.gd`, `scenes/death_show.gd` (подача смерти, #121), `assets/characters/`, `assets/anim/`, модели и шейдеры героев, `docs/world-system.md`, `docs/code-notes.md`, `docs/PLAN.md`, `docs/tasks/`, `docs/decisions/`, `CLAUDE.md`, `AGENTS.md`. Codex трогает файлы боя только с разрешения автора в задаче.
-- **Общие** — `scenes/hud.gd`, `scenes/world_view.gd`, `scenes/camp.gd`, `core/loop_manager.gd`, `core/head.gd`, `core/world_state.gd`: правки маленькими кусками, бронь путей в очереди (`AGENT_WORKFLOW.md`), перед PR — перебазироваться на свежий `main`.
+- **Общие** — `scenes/hud.gd`, `scenes/world_view.gd`, `scenes/main.gd`, `core/loop_manager.gd`, `core/head.gd`, `core/world_state.gd`: правки маленькими кусками, бронь путей в очереди (`AGENT_WORKFLOW.md`), перед PR — перебазироваться на свежий `main`.
 - **Никто, кроме автора и «Идей»:** `data/grey/` (серая арка). Код делается на заглушках `data/arc1/`.
 - Нашёл противоречие или нехватку решения — не угадывать: вопрос в PR, автор передаст.
 

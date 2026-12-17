@@ -1,6 +1,6 @@
 extends Control
 ## Подписи и обрамление мирного кадра. Позы, портрет, время и состояния остаются у сцены.
-const Camp = preload("res://scenes/camp.gd")
+const MainScene = preload("res://scenes/main.gd")
 const Ink = preload("ink.gd")
 
 signal sneak_pressed

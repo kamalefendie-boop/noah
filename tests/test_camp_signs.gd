@@ -16,7 +16,7 @@ func before_each() -> void:
 	_screen.size = SIZES[0]
 	_screen.own_world_3d = true
 	add_child_autofree(_screen)
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate() as Camp
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Camp
 	_screen.add_child(_camp)
 	Clock.running = false
 	World.step()

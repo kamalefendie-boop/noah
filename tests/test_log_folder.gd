@@ -80,7 +80,7 @@ func test_session_records_build_and_only_file_name() -> void:
 func test_open_and_return_preserve_pending_commands() -> void:
 	Thoughts.clear()
 	assert_true(LoopManager.save())
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
 	var hud: Hud = camp.get("_hud")
 	var page: PausePage = hud.pause_page

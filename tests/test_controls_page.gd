@@ -14,7 +14,7 @@ func before_each() -> void:
 	SaveFile.remove_all(SETTINGS_PATH)
 	Settings.load_from(SETTINGS_PATH)
 	assert_true(LoopManager.save())
-	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_scene)
 	_hud = _scene.get("_hud")
 	_page = _hud.pause_page
@@ -80,7 +80,7 @@ func test_each_command_is_its_own_line_with_key_apart_from_action() -> void:
 		for key: String in keys:
 			assert_false(str(row["action"]).begins_with(key + " —"), "клавиша не повторяется в тексте действия")
 			all_keys.append(key)
-	# Сверка с реализацией: камера (camera_follow.gd), ожидание, повтор пути, меню персонажа, бой (camp.gd).
+	# Сверка с реализацией: камера (camera_follow.gd), ожидание, повтор пути, меню персонажа, бой (main.gd).
 	for key: String in ["Esc", "J", "Alt", "ЛКМ", "Shift", "Ctrl", "W A S D", "Колесо", "Средняя кнопка", "Home",
 			"Enter", "1–5", "Z", "R", "Q", "F", "Пробел"]:
 		assert_has(all_keys, key)

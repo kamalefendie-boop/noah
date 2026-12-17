@@ -307,7 +307,7 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 func test_r_denied_and_buttons_over_five_logged_once() -> void:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
-	var camp: Node3D = (load("res://scenes/camp.gd") as GDScript).new()
+	var camp: Node3D = (load("res://scenes/main.gd") as GDScript).new()
 	autofree(camp)
 	camp._hud = hud
 	var key: InputEventKey = InputEventKey.new()

@@ -132,7 +132,7 @@ func _camp() -> Node3D:
 	window.size = Vector2i(1152, 648)
 	window.own_world_3d = true
 	add_child_autofree(window)
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	window.add_child(camp)
 	Clock.running = false
 	camp.set_process(false)

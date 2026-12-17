@@ -296,7 +296,7 @@ func test_inventory_keeps_body_and_modes_in_place_with_long_names() -> void:
 
 
 func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
 	Clock.running = false
 	var hud: Hud = camp.get("_hud")

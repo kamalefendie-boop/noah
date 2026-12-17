@@ -230,7 +230,7 @@ func test_death_ends_skip_without_replaying_new_life() -> void:
 
 
 func _camp() -> Node3D:
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
 	TestKit.start_at(ArcData.first_point_id())

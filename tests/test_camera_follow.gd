@@ -15,7 +15,7 @@ func before_each() -> void:
 	var viewport: SubViewport = SubViewport.new()
 	viewport.size = Vector2i(1152, 648)
 	add_child_autofree(viewport)
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	viewport.add_child(_camp)
 	_camera = _camp.get("_camera")
 	_follow = _camp.get_node("CameraFollow")

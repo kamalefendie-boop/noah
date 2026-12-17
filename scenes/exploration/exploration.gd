@@ -1,4 +1,4 @@
-extends "res://scenes/camp.gd"
+extends "res://scenes/main.gd"
 ## Интерфейс исследования. Переиспользует обычный лагерь, команды и часы.
 const FieldLayout = preload("res://scenes/field_layout.gd")
 const Bar = preload("bar.gd")
