@@ -163,9 +163,10 @@
         "tests/test_systems.gd"
       ],
       "note": "Обыск без поимки, ждёт CI",
-      "updated": "2026-12-17T23:11:50+00:00",
+      "updated": "2026-12-17T23:17:29+00:00",
       "slot": true,
-      "pr": 298
+      "pr": 298,
+      "merging": true
     }
   }
 }
