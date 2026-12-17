@@ -89,32 +89,13 @@ func read_arc() -> Array[String]:
 	legacy = Guard.check()
 	if ArcData.dir() == str(ArcData.TEST_ARC["dir"]):
 		errors.append_array(legacy)
-	Knowledge.load_arc(errors)
-	Timeline.load_arc(errors)
-	Schedules.load_arc(errors)
-	Perception.load_arc(errors)
-	Errands.load_arc(errors)
-	Actions.load_arc(errors)
-	Senses.load_arc(errors)  # после Actions: свет может висеть на предмете окружения
-	Combat.load_arc(errors)
-	Development.load_arc(errors)
-	Dialogues.load_arc(errors)
-	Outcomes.load_arc(errors)
-	Variants.check_data(errors)
-	_check_start(errors)
-	_check_npcs(errors)
-	Prologue.load_arc(errors)
-	Responses.load_arc(errors)
-	Faces.load_arc(errors)
-	Relations.load_arc(errors)
-	Roles.load_arc(errors)
-	Designs.load_arc(errors)
-	Drama.load_arc(errors)  # после Timeline: куски истории — события
-	WorldTraces.load_data(errors)
+	for loader: Callable in Systems.loaders():  # порядок — реестр систем
+		loader.call(errors)
 	return errors
 
 
-func _check_start(errors: Array[String]) -> void:
+## Начало арки (start.json, passive.json) — в реестре систем, Systems.loaders.
+func check_start(errors: Array[String]) -> void:
 	var start: Dictionary = ArcData.start()
 	if Clock.try_parse_time(str(start.get("time", ""))) < 0:
 		errors.append("start.json: не разобрать time")
@@ -159,7 +140,8 @@ func runtime_data_error(text: String) -> void:
 
 
 ## Поля людей (npcs.json) — только известные (ArcData.NPC_KEYS), как поля событий (Timeline.EVENT_KEYS).
-func _check_npcs(errors: Array[String]) -> void:
+## В реестре систем, Systems.loaders.
+func check_npcs(errors: Array[String]) -> void:
 	var npcs: Dictionary = ArcData.npcs()
 	for code: String in ArcData.npc_codes():
 		if not npcs[code] is Dictionary:
@@ -282,28 +264,12 @@ func step() -> void:
 			changes.finish()
 		_after_step()
 		return
-	# Модули по фиксированному списку.
-	Timeline.on_step(s)
-	Errands.on_step(s)
-	Schedules.on_step(s)
-	_follow(s)
-	_move_noah(s)
-	Body.on_step(s)
-	Actions.on_step(s)
-	_poison(s)
-	Perception.on_step(s)
-	Catches.on_step(s)
-	Combat.on_step(s)
-	Dialogues.on_step(s)
-	Faces.on_step()
+	# Модули по фиксированному списку — реестр систем (Systems).
+	for system: Callable in Systems.on_step():
+		system.call(s)
 	if s % Clock.STEPS_PER_MINUTE == 0:
-		Relations.on_minute()  # Молва (#125)
-		Responses.on_minute()  # отложенные ответы Отклика (#123)
-		Relations.influence_minute(s)  # донесёт, избегает, предупредит
-		Roles.on_minute(s)  # смута: выбыл носитель роли (#126)
-		Designs.on_minute()  # замыслы именных: шаг к желанию (#127)
-		if not (Prologue.enabled and s < Prologue.first_step):
-			Drama.on_minute(s)  # Драматург: план цикла и куски истории (#128); в прологе выключен
+		for system: Callable in Systems.on_minute():
+			system.call(s)
 		# Конец арки условием на мир (#135): исход считается по миру.
 		var end: String = Outcomes.end_reached()
 		if end != "" and not RunState.building:
@@ -339,8 +305,8 @@ func step() -> void:
 	_after_step()
 
 
-## Отравленная рана: срок вышел, а её не вылечили — смерть от яда.
-func _poison(s: int) -> void:
+## Отравленная рана: срок вышел, а её не вылечили — смерть от яда. Шаг из реестра систем.
+func poison_step(s: int) -> void:
 	if WorldState.noah_poison > 0 and s >= WorldState.noah_poison:
 		var cause: String = WorldState.poison_cause
 		var by: String = WorldState.poison_by
@@ -455,8 +421,8 @@ func _apply_command(cmd: String, s: int) -> void:
 ## Слежка: держаться в FOLLOW_DISTANCE клеток от человека, путь пересчитывается раз в минуту.
 ## Обрывается (аудит 11.12, О5), если цель выбыла (убита, ушла, похищена) или Ной её потерял из виду —
 ## на пересчёте пути (раз в минуту) её не видно: дальше, чем видно при этом свете, или за стеной.
-## Взгляд за курсором свободен, поэтому конус не в счёт — только дальность и луч.
-func _follow(s: int) -> void:
+## Взгляд за курсором свободен, поэтому конус не в счёт — только дальность и луч. Шаг из реестра систем.
+func follow_step(s: int) -> void:
 	if WorldState.follow == "" or not WorldState.combat.is_empty():
 		return
 	if s % Clock.STEPS_PER_MINUTE != 0 and not WorldState.path.is_empty():
@@ -498,7 +464,8 @@ func _cmd_move(arg: String, s: int, from_command: bool = false) -> void:
 	Body.move_command(arg, s, from_command)
 
 
-func _move_noah(s: int) -> void:
+## Ной встаёт на следующую клетку пути, когда пришёл её шаг. Шаг из реестра систем.
+func move_noah_step(s: int) -> void:
 	if WorldState.path.is_empty() or s < WorldState.next_cell_step:
 		return
 	var next: Vector2i = WorldState.path[0]

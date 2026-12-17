@@ -107,7 +107,7 @@ static func how_text(kind: String) -> String:
 	return str(_how.get(kind, ""))
 
 
-## Мысль при обрыве слежки (World._follow): why — lost (потерял из виду) или gone (выбыл).
+## Мысль при обрыве слежки (World.follow_step): why — lost (потерял из виду) или gone (выбыл).
 static func follow_lost_text(why: String, who_name: String) -> String:
 	_ensure_loaded()
 	return str(_follow_lost.get(why, "")).replace("{name}", who_name)

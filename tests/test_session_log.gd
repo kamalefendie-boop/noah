@@ -217,8 +217,8 @@ func test_border_logs_entry_once_and_notice_logs_glance_reset_and_catch() -> voi
 	(guard["states"] as Dictionary)["awake"] = 1
 	_place_noah(Vector2i(26, 8))
 	WorldState.path.assign([Vector2i(26, 9), Vector2i(27, 9)])
-	World._move_noah(WorldState.next_cell_step)
-	World._move_noah(WorldState.next_cell_step)
+	World.move_noah_step(WorldState.next_cell_step)
+	World.move_noah_step(WorldState.next_cell_step)
 	var entered: Array[Dictionary] = _events("border")
 	assert_eq(entered.size(), 1)
 	assert_eq(str(entered[0]["zone"]), "captain_tent")

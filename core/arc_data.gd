@@ -357,7 +357,7 @@ static func nameless() -> Dictionary:
 	return _clean("nameless.json")
 
 
-## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World._check_npcs, аудит 11.12, О3):
+## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World.check_npcs, аудит 11.12, О3):
 ## опечатка иначе молча ничего не делает. Поле с «_» в начале — пояснение. Сила — power, как у бойцов
 ## в combats/*.json.
 const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
