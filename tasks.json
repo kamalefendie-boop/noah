@@ -137,24 +137,6 @@
       "slot": true,
       "pr": 213
     },
-    "NO-224": {
-      "title": "UX: мини-игра в нижнюю треть",
-      "issue": 224,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/minigame_band.gd",
-        "tests/test_minigame_place.gd",
-        "tests/test_minigame_place.gd.uid"
-      ],
-      "note": "мини-игра вниз",
-      "updated": "2026-12-17T14:43:30+00:00",
-      "slot": true,
-      "pr": 245,
-      "merging": true
-    },
     "NO-246": {
       "title": "Почистить старые логи тестов на компьютере автора",
       "issue": 246,
