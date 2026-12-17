@@ -164,6 +164,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-240": {
+      "title": "Тесты пишут в свою папку прогона, не в файлы игры",
+      "issue": 240,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
