@@ -70,10 +70,13 @@ void fragment() {
 	// Вес определяет доступную площадь. В зоне стыка выше выступают пучки и камни.
 	a *= exp2(h0*2.05);
 	b *= exp2(h1*2.05);
+	b.b *= exp2(.79*clumps);
 	float cutoff = max(peak(a),peak(b)) * .86;
 	a = max(a - cutoff,vec4(0.));
 	b = max(b - cutoff,vec4(0.));
-	vec3 ink = dirt*a.r + wet*(a.g + b.a*.38) + path*b.b;
+	// А1 уходит в тёмную умбру. Высоту штрихов считаем до тонирования.
+	vec3 umber = vec3(.57,.74,.80);
+	vec3 ink = dirt*umber*a.r + wet*(a.g + b.a*.38) + path*umber*b.b;
 	ink += meadow*a.b + forest*a.a + sand*b.r + gravel*b.g;
 	ink /= dot(a+b,vec4(1.));
 	ink *= .9 + .2*noise2(p*.16);

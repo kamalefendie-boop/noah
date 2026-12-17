@@ -11,8 +11,10 @@ shader = ExtResource("2")
 code = "shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D distance_map : filter_linear, repeat_disable;
 uniform vec2 extent;
 uniform vec2 margin;
+varying vec2 world_pos;
 varying float factor;
 varying float opacity;
 varying float ford;
@@ -20,7 +22,7 @@ varying vec2 edge;
 void vertex() {
     if (COLOR.g > .5) {
         // Свободные поля атласа вокруг силуэта для линии воды.
-        vec2 pad = vec2(7.) / vec2(textureSize(atlas,0)) / INSTANCE_CUSTOM.zw;
+        vec2 pad = vec2(11.) / vec2(textureSize(atlas,0)) / INSTANCE_CUSTOM.zw;
         VERTEX.xz *= 1. + 2.*pad;
         UV += (UV*2. - 1.)*pad;
     }
@@ -29,27 +31,31 @@ void vertex() {
     ford = COLOR.g;
     opacity = COLOR.b;
     vec2 position = (MODEL_MATRIX * vec4(VERTEX,1.)).xz + margin;
+    world_pos = position - margin;
     edge = min(position,extent-position);
 }
 void fragment() {
     vec4 pixel = texture(atlas, UV);
     ALBEDO = pixel.rgb * pow(factor,2.2);
     if (ford > .5) {
-        // Ободок мокрого камня и тёмная нижняя грань в сторону камеры.
-        vec2 d = dFdy(UV);
-        float top = texture(atlas, UV - 2.0*d).a;
-        float foot = texture(atlas, UV + 4.0*d).a;
-        ALBEDO *= .34 + .78*foot;
-        ALBEDO += vec3(.083,.059,.028)*(1.0-top);
-        ALBEDO = mix(vec3(.005,.003,.002), ALBEDO, smoothstep(.31,.82,pixel.a));
-        vec2 current = normalize(dFdx(UV) + .77*d) / vec2(textureSize(atlas,0));
-        float upstream = texture(atlas, UV + current*3.0).a;
-        float far_side = texture(atlas, UV - current*5.0).a;
-        float wake = max(upstream, far_side*.67);
-        float surface = smoothstep(.04,.38,pixel.a);
-        vec3 line = vec3(.137,.105,.062) * (.55 + .45*top);
-        ALBEDO = mix(line, ALBEDO, surface);
-        pixel.a = max(surface, wake);
+        // Дистанция до силуэта в текселях рисунка. В нижней части камень уходит в воду.
+        float h = (texture(distance_map,UV).r*255.-128.)*.1;
+        float width = max(.68, fwidth(h)*.52);
+        float front = smoothstep(.05,.88, -dFdy(h)/max(.001,fwidth(h)));
+        float rim = 1.-smoothstep(.5,7.5,h);
+        ALBEDO *= mix(1.04, .17, rim*(.38+.62*front));
+        ALBEDO = mix(ALBEDO,vec3(.014,.011,.007),rim*front*.69);
+        vec2 p = world_pos;
+        float wave = sin(p.x*47.+p.y*32.) + .52*sin(p.y*119.-p.x*62.);
+        float chop = .5+.5*sin(p.y*39.+wave*1.9+p.x*25.);
+        float ring = abs(h+3.4+wave*1.35);
+        float crest = 1.-smoothstep(1.7-width,1.7+width,ring);
+        float speck = 1.-smoothstep(.67-width,.67+width,abs(h+7.0-wave));
+        float foam = crest*(.34+.66*chop)+speck*smoothstep(.51,.94,chop)*.79;
+        float cap = smoothstep(1.25-width,1.25+width,h-.66*wave);
+        vec3 surf = mix(vec3(.012,.011,.008), vec3(.36,.293,.203), foam);
+        ALBEDO = mix(surf,ALBEDO,cap);
+        pixel.a = max(cap,max(foam, smoothstep(-6.,-1.,h)*.90));
     }
     ALPHA = pixel.a * opacity * smoothstep(0.,10.,min(edge.x,edge.y));
 }
