@@ -145,18 +145,21 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
+        "core/arc_data.gd",
         "core/development.gd",
         "core/head.gd",
         "core/loop_manager.gd",
         "core/session_log.gd",
-        "core/arc_data.gd",
-        "data/return_points.json",
         "data/arc1/breakdown.json",
-        "scenes/camp.gd",
-        "scenes/hud.gd",
+        "data/arc1/deaths.json",
+        "data/return_points.json",
+        "docs/code-notes.md",
+        "docs/world-system.md",
+        "scenes/breakdown_choice.gd",
         "scenes/breakdown_show.gd",
         "scenes/breakdown_show.gd.uid",
-        "scenes/breakdown_choice.gd",
+        "scenes/camp.gd",
+        "scenes/hud.gd",
         "scenes/world_view.gd",
         "tests/kit.gd",
         "tests/test_audit_fable_12_11.gd",
@@ -164,12 +167,10 @@
         "tests/test_development.gd",
         "tests/test_journal.gd",
         "tests/test_second_limit.gd",
-        "tests/test_speed_fixes.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
+        "tests/test_speed_fixes.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T10:36:10+00:00"
+      "updated": "2026-12-17T10:53:24+00:00"
     }
   }
 }
