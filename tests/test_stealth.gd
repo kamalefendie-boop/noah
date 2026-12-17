@@ -493,10 +493,10 @@ func test_numb_scar() -> void:
 func test_closeness_with_scars() -> void:
 	Head.stress = 13
 	Head.scars = ["numb"] as Array[String]
-	Development.closeness("shchuka")
+	Growth.closeness("shchuka")
 	assert_eq(Head.stress, 12, "вдвое меньше (2 → 1)")
 	Head.scars = ["numb", "cold_hands"] as Array[String]
-	Development.closeness("yon")
+	Growth.closeness("yon")
 	assert_eq(Head.stress, 12, "«Холодные руки» — близость не действует")
 	assert_true(Actions._is_closeness(Actions.actions["sit_with_shchuka"]))
 	WorldState.npcs["shchuka"]["out"] = ""

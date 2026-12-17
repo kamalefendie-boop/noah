@@ -448,7 +448,7 @@ func test_phantom_pain_is_on_the_portrait_not_the_screen_edge() -> void:
 	for ch: Node in show.get_children():
 		assert_null(ch.get_script(), "у показа нет своего рисунка по краю экрана: %s" % ch.name)
 	var face: TextureRect = camp.get("_noah_face")
-	var stage_face: String = str(Development.stage()["id"])
+	var stage_face: String = str(Growth.stage()["id"])
 	var pain_face: Texture2D = Portraits.texture("noah", str((DeathShow.conf()["phantom"] as Dictionary)["face"]))
 	assert_not_null(pain_face, "лицо боли — из портретов Ноя")
 	assert_ne(pain_face, Portraits.texture("noah", stage_face))

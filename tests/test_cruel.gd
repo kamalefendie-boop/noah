@@ -30,7 +30,7 @@ func _stage(id: String) -> void:
 	for st: Variant in Development.stages:
 		if str((st as Dictionary)["id"]) == id:
 			Head.stress = int((st as Dictionary)["from"])
-	assert_eq(str((Development.stages[Development.stage_index()] as Dictionary)["id"]), id)
+	assert_eq(str((Development.stages[Growth.stage_index()] as Dictionary)["id"]), id)
 
 
 func _open() -> void:
@@ -115,7 +115,7 @@ func test_closeness_closed_until_arc_end() -> void:
 	Dialogues.command("say", CRUEL)
 	var before: int = Head.stress
 	assert_eq(Actions.thought("sit_with_shchuka"), str(_cruel()["closeness_thought"]), "мысль на кнопке")
-	Development.closeness(WHO)
+	Growth.closeness(WHO)
 	assert_eq(Head.stress, before, "близость с ним не снимает стресс")
 	assert_false(Head.relieved.has("closeness:" + WHO), "и отметку не тратит")
 	# Сохранение и загрузка помнят.

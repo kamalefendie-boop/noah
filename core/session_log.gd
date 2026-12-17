@@ -110,7 +110,7 @@ func start(log_dir: String = "") -> void:
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
 	_connect()
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
-			"stage": str(Development.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
+			"stage": str(Growth.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
 			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
@@ -194,7 +194,7 @@ func _write_summary() -> void:
 			+ float(Time.get_ticks_msec() - _t0) / 60000.0, 0.1)
 	_summary["deaths_total"] = Head.deaths.size()
 	_summary["stress_now"] = Head.stress
-	_summary["stage_now"] = str(Development.stage()["id"])
+	_summary["stage_now"] = str(Growth.stage()["id"])
 	SaveFile.write(_summary_path(), _summary)
 
 
@@ -279,7 +279,7 @@ func _on_breakdown(_voluntary: bool) -> void:
 func _log_breakdown(last: Dictionary) -> void:
 	_count("breakdowns")
 	event("breakdown", {"voluntary": bool(last.get("voluntary", false)), "at": last["step"], "to": last["to"],
-			"stress": Head.stress, "stage": str(Development.stage()["id"])})
+			"stress": Head.stress, "stage": str(Growth.stage()["id"])})
 	_write_summary()
 
 
@@ -307,7 +307,7 @@ func _on_death() -> void:
 		return
 	var now: int = Time.get_ticks_msec()
 	var cause: String = str(d["cause"])
-	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))
+	var cost: int = Growth.death_cost(bool(d["heavy"]), bool(d["stale"]))
 	var life_s: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
 	# Повтор знакомого: сколько реального времени жизнь шла до первого нового (всё — если нового не было).
 	var familiar_s: float = life_s if _first_new_ms < 0 else snappedf(float(_first_new_ms - _life_ms) / 1000.0, 0.1)
@@ -330,7 +330,7 @@ func _on_death() -> void:
 		_summary["lives_without_reward"] = 0
 	event("death", {"cause": cause, "new": d["new"], "point": d["point"], "heavy": d["heavy"],
 			"stale": d["stale"], "fresh": d["fresh"], "further": d.get("further", false),
-			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
+			"stress_cost": cost, "stress": Head.stress, "stage": str(Growth.stage()["id"]),
 			"from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
 			"fatigue": _death_fatigue})
@@ -660,11 +660,11 @@ func exit() -> void:
 			last.append({"ago_s": snappedf(float(now - int(r["ms"])) / 1000.0, 0.1), "kind": r["kind"]})
 	var since_death: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
 	event("exit", {"screen": screen, "deaths": Head.deaths.size(), "deaths_this_session": _deaths_this_session,
-			"since_return_s": since_death, "stress": Head.stress, "stage": str(Development.stage()["id"]),
+			"since_return_s": since_death, "stress": Head.stress, "stage": str(Growth.stage()["id"]),
 			"last_minute": last})
 	var exits: Array = _summary.get("exits", [])
 	exits.append({"deaths": Head.deaths.size(), "screen": screen, "since_return_s": since_death,
-			"stage": str(Development.stage()["id"])})
+			"stage": str(Growth.stage()["id"])})
 	_summary["exits"] = exits
 	_write_summary()
 	_summary["real_ms_before"] = int(_summary.get("real_ms_before", 0)) + now - _t0

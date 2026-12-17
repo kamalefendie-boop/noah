@@ -215,7 +215,7 @@ func test_front_armor_does_not_cover_the_back() -> void:
 
 func _stage(i: int) -> void:
 	Head.stress = int((Development.stages[i] as Dictionary)["from"])
-	assert_eq(Development.stage_index(), i)
+	assert_eq(Growth.stage_index(), i)
 
 
 func test_superstitious_goblin_avoids_noah_then_runs() -> void:

@@ -18,7 +18,7 @@ func _stage(id: String) -> void:
 	for st: Variant in Development.stages:
 		if str((st as Dictionary)["id"]) == id:
 			Head.stress = int((st as Dictionary)["from"])
-	assert_eq(str((Development.stages[Development.stage_index()] as Dictionary)["id"]), id)
+	assert_eq(str((Development.stages[Growth.stage_index()] as Dictionary)["id"]), id)
 
 
 func _open(dlg: String, node: String = "") -> void:

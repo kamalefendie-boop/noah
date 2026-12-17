@@ -157,7 +157,7 @@ func resolve_death() -> void:
 	var fresh: bool = Head.saw_new_this_life()
 	var heavy: bool = ArcData.is_heavy_death(cause)
 	var stale: bool = not is_new and not fresh
-	Head.stress += Development.death_cost(heavy, stale)
+	Head.stress += Growth.death_cost(heavy, stale)
 
 	Head.life += 1
 	Head.total_lives += 1

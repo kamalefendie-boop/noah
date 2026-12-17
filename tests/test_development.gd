@@ -29,9 +29,9 @@ func test_deck_needs_the_teacher() -> void:
 
 
 func test_stages() -> void:
-	assert_eq(Development.stage()["id"], "normal")
+	assert_eq(Growth.stage()["id"], "normal")
 	Head.stress = 14
-	assert_eq(Development.stage()["id"], "nightmares")
+	assert_eq(Growth.stage()["id"], "nightmares")
 
 
 func test_memory_corrupts_on_high_stress() -> void:

@@ -50,7 +50,7 @@ func test_novelty_is_by_pair_not_by_cause_code() -> void:
 
 func test_mortal_grudge_goes_to_the_executor() -> void:
 	_die("goblin_blade", "yon")
-	assert_true(Development.has_grudge("yon", "mortal"), "убил человек — обида на него")
+	assert_true(Growth.has_grudge("yon", "mortal"), "убил человек — обида на него")
 	TestKit.wait_unfrozen()
 	_die("goblin_blade", "kind:goblin")
 	assert_eq(Head.grudges.size(), 1, "безымянному обиды нет")

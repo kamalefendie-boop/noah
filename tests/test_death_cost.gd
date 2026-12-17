@@ -41,11 +41,11 @@ func test_important_fact_no_longer_relieves() -> void:
 
 func test_relief_never_goes_below_zero_and_skips_passive_runs() -> void:
 	Head.stress = 0
-	Development.relieve("event:x", "rescue")
+	Growth.relieve("event:x", "rescue")
 	assert_eq(Head.stress, 0)
 	Head.stress = 5
 	RunState.building = true
-	Development.relieve("event:y", "rescue")
+	Growth.relieve("event:y", "rescue")
 	RunState.building = false
 	assert_eq(Head.stress, 5, "пассивный прогон голову не трогает")
 	assert_false(Head.relieved.has("event:y"))
