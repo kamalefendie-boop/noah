@@ -90,10 +90,10 @@
         "tests/test_death_album.gd.uid"
       ],
       "note": "шаг 2 PR 302: альбом смертей",
-      "updated": "2026-12-17T23:29:25+00:00",
+      "updated": "2026-12-17T23:38:35+00:00",
       "slot": true,
       "pr": 299,
-      "merging": false
+      "merging": true
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
