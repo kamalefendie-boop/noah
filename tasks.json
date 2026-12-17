@@ -164,24 +164,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-238": {
-      "title": "Документы: поля Лиц, Отклика и Драматурга — в частях мира",
-      "issue": 238,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "docs/world-system.md",
-        "docs/code-notes.md",
-        "docs/responses.md"
-      ],
-      "note": "Документы: поля в частях мира",
-      "updated": "2026-12-17T12:58:22+00:00",
-      "slot": true,
-      "pr": 239,
-      "merging": true
     }
   }
 }
