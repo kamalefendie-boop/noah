@@ -231,7 +231,17 @@
       "issue": 227,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/clock.gd",
+        "core/world.gd",
+        "scenes/exploration/exploration.gd",
+        "tests/test_menu_pause.gd",
+        "tests/test_menu_pause.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T10:56:21+00:00"
     }
   }
 }
