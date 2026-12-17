@@ -406,7 +406,7 @@ func breakdown_depths() -> Dictionary:
 		var wd: Dictionary = w
 		if int(wd["step"]) < here:
 			earlier.append(str(wd["id"]))
-	var zero: String = ArcData.first_point_id()
+	var zero: String = Head.zero()
 	var oldest_kept: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
 	var near: String = earlier[earlier.size() - 1] if not earlier.is_empty() else zero
 	var far: String = earlier[0] if not earlier.is_empty() else zero

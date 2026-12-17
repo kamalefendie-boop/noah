@@ -326,10 +326,16 @@ func step() -> void:
 	# Доучился живым — продолжаем с тем же миром, но записываем путь только отсюда.
 	if Head.current_point == "" and Prologue.enabled and WorldState.step == Prologue.first_step \
 			and not DeathMark.pending():
-		Head.current_point = ArcData.first_point_id()
+		# Точка ноль — пробуждение этой жизни (каркас, разделы 3 и 6; #226): мир игрока, а не снимок,
+		# собранный без него. Каноническая первая точка остаётся путям, тестам и смерти в прологе.
+		var zero: String = Snapshots.WAKE_PREFIX + str(WorldState.step)
 		Head.zero_head = Head.snapshot_for_wake()  # память точки ноль — для срыва до неё (#118)
+		Head.wakes.append({"id": zero, "step": WorldState.step, "world": Head.as_saved(WorldState.snapshot()),
+				"head": Head.zero_head.duplicate(true)})
+		Head.current_point = zero
+		Head.zero_point = zero
 		Head.dirty = true
-		Recorder.start_life(true)  # продолжение пролога, а не снимок первой точки
+		Recorder.start_life(true)  # продолжение пролога: жизнь шла без возврата
 	_after_step()
 
 

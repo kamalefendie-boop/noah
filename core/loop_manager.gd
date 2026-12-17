@@ -271,7 +271,9 @@ func record_wake() -> void:
 			Head.current_point = str(candidate["id"])
 	var oldest: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
 	var point: String = Head.current_point
-	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool: return int(w["step"]) >= oldest or str(w["id"]) == point)
+	var zero: String = Head.zero_point  # точку ноль не выбрасывают: туда ведёт глубокий срыв (#226)
+	Head.wakes = Head.wakes.filter(func(w: Dictionary) -> bool:
+		return int(w["step"]) >= oldest or str(w["id"]) == point or str(w["id"]) == zero)
 	Head.dirty = true
 
 
@@ -335,6 +337,7 @@ func next_arc() -> bool:
 	Head.variants = Variants.choose(Head.playthrough_seed)
 	var first: String = ArcData.first_point_id()
 	Head.current_point = first
+	Head.zero_point = ""
 	Head.zero_head = Head.snapshot_for_wake()
 	Head.arc_start = Head.start_of_arc()
 	Snapshots.prepare(Head.variants)
@@ -389,7 +392,7 @@ func can_forgive() -> bool:
 
 func forgive_point() -> String:
 	var bound: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
-	var zero: String = ArcData.first_point_id()
+	var zero: String = Head.zero()
 	if Snapshots.point_step(zero) >= bound:
 		return zero
 	for w: Variant in Head.wakes:
