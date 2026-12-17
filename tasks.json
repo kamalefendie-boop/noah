@@ -151,9 +151,10 @@
         "tests/test_message_line.gd.uid"
       ],
       "note": "UX срочные строки, CI зелёный",
-      "updated": "2026-12-17T13:46:34+00:00",
+      "updated": "2026-12-17T13:46:42+00:00",
       "slot": true,
-      "pr": 241
+      "pr": 241,
+      "merging": true
     },
     "NO-222": {
       "title": "UX: кнопка «Конец хода · Пробел»",
