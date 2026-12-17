@@ -17,6 +17,9 @@ var running: bool = false
 const DAY_PART_STARTS: Array[int] = [2, 5, 11, 17, 22]
 var speed: int = 1  # 1, 5 (автопоручение) или 20 (ожидание)
 var paused: bool = false
+## Открыто меню человека — часы стоят (решение автора 17.12.2026, #227). Отдельно от paused:
+## его каждый кадр пересчитывает сцена по своим окнам.
+var menu_open: bool = false
 ## Накопленная доля следующего шага (0..1). Нужна и для плавного движения фигурок.
 var fraction: float = 0.0
 
@@ -25,6 +28,7 @@ func reset() -> void:
 	running = false
 	speed = 1
 	paused = false
+	menu_open = false
 	fraction = 0.0
 
 
@@ -103,3 +107,8 @@ func is_daylight(step: int) -> bool:
 func _idiv(a: int, b: int) -> int:
 	@warning_ignore("integer_division")
 	return a / b
+
+
+## Часы стоят по любой причине: окна интерфейса или открытое меню человека.
+func stopped() -> bool:
+	return paused or menu_open
