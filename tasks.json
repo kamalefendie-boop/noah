@@ -142,10 +142,11 @@
         "tests/test_rewards.gd",
         "tests/test_stealth.gd",
         "tests/test_thoughts.gd",
-        "tools/bot_server_body.gd"
+        "tools/bot_server_body.gd",
+        "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-17T18:19:04+00:00"
+      "updated": "2026-12-17T18:37:41+00:00"
     },
     "NO-272": {
       "title": "Бой: части боя зовут открытые функции, а не закрытые",
