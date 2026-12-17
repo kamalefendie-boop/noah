@@ -32,7 +32,7 @@ static func _free_threat(c: Dictionary, o: String, me: String) -> bool:
 ## противника). Живой вожак на виду у своих держит сторону не ниже «дрогнула»; berserk не бежит.
 static func update_morale(c: Dictionary) -> void:
 	var sides: Dictionary = {}
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		sides[str(c["units"][uid]["side"])] = true
 	for s: Variant in sides:
 		var side: String = str(s)
@@ -41,7 +41,7 @@ static func update_morale(c: Dictionary) -> void:
 		var leader_out: bool = false
 		var leaders: Array[String] = []
 		var fear: bool = false
-		for uid: String in Combat._ids(c):
+		for uid: String in Combat.unit_ids(c):
 			var u: Dictionary = c["units"][uid]
 			if str(u["side"]) != side:
 				if str(u["out"]) == "" and (u["traits"] as Array).has("fearsome"):
@@ -84,7 +84,7 @@ static func update_morale(c: Dictionary) -> void:
 ## Живого вожака видит хоть кто-то из своих (не он сам и не небоец).
 static func _leader_seen(c: Dictionary, side: String, leaders: Array[String]) -> bool:
 	for l: String in leaders:
-		for uid: String in Combat._ids(c):
+		for uid: String in Combat.unit_ids(c):
 			var u: Dictionary = c["units"][uid]
 			if uid != l and str(u["side"]) == side and str(u["out"]) == "" and str(u["ai"]) != "civilian" \
 					and Combat.sees(c, uid, l):
@@ -217,7 +217,7 @@ static func _in_debt(uid: String) -> bool:
 
 ## Из своих в бою больше некого защищать, кроме Ноя.
 static func _alone_with_noah(c: Dictionary, uid: String) -> bool:
-	for o: String in Combat._ids(c):
+	for o: String in Combat.unit_ids(c):
 		if o != uid and Combat.active(c, o) and str(c["units"][o]["side"]) == Combat.OURS:
 			return false
 	return true
@@ -241,7 +241,7 @@ static func _threatened(c: Dictionary, uid: String) -> bool:
 ## Лёгким оружием латника не ранить, пока он стоит: такого не выбирают целью
 ## (гоблины латника не трогают — у них всё оружие лёгкое).
 static func _can_hurt(c: Dictionary, uid: String, o: String) -> bool:
-	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes._armor(c, o) == "plate" and not Combat.down(c, o):
+	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes.armor_of(c, o) == "plate" and not Combat.down(c, o):
 		return false
 	return true
 
@@ -257,7 +257,7 @@ static func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> St
 		fallback.append(o)
 		if not Combat.reachable_now(c, uid, o):
 			continue
-		var tier: int = 0 if (Combat.civilian(c, o) or Combat.down(c, o)) else (1 if CombatStrikes._armor(c, o) == "none" else 2)
+		var tier: int = 0 if (Combat.civilian(c, o) or Combat.down(c, o)) else (1 if CombatStrikes.armor_of(c, o) == "none" else 2)
 		if not tiers.has(tier):
 			tiers[tier] = [] as Array[String]
 		(tiers[tier] as Array[String]).append(o)
@@ -342,7 +342,7 @@ static func threat_cells(c: Dictionary, uid: String) -> Dictionary:
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
-				if cell != at and Combat.see(c, at, Combat._dir(c, a), cell) \
+				if cell != at and Combat.see(c, at, Combat.unit_dir(c, a), cell) \
 						and (Rules.dist(at, cell) <= 1 or Perception.line_clear(at, cell)):
 					out[cell] = true
 	return out
@@ -368,7 +368,7 @@ static func _route(c: Dictionary, uid: String, to: Vector2i, threats: Variant = 
 		if v != to and not marked.has(v) and Grid.astar.is_in_boundsv(v):
 			Grid.astar.set_point_weight_scale(v, OIL_WEIGHT)
 			marked.append(v)
-	var p: Array[Vector2i] = Combat._path(c, uid, to, true, occ)
+	var p: Array[Vector2i] = Combat.unit_path(c, uid, to, true, occ)
 	for v: Vector2i in marked:
 		Grid.astar.set_point_weight_scale(v, 1.0)
 	return p
@@ -394,7 +394,7 @@ static func act(c: Dictionary, uid: String) -> void:
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
 		return
-	if CombatHolds._holder(c) == uid:
+	if CombatHolds.holder_in(c) == uid:
 		if not breaks(c, uid):
 			CombatHolds.hold_act(c, uid)
 			return
@@ -448,7 +448,7 @@ static func act(c: Dictionary, uid: String) -> void:
 			var front: String = nearest(c, uid, busy)
 			if _cover_both(c, uid, Combat.NOAH, front):
 				return
-			Combat.tell("%s держит фронт: перед ним %s, Ной — следующий" % [u["name"], Combat._name(c, front)])
+			Combat.tell("%s держит фронт: перед ним %s, Ной — следующий" % [u["name"], Combat.unit_name(c, front)])
 			_engage(c, uid, front)
 			return
 	# Срыв: ранили в этот ход — бьёт обидчика. Но спину свободному противнику не подставит.
@@ -457,7 +457,7 @@ static func act(c: Dictionary, uid: String) -> void:
 		if _free_threat(c, target, uid):
 			if _cover_both(c, uid, x, target):
 				return
-			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat._name(c, target)])
+			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat.unit_name(c, target)])
 		else:
 			target = x
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
@@ -466,7 +466,7 @@ static func act(c: Dictionary, uid: String) -> void:
 		if seen.has(Combat.NOAH):
 			var last: Vector2i = _free_near(c, uid, Vector2i(int((seen[Combat.NOAH] as Array)[0]), int((seen[Combat.NOAH] as Array)[1])))
 			if last != Vector2i(-1, -1):
-				Combat.walk(c, uid, Combat._path(c, uid, last), CombatFatigue.moves(c, uid))
+				Combat.walk(c, uid, Combat.unit_path(c, uid, last), CombatFatigue.moves(c, uid))
 		return
 	_engage(c, uid, target)
 
@@ -486,7 +486,7 @@ static func _free_near(c: Dictionary, uid: String, cell: Vector2i) -> Vector2i:
 			return me
 		if occ.has(near) or not Grid.is_walkable(near):
 			continue
-		var p: Array[Vector2i] = Combat._path(c, uid, near, true, occ)
+		var p: Array[Vector2i] = Combat.unit_path(c, uid, near, true, occ)
 		if not p.is_empty() and p.size() < best_len:
 			best_len = p.size()
 			best = near
@@ -517,7 +517,7 @@ static func _engage(c: Dictionary, uid: String, target: String) -> void:
 	# Цель не достать за ход: путь перекрыт противником — бьёт его.
 	var blocker: String = _blocker(c, uid, target)
 	if blocker != "":
-		Combat.tell("%s бьёт того, кто встал на пути: %s" % [u["name"], Combat._name(c, blocker)])
+		Combat.tell("%s бьёт того, кто встал на пути: %s" % [u["name"], Combat.unit_name(c, blocker)])
 		if Combat.in_reach(c, uid, Combat.pos(c, uid), blocker):
 			CombatStrikes.face_and_strike(c, uid, blocker)
 			return
@@ -618,7 +618,7 @@ static func _skirmish_back(c: Dictionary, uid: String, target: String) -> void:
 			best = cell
 	if best != Combat.pos(c, uid):
 		Combat.tell("%s отходит" % u["name"])
-		Combat.walk(c, uid, Combat._path(c, uid, best), CombatFatigue.moves(c, uid))
+		Combat.walk(c, uid, Combat.unit_path(c, uid, best), CombatFatigue.moves(c, uid))
 
 
 ## Лучшее место для удара по цели в пределах хода: меньше ран по пути (атака по возможности,
@@ -669,7 +669,7 @@ static func _style_score(c: Dictionary, uid: String, cell: Vector2i, target: Str
 		"keep_distance":
 			return 40 if Rules.dist(cell, Combat.pos(c, target)) < int(c["units"][uid]["reach"]) else 0
 		"flanker":
-			return -60 if not Perception.can_see_cell(Combat.pos(c, target), Combat._dir(c, target), cell) else 0
+			return -60 if not Perception.can_see_cell(Combat.pos(c, target), Combat.unit_dir(c, target), cell) else 0
 	return 0
 
 
@@ -740,7 +740,7 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	Combat.turn(c, uid, int(pick[1]))
 	if not Combat.active(c, uid):
 		return true
-	Combat.tell("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat._name(c, x), Combat._name(c, t)])
+	Combat.tell("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat.unit_name(c, x), Combat.unit_name(c, t)])
 	if Combat.in_reach(c, uid, Combat.pos(c, uid), x):
 		CombatStrikes.strike(c, uid, x)
 	elif Combat.in_reach(c, uid, Combat.pos(c, uid), t):
@@ -750,7 +750,7 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 
 ## Кто стоит на пути к цели: первая занятая противником клетка на пути без учёта бойцов.
 static func _blocker(c: Dictionary, uid: String, target: String) -> String:
-	var free_path: Array[Vector2i] = Combat._path(c, uid, Combat.pos(c, target), false)
+	var free_path: Array[Vector2i] = Combat.unit_path(c, uid, Combat.pos(c, target), false)
 	for cell: Vector2i in free_path:
 		for o: String in Combat.all(c):
 			if o != uid and o != target and Combat.pos(c, o) == cell:
@@ -766,7 +766,7 @@ static func approach(c: Dictionary, uid: String, target: String) -> void:
 		var goal: Vector2i = to + d
 		if not Grid.is_walkable(goal):
 			continue
-		var p: Array[Vector2i] = Combat._path(c, uid, goal)
+		var p: Array[Vector2i] = Combat.unit_path(c, uid, goal)
 		if p.is_empty():
 			continue
 		if ties.is_empty() or p.size() < (ties[0] as Array).size():
@@ -783,7 +783,7 @@ static func approach(c: Dictionary, uid: String, target: String) -> void:
 
 
 static func _steal(c: Dictionary, uid: String, cell: Vector2i) -> void:
-	Combat.walk(c, uid, Combat._path(c, uid, cell), CombatFatigue.moves(c, uid))
+	Combat.walk(c, uid, Combat.unit_path(c, uid, cell), CombatFatigue.moves(c, uid))
 
 
 ## Бежит: подальше от известных противников; ушёл из места боя — выбыл.
@@ -805,7 +805,7 @@ static func _flee(c: Dictionary, uid: String) -> void:
 		if d > best_d:
 			best_d = d
 			best = cell
-	Combat.walk(c, uid, Combat._path(c, uid, best), CombatFatigue.moves(c, uid))
+	Combat.walk(c, uid, Combat.unit_path(c, uid, best), CombatFatigue.moves(c, uid))
 	var zone: String = str(c["zone"])
 	if zone != "" and not Rules.in_zone(Combat.pos(c, uid), zone):
 		u["out"] = "fled"

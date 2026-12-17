@@ -28,12 +28,12 @@ static func check_fatigue(errors: Array[String]) -> void:
 
 ## Видел ли кто-то из врагов (ещё в бою) в этом бою кого-нибудь со стороны Ноя.
 static func _noticed(c: Dictionary) -> bool:
-	for uid: String in Combat._ids(c):
-		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.OURS:
+	for uid: String in Combat.unit_ids(c):
+		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS:
 			continue
 		for k: Variant in c["units"][uid]["seen"]:
 			var o: String = str(k)
-			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat._side(c, o) == Combat.OURS):
+			if o == Combat.NOAH or ((c["units"] as Dictionary).has(o) and Combat.unit_side(c, o) == Combat.OURS):
 				return true
 	return false
 
@@ -51,9 +51,9 @@ static func maybe_quiet(c: Dictionary) -> bool:
 ## вступят, когда бой начнётся). Брошенные ножи — на землю. Отложенный бой начинается.
 static func _go_quiet(c: Dictionary) -> void:
 	Combat.sync_all(c)
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		var u: Dictionary = c["units"][uid]
-		if Combat._side(c, uid) == Combat.OURS:
+		if Combat.unit_side(c, uid) == Combat.OURS:
 			var code: String = str(u["npc"])
 			if code != "" and WorldState.npcs.has(code):
 				WorldState.npcs[code]["entry"] = -3
@@ -79,7 +79,7 @@ static func _go_quiet(c: Dictionary) -> void:
 	WorldState.quiet_combat = c
 	WorldState.combat = {}
 	Combat.show_events.clear()
-	Combat._showing = false
+	Combat.showing = false
 	Combat.tell("Бой затих: Ноя никто не заметил")
 	for id: Variant in pending:
 		Combat.start(str(id))
@@ -97,8 +97,8 @@ static func watch_quiet(_s: int) -> void:
 	if c.is_empty() or DeathMark.pending():
 		return
 	var codes: Array[String] = ArcData.npc_codes()
-	for uid: String in Combat._ids(c):
-		if not Combat.active(c, uid) or Combat._side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
+	for uid: String in Combat.unit_ids(c):
+		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
 			continue
 		if Combat.sees(c, uid, Combat.NOAH):
 			resume(c, "enemy", "")
@@ -109,7 +109,7 @@ static func watch_quiet(_s: int) -> void:
 			if str(w["out"]) != "":
 				continue
 			var cell: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
-			if Rules.dist(at, cell) <= Perception.view_range(cell) and Combat.see(c, at, Combat._dir(c, uid), cell):
+			if Rules.dist(at, cell) <= Perception.view_range(cell) and Combat.see(c, at, Combat.unit_dir(c, uid), cell):
 				resume(c, "enemy", code)
 				return
 
@@ -146,7 +146,7 @@ static func can_attack(uid: String) -> bool:
 	var c: Dictionary = WorldState.quiet_combat
 	if c.is_empty() or Combat.is_active() or not (c["units"] as Dictionary).has(uid) or not Combat.active(c, uid):
 		return false
-	if Combat._side(c, uid) == Combat.OURS or not Combat.sees(c, Combat.NOAH, uid, true):
+	if Combat.unit_side(c, uid) == Combat.OURS or not Combat.sees(c, Combat.NOAH, uid, true):
 		return false
 	var d: int = Rules.dist(WorldState.noah_cell(), Combat.pos(c, uid))
 	if d <= 1 and int(WorldState.items["knives"]) > 0:
@@ -160,7 +160,7 @@ static func attack_targets() -> Array[String]:
 	var c: Dictionary = WorldState.quiet_combat
 	if c.is_empty():
 		return out
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		if can_attack(uid):
 			out.append(uid)
 	return out
@@ -168,7 +168,7 @@ static func attack_targets() -> Array[String]:
 
 static func quiet_name(uid: String) -> String:
 	var c: Dictionary = WorldState.quiet_combat
-	return Combat._name(c, uid) if not c.is_empty() and (c["units"] as Dictionary).has(uid) else uid
+	return Combat.unit_name(c, uid) if not c.is_empty() and (c["units"] as Dictionary).has(uid) else uid
 
 
 ## Ной нападает первым: бой снова, его сторона начинает, он — первый.
@@ -178,7 +178,7 @@ static func attack(uid: String) -> void:
 
 
 ## Ступень усталости бойца или Ноя: свежий, запыхался, выдохся (fatigue.json → winded, spent).
-static func _tier(c: Dictionary, id: String) -> int:
+static func tier_in(c: Dictionary, id: String) -> int:
 	var f: Dictionary = ArcData.fatigue_data()
 	if f.is_empty():
 		return Combat.FRESH
@@ -195,7 +195,7 @@ static func tier(id: String) -> int:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty() or (id != Combat.NOAH and not (c["units"] as Dictionary).has(id)):
 		return -1
-	return _tier(c, id)
+	return tier_in(c, id)
 
 
 ## Слово при наведении: «запыхался», «выдохся»; свежий и вне боя — пусто. Чисел нет.
@@ -213,33 +213,33 @@ static func noah_tired_icon() -> String:
 ## Шагов за ход: выдохся — меньше на fatigue.json → spent_moves (не меньше одного).
 static func moves(c: Dictionary, uid: String) -> int:
 	var m: int = int(c["units"][uid]["moves"])
-	if _tier(c, uid) >= Combat.SPENT:
+	if tier_in(c, uid) >= Combat.SPENT:
 		m = maxi(1, m - int(ArcData.fatigue_data().get("spent_moves", 0)))
 	return m
 
 
 static func noah_moves(c: Dictionary) -> int:
-	if _tier(c, Combat.NOAH) >= Combat.SPENT:
+	if tier_in(c, Combat.NOAH) >= Combat.SPENT:
 		return maxi(1, Combat.NOAH_MOVES - int(ArcData.fatigue_data().get("spent_moves", 0)) * CombatNoah.noah_step_cost())
 	return Combat.NOAH_MOVES
 
 
 ## Шаг или удар в свой ход — работа: от неё устают в конце раунда (удар вне очереди не в счёт).
 static func work(c: Dictionary, uid: String) -> void:
-	if uid == Combat._actor and (c["units"] as Dictionary).has(uid):
+	if uid == Combat.actor and (c["units"] as Dictionary).has(uid):
 		c["units"][uid]["worked"] = true
 
 
 ## Выдохся — любой пришедшийся удар, даже не ранивший, сбивает с ног: лежит до своего хода и весь
 ## свой ход встаёт (раздел 15, «Усталость»).
 static func knock(c: Dictionary, target: String) -> void:
-	if not Combat.active(c, target) or _tier(c, target) < Combat.SPENT or Combat.down(c, target):
+	if not Combat.active(c, target) or tier_in(c, target) < Combat.SPENT or Combat.down(c, target):
 		return
 	if target == Combat.NOAH:
 		c["noah_down"] = 1
 	else:
 		c["units"][target]["down"] = 1
-	Combat.tell("%s падает без сил" % Combat._name(c, target), target, "без сил")
+	Combat.tell("%s падает без сил" % Combat.unit_name(c, target), target, "без сил")
 
 
 ## Конец раунда: кто в свой ход шагал или бил, устаёт на прибавку по выносливости; Ной голоден или
@@ -249,17 +249,17 @@ static func tire(c: Dictionary) -> void:
 	if f.is_empty():
 		return
 	var gain: Dictionary = f.get("gain", {})
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		var u: Dictionary = c["units"][uid]
 		if Combat.active(c, uid) and bool(u["worked"]):
 			u["tired"] = int(u["tired"]) + int(gain.get(str(u["stamina"]), 0))
 	if Combat.active(c, Combat.NOAH) and bool(c["noah_worked"]):
-		var before: int = _tier(c, Combat.NOAH)
+		var before: int = tier_in(c, Combat.NOAH)
 		var g: int = int(gain.get(str(f.get("noah_stamina", "weak")), 0))
 		if Body.hungry() or Body.tiredness() >= 1:
 			g += int(f.get("noah_body_extra", 0))
 		c["noah_tired"] = int(c["noah_tired"]) + g
-		var after: int = _tier(c, Combat.NOAH)
+		var after: int = tier_in(c, Combat.NOAH)
 		if after > before and CombatMemory.records(c):
 			Head.noah_thought.emit("combat_tired", tier_thought(after))
 

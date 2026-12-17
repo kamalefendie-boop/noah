@@ -305,8 +305,8 @@ func test_marks_change_target_and_stay_below_the_feet_at_every_zoom() -> void:
 
 func test_intent_keeps_warning_without_naming_another_figure() -> void:
 	_fight()
-	Combat._shown_for = CombatMemory._shown_key(WorldState.combat)
-	Combat._shown = {"unit0": {"value": "guard:unit1", "seen": 2}, "unit1": {"value": "strike:unit0", "seen": 1}}
+	Combat.shown_for = CombatMemory._shown_key(WorldState.combat)
+	Combat.shown = {"unit0": {"value": "guard:unit1", "seen": 2}, "unit1": {"value": "strike:unit0", "seen": 1}}
 	var guard: Label3D = view._units["unit0"]["intent"]
 	var other: Label3D = view._units["unit1"]["intent"]
 	_point(_pixel(view._units["unit1"]))

@@ -14,7 +14,7 @@ static var GRAB_SURE: float  # data/combat.json (аудит В5)
 static var CARRY_MOVES: int  # data/combat.json (аудит В5)
 
 ## Кто держит Ноя (пусто — никто). Держащий выбыл, упал или бежит — хватка разжата.
-static func _holder(c: Dictionary) -> String:
+static func holder_in(c: Dictionary) -> String:
 	var h: Dictionary = c["held"]
 	if h.is_empty():
 		return ""
@@ -26,7 +26,7 @@ static func _holder(c: Dictionary) -> String:
 
 
 static func holder() -> String:
-	return "" if not Combat.is_active() else _holder(WorldState.combat)
+	return "" if not Combat.is_active() else holder_in(WorldState.combat)
 
 
 static func grip() -> String:
@@ -39,7 +39,7 @@ static func wants_grab(c: Dictionary, uid: String) -> bool:
 	var u: Dictionary = c["units"][uid]
 	if not bool(c["noah"]) or not Combat.has_trait(c, uid, "meat_shield") or str(u["kind"]) != "human":
 		return false
-	if not Combat.active(c, Combat.NOAH) or not _holder(c).is_empty():
+	if not Combat.active(c, Combat.NOAH) or not holder_in(c).is_empty():
 		return false
 	if Rules.dist(Combat.pos(c, uid), WorldState.noah_cell()) != 1:
 		return false
@@ -51,7 +51,7 @@ static func wants_grab(c: Dictionary, uid: String) -> bool:
 static func _about_to_die(c: Dictionary, uid: String) -> bool:
 	var known: Array[String] = Combat.known(c, uid)
 	var total: int = 0
-	for o: String in Combat._ids(c):
+	for o: String in Combat.unit_ids(c):
 		if o == uid or not Combat.active(c, o) or not Combat.opponents(c, o, uid) or not known.has(o):
 			continue
 		var p: Dictionary = c["units"][o]["plan"]
@@ -84,7 +84,7 @@ static func grab_zone() -> float:
 
 ## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
 static func start_grab(c: Dictionary, uid: String) -> void:
-	Combat._hit_noah[uid] = true
+	Combat.hit_noah[uid] = true
 	CombatMemory.note_turn(c)
 	Combat.show({"k": "grab", "who": uid, "target": Combat.NOAH})
 	c["grab"] = {"by": uid}
@@ -107,14 +107,14 @@ static func resolve_grab(result: String, s: int) -> void:
 		Combat.tell("Ной вывернулся")
 	else:
 		c["held"] = {"by": by, "grip": "weak" if level == 1 else "firm"}
-		Combat.tell("%s держит Ноя %s" % [Combat._name(c, by), "слабо" if level == 1 else "крепко"])
+		Combat.tell("%s держит Ноя %s" % [Combat.unit_name(c, by), "слабо" if level == 1 else "крепко"])
 	Combat.run_queue(c, s)  # очередь — дальше с того, кто шёл за хватавшим
 
 
 ## Вырваться: из слабого захвата — действие, из крепкого — весь ход.
 static func can_free() -> bool:
 	var c: Dictionary = WorldState.combat
-	return Combat.is_noah_turn() and not bool(c["acted"]) and _holder(c) != ""
+	return Combat.is_noah_turn() and not bool(c["acted"]) and holder_in(c) != ""
 
 
 static func noah_free() -> void:
@@ -202,7 +202,7 @@ static func drag(c: Dictionary, uid: String) -> void:
 		if d > best_d:
 			best_d = d
 			best = cell
-	Combat.walk(c, uid, Combat._path(c, uid, best), CARRY_MOVES)
+	Combat.walk(c, uid, Combat.unit_path(c, uid, best), CARRY_MOVES)
 	if not Combat.active(c, uid) or str(u["carry"]) == "":
 		return
 	_carry_along(c, uid)
