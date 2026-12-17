@@ -34,6 +34,11 @@ var _sneak_on: bool = false
 ## Отладочные клавиши доступны: только в отладочной сборке. Тесты подменяют, чтобы проверить релиз.
 var debug_keys: bool = OS.is_debug_build()
 var _fingerprint: String = ""
+## Камера на миге смерти держит исполнителя-человека (#121); NO_FOCUS — держит Ноя.
+const NO_FOCUS: Vector2i = Vector2i(-1, -1)
+var death_focus: Vector2i = NO_FOCUS
+## В какой жизни Ной уже узнал своего убийцу (#121; только показ).
+var _killer_seen_life: int = -1
 var _log: Label
 var _log_lines: Array[String] = []
 var _errors: Label
@@ -776,10 +781,13 @@ func _on_death_presenting(info: Dictionary) -> void:
 	_view.visible = true
 	if _show.begin(info, _view):
 		Clock.paused = true  # до следующего кадра мир не шагает
+		var bc: Array = info.get("by_cell", [])
+		death_focus = Vector2i(int(bc[0]), int(bc[1])) if bc.size() == 2 else NO_FOCUS
 
 
 ## Показ смерти кончился: вид — заново по восстановленному миру, дальше флешбек.
 func _after_death_show() -> void:
+	death_focus = NO_FOCUS
 	var info: Dictionary = _restored_info
 	_restored_info = {}
 	if info.is_empty():
@@ -872,6 +880,7 @@ func _on_ticked() -> void:
 	if _show != null and _show.holding():
 		return  # показ смерти: интерфейс нового мира — после него
 	Prologue.collect(_prologue.pending)
+	_check_killer_seen()
 	if _view != null:
 		_view.refresh()
 	_day.update_errand(_errand_label)
@@ -882,6 +891,28 @@ func _on_ticked() -> void:
 	if confirming and not _day.confirming:
 		_toast.drop(DayTasks.CONFIRM)
 	_hud.refresh()
+
+
+## Узнавание убийцы (#121): в новой жизни Ной впервые видит того, кто убил его в последний раз в этой
+## арке, — мысль вида killer_seen (группа «память»: портрет вздрагивает). Раз за жизнь; только показ.
+func _check_killer_seen() -> void:
+	if _killer_seen_life == Head.life:
+		return
+	var by: String = killer_to_recognize()
+	if by != "" and Perception.can_see("noah", by):
+		_killer_seen_life = Head.life
+		Head.noah_thought.emit("killer_seen", Thoughts.killer_seen_text(ArcData.npc_name(by)))
+
+
+## Кого Ной должен узнать в этой жизни: человек, убивший его в последний раз в этой арке, на месте; иначе пусто.
+static func killer_to_recognize() -> String:
+	var last: Dictionary = Head.last_death()
+	if last.is_empty() or str(last.get("arc", "")) != Head.arc:
+		return ""
+	var by: String = Head.death_by_of(last)
+	if not WorldState.npcs.has(by) or str(WorldState.npcs[by]["out"]) != "":
+		return ""
+	return by
 
 
 ## Мир шагает не для показа (расчёт срыва, сборка снимков): сигналы не трогают экран (аудит 11.12, К9).

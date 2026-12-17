@@ -12,6 +12,9 @@ const HEARD_MARK: String = " — слух"
 const NEW_MARK: String = "Новое · "
 const NEW_COLOR: Color = Color(0.83, 0.42, 0.25)
 const EMPTY: String = "· · ·"
+## Тот, кто убил Ноя в последний раз (#121): имя выделено, с пометкой.
+const KILLER_MARK: String = " — убил меня"
+const KILLER_COLOR: Color = Color(0.78, 0.3, 0.24)
 
 var _box: VBoxContainer
 var _font: Font
@@ -65,7 +68,11 @@ func _card(card: Dictionary) -> Control:
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(right)
-	right.add_child(_label(str(card["name"]), 22, GOLD))
+	var killer: bool = is_killer(str(card["subject"]))
+	var name_line: Label = _label(str(card["name"]) + (KILLER_MARK if killer else ""), 22, KILLER_COLOR if killer else GOLD)
+	if killer:
+		name_line.name = "killer"
+	right.add_child(name_line)
 	if str(card.get("attitude", "")) != "":
 		var att: Label = _label(str(card["attitude"]), 16, INK)
 		att.name = "attitude"
@@ -95,6 +102,12 @@ func _card(card: Dictionary) -> Control:
 			cell.add_child(line)
 		i += 1
 	return row
+
+
+## Этот человек или вид убил Ноя в последний раз в этой арке (#121). Только читает голову.
+static func is_killer(subject: String) -> bool:
+	var last: Dictionary = Head.last_death()
+	return not last.is_empty() and str(last.get("arc", "")) == Head.arc and Head.death_by_of(last) == subject
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
