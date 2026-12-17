@@ -130,27 +130,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-113": {
-      "title": "Числа восприятия в данные (остаток В5)",
-      "issue": 113,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/perception.gd",
-        "core/meetings.gd",
-        "core/tuning.gd",
-        "data/tuning.json",
-        "tests/test_tuning.gd",
-        "tests/test_responses_special.gd"
-      ],
-      "note": "числа восприятия в tuning.json",
-      "updated": "2026-12-17T21:15:11+00:00",
-      "slot": true,
-      "pr": 285,
-      "merging": true
-    },
     "NO-283": {
       "title": "Проба палатки отряда — ткань, снаряжение и вид в разрезе",
       "issue": 283,
