@@ -156,7 +156,7 @@
       "issue": 286,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/figures.json",
@@ -168,9 +168,10 @@
         "tests/test_person_figure.gd",
         "tests/test_person_figure.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T21:40:21+00:00",
-      "slot": true
+      "note": "Модели людей, ждёт CI",
+      "updated": "2026-12-17T21:40:34+00:00",
+      "slot": true,
+      "pr": 290
     }
   }
 }
