@@ -172,6 +172,13 @@
       "updated": "2026-12-17T17:33:41+00:00",
       "slot": true,
       "pr": 265
+    },
+    "NO-266": {
+      "title": "Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS",
+      "issue": 266,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
