@@ -101,11 +101,11 @@
         "tests/test_gossip.gd.uid",
         "tests/test_systems.gd"
       ],
-      "note": "шаг 1: дела людей и правдивый слух",
-      "updated": "2026-12-17T21:41:09+00:00",
+      "note": "шаг 1 слит, PR 289",
+      "updated": "2026-12-17T21:55:42+00:00",
       "slot": true,
       "pr": 289,
-      "merging": true
+      "merging": false
     },
     "NO-281": {
       "title": "Черты: один список, разделить fear (3А)",
