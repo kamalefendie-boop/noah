@@ -39,13 +39,13 @@ func refresh() -> void:
 	face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.texture = Portraits.texture("noah", str(Development.stage()["id"]))
+	face.texture = Portraits.texture("noah", str(Growth.stage()["id"]))
 	frame.add_child(face)
 	if Head.cracked:
 		var crack: CrackOverlay = CrackOverlay.new()
 		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame.add_child(crack)
-	if Development.on_edge():
+	if Growth.on_edge():
 		frame.add_child(Portraits.edge_mark(Head.deaths.size()))
 	var right: VBoxContainer = VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -67,7 +67,7 @@ func refresh() -> void:
 		var nick_label: Label = _serif(nick, 18, Color(0.88, 0.82, 0.7), 520.0)
 		nick_label.name = "nickname"
 		right.add_child(nick_label)
-	var scars: Array[Dictionary] = Development.scar_list()
+	var scars: Array[Dictionary] = Growth.scar_list()
 	if not scars.is_empty():
 		right.add_child(_serif("Шрамы", 16, Color(0.6, 0.55, 0.45), 520.0))
 	for sc: Dictionary in scars:

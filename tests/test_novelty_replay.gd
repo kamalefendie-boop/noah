@@ -152,15 +152,15 @@ func test_combat_plans_and_new_turns_are_new() -> void:
 
 func test_last_warning_when_the_next_death_can_reach_the_limit() -> void:
 	Head.stress = Development.limit - 3
-	assert_false(Development.on_edge())
+	assert_false(Growth.on_edge())
 	Head.stress = Development.limit - 2
-	assert_true(Development.on_edge(), "самая дорогая смерть (+2) доведёт до предела")
-	assert_ne(Development.edge_thought(), "")
-	var before: String = Development.edge_thought()
+	assert_true(Growth.on_edge(), "самая дорогая смерть (+2) доведёт до предела")
+	assert_ne(Growth.edge_thought(), "")
+	var before: String = Growth.edge_thought()
 	Head.cracked = true
-	assert_ne(Development.edge_thought(), before, "после срыва — мысль о конце")
+	assert_ne(Growth.edge_thought(), before, "после срыва — мысль о конце")
 	Head.stress = Development.limit
-	assert_false(Development.on_edge())
+	assert_false(Growth.on_edge())
 
 
 func test_journal_mark_after_return() -> void:

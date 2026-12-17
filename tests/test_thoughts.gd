@@ -123,9 +123,9 @@ func test_body_changes_once_on_entering_a_state() -> void:
 	watch.update()
 	WorldState.noah_fed_at -= Body.hunger_steps()
 	_expect_once(watch, "hunger", Thoughts.body_text("hunger"))
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["sleepy_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["sleepy_hours"]) * Clock.STEPS_PER_HOUR
 	_expect_once(watch, "sleepy", Thoughts.body_text("sleepy"))
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
 	_expect_once(watch, "collapsing", Thoughts.body_text("collapsing"))
 	WorldState.noah_woke_at = WorldState.step
 	watch.update()
@@ -251,7 +251,7 @@ func test_only_new_stage_and_scars_in_card_header() -> void:
 	watch.reset()
 	assert_eq(watch.card_changes(), "")
 	var next: Dictionary = Development.stages[1]
-	Head.stress = int(next["from"]) - Development.death_cost(false, false)
+	Head.stress = int(next["from"]) - Growth.death_cost(false, false)
 	TestKit.die("debug")
 	assert_string_contains(watch.card_changes(), str(next["label"]))
 	assert_string_contains(watch.card_changes(), str(next["scar"]["name"]))
@@ -273,7 +273,7 @@ func test_inventory_keeps_body_and_modes_in_place_with_long_names() -> void:
 	WorldState.items["hands"] = "Очень длинное название предмета".repeat(3)
 	WorldState.combat = {"noah_tired": int(ArcData.fatigue_data()["spent"])}
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
 	WorldState.poison(2)
 	WorldState.sneak = true
 	Clock.speed = 5
@@ -311,8 +311,8 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	await wait_process_frames(3)
 	assert_true(hud.skill_panel.visible)
 	var change: Label = hud.skill_box.get_child(1)
-	assert_string_contains(change.text, str(Development.stage()["label"]))
-	assert_string_contains(change.text, str(Development.stage()["scar"]["name"]))
+	assert_string_contains(change.text, str(Growth.stage()["label"]))
+	assert_string_contains(change.text, str(Growth.stage()["scar"]["name"]))
 	var title: Label = hud.skill_box.get_child(2)
 	var cards: HBoxContainer = hud.skill_box.get_child(-1)
 	assert_lte(change.get_global_rect().end.y, title.global_position.y)

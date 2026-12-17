@@ -111,7 +111,7 @@ func start_pour(id: String) -> void:
 	grab = false
 	pour = id
 	t = 0.0
-	speed = Settings.needle_speed() * Development.pour_speed_factor()  # «Кухня»: за ступень медленнее
+	speed = Settings.needle_speed() * Growth.pour_speed_factor()  # «Кухня»: за ступень медленнее
 	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
 	opened_ms = Time.get_ticks_msec()
 	visible = true

@@ -19,7 +19,7 @@ func reset() -> void:
 	# У старых сохранений середина неизвестна. Уже прошедшую не объявляем заново.
 	_half_at = WorldState.poison_half_step if WorldState.poison_half_step > WorldState.step else 0
 	_open = _open_leads()
-	_stage = Development.stage_index()
+	_stage = Growth.stage_index()
 	_scars = Head.scars.duplicate()
 
 
@@ -86,9 +86,9 @@ func after_return(candidates: Array[Dictionary], words: String, cards: bool) -> 
 ## Вызывается до reset(), пока можно сравнить состояние до и после смерти.
 func card_changes() -> String:
 	var parts: Array[String] = []
-	if Development.stage_index() != _stage:
-		parts.append("Стадия — " + str(Development.stage()["label"]))
-	for scar: Dictionary in Development.scar_list():
+	if Growth.stage_index() != _stage:
+		parts.append("Стадия — " + str(Growth.stage()["label"]))
+	for scar: Dictionary in Growth.scar_list():
 		if not _scars.has(str(scar["id"])):
 			parts.append("Шрам — " + str(scar["name"]))
 	return "  ·  ".join(parts)

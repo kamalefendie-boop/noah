@@ -47,8 +47,8 @@ func _human(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictio
 func test_scar_comes_with_tremor() -> void:
 	Head.stress = int((Development.stages[1] as Dictionary)["from"])
 	Development._grant_scars()
-	assert_true(Development.has_scar("jumpy"))
-	assert_eq(str(Development.scar_list()[0]["name"]), "Пуганый")
+	assert_true(Growth.has_scar("jumpy"))
+	assert_eq(str(Growth.scar_list()[0]["name"]), "Пуганый")
 
 
 func test_easier_to_slip_a_grab() -> void:

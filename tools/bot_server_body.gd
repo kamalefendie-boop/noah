@@ -324,7 +324,7 @@ func _state() -> Dictionary:
 			"frozen": WorldState.noah_frozen(),  # застыл после возврата: команды не принимаются
 			"sleep": WorldState.noah_sleep, "hungry": Body.hungry(), "tired": Body.tiredness(),
 			"wounds_halves": WorldState.noah_wounds, "poisoned": WorldState.noah_poison >= 0,
-			"stress": Head.stress, "stage": str(Development.stage()["id"]), "cracked": Head.cracked,
+			"stress": Head.stress, "stage": str(Growth.stage()["id"]), "cracked": Head.cracked,
 			"skills": Head.skills.duplicate(), "skill_points": Head.skill_points, "outcast": Catches.is_outcast()}
 	var items: Dictionary = WorldState.items
 	s["items"] = {"hands": items["hands"], "pockets": items["pockets"], "knives": items["knives"]}

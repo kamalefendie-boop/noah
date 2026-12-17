@@ -150,52 +150,21 @@ func load_arc(errors: Array[String]) -> void:
 
 # --- стресс ---------------------------------------------------------------
 
-static func death_cost(heavy: bool, stale: bool) -> int:
-	return Growth.death_cost(heavy, stale)
-
-
-func on_edge() -> bool:
-	return Growth.on_edge()
-
-
-func edge_thought() -> String:
-	return Growth.edge_thought()
-
-func stage() -> Dictionary:
-	return Growth.stage()
-
-
-func stage_index() -> int:
-	return Growth.stage_index()
-
-
-func _stress_stage() -> int:
-	return Growth._stress_stage()
-
-
-func note_stage() -> void:
-	Growth.note_stage()
-
-
-func _stage_index_of(id: String) -> int:
-	return Growth._stage_index_of(id)
-
-
 ## Вызывается из LoopManager.resolve_death после записи смерти.
 ## Очки копилки (#120) тратятся здесь: по карте на очко, карты — по причине смерти.
 func on_death(cause: String, by: String = "") -> void:
 	if RunState.simulating:
 		return
-	note_stage()
+	Growth.note_stage()
 	# Смертельная обида — на исполнителя, если это человек (каркас, раздел 2; #116).
 	if ArcData.npcs().has(by):
-		add_grudge(by, "mortal")
+		Growth.add_grudge(by, "mortal")
 	_grant_scars()
 	if Head.skill_deal.is_empty():
 		deal(cause)
 	# Порча памяти: на высоких стадиях одна запись журнала становится неуверенной. Запись, которую
 	# Ной узнал в трёх разных жизнях, не портится (правило трёх раз, раздел 8).
-	if stage_index() >= _stage_index_of(corrupt_from):
+	if Growth.stage_index() >= Growth._stage_index_of(corrupt_from):
 		var weak: Array[String] = []
 		for f: String in Head.facts:
 			if Head.fact_life_count(f) < 3:
@@ -214,43 +183,7 @@ func on_death(cause: String, by: String = "") -> void:
 
 # --- продвижение немного лечит -------------------------------------------
 
-func relieve(key: String, kind: String, divisor: int = 1) -> int:
-	return Growth.relieve(key, kind, divisor)
-
-
-func relief_index(kind: String) -> int:
-	return Growth.relief_index(kind)
-
-
-func relief_thought(kind: String, who: String) -> String:
-	return Growth.relief_thought(kind, who)
-
-
 # --- обиды, месть, пакости, близость (раздел 5, «Обиды и месть») ---------
-
-func _counts() -> bool:
-	return Growth._counts()
-
-
-func add_grudge(who: String, kind: String) -> void:
-	Growth.add_grudge(who, kind)
-
-
-func has_grudge(who: String, kind: String = "") -> bool:
-	return Growth.has_grudge(who, kind)
-
-
-func on_kill(who: String) -> void:
-	Growth.on_kill(who)
-
-
-func spite(who: String) -> void:
-	Growth.spite(who)
-
-
-func closeness(who: String) -> void:
-	Growth.closeness(who)
-
 
 # --- три карты после смерти ----------------------------------------------
 
@@ -307,7 +240,7 @@ func deal(cause: String) -> void:
 	if Head.cracked and picks.size() >= 2:
 		blot = open.pop_at(Rng.head.randi_range(0, open.size() - 1))
 	var closed: Array[int] = []
-	var n_closed: int = mini(int(stage().get("closed_cards", 0)), open.size())
+	var n_closed: int = mini(int(Growth.stage().get("closed_cards", 0)), open.size())
 	while closed.size() < n_closed:
 		closed.append(open.pop_at(Rng.head.randi_range(0, open.size() - 1)))
 	for i: int in range(picks.size()):
@@ -350,34 +283,10 @@ func choose_card(i: int) -> String:
 	return sid
 
 
-func skill_number(sid: String, key: String) -> float:
-	return Growth.skill_number(sid, key)
-
-
-func per_rank(sid: String, key: String) -> float:
-	return Growth.per_rank(sid, key)
-
-
-func poison_hours(base: int) -> int:
-	return Growth.poison_hours(base)
-
-
-func pour_speed_factor() -> float:
-	return Growth.pour_speed_factor()
-
-
 # --- шрамы смерти ---------------------------------------------------------
 
-func has_scar(id: String) -> bool:
-	return Growth.has_scar(id)
-
-
-func scar_list() -> Array[Dictionary]:
-	return Growth.scar_list()
-
-
 func _grant_scars() -> void:
-	var idx: int = stage_index()
+	var idx: int = Growth.stage_index()
 	for i: int in range(mini(idx + 1, stages.size())):
 		var scar: Dictionary = (stages[i] as Dictionary).get("scar", {})
 		if not scar.is_empty() and not Head.scars.has(str(scar["id"])):

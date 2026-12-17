@@ -856,8 +856,8 @@ func _on_world_restored(info: Dictionary) -> void:
 ## Мысль ждёт закрытия карт: пока они видны, _update_thoughts не расходует время показа.
 func _return_thought() -> void:
 	var thoughts: Array[Dictionary] = []
-	if Development.on_edge():
-		thoughts.append({"kind": "last_warning", "text": Development.edge_thought()})
+	if Growth.on_edge():
+		thoughts.append({"kind": "last_warning", "text": Growth.edge_thought()})
 	if Body.warn_before_night():
 		thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
 	if bool(Head.last_death().get("further", false)):
@@ -1046,7 +1046,7 @@ func _hud_text() -> String:
 				else ("   Z — подождать" if Errands.can_wait() else "")],
 		"Жизнь %d · пролог" % Head.life if Head.current_point == "" else
 				"Жизнь %d · точка %s (%s)" % [Head.life, Head.current_point, point_label],
-		"Стадия: %s · стресс %d · очки навыков %d" % [Development.stage()["label"], Head.stress, Head.skill_points],
+		"Стадия: %s · стресс %d · очки навыков %d" % [Growth.stage()["label"], Head.stress, Head.skill_points],
 		"Поручение: %s" % errand,
 		"Режим: %s%s" % [mode, place],
 		"Мир: %s" % _fingerprint,

@@ -43,7 +43,7 @@ class Fighter extends PanelContainer:
 		var halves: int
 		if uid == Combat.NOAH:
 			who = "noah"
-			expression = str(Development.stage()["id"])
+			expression = str(Growth.stage()["id"])
 			halves = Combat.NOAH_WOUNDS_MAX - WorldState.noah_wounds
 		else:
 			var unit: Dictionary = WorldState.combat["units"][uid]
