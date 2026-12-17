@@ -21,8 +21,11 @@ static var calm_flashback: bool = false
 ## «Прощающий режим» (каркас, раздел 5; #119): после конца арки можно откатиться на неделю.
 ## По умолчанию выключен.
 static var forgiving: bool = false
-## Включается вручную для отыгрыша на друзьях. Второй предел не кончает арку.
+## «Тестовая сборка»: второй предел не кончает арку. Не настройка игрока (решение автора 17.12, аудит В10):
+## включается при запуске — метка `test_build` (Debug → Customize Run Instances → Feature Tags или
+## экспорт) или аргумент `-- --test-build`. Поле — только для тестов, файл настроек его не читает.
 static var test_build: bool = false
+const TEST_BUILD_ARG: String = "--test-build"
 ## Плавный сдвиг камеры по взгляду. Shift + Home переключает его.
 static var camera_lead: bool = true
 static var _loaded: bool = false
@@ -52,7 +55,7 @@ static func load_from(path: String) -> void:
 	wasd = bool(data.get("wasd", false))
 	calm_flashback = bool(data.get("calm_flashback", false))
 	forgiving = data.get("forgiving") is bool and data["forgiving"]
-	test_build = data.get("test_build") is bool and data["test_build"]
+	test_build = false  # из файла не читается (В10); старая строка test_build в settings.json ничего не включает
 	camera_lead = bool(data.get("camera_lead", true))
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 
@@ -65,13 +68,12 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "test_build": test_build, "uses": _uses}, "\t"))
+			"camera_lead": camera_lead, "uses": _uses}, "\t"))
 	f.close()
 
 
 static func test_build_on() -> bool:
-	load_once()
-	return test_build
+	return test_build or OS.has_feature("test_build") or OS.get_cmdline_user_args().has(TEST_BUILD_ARG)
 
 
 static func needs_hint(key: String) -> bool:

@@ -60,10 +60,7 @@ func test_default_limit_ends_arc_and_keeps_save() -> void:
 
 
 func test_test_build_keeps_return_and_logs_limit_once() -> void:
-	Settings.test_build = true
-	Settings.save()
-	Settings.test_build = false
-	Settings.load_from(CONFIG)
+	Settings.test_build = true  # режим разработчика (метка test_build или --test-build), не настройка
 	assert_true(Settings.test_build_on())
 	_near_limit()
 	assert_false(_has_mark(), "первого срыва недостаточно")
