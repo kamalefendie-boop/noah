@@ -172,12 +172,11 @@
         "core/senses.gd",
         "core/faces.gd",
         "core/roles.gd",
-        "core/world_changes.gd",
         "tests/test_step_speed.gd",
         "tests/test_step_speed.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-17T16:17:26+00:00"
+      "updated": "2026-12-17T16:22:06+00:00"
     }
   }
 }
