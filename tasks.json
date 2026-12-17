@@ -142,7 +142,13 @@
       "issue": 283,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-a00a11e5ffbad4bd",
+      "areas": [
+        "docs/art/tent"
+      ],
+      "note": "",
+      "updated": "2026-12-17T20:48:37+00:00"
     }
   }
 }
