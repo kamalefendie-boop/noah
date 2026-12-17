@@ -245,6 +245,8 @@ func current_node() -> Dictionary:
 	var d: Dictionary = WorldState.dialogue
 	if d["node"] == HOW:
 		return _how_node()
+	if d["node"] == Gossip.NODE:
+		return Gossip.node(str(dialogues[d["id"]]["who"]))  # сплетни (#279)
 	return dialogues[d["id"]]["nodes"][d["node"]]
 
 
@@ -303,6 +305,11 @@ func _visible_options() -> Array[Dictionary]:
 			continue  # уже стоит на месте мягкого
 		elif Rules.check(od["if"]) and _lever_open(od):
 			out.append(od)
+	# Сплетни (#279): на первом узле разговора — рассказать о делах людей, если Ною есть что.
+	var d: Dictionary = WorldState.dialogue
+	if is_open() and str(d["node"]) == str(dialogues[d["id"]]["start"]) \
+			and not Gossip.topics(str(dialogues[d["id"]]["who"])).is_empty():
+		out.append(Gossip.open_option())
 	return out
 
 
@@ -376,6 +383,16 @@ func _say(oid: String) -> void:
 	if d["node"] == HOW:
 		Trace.write("how_answer", [who, oid, repeat_option()])
 		_answer_how(oid, who)
+		return
+	if d["node"] == Gossip.NODE:
+		Gossip.answer(who, oid)
+		d["node"] = d["back"]
+		_show()
+		return
+	if oid == Gossip.OPEN:
+		d["back"] = d["node"]
+		d["node"] = Gossip.NODE
+		_show()
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».
 	if _asks_how(chosen):

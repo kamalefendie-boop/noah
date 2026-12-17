@@ -1,0 +1,117 @@
+extends GutTest
+## Сплетни, шаг 1 (#279): дела людей (did:), Молва о людях цепочкой, правдивый слух Ноя в разговоре.
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+func after_each() -> void:
+	TestKit.reset()
+
+
+func _cond(text: String) -> bool:
+	var errors: Array[String] = []
+	var c: Array[Dictionary] = Rules.compile_conditions([text], "тест", errors)
+	assert_eq(errors, [] as Array[String])
+	return Rules.check(c)
+
+
+func _nobody_sees() -> void:
+	var i: int = 0
+	for who: String in ArcData.npc_codes():
+		WorldState.npcs[who]["x"] = i * 6
+		WorldState.npcs[who]["y"] = 0
+		i += 1
+	WorldState.noah_x = 0
+	WorldState.noah_y = 40
+
+
+func _together(a: String, b: String) -> void:
+	var cell: Vector2i = WorldState.person_cell(a)
+	WorldState.npcs[b]["x"] = cell.x
+	WorldState.npcs[b]["y"] = cell.y + 1
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for o: Dictionary in Dialogues.options():
+		out.append(str(o["id"]))
+	return out
+
+
+func test_data_has_no_errors() -> void:
+	assert_eq(World.data_errors, [] as Array[String])
+
+
+func test_deed_is_known_by_those_who_see_it() -> void:
+	_nobody_sees()
+	_together("sivy", "agnes")
+	Gossip.did("sivy", "murder")
+	assert_true(Gossip.knows_of("agnes", "sivy", "murder"))
+	assert_eq(Relations.value("agnes", "sivy", "trust"), -2, "видела убийство — как за поступок Ноя")
+	assert_false(Gossip.knows_of("laska", "sivy", "murder"), "не видела — не знает")
+	assert_false(Gossip.knows_of("noah", "sivy", "murder"), "Ной далеко")
+	assert_true(_cond("knows_of:agnes.sivy.murder"))
+
+
+func test_rumor_about_people_goes_by_chain_and_not_to_the_doer() -> void:
+	_nobody_sees()
+	_together("sivy", "agnes")
+	Gossip.did("sivy", "murder")
+	WorldState.npcs["sivy"]["x"] = 90
+	_together("agnes", "laska")
+	var need: int = int(Relations.data()["rumor"]["talk_minutes"])
+	for i: int in range(need):
+		Gossip.on_minute()
+	assert_true(Gossip.knows_of("laska", "sivy", "murder"), "слух дошёл")
+	assert_eq(Relations.value("laska", "sivy", "trust"), -1, "слабее увиденного: -2 → -1")
+	assert_true(GossipState.of().talk.is_empty(), "пересказали — счётчик пуст")
+	WorldState.npcs["agnes"]["x"] = 120
+	_together("laska", "sivy")
+	for i: int in range(need * 2):
+		Gossip.on_minute()
+	assert_false(Gossip.knows_of("sivy", "sivy", "murder"), "о нём самом ему не рассказывают")
+
+
+func test_passive_world_keeps_no_counters() -> void:
+	_together("yon", "agnes")
+	Gossip.on_minute()
+	assert_true(GossipState.of().talk.is_empty())
+
+
+func test_noah_tells_what_he_saw() -> void:
+	GossipState.of().knows["noah"] = ["sivy.murder"]
+	WorldState.dialogue = {"id": "yon", "node": str(Dialogues.dialogues["yon"]["start"]), "back": "", "fact": "",
+			"option": ""}
+	assert_true(_ids().has(Gossip.OPEN), "Ною есть что рассказать — ответ на первом узле")
+	Dialogues.command("say", Gossip.OPEN)
+	assert_eq(str(WorldState.dialogue["node"]), Gossip.NODE)
+	assert_true(_ids().has(Gossip.TELL + "sivy.murder"))
+	Dialogues.command("say", Gossip.TELL + "sivy.murder")
+	assert_eq(str(WorldState.dialogue["node"]), str(Dialogues.dialogues["yon"]["start"]), "назад к началу")
+	assert_true(Gossip.knows_of("yon", "sivy", "murder"))
+	assert_eq(Relations.value("yon", "sivy", "trust"), -1, "поверил — слабее увиденного")
+
+
+func test_distrustful_does_not_believe_and_own_deeds_are_not_offered() -> void:
+	GossipState.of().knows["noah"] = ["sivy.murder"]
+	Relations.shift("yon", "noah", "trust", -1)
+	Gossip.answer("yon", Gossip.TELL + "sivy.murder")
+	assert_false(Gossip.knows_of("yon", "sivy", "murder"), "не доверяет Ною — не верит")
+	assert_true(Gossip.topics("sivy").is_empty(), "о нём самом Ной ему не расскажет")
+
+
+func test_gossip_lives_in_world_and_rolls_back() -> void:
+	GossipState.of().knows["agnes"] = ["sivy.theft"]
+	var snap: Dictionary = WorldState.snapshot()
+	GossipState.of().knows = {}
+	WorldState.restore(JSON.parse_string(JSON.stringify(snap)))
+	assert_true(Gossip.knows_of("agnes", "sivy", "theft"))
+
+
+func test_bad_words_are_data_errors() -> void:
+	var errors: Array[String] = []
+	Rules.compile_effects(["did:nobody.theft", "did:sivy.flying"], "тест", errors)
+	Rules.compile_conditions(["knows_of:agnes.sivy"], "тест", errors)
+	assert_eq(errors.size(), 3)
