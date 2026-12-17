@@ -8,9 +8,9 @@ class_name Catches
 ## не верит никто (ревью наград R5). Доносчики (snitch) не ловят, а закладывают: в демо — по расписанию
 ## частей дня.
 
-## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
-## там поимка сразу идёт по лесенке.
-static var interactive: bool = false
+## Предлагать откуп при поимке. По умолчанию — как в игре (аудит В10); тесты (TestKit) и прогон путей
+## (Paths.run) выключают: там поимка сразу идёт по лесенке. Снимки — RunState.building.
+static var interactive: bool = true
 
 static var _flog: Array[Dictionary] = []
 static var _after_outcast: Array[Dictionary] = []

@@ -98,7 +98,7 @@ func test_loud_noise_in_the_world_makes_him_drop_what_he_holds() -> void:
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
 	WorldState.items["hands"] = "bucket"
-	Perception.make_noise(WorldState.noah_cell(), Perception.NOISE_RUN, false, true)
+	Perception.make_noise(WorldState.noah_cell(), int(Senses.noise["run"]), false, true)
 	assert_eq(str(WorldState.items["hands"]), "bucket", "свой шум не пугает")
 	Rules.apply(Rules.compile_effects(["noise:yon,6"], "тест", [] as Array[String]))
 	assert_eq(str(WorldState.items["hands"]), "", "уронил")
