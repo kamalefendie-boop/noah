@@ -170,7 +170,7 @@
       "issue": 226,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/head.gd",
@@ -181,9 +181,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T11:43:33+00:00",
-      "slot": true
+      "note": "Точка ноль = пробуждение после пролога",
+      "updated": "2026-12-17T11:43:39+00:00",
+      "slot": true,
+      "pr": 230
     }
   }
 }

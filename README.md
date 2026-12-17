@@ -26,4 +26,4 @@
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
-| [NO-226](https://github.com/kamalefendie-boop/noah/issues/226) | Точка ноль — снимок мира этой жизни | В работе | agent-733f1fce8ed5b04f | core/head.gd, core/world.gd, core/loop_manager.gd, core/development.gd, tests/test_prologue_life.gd, docs/world-system.md, docs/code-notes.md |
+| [NO-226](https://github.com/kamalefendie-boop/noah/issues/226) | Точка ноль — снимок мира этой жизни | На ревью | agent-733f1fce8ed5b04f | [PR #230](https://github.com/kamalefendie-boop/noah/pull/230) · Точка ноль = пробуждение после пролога · core/head.gd, core/world.gd, core/loop_manager.gd, core/development.gd, tests/test_prologue_life.gd, docs/world-system.md, docs/code-notes.md |
