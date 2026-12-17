@@ -137,7 +137,7 @@ func test_setting_survives_reload_and_does_not_change_world() -> void:
 	Settings.test_build = false
 	Settings.load_from(TEST_SETTINGS)
 	assert_false(Settings.camera_lead)
-	assert_true(Settings.test_build)
+	assert_false(Settings.test_build, "тестовая сборка в настройках не хранится (В10)")
 	assert_true(Settings.wasd)
 	_follow._process(1.0)
 	assert_almost_eq(_center(), _hero(), Vector2.ONE * 0.02)

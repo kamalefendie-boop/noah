@@ -500,7 +500,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	assert_true(Settings.wound_drops)
 	assert_false(Settings.camera_lead)
 	assert_true(Settings.wasd_on())
-	assert_true(Settings.test_build_on())
+	assert_false(Settings.test_build_on(), "старая строка test_build в настройках ничего не включает (В10)")
 	assert_false(Settings.needs_hint("J"))
 	_key(KEY_ESCAPE)
 	_key(KEY_ESCAPE)
