@@ -13,7 +13,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	SaveFile.remove_all(CONFIG)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _second_limit() -> void:

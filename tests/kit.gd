@@ -1,17 +1,67 @@
 class_name TestKit
 extends RefCounted
 ## Общий сброс автозагрузок для тестов и мелкие помощники.
-## Тесты пишут в отдельный файл сохранения и не трогают сохранение разработчика.
+## Тесты пишут в папку своего прогона (К2 аудита 17.12; #240) и не трогают файлы игры: сохранение,
+## память дара, кэш снимков, лог сессии, настройки и файлы отдельных тестов — в user://test_runs/<номер
+## процесса>/. Номер процесса разводит прогоны, идущие одновременно на одной машине.
 
-const SAVE_PATH: String = "user://test_save.json"
-const GIFT_PATH: String = "user://test_gift_memory.json"
-const SNAPSHOT_CACHE: String = "user://test_snapshots/"
+const RUNS_DIR: String = "user://test_runs/"
+## Папки прогонов старше этого удаляются при первом сбросе (упавший прогон за собой не убрал).
+const RUN_KEEP_SECONDS: int = 24 * 3600
+const STAMP: String = ".started"
+static var RUN_DIR: String = RUNS_DIR + str(OS.get_process_id()) + "/"
+static var SAVE_PATH: String = run_path("test_save.json")
+static var GIFT_PATH: String = run_path("test_gift_memory.json")
+static var SNAPSHOT_CACHE: String = run_path("test_snapshots/")
+## Настройки игрока на время тестов: тесты, что берут свой файл настроек, возвращаются к этому.
+static var SETTINGS: String = run_path("settings.json")
+static var _prepared: bool = false
+
+
+## Путь в папке этого прогона: файл или папка («x/»).
+static func run_path(file: String) -> String:
+	return RUNS_DIR + str(OS.get_process_id()) + "/" + file
+
+
+## Один раз за прогон: своя папка чистая, старые папки прогонов убраны.
+static func prepare_run() -> void:
+	if _prepared:
+		return
+	_prepared = true
+	var now: int = int(Time.get_unix_time_from_system())
+	for d: String in DirAccess.get_directories_at(RUNS_DIR):
+		var dir: String = RUNS_DIR + d + "/"
+		var mine: bool = dir == RUN_DIR
+		var stamp: String = dir + STAMP
+		var old: bool = not FileAccess.file_exists(stamp) or now - int(FileAccess.get_modified_time(stamp)) > RUN_KEEP_SECONDS
+		if mine or old:
+			_remove_tree(dir)
+	DirAccess.make_dir_recursive_absolute(RUN_DIR)
+	Settings.load_from(SETTINGS)  # не настоящие настройки игрока; тест может взять свой файл
+	var f: FileAccess = FileAccess.open(RUN_DIR + STAMP, FileAccess.WRITE)
+	if f != null:
+		f.store_string(str(now))
+		f.close()
+
+
+## Только внутри папки прогонов: путь, не начинающийся с RUNS_DIR (пустой — тоже), не трогается.
+static func _remove_tree(dir: String) -> void:
+	if not dir.begins_with(RUNS_DIR) or dir.length() <= RUNS_DIR.length():
+		push_error("TestKit: удаление вне папки прогонов запрещено: «%s»" % dir)
+		return
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + f)
+	for d: String in DirAccess.get_directories_at(dir):
+		_remove_tree(dir + d + "/")
+	DirAccess.remove_absolute(dir)
 
 
 ## Чистая новая игра в первой точке возврата, с заданным зерном головы.
 ## demo = false — на заглушках систем (ArcData.TEST_ARC); true — на арке игры из data/arcs.json
 ## (серая арка: проверки наполнения и контента — тесты 1, 2, 4, 11, 18, 19).
 static func reset(head_seed: int = 12345, demo: bool = false) -> void:
+	prepare_run()
+	SessionLog.default_dir = run_path("session_logs/")  # не настоящая папка логов игры
 	SaveFile.remove_all(SAVE_PATH)
 	SaveFile.remove_all(GIFT_PATH)
 	Outcomes.reset(GIFT_PATH)
