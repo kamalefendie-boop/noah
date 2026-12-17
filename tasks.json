@@ -86,7 +86,23 @@
       "issue": 279,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/gossip.gd",
+        "core/gossip.gd.uid",
+        "core/gossip_state.gd",
+        "core/gossip_state.gd.uid",
+        "core/state_parts.gd",
+        "core/systems.gd",
+        "core/dialogues.gd",
+        "data/gossip.json",
+        "tests/test_gossip.gd",
+        "tests/test_gossip.gd.uid",
+        "tests/test_systems.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-17T21:17:06+00:00"
     },
     "NO-280": {
       "title": "Наказания: лестница + флаги приказа (2А)",

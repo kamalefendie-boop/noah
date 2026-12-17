@@ -19,7 +19,7 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
-| [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
+| [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | В работе | agent-864c8a764cfd3b92 | core/gossip.gd, core/gossip.gd.uid, core/gossip_state.gd, core/gossip_state.gd.uid, core/state_parts.gd, core/systems.gd, core/dialogues.gd, data/gossip.json, tests/test_gossip.gd, tests/test_gossip.gd.uid, tests/test_systems.gd |
 | [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | На ревью | agent-864c8a764cfd3b92 | [PR #288](https://github.com/kamalefendie-boop/noah/pull/288) · порядок сдвигает ступень лесенки · core/catches.gd, core/roles.gd, data/roles.json, tests/test_order_ladder.gd, tests/test_order_ladder.gd.uid |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | На ревью | agent-864c8a764cfd3b92 | [PR #285](https://github.com/kamalefendie-boop/noah/pull/285) · числа восприятия в tuning.json · core/perception.gd, core/meetings.gd, core/tuning.gd, data/tuning.json, tests/test_tuning.gd, tests/test_responses_special.gd |
