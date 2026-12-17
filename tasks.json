@@ -136,7 +136,7 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/perception.gd",
@@ -145,9 +145,10 @@
         "data/tuning.json",
         "tests/test_tuning.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T20:59:20+00:00",
-      "slot": true
+      "note": "числа восприятия в tuning.json",
+      "updated": "2026-12-17T20:59:23+00:00",
+      "slot": true,
+      "pr": 285
     },
     "NO-283": {
       "title": "Проба палатки отряда — ткань, снаряжение и вид в разрезе",
