@@ -24,14 +24,16 @@ func _shoot() -> void:
 	var targets: Dictionary = {
 		"camp":Vector2(71,87), "ford":Vector2(84,106), "edge":Vector2(72,66),
 		"ravine":Vector2(118,35), "hamlet":Vector2(112,127)}
+	var water: ShaderMaterial = scene.get_node("Water").material_override
+	water.set_shader_parameter("frozen_time", 2.75)
 	for key: String in targets:
 		for zoom: int in [7,13]:
-			await _capture(key + str(zoom), targets[key], zoom)
-	await _capture("corner13",Vector2(3,3),13)
+			await _pair(key + str(zoom), targets[key], zoom)
+	await _pair("corner13",Vector2(3,3),13)
 	for point: Vector2 in [Vector2.ZERO, Vector2(150,0), Vector2(0,140), Vector2(150,140)]:
 		await _capture("bound%d_%d" % [point.x,point.y],point,13)
-	await _capture("mud13",Vector2(64,97),13)
-	await _capture("ruts13",Vector2(78,100),13)
+	await _pair("mud13",Vector2(64,97),13)
+	await _pair("ruts13",Vector2(78,100),13)
 	await _capture("road13",Vector2(150,130),13)
 	await _capture("river13",Vector2(0,106),13)
 	var button: InputEventKey = InputEventKey.new()
@@ -42,15 +44,27 @@ func _shoot() -> void:
 	scene.call("_unhandled_input", button)
 	for i: int in 8:
 		await _capture("grass%d" % i,Vector2(31,88)+Vector2(1,-1).normalized()*i*13.0/4320.0,13)
-	for key: String in targets:
-		scene.call("inspect_at",targets[key],13.0)
-		for i: int in 12:
-			await process_frame
-		var start: int = Time.get_ticks_usec()
-		for i: int in 90:
-			await process_frame
-		print(key, " fps ", 90000000.0/(Time.get_ticks_usec()-start))
+	water.set_shader_parameter("frozen_time", -1.0)
+	for enabled: bool in [false, true]:
+		scene.get_node("Print").visible = enabled
+		for key: String in targets:
+			scene.call("inspect_at",targets[key],13.0)
+			for i: int in 12:
+				await process_frame
+			var start: int = Time.get_ticks_usec()
+			for i: int in 90:
+				await process_frame
+			print(key, " print=", enabled, " fps ", 90000000.0/(Time.get_ticks_usec()-start))
 	quit()
+
+
+func _pair(label: String, pos: Vector2, zoom: int) -> void:
+	var layer: CanvasLayer = scene.get_node("Print")
+	layer.visible = false
+	await _capture(label, pos, zoom)
+	layer.visible = true
+	await _capture(label + "_print", pos, zoom)
+	layer.visible = false
 
 
 func _capture(label: String, pos: Vector2, zoom: int) -> void:

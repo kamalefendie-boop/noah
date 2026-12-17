@@ -36,6 +36,16 @@ vec3 layer(sampler2D tex, vec2 uv, float mix_factor, float bias) {
 	return mix(texture(tex, uv, bias).rgb, texture(tex, second, bias).rgb, mix_factor);
 }
 
+// Светлый резец и тёмные борозды исходного рисунка задают локальную высоту.
+float relief(vec3 ink, float median) {
+	float tone = sqrt(dot(ink, vec3(.25,.63,.12)));
+	return clamp((tone - median)*4.8, -.45, .45);
+}
+
+float peak(vec4 v) {
+	return max(max(v.r,v.g), max(v.b,v.a));
+}
+
 void fragment() {
 	vec2 p = ground;
 	vec2 q = (p + margin) / extent;
@@ -43,19 +53,29 @@ void fragment() {
 	vec2 edge = (warp*.27 + (vec2(noise2(p*4.0), noise2(p*4.0+13.0))-.5)*.10) / extent;
 	vec4 a = texture(weights0, q+edge);
 	vec4 b = texture(weights1, q+edge);
-	float total = max(dot(a+b, vec4(1.0)), .0001);
-	a /= total;
-	b /= total;
 	vec2 uv = (p + warp*.31) / 6.0;
 	float second = smoothstep(.12,.88,noise2(p*.42+5.3));
 	vec3 dirt = layer(earth_dry, uv, second, 0.0);
 	vec3 wet = layer(mud, uv, second, 0.0);
 	vec3 path = layer(earth_dry, uv*1.36, second, 0.0)*.70;
+	vec3 meadow = layer(grass, uv, second, .39);
+	vec3 forest = layer(forest_floor, uv, second, 0.);
+	vec3 sand = layer(bank, uv, second, 0.);
+	vec3 gravel = layer(rock, uv, second, 0.);
+	float clumps = noise2(p*4.3 + warp) + .52*noise2(p*8.7) - .76;
+	float h_mud = relief(wet,.19);
+	vec4 h0 = vec4(relief(dirt,.26), h_mud,
+		relief(meadow,.18) + clumps*1.12, relief(forest,.20));
+	vec4 h1 = vec4(relief(sand,.29), relief(gravel,.22), relief(path,.22), h_mud);
+	// Вес определяет доступную площадь. В зоне стыка выше выступают пучки и камни.
+	a *= exp2(h0*2.05);
+	b *= exp2(h1*2.05);
+	float cutoff = max(peak(a),peak(b)) * .86;
+	a = max(a - cutoff,vec4(0.));
+	b = max(b - cutoff,vec4(0.));
 	vec3 ink = dirt*a.r + wet*(a.g + b.a*.38) + path*b.b;
-	ink += layer(grass, uv, second, .39)*a.b;
-	ink += layer(forest_floor, uv, second, 0.0)*a.a;
-	ink += layer(bank, uv, second, 0.0)*b.r;
-	ink += layer(rock, uv, second, 0.0)*b.g;
+	ink += meadow*a.b + forest*a.a + sand*b.r + gravel*b.g;
+	ink /= dot(a+b,vec4(1.));
 	ink *= .9 + .2*noise2(p*.16);
 	if (grid) {
 		vec2 lines = abs(fract(p+.5)-.5) / fwidth(p);

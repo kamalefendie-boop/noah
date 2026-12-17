@@ -21,8 +21,7 @@ func _ready() -> void:
 	land.set_shader_parameter("weights1", preload("res://assets/ground/weights1_pad.png"))
 	var river: ShaderMaterial = _plane($Water, preload("res://shaders/ground_water.gdshader"), .008)
 	river.set_shader_parameter("water", preload("res://assets/ground/water_pad.png"))
-	river.set_shader_parameter("bank", preload("res://assets/ground/bank.png"))
-	river.render_priority = 2
+	river.render_priority = 0
 	_details($Details)
 	camera.rotation_degrees = VIEW
 	get_viewport().size_changed.connect(_resize)
@@ -74,7 +73,13 @@ func _details(node: MultiMeshInstance3D) -> void:
 		var ratio: float = float(entry.gain[kind])
 		var axes: Basis = Basis(Vector3.UP, row[2]).scaled_local(Vector3(metres[0], 1, metres[1]))
 		batch.set_instance_transform(i, Transform3D(axes, Vector3(row[0], .015, row[1])))
-		batch.set_instance_color(i, Color(ratio * .25, 0, 0))
+		var ford: bool = row.size() > 5 and row[5] == "ford"
+		var opacity: float = 1.0
+		if entry.kind in ["ash", "burn", "puddle"]:
+			opacity = .14 if entry.kind == "puddle" else .09
+		if ford:
+			ratio = 1.08
+		batch.set_instance_color(i, Color(ratio * .25, float(ford), opacity))
 		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
 	node.multimesh = batch
 
@@ -105,6 +110,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			inspect_at(focus, camera.size - 1.0)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			inspect_at(focus, camera.size + 1.0)
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_O:
+		$Print.visible = not $Print.visible
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_G:
 		grid = not grid
 		for node: MeshInstance3D in [$Land, $Water]:
