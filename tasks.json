@@ -157,7 +157,7 @@
       "issue": 268,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         ".gitattributes",
@@ -168,9 +168,10 @@
         "tests/test_character_catalog.gd.uid",
         ".github/workflows/tests.yml"
       ],
-      "note": "",
-      "updated": "2026-12-17T18:05:09+00:00",
-      "slot": true
+      "note": "Модели через LFS, ждёт CI",
+      "updated": "2026-12-17T18:05:25+00:00",
+      "slot": true,
+      "pr": 270
     }
   }
 }
