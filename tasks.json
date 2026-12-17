@@ -170,7 +170,21 @@
       "issue": 231,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/world.gd",
+        "core/systems.gd",
+        "core/systems.gd.uid",
+        "tests/test_systems.gd",
+        "tests/test_systems.gd.uid",
+        "tests/test_layers.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md",
+        "docs/index.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T11:57:49+00:00"
     }
   }
 }
