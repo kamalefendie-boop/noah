@@ -139,9 +139,10 @@
         "tests/test_person_figure.gd"
       ],
       "note": "Пометка figure, ждёт CI",
-      "updated": "2026-12-17T22:35:43+00:00",
+      "updated": "2026-12-17T22:47:17+00:00",
       "slot": true,
-      "pr": 296
+      "pr": 296,
+      "merging": true
     }
   }
 }
