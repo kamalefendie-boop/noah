@@ -26,6 +26,8 @@ var _hud: Hud
 var _quiet_thoughts: QuietThoughts = QuietThoughts.new()
 var _messages: VBoxContainer
 var _toast: MessageLine
+## Остановки дела, о которых строка — сразу, вперёд очереди (#221): поймали, тревога, бой.
+const URGENT_STOPS: Array[String] = ["alarm", "caught", "combat"]
 var _splash: Tween
 var _zoom: float = 11.0
 var _sneak_on: bool = false
@@ -163,10 +165,11 @@ func _start_play() -> void:
 	Perception.overheard.connect(func(who: String, text: String) -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
 		_show_subtitle("«%s»" % text, who))
-	Perception.caught.connect(func(who: String, _what: String) -> void: _show_toast("Попался: %s" % ArcData.npc_name(who)))
+	Perception.caught.connect(func(who: String, _what: String) -> void:
+		_show_toast("Попался: %s" % ArcData.npc_name(who), MessageLine.URGENT))
 	Knowledge.fact_learned.connect(func(id: String) -> void:
 		if ArcData.fact_category(id) != "guess":
-			_show_toast("Запомнил: " + ArcData.fact_text(id)))
+			_show_toast(MessageLine.REMEMBER_PREFIX + ArcData.fact_text(id), MessageLine.REMEMBER))
 	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
 	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _think("guess", thought))
 	Head.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
@@ -185,7 +188,7 @@ func _start_play() -> void:
 		var words: String = DayTasks.stop_words(reason, WorldState.step)
 		if words != "":
 			_toast.drop("Ной ждёт…")
-			_show_toast(words))
+			_show_toast(words, MessageLine.URGENT if URGENT_STOPS.has(reason) else ""))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Combat.told.connect(_on_told)
@@ -1021,10 +1024,10 @@ func _return_words() -> String:
 	return "%s\nСнова %s — %s." % [line, _time_words(), Snapshots.point_label(Head.current_point)]
 
 
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, kind: String = "") -> void:
 	if _quiet():
 		return
-	_toast.push(text)
+	_toast.push(text, "", Vector2i.ZERO, kind)
 
 
 func _hud_text() -> String:
