@@ -23,3 +23,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
 | [NO-251](https://github.com/kamalefendie-boop/noah/issues/251) | Значок «доносит» над тем, кто идёт доносить на Ноя | На ревью | agent-733f1fce8ed5b04f | [PR #252](https://github.com/kamalefendie-boop/noah/pull/252) · Значок «доносит» · scenes/world_view.gd, core/relations.gd, tests/test_report_mark.gd, tests/test_report_mark.gd.uid, docs/world-system.md, docs/code-notes.md |
+| [NO-253](https://github.com/kamalefendie-boop/noah/issues/253) | Пол первой арки — тёмная вода, камни брода, границы покрытий и проба печати | Свободно | — |  |
