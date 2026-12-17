@@ -68,7 +68,7 @@ func _init() -> void:
 func show_state(day: DayTasks, pain: float, journal_noah_open: bool) -> void:
 	texture = Portraits.texture("noah", DeathShow.noah_face(str(Growth.stage()["id"]), pain))
 	edge_mark.visible = Growth.on_edge()
-	bank.text = LifeWords.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
+	bank.text = LifeWords.bank_marks(Head.skill_points)
 	feather.visible = Faces.has_news()
 	self_modulate = day.portrait_tint(DeathShow.phantom_tint(pain), edge_mark.visible,
 			journal_noah_open, Time.get_ticks_msec() / 1000.0)

@@ -508,11 +508,16 @@ func _end(c: Dictionary, outcome: String) -> void:
 		tell(end_line(outcome))
 	for g: Array in closed:
 		tell(CombatGoals.goal_line(str(c["id"]), str(g[0]), str(c["goals"][g[0]])))
-	# «Выжить» (копилка, #120): бой с теми, кто уже убивал Ноя, кончился, а Ной жив.
+	# Копилка: бой кончился, а Ной жив — очко за новых противников (#284) и «выжить» с теми, кто уже
+	# убивал Ноя (#120).
+	var foes: Array[String] = []
 	for uid: String in unit_ids(c):
 		if uid != NOAH and unit_side(c, uid) != unit_side(c, NOAH):
 			var u: Dictionary = c["units"][uid]
-			Growth.survived(str(u["npc"]) if str(u["npc"]) != "" else "kind:" + str(u["kind"]), "combat")
+			foes.append(str(u["npc"]) if str(u["npc"]) != "" else "kind:" + str(u["kind"]))
+	Growth.fought(foes)
+	for foe: String in foes:
+		Growth.survived(foe, "combat")
 	var pending: Array = (c["pending"] as Array).duplicate()
 	WorldState.combat = {}
 	for g: Array in closed:
