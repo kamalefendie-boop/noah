@@ -205,6 +205,13 @@
       "updated": "2026-12-17T18:26:37+00:00",
       "slot": true,
       "pr": 273
+    },
+    "NO-274": {
+      "title": "Разбить world_view.gd: модель и анимации Ноя — свой файл",
+      "issue": 274,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
