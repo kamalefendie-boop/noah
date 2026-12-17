@@ -22,3 +22,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-268](https://github.com/kamalefendie-boop/noah/issues/268) | Модели героев от Codex в git через LFS | На ревью | agent-94490bd96fd0673a | [PR #270](https://github.com/kamalefendie-boop/noah/pull/270) · Модели через LFS, ждёт CI · .gitattributes, .gitignore, assets/characters, tests/test_noah_model.gd, tests/test_character_catalog.gd, tests/test_character_catalog.gd.uid, .github/workflows/tests.yml |
+| [NO-271](https://github.com/kamalefendie-boop/noah/issues/271) | Development → Growth: убрать 23 обёртки, звать Growth напрямую | Свободно | — |  |

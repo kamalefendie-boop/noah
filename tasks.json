@@ -139,6 +139,13 @@
       "updated": "2026-12-17T18:05:25+00:00",
       "slot": true,
       "pr": 270
+    },
+    "NO-271": {
+      "title": "Development → Growth: убрать 23 обёртки, звать Growth напрямую",
+      "issue": 271,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
