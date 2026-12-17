@@ -166,7 +166,23 @@
       "issue": 284,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/growth.gd",
+        "core/faces.gd",
+        "core/head.gd",
+        "core/combat.gd",
+        "scenes/life_words.gd",
+        "scenes/noah_face.gd",
+        "tests/test_bank.gd",
+        "tests/test_session_log.gd",
+        "data/arc1/stress.json",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T20:56:34+00:00"
     }
   }
 }
