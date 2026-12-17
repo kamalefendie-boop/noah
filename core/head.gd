@@ -128,6 +128,9 @@ var zero_point: String = ""
 var arc_start: Dictionary = {}
 ## Черты людей, которые Ной знает (#124): человек или вид безымянных -> {черта или routine -> 1 слух, 2 видел}.
 var faces: Dictionary = {}
+## Что игрок уже видел на странице «Люди» (#249): та же форма, что faces, — уровни на момент последнего
+## показа страницы. Только показ: перо у портрета и «Новое» на карточке; мир не читает.
+var faces_shown: Dictionary = {}
 ## Записи распорядка, в которых Ной видел человека за арку (#124): кто -> [номер записи].
 var routine_seen: Dictionary = {}
 ## Смерти людей, которые Ной видел (или видел тело) в этой арке (#141): [{who, step, by}].
@@ -223,6 +226,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	rescued.clear()
 	nicknames = {}
 	faces = {}
+	faces_shown = {}
 	routine_seen = {}
 	flashback_pending = false
 	combat_memory = {}
@@ -267,6 +271,7 @@ func archive_arc(relief: int) -> void:
 	rescued.clear()
 	nicknames = {}
 	faces = {}
+	faces_shown = {}
 	routine_seen = {}
 	understood = {}
 	survived.clear()
@@ -549,6 +554,7 @@ func to_dict() -> Dictionary:
 		"rescued": _plain(rescued),
 		"nicknames": nicknames.duplicate(),
 		"faces": faces.duplicate(true),
+		"faces_shown": faces_shown.duplicate(true),
 		"routine_seen": routine_seen.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
@@ -755,6 +761,13 @@ func from_dict(d: Dictionary) -> void:
 		for t: Variant in src_faces[subject]:
 			known[str(t)] = int(src_faces[subject][t])
 		faces[str(subject)] = known
+	faces_shown = {}
+	var src_shown: Dictionary = d.get("faces_shown", {})
+	for subject: Variant in src_shown:
+		var shown: Dictionary = {}
+		for t2: Variant in src_shown[subject]:
+			shown[str(t2)] = int(src_shown[subject][t2])
+		faces_shown[str(subject)] = shown
 	routine_seen = {}
 	var src_rs: Dictionary = d.get("routine_seen", {})
 	for subject: Variant in src_rs:

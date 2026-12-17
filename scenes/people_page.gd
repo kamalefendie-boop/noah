@@ -2,12 +2,15 @@ class_name PeoplePage
 extends ScrollContainer
 ## Страница «Люди» журнала (#124, шаг 2; каркас, раздел 8): портрет и грани каждого, кого Ной
 ## встречал. Узнанная черта — строкой, слух — бледнее и с пометкой, неузнанная грань — пустая клетка.
-## Только читает голову (Faces.cards), ничего не считает и не хранит.
+## Читает голову (Faces.cards); показав страницу, отмечает узнанное увиденным (Faces.mark_shown, #249).
 
 const INK: Color = Color(0.88, 0.82, 0.7)
 const DIM: Color = Color(0.55, 0.5, 0.42)
 const GOLD: Color = Color(0.92, 0.78, 0.5)
 const HEARD_MARK: String = " — слух"
+## Узнанное с прошлого показа страницы (#249) — как «Новое» у фактов в журнале.
+const NEW_MARK: String = "Новое · "
+const NEW_COLOR: Color = Color(0.83, 0.42, 0.25)
 const EMPTY: String = "· · ·"
 
 var _box: VBoxContainer
@@ -34,6 +37,7 @@ func refresh() -> void:
 		return
 	for card: Dictionary in cards:
 		_box.add_child(_card(card))
+	Faces.mark_shown()  # показали — перо у портрета гаснет, «Новое» уйдёт при следующем открытии
 
 
 ## Карточка одного человека или вида. Имена узлов — для тестов: «card_<кто>», клетка — «cell_<номер>».
@@ -83,7 +87,12 @@ func _card(card: Dictionary) -> Control:
 		for it: Variant in items:
 			var item: Dictionary = it
 			var seen: bool = int(item["level"]) >= Faces.SEEN
-			cell.add_child(_label(str(item["text"]) + ("" if seen else HEARD_MARK), 16, INK if seen else DIM))
+			var line: Label = _label(str(item["text"]) + ("" if seen else HEARD_MARK), 16, INK if seen else DIM)
+			if bool(item.get("new", false)):
+				line.text = NEW_MARK + line.text
+				line.add_theme_color_override("font_color", NEW_COLOR)
+				line.name = "new"
+			cell.add_child(line)
 		i += 1
 	return row
 
