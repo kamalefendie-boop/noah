@@ -169,7 +169,8 @@
         "tests/test_wake_in_combat.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-17T17:27:50+00:00"
+      "updated": "2026-12-17T17:33:37+00:00",
+      "slot": true
     }
   }
 }
