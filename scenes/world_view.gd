@@ -732,7 +732,10 @@ func _update_units() -> void:
 			# Модель вместо капсулы (#292): какая — по полям бойца (data/figures.json → units);
 			# капсула остаётся невидимой целью наведения и рамкой подписей.
 			var fig: PersonFigure = PersonFigure.new()
-			if fig.build_model(root, PersonFigure.unit_model(u), _units.size()):
+			var combat_id: String = str((WorldState.combat if not WorldState.combat.is_empty()
+					else WorldState.quiet_combat).get("id", ""))
+			var key: String = PersonFigure.unit_model(u, PersonFigure.unit_definition(combat_id, str(uid)))
+			if fig.build_model(root, key, _units.size()):
 				body.layers = 0
 				body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			else:
