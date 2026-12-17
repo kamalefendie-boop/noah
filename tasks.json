@@ -142,7 +142,7 @@
       "issue": 223,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/pause_page.gd",
@@ -150,9 +150,10 @@
         "tests/test_exit_buttons.gd",
         "tests/test_exit_buttons.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T13:40:42+00:00",
-      "slot": true
+      "note": "выход",
+      "updated": "2026-12-17T14:15:23+00:00",
+      "slot": true,
+      "pr": 244
     },
     "NO-224": {
       "title": "UX: мини-игра в нижнюю треть",
