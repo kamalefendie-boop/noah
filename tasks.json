@@ -198,7 +198,7 @@
       "issue": 240,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "claude.md",
@@ -220,9 +220,10 @@
         "tests/test_test_runs.gd",
         "tests/test_test_runs.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T13:39:26+00:00",
-      "slot": true
+      "note": "Тесты в папке своего прогона",
+      "updated": "2026-12-17T13:39:30+00:00",
+      "slot": true,
+      "pr": 243
     }
   }
 }
