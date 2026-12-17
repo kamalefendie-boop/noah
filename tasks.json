@@ -176,15 +176,18 @@
         "core/world.gd",
         "core/systems.gd",
         "core/systems.gd.uid",
+        "core/thoughts.gd",
+        "core/arc_data.gd",
         "tests/test_systems.gd",
         "tests/test_systems.gd.uid",
         "tests/test_layers.gd",
+        "tests/test_session_log.gd",
         "docs/world-system.md",
         "docs/code-notes.md",
         "docs/index.md"
       ],
       "note": "",
-      "updated": "2026-12-17T11:57:49+00:00"
+      "updated": "2026-12-17T12:02:29+00:00"
     }
   }
 }
