@@ -73,8 +73,8 @@
       "after": [],
       "manual": false,
       "state": "review",
-      "note": "В11 вне боя и В9, CI зелёный",
-      "updated": "2026-12-17T17:16:00+00:00",
+      "note": "В11 вне боя и В9 слиты (PR 262); дальше В5 вне боя",
+      "updated": "2026-12-17T17:25:28+00:00",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/settings.gd",
@@ -99,7 +99,7 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "merging": true,
+      "merging": false,
       "merged": true,
       "slot": true,
       "pr": 262
