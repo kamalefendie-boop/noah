@@ -82,10 +82,15 @@
         "core/thoughts.gd",
         "data/thoughts.json",
         "tests/test_killer_seen.gd",
-        "tests/test_killer_seen.gd.uid"
+        "tests/test_killer_seen.gd.uid",
+        "scenes/hud.gd",
+        "scenes/death_album.gd",
+        "scenes/death_album.gd.uid",
+        "tests/test_death_album.gd",
+        "tests/test_death_album.gd.uid"
       ],
       "note": "шаг 1 слит, PR 299",
-      "updated": "2026-12-17T23:29:12+00:00",
+      "updated": "2026-12-17T23:29:15+00:00",
       "slot": true,
       "pr": 299,
       "merging": false
