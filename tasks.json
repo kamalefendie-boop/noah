@@ -178,7 +178,14 @@
       "issue": 266,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "claude.md",
+        ".github/agent_tasks.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T17:38:31+00:00"
     }
   }
 }
