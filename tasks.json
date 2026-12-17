@@ -88,28 +88,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-268": {
-      "title": "Модели героев от Codex в git через LFS",
-      "issue": 268,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        ".gitattributes",
-        ".gitignore",
-        "assets/characters",
-        "tests/test_noah_model.gd",
-        "tests/test_character_catalog.gd",
-        "tests/test_character_catalog.gd.uid",
-        ".github/workflows/tests.yml"
-      ],
-      "note": "Модели через LFS, ждёт CI",
-      "updated": "2026-12-17T18:40:05+00:00",
-      "slot": true,
-      "pr": 270,
-      "merging": true
-    },
     "NO-271": {
       "title": "Development → Growth: убрать 23 обёртки, звать Growth напрямую",
       "issue": 271,
