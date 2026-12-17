@@ -149,7 +149,7 @@
       "issue": 284,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/growth.gd",
@@ -164,9 +164,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T21:03:34+00:00",
-      "slot": true
+      "note": "копилка по решению 17.12",
+      "updated": "2026-12-17T21:03:44+00:00",
+      "slot": true,
+      "pr": 287
     },
     "NO-286": {
       "title": "Люди в лагере — модели вместо капсул, кости ткани",
