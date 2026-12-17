@@ -17,8 +17,9 @@ func test_woken_by_combat_is_not_a_wake() -> void:
 
 
 func test_ordinary_wake_still_counts() -> void:
+	WorldState.step = Clock.try_parse_time("d2 07:00")  # ночной сон (#276)
 	Body.lie_down()
-	TestKit.steps(LoopManager.wake_sleep_steps())
+	WorldState.noah_sleep_from = WorldState.step - LoopManager.wake_sleep_steps()
 	Body.wake("rested")
 	World.step()
 	assert_eq(Head.wakes.size(), 1)

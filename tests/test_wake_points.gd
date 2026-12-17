@@ -48,11 +48,12 @@ func test_short_nap_is_not_a_wake_but_real_sleep_is() -> void:
 	Body.wake()
 	World.step()
 	assert_eq(Head.wakes.size(), 0, "дрёма точку не двигает")
+	WorldState.step = Clock.try_parse_time("d2 07:00")  # ночной сон (#276)
 	Body.lie_down()
-	TestKit.steps(LoopManager.wake_sleep_steps())
+	WorldState.noah_sleep_from = WorldState.step - LoopManager.wake_sleep_steps()
 	Body.wake()
 	World.step()
-	assert_eq(Head.wakes.size(), 1, "поспал по-настоящему — пробуждение")
+	assert_eq(Head.wakes.size(), 1, "поспал ночью по-настоящему — пробуждение")
 
 
 func test_wake_snapshot_survives_save_and_gives_the_same_return() -> void:
