@@ -364,7 +364,7 @@ static func _ours_person(u: Dictionary) -> String:
 static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand: bool = false, cause_override: String = "") -> void:
 	if target == Combat.NOAH:
 		WorldState.noah_wounds += n * Combat.WOUND_HALVES
-		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else Combat.FALLBACK_CAUSE
+		var cause: String = str(c["units"][by]["cause"]) if (c["units"] as Dictionary).has(by) else Combat.fallback_cause()
 		if cause_override != "":
 			cause = cause_override
 		# Отравленная рана сама не проходит: не вылечат за N часов — смерть от яда.
@@ -377,7 +377,7 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
 			# Откуда пришёл удар — только для показа смерти (падение назад или вперёд).
 			var from: Vector2i = Combat.pos(c, by) if (c["units"] as Dictionary).has(by) else DeathMark.NO_CELL
-			DeathMark.mark(cause if cause != "" else Combat.FALLBACK_CAUSE, from, killer)
+			DeathMark.mark(cause if cause != "" else Combat.fallback_cause(), from, killer)
 		return
 	_wound_unit(c, target, n, by, noah_hand)
 

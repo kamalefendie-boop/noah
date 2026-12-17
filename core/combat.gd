@@ -99,6 +99,13 @@ static var FIELD_SHOWN: int  # data/combat.json (аудит В5)
 ## Причина смерти Ноя в бою, если ранивший неизвестен или у него нет cause (свои, люди лагеря);
 ## проверяется при загрузке (deaths.json, аудит 11.12, О1).
 const FALLBACK_CAUSE: String = "debug"
+
+
+## Причина смерти в бою, когда ранивший неизвестен или у него нет своей: deaths.json → combat_fallback
+## (аудит В9); нет поля — отладочная FALLBACK_CAUSE (у арки игры — в списке сторожа).
+static func fallback_cause() -> String:
+	var f: String = str((ArcData.load_json("deaths.json") as Dictionary).get("combat_fallback", ""))
+	return f if f != "" else FALLBACK_CAUSE
 ## Причина смерти Ноя, когда им прикрылись (щит из мяса) и удар по держащему пришёлся в него.
 const SHIELD_CAUSE: String = "used_as_shield"
 ## Выносливость бойца (stamina; раздел 15, «Усталость»): по ней прибавка усталости за раунд.
@@ -213,8 +220,8 @@ func load_arc(errors: Array[String]) -> void:
 			"lessons": CombatLessons.compile(cd.get("lessons"), units, where, errors),
 		}
 	_load_field(errors)
-	if not ArcData.has_death_cause(FALLBACK_CAUSE):
-		errors.append("deaths.json: нет причины «%s» — ею умирает Ной в бою, когда ранивший неизвестен (Combat.FALLBACK_CAUSE)" % FALLBACK_CAUSE)
+	if not ArcData.has_death_cause(fallback_cause()):
+		errors.append("deaths.json: нет причины «%s» — ею умирает Ной в бою, когда ранивший неизвестен (combat_fallback)" % fallback_cause())
 	if not ArcData.has_death_cause(SHIELD_CAUSE):
 		errors.append("deaths.json: нет причины «%s» — ею умирает Ной, когда им прикрылись (Combat.SHIELD_CAUSE)" % SHIELD_CAUSE)
 	if not ArcData.items().has(KNIFE_ITEM):
@@ -236,6 +243,8 @@ func load_arc(errors: Array[String]) -> void:
 			errors.append("npcs.json: %s — weapon бывает light, heavy" % n)
 		if not STAMINAS.has(str(nd.get("stamina", "normal"))):
 			errors.append("npcs.json: %s — stamina бывает %s" % [n, ", ".join(STAMINAS)])
+		if nd.has("cause") and not ArcData.has_death_cause(str(nd["cause"])):
+			errors.append("npcs.json: %s — cause: нет причины смерти «%s»" % [n, nd["cause"]])
 		if nd.has("wake_kills") and not ArcData.has_death_cause(str(nd["wake_kills"])):
 			errors.append("npcs.json: %s — wake_kills: нет причины смерти «%s»" % [n, nd["wake_kills"]])
 	CombatFatigue.check_fatigue(errors)
@@ -449,6 +458,8 @@ func join(c: Dictionary, code: String) -> void:
 		"power": int(nd.get("power", 1)) if fighter else 0, "traits": nd.get("traits", []),
 		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
 		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c),
+		# Чем убивает Ноя, если ударит его (свой в драке, прикрылся им): npcs.json → cause, иначе wake_kills (аудит В9).
+		"cause": str(nd.get("cause", nd.get("wake_kills", ""))),
 	})
 	_prepared(c, code)
 	tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
