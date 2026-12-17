@@ -144,28 +144,6 @@
       "manual": true,
       "state": "free"
     },
-    "NO-247": {
-      "title": "Отклик видит Лица: смена роли и сдвиг отношений — в журнал изменений",
-      "issue": 247,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/world_changes.gd",
-        "core/rescues.gd",
-        "tests/test_faces_changes.gd",
-        "tests/test_faces_changes.gd.uid",
-        "tests/test_responses.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Лица в журнале изменений",
-      "updated": "2026-12-17T15:01:14+00:00",
-      "slot": true,
-      "pr": 248,
-      "merging": true
-    },
     "NO-249": {
       "title": "Узнанное о людях видно в моменте: мысль, перо у портрета, «новое» на карточке",
       "issue": 249,

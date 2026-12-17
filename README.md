@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-247 · Слияние и проверка main — NO-247
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -23,5 +23,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | На ревью | codex-a00a11e5ffbad4bd | [PR #213](https://github.com/kamalefendie-boop/noah/pull/213) · 709be07. Новые тесты 4/4. Полный прогон 1111/1113, два ожидают. Повтор на новой базе и CI идут. · docs/art/ground, assets/ground, tools/art/ground, scenes/levels/ground_test.gd, scenes/levels/ground_test.gd.uid, scenes/levels/ground_test.tscn, shaders/ground.gdshader, shaders/ground.gdshader.uid, shaders/ground_water.gdshader, shaders/ground_water.gdshader.uid, tests/test_ground_layout.gd, tests/test_ground_layout.gd.uid |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
-| [NO-247](https://github.com/kamalefendie-boop/noah/issues/247) | Отклик видит Лица: смена роли и сдвиг отношений — в журнал изменений | На ревью | agent-733f1fce8ed5b04f | [PR #248](https://github.com/kamalefendie-boop/noah/pull/248) · Лица в журнале изменений · core/world_changes.gd, core/rescues.gd, tests/test_faces_changes.gd, tests/test_faces_changes.gd.uid, tests/test_responses.gd, docs/world-system.md, docs/code-notes.md |
 | [NO-249](https://github.com/kamalefendie-boop/noah/issues/249) | Узнанное о людях видно в моменте: мысль, перо у портрета, «новое» на карточке | В работе | agent-733f1fce8ed5b04f | core/faces.gd, core/head.gd, data/traits.json, data/thoughts.json, scenes/people_page.gd, scenes/noah_face.gd, scenes/camp.gd, tests/test_faces_news.gd, tests/test_faces_news.gd.uid |
