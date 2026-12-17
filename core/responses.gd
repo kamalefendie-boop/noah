@@ -424,6 +424,28 @@ static func _witnessed(rule: Dictionary, participants: Dictionary, speaker: Stri
 	return own or near_noah(cell_of(participants, "" if speaker == "noah" else speaker), rule.far != "")
 
 
+## Мир помнит неделю (аудит 17.12, Н1; решение автора 17.12): записи журнала старше
+## return_points.json → keep_wake_days дней уходят. Поступки Ноя (noah_acted) и долг (relation_changed с
+## relation: debt) помнятся всю жизнь — на них стоят спасение и «помнишь…».
+static func forget_old() -> void:
+	var entries: Array[Dictionary] = ResponsesState.of().changes
+	if entries.is_empty():
+		return
+	var oldest: int = WorldState.step - ArcData.return_setting("keep_wake_days") * Clock.STEPS_PER_DAY
+	if int(entries[0]["step"]) >= oldest:
+		return
+	var kept: Array[Dictionary] = []
+	for ch: Dictionary in entries:
+		if int(ch["step"]) >= oldest or _lifelong(ch):
+			kept.append(ch)
+	ResponsesState.of().changes = kept
+
+
+static func _lifelong(ch: Dictionary) -> bool:
+	return ch["type"] == "noah_acted" or (ch["type"] == "relation_changed" \
+			and str((ch["participants"] as Dictionary).get("relation", "")) == "debt")
+
+
 ## Вызывать только из логики мира. Неизменяемые тексты в снимок не копируются.
 static func record(type: String, participants: Dictionary) -> void:
 	if not _rules.has(type):
@@ -484,6 +506,7 @@ static func _spread(rule: Dictionary, participants: Dictionary, speaker: String)
 
 ## Раз в игровую минуту (World.step): отложенные ответы, чей срок пришёл, — по порядку постановки.
 static func on_minute() -> void:
+	forget_old()
 	if ResponsesState.of().responses_later.is_empty():
 		return
 	var due: Array[Dictionary] = []
