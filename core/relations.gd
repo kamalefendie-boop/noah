@@ -20,6 +20,73 @@ static func data() -> Dictionary:
 	return ArcData.relations_data()
 
 
+## Слова языка условий Отношений (реестр систем, шаг 3; #235): разбор по данным и исполнение — здесь.
+## trust:кто>=N, fear:кто.другой<N (условия), trust:кто+N, fear:кто.другой-N (последствия), seen:кто.поступок.
+static func register_words() -> void:
+	for scale: String in SCALES:
+		Rules.register_check_word(scale, _compile_scale_check, _check_scale)
+		Rules.register_effect_word(scale, _compile_scale_shift, _do_scale)
+	Rules.register_check_word("seen", _compile_seen, _check_seen)
+
+
+## trust:кто>=N — доверие человека к Ною; trust:кто.другой>=N — к другому человеку.
+static func _compile_scale_check(kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var c2: Dictionary = Rules.split_compare(arg)
+	if c2.is_empty() or not str(c2["rhs"]).is_valid_int():
+		errors.append("%s — нужно «%s:кто<оп>число» или «%s:кто.другой<оп>число»" % [at, kind, kind])
+		return {}
+	var pair: Dictionary = _pair(str(c2["lhs"]), at, errors)
+	if pair.is_empty():
+		return {}
+	return {"k": kind, "who": pair["who"], "other": pair["other"], "op": c2["op"], "value": int(str(c2["rhs"]))}
+
+
+## trust:кто+N / -N (к Ною) или trust:кто.другой+N — сдвиг шкалы.
+static func _compile_scale_shift(kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var m2: RegExMatch = RegEx.create_from_string("^([a-z0-9_.]+)([+\\-]\\d+)$").search(arg)
+	if m2 == null:
+		errors.append("%s — нужно «%s:кто+N» или «%s:кто.другой-N»" % [at, kind, kind])
+		return {}
+	var pr: Dictionary = _pair(m2.get_string(1), at, errors)
+	if pr.is_empty():
+		return {}
+	return {"k": kind, "who": pr["who"], "other": pr["other"], "by": int(m2.get_string(2))}
+
+
+## seen:кто.поступок — человек видел за Ноем этот поступок в этой жизни.
+static func _compile_seen(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var sp: PackedStringArray = arg.split(".")
+	if sp.size() != 2 or not ACTS.has(sp[1]):
+		errors.append("%s — нужно «seen:кто.поступок», поступки: %s" % [at, ACTS])
+		return {}
+	if not Rules.known(sp[0], "persons", at, "человека", errors):
+		return {}
+	return {"k": "seen", "who": sp[0], "act": sp[1]}
+
+
+## «кто» или «кто.другой» для шкал: {who, other}, other по умолчанию — Ной.
+static func _pair(text: String, at: String, errors: Array[String]) -> Dictionary:
+	var parts: PackedStringArray = text.split(".")
+	var who: String = parts[0]
+	var other: String = parts[1] if parts.size() == 2 else NOAH
+	if parts.size() > 2 or who == NOAH or not ArcData.npcs().has(who) or (other != NOAH and not ArcData.npcs().has(other)):
+		errors.append("%s — нет таких людей «%s»" % [at, text])
+		return {}
+	return {"who": who, "other": other}
+
+
+static func _check_scale(c: Dictionary) -> bool:
+	return Rules.compare(value(str(c["who"]), str(c["other"]), str(c["k"])), str(c["op"]), int(c["value"]))
+
+
+static func _do_scale(e: Dictionary) -> void:
+	shift(str(e["who"]), str(e["other"]), str(e["k"]), int(e["by"]))
+
+
+static func _check_seen(c: Dictionary) -> bool:
+	return knows(str(c["who"]), str(c["act"]))
+
+
 static func load_arc(errors: Array[String]) -> void:
 	var d: Dictionary = data()
 	for sc: String in SCALES:

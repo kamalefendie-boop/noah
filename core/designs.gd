@@ -18,6 +18,33 @@ const MAX_LEANS: int = 2
 static var _plans: Dictionary = {}
 
 
+## Слово языка условий замыслов (реестр систем, шаг 3; #235): plan:кто==стадия — нить сейчас на стадии,
+## plan:кто>=стадия — дошла или дальше. Разбор по данным и проверка — здесь.
+static func register_words() -> void:
+	Rules.register_check_word("plan", _compile_plan, _check_plan)
+
+
+static func _compile_plan(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var pc: Dictionary = Rules.split_compare(arg)
+	if pc.is_empty() or not ["==", ">="].has(str(pc["op"])):
+		errors.append("%s — нужно «plan:кто==стадия» или «plan:кто>=стадия»" % at)
+		return {}
+	var pw: String = str(pc["lhs"])
+	var pd: Dictionary = ArcData.designs().get(pw, {})
+	var ids: Array = []
+	for key: String in ["stages", "fallback"]:
+		for st: Variant in pd.get(key, []):
+			ids.append(str((st as Dictionary).get("id", "")))
+	if not ids.has(str(pc["rhs"])):
+		errors.append("%s — у замысла «%s» нет стадии «%s» (designs.json)" % [at, pw, pc["rhs"]])
+		return {}
+	return {"k": "plan", "who": pw, "stage": str(pc["rhs"]), "exact": str(pc["op"]) == "=="}
+
+
+static func _check_plan(c: Dictionary) -> bool:
+	return reached(str(c["who"]), str(c["stage"]), bool(c["exact"]))
+
+
 static func load_arc(errors: Array[String]) -> void:
 	_plans = {}
 	var data: Dictionary = ArcData.designs()

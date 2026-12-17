@@ -28,7 +28,7 @@ var skipping: bool = false
 ## Слова языка условий, которые выполняют системы, — при создании (раньше данных и инструментов без
 ## графики; раздел 3 «Слои», шаг 3).
 func _init() -> void:
-	RuleWords.register()
+	Systems.register_words()
 
 
 func _process(delta: float) -> void:
