@@ -1007,10 +1007,8 @@ func _update_player_view() -> void:
 ## «второй день, к вечеру» — время словами, без часов.
 func _time_words() -> String:
 	var t: Dictionary = Clock.step_to_time(WorldState.step)
-	var days: Array[String] = ["первый", "второй", "третий", "четвёртый", "пятый"]
-	var d: int = clampi(int(t["day"]) - 1, 0, days.size() - 1)
 	var part: String = {"morning": "утро", "noon": "день", "evening": "к вечеру", "night": "ночь", "deep_night": "глухая ночь"}[Clock.day_part(WorldState.step)]
-	return "%s день, %s" % [days[d], part]
+	return "%s день, %s" % [DayTasks.day_words(int(t["day"])), part]
 
 
 ## Та же запись, что в журнале. Время берём в момент возврата, до показа заливки.
