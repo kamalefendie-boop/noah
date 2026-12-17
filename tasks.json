@@ -86,7 +86,7 @@
       "issue": 279,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/gossip.gd",
@@ -102,8 +102,8 @@
         "tests/test_systems.gd",
         "tests/test_dialogue_panel.gd"
       ],
-      "note": "шаг 1 слит, PR 289",
-      "updated": "2026-12-17T21:55:56+00:00",
+      "note": "шаг 2 PR 291: наговор и заступничество",
+      "updated": "2026-12-17T21:56:21+00:00",
       "slot": true,
       "pr": 289,
       "merging": false
