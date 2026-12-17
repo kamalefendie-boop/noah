@@ -151,9 +151,10 @@
         "tests/test_exit_buttons.gd.uid"
       ],
       "note": "выход",
-      "updated": "2026-12-17T14:15:23+00:00",
+      "updated": "2026-12-17T14:24:38+00:00",
       "slot": true,
-      "pr": 244
+      "pr": 244,
+      "merging": true
     },
     "NO-224": {
       "title": "UX: мини-игра в нижнюю треть",
