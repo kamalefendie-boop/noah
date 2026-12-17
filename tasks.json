@@ -183,11 +183,10 @@
         "tests/test_rule_words.gd",
         "docs/world-system.md",
         "docs/code-notes.md",
-        "docs/index.md",
         "claude.md"
       ],
       "note": "",
-      "updated": "2026-12-17T12:34:06+00:00"
+      "updated": "2026-12-17T12:38:31+00:00"
     }
   }
 }
