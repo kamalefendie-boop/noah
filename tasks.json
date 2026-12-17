@@ -169,7 +169,7 @@
       "issue": 253,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/ground",
@@ -183,9 +183,10 @@
         "scenes/levels/ground_test.tscn",
         "tests/test_ground_layout.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T16:03:31+00:00",
-      "slot": true
+      "note": "11f2c9e. Полный локальный GUT 1151/1153, два ожидают, пол 6/6, проверка GitHub запущена.",
+      "updated": "2026-12-17T16:06:19+00:00",
+      "slot": true,
+      "pr": 254
     }
   }
 }
