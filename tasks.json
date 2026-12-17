@@ -117,7 +117,7 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/perception.gd",
@@ -127,7 +127,7 @@
         "tests/test_tuning.gd"
       ],
       "note": "числа восприятия в tuning.json",
-      "updated": "2026-12-17T20:59:23+00:00",
+      "updated": "2026-12-17T21:06:42+00:00",
       "slot": true,
       "pr": 285
     },
