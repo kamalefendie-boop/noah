@@ -170,7 +170,8 @@
         "tests/test_speed_fixes.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T10:53:24+00:00"
+      "updated": "2026-12-17T10:53:30+00:00",
+      "slot": true
     }
   }
 }
