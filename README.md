@@ -22,3 +22,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-255](https://github.com/kamalefendie-boop/noah/issues/255) | Мелкие баги аудита: дни после пятого, замер скорости | На ревью | agent-733f1fce8ed5b04f | [PR #257](https://github.com/kamalefendie-boop/noah/pull/257) · Шаг мира быстрее на четверть · tests_perf/test_perf.gd, core/perception.gd, core/senses.gd, core/faces.gd, core/roles.gd, tests/test_step_speed.gd, tests/test_step_speed.gd.uid |
 | [NO-258](https://github.com/kamalefendie-boop/noah/issues/258) | Журнал изменений помнит неделю, поступки Ноя — всю жизнь | В работе | agent-733f1fce8ed5b04f | core/responses.gd, tests/test_changes_memory.gd, tests/test_changes_memory.gd.uid |
+| [NO-259](https://github.com/kamalefendie-boop/noah/issues/259) | Пол первой арки — мокрый брод, плавные тропы и тёмная умбра | Свободно | — |  |
