@@ -21,7 +21,7 @@ var toward: Dictionary = {}
 
 
 ## Ищущий на месте шума оглядывается раз в столько шагов (две секунды на x1).
-const SEARCH_TURN_STEPS: int = 16
+static var SEARCH_TURN_STEPS: int  # data/tuning.json (аудит В5)
 
 func load_arc(errors: Array[String]) -> void:
 	entries = {}

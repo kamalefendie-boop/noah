@@ -20,6 +20,7 @@ static func register_words() -> void:
 static func loaders() -> Array[Callable]:
 	if _loaders.is_empty():
 		_loaders = [
+			Tuning.load_arc,  # числа подгонки мира — раньше всех, их читают проверки данных
 			Knowledge.load_arc,
 			Timeline.load_arc,
 			Schedules.load_arc,

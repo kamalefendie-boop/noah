@@ -9,7 +9,7 @@ extends RefCounted
 ## (снаружи их зовут как World.check() / World.apply()).
 
 ## «near:a,b» — двое в пределах стольких клеток (по Чебышёву: диагональ = 1).
-const NEAR_CELLS: int = 3
+static var NEAR_CELLS: int  # data/tuning.json (аудит В5)
 
 ## Состояния людей (раздел 12): форма — в StateSchema (нижний слой).
 const STATES: Dictionary = StateSchema.NPC_STATES
