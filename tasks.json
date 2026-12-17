@@ -159,7 +159,15 @@
       "issue": 222,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/hud.gd",
+        "tests/test_end_turn_button.gd",
+        "tests/test_end_turn_button.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T13:37:36+00:00"
     },
     "NO-223": {
       "title": "UX: выход в меню и из игры",
