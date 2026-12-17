@@ -160,7 +160,8 @@
         "core/session_log.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T22:55:45+00:00"
+      "updated": "2026-12-17T22:59:59+00:00",
+      "slot": true
     }
   }
 }
