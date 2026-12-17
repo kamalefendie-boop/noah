@@ -28,6 +28,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Модели героев лежат в Git LFS. Трафик LFS платный сверх квоты, поэтому объекты
+      # берутся из кэша и качаются заново, только когда модели поменялись.
+      - name: Ключ кэша LFS
+        run: echo "LFS_KEY=$(git lfs ls-files --long | sort | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      - name: Кэш LFS
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ env.LFS_KEY }}
+
+      - name: Модели из LFS
+        run: git lfs pull
+
       - name: Проверка очереди и разбиения тестов
         if: matrix.suite == 'project'
         run: |
