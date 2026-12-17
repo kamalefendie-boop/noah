@@ -140,33 +140,6 @@
       "updated": "2026-12-17T21:03:44+00:00",
       "slot": true,
       "pr": 287
-    },
-    "NO-297": {
-      "title": "Обыск без поимки: «покажи карманы»",
-      "issue": 297,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/searches.gd",
-        "core/searches.gd.uid",
-        "core/searches_state.gd",
-        "core/searches_state.gd.uid",
-        "core/catches.gd",
-        "core/systems.gd",
-        "core/state_parts.gd",
-        "scenes/dialogue_view.gd",
-        "tests/test_searches.gd",
-        "tests/test_searches.gd.uid",
-        "core/session_log.gd",
-        "tests/test_systems.gd"
-      ],
-      "note": "Обыск без поимки, ждёт CI",
-      "updated": "2026-12-17T23:17:29+00:00",
-      "slot": true,
-      "pr": 298,
-      "merging": true
     }
   }
 }

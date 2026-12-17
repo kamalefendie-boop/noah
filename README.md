@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-121, NO-284, NO-297 · Слияние и проверка main — NO-297
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-121, NO-284 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,4 +22,3 @@
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-284](https://github.com/kamalefendie-boop/noah/issues/284) | Копилка: бои и преодоление, потолок за арку | На ревью | agent-733f1fce8ed5b04f | [PR #287](https://github.com/kamalefendie-boop/noah/pull/287) · копилка по решению 17.12 · core/growth.gd, core/faces.gd, core/head.gd, core/combat.gd, scenes/life_words.gd, scenes/noah_face.gd, tests/test_bank.gd, tests/test_session_log.gd, data/arc1/stress.json, docs/world-system.md, docs/code-notes.md |
-| [NO-297](https://github.com/kamalefendie-boop/noah/issues/297) | Обыск без поимки: «покажи карманы» | На ревью | agent-94490bd96fd0673a | [PR #298](https://github.com/kamalefendie-boop/noah/pull/298) · Обыск без поимки, ждёт CI · core/searches.gd, core/searches.gd.uid, core/searches_state.gd, core/searches_state.gd.uid, core/catches.gd, core/systems.gd, core/state_parts.gd, scenes/dialogue_view.gd, tests/test_searches.gd, tests/test_searches.gd.uid, core/session_log.gd, tests/test_systems.gd |
