@@ -1,0 +1,11 @@
+{
+	"_note": "Числа подгонки мира вне боя (аудит В5, #113): общие для всех арок. Нет числа — ошибка загрузки (Tuning). Бой — data/combat.json, свет и шум — senses.json арки. near_cells — «рядом» в языке условий и у людей (клетки); follow_distance / follow_pick — на каком расстоянии Ной держится, когда следит, и с какого может начать (клетки); stone_range / stone_noise — дальность броска камня и радиус его шума; search_turn_steps — сколько шагов ищущий смотрит в одну сторону; collect_minutes — когда кредитор приходит за долгом после срока; lie_expose_minutes — через сколько минут вскрывается ложь, когда собеседник рядом с тем, на кого сослался Ной.",
+	"near_cells": 3,
+	"follow_distance": 3,
+	"follow_pick": 6,
+	"stone_range": 6,
+	"stone_noise": 6,
+	"search_turn_steps": 16,
+	"collect_minutes": 30,
+	"lie_expose_minutes": 10
+}

@@ -13,10 +13,10 @@ const CACHE_BUTTON: String = "b:cache"
 ## Насколько близко надо подойти: к человеку и к предмету — соседняя клетка.
 const NEAR: int = 1
 ## Следить — держаться на таком расстоянии; кнопка «следить» — для тех, кто не дальше FOLLOW_PICK.
-const FOLLOW_DISTANCE: int = 3
-const FOLLOW_PICK: int = 6
-const STONE_RANGE: int = 6
-const STONE_NOISE: int = 6
+static var FOLLOW_DISTANCE: int  # data/tuning.json (аудит В5)
+static var FOLLOW_PICK: int  # data/tuning.json (аудит В5)
+static var STONE_RANGE: int  # data/tuning.json (аудит В5)
+static var STONE_NOISE: int  # data/tuning.json (аудит В5)
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"

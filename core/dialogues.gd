@@ -26,7 +26,7 @@ const HOW: String = "how_do_you_know"
 ## Вопрос собеседника в узле «Откуда знаешь?», если в файле разговора нет «# how: …» (аудит 11.12, О2).
 const HOW_LINE: String = "А ты откуда это знаешь?"
 ## Ложь вскрывается, если собеседник и тот, на кого сослался Ной, побудут рядом столько минут.
-const LIE_EXPOSE_MINUTES: int = 10
+static var LIE_EXPOSE_MINUTES: int  # data/tuning.json (аудит В5)
 
 ## Код -> {who, if, start, nodes {узел -> {lines, options}}}
 var dialogues: Dictionary = {}

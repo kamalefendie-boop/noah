@@ -33,7 +33,7 @@ static var _liar_line: String = ""
 ## Долг виден (решено 10 декабря 2026): мысль Ноя, когда он пообещал вино; {name} — кому.
 static var _debt_thought: String = ""
 ## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
-const COLLECT_MINUTES: int = 30
+static var COLLECT_MINUTES: int  # data/tuning.json (аудит В5)
 ## Чем подкупают доносчика заранее: catches.json → snitch_bribe — вид из bribe_items; нет поля —
 ## единственный вид откупа (#138). Проверяется при загрузке (О1).
 static var snitch_bribe: String = ""
