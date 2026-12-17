@@ -153,9 +153,10 @@
         "tests/test_noah_guard.gd"
       ],
       "note": "Открытые функции боя",
-      "updated": "2026-12-17T18:26:37+00:00",
+      "updated": "2026-12-17T18:52:02+00:00",
       "slot": true,
-      "pr": 273
+      "pr": 273,
+      "merging": true
     },
     "NO-274": {
       "title": "Разбить world_view.gd: модель и анимации Ноя — свой файл",
