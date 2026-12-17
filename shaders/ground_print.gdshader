@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 
 uniform sampler2D scene : hint_screen_texture, filter_nearest, repeat_disable;
-uniform float ink : hint_range(0.,1.) = .66;
+uniform float ink : hint_range(0.,1.) = .32;
 uniform float grain : hint_range(0.,.1) = .037;
 
 float fibre(vec2 p) {
@@ -35,9 +35,8 @@ void fragment() {
 	// Линия остаётся внутри тёмной стороны границы, без светлого ореола.
 	float dark_edge = max(max(a,b),max(c,d))-l;
 	float stroke = smoothstep(.035,.17,dark_edge);
-	vec3 pigment = mix(rgb, l*vec3(1.22,1.0,.71),.21);
-	pigment = (pigment - vec3(.22))*1.26 + vec3(.239,.218,.194);
-	vec3 black = vec3(.053,.039,.026);
+	vec3 pigment = (rgb - vec3(.22))*1.09 + vec3(.22);
+	vec3 black = vec3(.038);
 	pigment = mix(max(black,pigment),black,ink*stroke);
 	// Неподвижная бумага. Зерно при движении камеры не обновляется.
 	vec2 p = floor(FRAGCOORD.xy);
