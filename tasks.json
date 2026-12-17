@@ -72,7 +72,7 @@
       "issue": 121,
       "after": [],
       "manual": true,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -85,7 +85,7 @@
         "tests/test_killer_seen.gd.uid"
       ],
       "note": "шаг 1 слит, PR 299",
-      "updated": "2026-12-17T23:29:09+00:00",
+      "updated": "2026-12-17T23:29:12+00:00",
       "slot": true,
       "pr": 299,
       "merging": false
