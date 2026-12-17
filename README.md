@@ -23,4 +23,4 @@
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
 | [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | Свободно | — |  |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
-| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | Свободно | — |  |
+| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | В работе | agent-864c8a764cfd3b92 | core/perception.gd, core/meetings.gd, core/tuning.gd, data/tuning.json, tests/test_tuning.gd |

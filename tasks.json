@@ -125,7 +125,17 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/perception.gd",
+        "core/meetings.gd",
+        "core/tuning.gd",
+        "data/tuning.json",
+        "tests/test_tuning.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-17T20:43:22+00:00"
     }
   }
 }
