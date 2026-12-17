@@ -128,9 +128,10 @@
         "tests/test_supports.gd"
       ],
       "note": "ночной сон, тесты локально",
-      "updated": "2026-12-17T18:45:13+00:00",
+      "updated": "2026-12-17T19:05:26+00:00",
       "slot": true,
-      "pr": 277
+      "pr": 277,
+      "merging": true
     }
   }
 }
