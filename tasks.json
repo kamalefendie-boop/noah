@@ -192,7 +192,15 @@
       "issue": 224,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/minigame_band.gd",
+        "tests/test_minigame_place.gd",
+        "tests/test_minigame_place.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T13:40:51+00:00"
     },
     "NO-240": {
       "title": "Тесты пишут в свою папку прогона, не в файлы игры",
