@@ -137,25 +137,6 @@
       "slot": true,
       "pr": 213
     },
-    "NO-223": {
-      "title": "UX: выход в меню и из игры",
-      "issue": 223,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/pause_page.gd",
-        "scenes/start_menu.gd",
-        "tests/test_exit_buttons.gd",
-        "tests/test_exit_buttons.gd.uid"
-      ],
-      "note": "выход",
-      "updated": "2026-12-17T14:24:38+00:00",
-      "slot": true,
-      "pr": 244,
-      "merging": true
-    },
     "NO-224": {
       "title": "UX: мини-игра в нижнюю треть",
       "issue": 224,
