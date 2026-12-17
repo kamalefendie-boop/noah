@@ -161,7 +161,7 @@
       "issue": 259,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/ground",
@@ -175,9 +175,10 @@
         "scenes/levels/ground_test.tscn",
         "tests/test_ground_layout.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T17:18:41+00:00",
-      "slot": true
+      "note": "65f0ff2. Локальный GUT 1155/1157, два ожидают. Пол 8/8, игра запускается, CI идёт.",
+      "updated": "2026-12-17T17:19:44+00:00",
+      "slot": true,
+      "pr": 263
     },
     "NO-261": {
       "title": "Время словами после пятого дня",
