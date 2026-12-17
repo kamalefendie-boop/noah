@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 5/5: NO-113, NO-255, NO-258, NO-264, NO-266 · Слияние и проверка main — NO-255
+Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-113, NO-258, NO-264, NO-266 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,7 +20,6 @@
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | В работе | agent-864c8a764cfd3b92 | [PR #262](https://github.com/kamalefendie-boop/noah/pull/262) · В11 вне боя и В9 слиты (PR 262); дальше В5 вне боя · core/settings.gd, core/tuning.gd, core/tuning.gd.uid, data/tuning.json, core/systems.gd, core/actions.gd, core/schedules.gd, core/catches.gd, core/dialogues.gd, core/rules.gd, tests/test_tuning.gd, tests/test_tuning.gd.uid, docs/world-system.md, docs/plan.md |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
-| [NO-255](https://github.com/kamalefendie-boop/noah/issues/255) | Мелкие баги аудита: дни после пятого, замер скорости | На ревью | agent-733f1fce8ed5b04f | [PR #257](https://github.com/kamalefendie-boop/noah/pull/257) · Шаг мира быстрее на четверть · tests_perf/test_perf.gd, core/perception.gd, core/senses.gd, core/faces.gd, core/roles.gd, tests/test_step_speed.gd, tests/test_step_speed.gd.uid |
 | [NO-258](https://github.com/kamalefendie-boop/noah/issues/258) | Журнал изменений помнит неделю, поступки Ноя — всю жизнь | На ревью | agent-733f1fce8ed5b04f | [PR #260](https://github.com/kamalefendie-boop/noah/pull/260) · Журнал помнит неделю · core/responses.gd, tests/test_changes_memory.gd, tests/test_changes_memory.gd.uid |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-264](https://github.com/kamalefendie-boop/noah/issues/264) | Разбудил бой — это не пробуждение | На ревью | agent-733f1fce8ed5b04f | [PR #265](https://github.com/kamalefendie-boop/noah/pull/265) · Бой — не пробуждение · core/body.gd, tests/test_wake_in_combat.gd, tests/test_wake_in_combat.gd.uid |

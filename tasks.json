@@ -111,28 +111,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-255": {
-      "title": "Мелкие баги аудита: дни после пятого, замер скорости",
-      "issue": 255,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "tests_perf/test_perf.gd",
-        "core/perception.gd",
-        "core/senses.gd",
-        "core/faces.gd",
-        "core/roles.gd",
-        "tests/test_step_speed.gd",
-        "tests/test_step_speed.gd.uid"
-      ],
-      "note": "Шаг мира быстрее на четверть",
-      "updated": "2026-12-17T17:46:15+00:00",
-      "slot": true,
-      "pr": 257,
-      "merging": true
-    },
     "NO-258": {
       "title": "Журнал изменений помнит неделю, поступки Ноя — всю жизнь",
       "issue": 258,
