@@ -188,7 +188,21 @@
       "issue": 249,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/faces.gd",
+        "core/head.gd",
+        "data/traits.json",
+        "data/thoughts.json",
+        "scenes/people_page.gd",
+        "scenes/noah_face.gd",
+        "scenes/camp.gd",
+        "tests/test_faces_news.gd",
+        "tests/test_faces_news.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T14:51:02+00:00"
     }
   }
 }
