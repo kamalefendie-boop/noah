@@ -186,10 +186,11 @@
         "tests/test_night_wake.gd",
         "tests/test_night_wake.gd.uid",
         "tests/test_wake_points.gd",
-        "tests/test_wake_in_combat.gd"
+        "tests/test_wake_in_combat.gd",
+        "tests/test_supports.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T18:39:23+00:00"
+      "updated": "2026-12-17T18:44:53+00:00"
     }
   }
 }
