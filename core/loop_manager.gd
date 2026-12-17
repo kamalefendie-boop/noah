@@ -584,10 +584,6 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	_reset_saves()
 	_keep_backup = from_backup
 	world_restored.emit({"reason": "load", "point": Head.current_point})
-	# Закрыли игру, пока считался срыв: без графики досчитать сразу (игра досчитает по кадрам сама).
-	if Head.breakdown_pending and not Development.async_breakdown:
-		Development.breakdown_tick(-1)
-		save_requested = true
 	# Игру закрыли на открытой полосе: результат — «мимо», как честный промах (пишется в запись).
 	var miss: String = str(data.get("strip_miss", ""))
 	if miss != "" and (miss.begins_with("action:") or Combat.waits_for_noah()):

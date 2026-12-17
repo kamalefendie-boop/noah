@@ -357,14 +357,3 @@ func test_memory_groups_by_category_with_new_entries_first() -> void:
 		assert_eq(line.text.contains("Новое"), row_ids[i] >= 2)
 	assert_eq(Head.facts, original)
 
-
-func test_breakdown_uses_the_time_of_each_memory() -> void:
-	var hud: Hud = Hud.new()
-	add_child_autofree(hud)
-	hud.play_breakdown([{"at": Clock.time_to_step(1, 19, 0), "text": "Встреча"},
-			{"at": Clock.time_to_step(2, 7, 30), "text": "Дорога"}])
-	assert_eq(hud.overlay_text.text, "вечер первого дня\n\nВстреча")
-	hud.overlay.next_moment()
-	assert_eq(hud.overlay_text.text, "утро второго дня\n\nДорога")
-	hud.overlay.next_moment()
-	assert_false(hud.overlay.visible)

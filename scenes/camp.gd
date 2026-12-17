@@ -146,7 +146,6 @@ func _prepare_scene() -> void:
 	_hud.notice.connect(_show_toast)
 	_hud.replay_life.connect(_start_replay)
 	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
-	Development.async_breakdown = true  # срыв считается по кадрам под затемнением (П1)
 
 
 func _start_play() -> void:
@@ -190,7 +189,7 @@ func _start_play() -> void:
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
 	Combat.told.connect(_on_told)
-	Development.breakdown_ready.connect(func(moments: Array) -> void: _hud.play_breakdown(moments))
+	Development.broke_down.connect(_on_broke_down)
 	_show_data_errors()
 	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
@@ -236,10 +235,6 @@ const REPLAY_STOPPED: Dictionary = {
 }
 
 
-## Сколько миллисекунд кадра отдавать расчёту срыва «Ной сидит» (экран затемнён).
-const BREAKDOWN_MS: int = 50
-
-
 # При выборе карты мысль о возврате нужна сразу, до следующего кадра.
 func _sync_messages() -> void:
 	_messages.visible = not _show.blocking() and not _hud.skill_panel.visible \
@@ -247,18 +242,6 @@ func _sync_messages() -> void:
 
 
 func _process(delta: float) -> void:
-	# Срыв считается: глобальный мир сейчас — мир расчёта, его нельзя ни шагать, ни показывать,
-	# ни трогать вводом. Досчитал — сохранение, вид заново, дальше показ моментов (Hud.play_breakdown).
-	if Development.breakdown_running():
-		_hud.show_breakdown_wait()
-		SessionLog.screen = _hud.screen_name()
-		Clock.paused = true
-		if Development.breakdown_tick(BREAKDOWN_MS):
-			if LoopManager.booted:
-				LoopManager.save()
-			_rebuild_view()
-			_on_ticked()
-		return
 	if _replay_menu.visible:
 		Clock.paused = true
 		return
@@ -718,7 +701,7 @@ func _update_thoughts(delta: float) -> void:
 		_last_access = acc
 	_edge_tone.set_level({"allowed": 0, "suspicious": 1, "forbidden": 2}[_last_access] \
 			if WorldState.combat.is_empty() else 0)
-	if not _messages.visible or _hud.skill_panel.visible or _hud.overlay.visible:
+	if not _messages.visible or _hud.skill_panel.visible:
 		_thought.visible = false
 		return
 	# Несрочную подсказку оставляем до возвращения камеры. Опасность и цену показываем сразу.
@@ -802,6 +785,13 @@ func _after_death_show() -> void:
 	_on_world_restored(info)
 
 
+## Срыв применён (#219): сразу откат в выбранную точку — сохранить, вид заново, строка Ноя, куда проснулся.
+func _on_broke_down(_voluntary: bool) -> void:
+	if LoopManager.booted:
+		LoopManager.save()
+	_on_world_restored({"reason": "breakdown", "point": Head.current_point})
+
+
 func _on_world_restored(info: Dictionary) -> void:
 	_replay_option = ReplayHint.UNKNOWN
 	_prologue = PrologueView.new()
@@ -819,7 +809,7 @@ func _on_world_restored(info: Dictionary) -> void:
 	_subtitle.clear()
 	_hud.card_changes = _quiet_thoughts.card_changes() if info.get("reason") == "death" else ""
 	_quiet_thoughts.reset()
-	_hud.return_line = _return_words() if info.get("reason") == "death" or not Head.skill_deal.is_empty() else ""
+	_hud.return_line = _return_words() if info.get("reason") in ["death", "breakdown"] or not Head.skill_deal.is_empty() else ""
 	_last_access = Perception.access_at(WorldState.noah_cell())
 	_last_cell = WorldState.noah_cell()
 	_rebuild_view()
@@ -844,6 +834,11 @@ func _on_world_restored(info: Dictionary) -> void:
 					_view.slump_after_return()
 			_return_thought()
 			_last_access = Perception.access_at(WorldState.noah_cell())
+		"breakdown":
+			# Срыв без прогона (#219): заливка и строка Ноя — где он проснулся.
+			_show.clear_pending()
+			_splash = _hud.splash_death(Head.deaths.size())
+			_return_thought()
 		"new_game":
 			_show_toast("Новая игра → %s" % where)
 		"next_arc":
@@ -1020,8 +1015,9 @@ func _return_words() -> String:
 	if death.is_empty() or Head.current_point == "":
 		return ""
 	var line: String = ArcData.death_words(str(death["cause"]))
-	var summary: String = LifeWords.return_summary(death)
-	line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
+	if not Head.is_breakdown(death):
+		var summary: String = LifeWords.return_summary(death)
+		line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
 	return "%s\nСнова %s — %s." % [line, _time_words(), Snapshots.point_label(Head.current_point)]
 
 

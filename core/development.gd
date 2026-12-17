@@ -3,7 +3,8 @@ extends Node
 ## срыв «Ной сидит» на первом пределе (второй кончает арку — LoopManager, #119).
 
 ## Срыв посчитан: моменты для показа [{at, text, snapshot}] и смерть.
-signal breakdown_ready(moments: Array)
+## Срыв применён: мир и память — как в выбранной точке (лагерь пересобирает вид и показывает строку).
+signal broke_down(voluntary: bool)
 const MAX_RANK: int = Growth.MAX_RANK
 ## Три карты после смерти: сколько карт и сколько из них — связанные с причиной смерти.
 const CARDS: int = 3
@@ -36,7 +37,6 @@ var relief: Dictionary:
 		Growth.relief = value
 const RELIEF_KINDS: Array[String] = Growth.RELIEF_KINDS
 ## Срыв ждёт показа (посчитан при смерти, показывает сцена).
-var pending_moments: Array = []
 ## Требования учителей: навык -> разобранные условия.
 var _requires: Dictionary = {}
 ## Навыки и шрамы, ступени которых читает код (Head.skill_rank, has_scar): при загрузке они должны быть
@@ -128,9 +128,6 @@ func load_arc(errors: Array[String]) -> void:
 		if not RELIEF_KINDS.has(str(k)):
 			errors.append("stress.json: relief — неизвестный вид «%s» (%s)" % [k, ", ".join(RELIEF_KINDS)])
 		relief[str(k)] = int(rd[k])
-	for m: Variant in ArcData.breakdown_data().get("moments", []):
-		if Clock.try_parse_time(str((m as Dictionary).get("at", ""))) < 0:
-			errors.append("breakdown.json: не разобрать время момента")
 	if not ArcData.has_death_cause(Head.BREAKDOWN):
 		errors.append("deaths.json: нет причины «%s» — запись срыва в списке смертей" % Head.BREAKDOWN)
 	for sid: String in CODE_SKILLS:
@@ -389,17 +386,9 @@ func _grant_scars() -> void:
 
 # --- срыв и конец игры ----------------------------------------------------
 
-## Считать срыв порциями по кадрам (включает camp.gd; аудит Fable 11 декабря 2026, П1): расчёт —
-## тысячи шагов мира, одним куском окно висело секунды. Смерть записывается и сохраняется сразу,
-## с отметкой Head.breakdown_pending; срыв досчитывается в следующих кадрах (breakdown_tick) под
-## затемнением и применяется к голове тем же кодом, что и сразу. В тестах и без графики — сразу.
-var async_breakdown: bool = false
-var _job: Dictionary = {}
-
-
-## Срыв наступил и ещё считается: мир на это время не шагает, ввод не принимается.
+## Срыв ждёт выбора глубины: мир на это время не шагает, ввод — только выбор.
 func breakdown_running() -> bool:
-	return Head.breakdown_pending
+	return not Head.breakdown_choice.is_empty()
 
 
 # --- срыв с выбором глубины (каркас, раздел 4; #118) ------------------------
@@ -428,10 +417,10 @@ func breakdown_depths() -> Dictionary:
 	return {"near": near, "far": far}
 
 
-## Добровольный срыв (#118): не сорвался ещё ни разу, и последние N смертей подряд вернули Ноя в одну
-## и ту же точку (return_points.json → voluntary_breakdown_after).
+## Добровольный срыв (#118, #219): последние N смертей подряд вернули Ноя в одну и ту же точку
+## (return_points.json → voluntary_breakdown_after). Доступен всю арку, и после трещины.
 func can_break_voluntarily() -> bool:
-	if Head.cracked or not Head.breakdown_choice.is_empty() or Head.breakdown_pending or Head.current_point == "":
+	if not Head.breakdown_choice.is_empty() or Head.current_point == "":
 		return false
 	var need: int = ArcData.return_setting("voluntary_breakdown_after")
 	var streak: int = 0
@@ -457,67 +446,42 @@ func _offer_breakdown(voluntary: bool) -> void:
 		choose_breakdown(auto_depth)
 
 
-## Игрок выбрал глубину: «Ной сидит» от этой точки, потом откат туда — мир и память.
+## Игрок выбрал глубину: сразу откат туда — мир и память (#219: без прогона «Ной сидит»).
 func choose_breakdown(depth: String) -> void:
 	if Head.breakdown_choice.is_empty() or not ["near", "far"].has(depth):
 		return
-	Head.breakdown_point = str(Head.breakdown_choice[depth])
+	var point: String = str(Head.breakdown_choice[depth])
+	var voluntary: bool = bool(Head.breakdown_choice.get("voluntary", false))
 	Head.breakdown_choice = {}
-	Head.dirty = true
-	_breakdown()
+	_apply_breakdown(point, voluntary)
 
 
-## Первый предел: «Ной сидит». Мир от первой точки считается без показа до смерти;
-## игрок видит моменты из breakdown.json. Смерть не даёт ни очка, ни стресса.
-## Запись в списке смертей — со всеми полями; причина — Head.BREAKDOWN (словами Ноя из deaths.json),
-## от чего погиб сидящий Ной — real_cause: новизну этой причины срыв не тратит (аудит 11.12, М3, К3).
-func _breakdown() -> void:
-	if async_breakdown:
-		Head.breakdown_pending = true
-		Head.dirty = true
-		return
-	_apply_breakdown(simulate_breakdown())
-
-
-## Досчитать отложенный срыв, тратя не больше budget_ms за вызов. Кончил — применяет к голове,
-## шлёт breakdown_ready и вернёт true. Пока считается, глобальный мир — мир расчёта: никто, кроме
-## этого вызова, не должен его трогать (camp.gd ничего не делает, пока breakdown_running()).
-func breakdown_tick(budget_ms: int) -> bool:
-	if not Head.breakdown_pending:
-		return true
-	if _job.is_empty():
-		_job = _sim_begin()
-	if not _sim_advance(_job, budget_ms):
-		return false
-	var result: Dictionary = _sim_end(_job)
-	_job = {}
-	_apply_breakdown(result)
-	return true
-
-
-func _apply_breakdown(result: Dictionary) -> void:
-	Head.breakdown_pending = false
-	pending_moments = result["moments"]
-	Head.cracked = true
-	Head.stress = mini(Head.stress, after_breakdown)
-	var point: String = Head.breakdown_point if Head.breakdown_point != "" else ArcData.first_point_id()
+## Срыв (каркас, раздел 4): голова сдвигается, тело остаётся. Мир и память — как в выбранной точке;
+## навыки, стресс, шрамы, трещина, смерти — нет. Всё после точки теряется и проживается заново.
+## От предела стресса — трещина и стресс до after_breakdown; добровольный — стресс растёт на
+## return_points.json → voluntary_breakdown_stress, трещину не ставит (решение автора 17.12, #219).
+## Запись в списке смертей — причина Head.BREAKDOWN (словами Ноя из deaths.json), без места.
+func _apply_breakdown(point: String, voluntary: bool) -> void:
+	if voluntary:
+		Head.stress += ArcData.return_setting("voluntary_breakdown_stress")
+	else:
+		Head.cracked = true
+		Head.stress = mini(Head.stress, after_breakdown)
 	var from_point: String = Head.current_point
 	Head.deaths.append({
-		"cause": Head.BREAKDOWN, "real_cause": str(result["cause"]), "way": Head.BREAKDOWN, "by": StateSchema.UNKNOWN_EXECUTOR,
-		"step": int(result["step"]), "x": int(result["x"]), "y": int(result["y"]),
+		"cause": Head.BREAKDOWN, "way": Head.BREAKDOWN, "by": StateSchema.UNKNOWN_EXECUTOR,
+		"step": WorldState.step, "x": -1, "y": -1,
 		"from": from_point, "to": point, "new": false, "point": false, "arc": Head.arc,
 		"heavy": false, "fresh": false, "stale": false, "further": false, "rec": -1,
+		"voluntary": voluntary,
 	})
 	Head.life += 1
 	Head.total_lives += 1
-	# Голова сдвигается, тело остаётся (каркас, раздел 4): мир и память — как в той точке; навыки,
-	# стресс, шрамы, трещина, смерти — нет. Всё после точки теряется и проживается заново.
 	var memory: Dictionary = Head.zero_head if not Snapshots.is_wake(point) \
 			else (Head.wake_record(point).get("head", {}) as Dictionary)
 	Head.restore_memory(memory)
 	_drop_later_recordings(point)
 	Head.current_point = point
-	Head.breakdown_point = ""
 	WorldState.restore(Snapshots.for_point(point))
 	LoopManager.trim_wakes(point)
 	WorldState.noah_frozen_until = WorldState.step + frozen_steps
@@ -525,7 +489,7 @@ func _apply_breakdown(result: Dictionary) -> void:
 	Recorder.start_life()
 	Knowledge.update_leads()
 	Head.dirty = true
-	breakdown_ready.emit(pending_moments)
+	broke_down.emit(voluntary)
 
 
 ## Записи жизней с точек позже точки срыва — из потерянного: выбросить.
@@ -534,80 +498,4 @@ func _drop_later_recordings(point: String) -> void:
 	for key: Variant in Head.recordings.keys():
 		if Snapshots.point_step(str(key)) > at or Snapshots.point_step(str(key)) < 0:
 			Head.recordings.erase(key)
-
-
-## Посчитать «Ной сидит» и вернуть всё как было. Детерминировано: зависит только от данных
-## и снимка первой точки. Сразу целиком; по кадрам — те же _sim_begin / _sim_advance / _sim_end.
-func simulate_breakdown() -> Dictionary:
-	var job: Dictionary = _sim_begin()
-	_sim_advance(job, -1)
-	return _sim_end(job)
-
-
-func _sim_begin() -> Dictionary:
-	var job: Dictionary = {
-		"world": WorldState.snapshot(), "head": Head.to_dict(), "rec": Recorder.to_dict(),
-		"booted": LoopManager.booted, "queue": World.queue.duplicate(),
-	}
-	LoopManager.booted = false
-	RunState.simulating = true
-	World.clear_queue()
-	var first: String = Head.breakdown_point if Head.breakdown_point != "" else ArcData.first_point_id()
-	WorldState.restore(Snapshots.for_point(first))
-	WorldState.errand = {"id": "", "status": "abandoned", "away": 0, "stay": 0}  # поручения отключены
-	var marks: Array = []
-	for m: Variant in ArcData.breakdown_data().get("moments", []):
-		marks.append([Clock.parse_time(str((m as Dictionary)["at"])), str((m as Dictionary).get("text", ""))])
-	job["marks"] = marks
-	job["moments"] = []
-	job["life"] = Head.life
-	job["limit"] = WorldState.step + 4 * Clock.STEPS_PER_DAY
-	job["death"] = {"cause": Head.BREAKDOWN, "step": WorldState.step, "x": WorldState.noah_x, "y": WorldState.noah_y}
-	job["stuck"] = 0
-	job["done"] = false
-	return job
-
-
-## Шагать мир расчёта, пока не кончится (смерть, конец арки, четыре дня) или не выйдет budget_ms
-## (-1 — без предела). Порядок шагов не зависит от того, на сколько вызовов он разбит.
-func _sim_advance(job: Dictionary, budget_ms: int) -> bool:
-	var t0: int = Time.get_ticks_msec()
-	var life: int = int(job["life"])
-	while not bool(job["done"]):
-		if WorldState.step >= int(job["limit"]) or WorldState.arc_outcome != "":
-			job["done"] = true
-			break
-		for mk: Variant in job["marks"]:
-			if int((mk as Array)[0]) == WorldState.step:
-				(job["moments"] as Array).append({"at": int((mk as Array)[0]), "text": str((mk as Array)[1]),
-						"snapshot": WorldState.snapshot()})
-		WorldState.errand = {"id": str(Errands.at_step(WorldState.step).get("id", "")), "status": "abandoned", "away": 0, "stay": 0}
-		var before: int = WorldState.step
-		World.step()
-		if WorldState.step == before and not Combat.waits_for_noah() and Head.life == life:
-			job["stuck"] = int(job["stuck"]) + 1
-			if int(job["stuck"]) > 1000:
-				push_error("Срыв: время встало на шаге %d — расчёт прерван" % WorldState.step)
-				job["done"] = true
-				break
-		if Head.life != life:
-			var last: Dictionary = Head.deaths[Head.deaths.size() - 1]
-			job["death"] = {"cause": str(last["cause"]), "step": int(last["step"]), "x": int(last["x"]), "y": int(last["y"])}
-			job["done"] = true
-			break
-		if budget_ms >= 0 and Time.get_ticks_msec() - t0 >= budget_ms:
-			break
-	return bool(job["done"])
-
-
-func _sim_end(job: Dictionary) -> Dictionary:
-	WorldState.restore(job["world"])
-	Head.from_dict(job["head"])
-	Recorder.from_dict(job["rec"])
-	World.queue = job["queue"]
-	LoopManager.booted = bool(job["booted"])
-	RunState.simulating = false
-	var death: Dictionary = job["death"]
-	death["moments"] = job["moments"]
-	return death
 

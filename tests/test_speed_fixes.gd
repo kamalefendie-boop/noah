@@ -8,7 +8,6 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Development.async_breakdown = false
 	LoopManager.booted = false
 
 
@@ -35,59 +34,6 @@ func test_overlay_is_read_fresh() -> void:
 	ArcData.overlay = {}
 	ArcData.clear_cache()
 	assert_eq(ArcData.events().size(), n)
-
-
-# --- П1: срыв по кадрам ---------------------------------------------------------
-
-func _breakdown_by_chunks(budget_ms: int) -> Dictionary:
-	Development.async_breakdown = true
-	Head.stress = Development.limit - 1
-	watch_signals(Development)
-	TestKit.die("debug")
-	assert_true(Development.breakdown_running(), "смерть записана, срыв ещё считается")
-	assert_false(Head.cracked)
-	var calls: int = 0
-	while not Development.breakdown_tick(budget_ms):
-		calls += 1
-		assert_true(RunState.simulating, "между порциями — мир расчёта")
-	assert_false(Development.breakdown_running())
-	assert_false(RunState.simulating)
-	assert_signal_emitted(Development, "breakdown_ready")
-	return {"head": Head.to_dict(), "world": WorldState.fingerprint(), "calls": calls,
-			"moments": Development.pending_moments.size()}
-
-
-func test_breakdown_by_chunks_equals_breakdown_at_once() -> void:
-	Head.stress = Development.limit - 1
-	TestKit.die("debug")
-	var at_once: Dictionary = {"head": Head.to_dict(), "world": WorldState.fingerprint(),
-			"moments": Development.pending_moments.size()}
-	TestKit.reset()
-	var chunked: Dictionary = _breakdown_by_chunks(0)
-	assert_gt(int(chunked["calls"]), 10, "считалось многими порциями")
-	assert_eq(chunked["world"], at_once["world"], "мир после срыва тот же")
-	assert_eq(chunked["moments"], at_once["moments"])
-	assert_eq_deep(chunked["head"], at_once["head"])
-
-
-func test_breakdown_left_unfinished_is_finished_after_loading() -> void:
-	LoopManager.booted = true
-	Development.async_breakdown = true
-	Head.stress = Development.limit - 1
-	TestKit.die("debug")
-	assert_true(Head.breakdown_pending)
-	Development.breakdown_tick(0)  # чуть посчитал — и игру закрыли
-	assert_true(RunState.simulating)
-	LoopManager.save()  # закрытие окна во время расчёта ничего не пишет
-	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
-	Development._sim_end(Development._job)  # расчёт брошен
-	Development._job = {}
-	assert_true(bool((data["head"] as Dictionary)["breakdown_pending"]), "в файле — смерть с отметкой срыва")
-	Development.async_breakdown = false
-	assert_true(LoopManager.load_save_data(data))
-	assert_false(Head.breakdown_pending, "без графики досчитан сразу")
-	assert_true(Head.cracked)
-	assert_eq(Head.stress, Development.after_breakdown)
 
 
 # --- П2: сохранение не растёт -------------------------------------------------

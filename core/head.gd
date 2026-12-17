@@ -18,8 +18,8 @@ var facts_at_life_start: int = 0
 ## навыка. from — точка, с которой началась жизнь, to — точка, в которую Ной вернулся. heavy — тяжёлая
 ## причина; fresh — с прошлой смерти Ной увидел новое (факт или news); stale — повторная без нового,
 ## стоила вдвое; rec — номер записи этой жизни в recordings[from] (-1 — записи нет).
-## Запись срыва «Ной сидит» (Development._breakdown): cause — BREAKDOWN, настоящая причина — real_cause;
-## на новизну причин (has_died_of) она не влияет.
+## Запись срыва (Development._apply_breakdown): cause — BREAKDOWN, без места (x, y = -1), voluntary — добровольный;
+## на новизну причин (has_died_of) она не влияет. У старых записей может быть real_cause.
 var deaths: Array[Dictionary] = []
 ## Причина записи срыва (deaths.json → breakdown): словами Ноя в списке смертей — она.
 const BREAKDOWN: String = "breakdown"
@@ -114,13 +114,8 @@ var chains: Array = []
 var how_answers: Dictionary = {}
 ## Первый предел стресса пройден (срыв был).
 var cracked: bool = false
-## Срыв наступил, но ещё не посчитан: игра считает «Ной сидит» порциями по кадрам (Development, П1);
-## сохранение с этой отметкой после загрузки досчитывает его заново.
-var breakdown_pending: bool = false
 ## Срыв ждёт выбора глубины (#118): {near, far — коды точек, voluntary}; пусто — не ждёт.
 var breakdown_choice: Dictionary = {}
-## Точка, в которую ведёт выбранный срыв (пока он считается).
-var breakdown_point: String = ""
 ## Забытое при срыве (#118): факты, которых нет в памяти той точки, — журнал показывает их размытыми.
 ## Узнал снова — запись возвращается, но новым это не считается (очка не даёт).
 var forgotten: Array[String] = []
@@ -215,9 +210,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chains = []
 	how_answers = {}
 	cracked = false
-	breakdown_pending = false
 	breakdown_choice = {}
-	breakdown_point = ""
 	forgotten.clear()
 	zero_head = {}
 	arc_start = {}
@@ -537,9 +530,7 @@ func to_dict() -> Dictionary:
 		"chains": chains.duplicate(true),
 		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
-		"breakdown_pending": breakdown_pending,
 		"breakdown_choice": breakdown_choice.duplicate(true),
-		"breakdown_point": breakdown_point,
 		"forgotten": _plain(forgotten),
 		"zero_head": zero_head.duplicate(true),
 		"arc_start": arc_start.duplicate(true),
@@ -600,7 +591,9 @@ func from_dict(d: Dictionary) -> void:
 		if src.has("by"):
 			death["by"] = str(src["by"])
 		if src.has("real_cause"):
-			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
+			death["real_cause"] = str(src["real_cause"])  # старая запись срыва «Ной сидит»
+		if src.has("voluntary"):
+			death["voluntary"] = bool(src["voluntary"])  # запись срыва: добровольный
 		if src.get("second_limit", false):
 			death["second_limit"] = true
 		if src.has("frames"):
@@ -720,7 +713,6 @@ func from_dict(d: Dictionary) -> void:
 		var ha: Dictionary = src_ha[key]
 		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
-	breakdown_pending = bool(d.get("breakdown_pending", false))
 	breakdown_choice = {}
 	var src_choice: Dictionary = d.get("breakdown_choice", {})
 	for k: Variant in src_choice:
@@ -728,7 +720,6 @@ func from_dict(d: Dictionary) -> void:
 			breakdown_choice[str(k)] = bool(src_choice[k])
 		else:
 			breakdown_choice[str(k)] = str(src_choice[k])
-	breakdown_point = str(d.get("breakdown_point", ""))
 	forgotten.clear()
 	for f: Variant in d.get("forgotten", []):
 		forgotten.append(str(f))

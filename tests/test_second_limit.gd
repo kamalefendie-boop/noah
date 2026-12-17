@@ -97,7 +97,7 @@ func test_first_limit_in_test_build_still_breaks_down() -> void:
 	Head.stress = Development.limit - 1
 	watch_signals(Development)
 	TestKit.die()
-	assert_signal_emitted(Development, "breakdown_ready")
+	assert_signal_emitted(Development, "broke_down")
 	assert_true(Head.cracked)
 	assert_eq(Head.stress, Development.after_breakdown)
 	assert_eq(_limit_events(), 0)

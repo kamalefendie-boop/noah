@@ -19,7 +19,6 @@ func after_each() -> void:
 	Clock.running = false
 	LoopManager.booted = false
 	Hud.debug = false
-	Development.async_breakdown = false
 
 
 func _clean_logs() -> void:
@@ -130,31 +129,21 @@ func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 
 # --- М3: срыв не тратит новизну причины ------------------------------------------------
 
-func test_m3_breakdown_keeps_the_real_cause_new() -> void:
-	var real: String = str(Development.simulate_breakdown()["cause"])
-	assert_ne(real, Head.BREAKDOWN, "сидящий Ной погиб в мире")
+func test_m3_breakdown_record_is_not_a_death_of_its_own() -> void:
 	Head.stress = Development.limit - 1
 	TestKit.die("debug")
 	assert_true(Head.cracked)
 	var b: Dictionary = Head.deaths[Head.deaths.size() - 1]
 	assert_true(Head.is_breakdown(b))
 	assert_eq(str(b["cause"]), Head.BREAKDOWN)
-	assert_eq(str(b["real_cause"]), real)
 	assert_false(bool(b["new"]))
+	assert_eq(int(b["x"]), -1, "срыв без прогона — без места (#219)")
 	for k: Variant in Head.deaths[0]:
 		assert_true(b.has(k), "у записи срыва есть поле %s" % k)
-	assert_false(Head.has_died_of(real), "срыв — не своя смерть")
 	assert_false(Head.has_died_of(Head.BREAKDOWN))
 	assert_eq(Head.last_death(), Head.deaths[0], "последняя настоящая смерть — до срыва")
 	Head.from_dict(JSON.parse_string(JSON.stringify(Head.to_dict())))
-	assert_eq(str(Head.deaths[Head.deaths.size() - 1]["real_cause"]), real, "переживает сохранение")
-	# Первая настоящая смерть от этой причины — новая; очко из копилки (#120) тратится на карты.
-	Head.skill_points = 1
-	TestKit.die(real)
-	var d: Dictionary = Head.deaths[Head.deaths.size() - 1]
-	assert_eq(str(d["cause"]), real)
-	assert_true(bool(d["new"]), "новая причина")
-	assert_gt(Head.skill_deal.size(), 0, "после смерти — карты на очко копилки")
+	assert_false(bool(Head.deaths[Head.deaths.size() - 1]["voluntary"]), "переживает сохранение")
 
 
 # --- К1: после боя людей лагеря снова ведёт распорядок ---------------------------------
@@ -272,25 +261,9 @@ func test_k3_session_log_writes_death_then_breakdown() -> void:
 	assert_eq(str(deaths[0]["cause"]), "debug", "в событии смерти — настоящая смерть")
 	var b: Array[Dictionary] = _log_of("breakdown")
 	assert_eq(b.size(), 1)
-	assert_eq(str(b[0]["real_cause"]), str(Head.deaths[Head.deaths.size() - 1]["real_cause"]))
+	assert_false(bool(b[0]["voluntary"]), "срыв от предела стресса")
 	assert_eq(int(SessionLog.summary()["breakdowns"]), 1)
 	assert_eq(int(SessionLog.summary()["deaths"]), 1)
-
-
-func test_k3_session_log_breakdown_counted_over_frames() -> void:
-	_clean_logs()
-	SessionLog.start(LOG_DIR)
-	Development.async_breakdown = true
-	Head.stress = Development.limit - 1
-	TestKit.die("debug")
-	assert_true(Head.breakdown_pending)
-	assert_eq(_log_of("death").size(), 1)
-	assert_eq(_log_of("breakdown").size(), 0, "срыв ещё считается")
-	assert_true(Development.breakdown_tick(-1))
-	var kinds: Array[String] = _kinds()
-	assert_eq(kinds[kinds.size() - 1], "breakdown")
-	assert_eq(_log_of("death").size(), 1, "смерть не записана второй раз")
-	assert_eq(int(SessionLog.summary()["breakdowns"]), 1)
 
 
 # --- Д1: «Повторить путь» на жизни с догадкой -------------------------------------------
