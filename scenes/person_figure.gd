@@ -29,6 +29,7 @@ var _speed: float = 0.0
 var _dead: bool = false
 
 static var _table: Dictionary = {}
+static var _unit_rules: Array = []
 static var _table_loaded: bool = false
 ## Скорость шага анимации на скелете модели: "модель/анимация" -> м/с при скорости 1.
 static var _stride_cache: Dictionary = {}
@@ -39,27 +40,73 @@ static var _scenes: Dictionary = {}
 
 ## Таблица «код человека → папка модели» из data/figures.json (раз за запуск).
 static func table() -> Dictionary:
-	if not _table_loaded:
-		_table_loaded = true
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIGURES))
-		if parsed is Dictionary and (parsed as Dictionary).get("people") is Dictionary:
-			_table = (parsed as Dictionary)["people"]
-		else:
-			push_error("PersonFigure: нет таблицы people в %s" % FIGURES)
+	_load()
 	return _table
+
+
+## Правила для бойцов боя (#292): поля бойца → папка модели.
+static func unit_rules() -> Array:
+	_load()
+	return _unit_rules
+
+
+static func _load() -> void:
+	if _table_loaded:
+		return
+	_table_loaded = true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIGURES))
+	if not parsed is Dictionary or not (parsed as Dictionary).get("people") is Dictionary:
+		push_error("PersonFigure: нет таблицы people в %s" % FIGURES)
+		return
+	_table = (parsed as Dictionary)["people"]
+	if (parsed as Dictionary).get("units") is Array:
+		_unit_rules = (parsed as Dictionary)["units"]
+
+
+## Путь к модели по папке; "" — папки нет.
+static func path_of(key: String) -> String:
+	return "" if key == "" else MODEL_PATH % [key, key]
 
 
 ## Путь к модели человека; "" — модели нет (капсула).
 static func model_path(code: String) -> String:
-	var key: String = str(table().get(code, ""))
-	return "" if key == "" else MODEL_PATH % [key, key]
+	return path_of(str(table().get(code, "")))
+
+
+## Значение поля бойца для правил: чего нет — как в бою по умолчанию.
+const UNIT_DEFAULTS: Dictionary = {"ai": "melee", "armor": "none", "kind": "", "weapon": "light"}
+
+
+## Папка модели бойца: первое правило, все поля которого совпали и чья модель есть в проекте;
+## "" — капсула. Чистая функция от полей бойца и data/figures.json.
+static func unit_model(unit: Dictionary) -> String:
+	for rule: Variant in unit_rules():
+		if not rule is Dictionary:
+			continue
+		var r: Dictionary = rule
+		var fits: bool = true
+		for field: String in r:
+			if field == "model":
+				continue
+			if str(unit.get(field, UNIT_DEFAULTS.get(field, ""))) != str(r[field]):
+				fits = false
+				break
+		var key: String = str(r.get("model", ""))
+		if fits and key != "" and ResourceLoader.exists(path_of(key)):
+			return key
+	return ""
 
 
 ## Модель в узел фигурки. false — модели нет или она не загрузилась (тогда остаётся капсула).
 ## order — номер человека: сдвигает начало стойки, чтобы люди не дышали в такт.
 func build(node: Node3D, code: String, order: int = 0) -> bool:
+	return build_model(node, str(table().get(code, "")), order)
+
+
+## То же по папке модели (бойцы боя — по правилам unit_model).
+func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 	_node = node
-	var path: String = model_path(code)
+	var path: String = path_of(key)
 	var lib_path: String = NoahFigure.HUMANOID_ANIMS
 	if path == "" or not ResourceLoader.exists(path) or not ResourceLoader.exists(lib_path):
 		return false
@@ -77,7 +124,7 @@ func build(node: Node3D, code: String, order: int = 0) -> bool:
 		if m != null:
 			m.free()
 		return false
-	_key = str(table()[code])
+	_key = key
 	model = m
 	model.name = "Model"
 	skeleton = sk

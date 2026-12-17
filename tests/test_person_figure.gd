@@ -74,3 +74,28 @@ func test_cloth_follows_leg() -> void:
 	fig.cloth._process_modification_with_delta(0.0)
 	var moved: Quaternion = sk.get_bone_pose_rotation(hem)
 	assert_gt(still.angle_to(moved), 0.1, "подол пошёл за ногой")
+
+
+func test_unit_models_by_fields() -> void:
+	# Правила data/figures.json → units: первое подходящее, чья модель есть в проекте (#292).
+	assert_eq(PersonFigure.unit_model({"kind": "goblin", "ai": "ranged"}), "goblin_archer", "гоблин-стрелок")
+	var melee: String = PersonFigure.unit_model({"kind": "goblin", "ai": "melee"})
+	assert_true(["goblin_scavenger", "goblin_archer"].has(melee), "гоблин-рукопашник — падальщик или пока стрелок")
+	assert_eq(PersonFigure.unit_model({"kind": "human", "armor": "plate"}), "knight", "латы — Латник")
+	assert_eq(PersonFigure.unit_model({"kind": "human", "armor": "light", "weapon": "heavy"}), "spearman",
+			"лёгкая броня — Копейщик")
+	assert_eq(PersonFigure.unit_model({"kind": "human"}), "beggar", "без брони — Оборванец")
+	var shooter: String = PersonFigure.unit_model({"kind": "human", "ai": "ranged", "armor": "light"})
+	assert_true(["crossbow", "spearman"].has(shooter), "стрелок — Арбалетчик, пока его нет — по броне")
+	assert_eq(PersonFigure.unit_model({"kind": "wolf"}), "", "вид без правила — капсула")
+
+
+func test_unit_rule_models_are_known() -> void:
+	# Опечатка в папке модели молча оставила бы капсулу: каждая модель правил — в каталоге моделей.
+	var catalog: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/models.json"))
+	var known: Dictionary = {}
+	for entry: Dictionary in catalog:
+		known[str(entry["file"]).get_base_dir().get_file()] = true
+		known[str(entry["file"]).get_file().trim_suffix("_unrigged.glb")] = true
+	for rule: Dictionary in PersonFigure.unit_rules():
+		assert_true(known.has(str(rule["model"])), "модель %s есть в models.json" % rule["model"])
