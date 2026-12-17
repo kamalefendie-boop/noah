@@ -74,16 +74,13 @@
       "manual": false,
       "state": "active",
       "note": "В10 часть 1 слита: PR 216 (a1fa707)",
-      "updated": "2026-12-17T00:42:35+00:00",
+      "updated": "2026-12-17T00:42:51+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/catches.gd",
-        "core/paths.gd",
-        "core/perception.gd",
-        "tests/kit.gd",
-        "tests/test_body.gd",
-        "tests/test_perception.gd",
-        "tests/test_jumpy.gd"
+        "core/settings.gd",
+        "tests/test_scene.gd",
+        "tests/test_second_limit.gd",
+        "docs/code-notes.md"
       ],
       "merging": false,
       "merged": true
