@@ -40,10 +40,11 @@ var slow_hint_given: bool = false
 
 
 func _init() -> void:
+	# Нижняя треть экрана, над кнопками боя: полоса не закрывает цель (#224, ревью UX 17.12).
 	anchor_left = 0.3
-	anchor_top = 0.42
+	anchor_top = 0.64
 	anchor_right = 0.7
-	anchor_bottom = 0.56
+	anchor_bottom = 0.78
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.08, 0.09, 0.94)
 	sb.set_content_margin_all(14)
