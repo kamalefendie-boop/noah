@@ -183,7 +183,26 @@
       "issue": 272,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_ai.gd",
+        "core/combat_fatigue.gd",
+        "core/combat_goals.gd",
+        "core/combat_holds.gd",
+        "core/combat_lessons.gd",
+        "core/combat_memory.gd",
+        "core/combat_noah.gd",
+        "core/combat_strikes.gd",
+        "tests/test_combat_abduction.gd",
+        "tests/test_combat_memory.gd",
+        "tests/test_combat_review_12_11.gd",
+        "tests/test_figure_labels.gd",
+        "tests/test_noah_guard.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-17T18:20:55+00:00"
     }
   }
 }
