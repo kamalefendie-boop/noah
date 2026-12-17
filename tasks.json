@@ -188,6 +188,13 @@
       "updated": "2026-12-17T17:39:05+00:00",
       "slot": true,
       "pr": 267
+    },
+    "NO-268": {
+      "title": "Модели героев от Codex в git через LFS",
+      "issue": 268,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
