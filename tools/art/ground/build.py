@@ -73,6 +73,29 @@ def smooth(x):
     return u * u * (3 - 2 * u)
 
 
+def trail(points, width, phase):
+    """Закругляем повороты по контрольным точкам, не меняя раскладку."""
+    line = [points[0]]
+    for start, corner, end in zip(points, points[1:], points[2:]):
+        back, ahead = start-corner, end-corner
+        r = min(2.4*width, .79*np.linalg.norm(back), .79*np.linalg.norm(ahead))
+        for t in np.linspace(0., 1., 10):
+            line.append(corner + r*((1-t)**2*back/np.linalg.norm(back)
+                                    + t*t*ahead/np.linalg.norm(ahead)))
+    line.append(points[-1])
+    d = np.r_[0., np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    s = np.linspace(0, d[-1], int(np.ceil(d[-1]/.65))+1)
+    axis = np.column_stack([np.interp(s, d, a) for a in np.array(line).T])
+    tangent = np.gradient(axis, axis=0)
+    normal = tangent[:, ::-1]*[-1, 1]/np.linalg.norm(tangent, axis=1)[:, None]
+    # Короткий загиб уже задаёт изгиб тропы. На длинных отрезках отклоняем ось
+    # с разными периодами и удерживаем концы у исходных зон.
+    if len(points) > 2:
+        return axis
+    sway = np.sin(s*.47+phase)*.78 + np.sin(s*.83-phase)*.25
+    return axis + normal*(sway*smooth(s/4.)*smooth((d[-1]-s)/4.))[:, None]
+
+
 def make_maps():
     # Центры текселей каждые 0,5 м. Только рисунок выходит за пределы логического мира.
     y, x = np.mgrid[-PAD:H+PAD:.5, -PAD:W+PAD:.5] + .25
@@ -126,22 +149,33 @@ def make_maps():
                 u = np.minimum(u, W-2)
         paint(r["material"], polygon(pts, u, v))
 
-    for path in LAYOUT["paths"]:
+    for number, path in enumerate(LAYOUT["paths"]):
         pts = np.asarray(path["points"], dtype=float)
         if pts[-1, 0] == W:
             pts[-1] += (pts[-1]-pts[-2]) * (PAD+3)/(W-pts[-2, 0])
         d = np.full_like(x, 1e6)
         tracks = path["material"] == "ruts"
-        strength = .08 if tracks else .33
-        for a, b in zip(pts, pts[1:]):
+        if not tracks:
+            pts = trail(pts, path["width"], number*1.73)
+        strength = .08 if tracks else .22
+        end_distance = np.zeros_like(d)
+        lengths = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        total = lengths.sum()
+        offset = 0.
+        for a, b, length in zip(pts, pts[1:], lengths):
             vx, vy = b-a
             u, v = x + strength*dx-a[0], y + strength*dy-a[1]
             t = np.clip((u*vx+v*vy)/(vx*vx+vy*vy), 0, 1)
-            d = np.minimum(d, np.hypot(u-t*vx, v-t*vy))
+            distance = np.hypot(u-t*vx, v-t*vy)
+            s = offset + t*length
+            end_distance = np.where(distance < d, np.minimum(s, total-s), end_distance)
+            d = np.minimum(d, distance)
+            offset += length
         if tracks:
             weight = smooth(1.07 - abs(d-path["width"]*.35)/.47)
         else:
-            weight = smooth(.5 + (path["width"]/2 - d)/1.18)
+            taper = smooth((end_distance+.60)/(path["width"]*.91))
+            weight = smooth(.5 + (path["width"]*(.18 + .32*taper) - d)/1.18)*taper
         paint(path["material"], weight)
 
     water = np.maximum.reduce([polygon(r["polygon"], np.clip(x, 2, W-2), shoreline, .6)
@@ -216,6 +250,18 @@ def atlas(tones):
         x += w + gap*2
     assert len(entries) == 77
     canvas.crop((0, 0, 2048, 2**int(np.ceil(np.log2(y+row+gap))))).save(OUT/"patches_atlas.png")
+    # Знаковое расстояние от силуэта камня для мокрой кромки и пены.
+    alpha = np.asarray(Image.open(OUT/"patches_atlas.png").getchannel("A"))
+    edges = np.zeros_like(alpha)
+    for entry in entries:
+        if entry["kind"] != "stone":
+            continue
+        x, y, w, h = entry["rect"]
+        roi = np.s_[y-gap:y+h+gap, x-gap:x+w+gap]
+        shape = alpha[roi] >= 110
+        sdf = nd.distance_transform_edt(shape) - nd.distance_transform_edt(~shape)
+        edges[roi] = np.clip(128+10*sdf, 0, 255).astype("uint8")
+    Image.fromarray(edges).save(OUT/"ford_edges.png")
     dump("patches_atlas.json", entries)
     return entries
 
@@ -258,19 +304,38 @@ def scatter(entries, fields):
         index = int(rng.choice(pools[kind]))
         patches.append([round(x-PAD, 4), round(y-PAD, 4), round(rng.uniform(-np.pi, np.pi), 5),
                         index, mat])
-    # Внутри маски брода оставляем между валунами просветы воды.
-    big = [k for k in pools["stone"] if max(entries[k]["metres"]) >= .4]
-    cells = np.argwhere((water > .70) & (ford > .65))
+    # Непрерывная цепочка через всё русло и неполные соседние ряды.
+    slabs = [k for k in pools["stone"] if min(entries[k]["metres"]) >= .34]
+    small = [k for k in pools["stone"] if .15 <= max(entries[k]["metres"]) < .47]
+    mask = (water > .70) & (ford > .65)
+    centre = np.mean(np.asarray(LAYOUT["ford"]["polygon"])[:, 0])
+    rows = np.flatnonzero(mask[:, int((centre+PAD)*2)])
     placed = []
-    for j, i in rng.permutation(cells):
-        x, y = (np.array([i, j])+.5)*.5 - PAD + rng.uniform(-.21, .21, 2)
-        index = int(rng.choice(big if rng.random() < .78 else pools["stone"]))
-        radius = .5*max(entries[index]["metres"])
-        if any(np.hypot(x-u, y-v) < radius+r+.075 for u, v, r in placed):
-            continue
-        placed.append((x, y, radius))
-        patches.append([round(float(x), 4), round(float(y), 4), round(rng.uniform(-np.pi, np.pi), 5),
-                        index, "rock", "ford"])
+
+    def stone(x, y, index, role):
+        j, i = int((y+PAD)*2), int((x+PAD)*2)
+        if not mask[j, i]:
+            return
+        if role == "side" and any(np.hypot(x-u, y-v) < .45 for u, v in placed):
+            return
+        angle = rng.uniform(-.48, .48) + rng.integers(2)*np.pi
+        placed.append((x, y))
+        patches.append([round(float(x), 4), round(float(y), 4), round(angle, 5),
+                        int(index), "rock", "ford", role])
+
+    last = None
+    for n, j in enumerate(rows):
+        y = j*.5+.25-PAD
+        x = centre + .16*np.sin(n*.51) + rng.uniform(-.065, .065)
+        # Не повторяем соседние силуэты. Составные россыпи остаются по краям.
+        options = [k for k in slabs if n == 0 or k != last]
+        last = int(rng.choice(options))
+        stone(x, y + rng.uniform(-.035, .035), last, "step")
+        for side in (-1, 1):
+            if rng.random() < .76:
+                pool = slabs if rng.random() < .58 else small
+                stone(x+side*rng.uniform(.48, .67), y+rng.uniform(-.23, .23),
+                      rng.choice(pool), "side")
     missing = set(range(len(entries))) - {row[3] for row in patches}
     assert not missing, [entries[i]['id'] for i in sorted(missing)]
     dump("patches.json", patches)

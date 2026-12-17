@@ -119,6 +119,11 @@ static func view_for(level: int) -> int:
 	return int(view[["dark", "dim", "bright"][clampi(level, 0, 2)]])
 
 
+## Самая большая дальность взгляда при любом свете: дальше неё не видно никого (быстрый отсев).
+static func max_view() -> int:
+	return maxi(maxi(int(view["bright"]), int(view["dim"])), int(view["dark"]))
+
+
 static func hidden_view() -> int:
 	return int(view["hidden"])
 

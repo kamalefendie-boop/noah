@@ -166,3 +166,61 @@ func test_print_is_optional() -> void:
 	assert_false(scene.get("grid"))
 	scene.call("_unhandled_input", button)
 	assert_false(layer.visible)
+
+
+func test_ford_crosses_river() -> void:
+	var atlas: Array = _json(ART + "patches_atlas.json")
+	var patches: Array = _json(ART + "patches.json")
+	var edges: Image = _image("ford_edges")
+	assert_eq(edges.get_size(), _image("patches_atlas").get_size())
+	var steps: Array[Vector2] = []
+	var side_count: int = 0
+	var previous: int = -1
+	for row: Array in patches:
+		if row.size() < 6:
+			continue
+		assert_eq(row.size(), 7)
+		if row[6] == "side":
+			side_count += 1
+			continue
+		assert_eq(row[6], "step")
+		var index: int = int(row[3])
+		var entry: Dictionary = atlas[index]
+		assert_ne(index, previous)
+		previous = index
+		assert_gte(minf(entry.metres[0], entry.metres[1]), .34)
+		var r: Array = entry.rect
+		assert_gt(edges.get_pixel(int(r[0]+r[2]/2), int(r[1]+r[3]/2)).r, .5)
+		var point: Vector2 = Vector2(row[0],row[1])
+		if not steps.is_empty():
+			assert_gt(point.y, steps.back().y)
+			assert_lt(point.distance_to(steps.back()), .6)
+		steps.append(point)
+	assert_gt(side_count, 0)
+	assert_gt(steps.size(), 12)
+	var water: Image = _image("water_pad")
+	for end: int in [-1, 1]:
+		var stone: Vector2 = steps.front() if end < 0 else steps.back()
+		var x: int = floori((stone.x + 20.)*2)
+		var y: int = floori((stone.y + 20.)*2)
+		assert_lt(water.get_pixel(x, y + end).r, .5, "Шаг до берега")
+
+
+func test_trail_bends_and_tapers() -> void:
+	var weights: Image = _image("weights1_pad")
+	# Изгиб у северного выхода и сход покрытия на нет внутри лагеря.
+	var faded: float = weights.get_pixel(183,183).b
+	var middle: float = weights.get_pixel(183,178).b
+	assert_lt(faded, .44)
+	assert_gt(middle, .65)
+	var centre: Array[float] = []
+	for y: int in [156, 162, 168]:
+		var mass: float = 0.
+		var moment: float = 0.
+		for x: int in range(154, 190):
+			var w: float = weights.get_pixel(x,y).b
+			mass += w
+			moment += w*x
+		assert_gt(mass, 0.)
+		centre.append(moment/maxf(mass,.0001))
+	assert_gt(absf(centre[1] - (centre[0]+centre[2])*.5), .25)

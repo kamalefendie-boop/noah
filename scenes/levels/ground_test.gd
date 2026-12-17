@@ -48,6 +48,7 @@ func _details(node: MultiMeshInstance3D) -> void:
 	var atlas: Texture2D = preload("res://assets/ground/patches_atlas.png")
 	var mat: ShaderMaterial = node.material_override.duplicate() as ShaderMaterial
 	mat.set_shader_parameter("atlas", atlas)
+	mat.set_shader_parameter("distance_map", preload("res://assets/ground/ford_edges.png"))
 	mat.set_shader_parameter("extent", EXTENT)
 	mat.set_shader_parameter("margin", PAD)
 	node.material_override = mat
@@ -78,7 +79,7 @@ func _details(node: MultiMeshInstance3D) -> void:
 		if entry.kind in ["ash", "burn", "puddle"]:
 			opacity = .14 if entry.kind == "puddle" else .09
 		if ford:
-			ratio = 1.08
+			ratio = .91
 		batch.set_instance_color(i, Color(ratio * .25, float(ford), opacity))
 		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
 	node.multimesh = batch
