@@ -93,7 +93,7 @@
       "issue": 274,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/world_view.gd",
@@ -102,7 +102,7 @@
         "tests/test_noah_model.gd"
       ],
       "note": "часть 1: NoahFigure",
-      "updated": "2026-12-17T18:50:48+00:00",
+      "updated": "2026-12-17T19:03:49+00:00",
       "slot": true,
       "pr": 278
     },
