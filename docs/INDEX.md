@@ -25,6 +25,7 @@ awk '/^## Бой: усталость/,/^## [^Б]/' docs/code-notes.md  # раз�
 | Тема | world-system.md | code-notes.md | Код |
 |---|---|---|---|
 | Детерминизм, шаг мира, ввод, случайность | 4 | Шаг 1; Итоги шага 1 | `world.gd`, `world_state.gd`, `rng.gd`, `recorder.gd` |
+| Слои кода, реестр систем (порядок загрузки и шага) | 3 («Слои») | Реестр систем | `systems.gd`, `world.gd`, `tests/test_layers.gd`, `tests/test_systems.gd` |
 | Смерть, точки возврата, сохранение, «Повторить путь» | 5 («Смерть», «Подача смерти…», «Точки возврата», «Сохранение») | Цена смерти; Скорость; Исправления (пачка 1) | `loop_manager.gd`, `head.gd`, `return_rules.gd`, `save_file.gd`, `replay.gd`, `scenes/death_show.gd` |
 | Исходы, пути, варианты мира, арки | 5 («Исходы…», «Реиграбельность…») | Исходы, пути и реиграбельность; Серая арка и заглушки | `outcomes.gd`, `paths.gd`, `variants.gd`, `snapshots.gd`, `snapshot_builder.gd` |
 | Время, распорядки, события, язык условий | 6, 7 | Итоги шага 2 | `clock.gd`, `schedules.gd`, `timeline.gd`, `rules.gd` |

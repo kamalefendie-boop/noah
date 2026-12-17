@@ -12,7 +12,7 @@ const LOW: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_sche
 ## пути, пролог, лог сессии, проводка слов языка условий (rule_words). Средний — системы мира (всё остальное в core/, кроме LOW и SIDE, в том
 ## числе рост Ноя Growth и исходы Outcomes): они не зовут верхний слой (шаг 2, #148).
 const TOP: Array[String] = ["world", "loop_manager", "development", "replay", "snapshots",
-		"snapshot_builder", "session_log", "prologue", "paths", "rule_words"]
+		"snapshot_builder", "session_log", "prologue", "paths", "rule_words", "systems"]
 ## Сбоку — без состояния мира, зовут только нижний слой: настройки, мысли, варианты, разбор разговоров,
 ## запись жизни.
 const SIDE: Array[String] = ["settings", "thoughts", "variants", "dialogue_script", "recorder"]
