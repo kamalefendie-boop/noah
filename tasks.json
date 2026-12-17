@@ -156,7 +156,22 @@
       "issue": 259,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-a00a11e5ffbad4bd",
+      "areas": [
+        "docs/art/ground",
+        "assets/ground",
+        "tools/art/ground",
+        "shaders/ground.gdshader",
+        "shaders/ground_water.gdshader",
+        "shaders/ground_print.gdshader",
+        "shaders/ground_print.gdshader.uid",
+        "scenes/levels/ground_test.gd",
+        "scenes/levels/ground_test.tscn",
+        "tests/test_ground_layout.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-17T16:55:06+00:00"
     }
   }
 }
