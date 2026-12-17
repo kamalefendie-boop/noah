@@ -129,35 +129,6 @@
       "slot": true,
       "pr": 275
     },
-    "NO-272": {
-      "title": "Бой: части боя зовут открытые функции, а не закрытые",
-      "issue": 272,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_ai.gd",
-        "core/combat_fatigue.gd",
-        "core/combat_goals.gd",
-        "core/combat_holds.gd",
-        "core/combat_lessons.gd",
-        "core/combat_memory.gd",
-        "core/combat_noah.gd",
-        "core/combat_strikes.gd",
-        "tests/test_combat_abduction.gd",
-        "tests/test_combat_memory.gd",
-        "tests/test_combat_review_12_11.gd",
-        "tests/test_figure_labels.gd",
-        "tests/test_noah_guard.gd"
-      ],
-      "note": "Открытые функции боя",
-      "updated": "2026-12-17T18:52:02+00:00",
-      "slot": true,
-      "pr": 273,
-      "merging": true
-    },
     "NO-274": {
       "title": "Разбить world_view.gd: модель и анимации Ноя — свой файл",
       "issue": 274,

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 4/5: NO-271, NO-272, NO-274, NO-276 · Слияние и проверка main — NO-272
+Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-271, NO-274, NO-276 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,6 +21,5 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-271](https://github.com/kamalefendie-boop/noah/issues/271) | Development → Growth: убрать 23 обёртки, звать Growth напрямую | На ревью | agent-733f1fce8ed5b04f | [PR #275](https://github.com/kamalefendie-boop/noah/pull/275) · Обёртки Development убраны · core/development.gd, core/loop_manager.gd, core/session_log.gd, scenes/death_show.gd, scenes/main.gd, scenes/minigame_band.gd, scenes/noah_face.gd, scenes/noah_page.gd, scenes/quiet_thoughts.gd, scenes/turn_portraits.gd, tests/test_cards.gd, tests/test_combat_reactions.gd, tests/test_cruel.gd, tests/test_death_cost.gd, tests/test_death_pair.gd, tests/test_death_show.gd, tests/test_development.gd, tests/test_fear.gd, tests/test_grey_cruel_idler.gd, tests/test_grudges.gd, tests/test_jumpy.gd, tests/test_novelty_replay.gd, tests/test_rewards.gd, tests/test_stealth.gd, tests/test_thoughts.gd, tools/bot_server_body.gd, docs/code-notes.md |
-| [NO-272](https://github.com/kamalefendie-boop/noah/issues/272) | Бой: части боя зовут открытые функции, а не закрытые | На ревью | agent-733f1fce8ed5b04f | [PR #273](https://github.com/kamalefendie-boop/noah/pull/273) · Открытые функции боя · core/combat.gd, core/combat_ai.gd, core/combat_fatigue.gd, core/combat_goals.gd, core/combat_holds.gd, core/combat_lessons.gd, core/combat_memory.gd, core/combat_noah.gd, core/combat_strikes.gd, tests/test_combat_abduction.gd, tests/test_combat_memory.gd, tests/test_combat_review_12_11.gd, tests/test_figure_labels.gd, tests/test_noah_guard.gd |
 | [NO-274](https://github.com/kamalefendie-boop/noah/issues/274) | Разбить world_view.gd: модель и анимации Ноя — свой файл | На ревью | agent-733f1fce8ed5b04f | [PR #278](https://github.com/kamalefendie-boop/noah/pull/278) · часть 1: NoahFigure · scenes/world_view.gd, scenes/noah_figure.gd, scenes/noah_figure.gd.uid, tests/test_noah_model.gd |
 | [NO-276](https://github.com/kamalefendie-boop/noah/issues/276) | Пробуждение — только после ночного сна | На ревью | agent-733f1fce8ed5b04f | [PR #277](https://github.com/kamalefendie-boop/noah/pull/277) · ночной сон, тесты локально · core/body.gd, core/arc_data.gd, data/return_points.json, tests/test_night_wake.gd, tests/test_night_wake.gd.uid, tests/test_wake_points.gd, tests/test_wake_in_combat.gd, tests/test_supports.gd |
