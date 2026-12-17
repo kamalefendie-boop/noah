@@ -137,6 +137,7 @@
         "tests/test_prologue_view.gd",
         "tests/test_replay_hint.gd",
         "tests/test_replay_skip.gd",
+        "tests/test_report_mark.gd",
         "tests/test_return_words.gd",
         "tests/test_scene.gd",
         "tests/test_session_log.gd",
@@ -146,7 +147,7 @@
         "tests/test_windows_export.gd"
       ],
       "note": "Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198",
-      "updated": "2026-12-17T16:18:21+00:00",
+      "updated": "2026-12-17T16:18:29+00:00",
       "merging": false,
       "merged": true,
       "slot": true
