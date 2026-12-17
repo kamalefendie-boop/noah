@@ -142,7 +142,34 @@
       "issue": 219,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/development.gd",
+        "core/head.gd",
+        "core/loop_manager.gd",
+        "core/session_log.gd",
+        "core/arc_data.gd",
+        "data/return_points.json",
+        "data/arc1/breakdown.json",
+        "scenes/camp.gd",
+        "scenes/hud.gd",
+        "scenes/breakdown_show.gd",
+        "scenes/breakdown_show.gd.uid",
+        "scenes/breakdown_choice.gd",
+        "scenes/world_view.gd",
+        "tests/kit.gd",
+        "tests/test_audit_fable_12_11.gd",
+        "tests/test_breakdown_depth.gd",
+        "tests/test_development.gd",
+        "tests/test_journal.gd",
+        "tests/test_second_limit.gd",
+        "tests/test_speed_fixes.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T10:36:10+00:00"
     }
   }
 }
