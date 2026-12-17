@@ -219,3 +219,20 @@ static func place(screen: Rect2, anchor: Vector2, size: Vector2, occupied: Array
 				distance = shift.length()
 				break
 	return best
+
+
+# --- открытые методы (аудит В11): раскладка подписей вещей (FieldLayout) ---
+
+## Прямоугольники на экране, уже занятые подписями людей.
+func occupied_rects() -> Array[Rect2]:
+	return _occupied
+
+
+## Подписи разложены под эту камеру.
+func laid_for(camera: Camera3D) -> bool:
+	return _camera == camera
+
+
+## Разложить подпись рядом с её телом.
+func arrange(label: Label3D) -> void:
+	_arrange(label)

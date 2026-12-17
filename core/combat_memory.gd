@@ -142,7 +142,7 @@ static func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
 	if odds.size() < seen or int(odds[seen - 1]) <= 1:
 		return false
 	var key: String = "lie:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, plan]
-	return Variants._roll(key, int(odds[seen - 1])) == 0
+	return Variants.roll_of(key, int(odds[seen - 1])) == 0
 
 
 ## Неверный значок: другой план, который Ной у этого бойца видел, а если других не было —
@@ -154,7 +154,7 @@ static func _false_plan(cid: String, uid: String, real: String) -> String:
 	others.sort()
 	if not others.is_empty():
 		var key: String = "lie_pick:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, real]
-		return str(others[Variants._roll(key, others.size())])
+		return str(others[Variants.roll_of(key, others.size())])
 	return "move" if not real.begins_with("move") else "strike:" + Combat.NOAH
 
 

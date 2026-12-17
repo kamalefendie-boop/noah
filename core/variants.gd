@@ -75,3 +75,8 @@ static func _roll(key: String, total: int) -> int:
 		return 0
 	var h: String = key.sha256_text().substr(0, 8)
 	return h.hex_to_int() % total
+
+
+## Бросок 0..total-1 — чистая функция ключа (sha256); для поимок и памяти боя (аудит В11).
+static func roll_of(key: String, total: int) -> int:
+	return _roll(key, total)

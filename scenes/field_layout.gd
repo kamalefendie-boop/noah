@@ -29,7 +29,7 @@ func arrange() -> void:
 		return
 	var screen: Rect2 = get_viewport().get_visible_rect()
 	# Сюда уже входят тела, имена, состояния, речь и знаки внимания.
-	var busy: Array[Rect2] = view._figure_labels._occupied
+	var busy: Array[Rect2] = view.figure_labels().occupied_rects()
 	var count: int = busy.size()
 	for control: Control in obstacles:
 		if control.is_visible_in_tree() and control.size.y > 0.0:
@@ -45,21 +45,22 @@ func arrange() -> void:
 			menu.place(at, screen.size, maxf(43, screen.size.y / camera.size * 0.55), busy)
 			busy.append(menu.get_global_rect())
 	var objects: Array[Label3D] = []
-	for id: String in view._objects:
-		var label: Label3D = view._objects[id]
+	var labels: Dictionary = view.object_labels()
+	for id: String in labels:
+		var label: Label3D = labels[id]
 		if not label.is_visible_in_tree():
 			continue
-		if view._pointed == view._object_bodies[id] or view._focus_id == id:
+		if view.object_lit(id):
 			objects.push_front(label)
 		else:
 			objects.append(label)
-	if view._figure_labels._camera == camera:
+	if view.figure_labels().laid_for(camera):
 		for label: Label3D in objects:
 			var anchor: Vector2 = camera.unproject_position(label.global_position)
 			if not screen.has_point(anchor):
 				label.hide()
 				continue
-			view._figure_labels._arrange(label)
+			view.figure_labels().arrange(label)
 			var rect: Rect2 = busy.back()
 			if rect.get_center().distance_to(anchor) > rect.size.y:
 				busy.pop_back()

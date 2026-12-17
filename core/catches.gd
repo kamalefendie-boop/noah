@@ -172,7 +172,7 @@ static func snitches_now(code: String) -> bool:
 		return (sn["parts"] as Array).has(Clock.day_part(WorldState.step))
 	var day: int = WorldState.step / Clock.STEPS_PER_DAY
 	var key: String = "%d:%s:%s:%d:%s" % [Head.playthrough_seed, ArcData.arc_id(), code, day, Clock.day_part(WorldState.step)]
-	return Variants._roll(key, 100) < int(sn.get("chance", 0))
+	return Variants.roll_of(key, 100) < int(sn.get("chance", 0))
 
 
 ## Кому доносит: код или «@роль» — её носитель сейчас (#126); "" — роль пуста, доносить некому.

@@ -39,7 +39,7 @@ static func load_arc(errors: Array[String]) -> void:
 		var previous: int = errors.size()
 		var conditions: Array[Dictionary] = Rules.compile_conditions(row.get("if", []), at, errors)
 		var head_kinds: Array[String] = []
-		Rules._head_kinds(conditions, head_kinds)
+		Rules.head_kinds(conditions, head_kinds)
 		if not head_kinds.is_empty():
 			errors.append(at + " — условие головы: " + ", ".join(head_kinds))
 		var target: Vector2i = _target(row, at, errors)
