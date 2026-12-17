@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-261, NO-113 · Слияние и проверка main — NO-261
+Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-113 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -19,7 +19,6 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
-| [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | На ревью | agent-864c8a764cfd3b92 | [PR #282](https://github.com/kamalefendie-boop/noah/pull/282) · день словами после пятого · scenes/day_tasks.gd, scenes/main.gd, tests/test_day_words.gd, tests/test_day_words.gd.uid |
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
 | [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | В работе | agent-864c8a764cfd3b92 | core/catches.gd, core/roles.gd, data/roles.json, tests/test_order_ladder.gd, tests/test_order_ladder.gd.uid |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
