@@ -13,6 +13,7 @@ static func register_words() -> void:
 	Relations.register_words()  # trust, fear, seen
 	Roles.register_words()  # role, unrest, order
 	Designs.register_words()  # plan
+	Gossip.register_words()  # did, knows_of (#279)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
@@ -39,6 +40,7 @@ static func loaders() -> Array[Callable]:
 			Responses.load_arc,
 			Faces.load_arc,
 			Relations.load_arc,
+			Gossip.load_arc,  # после Relations: слова о поступках из её списка (#279)
 			Roles.load_arc,
 			Designs.load_arc,
 			Drama.load_arc,  # после Timeline: куски истории — события
@@ -75,6 +77,7 @@ static func on_minute() -> Array[Callable]:
 	if _minutes.is_empty():
 		_minutes = [
 			func(_s: int) -> void: Relations.on_minute(),  # Молва (#125)
+			func(_s: int) -> void: Gossip.on_minute(),  # Молва о людях (#279)
 			func(_s: int) -> void: Responses.on_minute(),  # отложенные ответы Отклика (#123)
 			Relations.influence_minute,  # донесёт, избегает, предупредит
 			Roles.on_minute,  # смута: выбыл носитель роли (#126)
