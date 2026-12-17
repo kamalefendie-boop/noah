@@ -22,3 +22,4 @@
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
 | [NO-274](https://github.com/kamalefendie-boop/noah/issues/274) | Разбить world_view.gd: модель и анимации Ноя — свой файл | На ревью | agent-733f1fce8ed5b04f | [PR #278](https://github.com/kamalefendie-boop/noah/pull/278) · части 1–2: NoahFigure, CombatCells · scenes/world_view.gd, scenes/noah_figure.gd, scenes/noah_figure.gd.uid, tests/test_noah_model.gd, scenes/combat_cells.gd, scenes/combat_cells.gd.uid, tests/test_combat_cells.gd, tests/test_combat_cells.gd.uid |
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
+| [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | Свободно | — |  |
