@@ -147,8 +147,8 @@
         "tests/test_windows_export.gd"
       ],
       "note": "сцена main, строка о теле, GUT 1149",
-      "updated": "2026-12-17T16:28:56+00:00",
-      "merging": false,
+      "updated": "2026-12-17T16:29:00+00:00",
+      "merging": true,
       "merged": true,
       "slot": true,
       "pr": 256
