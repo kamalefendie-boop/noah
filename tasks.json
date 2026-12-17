@@ -74,10 +74,21 @@
       "manual": false,
       "state": "active",
       "note": "Автор 17.12 18:56 разрешил забрать остаток: В12, В5 прочее, В9",
-      "updated": "2026-12-17T16:39:23+00:00",
+      "updated": "2026-12-17T16:39:26+00:00",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/settings.gd"
+        "core/settings.gd",
+        "scenes/field_layout.gd",
+        "scenes/camera_follow.gd",
+        "scenes/main.gd",
+        "scenes/world_view.gd",
+        "scenes/figure_labels.gd",
+        "core/prologue.gd",
+        "core/rules.gd",
+        "core/catches.gd",
+        "core/combat_memory.gd",
+        "core/variants.gd",
+        "docs/plan.md"
       ],
       "merging": false,
       "merged": true
