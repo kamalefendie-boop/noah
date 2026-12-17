@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 3/5: NO-222, NO-223, NO-224 · Слияние и проверка main — NO-222
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 2/5: NO-223, NO-224 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,6 +22,5 @@
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | На ревью | codex-a00a11e5ffbad4bd | [PR #213](https://github.com/kamalefendie-boop/noah/pull/213) · 709be07. Новые тесты 4/4. Полный прогон 1111/1113, два ожидают. Повтор на новой базе и CI идут. · docs/art/ground, assets/ground, tools/art/ground, scenes/levels/ground_test.gd, scenes/levels/ground_test.gd.uid, scenes/levels/ground_test.tscn, shaders/ground.gdshader, shaders/ground.gdshader.uid, shaders/ground_water.gdshader, shaders/ground_water.gdshader.uid, tests/test_ground_layout.gd, tests/test_ground_layout.gd.uid |
-| [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | На ревью | agent-864c8a764cfd3b92 | [PR #242](https://github.com/kamalefendie-boop/noah/pull/242) · кнопка конца хода · scenes/hud.gd, tests/test_end_turn_button.gd, tests/test_end_turn_button.gd.uid |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | В работе | agent-864c8a764cfd3b92 | scenes/pause_page.gd, scenes/start_menu.gd, tests/test_exit_buttons.gd, tests/test_exit_buttons.gd.uid |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | В работе | agent-864c8a764cfd3b92 | scenes/minigame_band.gd, tests/test_minigame_place.gd, tests/test_minigame_place.gd.uid |

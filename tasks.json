@@ -137,24 +137,6 @@
       "slot": true,
       "pr": 213
     },
-    "NO-222": {
-      "title": "UX: кнопка «Конец хода · Пробел»",
-      "issue": 222,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/hud.gd",
-        "tests/test_end_turn_button.gd",
-        "tests/test_end_turn_button.gd.uid"
-      ],
-      "note": "кнопка конца хода",
-      "updated": "2026-12-17T14:05:38+00:00",
-      "slot": true,
-      "pr": 242,
-      "merging": true
-    },
     "NO-223": {
       "title": "UX: выход в меню и из игры",
       "issue": 223,
