@@ -185,7 +185,15 @@
       "issue": 264,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/body.gd",
+        "tests/test_wake_in_combat.gd",
+        "tests/test_wake_in_combat.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T17:27:50+00:00"
     }
   }
 }
