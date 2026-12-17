@@ -114,7 +114,7 @@
       "issue": 271,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/development.gd",
@@ -145,9 +145,10 @@
         "tools/bot_server_body.gd",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T18:37:45+00:00",
-      "slot": true
+      "note": "Обёртки Development убраны",
+      "updated": "2026-12-17T18:37:49+00:00",
+      "slot": true,
+      "pr": 275
     },
     "NO-272": {
       "title": "Бой: части боя зовут открытые функции, а не закрытые",
