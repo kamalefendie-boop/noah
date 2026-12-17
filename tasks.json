@@ -140,7 +140,22 @@
       "issue": 303,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/run_state.gd",
+        "core/perception.gd",
+        "core/death_mark.gd",
+        "core/drama.gd",
+        "core/no_noah_run.gd",
+        "core/no_noah_run.gd.uid",
+        "tools/no_noah.gd",
+        "tools/no_noah.gd.uid",
+        "tests/test_no_noah.gd",
+        "tests/test_no_noah.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T23:54:52+00:00"
     }
   }
 }
