@@ -17,7 +17,7 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
-| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | В работе | agent-94490bd96fd0673a | Слиты В6-В8, В5-бой. Ждут: В5 прочее, В10 (решение о test_build), В12 (#198), В9 (Идеи) · core/catches.gd, core/paths.gd, core/perception.gd, tests/kit.gd, tests/test_body.gd, tests/test_perception.gd, tests/test_jumpy.gd |
+| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | На ревью | agent-94490bd96fd0673a | [PR #216](https://github.com/kamalefendie-boop/noah/pull/216) · В10 часть 1: PR 216, GUT 1111/1111 · core/catches.gd, core/paths.gd, core/perception.gd, tests/kit.gd, tests/test_body.gd, tests/test_perception.gd, tests/test_jumpy.gd |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |

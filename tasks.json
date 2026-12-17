@@ -72,9 +72,9 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "Слиты В6-В8, В5-бой. Ждут: В5 прочее, В10 (решение о test_build), В12 (#198), В9 (Идеи)",
-      "updated": "2026-12-17T00:34:00+00:00",
+      "state": "review",
+      "note": "В10 часть 1: PR 216, GUT 1111/1111",
+      "updated": "2026-12-17T00:42:20+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/catches.gd",
@@ -87,7 +87,8 @@
       ],
       "merging": false,
       "merged": true,
-      "slot": true
+      "slot": true,
+      "pr": 216
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
