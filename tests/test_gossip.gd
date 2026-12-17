@@ -91,7 +91,7 @@ func test_noah_tells_what_he_saw() -> void:
 	Dialogues.command("say", Gossip.TELL + "sivy.murder")
 	assert_eq(str(WorldState.dialogue["node"]), str(Dialogues.dialogues["yon"]["start"]), "назад к началу")
 	assert_true(Gossip.knows_of("yon", "sivy", "murder"))
-	assert_eq(Relations.value("yon", "sivy", "trust"), -1, "поверил — слабее увиденного")
+	assert_eq(Relations.value("yon", "sivy", "trust"), -2 + int(Gossip.data()["told_weaker"]), "поверил")
 
 
 func test_distrustful_does_not_believe_and_own_deeds_are_not_offered() -> void:
@@ -115,3 +115,42 @@ func test_bad_words_are_data_errors() -> void:
 	Rules.compile_effects(["did:nobody.theft", "did:sivy.flying"], "тест", errors)
 	Rules.compile_conditions(["knows_of:agnes.sivy"], "тест", errors)
 	assert_eq(errors.size(), 3)
+
+
+# --- шаг 2: наговор и заступничество ---------------------------------------------------
+
+func _open(who: String) -> void:
+	WorldState.dialogue = {"id": who, "node": str(Dialogues.dialogues[who]["start"]), "back": "", "fact": "",
+			"option": ""}
+
+
+func test_slander_works_until_exposed() -> void:
+	_nobody_sees()
+	_open("yon")
+	assert_true(_ids().has(Gossip.OPEN), "наговорить можно всегда")
+	Dialogues.command("say", Gossip.OPEN)
+	Dialogues.command("say", Gossip.SLANDER)
+	assert_true(_ids().has(Gossip.SLANDER + ".sivy"))
+	assert_false(_ids().has(Gossip.SLANDER + ".yon"), "на него самого — нет")
+	Dialogues.command("say", Gossip.SLANDER + ".sivy")
+	Dialogues.command("say", Gossip.LIE + "sivy.assault")
+	assert_eq(str(WorldState.dialogue["node"]), str(Dialogues.dialogues["yon"]["start"]), "назад к началу")
+	assert_true(Gossip.knows_of("yon", "sivy", "assault"))
+	var after: int = Relations.value("yon", "sivy", "trust")
+	assert_lt(after, 0, "поверил наговору")
+	WorldState.dialogue = {}
+	_together("yon", "sivy")
+	for i: int in range(Dialogues.LIE_EXPOSE_MINUTES):
+		Gossip.on_minute()
+	assert_false(Gossip.knows_of("yon", "sivy", "assault"), "вскрылось — дело забыто")
+	assert_eq(Relations.value("yon", "sivy", "trust"), 0, "доверие к оговорённому вернулось")
+	assert_true(Relations.knows("yon", "lie_exposed"), "у Ноя — вскрытая ложь")
+
+
+func test_vouch_needs_trust_to_noah() -> void:
+	var shift: int = int(Gossip.data()["vouch_shift"])
+	Gossip.answer("yon", Gossip.FOR + "sivy")
+	assert_eq(Relations.value("yon", "sivy", "trust"), 0, "мало доверяет Ною — не слушает")
+	Relations.shift("yon", "noah", "trust", int(Gossip.data()["vouch_trust"]))
+	Gossip.answer("yon", Gossip.FOR + "sivy")
+	assert_eq(Relations.value("yon", "sivy", "trust"), shift)

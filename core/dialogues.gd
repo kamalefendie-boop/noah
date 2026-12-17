@@ -245,8 +245,8 @@ func current_node() -> Dictionary:
 	var d: Dictionary = WorldState.dialogue
 	if d["node"] == HOW:
 		return _how_node()
-	if d["node"] == Gossip.NODE:
-		return Gossip.node(str(dialogues[d["id"]]["who"]))  # сплетни (#279)
+	if Gossip.is_node(str(d["node"])):
+		return Gossip.node(str(dialogues[d["id"]]["who"]), str(d["node"]))  # сплетни (#279)
 	return dialogues[d["id"]]["nodes"][d["node"]]
 
 
@@ -305,10 +305,10 @@ func _visible_options() -> Array[Dictionary]:
 			continue  # уже стоит на месте мягкого
 		elif Rules.check(od["if"]) and _lever_open(od):
 			out.append(od)
-	# Сплетни (#279): на первом узле разговора — рассказать о делах людей, если Ною есть что.
+	# Сплетни (#279): на первом узле разговора — рассказать о людях, наговорить, заступиться.
 	var d: Dictionary = WorldState.dialogue
 	if is_open() and str(d["node"]) == str(dialogues[d["id"]]["start"]) \
-			and not Gossip.topics(str(dialogues[d["id"]]["who"])).is_empty():
+			and Gossip.can_open(str(dialogues[d["id"]]["who"])):
 		out.append(Gossip.open_option())
 	return out
 
@@ -384,9 +384,9 @@ func _say(oid: String) -> void:
 		Trace.write("how_answer", [who, oid, repeat_option()])
 		_answer_how(oid, who)
 		return
-	if d["node"] == Gossip.NODE:
-		Gossip.answer(who, oid)
-		d["node"] = d["back"]
+	if Gossip.is_node(str(d["node"])):
+		var next: String = Gossip.answer(who, oid)
+		d["node"] = next if next != "" else d["back"]
 		_show()
 		return
 	if oid == Gossip.OPEN:
