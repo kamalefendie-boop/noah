@@ -27,7 +27,7 @@ func after_each() -> void:
 	LoopManager.booted = false
 	Thoughts.clear()
 	SaveFile.remove_all(SETTINGS_PATH)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _key(code: Key) -> void:
