@@ -136,13 +136,13 @@
       "issue": 283,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/tent"
       ],
-      "note": "",
-      "updated": "2026-12-17T20:48:37+00:00"
+      "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
+      "updated": "2026-12-17T21:02:33+00:00"
     },
     "NO-284": {
       "title": "Копилка: бои и преодоление, потолок за арку",
