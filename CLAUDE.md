@@ -38,7 +38,7 @@
 - **Сетка.** Логика ходит по квадратной сетке 1 м (`AStarGrid2D`, целые клетки) — той же, что в бою. 8 направлений, без срезания углов занятых клеток. Позиции и время — целые числа. 3D-фигурки только плавно двигаются между клетками. Видимость — луч по клеткам, без физики. `NavigationAgent3D` и физику для логики не использовать.
 - **Скорость** — шагов мира на клетку: бег 2, ходьба 4, с ношей 6, крадётся 8. В `WorldState` — номер шага, когда Ной встанет на следующую клетку.
 - **Ввод — командами со смыслом,** не кликами и не номерами кнопок: `move:x,y`, `look:dir`, `sneak:on|off`, `action:id,target`, `say:static_id`, `minigame:result`. Запись — массив `[шаг, порядковый номер, команда]`. Контрольный отпечаток — раз в игровую минуту.
-- **Случайность — только `Rng`** (решено 10 декабря 2026). **Мир:** зерно `Rng.world_seed` лежит в `WorldState` (`world_seed` в снимках и `start.json`), число — `Rng.world_roll(кто, шаг, зачем, сколько)`, чистая функция от зерна, человека, момента и смысла; общей очереди нет, поэтому вмешательство Ноя в одном месте не сдвигает случайность в другом. **Бой:** `Rng.combat_roll(отпечаток начала хода, боец, номер действия, сколько)`; шанса попадания нет, бой бросает только между равными вариантами (кого из равных бить, какое из равных мест занять). **Голова:** генератор `Rng.head`, состояние в `Head`, только для того, что мир не меняет. Никогда не вызывать `randf()`, `randi()`, `randomize()`. Зерно головы задаётся один раз при новой игре от системного времени. Версия сохранения — 7 (с застыванием Ноя после возврата: старые сохранения начинают новую игру).
+- **Случайность — только `Rng`** (решено 10 декабря 2026). **Мир:** зерно `Rng.world_seed` лежит в `WorldState` (`world_seed` в снимках и `start.json`), число — `Rng.world_roll(кто, шаг, зачем, сколько)`, чистая функция от зерна, человека, момента и смысла; общей очереди нет, поэтому вмешательство Ноя в одном месте не сдвигает случайность в другом. **Бой:** `Rng.combat_roll(отпечаток начала хода, боец, номер действия, сколько)`; шанса попадания нет, бой бросает только между равными вариантами (кого из равных бить, какое из равных мест занять). **Голова:** генератор `Rng.head`, состояние в `Head`, только для того, что мир не меняет. Никогда не вызывать `randf()`, `randi()`, `randomize()`. Зерно головы задаётся один раз при новой игре от системного времени. Версия сохранения — `LoopManager.SAVE_VERSION` (сейчас 8); сохранение старой версии начинает новую игру.
 - **В логике мира запрещены** `await`, `Timer`, `Tween`, сигналы физики и `Area3D`. Ожидание — состояние с номером шага, когда оно кончится.
 - **Смерть посреди шага:** `die()` только ставит отметку, откат — в конце шага. После `restore()` сцена мира пересоздаётся целиком.
 - **Подача смерти** (раздел 5, «Подача смерти и возврата»; `scenes/death_show.gd`, тест `test_death_show`). Мир: `resolve_death` до восстановления шлёт `death_presenting` (только показ), ставит `WorldState.noah_frozen_until` (шаг + `stress.json → death.frozen_minutes`; в снимках 0) и пишет файл до показа. Застывший Ной не принимает команд, они не пишутся (`World.accepts`); условие `frozen` — для реакций людей; `Recorder.frozen_until` — «Повторить путь» начинает жизнь так же. Сцена (`DeathShow`, только с графикой; числа — `data/death_show.json`, `DeathShow.check()`): вид держит последний миг (`WorldView.hold`), Ной падает назад или вперёд по удару, чернила, глухой звук, конус в точку; камера глаз в `SubViewport` пишет кадры в `user://deaths/<n>/`, в `Head` — пути; затем флешбек (не больше 3 смен кадра в секунду при любой стадии — `flashback_cuts` / `flips_per_second`; «Спокойный флешбек» — `Settings.calm_flashback`, F5 и пауза), строка о смерти и возврате словами Ноя (U2, `camp._return_words`) — после него: в шапке карт или мыслью вида `return`, пока идёт показ, строки и мысли скрыты, поза «осел» и фантомная боль — лицом и оттенком портрета Ноя (`DeathShow.noah_face` / `phantom_tint`; край экрана — только тон места). `Head.flashback_pending` — флешбек не показан, доигрывается при загрузке. Без графики — только заливка.
@@ -51,13 +51,20 @@
 ```
 res://core/            автозагрузки: rng, world_state, head, recorder, loop_manager,
                        knowledge, timeline, schedules, perception, errands, actions,
-                       combat, development, outcomes, dialogues, world, clock, session_log; классы без
-                       состояния: arc_data, rules, return_rules, save_file, snapshot_builder,
-                       snapshots, variants, paths, body, catches, settings, replay, senses, thoughts
+                       combat, development, outcomes, dialogues, world, clock, session_log;
+                       классы без состояния: arc_data, rules, rule_words, save_file, snapshot_builder,
+                       snapshots, variants, paths, body, catches, settings, replay, senses, thoughts,
+                       guard, prologue, grid, trace, run_state, death_mark, state_schema
                        бой разбит на части: combat (автозагрузка) + combat_ai, combat_strikes,
-                       combat_holds, combat_noah, combat_fatigue, combat_memory, combat_goals
-res://data/arc1/       JSON с данными арки, snapshots/ — снимки точек возврата
-res://scenes/          сцены (лагерь, Ной, интерфейс)
+                       combat_holds, combat_noah, combat_fatigue, combat_memory, combat_goals,
+                       combat_lessons, combat_schema
+                       каркас: Петля — growth, rescues; Лица — faces, relations, roles, designs;
+                       Отклик — world_changes, responses, world_traces, meetings; Драматург — drama
+                       реестр систем — systems; части мира — state_part, state_parts, *_state
+res://data/            общие для всех арок (traits, relations, roles, arcs, return_points, thoughts…)
+res://data/grey/       серая арка (игра); res://data/arc1/ — заглушки для тестов систем;
+                       snapshots/ и paths/ в каждой — снимки точек возврата и пути
+res://scenes/          сцены (main — мир и интерфейс, Ной, журнал, бой)
 res://tests/           тесты GUT
 res://tools/           команды без графики (пересборка снимков)
 docs/world-system.md   спецификация

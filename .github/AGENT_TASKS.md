@@ -2,7 +2,7 @@
 
 [Текущая занятость](https://github.com/kamalefendie-boop/noah/tree/codex/agent-board) · [Как взять задачу](../AGENT_WORKFLOW.md) · [Все Issues](https://github.com/kamalefendie-boop/noah/issues)
 
-Указатель на момент подключения. Перед работой открой актуальную очередь. В коде используется номер Issue. NO-001 входит в NO-005. Порядок работы см. в [плане](../docs/PLAN.md).
+**Архив:** указатель на момент подключения (13 декабря 2026), дальше не ведётся. Кто что делает сейчас — только [живая очередь](https://github.com/kamalefendie-boop/noah/tree/codex/agent-board) (`tasks.json`) и команда `status`. В коде используется номер Issue. NO-001 входит в NO-005. Порядок работы см. в [плане](../docs/PLAN.md).
 
 | Код | Задание | Условие |
 |---|---|---|

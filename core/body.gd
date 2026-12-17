@@ -84,7 +84,9 @@ static func wake(reason: String = "command") -> void:
 			WorldState.noah_wounds = 0
 			WorldState.noah_heals.clear()
 	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
-	if WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps():
+	# Разбудил бой (или Ной проснулся, когда бой уже идёт) — не пробуждение: иначе точка встала бы
+	# посреди боя и каждая смерть возвращала бы в его начало (аудит 17.12; решение автора; #264).
+	if reason != "combat" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps():
 		note_wake()
 		# Безопасность — опора одиночки (#120): проспал до конца в укрытии (zones.json → hideout),
 		# и его никто не нашёл. Раз за арку на укрытие.
