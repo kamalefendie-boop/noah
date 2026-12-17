@@ -729,6 +729,14 @@ func _update_units() -> void:
 			body.material_override = _mat(COLOR_ENEMY)
 			body.position = Vector3(0, 0.65, 0)
 			root.add_child(body)
+			# Модель вместо капсулы (#292): какая — по полям бойца (data/figures.json → units);
+			# капсула остаётся невидимой целью наведения и рамкой подписей.
+			var fig: PersonFigure = PersonFigure.new()
+			if fig.build_model(root, PersonFigure.unit_model(u), _units.size()):
+				body.layers = 0
+				body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				fig = null
 			var label: Label3D = Label3D.new()
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			label.no_depth_test = true
@@ -739,7 +747,8 @@ func _update_units() -> void:
 			label.position = Vector3(0, 2.0, 0)
 			root.add_child(label)
 			_pickable.append(body)
-			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body}
+			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body,
+					"figure": fig}
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
@@ -759,6 +768,12 @@ func _update_units() -> void:
 		var body: MeshInstance3D = _units[uid]["body"]
 		body.rotation = Vector3(-tilt, 0.0, 0.0)
 		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
+		var fig: PersonFigure = _units[uid]["figure"]
+		if fig != null:
+			# Наклон модели от стоп. Бойцы переставляются по клеткам рывком — скорость не считаем,
+			# стоят в стойке (delta 0).
+			fig.model.rotation = Vector3(-tilt, 0.0, 0.0)
+			fig.animate(0.0, false)
 	_update_unit_labels()
 
 

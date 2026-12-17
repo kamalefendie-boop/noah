@@ -11,5 +11,40 @@
 		"shchuka": "shchuka",
 		"veronika": "veronika",
 		"yon": "yon"
-	}
+	},
+	"_note_units": "Бойцы боя без человека лагеря (#292): первое правило, все поля которого совпали с бойцом и чья модель есть в проекте. Поля — как в бою: kind, ai (melee по умолчанию), armor (none по умолчанию). Броня человека — головной убор (решение 13.12): none — шапка (Оборванец), light — шапель (Копейщик, Арбалетчик), plate — саллет (Латник). Гоблины-рукопашники — пока модель стрелка, пока падальщик без рига.",
+	"units": [
+		{
+			"kind": "goblin",
+			"ai": "ranged",
+			"model": "goblin_archer"
+		},
+		{
+			"kind": "goblin",
+			"model": "goblin_scavenger"
+		},
+		{
+			"kind": "goblin",
+			"model": "goblin_archer"
+		},
+		{
+			"kind": "human",
+			"ai": "ranged",
+			"model": "crossbow"
+		},
+		{
+			"kind": "human",
+			"armor": "plate",
+			"model": "knight"
+		},
+		{
+			"kind": "human",
+			"armor": "light",
+			"model": "spearman"
+		},
+		{
+			"kind": "human",
+			"model": "beggar"
+		}
+	]
 }
