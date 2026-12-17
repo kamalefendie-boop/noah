@@ -3,8 +3,8 @@ extends GutTest
 ## общая библиотека анимаций, точка глаз на голове, выбор позы по состоянию мира.
 ## Картинку здесь не видно (рендер-заглушка) — проверки структурные.
 
-const NOAH: String = WorldView.NOAH_MODEL
-const LIB: String = WorldView.HUMANOID_ANIMS
+const NOAH: String = NoahFigure.NOAH_MODEL
+const LIB: String = NoahFigure.HUMANOID_ANIMS
 ## Кости профиля SkeletonProfileHumanoid, которые нужны всем анимациям.
 const PROFILE_BONES: Array[String] = ["Hips", "Spine", "Chest", "Neck", "Head", "LeftUpperArm", "LeftLowerArm",
 		"LeftHand", "RightUpperArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes",
@@ -64,7 +64,7 @@ func test_every_animation_is_retargeted_to_profile_and_has_tracks() -> void:
 	var lib: AnimationLibrary = load(LIB) as AnimationLibrary
 	assert_not_null(lib, "библиотека анимаций")
 	var sk: Skeleton3D = _skeleton(_model())
-	for anim_name: StringName in WorldView.NOAH_ANIMS:
+	for anim_name: StringName in NoahFigure.NOAH_ANIMS:
 		assert_true(lib.has_animation(anim_name), "в библиотеке «%s»" % anim_name)
 		if not lib.has_animation(anim_name):
 			continue
@@ -113,12 +113,12 @@ func test_view_uses_model_with_eye_anchor_on_the_head() -> void:
 	assert_true(model.is_ancestor_of(head), "кость головы — у модели Ноя")
 	var noah_xf: Transform3D = view.noah.global_transform
 	var local: Transform3D = noah_xf.affine_inverse() * eye.global_transform
-	assert_almost_eq(local.origin.y, WorldView.NOAH_EYE_REST.y, 0.05, "на уровне глаз")
+	assert_almost_eq(local.origin.y, NoahFigure.NOAH_EYE_REST.y, 0.05, "на уровне глаз")
 	assert_gt(local.origin.z, 0.15, "перед лицом (лицо — +Z узла noah, как «нос»)")
 	assert_almost_eq(local.origin.x, 0.0, 0.05, "по середине лица")
 	assert_almost_eq((-local.basis.z).dot(Vector3(0, 0, 1)), 1.0, 0.05, "−Z точки — туда, куда смотрит Ной")
 	var player: AnimationPlayer = model.get_node("NoahAnim") as AnimationPlayer
-	for anim_name: StringName in WorldView.NOAH_ANIMS:
+	for anim_name: StringName in NoahFigure.NOAH_ANIMS:
 		assert_true(player.has_animation(anim_name), "Ною доступна «%s»" % anim_name)
 	# Контур paper_post — по глубине и нормалям: материалы должны быть непрозрачными; тень — как у всех.
 	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
@@ -160,10 +160,10 @@ func test_model_stands_on_zero_faces_plus_z() -> void:
 func test_noah_plays_no_finger_tracks() -> void:
 	var view: WorldView = _with_view()
 	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
-	for anim_name: StringName in WorldView.NOAH_ANIMS:
+	for anim_name: StringName in NoahFigure.NOAH_ANIMS:
 		var bones: Dictionary = _bones_of(player.get_animation(anim_name))
 		for b: String in bones:
-			assert_false(WorldView.is_finger_bone(b), "«%s»: дорожка пальца %s" % [anim_name, b])
+			assert_false(NoahFigure.is_finger_bone(b), "«%s»: дорожка пальца %s" % [anim_name, b])
 		assert_true(bones.has("LeftHand") and bones.has("Head"), "«%s»: кисть и голова двигаются" % anim_name)
 	var lib: AnimationLibrary = load(LIB) as AnimationLibrary
 	assert_true(_bones_of(lib.get_animation(&"run")).has("LeftIndexProximal"), "общая библиотека не тронута")
@@ -181,24 +181,24 @@ func test_face_looks_where_the_nose_looked() -> void:
 
 
 func test_state_to_animation() -> void:
-	assert_eq(WorldView.noah_anim_for(false, "walk", false, false), &"idle", "стоит")
-	assert_eq(WorldView.noah_anim_for(false, "run", true, true), &"idle", "стоит — что бы ни нёс")
-	assert_eq(WorldView.noah_anim_for(true, "walk", false, false), &"walk", "идёт")
-	assert_eq(WorldView.noah_anim_for(true, "run", false, false), &"run", "бежит")
-	assert_eq(WorldView.noah_anim_for(true, "walk", true, false), &"sneak", "крадётся")
-	assert_eq(WorldView.noah_anim_for(true, "run", true, false), &"sneak", "крадётся и бегом — крадком (8 шагов)")
-	assert_eq(WorldView.noah_anim_for(true, "walk", false, true), &"carry", "с ношей")
-	assert_eq(WorldView.noah_anim_for(true, "run", false, true), &"carry", "с ношей бегом — с ношей (6 шагов)")
-	assert_eq(WorldView.noah_anim_for(true, "walk", true, true), &"sneak", "крадётся с ношей — крадком")
+	assert_eq(NoahFigure.noah_anim_for(false, "walk", false, false), &"idle", "стоит")
+	assert_eq(NoahFigure.noah_anim_for(false, "run", true, true), &"idle", "стоит — что бы ни нёс")
+	assert_eq(NoahFigure.noah_anim_for(true, "walk", false, false), &"walk", "идёт")
+	assert_eq(NoahFigure.noah_anim_for(true, "run", false, false), &"run", "бежит")
+	assert_eq(NoahFigure.noah_anim_for(true, "walk", true, false), &"sneak", "крадётся")
+	assert_eq(NoahFigure.noah_anim_for(true, "run", true, false), &"sneak", "крадётся и бегом — крадком (8 шагов)")
+	assert_eq(NoahFigure.noah_anim_for(true, "walk", false, true), &"carry", "с ношей")
+	assert_eq(NoahFigure.noah_anim_for(true, "run", false, true), &"carry", "с ношей бегом — с ношей (6 шагов)")
+	assert_eq(NoahFigure.noah_anim_for(true, "walk", true, true), &"sneak", "крадётся с ношей — крадком")
 
 
 func test_heavy_in_hands_is_read_from_items() -> void:
 	WorldState.items["hands"] = ""
-	assert_false(WorldView.noah_carries_heavy(), "пустые руки")
+	assert_false(NoahFigure.noah_carries_heavy(), "пустые руки")
 	WorldState.items["hands"] = "bucket"
-	assert_true(WorldView.noah_carries_heavy(), "ведро — heavy")
+	assert_true(NoahFigure.noah_carries_heavy(), "ведро — heavy")
 	WorldState.items["hands"] = "tray"
-	assert_false(WorldView.noah_carries_heavy(), "поднос — не heavy")
+	assert_false(NoahFigure.noah_carries_heavy(), "поднос — не heavy")
 
 
 func test_view_follows_world_without_writing_it() -> void:
@@ -233,7 +233,7 @@ func test_walk_speed_matches_cells() -> void:
 	var view: WorldView = _with_view()
 	var cell_m: float = 1.0  # клетка 1×1 м (шапка world_view.gd)
 	for anim_name: StringName in [&"walk", &"run", &"sneak", &"carry"]:
-		var stride: float = view._stride(anim_name)
+		var stride: float = view.figure._stride(anim_name)
 		assert_gt(stride, 0.1, "«%s»: опорная стопа уходит назад" % anim_name)
 		var steps: int = int(Grid.STEPS_PER_CELL[anim_name])
 		var speed: float = cell_m * Clock.STEPS_PER_SECOND / float(steps)
