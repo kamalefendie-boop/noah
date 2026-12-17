@@ -142,35 +142,6 @@
       "updated": "2026-12-16T23:55:20+00:00",
       "slot": true,
       "pr": 213
-    },
-    "NO-215": {
-      "title": "Пролог: четыре удара Ноя и фокусы в бою",
-      "issue": 215,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_schema.gd",
-        "core/combat_strikes.gd",
-        "core/combat_lessons.gd",
-        "core/combat_lessons.gd.uid",
-        "scenes/combat_hud.gd",
-        "data/grey/combats/prologue_edge.json",
-        "data/grey/paths",
-        "data/grey/snapshots",
-        "data/grey/prologue.json",
-        "tests/test_prologue_fight.gd",
-        "tests/test_grey_prologue.gd",
-        "docs/world-system.md",
-        "docs/plan.md"
-      ],
-      "note": "уроки боя, GUT 1113, CI зелёный на свежем main",
-      "updated": "2026-12-17T00:58:39+00:00",
-      "slot": true,
-      "pr": 217,
-      "merging": true
     }
   }
 }
