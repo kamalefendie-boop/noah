@@ -137,24 +137,6 @@
       "slot": true,
       "pr": 213
     },
-    "NO-220": {
-      "title": "UX: меню человека — цена, имя, зацепка",
-      "issue": 220,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/exploration/person_menu.gd",
-        "tests/test_person_menu_cost.gd",
-        "tests/test_person_menu_cost.gd.uid"
-      ],
-      "note": "PR 228, GUT 1116/1116",
-      "updated": "2026-12-17T11:16:03+00:00",
-      "slot": true,
-      "pr": 228,
-      "merging": true
-    },
     "NO-221": {
       "title": "UX: срочные строки вперёд очереди",
       "issue": 221,
