@@ -144,7 +144,22 @@
       "issue": 297,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/searches.gd",
+        "core/searches.gd.uid",
+        "core/searches_state.gd",
+        "core/searches_state.gd.uid",
+        "core/catches.gd",
+        "core/systems.gd",
+        "core/state_parts.gd",
+        "scenes/dialogue_view.gd",
+        "tests/test_searches.gd",
+        "tests/test_searches.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T22:52:37+00:00"
     }
   }
 }
