@@ -40,8 +40,8 @@ var _last_look: int = -1
 var _errand_label: Label
 var _sun: DayTasks.DayArc
 var _day: DayTasks = DayTasks.new()
-var _busy_bar: ProgressBar
-var _noah_face: TextureRect
+## Портрет Ноя в нижней полоске (лицо, полоска дела, копилка, знак «на грани»).
+var _noah_face: NoahFace
 ## Лента боя и прочий интерфейс боя (scenes/combat_hud.gd).
 var _combat_hud: CombatHud
 var _ctrl_hint: Label
@@ -62,54 +62,12 @@ var _last_access: String = "allowed"
 var _edge_tone: EdgeTone
 var _last_cell: Vector2i = Vector2i(-1, -1)
 var _last_busy: String = ""
-## Вздрагивание портрета Ноя (мысль группы со style.flinch, #123): последняя показанная мысль и твин.
+## Вздрагивание портрета Ноя (мысль группы со style.flinch, #123): последняя показанная мысль.
 var _flinch_seq: int = -1
-var _flinch: Tween
-var _face_home: Vector2 = Vector2.ZERO
 ## Подача смерти и возврата (раздел 5): показ последнего мига, камера глаз, флешбек, фантомная боль.
 var _show: DeathShow
 ## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
 var _restored_info: Dictionary = {}
-
-
-## Всплывающие строки и подслушанное читаются независимо, в порядке поступления.
-class MessageLine extends Label:
-	var _waiting: Array[Dictionary] = []
-	var speaker: String = ""
-	var source: Vector2i
-	var _left: float = 0.0
-
-	func push(line: String, who: String = "", cell: Vector2i = Vector2i.ZERO) -> void:
-		_waiting.append({"text": line, "who": who, "cell": cell})
-		if text.is_empty():
-			_next()
-
-	func _next() -> void:
-		var item: Dictionary = {} if _waiting.is_empty() else _waiting.pop_front()
-		text = str(item.get("text", ""))
-		speaker = str(item.get("who", ""))
-		source = item.get("cell", Vector2i.ZERO)
-		visible = not text.is_empty()
-		_left = maxf(2.5, text.length() / 15.0)
-
-	func tick(delta: float) -> void:
-		if text.is_empty():
-			return
-		_left -= delta
-		if _left <= 0.0:
-			_next()
-
-	func clear() -> void:
-		_waiting.clear()
-		_next()
-
-	## Убрать строку: если она на экране — сразу следующая из очереди.
-	func drop(line: String) -> void:
-		for i: int in range(_waiting.size() - 1, -1, -1):
-			if _waiting[i]["text"] == line:
-				_waiting.remove_at(i)
-		if text == line:
-			_next()
 
 
 func _ready() -> void:
@@ -256,9 +214,6 @@ func _exit_tree() -> void:
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
-var _edge_mark: Control
-## Копилка у портрета (#120): очки — кружками, путь к следующему — четвертью круга.
-var _bank: Label
 var _replay_hint: Label
 enum ReplayHint { UNKNOWN, NONE, PATH, FIGHT }
 var _replay_option: ReplayHint = ReplayHint.UNKNOWN
@@ -267,89 +222,6 @@ var _edge_people: EdgeMarks
 var _places: Wayfinding
 
 
-## Глазок видимости у портрета (скрытность): 2 — светло, 1 — полумрак, 0 — темно, -1 — замер или
-## спрятался (видно только вплотную). Только показ.
-## Тон по краю экрана: где Ноя возьмут (раздел 9, «Зоны»; ревью избыточности B8 — не штриховка,
-## штриховка только у того, чего Ной не видит). 1 — подозрительно (лёгкий), 2 — запрещено (густой).
-class EdgeTone extends Control:
-	const BANDS: int = 12
-	var level: int = 0
-	var _shown: float = 0.0
-
-	func set_level(l: int) -> void:
-		level = l
-
-	func _process(delta: float) -> void:
-		var target: float = [0.0, 0.45, 0.9][clampi(level, 0, 2)]
-		if absf(_shown - target) > 0.005:
-			_shown = move_toward(_shown, target, delta * 1.5)
-			queue_redraw()
-
-	func _draw() -> void:
-		if _shown <= 0.0:
-			return
-		var w: float = minf(size.x, size.y) * 0.09
-		for i: int in range(BANDS):
-			var t: float = float(i) / BANDS
-			var inset: float = w * t
-			var a: float = _shown * (1.0 - t) * 0.22
-			var c: Color = Color(0.08, 0.03, 0.02, a)
-			var band: float = w / BANDS + 0.5
-			draw_rect(Rect2(inset, inset, size.x - inset * 2.0, band), c)
-			draw_rect(Rect2(inset, size.y - inset - band, size.x - inset * 2.0, band), c)
-			draw_rect(Rect2(inset, inset + band, band, size.y - (inset + band) * 2.0), c)
-			draw_rect(Rect2(size.x - inset - band, inset + band, band, size.y - (inset + band) * 2.0), c)
-
-
-class VisEye extends Control:
-	var level: int = 2
-	var sneaking: bool = false
-
-	func set_level(l: int, sneak: bool) -> void:
-		if l == level and sneak == sneaking:
-			return
-		level = l
-		sneaking = sneak
-		tooltip_text = "Меня видно: " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
-		if sneaking:
-			tooltip_text += "\nНой крадётся"
-		queue_redraw()
-
-	func tracks_rect() -> Rect2:
-		if not sneaking:
-			return Rect2()
-		# У компактного глаза справа начинается подпись освещения.
-		var box: Vector2 = Vector2(14, 16)
-		var x: float = -box.x - 4.0 if size.x < box.x * 2.0 else size.x + 4.0
-		return Rect2(Vector2(x, floorf((size.y - box.y) * 0.5)), box)
-
-	func _draw() -> void:
-		var c: Vector2 = size / 2.0
-		var w: float = size.x / 2.0 - 2.0
-		var h: float = size.y / 2.0 - 2.0
-		var ink: Color = Color(0.9, 0.82, 0.6)
-		# Два следа у глазка остаются и когда Ной замер.
-		var tracks: Rect2 = tracks_rect()
-		if tracks.has_area():
-			for offset: Vector2 in [Vector2(3, 5), Vector2(10, 1)]:
-				var foot: Vector2 = tracks.position + offset
-				draw_line(foot, foot + Vector2(0, 5), ink, 4.0, true)
-				draw_circle(foot + Vector2(0, 8), 1.7, ink)
-		if level < 0:
-			draw_line(c - Vector2(w, 0), c + Vector2(w, 0), ink, 2.0)  # закрытый глаз
-			for i: int in range(-2, 3):
-				draw_line(c + Vector2(w * 0.4 * float(i), 0), c + Vector2(w * 0.45 * float(i), h * 0.6), ink, 1.5)
-			return
-		var pts: PackedVector2Array = PackedVector2Array()
-		for i: int in range(25):
-			var t: float = PI * float(i) / 24.0
-			pts.append(c + Vector2(-cos(t) * w, -sin(t) * h))
-		for i: int in range(1, 25):
-			var t: float = PI * float(i) / 24.0
-			pts.append(c + Vector2(cos(t) * w, sin(t) * h))
-		draw_polyline(pts, ink, 2.0)
-		var fill: Color = Color(0.95, 0.85, 0.5, [0.15, 0.5, 1.0][level])
-		draw_circle(c, h * 0.75, fill)
 ## Повтор шёл в прошлом кадре (кончился — строка, почему).
 var _replay_was: bool = false
 var _replay_menu: ReplayMenu
@@ -636,38 +508,6 @@ func _update_wayfinding(control: Control, frame: Rect2) -> void:
 	_places.speech(_subtitle, _camera, _view.visible_speaker(_subtitle.speaker), _subtitle.source, frame)
 
 
-## Внимание над людьми и у края экрана. Треугольник указывает на человека за кадром.
-class EdgeMarks:
-	extends Control
-	var marks: Array[Dictionary] = []
-
-	func _draw() -> void:
-		var font: Font = ThemeDB.fallback_font
-		for m: Dictionary in marks:
-			var p: Vector2 = m["pos"]
-			var d: Vector2 = m["dir"]
-			if bool(m["edge"]):
-				var side: Vector2 = Vector2(-d.y, d.x)
-				var col: Color = Color("ed6356") if bool(m["enemy"]) else Color("e9e0c8")
-				if m["mark"] == "⚑":
-					col = Wayfinding.GOLD
-				if bool(m["alert"]):
-					col = Color("f3b35a")
-				draw_colored_polygon(PackedVector2Array([p + d * 9.0, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
-				p -= d * 23.0
-			var mark: String = str(m["mark"])
-			if mark != "":
-				var mc: Color = Color(1.0, 0.45, 0.35) if mark == "!" else Color(1.0, 0.85, 0.4)
-				draw_circle(p, 14.0, Color("16151ce6"), true, -1, true)
-				if mark == "⚑":
-					draw_line(p + Vector2(-5, -8), p + Vector2(-5, 8), mc, 2.0, true)
-					draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -8), p + Vector2(8, -4), p + Vector2(-4, 1)]), mc)
-					continue
-				if mark == "?":
-					draw_arc(p, 13.0, -PI / 2, TAU * float(m["fill"]) - PI / 2, 40, mc, 2.5, true)
-				draw_string(font, p + Vector2(-10, 7), mark, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, mc)
-
-
 ## Сколько миллисекунд кадра отдавать ожиданию.
 const SKIP_MS: int = 30
 
@@ -790,41 +630,10 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_death_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_death_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_death_hint)
-	_noah_face = TextureRect.new()
-	_noah_face.anchor_top = 1.0
-	_noah_face.anchor_bottom = 1.0
-	_noah_face.offset_left = 14.0
-	_noah_face.offset_top = -149.0
-	_noah_face.offset_right = 122.0  # 108×135 — 4:5, как портреты
-	_noah_face.offset_bottom = -14.0
-	_noah_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_noah_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	# Щелчок по лицу Ноя — его страница в журнале.
-	_noah_face.mouse_filter = Control.MOUSE_FILTER_STOP
-	_noah_face.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
-			_hud.show_journal_page("Ной"))
+	_noah_face = NoahFace.new()
+	_noah_face.opened.connect(func() -> void: _hud.show_journal_page("Ной"))
 	layer.add_child(_noah_face)
-	_busy_bar = ProgressBar.new()
-	_busy_bar.show_percentage = false
-	_busy_bar.max_value = 1.0
-	_busy_bar.step = 0.0
-	_busy_bar.position = Vector2(0, -12)
-	_busy_bar.size = Vector2(108, 7)
-	_busy_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_busy_bar.visible = false
-	_noah_face.add_child(_busy_bar)
-	# Последнее предупреждение: знак на портрете, пока следующая смерть может довести до предела.
-	_edge_mark = Hud.edge_mark(0)
-	_edge_mark.visible = false
-	_noah_face.add_child(_edge_mark)
-	_bank = Label.new()
-	_bank.position = Vector2(2, -28)
-	_bank.add_theme_font_size_override("font_size", 18)
-	_bank.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
-	_bank.mouse_filter = Control.MOUSE_FILTER_PASS
-	_bank.tooltip_text = "Копилка: что понял о людях и что пережил. На смерти — по карте навыка на каждый кружок."
-	_noah_face.add_child(_bank)
 	_journal_hint = _key_hint(_noah_face, "J", Vector2(90, 108))
 	# Кто виден Ною, но за краем кадра, — метка у края экрана (камера ближе, взгляд длиннее кадра).
 	_edge_people = EdgeMarks.new()
@@ -926,22 +735,7 @@ func _update_thoughts(delta: float) -> void:
 		if seq != _flinch_seq:
 			_flinch_seq = seq
 			if Thoughts.flinches(kind):
-				_flinch_portrait()
-
-
-## Портрет в нижней полоске вздрагивает: вспышка оттенка и короткая дрожь (при «спокойном
-## флешбеке» — только оттенок). Только показ.
-func _flinch_portrait() -> void:
-	if _flinch != null and _flinch.is_valid():
-		_flinch.kill()
-		_noah_face.position = _face_home
-	_face_home = _noah_face.position
-	_noah_face.modulate = Color(1.35, 0.82, 0.78)
-	_flinch = create_tween()
-	if not Settings.calm_flashback_on():
-		for dx: float in [5.0, -4.0, 3.0, -2.0, 0.0]:
-			_flinch.tween_property(_noah_face, "position", _face_home + Vector2(dx, -absf(dx) * 0.3), 0.05)
-	_flinch.tween_property(_noah_face, "modulate", Color.WHITE, 0.45)
+				_noah_face.flinch()
 
 
 func _key_hint(parent: Control, key: String, pos: Vector2) -> Label:
@@ -1068,7 +862,7 @@ func _return_thought() -> void:
 	if Body.warn_before_night():
 		thoughts.append({"kind": "sleep_warning", "text": Body.night_thought()})
 	if bool(Head.last_death().get("further", false)):
-		thoughts.append({"kind": "further", "text": Hud.further_mark() + "."})
+		thoughts.append({"kind": "further", "text": LifeWords.further_mark() + "."})
 	_quiet_thoughts.after_return(thoughts, _hud.return_line, not Head.skill_deal.is_empty())
 
 
@@ -1084,8 +878,8 @@ func _on_ticked() -> void:
 	_day.update_errand(_errand_label)
 	_quiet_thoughts.update()
 	var confirming: bool = _day.confirming
-	_busy_bar.value = _day.progress()
-	_busy_bar.visible = WorldState.busy_action != ""
+	_noah_face.busy_bar.value = _day.progress()
+	_noah_face.busy_bar.visible = WorldState.busy_action != ""
 	if confirming and not _day.confirming:
 		_toast.drop(DayTasks.CONFIRM)
 	_hud.refresh()
@@ -1105,11 +899,8 @@ func _on_told(text: String, who: String, word: String) -> void:
 
 
 func _flash_face() -> void:
-	if _noah_face == null:
-		return
-	var tw: Tween = create_tween()
-	tw.tween_property(_noah_face, "modulate", Color(1.0, 0.35, 0.3), 0.08)
-	tw.tween_property(_noah_face, "modulate", Color.WHITE, 0.45)
+	if _noah_face != null:
+		_noah_face.flash()
 
 
 func _quiet() -> bool:
@@ -1210,12 +1001,7 @@ func _update_player_view() -> void:
 	_sun.tooltip_text = _time_words()
 	# Фантомная боль после возврата — лицом и оттенком портрета (край экрана — тон места).
 	var pain: float = _show.phantom_left()
-	var tex: Texture2D = Hud.portrait_texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
-	_noah_face.texture = tex
-	_edge_mark.visible = Development.on_edge()
-	_bank.text = Hud.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
-	_noah_face.self_modulate = _day.portrait_tint(DeathShow.phantom_tint(pain), _edge_mark.visible,
-			_hud._journal_noah.is_visible_in_tree(), Time.get_ticks_msec() / 1000.0)
+	_noah_face.show_state(_day, pain, _hud.noah_page.is_visible_in_tree())
 	_eye.set_level(-1 if WorldState.hidden or Perception.frozen() else Senses.light_at(WorldState.noah_cell()), WorldState.sneak)
 
 
@@ -1234,7 +1020,7 @@ func _return_words() -> String:
 	if death.is_empty() or Head.current_point == "":
 		return ""
 	var line: String = ArcData.death_words(str(death["cause"]))
-	var summary: String = Hud.return_summary(death)
+	var summary: String = LifeWords.return_summary(death)
 	line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
 	return "%s\nСнова %s — %s." % [line, _time_words(), Snapshots.point_label(Head.current_point)]
 

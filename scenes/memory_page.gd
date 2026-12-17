@@ -13,6 +13,8 @@ var _spread: BoxContainer
 var _records: VBoxContainer
 var _count: Label
 var _fold: ColorRect
+## Показать давние зацепки целиком (ссылка «и ещё N — давние»).
+var show_old_leads: bool = false
 
 
 func _init() -> void:
@@ -78,6 +80,104 @@ func _layout() -> void:
 			portrait.visible = not _spread.vertical
 
 
+## Записи памяти (вынесено из hud.gd, #198): что нового в этой жизни, зацепки, поручение, цепочки,
+## недослышанное, факты по разделам и забытое при срыве. Только читает Head. Вернёт true, если
+## записей почти нет — окно журнала тогда узкое.
+func refresh() -> bool:
+	var t: String = "[i]"
+	if LifeWords.new_fragment(Head.total_lives):
+		t += "В этой жизни я запомнил обрывок"
+		t += " и узнал новое.\n" if Head.saw_new_this_life() else ". Для открытия нужна вся фраза.\n"
+	elif Head.saw_new_this_life():
+		t += "В этой жизни я уже узнал новое\n"
+	elif not Head.fragments.is_empty():
+		t += "В этой жизни пока без открытий\n"
+	else:
+		t += "В этой жизни пока ничего нового\n"
+	t += "[/i]"
+	var mark: String = LifeWords.return_mark()
+	if mark != "":
+		t += "[i]%s[/i]\n" % mark
+	var leads: Array[Dictionary] = Knowledge.open_leads(0)
+	if not leads.is_empty():
+		t += section("Зацепки") + "\n"
+	for i: int in range(leads.size()):
+		if i == Knowledge.MAX_LEADS_SHOWN:
+			var more: String = "и ещё %d — давние" % (leads.size() - i)
+			t += "[url=old_leads]%s[/url]\n" % ("свернуть давние" if show_old_leads else more)
+			if not show_old_leads:
+				break
+		t += "• %s\n" % str(leads[i]["text"]).replace("[", "[lb]")
+	var e: Dictionary = Errands.current()
+	if not e.is_empty():
+		t += section("Поручение") + " · %s (%s)\n" % [str(e["text"]).replace("[", "[lb]"), _errand_status()]
+	# Цепочки (раздел 11): «звено → звено → …» — что Ной видел цепью, без пометки «факт».
+	if not Head.chains.is_empty():
+		t += section("Цепочки") + "\n"
+		for c: Variant in Head.chains:
+			t += "• %s\n" % Knowledge.chain_line(c).replace("[", "[lb]")
+	var unfinished: Array[String] = Knowledge.unfinished_lines()
+	if not unfinished.is_empty():
+		t += section("Недослышанное") + "\n"
+		for phrase: String in unfinished:
+			t += "• %s\n" % phrase.replace("[", "[lb]")
+	set_count(Head.facts.size(), not Head.forgotten.is_empty())
+	var compact: bool = Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty() \
+			and Head.forgotten.is_empty() and not show_old_leads
+	notes.text = t
+	for c: Node in facts.get_children():
+		facts.remove_child(c)
+		c.queue_free()
+	# Новое — в начале каждого раздела. Внутри обеих групп сохраняется порядок открытия.
+	var groups: Dictionary = {}
+	for i: int in range(Head.facts.size()):
+		var category: String = ArcData.fact_category(Head.facts[i])
+		if not groups.has(category):
+			groups[category] = []
+		groups[category].append(i)
+	for category: String in groups:
+		facts.add_child(heading(LifeWords.category(category)))
+		for fresh: bool in [true, false]:
+			for i: int in groups[category]:
+				if (i >= Head.facts_at_life_start) == fresh:
+					_add_fact_row(i, fresh)
+	# Забытое при срыве (#118): размытые записи — почти не видно, что там было. Не клякса: клякса —
+	# только испорченная запись (один знак — один смысл).
+	if not Head.forgotten.is_empty():
+		facts.add_child(heading("Забытое"))
+		for f: String in Head.forgotten:
+			var faded: RichTextLabel = entry()
+			faded.text = "[i]%s[/i]" % LifeWords.fact_line(f)
+			faded.modulate = Color(1, 1, 1, 0.22)
+			facts.add_child(faded)
+	return compact
+
+
+func _add_fact_row(i: int, is_new: bool) -> void:
+	var f: String = Head.facts[i]
+	var row: HBoxContainer = HBoxContainer.new()
+	var line: RichTextLabel = entry()
+	var fresh: String = "[color=#853b20][b]Новое · [/b][/color]" if is_new else ""
+	line.text = fresh + LifeWords.fact_line(f)
+	row.add_child(line)
+	if Head.corrupted.has(f):
+		# Неуверенная запись: размазанная клякса у строки.
+		var blot: TextureRect = TextureRect.new()
+		blot.texture = CardArt.blot_texture("smear", i)
+		blot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		blot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		blot.custom_minimum_size = Vector2(46, 22)
+		blot.modulate = INK
+		row.add_child(blot)
+	elif ArcData.fact_category(f) == "routine":
+		illustrate(row, f)
+	facts.add_child(row)
+
+
+func _errand_status() -> String:
+	return str({"active": "идёт", "done": "сделано", "abandoned": "брошено"}.get(str(WorldState.errand.get("status", "")), ""))
+
+
 static func section(title: String) -> String:
 	return "\n[color=#%s][font_size=19][b]%s[/b][/font_size][/color]" % [OCHRE.to_html(false), title]
 
@@ -119,7 +219,7 @@ func illustrate(row: HBoxContainer, id: String) -> void:
 		if who.is_empty() or not Head.faces.has(who) or not ArcData.npcs().has(who) \
 				or ArcData.npc_name(who).is_empty() or not str(fact.get("text", "")).contains(ArcData.npc_name(who)):
 			return
-		var texture: Texture2D = Hud.portrait_texture(who, "calm")
+		var texture: Texture2D = Portraits.texture(who, "calm")
 		if texture == null:
 			return
 		var face: TextureRect = TextureRect.new()

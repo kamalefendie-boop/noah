@@ -15,17 +15,14 @@ signal footstep(cell: Vector2i, radius: int)
 
 ## Половина угла конуса — 60°: cos = 0,5. Дальше 30° от взгляда — край глаза (senses.json).
 const VIEW_COS: float = 0.5
-## Дальность по свету — senses.json → view (светло 9, полумрак 6, темно 3); эти — для тестов.
-const VIEW_DAY: int = 9
-const VIEW_NIGHT: int = 3
+## Дальность по свету — senses.json → view (Senses.view_for); констант для тестов нет (аудит В10).
 ## Спрятавшегося видно только вплотную — senses.json → view.hidden (Senses.hidden_view(), и в бою, В4).
 ## Подслушивание: целиком / обрывками; пока Ной стоит и ничего не делает — дальше (отдельной
 ## кнопки «подслушивать» нет, решение автора, аудит 11.12, М6).
 const HEAR_FULL: int = 3
 const HEAR_FRAGMENT: int = 7
 const HEAR_BONUS_EAVESDROP: int = 3
-## Шум бега — для тестов; шаги в мире и в бою — senses.json (Senses.step_noise, В4).
-const NOISE_RUN: int = 7
+## Шум шагов в мире и в бою — senses.json (Senses.step_noise, В4).
 ## «Пуганый»: громкий шум (радиус не меньше LOUD) не дальше JUMPY_NEAR клеток от Ноя —
 ## Ной вздрагивает и роняет то, что держит в руках. Свой шум его не пугает.
 const LOUD: int = 5

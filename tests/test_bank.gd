@@ -79,9 +79,9 @@ func test_bank_survives_save() -> void:
 
 
 func test_bank_marks() -> void:
-	assert_eq(Hud.bank_marks(0, 0, 4), "○")
-	assert_eq(Hud.bank_marks(2, 2, 4), "●●◑")
-	assert_eq(Hud.bank_marks(7, 3, 4), "●●●●●+2◕")
+	assert_eq(LifeWords.bank_marks(0, 0, 4), "○")
+	assert_eq(LifeWords.bank_marks(2, 2, 4), "●●◑")
+	assert_eq(LifeWords.bank_marks(7, 3, 4), "●●●●●+2◕")
 
 
 func test_cards_by_way_and_by_what_was_survived() -> void:

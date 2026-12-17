@@ -71,7 +71,7 @@ func test_visible_from_nightmares_with_own_mark() -> void:
 		if str(o["id"]) == CRUEL:
 			assert_true(bool(o["cruel"]), "своя пометка")
 			assert_ne(str(o["type"]), "fear", "это не рычаг «страх»")
-	assert_ne(Hud.CRUEL_MARK, str(Hud.LEVER_NAMES["fear"]))
+	assert_ne(DialogueView.CRUEL_MARK, str(DialogueView.LEVER_NAMES["fear"]))
 
 
 func test_edge_takes_over_the_soft_answer() -> void:
@@ -97,9 +97,9 @@ func test_price_angry_and_hurt_for_the_life() -> void:
 	assert_eq(str(WorldState.dialogue.get("node", "")), "hurt", "узел ответа — из данных")
 	assert_eq(str(WorldState.npc_state(WHO, "mood")), "angry", "собеседник зол")
 	assert_eq(int(WorldState.npc_state(WHO, "hurt")), 1, "hurt до конца жизни")
-	assert_eq(Hud.portrait_expr(WHO, ""), "angry", "лицо на портрете — angry")
+	assert_eq(Portraits.expression(WHO, ""), "angry", "лицо на портрете — angry")
 	WorldState.set_npc_state(WHO, "mood", "calm")
-	assert_eq(Hud.portrait_expr(WHO, ""), "angry", "hurt держит лицо злым, даже если mood успокоили")
+	assert_eq(Portraits.expression(WHO, ""), "angry", "hurt держит лицо злым, даже если mood успокоили")
 	assert_eq(WorldState.witchcraft, w, "колдовство не растёт")
 	assert_true(Head.cruel_to.has(WHO), "голова помнит")
 	# Смерть: мир откатывается (hurt — нет), голова — помнит.

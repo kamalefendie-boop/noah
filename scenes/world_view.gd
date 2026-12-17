@@ -1055,11 +1055,11 @@ func hovered_death() -> String:
 ## Чернильные пятна на клетках прошлых смертей — видны только игроку.
 ## Клякса «small» (варианты a/b), поворот — от номера смерти, чтобы пятна не были одинаковыми.
 func _build_death_marks() -> void:
-	var textures: Array[Texture2D] = [Hud.blot_texture("small", 0), Hud.blot_texture("small", 1)]
+	var textures: Array[Texture2D] = [CardArt.blot_texture("small", 0), CardArt.blot_texture("small", 1)]
 	for i: int in range(Head.deaths.size()):
 		var d: Dictionary = Head.deaths[i]
 		var cell: Vector2i = Vector2i(int(d["x"]), int(d["y"]))
-		_death_lines[cell] = Hud.death_line(d)
+		_death_lines[cell] = LifeWords.death_line(d)
 		var pos: Vector3 = cell_center(cell) + Vector3(0, 0.02 + 0.001 * (i % 7), 0)
 		var tex: Texture2D = textures[i % 2]
 		if tex == null:

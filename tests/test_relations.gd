@@ -190,6 +190,6 @@ func test_nameless_killer_gets_a_nickname() -> void:
 	Faces.see("patrol", Faces.traits_of("patrol")[0])
 	Relations.name_nameless("patrol_1", "killer")
 	assert_string_ends_with(Relations.nameless_name("patrol_1"), "дозорный")
-	assert_true(Hud.death_line(Head.deaths[0]).contains("дозорный"))
+	assert_true(LifeWords.death_line(Head.deaths[0]).contains("дозорный"))
 	var card: Dictionary = Faces.cards().filter(func(c: Dictionary) -> bool: return c["subject"] == "patrol")[0]
 	assert_string_ends_with(str(card["name"]), "дозорный")

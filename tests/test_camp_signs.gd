@@ -35,7 +35,7 @@ func after_each() -> void:
 func test_errand_and_direction_share_flag_and_disappear_together() -> void:
 	_camp._camera.h_offset = 30.0
 	_camp._update_edge_people()
-	var flag: Camp.EdgeMarks = _camp.bar._caption.get_child(0) as Camp.EdgeMarks
+	var flag: EdgeMarks = _camp.bar._caption.get_child(0) as EdgeMarks
 	assert_true(flag.is_visible_in_tree())
 	assert_eq(flag.marks[0]["mark"], "⚑")
 	assert_true(_camp._edge_people.marks.any(func(m: Dictionary) -> bool:

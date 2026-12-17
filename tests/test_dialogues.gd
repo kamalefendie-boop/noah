@@ -131,8 +131,8 @@ func test_only_a_fully_heard_destination_makes_the_answer_grey() -> void:
 	add_child_autofree(hud)
 	hud.refresh()
 	var button: Button = hud.dialogue_options.get_child(_ids(Dialogues.options()).find("yon_warn"))
-	assert_eq(button.get_theme_color("font_color"), Color(Hud.COLOR_HEARD))
-	assert_eq(Hud.LEVER_NAMES["leverage"], "СЛАБОСТЬ")
+	assert_eq(button.get_theme_color("font_color"), Color(DialogueView.COLOR_HEARD))
+	assert_eq(DialogueView.LEVER_NAMES["leverage"], "СЛАБОСТЬ")
 
 
 func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
@@ -161,7 +161,7 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	World.submit("say:yon_bye")
 	World.step()
 	TestKit.die()
-	assert_true(hud._history.is_empty())
+	assert_true(hud.dialogue.history.is_empty())
 
 
 func test_position_in_dialogue_survives_save() -> void:
@@ -220,9 +220,9 @@ func test_mood_tag_sets_portrait_expression() -> void:
 	var line: Dictionary = (Dialogues.dialogues["sivy"]["nodes"]["angry"]["lines"] as Array)[0]
 	assert_eq(line["mood"], "angry")
 	assert_eq(line["text"], "Пусть только сунется…")
-	assert_not_null(Hud.portrait_texture("sivy", "angry"))
-	assert_not_null(Hud.portrait_texture("sivy", "no_such_face"), "нет выражения — берём calm")
-	assert_null(Hud.portrait_texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
+	assert_not_null(Portraits.texture("sivy", "angry"))
+	assert_not_null(Portraits.texture("sivy", "no_such_face"), "нет выражения — берём calm")
+	assert_null(Portraits.texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
 
 
 func test_gift_memory_keeps_heard_lines_grey_after_new_game() -> void:

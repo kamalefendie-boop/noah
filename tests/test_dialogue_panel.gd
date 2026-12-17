@@ -52,7 +52,7 @@ func test_short_history_and_choices_fit_after_resize() -> void:
 			assert_between(gap, 10.0, 35.0, str(res))
 			assert_gte(text.size.y, float(text.get_content_height()), str(res))
 			assert_eq(hud.dialogue_options.get_child_count(), count)
-			var visible_area: Rect2 = hud._dialogue_body.scroll.get_global_rect().grow(1)
+			var visible_area: Rect2 = hud.dialogue.body.scroll.get_global_rect().grow(1)
 			for reply: Button in hud.dialogue_options.get_children():
 				assert_true(visible_area.encloses(reply.get_global_rect()), str(res))
 				assert_true(hud.dialogue.get_global_rect().encloses(reply.get_global_rect()))
@@ -63,7 +63,7 @@ func test_short_history_and_choices_fit_after_resize() -> void:
 func test_history_follows_new_lines_and_preserves_manual_scroll() -> void:
 	_four_choices()
 	for i: int in range(20):
-		hud._history.append("Длинная строка разговора. ".repeat(4))
+		hud.dialogue.history.append("Длинная строка разговора. ".repeat(4))
 	hud.refresh()
 	await _layout()
 	var bar: VScrollBar = hud.dialogue_text.get_v_scroll_bar()
@@ -77,7 +77,7 @@ func test_history_follows_new_lines_and_preserves_manual_scroll() -> void:
 	assert_eq(bar.value, 0.0)
 	assert_same(hud.dialogue_options.get_child(0), first)
 	assert_eq(first.get_global_rect(), rect)
-	hud._history.append("Последняя реплика.")
+	hud.dialogue.history.append("Последняя реплика.")
 	hud.refresh()
 	await _layout()
 	assert_almost_eq(bar.value + bar.page, bar.max_value, 1.0)
@@ -121,12 +121,12 @@ func test_number_and_mouse_send_same_choices_in_order() -> void:
 
 
 func test_combined_warnings_fit_and_overflow_is_scrollable() -> void:
-	var panel: Hud.DialoguePanel = hud._dialogue_body
+	var panel: DialogueView.DialoguePanel = hud.dialogue.body
 	panel.replace_options([])
 	var option: Dictionary = {"text": "Длинный ответ. ".repeat(16), "heard": true, "risky": true,
 			"impossible": true, "prev": "поверил"}
 	for i: int in range(4):
-		panel.add_reply(i, option, [Hud.CRUEL_MARK, Hud.LEVER_NAMES["leverage"]], func() -> void: pass)
+		panel.add_reply(i, option, [DialogueView.CRUEL_MARK, DialogueView.LEVER_NAMES["leverage"]], func() -> void: pass)
 	await _layout()
 	var last: Button = hud.dialogue_options.get_child(3)
 	for mark: String in ["ЖЕСТОКО", "СЛАБОСТЬ", "РИСКОВАННО", "УЖЕ СЛЫШАЛ", "спросит, откуда знаю", "поверил"]:
@@ -145,7 +145,7 @@ func test_current_line_uses_header_and_history_restores_the_speaker() -> void:
 	assert_eq(hud.dialogue_name.text, ArcData.npc_name("yon"))
 	assert_eq(hud.dialogue_text.get_parsed_text(), first)
 	var current: String = hud.dialogue_text.text
-	assert_string_contains(current, Hud.COLOR_CURRENT)
+	assert_string_contains(current, DialogueView.COLOR_CURRENT)
 	_four_choices()
 	Head.heard["yon:warned:0"] = true
 	Head.heard["yon:warned:1"] = true
@@ -168,16 +168,16 @@ func test_current_line_uses_header_and_history_restores_the_speaker() -> void:
 	assert_eq(transcript.count(hud.dialogue_name.text.to_upper()), 1)
 	assert_true(transcript.ends_with(str(lines[0]["text"]) + "\n" + str(lines[1]["text"])))
 	assert_false(hud.dialogue_text.text.contains(current), "Предыдущий узел перешёл в историю")
-	assert_string_contains(hud.dialogue_text.text, Hud.COLOR_PAST)
-	assert_string_contains(hud.dialogue_text.text, Hud.COLOR_FAMILIAR)
+	assert_string_contains(hud.dialogue_text.text, DialogueView.COLOR_PAST)
+	assert_string_contains(hud.dialogue_text.text, DialogueView.COLOR_FAMILIAR)
 
 
 func test_current_speech_stands_out_even_when_familiar() -> void:
-	var past: Color = Color(Hud.COLOR_PAST)
-	_check_contrast(past, Hud.DialoguePanel.BACKGROUND)
-	for color: Color in [Color(Hud.COLOR_CURRENT), Color(Hud.COLOR_FAMILIAR)]:
+	var past: Color = Color(DialogueView.COLOR_PAST)
+	_check_contrast(past, DialogueView.DialoguePanel.BACKGROUND)
+	for color: Color in [Color(DialogueView.COLOR_CURRENT), Color(DialogueView.COLOR_FAMILIAR)]:
 		assert_gt(color.srgb_to_linear().get_luminance(), past.srgb_to_linear().get_luminance())
-	assert_ne(Hud.COLOR_CURRENT, Hud.COLOR_FAMILIAR)
+	assert_ne(DialogueView.COLOR_CURRENT, DialogueView.COLOR_FAMILIAR)
 
 
 func test_speaker_changes_keep_attribution() -> void:

@@ -30,7 +30,7 @@ func setup(source: Label, eye: Control, wait_hint: Label) -> void:
 	_caption = Ink.line(self, "П О Р У Ч Е Н И Е", 12, Ink.GOLD)
 	_caption.position = Vector2(64, 20)
 	# Та же отрисовка, что и у края кадра, только без стрелки направления.
-	var flag: Camp.EdgeMarks = Camp.EdgeMarks.new()
+	var flag: EdgeMarks = EdgeMarks.new()
 	flag.mouse_filter = MOUSE_FILTER_IGNORE
 	flag.marks.append({"pos": Vector2(-24, 12), "dir": Vector2.ZERO, "edge": false, "mark": "⚑"})
 	_caption.add_child(flag)
@@ -136,7 +136,7 @@ func refresh(words: String) -> void:
 		queue_redraw()
 	_task.mouse_filter = MOUSE_FILTER_IGNORE if task.is_empty() else MOUSE_FILTER_STOP
 	_time.text = words
-	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + Hud.wounds_text(WorldState.noah_wounds)
+	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + LifeWords.wounds_text(WorldState.noah_wounds)
 	var level: int = _eye.get("level")
 	_light.text = "Спрятался" if level < 0 else ["В темноте", "В полумраке", "На свету"][level]
 	var body: Array[String] = []
