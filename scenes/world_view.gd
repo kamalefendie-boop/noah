@@ -1604,6 +1604,9 @@ func _update_people() -> void:
 			marks.append("насторожен")
 		if str(npc["activity"]) == "sleep":
 			marks.append("спит")
+		# Идёт доносить на Ноя (Г6 аудита 17.12; решение автора — пятый значок, #251).
+		if Relations.reporting(str(code)):
+			marks.append("доносит")
 		# Знание в мире (раздел 8): известное «слово» действует на этого человека — значок.
 		if Knowledge.word_known(str(code)):
 			marks.append("✦")
