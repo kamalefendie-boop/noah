@@ -142,7 +142,16 @@
       "issue": 221,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/message_line.gd",
+        "scenes/camp.gd",
+        "tests/test_message_line.gd",
+        "tests/test_message_line.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T13:35:30+00:00"
     },
     "NO-222": {
       "title": "UX: кнопка «Конец хода · Пробел»",
