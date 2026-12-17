@@ -142,16 +142,17 @@
       "issue": 224,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/minigame_band.gd",
         "tests/test_minigame_place.gd",
         "tests/test_minigame_place.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T13:41:16+00:00",
-      "slot": true
+      "note": "мини-игра вниз",
+      "updated": "2026-12-17T14:34:22+00:00",
+      "slot": true,
+      "pr": 245
     },
     "NO-246": {
       "title": "Почистить старые логи тестов на компьютере автора",
