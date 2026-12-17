@@ -178,15 +178,16 @@
       "issue": 266,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "claude.md",
         ".github/agent_tasks.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T17:39:01+00:00",
-      "slot": true
+      "note": "CLAUDE.md и AGENT_TASKS",
+      "updated": "2026-12-17T17:39:05+00:00",
+      "slot": true,
+      "pr": 267
     }
   }
 }
