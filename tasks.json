@@ -158,7 +158,16 @@
       "issue": 292,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/figures.json",
+        "scenes/person_figure.gd",
+        "scenes/world_view.gd",
+        "tests/test_person_figure.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-17T22:10:24+00:00"
     }
   }
 }
