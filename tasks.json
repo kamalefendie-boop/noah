@@ -94,7 +94,7 @@
       "issue": 138,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "agent_workflow.md",
@@ -146,11 +146,12 @@
         "tests/test_wayfinding.gd",
         "tests/test_windows_export.gd"
       ],
-      "note": "Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198",
-      "updated": "2026-12-17T16:18:29+00:00",
+      "note": "сцена main, строка о теле, GUT 1149",
+      "updated": "2026-12-17T16:28:56+00:00",
       "merging": false,
       "merged": true,
-      "slot": true
+      "slot": true,
+      "pr": 256
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
