@@ -183,7 +183,22 @@
       "issue": 247,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/world_changes.gd",
+        "core/rescues.gd",
+        "tests/test_faces_changes.gd",
+        "tests/test_faces_changes.gd.uid",
+        "data/arc1/snapshots",
+        "data/arc1/paths",
+        "data/grey/snapshots",
+        "data/grey/paths",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T14:17:45+00:00"
     }
   }
 }
