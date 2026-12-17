@@ -27,3 +27,4 @@
 | [NO-221](https://github.com/kamalefendie-boop/noah/issues/221) | UX: срочные строки вперёд очереди | Свободно | — |  |
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
+| [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
