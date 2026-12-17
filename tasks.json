@@ -132,9 +132,10 @@
         "tests/test_wake_in_combat.gd.uid"
       ],
       "note": "Бой — не пробуждение",
-      "updated": "2026-12-17T17:33:41+00:00",
+      "updated": "2026-12-17T18:06:13+00:00",
       "slot": true,
-      "pr": 265
+      "pr": 265,
+      "merging": true
     },
     "NO-266": {
       "title": "Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS",
