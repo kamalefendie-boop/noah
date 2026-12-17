@@ -120,6 +120,9 @@ func can_see(a: String, b: String) -> bool:
 		return false
 	var pa: Vector2i = WorldState.person_cell(a)
 	var pb: Vector2i = WorldState.person_cell(b)
+	# Дальше самой большой дальности не видно при любом свете — без расчёта света (скорость, #255).
+	if Rules.dist(pa, pb) > Senses.max_view():
+		return false
 	if b == "noah" and (WorldState.hidden or frozen()) and Rules.dist(pa, pb) > Senses.hidden_view():
 		return false
 	# Сонному Ною конус короче, спящий не видит ничего (раздел 12).

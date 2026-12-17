@@ -91,6 +91,7 @@ static func _check_order(c: Dictionary) -> bool:
 
 
 static func load_arc(errors: Array[String]) -> void:
+	_base = {}
 	var traits: Dictionary = ArcData.traits_catalog().get("traits", {})
 	for r: String in ids():
 		for c: Variant in ((data()["roles"] as Dictionary)[r] as Dictionary).get("candidates", []):
@@ -117,10 +118,17 @@ static func load_arc(errors: Array[String]) -> void:
 
 ## Носитель роли по данным (начало арки).
 static func base_holder(role: String) -> String:
-	for who: String in ArcData.npc_codes():
-		if ((ArcData.npcs()[who] as Dictionary).get("roles", []) as Array).has(role):
-			return who
-	return ""
+	if not _base.has(role):
+		_base[role] = ""
+		for who: String in ArcData.npc_codes():
+			if ((ArcData.npcs()[who] as Dictionary).get("roles", []) as Array).has(role):
+				_base[role] = who
+				break
+	return str(_base[role])
+
+
+## Носители ролей из данных — на арку (base_holder зовут каждый шаг; #255).
+static var _base: Dictionary = {}
 
 
 ## Носитель роли сейчас; выбыл — "" (роль пуста).
