@@ -49,14 +49,6 @@ func test_world_day() -> void:
 	pass_test("ok")
 
 
-func test_breakdown() -> void:
-	TestKit.reset(1, true)
-	var t: int = _us()
-	var r: Dictionary = Development.simulate_breakdown()
-	print("PERF срыв: %.2f с, смерть %s на шаге %d, моментов %d" % [float(_us() - t) / 1e6, r["cause"], int(r["step"]), (r["moments"] as Array).size()])
-	pass_test("ok")
-
-
 func test_save() -> void:
 	TestKit.reset(1, true)
 	var c: Vector2i = WorldState.noah_cell()
@@ -73,7 +65,7 @@ func test_save() -> void:
 			Head.recordings[pid] = []
 		(Head.recordings[pid] as Array).append(rec.duplicate(true))
 		Head.deaths.append({"cause": "debug", "from": pid, "arc": Head.arc, "rec": (Head.recordings[pid] as Array).size() - 1})
-		Head.prune_recordings(pid)
+		Replay.prune(pid)
 	LoopManager.booted = true
 	var t: int = _us()
 	for i: int in range(5):

@@ -15,10 +15,14 @@ const SEEN: int = 2
 ## Человек -> [{trait, conds}]: проявления, которые проверяются, пока Ной его видит.
 static var _watch: Dictionary = {}
 static var _routine_places: int = 3
+## Черты человека или вида — на арку и прохождение (traits_of зовут каждый шаг; #255).
+static var _traits_cache: Dictionary = {}
+static var _traits_seed: int = -1
 
 
 static func load_arc(errors: Array[String]) -> void:
 	_watch = {}
+	_traits_cache = {}
 	var cat: Dictionary = ArcData.traits_catalog()
 	var traits: Dictionary = cat.get("traits", {})
 	_routine_places = int(cat.get("routine_places", 3))
@@ -101,6 +105,17 @@ static func subject_of(who: String) -> String:
 
 ## Черты человека или вида. Безымянным — выпавшие в этом прохождении.
 static func traits_of(subject: String) -> Array[String]:
+	if _traits_seed != Head.playthrough_seed:
+		_traits_cache = {}
+		_traits_seed = Head.playthrough_seed
+	if not _traits_cache.has(subject):
+		_traits_cache[subject] = _traits_of(subject)
+	var out: Array[String] = []
+	out.assign(_traits_cache[subject])
+	return out
+
+
+static func _traits_of(subject: String) -> Array[String]:
 	var out: Array[String] = []
 	var kinds: Dictionary = ArcData.nameless()
 	if kinds.has(subject):
@@ -250,7 +265,7 @@ static func on_step() -> void:
 		return
 	for who: String in _watch:
 		var n: Dictionary = WorldState.npcs[who]
-		if str(n["out"]) != "" or not Perception.can_see("noah", who):
+		if str(n["out"]) != "" or not _pending(who) or not Perception.can_see("noah", who):
 			continue
 		var subject: String = subject_of(who)
 		if not Head.faces.has(subject):
@@ -263,6 +278,22 @@ static func on_step() -> void:
 				see(subject, t)
 		if subject == who:
 			_note_routine(subject, int(n["entry"]))  # у безымянных распорядка как грани нет
+
+
+## Есть ли что узнать о человеке, если Ной его увидит: карточки ещё нет, черта не узнана, распорядок
+## не открыт. Нечего — видимость не считаем (скорость, #255; поведение то же).
+static func _pending(who: String) -> bool:
+	var subject: String = subject_of(who)
+	if not Head.faces.has(subject):
+		return true
+	if subject == who and level(subject, StateSchema.ROUTINE) < SEEN:
+		return true
+	var has: Array[String] = traits_of(subject)
+	for w: Dictionary in _watch[who]:
+		var t: String = w["trait"]
+		if has.has(t) and level(subject, t) < SEEN:
+			return true
+	return false
 
 
 static func _note_routine(subject: String, entry: int) -> void:
