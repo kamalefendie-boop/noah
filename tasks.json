@@ -175,7 +175,16 @@
       "issue": 251,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/world_view.gd",
+        "core/relations.gd",
+        "tests/test_report_mark.gd",
+        "tests/test_report_mark.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T15:07:00+00:00"
     }
   }
 }
