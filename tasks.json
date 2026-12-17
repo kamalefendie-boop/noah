@@ -86,7 +86,7 @@
       "issue": 261,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/day_tasks.gd",
@@ -94,9 +94,10 @@
         "tests/test_day_words.gd",
         "tests/test_day_words.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T20:42:48+00:00",
-      "slot": true
+      "note": "день словами после пятого",
+      "updated": "2026-12-17T20:43:00+00:00",
+      "slot": true,
+      "pr": 282
     },
     "NO-279": {
       "title": "Смута: рычаг Ноя через доверие (1Б)",
