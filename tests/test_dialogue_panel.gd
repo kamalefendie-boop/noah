@@ -31,6 +31,14 @@ func _layout() -> void:
 		await get_tree().process_frame
 
 
+## Ответ «сплетни» на первом узле (#279) — последним, сверх ответов узла.
+func _gossip() -> int:
+	for o: Dictionary in Dialogues.options():
+		if str(o["id"]) == Gossip.OPEN:
+			return 1
+	return 0
+
+
 func _four_choices() -> void:
 	for id: String in ["sivy_drinks_evenings", "dogs_bark_at_night", "goblin_tracks_ford"]:
 		Knowledge.learn(id)
@@ -51,7 +59,7 @@ func test_short_history_and_choices_fit_after_resize() -> void:
 			var gap: float = hud.dialogue_options.global_position.y - text.global_position.y - text.get_content_height()
 			assert_between(gap, 10.0, 35.0, str(res))
 			assert_gte(text.size.y, float(text.get_content_height()), str(res))
-			assert_eq(hud.dialogue_options.get_child_count(), count)
+			assert_eq(hud.dialogue_options.get_child_count(), count + _gossip())
 			var visible_area: Rect2 = hud.dialogue.body.scroll.get_global_rect().grow(1)
 			for reply: Button in hud.dialogue_options.get_children():
 				assert_true(visible_area.encloses(reply.get_global_rect()), str(res))
@@ -98,7 +106,7 @@ func test_number_and_mouse_send_same_choices_in_order() -> void:
 			hud.refresh()
 		await _layout()
 		var options: Array[Dictionary] = Dialogues.options()
-		assert_eq(options.size(), count)
+		assert_eq(options.size(), count + _gossip())
 		for i: int in range(count):
 			var button: Button = hud.dialogue_options.get_child(i)
 			var center: Vector2 = button.get_global_rect().get_center()

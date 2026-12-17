@@ -8,6 +8,8 @@ const KEY: String = "gossip"
 var knows: Dictionary = {}
 ## Молва о людях: сколько минут пара «a|b» пробыла вместе, пока одному есть что рассказать.
 var talk: Dictionary = {}
+## Наговоры Ноя (шаг 2): [собеседник, о ком, поступок, минут рядом (-1 — вскрылся), сдвиг доверия, сдвиг страха].
+var lies: Array = []
 
 
 ## Часть Сплетен в мире сейчас.
@@ -24,6 +26,8 @@ func snapshot_into(out: Dictionary) -> void:
 		out["gossip_knows"] = knows.duplicate(true)
 	if not talk.is_empty():
 		out["gossip_talk"] = talk.duplicate()
+	if not lies.is_empty():
+		out["gossip_lies"] = lies.duplicate(true)
 
 
 func restore_from(s: Dictionary) -> void:
@@ -35,3 +39,7 @@ func restore_from(s: Dictionary) -> void:
 			list.append(str(k))
 		knows[str(who)] = list
 	talk = int_values(s.get("gossip_talk", {}))
+	lies = []
+	for l: Variant in s.get("gossip_lies", []):
+		var a: Array = l
+		lies.append([str(a[0]), str(a[1]), str(a[2]), int(a[3]), int(a[4]), int(a[5])])

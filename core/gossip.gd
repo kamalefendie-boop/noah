@@ -10,9 +10,15 @@ extends RefCounted
 ##   Ной тоже знает, если видел.
 ## - Правдивый слух: в разговоре на первом узле есть ответ gossip.json → open; за ним — дела людей,
 ##   которые Ной видел (кроме дел самого собеседника). Собеседник верит, если доверяет Ною не ниже
-##   believe_trust: знает дело и сдвигает доверие слабее увиденного.
+##   believe_trust: знает дело и сдвигает доверие слабее увиденного на told_weaker.
 ## - Молва о людях: как Молва о Ное (Relations.on_minute) — двое рядом, не спят, не враги, копят
 ##   rumor.talk_minutes, пересказывают друг другу, что знают о других (не о самом слушателе).
+## - Наговор (шаг 2): «Наговорить на…» → человек → поступок из slander_acts. Верит — как правдивому.
+##   Собеседник и тот, на кого наговорил, пробыли рядом LIE_EXPOSE_MINUTES (как ложь об источнике,
+##   Dialogues) — ложь вскрылась: сдвиг доверия к оговорённому возвращается, дело забыто, а у Ноя —
+##   поступок lie_exposed (собеседник — жертва). Кому собеседник успел пересказать, те помнят.
+## - Заступничество (шаг 2): «Заступиться за…» → человек. Собеседник, который доверяет Ною не ниже
+##   vouch_trust, доверяет ему на vouch_shift больше.
 ## Всё — в мире (GossipState), откатывается смертью. Систем сюжет не видит: кто и что сделал — только из данных.
 
 const FILE: String = "res://data/gossip.json"
@@ -20,6 +26,10 @@ const NODE: String = "gossip"
 const OPEN: String = "gossip.open"
 const BACK: String = "gossip.back"
 const TELL: String = "gossip.tell."
+const SLANDER: String = "gossip.slander"
+const LIE: String = "gossip.lie."
+const VOUCH: String = "gossip.vouch"
+const FOR: String = "gossip.for."
 
 static var _d: Dictionary = {}
 
@@ -37,11 +47,16 @@ static func load_arc(errors: Array[String]) -> void:
 	for k: Variant in (raw as Dictionary):
 		if not str(k).begins_with("_"):
 			_d[str(k)] = (raw as Dictionary)[k]
-	for k: String in ["open", "ask", "tell", "back"]:
+	for k: String in ["open", "ask", "tell", "back", "slander", "slander_who", "slander_what", "vouch", "vouch_who",
+			"vouch_for"]:
 		if str(_d.get(k, "")) == "":
 			errors.append("gossip.json: нет строки «%s»" % k)
-	if not (_d.get("believe_trust", null) is float or _d.get("believe_trust", null) is int):
-		errors.append("gossip.json: believe_trust — нужно целое")
+	for k: String in ["believe_trust", "told_weaker", "vouch_trust", "vouch_shift"]:
+		if not (_d.get(k, null) is float or _d.get(k, null) is int):
+			errors.append("gossip.json: %s — нужно целое" % k)
+	for a: Variant in _d.get("slander_acts", []):
+		if not Relations.ACTS.has(str(a)):
+			errors.append("gossip.json: slander_acts — нет такого поступка «%s»" % a)
 	var acts: Dictionary = _d.get("acts", {})
 	for a: String in Relations.ACTS:
 		if str(acts.get(a, "")) == "":
@@ -164,6 +179,30 @@ static func on_minute() -> void:
 			for n: String in to_a:
 				_learn(a, n.get_slice(".", 0), n.get_slice(".", 1), weaker)
 	GossipState.of().talk = kept
+	_expose_lies()
+
+
+## Наговор вскрывается, когда собеседник и оговорённый пробыли рядом (оба на месте) LIE_EXPOSE_MINUTES.
+static func _expose_lies() -> void:
+	for l: Variant in GossipState.of().lies:
+		var lie: Array = l
+		if int(lie[3]) < 0:
+			continue
+		var listener: String = str(lie[0])
+		var about: String = str(lie[1])
+		if not (Perception.present(listener) and Perception.present(about)) \
+				or Rules.dist(WorldState.person_cell(listener), WorldState.person_cell(about)) > Rules.NEAR_CELLS:
+			continue
+		lie[3] = int(lie[3]) + 1
+		if int(lie[3]) < Dialogues.LIE_EXPOSE_MINUTES:
+			continue
+		lie[3] = -1
+		Relations.shift(listener, about, "trust", -int(lie[4]))
+		Relations.shift(listener, about, "fear", -int(lie[5]))
+		(GossipState.of().knows.get(listener, []) as Array).erase(about + "." + str(lie[2]))
+		Relations.act("lie_exposed", listener, [listener])
+		if not RunState.building and not RunState.simulating and not DeathMark.pending():
+			Head.noah_thought.emit("lie_exposed", Thoughts.how_text("lie_exposed"))
 
 
 static func _can_talk(who: String) -> bool:
@@ -192,39 +231,113 @@ static func topics(listener: String) -> Array[String]:
 	return out
 
 
+## Есть ли с этим собеседником о ком говорить (кроме него в лагере есть люди).
+static func can_open(listener: String) -> bool:
+	return not _others(listener).is_empty()
+
+
 ## Ответ на первом узле разговора, который открывает узел сплетен.
 static func open_option() -> Dictionary:
-	return {"id": OPEN, "text": str(_d.get("open", "")), "type": "gossip", "if": [] as Array[Dictionary],
-			"risky": false, "next": "end"}
+	return _opt(OPEN, str(_d.get("open", "")))
 
 
-## Узел сплетен: собеседник спрашивает, ответы — дела, которые Ной видел, и «ничего».
-static func node(listener: String) -> Dictionary:
+static func _opt(id: String, text: String) -> Dictionary:
+	return {"id": id, "text": text, "type": "", "if": [] as Array[Dictionary], "risky": false, "next": "end"}
+
+
+## Узел ли это сплетен (NODE, SLANDER, SLANDER.<кто>, VOUCH).
+static func is_node(id: String) -> bool:
+	return id == NODE or id.begins_with(SLANDER) or id == VOUCH
+
+
+## Люди, о ком можно говорить с этим собеседником: в лагере, не он сам, по порядку кодов.
+static func _others(listener: String) -> Array[String]:
+	var out: Array[String] = []
+	for who: String in ArcData.npc_codes():
+		if who != listener and str(WorldState.npcs[who]["out"]) == "":
+			out.append(who)
+	return out
+
+
+## Узлы сплетен. NODE: дела, которые Ной видел, «наговорить», «заступиться», «ничего».
+## SLANDER — на кого; SLANDER.<кто> — что; VOUCH — за кого.
+static func node(listener: String, id: String = NODE) -> Dictionary:
 	var opts: Array = []
-	var acts: Dictionary = _d.get("acts", {})
-	for t: String in topics(listener):
-		var about: String = t.get_slice(".", 0)
-		var text: String = str(_d.get("tell", "")).replace("{name}", ArcData.npc_name(about)) \
-				.replace("{act}", str(acts.get(t.get_slice(".", 1), "")))
-		opts.append({"id": TELL + t, "text": text, "type": "", "if": [] as Array[Dictionary], "risky": false,
-				"next": "end"})
-	opts.append({"id": BACK, "text": str(_d.get("back", "")), "type": "", "if": [] as Array[Dictionary],
-			"risky": false, "next": "end"})
-	return {"lines": [{"who": listener, "text": str(_d.get("ask", "")), "if": [] as Array[Dictionary]}],
+	var line: String = str(_d.get("ask", ""))
+	if id == NODE:
+		for t: String in topics(listener):
+			opts.append(_opt(TELL + t, _tell_text(t.get_slice(".", 0), t.get_slice(".", 1))))
+		opts.append(_opt(SLANDER, str(_d.get("slander", ""))))
+		opts.append(_opt(VOUCH, str(_d.get("vouch", ""))))
+	elif id == SLANDER or id == VOUCH:
+		line = str(_d.get("slander_who" if id == SLANDER else "vouch_who", ""))
+		for who: String in _others(listener):
+			if id == SLANDER:
+				opts.append(_opt(SLANDER + "." + who, ArcData.npc_name(who)))
+			else:
+				opts.append(_opt(FOR + who, str(_d.get("vouch_for", "")).replace("{name}", ArcData.npc_name(who))))
+	elif id.begins_with(SLANDER + "."):
+		var about: String = id.trim_prefix(SLANDER + ".")
+		line = str(_d.get("slander_what", ""))
+		for a: Variant in _d.get("slander_acts", []):
+			opts.append(_opt(LIE + about + "." + str(a), _tell_text(about, str(a))))
+	opts.append(_opt(BACK, str(_d.get("back", ""))))
+	return {"lines": [{"who": listener, "text": line, "if": [] as Array[Dictionary]}],
 			"options": opts, "effects": [] as Array[Dictionary]}
 
 
-## Ной выбрал ответ в узле сплетен. Правдивый слух: собеседник верит, если доверяет Ною не ниже
-## believe_trust, — знает дело и сдвигает доверие к тому, о ком речь, слабее увиденного.
-static func answer(listener: String, oid: String) -> void:
-	if not oid.begins_with(TELL):
-		return
-	var t: String = oid.trim_prefix(TELL)
-	if not topics(listener).has(t):
-		return
-	if Relations.value(listener, Relations.NOAH, "trust") < int(_d.get("believe_trust", 0)):
+static func _tell_text(about: String, act: String) -> String:
+	return str(_d.get("tell", "")).replace("{name}", ArcData.npc_name(about)) \
+			.replace("{act}", str((_d.get("acts", {}) as Dictionary).get(act, "")))
+
+
+static func _believes(listener: String, need: String) -> bool:
+	return Relations.value(listener, Relations.NOAH, "trust") >= int(_d.get(need, 0))
+
+
+## Ной выбрал ответ в узле сплетен. Возвращает узел, куда идти дальше; пусто — назад, откуда пришёл.
+static func answer(listener: String, oid: String) -> String:
+	if oid == SLANDER or oid == VOUCH:
+		return oid
+	if oid.begins_with(SLANDER + "."):
+		return oid if _others(listener).has(oid.trim_prefix(SLANDER + ".")) else ""
+	if oid.begins_with(TELL):
+		_tell(listener, oid.trim_prefix(TELL))
+	elif oid.begins_with(LIE):
+		_slander(listener, oid.trim_prefix(LIE))
+	elif oid.begins_with(FOR):
+		_vouch(listener, oid.trim_prefix(FOR))
+	return ""
+
+
+## Правдивый слух: верит, если доверяет Ною не ниже believe_trust, — знает дело, доверие слабее увиденного
+## на told_weaker (слово Ноя в глаза; Молва дальше слабее на rumor.weaker).
+static func _tell(listener: String, t: String) -> void:
+	if not topics(listener).has(t) or not _believes(listener, "believe_trust"):
 		return
 	if knows_of(listener, t.get_slice(".", 0), t.get_slice(".", 1)):
 		return
-	var weaker: int = int((Relations.data().get("rumor", {}) as Dictionary).get("weaker", 1))
-	_learn(listener, t.get_slice(".", 0), t.get_slice(".", 1), weaker)
+	_learn(listener, t.get_slice(".", 0), t.get_slice(".", 1), int(_d.get("told_weaker", 0)))
+
+
+## Наговор: как правдивый слух, но запоминается ложью — со сдвигом, который вернётся при вскрытии.
+static func _slander(listener: String, t: String) -> void:
+	var about: String = t.get_slice(".", 0)
+	var act: String = t.get_slice(".", 1)
+	if not _others(listener).has(about) or not (_d.get("slander_acts", []) as Array).has(act):
+		return
+	if not _believes(listener, "believe_trust") or knows_of(listener, about, act):
+		return
+	var trust: int = Relations.value(listener, about, "trust")
+	var fear: int = Relations.value(listener, about, "fear")
+	_learn(listener, about, act, int(_d.get("told_weaker", 0)))
+	GossipState.of().lies.append([listener, about, act, 0, Relations.value(listener, about, "trust") - trust,
+			Relations.value(listener, about, "fear") - fear])
+
+
+## Заступничество: доверяет Ною не ниже vouch_trust — доверяет тому, за кого заступился, больше.
+static func _vouch(listener: String, about: String) -> void:
+	if _others(listener).has(about) and _believes(listener, "vouch_trust"):
+		Relations.shift(listener, about, "trust", int(_d.get("vouch_shift", 1)))
+
+
