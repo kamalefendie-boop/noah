@@ -29,3 +29,4 @@
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
 | [NO-226](https://github.com/kamalefendie-boop/noah/issues/226) | Точка ноль — снимок мира этой жизни | Свободно · ждёт NO-219 | — |  |
+| [NO-227](https://github.com/kamalefendie-boop/noah/issues/227) | UX: время стоит, пока открыто меню человека | Свободно | — |  |
