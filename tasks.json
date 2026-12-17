@@ -190,7 +190,8 @@
         "tests/test_supports.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T18:44:53+00:00"
+      "updated": "2026-12-17T18:45:09+00:00",
+      "slot": true
     }
   }
 }
