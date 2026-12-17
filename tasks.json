@@ -99,10 +99,14 @@
         "scenes/world_view.gd",
         "scenes/noah_figure.gd",
         "scenes/noah_figure.gd.uid",
-        "tests/test_noah_model.gd"
+        "tests/test_noah_model.gd",
+        "scenes/combat_cells.gd",
+        "scenes/combat_cells.gd.uid",
+        "tests/test_combat_cells.gd",
+        "tests/test_combat_cells.gd.uid"
       ],
       "note": "часть 1: NoahFigure",
-      "updated": "2026-12-17T19:03:49+00:00",
+      "updated": "2026-12-17T19:03:55+00:00",
       "slot": true,
       "pr": 278
     },
