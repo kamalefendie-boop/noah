@@ -7,6 +7,8 @@ extends TextureRect
 
 ## Щелчок по лицу.
 signal opened
+## Щелчок по перу — страница «Люди».
+signal people_opened
 
 var busy_bar: ProgressBar
 ## Последнее предупреждение: знак на портрете, пока следующая смерть может довести до предела.
@@ -14,6 +16,8 @@ var edge_mark: Control
 ## Копилка у портрета (#120): очки — кружками, путь к следующему — четвертью круга.
 var bank: Label
 var journal_hint: Label
+## Перо у портрета (#249): в «Людях» есть узнанное, которого игрок ещё не видел.
+var feather: Feather
 var _flinch: Tween
 var _home: Vector2 = Vector2.ZERO
 
@@ -50,6 +54,14 @@ func _init() -> void:
 	bank.mouse_filter = Control.MOUSE_FILTER_PASS
 	bank.tooltip_text = "Копилка: что понял о людях и что пережил. На смерти — по карте навыка на каждый кружок."
 	add_child(bank)
+	feather = Feather.new()
+	feather.position = Vector2(84, -34)
+	feather.visible = false
+	feather.tooltip_text = "Узнал о людях новое. Щелчок — журнал, «Люди»."
+	feather.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			people_opened.emit())
+	add_child(feather)
 
 
 ## Лицо по стадии и боли, знак «на грани», копилка, оттенок дня (DayTasks.portrait_tint).
@@ -57,6 +69,7 @@ func show_state(day: DayTasks, pain: float, journal_noah_open: bool) -> void:
 	texture = Portraits.texture("noah", DeathShow.noah_face(str(Development.stage()["id"]), pain))
 	edge_mark.visible = Development.on_edge()
 	bank.text = LifeWords.bank_marks(Head.skill_points, Head.bank, Growth.point_threshold())
+	feather.visible = Faces.has_news()
 	self_modulate = day.portrait_tint(DeathShow.phantom_tint(pain), edge_mark.visible,
 			journal_noah_open, Time.get_ticks_msec() / 1000.0)
 
@@ -80,3 +93,24 @@ func flash() -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(self, "modulate", Color(1.0, 0.35, 0.3), 0.08)
 	tw.tween_property(self, "modulate", Color.WHITE, 0.45)
+
+
+## Перо: стержень и опахало штрихами, цвет копилки. Только показ.
+class Feather:
+	extends Control
+
+	const INK: Color = Color(0.92, 0.78, 0.5)
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(22, 26)
+		size = custom_minimum_size
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _draw() -> void:
+		var tip: Vector2 = Vector2(4, 24)
+		var top: Vector2 = Vector2(19, 2)
+		draw_line(tip, top, INK, 1.6, true)
+		for i: int in range(1, 7):
+			var p: Vector2 = tip.lerp(top, 0.25 + 0.11 * i)
+			draw_line(p, p + Vector2(-5, -2), INK, 1.2, true)
+			draw_line(p, p + Vector2(2, 4), INK, 1.2, true)

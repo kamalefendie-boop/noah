@@ -619,6 +619,7 @@ func _setup_labels() -> Array[CanvasLayer]:
 	# Щелчок по лицу Ноя — его страница в журнале.
 	_noah_face = NoahFace.new()
 	_noah_face.opened.connect(func() -> void: _hud.show_journal_page("Ной"))
+	_noah_face.people_opened.connect(func() -> void: _hud.show_journal_page("Люди"))
 	layer.add_child(_noah_face)
 	_journal_hint = _key_hint(_noah_face, "J", Vector2(90, 108))
 	# Кто виден Ною, но за краем кадра, — метка у края экрана (камера ближе, взгляд длиннее кадра).

@@ -128,7 +128,9 @@ func test_people_page_shows_facets_and_empty_cells() -> void:
 	hud.show_journal_page("Люди")
 	var card: Node = hud.people_page.find_child("card_sivy", true, false)
 	assert_not_null(card)
-	var texts: Array[String] = _texts(card)
+	var texts: Array[String] = []
+	for s: String in _texts(card):
+		texts.append(s.trim_prefix(PeoplePage.NEW_MARK))  # узнанное впервые помечено «Новое» (#249)
 	assert_true(texts.has("Пьёт"))
 	assert_true(texts.has("Вооружён" + PeoplePage.HEARD_MARK), "слух — с пометкой")
 	assert_true(texts.has(PeoplePage.EMPTY), "неузнанная грань — пустая клетка")

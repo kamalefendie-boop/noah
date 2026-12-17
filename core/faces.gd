@@ -170,9 +170,71 @@ static func _raise(subject: String, name: String, to: int) -> void:
 	(Head.faces[subject] as Dictionary)[name] = to
 	Head.note_new()
 	Head.dirty = true
+	_say_learned(subject, name, to)
 	var facet: String = StateSchema.ROUTINE if name == StateSchema.ROUTINE else facet_of(name)
 	if facet != "":
 		Growth.understand("%s.%s" % [subject, facet], level(subject, facet))  # копилка (#120)
+
+
+## Узнанное видно в моменте (#249; решение автора 17.12): тихая мысль словами Ноя —
+## traits.json → learned.seen / learned.heard, {кто} и {черта}. Нет шаблона — молча.
+static func _say_learned(subject: String, name: String, to: int) -> void:
+	if not shown_on_cards(name):
+		return
+	var learned: Dictionary = ArcData.traits_catalog().get("learned", {})
+	var text: String = str(learned.get("seen" if to >= SEEN else "heard", ""))
+	if text == "":
+		return
+	var what: String = label_of(subject, name)
+	text = text.replace("{кто}", name_of(subject)).replace("{черта}", what.substr(0, 1).to_lower() + what.substr(1))
+	Head.noah_thought.emit("face", text)
+
+
+## Имя на карточке: человек — имя, вид безымянных — прозвище Ноя или подпись вида.
+static func name_of(subject: String) -> String:
+	if ArcData.nameless().has(subject):
+		return str(Head.nicknames.get(subject, (ArcData.nameless()[subject] as Dictionary).get("label", subject)))
+	return ArcData.npc_name(subject)
+
+
+## Подпись черты (или грани замысла, или распорядка) для карточки и мысли.
+static func label_of(subject: String, name: String) -> String:
+	var cat: Dictionary = ArcData.traits_catalog()
+	if name == StateSchema.ROUTINE:
+		return str(cat.get("routine_label", name))
+	var facet: String = facet_of(name)
+	if StateSchema.DESIGN_FACETS.has(facet):
+		return str(Designs.facet(subject, facet).get("label", name))
+	var target: String = name.get_slice(":", 1) if name.contains(":") else ""
+	var label: String = str(((cat.get("traits", {}) as Dictionary).get(name.get_slice(":", 0), {}) as Dictionary).get("label", name))
+	return label.replace("{target}", ArcData.npc_name(target))
+
+
+## Черта видна на карточке «Людей»: у неё есть грань (или это распорядок). Умение учителя
+## («teaches:…») без грани — его не показывают и о нём не думают вслух.
+static func shown_on_cards(name: String) -> bool:
+	return name == StateSchema.ROUTINE or facet_of(name) != ""
+
+
+## Узнанное, которого игрок ещё не видел на странице «Люди» (#249): уровень в голове выше показанного.
+static func is_news(subject: String, name: String) -> bool:
+	return shown_on_cards(name) and level(subject, name) > int((Head.faces_shown.get(subject, {}) as Dictionary).get(name, 0))
+
+
+## Есть ли в «Людях» непоказанное — перо у портрета.
+static func has_news() -> bool:
+	for subject: Variant in Head.faces:
+		for name: Variant in Head.faces[subject]:
+			if is_news(str(subject), str(name)):
+				return true
+	return false
+
+
+## Страница «Люди» показана: всё узнанное — увиденным. Только показ.
+static func mark_shown() -> void:
+	if Head.faces_shown != Head.faces:
+		Head.faces_shown = Head.faces.duplicate(true)
+		Head.dirty = true
 
 
 ## Реплика с пометкой trait («кто.черта») услышана целиком — слух.
@@ -239,7 +301,6 @@ static func cards() -> Array[Dictionary]:
 	order.append_array(kinds)
 	var cat: Dictionary = ArcData.traits_catalog()
 	var labels: Dictionary = cat.get("facets", {})
-	var traits: Dictionary = cat.get("traits", {})
 	for subject: String in order:
 		var known: Dictionary = Head.faces[subject]
 		var nameless: bool = ArcData.nameless().has(subject)
@@ -250,17 +311,15 @@ static func cards() -> Array[Dictionary]:
 			var items: Array[Dictionary] = []
 			if f == StateSchema.ROUTINE:
 				if int(known.get(StateSchema.ROUTINE, 0)) >= SEEN:
-					items.append({"text": str(cat.get("routine_label", "")), "level": SEEN})
+					items.append({"text": str(cat.get("routine_label", "")), "level": SEEN,
+							"new": is_news(subject, StateSchema.ROUTINE)})
 			else:
 				var ids: Array = known.keys()
 				ids.sort()
 				for t: Variant in ids:
 					if facet_of(str(t)) != f:
 						continue
-					var target: String = str(t).get_slice(":", 1) if str(t).contains(":") else ""
-					var label: String = str(Designs.facet(subject, f).get("label", t)) if StateSchema.DESIGN_FACETS.has(f) \
-							else str((traits[str(t).get_slice(":", 0)] as Dictionary).get("label", t))
-					items.append({"text": label.replace("{target}", ArcData.npc_name(target)), "level": int(known[t])})
+					items.append({"text": label_of(subject, str(t)), "level": int(known[t]), "new": is_news(subject, str(t))})
 			facets.append({"label": str(labels.get(f, f)), "items": items})
 		var first: String = subject
 		if nameless:
@@ -270,6 +329,5 @@ static func cards() -> Array[Dictionary]:
 					break
 		out.append({"subject": subject, "portrait": first, "facets": facets,
 				"attitude": "" if nameless else Relations.words(subject),
-				"name": str(Head.nicknames.get(subject, (ArcData.nameless()[subject] as Dictionary).get("label", subject))) \
-						if nameless else ArcData.npc_name(subject)})
+				"name": name_of(subject)})
 	return out
