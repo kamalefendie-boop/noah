@@ -26,4 +26,4 @@
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
-| [NO-238](https://github.com/kamalefendie-boop/noah/issues/238) | Документы: поля Лиц, Отклика и Драматурга — в частях мира | В работе | agent-733f1fce8ed5b04f | docs/world-system.md, docs/code-notes.md, docs/responses.md |
+| [NO-238](https://github.com/kamalefendie-boop/noah/issues/238) | Документы: поля Лиц, Отклика и Драматурга — в частях мира | На ревью | agent-733f1fce8ed5b04f | [PR #239](https://github.com/kamalefendie-boop/noah/pull/239) · Документы: поля в частях мира · docs/world-system.md, docs/code-notes.md, docs/responses.md |

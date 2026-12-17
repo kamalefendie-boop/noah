@@ -170,16 +170,17 @@
       "issue": 238,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "docs/world-system.md",
         "docs/code-notes.md",
         "docs/responses.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T12:51:26+00:00",
-      "slot": true
+      "note": "Документы: поля в частях мира",
+      "updated": "2026-12-17T12:51:30+00:00",
+      "slot": true,
+      "pr": 239
     }
   }
 }
