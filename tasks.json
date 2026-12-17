@@ -149,7 +149,7 @@
       "issue": 249,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/faces.gd",
@@ -165,9 +165,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-17T15:02:04+00:00",
-      "slot": true
+      "note": "Узнанное о людях видно в моменте",
+      "updated": "2026-12-17T15:02:09+00:00",
+      "slot": true,
+      "pr": 250
     }
   }
 }
