@@ -170,7 +170,15 @@
       "issue": 238,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "docs/world-system.md",
+        "docs/code-notes.md",
+        "docs/responses.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T12:51:16+00:00"
     }
   }
 }
