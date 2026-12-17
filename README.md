@@ -22,3 +22,4 @@
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-284](https://github.com/kamalefendie-boop/noah/issues/284) | Копилка: бои и преодоление, потолок за арку | На ревью | agent-733f1fce8ed5b04f | [PR #287](https://github.com/kamalefendie-boop/noah/pull/287) · копилка по решению 17.12 · core/growth.gd, core/faces.gd, core/head.gd, core/combat.gd, scenes/life_words.gd, scenes/noah_face.gd, tests/test_bank.gd, tests/test_session_log.gd, data/arc1/stress.json, docs/world-system.md, docs/code-notes.md |
+| [NO-300](https://github.com/kamalefendie-boop/noah/issues/300) | Молва: мелкое забывается, громкое — нет | Свободно | — |  |
