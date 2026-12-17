@@ -19,7 +19,7 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Пауза | agent-864c8a764cfd3b92 | Автор 17.12 18:56 разрешил забрать остаток: В12, В5 прочее, В9 · core/settings.gd |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
-| [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-864c8a764cfd3b92 | Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198 · scenes/day_tasks.gd |
+| [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | В работе | agent-864c8a764cfd3b92 | Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198 · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
 | [NO-253](https://github.com/kamalefendie-boop/noah/issues/253) | Пол первой арки — тёмная вода, камни брода, границы покрытий и проба печати | В работе | codex-a00a11e5ffbad4bd | docs/art/ground, assets/ground, tools/art/ground, shaders/ground.gdshader, shaders/ground_water.gdshader, shaders/ground_print.gdshader, shaders/ground_print.gdshader.uid, scenes/levels/ground_test.gd, scenes/levels/ground_test.tscn, tests/test_ground_layout.gd |

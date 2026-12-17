@@ -94,13 +94,13 @@
       "issue": 138,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/day_tasks.gd"
       ],
       "note": "Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198",
-      "updated": "2026-12-17T15:56:15+00:00",
+      "updated": "2026-12-17T15:57:12+00:00",
       "merging": false,
       "merged": true
     },
