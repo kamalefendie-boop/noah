@@ -93,7 +93,7 @@
       "issue": 274,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/world_view.gd",
@@ -105,8 +105,8 @@
         "tests/test_combat_cells.gd",
         "tests/test_combat_cells.gd.uid"
       ],
-      "note": "часть 1: NoahFigure",
-      "updated": "2026-12-17T19:03:55+00:00",
+      "note": "части 1–2: NoahFigure, CombatCells",
+      "updated": "2026-12-17T19:04:11+00:00",
       "slot": true,
       "pr": 278
     },
