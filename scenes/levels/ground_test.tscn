@@ -9,17 +9,44 @@ uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 extent;
 uniform vec2 margin;
 varying float factor;
+varying float opacity;
+varying float ford;
 varying vec2 edge;
 void vertex() {
+    if (COLOR.g > .5) {
+        // Свободные поля атласа вокруг силуэта для линии воды.
+        vec2 pad = vec2(7.) / vec2(textureSize(atlas,0)) / INSTANCE_CUSTOM.zw;
+        VERTEX.xz *= 1. + 2.*pad;
+        UV += (UV*2. - 1.)*pad;
+    }
     UV = INSTANCE_CUSTOM.xy + UV*INSTANCE_CUSTOM.zw;
     factor = COLOR.r*4.0;
+    ford = COLOR.g;
+    opacity = COLOR.b;
     vec2 position = (MODEL_MATRIX * vec4(VERTEX,1.)).xz + margin;
     edge = min(position,extent-position);
 }
 void fragment() {
     vec4 pixel = texture(atlas, UV);
     ALBEDO = pixel.rgb * pow(factor,2.2);
-    ALPHA = pixel.a * smoothstep(0.,10.,min(edge.x,edge.y));
+    if (ford > .5) {
+        // Ободок мокрого камня и тёмная нижняя грань в сторону камеры.
+        vec2 d = dFdy(UV);
+        float top = texture(atlas, UV - 2.0*d).a;
+        float foot = texture(atlas, UV + 4.0*d).a;
+        ALBEDO *= .34 + .78*foot;
+        ALBEDO += vec3(.083,.059,.028)*(1.0-top);
+        ALBEDO = mix(vec3(.005,.003,.002), ALBEDO, smoothstep(.31,.82,pixel.a));
+        vec2 current = normalize(dFdx(UV) + .77*d) / vec2(textureSize(atlas,0));
+        float upstream = texture(atlas, UV + current*3.0).a;
+        float far_side = texture(atlas, UV - current*5.0).a;
+        float wake = max(upstream, far_side*.67);
+        float surface = smoothstep(.04,.38,pixel.a);
+        vec3 line = vec3(.137,.105,.062) * (.55 + .45*top);
+        ALBEDO = mix(line, ALBEDO, surface);
+        pixel.a = max(surface, wake);
+    }
+    ALPHA = pixel.a * opacity * smoothstep(0.,10.,min(edge.x,edge.y));
 }
 "
 
