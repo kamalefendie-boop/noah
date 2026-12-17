@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-251 · Слияние и проверка main — NO-251
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,5 +22,4 @@
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
-| [NO-251](https://github.com/kamalefendie-boop/noah/issues/251) | Значок «доносит» над тем, кто идёт доносить на Ноя | На ревью | agent-733f1fce8ed5b04f | [PR #252](https://github.com/kamalefendie-boop/noah/pull/252) · Значок «доносит» · scenes/world_view.gd, core/relations.gd, tests/test_report_mark.gd, tests/test_report_mark.gd.uid, docs/world-system.md, docs/code-notes.md |
 | [NO-253](https://github.com/kamalefendie-boop/noah/issues/253) | Пол первой арки — тёмная вода, камни брода, границы покрытий и проба печати | В работе | codex-a00a11e5ffbad4bd | docs/art/ground, assets/ground, tools/art/ground, shaders/ground.gdshader, shaders/ground_water.gdshader, shaders/ground_print.gdshader, shaders/ground_print.gdshader.uid, scenes/levels/ground_test.gd, scenes/levels/ground_test.tscn, tests/test_ground_layout.gd |

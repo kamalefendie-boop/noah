@@ -118,27 +118,6 @@
       "manual": true,
       "state": "free"
     },
-    "NO-251": {
-      "title": "Значок «доносит» над тем, кто идёт доносить на Ноя",
-      "issue": 251,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/world_view.gd",
-        "core/relations.gd",
-        "tests/test_report_mark.gd",
-        "tests/test_report_mark.gd.uid",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Значок «доносит»",
-      "updated": "2026-12-17T15:49:51+00:00",
-      "slot": true,
-      "pr": 252,
-      "merging": true
-    },
     "NO-253": {
       "title": "Пол первой арки — тёмная вода, камни брода, границы покрытий и проба печати",
       "issue": 253,
