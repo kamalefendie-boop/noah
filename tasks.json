@@ -177,7 +177,7 @@
       "issue": 227,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/clock.gd",
@@ -186,9 +186,10 @@
         "tests/test_menu_pause.gd",
         "tests/test_menu_pause.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T11:25:09+00:00",
-      "slot": true
+      "note": "PR 229, GUT 1115/1115",
+      "updated": "2026-12-17T11:25:17+00:00",
+      "slot": true,
+      "pr": 229
     }
   }
 }

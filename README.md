@@ -27,4 +27,4 @@
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
 | [NO-226](https://github.com/kamalefendie-boop/noah/issues/226) | Точка ноль — снимок мира этой жизни | Свободно | — |  |
-| [NO-227](https://github.com/kamalefendie-boop/noah/issues/227) | UX: время стоит, пока открыто меню человека | В работе | agent-94490bd96fd0673a | core/clock.gd, core/world.gd, scenes/exploration/exploration.gd, tests/test_menu_pause.gd, tests/test_menu_pause.gd.uid |
+| [NO-227](https://github.com/kamalefendie-boop/noah/issues/227) | UX: время стоит, пока открыто меню человека | На ревью | agent-94490bd96fd0673a | [PR #229](https://github.com/kamalefendie-boop/noah/pull/229) · PR 229, GUT 1115/1115 · core/clock.gd, core/world.gd, scenes/exploration/exploration.gd, tests/test_menu_pause.gd, tests/test_menu_pause.gd.uid |
