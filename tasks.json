@@ -74,7 +74,7 @@
       "manual": false,
       "state": "review",
       "note": "шаг 2: В5 вне боя, PR 269",
-      "updated": "2026-12-17T18:00:40+00:00",
+      "updated": "2026-12-17T18:10:09+00:00",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/settings.gd",
@@ -93,7 +93,7 @@
         "docs/world-system.md",
         "docs/plan.md"
       ],
-      "merging": false,
+      "merging": true,
       "merged": true,
       "slot": true,
       "pr": 262
