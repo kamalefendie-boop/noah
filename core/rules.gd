@@ -1119,3 +1119,8 @@ static func _note_cause(e: Dictionary) -> void:
 			_caused("state:%s.drunk" % e["who"])
 		"knock_out":
 			_caused("state:%s.awake" % e["who"])
+
+
+## Какие условия головы в списке (для проверки данных: в условиях мира их не бывает; аудит В11).
+static func head_kinds(conds: Array, found: Array[String]) -> void:
+	_head_kinds(conds, found)

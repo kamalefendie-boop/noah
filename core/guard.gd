@@ -69,6 +69,13 @@ static func check() -> Array[String]:
 				old = true
 		if old:
 			out.append("combats/%s.json — сторона «%s» устарела: своих зовут «%s» (ключ, side, attacker; #138)" % [cid, Combat.LEGACY_OURS, Combat.OURS])
+	# Аудит В9: смерть в бою от неизвестного — настоящая причина, у бойцов лагеря — своя.
+	if str((ArcData.load_json("deaths.json") as Dictionary).get("combat_fallback", "")) == "":
+		out.append("deaths.json: нет combat_fallback — смерть в бою от неизвестного уходит в отладочную причину (аудит В9)")
+	for who: String in ArcData.npc_codes():
+		var nd: Dictionary = ArcData.npcs()[who]
+		if bool(nd.get("fighter", false)) and not nd.has("cause") and not nd.has("wake_kills"):
+			out.append("npcs.json: %s — боец без cause: его удар по Ною — отладочная причина (аудит В9)" % who)
 	return out
 
 

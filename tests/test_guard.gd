@@ -113,3 +113,18 @@ func test_old_side_in_a_save_reads_as_ours() -> void:
 	assert_eq(CombatSchema.side("camp"), Combat.OURS)
 	assert_eq(CombatSchema.side("enemy"), "enemy")
 
+
+
+## Аудит В9: без combat_fallback и у бойца без своей причины — в списке сторожа; у заглушек — нет.
+func test_combat_fallback_and_fighter_cause() -> void:
+	assert_eq(Combat.fallback_cause(), "unseen_blow", "у заглушек — настоящая причина")
+	var deaths: Dictionary = ArcData.load_json("deaths.json")
+	deaths.erase("combat_fallback")
+	var npcs: Dictionary = ArcData.load_json("npcs.json")
+	(npcs["horst"] as Dictionary).erase("cause")
+	ArcData.overlay["deaths.json"] = deaths
+	ArcData.overlay["npcs.json"] = npcs
+	var e: String = ", ".join(Guard.check())
+	assert_string_contains(e, "combat_fallback")
+	assert_string_contains(e, "horst — боец без cause")
+	assert_eq(Combat.fallback_cause(), Combat.FALLBACK_CAUSE)

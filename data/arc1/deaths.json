@@ -160,6 +160,19 @@
 			"label": "стрела загонщика",
 			"noah": "Свистнуло из темноты. Я даже не понял откуда.",
 			"way": "arrow"
+		},
+		"unseen_blow": {
+			"heavy": false,
+			"label": "удар из темноты",
+			"noah": "Не видел, кто ударил.",
+			"way": "blade"
+		},
+		"beaten_horst": {
+			"heavy": false,
+			"label": "кулак Хорста",
+			"noah": "Хорст ударил один раз. Хватило.",
+			"way": "beating"
 		}
-	}
+	},
+	"combat_fallback": "unseen_blow"
 }

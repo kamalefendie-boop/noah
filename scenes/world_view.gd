@@ -1629,3 +1629,20 @@ func _update_people() -> void:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
 		_style_intent(p["intent"], str(code), hovered)
+
+
+# --- открытые методы (аудит В11): раскладка поля и сцена -------------------
+
+## Подписи людей и речь над ними.
+func figure_labels() -> FigureLabels:
+	return _figure_labels
+
+
+## Подписи вещей: код -> Label3D.
+func object_labels() -> Dictionary:
+	return _objects
+
+
+## Вещь под курсором или в фокусе пролога — её подпись раскладывается первой.
+func object_lit(id: String) -> bool:
+	return _pointed == _object_bodies.get(id) or _focus_id == id

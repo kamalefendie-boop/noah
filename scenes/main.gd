@@ -757,7 +757,7 @@ func _rebuild_view() -> void:
 	if _view != null:
 		_view.queue_free()
 	_view = WorldView.new()
-	_view._figure_labels.speech = _subtitle
+	_view.figure_labels().speech = _subtitle
 	add_child(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.
 	if first_view:
@@ -1399,3 +1399,39 @@ func _update_look() -> void:
 		_submit("look:%d" % d)
 	elif d == WorldState.noah_dir:
 		_last_look = -1
+
+
+# --- открытые методы (аудит В11): камера (CameraFollow) -------------------
+
+func camera() -> Camera3D:
+	return _camera
+
+
+func view() -> WorldView:
+	return _view
+
+
+func hud() -> Hud:
+	return _hud
+
+
+## Камера сдвинута игроком (колесо, край экрана): следовать за Ноем не надо.
+func camera_panned() -> bool:
+	return _camera_panned
+
+
+func set_camera_panned(on: bool) -> void:
+	_camera_panned = on
+
+
+## Камера стоит: окно, подача смерти, Ной спит.
+func camera_blocked() -> bool:
+	return _hud.is_modal() or _show.blocking() or Body.asleep()
+
+
+func prologue_showing() -> bool:
+	return _prologue.showing()
+
+
+func show_toast(text: String) -> void:
+	_show_toast(text)
