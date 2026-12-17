@@ -170,7 +170,19 @@
       "issue": 226,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/head.gd",
+        "core/world.gd",
+        "core/loop_manager.gd",
+        "core/development.gd",
+        "tests/test_prologue_life.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T11:40:00+00:00"
     }
   }
 }
