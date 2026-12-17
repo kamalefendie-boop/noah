@@ -164,7 +164,7 @@
       "issue": 255,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "tests_perf/test_perf.gd",
@@ -175,9 +175,10 @@
         "tests/test_step_speed.gd",
         "tests/test_step_speed.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T16:22:10+00:00",
-      "slot": true
+      "note": "Шаг мира быстрее на четверть",
+      "updated": "2026-12-17T16:22:14+00:00",
+      "slot": true,
+      "pr": 257
     }
   }
 }
