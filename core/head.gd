@@ -121,6 +121,9 @@ var breakdown_choice: Dictionary = {}
 var forgotten: Array[String] = []
 ## Память на миг точки ноль (начало арки после пролога) — откат памяти при срыве до неё (#118).
 var zero_head: Dictionary = {}
+## Точка ноль этой арки (#226): пробуждение этой жизни в конце пролога (мир игрока); пусто — каноническая
+## первая точка (у арки нет пролога или пролог ещё идёт). Читать — zero().
+var zero_point: String = ""
 ## Голова на начало арки целиком (без пробуждений и записей жизней) — «Начать арку заново» (#119).
 var arc_start: Dictionary = {}
 ## Черты людей, которые Ной знает (#124): человек или вид безымянных -> {черта или routine -> 1 слух, 2 видел}.
@@ -213,6 +216,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	breakdown_choice = {}
 	forgotten.clear()
 	zero_head = {}
+	zero_point = ""
+	playthrough_seed = 0  # зерно прохождения задаёт тот, кто начинает игру (аудит 17.12, К4)
 	arc_start = {}
 	deaths_seen.clear()
 	rescued.clear()
@@ -361,6 +366,11 @@ func note_death_seen(who: String, step: int, by: String) -> void:
 
 
 ## Голова на начало арки (#119): как snapshot_for_wake, но с памятью точки ноль.
+## Точка ноль арки: пробуждение этой жизни после пролога, иначе каноническая первая точка (#226).
+func zero() -> String:
+	return zero_point if zero_point != "" else ArcData.first_point_id()
+
+
 func start_of_arc() -> Dictionary:
 	var d: Dictionary = to_dict()
 	d.erase("wakes")
@@ -533,6 +543,7 @@ func to_dict() -> Dictionary:
 		"breakdown_choice": breakdown_choice.duplicate(true),
 		"forgotten": _plain(forgotten),
 		"zero_head": zero_head.duplicate(true),
+		"zero_point": zero_point,
 		"arc_start": arc_start.duplicate(true),
 		"deaths_seen": deaths_seen.duplicate(true),
 		"rescued": _plain(rescued),
@@ -724,6 +735,7 @@ func from_dict(d: Dictionary) -> void:
 	for f: Variant in d.get("forgotten", []):
 		forgotten.append(str(f))
 	zero_head = d.get("zero_head", {})
+	zero_point = str(d.get("zero_point", ""))
 	arc_start = d.get("arc_start", {})
 	deaths_seen.clear()
 	for e: Variant in d.get("deaths_seen", []):
