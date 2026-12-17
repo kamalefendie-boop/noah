@@ -124,10 +124,11 @@
         "core/meetings.gd",
         "core/tuning.gd",
         "data/tuning.json",
-        "tests/test_tuning.gd"
+        "tests/test_tuning.gd",
+        "tests/test_responses_special.gd"
       ],
       "note": "числа восприятия в tuning.json",
-      "updated": "2026-12-17T21:06:42+00:00",
+      "updated": "2026-12-17T21:06:47+00:00",
       "slot": true,
       "pr": 285
     },
