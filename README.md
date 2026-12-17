@@ -26,4 +26,4 @@
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
-| [NO-235](https://github.com/kamalefendie-boop/noah/issues/235) | Реестр систем, шаг 3: слова языка условий приносит система | В работе | agent-733f1fce8ed5b04f | core/rules.gd, core/rule_words.gd, core/relations.gd, core/roles.gd, core/designs.gd, core/systems.gd, core/world.gd, tests/test_rule_words.gd, docs/world-system.md, docs/code-notes.md, claude.md |
+| [NO-235](https://github.com/kamalefendie-boop/noah/issues/235) | Реестр систем, шаг 3: слова языка условий приносит система | На ревью | agent-733f1fce8ed5b04f | [PR #237](https://github.com/kamalefendie-boop/noah/pull/237) · Слова Лиц приносит система · core/rules.gd, core/rule_words.gd, core/relations.gd, core/roles.gd, core/designs.gd, core/systems.gd, core/world.gd, tests/test_rule_words.gd, docs/world-system.md, docs/code-notes.md, claude.md |
