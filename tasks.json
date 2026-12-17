@@ -72,9 +72,9 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "review",
-      "note": "В10 часть 1: PR 216, GUT 1111/1111",
-      "updated": "2026-12-17T00:42:24+00:00",
+      "state": "active",
+      "note": "В10 часть 1 слита: PR 216 (a1fa707)",
+      "updated": "2026-12-17T00:42:35+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/catches.gd",
@@ -85,10 +85,8 @@
         "tests/test_perception.gd",
         "tests/test_jumpy.gd"
       ],
-      "merging": true,
-      "merged": true,
-      "slot": true,
-      "pr": 216
+      "merging": false,
+      "merged": true
     },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
