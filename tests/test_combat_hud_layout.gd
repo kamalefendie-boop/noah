@@ -18,7 +18,7 @@ func before_each() -> void:
 	screen.size = SIZES[0]
 	screen.own_world_3d = true
 	add_child(screen)
-	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	screen.add_child(camp)
 	Clock.running = false
 	hud = camp.get("_hud")

@@ -43,7 +43,7 @@ python -B .github/agent_queue.py status NO-021
 Для `scope` и при указании `--area` у `resume`, `block` или `review` передавай **полный новый список** путей. В `block` можно только сократить бронь. Без `--area` у `resume`, `block` и `review` прежние пути сохраняются. При отказе перечитай `status` перед повтором. Пример смены набора без потери владельца и повторной выдачи задачи
 
 ```text
-python -B .github/agent_queue.py scope NO-024 --area core/replay.gd --area scenes/camp.gd --area scenes/replay_menu.gd --area scenes/replay_menu.gd.uid --area tests/test_replay_skip.gd --area tests/test_replay_skip.gd.uid
+python -B .github/agent_queue.py scope NO-024 --area core/replay.gd --area scenes/main.gd --area scenes/replay_menu.gd --area scenes/replay_menu.gd.uid --area tests/test_replay_skip.gd --area tests/test_replay_skip.gd.uid
 python -B .github/agent_queue.py scope NO-024 --area core/replay.gd --area scenes/replay_menu.gd --area scenes/replay_menu.gd.uid --area tests/test_replay_skip.gd --area tests/test_replay_skip.gd.uid
 ```
 

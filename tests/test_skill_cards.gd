@@ -175,7 +175,7 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 	_row.hide()
 	_viewport.own_world_3d = true
 	assert_true(LoopManager.save())
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	_viewport.add_child(camp)
 	Clock.running = false
 	var hud: Hud = camp.get("_hud")

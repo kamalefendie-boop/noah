@@ -12,7 +12,7 @@ func before_each() -> void:
 	SaveFile.remove_all(SETTINGS_PATH)
 	Settings.load_from(SETTINGS_PATH)
 	assert_true(LoopManager.save())
-	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_scene)
 
 

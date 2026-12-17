@@ -111,7 +111,7 @@ func test_replay_window_can_be_overridden_by_the_arc() -> void:
 
 func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 	assert_true(LoopManager.save(), "повтор доступен только с точки возврата")
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
 	var p0: int = Snapshots.point_step(Head.current_point)
@@ -614,7 +614,7 @@ func test_t3_skipping_runs_the_same_world_without_showing_or_saving() -> void:
 
 
 func test_t3_camp_saves_as_soon_as_wait_ends() -> void:
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
 	# Остался один шаг ожидания. Читаем файл сразу, до первого обычного шага мира.

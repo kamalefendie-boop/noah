@@ -19,7 +19,7 @@ func before_each() -> void:
 	screen.own_world_3d = true
 	screen.handle_input_locally = true
 	add_child(screen)
-	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	screen.add_child(camp)
 	Clock.running = false
 	TestKit.start_at(ArcData.first_point_id())

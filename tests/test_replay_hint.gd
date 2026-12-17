@@ -8,7 +8,7 @@ var _hint: Label
 func before_each() -> void:
 	TestKit.reset()
 	assert_true(LoopManager.save())
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_camp)
 	_camp.process_mode = Node.PROCESS_MODE_DISABLED
 	Clock.running = false

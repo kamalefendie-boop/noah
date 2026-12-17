@@ -181,7 +181,7 @@ func _start_play() -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
 		_think("revenge" if kind == "revenge" else "relief", after))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
-	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line("Нашли тело. Лагерь ищет убийцу"))
+	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line(str(ArcData.murder_data().get("found_line", "Нашли тело. Ищут убийцу."))))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
 		if reason == "waited":
 			_log_line("Дождался: " + Clock.format_step(WorldState.step))

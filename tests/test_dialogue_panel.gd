@@ -1,6 +1,6 @@
 extends GutTest
 ## Проверяем саму панель в окне с тем же масштабированием, что и у игры.
-const Camp = preload("res://scenes/camp.gd")
+const Camp = preload("res://scenes/main.gd")
 const WINDOWS: Array[Vector2i] = [
 	Vector2i(1152, 648), Vector2i(1280, 800), Vector2i(1600, 675), Vector2i(1920, 1080)
 ]

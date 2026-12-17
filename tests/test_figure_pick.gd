@@ -16,7 +16,7 @@ func before_each() -> void:
 	_viewport.own_world_3d = true
 	_viewport.handle_input_locally = true
 	add_child(_viewport)
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	_viewport.add_child(_camp)
 	Clock.running = false
 	TestKit.start_at(ArcData.first_point_id())

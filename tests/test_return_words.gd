@@ -19,7 +19,7 @@ func after_each() -> void:
 
 func _camp() -> Node3D:
 	assert_true(LoopManager.save())
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
 	Timeline.line_text[LINE.id] = LINE.text
 	return camp

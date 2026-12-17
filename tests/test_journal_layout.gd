@@ -17,7 +17,7 @@ func before_each() -> void:
 	_window.size = Vector2i(1152, 648)
 	_window.own_world_3d = true
 	add_child_autofree(_window)
-	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	_window.add_child(_scene)
 	_hud = _scene.get("_hud")
 	Clock.running = false

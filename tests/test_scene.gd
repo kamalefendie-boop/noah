@@ -17,7 +17,7 @@ func before_each() -> void:
 	Settings.load_from(SETTINGS_PATH)
 	# Здесь проверяется лагерь с первой точки, когда обучение уже пройдено.
 	assert_true(LoopManager.save())
-	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_scene)
 	_hud = _scene.get("_hud")
 	_view = _scene.get("_view")
