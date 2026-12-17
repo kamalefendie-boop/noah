@@ -134,36 +134,6 @@
       "updated": "2026-12-17T21:03:44+00:00",
       "slot": true,
       "pr": 287
-    },
-    "NO-300": {
-      "title": "Молва: мелкое забывается, громкое — нет",
-      "issue": 300,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/forgetting.gd",
-        "core/forgetting.gd.uid",
-        "core/forgetting_state.gd",
-        "core/forgetting_state.gd.uid",
-        "core/relations.gd",
-        "core/systems.gd",
-        "core/state_parts.gd",
-        "data/relations.json",
-        "tests/test_forgetting.gd",
-        "tests/test_forgetting.gd.uid",
-        "tests/test_systems.gd",
-        "data/grey/snapshots",
-        "data/arc1/snapshots",
-        "data/grey/paths",
-        "data/arc1/paths"
-      ],
-      "note": "Молва забывает мелкое, ждёт CI",
-      "updated": "2026-12-17T23:50:59+00:00",
-      "slot": true,
-      "pr": 302,
-      "merging": true
     }
   }
 }
