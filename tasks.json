@@ -119,23 +119,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-266": {
-      "title": "Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS",
-      "issue": 266,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "claude.md",
-        ".github/agent_tasks.md"
-      ],
-      "note": "CLAUDE.md и AGENT_TASKS",
-      "updated": "2026-12-17T18:06:33+00:00",
-      "slot": true,
-      "pr": 267,
-      "merging": true
-    },
     "NO-268": {
       "title": "Модели героев от Codex в git через LFS",
       "issue": 268,

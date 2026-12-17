@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-113, NO-266, NO-268 · Слияние и проверка main — NO-266
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-113, NO-268 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,5 +21,4 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
-| [NO-266](https://github.com/kamalefendie-boop/noah/issues/266) | Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS | На ревью | agent-733f1fce8ed5b04f | [PR #267](https://github.com/kamalefendie-boop/noah/pull/267) · CLAUDE.md и AGENT_TASKS · claude.md, .github/agent_tasks.md |
 | [NO-268](https://github.com/kamalefendie-boop/noah/issues/268) | Модели героев от Codex в git через LFS | На ревью | agent-94490bd96fd0673a | [PR #270](https://github.com/kamalefendie-boop/noah/pull/270) · Модели через LFS, ждёт CI · .gitattributes, .gitignore, assets/characters, tests/test_noah_model.gd, tests/test_character_catalog.gd, tests/test_character_catalog.gd.uid, .github/workflows/tests.yml |
