@@ -26,6 +26,7 @@ func test_sleeping_out_the_night_in_a_hideout_is_safety() -> void:
 	var r: Array = zone["rect"]
 	WorldState.noah_x = int(r[0])
 	WorldState.noah_y = int(r[1])
+	WorldState.step = Clock.try_parse_time("d2 07:00")  # проспал ночь (#276)
 	WorldState.noah_sleep = "floor"
 	WorldState.noah_sleep_from = WorldState.step - Body.wake_sleep_steps()
 	Body.wake("noise")

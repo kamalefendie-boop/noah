@@ -86,7 +86,9 @@ static func wake(reason: String = "command") -> void:
 	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
 	# Разбудил бой (или Ной проснулся, когда бой уже идёт) — не пробуждение: иначе точка встала бы
 	# посреди боя и каждая смерть возвращала бы в его начало (аудит 17.12; решение автора; #264).
-	if reason != "combat" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps():
+	# Только ночной сон (return_points.json → wake_from / wake_at; решение автора 17.12, #276).
+	if reason != "combat" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps() \
+			and night_sleep(WorldState.noah_sleep_from, WorldState.step):
 		note_wake()
 		# Безопасность — опора одиночки (#120): проспал до конца в укрытии (zones.json → hideout),
 		# и его никто не нашёл. Раз за арку на укрытие.
@@ -102,6 +104,12 @@ static func wake(reason: String = "command") -> void:
 
 ## Сколько часов сна — настоящее пробуждение (return_points.json → wake_sleep_hours, общее
 ## значение — data/return_points.json; #117).
+## Ночной сон: заснул вечером или ночью, проснулся утром (части дня — в данных).
+static func night_sleep(from_step: int, to_step: int) -> bool:
+	return ArcData.return_list("wake_from").has(Clock.day_part(from_step)) \
+			and ArcData.return_list("wake_at").has(Clock.day_part(to_step))
+
+
 static func wake_sleep_steps() -> int:
 	return ArcData.return_setting("wake_sleep_hours") * Clock.STEPS_PER_HOUR
 

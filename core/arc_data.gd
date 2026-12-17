@@ -255,6 +255,14 @@ static func return_setting(key: String) -> int:
 	return int(d[key])
 
 
+## Список из настроек возврата (части дня для ночного сна и т. п.): арки, иначе общий.
+static func return_list(key: String) -> Array:
+	var d: Dictionary = _clean("return_points.json")
+	if not d.has(key):
+		d = _clean("res://data/return_points.json")
+	return d.get(key, []) as Array
+
+
 ## Окно повтора от точки возврата. Арка без своей настройки берёт общее значение.
 static func replay_window_minutes() -> int:
 	var d: Dictionary = _clean("return_points.json")
