@@ -162,7 +162,7 @@
       "issue": 274,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/world_view.gd",
@@ -170,9 +170,10 @@
         "scenes/noah_figure.gd.uid",
         "tests/test_noah_model.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T18:50:37+00:00",
-      "slot": true
+      "note": "часть 1: NoahFigure",
+      "updated": "2026-12-17T18:50:48+00:00",
+      "slot": true,
+      "pr": 278
     },
     "NO-276": {
       "title": "Пробуждение — только после ночного сна",
