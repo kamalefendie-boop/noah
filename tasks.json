@@ -167,7 +167,8 @@
         "tests/test_person_figure.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T22:10:24+00:00"
+      "updated": "2026-12-17T22:17:08+00:00",
+      "slot": true
     }
   }
 }
