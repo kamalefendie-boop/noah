@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-231 · Слияние и проверка main — NO-231
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -26,4 +26,3 @@
 | [NO-222](https://github.com/kamalefendie-boop/noah/issues/222) | UX: кнопка «Конец хода · Пробел» | Свободно | — |  |
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
-| [NO-231](https://github.com/kamalefendie-boop/noah/issues/231) | Реестр систем, шаг 1: порядок систем в одном файле | На ревью | agent-733f1fce8ed5b04f | [PR #232](https://github.com/kamalefendie-boop/noah/pull/232) · Реестр систем: порядок в core/systems.gd · core/world.gd, core/systems.gd, core/systems.gd.uid, core/thoughts.gd, core/arc_data.gd, tests/test_systems.gd, tests/test_systems.gd.uid, tests/test_layers.gd, tests/test_session_log.gd, docs/world-system.md, docs/code-notes.md, docs/index.md |

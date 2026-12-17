@@ -164,33 +164,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-231": {
-      "title": "Реестр систем, шаг 1: порядок систем в одном файле",
-      "issue": 231,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/world.gd",
-        "core/systems.gd",
-        "core/systems.gd.uid",
-        "core/thoughts.gd",
-        "core/arc_data.gd",
-        "tests/test_systems.gd",
-        "tests/test_systems.gd.uid",
-        "tests/test_layers.gd",
-        "tests/test_session_log.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md",
-        "docs/index.md"
-      ],
-      "note": "Реестр систем: порядок в core/systems.gd",
-      "updated": "2026-12-17T12:12:31+00:00",
-      "slot": true,
-      "pr": 232,
-      "merging": true
     }
   }
 }
