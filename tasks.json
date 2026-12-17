@@ -72,12 +72,18 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "note": "Слиты В6-В8, В5-бой. Ждут: В5 прочее, В10 (решение о test_build), В12 (#198), В9 (Идеи)",
-      "updated": "2026-12-16T23:43:19+00:00",
+      "updated": "2026-12-17T00:17:40+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "data/combat.json"
+        "core/catches.gd",
+        "core/paths.gd",
+        "core/perception.gd",
+        "tests/kit.gd",
+        "tests/test_body.gd",
+        "tests/test_perception.gd",
+        "tests/test_jumpy.gd"
       ],
       "merging": false,
       "merged": true
