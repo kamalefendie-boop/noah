@@ -216,6 +216,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-226": {
+      "title": "Точка ноль — снимок мира этой жизни",
+      "issue": 226,
+      "after": [
+        "NO-219"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
