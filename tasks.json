@@ -74,7 +74,7 @@
       "manual": false,
       "state": "review",
       "note": "В10 часть 1: PR 216, GUT 1111/1111",
-      "updated": "2026-12-17T00:42:20+00:00",
+      "updated": "2026-12-17T00:42:24+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/catches.gd",
@@ -85,7 +85,7 @@
         "tests/test_perception.gd",
         "tests/test_jumpy.gd"
       ],
-      "merging": false,
+      "merging": true,
       "merged": true,
       "slot": true,
       "pr": 216
