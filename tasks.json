@@ -202,7 +202,8 @@
         "tests/test_noah_guard.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T18:20:55+00:00"
+      "updated": "2026-12-17T18:26:33+00:00",
+      "slot": true
     }
   }
 }
