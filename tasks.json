@@ -169,7 +169,8 @@
         ".github/workflows/tests.yml"
       ],
       "note": "",
-      "updated": "2026-12-17T17:40:43+00:00"
+      "updated": "2026-12-17T18:05:09+00:00",
+      "slot": true
     }
   }
 }
