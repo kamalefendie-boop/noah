@@ -104,10 +104,10 @@
         "core/actions.gd"
       ],
       "note": "шаг 3 PR 294: подстава",
-      "updated": "2026-12-17T22:21:27+00:00",
+      "updated": "2026-12-17T22:29:41+00:00",
       "slot": true,
       "pr": 289,
-      "merging": false
+      "merging": true
     },
     "NO-281": {
       "title": "Черты: один список, разделить fear (3А)",
