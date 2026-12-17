@@ -170,7 +170,24 @@
       "issue": 235,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/rules.gd",
+        "core/rule_words.gd",
+        "core/relations.gd",
+        "core/roles.gd",
+        "core/designs.gd",
+        "core/systems.gd",
+        "core/world.gd",
+        "tests/test_rule_words.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md",
+        "docs/index.md",
+        "claude.md"
+      ],
+      "note": "",
+      "updated": "2026-12-17T12:34:06+00:00"
     }
   }
 }
