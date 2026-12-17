@@ -95,12 +95,12 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "agent-80f9f5ca582f92c0",
+      "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/day_tasks.gd"
       ],
-      "note": "Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174.",
-      "updated": "2026-12-16T20:52:14+00:00",
+      "note": "Автор 17.12 18:56 разрешил забрать: остаток в camp.gd после NO-198",
+      "updated": "2026-12-17T15:56:15+00:00",
       "merging": false,
       "merged": true
     },
