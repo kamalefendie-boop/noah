@@ -118,10 +118,10 @@ static func weapon_kind(c: Dictionary, uid: String) -> String:
 ## значок может врать (правило трёх раз): виденный раз — с шансом из stress.json, дважды — реже,
 ## трижды — никогда. Врёт ли — решает голова один раз за жизнь на план бойца (без мигания).
 static func compute_shown(c: Dictionary) -> void:
-	Combat._shown = {}
-	Combat._shown_for = _shown_key(c)
+	Combat.shown = {}
+	Combat.shown_for = _shown_key(c)
 	var cid: String = str(c["id"])
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		var u: Dictionary = c["units"][uid]
 		if str(u["out"]) != "" or (u["plan"] as Dictionary).is_empty():
 			continue
@@ -132,7 +132,7 @@ static func compute_shown(c: Dictionary) -> void:
 		var value: String = real
 		if _lies(cid, uid, real, n):
 			value = _false_plan(cid, uid, real)
-		Combat._shown[uid] = {"value": value, "seen": mini(n, 3)}
+		Combat.shown[uid] = {"value": value, "seen": mini(n, 3)}
 
 
 static func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
@@ -163,9 +163,9 @@ static func shown_icons() -> Dictionary:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty():
 		return {}
-	if Combat._shown_for != _shown_key(c):
+	if Combat.shown_for != _shown_key(c):
 		compute_shown(c)
-	return Combat._shown
+	return Combat.shown
 
 
 ## План с Ноем: ударит или выстрелит в Ноя, схватит, прикроет, утащит.
@@ -198,7 +198,7 @@ static func known_threat_cells() -> Array[Vector2i]:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty() or not bool(c["noah"]):
 		return out
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		if not Combat.active(c, uid) or not Combat.opponents(c, uid, Combat.NOAH) or not Combat.noah_sees(uid):
 			continue
 		if int(Head.reactions_seen.get(weapon_kind(c, uid), 0)) <= 0:
@@ -213,7 +213,7 @@ static func known_threat_cells() -> Array[Vector2i]:
 				var d: int = Rules.dist(at, cell)
 				if d > 1 and not Perception.line_clear(at, cell):
 					continue
-				if Combat.see(c, at, Combat._dir(c, uid), cell):
+				if Combat.see(c, at, Combat.unit_dir(c, uid), cell):
 					out.append(cell)
 	return out
 

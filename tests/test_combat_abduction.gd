@@ -168,8 +168,8 @@ func test_planned_grab_falls_back_when_noah_steps_away() -> void:
 func test_ally_icons_show_only_plans_with_noah_unless_hovered() -> void:
 	var c: Dictionary = _fight([_human("a", [10, 18], 0), _human("b", [10, 20], 0), _goblin("g", [14, 18], 4)],
 			Vector2i(9, 18), 0)
-	Combat._shown_for = CombatMemory._shown_key(c)
-	Combat._shown = {"a": {"value": "strike:g", "seen": 1}, "b": {"value": "guard:g", "seen": 1},
+	Combat.shown_for = CombatMemory._shown_key(c)
+	Combat.shown = {"a": {"value": "strike:g", "seen": 1}, "b": {"value": "guard:g", "seen": 1},
 			"g": {"value": "strike:noah", "seen": 1}, "e": {"value": "move", "seen": 1}}
 	assert_eq(Combat.icon("a", false), "", "обычный план союзника — только при наведении")
 	assert_ne(Combat.icon("a", true), "")
@@ -177,5 +177,5 @@ func test_ally_icons_show_only_plans_with_noah_unless_hovered() -> void:
 	assert_ne(Combat.icon("g", false), "", "угроза Ною — всегда")
 	assert_eq(Combat.icon("e", false), "", "план врага без Ноя — тоже только при наведении")
 	assert_ne(Combat.icon("e", true), "")
-	Combat._shown["a"] = {"value": "grab:noah", "seen": 1}
+	Combat.shown["a"] = {"value": "grab:noah", "seen": 1}
 	assert_string_contains(Combat.icon("a", false), "схватит Ноя")

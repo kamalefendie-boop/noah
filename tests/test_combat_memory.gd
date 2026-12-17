@@ -106,11 +106,11 @@ func test_a_new_plan_hides_only_that_fighters_icon() -> void:
 
 func test_only_plans_with_noah_are_always_visible() -> void:
 	var c: Dictionary = _fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
-	Combat._shown_for = CombatMemory._shown_key(c)
-	Combat._shown = {"g": {"value": "move", "seen": 3}}
+	Combat.shown_for = CombatMemory._shown_key(c)
+	Combat.shown = {"g": {"value": "move", "seen": 3}}
 	assert_eq(Combat.icon("g", false), "", "без Ноя — только под курсором")
 	assert_ne(Combat.icon("g", true), "")
-	Combat._shown = {"g": {"value": "strike:noah", "seen": 1}}
+	Combat.shown = {"g": {"value": "strike:noah", "seen": 1}}
 	assert_ne(Combat.icon("g", false), "", "удар по Ною — всегда")
 
 

@@ -129,13 +129,13 @@ var _dose_combat: Dictionary = {}
 var show_events: Array[Dictionary] = []
 var show_from: Dictionary = {}
 var show_serial: int = 0
-var _showing: bool = false
+var showing: bool = false
 var _show_slow: bool = false
 ## Кто в этом действии ударил, выстрелил или схватил самого Ноя: боец -> true. Только на время
 ## одного _act в ходе остальных (в мир не входит): такой план Ной помнит, даже не видя бойца (Б1).
-var _hit_noah: Dictionary = {}
+var hit_noah: Dictionary = {}
 ## Кто сейчас делает свой ход (_act_shown): шаги и удары в свой ход — работа, от неё устают.
-var _actor: String = ""
+var actor: String = ""
 ## Только для тестов систем: бой не затихает, даже если враги Ноя ещё не видели (проверяют другое —
 ## удар в спину, засаду, броню). TestKit.reset() возвращает false.
 var no_quiet: bool = false
@@ -479,7 +479,7 @@ func _join_nearby(c: Dictionary) -> void:
 		if str(w["out"]) != "" or int((w["states"] as Dictionary)["awake"]) == 0:
 			continue
 		var here: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
-		for uid: String in _ids(c):
+		for uid: String in unit_ids(c):
 			var u: Dictionary = c["units"][uid]
 			if str(u["out"]) != "" or str(u["side"]) == OURS:
 				continue
@@ -492,7 +492,7 @@ func _join_nearby(c: Dictionary) -> void:
 func _end(c: Dictionary, outcome: String) -> void:
 	sync_all(c)
 	# После боя распорядок снова ведёт людей лагеря — иначе стоят, где их бросил бой (как в brawl()).
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		var code: String = str(c["units"][uid]["npc"])
 		if code != "" and WorldState.npcs.has(code):
 			WorldState.npcs[code]["entry"] = -3
@@ -509,8 +509,8 @@ func _end(c: Dictionary, outcome: String) -> void:
 	for g: Array in closed:
 		tell(CombatGoals.goal_line(str(c["id"]), str(g[0]), str(c["goals"][g[0]])))
 	# «Выжить» (копилка, #120): бой с теми, кто уже убивал Ноя, кончился, а Ной жив.
-	for uid: String in _ids(c):
-		if uid != NOAH and _side(c, uid) != _side(c, NOAH):
+	for uid: String in unit_ids(c):
+		if uid != NOAH and unit_side(c, uid) != unit_side(c, NOAH):
 			var u: Dictionary = c["units"][uid]
 			Growth.survived(str(u["npc"]) if str(u["npc"]) != "" else "kind:" + str(u["kind"]), "combat")
 	var pending: Array = (c["pending"] as Array).duplicate()
@@ -557,7 +557,7 @@ func _prepared(c: Dictionary, code: String) -> void:
 ## [{object, action, label, cell, near}] — ближние первыми. near — дотянется в этот ход (рядом).
 func field_actions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not is_noah_turn() or bool(WorldState.combat["acted"]) or CombatHolds._holder(WorldState.combat) != "":
+	if not is_noah_turn() or bool(WorldState.combat["acted"]) or CombatHolds.holder_in(WorldState.combat) != "":
 		return out
 	var zone: String = str(WorldState.combat["zone"])
 	var ids: Array = field_actions_data.keys()
@@ -636,7 +636,7 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 
 ## Люди лагеря: клетка, взгляд, раны, смерть — обратно в мир.
 func sync_all(c: Dictionary) -> void:
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		sync(c, uid)
 
 
@@ -724,7 +724,7 @@ func _fp(c: Dictionary) -> String:
 ## Начало хода: кто вступил, кто кого видит, боевой дух, отпечаток, планы, память и значки.
 func begin_turn(c: Dictionary) -> void:
 	_join_nearby(c)
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		(c["units"][uid] as Dictionary)["hurt_by"] = ""
 		(c["units"][uid] as Dictionary)["reacted"] = false
 		(c["units"][uid] as Dictionary)["worked"] = false
@@ -736,7 +736,7 @@ func begin_turn(c: Dictionary) -> void:
 		if int((k as Array)[2]) > int(c["turn"]):
 			smoke.append(k)
 	c["smoke"] = smoke
-	CombatHolds._holder(c)
+	CombatHolds.holder_in(c)
 	_refresh_knowledge(c)
 	CombatAI.update_morale(c)
 	c["start_fp"] = _fp(c)
@@ -773,11 +773,11 @@ func begin_turn(c: Dictionary) -> void:
 
 ## Значки этого хода: боец -> {value, seen}. Только интерфейс: в мир не входит, считается из
 ## Head.combat_memory в начале хода (после загрузки — заново, тем же способом).
-var _shown: Dictionary = {}
-var _shown_for: String = ""
+var shown: Dictionary = {}
+var shown_for: String = ""
 
 
-func _ids(c: Dictionary) -> Array[String]:
+func unit_ids(c: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for uid: Variant in c["units"]:
 		out.append(str(uid))
@@ -789,7 +789,7 @@ func _ids(c: Dictionary) -> Array[String]:
 func _plan_order(c: Dictionary) -> Array[String]:
 	var first: Array[String] = []
 	var last: Array[String] = []
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if str(c["units"][uid]["side"]) == OURS:
 			last.append(uid)
 		else:
@@ -814,11 +814,11 @@ func pos(c: Dictionary, id: String) -> Vector2i:
 
 ## Куда боец смотрит телом. У Ноя — тело (noah_heading), а не голова: голова за курсором — только
 ## для того, что видит игрок (noah_sees), спина и удары вне очереди — по телу (B9: «взгляд не наказуем»).
-func _dir(c: Dictionary, id: String) -> int:
+func unit_dir(c: Dictionary, id: String) -> int:
 	return WorldState.noah_heading if id == NOAH else int(c["units"][id]["dir"])
 
 
-func _side(c: Dictionary, id: String) -> String:
+func unit_side(c: Dictionary, id: String) -> String:
 	return OURS if id == NOAH else str(c["units"][id]["side"])
 
 
@@ -855,14 +855,14 @@ func all(c: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if active(c, NOAH):
 		out.append(NOAH)
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if active(c, uid):
 			out.append(uid)
 	return out
 
 
 func opponents(c: Dictionary, a: String, b: String) -> bool:
-	return _side(c, a) != _side(c, b)
+	return unit_side(c, a) != unit_side(c, b)
 
 
 ## a видит b прямо сейчас: конус a, свет, луч. Спрятавшегося Ноя — только вплотную.
@@ -875,7 +875,7 @@ func sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
 	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > _hidden_sight(a):
 		return false
-	return see(c, pa, WorldState.noah_dir if head and a == NOAH else _dir(c, a), pb)
+	return see(c, pa, WorldState.noah_dir if head and a == NOAH else unit_dir(c, a), pb)
 
 
 func _hidden_sight(a: String) -> int:
@@ -962,7 +962,7 @@ func slip(c: Dictionary, id: String) -> void:
 
 ## Каждый боец запоминает, где видел противников (последнее место).
 func _refresh_knowledge(c: Dictionary) -> void:
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if not active(c, uid):
 			continue
 		var u: Dictionary = c["units"][uid]
@@ -993,7 +993,7 @@ func occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 ## Путь по клеткам с занятыми клетками бойцов. Без первой клетки (где стоит).
 ## occ_in — занятые клетки, если уже посчитаны (occupied того же бойца; копируется).
 ## Конечная клетка должна быть свободна: на клетку другого бойца пути нет (двое на одной клетке не стоят).
-func _path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true, occ_in: Variant = null) -> Array[Vector2i]:
+func unit_path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = true, occ_in: Variant = null) -> Array[Vector2i]:
 	var occ: Array[Vector2i] = []
 	if solid_units:
 		occ = (occ_in as Array[Vector2i]).duplicate() if occ_in != null else occupied(c, who)
@@ -1024,7 +1024,7 @@ func reachable(c: Dictionary, uid: String) -> Dictionary:
 			var cell: Vector2i = me + Vector2i(dx, dy)
 			if cell == me or occ.has(cell) or not Grid.is_walkable(cell):
 				continue
-			var p: Array[Vector2i] = _path(c, uid, cell, true, occ)
+			var p: Array[Vector2i] = unit_path(c, uid, cell, true, occ)
 			if not p.is_empty() and p.size() <= moves:
 				out[cell] = p.size()
 	return out
@@ -1055,7 +1055,7 @@ func cone_has(c: Dictionary, from: Vector2i, dir: int, ids: Array[String]) -> bo
 
 ## Шум: оборачивается только тот, у кого нет цели. Занятый боец на шаги не смотрит.
 func noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if not active(c, uid) or not opponents(c, uid, NOAH):
 			continue
 		var u: Dictionary = c["units"][uid]
@@ -1073,7 +1073,7 @@ const DEATH_NOISE: int = 6
 
 
 func death_noise(c: Dictionary, cell: Vector2i) -> void:
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if not active(c, uid):
 			continue
 		var p: Dictionary = c["units"][uid]["plan"]
@@ -1094,7 +1094,7 @@ func unit_sees_noah(u: Dictionary) -> bool:
 ## у него за спиной, бьёт вне очереди. Голова Ноя в свой ход (look) сюда не ходит: за взгляд удара нет
 ## (ревью избыточности B9).
 func turn(c: Dictionary, id: String, dir: int) -> void:
-	var old: int = WorldState.noah_heading if id == NOAH else _dir(c, id)
+	var old: int = WorldState.noah_heading if id == NOAH else unit_dir(c, id)
 	if id == NOAH:
 		WorldState.noah_dir = old  # сначала голова к телу: спина — по телу
 	if dir == old:
@@ -1130,7 +1130,7 @@ func _turn_order(c: Dictionary) -> Array[String]:
 	var data_idx: Dictionary = {}
 	for uid: Variant in c["units"]:
 		data_idx[str(uid)] = int((c["units"][uid] as Dictionary)["order"])
-	var ids: Array[String] = _ids(c)
+	var ids: Array[String] = unit_ids(c)
 	if bool(c["noah"]):
 		ids.append(NOAH)
 	for id: String in ids:
@@ -1139,7 +1139,7 @@ func _turn_order(c: Dictionary) -> Array[String]:
 		if civilian(c, id):
 			tail.append(id)
 			continue
-		var side: String = _side(c, id)
+		var side: String = unit_side(c, id)
 		var d: int = 1 << 20
 		for o: String in ids:
 			if active(c, o) and opponents(c, id, o) and not civilian(c, o):
@@ -1208,11 +1208,11 @@ func run_queue(c: Dictionary, s: int) -> void:
 			if int(c["chase"]) > 0:
 				var limit: int = int(combats.get(c["id"], {}).get("chase_turns", CHASE_TURNS))
 				if not enemy_sees_noah(c) or int(c["chase"]) > limit:
-					_showing = false
+					showing = false
 					escape(c)
 					return
 				c["chase"] = int(c["chase"]) + 1
-			_showing = false
+			showing = false
 			if int(c["qi"]) > 0 and check_end(c):
 				return  # до Ноя уже ходили — может, бой кончился
 			c["phase"] = "noah"
@@ -1228,9 +1228,9 @@ func run_queue(c: Dictionary, s: int) -> void:
 			continue
 		_act_shown(c, uid)
 		if str(c["phase"]) == "grab":
-			_showing = false
+			showing = false
 			return  # показ встал: ждём ответа Ноя на хватку, потом очередь дальше
-	_showing = false
+	showing = false
 	if DeathMark.pending() or not is_active():
 		return
 	if check_end(c):
@@ -1243,14 +1243,14 @@ func run_queue(c: Dictionary, s: int) -> void:
 func _run_others(c: Dictionary) -> void:
 	if bool(c["noah"]):
 		_show_begin(c)
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if bool(c["ended"]) or (bool(c["noah"]) and DeathMark.pending()):
 			break
 		if active(c, uid):
 			_act_shown(c, uid)
 			if str(c["phase"]) == "grab":
 				break
-	_showing = false
+	showing = false
 
 
 ## Ной за краем места боя.
@@ -1260,8 +1260,8 @@ func noah_outside(c: Dictionary) -> bool:
 
 ## Видит ли Ноя хоть один враг, который ещё дерётся (не небоец, его сторона не бежит).
 func enemy_sees_noah(c: Dictionary) -> bool:
-	for uid: String in _ids(c):
-		if active(c, uid) and _side(c, uid) != OURS and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
+	for uid: String in unit_ids(c):
+		if active(c, uid) and unit_side(c, uid) != OURS and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
 				and sees(c, uid, NOAH):
 			return true
 	return false
@@ -1288,16 +1288,16 @@ func escape(c: Dictionary) -> void:
 ## Ещё дерутся: есть свой боец (не Ной, не небоец) и враг, который знает хоть о ком-то из них.
 func _sides_still_fight(c: Dictionary) -> bool:
 	var own: bool = false
-	for uid: String in _ids(c):
-		if active(c, uid) and _side(c, uid) == OURS and not civilian(c, uid):
+	for uid: String in unit_ids(c):
+		if active(c, uid) and unit_side(c, uid) == OURS and not civilian(c, uid):
 			own = true
 	if not own:
 		return false
-	for uid: String in _ids(c):
-		if not active(c, uid) or _side(c, uid) == OURS or civilian(c, uid) or CombatAI.breaks(c, uid):
+	for uid: String in unit_ids(c):
+		if not active(c, uid) or unit_side(c, uid) == OURS or civilian(c, uid) or CombatAI.breaks(c, uid):
 			continue
 		for o: String in known(c, uid):
-			if o != NOAH and _side(c, o) == OURS:
+			if o != NOAH and unit_side(c, o) == OURS:
 				return true
 	return false
 
@@ -1320,12 +1320,12 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 	var seen: bool = rec and noah_sees(uid)
 	if seen:
 		CombatMemory.remember(c, uid, plan)
-	_hit_noah = {}
-	_actor = uid
+	hit_noah = {}
+	actor = uid
 	CombatAI.act(c, uid)
-	_actor = ""
-	var hit: bool = _hit_noah.has(uid)
-	_hit_noah = {}
+	actor = ""
+	var hit: bool = hit_noah.has(uid)
+	hit_noah = {}
 	if rec and not seen and (hit or noah_sees(uid)):
 		CombatMemory.remember(c, uid, plan, hit)
 	sync(c, uid)
@@ -1336,7 +1336,7 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 ## who — боец, над которым всплывает word (1–2 слова); пусто — только строка.
 func tell(text: String, who: String = "", word: String = "") -> void:
 	combat_log.emit(text)
-	if _showing:
+	if showing:
 		show({"k": "say", "who": who, "text": text, "word": word})
 	else:
 		told.emit(text, who, word)
@@ -1354,7 +1354,7 @@ func queue_view() -> Array[Dictionary]:
 		if uid != NOAH and (not (c["units"] as Dictionary).has(uid) or not active(c, uid)):
 			continue
 		var state: String = "done" if i < int(c["qi"]) else ("now" if i == int(c["qi"]) else "next")
-		out.append({"uid": uid, "name": "Ной" if uid == NOAH else _name(c, uid), "side": OURS if uid == NOAH else _side(c, uid),
+		out.append({"uid": uid, "name": "Ной" if uid == NOAH else unit_name(c, uid), "side": OURS if uid == NOAH else unit_side(c, uid),
 				"state": state})
 	return out
 
@@ -1364,7 +1364,7 @@ func target_at(cell: Vector2i) -> String:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty():
 		return ""
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		if active(c, uid) and pos(c, uid) == cell and noah_sees(uid):
 			return uid
 	return ""
@@ -1378,7 +1378,7 @@ func blow_preview(uid: String) -> Dictionary:
 	if c.is_empty() or not (c["units"] as Dictionary).has(uid):
 		return out
 	var tc: Vector2i = pos(c, uid)
-	var d: int = _dir(c, uid)
+	var d: int = unit_dir(c, uid)
 	for pair: Array in [["front", 0], ["side", 2], ["back", 4]]:
 		out[pair[0]] = CombatStrikes.noah_blow(c, uid, tc + WorldState.DIRS[(d + int(pair[1])) % 8])
 	return out
@@ -1397,14 +1397,14 @@ static func end_line(outcome: String) -> String:
 func _show_begin(c: Dictionary) -> void:
 	show_events.clear()
 	show_from = {}
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		show_from[uid] = [int(c["units"][uid]["x"]), int(c["units"][uid]["y"]), int(c["units"][uid]["dir"])]
 	show_serial += 1
-	_showing = true
+	showing = true
 
 
 func show(e: Dictionary) -> void:
-	if not _showing:
+	if not showing:
 		return
 	e["slow"] = _show_slow or str(e.get("target", "")) == NOAH
 	show_events.append(e)
@@ -1417,7 +1417,7 @@ func show(e: Dictionary) -> void:
 func check_end(c: Dictionary) -> bool:
 	if not bool(c["noah"]):
 		return bool(c["ended"])
-	for uid: String in _ids(c):
+	for uid: String in unit_ids(c):
 		var u: Dictionary = c["units"][uid]
 		if str(u["out"]) == "" and str(u["side"]) != OURS and str(u["ai"]) != "civilian":
 			return false
@@ -1425,7 +1425,7 @@ func check_end(c: Dictionary) -> bool:
 	return true
 
 
-func _name(c: Dictionary, id: String) -> String:
+func unit_name(c: Dictionary, id: String) -> String:
 	return "Ной" if id == NOAH else str(c["units"][id]["name"])
 
 

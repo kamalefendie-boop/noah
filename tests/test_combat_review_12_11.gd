@@ -47,12 +47,12 @@ func test_b3_turns_to_the_nearest_of_eight() -> void:
 func test_b2_noah_back_is_his_body_not_his_head() -> void:
 	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
 	WorldState.noah_dir = 4  # голова за курсором — назад
-	assert_eq(Combat._dir(WorldState.combat, Combat.NOAH), WorldState.noah_heading, "спина — по телу")
+	assert_eq(Combat.unit_dir(WorldState.combat, Combat.NOAH), WorldState.noah_heading, "спина — по телу")
 
 
 func test_b4_no_path_onto_another_fighter() -> void:
 	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
-	assert_true(Combat._path(WorldState.combat, Combat.NOAH, Vector2i(12, 18)).is_empty(), "на клетку бойца пути нет")
+	assert_true(Combat.unit_path(WorldState.combat, Combat.NOAH, Vector2i(12, 18)).is_empty(), "на клетку бойца пути нет")
 
 
 func test_b5_shield_death_cause_exists_in_both_arcs() -> void:

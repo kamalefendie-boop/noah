@@ -90,7 +90,7 @@ static func note(c: Dictionary, uid: String, how: String) -> void:
 	var l: Dictionary = current(c)
 	if l.is_empty() or str(l["target"]) != uid or str(l["how"]) != how:
 		return
-	var side: String = CombatStrikes.side_of(Combat.pos(c, uid), Combat._dir(c, uid), WorldState.noah_cell())
+	var side: String = CombatStrikes.side_of(Combat.pos(c, uid), Combat.unit_dir(c, uid), WorldState.noah_cell())
 	if side == str(l["side"]):
 		Head.prologue_seen.append(MARK + str(l["id"]))
 		Head.dirty = true
@@ -108,7 +108,7 @@ static func spot(c: Dictionary = WorldState.combat) -> Vector2i:
 static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 	var uid: String = str(l["target"])
 	var tc: Vector2i = Combat.pos(c, uid)
-	var dir: Vector2i = WorldState.DIRS[Combat._dir(c, uid)]
+	var dir: Vector2i = WorldState.DIRS[Combat.unit_dir(c, uid)]
 	var me: Vector2i = WorldState.noah_cell()
 	if str(l["how"]) == "stab":
 		# Прямо перед лицом или за спиной, иначе — ближайшая к Ною из клеток той же стороны рядом.
@@ -119,7 +119,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 		for d: Vector2i in WorldState.DIRS:
 			var cell: Vector2i = tc + d
 			if (cell == me or _free(c, cell)) \
-					and CombatStrikes.side_of(tc, Combat._dir(c, uid), cell) == str(l["side"]) \
+					and CombatStrikes.side_of(tc, Combat.unit_dir(c, uid), cell) == str(l["side"]) \
 					and (near == DeathMark.NO_CELL or Rules.dist(me, cell) < Rules.dist(me, near)):
 				near = cell
 		return near
@@ -131,7 +131,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 			var cell: Vector2i = tc + Vector2i(dx, dy)
 			if cell == tc or not _free(c, cell) and cell != me:
 				continue
-			if CombatStrikes.side_of(tc, Combat._dir(c, uid), cell) != str(l["side"]):
+			if CombatStrikes.side_of(tc, Combat.unit_dir(c, uid), cell) != str(l["side"]):
 				continue
 			if not CombatStrikes.can_hit_from(c, cell, tc):
 				continue

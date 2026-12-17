@@ -19,7 +19,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Combat._showing = false
+	Combat.showing = false
 	Combat.no_quiet = false
 	Combat.show_events.clear()
 	Combat.show_from.clear()
@@ -57,7 +57,7 @@ func test_guard_intercepts_lethal_hit_and_shows_the_counter() -> void:
 	c["units"][FOE]["wounds_max"] = 3
 	Combat._show_begin(c)
 	CombatStrikes.strike(c, FOE, Combat.NOAH)
-	Combat._showing = false
+	Combat.showing = false
 	assert_false(LoopManager.has_pending_death())
 	assert_eq(WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX - 1)
 	assert_eq(WorldState.noah_poison, 0)

@@ -73,14 +73,14 @@ static func head_dir(want: int) -> int:
 
 
 static func path_for_noah(target: Vector2i) -> Array[Vector2i]:
-	return Combat._path(WorldState.combat, Combat.NOAH, target)
+	return Combat.unit_path(WorldState.combat, Combat.NOAH, target)
 
 
 ## Куда Ной дойдёт в этот ход (U15, только показ): клетка -> длина пути. Пусто — не его ход.
 static func noah_reach() -> Dictionary:
 	var out: Dictionary = {}
 	var r: int = noah_cells_left()
-	if not Combat.is_noah_turn() or r <= 0 or not CombatHolds._holder(WorldState.combat).is_empty():
+	if not Combat.is_noah_turn() or r <= 0 or not CombatHolds.holder_in(WorldState.combat).is_empty():
 		return out
 	var me: Vector2i = WorldState.noah_cell()
 	for dy: int in range(-r, r + 1):
@@ -107,7 +107,7 @@ static func noah_step_cost() -> int:
 
 static func _noah_move(target: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
-	if not CombatHolds._holder(c).is_empty():
+	if not CombatHolds.holder_in(c).is_empty():
 		Trace.write("blocked", ["cmove", "held"])
 		return
 	var p: Array[Vector2i] = path_for_noah(target)
@@ -160,7 +160,7 @@ static func _noah_move(target: Vector2i) -> void:
 ## враг, вышедший на его линию, получает бросок сам (засада — до начала следующего хода).
 static func can_hide() -> bool:
 	var c: Dictionary = WorldState.combat
-	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds._holder(c).is_empty() and hide_spot(WorldState.noah_cell())
+	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds.holder_in(c).is_empty() and hide_spot(WorldState.noah_cell())
 
 
 ## Где Ной может затаиться: укрытие, а со «Скрытностью» 3 («Затаиться где угодно») — и тень
@@ -192,7 +192,7 @@ static func ambush_check(c: Dictionary, mover: String) -> void:
 	if not Combat.see(c, me, WorldState.noah_dir, at) or not CombatStrikes.can_hit_from(c, me, at) or CombatStrikes.throw_zone(mover) == 0.0:
 		return
 	c["ambush"] = false
-	Combat.tell("Ной бросает из засады: %s" % Combat._name(c, mover))
+	Combat.tell("Ной бросает из засады: %s" % Combat.unit_name(c, mover))
 	CombatStrikes.throw(c, mover, "body", "hit", "knife")
 
 
