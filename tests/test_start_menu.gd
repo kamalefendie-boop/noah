@@ -25,7 +25,7 @@ func after_each() -> void:
 	SessionLog.stop()
 	SaveFile.remove_all(TestKit.SAVE_PATH)
 	SaveFile.remove_all("user://test_start_settings.json")
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _open() -> void:

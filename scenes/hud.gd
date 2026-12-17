@@ -81,6 +81,9 @@ var throw_item: String = "knife"
 ## снимается. Клавиша — Settings.precise_key (по умолчанию E), кнопка — над нижней полоской.
 var precise: bool = false
 var _precise_btn: Button
+## Бой (#222, ревью UX 17.12): «Конец хода · Пробел» — ярче, когда ход потрачен; бросаемая вещь — кнопкой (Q).
+var end_turn_btn: Button
+var throw_btn: Button
 ## «Пригвоздить» (ПКМ) в интерфейсе демо скрыт (B9); код боя не тронут.
 const PIN_IN_DEMO: bool = false
 
@@ -123,6 +126,15 @@ func _ready() -> void:
 		precise = on
 		_refresh_inventory())
 	field.add_child(_precise_btn)
+	end_turn_btn = _combat_button(80, 260)
+	end_turn_btn.text = "Конец хода · Пробел"
+	end_turn_btn.pressed.connect(func() -> void:
+		if Combat.is_noah_turn() and not playing and not is_modal():
+			command.emit("cend"))
+	field.add_child(end_turn_btn)
+	throw_btn = _combat_button(-260, -80)
+	throw_btn.pressed.connect(next_throwable)
+	field.add_child(throw_btn)
 
 	turn_strip = CombatHud.TurnStrip.new()
 	field.add_child(turn_strip)
@@ -588,6 +600,27 @@ func press_button_id(id: String) -> void:
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
 
 
+func _combat_button(left: float, right: float) -> Button:
+	var b: Button = Button.new()
+	b.anchor_left = 0.5
+	b.anchor_right = 0.5
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = left
+	b.offset_right = right
+	b.offset_top = -86
+	b.offset_bottom = -54
+	b.focus_mode = Control.FOCUS_NONE
+	b.visible = false
+	return b
+
+
+## Надпись кнопки броска: что бросать и как переключить.
+static func throw_words(item: String, is_precise: bool) -> String:
+	return "Бросать: %s (Q)%s" % ["нож" if item == "knife" else ArcData.item_name(item),
+			" — точно" if is_precise and item == "knife" else ""]
+
+
 func _refresh_inventory() -> void:
 	var throwing: String = ""
 	if not WorldState.combat.is_empty():
@@ -595,8 +628,15 @@ func _refresh_inventory() -> void:
 		if not can.has(throw_item):
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
-			throwing = "бросать: %s (Q)%s" % ["нож" if throw_item == "knife" else ArcData.item_name(throw_item),
-					" — точно" if precise and throw_item == "knife" else ""]
+			throwing = throw_words(throw_item, precise)
+	# Своя кнопка в ход Ноя; вне хода — строка в нижней полосе, как раньше.
+	var own: bool = Combat.is_noah_turn() and not playing
+	throw_btn.visible = own and throwing != ""
+	throw_btn.text = throwing
+	if throw_btn.visible:
+		throwing = ""
+	end_turn_btn.visible = own and not Combat.is_grab()
+	end_turn_btn.modulate = PrologueView.GOLD if own and Combat.noah_turn_spent() else Color.WHITE
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
 	var show_precise: bool = Combat.is_noah_turn() and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:

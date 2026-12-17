@@ -15,6 +15,19 @@ var logs: Button
 var log_info: Label
 var _folder_exists: Callable = DirAccess.dir_exists_absolute
 var _open_folder: Callable = OS.shell_open
+## Выход (#223, ревью UX 17.12): сначала сохранить, потом — в меню (сцена заново, со стартовым
+## меню) или из игры. Подменяются в тестах.
+var to_menu: Button
+var quit_game: Button
+var _save: Callable = func() -> void: LoopManager.save()
+var _leave: Callable = func(menu: bool) -> void:
+	if menu:
+		# Мир стоит, пока игрок в меню; «Продолжить» читает сохранение заново.
+		Clock.running = false
+		LoopManager.booted = false
+		get_tree().reload_current_scene()
+	else:
+		get_tree().quit()
 var listening: bool = false
 var _inspect: Label
 var _actions: Label
@@ -111,6 +124,24 @@ func _ready() -> void:
 	logs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	logs.pressed.connect(_show_logs)
 	box.add_child(logs)
+	_line(box, "Выход   ·   игра сохранена: выход ничего не отнимет", true)
+	var exits: HBoxContainer = HBoxContainer.new()
+	exits.add_theme_constant_override("separation", 12)
+	box.add_child(exits)
+	to_menu = Button.new()
+	to_menu.text = "Выйти в меню"
+	to_menu.pressed.connect(func() -> void: leave(true))
+	exits.add_child(to_menu)
+	quit_game = Button.new()
+	quit_game.text = "Выйти из игры"
+	quit_game.pressed.connect(func() -> void: leave(false))
+	exits.add_child(quit_game)
+
+
+## Сохранить и выйти: в меню (menu) или из игры.
+func leave(menu: bool) -> void:
+	_save.call()
+	_leave.call(menu)
 
 
 func _show_logs() -> void:

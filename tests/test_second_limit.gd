@@ -19,7 +19,7 @@ func after_each() -> void:
 		for file: String in dir.get_files():
 			dir.remove(file)
 	SaveFile.remove_all(CONFIG)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _limit_events() -> int:

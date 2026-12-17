@@ -37,7 +37,7 @@ func after_each() -> void:
 	await get_tree().process_frame
 	Clock.running = false
 	LoopManager.booted = false
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 	Hud.debug = false
 	Thoughts.clear()
 

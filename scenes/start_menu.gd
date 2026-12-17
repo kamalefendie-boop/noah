@@ -11,6 +11,9 @@ var _secondary: Button
 var _message: Label
 var _confirming: bool = false
 var _failed: bool = false
+## «Выход» (#223): из стартового меню сохранять нечего — просто закрыть игру. Подменяется в тестах.
+var exit_button: Button
+var _quit: Callable = func() -> void: get_tree().quit()
 
 
 func _ready() -> void:
@@ -56,6 +59,11 @@ func _ready() -> void:
 	_secondary.focus_neighbor_top = _secondary.get_path_to(_primary)
 	_primary.pressed.connect(_first)
 	_secondary.pressed.connect(_second)
+	exit_button = _button(box)
+	exit_button.text = "Выход"
+	_secondary.focus_neighbor_bottom = _secondary.get_path_to(exit_button)
+	exit_button.focus_neighbor_top = exit_button.get_path_to(_secondary)
+	exit_button.pressed.connect(func() -> void: _quit.call())
 	var rule: ColorRect = ColorRect.new()
 	rule.color = Color("675639")
 	rule.custom_minimum_size.y = 1
