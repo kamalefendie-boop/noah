@@ -74,7 +74,7 @@
       "manual": false,
       "state": "active",
       "note": "Автор 17.12 18:56 разрешил забрать остаток: В12, В5 прочее, В9",
-      "updated": "2026-12-17T16:42:52+00:00",
+      "updated": "2026-12-17T17:06:05+00:00",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/settings.gd",
@@ -95,6 +95,7 @@
         "data/arc1/deaths.json",
         "data/arc1/npcs.json",
         "tests/test_guard.gd",
+        "tests/test_audit_fable_12_11.gd",
         "docs/world-system.md",
         "docs/plan.md"
       ],
