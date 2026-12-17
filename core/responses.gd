@@ -17,7 +17,7 @@ extends RefCounted
 ## (не спит, на месте, не участник, не в бою, в пределах обрывков речи). Условия на говорящего:
 ## speaker_traits — его черты, speaker_named — только именной, speaker_relation — {шкала: порог}
 ## к Ною (порог ≥ 0 — не ниже, < 0 — не выше). Именной выигрывает у безымянного, при равенстве —
-## Rng.world_roll. pause — минуты, пока тот же человек не встрянет снова (WorldState.response_steps["@кто"]).
+## Rng.world_roll. pause — минуты, пока тот же человек не встрянет снова (ResponsesState.of().response_steps["@кто"]).
 ##
 ## Слух (#123, шаг 4): сказанное вслух человеком о поступке Ноя (повод noah_acted с act) сразу узнают все,
 ## кто слышал целиком (не спят, до HEAR_FULL от говорящего), — как пересказ, слабее увиденного (Relations.hear).
@@ -25,7 +25,7 @@ extends RefCounted
 ## Отложенный ответ (#123, шаг 4): after — через сколько игровых минут ответ сработает; then — что он сделает
 ## в мире (последствия языка условий); без text ответ только меняет мир. В if и then можно подставлять
 ## участников и говорящего: «trust:{speaker}<0», «trust:{who}-2». Ответ с after в момент повода только
-## встаёт в очередь (WorldState.responses_later; once и cooldown считаются с этой минуты); в срок условия
+## встаёт в очередь (ResponsesState.of().responses_later; once и cooldown считаются с этой минуты); в срок условия
 ## и участники проверяются заново: выбыл говорящий — ответа нет, спит — ждёт, пока проснётся.
 
 const TYPES: Array[String] = StateSchema.CHANGE_TYPES
@@ -335,7 +335,7 @@ static func _matches(rule: Dictionary, type: String, participants: Dictionary, s
 static func _earlier(type: String, who: String, now_type: String) -> bool:
 	if who == "" or who == "noah":
 		return false
-	for ch: Dictionary in WorldState.changes:
+	for ch: Dictionary in ResponsesState.of().changes:
 		if ch["type"] == type and str((ch["participants"] as Dictionary).get("who", "")) == who \
 				and not (type == now_type and int(ch["step"]) == WorldState.step):
 			return true
@@ -374,7 +374,7 @@ static func _bystander(rule: Dictionary, type: String, participants: Dictionary)
 			continue
 		if Rules.dist(WorldState.person_cell(who), at) > Perception.HEAR_FRAGMENT:
 			continue
-		var last: int = int(WorldState.response_steps.get("@" + who, -1))
+		var last: int = int(ResponsesState.of().response_steps.get("@" + who, -1))
 		if last >= 0 and WorldState.step - last < int(by.pause):
 			continue
 		var has: Array[String] = Faces.traits_of(Faces.subject_of(who))
@@ -429,8 +429,8 @@ static func record(type: String, participants: Dictionary) -> void:
 	if not _rules.has(type):
 		return
 	for rule: Dictionary in _rules[type]:
-		if WorldState.response_steps.has(rule.id):
-			var last: int = WorldState.response_steps[rule.id]
+		if ResponsesState.of().response_steps.has(rule.id):
+			var last: int = ResponsesState.of().response_steps[rule.id]
 			if rule.once or WorldState.step - last < rule.cooldown:
 				continue
 		var speaker: String = _voice(rule, type, participants)
@@ -441,11 +441,11 @@ static func record(type: String, participants: Dictionary) -> void:
 		if not _witnessed(rule, participants, speaker):
 			continue
 		if rule.once or rule.cooldown > 0:
-			WorldState.response_steps[rule.id] = WorldState.step
+			ResponsesState.of().response_steps[rule.id] = WorldState.step
 		if rule.speaker == BYSTANDER and int(rule.by.pause) > 0:
-			WorldState.response_steps["@" + speaker] = WorldState.step
+			ResponsesState.of().response_steps["@" + speaker] = WorldState.step
 		if int(rule.after) > 0:
-			WorldState.responses_later.append({"at": WorldState.step + int(rule.after), "response": rule.id,
+			ResponsesState.of().responses_later.append({"at": WorldState.step + int(rule.after), "response": rule.id,
 					"type": type, "participants": participants.duplicate(), "speaker": speaker})
 		else:
 			_fire(rule, type, participants, speaker)
@@ -456,7 +456,7 @@ static func record(type: String, participants: Dictionary) -> void:
 static func _fire(rule: Dictionary, type: String, participants: Dictionary, speaker: String) -> void:
 	var change: Dictionary = {"step": WorldState.step, "type": type, "participants": participants.duplicate(),
 			"response": rule.id, "speaker": speaker}
-	WorldState.changes.append(change)
+	ResponsesState.of().changes.append(change)
 	if not (rule.then_raw as Array).is_empty():
 		var b: Dictionary = _bound(rule.then_raw, participants, speaker, true)
 		if b.ok:
@@ -484,13 +484,13 @@ static func _spread(rule: Dictionary, participants: Dictionary, speaker: String)
 
 ## Раз в игровую минуту (World.step): отложенные ответы, чей срок пришёл, — по порядку постановки.
 static func on_minute() -> void:
-	if WorldState.responses_later.is_empty():
+	if ResponsesState.of().responses_later.is_empty():
 		return
 	var due: Array[Dictionary] = []
 	var kept: Array[Dictionary] = []
-	for entry: Dictionary in WorldState.responses_later:
+	for entry: Dictionary in ResponsesState.of().responses_later:
 		(due if int(entry.at) <= WorldState.step else kept).append(entry)
-	WorldState.responses_later = kept
+	ResponsesState.of().responses_later = kept
 	for entry: Dictionary in due:
 		var rule: Dictionary = _by_id.get(str(entry.response), {})
 		var speaker: String = str(entry.speaker)
@@ -500,7 +500,7 @@ static func on_minute() -> void:
 			if str(WorldState.npcs[speaker].out) != "":
 				continue
 			if WorldState.npc_state(speaker, "awake") == 0:
-				WorldState.responses_later.append(entry)
+				ResponsesState.of().responses_later.append(entry)
 				continue
 		if _matches(rule, str(entry.type), entry.participants, speaker):
 			_fire(rule, str(entry.type), entry.participants, speaker)

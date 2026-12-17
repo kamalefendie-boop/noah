@@ -2,7 +2,7 @@ class_name Roles
 extends RefCounted
 ## Система ролей (зовёт Relations и Faces; World — раз в минуту). Роли, шаг 1 (каркас 14.12, раздел 10; #126). Общий список ролей — data/roles.json (кто командует,
 ## лечит, кормит, сторожит); сюжет назначает людей (npcs.json → roles). Носитель роли — в мире:
-## WorldState.role_holders хранит только изменённые (последствие role:роль=кто), остальное — из данных.
+## FacesState.of().role_holders хранит только изменённые (последствие role:роль=кто), остальное — из данных.
 ## Выбыл носитель (умер, ушёл, похищен) — роль пуста. Данные ссылаются на роль: «@роль» вместо кода
 ## человека (murder.json → report_to, npcs.json → snitch.to), условия role:, alive>=N.
 
@@ -53,7 +53,7 @@ static func base_holder(role: String) -> String:
 
 ## Носитель роли сейчас; выбыл — "" (роль пуста).
 static func holder(role: String) -> String:
-	var who: String = str(WorldState.role_holders.get(role, base_holder(role)))
+	var who: String = str(FacesState.of().role_holders.get(role, base_holder(role)))
 	if who == "" or not WorldState.npcs.has(who) or str(WorldState.npcs[who]["out"]) != "":
 		return ""
 	return who
@@ -65,7 +65,7 @@ static func resolve(ref: String) -> String:
 
 
 static func assign(role: String, who: String) -> void:
-	WorldState.role_holders[role] = who
+	FacesState.of().role_holders[role] = who
 
 
 ## Сколько людей на месте (не выбыли) — для опоры арки (alive>=N).
@@ -81,27 +81,27 @@ static func alive() -> int:
 
 ## Кто записан носителем (данные или последствие role:), даже если выбыл; "" — роль пуста насовсем.
 static func assigned(role: String) -> String:
-	return str(WorldState.role_holders.get(role, base_holder(role)))
+	return str(FacesState.of().role_holders.get(role, base_holder(role)))
 
 
 static func in_unrest(role: String) -> bool:
-	return WorldState.unrest.has(role)
+	return FacesState.of().unrest.has(role)
 
 
 ## Раз в игровую минуту (World): носитель выбыл — смута; срок вышел — роль берёт кандидат.
 static func on_minute(s: int) -> void:
 	for role: String in ids():
 		if in_unrest(role):
-			if s >= int(WorldState.unrest[role]):
+			if s >= int(FacesState.of().unrest[role]):
 				_settle(role)
 		elif assigned(role) != "" and holder(role) == "":
-			WorldState.unrest[role] = s + int(data().get("unrest_minutes", 1440)) * Clock.STEPS_PER_MINUTE
+			FacesState.of().unrest[role] = s + int(data().get("unrest_minutes", 1440)) * Clock.STEPS_PER_MINUTE
 
 
 ## Кандидаты — живые с чертой из candidates (черта «guards:кто» подходит к «guards»); побеждает тот,
 ## кому остальные живые в сумме доверяют больше; равные — первый по коду.
 static func _settle(role: String) -> void:
-	WorldState.unrest.erase(role)
+	FacesState.of().unrest.erase(role)
 	var want: Array = ((data()["roles"] as Dictionary)[role] as Dictionary).get("candidates", [])
 	var best: String = ""
 	var best_score: int = 0

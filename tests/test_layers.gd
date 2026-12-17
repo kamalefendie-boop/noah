@@ -6,8 +6,20 @@ extends GutTest
 ## вниз (форму данных — в StateSchema / CombatSchema) или зовите нижний слой сверху.
 
 ## Файлы нижнего слоя (core/<имя>.gd).
-const LOW: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_schema", "combat_schema",
+const LOW_NAMED: Array[String] = ["clock", "rng", "arc_data", "save_file", "state_schema", "combat_schema",
 		"world_state", "head", "run_state", "death_mark", "grid", "trace"]
+## Части мира систем (реестр систем, шаг 2; #233) — тоже нижний слой: core/state_part.gd, state_parts.gd
+## и каждый core/<система>_state.gd. Новая часть сюда не дописывается.
+var LOW: Array[String] = _low()
+
+
+static func _low() -> Array[String]:
+	var out: Array[String] = LOW_NAMED.duplicate()
+	for f: String in DirAccess.get_files_at("res://core/"):
+		var file: String = f.get_basename()
+		if f.ends_with(".gd") and (file.ends_with("_state") or file.begins_with("state_part")) and not out.has(file):
+			out.append(file)
+	return out
 ## Верхний слой — петля и обвязка: шаг мира, смерть и возврат, развитие Ноя, исходы, повтор, снимки,
 ## пути, пролог, лог сессии, проводка слов языка условий (rule_words). Средний — системы мира (всё остальное в core/, кроме LOW и SIDE, в том
 ## числе рост Ноя Growth и исходы Outcomes): они не зовут верхний слой (шаг 2, #148).

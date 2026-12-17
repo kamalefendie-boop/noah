@@ -24,7 +24,7 @@ func _load(extra: Array, roles: Dictionary = {}) -> Array[String]:
 
 func _answer() -> String:
 	Responses.record("relation_changed", ACT)
-	return str(WorldState.changes.back().response)
+	return str(ResponsesState.of().changes.back().response)
 
 
 func test_most_specific_once_and_cooldown_with_restore() -> void:
@@ -35,7 +35,7 @@ func test_most_specific_once_and_cooldown_with_restore() -> void:
 	WorldState.npcs.yon.out = ""
 	var before: Dictionary = WorldState.snapshot()
 	assert_eq(_answer(), "special")
-	var change: Dictionary = WorldState.changes.back()
+	var change: Dictionary = ResponsesState.of().changes.back()
 	var text: String = ArcData.npc_name("yon") + ": поступок"
 	assert_eq(Responses.describe(change), {"kind": "scene", "text": text, "speaker": "yon"})
 	assert_eq(_answer(), "less")
@@ -63,7 +63,7 @@ func test_role_substitution_and_default_when_no_one_is_left() -> void:
 	WorldState.npcs.yon.out = "dead"
 	WorldState.npcs.agnes.out = ""
 	assert_eq(_answer(), "special")
-	var first: Dictionary = WorldState.changes.back()
+	var first: Dictionary = ResponsesState.of().changes.back()
 	assert_eq(first.speaker, "agnes")
 	WorldState.npcs.agnes.out = "away"
 	assert_eq(_answer(), "default_relation_changed")
@@ -109,11 +109,11 @@ func test_systems_write_before_fingerprint_and_replay_is_identical() -> void:
 	Timeline.events["probe"] = {"id": "probe", "label": "", "when": empty,
 			"if": empty, "then": effects, "lines": []}
 	Timeline.by_step[s + 1] = ["probe"]
-	var base: int = WorldState.changes.size()
+	var base: int = ResponsesState.of().changes.size()
 	World.submit("sneak:on")
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	var seen: Dictionary = {}
-	for entry: Dictionary in WorldState.changes.slice(base):
+	for entry: Dictionary in ResponsesState.of().changes.slice(base):
 		if entry.step == s + 1:
 			seen[entry.type] = entry.participants
 	var at: Vector2i = WorldState.person_cell("yon")
@@ -125,7 +125,7 @@ func test_systems_write_before_fingerprint_and_replay_is_identical() -> void:
 	World.submit("sneak:off")
 	World.step()
 	TestKit.die()
-	assert_eq(WorldState.changes.size(), base)
+	assert_eq(ResponsesState.of().changes.size(), base)
 	assert_true(Replay.start(0))
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_eq(WorldState.fingerprint(), fp)
@@ -142,12 +142,12 @@ func test_commands_on_same_step_do_not_cancel_changes_in_replay() -> void:
 			break
 	WorldState.items.pockets = ["coins"]
 	var start: Dictionary = WorldState.snapshot()
-	var count: int = WorldState.changes.size()
+	var count: int = ResponsesState.of().changes.size()
 	for cmd: String in ["action:b:stash:coins", "action:b:unstash:coins"]:
 		World.submit(cmd)
 		World.apply_queued()
 	var separate: String = WorldState.fingerprint()
-	assert_eq(WorldState.changes.size(), count + 2)
+	assert_eq(ResponsesState.of().changes.size(), count + 2)
 	WorldState.restore(start)
 	World.submit("action:b:stash:coins")
 	World.submit("action:b:unstash:coins")
@@ -156,17 +156,17 @@ func test_commands_on_same_step_do_not_cancel_changes_in_replay() -> void:
 
 
 func test_ground_keeps_duplicate_items_and_their_places() -> void:
-	var before: int = WorldState.changes.size()
+	var before: int = ResponsesState.of().changes.size()
 	var changes: WorldChanges = WorldChanges.new()
 	WorldState.ground.append([2, 3, "bucket"])
 	WorldState.ground.append([2, 3, "bucket"])
 	changes.finish()
-	assert_eq(WorldState.changes.size(), before + 2)
+	assert_eq(ResponsesState.of().changes.size(), before + 2)
 	changes = WorldChanges.new()
 	WorldState.ground.pop_back()
 	changes.finish()
-	assert_eq(WorldState.changes.back().type, "item_lost")
-	assert_eq(WorldState.changes.back().participants, {"cell": "2,3", "item": "bucket"})
+	assert_eq(ResponsesState.of().changes.back().type, "item_lost")
+	assert_eq(ResponsesState.of().changes.back().participants, {"cell": "2,3", "item": "bucket"})
 
 
 func test_changes_only_and_old_snapshot_without_log() -> void:
@@ -175,7 +175,7 @@ func test_changes_only_and_old_snapshot_without_log() -> void:
 	old.erase("response_steps")
 	WorldState.npcs.yon.out = ""
 	WorldState.npcs.yon.states.debt = 0
-	var index: int = WorldState.changes.size()
+	var index: int = ResponsesState.of().changes.size()
 	var changes: WorldChanges = WorldChanges.new()
 	WorldState.npcs.yon.out = "away"
 	WorldState.npcs.yon.states.debt = 1
@@ -189,7 +189,7 @@ func test_changes_only_and_old_snapshot_without_log() -> void:
 	changes.finish()
 	WorldChanges.new().finish()
 	var types: Array[String] = []
-	for entry: Dictionary in WorldState.changes.slice(index):
+	for entry: Dictionary in ResponsesState.of().changes.slice(index):
 		types.append(entry.type)
 	assert_eq(types, ["wounded", "left", "relation_changed", "item_lost", "place_changed", "arrived"] as Array[String])
 	WorldState.restore(old)

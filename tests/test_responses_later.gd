@@ -39,7 +39,7 @@ func test_spoken_deed_spreads_at_once() -> void:
 	_put("laska", 20)
 	var before: int = Relations.value("agnes", Relations.NOAH, "trust")
 	_theft("sivy")
-	assert_eq(WorldState.changes.back().response, "bystander_idlers", "встрял Йон")
+	assert_eq(ResponsesState.of().changes.back().response, "bystander_idlers", "встрял Йон")
 	assert_true(Relations.knows("agnes", "theft"), "слышала целиком — знает сразу")
 	assert_false(Relations.knows("laska", "theft"), "далеко — не слышала")
 	assert_true(Relations.value("agnes", Relations.NOAH, "trust") <= before, "слух не поднимает доверие")
@@ -50,7 +50,7 @@ func test_no_deed_no_rumor() -> void:
 	_put("yon", 2)
 	_put("agnes", 3)
 	Responses.record("noah_acted", {"who": "sivy"})
-	assert_eq(WorldState.knows_noah.get("agnes", []), [], "повод без поступка — слуха нет")
+	assert_eq(FacesState.of().knows_noah.get("agnes", []), [], "повод без поступка — слуха нет")
 
 
 func test_later_fires_in_time_with_consequence() -> void:
@@ -58,17 +58,17 @@ func test_later_fires_in_time_with_consequence() -> void:
 	_put("yon", 2)
 	Relations.shift("yon", Relations.NOAH, "trust", -3)
 	var trust: int = Relations.value("sivy", Relations.NOAH, "trust")
-	var changes: int = WorldState.changes.size()
+	var changes: int = ResponsesState.of().changes.size()
 	_theft("sivy")
-	assert_eq(WorldState.changes.size(), changes, "отложенный ответ сразу не срабатывает")
-	assert_eq(WorldState.responses_later.size(), 1)
+	assert_eq(ResponsesState.of().changes.size(), changes, "отложенный ответ сразу не срабатывает")
+	assert_eq(ResponsesState.of().responses_later.size(), 1)
 	_minutes(179)
-	assert_eq(WorldState.changes.size(), changes, "срок не пришёл")
+	assert_eq(ResponsesState.of().changes.size(), changes, "срок не пришёл")
 	_minutes(1)
-	assert_eq(WorldState.changes.back().response, "later_theft_told")
-	assert_eq(WorldState.changes.back().speaker, "yon")
+	assert_eq(ResponsesState.of().changes.back().response, "later_theft_told")
+	assert_eq(ResponsesState.of().changes.back().speaker, "yon")
 	assert_eq(Relations.value("sivy", Relations.NOAH, "trust"), trust - 1, "then с подстановкой {who}")
-	assert_eq(WorldState.responses_later, [] as Array[Dictionary])
+	assert_eq(ResponsesState.of().responses_later, [] as Array[Dictionary])
 
 
 func test_later_rechecks_conditions() -> void:
@@ -79,9 +79,9 @@ func test_later_rechecks_conditions() -> void:
 	_theft("sivy")
 	Relations.shift("yon", Relations.NOAH, "trust", 5)  # Ной успел помириться
 	_minutes(180)
-	assert_ne(WorldState.changes.back().response, "later_theft_told")
+	assert_ne(ResponsesState.of().changes.back().response, "later_theft_told")
 	assert_eq(Relations.value("sivy", Relations.NOAH, "trust"), trust, "условие в срок не выполнено — последствия нет")
-	assert_eq(WorldState.responses_later, [] as Array[Dictionary])
+	assert_eq(ResponsesState.of().responses_later, [] as Array[Dictionary])
 
 
 func test_later_waits_for_sleeper_and_drops_the_gone() -> void:
@@ -92,16 +92,16 @@ func test_later_waits_for_sleeper_and_drops_the_gone() -> void:
 	_theft("sivy")
 	WorldState.set_npc_state("yon", "awake", 0)
 	_minutes(180)
-	assert_eq(WorldState.responses_later.size(), 1, "спит — ждёт")
+	assert_eq(ResponsesState.of().responses_later.size(), 1, "спит — ждёт")
 	WorldState.set_npc_state("yon", "awake", 1)
 	_minutes(1)
-	assert_eq(WorldState.changes.back().response, "later_theft_told", "проснулся — рассказал")
+	assert_eq(ResponsesState.of().changes.back().response, "later_theft_told", "проснулся — рассказал")
 	WorldState.restore(before)
 	_theft("sivy")
 	WorldState.npcs["yon"].out = "dead"
 	_minutes(180)
-	assert_eq(WorldState.responses_later, [] as Array[Dictionary], "выбыл — ответа нет")
-	assert_ne(WorldState.changes.back().response, "later_theft_told")
+	assert_eq(ResponsesState.of().responses_later, [] as Array[Dictionary], "выбыл — ответа нет")
+	assert_ne(ResponsesState.of().changes.back().response, "later_theft_told")
 
 
 func test_queue_rolls_back_and_survives_json() -> void:
@@ -110,12 +110,12 @@ func test_queue_rolls_back_and_survives_json() -> void:
 	Relations.shift("yon", Relations.NOAH, "trust", -3)
 	var before: Dictionary = WorldState.snapshot()
 	_theft("sivy")
-	var queued: Array[Dictionary] = WorldState.responses_later.duplicate(true)
+	var queued: Array[Dictionary] = ResponsesState.of().responses_later.duplicate(true)
 	var saved: Variant = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
 	WorldState.restore(before)
-	assert_eq(WorldState.responses_later, [] as Array[Dictionary], "очередь откатывается с миром")
+	assert_eq(ResponsesState.of().responses_later, [] as Array[Dictionary], "очередь откатывается с миром")
 	WorldState.restore(saved)
-	assert_eq(WorldState.responses_later, queued, "типы после JSON")
+	assert_eq(ResponsesState.of().responses_later, queued, "типы после JSON")
 
 
 func test_later_fields_checked_on_load() -> void:

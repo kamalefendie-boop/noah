@@ -23,7 +23,7 @@ static func note_acted(who: String) -> void:
 
 ## В этой жизни Ной был связан с человеком (журнал Отклика).
 static func acted_on(who: String) -> bool:
-	for ch: Dictionary in WorldState.changes:
+	for ch: Dictionary in ResponsesState.of().changes:
 		var p: Dictionary = ch["participants"]
 		if str(p.get("who", "")) != who:
 			continue

@@ -1,7 +1,7 @@
 class_name WorldTraces
 extends RefCounted
 ## Следы в мире (Отклик, #123): «тип изменения → след», список общий для арок (data/traces.json).
-## Следов нет в состоянии мира: они выводятся из журнала изменений (WorldState.changes), поэтому
+## Следов нет в состоянии мира: они выводятся из журнала изменений (ResponsesState.of().changes), поэтому
 ## откатываются вместе с миром и одинаковы при том же вводе. Системы сюжет не видят: в списке
 ## только типы изменений, состояния предметов и места вида «лежанка», «клетка», «предмет».
 ##
@@ -68,7 +68,7 @@ static func _compile(raw: Variant, errors: Array[String]) -> Dictionary:
 static func current() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for ch: Dictionary in WorldState.changes:
+	for ch: Dictionary in ResponsesState.of().changes:
 		for rule: Dictionary in _rules:
 			if rule.type != ch["type"]:
 				continue

@@ -117,7 +117,7 @@ func test_holder_out_starts_unrest_then_most_trusted_candidate_takes_role() -> v
 		if who != boss and Roles._fits(who, ["punishes", "armed"]):
 			cands.append(who)
 	assert_gt(cands.size(), 0, "в тестовой арке есть кандидат")
-	Roles.on_minute(int(WorldState.unrest["command"]))
+	Roles.on_minute(int(FacesState.of().unrest["command"]))
 	assert_false(Roles.in_unrest("command"), "срок вышел")
 	assert_eq(Roles.holder("command"), cands[0], "кандидат с чертой")
 
@@ -132,7 +132,7 @@ func test_trust_of_the_squad_decides_who_takes_role() -> void:
 	for who: String in ArcData.npc_codes():
 		if who != "yon":
 			Relations.shift(who, "yon", "trust", 3)
-	Roles.on_minute(int(WorldState.unrest["command"]))
+	Roles.on_minute(int(FacesState.of().unrest["command"]))
 	assert_eq(Roles.holder("command"), "yon", "Ною удалось склонить отряд — роль у того, кому доверяют")
 
 
@@ -140,7 +140,7 @@ func test_no_candidates_leaves_role_empty_for_good() -> void:
 	var hilda: String = Roles.base_holder("healer")
 	_drop(hilda)
 	Roles.on_minute(WorldState.step)
-	Roles.on_minute(int(WorldState.unrest["healer"]))
+	Roles.on_minute(int(FacesState.of().unrest["healer"]))
 	assert_eq(Roles.assigned("healer"), "", "некому — роль пуста")
 	Roles.on_minute(WorldState.step + Clock.STEPS_PER_MINUTE)
 	assert_false(Roles.in_unrest("healer"), "смута второй раз не начинается")

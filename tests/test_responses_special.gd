@@ -26,7 +26,7 @@ func _die(who: String, offset: int) -> Dictionary:
 	var cell: String = _place(who, offset)
 	WorldState.npcs[who].out = "dead"
 	Responses.record("died", {"who": who, "cell": cell})
-	return WorldState.changes.back()
+	return ResponsesState.of().changes.back()
 
 
 func test_last_words_only_when_noah_hears() -> void:
@@ -53,7 +53,7 @@ func test_last_words_by_trait_win() -> void:
 func test_inner_voice_for_own_wound() -> void:
 	watch_signals(Head)
 	Responses.record("wounded", {"who": "noah", "cell": "0,0"})
-	var ch: Dictionary = WorldState.changes.back()
+	var ch: Dictionary = ResponsesState.of().changes.back()
 	assert_eq(ch.response, "thought_own_wound")
 	assert_eq(ch.speaker, "noah")
 	assert_signal_emitted_with_parameters(Head, "noah_thought", ["event", "Кровь. Моя. Не останавливаться."])
@@ -62,18 +62,18 @@ func test_inner_voice_for_own_wound() -> void:
 func test_recall_needs_shared_past_and_fires_once() -> void:
 	_place("yon", 1)
 	Responses.record("noah_acted", {"who": "yon"})
-	assert_ne(WorldState.changes.back().response, "recall_debt", "общего прошлого ещё нет")
+	assert_ne(ResponsesState.of().changes.back().response, "recall_debt", "общего прошлого ещё нет")
 	var before: Dictionary = WorldState.snapshot()
 	Responses.record("relation_changed", {"who": "yon", "other": "noah", "relation": "debt"})
 	Responses.record("noah_acted", {"who": "yon"})
-	assert_eq(WorldState.changes.back().response, "recall_debt")
-	assert_eq(WorldState.changes.back().speaker, "yon")
+	assert_eq(ResponsesState.of().changes.back().response, "recall_debt")
+	assert_eq(ResponsesState.of().changes.back().speaker, "yon")
 	Responses.record("noah_acted", {"who": "yon"})
-	assert_ne(WorldState.changes.back().response, "recall_debt", "особая реакция — раз")
+	assert_ne(ResponsesState.of().changes.back().response, "recall_debt", "особая реакция — раз")
 	WorldState.restore(before)
 	Responses.record("relation_changed", {"who": "yon", "other": "noah", "relation": "debt"})
 	Responses.record("noah_acted", {"who": "yon"})
-	assert_eq(WorldState.changes.back().response, "recall_debt", "откат возвращает право на реакцию")
+	assert_eq(ResponsesState.of().changes.back().response, "recall_debt", "откат возвращает право на реакцию")
 
 
 func test_meeting_the_dead_is_head_only_and_once_per_life() -> void:
