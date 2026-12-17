@@ -67,37 +67,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-113": {
-      "title": "Важные находки аудита В3–В12",
-      "issue": 113,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "note": "шаг 2: В5 вне боя, PR 269",
-      "updated": "2026-12-17T18:10:09+00:00",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/settings.gd",
-        "core/tuning.gd",
-        "core/tuning.gd.uid",
-        "data/tuning.json",
-        "core/systems.gd",
-        "core/actions.gd",
-        "core/schedules.gd",
-        "core/catches.gd",
-        "core/dialogues.gd",
-        "core/rules.gd",
-        "tests/test_tuning.gd",
-        "tests/test_tuning.gd.uid",
-        "tests/test_systems.gd",
-        "docs/world-system.md",
-        "docs/plan.md"
-      ],
-      "merging": true,
-      "merged": true,
-      "slot": true,
-      "pr": 262
-    },
     "NO-121": {
       "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
       "issue": 121,

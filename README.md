@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-113, NO-268, NO-272 · Слияние и проверка main — NO-113
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-268, NO-272 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,7 +17,6 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
-| [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | На ревью | agent-864c8a764cfd3b92 | [PR #262](https://github.com/kamalefendie-boop/noah/pull/262) · шаг 2: В5 вне боя, PR 269 · core/settings.gd, core/tuning.gd, core/tuning.gd.uid, data/tuning.json, core/systems.gd, core/actions.gd, core/schedules.gd, core/catches.gd, core/dialogues.gd, core/rules.gd, tests/test_tuning.gd, tests/test_tuning.gd.uid, tests/test_systems.gd, docs/world-system.md, docs/plan.md |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | Свободно | — |  |
