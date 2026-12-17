@@ -114,6 +114,19 @@ static func load_arc(errors: Array[String]) -> void:
 		for t: Variant in od.get("flags", {}):
 			if not traits.has(str(t)):
 				errors.append("roles.json: order.flags — нет такой черты «%s»" % t)
+		var all_flags: Array = []
+		for t: Variant in od.get("flags", {}):
+			all_flags.append_array(od["flags"][t] as Array)
+		var ladder: Variant = od.get("ladder", {})
+		if not ladder is Dictionary:
+			errors.append("roles.json: order.ladder — нужен словарь «флаг: сдвиг ступени»")
+		else:
+			for f: Variant in ladder:
+				var v: Variant = (ladder as Dictionary)[f]
+				if not all_flags.has(str(f)):
+					errors.append("roles.json: order.ladder — нет такого флага порядка «%s»" % f)
+				elif not (v is int or v is float) or int(v) != v or int(v) == 0:
+					errors.append("roles.json: order.ladder.%s — нужно целое, не ноль" % f)
 
 
 ## Носитель роли по данным (начало арки).
@@ -203,6 +216,16 @@ static func _fits(who: String, want: Array) -> bool:
 		if want.has(t) or want.has(t.get_slice(":", 0)):
 			return true
 	return false
+
+
+## Сдвиг ступени лесенки наказаний от порядка (#280, решение автора 17.12, 2А): сумма order.ladder по
+## флагам порядка сейчас. Плюс — наказывают строже (с первой поимки ступень выше), минус — мягче.
+static func ladder_shift() -> int:
+	var ladder: Dictionary = (data().get("order", {}) as Dictionary).get("ladder", {})
+	var out: int = 0
+	for f: String in order_flags():
+		out += int(ladder.get(f, 0))
+	return out
 
 
 ## Флаги порядка сейчас: черты носителя роли order.role (смута или пусто — флагов нет).

@@ -292,8 +292,15 @@ static func answer(choice: String, s: int) -> void:
 	Perception.throw_out(s)
 
 
+## Ступень лесенки у этого человека: число поимок плюс сдвиг от порядка главного (Roles.ladder_shift,
+## #280), не ниже первой. Яд или письмо — всегда порка, порядок её не смягчает.
+static func ladder_step(catches: int, grave: bool) -> int:
+	return 1_000_000 if grave else maxi(1, catches + Roles.ladder_shift())
+
+
 ## Лесенка: изгоя — петля; своя лесенка (own_rules) — по ней; иначе ступень этого человека, а за
-## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
+## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке. Ступень
+## сдвигает порядок главного (ladder_step), своя лесенка (own_rules) от порядка не зависит.
 static func punish(code: String) -> void:
 	Relations.act("caught", "", [code])  # попался — отношения (#125)
 	var n: Dictionary = WorldState.npcs[code]
@@ -312,8 +319,8 @@ static func punish(code: String) -> void:
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
 	elif bool(WorldState.flags.get(_outcast_flag, false)):
 		Rules.apply(_after_outcast)
-	elif int(n["catches"]) <= lists.size():
-		Rules.apply(lists[int(n["catches"]) - 1])
+	elif ladder_step(int(n["catches"]), found == "grave") <= lists.size():
+		Rules.apply(lists[ladder_step(int(n["catches"]), false) - 1])
 	else:
 		Rules.apply(_on_flog.get(code, []))
 		Rules.apply(_flog)
