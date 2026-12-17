@@ -75,22 +75,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/loop_manager.gd",
-        "scenes/main.gd",
-        "scenes/camera_follow.gd",
-        "scenes/people_page.gd",
-        "core/thoughts.gd",
-        "data/thoughts.json",
-        "tests/test_killer_seen.gd",
-        "tests/test_killer_seen.gd.uid",
-        "scenes/hud.gd",
-        "scenes/death_album.gd",
-        "scenes/death_album.gd.uid",
-        "tests/test_death_album.gd",
-        "tests/test_death_album.gd.uid"
+        "tests/test_killer_seen.gd"
       ],
       "note": "шаги 1-2 слиты, PR 299 и 301",
-      "updated": "2026-12-17T23:46:02+00:00",
+      "updated": "2026-12-17T23:46:05+00:00",
       "slot": true,
       "pr": 299,
       "merging": false
