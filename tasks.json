@@ -152,29 +152,6 @@
       "updated": "2026-12-17T21:03:44+00:00",
       "slot": true,
       "pr": 287
-    },
-    "NO-286": {
-      "title": "Люди в лагере — модели вместо капсул, кости ткани",
-      "issue": 286,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "data/figures.json",
-        "scenes/person_figure.gd",
-        "scenes/person_figure.gd.uid",
-        "scenes/cloth_bones.gd",
-        "scenes/cloth_bones.gd.uid",
-        "scenes/world_view.gd",
-        "tests/test_person_figure.gd",
-        "tests/test_person_figure.gd.uid"
-      ],
-      "note": "Модели людей, ждёт CI",
-      "updated": "2026-12-17T21:56:04+00:00",
-      "slot": true,
-      "pr": 290,
-      "merging": true
     }
   }
 }
