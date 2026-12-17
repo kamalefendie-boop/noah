@@ -150,9 +150,10 @@
         "tests/test_person_menu_cost.gd.uid"
       ],
       "note": "PR 228, GUT 1116/1116",
-      "updated": "2026-12-17T11:10:54+00:00",
+      "updated": "2026-12-17T11:16:03+00:00",
       "slot": true,
-      "pr": 228
+      "pr": 228,
+      "merging": true
     },
     "NO-221": {
       "title": "UX: срочные строки вперёд очереди",
