@@ -72,7 +72,7 @@
       "issue": 121,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -84,9 +84,10 @@
         "tests/test_killer_seen.gd",
         "tests/test_killer_seen.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T23:07:14+00:00",
-      "slot": true
+      "note": "шаг 1: камера, узнавание, карточка",
+      "updated": "2026-12-17T23:07:19+00:00",
+      "slot": true,
+      "pr": 299
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
