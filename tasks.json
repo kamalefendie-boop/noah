@@ -152,7 +152,7 @@
       "issue": 300,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/forgetting.gd",
@@ -171,9 +171,10 @@
         "data/grey/paths",
         "data/arc1/paths"
       ],
-      "note": "",
-      "updated": "2026-12-17T23:31:28+00:00",
-      "slot": true
+      "note": "Молва забывает мелкое, ждёт CI",
+      "updated": "2026-12-17T23:31:40+00:00",
+      "slot": true,
+      "pr": 302
     }
   }
 }
