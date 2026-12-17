@@ -72,7 +72,20 @@
       "issue": 121,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "scenes/main.gd",
+        "scenes/camera_follow.gd",
+        "scenes/people_page.gd",
+        "core/thoughts.gd",
+        "data/thoughts.json",
+        "tests/test_killer_seen.gd",
+        "tests/test_killer_seen.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T22:52:26+00:00"
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
