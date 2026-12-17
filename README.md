@@ -20,7 +20,7 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
-| [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | В работе | agent-864c8a764cfd3b92 | core/catches.gd, core/roles.gd, data/roles.json, tests/test_order_ladder.gd, tests/test_order_ladder.gd.uid |
+| [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | На ревью | agent-864c8a764cfd3b92 | [PR #288](https://github.com/kamalefendie-boop/noah/pull/288) · порядок сдвигает ступень лесенки · core/catches.gd, core/roles.gd, data/roles.json, tests/test_order_ladder.gd, tests/test_order_ladder.gd.uid |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | На ревью | agent-864c8a764cfd3b92 | [PR #285](https://github.com/kamalefendie-boop/noah/pull/285) · числа восприятия в tuning.json · core/perception.gd, core/meetings.gd, core/tuning.gd, data/tuning.json, tests/test_tuning.gd, tests/test_responses_special.gd |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |

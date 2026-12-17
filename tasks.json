@@ -93,7 +93,7 @@
       "issue": 280,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/catches.gd",
@@ -102,9 +102,10 @@
         "tests/test_order_ladder.gd",
         "tests/test_order_ladder.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T21:15:29+00:00",
-      "slot": true
+      "note": "порядок сдвигает ступень лесенки",
+      "updated": "2026-12-17T21:15:32+00:00",
+      "slot": true,
+      "pr": 288
     },
     "NO-281": {
       "title": "Черты: один список, разделить fear (3А)",
