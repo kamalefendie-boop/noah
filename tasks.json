@@ -159,11 +159,14 @@
         "scenes/people_page.gd",
         "scenes/noah_face.gd",
         "scenes/camp.gd",
+        "tests/test_faces.gd",
         "tests/test_faces_news.gd",
-        "tests/test_faces_news.gd.uid"
+        "tests/test_faces_news.gd.uid",
+        "docs/world-system.md",
+        "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-17T14:51:02+00:00"
+      "updated": "2026-12-17T15:02:00+00:00"
     }
   }
 }
