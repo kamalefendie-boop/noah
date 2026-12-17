@@ -177,7 +177,7 @@
       "issue": 276,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/body.gd",
@@ -189,9 +189,10 @@
         "tests/test_wake_in_combat.gd",
         "tests/test_supports.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T18:45:09+00:00",
-      "slot": true
+      "note": "ночной сон, тесты локально",
+      "updated": "2026-12-17T18:45:13+00:00",
+      "slot": true,
+      "pr": 277
     }
   }
 }
