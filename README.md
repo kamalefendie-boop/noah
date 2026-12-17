@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-249 · Слияние и проверка main — NO-208
+Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-249 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,7 +21,6 @@
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
-| [NO-208](https://github.com/kamalefendie-boop/noah/issues/208) | Пол мира первой арки — земля, тропы, берег и вода | На ревью | codex-a00a11e5ffbad4bd | [PR #213](https://github.com/kamalefendie-boop/noah/pull/213) · 709be07. Новые тесты 4/4. Полный прогон 1111/1113, два ожидают. Повтор на новой базе и CI идут. · docs/art/ground, assets/ground, tools/art/ground, scenes/levels/ground_test.gd, scenes/levels/ground_test.gd.uid, scenes/levels/ground_test.tscn, shaders/ground.gdshader, shaders/ground.gdshader.uid, shaders/ground_water.gdshader, shaders/ground_water.gdshader.uid, tests/test_ground_layout.gd, tests/test_ground_layout.gd.uid |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
 | [NO-249](https://github.com/kamalefendie-boop/noah/issues/249) | Узнанное о людях видно в моменте: мысль, перо у портрета, «новое» на карточке | На ревью | agent-733f1fce8ed5b04f | [PR #250](https://github.com/kamalefendie-boop/noah/pull/250) · Узнанное о людях видно в моменте · core/faces.gd, core/head.gd, data/traits.json, data/thoughts.json, scenes/people_page.gd, scenes/noah_face.gd, scenes/camp.gd, tests/test_faces.gd, tests/test_faces_news.gd, tests/test_faces_news.gd.uid, docs/world-system.md, docs/code-notes.md |
 | [NO-251](https://github.com/kamalefendie-boop/noah/issues/251) | Значок «доносит» над тем, кто идёт доносить на Ноя | В работе | agent-733f1fce8ed5b04f | scenes/world_view.gd, core/relations.gd, tests/test_report_mark.gd, tests/test_report_mark.gd.uid |

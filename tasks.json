@@ -111,33 +111,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-208": {
-      "title": "Пол мира первой арки — земля, тропы, берег и вода",
-      "issue": 208,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "codex-a00a11e5ffbad4bd",
-      "areas": [
-        "docs/art/ground",
-        "assets/ground",
-        "tools/art/ground",
-        "scenes/levels/ground_test.gd",
-        "scenes/levels/ground_test.gd.uid",
-        "scenes/levels/ground_test.tscn",
-        "shaders/ground.gdshader",
-        "shaders/ground.gdshader.uid",
-        "shaders/ground_water.gdshader",
-        "shaders/ground_water.gdshader.uid",
-        "tests/test_ground_layout.gd",
-        "tests/test_ground_layout.gd.uid"
-      ],
-      "note": "709be07. Новые тесты 4/4. Полный прогон 1111/1113, два ожидают. Повтор на новой базе и CI идут.",
-      "updated": "2026-12-17T15:17:50+00:00",
-      "slot": true,
-      "pr": 213,
-      "merging": true
-    },
     "NO-246": {
       "title": "Почистить старые логи тестов на компьютере автора",
       "issue": 246,
