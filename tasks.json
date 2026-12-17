@@ -159,16 +159,17 @@
       "issue": 295,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/person_figure.gd",
         "scenes/world_view.gd",
         "tests/test_person_figure.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T22:35:34+00:00",
-      "slot": true
+      "note": "Пометка figure, ждёт CI",
+      "updated": "2026-12-17T22:35:43+00:00",
+      "slot": true,
+      "pr": 296
     }
   }
 }
