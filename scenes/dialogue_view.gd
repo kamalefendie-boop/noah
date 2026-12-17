@@ -211,7 +211,7 @@ func _refresh_catch_offer() -> void:
 	visible = true
 	_portrait(by, "angry")
 	speaker_name.text = ArcData.npc_name(by)
-	_mood.text = "поймал"
+	_mood.text = "обыск" if Catches.is_search() else "поймал"
 	body.update_text("[color=%s]%s[/color] [color=#a39987]—[/color] [color=%s]%s[/color]" % [
 			COLOR_NPC, _speaker(by), COLOR_TEXT, Catches.offer_line(by)])
 	var opts: Array[Dictionary] = Catches.options()

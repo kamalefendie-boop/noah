@@ -480,6 +480,14 @@ func promise(who: String, kind: String) -> void:
 	event("wine_" + kind, {"who": who})
 
 
+## Обыск без поимки (#297): повод (zone, knows, notice) — пошёл; shown, paid, refused, gave_up — чем кончилось.
+func search(who: String, kind: String) -> void:
+	if _quiet():
+		return
+	_count_in("search", kind)
+	event("search_" + kind, {"who": who})
+
+
 func errand_mode(kind: String) -> void:
 	if _quiet():
 		return
