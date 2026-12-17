@@ -125,9 +125,10 @@
         "tests/test_changes_memory.gd.uid"
       ],
       "note": "Журнал помнит неделю",
-      "updated": "2026-12-17T16:58:38+00:00",
+      "updated": "2026-12-17T17:56:09+00:00",
       "slot": true,
-      "pr": 260
+      "pr": 260,
+      "merging": true
     },
     "NO-261": {
       "title": "Время словами после пятого дня",
