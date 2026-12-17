@@ -201,8 +201,14 @@ func resolve_death() -> void:
 	var ends_arc: bool = crisis and Head.cracked and not RunState.simulating and not RunState.building
 	if not RunState.simulating and not RunState.building:
 		var from: Array = [] if death_from == NO_CELL else [death_from.x, death_from.y]
+		# by_cell — где стоит исполнитель-человек в миг смерти: камера держит его (#121); нет — Ноя.
+		var by_cell: Array = []
+		if WorldState.npcs.has(by):
+			var bc: Vector2i = WorldState.person_cell(by)
+			by_cell = [bc.x, bc.y]
 		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
-				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
+				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis,
+				"by_cell": by_cell})
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
 		Head.survived_life.clear()

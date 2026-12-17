@@ -12,6 +12,7 @@ static var _order: Array[String] = []
 static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
+static var _killer_seen: String = ""
 static var _how: Dictionary = {}
 static var _duration: Dictionary = {}
 static var _body: Dictionary = {}
@@ -43,6 +44,7 @@ static func _ensure_loaded() -> void:
 	_kinds = d.get("kinds", {})
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
+	_killer_seen = str(d.get("killer_seen", ""))
 	_how = d.get("how", {})
 	_duration = d.get("duration", {})
 	_body = d.get("body", {})
@@ -77,6 +79,8 @@ static func check_data() -> Array[String]:
 	for acc: String in ["suspicious", "forbidden"]:
 		if str(_border.get(acc, "")) == "":
 			errors.append("thoughts.json: нет border.%s" % acc)
+	if _killer_seen == "":
+		errors.append("thoughts.json: нет killer_seen")
 	for why: String in ["lost", "gone"]:
 		if str(_follow_lost.get(why, "")) == "":
 			errors.append("thoughts.json: нет follow_lost.%s" % why)
@@ -105,6 +109,12 @@ static func collapse_wake_text() -> String:
 static func how_text(kind: String) -> String:
 	_ensure_loaded()
 	return str(_how.get(kind, ""))
+
+
+## Ной узнал своего убийцу в новой жизни (#121): {name} — кто.
+static func killer_seen_text(who_name: String) -> String:
+	_ensure_loaded()
+	return _killer_seen.replace("{name}", who_name)
 
 
 ## Мысль при обрыве слежки (World.follow_step): why — lost (потерял из виду) или gone (выбыл).
