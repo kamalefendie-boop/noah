@@ -72,16 +72,12 @@
       "issue": 113,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "В10 слита целиком: PR 216, 218",
-      "updated": "2026-12-17T01:13:30+00:00",
+      "state": "blocked",
+      "note": "Слиты В5-бой, В6-В8, В10. Ждут: В12, В5 прочее, В9 (Идеи)",
+      "updated": "2026-12-17T01:13:35+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/settings.gd",
-        "tests/test_scene.gd",
-        "tests/test_second_limit.gd",
-        "tests/test_camera_follow.gd",
-        "docs/code-notes.md"
+        "core/settings.gd"
       ],
       "merging": false,
       "merged": true
