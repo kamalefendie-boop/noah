@@ -141,7 +141,15 @@
       "issue": 258,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/responses.gd",
+        "tests/test_changes_memory.gd",
+        "tests/test_changes_memory.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T16:53:46+00:00"
     }
   }
 }
