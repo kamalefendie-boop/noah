@@ -119,24 +119,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-264": {
-      "title": "Разбудил бой — это не пробуждение",
-      "issue": 264,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/body.gd",
-        "tests/test_wake_in_combat.gd",
-        "tests/test_wake_in_combat.gd.uid"
-      ],
-      "note": "Бой — не пробуждение",
-      "updated": "2026-12-17T18:06:13+00:00",
-      "slot": true,
-      "pr": 265,
-      "merging": true
-    },
     "NO-266": {
       "title": "Документы: CLAUDE.md (версия сохранения, структура), PLAN, AGENT_TASKS",
       "issue": 266,
