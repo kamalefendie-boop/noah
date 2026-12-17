@@ -9,6 +9,7 @@ var target: String = ""
 var entries: Array[Dictionary] = []
 var hold: ActionKeys = ActionKeys.new()
 var _list: VBoxContainer
+var _title: Label
 var _run: bool = false
 
 
@@ -25,7 +26,13 @@ func _init() -> void:
 	_list.add_theme_constant_override("separation", 2)
 	_list.custom_minimum_size.x = 176
 	add_child(_list)
-	Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+	_title = Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+
+
+## Шапка меню: чьё оно (ревью UX 17.12, N14). Безымянному бойцу — прежнее «Действия».
+static func title_for(who: String) -> String:
+	var shown: String = ArcData.npc_name(who) if WorldState.npcs.has(who) else ""
+	return "   " + (shown if shown != "" and shown != who else "Д Е Й С Т В И Я")
 
 
 static func owner_of(id: String) -> String:
@@ -57,6 +64,7 @@ static func options(who: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not in_sight(who):
 		return out
+	var opened: Array[Dictionary] = open_leads()
 	var talks: Array[Dictionary] = Dialogues.talks_with(who, false)
 	for talk: Dictionary in talks:
 		var title: String = "Поговорить" if talks.size() == 1 else str(talk["label"]).trim_suffix(": " + ArcData.npc_name(who))
@@ -70,9 +78,27 @@ static func options(who: String) -> Array[Dictionary]:
 			label = "Напасть"
 		else:
 			label = label.trim_suffix(": " + ArcData.npc_name(who))
-		out.append({"id": id, "label": label})
+		out.append(decorate({"id": id, "label": label}, opened))
 	ActionKeys.assign(out)
 	return out
+
+
+## Открытые зацепки — как у нижнего ряда (Hud._refresh_buttons).
+static func open_leads() -> Array[Dictionary]:
+	var opened: Array[Dictionary] = []
+	for lead: Dictionary in Knowledge.leads:
+		if Head.lead_order.has(lead["id"]) and not Rules.check(lead["closes"]):
+			opened.append(lead)
+	return opened
+
+
+## Мысль Ноя о цене и знак зацепки — то же, что было на кнопке нижнего ряда (ревью UX 17.12, N2).
+static func decorate(entry: Dictionary, opened: Array[Dictionary]) -> Dictionary:
+	var id: String = str(entry["id"])
+	if Wayfinding.has_lead(Actions.actions.get(id, {}), opened):
+		entry["label"] = "✦ " + str(entry["label"])
+	entry["thought"] = Actions.thought(id)
+	return entry
 
 
 func close() -> void:
@@ -89,6 +115,7 @@ func open_for(who: String, run: bool) -> void:
 		return
 	target = who
 	_run = run
+	_title.text = title_for(who)
 	while _list.get_child_count() > 1:
 		var old: Node = _list.get_child(-1)
 		_list.remove_child(old)
@@ -98,6 +125,9 @@ func open_for(who: String, run: bool) -> void:
 		var digit: int = entry["key"]
 		var id: String = entry["id"]
 		b.text = str(entry["label"])
+		var thought: String = str(entry.get("thought", ""))
+		if thought != "":
+			b.text += "\n«%s»" % thought  # цена — до выбора, не после
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = FOCUS_NONE
 		b.custom_minimum_size.y = 38
@@ -108,6 +138,8 @@ func open_for(who: String, run: bool) -> void:
 			b.get_theme_stylebox(state).content_margin_left = 38
 		if not id.begins_with("b:") and not id.begins_with("talk:"):
 			b.tooltip_text = Actions.hint(id)
+		if thought != "":
+			b.tooltip_text = (b.tooltip_text + "\n" if b.tooltip_text != "" else "") + thought
 		_list.add_child(b)
 		if digit > 0:
 			var badge: Label = Ink.line(b, str(digit), 14, Ink.GOLD)
