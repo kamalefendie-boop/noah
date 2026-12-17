@@ -129,10 +129,12 @@
         "scenes/world_view.gd",
         "core/relations.gd",
         "tests/test_report_mark.gd",
-        "tests/test_report_mark.gd.uid"
+        "tests/test_report_mark.gd.uid",
+        "docs/world-system.md",
+        "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-17T15:07:00+00:00"
+      "updated": "2026-12-17T15:29:27+00:00"
     }
   }
 }

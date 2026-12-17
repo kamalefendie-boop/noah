@@ -22,4 +22,4 @@
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-246](https://github.com/kamalefendie-boop/noah/issues/246) | Почистить старые логи тестов на компьютере автора | По согласованию | — |  |
-| [NO-251](https://github.com/kamalefendie-boop/noah/issues/251) | Значок «доносит» над тем, кто идёт доносить на Ноя | В работе | agent-733f1fce8ed5b04f | scenes/world_view.gd, core/relations.gd, tests/test_report_mark.gd, tests/test_report_mark.gd.uid |
+| [NO-251](https://github.com/kamalefendie-boop/noah/issues/251) | Значок «доносит» над тем, кто идёт доносить на Ноя | В работе | agent-733f1fce8ed5b04f | scenes/world_view.gd, core/relations.gd, tests/test_report_mark.gd, tests/test_report_mark.gd.uid, docs/world-system.md, docs/code-notes.md |
