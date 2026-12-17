@@ -125,24 +125,6 @@
       "updated": "2026-12-17T21:03:44+00:00",
       "slot": true,
       "pr": 287
-    },
-    "NO-295": {
-      "title": "Бойцы боя: пометка модели в данных боя (вожак)",
-      "issue": 295,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/person_figure.gd",
-        "scenes/world_view.gd",
-        "tests/test_person_figure.gd"
-      ],
-      "note": "Пометка figure, ждёт CI",
-      "updated": "2026-12-17T22:47:17+00:00",
-      "slot": true,
-      "pr": 296,
-      "merging": true
     }
   }
 }
