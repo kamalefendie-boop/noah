@@ -164,32 +164,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-235": {
-      "title": "Реестр систем, шаг 3: слова языка условий приносит система",
-      "issue": 235,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/rules.gd",
-        "core/rule_words.gd",
-        "core/relations.gd",
-        "core/roles.gd",
-        "core/designs.gd",
-        "core/systems.gd",
-        "core/world.gd",
-        "tests/test_rule_words.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md",
-        "claude.md"
-      ],
-      "note": "Слова Лиц приносит система",
-      "updated": "2026-12-17T12:50:08+00:00",
-      "slot": true,
-      "pr": 237,
-      "merging": true
     }
   }
 }
