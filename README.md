@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 2/5: NO-107, NO-198 · Слияние и проверка main — NO-107
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-198 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,7 +17,6 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
-| [NO-107](https://github.com/kamalefendie-boop/noah/issues/107) | Пролог: настоящий начальный бой (ждёт автора) | На ревью | agent-864c8a764cfd3b92 | [PR #212](https://github.com/kamalefendie-boop/noah/pull/212) · бой пролога, GUT 1109, CI зелёный на свежем main · data/grey/combats/prologue_edge.json, data/grey/paths, data/grey/snapshots, data/grey/prologue.json, tests/test_grey_prologue.gd, tests/test_prologue_fight.gd, tests/test_prologue_fight.gd.uid, docs/plan.md |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Важные находки аудита В3–В12 | Пауза | agent-94490bd96fd0673a | Слиты В6-В8, В5-бой. Ждут: В5 прочее, В10 (решение о test_build), В12 (#198), В9 (Идеи) · data/combat.json |
 | [NO-121](https://github.com/kamalefendie-boop/noah/issues/121) | Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы | По согласованию | — |  |
 | [NO-138](https://github.com/kamalefendie-boop/noah/issues/138) | Каркас: убрать лагерь и сеттинг из системных имён | Пауза | agent-80f9f5ca582f92c0 | Ждёт NO-198: остаток в scenes/camp.gd (строка о теле и имя сцены). Код остальной части слит, PR #205, 34c9174. · scenes/day_tasks.gd |

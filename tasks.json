@@ -67,29 +67,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-107": {
-      "title": "Пролог: настоящий начальный бой (ждёт автора)",
-      "issue": 107,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/grey/combats/prologue_edge.json",
-        "data/grey/paths",
-        "data/grey/snapshots",
-        "data/grey/prologue.json",
-        "tests/test_grey_prologue.gd",
-        "tests/test_prologue_fight.gd",
-        "tests/test_prologue_fight.gd.uid",
-        "docs/plan.md"
-      ],
-      "note": "бой пролога, GUT 1109, CI зелёный на свежем main",
-      "updated": "2026-12-16T23:59:47+00:00",
-      "slot": true,
-      "pr": 212,
-      "merging": true
-    },
     "NO-113": {
       "title": "Важные находки аудита В3–В12",
       "issue": 113,
