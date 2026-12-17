@@ -207,7 +207,8 @@
         "tests/test_state_parts.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-17T12:20:11+00:00"
+      "updated": "2026-12-17T12:20:14+00:00",
+      "slot": true
     }
   }
 }
