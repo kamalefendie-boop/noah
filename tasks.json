@@ -168,9 +168,10 @@
         "tests/test_person_figure.gd"
       ],
       "note": "Модели бойцов, ждёт CI",
-      "updated": "2026-12-17T22:17:19+00:00",
+      "updated": "2026-12-17T22:28:07+00:00",
       "slot": true,
-      "pr": 293
+      "pr": 293,
+      "merging": true
     }
   }
 }
