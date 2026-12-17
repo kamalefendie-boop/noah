@@ -6,6 +6,15 @@ class_name Systems
 ## Подпись у всех одна: чтение данных — (errors), шаг и минута — (s). Где у системы своя подпись,
 ## строка оборачивает её вызов.
 
+## Слова языка условий: каждая строка регистрирует свои слова в Rules (реестр систем, шаг 3; #235).
+## Зовёт World при создании — раньше данных и инструментов без графики.
+static func register_words() -> void:
+	RuleWords.register()  # слова, которые проводит RuleWords (исполнитель — в системе)
+	Relations.register_words()  # trust, fear, seen
+	Roles.register_words()  # role, unrest, order
+	Designs.register_words()  # plan
+
+
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
 ## сторожа каркаса (Guard).
 static func loaders() -> Array[Callable]:

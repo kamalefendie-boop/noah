@@ -18,6 +18,78 @@ static func ids() -> Array[String]:
 	return out
 
 
+## Слова языка условий Ролей (реестр систем, шаг 3; #235): разбор по данным и исполнение — здесь.
+## role:роль, role:роль==кто / !=кто и unrest:роль|any, order:флаг (условия); role:роль=кто (последствие).
+static func register_words() -> void:
+	Rules.register_check_word("role", _compile_role_check, _check_role)
+	Rules.register_effect_word("role", _compile_role_assign, _do_role)
+	Rules.register_check_word("unrest", _compile_unrest, _check_unrest)
+	Rules.register_check_word("order", _compile_order, _check_order)
+
+
+static func _compile_role_check(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var rc: Dictionary = Rules.split_compare(arg)
+	var rid: String = str(rc.get("lhs", arg)) if not rc.is_empty() else arg
+	if not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid):
+		errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, rid])
+		return {}
+	if rc.is_empty():
+		return {"k": "role", "role": rid, "op": "!=", "value": ""}
+	if not ["==", "!="].has(str(rc["op"])) or (str(rc["rhs"]) != "" and not Rules.known(str(rc["rhs"]), "persons", at, "человека", errors)):
+		errors.append("%s — нужно «role:роль», «role:роль==кто» или «role:роль!=кто»" % at)
+		return {}
+	return {"k": "role", "role": rid, "op": rc["op"], "value": str(rc["rhs"])}
+
+
+## role:роль=кто — назначить носителя; role:роль= — освободить.
+static func _compile_role_assign(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var eq: int = arg.find("=")
+	var rid2: String = arg.substr(0, eq) if eq > 0 else ""
+	var who2: String = arg.substr(eq + 1) if eq > 0 else ""
+	if eq <= 0 or not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid2) \
+			or (who2 != "" and not Rules.known(who2, "persons", at, "человека", errors)):
+		errors.append("%s — нужно «role:роль=кто» или «role:роль=» (роль из data/roles.json)" % at)
+		return {}
+	return {"k": "role", "role": rid2, "who": who2}
+
+
+## unrest:роль — по роли идёт смута; unrest:any — по какой-нибудь.
+static func _compile_unrest(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	if arg != "any" and not (ArcData.roles_data().get("roles", {}) as Dictionary).has(arg):
+		errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, arg])
+		return {}
+	return {"k": "unrest", "role": arg}
+
+
+## order:флаг — порядок в лагере от черт главного (roles.json → order.flags).
+static func _compile_order(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	var known_flags: Array = []
+	var od_flags: Dictionary = (ArcData.roles_data().get("order", {}) as Dictionary).get("flags", {})
+	for t: Variant in od_flags:
+		known_flags.append_array(od_flags[t] as Array)
+	if not known_flags.has(arg):
+		errors.append("%s — нет такого флага порядка «%s» (roles.json → order.flags)" % [at, arg])
+		return {}
+	return {"k": "order", "flag": arg}
+
+
+static func _check_role(c: Dictionary) -> bool:
+	var h: String = holder(str(c["role"]))
+	return h == str(c["value"]) if str(c["op"]) == "==" else h != str(c["value"])
+
+
+static func _do_role(e: Dictionary) -> void:
+	assign(str(e["role"]), str(e["who"]))
+
+
+static func _check_unrest(c: Dictionary) -> bool:
+	return not FacesState.of().unrest.is_empty() if str(c["role"]) == "any" else in_unrest(str(c["role"]))
+
+
+static func _check_order(c: Dictionary) -> bool:
+	return order_flags().has(str(c["flag"]))
+
+
 static func load_arc(errors: Array[String]) -> void:
 	var traits: Dictionary = ArcData.traits_catalog().get("traits", {})
 	for r: String in ids():

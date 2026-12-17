@@ -30,11 +30,16 @@ static var _ctx: Dictionary = {}
 static var _checks: Dictionary = {}
 static var _effects: Dictionary = {}
 ## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
+## Слова, которые система приносит целиком — разбор и исполнение (реестр систем, шаг 3; #235): их здесь
+## нет, они в своих системах (Relations, Roles, Designs — register_words; порядок — Systems.words).
 const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
-		"wounded", "knows", "heard", "trust", "fear", "seen", "role", "alive", "unrest", "order", "plan"]
+		"wounded", "knows", "heard", "alive"]
 const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
 		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
-		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure", "trust", "fear", "role"]
+		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure"]
+## Вид слова -> функция разбора (kind, arg, at, errors) -> разобранное ({"k": kind, …}) или {} с ошибкой.
+static var _check_words: Dictionary = {}
+static var _effect_words: Dictionary = {}
 
 
 static func register_check(kind: String, test: Callable) -> void:
@@ -43,6 +48,23 @@ static func register_check(kind: String, test: Callable) -> void:
 
 static func register_effect(kind: String, act: Callable) -> void:
 	_effects[kind] = act
+
+
+## Слово системы целиком: разбор по данным и проверка (условие) — реестр систем, шаг 3 (#235).
+static func register_check_word(kind: String, compile: Callable, test: Callable) -> void:
+	_check_words[kind] = compile
+	_checks[kind] = test
+
+
+## Слово системы целиком: разбор по данным и исполнение (последствие).
+static func register_effect_word(kind: String, compile: Callable, act: Callable) -> void:
+	_effect_words[kind] = compile
+	_effects[kind] = act
+
+
+## Слово принесла система (register_check_word / register_effect_word).
+static func is_system_word(kind: String, effect: bool) -> bool:
+	return (_effect_words if effect else _check_words).has(kind)
 
 
 static func has_check(kind: String) -> bool:
@@ -394,74 +416,10 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
 				return {}
 			return {"k": "relief", "kinds": kinds}
-		"trust", "fear":
-			# trust:кто>=N — доверие человека к Ною; trust:кто.другой>=N — к другому человеку (#125).
-			var c2: Dictionary = _split_compare(arg)
-			if c2.is_empty() or not str(c2["rhs"]).is_valid_int():
-				errors.append("%s — нужно «%s:кто<оп>число» или «%s:кто.другой<оп>число»" % [at, kind, kind])
-				return {}
-			var pair: Dictionary = _rel_pair(str(c2["lhs"]), at, errors)
-			if pair.is_empty():
-				return {}
-			return {"k": kind, "who": pair["who"], "other": pair["other"], "op": c2["op"], "value": int(str(c2["rhs"]))}
-		"role":
-			# role:роль — роль занята; role:роль==кто / !=кто — её носитель (#126).
-			var rc: Dictionary = _split_compare(arg)
-			var rid: String = str(rc.get("lhs", arg)) if not rc.is_empty() else arg
-			if not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid):
-				errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, rid])
-				return {}
-			if rc.is_empty():
-				return {"k": "role", "role": rid, "op": "!=", "value": ""}
-			if not ["==", "!="].has(str(rc["op"])) or (str(rc["rhs"]) != "" and not _known(str(rc["rhs"]), "persons", at, "человека", errors)):
-				errors.append("%s — нужно «role:роль», «role:роль==кто» или «role:роль!=кто»" % at)
-				return {}
-			return {"k": "role", "role": rid, "op": rc["op"], "value": str(rc["rhs"])}
-		"plan":
-			# plan:кто==стадия — нить замысла сейчас на стадии; plan:кто>=стадия — дошла или дальше (#127).
-			var pc: Dictionary = _split_compare(arg)
-			if pc.is_empty() or not ["==", ">="].has(str(pc["op"])):
-				errors.append("%s — нужно «plan:кто==стадия» или «plan:кто>=стадия»" % at)
-				return {}
-			var pw: String = str(pc["lhs"])
-			var pd: Dictionary = ArcData.designs().get(pw, {})
-			var ids: Array = []
-			for key: String in ["stages", "fallback"]:
-				for st: Variant in pd.get(key, []):
-					ids.append(str((st as Dictionary).get("id", "")))
-			if not ids.has(str(pc["rhs"])):
-				errors.append("%s — у замысла «%s» нет стадии «%s» (designs.json)" % [at, pw, pc["rhs"]])
-				return {}
-			return {"k": "plan", "who": pw, "stage": str(pc["rhs"]), "exact": str(pc["op"]) == "=="}
-		"unrest":
-			# unrest:роль — по роли идёт смута; unrest:any — по какой-нибудь (#126).
-			if arg != "any" and not (ArcData.roles_data().get("roles", {}) as Dictionary).has(arg):
-				errors.append("%s — нет такой роли «%s» (data/roles.json)" % [at, arg])
-				return {}
-			return {"k": "unrest", "role": arg}
-		"order":
-			# order:флаг — порядок в лагере от черт главного (roles.json → order.flags; #126).
-			var known_flags: Array = []
-			var od_flags: Dictionary = (ArcData.roles_data().get("order", {}) as Dictionary).get("flags", {})
-			for t: Variant in od_flags:
-				known_flags.append_array(od_flags[t] as Array)
-			if not known_flags.has(arg):
-				errors.append("%s — нет такого флага порядка «%s» (roles.json → order.flags)" % [at, arg])
-				return {}
-			return {"k": "order", "flag": arg}
 		"alive":
 			# alive>=N — сколько людей на месте (опора арки, #126). Пишется «alive>=N».
 			errors.append("%s — пишется «alive>=N» без двоеточия" % at)
 			return {}
-		"seen":
-			# seen:кто.поступок — человек видел за Ноем этот поступок в этой жизни (#125).
-			var sp: PackedStringArray = arg.split(".")
-			if sp.size() != 2 or not StateSchema.RELATION_ACTS.has(sp[1]):
-				errors.append("%s — нужно «seen:кто.поступок», поступки: %s" % [at, StateSchema.RELATION_ACTS])
-				return {}
-			if not _known(sp[0], "persons", at, "человека", errors):
-				return {}
-			return {"k": "seen", "who": sp[0], "act": sp[1]}
 		"knows", "heard":
 			# knows:кто.грань|черта — Ной видел проявление (#124); heard:кто.грань|черта — хотя бы слух.
 			var r: Dictionary = trait_ref(arg, at, errors, true)
@@ -558,6 +516,9 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			if not _known(str(cmp["lhs"]), "counters", at, "счётчика", errors):
 				return {}
 			return {"k": "count", "name": cmp["lhs"], "op": cmp["op"], "value": str(cmp["rhs"]).to_int()}
+	var compile: Callable = _check_words.get(kind, Callable())
+	if compile.is_valid():
+		return compile.call(kind, arg, at, errors)
 	errors.append("%s — неизвестное условие «%s»" % [at, kind])
 	return {}
 
@@ -776,27 +737,6 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — лечится пока только «cure:poison»" % at)
 				return {}
 			return {"k": "cure", "what": arg}
-		"role":
-			# role:роль=кто — назначить носителя; role:роль= — освободить (#126).
-			var eq: int = arg.find("=")
-			var rid2: String = arg.substr(0, eq) if eq > 0 else ""
-			var who2: String = arg.substr(eq + 1) if eq > 0 else ""
-			if eq <= 0 or not (ArcData.roles_data().get("roles", {}) as Dictionary).has(rid2) \
-					or (who2 != "" and not _known(who2, "persons", at, "человека", errors)):
-				errors.append("%s — нужно «role:роль=кто» или «role:роль=» (роль из data/roles.json)" % at)
-				return {}
-			return {"k": "role", "role": rid2, "who": who2}
-		"trust", "fear":
-			# trust:кто+N / -N (к Ною) или trust:кто.другой+N — сдвиг шкалы (#125).
-			var re2: RegEx = RegEx.create_from_string("^([a-z0-9_.]+)([+\\-]\\d+)$")
-			var m2: RegExMatch = re2.search(arg)
-			if m2 == null:
-				errors.append("%s — нужно «%s:кто+N» или «%s:кто.другой-N»" % [at, kind, kind])
-				return {}
-			var pr: Dictionary = _rel_pair(m2.get_string(1), at, errors)
-			if pr.is_empty():
-				return {}
-			return {"k": kind, "who": pr["who"], "other": pr["other"], "by": int(m2.get_string(2))}
 		"rumor":
 			# rumor:кто.черта — Ной услышал о черте: половина грани (#124).
 			var rr: Dictionary = trait_ref(arg, at, errors, false)
@@ -808,6 +748,9 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — нет такого исхода «%s» в outcomes.json" % [at, arg])
 				return {}
 			return {"k": "arc_end", "outcome": arg}
+	var compile_e: Callable = _effect_words.get(kind, Callable())
+	if compile_e.is_valid():
+		return compile_e.call(kind, arg, at, errors)
 	errors.append("%s — неизвестное последствие «%s»" % [at, kind])
 	return {}
 
@@ -832,17 +775,6 @@ static func _executor_known(by: String) -> bool:
 	if by.begins_with("place:"):
 		return ArcData.zones().has(by.substr(6))
 	return false
-
-
-## «кто» или «кто.другой» для шкал отношений (#125): {who, other}, other по умолчанию — Ной.
-static func _rel_pair(text: String, at: String, errors: Array[String]) -> Dictionary:
-	var parts: PackedStringArray = text.split(".")
-	var who: String = parts[0]
-	var other: String = parts[1] if parts.size() == 2 else "noah"
-	if parts.size() > 2 or who == "noah" or not ArcData.npcs().has(who) or (other != "noah" and not ArcData.npcs().has(other)):
-		errors.append("%s — нет таких людей «%s»" % [at, text])
-		return {}
-	return {"who": who, "other": other}
 
 
 ## Ссылка на черту «кто.черта» (#124): кто — человек или вид безымянных (nameless.json; безымянный
@@ -875,6 +807,16 @@ static func trait_ref(text: String, at: String, errors: Array[String], facet_ok:
 		errors.append("%s — у «%s» нет черты «%s»" % [at, who, name])
 		return {}
 	return {"who": who, "name": name}
+
+
+## Для разбора слов систем: код есть в таблице контекста (persons, flags, …), иначе ошибка.
+static func known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:
+	return _known(code, table, at, what, errors)
+
+
+## Для разбора слов систем: «левое<оп>правое» -> {lhs, op, rhs} или {}.
+static func split_compare(text: String) -> Dictionary:
+	return _split_compare(text)
 
 
 static func _known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:

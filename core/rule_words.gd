@@ -2,8 +2,9 @@ class_name RuleWords
 extends RefCounted
 ## Слова языка условий и последствий, которые трогают системы мира (раздел 3 «Слои», шаг 3, #152).
 ## Rules разбирает строку и проверяет её по данным, а выполняет через реестр: язык не знает систем.
-## Здесь — проводка: каждое слово → функция системы. Новое слово системы — сюда (или в регистрацию
-## своей системы), не в rules.gd. Регистрирует World при создании (до загрузки данных и инструментов).
+## Здесь — проводка: каждое слово → функция системы. Новое слово система приносит целиком — разбор
+## и исполнение — в своём register_words (реестр систем, шаг 3; #235), не сюда и не в rules.gd.
+## Регистрирует World при создании (до загрузки данных и инструментов), порядок — Systems.words.
 
 
 static func register() -> void:
@@ -16,17 +17,7 @@ static func register() -> void:
 	Rules.register_check("asleep", _check_asleep)
 	Rules.register_check("wounded", _check_wounded)
 	Rules.register_check("knows", _check_knows)
-	Rules.register_check("trust", _check_scale)
-	Rules.register_check("fear", _check_scale)
-	Rules.register_check("seen", _check_seen)
-	Rules.register_check("role", _check_role)
 	Rules.register_check("alive", _check_alive)
-	Rules.register_check("unrest", _check_unrest)
-	Rules.register_check("plan", _check_plan)
-	Rules.register_check("order", _check_order)
-	Rules.register_effect("role", _do_role)
-	Rules.register_effect("trust", _do_scale)
-	Rules.register_effect("fear", _do_scale)
 	Rules.register_check("heard", _check_heard)
 	Rules.register_effect("learn", _do_learn)
 	Rules.register_effect("start_combat", _do_start_combat)
@@ -54,41 +45,8 @@ static func register() -> void:
 
 # --- условия ---------------------------------------------------------------
 
-static func _check_scale(c: Dictionary) -> bool:
-	return Rules.compare(Relations.value(str(c["who"]), str(c["other"]), str(c["k"])), str(c["op"]), int(c["value"]))
-
-
-static func _check_role(c: Dictionary) -> bool:
-	var h: String = Roles.holder(str(c["role"]))
-	return h == str(c["value"]) if str(c["op"]) == "==" else h != str(c["value"])
-
-
 static func _check_alive(c: Dictionary) -> bool:
 	return Rules._compare(Roles.alive(), str(c["op"]), c["value"])
-
-
-static func _check_plan(c: Dictionary) -> bool:
-	return Designs.reached(str(c["who"]), str(c["stage"]), bool(c["exact"]))
-
-
-static func _check_unrest(c: Dictionary) -> bool:
-	return not FacesState.of().unrest.is_empty() if str(c["role"]) == "any" else Roles.in_unrest(str(c["role"]))
-
-
-static func _check_order(c: Dictionary) -> bool:
-	return Roles.order_flags().has(str(c["flag"]))
-
-
-static func _do_role(e: Dictionary) -> void:
-	Roles.assign(str(e["role"]), str(e["who"]))
-
-
-static func _check_seen(c: Dictionary) -> bool:
-	return Relations.knows(str(c["who"]), str(c["act"]))
-
-
-static func _do_scale(e: Dictionary) -> void:
-	Relations.shift(str(e["who"]), str(e["other"]), str(e["k"]), int(e["by"]))
 
 
 static func _check_knows(c: Dictionary) -> bool:
