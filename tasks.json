@@ -118,33 +118,6 @@
       "manual": true,
       "state": "free"
     },
-    "NO-249": {
-      "title": "Узнанное о людях видно в моменте: мысль, перо у портрета, «новое» на карточке",
-      "issue": 249,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/faces.gd",
-        "core/head.gd",
-        "data/traits.json",
-        "data/thoughts.json",
-        "scenes/people_page.gd",
-        "scenes/noah_face.gd",
-        "scenes/camp.gd",
-        "tests/test_faces.gd",
-        "tests/test_faces_news.gd",
-        "tests/test_faces_news.gd.uid",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Узнанное о людях видно в моменте",
-      "updated": "2026-12-17T15:29:10+00:00",
-      "slot": true,
-      "pr": 250,
-      "merging": true
-    },
     "NO-251": {
       "title": "Значок «доносит» над тем, кто идёт доносить на Ноя",
       "issue": 251,
