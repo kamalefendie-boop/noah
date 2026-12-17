@@ -164,6 +164,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-231": {
+      "title": "Реестр систем, шаг 1: порядок систем в одном файле",
+      "issue": 231,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
