@@ -138,6 +138,8 @@ static func run(path: Dictionary) -> Dictionary:
 	# Команды шага подаются один раз: пока время стоит (разговор открыт), шаг не растёт, и повторная
 	# подача применила бы их заново. Круги без движения считаем, как в SnapshotBuilder.run_passive:
 	# план, который оставил разговор открытым, кончается ошибкой, а не зависанием (аудит 14.12, В6).
+	var asked: bool = Catches.interactive
+	Catches.interactive = false  # путь — записанный ввод: окна откупа в нём нет (аудит В10)
 	var fed: int = -1
 	var stuck: int = 0
 	var stalled: bool = false
@@ -160,6 +162,7 @@ static func run(path: Dictionary) -> Dictionary:
 	for k: String in path["keys"]:
 		if not _key_happened(k, hit):
 			missing.append(k)
+	Catches.interactive = asked
 	return {"outcome": WorldState.arc_outcome, "died": Head.life != life, "missing_keys": missing, "stalled": stalled}
 
 
