@@ -18,7 +18,7 @@ extends RefCounted
 ## День куска — подходящий по фазе и окну, где кусков меньше всего, при равенстве раньше.
 ## В свой час кусок срабатывает, если его if верно (иначе возвращается в общий выбор). Сильный при
 ## тяжело раненом Ное или свежей смерти рядом (hold) не отменяется — ждёт следующей передышки.
-## Состояние — WorldState.drama, откатывается и лежит в снимках: внутри цикла будущее то же.
+## Состояние — DramaState.of().drama, откатывается и лежит в снимках: внутри цикла будущее то же.
 
 const PHASES: Array[String] = ["rest", "pressure", "crisis"]
 const STRENGTHS: Array[String] = ["light", "medium", "strong"]
@@ -159,7 +159,7 @@ static func on_minute(s: int) -> void:
 		return
 	var days: int = int(ArcData.drama()["cycle_days"])
 	var cycle: int = (s / Clock.STEPS_PER_DAY) / days
-	if WorldState.drama.is_empty() or int(WorldState.drama["cycle"]) != cycle:
+	if DramaState.of().drama.is_empty() or int(DramaState.of().drama["cycle"]) != cycle:
 		_plan(cycle, s)
 	_due(s)
 
@@ -168,12 +168,12 @@ static func on_minute(s: int) -> void:
 static func notice() -> int:
 	var acts: Dictionary = (ArcData.drama().get("notice", {}) as Dictionary).get("acts", {})
 	var total: int = 0
-	var people: Array = WorldState.knows_noah.keys()
+	var people: Array = FacesState.of().knows_noah.keys()
 	people.sort()
 	for who: Variant in people:
 		if not WorldState.npcs.has(str(who)) or str(WorldState.npcs[str(who)]["out"]) != "":
 			continue
-		for a: Variant in (WorldState.knows_noah[who] as Array):
+		for a: Variant in (FacesState.of().knows_noah[who] as Array):
 			total += int(acts.get(str(a), 0))
 	total += _n("notice", "suspicion", 0) * WorldState.counter("camp_suspicion")
 	total += _n("notice", "witchcraft", 0) * WorldState.witchcraft
@@ -198,7 +198,7 @@ static func _plan(cycle: int, s: int) -> void:
 		if not pressure.has("strong"):
 			pressure.append("strong")
 		allow["pressure"] = pressure
-	var old: Dictionary = WorldState.drama
+	var old: Dictionary = DramaState.of().drama
 	var held: Array = (old.get("held", []) as Array).duplicate()
 	var done: Array = (old.get("done", []) as Array).duplicate()
 	var about_from: int = _n("notice", "about_noah_from", 0)
@@ -247,7 +247,7 @@ static func _plan(cycle: int, s: int) -> void:
 			var day: int = at / Clock.STEPS_PER_DAY
 			per_day[day] = int(per_day.get(day, 0)) + 1
 	plan.sort()
-	WorldState.drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done}
+	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done}
 
 
 ## Шаг куска в этом цикле: день подходящей фазы (отложенным — передышка) в окне и не в прошлом;
@@ -288,26 +288,26 @@ static func _place(pid: String, group: int, first_day: int, days: int, s: int, a
 
 ## Пришёл час кусков плана: «не добивать» сильные откладываются, остальные срабатывают при верном if.
 static func _due(s: int) -> void:
-	var plan: Array = WorldState.drama.get("plan", [])
+	var plan: Array = DramaState.of().drama.get("plan", [])
 	if plan.is_empty() or int((plan[0] as Array)[0]) > s:
 		return
 	var rest: Array = []
 	var due: Array = []
 	for entry: Variant in plan:
 		(due if int((entry as Array)[0]) <= s else rest).append(entry)
-	WorldState.drama["plan"] = rest
+	DramaState.of().drama["plan"] = rest
 	for entry: Variant in due:
 		var pid: String = str((entry as Array)[1])
 		var ev: Dictionary = Timeline.events.get(pid, {})
 		if ev.is_empty():
 			continue
 		if str(_pieces[pid]["strength"]) == "strong" and _spare_noah(s):
-			(WorldState.drama["held"] as Array).append(pid)
+			(DramaState.of().drama["held"] as Array).append(pid)
 			continue
 		if not Rules.check(ev["if"]):
 			continue  # условия уже не верны — обратно в общий выбор
 		if bool(ev["once"]):
-			(WorldState.drama["done"] as Array).append(pid)
+			(DramaState.of().drama["done"] as Array).append(pid)
 		Timeline.fire(pid)
 
 

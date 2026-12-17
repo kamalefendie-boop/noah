@@ -8,7 +8,7 @@ extends RefCounted
 ## Выбыл человек — нить обрывается на своей стадии. Нить опирается не больше чем на двух людей (leans_on);
 ## выбыла опора — нить переходит на запасную ветку (fallback) с начала. Итоги (results, 2–3) считаются
 ## в конце арки — первый, чьи if верны — и пишутся в летопись (Outcomes.compose). Состояние нитей —
-## в мире: WorldState.plans (кто -> {stage, branch}), откатывается.
+## в мире: FacesState.of().plans (кто -> {stage, branch}), откатывается.
 
 const MAIN: String = "main"
 const FALLBACK: String = "fallback"
@@ -87,7 +87,7 @@ static func has_plan(who: String) -> bool:
 
 ## Где нить сейчас: {stage, branch}; stage "" — ещё не начата.
 static func state(who: String) -> Dictionary:
-	return WorldState.plans.get(who, {"stage": "", "branch": MAIN})
+	return FacesState.of().plans.get(who, {"stage": "", "branch": MAIN})
 
 
 ## Код стадии и её номер в своей ветке (-1 — не начата / нет такой).
@@ -131,7 +131,7 @@ static func on_minute() -> void:
 		if branch == MAIN and _lost_support(p["leans_on"]):
 			branch = FALLBACK
 			stage_id = ""
-			WorldState.plans[who] = {"stage": "", "branch": FALLBACK}
+			FacesState.of().plans[who] = {"stage": "", "branch": FALLBACK}
 		var list: Array = p[branch]
 		var next: int = 0 if stage_id == "" else int(index_of(who, stage_id).get("index", -1)) + 1
 		if next < 0 or next >= list.size():
@@ -139,7 +139,7 @@ static func on_minute() -> void:
 		var s: Dictionary = list[next]
 		if not Rules.check(s["if"]):
 			continue
-		WorldState.plans[who] = {"stage": str(s["id"]), "branch": branch}
+		FacesState.of().plans[who] = {"stage": str(s["id"]), "branch": branch}
 		Rules.apply(s["then"])
 
 

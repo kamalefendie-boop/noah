@@ -2,10 +2,10 @@ class_name Relations
 extends RefCounted
 ## Отношения, шаг 1 (каркас 14.12, раздел 9; #125). Каждый человек к Ною и к другим людям: доверие и
 ## страх (data/relations.json → trust, fear — пределы), долг — отдельная отметка (состояние debt).
-## Обиды на Ноя — часть доверия. Всё в мире (WorldState.rel, откатывается смертью); начальные значения —
+## Обиды на Ноя — часть доверия. Всё в мире (FacesState.of().rel, откатывается смертью); начальные значения —
 ## npcs.json → to_noah {trust, fear} и relations {кто: {trust, fear}}. Поступок Ноя, который человек
 ## видел, сдвигает его шкалы к Ною по таблице acts с поправками на его черты; что человек видел —
-## WorldState.knows_noah (рычаг шантажа, угроза разоблачения). Поступки узнают системы сами: удар и
+## FacesState.of().knows_noah (рычаг шантажа, угроза разоблачения). Поступки узнают системы сами: удар и
 ## убийство (Perception.crime), кража, поимка, вскрытая ложь, жестокое слово, запугивание, близость,
 ## безделье на виду, поступок с пометкой deed.
 
@@ -61,7 +61,7 @@ static func _check_pair(v: Variant, where: String, errors: Array[String]) -> voi
 
 ## Шкала человека who к other (Ною или человеку): в мире — если менялась, иначе из данных.
 static func value(who: String, other: String, scale: String) -> int:
-	var mine: Dictionary = WorldState.rel.get(who, {})
+	var mine: Dictionary = FacesState.of().rel.get(who, {})
 	if mine.has(other) and (mine[other] as Dictionary).has(scale):
 		return int(mine[other][scale])
 	var nd: Dictionary = ArcData.npcs().get(who, {})
@@ -73,9 +73,9 @@ static func shift(who: String, other: String, scale: String, by: int) -> void:
 	if by == 0 or not WorldState.npcs.has(who):
 		return
 	var to: int = clampi(value(who, other, scale) + by, int(_range[scale][0]), int(_range[scale][1]))
-	if not WorldState.rel.has(who):
-		WorldState.rel[who] = {}
-	var mine: Dictionary = WorldState.rel[who]
+	if not FacesState.of().rel.has(who):
+		FacesState.of().rel[who] = {}
+	var mine: Dictionary = FacesState.of().rel[who]
 	if not mine.has(other):
 		mine[other] = {}
 	(mine[other] as Dictionary)[scale] = to
@@ -83,7 +83,7 @@ static func shift(who: String, other: String, scale: String, by: int) -> void:
 
 ## Что человек видел за Ноем в этой жизни (поступки, по разу).
 static func knows(who: String, what: String) -> bool:
-	return (WorldState.knows_noah.get(who, []) as Array).has(what)
+	return (FacesState.of().knows_noah.get(who, []) as Array).has(what)
 
 
 ## Поступок Ноя. victim — на ком (сдвиг victim), seen_by — кто точно видел; ещё видят все, кто сейчас
@@ -123,7 +123,7 @@ static func _apply(who: String, kind: String, part: Dictionary, weaker: int) -> 
 # --- Молва (#125, шаг 2) ------------------------------------------------------
 
 ## Раз в игровую минуту: двое, которые не спят, рядом и не враги (доверие друг к другу не ниже нуля),
-## и одному есть что рассказать другому о Ное, копят минуты вместе (WorldState.talk, «a|b»); набрали
+## и одному есть что рассказать другому о Ное, копят минуты вместе (FacesState.of().talk, «a|b»); набрали
 ## rumor.talk_minutes — пересказали: слушатель знает поступок и сдвигает шкалы слабее увиденного.
 ## Пара без нового в счётчике не хранится — пассивный мир от Молвы не меняется.
 static func on_minute() -> void:
@@ -143,13 +143,13 @@ static func on_minute() -> void:
 					or value(a, b, "trust") < 0 or value(b, a, "trust") < 0:
 				continue
 			var key: String = a + "|" + b
-			var minutes: int = int(WorldState.talk.get(key, 0)) + 1
+			var minutes: int = int(FacesState.of().talk.get(key, 0)) + 1
 			if minutes < need:
 				kept[key] = minutes
 				continue
 			_tell(a, b)
 			_tell(b, a)
-	WorldState.talk = kept
+	FacesState.of().talk = kept
 
 
 static func _can_talk(who: String) -> bool:
@@ -160,7 +160,7 @@ static func _can_talk(who: String) -> bool:
 ## Что from знает о Ное, а to — нет.
 static func _news(from: String, to: String) -> Array[String]:
 	var out: Array[String] = []
-	for k: Variant in WorldState.knows_noah.get(from, []):
+	for k: Variant in FacesState.of().knows_noah.get(from, []):
 		if not knows(to, str(k)):
 			out.append(str(k))
 	return out
@@ -190,8 +190,8 @@ static func noah_name() -> String:
 	var most: int = need - 1
 	for k: String in ACTS:
 		var n: int = 0
-		for who: Variant in WorldState.knows_noah:
-			if (WorldState.knows_noah[who] as Array).has(k) and str(WorldState.npcs[str(who)]["out"]) == "":
+		for who: Variant in FacesState.of().knows_noah:
+			if (FacesState.of().knows_noah[who] as Array).has(k) and str(WorldState.npcs[str(who)]["out"]) == "":
 				n += 1
 		if n > most and (d.get("nicknames", {}) as Dictionary).has(k):
 			most = n
@@ -215,9 +215,9 @@ static func nickname_line() -> String:
 
 
 static func _remember(who: String, kind: String) -> void:
-	if not WorldState.knows_noah.has(who):
-		WorldState.knows_noah[who] = []
-	var seen: Array = WorldState.knows_noah[who]
+	if not FacesState.of().knows_noah.has(who):
+		FacesState.of().knows_noah[who] = []
+	var seen: Array = FacesState.of().knows_noah[who]
 	if not seen.has(kind):
 		seen.append(kind)
 		seen.sort()
@@ -256,7 +256,7 @@ static func influence_minute(s: int) -> void:
 
 ## Донос: кто не доверяет Ною (report_trust) и знает за ним поступок из report_acts, идёт к тому, кому
 ## докладывают (murder.json → report_to). Дошёл: кража — поимка от его имени (Catches.punish), удар
-## и убийство — как доклад свидетеля (on_report). Раз за жизнь (WorldState.reports: кто -> поступок,
+## и убийство — как доклад свидетеля (on_report). Раз за жизнь (FacesState.of().reports: кто -> поступок,
 ## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
 static func _reports(s: int) -> void:
 	var to: String = Perception.report_to()
@@ -264,15 +264,15 @@ static func _reports(s: int) -> void:
 		return
 	var inf: Dictionary = influence()
 	for who: String in ArcData.npc_codes():
-		if who == to or str(WorldState.reports.get(who, "")) == "done" or not Perception._active(who):
+		if who == to or str(FacesState.of().reports.get(who, "")) == "done" or not Perception._active(who):
 			continue
-		if not WorldState.reports.has(who):
+		if not FacesState.of().reports.has(who):
 			if value(who, NOAH, "trust") > int(inf.get("report_trust", -2)):
 				continue
 			var what: String = _report_act(who, inf.get("report_acts", []))
 			if what == "":
 				continue
-			WorldState.reports[who] = what
+			FacesState.of().reports[who] = what
 			_warn(who)
 		if not Perception._active(to):
 			continue  # докладывать некому сейчас — ждёт
@@ -280,8 +280,8 @@ static func _reports(s: int) -> void:
 		if Rules.dist(WorldState.person_cell(who), at) > 1:
 			Perception._walk_to(who, at, s)
 			continue
-		var what_done: String = str(WorldState.reports[who])
-		WorldState.reports[who] = "done"
+		var what_done: String = str(FacesState.of().reports[who])
+		FacesState.of().reports[who] = "done"
 		if what_done == "theft":
 			Catches.punish(to)
 		elif Perception._report_ready():
@@ -327,7 +327,7 @@ static func _avoid(s: int) -> void:
 	var noah: Vector2i = WorldState.noah_cell()
 	for who: String in ArcData.npc_codes():
 		var n: Dictionary = WorldState.npcs[who]
-		if not avoids(who) or not Perception._active(who) or WorldState.reports.has(who) and str(WorldState.reports[who]) != "done":
+		if not avoids(who) or not Perception._active(who) or FacesState.of().reports.has(who) and str(FacesState.of().reports[who]) != "done":
 			continue
 		var here: Vector2i = WorldState.person_cell(who)
 		if Rules.dist(here, noah) > dist or not (n["goto"] as Array).is_empty():

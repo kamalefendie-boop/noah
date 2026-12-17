@@ -55,7 +55,7 @@ func test_relations_live_in_world_and_roll_back() -> void:
 	Relations.act("threat", "sivy", ["sivy"])
 	var fp: String = WorldState.fingerprint()
 	assert_true(LoopManager.save())
-	WorldState.rel = {}
+	FacesState.of().rel = {}
 	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
 	assert_eq(WorldState.fingerprint(), fp)
 	assert_eq(Relations.value("sivy", "noah", "fear"), 1)
@@ -105,7 +105,7 @@ func test_rumor_passes_between_those_who_talk_and_is_weaker() -> void:
 	Relations.on_minute()
 	assert_true(Relations.knows("agnes", "idle"), "слух дошёл")
 	assert_eq(Relations.value("agnes", "noah", "trust"), 0, "слабее увиденного: -1 → 0")
-	assert_true(WorldState.talk.is_empty(), "пересказали — счётчик пуст")
+	assert_true(FacesState.of().talk.is_empty(), "пересказали — счётчик пуст")
 
 
 func test_enemies_do_not_share_rumors() -> void:
@@ -121,7 +121,7 @@ func test_enemies_do_not_share_rumors() -> void:
 func test_passive_world_keeps_no_counters() -> void:
 	_together("yon", "agnes")
 	Relations.on_minute()
-	assert_true(WorldState.talk.is_empty(), "рассказывать нечего — ничего не копится")
+	assert_true(FacesState.of().talk.is_empty(), "рассказывать нечего — ничего не копится")
 
 
 func test_nickname_by_main_rumor() -> void:
@@ -146,12 +146,12 @@ func test_hostile_witness_of_theft_goes_to_report_and_it_is_a_catch() -> void:
 	var to: String = Perception.report_to()
 	assert_ne(to, "")
 	Relations.influence_minute(WorldState.step)
-	assert_eq(str(WorldState.reports["yon"]), "theft", "пошёл доносить")
+	assert_eq(str(FacesState.of().reports["yon"]), "theft", "пошёл доносить")
 	var at: Vector2i = WorldState.person_cell(to)
 	WorldState.npcs["yon"]["x"] = at.x + 1
 	WorldState.npcs["yon"]["y"] = at.y
 	Relations.influence_minute(WorldState.step)
-	assert_eq(str(WorldState.reports["yon"]), "done", "донёс — раз за жизнь")
+	assert_eq(str(FacesState.of().reports["yon"]), "done", "донёс — раз за жизнь")
 	assert_true(Relations.knows(to, "caught"), "поимка от имени того, кому донесли")
 
 

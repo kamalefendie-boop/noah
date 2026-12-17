@@ -107,30 +107,12 @@ var flags: Dictionary = {}
 var learned: Array[String] = []
 ## Код услышанной в этой жизни реплики -> слышал целиком (false — пока только обрывок).
 var heard_lines: Dictionary = {}
-## Отклик: изменения этой жизни и шаги ответов с ограничением частоты.
-var changes: Array[Dictionary] = []
-var response_steps: Dictionary = {}
-## Отложенные ответы Отклика (after, #123): [{at, response, type, participants, speaker}] по порядку постановки.
-var responses_later: Array[Dictionary] = []
 ## Шаг смерти людей этой жизни и кто убил (#141, Rescues): код -> {step, by}.
 var dead_at: Dictionary = {}
-## Отношения (#125, Relations): кто -> {к кому (noah или человек) -> {trust, fear}}, только изменённые.
-var rel: Dictionary = {}
-## Что человек видел за Ноем в этой жизни (#125): кто -> [поступок].
-var knows_noah: Dictionary = {}
-## Молва (#125): сколько минут пара «a|b» пробыла вместе, пока одному есть что рассказать.
-var talk: Dictionary = {}
-## Доносы этой жизни (#125, шаг 3): кто -> поступок, за которым идёт, или «done».
-var reports: Dictionary = {}
-## Носители ролей, изменённые в этой жизни (#126): роль -> код ("" — пуста).
-var role_holders: Dictionary = {}
-## Смута (#126, шаг 2): роль -> шаг, когда кончится.
-var unrest: Dictionary = {}
-## Нити замыслов (#127): кто -> {stage, branch}.
-var plans: Dictionary = {}
 var witchcraft: int = 0
-## Драматург (#128): план цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски]}; пусто — не начинал.
-var drama: Dictionary = {}
+## Части мира систем (реестр систем, шаг 2; #233): ключ -> StatePart, в порядке StateParts. Лица,
+## Отклик, Драматург и т. д. держат свои поля там; откатываются вместе с миром.
+var _parts: Array[StatePart] = StateParts.make()
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
 ## notice, seen, chase, chase_what, heard_at, heard_last, noise_until, eyed}.
@@ -153,6 +135,15 @@ var arc_outcome: String = ""
 
 func reset() -> void:
 	restore({})
+
+
+## Часть мира системы по ключу (FacesState.of() и т. п.).
+func part(part_key: String) -> StatePart:
+	for p: StatePart in _parts:
+		if p.key() == part_key:
+			return p
+	push_error("WorldState: нет части мира «%s» (StateParts)" % part_key)
+	return null
 
 
 func noah_cell() -> Vector2i:
@@ -225,14 +216,6 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
-	if not changes.is_empty():
-		out["changes"] = changes.duplicate(true)
-	if not response_steps.is_empty():
-		out["response_steps"] = response_steps.duplicate()
-	if not drama.is_empty():
-		out["drama"] = drama.duplicate(true)
-	if not responses_later.is_empty():
-		out["responses_later"] = responses_later.duplicate(true)
 	if not heard_lines.is_empty():
 		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
@@ -243,20 +226,8 @@ func snapshot() -> Dictionary:
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
 	if not dead_at.is_empty():
 		out["dead_at"] = dead_at.duplicate(true)
-	if not rel.is_empty():
-		out["rel"] = rel.duplicate(true)
-	if not knows_noah.is_empty():
-		out["knows_noah"] = knows_noah.duplicate(true)
-	if not talk.is_empty():
-		out["talk"] = talk.duplicate()
-	if not reports.is_empty():
-		out["reports"] = reports.duplicate()
-	if not role_holders.is_empty():
-		out["role_holders"] = role_holders.duplicate()
-	if not unrest.is_empty():
-		out["unrest"] = unrest.duplicate()
-	if not plans.is_empty():
-		out["plans"] = plans.duplicate(true)
+	for p: StatePart in _parts:
+		p.snapshot_into(out)
 	return out
 
 
@@ -371,84 +342,17 @@ func restore(s: Dictionary) -> void:
 	learned.clear()
 	for f: Variant in s.get("learned", []):
 		learned.append(str(f))
-	changes.clear()
-	if s.get("changes") is Array:
-		for entry: Variant in s.changes:
-			if entry is Dictionary and entry.get("type") in StateSchema.CHANGE_TYPES and entry.get("participants") is Dictionary:
-				changes.append({"step": int(entry.get("step", 0)), "type": entry.type,
-						"participants": entry.participants.duplicate(true), "response": str(entry.get("response", "")),
-						"speaker": str(entry.get("speaker", ""))})
-	response_steps = _int_values(s.get("response_steps", {}))
-	responses_later.clear()
-	if s.get("responses_later") is Array:
-		for entry: Variant in s.responses_later:
-			if entry is Dictionary and entry.get("participants") is Dictionary:
-				var parts: Dictionary = {}
-				for key: Variant in entry.participants:
-					parts[str(key)] = str(entry.participants[key])
-				responses_later.append({"at": int(entry.get("at", 0)), "response": str(entry.get("response", "")),
-						"type": str(entry.get("type", "")), "participants": parts, "speaker": str(entry.get("speaker", ""))})
 	dead_at = {}
 	var src_dead: Dictionary = s.get("dead_at", {})
 	for who: Variant in src_dead:
 		var dd: Dictionary = src_dead[who]
 		dead_at[str(who)] = {"step": int(dd.get("step", 0)), "by": str(dd.get("by", ""))}
-	rel = {}
-	var src_rel: Dictionary = s.get("rel", {})
-	for who: Variant in src_rel:
-		var mine: Dictionary = {}
-		for other: Variant in src_rel[who]:
-			var pair: Dictionary = {}
-			for sc: Variant in src_rel[who][other]:
-				pair[str(sc)] = int(src_rel[who][other][sc])
-			mine[str(other)] = pair
-		rel[str(who)] = mine
-	knows_noah = {}
-	var src_kn: Dictionary = s.get("knows_noah", {})
-	for who: Variant in src_kn:
-		var acts: Array = []
-		for a: Variant in src_kn[who]:
-			acts.append(str(a))
-		knows_noah[str(who)] = acts
-	talk = _int_values(s.get("talk", {}))
-	reports = {}
-	var src_rep: Dictionary = s.get("reports", {})
-	for who: Variant in src_rep:
-		reports[str(who)] = str(src_rep[who])
-	role_holders = {}
-	var src_roles: Dictionary = s.get("role_holders", {})
-	for r: Variant in src_roles:
-		role_holders[str(r)] = str(src_roles[r])
-	unrest = {}
-	var src_unrest: Dictionary = s.get("unrest", {})
-	for r: Variant in src_unrest:
-		unrest[str(r)] = int(src_unrest[r])
-	plans = {}
-	var src_plans: Dictionary = s.get("plans", {})
-	for who: Variant in src_plans:
-		var pv: Dictionary = src_plans[who]
-		plans[str(who)] = {"stage": str(pv.get("stage", "")), "branch": str(pv.get("branch", "main"))}
 	heard_lines = {}
 	if s.get("heard_lines") is Dictionary:
 		for id: Variant in s["heard_lines"]:
 			if id is String and s["heard_lines"][id] is bool:
 				heard_lines[id] = s["heard_lines"][id]
 	witchcraft = int(s.get("witchcraft", 0))
-	drama = {}
-	var src_drama: Variant = s.get("drama", {})
-	if src_drama is Dictionary and not (src_drama as Dictionary).is_empty():
-		var sd: Dictionary = src_drama
-		var plan: Array = []
-		for p: Variant in sd.get("plan", []):
-			plan.append([int((p as Array)[0]), str((p as Array)[1])])
-		var held: Array = []
-		for h: Variant in sd.get("held", []):
-			held.append(str(h))
-		var done: Array = []
-		for d: Variant in sd.get("done", []):
-			done.append(str(d))
-		drama = {"cycle": int(sd.get("cycle", -1)), "notice": int(sd.get("notice", 0)), "plan": plan,
-				"held": held, "done": done}
 	npcs = {}
 	var src_npcs: Dictionary = s.get("npcs", {})
 	var start_npcs: Dictionary = start.get("npcs", {})
@@ -483,6 +387,8 @@ func restore(s: Dictionary) -> void:
 				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))})
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
+	for p: StatePart in _parts:
+		p.restore_from(s)
 
 
 func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:

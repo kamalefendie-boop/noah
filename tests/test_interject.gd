@@ -24,7 +24,7 @@ func _put(who: String, offset: int) -> void:
 
 func _act_on(victim: String) -> Dictionary:
 	Responses.record("noah_acted", {"who": victim})
-	return WorldState.changes.back()
+	return ResponsesState.of().changes.back()
 
 
 func test_nobody_near_nobody_speaks() -> void:

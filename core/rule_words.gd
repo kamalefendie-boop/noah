@@ -72,7 +72,7 @@ static func _check_plan(c: Dictionary) -> bool:
 
 
 static func _check_unrest(c: Dictionary) -> bool:
-	return not WorldState.unrest.is_empty() if str(c["role"]) == "any" else Roles.in_unrest(str(c["role"]))
+	return not FacesState.of().unrest.is_empty() if str(c["role"]) == "any" else Roles.in_unrest(str(c["role"]))
 
 
 static func _check_order(c: Dictionary) -> bool:
