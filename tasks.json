@@ -161,16 +161,17 @@
       "issue": 264,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/body.gd",
         "tests/test_wake_in_combat.gd",
         "tests/test_wake_in_combat.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T17:33:37+00:00",
-      "slot": true
+      "note": "Бой — не пробуждение",
+      "updated": "2026-12-17T17:33:41+00:00",
+      "slot": true,
+      "pr": 265
     }
   }
 }
