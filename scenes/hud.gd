@@ -60,6 +60,7 @@ var _journal_memory: MemoryPage
 var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
+var death_album: DeathAlbum
 ## Экран итога арки.
 var arc_end_panel: ArcEndPanel
 
@@ -170,10 +171,10 @@ func _ready() -> void:
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	pages.add_child(tabs)
-	for page: String in ["Память", "Ной", "Люди", "Управление"]:
+	for page: String in ["Память", "Ной", "Люди", "Смерти", "Управление"]:
 		var tb: Button = Button.new()
 		tb.text = page
-		tb.custom_minimum_size = Vector2(124, 36)
+		tb.custom_minimum_size = Vector2(112, 36)  # пять вкладок влезают в узкий журнал
 		tb.add_theme_font_size_override("font_size", 18)
 		tb.add_theme_color_override("font_hover_pressed_color", MemoryPage.OCHRE)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -211,6 +212,9 @@ func _ready() -> void:
 	people_page = PeoplePage.new(_dialogue_font)
 	people_page.visible = false
 	pages.add_child(people_page)
+	death_album = DeathAlbum.new(_dialogue_font)  # альбом смертей (#121)
+	death_album.visible = false
+	pages.add_child(death_album)
 	# Обе страницы прокручиваются целиком, вкладки и подсказка остаются на месте.
 	_journal_memory = MemoryPage.new()
 	pages.add_child(_journal_memory)
@@ -675,6 +679,7 @@ func show_journal_page(page: String) -> void:
 	_journal_memory.visible = page == "Память"
 	noah_page.visible = page == "Ной"
 	people_page.visible = page == "Люди"
+	death_album.visible = page == "Смерти"
 	pause_page.visible = page == "Управление"
 	journal.visible = true
 	if not _journal_memory.visible:
@@ -685,6 +690,8 @@ func show_journal_page(page: String) -> void:
 		noah_page.refresh()
 	elif people_page.visible:
 		people_page.refresh()
+	elif death_album.visible:
+		death_album.refresh()
 	else:
 		_refresh_journal()
 
