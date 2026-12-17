@@ -177,6 +177,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-247": {
+      "title": "Отклик видит Лица: смена роли и сдвиг отношений — в журнал изменений",
+      "issue": 247,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
