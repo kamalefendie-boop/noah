@@ -44,6 +44,7 @@ static func loaders() -> Array[Callable]:
 			Roles.load_arc,
 			Designs.load_arc,
 			Drama.load_arc,  # после Timeline: куски истории — события
+			Searches.load_arc,  # обыск без поимки (#297): черты, Молва, зоны
 			WorldTraces.load_data,
 		]
 	return _loaders
@@ -64,6 +65,7 @@ static func on_step() -> Array[Callable]:
 			World.poison_step,
 			Perception.on_step,
 			Catches.on_step,
+			Searches.on_step,  # обыск без поимки: дошёл до Ноя — окно (#297)
 			Combat.on_step,
 			Dialogues.on_step,
 			func(_s: int) -> void: Faces.on_step(),
@@ -83,6 +85,7 @@ static func on_minute() -> Array[Callable]:
 			Roles.on_minute,  # смута: выбыл носитель роли (#126)
 			func(_s: int) -> void: Designs.on_minute(),  # замыслы именных: шаг к желанию (#127)
 			_drama_minute,  # Драматург: план цикла и куски истории (#128)
+			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 		]
 	return _minutes
 

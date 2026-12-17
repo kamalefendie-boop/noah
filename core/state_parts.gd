@@ -9,4 +9,5 @@ static func make() -> Array[StatePart]:
 		ResponsesState.new(),  # Отклик: журнал изменений и ответы
 		DramaState.new(),  # Драматург: план цикла
 		GossipState.new(),  # Сплетни: дела людей и слухи о них (#279)
+		SearchesState.new(),  # Обыск без поимки: кто идёт и кто отдыхает (#297)
 	]
