@@ -144,7 +144,7 @@
       "issue": 297,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/searches.gd",
@@ -159,9 +159,10 @@
         "tests/test_searches.gd.uid",
         "core/session_log.gd"
       ],
-      "note": "",
-      "updated": "2026-12-17T22:59:59+00:00",
-      "slot": true
+      "note": "Обыск без поимки, ждёт CI",
+      "updated": "2026-12-17T23:00:34+00:00",
+      "slot": true,
+      "pr": 298
     }
   }
 }
