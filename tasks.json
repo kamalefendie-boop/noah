@@ -167,10 +167,11 @@
       "areas": [
         "scenes/world_view.gd",
         "scenes/noah_figure.gd",
-        "scenes/noah_figure.gd.uid"
+        "scenes/noah_figure.gd.uid",
+        "tests/test_noah_model.gd"
       ],
       "note": "",
-      "updated": "2026-12-17T18:27:33+00:00"
+      "updated": "2026-12-17T18:45:27+00:00"
     },
     "NO-276": {
       "title": "Пробуждение — только после ночного сна",
