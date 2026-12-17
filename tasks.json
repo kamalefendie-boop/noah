@@ -172,7 +172,20 @@
       "issue": 286,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/figures.json",
+        "scenes/person_figure.gd",
+        "scenes/person_figure.gd.uid",
+        "scenes/cloth_bones.gd",
+        "scenes/cloth_bones.gd.uid",
+        "scenes/world_view.gd",
+        "tests/test_person_figure.gd",
+        "tests/test_person_figure.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T21:01:52+00:00"
     }
   }
 }
