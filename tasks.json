@@ -150,9 +150,10 @@
         "tests/test_end_turn_button.gd.uid"
       ],
       "note": "кнопка конца хода",
-      "updated": "2026-12-17T13:56:28+00:00",
+      "updated": "2026-12-17T14:05:38+00:00",
       "slot": true,
-      "pr": 242
+      "pr": 242,
+      "merging": true
     },
     "NO-223": {
       "title": "UX: выход в меню и из игры",
