@@ -172,6 +172,13 @@
       "note": "",
       "updated": "2026-12-17T10:53:30+00:00",
       "slot": true
+    },
+    "NO-220": {
+      "title": "UX: меню человека — цена, имя, зацепка",
+      "issue": 220,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
