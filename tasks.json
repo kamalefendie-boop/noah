@@ -141,16 +141,17 @@
       "issue": 258,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/responses.gd",
         "tests/test_changes_memory.gd",
         "tests/test_changes_memory.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-17T16:58:32+00:00",
-      "slot": true
+      "note": "Журнал помнит неделю",
+      "updated": "2026-12-17T16:58:38+00:00",
+      "slot": true,
+      "pr": 260
     },
     "NO-259": {
       "title": "Пол первой арки — мокрый брод, плавные тропы и тёмная умбра",
