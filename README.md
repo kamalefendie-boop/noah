@@ -21,7 +21,7 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-261](https://github.com/kamalefendie-boop/noah/issues/261) | Время словами после пятого дня | На ревью | agent-864c8a764cfd3b92 | [PR #282](https://github.com/kamalefendie-boop/noah/pull/282) · день словами после пятого · scenes/day_tasks.gd, scenes/main.gd, tests/test_day_words.gd, tests/test_day_words.gd.uid |
 | [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Смута: рычаг Ноя через доверие (1Б) | Свободно | — |  |
-| [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | Свободно | — |  |
+| [NO-280](https://github.com/kamalefendie-boop/noah/issues/280) | Наказания: лестница + флаги приказа (2А) | В работе | agent-864c8a764cfd3b92 | core/catches.gd, core/roles.gd, data/roles.json, tests/test_order_ladder.gd, tests/test_order_ladder.gd.uid |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-113](https://github.com/kamalefendie-boop/noah/issues/113) | Числа восприятия в данные (остаток В5) | В работе | agent-864c8a764cfd3b92 | core/perception.gd, core/meetings.gd, core/tuning.gd, data/tuning.json, tests/test_tuning.gd |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | В работе | codex-a00a11e5ffbad4bd | docs/art/tent |

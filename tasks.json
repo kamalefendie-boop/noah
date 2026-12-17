@@ -112,7 +112,17 @@
       "issue": 280,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/catches.gd",
+        "core/roles.gd",
+        "data/roles.json",
+        "tests/test_order_ladder.gd",
+        "tests/test_order_ladder.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-17T20:55:54+00:00"
     },
     "NO-281": {
       "title": "Черты: один список, разделить fear (3А)",
