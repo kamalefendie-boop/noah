@@ -17,6 +17,13 @@ static func load_arc(errors: Array[String]) -> void:
 	Schedules.SEARCH_TURN_STEPS = _i(d, "search_turn_steps", errors)
 	Catches.COLLECT_MINUTES = _i(d, "collect_minutes", errors)
 	Dialogues.LIE_EXPOSE_MINUTES = _i(d, "lie_expose_minutes", errors)
+	Perception.HEAR_FULL = _i(d, "hear_full", errors)
+	Perception.HEAR_FRAGMENT = _i(d, "hear_fragment", errors)
+	Perception.HEAR_BONUS_EAVESDROP = _i(d, "hear_bonus_eavesdrop", errors)
+	Perception.LOUD = _i(d, "loud", errors)
+	Perception.JUMPY_NEAR = _i(d, "jumpy_near", errors)
+	Perception.ALERT_MINUTES = _i(d, "alert_minutes", errors)
+	Perception.INVESTIGATE_MINUTES = _i(d, "investigate_minutes", errors)
 
 
 static func _i(d: Dictionary, k: String, errors: Array[String]) -> int:

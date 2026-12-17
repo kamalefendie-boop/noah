@@ -7,7 +7,6 @@ extends RefCounted
 ## повториться один раз (память показа не сохраняется).
 
 ## Видит в пределах обрывков речи — так же далеко, как слышит часть фразы.
-const RANGE: int = Perception.HEAR_FRAGMENT
 
 static var _life: int = -1
 static var _shown: Dictionary = {}
@@ -29,7 +28,7 @@ static func after_step() -> void:
 	for who: String in codes:
 		if _shown.has(who) or not WorldState.npcs.has(who) or str(WorldState.npcs[who].out) != "":
 			continue
-		if Rules.dist(WorldState.person_cell(who), here) > RANGE:
+		if Rules.dist(WorldState.person_cell(who), here) > Perception.HEAR_FRAGMENT:
 			continue
 		_shown[who] = true
 		var text: String = Responses.met_dead_text(who)

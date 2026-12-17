@@ -79,7 +79,7 @@ func test_recall_needs_shared_past_and_fires_once() -> void:
 func test_meeting_the_dead_is_head_only_and_once_per_life() -> void:
 	watch_signals(Head)
 	Head.deaths_seen.append({"who": "yon", "step": 0, "by": ""})
-	_place("yon", Meetings.RANGE + 3)
+	_place("yon", Perception.HEAR_FRAGMENT + 3)
 	var fp: String = WorldState.fingerprint()
 	Meetings.after_step()
 	assert_signal_emit_count(Head, "noah_thought", 0, "далеко — не видит")

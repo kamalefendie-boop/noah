@@ -15,6 +15,8 @@ func test_numbers_come_from_data() -> void:
 	assert_eq(Rules.NEAR_CELLS, int(d["near_cells"]))
 	assert_eq(Actions.FOLLOW_DISTANCE, int(d["follow_distance"]))
 	assert_eq(Dialogues.LIE_EXPOSE_MINUTES, int(d["lie_expose_minutes"]))
+	assert_eq(Perception.HEAR_FRAGMENT, int(d["hear_fragment"]))
+	assert_eq(Perception.INVESTIGATE_MINUTES, int(d["investigate_minutes"]))
 
 
 func test_missing_number_is_an_error() -> void:

@@ -17,18 +17,19 @@ signal footstep(cell: Vector2i, radius: int)
 const VIEW_COS: float = 0.5
 ## Дальность по свету — senses.json → view (Senses.view_for); констант для тестов нет (аудит В10).
 ## Спрятавшегося видно только вплотную — senses.json → view.hidden (Senses.hidden_view(), и в бою, В4).
+## Числа ниже — data/tuning.json (Tuning, аудит В5).
 ## Подслушивание: целиком / обрывками; пока Ной стоит и ничего не делает — дальше (отдельной
 ## кнопки «подслушивать» нет, решение автора, аудит 11.12, М6).
-const HEAR_FULL: int = 3
-const HEAR_FRAGMENT: int = 7
-const HEAR_BONUS_EAVESDROP: int = 3
+static var HEAR_FULL: int = 3
+static var HEAR_FRAGMENT: int = 7
+static var HEAR_BONUS_EAVESDROP: int = 3
 ## Шум шагов в мире и в бою — senses.json (Senses.step_noise, В4).
 ## «Пуганый»: громкий шум (радиус не меньше LOUD) не дальше JUMPY_NEAR клеток от Ноя —
 ## Ной вздрагивает и роняет то, что держит в руках. Свой шум его не пугает.
-const LOUD: int = 5
-const JUMPY_NEAR: int = 3
-const ALERT_MINUTES: int = 10
-const INVESTIGATE_MINUTES: int = 5
+static var LOUD: int = 5
+static var JUMPY_NEAR: int = 3
+static var ALERT_MINUTES: int = 10
+static var INVESTIGATE_MINUTES: int = 5
 
 ## Доступ зон: зона -> {access, rules [{if, access}], lit, lit_if}.
 var zone_access_data: Dictionary = {}
