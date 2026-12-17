@@ -56,7 +56,9 @@ func _start_play() -> void:
 	add_child(_field_layout)
 	menu.chosen.connect(_choose)
 	menu.unavailable.connect(_unavailable)
-	menu.visibility_changed.connect(func() -> void: _ring.visible = menu.visible)
+	menu.visibility_changed.connect(func() -> void:
+		_ring.visible = menu.visible
+		Clock.menu_open = menu.visible)  # пока меню открыто, время стоит (#227)
 	_hud.journal.visibility_changed.connect(func() -> void:
 		menu.close()
 		if _hud.journal.visible:
@@ -330,3 +332,7 @@ func _update_look() -> void:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position()) if get_viewport().gui_get_hovered_control() == null else Vector2i(-1, -1)
 		return
 	super()
+
+
+func _exit_tree() -> void:
+	Clock.menu_open = false  # сцену пересобрали с открытым меню — часы не должны застрять (#227)

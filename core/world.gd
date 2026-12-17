@@ -32,7 +32,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if not Clock.running or Clock.paused:
+	if not Clock.running or Clock.stopped():
 		return
 	Clock.fraction += delta * Clock.STEPS_PER_SECOND * float(Clock.speed)
 	var n: int = floori(Clock.fraction)
