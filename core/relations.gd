@@ -162,6 +162,7 @@ static func knows(who: String, what: String) -> bool:
 ## Поступок Ноя. victim — на ком (сдвиг victim), seen_by — кто точно видел; ещё видят все, кто сейчас
 ## видит Ноя (Perception.can_see), кроме спящих и выбывших. Каждый запоминает, что видел.
 static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
+	Forgetting.acted(kind)  # Молва забывает мелкое, не повторённое (#300)
 	var table: Dictionary = (data().get("acts", {}) as Dictionary).get(kind, {})
 	for who: String in ArcData.npc_codes():
 		if str(WorldState.npcs[who]["out"]) != "":

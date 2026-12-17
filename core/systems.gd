@@ -41,6 +41,7 @@ static func loaders() -> Array[Callable]:
 			Faces.load_arc,
 			Relations.load_arc,
 			Gossip.load_arc,  # после Relations: слова о поступках из её списка (#279)
+			Forgetting.load_arc,  # после Relations: забывание мелкого (#300)
 			Roles.load_arc,
 			Designs.load_arc,
 			Drama.load_arc,  # после Timeline: куски истории — события
@@ -79,6 +80,7 @@ static func on_minute() -> Array[Callable]:
 	if _minutes.is_empty():
 		_minutes = [
 			func(_s: int) -> void: Relations.on_minute(),  # Молва (#125)
+			Forgetting.on_minute,  # Молва забывает мелкое (#300)
 			func(_s: int) -> void: Gossip.on_minute(),  # Молва о людях (#279)
 			func(_s: int) -> void: Responses.on_minute(),  # отложенные ответы Отклика (#123)
 			Relations.influence_minute,  # донесёт, избегает, предупредит
