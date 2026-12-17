@@ -106,9 +106,10 @@
         "tests/test_combat_cells.gd.uid"
       ],
       "note": "части 1–2: NoahFigure, CombatCells",
-      "updated": "2026-12-17T19:04:11+00:00",
+      "updated": "2026-12-17T19:12:24+00:00",
       "slot": true,
-      "pr": 278
+      "pr": 278,
+      "merging": true
     },
     "NO-279": {
       "title": "Смута: рычаг Ноя через доверие (1Б)",
