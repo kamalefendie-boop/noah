@@ -164,28 +164,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-226": {
-      "title": "Точка ноль — снимок мира этой жизни",
-      "issue": 226,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/head.gd",
-        "core/world.gd",
-        "core/loop_manager.gd",
-        "core/development.gd",
-        "tests/test_prologue_life.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Точка ноль = пробуждение после пролога",
-      "updated": "2026-12-17T11:56:00+00:00",
-      "slot": true,
-      "pr": 230,
-      "merging": true
     }
   }
 }
