@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-037, NO-208 · Claude 1/5: NO-227 · Слияние и проверка main — NO-227
+Места PR · Codex 2/3: NO-037, NO-208 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,4 +27,3 @@
 | [NO-223](https://github.com/kamalefendie-boop/noah/issues/223) | UX: выход в меню и из игры | Свободно | — |  |
 | [NO-224](https://github.com/kamalefendie-boop/noah/issues/224) | UX: мини-игра в нижнюю треть | Свободно | — |  |
 | [NO-226](https://github.com/kamalefendie-boop/noah/issues/226) | Точка ноль — снимок мира этой жизни | Свободно | — |  |
-| [NO-227](https://github.com/kamalefendie-boop/noah/issues/227) | UX: время стоит, пока открыто меню человека | На ревью | agent-94490bd96fd0673a | [PR #229](https://github.com/kamalefendie-boop/noah/pull/229) · PR 229, GUT 1115/1115 · core/clock.gd, core/world.gd, scenes/exploration/exploration.gd, tests/test_menu_pause.gd, tests/test_menu_pause.gd.uid |
