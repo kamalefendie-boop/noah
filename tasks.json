@@ -99,10 +99,11 @@
         "data/gossip.json",
         "tests/test_gossip.gd",
         "tests/test_gossip.gd.uid",
-        "tests/test_systems.gd"
+        "tests/test_systems.gd",
+        "tests/test_dialogue_panel.gd"
       ],
       "note": "шаг 1 слит, PR 289",
-      "updated": "2026-12-17T21:55:53+00:00",
+      "updated": "2026-12-17T21:55:56+00:00",
       "slot": true,
       "pr": 289,
       "merging": false
