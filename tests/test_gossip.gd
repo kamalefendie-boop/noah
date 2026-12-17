@@ -154,3 +154,35 @@ func test_vouch_needs_trust_to_noah() -> void:
 	Relations.shift("yon", "noah", "trust", int(Gossip.data()["vouch_trust"]))
 	Gossip.answer("yon", Gossip.FOR + "sivy")
 	assert_eq(Relations.value("yon", "sivy", "trust"), shift)
+
+
+# --- шаг 3: подстава ---------------------------------------------------------------------
+
+## Ной рядом с человеком, за его спиной (тот Ноя не видит); false — такой клетки нет.
+func _behind(who: String) -> bool:
+	var at: Vector2i = WorldState.person_cell(who)
+	for d: Vector2i in WorldState.DIRS:
+		WorldState.noah_x = at.x + d.x
+		WorldState.noah_y = at.y + d.y
+		if not Perception.can_see(who, "noah"):
+			return true
+	return false
+
+
+func test_frame_makes_onlookers_see_a_theft() -> void:
+	_nobody_sees()
+	_together("sivy", "agnes")
+	assert_true(_behind("sivy"), "есть клетка за спиной")
+	assert_false(str(Actions.available_all()).contains("b:frame:"), "без чужой вещи — нечего подсунуть")
+	WorldState.give_item("coins")
+	var ids: Array[String] = []
+	for b: Dictionary in Actions.available_all():
+		ids.append(str(b["id"]))
+	assert_true(ids.has("b:frame:sivy"))
+	assert_false(Perception.can_see("agnes", "noah"), "Агнес видит Сивого, но не Ноя")
+	assert_true(Perception.can_see("agnes", "sivy"))
+	Actions.start("b:frame:sivy", WorldState.step)
+	assert_false(WorldState.has_item("coins"), "вещь подсунута")
+	assert_true(Gossip.knows_of("agnes", "sivy", "theft"), "видела Сивого с краденым")
+	assert_lt(Relations.value("agnes", "sivy", "trust"), 0)
+	assert_false(Gossip.knows_of("noah", "sivy", "theft"), "Ной знает, что это ложь")

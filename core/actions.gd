@@ -337,6 +337,7 @@ func _builtin() -> Array[Dictionary]:
 	for uid: String in Combat.attack_targets():
 		out.append({"id": "b:attack:" + uid, "label": "Напасть: " + Combat.quiet_name(uid), "rank": 0})
 	out.append_array(Catches.builtin_actions(cell))
+	out.append_array(Gossip.builtin_actions(cell))  # подсунуть краденое (#279)
 	if not cache_choices().is_empty():
 		out.append({"id": CACHE_BUTTON, "label": "Тайник"})
 	return out
@@ -476,6 +477,9 @@ func _builtin_do(what: String) -> void:
 		"bribe":
 			Rescues.note_acted(arg)
 			Catches.bribe(arg)
+		"frame":
+			Rescues.note_acted(arg)
+			Gossip.frame(arg)
 		"auto":
 			Errands.start_auto()
 		"wounds":
