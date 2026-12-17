@@ -37,7 +37,8 @@ func show_choice(choice: Dictionary) -> void:
 	if choice.is_empty():
 		return
 	_box.add_child(Serif.label(_font, "Больше не могу." if not bool(choice.get("voluntary", false)) else "Хватит.", 22, Color(0.92, 0.78, 0.5), 480.0))
-	_box.add_child(Serif.label(_font, "Где проснуться? Всё, что было после, забудется. Руки и шрамы — останутся.", 16, Color(0.82, 0.77, 0.68), 480.0))
+	var cost: String = " Только тяжелее станет." if bool(choice.get("voluntary", false)) else ""
+	_box.add_child(Serif.label(_font, "Где проснуться? Всё, что было после, забудется. Руки и шрамы — останутся." + cost, 16, Color(0.82, 0.77, 0.68), 480.0))
 	var options: Array = [["near", "Ближе"], ["far", "Глубже"]]
 	if str(choice["near"]) == str(choice["far"]):
 		options = [["near", "Проснуться"]]

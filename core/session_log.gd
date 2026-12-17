@@ -228,7 +228,7 @@ func _connect() -> void:
 	Errands.auto_stopped.connect(_on_auto_stopped)
 	Perception.caught.connect(_on_caught)
 	Combat.combat_ended.connect(_on_combat_ended)
-	Development.breakdown_ready.connect(_on_breakdown)
+	Development.broke_down.connect(_on_breakdown)
 	LoopManager.death_presenting.connect(_on_death_presenting)
 
 
@@ -239,7 +239,7 @@ func _disconnect() -> void:
 			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
 			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
 			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended],
-			[Development.breakdown_ready, _on_breakdown], [LoopManager.death_presenting, _on_death_presenting]]:
+			[Development.broke_down, _on_breakdown], [LoopManager.death_presenting, _on_death_presenting]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -262,9 +262,9 @@ func _on_restored(info: Dictionary) -> void:
 		_new_life()
 
 
-## Срыв «Ной сидит» посчитан и записан (сразу после смерти или, в игре, через несколько кадров —
-## Development.breakdown_tick): отдельным событием, всегда после события смерти.
-func _on_breakdown(_moments: Array) -> void:
+## Срыв применён (игрок выбрал глубину; в тестах и без графики — сразу после смерти): отдельным
+## событием, всегда после события смерти.
+func _on_breakdown(_voluntary: bool) -> void:
 	var last: Dictionary = Head.deaths[-1] if not Head.deaths.is_empty() else {}
 	if not Head.is_breakdown(last):
 		return
@@ -276,12 +276,12 @@ func _on_breakdown(_moments: Array) -> void:
 
 func _log_breakdown(last: Dictionary) -> void:
 	_count("breakdowns")
-	event("breakdown", {"real_cause": last.get("real_cause", ""), "at": last["step"], "to": last["to"],
+	event("breakdown", {"voluntary": bool(last.get("voluntary", false)), "at": last["step"], "to": last["to"],
 			"stress": Head.stress, "stage": str(Development.stage()["id"])})
 	_write_summary()
 
 
-## Смерть: последняя настоящая (запись срыва «Ной сидит» идёт после неё — отдельным событием breakdown).
+## Смерть: последняя настоящая (запись срыва идёт после неё — отдельным событием breakdown).
 ## Ступень усталости Ноя, если он умер в бою (мир ещё старый: показ смерти идёт до отката).
 var _death_fatigue: String = ""
 

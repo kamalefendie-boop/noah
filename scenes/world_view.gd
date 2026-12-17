@@ -1058,6 +1058,8 @@ func _build_death_marks() -> void:
 	var textures: Array[Texture2D] = [CardArt.blot_texture("small", 0), CardArt.blot_texture("small", 1)]
 	for i: int in range(Head.deaths.size()):
 		var d: Dictionary = Head.deaths[i]
+		if int(d["x"]) < 0:
+			continue  # запись срыва — без места (#219)
 		var cell: Vector2i = Vector2i(int(d["x"]), int(d["y"]))
 		_death_lines[cell] = LifeWords.death_line(d)
 		var pos: Vector3 = cell_center(cell) + Vector3(0, 0.02 + 0.001 * (i % 7), 0)

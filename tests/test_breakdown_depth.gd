@@ -66,23 +66,30 @@ func test_relearned_fact_is_not_new() -> void:
 	assert_false(Head.saw_new_this_life(), "вспомненное — не новое: очка не даст")
 
 
-func test_voluntary_after_three_deaths_in_a_row_then_not_after_crack() -> void:
+## Добровольный срыв (#219): после N смертей подряд в одну точку; цена — стресс растёт, трещины нет;
+## доступен всю арку, и после трещины.
+func test_voluntary_costs_stress_and_works_after_crack() -> void:
 	_three_wakes()
 	var need: int = ArcData.return_setting("voluntary_breakdown_after")
+	var price: int = ArcData.return_setting("voluntary_breakdown_stress")
 	for i: int in range(need):
 		assert_false(Development.can_break_voluntarily(), "смертей пока %d" % i)
 		TestKit.die("debug")
 		TestKit.wait_unfrozen()
 	assert_true(Development.can_break_voluntarily(), "N смертей подряд в одну точку")
+	var stress: int = Head.stress
 	Development.break_voluntarily()
 	assert_true(bool(Head.breakdown_choice["voluntary"]))
 	Development.choose_breakdown("near")
-	assert_true(Head.cracked, "цена — как у обычного срыва")
+	assert_eq(Head.stress, stress + price, "цена — стресс растёт")
+	assert_false(Head.cracked, "трещину ставит только срыв от предела")
+	assert_true(bool(Head.deaths[Head.deaths.size() - 1]["voluntary"]))
+	Head.cracked = true
 	TestKit.wait_unfrozen()
 	for i: int in range(need):
 		TestKit.die("debug")
 		TestKit.wait_unfrozen()
-	assert_false(Development.can_break_voluntarily(), "после трещины — нельзя")
+	assert_true(Development.can_break_voluntarily(), "и после трещины — можно")
 
 
 func test_choice_survives_save() -> void:

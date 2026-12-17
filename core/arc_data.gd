@@ -525,10 +525,6 @@ static func murder_data() -> Dictionary:
 	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}
 
 
-static func breakdown_data() -> Dictionary:
-	return _clean("breakdown.json")
-
-
 ## Бои из <папка арки>/combats/*.json: код (имя файла) -> данные.
 static func combats() -> Dictionary:
 	if _cache.has("__combats"):

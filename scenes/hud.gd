@@ -60,9 +60,6 @@ var _journal_memory: MemoryPage
 var noah_page: NoahPage
 ## Страница «Люди» (#124): кого Ной встречал, грани их черт.
 var people_page: PeoplePage
-## Показ срыва (BreakdownShow) и его строка.
-var overlay: BreakdownShow
-var overlay_text: Label
 ## Экран итога арки.
 var arc_end_panel: ArcEndPanel
 
@@ -258,7 +255,8 @@ func _ready() -> void:
 	break_button = Button.new()
 	break_button.text = "Сорваться"
 	break_button.focus_mode = Control.FOCUS_NONE
-	break_button.tooltip_text = "Слишком много раз подряд — сюда же. Сорваться и проснуться раньше: память откатится, тело — нет."
+	## Цена словами Ноя, без чисел (#219): куда проснётся, что забудет, что станет тяжелее.
+	break_button.tooltip_text = "Хватит. Проснусь раньше, а что было после — забуду. Руки и шрамы останутся. Только тяжелее станет."
 	break_button.anchor_left = 0.5
 	break_button.anchor_right = 0.5
 	break_button.anchor_top = 0.86
@@ -271,9 +269,6 @@ func _ready() -> void:
 	break_button.visible = false
 	add_child(break_button)
 
-	overlay = BreakdownShow.new()
-	add_child(overlay)
-	overlay_text = overlay.label
 
 
 func _label(size: int) -> Label:
@@ -305,7 +300,7 @@ func _panel(from: Vector2, to: Vector2) -> PanelContainer:
 
 ## Нужна ли пауза часов (журнал, мини-игра, выбор навыка, показ срыва).
 func wants_pause() -> bool:
-	return journal.visible or minigame.visible or skill_panel.visible or overlay.visible \
+	return journal.visible or minigame.visible or skill_panel.visible \
 			or arc_end_panel.visible or Development.breakdown_running() or breakdown_panel.visible
 
 
@@ -313,8 +308,6 @@ func wants_pause() -> bool:
 func screen_name() -> String:
 	if arc_end_panel.visible:
 		return "arc_end"
-	if overlay.visible:
-		return "overlay"
 	if skill_panel.visible:
 		return "cards"
 	if journal.visible:
@@ -784,7 +777,6 @@ func stop_minigame() -> void:
 func _process(delta: float) -> void:
 	_update_hold(Time.get_ticks_msec())
 	minigame.tick(delta)
-	overlay.tick(delta)
 
 
 # --- навыки, срыв, конец игры --------------------------------------------
@@ -793,8 +785,8 @@ func _process(delta: float) -> void:
 ## можно сорваться добровольно, — кнопка «Сорваться».
 func _refresh_breakdown() -> void:
 	var choice: Dictionary = Head.breakdown_choice
-	breakdown_panel.visible = not choice.is_empty() and not overlay.visible and not arc_end_panel.visible
-	break_button.visible = choice.is_empty() and not overlay.visible and not skill_panel.visible \
+	breakdown_panel.visible = not choice.is_empty() and not arc_end_panel.visible
+	break_button.visible = choice.is_empty() and not skill_panel.visible \
 			and not Recorder.has_non_look and Development.can_break_voluntarily()
 	breakdown_panel.show_choice(choice)
 
@@ -802,7 +794,7 @@ func _refresh_breakdown() -> void:
 ## Три карты после смерти: ложатся рубашкой вверх и переворачиваются по одной.
 ## Закрытые стадией остаются рубашкой (берутся вслепую), под кляксой — не берутся.
 func _refresh_skills() -> void:
-	var visible_now: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 and not overlay.visible \
+	var visible_now: bool = not Head.skill_deal.is_empty() and Head.skill_points > 0 \
 			and not arc_end_panel.visible
 	skill_panel.visible = visible_now
 	_skill_shade.visible = visible_now
@@ -849,15 +841,6 @@ func _flip_next(turn: int) -> void:
 		_cards_shown += 1
 		_refresh_skills()
 		_flip_next(turn))
-
-
-## Срыв ещё считается (Development.breakdown_tick): затемнение без текста, моменты — потом.
-func show_breakdown_wait() -> void:
-	overlay.show_wait()
-
-
-func play_breakdown(moments: Array) -> void:
-	overlay.play(moments)
 
 
 # --- итог арки ------------------------------------------------------------
