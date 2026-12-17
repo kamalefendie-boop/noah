@@ -99,3 +99,41 @@ func test_unit_rule_models_are_known() -> void:
 		known[str(entry["file"]).get_file().trim_suffix("_unrigged.glb")] = true
 	for rule: Dictionary in PersonFigure.unit_rules():
 		assert_true(known.has(str(rule["model"])), "модель %s есть в models.json" % rule["model"])
+
+
+func test_figure_mark_beats_rules() -> void:
+	# Пометка в данных боя главнее правил (#295): вожак — тот же гоблин, но своя модель.
+	var goblin: Dictionary = {"kind": "goblin", "ai": "melee"}
+	assert_eq(PersonFigure.unit_model(goblin, {"figure": "goblin_chief"}), "goblin_chief", "помечен — вожак")
+	assert_ne(PersonFigure.unit_model(goblin), "goblin_chief", "без пометки — по правилам")
+	assert_eq(PersonFigure.unit_model(goblin, {"figure": "no_such_model"}), PersonFigure.unit_model(goblin),
+			"нет такой модели — по правилам")
+
+
+func test_combat_figure_marks_are_known_models() -> void:
+	# Опечатка в пометке молча оставила бы модель по правилам: в файлах боёв обеих арок только модели каталога.
+	var catalog: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/models.json"))
+	var known: Dictionary = {}
+	for entry: Dictionary in catalog:
+		known[str(entry["file"]).get_base_dir().get_file()] = true
+		known[str(entry["file"]).get_file().trim_suffix("_unrigged.glb")] = true
+	for dir: String in ["res://data/grey/combats/", "res://data/arc1/combats/"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".json"):
+				continue
+			var cd: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir + f))
+			if not cd is Dictionary:
+				continue
+			for u: Variant in (cd as Dictionary).get("units", []):
+				if u is Dictionary and (u as Dictionary).has("figure"):
+					assert_true(known.has(str(u["figure"])), "%s%s: figure «%s» — модель из models.json" % [dir, f, u["figure"]])
+	pass_test("пометки проверены")
+
+
+func test_definition_lookup() -> void:
+	TestKit.reset()
+	for cid: String in Combat.combats:
+		for u: Dictionary in Combat.combats[cid]["units"]:
+			assert_eq(str(PersonFigure.unit_definition(cid, str(u["id"]))["id"]), str(u["id"]))
+			return
+	pass_test("в арке нет боёв")

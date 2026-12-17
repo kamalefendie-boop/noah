@@ -77,9 +77,13 @@ static func model_path(code: String) -> String:
 const UNIT_DEFAULTS: Dictionary = {"ai": "melee", "armor": "none", "kind": "", "weapon": "light"}
 
 
-## Папка модели бойца: первое правило, все поля которого совпали и чья модель есть в проекте;
-## "" — капсула. Чистая функция от полей бойца и data/figures.json.
-static func unit_model(unit: Dictionary) -> String:
+## Папка модели бойца. Пометка «figure» у бойца в файле боя (definition — его запись в бою) главнее
+## правил (#295: вожак, особый боец); нет такой модели — первое правило, все поля которого совпали
+## и чья модель есть в проекте; "" — капсула. Чистая функция от полей бойца и data/figures.json.
+static func unit_model(unit: Dictionary, definition: Dictionary = {}) -> String:
+	var marked: String = str(definition.get("figure", unit.get("figure", "")))
+	if marked != "" and ResourceLoader.exists(path_of(marked)):
+		return marked
 	for rule: Variant in unit_rules():
 		if not rule is Dictionary:
 			continue
@@ -95,6 +99,15 @@ static func unit_model(unit: Dictionary) -> String:
 		if fits and key != "" and ResourceLoader.exists(path_of(key)):
 			return key
 	return ""
+
+
+## Запись бойца в определении боя (Combat.combats): там пометка «figure», в состояние мира она не идёт.
+static func unit_definition(combat_id: String, uid: String) -> Dictionary:
+	var cd: Dictionary = Combat.combats.get(combat_id, {})
+	for u: Variant in cd.get("units", []):
+		if u is Dictionary and str((u as Dictionary).get("id", "")) == uid:
+			return u
+	return {}
 
 
 ## Модель в узел фигурки. false — модели нет или она не загрузилась (тогда остаётся капсула).
