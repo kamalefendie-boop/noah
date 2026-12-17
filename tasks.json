@@ -100,10 +100,11 @@
         "tests/test_gossip.gd",
         "tests/test_gossip.gd.uid",
         "tests/test_systems.gd",
-        "tests/test_dialogue_panel.gd"
+        "tests/test_dialogue_panel.gd",
+        "core/actions.gd"
       ],
       "note": "шаги 1-2 слиты, PR 289 и 291",
-      "updated": "2026-12-17T22:20:10+00:00",
+      "updated": "2026-12-17T22:20:13+00:00",
       "slot": true,
       "pr": 289,
       "merging": false
