@@ -113,6 +113,7 @@ func _ready() -> void:
 	figure.settle()
 	figure.animate(0.0)
 	_update_people()
+	_animate_people(0.0)
 	refresh()
 
 
@@ -130,6 +131,7 @@ func _process(delta: float) -> void:
 	figure.animate(delta)
 	_pointed = _body_under_cursor()
 	_update_people()
+	_animate_people(delta)
 	_update_unit_labels()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
@@ -490,7 +492,7 @@ func _build_highlights() -> void:
 	for id: Variant in targets["object"]:
 		_glow.append((_object_bodies[id] as MeshInstance3D).material_override)
 	for id: Variant in targets["npc"]:
-		_glow.append((_people[id]["body"] as MeshInstance3D).material_override)
+		_glow.append(_people[id]["glow"])
 	for id: Variant in targets["zone"]:
 		var rect: Rect2i = Rules.ctx()["zone_rects"][id]
 		var plane: PlaneMesh = PlaneMesh.new()
@@ -1102,13 +1104,22 @@ func _build_people() -> void:
 		body.material_override = _mat(Color(shade, shade, shade + 0.03))
 		body.position = Vector3(0, 0.875, 0)
 		root.add_child(body)
-		var nose: MeshInstance3D = MeshInstance3D.new()
-		var nose_mesh: BoxMesh = BoxMesh.new()
-		nose_mesh.size = Vector3(0.14, 0.14, 0.3)
-		nose.mesh = nose_mesh
-		nose.material_override = _mat(COLOR_CAULDRON)
-		nose.position = Vector3(0, 1.45, 0.3)
-		root.add_child(nose)
+		var glow: StandardMaterial3D = body.material_override as StandardMaterial3D
+		# Модель вместо капсулы (#286): капсула остаётся невидимой целью наведения (FigurePick).
+		var fig: PersonFigure = PersonFigure.new()
+		if fig.build(root, code, i):
+			body.layers = 0
+			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glow = fig.glow
+		else:
+			fig = null
+			var nose: MeshInstance3D = MeshInstance3D.new()
+			var nose_mesh: BoxMesh = BoxMesh.new()
+			nose_mesh.size = Vector3(0.14, 0.14, 0.3)
+			nose.mesh = nose_mesh
+			nose.material_override = _mat(COLOR_CAULDRON)
+			nose.position = Vector3(0, 1.45, 0.3)
+			root.add_child(nose)
 		var label: Label3D = Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
@@ -1119,8 +1130,17 @@ func _build_people() -> void:
 		root.add_child(label)
 		_pickable.append(body)
 		_people[code] = {"node": root, "body": body, "label": label, "facing": Vector3(0, 0, 1),
+				"figure": fig, "glow": glow,
 				"name": ArcData.npc_name(code), "caption": shared.get(code, ArcData.npc_name(code)),
 				"intent": _make_intent_label(root, 3.2)}
+
+
+## Модели людей: стойка, шаг или бег по движению фигурки; убитый лежит (#286).
+func _animate_people(delta: float) -> void:
+	for code: String in _people:
+		var fig: PersonFigure = _people[code]["figure"]
+		if fig != null and WorldState.npcs.has(code):
+			fig.animate(delta, str(WorldState.npcs[code]["out"]) == "dead")
 
 
 ## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.
@@ -1144,10 +1164,17 @@ func _update_people() -> void:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
 		var hovered: bool = node.visible and _pointed == p["body"]
-		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
+		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя). У модели — поза
+		# смерти (PersonFigure), лежит только невидимая капсула наведения.
+		var body: MeshInstance3D = p["body"]
+		if p["figure"] != null:
+			var down: bool = str(npc["out"]) == "dead"
+			body.rotation = Vector3(PI / 2.0, 0, 0) if down else Vector3.ZERO
+			body.position = Vector3(0, 0.3, -0.875) if down else Vector3(0, 0.875, 0)
 		if str(npc["out"]) == "dead":
-			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-			node.position.y = 0.3
+			if p["figure"] == null:
+				node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+				node.position.y = 0.3
 			var title: String = str(p["name"]) if Hud.debug else str(p["caption"])
 			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or hovered else "тело"
 			(p["intent"] as Label3D).text = ""
