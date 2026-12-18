@@ -87,24 +87,6 @@
       ],
       "note": "",
       "updated": "2026-12-18T09:40:56+00:00"
-    },
-    "NO-318": {
-      "title": "Правило: серую арку правят по задаче",
-      "issue": 318,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "docs/plan.md",
-        "agents.md",
-        "claude.md"
-      ],
-      "note": "только документы",
-      "updated": "2026-12-18T09:42:12+00:00",
-      "slot": true,
-      "pr": 319,
-      "merging": true
     }
   }
 }
