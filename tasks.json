@@ -100,9 +100,10 @@
         "tests/test_log_digest.gd.uid"
       ],
       "note": "Сводка логов тестеров",
-      "updated": "2026-12-18T17:09:41+00:00",
+      "updated": "2026-12-18T17:19:40+00:00",
       "slot": true,
-      "pr": 379
+      "pr": 379,
+      "merging": true
     }
   }
 }
