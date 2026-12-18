@@ -69,6 +69,9 @@ var _death_ms: int = -1
 const NOT_SEEN: int = -1
 var _cards_seen_ms: int = NOT_SEEN
 var _breakdown_seen_ms: int = NOT_SEEN
+## Нажатия в главном меню до начала лога (#345): пишутся при start, со временем от запуска игры.
+var _early: Array[Dictionary] = []
+const EARLY_MAX: int = 100
 
 
 # --- включение и выключение ----------------------------------------------------------
@@ -122,7 +125,13 @@ func start(log_dir: String = "") -> void:
 	_connect()
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
 			"stage": str(Growth.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
-			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
+			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version(),
+			"launch_s": snappedf(float(_t0) / 1000.0, 0.1)})  # секунды от запуска игры до игры (#345)
+	for e: Dictionary in _early:
+		event("menu", {"screen": str(e["screen"]), "button": str(e["button"]),
+				"at_launch_s": snappedf(float(int(e["ms"])) / 1000.0, 0.1)})
+		_count_in("menu_presses", "%s:%s" % [e["screen"], e["button"]])
+	_early.clear()
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
 
@@ -166,6 +175,42 @@ func event(kind: String, data: Dictionary = {}, life: int = -1) -> void:
 	_recent.append({"ms": now, "kind": kind})
 	while not _recent.is_empty() and now - int(_recent[0]["ms"]) > LAST_MINUTE_MS:
 		_recent.pop_front()
+
+
+# --- меню (#345; аудит меню 18.12, пункт 13): читают ли предупреждение ----------------
+
+## Нажата кнопка меню: where — start или pause, button — код кнопки. До начала лога — в очередь.
+func menu(where: String, button: String) -> void:
+	if not enabled:
+		if _early.size() < EARLY_MAX:
+			_early.append({"ms": Time.get_ticks_msec(), "screen": where, "button": button})
+		return
+	_count_in("menu_presses", "%s:%s" % [where, button])
+	_ux_event("menu", {"screen": where, "button": button})
+
+
+## Открыта пауза: why — esc, focus (окно потеряло фокус), settings_back (назад из настроек).
+func pause_opened(why: String) -> void:
+	if _quiet():
+		return
+	_count_in("pause_opened", why)
+	_ux_event("pause_open", {"why": why})
+
+
+## Пауза закрыта: continue, esc, settings, desktop, menu, restart.
+func pause_closed(how: String) -> void:
+	if _quiet():
+		return
+	_count_in("pause_closed", how)
+	_ux_event("pause_close", {"how": how})
+
+
+## Откат (в меню или жизнь заново) отменён на подтверждении: what — menu или restart.
+func rollback_cancelled(what: String) -> void:
+	if _quiet():
+		return
+	_count_in("rollback_cancelled", what)
+	_ux_event("rollback_cancel", {"what": what})
 
 
 func _count(key: String, by: int = 1) -> void:
