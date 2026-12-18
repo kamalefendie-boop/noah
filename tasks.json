@@ -54,11 +54,10 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "scenes/pause_menu.gd",
-        "scenes/start_menu.gd"
+        "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-18T16:25:12+00:00"
+      "updated": "2026-12-18T16:27:32+00:00"
     },
     "NO-346": {
       "title": "Памятка тестеру",
