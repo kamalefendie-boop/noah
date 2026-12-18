@@ -85,10 +85,11 @@
         "tests/test_ui_art.gd.uid",
         "tests/test_scene.gd",
         "tests/test_memory_page.gd",
+        "tests/test_stealth.gd",
         "docs/code-notes.md"
       ],
       "note": "значки и иконки, кадры проверены",
-      "updated": "2026-12-18T04:29:25+00:00",
+      "updated": "2026-12-18T04:29:31+00:00",
       "slot": true,
       "pr": 310
     },
