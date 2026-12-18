@@ -89,7 +89,9 @@ func test_old_save_says_so_and_new_game_does_not_ask_to_overwrite() -> void:
 	Settings.prologue_seen = false
 	m._secondary.pressed.emit()
 	assert_eq(got, [true] as Array[bool])
-	assert_eq(m._message.text, StartMenu.LOADING)
+	assert_eq(m._message.text, StartMenu.loading_words(true))
+	assert_string_contains(m._message.text, "Запасных сохранений нет", "правило сохранений — при новой игре (#341)")
+	assert_eq(StartMenu.loading_words(false), StartMenu.LOADING, "при «Продолжить» — только «Загрузка…»")
 
 
 func test_prologue_choice_after_it_was_seen() -> void:

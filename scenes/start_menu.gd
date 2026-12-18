@@ -306,12 +306,22 @@ func _begin(fresh: bool, skip: bool) -> void:
 	skip_prologue = skip
 	for b: Button in [_primary, _secondary, settings_button, exit_button, report_button]:
 		b.disabled = true
-	_message.text = LOADING
+	# Новая игра (#341): пока собирается мир, на чёрном — главное правило сохранений, двумя строками.
+	var words: String = loading_words(fresh)
+	_message.text = words
 	backdrop.fade_music(ScreenFade.seconds())
 	if fade == null:
 		chosen.emit(fresh)
 		return
-	fade.to_black(LOADING, func() -> void: chosen.emit(fresh))
+	fade.to_black(words, func() -> void: chosen.emit(fresh))
+
+
+const SAVE_RULES: String = "Игра сохраняется сама. Запасных сохранений нет.\nСрочно уйти — выход на рабочий стол сохранит этот миг."
+
+
+## Что написано на экране загрузки: у новой игры — ещё правило сохранений.
+static func loading_words(fresh: bool) -> String:
+	return LOADING + "\n\n" + SAVE_RULES if fresh else LOADING
 
 
 ## Выход: экран и музыка гаснут, потом игра закрывается.
