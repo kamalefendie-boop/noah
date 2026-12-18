@@ -168,13 +168,10 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "core/thoughts.gd",
-        "tests/test_thoughts.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
+        "data/thoughts.json"
       ],
       "note": "",
-      "updated": "2026-12-18T12:58:43+00:00"
+      "updated": "2026-12-18T12:58:51+00:00"
     }
   }
 }
