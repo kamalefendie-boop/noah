@@ -72,7 +72,16 @@
       "issue": 343,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/settings.gd",
+        "scenes/pause_page.gd",
+        "tests/test_settings_reset.gd",
+        "tests/test_settings_reset.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T14:44:18+00:00"
     },
     "NO-344": {
       "title": "Меню: места под звуки кнопок",
