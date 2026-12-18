@@ -182,6 +182,9 @@ func resolve_death() -> void:
 		"further": Head.further > Head.further_at_life_start,
 		"rec": rec_index,
 	})
+	var chain: Array = DeathChain.take(death_step)  # строка-цепочка причины (#121): только показ
+	if not chain.is_empty():
+		(Head.deaths.back() as Dictionary)["chain"] = chain
 	if rec_index >= 0:
 		(Head.deaths.back() as Dictionary)["rec"] = Replay.prune(from_point)
 	Relations.name_nameless(by, "killer")  # безымянный убийца получает прозвище (#125)
