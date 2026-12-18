@@ -122,7 +122,22 @@
       "issue": 334,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/sfx.gd",
+        "core/sfx.gd.uid",
+        "project.godot",
+        "data/sounds.json",
+        "tools/sound_report.gd",
+        "tools/sound_report.gd.uid",
+        "assets/sound",
+        "tests/test_sfx.gd",
+        "tests/test_sfx.gd.uid",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T11:20:00+00:00"
     }
   }
 }
