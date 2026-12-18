@@ -100,7 +100,15 @@
       "issue": 179,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/world_view.gd",
+        "tests/test_ink_fx.gd",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T20:52:46+00:00"
     }
   }
 }
