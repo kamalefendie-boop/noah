@@ -116,16 +116,15 @@
       "issue": 325,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "data/grey/responses/bystander.json",
-        "data/grey/snapshots",
-        "data/grey/paths"
+        "tests/test_grey_bystander.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T10:25:00+00:00",
-      "slot": true
+      "note": "13 реплик встревания в серой, тест; снимки и пути без изменений",
+      "updated": "2026-12-18T10:25:05+00:00",
+      "slot": true,
+      "pr": 326
     }
   }
 }
