@@ -20,4 +20,4 @@
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
 | [NO-373](https://github.com/kamalefendie-boop/noah/issues/373) | Лог: время на выбор карты и глубины срыва | На ревью | agent-864c8a764cfd3b92 | [PR #374](https://github.com/kamalefendie-boop/noah/pull/374) · Время на выбор карты и глубины срыва · core/session_log.gd, scenes/hud.gd, tests/test_choice_time.gd, tests/test_choice_time.gd.uid |
-| [NO-376](https://github.com/kamalefendie-boop/noah/issues/376) | Внешний вид — зона Codex | В работе | agent-94490bd96fd0673a | docs/plan.md |
+| [NO-376](https://github.com/kamalefendie-boop/noah/issues/376) | Внешний вид — зона Codex | На ревью | agent-94490bd96fd0673a | [PR #377](https://github.com/kamalefendie-boop/noah/pull/377) · PLAN: зона Codex — внешний вид · docs/plan.md |

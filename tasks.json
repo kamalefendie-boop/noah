@@ -114,14 +114,15 @@
       "issue": 376,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T16:56:00+00:00",
-      "slot": true
+      "note": "PLAN: зона Codex — внешний вид",
+      "updated": "2026-12-18T16:56:11+00:00",
+      "slot": true,
+      "pr": 377
     }
   }
 }
