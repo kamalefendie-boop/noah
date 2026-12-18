@@ -51,14 +51,15 @@
       "issue": 337,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "tests/test_combat_tell.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T12:47:02+00:00",
-      "slot": true
+      "note": "Остаток ревью UX 17.12, 9 пунктов; test_ux_337",
+      "updated": "2026-12-18T12:47:15+00:00",
+      "slot": true,
+      "pr": 349
     },
     "NO-339": {
       "title": "Меню: настройки из игры — одно имя, Esc назад в паузу",
