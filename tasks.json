@@ -107,7 +107,7 @@
       "issue": 391,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/sfx.gd",
@@ -164,9 +164,10 @@
         "assets/sound/effects/step_water_03.ogg",
         "assets/sound/effects/step_water_03.ogg.import"
       ],
-      "note": "",
-      "updated": "2026-12-18T21:23:53+00:00",
-      "slot": true
+      "note": "Шаги по поверхностям и походкам",
+      "updated": "2026-12-18T21:23:56+00:00",
+      "slot": true,
+      "pr": 393
     }
   }
 }
