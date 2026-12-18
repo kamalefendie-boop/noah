@@ -11,6 +11,8 @@ signal action_pressed(id: String)
 signal arc_choice(choice: String)
 ## Короткое сообщение игроку (камп показывает его всплывающей строкой).
 signal notice(text: String)
+## Служебная строка программы (#337): клавиши и настройки — в угол, не в строку Ноя.
+signal service(text: String)
 ## «Повторить путь»: игрок выбрал жизнь в списке смертей (номер записи с текущей точки).
 signal replay_life(rec: int)
 ## «Повтор боя по ходам»: та же жизнь, сразу к бою (до него — перемотка без отрисовки).
@@ -23,6 +25,13 @@ static var debug: bool = false
 ## До пяти действий на месте. Для необратимых действий клавишу или кнопку нужно держать.
 var _hold: ActionKeys = ActionKeys.new()
 var buttons_box: HBoxContainer
+## Предсказание Ноя над кнопкой ряда — сразу по наведению (#337).
+var hover_line: HoverLine
+## Знак действия по открытой зацепке — тот же, что у раздела «Зацепки» в журнале (#337; ревью UX 17.12,
+## N13). «✦» остаётся только за «на человека действует известное слово».
+const LEAD_MARK: String = "?"
+## Вкладка журнала с настройками (#337; раньше «Управление» — так теперь зовётся раздел клавиш в ней).
+const SETTINGS_TAB: String = "Настройки"
 var inventory: InventoryLine
 var journal: PanelContainer
 var pause_page: PausePage
@@ -108,6 +117,8 @@ func _ready() -> void:
 	buttons_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons_box.add_theme_constant_override("separation", 10)
 	field.add_child(buttons_box)
+	hover_line = HoverLine.new(HoverLine.RIGHT)  # сбоку: над рядом — строки сообщений
+	field.add_child(hover_line)
 
 	inventory = InventoryLine.new()
 	field.add_child(inventory)
@@ -172,7 +183,7 @@ func _ready() -> void:
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
 	pages.add_child(tabs)
-	for page: String in ["Память", "Ной", "Люди", "Смерти", "Управление"]:
+	for page: String in ["Память", "Ной", "Люди", "Смерти", SETTINGS_TAB]:
 		var tb: Button = Button.new()
 		tb.text = page
 		tb.custom_minimum_size = Vector2(112, 36)  # пять вкладок влезают в узкий журнал
@@ -233,7 +244,10 @@ func _ready() -> void:
 	journal_text.meta_clicked.connect(func(meta: Variant) -> void:
 		if str(meta) == "old_leads":
 			_journal_memory.show_old_leads = not _journal_memory.show_old_leads
-			_refresh_journal())
+			_refresh_journal()
+		else:
+			_open_person(str(meta)))
+	_journal_memory.person_opened.connect(_open_person)
 	var hint: Label = _label(14)
 	hint.text = "J или Esc — закрыть."
 	hint.add_theme_color_override("font_color", Color("c5b69e"))
@@ -244,7 +258,7 @@ func _ready() -> void:
 
 	minigame = MinigameBand.new()  # бросок, хватка и доза — отдельный узел (#198)
 	minigame.command.connect(func(cmd: String) -> void: command.emit(cmd))
-	minigame.notice.connect(func(text: String) -> void: notice.emit(text))
+	minigame.notice.connect(func(text: String) -> void: service.emit(text))
 	add_child(minigame)
 
 	_skill_shade = ColorRect.new()
@@ -400,7 +414,7 @@ func _refresh_buttons() -> void:
 			var action: Dictionary = Actions.actions.get(a["id"], {})
 			entry["target_key"] = Wayfinding.button_target(str(a["id"]), Actions.actions)
 			if Wayfinding.has_lead(action, opened):
-				entry["label"] = "✦ " + str(a["label"])
+				entry["label"] = LEAD_MARK + " " + str(a["label"])
 			entry["thought"] = Actions.thought(str(a["id"]))
 			entry["hint"] = Actions.hint(str(a["id"])) if not str(a["id"]).begins_with("b:") else ""
 			if a["id"] == "b:stone":
@@ -441,13 +455,8 @@ func _refresh_buttons() -> void:
 		var thought: String = str(list[i].get("thought", ""))
 		if thought != "":
 			b.text += "\n      «%s»" % thought
-		# Мысль Ноя о результате (раздел 11) — при наведении; у облегчения ещё и его цена.
-		var tips: Array[String] = []
-		if str(list[i].get("hint", "")) != "":
-			tips.append(str(list[i]["hint"]))
-		if thought != "":
-			tips.append(thought)
-		b.tooltip_text = "\n".join(tips)
+		# Мысль Ноя о результате (раздел 11) — строкой сразу по наведению (#337); цена уже на кнопке.
+		hover_line.bind(b, str(list[i].get("hint", "")))
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
 		if list[i]["hold"]:
@@ -681,11 +690,19 @@ func toggle_journal() -> void:
 		show_journal_page("Память")
 
 
-## Управление пользуется паузой журнала. Обязательные решения не закрываем за игрока.
-func show_journal_page(page: String) -> void:
-	if page == "Управление" and not journal.visible and is_modal():
+## Имя в «Памяти» — ссылка на карточку «Людей» (#337): «who:<код>».
+func _open_person(meta: String) -> void:
+	if not meta.begins_with(MemoryPage.PERSON_LINK):
 		return
-	if page != "Управление":
+	show_journal_page("Люди")
+	people_page.reveal(meta.trim_prefix(MemoryPage.PERSON_LINK))
+
+
+## Настройки пользуются паузой журнала. Обязательные решения не закрываем за игрока.
+func show_journal_page(page: String) -> void:
+	if page == SETTINGS_TAB and not journal.visible and is_modal():
+		return
+	if page != SETTINGS_TAB:
 		SessionLog.journal(page)
 	if not journal.visible:
 		_journal_memory.show_old_leads = false
@@ -698,7 +715,7 @@ func show_journal_page(page: String) -> void:
 	noah_page.visible = page == "Ной"
 	people_page.visible = page == "Люди"
 	death_album.visible = page == "Смерти"
-	pause_page.visible = page == "Управление"
+	pause_page.visible = page == SETTINGS_TAB
 	journal.visible = true
 	if not _journal_memory.visible:
 		_size_journal(false)
@@ -893,7 +910,7 @@ func _refresh_skills() -> void:
 		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
 	if card_changes != "":
 		skill_box.add_child(_serif(card_changes, 16, Color(0.92, 0.78, 0.5)))
-	skill_box.add_child(_serif("Возьми карту. Две — от того, как я умер.", 21, Color(0.92, 0.78, 0.5)))
+	skill_box.add_child(_serif("Возьми карту. Две — от того, как я умер и что пережил, третья — любая.", 21, Color(0.92, 0.78, 0.5)))
 	skill_box.move_child(_skill_cards, -1)
 
 

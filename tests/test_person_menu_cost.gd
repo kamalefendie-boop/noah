@@ -33,6 +33,6 @@ func test_lead_mark_like_the_bar() -> void:
 		return
 	var lead: Dictionary = {"id": str(Actions.actions[with_lead]["lead"])}
 	var entry: Dictionary = Menu.decorate({"id": with_lead, "label": "X"}, [lead] as Array[Dictionary])
-	assert_true(str(entry["label"]).begins_with("✦ "))
+	assert_true(str(entry["label"]).begins_with(Hud.LEAD_MARK + " "))
 	var none: Dictionary = Menu.decorate({"id": with_lead, "label": "X"}, [] as Array[Dictionary])
 	assert_eq(str(none["label"]), "X")

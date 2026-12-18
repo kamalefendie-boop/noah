@@ -111,9 +111,19 @@ func load_arc(errors: Array[String]) -> void:
 	for l: Variant in ArcData.leads():
 		var ld: Dictionary = l
 		var where: String = "leads.json: %s" % ld.get("id", "")
+		# Кто и где (#337, необязательно): только связь журнала — зацепка видна на карточке человека,
+		# щелчок открывает карточку. В тексте зацепки ничего не добавляется.
+		var who: String = str(ld.get("who", ""))
+		var place: String = str(ld.get("place", ""))
+		if who != "" and not ArcData.npcs().has(who):
+			errors.append("%s: who «%s» — нет такого человека (npcs.json)" % [where, who])
+		if place != "" and not ArcData.zones().has(place):
+			errors.append("%s: place «%s» — нет такого места (zones.json)" % [where, place])
 		leads.append({
 			"id": str(ld.get("id", "")),
 			"text": str(ld.get("text", "")),
+			"who": who,
+			"place": place,
 			"opens": Rules.compile_conditions(ld.get("opens_on", []), where + " opens_on", errors),
 			"closes": Rules.compile_conditions(ld.get("closes_on", []), where + " closes_on", errors),
 		})

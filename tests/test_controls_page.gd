@@ -18,7 +18,7 @@ func before_each() -> void:
 	add_child_autofree(_scene)
 	_hud = _scene.get("_hud")
 	_page = _hud.pause_page
-	_hud.show_journal_page("Управление")  # настройки и клавиши (из меню паузы, #324)
+	_hud.show_journal_page("Настройки")  # настройки и клавиши (из меню паузы, #324)
 
 
 func after_each() -> void:

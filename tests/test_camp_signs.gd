@@ -68,21 +68,32 @@ func test_long_errand_leaves_center_free_and_keeps_destination() -> void:
 		assert_false(task.get_global_rect().intersects(_camp._sun.get_global_rect()))
 
 
-func test_wait_hint_explains_key_only_when_available() -> void:
-	var hint: Label = _camp._wait_hint
+## «Подождать» — кнопкой рядом с «Красться», с клавишей Z на ней (#337); нельзя ждать — кнопки нет.
+func test_wait_button_only_when_available() -> void:
+	var bar: Camp.Bar = _camp.bar
+	var button: Button = bar.wait_button
 	for resolution: Vector2i in SIZES:
 		_screen.size = resolution
 		WorldState.auto_errand = false
 		_camp._update_player_view()
-		assert_true(hint.is_visible_in_tree())
-		assert_eq(hint.text, "Z — подождать")
-		assert_true(_screen.get_visible_rect().encloses(hint.get_global_rect()))
-		assert_false(hint.get_global_rect().intersects(_camp._sun.get_global_rect()))
-		assert_false(hint.get_global_rect().intersects(_camp.bar._time.get_global_rect()))
+		bar.refresh_noah()
+		await wait_process_frames(1)
+		assert_true(button.is_visible_in_tree())
+		assert_eq(button.text, "Подождать")
+		assert_eq(bar._wait_key.text, "Z")
+		assert_true(_screen.get_visible_rect().encloses(button.get_global_rect()))
+		assert_false(button.get_global_rect().intersects(bar._mode.get_global_rect()))
+		assert_false(button.get_global_rect().intersects(bar._gear.get_global_rect()))
 		WorldState.auto_errand = true
 		_camp._update_player_view()
-		assert_false(hint.is_visible_in_tree())
+		bar.refresh_noah()
+		assert_false(button.is_visible_in_tree())
 		assert_true(_camp._sun.is_visible_in_tree())
+	WorldState.auto_errand = false
+	bar.refresh_noah()
+	World.clear_queue()
+	button.pressed.emit()
+	assert_eq(World.queue.size(), 1, "кнопка шлёт ту же команду, что Z")
 
 
 func test_separate_gear_columns_keep_names_and_count() -> void:

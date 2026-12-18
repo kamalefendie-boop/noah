@@ -28,7 +28,8 @@ func _start_play() -> void:
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
 	layer.move_child(bar, 1)
-	bar.setup(_errand_label, _eye, _wait_hint)
+	bar.setup(_errand_label, _eye)
+	bar.wait_pressed.connect(_wait_pressed)
 	bar.sneak_pressed.connect(func() -> void:
 		if not _hud.is_modal() and not _show.blocking():
 			_sneak_on = not WorldState.sneak
@@ -176,13 +177,21 @@ func _refresh_exploration() -> void:
 		_pin_menu()
 
 
+## Кнопка «Подождать» — то же, что Z.
+func _wait_pressed() -> void:
+	if not _hud.is_modal() and not _show.blocking() and Errands.can_wait():
+		Settings.used("Z")
+		_submit("wait")
+		bar.refresh_noah()
+
+
 ## Повторный щелчок заменяет только предыдущую подсказку меню.
 func _menu_feedback(text: String) -> void:
 	if _menu_notice != "":
-		_toast.drop(_menu_notice)
+		_service.drop(_menu_notice)
 	_menu_notice = text
 	if text != "":
-		_show_toast(text)
+		_show_service(text)
 
 
 func _unavailable(who: String) -> void:

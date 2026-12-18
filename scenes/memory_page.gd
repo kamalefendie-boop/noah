@@ -13,8 +13,15 @@ var _spread: BoxContainer
 var _records: VBoxContainer
 var _count: Label
 var _fold: ColorRect
+## Щелчок по имени в записи — карточка человека в «Людях» (#337; ревью UX 17.12, N12).
+signal person_opened(meta: String)
+const PERSON_LINK: String = "who:"
+const LINK_COLOR: String = "#5a2f14"
+
 ## Показать давние зацепки целиком (ссылка «и ещё N — давние»).
 var show_old_leads: bool = false
+## Имя → код тех, у кого есть карточка, — на один refresh.
+var _cards: Dictionary = {}
 
 
 func _init() -> void:
@@ -77,6 +84,7 @@ func _layout() -> void:
 ## недослышанное, факты по разделам и забытое при срыве. Только читает Head. Вернёт true, если
 ## записей почти нет — окно журнала тогда узкое.
 func refresh() -> bool:
+	_cards = people_with_cards()
 	var t: String = "[i]"
 	if LifeWords.new_fragment(Head.total_lives):
 		t += "В этой жизни я запомнил обрывок"
@@ -93,14 +101,14 @@ func refresh() -> bool:
 		t += "[i]%s[/i]\n" % mark
 	var leads: Array[Dictionary] = Knowledge.open_leads(0)
 	if not leads.is_empty():
-		t += section("Зацепки") + "\n"
+		t += section(Hud.LEAD_MARK + " Зацепки") + "\n"
 	for i: int in range(leads.size()):
 		if i == Knowledge.MAX_LEADS_SHOWN:
 			var more: String = "и ещё %d — давние" % (leads.size() - i)
 			t += "[url=old_leads]%s[/url]\n" % ("свернуть давние" if show_old_leads else more)
 			if not show_old_leads:
 				break
-		t += "• %s\n" % str(leads[i]["text"]).replace("[", "[lb]")
+		t += "• %s\n" % lead_line(leads[i], _cards)
 	var e: Dictionary = Errands.current()
 	if not e.is_empty():
 		t += section("Поручение") + " · %s (%s)\n" % [str(e["text"]).replace("[", "[lb]"), _errand_status()]
@@ -152,7 +160,8 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 	var line: RichTextLabel = entry()
 	var fresh: String = ("[color=#853b20][b]Новое · [/b][/color]" if fresh_mark() == "" else fresh_mark()) \
 			if is_new else ""
-	line.text = fresh + LifeWords.fact_line(f)
+	line.text = fresh + (LifeWords.fact_line(f) if Head.corrupted.has(f) else link_names(LifeWords.fact_line(f), _cards))
+	line.meta_clicked.connect(func(meta: Variant) -> void: person_opened.emit(str(meta)))
 	row.add_child(line)
 	if Head.corrupted.has(f):
 		# Неуверенная запись: размазанная клякса у строки.
@@ -175,6 +184,41 @@ static func fresh_mark() -> String:
 		return ""
 	var s: int = UiArt.px("memory")
 	return "[hint=Новое][color=#853b20][img=%dx%d]%s[/img][/color][/hint] " % [s, s, tex.resource_path]
+
+
+## Имена тех, у кого есть карточка в «Людях», — ссылками на неё. Испорченную запись не трогаем:
+## ссылка выдала бы имя под кляксой.
+static func link_names(line: String, cards: Dictionary) -> String:
+	var out: String = line
+	var names: Array = cards.keys()
+	names.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a).length() > str(b).length())
+	for n: Variant in names:
+		var at: int = out.find(str(n))
+		if at < 0 or out.substr(0, at).count("[url=") > out.substr(0, at).count("[/url]"):
+			continue
+		out = out.substr(0, at) + "[url=%s%s][color=%s][u]%s[/u][/color][/url]" % [PERSON_LINK, cards[n], LINK_COLOR, n] \
+				+ out.substr(at + str(n).length())
+	return out
+
+
+## Имя → код для всех, у кого есть карточка (безымянные виды — без ссылки).
+static func people_with_cards() -> Dictionary:
+	var out: Dictionary = {}
+	for card: Dictionary in Faces.cards():
+		var subject: String = str(card["subject"])
+		var shown: String = str(card.get("name", ""))
+		if ArcData.npcs().has(subject) and shown != "" and shown != subject:
+			out[shown] = subject
+	return out
+
+
+## Зацепка в журнале; связана с человеком, у которого есть карточка (leads.json → who), — ссылкой на неё.
+static func lead_line(lead: Dictionary, cards: Dictionary) -> String:
+	var text: String = str(lead["text"]).replace("[", "[lb]")
+	var who: String = str(lead.get("who", ""))
+	if who != "" and cards.values().has(who):
+		return "[url=%s%s][color=%s]%s[/color][/url]" % [PERSON_LINK, who, LINK_COLOR, text]
+	return link_names(text, cards)
 
 
 func _errand_status() -> String:

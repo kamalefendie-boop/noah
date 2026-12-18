@@ -19,6 +19,8 @@ var _cursor: Label
 var _lesson: Label
 var _lesson_target: Vector2i = DeathMark.NO_CELL
 var _lesson_spot: Vector2i = DeathMark.NO_CELL
+## Полоса хода (Hud): урок встаёт под ней, а не под неё (#337; ревью UX 17.12, N3).
+var strip: Control
 ## [текст, сколько секунд осталось]
 var _lines: Array[Array] = []
 
@@ -138,6 +140,8 @@ func _refresh_lesson() -> void:
 		spot = CombatLessons.spot()
 	_lesson.visible = not lesson.is_empty()
 	_lesson.text = str(lesson.get("thought", ""))
+	if _lesson.visible and is_instance_valid(strip) and strip.is_visible_in_tree():
+		_lesson.offset_top = strip.get_global_rect().end.y + 10.0
 	if target != _lesson_target or spot != _lesson_spot or not lesson.is_empty():
 		_lesson_target = target
 		_lesson_spot = spot
