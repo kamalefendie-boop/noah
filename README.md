@@ -21,3 +21,4 @@
 | [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | Свободно | — |  |
 | [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | Свободно | — |  |
 | [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |
+| [NO-343](https://github.com/kamalefendie-boop/noah/issues/343) | Настройки: по умолчанию полный экран без рамки, «Сбросить настройки» | Свободно | — |  |
