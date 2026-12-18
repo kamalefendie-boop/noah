@@ -85,9 +85,10 @@ func test_first_launch_waits_for_enter_and_starts_prologue() -> void:
 	assert_eq(Head.current_point, "")
 	assert_true(LoopManager.has_save_files())
 	_key(KEY_ESCAPE)
-	assert_true(_camp._hud.journal.visible)
+	assert_true(_camp._pause.visible, "Esc — меню паузы (#324)")
+	assert_true(Clock.paused)
 	_key(KEY_ESCAPE)
-	assert_false(_camp._hud.journal.visible)
+	assert_false(_camp._pause.visible)
 	assert_false(Clock.paused)
 
 

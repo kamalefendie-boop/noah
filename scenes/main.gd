@@ -75,11 +75,20 @@ var _flinch_seq: int = -1
 var _show: DeathShow
 ## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
 var _restored_info: Dictionary = {}
+## Пауза по Esc (#324): меню с кнопками, мир стоит.
+var _pause: PauseMenu
 
 
 func _ready() -> void:
 	# Встроенный лагерь (проверки сцен, инструменты) запускается сразу.
 	if get_tree().current_scene == self:
+		if LoopManager.continue_on_start:
+			# «Начать жизнь заново» в паузе (#324): сохранение уже стало точкой возврата — сразу в игру.
+			LoopManager.continue_on_start = false
+			_prepare_scene()
+			if LoopManager.try_continue():
+				_start_play()
+				return
 		_show_start()
 	else:
 		_prepare_scene()
@@ -116,6 +125,13 @@ func _prepare_scene() -> void:
 	var field_layers: Array[CanvasLayer] = _setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_pause = PauseMenu.new()
+	add_child(_pause)
+	_pause.resumed.connect(func() -> void:
+		Clock.paused = _hud.wants_pause()
+		if _view != null:
+			_view.set_process(true))
+	_pause.settings_wanted.connect(func() -> void: _hud.show_journal_page("Управление"))
 	_replay_menu = ReplayMenu.new()
 	add_child(_replay_menu)
 	_replay_menu.closed.connect(func() -> void: Clock.paused = _hud.wants_pause())
@@ -263,7 +279,8 @@ func _process(delta: float) -> void:
 		if _hud.is_modal():
 			_view.hover_cell = Vector2i(-1, -1)  # под окнами имён и подсветки нет
 		_death_hint.text = "" if _hud.is_modal() else _view.hovered_death()
-	if _hud.pause_page.is_visible_in_tree():
+	if _hud.pause_page.is_visible_in_tree() or _pause.visible:
+		Clock.paused = true
 		_update_edge_people()
 		# Перемотка и ожидание шагают сами, в обход часов. На паузе стоят и они.
 		return
@@ -1113,7 +1130,20 @@ func _replay_input(event: InputEvent) -> bool:
 	return true
 
 
+## Пауза по Esc (#324): мир и фигуры стоят, пока открыто меню паузы.
+func open_pause() -> void:
+	Clock.paused = true
+	if _view != null:
+		_view.set_process(false)
+	_pause.open()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _pause != null and _pause.visible:
+		# Меню паузы ведёт ввод само; Esc, дошедший сюда, — продолжить.
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_pause.close()
+		return
 	if _replay_input(event) or (_replay_menu != null and _replay_menu.visible):
 		return
 	if Development.breakdown_running() or not Head.breakdown_choice.is_empty() or (_show != null and _show.blocking()):
@@ -1123,7 +1153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _hud.journal.visible:
 				_hud.toggle_journal()
 			else:
-				_hud.show_journal_page("Управление")
+				open_pause()
 		return
 	# Только экран управления перекрывает ввод полностью. В обычном журнале работает Ctrl.
 	if _hud.pause_page.is_visible_in_tree():

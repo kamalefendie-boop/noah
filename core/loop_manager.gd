@@ -646,6 +646,19 @@ func leave_to_menu() -> bool:
 	return true
 
 
+## «Начать жизнь заново» в паузе (#324): как выход в меню — сохранение становится точкой возврата, —
+## и сразу «Продолжить» без главного меню (main читает continue_on_start при запуске сцены).
+var continue_on_start: bool = false
+
+
+func restart_from_point() -> void:
+	leave_to_menu()
+	continue_on_start = true
+	Clock.running = false
+	booted = false
+	get_tree().reload_current_scene()
+
+
 
 func _fresh_seed() -> int:
 	return int(Time.get_unix_time_from_system() * 1000.0) ^ Time.get_ticks_usec()

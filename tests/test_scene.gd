@@ -391,11 +391,9 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	var start: int = WorldState.step
 	WorldState.wait_until = start + 5
 	_key(KEY_ESCAPE)
-	assert_eq(_hud.screen_name(), "pause")
-	assert_true(_hud.wants_pause())
+	assert_true(_scene.get("_pause").visible, "Esc — меню паузы (#324)")
 	assert_true(Clock.paused)
-	assert_false(_view.is_processing())
-	assert_false(_hud.buttons_box.visible)
+	assert_false(_view.is_processing(), "все застывают")
 	_key(KEY_CTRL)
 	_key(KEY_Z)
 	_key(KEY_1)
@@ -445,7 +443,6 @@ func test_journal_pauses_wait_before_and_during_skip() -> void:
 
 func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 	var start: int = WorldState.step
-	_key(KEY_ESCAPE)
 	_key(KEY_J)
 	assert_eq(_hud.screen_name(), "journal")
 	assert_true(_view.is_processing())
@@ -459,7 +456,7 @@ func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 
 
 func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> void:
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")  # «Настройки» из меню паузы (#324)
 	var page: PausePage = _hud.pause_page
 	page.wasd.button_pressed = true
 	page.slow.button_pressed = true
@@ -493,7 +490,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	file.close()
 	Settings.load_from(SETTINGS_PATH)
 	assert_false(Settings.wound_drops)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")
 	var page: PausePage = _hud.pause_page
 	assert_true(page.wound_slashes.button_pressed)
 	assert_false(page.wound_drops.button_pressed)
@@ -505,7 +502,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	assert_false(Settings.test_build_on(), "старая строка test_build в настройках ничего не включает (В10)")
 	assert_false(Settings.needs_hint("J"))
 	_key(KEY_ESCAPE)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")
 	assert_true(page.wound_drops.button_pressed)
 	assert_false(page.wound_slashes.button_pressed)
 
@@ -612,7 +609,7 @@ func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
 	_key(KEY_ESCAPE)
 	assert_false(hud.journal.visible)
 	_key(KEY_ESCAPE)
-	assert_true(hud.journal.visible and hud.pause_page.visible, "Esc при закрытом журнале — пауза (U5)")
+	assert_true(_scene.get("_pause").visible, "Esc при закрытом журнале — меню паузы (#324)")
 
 
 func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:
