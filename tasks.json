@@ -129,6 +129,7 @@
         "data/sounds.json",
         "assets/sound/licenses.csv",
         "assets/sound/readme.md",
+        "tools/sound_report.gd",
         "tests/test_footsteps.gd",
         "tests/test_footsteps.gd.uid",
         "assets/sound/effects/step_boards_01.ogg",
@@ -179,7 +180,7 @@
         "assets/sound/effects/step_water_03.ogg.import"
       ],
       "note": "",
-      "updated": "2026-12-18T20:55:29+00:00"
+      "updated": "2026-12-18T21:10:39+00:00"
     }
   }
 }
