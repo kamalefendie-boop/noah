@@ -38,6 +38,9 @@ var _file: FileAccess
 var _session_path: String = ""
 var _t0: int = 0
 var _recent: Array[Dictionary] = []
+## События меню до начала лога (#345): главное меню открыто раньше, чем лог; пишутся первыми при start().
+var _early: Array[Dictionary] = []
+const EARLY_MAX: int = 64
 var _last_input_ms: int = 0
 var _idle_since: int = -1
 var _speed: int = 1
@@ -112,11 +115,15 @@ func start(log_dir: String = "") -> void:
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
 			"stage": str(Growth.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
 			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
+	for early: Dictionary in _early:
+		event("menu", early)
+	_early.clear()
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
 
 ## Выключить (тесты): без записи выхода.
 func stop() -> void:
+	_early.clear()
 	if not enabled:
 		return
 	_disconnect()
@@ -139,6 +146,17 @@ func _quiet() -> bool:
 
 
 # --- запись -------------------------------------------------------------------
+
+## Событие меню и паузы (#345): что нажато; since_launch — секунды от запуска игры.
+## Лог ещё не начат (главное меню) — событие ждёт start().
+func menu(what: String, data: Dictionary = {}) -> void:
+	var line: Dictionary = {"what": what, "since_launch": snappedf(float(Time.get_ticks_msec()) / 1000.0, 0.1)}
+	line.merge(data)
+	if enabled:
+		event("menu", line)
+	elif _early.size() < EARLY_MAX:
+		_early.append(line)
+
 
 ## Записать событие. Общие поля добавляются сами.
 func event(kind: String, data: Dictionary = {}, life: int = -1) -> void:

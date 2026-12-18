@@ -82,12 +82,14 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 8)
 	frame.add_child(box)
 	Ink.line(box, "Пауза", 40).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	continue_button = _button(box, "Продолжить", close)
+	continue_button = _button(box, "Продолжить", func() -> void: close("continue"))
 	settings_button = _button(box, "Настройки", func() -> void:
-		close()
+		close("settings")
 		settings_wanted.emit())
 	_gap(box)
-	quit_button = _button(box, QUIT, func() -> void: _after_fade(_quit))
+	quit_button = _button(box, QUIT, func() -> void:
+		SessionLog.menu("pause_quit")
+		_after_fade(_quit))
 	var note: Label = Ink.line(box, QUIT_NOTE, 15, Color("b8a37c"))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gap(box)
@@ -103,6 +105,7 @@ func _ready() -> void:
 	confirm_button.visible = false
 	_gap(box)
 	report_button = _button(box, REPORT, func() -> void:
+		SessionLog.menu("pause_report")
 		message.text = BugReport.done_words(str(_report.call())))
 	report_button.add_theme_font_size_override("font_size", 16)
 	report_button.custom_minimum_size.y = 34
@@ -135,15 +138,18 @@ func _gap(box: VBoxContainer) -> void:
 
 
 func open() -> void:
+	SessionLog.menu("pause_open")  # #345
 	loss = _loss_of.call()
 	_reset()
 	visible = true
 	continue_button.grab_focus()
 
 
-func close() -> void:
+## by — чем закрыта (#345): continue, settings, esc.
+func close(by: String = "continue") -> void:
 	if not visible:
 		return
+	SessionLog.menu("pause_close", {"by": by})
 	visible = false
 	_reset()
 	resumed.emit()
@@ -170,6 +176,7 @@ func loss_words() -> String:
 ## ниже, остальные кнопки гаснут. Второе нажатие на то же место — отмена.
 func choose(what: String) -> void:
 	if confirming != "":
+		SessionLog.menu("rollback_cancel", {"what": confirming})
 		_reset()  # нажата «Отмена» на месте кнопки
 		(restart_button if what == "restart" else menu_button).grab_focus()
 		return
@@ -177,6 +184,7 @@ func choose(what: String) -> void:
 		_go(what)
 		return
 	confirming = what
+	SessionLog.menu("rollback_ask", {"what": what, "seconds": int(loss.get("seconds", 0))})
 	var asked: Button = restart_button if what == "restart" else menu_button
 	asked.text = CANCEL
 	for b: Button in [continue_button, settings_button, quit_button, restart_button, menu_button, report_button]:
@@ -194,6 +202,7 @@ func confirm() -> void:
 
 
 func _go(what: String) -> void:
+	SessionLog.menu("pause_" + what)
 	visible = false
 	_after_fade((_restart if what == "restart" else _to_menu))
 
@@ -225,6 +234,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):  # действие, не клавиша (#342, Ж9)
 		get_viewport().set_input_as_handled()
 		if confirming != "":
+			SessionLog.menu("rollback_cancel", {"what": confirming, "by": "esc"})
 			_reset()
 		else:
-			close()
+			close("esc")

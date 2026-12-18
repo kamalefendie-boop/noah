@@ -113,7 +113,9 @@ func _ready() -> void:
 	back_button = _button(box, "back")
 	back_button.text = "Назад"
 	back_button.visible = false
-	back_button.pressed.connect(_choices)
+	back_button.pressed.connect(func() -> void:
+		SessionLog.menu("back")
+		_choices())
 	settings_button = _button(box)
 	settings_button.text = "Настройки"
 	settings_button.pressed.connect(open_settings)
@@ -138,6 +140,7 @@ func _ready() -> void:
 	# Управление — раздел в «Настройках» (#328), не памяткой здесь.
 	_build_settings(center)
 	_choices()
+	SessionLog.menu("shown", {"save": LoopManager.save_state()})  # #345
 
 
 func _build_settings(center: CenterContainer) -> void:
@@ -163,6 +166,7 @@ func _build_settings(center: CenterContainer) -> void:
 
 
 func open_settings() -> void:
+	SessionLog.menu("settings")
 	settings.refresh()
 	_frame.visible = false
 	_settings_panel.visible = true
@@ -316,6 +320,7 @@ func _show_shot(on: bool) -> void:
 
 
 func _first() -> void:
+	SessionLog.menu("prologue" if choosing_prologue else ("replace" if _confirming else "continue"))
 	if choosing_prologue:
 		_begin(true, false)  # с пролога
 	elif _confirming:
@@ -347,6 +352,7 @@ func _new_game() -> void:
 
 ## Выбор сделан: «Загрузка…», экран гаснет вместе с музыкой, потом главная сцена грузит мир.
 func _begin(fresh: bool, skip: bool) -> void:
+	SessionLog.menu("begin", {"fresh": fresh, "skip_prologue": skip})  # since_launch — сколько до игры
 	skip_prologue = skip
 	for b: Button in [_primary, _secondary, back_button, settings_button, exit_button, report_button]:
 		b.disabled = true
@@ -370,6 +376,7 @@ static func loading_words(fresh: bool) -> String:
 
 ## Выход: экран и музыка гаснут, потом игра закрывается.
 func _leave_game() -> void:
+	SessionLog.menu("exit")
 	backdrop.fade_music(ScreenFade.seconds())
 	if fade == null:
 		_quit.call()
@@ -379,10 +386,12 @@ func _leave_game() -> void:
 
 ## «Сообщить об ошибке» (#333, #348): собрать архив на рабочем столе и сказать, кому прислать.
 func report_bug() -> void:
+	SessionLog.menu("report")
 	_message.text = BugReport.done_words(str(_report.call()))
 
 
 func _second() -> void:
+	SessionLog.menu("camp" if choosing_prologue else ("keep" if _confirming else "new"))
 	if choosing_prologue:
 		_begin(true, true)  # сразу в лагерь
 	elif _confirming:
@@ -436,6 +445,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if (_confirming or choosing_prologue) and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		SessionLog.menu("back", {"by": "esc"})
 		_choices()
 
 
