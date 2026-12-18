@@ -86,25 +86,6 @@
       ],
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
-    },
-    "NO-279": {
-      "title": "Сплетни: дело из прошлой жизни — невозможное знание",
-      "issue": 279,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/dialogues.gd",
-        "core/gossip.gd",
-        "core/head.gd",
-        "tests/test_gossip.gd"
-      ],
-      "note": "дело из прошлой жизни — откуда знаешь",
-      "updated": "2026-12-18T01:00:21+00:00",
-      "slot": true,
-      "pr": 307,
-      "merging": true
     }
   }
 }

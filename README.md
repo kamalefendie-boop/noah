@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-279 · Слияние и проверка main — NO-279
+Места PR · Codex 1/3: NO-037 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -19,4 +19,3 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Сплетни: дело из прошлой жизни — невозможное знание | На ревью | agent-864c8a764cfd3b92 | [PR #307](https://github.com/kamalefendie-boop/noah/pull/307) · дело из прошлой жизни — откуда знаешь · core/dialogues.gd, core/gossip.gd, core/head.gd, tests/test_gossip.gd |
