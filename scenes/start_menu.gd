@@ -30,7 +30,11 @@ var _portrait: TextureRect
 ## «Новая игра» после пройденного пролога: игрок выбирает, с пролога или сразу в лагерь.
 var choosing_prologue: bool = false
 var skip_prologue: bool = false
-var _open_folder: Callable = OS.shell_open
+## «Сообщить об ошибке» (#348): собрать архив-отчёт; подменяется в тестах.
+var _report: Callable = func() -> String:
+	var path: String = BugReport.collect()
+	BugReport.show(path)
+	return path
 
 
 func _ready() -> void:
@@ -90,6 +94,8 @@ func _ready() -> void:
 	box.add_child(shot)
 	_message = Ink.line(box, "", 17, Ink.GOLD)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD  # длинная строка не раздвигает рамку (#348)
+	_message.custom_minimum_size.x = 364
 	_message.custom_minimum_size.y = 48
 	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_primary = _button(box)
@@ -237,14 +243,23 @@ func _choices() -> void:
 			else "Сохранений пока нет"
 	if state == "old":
 		_message.text = OLD_SAVE
+	elif state == "broken":
+		_message.text = BROKEN_SAVE
+		_primary.disabled = true
+		_primary.focus_mode = Control.FOCUS_NONE
+		available = false
+	elif LoopManager.backup_only():
+		_message.text = BACKUP_SAVE
 	elif _failed:
 		_message.text = "Не удалось загрузить игру.\nСохранение не изменено."
 	elif available and not FileAccess.file_exists(LoopManager.save_path):
 		_message.text = "Доступна резервная копия"
-	_show_shot(available and state == "ok")
+	_show_shot(available and state == "ok" and not LoopManager.backup_only())
 	(_primary if available else _secondary).grab_focus()
 
 
+const BROKEN_SAVE: String = "Сохранение повреждено, продолжить нельзя.\nНачни новую игру — прежний файл сохранится копией. Пришли отчёт."
+const BACKUP_SAVE: String = "Основное сохранение повреждено.\nБудет загружена резервная копия — более ранний миг."
 const OLD_SAVE: String = "Сохранение от старой версии игры.\n«Новая игра» начнёт заново."
 const PROLOGUE_ASK: String = "Пролог уже пройден.\nНачать с него или сразу в лагерь?"
 const LOADING: String = "Загрузка…"
@@ -306,13 +321,9 @@ func _leave_game() -> void:
 		fade.to_black("", func() -> void: _quit.call())
 
 
-## «Сообщить об ошибке» (#333): открыть папку логов и сказать, что прислать.
+## «Сообщить об ошибке» (#333, #348): собрать архив на рабочем столе и сказать, кому прислать.
 func report_bug() -> void:
-	var dir: String = ProjectSettings.globalize_path(SessionLog.DIR)
-	if not DirAccess.dir_exists_absolute(dir):
-		DirAccess.make_dir_recursive_absolute(dir)
-	_open_folder.call(dir)
-	_message.text = "Открыта папка с логами.\nПришли последний файл session_…jsonl и опиши, что случилось."
+	_message.text = BugReport.done_words(str(_report.call()))
 
 
 func _second() -> void:

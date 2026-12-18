@@ -1189,6 +1189,19 @@ static func shots_possible() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 
+## Окно игры потеряло фокус (#348): пауза, если она включена в настройках и игра идёт без своей
+## остановки (журнал, окно, показ смерти, срыв, повтор, главное меню).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and should_pause_unfocused():
+		open_pause()
+
+
+func should_pause_unfocused() -> bool:
+	return Settings.pause_unfocused and LoopManager.booted and _pause != null and not _pause.visible \
+			and _hud != null and not _hud.is_modal() and not _show.blocking() and not _replay_menu.visible \
+			and not Development.breakdown_running() and Head.breakdown_choice.is_empty()
+
+
 ## Пауза по Esc (#324): мир и фигуры стоят, пока открыто меню паузы.
 func open_pause() -> void:
 	Clock.paused = true
