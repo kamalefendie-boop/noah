@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-085, NO-321 · Слияние и проверка main — NO-321
+Места PR · Codex 1/3: NO-037 · Claude 1/5: NO-085 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,4 +17,3 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-321](https://github.com/kamalefendie-boop/noah/issues/321) | Сохранение: выход в меню с пробуждения, настройки в меню | На ревью | agent-864c8a764cfd3b92 | [PR #323](https://github.com/kamalefendie-boop/noah/pull/323) · выход в меню с пробуждения, настройки · core/loop_manager.gd, scenes/pause_page.gd, scenes/start_menu.gd, tests/test_exit_buttons.gd, tests/test_menu_checkpoint.gd, tests/test_menu_checkpoint.gd.uid, tests/test_start_menu.gd |

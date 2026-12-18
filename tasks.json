@@ -88,28 +88,6 @@
       ],
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
-    },
-    "NO-321": {
-      "title": "Сохранение: выход в меню с пробуждения, настройки в меню",
-      "issue": 321,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/loop_manager.gd",
-        "scenes/pause_page.gd",
-        "scenes/start_menu.gd",
-        "tests/test_exit_buttons.gd",
-        "tests/test_menu_checkpoint.gd",
-        "tests/test_menu_checkpoint.gd.uid",
-        "tests/test_start_menu.gd"
-      ],
-      "note": "выход в меню с пробуждения, настройки",
-      "updated": "2026-12-18T10:09:14+00:00",
-      "slot": true,
-      "pr": 323,
-      "merging": true
     }
   }
 }
