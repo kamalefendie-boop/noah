@@ -67,32 +67,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-121": {
-      "title": "Петля: подача — убийца, строка-цепочка, альбом смертей, узнавание убийцы",
-      "issue": 121,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/death_chain.gd",
-        "core/death_chain.gd.uid",
-        "core/loop_manager.gd",
-        "core/head.gd",
-        "core/catches.gd",
-        "core/relations.gd",
-        "core/combat_strikes.gd",
-        "data/death_chain.json",
-        "scenes/death_album.gd",
-        "tests/test_death_chain.gd",
-        "tests/test_death_chain.gd.uid"
-      ],
-      "note": "шаг 3 PR 306: строка-цепочка",
-      "updated": "2026-12-18T00:39:54+00:00",
-      "slot": true,
-      "pr": 299,
-      "merging": true
-    },
     "NO-179": {
       "title": "Эффекты тушью в игре",
       "issue": 179,
