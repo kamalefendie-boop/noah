@@ -81,37 +81,6 @@
       ],
       "note": "",
       "updated": "2026-12-18T18:50:21+00:00"
-    },
-    "NO-386": {
-      "title": "След смерти: тень и миг смерти",
-      "issue": 386,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/loop_manager.gd",
-        "core/head.gd",
-        "core/development.gd",
-        "scenes/world_view.gd",
-        "scenes/death_trace.gd",
-        "scenes/death_trace.gd.uid",
-        "data/death_trace.json",
-        "data/sounds.json",
-        "assets/sound/effects/death_echo_01.ogg",
-        "assets/sound/effects/death_echo_02.ogg",
-        "assets/sound/effects/death_echo_01.ogg.import",
-        "assets/sound/effects/death_echo_02.ogg.import",
-        "assets/sound/licenses.csv",
-        "tests/test_death_trace.gd",
-        "tests/test_death_trace.gd.uid",
-        "tests/test_loop.gd"
-      ],
-      "note": "Тень и миг смерти",
-      "updated": "2026-12-18T19:56:59+00:00",
-      "slot": true,
-      "pr": 389,
-      "merging": true
     }
   }
 }

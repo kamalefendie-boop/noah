@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-364, NO-386 · Слияние и проверка main — NO-386
+Места PR · Codex 0/3 · Claude 1/5: NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -19,4 +19,3 @@
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-384](https://github.com/kamalefendie-boop/noah/issues/384) | Пять моделей с ригом из needs_rig в git | В работе | agent-80f9f5ca582f92c0 | assets/characters/goblin_scavenger |
-| [NO-386](https://github.com/kamalefendie-boop/noah/issues/386) | След смерти: тень и миг смерти | На ревью | agent-864c8a764cfd3b92 | [PR #389](https://github.com/kamalefendie-boop/noah/pull/389) · Тень и миг смерти · core/loop_manager.gd, core/head.gd, core/development.gd, scenes/world_view.gd, scenes/death_trace.gd, scenes/death_trace.gd.uid, data/death_trace.json, data/sounds.json, assets/sound/effects/death_echo_01.ogg, assets/sound/effects/death_echo_02.ogg, assets/sound/effects/death_echo_01.ogg.import, assets/sound/effects/death_echo_02.ogg.import, assets/sound/licenses.csv, tests/test_death_trace.gd, tests/test_death_trace.gd.uid, tests/test_loop.gd |
