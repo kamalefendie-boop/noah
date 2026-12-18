@@ -20,3 +20,4 @@
 | [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | Свободно | — |  |
 | [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | Свободно | — |  |
 | [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | Свободно | — |  |
+| [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |
