@@ -134,7 +134,8 @@
         "tests/test_loop.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T19:46:15+00:00"
+      "updated": "2026-12-18T19:46:57+00:00",
+      "slot": true
     }
   }
 }
