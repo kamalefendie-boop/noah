@@ -119,7 +119,21 @@
       "issue": 362,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/actions.gd",
+        "core/tuning.gd",
+        "data/tuning.json",
+        "scenes/main.gd",
+        "scenes/world_view.gd",
+        "scenes/stone_aim.gd",
+        "tests/test_stone_aim.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T15:13:01+00:00"
     }
   }
 }
