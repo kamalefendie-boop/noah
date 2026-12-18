@@ -51,15 +51,16 @@
       "issue": 341,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/start_menu.gd",
         "tests/test_main_menu_info.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T15:00:15+00:00",
-      "slot": true
+      "note": "Строка о сохранении на экране загрузки",
+      "updated": "2026-12-18T15:00:21+00:00",
+      "slot": true,
+      "pr": 361
     },
     "NO-342": {
       "title": "Меню: мелочи одним заходом",
