@@ -106,25 +106,6 @@
       "note": "",
       "updated": "2026-12-18T18:52:28+00:00"
     },
-    "NO-179": {
-      "title": "Эффекты тушью, шаг 3: пыль бега и падения",
-      "issue": 179,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/world_view.gd",
-        "scenes/death_show.gd",
-        "tests/test_ink_fx.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "Шаг 3: пыль бега и падения",
-      "updated": "2026-12-18T19:25:27+00:00",
-      "slot": true,
-      "pr": 387,
-      "merging": true
-    },
     "NO-386": {
       "title": "След смерти: тень и миг смерти",
       "issue": 386,

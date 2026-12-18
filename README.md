@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-364, NO-179 · Слияние и проверка main — NO-179
+Места PR · Codex 0/3 · Claude 1/5: NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,5 +20,4 @@
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-384](https://github.com/kamalefendie-boop/noah/issues/384) | Пять моделей с ригом из needs_rig в git | В работе | agent-80f9f5ca582f92c0 | assets/characters/goblin_scavenger |
 | [NO-385](https://github.com/kamalefendie-boop/noah/issues/385) | Лагерь целиком, шаг 1 — расстановка по camp_layout.json | В работе | codex-a00a11e5ffbad4bd | scenes/levels/camp, scenes/levels/camp_test.gd, scenes/levels/camp_test.gd.uid, scenes/levels/camp_test.tscn, scenes/levels/tent/shell.gd, scenes/levels/tent/items.gd, scenes/levels/tent_test.gd, shaders/tent/canvas.gdshader, tests/test_camp_layout.gd, tests/test_camp_layout.gd.uid, tools/art/camp, docs/art/camp |
-| [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью, шаг 3: пыль бега и падения | На ревью | agent-733f1fce8ed5b04f | [PR #387](https://github.com/kamalefendie-boop/noah/pull/387) · Шаг 3: пыль бега и падения · scenes/world_view.gd, scenes/death_show.gd, tests/test_ink_fx.gd, docs/code-notes.md |
 | [NO-386](https://github.com/kamalefendie-boop/noah/issues/386) | След смерти: тень и миг смерти | В работе | agent-864c8a764cfd3b92 | tools/sound/death_echo.py |
