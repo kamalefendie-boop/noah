@@ -93,7 +93,23 @@
       "issue": 328,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/pause_page.gd",
+        "scenes/start_menu.gd",
+        "core/settings.gd",
+        "scenes/perf_monitor.gd",
+        "scenes/perf_monitor.gd.uid",
+        "default_bus_layout.tres",
+        "tests/test_settings_page.gd",
+        "tests/test_settings_page.gd.uid",
+        "tests/test_journal_layout.gd",
+        "tests/test_exit_buttons.gd",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T10:44:21+00:00"
     }
   }
 }
