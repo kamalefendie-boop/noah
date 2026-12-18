@@ -69,7 +69,7 @@
       "issue": 328,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/pause_page.gd",
@@ -88,7 +88,7 @@
         "docs/code-notes.md"
       ],
       "note": "кадры разделов проверены",
-      "updated": "2026-12-18T11:01:07+00:00",
+      "updated": "2026-12-18T11:07:36+00:00",
       "slot": true,
       "pr": 331
     },
