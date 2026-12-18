@@ -47,6 +47,9 @@ var avenged: bool = false
 ## Жестокие реплики (раздел 8): кому Ной сказал жестокое в этой арке — код -> true. Близость с ним
 ## до конца арки не снимает стресс. Сбрасывается в archive_arc.
 var cruel_to: Dictionary = {}
+## Дела людей, которые Ной видел в этой арке, во всех жизнях (#279): «о_ком.поступок» -> true.
+## Рассказать о том, чего в этой жизни не видел, — невозможное знание. Сбрасывается в archive_arc.
+var seen_deeds: Dictionary = {}
 ## Высшая достигнутая стадия стресса (индекс в stress.json → stages; ревью избыточности B6): шрам
 ## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
 ## (старое сохранение: берётся по стрессу).
@@ -190,6 +193,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	cruelty = 0
 	avenged = false
 	cruel_to = {}
+	seen_deeds = {}
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
@@ -261,6 +265,7 @@ func archive_arc(relief: int) -> void:
 	chains = []
 	how_answers = {}
 	cruel_to = {}
+	seen_deeds = {}
 	heard = {}
 	recordings = {}
 	combat_memory = {}
@@ -520,6 +525,7 @@ func to_dict() -> Dictionary:
 		"cruelty": cruelty,
 		"avenged": avenged,
 		"cruel_to": cruel_to.duplicate(),
+		"seen_deeds": seen_deeds.duplicate(),
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
@@ -644,6 +650,9 @@ func from_dict(d: Dictionary) -> void:
 	var src_cr: Dictionary = d.get("cruel_to", {})
 	for key: Variant in src_cr:
 		cruel_to[str(key)] = true
+	seen_deeds = {}
+	for key: Variant in d.get("seen_deeds", {}):
+		seen_deeds[str(key)] = true
 	top_stage = int(d.get("top_stage", -1))
 	deeds.clear()
 	for k: Variant in d.get("deeds", []):

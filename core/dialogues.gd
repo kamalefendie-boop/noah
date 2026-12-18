@@ -262,6 +262,8 @@ func options() -> Array[Dictionary]:
 
 
 func _asks_how(od: Dictionary) -> bool:
+	if bool(od.get("impossible", false)):
+		return true  # сплетня о деле из прошлой жизни (Gossip, #279)
 	var fact: String = str(od.get("uses", ""))
 	return fact != "" and Knowledge.is_impossible(fact)
 

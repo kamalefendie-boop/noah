@@ -186,3 +186,48 @@ func test_frame_makes_onlookers_see_a_theft() -> void:
 	assert_true(Gossip.knows_of("agnes", "sivy", "theft"), "видела Сивого с краденым")
 	assert_lt(Relations.value("agnes", "sivy", "trust"), 0)
 	assert_false(Gossip.knows_of("noah", "sivy", "theft"), "Ной знает, что это ложь")
+
+
+# --- дела из прошлой жизни ---------------------------------------------------------------
+
+func test_deed_from_a_past_life_is_impossible_knowledge() -> void:
+	Head.seen_deeds["sivy.murder"] = true  # видел в прошлой жизни, в этой — нет
+	_open("yon")
+	Dialogues.command("say", Gossip.OPEN)
+	var tell: Dictionary = {}
+	for o: Dictionary in Dialogues.options():
+		if str(o["id"]) == Gossip.TELL + "sivy.murder":
+			tell = o
+	assert_true(bool(tell.get("impossible", false)), "пометка «спросит, откуда знаю»")
+	Dialogues.command("say", Gossip.TELL + "sivy.murder")
+	assert_eq(str(WorldState.dialogue["node"]), Gossip.HOW + "sivy.murder", "откуда знаешь?")
+	assert_false(_ids().has(Gossip.SRC + "sivy.sivy.murder"), "на самого Сивого не сошлёшься")
+	var before: int = WorldState.witchcraft
+	Dialogues.command("say", Gossip.SILENT + "sivy.murder")
+	assert_eq(WorldState.witchcraft, before + 1, "промолчал — колдовство")
+	assert_false(Gossip.knows_of("yon", "sivy", "murder"), "не поверил")
+	assert_eq(str(WorldState.dialogue["node"]), str(Dialogues.dialogues["yon"]["start"]))
+
+
+func test_past_life_deed_with_a_source_is_believed_until_exposed() -> void:
+	_nobody_sees()
+	Head.seen_deeds["sivy.murder"] = true
+	Gossip.answer("yon", Gossip.SRC + "agnes.sivy.murder")
+	assert_true(Gossip.knows_of("yon", "sivy", "murder"), "поверил ссылке")
+	assert_eq(WorldState.lies.size(), 1, "ложь может вскрыться")
+	assert_eq(str(WorldState.lies[0][1]), "agnes")
+
+
+func test_seen_deed_goes_to_the_head_and_this_life_is_possible() -> void:
+	_nobody_sees()
+	var at: Vector2i = WorldState.person_cell("sivy")
+	WorldState.noah_x = at.x + 1
+	WorldState.noah_y = at.y
+	for d: int in range(8):
+		WorldState.noah_dir = d
+		if Perception.can_see("noah", "sivy"):
+			break
+	assert_true(Perception.can_see("noah", "sivy"))
+	Gossip.did("sivy", "theft")
+	assert_true(Head.seen_deeds.has("sivy.theft"), "голова помнит")
+	assert_false(Gossip.impossible("sivy.theft"), "в этой жизни видел — можно рассказать")
