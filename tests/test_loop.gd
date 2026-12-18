@@ -21,6 +21,7 @@ func test_loop_does_not_leak() -> void:
 	var from_point: String = Head.current_point
 	var death_step: int = WorldState.step
 	var death_cell: Vector2i = WorldState.noah_cell()
+	var heading: int = WorldState.noah_heading
 	var head_before: Dictionary = Head.to_dict()
 	var expected_record: Dictionary = Recorder.to_dict()
 	(expected_record["commands"] as Array).append([death_step, 0, "debug_die:debug"])
@@ -54,7 +55,7 @@ func test_loop_does_not_leak() -> void:
 		"cause": "debug", "way": "debug", "by": LoopManager.UNKNOWN, "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
 		"heavy": false, "fresh": false, "stale": false, "rec": 0 if Replay.replayable(expected_record) else -1,
-		"further": false,
+		"further": false, "dir": heading, "hit": [],  # поза тени смерти (#386)
 	})
 	expected["stress"] = 1
 	expected["top_stage"] = 0  # смерть запомнила достигнутую стадию (ревью избыточности B6)
