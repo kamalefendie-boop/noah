@@ -114,7 +114,21 @@
       "issue": 313,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "data/grey/stress.json",
+        "data/grey/npcs.json",
+        "data/grey/deaths.json",
+        "data/grey/breakdown.json",
+        "data/grey/dialogues/sivy.dialogue",
+        "data/grey/dialogues/yon.dialogue",
+        "data/grey/dialogues/horst.dialogue",
+        "data/grey/snapshots",
+        "data/grey/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-18T07:20:13+00:00"
     }
   }
 }
