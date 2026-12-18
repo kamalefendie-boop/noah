@@ -125,9 +125,10 @@ func load_arc(errors: Array[String]) -> void:
 	relief = {}
 	var rd: Dictionary = st.get("relief", {})
 	for k: Variant in rd:
-		if not RELIEF_KINDS.has(str(k)):
+		var kind: String = str(StateSchema.RELIEF_RENAMED.get(str(k), str(k)))  # старое имя (#281)
+		if not RELIEF_KINDS.has(kind):
 			errors.append("stress.json: relief — неизвестный вид «%s» (%s)" % [k, ", ".join(RELIEF_KINDS)])
-		relief[str(k)] = int(rd[k])
+		relief[kind] = int(rd[k])
 	if not ArcData.has_death_cause(Head.BREAKDOWN):
 		errors.append("deaths.json: нет причины «%s» — запись срыва в списке смертей" % Head.BREAKDOWN)
 	for sid: String in CODE_SKILLS:

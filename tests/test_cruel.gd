@@ -70,8 +70,8 @@ func test_visible_from_nightmares_with_own_mark() -> void:
 	for o: Dictionary in Dialogues.options():
 		if str(o["id"]) == CRUEL:
 			assert_true(bool(o["cruel"]), "своя пометка")
-			assert_ne(str(o["type"]), "fear", "это не рычаг «страх»")
-	assert_ne(DialogueView.CRUEL_MARK, str(DialogueView.LEVER_NAMES["fear"]))
+			assert_ne(str(o["type"]), "threaten", "это не рычаг «страх»")
+	assert_ne(DialogueView.CRUEL_MARK, str(DialogueView.LEVER_NAMES["threaten"]))
 
 
 func test_edge_takes_over_the_soft_answer() -> void:
@@ -181,7 +181,7 @@ func _has(errors: Array[String], part: String) -> bool:
 
 func test_cruel_with_fear_is_an_error() -> void:
 	var errors: Array[String] = _compile("# who: shchuka\n~ start\nЩука: Ну?\n- Злое. [#cruel, #fear] [ID:t_a] => END\n- Ничего. [ID:t_b] => END\n")
-	assert_true(_has(errors, "#cruel и #fear"), str(errors))
+	assert_true(_has(errors, "#cruel и #threaten"), str(errors))
 
 
 func test_cruel_of_missing_id_is_an_error() -> void:

@@ -13,12 +13,12 @@ func _r(kind: String) -> int:
 
 
 func test_fear_and_deceit_once_per_person() -> void:
-	Growth.relieve("fear:sivy", "fear")
-	Growth.relieve("fear:sivy", "fear")
-	assert_eq(Head.stress, 8 - _r("fear"))
+	Growth.relieve("threaten:sivy", "threaten")
+	Growth.relieve("threaten:sivy", "threaten")
+	assert_eq(Head.stress, 8 - _r("threaten"))
 	Growth.relieve("deceit:yon", "deceit")
-	assert_eq(Head.stress, 8 - _r("fear") - _r("deceit"))
-	assert_true(Rules.check(Rules.compile_conditions(["relief:fear"], "тест", [] as Array[String])))
+	assert_eq(Head.stress, 8 - _r("threaten") - _r("deceit"))
+	assert_true(Rules.check(Rules.compile_conditions(["relief:threaten"], "тест", [] as Array[String])))
 
 
 func test_sleeping_out_the_night_in_a_hideout_is_safety() -> void:

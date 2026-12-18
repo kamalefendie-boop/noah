@@ -90,7 +90,7 @@ static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 static func relief_index(kind: String) -> int:
 	var prefix: String = {"important_fact": "fact:", "rescue": "rescue:", "closeness": "closeness:",
 			"spite": "spite:", "revenge": "revenge", "overcome": "overcome:",
-			"deceit": "deceit:", "fear": "fear:", "safety": "safety:"}.get(kind, "")
+			"deceit": "deceit:", "threaten": "threaten:", "safety": "safety:"}.get(kind, "")
 	for i: int in range(Head.relieved.size()):
 		if prefix != "" and Head.relieved[i].begins_with(prefix):
 			return i

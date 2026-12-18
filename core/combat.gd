@@ -66,6 +66,8 @@ static var GRAB_CENTER_SHARE: float  # data/combat.json (аудит В5)
 static var JOIN_HEAR: int  # data/combat.json (аудит В5)
 ## Драка без Ноя длится не дольше стольких ходов.
 static var BRAWL_ROUNDS: int  # data/combat.json (аудит В5)
+## Боевые черты, которые знает код. Описаны в data/traits.json → combat — один список с чертами людей
+## (решение автора 17.12, #281); проверка при загрузке.
 const TRAITS: Array[String] = ["coward", "berserk", "leader", "thief", "fearsome", "superstitious", "meat_shield",
 		"abductor", "preys_on_weak"]
 const AIS: Array[String] = ["melee", "ranged", "civilian"]
@@ -231,8 +233,8 @@ func load_arc(errors: Array[String]) -> void:
 		if eff != "" and not ITEM_EFFECTS.has(eff):
 			errors.append("items.json: %s — combat бывает %s" % [it, ", ".join(ITEM_EFFECTS)])
 	for n: Variant in ArcData.npcs():
-		if n != "_note" and not ["weak", "strong"].has(str((ArcData.npcs()[n] as Dictionary).get("fear", "weak"))):
-			errors.append("npcs.json: %s — fear бывает weak или strong" % n)
+		if n != "_note" and not ["weak", "strong"].has(Dialogues.nerve(str(n))):
+			errors.append("npcs.json: %s — nerve бывает weak или strong" % n)
 		var nd: Dictionary = ArcData.npcs()[n]
 		for t: Variant in nd.get("traits", []):
 			if not TRAITS.has(str(t)):
@@ -252,6 +254,13 @@ func load_arc(errors: Array[String]) -> void:
 		for t: Variant in ((ArcData.kinds()[k] as Dictionary).get("traits", []) as Array):
 			if not TRAITS.has(str(t)):
 				errors.append("kinds.json: %s — неизвестная черта «%s»" % [k, t])
+	var described: Dictionary = ArcData.traits_catalog().get("combat", {})
+	for t: String in TRAITS:
+		if not described.has(t):
+			errors.append("traits.json: combat — нет боевой черты «%s» (её читает код, Combat.TRAITS)" % t)
+	for t: Variant in described:
+		if not TRAITS.has(str(t)):
+			errors.append("traits.json: combat — «%s»: такой боевой черты код не знает (%s)" % [t, ", ".join(TRAITS)])
 
 
 ## Предметы окружения в бою (раздел 13): чем дерутся люди лагеря (wielder + combat), что можно
@@ -455,7 +464,7 @@ func join(c: Dictionary, code: String) -> void:
 		"x": int(w["x"]), "y": int(w["y"]), "dir": int(w["dir"]), "wounds": int(w["wounds"]),
 		"wounds_max": int(nd.get("wounds_max", 3)), "armor": str(nd.get("armor", "none")),
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
-		"power": int(nd.get("power", 1)) if fighter else 0, "traits": nd.get("traits", []),
+		"power": int(nd.get("power", 1)) if fighter else 0, "traits": npc_traits(code),
 		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
 		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c),
 		# Чем убивает Ноя, если ударит его (свой в драке, прикрылся им): npcs.json → cause, иначе wake_kills (аудит В9).
@@ -835,6 +844,18 @@ func down(c: Dictionary, id: String) -> bool:
 	if id == NOAH:
 		return int(c["noah_down"]) > 0
 	return int(c["units"][id]["down"]) > 0
+
+
+## Боевые черты человека (#281): npcs.json → traits и черты характера (character), у которых есть боевая
+## запись — один список черт: суеверный суеверен и в бою.
+static func npc_traits(code: String) -> Array:
+	var nd: Dictionary = ArcData.npcs().get(code, {})
+	var out: Array = (nd.get("traits", []) as Array).duplicate()
+	for t: String in (nd.get("character", {}) as Dictionary):
+		var base: String = t.get_slice(":", 0)
+		if TRAITS.has(base) and not out.has(base):
+			out.append(base)
+	return out
 
 
 func has_trait(c: Dictionary, id: String, t: String) -> bool:
