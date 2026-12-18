@@ -65,7 +65,7 @@
       "issue": 179,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "tests/test_ink_fx.gd",
@@ -73,8 +73,8 @@
         "scenes/world_view.gd",
         "scenes/death_show.gd"
       ],
-      "note": "шаг 1 слит, PR 309",
-      "updated": "2026-12-18T07:09:40+00:00",
+      "note": "шаг 2 PR 315: тушь в бою и при смерти",
+      "updated": "2026-12-18T07:24:46+00:00",
       "slot": true,
       "pr": 309,
       "merging": false
