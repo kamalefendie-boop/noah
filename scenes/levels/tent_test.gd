@@ -8,6 +8,7 @@ const SPEED: float = 1.65
 @onready var shelter: Shell = $Shelter
 @onready var actor: Node3D = $Noah
 var player: AnimationPlayer
+var figure_parts: Array[MeshInstance3D] = []
 var stride: float
 var grade: CanvasLayer
 var grade_visible: bool
@@ -41,6 +42,7 @@ func _exit_tree() -> void:
 func _ink() -> void:
 	# Только копии материалов экземпляра. Второй проход выводит перекрытые пиксели.
 	for node: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		figure_parts.append(node)
 		for i: int in node.mesh.get_surface_count():
 			var mat: BaseMaterial3D = node.get_active_material(i).duplicate() as BaseMaterial3D
 			mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY
@@ -51,7 +53,7 @@ func _ink() -> void:
 func place(p: Vector3) -> void:
 	actor.position = shelter.to_global(p)
 	actor.rotation.y = .3
-	shelter.advance(shelter.contains(actor.position),1.)
+	_update_view(1.)
 
 
 func _process(delta: float) -> void:
@@ -77,4 +79,14 @@ func _step(move: Vector2, delta: float) -> void:
 	if player.current_animation != clip:
 		player.play(clip,NoahFigure.ANIM_BLEND)
 	player.speed_scale = SPEED/stride if walking and stride > .0 else 1.
-	shelter.advance(shelter.contains(actor.position),delta)
+	_update_view(delta)
+
+
+func _update_view(delta: float) -> void:
+	shelter.follow_actor(actor.global_position,delta)
+	# К лампе относятся только вещи и фигура внутри. Земля, внешняя ткань
+	# и герой за порогом остаются на первом слое.
+	var layer: int = Shell.INTERIOR_LAYER if shelter.contains(actor.global_position) else 1
+	for part: MeshInstance3D in figure_parts:
+		if part.layers != layer:
+			part.layers = layer
