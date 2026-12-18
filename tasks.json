@@ -139,9 +139,10 @@
         "data/thoughts.json"
       ],
       "note": "no_wait: цена и опасность без шага; test_thoughts",
-      "updated": "2026-12-18T13:15:27+00:00",
+      "updated": "2026-12-18T13:30:11+00:00",
       "slot": true,
-      "pr": 354
+      "pr": 354,
+      "merging": true
     }
   }
 }
