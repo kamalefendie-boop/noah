@@ -83,10 +83,12 @@
         "data/ui_icons.json",
         "tests/test_ui_art.gd",
         "tests/test_ui_art.gd.uid",
+        "tests/test_scene.gd",
+        "tests/test_memory_page.gd",
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-18T04:07:26+00:00"
+      "updated": "2026-12-18T04:21:11+00:00"
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
