@@ -1407,7 +1407,7 @@ static func shots_possible() -> bool:
 ## остановки (журнал, окно, показ смерти, срыв, повтор, главное меню).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and should_pause_unfocused():
-		open_pause()
+		open_pause("focus")
 
 
 func should_pause_unfocused() -> bool:
@@ -1417,18 +1417,19 @@ func should_pause_unfocused() -> bool:
 
 
 ## Пауза по Esc (#324): мир и фигуры стоят, пока открыто меню паузы.
-func open_pause() -> void:
+## why — отчего открыта, для лога сессии (#345): esc, focus (окно потеряло фокус), settings_back.
+func open_pause(why: String = "esc") -> void:
 	Clock.paused = true
 	if _view != null:
 		_view.set_process(false)
-	_pause.open()
+	_pause.open(why)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _pause != null and _pause.visible:
 		# Меню паузы ведёт ввод само; Esc, дошедший сюда, — продолжить.
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-			_pause.close()
+			_pause.close("esc")
 		return
 	if _replay_input(event) or (_replay_menu != null and _replay_menu.visible):
 		return
@@ -1442,7 +1443,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var back: bool = settings_from_pause and _hud.pause_page.is_visible_in_tree()
 				_hud.toggle_journal()
 				if back:
-					open_pause()  # пришли из паузы — назад в паузу (#339)
+					open_pause("settings_back")  # пришли из паузы — назад в паузу (#339)
 			else:
 				open_pause()
 		return

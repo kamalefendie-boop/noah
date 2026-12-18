@@ -113,17 +113,22 @@ func _ready() -> void:
 	back_button = _button(box, "back")
 	back_button.text = "Назад"
 	back_button.visible = false
+	back_button.pressed.connect(func() -> void: SessionLog.menu("start", "back"))
 	back_button.pressed.connect(_choices)
 	settings_button = _button(box)
 	settings_button.text = "Настройки"
+	settings_button.pressed.connect(func() -> void: SessionLog.menu("start", "settings"))
 	settings_button.pressed.connect(open_settings)
 	exit_button = _button(box)
 	exit_button.text = "Выход"
-	exit_button.pressed.connect(func() -> void: _leave_game())
+	exit_button.pressed.connect(func() -> void:
+		SessionLog.menu("start", "exit")
+		_leave_game())
 	report_button = _button(box)
 	report_button.text = "Сообщить об ошибке"
 	report_button.add_theme_font_size_override("font_size", 16)
 	report_button.custom_minimum_size.y = 34
+	report_button.pressed.connect(func() -> void: SessionLog.menu("start", "report"))
 	report_button.pressed.connect(report_bug)
 	build_label = Label.new()
 	build_label.name = "build"
@@ -316,6 +321,7 @@ func _show_shot(on: bool) -> void:
 
 
 func _first() -> void:
+	SessionLog.menu("start", first_code())  # что нажато (#345)
 	if choosing_prologue:
 		_begin(true, false)  # с пролога
 	elif _confirming:
@@ -382,7 +388,21 @@ func report_bug() -> void:
 	_message.text = BugReport.done_words(str(_report.call()))
 
 
+## Код нажатой первой и второй кнопки для лога сессии (#345): одна кнопка — разный смысл по шагу.
+func first_code() -> String:
+	return "from_prologue" if choosing_prologue else ("replace_confirm" if _confirming else "continue")
+
+
+func second_code() -> String:
+	if choosing_prologue:
+		return "skip_prologue"
+	if _confirming:
+		return "replace_cancel"
+	return "new_game_ask" if LoopManager.has_save_files() and LoopManager.save_state() != "old" else "new_game"
+
+
 func _second() -> void:
+	SessionLog.menu("start", second_code())
 	if choosing_prologue:
 		_begin(true, true)  # сразу в лагерь
 	elif _confirming:

@@ -589,6 +589,10 @@
 - **Состояние** — `DramaState.of().drama` {`cycle`, `notice`, `plan` [[шаг, кусок]], `held`, `done`}, откатывается и лежит в снимках: внутри цикла будущее то же. Пусто — в снимок не пишется (у арок без `drama.json` снимки прежние).
 - Тест — `test_drama` (данные — подмена `ArcData.overlay`, у заглушек `drama.json` нет). Раздел в `docs/world-system.md` — когда файл освободит #181.
 
+## Лог сессии: события меню (18 декабря 2026, #345)
+
+Аудит меню 18.12, пункт 13. `SessionLog.menu(где, кнопка)` — нажатия в главном меню (`StartMenu.first_code` / `second_code`: continue, new_game_ask, replace_confirm, replace_cancel, from_prologue, skip_prologue; back, settings, exit, report) и в паузе (menu, restart, report). Лог начинается с игры, поэтому нажатия до неё копятся в `_early` и пишутся в начале со временем от запуска (`at_launch_s`); `session_start → launch_s` — секунды от запуска до игры. Пауза: `pause_opened(почему)` — esc, focus, settings_back (`MainScene.open_pause`, `PauseMenu.open`); `pause_closed(чем)` — continue, esc, settings, desktop, menu, restart; `rollback_cancelled(что)` — откат отменён на подтверждении (кнопкой на месте или Esc). Счётчики — в итоге прохождения (`menu_presses`, `pause_opened`, `pause_closed`, `rollback_cancelled`). Тест `test_menu_log`.
+
 ## Стоящий Ной поворачивается телом к взгляду (18 декабря 2026, #367)
 
 Решение автора 18.12. Фигура смотрела туда, куда Ной шёл последним шагом, а взгляд (`noah_dir`, за курсором) и то, что он видит, — в другую сторону. Теперь стоящий Ной плавно доворачивает тело к `noah_dir` (`WorldView._turn_body`, скорость `BODY_TURN`); при пересборке вида — сразу. Не в бою (тело и голова — правила боя), не во сне, не застывший, не в прицеле (`facing_locked`, #362). Только показ. Тест `test_body_turn`.
