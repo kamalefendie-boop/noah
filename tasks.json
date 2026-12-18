@@ -105,10 +105,17 @@
         "scenes/menu_backdrop.gd.uid",
         "data/menu.json",
         "audio/menu",
-        "scenes/menu"
+        "scenes/menu",
+        "scenes/start_menu.gd",
+        "scenes/pause_menu.gd",
+        "scenes/pause_page.gd",
+        "core/settings.gd",
+        "tests/test_start_menu.gd",
+        "tests/test_menu_checkpoint.gd",
+        "tests/test_settings_page.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T11:06:33+00:00"
+      "updated": "2026-12-18T11:18:24+00:00"
     }
   }
 }
