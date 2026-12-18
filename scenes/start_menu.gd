@@ -75,22 +75,7 @@ func _ready() -> void:
 	settings_button.focus_neighbor_bottom = settings_button.get_path_to(exit_button)
 	exit_button.focus_neighbor_top = exit_button.get_path_to(settings_button)
 	exit_button.pressed.connect(func() -> void: _quit.call())
-	var rule: ColorRect = ColorRect.new()
-	rule.color = Color("675639")
-	rule.custom_minimum_size.y = 1
-	rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	box.add_child(rule)
-	Ink.line(box, "Управление", 22, Ink.GOLD)
-	var keys: GridContainer = GridContainer.new()
-	keys.columns = 2
-	keys.add_theme_constant_override("h_separation", 22)
-	keys.add_theme_constant_override("v_separation", 6)
-	box.add_child(keys)
-	_key(keys, "ЛКМ", "Идти или выбрать человека")
-	_key(keys, "Shift + ЛКМ", "Бежать")
-	_key(keys, "1–5", "Действие или ответ")
-	_key(keys, "J", "Журнал")
-	_key(keys, "Esc", "Пауза и все клавиши")
+	# Управление — раздел в «Настройках» (#328), не памяткой здесь.
 	_build_settings(center)
 	_choices()
 
@@ -146,11 +131,6 @@ static func save_summary() -> String:
 	var t: Dictionary = Clock.step_to_time(int(step))
 	return "Жизнь %d · %s день, %s" % [int(life), DayTasks.day_words(int(t["day"])),
 			str(DayTasks.PARTS[Clock.day_part(int(step))])]
-
-
-func _key(grid: GridContainer, key: String, action: String) -> void:
-	Ink.line(grid, key, 17, Ink.GOLD)
-	Ink.line(grid, action, 17)
 
 
 func _button(box: VBoxContainer) -> Button:

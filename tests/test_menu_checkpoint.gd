@@ -61,6 +61,6 @@ func test_start_menu_settings_and_summary() -> void:
 	assert_true(StartMenu.save_summary().begins_with("Жизнь %d · " % Head.life))
 	menu.settings_button.pressed.emit()
 	assert_true(menu.settings_open())
-	assert_null(menu.settings.to_menu, "в меню у настроек нет выхода")
+	assert_false("to_menu" in menu.settings, "у настроек нет выхода (#328)")
 	menu.close_settings()
 	assert_false(menu.settings_open())
