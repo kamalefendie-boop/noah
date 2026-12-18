@@ -73,30 +73,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-313": {
-      "title": "Серая арка: потолок 15, новые имена, срыв",
-      "issue": 313,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "data/grey/stress.json",
-        "data/grey/npcs.json",
-        "data/grey/deaths.json",
-        "data/grey/breakdown.json",
-        "data/grey/dialogues/sivy.dialogue",
-        "data/grey/dialogues/yon.dialogue",
-        "data/grey/dialogues/horst.dialogue",
-        "data/grey/snapshots",
-        "data/grey/paths"
-      ],
-      "note": "серая арка по поручению автора",
-      "updated": "2026-12-18T08:05:31+00:00",
-      "slot": true,
-      "pr": 316,
-      "merging": true
-    },
     "NO-317": {
       "title": "Серая арка: Драматург с шаблонами включён",
       "issue": 317,
