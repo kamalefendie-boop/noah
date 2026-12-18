@@ -35,7 +35,8 @@
 Слиты P1–P5, O1, L1, L2 и серая арка переведена на них (G1). L3, L4, O2, D1, P6 — желательно, но отыгрыш может их не ждать: решает автор.
 
 ## Чтобы не мешать друг другу
-- **Только Claude:** `core/combat*.gd`, `scenes/combat_hud.gd`, `scenes/death_show.gd` (подача смерти, #121), `assets/characters/`, `assets/anim/`, модели и шейдеры героев, `docs/world-system.md`, `docs/code-notes.md`, `docs/PLAN.md`, `docs/tasks/`, `docs/decisions/`, `CLAUDE.md`, `AGENTS.md`. Codex трогает файлы боя только с разрешения автора в задаче.
+- **Только Codex — внешний вид** (решение автора 18 декабря 2026, #376): модели, риг, анимации, шейдеры, эффекты, свет и тени персонажей — `assets/characters/`, `assets/anim/`, `assets/grade/`, `assets/fx/`, `shaders/`, `scenes/person_figure.gd`, `scenes/noah_figure.gd`, `scenes/cloth_bones.gd`, `scenes/noah_locator.gd`. Как делается арт — `claude/art-pipeline.md` в проекте Claude (копию автор передаёт в задаче).
+- **Только Claude:** `core/combat*.gd`, `scenes/combat_hud.gd`, `scenes/death_show.gd` (подача смерти, #121; позы и вид кадров — с Codex), `docs/world-system.md`, `docs/code-notes.md`, `docs/PLAN.md`, `docs/tasks/`, `docs/decisions/`, `CLAUDE.md`, `AGENTS.md`. Codex трогает файлы боя только с разрешения автора в задаче.
 - **Общие** — `scenes/hud.gd`, `scenes/world_view.gd`, `scenes/main.gd`, `core/loop_manager.gd`, `core/head.gd`, `core/world_state.gd`: правки маленькими кусками, бронь путей в очереди (`AGENT_WORKFLOW.md`), перед PR — перебазироваться на свежий `main`.
 - **Серая арка `data/grey/`** — правят автор, чат «Идеи» и агенты по задаче из очереди с бронью путей (решение автора 18 декабря 2026, #318). Содержание арки не пересказывать ни в чате, ни в PR, ни в коде; в отчётах — только числа и тесты. Код делается на заглушках `data/arc1/`.
 - Нашёл противоречие или нехватку решения — не угадывать: вопрос в PR, автор передаст.
