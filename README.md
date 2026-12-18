@@ -19,4 +19,4 @@
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
-| [NO-378](https://github.com/kamalefendie-boop/noah/issues/378) | Сводка логов тестеров | В работе | agent-864c8a764cfd3b92 | tools/log_summary.gd, tools/log_summary.gd.uid, tools/log_digest.gd, tools/log_digest.gd.uid, tests/test_log_digest.gd, tests/test_log_digest.gd.uid |
+| [NO-378](https://github.com/kamalefendie-boop/noah/issues/378) | Сводка логов тестеров | На ревью | agent-864c8a764cfd3b92 | [PR #379](https://github.com/kamalefendie-boop/noah/pull/379) · Сводка логов тестеров · tools/log_summary.gd, tools/log_summary.gd.uid, tools/log_digest.gd, tools/log_digest.gd.uid, tests/test_log_digest.gd, tests/test_log_digest.gd.uid |

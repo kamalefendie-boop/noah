@@ -104,7 +104,7 @@
       "issue": 378,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "tools/log_summary.gd",
@@ -114,9 +114,10 @@
         "tests/test_log_digest.gd",
         "tests/test_log_digest.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T17:09:38+00:00",
-      "slot": true
+      "note": "Сводка логов тестеров",
+      "updated": "2026-12-18T17:09:41+00:00",
+      "slot": true,
+      "pr": 379
     }
   }
 }
