@@ -64,36 +64,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-328": {
-      "title": "Настройки по разделам и монитор производительности",
-      "issue": 328,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/pause_page.gd",
-        "scenes/start_menu.gd",
-        "core/settings.gd",
-        "core/display.gd",
-        "core/display.gd.uid",
-        "project.godot",
-        "default_bus_layout.tres",
-        "tests/test_settings_page.gd",
-        "tests/test_settings_page.gd.uid",
-        "tests/test_journal_layout.gd",
-        "tests/test_exit_buttons.gd",
-        "tests/test_figure_labels.gd",
-        "tests/test_controls_page.gd",
-        "tests/test_menu_checkpoint.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "выход убран из настроек",
-      "updated": "2026-12-18T11:15:37+00:00",
-      "slot": true,
-      "pr": 331,
-      "merging": true
-    },
     "NO-329": {
       "title": "Встревание: кто видел, не собеседник Ноя, перерыв у группы",
       "issue": 329,
