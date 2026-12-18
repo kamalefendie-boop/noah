@@ -17,6 +17,10 @@ static var FOLLOW_DISTANCE: int  # data/tuning.json (аудит В5)
 static var FOLLOW_PICK: int  # data/tuning.json (аудит В5)
 static var STONE_RANGE: int  # data/tuning.json (аудит В5)
 static var STONE_NOISE: int  # data/tuning.json (аудит В5)
+## Конус перед Ноем, куда можно бросить камень, в градусах (tuning.json → stone_cone, #359), и cos² его
+## половины в тысячных — для целой проверки в шаге мира (считает Tuning).
+static var STONE_CONE: int
+static var STONE_CONE_COS2: int
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"
@@ -381,17 +385,25 @@ static func stone_target(id: String) -> Vector2i:
 	return Vector2i(xy[0].to_int(), xy[1].to_int())
 
 
-## Долетит ли камень: не дальше STONE_RANGE, в передней половине от взгляда Ноя (не за спину), на
-## проходимую клетку и по прямой без препятствий.
+## Долетит ли камень: не дальше STONE_RANGE, в конусе STONE_CONE перед Ноем (не вбок и не за спину;
+## #359), на проходимую клетку и по прямой без препятствий.
 func stone_reach(target: Vector2i) -> bool:
 	var from: Vector2i = WorldState.noah_cell()
 	if target == from or Rules.dist(from, target) > STONE_RANGE or not Grid.is_walkable(target):
 		return false
 	var look: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 	var off: Vector2i = target - from
-	if off.x * look.x + off.y * look.y < 0:
+	if not in_stone_cone(off, look):
 		return false
 	return Perception.line_clear(from, target)
+
+
+## Смещение off — в конусе броска вокруг взгляда look. Только целые числа.
+static func in_stone_cone(off: Vector2i, look: Vector2i) -> bool:
+	var dot: int = off.x * look.x + off.y * look.y
+	if STONE_CONE >= 180:
+		return dot >= 0
+	return dot > 0 and dot * dot * 1000 >= STONE_CONE_COS2 * off.length_squared() * look.length_squared()
 
 
 ## Все клетки, куда долетит камень, — по строкам, слева направо.

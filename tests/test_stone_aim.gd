@@ -53,7 +53,9 @@ func test_reach_is_front_half_in_range_and_clear() -> void:
 	_open_ground()
 	var at: Vector2i = WorldState.noah_cell()
 	assert_true(Actions.stone_reach(at + Vector2i(3, 0)), "вперёд")
-	assert_true(Actions.stone_reach(at + Vector2i(0, 2)), "вбок — передняя половина")
+	assert_true(Actions.stone_reach(at + Vector2i(2, 2)), "по диагонали вперёд — в конусе")
+	assert_false(Actions.stone_reach(at + Vector2i(0, 2)), "вбок нельзя — конус, а не половина (#359)")
+	assert_false(Actions.stone_reach(at + Vector2i(1, 3)), "почти вбок — вне конуса 120°")
 	assert_false(Actions.stone_reach(at + Vector2i(-2, 0)), "за спину нельзя")
 	assert_false(Actions.stone_reach(at + Vector2i(-1, 2)), "за спину нельзя и наискосок")
 	assert_false(Actions.stone_reach(at), "под ноги нельзя")
@@ -62,11 +64,12 @@ func test_reach_is_front_half_in_range_and_clear() -> void:
 	assert_false(cells.is_empty())
 	for c: Vector2i in cells:
 		assert_true(Rules.dist(at, c) <= Actions.STONE_RANGE)
-		assert_true(c.x >= at.x, "только перед собой")
+		assert_true(c.x > at.x, "только перед собой")
+		assert_true(absi(c.y - at.y) <= ceili((c.x - at.x) * 1.74), "в конусе ±60°")
 	var behind: Vector2i = at + Vector2i(-2, 0)
 	var landing: Vector2i = Actions.stone_landing(behind, cells)
 	assert_true(cells.has(landing), "тёмная клетка — ближайшая доступная")
-	assert_lte((landing - behind).length_squared(), 5)
+	assert_eq(landing, at + Vector2i(1, 0), "за спиной — ближайшая в конусе, прямо перед Ноем")
 
 
 func test_throw_into_cell_and_old_command_still_works() -> void:
@@ -112,6 +115,17 @@ func test_aim_stops_time_escape_lowers_hand_click_throws() -> void:
 	assert_false(_scene.aiming)
 	assert_eq(World.queue.size(), 1)
 	assert_string_contains(str(World.queue[0]), Actions.stone_id(landing))
+
+
+## Конус в целых числах: и для прямого взгляда, и для диагонального.
+func test_cone_for_straight_and_diagonal_look() -> void:
+	assert_eq(Actions.STONE_CONE, 120)
+	assert_true(Actions.in_stone_cone(Vector2i(3, 0), Vector2i(1, 0)))
+	assert_true(Actions.in_stone_cone(Vector2i(1, 1), Vector2i(1, 0)), "45° — в конусе")
+	assert_false(Actions.in_stone_cone(Vector2i(1, 2), Vector2i(1, 0)), "63° — вне")
+	assert_true(Actions.in_stone_cone(Vector2i(1, 0), Vector2i(1, 1)), "взгляд по диагонали, 45° — в конусе")
+	assert_false(Actions.in_stone_cone(Vector2i(1, -1), Vector2i(1, 1)), "вбок от диагонали — вне")
+	assert_false(Actions.in_stone_cone(Vector2i(-1, 0), Vector2i(1, 0)), "за спину — вне")
 
 
 func test_double_click_runs() -> void:
