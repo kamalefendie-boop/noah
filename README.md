@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-344, NO-364, NO-371 · Слияние и проверка main — NO-344
+Места PR · Codex 0/3 · Claude 2/5: NO-364, NO-371 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -15,7 +15,6 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-344](https://github.com/kamalefendie-boop/noah/issues/344) | Меню: места под звуки кнопок | На ревью | agent-864c8a764cfd3b92 | [PR #369](https://github.com/kamalefendie-boop/noah/pull/369) · Места под звуки кнопок меню · scenes/start_menu.gd, scenes/pause_menu.gd, scenes/menu_sounds.gd, scenes/menu_sounds.gd.uid, data/menu.json, tests/test_menu_sounds.gd, tests/test_menu_sounds.gd.uid |
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | В работе | agent-733f1fce8ed5b04f | core/session_log.gd, scenes/main.gd, tests/test_menu_log.gd, tests/test_menu_log.gd.uid, docs/code-notes.md |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |

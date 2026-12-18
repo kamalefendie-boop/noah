@@ -46,28 +46,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-344": {
-      "title": "Меню: места под звуки кнопок",
-      "issue": 344,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/start_menu.gd",
-        "scenes/pause_menu.gd",
-        "scenes/menu_sounds.gd",
-        "scenes/menu_sounds.gd.uid",
-        "data/menu.json",
-        "tests/test_menu_sounds.gd",
-        "tests/test_menu_sounds.gd.uid"
-      ],
-      "note": "Места под звуки кнопок меню",
-      "updated": "2026-12-18T16:09:58+00:00",
-      "slot": true,
-      "pr": 369,
-      "merging": true
-    },
     "NO-345": {
       "title": "Лог сессии: события меню",
       "issue": 345,
