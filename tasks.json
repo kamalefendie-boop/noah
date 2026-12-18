@@ -93,16 +93,17 @@
       "issue": 318,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "docs/plan.md",
         "agents.md",
         "claude.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T09:40:52+00:00",
-      "slot": true
+      "note": "только документы",
+      "updated": "2026-12-18T09:41:03+00:00",
+      "slot": true,
+      "pr": 319
     }
   }
 }
