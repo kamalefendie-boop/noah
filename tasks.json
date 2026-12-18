@@ -109,6 +109,13 @@
       "note": "",
       "updated": "2026-12-18T10:57:17+00:00",
       "slot": true
+    },
+    "NO-330": {
+      "title": "Настройки по вкладкам и счётчик FPS",
+      "issue": 330,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
