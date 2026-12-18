@@ -69,7 +69,27 @@
       "issue": 337,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/main.gd",
+        "scenes/exploration/bar.gd",
+        "scenes/exploration/exploration.gd",
+        "scenes/exploration/person_menu.gd",
+        "scenes/hud.gd",
+        "scenes/memory_page.gd",
+        "scenes/people_page.gd",
+        "scenes/noah_page.gd",
+        "scenes/dialogue_panel.gd",
+        "scenes/message_line.gd",
+        "scenes/world_view.gd",
+        "scenes/figure_labels.gd",
+        "tests/test_ux_337.gd",
+        "tests/test_ux_337.gd.uid",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T12:12:51+00:00"
     }
   }
 }
