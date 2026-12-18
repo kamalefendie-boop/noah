@@ -42,9 +42,19 @@
       "issue": 85,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Решение автора 14.12: сводку хода оставить как в #36; остаток #85 — проверка глазами на отыгрыше",
-      "updated": "2026-12-14T10:27:46+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-18T09:42:54+00:00",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/exploration/bar.gd",
+        "scenes/combat_hud.gd",
+        "scenes/noah_face.gd",
+        "scenes/inventory_line.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_noah_panel.gd",
+        "tests/test_noah_panel.gd.uid"
+      ]
     },
     "NO-094": {
       "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
