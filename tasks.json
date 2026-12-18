@@ -105,7 +105,19 @@
       "issue": 321,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "scenes/pause_page.gd",
+        "scenes/start_menu.gd",
+        "tests/test_exit_buttons.gd",
+        "tests/test_menu_checkpoint.gd",
+        "tests/test_menu_checkpoint.gd.uid",
+        "tests/test_start_menu.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T09:46:15+00:00"
     }
   }
 }
