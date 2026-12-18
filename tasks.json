@@ -68,15 +68,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-384": {
-      "title": "Пять моделей с ригом из needs_rig в git",
-      "issue": 384,
-      "after": [],
-      "manual": false,
-      "state": "free",
-      "note": "Кисти и риг пятёрки переделывает Codex; Issue закрыт",
-      "updated": "2026-12-18T23:46:21+00:00"
     }
   }
 }
