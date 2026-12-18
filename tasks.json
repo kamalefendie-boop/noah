@@ -64,31 +64,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-324": {
-      "title": "Пауза по Esc: меню с кнопками",
-      "issue": 324,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/pause_menu.gd",
-        "scenes/pause_menu.gd.uid",
-        "scenes/main.gd",
-        "core/loop_manager.gd",
-        "tests/test_pause_menu.gd",
-        "tests/test_pause_menu.gd.uid",
-        "tests/test_start_menu.gd",
-        "tests/test_controls_page.gd",
-        "tests/test_log_folder.gd",
-        "tests/test_scene.gd"
-      ],
-      "note": "меню паузы по Esc",
-      "updated": "2026-12-18T10:47:12+00:00",
-      "slot": true,
-      "pr": 327,
-      "merging": true
-    },
     "NO-328": {
       "title": "Настройки по разделам и монитор производительности",
       "issue": 328,
