@@ -15,7 +15,7 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |
+| [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | В работе | agent-864c8a764cfd3b92 | scenes/start_menu.gd, scenes/pause_menu.gd, tests/test_menu_polish.gd, tests/test_menu_polish.gd.uid |
 | [NO-343](https://github.com/kamalefendie-boop/noah/issues/343) | Настройки: по умолчанию полный экран без рамки, «Сбросить настройки» | На ревью | agent-864c8a764cfd3b92 | [PR #363](https://github.com/kamalefendie-boop/noah/pull/363) · Окно без рамки по умолчанию, сброс настроек · core/settings.gd, scenes/pause_page.gd, tests/test_settings_reset.gd, tests/test_settings_reset.gd.uid |
 | [NO-344](https://github.com/kamalefendie-boop/noah/issues/344) | Меню: места под звуки кнопок | Свободно | — |  |
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |

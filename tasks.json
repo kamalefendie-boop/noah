@@ -51,7 +51,16 @@
       "issue": 342,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/start_menu.gd",
+        "scenes/pause_menu.gd",
+        "tests/test_menu_polish.gd",
+        "tests/test_menu_polish.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T15:23:40+00:00"
     },
     "NO-343": {
       "title": "Настройки: по умолчанию полный экран без рамки, «Сбросить настройки»",
