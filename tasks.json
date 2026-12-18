@@ -130,10 +130,11 @@
         "assets/sound/effects/death_echo_02.ogg.import",
         "assets/sound/licenses.csv",
         "tests/test_death_trace.gd",
-        "tests/test_death_trace.gd.uid"
+        "tests/test_death_trace.gd.uid",
+        "tests/test_loop.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T19:30:26+00:00"
+      "updated": "2026-12-18T19:46:15+00:00"
     }
   }
 }
