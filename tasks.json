@@ -76,15 +76,16 @@
       "issue": 334,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/sfx.gd",
         "scenes/sfx.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T11:52:49+00:00",
-      "slot": true
+      "note": "Звук по именам файлов, каталог, отчёт, test_sfx",
+      "updated": "2026-12-18T11:52:53+00:00",
+      "slot": true,
+      "pr": 336
     }
   }
 }
