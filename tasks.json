@@ -51,7 +51,14 @@
       "issue": 341,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/start_menu.gd",
+        "tests/test_main_menu_info.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T14:39:19+00:00"
     },
     "NO-342": {
       "title": "Меню: мелочи одним заходом",
