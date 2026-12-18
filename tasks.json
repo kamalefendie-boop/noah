@@ -60,7 +60,8 @@
         "tests/test_menu_polish.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-18T15:23:40+00:00"
+      "updated": "2026-12-18T15:37:45+00:00",
+      "slot": true
     },
     "NO-344": {
       "title": "Меню: места под звуки кнопок",
