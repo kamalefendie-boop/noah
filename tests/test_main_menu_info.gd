@@ -71,13 +71,10 @@ func test_title_build_and_bug_report() -> void:
 	var title: Label = m.find_child("title", true, false) as Label
 	assert_eq(title.text, "Servant", "название пока надписью")
 	assert_true(m.build_label.text.contains(SessionLog.build_version()))
-	var opened: Array[String] = []
-	m._open_folder = func(path: String) -> Error:
-		opened.append(path)
-		return OK
+	m._report = func() -> String: return "/tmp/noah_report_1.zip"
 	m.report_button.pressed.emit()
-	assert_eq(opened, [ProjectSettings.globalize_path(SessionLog.DIR)])
-	assert_string_contains(m._message.text, "session_")
+	assert_string_contains(m._message.text, "noah_report_1.zip")
+	assert_string_contains(m._message.text, BugReport.report_to())
 
 
 func test_old_save_says_so_and_new_game_does_not_ask_to_overwrite() -> void:

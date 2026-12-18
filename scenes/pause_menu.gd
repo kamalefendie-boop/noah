@@ -1,32 +1,45 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Пауза по Esc (#324, решение автора 18.12): мир стоит, все застывают. Кнопки: продолжить, настройки,
-## начать жизнь заново (к точке возврата — откатывается всё, и мир, и память Ноя), выйти в главное
-## меню (так же — с пробуждения), выйти на рабочий стол (сохраняется миг выхода). Откат и меню —
-## со второго нажатия. Оформление — потом. Только интерфейс: мира не меняет, кроме выбранного выхода.
+## выйти на рабочий стол (сохраняется миг выхода), вернуться к пробуждению и выйти в меню (оба —
+## откат мира и памяти Ноя к последнему возврату), собрать отчёт об ошибке.
+## Аудит 18.12 (#348): откат подтверждается отдельной кнопкой, а на месте нажатой встаёт «Отмена» —
+## двойной щелчок или Enter-Enter ничего не откатывают; предупреждение называет, сколько пропадёт;
+## нет точки возврата или с пробуждения меньше минуты — подтверждать нечего.
+## Оформление — потом. Только интерфейс: мира не меняет, кроме выбранного выхода.
 
 const Ink = preload("res://scenes/exploration/ink.gd")
 
 signal resumed
 signal settings_wanted
 
-const RESTART: String = "Начать жизнь заново"
-const RESTART_SURE: String = "Да, заново"
-const TO_MENU: String = "Выйти в главное меню"
-const TO_MENU_SURE: String = "Да, в меню"
-const ROLLBACK_WARNING: String = "Всё, что было после пробуждения, пропадёт: и в мире, и в памяти Ноя."
-const QUIT_NOTE: String = "Нужно уйти срочно — выходи на рабочий стол: игра сохранит этот миг."
+const RESTART: String = "Вернуться к пробуждению"
+const TO_MENU: String = "Выйти в меню — с пробуждения"
+const TO_MENU_PLAIN: String = "Выйти в главное меню"
+const QUIT: String = "Выйти на рабочий стол"
+const QUIT_NOTE: String = "Игра сохранит этот миг — можно уйти срочно."
+const CANCEL: String = "Отмена"
+const RESTART_SURE: String = "Да, вернуться к пробуждению"
+const TO_MENU_SURE: String = "Да, выйти в меню"
+const REPORT: String = "Собрать отчёт об ошибке"
+## Меньше этого с пробуждения — потерь нет, подтверждение не спрашиваем.
+const FREE_SECONDS: int = 60
 
 var continue_button: Button
 var settings_button: Button
+var quit_button: Button
 var restart_button: Button
 var menu_button: Button
-var quit_button: Button
+var report_button: Button
+var confirm_button: Button
 var message: Label
 ## Какая кнопка ждёт подтверждения: "", "restart" или "menu".
 var confirming: String = ""
 ## Затухание экрана перед выходом и откатом (#333); нет — без затухания.
 var fade: ScreenFade
+## Что пропадёт при откате (LoopManager.rollback_loss) — читается при открытии; подменяется в тестах.
+var loss: Dictionary = {}
+var _loss_of: Callable = func() -> Dictionary: return LoopManager.rollback_loss()
 
 ## Выходы. Подменяются в тестах.
 var _restart: Callable = func() -> void: LoopManager.restart_from_point()
@@ -38,6 +51,10 @@ var _to_menu: Callable = func() -> void:
 var _quit: Callable = func() -> void:
 	LoopManager.save()
 	get_tree().quit()
+var _report: Callable = func() -> String:
+	var path: String = BugReport.collect()
+	BugReport.show(path)
+	return path
 
 
 func _ready() -> void:
@@ -57,21 +74,34 @@ func _ready() -> void:
 	frame.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 18))
 	center.add_child(frame)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.custom_minimum_size.x = 380
-	box.add_theme_constant_override("separation", 10)
+	box.custom_minimum_size.x = 400
+	box.add_theme_constant_override("separation", 8)
 	frame.add_child(box)
 	Ink.line(box, "Пауза", 40).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	continue_button = _button(box, "Продолжить", close)
 	settings_button = _button(box, "Настройки", func() -> void:
 		close()
 		settings_wanted.emit())
+	_gap(box)
+	quit_button = _button(box, QUIT, func() -> void: _after_fade(_quit))
+	var note: Label = Ink.line(box, QUIT_NOTE, 15, Color("b8a37c"))
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gap(box)
 	restart_button = _button(box, RESTART, func() -> void: choose("restart"))
 	menu_button = _button(box, TO_MENU, func() -> void: choose("menu"))
-	quit_button = _button(box, "Выйти на рабочий стол", func() -> void: _after_fade(_quit))
 	message = Ink.line(box, "", 16, Ink.GOLD)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD
-	message.custom_minimum_size = Vector2(380, 70)
+	message.custom_minimum_size = Vector2(400, 0)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	confirm_button = _button(box, "", confirm)
+	Ink.style(confirm_button, true)
+	confirm_button.add_theme_font_size_override("font_size", 18)
+	confirm_button.visible = false
+	_gap(box)
+	report_button = _button(box, REPORT, func() -> void:
+		message.text = BugReport.done_words(str(_report.call())))
+	report_button.add_theme_font_size_override("font_size", 16)
+	report_button.custom_minimum_size.y = 34
 
 
 func _button(box: VBoxContainer, text: String, act: Callable) -> Button:
@@ -85,7 +115,14 @@ func _button(box: VBoxContainer, text: String, act: Callable) -> Button:
 	return b
 
 
+func _gap(box: VBoxContainer) -> void:
+	var c: Control = Control.new()
+	c.custom_minimum_size.y = 8
+	box.add_child(c)
+
+
 func open() -> void:
+	loss = _loss_of.call()
 	_reset()
 	visible = true
 	continue_button.grab_focus()
@@ -99,14 +136,50 @@ func close() -> void:
 	resumed.emit()
 
 
-## Откат жизни и выход в меню — только со второго нажатия, с предупреждением.
+## Откат подтверждать не нужно: точки нет (выход в меню сохранит миг) или с пробуждения меньше минуты.
+func free_rollback() -> bool:
+	return not bool(loss.get("point", false)) or int(loss.get("seconds", 0)) < FREE_SECONDS
+
+
+## Что пропадёт — словами: «23 мин игры, с утра второго дня».
+func loss_words() -> String:
+	var minutes: int = maxi(1, int(loss.get("seconds", 0)) / 60)
+	var played: String = StartMenu.played_words(minutes * 60)
+	var step: int = int(loss.get("step", -1))
+	if step < 0:
+		return "Пропадёт всё с пробуждения: %s игры — и в мире, и в памяти Ноя." % played
+	var t: Dictionary = Clock.step_to_time(step)
+	return "Пропадёт всё с пробуждения (%s день, %s): %s игры — и в мире, и в памяти Ноя." % [
+			DayTasks.day_words(int(t["day"])), str(DayTasks.PARTS[Clock.day_part(step)]), played]
+
+
+## Первое нажатие — предупреждение: на месте нажатой кнопки «Отмена», подтверждение — отдельной кнопкой
+## ниже, остальные кнопки гаснут. Второе нажатие на то же место — отмена.
 func choose(what: String) -> void:
-	if confirming != what:
-		_reset()
-		confirming = what
-		(restart_button if what == "restart" else menu_button).text = RESTART_SURE if what == "restart" else TO_MENU_SURE
-		message.text = ROLLBACK_WARNING + "\n" + QUIT_NOTE
+	if confirming != "":
+		_reset()  # нажата «Отмена» на месте кнопки
+		(restart_button if what == "restart" else menu_button).grab_focus()
 		return
+	if free_rollback():
+		_go(what)
+		return
+	confirming = what
+	var asked: Button = restart_button if what == "restart" else menu_button
+	asked.text = CANCEL
+	for b: Button in [continue_button, settings_button, quit_button, restart_button, menu_button, report_button]:
+		b.disabled = b != asked
+	message.text = loss_words()  # что срочный выход сохраняет миг — уже написано под «Выйти на рабочий стол»
+	confirm_button.text = RESTART_SURE if what == "restart" else TO_MENU_SURE
+	confirm_button.visible = true
+	asked.grab_focus()
+
+
+func confirm() -> void:
+	if confirming != "":
+		_go(confirming)
+
+
+func _go(what: String) -> void:
 	visible = false
 	_after_fade((_restart if what == "restart" else _to_menu))
 
@@ -120,8 +193,13 @@ func _after_fade(act: Callable) -> void:
 
 func _reset() -> void:
 	confirming = ""
+	var point: bool = bool(loss.get("point", false))
 	restart_button.text = RESTART
-	menu_button.text = TO_MENU
+	restart_button.visible = point  # нет точки — возвращаться некуда
+	menu_button.text = TO_MENU if point else TO_MENU_PLAIN
+	for b: Button in [continue_button, settings_button, quit_button, restart_button, menu_button, report_button]:
+		b.disabled = false
+	confirm_button.visible = false
 	message.text = ""
 
 
