@@ -107,7 +107,20 @@
       "issue": 359,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/actions.gd",
+        "core/tuning.gd",
+        "data/tuning.json",
+        "scenes/main.gd",
+        "scenes/noah_figure.gd",
+        "tests/test_stone_aim.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T14:41:25+00:00"
     }
   }
 }

@@ -22,4 +22,4 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-359](https://github.com/kamalefendie-boop/noah/issues/359) | Прицел камня конусом | Свободно | — |  |
+| [NO-359](https://github.com/kamalefendie-boop/noah/issues/359) | Прицел камня конусом | В работе | agent-733f1fce8ed5b04f | core/actions.gd, core/tuning.gd, data/tuning.json, scenes/main.gd, scenes/noah_figure.gd, tests/test_stone_aim.gd, docs/world-system.md, docs/code-notes.md |
