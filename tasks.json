@@ -92,7 +92,7 @@
       "issue": 279,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/dialogues.gd",
@@ -100,9 +100,10 @@
         "core/head.gd",
         "tests/test_gossip.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T00:50:41+00:00",
-      "slot": true
+      "note": "дело из прошлой жизни — откуда знаешь",
+      "updated": "2026-12-18T00:50:44+00:00",
+      "slot": true,
+      "pr": 307
     }
   }
 }
