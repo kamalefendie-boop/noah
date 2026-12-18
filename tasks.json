@@ -120,26 +120,11 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "core/actions.gd",
-        "scenes/main.gd",
-        "scenes/hud.gd",
-        "scenes/exploration/exploration.gd",
-        "scenes/exploration/bar.gd",
-        "scenes/world_view.gd",
-        "scenes/noah_figure.gd",
-        "scenes/stone_aim.gd",
-        "scenes/stone_aim.gd.uid",
-        "scenes/wayfinding.gd",
-        "tests/test_stone_aim.gd",
-        "tests/test_stone_aim.gd.uid",
-        "tests/test_scene.gd",
-        "tests/test_camp_signs.gd",
-        "docs/code-notes.md",
-        "docs/world-system.md",
-        "docs/index.md"
+        "scenes/message_line.gd",
+        "tests/test_errands_actions.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T13:58:46+00:00"
+      "updated": "2026-12-18T14:01:19+00:00"
     }
   }
 }
