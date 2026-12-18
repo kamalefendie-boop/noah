@@ -104,7 +104,18 @@
       "issue": 378,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "tools/log_summary.gd",
+        "tools/log_summary.gd.uid",
+        "tools/log_digest.gd",
+        "tools/log_digest.gd.uid",
+        "tests/test_log_digest.gd",
+        "tests/test_log_digest.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T17:07:50+00:00"
     }
   }
 }
