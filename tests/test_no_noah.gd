@@ -36,3 +36,16 @@ func test_run_reports_numbers_and_restores_flags() -> void:
 	assert_false(RunState.no_noah, "переключатель снят")
 	assert_false(RunState.building)
 	assert_string_contains(NoNoahRun.line("зерно", r), "именных")
+
+
+func test_conditions_about_noah_place_are_false() -> void:
+	# #308: без Ноя в мире «Ной в зоне» и «кто-то рядом с Ноем» ложны, иначе смерть от места
+	# убивает отсутствующего Ноя на клетке начала.
+	var zone: String = str((Rules.ctx()["zone_rects"] as Dictionary).keys()[0])
+	var code: String = ArcData.npc_codes()[0]
+	var at: Dictionary = {"k": "at", "who": "noah", "zone": zone}
+	var near: Dictionary = {"k": "near", "a": code, "b": "noah"}
+	RunState.no_noah = true
+	assert_false(Rules.check_one(at), "Ноя нет ни в одной зоне")
+	assert_false(Rules.check_one(near), "рядом с Ноем никого")
+	assert_true(Rules.check_one(at.merged({"neg": true})), "«Ноя нет в зоне» — правда")
