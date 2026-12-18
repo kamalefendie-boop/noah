@@ -117,7 +117,16 @@
       "issue": 373,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/session_log.gd",
+        "scenes/hud.gd",
+        "tests/test_choice_time.gd",
+        "tests/test_choice_time.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T16:25:36+00:00"
     }
   }
 }
