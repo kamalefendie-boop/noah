@@ -135,9 +135,10 @@
         "tests/test_no_noah.gd.uid"
       ],
       "note": "Мир без Ноя, ждёт CI",
-      "updated": "2026-12-18T00:12:40+00:00",
+      "updated": "2026-12-18T00:33:05+00:00",
       "slot": true,
-      "pr": 304
+      "pr": 304,
+      "merging": true
     }
   }
 }
