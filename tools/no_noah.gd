@@ -13,7 +13,7 @@ func _initialize() -> void:
 			seeds = maxi(1, int(a.trim_prefix("--seeds=")))
 		elif a.begins_with("--days="):
 			days = maxi(1, int(a.trim_prefix("--days=")))
-	var runner: GDScript = load("res://core/no_noah_run.gd")
+	var runner: GDScript = load("res://tools/no_noah_run.gd")
 	var arcs: GDScript = load("res://tools/each_arc.gd")
 	var all_ok: bool = true
 	arcs.call("run", func() -> bool:
