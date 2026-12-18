@@ -381,3 +381,28 @@ func test_catch_does_not_raise_camp_suspicion_and_face_follows_catches() -> void
 	assert_eq(Portraits.expression("sivy", "afraid"), "afraid", "тег реплики важнее")
 	Perception.catch("laska", "test", WorldState.step)
 	assert_eq(WorldState.counter("camp_suspicion"), before, "поимка — не громкое")
+
+
+## Цена и опасность не ждут шага Ноя (решение автора 18.12, #353): Ной стоит в укрытии — предупреждение
+## приходит; память, состояние и подсказки по-прежнему ждут шага.
+func test_price_and_danger_do_not_wait_for_a_step() -> void:
+	Thoughts.push("debt", "долг")
+	Thoughts.tick(0.0)
+	assert_eq(Thoughts.text(), "долг")
+	Thoughts.tick(Thoughts.duration("долг") + 0.1)
+	assert_eq(Thoughts.text(), "")
+	Thoughts.push("border", "опасность")
+	Thoughts.tick(0.0)
+	assert_eq(Thoughts.text(), "опасность", "без шага")
+	Thoughts.tick(Thoughts.duration("опасность") + 0.1)
+	Thoughts.push("last_warning", "цена")
+	Thoughts.tick(0.0)
+	assert_eq(Thoughts.text(), "цена", "без шага")
+	Thoughts.tick(Thoughts.duration("цена") + 0.1)
+	Thoughts.push("guess", "догадка")
+	Thoughts.tick(0.0)
+	assert_eq(Thoughts.text(), "", "подсказка ждёт шага")
+	Thoughts.step_taken()
+	Thoughts.tick(0.0)
+	assert_eq(Thoughts.text(), "догадка")
+	assert_eq(Thoughts.check_data(), [] as Array[String])
