@@ -97,20 +97,23 @@
       "issue": 371,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/grade",
         "scenes/grade_layer.gd",
+        "scenes/grade_layer.gd.uid",
         "data/grade.json",
         "core/settings.gd",
         "scenes/pause_page.gd",
         "project.godot",
-        "tests/test_grade.gd"
+        "tests/test_grade.gd",
+        "tests/test_grade.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T16:19:25+00:00",
-      "slot": true
+      "note": "Общий слой: автозагрузка Grade, данные, настройка, тест",
+      "updated": "2026-12-18T16:21:43+00:00",
+      "slot": true,
+      "pr": 372
     }
   }
 }

@@ -19,4 +19,4 @@
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
-| [NO-371](https://github.com/kamalefendie-boop/noah/issues/371) | Общий слой: палитра и бумажное зерно | В работе | agent-94490bd96fd0673a | assets/grade, scenes/grade_layer.gd, data/grade.json, core/settings.gd, scenes/pause_page.gd, project.godot, tests/test_grade.gd |
+| [NO-371](https://github.com/kamalefendie-boop/noah/issues/371) | Общий слой: палитра и бумажное зерно | На ревью | agent-94490bd96fd0673a | [PR #372](https://github.com/kamalefendie-boop/noah/pull/372) · Общий слой: автозагрузка Grade, данные, настройка, тест · assets/grade, scenes/grade_layer.gd, scenes/grade_layer.gd.uid, data/grade.json, core/settings.gd, scenes/pause_page.gd, project.godot, tests/test_grade.gd, tests/test_grade.gd.uid |
