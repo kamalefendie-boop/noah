@@ -92,30 +92,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-362": {
-      "title": "Прицел камня поворот до 30 конус от тела",
-      "issue": 362,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/actions.gd",
-        "core/tuning.gd",
-        "data/tuning.json",
-        "scenes/main.gd",
-        "scenes/world_view.gd",
-        "scenes/stone_aim.gd",
-        "tests/test_stone_aim.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Поворот до 30°, конус от тела",
-      "updated": "2026-12-18T15:43:29+00:00",
-      "slot": true,
-      "pr": 365,
-      "merging": true
-    },
     "NO-364": {
       "title": "Йон: новые кисти вместо оплавленных",
       "issue": 364,

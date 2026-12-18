@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-342, NO-362, NO-364 · Слияние и проверка main — NO-362
+Места PR · Codex 0/3 · Claude 2/5: NO-342, NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,5 +20,4 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-362](https://github.com/kamalefendie-boop/noah/issues/362) | Прицел камня поворот до 30 конус от тела | На ревью | agent-733f1fce8ed5b04f | [PR #365](https://github.com/kamalefendie-boop/noah/pull/365) · Поворот до 30°, конус от тела · core/actions.gd, core/tuning.gd, data/tuning.json, scenes/main.gd, scenes/world_view.gd, scenes/stone_aim.gd, tests/test_stone_aim.gd, docs/world-system.md, docs/code-notes.md |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
