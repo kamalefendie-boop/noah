@@ -63,7 +63,8 @@
         "tests/test_menu_sounds.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-18T15:59:53+00:00"
+      "updated": "2026-12-18T16:00:07+00:00",
+      "slot": true
     },
     "NO-345": {
       "title": "Лог сессии: события меню",
