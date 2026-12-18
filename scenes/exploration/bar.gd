@@ -18,6 +18,9 @@ var _knives: Label
 var _mode: Button
 var _eye: Control
 var _activity: Label
+## В бою та же полоса Ноя (#85): портрет, раны, состояния, вещи — на тех же местах; без поручения,
+## часов, света и кнопки «Красться».
+var combat: bool = false
 var _em: Font = Ink.font()
 
 
@@ -136,7 +139,27 @@ func refresh(words: String) -> void:
 		queue_redraw()
 	_task.mouse_filter = MOUSE_FILTER_IGNORE if task.is_empty() else MOUSE_FILTER_STOP
 	_time.text = words
-	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + LifeWords.wounds_text(WorldState.noah_wounds)
+	refresh_noah()
+
+
+## В бою — только сам Ной: поручение, часы, свет и «Красться» прячутся, у ран — предел (#85).
+func set_combat(on: bool) -> void:
+	if combat == on:
+		return
+	combat = on
+	for c: Control in [_time, _light, _mode, _activity]:
+		c.visible = not on
+	if on:
+		_caption.visible = false
+	queue_redraw()
+
+
+## Раны, состояния и вещи Ноя — в лагере и в бою одинаково.
+func refresh_noah() -> void:
+	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
+	if combat:
+		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
+	_status.text = "Без ран" if WorldState.noah_wounds == 0 else "Раны  " + wounds
 	var level: int = _eye.get("level")
 	_light.text = "Спрятался" if level < 0 else ["В темноте", "В полумраке", "На свету"][level]
 	var body: Array[String] = []
@@ -190,7 +213,8 @@ func _draw() -> void:
 	var h: float = size.y
 	for i: int in range(72):
 		var fade: float = pow(1.0 - float(i) / 72, 1.7)
-		draw_rect(Rect2(0, i * 2, size.x, 2), Color(0.035, 0.035, 0.03, 0.75 * fade))
+		if not combat:  # сверху в бою — очередь хода, её не затемняем
+			draw_rect(Rect2(0, i * 2, size.x, 2), Color(0.035, 0.035, 0.03, 0.75 * fade))
 		draw_rect(Rect2(0, h - (i + 1) * 2.5, size.x, 2.5), Color(0.025, 0.03, 0.03, 0.97 * fade))
 	var gold: Color = Ink.GOLD
 	var faint: Color = Color("bf995476")
