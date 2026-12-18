@@ -114,7 +114,7 @@
       "issue": 362,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/actions.gd",
@@ -127,9 +127,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T15:34:56+00:00",
-      "slot": true
+      "note": "Поворот до 30°, конус от тела",
+      "updated": "2026-12-18T15:35:06+00:00",
+      "slot": true,
+      "pr": 365
     },
     "NO-364": {
       "title": "Йон: новые кисти вместо оплавленных",
