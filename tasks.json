@@ -51,7 +51,7 @@
       "issue": 344,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/start_menu.gd",
@@ -62,9 +62,10 @@
         "tests/test_menu_sounds.gd",
         "tests/test_menu_sounds.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T16:00:07+00:00",
-      "slot": true
+      "note": "Места под звуки кнопок меню",
+      "updated": "2026-12-18T16:00:10+00:00",
+      "slot": true,
+      "pr": 369
     },
     "NO-345": {
       "title": "Лог сессии: события меню",
