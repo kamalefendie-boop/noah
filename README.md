@@ -22,4 +22,4 @@
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-362](https://github.com/kamalefendie-boop/noah/issues/362) | Прицел камня поворот до 30 конус от тела | В работе | agent-733f1fce8ed5b04f | core/actions.gd, core/tuning.gd, data/tuning.json, scenes/main.gd, scenes/world_view.gd, scenes/stone_aim.gd, tests/test_stone_aim.gd, docs/world-system.md, docs/code-notes.md |
-| [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | Свободно | — |  |
+| [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |

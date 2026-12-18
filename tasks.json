@@ -135,7 +135,14 @@
       "issue": 364,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/characters/yon/yon_rigged.glb",
+        "assets/characters/models.json"
+      ],
+      "note": "",
+      "updated": "2026-12-18T15:25:18+00:00"
     }
   }
 }
