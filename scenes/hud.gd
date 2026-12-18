@@ -350,6 +350,8 @@ func wants_pause() -> bool:
 func screen_name() -> String:
 	if arc_end_panel.visible:
 		return "arc_end"
+	if breakdown_panel.visible:
+		return "breakdown"  # выбор глубины срыва (#373)
 	if skill_panel.visible:
 		return "cards"
 	if journal.visible:
