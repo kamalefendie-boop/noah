@@ -50,6 +50,8 @@ static var vsync: bool = true
 static var max_fps: int = 0
 ## Краткий монитор производительности в углу экрана.
 static var perf_monitor: bool = false
+## «Бумага и цвет» (#371): общий слой палитры и бумажного зерна поверх всей игры (GradeLayer).
+static var paper_grade: bool = true
 ## Пролог уже пройден хоть раз (#333): «Новая игра» спрашивает — с пролога или сразу в лагерь.
 static var prologue_seen: bool = false
 ## Пауза, когда окно игры теряет фокус (#348): мир не идёт, пока игрок в другом окне. По умолчанию вкл.
@@ -106,6 +108,7 @@ static func load_from(path: String) -> void:
 	vsync = not (data.get("vsync") is bool) or data["vsync"]
 	max_fps = _pick(data.get("max_fps"), FPS_CHOICES, 0)
 	perf_monitor = data.get("perf_monitor") is bool and data["perf_monitor"]
+	paper_grade = not (data.get("paper_grade") is bool) or data["paper_grade"]
 	prologue_seen = data.get("prologue_seen") is bool and data["prologue_seen"]
 	pause_unfocused = not (data.get("pause_unfocused") is bool) or data["pause_unfocused"]
 
@@ -136,7 +139,7 @@ static func save(path: String = "") -> void:
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
 			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
-			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor}, "\t"))
+			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
 
 
