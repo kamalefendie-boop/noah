@@ -111,7 +111,16 @@
       "issue": 179,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/world_view.gd",
+        "scenes/death_show.gd",
+        "tests/test_ink_fx.gd",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T18:58:35+00:00"
     }
   }
 }
