@@ -26,6 +26,8 @@ func _shoot() -> void:
 		await process_frame
 	var player: AnimationPlayer = scene.get_node("Noah/Model/NoahAnim") as AnimationPlayer
 	player.pause()
+	# Одинаковая фаза стойки при сравнении разных запусков.
+	player.seek(.35,true)
 	var layer: CanvasLayer = scene.get_node("Floor/Print")
 	for key: String in POSES:
 		scene.call("place",POSES[key])

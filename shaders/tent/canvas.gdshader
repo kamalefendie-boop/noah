@@ -9,6 +9,7 @@ uniform bool repairs = false;
 uniform bool timber = false;
 uniform float cut = 0.0;
 uniform float rim = 0.4;
+uniform float cut_top = 3.0;
 varying float height;
 
 void vertex() {
@@ -27,7 +28,7 @@ vec3 repair(vec3 cloth, sampler2D patch_tex, vec2 p, vec2 center, vec2 extent, f
 void fragment() {
 	// Постоянный для пикселя порог. Непрозрачные грани пишут глубину и при переходе.
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
-	if (height > rim && rank < cut) { discard; }
+	if (height > rim && height < cut_top && rank < cut) { discard; }
 	vec3 albedo = texture(canvas, UV).rgb;
 	if (repairs) {
 		albedo = repair(albedo, patch1, UV2, vec2(1.48,1.66),vec2(.47,.49),.22);

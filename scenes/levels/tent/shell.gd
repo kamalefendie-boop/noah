@@ -9,6 +9,11 @@ const SLOPE: float = 2.587
 const PANELS: int = 36
 const Items = preload("res://scenes/levels/tent/items.gd")
 
+const INTERIOR_LAYER: int = 2
+
+var post: ShaderMaterial
+var post_cut: float = 0.
+var opaque: StandardMaterial3D = StandardMaterial3D.new()
 var cut: float = 0.0
 var fades: Array[ShaderMaterial] = []
 var interior: Items
@@ -25,6 +30,16 @@ func contains(point: Vector3) -> bool:
 	return absf(p.x) <= HALF and absf(p.z) <= SIDE
 
 
+func follow_actor(point: Vector3, delta: float) -> void:
+	var local: Vector3 = to_local(point)
+	var in_door: bool = absf(local.x-HALF) < .55 and absf(local.z) < .80
+	var next: float = move_toward(post_cut, float(in_door), delta / DURATION)
+	if next != post_cut:
+		post_cut = next
+		post.set_shader_parameter("cut",post_cut)
+	advance(contains(point),delta)
+
+
 func advance(inside: bool, delta: float) -> void:
 	var next: float = move_toward(cut, float(inside), delta / DURATION)
 	if next == cut:
@@ -35,7 +50,11 @@ func advance(inside: bool, delta: float) -> void:
 
 
 func build(view: Vector3) -> void:
+	opaque.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wood = _material(false, true)
+	post = _material(false,true)
+	post.set_shader_parameter("rim",-.01)
+	post.set_shader_parameter("cut_top",2.4)
 	var binding: ShaderMaterial = _material(true,true)
 	rope.albedo_color = Color("59402a")
 	rope.roughness = 1
@@ -44,7 +63,7 @@ func build(view: Vector3) -> void:
 		var near_end: bool = camera_side(Vector3.RIGHT*signum, global_basis, view)
 		_side(signum, near_side)
 		_end(signum, near_end)
-		_rod(Vector3(signum*HALF,0,0), Vector3(signum*HALF,HIGH+.1,0), .059, wood)
+		_rod(Vector3(signum*HALF,0,0), Vector3(signum*HALF,HIGH+.1,0), .059, post if signum>0. else wood)
 		for y: float in [2.41,2.44,2.47]:
 			_rod(Vector3(signum*HALF,y,0),Vector3(signum*HALF,y+.023,0),.071,rope)
 		for offset: float in [-.11,-.085,-.06,.06,.085,.11]:
@@ -62,6 +81,8 @@ func build(view: Vector3) -> void:
 	interior = Items.new()
 	add_child(interior)
 	interior.furnish()
+	for part: MeshInstance3D in interior.find_children("*","MeshInstance3D",true,false):
+		part.layers = INTERIOR_LAYER
 
 
 func _material(fade: bool, timber: bool = false, patch: bool = false) -> ShaderMaterial:
@@ -101,6 +122,16 @@ func _mesh(shape: Mesh, mat: Material) -> MeshInstance3D:
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(node)
+	# Срез меняет только видимый проход. Полотнища, жердь и стойка
+	# сохраняют исходную геометрию в карте теней, включая переход.
+	if shape is ArrayMesh or mat == post or (mat is ShaderMaterial and mat in fades):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var caster: MeshInstance3D = MeshInstance3D.new()
+		caster.name = "FullShadow"
+		caster.mesh = shape
+		caster.material_override = opaque
+		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		node.add_child(caster)
 	return node
 
 
