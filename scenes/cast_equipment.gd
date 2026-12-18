@@ -115,6 +115,11 @@ func _palm(sk: Skeleton3D, side: String, amount: float) -> Transform3D:
 	var radius: float = Pose.config["handle_radius_m"][item]
 	var center: Vector3 = base + frame.z * (radius + 0.009) + frame.y * 0.004
 	Pose.fingers(sk, side, frame, "closed", amount, radius)
+	if item == "hunter":
+		# У Йона собственная кисть. При сильном хвате большой палец ложится поверх указательного.
+		Pose.aim(sk, side + "ThumbMetacarpal", frame * Vector3(0.34, 0.9, 0.5), amount)
+		Pose.aim(sk, side + "ThumbProximal", frame * Vector3(-0.22, 0.92, 0.50), amount)
+		Pose.aim(sk, side + "ThumbDistal", frame * Vector3(-0.9, 0.42, -0.15), amount)
 	return Transform3D(Basis(frame.x.cross(frame.y), frame.x, frame.y).orthonormalized(), center)
 
 

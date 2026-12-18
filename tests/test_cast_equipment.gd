@@ -95,6 +95,13 @@ func test_catalog_poses_and_equipment() -> void:
 			var gear: Equipment = preview.equipment
 			assert_true(gear.main.transform.is_finite(), key)
 			assert_gt(gear.main.position.length(), 0.1, key)
+			if key == "yon":
+				gear._process_modification()
+				var thumb: Vector3 = Pose.point(preview.skeleton, "RightThumbDistal")
+				var local: Vector3 = gear.main.transform.affine_inverse() * thumb
+				var distance: float = Vector2(local.x, local.z).length()
+				assert_lt(distance, 0.042, "Большой палец не оттопырен")
+				assert_gt(distance, 0.018, "Сустав не провалился в рукоять")
 			if key in ["goblin_chief", "beggar", "horst", "sivy"]:
 				_check_swing(preview, key)
 			if key == "knight":

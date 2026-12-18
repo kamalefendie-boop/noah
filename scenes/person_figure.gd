@@ -7,6 +7,12 @@ extends RefCounted
 ## Только вид: читает положение узла, в мир не пишет.
 
 const FIGURES: String = "res://data/figures.json"
+const Gear = preload("res://scenes/cast_equipment.gd")
+const ITEMS: Dictionary = {
+	"archer": "bow", "goblin_archer": "shortbow", "goblin_chief": "falchion",
+	"beggar": "axe", "horst": "sword", "knight": "sword", "sivy": "heavy_axe",
+	"spearman": "spear", "yon": "hunter", "shchuka": "thrower",
+}
 const MODEL_PATH: String = "res://assets/characters/%s/%s_rigged.glb"
 ## Быстрее этого (м/с) — бег, иначе шаг. Ходьба фигурки — 2,67 м/с, бег — 5,33 (Grid.STEPS_PER_CELL).
 const RUN_FROM: float = 4.0
@@ -150,6 +156,11 @@ func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 		cloth = ClothBones.new()
 		cloth.name = "Cloth"
 		sk.add_child(cloth)
+	if ITEMS.has(key):
+		var gear: Gear = Gear.new()
+		gear.name = "Equipment"
+		sk.add_child(gear)
+		gear.equip(_anim, ITEMS[key], key == "knight")
 	glow = StandardMaterial3D.new()
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
