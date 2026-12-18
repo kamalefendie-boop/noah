@@ -1052,8 +1052,9 @@ func _update_noah(delta: float = -1.0) -> void:
 	_run_dust()
 
 
-## Пыль из-под ног бегущего Ноя (#179, шаг 3; только показ): по облачку на каждую клетку, с которой он
-## сошёл бегом, вне боя. Вариант — от шага и клетки, без случайности.
+## Следы шага Ноя тушью (#179, шаги 3–4; только показ): на каждую клетку, с которой он сошёл, — пыль на бегу
+## (вне боя), всплеск по воде (на любом шаге), капли крови, если ранен (через клетку). Вариант — от шага и
+## клетки, без случайности.
 var _dust_cell: Vector2i = Vector2i(-1, -1)
 
 
@@ -1063,16 +1064,41 @@ func _run_dust() -> void:
 		return
 	var left: Vector2i = _dust_cell
 	_dust_cell = cell
-	if run_dust_due(left, cell, Grid.noah_steps_per_cell(), not WorldState.combat.is_empty()) and InkFx.can_show():
-		var dir: Vector3 = cell_center(cell) - cell_center(left)
-		InkFx.fly(self, "dust_run", cell_center(left) + Vector3(0.0, 0.25, 0.0), dir,
-				"dust:%d:%d:%d" % [WorldState.step, left.x, left.y])
+	if not InkFx.can_show():
+		return
+	var fx: Array[String] = step_fx(left, cell, Grid.noah_steps_per_cell(), not WorldState.combat.is_empty(),
+			Senses.floor_at(cell), WorldState.noah_wounds)
+	var dir: Vector3 = cell_center(cell) - cell_center(left)
+	var key: String = "step:%d:%d:%d" % [WorldState.step, left.x, left.y]
+	for id: String in fx:
+		match id:
+			"dust_run":
+				InkFx.fly(self, id, cell_center(left) + Vector3(0.0, 0.25, 0.0), dir, key)
+			"water_splash":
+				InkFx.fly(self, id, cell_center(cell) + Vector3(0.0, 0.2, 0.0), dir, key + ":water")
+			"blood_drip":
+				InkFx.ground(self, id, cell_center(left), key + ":blood")
 
 
-## Нужна ли пыль: Ной сошёл с соседней клетки на бегу (не крадётся, без тяжёлой ноши), не в бою.
+## Что оставляет шаг с клетки left на cell: пыль — на бегу (не крадётся, без тяжёлой ноши), не в бою и не по
+## воде; всплеск — по воде; капли крови — если ранен, через клетку. Только соседняя клетка: откат — не шаг.
+static func step_fx(left: Vector2i, cell: Vector2i, steps_per_cell: int, in_combat: bool, ground: String,
+		wounds: int) -> Array[String]:
+	var out: Array[String] = []
+	if left == Vector2i(-1, -1) or Rules.dist(left, cell) != 1:
+		return out
+	if ground == "water":
+		out.append("water_splash")
+	elif not in_combat and steps_per_cell == int(Grid.STEPS_PER_CELL["run"]):
+		out.append("dust_run")
+	if wounds > 0 and posmod(left.x + left.y, 2) == 0:
+		out.append("blood_drip")
+	return out
+
+
+## Пыль на бегу (шаг 3) — частный случай step_fx.
 static func run_dust_due(left: Vector2i, cell: Vector2i, steps_per_cell: int, in_combat: bool) -> bool:
-	return not in_combat and left != Vector2i(-1, -1) and Rules.dist(left, cell) == 1 \
-			and steps_per_cell == int(Grid.STEPS_PER_CELL["run"])
+	return step_fx(left, cell, steps_per_cell, in_combat, "", 0).has("dust_run")
 
 
 ## Стоящий Ной поворачивается телом туда, куда смотрит (noah_dir — взгляд за курсором; #367): тело и то, что
