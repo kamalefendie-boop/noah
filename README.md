@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-339, NO-353 · Слияние и проверка main — NO-353
+Места PR · Codex 0/3 · Claude 1/5: NO-339 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -24,4 +24,3 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-353](https://github.com/kamalefendie-boop/noah/issues/353) | Мысли цена и опасность без ожидания шага | На ревью | agent-733f1fce8ed5b04f | [PR #354](https://github.com/kamalefendie-boop/noah/pull/354) · no_wait: цена и опасность без шага; test_thoughts · data/thoughts.json |

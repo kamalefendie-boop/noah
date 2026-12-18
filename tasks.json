@@ -127,22 +127,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-353": {
-      "title": "Мысли цена и опасность без ожидания шага",
-      "issue": 353,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "data/thoughts.json"
-      ],
-      "note": "no_wait: цена и опасность без шага; test_thoughts",
-      "updated": "2026-12-18T13:30:11+00:00",
-      "slot": true,
-      "pr": 354,
-      "merging": true
     }
   }
 }
