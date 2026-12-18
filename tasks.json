@@ -60,9 +60,10 @@
         "tests/test_menu_polish.gd.uid"
       ],
       "note": "Мелочи меню, кроме входа в паузу в main.gd",
-      "updated": "2026-12-18T15:37:48+00:00",
+      "updated": "2026-12-18T15:47:23+00:00",
       "slot": true,
-      "pr": 366
+      "pr": 366,
+      "merging": true
     },
     "NO-344": {
       "title": "Меню: места под звуки кнопок",
