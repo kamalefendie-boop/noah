@@ -160,11 +160,13 @@
         "core/no_noah_run.gd.uid",
         "tools/no_noah.gd",
         "tools/no_noah.gd.uid",
+        "tools/no_noah_run.gd",
+        "tools/no_noah_run.gd.uid",
         "tests/test_no_noah.gd",
         "tests/test_no_noah.gd.uid"
       ],
       "note": "Мир без Ноя, ждёт CI",
-      "updated": "2026-12-18T00:02:35+00:00",
+      "updated": "2026-12-18T00:12:40+00:00",
       "slot": true,
       "pr": 304
     }
