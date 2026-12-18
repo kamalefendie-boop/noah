@@ -165,7 +165,8 @@
         "assets/sound/effects/step_water_03.ogg.import"
       ],
       "note": "",
-      "updated": "2026-12-18T21:10:39+00:00"
+      "updated": "2026-12-18T21:23:53+00:00",
+      "slot": true
     }
   }
 }
