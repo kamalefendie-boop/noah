@@ -66,7 +66,27 @@ func _ready() -> void:
 	_build_graphics(sections["Графика"])
 	_build_screen(sections["Экран"])
 	# Выхода здесь нет: «Выйти в главное меню» и «Выйти на рабочий стол» — в меню паузы по Esc (#324).
+	# «Сбросить настройки» (#343) — под разделами, со второго нажатия.
+	reset_button = Button.new()
+	reset_button.text = RESET
+	reset_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	reset_button.pressed.connect(press_reset)
+	box.add_child(reset_button)
 	show_section("Управление")
+
+
+const RESET: String = "Сбросить настройки"
+const RESET_SURE: String = "Точно сбросить? Все настройки — как при первом запуске"
+
+
+## Первое нажатие — переспросить, второе — сбросить и применить.
+func press_reset() -> void:
+	if reset_button.text == RESET:
+		reset_button.text = RESET_SURE
+		return
+	Settings.reset()
+	_apply()
+	refresh()
 
 
 const SECTIONS: Array[String] = ["Управление", "Интерфейс", "Звук", "Графика", "Экран"]
@@ -75,6 +95,7 @@ var tabs: HBoxContainer
 var sections: Dictionary = {}
 var perf: CheckButton
 var pause_unfocused: CheckButton
+var reset_button: Button
 var sound_unfocused: CheckButton
 var vsync: CheckButton
 ## Шина → ползунок громкости.
@@ -457,6 +478,8 @@ func _line(box: VBoxContainer, text: String, heading: bool = false) -> Label:
 
 func refresh() -> void:
 	Settings.load_once()
+	if reset_button != null:
+		reset_button.text = RESET
 	wound_slashes.set_pressed_no_signal(not Settings.wound_drops)
 	wound_drops.set_pressed_no_signal(Settings.wound_drops)
 	wasd.set_pressed_no_signal(Settings.wasd)
