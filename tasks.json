@@ -128,10 +128,11 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "docs/index.md"
+        "scenes/sfx.gd",
+        "scenes/sfx.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-18T11:35:49+00:00"
+      "updated": "2026-12-18T11:47:21+00:00"
     }
   }
 }
