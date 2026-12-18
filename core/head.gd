@@ -50,6 +50,8 @@ var cruel_to: Dictionary = {}
 ## Дела людей, которые Ной видел в этой арке, во всех жизнях (#279): «о_ком.поступок» -> true.
 ## Рассказать о том, чего в этой жизни не видел, — невозможное знание. Сбрасывается в archive_arc.
 var seen_deeds: Dictionary = {}
+## Сколько секунд игрок провёл в игре за это прохождение (#333; только показ в главном меню).
+var play_seconds: int = 0
 ## Высшая достигнутая стадия стресса (индекс в stress.json → stages; ревью избыточности B6): шрам
 ## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
 ## (старое сохранение: берётся по стрессу).
@@ -194,6 +196,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	avenged = false
 	cruel_to = {}
 	seen_deeds = {}
+	play_seconds = 0
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
@@ -526,6 +529,7 @@ func to_dict() -> Dictionary:
 		"avenged": avenged,
 		"cruel_to": cruel_to.duplicate(),
 		"seen_deeds": seen_deeds.duplicate(),
+		"play_seconds": play_seconds,
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
@@ -653,6 +657,8 @@ func from_dict(d: Dictionary) -> void:
 	seen_deeds = {}
 	for key: Variant in d.get("seen_deeds", {}):
 		seen_deeds[str(key)] = true
+	var played: Variant = d.get("play_seconds", 0)
+	play_seconds = maxi(0, int(played)) if (played is int or played is float) else 0
 	top_stage = int(d.get("top_stage", -1))
 	deeds.clear()
 	for k: Variant in d.get("deeds", []):

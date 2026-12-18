@@ -50,6 +50,8 @@ static var vsync: bool = true
 static var max_fps: int = 0
 ## Краткий монитор производительности в углу экрана.
 static var perf_monitor: bool = false
+## Пролог уже пройден хоть раз (#333): «Новая игра» спрашивает — с пролога или сразу в лагерь.
+static var prologue_seen: bool = false
 const MSAA_CHOICES: Array[int] = [0, 2, 4]
 const SHADOW_CHOICES: Array[String] = ["off", "low", "high"]
 const SCALE_CHOICES: Array[float] = [0.5, 0.75, 1.0]
@@ -100,6 +102,7 @@ static func load_from(path: String) -> void:
 	vsync = not (data.get("vsync") is bool) or data["vsync"]
 	max_fps = _pick(data.get("max_fps"), FPS_CHOICES, 0)
 	perf_monitor = data.get("perf_monitor") is bool and data["perf_monitor"]
+	prologue_seen = data.get("prologue_seen") is bool and data["prologue_seen"]
 
 
 ## Записать настройки — в файл, из которого они прочитаны (тесты — в свой), или в path.
@@ -110,7 +113,7 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "uses": _uses, "volume": volume, "sound_unfocused": sound_unfocused,
+			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "volume": volume, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor}, "\t"))
 	f.close()
