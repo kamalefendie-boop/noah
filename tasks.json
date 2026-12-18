@@ -98,6 +98,13 @@
       "note": "",
       "updated": "2026-12-18T15:25:22+00:00",
       "slot": true
+    },
+    "NO-378": {
+      "title": "Сводка логов тестеров",
+      "issue": 378,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
