@@ -20,3 +20,4 @@
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-384](https://github.com/kamalefendie-boop/noah/issues/384) | Пять моделей с ригом из needs_rig в git | В работе | agent-80f9f5ca582f92c0 | assets/characters/goblin_scavenger |
 | [NO-385](https://github.com/kamalefendie-boop/noah/issues/385) | Лагерь целиком, шаг 1 — расстановка по camp_layout.json | В работе | codex-a00a11e5ffbad4bd | scenes/levels/camp, scenes/levels/camp_test.gd, scenes/levels/camp_test.gd.uid, scenes/levels/camp_test.tscn, scenes/levels/tent/shell.gd, scenes/levels/tent/items.gd, scenes/levels/tent_test.gd, shaders/tent/canvas.gdshader, tests/test_camp_layout.gd, tests/test_camp_layout.gd.uid, tools/art/camp, docs/art/camp |
+| [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью, шаг 3: пыль бега и падения | Свободно | — |  |
