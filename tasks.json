@@ -112,7 +112,7 @@
       "issue": 321,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -123,9 +123,10 @@
         "tests/test_menu_checkpoint.gd.uid",
         "tests/test_start_menu.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T10:02:48+00:00",
-      "slot": true
+      "note": "выход в меню с пробуждения, настройки",
+      "updated": "2026-12-18T10:02:51+00:00",
+      "slot": true,
+      "pr": 323
     }
   }
 }
