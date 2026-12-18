@@ -67,7 +67,15 @@
       "issue": 340,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/start_menu.gd",
+        "tests/test_menu_shot.gd",
+        "tests/test_menu_shot.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T13:14:17+00:00"
     },
     "NO-341": {
       "title": "Меню: строка о сохранении на экране «Загрузка…» новой игры",
