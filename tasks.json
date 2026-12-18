@@ -99,8 +99,9 @@
         "scenes/pause_page.gd",
         "scenes/start_menu.gd",
         "core/settings.gd",
-        "scenes/perf_monitor.gd",
-        "scenes/perf_monitor.gd.uid",
+        "core/display.gd",
+        "core/display.gd.uid",
+        "project.godot",
         "default_bus_layout.tres",
         "tests/test_settings_page.gd",
         "tests/test_settings_page.gd.uid",
@@ -109,7 +110,7 @@
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-18T10:44:21+00:00"
+      "updated": "2026-12-18T10:44:56+00:00"
     }
   }
 }
