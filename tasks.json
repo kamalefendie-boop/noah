@@ -101,15 +101,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "assets/fx",
-        "scenes/ink_fx.gd",
-        "scenes/ink_fx.gd.uid",
-        "data/fx.json",
-        "tests/test_ink_fx.gd",
-        "tests/test_ink_fx.gd.uid"
+        "tests/test_ink_fx.gd"
       ],
       "note": "шаг 1 слит, PR 309",
-      "updated": "2026-12-18T04:38:27+00:00",
+      "updated": "2026-12-18T04:38:30+00:00",
       "slot": true,
       "pr": 309,
       "merging": false
