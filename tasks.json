@@ -62,25 +62,6 @@
       "note": "",
       "updated": "2026-12-18T15:23:40+00:00"
     },
-    "NO-343": {
-      "title": "Настройки: по умолчанию полный экран без рамки, «Сбросить настройки»",
-      "issue": 343,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/settings.gd",
-        "scenes/pause_page.gd",
-        "tests/test_settings_reset.gd",
-        "tests/test_settings_reset.gd.uid"
-      ],
-      "note": "Окно без рамки по умолчанию, сброс настроек",
-      "updated": "2026-12-18T15:23:15+00:00",
-      "slot": true,
-      "pr": 363,
-      "merging": true
-    },
     "NO-344": {
       "title": "Меню: места под звуки кнопок",
       "issue": 344,
