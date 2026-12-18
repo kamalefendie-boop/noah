@@ -44,7 +44,7 @@
       "manual": false,
       "state": "review",
       "note": "кадры до и после проверены",
-      "updated": "2026-12-18T09:55:50+00:00",
+      "updated": "2026-12-18T10:25:19+00:00",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/exploration/bar.gd",
@@ -60,7 +60,8 @@
         "tests/test_noah_panel.gd.uid"
       ],
       "slot": true,
-      "pr": 322
+      "pr": 322,
+      "merging": true
     },
     "NO-094": {
       "title": "Проверить с чистого старта, как игрок сам меняет план во второй жизни",
