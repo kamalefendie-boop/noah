@@ -117,9 +117,9 @@ func test_missing_recording_including_other_point_explains_denial() -> void:
 	_camp._update_replay_hint()
 	assert_false(_hint.visible)
 	assert_true(Replay.lives_here().is_empty())
-	_camp._toast.clear()
+	_camp._service.clear()
 	_press()
-	assert_string_contains(_camp._toast.text, "нет записи")
+	assert_string_contains(_camp._service.text, "нет записи")
 	assert_false(_camp._replay_menu.visible)
 	assert_false(Replay.active)
 
@@ -143,10 +143,10 @@ func test_window_and_look_at_last_allowed_step() -> void:
 	_camp._update_replay_hint()
 	assert_false(Replay.can_start())
 	assert_false(_hint.visible)
-	_camp._toast.clear()
+	_camp._service.clear()
 	_press()
-	assert_string_contains(_camp._toast.text, "истекло")
-	assert_string_contains(_camp._toast.text, "7 мин")
+	assert_string_contains(_camp._service.text, "истекло")
+	assert_string_contains(_camp._service.text, "7 мин")
 	assert_false(_camp._replay_menu.visible)
 
 
@@ -166,9 +166,9 @@ func test_first_action_and_load_match_real_availability() -> void:
 			assert_eq(Replay.can_start(), available)
 			assert_eq(_hint.visible, available)
 		if not available:
-			_camp._toast.clear()
+			_camp._service.clear()
 			_press()
-			assert_string_contains(_camp._toast.text, "уже действовал")
+			assert_string_contains(_camp._service.text, "уже действовал")
 			assert_false(_camp._replay_menu.visible)
 			assert_false(Replay.active)
 

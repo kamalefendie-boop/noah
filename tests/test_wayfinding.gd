@@ -208,9 +208,9 @@ func test_action_focus_both_directions_without_changing_the_world() -> void:
 	var before: String = WorldState.fingerprint()
 	var body: MeshInstance3D = view._object_bodies["wine_barrel"]
 	var frame: Rect2 = Rect2(26, 26, 1100, 512)
-	camp._toast.push(camp.RUN_HINT)
+	camp._service.push(camp.RUN_HINT)
 	camp._update_wayfinding(btn, frame)
-	assert_true(camp._toast.text.is_empty())
+	assert_true(camp._service.text.is_empty())
 	assert_not_null(body.material_overlay)
 	view.focus_light("wine_barrel", cell)
 	camp._update_wayfinding(btn, frame)
@@ -244,7 +244,7 @@ func test_open_lead_marks_the_existing_action() -> void:
 	var btn: Button = _button(camp._hud, "look_woodpile")
 	assert_not_null(btn)
 	if btn != null:
-		assert_string_contains(btn.text, "✦")
+		assert_string_contains(btn.text, Hud.LEAD_MARK)
 		assert_string_contains(btn.text, str(Actions.actions["look_woodpile"]["label"]))
 		var frame: Rect2 = Rect2(26, 26, 1100, 512)
 		camp._update_wayfinding(btn, frame)

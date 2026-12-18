@@ -12,12 +12,16 @@ const HEARD_MARK: String = " — слух"
 const NEW_MARK: String = "Новое · "
 const NEW_COLOR: Color = Color(0.83, 0.42, 0.25)
 const EMPTY: String = "· · ·"
+## Записи распорядка из «Памяти» на карточке (#337) — не путать с гранью «Распорядок».
+const ROUTINE_NOTES: String = "Записи о распорядке"
 ## Тот, кто убил Ноя в последний раз (#121): имя выделено, с пометкой.
 const KILLER_MARK: String = " — убил меня"
 const KILLER_COLOR: Color = Color(0.78, 0.3, 0.24)
 
 var _box: VBoxContainer
 var _font: Font
+## Чью карточку открыли щелчком по имени в «Памяти» (#337) — до следующего refresh.
+var revealed: String = ""
 
 
 func _init(font: Font) -> void:
@@ -32,6 +36,7 @@ func _init(font: Font) -> void:
 
 func refresh() -> void:
 	for c: Node in _box.get_children():
+		_box.remove_child(c)
 		c.queue_free()
 	scroll_vertical = 0
 	var cards: Array[Dictionary] = Faces.cards()
@@ -101,7 +106,46 @@ func _card(card: Dictionary) -> Control:
 				line.name = "new"
 			cell.add_child(line)
 		i += 1
+	# Связь с «Памятью» (#337; ревью UX 17.12, N12): его распорядок и открытые зацепки о нём.
+	for part: Array in [[ROUTINE_NOTES, routine_lines(str(card["subject"]))],
+			[Hud.LEAD_MARK + " Зацепки", lead_lines(str(card["subject"]))]]:
+		var lines: Array[String] = []
+		lines.assign(part[1])
+		if lines.is_empty():
+			continue
+		var head: Label = _label(str(part[0]), 16, DIM)
+		head.name = "notes_" + ("routine" if part[0] == ROUTINE_NOTES else "leads")
+		right.add_child(head)
+		for line: String in lines:
+			right.add_child(_label("• " + line, 16, INK))
 	return row
+
+
+## Записи распорядка этого человека, которые Ной уже знает (не испорченные). Только читает голову.
+static func routine_lines(subject: String) -> Array[String]:
+	var out: Array[String] = []
+	for fact: Dictionary in ArcData.facts():
+		var id: String = str(fact["id"])
+		if str(fact.get("routine_of", "")) == subject and Head.facts.has(id) and not Head.corrupted.has(id):
+			out.append(ArcData.fact_text(id))
+	return out
+
+
+## Открытые зацепки, связанные с этим человеком (leads.json → who).
+static func lead_lines(subject: String) -> Array[String]:
+	var out: Array[String] = []
+	for l: Dictionary in Knowledge.open_leads(0):
+		if str(l.get("who", "")) == subject:
+			out.append(str(l["text"]))
+	return out
+
+
+## Показать карточку человека (щелчок по имени в «Памяти»): прокрутить к ней.
+func reveal(subject: String) -> void:
+	revealed = subject
+	var card: Control = _box.get_node_or_null("card_" + subject) as Control
+	if card != null:
+		ensure_control_visible.call_deferred(card)
 
 
 ## Этот человек или вид убил Ноя в последний раз в этой арке (#121). Только читает голову.

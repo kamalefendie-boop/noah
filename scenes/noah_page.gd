@@ -82,6 +82,10 @@ func refresh() -> void:
 		box.add_child(_serif("Что Ной сделал", 16, Color(0.6, 0.55, 0.45), 300.0))
 		for k: String in Head.deeds:
 			box.add_child(_serif(str(ArcData.deeds().get(k, k)), 16, Color(0.78, 0.74, 0.66), 680.0))
+	box.add_child(_serif("Копилка", 16, Color(0.6, 0.55, 0.45), 300.0))
+	var bank: Label = _serif(bank_words(), 16, Color(0.82, 0.77, 0.68), 680.0)
+	bank.name = "bank"
+	box.add_child(bank)
 	box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 6
@@ -153,6 +157,19 @@ func _skill_card(sid: String, face_down: bool, w: float) -> VBoxContainer:
 	for r: int in range(mini(rank, ranks.size())):
 		card.add_child(_serif("· " + str(ranks[r]), 13, Color(0.72, 0.67, 0.58), w))
 	return card
+
+
+## Копилка словами Ноя (#337; ревью UX 17.12, N17): откуда кружки, что они дают и сколько ещё можно
+## набрать за арку — одно объяснение вместо подсказок (модель #284: бой с новым противником и пережитое).
+static func bank_words() -> String:
+	var have: int = Head.skill_points
+	var left: int = maxi(0, Growth.points_cap() - Head.arc_points)
+	var now: String = "Сейчас в копилке %s — столько карт навыков возьму, когда умру." % LifeWords.bank_marks(have) \
+			if have > 0 else "Сейчас копилка пуста."
+	var rule: String = "Кружок дают бой с тем, с кем ещё не дрался, и то, что пережил там, где раньше умирал. " \
+			+ "Из карт две — от того, как умер и что пережил, третья — любая."
+	var cap: String = "За эту арку соберу ещё %d." % left if left > 0 else "За эту арку больше не соберу."
+	return "%s %s %s" % [now, rule, cap]
 
 
 func _serif(text: String, font_size: int, color: Color, width: float) -> Label:

@@ -456,7 +456,7 @@ func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 
 
 func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> void:
-	_hud.show_journal_page("Управление")  # «Настройки» из меню паузы (#324)
+	_hud.show_journal_page("Настройки")  # «Настройки» из меню паузы (#324)
 	var page: PausePage = _hud.pause_page
 	page.wasd.button_pressed = true
 	page.slow.button_pressed = true
@@ -490,7 +490,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	file.close()
 	Settings.load_from(SETTINGS_PATH)
 	assert_false(Settings.wound_drops)
-	_hud.show_journal_page("Управление")
+	_hud.show_journal_page("Настройки")
 	var page: PausePage = _hud.pause_page
 	assert_true(page.wound_slashes.button_pressed)
 	assert_false(page.wound_drops.button_pressed)
@@ -502,20 +502,24 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	assert_false(Settings.test_build_on(), "старая строка test_build в настройках ничего не включает (В10)")
 	assert_false(Settings.needs_hint("J"))
 	_key(KEY_ESCAPE)
-	_hud.show_journal_page("Управление")
+	_hud.show_journal_page("Настройки")
 	assert_true(page.wound_drops.button_pressed)
 	assert_false(page.wound_slashes.button_pressed)
 
 
+## Подписи клавиш после трёх нажатий не гаснут, а тускнеют на месте (#337; ревью UX 17.12, N7).
 func test_hint_counters_are_independent_and_survive_reload() -> void:
+	var dim: float = _scene.KEY_DIM
 	for i: int in range(3):
 		_key(KEY_CTRL)
 		World.advance(1)
 		_scene._update_player_view()
+		_scene.bar.refresh_noah()
 		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
-		assert_eq(_scene.bar._mode.text.contains("Ctrl"), i < 2)
+		assert_almost_eq(_scene.bar._mode_key.modulate.a, 1.0 if i < 2 else dim, 0.01)
 	assert_true(_scene.get("_journal_hint").visible)
-	assert_true(_scene.get("_wait_hint").visible)
+	assert_eq(_scene.get("_journal_hint").modulate.a, 1.0)
+	assert_eq(_scene.bar._wait_key.modulate.a, 1.0)
 	for i: int in range(3):
 		_key(KEY_J)
 		_key(KEY_ESCAPE)
@@ -523,9 +527,12 @@ func test_hint_counters_are_independent_and_survive_reload() -> void:
 		World.clear_queue()
 	Settings.load_from(SETTINGS_PATH)
 	_scene._update_player_view()
-	assert_false(_scene.bar._mode.text.contains("Ctrl"))
-	assert_false(_scene.get("_journal_hint").visible)
-	assert_false(_scene.get("_wait_hint").visible)
+	_scene.bar.refresh_noah()
+	assert_true(_scene.bar._mode_key.visible, "Ctrl на кнопке остаётся")
+	assert_almost_eq(_scene.bar._mode_key.modulate.a, dim, 0.01)
+	assert_true(_scene.get("_journal_hint").visible, "J у портрета остаётся")
+	assert_almost_eq(_scene.get("_journal_hint").modulate.a, dim, 0.01)
+	assert_almost_eq(_scene.bar._wait_key.modulate.a, dim, 0.01)
 
 
 func _click(cell: Vector2i, run: bool = false) -> void:
@@ -539,18 +546,18 @@ func _click(cell: Vector2i, run: bool = false) -> void:
 
 
 func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
-	var toast: Label = _scene.get("_toast")
+	var toast: Label = _scene.get("_service")  # служебные строки — в углу, без очереди (#337)
 	_click(ArcData.blocked_cells()[0])
 	assert_true(World.queue.is_empty())
 	assert_true(toast.text.contains("не пройти"))
-	_scene.get("_toast").clear()  # строки идут очередью — следующая не ждёт за этой
+	_scene.get("_service").clear()
 	var target: Vector2i = TestKit.free_run_right(2)
 	assert_true(Grid.is_walkable(target))
 	_click(target - Vector2i.RIGHT)
 	assert_false(toast.text.contains("Shift"))
 	_click(target)
 	assert_true(toast.text.contains("Shift"))
-	_scene.get("_toast").clear()
+	_scene.get("_service").clear()
 	_click(target)
 	assert_eq(toast.text, "", "подсказка только на первый дальний клик")
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
@@ -588,7 +595,7 @@ func test_stone_button_explains_direction() -> void:
 	_hud._refresh_buttons()
 	for b: Node in _hud.buttons_box.get_children():
 		if (b as Button).text.contains("Бросить камень"):
-			assert_true((b as Button).tooltip_text.contains("летит, куда смотрю"))
+			assert_true(str(b.get_meta("hover_line", "")).contains("летит, куда смотрю"))
 			return
 	fail_test("Кнопка камня не найдена")
 

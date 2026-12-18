@@ -95,7 +95,7 @@ func test_open_and_return_preserve_pending_commands() -> void:
 	World.submit("move:2,3")
 	var queued: Array[String] = World.queue.duplicate()
 	var step: int = WorldState.step
-	hud.show_journal_page("Управление")  # из меню паузы — «Настройки» (#324)
+	hud.show_journal_page("Настройки")  # из меню паузы — «Настройки» (#324)
 	assert_true(page.is_visible_in_tree())
 	assert_true(Clock.paused)
 	page.logs.pressed.emit()
