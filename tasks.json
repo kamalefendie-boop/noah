@@ -111,7 +111,7 @@
       "issue": 179,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/world_view.gd",
@@ -119,9 +119,10 @@
         "tests/test_ink_fx.gd",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T19:19:01+00:00",
-      "slot": true
+      "note": "Шаг 3: пыль бега и падения",
+      "updated": "2026-12-18T19:19:11+00:00",
+      "slot": true,
+      "pr": 387
     },
     "NO-386": {
       "title": "След смерти: тень и миг смерти",
