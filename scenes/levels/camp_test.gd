@@ -1,5 +1,8 @@
 extends "res://scenes/levels/tent_test.gd"
 ## Самостоятельная примерка лагеря. В мир игры не пишет.
+const Mill = preload("res://scenes/levels/mill/mill.gd")
+const Wheel = preload("res://scenes/levels/mill/wheel.gd")
+const Kitchen = preload("res://scenes/levels/mill/kitchen.gd")
 const LAYOUT: String = "res://scenes/levels/camp/camp_layout.json"
 const Block = preload("res://scenes/levels/camp/blocks.gd")
 const Profile = preload("res://scenes/levels/camp/profile.gd")
@@ -12,6 +15,11 @@ var tents: Array[Shell] = []
 var objects: Dictionary[String,Node3D] = {}
 var origin: Vector2
 var fire: Vector3
+var mill: Mill
+var wheel: Wheel
+var kitchen: Kitchen
+var phase: float
+var wheel_axis: float
 
 
 func _build_shelters(view: Vector3) -> void:
@@ -27,6 +35,8 @@ func _build_shelters(view: Vector3) -> void:
 	for row: Dictionary in layout.items:
 		if row.id=="big_fire":
 			fire = _point(row)
+		if row.id=="mill_wheel":
+			wheel_axis = _point(row).x
 	for row: Dictionary in layout.items:
 		var node: Node3D
 		if row.kind=="tent":
@@ -36,6 +46,20 @@ func _build_shelters(view: Vector3) -> void:
 				add_child(tent)
 			tents.append(tent)
 			node = tent
+		elif row.id in ["mill","mill_wheel","kitchen","cauldron"]:
+			match row.id:
+				"mill":
+					mill = Mill.new()
+					node = mill
+				"mill_wheel":
+					wheel = Wheel.new()
+					node = wheel
+				_:
+					node = Kitchen.new()
+					if row.id=="kitchen":
+						kitchen = node
+			$Blocks.add_child(node)
+			captions.mark(node,row.name,row.height,true)
 		else:
 			var block: Block = Block.new()
 			$Blocks.add_child(block)
@@ -47,6 +71,12 @@ func _build_shelters(view: Vector3) -> void:
 		node.rotation_degrees.y = -float(row.rot_deg)
 		node.visible = row.get("enabled",true)
 		objects[row.id] = node
+		if node is Mill:
+			mill.build(row,wheel_axis-node.position.x)
+		elif node is Wheel:
+			wheel.build(row)
+		elif node is Kitchen:
+			node.build(row)
 		if node is Shell:
 			var title: String = profile.apply(node,row,fire,1 << tents.size())
 			node.build(view)
@@ -93,6 +123,10 @@ func overview() -> void:
 
 
 func _update_view(delta: float) -> void:
+	var view: Vector3 = floor_view.camera.global_basis.z
+	mill.follow(actor.global_position,view,delta)
+	kitchen.follow(actor.global_position,view,delta)
+	wheel.follow(actor.global_position,view,delta,false)
 	var active: Shell = null
 	for tent: Shell in tents:
 		tent.follow_actor(actor.global_position,delta)
@@ -105,6 +139,29 @@ func _update_view(delta: float) -> void:
 		fill.global_position = lamp.global_position
 		fill.omni_range = lamp.omni_range
 	fill.visible = active!=null
+	if mill.contains(actor.global_position):
+		var nearest: OmniLight3D = mill.lamps[0]
+		for lamp: OmniLight3D in mill.lamps:
+			if actor.global_position.distance_squared_to(lamp.global_position) < actor.global_position.distance_squared_to(nearest.global_position):
+				nearest = lamp
+		fill.global_position = nearest.global_position
+		fill.omni_range = nearest.omni_range
+		fill.show()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	set_phase(phase+delta*Wheel.SPEED)
+
+
+func set_phase(angle: float) -> void:
+	phase = fposmod(angle,TAU*2.)
+	wheel.rotor.rotation.z = phase
+	wheel.foam_material.set_shader_parameter("angle",phase)
+	mill.gear.rotation.z = phase
+	var driven: float = phase*Wheel.CAMS/float(Wheel.PINS)
+	mill.pinion.rotation.y = driven
+	mill.runner.rotation.y = driven
 
 
 func _unhandled_input(event: InputEvent) -> void:
