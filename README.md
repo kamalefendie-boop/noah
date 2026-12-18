@@ -16,5 +16,5 @@
 | [NO-085](https://github.com/kamalefendie-boop/noah/issues/85) | Бой — компактная сводка хода и единое оформление панели Ноя | Свободно | — | Решение автора 14.12: сводку хода оставить как в #36; остаток #85 — проверка глазами на отыгрыше |
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
-| [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | В работе | agent-864c8a764cfd3b92 | [PR #309](https://github.com/kamalefendie-boop/noah/pull/309) · шаг 1 слит, PR 309 · tests/test_ink_fx.gd |
+| [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | В работе | agent-864c8a764cfd3b92 | [PR #309](https://github.com/kamalefendie-boop/noah/pull/309) · шаг 1 слит, PR 309 · tests/test_ink_fx.gd, core/combat_strikes.gd, scenes/world_view.gd, scenes/death_show.gd |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
