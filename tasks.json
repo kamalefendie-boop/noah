@@ -51,16 +51,17 @@
       "issue": 340,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/start_menu.gd",
         "tests/test_menu_shot.gd",
         "tests/test_menu_shot.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T13:53:54+00:00",
-      "slot": true
+      "note": "стоп-кадр на месте портрета",
+      "updated": "2026-12-18T13:53:57+00:00",
+      "slot": true,
+      "pr": 357
     },
     "NO-341": {
       "title": "Меню: строка о сохранении на экране «Загрузка…» новой игры",
