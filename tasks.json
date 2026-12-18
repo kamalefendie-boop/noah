@@ -27,9 +27,10 @@
         "tests/test_noah_locator.gd.uid"
       ],
       "note": "Перенос на main, перекрытие по позе моделей; tests 8/8",
-      "updated": "2026-12-18T12:19:22+00:00",
+      "updated": "2026-12-18T12:39:16+00:00",
       "slot": true,
-      "pr": 70
+      "pr": 70,
+      "merging": true
     },
     "NO-076": {
       "title": "Проверка на слабом компьютере",
