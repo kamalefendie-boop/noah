@@ -232,6 +232,7 @@ func test_wound_style_in_pause_persists_and_changes_the_same_target() -> void:
 	for drops: bool in [true, false]:
 		camp._hud.show_journal_page("Управление")
 		var page: PausePage = camp._hud.pause_page
+		page.show_section("Интерфейс")  # рисунок ран — в разделе «Интерфейс» (#328)
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var button: Button = page.wound_drops if drops else page.wound_slashes
