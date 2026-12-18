@@ -69,7 +69,7 @@
       "issue": 324,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/pause_menu.gd",
@@ -83,9 +83,10 @@
         "tests/test_log_folder.gd",
         "tests/test_scene.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T10:39:23+00:00",
-      "slot": true
+      "note": "меню паузы по Esc",
+      "updated": "2026-12-18T10:39:27+00:00",
+      "slot": true,
+      "pr": 327
     },
     "NO-325": {
       "title": "Отклик в серой: встревает тот, кто подходит",
