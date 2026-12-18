@@ -126,10 +126,17 @@
         "core/head.gd",
         "scenes/main.gd",
         "tests/test_main_menu_info.gd",
-        "tests/test_main_menu_info.gd.uid"
+        "tests/test_main_menu_info.gd.uid",
+        "scenes/screen_fade.gd",
+        "scenes/screen_fade.gd.uid",
+        "scenes/menu_backdrop.gd",
+        "scenes/menu_backdrop.gd.uid",
+        "data/menu.json",
+        "audio/menu",
+        "scenes/menu"
       ],
       "note": "",
-      "updated": "2026-12-18T11:04:59+00:00"
+      "updated": "2026-12-18T11:06:33+00:00"
     }
   }
 }
