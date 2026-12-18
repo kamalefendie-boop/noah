@@ -98,7 +98,7 @@
       "issue": 179,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "assets/fx",
@@ -109,7 +109,7 @@
         "tests/test_ink_fx.gd.uid"
       ],
       "note": "шаг 1 слит, PR 309",
-      "updated": "2026-12-18T04:38:24+00:00",
+      "updated": "2026-12-18T04:38:27+00:00",
       "slot": true,
       "pr": 309,
       "merging": false
