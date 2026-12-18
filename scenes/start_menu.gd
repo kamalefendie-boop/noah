@@ -13,6 +13,11 @@ var _confirming: bool = false
 var _failed: bool = false
 ## «Выход» (#223): из стартового меню сохранять нечего — просто закрыть игру. Подменяется в тестах.
 var exit_button: Button
+## «Настройки» (#321): та же страница, что пауза, без выхода; «Назад» или Esc — обратно.
+var settings_button: Button
+var settings: PausePage
+var _settings_panel: PanelContainer
+var _frame: PanelContainer
 var _quit: Callable = func() -> void: get_tree().quit()
 
 
@@ -30,6 +35,7 @@ func _ready() -> void:
 	var frame: PanelContainer = PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 7))
 	center.add_child(frame)
+	_frame = frame
 	var spread: HBoxContainer = HBoxContainer.new()
 	spread.add_theme_constant_override("separation", 0)
 	frame.add_child(spread)
@@ -59,10 +65,15 @@ func _ready() -> void:
 	_secondary.focus_neighbor_top = _secondary.get_path_to(_primary)
 	_primary.pressed.connect(_first)
 	_secondary.pressed.connect(_second)
+	settings_button = _button(box)
+	settings_button.text = "Настройки"
+	settings_button.pressed.connect(open_settings)
 	exit_button = _button(box)
 	exit_button.text = "Выход"
-	_secondary.focus_neighbor_bottom = _secondary.get_path_to(exit_button)
-	exit_button.focus_neighbor_top = exit_button.get_path_to(_secondary)
+	_secondary.focus_neighbor_bottom = _secondary.get_path_to(settings_button)
+	settings_button.focus_neighbor_top = settings_button.get_path_to(_secondary)
+	settings_button.focus_neighbor_bottom = settings_button.get_path_to(exit_button)
+	exit_button.focus_neighbor_top = exit_button.get_path_to(settings_button)
 	exit_button.pressed.connect(func() -> void: _quit.call())
 	var rule: ColorRect = ColorRect.new()
 	rule.color = Color("675639")
@@ -80,7 +91,61 @@ func _ready() -> void:
 	_key(keys, "1–5", "Действие или ответ")
 	_key(keys, "J", "Журнал")
 	_key(keys, "Esc", "Пауза и все клавиши")
+	_build_settings(center)
 	_choices()
+
+
+func _build_settings(center: CenterContainer) -> void:
+	_settings_panel = PanelContainer.new()
+	_settings_panel.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 7))
+	_settings_panel.custom_minimum_size = Vector2(760, 560)
+	_settings_panel.visible = false
+	center.add_child(_settings_panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_settings_panel.add_child(box)
+	settings = PausePage.new()
+	settings.menu_mode = true
+	settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(settings)
+	var back: Button = Button.new()
+	back.name = "back"
+	back.text = "Назад   ·   Esc"
+	Ink.style(back)
+	back.pressed.connect(close_settings)
+	box.add_child(back)
+
+
+func open_settings() -> void:
+	settings.refresh()
+	_frame.visible = false
+	_settings_panel.visible = true
+	(_settings_panel.find_child("back", true, false) as Button).grab_focus()
+
+
+func close_settings() -> void:
+	settings.refresh()  # недоназначенная клавиша — отмена
+	_settings_panel.visible = false
+	_frame.visible = true
+	settings_button.grab_focus()
+
+
+func settings_open() -> bool:
+	return _settings_panel.visible
+
+
+## Строка о сохранении у «Продолжить»: «Жизнь 3 · второй день, вечер»; нет файла или негодный — пусто.
+static func save_summary() -> String:
+	var data: Dictionary = SaveFile.read(LoopManager.save_path)
+	var head: Dictionary = data.get("head", {}) if data.get("head") is Dictionary else {}
+	var world: Dictionary = data.get("world", {}) if data.get("world") is Dictionary else {}
+	var life: Variant = head.get("life")
+	var step: Variant = world.get("step")
+	if not (life is float or life is int) or not (step is float or step is int) or int(step) < 0:
+		return ""
+	var t: Dictionary = Clock.step_to_time(int(step))
+	return "Жизнь %d · %s день, %s" % [int(life), DayTasks.day_words(int(t["day"])),
+			str(DayTasks.PARTS[Clock.day_part(int(step))])]
 
 
 func _key(grid: GridContainer, key: String, action: String) -> void:
@@ -109,7 +174,9 @@ func _choices() -> void:
 	_primary.disabled = not available
 	_primary.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
 	_secondary.text = "Новая игра"
-	_message.text = "Игра сохраняется автоматически" if available else "Сохранений пока нет"
+	var summary: String = save_summary() if available else ""
+	_message.text = ("Игра сохраняется автоматически" if summary == "" else summary) if available \
+			else "Сохранений пока нет"
 	if _failed:
 		_message.text = "Не удалось загрузить игру.\nСохранение не изменено."
 	elif available and not FileAccess.file_exists(LoopManager.save_path):
@@ -138,6 +205,15 @@ func _second() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if settings_open():
+		var key: InputEventKey = event as InputEventKey
+		if settings.listening and key != null and key.pressed and not key.echo:
+			get_viewport().set_input_as_handled()
+			settings.rebind(key.keycode)
+		elif event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close_settings()
+		return
 	if _confirming and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_choices()
