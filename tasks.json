@@ -87,13 +87,13 @@
       "issue": 390,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-5a7157f718dc22d8",
       "areas": [
         "docs/art/mill"
       ],
-      "note": "",
-      "updated": "2026-12-18T20:51:14+00:00"
+      "note": "Эскизы 2734f89. До реализации ждём выбора автора.",
+      "updated": "2026-12-18T20:57:23+00:00"
     },
     "NO-179": {
       "title": "Эффекты тушью, шаг 4: вода и кровь под ногами",
