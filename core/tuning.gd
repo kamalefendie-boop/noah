@@ -15,10 +15,9 @@ static func load_arc(errors: Array[String]) -> void:
 	Actions.STONE_RANGE = _i(d, "stone_range", errors)
 	Actions.STONE_NOISE = _i(d, "stone_noise", errors)
 	Actions.STONE_CONE = _i(d, "stone_cone", errors)
-	if Actions.STONE_CONE <= 0 or Actions.STONE_CONE > 180:
-		errors.append("tuning.json: stone_cone — от 1 до 180 градусов")
-	# Целая проверка угла в шаге мира: cos² половины конуса в тысячных, считается один раз при загрузке.
-	Actions.STONE_CONE_COS2 = roundi(pow(cos(deg_to_rad(Actions.STONE_CONE * 0.5)), 2) * 1000.0)
+	Actions.STONE_TURN = _i(d, "stone_turn", errors)
+	if Actions.STONE_CONE <= 0 or Actions.STONE_CONE > 180 or Actions.STONE_TURN < 0 or Actions.STONE_TURN > 90:
+		errors.append("tuning.json: stone_cone — от 1 до 180 градусов, stone_turn — от 0 до 90")
 	Schedules.SEARCH_TURN_STEPS = _i(d, "search_turn_steps", errors)
 	Catches.COLLECT_MINUTES = _i(d, "collect_minutes", errors)
 	Dialogues.LIE_EXPOSE_MINUTES = _i(d, "lie_expose_minutes", errors)

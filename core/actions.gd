@@ -17,10 +17,10 @@ static var FOLLOW_DISTANCE: int  # data/tuning.json (аудит В5)
 static var FOLLOW_PICK: int  # data/tuning.json (аудит В5)
 static var STONE_RANGE: int  # data/tuning.json (аудит В5)
 static var STONE_NOISE: int  # data/tuning.json (аудит В5)
-## Конус перед Ноем, куда можно бросить камень, в градусах (tuning.json → stone_cone, #359), и cos² его
-## половины в тысячных — для целой проверки в шаге мира (считает Tuning).
+## Прицел (только интерфейс): конус перед телом Ноя, куда можно бросить, в градусах
+## (tuning.json → stone_cone, #359), и насколько Ной поворачивается за мышью в прицеле (stone_turn, #362).
 static var STONE_CONE: int
-static var STONE_CONE_COS2: int
+static var STONE_TURN: int
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"
@@ -385,36 +385,38 @@ static func stone_target(id: String) -> Vector2i:
 	return Vector2i(xy[0].to_int(), xy[1].to_int())
 
 
-## Долетит ли камень: не дальше STONE_RANGE, в конусе STONE_CONE перед Ноем (не вбок и не за спину;
-## #359), на проходимую клетку и по прямой без препятствий.
+## Долетит ли камень (правило мира): не дальше STONE_RANGE, на проходимую клетку и по прямой без
+## препятствий. Конус перед телом — правило прицела (stone_cells), тело — только показ (#362).
 func stone_reach(target: Vector2i) -> bool:
 	var from: Vector2i = WorldState.noah_cell()
 	if target == from or Rules.dist(from, target) > STONE_RANGE or not Grid.is_walkable(target):
 		return false
-	var look: Vector2i = WorldState.DIRS[WorldState.noah_dir]
-	var off: Vector2i = target - from
-	if not in_stone_cone(off, look):
-		return false
 	return Perception.line_clear(from, target)
 
 
-## Смещение off — в конусе броска вокруг взгляда look. Только целые числа.
-static func in_stone_cone(off: Vector2i, look: Vector2i) -> bool:
-	var dot: int = off.x * look.x + off.y * look.y
-	if STONE_CONE >= 180:
-		return dot >= 0
-	return dot > 0 and dot * dot * 1000 >= STONE_CONE_COS2 * off.length_squared() * look.length_squared()
+## Клетка в конусе прицела вокруг угла aim (рад, от оси x сетки к оси y). Только интерфейс.
+static func in_stone_cone(off: Vector2i, aim: float) -> bool:
+	if off == Vector2i.ZERO:
+		return false
+	return absf(angle_difference(aim, atan2(float(off.y), float(off.x)))) <= deg_to_rad(STONE_CONE * 0.5) + 0.001
 
 
-## Все клетки, куда долетит камень, — по строкам, слева направо.
-func stone_cells() -> Array[Vector2i]:
+## Куда долетит камень в прицеле с углом aim — по строкам, слева направо.
+func stone_cells(aim: float) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var from: Vector2i = WorldState.noah_cell()
 	for y: int in range(from.y - STONE_RANGE, from.y + STONE_RANGE + 1):
 		for x: int in range(from.x - STONE_RANGE, from.x + STONE_RANGE + 1):
-			if stone_reach(Vector2i(x, y)):
-				out.append(Vector2i(x, y))
+			var c: Vector2i = Vector2i(x, y)
+			if in_stone_cone(c - from, aim) and stone_reach(c):
+				out.append(c)
 	return out
+
+
+## Угол прицела: за мышью (want), но не дальше STONE_TURN от опоры base — куда смотрело тело (рад).
+static func aim_angle(base: float, want: float) -> float:
+	var turn: float = deg_to_rad(STONE_TURN)
+	return base + clampf(angle_difference(base, want), -turn, turn)
 
 
 ## Куда упадёт камень при щелчке по клетке: сама клетка, если долетит, иначе ближайшая доступная;
@@ -518,6 +520,7 @@ func _builtin_do(what: String) -> void:
 			var target: Vector2i = cell
 			if arg != "":
 				target = stone_target(STONE_AIM + arg)  # прицел (#357): клетка уже проверена в start
+				WorldState.noah_dir = Rules.dir_towards(cell, target)  # бросил — смотрит туда (#362)
 			else:
 				# Старая команда без цели (записи до #357, бот): прямо по взгляду до препятствия.
 				var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
