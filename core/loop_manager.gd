@@ -605,9 +605,46 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	return true
 
 
+## Выход из игры крестиком окна — сохранение в миг выхода (решение автора 18.12, #321).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and booted:
 		save()
+
+
+# --- точка возврата для выхода в меню (#321) --------------------------------------
+
+## Выход в главное меню возвращает жизнь к последнему возврату — и мир, и память Ноя как в тот миг
+## (решение автора 18.12): срочно уйти — на рабочий стол, там сохраняется миг выхода; меню же не
+## даёт переиграть с выгодой, теряется только время. Копия сохранения в миг возврата — отдельным файлом.
+func checkpoint_path() -> String:
+	return save_path.get_basename() + "_point.json"
+
+
+func _ready() -> void:
+	world_restored.connect(_write_checkpoint)
+
+
+## Каждый возврат к жизни (новая игра, смерть, срыв, следующая арка, назад на неделю) — новая точка.
+## Загрузка точку не меняет: «Продолжить» после рабочего стола помнит прежнюю.
+func _write_checkpoint(info: Dictionary) -> void:
+	if str(info.get("reason", "")) == "load" or RunState.simulating or RunState.building:
+		return
+	SaveFile.write(checkpoint_path(), save_data(), true, false)
+
+
+## Выйти в меню: основное сохранение становится точкой возврата (и .bak — тоже, без мига выхода).
+## Точки нет или она негодна (старое сохранение) — сохраняем миг выхода, как раньше.
+func leave_to_menu() -> bool:
+	var point: Dictionary = SaveFile.read(checkpoint_path(), false)
+	if not _complete_save(point):
+		save()
+		return false
+	if SaveFile.write(save_path, point, true) != OK:
+		save()
+		return false
+	Head.dirty = false
+	return true
+
 
 
 func _fresh_seed() -> int:

@@ -15,11 +15,16 @@ var logs: Button
 var log_info: Label
 var _folder_exists: Callable = DirAccess.dir_exists_absolute
 var _open_folder: Callable = OS.shell_open
-## Выход (#223, ревью UX 17.12): сначала сохранить, потом — в меню (сцена заново, со стартовым
-## меню) или из игры. Подменяются в тестах.
+## Выход (#223, #321): из игры — сохранить миг выхода; в меню — жизнь начнётся с последнего возврата
+## (LoopManager.leave_to_menu), поэтому сначала подтверждение. Подменяются в тестах.
 var to_menu: Button
 var quit_game: Button
+var menu_warning: Label
+## Пауза в главном меню (#321): только клавиши и настройки, без выхода и логов игры.
+var menu_mode: bool = false
+var _confirm_menu: bool = false
 var _save: Callable = func() -> void: LoopManager.save()
+var _save_for_menu: Callable = func() -> void: LoopManager.leave_to_menu()
 var _leave: Callable = func(menu: bool) -> void:
 	if menu:
 		# Мир стоит, пока игрок в меню; «Продолжить» читает сохранение заново.
@@ -51,7 +56,7 @@ func _ready() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
-	_line(box, "Пауза", true)
+	_line(box, "Настройки" if menu_mode else "Пауза", true)
 	# Клавиши по группам (#86): клавиша — плашкой в левом столбце, действие — справа, одна команда — одна строка.
 	var general: GridContainer = _group(box, "Общее")
 	_key_row(general, "Esc", "продолжить")
@@ -124,23 +129,37 @@ func _ready() -> void:
 	logs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	logs.pressed.connect(_show_logs)
 	box.add_child(logs)
-	_line(box, "Выход   ·   игра сохранена: выход ничего не отнимет", true)
+	if menu_mode:
+		return
+	_line(box, "Выход", true)
+	_line(box, "Из игры — сохранится этот миг. В меню — жизнь начнётся заново с пробуждения.")
 	var exits: HBoxContainer = HBoxContainer.new()
 	exits.add_theme_constant_override("separation", 12)
 	box.add_child(exits)
 	to_menu = Button.new()
-	to_menu.text = "Выйти в меню"
+	to_menu.text = TO_MENU
 	to_menu.pressed.connect(func() -> void: leave(true))
 	exits.add_child(to_menu)
 	quit_game = Button.new()
 	quit_game.text = "Выйти из игры"
 	quit_game.pressed.connect(func() -> void: leave(false))
 	exits.add_child(quit_game)
+	menu_warning = _line(box, "")
 
 
-## Сохранить и выйти: в меню (menu) или из игры.
+const TO_MENU: String = "Выйти в меню"
+const TO_MENU_SURE: String = "Да, в меню"
+const MENU_WARNING: String = "Всё, что было после пробуждения, пропадёт: и в мире, и в памяти Ноя. Нужно уйти срочно — выходи из игры, она сохранит этот миг."
+
+
+## Выйти: из игры — сохранить миг и закрыть; в меню — со второго нажатия, жизнь с пробуждения.
 func leave(menu: bool) -> void:
-	_save.call()
+	if menu and not _confirm_menu:
+		_confirm_menu = true
+		to_menu.text = TO_MENU_SURE
+		menu_warning.text = MENU_WARNING
+		return
+	(_save_for_menu if menu else _save).call()
 	_leave.call(menu)
 
 
@@ -300,6 +319,10 @@ func _line(box: VBoxContainer, text: String, heading: bool = false) -> Label:
 
 func refresh() -> void:
 	Settings.load_once()
+	if to_menu != null:
+		_confirm_menu = false
+		to_menu.text = TO_MENU
+		menu_warning.text = ""
 	wound_slashes.set_pressed_no_signal(not Settings.wound_drops)
 	wound_drops.set_pressed_no_signal(Settings.wound_drops)
 	wasd.set_pressed_no_signal(Settings.wasd)
