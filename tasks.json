@@ -20,13 +20,10 @@
       "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "scenes/noah_locator.gd",
-        "scenes/noah_locator.gd.uid",
-        "tests/test_noah_locator.gd",
-        "tests/test_noah_locator.gd.uid"
+        "scenes/world_view.gd"
       ],
-      "note": "Автор 18.12: Claude доделывает сам — PR #70 на старой базе, модели людей уже в игре",
-      "updated": "2026-12-18T12:07:06+00:00",
+      "note": "Перенос на main, перекрытие по позе моделей; tests 8/8",
+      "updated": "2026-12-18T12:19:17+00:00",
       "slot": true,
       "pr": 70
     },
