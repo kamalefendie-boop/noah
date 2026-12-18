@@ -89,24 +89,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-317": {
-      "title": "Серая арка: Драматург с шаблонами включён",
-      "issue": 317,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "data/grey/drama.json",
-        "data/grey/snapshots",
-        "data/grey/paths"
-      ],
-      "note": "Драматург в серой, ждёт CI",
-      "updated": "2026-12-18T09:57:14+00:00",
-      "slot": true,
-      "pr": 320,
-      "merging": true
-    },
     "NO-321": {
       "title": "Сохранение: выход в меню с пробуждения, настройки в меню",
       "issue": 321,
