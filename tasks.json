@@ -75,10 +75,20 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "tests/test_killer_seen.gd"
+        "core/death_chain.gd",
+        "core/death_chain.gd.uid",
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "core/catches.gd",
+        "core/relations.gd",
+        "core/combat_strikes.gd",
+        "data/death_chain.json",
+        "scenes/death_album.gd",
+        "tests/test_death_chain.gd",
+        "tests/test_death_chain.gd.uid"
       ],
       "note": "шаги 1-2 слиты, PR 299 и 301",
-      "updated": "2026-12-17T23:46:05+00:00",
+      "updated": "2026-12-18T00:07:07+00:00",
       "slot": true,
       "pr": 299,
       "merging": false
