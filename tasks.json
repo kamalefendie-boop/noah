@@ -116,7 +116,7 @@
       "issue": 359,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/actions.gd",
@@ -128,9 +128,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T14:58:50+00:00",
-      "slot": true
+      "note": "Конус 120°, без подсказки, место под анимацию",
+      "updated": "2026-12-18T14:59:00+00:00",
+      "slot": true,
+      "pr": 360
     }
   }
 }
