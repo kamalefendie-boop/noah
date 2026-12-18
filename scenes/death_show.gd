@@ -252,6 +252,9 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	# Чернила смерти на земле под Ноем (#179): видны и игровой камере, и камере глаз; мир потом пересоздаётся.
 	InkFx.ground(view, "ink_death", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))),
 			"death:%d" % int(info.get("n", 0)))
+	# Пыль от падения тела (#179, шаг 3).
+	InkFx.fly(view, "dust_fall", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))) + Vector3(0.0, 0.3, 0.0),
+			Vector3.ZERO, "death:%d:fall" % int(info.get("n", 0)))
 	_ink.visible = true
 	_ink.modulate.a = 1.0
 	_ink_mat.set_shader_parameter("amount", 0.0)

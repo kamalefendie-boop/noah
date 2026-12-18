@@ -88,3 +88,16 @@ func test_hit_event_carries_the_outcome() -> void:
 	Combat.combats.erase(FIGHT)
 	WorldState.combat = {}
 	Combat.showing = false
+
+
+## Шаг 3 (#179): пыль из-под ног — только на бегу, по соседней клетке и вне боя; пыль падения — летящая.
+func test_run_dust_only_when_running_out_of_combat() -> void:
+	var run: int = int(Grid.STEPS_PER_CELL["run"])
+	var walk: int = int(Grid.STEPS_PER_CELL["walk"])
+	assert_true(WorldView.run_dust_due(Vector2i(3, 3), Vector2i(4, 4), run, false))
+	assert_false(WorldView.run_dust_due(Vector2i(3, 3), Vector2i(4, 4), walk, false), "шагом — без пыли")
+	assert_false(WorldView.run_dust_due(Vector2i(3, 3), Vector2i(4, 4), run, true), "в бою — своя подача")
+	assert_false(WorldView.run_dust_due(Vector2i(3, 3), Vector2i(9, 9), run, false), "откат или прыжок — не шаг")
+	assert_false(WorldView.run_dust_due(Vector2i(-1, -1), Vector2i(4, 4), run, false), "первая клетка вида")
+	for id: String in ["dust_run", "dust_fall"]:
+		assert_eq(str(InkFx.effect(id).get("kind", "")), "fly", id)
