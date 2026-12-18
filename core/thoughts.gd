@@ -3,12 +3,15 @@ extends RefCounted
 ## Мысли Ноя — один канал («Летопись», раздел 14; ревью избыточности B7). Только показ:
 ## мир не читает и не меняет. Каждая система кладёт мысль своим видом (data/thoughts.json → kinds);
 ## на экране одна строка; первой идёт самая важная группа (order); следующая ждёт, пока Ной не
-## сделает шаг; после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
+## сделает шаг, — кроме групп no_wait (цена и опасность: решение автора 18.12, #353), они встают
+## сразу; после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
 
 const DATA_PATH: String = "res://data/thoughts.json"
 
 static var _loaded: bool = false
 static var _order: Array[String] = []
+## Группы, которые не ждут шага Ноя (thoughts.json → no_wait).
+static var _no_wait: Array[String] = []
 static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
@@ -41,6 +44,8 @@ static func _ensure_loaded() -> void:
 		push_error("thoughts.json: не прочитать")
 	for g: Variant in d.get("order", []):
 		_order.append(str(g))
+	for g: Variant in d.get("no_wait", []):
+		_no_wait.append(str(g))
 	_kinds = d.get("kinds", {})
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
@@ -56,6 +61,9 @@ static func _ensure_loaded() -> void:
 static func check_data() -> Array[String]:
 	_ensure_loaded()
 	var errors: Array[String] = []
+	for group: String in _no_wait:
+		if not _order.has(group):
+			errors.append("thoughts.json: no_wait «%s» — нет такой группы в order" % group)
 	for group: Variant in _style:
 		var st: Variant = _style[group]
 		var color: Variant = (st as Dictionary).get("color", [1, 1, 1]) if st is Dictionary else null
@@ -185,7 +193,7 @@ static func tick(delta: float) -> bool:
 		if _left <= 0.0:
 			current = {}
 			changed = true
-	if current.is_empty() and _moved and not _queue.is_empty():
+	if current.is_empty() and not _queue.is_empty() and (_moved or _best_waits_not()):
 		_show(_pop_best())
 		changed = true
 	return changed
@@ -229,6 +237,14 @@ static func _show(e: Dictionary) -> void:
 	current = e
 	_left = duration(str(e["text"]))
 	_moved = false
+
+
+## Самая важная в очереди — из группы, что не ждёт шага (no_wait).
+static func _best_waits_not() -> bool:
+	var rank: int = _order.size()
+	for e: Dictionary in _queue:
+		rank = mini(rank, int(e["rank"]))
+	return rank >= 0 and rank < _order.size() and _no_wait.has(_order[rank])
 
 
 static func _pop_best() -> Dictionary:
