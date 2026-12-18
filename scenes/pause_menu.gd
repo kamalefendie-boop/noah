@@ -111,8 +111,16 @@ func _button(box: VBoxContainer, text: String, act: Callable) -> Button:
 	Ink.style(b)
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(act)
+	b.mouse_entered.connect(func() -> void:  # одна подсветка (#342, Ж1)
+		if not b.disabled and b.visible:
+			b.grab_focus())
 	box.add_child(b)
 	return b
+
+
+func _ring() -> void:
+	StartMenu.ring([continue_button, settings_button, quit_button, restart_button, menu_button,
+			confirm_button, report_button])
 
 
 func _gap(box: VBoxContainer) -> void:
@@ -171,6 +179,7 @@ func choose(what: String) -> void:
 	message.text = loss_words()  # что срочный выход сохраняет миг — уже написано под «Выйти на рабочий стол»
 	confirm_button.text = RESTART_SURE if what == "restart" else TO_MENU_SURE
 	confirm_button.visible = true
+	_ring()
 	asked.grab_focus()
 
 
@@ -201,13 +210,13 @@ func _reset() -> void:
 		b.disabled = false
 	confirm_button.visible = false
 	message.text = ""
+	_ring()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+	if event.is_action_pressed("ui_cancel"):  # действие, не клавиша (#342, Ж9)
 		get_viewport().set_input_as_handled()
 		if confirming != "":
 			_reset()

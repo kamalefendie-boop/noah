@@ -29,6 +29,7 @@ var shot: TextureRect
 var _portrait: TextureRect
 ## «Новая игра» после пройденного пролога: игрок выбирает, с пролога или сразу в лагерь.
 var choosing_prologue: bool = false
+var back_button: Button
 var skip_prologue: bool = false
 ## «Сообщить об ошибке» (#348): собрать архив-отчёт; подменяется в тестах.
 var _report: Callable = func() -> String:
@@ -102,27 +103,24 @@ func _ready() -> void:
 	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_primary = _button(box)
 	_secondary = _button(box)
-	_primary.focus_neighbor_bottom = _primary.get_path_to(_secondary)
-	_secondary.focus_neighbor_top = _secondary.get_path_to(_primary)
 	_primary.pressed.connect(_first)
 	_secondary.pressed.connect(_second)
+	# «Назад» в выборе пролога (#342, Ж5): с одной мышью из выбора тоже есть выход.
+	back_button = _button(box)
+	back_button.text = "Назад"
+	back_button.visible = false
+	back_button.pressed.connect(_choices)
 	settings_button = _button(box)
 	settings_button.text = "Настройки"
 	settings_button.pressed.connect(open_settings)
 	exit_button = _button(box)
 	exit_button.text = "Выход"
-	_secondary.focus_neighbor_bottom = _secondary.get_path_to(settings_button)
-	settings_button.focus_neighbor_top = settings_button.get_path_to(_secondary)
-	settings_button.focus_neighbor_bottom = settings_button.get_path_to(exit_button)
-	exit_button.focus_neighbor_top = exit_button.get_path_to(settings_button)
 	exit_button.pressed.connect(func() -> void: _leave_game())
 	report_button = _button(box)
 	report_button.text = "Сообщить об ошибке"
 	report_button.add_theme_font_size_override("font_size", 16)
 	report_button.custom_minimum_size.y = 34
 	report_button.pressed.connect(report_bug)
-	exit_button.focus_neighbor_bottom = exit_button.get_path_to(report_button)
-	report_button.focus_neighbor_top = report_button.get_path_to(exit_button)
 	build_label = Label.new()
 	build_label.name = "build"
 	build_label.text = "сборка " + SessionLog.build_version()
@@ -225,8 +223,36 @@ func _button(box: VBoxContainer) -> Button:
 	var focus: StyleBoxFlat = Ink.panel(Color.TRANSPARENT, Ink.GOLD, 6)
 	focus.set_border_width_all(2)
 	button.add_theme_stylebox_override("focus", focus)
+	# Одна подсветка (#342, Ж1): мышь переводит фокус клавиатуры на себя.
+	button.mouse_entered.connect(func() -> void:
+		if not button.disabled and button.focus_mode != Control.FOCUS_NONE:
+			button.grab_focus())
 	box.add_child(button)
 	return button
+
+
+## Стрелки ходят по видимым кнопкам по кругу (#342, Ж1): с последней вниз — на первую.
+static func ring(buttons: Array[Button]) -> void:
+	var live: Array[Button] = []
+	for b: Button in buttons:
+		if b.visible and not b.disabled and b.focus_mode != Control.FOCUS_NONE:
+			live.append(b)
+	for i: int in live.size():
+		var b: Button = live[i]
+		b.focus_neighbor_bottom = b.get_path_to(live[(i + 1) % live.size()])
+		b.focus_neighbor_top = b.get_path_to(live[(i - 1 + live.size()) % live.size()])
+		b.focus_next = b.focus_neighbor_bottom
+		b.focus_previous = b.focus_neighbor_top
+
+
+## Вид кнопки меню: обычный или красный — для необратимого (#342, Ж4).
+static func _plain(b: Button, risk: bool = false) -> void:
+	Ink.style(b, risk)
+	b.add_theme_font_size_override("font_size", 21)
+
+
+func _ring() -> void:
+	ring([_primary, _secondary, back_button, settings_button, exit_button, report_button])
 
 
 func _choices() -> void:
@@ -236,8 +262,13 @@ func _choices() -> void:
 	var available: bool = LoopManager.has_save_files() and state != "old"
 	for b: Button in [_secondary, settings_button, exit_button, report_button]:
 		b.disabled = false
+		b.visible = true
+	back_button.visible = false
+	_plain(_primary)
 	_primary.text = "Продолжить"
 	_primary.disabled = not available
+	# Без сохранений «Продолжить» не видна (#342, Ж3); у старого и битого — серая, есть что объяснить.
+	_primary.visible = LoopManager.has_save_files()
 	_primary.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
 	_secondary.text = "Новая игра"
 	var summary: String = save_summary() if available else ""
@@ -257,6 +288,7 @@ func _choices() -> void:
 	elif available and not FileAccess.file_exists(LoopManager.save_path):
 		_message.text = "Доступна резервная копия"
 	_show_shot(available and state == "ok" and not LoopManager.backup_only())
+	_ring()
 	(_primary if available else _secondary).grab_focus()
 
 
@@ -294,8 +326,14 @@ func _new_game() -> void:
 		_message.text = PROLOGUE_ASK
 		_primary.disabled = false
 		_primary.focus_mode = Control.FOCUS_ALL
+		_primary.visible = true
+		_plain(_primary)
 		_primary.text = "С пролога"
 		_secondary.text = "Сразу в лагерь"
+		back_button.visible = true
+		for b: Button in [settings_button, exit_button, report_button]:
+			b.visible = false
+		_ring()
 		_primary.grab_focus()
 		return
 	_begin(true, false)
@@ -304,7 +342,7 @@ func _new_game() -> void:
 ## Выбор сделан: «Загрузка…», экран гаснет вместе с музыкой, потом главная сцена грузит мир.
 func _begin(fresh: bool, skip: bool) -> void:
 	skip_prologue = skip
-	for b: Button in [_primary, _secondary, settings_button, exit_button, report_button]:
+	for b: Button in [_primary, _secondary, back_button, settings_button, exit_button, report_button]:
 		b.disabled = true
 	# Новая игра (#341): пока собирается мир, на чёрном — главное правило сохранений, двумя строками.
 	var words: String = loading_words(fresh)
@@ -346,14 +384,36 @@ func _second() -> void:
 	elif LoopManager.has_save_files() and LoopManager.save_state() != "old":
 		# На месте «Новой игры» теперь отмена: двойной щелчок не сотрёт прохождение.
 		_confirming = true
-		_message.text = "Начать заново?\nТекущее сохранение будет заменено."
+		_message.text = replace_words()
 		_primary.disabled = false
 		_primary.focus_mode = Control.FOCUS_ALL
-		_primary.text = "Начать заново"
-		_secondary.text = "Отмена"
+		_primary.text = REPLACE
+		_plain(_primary, true)
+		_secondary.text = KEEP
+		_ring()
 		_secondary.grab_focus()
 	else:
 		_new_game()
+
+
+const REPLACE: String = "Заменить и начать"
+const KEEP: String = "Оставить"
+
+
+## Что пропадёт при новой игре (#342, Ж4): «Начать заново?\nПрохождение заменится: жизнь 3, в игре 2 ч 05 мин».
+static func replace_words() -> String:
+	var data: Dictionary = SaveFile.read(LoopManager.save_path)
+	var head: Dictionary = data.get("head", {}) if data.get("head") is Dictionary else {}
+	var parts: PackedStringArray = []
+	var life: Variant = head.get("life")
+	if life is float or life is int:
+		parts.append("жизнь %d" % int(life))
+	var played: Variant = head.get("play_seconds", 0)
+	if (played is float or played is int) and int(played) >= 60:
+		parts.append("в игре " + played_words(int(played)))
+	if parts.is_empty():
+		return "Начать заново?\nТекущее прохождение заменится."
+	return "Начать заново?\nПрохождение заменится: " + ", ".join(parts) + "."
 
 
 func _input(event: InputEvent) -> void:
