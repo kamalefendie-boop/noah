@@ -81,29 +81,6 @@
       ],
       "note": "",
       "updated": "2026-12-18T18:50:21+00:00"
-    },
-    "NO-390": {
-      "title": "Лагерь — мельница, водяное колесо и кухня под навесом",
-      "issue": 390,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "codex-a00a11e5ffbad4bd",
-      "areas": [
-        "docs/art/mill",
-        "assets/mill",
-        "scenes/levels/mill",
-        "scenes/levels/camp_test.gd",
-        "scenes/levels/camp/camp_layout.json",
-        "shaders/mill",
-        "tests/test_mill.gd",
-        "tests/test_mill.gd.uid"
-      ],
-      "note": "b4aa790, 46 кадров. GUT 1385/1387, два ожидают. Запуск чистый, ждём CI.",
-      "updated": "2026-12-18T22:20:56+00:00",
-      "slot": true,
-      "pr": 394,
-      "merging": true
     }
   }
 }

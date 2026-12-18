@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-390 · Claude 1/5: NO-364 · Слияние и проверка main — NO-390
+Места PR · Codex 0/3 · Claude 1/5: NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -19,4 +19,3 @@
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-384](https://github.com/kamalefendie-boop/noah/issues/384) | Пять моделей с ригом из needs_rig в git | В работе | agent-80f9f5ca582f92c0 | assets/characters/goblin_scavenger |
-| [NO-390](https://github.com/kamalefendie-boop/noah/issues/390) | Лагерь — мельница, водяное колесо и кухня под навесом | На ревью | codex-a00a11e5ffbad4bd | [PR #394](https://github.com/kamalefendie-boop/noah/pull/394) · b4aa790, 46 кадров. GUT 1385/1387, два ожидают. Запуск чистый, ждём CI. · docs/art/mill, assets/mill, scenes/levels/mill, scenes/levels/camp_test.gd, scenes/levels/camp/camp_layout.json, shaders/mill, tests/test_mill.gd, tests/test_mill.gd.uid |
