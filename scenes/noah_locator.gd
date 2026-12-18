@@ -1,7 +1,8 @@
 class_name NoahLocator
 extends Node2D
-## Дочерний узел WorldView. Отметка следует за показом Ноя между клетками.
-## Ничего не выбирает мышью и не запрашивает у мира, кто стоит за преградой.
+## Дочерний узел WorldView. Ной за преградой: закрытая часть модели рисуется силуэтом тушью
+## поверх преграды (#350, два прохода по глубине и трафарету, видеокарта сама знает, что закрыто),
+## а под ногами — дуги его клетки (#37). Ничего не выбирает мышью и не спрашивает мир.
 
 const INK: Color = Color("211b19")
 const LIGHT: Color = Color("fff0bf")
@@ -12,18 +13,22 @@ const FADE_OUT: float = 0.18
 const BONE_PAD: float = 0.09
 const HEAD_TOP: float = 0.14
 
-var _figure: PackedVector2Array = PackedVector2Array([
-	Vector2(-3, -29), Vector2(-8, -26), Vector2(-10, -13), Vector2(-6, -15),
-	Vector2(-5, 0), Vector2(-2, 0), Vector2(0, -12), Vector2(2, 0), Vector2(5, 0),
-	Vector2(6, -15), Vector2(10, -13), Vector2(8, -26), Vector2(3, -29), Vector2(-3, -29)])
+const MARK_SHADER: String = "res://shaders/noah_xray_mark.gdshader"
+const XRAY_SHADER: String = "res://shaders/noah_xray.gdshader"
+## Порядок в прозрачной очереди: после прочего прозрачного, метка раньше силуэта.
+const MARK_PRIORITY: int = 100
 
 @onready var _view: WorldView = get_parent() as WorldView
 var _props: Array[MeshInstance3D] = []
 var _remaining: float = 0.0
+## Силуэт Ноя сквозь преграду (#350): поверх его сеток — метка трафарета и силуэт.
+var xray: ShaderMaterial
+var _dressed: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
 	self_modulate.a = 0.0
+	_dress_noah()
 	# Декорации и предметы создаются вместе с видом. Плоскость земли, разметку,
 	# цель движения и узлы подсветки в проверку не включаем.
 	var floor_height: float = _view._target.get_aabb().size.y
@@ -34,8 +39,26 @@ func _ready() -> void:
 			_props.append(body)
 
 
+## Метка трафарета и силуэт — поверх всех сеток Ноя (модель или капсула).
+func _dress_noah() -> void:
+	var mark: ShaderMaterial = ShaderMaterial.new()
+	mark.shader = load(MARK_SHADER) as Shader
+	mark.render_priority = MARK_PRIORITY
+	xray = ShaderMaterial.new()
+	xray.shader = load(XRAY_SHADER) as Shader
+	xray.render_priority = MARK_PRIORITY + 1
+	mark.next_pass = xray
+	for node: Node in _view.noah.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.material_overlay == null:
+			mi.material_overlay = mark
+			_dressed.append(mi)
+
+
 func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
+	# Застывший миг смерти и камера глаз (DeathShow) — без силуэта.
+	xray.set_shader_parameter("strength", 0.0 if _view.held else 1.0)
 	if camera == null or _view.held or not _view.noah.is_visible_in_tree() or _view.is_queued_for_deletion():
 		_remaining = 0.0
 		self_modulate.a = 0.0
@@ -116,14 +139,7 @@ func _draw() -> void:
 	var feet: Vector3 = _view.noah.global_position
 	var center: Vector2 = camera.unproject_position(feet)
 	var scale_px: float = get_viewport_rect().size.y / camera.size
-	# Знак опирается на ту же точку, что и Ной. Над головой прохожего
-	# метка выглядела бы как указатель на самого прохожего.
-	var unit: float = clampf(scale_px / 60.0, 0.85, 1.4)
-	draw_set_transform(center, 0.0, Vector2.ONE * unit)
-	draw_polyline(_figure, INK, 3.0, true)
-	draw_colored_polygon(_figure, LIGHT)
-	draw_circle(Vector2(0, -35), 6.5, INK, true, -1.0, true)
-	draw_circle(Vector2(0, -35), 5.0, LIGHT, true, -1.0, true)
+	# Дуги — на той же точке, что Ной: над головой прохожего метка указывала бы на него.
 	# В проекции круга на земле оставляем два просвета для разметки клетки.
 	draw_set_transform(center, 0.0, Vector2(1.0, camera.global_basis.z.y))
 	for side: float in [0.0, PI]:

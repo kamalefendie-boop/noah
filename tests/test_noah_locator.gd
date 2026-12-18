@@ -166,3 +166,18 @@ func test_model_box_follows_pose() -> void:
 	assert_lt(maxf(stand.size.x, stand.size.z), 1.2, "не поза «T»")
 	fig.animate(0.0, true)
 	assert_lt(NoahLocator.pose_box(fig.skeleton).size.y, 0.9, "убитый лежит — рамка низкая")
+
+
+func test_noah_wears_xray_and_it_sleeps_while_held() -> void:
+	assert_false(_locator._dressed.is_empty(), "силуэт надет на сетки Ноя")
+	for mi: MeshInstance3D in _locator._dressed:
+		var mark: ShaderMaterial = mi.material_overlay as ShaderMaterial
+		assert_not_null(mark)
+		assert_eq(mark.next_pass, _locator.xray, "метка трафарета, за ней силуэт")
+		assert_lt(mark.render_priority, _locator.xray.render_priority)
+	_locator._process(0.1)
+	assert_eq(float(_locator.xray.get_shader_parameter("strength")), 1.0)
+	_view.held = true
+	_locator._process(0.1)
+	assert_eq(float(_locator.xray.get_shader_parameter("strength")), 0.0, "миг смерти и камера глаз — без силуэта")
+	_view.held = false
