@@ -129,14 +129,15 @@
       "issue": 266,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T15:53:19+00:00",
-      "slot": true
+      "note": "PLAN сверен; CLAUDE.md и AGENT_TASKS уже были исправлены",
+      "updated": "2026-12-18T15:53:36+00:00",
+      "slot": true,
+      "pr": 368
     }
   }
 }
