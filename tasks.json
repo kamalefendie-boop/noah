@@ -129,7 +129,7 @@
       "issue": 348,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/pause_menu.gd",
@@ -150,9 +150,10 @@
         "tests/test_settings_page.gd",
         "tests/test_start_menu.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T12:50:49+00:00",
-      "slot": true
+      "note": "шесть правок меню по аудиту",
+      "updated": "2026-12-18T12:50:52+00:00",
+      "slot": true,
+      "pr": 350
     },
     "NO-350": {
       "title": "Силуэт Ноя сквозь преграду",
