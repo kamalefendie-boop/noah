@@ -15,7 +15,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	Development.simulating = false
+	RunState.simulating = false
 
 
 func _ids() -> Array[String]:
@@ -30,7 +30,7 @@ func _stage(id: String) -> void:
 	for st: Variant in Development.stages:
 		if str((st as Dictionary)["id"]) == id:
 			Head.stress = int((st as Dictionary)["from"])
-	assert_eq(str((Development.stages[Development.stage_index()] as Dictionary)["id"]), id)
+	assert_eq(str((Development.stages[Growth.stage_index()] as Dictionary)["id"]), id)
 
 
 func _open() -> void:
@@ -70,8 +70,8 @@ func test_visible_from_nightmares_with_own_mark() -> void:
 	for o: Dictionary in Dialogues.options():
 		if str(o["id"]) == CRUEL:
 			assert_true(bool(o["cruel"]), "своя пометка")
-			assert_ne(str(o["type"]), "fear", "это не рычаг «страх»")
-	assert_ne(Hud.CRUEL_MARK, str(Hud.LEVER_NAMES["fear"]))
+			assert_ne(str(o["type"]), "threaten", "это не рычаг «страх»")
+	assert_ne(DialogueView.CRUEL_MARK, str(DialogueView.LEVER_NAMES["threaten"]))
 
 
 func test_edge_takes_over_the_soft_answer() -> void:
@@ -97,9 +97,9 @@ func test_price_angry_and_hurt_for_the_life() -> void:
 	assert_eq(str(WorldState.dialogue.get("node", "")), "hurt", "узел ответа — из данных")
 	assert_eq(str(WorldState.npc_state(WHO, "mood")), "angry", "собеседник зол")
 	assert_eq(int(WorldState.npc_state(WHO, "hurt")), 1, "hurt до конца жизни")
-	assert_eq(Hud.portrait_expr(WHO, ""), "angry", "лицо на портрете — angry")
+	assert_eq(Portraits.expression(WHO, ""), "angry", "лицо на портрете — angry")
 	WorldState.set_npc_state(WHO, "mood", "calm")
-	assert_eq(Hud.portrait_expr(WHO, ""), "angry", "hurt держит лицо злым, даже если mood успокоили")
+	assert_eq(Portraits.expression(WHO, ""), "angry", "hurt держит лицо злым, даже если mood успокоили")
 	assert_eq(WorldState.witchcraft, w, "колдовство не растёт")
 	assert_true(Head.cruel_to.has(WHO), "голова помнит")
 	# Смерть: мир откатывается (hurt — нет), голова — помнит.
@@ -115,7 +115,7 @@ func test_closeness_closed_until_arc_end() -> void:
 	Dialogues.command("say", CRUEL)
 	var before: int = Head.stress
 	assert_eq(Actions.thought("sit_with_shchuka"), str(_cruel()["closeness_thought"]), "мысль на кнопке")
-	Development.closeness(WHO)
+	Growth.closeness(WHO)
 	assert_eq(Head.stress, before, "близость с ним не снимает стресс")
 	assert_false(Head.relieved.has("closeness:" + WHO), "и отметку не тратит")
 	# Сохранение и загрузка помнят.
@@ -132,10 +132,10 @@ func test_deed_and_thought() -> void:
 	_stage("nightmares")
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	_open()
 	Dialogues.command("say", CRUEL)
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_true(Head.deeds.has(str(_cruel()["deed"])), "поступок записан")
 	assert_eq(got, [["cruel", str(_cruel()["thought"])]], "мысль Ноя вида cruel")
 	assert_eq(Thoughts.rank_of("cruel"), Thoughts.rank_of("relief"), "группа «состояние»")
@@ -145,20 +145,20 @@ func test_no_thought_on_the_edge() -> void:
 	_stage("edge")
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	_open()
 	Dialogues.command("say", TAKES_OVER)
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_eq(got, [], "«на грани» — без мысли")
 	assert_true(Head.deeds.has(str(_cruel()["deed"])), "поступок — всё равно")
 
 
 func test_passive_run_writes_nothing_to_head() -> void:
 	_stage("nightmares")
-	Development.simulating = true
+	RunState.simulating = true
 	_open()
 	Dialogues.command("say", CRUEL)
-	Development.simulating = false
+	RunState.simulating = false
 	assert_eq(int(WorldState.npc_state(WHO, "hurt")), 1, "мир — как всегда")
 	assert_true(Head.cruel_to.is_empty(), "голова не тронута")
 	assert_false(Head.deeds.has(str(_cruel()["deed"])))
@@ -181,7 +181,7 @@ func _has(errors: Array[String], part: String) -> bool:
 
 func test_cruel_with_fear_is_an_error() -> void:
 	var errors: Array[String] = _compile("# who: shchuka\n~ start\nЩука: Ну?\n- Злое. [#cruel, #fear] [ID:t_a] => END\n- Ничего. [ID:t_b] => END\n")
-	assert_true(_has(errors, "#cruel и #fear"), str(errors))
+	assert_true(_has(errors, "#cruel и #threaten"), str(errors))
 
 
 func test_cruel_of_missing_id_is_an_error() -> void:

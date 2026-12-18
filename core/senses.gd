@@ -119,6 +119,11 @@ static func view_for(level: int) -> int:
 	return int(view[["dark", "dim", "bright"][clampi(level, 0, 2)]])
 
 
+## Самая большая дальность взгляда при любом свете: дальше неё не видно никого (быстрый отсев).
+static func max_view() -> int:
+	return maxi(maxi(int(view["bright"]), int(view["dim"])), int(view["dark"]))
+
+
 static func hidden_view() -> int:
 	return int(view["hidden"])
 
@@ -194,8 +199,8 @@ static func _static_level(cell: Vector2i) -> int:
 
 static func _rebuild_cache(key: String) -> void:
 	_cache_key = key
-	_w = int(World.grid.region.size.x)
-	_h = int(World.grid.region.size.y)
+	_w = int(Grid.astar.region.size.x)
+	_h = int(Grid.astar.region.size.y)
 	_cache = PackedByteArray()
 	_cache.resize(_w * _h)
 	_cache.fill(DARK)

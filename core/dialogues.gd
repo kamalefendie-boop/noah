@@ -3,9 +3,9 @@ extends Node
 ## (формат Dialogue Manager 4, читает DialogueScript) на том же языке условий и последствий. Разговор идёт между шагами мира: время стоит,
 ## каждый выбор — команда say:<id ответа>, положение в разговоре — часть WorldState.
 ##
-## Рычаг «страх» (аура смерти, раздел 16): виден со стадии стресса из stress.json → fear_from.
-## Слабый (npcs.json → fear: weak, по умолчанию) говорит то, что иначе не сказал бы, сильный
-## (fear: strong) злится. Каждое использование растит witchcraft.
+## Рычаг «страх» (аура смерти, раздел 16): виден со стадии стресса из stress.json → threaten_from.
+## Слабый духом (npcs.json → nerve: weak, по умолчанию) говорит то, что иначе не сказал бы, крепкий
+## (nerve: strong) злится. До #281 поле звалось fear — старое имя читается. Каждое использование растит witchcraft.
 ##
 ## Жестокие реплики (раздел 8) — не рычаг и не колдовство: #cruel виден со стадии stress.json →
 ## cruel.from; #cruel_of=<ID> со стадии cruel.takes_over_from встаёт на место ответа <ID> того же
@@ -26,7 +26,7 @@ const HOW: String = "how_do_you_know"
 ## Вопрос собеседника в узле «Откуда знаешь?», если в файле разговора нет «# how: …» (аудит 11.12, О2).
 const HOW_LINE: String = "А ты откуда это знаешь?"
 ## Ложь вскрывается, если собеседник и тот, на кого сослался Ной, побудут рядом столько минут.
-const LIE_EXPOSE_MINUTES: int = 10
+static var LIE_EXPOSE_MINUTES: int  # data/tuning.json (аудит В5)
 
 ## Код -> {who, if, start, nodes {узел -> {lines, options}}}
 var dialogues: Dictionary = {}
@@ -43,9 +43,9 @@ var fresh_keys: Dictionary = {}
 func load_arc(errors: Array[String]) -> void:
 	dialogues = {}
 	option_index = {}
-	var from: String = str(ArcData.stress_data().get("fear_from", "nightmares"))
+	var from: String = _threaten_from()
 	if not (Rules.ctx()["stages"] as Dictionary).has(from):
-		errors.append("stress.json — fear_from: нет стадии «%s»" % from)
+		errors.append("stress.json — threaten_from: нет стадии «%s»" % from)
 	_check_cruel_data(errors)
 	var dir: DirAccess = DirAccess.open(dir_path())
 	if dir == null:
@@ -77,7 +77,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			raw_options = [{"id": "%s.%s.next" % [did, nid], "text": "…", "type": "", "if": [], "do": [],
 					"next": nd.get("next", "end") if str(nd.get("next", "")) != "" else "end",
 					"uses": "", "lie_sources": [], "risky": false}]
-		var options: Array = []
+		var found: Array = []
 		for o: Variant in raw_options:
 			var od: Dictionary = o
 			var oid: String = str(od.get("id", ""))
@@ -100,7 +100,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 				if not ArcData.npcs().has(str(ls)):
 					errors.append("%s — #lie: нет человека «%s»" % [at, ls])
 				lie_sources.append(str(ls))
-			option_index[oid] = [did, str(nid), options.size()]
+			option_index[oid] = [did, str(nid), found.size()]
 			var cond: Array[Dictionary] = Rules.compile_conditions(od.get("if", []), "%s [%s]" % [at, oid], errors)
 			# Ответ на факте (#uses=) виден только тому, кто факт знает: без условия fact: он висел бы и у
 			# того, кто ничего не знает (аудит 11.12, О3).
@@ -110,9 +110,9 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			# разные системы (страх — колдовство, жестокость — нет).
 			var cruel_tag: bool = bool(od.get("cruel", false))
 			var cruel_of: String = str(od.get("cruel_of", ""))
-			if (cruel_tag or cruel_of != "") and str(od.get("type", "")) == "fear":
-				errors.append("%s [%s] — #cruel и #fear в одном ответе нельзя: жестокость — не страх" % [at, oid])
-			options.append({
+			if (cruel_tag or cruel_of != "") and str(od.get("type", "")) == "threaten":
+				errors.append("%s [%s] — #cruel и #threaten в одном ответе нельзя: жестокость — не запугивание" % [at, oid])
+			found.append({
 				"id": oid, "text": str(od.get("text", "")), "type": str(od.get("type", "")),
 				"if": cond,
 				"do": Rules.compile_effects(od.get("do", []), "%s [%s]" % [at, oid], errors),
@@ -122,10 +122,10 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			})
 		# #cruel_of — только на ответ того же узла, не на себя и не на жестокий; на один ответ — одна подмена.
 		var ids: Dictionary = {}
-		for o: Dictionary in options:
+		for o: Dictionary in found:
 			ids[str(o["id"])] = o
 		var taken: Dictionary = {}
-		for o: Dictionary in options:
+		for o: Dictionary in found:
 			var of: String = str(o["cruel_of"])
 			if of == "":
 				continue
@@ -138,11 +138,11 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			else:
 				taken[of] = str(o["id"])
 		# Окно без выхода (аудит 11.12, О3): если условие есть у всех ответов узла, может не остаться ни
-		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (страх #fear и жестокий
+		# одного — разговор встанет, время стоит. Хотя бы один ответ — без условия (запугивание #threaten и жестокий
 		# ответ видны только с поздних стадий — тоже условие).
-		var all_conditional: bool = not options.is_empty()
-		for o: Dictionary in options:
-			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "fear"
+		var all_conditional: bool = not found.is_empty()
+		for o: Dictionary in found:
+			all_conditional = all_conditional and (not (o["if"] as Array).is_empty() or str(o["type"]) == "threaten"
 					or bool(o["cruel"]))
 		if all_conditional:
 			errors.append("%s — у всех ответов есть условие: может не остаться ни одного (нужен ответ без условия)" % at)
@@ -151,7 +151,7 @@ func _compile(did: String, dd: Dictionary, where: String, errors: Array[String])
 			var ld: Dictionary = l
 			lines.append({"who": str(ld.get("who", who)), "text": str(ld.get("text", "")), "mood": str(ld.get("mood", "")),
 					"if": Rules.compile_conditions(ld.get("if", []), at, errors)})
-		nodes[str(nid)] = {"lines": lines, "options": options,
+		nodes[str(nid)] = {"lines": lines, "options": found,
 				"effects": Rules.compile_effects(nd.get("effects", []), at, errors)}
 	var start: String = str(dd.get("start", ""))
 	if not nodes.has(start):
@@ -235,7 +235,7 @@ func _open(did: String) -> void:
 	WorldState.path.clear()
 	Actions.interrupt()
 	WorldState.dialogue = {"id": did, "node": dialogues[did]["start"], "back": "", "fact": "", "option": ""}
-	LoopManager.save_requested = true  # положение в разговоре — в сохранение (раздел 5)
+	RunState.save_requested = true  # положение в разговоре — в сохранение (раздел 5)
 	_enter()
 
 
@@ -245,6 +245,8 @@ func current_node() -> Dictionary:
 	var d: Dictionary = WorldState.dialogue
 	if d["node"] == HOW:
 		return _how_node()
+	if Gossip.is_node(str(d["node"])):
+		return Gossip.node(str(dialogues[d["id"]]["who"]), str(d["node"]))  # сплетни (#279)
 	return dialogues[d["id"]]["nodes"][d["node"]]
 
 
@@ -260,14 +262,22 @@ func options() -> Array[Dictionary]:
 
 
 func _asks_how(od: Dictionary) -> bool:
+	if bool(od.get("impossible", false)):
+		return true  # сплетня о деле из прошлой жизни (Gossip, #279)
 	var fact: String = str(od.get("uses", ""))
 	return fact != "" and Knowledge.is_impossible(fact)
 
 
+## Крепость духа против запугивания (npcs.json → nerve: weak | strong; старое имя поля — fear, #281).
+static func nerve(who: String) -> String:
+	var nd: Dictionary = ArcData.npcs().get(who, {})
+	return str(nd.get("nerve", nd.get("fear", "weak")))
+
+
 func _next_node(od: Dictionary) -> String:
-	if str(od["type"]) == "fear":
+	if str(od["type"]) == "threaten":
 		var who: String = str(dialogues[WorldState.dialogue["id"]]["who"])
-		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
+		if nerve(who) == "strong":
 			return str(od["angry"]) if str(od["angry"]) != "" else "end"
 	return str(od.get("next", "end"))
 
@@ -289,7 +299,7 @@ func _heard_node(node: String) -> bool:
 func _visible_options() -> Array[Dictionary]:
 	var opts: Array = current_node().get("options", [])
 	var takeover: Dictionary = {}
-	if Development.stage_index() >= cruel_stage("takes_over_from"):
+	if Growth.stage_index() >= cruel_stage("takes_over_from"):
 		for o: Variant in opts:
 			var od: Dictionary = o
 			if str(od.get("cruel_of", "")) != "" and Rules.check(od["if"]):
@@ -303,6 +313,11 @@ func _visible_options() -> Array[Dictionary]:
 			continue  # уже стоит на месте мягкого
 		elif Rules.check(od["if"]) and _lever_open(od):
 			out.append(od)
+	# Сплетни (#279): на первом узле разговора — рассказать о людях, наговорить, заступиться.
+	var d: Dictionary = WorldState.dialogue
+	if is_open() and str(d["node"]) == str(dialogues[d["id"]]["start"]) \
+			and Gossip.can_open(str(dialogues[d["id"]]["who"])):
+		out.append(Gossip.open_option())
 	return out
 
 
@@ -319,10 +334,10 @@ func repeat_option() -> String:
 ## с #cruel_of сам по себе не виден (он встаёт на место мягкого «на грани», _visible_options).
 func _lever_open(od: Dictionary) -> bool:
 	if bool(od.get("cruel", false)):
-		return bool(od.get("cruel_tag", false)) and Development.stage_index() >= cruel_stage("from")
-	if str(od.get("type", "")) != "fear":
+		return bool(od.get("cruel_tag", false)) and Growth.stage_index() >= cruel_stage("from")
+	if str(od.get("type", "")) != "threaten":
 		return true
-	return Development.stage_index() >= fear_stage()
+	return Growth.stage_index() >= fear_stage()
 
 
 ## Настройки жестоких реплик арки (stress.json → cruel).
@@ -355,15 +370,21 @@ func _check_cruel_data(errors: Array[String]) -> void:
 			errors.append("stress.json — нет cruel.%s" % key)
 
 
+## С какой стадии виден рычаг «страх» (stress.json → threaten_from; старое имя — fear_from, #281).
+static func _threaten_from() -> String:
+	var sd: Dictionary = ArcData.stress_data()
+	return str(sd.get("threaten_from", sd.get("fear_from", "nightmares")))
+
+
 func fear_stage() -> int:
-	var from: String = str(ArcData.stress_data().get("fear_from", "nightmares"))
+	var from: String = _threaten_from()
 	return int((Rules.ctx()["stages"] as Dictionary).get(from, 99))
 
 
 func _say(oid: String) -> void:
 	if not is_open():
 		return
-	LoopManager.save_requested = true  # каждый выбор в разговоре — в сохранение
+	RunState.save_requested = true  # каждый выбор в разговоре — в сохранение
 	var chosen: Dictionary = {}
 	for od: Dictionary in _visible_options():
 		if str(od["id"]) == oid:
@@ -372,9 +393,20 @@ func _say(oid: String) -> void:
 		return
 	var d: Dictionary = WorldState.dialogue
 	var who: String = str(dialogues[d["id"]]["who"])
+	Rescues.note_acted(who)  # разговор — Ной действовал на человека (журнал Отклика, #141)
 	if d["node"] == HOW:
-		SessionLog.how_answer(who, oid, repeat_option())
+		Trace.write("how_answer", [who, oid, repeat_option()])
 		_answer_how(oid, who)
+		return
+	if Gossip.is_node(str(d["node"])):
+		var next: String = Gossip.answer(who, oid)
+		d["node"] = next if next != "" else d["back"]
+		_show()
+		return
+	if oid == Gossip.OPEN:
+		d["back"] = d["node"]
+		d["node"] = Gossip.NODE
+		_show()
 		return
 	# Ссылка на факт, которого в этой жизни не было, — «Откуда знаешь?».
 	if _asks_how(chosen):
@@ -391,13 +423,22 @@ func _take(chosen: Dictionary) -> void:
 	var next: String = _next_node(chosen)
 	said.emit(str(WorldState.dialogue["id"]), str(chosen["id"]))
 	Rules.apply(chosen["do"])
+	# Ответ убил Ноя (die:): мир этого шага откатится — дальше в голову ничего не пишем (аудит 14.12, В8).
+	if DeathMark.pending():
+		_close()
+		return
 	var d: Dictionary = WorldState.dialogue
-	if str(chosen.get("type", "")) == "fear":
-		# Страх: колдовство заметнее; сильный злится и идёт в свой узел.
+	if str(chosen.get("type", "")) == "lie":
+		Growth.relieve("deceit:" + str(dialogues[d["id"]]["who"]), "deceit")  # ложь-рычаг сошла с рук (#120)
+	if str(chosen.get("type", "")) == "threaten":
+		# Запугать: колдовство заметнее; крепкий духом злится и идёт в свой узел.
 		WorldState.set_counter("witchcraft", WorldState.counter("witchcraft") + 1)
 		var who: String = str(dialogues[d["id"]]["who"])
-		if str(ArcData.npcs()[who].get("fear", "weak")) == "strong":
+		Relations.act("threat", who)  # отношения (#125)
+		if nerve(who) == "strong":
 			WorldState.set_npc_state(who, "mood", "angry")
+		else:
+			Growth.relieve("threaten:" + who, "threaten")  # запугал — опора злодея (#120), раз за арку с каждым
 	if bool(chosen.get("cruel", false)):
 		_cruel(str(dialogues[d["id"]]["who"]), str(chosen["id"]))
 	if next == "end" or not is_open():
@@ -414,16 +455,17 @@ func _take(chosen: Dictionary) -> void:
 func _cruel(who: String, oid: String) -> void:
 	WorldState.set_npc_state(who, "mood", "angry")
 	WorldState.set_npc_state(who, "hurt", 1)
-	if SnapshotBuilder.building or Development.simulating or LoopManager.has_pending_death():
+	Relations.act("cruel", who)  # отношения (#125)
+	if RunState.building or RunState.simulating or DeathMark.pending():
 		return
 	var cr: Dictionary = cruel_data()
-	var edge: bool = Development.stage_index() >= cruel_stage("takes_over_from")
+	var edge: bool = Growth.stage_index() >= cruel_stage("takes_over_from")
 	Head.cruel_to[who] = true
 	Head.dirty = true
 	Head.note_deed(str(cr.get("deed", "")))
 	if not edge:
-		World.noah_thought.emit("cruel", str(cr.get("thought", "")))
-	SessionLog.cruel(who, oid, edge)
+		Head.noah_thought.emit("cruel", str(cr.get("thought", "")))
+	Trace.write("cruel", [who, oid, edge])
 
 
 ## Общий узел. Ответы строятся сами: соврать, сославшись на того, кто мог рассказать;
@@ -467,8 +509,10 @@ func _answer_how(oid: String, who: String) -> void:
 	# молчании (решение автора, аудит 11.12, М7в): спросить не у кого.
 	var silent: bool = oid == "how.silent" or (source != "" and str(WorldState.npcs[source]["out"]) != "")
 	# Память о прошлом разе: промолчал — не поверил; соврал — поверил, пока ложь не вскрылась.
-	Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if silent else "believed"}
-	Head.dirty = true
+	# В шаге смерти голову не трогаем: мир откатится (аудит 14.12, В8).
+	if not DeathMark.pending():
+		Head.how_answers[who] = {"answer": oid, "result": "disbelieved" if silent else "believed"}
+		Head.dirty = true
 	if silent:
 		# Промолчал (или соврал так, что не поверили) — это и есть колдовство.
 		WorldState.witchcraft += 1
@@ -476,6 +520,7 @@ func _answer_how(oid: String, who: String) -> void:
 		_close()
 		return
 	WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
+	Growth.relieve("deceit:" + who, "deceit")  # ложь сошла с рук — опора трикстера (#120)
 	d["node"] = d["back"]
 	_take(original)
 
@@ -484,6 +529,9 @@ func _answer_how(oid: String, who: String) -> void:
 func _enter() -> void:
 	var node: Dictionary = current_node()
 	Rules.apply(node.get("effects", [] as Array[Dictionary]))
+	if DeathMark.pending():
+		_close()  # узел убил Ноя: реплики не прозвучали (аудит 14.12, В8)
+		return
 	if is_open():
 		_show()
 
@@ -491,6 +539,8 @@ func _enter() -> void:
 ## Показ узла: слышанными помечаются только реплики, которые прозвучали (current_lines — с учётом
 ## условий), а не все реплики узла (аудит 11.12, К8).
 func _show() -> void:
+	if DeathMark.pending():
+		return  # мир откатится: слышанными не помечаем (аудит 14.12, В8)
 	var d: Dictionary = WorldState.dialogue
 	fresh_keys = {}
 	var new_keys: Array[String] = []
@@ -503,7 +553,7 @@ func _show() -> void:
 			if not Outcomes.gift_heard(key):
 				fresh_keys[key] = true
 				new_keys.append(key)
-	if not new_keys.is_empty() and not SnapshotBuilder.building and not Development.simulating:
+	if not new_keys.is_empty() and not RunState.building and not RunState.simulating:
 		Outcomes.note_heard(new_keys)
 	node_shown.emit(str(d["id"]), str(d["node"]))
 
@@ -518,7 +568,7 @@ func current_lines() -> Array[Dictionary]:
 	for i: int in range(lines.size()):
 		var l: Dictionary = lines[i]
 		if Rules.check(l.get("if", [] as Array[Dictionary])):
-			out.append({"who": l["who"], "text": l["text"], "mood": str(l.get("mood", "")),
+			out.append({"who": l["who"], "text": Relations.say(str(l["text"])), "mood": str(l.get("mood", "")),
 					"key": "%s:%s:%d" % [d["id"], d["node"], i]})
 	return out
 
@@ -529,8 +579,8 @@ func _close() -> void:
 
 
 func _how_thought(kind: String) -> void:
-	if not SnapshotBuilder.building and not Development.simulating and not LoopManager.has_pending_death():
-		World.noah_thought.emit(kind, Thoughts.how_text(kind))
+	if not RunState.building and not RunState.simulating and not DeathMark.pending():
+		Head.noah_thought.emit(kind, Thoughts.how_text(kind))
 
 
 ## Риск у ответа и проверка лжи зависят от одного и того же соседства.
@@ -550,10 +600,11 @@ func on_step(_s: int) -> void:
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
 				lie[4] = -1
 				WorldState.witchcraft += 1
+				Relations.act("lie_exposed", str(lie[0]), [str(lie[0])])  # отношения (#125)
 				_how_thought("lie_exposed")
 				# Ложь вскрылась: в памяти о прошлом разе — «не поверил».
 				var last: Dictionary = Head.how_answers.get(str(lie[0]), {})
-				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not SnapshotBuilder.building \
-						and not Development.simulating:
+				if str(last.get("answer", "")) == "how.lie." + str(lie[1]) and not RunState.building \
+						and not RunState.simulating:
 					last["result"] = "disbelieved"
 					Head.dirty = true

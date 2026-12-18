@@ -22,9 +22,9 @@ static var _fps: Dictionary = {}
 static var _i: int = 0
 static var _stop_at: int = 0
 ## «Повтор боя по ходам» (раздел 15): шаг, на котором в записи начался бой, — до него мир
-## перематывается без отрисовки (camp.gd), дальше бой идёт на x5 ход за ходом; -1 — обычный повтор.
+## перематывается без отрисовки (main.gd), дальше бой идёт на x5 ход за ходом; -1 — обычный повтор.
 static var fight_at: int = -1
-## Хранить записи всех жизней с точки (выбор старой жизни, Hud.LIFE_PICKER). В демо выбор скрыт
+## Хранить записи всех жизней с точки (выбор старой жизни, NoahPage.LIFE_PICKER). В демо выбор скрыт
 ## (ревью избыточности B10), поэтому у точки хранится одна запись — последняя, которую есть что
 ## повторить (аудит Fable 11 декабря 2026, П2: иначе сохранение растёт без предела).
 static var keep_all_lives: bool = false
@@ -33,23 +33,19 @@ static var keep_all_lives: bool = false
 ## Можно начать: Ной в этой жизни ещё ничего не сделал (только смотрел), не в бою и не в разговоре,
 ## и ещё в пределах окна из return_points.json. Простой тоже считается.
 static func can_start() -> bool:
+	return start_blocker() == ""
+
+
+## Условия текущей жизни. Подходящую прошлую запись ищем отдельно, как и для меню.
+static func start_blocker() -> String:
 	if active or Head.current_point == "" or WorldState.arc_outcome != "" or not WorldState.combat.is_empty() \
-			or Dialogues.is_open() or Catches.offer_open() or LoopManager.has_pending_death():
-		return false
-	if WorldState.step > _point_step() + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
-		return false
-	for c: Variant in Recorder.commands:
-		if not str((c as Array)[2]).begins_with("look:"):
-			return false
-	return true
-
-
-## Шаг точки возврата, с которой началась эта жизнь (-1 — такой точки нет).
-static func _point_step() -> int:
-	for p: Dictionary in ArcData.return_points():
-		if p["id"] == Head.current_point:
-			return int(p["step"])
-	return -1
+			or Dialogues.is_open() or Catches.offer_open() or DeathMark.pending():
+		return "unavailable"
+	if WorldState.step > Snapshots.point_step(Head.current_point) + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE:
+		return "expired"
+	if Recorder.has_non_look:
+		return "acted"
+	return ""
 
 
 ## Жизни с текущей точки, которые есть что повторить: номера записей в Head.recordings[точка],
@@ -104,7 +100,7 @@ static func start(rec: int, to_fight: bool = false, target: Target = Target.LAST
 	_boundary = fight
 	if _skip_path and target in [Target.NIGHT, Target.MORNING]:
 		var part: String = "night" if target == Target.NIGHT else "morning"
-		_boundary = Clock.next_day_part_step(_point_step())
+		_boundary = Clock.next_day_part_step(Snapshots.point_step(Head.current_point))
 		while Clock.day_part(_boundary) != part:
 			_boundary = Clock.next_day_part_step(_boundary)
 	_cmds = r["commands"]
@@ -167,6 +163,12 @@ static func _at_last_decision(s: int) -> bool:
 static func feed(s: int) -> void:
 	if not active:
 		return
+	# До боя часы стоят на вопросе, а ответ из будущего шага уже не наступит.
+	# Возвращаем управление игроку через обычное завершение перемотки в лагере.
+	if not _skip_path and rewinding() and (Dialogues.is_open() or Catches.offer_open()) \
+			and int(_cmds[_i][0]) > s:
+		stop("diverged")
+		return
 	while _i < _stop_at and int((_cmds[_i] as Array)[0]) <= s:
 		var e: Array = _cmds[_i]
 		if int(e[0]) < s:
@@ -176,10 +178,9 @@ static func feed(s: int) -> void:
 			break
 		World.submit(str(e[2]))
 		_i += 1
-	if not _skip_path and _at_last_decision(s):
-		stop("end")
 
 
+## В обоих режимах отказ команды важнее достижения последнего решения.
 ## При прямом шаге мира проверяем конец записи после применения команд.
 ## При перемотке skip_step дополнительно ждёт проверки отпечатка и границы.
 static func finish_input(s: int) -> void:
@@ -243,3 +244,23 @@ static func _last_decision(r: Dictionary) -> int:
 		if not cmd.begins_with("look:") and not cmd.begins_with("debug_die:"):
 			return i
 	return 0
+
+
+## Оставить у точки одну запись — последнюю, которую есть что повторить (без keep_all_lives).
+## Вернёт номер записи только что умершей жизни (0) или -1 — её не повторить.
+static func prune(point: String) -> int:
+	var recs: Array = Head.recordings.get(point, [])
+	if recs.is_empty():
+		return -1
+	if keep_all_lives:
+		return recs.size() - 1
+	var keep: int = -1
+	for i: int in range(recs.size() - 1, -1, -1):
+		if replayable(recs[i]):
+			keep = i
+			break
+	for d: Dictionary in Head.deaths:
+		if str(d.get("from", "")) == point and str(d.get("arc", Head.arc)) == Head.arc and int(d.get("rec", -1)) >= 0:
+			d["rec"] = 0 if int(d["rec"]) == keep else -1
+	Head.recordings[point] = [recs[keep]] if keep >= 0 else []
+	return 0 if keep == recs.size() - 1 else -1

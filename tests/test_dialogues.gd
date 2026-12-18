@@ -12,7 +12,7 @@ func _stand_by_yon() -> void:
 	var yon: Vector2i = WorldState.person_cell("yon")
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
-	if not World.is_walkable(WorldState.noah_cell()):
+	if not Grid.is_walkable(WorldState.noah_cell()):
 		WorldState.noah_x = yon.x - 1
 	var no_entries: Array[Dictionary] = []
 	Schedules.entries["yon"] = no_entries
@@ -75,12 +75,12 @@ func test_impossible_knowledge_and_silence() -> void:
 	World.step()
 	assert_eq(WorldState.dialogue["node"], Dialogues.HOW, "«Откуда знаешь?»")
 	assert_false(_option("how.silent")["risky"])
-	watch_signals(World)
+	watch_signals(Head)
 	World.submit("say:how.silent")
 	World.step()
 	assert_eq(WorldState.witchcraft, 1, "промолчал — колдовство")
 	assert_false(Dialogues.is_open())
-	assert_signal_emitted_with_parameters(World, "noah_thought", ["disbelieved", "Не поверил. Запомнит."])
+	assert_signal_emitted_with_parameters(Head, "noah_thought", ["disbelieved", "Не поверил. Запомнит."])
 	assert_eq(Thoughts.rank_of("disbelieved"), Thoughts.rank_of("border"))
 
 
@@ -111,10 +111,10 @@ func test_lie_with_source_can_be_exposed() -> void:
 	assert_eq(WorldState.dialogue["node"], "dogs", "разговор пошёл дальше")
 	World.submit("say:yon_dogs_ok")
 	World.step()
-	watch_signals(World)
+	watch_signals(Head)
 	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 1)
 	assert_eq(WorldState.witchcraft, 1, "Йон поговорил со Щукой — ложь вскрылась")
-	assert_signal_emitted_with_parameters(World, "noah_thought", ["lie_exposed", "Они поговорили. Теперь он знает, что я соврал."])
+	assert_signal_emitted_with_parameters(Head, "noah_thought", ["lie_exposed", "Они поговорили. Теперь он знает, что я соврал."])
 	assert_eq(Thoughts.rank_of("lie_exposed"), Thoughts.rank_of("border"))
 
 
@@ -131,8 +131,8 @@ func test_only_a_fully_heard_destination_makes_the_answer_grey() -> void:
 	add_child_autofree(hud)
 	hud.refresh()
 	var button: Button = hud.dialogue_options.get_child(_ids(Dialogues.options()).find("yon_warn"))
-	assert_eq(button.get_theme_color("font_color"), Color(Hud.COLOR_HEARD))
-	assert_eq(Hud.LEVER_NAMES["leverage"], "СЛАБОСТЬ")
+	assert_eq(button.get_theme_color("font_color"), Color(DialogueView.COLOR_HEARD))
+	assert_eq(DialogueView.LEVER_NAMES["leverage"], "СЛАБОСТЬ")
 
 
 func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
@@ -142,7 +142,8 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	World.submit("talk:yon")
 	World.step()
 	hud.refresh()
-	var first: String = hud.dialogue_text.text
+	# После ответа цвет меняется, а имя из шапки возвращается в историю.
+	var first: String = hud.dialogue_text.get_parsed_text()
 	assert_ne(first, "")
 	var reply: String = str(_option("yon_bye")["text"])
 	hud.say_option(_ids(Dialogues.options()).find("yon_bye"))
@@ -152,12 +153,15 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	World.submit("talk:yon")
 	World.step()
 	hud.refresh()
-	assert_string_contains(hud.dialogue_text.text, first)
-	assert_string_contains(hud.dialogue_text.text, reply)
+	var history: String = hud.dialogue_text.get_parsed_text()
+	assert_string_contains(history, first)
+	assert_string_contains(history, reply)
+	assert_eq(history.count(first), 2)
+	assert_true(history.begins_with(hud.dialogue_name.text.to_upper() + " — " + first))
 	World.submit("say:yon_bye")
 	World.step()
 	TestKit.die()
-	assert_true(hud._history.is_empty())
+	assert_true(hud.dialogue.history.is_empty())
 
 
 func test_position_in_dialogue_survives_save() -> void:
@@ -216,9 +220,9 @@ func test_mood_tag_sets_portrait_expression() -> void:
 	var line: Dictionary = (Dialogues.dialogues["sivy"]["nodes"]["angry"]["lines"] as Array)[0]
 	assert_eq(line["mood"], "angry")
 	assert_eq(line["text"], "Пусть только сунется…")
-	assert_not_null(Hud.portrait_texture("sivy", "angry"))
-	assert_not_null(Hud.portrait_texture("sivy", "no_such_face"), "нет выражения — берём calm")
-	assert_null(Hud.portrait_texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
+	assert_not_null(Portraits.texture("sivy", "angry"))
+	assert_not_null(Portraits.texture("sivy", "no_such_face"), "нет выражения — берём calm")
+	assert_null(Portraits.texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
 
 
 func test_gift_memory_keeps_heard_lines_grey_after_new_game() -> void:

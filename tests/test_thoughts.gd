@@ -17,10 +17,19 @@ func after_each() -> void:
 func test_table_is_valid_and_covers_every_kind_in_use() -> void:
 	assert_eq(Thoughts.check_data(), [] as Array[String])
 	for kind: String in ["last_warning", "revenge", "sleep_warning", "border", "relief", "debt", "guess", "guess_checked"]:
-		assert_true(Thoughts.rank_of(kind) >= 0 and Thoughts.rank_of(kind) < 4, kind)
+		assert_true(Thoughts.rank_of(kind) >= 0 and Thoughts.rank_of(kind) < 5, kind)
 	assert_lt(Thoughts.rank_of("last_warning"), Thoughts.rank_of("border"), "цена важнее опасности")
 	assert_lt(Thoughts.rank_of("border"), Thoughts.rank_of("debt"), "опасность важнее состояния")
 	assert_lt(Thoughts.rank_of("debt"), Thoughts.rank_of("guess"), "состояние важнее подсказки")
+
+
+func test_meeting_the_dead_has_own_look() -> void:
+	assert_lt(Thoughts.rank_of("border"), Thoughts.rank_of("met_dead"), "опасность важнее памяти")
+	assert_lt(Thoughts.rank_of("met_dead"), Thoughts.rank_of("debt"), "память важнее состояния")
+	assert_ne(Thoughts.color_of("met_dead"), Thoughts.color_of("debt"), "свой цвет строки")
+	assert_eq(Thoughts.color_of("debt"), Thoughts.DEFAULT_COLOR)
+	assert_true(Thoughts.flinches("met_dead"), "портрет вздрагивает")
+	assert_false(Thoughts.flinches("border"))
 
 
 func test_one_line_most_important_first_next_waits_for_a_step() -> void:
@@ -83,9 +92,9 @@ func test_after_return_only_the_most_important_one() -> void:
 func test_debt_thought_goes_into_the_channel_with_its_kind() -> void:
 	var got: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: got.append([kind, text])
-	World.noah_thought.connect(f)
-	World.noah_thought.emit("debt", "x")
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.connect(f)
+	Head.noah_thought.emit("debt", "x")
+	Head.noah_thought.disconnect(f)
 	assert_eq(got, [["debt", "x"]])
 
 
@@ -114,9 +123,9 @@ func test_body_changes_once_on_entering_a_state() -> void:
 	watch.update()
 	WorldState.noah_fed_at -= Body.hunger_steps()
 	_expect_once(watch, "hunger", Thoughts.body_text("hunger"))
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["sleepy_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["sleepy_hours"]) * Clock.STEPS_PER_HOUR
 	_expect_once(watch, "sleepy", Thoughts.body_text("sleepy"))
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
 	_expect_once(watch, "collapsing", Thoughts.body_text("collapsing"))
 	WorldState.noah_woke_at = WorldState.step
 	watch.update()
@@ -242,7 +251,7 @@ func test_only_new_stage_and_scars_in_card_header() -> void:
 	watch.reset()
 	assert_eq(watch.card_changes(), "")
 	var next: Dictionary = Development.stages[1]
-	Head.stress = int(next["from"]) - Development.death_cost(false, false)
+	Head.stress = int(next["from"]) - Growth.death_cost(false, false)
 	TestKit.die("debug")
 	assert_string_contains(watch.card_changes(), str(next["label"]))
 	assert_string_contains(watch.card_changes(), str(next["scar"]["name"]))
@@ -264,7 +273,7 @@ func test_inventory_keeps_body_and_modes_in_place_with_long_names() -> void:
 	WorldState.items["hands"] = "Очень длинное название предмета".repeat(3)
 	WorldState.combat = {"noah_tired": int(ArcData.fatigue_data()["spent"])}
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
-	WorldState.noah_woke_at = WorldState.step - int(Development.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
+	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
 	WorldState.poison(2)
 	WorldState.sneak = true
 	Clock.speed = 5
@@ -287,11 +296,11 @@ func test_inventory_keeps_body_and_modes_in_place_with_long_names() -> void:
 
 
 func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
 	Clock.running = false
 	var hud: Hud = camp.get("_hud")
-	Knowledge.learn("horst_temper")
+	Head.skill_points = 1  # очко копилки (#120): карты на смерти
 	Head.stress = int(Development.stages[1]["from"]) - 1
 	TestKit.die("debug")
 	var splash: Tween = camp.get("_splash")
@@ -302,8 +311,8 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	await wait_process_frames(3)
 	assert_true(hud.skill_panel.visible)
 	var change: Label = hud.skill_box.get_child(1)
-	assert_string_contains(change.text, str(Development.stage()["label"]))
-	assert_string_contains(change.text, str(Development.stage()["scar"]["name"]))
+	assert_string_contains(change.text, str(Growth.stage()["label"]))
+	assert_string_contains(change.text, str(Growth.stage()["scar"]["name"]))
 	var title: Label = hud.skill_box.get_child(2)
 	var cards: HBoxContainer = hud.skill_box.get_child(-1)
 	assert_lte(change.get_global_rect().end.y, title.global_position.y)
@@ -362,13 +371,13 @@ func test_no_personal_suspicion_state() -> void:
 
 func test_catch_does_not_raise_camp_suspicion_and_face_follows_catches() -> void:
 	var before: int = WorldState.counter("camp_suspicion")
-	assert_eq(Hud.portrait_expr("sivy", ""), "calm")
+	assert_eq(Portraits.expression("sivy", ""), "calm")
 	WorldState.npcs["sivy"]["catches"] = 1
-	assert_eq(Hud.portrait_expr("sivy", ""), "wary", "раз ловил — насторожен")
+	assert_eq(Portraits.expression("sivy", ""), "wary", "раз ловил — насторожен")
 	WorldState.npcs["sivy"]["catches"] = 2
-	assert_eq(Hud.portrait_expr("sivy", ""), "angry", "дважды и больше — зол")
+	assert_eq(Portraits.expression("sivy", ""), "angry", "дважды и больше — зол")
 	WorldState.set_npc_state("sivy", "drunk", 1)
-	assert_eq(Hud.portrait_expr("sivy", ""), "drunk_angry")
-	assert_eq(Hud.portrait_expr("sivy", "afraid"), "afraid", "тег реплики важнее")
+	assert_eq(Portraits.expression("sivy", ""), "drunk_angry")
+	assert_eq(Portraits.expression("sivy", "afraid"), "afraid", "тег реплики важнее")
 	Perception.catch("laska", "test", WorldState.step)
 	assert_eq(WorldState.counter("camp_suspicion"), before, "поимка — не громкое")

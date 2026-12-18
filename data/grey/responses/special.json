@@ -1,0 +1,12 @@
+{
+	"_note": "Особые реакции серой арки (#123): last_words — говорит умирающий, Ной рядом; thought — внутренний голос Ноя; recall — «помнишь…»; met_dead — Ной видит живым того, чью смерть видел в прошлой жизни.",
+	"roles": {},
+	"responses": [
+		{"id": "g_last_words_any", "type": "died", "kind": "last_words", "text": "{имя}: «Холодно… почему так холодно…»"},
+		{"id": "g_last_words_drinker", "type": "died", "kind": "last_words", "traits": {"who": "drinks"}, "text": "{имя}: «Налей… ещё одну… и всё.»"},
+		{"id": "g_thought_own_wound", "type": "wounded", "kind": "thought", "participants": {"who": "noah"}, "text": "Течёт. Зажать и идти. Не падать."},
+		{"id": "g_thought_found", "type": "item_found", "kind": "thought", "participants": {"who": "noah"}, "cooldown": 480, "text": "Моё теперь. Лишь бы никто не видел."},
+		{"id": "g_recall_debt", "type": "noah_acted", "kind": "recall", "past": "relation_changed", "once": true, "text": "{имя}: «Я помню, малой. Не думай, что забыл.»"},
+		{"id": "g_met_dead_any", "type": "died", "kind": "met_dead", "text": "{имя}… Дышит. Говорит. А я видел это тело в крови."}
+	]
+}

@@ -32,7 +32,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _merc(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
-	var u: Dictionary = {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	var u: Dictionary = {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "light", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	u.merge(extra, true)
 	return u
@@ -43,7 +43,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int, zone: String = "camp") 
 	WorldState.noah_y = noah.y
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir  # в бой Ной входит с взглядом по последнему шагу
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units, "camp": [] as Array[String],
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	assert_true(Combat.is_noah_turn())
@@ -65,7 +65,7 @@ func _do(cmd: String) -> void:
 
 ## Пересчитать планы после ручной расстановки (то же, что в начале хода).
 func _replan() -> void:
-	Combat._begin_turn(WorldState.combat)
+	Combat.begin_turn(WorldState.combat)
 
 
 func test_busy_goblin_takes_two_wounds_from_behind() -> void:
@@ -205,14 +205,14 @@ func test_live_leader_seen_by_his_side_holds_it_from_running() -> void:
 	_u("m3")["out"] = "dead"
 	_u("m1")["dir"] = Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17))
 	_replan()
-	assert_eq(int(WorldState.combat["morale"]["camp"]), 1, "половина выбыла и страшный враг, но вожак жив и на виду — только дрогнули")
+	assert_eq(int(WorldState.combat["morale"]["ours"]), 1, "половина выбыла и страшный враг, но вожак жив и на виду — только дрогнули")
 	_u("m1")["dir"] = posmod(Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17)) + 4, 8)
 	_replan()
-	assert_eq(int(WorldState.combat["morale"]["camp"]), 2, "свои вожака не видят — бегут")
+	assert_eq(int(WorldState.combat["morale"]["ours"]), 2, "свои вожака не видят — бегут")
 	_u("m1")["dir"] = Rules.dir_towards(Vector2i(8, 19), Vector2i(8, 17))
 	_u("cap")["out"] = "dead"
 	_replan()
-	assert_eq(int(WorldState.combat["morale"]["camp"]), 2, "вожак выбыл — ступенью ниже, бегут")
+	assert_eq(int(WorldState.combat["morale"]["ours"]), 2, "вожак выбыл — ступенью ниже, бегут")
 
 
 func test_idle_merc_protects_noah() -> void:
@@ -272,9 +272,9 @@ func test_camp_people_join_and_their_wounds_go_back_to_the_world() -> void:
 	WorldState.npcs["sivy"]["y"] = 18
 	_fight([_goblin("g", [10, 18], 0)], Vector2i(30, 30), 4)
 	assert_true((WorldState.combat["units"] as Dictionary).has("sivy"), "Сивый слышит бой и вступает")
-	assert_eq(str(_u("sivy")["side"]), "camp")
+	assert_eq(str(_u("sivy")["side"]), "ours")
 	_u("sivy")["wounds"] = 1
-	Combat._sync(WorldState.combat, "sivy")
+	Combat.sync(WorldState.combat, "sivy")
 	assert_eq(int(WorldState.npcs["sivy"]["wounds"]), 1, "раны — в мир")
 
 
@@ -310,17 +310,17 @@ func test_one_armor_rule_for_everyone() -> void:
 	_fight([_goblin("g", [10, 18], 0), _merc("light", [11, 18], 4), _merc("plate", [10, 19], 6, {"armor": "plate"}),
 			_goblin("axe", [12, 19], 4, {"kind": "human", "weapon": "heavy"})], Vector2i(30, 30), 4)
 	var c: Dictionary = WorldState.combat
-	CombatStrikes._strike(c, "g", "light")
+	CombatStrikes.strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 0, "лёгкое оружие не берёт лёгкую броню того, кто ждёт удара")
 	_u("light")["dir"] = 0
-	CombatStrikes._strike(c, "g", "light")
+	CombatStrikes.strike(c, "g", "light")
 	assert_eq(int(_u("light")["wounds"]), 2, "не ждёт — две раны и сквозь лёгкую броню")
 	assert_false(CombatAI._can_hurt(c, "g", "plate"), "стоящего латника лёгким не ранить — целью не выбирают")
 	_u("plate")["down"] = 1
 	assert_true(CombatAI._can_hurt(c, "g", "plate"), "лежащего — можно")
 	_u("plate")["down"] = 0
 	_u("plate")["dir"] = 0
-	CombatStrikes._strike(c, "axe", "plate")
+	CombatStrikes.strike(c, "axe", "plate")
 	assert_eq(int(_u("plate")["wounds"]), 1, "тяжёлое ранит и латника")
 
 

@@ -20,8 +20,9 @@ var leads: Array[Dictionary] = []
 ## Как только все факты from есть в голове, Ной догадывается сам; confirms / refutes — факты,
 ## которые догадку подтверждают или опровергают (обвёл или зачеркнул).
 var deductions: Array[Dictionary] = []
-## Пассивные источники: [[шаг, факт]] — что пассивный Ной застаёт сам (алиби в снимках).
-var passive_sources: Array = []
+## Общеизвестные факты (facts.json → common: true; #136): знать их не стыдно — никогда не
+## невозможное знание. Пассивного Ноя и алиби в снимках больше нет (каркас 14.12, раздел 17).
+var common: Dictionary = {}
 ## «Травы и раны» 3 — по ранам понять, кто и чем убит: тело -> [{id, if}] (facts.json →
 ## wounds_of, wounds_if).
 var _wounds: Dictionary = {}
@@ -30,7 +31,7 @@ var _wounds: Dictionary = {}
 func load_arc(errors: Array[String]) -> void:
 	leads = []
 	deductions = []
-	passive_sources = []
+	common = {}
 	_wounds = {}
 	var seen: Dictionary = {}
 	for f: Variant in ArcData.facts():
@@ -61,8 +62,8 @@ func load_arc(errors: Array[String]) -> void:
 			var at: int = Clock.try_parse_time(str(sd.get("at", "")))
 			if at < 0:
 				errors.append("facts.json: %s — не разобрать время источника" % id)
-			elif bool(sd.get("passive", false)):
-				passive_sources.append([at, id])
+		if bool(fd.get("common", false)):
+			common[id] = true
 	for d: Variant in ArcData.deductions():
 		var dd: Dictionary = d
 		var did: String = str(dd.get("id", ""))
@@ -131,7 +132,7 @@ func wound_facts(body: String) -> Array[String]:
 ## Узнать факт: в мир (эта жизнь) и в голову (навсегда). В момент смерти — ничего:
 ## знание приходит только из жизни до неё (раздел 5, «Смерть», п. 4).
 func learn(id: String) -> void:
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		return
 	if not WorldState.learned.has(id):
 		WorldState.learned.append(id)
@@ -145,10 +146,15 @@ func learn(id: String) -> void:
 func _to_head(id: String) -> void:
 	if Head.facts.has(id):
 		return
-	Head.facts.append(id)
-	Head.dirty = true
-	if ArcData.fact_important(id):
-		Development.relieve("fact:" + id, "important_fact")
+	if Head.forgotten.has(id):
+		# Забытое при срыве вспомнилось (#118): запись возвращается, но новым не считается — очка нет;
+		# в журнале встаёт к старым, а не к узнанным в этой жизни.
+		Head.forgotten.erase(id)
+		Head.facts.insert(Head.facts_at_life_start, id)
+		Head.facts_at_life_start += 1
+	else:
+		Head.facts.append(id)
+	Head.dirty = true  # облегчения за важный факт больше нет (каркас, раздел 9; #120)
 	update_leads()
 	fact_learned.emit(id)
 	_deduce()
@@ -158,7 +164,7 @@ func _to_head(id: String) -> void:
 ## Факт узнан в этой жизни (считается раз за жизнь). Вторая и третья жизнь — «стало твёрже»:
 ## новое для цены застоя; с третьей запись не портится, клякса с неё сходит. Четвёртая — уже не новое.
 func _count_life(id: String) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	var e: Array = Head.fact_lives.get(id, [0, -1])
 	if int(e[1]) == Head.total_lives:
@@ -241,10 +247,12 @@ func is_lead_open(id: String) -> bool:
 	return false
 
 
-## Невозможное знание: Ной знает факт, но в этой жизни его не узнавал. Догадки в мире нет
-## (WorldState.learned, Д1): она невозможна, если невозможен хоть один факт, из которого она сложена.
+## Невозможное знание (#136): две отметки — в голове «знает» (Head.facts, не откатывается) и в мире
+## «узнал в этой жизни» (WorldState.learned, откатывается). Невозможное — в голове есть, в мире нет и
+## факт не общеизвестный (common). Догадки в мире нет (Д1): она невозможна, если невозможен хоть один
+## факт, из которого она сложена.
 func is_impossible(id: String, depth: int = 0) -> bool:
-	if not Head.facts.has(id):
+	if not Head.facts.has(id) or common.has(id):
 		return false
 	for r: Dictionary in deductions:
 		if r["id"] == id:
@@ -255,16 +263,6 @@ func is_impossible(id: String, depth: int = 0) -> bool:
 	return not WorldState.learned.has(id)
 
 
-## Факты, которые пассивный Ной застал к шагу step (алиби в снимке точки).
-func passive_facts_until(step: int) -> Array[String]:
-	var out: Array[String] = []
-	for p: Variant in passive_sources:
-		var e: Array = p
-		if int(e[0]) <= step and not out.has(str(e[1])):
-			out.append(str(e[1]))
-	return out
-
-
 ## Последняя реплика, услышанная через hear_line, принесла Ною новое (часть, которой он не слышал).
 var last_heard_new: bool = false
 
@@ -273,7 +271,7 @@ var last_heard_new: bool = false
 ## складываются в Head; когда собраны все части — факт узнан.
 func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 	# В шаге смерти (после отметки die) обрывки не копятся: момент смерти ничего не даёт (К5).
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		last_heard_new = false
 		return ""
 	var parts: PackedStringArray = str(line["text"]).split("|")
@@ -302,14 +300,22 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 		heard = "…%s…" % parts[idx].strip_edges()
 	Head.fragments[id] = got
 	Head.dirty = true
-	# Новое — часть, которой Ной ещё не слышал (останавливает автопоручение и ожидание).
+	# Новизна для памяти Ноя за все жизни.
 	last_heard_new = got.size() > before
 	# Фраза сложилась целиком впервые — новое и для цены застоя.
 	if got.size() >= parts.size() and before < parts.size():
 		Head.note_new()
-		SessionLog.phrase(id)
+		Trace.write("phrase", [id])
+	if got.size() >= parts.size() and before < parts.size():
+		Faces.hear_ref(str(line.get("trait", "")))  # слух о черте (#124)
 	if got.size() >= parts.size() and str(line.get("fact", "")) != "":
-		learn(str(line["fact"]))
+		var fact: String = str(line["fact"])
+		if distance <= full_radius or parts.size() == 1:
+			learn(fact)
+		else:
+			# Из обрывков разных жизней факт сложился только в голове, как догадка.
+			_count_life(fact)
+			_to_head(fact)
 	return heard
 
 
@@ -360,7 +366,7 @@ func chain_begin(base: String, keys: Array[String], parent: String) -> String:
 ## из видимых звеньев с текстом; от двух звеньев — в журнал.
 func chain_end(link: String, witnessed: bool) -> void:
 	# Пассивный Ной снимков ничего не видел: его звенья в мире остаются невидимыми.
-	if not witnessed or SnapshotBuilder.building or Development.simulating or not WorldState.chain_prev.has(link):
+	if not witnessed or RunState.building or RunState.simulating or not WorldState.chain_prev.has(link):
 		return
 	(WorldState.chain_prev[link] as Array)[1] = true
 	if link_text(link) == "":

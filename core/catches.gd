@@ -2,14 +2,15 @@ class_name Catches
 ## Поимки Ноя (решено автором 10 декабря 2026). Кто где ловит — npcs.json → catch_zones; что
 ## бывает — у каждого своя лесенка (on_catch): первая поимка этим человеком, вторая…; лесенка
 ## кончилась — публичная порка (catches.json → flog), Ной изгой; изгоя следующая поимка кем
-## угодно — петля (after_outcast). Сивый (own_rules) живёт по своей лесенке. Кто берёт вино
-## (bribe), тому при поимке можно отдать вино или пообещать: поимка не считается. У обещания срок —
-## не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни не верит никто (ревью
-## наград R5). Лия и Пия не ловят, а могут заложить (snitch): в демо — по расписанию частей дня.
+## угодно — петля (after_outcast). У кого own_rules — живёт по своей лесенке. Кто берёт откуп
+## (bribe — вид из catches.json → bribe_items), тому при поимке можно отдать или пообещать: поимка не
+## считается. У обещания срок — не отдал, кредитор сам приходит и бьёт, а обещаниям Ноя до конца жизни
+## не верит никто (ревью наград R5). Доносчики (snitch) не ловят, а закладывают: в демо — по расписанию
+## частей дня.
 
-## Предлагать откуп при поимке. Игра (camp.gd) включает; прогоны, снимки и тесты — нет:
-## там поимка сразу идёт по лесенке.
-static var interactive: bool = false
+## Предлагать откуп при поимке. По умолчанию — как в игре (аудит В10); тесты (TestKit) и прогон путей
+## (Paths.run) выключают: там поимка сразу идёт по лесенке. Снимки — RunState.building.
+static var interactive: bool = true
 
 static var _flog: Array[Dictionary] = []
 static var _after_outcast: Array[Dictionary] = []
@@ -32,16 +33,17 @@ static var _liar_line: String = ""
 ## Долг виден (решено 10 декабря 2026): мысль Ноя, когда он пообещал вино; {name} — кому.
 static var _debt_thought: String = ""
 ## Кредитор идёт к Ною: как часто пересчитывать путь (Ной ходит) и сколько идти, пока не догонит.
-const COLLECT_MINUTES: int = 30
-## Чем подкупают доносчицу заранее (вид в catches.json → bribe_items; проверяется при загрузке, О1).
-const SNITCH_BRIBE: String = "wine"
+static var COLLECT_MINUTES: int  # data/tuning.json (аудит В5)
+## Чем подкупают доносчика заранее: catches.json → snitch_bribe — вид из bribe_items; нет поля —
+## единственный вид откупа (#138). Проверяется при загрузке (О1).
+static var snitch_bribe: String = ""
 ## Окно откупа (аудит 11.12, О2): реплика поймавшего и ответы — catches.json → offer; чего там нет —
-## эти тексты. {item} — чем откупиться.
+## эти тексты, без сеттинга (#138). {item} — чем откупиться.
 const OFFER_TEXTS: Dictionary = {
-	"line": "Попался, щенок. Что скажешь?",
-	"line_debt": "Попался, щенок. А обещанное вино где?",
+	"line": "Попался. Что скажешь?",
+	"line_debt": "Попался. А обещанное где?",
 	"give": "Отдать: {item}",
-	"promise": "Пообещать вино",
+	"promise": "Пообещать принести",
 	"refuse": "Принять наказание",
 }
 static var _offer: Dictionary = {}
@@ -88,6 +90,9 @@ static func load_arc(errors: Array[String]) -> void:
 				errors.append("catches.json: bribe_items.%s — нет вещи «%s»" % [kind, it])
 			list.append(str(it))
 		_bribe_items[str(kind)] = list
+	snitch_bribe = str(d.get("snitch_bribe", ""))
+	if snitch_bribe == "" and _bribe_items.size() == 1:
+		snitch_bribe = str(_bribe_items.keys()[0])
 	_ladders = {}
 	_on_flog = {}
 	_zones = {}
@@ -116,10 +121,16 @@ static func load_arc(errors: Array[String]) -> void:
 		if bool(nd.get("own_rules", false)) and lists.is_empty():
 			errors.append("%s own_rules — нужна своя лесенка on_catch" % at)
 		if nd.has("snitch"):
-			if not _bribe_items.has(SNITCH_BRIBE):
-				errors.append("%s snitch — нет catches.json → bribe_items.%s: этим доносчицу подкупают заранее (Catches.SNITCH_BRIBE)" % [at, SNITCH_BRIBE])
+			if not _bribe_items.has(snitch_bribe):
+				errors.append("%s snitch — нет catches.json → snitch_bribe (вид из bribe_items): этим доносчика подкупают заранее" % at)
 			var sn: Dictionary = nd["snitch"]
-			if not npcs.has(str(sn.get("to", ""))) or npcs.has(str(sn.get("to", ""))) and (npcs[str(sn["to"])] as Dictionary).has("snitch"):
+			var sto: String = str(sn.get("to", ""))
+			if sto.begins_with("@"):
+				if not Roles.ids().has(sto.substr(1)):
+					errors.append("%s snitch.to — нет роли «%s» (data/roles.json)" % [at, sto])
+				elif Roles.base_holder(sto.substr(1)) != "" and (npcs[Roles.base_holder(sto.substr(1))] as Dictionary).has("snitch"):
+					errors.append("%s snitch.to — носитель роли %s сам доносчик, а нужен тот, кто ловит" % [at, sto])
+			elif not npcs.has(sto) or (npcs[sto] as Dictionary).has("snitch"):
 				errors.append("%s snitch.to — нужен человек, который ловит сам" % at)
 			if sn.has("parts"):
 				for p: Variant in sn["parts"]:
@@ -161,11 +172,13 @@ static func snitches_now(code: String) -> bool:
 		return (sn["parts"] as Array).has(Clock.day_part(WorldState.step))
 	var day: int = WorldState.step / Clock.STEPS_PER_DAY
 	var key: String = "%d:%s:%s:%d:%s" % [Head.playthrough_seed, ArcData.arc_id(), code, day, Clock.day_part(WorldState.step)]
-	return Variants._roll(key, 100) < int(sn.get("chance", 0))
+	return Variants.roll_of(key, 100) < int(sn.get("chance", 0))
 
 
+## Кому доносит: код или «@роль» — её носитель сейчас (#126); "" — роль пуста, доносить некому.
 static func snitch_target(code: String) -> String:
-	return str(ArcData.npcs()[code]["snitch"]["to"])
+	var to: String = Roles.resolve(str(ArcData.npcs()[code]["snitch"]["to"]))
+	return "" if to == code else to
 
 
 # --- откуп -------------------------------------------------------------------
@@ -209,11 +222,13 @@ static func owed_in_time(code: String) -> bool:
 			and int(n.get("debt_until", 0)) > WorldState.step
 
 
-## Выборы при поимке: give / promise / refuse.
+## Выборы при поимке: give / promise / refuse. Окно обыска без поимки (#297) — ответы Searches.
 static func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not offer_open():
 		return out
+	if is_search():
+		return Searches.options()
 	var by: String = str(WorldState.catch_offer["by"])
 	var wine: String = wine_for(by)
 	if wine != "":
@@ -229,14 +244,21 @@ static func offer_text(key: String) -> String:
 	return str(_offer.get(key, OFFER_TEXTS.get(key, "")))
 
 
-## Что говорит поймавший в окне откупа: должен ему Ной — про обещанное вино.
+## Окно открыто обыском без поимки (Searches, #297), а не поимкой.
+static func is_search() -> bool:
+	return str(WorldState.catch_offer.get("what", "")) == Searches.WHAT
+
+
+## Что говорит поймавший в окне откупа: должен ему Ной — про обещанное вино. Обыск — свой повод.
 static func offer_line(by: String) -> String:
+	if is_search():
+		return Searches.offer_line()
 	return offer_text("line_debt" if int(WorldState.npc_state(by, "debt")) > 0 else "line")
 
 
 ## Поимка (Perception.catch уже прервал Ноя и записал её): откуп или лесенка.
 static func handle(code: String, what: String, s: int) -> void:
-	if interactive and not SnapshotBuilder.building and not Development.simulating \
+	if interactive and not RunState.building and not RunState.simulating \
 			and takes_bribes(code) and (wine_for(code) != "" or can_promise(code)):
 		WorldState.catch_offer = {"by": code, "what": what}
 		return
@@ -256,6 +278,9 @@ static func debt_mark(code: String) -> String:
 static func answer(choice: String, s: int) -> void:
 	if not offer_open():
 		return
+	if is_search():
+		Searches.answer(choice, s)
+		return
 	var by: String = str(WorldState.catch_offer["by"])
 	var ok: bool = false
 	for o: Dictionary in options():
@@ -266,29 +291,47 @@ static func answer(choice: String, s: int) -> void:
 	WorldState.catch_offer = {}
 	match choice:
 		"give":
-			SessionLog.promise(by, "given")
+			Trace.write("promise", [by, "given"])
 			WorldState.take_item(wine_for(by))
 		"promise":
-			SessionLog.promise(by, "promised")
+			Trace.write("promise", [by, "promised"])
 			WorldState.set_npc_state(by, "debt", 1)
 			WorldState.npcs[by]["debt_until"] = promise_deadline(s)
 			if _debt_thought != "":
-				World.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
+				Head.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
 			punish(by)
 	Perception.throw_out(s)
 
 
-## Лесенка: изгоя — петля; своя лесенка (Сивый) — по ней; иначе ступень этого человека, а за
-## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
-static func punish(code: String) -> void:
+## Ступень лесенки у этого человека: число поимок плюс сдвиг от порядка главного (Roles.ladder_shift,
+## #280), не ниже первой. Яд или письмо — всегда порка, порядок её не смягчает.
+static func ladder_step(catches: int, grave: bool) -> int:
+	return 1_000_000 if grave else maxi(1, catches + Roles.ladder_shift())
+
+
+## Лесенка: изгоя — петля; своя лесенка (own_rules) — по ней; иначе ступень этого человека, а за
+## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке. Ступень
+## сдвигает порядок главного (ladder_step), своя лесенка (own_rules) от порядка не зависит.
+## searched_only — Ной сам показал карманы (обыск без поимки, #297): поимка не считается, ступень —
+## только за найденное, ничего не нашли — ничего не было. Что нашли худшего: «grave», «theft» или пусто.
+static func punish(code: String, searched_only: bool = false) -> String:
+	if not searched_only:
+		DeathChain.note("caught", code)  # строка-цепочка смерти (#121): только показ
 	var n: Dictionary = WorldState.npcs[code]
-	n["catches"] = int(n["catches"]) + 1
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])
 	# Обыск (раздел 13, «Вещи Ноя»): чужая вещь — кража, ступень дальше; яд или письмо — сразу
 	# конец лесенки (порка). Отобранное лежит там, куда унёс отобравший (npcs.json → keeps_at).
-	var found: String = search(code)
+	var found: String = ""
+	if searched_only:
+		found = search(code)
+		if found == "":
+			return found
+	Relations.act("caught", "", [code])  # попался — отношения (#125)
+	if not searched_only:
+		n["catches"] = int(n["catches"]) + 1
+		found = search(code)
 	if found == "theft":
 		n["catches"] = int(n["catches"]) + 1
 	elif found == "grave":
@@ -298,12 +341,14 @@ static func punish(code: String) -> void:
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
 	elif bool(WorldState.flags.get(_outcast_flag, false)):
 		Rules.apply(_after_outcast)
-	elif int(n["catches"]) <= lists.size():
-		Rules.apply(lists[int(n["catches"]) - 1])
+	elif ladder_step(int(n["catches"]), found == "grave") <= lists.size():
+		Rules.apply(lists[ladder_step(int(n["catches"]), false) - 1])
 	else:
 		Rules.apply(_on_flog.get(code, []))
 		Rules.apply(_flog)
 	punishing = false
+	Growth.survived(code, "catch")  # снова поймал и решал он, а Ной жив (копилка, #120)
+	return found
 
 
 ## Обыск при поимке: вещи с items.json → search («theft» — чужая, «grave» — яд, письмо)
@@ -329,7 +374,7 @@ static func search(code: String) -> String:
 			hid_one = true
 			continue
 		if zone != "":
-			WorldState.confiscate(it, zone)
+			confiscate(it, zone)
 		else:
 			WorldState.take_item(it)
 			var at: Vector2i = WorldState.person_cell(code)
@@ -385,7 +430,7 @@ static func pay(code: String) -> void:
 		return
 	WorldState.take_item(wine)
 	WorldState.set_npc_state(code, "debt", 0)
-	SessionLog.promise(code, "paid")
+	Trace.write("promise", [code, "paid"])
 	_settle(code)
 
 
@@ -408,7 +453,7 @@ static func on_step(s: int) -> void:
 		var until: int = int(n.get("debt_until", 0))
 		if until > 0 and s >= until:
 			n["debt_until"] = -1  # срок вышел: идёт взыскивать
-			SessionLog.promise(code, "broken")
+			Trace.write("promise", [code, "broken"])
 			until = -1
 		if until != -1 or not Perception.present(code):
 			continue
@@ -441,7 +486,21 @@ static func bribe(code: String) -> void:
 
 
 static func _any_wine() -> String:
-	for it: String in _bribe_items.get(SNITCH_BRIBE, []):
+	for it: String in _bribe_items.get(snitch_bribe, []):
 		if WorldState.has_item(it):
 			return it
 	return ""
+
+
+## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): отобранное лежит
+## в указанном месте — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
+static func confiscate(id: String, zone: String) -> void:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if (slot == "knives" and int(WorldState.items["knives"]) <= 0) or (slot != "knives" and not WorldState.has_item(id)):
+		return
+	if slot == "knives" and int(WorldState.items["knives"]) <= 1 and hides_last_knife():
+		return  # «Ловкость рук» 3: последний нож спрятан при обыске
+	WorldState.take_item(id)
+	var spots: Array = Schedules.spots.get(zone, [])
+	var cell: Vector2i = spots[0] if not spots.is_empty() else WorldState.noah_cell()
+	WorldState.ground.append([cell.x, cell.y, id])

@@ -4,10 +4,10 @@ extends Node
 ## Здесь меняется только сдвиг в плоскости экрана. Его учитывают и луч мыши,
 ## и unproject_position для меток. Угол камеры остаётся углом рисованного фона.
 
-const Camp = preload("res://scenes/camp.gd")
+const MainScene = preload("res://scenes/main.gd")
 var _tuning: Dictionary = ArcData.load_json("res://data/camera.json")
 
-@onready var _camp: Camp = get_parent() as Camp
+@onready var _main: MainScene = get_parent() as MainScene
 var _view_id: int = 0
 var _map_size: Vector2
 var _center: Vector2
@@ -24,22 +24,22 @@ var _cell: Vector2i
 
 func _ready() -> void:
 	# До расчёта взгляда и меток лагеря в этом же кадре.
-	process_priority = _camp.process_priority - 1
+	process_priority = _main.process_priority - 1
 	Settings.load_once()
 
 
 func _blocked() -> bool:
-	return _camp._hud.is_modal() or _camp._show.blocking() or Body.asleep()
+	return _main.camera_blocked()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _blocked() or _camp._prologue.showing():
+	if _blocked() or _main.prologue_showing():
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_HOME:
 		if event.shift_pressed:
 			Settings.camera_lead = not Settings.camera_lead
 			Settings.save()
-			_camp._show_toast("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
+			_main.show_toast("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
 		recenter()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
 		_dragging = event.pressed
@@ -47,10 +47,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE):
 			_dragging = false
 			return
-		var camera: Camera3D = _camp._camera
+		var camera: Camera3D = _main.camera()
 		var delta: Vector2 = ground_at(camera, event.position - event.relative) - ground_at(camera, event.position)
 		_center = (_center + delta).clamp(Vector2.ZERO, _map_size)
-		_camp._camera_panned = true
+		_main.set_camera_panned(true)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -69,17 +69,17 @@ static func ground_at(camera: Camera3D, point: Vector2) -> Vector2:
 
 
 func recenter() -> void:
-	_camp._camera_panned = false
+	_main.set_camera_panned(false)
 	_dragging = false
 
 
 func _process(delta: float) -> void:
-	var view: WorldView = _camp._view
+	var view: WorldView = _main.view()
 	if view == null or view.noah == null:
 		return
 	var pos: Vector3 = view.noah.position
 	var home: Vector2 = Vector2(pos.x, pos.z)
-	var camera: Camera3D = _camp._camera
+	var camera: Camera3D = _main.camera()
 	var cell: Vector2i = WorldState.noah_cell()
 	if _view_id != view.get_instance_id():
 		_view_id = view.get_instance_id()
@@ -91,10 +91,16 @@ func _process(delta: float) -> void:
 		recenter()
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
+	# Миг смерти (#121): камера держит того, кто убил, — человека; иначе остаётся на Ное.
+	if _main.death_focus != MainScene.NO_FOCUS:
+		var at: Vector3 = WorldView.cell_center(_main.death_focus)
+		_center = _center.lerp(Vector2(at.x, at.z), _weight(delta))
+		_apply(camera, home)
+		return
 	if _blocked():
 		_dragging = false
 		return
-	if _camp._prologue.showing():
+	if _main.prologue_showing():
 		recenter()
 		_reset_lead()
 		_center = _center.lerp(home, _weight(delta))
@@ -108,7 +114,7 @@ func _process(delta: float) -> void:
 	var heading: Vector2i = WorldState.path[0] - cell if walking else WorldState.DIRS[WorldState.noah_dir]
 	var lead: bool = Settings.camera_lead and WorldState.combat.is_empty()
 	var offset: Vector2 = advance_lead(delta, Vector2(heading), lead)
-	if not _camp._camera_panned:
+	if not _main.camera_panned():
 		var target: Vector2 = (home + offset).clamp(Vector2.ZERO, _map_size)
 		_center = _center.lerp(target, _weight(delta))
 	_apply(camera, home)

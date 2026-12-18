@@ -1,0 +1,355 @@
+class_name StartMenu
+extends CanvasLayer
+## До входа в мир читаем только наличие файлов. Проверка содержимого — в LoopManager.
+signal chosen(fresh: bool)
+
+const Ink = preload("res://scenes/exploration/ink.gd")
+const PORTRAIT: Texture2D = preload("res://art/portraits/noah/normal.png")
+
+var _primary: Button
+var _secondary: Button
+var _message: Label
+var _confirming: bool = false
+var _failed: bool = false
+## «Выход» (#223): из стартового меню сохранять нечего — просто закрыть игру. Подменяется в тестах.
+var exit_button: Button
+## «Настройки» (#321): та же страница, что пауза, без выхода; «Назад» или Esc — обратно.
+var settings_button: Button
+var settings: PausePage
+var _settings_panel: PanelContainer
+var _frame: PanelContainer
+var _quit: Callable = func() -> void: get_tree().quit()
+## #333: фон и музыка (MenuBackdrop, места под файлы — data/menu.json), затухание (ScreenFade — даёт
+## главная сцена), номер сборки и «Сообщить об ошибке», выбор пролога, стоп-кадр сохранения.
+var backdrop: MenuBackdrop
+var fade: ScreenFade
+var report_button: Button
+var build_label: Label
+var shot: TextureRect
+var _portrait: TextureRect
+## «Новая игра» после пройденного пролога: игрок выбирает, с пролога или сразу в лагерь.
+var choosing_prologue: bool = false
+var skip_prologue: bool = false
+var _open_folder: Callable = OS.shell_open
+
+
+func _ready() -> void:
+	layer = 40
+	backdrop = MenuBackdrop.new()
+	add_child(backdrop)
+	var page: Control = Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.theme = Theme.new()
+	page.theme.default_font = Ink.font()
+	add_child(page)
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(center)
+	var frame: PanelContainer = PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 7))
+	center.add_child(frame)
+	_frame = frame
+	var spread: HBoxContainer = HBoxContainer.new()
+	spread.add_theme_constant_override("separation", 0)
+	frame.add_child(spread)
+	var portrait: TextureRect = TextureRect.new()
+	portrait.texture = PORTRAIT
+	portrait.custom_minimum_size = Vector2(400, 500)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	spread.add_child(portrait)
+	_portrait = portrait
+	var inset: MarginContainer = MarginContainer.new()
+	for side: String in ["left", "right"]:
+		inset.add_theme_constant_override("margin_" + side, 46)
+	spread.add_child(inset)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size.x = 364
+	box.add_theme_constant_override("separation", 10)
+	inset.add_child(box)
+	var logo: Texture2D = MenuBackdrop.logo()
+	if logo != null:
+		var mark: TextureRect = TextureRect.new()
+		mark.name = "logo"
+		mark.texture = logo
+		mark.custom_minimum_size = Vector2(364, 110)
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		box.add_child(mark)
+	else:
+		var title: Label = Ink.line(box, MenuBackdrop.title(), 68)
+		title.name = "title"
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shot = TextureRect.new()
+	shot.name = "shot"
+	shot.custom_minimum_size = Vector2(364, 205)
+	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	shot.visible = false
+	box.add_child(shot)
+	_message = Ink.line(box, "", 17, Ink.GOLD)
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.custom_minimum_size.y = 48
+	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_primary = _button(box)
+	_secondary = _button(box)
+	_primary.focus_neighbor_bottom = _primary.get_path_to(_secondary)
+	_secondary.focus_neighbor_top = _secondary.get_path_to(_primary)
+	_primary.pressed.connect(_first)
+	_secondary.pressed.connect(_second)
+	settings_button = _button(box)
+	settings_button.text = "Настройки"
+	settings_button.pressed.connect(open_settings)
+	exit_button = _button(box)
+	exit_button.text = "Выход"
+	_secondary.focus_neighbor_bottom = _secondary.get_path_to(settings_button)
+	settings_button.focus_neighbor_top = settings_button.get_path_to(_secondary)
+	settings_button.focus_neighbor_bottom = settings_button.get_path_to(exit_button)
+	exit_button.focus_neighbor_top = exit_button.get_path_to(settings_button)
+	exit_button.pressed.connect(func() -> void: _leave_game())
+	report_button = _button(box)
+	report_button.text = "Сообщить об ошибке"
+	report_button.add_theme_font_size_override("font_size", 16)
+	report_button.custom_minimum_size.y = 34
+	report_button.pressed.connect(report_bug)
+	exit_button.focus_neighbor_bottom = exit_button.get_path_to(report_button)
+	report_button.focus_neighbor_top = report_button.get_path_to(exit_button)
+	build_label = Label.new()
+	build_label.name = "build"
+	build_label.text = "сборка " + SessionLog.build_version()
+	build_label.add_theme_font_size_override("font_size", 14)
+	build_label.add_theme_color_override("font_color", Color("8a7a5c"))
+	build_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	build_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	build_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	build_label.position -= Vector2(14, 10)
+	page.add_child(build_label)
+	# Управление — раздел в «Настройках» (#328), не памяткой здесь.
+	_build_settings(center)
+	_choices()
+
+
+func _build_settings(center: CenterContainer) -> void:
+	_settings_panel = PanelContainer.new()
+	_settings_panel.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 7))
+	_settings_panel.custom_minimum_size = Vector2(760, 560)
+	_settings_panel.visible = false
+	center.add_child(_settings_panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_settings_panel.add_child(box)
+	settings = PausePage.new()
+	settings.menu_mode = true
+	settings.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(settings)
+	var back: Button = Button.new()
+	back.name = "back"
+	back.text = "Назад   ·   Esc"
+	Ink.style(back)
+	back.pressed.connect(close_settings)
+	box.add_child(back)
+
+
+func open_settings() -> void:
+	settings.refresh()
+	_frame.visible = false
+	_settings_panel.visible = true
+	(_settings_panel.find_child("back", true, false) as Button).grab_focus()
+
+
+func close_settings() -> void:
+	settings.refresh()  # недоназначенная клавиша — отмена
+	_settings_panel.visible = false
+	_frame.visible = true
+	settings_button.grab_focus()
+
+
+func settings_open() -> bool:
+	return _settings_panel.visible
+
+
+## Строка о сохранении у «Продолжить»: «Жизнь 3 · второй день, вечер»; нет файла или негодный — пусто.
+static func save_summary() -> String:
+	var data: Dictionary = SaveFile.read(LoopManager.save_path)
+	var head: Dictionary = data.get("head", {}) if data.get("head") is Dictionary else {}
+	var world: Dictionary = data.get("world", {}) if data.get("world") is Dictionary else {}
+	var life: Variant = head.get("life")
+	var step: Variant = world.get("step")
+	if not (life is float or life is int) or not (step is float or step is int) or int(step) < 0:
+		return ""
+	var t: Dictionary = Clock.step_to_time(int(step))
+	var line: String = "Жизнь %d · %s день, %s" % [int(life), DayTasks.day_words(int(t["day"])),
+			str(DayTasks.PARTS[Clock.day_part(int(step))])]
+	var played: Variant = head.get("play_seconds", 0)
+	var more: PackedStringArray = []
+	if (played is float or played is int) and int(played) >= 60:
+		more.append("в игре " + played_words(int(played)))
+	var when: String = last_played_words()
+	if when != "":
+		more.append(when)
+	return line if more.is_empty() else line + "\n" + " · ".join(more)
+
+
+## «2 ч 05 мин», «14 мин».
+static func played_words(seconds: int) -> String:
+	var minutes: int = seconds / 60
+	return "%d ч %02d мин" % [minutes / 60, minutes % 60] if minutes >= 60 else "%d мин" % minutes
+
+
+## Когда играли последний раз — время записи файла сохранения, по часам компьютера: «18.12.2026, 14:05».
+static func last_played_words() -> String:
+	var path: String = ProjectSettings.globalize_path(LoopManager.save_path)
+	if not FileAccess.file_exists(path):
+		return ""
+	var unix: int = FileAccess.get_modified_time(path) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(unix)
+	return "%02d.%02d.%d, %02d:%02d" % [int(d["day"]), int(d["month"]), int(d["year"]), int(d["hour"]), int(d["minute"])]
+
+
+func _button(box: VBoxContainer) -> Button:
+	var button: Button = Button.new()
+	button.custom_minimum_size.y = 46
+	Ink.style(button)
+	button.add_theme_font_size_override("font_size", 21)
+	button.add_theme_color_override("font_disabled_color", Color("9a9488"))
+	button.add_theme_stylebox_override("disabled", Ink.panel(Ink.INK, Color("443e33"), 6))
+	var focus: StyleBoxFlat = Ink.panel(Color.TRANSPARENT, Ink.GOLD, 6)
+	focus.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus", focus)
+	box.add_child(button)
+	return button
+
+
+func _choices() -> void:
+	_confirming = false
+	choosing_prologue = false
+	var state: String = LoopManager.save_state()
+	var available: bool = LoopManager.has_save_files() and state != "old"
+	for b: Button in [_secondary, settings_button, exit_button, report_button]:
+		b.disabled = false
+	_primary.text = "Продолжить"
+	_primary.disabled = not available
+	_primary.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
+	_secondary.text = "Новая игра"
+	var summary: String = save_summary() if available else ""
+	_message.text = ("Игра сохраняется автоматически" if summary == "" else summary) if available \
+			else "Сохранений пока нет"
+	if state == "old":
+		_message.text = OLD_SAVE
+	elif _failed:
+		_message.text = "Не удалось загрузить игру.\nСохранение не изменено."
+	elif available and not FileAccess.file_exists(LoopManager.save_path):
+		_message.text = "Доступна резервная копия"
+	_show_shot(available and state == "ok")
+	(_primary if available else _secondary).grab_focus()
+
+
+const OLD_SAVE: String = "Сохранение от старой версии игры.\n«Новая игра» начнёт заново."
+const PROLOGUE_ASK: String = "Пролог уже пройден.\nНачать с него или сразу в лагерь?"
+const LOADING: String = "Загрузка…"
+
+
+## Стоп-кадр места, где Ной остановился (#333), вместо портрета; нет кадра — портрет.
+func _show_shot(on: bool) -> void:
+	var img: Image = null
+	if on and FileAccess.file_exists(LoopManager.shot_path()):
+		img = Image.load_from_file(LoopManager.shot_path())
+	shot.visible = img != null and not img.is_empty()
+	if shot.visible:
+		shot.texture = ImageTexture.create_from_image(img)
+
+
+func _first() -> void:
+	if choosing_prologue:
+		_begin(true, false)  # с пролога
+	elif _confirming:
+		_new_game()
+	else:
+		_begin(false, false)
+
+
+## Новая игра: пролог уже пройден и в арке он есть — спросить, иначе сразу.
+func _new_game() -> void:
+	if Settings.prologue_seen and Prologue.enabled:
+		choosing_prologue = true
+		_confirming = false
+		_message.text = PROLOGUE_ASK
+		_primary.disabled = false
+		_primary.focus_mode = Control.FOCUS_ALL
+		_primary.text = "С пролога"
+		_secondary.text = "Сразу в лагерь"
+		_primary.grab_focus()
+		return
+	_begin(true, false)
+
+
+## Выбор сделан: «Загрузка…», экран гаснет вместе с музыкой, потом главная сцена грузит мир.
+func _begin(fresh: bool, skip: bool) -> void:
+	skip_prologue = skip
+	for b: Button in [_primary, _secondary, settings_button, exit_button, report_button]:
+		b.disabled = true
+	_message.text = LOADING
+	backdrop.fade_music(ScreenFade.seconds())
+	if fade == null:
+		chosen.emit(fresh)
+		return
+	fade.to_black(LOADING, func() -> void: chosen.emit(fresh))
+
+
+## Выход: экран и музыка гаснут, потом игра закрывается.
+func _leave_game() -> void:
+	backdrop.fade_music(ScreenFade.seconds())
+	if fade == null:
+		_quit.call()
+	else:
+		fade.to_black("", func() -> void: _quit.call())
+
+
+## «Сообщить об ошибке» (#333): открыть папку логов и сказать, что прислать.
+func report_bug() -> void:
+	var dir: String = ProjectSettings.globalize_path(SessionLog.DIR)
+	if not DirAccess.dir_exists_absolute(dir):
+		DirAccess.make_dir_recursive_absolute(dir)
+	_open_folder.call(dir)
+	_message.text = "Открыта папка с логами.\nПришли последний файл session_…jsonl и опиши, что случилось."
+
+
+func _second() -> void:
+	if choosing_prologue:
+		_begin(true, true)  # сразу в лагерь
+	elif _confirming:
+		_choices()
+	elif LoopManager.has_save_files() and LoopManager.save_state() != "old":
+		# На месте «Новой игры» теперь отмена: двойной щелчок не сотрёт прохождение.
+		_confirming = true
+		_message.text = "Начать заново?\nТекущее сохранение будет заменено."
+		_primary.disabled = false
+		_primary.focus_mode = Control.FOCUS_ALL
+		_primary.text = "Начать заново"
+		_secondary.text = "Отмена"
+		_secondary.grab_focus()
+	else:
+		_new_game()
+
+
+func _input(event: InputEvent) -> void:
+	if settings_open():
+		var key: InputEventKey = event as InputEventKey
+		if settings.listening and key != null and key.pressed and not key.echo:
+			get_viewport().set_input_as_handled()
+			settings.rebind(key.keycode)
+		elif event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close_settings()
+		return
+	if (_confirming or choosing_prologue) and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_choices()
+
+
+func load_failed() -> void:
+	_failed = true
+	_choices()
+	if fade != null:
+		fade.from_black()

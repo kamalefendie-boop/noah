@@ -31,6 +31,8 @@ var screen: String = "world":
 			_add_screen_time(Time.get_ticks_msec())
 		screen = value
 var dir: String = DIR
+## Куда пишет лог, если папку не назвали (start()): игра — DIR, тесты — папка своего прогона (#240).
+var default_dir: String = DIR
 
 var _file: FileAccess
 var _session_path: String = ""
@@ -62,11 +64,26 @@ var _death_ms: int = -1
 
 # --- включение и выключение ----------------------------------------------------------
 
+## Экспорт Windows задаёт версию в override.cfg рядом с исполняемым файлом.
+## Системы мира пишут в лог через Trace (нижний слой): лог — приёмник (раздел 3 «Слои», #148).
+func _init() -> void:
+	Trace.sink = _on_trace
+
+
+func _on_trace(what: String, args: Array) -> void:
+	callv(what, args)
+
+
+func build_version() -> String:
+	var version: String = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	return version if not version.is_empty() else "из исходников"
+
+
 ## Начать сессию: новый файл событий, итог прохождения — из его файла (или новый).
-func start(log_dir: String = DIR) -> void:
+func start(log_dir: String = "") -> void:
 	if enabled:
 		return
-	dir = log_dir
+	dir = log_dir if log_dir != "" else default_dir
 	DirAccess.make_dir_recursive_absolute(dir)
 	var stamp: String = Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
 	_session_path = dir + "session_%s.jsonl" % stamp
@@ -93,8 +110,8 @@ func start(log_dir: String = DIR) -> void:
 	_summary["sessions"] = int(_summary.get("sessions", 0)) + 1
 	_connect()
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
-			"stage": str(Development.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
-			"playthrough": str(Head.playthrough_seed), "file": ProjectSettings.globalize_path(_session_path)})
+			"stage": str(Growth.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
+			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
 
@@ -118,7 +135,7 @@ func summary() -> Dictionary:
 
 
 func _quiet() -> bool:
-	return not enabled or SnapshotBuilder.building or Development.simulating
+	return not enabled or RunState.building or RunState.simulating
 
 
 # --- запись -------------------------------------------------------------------
@@ -177,7 +194,7 @@ func _write_summary() -> void:
 			+ float(Time.get_ticks_msec() - _t0) / 60000.0, 0.1)
 	_summary["deaths_total"] = Head.deaths.size()
 	_summary["stress_now"] = Head.stress
-	_summary["stage_now"] = str(Development.stage()["id"])
+	_summary["stage_now"] = str(Growth.stage()["id"])
 	SaveFile.write(_summary_path(), _summary)
 
 
@@ -205,7 +222,7 @@ func _connect() -> void:
 	LoopManager.arc_ended.connect(_on_arc_ended)
 	Knowledge.fact_learned.connect(_on_fact)
 	Knowledge.chain_found.connect(_on_chain)
-	Development.relieved_now.connect(_on_relief)
+	Head.relieved_now.connect(_on_relief)
 	Actions.finished.connect(_on_action)
 	Dialogues.node_shown.connect(_on_node)
 	Dialogues.closed.connect(_on_dialogue_closed)
@@ -213,18 +230,18 @@ func _connect() -> void:
 	Errands.auto_stopped.connect(_on_auto_stopped)
 	Perception.caught.connect(_on_caught)
 	Combat.combat_ended.connect(_on_combat_ended)
-	Development.breakdown_ready.connect(_on_breakdown)
+	Development.broke_down.connect(_on_breakdown)
 	LoopManager.death_presenting.connect(_on_death_presenting)
 
 
 func _disconnect() -> void:
 	for pair: Array in [[LoopManager.world_restored, _on_restored], [LoopManager.arc_ended, _on_arc_ended],
 			[Knowledge.fact_learned, _on_fact], [Knowledge.chain_found, _on_chain],
-			[Development.relieved_now, _on_relief], [Actions.finished, _on_action],
+			[Head.relieved_now, _on_relief], [Actions.finished, _on_action],
 			[Dialogues.node_shown, _on_node], [Dialogues.closed, _on_dialogue_closed],
 			[Dialogues.said, _on_said], [Errands.auto_stopped, _on_auto_stopped],
 			[Perception.caught, _on_caught], [Combat.combat_ended, _on_combat_ended],
-			[Development.breakdown_ready, _on_breakdown], [LoopManager.death_presenting, _on_death_presenting]]:
+			[Development.broke_down, _on_breakdown], [LoopManager.death_presenting, _on_death_presenting]]:
 		var sig: Signal = pair[0]
 		if sig.is_connected(pair[1]):
 			sig.disconnect(pair[1])
@@ -247,9 +264,9 @@ func _on_restored(info: Dictionary) -> void:
 		_new_life()
 
 
-## Срыв «Ной сидит» посчитан и записан (сразу после смерти или, в игре, через несколько кадров —
-## Development.breakdown_tick): отдельным событием, всегда после события смерти.
-func _on_breakdown(_moments: Array) -> void:
+## Срыв применён (игрок выбрал глубину; в тестах и без графики — сразу после смерти): отдельным
+## событием, всегда после события смерти.
+func _on_breakdown(_voluntary: bool) -> void:
 	var last: Dictionary = Head.deaths[-1] if not Head.deaths.is_empty() else {}
 	if not Head.is_breakdown(last):
 		return
@@ -261,12 +278,12 @@ func _on_breakdown(_moments: Array) -> void:
 
 func _log_breakdown(last: Dictionary) -> void:
 	_count("breakdowns")
-	event("breakdown", {"real_cause": last.get("real_cause", ""), "at": last["step"], "to": last["to"],
-			"stress": Head.stress, "stage": str(Development.stage()["id"])})
+	event("breakdown", {"voluntary": bool(last.get("voluntary", false)), "at": last["step"], "to": last["to"],
+			"stress": Head.stress, "stage": str(Growth.stage()["id"])})
 	_write_summary()
 
 
-## Смерть: последняя настоящая (запись срыва «Ной сидит» идёт после неё — отдельным событием breakdown).
+## Смерть: последняя настоящая (запись срыва идёт после неё — отдельным событием breakdown).
 ## Ступень усталости Ноя, если он умер в бою (мир ещё старый: показ смерти идёт до отката).
 var _death_fatigue: String = ""
 
@@ -275,15 +292,22 @@ func _on_death_presenting(_info: Dictionary) -> void:
 	_death_fatigue = ["fresh", "winded", "spent"][Combat.tier(Combat.NOAH)] if Combat.tier(Combat.NOAH) >= 0 else ""
 
 
+## Копилка дала очко (#120, Trace из Growth): источник — understand или survive.
+func point_gained(source: String) -> void:
+	if _quiet():
+		return
+	reward("point")
+	_count("points")
+	_count_in("points_by_source", source)
+
+
 func _on_death() -> void:
 	var d: Dictionary = Head.last_death()
 	if d.is_empty():
 		return
 	var now: int = Time.get_ticks_msec()
 	var cause: String = str(d["cause"])
-	var cost: int = Development.death_cost(bool(d["heavy"]), bool(d["stale"]))
-	var crisis: int = Timeline.crisis_step
-	var in_crisis: bool = crisis >= 0 and int(d["step"]) >= crisis
+	var cost: int = Growth.death_cost(bool(d["heavy"]), bool(d["stale"]))
 	var life_s: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
 	# Повтор знакомого: сколько реального времени жизнь шла до первого нового (всё — если нового не было).
 	var familiar_s: float = life_s if _first_new_ms < 0 else snappedf(float(_first_new_ms - _life_ms) / 1000.0, 0.1)
@@ -293,13 +317,7 @@ func _on_death() -> void:
 	_count("deaths")
 	if bool(d["new"]):
 		_count("new_deaths")
-	if bool(d["point"]):
-		_count("points")
-		_count_in("points_by_cause", cause)
 	_count("stress_from_deaths", cost)
-	if in_crisis:
-		_count("crisis_deaths")
-		_count("crisis_stress", cost)
 	_count("familiar_seconds", int(familiar_s))
 	_count_in("woke_at", str(d["to"]))
 	# Серия жизней без награды (цель — не больше двух).
@@ -312,8 +330,8 @@ func _on_death() -> void:
 		_summary["lives_without_reward"] = 0
 	event("death", {"cause": cause, "new": d["new"], "point": d["point"], "heavy": d["heavy"],
 			"stale": d["stale"], "fresh": d["fresh"], "further": d.get("further", false),
-			"stress_cost": cost, "stress": Head.stress, "stage": str(Development.stage()["id"]),
-			"crisis": in_crisis, "from": d["from"], "to": d["to"], "life_s": life_s,
+			"stress_cost": cost, "stress": Head.stress, "stage": str(Growth.stage()["id"]),
+			"from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
 			"fatigue": _death_fatigue})
 	if d.get("second_limit", false):
@@ -434,7 +452,7 @@ func card_taken(skill: String, blind: bool) -> void:
 	event("card_taken", {"skill": skill, "blind": blind})
 
 
-func combat_new(plan: String) -> void:
+func combat_new(_plan: String) -> void:
 	if _quiet():
 		return
 	reward("combat")
@@ -460,6 +478,14 @@ func promise(who: String, kind: String) -> void:
 		return
 	_count_in("wine", kind)
 	event("wine_" + kind, {"who": who})
+
+
+## Обыск без поимки (#297): повод (zone, knows, notice) — пошёл; shown, paid, refused, gave_up — чем кончилось.
+func search(who: String, kind: String) -> void:
+	if _quiet():
+		return
+	_count_in("search", kind)
+	event("search_" + kind, {"who": who})
 
 
 func errand_mode(kind: String) -> void:
@@ -519,9 +545,11 @@ func sleep_ended(reason: String) -> void:
 	if _quiet():
 		return
 	var mode: String = WorldState.noah_sleep
-	var start: int = WorldState.noah_sleep_from if mode == "bed" else _collapse_at
+	var slept_from: int = WorldState.noah_sleep_from if mode == "bed" else _collapse_at
 	# При загрузке посреди сна на земле полная длительность неизвестна.
-	var hours: Variant = float(WorldState.step - start) / Clock.STEPS_PER_HOUR if start >= 0 else null
+	var hours: Variant = null
+	if slept_from >= 0:
+		hours = float(WorldState.step - slept_from) / Clock.STEPS_PER_HOUR
 	event("sleep", {"mode": mode, "hours": hours, "reason": reason})
 	_collapse_at = -1
 
@@ -624,6 +652,8 @@ func _process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and enabled:
 		exit()
+	elif what == NOTIFICATION_PREDELETE and Trace.sink.is_valid() and Trace.sink.get_object() == self:
+		Trace.sink = Callable()  # статическая ссылка не переживает лог: иначе падение при выходе
 
 
 ## Выход из игры: что было за минуту до него и на какой смерти.
@@ -638,11 +668,11 @@ func exit() -> void:
 			last.append({"ago_s": snappedf(float(now - int(r["ms"])) / 1000.0, 0.1), "kind": r["kind"]})
 	var since_death: float = snappedf(float(now - _life_ms) / 1000.0, 0.1)
 	event("exit", {"screen": screen, "deaths": Head.deaths.size(), "deaths_this_session": _deaths_this_session,
-			"since_return_s": since_death, "stress": Head.stress, "stage": str(Development.stage()["id"]),
+			"since_return_s": since_death, "stress": Head.stress, "stage": str(Growth.stage()["id"]),
 			"last_minute": last})
 	var exits: Array = _summary.get("exits", [])
 	exits.append({"deaths": Head.deaths.size(), "screen": screen, "since_return_s": since_death,
-			"stage": str(Development.stage()["id"])})
+			"stage": str(Growth.stage()["id"])})
 	_summary["exits"] = exits
 	_write_summary()
 	_summary["real_ms_before"] = int(_summary.get("real_ms_before", 0)) + now - _t0

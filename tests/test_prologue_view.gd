@@ -83,7 +83,7 @@ func test_click_during_and_after_pan_uses_actual_camera_and_single_button() -> v
 	var errors: Array[String] = []
 	Prologue.load_arc(errors)
 	assert_eq(errors, [])
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
 	Clock.running = false
 	assert_true(Prologue.active())

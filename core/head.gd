@@ -1,6 +1,15 @@
 extends Node
 ## Голова Ноя — постоянная память. При смерти не сбрасывается никогда.
 
+## Мысль Ноя от системы мира (только интерфейс): вид — data/thoughts.json → kinds. Сигналы мыслей
+## и подъёма — у головы (нижний слой): их шлют системы мира, слушает интерфейс.
+signal noah_thought(kind: String, text: String)
+## Только для показа подъёма Ноя. Причина известна в момент пробуждения, до конца шага.
+signal noah_woke(mode: String, reason: String)
+## Облегчение сняло стресс (kind — важный факт, спасение, близость, пакость, месть; amount — сколько).
+## Для интерфейса: короткая реакция Ноя (ревью наград R2).
+signal relieved_now(kind: String, amount: int)
+
 ## Факты журнала по порядку узнавания и сколько их было на начало текущей жизни.
 var facts: Array[String] = []
 var facts_at_life_start: int = 0
@@ -9,8 +18,8 @@ var facts_at_life_start: int = 0
 ## навыка. from — точка, с которой началась жизнь, to — точка, в которую Ной вернулся. heavy — тяжёлая
 ## причина; fresh — с прошлой смерти Ной увидел новое (факт или news); stale — повторная без нового,
 ## стоила вдвое; rec — номер записи этой жизни в recordings[from] (-1 — записи нет).
-## Запись срыва «Ной сидит» (Development._breakdown): cause — BREAKDOWN, настоящая причина — real_cause;
-## на новизну причин (has_died_of) она не влияет.
+## Запись срыва (Development._apply_breakdown): cause — BREAKDOWN, без места (x, y = -1), voluntary — добровольный;
+## на новизну причин (has_died_of) она не влияет. У старых записей может быть real_cause.
 var deaths: Array[Dictionary] = []
 ## Причина записи срыва (deaths.json → breakdown): словами Ноя в списке смертей — она.
 const BREAKDOWN: String = "breakdown"
@@ -38,6 +47,11 @@ var avenged: bool = false
 ## Жестокие реплики (раздел 8): кому Ной сказал жестокое в этой арке — код -> true. Близость с ним
 ## до конца арки не снимает стресс. Сбрасывается в archive_arc.
 var cruel_to: Dictionary = {}
+## Дела людей, которые Ной видел в этой арке, во всех жизнях (#279): «о_ком.поступок» -> true.
+## Рассказать о том, чего в этой жизни не видел, — невозможное знание. Сбрасывается в archive_arc.
+var seen_deeds: Dictionary = {}
+## Сколько секунд игрок провёл в игре за это прохождение (#333; только показ в главном меню).
+var play_seconds: int = 0
 ## Высшая достигнутая стадия стресса (индекс в stress.json → stages; ревью избыточности B6): шрам
 ## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
 ## (старое сохранение: берётся по стрессу).
@@ -48,15 +62,28 @@ var deeds: Array[String] = []
 ## Поручения, которые Ной уже делал в этой арке (вид поручения, errands.json → kind):
 ## их можно выполнить на автомате (раздел 10, «Автопоручение»).
 var errands_done: Array[String] = []
+## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти — по карте на очко.
 var skill_points: int = 0
+## Сколько очков дала эта арка (потолок — stress.json → points_per_arc; решение автора 17.12, #284).
+var arc_points: int = 0
+## Противники, из боя с которыми Ной выходил живым за арку (код именного или «kind:вид»): бой с новым — очко.
+var fought: Array[String] = []
+## Пережитые угрозы за арку: «способ|исполнитель» — каждая пара даёт очко один раз.
+var survived: Array[String] = []
+## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
+var survived_life: Array[String] = []
 var life: int = 1
-## Точка возврата, с которой началась текущая жизнь. В прологе до первой точки — пусто.
+## Точка возврата (каркас, раздел 3; #117): канонический снимок начала арки (точка ноль) или
+## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
+## становится предпоследним пробуждением. В прологе до первой точки — пусто.
 var current_point: String = ""
+## Снимки пробуждений этой линии жизни (#117): [{id, step, world, head}] по порядку, за последнюю
+## неделю игрового времени (точку не выбрасывают). Возврат — в current_point; после возврата
+## пробуждения позже точки (они из погибшей линии) выбрасываются. head — голова на миг пробуждения
+## без wakes и recordings (для срыва с откатом памяти, #118).
+var wakes: Array = []
 ## Уже показанные фокусы пролога. Как и другие воспоминания, переживают смерть.
 var prologue_seen: Array[String] = []
-## Сколько раз подряд Ной умер после одной и той же точки (для правила N).
-var streak_point: String = ""
-var streak_count: int = 0
 ## Записи ввода всех жизней с каждой точки возврата: код точки -> [запись Recorder, ...] по порядку
 ## («Повторить путь», раздел 5).
 var recordings: Dictionary = {}
@@ -91,9 +118,31 @@ var chains: Array = []
 var how_answers: Dictionary = {}
 ## Первый предел стресса пройден (срыв был).
 var cracked: bool = false
-## Срыв наступил, но ещё не посчитан: игра считает «Ной сидит» порциями по кадрам (Development, П1);
-## сохранение с этой отметкой после загрузки досчитывает его заново.
-var breakdown_pending: bool = false
+## Срыв ждёт выбора глубины (#118): {near, far — коды точек, voluntary}; пусто — не ждёт.
+var breakdown_choice: Dictionary = {}
+## Забытое при срыве (#118): факты, которых нет в памяти той точки, — журнал показывает их размытыми.
+## Узнал снова — запись возвращается, но новым это не считается (очка не даёт).
+var forgotten: Array[String] = []
+## Память на миг точки ноль (начало арки после пролога) — откат памяти при срыве до неё (#118).
+var zero_head: Dictionary = {}
+## Точка ноль этой арки (#226): пробуждение этой жизни в конце пролога (мир игрока); пусто — каноническая
+## первая точка (у арки нет пролога или пролог ещё идёт). Читать — zero().
+var zero_point: String = ""
+## Голова на начало арки целиком (без пробуждений и записей жизней) — «Начать арку заново» (#119).
+var arc_start: Dictionary = {}
+## Черты людей, которые Ной знает (#124): человек или вид безымянных -> {черта или routine -> 1 слух, 2 видел}.
+var faces: Dictionary = {}
+## Что игрок уже видел на странице «Люди» (#249): та же форма, что faces, — уровни на момент последнего
+## показа страницы. Только показ: перо у портрета и «Новое» на карточке; мир не читает.
+var faces_shown: Dictionary = {}
+## Записи распорядка, в которых Ной видел человека за арку (#124): кто -> [номер записи].
+var routine_seen: Dictionary = {}
+## Смерти людей, которые Ной видел (или видел тело) в этой арке (#141): [{who, step, by}].
+var deaths_seen: Array[Dictionary] = []
+## Прозвища безымянных, которые Ной им дал (#125): вид или «kind:вид» -> прозвище.
+var nicknames: Dictionary = {}
+## Засчитанные спасения этой арки (#141): «кто:шаг» — раз за арку.
+var rescued: Array[String] = []
 ## Флешбек при возврате ещё не показан (раздел 5, «Подача смерти и возврата»): ставит смерть, когда
 ## сцена показывает смерти (LoopManager.present_deaths), снимает сцена, показав флешбек. Закрыли игру
 ## посреди показа — при загрузке флешбек доигрывается.
@@ -146,14 +195,19 @@ func new_game(head_seed: int, first_point: String) -> void:
 	cruelty = 0
 	avenged = false
 	cruel_to = {}
+	seen_deeds = {}
+	play_seconds = 0
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
+	arc_points = 0
+	fought.clear()
+	survived.clear()
+	survived_life.clear()
 	life = 1
 	current_point = first_point
 	prologue_seen.clear()
-	streak_point = ""
-	streak_count = 0
+	wakes = []
 	recordings = {}
 	skills = {}
 	seen_skills.clear()
@@ -168,7 +222,18 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chains = []
 	how_answers = {}
 	cracked = false
-	breakdown_pending = false
+	breakdown_choice = {}
+	forgotten.clear()
+	zero_head = {}
+	zero_point = ""
+	playthrough_seed = 0  # зерно прохождения задаёт тот, кто начинает игру (аудит 17.12, К4)
+	arc_start = {}
+	deaths_seen.clear()
+	rescued.clear()
+	nicknames = {}
+	faces = {}
+	faces_shown = {}
+	routine_seen = {}
 	flashback_pending = false
 	combat_memory = {}
 	reactions_seen = {}
@@ -181,6 +246,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	chronicle.clear()
 	total_lives = 1
 	Rng.head.seed = head_seed
+	if first_point != "":
+		zero_head = snapshot_for_wake()  # память точки ноль — пустая: срыв до неё забывает всё (#118)
 
 
 ## Арка закрыта: знания этой арки уходят в летопись (запись уже в chronicle), номер жизни
@@ -201,12 +268,22 @@ func archive_arc(relief: int) -> void:
 	chains = []
 	how_answers = {}
 	cruel_to = {}
+	seen_deeds = {}
 	heard = {}
 	recordings = {}
 	combat_memory = {}
 	reactions_seen = {}
-	streak_point = ""
-	streak_count = 0
+	wakes = []
+	deaths_seen.clear()
+	rescued.clear()
+	nicknames = {}
+	faces = {}
+	faces_shown = {}
+	routine_seen = {}
+	arc_points = 0
+	fought.clear()
+	survived.clear()
+	survived_life.clear()
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -220,7 +297,7 @@ func archive_arc(relief: int) -> void:
 ## сложенную фразу, цепочку, факт во второй или третьей жизни, проверенную догадку.
 ## В шаге смерти (после отметки die) — ничего: момент смерти нового не даёт (аудит 11.12, К5).
 func note_new() -> void:
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		return
 	news += 1
 	dirty = true
@@ -234,7 +311,7 @@ func saw_new_this_life() -> bool:
 ## Цепочка из звеньев ids: новая или длиннее известной — запомнить, это новое. Уже известная
 ## (или её начало) — ничего. Вернёт true, если цепочка новая. В шаге смерти — ничего (К5).
 func add_chain(ids: Array) -> bool:
-	if LoopManager.has_pending_death():
+	if DeathMark.pending():
 		return false
 	for i: int in range(chains.size()):
 		var known: Array = chains[i]
@@ -268,22 +345,84 @@ func fact_life_count(id: String) -> int:
 ## Оставить у точки одну запись — последнюю, которую есть что повторить (Replay.keep_all_lives —
 ## все). Номера записей в смертях (rec) правятся: оставшаяся — 0, выброшенные — -1. Вернёт номер
 ## последней добавленной записи после чистки (-1 — её не оставили).
-func prune_recordings(point: String) -> int:
-	var recs: Array = recordings.get(point, [])
-	if recs.is_empty():
-		return -1
-	if Replay.keep_all_lives:
-		return recs.size() - 1
-	var keep: int = -1
-	for i: int in range(recs.size() - 1, -1, -1):
-		if Replay.replayable(recs[i]):
-			keep = i
-			break
-	for d: Dictionary in deaths:
-		if str(d.get("from", "")) == point and str(d.get("arc", arc)) == arc and int(d.get("rec", -1)) >= 0:
-			d["rec"] = 0 if int(d["rec"]) == keep else -1
-	recordings[point] = [recs[keep]] if keep >= 0 else []
-	return 0 if keep == recs.size() - 1 else -1
+## Пробуждение по коду (пусто — нет такого).
+func wake_record(id: String) -> Dictionary:
+	for w: Variant in wakes:
+		if str((w as Dictionary)["id"]) == id:
+			return w
+	return {}
+
+
+## Голова на миг пробуждения: всё, кроме самих пробуждений и записей жизней (#117, для #118).
+func snapshot_for_wake() -> Dictionary:
+	var d: Dictionary = to_dict()
+	d.erase("wakes")
+	d.erase("recordings")
+	d.erase("zero_head")
+	d.erase("arc_start")
+	return as_saved(d)
+
+
+## Ной видел эту смерть (или тело) — #141.
+func saw_death_of(who: String, step: int) -> bool:
+	for d: Dictionary in deaths_seen:
+		if d["who"] == who and int(d["step"]) == step:
+			return true
+	return false
+
+
+func note_death_seen(who: String, step: int, by: String) -> void:
+	if saw_death_of(who, step) or DeathMark.pending():
+		return
+	deaths_seen.append({"who": who, "step": step, "by": by})
+	dirty = true
+
+
+## Голова на начало арки (#119): как snapshot_for_wake, но с памятью точки ноль.
+## Точка ноль арки: пробуждение этой жизни после пролога, иначе каноническая первая точка (#226).
+func zero() -> String:
+	return zero_point if zero_point != "" else ArcData.first_point_id()
+
+
+func start_of_arc() -> Dictionary:
+	var d: Dictionary = to_dict()
+	d.erase("wakes")
+	d.erase("recordings")
+	d.erase("arc_start")
+	return as_saved(d)
+
+
+## Как после записи и чтения файла (числа — float): снимок в голове одинаков до и после загрузки.
+static func as_saved(d: Dictionary) -> Dictionary:
+	return JSON.parse_string(JSON.stringify(d))
+
+
+## Ключи памяти Ноя (#118): при срыве откатываются к точке; навыки, очки, стресс, шрамы, трещина,
+## смерти, обиды, поступки и жестокость остаются.
+const MEMORY_KEYS: Array[String] = ["facts", "lead_order", "fragments", "fragment_lives", "corrupted",
+		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
+		"combat_turns", "errands_done", "faces", "routine_seen"]
+
+
+## Откатить память к снимку головы точки (snapshot_for_wake или zero_head). Забытые факты — в forgotten.
+func restore_memory(snapshot: Dictionary) -> void:
+	var kept: Array = snapshot.get("facts", [])
+	for f: String in facts:
+		if not kept.has(f) and not forgotten.has(f):
+			forgotten.append(f)
+	var d: Dictionary = to_dict()
+	for key: String in MEMORY_KEYS:
+		if snapshot.has(key):
+			d[key] = (snapshot[key] as Variant)
+		elif d[key] is Array:
+			d[key] = []  # в той точке этого ещё не было
+		else:
+			d[key] = {}
+	from_dict(d)
+	for f: String in facts:
+		forgotten.erase(f)
+	facts_at_life_start = facts.size()
+	news_at_life_start = news
 
 
 ## Записи жизней с этой точки.
@@ -300,10 +439,35 @@ func has_died_of(cause: String) -> bool:
 	return false
 
 
-## Причина уже давала очко (раздел 5, «Смерть», п. 4): тогда больше не даст. Срыв не считается.
-func cause_paid(cause: String) -> bool:
+## Способ записи смерти; у записей до #116 — код причины.
+static func death_way_of(d: Dictionary) -> String:
+	return str(d["way"]) if d.has("way") else ArcData.death_way(str(d.get("cause", "")))
+
+
+## Исполнитель записи смерти; у записей до #116 — запасной killer причины или «неизвестный».
+static func death_by_of(d: Dictionary) -> String:
+	if d.has("by"):
+		return str(d["by"])
+	var killer: String = ArcData.death_killer(str(d.get("cause", "")))
+	return killer if killer != "" else StateSchema.UNKNOWN_EXECUTOR
+
+
+## Ной уже умирал так: тот же способ, тот же исполнитель (каркас, раздел 2; #116). Срыв не считается.
+func has_died_by(way: String, by: String) -> bool:
 	for d: Dictionary in deaths:
-		if d["cause"] == cause and bool(d.get("point", false)) and not is_breakdown(d):
+		if death_way_of(d) == way and death_by_of(d) == by and not is_breakdown(d):
+			return true
+	return false
+
+
+## Ной умирал этим способом (death:способ) или этой парой (death:способ:исполнитель), или этой
+## причиной (старые данные). Для условий и зацепок.
+func has_died_matching(key: String) -> bool:
+	for d: Dictionary in deaths:
+		if is_breakdown(d):
+			continue
+		var way: String = death_way_of(d)
+		if key == str(d["cause"]) or key == way or key == way + ":" + death_by_of(d):
 			return true
 	return false
 
@@ -364,14 +528,19 @@ func to_dict() -> Dictionary:
 		"cruelty": cruelty,
 		"avenged": avenged,
 		"cruel_to": cruel_to.duplicate(),
+		"seen_deeds": seen_deeds.duplicate(),
+		"play_seconds": play_seconds,
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
+		"arc_points": arc_points,
+		"fought": _plain(fought),
+		"survived": _plain(survived),
+		"survived_life": _plain(survived_life),
 		"life": life,
 		"current_point": current_point,
 		"prologue_seen": _plain(prologue_seen),
-		"streak_point": streak_point,
-		"streak_count": streak_count,
+		"wakes": wakes.duplicate(true),
 		"recordings": recordings.duplicate(true),
 		"skills": skills.duplicate(true),
 		"seen_skills": _plain(seen_skills),
@@ -386,7 +555,17 @@ func to_dict() -> Dictionary:
 		"chains": chains.duplicate(true),
 		"how_answers": how_answers.duplicate(true),
 		"cracked": cracked,
-		"breakdown_pending": breakdown_pending,
+		"breakdown_choice": breakdown_choice.duplicate(true),
+		"forgotten": _plain(forgotten),
+		"zero_head": zero_head.duplicate(true),
+		"zero_point": zero_point,
+		"arc_start": arc_start.duplicate(true),
+		"deaths_seen": deaths_seen.duplicate(true),
+		"rescued": _plain(rescued),
+		"nicknames": nicknames.duplicate(),
+		"faces": faces.duplicate(true),
+		"faces_shown": faces_shown.duplicate(true),
+		"routine_seen": routine_seen.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
@@ -434,10 +613,21 @@ func from_dict(d: Dictionary) -> void:
 			"further": bool(src.get("further", false)),
 			"rec": int(src.get("rec", -1)),
 		}
+		if src.has("way"):
+			death["way"] = str(src["way"])  # пара «способ + исполнитель» (#116); у старых записей нет
+		if src.has("by"):
+			death["by"] = str(src["by"])
 		if src.has("real_cause"):
-			death["real_cause"] = str(src["real_cause"])  # запись срыва: от чего погиб сидящий Ной
+			death["real_cause"] = str(src["real_cause"])  # старая запись срыва «Ной сидит»
+		if src.has("voluntary"):
+			death["voluntary"] = bool(src["voluntary"])  # запись срыва: добровольный
 		if src.get("second_limit", false):
 			death["second_limit"] = true
+		if src.has("chain"):
+			var chain: Array = []
+			for l: Variant in src["chain"]:
+				chain.append([str((l as Array)[0]), str((l as Array)[1])])
+			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто]]
 		if src.has("frames"):
 			var frames: Array = []
 			for p: Variant in src["frames"]:
@@ -464,18 +654,35 @@ func from_dict(d: Dictionary) -> void:
 	var src_cr: Dictionary = d.get("cruel_to", {})
 	for key: Variant in src_cr:
 		cruel_to[str(key)] = true
+	seen_deeds = {}
+	for key: Variant in d.get("seen_deeds", {}):
+		seen_deeds[str(key)] = true
+	var played: Variant = d.get("play_seconds", 0)
+	play_seconds = maxi(0, int(played)) if (played is int or played is float) else 0
 	top_stage = int(d.get("top_stage", -1))
 	deeds.clear()
 	for k: Variant in d.get("deeds", []):
 		deeds.append(str(k))
 	skill_points = int(d.get("skill_points", 0))
+	arc_points = int(d.get("arc_points", 0))
+	fought.clear()
+	for e: Variant in d.get("fought", []):
+		fought.append(str(e))
+	survived.clear()
+	for e: Variant in d.get("survived", []):
+		survived.append(str(e))
+	survived_life.clear()
+	for e: Variant in d.get("survived_life", []):
+		survived_life.append(str(e))
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
 	prologue_seen.clear()
 	for id: Variant in d.get("prologue_seen", []):
 		prologue_seen.append(str(id))
-	streak_point = str(d.get("streak_point", ""))
-	streak_count = int(d.get("streak_count", 0))
+	wakes = []
+	for w: Variant in d.get("wakes", []):
+		var wd: Dictionary = w
+		wakes.append({"id": str(wd["id"]), "step": int(wd["step"]), "world": wd["world"], "head": wd.get("head", {})})
 	recordings = {}
 	var src_rec: Dictionary = d.get("recordings", {})
 	for key: Variant in src_rec:
@@ -483,7 +690,7 @@ func from_dict(d: Dictionary) -> void:
 		var list: Array = src_rec[key] if src_rec[key] is Array else [src_rec[key]]
 		var recs: Array = []
 		for r: Variant in list:
-			recs.append(Recorder.normalize(r))
+			recs.append(StateSchema.life_record(r))
 		recordings[str(key)] = recs
 	skills = {}
 	var src_sk: Dictionary = d.get("skills", {})
@@ -542,10 +749,54 @@ func from_dict(d: Dictionary) -> void:
 		var ha: Dictionary = src_ha[key]
 		how_answers[str(key)] = {"answer": str(ha.get("answer", "")), "result": str(ha.get("result", ""))}
 	cracked = bool(d.get("cracked", false))
-	breakdown_pending = bool(d.get("breakdown_pending", false))
+	breakdown_choice = {}
+	var src_choice: Dictionary = d.get("breakdown_choice", {})
+	for k: Variant in src_choice:
+		if str(k) == "voluntary":
+			breakdown_choice[str(k)] = bool(src_choice[k])
+		else:
+			breakdown_choice[str(k)] = str(src_choice[k])
+	forgotten.clear()
+	for f: Variant in d.get("forgotten", []):
+		forgotten.append(str(f))
+	zero_head = d.get("zero_head", {})
+	zero_point = str(d.get("zero_point", ""))
+	arc_start = d.get("arc_start", {})
+	deaths_seen.clear()
+	for e: Variant in d.get("deaths_seen", []):
+		var ds: Dictionary = e
+		deaths_seen.append({"who": str(ds["who"]), "step": int(ds["step"]), "by": str(ds.get("by", ""))})
+	rescued.clear()
+	for e: Variant in d.get("rescued", []):
+		rescued.append(str(e))
+	nicknames = {}
+	var src_nick: Dictionary = d.get("nicknames", {})
+	for k: Variant in src_nick:
+		nicknames[str(k)] = str(src_nick[k])
+	faces = {}
+	var src_faces: Dictionary = d.get("faces", {})
+	for subject: Variant in src_faces:
+		var known: Dictionary = {}
+		for t: Variant in src_faces[subject]:
+			known[str(t)] = int(src_faces[subject][t])
+		faces[str(subject)] = known
+	faces_shown = {}
+	var src_shown: Dictionary = d.get("faces_shown", {})
+	for subject: Variant in src_shown:
+		var shown: Dictionary = {}
+		for t2: Variant in src_shown[subject]:
+			shown[str(t2)] = int(src_shown[subject][t2])
+		faces_shown[str(subject)] = shown
+	routine_seen = {}
+	var src_rs: Dictionary = d.get("routine_seen", {})
+	for subject: Variant in src_rs:
+		var entries: Array = []
+		for e: Variant in src_rs[subject]:
+			entries.append(int(e))
+		routine_seen[str(subject)] = entries
 	flashback_pending = bool(d.get("flashback_pending", false))
-	combat_memory = Combat.normalize_memory(d.get("combat_memory", {}))
-	reactions_seen = Combat.normalize_reactions(d.get("reactions_seen", {}))
+	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
+	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
 	heard = {}
 	var src_heard: Dictionary = d.get("heard", {})
 	for key: Variant in src_heard:
@@ -564,7 +815,7 @@ func from_dict(d: Dictionary) -> void:
 		gift.append(str(e))
 	chronicle.clear()
 	for e: Variant in d.get("chronicle", []):
-		chronicle.append(Outcomes.normalize_record(e))
+		chronicle.append(StateSchema.chronicle_record(e))
 	total_lives = int(d.get("total_lives", life))
 	dirty = false
 	Rng.load_into(Rng.head, d.get("rng_head", {"seed": "0"}))
@@ -581,6 +832,6 @@ static func _plain(list: Array[String]) -> Array:
 ## Поступок вида kind: записать, если такого ещё не было (раздел 5, «Поступки»). В шаге смерти —
 ## ничего: мир откатится, поступка не было (К5).
 func note_deed(kind: String) -> void:
-	if kind != "" and not deeds.has(kind) and not LoopManager.has_pending_death():
+	if kind != "" and not deeds.has(kind) and not DeathMark.pending():
 		deeds.append(kind)
 		dirty = true

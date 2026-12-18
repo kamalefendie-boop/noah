@@ -19,14 +19,16 @@ var line_text: Dictionary = {}
 var by_step: Dictionary = {}
 ## Реактивные события (when), по коду.
 var reactive: Array[String] = []
-## Шаг кризиса арки (событие с crisis: true и временем) или -1. Нужен тесту 19 (сон перед кризисом).
-var crisis_step: int = -1
 var _depth: int = 0
 
 
 ## Поля события. Неизвестное поле — ошибка загрузки: «thn» вместо «then» иначе молча ничего не делает.
+## crisis — устаревшая пометка: «кризиса арки» в системах нет (каркас, раздел 17; #135), конец арки —
+## условием на мир (outcomes.json → end); поле принимается и ничего не делает до перевода серой арки (#129).
+## rescue — устаревшая пометка: спасение теперь по миру (Rescues, #141); поле принимается и ничего не
+## делает, пока данные серой арки не переведены на каркас (#129).
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought", "piece"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -34,7 +36,6 @@ func load_arc(errors: Array[String]) -> void:
 	line_text = {}
 	by_step = {}
 	reactive = []
-	crisis_step = -1
 	for raw: Variant in ArcData.events():
 		if not raw is Dictionary:
 			errors.append("events.json: событие должно быть объектом")
@@ -74,9 +75,14 @@ func load_arc(errors: Array[String]) -> void:
 			if str(ld.get("fact", "")) != "" and not (Rules.ctx()["facts"] as Dictionary).has(str(ld["fact"])):
 				errors.append("%s — реплика: нет факта «%s»" % [where, ld["fact"]])
 				continue
+			# trait — слух о черте «кто.черта» (#124): услышал реплику целиком — половина грани.
+			var about: String = str(ld.get("trait", ""))
+			if about != "" and Rules.trait_ref(about, where + " — реплика", errors, false).is_empty():
+				continue
 			var line_id: String = str(ld.get("id", id + "_" + str(lines.size())))
 			line_text[line_id] = str(ld.get("text", ""))
-			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", ""))})
+			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", "")),
+					"trait": about})
 		var when: Array[Dictionary] = []
 		if e.has("when"):
 			when = Rules.compile_world_conditions(e.get("when"), where + " when", errors)
@@ -118,7 +124,6 @@ func load_arc(errors: Array[String]) -> void:
 			"people": people,
 			# Текст звена цепочки в журнале (раздел 11); пусто — событие в цепочку не пишется.
 			"chain_text": str(e.get("chain_text", "")),
-			"rescue": bool(e.get("rescue", false)),
 			# Вид поступка Ноя (deeds.json), если главная ветка случилась (раздел 5, «Поступки»).
 			"deed": str(e.get("deed", "")),
 			# Мысль Ноя, когда главная ветка случилась (канал мыслей, вид «event»; пусто — без мысли).
@@ -126,14 +131,10 @@ func load_arc(errors: Array[String]) -> void:
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
+			# Кусок истории для Драматурга (#128): сила, время дня, окно, «про Ноя». Сам не срабатывает —
+			# время ставит план цикла (Drama); поле проверяет Drama.load_arc.
+			"piece": (e.get("piece", {}) as Dictionary).duplicate(true) if e.get("piece") is Dictionary else {},
 		}
-		if bool(e.get("crisis", false)):
-			if at < 0:
-				errors.append("%s — у кризиса должно быть время (at)" % where)
-			elif crisis_step >= 0:
-				errors.append("%s — кризис в арке один" % where)
-			else:
-				crisis_step = at
 		if at >= 0:
 			if not by_step.has(at):
 				by_step[at] = []
@@ -214,10 +215,7 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 	var outer: String = Rules.cause_link
 	Rules.cause_link = link
 	Rules.apply(branch)
-	# Спасение (rescue: true) — главная ветка события снимает немного стресса, раз за арку.
-	if main and bool(e.get("rescue", false)):
-		Development.relieve("event:" + id, "rescue")
-	if main and str(e.get("deed", "")) != "" and not SnapshotBuilder.building and not Development.simulating:
+	if main and str(e.get("deed", "")) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer
 	_depth -= 1
@@ -225,10 +223,10 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 		Perception.overhear(e["lines"])
 	# Мысль Ноя — в шаге смерти нет (мир откатится), в пассивном прогоне и расчёте срыва — тоже.
 	var thought: String = str(e.get("thought", ""))
-	if main and thought != "" and not LoopManager.has_pending_death() \
-			and not SnapshotBuilder.building and not Development.simulating:
-		World.noah_thought.emit("event", thought)
-	if not SnapshotBuilder.building:
+	if main and thought != "" and not DeathMark.pending() \
+			and not RunState.building and not RunState.simulating:
+		Head.noah_thought.emit("event", thought)
+	if not RunState.building:
 		Knowledge.chain_end(link, Knowledge.witnessed_event(id))
 	if not branch.is_empty() or (main and not (e["lines"] as Array).is_empty()):
 		fired.emit(id, str(e["label"]))

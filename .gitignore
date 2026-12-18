@@ -7,3 +7,6 @@ bot_runs/
 api_runs/
 tools/api/next_args.txt
 __pycache__/
+
+# Сырые модели без рига (по 184 МБ) — только у автора
+assets/characters/needs_rig/

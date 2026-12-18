@@ -19,7 +19,7 @@ func before_each() -> void:
 	screen.own_world_3d = true
 	screen.handle_input_locally = true
 	add_child(screen)
-	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	screen.add_child(camp)
 	Clock.running = false
 	TestKit.start_at(ArcData.first_point_id())
@@ -47,7 +47,7 @@ func after_each() -> void:
 	LoopManager.booted = false
 	Combat.combats.erase(FIGHT)
 	SaveFile.remove_all(SETTINGS_PATH)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 	Hud.debug = false
 
 
@@ -165,7 +165,7 @@ func _fight() -> void:
 				"kind": "goblin", "cell": [23 + i, 19 - i], "dir": 4, "armor": "none",
 				"wounds_max": 4, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1})
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah",
-			"units": units, "camp": [] as Array[String], "on_win": [] as Array[Dictionary],
+			"units": units, "ours": [] as Array[String], "on_win": [] as Array[Dictionary],
 			"on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["units"]["unit0"]["wounds"] = 1
@@ -232,9 +232,13 @@ func test_wound_style_in_pause_persists_and_changes_the_same_target() -> void:
 	for drops: bool in [true, false]:
 		camp._hud.show_journal_page("Управление")
 		var page: PausePage = camp._hud.pause_page
+		page.show_section("Интерфейс")  # рисунок ран — в разделе «Интерфейс» (#328)
 		await get_tree().process_frame
 		await get_tree().process_frame
 		var button: Button = page.wound_drops if drops else page.wound_slashes
+		# Клавиши теперь по группам (#86), настройки ниже — докручиваем, как игрок.
+		page.ensure_control_visible(button)
+		await get_tree().process_frame
 		assert_true(page.get_global_rect().encloses(button.get_global_rect()))
 		_click_setting(button)
 		assert_eq(page.wound_drops.button_pressed, drops)
@@ -302,8 +306,8 @@ func test_marks_change_target_and_stay_below_the_feet_at_every_zoom() -> void:
 
 func test_intent_keeps_warning_without_naming_another_figure() -> void:
 	_fight()
-	Combat._shown_for = CombatMemory._shown_key(WorldState.combat)
-	Combat._shown = {"unit0": {"value": "guard:unit1", "seen": 2}, "unit1": {"value": "strike:unit0", "seen": 1}}
+	Combat.shown_for = CombatMemory._shown_key(WorldState.combat)
+	Combat.shown = {"unit0": {"value": "guard:unit1", "seen": 2}, "unit1": {"value": "strike:unit0", "seen": 1}}
 	var guard: Label3D = view._units["unit0"]["intent"]
 	var other: Label3D = view._units["unit1"]["intent"]
 	_point(_pixel(view._units["unit1"]))

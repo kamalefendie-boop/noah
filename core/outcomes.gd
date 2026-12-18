@@ -12,6 +12,8 @@ const GIFT_VERSION: int = 1
 var gift_path: String = DEFAULT_GIFT_PATH
 ## Каталог текущей арки: код -> {title, text, hidden}.
 var catalog: Dictionary = {}
+## Худший исход (поле worst в outcomes.json): им арка кончается на втором пределе (каркас, раздел 5; #119).
+var worst: String = ""
 ## Вид исхода (ревью избыточности B11): "" — спасение (без катастрофы), retreat — исход-отступление
 ## (дешёвый плохой, но свой), catastrophe — кризис случился. Читает тест 4 (Paths.audit).
 const KINDS: Array[String] = ["", "retreat", "catastrophe"]
@@ -32,8 +34,15 @@ func reset(test_gift_path: String) -> void:
 	_heard_loaded = false
 
 
+## Конец арки условием на мир (каркас, раздел 17; #135): outcomes.json → end.if. Пусто — арку кончают
+## только последствия arc_end: в данных.
+var _end_if: Array[Dictionary] = []
+
+
 func load_arc(errors: Array[String]) -> void:
 	catalog = {}
+	worst = ""
+	_end_if = Rules.compile_world_conditions((ArcData.outcomes_end() as Dictionary).get("if", []), "outcomes.json: end", errors)
 	var src: Dictionary = ArcData.outcomes()
 	for id: Variant in src:
 		var o: Dictionary = src[id]
@@ -42,8 +51,15 @@ func load_arc(errors: Array[String]) -> void:
 		var kind: String = str(o.get("kind", ""))
 		if not KINDS.has(kind):
 			errors.append("outcomes.json: у исхода «%s» kind бывает retreat, catastrophe или пусто (спасение)" % id)
+		if bool(o.get("worst", false)):
+			if worst != "":
+				errors.append("outcomes.json: худший исход (worst) один, а помечены «%s» и «%s»" % [worst, id])
+			else:
+				worst = str(id)
 		catalog[str(id)] = {"title": str(o.get("title", id)), "text": str(o.get("text", "")),
-				"hidden": bool(o.get("hidden", false)), "kind": kind}
+				"hidden": bool(o.get("hidden", false)), "kind": kind,
+				# if — когда арку кончило условие end, исход — первый по порядку, чьи условия мира верны.
+				"if": Rules.compile_world_conditions(o.get("if", []), "outcomes.json: %s, if" % id, errors)}
 	_epilogue = []
 	var i: int = 0
 	for e: Variant in ArcData.epilogue():
@@ -70,8 +86,34 @@ func title(id: String) -> String:
 	return str((catalog.get(id, {}) as Dictionary).get("title", id))
 
 
-## Итог арки, пока мир ещё на месте: {arc, outcome, title, text, epilogue, legacy, lives, deaths, stage, cracked}.
-func compose(outcome: String) -> Dictionary:
+## Условие конца арки выполнено (#135): исход по миру — первый по порядку в outcomes.json, чьи условия
+## if верны (без if — подходит всегда); ни один не подошёл — худший. "" — конца нет. Систему не
+## интересует, что в мире случилось: она знает только «условие конца выполнено».
+func end_reached() -> String:
+	if _end_if.is_empty() or WorldState.arc_outcome != "" or not Rules.check(_end_if):
+		return ""
+	for id: Variant in catalog:
+		if Rules.check((catalog[id] as Dictionary)["if"]):
+			return str(id)
+	return worst_outcome()
+
+
+## Исход второго предела: помеченный worst. Пока в данных арки он не помечен — отступление,
+## затем последний в каталоге (данные серой арки переводит на каркас чат «Идеи», #129).
+func worst_outcome() -> String:
+	if worst != "":
+		return worst
+	var last: String = ""
+	for id: Variant in catalog:
+		if str((catalog[id] as Dictionary)["kind"]) == "retreat":
+			return str(id)
+		last = str(id)
+	return last
+
+
+## Итог арки, пока мир ещё на месте: {arc, outcome, title, text, epilogue, legacy, lives, deaths, stage,
+## cracked, limit}. limit — арка кончилась вторым пределом.
+func compose(outcome: String, limit: bool = false) -> Dictionary:
 	var lines: Array = []
 	for line: Dictionary in _epilogue:
 		var only: Array[String] = line["outcomes"]
@@ -86,6 +128,12 @@ func compose(outcome: String) -> Dictionary:
 	for f: String in _carry:
 		if bool(WorldState.flags.get(f, false)):
 			legacy.append("%s:flag:%s" % [arc, f])
+	# Итоги замыслов именных (#127): в летопись — строкой эпилога и пометкой для следующих арок.
+	var res: Dictionary = Designs.results()
+	for who: String in ArcData.npc_codes():
+		if res.has(who):
+			legacy.append("%s:plan:%s=%s" % [arc, who, res[who]])
+			lines.append("%s — %s" % [ArcData.npc_name(who), Designs.result_label(who, str(res[who]))])
 	var deaths: int = 0
 	for d: Dictionary in Head.deaths:
 		if str(d.get("arc", "")) == arc:
@@ -99,32 +147,15 @@ func compose(outcome: String) -> Dictionary:
 		"legacy": legacy,
 		"lives": Head.life,
 		"deaths": deaths,
-		"stage": str(Development.stage()["id"]),
+		"stage": str(Growth.stage()["id"]),
 		"cracked": Head.cracked,
+		"limit": limit,
 	})
 
 
 ## Запись летописи после JSON: типы по схеме.
 func normalize_record(e: Variant) -> Dictionary:
-	var src: Dictionary = e
-	var lines: Array = []
-	for l: Variant in src.get("epilogue", []):
-		lines.append(str(l))
-	var legacy: Array = []
-	for l: Variant in src.get("legacy", []):
-		legacy.append(str(l))
-	return {
-		"arc": str(src.get("arc", "")),
-		"outcome": str(src.get("outcome", "")),
-		"title": str(src.get("title", "")),
-		"text": str(src.get("text", "")),
-		"epilogue": lines,
-		"legacy": legacy,
-		"lives": int(src.get("lives", 0)),
-		"deaths": int(src.get("deaths", 0)),
-		"stage": str(src.get("stage", "")),
-		"cracked": bool(src.get("cracked", false)),
-	}
+	return StateSchema.chronicle_record(e)
 
 
 ## Исходы текущей арки для экрана итога: [{id, title, found, current}], скрытые ненайденные не попадают.

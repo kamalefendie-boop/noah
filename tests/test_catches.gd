@@ -43,7 +43,7 @@ func _watcher(code: String) -> bool:
 	var at: Vector2i = WorldState.noah_cell()
 	for d: int in range(8):
 		var cell: Vector2i = at - WorldState.DIRS[d] * 2
-		if World.is_walkable(cell):
+		if Grid.is_walkable(cell):
 			_put(code, cell, d)
 			if Perception.can_see(code, "noah"):
 				return true
@@ -69,7 +69,7 @@ func test_noah_has_four_halves_and_a_blow_takes_two() -> void:
 	assert_eq(Combat.NOAH_WOUNDS_MAX, 4)
 	assert_eq(Combat.WOUND_HALVES, 2)
 	WorldState.noah_wounds = 1
-	assert_eq(Combat._wounds_left({}, Combat.NOAH), 2, "три полураны — два удара: второй добьёт")
+	assert_eq(Combat.wounds_left({}, Combat.NOAH), 2, "три полураны — два удара: второй добьёт")
 	World.apply(World.compile_effects(["wound:1,beaten_yon"], "тест"))
 	assert_eq(WorldState.noah_wounds, 2)
 	assert_false(LoopManager.has_pending_death())
@@ -410,7 +410,7 @@ func _target_near(snitch: String, target: String) -> bool:
 	for dx: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
 		for dy: int in range(-Rules.NEAR_CELLS, Rules.NEAR_CELLS + 1):
 			var cell: Vector2i = at + Vector2i(dx, dy)
-			if cell == at or cell == WorldState.noah_cell() or not World.is_walkable(cell):
+			if cell == at or cell == WorldState.noah_cell() or not Grid.is_walkable(cell):
 				continue
 			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
 			if not Perception.can_see(target, "noah"):
@@ -424,7 +424,7 @@ func _target_far(snitch: String, target: String) -> bool:
 	for r: int in range(Rules.NEAR_CELLS + 1, Rules.NEAR_CELLS + 10):
 		for d: Vector2i in WorldState.DIRS:
 			var cell: Vector2i = at + d * r
-			if not World.is_walkable(cell) or Rules.dist(cell, WorldState.noah_cell()) <= Rules.NEAR_CELLS:
+			if not Grid.is_walkable(cell) or Rules.dist(cell, WorldState.noah_cell()) <= Rules.NEAR_CELLS:
 				continue
 			_put(target, cell, Rules.dir_towards(WorldState.noah_cell(), cell))
 			if not Perception.can_see(target, "noah"):
@@ -505,8 +505,3 @@ func test_playthrough_seed_survives_save() -> void:
 
 # --- все возможности сразу --------------------------------------------------------------
 
-func test_no_set_points_tied_to_lives() -> void:
-	# Под открытие глаголов точки не подбираются; есть только общее правило «вторая жизнь — в самую
-	# раннюю точку» (ревью наград R4), без кода конкретной точки.
-	for life: Variant in ArcData.set_points():
-		assert_eq(str(ArcData.set_points()[life]), ReturnRules.EARLIEST)

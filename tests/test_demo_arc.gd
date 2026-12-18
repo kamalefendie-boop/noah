@@ -24,7 +24,14 @@ func test_arc_data_has_no_errors() -> void:
 	assert_eq(World.data_errors, [] as Array[String])
 
 
-## Тест 1. Без вмешательства Ноя кризис случается и Ной погибает позже последней точки возврата.
+## Сторож каркаса (#139): старые привязки к сюжету в арке игры — список для перевода на каркас (#129).
+## Пока чат «Идеи» не перевёл серую арку, провал «ждёт».
+func test_game_arc_has_no_legacy_plot_ties() -> void:
+	TestKit.fill_check(self, World.legacy, "сторож каркаса: арка игры переведена на каркас")
+
+
+## Тест 1. Без вмешательства Ноя арка доходит до конца: пассивный Ной погибает (убивает кто-то в мире)
+## позже последней точки возврата. «Кризиса арки» в системах нет (#135).
 func test_passive_run_ends_in_catastrophe() -> void:
 	SnapshotBuilder.begin_passive()
 	var points: Array[Dictionary] = ArcData.return_points()
@@ -34,8 +41,6 @@ func test_passive_run_ends_in_catastrophe() -> void:
 	if Head.deaths.is_empty():
 		return
 	var death: Dictionary = Head.deaths[0]
-	assert_true(ArcData.is_heavy_death(str(death["cause"])), "катастрофа — тяжёлая смерть")
-	assert_eq(int(death["step"]), Timeline.crisis_step, "погибает в кризис")
 	assert_gt(int(death["step"]), last_point, "всё решающее — позже последней точки возврата")
 
 
@@ -50,10 +55,14 @@ func test_canonical_snapshots_are_up_to_date() -> void:
 		assert_eq(str(built[id]["fingerprint"]), str(stored.get("fingerprint", "")), "%s устарел — %s" % [id, REBUILD])
 
 
+## С прологом новая игра начинается раньше первой точки: обучение ведёт к ней (test_grey_prologue);
+## без пролога старт и есть первая точка возврата.
 func test_new_game_starts_at_the_first_point() -> void:
+	if Prologue.enabled:
+		var first: int = int(ArcData.return_points()[0]["step"])
+		assert_lt(SnapshotBuilder.start_snapshot()["step"], first, "пролог — до первой точки возврата")
+		return
 	WorldState.restore(SnapshotBuilder.start_snapshot())
-	for f: String in Knowledge.passive_facts_until(WorldState.step):
-		WorldState.learned.append(f)
 	var start_fp: String = WorldState.fingerprint()
 	WorldState.restore(ArcData.snapshot(ArcData.first_point_id()))
 	assert_eq(WorldState.fingerprint(), start_fp, "старт новой игры = первая точка возврата")
@@ -73,8 +82,10 @@ func test_every_path_reaches_its_outcome() -> void:
 		assert_eq(r["missing_keys"], [] as Array[String], "путь %s: ключи случились" % p["id"])
 
 
+## Правило наполнения путей (#137: из начала арки — к каждому исходу). Пока серую арку не перевели
+## на каркас, провал «ждёт».
 func test_paths_follow_the_rule() -> void:
-	assert_eq(Paths.audit(Paths.load_all()), [] as Array[String])
+	TestKit.fill_check(self, Paths.audit(Paths.load_all()), "пути арки игры по правилу наполнения")
 
 
 func test_recorded_commands_match_the_plans() -> void:

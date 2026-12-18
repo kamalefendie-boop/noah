@@ -3,11 +3,13 @@ extends PanelContainer
 const Ink = preload("ink.gd")
 
 signal chosen(id: String, who: String, run: bool)
+signal unavailable(who: String)
 
 var target: String = ""
 var entries: Array[Dictionary] = []
 var hold: ActionKeys = ActionKeys.new()
 var _list: VBoxContainer
+var _title: Label
 var _run: bool = false
 
 
@@ -24,7 +26,13 @@ func _init() -> void:
 	_list.add_theme_constant_override("separation", 2)
 	_list.custom_minimum_size.x = 176
 	add_child(_list)
-	Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+	_title = Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+
+
+## Шапка меню: чьё оно (ревью UX 17.12, N14). Безымянному бойцу — прежнее «Действия».
+static func title_for(who: String) -> String:
+	var shown: String = ArcData.npc_name(who) if WorldState.npcs.has(who) else ""
+	return "   " + (shown if shown != "" and shown != who else "Д Е Й С Т В И Я")
 
 
 static func owner_of(id: String) -> String:
@@ -42,13 +50,21 @@ static func in_sight(who: String) -> bool:
 		return false
 	if WorldState.npcs.has(who):
 		return WorldState.npcs[who]["out"] in ["", "dead"] and Perception.can_see("noah", who)
-	return Combat.attack_targets().has(who)
+	# Видимость участника затихшего боя та же, что в WorldView._update_units.
+	# Возможность действовать проверяет Actions.available_all() при сборке меню.
+	var units: Dictionary = WorldState.quiet_combat.get("units", {})
+	if not units.has(who):
+		return false
+	var unit: Dictionary = units[who]
+	var cell: Vector2i = Vector2i(int(unit["x"]), int(unit["y"]))
+	return unit["out"] == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, cell)
 
 
 static func options(who: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not in_sight(who):
 		return out
+	var opened: Array[Dictionary] = open_leads()
 	var talks: Array[Dictionary] = Dialogues.talks_with(who, false)
 	for talk: Dictionary in talks:
 		var title: String = "Поговорить" if talks.size() == 1 else str(talk["label"]).trim_suffix(": " + ArcData.npc_name(who))
@@ -62,9 +78,27 @@ static func options(who: String) -> Array[Dictionary]:
 			label = "Напасть"
 		else:
 			label = label.trim_suffix(": " + ArcData.npc_name(who))
-		out.append({"id": id, "label": label})
+		out.append(decorate({"id": id, "label": label}, opened))
 	ActionKeys.assign(out)
 	return out
+
+
+## Открытые зацепки — как у нижнего ряда (Hud._refresh_buttons).
+static func open_leads() -> Array[Dictionary]:
+	var opened: Array[Dictionary] = []
+	for lead: Dictionary in Knowledge.leads:
+		if Head.lead_order.has(lead["id"]) and not Rules.check(lead["closes"]):
+			opened.append(lead)
+	return opened
+
+
+## Мысль Ноя о цене и знак зацепки — то же, что было на кнопке нижнего ряда (ревью UX 17.12, N2).
+static func decorate(entry: Dictionary, opened: Array[Dictionary]) -> Dictionary:
+	var id: String = str(entry["id"])
+	if Wayfinding.has_lead(Actions.actions.get(id, {}), opened):
+		entry["label"] = "✦ " + str(entry["label"])
+	entry["thought"] = Actions.thought(id)
+	return entry
 
 
 func close() -> void:
@@ -81,6 +115,7 @@ func open_for(who: String, run: bool) -> void:
 		return
 	target = who
 	_run = run
+	_title.text = title_for(who)
 	while _list.get_child_count() > 1:
 		var old: Node = _list.get_child(-1)
 		_list.remove_child(old)
@@ -90,6 +125,9 @@ func open_for(who: String, run: bool) -> void:
 		var digit: int = entry["key"]
 		var id: String = entry["id"]
 		b.text = str(entry["label"])
+		var thought: String = str(entry.get("thought", ""))
+		if thought != "":
+			b.text += "\n«%s»" % thought  # цена — до выбора, не после
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = FOCUS_NONE
 		b.custom_minimum_size.y = 38
@@ -100,6 +138,8 @@ func open_for(who: String, run: bool) -> void:
 			b.get_theme_stylebox(state).content_margin_left = 38
 		if not id.begins_with("b:") and not id.begins_with("talk:"):
 			b.tooltip_text = Actions.hint(id)
+		if thought != "":
+			b.tooltip_text = (b.tooltip_text + "\n" if b.tooltip_text != "" else "") + thought
 		_list.add_child(b)
 		if digit > 0:
 			var badge: Label = Ink.line(b, str(digit), 14, Ink.GOLD)
@@ -129,11 +169,28 @@ func open_for(who: String, run: bool) -> void:
 	reset_size()
 
 
-func place(at: Vector2, bounds: Vector2, gap: float) -> void:
-	var x: float = at.x - size.x - gap
-	if x < 8:
-		x = at.x + gap
-	position = Vector2(x, at.y - size.y * 0.5).clamp(Vector2(8, 8), bounds - size - Vector2(8, 8))
+## Сохраняем привычную сторону, пока она свободна. У края проверяем
+## противоположную сторону и положения выше и ниже всей фигуры.
+func place(at: Vector2, bounds: Vector2, gap: float, occupied: Array[Rect2] = []) -> void:
+	var frame: Rect2 = Rect2(Vector2(8, 8), bounds - Vector2(16, 16))
+	var best: Vector2 = (at - size * 0.5).clamp(frame.position, frame.end - size)
+	var least: float = INF
+	var reach: Vector2 = size * 0.5 + Vector2(gap, gap * 1.65)
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+			Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var corner: Vector2 = at + reach * side - size * 0.5
+		var rect: Rect2 = Rect2(corner.clamp(frame.position, frame.end - size), size)
+		if rect.grow(gap - 1).has_point(at):
+			continue
+		var overlap: float = 0.0
+		for obstacle: Rect2 in occupied:
+			overlap += rect.intersection(obstacle.grow(5)).get_area()
+		if overlap < least:
+			best = rect.position
+			least = overlap
+		if least == 0.0:
+			break
+	position = best.round()
 
 
 func digit_pressed(digit: int) -> void:
@@ -155,6 +212,8 @@ func _choose(id: String) -> void:
 		if current["id"] == id:
 			chosen.emit(id, who, _run)
 			return
+	# Цифра, щелчок или конец удержания могут опередить обновление списка.
+	unavailable.emit(who)
 
 
 func advance(now: int) -> void:

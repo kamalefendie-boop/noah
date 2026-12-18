@@ -33,6 +33,6 @@ func test_bad_step_stops_and_debug_is_forbidden() -> void:
 
 func test_state_shows_what_the_player_would_see() -> void:
 	var s: Dictionary = body.call("_state")
-	for k: String in ["time", "noah", "items", "buttons", "people_seen", "journal", "leads", "outcome", "game_over"]:
+	for k: String in ["time", "noah", "items", "buttons", "people_seen", "journal", "leads", "outcome", "limit"]:
 		assert_true(s.has(k), k)
 	assert_true((body.call("_candidate") as Dictionary).is_empty(), "кандидат — только после итога арки")

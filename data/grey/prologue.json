@@ -1,0 +1,96 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Пролог: понедельник — обучение сценами (каркас 14.12, раздел 6). Фокус — показ: кадр к месту, свет на вещь, одна кнопка; условия читают только мир. budget_minutes — бюджет обучения на x1 без ожиданий (проверяет test_grey_prologue).",
+	"budget_minutes": 12,
+	"focus": [
+		{
+			"id": "pro_fight",
+			"if": [
+				"time:d1 06:00-d1 06:04"
+			],
+			"cell": [
+				13,
+				4
+			]
+		},
+		{
+			"id": "pro_knife",
+			"if": [
+				"time:d1 06:04-d1 06:30",
+				"flag:pro_won"
+			],
+			"cell": [
+				17,
+				5
+			],
+			"button": "b:pick:knife"
+		},
+		{
+			"id": "pro_heal",
+			"if": [
+				"time:d1 06:30-d1 07:15",
+				"wounded"
+			],
+			"npc": "hilda",
+			"button": "hilda_treat_wound"
+		},
+		{
+			"id": "pro_dose",
+			"if": [
+				"time:d1 07:15-d1 08:30",
+				"object:pro_cup==shown"
+			],
+			"object": "pro_cup",
+			"button": "pro_dose",
+			"light": "pro_cup"
+		},
+		{
+			"id": "pro_kitchen",
+			"if": [
+				"time:d1 08:30-d1 10:00"
+			],
+			"zone": "kitchen_tent"
+		},
+		{
+			"id": "pro_listen",
+			"if": [
+				"time:d1 11:00-d1 12:00"
+			],
+			"cell": [
+				9,
+				5
+			],
+			"button": "b:hide"
+		},
+		{
+			"id": "pro_report",
+			"if": [
+				"time:d1 12:00-d1 13:00"
+			],
+			"npc": "laska"
+		},
+		{
+			"id": "pro_steal",
+			"if": [
+				"time:d1 13:00-d1 15:00"
+			],
+			"zone": "yard",
+			"button": "pro_steal_flask"
+		},
+		{
+			"id": "pro_give",
+			"if": [
+				"time:d1 15:00-d1 16:30"
+			],
+			"npc": "yon",
+			"button": "pro_give_flask"
+		},
+		{
+			"id": "pro_sleep",
+			"if": [
+				"time:d1 20:00-d1 23:00"
+			],
+			"zone": "kitchen_tent",
+			"button": "sleep_bedding"
+		}
+	]
+}

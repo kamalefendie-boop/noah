@@ -34,7 +34,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int, extra: Dictionary = {})
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
 	var cd: Dictionary = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	cd.merge(extra, true)
 	Combat.combats[FIGHT] = cd
 	Combat.start(FIGHT)
@@ -139,16 +139,16 @@ func test_minigame_windup_ignores_early_press_and_slow_hint_after_misses() -> vo
 	var notes: Array[String] = []
 	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
 	hud.notice.connect(func(t: String) -> void: notes.append(t))
-	hud._mg_target = "x"
-	hud._show_band(0.2)
-	assert_lt(hud._mg_t, 0.0, "замах: стрелка ещё стоит")
+	hud.minigame.target = "x"
+	hud.minigame.show_band(0.2)
+	assert_lt(hud.minigame.t, 0.0, "замах: стрелка ещё стоит")
 	hud.stop_minigame()
 	assert_eq(commands.size(), 0, "нажатие в замахе не считается")
-	for i: int in range(Hud.MISSES_FOR_SLOW_HINT):
-		hud._show_band(0.2)
-		hud._mg_t = 0.001  # у края — мимо
+	for i: int in range(MinigameBand.MISSES_FOR_SLOW_HINT):
+		hud.minigame.show_band(0.2)
+		hud.minigame.t = 0.001  # у края — мимо
 		hud.stop_minigame()
-	assert_eq(commands.size(), Hud.MISSES_FOR_SLOW_HINT)
+	assert_eq(commands.size(), MinigameBand.MISSES_FOR_SLOW_HINT)
 	assert_eq(notes.size(), 1, "после трёх промахов подряд — одна подсказка про медленную стрелку")
 	LoopManager.close_strip()
 

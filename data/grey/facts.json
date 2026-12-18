@@ -1,5 +1,5 @@
 {
-	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. important: true — важный факт: впервые узнанный, снимает немного стресса (раз за арку, stress.json → relief). wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка). Знание в мире (раздел 8): routine_of — чей распорядок выслежен этим фактом (при наведении на человека — пунктир к его следующей точке); word_for — на кого действует это «слово» (пароль, имя): у него значок «✦». Только показ.",
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Заглушки. category: fact / secret / routine / word / guess. sources: {id, at, passive} — passive: пассивный Ной застаёт это сам, факт попадает в снимок как алиби. wounds_of / wounds_if — факт, который Ной понимает по ранам тела этого человека («Травы и раны» 3; заглушка). Знание в мире (раздел 8): routine_of — чей распорядок выслежен этим фактом (при наведении на человека — пунктир к его следующей точке); word_for — на кого действует это «слово» (пароль, имя): у него значок «✦». Только показ.",
 	"facts": [
 		{
 			"id": "saw_yon_cook",
@@ -8,7 +8,7 @@
 			"sources": [
 				{
 					"id": "hear:g_yon_spices",
-					"at": "d1 06:45",
+					"at": "d2 06:45",
 					"passive": true
 				}
 			]
@@ -20,7 +20,7 @@
 			"sources": [
 				{
 					"id": "see:hilda_stitches",
-					"at": "d1 11:00",
+					"at": "d2 11:00",
 					"passive": false
 				}
 			]
@@ -32,12 +32,12 @@
 			"sources": [
 				{
 					"id": "see:agnes_at_ford_d1",
-					"at": "d1 08:00",
+					"at": "d2 08:00",
 					"passive": false
 				},
 				{
 					"id": "see:agnes_at_ford_d2",
-					"at": "d2 08:00",
+					"at": "d3 08:00",
 					"passive": false
 				}
 			],
@@ -47,22 +47,21 @@
 			"id": "agnes_stash",
 			"text": "В камышах у брода Агнес прячет узелок.",
 			"category": "secret",
-			"important": true,
 			"blur": "Агнес",
 			"sources": [
 				{
 					"id": "see:agnes_tends_stash_d1",
-					"at": "d1 08:40",
-					"passive": false
-				},
-				{
-					"id": "see:agnes_tends_stash_d2",
 					"at": "d2 08:40",
 					"passive": false
 				},
 				{
+					"id": "see:agnes_tends_stash_d2",
+					"at": "d3 08:40",
+					"passive": false
+				},
+				{
 					"id": "hear:g_agnes_tonight",
-					"at": "d2 22:10",
+					"at": "d3 22:10",
 					"passive": false
 				}
 			]
@@ -74,22 +73,22 @@
 			"sources": [
 				{
 					"id": "hear:g_hilda_mutters",
-					"at": "d1 10:00",
+					"at": "d2 10:00",
 					"passive": false
 				},
 				{
 					"id": "hear:g_hilda_mutters_2",
-					"at": "d2 09:30",
+					"at": "d3 09:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_hilda_bundle",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_yon_fear",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -98,27 +97,26 @@
 			"id": "bundle_is_sleep_herb",
 			"text": "В узелке Агнес — сонная трава. Не щепоть: хватит на целый стол.",
 			"category": "secret",
-			"important": true,
 			"blur": "сонная трава",
 			"sources": [
 				{
 					"id": "do:peek_bundle",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				},
 				{
 					"id": "do:sniff_bundle",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_agnes_why",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_hilda_bundle",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -130,7 +128,7 @@
 			"sources": [
 				{
 					"id": "say:g_hilda_herb",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -142,7 +140,7 @@
 			"sources": [
 				{
 					"id": "hear:g_veronika_buys",
-					"at": "d1 15:30",
+					"at": "d2 15:30",
 					"passive": false
 				}
 			]
@@ -154,12 +152,12 @@
 			"sources": [
 				{
 					"id": "say:g_hilda_veronika",
-					"at": "d1 15:30",
+					"at": "d2 15:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_laska_veronika",
-					"at": "d1 15:30",
+					"at": "d2 15:30",
 					"passive": false
 				}
 			]
@@ -171,17 +169,17 @@
 			"sources": [
 				{
 					"id": "hear:g_veronika_mocks",
-					"at": "d1 10:50",
-					"passive": false
-				},
-				{
-					"id": "hear:g_veronika_mocks_2",
 					"at": "d2 10:50",
 					"passive": false
 				},
 				{
+					"id": "hear:g_veronika_mocks_2",
+					"at": "d3 10:50",
+					"passive": false
+				},
+				{
 					"id": "say:g_yon_agnes",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -193,12 +191,12 @@
 			"sources": [
 				{
 					"id": "hear:g_sivy_brand",
-					"at": "d1 20:10",
+					"at": "d2 20:10",
 					"passive": false
 				},
 				{
 					"id": "say:g_yon_agnes",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -210,7 +208,7 @@
 			"sources": [
 				{
 					"id": "hear:g_hilda_tracks",
-					"at": "d1 13:30",
+					"at": "d2 13:30",
 					"passive": true
 				}
 			]
@@ -222,12 +220,12 @@
 			"sources": [
 				{
 					"id": "see:goblin_eyes_d1",
-					"at": "d1 20:40",
+					"at": "d2 20:40",
 					"passive": false
 				},
 				{
 					"id": "see:goblin_eyes_d2",
-					"at": "d2 20:40",
+					"at": "d3 20:40",
 					"passive": false
 				}
 			]
@@ -236,16 +234,15 @@
 			"id": "goblins_wait_sleep",
 			"text": "Гоблины не полезут, пока дозор ходит с огнём. Ждут, когда лагерь уснёт.",
 			"category": "secret",
-			"important": true,
 			"sources": [
 				{
 					"id": "hear:g_shchuka_warns",
-					"at": "d2 13:00",
+					"at": "d3 13:00",
 					"passive": false
 				},
 				{
 					"id": "say:g_shchuka_forest",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -257,12 +254,12 @@
 			"sources": [
 				{
 					"id": "hear:g_horst_dismisses",
-					"at": "d2 13:00",
+					"at": "d3 13:00",
 					"passive": false
 				},
 				{
 					"id": "say:g_horst_goblins",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -274,12 +271,12 @@
 			"sources": [
 				{
 					"id": "see:shchuka_leaves_d1",
-					"at": "d1 22:05",
+					"at": "d2 22:05",
 					"passive": false
 				},
 				{
 					"id": "see:shchuka_at_edge_seen",
-					"at": "d1 22:15",
+					"at": "d2 22:15",
 					"passive": false
 				}
 			],
@@ -292,12 +289,12 @@
 			"sources": [
 				{
 					"id": "hear:g_yon_gossip",
-					"at": "d1 19:30",
+					"at": "d2 19:30",
 					"passive": true
 				},
 				{
 					"id": "say:g_yon_shchuka",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -309,12 +306,12 @@
 			"sources": [
 				{
 					"id": "hear:g_shchuka_counts",
-					"at": "d2 00:00",
+					"at": "d3 00:00",
 					"passive": false
 				},
 				{
 					"id": "say:g_shchuka_cruel",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -326,7 +323,7 @@
 			"sources": [
 				{
 					"id": "hear:g_shchuka_advice",
-					"at": "d2 14:30",
+					"at": "d3 14:30",
 					"passive": true
 				}
 			]
@@ -338,7 +335,7 @@
 			"sources": [
 				{
 					"id": "hear:g_sivy_needles",
-					"at": "d1 21:40",
+					"at": "d2 21:40",
 					"passive": false
 				}
 			]
@@ -350,7 +347,7 @@
 			"sources": [
 				{
 					"id": "see:laska_hides_d1",
-					"at": "d1 22:50",
+					"at": "d2 22:50",
 					"passive": false
 				}
 			]
@@ -362,7 +359,7 @@
 			"sources": [
 				{
 					"id": "do:check_woodpile",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				}
 			]
@@ -374,7 +371,7 @@
 			"sources": [
 				{
 					"id": "hear:g_matilda_teeth",
-					"at": "d1 17:00",
+					"at": "d2 17:00",
 					"passive": false
 				}
 			]
@@ -386,7 +383,7 @@
 			"sources": [
 				{
 					"id": "hear:g_horst_march",
-					"at": "d1 20:00",
+					"at": "d2 20:00",
 					"passive": true
 				}
 			]
@@ -398,7 +395,7 @@
 			"sources": [
 				{
 					"id": "hear:g_yon_feast",
-					"at": "d1 20:00",
+					"at": "d2 20:00",
 					"passive": true
 				}
 			]
@@ -410,17 +407,17 @@
 			"sources": [
 				{
 					"id": "hear:g_yon_plans",
-					"at": "d2 17:30",
+					"at": "d3 17:30",
 					"passive": false
 				},
 				{
 					"id": "hear:g_yon_jug",
-					"at": "d2 23:00",
+					"at": "d3 23:00",
 					"passive": true
 				},
 				{
 					"id": "say:g_yon_feast_wine",
-					"at": "d1 20:00",
+					"at": "d2 20:00",
 					"passive": false
 				}
 			]
@@ -429,16 +426,15 @@
 			"id": "agnes_spiked_barrel",
 			"text": "На пиру Агнес высыпала свой узелок в трофейную бочку.",
 			"category": "secret",
-			"important": true,
 			"sources": [
 				{
 					"id": "hear:g_agnes_sleep_all",
-					"at": "d2 22:45",
+					"at": "d3 22:45",
 					"passive": false
 				},
 				{
 					"id": "say:g_agnes_night_what",
-					"at": "d3 01:15",
+					"at": "d4 01:15",
 					"passive": false
 				}
 			]
@@ -450,7 +446,7 @@
 			"sources": [
 				{
 					"id": "see:feast_sleep_seen",
-					"at": "d3 00:40",
+					"at": "d4 00:40",
 					"passive": false
 				}
 			]
@@ -462,7 +458,7 @@
 			"sources": [
 				{
 					"id": "see:watch_sleep_seen",
-					"at": "d3 00:41",
+					"at": "d4 00:41",
 					"passive": false
 				}
 			]
@@ -474,7 +470,7 @@
 			"sources": [
 				{
 					"id": "see:agnes_at_ford_night",
-					"at": "d3 01:34",
+					"at": "d4 01:34",
 					"passive": false
 				}
 			]
@@ -486,7 +482,7 @@
 			"sources": [
 				{
 					"id": "see:scouts_call_seen",
-					"at": "d3 01:46",
+					"at": "d4 01:46",
 					"passive": false
 				}
 			]
@@ -498,7 +494,7 @@
 			"sources": [
 				{
 					"id": "see:raid_arrives",
-					"at": "d3 02:29",
+					"at": "d4 02:29",
 					"passive": false
 				}
 			]
@@ -510,12 +506,24 @@
 			"sources": [
 				{
 					"id": "say:g_shchuka_leave",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
 					"passive": false
 				},
 				{
 					"id": "say:g_yon_leave",
-					"at": "d1 06:30",
+					"at": "d2 06:30",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "pro_watchword",
+			"category": "word",
+			"text": "Отзыв дозора на эту ночь — «кремень».",
+			"sources": [
+				{
+					"id": "hear:pro_patrol_word",
+					"at": "d1 11:50",
 					"passive": false
 				}
 			]

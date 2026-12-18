@@ -55,7 +55,8 @@ func test_first_point_starts_recording_without_replacing_world() -> void:
 	assert_true(Prologue.active())
 	World.step()
 	assert_false(Prologue.active())
-	assert_eq(Head.current_point, ArcData.first_point_id())
+	assert_true(Snapshots.is_wake(Head.current_point), "точка ноль — пробуждение этой жизни (#226)")
+	assert_eq(Head.current_point, Head.zero())
 	assert_true(WorldState.sneak)
 	assert_true(Recorder.commands.is_empty())
 	assert_true(Recorder.fingerprints.is_empty())
@@ -63,6 +64,58 @@ func test_first_point_starts_recording_without_replacing_world() -> void:
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_eq_deep(Recorder.commands, [[Prologue.first_step, 0, "sneak:off"]])
 	assert_eq(Recorder.fingerprints.size(), 1)
+
+
+func test_continued_prologue_is_not_offered_for_replay_even_after_load() -> void:
+	LoopManager.new_game(SEED)
+	World.submit("sneak:on")
+	TestKit.steps(Prologue.first_step - WorldState.step)
+	World.submit("sneak:off")
+	World.step()
+	World.submit("sneak:on")
+	World.step()
+	assert_eq(Recorder.commands.size(), 2)
+	assert_true(LoopManager.save())
+	Recorder.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	TestKit.die()
+	assert_eq(Head.last_death()["rec"], -1)
+	assert_true(Replay.lives_here().is_empty())
+	assert_false(Replay.start(0))
+
+	# Следующая жизнь начинается из снимка и уже доступна для повтора.
+	TestKit.steps(maxi(0, WorldState.noah_frozen_until - WorldState.step))
+	World.submit("sneak:on")
+	World.step()
+	World.submit("sneak:off")
+	World.step()
+	TestKit.die()
+	assert_eq(Replay.lives_here(), [0] as Array[int])
+	assert_true(Replay.start(0))
+
+
+## Точка ноль — мир игрока (каркас, разделы 3 и 6; #226): смерть после пролога возвращает туда, где
+## Ной был в конце пролога, а не в снимок, собранный без него.
+func test_death_after_prologue_returns_to_the_players_world() -> void:
+	LoopManager.new_game(SEED)
+	World.submit("sneak:on")
+	TestKit.steps(Prologue.first_step - WorldState.step)
+	assert_false(Prologue.active())
+	var zero: String = Head.current_point
+	assert_eq(Head.zero_point, zero)
+	assert_eq(Snapshots.point_step(zero), Prologue.first_step)
+	assert_false(bool(ArcData.snapshot(ArcData.first_point_id()).get("sneak", false)), "в каноническом снимке Ной не крадётся")
+	World.submit("sneak:off")
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	TestKit.die()
+	assert_eq(Head.current_point, zero)
+	assert_eq(WorldState.step, Prologue.first_step)
+	assert_true(WorldState.sneak, "сделанное в прологе осталось")
+	assert_eq(str(Development.breakdown_depths()["far"]), zero, "глубокий срыв ведёт в точку ноль этой жизни")
+	assert_true(LoopManager.save())
+	Head.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	assert_eq(Head.zero(), zero, "переживает сохранение")
 
 
 func test_death_on_last_tutorial_step_returns_without_recording() -> void:

@@ -13,7 +13,7 @@ using World
 - У брода чужие следы. Ночью нападут. [if check("fact:goblin_tracks_ford") /] [#fact, #risky] [ID:yon_warn]
 	do apply("set:camp_warned")
 	=> warned
-- Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:yon_fear] => afraid
+- Ты тоже умрёшь, Йон. Я видел. [#threaten, #risky] [ID:yon_fear] => afraid
 - Иду, иду. [ID:yon_bye] => END
 
 ~ sivy

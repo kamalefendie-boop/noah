@@ -86,11 +86,11 @@ func _fire_ids(n_steps: int) -> Dictionary:
 	var on_fired: Callable = func(id: String, _label: String) -> void: (out["ids"] as Array).append(id)
 	var on_thought: Callable = func(kind: String, text: String) -> void: (out["thoughts"] as Array).append([kind, text])
 	Timeline.fired.connect(on_fired)
-	World.noah_thought.connect(on_thought)
+	Head.noah_thought.connect(on_thought)
 	for i: int in range(n_steps):
 		World.step()
 	Timeline.fired.disconnect(on_fired)
-	World.noah_thought.disconnect(on_thought)
+	Head.noah_thought.disconnect(on_thought)
 	return out
 
 
@@ -300,7 +300,7 @@ func test_calm_flashback_has_longer_frames_and_no_ragged_cuts() -> void:
 
 
 func _camp() -> Node3D:
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	return scene
 
@@ -313,7 +313,7 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	show.force_show = true  # показ и без графики — снимать нечем
 	var view: WorldView = camp.get("_view")
 	World.submit("debug_die:debug")
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(Head.deaths.size(), 1)
 	assert_true(show.holding(), "идёт показ смерти")
 	assert_true(view.held, "вид держит последний миг старого мира")
@@ -421,7 +421,7 @@ func test_death_line_comes_after_the_flashback_not_under_it() -> void:
 		(Head.deaths[Head.deaths.size() - 1] as Dictionary)["frames"] = paths
 	LoopManager.death_presenting.connect(put)
 	World.submit("debug_die:debug")
-	Clock.advance(1)
+	World.advance(1)
 	LoopManager.death_presenting.disconnect(put)
 	assert_true(show.holding(), "идёт показ смерти")
 	show.advance(DeathShow.dying_seconds(true) + 0.1)
@@ -448,12 +448,12 @@ func test_phantom_pain_is_on_the_portrait_not_the_screen_edge() -> void:
 	for ch: Node in show.get_children():
 		assert_null(ch.get_script(), "у показа нет своего рисунка по краю экрана: %s" % ch.name)
 	var face: TextureRect = camp.get("_noah_face")
-	var stage_face: String = str(Development.stage()["id"])
-	var pain_face: Texture2D = Hud.portrait_texture("noah", str((DeathShow.conf()["phantom"] as Dictionary)["face"]))
+	var stage_face: String = str(Growth.stage()["id"])
+	var pain_face: Texture2D = Portraits.texture("noah", str((DeathShow.conf()["phantom"] as Dictionary)["face"]))
 	assert_not_null(pain_face, "лицо боли — из портретов Ноя")
-	assert_ne(pain_face, Hud.portrait_texture("noah", stage_face))
+	assert_ne(pain_face, Portraits.texture("noah", stage_face))
 	camp.call("_update_player_view")
-	assert_eq(face.texture, Hud.portrait_texture("noah", stage_face), "без боли — лицо стадии")
+	assert_eq(face.texture, Portraits.texture("noah", stage_face), "без боли — лицо стадии")
 	assert_eq(face.self_modulate, Color.WHITE)
 	show.start_phantom()
 	camp.call("_update_player_view")
@@ -472,7 +472,7 @@ func test_phantom_pain_is_on_the_portrait_not_the_screen_edge() -> void:
 	show.advance(secs * 0.5 + 0.1)
 	camp.call("_update_player_view")
 	assert_eq(show.phantom_left(), 0.0)
-	assert_eq(face.texture, Hud.portrait_texture("noah", stage_face), "прошло — лицо стадии")
+	assert_eq(face.texture, Portraits.texture("noah", stage_face), "прошло — лицо стадии")
 	assert_eq(face.self_modulate, Color.WHITE)
 	assert_eq(DeathShow.noah_face("edge", 0.0), "edge")
 

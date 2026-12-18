@@ -1,0 +1,32 @@
+{
+	"_note": "Встревание (решение автора 15.12, #325): на поступок Ноя говорит любой подходящий из тех, кто рядом, а не назначенный человек. Движок — #123 (speaker: bystander): самая точная реплика выигрывает (черты, отношение к Ною), именной раньше безымянного, при равенстве — бросок мира; pause — минуты, пока тот же не встрянет снова; group_pause — минуты, пока молчат все, кто слышал реплику целиком (#329). Встревает только тот, кто видел поступок, и не собеседник Ноя. Сказанное вслух о поступке разносится слухом (Молва). Реплики без сюжета: {свидетель} — кто говорит.",
+	"roles": {},
+	"responses": [
+		{"id": "by_theft_any", "type": "noah_acted", "kind": "line", "participants": {"act": "theft"}, "speaker": "bystander", "group_pause": 30, "pause": 120,
+			"text": "{свидетель}: «Видел я, как ты шаришь. Смотри у меня.»", "far": "…шаришь…"},
+		{"id": "by_theft_hater", "type": "noah_acted", "kind": "line", "participants": {"act": "theft"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["hates_thieves"], "pause": 120,
+			"text": "{свидетель}: «Вор. Ещё раз увижу — руку отрублю.»", "far": "…вор…"},
+		{"id": "by_theft_greedy", "type": "noah_acted", "kind": "line", "participants": {"act": "theft"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["greedy"], "pause": 120,
+			"text": "{свидетель}: «Делиться надо, малой. Я всё видел.»"},
+		{"id": "by_assault_any", "type": "noah_acted", "kind": "line", "participants": {"act": "assault"}, "speaker": "bystander", "group_pause": 30, "pause": 120,
+			"text": "{свидетель}: «Ты чего руки распускаешь, щенок?»", "far": "…руки распускаешь…"},
+		{"id": "by_assault_bully", "type": "noah_acted", "kind": "line", "participants": {"act": "assault"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["hits_weak"], "pause": 120,
+			"text": "{свидетель}: «Ишь, кусается. Зубы бы тебе пересчитать.»"},
+		{"id": "by_cruel_any", "type": "noah_acted", "kind": "line", "participants": {"act": "cruel"}, "speaker": "bystander", "group_pause": 30, "pause": 120,
+			"text": "{свидетель}: «Злой ты стал, малой. Не к добру.»"},
+		{"id": "by_cruel_punisher", "type": "noah_acted", "kind": "line", "participants": {"act": "cruel"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["punishes"], "pause": 120,
+			"text": "{свидетель}: «За такое пороть надо. И выпорю.»", "far": "…пороть…"},
+		{"id": "by_threat_any", "type": "noah_acted", "kind": "line", "participants": {"act": "threat"}, "speaker": "bystander", "group_pause": 30, "pause": 120,
+			"text": "{свидетель}: «Кому грозишь, сопляк?»"},
+		{"id": "by_threat_afraid", "type": "noah_acted", "kind": "line", "participants": {"act": "threat"}, "speaker": "bystander", "group_pause": 30, "speaker_relation": {"fear": 2}, "pause": 120,
+			"text": "{свидетель}: «Тише, тише… Я ничего не видел.»"},
+		{"id": "by_idle_hater", "type": "noah_acted", "kind": "line", "participants": {"act": "idle"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["hates_idlers"], "pause": 180,
+			"text": "{свидетель}: «Опять без дела шатаешься. Работы мало?»", "far": "…без дела…"},
+		{"id": "by_caught_any", "type": "noah_acted", "kind": "line", "participants": {"act": "caught"}, "speaker": "bystander", "group_pause": 30, "pause": 120,
+			"text": "{свидетель}: «Попался, голубчик.»"},
+		{"id": "by_closeness_any", "type": "noah_acted", "kind": "line", "participants": {"act": "closeness"}, "speaker": "bystander", "group_pause": 30, "speaker_relation": {"trust": -1}, "pause": 180,
+			"text": "{свидетель}: «Нашёл себе дружка, гляди-ка.»"},
+		{"id": "by_deed_omen", "type": "noah_acted", "kind": "line", "participants": {"act": "deed"}, "speaker": "bystander", "group_pause": 30, "speaker_traits": ["superstitious"], "pause": 180,
+			"text": "{свидетель}: «Не к добру это. Ох, не к добру.»"}
+	]
+}

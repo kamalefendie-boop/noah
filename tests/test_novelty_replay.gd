@@ -22,7 +22,7 @@ func test_new_in_combat_memory_keeps_a_repeat_at_normal_price() -> void:
 	TestKit.die("debug")
 	assert_eq(Head.stress, 4, "повтор без нового — вдвое")
 	assert_true(bool(Head.deaths[2]["stale"]))
-	assert_eq(Head.skill_points, 1, "новое в памяти боя — тоже новое: причина, ещё не плативши, даёт очко (13.12)")
+	assert_eq(Head.skill_points, 0, "смерть очков не даёт — они копятся в жизни (копилка, #120)")
 
 
 func test_heavy_and_stale_are_written_into_the_death() -> void:
@@ -38,7 +38,7 @@ func test_a_phrase_folded_from_fragments_is_new() -> void:
 	var line: Dictionary = {"id": "test_line", "who": "yon", "text": "раз|два", "fact": ""}
 	var n: int = Head.news
 	Knowledge.hear_line(line, 10, 2)
-	assert_true(Knowledge.last_heard_new, "первый обрывок — новое для автопоручения")
+	assert_true(Knowledge.last_heard_new, "первый обрывок — новое в памяти")
 	assert_eq(Head.news, n, "обрывок — ещё не фраза")
 	Knowledge.hear_line(line, 10, 2)
 	assert_false(Knowledge.last_heard_new, "тот же обрывок — не новое")
@@ -52,6 +52,44 @@ func test_a_phrase_folded_from_fragments_is_new() -> void:
 	Knowledge.hear_line(line, 1, 2)
 	assert_false(Knowledge.last_heard_new, "целиком уже слышал")
 	assert_eq(Head.news, n + 1)
+
+
+func test_fragment_from_another_life_completes_only_the_memory() -> void:
+	var fact: String = str(ArcData.facts()[1]["id"])
+	var line: Dictionary = {"id": "test_parts", "text": "один|два", "fact": fact}
+	var start: Dictionary = WorldState.snapshot()
+	Knowledge.hear_line(line, 5, 2)
+	var fp: String = WorldState.fingerprint()
+	TestKit.die()
+	WorldState.restore(start)
+	Knowledge.hear_line(line, 5, 2)
+	assert_true(Head.facts.has(fact))
+	assert_eq(WorldState.fingerprint(), fp, "тот же обрывок по дальности — тот же мир")
+	Knowledge.hear_line(line, 1, 2)
+	assert_true(WorldState.learned.has(fact))
+
+
+func test_heard_fragment_survives_save_and_full_line_still_stops_once() -> void:
+	var yon: Dictionary = WorldState.npcs["yon"]
+	yon["x"] = WorldState.noah_x + Perception.HEAR_FRAGMENT
+	yon["y"] = WorldState.noah_y
+	yon["out"] = ""
+	var lines: Array = [{"id": "test_far", "who": "yon", "text": "один|два", "fact": ""}]
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_false(WorldState.auto_errand)
+	assert_true(LoopManager.save())
+	WorldState.reset()
+	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_true(WorldState.auto_errand)
+	WorldState.npcs["yon"]["x"] = WorldState.noah_x + 1
+	Perception.overhear(lines)
+	assert_false(WorldState.auto_errand)
+	WorldState.auto_errand = true
+	Perception.overhear(lines)
+	assert_true(WorldState.auto_errand)
 
 
 func test_auto_errand_stops_only_on_a_new_line() -> void:
@@ -76,7 +114,7 @@ func _fight() -> void:
 	WorldState.noah_heading = 0
 	for n: Variant in WorldState.npcs:
 		WorldState.npcs[n]["out"] = "gone"
-	Combat.combats["test_fight"] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "camp": [] as Array[String],
+	Combat.combats["test_fight"] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary],
 			"units": [{"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}]}
@@ -114,25 +152,25 @@ func test_combat_plans_and_new_turns_are_new() -> void:
 
 func test_last_warning_when_the_next_death_can_reach_the_limit() -> void:
 	Head.stress = Development.limit - 3
-	assert_false(Development.on_edge())
+	assert_false(Growth.on_edge())
 	Head.stress = Development.limit - 2
-	assert_true(Development.on_edge(), "самая дорогая смерть (+2) доведёт до предела")
-	assert_ne(Development.edge_thought(), "")
-	var before: String = Development.edge_thought()
+	assert_true(Growth.on_edge(), "самая дорогая смерть (+2) доведёт до предела")
+	assert_ne(Growth.edge_thought(), "")
+	var before: String = Growth.edge_thought()
 	Head.cracked = true
-	assert_ne(Development.edge_thought(), before, "после срыва — мысль о конце")
+	assert_ne(Growth.edge_thought(), before, "после срыва — мысль о конце")
 	Head.stress = Development.limit
-	assert_false(Development.on_edge())
+	assert_false(Growth.on_edge())
 
 
 func test_journal_mark_after_return() -> void:
-	assert_eq(Hud.return_mark(), "")
+	assert_eq(LifeWords.return_mark(), "")
 	TestKit.die("debug")
 	TestKit.die("debug")
-	assert_string_contains(Hud.return_mark(), "вдвое")
+	assert_string_contains(LifeWords.return_mark(), "вдвое")
 	Head.note_new()
 	TestKit.die("debug")
-	assert_string_contains(Hud.return_mark(), "новое")
+	assert_string_contains(LifeWords.return_mark(), "новое")
 
 
 # --- «Повторить путь» ---------------------------------------------------------
@@ -155,6 +193,31 @@ func _record_life() -> Array:
 	TestKit.die("debug")
 	assert_eq(Head.current_point, "rp1", "смерть до второй точки — снова rp1")
 	return [last_step, cell]
+
+
+func test_replay_wait_stops_on_the_same_line_even_if_head_remembers_it() -> void:
+	var at: int = WorldState.step + 1
+	var empty: Array[Dictionary] = []
+	var line: Dictionary = {"id": "test_wait", "who": "noah", "text": "фраза", "fact": ""}
+	Timeline.events["test_wait"] = {"id": "test_wait", "label": "", "when": empty,
+			"if": empty, "then": empty, "lines": [line]}
+	Timeline.by_step[at] = ["test_wait"]
+	World.submit("wait")
+	World.step()
+	assert_gte(WorldState.wait_until, 0)
+	World.step()
+	assert_eq(WorldState.wait_until, -1)
+	assert_true(Head.fragments.has("test_wait"))
+	# До следующей команды повтор сверит отпечаток с уже прерванным ожиданием.
+	TestKit.steps(Clock.STEPS_PER_MINUTE)
+	World.submit("sneak:on")
+	World.step()
+	TestKit.die()
+	assert_true(Replay.start(0))
+	TestKit.steps(2)
+	assert_eq(WorldState.wait_until, -1)
+	TestKit.steps(Clock.STEPS_PER_MINUTE + 1)
+	assert_eq(Replay.stopped_reason, "end")
 
 
 func test_replay_runs_to_the_last_decision() -> void:

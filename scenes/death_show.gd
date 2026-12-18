@@ -127,7 +127,7 @@ static func check() -> Array[String]:
 		if num("flashback", "last_cut_factor") <= 1.0:
 			errors.append("death_show.json: flashback.last_cut_factor — больше 1 (последняя смерть дольше)")
 		var face: Variant = (conf()["phantom"] as Dictionary).get("face")
-		if not (face is String) or Hud.portrait_texture("noah", str(face)) == null:
+		if not (face is String) or Portraits.texture("noah", str(face)) == null:
 			errors.append("death_show.json: phantom.face — лицо из art/portraits/noah")
 		var tint: Variant = (conf()["phantom"] as Dictionary).get("tint")
 		if not (tint is Array) or (tint as Array).size() != 3:
@@ -249,6 +249,9 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 		# Повторная — короче: падение начинается позже, чтобы удар о землю попал в показ.
 		from = maxf(0.0, view.noah_death_length(back) - _len * 0.9 * speed)
 	view.play_noah_death(back, speed, from)
+	# Чернила смерти на земле под Ноем (#179): видны и игровой камере, и камере глаз; мир потом пересоздаётся.
+	InkFx.ground(view, "ink_death", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))),
+			"death:%d" % int(info.get("n", 0)))
 	_ink.visible = true
 	_ink.modulate.a = 1.0
 	_ink_mat.set_shader_parameter("amount", 0.0)
@@ -531,8 +534,8 @@ func play_flashback(n: int = -1) -> bool:
 			older.append(f[(i * 3) % f.size()])
 	_calm = Settings.calm_flashback_on()
 	var stages: int = maxi(1, Development.stages.size())
-	_cuts = flashback_cuts(last, older, Development.stage_index(), stages, _calm)
-	_flash_bleed = clampf(float(Development.stage_index()) / float(maxi(1, stages - 1)), 0.0, 1.0)
+	_cuts = flashback_cuts(last, older, Growth.stage_index(), stages, _calm)
+	_flash_bleed = clampf(float(Growth.stage_index()) / float(maxi(1, stages - 1)), 0.0, 1.0)
 	_flash_mat.set_shader_parameter("bleed", 0.25 + 0.75 * _flash_bleed)
 	_flash_mat.set_shader_parameter("tones", 3.0 if _flash_bleed < 0.5 else 2.0)
 	_flash_mat.set_shader_parameter("fade", 1.0)

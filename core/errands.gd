@@ -1,5 +1,5 @@
 extends Node
-## Поручения Йона (раздел 10): на каждую часть дня. Поручение — пропуск в зоны.
+## Поручения (раздел 10): на каждую часть дня. Поручение — пропуск в зоны.
 ## Бросил (вне пропуска дольше abandon_minutes) — on_abandon: Ноя ищут, растёт подозрение.
 ## Автопоручение (раздел 10): вид поручения (kind), которое Ной уже делал в этой арке
 ## (Head.errands_done), можно сделать на автомате — Ной сам идёт в зону и пробывает там;
@@ -161,7 +161,7 @@ func on_step(s: int) -> void:
 		var spots: Array = Schedules.spots.get(cur["target"], [])
 		if not spots.is_empty():
 			var to: Vector2i = spots[0]
-			World.route_noah(to, s)
+			Body.route(to, s)
 	for z: Variant in cur["zones"]:
 		if Rules.in_zone(cell, str(z)):
 			return
@@ -173,7 +173,7 @@ func on_step(s: int) -> void:
 
 ## Отметка в голове: этот вид поручения Ной уже делал (пассивный прогон голову не трогает).
 func _remember_done(e: Dictionary) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	if not Head.errands_done.has(str(e["kind"])):
 		Head.errands_done.append(str(e["kind"]))
@@ -190,7 +190,7 @@ func can_auto() -> bool:
 
 func start_auto() -> void:
 	if can_auto():
-		SessionLog.errand_mode("auto_errand")
+		Trace.write("errand_mode", ["auto_errand"])
 		WorldState.auto_errand = true
 		WorldState.follow = ""
 		WorldState.hidden = false
@@ -205,7 +205,7 @@ func can_wait() -> bool:
 
 func start_wait(s: int) -> void:
 	if can_wait():
-		SessionLog.errand_mode("wait")
+		Trace.write("errand_mode", ["wait"])
 		WorldState.wait_until = Clock.next_day_part_step(s)
 		WorldState.follow = ""
 
@@ -228,6 +228,7 @@ func _idler(s: int) -> void:
 		return
 	WorldState.idler_since = -1
 	stop_auto("shooed")
+	Relations.act("idle", "", [who])  # отношения (#125)
 	var n: Dictionary = WorldState.npcs[who]
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(who), WorldState.noah_cell())
 	Perception.overhear([{"id": "idler_" + who, "who": who, "text": idler_lines[who], "fact": ""}])

@@ -9,21 +9,10 @@ extends RefCounted
 ## (снаружи их зовут как World.check() / World.apply()).
 
 ## «near:a,b» — двое в пределах стольких клеток (по Чебышёву: диагональ = 1).
-const NEAR_CELLS: int = 3
+static var NEAR_CELLS: int  # data/tuning.json (аудит В5)
 
-## Состояния людей (раздел 12). Числа — в пределах min..max, mood — из списка.
-const STATES: Dictionary = {
-	"drunk": {"min": 0, "max": 2, "default": 0},
-	"mood": {"values": ["calm", "angry"], "default": "calm"},
-	"awake": {"min": 0, "max": 1, "default": 1},
-	"alert": {"min": 0, "max": 1, "default": 0},
-	## Долг между человеком и Ноем в любую сторону (раздел 15, «Защита Ноя»): 1 — есть.
-	"debt": {"min": 0, "max": 1, "default": 0},
-	## Подкуплен заранее (доносчица взяла вино и молчит до конца жизни): 1 — да.
-	"bribed": {"min": 0, "max": 1, "default": 0},
-	## Ной ударил его жестоким словом (раздел 8, «Жестокие реплики»): 1 — до конца жизни; значок «зол».
-	"hurt": {"min": 0, "max": 1, "default": 0},
-}
+## Состояния людей (раздел 12): форма — в StateSchema (нижний слой).
+const STATES: Dictionary = StateSchema.NPC_STATES
 
 ## Виды, которые есть в языке, но появятся на следующих шагах.
 const LATER_CONDITIONS: Dictionary = {}
@@ -36,6 +25,59 @@ const DAYPARTS: Array[String] = ["morning", "noon", "evening", "night", "deep_ni
 const OPS: Array[String] = [">=", "<=", "==", "!=", ">", "<"]
 
 static var _ctx: Dictionary = {}
+## Реестр слов, которые выполняют системы мира (раздел 3 «Слои», шаг 3, #152): вид -> функция.
+## Разбор и проверка по данным — здесь; выполнение — у систем (RuleWords.register).
+static var _checks: Dictionary = {}
+static var _effects: Dictionary = {}
+## Слова, у которых обязан быть исполнитель в реестре (проверяет test_rule_words).
+## Слова, которые система приносит целиком — разбор и исполнение (реестр систем, шаг 3; #235): их здесь
+## нет, они в своих системах (Relations, Roles, Designs — register_words; порядок — Systems.words).
+const SYSTEM_CHECKS: Array[String] = ["grudge", "stage", "relief", "hungry", "sleepy", "exhausted", "asleep",
+		"wounded", "knows", "heard", "alive"]
+const SYSTEM_EFFECTS: Array[String] = ["learn", "start_combat", "start_brawl", "noise", "grudge", "spite",
+		"closeness", "kill", "event", "event_in", "wound", "item_drop", "wake", "wine", "caught", "away",
+		"drink_from", "eat", "sleep", "arc_end", "rumor", "cure"]
+## Вид слова -> функция разбора (kind, arg, at, errors) -> разобранное ({"k": kind, …}) или {} с ошибкой.
+static var _check_words: Dictionary = {}
+static var _effect_words: Dictionary = {}
+
+
+static func register_check(kind: String, test: Callable) -> void:
+	_checks[kind] = test
+
+
+static func register_effect(kind: String, act: Callable) -> void:
+	_effects[kind] = act
+
+
+## Слово системы целиком: разбор по данным и проверка (условие) — реестр систем, шаг 3 (#235).
+static func register_check_word(kind: String, compile: Callable, test: Callable) -> void:
+	_check_words[kind] = compile
+	_checks[kind] = test
+
+
+## Слово системы целиком: разбор по данным и исполнение (последствие).
+static func register_effect_word(kind: String, compile: Callable, act: Callable) -> void:
+	_effect_words[kind] = compile
+	_effects[kind] = act
+
+
+## Слово принесла система (register_check_word / register_effect_word).
+static func is_system_word(kind: String, effect: bool) -> bool:
+	return (_effect_words if effect else _check_words).has(kind)
+
+
+static func has_check(kind: String) -> bool:
+	return (_checks.get(kind, Callable()) as Callable).is_valid()
+
+
+static func has_effect(kind: String) -> bool:
+	return (_effects.get(kind, Callable()) as Callable).is_valid()
+
+
+## Сравнение для слов систем (stage>=… и подобные).
+static func compare(a: Variant, op: String, b: Variant) -> bool:
+	return _compare(a, op, b)
 ## Цепочки (раздел 11): звено, чьи последствия сейчас применяются (Knowledge.chain_begin).
 ## Пусто — последствия ничьи (поимка, бой, отладка): причину они не пишут.
 static var cause_link: String = ""
@@ -124,10 +166,7 @@ static func dir_towards(from: Vector2i, to: Vector2i) -> int:
 
 
 static func default_states() -> Dictionary:
-	var out: Dictionary = {}
-	for key: String in STATES:
-		out[key] = (STATES[key] as Dictionary)["default"]
-	return out
+	return StateSchema.default_states()
 
 
 # --- разбор ---------------------------------------------------------------
@@ -148,7 +187,7 @@ static func compile_conditions(list: Variant, where: String, errors: Array[Strin
 
 ## Условия, которые читают голову Ноя (Head, Development), а не мир.
 const HEAD_KINDS: Array[String] = ["fact", "skill", "grudge", "stage", "cracked", "death", "deed", "relief",
-		"lives", "cruelty", "legacy", "gift"]
+		"lives", "cruelty", "legacy", "gift", "knows", "heard"]
 
 
 ## Условия мира (события, распорядки, зоны, свет): от головы Ноя они не зависят — снимки точек
@@ -241,13 +280,13 @@ static func _compile_bare(src: String, at: String, errors: Array[String]) -> Dic
 	# Тело Ноя (раздел 12): голоден; сонный (или хуже); валится с ног; спит; есть незалеченная рана.
 	if ["hungry", "sleepy", "exhausted", "asleep", "wounded"].has(src):
 		return {"k": src}
-	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty)(>=|<=|==|!=|>|<)(.+)$").search(src)
+	var m: RegExMatch = RegEx.create_from_string("^(stage|lives|cruelty|alive)(>=|<=|==|!=|>|<)(.+)$").search(src)
 	if m == null:
 		return {}
 	var what: String = m.get_string(1)
 	var op: String = m.get_string(2)
 	var rhs: String = m.get_string(3)
-	if what == "lives" or what == "cruelty":
+	if what == "lives" or what == "cruelty" or what == "alive":
 		if not rhs.is_valid_int():
 			errors.append("%s — нужно «%s>=число»" % [at, what])
 			return {"error": true}
@@ -367,19 +406,31 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			return {"k": "deed", "name": arg}
 		"relief":
 			# relief:вид — в этой арке было облегчение этого вида; relief:a,b — сначала a, потом b
-			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — Development.RELIEF_KINDS.
+			# («грелся у людей — и зарезал»: relief:closeness,revenge). Виды — StateSchema.RELIEF_KINDS.
 			var kinds: PackedStringArray = arg.split(",")
 			for k: String in kinds:
-				if not Development.RELIEF_KINDS.has(k):
-					errors.append("%s — облегчение бывает %s" % [at, ", ".join(Development.RELIEF_KINDS)])
+				if not StateSchema.RELIEF_KINDS.has(k):
+					errors.append("%s — облегчение бывает %s" % [at, ", ".join(StateSchema.RELIEF_KINDS)])
 					return {}
 			if kinds.size() > 2:
 				errors.append("%s — relief:вид или relief:сначала,потом" % at)
 				return {}
 			return {"k": "relief", "kinds": kinds}
+		"alive":
+			# alive>=N — сколько людей на месте (опора арки, #126). Пишется «alive>=N».
+			errors.append("%s — пишется «alive>=N» без двоеточия" % at)
+			return {}
+		"knows", "heard":
+			# knows:кто.грань|черта — Ной видел проявление (#124); heard:кто.грань|черта — хотя бы слух.
+			var r: Dictionary = trait_ref(arg, at, errors, true)
+			if r.is_empty():
+				return {}
+			return {"k": kind, "who": r["who"], "name": r["name"]}
 		"death":
-			# death:причина — Ной хоть раз умер этой смертью (например, открыть зацепку непонятной смерти).
-			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+			# death:способ или death:способ:исполнитель — Ной хоть раз так умер (каркас, #116);
+			# death:причина — старые данные (например, открыть зацепку непонятной смерти).
+			if not _death_key_known(arg):
+				errors.append("%s — нет такой смерти: «%s» (способ, способ:исполнитель или причина из deaths.json)" % [at, arg])
 				return {}
 			return {"k": "death", "cause": arg}
 		"daypart":
@@ -465,6 +516,9 @@ static func _compile_condition_kind(kind: String, arg: String, at: String, error
 			if not _known(str(cmp["lhs"]), "counters", at, "счётчика", errors):
 				return {}
 			return {"k": "count", "name": cmp["lhs"], "op": cmp["op"], "value": str(cmp["rhs"]).to_int()}
+	var compile: Callable = _check_words.get(kind, Callable())
+	if compile.is_valid():
+		return compile.call(kind, arg, at, errors)
 	errors.append("%s — неизвестное условие «%s»" % [at, kind])
 	return {}
 
@@ -580,19 +634,30 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				return {}
 			return {"k": "event_in", "minutes": p[0].to_int(), "id": p[1]}
 		"die":
-			if not _known(arg, "deaths", at, "причины смерти (deaths.json)", errors):
+			# die:причина[,исполнитель] — исполнитель: код человека, kind:вид, place:зона, unknown (#116).
+			var dp: PackedStringArray = arg.split(",")
+			if dp.size() > 2 or not _known(dp[0], "deaths", at, "причины смерти (deaths.json)", errors):
 				return {}
-			return {"k": "die", "cause": arg}
+			var by: String = dp[1] if dp.size() == 2 else ""
+			if by != "" and not _executor_known(by):
+				errors.append("%s — нет такого исполнителя смерти: «%s»" % [at, by])
+				return {}
+			return {"k": "die", "cause": dp[0], "by": by}
 		"wound":
 			# wound:полураны,причина — Ноя избили вне боя: 1 — побои, 2 — рана; ран не осталось —
 			# смерть этой причиной (здоровье Ноя — Combat.NOAH_WOUNDS_MAX полуран).
+			# Третьим — исполнитель, если смерть (#116): wound:полураны,причина,исполнитель.
 			var wp: PackedStringArray = arg.split(",")
-			if wp.size() != 2 or not wp[0].is_valid_int() or wp[0].to_int() < 1:
-				errors.append("%s — нужно «wound:полураны,причина» (полураны от 1)" % at)
+			if wp.size() < 2 or wp.size() > 3 or not wp[0].is_valid_int() or wp[0].to_int() < 1:
+				errors.append("%s — нужно «wound:полураны,причина[,исполнитель]» (полураны от 1)" % at)
 				return {}
 			if not _known(wp[1], "deaths", at, "причины смерти (deaths.json)", errors):
 				return {}
-			return {"k": "wound", "n": wp[0].to_int(), "cause": wp[1]}
+			var wby: String = wp[2] if wp.size() == 3 else ""
+			if wby != "" and not _executor_known(wby):
+				errors.append("%s — нет такого исполнителя смерти: «%s»" % [at, wby])
+				return {}
+			return {"k": "wound", "n": wp[0].to_int(), "cause": wp[1], "by": wby}
 		"heal_in":
 			# heal_in:минуты,полураны — через столько минут закроется столько полуран (перевязка).
 			var hp: PackedStringArray = arg.split(",")
@@ -672,13 +737,86 @@ static func compile_effect(text: String, where: String, errors: Array[String]) -
 				errors.append("%s — лечится пока только «cure:poison»" % at)
 				return {}
 			return {"k": "cure", "what": arg}
+		"rumor":
+			# rumor:кто.черта — Ной услышал о черте: половина грани (#124).
+			var rr: Dictionary = trait_ref(arg, at, errors, false)
+			if rr.is_empty():
+				return {}
+			return {"k": "rumor", "who": rr["who"], "name": rr["name"]}
 		"arc_end":
 			if not (ctx()["outcomes"] as Dictionary).has(arg):
 				errors.append("%s — нет такого исхода «%s» в outcomes.json" % [at, arg])
 				return {}
 			return {"k": "arc_end", "outcome": arg}
+	var compile_e: Callable = _effect_words.get(kind, Callable())
+	if compile_e.is_valid():
+		return compile_e.call(kind, arg, at, errors)
 	errors.append("%s — неизвестное последствие «%s»" % [at, kind])
 	return {}
+
+
+## Ключ условия death: — причина, способ или «способ:исполнитель» (#116).
+static func _death_key_known(key: String) -> bool:
+	if (ctx()["deaths"] as Dictionary).has(key):
+		return true
+	var parts: PackedStringArray = key.split(":", true, 1)
+	var ways: Dictionary = ArcData.death_ways()
+	if not ways.has(parts[0]):
+		return false
+	return parts.size() == 1 or _executor_known(parts[1])
+
+
+## Исполнитель смерти: код человека, kind:вид, place:зона или unknown (#116).
+static func _executor_known(by: String) -> bool:
+	if by == StateSchema.UNKNOWN_EXECUTOR or ArcData.npcs().has(by):
+		return true
+	if by.begins_with("kind:"):
+		return ArcData.kinds().has(by.substr(5))
+	if by.begins_with("place:"):
+		return ArcData.zones().has(by.substr(6))
+	return false
+
+
+## Ссылка на черту «кто.черта» (#124): кто — человек или вид безымянных (nameless.json; безымянный
+## человек — его вид); черта — из его черт (guards:<кто> — с целью), facet_ok — можно и грань.
+## {who, name} или {} с ошибкой.
+static func trait_ref(text: String, at: String, errors: Array[String], facet_ok: bool) -> Dictionary:
+	var dot: int = text.find(".")
+	if dot <= 0:
+		errors.append("%s — черта пишется «кто.черта»: «%s»" % [at, text])
+		return {}
+	var who: String = text.substr(0, dot)
+	var name: String = text.substr(dot + 1)
+	var people: Dictionary = ArcData.npcs()
+	var kinds: Dictionary = ArcData.nameless()
+	var has: Array = []
+	if people.has(who) and str((people[who] as Dictionary).get("nameless", "")) != "":
+		who = str((people[who] as Dictionary)["nameless"])
+	if kinds.has(who):
+		has = (kinds[who] as Dictionary).get("traits", [])
+	elif people.has(who):
+		has = ((people[who] as Dictionary).get("character", {}) as Dictionary).keys()
+	else:
+		errors.append("%s — нет такого человека или вида безымянных: «%s»" % [at, who])
+		return {}
+	if facet_ok and StateSchema.FACETS.has(name):
+		return {"who": who, "name": name}
+	if StateSchema.DESIGN_FACETS.has(name) and ((ArcData.designs().get(who, {}) as Dictionary).has(name)):
+		return {"who": who, "name": name}  # желание и страх замысла (#127)
+	if not has.has(name):
+		errors.append("%s — у «%s» нет черты «%s»" % [at, who, name])
+		return {}
+	return {"who": who, "name": name}
+
+
+## Для разбора слов систем: код есть в таблице контекста (persons, flags, …), иначе ошибка.
+static func known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:
+	return _known(code, table, at, what, errors)
+
+
+## Для разбора слов систем: «левое<оп>правое» -> {lhs, op, rhs} или {}.
+static func split_compare(text: String) -> Dictionary:
+	return _split_compare(text)
 
 
 static func _known(code: String, table: String, at: String, what: String, errors: Array[String]) -> bool:
@@ -748,7 +886,9 @@ static func check(conds: Array[Dictionary]) -> bool:
 
 ## Человек в мире: Ной или тот, кто не выбыл (убитый, похищенный, ушедший — нет).
 static func _in_world(who: String) -> bool:
-	return who == "noah" or str(WorldState.npcs[who]["out"]) == ""
+	if who == "noah":
+		return not RunState.no_noah  # «мир без Ноя» (#303, #308): ни места, ни соседства у Ноя нет
+	return str(WorldState.npcs[who]["out"]) == ""
 
 
 static func check_one(c: Dictionary) -> bool:
@@ -763,8 +903,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return WorldState.learned.has(c["name"])
 		"item":
 			return WorldState.has_item(str(c["name"]))
-		"grudge":
-			return Development.has_grudge(str(c["who"]), str(c["kind"]))
 		"daypart":
 			return Clock.day_part(_now()) == str(c["name"])
 		"skill":
@@ -800,8 +938,6 @@ static func _check_kind(c: Dictionary) -> bool:
 			return hits >= int(c["n"])
 		"out":
 			return _compare(str(WorldState.npcs[c["who"]]["out"]), str(c["op"]), c["value"])
-		"stage":
-			return _compare(Development.stage_index(), str(c["op"]), c["value"])
 		"cracked":
 			return Head.cracked
 		"poisoned":
@@ -809,26 +945,9 @@ static func _check_kind(c: Dictionary) -> bool:
 		"frozen":
 			return WorldState.noah_frozen()
 		"death":
-			return Head.has_died_of(str(c["cause"]))
+			return Head.has_died_matching(str(c["cause"]))
 		"deed":
 			return Head.deeds.has(str(c["name"]))
-		"relief":
-			var kinds: PackedStringArray = c["kinds"]
-			var first: int = Development.relief_index(kinds[0])
-			if kinds.size() == 1:
-				return first >= 0
-			var second: int = Development.relief_index(kinds[1])
-			return first >= 0 and second > first
-		"hungry":
-			return Body.hungry()
-		"sleepy":
-			return Body.tiredness() >= Body.SLEEPY
-		"exhausted":
-			return Body.tiredness() >= Body.COLLAPSING
-		"asleep":
-			return Body.asleep()
-		"wounded":
-			return Body.untreated() > 0
 		"lives":
 			return _compare(Head.life, str(c["op"]), c["value"])
 		"cruelty":
@@ -839,6 +958,9 @@ static func _check_kind(c: Dictionary) -> bool:
 			return Head.legacy.has(c["entry"])
 		"gift":
 			return Head.gift.has(c["entry"])
+	var test: Callable = _checks.get(str(c["k"]), Callable())
+	if test.is_valid():
+		return bool(test.call(c))
 	push_error("Rules: неизвестное условие %s" % c)
 	return false
 
@@ -951,58 +1073,18 @@ static func apply_one(e: Dictionary) -> void:
 				"=":
 					cur = v
 			WorldState.set_counter(str(e["name"]), cur)
-		"learn":
-			Knowledge.learn(str(e["name"]))
 		"item_give":
 			WorldState.give_item(str(e["name"]))
 		"item_take":
 			WorldState.take_item(str(e["name"]))
 		"object":
 			WorldState.objects[e["name"]] = e["value"]
-		"start_combat":
-			Combat.start(str(e["id"]))
-		"noise":
-			Perception.make_noise(WorldState.person_cell(str(e["who"])), int(e["radius"]))
-		"grudge":
-			Development.add_grudge(str(e["who"]), "petty")
-		"spite":
-			Development.spite(str(e["who"]))
-		"closeness":
-			Development.closeness(str(e["who"]))
-		"kill":
-			# Уже мёртвого второй раз не убить: ни жестокости, ни мести, ни преступления (аудит 11.12, О3).
-			if str(WorldState.npcs[e["who"]]["out"]) == "dead":
-				return
-			WorldState.npcs[e["who"]]["out"] = "dead"
-			Development.on_kill(str(e["who"]))
-			Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
-		"start_brawl":
-			Combat.brawl(str(e["a"]), str(e["b"]))
-		"event":
-			Timeline.fire(str(e["id"]))
-		"event_in":
-			Timeline.schedule(str(e["id"]), WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE)
 		"die":
-			LoopManager.die(str(e["cause"]))
-		"wound":
-			WorldState.noah_wounds += int(e["n"])
-			if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX:
-				LoopManager.die(str(e["cause"]))
+			DeathMark.mark(str(e["cause"]), DeathMark.NO_CELL, str(e.get("by", "")))
 		"heal_in":
 			WorldState.noah_heals.append([WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE, int(e["n"])])
-		"item_drop":
-			WorldState.confiscate(str(e["item"]), str(e["zone"]))
-		"wake":
-			if WorldState.noah_sleep == "bed":
-				Body.wake("wake")
 		"out":
 			WorldState.npcs[e["who"]]["out"] = str(e["value"])
-		"arc_end":
-			LoopManager.arc_end(str(e["outcome"]))
-		"cure":
-			WorldState.cure_poison()
-		"wine":
-			Actions.add_wine(str(e["who"]))
 		"knock_out":
 			var kn: Dictionary = WorldState.npcs[e["who"]]
 			if str(kn["out"]) == "":
@@ -1012,25 +1094,12 @@ static func apply_one(e: Dictionary) -> void:
 				kn["path"] = []
 				kn["goto"] = []
 				kn["chase"] = 0
-		"caught":
-			var cn: Dictionary = WorldState.npcs[e["who"]]
-			if str(cn["out"]) == "" and int((cn["states"] as Dictionary)["awake"]) == 1 \
-					and not LoopManager.has_pending_death():
-				Perception.catch(str(e["who"]), "taste", WorldState.step)
-		"away":
-			var an: Dictionary = WorldState.npcs[e["who"]]
-			var spots: Array = Schedules.spots.get(e["zone"], [])
-			if str(an["out"]) == "" and not spots.is_empty() and int(an["knocked_until"]) <= WorldState.step:
-				var to: Vector2i = spots[0]
-				an["goto"] = [to.x, to.y, WorldState.step + int(e["minutes"]) * Clock.STEPS_PER_MINUTE]
-		"drink_from":
-			Actions.drink_from(str(e["who"]), str(e["object"]))
-		"eat":
-			Body.eat()
-		"sleep":
-			Body.lie_down()
 		_:
-			push_error("Rules: неизвестное последствие %s" % e)
+			var act: Callable = _effects.get(str(e["k"]), Callable())
+			if act.is_valid():
+				act.call(e)
+			else:
+				push_error("Rules: неизвестное последствие %s" % e)
 
 
 ## Какое состояние меняет последствие — запомнить звено-причину (для цепочек).
@@ -1052,3 +1121,8 @@ static func _note_cause(e: Dictionary) -> void:
 			_caused("state:%s.drunk" % e["who"])
 		"knock_out":
 			_caused("state:%s.awake" % e["who"])
+
+
+## Какие условия головы в списке (для проверки данных: в условиях мира их не бывает; аудит В11).
+static func head_kinds(conds: Array, found: Array[String]) -> void:
+	_head_kinds(conds, found)

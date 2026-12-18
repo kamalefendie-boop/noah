@@ -23,16 +23,7 @@ func test_snapshots_match_points() -> void:
 		assert_false(snap.is_empty(), "есть снимок %s" % p["id"])
 		assert_eq(int(snap["step"]), int(p["step"]), "время снимка %s совпадает с точкой" % p["id"])
 		var noah: Array = snap["noah"]
-		assert_true(World.is_walkable(Vector2i(int(noah[0]), int(noah[1]))), "Ной в %s стоит на свободной клетке" % p["id"])
-
-
-func test_set_points_exist() -> void:
-	var sp: Dictionary = ArcData.set_points()
-	for life: Variant in sp:
-		assert_between(int(life), 2, 4)
-		assert_true(str(sp[life]) == ReturnRules.EARLIEST or not ArcData.point(str(sp[life])).is_empty(),
-				"заданная точка %s есть" % sp[life])
-	assert_gt(ArcData.n_rule(), 0)
+		assert_true(Grid.is_walkable(Vector2i(int(noah[0]), int(noah[1]))), "Ной в %s стоит на свободной клетке" % p["id"])
 
 
 func test_debug_death_causes_exist() -> void:

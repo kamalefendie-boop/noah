@@ -38,7 +38,7 @@ func test_cone_front_yes_behind_no() -> void:
 
 
 func test_light_changes_range() -> void:
-	WorldState.noah_x = 20 + Perception.VIEW_NIGHT + 2
+	WorldState.noah_x = 20 + Senses.view_for(0) + 2
 	assert_true(Perception.can_see(code, "noah"), "днём далеко")
 	WorldState.step = Clock.time_to_step(2, 23, 0)
 	assert_false(Perception.can_see(code, "noah"), "ночью близко")
@@ -48,7 +48,7 @@ func test_walls_block() -> void:
 	var blocked: Vector2i = ArcData.blocked_cells()[0]
 	var from: Vector2i = blocked + Vector2i(-2, 0)
 	var to: Vector2i = blocked + Vector2i(2, 0)
-	if not World.is_walkable(from) or not World.is_walkable(to):
+	if not Grid.is_walkable(from) or not Grid.is_walkable(to):
 		pass_test("нет удобной стены")
 		return
 	assert_false(Perception.line_clear(from, to))

@@ -32,7 +32,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _merc(id: String, cell: Array, dir: int) -> Dictionary:
-	return {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	return {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "light", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 
 
@@ -44,7 +44,7 @@ func _fight(units: Array, noah: Vector2i, goals: Array = []) -> Dictionary:
 	var errors: Array[String] = []
 	var compiled: Array[Dictionary] = Combat.compile_goals(goals, units, "тест", errors)
 	assert_eq(errors, [] as Array[String])
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "camp": [] as Array[String],
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary], "goals": compiled}
 	Combat.start(FIGHT)
 	assert_true(Combat.is_noah_turn())
@@ -130,7 +130,7 @@ func test_unresolved_goals_close_by_outcome() -> void:
 func test_noah_remembers_the_goal_only_if_he_knows_it() -> void:
 	var said: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: said.append([kind, text])
-	World.noah_thought.connect(f)
+	Head.noah_thought.connect(f)
 	var goal: Dictionary = {"id": "hold", "kind": "hold", "turns": 3, "known_if": ["fact:dogs_bark_at_night"],
 			"thought": "Продержаться."}
 	_fight([_idle_goblin()], Vector2i(20, 30), [goal])
@@ -138,7 +138,7 @@ func test_noah_remembers_the_goal_only_if_he_knows_it() -> void:
 	WorldState.combat = {}
 	Head.facts.append("dogs_bark_at_night")
 	_fight([_idle_goblin()], Vector2i(20, 30), [goal])
-	World.noah_thought.disconnect(f)
+	Head.noah_thought.disconnect(f)
 	assert_eq(said, [["combat_goal", "Продержаться."]])
 	assert_true(Thoughts.rank_of("combat_goal") >= 0, "вид мысли есть в таблице")
 
@@ -151,7 +151,7 @@ func test_ravine_data_has_goals() -> void:
 
 func _beside(cell: Vector2i) -> Vector2i:
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(cell + d):
+		if Grid.is_walkable(cell + d):
 			return cell + d
 	return cell
 
@@ -188,7 +188,7 @@ func test_tipped_barrel_spills_and_knocks_down_who_stands_there() -> void:
 	var noah: Vector2i = _beside(barrel)
 	var g_cell: Vector2i = Vector2i(-1, -1)
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(barrel + d) and barrel + d != noah:
+		if Grid.is_walkable(barrel + d) and barrel + d != noah:
 			g_cell = barrel + d
 			break
 	_fight([_goblin("g", [g_cell.x, g_cell.y], 4)], noah)
@@ -206,7 +206,7 @@ func _join_patrol() -> Dictionary:
 	WorldState.npcs["patrol_1"]["out"] = ""
 	WorldState.npcs["patrol_1"]["x"] = 11
 	WorldState.npcs["patrol_1"]["y"] = 30
-	Combat._join(WorldState.combat, "patrol_1")
+	Combat.join(WorldState.combat, "patrol_1")
 	return _u("patrol_1")
 
 
@@ -214,18 +214,18 @@ func test_sawn_spear_breaks_on_the_first_hit() -> void:
 	WorldState.objects["guard_spear"] = "sawn"
 	var p: Dictionary = _join_patrol()
 	assert_eq(str(p["gear"]), "breaks_on_first_hit", "подпиленное копьё — его копьё")
-	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes.strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 0, "первый удар — впустую, древко сломалось")
 	assert_true(bool(p["broken"]))
 	assert_eq(int(p["reach"]), 1)
-	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes.strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 1, "дальше бьёт, но вблизи")
 
 
 func test_whole_spear_hits_at_once() -> void:
 	var p: Dictionary = _join_patrol()
 	assert_eq(str(p["gear"]), "")
-	CombatStrikes._strike(WorldState.combat, "patrol_1", "g")
+	CombatStrikes.strike(WorldState.combat, "patrol_1", "g")
 	assert_eq(int(_u("g")["wounds"]), 1)
 
 

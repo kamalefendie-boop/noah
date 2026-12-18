@@ -1,0 +1,94 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/ground_test.gd" id="1"]
+
+[ext_resource type="Shader" path="res://shaders/ground_print.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Ink"]
+shader = ExtResource("2")
+
+[sub_resource type="Shader" id="Patch"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D distance_map : filter_linear, repeat_disable;
+uniform vec2 extent;
+uniform vec2 margin;
+varying vec2 world_pos;
+varying float factor;
+varying float opacity;
+varying float ford;
+varying vec2 edge;
+void vertex() {
+    if (COLOR.g > .5) {
+        // Свободные поля атласа вокруг силуэта для линии воды.
+        vec2 pad = vec2(11.) / vec2(textureSize(atlas,0)) / INSTANCE_CUSTOM.zw;
+        VERTEX.xz *= 1. + 2.*pad;
+        UV += (UV*2. - 1.)*pad;
+    }
+    UV = INSTANCE_CUSTOM.xy + UV*INSTANCE_CUSTOM.zw;
+    factor = COLOR.r*4.0;
+    ford = COLOR.g;
+    opacity = COLOR.b;
+    vec2 position = (MODEL_MATRIX * vec4(VERTEX,1.)).xz + margin;
+    world_pos = position - margin;
+    edge = min(position,extent-position);
+}
+void fragment() {
+    vec4 pixel = texture(atlas, UV);
+    ALBEDO = pixel.rgb * pow(factor,2.2);
+    if (ford > .5) {
+        // Дистанция до силуэта в текселях рисунка. В нижней части камень уходит в воду.
+        float h = (texture(distance_map,UV).r*255.-128.)*.1;
+        float width = max(.68, fwidth(h)*.52);
+        float front = smoothstep(.05,.88, -dFdy(h)/max(.001,fwidth(h)));
+        float rim = 1.-smoothstep(.5,7.5,h);
+        ALBEDO *= mix(1.04, .17, rim*(.38+.62*front));
+        ALBEDO = mix(ALBEDO,vec3(.014,.011,.007),rim*front*.69);
+        vec2 p = world_pos;
+        float wave = sin(p.x*47.+p.y*32.) + .52*sin(p.y*119.-p.x*62.);
+        float chop = .5+.5*sin(p.y*39.+wave*1.9+p.x*25.);
+        float ring = abs(h+3.4+wave*1.35);
+        float crest = 1.-smoothstep(1.7-width,1.7+width,ring);
+        float speck = 1.-smoothstep(.67-width,.67+width,abs(h+7.0-wave));
+        float foam = crest*(.34+.66*chop)+speck*smoothstep(.51,.94,chop)*.79;
+        float cap = smoothstep(1.25-width,1.25+width,h-.66*wave);
+        vec3 surf = mix(vec3(.012,.011,.008), vec3(.36,.293,.203), foam);
+        ALBEDO = mix(surf,ALBEDO,cap);
+        pixel.a = max(cap,max(foam, smoothstep(-6.,-1.,h)*.90));
+    }
+    ALPHA = pixel.a * opacity * smoothstep(0.,10.,min(edge.x,edge.y));
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Details"]
+shader = SubResource("Patch")
+render_priority = 1
+
+[node name="GroundTest" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Land" type="MeshInstance3D" parent="."]
+
+[node name="Details" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("Details")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+projection = 1
+current = true
+size = 11.0
+far = 160.0
+
+[node name="Print" type="CanvasLayer" parent="."]
+visible = false
+
+[node name="Paper" type="ColorRect" parent="Print"]
+material = SubResource("Ink")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

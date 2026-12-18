@@ -80,7 +80,7 @@ func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
 	var deaths: int = Head.deaths.size()
@@ -101,7 +101,7 @@ func test_b9_looking_away_from_a_holder_is_not_punished() -> void:
 	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
 	var deaths: int = Head.deaths.size()
@@ -135,20 +135,6 @@ func test_k3_sleeping_noah_does_not_overhear() -> void:
 	WorldState.noah_sleep = "collapse"
 	Perception.overhear(Timeline.events["yon_gossip_d1"]["lines"])
 	assert_false(Head.facts.has("sivy_drinks_evenings"))
-
-
-# --- К4: конец игры не обходится закрытием окна ------------------------------
-
-func test_k4_no_save_after_game_over() -> void:
-	LoopManager.booted = true
-	LoopManager.save()
-	Development._game_over()
-	assert_false(FileAccess.file_exists(LoopManager.save_path))
-	LoopManager.save()
-	LoopManager._notification(Window.NOTIFICATION_WM_CLOSE_REQUEST)
-	assert_false(FileAccess.file_exists(LoopManager.save_path), "закрытие окна сохранение не возвращает")
-	LoopManager.new_game(1)
-	assert_false(LoopManager.game_over, "новая игра — снова сохраняется")
 
 
 # --- К10: слежка держит дистанцию ------------------------------------------
@@ -232,16 +218,16 @@ func test_k29_paths_are_shortest_with_free_diagonals() -> void:
 		head += 1
 		for d: Vector2i in WorldState.DIRS:
 			var n: Vector2i = c + d
-			if dist.has(n) or not World.is_walkable(n):
+			if dist.has(n) or not Grid.is_walkable(n):
 				continue
-			if d.x != 0 and d.y != 0 and (not World.is_walkable(c + Vector2i(d.x, 0)) or not World.is_walkable(c + Vector2i(0, d.y))):
+			if d.x != 0 and d.y != 0 and (not Grid.is_walkable(c + Vector2i(d.x, 0)) or not Grid.is_walkable(c + Vector2i(0, d.y))):
 				continue
 			dist[n] = int(dist[c]) + 1
 			queue.append(n)
 	var checked: int = 0
 	for k: int in range(0, queue.size(), 7):
 		var to: Vector2i = queue[k]
-		assert_eq(World.grid.get_id_path(from, to).size() - 1, int(dist[to]), "путь до %s кратчайший" % to)
+		assert_eq(Grid.astar.get_id_path(from, to).size() - 1, int(dist[to]), "путь до %s кратчайший" % to)
 		checked += 1
 	assert_gt(checked, 50)
 
@@ -256,12 +242,12 @@ func test_k32_noah_is_not_a_target_for_kill_or_brawl() -> void:
 
 func test_k9_passive_noah_skips_combat_turns() -> void:
 	_ravine_setup()
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Combat.start(COMBAT)
 	var s: int = WorldState.step
 	for i: int in range(200):
 		World.step()
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_gt(WorldState.step, s, "время идёт: пассивный Ной сам заканчивает ход")
 
 
@@ -288,7 +274,7 @@ func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	var at: Vector2i = WorldState.noah_cell()
 	var to: Vector2i = at
 	for d: Vector2i in WorldState.DIRS:
-		if to == at and World.is_walkable(at + d) and Perception.access_at(at + d) == "allowed":
+		if to == at and Grid.is_walkable(at + d) and Perception.access_at(at + d) == "allowed":
 			to = at + d
 	World.submit("move:%d,%d" % [to.x, to.y])
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
@@ -329,7 +315,7 @@ func _merc_fight(debt: int) -> String:
 	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
-			"camp": ["sivy"] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": ["sivy"] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return Combat.fingerprint()
 
@@ -392,10 +378,10 @@ func test_combat_start_drops_the_load() -> void:
 
 func test_heavy_load_slows_noah() -> void:
 	WorldState.items["hands"] = "bucket"
-	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["carry"]))
+	assert_eq(World.noah_steps_per_cell(), int(Grid.STEPS_PER_CELL["carry"]))
 	WorldState.items["hands"] = "tray"
 	WorldState.gait = "walk"
-	assert_eq(World.noah_steps_per_cell(), int(World.STEPS_PER_CELL["walk"]))
+	assert_eq(World.noah_steps_per_cell(), int(Grid.STEPS_PER_CELL["walk"]))
 
 
 # --- К26: вид бойца — из данных (kinds.json), не из кода ----------------------
@@ -472,7 +458,7 @@ func test_k16_dialogue_requests_a_save_and_no_resave_while_time_stands() -> void
 	var yon: Vector2i = WorldState.person_cell("yon")
 	WorldState.noah_x = yon.x + 1
 	WorldState.noah_y = yon.y
-	if not World.is_walkable(WorldState.noah_cell()):
+	if not Grid.is_walkable(WorldState.noah_cell()):
 		WorldState.noah_x = yon.x - 1
 	var no_entries: Array[Dictionary] = []
 	Schedules.entries["yon"] = no_entries

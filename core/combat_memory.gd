@@ -9,8 +9,8 @@ const IDLE_WAYS: Array[String] = ["wait", "move", "search"]
 ## Ход боя, до которого Ной раньше не доживал, — новое для цены застоя и «в этот раз — дальше», но
 ## только если в этот ход кто-то целился в Ноя или Ной нападал: пустые ходы нового не дают и
 ## двойную цену смерти не обходят (ревью Fable 11.12, П9). В шаге смерти — ничего (К5).
-static func _note_turn(c: Dictionary) -> void:
-	if not _records(c) or LoopManager.has_pending_death():
+static func note_turn(c: Dictionary) -> void:
+	if not records(c) or DeathMark.pending():
 		return
 	var cid: String = str(c["id"])
 	if int(c["turn"]) <= int(Head.combat_turns.get(cid, 0)):
@@ -22,10 +22,10 @@ static func _note_turn(c: Dictionary) -> void:
 
 ## План бойца строкой для памяти намерений и значка: «strike:цель», «shoot:цель», «move», «flee», …
 static func intent(uid: String) -> String:
-	return _intent_of(WorldState.combat, uid)
+	return intent_of(WorldState.combat, uid)
 
 
-static func _intent_of(c: Dictionary, uid: String) -> String:
+static func intent_of(c: Dictionary, uid: String) -> String:
 	var u: Dictionary = c["units"][uid]
 	var p: Dictionary = u["plan"]
 	if p.is_empty():
@@ -34,7 +34,7 @@ static func _intent_of(c: Dictionary, uid: String) -> String:
 	return way + ":" + str(p["target"]) if str(p["target"]) != "" else way
 
 
-## Подпись значка: «⚔ Ноя», «➶ Сивого»… target — код бойца.
+## Подпись значка: «⚔ Ноя», «➶ <имя>»… target — код бойца.
 static func intent_label(value: String) -> String:
 	var parts: PackedStringArray = value.split(":")
 	var way: String = parts[0]
@@ -73,15 +73,15 @@ static func _shown_key(c: Dictionary) -> String:
 
 
 ## Пишет ли бой в голову: только бой с Ноем и не пассивный прогон.
-static func _records(c: Dictionary) -> bool:
-	return bool(c["noah"]) and not SnapshotBuilder.building and not Development.simulating
+static func records(c: Dictionary) -> bool:
+	return bool(c["noah"]) and not RunState.building and not RunState.simulating
 
 
 ## Ной видел, как боец выполнял план: +1 в памяти этого боя у этого бойца. hit — боец ударил,
 ## выстрелил или схватил самого Ноя: помнится и в шаге смерти (убийца). Новым для цены застоя
 ## план без дела (IDLE_WAYS) не считается, а в шаге смерти нового нет вовсе (Head.note_new).
-static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = false) -> void:
-	if not _records(c) or plan == "none" or (LoopManager.has_pending_death() and not hit):
+static func remember(c: Dictionary, uid: String, plan: String, hit: bool = false) -> void:
+	if not records(c) or plan == "none" or (DeathMark.pending() and not hit):
 		return
 	var cid: String = str(c["id"])
 	if not Head.combat_memory.has(cid):
@@ -91,9 +91,9 @@ static func _remember(c: Dictionary, uid: String, plan: String, hit: bool = fals
 		units[uid] = {}
 	var plans: Dictionary = units[uid]
 	# Пустой план (ждёт, подойдёт, ищет) — не новое (ревью Fable 11.12, П9); в шаге смерти — тоже.
-	var fresh: bool = not IDLE_WAYS.has(plan.get_slice(":", 0)) and not LoopManager.has_pending_death()
+	var fresh: bool = not IDLE_WAYS.has(plan.get_slice(":", 0)) and not DeathMark.pending()
 	if int(plans.get(plan, 0)) == 0 and fresh:
-		SessionLog.combat_new(plan)  # лог: новое в памяти боя — награда жизни
+		Trace.write("combat_new", [plan])  # лог: новое в памяти боя — награда жизни
 	if int(plans.get(plan, 0)) < 3 and fresh:
 		# План или реакция этого бойца в первый, второй или третий раз — для цены застоя это новое
 		# («стало твёрже», ревью наград R1); с четвёртого — уже застой.
@@ -107,7 +107,7 @@ static func seen_count(cid: String, uid: String, plan: String) -> int:
 	return int(((Head.combat_memory.get(cid, {}) as Dictionary).get(uid, {}) as Dictionary).get(plan, 0))
 
 
-static func _weapon_kind(c: Dictionary, uid: String) -> String:
+static func weapon_kind(c: Dictionary, uid: String) -> String:
 	var u: Dictionary = c["units"][uid]
 	if int(u["reach"]) >= 2:
 		return "reach"
@@ -117,11 +117,11 @@ static func _weapon_kind(c: Dictionary, uid: String) -> String:
 ## Значки хода: над бойцом — его настоящий план, если Ной этот план у него уже видел. На стрессе
 ## значок может врать (правило трёх раз): виденный раз — с шансом из stress.json, дважды — реже,
 ## трижды — никогда. Врёт ли — решает голова один раз за жизнь на план бойца (без мигания).
-static func _compute_shown(c: Dictionary) -> void:
-	Combat._shown = {}
-	Combat._shown_for = _shown_key(c)
+static func compute_shown(c: Dictionary) -> void:
+	Combat.shown = {}
+	Combat.shown_for = _shown_key(c)
 	var cid: String = str(c["id"])
-	for uid: String in Combat._ids(c):
+	for uid: String in Combat.unit_ids(c):
 		var u: Dictionary = c["units"][uid]
 		if str(u["out"]) != "" or (u["plan"] as Dictionary).is_empty():
 			continue
@@ -132,17 +132,17 @@ static func _compute_shown(c: Dictionary) -> void:
 		var value: String = real
 		if _lies(cid, uid, real, n):
 			value = _false_plan(cid, uid, real)
-		Combat._shown[uid] = {"value": value, "seen": mini(n, 3)}
+		Combat.shown[uid] = {"value": value, "seen": mini(n, 3)}
 
 
 static func _lies(cid: String, uid: String, plan: String, seen: int) -> bool:
 	if seen >= 3:
 		return false
-	var odds: Array = Development.stage().get("false_icons", [])
+	var odds: Array = Growth.stage().get("false_icons", [])
 	if odds.size() < seen or int(odds[seen - 1]) <= 1:
 		return false
 	var key: String = "lie:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, plan]
-	return Variants._roll(key, int(odds[seen - 1])) == 0
+	return Variants.roll_of(key, int(odds[seen - 1])) == 0
 
 
 ## Неверный значок: другой план, который Ной у этого бойца видел, а если других не было —
@@ -154,7 +154,7 @@ static func _false_plan(cid: String, uid: String, real: String) -> String:
 	others.sort()
 	if not others.is_empty():
 		var key: String = "lie_pick:%s:%d:%s:%s:%s" % [str(Rng.head.seed), Head.total_lives, cid, uid, real]
-		return str(others[Variants._roll(key, others.size())])
+		return str(others[Variants.roll_of(key, others.size())])
 	return "move" if not real.begins_with("move") else "strike:" + Combat.NOAH
 
 
@@ -163,9 +163,9 @@ static func shown_icons() -> Dictionary:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty():
 		return {}
-	if Combat._shown_for != _shown_key(c):
-		_compute_shown(c)
-	return Combat._shown
+	if Combat.shown_for != _shown_key(c):
+		compute_shown(c)
+	return Combat.shown
 
 
 ## План с Ноем: ударит или выстрелит в Ноя, схватит, прикроет, утащит.
@@ -198,22 +198,22 @@ static func known_threat_cells() -> Array[Vector2i]:
 	var c: Dictionary = WorldState.combat
 	if c.is_empty() or not bool(c["noah"]):
 		return out
-	for uid: String in Combat._ids(c):
-		if not Combat._active(c, uid) or not Combat._opponents(c, uid, Combat.NOAH) or not Combat.noah_sees(uid):
+	for uid: String in Combat.unit_ids(c):
+		if not Combat.active(c, uid) or not Combat.opponents(c, uid, Combat.NOAH) or not Combat.noah_sees(uid):
 			continue
-		if int(Head.reactions_seen.get(_weapon_kind(c, uid), 0)) <= 0:
+		if int(Head.reactions_seen.get(weapon_kind(c, uid), 0)) <= 0:
 			continue
-		var at: Vector2i = Combat._pos(c, uid)
-		var r: int = CombatStrikes._reach(c, uid)
+		var at: Vector2i = Combat.pos(c, uid)
+		var r: int = CombatStrikes.reach(c, uid)
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
-				if cell == at or out.has(cell) or not World.is_walkable(cell):
+				if cell == at or out.has(cell) or not Grid.is_walkable(cell):
 					continue
 				var d: int = Rules.dist(at, cell)
 				if d > 1 and not Perception.line_clear(at, cell):
 					continue
-				if Combat._see(c, at, Combat._dir(c, uid), cell):
+				if Combat.see(c, at, Combat.unit_dir(c, uid), cell):
 					out.append(cell)
 	return out
 

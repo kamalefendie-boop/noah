@@ -89,19 +89,20 @@ func test_session_starts_and_deaths_count_rewards_streak_and_points() -> void:
 	assert_eq(int(s["longest_without_reward"]), 1)
 	var fact: String = str((ArcData.facts()[0] as Dictionary)["id"])
 	Knowledge.learn(fact)
-	TestKit.die("debug_heavy")  # новая причина и новый факт — очко
+	Growth.fought(["kind:spear"] as Array[String])  # копилка дала очко (#284)
+	TestKit.die("debug_heavy")
 	s = SessionLog.summary()
 	assert_eq(int(s["lives_without_reward"]), 0, "награда обрывает серию")
 	assert_eq(int(s["longest_without_reward"]), 1)
 	assert_eq(int(s["points"]), 1)
-	assert_eq((s["points_by_cause"] as Dictionary).get("debug_heavy"), 1)
+	assert_eq((s["points_by_source"] as Dictionary).get("fight"), 1)
 	assert_eq(int(s["deaths"]), 2)
 	var deaths: Array[Dictionary] = []
 	for l: Dictionary in _lines():
 		if l["kind"] == "death":
 			deaths.append(l)
 	assert_eq(deaths.size(), 2)
-	assert_eq(deaths[1]["rewards"], ["fact"])
+	assert_eq(deaths[1]["rewards"], ["fact", "point"])
 	assert_true(deaths[1].has("familiar_s") and deaths[1].has("life_s"))
 	var woke: Dictionary = s["woke_at"]
 	var total: int = 0
@@ -164,11 +165,11 @@ func test_time_from_death_to_first_input() -> void:
 func test_quiet_in_passive_runs_and_does_not_touch_the_world() -> void:
 	var fp: String = WorldState.fingerprint()
 	var n: int = _lines().size()
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Actions._finish("ring_alarm")
 	SessionLog.event("x")
 	SessionLog.sneak(true)
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_eq(_lines().size(), n, "в прогонах лог молчит")
 	assert_false(SessionLog.summary().has("event_counts"))
 	WorldState.restore(Snapshots.for_point(Head.current_point))
@@ -216,8 +217,8 @@ func test_border_logs_entry_once_and_notice_logs_glance_reset_and_catch() -> voi
 	(guard["states"] as Dictionary)["awake"] = 1
 	_place_noah(Vector2i(26, 8))
 	WorldState.path.assign([Vector2i(26, 9), Vector2i(27, 9)])
-	World._move_noah(WorldState.next_cell_step)
-	World._move_noah(WorldState.next_cell_step)
+	World.move_noah_step(WorldState.next_cell_step)
+	World.move_noah_step(WorldState.next_cell_step)
 	var entered: Array[Dictionary] = _events("border")
 	assert_eq(entered.size(), 1)
 	assert_eq(str(entered[0]["zone"]), "captain_tent")
@@ -254,7 +255,7 @@ func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> voi
 	var enemy: Dictionary = {"id": "armored", "name": "Латник", "kind": "goblin",
 			"cell": [12, 18], "dir": 4, "armor": "plate", "wounds_max": 3, "ai": "melee"}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [enemy],
-			"camp": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["moves"] = 0
 	_command("cmove:10,18")
@@ -275,18 +276,18 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 	add_child_autofree(hud)
 	var commands: Array[String] = []
 	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
-	hud._mg_target = "test_target"
-	hud._show_band(0.2)
-	hud._mg_opened_ms -= 700
-	hud._mg_t = PI * 1.5 / hud._mg_speed
+	hud.minigame.target = "test_target"
+	hud.minigame.show_band(0.2)
+	hud.minigame.opened_ms -= 700
+	hud.minigame.t = PI * 1.5 / hud.minigame.speed
 	hud.stop_minigame()
-	hud._mg_grab = true
-	hud._show_band(0.35)
-	hud._mg_t = PI * 0.5 / hud._mg_speed
+	hud.minigame.grab = true
+	hud.minigame.show_band(0.35)
+	hud.minigame.t = PI * 0.5 / hud.minigame.speed
 	hud.stop_minigame()
 	Head.skills["herbs_wounds"] = 2
 	hud.press_button_id("spike_drink_sleep@yon")
-	hud._mg_t = Hud.POUR_SPAN * 0.3 / hud._mg_speed
+	hud.minigame.t = MinigameBand.POUR_SPAN * 0.3 / hud.minigame.speed
 	hud.stop_minigame()
 	assert_eq(commands, ["cthrow:test_target,body,hit", "cgrab:center", "action:spike_drink_sleep@yon#30"])
 	var games: Array[Dictionary] = _events("minigame")
@@ -306,13 +307,16 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 func test_r_denied_and_buttons_over_five_logged_once() -> void:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
-	var camp: Node3D = (load("res://scenes/camp.gd") as GDScript).new()
+	var camp: Node3D = (load("res://scenes/main.gd") as GDScript).new()
 	autofree(camp)
 	camp._hud = hud
 	var key: InputEventKey = InputEventKey.new()
 	key.keycode = KEY_R
 	key.pressed = true
+	camp._toast = MessageLine.new()
+	camp.add_child(camp._toast)
 	camp._unhandled_input(key)
+	assert_string_contains(camp._toast.text, "нет записи")
 	hud.journal.visible = true
 	camp._unhandled_input(key)
 	hud.journal.visible = false

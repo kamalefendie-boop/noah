@@ -81,7 +81,7 @@ func test_sleepy_noah_sees_shorter() -> void:
 	WorldState.noah_x = 10
 	WorldState.noah_y = 18
 	WorldState.noah_dir = 0
-	var far: int = Perception.VIEW_DAY - 1
+	var far: int = Senses.view_for(2) - 1
 	WorldState.npcs["yon"]["x"] = 10 + far
 	WorldState.npcs["yon"]["y"] = 18
 	WorldState.npcs["yon"]["out"] = ""

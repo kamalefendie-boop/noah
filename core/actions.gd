@@ -13,10 +13,10 @@ const CACHE_BUTTON: String = "b:cache"
 ## Насколько близко надо подойти: к человеку и к предмету — соседняя клетка.
 const NEAR: int = 1
 ## Следить — держаться на таком расстоянии; кнопка «следить» — для тех, кто не дальше FOLLOW_PICK.
-const FOLLOW_DISTANCE: int = 3
-const FOLLOW_PICK: int = 6
-const STONE_RANGE: int = 6
-const STONE_NOISE: int = 6
+static var FOLLOW_DISTANCE: int  # data/tuning.json (аудит В5)
+static var FOLLOW_PICK: int  # data/tuning.json (аудит В5)
+static var STONE_RANGE: int  # data/tuning.json (аудит В5)
+static var STONE_NOISE: int  # data/tuning.json (аудит В5)
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"
@@ -144,9 +144,9 @@ func _candidates(kind: String, ad: Dictionary, where: String, errors: Array[Stri
 ## «{name}» в подписи и звене цепочки — её имя.
 func _add(ad: Dictionary, id: String, kind: String, target: String, base: String, errors: Array[String]) -> void:
 	var where: String = "actions.json: %s" % id
-	var name: String = ""
+	var label_name: String = ""
 	if base != "":
-		name = object_labels.get(target, target) if kind == "object" else ArcData.npc_name(target)
+		label_name = object_labels.get(target, target) if kind == "object" else ArcData.npc_name(target)
 	var requires: Array = []
 	for c: Variant in ad.get("target_if", []):
 		requires.append(_sub(str(c), target))
@@ -162,10 +162,10 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		for c: Variant in hd.get("if", []):
 			conds.append(_sub(str(c), target))
 		hints.append({"if": Rules.compile_conditions(conds, where + " hint", errors),
-				"text": str(hd.get("text", "")).replace("{name}", name)})
-	var label: String = str(ad.get("label", id)).replace("{name}", name)
+				"text": str(hd.get("text", "")).replace("{name}", label_name)})
+	var label: String = str(ad.get("label", id)).replace("{name}", label_name)
 	if base != "" and not str(ad.get("label", "")).contains("{name}"):
-		label = "%s: %s" % [label, name]
+		label = "%s: %s" % [label, label_name]
 	actions[id] = {
 		"id": id,
 		"base": base if base != "" else id,
@@ -181,7 +181,7 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		"lead": str(ad.get("lead", "")),
 		"errand": str(ad.get("errand", "")),
 		# Текст звена цепочки в журнале (раздел 11); пусто — действие в цепочку не пишется.
-		"chain_text": str(ad.get("chain_text", "")).replace("{name}", name),
+		"chain_text": str(ad.get("chain_text", "")).replace("{name}", label_name),
 		# Доза (концепт, «Навыки» → «Доза»): какую вещь сыплют; сколько — полоса игрока.
 		"dose": str(ad.get("dose", "")),
 		"hint": hints,
@@ -194,19 +194,19 @@ static func _sub(text: String, target: String) -> String:
 
 
 ## Мысль Ноя на кнопке (только показ, читает Head): у облегчения — сколько оно снимет сейчас
-## (Development.relief_thought: близость, пакость, большая месть; «Зарезать спящего» — тоже месть).
+## (Growth.relief_thought: близость, пакость, большая месть; «Зарезать спящего» — тоже месть).
 func thought(id: String) -> String:
 	if id.begins_with("b:stab:"):
-		return Development.relief_thought("revenge", id.substr(7))
+		return Growth.relief_thought("revenge", id.substr(7))
 	var a: Dictionary = actions.get(id, {})
 	for e: Dictionary in a.get("effects", [] as Array[Dictionary]):
 		match str(e["k"]):
 			"closeness":
-				return Development.relief_thought("closeness", str(e["who"]))
+				return Growth.relief_thought("closeness", str(e["who"]))
 			"spite":
-				return Development.relief_thought("spite", str(e["who"]))
+				return Growth.relief_thought("spite", str(e["who"]))
 			"kill":
-				return Development.relief_thought("revenge", str(e["who"]))
+				return Growth.relief_thought("revenge", str(e["who"]))
 	return ""
 
 
@@ -262,7 +262,7 @@ func available_all() -> Array[Dictionary]:
 ## requires (время, вещь в руках, факты…), «Холодные руки» не дают близости.
 func _can_do(a: Dictionary) -> bool:
 	return _near(a) and Rules.check(a["requires"]) \
-			and not (Development.has_scar("cold_hands") and _is_closeness(a))
+			and not (Growth.has_scar("cold_hands") and _is_closeness(a))
 
 
 func _near(a: Dictionary) -> bool:
@@ -337,6 +337,7 @@ func _builtin() -> Array[Dictionary]:
 	for uid: String in Combat.attack_targets():
 		out.append({"id": "b:attack:" + uid, "label": "Напасть: " + Combat.quiet_name(uid), "rank": 0})
 	out.append_array(Catches.builtin_actions(cell))
+	out.append_array(Gossip.builtin_actions(cell))  # подсунуть краденое (#279)
 	if not cache_choices().is_empty():
 		out.append({"id": CACHE_BUTTON, "label": "Тайник"})
 	return out
@@ -419,7 +420,7 @@ func start(cmd_id: String, s: int) -> bool:
 		return true
 	WorldState.busy_action = id
 	WorldState.busy_until = s + duration
-	SessionLog.action_started(s)
+	Trace.write("action_started", [s])
 	return true
 
 
@@ -443,7 +444,7 @@ func _builtin_do(what: String) -> void:
 			var target: Vector2i = cell
 			for i: int in range(STONE_RANGE):
 				var nxt: Vector2i = target + dir
-				if not World.is_walkable(nxt):
+				if not Grid.is_walkable(nxt):
 					break
 				target = nxt
 			WorldState.ground.append([target.x, target.y, STONE_ITEM])
@@ -466,13 +467,19 @@ func _builtin_do(what: String) -> void:
 			(WorldState.stashes[zone] as Array).erase(arg)
 			WorldState.give_item(arg)
 		"stab":
+			Rescues.note_acted(arg)
 			_stab_sleeper(arg)
 		"attack":
 			Combat.attack(arg)
 		"pay":
+			Rescues.note_acted(arg)
 			Catches.pay(arg)
 		"bribe":
+			Rescues.note_acted(arg)
 			Catches.bribe(arg)
+		"frame":
+			Rescues.note_acted(arg)
+			Gossip.frame(arg)
 		"auto":
 			Errands.start_auto()
 		"wounds":
@@ -491,8 +498,7 @@ func _stab_sleeper(code: String) -> void:
 		return
 	(n["states"] as Dictionary)["awake"] = 1
 	(n["states"] as Dictionary)["mood"] = "angry"
-	Development.add_grudge(code, "mortal")  # он убил Ноя, даже если у причины смерти нет убийцы
-	LoopManager.die(str(nd.get("wake_kills", WAKE_KILLS_DEFAULT)), WorldState.person_cell(code))
+	DeathMark.mark(str(nd.get("wake_kills", WAKE_KILLS_DEFAULT)), WorldState.person_cell(code), code)
 
 
 ## Действие дошло до конца. Перед завершением его условия проверяются заново (решение автора,
@@ -516,12 +522,19 @@ func _finish(id: String) -> void:
 	var link: String = Knowledge.chain_begin("a:" + id, Rules.condition_keys(a["requires"]), Rules.cause_link)
 	var outer: String = Rules.cause_link
 	Rules.cause_link = link
+	if ["npc", "serve"].has(str(a["kind"])):
+		Rescues.note_acted(str(a["target"]))  # Ной действовал на человека — журнал Отклика (#141)
 	Rules.apply(a["effects"])
 	if str(a["dose"]) != "":
 		_pour(a, amount)
 	Rules.cause_link = outer
 	Knowledge.chain_end(link, true)
-	if str(a["deed"]) != "" and not SnapshotBuilder.building and not Development.simulating:
+	# Отношения (#125): кража и поступок с пометкой — сдвиг у тех, кто видел.
+	if str(a["verb"]) == "steal":
+		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "")
+	if str(a["deed"]) != "":
+		Relations.act("deed")
+	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
 

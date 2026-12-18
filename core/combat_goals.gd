@@ -58,18 +58,18 @@ static func compile_goals(raw: Array, units: Array, where: String, errors: Array
 
 ## Начало боя: Ной вспоминает цель строкой мысли, если знает её (known_if), — первую такую по
 ## порядку в данных. На экране цели нет (раздел 15). Только интерфейс: в прогонах молчит.
-static func _announce_goals(cd: Dictionary) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+static func announce_goals(cd: Dictionary) -> void:
+	if RunState.building or RunState.simulating:
 		return
 	for g: Dictionary in cd.get("goals", []):
 		if str(g["thought"]) != "" and Rules.check(g["known_if"]):
-			World.noah_thought.emit("combat_goal", str(g["thought"]))
+			Head.noah_thought.emit("combat_goal", str(g["thought"]))
 			return
 
 
 ## Конец раунда: цели проверяются по миру; решённая — её последствия в мир. Проваленная цель
 ## бой не кончает (поражение одно — смерть Ноя).
-static func _check_goals(c: Dictionary) -> void:
+static func check_goals(c: Dictionary) -> void:
 	var fx: Array = []
 	for g: Dictionary in Combat.combats.get(str(c["id"]), {}).get("goals", []):
 		if str((c["goals"] as Dictionary).get(g["id"], "")) != "":
@@ -88,32 +88,32 @@ static func _check_goals(c: Dictionary) -> void:
 ## Конец раунда: засчитать ход «продержаться», если хоть один враг (не бегущий) видит кого-то со
 ## стороны Ноя или знает, где его видел, — ищет (решено автором 13 декабря 2026: отсидеться не выйдет,
 ## но и ходы, пока о тебе не знают, не идут).
-static func _count_engaged(c: Dictionary) -> void:
+static func count_engaged(c: Dictionary) -> void:
 	if not bool(c["noah"]):
 		return
-	for uid: String in Combat._ids(c):
-		if not Combat._active(c, uid) or Combat._side(c, uid) == Combat.CAMP or Combat._civilian(c, uid) or CombatAI._breaks(c, uid):
+	for uid: String in Combat.unit_ids(c):
+		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid) or CombatAI.breaks(c, uid):
 			continue
-		for o: String in Combat._all(c):
-			if Combat._active(c, o) and Combat._side(c, o) == Combat.CAMP and (Combat._sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
+		for o: String in Combat.all(c):
+			if Combat.active(c, o) and Combat.unit_side(c, o) == Combat.OURS and (Combat.sees(c, uid, o) or (c["units"][uid]["seen"] as Dictionary).has(o)):
 				c["engaged_turns"] = int(c["engaged_turns"]) + 1
 				return
 
 
 ## Враги отступают: их стороны бегут до конца боя (вожак уже не удержит).
 static func _rout_enemies(c: Dictionary) -> void:
-	for uid: String in Combat._ids(c):
-		var side: String = Combat._side(c, uid)
-		if side != Combat.CAMP and not (c["routed"] as Array).has(side):
+	for uid: String in Combat.unit_ids(c):
+		var side: String = Combat.unit_side(c, uid)
+		if side != Combat.OURS and not (c["routed"] as Array).has(side):
 			(c["routed"] as Array).append(side)
-	CombatAI._update_morale(c)
+	CombatAI.update_morale(c)
 
 
 ## Что с целью сейчас: done / failed / "" (ещё не ясно).
 static func _goal_now(c: Dictionary, g: Dictionary) -> String:
 	match str(g["kind"]):
 		"hold":
-			# Ходы «продержаться» идут, только пока враги знают о стороне Ноя (_count_engaged).
+			# Ходы «продержаться» идут, только пока враги знают о стороне Ноя (count_engaged).
 			if (int(g["turns"]) > 0 and int(c["engaged_turns"]) >= int(g["turns"])) \
 					or (int(g["until"]) >= 0 and WorldState.step >= int(g["until"])):
 				return "done"
@@ -134,7 +134,7 @@ static func _goal_now(c: Dictionary, g: Dictionary) -> String:
 
 ## Конец боя: что осталось нерешённым, решается по исходу. Возвращает [[цель, последствия]] —
 ## применяются после того, как бой убран из мира.
-static func _close_goals(c: Dictionary, outcome: String) -> Array[Array]:
+static func close_goals(c: Dictionary, outcome: String) -> Array[Array]:
 	var out: Array[Array] = []
 	for g: Dictionary in Combat.combats.get(str(c["id"]), {}).get("goals", []):
 		if str((c["goals"] as Dictionary).get(g["id"], "")) != "":

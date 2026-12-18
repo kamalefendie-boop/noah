@@ -21,7 +21,7 @@ var toward: Dictionary = {}
 
 
 ## Ищущий на месте шума оглядывается раз в столько шагов (две секунды на x1).
-const SEARCH_TURN_STEPS: int = 16
+static var SEARCH_TURN_STEPS: int  # data/tuning.json (аудит В5)
 
 func load_arc(errors: Array[String]) -> void:
 	entries = {}
@@ -35,7 +35,7 @@ func load_arc(errors: Array[String]) -> void:
 		var list: Array[Vector2i] = []
 		for c: Variant in zone.get("spots", []):
 			var cell: Vector2i = Vector2i(int((c as Array)[0]), int((c as Array)[1]))
-			if not World.is_walkable(cell):
+			if not Grid.is_walkable(cell):
 				errors.append("zones.json: %s — точка %s занята или вне карты" % [z, cell])
 			list.append(cell)
 		if list.is_empty():
@@ -313,7 +313,7 @@ func _away_from(here: Vector2i, noah: Vector2i, n: int) -> Vector2i:
 	var best: Vector2i = here
 	for i: int in range(1, n + 1):
 		var c: Vector2i = here + step_dir * i
-		if not World.is_walkable(c):
+		if not Grid.is_walkable(c):
 			break
 		best = c
 	return best
@@ -327,7 +327,7 @@ func _sign(npc: Dictionary, text: String, s: int) -> void:
 
 
 func _steps_per_cell(npc: Dictionary) -> int:
-	return int(World.STEPS_PER_CELL[str(npc["gait"])])
+	return int(Grid.STEPS_PER_CELL[str(npc["gait"])])
 
 
 ## Путь к цели. Переход, который уже начался, доводится до конца.
@@ -337,7 +337,7 @@ func _route(npc: Dictionary, target: Vector2i, s: int) -> void:
 	var start: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 	if moving:
 		start = Vector2i(int((path[0] as Array)[0]), int((path[0] as Array)[1]))
-	var found: Array[Vector2i] = World.grid.get_id_path(start, target)
+	var found: Array[Vector2i] = Grid.astar.get_id_path(start, target)
 	var new_path: Array = []
 	if moving:
 		new_path.append([start.x, start.y])

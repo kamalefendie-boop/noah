@@ -7,7 +7,7 @@ func before_each() -> void:
 
 
 func test_new_death_deals_cards_and_point_buys_rank() -> void:
-	Knowledge.learn("horst_temper")  # очко — только если с прошлой смерти узнано новое
+	Head.skill_points = 1  # очко из копилки (#120): смерть его тратит на карты
 	TestKit.die("debug")
 	assert_eq(Head.skill_points, 1)
 	assert_gt(Head.skill_deal.size(), 0, "после новой смерти на столе карты")
@@ -21,14 +21,17 @@ func test_new_death_deals_cards_and_point_buys_rank() -> void:
 
 func test_deck_needs_the_teacher() -> void:
 	assert_false(Development.deck().has("cooking"), "учитель не известен — ремесла нет в колоде")
-	Head.facts.append("barrel_in_kitchen")
-	assert_true(Development.deck().has("cooking"))
+	assert_false(Development.deck().has("herbs_wounds"))
+	Faces.see("yon", "teaches:cooking")
+	assert_true(Development.deck().has("cooking"), "видел учителя за работой (#120)")
+	Head.relieved.append("closeness:hilda")
+	assert_true(Development.deck().has("herbs_wounds"), "или был с ним близок")
 
 
 func test_stages() -> void:
-	assert_eq(Development.stage()["id"], "normal")
+	assert_eq(Growth.stage()["id"], "normal")
 	Head.stress = 14
-	assert_eq(Development.stage()["id"], "nightmares")
+	assert_eq(Growth.stage()["id"], "nightmares")
 
 
 func test_memory_corrupts_on_high_stress() -> void:
@@ -38,29 +41,27 @@ func test_memory_corrupts_on_high_stress() -> void:
 	assert_eq(Head.corrupted.size(), 1, "одна запись журнала стала неуверенной")
 
 
-## Тест 10. «Ной сидит» детерминирован и кончается смертью Ноя.
-func test_breakdown_is_deterministic_and_ends_in_death() -> void:
-	var before: String = WorldState.fingerprint()
-	var head_before: Dictionary = Head.to_dict()
-	var a: Dictionary = Development.simulate_breakdown()
-	var b: Dictionary = Development.simulate_breakdown()
-	assert_eq(WorldState.fingerprint(), before, "мир вернулся как был")
-	assert_eq_deep(Head.to_dict(), head_before)
-	assert_eq(a["cause"], b["cause"])
-	assert_eq(a["step"], b["step"])
-	assert_ne(str(a["cause"]), "breakdown", "Ной погиб в мире, а не просто кончилось время")
-	assert_eq((a["moments"] as Array).size(), (ArcData.breakdown_data()["moments"] as Array).size())
-
-
-func test_first_limit_is_breakdown_second_is_game_over() -> void:
+## Тест 10. Срыв — сразу откат в выбранную точку, без прогона мира (#219): мир — снимок точки.
+func test_breakdown_rolls_back_at_once() -> void:
 	Head.stress = Development.limit - 1
 	watch_signals(Development)
 	TestKit.die("debug")
-	assert_signal_emitted(Development, "breakdown_ready")
+	assert_signal_emitted(Development, "broke_down")
+	assert_eq(Head.current_point, str(Head.deaths[Head.deaths.size() - 1]["to"]))
+	var snap: Dictionary = Snapshots.for_point(Head.current_point)
+	assert_eq(WorldState.step, int(snap["step"]), "мир — снимок точки, вперёд не считался")
+	assert_eq([WorldState.noah_x, WorldState.noah_y], [int((snap["noah"] as Array)[0]), int((snap["noah"] as Array)[1])])
+
+
+func test_first_limit_is_breakdown_second_ends_arc() -> void:
+	Head.stress = Development.limit - 1
+	watch_signals(Development)
+	TestKit.die("debug")
+	assert_signal_emitted(Development, "broke_down")
 	assert_true(Head.cracked)
 	assert_eq(Head.stress, Development.after_breakdown)
 	Head.stress = Development.limit - 1
 	LoopManager.save()
 	TestKit.die("debug")
-	assert_signal_emitted(Development, "game_over")
-	assert_true(SaveFile.read(TestKit.SAVE_PATH).is_empty(), "сохранение удалено")
+	assert_eq(WorldState.arc_outcome, Outcomes.worst_outcome(), "второй предел — худший исход арки (#119)")
+	assert_false(SaveFile.read(TestKit.SAVE_PATH).is_empty(), "сохранение цело")

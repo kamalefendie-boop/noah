@@ -143,6 +143,148 @@
 			false
 		]
 	},
+	"changes": [
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "shown"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3240,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "lesson_cup",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 3840,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "notice_item",
+			"speaker": "yon",
+			"step": 9120,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 9188,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 10400,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 11040,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 14880,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 14956,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16840,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 17280,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "firewood",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 17280,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "firewood",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 20640,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 20640,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 20734,
+			"type": "item_found"
+		}
+	],
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
@@ -153,7 +295,7 @@
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "5e61128a40c5a780d64a2c9212b9975896d8f79ce5b4b60b5680567bb7d446d7",
+	"fingerprint": "3b8f82b27c8b705cc292ef585dc92b0277d6011cc896214a28daa22c0e87c5d2",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -168,10 +310,7 @@
 			"supper_bowl"
 		]
 	},
-	"learned": [
-		"barrel_in_kitchen",
-		"sivy_drinks_evenings"
-	],
+	"learned": [],
 	"lies": [],
 	"move_started_step": 20714,
 	"murders": [],
@@ -714,6 +853,10 @@
 	"observations": [],
 	"path": [],
 	"poison_cause": "",
+	"response_steps": {
+		"notice_item": 9120,
+		"thought_found": 20640
+	},
 	"sneak": false,
 	"stashes": {},
 	"step": 21840,

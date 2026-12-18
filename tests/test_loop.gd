@@ -28,8 +28,8 @@ func test_loop_does_not_leak() -> void:
 	# Ожидаемую точку и состояние потока головы считаем копией генератора.
 	var rng_copy: RandomNumberGenerator = RandomNumberGenerator.new()
 	Rng.load_into(rng_copy, head_before["rng_head"])
-	var expected_point: String = ReturnRules.choose(ArcData.return_points(), death_step, 2,
-			ArcData.set_points(), ArcData.n_rule(), from_point, 1, rng_copy, ArcData.farther_odds())
+	# Возврат — в закреплённую точку (#117): без пробуждений это та же точка, поток головы не тратится.
+	var expected_point: String = from_point
 
 	TestKit.die("debug")
 
@@ -51,7 +51,7 @@ func test_loop_does_not_leak() -> void:
 	# Голова отличается ровно на ожидаемое — сравниваем целиком.
 	var expected: Dictionary = head_before.duplicate(true)
 	(expected["deaths"] as Array).append({
-		"cause": "debug", "step": death_step, "x": death_cell.x, "y": death_cell.y,
+		"cause": "debug", "way": "debug", "by": LoopManager.UNKNOWN, "step": death_step, "x": death_cell.x, "y": death_cell.y,
 		"from": from_point, "to": expected_point, "new": true, "point": false, "arc": "arc1",
 		"heavy": false, "fresh": false, "stale": false, "rec": 0 if Replay.replayable(expected_record) else -1,
 		"further": false,
@@ -62,8 +62,6 @@ func test_loop_does_not_leak() -> void:
 	expected["life"] = 2
 	expected["total_lives"] = 2
 	expected["current_point"] = expected_point
-	expected["streak_point"] = from_point
-	expected["streak_count"] = 1
 	expected["facts_at_life_start"] = 0
 	# У точки — последняя жизнь, которую есть что повторить (одно решение до смерти — нечего: повтор
 	# встал бы на нём же; аудит Fable 11 декабря 2026, П2).
@@ -118,7 +116,7 @@ func _diff_keys(a: Dictionary, b: Dictionary) -> Array[String]:
 
 func test_no_more_steps_after_death_in_same_frame() -> void:
 	World.submit("debug_die:debug")
-	var done: int = Clock.advance(50)
+	var done: int = World.advance(50)
 	assert_eq(done, 1)
 	assert_eq(WorldState.step, int(ArcData.point(Head.current_point)["step"]))
 

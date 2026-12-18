@@ -20,11 +20,11 @@ func before_each() -> void:
 
 
 func _art(skill: String, face_down: bool, cracked: bool, _width: float) -> Control:
-	var art: Hud.CardArt = Hud.CardArt.new()
-	art.tex = Hud.card_texture("back" if face_down else skill)
+	var art: CardArt = CardArt.new()
+	art.tex = CardArt.card_texture("back" if face_down else skill)
 	art.rank = -1 if face_down else Head.skill_rank(skill)
 	if cracked:
-		art.add_child(Hud.CrackOverlay.new())
+		art.add_child(CrackOverlay.new())
 	return art
 
 
@@ -61,18 +61,18 @@ func test_numbered_back_then_open_blind_and_cracked() -> void:
 	for index: int in range(entries.size()):
 		var column: SkillCards.Column = _column(index)
 		assert_eq((column.get_child(0) as Label).text, str(index + 1))
-		assert_eq((column.art as Hud.CardArt).tex, Hud.card_texture("back"))
+		assert_eq((column.art as CardArt).tex, CardArt.card_texture("back"))
 		assert_eq(column._text.get_child_count(), 0)
 		assert_false(_row.can_pick(index))
 	_row.reveal(entries, 1)
-	assert_eq((_column(0).art as Hud.CardArt).tex, Hud.card_texture("throwing"))
+	assert_eq((_column(0).art as CardArt).tex, CardArt.card_texture("throwing"))
 	assert_eq((_column(0)._text.get_child(0) as Label).text, str(Development.skills["throwing"]["name"]))
 	assert_eq(_column(0).take.text, "Взять")
 	assert_true(_row.can_pick(0))
 	assert_false(_row.can_pick(1))
 	_row.reveal(entries, 3)
-	assert_eq((_column(1).art as Hud.CardArt).tex, Hud.card_texture("back"))
-	assert_eq((_column(1).art as Hud.CardArt).rank, -1)
+	assert_eq((_column(1).art as CardArt).tex, CardArt.card_texture("back"))
+	assert_eq((_column(1).art as CardArt).rank, -1)
 	assert_eq(_column(1)._text.get_child_count(), 1)
 	assert_eq((_column(1)._text.get_child(0) as Label).text, "Закрыта. Только вслепую.")
 	assert_eq(_column(1).take.text, "Взять вслепую")
@@ -163,7 +163,7 @@ func test_loaded_deal_starts_face_down_and_reopens_the_same_cards() -> void:
 	assert_eq(Head.skill_deal, _deal())
 	_row.start_deal(Head.skill_deal.size())
 	for index: int in range(Head.skill_deal.size()):
-		assert_eq((_column(index).art as Hud.CardArt).tex, Hud.card_texture("back"))
+		assert_eq((_column(index).art as CardArt).tex, CardArt.card_texture("back"))
 		assert_false(_row.can_pick(index))
 	_row.reveal(Head.skill_deal, 3)
 	assert_true(_row.can_pick(0))
@@ -175,7 +175,7 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 	_row.hide()
 	_viewport.own_world_3d = true
 	assert_true(LoopManager.save())
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	_viewport.add_child(camp)
 	Clock.running = false
 	var hud: Hud = camp.get("_hud")

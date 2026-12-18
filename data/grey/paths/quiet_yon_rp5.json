@@ -7,13 +7,13 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d2 22:40"
+			"wait_until": "d3 22:40"
 		},
 		{
 			"near": "zone:feast_barrel_side"
 		},
 		{
-			"wait_until": "d2 22:46"
+			"wait_until": "d3 22:46"
 		},
 		{
 			"near": "npc:yon"
@@ -39,32 +39,32 @@
 	"variants": {},
 	"commands": [
 		[
-			22400,
+			33920,
 			0,
 			"move:23,20"
 		],
 		[
-			22448,
+			33968,
 			0,
 			"move:18,19"
 		],
 		[
-			22469,
+			33989,
 			0,
 			"talk:yon"
 		],
 		[
-			22469,
+			33989,
 			1,
 			"say:g_yon_barrel"
 		],
 		[
-			22469,
+			33989,
 			2,
 			"say:yon.barrel.next"
 		],
 		[
-			22470,
+			33990,
 			0,
 			"move:30,22"
 		]

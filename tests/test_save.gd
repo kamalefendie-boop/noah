@@ -124,7 +124,7 @@ func test_dialogue_request_does_not_wait_for_retry_on_paused_step() -> void:
 	assert_push_error("SaveFile: не открыть")
 	LoopManager.save_path = TestKit.SAVE_PATH
 	var cell: Vector2i = WorldState.person_cell("yon")
-	WorldState.noah_x = cell.x + 1 if World.is_walkable(cell + Vector2i.RIGHT) else cell.x - 1
+	WorldState.noah_x = cell.x + 1 if Grid.is_walkable(cell + Vector2i.RIGHT) else cell.x - 1
 	WorldState.noah_y = cell.y
 	var step: int = WorldState.step
 	World.submit("talk:yon")
@@ -287,6 +287,30 @@ func test_incomplete_nested_data_cannot_replace_a_valid_backup() -> void:
 	broken["head"]["current_point"] = "missing_point"
 	_replace_main(JSON.stringify(broken))
 	_assert_backup_loaded(before, "нет такой точки")
+
+
+func test_broken_paths_leave_state_intact_and_recover_from_backup() -> void:
+	var before: Dictionary = _prepare_backup()
+	var good: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
+	var backup: String = FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak")
+	var npc: String = good["world"]["npcs"].keys()[0]
+	TestKit.steps(2)
+	var current: String = JSON.stringify(LoopManager.save_data())
+	for broken: Variant in [null, [null], [[3]], [[1, 2, 3]], [[1, "2"]], [[1.5, 2]], [[0, 1], [2]]]:
+		for is_npc: bool in [false, true]:
+			var bad: Dictionary = good.duplicate(true)
+			var actor: Dictionary = bad["world"]["npcs"][npc] if is_npc else bad["world"]
+			actor["path"] = broken
+			assert_false(LoopManager.load_save_data(bad))
+			assert_eq(JSON.stringify(LoopManager.save_data()), current)
+	for is_npc: bool in [false, true]:
+		var bad: Dictionary = good.duplicate(true)
+		var actor: Dictionary = bad["world"]["npcs"][npc] if is_npc else bad["world"]
+		actor["path"] = [[3]]
+		_replace_main(JSON.stringify(bad))
+		_assert_backup_loaded(before, "битая клетка пути")
+		assert_true(LoopManager.save())
+		assert_eq(FileAccess.get_file_as_string(TestKit.SAVE_PATH + ".bak"), backup)
 
 
 func test_failed_first_write_after_recovery_preserves_the_only_good_copy() -> void:

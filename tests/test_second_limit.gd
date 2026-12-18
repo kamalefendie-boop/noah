@@ -19,7 +19,7 @@ func after_each() -> void:
 		for file: String in dir.get_files():
 			dir.remove(file)
 	SaveFile.remove_all(CONFIG)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _limit_events() -> int:
@@ -35,7 +35,7 @@ func _has_mark() -> bool:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
 	hud.show_journal_page("Ной")
-	for label: Node in hud._noah_box.find_children("*", "Label", true, false):
+	for label: Node in hud.noah_page.box.find_children("*", "Label", true, false):
 		if (label as Label).text == "за пределом — тестовая сборка":
 			return true
 	return false
@@ -47,35 +47,26 @@ func _near_limit() -> void:
 	assert_true(LoopManager.save())
 
 
-func test_default_limit_still_deletes_both_files() -> void:
+func test_default_limit_ends_arc_and_keeps_save() -> void:
 	assert_false(Settings.test_build_on())
 	_near_limit()
 	assert_true(LoopManager.save())
-	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
-	watch_signals(Development)
 	TestKit.die()
-	assert_signal_emitted(Development, "game_over")
-	assert_true(LoopManager.game_over)
-	assert_false(LoopManager.save())
-	assert_false(FileAccess.file_exists(TestKit.SAVE_PATH))
-	assert_false(FileAccess.file_exists(TestKit.SAVE_PATH + ".bak"))
+	assert_eq(WorldState.arc_outcome, Outcomes.worst_outcome(), "второй предел — худший исход арки (#119)")
+	assert_true(LoopManager.save())
+	assert_true(FileAccess.file_exists(TestKit.SAVE_PATH))
 	assert_eq(_limit_events(), 0)
 	assert_false(Head.beyond_limit())
 
 
 func test_test_build_keeps_return_and_logs_limit_once() -> void:
-	Settings.test_build = true
-	Settings.save()
-	Settings.test_build = false
-	Settings.load_from(CONFIG)
+	Settings.test_build = true  # режим разработчика (метка test_build или --test-build), не настройка
 	assert_true(Settings.test_build_on())
 	_near_limit()
 	assert_false(_has_mark(), "первого срыва недостаточно")
-	watch_signals(Development)
 	var life: int = Head.life
 	TestKit.die()
-	assert_signal_not_emitted(Development, "game_over")
-	assert_false(LoopManager.game_over)
+	assert_eq(WorldState.arc_outcome, "", "в тестовой сборке арка идёт дальше")
 	assert_eq(Head.life, life + 1)
 	assert_true(Head.cracked)
 	assert_gte(Head.stress, Development.limit)
@@ -106,7 +97,7 @@ func test_first_limit_in_test_build_still_breaks_down() -> void:
 	Head.stress = Development.limit - 1
 	watch_signals(Development)
 	TestKit.die()
-	assert_signal_emitted(Development, "breakdown_ready")
+	assert_signal_emitted(Development, "broke_down")
 	assert_true(Head.cracked)
 	assert_eq(Head.stress, Development.after_breakdown)
 	assert_eq(_limit_events(), 0)

@@ -1,0 +1,50 @@
+{
+	"_note": "Вид, не мир: какая модель из assets/characters/ стоит у человека вместо капсулы (PersonFigure). Ключ — код человека, значение — папка модели (<папка>/<папка>_rigged.glb). Кого нет — капсула. Подобрано 18.12.2026: Агнес — вторая версия (совет проверки рук Codex), Лия — модель Пии (близняшки, решение арта), патрули — рядовые наёмники. Сивый, Хорст, Матильда — капсулы, пока их модели без рига (needs_rig).",
+	"people": {
+		"agnes": "agnes_2",
+		"hilda": "hilda",
+		"laska": "laska",
+		"lia": "pia",
+		"patrol_1": "spearman",
+		"patrol_2": "knight",
+		"pia": "pia",
+		"shchuka": "shchuka",
+		"veronika": "veronika",
+		"yon": "yon"
+	},
+	"_note_units": "Бойцы боя без человека лагеря (#292): первое правило, все поля которого совпали с бойцом и чья модель есть в проекте. Поля — как в бою: kind, ai (melee по умолчанию), armor (none по умолчанию). Броня человека — головной убор (решение 13.12): none — шапка (Оборванец), light — шапель (Копейщик, Арбалетчик), plate — саллет (Латник). Гоблины-рукопашники — пока модель стрелка, пока падальщик без рига.",
+	"units": [
+		{
+			"kind": "goblin",
+			"ai": "ranged",
+			"model": "goblin_archer"
+		},
+		{
+			"kind": "goblin",
+			"model": "goblin_scavenger"
+		},
+		{
+			"kind": "goblin",
+			"model": "goblin_archer"
+		},
+		{
+			"kind": "human",
+			"ai": "ranged",
+			"model": "crossbow"
+		},
+		{
+			"kind": "human",
+			"armor": "plate",
+			"model": "knight"
+		},
+		{
+			"kind": "human",
+			"armor": "light",
+			"model": "spearman"
+		},
+		{
+			"kind": "human",
+			"model": "beggar"
+		}
+	]
+}

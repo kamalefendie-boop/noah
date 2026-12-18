@@ -6,7 +6,8 @@ extends RefCounted
 
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
-const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json"]
+const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json", "nameless.json",
+		"designs.json", "drama.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -163,9 +164,21 @@ static func death_causes() -> Dictionary:
 	return _clean("deaths.json").get("causes", {})
 
 
-## Кто убил Ноя этой смертью (поле killer в deaths.json) — для смертельной обиды.
+## Кто убил Ноя этой смертью (поле killer в deaths.json). Устарело (каркас 14.12, #116): исполнитель
+## берётся из мира в момент смерти; killer — только запасной исполнитель для данных без него.
 static func death_killer(cause: String) -> String:
 	return str((death_causes().get(cause, {}) as Dictionary).get("killer", ""))
+
+
+## Закрытый список способов смерти (каркас, раздел 2; deaths.json → ways). Пусто — данные ещё по старому.
+static func death_ways() -> Dictionary:
+	return _clean("deaths.json").get("ways", {})
+
+
+## Способ смерти по причине (deaths.json → causes.<код>.way). Без поля — сам код причины: данные,
+## ещё не переведённые на каркас, работают как раньше (пара «код + исполнитель»).
+static func death_way(cause: String) -> String:
+	return str((death_causes().get(cause, {}) as Dictionary).get("way", cause))
 
 
 ## Непонятная смерть (раздел 5, «Смерть», п. 4): журнал пишет только это, причины Ной не знает.
@@ -195,9 +208,12 @@ static func has_death_cause(cause: String) -> bool:
 	return death_causes().has(cause)
 
 
+## Тяжёлая смерть: поле причины, иначе — способа (deaths.json → ways.<способ>.heavy).
 static func is_heavy_death(cause: String) -> bool:
 	var info: Dictionary = death_causes().get(cause, {})
-	return bool(info.get("heavy", false))
+	if info.has("heavy"):
+		return bool(info["heavy"])
+	return bool((death_ways().get(death_way(cause), {}) as Dictionary).get("heavy", false))
 
 
 # --- точки возврата -------------------------------------------------------
@@ -231,19 +247,20 @@ static func point(point_id: String) -> Dictionary:
 	return {}
 
 
-## Заданные точки для жизней 2–4: номер жизни -> код точки.
-static func set_points() -> Dictionary:
-	var d: Dictionary = load_json("return_points.json")
-	var out: Dictionary = {}
-	var src: Dictionary = d.get("set_points", {})
-	for key: Variant in src:
-		out[int(str(key))] = str(src[key])
-	return out
+## Число из return_points.json арки, иначе общее из data/return_points.json (#117).
+static func return_setting(key: String) -> int:
+	var d: Dictionary = _clean("return_points.json")
+	if not d.has(key):
+		d = _clean("res://data/return_points.json")
+	return int(d[key])
 
 
-static func n_rule() -> int:
-	var d: Dictionary = load_json("return_points.json")
-	return int(d.get("n_rule", 3))
+## Список из настроек возврата (части дня для ночного сна и т. п.): арки, иначе общий.
+static func return_list(key: String) -> Array:
+	var d: Dictionary = _clean("return_points.json")
+	if not d.has(key):
+		d = _clean("res://data/return_points.json")
+	return d.get(key, []) as Array
 
 
 ## Окно повтора от точки возврата. Арка без своей настройки берёт общее значение.
@@ -252,13 +269,6 @@ static func replay_window_minutes() -> int:
 	if not d.has("replay_window_minutes"):
 		d = _clean("res://data/return_points.json")
 	return int(d["replay_window_minutes"])
-
-
-## Вес каждого следующего по удалённости от смерти кандидата — доля от веса предыдущего
-## (return_points.json → farther; 1 — равные шансы).
-static func farther_odds() -> float:
-	var d: Dictionary = load_json("return_points.json")
-	return clampf(float(d.get("farther", 0.7)), 0.0, 1.0)
 
 
 ## Снимок точки возврата (копия, можно менять).
@@ -320,13 +330,48 @@ static func npcs() -> Dictionary:
 	return _clean("npcs.json")
 
 
-## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World._check_npcs, аудит 11.12, О3):
+## Ритм Драматурга (<арка>/drama.json, необязательный; #128): нет файла — Драматург выключен.
+static func drama() -> Dictionary:
+	return _clean("drama.json")
+
+
+## Замыслы именных (<арка>/designs.json, необязательный; #127): кто -> замысел.
+static func designs() -> Dictionary:
+	return _clean("designs.json")
+
+
+## Роли (data/roles.json, общий для всех арок; #126).
+static func roles_data() -> Dictionary:
+	return _clean("res://data/roles.json")
+
+
+## Числа подгонки боя (data/combat.json, общий для всех арок; аудит В5).
+static func combat_tuning() -> Dictionary:
+	return _clean("res://data/combat.json")
+
+
+## Отношения (data/relations.json, общий для всех арок; #125).
+static func relations_data() -> Dictionary:
+	return _clean("res://data/relations.json")
+
+
+## Каталог черт по граням (data/traits.json, общий для всех арок; #124).
+static func traits_catalog() -> Dictionary:
+	return _clean("res://data/traits.json")
+
+
+## Наборы черт безымянных по виду (nameless.json арки; #124): вид -> {label, traits, count [от, до]}.
+static func nameless() -> Dictionary:
+	return _clean("nameless.json")
+
+
+## Поля человека в npcs.json. Неизвестное поле — ошибка загрузки (World.check_npcs, аудит 11.12, О3):
 ## опечатка иначе молча ничего не делает. Поле с «_» в начале — пояснение. Сила — power, как у бойцов
 ## в combats/*.json.
 const NPC_KEYS: Array[String] = ["name", "portrait", "woman", "fighter", "armor", "weapon", "power",
-		"wounds_max", "reach", "traits", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
+		"wounds_max", "reach", "traits", "nerve", "fear", "wake_kills", "catch_zones", "on_catch", "on_flog",
 		"own_rules", "keeps_at", "bribe", "on_broken_promise", "snitch", "toward_noah", "on_crime",
-		"idler_line", "light", "tolerance", "stamina"]
+		"idler_line", "light", "tolerance", "stamina", "character", "nameless", "to_noah", "relations", "roles", "cause"]
 ## Поля, которые переименованы: старое -> новое.
 const NPC_RENAMED: Dictionary = {"strength": "power"}
 
@@ -406,7 +451,7 @@ static func fact_important(id: String) -> bool:
 
 
 ## Что клякса закрывает в испорченной записи (facts.json → blur; ревью избыточности B12): кусок
-## текста — имя, время или место. Нет в данных — "" (тогда — первое имя в тексте, см. Hud.blot_part).
+## текста — имя, время или место. Нет в данных — "" (тогда — первое имя в тексте, см. LifeWords.blot_part).
 static func fact_blur(id: String) -> String:
 	for f: Variant in facts():
 		if (f as Dictionary)["id"] == id:
@@ -488,18 +533,14 @@ static func murder_data() -> Dictionary:
 	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}
 
 
-static func breakdown_data() -> Dictionary:
-	return _clean("breakdown.json")
-
-
 ## Бои из <папка арки>/combats/*.json: код (имя файла) -> данные.
 static func combats() -> Dictionary:
 	if _cache.has("__combats"):
 		return (_cache["__combats"] as Dictionary).duplicate(true)
 	var out: Dictionary = {}
-	var dir: DirAccess = DirAccess.open(dir() + "combats")
-	if dir != null:
-		for f: String in dir.get_files():
+	var folder: DirAccess = DirAccess.open(dir() + "combats")
+	if folder != null:
+		for f: String in folder.get_files():
 			if f.ends_with(".json"):
 				var d: Variant = load_json("combats/" + f)
 				if d is Dictionary:
@@ -516,6 +557,11 @@ static func outcomes() -> Dictionary:
 
 
 ## Строки эпилога по порядку: [{if, text, outcomes}].
+## Конец арки условием на мир (#135): {if: [условия мира]} или {} — арку кончают только arc_end:.
+static func outcomes_end() -> Dictionary:
+	return _clean("outcomes.json").get("end", {})
+
+
 static func epilogue() -> Array:
 	return _clean("outcomes.json").get("epilogue", [])
 

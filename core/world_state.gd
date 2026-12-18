@@ -66,10 +66,11 @@ var fired_once: Array = []
 var when_active: Array = []
 var noah_wounds: int = 0
 ## Яд (концепт, «Гоблины»): шаг, на котором Ной умрёт от отравленной раны (0 — яда нет),
-## и причина смерти. Рана сама не проходит, лечат Хильда или «Травы и раны».
+## и причина смерти. Рана сама не проходит, лечат лекарь или навык лечения.
 var noah_poison: int = 0
 var poison_half_step: int = 0  # только для мысли о середине срока
 var poison_cause: String = ""
+var poison_by: String = ""  # кто отравил — исполнитель смерти от яда (#116); пусто — «неизвестный»
 ## Ной застыл после возврата (раздел 5, «Подача смерти и возврата»): до этого шага (не включая) он
 ## не двигается и не действует, команды игрока не принимаются; 0 — не застыл. В снимках точек — 0.
 var noah_frozen_until: int = 0
@@ -104,7 +105,14 @@ var lies: Array = []
 var flags: Dictionary = {}
 ## Что Ной узнал в этой петле (включая алиби из снимка точки возврата).
 var learned: Array[String] = []
+## Код услышанной в этой жизни реплики -> слышал целиком (false — пока только обрывок).
+var heard_lines: Dictionary = {}
+## Шаг смерти людей этой жизни и кто убил (#141, Rescues): код -> {step, by}.
+var dead_at: Dictionary = {}
 var witchcraft: int = 0
+## Части мира систем (реестр систем, шаг 2; #233): ключ -> StatePart, в порядке StateParts. Лица,
+## Отклик, Драматург и т. д. держат свои поля там; откатываются вместе с миром.
+var _parts: Array[StatePart] = StateParts.make()
 ## Люди: код -> {x, y, path, gait, move_started_step, next_cell_step, entry, activity, dir,
 ## states {drunk, mood, awake, alert, debt, bribed, hurt}, catches, cooldown, alert_until, goto, wounds, out,
 ## notice, seen, chase, chase_what, heard_at, heard_last, noise_until, eyed}.
@@ -127,6 +135,15 @@ var arc_outcome: String = ""
 
 func reset() -> void:
 	restore({})
+
+
+## Часть мира системы по ключу (FacesState.of() и т. п.).
+func part(part_key: String) -> StatePart:
+	for p: StatePart in _parts:
+		if p.key() == part_key:
+			return p
+	push_error("WorldState: нет части мира «%s» (StateParts)" % part_key)
+	return null
 
 
 func noah_cell() -> Vector2i:
@@ -199,10 +216,18 @@ func snapshot() -> Dictionary:
 		"arc_outcome": arc_outcome,
 		"world_seed": Rng.world_seed,
 	}
+	if not heard_lines.is_empty():
+		out["heard_lines"] = heard_lines.duplicate()
 	if poison_half_step > 0:
 		out["poison_half_step"] = poison_half_step
+	if poison_by != "":
+		out["poison_by"] = poison_by
 	if not quiet_combat.is_empty():
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
+	if not dead_at.is_empty():
+		out["dead_at"] = dead_at.duplicate(true)
+	for p: StatePart in _parts:
+		p.snapshot_into(out)
 	return out
 
 
@@ -279,6 +304,7 @@ func restore(s: Dictionary) -> void:
 	poison_half_step = int(s.get("poison_half_step", 0)) if noah_poison > 0 else 0
 	noah_frozen_until = int(s.get("noah_frozen_until", 0))
 	poison_cause = str(s.get("poison_cause", ""))
+	poison_by = str(s.get("poison_by", "")) if noah_poison > 0 else ""
 	# Без снимка — из start.json: когда Ной в последний раз ел и проснулся (по умолчанию — в начале арки).
 	var start_step: int = Clock.try_parse_time(str(start.get("time", "")))
 	var ate: int = Clock.try_parse_time(str(start.get("noah_ate", "")))
@@ -294,8 +320,8 @@ func restore(s: Dictionary) -> void:
 	noah_heals = []
 	for h: Variant in s.get("noah_heals", []):
 		noah_heals.append([int((h as Array)[0]), int((h as Array)[1])])
-	combat = Combat.normalize(s.get("combat", {}))
-	quiet_combat = Combat.normalize(s.get("quiet_combat", {}))
+	combat = CombatSchema.combat(s.get("combat", {}))
+	quiet_combat = CombatSchema.combat(s.get("quiet_combat", {}))
 	catch_offer = {}
 	var src_offer: Dictionary = s.get("catch_offer", {})
 	if src_offer.has("by"):
@@ -316,6 +342,16 @@ func restore(s: Dictionary) -> void:
 	learned.clear()
 	for f: Variant in s.get("learned", []):
 		learned.append(str(f))
+	dead_at = {}
+	var src_dead: Dictionary = s.get("dead_at", {})
+	for who: Variant in src_dead:
+		var dd: Dictionary = src_dead[who]
+		dead_at[str(who)] = {"step": int(dd.get("step", 0)), "by": str(dd.get("by", ""))}
+	heard_lines = {}
+	if s.get("heard_lines") is Dictionary:
+		for id: Variant in s["heard_lines"]:
+			if id is String and s["heard_lines"][id] is bool:
+				heard_lines[id] = s["heard_lines"][id]
 	witchcraft = int(s.get("witchcraft", 0))
 	npcs = {}
 	var src_npcs: Dictionary = s.get("npcs", {})
@@ -351,6 +387,8 @@ func restore(s: Dictionary) -> void:
 				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))})
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
+	for p: StatePart in _parts:
+		p.restore_from(s)
 
 
 func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
@@ -361,12 +399,15 @@ func _restore_npc(src: Dictionary, start: Dictionary) -> Dictionary:
 	for c: Variant in src.get("path", []):
 		var p: Array = c
 		path_out.append([int(p[0]), int(p[1])])
-	var states: Dictionary = Rules.default_states()
+	var states: Dictionary = StateSchema.default_states()
 	var src_states: Dictionary = src.get("states", start.get("states", {}))
-	for key: String in Rules.STATES:
+	for key: String in StateSchema.NPC_STATES:
 		if src_states.has(key):
-			var schema: Dictionary = Rules.STATES[key]
-			states[key] = str(src_states[key]) if schema.has("values") else int(src_states[key])
+			var schema: Dictionary = StateSchema.NPC_STATES[key]
+			if schema.has("values"):
+				states[key] = str(src_states[key])
+			else:
+				states[key] = int(src_states[key])
 	var goto: Array = []
 	for v: Variant in src.get("goto", []):
 		goto.append(int(v))
@@ -464,25 +505,27 @@ func set_npc_state(who: String, key: String, value: Variant) -> void:
 	(npcs[who]["states"] as Dictionary)[key] = value
 
 
-func counter(name: String) -> int:
-	if name == "witchcraft":
+func counter(counter_name: String) -> int:
+	if counter_name == "witchcraft":
 		return witchcraft
-	return int(counters.get(name, 0))
+	return int(counters.get(counter_name, 0))
 
 
 ## Отравленная рана: срок — через hours игровых часов; второй яд срок не сдвигает.
-func poison(hours: int, cause: String = "poison") -> void:
+func poison(hours: int, cause: String = "poison", by: String = "") -> void:
 	var at: int = step + hours * Clock.STEPS_PER_HOUR
 	if noah_poison == 0 or at < noah_poison:
 		poison_half_step = step + (at - step) / 2
 		noah_poison = at
 	poison_cause = cause
+	poison_by = by
 
 
 func cure_poison() -> void:
 	noah_poison = 0
 	poison_half_step = 0
 	poison_cause = ""
+	poison_by = ""
 
 
 ## Ной застыл после возврата (шаг мира step < noah_frozen_until).
@@ -490,11 +533,11 @@ func noah_frozen() -> bool:
 	return step < noah_frozen_until
 
 
-func set_counter(name: String, value: int) -> void:
-	if name == "witchcraft":
+func set_counter(counter_name: String, value: int) -> void:
+	if counter_name == "witchcraft":
 		witchcraft = value
 	else:
-		counters[name] = value
+		counters[counter_name] = value
 
 
 # --- вещи Ноя -------------------------------------------------------------
@@ -530,20 +573,6 @@ func take_item(id: String) -> void:
 		items["hands"] = ""
 		return
 	(items["pockets"] as Array).erase(id)
-
-
-## Отобрать у Ноя вещь и положить на землю в этом месте (последствие item_drop): нож Щука уносит
-## к себе в палатку — оттуда его можно стащить обратно. Нечего отбирать — ничего не происходит.
-func confiscate(id: String, zone: String) -> void:
-	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
-	if (slot == "knives" and int(items["knives"]) <= 0) or (slot != "knives" and not has_item(id)):
-		return
-	if slot == "knives" and int(items["knives"]) <= 1 and Catches.hides_last_knife():
-		return  # «Ловкость рук» 3: последний нож спрятан при обыске
-	take_item(id)
-	var spots: Array = Schedules.spots.get(zone, [])
-	var cell: Vector2i = spots[0] if not spots.is_empty() else noah_cell()
-	ground.append([cell.x, cell.y, id])
 
 
 func fingerprint() -> String:

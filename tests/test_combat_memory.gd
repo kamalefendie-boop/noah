@@ -28,7 +28,7 @@ func _goblin(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dicti
 
 
 func _merc(id: String, cell: Array, dir: int, extra: Dictionary = {}) -> Dictionary:
-	var u: Dictionary = {"id": id, "name": id, "side": "camp", "kind": "human", "cell": cell, "dir": dir,
+	var u: Dictionary = {"id": id, "name": id, "side": "ours", "kind": "human", "cell": cell, "dir": dir,
 			"armor": "light", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	u.merge(extra, true)
 	return u
@@ -41,7 +41,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_y = noah.y
 	WorldState.noah_dir = noah_dir
 	WorldState.noah_heading = noah_dir
-	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "camp": [] as Array[String],
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	return WorldState.combat
@@ -106,11 +106,11 @@ func test_a_new_plan_hides_only_that_fighters_icon() -> void:
 
 func test_only_plans_with_noah_are_always_visible() -> void:
 	var c: Dictionary = _fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
-	Combat._shown_for = CombatMemory._shown_key(c)
-	Combat._shown = {"g": {"value": "move", "seen": 3}}
+	Combat.shown_for = CombatMemory._shown_key(c)
+	Combat.shown = {"g": {"value": "move", "seen": 3}}
 	assert_eq(Combat.icon("g", false), "", "без Ноя — только под курсором")
 	assert_ne(Combat.icon("g", true), "")
-	Combat._shown = {"g": {"value": "strike:noah", "seen": 1}}
+	Combat.shown = {"g": {"value": "strike:noah", "seen": 1}}
 	assert_ne(Combat.icon("g", false), "", "удар по Ною — всегда")
 
 
@@ -171,7 +171,7 @@ func test_seeing_a_reaction_shows_held_cells_for_that_weapon() -> void:
 	var c: Dictionary = _fight([_goblin("s", [12, 18], 4, {"reach": 2}), _merc("m", [9, 17], 0)], Vector2i(9, 18), 0)
 	assert_true(Combat.noah_sees("s"))
 	assert_true(Combat.known_threat_cells().is_empty(), "реакцию копья Ной ещё не видел")
-	Combat._walk(c, "m", [Vector2i(10, 17)] as Array[Vector2i], 1)
+	Combat.walk(c, "m", [Vector2i(10, 17)] as Array[Vector2i], 1)
 	assert_gt(int(Head.reactions_seen.get("reach", 0)), 0, "видел удар зоны копья")
 	var cells: Array[Vector2i] = Combat.known_threat_cells()
 	assert_true(cells.has(Vector2i(10, 18)), "клетки под копьём подсвечены")
@@ -191,7 +191,7 @@ func test_reactions_survive_save() -> void:
 func test_thief_does_not_take_knives_mid_fight() -> void:
 	_fight([_goblin("t", [12, 18], 4, {"traits": ["thief"]}), _merc("m", [20, 30], 0)], Vector2i(9, 18), 0)
 	(WorldState.combat["knives"] as Array).append([11, 18])
-	Combat._begin_turn(WorldState.combat)
+	Combat.begin_turn(WorldState.combat)
 	assert_ne(Combat.intent("t"), "steal", "посреди боя ножи не таскают")
 
 
@@ -200,7 +200,7 @@ func test_thief_picks_a_knife_on_the_way_when_his_side_runs() -> void:
 	(c["knives"] as Array).append([13, 18])
 	(c["knives"] as Array).append([10, 18])
 	c["morale"]["enemy"] = 2
-	_u("t")["plan"] = CombatAI._choose_plan(c, "t")
+	_u("t")["plan"] = CombatAI.choose_plan(c, "t")
 	assert_eq(Combat.intent("t"), "steal", "бежит — по пути прочь подбирает нож")
 	assert_eq(Array(_u("t")["plan"]["cell"]), [13, 18], "только тот, что не ближе к Ною")
 

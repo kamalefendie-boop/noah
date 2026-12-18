@@ -17,7 +17,7 @@ static func _data() -> Dictionary:
 
 
 static func _hours(key: String, fallback: int) -> int:
-	return int(Development.stage().get(key, fallback)) * Clock.STEPS_PER_HOUR
+	return int(Growth.stage().get(key, fallback)) * Clock.STEPS_PER_HOUR
 
 
 ## Голоден: с последней еды прошло body.hunger_hours — одно число на всех стадиях. Голодный не бежит.
@@ -56,7 +56,7 @@ static func eat() -> void:
 
 
 ## Последствие sleep: Ной лёг спать (на подстилке). Встаёт сам, когда выспится, или когда
-## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор, на рассвете — Йон (wake).
+## игрок велит идти; будит громкий шум рядом, поимка, бой, разговор, на рассвете — побудка (wake).
 ## Лечь можно и заранее, когда в сон ещё не клонит, но заснуть труднее, и сон хуже (решено
 ## автором 10 декабря 2026). Сытым лёг или нет — запоминается: от этого зависит, заживут ли раны.
 static func lie_down() -> void:
@@ -77,17 +77,48 @@ static func wake(reason: String = "command") -> void:
 	var mode: String = WorldState.noah_sleep
 	if not WorldState.combat.is_empty():
 		reason = "combat"
-	SessionLog.sleep_ended(reason)
+	Trace.write("sleep_ended", [reason])
 	if WorldState.noah_sleep == "bed":
 		var need: int = int(_data().get("heal_sleep_hours_fed" if WorldState.noah_sleep_fed else "heal_sleep_hours", 8))
 		if WorldState.step - WorldState.noah_sleep_from >= need * Clock.STEPS_PER_HOUR:
 			WorldState.noah_wounds = 0
 			WorldState.noah_heals.clear()
+	# Настоящий сон (на подстилке или свалившись) — пробуждение: снимок и точка возврата (#117).
+	# Разбудил бой (или Ной проснулся, когда бой уже идёт) — не пробуждение: иначе точка встала бы
+	# посреди боя и каждая смерть возвращала бы в его начало (аудит 17.12; решение автора; #264).
+	# Только ночной сон (return_points.json → wake_from / wake_at; решение автора 17.12, #276).
+	if reason != "combat" and WorldState.step - WorldState.noah_sleep_from >= wake_sleep_steps() \
+			and night_sleep(WorldState.noah_sleep_from, WorldState.step):
+		note_wake()
+		# Безопасность — опора одиночки (#120): проспал до конца в укрытии (zones.json → hideout),
+		# и его никто не нашёл. Раз за арку на укрытие.
+		var hideout: String = Perception.zone_flag(WorldState.noah_cell(), "hideout")
+		if hideout != "" and (reason == "rested" or reason == "command"):
+			Growth.relieve("safety:" + hideout, "safety")
 	WorldState.noah_sleep = ""
 	WorldState.noah_sleep_early = false
 	WorldState.noah_still_since = WorldState.step
-	if not SnapshotBuilder.building and not Development.simulating:
-		World.noah_woke.emit(mode, reason)
+	if not RunState.building and not RunState.simulating:
+		Head.noah_woke.emit(mode, reason)
+
+
+## Сколько часов сна — настоящее пробуждение (return_points.json → wake_sleep_hours, общее
+## значение — data/return_points.json; #117).
+## Ночной сон: заснул вечером или ночью, проснулся утром (части дня — в данных).
+static func night_sleep(from_step: int, to_step: int) -> bool:
+	return ArcData.return_list("wake_from").has(Clock.day_part(from_step)) \
+			and ArcData.return_list("wake_at").has(Clock.day_part(to_step))
+
+
+static func wake_sleep_steps() -> int:
+	return ArcData.return_setting("wake_sleep_hours") * Clock.STEPS_PER_HOUR
+
+
+## Пробуждение: снимок мира и головы — в конце шага, если Ной в нём не умер (LoopManager.record_wake).
+static func note_wake() -> void:
+	if RunState.building or RunState.simulating or Head.current_point == "":
+		return
+	RunState.wake_pending = true
 
 
 ## Сколько полуран ещё не перевязано (для условия wounded и кнопок лечения).
@@ -122,7 +153,8 @@ static func on_step(s: int) -> void:
 	var idle: int = int(_data().get("collapse_idle_minutes", 10)) * Clock.STEPS_PER_MINUTE
 	if tiredness() == COLLAPSING and s - WorldState.noah_still_since >= idle:
 		WorldState.noah_sleep = "collapse"
-		SessionLog.collapse_started(s)
+		WorldState.noah_sleep_from = s
+		Trace.write("collapse_started", [s])
 		WorldState.follow = ""
 		Errands.stop_auto("collapse")
 
@@ -191,3 +223,38 @@ static func sleep_icon() -> String:
 	if tiredness() == SLEEPY:
 		return "☾ клюёт носом"
 	return ""
+
+
+## Ход Ноя к клетке (команда move или автопоручение): путь по сетке, голодный не бежит.
+static func move_command(arg: String, s: int, from_command: bool = false) -> void:
+	var p: PackedStringArray = arg.split(",")
+	if p.size() < 2:
+		return
+	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
+	if not Grid.is_walkable(target):
+		return
+	var moving: bool = not WorldState.path.is_empty()
+	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
+	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
+	var found: Array[Vector2i] = Grid.astar.get_id_path(start, target)
+	if found.is_empty():
+		return
+	# Голодный не бежит (раздел 12).
+	var run: bool = p.size() > 2 and p[2] == "run"
+	var hungry_run: bool = run and hungry()
+	if from_command and hungry_run:
+		Trace.write("blocked", ["move", "hungry"])
+	WorldState.gait = "run" if run and not hungry_run else "walk"
+	var new_path: Array[Vector2i] = []
+	if moving:
+		new_path.append(start)
+	new_path.append_array(found.slice(1))
+	WorldState.path = new_path
+	if not moving and not new_path.is_empty():
+		WorldState.move_started_step = s
+		WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+
+
+## Ход Ноя по логике мира (автопоручение), а не по команде игрока: в запись не пишется.
+static func route(target: Vector2i, s: int) -> void:
+	move_command("%d,%d" % [target.x, target.y], s)

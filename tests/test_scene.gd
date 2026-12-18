@@ -1,7 +1,7 @@
 extends GutTest
 ## Дымовой тест серого лагеря: сцена грузится, время идёт, клик ведёт Ноя,
 ## F9 откатывает мир и пересобирает вид. Пишет только в тестовое сохранение.
-## Реальное время не ждём (аудит 11.12, Т4): шаги мира — Clock.advance или Clock._process с заданной
+## Реальное время не ждём (аудит 11.12, Т4): шаги мира — World.advance или World._process с заданной
 ## долей секунды; между ними нет кадров, так что сам движок ничего не досчитывает.
 
 const SETTINGS_PATH: String = "user://test_scene_settings.json"
@@ -17,7 +17,7 @@ func before_each() -> void:
 	Settings.load_from(SETTINGS_PATH)
 	# Здесь проверяется лагерь с первой точки, когда обучение уже пройдено.
 	assert_true(LoopManager.save())
-	_scene = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_scene)
 	_hud = _scene.get("_hud")
 	_view = _scene.get("_view")
@@ -29,7 +29,7 @@ func after_each() -> void:
 	Hud.debug = false
 	Thoughts.clear()
 	SaveFile.remove_all(SETTINGS_PATH)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _key(code: Key) -> void:
@@ -149,10 +149,10 @@ func test_scene_boots_and_time_runs() -> void:
 	assert_eq(LoopManager.save_path, TestKit.SAVE_PATH)
 	var start: int = WorldState.step
 	Clock.fraction = 0.0  # доля шага, набежавшая за кадры до теста
-	Clock._process(0.5)  # полсекунды реального времени
+	World._process(0.5)  # полсекунды реального времени
 	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "время идёт само")
 	Clock.paused = true
-	Clock._process(0.5)
+	World._process(0.5)
 	assert_eq(WorldState.step, start + floori(0.5 * Clock.STEPS_PER_SECOND), "на паузе стоит")
 	Clock.paused = false
 
@@ -161,9 +161,9 @@ func test_f9_rolls_world_back_and_rebuilds_view() -> void:
 	var view_before: Node = _scene.get("_view")
 	Hud.debug = true  # отладочные клавиши — только в режиме отладки (аудит, К21)
 	World.submit("move:30,30,run")
-	Clock.advance(4)
+	World.advance(4)
 	_key(KEY_F9)
-	Clock.advance(1)  # команда применяется в следующем шаге мира
+	World.advance(1)  # команда применяется в следующем шаге мира
 	assert_eq(Head.life, 2)
 	assert_eq(Head.deaths.size(), 1)
 	assert_ne(_scene.get("_view"), view_before, "вид мира пересоздан")
@@ -179,10 +179,10 @@ func test_f11_skips_an_hour() -> void:
 
 func test_ctrl_toggles_sneak() -> void:
 	_key(KEY_CTRL)
-	Clock.advance(1)
+	World.advance(1)
 	assert_true(WorldState.sneak)
 	_key(KEY_CTRL)
-	Clock.advance(1)
+	World.advance(1)
 	assert_false(WorldState.sneak)
 
 
@@ -192,7 +192,7 @@ func test_return_header_replay_hint_and_card_keys() -> void:
 	World.step()
 	World.submit("move:30,30")
 	World.step()
-	Knowledge.learn("horst_temper")
+	Head.skill_points = 1  # очко копилки (#120): карты на смерти
 	TestKit.die("debug")
 	var hud: Hud = _scene.get("_hud")
 	assert_true(hud.skill_panel.visible)
@@ -300,7 +300,9 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	var behind: Label3D = _person("yon", cell + Vector2i.LEFT)
 	WorldState.set_npc_state("sivy", "mood", "angry")
 	_view._update_people()
-	assert_true(seen.text.contains("зол"))
+	# Состояние — значком тушью над головой (#109), словом — только при наведении.
+	assert_false(seen.text.contains("зол"))
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry")
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
 	_view.hover_cell = cell + Vector2i.RIGHT
 	_view._update_people()
@@ -314,7 +316,7 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	_view._pointed = _view._people["yon"]["body"]
 	_view._update_people()
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
-	assert_string_contains(seen.text, "зол")
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry", "значок «зол» остаётся")
 	assert_false(behind.is_visible_in_tree())
 	assert_false(behind.text.contains(ArcData.npc_name("yon")))
 	_view.inspect_all = false
@@ -389,16 +391,14 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	var start: int = WorldState.step
 	WorldState.wait_until = start + 5
 	_key(KEY_ESCAPE)
-	assert_eq(_hud.screen_name(), "pause")
-	assert_true(_hud.wants_pause())
+	assert_true(_scene.get("_pause").visible, "Esc — меню паузы (#324)")
 	assert_true(Clock.paused)
-	assert_false(_view.is_processing())
-	assert_false(_hud.buttons_box.visible)
+	assert_false(_view.is_processing(), "все застывают")
 	_key(KEY_CTRL)
 	_key(KEY_Z)
 	_key(KEY_1)
 	_scene._process(0.5)
-	Clock._process(0.5)
+	World._process(0.5)
 	assert_eq(WorldState.step, start)
 	assert_true(World.queue.is_empty())
 	_key(KEY_ESCAPE)
@@ -417,9 +417,32 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	assert_false(_hud.journal.visible)
 
 
+func test_journal_pauses_wait_before_and_during_skip() -> void:
+	for started: bool in [false, true]:
+		var start: int = WorldState.step
+		var finish: int = start + 5
+		WorldState.wait_until = finish
+		World.skipping = started
+		_key(KEY_J)
+		for page: String in ["Память", "Ной"]:
+			_hud.show_journal_page(page)
+			_scene._process(0.016)
+			World._process(0.5)
+			assert_true(Clock.paused)
+			assert_eq(WorldState.step, start)
+			assert_eq(WorldState.wait_until, finish)
+			assert_eq(World.skipping, started)
+		_key(KEY_J)
+		for i: int in range(5):
+			if WorldState.wait_until >= 0:
+				_scene._process(0.016)
+		assert_eq(WorldState.step, finish)
+		assert_eq(WorldState.wait_until, -1)
+		assert_false(World.skipping)
+
+
 func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 	var start: int = WorldState.step
-	_key(KEY_ESCAPE)
 	_key(KEY_J)
 	assert_eq(_hud.screen_name(), "journal")
 	assert_true(_view.is_processing())
@@ -433,7 +456,7 @@ func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 
 
 func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> void:
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")  # «Настройки» из меню паузы (#324)
 	var page: PausePage = _hud.pause_page
 	page.wasd.button_pressed = true
 	page.slow.button_pressed = true
@@ -467,7 +490,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	file.close()
 	Settings.load_from(SETTINGS_PATH)
 	assert_false(Settings.wound_drops)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")
 	var page: PausePage = _hud.pause_page
 	assert_true(page.wound_slashes.button_pressed)
 	assert_false(page.wound_drops.button_pressed)
@@ -476,10 +499,10 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	assert_true(Settings.wound_drops)
 	assert_false(Settings.camera_lead)
 	assert_true(Settings.wasd_on())
-	assert_true(Settings.test_build_on())
+	assert_false(Settings.test_build_on(), "старая строка test_build в настройках ничего не включает (В10)")
 	assert_false(Settings.needs_hint("J"))
 	_key(KEY_ESCAPE)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Управление")
 	assert_true(page.wound_drops.button_pressed)
 	assert_false(page.wound_slashes.button_pressed)
 
@@ -487,7 +510,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 func test_hint_counters_are_independent_and_survive_reload() -> void:
 	for i: int in range(3):
 		_key(KEY_CTRL)
-		Clock.advance(1)
+		World.advance(1)
 		_scene._update_player_view()
 		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
 		assert_eq(_scene.bar._mode.text.contains("Ctrl"), i < 2)
@@ -522,7 +545,7 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	assert_true(toast.text.contains("не пройти"))
 	_scene.get("_toast").clear()  # строки идут очередью — следующая не ждёт за этой
 	var target: Vector2i = TestKit.free_run_right(2)
-	assert_true(World.is_walkable(target))
+	assert_true(Grid.is_walkable(target))
 	_click(target - Vector2i.RIGHT)
 	assert_false(toast.text.contains("Shift"))
 	_click(target)
@@ -534,7 +557,7 @@ func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
 	for i: int in range(3):
 		_click(target, true)
 	assert_false(Settings.needs_hint("Shift"))
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(WorldState.gait, "walk")
 	assert_false(WorldState.path.is_empty())
 	_scene._update_thoughts(0.0)
@@ -547,7 +570,7 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	WorldState.busy_action = "take_wine"
 	WorldState.busy_until = WorldState.step + int(Actions.actions["take_wine"]["duration"])
 	_scene._on_ticked()
-	assert_true(_scene.get("_busy_bar").visible)
+	assert_true((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 	World.clear_queue()
 	_click(target)
 	assert_true(World.queue.is_empty())
@@ -557,7 +580,7 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	assert_eq(toast.text, "Бросил дело.")
 	World.step()
 	assert_eq(WorldState.busy_action, "")
-	assert_false(_scene.get("_busy_bar").visible)
+	assert_false((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 
 
 func test_stone_button_explains_direction() -> void:
@@ -581,12 +604,12 @@ func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
 	hud.show_journal_page("Ной")
 	assert_eq((hud._journal_tabs.get_pressed_button() as Button).text, "Ной")
 	assert_true(hint.is_visible_in_tree())
-	var title: Label = hud._noah_box.get_child(1)
+	var title: Label = hud.noah_page.box.get_child(1)
 	assert_eq(hud.journal_text.get_theme_font("normal_font"), title.get_theme_font("font"))
 	_key(KEY_ESCAPE)
 	assert_false(hud.journal.visible)
 	_key(KEY_ESCAPE)
-	assert_true(hud.journal.visible and hud.pause_page.visible, "Esc при закрытом журнале — пауза (U5)")
+	assert_true(_scene.get("_pause").visible, "Esc при закрытом журнале — меню паузы (#324)")
 
 
 func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:
@@ -597,11 +620,11 @@ func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:
 	var view: WorldView = _scene.get("_view")
 	var d: Dictionary = Head.last_death()
 	view.hover_cell = Vector2i(int(d["x"]), int(d["y"]))
-	var entry: Label = hud._noah_box.get_child(2).get_child(0)
+	var entry: Label = hud.noah_page.box.get_child(2).get_child(0)
 	assert_eq(view.hovered_death(), entry.text)
 	assert_string_contains(entry.text, "ничего нового — вдвое")
 	assert_almost_eq(entry.get_theme_color("font_color").a, 0.65, 0.001)
-	assert_true(hud._noah_box.get_child(-1) is GridContainer, "навыки ниже смертей")
+	assert_true(hud.noah_page.box.get_child(-1) is GridContainer, "навыки ниже смертей")
 	view.hover_cell = Vector2i(-1, -1)
 	assert_eq(view.hovered_death(), "")
 
@@ -624,7 +647,7 @@ func test_noah_portrait_is_visible_in_a_dialogue() -> void:
 func _near_yon() -> void:
 	var yon: Vector2i = WorldState.person_cell("yon")
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		if World.is_walkable(yon + d):
+		if Grid.is_walkable(yon + d):
 			WorldState.noah_x = yon.x + d.x
 			WorldState.noah_y = yon.y + d.y
 			break
@@ -646,7 +669,7 @@ func test_talk_is_in_the_person_menu_not_in_the_row() -> void:
 	for b: Node in _hud.buttons_box.get_children():
 		assert_false((b as Button).text.contains("Йон"), "кнопки разговора в ряду нет")
 	_choose_talk(WorldState.person_cell("yon"))
-	Clock.advance(1)
+	World.advance(1)
 	assert_true(Dialogues.is_open(), "выбор разговора рядом сразу начинает диалог")
 
 
@@ -656,7 +679,7 @@ func test_click_on_far_person_walks_up_and_talks() -> void:
 	var start: Vector2i = Vector2i(-1, -1)
 	for dx: int in range(3, 7):
 		var c: Vector2i = yon + Vector2i(dx, 0)
-		if World.is_walkable(c):
+		if Grid.is_walkable(c):
 			start = c
 	if start == Vector2i(-1, -1):
 		pass_test("рядом с Йоном нет свободной клетки — проверка не про карту")
@@ -671,11 +694,11 @@ func test_click_on_far_person_walks_up_and_talks() -> void:
 	assert_eq(str(_scene.get("_talk_to")), "yon")
 	for i: int in range(80):
 		WorldState.npcs["yon"]["path"] = []  # Йон стоит
-		Clock.advance(1)
+		World.advance(1)
 		_scene._update_talk_to()
 		if Dialogues.is_open():
 			break
-		Clock.advance(1)
+		World.advance(1)
 	assert_true(Dialogues.is_open(), "подошёл — заговорил")
 
 

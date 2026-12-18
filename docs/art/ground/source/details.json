@@ -1,0 +1,1388 @@
+[
+  {
+    "name": "grass_01",
+    "source": "weeds",
+    "crop": [
+      0,
+      0,
+      307,
+      256
+    ],
+    "measured_px": 242,
+    "axis": "width",
+    "target_px": 36,
+    "target_cm": 21.18,
+    "size_px": [
+      46,
+      38
+    ]
+  },
+  {
+    "name": "grass_02",
+    "source": "weeds",
+    "crop": [
+      307,
+      0,
+      307,
+      256
+    ],
+    "measured_px": 249,
+    "axis": "width",
+    "target_px": 49,
+    "target_cm": 28.82,
+    "size_px": [
+      60,
+      50
+    ]
+  },
+  {
+    "name": "grass_03",
+    "source": "weeds",
+    "crop": [
+      614,
+      0,
+      307,
+      256
+    ],
+    "measured_px": 236,
+    "axis": "width",
+    "target_px": 62,
+    "target_cm": 36.47,
+    "size_px": [
+      81,
+      67
+    ]
+  },
+  {
+    "name": "grass_04",
+    "source": "weeds",
+    "crop": [
+      921,
+      0,
+      307,
+      256
+    ],
+    "measured_px": 248,
+    "axis": "width",
+    "target_px": 45,
+    "target_cm": 26.47,
+    "size_px": [
+      56,
+      46
+    ]
+  },
+  {
+    "name": "grass_05",
+    "source": "weeds",
+    "crop": [
+      1228,
+      0,
+      307,
+      256
+    ],
+    "measured_px": 267,
+    "axis": "width",
+    "target_px": 58,
+    "target_cm": 34.12,
+    "size_px": [
+      67,
+      56
+    ]
+  },
+  {
+    "name": "grass_06",
+    "source": "weeds",
+    "crop": [
+      0,
+      256,
+      307,
+      256
+    ],
+    "measured_px": 256,
+    "axis": "width",
+    "target_px": 41,
+    "target_cm": 24.12,
+    "size_px": [
+      49,
+      41
+    ]
+  },
+  {
+    "name": "grass_07",
+    "source": "weeds",
+    "crop": [
+      307,
+      256,
+      307,
+      256
+    ],
+    "measured_px": 226,
+    "axis": "width",
+    "target_px": 54,
+    "target_cm": 31.76,
+    "size_px": [
+      73,
+      61
+    ]
+  },
+  {
+    "name": "grass_08",
+    "source": "weeds",
+    "crop": [
+      614,
+      256,
+      307,
+      256
+    ],
+    "measured_px": 239,
+    "axis": "width",
+    "target_px": 37,
+    "target_cm": 21.76,
+    "size_px": [
+      48,
+      40
+    ]
+  },
+  {
+    "name": "grass_09",
+    "source": "weeds",
+    "crop": [
+      921,
+      256,
+      307,
+      256
+    ],
+    "measured_px": 246,
+    "axis": "width",
+    "target_px": 50,
+    "target_cm": 29.41,
+    "size_px": [
+      62,
+      52
+    ]
+  },
+  {
+    "name": "grass_10",
+    "source": "weeds",
+    "crop": [
+      1228,
+      256,
+      307,
+      256
+    ],
+    "measured_px": 252,
+    "axis": "width",
+    "target_px": 63,
+    "target_cm": 37.06,
+    "size_px": [
+      77,
+      64
+    ]
+  },
+  {
+    "name": "grass_11",
+    "source": "weeds",
+    "crop": [
+      0,
+      512,
+      307,
+      256
+    ],
+    "measured_px": 243,
+    "axis": "width",
+    "target_px": 46,
+    "target_cm": 27.06,
+    "size_px": [
+      58,
+      48
+    ]
+  },
+  {
+    "name": "grass_12",
+    "source": "weeds",
+    "crop": [
+      307,
+      512,
+      307,
+      256
+    ],
+    "measured_px": 248,
+    "axis": "width",
+    "target_px": 59,
+    "target_cm": 34.71,
+    "size_px": [
+      73,
+      61
+    ]
+  },
+  {
+    "name": "grass_13",
+    "source": "weeds",
+    "crop": [
+      614,
+      512,
+      307,
+      256
+    ],
+    "measured_px": 232,
+    "axis": "width",
+    "target_px": 42,
+    "target_cm": 24.71,
+    "size_px": [
+      56,
+      46
+    ]
+  },
+  {
+    "name": "grass_14",
+    "source": "weeds",
+    "crop": [
+      921,
+      512,
+      307,
+      256
+    ],
+    "measured_px": 232,
+    "axis": "width",
+    "target_px": 55,
+    "target_cm": 32.35,
+    "size_px": [
+      73,
+      61
+    ]
+  },
+  {
+    "name": "grass_15",
+    "source": "weeds",
+    "crop": [
+      1228,
+      512,
+      307,
+      256
+    ],
+    "measured_px": 245,
+    "axis": "width",
+    "target_px": 38,
+    "target_cm": 22.35,
+    "size_px": [
+      48,
+      40
+    ]
+  },
+  {
+    "name": "grass_16",
+    "source": "weeds",
+    "crop": [
+      0,
+      768,
+      307,
+      256
+    ],
+    "measured_px": 240,
+    "axis": "width",
+    "target_px": 51,
+    "target_cm": 30.0,
+    "size_px": [
+      65,
+      54
+    ]
+  },
+  {
+    "name": "grass_17",
+    "source": "weeds",
+    "crop": [
+      307,
+      768,
+      307,
+      256
+    ],
+    "measured_px": 246,
+    "axis": "width",
+    "target_px": 64,
+    "target_cm": 37.65,
+    "size_px": [
+      80,
+      67
+    ]
+  },
+  {
+    "name": "grass_18",
+    "source": "weeds",
+    "crop": [
+      614,
+      768,
+      307,
+      256
+    ],
+    "measured_px": 247,
+    "axis": "width",
+    "target_px": 47,
+    "target_cm": 27.65,
+    "size_px": [
+      58,
+      49
+    ]
+  },
+  {
+    "name": "grass_19",
+    "source": "weeds",
+    "crop": [
+      921,
+      768,
+      307,
+      256
+    ],
+    "measured_px": 228,
+    "axis": "width",
+    "target_px": 60,
+    "target_cm": 35.29,
+    "size_px": [
+      81,
+      67
+    ]
+  },
+  {
+    "name": "grass_20",
+    "source": "weeds",
+    "crop": [
+      1228,
+      768,
+      307,
+      256
+    ],
+    "measured_px": 257,
+    "axis": "width",
+    "target_px": 43,
+    "target_cm": 25.29,
+    "size_px": [
+      51,
+      43
+    ]
+  },
+  {
+    "name": "stone_01",
+    "source": "stones",
+    "crop": [
+      520,
+      90,
+      78,
+      75
+    ],
+    "measured_px": 61,
+    "axis": "width",
+    "target_px": 16,
+    "target_cm": 9.41,
+    "size_px": [
+      20,
+      20
+    ]
+  },
+  {
+    "name": "stone_02",
+    "source": "stones",
+    "crop": [
+      599,
+      110,
+      65,
+      65
+    ],
+    "measured_px": 47,
+    "axis": "width",
+    "target_px": 10,
+    "target_cm": 5.88,
+    "size_px": [
+      14,
+      14
+    ]
+  },
+  {
+    "name": "stone_03",
+    "source": "stones",
+    "crop": [
+      800,
+      25,
+      244,
+      222
+    ],
+    "measured_px": 194,
+    "axis": "width",
+    "target_px": 87,
+    "target_cm": 51.18,
+    "size_px": [
+      109,
+      100
+    ]
+  },
+  {
+    "name": "stone_04",
+    "source": "stones",
+    "crop": [
+      960,
+      290,
+      86,
+      68
+    ],
+    "measured_px": 49,
+    "axis": "width",
+    "target_px": 23,
+    "target_cm": 13.53,
+    "size_px": [
+      40,
+      32
+    ]
+  },
+  {
+    "name": "stone_05",
+    "source": "stones",
+    "crop": [
+      1195,
+      437,
+      241,
+      195
+    ],
+    "measured_px": 156,
+    "axis": "width",
+    "target_px": 66,
+    "target_cm": 38.82,
+    "size_px": [
+      102,
+      82
+    ]
+  },
+  {
+    "name": "stone_06",
+    "source": "stones",
+    "crop": [
+      116,
+      471,
+      103,
+      111
+    ],
+    "measured_px": 69,
+    "axis": "width",
+    "target_px": 31,
+    "target_cm": 18.24,
+    "size_px": [
+      46,
+      50
+    ]
+  },
+  {
+    "name": "stone_07",
+    "source": "stones",
+    "crop": [
+      220,
+      498,
+      75,
+      82
+    ],
+    "measured_px": 46,
+    "axis": "width",
+    "target_px": 15,
+    "target_cm": 8.82,
+    "size_px": [
+      24,
+      27
+    ]
+  },
+  {
+    "name": "stone_08",
+    "source": "stones",
+    "crop": [
+      421,
+      424,
+      264,
+      202
+    ],
+    "measured_px": 188,
+    "axis": "width",
+    "target_px": 74,
+    "target_cm": 43.53,
+    "size_px": [
+      104,
+      80
+    ]
+  },
+  {
+    "name": "stone_09",
+    "source": "stones",
+    "crop": [
+      460,
+      645,
+      204,
+      137
+    ],
+    "measured_px": 94,
+    "axis": "width",
+    "target_px": 51,
+    "target_cm": 30.0,
+    "size_px": [
+      111,
+      74
+    ]
+  },
+  {
+    "name": "stone_10",
+    "source": "stones",
+    "crop": [
+      1233,
+      665,
+      95,
+      112
+    ],
+    "measured_px": 59,
+    "axis": "width",
+    "target_px": 24,
+    "target_cm": 14.12,
+    "size_px": [
+      39,
+      46
+    ]
+  },
+  {
+    "name": "stone_11",
+    "source": "stones",
+    "crop": [
+      1329,
+      677,
+      76,
+      103
+    ],
+    "measured_px": 44,
+    "axis": "width",
+    "target_px": 14,
+    "target_cm": 8.24,
+    "size_px": [
+      24,
+      33
+    ]
+  },
+  {
+    "name": "stone_12",
+    "source": "stones",
+    "crop": [
+      60,
+      803,
+      284,
+      200
+    ],
+    "measured_px": 224,
+    "axis": "width",
+    "target_px": 95,
+    "target_cm": 55.88,
+    "size_px": [
+      120,
+      85
+    ]
+  },
+  {
+    "name": "stone_13",
+    "source": "stones",
+    "crop": [
+      969,
+      866,
+      110,
+      104
+    ],
+    "measured_px": 68,
+    "axis": "width",
+    "target_px": 39,
+    "target_cm": 22.94,
+    "size_px": [
+      63,
+      60
+    ]
+  },
+  {
+    "name": "puddle_01",
+    "source": "camp",
+    "crop": [
+      91,
+      46,
+      390,
+      246
+    ],
+    "measured_px": 220,
+    "axis": "width",
+    "target_px": 177,
+    "target_cm": 104.12,
+    "size_px": [
+      314,
+      198
+    ]
+  },
+  {
+    "name": "puddle_02",
+    "source": "camp",
+    "crop": [
+      610,
+      46,
+      330,
+      246
+    ],
+    "measured_px": 165,
+    "axis": "width",
+    "target_px": 105,
+    "target_cm": 61.76,
+    "size_px": [
+      210,
+      157
+    ]
+  },
+  {
+    "name": "puddle_03",
+    "source": "camp",
+    "crop": [
+      1030,
+      46,
+      380,
+      246
+    ],
+    "measured_px": 225,
+    "axis": "width",
+    "target_px": 216,
+    "target_cm": 127.06,
+    "size_px": [
+      365,
+      236
+    ]
+  },
+  {
+    "name": "straw_01",
+    "source": "camp",
+    "crop": [
+      0,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 314,
+    "axis": "width",
+    "target_px": 104,
+    "target_cm": 61.18,
+    "size_px": [
+      170,
+      85
+    ]
+  },
+  {
+    "name": "straw_02",
+    "source": "camp",
+    "crop": [
+      512,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 292,
+    "axis": "width",
+    "target_px": 79,
+    "target_cm": 46.47,
+    "size_px": [
+      139,
+      69
+    ]
+  },
+  {
+    "name": "straw_03",
+    "source": "camp",
+    "crop": [
+      1024,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 290,
+    "axis": "width",
+    "target_px": 90,
+    "target_cm": 52.94,
+    "size_px": [
+      159,
+      79
+    ]
+  },
+  {
+    "name": "chip_01",
+    "source": "camp",
+    "crop": [
+      0,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 258,
+    "axis": "width",
+    "target_px": 68,
+    "target_cm": 40.0,
+    "size_px": [
+      135,
+      67
+    ]
+  },
+  {
+    "name": "chip_02",
+    "source": "camp",
+    "crop": [
+      512,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 266,
+    "axis": "width",
+    "target_px": 80,
+    "target_cm": 47.06,
+    "size_px": [
+      154,
+      77
+    ]
+  },
+  {
+    "name": "chip_03",
+    "source": "camp",
+    "crop": [
+      1024,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 238,
+    "axis": "width",
+    "target_px": 55,
+    "target_cm": 32.35,
+    "size_px": [
+      118,
+      59
+    ]
+  },
+  {
+    "name": "leaf_01",
+    "source": "forest",
+    "crop": [
+      0,
+      0,
+      384,
+      256
+    ],
+    "measured_px": 123,
+    "axis": "one_leaf_length",
+    "target_px": 15,
+    "target_cm": 8.82,
+    "size_px": [
+      47,
+      31
+    ]
+  },
+  {
+    "name": "leaf_02",
+    "source": "forest",
+    "crop": [
+      384,
+      256,
+      384,
+      256
+    ],
+    "measured_px": 128,
+    "axis": "one_leaf_length",
+    "target_px": 16,
+    "target_cm": 9.41,
+    "size_px": [
+      48,
+      32
+    ]
+  },
+  {
+    "name": "leaf_03",
+    "source": "forest",
+    "crop": [
+      768,
+      512,
+      384,
+      256
+    ],
+    "measured_px": 109,
+    "axis": "one_leaf_length",
+    "target_px": 14,
+    "target_cm": 8.24,
+    "size_px": [
+      49,
+      33
+    ]
+  },
+  {
+    "name": "leaf_04",
+    "source": "forest",
+    "crop": [
+      0,
+      768,
+      384,
+      256
+    ],
+    "measured_px": 125,
+    "axis": "one_leaf_length",
+    "target_px": 16,
+    "target_cm": 9.41,
+    "size_px": [
+      49,
+      33
+    ]
+  },
+  {
+    "name": "root_01",
+    "source": "forest",
+    "crop": [
+      384,
+      0,
+      384,
+      256
+    ],
+    "measured_px": 250,
+    "axis": "width",
+    "target_px": 82,
+    "target_cm": 48.24,
+    "size_px": [
+      126,
+      84
+    ]
+  },
+  {
+    "name": "root_02",
+    "source": "forest",
+    "crop": [
+      1152,
+      256,
+      384,
+      256
+    ],
+    "measured_px": 267,
+    "axis": "width",
+    "target_px": 116,
+    "target_cm": 68.24,
+    "size_px": [
+      167,
+      111
+    ]
+  },
+  {
+    "name": "root_03",
+    "source": "forest",
+    "crop": [
+      384,
+      512,
+      384,
+      256
+    ],
+    "measured_px": 260,
+    "axis": "width",
+    "target_px": 67,
+    "target_cm": 39.41,
+    "size_px": [
+      99,
+      66
+    ]
+  },
+  {
+    "name": "root_04",
+    "source": "forest",
+    "crop": [
+      1152,
+      768,
+      384,
+      256
+    ],
+    "measured_px": 276,
+    "axis": "width",
+    "target_px": 104,
+    "target_cm": 61.18,
+    "size_px": [
+      145,
+      96
+    ]
+  },
+  {
+    "name": "twig_01",
+    "source": "forest",
+    "crop": [
+      768,
+      0,
+      384,
+      256
+    ],
+    "measured_px": 254,
+    "axis": "width",
+    "target_px": 83,
+    "target_cm": 48.82,
+    "size_px": [
+      125,
+      84
+    ]
+  },
+  {
+    "name": "twig_02",
+    "source": "forest",
+    "crop": [
+      0,
+      256,
+      384,
+      256
+    ],
+    "measured_px": 227,
+    "axis": "width",
+    "target_px": 68,
+    "target_cm": 40.0,
+    "size_px": [
+      115,
+      77
+    ]
+  },
+  {
+    "name": "twig_03",
+    "source": "forest",
+    "crop": [
+      1152,
+      512,
+      384,
+      256
+    ],
+    "measured_px": 250,
+    "axis": "width",
+    "target_px": 62,
+    "target_cm": 36.47,
+    "size_px": [
+      95,
+      63
+    ]
+  },
+  {
+    "name": "twig_04",
+    "source": "forest",
+    "crop": [
+      384,
+      768,
+      384,
+      256
+    ],
+    "measured_px": 251,
+    "axis": "width",
+    "target_px": 76,
+    "target_cm": 44.71,
+    "size_px": [
+      116,
+      78
+    ]
+  },
+  {
+    "name": "cone_01",
+    "source": "forest",
+    "crop": [
+      1205,
+      16,
+      164,
+      134
+    ],
+    "measured_px": 141,
+    "axis": "long_axis",
+    "target_px": 13,
+    "target_cm": 7.65,
+    "size_px": [
+      15,
+      12
+    ]
+  },
+  {
+    "name": "cone_02",
+    "source": "forest",
+    "crop": [
+      1370,
+      70,
+      111,
+      148
+    ],
+    "measured_px": 100,
+    "axis": "long_axis",
+    "target_px": 10,
+    "target_cm": 5.88,
+    "size_px": [
+      11,
+      15
+    ]
+  },
+  {
+    "name": "cone_03",
+    "source": "forest",
+    "crop": [
+      1266,
+      149,
+      97,
+      94
+    ],
+    "measured_px": 69,
+    "axis": "long_axis",
+    "target_px": 9,
+    "target_cm": 5.29,
+    "size_px": [
+      13,
+      12
+    ]
+  },
+  {
+    "name": "cone_04",
+    "source": "forest",
+    "crop": [
+      837,
+      286,
+      140,
+      164
+    ],
+    "measured_px": 164,
+    "axis": "long_axis",
+    "target_px": 12,
+    "target_cm": 7.06,
+    "size_px": [
+      10,
+      12
+    ]
+  },
+  {
+    "name": "cone_05",
+    "source": "forest",
+    "crop": [
+      977,
+      340,
+      103,
+      130
+    ],
+    "measured_px": 81,
+    "axis": "long_axis",
+    "target_px": 11,
+    "target_cm": 6.47,
+    "size_px": [
+      14,
+      18
+    ]
+  },
+  {
+    "name": "cone_06",
+    "source": "forest",
+    "crop": [
+      55,
+      521,
+      149,
+      124
+    ],
+    "measured_px": 138,
+    "axis": "long_axis",
+    "target_px": 12,
+    "target_cm": 7.06,
+    "size_px": [
+      13,
+      11
+    ]
+  },
+  {
+    "name": "cone_07",
+    "source": "forest",
+    "crop": [
+      203,
+      583,
+      117,
+      133
+    ],
+    "measured_px": 104,
+    "axis": "long_axis",
+    "target_px": 10,
+    "target_cm": 5.88,
+    "size_px": [
+      11,
+      13
+    ]
+  },
+  {
+    "name": "cone_08",
+    "source": "forest",
+    "crop": [
+      112,
+      645,
+      94,
+      93
+    ],
+    "measured_px": 67,
+    "axis": "long_axis",
+    "target_px": 9,
+    "target_cm": 5.29,
+    "size_px": [
+      13,
+      12
+    ]
+  },
+  {
+    "name": "cone_09",
+    "source": "forest",
+    "crop": [
+      827,
+      781,
+      122,
+      144
+    ],
+    "measured_px": 130,
+    "axis": "long_axis",
+    "target_px": 13,
+    "target_cm": 7.65,
+    "size_px": [
+      12,
+      14
+    ]
+  },
+  {
+    "name": "cone_10",
+    "source": "forest",
+    "crop": [
+      969,
+      794,
+      114,
+      108
+    ],
+    "measured_px": 89,
+    "axis": "long_axis",
+    "target_px": 10,
+    "target_cm": 5.88,
+    "size_px": [
+      13,
+      12
+    ]
+  },
+  {
+    "name": "cone_11",
+    "source": "forest",
+    "crop": [
+      907,
+      893,
+      103,
+      92
+    ],
+    "measured_px": 74,
+    "axis": "long_axis",
+    "target_px": 9,
+    "target_cm": 5.29,
+    "size_px": [
+      13,
+      11
+    ]
+  },
+  {
+    "name": "ash_01",
+    "source": "fire",
+    "crop": [
+      0,
+      0,
+      512,
+      256
+    ],
+    "measured_px": 372,
+    "axis": "width",
+    "target_px": 150,
+    "target_cm": 88.24,
+    "size_px": [
+      206,
+      103
+    ]
+  },
+  {
+    "name": "burn_01",
+    "source": "fire",
+    "crop": [
+      512,
+      0,
+      512,
+      256
+    ],
+    "measured_px": 261,
+    "axis": "width",
+    "target_px": 174,
+    "target_cm": 102.35,
+    "size_px": [
+      341,
+      171
+    ]
+  },
+  {
+    "name": "char_01",
+    "source": "fire",
+    "crop": [
+      1024,
+      0,
+      512,
+      256
+    ],
+    "measured_px": 239,
+    "axis": "width",
+    "target_px": 80,
+    "target_cm": 47.06,
+    "size_px": [
+      171,
+      86
+    ]
+  },
+  {
+    "name": "burn_02",
+    "source": "fire",
+    "crop": [
+      0,
+      256,
+      512,
+      256
+    ],
+    "measured_px": 247,
+    "axis": "width",
+    "target_px": 125,
+    "target_cm": 73.53,
+    "size_px": [
+      259,
+      130
+    ]
+  },
+  {
+    "name": "ash_02",
+    "source": "fire",
+    "crop": [
+      512,
+      256,
+      512,
+      256
+    ],
+    "measured_px": 374,
+    "axis": "width",
+    "target_px": 157,
+    "target_cm": 92.35,
+    "size_px": [
+      215,
+      107
+    ]
+  },
+  {
+    "name": "char_02",
+    "source": "fire",
+    "crop": [
+      1024,
+      256,
+      512,
+      256
+    ],
+    "measured_px": 258,
+    "axis": "width",
+    "target_px": 104,
+    "target_cm": 61.18,
+    "size_px": [
+      206,
+      103
+    ]
+  },
+  {
+    "name": "char_03",
+    "source": "fire",
+    "crop": [
+      0,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 205,
+    "axis": "width",
+    "target_px": 63,
+    "target_cm": 37.06,
+    "size_px": [
+      157,
+      79
+    ]
+  },
+  {
+    "name": "burn_03",
+    "source": "fire",
+    "crop": [
+      512,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 366,
+    "axis": "width",
+    "target_px": 215,
+    "target_cm": 126.47,
+    "size_px": [
+      301,
+      150
+    ]
+  },
+  {
+    "name": "ash_03",
+    "source": "fire",
+    "crop": [
+      1024,
+      512,
+      512,
+      256
+    ],
+    "measured_px": 345,
+    "axis": "width",
+    "target_px": 173,
+    "target_cm": 101.76,
+    "size_px": [
+      257,
+      128
+    ]
+  },
+  {
+    "name": "ash_04",
+    "source": "fire",
+    "crop": [
+      0,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 348,
+    "axis": "width",
+    "target_px": 145,
+    "target_cm": 85.29,
+    "size_px": [
+      213,
+      107
+    ]
+  },
+  {
+    "name": "char_04",
+    "source": "fire",
+    "crop": [
+      512,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 195,
+    "axis": "width",
+    "target_px": 88,
+    "target_cm": 51.76,
+    "size_px": [
+      231,
+      116
+    ]
+  },
+  {
+    "name": "burn_04",
+    "source": "fire",
+    "crop": [
+      1024,
+      768,
+      512,
+      256
+    ],
+    "measured_px": 218,
+    "axis": "width",
+    "target_px": 134,
+    "target_cm": 78.82,
+    "size_px": [
+      315,
+      157
+    ]
+  }
+]

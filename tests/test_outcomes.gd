@@ -82,8 +82,8 @@ func test_chronicle_survives_save_and_load() -> void:
 
 
 func test_passive_run_does_not_fix_outcomes() -> void:
-	SnapshotBuilder.building = true
+	RunState.building = true
 	World.apply(_e(["arc_end:averted"]))
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_eq(Head.chronicle.size(), 0)
 	assert_eq(Outcomes.found_outcomes("arc1"), [] as Array[String])

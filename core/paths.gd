@@ -4,7 +4,8 @@ extends RefCounted
 ## из какой точки возврата, с какой головой, какими командами Ной приходит к исходу.
 ## Файл <папка арки>/paths/<код>.json:
 ##   outcome  — исход, к которому путь ведёт;
-##   from     — точка возврата;
+##   from     — откуда путь начинается: точка ноль (начало арки, по умолчанию) или канонический
+##              снимок для тестов систем (return_points.json);
 ##   keys     — на чём путь держится: action:<действие>, say:<ответ>, fact:<факт>,
 ##              flag:<флаг>, item:<вещь>, out:<кто>=<причина>; проверяется, что всё это случилось;
 ##   head     — голова пути: facts, skills; по умолчанию без навыков (глаголы все открыты сразу);
@@ -12,8 +13,10 @@ extends RefCounted
 ##   commands — [[шаг, порядковый номер, команда], ...] как в записи жизни;
 ##   plan     — (необязательно) тот же путь шагами высокого уровня; из него команды
 ##              записывает tools/record_paths.gd (см. execute_plan).
-## Правило наполнения: у каждого исхода минимум два пути, ключи которых не сводятся
-## один к другому; из каждой точки возврата есть путь к каждому исходу.
+## Правило наполнения (каркас 14.12; #137): у каждого исхода минимум два пути, ключи которых не
+## сводятся один к другому; из начала арки (точка ноль) есть путь к каждому исходу. Возврат после
+## смерти — в пробуждение этой жизни, а не в заранее собранную точку, поэтому пути из других точек
+## разрешены, но правилом не требуются.
 
 ## Сколько шагов мира путь может идти после последней команды, пока не кончится арка.
 const TAIL_STEPS: int = 2 * 11520
@@ -50,7 +53,7 @@ static func load_all() -> Array[Dictionary]:
 		out.append({
 			"id": str(f).get_basename(),
 			"outcome": str(d.get("outcome", "")),
-			"from": str(d.get("from", "")),
+			"from": str(d.get("from", ArcData.first_point_id())),
 			"keys": keys,
 			"head": d.get("head", {}),
 			"variants": d.get("variants", {}),
@@ -103,7 +106,11 @@ static func check_data(paths: Array[Dictionary], errors: Array[String]) -> void:
 				errors.append("%s — непонятный ключ «%s»" % [at, k])
 
 
-## Проиграть путь. Возвращает {outcome, died, missing_keys}.
+## Сколько кругов подряд время может стоять, прежде чем путь считается застрявшим.
+const STUCK_LIMIT: int = 1000
+
+
+## Проиграть путь. Возвращает {outcome, died, missing_keys, stalled}.
 ## Голова и мир заменяются: зовётся из тестов и отладки, не посреди игры.
 static func run(path: Dictionary) -> Dictionary:
 	var hit: Dictionary = {}
@@ -128,17 +135,35 @@ static func run(path: Dictionary) -> Dictionary:
 		last = maxi(last, s)
 	var life: int = Head.life
 	var limit: int = last + TAIL_STEPS
+	# Команды шага подаются один раз: пока время стоит (разговор открыт), шаг не растёт, и повторная
+	# подача применила бы их заново. Круги без движения считаем, как в SnapshotBuilder.run_passive:
+	# план, который оставил разговор открытым, кончается ошибкой, а не зависанием (аудит 14.12, В6).
+	var asked: bool = Catches.interactive
+	Catches.interactive = false  # путь — записанный ввод: окна откупа в нём нет (аудит В10)
+	var fed: int = -1
+	var stuck: int = 0
+	var stalled: bool = false
 	while WorldState.arc_outcome == "" and Head.life == life and WorldState.step <= limit:
-		for cmd: Variant in by_step.get(WorldState.step, []):
-			World.submit(str(cmd))
+		var before: int = WorldState.step
+		if before != fed:
+			fed = before
+			for cmd: Variant in by_step.get(before, []):
+				World.submit(str(cmd))
 		World.step()
+		stuck = stuck + 1 if WorldState.step == before and Head.life == life else 0
+		if stuck > STUCK_LIMIT:
+			push_error("Paths: время встало на шаге %d — путь «%s» прерван (разговор открыт? нужен шаг say … .next)" \
+					% [WorldState.step, str(path.get("id", ""))])
+			stalled = true
+			break
 	Actions.finished.disconnect(on_action)
 	Dialogues.said.disconnect(on_say)
 	var missing: Array[String] = []
 	for k: String in path["keys"]:
 		if not _key_happened(k, hit):
 			missing.append(k)
-	return {"outcome": WorldState.arc_outcome, "died": Head.life != life, "missing_keys": missing}
+	Catches.interactive = asked
+	return {"outcome": WorldState.arc_outcome, "died": Head.life != life, "missing_keys": missing, "stalled": stalled}
 
 
 static func _key_happened(k: String, hit: Dictionary) -> bool:
@@ -174,9 +199,8 @@ static func _prepare_head(path: Dictionary) -> void:
 
 
 ## Правило наполнения по всем путям: [строки с нарушениями]. Пусто — всё в порядке.
-## Тест 4 (ревью избыточности B11): (а) у каждого исхода два пути с несводимыми ключами — из любых
-## точек; (б) из каждой точки возврата — путь к спасению (исход без пометки kind) и путь к
-## исходу-отступлению (kind: retreat). Раньше требовался путь из каждой точки к каждому исходу.
+## Тест 4: (а) у каждого исхода два пути с несводимыми ключами — откуда угодно; (б) из начала арки
+## (точка ноль) — путь к каждому исходу (#137; раньше — к спасению и отступлению из каждой точки).
 static func audit(paths: Array[Dictionary]) -> Array[String]:
 	var problems: Array[String] = []
 	var has_retreat: bool = false
@@ -192,19 +216,13 @@ static func audit(paths: Array[Dictionary]) -> Array[String]:
 			problems.append("исход «%s»: все пути держатся на одних и тех же ключах" % outcome)
 	if not has_retreat:
 		problems.append("нет исхода-отступления (outcomes.json → kind: retreat)")
-	for pt: Dictionary in ArcData.return_points():
-		var rescue: bool = false
-		var retreat: bool = false
+	var start: String = ArcData.first_point_id()
+	for outcome: Variant in Outcomes.catalog:
+		var found: bool = false
 		for p: Dictionary in paths:
-			if p["from"] != pt["id"]:
-				continue
-			var k: String = _kind(str(p.get("outcome", "")))
-			rescue = rescue or k == ""
-			retreat = retreat or k == "retreat"
-		if not rescue:
-			problems.append("из точки «%s» нет пути к спасению" % pt["id"])
-		if has_retreat and not retreat:
-			problems.append("из точки «%s» нет пути к исходу-отступлению" % pt["id"])
+			found = found or (p["from"] == start and p.get("outcome", "") == outcome)
+		if not found:
+			problems.append("из начала арки нет пути к исходу «%s»" % outcome)
 	return problems
 
 
@@ -425,9 +443,9 @@ static func _near_cell(target: Variant) -> Vector2i:
 	var best_len: int = 1 << 30
 	var from: Vector2i = WorldState.noah_cell()
 	for c: Vector2i in candidates:
-		if not World.is_walkable(c):
+		if not Grid.is_walkable(c):
 			continue
-		var length: int = 0 if c == from else World.grid.get_id_path(from, c).size()
+		var length: int = 0 if c == from else Grid.astar.get_id_path(from, c).size()
 		if (length > 0 or c == from) and length < best_len:
 			best = c
 			best_len = length

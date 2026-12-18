@@ -15,6 +15,10 @@ var _hover: Label
 var _bar: ZoneBar
 var _hover_key: String = ""
 var _cursor: Label
+## Урок начального боя (#215): строка Ноя и где цель и куда встать (только в пролог, в ход Ноя).
+var _lesson: Label
+var _lesson_target: Vector2i = DeathMark.NO_CELL
+var _lesson_spot: Vector2i = DeathMark.NO_CELL
 ## [текст, сколько секунд осталось]
 var _lines: Array[Array] = []
 
@@ -68,6 +72,14 @@ func _ready() -> void:
 	column.add_child(_bar)
 	_tip.minimum_size_changed.connect(_tip.reset_size)
 	_tip.visible = false
+	_lesson = _text(18, PrologueView.GOLD)
+	_lesson.anchor_left = 0.25
+	_lesson.anchor_right = 0.75
+	_lesson.offset_top = 56
+	_lesson.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lesson.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lesson.visible = false
+	add_child(_lesson)
 
 
 ## Новая строка ленты. Пустую не берём; повтор подряд той же строки — тоже.
@@ -111,6 +123,42 @@ func _process(delta: float) -> void:
 	tick(delta, not WorldState.combat.is_empty())
 	_refresh_hover()
 	_refresh_cursor()
+	_refresh_lesson()
+
+
+## Урок начального боя: строка Ноя сверху, кольцо на цели и на клетке, куда встать (фокус пролога в бою).
+func _refresh_lesson() -> void:
+	var lesson: Dictionary = {}
+	if Prologue.active() and Combat.is_noah_turn() and not Combat.noah_turn_spent():
+		lesson = CombatLessons.current()
+	var target: Vector2i = DeathMark.NO_CELL
+	var spot: Vector2i = DeathMark.NO_CELL
+	if not lesson.is_empty():
+		target = Combat.pos(WorldState.combat, str(lesson["target"]))
+		spot = CombatLessons.spot()
+	_lesson.visible = not lesson.is_empty()
+	_lesson.text = str(lesson.get("thought", ""))
+	if target != _lesson_target or spot != _lesson_spot or not lesson.is_empty():
+		_lesson_target = target
+		_lesson_spot = spot
+		queue_redraw()
+
+
+func _draw() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or _lesson_target == DeathMark.NO_CELL:
+		return
+	_ring(cam, _lesson_target, 26.0, 3.0)
+	if _lesson_spot != DeathMark.NO_CELL and _lesson_spot != WorldState.noah_cell():
+		_ring(cam, _lesson_spot, 18.0, 2.0)
+
+
+func _ring(cam: Camera3D, cell: Vector2i, radius: float, width: float) -> void:
+	var p: Vector3 = WorldView.cell_center(cell)
+	if cam.is_position_behind(p):
+		return
+	var pulse: float = 0.75 + 0.25 * sin(float(Time.get_ticks_msec()) / 200.0)
+	draw_arc(cam.unproject_position(p), radius * pulse, 0.0, TAU, 32, PrologueView.GOLD, width, true)
 
 
 ## Шаги и действие Ноя — у курсора (U15), в его ход.
@@ -185,15 +233,15 @@ func _refresh_hover() -> void:
 	_bar.visible = uid != "" and zone > 0.0 and not Combat.sure_hit()
 	if uid == "":
 		return
-	var lines: Array[String] = [blow_words(Combat.blow_preview(uid))]
+	var texts: Array[String] = [blow_words(Combat.blow_preview(uid))]
 	if Combat.can_target_throw(uid, "knife"):
-		lines.append(throw_words(zone, Combat.sure_hit()))
+		texts.append(throw_words(zone, Combat.sure_hit()))
 		_bar.zone = zone
 		_bar.precise = Combat.throw_zone(uid, "precise")
 		_bar.queue_redraw()
 	else:
 		_bar.visible = false
-	_hover.text = "\n".join(lines)
+	_hover.text = "\n".join(texts)
 
 
 ## Полоса броска до броска (U14б): вся шкала, зона попадания по центру и узкая «точная» внутри.
@@ -222,7 +270,7 @@ static func queue_bbcode(entries: Array[Dictionary]) -> String:
 	var parts: Array[String] = []
 	var next_marked: bool = false
 	for entry: Dictionary in entries:
-		var color: String = "#e8e2d0" if str(entry["side"]) == Combat.CAMP else "#efa28c"
+		var color: String = "#e8e2d0" if str(entry["side"]) == Combat.OURS else "#efa28c"
 		var title: String = str(entry["name"]).replace("[", "[lb]")
 		match str(entry["state"]):
 			"done":
@@ -239,6 +287,8 @@ static func queue_bbcode(entries: Array[Dictionary]) -> String:
 ## Все строки используют ширину одной колонки. При изменении окна Godot
 ## переносит текст и сдвигает строки ниже, даже если очередь не менялась.
 class TurnStrip extends PanelContainer:
+	const TurnPortraits = preload("res://scenes/turn_portraits.gd")
+	var portraits: TurnPortraits
 	var queue: RichTextLabel
 	var status: Label
 	var controls: Label
@@ -256,6 +306,8 @@ class TurnStrip extends PanelContainer:
 		minimum_size_changed.connect(func() -> void:
 			offset_bottom = offset_top + get_combined_minimum_size().y)
 		var column: VBoxContainer = CombatHud._panel(self)
+		portraits = TurnPortraits.new()
+		column.add_child(portraits)
 		queue = RichTextLabel.new()
 		queue.bbcode_enabled = true
 		queue.fit_content = true
@@ -271,7 +323,7 @@ class TurnStrip extends PanelContainer:
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			column.add_child(line)
-		World.noah_thought.connect(_remember_goal)
+		Head.noah_thought.connect(_remember_goal)
 		visible = false
 
 	## Запоминаем только произнесённую мысль, не раскрывая неизвестные цели.
@@ -300,11 +352,16 @@ class TurnStrip extends PanelContainer:
 		if not visible:
 			controls.text = ""
 			return
-		var order: String = CombatHud.queue_bbcode(Combat.queue_view())
-		queue.visible = not order.is_empty() and not playing
-		var centered: String = "[center]" + order + "[/center]"
-		if queue.visible and queue.text != centered:
-			queue.text = centered
+		# В памятке по Alt можно прочесть сразу все имена, в том числе у похожих лиц.
+		var entries: Array[Dictionary] = Combat.queue_view()
+		portraits.visible = not playing and not _asked and not entries.is_empty()
+		queue.visible = not playing and _asked and not entries.is_empty()
+		if portraits.visible:
+			portraits.refresh(entries)
+		elif queue.visible:
+			var centered: String = "[center]" + CombatHud.queue_bbcode(entries) + "[/center]"
+			if queue.text != centered:
+				queue.text = centered
 		var phase: String = "Ход остальных…"
 		var own: bool = not playing and Combat.is_noah_turn()
 		if not playing and Combat.is_grab():

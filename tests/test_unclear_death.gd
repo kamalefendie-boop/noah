@@ -13,13 +13,7 @@ func test_unclear_death_writes_only_i_dont_know_and_opens_a_question() -> void:
 	assert_false(Knowledge.is_lead_open("what_killed_at_ravine"))
 	TestKit.die("ravine_unknown")
 	assert_true(Knowledge.is_lead_open("what_killed_at_ravine"), "зацепка-вопрос")
-	assert_false(bool(Head.deaths[-1]["point"]), "зацепка — не факт: очка нет")
-
-
-func test_unclear_death_still_gives_a_point_if_noah_learned_something_before() -> void:
-	Knowledge.learn("horst_temper")
-	TestKit.die("ravine_unknown")
-	assert_true(bool(Head.deaths[-1]["point"]), "новая причина и новый факт до неё — как обычно")
+	assert_eq(Head.skill_points, 0, "смерть очков не даёт (копилка, #120)")
 
 
 func test_nothing_is_learned_in_the_moment_of_death() -> void:

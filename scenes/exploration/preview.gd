@@ -1,6 +1,6 @@
 extends Node
 ## Отдельная демонстрация на тестовой арке. Свои файлы памяти, настроек и сохранения.
-const Camp = preload("exploration.gd")
+const MainScene = preload("exploration.gd")
 
 
 func _ready() -> void:
@@ -12,4 +12,4 @@ func _ready() -> void:
 	Outcomes.reset("user://noah_ui_demo_memory.json")
 	LoopManager.reset("user://noah_ui_demo.json")
 	World.load_arc()
-	add_child(Camp.new())
+	add_child(MainScene.new())

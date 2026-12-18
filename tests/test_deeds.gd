@@ -20,9 +20,9 @@ func test_first_deed_of_each_kind_is_remembered_and_never_rolled_back() -> void:
 
 
 func test_passive_runs_do_not_record_deeds() -> void:
-	SnapshotBuilder.building = true
+	RunState.building = true
 	Actions._finish("ring_alarm")
-	SnapshotBuilder.building = false
+	RunState.building = false
 	assert_eq(Head.deeds, [] as Array[String])
 
 
@@ -72,5 +72,5 @@ func test_further_mark_when_a_new_chain_or_combat_turn_was_reached() -> void:
 	Head.further += 1  # то же, что делает бой, дожив до третьего хода
 	TestKit.die("debug")
 	assert_true(bool(Head.deaths[-1]["further"]))
-	assert_ne(Hud.further_mark(), "")
+	assert_ne(LifeWords.further_mark(), "")
 	assert_true(Thoughts.rank_of("further") >= 0, "мысль после возврата — вид в таблице")

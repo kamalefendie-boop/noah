@@ -14,8 +14,11 @@ STATES = {"free": "Свободно", "active": "В работе", "review": "Н
           "blocked": "Пауза", "done": "Готово"}
 COMMANDS = ("status", "whoami", "register", "claim", "block", "resume",
             "review", "release", "handoff", "recover", "done", "scope",
-            "reserve", "unreserve", "merge", "unmerge")
-PR_LIMIT = 3
+            "reserve", "unreserve", "merge", "unmerge", "drop", "prune")
+# Места PR раздельные (решение автора 16.12.2026): Codex работает на ноутбуке автора,
+# чаты Claude — в облаке, и друг друга они не ждут.
+PR_LIMITS = {"codex": 3, "claude": 5}  # решение автора 16 декабря 2026: у Claude пять мест
+KIND_NAMES = {"codex": "Codex", "claude": "Claude"}
 
 
 def require(ok, reason):
@@ -60,11 +63,33 @@ def read_board():
 
 
 def waiting(board, row):
-    return [key for key in row.get("after", []) if board["tasks"][key]["state"] != "done"]
+    return [key for key in row.get("after", [])
+            if key in board["tasks"] and board["tasks"][key]["state"] != "done"]
+
+
+def remove(board, key):
+    """Закрытая задача уходит с доски (решение автора 17.12.2026): строка и ссылки на неё в after."""
+    del board["tasks"][key]
+    for row in board["tasks"].values():
+        if key in row.get("after", []):
+            row["after"] = [k for k in row["after"] if k != key]
 
 
 def holders(board, field):
     return [key for key, row in board["tasks"].items() if row.get(field)]
+
+
+def kind(owner):
+    # Вид исполнителя по ID из whoami: codex-… — Codex, остальные чаты — Claude.
+    return "codex" if str(owner or "").startswith("codex-") else "claude"
+
+
+def slots_of(board, who):
+    return [key for key in holders(board, "slot") if kind(board["tasks"][key].get("owner")) == who]
+
+
+def slot_free(board, who):
+    return len(slots_of(board, who)) < PR_LIMITS[who]
 
 
 def render(board):
@@ -75,9 +100,12 @@ def render(board):
              "Состояние меняет команда из [инструкции](" + url + "/blob/" +
              board["guide"] + "/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.", ""]
     if board["version"] == 2:
-        slots = holders(board, "slot")
-        lines += [f"Места PR Codex {len(slots)}/{PR_LIMIT} · " +
-                  (", ".join(slots) or "все свободны") + " · Слияние и проверка main — " +
+        parts = []
+        for who in PR_LIMITS:
+            slots = slots_of(board, who)
+            parts.append(f"{KIND_NAMES[who]} {len(slots)}/{PR_LIMITS[who]}" +
+                         (": " + ", ".join(slots) if slots else ""))
+        lines += ["Места PR · " + " · ".join(parts) + " · Слияние и проверка main — " +
                   (", ".join(holders(board, "merging")) or "свободно"), "",
                   "Для старых рабочих копий возьмите клиент очереди из свежей main.", ""]
     lines += ["| Задача | Что сделать | Состояние | Исполнитель | Условия и результат |",
@@ -146,7 +174,9 @@ def enable_parallel(board):
     rows = board["tasks"]
     existing = [row for row in rows.values() if row.get("pr") and
                 row.get("owner", "").startswith(("codex-", "agent-")) and row["state"] != "done"]
-    require(len(existing) <= PR_LIMIT, "Сверьте открытые PR перед переходом.")
+    for who in PR_LIMITS:
+        require(sum(kind(row.get("owner")) == who for row in existing) <= PR_LIMITS[who],
+                "Сверьте открытые PR перед переходом.")
     for row in existing:
         row["slot"] = True
     # Уточняем уже согласованную зависимость подключения, сохраняя бронь и заметку.
@@ -182,6 +212,11 @@ def change(board, args, owner):
         return
     require(key in rows, "Задача не зарегистрирована. Проверьте также связанные номера в реестре.")
     row = rows[key]
+    if op == "drop":
+        # Задача без работы — Issue закрыт или влит в другую (решение автора 17.12.2026).
+        require(args.closed and row["state"] == "free", "Убрать можно только свободную задачу с закрытым Issue (--closed).")
+        remove(board, key)
+        return
     if op == "recover":
         require(args.approved and row["state"] in ("active", "review", "blocked"),
                 "Для передачи без прежнего чата нужно прямое согласие автора.")
@@ -202,6 +237,9 @@ def change(board, args, owner):
             areas = checked_areas(board, key, args.area or row.get("areas", []))
         if op == "handoff":
             require(re.fullmatch(r"(codex|agent)-[a-f0-9]{16}", args.to or ""), "Нужен ID из whoami.")
+            # Место PR переходит вместе с задачей: у нового вида исполнителя оно должно быть.
+            require(not row.get("slot") or kind(args.to) == kind(row.get("owner")) or slot_free(board, kind(args.to)),
+                    f"У {KIND_NAMES[kind(args.to)]} нет свободного места PR.")
             row.update(owner=args.to, note=clean(args.note))
         elif op == "scope":
             require(args.area and row["state"] == "active", "Укажите все пути активной задачи.")
@@ -221,7 +259,8 @@ def change(board, args, owner):
             row.update(state="active", areas=areas)
         elif op == "reserve":
             require(row["state"] == "active" and not row.get("slot"), "Проверьте состояние и место PR.")
-            require(len(holders(board, "slot")) < PR_LIMIT, "Все три места PR заняты.")
+            who = kind(row.get("owner"))
+            require(slot_free(board, who), f"Все места PR {KIND_NAMES[who]} заняты ({PR_LIMITS[who]}).")
             row["slot"] = True
         elif op == "unreserve":
             require(row.get("slot") and not row.get("pr"), "Можно вернуть только неиспользованное место.")
@@ -235,16 +274,26 @@ def change(board, args, owner):
             row.update(state="review", pr=args.pr, areas=areas, note=clean(args.note))
         elif op == "merge":
             require(row["state"] == "review" and row.get("slot"), "Нужен опубликованный PR.")
+            # Бронь — только на минуты слияния (#197): полный GUT и зелёная проверка PR на свежем main — до неё.
+            require(args.green, "Сначала полный GUT и зелёная проверка PR на свежем main, потом merge --green.")
             require(not holders(board, "merging"), "Дождитесь слияния и проверки main.")
             row["merging"] = True
         elif op == "unmerge":
             require(row.get("merging"), "Брони слияния нет.")
-            row.update(merging=False, note=clean(args.note))
+            if args.merged:
+                # Шаг слит (#197): бронь, место и PR освобождаются, задача продолжается следующим шагом.
+                row.update(merging=False, state="active", merged=True, note=clean(args.note))
+                row.pop("slot", None)
+                row.pop("pr", None)
+            else:
+                row.update(merging=False, note=clean(args.note))
         elif op in ("release", "done"):
             if op == "done":
-                require(row["state"] == "review" and args.merged, "Сначала подтвердите слияние PR.")
-                require(not parallel or (row.get("merging") and args.green),
-                        "Нужна бронь слияния и подтверждение зелёной проверки main (--green).")
+                # Последний шаг уже слит под бронью (unmerge --merged) — закрыть можно без брони (#197).
+                landed = bool(row.get("merged")) and not row.get("pr") and row["state"] in ("active", "blocked")
+                require(args.merged and (row["state"] == "review" or landed), "Сначала подтвердите слияние PR.")
+                require(not parallel or (args.green and (row.get("merging") or landed)),
+                        "Нужна бронь слияния (или шаг уже слит: unmerge --merged) и --green.")
             else:
                 require(not row.get("pr"), "Открытый PR передавайте через handoff.")
             row.update(state="done" if op == "done" else "free", note=clean(args.note))
@@ -252,8 +301,12 @@ def change(board, args, owner):
             row.pop("areas", None)
             row.pop("slot", None)
             row.pop("merging", None)
+            row.pop("merged", None)
             if args.parallel:
                 enable_parallel(board)
+            if op == "done":
+                remove(board, key)  # готовая задача уходит с доски (решение автора 17.12.2026)
+                return
     row["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
@@ -265,7 +318,7 @@ def parse(argv=None):
         p.add_argument("--" + name)
     for name in ("pr", "issue"):
         p.add_argument("--" + name, type=int)
-    for name in ("manual", "approved", "merged", "green", "parallel"):
+    for name in ("manual", "approved", "merged", "green", "parallel", "closed"):
         p.add_argument("--" + name, action="store_true")
     for name in ("area", "after"):
         p.add_argument("--" + name, action="append", default=[])
@@ -287,7 +340,7 @@ def main():
         print(identity())
         return
     head, board = read_board()
-    if args.command != "register":
+    if args.command not in ("register", "prune"):
         args.key = resolve(board, args.key)
     if args.command == "status":
         if args.key:
@@ -297,6 +350,14 @@ def main():
             print(render(board))
         return
     owner = identity()
+    if args.command == "prune":
+        # Разовая уборка: готовые задачи, оставшиеся с прежних версий клиента.
+        gone = [k for k, r in board["tasks"].items() if r["state"] == "done"]
+        for k in gone:
+            remove(board, k)
+        commit = publish(head, board, f"prune {len(gone)} {owner}")
+        print("prune", len(gone), owner, commit)
+        return
     change(board, args, owner)
     commit = publish(head, board, f"{args.key} {args.command} {owner}")
     print(args.key, args.command, owner, commit)

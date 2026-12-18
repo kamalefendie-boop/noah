@@ -16,7 +16,7 @@ func before_each() -> void:
 	screen.size = Vector2i(1152, 648)
 	screen.own_world_3d = true
 	add_child_autofree(screen)
-	camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate() as Camp
+	camp = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Camp
 	screen.add_child(camp)
 	view = camp._view
 	Clock.running = false
@@ -37,7 +37,7 @@ func after_each() -> void:
 	await get_tree().process_frame
 	Clock.running = false
 	LoopManager.booted = false
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 	Hud.debug = false
 	Thoughts.clear()
 
@@ -91,9 +91,14 @@ func test_click_on_body_at_three_zooms_and_cancel() -> void:
 
 
 func test_choice_and_outside_click_do_not_leak_to_ground() -> void:
+	camp._toast.clear()
+	_click(_point("yon"))
+	_key(KEY_ESCAPE)
+	assert_true(camp._toast.text.is_empty())
 	_click(_point("yon"))
 	assert_gte(camp.menu.entries.size(), 2)
 	_click(Vector2(810, 420))
+	assert_true(camp._toast.text.is_empty())
 	assert_false(camp.menu.visible)
 	assert_true(World.queue.is_empty())
 	_click(_point("yon"))
@@ -119,7 +124,89 @@ func test_near_talk_and_far_approach() -> void:
 	assert_eq(World.queue, ["talk:yon"] as Array[String])
 
 
+func _no_options() -> void:
+	# Спящий вне досягаемости, а Ной уже следит за ним.
+	WorldState.npcs["yon"]["states"]["awake"] = 0
+	WorldState.follow = "yon"
+	_position()
+	assert_true(camp._target_visible("yon"))
+	assert_true(Menu.options("yon").is_empty())
+
+
+func test_visible_person_without_options_gives_feedback_without_moving() -> void:
+	_no_options()
+	camp._toast.clear()
+	var p: Vector2 = _point("yon")
+	assert_eq(Figures.person(view, view.pick_at(camp._camera, p)), "yon")
+	_click(p)
+	_click(p)
+	assert_false(camp.menu.visible)
+	assert_false(camp._ring.visible)
+	assert_true(World.queue.is_empty())
+	assert_eq(camp._toast.text, "Сейчас нет доступных действий")
+	camp._toast.tick(5.0)
+	assert_true(camp._toast.text.is_empty(), "Повторные щелчки не копят одинаковые сообщения")
+
+
+func test_lost_action_on_same_target_before_digit_or_refresh() -> void:
+	for digit: bool in [true, false]:
+		WorldState.follow = ""
+		camp._toast.clear()
+		_click(_point("yon"))
+		assert_eq(camp.menu.target, "yon")
+		assert_true(camp.menu.entries.any(func(e: Dictionary) -> bool: return e["id"] == "b:follow:yon"))
+		WorldState.follow = "yon"
+		assert_true(camp._target_visible("yon"))
+		assert_false(Menu.options("yon").is_empty(), "Разговор всё ещё доступен")
+		if digit:
+			_key(KEY_4)
+		else:
+			WorldState.step += 1
+			camp._pin_menu()
+		assert_true(World.queue.is_empty())
+		assert_false(camp.menu.visible)
+		assert_eq(camp._toast.text, "Действие больше недоступно")
+
+
+func test_camera_can_move_with_menu_until_person_leaves_screen() -> void:
+	camp._toast.clear()
+	_click(_point("yon"))
+	camp._camera.position += Vector3.RIGHT
+	camp._pin_menu()
+	assert_eq(camp.menu.target, "yon")
+	assert_true(camp._toast.text.is_empty())
+	camp._camera.position += Vector3.RIGHT * 50
+	camp._pin_menu()
+	assert_false(camp.menu.visible)
+	assert_false(camp._ring.visible)
+	assert_eq(camp._toast.text, "Цель больше не видна")
+	assert_true(World.queue.is_empty())
+
+
+func test_no_options_matches_control_at_same_steps() -> void:
+	_no_options()
+	var start: Dictionary = LoopManager.save_data()
+	var step: int = WorldState.step
+	var control: Array[Dictionary] = []
+	for clicked: bool in [true, false]:
+		if not clicked:
+			assert_true(LoopManager.load_save_data(start))
+		else:
+			_click(_point("yon"))
+		for i: int in range(3):
+			assert_true(World.queue.is_empty())
+			World.advance(1)
+			assert_eq(WorldState.step, step + i + 1)
+			var result: Dictionary = {"queue": World.queue.duplicate(), "record": Recorder.to_dict(),
+					"world": WorldState.fingerprint()}
+			if clicked:
+				control.append(result)
+			else:
+				assert_eq(result, control[i])
+
+
 func test_no_options_and_disappearing_target() -> void:
+	camp._toast.clear()
 	camp.menu.open_for("", false)
 	assert_false(camp.menu.visible)
 	_click(_point("yon"))
@@ -129,6 +216,7 @@ func test_no_options_and_disappearing_target() -> void:
 	assert_true(World.queue.is_empty())
 	assert_false(camp.menu.visible)
 	assert_true(Menu.options("yon").is_empty())
+	assert_eq(camp._toast.text, "Цель больше не видна")
 
 
 func test_quiet_opponent_and_hold() -> void:
@@ -199,10 +287,35 @@ func test_release_and_removed_target_cancel_hold() -> void:
 	screen.push_input(up, true)
 	assert_eq(camp.menu.hold.id, "")
 	_key(KEY_2)
+	camp._toast.clear()
 	WorldState.quiet_combat = {}
 	camp.menu.advance(camp.menu.hold._start + 601)
 	assert_true(World.queue.is_empty())
 	assert_false(camp.menu.visible)
+	assert_eq(camp._toast.text, "Цель больше не видна")
+	assert_eq(camp.menu.hold.id, "")
+
+
+func test_hold_loses_action_but_figure_is_still_visible() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 4
+	WorldState.noah_y = 36
+	WorldState.items["knives"] = 4
+	Combat.start("goblin_ravine")
+	_position()
+	camp._toast.clear()
+	_click(_point("g_spear"))
+	_key(KEY_2)
+	assert_false(camp.menu.hold.id.is_empty())
+	WorldState.items["knives"] = 0
+	WorldState.items["hands"] = ""
+	WorldState.items["pockets"] = []
+	assert_true(Figures.figure(view, "g_spear").is_visible_in_tree())
+	assert_true(Menu.options("g_spear").is_empty())
+	camp.menu.advance(camp.menu.hold._start + 601)
+	assert_false(camp.menu.visible)
+	assert_eq(camp._toast.text, "Действие больше недоступно")
+	assert_true(World.queue.is_empty())
 
 
 func test_moving_target_and_shifted_camera() -> void:
@@ -216,11 +329,13 @@ func test_moving_target_and_shifted_camera() -> void:
 	assert_eq(camp.menu.target, "yon")
 	assert_true(World.queue.is_empty())
 	_key(KEY_ESCAPE)
+	camp._toast.clear()
 	var ground: Vector2i = WorldState.noah_cell() + Vector2i.RIGHT
-	assert_true(World.is_walkable(ground))
+	assert_true(Grid.is_walkable(ground))
 	var point: Vector2 = camp._camera.unproject_position(WorldView.cell_center(ground))
 	assert_eq(Figures.person(view, view.pick_at(camp._camera, point)), "")
 	_click(point)
+	assert_true(camp._toast.text.is_empty())
 	assert_eq(World.queue, ["move:%d,%d" % [ground.x, ground.y]] as Array[String])
 
 
@@ -244,7 +359,7 @@ func test_pause_explains_menu_and_world_keeps_running_during_choice() -> void:
 	_click(_point("yon"))
 	assert_true(camp.menu.visible)
 	var step: int = WorldState.step
-	Clock.advance(1)
+	World.advance(1)
 	assert_eq(WorldState.step, step + 1)
 	assert_false(camp._hud.wants_pause())
 	assert_true(World.queue.is_empty())
@@ -295,3 +410,36 @@ func test_click_does_not_redirect_follow_to_nearer_person() -> void:
 	_key(KEY_4)
 	assert_true(World.queue.is_empty())
 	assert_true(camp.menu.visible)
+
+
+func test_sneak_tracks_clear_of_portrait_eye_and_text_after_resize_and_journal() -> void:
+	var captions: Array[String] = ["Спрятался", "В темноте", "В полумраке", "На свету"]
+	for res: Vector2i in [Vector2i(1152, 648), Vector2i(1920, 1080), Vector2i(1152, 648)]:
+		screen.size = res
+		await get_tree().process_frame
+		camp._update_player_view()
+		for level: int in [-1, 0, 1, 2]:
+			for sneak: bool in [false, true]:
+				camp._eye.set_level(level, sneak)
+				camp.bar.refresh("")
+				assert_eq(camp.bar._light.text, captions[level + 1])
+				var tracks: Rect2 = camp._eye.tracks_rect()
+				assert_eq(tracks.has_area(), sneak)
+				if not sneak:
+					continue
+				tracks.position += camp._eye.global_position
+				assert_true(screen.get_visible_rect().encloses(tracks))
+				assert_false(tracks.intersects(camp._noah_face.get_global_rect().grow(6)))
+				for control: Control in [camp._eye, camp.bar._light, camp.bar._status, camp.bar._extra]:
+					assert_false(tracks.intersects(control.get_global_rect().grow(2)))
+	WorldState.sneak = true
+	_key(KEY_J)
+	camp._update_player_view()
+	assert_false(camp._eye.is_visible_in_tree())
+	_key(KEY_ESCAPE)
+	camp._update_player_view()
+	assert_true(camp._eye.is_visible_in_tree())
+	assert_true(camp._eye.tracks_rect().has_area())
+	WorldState.sneak = false
+	camp._update_player_view()
+	assert_false(camp._eye.tracks_rect().has_area())

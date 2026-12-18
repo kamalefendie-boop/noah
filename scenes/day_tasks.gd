@@ -5,7 +5,7 @@ extends RefCounted
 const CONFIRM: String = "Ещё один щелчок — бросить дело."
 const STOPS: Dictionary = {
 	"noise": "Шум.", "noticed": "На меня смотрят.", "heard": "Новое в разговоре.",
-	"shooed": "Меня окликнули.", "alarm": "В лагере тревога.", "caught": "Меня поймали.",
+	"shooed": "Меня окликнули.", "alarm": "Тревога.", "caught": "Меня поймали.",
 	"combat": "Начался бой.", "collapse": "Свалился с ног.", "command": "Остановился.",
 	"done": "Поручение окончено."
 }
@@ -131,6 +131,14 @@ func portrait_tint(base: Color, on_edge: bool, page_open: bool, seconds: float) 
 
 
 ## Время на слайдах памяти и при начале игры. Длинные арки сохраняют номер дня.
+## День арки словами (#261): до десятого — «первый»… «десятый», дальше номером («12-й»). Арка длится
+## недели, поэтому день после пятого не застревает.
+static func day_words(day: int) -> String:
+	var names: Array[String] = ["первый", "второй", "третий", "четвёртый", "пятый", "шестой", "седьмой",
+			"восьмой", "девятый", "десятый"]
+	return names[day - 1] if day >= 1 and day <= names.size() else "%d-й" % maxi(day, 1)
+
+
 static func moment_words(step: int) -> String:
 	var part: String = PARTS[Clock.day_part(step)]
 	var day: int = int(Clock.step_to_time(step)["day"])

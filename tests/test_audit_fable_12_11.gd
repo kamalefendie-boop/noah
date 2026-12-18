@@ -19,7 +19,6 @@ func after_each() -> void:
 	Clock.running = false
 	LoopManager.booted = false
 	Hud.debug = false
-	Development.async_breakdown = false
 
 
 func _clean_logs() -> void:
@@ -83,7 +82,7 @@ func test_m1_follow_without_moving_keeps_cover() -> void:
 
 func test_m2_replay_only_within_the_window_from_the_point() -> void:
 	_record_life()
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	assert_eq(p0, int(ArcData.point("rp1")["step"]))
 	assert_eq(WorldState.step, p0, "жизнь начинается на шаге точки")
 	assert_true(Replay.can_start())
@@ -112,10 +111,10 @@ func test_replay_window_can_be_overridden_by_the_arc() -> void:
 
 func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 	assert_true(LoopManager.save(), "повтор доступен только с точки возврата")
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	assert_eq(WorldState.step, p0)
 	Head.recordings[Head.current_point] = [{"commands": [[p0 + 3, 0, "move:1,1"], [p0 + 9, 1, "move:2,2"]],
 			"fingerprints": []}]
@@ -130,34 +129,21 @@ func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 
 # --- М3: срыв не тратит новизну причины ------------------------------------------------
 
-func test_m3_breakdown_keeps_the_real_cause_new() -> void:
-	var real: String = str(Development.simulate_breakdown()["cause"])
-	assert_ne(real, Head.BREAKDOWN, "сидящий Ной погиб в мире")
+func test_m3_breakdown_record_is_not_a_death_of_its_own() -> void:
 	Head.stress = Development.limit - 1
 	TestKit.die("debug")
 	assert_true(Head.cracked)
 	var b: Dictionary = Head.deaths[Head.deaths.size() - 1]
 	assert_true(Head.is_breakdown(b))
 	assert_eq(str(b["cause"]), Head.BREAKDOWN)
-	assert_eq(str(b["real_cause"]), real)
 	assert_false(bool(b["new"]))
+	assert_eq(int(b["x"]), -1, "срыв без прогона — без места (#219)")
 	for k: Variant in Head.deaths[0]:
 		assert_true(b.has(k), "у записи срыва есть поле %s" % k)
-	assert_false(Head.has_died_of(real), "срыв — не своя смерть")
 	assert_false(Head.has_died_of(Head.BREAKDOWN))
 	assert_eq(Head.last_death(), Head.deaths[0], "последняя настоящая смерть — до срыва")
 	Head.from_dict(JSON.parse_string(JSON.stringify(Head.to_dict())))
-	assert_eq(str(Head.deaths[Head.deaths.size() - 1]["real_cause"]), real, "переживает сохранение")
-	# Первая настоящая смерть от этой причины — новая: очко и карты.
-	Knowledge.learn("horst_temper")
-	var points: int = Head.skill_points
-	TestKit.die(real)
-	var d: Dictionary = Head.deaths[Head.deaths.size() - 1]
-	assert_eq(str(d["cause"]), real)
-	assert_true(bool(d["new"]), "новая причина")
-	assert_true(bool(d["point"]), "с новым фактом — очко")
-	assert_eq(Head.skill_points, points + 1)
-	assert_gt(Head.skill_deal.size(), 0, "после новой смерти — карты")
+	assert_false(bool(Head.deaths[Head.deaths.size() - 1]["voluntary"]), "переживает сохранение")
 
 
 # --- К1: после боя людей лагеря снова ведёт распорядок ---------------------------------
@@ -173,7 +159,7 @@ func test_k1_camp_people_return_to_their_schedule_after_combat() -> void:
 	p["out"] = ""
 	p["x"] = 7
 	p["y"] = 36
-	Combat._join(c, "patrol_1")
+	Combat.join(c, "patrol_1")
 	p["entry"] = 0  # будто до боя шёл по записи распорядка
 	var u: Dictionary = c["units"]["patrol_1"]
 	u["x"] = 8  # бой занёс его в сторону
@@ -275,25 +261,9 @@ func test_k3_session_log_writes_death_then_breakdown() -> void:
 	assert_eq(str(deaths[0]["cause"]), "debug", "в событии смерти — настоящая смерть")
 	var b: Array[Dictionary] = _log_of("breakdown")
 	assert_eq(b.size(), 1)
-	assert_eq(str(b[0]["real_cause"]), str(Head.deaths[Head.deaths.size() - 1]["real_cause"]))
+	assert_false(bool(b[0]["voluntary"]), "срыв от предела стресса")
 	assert_eq(int(SessionLog.summary()["breakdowns"]), 1)
 	assert_eq(int(SessionLog.summary()["deaths"]), 1)
-
-
-func test_k3_session_log_breakdown_counted_over_frames() -> void:
-	_clean_logs()
-	SessionLog.start(LOG_DIR)
-	Development.async_breakdown = true
-	Head.stress = Development.limit - 1
-	TestKit.die("debug")
-	assert_true(Head.breakdown_pending)
-	assert_eq(_log_of("death").size(), 1)
-	assert_eq(_log_of("breakdown").size(), 0, "срыв ещё считается")
-	assert_true(Development.breakdown_tick(-1))
-	var kinds: Array[String] = _kinds()
-	assert_eq(kinds[kinds.size() - 1], "breakdown")
-	assert_eq(_log_of("death").size(), 1, "смерть не записана второй раз")
-	assert_eq(int(SessionLog.summary()["breakdowns"]), 1)
 
 
 # --- Д1: «Повторить путь» на жизни с догадкой -------------------------------------------
@@ -383,8 +353,9 @@ func test_o1_codes_known_to_code_are_checked_at_load() -> void:
 	assert_true(_has_error(e, "нет вещи «stone»"), "камень: %s" % [e])
 	e = _errors_with("deaths.json", func(d: Dictionary) -> void: (d["causes"] as Dictionary).erase(Actions.WAKE_KILLS_DEFAULT))
 	assert_true(_has_error(e, "нет причины «woke_and_killed»"), "проснувшийся: %s" % [e])
-	e = _errors_with("deaths.json", func(d: Dictionary) -> void: (d["causes"] as Dictionary).erase(Combat.FALLBACK_CAUSE))
-	assert_true(_has_error(e, "Combat.FALLBACK_CAUSE"), "запасная смерть в бою: %s" % [e])
+	var fallback: String = Combat.fallback_cause()
+	e = _errors_with("deaths.json", func(d: Dictionary) -> void: (d["causes"] as Dictionary).erase(fallback))
+	assert_true(_has_error(e, "combat_fallback"), "запасная смерть в бою: %s" % [e])
 	e = _errors_with("deaths.json", func(d: Dictionary) -> void: (d["causes"] as Dictionary).erase(Head.BREAKDOWN))
 	assert_true(_has_error(e, "нет причины «breakdown»"), "срыв: %s" % [e])
 	e = _errors_with("skills.json", func(d: Dictionary) -> void: (d["skills"] as Dictionary).erase("stealth"))
@@ -395,8 +366,8 @@ func test_o1_codes_known_to_code_are_checked_at_load() -> void:
 			if str(scar.get("id", "")) == "jumpy":
 				scar["id"] = "jumpy_renamed")
 	assert_true(_has_error(e, "нет шрама «jumpy»"), "шрам: %s" % [e])
-	e = _errors_with("catches.json", func(d: Dictionary) -> void: (d["bribe_items"] as Dictionary).erase(Catches.SNITCH_BRIBE))
-	assert_true(_has_error(e, "Catches.SNITCH_BRIBE"), "откуп доносчицы: %s" % [e])
+	e = _errors_with("catches.json", func(d: Dictionary) -> void: (d["bribe_items"] as Dictionary).erase(Catches.snitch_bribe))
+	assert_true(_has_error(e, "snitch_bribe"), "откуп доносчицы: %s" % [e])
 
 
 ## Список навыков и шрамов, которые проверяются при загрузке, — все, что код читает по имени.
@@ -534,7 +505,7 @@ func test_o3_unknown_npc_fields_are_errors_and_power_is_one_field() -> void:
 	Combat.start(COMBAT)
 	var c: Dictionary = WorldState.combat
 	_put(fighter, Vector2i(7, 36))
-	Combat._join(c, fighter)
+	Combat.join(c, fighter)
 	assert_eq(int(c["units"][fighter]["power"]), int(d[fighter]["power"]))
 
 
@@ -588,7 +559,7 @@ func test_t3_restart_life_returns_to_the_point_and_keeps_the_head() -> void:
 	watch_signals(LoopManager)
 	LoopManager.restart_life("replay")
 	assert_eq(WorldState.fingerprint(), fp0, "мир — снимок точки")
-	assert_eq(WorldState.step, Replay._point_step())
+	assert_eq(WorldState.step, Snapshots.point_step(Head.current_point))
 	assert_true(Recorder.commands.is_empty(), "запись жизни — с начала")
 	assert_true(Head.facts.has("horst_temper"), "голова не трогается")
 	assert_eq(Head.life, life, "это не смерть")
@@ -597,7 +568,7 @@ func test_t3_restart_life_returns_to_the_point_and_keeps_the_head() -> void:
 
 func test_t3_replay_after_idle_time_starts_again_from_the_point() -> void:
 	_record_life()
-	var p0: int = Replay._point_step()
+	var p0: int = Snapshots.point_step(Head.current_point)
 	World.submit("look:2")  # только смотрел
 	TestKit.steps(Clock.STEPS_PER_MINUTE - 2)
 	assert_true(Replay.can_start(), "меньше минуты и только взгляд — можно")
@@ -644,7 +615,7 @@ func test_t3_skipping_runs_the_same_world_without_showing_or_saving() -> void:
 
 
 func test_t3_camp_saves_as_soon_as_wait_ends() -> void:
-	var scene: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	Clock.running = false
 	# Остался один шаг ожидания. Читаем файл сразу, до первого обычного шага мира.

@@ -1,14 +1,16 @@
 extends GutTest
-## Тест 18 (раздел 16, «Вторая половина арки платит»; ревью наград R7): после последней точки
-## возврата есть хотя бы один источник облегчения и хотя бы две причины смерти с картами, которых
-## раньше не встретить. Проверка наполнения — пока данные серой арки не устоялись, провал «ждёт»
+## Тест 18 (раздел 16, «Вторая половина арки платит»; ревью наград R7): во второй половине арки есть
+## хотя бы один источник облегчения и хотя бы две причины смерти с картами, которых раньше не
+## встретить. Середина арки (#137) — середина прогона мира без Ноя от точки ноль до развязки (смерть
+## пассивного Ноя, конец арки или четыре дня): заранее собранных точек возврата в каркасе нет. Проверка наполнения — пока данные серой арки не устоялись, провал «ждёт»
 ## (TestKit.fill_check, ревью избыточности B11).
 ##
 ## Как считается по данным:
-## - облегчение после последней точки — важный факт с источником не раньше неё; событие-спасение
-##   (rescue) не раньше неё или реактивное (без времени); действие с близостью или пакостью;
-## - «смерть, которой раньше не встретить» — причина, которую дают только события не раньше последней
-##   точки (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка она в offered_on.
+## - облегчение во второй половине — укрытие (hideout); действие с близостью или пакостью (спасение,
+##   обман, страх — по миру, по данным заранее не видно; важного факта больше нет, #120);
+## - «смерть, которой раньше не встретить» — причина, которую дают только события не раньше середины
+##   (die:причина), и ни бой, ни люди лагеря; «с картами» — у какого-то навыка в offered_on
+##   есть её способ (way:) или пережитый способ (survived:).
 
 
 func before_each() -> void:
@@ -16,16 +18,50 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	RunState.building = false
 	TestKit.reset()
 
 
-func _last_point_step() -> int:
-	var pts: Array[Dictionary] = ArcData.return_points()
-	return int(pts[pts.size() - 1]["step"]) if not pts.is_empty() else 0
+## Середина арки: середина прогона мира без Ноя от точки ноль до развязки.
+func _half_step() -> int:
+	RunState.building = true
+	SnapshotBuilder.begin_passive(Variants.defaults())
+	var script: Dictionary = SnapshotBuilder.passive_by_step()
+	var first: int = WorldState.step
+	var life: int = Head.life
+	var limit: int = first + 4 * Clock.STEPS_PER_DAY
+	while WorldState.step < limit and Head.life == life and WorldState.arc_outcome == "":
+		for cmd: Variant in script.get(WorldState.step, []):
+			World.submit(str(cmd))
+		World.step()
+	RunState.building = false
+	return first + (WorldState.step - first) / 2
 
 
 func _event_step(e: Dictionary) -> int:
-	return Clock.try_parse_time(str(e["at"])) if e.has("at") else -1
+	if e.has("at"):
+		return Clock.try_parse_time(str(e["at"]))
+	# Угроза по состоянию мира (каркас 14.12, раздел 2): появляется не раньше, чем событие
+	# по часам поставит флаг из её условий.
+	var at: int = -1
+	for c: Variant in e.get("when", []):
+		var cond: String = str(c)
+		if cond.begins_with("flag:"):
+			at = maxi(at, _flag_set_step(cond.trim_prefix("flag:")))
+	return at
+
+
+## Самый ранний шаг, когда событие по часам ставит флаг; -1 — ставится не по часам.
+func _flag_set_step(flag: String) -> int:
+	var best: int = -1
+	for e: Variant in ArcData.events():
+		var ed: Dictionary = e
+		if not ed.has("at") or not _effects(ed).has("set:" + flag):
+			continue
+		var at: int = Clock.try_parse_time(str(ed["at"]))
+		if best < 0 or at < best:
+			best = at
+	return best
 
 
 ## Все строки последствий события (then, else, ветки else_if) одним списком.
@@ -40,20 +76,12 @@ func _effects(e: Dictionary) -> Array[String]:
 	return out
 
 
-func _relief_after(last: int) -> Array[String]:
+func _relief_after(_last: int) -> Array[String]:
 	var found: Array[String] = []
-	for f: Variant in ArcData.facts():
-		var fd: Dictionary = f
-		if not bool(fd.get("important", false)):
-			continue
-		for src: Variant in fd.get("sources", []):
-			if Clock.try_parse_time(str((src as Dictionary).get("at", ""))) >= last:
-				found.append("факт " + str(fd["id"]))
-				break
-	for e: Variant in ArcData.events():
-		var ed: Dictionary = e
-		if bool(ed.get("rescue", false)) and (_event_step(ed) < 0 or _event_step(ed) >= last):
-			found.append("спасение " + str(ed["id"]))
+	# Укрытие (опора одиночки, #120): в него можно лечь в любое время.
+	for z: Variant in ArcData.zones():
+		if bool((ArcData.zones()[z] as Dictionary).get("hideout", false)):
+			found.append("укрытие " + str(z))
 	for a: Variant in ArcData.actions():
 		for x: Variant in (a as Dictionary).get("effects", []):
 			if str(x).begins_with("closeness:") or str(x).begins_with("spite:"):
@@ -70,7 +98,7 @@ func _late_deaths_with_cards(last: int) -> Array[String]:
 		var at: int = _event_step(ed)
 		for x: String in _effects(ed):
 			if x.begins_with("die:"):
-				var cause: String = x.trim_prefix("die:")
+				var cause: String = x.trim_prefix("die:").split(",")[0]  # третьим полем — исполнитель (#116)
 				if at >= last:
 					late[cause] = true
 				else:
@@ -87,24 +115,29 @@ func _late_deaths_with_cards(last: int) -> Array[String]:
 			for piece: String in raw.split("die:"):
 				if piece != raw.split("die:")[0]:
 					early[piece.split("\"")[0]] = true
-	var with_cards: Dictionary = {}
+	# Карты — по способу смерти (way:) или пережитому (survived:), каркас 14.12 (#120).
+	var offers: Dictionary = {}
 	for s: Variant in ArcData.skills().values():
 		for o: Variant in (s as Dictionary).get("offered_on", []):
-			with_cards[str(o).trim_prefix("death:")] = true
+			offers[str(o)] = true
+	var causes: Dictionary = ArcData.load_json("deaths.json").get("causes", {})
 	var out: Array[String] = []
 	for cause: Variant in late:
-		if not early.has(cause) and with_cards.has(cause):
+		var way: String = str((causes.get(cause, {}) as Dictionary).get("way", ""))
+		var cards: bool = offers.has("way:" + way) or offers.has("survived:" + way)
+		if not early.has(cause) and way != "" and cards:
 			out.append(str(cause))
 	return out
 
 
 func test_18_second_half_of_the_arc_pays() -> void:
-	var last: int = _last_point_step()
+	var half: int = _half_step()
+	TestKit.reset(12345, true)
 	var problems: Array[String] = []
-	if _relief_after(last).is_empty():
-		problems.append("после последней точки возврата нет ни одного источника облегчения")
-	var late: Array[String] = _late_deaths_with_cards(last)
+	if _relief_after(half).is_empty():
+		problems.append("во второй половине арки нет ни одного источника облегчения")
+	var late: Array[String] = _late_deaths_with_cards(half)
 	if late.size() < 2:
-		problems.append("после последней точки возврата причин смерти с картами, которых раньше не встретить: %d из 2 (%s)" % [
+		problems.append("во второй половине арки причин смерти с картами, которых раньше не встретить: %d из 2 (%s)" % [
 				late.size(), ", ".join(late)])
 	TestKit.fill_check(self, problems, "тест 18: вторая половина арки платит")

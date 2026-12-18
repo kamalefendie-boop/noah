@@ -1,0 +1,17 @@
+{
+	"_note": "Отклик серой арки (#122, каркас 14.12, раздел 11): ответы по умолчанию — по одному на тип изменения, без текста на экране (kind reaction). Свои реплики — по мере наполнения.",
+	"roles": {},
+	"responses": [
+		{"id":"default_died","type":"died","kind":"reaction","text":"Человек погиб."},
+		{"id":"default_wounded","type":"wounded","kind":"reaction","text":"Кто-то ранен."},
+		{"id":"default_item_lost","type":"item_lost","kind":"reaction","text":"Вещь пропала."},
+		{"id":"default_item_found","type":"item_found","kind":"reaction","text":"Вещь появилась."},
+		{"id":"default_revealed","type":"revealed","kind":"reaction","text":"Тайна раскрыта."},
+		{"id":"default_role_changed","type":"role_changed","kind":"reaction","text":"Роль перешла к другому."},
+		{"id":"default_relation_changed","type":"relation_changed","kind":"reaction","text":"Отношение изменилось."},
+		{"id":"default_left","type":"left","kind":"reaction","text":"Человек ушёл."},
+		{"id":"default_arrived","type":"arrived","kind":"reaction","text":"Человек вернулся."},
+		{"id":"default_place_changed","type":"place_changed","kind":"reaction","text":"Место изменилось."},
+		{"id":"default_noah_acted","type":"noah_acted","kind":"reaction","text":"Ной вмешался."}
+	]
+}

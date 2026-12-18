@@ -66,7 +66,7 @@ func test_outcast_gets_no_errands_and_is_not_searched() -> void:
 func _stand_near_object(id: String) -> void:
 	var c: Vector2i = Actions.object_cells[id]
 	for d: Vector2i in WorldState.DIRS:
-		if World.is_walkable(c + d):
+		if Grid.is_walkable(c + d):
 			WorldState.noah_x = c.x + d.x
 			WorldState.noah_y = c.y + d.y
 			return

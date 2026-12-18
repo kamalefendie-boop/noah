@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d2 14:33"
+			"wait_until": "d3 14:33"
 		},
 		{
 			"near": "npc:shchuka"
@@ -22,7 +22,7 @@
 			"say": "shchuka.forest.next"
 		},
 		{
-			"wait_until": "d2 19:10"
+			"wait_until": "d3 19:10"
 		},
 		{
 			"near": "npc:horst"
@@ -53,47 +53,47 @@
 	"variants": {},
 	"commands": [
 		[
-			18504,
+			30024,
 			0,
 			"talk:shchuka"
 		],
 		[
-			18504,
+			30024,
 			1,
 			"say:g_shchuka_forest"
 		],
 		[
-			18504,
+			30024,
 			2,
 			"say:shchuka.forest.next"
 		],
 		[
-			20720,
+			32240,
 			0,
 			"move:19,16"
 		],
 		[
-			20781,
+			32301,
 			0,
 			"talk:horst"
 		],
 		[
-			20781,
+			32301,
 			1,
 			"say:g_horst_goblins"
 		],
 		[
-			20781,
+			32301,
 			2,
 			"say:g_horst_frame"
 		],
 		[
-			20781,
+			32301,
 			3,
 			"say:horst.frame.next"
 		],
 		[
-			20782,
+			32302,
 			0,
 			"move:30,22"
 		]

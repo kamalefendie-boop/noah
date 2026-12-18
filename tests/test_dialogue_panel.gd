@@ -1,6 +1,6 @@
 extends GutTest
 ## Проверяем саму панель в окне с тем же масштабированием, что и у игры.
-const Camp = preload("res://scenes/camp.gd")
+const Camp = preload("res://scenes/main.gd")
 const WINDOWS: Array[Vector2i] = [
 	Vector2i(1152, 648), Vector2i(1280, 800), Vector2i(1600, 675), Vector2i(1920, 1080)
 ]
@@ -31,6 +31,14 @@ func _layout() -> void:
 		await get_tree().process_frame
 
 
+## Ответ «сплетни» на первом узле (#279) — последним, сверх ответов узла.
+func _gossip() -> int:
+	for o: Dictionary in Dialogues.options():
+		if str(o["id"]) == Gossip.OPEN:
+			return 1
+	return 0
+
+
 func _four_choices() -> void:
 	for id: String in ["sivy_drinks_evenings", "dogs_bark_at_night", "goblin_tracks_ford"]:
 		Knowledge.learn(id)
@@ -51,8 +59,8 @@ func test_short_history_and_choices_fit_after_resize() -> void:
 			var gap: float = hud.dialogue_options.global_position.y - text.global_position.y - text.get_content_height()
 			assert_between(gap, 10.0, 35.0, str(res))
 			assert_gte(text.size.y, float(text.get_content_height()), str(res))
-			assert_eq(hud.dialogue_options.get_child_count(), count)
-			var visible_area: Rect2 = hud._dialogue_body.scroll.get_global_rect().grow(1)
+			assert_eq(hud.dialogue_options.get_child_count(), count + _gossip())
+			var visible_area: Rect2 = hud.dialogue.body.scroll.get_global_rect().grow(1)
 			for reply: Button in hud.dialogue_options.get_children():
 				assert_true(visible_area.encloses(reply.get_global_rect()), str(res))
 				assert_true(hud.dialogue.get_global_rect().encloses(reply.get_global_rect()))
@@ -63,7 +71,7 @@ func test_short_history_and_choices_fit_after_resize() -> void:
 func test_history_follows_new_lines_and_preserves_manual_scroll() -> void:
 	_four_choices()
 	for i: int in range(20):
-		hud._history.append("Длинная строка разговора. ".repeat(4))
+		hud.dialogue.history.append("Длинная строка разговора. ".repeat(4))
 	hud.refresh()
 	await _layout()
 	var bar: VScrollBar = hud.dialogue_text.get_v_scroll_bar()
@@ -77,7 +85,7 @@ func test_history_follows_new_lines_and_preserves_manual_scroll() -> void:
 	assert_eq(bar.value, 0.0)
 	assert_same(hud.dialogue_options.get_child(0), first)
 	assert_eq(first.get_global_rect(), rect)
-	hud._history.append("Последняя реплика.")
+	hud.dialogue.history.append("Последняя реплика.")
 	hud.refresh()
 	await _layout()
 	assert_almost_eq(bar.value + bar.page, bar.max_value, 1.0)
@@ -93,9 +101,12 @@ func test_number_and_mouse_send_same_choices_in_order() -> void:
 	for count: int in [1, 4]:
 		if count == 4:
 			_four_choices()
+			Head.heard["yon:warned:0"] = true
+			Head.heard["yon:warned:1"] = true
+			hud.refresh()
 		await _layout()
 		var options: Array[Dictionary] = Dialogues.options()
-		assert_eq(options.size(), count)
+		assert_eq(options.size(), count + _gossip())
 		for i: int in range(count):
 			var button: Button = hud.dialogue_options.get_child(i)
 			var center: Vector2 = button.get_global_rect().get_center()
@@ -118,12 +129,12 @@ func test_number_and_mouse_send_same_choices_in_order() -> void:
 
 
 func test_combined_warnings_fit_and_overflow_is_scrollable() -> void:
-	var panel: Hud.DialoguePanel = hud._dialogue_body
+	var panel: DialogueView.DialoguePanel = hud.dialogue.body
 	panel.replace_options([])
 	var option: Dictionary = {"text": "Длинный ответ. ".repeat(16), "heard": true, "risky": true,
 			"impossible": true, "prev": "поверил"}
 	for i: int in range(4):
-		panel.add_reply(i, option, [Hud.CRUEL_MARK, Hud.LEVER_NAMES["leverage"]], func() -> void: pass)
+		panel.add_reply(i, option, [DialogueView.CRUEL_MARK, DialogueView.LEVER_NAMES["leverage"]], func() -> void: pass)
 	await _layout()
 	var last: Button = hud.dialogue_options.get_child(3)
 	for mark: String in ["ЖЕСТОКО", "СЛАБОСТЬ", "РИСКОВАННО", "УЖЕ СЛЫШАЛ", "спросит, откуда знаю", "поверил"]:
@@ -135,6 +146,60 @@ func test_combined_warnings_fit_and_overflow_is_scrollable() -> void:
 	await _layout()
 	assert_gt(panel.scroll.scroll_vertical, 0)
 	assert_gte(panel.history.size.y, float(panel.history.get_content_height()))
+
+
+func test_current_line_uses_header_and_history_restores_the_speaker() -> void:
+	var first: String = str(Dialogues.current_lines()[0]["text"])
+	assert_eq(hud.dialogue_name.text, ArcData.npc_name("yon"))
+	assert_eq(hud.dialogue_text.get_parsed_text(), first)
+	var current: String = hud.dialogue_text.text
+	assert_string_contains(current, DialogueView.COLOR_CURRENT)
+	_four_choices()
+	Head.heard["yon:warned:0"] = true
+	Head.heard["yon:warned:1"] = true
+	hud.refresh()
+	var answer: Button = hud.dialogue_options.get_child(2)
+	assert_false(answer.disabled)
+	answer.grab_focus()
+	hud.refresh()
+	assert_same(hud.dialogue_options.get_child(2), answer)
+	assert_true(answer.has_focus())
+	hud.command.connect(World.submit)
+	answer.pressed.emit()
+	World.step()
+	hud.refresh()
+	var lines: Array[Dictionary] = Dialogues.current_lines()
+	assert_eq(lines.size(), 2)
+	var transcript: String = hud.dialogue_text.get_parsed_text()
+	assert_true(transcript.begins_with(hud.dialogue_name.text.to_upper() + " — " + first))
+	assert_string_contains(transcript, "НОЙ — ")
+	assert_eq(transcript.count(hud.dialogue_name.text.to_upper()), 1)
+	assert_true(transcript.ends_with(str(lines[0]["text"]) + "\n" + str(lines[1]["text"])))
+	assert_false(hud.dialogue_text.text.contains(current), "Предыдущий узел перешёл в историю")
+	assert_string_contains(hud.dialogue_text.text, DialogueView.COLOR_PAST)
+	assert_string_contains(hud.dialogue_text.text, DialogueView.COLOR_FAMILIAR)
+
+
+func test_current_speech_stands_out_even_when_familiar() -> void:
+	var past: Color = Color(DialogueView.COLOR_PAST)
+	_check_contrast(past, DialogueView.DialoguePanel.BACKGROUND)
+	for color: Color in [Color(DialogueView.COLOR_CURRENT), Color(DialogueView.COLOR_FAMILIAR)]:
+		assert_gt(color.srgb_to_linear().get_luminance(), past.srgb_to_linear().get_luminance())
+	assert_ne(DialogueView.COLOR_CURRENT, DialogueView.COLOR_FAMILIAR)
+
+
+func test_speaker_changes_keep_attribution() -> void:
+	var node: Dictionary = Dialogues.current_node()
+	var original: Array = node["lines"]
+	var lines: Array[Dictionary] = []
+	for who: String in ["yon", "noah", "yon"]:
+		lines.append({"who": who, "text": "Реплика"})
+	node["lines"] = lines
+	Dialogues.node_shown.emit("yon", "start")
+	hud.refresh()
+	node["lines"] = original
+	var text: String = hud.dialogue_text.get_parsed_text()
+	assert_true(text.ends_with("НОЙ — Реплика\n\n%s — Реплика" % hud.dialogue_name.text.to_upper()))
 
 
 func test_contrast_of_reply_states() -> void:

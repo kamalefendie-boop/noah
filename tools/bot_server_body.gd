@@ -233,8 +233,8 @@ func _connect_signals() -> void:
 	Knowledge.guess_checked.connect(func(_id: String, confirmed: bool, thought: String) -> void:
 		_note("guess", ("подтвердилось: " if confirmed else "не так: ") + thought))
 	Knowledge.chain_found.connect(func(text: String) -> void: _note("chain", "Цепочка: " + text))
-	World.noah_thought.connect(func(_kind: String, text: String) -> void: _note("thought", text))
-	Development.relieved_now.connect(func(kind: String, amount: int) -> void:
+	Head.noah_thought.connect(func(_kind: String, text: String) -> void: _note("thought", text))
+	Head.relieved_now.connect(func(kind: String, amount: int) -> void:
 		_note("relief", "Стало легче (%s, %d)" % [kind, amount]))
 	Errands.auto_stopped.connect(func(reason: String) -> void: _note("stop", "Ожидание/автопоручение встало: " + reason))
 	Actions.finished.connect(func(id: String, label: String) -> void: _note("done", "Сделал: %s (%s)" % [label, id]))
@@ -249,7 +249,7 @@ func _connect_signals() -> void:
 
 
 func _note(kind: String, text: String) -> void:
-	if SnapshotBuilder.building or Development.simulating:
+	if RunState.building or RunState.simulating:
 		return
 	_events.append({"t": Clock.format_step(WorldState.step), "kind": kind, "text": text})
 
@@ -318,13 +318,13 @@ func _state() -> Dictionary:
 	s["lives_total"] = Head.total_lives
 	s["point"] = Head.current_point
 	s["outcome"] = WorldState.arc_outcome
-	s["game_over"] = LoopManager.game_over
+	s["limit"] = bool(LoopManager.last_record().get("limit", false))  # арку кончил второй предел (#119)
 	s["noah"] = {"cell": [cell.x, cell.y], "zone": _place(cell), "access": Perception.access_at(cell) if WorldState.combat.is_empty() else "",
 			"sneak": WorldState.sneak, "hidden": WorldState.hidden, "busy": WorldState.busy_action,
 			"frozen": WorldState.noah_frozen(),  # застыл после возврата: команды не принимаются
 			"sleep": WorldState.noah_sleep, "hungry": Body.hungry(), "tired": Body.tiredness(),
 			"wounds_halves": WorldState.noah_wounds, "poisoned": WorldState.noah_poison >= 0,
-			"stress": Head.stress, "stage": str(Development.stage()["id"]), "cracked": Head.cracked,
+			"stress": Head.stress, "stage": str(Growth.stage()["id"]), "cracked": Head.cracked,
 			"skills": Head.skills.duplicate(), "skill_points": Head.skill_points, "outcast": Catches.is_outcast()}
 	var items: Dictionary = WorldState.items
 	s["items"] = {"hands": items["hands"], "pockets": items["pockets"], "knives": items["knives"]}

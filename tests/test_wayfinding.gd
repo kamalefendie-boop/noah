@@ -88,7 +88,7 @@ func test_errand_in_test_arc_matches_the_journal_without_changing_the_world() ->
 	var area: Rect2i = Wayfinding.errand_area(WorldState.errand, Errands.current(), rects)
 	assert_true(area.has_area())
 	var cell: Vector2i = area.get_center()
-	assert_eq(Wayfinding.place_at(cell, ArcData.zones(), rects), Hud._place_of(cell.x, cell.y))
+	assert_eq(Wayfinding.place_at(cell, ArcData.zones(), rects), LifeWords.place_of(cell.x, cell.y))
 	assert_eq(WorldState.fingerprint(), before)
 
 
@@ -132,7 +132,7 @@ func _camp() -> Node3D:
 	window.size = Vector2i(1152, 648)
 	window.own_world_3d = true
 	add_child_autofree(window)
-	var camp: Node3D = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	window.add_child(camp)
 	Clock.running = false
 	camp.set_process(false)

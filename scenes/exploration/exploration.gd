@@ -1,27 +1,34 @@
-extends "res://scenes/camp.gd"
+extends "res://scenes/main.gd"
 ## Интерфейс исследования. Переиспользует обычный лагерь, команды и часы.
+const FieldLayout = preload("res://scenes/field_layout.gd")
 const Bar = preload("bar.gd")
 const Menu = preload("person_menu.gd")
 const Figures = preload("figures.gd")
 const Ink = preload("ink.gd")
 
+var _field_layout: FieldLayout
 var bar: Bar
 var menu: Menu
 var _ring: Control
 var _chosen_talk: String = ""
 var _last_step: int = -1
+var _menu_notice: String = ""
+
+const LOST_TARGET: String = "Цель больше не видна"
+const LOST_ACTION: String = "Действие больше недоступно"
 
 
-func _ready() -> void:
+func _start_play() -> void:
 	super()
 	_hud.person_menu = true
-	_hud.inventory.visible = _hud.inventory.visible and (Hud.debug or not WorldState.combat.is_empty())
+	_hud.inventory.visible = _hud.inventory.visible and Hud.debug  # в бою — та же полоса Ноя (#85)
+	_hud.lift_combat_buttons(-107, -75)  # над полосой вещей
 	_hud._refresh_buttons()
 	bar = Bar.new()
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
 	layer.move_child(bar, 1)
-	bar.setup(_errand_label, _eye)
+	bar.setup(_errand_label, _eye, _wait_hint)
 	bar.sneak_pressed.connect(func() -> void:
 		if not _hud.is_modal() and not _show.blocking():
 			_sneak_on = not WorldState.sneak
@@ -42,8 +49,17 @@ func _ready() -> void:
 		_ring.draw_arc(Vector2.ZERO, 22, 0, TAU, 48, Ink.GOLD, 2.0, true))
 	menu = Menu.new()
 	_hud.add_child(menu)
+	_field_layout = FieldLayout.new()
+	_field_layout.view = _view
+	_field_layout.menu = menu
+	_field_layout.places = _places
+	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label]
+	add_child(_field_layout)
 	menu.chosen.connect(_choose)
-	menu.visibility_changed.connect(func() -> void: _ring.visible = menu.visible)
+	menu.unavailable.connect(_unavailable)
+	menu.visibility_changed.connect(func() -> void:
+		_ring.visible = menu.visible
+		Clock.menu_open = menu.visible)  # пока меню открыто, время стоит (#227)
 	_hud.journal.visibility_changed.connect(func() -> void:
 		menu.close()
 		if _hud.journal.visible:
@@ -67,6 +83,8 @@ func _rebuild_view() -> void:
 		menu.close()
 	_talk_to = ""
 	super()
+	if _field_layout != null:
+		_field_layout.view = _view
 
 
 func _on_ticked() -> void:
@@ -114,20 +132,28 @@ func _update_player_view() -> void:
 func _refresh_exploration() -> void:
 	if bar == null:
 		return
+	var width: float = get_viewport().get_visible_rect().size.x * (_messages.anchor_right - _messages.anchor_left)
+	var inset: float = maxf(0, (width - FieldLayout.LINE_WIDTH) * 0.5)
+	_messages.offset_left = inset
+	_messages.offset_right = -inset
 	var peace: bool = WorldState.combat.is_empty()
-	bar.visible = peace and not Hud.debug and not _hud.is_modal() and not _show.blocking()
-	_errand_label.visible = bar.visible or (not peace and not Hud.debug)
-	_noah_face.set_offset(SIDE_LEFT, 22 if peace else 14)
-	_noah_face.set_offset(SIDE_RIGHT, 102 if peace else 122)
-	_noah_face.offset_top = -121 if peace else -149
-	_noah_face.offset_bottom = -21 if peace else -14
-	_busy_bar.size.x = _noah_face.size.x
+	# Полоса Ноя одна на лагерь и бой (#85): портрет, раны, состояния и вещи не прыгают при переходе.
+	bar.visible = not Hud.debug and not _hud.is_modal() and not _show.blocking()
+	bar.set_combat(not peace)
+	_errand_label.visible = (bar.visible and peace) or (not peace and not Hud.debug)
+	_noah_face.set_offset(SIDE_LEFT, 22)
+	_noah_face.set_offset(SIDE_RIGHT, 102)
+	_noah_face.offset_top = -121
+	_noah_face.offset_bottom = -21
+	_noah_face.busy_bar.size.x = _noah_face.size.x
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
 	if not peace:
-		_replay_hint.offset_left = 132
-		_replay_hint.offset_top = -24
+		_replay_hint.offset_left = 330
+		_replay_hint.offset_top = -20
+		if bar.visible:
+			bar.refresh_noah()
 	if peace:
 		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
 		_replay_hint.offset_left = 330
@@ -150,28 +176,49 @@ func _refresh_exploration() -> void:
 		_pin_menu()
 
 
+## Повторный щелчок заменяет только предыдущую подсказку меню.
+func _menu_feedback(text: String) -> void:
+	if _menu_notice != "":
+		_toast.drop(_menu_notice)
+	_menu_notice = text
+	if text != "":
+		_show_toast(text)
+
+
+func _unavailable(who: String) -> void:
+	if not _hud.is_modal() and not _show.blocking():
+		_menu_feedback(LOST_ACTION if _target_visible(who) else LOST_TARGET)
+
+
+## Доступные действия могут измениться, пока мир идёт. Не переназначаем цифры под рукой.
+func _menu_change(options: Array[Dictionary]) -> String:
+	var changed: bool = options.size() != menu.entries.size()
+	for i: int in range(menu.entries.size()):
+		var id: String = menu.entries[i]["id"]
+		if i < options.size() and options[i]["id"] == id:
+			continue
+		if not options.any(func(entry: Dictionary) -> bool: return entry["id"] == id):
+			return LOST_ACTION
+		changed = true
+	return "Список действий изменился" if changed else ""
+
+
 func _pin_menu() -> void:
-	var target: MeshInstance3D = Figures.figure(_view, menu.target)
-	var bounds: Vector2 = get_viewport().get_visible_rect().size
-	if _hud.is_modal() or _show.blocking() or not _target_visible(menu.target):
+	if _hud.is_modal() or _show.blocking():
 		menu.close()
 		return
-	var at: Vector2 = _camera.unproject_position(target.global_position)
+	if not _target_visible(menu.target):
+		menu.close()
+		_menu_feedback(LOST_TARGET)
+		return
 	if _last_step != WorldState.step:
 		_last_step = WorldState.step
-		var options: Array[Dictionary] = Menu.options(menu.target)
-		if options.size() != menu.entries.size():
+		var change: String = _menu_change(Menu.options(menu.target))
+		if change != "":
 			menu.close()
+			_menu_feedback(change)
 			return
-		for i: int in range(options.size()):
-			if menu.entries[i]["id"] != options[i]["id"]:
-				menu.close()
-				return
-	menu.place(at, bounds, maxf(43, bounds.y / _camera.size * 0.55))
-	if not _combat_hud.lines().is_empty():
-		var log_rect: Rect2 = _combat_hud._label.get_global_rect().grow(8)
-		if menu.get_global_rect().intersects(log_rect) and log_rect.end.y + menu.size.y < bounds.y - 8:
-			menu.position.y = log_rect.end.y
+	var target: MeshInstance3D = Figures.figure(_view, menu.target)
 	_ring.position = _camera.unproject_position(target.get_parent_node_3d().global_position)
 	menu.advance(Time.get_ticks_msec())
 
@@ -182,7 +229,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.keycode == KEY_ENTER and event.pressed and not event.echo \
 			and bar.visible and not _hud.is_modal() and not _show.blocking() and WorldState.combat.is_empty() \
-			and not Replay.active and not _hud.is_game_over():
+			and not Replay.active:
 		_next_person()
 		get_viewport().set_input_as_handled()
 		return
@@ -245,12 +292,19 @@ func _open_person(who: String, run: bool) -> void:
 	_talk_to = ""
 	_last_step = WorldState.step
 	menu.open_for(who, run)
-	if menu.visible:
-		_pin_menu()
+	if not menu.visible:
+		_menu_feedback("Сейчас нет доступных действий")
+		return
+	_menu_feedback("")
+	_pin_menu()
+	_field_layout.arrange()
 
 
 func _choose(id: String, who: String, run: bool) -> void:
-	if _hud.is_modal() or _show.blocking() or not _target_visible(who):
+	if _hud.is_modal() or _show.blocking():
+		return
+	if not _target_visible(who):
+		_menu_feedback(LOST_TARGET)
 		return
 	if not id.begins_with("talk:"):
 		_hud.press_button_id(id)
@@ -259,7 +313,7 @@ func _choose(id: String, who: String, run: bool) -> void:
 	if _start_talk(who):
 		return
 	var cell: Vector2i = WorldState.person_cell(who)
-	if World.is_walkable(cell) and _confirm_move():
+	if Grid.is_walkable(cell) and _confirm_move():
 		_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 		_talk_to = who
 		_talk_since = WorldState.step
@@ -283,3 +337,7 @@ func _update_look() -> void:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position()) if get_viewport().gui_get_hovered_control() == null else Vector2i(-1, -1)
 		return
 	super()
+
+
+func _exit_tree() -> void:
+	Clock.menu_open = false  # сцену пересобрали с открытым меню — часы не должны застрять (#227)

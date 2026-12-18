@@ -10,6 +10,44 @@ var _screen: Rect2
 var _camera: Camera3D
 var _pixels: float
 var _wounds: WoundMarks
+var _glyphs: GlyphMarks
+var _glyph_rows: Array[Dictionary] = []
+
+
+## Значки тушью над людьми (#109): состояния и намерение в бою — бумажный кружок с тушью, число у
+## «пьян» больше одного, красный ободок — намерение против Ноя. Рисуем в экранных координатах.
+class GlyphMarks extends Node2D:
+	const PAPER: Color = Color("ecdbb9")
+	const RIM: Color = Color("5a4630")
+	const THREAT: Color = Color("c2452f")
+	var rows: Array[Dictionary] = []
+
+	func show_rows(list: Array[Dictionary]) -> void:
+		rows = list
+		queue_redraw()
+		show()
+
+	func _draw() -> void:
+		var font: Font = ThemeDB.fallback_font
+		for row: Dictionary in rows:
+			var size: float = float(row["size"])
+			var at: Vector2 = row["pos"]
+			for g: Dictionary in row["glyphs"]:
+				var tex: Texture2D = UiArt.glyph_texture(str(g["code"]))
+				var alpha: float = float(g.get("alpha", 1.0))
+				var center: Vector2 = at + Vector2(size * 0.5, size * 0.5)
+				draw_circle(center, size * 0.5 + 2.0, Color(PAPER, 0.92 * alpha))
+				draw_arc(center, size * 0.5 + 2.0, 0.0, TAU, 24,
+						Color(THREAT if bool(g.get("threat", false)) else RIM, alpha), 1.5, true)
+				if tex != null:
+					draw_texture_rect(tex, Rect2(at, Vector2(size, size)).grow(-size * 0.12), false,
+							Color(1, 1, 1, alpha))
+				if int(g.get("count", 0)) > 1:
+					draw_string_outline(font, at + Vector2(size * 0.72, size + 2.0), str(g["count"]),
+							HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+					draw_string(font, at + Vector2(size * 0.72, size + 2.0), str(g["count"]),
+							HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+				at.x += size + 6.0
 
 
 ## Один знак на каждую рану. Рисуем под ногами в масштабе интерфейса, без перехвата ввода.
@@ -18,15 +56,17 @@ class WoundMarks extends Node2D:
 	const DROP_STEP: float = 14.0
 	var drops: bool = false
 	var count: int = 0
+	var half_last: bool = false
 
 	static func spacing(use_drops: bool) -> float:
 		return DROP_STEP if use_drops else SLASH_STEP
 
-	func show_at(rect: Rect2, wounds: int, use_drops: bool) -> void:
+	func show_at(rect: Rect2, wounds: int, use_drops: bool, half: bool = false) -> void:
 		position = rect.get_center().round()
-		if wounds != count or drops != use_drops:
+		if wounds != count or drops != use_drops or half != half_last:
 			drops = use_drops
 			count = wounds
+			half_last = half
 			queue_redraw()
 		show()
 
@@ -43,6 +83,14 @@ class WoundMarks extends Node2D:
 		for i: int in range(count):
 			draw_set_transform(Vector2((i - (count - 1) * 0.5) * spacing(drops), 0))
 			draw_polyline(border, Color("160f0b"), 3.0, true)
+			if half_last and i == count - 1:
+				# В очереди хода у Ноя может остаться половина раны.
+				draw_colored_polygon(shape, Color("60544b"))
+				var bottom: PackedVector2Array = PackedVector2Array([
+						Vector2(-10, 0), Vector2(10, 0), Vector2(10, 10), Vector2(-10, 10)])
+				for part: PackedVector2Array in Geometry2D.intersect_polygons(shape, bottom):
+					draw_colored_polygon(part, Color("ff7952"))
+				continue
 			draw_colored_polygon(shape, Color("de5037") if drops else Color("ee6846"))
 			if drops:
 				draw_polyline(PackedVector2Array([Vector2(-3, 3), Vector2(-3, 1), Vector2(-1, -2)]),
@@ -60,6 +108,8 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 	if camera == null:
 		if is_instance_valid(_wounds):
 			_wounds.hide()
+		if is_instance_valid(_glyphs):
+			_glyphs.hide()
 		return
 	_camera = camera
 	var viewport: Rect2 = camera.get_viewport().get_visible_rect()
@@ -85,6 +135,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 	var heads: Dictionary[Label3D, Rect2] = {}
 	var target: Rect2
 	var wounds: int = 0
+	_glyph_rows = []
 	var combat: Dictionary = WorldState.combat if not WorldState.combat.is_empty() else WorldState.quiet_combat
 	var fighters: Dictionary = combat.get("units", {})
 	for group: Dictionary in [people, units]:
@@ -101,6 +152,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 				(actor["intent"] as Label3D).visible = false
 				continue
 			_occupied.append(bounds)
+			_place_glyphs(actor, bounds)
 			if body == pointed:
 				target = bounds
 				var state: Dictionary = fighters.get(id, WorldState.npcs.get(id, {}))
@@ -121,6 +173,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 					labels.push_front(label)
 				else:
 					labels.append(label)
+	_show_glyphs(noah.get_parent() as Node3D)
 	if wounds > 0:
 		_show_wounds(noah.get_parent() as Node3D, target, wounds)
 	elif is_instance_valid(_wounds):
@@ -131,6 +184,41 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 		word.visible = viewport.has_point(camera.unproject_position(word.global_position))
 		if word.visible:
 			_arrange(word)
+
+
+## Ряд значков над головой (#109): состояния человека и намерение бойца. Подписи встают выше.
+func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
+	var list: Array[Dictionary] = []
+	for g: Variant in actor.get("glyphs", []):
+		list.append(g as Dictionary)
+	var intent: Dictionary = actor.get("intent_glyph", {})
+	if not intent.is_empty():
+		list.append(intent)
+	if list.is_empty():
+		return
+	var size: float = float(UiArt.px("world"))
+	var row: Vector2 = Vector2(list.size() * (size + 6.0) - 6.0, size)
+	var anchor: Vector2 = Vector2(bounds.get_center().x, bounds.position.y - GAP - size * 0.5)
+	var rect: Rect2 = place(_screen, anchor, row + Vector2(4, 4), _occupied, bounds)
+	_occupied.append(rect)
+	_glyph_rows.append({"pos": rect.position + Vector2(2, 2), "size": size, "glyphs": list})
+
+
+func _show_glyphs(world: Node3D) -> void:
+	if _glyph_rows.is_empty():
+		if is_instance_valid(_glyphs):
+			_glyphs.hide()
+		return
+	if not is_instance_valid(_glyphs):
+		_glyphs = GlyphMarks.new()
+		world.add_child(_glyphs)
+		world.visibility_changed.connect(_glyphs.hide)
+	_glyphs.show_rows(_glyph_rows)
+
+
+## Ряды значков, разложенные в этом кадре (для тестов и раскладки).
+func glyph_rows() -> Array[Dictionary]:
+	return _glyph_rows
 
 
 func _show_wounds(world: Node3D, body: Rect2, wounds: int) -> void:
@@ -209,3 +297,20 @@ static func place(screen: Rect2, anchor: Vector2, size: Vector2, occupied: Array
 				distance = shift.length()
 				break
 	return best
+
+
+# --- открытые методы (аудит В11): раскладка подписей вещей (FieldLayout) ---
+
+## Прямоугольники на экране, уже занятые подписями людей.
+func occupied_rects() -> Array[Rect2]:
+	return _occupied
+
+
+## Подписи разложены под эту камеру.
+func laid_for(camera: Camera3D) -> bool:
+	return _camera == camera
+
+
+## Разложить подпись рядом с её телом.
+func arrange(label: Label3D) -> void:
+	_arrange(label)

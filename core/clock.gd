@@ -17,6 +17,9 @@ var running: bool = false
 const DAY_PART_STARTS: Array[int] = [2, 5, 11, 17, 22]
 var speed: int = 1  # 1, 5 (автопоручение) или 20 (ожидание)
 var paused: bool = false
+## Открыто меню человека — часы стоят (решение автора 17.12.2026, #227). Отдельно от paused:
+## его каждый кадр пересчитывает сцена по своим окнам.
+var menu_open: bool = false
 ## Накопленная доля следующего шага (0..1). Нужна и для плавного движения фигурок.
 var fraction: float = 0.0
 
@@ -25,35 +28,8 @@ func reset() -> void:
 	running = false
 	speed = 1
 	paused = false
+	menu_open = false
 	fraction = 0.0
-
-
-func _process(delta: float) -> void:
-	if not running or paused:
-		return
-	fraction += delta * STEPS_PER_SECOND * float(speed)
-	var n: int = floori(fraction)
-	if n <= 0:
-		return
-	fraction -= float(n)
-	if n > MAX_STEPS_PER_FRAME:
-		n = MAX_STEPS_PER_FRAME
-		fraction = 0.0
-	advance(n)
-
-
-## Сделать до n шагов мира. После смерти в этом кадре шагов больше нет.
-## Возвращает число сделанных шагов.
-func advance(n: int) -> int:
-	var done: int = 0
-	var life_before: int = Head.life
-	while done < n and WorldState.arc_outcome == "":
-		World.step()
-		done += 1
-		if Head.life != life_before:
-			fraction = 0.0
-			break
-	return done
 
 
 # --- перевод времени ------------------------------------------------------
@@ -131,3 +107,8 @@ func is_daylight(step: int) -> bool:
 func _idiv(a: int, b: int) -> int:
 	@warning_ignore("integer_division")
 	return a / b
+
+
+## Часы стоят по любой причине: окна интерфейса или открытое меню человека.
+func stopped() -> bool:
+	return paused or menu_open

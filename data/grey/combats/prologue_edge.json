@@ -1,0 +1,143 @@
+{
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Бой пролога (каркас 14.12, раздел 6; «3. Геймплей» → «Начальный бой»; #107, #215; автор 17.12: три гоблина против трёх наёмников). Ной сам наносит четыре удара — уроки боя (lessons, CombatLessons): ближний сзади и спереди по гоблину без брони, бросок сзади и спереди по лучнику в лёгкой броне; урок подсказан строкой Ноя и кольцами на цели и на клетке. Ноя ранят, смертельный удар перехватывает Щука (noah_guard). Расстановка подобрана так, что обычный ИИ сам подставляет спины: проверяет tests/test_prologue_fight.gd (бой на 4–6 ходов). Поля — как в goblin_ravine.json.",
+	"label": "Гоблины у опушки",
+	"zone": "forest_edge",
+	"attacker": "noah",
+	"round_steps": 16,
+	"camp": [
+		"shchuka"
+	],
+	"noah_guard": "shchuka",
+	"units": [
+		{
+			"id": "pg_blade",
+			"name": "Гоблин",
+			"cell": [
+				12,
+				4
+			],
+			"dir": 6,
+			"armor": "none",
+			"wounds_max": 5,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			]
+		},
+		{
+			"id": "pg_creeper",
+			"name": "Гоблин с ножом",
+			"cell": [
+				4,
+				6
+			],
+			"dir": 0,
+			"armor": "none",
+			"wounds_max": 3,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			],
+			"style": "flanker"
+		},
+		{
+			"id": "pg_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				17,
+				5
+			],
+			"dir": 0,
+			"armor": "light",
+			"wounds_max": 6,
+			"ai": "ranged",
+			"range": 5,
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"style": "skirmisher",
+			"stamina": "weak"
+		},
+		{
+			"id": "pg_merc",
+			"name": "Наёмник",
+			"cell": [
+				10,
+				7
+			],
+			"dir": 6,
+			"armor": "light",
+			"wounds_max": 3,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "camp",
+			"weapon": "heavy"
+		},
+		{
+			"id": "pg_merc2",
+			"name": "Наёмник",
+			"cell": [
+				21,
+				5
+			],
+			"dir": 4,
+			"armor": "light",
+			"wounds_max": 3,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "camp",
+			"weapon": "light"
+		}
+	],
+	"on_win": [
+		"set:pro_won"
+	],
+	"on_flee": [],
+	"lessons": [
+		{
+			"id": "stab_back",
+			"target": "pg_blade",
+			"how": "stab",
+			"side": "back",
+			"thought": "Он дерётся со Щукой и не видит меня. Сзади."
+		},
+		{
+			"id": "stab_front",
+			"target": "pg_blade",
+			"how": "stab",
+			"side": "front",
+			"thought": "Теперь в лицо — одна рана, и он ответит."
+		},
+		{
+			"id": "throw_back",
+			"target": "pg_archer",
+			"how": "throw",
+			"side": "back",
+			"thought": "Лучник целится в другого. В спину — полоса широкая."
+		},
+		{
+			"id": "throw_front",
+			"target": "pg_archer",
+			"how": "throw",
+			"side": "front",
+			"thought": "Теперь он смотрит на меня и ждёт. Полоса узкая."
+		}
+	]
+}

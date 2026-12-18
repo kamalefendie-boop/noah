@@ -1,0 +1,37 @@
+{
+	"_note": "Черты людей по граням (каркас 14.12, раздел 8; #124). Закрытый список, одинаковый для всех арок: сюжет раздаёт черты людям (npcs.json → character), безымянным — набором по виду (nameless.json арки). Грани закрыты в коде: threat — угроза, anger — что злит, guards — кого бережёт (черта guards с целью: guards:<кто>), weakness — слабость, routine — распорядок (без черты: открывается, когда Ной видел человека в routine_places разных записях его распорядка за арку). У черты: facet — грань, label — как пишет журнал ({target} — имя того, кого бережёт), shows — проявление по умолчанию: условия мира, {who} — сам человек, {target} — цель guards. Ной видит человека, пока проявление верно, — черта узнана (грань открыта). У человека в npcs.json можно задать своё проявление; черта без проявления — ошибка данных. Слух — половина (heard:), только увидеть открывает целиком (knows:). facets — подписи граней на странице «Люди» журнала, routine_label — запись об узнанном распорядке. learned — тихая мысль Ноя, когда он узнал черту (seen — увидел, heard — слух; {кто} — имя, {черта} — подпись со строчной; #249). combat — боевые черты, один список с чертами людей (решение автора 17.12, #281): label — как черта зовётся, does — что она делает в бою. Код знает их коды (Combat.TRAITS) и проверяет, что каждая описана здесь. Бойцу черты дают npcs.json → traits, kinds.json → traits, units.*.traits в файле боя и черты характера (npcs.json → character), у которых есть запись в combat: суеверный суеверен и в бою.",
+	"routine_places": 3,
+	"facets": {"threat": "Угроза", "anger": "Что злит", "guards": "Кого бережёт", "weakness": "Слабость", "routine": "Распорядок"},
+	"routine_label": "Знаю, где и когда бывает",
+	"learned": {"seen": "{кто} — {черта}. Запомню.", "heard": "Говорят, {кто} — {черта}."},
+	"traits": {
+		"armed": {"facet": "threat", "label": "Вооружён"},
+		"hits_weak": {"facet": "threat", "label": "Бьёт слабых"},
+		"punishes": {"facet": "threat", "label": "Наказывает"},
+		"shoots": {"facet": "threat", "label": "Стреляет"},
+		"hates_lies": {"facet": "anger", "label": "Злит ложь"},
+		"hates_idlers": {"facet": "anger", "label": "Злит лень"},
+		"hates_thieves": {"facet": "anger", "label": "Злит кража"},
+		"guards_things": {"facet": "anger", "label": "Злят чужие у его вещей"},
+		"hates_night_noise": {"facet": "anger", "label": "Злит шум ночью"},
+		"guards": {"facet": "guards", "label": "Бережёт: {target}", "shows": ["near:{who},{target}"]},
+		"drinks": {"facet": "weakness", "label": "Пьёт", "shows": ["state:{who}.drunk>=1"]},
+		"sound_sleeper": {"facet": "weakness", "label": "Крепко спит", "shows": ["state:{who}.awake==0"]},
+		"fears_dark": {"facet": "weakness", "label": "Боится темноты"},
+		"fears_fire": {"facet": "weakness", "label": "Боится огня"},
+		"fears_boss": {"facet": "weakness", "label": "Боится начальства"},
+		"greedy": {"facet": "weakness", "label": "Жаден"},
+		"superstitious": {"facet": "weakness", "label": "Суеверен"}
+	},
+	"combat": {
+		"coward": {"label": "Трус", "does": "бежит, едва сторона дрогнула; аура смерти Ноя действует на него"},
+		"berserk": {"label": "Берсерк", "does": "не бежит"},
+		"leader": {"label": "Вожак", "does": "живой и на виду у своих держит сторону не ниже «дрогнула»"},
+		"thief": {"label": "Вор", "does": "убегая, подбирает ножи по пути"},
+		"fearsome": {"label": "Страшный", "does": "пока на ногах, чужая сторона его боится"},
+		"superstitious": {"label": "Суеверен", "does": "аура смерти Ноя действует на него"},
+		"meat_shield": {"label": "Прикрывается Ноем", "does": "держит Ноя между собой и ударом"},
+		"abductor": {"label": "Похититель", "does": "мужчин убивает, женщин утаскивает живыми"},
+		"preys_on_weak": {"label": "Бьёт слабых", "does": "бьёт по слабости, не мстит"}
+	}
+}

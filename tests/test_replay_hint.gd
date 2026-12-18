@@ -8,7 +8,7 @@ var _hint: Label
 func before_each() -> void:
 	TestKit.reset()
 	assert_true(LoopManager.save())
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(_camp)
 	_camp.process_mode = Node.PROCESS_MODE_DISABLED
 	Clock.running = false
@@ -98,3 +98,113 @@ func test_no_decision_stays_hidden_until_a_new_life() -> void:
 	_camp._update_replay_hint()
 	assert_true(_hint.visible)
 	assert_eq(_camp._replay_option, _camp.ReplayHint.PATH)
+
+
+func _press(code: Key = KEY_R) -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = code
+	key.pressed = true
+	_camp._unhandled_input(key)
+
+
+func test_missing_recording_including_other_point_explains_denial() -> void:
+	_record(false)
+	var first: String = Head.current_point
+	var other: String = str(ArcData.return_points()[1]["id"])
+	assert_ne(first, other)
+	Head.recordings[other] = Head.recordings[first]
+	Head.recordings.erase(first)
+	_camp._update_replay_hint()
+	assert_false(_hint.visible)
+	assert_true(Replay.lives_here().is_empty())
+	_camp._toast.clear()
+	_press()
+	assert_string_contains(_camp._toast.text, "нет записи")
+	assert_false(_camp._replay_menu.visible)
+	assert_false(Replay.active)
+
+
+func test_window_and_look_at_last_allowed_step() -> void:
+	_record(false)
+	var data: Dictionary = ArcData.load_json("return_points.json")
+	data["replay_window_minutes"] = 7
+	ArcData.overlay["return_points.json"] = data
+	Recorder.record(WorldState.step, "look:2")
+	WorldState.step += 7 * Clock.STEPS_PER_MINUTE
+	_camp._update_replay_hint()
+	assert_true(Replay.can_start())
+	assert_true(_hint.visible)
+	assert_string_contains(_hint.text, "7 мин")
+	assert_string_contains(_hint.text, "только смотрел")
+	_press()
+	assert_true(_camp._replay_menu.visible)
+	_press(KEY_ESCAPE)
+	WorldState.step += 1
+	_camp._update_replay_hint()
+	assert_false(Replay.can_start())
+	assert_false(_hint.visible)
+	_camp._toast.clear()
+	_press()
+	assert_string_contains(_camp._toast.text, "истекло")
+	assert_string_contains(_camp._toast.text, "7 мин")
+	assert_false(_camp._replay_menu.visible)
+
+
+func test_first_action_and_load_match_real_availability() -> void:
+	_record(false)
+	for i: int in range(100):
+		Recorder.record(WorldState.step, "look:1")
+	var looking: Dictionary = LoopManager.save_data()
+	World.submit("move:30,30")
+	World.step()
+	var moved: Dictionary = LoopManager.save_data()
+	for saved: Dictionary in [moved, looking, moved]:
+		assert_true(LoopManager.load_save_data(saved))
+		var available: bool = saved == looking
+		for frame: int in range(4):
+			_camp._update_replay_hint()
+			assert_eq(Replay.can_start(), available)
+			assert_eq(_hint.visible, available)
+		if not available:
+			_camp._toast.clear()
+			_press()
+			assert_string_contains(_camp._toast.text, "уже действовал")
+			assert_false(_camp._replay_menu.visible)
+			assert_false(Replay.active)
+
+
+func test_hint_keeps_window_when_cards_close_without_rescanning() -> void:
+	_record(true)
+	_camp._hud.skill_panel.show()
+	_camp._update_player_view()
+	var duration: String = "%d мин" % ArcData.replay_window_minutes()
+	assert_string_contains(_hint.text, duration)
+	assert_string_contains(_hint.text, "После выбора — R")
+	assert_string_contains(_hint.text, "только смотрел")
+	assert_eq(_camp._replay_option, _camp.ReplayHint.FIGHT)
+	_camp._hud.skill_panel.hide()
+	# Меняем запись без восстановления. Новый поиск потерял бы ранее найденный бой.
+	_record(false)
+	for frame: int in range(4):
+		_camp._update_player_view()
+		assert_string_contains(_hint.text, "Shift+R")
+		assert_string_contains(_hint.text, duration)
+		assert_false(_hint.text.contains("После выбора"))
+
+
+func test_stop_message_distinguishes_last_decision_and_divergence() -> void:
+	for diverged: bool in [false, true]:
+		var start: int = Snapshots.point_step(Head.current_point)
+		var check: int = start + Clock.STEPS_PER_MINUTE
+		Head.recordings[Head.current_point] = [{
+			"commands": [[start, 0, "look:1"], [check + 1, 0, "sneak:on"]],
+			"fingerprints": [[check, "другой мир"]] if diverged else [],
+		}]
+		_camp._start_replay(0)
+		assert_true(Replay.active)
+		for frame: int in range(10):
+			if Replay.active:
+				_camp._skip_path()
+		assert_false(Replay.active)
+		assert_eq(Replay.stopped_reason, "diverged" if diverged else "end")
+		assert_string_contains(Thoughts.text(), "иначе" if diverged else "последнего решения")

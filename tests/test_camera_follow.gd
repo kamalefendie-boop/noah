@@ -15,7 +15,7 @@ func before_each() -> void:
 	var viewport: SubViewport = SubViewport.new()
 	viewport.size = Vector2i(1152, 648)
 	add_child_autofree(viewport)
-	_camp = (load("res://scenes/camp.tscn") as PackedScene).instantiate()
+	_camp = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	viewport.add_child(_camp)
 	_camera = _camp.get("_camera")
 	_follow = _camp.get_node("CameraFollow")
@@ -33,7 +33,7 @@ func after_each() -> void:
 	await get_tree().process_frame
 	LoopManager.booted = false
 	SaveFile.remove_all(TEST_SETTINGS)
-	Settings.load_from(Settings.PATH)
+	Settings.load_from(TestKit.SETTINGS)
 
 
 func _drag(by: Vector2) -> void:
@@ -137,7 +137,7 @@ func test_setting_survives_reload_and_does_not_change_world() -> void:
 	Settings.test_build = false
 	Settings.load_from(TEST_SETTINGS)
 	assert_false(Settings.camera_lead)
-	assert_true(Settings.test_build)
+	assert_false(Settings.test_build, "тестовая сборка в настройках не хранится (В10)")
 	assert_true(Settings.wasd)
 	_follow._process(1.0)
 	assert_almost_eq(_center(), _hero(), Vector2.ONE * 0.02)

@@ -185,7 +185,9 @@ func test_attention_arc_is_the_same_on_screen_and_at_edge() -> void:
 	for mark: Dictionary in [on_screen[0], at_edge[0]]:
 		assert_eq(mark["mark"], "?")
 		assert_eq(mark["fill"], 0.5)
-	assert_true((view._people["patrol_1"]["label"] as Label3D).text.contains("насторожен"))
+	# «Насторожен» — значком тушью над головой (#109), словом — при наведении.
+	var glyphs: Array = view._people["patrol_1"]["glyphs"]
+	assert_true(glyphs.any(func(g: Dictionary) -> bool: return str(g["code"]) == "alert"))
 	guard["chase"] = WorldState.step + 1
 	assert_eq(view.attention_marks(camera, inside)[0]["mark"], "!")
 	guard["chase"] = 0
@@ -470,13 +472,13 @@ func test_combat_sight_of_noah_shortens_too() -> void:
 	_noah(noah)
 	var c: Dictionary = Combat.normalize({"id": "t", "turn": 1, "phase": "noah", "units": {}, "zone": "", "noah": true})
 	var from: Vector2i = noah + Vector2i(9, 0)
-	assert_true(Combat._see(c, from, 4, noah), "без навыка — на девять клеток")
+	assert_true(Combat.see(c, from, 4, noah), "без навыка — на девять клеток")
 	Head.skills["stealth"] = 1
-	assert_false(Combat._see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
-	assert_true(Combat._see(c, noah + Vector2i(8, 0), 4, noah))
+	assert_false(Combat.see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
+	assert_true(Combat.see(c, noah + Vector2i(8, 0), 4, noah))
 	Head.skills["stealth"] = 3
-	assert_false(Combat._see(c, noah + Vector2i(7, 0), 4, noah))
-	assert_true(Combat._see(c, noah + Vector2i(6, 0), 4, noah))
+	assert_false(Combat.see(c, noah + Vector2i(7, 0), 4, noah))
+	assert_true(Combat.see(c, noah + Vector2i(6, 0), 4, noah))
 
 
 # --- шрамы ----------------------------------------------------------------------
@@ -493,10 +495,10 @@ func test_numb_scar() -> void:
 func test_closeness_with_scars() -> void:
 	Head.stress = 13
 	Head.scars = ["numb"] as Array[String]
-	Development.closeness("shchuka")
+	Growth.closeness("shchuka")
 	assert_eq(Head.stress, 12, "вдвое меньше (2 → 1)")
 	Head.scars = ["numb", "cold_hands"] as Array[String]
-	Development.closeness("yon")
+	Growth.closeness("yon")
 	assert_eq(Head.stress, 12, "«Холодные руки» — близость не действует")
 	assert_true(Actions._is_closeness(Actions.actions["sit_with_shchuka"]))
 	WorldState.npcs["shchuka"]["out"] = ""

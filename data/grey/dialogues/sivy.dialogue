@@ -6,7 +6,7 @@ using World
 ~ start
 Сивый: Чего вылупился, щенок?
 - Агнес копит сонную траву. Она хочет сбежать. [if check("fact:massacre_seen") and check("any:fact:agnes_hoards|fact:agnes_will_drug_feast|fact:agnes_spiked_barrel") /] [#leverage, #risky] [ID:g_sivy_agnes] => betray
-- Ты сдохнешь этой ночью, Сивый. [#fear, #risky, #angry=rage] [ID:g_sivy_fear] => rage
+- Ты сдохнешь этой ночью, Сивый. [#threaten, #risky, #angry=rage] [ID:g_sivy_fear] => rage
 - Ничего. [ID:g_sivy_bye] => END
 
 ~ betray
