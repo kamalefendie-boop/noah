@@ -108,6 +108,13 @@
       "slot": true,
       "pr": 374,
       "merging": true
+    },
+    "NO-376": {
+      "title": "Внешний вид — зона Codex",
+      "issue": 376,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
