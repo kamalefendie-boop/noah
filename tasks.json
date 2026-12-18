@@ -88,7 +88,7 @@
       "after": [],
       "manual": true,
       "state": "active",
-      "owner": "codex-5a7157f718dc22d8",
+      "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/mill",
         "assets/mill",
@@ -99,8 +99,8 @@
         "tests/test_mill.gd",
         "tests/test_mill.gd.uid"
       ],
-      "note": "Эскизы 2734f89. До реализации ждём выбора автора.",
-      "updated": "2026-12-18T21:06:29+00:00"
+      "note": "Автор остановил прежний чат и передал #390 целиком этому чату, включая черновики в codex/390-mill.",
+      "updated": "2026-12-18T21:30:40+00:00"
     },
     "NO-391": {
       "title": "Шаги по поверхностям",
