@@ -119,7 +119,17 @@
       "issue": 333,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "scenes/main.gd",
+        "tests/test_main_menu_info.gd",
+        "tests/test_main_menu_info.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T11:04:59+00:00"
     }
   }
 }
