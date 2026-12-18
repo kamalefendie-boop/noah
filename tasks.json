@@ -65,7 +65,27 @@
       "issue": 109,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "art/ui/glyphs",
+        "art/ui/items",
+        "art/ui/journal_page.png",
+        "art/ui/journal_page.png.import",
+        "scenes/ui_art.gd",
+        "scenes/ui_art.gd.uid",
+        "scenes/inventory_line.gd",
+        "scenes/hud.gd",
+        "scenes/memory_page.gd",
+        "scenes/figure_labels.gd",
+        "scenes/world_view.gd",
+        "data/ui_icons.json",
+        "tests/test_ui_art.gd",
+        "tests/test_ui_art.gd.uid",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T04:04:08+00:00"
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
