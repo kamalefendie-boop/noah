@@ -19,4 +19,4 @@
 | [NO-109](https://github.com/kamalefendie-boop/noah/issues/109) | Значки состояний и иконки предметов (ждёт картинки) | Свободно | — |  |
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Сплетни: дело из прошлой жизни — невозможное знание | Свободно | — |  |
+| [NO-279](https://github.com/kamalefendie-boop/noah/issues/279) | Сплетни: дело из прошлой жизни — невозможное знание | В работе | agent-864c8a764cfd3b92 | core/dialogues.gd, core/gossip.gd, core/head.gd, tests/test_gossip.gd |

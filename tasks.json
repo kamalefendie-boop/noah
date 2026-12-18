@@ -92,7 +92,16 @@
       "issue": 279,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/dialogues.gd",
+        "core/gossip.gd",
+        "core/head.gd",
+        "tests/test_gossip.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T00:50:30+00:00"
     }
   }
 }
