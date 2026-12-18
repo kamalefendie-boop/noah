@@ -99,25 +99,6 @@
       "updated": "2026-12-18T15:25:22+00:00",
       "slot": true
     },
-    "NO-373": {
-      "title": "Лог: время на выбор карты и глубины срыва",
-      "issue": 373,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/session_log.gd",
-        "scenes/hud.gd",
-        "tests/test_choice_time.gd",
-        "tests/test_choice_time.gd.uid"
-      ],
-      "note": "Время на выбор карты и глубины срыва",
-      "updated": "2026-12-18T16:50:35+00:00",
-      "slot": true,
-      "pr": 374,
-      "merging": true
-    },
     "NO-376": {
       "title": "Внешний вид — зона Codex",
       "issue": 376,
