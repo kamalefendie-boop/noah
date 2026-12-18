@@ -78,7 +78,15 @@
       "issue": 317,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/grey/drama.json",
+        "data/grey/snapshots",
+        "data/grey/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-18T09:40:56+00:00"
     },
     "NO-318": {
       "title": "Правило: серую арку правят по задаче",
