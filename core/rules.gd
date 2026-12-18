@@ -886,7 +886,9 @@ static func check(conds: Array[Dictionary]) -> bool:
 
 ## Человек в мире: Ной или тот, кто не выбыл (убитый, похищенный, ушедший — нет).
 static func _in_world(who: String) -> bool:
-	return who == "noah" or str(WorldState.npcs[who]["out"]) == ""
+	if who == "noah":
+		return not RunState.no_noah  # «мир без Ноя» (#303, #308): ни места, ни соседства у Ноя нет
+	return str(WorldState.npcs[who]["out"]) == ""
 
 
 static func check_one(c: Dictionary) -> bool:
