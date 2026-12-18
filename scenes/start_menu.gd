@@ -85,13 +85,15 @@ func _ready() -> void:
 		var title: Label = Ink.line(box, MenuBackdrop.title(), 68)
 		title.name = "title"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Стоп-кадр места (#340) — крупно, на месте портрета: середина кадра (там Ной) заполняет рамку.
+	# Высота меню от кадра не зависит.
 	shot = TextureRect.new()
 	shot.name = "shot"
-	shot.custom_minimum_size = Vector2(364, 205)
+	shot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	shot.visible = false
-	box.add_child(shot)
+	_portrait.add_child(shot)
 	_message = Ink.line(box, "", 17, Ink.GOLD)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD  # длинная строка не раздвигает рамку (#348)
@@ -265,7 +267,7 @@ const PROLOGUE_ASK: String = "Пролог уже пройден.\nНачать 
 const LOADING: String = "Загрузка…"
 
 
-## Стоп-кадр места, где Ной остановился (#333), вместо портрета; нет кадра — портрет.
+## Стоп-кадр места, где Ной остановился (#333, #340), поверх портрета; нет кадра — портрет.
 func _show_shot(on: bool) -> void:
 	var img: Image = null
 	if on and FileAccess.file_exists(LoopManager.shot_path()):
