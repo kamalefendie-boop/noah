@@ -646,6 +646,7 @@ func _ink_hit(e: Dictionary) -> void:
 			InkFx.fly(self, "blood_splash", b + up, dir, key)
 	if bool(e.get("killed", false)):
 		InkFx.ground(self, "blood_pool", b, key + ":pool")
+		InkFx.fly(self, "dust_fall", b + Vector3(0.0, INK_HEIGHT * 0.4, 0.0), dir, key + ":fall")  # пыль от падения (#179, шаг 3)
 
 
 func _tell(e: Dictionary) -> void:
@@ -1067,6 +1068,30 @@ func _update_noah(delta: float = -1.0) -> void:
 		_turn_body(delta)
 	noah.position = pos
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
+	_run_dust()
+
+
+## Пыль из-под ног бегущего Ноя (#179, шаг 3; только показ): по облачку на каждую клетку, с которой он
+## сошёл бегом, вне боя. Вариант — от шага и клетки, без случайности.
+var _dust_cell: Vector2i = Vector2i(-1, -1)
+
+
+func _run_dust() -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell == _dust_cell:
+		return
+	var left: Vector2i = _dust_cell
+	_dust_cell = cell
+	if run_dust_due(left, cell, Grid.noah_steps_per_cell(), not WorldState.combat.is_empty()) and InkFx.can_show():
+		var dir: Vector3 = cell_center(cell) - cell_center(left)
+		InkFx.fly(self, "dust_run", cell_center(left) + Vector3(0.0, 0.25, 0.0), dir,
+				"dust:%d:%d:%d" % [WorldState.step, left.x, left.y])
+
+
+## Нужна ли пыль: Ной сошёл с соседней клетки на бегу (не крадётся, без тяжёлой ноши), не в бою.
+static func run_dust_due(left: Vector2i, cell: Vector2i, steps_per_cell: int, in_combat: bool) -> bool:
+	return not in_combat and left != Vector2i(-1, -1) and Rules.dist(left, cell) == 1 \
+			and steps_per_cell == int(Grid.STEPS_PER_CELL["run"])
 
 
 ## Стоящий Ной поворачивается телом туда, куда смотрит (noah_dir — взгляд за курсором; #367): тело и то, что
