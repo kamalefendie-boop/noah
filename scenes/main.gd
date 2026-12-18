@@ -86,6 +86,8 @@ var _show: DeathShow
 var _restored_info: Dictionary = {}
 ## Пауза по Esc (#324): меню с кнопками, мир стоит.
 var _pause: PauseMenu
+## Настройки открыты из меню паузы (#339): Esc возвращает в паузу, а не в игру.
+var settings_from_pause: bool = false
 ## Главное меню (#333): время в игре и стоп-кадры места — сохранения и точки возврата.
 var _play_acc: float = 0.0
 ## Затухание экрана (#333): вход в игру, выход, откат жизни.
@@ -152,7 +154,9 @@ func _prepare_scene() -> void:
 		Clock.paused = _hud.wants_pause()
 		if _view != null:
 			_view.set_process(true))
-	_pause.settings_wanted.connect(func() -> void: _hud.show_journal_page(Hud.SETTINGS_TAB))
+	_pause.settings_wanted.connect(func() -> void:
+		_hud.show_journal_page(Hud.SETTINGS_TAB)
+		settings_from_pause = true)
 	_replay_menu = ReplayMenu.new()
 	add_child(_replay_menu)
 	_replay_menu.closed.connect(func() -> void: Clock.paused = _hud.wants_pause())
@@ -177,6 +181,8 @@ func _prepare_scene() -> void:
 			layer.visible = not _hud.journal.visible
 		if _hud.journal.visible:
 			_sleep.visible = false
+		else:
+			settings_from_pause = false
 		Clock.paused = _hud.wants_pause())
 	_hud.pause_page.visibility_changed.connect(func() -> void:
 		if _view != null:
@@ -1303,7 +1309,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if event.pressed and not event.echo:
 			if _hud.journal.visible:
+				var back: bool = settings_from_pause and _hud.pause_page.is_visible_in_tree()
 				_hud.toggle_journal()
+				if back:
+					open_pause()  # пришли из паузы — назад в паузу (#339)
 			else:
 				open_pause()
 		return
