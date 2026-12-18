@@ -7,7 +7,7 @@ using World
 Хорст: Говори. Коротко.
 - В лесу гоблины. Они ждут, когда лагерь уснёт. [if check("fact:goblins_wait_sleep") /] [#fact, #uses=goblins_wait_sleep, #lie=shchuka] [ID:g_horst_goblins] => goblins
 - На пиру всех хотят усыпить. [if check("fact:agnes_will_drug_feast") /] [#fact] [ID:g_horst_drug] => words
-- Этой ночью все умрут. И ты. [#fear, #risky, #angry=rage] [ID:g_horst_fear] => rage
+- Этой ночью все умрут. И ты. [#threaten, #risky, #angry=rage] [ID:g_horst_fear] => rage
 - Ничего, капитан. [ID:g_horst_bye] => END
 
 ~ goblins

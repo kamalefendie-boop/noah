@@ -8,7 +8,7 @@ using World
 - Что слышно, Йон? [ID:g_yon_news] => news
 - Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:massacre_seen") and check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
 - Я знаю про жестянку под котлом. [if check("fact:yon_teeth") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
-- Ты тоже умрёшь, Йон. Я видел. [#fear, #risky] [ID:g_yon_fear] => afraid
+- Ты тоже умрёшь, Йон. Я видел. [#threaten, #risky] [ID:g_yon_fear] => afraid
 - Иду. [ID:g_yon_bye] => END
 
 ~ news
