@@ -104,9 +104,10 @@
         "tests/test_choice_time.gd.uid"
       ],
       "note": "Время на выбор карты и глубины срыва",
-      "updated": "2026-12-18T16:40:34+00:00",
+      "updated": "2026-12-18T16:50:35+00:00",
       "slot": true,
-      "pr": 374
+      "pr": 374,
+      "merging": true
     }
   }
 }
