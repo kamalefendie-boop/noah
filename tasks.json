@@ -44,14 +44,18 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-18T09:42:54+00:00",
+      "updated": "2026-12-18T09:48:09+00:00",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/exploration/bar.gd",
+        "scenes/exploration/exploration.gd",
+        "scenes/hud.gd",
         "scenes/combat_hud.gd",
         "scenes/noah_face.gd",
         "scenes/inventory_line.gd",
+        "scenes/memory_page.gd",
         "tests/test_combat_hud_layout.gd",
+        "tests/test_exploration.gd",
         "tests/test_noah_panel.gd",
         "tests/test_noah_panel.gd.uid"
       ]
