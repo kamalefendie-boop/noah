@@ -73,32 +73,10 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "scenes/hover_line.gd",
-        "scenes/hover_line.gd.uid",
-        "core/knowledge.gd",
-        "docs/world-system.md",
-        "scenes/noah_face.gd",
-        "scenes/camera_follow.gd",
-        "tests/test_scene.gd",
-        "tests/test_camp_signs.gd",
-        "tests/test_exploration.gd",
-        "tests/test_replay_hint.gd",
-        "tests/test_session_log.gd",
-        "tests/test_wayfinding.gd",
-        "tests/test_person_menu_cost.gd",
-        "tests/test_camera_follow.gd",
-        "tests/test_settings_page.gd",
-        "tests/test_controls_page.gd",
-        "tests/test_figure_labels.gd",
-        "tests/test_memory_page.gd",
-        "tests/test_journal_layout.gd",
-        "tests/test_log_folder.gd",
-        "tests/test_dialogue_panel.gd",
-        "tests/test_people_page.gd",
-        "docs/index.md"
+        "scenes/combat_hud.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T12:15:30+00:00"
+      "updated": "2026-12-18T12:27:54+00:00"
     }
   }
 }
