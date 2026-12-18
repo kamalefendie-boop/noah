@@ -25,6 +25,8 @@ var quit_button: Button
 var message: Label
 ## Какая кнопка ждёт подтверждения: "", "restart" или "menu".
 var confirming: String = ""
+## Затухание экрана перед выходом и откатом (#333); нет — без затухания.
+var fade: ScreenFade
 
 ## Выходы. Подменяются в тестах.
 var _restart: Callable = func() -> void: LoopManager.restart_from_point()
@@ -65,7 +67,7 @@ func _ready() -> void:
 		settings_wanted.emit())
 	restart_button = _button(box, RESTART, func() -> void: choose("restart"))
 	menu_button = _button(box, TO_MENU, func() -> void: choose("menu"))
-	quit_button = _button(box, "Выйти на рабочий стол", func() -> void: _quit.call())
+	quit_button = _button(box, "Выйти на рабочий стол", func() -> void: _after_fade(_quit))
 	message = Ink.line(box, "", 16, Ink.GOLD)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD
 	message.custom_minimum_size = Vector2(380, 70)
@@ -106,7 +108,14 @@ func choose(what: String) -> void:
 		message.text = ROLLBACK_WARNING + "\n" + QUIT_NOTE
 		return
 	visible = false
-	(_restart if what == "restart" else _to_menu).call()
+	_after_fade((_restart if what == "restart" else _to_menu))
+
+
+func _after_fade(act: Callable) -> void:
+	if fade == null:
+		act.call()
+	else:
+		fade.to_black("", act)
 
 
 func _reset() -> void:

@@ -36,8 +36,9 @@ func _key(code: Key) -> void:
 	_scene._unhandled_input(ev)
 
 
+## Клавиши — раздел «Управление» страницы настроек (#328).
 func _box() -> VBoxContainer:
-	return _page.get_child(0) as VBoxContainer
+	return _page.sections["Управление"] as VBoxContainer
 
 
 ## Все строки «клавиши → действие» страницы.
@@ -63,7 +64,7 @@ func test_groups_follow_context_in_order() -> void:
 		if child is Label:
 			titles.append((child as Label).text)
 	var last: int = -1
-	for title: String in ["Общее", "Ходьба и камера", "Люди и действия", "Повтор", "Бой", "Настройки"]:
+	for title: String in ["Общее", "Ходьба и камера", "Люди и действия", "Повтор", "Бой", "Клавиши"]:
 		var at: int = titles.find(title)
 		assert_gt(at, last, "группа «%s» на своём месте" % title)
 		last = at
@@ -119,6 +120,7 @@ func test_wound_choice_marks_the_selected_one_in_words() -> void:
 
 
 func test_long_page_scrolls_to_settings_and_closing_sends_no_command() -> void:
+	_page.show_section("Интерфейс")  # логи — в разделе «Интерфейс» (#328)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_page.ensure_control_visible(_page.logs)

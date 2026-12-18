@@ -77,6 +77,13 @@ var _show: DeathShow
 var _restored_info: Dictionary = {}
 ## Пауза по Esc (#324): меню с кнопками, мир стоит.
 var _pause: PauseMenu
+## Главное меню (#333): время в игре и стоп-кадры места — сохранения и точки возврата.
+var _play_acc: float = 0.0
+## Затухание экрана (#333): вход в игру, выход, откат жизни.
+var _fade: ScreenFade
+var _shot_due: bool = false
+var _point_shot_due: bool = false
+const SHOT_SIZE: Vector2i = Vector2i(384, 216)
 
 
 func _ready() -> void:
@@ -88,6 +95,7 @@ func _ready() -> void:
 			_prepare_scene()
 			if LoopManager.try_continue():
 				_start_play()
+				_screen_fade().from_black()
 				return
 		_show_start()
 	else:
@@ -101,18 +109,20 @@ func _show_start() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	var start: StartMenu = StartMenu.new()
 	start.process_mode = Node.PROCESS_MODE_ALWAYS
+	start.fade = _screen_fade()
 	start.chosen.connect(func(fresh: bool) -> void:
 		if _hud == null:
 			_prepare_scene()
 		if fresh:
-			LoopManager.boot_new()
+			LoopManager.boot_new(start.skip_prologue)
 		elif not LoopManager.try_continue():
 			start.load_failed()
 			return
 		start.hide()
 		start.queue_free()
 		_start_play()
-		process_mode = Node.PROCESS_MODE_INHERIT)
+		process_mode = Node.PROCESS_MODE_INHERIT
+		_fade.from_black())
 	add_child(start)
 
 
@@ -126,6 +136,7 @@ func _prepare_scene() -> void:
 	_hud = Hud.new()
 	add_child(_hud)
 	_pause = PauseMenu.new()
+	_pause.fade = _screen_fade()
 	add_child(_pause)
 	_pause.resumed.connect(func() -> void:
 		Clock.paused = _hud.wants_pause()
@@ -173,6 +184,10 @@ func _prepare_scene() -> void:
 
 func _start_play() -> void:
 	LoopManager.world_restored.connect(_on_world_restored)
+	LoopManager.saved.connect(func() -> void: _shot_due = true)
+	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
+		if str(info.get("reason", "")) != "load":
+			_point_shot_due = true)
 	LoopManager.arc_ended.connect(_on_arc_ended)
 	SessionLog.start()  # лог для теста на друзьях: user://session_logs/
 	World.ticked.connect(_on_ticked)
@@ -266,6 +281,8 @@ func _sync_messages() -> void:
 
 
 func _process(delta: float) -> void:
+	_count_play_time(delta)
+	_take_shots()
 	if _replay_menu.visible:
 		Clock.paused = true
 		return
@@ -1128,6 +1145,48 @@ func _replay_input(event: InputEvent) -> bool:
 	if not Replay.active:
 		_finish_path()
 	return true
+
+
+func _screen_fade() -> ScreenFade:
+	if _fade == null:
+		_fade = ScreenFade.new()
+		add_child(_fade)
+	return _fade
+
+
+## Время в игре (#333): идёт, пока игра запущена и не на паузе. Только показ в главном меню.
+func _count_play_time(delta: float) -> void:
+	if not LoopManager.booted or not Clock.running or Clock.paused:
+		return
+	if Head.current_point != "" and Prologue.enabled and not Settings.prologue_seen:
+		Settings.prologue_seen = true  # дошёл до первой точки — пролог пройден (#333)
+		Settings.save()
+	_play_acc += delta
+	if _play_acc >= 1.0:
+		Head.play_seconds += int(_play_acc)
+		_play_acc -= float(int(_play_acc))
+
+
+## Стоп-кадр места для главного меню (#333): после сохранения и после возврата к жизни — в первый кадр,
+## где на экране только мир (без окон, паузы и показа смерти). Без графики не снимается.
+func _take_shots() -> void:
+	if not (_shot_due or _point_shot_due) or not shots_possible() or _hud.is_modal() or _pause.visible \
+			or _show.blocking() or _replay_menu.visible:
+		return
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(SHOT_SIZE.x, SHOT_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	if _shot_due:
+		img.save_png(LoopManager.shot_path())
+	if _point_shot_due:
+		img.save_png(LoopManager.checkpoint_shot_path())
+	_shot_due = false
+	_point_shot_due = false
+
+
+static func shots_possible() -> bool:
+	return DisplayServer.get_name() != "headless"
 
 
 ## Пауза по Esc (#324): мир и фигуры стоят, пока открыто меню паузы.
