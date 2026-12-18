@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-341, NO-343 · Слияние и проверка main — NO-341
+Места PR · Codex 0/3 · Claude 1/5: NO-343 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -15,7 +15,6 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | На ревью | agent-864c8a764cfd3b92 | [PR #361](https://github.com/kamalefendie-boop/noah/pull/361) · Строка о сохранении на экране загрузки · scenes/start_menu.gd, tests/test_main_menu_info.gd |
 | [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |
 | [NO-343](https://github.com/kamalefendie-boop/noah/issues/343) | Настройки: по умолчанию полный экран без рамки, «Сбросить настройки» | На ревью | agent-864c8a764cfd3b92 | [PR #363](https://github.com/kamalefendie-boop/noah/pull/363) · Окно без рамки по умолчанию, сброс настроек · core/settings.gd, scenes/pause_page.gd, tests/test_settings_reset.gd, tests/test_settings_reset.gd.uid |
 | [NO-344](https://github.com/kamalefendie-boop/noah/issues/344) | Меню: места под звуки кнопок | Свободно | — |  |

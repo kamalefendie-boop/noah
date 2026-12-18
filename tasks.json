@@ -46,23 +46,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-341": {
-      "title": "Меню: строка о сохранении на экране «Загрузка…» новой игры",
-      "issue": 341,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/start_menu.gd",
-        "tests/test_main_menu_info.gd"
-      ],
-      "note": "Строка о сохранении на экране загрузки",
-      "updated": "2026-12-18T15:12:48+00:00",
-      "slot": true,
-      "pr": 361,
-      "merging": true
-    },
     "NO-342": {
       "title": "Меню: мелочи одним заходом",
       "issue": 342,
