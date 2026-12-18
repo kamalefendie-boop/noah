@@ -863,9 +863,6 @@ func _update_cursor_note(delta: float) -> void:
 	_cursor_note.position = at
 
 
-const AIM_HELP: String = "Щелчок — бросить, Esc или правая кнопка — опустить руку"
-
-
 ## Кнопка «Бросить камень»: прицел. Взгляд Ноя застывает — сменить сторону можно, только выйдя из прицела.
 func start_aim() -> void:
 	if aiming:
@@ -882,7 +879,6 @@ func start_aim() -> void:
 	_stone_aim.show_cells(_aim_cells)
 	if _view != null and _view.figure != null:
 		_view.figure.aim(true)
-	_show_service(AIM_HELP)
 
 
 ## Опустить руку без броска.
@@ -895,7 +891,6 @@ func end_aim() -> void:
 		_stone_aim.hide_aim()
 	if _view != null and _view.figure != null:
 		_view.figure.aim(false)
-	_service.drop(AIM_HELP)
 
 
 ## Куда упадёт камень при щелчке сейчас (метка под курсором).
@@ -919,8 +914,6 @@ func _update_aim() -> void:
 	if _view != null:
 		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
 	_stone_aim.show_landing(aim_landing())
-	if _service.shown_text() != AIM_HELP:
-		_service.push(AIM_HELP)  # подсказка держится, пока целишься
 
 
 ## Ввод в прицеле: левая — бросок, правая и Esc — опустить руку. true — ввод съеден.

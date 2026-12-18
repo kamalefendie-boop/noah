@@ -63,8 +63,8 @@ var _noah_dying: bool = false
 ## после AnimationPlayer). Включает сцена после флешбека (slump_after_return), держится, пока
 ## WorldState.noah_frozen(), и не короче SLUMP_MIN_SECONDS.
 var _slump: NoahSlump
-## Прицел камня (#357): правая рука поднята для замаха, пока игрок целится. Только показ.
-var _aim_arm: NoahAimArm
+## Прицел камня (#357): Ной целится — место под анимацию замаха (aim). Только показ.
+var aiming: bool = false
 var _slump_left: float = 0.0
 const SLUMP_MIN_SECONDS: float = 1.0
 
@@ -115,37 +115,10 @@ class NoahSlump extends SkeletonModifier3D:
 		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) - Vector3.UP * height * (1.0 - cos(angle)))
 
 
-## Рука для замаха: плечо вверх и назад, предплечье за голову. Поверх анимации; глобальные направления
-## костей в пространстве скелета (у профиля гуманоида лицо — +Z, правая сторона — −X).
-class NoahAimArm extends SkeletonModifier3D:
-	const BONES: Array[Array] = [[&"RightUpperArm", Vector3(-0.45, 0.8, -0.3)],
-			[&"RightLowerArm", Vector3(-0.1, 0.55, -0.85)]]
-	const SPEED: float = 6.0
-	var target: float = 0.0
-	var weight: float = 0.0
-
-	func _process_modification_with_delta(delta: float) -> void:
-		weight = move_toward(weight, target, delta * SPEED)
-		var sk: Skeleton3D = get_skeleton()
-		if sk == null or weight <= 0.0:
-			return
-		for pair: Array in BONES:
-			var i: int = sk.find_bone(pair[0])
-			var parent: int = sk.get_bone_parent(i) if i >= 0 else -1
-			if i < 0 or parent < 0:
-				continue
-			var g: Basis = sk.get_bone_global_pose(i).basis.orthonormalized()
-			var want: Vector3 = (pair[1] as Vector3).normalized()
-			var turn: Quaternion = Quaternion(g.y.normalized(), want)
-			var aimed: Basis = Basis(Quaternion.IDENTITY.slerp(turn, weight)) * g
-			var up: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized()
-			sk.set_bone_pose_rotation(i, (up.inverse() * aimed).get_rotation_quaternion())
-
-
-## Поднять или опустить руку для броска.
+## Прицел камня (#357, #359): Ной поднимает руку для замаха. Анимации пока нет — место под неё:
+## включить позу или клип замаха, когда aiming стало true, и опустить руку, когда false.
 func aim(on: bool) -> void:
-	if _aim_arm != null:
-		_aim_arm.target = 1.0 if on else 0.0
+	aiming = on
 
 
 func sleep_pose(crouch: float) -> void:
@@ -246,9 +219,6 @@ func _build_model() -> bool:
 	_slump = NoahSlump.new()
 	_slump.name = "Slump"
 	sk.add_child(_slump)
-	_aim_arm = NoahAimArm.new()
-	_aim_arm.name = "AimArm"
-	sk.add_child(_aim_arm)
 	_noah_anim.play(ANIM_IDLE)
 	return true
 
