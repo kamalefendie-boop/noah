@@ -85,10 +85,11 @@
         "tests/test_exit_buttons.gd",
         "tests/test_figure_labels.gd",
         "tests/test_controls_page.gd",
+        "tests/test_menu_checkpoint.gd",
         "docs/code-notes.md"
       ],
       "note": "кадры разделов проверены",
-      "updated": "2026-12-18T11:07:36+00:00",
+      "updated": "2026-12-18T11:07:40+00:00",
       "slot": true,
       "pr": 331
     },
