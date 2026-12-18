@@ -87,22 +87,6 @@
       "updated": "2026-12-18T10:39:27+00:00",
       "slot": true,
       "pr": 327
-    },
-    "NO-325": {
-      "title": "Отклик в серой: встревает тот, кто подходит",
-      "issue": 325,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "tests/test_grey_bystander.gd"
-      ],
-      "note": "13 реплик встревания в серой, тест; снимки и пути без изменений",
-      "updated": "2026-12-18T10:43:48+00:00",
-      "slot": true,
-      "pr": 326,
-      "merging": true
     }
   }
 }
