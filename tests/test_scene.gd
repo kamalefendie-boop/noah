@@ -300,7 +300,9 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	var behind: Label3D = _person("yon", cell + Vector2i.LEFT)
 	WorldState.set_npc_state("sivy", "mood", "angry")
 	_view._update_people()
-	assert_true(seen.text.contains("зол"))
+	# Состояние — значком тушью над головой (#109), словом — только при наведении.
+	assert_false(seen.text.contains("зол"))
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry")
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
 	_view.hover_cell = cell + Vector2i.RIGHT
 	_view._update_people()
@@ -314,7 +316,7 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	_view._pointed = _view._people["yon"]["body"]
 	_view._update_people()
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
-	assert_string_contains(seen.text, "зол")
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry", "значок «зол» остаётся")
 	assert_false(behind.is_visible_in_tree())
 	assert_false(behind.text.contains(ArcData.npc_name("yon")))
 	_view.inspect_all = false

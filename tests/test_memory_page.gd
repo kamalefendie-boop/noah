@@ -50,7 +50,7 @@ func test_notes_use_whole_page_until_first_record() -> void:
 	await _layout()
 	assert_true(_page.facts.is_visible_in_tree())
 	assert_lt(_page.notes.get_global_rect().end.x, _page.facts.get_global_rect().position.x)
-	assert_string_contains(_line("dogs_bark_at_night").get_parsed_text(), "Новое")
+	assert_string_contains(_line("dogs_bark_at_night").text, "Новое")  # значок с подсказкой «Новое» (#109)
 
 
 func test_fragment_and_guess_do_not_disclose_missing_words_or_truth() -> void:
@@ -68,10 +68,10 @@ func test_fragment_and_guess_do_not_disclose_missing_words_or_truth() -> void:
 	assert_false(_page.notes.get_parsed_text().contains("Пошёл прочь!"))
 	var guess: String = _line("ford_unwatched").get_parsed_text()
 	assert_string_contains(guess, "Не проверено")
-	assert_string_contains(guess, "Новое")
+	assert_string_contains(_line("ford_unwatched").text, "Новое")  # значок с подсказкой (#109)
 	assert_false(guess.contains("Подтверждено"))
-	assert_false(_line("goblin_tracks_ford").get_parsed_text().contains("Новое"))
-	assert_string_contains(_line("patrol_drinks_at_night").get_parsed_text(), "Новое")
+	assert_false(_line("goblin_tracks_ford").text.contains("Новое"))
+	assert_string_contains(_line("patrol_drinks_at_night").text, "Новое")
 	assert_string_contains(_line("sivy_fears_horst").get_parsed_text(), "Подтверждено")
 	assert_eq(WorldState.fingerprint(), before)
 	assert_eq(Head.to_dict(), memory)
@@ -81,7 +81,7 @@ func test_fragment_and_guess_do_not_disclose_missing_words_or_truth() -> void:
 	var checked: RichTextLabel = _line("ford_unwatched")
 	assert_string_contains(checked.get_parsed_text(), "Опровергнуто")
 	assert_string_contains(checked.text, "[s]")
-	assert_false(checked.get_parsed_text().contains("Новое"))
+	assert_false(checked.text.contains("Новое"))
 	assert_not_null(_line("goblin_tracks_ford"))
 	assert_not_null(_line("patrol_drinks_at_night"))
 

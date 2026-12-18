@@ -191,7 +191,9 @@ func _make_intent_label(parent: Node3D, y: float) -> Label3D:
 
 ## Значок по памяти боя: бледный — Ной видел этот план раз, плотнее — два, твёрдый с контуром —
 ## три и больше (правило трёх раз, без цифр). Угроза Ною — красным.
-func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
+func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
+	var l: Label3D = p["intent"]
+	p["intent_glyph"] = {}
 	var text: String = Combat.icon(uid, hovered)
 	# Значок описывает намерение, но не называет другую фигуру (в том числе незнакомую).
 	if not text.is_empty() and not Hud.debug:
@@ -207,6 +209,13 @@ func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
 	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
 	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
 	base.a = [0.75, 0.75, 0.88, 1.0][clampi(n, 0, 3)]  # U17: бледный, но читается
+	# Значок тушью вместо знака (#109; ui_icons.json → intents): слова остаются рядом.
+	var shown: Dictionary = Combat.shown_icons().get(uid, {})
+	var way: String = str(shown.get("value", "")).get_slice(":", 0)
+	var glyph: String = UiArt.glyph_for("intents", way)
+	if glyph != "" and UiArt.glyph_texture(glyph) != null and text.contains(" "):
+		text = text.split(" ", true, 1)[1]
+		p["intent_glyph"] = {"code": glyph, "alpha": base.a, "threat": threat}
 	l.modulate = base
 	# «Сколько раз видел» — точки под значком: • / •• / ••• (правило трёх раз).
 	l.text = "%s\n%s" % [text, "•".repeat(clampi(n, 1, 3))]
@@ -802,7 +811,7 @@ func _update_unit_labels() -> void:
 				label.text += "\n" + tier
 		else:
 			label.text = wounds if int(u["wounds"]) > 0 else ""
-		_style_intent(p["intent"], uid, hovered)
+		_style_intent(p, uid, hovered)
 
 
 func _build_dark() -> void:
@@ -1196,19 +1205,31 @@ func _update_people() -> void:
 			var title: String = str(p["name"]) if Hud.debug else str(p["caption"])
 			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or hovered else "тело"
 			(p["intent"] as Label3D).text = ""
+			p["glyphs"] = [] as Array[Dictionary]
+			p["intent_glyph"] = {}
 			continue
 		var states: Dictionary = npc["states"]
 		var marks: Array[String] = []
-		if int(states["drunk"]) > 0:
-			marks.append("пьян %d" % int(states["drunk"]))
-		# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
-		if str(states["mood"]) == "angry" or int(states["hurt"]) == 1:
-			marks.append("зол")
-		# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.
-		if int(states["alert"]) > 0 or int(npc["sign_until"]) > WorldState.step:
-			marks.append("насторожен")
-		if str(npc["activity"]) == "sleep":
-			marks.append("спит")
+		# Состояния — значками тушью над головой (#109; ui_icons.json → states), словом — при наведении.
+		var glyphs: Array[Dictionary] = []
+		var state_words: Array[String] = []
+		for st: Array in [["drunk", int(states["drunk"]) > 0, "пьян %d" % int(states["drunk"])],
+				# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
+				["angry", str(states["mood"]) == "angry" or int(states["hurt"]) == 1, "зол"],
+				# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.
+				["alert", int(states["alert"]) > 0 or int(npc["sign_until"]) > WorldState.step, "насторожен"],
+				["asleep", str(npc["activity"]) == "sleep", "спит"]]:
+			if not bool(st[1]):
+				continue
+			var gcode: String = UiArt.glyph_for("states", str(st[0]))
+			if gcode != "" and UiArt.glyph_texture(gcode) != null:
+				glyphs.append({"code": gcode, "count": int(states["drunk"]) if st[0] == "drunk" else 0})
+				state_words.append(str(st[2]))
+			else:
+				marks.append(str(st[2]))
+		p["glyphs"] = glyphs
+		if hovered or Hud.debug:
+			marks = state_words + marks
 		# Идёт доносить на Ноя (Г6 аудита 17.12; решение автора — пятый значок, #251).
 		if Relations.reporting(str(code)):
 			marks.append("доносит")
@@ -1233,7 +1254,7 @@ func _update_people() -> void:
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
-		_style_intent(p["intent"], str(code), hovered)
+		_style_intent(p, str(code), hovered)
 
 
 # --- открытые методы (аудит В11): раскладка поля и сцена -------------------

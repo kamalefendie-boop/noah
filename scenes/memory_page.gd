@@ -20,14 +20,7 @@ var show_old_leads: bool = false
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var paper: StyleBoxFlat = StyleBoxFlat.new()
-	paper.bg_color = PAPER
-	paper.set_content_margin_all(15)
-	paper.content_margin_left = 24
-	paper.content_margin_right = 24
-	paper.set_border_width_all(1)
-	paper.border_color = RULE
-	add_theme_stylebox_override("panel", paper)
+	add_theme_stylebox_override("panel", page_style())
 	var bar: VScrollBar = get_v_scroll_bar()
 	var track: StyleBoxFlat = StyleBoxFlat.new()
 	track.bg_color = Color("d7c29c")
@@ -136,7 +129,7 @@ func refresh() -> bool:
 			groups[category] = []
 		groups[category].append(i)
 	for category: String in groups:
-		facts.add_child(heading(LifeWords.category(category)))
+		facts.add_child(heading(LifeWords.category(category), category))
 		for fresh: bool in [true, false]:
 			for i: int in groups[category]:
 				if (i >= Head.facts_at_life_start) == fresh:
@@ -157,7 +150,8 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 	var f: String = Head.facts[i]
 	var row: HBoxContainer = HBoxContainer.new()
 	var line: RichTextLabel = entry()
-	var fresh: String = "[color=#853b20][b]Новое · [/b][/color]" if is_new else ""
+	var fresh: String = ("[color=#853b20][b]Новое · [/b][/color]" if fresh_mark() == "" else fresh_mark()) \
+			if is_new else ""
 	line.text = fresh + LifeWords.fact_line(f)
 	row.add_child(line)
 	if Head.corrupted.has(f):
@@ -172,6 +166,15 @@ func _add_fact_row(i: int, is_new: bool) -> void:
 	elif ArcData.fact_category(f) == "routine":
 		illustrate(row, f)
 	facts.add_child(row)
+
+
+## Значок новой записи вместо слова «Новое» (#109; ui_icons.json → fresh), слово — подсказкой.
+static func fresh_mark() -> String:
+	var tex: Texture2D = UiArt.glyph_texture(str(UiArt.data().get("fresh", "")))
+	if tex == null:
+		return ""
+	var s: int = UiArt.px("memory")
+	return "[hint=Новое][color=#853b20][img=%dx%d]%s[/img][/color][/hint] " % [s, s, tex.resource_path]
 
 
 func _errand_status() -> String:
@@ -195,7 +198,37 @@ static func entry() -> RichTextLabel:
 	return line
 
 
-static func heading(text: String) -> Label:
+## Лист журнала (#109): пергамент art/ui/journal_page.png вместо заливки; нет файла — заливка.
+static func page_style() -> StyleBox:
+	var tex: Texture2D = UiArt.page_texture()
+	var paper: StyleBox
+	if tex != null:
+		var sheet: StyleBoxTexture = StyleBoxTexture.new()
+		sheet.texture = tex
+		sheet.set_texture_margin_all(36)
+		sheet.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		sheet.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+		paper = sheet
+	else:
+		var flat: StyleBoxFlat = StyleBoxFlat.new()
+		flat.bg_color = PAPER
+		flat.set_border_width_all(1)
+		flat.border_color = RULE
+		paper = flat
+	paper.set_content_margin_all(15)
+	paper.content_margin_left = 24
+	paper.content_margin_right = 24
+	if tex != null:
+		# Рваный край листа — поля шире, текст на нём не лежит.
+		paper.content_margin_top = 36
+		paper.content_margin_bottom = 34
+		paper.content_margin_left = 40
+		paper.content_margin_right = 40
+	return paper
+
+
+## Заголовок раздела; category — значок раздела «Памяти» рядом с подписью (ui_icons.json → memory).
+static func heading(text: String, category: String = "") -> Label:
 	var title: Label = Label.new()
 	title.text = text
 	title.add_theme_color_override("font_color", OCHRE)
@@ -206,6 +239,11 @@ static func heading(text: String) -> Label:
 	rule.border_width_top = 1
 	rule.content_margin_top = 3
 	title.add_theme_stylebox_override("normal", rule)
+	var code: String = UiArt.glyph_for("memory", category) if category != "" else ""
+	var glyph: Texture2D = UiArt.light_glyph(code) if code != "" and UiArt.glyph_texture(code) != null else null
+	if glyph != null:
+		UiArt.set_label_textures(title, [glyph] as Array[Texture2D], UiArt.px("memory"), false)
+		(title.get_child(0) as TextureRect).modulate = OCHRE
 	return title
 
 
