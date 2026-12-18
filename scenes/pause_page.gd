@@ -41,7 +41,7 @@ func _ready() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
-	_line(box, "Настройки" if menu_mode else "Пауза", true)
+	_line(box, "Настройки", true)  # одно имя везде: кнопка, вкладка, заголовок (#339)
 	# Разделы (#328; решение автора 18.12): Управление, Интерфейс, Звук, Графика, Экран — по одному на экране.
 	tabs = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
