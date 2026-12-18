@@ -112,7 +112,15 @@
       "issue": 325,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/grey/responses/bystander.json",
+        "data/grey/snapshots",
+        "data/grey/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-18T10:19:57+00:00"
     }
   }
 }
