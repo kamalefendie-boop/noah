@@ -73,26 +73,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-312": {
-      "title": "Драматург: куски истории из шаблонов",
-      "issue": 312,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/drama.gd",
-        "core/drama_state.gd",
-        "data/drama_templates.json",
-        "tests/test_drama_templates.gd",
-        "tests/test_drama_templates.gd.uid"
-      ],
-      "note": "Шаблоны Драматурга, ждёт CI",
-      "updated": "2026-12-18T07:44:20+00:00",
-      "slot": true,
-      "pr": 314,
-      "merging": true
-    },
     "NO-313": {
       "title": "Серая арка: потолок 15, новые имена, срыв",
       "issue": 313,
