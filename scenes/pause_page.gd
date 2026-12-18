@@ -94,6 +94,7 @@ var tabs: HBoxContainer
 ## Раздел → его столбец; виден один.
 var sections: Dictionary = {}
 var perf: CheckButton
+var grade: CheckButton
 var pause_unfocused: CheckButton
 var reset_button: Button
 var sound_unfocused: CheckButton
@@ -187,6 +188,12 @@ func _build_interface(box: VBoxContainer) -> void:
 	calm = _toggle(box, "Спокойный флешбек   ·   F5", func(on: bool) -> void:
 		Settings.calm_flashback = on
 		Settings.save())
+	grade = _toggle(box, "Бумага и цвет (общий слой поверх игры)", func(on: bool) -> void:
+		Settings.paper_grade = on
+		Settings.save()
+		var layer: GradeLayer = get_node_or_null("/root/Grade") as GradeLayer
+		if layer != null:
+			layer.apply_setting())
 	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
 		Settings.perf_monitor = on
 		_apply())
@@ -197,7 +204,7 @@ func _build_interface(box: VBoxContainer) -> void:
 	forgiving = _toggle(box, "Прощающий режим: после конца арки — назад на неделю", func(on: bool) -> void:
 		Settings.forgiving = on
 		Settings.save())
-	for toggle: CheckButton in [slow, calm, perf, pause_unfocused, forgiving]:
+	for toggle: CheckButton in [slow, calm, grade, perf, pause_unfocused, forgiving]:
 		_shrink(toggle)
 	_subhead(box, "Логи   ·   сборка %s" % SessionLog.build_version())
 	log_info = _line(box, "")
@@ -487,10 +494,11 @@ func refresh() -> void:
 	calm.set_pressed_no_signal(Settings.calm_flashback)
 	forgiving.set_pressed_no_signal(Settings.forgiving)
 	perf.set_pressed_no_signal(Settings.perf_monitor)
+	grade.set_pressed_no_signal(Settings.paper_grade)
 	pause_unfocused.set_pressed_no_signal(Settings.pause_unfocused)
 	sound_unfocused.set_pressed_no_signal(Settings.sound_unfocused)
 	vsync.set_pressed_no_signal(Settings.vsync)
-	for toggle: CheckButton in [wasd, slow, calm, forgiving, perf, pause_unfocused, sound_unfocused, vsync]:
+	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, pause_unfocused, sound_unfocused, vsync]:
 		_sync_toggle(toggle)
 	for bus: String in sliders:
 		(sliders[bus] as HSlider).set_value_no_signal(roundf(float(Settings.volume[bus]) * 100.0))
