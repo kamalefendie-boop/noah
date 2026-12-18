@@ -17,4 +17,4 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-317](https://github.com/kamalefendie-boop/noah/issues/317) | Серая арка: Драматург с шаблонами включён | В работе | agent-94490bd96fd0673a | data/grey/drama.json, data/grey/snapshots, data/grey/paths |
+| [NO-317](https://github.com/kamalefendie-boop/noah/issues/317) | Серая арка: Драматург с шаблонами включён | На ревью | agent-94490bd96fd0673a | [PR #320](https://github.com/kamalefendie-boop/noah/pull/320) · Драматург в серой, ждёт CI · data/grey/drama.json, data/grey/snapshots, data/grey/paths |

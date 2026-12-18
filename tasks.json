@@ -88,16 +88,17 @@
       "issue": 317,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/grey/drama.json",
         "data/grey/snapshots",
         "data/grey/paths"
       ],
-      "note": "",
-      "updated": "2026-12-18T09:45:22+00:00",
-      "slot": true
+      "note": "Драматург в серой, ждёт CI",
+      "updated": "2026-12-18T09:45:34+00:00",
+      "slot": true,
+      "pr": 320
     }
   }
 }
