@@ -55,12 +55,16 @@ var _report: Callable = func() -> String:
 	var path: String = BugReport.collect()
 	BugReport.show(path)
 	return path
+## Звуки кнопок (#344), как в главном меню.
+var sounds: MenuSounds
 
 
 func _ready() -> void:
 	layer = 35
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	sounds = MenuSounds.new()
+	add_child(sounds)
 	var shade: ColorRect = ColorRect.new()
 	shade.color = Color(0.06, 0.05, 0.04, 0.72)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -111,6 +115,7 @@ func _button(box: VBoxContainer, text: String, act: Callable) -> Button:
 	Ink.style(b)
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(act)
+	sounds.attach(b)
 	b.mouse_entered.connect(func() -> void:  # одна подсветка (#342, Ж1)
 		if not b.disabled and b.visible:
 			b.grab_focus())
@@ -216,6 +221,7 @@ func _reset() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	sounds.nav(event)
 	if event.is_action_pressed("ui_cancel"):  # действие, не клавиша (#342, Ж9)
 		get_viewport().set_input_as_handled()
 		if confirming != "":
