@@ -5,6 +5,12 @@ uniform sampler2D canvas : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D patch1 : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D patch2 : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D patch3 : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 tint = vec3(1.);
+uniform bool clean = false;
+uniform float length_m = 4.5;
+uniform vec4 sew1 = vec4(1.48,1.66,1.,.22);
+uniform vec4 sew2 = vec4(3.55,1.12,1.,-.14);
+uniform vec4 sew3 = vec4(.52,.9,1.,-.18);
 uniform bool repairs = false;
 uniform bool timber = false;
 uniform float cut = 0.0;
@@ -16,7 +22,11 @@ void vertex() {
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.)).y;
 }
 
-vec3 repair(vec3 cloth, sampler2D patch_tex, vec2 p, vec2 center, vec2 extent, float angle) {
+vec3 repair(vec3 cloth, sampler2D patch_tex, vec2 p, vec4 sew, vec2 extent) {
+	if (sew.z <= 0.) { return cloth; }
+	vec2 center = sew.xy;
+	float angle = sew.w;
+	extent *= sew.z;
 	float c = cos(angle);
 	float s = sin(angle);
 	vec2 uv = mat2(vec2(c,s),vec2(-s,c)) * (p-center) / extent + .5;
@@ -29,19 +39,22 @@ void fragment() {
 	// Постоянный для пикселя порог. Непрозрачные грани пишут глубину и при переходе.
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	if (height > rim && height < cut_top && rank < cut) { discard; }
-	vec3 albedo = texture(canvas, UV).rgb;
+	vec2 uv = UV;
+	if (clean && !timber) { uv.y -= .16; }
+	vec3 albedo = texture(canvas, uv).rgb;
 	if (repairs) {
-		albedo = repair(albedo, patch1, UV2, vec2(1.48,1.66),vec2(.47,.49),.22);
-		albedo = repair(albedo, patch2, UV2, vec2(3.55,1.12),vec2(.74,.37),-.14);
-		albedo = repair(albedo, patch3, UV2, vec2(.52,.9),vec2(.27,.5),-.18);
+		albedo = repair(albedo, patch1, UV2, sew1,vec2(.47,.49));
+		albedo = repair(albedo, patch2, UV2, sew2,vec2(.74,.37));
+		albedo = repair(albedo, patch3, UV2, sew3,vec2(.27,.5));
 	}
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	if (!timber) {
 		// Подчёркиваем крапинки, не запекая освещение складок.
 		albedo *= mix(.39, .70,smoothstep(.04,.44,albedo.r));
-		float hem = min(UV2.x,4.5-UV2.x);
+		float hem = min(UV2.x,length_m-UV2.x);
 		albedo *= mix(.23,1.,smoothstep(.006,.026,hem));
-		albedo *= .82 + .18 * smoothstep(.02,.85,height);
+		albedo *= tint;
+		if (!clean) { albedo *= .82 + .18 * smoothstep(.02,.85,height); }
 	}
 	ALBEDO = albedo * COLOR.rgb;
 }

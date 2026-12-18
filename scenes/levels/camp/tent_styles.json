@@ -1,0 +1,39 @@
+{
+  "sivy_tent": {
+    "label": "Сивый",
+    "beds": 1,
+    "clean": true,
+    "tint": [
+      0.6,
+      0.575,
+      0.54
+    ]
+  },
+  "healer_tent": {
+    "label": "Лекарка",
+    "beds": 3,
+    "clean": true,
+    "tint": [
+      1.34,
+      1.48,
+      1.7
+    ]
+  },
+  "drivers_tent": {
+    "label": "Возницы",
+    "beds": 3
+  },
+  "convoy_tent_1": {
+    "label": "Обоз 1",
+    "beds": 4
+  },
+  "convoy_tent_2": {
+    "label": "Обоз 2",
+    "beds": 4,
+    "tint": [
+      0.33,
+      0.082,
+      0.084
+    ]
+  }
+}
