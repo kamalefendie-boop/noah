@@ -20,3 +20,4 @@
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-384](https://github.com/kamalefendie-boop/noah/issues/384) | Пять моделей с ригом из needs_rig в git | В работе | agent-80f9f5ca582f92c0 | assets/characters/goblin_scavenger |
 | [NO-390](https://github.com/kamalefendie-boop/noah/issues/390) | Лагерь — мельница, водяное колесо и кухня под навесом | В работе | codex-5a7157f718dc22d8 | docs/art/mill |
+| [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью, шаг 4: вода и кровь под ногами | Свободно | — |  |
