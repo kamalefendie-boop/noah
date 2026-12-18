@@ -165,9 +165,10 @@
         "assets/sound/effects/step_water_03.ogg.import"
       ],
       "note": "Шаги по поверхностям и походкам",
-      "updated": "2026-12-18T21:23:56+00:00",
+      "updated": "2026-12-18T21:33:53+00:00",
       "slot": true,
-      "pr": 393
+      "pr": 393,
+      "merging": true
     }
   }
 }
