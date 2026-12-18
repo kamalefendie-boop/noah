@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-037 · Claude 3/5: NO-121, NO-284, NO-303 · Слияние и проверка main — NO-284
+Места PR · Codex 1/3: NO-037 · Claude 2/5: NO-121, NO-303 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,5 +21,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | Свободно | — |  |
 | [NO-281](https://github.com/kamalefendie-boop/noah/issues/281) | Черты: один список, разделить fear (3А) | Свободно | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-284](https://github.com/kamalefendie-boop/noah/issues/284) | Копилка: бои и преодоление, потолок за арку | На ревью | agent-733f1fce8ed5b04f | [PR #287](https://github.com/kamalefendie-boop/noah/pull/287) · копилка по решению 17.12 · core/growth.gd, core/faces.gd, core/head.gd, core/combat.gd, scenes/life_words.gd, scenes/noah_face.gd, tests/test_bank.gd, tests/test_session_log.gd, data/arc1/stress.json, docs/world-system.md, docs/code-notes.md |
 | [NO-303](https://github.com/kamalefendie-boop/noah/issues/303) | Проверка «мир без Ноя» | На ревью | agent-94490bd96fd0673a | [PR #304](https://github.com/kamalefendie-boop/noah/pull/304) · Мир без Ноя, ждёт CI · core/run_state.gd, core/perception.gd, core/death_mark.gd, core/drama.gd, core/no_noah_run.gd, core/no_noah_run.gd.uid, tools/no_noah.gd, tools/no_noah.gd.uid, tests/test_no_noah.gd, tests/test_no_noah.gd.uid |

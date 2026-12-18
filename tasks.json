@@ -110,32 +110,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-284": {
-      "title": "Копилка: бои и преодоление, потолок за арку",
-      "issue": 284,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/growth.gd",
-        "core/faces.gd",
-        "core/head.gd",
-        "core/combat.gd",
-        "scenes/life_words.gd",
-        "scenes/noah_face.gd",
-        "tests/test_bank.gd",
-        "tests/test_session_log.gd",
-        "data/arc1/stress.json",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "копилка по решению 17.12",
-      "updated": "2026-12-18T00:03:29+00:00",
-      "slot": true,
-      "pr": 287,
-      "merging": true
-    },
     "NO-303": {
       "title": "Проверка «мир без Ноя»",
       "issue": 303,
