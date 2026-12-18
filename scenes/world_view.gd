@@ -1135,6 +1135,7 @@ var figure: NoahFigure
 ## Показ смерти (DeathShow): вид держит последний миг старого мира — мир уже восстановлен, но вид
 ## его не читает, пока его не пересоберут. cone — во сколько раз сужен конус зрения (1 — как был, 0 — в точку).
 var held: bool = false
+var waking: bool = false
 var cone: float = 1.0
 var _held_dark: Dictionary = {}
 

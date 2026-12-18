@@ -336,6 +336,8 @@ func _process(delta: float) -> void:
 		_hud.focus_button(_prologue.button)
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	_show.frame_camera(_camera, _zoom)
+	if _view != null:
+		_view.waking = _show.phase == DeathShow.Phase.WAKING
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
 	if aiming:
