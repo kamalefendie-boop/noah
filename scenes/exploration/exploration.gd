@@ -164,12 +164,8 @@ func _refresh_exploration() -> void:
 		_eye.offset_right = 151
 		_eye.offset_bottom = -26
 		if bar.visible:
-			var part: String = DayTasks.PARTS[Clock.day_part(WorldState.step)]
-			var day: String = _time_words().get_slice(" ", 0)
-			var clock_text: String = part.left(1).to_upper() + part.substr(1) + " · день " + day
-			if part == "день":
-				clock_text = day.left(1).to_upper() + day.substr(1) + " день"
-			bar.refresh(clock_text)
+			# Часть суток видна по дуге и солнцу или луне, словом — при наведении (#357); здесь только день.
+			bar.refresh("День " + _time_words().get_slice(" ", 0))
 		_sun.visible = bar.visible
 		_noah_face.visible = (bar.visible or _hud.dialogue.visible) and not Catches.offer_open()
 		_eye.visible = bar.visible

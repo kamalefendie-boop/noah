@@ -56,7 +56,7 @@ var _noah_face: NoahFace
 var _combat_hud: CombatHud
 var _ctrl_hint: Label
 var _journal_hint: Label
-const RUN_HINT: String = "Shift + клик — бежать"
+const RUN_HINT: String = "Shift + клик или двойной клик — бежать"
 ## Ожидание словами Ноя, не рассказчика (ревью UX 17.12, N8).
 const WAITING: String = "Жду…"
 const SERVICE_COLOR: Color = Color(0.72, 0.72, 0.68)
@@ -68,6 +68,11 @@ var _talk_since: int = 0
 ## Строка у курсора (#337): пятно смерти под курсором, а если мышь постояла — тусклая подсказка
 ## клавиши (Alt над тем, что подсвечивается; Shift над дальней клеткой).
 var _cursor_note: Label
+## Прицел камня (#357): рука поднята, время стоит, всё, кроме клеток, куда долетит камень, темнеет.
+## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
+var aiming: bool = false
+var _aim_cells: Array[Vector2i] = []
+var _stone_aim: StoneAim
 var _rest_at: Vector2 = Vector2(-1, -1)
 var _rest: float = 0.0
 var _subtitle: MessageLine
@@ -195,6 +200,7 @@ func _prepare_scene() -> void:
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
 	_hud.service.connect(_show_service)
+	_hud.stone_aim.connect(start_aim)
 	_hud.replay_life.connect(_start_replay)
 	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
 
@@ -328,7 +334,9 @@ func _process(delta: float) -> void:
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
-	Clock.paused = _hud.wants_pause() or showing
+	if aiming:
+		_update_aim()
+	Clock.paused = _hud.wants_pause() or showing or aiming
 	if showing:
 		_update_edge_people()
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
@@ -479,7 +487,7 @@ func _rewind() -> void:
 func _update_wasd() -> void:
 	if not Settings.wasd_on() or not WorldState.combat.is_empty() or _hud.is_modal() or Dialogues.is_open() \
 			or Replay.active or World.skipping or not World.queue.is_empty() or WorldState.path.size() > 1 \
-			or WorldState.noah_frozen():
+			or WorldState.noah_frozen() or aiming:
 		return
 	var fw: float = (1.0 if Input.is_physical_key_pressed(KEY_W) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_S) else 0.0)
 	var rt: float = (1.0 if Input.is_physical_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_A) else 0.0)
@@ -547,8 +555,10 @@ func _update_wayfinding(control: Control, frame: Rect2) -> void:
 	var outline: Rect2i = area if show_area else Rect2i()
 	if button.begins_with("zone:"):
 		outline = Rules.ctx()["zone_rects"][button.trim_prefix("zone:")]
-	_places.places(_camera, cell, _view.inspect_all, outline, _view.noah)
-	_places.speech(_subtitle, _camera, _view.visible_speaker(_subtitle.speaker), _subtitle.source, frame)
+	_places.places(_camera, Vector2i(-1, -1) if aiming else cell, _view.inspect_all, outline, _view.noah)
+	var speaker: Node3D = _view.visible_speaker(_subtitle.speaker)
+	_subtitle.text = speech_text(_subtitle.shown_text(), _subtitle.speaker, speaker == null)
+	_places.speech(_subtitle, _camera, speaker, _subtitle.source, frame)
 
 
 ## Сколько миллисекунд кадра отдавать ожиданию.
@@ -811,7 +821,7 @@ func _key_hint(parent: Control, key: String, pos: Vector2) -> Label:
 
 
 const ALT_TIP: String = "Alt — все имена и дела"
-const SHIFT_TIP: String = "Shift + клик — бегом"
+const SHIFT_TIP: String = "Shift + клик или двойной клик — бегом"
 ## Сколько мышь стоит на месте, прежде чем у курсора появится подсказка клавиши (с).
 const CURSOR_REST: float = 0.8
 
@@ -827,7 +837,7 @@ func _update_cursor_note(delta: float) -> void:
 		_rest += delta
 	var text: String = ""
 	var alpha: float = 1.0
-	var free: bool = not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null
+	var free: bool = not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null and not aiming
 	if free:
 		text = _view.hovered_death()
 	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
@@ -835,7 +845,7 @@ func _update_cursor_note(delta: float) -> void:
 		if _view.pointed_target() != "":
 			key = "Alt"
 			text = ALT_TIP
-		elif WorldState.combat.is_empty() and Grid.is_walkable(_view.hover_cell) \
+		elif WorldState.combat.is_empty() and Settings.needs_hint("Shift") and Grid.is_walkable(_view.hover_cell) \
 				and Rules.dist(WorldState.noah_cell(), _view.hover_cell) > Actions.NEAR:
 			key = "Shift"
 			text = SHIFT_TIP
@@ -851,6 +861,81 @@ func _update_cursor_note(delta: float) -> void:
 	at.x = clampf(at.x, 4.0, maxf(4.0, area.x - _cursor_note.size.x - 4.0))
 	at.y = clampf(at.y, 4.0, maxf(4.0, area.y - _cursor_note.size.y - 4.0))
 	_cursor_note.position = at
+
+
+const AIM_HELP: String = "Щелчок — бросить, Esc или правая кнопка — опустить руку"
+
+
+## Кнопка «Бросить камень»: прицел. Взгляд Ноя застывает — сменить сторону можно, только выйдя из прицела.
+func start_aim() -> void:
+	if aiming:
+		end_aim()  # та же кнопка ещё раз — опустить руку
+		return
+	if not Actions.can_start("b:stone") or _hud.is_modal() or WorldState.noah_frozen() \
+			or not WorldState.combat.is_empty() or Replay.active:
+		return
+	_aim_cells = Actions.stone_cells()
+	aiming = true
+	if _stone_aim == null:
+		_stone_aim = StoneAim.new()
+		add_child(_stone_aim)
+	_stone_aim.show_cells(_aim_cells)
+	if _view != null and _view.figure != null:
+		_view.figure.aim(true)
+	_show_service(AIM_HELP)
+
+
+## Опустить руку без броска.
+func end_aim() -> void:
+	if not aiming:
+		return
+	aiming = false
+	_aim_cells.clear()
+	if _stone_aim != null:
+		_stone_aim.hide_aim()
+	if _view != null and _view.figure != null:
+		_view.figure.aim(false)
+	_service.drop(AIM_HELP)
+
+
+## Куда упадёт камень при щелчке сейчас (метка под курсором).
+func aim_landing() -> Vector2i:
+	return Actions.stone_landing(_view.hover_cell if _view != null else DeathMark.NO_CELL, _aim_cells)
+
+
+## Бросить в клетку под курсором (или в ближайшую, куда долетит).
+func throw_stone() -> void:
+	var landing: Vector2i = aim_landing()
+	end_aim()
+	if landing != DeathMark.NO_CELL:
+		_submit("action:" + Actions.stone_id(landing))
+
+
+func _update_aim() -> void:
+	# Камень пропал, началось окно, бой или показ — прицел снимается сам.
+	if _hud.is_modal() or not WorldState.combat.is_empty() or _show.blocking() or not Actions.can_start("b:stone"):
+		end_aim()
+		return
+	if _view != null:
+		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
+	_stone_aim.show_landing(aim_landing())
+	if _service.shown_text() != AIM_HELP:
+		_service.push(AIM_HELP)  # подсказка держится, пока целишься
+
+
+## Ввод в прицеле: левая — бросок, правая и Esc — опустить руку. true — ввод съеден.
+func _aim_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			throw_stone()
+			return true
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			end_aim()
+			return true
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		end_aim()
+		return true
+	return false
 
 
 func _make_label(size: int) -> Label:
@@ -1094,6 +1179,15 @@ func _show_data_errors() -> void:
 	_errors.text = "Ошибки в данных арки (%d):\n%s" % [World.data_errors.size(), "\n".join(shown)]
 
 
+## Реплика того, кого не видно (#357): с именем, если Ной этого человека знает (есть карточка в «Людях»);
+## видно — висит над ним, имя не нужно.
+static func speech_text(line: String, who: String, unseen: bool) -> String:
+	if line == "" or not unseen or who == "" or who == "noah" or not Head.faces.has(who):
+		return line
+	var shown: String = ArcData.npc_name(who)
+	return line if shown == "" or shown == who else "%s: %s" % [shown, line]
+
+
 func _show_subtitle(text: String, who: String = "noah") -> void:
 	if _quiet():
 		return
@@ -1306,6 +1400,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Development.breakdown_running() or not Head.breakdown_choice.is_empty() or (_show != null and _show.blocking()):
 		return  # срыв считается или ждёт выбора глубины, идёт показ смерти или флешбек — ввода нет
+	if aiming and _aim_input(event):
+		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if event.pressed and not event.echo:
 			if _hud.journal.visible:
@@ -1339,7 +1435,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _hud.minigame.visible:
 					_hud.stop_minigame()
 				elif not _hud.is_modal():
-					_click(mb.position, mb.shift_pressed, "body")
+					# Двойной щелчок — бег, как Shift (#357): играть одной мышью.
+					_click(mb.position, mb.shift_pressed or mb.double_click, "body")
 			MOUSE_BUTTON_RIGHT:
 				# «Пригвоздить» в демо скрыт (Hud.PIN_IN_DEMO, ревью B9): ПКМ свободна.
 				if Hud.PIN_IN_DEMO and not _hud.is_modal():
@@ -1603,8 +1700,8 @@ func _update_look() -> void:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
-	if _camera_panned or _prologue.showing():
-		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя
+	if _camera_panned or _prologue.showing() or aiming:
+		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя; в прицеле взгляд стоит
 	if Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
 	var fighting: bool = not WorldState.combat.is_empty()

@@ -1,0 +1,146 @@
+extends GutTest
+## Бросок камня прицелом (#357; решение автора 18.12): куда долетит — до stone_range, в передней половине,
+## по прямой; щелчок по тёмной клетке — в ближайшую доступную; время в прицеле стоит; Esc — без броска.
+## Двойной щелчок — бег; под дугой — только день; реплика невидимого знакомого — с именем.
+
+const SETTINGS_PATH: String = "user://test_stone_aim_settings.json"
+var _scene: Node3D
+var _hud: Hud
+var _view: WorldView
+
+
+func before_each() -> void:
+	TestKit.reset()
+	Thoughts.clear()
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(SETTINGS_PATH)
+	assert_true(LoopManager.save())
+	_scene = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child_autofree(_scene)
+	_hud = _scene.get("_hud")
+	_view = _scene.get("_view")
+	WorldState.items["pockets"] = ["stone"]
+	World.clear_queue()
+
+
+func after_each() -> void:
+	Clock.running = false
+	Clock.paused = false
+	LoopManager.booted = false
+	Thoughts.clear()
+	SaveFile.remove_all(SETTINGS_PATH)
+	Settings.load_from(TestKit.SETTINGS)
+
+
+## Свободное место: Ной в центре открытого куска, смотрит вправо.
+func _open_ground() -> void:
+	for y: int in range(8, ArcData.map_size().y - 8):
+		for x: int in range(8, ArcData.map_size().x - 8):
+			var ok: bool = true
+			for dy: int in range(-3, 4):
+				for dx: int in range(-3, 4):
+					if not Grid.is_walkable(Vector2i(x + dx, y + dy)):
+						ok = false
+			if ok:
+				WorldState.noah_x = x
+				WorldState.noah_y = y
+				WorldState.noah_dir = 0
+				return
+	fail_test("нет открытого места")
+
+
+func test_reach_is_front_half_in_range_and_clear() -> void:
+	_open_ground()
+	var at: Vector2i = WorldState.noah_cell()
+	assert_true(Actions.stone_reach(at + Vector2i(3, 0)), "вперёд")
+	assert_true(Actions.stone_reach(at + Vector2i(0, 2)), "вбок — передняя половина")
+	assert_false(Actions.stone_reach(at + Vector2i(-2, 0)), "за спину нельзя")
+	assert_false(Actions.stone_reach(at + Vector2i(-1, 2)), "за спину нельзя и наискосок")
+	assert_false(Actions.stone_reach(at), "под ноги нельзя")
+	assert_false(Actions.stone_reach(at + Vector2i(Actions.STONE_RANGE + 1, 0)), "дальше stone_range нельзя")
+	var cells: Array[Vector2i] = Actions.stone_cells()
+	assert_false(cells.is_empty())
+	for c: Vector2i in cells:
+		assert_true(Rules.dist(at, c) <= Actions.STONE_RANGE)
+		assert_true(c.x >= at.x, "только перед собой")
+	var behind: Vector2i = at + Vector2i(-2, 0)
+	var landing: Vector2i = Actions.stone_landing(behind, cells)
+	assert_true(cells.has(landing), "тёмная клетка — ближайшая доступная")
+	assert_lte((landing - behind).length_squared(), 5)
+
+
+func test_throw_into_cell_and_old_command_still_works() -> void:
+	_open_ground()
+	var at: Vector2i = WorldState.noah_cell()
+	var target: Vector2i = at + Vector2i(2, 1)
+	World.submit("action:" + Actions.stone_id(at + Vector2i(-2, 0)))
+	World.step()
+	assert_true(WorldState.has_item("stone"), "за спину — команда не принята")
+	World.submit("action:" + Actions.stone_id(target))
+	World.step()
+	assert_false(WorldState.has_item("stone"))
+	assert_eq(WorldState.ground.size(), 1)
+	assert_eq(Vector2i(int(WorldState.ground[0][0]), int(WorldState.ground[0][1])), target, "лежит там, куда целился")
+	assert_eq(Actions.stone_target("b:stone:3;x"), DeathMark.NO_CELL)
+
+
+func test_aim_stops_time_escape_lowers_hand_click_throws() -> void:
+	_open_ground()
+	_scene._on_ticked()
+	_hud._refresh_buttons()
+	_hud.press_button_id("b:stone")
+	assert_true(_scene.aiming, "кнопка включает прицел")
+	assert_true(World.queue.is_empty(), "команды ещё нет")
+	_scene._process(0.016)
+	assert_true(Clock.paused, "в прицеле время стоит")
+	var aim: StoneAim = _scene.get("_stone_aim")
+	assert_true(aim.visible)
+	var esc: InputEventKey = InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	_scene._unhandled_input(esc)
+	assert_false(_scene.aiming, "Esc — опустить руку")
+	assert_false(aim.visible)
+	assert_true(World.queue.is_empty(), "без броска")
+	assert_true(WorldState.has_item("stone"))
+	_hud.press_button_id("b:stone")
+	var at: Vector2i = WorldState.noah_cell()
+	_view.hover_cell = at + Vector2i(-2, 0)  # за спиной — метка на ближайшей доступной
+	var landing: Vector2i = _scene.aim_landing()
+	assert_true(Actions.stone_reach(landing))
+	_scene.throw_stone()
+	assert_false(_scene.aiming)
+	assert_eq(World.queue.size(), 1)
+	assert_string_contains(str(World.queue[0]), Actions.stone_id(landing))
+
+
+func test_double_click_runs() -> void:
+	var target: Vector2i = TestKit.free_run_right(3)
+	assert_true(Grid.is_walkable(target))
+	var camera: Camera3D = _scene.get("_camera")
+	var mouse: InputEventMouseButton = InputEventMouseButton.new()
+	mouse.pressed = true
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.double_click = true
+	mouse.position = camera.unproject_position(WorldView.cell_center(target))
+	World.clear_queue()
+	_scene._unhandled_input(mouse)
+	assert_eq(World.queue.size(), 1)
+	assert_string_contains(str(World.queue[0]), ",run", "двойной щелчок — бег")
+
+
+func test_unseen_speaker_named_only_if_known() -> void:
+	var who: String = "yon"
+	var line: String = "«Это что у тебя?»"
+	assert_eq(_scene.speech_text(line, who, true), line, "незнакомый голос — без имени")
+	Head.faces[who] = {}
+	assert_eq(_scene.speech_text(line, who, true), "%s: %s" % [ArcData.npc_name(who), line])
+	assert_eq(_scene.speech_text(line, who, false), line, "видно — без имени")
+
+
+func test_clock_line_shows_only_the_day() -> void:
+	_scene._on_ticked()
+	_scene._update_player_view()
+	var text: String = _scene.bar._time.text
+	assert_true(text.begins_with("День "), text)
+	assert_false(text.contains("·"), "без части суток")

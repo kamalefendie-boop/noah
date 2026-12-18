@@ -54,24 +54,19 @@ func test_service_line_replaces_without_queue() -> void:
 	assert_eq(queued.text, "раз", "строка Ноя по-прежнему ждёт очереди")
 
 
-func test_prediction_shows_at_once_above_the_button() -> void:
-	WorldState.give_item(Actions.STONE_ITEM)
-	_hud._refresh_buttons()
+func test_prediction_shows_at_once_beside_the_button() -> void:
+	var b: Button = Button.new()
+	b.text = "5  Подлить в кружку"
+	_hud.buttons_box.add_child(b)
+	_hud.hover_line.bind(b, "Напьётся — уснёт у костра.")
 	await _frames()
-	var stone: Button = null
-	for b: Node in _hud.buttons_box.get_children():
-		if (b as Button).text.contains("Бросить камень"):
-			stone = b
-	assert_not_null(stone)
-	if stone == null:
-		return
-	assert_eq(stone.tooltip_text, "", "не стандартная подсказка Godot")
-	stone.mouse_entered.emit()
+	assert_eq(b.tooltip_text, "", "не стандартная подсказка Godot")
+	b.mouse_entered.emit()
 	assert_true(_hud.hover_line.visible)
-	assert_string_contains(_hud.hover_line.text, "летит, куда смотрю")
+	assert_string_contains(_hud.hover_line.text, "уснёт у костра")
 	await _frames()
-	assert_false(_hud.hover_line.get_global_rect().intersects(stone.get_global_rect()), "рядом с кнопкой, не поверх")
-	stone.mouse_exited.emit()
+	assert_false(_hud.hover_line.get_global_rect().intersects(b.get_global_rect()), "рядом с кнопкой, не поверх")
+	b.mouse_exited.emit()
 	assert_false(_hud.hover_line.visible)
 
 

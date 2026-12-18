@@ -590,12 +590,18 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	assert_false((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 
 
-func test_stone_button_explains_direction() -> void:
+## Кнопка камня — прицел, а не бросок «куда смотрю» (#357): куда долетит, видно в прицеле.
+func test_stone_button_opens_aim() -> void:
 	WorldState.give_item(Actions.STONE_ITEM)
 	_hud._refresh_buttons()
 	for b: Node in _hud.buttons_box.get_children():
 		if (b as Button).text.contains("Бросить камень"):
-			assert_true(str(b.get_meta("hover_line", "")).contains("летит, куда смотрю"))
+			assert_eq(str(b.get_meta("hover_line", "")), "")
+			World.clear_queue()
+			(b as Button).pressed.emit()
+			assert_true(_scene.aiming)
+			assert_true(World.queue.is_empty())
+			_scene.end_aim()
 			return
 	fail_test("Кнопка камня не найдена")
 
