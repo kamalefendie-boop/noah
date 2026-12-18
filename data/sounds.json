@@ -37,6 +37,7 @@
 		"relief": {"bus": "Effects", "what": "облегчение стресса", "volume_db": -6},
 		"breakdown": {"bus": "Effects", "what": "срыв"},
 		"death_thud": {"bus": "Effects", "what": "смерть — глухой удар"},
+		"death_echo": {"bus": "Effects", "what": "след смерти — Ной встал на место, где умирал: удар сердца (#386)", "cooldown_ms": 2000},
 		"death_ring": {"bus": "Effects", "what": "смерть — звон в ушах", "volume_db": -8},
 		"amb_camp": {"bus": "Ambience", "what": "фон лагеря (если нет своего для части суток)", "loop": true},
 		"amb_morning": {"bus": "Ambience", "what": "фон: утро", "loop": true},

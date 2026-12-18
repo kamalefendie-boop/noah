@@ -628,6 +628,13 @@ func from_dict(d: Dictionary) -> void:
 			for l: Variant in src["chain"]:
 				chain.append([str((l as Array)[0]), str((l as Array)[1])])
 			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто]]
+		if src.has("dir"):
+			death["dir"] = int(src["dir"])  # тень на месте смерти (#386): куда смотрел; у старых записей нет
+		if src.has("hit"):
+			var hit: Array = []
+			for c: Variant in src["hit"]:
+				hit.append(int(c))
+			death["hit"] = hit  # откуда пришёл удар: падение назад или вперёд (#386)
 		if src.has("frames"):
 			var frames: Array = []
 			for p: Variant in src["frames"]:

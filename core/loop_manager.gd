@@ -188,6 +188,9 @@ func resolve_death() -> void:
 		"stale": stale,
 		"further": Head.further > Head.further_at_life_start,
 		"rec": rec_index,
+		# Только показ (#386): тень Ноя на месте смерти — куда смотрел и откуда пришёл удар (назад / вперёд).
+		"dir": WorldState.noah_heading,
+		"hit": [] if death_from == NO_CELL else [death_from.x, death_from.y],
 	})
 	var chain: Array = DeathChain.take(death_step)  # строка-цепочка причины (#121): только показ
 	if not chain.is_empty():
