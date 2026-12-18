@@ -140,7 +140,7 @@
       "issue": 303,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/run_state.gd",
@@ -154,9 +154,10 @@
         "tests/test_no_noah.gd",
         "tests/test_no_noah.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T00:02:20+00:00",
-      "slot": true
+      "note": "Мир без Ноя, ждёт CI",
+      "updated": "2026-12-18T00:02:35+00:00",
+      "slot": true,
+      "pr": 304
     }
   }
 }
