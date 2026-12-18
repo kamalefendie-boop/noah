@@ -108,14 +108,15 @@
       "issue": 367,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "tests/test_noah_model.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T16:02:28+00:00",
-      "slot": true
+      "note": "Тело стоящего Ноя к взгляду; test_body_turn",
+      "updated": "2026-12-18T16:02:40+00:00",
+      "slot": true,
+      "pr": 370
     }
   }
 }
