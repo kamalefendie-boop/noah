@@ -8,6 +8,7 @@ func before_each() -> void:
 	Sfx.reload()
 	Sfx.played.clear()
 	Sfx._last_ms.clear()
+	Sfx._next.clear()  # счётчики вариантов — общие на весь прогон
 
 
 func after_each() -> void:
