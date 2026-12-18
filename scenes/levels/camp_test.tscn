@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/tent_test.tscn" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/camp_test.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/levels/camp/labels.gd" id="3"]
+
+[node name="CampTest" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Blocks" type="Node3D" parent="."]
+
+[node name="Names" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Captions" type="Control" parent="Names"]
+script = ExtResource("3")

@@ -23,7 +23,7 @@ func _ready() -> void:
 	floor_view.set_process(false)
 	var cam: Camera3D = floor_view.camera
 	floor_view.inspect_at(Vector2(shelter.position.x,shelter.position.z),7.)
-	shelter.build(cam.basis.z)
+	_build_shelters(cam.basis.z)
 	$Receiver.position = shelter.position + Vector3.UP*.021
 	$Sun.look_at(Vector3(1.,-1.25,-.11),Vector3.UP)
 	NoahFigure.new().build(actor,null,null)
@@ -31,6 +31,14 @@ func _ready() -> void:
 	var sk: Skeleton3D = actor.find_child("GeneralSkeleton",true,false) as Skeleton3D
 	stride = NoahFigure.stride_speed(player.get_animation(&"walk"),sk)
 	_ink()
+	_start()
+
+
+func _build_shelters(view: Vector3) -> void:
+	shelter.build(view)
+
+
+func _start() -> void:
 	place(Vector3(.29,0,2.52))
 
 
@@ -71,8 +79,7 @@ func _step(move: Vector2, delta: float) -> void:
 		var ground: Vector2 = Vector2(target.x,target.z).clamp(Vector2.ZERO,Ground.WORLD)
 		actor.position = Vector3(ground.x,0,ground.y)
 		actor.rotation.y = atan2(dir.x,dir.y)
-		var center: Vector2 = Vector2(shelter.position.x,shelter.position.z)
-		var follow: Vector2 = ground - (ground-center).limit_length(2.6)
+		var follow: Vector2 = _focus(ground)
 		floor_view.inspect_at(follow,floor_view.camera.size)
 		$Receiver.position = Vector3(follow.x,.021,follow.y)
 	var clip: StringName = NoahFigure.noah_anim_for(walking,"walk",false,false)
@@ -82,11 +89,20 @@ func _step(move: Vector2, delta: float) -> void:
 	_update_view(delta)
 
 
+func _focus(ground: Vector2) -> Vector2:
+	var center: Vector2 = Vector2(shelter.position.x,shelter.position.z)
+	return ground - (ground-center).limit_length(2.6)
+
+
 func _update_view(delta: float) -> void:
 	shelter.follow_actor(actor.global_position,delta)
 	# К лампе относятся только вещи и фигура внутри. Земля, внешняя ткань
 	# и герой за порогом остаются на первом слое.
 	var layer: int = Shell.INTERIOR_LAYER if shelter.contains(actor.global_position) else 1
+	_set_actor_layer(layer)
+
+
+func _set_actor_layer(layer: int) -> void:
 	for part: MeshInstance3D in figure_parts:
 		if part.layers != layer:
 			part.layers = layer
