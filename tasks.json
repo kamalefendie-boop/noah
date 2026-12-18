@@ -55,22 +55,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-18T16:56:34+00:00"
     },
-    "NO-345": {
-      "title": "Лог сессии: события меню",
-      "issue": 345,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "docs/world-system.md"
-      ],
-      "note": "События меню в логе сессии; test_menu_log",
-      "updated": "2026-12-18T17:11:46+00:00",
-      "slot": true,
-      "pr": 375,
-      "merging": true
-    },
     "NO-346": {
       "title": "Памятка тестеру",
       "issue": 346,
