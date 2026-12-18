@@ -109,7 +109,19 @@
       "issue": 371,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/grade",
+        "scenes/grade_layer.gd",
+        "data/grade.json",
+        "core/settings.gd",
+        "scenes/pause_page.gd",
+        "project.godot",
+        "tests/test_grade.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T16:19:22+00:00"
     }
   }
 }
