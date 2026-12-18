@@ -167,7 +167,8 @@
         "shaders/noah_xray_mark.gdshader"
       ],
       "note": "",
-      "updated": "2026-12-18T12:49:08+00:00"
+      "updated": "2026-12-18T12:49:11+00:00",
+      "slot": true
     }
   }
 }
