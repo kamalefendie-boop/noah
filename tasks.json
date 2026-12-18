@@ -158,7 +158,16 @@
       "issue": 350,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/noah_locator.gd",
+        "tests/test_noah_locator.gd",
+        "shaders/noah_xray.gdshader",
+        "shaders/noah_xray_mark.gdshader"
+      ],
+      "note": "",
+      "updated": "2026-12-18T12:49:08+00:00"
     }
   }
 }
