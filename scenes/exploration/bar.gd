@@ -156,6 +156,19 @@ func refresh(words: String) -> void:
 	_knives.text = str(WorldState.items["knives"])
 	_hands.tooltip_text = _hands.text
 	_pockets.tooltip_text = _pockets.text
+	# Иконка рядом с названием (#109): слово остаётся, подсказка — полным списком.
+	var pocket_codes: Array[String] = []
+	for item: Variant in WorldState.items["pockets"]:
+		pocket_codes.append(str(item))
+	var held: Array[String] = []
+	if hands != "":
+		held.append(hands)
+	var knives: Array[String] = []
+	if int(WorldState.items["knives"]) > 0:
+		knives.append("knife")
+	UiArt.set_label_icons(_hands, held)
+	UiArt.set_label_icons(_pockets, pocket_codes)
+	UiArt.set_label_icons(_knives, knives)
 	var action: String = "Крадусь" if WorldState.sneak else "Красться"
 	if Clock.speed > 1:
 		action += "  ×%d" % Clock.speed

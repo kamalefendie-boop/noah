@@ -185,7 +185,9 @@ func test_attention_arc_is_the_same_on_screen_and_at_edge() -> void:
 	for mark: Dictionary in [on_screen[0], at_edge[0]]:
 		assert_eq(mark["mark"], "?")
 		assert_eq(mark["fill"], 0.5)
-	assert_true((view._people["patrol_1"]["label"] as Label3D).text.contains("насторожен"))
+	# «Насторожен» — значком тушью над головой (#109), словом — при наведении.
+	var glyphs: Array = view._people["patrol_1"]["glyphs"]
+	assert_true(glyphs.any(func(g: Dictionary) -> bool: return str(g["code"]) == "alert"))
 	guard["chase"] = WorldState.step + 1
 	assert_eq(view.attention_marks(camera, inside)[0]["mark"], "!")
 	guard["chase"] = 0

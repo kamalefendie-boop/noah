@@ -134,6 +134,7 @@ func _ready() -> void:
 			command.emit("cend"))
 	field.add_child(end_turn_btn)
 	throw_btn = _combat_button(-260, -80)
+	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
 	throw_btn.pressed.connect(next_throwable)
 	field.add_child(throw_btn)
 
@@ -185,6 +186,15 @@ func _ready() -> void:
 				tab.border_width_left = 5
 				tab.border_color = Color("a35636")
 			tb.add_theme_stylebox_override(state, tab)
+		# Значок рядом с подписью (#109; ui_icons.json → tabs), подпись остаётся.
+		var glyph: String = UiArt.glyph_for("tabs", page)
+		if glyph != "" and UiArt.glyph_texture(glyph) != null:
+			tb.icon = UiArt.light_glyph(glyph)
+			tb.add_theme_constant_override("icon_max_width", UiArt.px("tabs"))
+			tb.add_theme_color_override("icon_normal_color", MemoryPage.PAPER)
+			tb.add_theme_color_override("icon_hover_color", MemoryPage.PAPER)
+			tb.add_theme_color_override("icon_pressed_color", MemoryPage.INK)
+			tb.add_theme_color_override("icon_hover_pressed_color", MemoryPage.OCHRE)
 		tb.toggle_mode = true
 		tb.button_group = _journal_tabs
 		tb.add_theme_color_override("font_pressed_color", MemoryPage.INK)
@@ -637,6 +647,7 @@ func _refresh_inventory() -> void:
 	var own: bool = Combat.is_noah_turn() and not playing
 	throw_btn.visible = own and throwing != ""
 	throw_btn.text = throwing
+	throw_btn.icon = UiArt.item_texture(throw_item) if throwing != "" else null  # иконка рядом (#109)
 	if throw_btn.visible:
 		throwing = ""
 	end_turn_btn.visible = own and not Combat.is_grab()
