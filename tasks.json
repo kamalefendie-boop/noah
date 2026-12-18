@@ -127,7 +127,25 @@
       "issue": 386,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/loop_manager.gd",
+        "core/head.gd",
+        "scenes/death_trace.gd",
+        "scenes/death_trace.gd.uid",
+        "data/death_trace.json",
+        "data/sounds.json",
+        "assets/sound/effects/death_echo_01.ogg",
+        "assets/sound/effects/death_echo_02.ogg",
+        "assets/sound/effects/death_echo_01.ogg.import",
+        "assets/sound/effects/death_echo_02.ogg.import",
+        "assets/sound/licenses.csv",
+        "tests/test_death_trace.gd",
+        "tests/test_death_trace.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T19:03:57+00:00"
     }
   }
 }
