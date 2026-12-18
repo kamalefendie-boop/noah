@@ -94,7 +94,20 @@
       "issue": 329,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/responses.gd",
+        "core/relations.gd",
+        "tests/test_interject.gd",
+        "tests/test_responses_later.gd",
+        "data/grey/responses/bystander.json",
+        "data/grey/snapshots",
+        "data/grey/paths",
+        "data/arc1/responses/special.json"
+      ],
+      "note": "",
+      "updated": "2026-12-18T10:57:15+00:00"
     }
   }
 }
