@@ -109,38 +109,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-348": {
-      "title": "Меню: шесть правок до теста на друзьях",
-      "issue": 348,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/pause_menu.gd",
-        "scenes/start_menu.gd",
-        "scenes/main.gd",
-        "core/settings.gd",
-        "scenes/pause_page.gd",
-        "core/loop_manager.gd",
-        "scenes/exploration/ink.gd",
-        "fonts",
-        "data/menu.json",
-        "scenes/bug_report.gd",
-        "scenes/bug_report.gd.uid",
-        "tests/test_pause_menu.gd",
-        "tests/test_main_menu_info.gd",
-        "tests/test_bug_report.gd",
-        "tests/test_bug_report.gd.uid",
-        "tests/test_settings_page.gd",
-        "tests/test_start_menu.gd"
-      ],
-      "note": "PR на самом деле 351, 350 введён по ошибке",
-      "updated": "2026-12-18T12:59:31+00:00",
-      "slot": true,
-      "pr": 350,
-      "merging": true
-    },
     "NO-350": {
       "title": "Силуэт Ноя сквозь преграду",
       "issue": 350,

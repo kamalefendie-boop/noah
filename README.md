@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-348, NO-350 · Слияние и проверка main — NO-348
+Места PR · Codex 0/3 · Claude 1/5: NO-350 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -24,6 +24,5 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-348](https://github.com/kamalefendie-boop/noah/issues/348) | Меню: шесть правок до теста на друзьях | На ревью | agent-864c8a764cfd3b92 | [PR #350](https://github.com/kamalefendie-boop/noah/pull/350) · PR на самом деле 351, 350 введён по ошибке · scenes/pause_menu.gd, scenes/start_menu.gd, scenes/main.gd, core/settings.gd, scenes/pause_page.gd, core/loop_manager.gd, scenes/exploration/ink.gd, fonts, data/menu.json, scenes/bug_report.gd, scenes/bug_report.gd.uid, tests/test_pause_menu.gd, tests/test_main_menu_info.gd, tests/test_bug_report.gd, tests/test_bug_report.gd.uid, tests/test_settings_page.gd, tests/test_start_menu.gd |
 | [NO-350](https://github.com/kamalefendie-boop/noah/issues/350) | Силуэт Ноя сквозь преграду | На ревью | agent-94490bd96fd0673a | [PR #352](https://github.com/kamalefendie-boop/noah/pull/352) · Силуэт тушью сквозь преграду; tests 9/9 · scenes/noah_locator.gd, tests/test_noah_locator.gd, shaders/noah_xray.gdshader, shaders/noah_xray.gdshader.uid, shaders/noah_xray_mark.gdshader, shaders/noah_xray_mark.gdshader.uid |
 | [NO-353](https://github.com/kamalefendie-boop/noah/issues/353) | Мысли цена и опасность без ожидания шага | В работе | agent-733f1fce8ed5b04f | data/thoughts.json |
