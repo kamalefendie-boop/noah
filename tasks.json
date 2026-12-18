@@ -97,21 +97,15 @@
       "issue": 329,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "core/responses.gd",
-        "core/relations.gd",
-        "tests/test_interject.gd",
-        "tests/test_responses_later.gd",
-        "data/grey/responses/bystander.json",
-        "data/grey/snapshots",
-        "data/grey/paths",
-        "data/arc1/responses/special.json"
+        "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T10:57:17+00:00",
-      "slot": true
+      "note": "видел/собеседник/перерыв группы; снимки и пути без изменений",
+      "updated": "2026-12-18T11:02:29+00:00",
+      "slot": true,
+      "pr": 332
     },
     "NO-330": {
       "title": "Настройки по вкладкам и счётчик FPS",
