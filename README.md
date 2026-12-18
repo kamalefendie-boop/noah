@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-339 · Слияние и проверка main — NO-339
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -15,7 +15,6 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | На ревью | agent-864c8a764cfd3b92 | [PR #355](https://github.com/kamalefendie-boop/noah/pull/355) · настройки из паузы, Esc назад · scenes/pause_page.gd, scenes/main.gd, tests/test_pause_back.gd, tests/test_pause_back.gd.uid |
 | [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | В работе | agent-864c8a764cfd3b92 | scenes/start_menu.gd, tests/test_menu_shot.gd, tests/test_menu_shot.gd.uid |
 | [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | Свободно | — |  |
 | [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |

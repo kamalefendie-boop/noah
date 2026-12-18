@@ -46,25 +46,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-339": {
-      "title": "Меню: настройки из игры — одно имя, Esc назад в паузу",
-      "issue": 339,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/pause_page.gd",
-        "scenes/main.gd",
-        "tests/test_pause_back.gd",
-        "tests/test_pause_back.gd.uid"
-      ],
-      "note": "настройки из паузы, Esc назад",
-      "updated": "2026-12-18T13:33:34+00:00",
-      "slot": true,
-      "pr": 355,
-      "merging": true
-    },
     "NO-340": {
       "title": "Меню: стоп-кадр на месте портрета",
       "issue": 340,
