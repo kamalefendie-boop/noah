@@ -8,7 +8,7 @@ extends PanelContainer
 signal command(cmd: String)
 
 const DialoguePanel = preload("res://scenes/dialogue_panel.gd")
-const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "fear": "СТРАХ"}
+const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "threaten": "СТРАХ"}
 ## Пометка жестокого ответа (#cruel, #cruel_of) в окне разговора.
 const CRUEL_MARK: String = "ЖЕСТОКО"
 const COLOR_NPC: String = "#d9b779"

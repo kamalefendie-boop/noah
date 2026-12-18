@@ -24,9 +24,11 @@ const UNKNOWN_EXECUTOR: String = "unknown"
 ## Виды облегчения стресса (раздел 5, «Три источника облегчения»).
 ## important_fact — устарело (#120, шаг 3): облегчения за важный факт больше нет, вид принимается в
 ## данных, пока серая арка не переведена (#129). Опоры ролей: альтруист — closeness, rescue; трикстер —
-## spite, deceit; злодей — revenge, fear; одиночка — safety; всем — overcome.
+## spite, deceit; злодей — revenge, threaten (запугивание сработало; до #281 звалось fear); одиночка — safety; всем — overcome.
 const RELIEF_KINDS: Array[String] = ["important_fact", "rescue", "closeness", "spite", "revenge", "overcome",
-		"deceit", "fear", "safety"]
+		"deceit", "threaten", "safety"]
+## Старые имена видов облегчения в stress.json → relief (#281: слово fear значило четыре вещи).
+const RELIEF_RENAMED: Dictionary = {"fear": "threaten"}
 
 ## Типы изменений мира (Отклик, #122).
 ## Грани черт людей (каркас, раздел 8; #124): закрытый список.
