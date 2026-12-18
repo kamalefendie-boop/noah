@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(_amb)
 	add_child(_music)
 	World.ticked.connect(_on_ticked)
-	Perception.footstep.connect(func(_cell: Vector2i, _r: int) -> void: play("step_npc"))
+	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void: play_step("step_npc", cell))
 	Perception.caught.connect(func(_who: String, _what: String) -> void: play("caught"))
 	Perception.body_found.connect(func(_f: String, _v: String) -> void: play("alarm"))
 	Perception.startled.connect(func(_it: String) -> void: play("startle"))
@@ -108,19 +108,44 @@ static func _walk(dir_path: String) -> Array[String]:
 	return out
 
 
+## Походка Ноя — событие шага: крадётся, бег, шаг (с ношей — шаг).
+static func gait_event() -> String:
+	return "step_sneak" if WorldState.sneak else ("step_run" if WorldState.gait == "run" else "step_walk")
+
+
+## Поверхность клетки для звука (#391): из Senses (floor в zones.json); нет или неизвестна — земля.
+func floor_sound(cell: Vector2i) -> String:
+	var fl: String = Senses.floor_at(cell)
+	var floors: Array = data.get("floors", [])
+	return "step_" + (fl if floors.has(fl) else str(data.get("default_floor", "earth")))
+
+
+## Шаг по поверхности (#391): файлы — поверхности (step_grass_01…), общие для походок; громкость, высота
+## и пауза — от походки (step_walk, step_run, step_sneak, step_npc). Нет файлов поверхности — земли;
+## нет и их — файлы самой походки, если есть.
+func play_step(gait: String, cell: Vector2i) -> bool:
+	var sound: String = floor_sound(cell)
+	if not files.has(sound):
+		sound = "step_" + str(data.get("default_floor", "earth"))
+	if not files.has(sound):
+		sound = gait
+	return play(gait, sound)
+
+
 func event_info(event: String) -> Dictionary:
 	return (data.get("events", {}) as Dictionary).get(event, {})
 
 
 ## Сыграть событие. Нет файла или рано (cooldown) — тишина. Возвращает, прозвучало ли.
-func play(event: String) -> bool:
+## sound — чьи файлы взять (шаги: файлы поверхности, настройки походки); пусто — самого события.
+func play(event: String, sound: String = "") -> bool:
 	if event == "" or RunState.building or RunState.simulating:
 		return false
 	var info: Dictionary = event_info(event)
 	var now: int = Time.get_ticks_msec()
 	if now - int(_last_ms.get(event, -100000)) < int(info.get("cooldown_ms", 0)):
 		return false
-	var stream: AudioStream = _stream(event)
+	var stream: AudioStream = _stream(event if sound == "" else sound)
 	if stream == null:
 		return false
 	_last_ms[event] = now
@@ -130,7 +155,7 @@ func play(event: String) -> bool:
 	p.volume_db = float(info.get("volume_db", 0.0))
 	var spread: float = float(info.get("pitch", 0.0))
 	# Разброс высоты — по кругу из счётчика, не случайностью: мир и голова его не видят.
-	p.pitch_scale = 1.0 + spread * (float((int(_next.get(event, 0)) * 7) % 5) / 2.0 - 1.0)
+	p.pitch_scale = float(info.get("rate", 1.0)) + spread * (float((int(_next.get(event if sound == "" else sound, 0)) * 7) % 5) / 2.0 - 1.0)
 	p.play()
 	played.append(event)
 	if played.size() > 64:
@@ -216,7 +241,7 @@ func _on_ticked() -> void:
 	var cell: Vector2i = WorldState.noah_cell()
 	if cell != _noah_cell:
 		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0:
-			play("step_sneak" if WorldState.sneak else ("step_run" if WorldState.gait == "run" else "step_walk"))
+			play_step(gait_event(), cell)
 		_noah_cell = cell
 	if not WorldState.combat.is_empty() and _music_event != _music_slot("combat") and not _death:
 		play("combat_start")
@@ -286,7 +311,9 @@ static func report(found: Dictionary, events: Dictionary, licensed: Array) -> Di
 	var sounding: Array[String] = []
 	var silent: Array[String] = []
 	for e: Variant in events:
-		if found.has(e):
+		# Походка звучит файлами поверхностей (#391): хватит земли — поверхность по умолчанию.
+		var by_floor: bool = events[e] is Dictionary and bool((events[e] as Dictionary).get("by_floor", false))
+		if found.has(e) or (by_floor and found.has("step_earth")):
 			sounding.append(str(e))
 		else:
 			silent.append(str(e))

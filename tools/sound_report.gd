@@ -14,7 +14,8 @@ func _initialize() -> void:
 	print("Звук: событий %d, со звуком %d, молчат %d." % [events.size(), (r["ready"] as Array).size(),
 			(r["silent"] as Array).size()])
 	for e: String in r["ready"]:
-		print("  ✓ %s — %d файл(ов): %s" % [e, (found[e] as Array).size(), (events[e] as Dictionary).get("what", "")])
+		var n: String = "%d файл(ов)" % (found[e] as Array).size() if found.has(e) else "файлы поверхностей"
+		print("  ✓ %s — %s: %s" % [e, n, (events[e] as Dictionary).get("what", "")])
 	for e: String in r["silent"]:
 		print("  · %s молчит — %s" % [e, (events[e] as Dictionary).get("what", "")])
 	for path: String in r["stray"]:
