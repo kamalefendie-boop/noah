@@ -19,17 +19,32 @@ extends RefCounted
 ## В свой час кусок срабатывает, если его if верно (иначе возвращается в общий выбор). Сильный при
 ## тяжело раненом Ное или свежей смерти рядом (hold) не отменяется — ждёт следующей передышки.
 ## Состояние — DramaState.of().drama, откатывается и лежит в снимках: внутри цикла будущее то же.
+##
+## Шаблоны (решение автора 18.12; #312): drama.json → templates: true — после ручных кусков план цикла
+## добивается кусками из data/drama_templates.json (общие для всех арок, без сюжета). Шаблон — сила, час,
+## about_noah, роли cast (черты есть / нет, условия на {self}), if и then языка мира с {роль}, реплики says.
+## Роли — из людей на месте, бросок мира от начала цикла; шаблон — не больше раза за цикл; кусок плана
+## «tpl:<шаблон>:<цикл>» и его роли — DramaState drama.inst. В свой час: роли на месте и if верно —
+## then и реплики. Сильный шаблон при «не добивать» пропадает (не откладывается).
 
 const PHASES: Array[String] = ["rest", "pressure", "crisis"]
 const STRENGTHS: Array[String] = ["light", "medium", "strong"]
 const PIECE_KEYS: Array[String] = ["strength", "time", "window", "about_noah"]
-const DRAMA_KEYS: Array[String] = ["cycle_days", "phases", "allow", "shape", "notice", "hold"]
+const DRAMA_KEYS: Array[String] = ["cycle_days", "phases", "allow", "shape", "notice", "hold", "templates"]
+const TEMPLATES: String = "res://data/drama_templates.json"
+const TEMPLATE_KEYS: Array[String] = ["strength", "time", "about_noah", "cast", "if", "then", "says"]
+const SLOT_KEYS: Array[String] = ["traits", "not_traits", "if"]
+## Кусок плана из шаблона: «tpl:<шаблон>:<цикл>».
+const TPL: String = "tpl:"
 const NOTICE_KEYS: Array[String] = ["acts", "suspicion", "witchcraft", "extra_every", "about_noah_from", "heavier_from"]
 const HOLD_KEYS: Array[String] = ["wounds", "death_minutes", "death_range"]
 
 ## Куски: id -> {strength, minute (минута дня), window [с, по] или [], about_noah}; порядок — по id.
 static var _pieces: Dictionary = {}
 static var _on: bool = false
+## Шаблоны: id -> {strength, minute, window [], about_noah, cast {роль: {traits, not_traits, if}}, roles [по
+## порядку], if [строки], then [строки], says [{who, text}]}; пусто — шаблоны выключены.
+static var _templates: Dictionary = {}
 
 
 ## Коды кусков истории в данных арки (по порядку) — для проверки «мир без Ноя» (#303).
@@ -69,6 +84,118 @@ static func load_arc(errors: Array[String]) -> void:
 		errors.append("events.json: куски истории есть, а drama.json нет — Драматург выключен, куски не случатся")
 	if _on:
 		_check(d, errors)
+	_templates = {}
+	if _on and bool(d.get("templates", false)):
+		load_templates(ArcData._clean(TEMPLATES), errors)
+
+
+## Шаблоны кусков из data/drama_templates.json (отдельно — тест подсовывает свои).
+static func load_templates(raw: Dictionary, errors: Array[String]) -> void:
+	_templates = {}
+	var list: Variant = raw.get("templates", {})
+	if not list is Dictionary:
+		errors.append("drama_templates.json — templates: {код: шаблон}")
+		return
+	var ids: Array = (list as Dictionary).keys()
+	ids.sort()
+	for id: Variant in ids:
+		var tid: String = str(id)
+		var at: String = "drama_templates.json: %s" % tid
+		if tid.contains(":"):
+			errors.append("%s — в коде шаблона нет двоеточий" % at)
+			continue
+		var t: Variant = (list as Dictionary)[id]
+		if not t is Dictionary:
+			errors.append("%s — объект {%s}" % [at, ", ".join(TEMPLATE_KEYS)])
+			continue
+		var tpl: Dictionary = _template(t, at, errors)
+		if not tpl.is_empty():
+			_templates[tid] = tpl
+
+
+static func _template(t: Dictionary, at: String, errors: Array[String]) -> Dictionary:
+	for key: Variant in t:
+		if not TEMPLATE_KEYS.has(str(key)) and not str(key).begins_with("_"):
+			errors.append("%s — неизвестное поле «%s» (%s)" % [at, key, ", ".join(TEMPLATE_KEYS)])
+			return {}
+	var piece: Dictionary = _piece({"strength": t.get("strength", ""), "time": t.get("time", ""),
+			"about_noah": t.get("about_noah", false)}, at, errors)
+	if piece.is_empty():
+		return {}
+	var cast: Variant = t.get("cast", {})
+	if not cast is Dictionary or (cast as Dictionary).is_empty():
+		errors.append("%s — cast: {роль: {traits, not_traits, if}}, хоть одна роль" % at)
+		return {}
+	var roles: Array[String] = []
+	var slots: Dictionary = {}
+	var catalog: Dictionary = ArcData.traits_catalog().get("traits", {})
+	for r: Variant in cast:
+		var role: String = str(r)
+		var sl: Variant = (cast as Dictionary)[r]
+		if not role.is_valid_identifier() or role == "self" or not sl is Dictionary:
+			errors.append("%s — cast.%s: роль — слово латиницей (не self), значение — {%s}" % [at, role, ", ".join(SLOT_KEYS)])
+			return {}
+		for key: Variant in sl:
+			if not SLOT_KEYS.has(str(key)):
+				errors.append("%s — cast.%s: неизвестное поле «%s»" % [at, role, key])
+				return {}
+		var slot: Dictionary = {"traits": [], "not_traits": [], "if": []}
+		for key: String in SLOT_KEYS:
+			var v: Variant = (sl as Dictionary).get(key, [])
+			if not v is Array:
+				errors.append("%s — cast.%s.%s: список строк" % [at, role, key])
+				return {}
+			for x: Variant in v:
+				if key != "if" and not catalog.has(str(x)):
+					errors.append("%s — cast.%s: нет черты «%s» в traits.json" % [at, role, x])
+				(slot[key] as Array).append(str(x))
+		roles.append(role)
+		slots[role] = slot
+	var says: Array = []
+	for line: Variant in t.get("says", []):
+		if not line is Dictionary or not roles.has(str((line as Dictionary).get("who", "")).trim_prefix("{").trim_suffix("}")) \
+				or str((line as Dictionary).get("text", "")) == "":
+			errors.append("%s — says: [{who: \"{роль}\", text}]" % at)
+			return {}
+		says.append({"who": str(line["who"]).trim_prefix("{").trim_suffix("}"), "text": str(line["text"])})
+	var tpl: Dictionary = piece.duplicate()
+	tpl.merge({"cast": slots, "roles": roles, "if": _strings(t.get("if", [])), "then": _strings(t.get("then", [])),
+			"says": says})
+	# Проверка языка мира: роли — разные люди арки, по порядку кодов.
+	var sample: Dictionary = {}
+	var codes: Array[String] = ArcData.npc_codes()
+	if codes.size() < roles.size():
+		errors.append("%s — ролей больше, чем людей в арке" % at)
+		return {}
+	for i: int in range(roles.size()):
+		sample[roles[i]] = codes[i]
+	for role: String in roles:
+		_bind((slots[role] as Dictionary)["if"], sample.merged({"self": sample[role]}), false, at + " — cast." + role, errors)
+	_bind(tpl["if"], sample, false, at + " — if", errors)
+	_bind(tpl["then"], sample, true, at + " — then", errors)
+	return tpl
+
+
+static func _strings(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for x: Variant in v:
+			out.append(str(x))
+	return out
+
+
+## Строки шаблона с подставленными ролями — условия или последствия языка мира.
+static func _bind(list: Array, cast: Dictionary, effects: bool, at: String, errors: Array[String]) -> Array[Dictionary]:
+	var bound: Array = []
+	for item: Variant in list:
+		bound.append(str(item).format(cast))
+	if effects:
+		return Rules.compile_effects(bound, at, errors)
+	return Rules.compile_world_conditions(bound, at, errors)
+
+
+static func templates_on() -> bool:
+	return not _templates.is_empty()
 
 
 static func _piece(p: Dictionary, at: String, errors: Array[String]) -> Dictionary:
@@ -147,6 +274,8 @@ static func _check(d: Dictionary, errors: Array[String]) -> void:
 			for a: Variant in (acts as Dictionary):
 				if not StateSchema.RELATION_ACTS.has(str(a)) or _int((acts as Dictionary)[a]) < 0:
 					errors.append("drama.json — notice.acts: нет поступка «%s» или вес не целый" % a)
+	if not d.get("templates", false) is bool:
+		errors.append("drama.json — templates: логическое (куски из data/drama_templates.json)")
 	var hold: Variant = d.get("hold", {})
 	if not hold is Dictionary:
 		errors.append("drama.json — hold: словарь")
@@ -249,7 +378,7 @@ static func _plan(cycle: int, s: int) -> void:
 			var pid: String = str((item as Array)[1])
 			if g >= 2 and plan.size() >= count:
 				break
-			var at: int = _place(pid, g, first_day, days, s, allow, per_day)
+			var at: int = _place(_pieces[pid], g, first_day, days, s, allow, per_day)
 			if at < 0:
 				if g == 0:
 					still_held.append(pid)
@@ -257,15 +386,96 @@ static func _plan(cycle: int, s: int) -> void:
 			plan.append([at, pid])
 			var day: int = at / Clock.STEPS_PER_DAY
 			per_day[day] = int(per_day.get(day, 0)) + 1
+	var inst: Dictionary = {}
+	if plan.size() < count and templates_on():
+		_fill(cycle, start_step, first_day, days, s, allow, per_day, noticed >= about_from, count, plan, inst)
 	plan.sort()
-	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done}
+	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done,
+			"inst": inst}
+
+
+## Добить план шаблонами: по броску мира от начала цикла, у кого нашлись роли и верно if, в свой день.
+static func _fill(cycle: int, start_step: int, first_day: int, days: int, s: int, allow: Dictionary,
+		per_day: Dictionary, about_ok: bool, count: int, plan: Array, inst: Dictionary) -> void:
+	var order: Array = []
+	for tid: Variant in _templates:
+		if bool((_templates[tid] as Dictionary)["about_noah"]) and not about_ok:
+			continue
+		order.append([Rng.world_roll(str(tid), start_step, "drama_tpl", 1000000), str(tid)])
+	order.sort()
+	for item: Variant in order:
+		if plan.size() >= count:
+			return
+		var tid: String = str((item as Array)[1])
+		var cast: Dictionary = cast_for(tid, start_step)
+		if cast.is_empty():
+			continue
+		var at: int = _place(_templates[tid], 3, first_day, days, s, allow, per_day)
+		if at < 0:
+			continue
+		var iid: String = "%s%s:%d" % [TPL, tid, cycle]
+		plan.append([at, iid])
+		inst[iid] = {"t": tid, "cast": cast}
+		var day: int = at / Clock.STEPS_PER_DAY
+		per_day[day] = int(per_day.get(day, 0)) + 1
+
+
+## Роли шаблона из людей на месте: по порядку ролей, кандидаты — по броску мира; у каждого черты и
+## условия роли, у всех вместе — if шаблона. Не нашлось — пусто.
+static func cast_for(tid: String, start_step: int) -> Dictionary:
+	var tpl: Dictionary = _templates[tid]
+	var people: Array = []
+	for code: String in ArcData.npc_codes():
+		if str(WorldState.npcs[code]["out"]) == "":
+			people.append(code)
+	var cast: Dictionary = {}
+	if not _cast_from(tpl, tid, start_step, people, 0, cast):
+		return {}
+	return cast
+
+
+## Подбор ролей с возвратом: роль i из оставшихся людей; не сложилось дальше — следующий кандидат.
+static func _cast_from(tpl: Dictionary, tid: String, start_step: int, people: Array, i: int, cast: Dictionary) -> bool:
+	var roles: Array = tpl["roles"]
+	if i >= roles.size():
+		return _true(tpl["if"], cast)
+	var role: String = str(roles[i])
+	var slot: Dictionary = (tpl["cast"] as Dictionary)[role]
+	var order: Array = []
+	for code: Variant in people:
+		if cast.values().has(code):
+			continue
+		order.append([Rng.world_roll(str(code), start_step, "drama_cast:%s:%s" % [tid, role], 1000000), str(code)])
+	order.sort()
+	for item: Variant in order:
+		var code: String = str((item as Array)[1])
+		var has: Array[String] = Faces.traits_of(Faces.subject_of(code))
+		var fits: bool = true
+		for t: Variant in slot["traits"]:
+			fits = fits and has.has(str(t))
+		for t: Variant in slot["not_traits"]:
+			fits = fits and not has.has(str(t))
+		if not fits:
+			continue
+		cast[role] = code
+		if _true(slot["if"], cast.merged({"self": code})) and _cast_from(tpl, tid, start_step, people, i + 1, cast):
+			return true
+		cast.erase(role)
+	return false
+
+
+static func _true(list: Array, cast: Dictionary) -> bool:
+	if list.is_empty():
+		return true
+	var errors: Array[String] = []
+	var conds: Array[Dictionary] = _bind(list, cast, false, "", errors)
+	return errors.is_empty() and Rules.check(conds)
 
 
 ## Шаг куска в этом цикле: день подходящей фазы (отложенным — передышка) в окне и не в прошлом;
 ## обязательному без такого дня — любой день окна. Нет — -1.
-static func _place(pid: String, group: int, first_day: int, days: int, s: int, allow: Dictionary,
+static func _place(p: Dictionary, group: int, first_day: int, days: int, s: int, allow: Dictionary,
 		per_day: Dictionary) -> int:
-	var p: Dictionary = _pieces[pid]
 	var w: Array = p["window"]
 	var phases: Array = ArcData.drama()["phases"]
 	var fits: Array[int] = []
@@ -309,6 +519,9 @@ static func _due(s: int) -> void:
 	DramaState.of().drama["plan"] = rest
 	for entry: Variant in due:
 		var pid: String = str((entry as Array)[1])
+		if pid.begins_with(TPL):
+			_fire_template(pid, s)
+			continue
 		var ev: Dictionary = Timeline.events.get(pid, {})
 		if ev.is_empty():
 			continue
@@ -320,6 +533,31 @@ static func _due(s: int) -> void:
 		if bool(ev["once"]):
 			(DramaState.of().drama["done"] as Array).append(pid)
 		Timeline.fire(pid)
+
+
+## Кусок из шаблона: роли ещё на месте, «не добивать» не мешает сильному, if верно — then и реплики.
+static func _fire_template(iid: String, s: int) -> void:
+	var info: Dictionary = (DramaState.of().drama.get("inst", {}) as Dictionary).get(iid, {})
+	var tid: String = str(info.get("t", ""))
+	if not _templates.has(tid):
+		return
+	var tpl: Dictionary = _templates[tid]
+	var cast: Dictionary = info.get("cast", {})
+	for code: Variant in cast.values():
+		if not WorldState.npcs.has(str(code)) or str(WorldState.npcs[str(code)]["out"]) != "":
+			return
+	if str(tpl["strength"]) == "strong" and _spare_noah(s):
+		return
+	if not _true(tpl["if"], cast):
+		return
+	var errors: Array[String] = []
+	Rules.apply(_bind(tpl["then"], cast, true, "", errors))
+	var lines: Array = []
+	for i: int in range((tpl["says"] as Array).size()):
+		var line: Dictionary = (tpl["says"] as Array)[i]
+		lines.append({"id": "%s_%d" % [iid, i], "who": str(cast[line["who"]]), "text": str(line["text"]), "fact": ""})
+	if not lines.is_empty():
+		Perception.overhear(lines)
 
 
 ## Не добивать: Ной тяжело ранен или рядом только что кто-то погиб.

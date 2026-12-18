@@ -1,0 +1,127 @@
+extends GutTest
+## Драматург: куски истории из шаблонов (решение автора 18.12; #312). Ритм и шаблоны — подмена данных.
+
+const DRAMA: Dictionary = {
+	"cycle_days": 4,
+	"phases": ["rest", "pressure", "pressure", "crisis"],
+	"allow": {"rest": ["light"], "pressure": ["light", "medium"], "crisis": ["medium", "strong"]},
+	"shape": [2],
+	"templates": true,
+}
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+func after_each() -> void:
+	ArcData.overlay.clear()
+	World.load_arc()
+
+
+func _use(drama: Dictionary, templates: Variant = null) -> Array[String]:
+	ArcData.overlay["drama.json"] = drama.duplicate(true)
+	if templates != null:
+		ArcData.overlay[Drama.TEMPLATES] = templates
+	var errors: Array[String] = World.read_arc()
+	DramaState.of().drama = {}
+	return errors
+
+
+## Кто-то из людей арки с хотя бы одной чертой: [код, черта].
+func _someone_with_trait() -> Array:
+	var catalog: Dictionary = ArcData.traits_catalog().get("traits", {})
+	for code: String in ArcData.npc_codes():
+		for t: String in Faces.traits_of(Faces.subject_of(code)):
+			if catalog.has(t):
+				return [code, t]
+	return []
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for e: Variant in DramaState.of().drama["plan"]:
+		out.append(str((e as Array)[1]))
+	return out
+
+
+func test_shipped_templates_load_clean() -> void:
+	assert_eq(_use(DRAMA), [] as Array[String], "data/drama_templates.json читается на заглушках без ошибок")
+	assert_true(Drama.templates_on())
+
+
+func test_off_without_flag() -> void:
+	var d: Dictionary = DRAMA.duplicate(true)
+	d.erase("templates")
+	_use(d)
+	assert_false(Drama.templates_on(), "без templates: true шаблонов нет")
+
+
+func test_cast_by_traits_and_plan_filled() -> void:
+	var pick: Array = _someone_with_trait()
+	assert_false(pick.is_empty(), "у заглушек есть черты")
+	var tpls: Dictionary = {"templates": {
+		"t_one": {"strength": "light", "time": "20:00", "cast": {"x": {"traits": [pick[1]]}}, "then": ["trust:{x}+1"],
+				"says": [{"who": "{x}", "text": "Ну и ну."}]},
+		"t_two": {"strength": "light", "time": "21:00", "cast": {"x": {}, "y": {}}, "then": ["trust:{x}.{y}-1"]},
+		"t_never": {"strength": "light", "time": "22:00", "cast": {"x": {"traits": [pick[1]], "not_traits": [pick[1]]}}},
+	}}
+	assert_eq(_use(DRAMA, tpls), [] as Array[String])
+	var cast: Dictionary = Drama.cast_for("t_one", 0)
+	assert_true(Faces.traits_of(Faces.subject_of(str(cast["x"]))).has(str(pick[1])), "роль — с нужной чертой")
+	var two: Dictionary = Drama.cast_for("t_two", 0)
+	assert_ne(two["x"], two["y"], "роли — разные люди")
+	assert_eq(Drama.cast_for("t_never", 0), {}, "невозможная роль — шаблон не встаёт")
+	WorldState.step = 0
+	Drama.on_minute(0)
+	var ids: Array[String] = _ids()
+	assert_eq(ids.size(), 2, "план добит шаблонами до формы цикла")
+	for id: String in ids:
+		assert_true(id.begins_with(Drama.TPL))
+	assert_false(ids.has(Drama.TPL + "t_never:0"))
+
+
+func test_template_fires_with_effects() -> void:
+	var pick: Array = _someone_with_trait()
+	var tpls: Dictionary = {"templates": {
+		"t_one": {"strength": "light", "time": "20:00", "cast": {"x": {"traits": [pick[1]]}}, "then": ["trust:{x}+2"]},
+	}}
+	var d: Dictionary = DRAMA.duplicate(true)
+	d["shape"] = [1]
+	_use(d, tpls)
+	WorldState.step = 0
+	Drama.on_minute(0)
+	var entry: Array = DramaState.of().drama["plan"][0]
+	var who: String = str(DramaState.of().drama["inst"][entry[1]]["cast"]["x"])
+	var before: int = Relations.value(who, Relations.NOAH, "trust")
+	Drama.on_minute(int(entry[0]))
+	assert_eq(Relations.value(who, Relations.NOAH, "trust"), before + 2, "последствия шаблона сработали")
+	assert_true((DramaState.of().drama["plan"] as Array).is_empty())
+
+
+func test_same_world_same_plan_after_restore() -> void:
+	_use(DRAMA)
+	WorldState.step = 0
+	var snap: Dictionary = WorldState.snapshot()
+	Drama.on_minute(0)
+	var first: Dictionary = DramaState.of().drama.duplicate(true)
+	WorldState.restore(JSON.parse_string(JSON.stringify(snap)))
+	Drama.on_minute(0)
+	assert_eq(DramaState.of().drama["plan"], first["plan"], "откат — тот же план")
+	assert_eq(DramaState.of().drama["inst"], first["inst"], "и те же роли")
+	var again: Dictionary = WorldState.snapshot()
+	WorldState.restore(JSON.parse_string(JSON.stringify(again)))
+	assert_eq(DramaState.of().drama["inst"], first["inst"], "роли переживают снимок")
+
+
+func test_bad_templates_are_reported() -> void:
+	var tpls: Dictionary = {"templates": {
+		"bad_field": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "oops": 1},
+		"bad_trait": {"strength": "light", "time": "20:00", "cast": {"x": {"traits": ["no_such_trait"]}}},
+		"bad_effect": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "then": ["no_such_word:{x}"]},
+		"bad_says": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "says": [{"who": "{nobody}", "text": "?"}]},
+		"no_cast": {"strength": "light", "time": "20:00"},
+	}}
+	var all: String = ", ".join(_use(DRAMA, tpls))
+	for bit: String in ["oops", "no_such_trait", "bad_effect", "says", "no_cast"]:
+		assert_string_contains(all, bit)

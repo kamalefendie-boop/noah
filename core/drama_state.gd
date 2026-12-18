@@ -4,7 +4,8 @@ extends StatePart
 
 const KEY: String = "drama"
 
-## План цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски]}; пусто — не начинал.
+## План цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски], inst {кусок из шаблона:
+## {t: шаблон, cast {роль: человек}}}}; пусто — не начинал.
 var drama: Dictionary = {}
 
 
@@ -36,5 +37,14 @@ func restore_from(s: Dictionary) -> void:
 		var done: Array = []
 		for d: Variant in sd.get("done", []):
 			done.append(str(d))
+		var inst: Dictionary = {}
+		var src_inst: Variant = sd.get("inst", {})
+		if src_inst is Dictionary:
+			for iid: Variant in src_inst:
+				var it: Dictionary = (src_inst as Dictionary)[iid]
+				var cast: Dictionary = {}
+				for role: Variant in (it.get("cast", {}) as Dictionary):
+					cast[str(role)] = str(it["cast"][role])
+				inst[str(iid)] = {"t": str(it.get("t", "")), "cast": cast}
 		drama = {"cycle": int(sd.get("cycle", -1)), "notice": int(sd.get("notice", 0)), "plan": plan,
-				"held": held, "done": done}
+				"held": held, "done": done, "inst": inst}
