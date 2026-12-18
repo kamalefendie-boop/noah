@@ -101,3 +101,20 @@ func test_run_dust_only_when_running_out_of_combat() -> void:
 	assert_false(WorldView.run_dust_due(Vector2i(-1, -1), Vector2i(4, 4), run, false), "первая клетка вида")
 	for id: String in ["dust_run", "dust_fall"]:
 		assert_eq(str(InkFx.effect(id).get("kind", "")), "fly", id)
+
+
+## Шаг 4 (#179): по воде — всплеск вместо пыли; раненый оставляет капли крови через клетку.
+func test_water_and_blood_under_feet() -> void:
+	var run: int = int(Grid.STEPS_PER_CELL["run"])
+	var walk: int = int(Grid.STEPS_PER_CELL["walk"])
+	assert_eq(WorldView.step_fx(Vector2i(3, 3), Vector2i(4, 3), walk, false, "water", 0), ["water_splash"] as Array[String])
+	assert_eq(WorldView.step_fx(Vector2i(3, 3), Vector2i(4, 3), run, false, "water", 0), ["water_splash"] as Array[String],
+			"по воде — не пыль")
+	assert_eq(WorldView.step_fx(Vector2i(3, 3), Vector2i(4, 3), walk, true, "water", 0), ["water_splash"] as Array[String],
+			"и в бою")
+	assert_eq(WorldView.step_fx(Vector2i(4, 4), Vector2i(5, 4), walk, false, "grass", 2), ["blood_drip"] as Array[String])
+	assert_eq(WorldView.step_fx(Vector2i(4, 5), Vector2i(5, 5), walk, false, "grass", 2), [] as Array[String], "через клетку")
+	assert_eq(WorldView.step_fx(Vector2i(4, 4), Vector2i(5, 4), walk, false, "grass", 0), [] as Array[String], "цел — без крови")
+	assert_eq(WorldView.step_fx(Vector2i(4, 4), Vector2i(9, 4), walk, false, "water", 2), [] as Array[String], "не шаг")
+	assert_eq(str(InkFx.effect("water_splash").get("kind", "")), "fly")
+	assert_eq(str(InkFx.effect("blood_drip").get("kind", "")), "ground")
