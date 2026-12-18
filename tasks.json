@@ -116,13 +116,10 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "scenes/world_view.gd",
-        "tests/test_body_turn.gd",
-        "tests/test_body_turn.gd.uid",
-        "docs/code-notes.md"
+        "tests/test_noah_model.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T15:46:59+00:00"
+      "updated": "2026-12-18T15:58:28+00:00"
     },
     "NO-266": {
       "title": "Документы: CLAUDE.md, PLAN, AGENT_TASKS",
