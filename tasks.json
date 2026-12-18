@@ -94,22 +94,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-357": {
-      "title": "Бросок камня прицелом, двойной клик бег",
-      "issue": 357,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "tests/test_ux_337.gd"
-      ],
-      "note": "Прицел камня, двойной щелчок бег; test_stone_aim",
-      "updated": "2026-12-18T14:33:56+00:00",
-      "slot": true,
-      "pr": 358,
-      "merging": true
     }
   }
 }
