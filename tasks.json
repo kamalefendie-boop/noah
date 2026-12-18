@@ -87,7 +87,7 @@
       "issue": 390,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/mill",
@@ -99,9 +99,10 @@
         "tests/test_mill.gd",
         "tests/test_mill.gd.uid"
       ],
-      "note": "Автор остановил прежний чат и передал #390 целиком этому чату, включая черновики в codex/390-mill.",
-      "updated": "2026-12-18T22:10:45+00:00",
-      "slot": true
+      "note": "b4aa790, 46 кадров. GUT 1385/1387, два ожидают. Запуск чистый, ждём CI.",
+      "updated": "2026-12-18T22:11:49+00:00",
+      "slot": true,
+      "pr": 394
     }
   }
 }
