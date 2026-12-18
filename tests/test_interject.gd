@@ -22,8 +22,14 @@ func _put(who: String, offset: int) -> void:
 	WorldState.npcs[who].y = c.y
 
 
-func _act_on(victim: String) -> Dictionary:
-	Responses.record("noah_acted", {"who": victim})
+## Поступок Ноя на victim; видели — все, кто стоит не дальше обрывков речи (кто видел — решает Relations.act).
+func _act_on(victim: String, seen: Array = []) -> Dictionary:
+	var saw: Array = seen.duplicate()
+	if seen.is_empty():
+		for who: String in WorldState.npcs:
+			if Rules.dist(WorldState.person_cell(who), WorldState.noah_cell()) <= Perception.HEAR_FRAGMENT:
+				saw.append(who)
+	Responses.record("noah_acted", {"who": victim}, saw)
 	return ResponsesState.of().changes.back()
 
 
@@ -92,6 +98,50 @@ func test_bystander_fields_checked_on_load() -> void:
 			{"id": "b3", "type": "noah_acted", "kind": "line", "speaker": "bystander", "speaker_traits": ["nope"], "text": "x"},
 			{"id": "b4", "type": "noah_acted", "kind": "line", "speaker": "bystander", "speaker_relation": {"love": 1}, "text": "x"},
 			{"id": "b5", "type": "noah_acted", "kind": "line", "speaker": "bystander", "pause": -1, "text": "x"},
+			{"id": "b7", "type": "noah_acted", "kind": "line", "speaker": "bystander", "group_pause": 1.5, "text": "x"},
+			{"id": "b8", "type": "noah_acted", "kind": "line", "group_pause": 5, "text": "x"},
 			{"id": "b6", "type": "noah_acted", "kind": "reaction", "far": "x", "text": "x"}]:
 		ArcData.overlay["responses/test.json"] = {"responses": [rule], "roles": {}}
 		assert_eq(World.read_arc().size(), 1, str(rule))
+
+
+func test_only_who_saw_speaks() -> void:
+	_put("sivy", 0)
+	_put("horst", 1)
+	_put("yon", 2)
+	var ch: Dictionary = _act_on("sivy", ["sivy", "horst"])
+	assert_eq(ch.response, "bystander_any", "Йон стоит рядом, но не видел — встревает Хорст")
+	assert_eq(ch.speaker, "horst")
+
+
+func test_noah_partner_does_not_interject() -> void:
+	_put("sivy", 0)
+	_put("yon", 2)
+	_put("horst", 2)
+	var did: String = ""
+	for d: String in Dialogues.dialogues:
+		if str(Dialogues.dialogues[d]["who"]) == "yon":
+			did = d
+	assert_ne(did, "", "в заглушках есть разговор с Йоном")
+	WorldState.dialogue = {"id": did, "node": "", "back": "", "fact": "", "option": ""}
+	var ch: Dictionary = _act_on("sivy")
+	WorldState.dialogue = {}
+	assert_eq(ch.speaker, "horst", "Йон разговаривает с Ноем — не встревает")
+
+
+func test_group_pause() -> void:
+	ArcData.overlay["responses/zz_group.json"] = {"roles": {}, "responses": [
+			{"id": "bystander_group", "type": "noah_acted", "kind": "line", "speaker": "bystander",
+			"speaker_traits": ["hates_idlers"], "group_pause": 30, "text": "{свидетель}: «х»"}]}
+	World.load_arc()
+	_put("sivy", 0)
+	_put("yon", 2)
+	_put("horst", 3)
+	_put("laska", 6)
+	var first: Dictionary = _act_on("sivy")
+	assert_eq(first.response, "bystander_group")
+	assert_eq(first.speaker, "yon")
+	var second: Dictionary = _act_on("sivy")
+	assert_false(["yon", "horst"].has(str(second.speaker)), "Хорст слышал Йона целиком — группа молчит")
+	WorldState.step += 30 * Clock.STEPS_PER_MINUTE
+	assert_eq(str(_act_on("sivy").speaker), "yon", "перерыв группы прошёл")
