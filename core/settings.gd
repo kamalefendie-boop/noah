@@ -42,7 +42,7 @@ static var shadows: String = "high"
 ## Доля разрешения 3D-картинки (интерфейс всегда чёткий): 0.5, 0.75, 1.0.
 static var render_scale: float = 1.0
 ## Режим окна: windowed, fullscreen, borderless.
-static var window_mode: String = "windowed"
+static var window_mode: String = DEFAULT_MODE
 ## Размер окна в оконном режиме, «ширинаxвысота».
 static var window_size: String = "1280x720"
 static var vsync: bool = true
@@ -58,6 +58,8 @@ const MSAA_CHOICES: Array[int] = [0, 2, 4]
 const SHADOW_CHOICES: Array[String] = ["off", "low", "high"]
 const SCALE_CHOICES: Array[float] = [0.5, 0.75, 1.0]
 const MODE_CHOICES: Array[String] = ["windowed", "fullscreen", "borderless"]
+## Первый запуск — окно без рамки во весь экран (#343): на большом мониторе игра не открывается маленьким окном.
+const DEFAULT_MODE: String = "borderless"
 const SIZE_CHOICES: Array[String] = ["1152x648", "1280x720", "1600x900", "1920x1080"]
 const FPS_CHOICES: Array[int] = [0, 30, 60, 120, 144]
 
@@ -99,13 +101,29 @@ static func load_from(path: String) -> void:
 	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
 	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
 	render_scale = _pick(data.get("render_scale"), SCALE_CHOICES, 1.0)
-	window_mode = _pick(data.get("window_mode"), MODE_CHOICES, "windowed")
+	window_mode = _pick(data.get("window_mode"), MODE_CHOICES, DEFAULT_MODE)
 	window_size = _pick(data.get("window_size"), SIZE_CHOICES, "1280x720")
 	vsync = not (data.get("vsync") is bool) or data["vsync"]
 	max_fps = _pick(data.get("max_fps"), FPS_CHOICES, 0)
 	perf_monitor = data.get("perf_monitor") is bool and data["perf_monitor"]
 	prologue_seen = data.get("prologue_seen") is bool and data["prologue_seen"]
 	pause_unfocused = not (data.get("pause_unfocused") is bool) or data["pause_unfocused"]
+
+
+## «Сбросить настройки» (#343): все настройки игрока — по умолчанию; счётчики подсказок и отметка
+## «пролог пройден» не настройки — остаются. Записывается сразу.
+static func reset() -> void:
+	var uses: Dictionary = _uses
+	var seen: bool = prologue_seen
+	var path: String = _path
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string("{}")
+		f.close()
+	load_from(path)
+	_uses = uses
+	prologue_seen = seen
+	save()
 
 
 ## Записать настройки — в файл, из которого они прочитаны (тесты — в свой), или в path.
