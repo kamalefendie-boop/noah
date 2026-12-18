@@ -74,7 +74,13 @@
       "issue": 384,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-80f9f5ca582f92c0",
+      "areas": [
+        "assets/characters/horst"
+      ],
+      "note": "",
+      "updated": "2026-12-18T18:49:59+00:00"
     }
   }
 }
