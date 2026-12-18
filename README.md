@@ -19,3 +19,4 @@
 | [NO-337](https://github.com/kamalefendie-boop/noah/issues/337) | UX: остаток ревью 17.12 | В работе | agent-733f1fce8ed5b04f | scenes/combat_hud.gd |
 | [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | Свободно | — |  |
 | [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | Свободно | — |  |
+| [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | Свободно | — |  |
