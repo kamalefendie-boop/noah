@@ -59,11 +59,10 @@ var deeds: Array[String] = []
 var errands_done: Array[String] = []
 ## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти — по карте на очко.
 var skill_points: int = 0
-## Копилка до следующего очка — в половинах грани (слух — 1, грань — 2; порог — Growth.point_threshold).
-var bank: int = 0
-## Засчитанное понимание людей за арку: «кто.грань» -> уровень (не откатывается срывом: заново узнанное
-## очков не даёт).
-var understood: Dictionary = {}
+## Сколько очков дала эта арка (потолок — stress.json → points_per_arc; решение автора 17.12, #284).
+var arc_points: int = 0
+## Противники, из боя с которыми Ной выходил живым за арку (код именного или «kind:вид»): бой с новым — очко.
+var fought: Array[String] = []
 ## Пережитые угрозы за арку: «способ|исполнитель» — каждая пара даёт очко один раз.
 var survived: Array[String] = []
 ## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
@@ -194,8 +193,8 @@ func new_game(head_seed: int, first_point: String) -> void:
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
-	bank = 0
-	understood = {}
+	arc_points = 0
+	fought.clear()
 	survived.clear()
 	survived_life.clear()
 	life = 1
@@ -273,7 +272,8 @@ func archive_arc(relief: int) -> void:
 	faces = {}
 	faces_shown = {}
 	routine_seen = {}
-	understood = {}
+	arc_points = 0
+	fought.clear()
 	survived.clear()
 	survived_life.clear()
 	life = 1
@@ -523,8 +523,8 @@ func to_dict() -> Dictionary:
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
-		"bank": bank,
-		"understood": understood.duplicate(),
+		"arc_points": arc_points,
+		"fought": _plain(fought),
 		"survived": _plain(survived),
 		"survived_life": _plain(survived_life),
 		"life": life,
@@ -644,11 +644,10 @@ func from_dict(d: Dictionary) -> void:
 	for k: Variant in d.get("deeds", []):
 		deeds.append(str(k))
 	skill_points = int(d.get("skill_points", 0))
-	bank = int(d.get("bank", 0))
-	understood = {}
-	var src_und: Dictionary = d.get("understood", {})
-	for k: Variant in src_und:
-		understood[str(k)] = int(src_und[k])
+	arc_points = int(d.get("arc_points", 0))
+	fought.clear()
+	for e: Variant in d.get("fought", []):
+		fought.append(str(e))
 	survived.clear()
 	for e: Variant in d.get("survived", []):
 		survived.append(str(e))

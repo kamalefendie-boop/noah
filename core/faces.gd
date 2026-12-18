@@ -185,10 +185,7 @@ static func _raise(subject: String, name: String, to: int) -> void:
 	(Head.faces[subject] as Dictionary)[name] = to
 	Head.note_new()
 	Head.dirty = true
-	_say_learned(subject, name, to)
-	var facet: String = StateSchema.ROUTINE if name == StateSchema.ROUTINE else facet_of(name)
-	if facet != "":
-		Growth.understand("%s.%s" % [subject, facet], level(subject, facet))  # копилка (#120)
+	_say_learned(subject, name, to)  # копилку знание людей не наполняет (решение автора 17.12, #284)
 
 
 ## Узнанное видно в моменте (#249; решение автора 17.12): тихая мысль словами Ноя —
