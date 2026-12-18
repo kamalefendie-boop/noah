@@ -108,9 +108,10 @@
         "tests/test_loop.gd"
       ],
       "note": "Тень и миг смерти",
-      "updated": "2026-12-18T19:47:00+00:00",
+      "updated": "2026-12-18T19:56:59+00:00",
       "slot": true,
-      "pr": 389
+      "pr": 389,
+      "merging": true
     }
   }
 }
