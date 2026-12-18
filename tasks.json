@@ -114,7 +114,8 @@
         "tests/test_noah_model.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T15:58:28+00:00"
+      "updated": "2026-12-18T16:02:28+00:00",
+      "slot": true
     }
   }
 }
