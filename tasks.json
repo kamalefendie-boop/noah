@@ -87,7 +87,13 @@
       "issue": 390,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-5a7157f718dc22d8",
+      "areas": [
+        "docs/art/mill"
+      ],
+      "note": "",
+      "updated": "2026-12-18T20:51:14+00:00"
     }
   }
 }
