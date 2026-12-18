@@ -270,9 +270,62 @@
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
+	"drama": {
+		"cycle": 0,
+		"done": [],
+		"held": [],
+		"inst": {
+			"tpl:bad_omen:0": {
+				"cast": {
+					"listener": "lia",
+					"seer": "hilda"
+				},
+				"t": "bad_omen"
+			},
+			"tpl:cards_quarrel:0": {
+				"cast": {
+					"loser": "sivy",
+					"winner": "laska"
+				},
+				"t": "cards_quarrel"
+			},
+			"tpl:old_debt:0": {
+				"cast": {
+					"debtor": "sivy",
+					"lender": "laska"
+				},
+				"t": "old_debt"
+			},
+			"tpl:quiet_kindness:0": {
+				"cast": {
+					"kind": "matilda"
+				},
+				"t": "quiet_kindness"
+			}
+		},
+		"notice": 0,
+		"plan": [
+			[
+				20880,
+				"tpl:bad_omen:0"
+			],
+			[
+				21360,
+				"tpl:cards_quarrel:0"
+			],
+			[
+				31760,
+				"tpl:old_debt:0"
+			],
+			[
+				38080,
+				"tpl:quiet_kindness:0"
+			]
+		]
+	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "db3e7a8239fef646a9a6642a9d0e52eece8233caeb5d9981d9e919683f17a4aa",
+	"fingerprint": "47dd76297cf1769742e5bfe08d0cfc8cb022aed6d397b873ab9acf0d8e8244bc",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

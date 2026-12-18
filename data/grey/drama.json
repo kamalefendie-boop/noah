@@ -1,0 +1,11 @@
+{
+	"_note": "Драматург серой арки (решение автора 18.12, #317): своих кусков нет — план цикла добивается шаблонами data/drama_templates.json (#312). Ритм, заметность и «не добивать» — числа для подгонки.",
+	"cycle_days": 4,
+	"phases": ["rest", "pressure", "pressure", "crisis"],
+	"allow": {"rest": ["light"], "pressure": ["light", "medium"], "crisis": ["light", "medium", "strong"]},
+	"shape": [4],
+	"notice": {"acts": {"theft": 2, "assault": 3, "cruel": 2, "threat": 2, "caught": 1, "idle": 1, "murder": 6, "lie_exposed": 4},
+		"extra_every": 4, "about_noah_from": 2, "heavier_from": 8},
+	"hold": {"wounds": 2, "death_minutes": 60, "death_range": 7},
+	"templates": true
+}
