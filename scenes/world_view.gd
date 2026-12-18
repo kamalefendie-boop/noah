@@ -77,6 +77,8 @@ var _play: Array[Dictionary] = []
 var _play_i: int = 0
 var _play_left: float = 0.0
 var _show_pos: Dictionary = {}
+## Высота эффектов тушью над клеткой (метры): на уровне груди.
+const INK_HEIGHT: float = 1.0
 var _show_dir: Dictionary = {}
 ## Клетка под курсором (ставит лагерь): планы союзников видны при наведении.
 var hover_cell: Vector2i = Vector2i(-99, -99)
@@ -606,8 +608,38 @@ func _advance_play(delta: float) -> void:
 				_tell(e)
 			_:
 				_flash(who)
+				_ink_hit(e)
 				_play_left += PLAY_HIT[slow]
 	_update_units()
+
+
+## Эффекты тушью удара (#179; только показ): след взмаха или полёт стрелы от бьющего к цели; на цели —
+## «броня держит», тупой удар или брызги крови по направлению удара (fx события боя); убит — лужа крови.
+func _ink_hit(e: Dictionary) -> void:
+	var fx: String = str(e.get("fx", ""))
+	var who: String = str(e["who"])
+	var target: String = str(e.get("target", ""))
+	if fx == "" or not InkFx.can_show() or not _show_pos.has(who) or not _show_pos.has(target):
+		return
+	var a: Vector3 = cell_center(_show_pos[who])
+	var b: Vector3 = cell_center(_show_pos[target])
+	var dir: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
+	var up: Vector3 = Vector3(0.0, INK_HEIGHT, 0.0)
+	if dir.length() <= 1.6:
+		InkFx.fly(self, "swing_trail", a.lerp(b, 0.5) + up, dir, key + ":swing")
+	else:
+		InkFx.fly(self, "arrow_streak", a.lerp(b, 0.6) + up, dir, key + ":arrow")
+	match fx:
+		"armor":
+			InkFx.fly(self, "armor_hold", b + up, -dir, key)
+		"blunt":
+			InkFx.fly(self, "blunt_hit", b + up, dir, key)
+			InkFx.fly(self, "blood_splash", b + up, dir, key + ":blood")
+		"blood":
+			InkFx.fly(self, "blood_splash", b + up, dir, key)
+	if bool(e.get("killed", false)):
+		InkFx.ground(self, "blood_pool", b, key + ":pool")
 
 
 func _tell(e: Dictionary) -> void:

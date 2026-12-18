@@ -622,7 +622,8 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 	if target == Combat.NOAH:
 		Combat.hit_noah[uid] = true
 		CombatMemory.note_turn(c)
-	Combat.show({"k": "hit", "who": uid, "target": target})
+	var ev: Dictionary = {"k": "hit", "who": uid, "target": target}
+	Combat.show(ev)  # ev["fx"] ниже — исход удара для эффектов тушью (#179), только показ
 	CombatFatigue.work(c, uid)
 	# Подпиленное древко ломается на первом ударе (раздел 13): удар впустую, дальше — вблизи и лёгким.
 	var att: Dictionary = c["units"][uid]
@@ -640,6 +641,7 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 		_loud(c, Combat.pos(c, target), uid)
 	var armor: String = _armor_vs(c, target, uid)
 	var through: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and Combat.down(c, target))
+	ev["fx"] = "blunt" if heavy else ("blood" if through else "armor")
 	if not through:
 		Combat.tell("%s бьёт %s — броня держит" % [c["units"][uid]["name"], Combat.unit_name(c, target)], target, "броня")
 		if target != Combat.NOAH:
@@ -649,4 +651,6 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 	if target == Combat.NOAH and int(kind["n"]) >= Combat.wounds_left(c, Combat.NOAH) and _intercept(c, uid):
 		return
 	_wound(c, target, int(kind["n"]), uid, false, cause)  # сбоку — одна, в спину — две
+	if target != Combat.NOAH and str(c["units"][target]["out"]) == "dead":
+		ev["killed"] = true  # лужа крови на месте (эффекты тушью, #179)
 	CombatFatigue.knock(c, target)

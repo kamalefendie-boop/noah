@@ -39,3 +39,52 @@ func test_bad_data_is_reported() -> void:
 	assert_eq(InkFx.check().size(), 3)
 	ArcData.overlay.erase(InkFx.FILE)
 	InkFx.check()
+
+
+# --- исход удара для показа (#179) -----------------------------------------------------
+
+const FIGHT: String = "test_fx_fight"
+
+
+func _fight(units: Array) -> Dictionary:
+	TestKit.reset()
+	for n: Variant in WorldState.npcs:
+		WorldState.npcs[n]["out"] = "gone"
+	WorldState.noah_x = 20
+	WorldState.noah_y = 30
+	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
+			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.start(FIGHT)
+	Combat.showing = true
+	Combat.show_events.clear()
+	return WorldState.combat
+
+
+func _unit(id: String, cell: Array, side: String, armor: String) -> Dictionary:
+	var u: Dictionary = {"id": id, "name": id, "kind": "human", "cell": cell, "dir": 4, "armor": armor,
+			"wounds_max": 2, "ai": "melee", "reach": 1, "power": 2, "cause": "goblin_blade"}
+	if side != "":
+		u["side"] = side
+	return u
+
+
+func _last_hit() -> Dictionary:
+	for i: int in range(Combat.show_events.size() - 1, -1, -1):
+		if str(Combat.show_events[i]["k"]) == "hit":
+			return Combat.show_events[i]
+	return {}
+
+
+func test_hit_event_carries_the_outcome() -> void:
+	var c: Dictionary = _fight([_unit("m", [10, 18], "ours", "none"), _unit("g", [11, 18], "", "plate")])
+	CombatStrikes.strike(c, "m", "g")
+	assert_eq(str(_last_hit().get("fx", "")), "armor", "латы держат")
+	c["units"]["g"]["armor"] = "none"
+	CombatStrikes.strike(c, "m", "g")
+	assert_eq(str(_last_hit().get("fx", "")), "blood")
+	assert_false(bool(_last_hit().get("killed", false)))
+	CombatStrikes.strike(c, "m", "g")
+	assert_true(bool(_last_hit().get("killed", false)), "убит — лужа крови")
+	Combat.combats.erase(FIGHT)
+	WorldState.combat = {}
+	Combat.showing = false
