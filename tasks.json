@@ -112,33 +112,6 @@
       ],
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
-    },
-    "NO-303": {
-      "title": "Проверка «мир без Ноя»",
-      "issue": 303,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/run_state.gd",
-        "core/perception.gd",
-        "core/death_mark.gd",
-        "core/drama.gd",
-        "core/no_noah_run.gd",
-        "core/no_noah_run.gd.uid",
-        "tools/no_noah.gd",
-        "tools/no_noah.gd.uid",
-        "tools/no_noah_run.gd",
-        "tools/no_noah_run.gd.uid",
-        "tests/test_no_noah.gd",
-        "tests/test_no_noah.gd.uid"
-      ],
-      "note": "Мир без Ноя, ждёт CI",
-      "updated": "2026-12-18T00:33:05+00:00",
-      "slot": true,
-      "pr": 304,
-      "merging": true
     }
   }
 }
