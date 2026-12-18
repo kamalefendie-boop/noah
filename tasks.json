@@ -106,9 +106,10 @@
         "tests/test_ux_337.gd"
       ],
       "note": "Прицел камня, двойной щелчок бег; test_stone_aim",
-      "updated": "2026-12-18T14:26:06+00:00",
+      "updated": "2026-12-18T14:33:56+00:00",
       "slot": true,
-      "pr": 358
+      "pr": 358,
+      "merging": true
     }
   }
 }
