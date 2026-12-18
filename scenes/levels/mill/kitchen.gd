@@ -46,10 +46,10 @@ func build(row: Dictionary) -> void:
 		kit.picture(8+i,Vector3(-1.18,1.17,-.87+i*.65),.74)
 	for i: int in 3:
 		kit.picture(12+i,Vector3(-.92,.866,-.51+i*.74),.63,true,.1-i*.4)
-	kit.picture(4,Vector3(.59,.03,.43),.67)
+	kit.picture(4,Vector3(.72,.03,.54),.67)
 	kit.picture(5,Vector3(-.94,.04,1.91),.73)
 	kit.picture(6,Vector3(-.93,.03,-1.63),.86)
-	kit.picture(7,Vector3(.49,.04,2.),1.13)
+	kit.picture(7,Vector3(.12,.04,2.),1.13)
 	kit.picture(0,Vector3(-.48,.02,.71),.61)
 	kit.flush()
 

@@ -3,7 +3,8 @@ extends SceneTree
 const VIEWS: Dictionary = {
 	"outside":Vector2(62.48,101.95),
 	"inside":Vector2(59.42,100.58),
-	"healer":Vector2(49.03,89.22),
+	"tent":Vector2(49.03,89.22),
+	"healer":Vector2(48.45,91.72),
 	"kitchen":Vector2(63.44,98.49),
 	"stock":Vector2(50.42,97.71),
 	"square":Vector2(67.38,96.2),
@@ -41,6 +42,8 @@ func _shoot() -> void:
 		await process_frame
 	for zoom: int in [13,7]:
 		for key: String in VIEWS:
+			if "detail" in OS.get_cmdline_user_args() and key not in ["healer","tent"]:
+				continue
 			scene.call("inspect",VIEWS[key],float(zoom))
 			# Вид с площади. Для этого ракурса камера повёрнута к юго-западу.
 			var camera: Camera3D = scene.get_node("Floor/Camera3D")
@@ -48,8 +51,8 @@ func _shoot() -> void:
 				camera.rotation_degrees = Vector3(-50,135,0)
 				scene.call("_update_view",1.)
 			var framing: Dictionary = {
-				"north": Vector2(55.8,95.3) if zoom==13 else Vector2(55.5,92.9),
-				"outside": Vector2(55.95,95.95) if zoom==13 else Vector2(59.,100.85),
+				"north": Vector2(55.8,95.78) if zoom==13 else Vector2(55.5,92.9),
+				"outside": Vector2(55.95,96.7) if zoom==13 else Vector2(59.,100.85),
 				"inside": Vector2(54.7,97.5) if zoom==13 else Vector2(58.1,99.),
 				"stock": Vector2(51.,95.2)
 			}
@@ -71,10 +74,13 @@ func _shoot() -> void:
 		await _pair("building",paper)
 		scene.call("inspect",VIEWS.inside,7.)
 		# Дополнительный вид от прохода. Обычная игровая камера при этом не меняется.
-		cam.rotation_degrees = Vector3(-19,76,0)
-		cam.size = 4.25
-		cam.position = Vector3(58.24,1.52,99.9)+cam.basis.z*55.
+		cam.rotation_degrees = Vector3(-14,117,0)
+		cam.size = 3.65
+		cam.position = Vector3(58.24,1.55,99.9)+cam.basis.z*3.46
 		await _pair("drive",paper)
+		if "detail" in OS.get_cmdline_user_args():
+			quit()
+			return
 		scene.call("inspect",Vector2(68.,88.),13.)
 		scene.call("overview")
 		await _pair("overview",paper)
@@ -86,7 +92,7 @@ func _shoot() -> void:
 		for key: String in ["outside","inside","baseline"]:
 			scene.call("inspect",Vector2(70.9,86.2) if key=="baseline" else VIEWS[key],13.)
 			if key == "outside":
-				scene.get_node("Floor").call("inspect_at",Vector2(55.95,95.95),13.)
+				scene.get_node("Floor").call("inspect_at",Vector2(55.95,96.7),13.)
 			await _measure(key,paper)
 	quit()
 
@@ -99,7 +105,7 @@ func _map(zoom: int,paper: CanvasLayer) -> void:
 	var rows: int = ceili(49./zoom)
 	for enabled: bool in [false,true]:
 		paper.visible = enabled
-		var map: Image = Image.create_empty(cols*640,rows*360,false,Image.FORMAT_RGB8)
+		var map: Image = Image.create_empty(cols*960,rows*540,false,Image.FORMAT_RGB8)
 		for y: int in rows:
 			for x: int in cols:
 				cam.position = Vector3(75.+(x+.5-cols*.5)*zoom*16./9.,55.,87.+(y+.5-rows*.5)*zoom)
@@ -107,8 +113,8 @@ func _map(zoom: int,paper: CanvasLayer) -> void:
 					await RenderingServer.frame_post_draw
 				var img: Image = root.get_texture().get_image()
 				img.convert(Image.FORMAT_RGB8)
-				img.resize(640,360,Image.INTERPOLATE_LANCZOS)
-				map.blit_rect(img,Rect2i(0,0,640,360),Vector2i(x*640,y*360))
+				img.resize(960,540,Image.INTERPOLATE_LANCZOS)
+				map.blit_rect(img,Rect2i(0,0,960,540),Vector2i(x*960,y*540))
 		map.save_png(out.path_join("map%d%s.png" % [zoom,"_print" if enabled else ""]))
 	paper.hide()
 

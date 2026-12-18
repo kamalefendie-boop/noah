@@ -49,7 +49,9 @@ func test_cutaway_and_steady_shadow() -> void:
 		else:
 			far = true
 	assert_true(near and far)
-	for part: Node in camp.mill.find_children("FullShadow","MeshInstance3D",true,false):
+	var copies: Array[Node] = camp.mill.find_children("FullShadow","MeshInstance3D",true,false)
+	assert_eq(copies.size(),camp.mill.surfaces.size())
+	for part: Node in copies:
 		assert_same(part.mesh,part.get_parent().mesh)
 		assert_eq(part.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	for lamp: OmniLight3D in camp.mill.lamps:

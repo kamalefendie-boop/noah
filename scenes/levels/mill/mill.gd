@@ -55,8 +55,10 @@ func build(row: Dictionary, axle_x: float) -> void:
 	kit.layer = Kit.ROOM
 	kit.paving = true
 	kit.box(Vector3(0,.044,0),Vector3(2.*x-.78,.042,2.*z-.78),"rubble",.32)
+	kit.flush()
 	kit.paving = false
 	_store(kit)
+	_scatter(kit,axle_x)
 	_mechanism(kit,Vector3(axle_x,Drive.AXLE,z-2.37))
 	kit.flush()
 
@@ -157,6 +159,20 @@ func _store(kit: Kit) -> void:
 		for signum: float in [-1.,1.]:
 			kit.box(p+Vector3(.45*signum,0,0),Vector3(.09,.85,.907),"pine",.82)
 		kit.beam(p+Vector3(-.43,-.33,.437),p+Vector3(.43,.33,.437),.08,"pine")
+
+
+# Щепа и каменная крошка у разобранной лестницы. Мука с отпечатками
+# лежит на самом полу, поэтому пятно не отбрасывает тень и не мерцает.
+func _scatter(kit: Kit,axle_x: float) -> void:
+	for i: int in 34:
+		var p: Vector3 = Vector3(-4.+sin(i*1.72)*1.21,.081,-2.14+cos(i*2.35)*1.1)
+		if i % 3 == 0:
+			kit.round_bar(p,p+Vector3.UP*.11,.135,"rubble",1.33,.07,5)
+		else:
+			var tip: Vector3 = Vector3(.29*sin(i*1.35),.014,.36*cos(i*.83))
+			kit.beam(p,p+tip,.037,"oak",1.25)
+	for mat: ShaderMaterial in surfaces:
+		mat.set_shader_parameter("meal",Vector2(axle_x+1.97,extent.y-3.57))
 
 
 func _mechanism(kit: Kit,center: Vector3) -> void:
