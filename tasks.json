@@ -127,9 +127,10 @@
         "docs/plan.md"
       ],
       "note": "PLAN сверен; CLAUDE.md и AGENT_TASKS уже были исправлены",
-      "updated": "2026-12-18T15:53:36+00:00",
+      "updated": "2026-12-18T16:01:37+00:00",
       "slot": true,
-      "pr": 368
+      "pr": 368,
+      "merging": true
     }
   }
 }
