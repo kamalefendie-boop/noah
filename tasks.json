@@ -110,9 +110,10 @@
         "docs/plan.md"
       ],
       "note": "PLAN: зона Codex — внешний вид",
-      "updated": "2026-12-18T16:56:11+00:00",
+      "updated": "2026-12-18T17:00:56+00:00",
       "slot": true,
-      "pr": 377
+      "pr": 377,
+      "merging": true
     }
   }
 }
