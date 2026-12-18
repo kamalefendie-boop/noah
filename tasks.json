@@ -102,10 +102,14 @@
         "scenes/main.gd",
         "core/loop_manager.gd",
         "tests/test_pause_menu.gd",
-        "tests/test_pause_menu.gd.uid"
+        "tests/test_pause_menu.gd.uid",
+        "tests/test_start_menu.gd",
+        "tests/test_controls_page.gd",
+        "tests/test_log_folder.gd",
+        "tests/test_scene.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T10:19:22+00:00"
+      "updated": "2026-12-18T10:22:58+00:00"
     },
     "NO-325": {
       "title": "Отклик в серой: встревает тот, кто подходит",
