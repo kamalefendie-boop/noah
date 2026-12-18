@@ -23,6 +23,9 @@ extends RefCounted
 ##   с человеком, который его не видит, — кнопка «Подсунуть» (b:frame:<кто>). Вещь пропадает. Кто
 ##   видит того человека, но не видит Ноя, — видел кражу (как did:кто.theft); кто видел Ноя, — видел
 ##   его поступок deed.
+## - Прошлая жизнь (#279): дела, которые Ной видел, голова помнит во всех жизнях арки (Head.seen_deeds).
+##   Рассказать о деле, которого в этой жизни не видел, — невозможное знание: собеседник спрашивает
+##   «Откуда знаешь?»; соврать с источником (ложь может вскрыться) или промолчать (witchcraft +1).
 ## Всё — в мире (GossipState), откатывается смертью. Систем сюжет не видит: кто и что сделал — только из данных.
 
 const FILE: String = "res://data/gossip.json"
@@ -34,6 +37,9 @@ const SLANDER: String = "gossip.slander"
 const LIE: String = "gossip.lie."
 const VOUCH: String = "gossip.vouch"
 const FOR: String = "gossip.for."
+const HOW: String = "gossip.how."
+const SRC: String = "gossip.src."
+const SILENT: String = "gossip.silent."
 
 static var _d: Dictionary = {}
 
@@ -122,6 +128,11 @@ static func did(who: String, act: String) -> void:
 			_learn(w, who, act, 0)
 	if Perception.can_see(Relations.NOAH, who):
 		_remember(Relations.NOAH, who, act)
+		# Голова помнит дело во всех жизнях арки (#279): рассказать о нём в жизни, где Ной его не
+		# видел, — невозможное знание. В расчётах без игрока голову не трогаем.
+		if not RunState.building and not RunState.simulating:
+			Head.seen_deeds[who + "." + act] = true
+			Head.dirty = true
 
 
 ## Слушатель узнал дело: знает и сдвигает доверие к тому, кто сделал (слабее на weaker).
@@ -225,14 +236,26 @@ static func _news(from: String, to: String) -> Array[String]:
 
 # --- слух Ноя в разговоре ---------------------------------------------------------
 
-## Что Ной может рассказать этому человеку: дела других, которые Ной видел, о тех, кто в лагере.
+## Что Ной может рассказать этому человеку: дела других, которые Ной видел в этой жизни или в прошлых
+## жизнях арки (голова), о тех, кто в лагере, по порядку.
 static func topics(listener: String) -> Array[String]:
-	var out: Array[String] = []
+	var all: Dictionary = {}
 	for k: Variant in GossipState.of().knows.get(Relations.NOAH, []):
+		all[str(k)] = true
+	for k: Variant in Head.seen_deeds:
+		all[str(k)] = true
+	var out: Array[String] = []
+	for k: Variant in all:
 		var about: String = str(k).get_slice(".", 0)
-		if about != listener and str(WorldState.npcs[about]["out"]) == "":
+		if about != listener and WorldState.npcs.has(about) and str(WorldState.npcs[about]["out"]) == "":
 			out.append(str(k))
+	out.sort()
 	return out
+
+
+## Ной видел это дело только в прошлой жизни — рассказать о нём значит знать невозможное (#279).
+static func impossible(t: String) -> bool:
+	return not knows_of(Relations.NOAH, t.get_slice(".", 0), t.get_slice(".", 1))
 
 
 ## Есть ли с этим собеседником о ком говорить (кроме него в лагере есть люди).
@@ -251,7 +274,7 @@ static func _opt(id: String, text: String) -> Dictionary:
 
 ## Узел ли это сплетен (NODE, SLANDER, SLANDER.<кто>, VOUCH).
 static func is_node(id: String) -> bool:
-	return id == NODE or id.begins_with(SLANDER) or id == VOUCH
+	return id == NODE or id.begins_with(SLANDER) or id == VOUCH or id.begins_with(HOW)
 
 
 ## Люди, о ком можно говорить с этим собеседником: в лагере, не он сам, по порядку кодов.
@@ -270,7 +293,9 @@ static func node(listener: String, id: String = NODE) -> Dictionary:
 	var line: String = str(_d.get("ask", ""))
 	if id == NODE:
 		for t: String in topics(listener):
-			opts.append(_opt(TELL + t, _tell_text(t.get_slice(".", 0), t.get_slice(".", 1))))
+			var o: Dictionary = _opt(TELL + t, _tell_text(t.get_slice(".", 0), t.get_slice(".", 1)))
+			o["impossible"] = impossible(t)  # пометка «спросит, откуда знаю»
+			opts.append(o)
 		opts.append(_opt(SLANDER, str(_d.get("slander", ""))))
 		opts.append(_opt(VOUCH, str(_d.get("vouch", ""))))
 	elif id == SLANDER or id == VOUCH:
@@ -285,6 +310,16 @@ static func node(listener: String, id: String = NODE) -> Dictionary:
 		line = str(_d.get("slander_what", ""))
 		for a: Variant in _d.get("slander_acts", []):
 			opts.append(_opt(LIE + about + "." + str(a), _tell_text(about, str(a))))
+	elif id.begins_with(HOW):
+		# «Откуда знаешь?» о деле из прошлой жизни: сослаться на того, кто мог рассказать, или промолчать.
+		var t: String = id.trim_prefix(HOW)
+		line = Dialogues.HOW_LINE
+		for who: String in _others(listener):
+			if who != t.get_slice(".", 0):
+				opts.append(_opt(SRC + who + "." + t, "%s рассказал." % ArcData.npc_name(who)))
+		opts.append(_opt(SILENT + t, "…(промолчать)"))
+		return {"lines": [{"who": listener, "text": line, "if": [] as Array[Dictionary]}],
+				"options": opts, "effects": [] as Array[Dictionary]}
 	opts.append(_opt(BACK, str(_d.get("back", ""))))
 	return {"lines": [{"who": listener, "text": line, "if": [] as Array[Dictionary]}],
 			"options": opts, "effects": [] as Array[Dictionary]}
@@ -306,7 +341,14 @@ static func answer(listener: String, oid: String) -> String:
 	if oid.begins_with(SLANDER + "."):
 		return oid if _others(listener).has(oid.trim_prefix(SLANDER + ".")) else ""
 	if oid.begins_with(TELL):
-		_tell(listener, oid.trim_prefix(TELL))
+		var t: String = oid.trim_prefix(TELL)
+		if topics(listener).has(t) and impossible(t):
+			return HOW + t
+		_tell(listener, t)
+	elif oid.begins_with(SRC):
+		_tell_lie(listener, oid.trim_prefix(SRC))
+	elif oid.begins_with(SILENT):
+		_tell_silent()
 	elif oid.begins_with(LIE):
 		_slander(listener, oid.trim_prefix(LIE))
 	elif oid.begins_with(FOR):
@@ -322,6 +364,29 @@ static func _tell(listener: String, t: String) -> void:
 	if knows_of(listener, t.get_slice(".", 0), t.get_slice(".", 1)):
 		return
 	_learn(listener, t.get_slice(".", 0), t.get_slice(".", 1), int(_d.get("told_weaker", 0)))
+
+
+## Ответ на «Откуда знаешь?» ложью с источником: верит, как правдивому, но ложь может вскрыться, когда
+## собеседник и тот, на кого сослался Ной, побудут рядом (WorldState.lies — как ложь об источнике, Dialogues).
+static func _tell_lie(listener: String, rest: String) -> void:
+	var source: String = rest.get_slice(".", 0)
+	var t: String = rest.trim_prefix(source + ".")
+	if not _others(listener).has(source) or not topics(listener).has(t):
+		return
+	if str(WorldState.npcs[source]["out"]) != "":
+		_tell_silent()  # сослался на выбывшего — не поверили, как при молчании
+		return
+	WorldState.lies.append([listener, source, "gossip:" + t, WorldState.step, 0])
+	Growth.relieve("deceit:" + listener, "deceit")  # ложь сошла с рук — опора трикстера (#120)
+	if _believes(listener, "believe_trust") and not knows_of(listener, t.get_slice(".", 0), t.get_slice(".", 1)):
+		_learn(listener, t.get_slice(".", 0), t.get_slice(".", 1), int(_d.get("told_weaker", 0)))
+
+
+## Промолчал на «Откуда знаешь?» — это и есть колдовство (раздел 8, «Невозможное знание»).
+static func _tell_silent() -> void:
+	WorldState.witchcraft += 1
+	if not RunState.building and not RunState.simulating and not DeathMark.pending():
+		Head.noah_thought.emit("disbelieved", Thoughts.how_text("disbelieved"))
 
 
 ## Наговор: как правдивый слух, но запоминается ложью — со сдвигом, который вернётся при вскрытии.
