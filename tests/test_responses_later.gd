@@ -24,7 +24,16 @@ func _put(who: String, offset: int) -> void:
 
 func _theft(victim: String) -> void:
 	var c: Vector2i = WorldState.noah_cell()
-	Responses.record("noah_acted", {"who": victim, "act": "theft", "cell": "%d,%d" % [c.x, c.y]})
+	Responses.record("noah_acted", {"who": victim, "act": "theft", "cell": "%d,%d" % [c.x, c.y]}, _saw())
+
+
+## Видели — все, кто стоит не дальше обрывков речи (кто видел — решает Relations.act).
+func _saw() -> Array:
+	var out: Array = []
+	for who: String in WorldState.npcs:
+		if Rules.dist(WorldState.person_cell(who), WorldState.noah_cell()) <= Perception.HEAR_FRAGMENT:
+			out.append(who)
+	return out
 
 
 func _minutes(n: int) -> void:
@@ -49,7 +58,7 @@ func test_no_deed_no_rumor() -> void:
 	_put("sivy", 0)
 	_put("yon", 2)
 	_put("agnes", 3)
-	Responses.record("noah_acted", {"who": "sivy"})
+	Responses.record("noah_acted", {"who": "sivy"}, _saw())
 	assert_eq(FacesState.of().knows_noah.get("agnes", []), [], "повод без поступка — слуха нет")
 
 
