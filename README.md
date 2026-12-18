@@ -26,3 +26,4 @@
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-348](https://github.com/kamalefendie-boop/noah/issues/348) | Меню: шесть правок до теста на друзьях | В работе | agent-864c8a764cfd3b92 | scenes/pause_menu.gd, scenes/start_menu.gd, scenes/main.gd, core/settings.gd, scenes/pause_page.gd, core/loop_manager.gd, scenes/exploration/ink.gd, fonts, data/menu.json, scenes/bug_report.gd, scenes/bug_report.gd.uid, tests/test_pause_menu.gd, tests/test_main_menu_info.gd, tests/test_bug_report.gd, tests/test_bug_report.gd.uid, tests/test_settings_page.gd, tests/test_start_menu.gd |
+| [NO-350](https://github.com/kamalefendie-boop/noah/issues/350) | Силуэт Ноя сквозь преграду | Свободно | — |  |
