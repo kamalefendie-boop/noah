@@ -108,11 +108,11 @@
         "tests/test_ink_fx.gd",
         "tests/test_ink_fx.gd.uid"
       ],
-      "note": "шаг 1: атласы и узел InkFx",
-      "updated": "2026-12-18T04:29:01+00:00",
+      "note": "шаг 1 слит, PR 309",
+      "updated": "2026-12-18T04:38:24+00:00",
       "slot": true,
       "pr": 309,
-      "merging": true
+      "merging": false
     },
     "NO-283": {
       "title": "Проба палатки отряда — ткань, снаряжение и вид в разрезе",
