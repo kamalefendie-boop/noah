@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-344, NO-364, NO-266 · Слияние и проверка main — NO-266
+Места PR · Codex 0/3 · Claude 2/5: NO-344, NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,4 +21,3 @@
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
 | [NO-367](https://github.com/kamalefendie-boop/noah/issues/367) | Стоящий Ной поворачивается телом | В работе | agent-733f1fce8ed5b04f | tests/test_noah_model.gd |
-| [NO-266](https://github.com/kamalefendie-boop/noah/issues/266) | Документы: CLAUDE.md, PLAN, AGENT_TASKS | На ревью | agent-94490bd96fd0673a | [PR #368](https://github.com/kamalefendie-boop/noah/pull/368) · PLAN сверен; CLAUDE.md и AGENT_TASKS уже были исправлены · docs/plan.md |

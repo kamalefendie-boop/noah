@@ -115,22 +115,6 @@
       ],
       "note": "",
       "updated": "2026-12-18T15:58:28+00:00"
-    },
-    "NO-266": {
-      "title": "Документы: CLAUDE.md, PLAN, AGENT_TASKS",
-      "issue": 266,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "docs/plan.md"
-      ],
-      "note": "PLAN сверен; CLAUDE.md и AGENT_TASKS уже были исправлены",
-      "updated": "2026-12-18T16:01:37+00:00",
-      "slot": true,
-      "pr": 368,
-      "merging": true
     }
   }
 }
