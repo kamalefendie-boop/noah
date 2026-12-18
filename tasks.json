@@ -67,7 +67,19 @@
       "issue": 381,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-a00a11e5ffbad4bd",
+      "areas": [
+        "docs/art/tent",
+        "tools/art/tent/capture.gd",
+        "scenes/levels/tent_test.gd",
+        "scenes/levels/tent_test.tscn",
+        "scenes/levels/tent",
+        "shaders/tent",
+        "tests/test_tent.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T18:01:13+00:00"
     }
   }
 }
