@@ -18,3 +18,4 @@
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-337](https://github.com/kamalefendie-boop/noah/issues/337) | UX: остаток ревью 17.12 | В работе | agent-733f1fce8ed5b04f | scenes/combat_hud.gd |
 | [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | Свободно | — |  |
+| [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | Свободно | — |  |

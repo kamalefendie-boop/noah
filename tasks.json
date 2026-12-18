@@ -84,6 +84,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-340": {
+      "title": "Меню: стоп-кадр на месте портрета",
+      "issue": 340,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
