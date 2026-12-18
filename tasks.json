@@ -146,7 +146,28 @@
       "issue": 348,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/pause_menu.gd",
+        "scenes/start_menu.gd",
+        "scenes/main.gd",
+        "core/settings.gd",
+        "scenes/pause_page.gd",
+        "core/loop_manager.gd",
+        "scenes/exploration/ink.gd",
+        "fonts",
+        "data/menu.json",
+        "scenes/bug_report.gd",
+        "scenes/bug_report.gd.uid",
+        "tests/test_pause_menu.gd",
+        "tests/test_main_menu_info.gd",
+        "tests/test_bug_report.gd",
+        "tests/test_bug_report.gd.uid",
+        "tests/test_settings_page.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-18T12:32:11+00:00"
     }
   }
 }
