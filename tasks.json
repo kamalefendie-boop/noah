@@ -38,7 +38,7 @@
       "issue": 283,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/tent",
@@ -52,9 +52,10 @@
         "tests/test_tent.gd",
         "tests/test_tent.gd.uid"
       ],
-      "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
-      "updated": "2026-12-18T17:40:55+00:00",
-      "slot": true
+      "note": "Сцена и 16 кадров готовы. GUT 1360/1362, два pending, запуск чистый. Ждём CI.",
+      "updated": "2026-12-18T17:41:42+00:00",
+      "slot": true,
+      "pr": 380
     },
     "NO-346": {
       "title": "Памятка тестеру",
