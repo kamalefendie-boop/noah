@@ -130,15 +130,16 @@
       "issue": 308,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/rules.gd",
         "tests/test_no_noah.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T04:22:23+00:00",
-      "slot": true
+      "note": "Мир без Ноя: место, ждёт CI",
+      "updated": "2026-12-18T04:22:34+00:00",
+      "slot": true,
+      "pr": 311
     }
   }
 }
