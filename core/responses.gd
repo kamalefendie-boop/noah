@@ -14,7 +14,7 @@ extends RefCounted
 ## far — что слышно издалека (обрывок): тогда ответ слышен до HEAR_FRAGMENT, полностью — до HEAR_FULL.
 ##
 ## Встревание (speaker: bystander): говорит любой подходящий из тех, кто заметил повод (не спит, на месте,
-## не участник, не в бою, не собеседник Ноя). Заметил поступок Ноя — видел его (тот же список, что сдвигает
+## не участник, не в бою, не собеседник Ноя, не дальше обрывков речи). Заметил поступок Ноя — видел его (тот же список, что сдвигает
 ## отношения, Relations.act); прочий повод — видит его клетку или слышит её целиком. Условия на говорящего:
 ## speaker_traits — его черты, speaker_named — только именной, speaker_relation — {шкала: порог}
 ## к Ною (порог ≥ 0 — не ниже, < 0 — не выше). Именной выигрывает у безымянного, при равенстве —
@@ -407,11 +407,14 @@ static func _bystander(rule: Dictionary, type: String, participants: Dictionary,
 	return pool[Rng.world_roll(str(rule.id), WorldState.step, "bystander:" + type, pool.size())]
 
 
-## Заметил ли человек повод: поступок Ноя — видел (seen), прочее — видит клетку или слышит её целиком.
+## Заметил ли человек повод и стоит не дальше обрывков речи (встревают вслух, издали не кричат):
+## поступок Ноя — видел (seen), прочее — видит клетку или слышит её целиком.
 static func _noticed(who: String, type: String, at: Vector2i, seen: Array) -> bool:
+	var cell: Vector2i = WorldState.person_cell(who)
+	if Rules.dist(cell, at) > Perception.HEAR_FRAGMENT:
+		return false
 	if type == "noah_acted":
 		return seen.has(who)
-	var cell: Vector2i = WorldState.person_cell(who)
 	return Perception.can_see_cell(cell, WorldState.person_dir(who), at) \
 			or Perception.can_hear(who, at, Perception.HEAR_FULL)
 
