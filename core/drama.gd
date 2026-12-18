@@ -390,8 +390,9 @@ static func _plan(cycle: int, s: int) -> void:
 	if plan.size() < count and templates_on():
 		_fill(cycle, start_step, first_day, days, s, allow, per_day, noticed >= about_from, count, plan, inst)
 	plan.sort()
-	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done,
-			"inst": inst}
+	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done}
+	if not inst.is_empty():
+		DramaState.of().drama["inst"] = inst
 
 
 ## Добить план шаблонами: по броску мира от начала цикла, у кого нашлись роли и верно if, в свой день.

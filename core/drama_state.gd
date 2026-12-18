@@ -47,4 +47,6 @@ func restore_from(s: Dictionary) -> void:
 					cast[str(role)] = str(it["cast"][role])
 				inst[str(iid)] = {"t": str(it.get("t", "")), "cast": cast}
 		drama = {"cycle": int(sd.get("cycle", -1)), "notice": int(sd.get("notice", 0)), "plan": plan,
-				"held": held, "done": done, "inst": inst}
+				"held": held, "done": done}
+		if not inst.is_empty():
+			drama["inst"] = inst  # только когда есть шаблоны: снимки без них не меняются
