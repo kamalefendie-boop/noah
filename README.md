@@ -15,7 +15,7 @@
 | [NO-094](https://github.com/kamalefendie-boop/noah/issues/94) | Проверить с чистого старта, как игрок сам меняет план во второй жизни | По согласованию | — |  |
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
-| [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | Свободно | — |  |
+| [NO-339](https://github.com/kamalefendie-boop/noah/issues/339) | Меню: настройки из игры — одно имя, Esc назад в паузу | В работе | agent-864c8a764cfd3b92 | scenes/pause_page.gd, scenes/main.gd, tests/test_pause_back.gd, tests/test_pause_back.gd.uid |
 | [NO-340](https://github.com/kamalefendie-boop/noah/issues/340) | Меню: стоп-кадр на месте портрета | Свободно | — |  |
 | [NO-341](https://github.com/kamalefendie-boop/noah/issues/341) | Меню: строка о сохранении на экране «Загрузка…» новой игры | Свободно | — |  |
 | [NO-342](https://github.com/kamalefendie-boop/noah/issues/342) | Меню: мелочи одним заходом | Свободно | — |  |
