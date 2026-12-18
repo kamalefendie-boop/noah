@@ -54,14 +54,11 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "core/session_log.gd",
-        "scenes/main.gd",
-        "tests/test_menu_log.gd",
-        "tests/test_menu_log.gd.uid",
-        "docs/code-notes.md"
+        "scenes/pause_menu.gd",
+        "scenes/start_menu.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T16:19:34+00:00"
+      "updated": "2026-12-18T16:25:12+00:00"
     },
     "NO-346": {
       "title": "Памятка тестеру",
