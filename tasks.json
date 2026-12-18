@@ -91,7 +91,7 @@
       "issue": 333,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -114,9 +114,10 @@
         "tests/test_menu_checkpoint.gd",
         "tests/test_settings_page.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T11:36:12+00:00",
-      "slot": true
+      "note": "главное меню: каркас и логика",
+      "updated": "2026-12-18T11:36:14+00:00",
+      "slot": true,
+      "pr": 335
     },
     "NO-334": {
       "title": "Звук: готово под файлы",
