@@ -151,3 +151,18 @@ func test_two_moving_people_and_interpolated_player() -> void:
 	assert_eq(opacity[0], 0.0)
 	assert_eq(opacity.slice(22, 39).min(), 1.0, "Отметка не гаснет между прохожими")
 	assert_eq(opacity[-1], 0.0)
+
+
+func test_model_box_follows_pose() -> void:
+	var fig: PersonFigure = _view._people["yon"]["figure"]
+	if fig == null:
+		pending("модели людей нет (LFS не скачан) — проверка на капсуле выше")
+		return
+	assert_eq((_view._people["yon"]["body"] as MeshInstance3D).layers, 0, "капсула — только цель наведения")
+	_second.show()
+	assert_true(_locator._covered(_camera), "закрывает модель, не невидимая капсула")
+	var stand: AABB = NoahLocator.pose_box(fig.skeleton)
+	assert_between(stand.size.y, 1.3, 2.1, "стоит — рамка в рост")
+	assert_lt(maxf(stand.size.x, stand.size.z), 1.2, "не поза «T»")
+	fig.animate(0.0, true)
+	assert_lt(NoahLocator.pose_box(fig.skeleton).size.y, 0.9, "убитый лежит — рамка низкая")

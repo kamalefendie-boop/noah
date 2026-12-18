@@ -8,6 +8,9 @@ const LIGHT: Color = Color("fff0bf")
 const FADE_IN: float = 0.07
 const HOLD: float = 0.10
 const FADE_OUT: float = 0.18
+## Рамка тела по суставам в мире: толщина рук и ног — BONE_PAD, над головным суставом — HEAD_TOP.
+const BONE_PAD: float = 0.09
+const HEAD_TOP: float = 0.14
 
 var _figure: PackedVector2Array = PackedVector2Array([
 	Vector2(-3, -29), Vector2(-8, -26), Vector2(-10, -13), Vector2(-6, -15),
@@ -57,18 +60,49 @@ func _covered(camera: Camera3D) -> bool:
 	var ray: Vector3 = direction * (camera.global_position - feet).dot(direction)
 	for actors: Dictionary in [_view._people, _view._units]:
 		for id: String in actors:
-			if _blocks(actors[id]["body"], camera, feet, head, ray):
-				return true
+			for box: AABB in _actor_boxes(actors[id], camera):
+				if _crosses(box, feet, head, ray):
+					return true
 	for body: MeshInstance3D in _props:
 		if _blocks(body, camera, feet, head, ray):
 			return true
 	return false
 
 
+## Чем закрывает человек: модель (#286, #292) — рамка по текущей позе скелета (рамка сетки —
+## поза «T» с разведёнными руками, вдвое шире человека); без модели — капсула. Лежащий — низкая рамка.
+static func _actor_boxes(entry: Dictionary, camera: Camera3D) -> Array[AABB]:
+	var out: Array[AABB] = []
+	var fig: PersonFigure = entry.get("figure") as PersonFigure
+	if fig == null or fig.model == null or fig.skeleton == null:
+		var body: MeshInstance3D = entry["body"]
+		if body.is_visible_in_tree() and (body.layers & camera.cull_mask) != 0:
+			out.append(body.global_transform * body.get_aabb())
+		return out
+	if not fig.model.is_visible_in_tree():
+		return out
+	out.append(pose_box(fig.skeleton))
+	return out
+
+
+static func pose_box(sk: Skeleton3D) -> AABB:
+	var box: AABB = AABB(sk.global_transform * sk.get_bone_global_pose(0).origin, Vector3.ZERO)
+	var head: int = sk.find_bone("Head")
+	for i: int in sk.get_bone_count():
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin
+		box = box.expand(at)
+		if i == head:
+			box = box.expand(at + Vector3.UP * HEAD_TOP)
+	return box.grow(BONE_PAD)
+
+
 static func _blocks(body: MeshInstance3D, camera: Camera3D, feet: Vector3, head: Vector3, ray: Vector3) -> bool:
 	if not body.is_visible_in_tree() or (body.layers & camera.cull_mask) == 0:
 		return false
-	var box: AABB = body.global_transform * body.get_aabb()
+	return _crosses(body.global_transform * body.get_aabb(), feet, head, ray)
+
+
+static func _crosses(box: AABB, feet: Vector3, head: Vector3, ray: Vector3) -> bool:
 	var chest: Vector3 = feet.lerp(head, 0.65)
 	return box.intersects_segment(feet, feet + ray) != null \
 			or box.intersects_segment(chest, chest + ray) != null \

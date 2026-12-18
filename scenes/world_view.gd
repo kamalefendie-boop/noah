@@ -117,7 +117,7 @@ func _ready() -> void:
 	_update_people()
 	_animate_people(0.0)
 	refresh()
-	# Отметка собирает препятствия после создания декораций и предметов.
+	# Отметка Ноя при перекрытии (#37): собирает препятствия после декораций и предметов.
 	var locator: NoahLocator = NoahLocator.new()
 	locator.name = &"NoahLocator"
 	add_child(locator)
