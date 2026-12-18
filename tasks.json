@@ -83,27 +83,6 @@
       "note": "",
       "updated": "2026-12-18T15:25:22+00:00",
       "slot": true
-    },
-    "NO-378": {
-      "title": "Сводка логов тестеров",
-      "issue": 378,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "tools/log_summary.gd",
-        "tools/log_summary.gd.uid",
-        "tools/log_digest.gd",
-        "tools/log_digest.gd.uid",
-        "tests/test_log_digest.gd",
-        "tests/test_log_digest.gd.uid"
-      ],
-      "note": "Сводка логов тестеров",
-      "updated": "2026-12-18T17:19:40+00:00",
-      "slot": true,
-      "pr": 379,
-      "merging": true
     }
   }
 }
