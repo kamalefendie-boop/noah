@@ -46,22 +46,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-337": {
-      "title": "UX: остаток ревью 17.12",
-      "issue": 337,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "tests/test_combat_tell.gd"
-      ],
-      "note": "Остаток ревью UX 17.12, 9 пунктов; test_ux_337",
-      "updated": "2026-12-18T12:54:33+00:00",
-      "slot": true,
-      "pr": 349,
-      "merging": true
-    },
     "NO-339": {
       "title": "Меню: настройки из игры — одно имя, Esc назад в паузу",
       "issue": 339,
