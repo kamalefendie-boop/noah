@@ -67,7 +67,7 @@
       "issue": 381,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/tent",
@@ -78,9 +78,10 @@
         "shaders/tent",
         "tests/test_tent.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T18:23:58+00:00",
-      "slot": true
+      "note": "Свет и стойка готовы, восемь пар кадров. GUT 1363/1365, два pending. Запуск чистый, ждём CI.",
+      "updated": "2026-12-18T18:24:40+00:00",
+      "slot": true,
+      "pr": 382
     }
   }
 }
