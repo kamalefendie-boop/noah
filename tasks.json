@@ -84,7 +84,8 @@
         "tests/test_settings_reset.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-18T14:44:18+00:00"
+      "updated": "2026-12-18T15:13:16+00:00",
+      "slot": true
     },
     "NO-344": {
       "title": "Меню: места под звуки кнопок",
