@@ -102,22 +102,6 @@
       "note": "",
       "updated": "2026-12-18T15:25:22+00:00",
       "slot": true
-    },
-    "NO-367": {
-      "title": "Стоящий Ной поворачивается телом",
-      "issue": 367,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "tests/test_noah_model.gd"
-      ],
-      "note": "Тело стоящего Ноя к взгляду; test_body_turn",
-      "updated": "2026-12-18T16:08:26+00:00",
-      "slot": true,
-      "pr": 370,
-      "merging": true
     }
   }
 }
