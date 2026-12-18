@@ -49,41 +49,38 @@ func _open_ground() -> void:
 	fail_test("нет открытого места")
 
 
-func test_reach_is_front_half_in_range_and_clear() -> void:
+func test_world_checks_range_and_line_aim_checks_cone() -> void:
 	_open_ground()
 	var at: Vector2i = WorldState.noah_cell()
-	assert_true(Actions.stone_reach(at + Vector2i(3, 0)), "вперёд")
-	assert_true(Actions.stone_reach(at + Vector2i(2, 2)), "по диагонали вперёд — в конусе")
-	assert_false(Actions.stone_reach(at + Vector2i(0, 2)), "вбок нельзя — конус, а не половина (#359)")
-	assert_false(Actions.stone_reach(at + Vector2i(1, 3)), "почти вбок — вне конуса 120°")
-	assert_false(Actions.stone_reach(at + Vector2i(-2, 0)), "за спину нельзя")
-	assert_false(Actions.stone_reach(at + Vector2i(-1, 2)), "за спину нельзя и наискосок")
+	assert_true(Actions.stone_reach(at + Vector2i(3, 0)))
+	assert_true(Actions.stone_reach(at + Vector2i(-2, 0)), "мир: конус — правило прицела, не мира (#362)")
 	assert_false(Actions.stone_reach(at), "под ноги нельзя")
 	assert_false(Actions.stone_reach(at + Vector2i(Actions.STONE_RANGE + 1, 0)), "дальше stone_range нельзя")
-	var cells: Array[Vector2i] = Actions.stone_cells()
+	var cells: Array[Vector2i] = Actions.stone_cells(0.0)  # тело смотрит по оси x
 	assert_false(cells.is_empty())
 	for c: Vector2i in cells:
 		assert_true(Rules.dist(at, c) <= Actions.STONE_RANGE)
-		assert_true(c.x > at.x, "только перед собой")
+		assert_true(c.x > at.x, "только перед телом")
 		assert_true(absi(c.y - at.y) <= ceili((c.x - at.x) * 1.74), "в конусе ±60°")
+	assert_false(cells.has(at + Vector2i(0, 2)), "вбок нельзя")
 	var behind: Vector2i = at + Vector2i(-2, 0)
 	var landing: Vector2i = Actions.stone_landing(behind, cells)
-	assert_true(cells.has(landing), "тёмная клетка — ближайшая доступная")
 	assert_eq(landing, at + Vector2i(1, 0), "за спиной — ближайшая в конусе, прямо перед Ноем")
 
 
-func test_throw_into_cell_and_old_command_still_works() -> void:
+func test_throw_into_cell_turns_noah_and_old_command_still_works() -> void:
 	_open_ground()
 	var at: Vector2i = WorldState.noah_cell()
-	var target: Vector2i = at + Vector2i(2, 1)
-	World.submit("action:" + Actions.stone_id(at + Vector2i(-2, 0)))
+	var target: Vector2i = at + Vector2i(0, 3)
+	World.submit("action:" + Actions.stone_id(at + Vector2i(Actions.STONE_RANGE + 1, 0)))
 	World.step()
-	assert_true(WorldState.has_item("stone"), "за спину — команда не принята")
+	assert_true(WorldState.has_item("stone"), "дальше stone_range — команда не принята")
 	World.submit("action:" + Actions.stone_id(target))
 	World.step()
 	assert_false(WorldState.has_item("stone"))
 	assert_eq(WorldState.ground.size(), 1)
 	assert_eq(Vector2i(int(WorldState.ground[0][0]), int(WorldState.ground[0][1])), target, "лежит там, куда целился")
+	assert_eq(WorldState.noah_dir, Rules.dir_towards(at, target), "бросил — смотрит туда")
 	assert_eq(Actions.stone_target("b:stone:3;x"), DeathMark.NO_CELL)
 
 
@@ -117,15 +114,32 @@ func test_aim_stops_time_escape_lowers_hand_click_throws() -> void:
 	assert_string_contains(str(World.queue[0]), Actions.stone_id(landing))
 
 
-## Конус в целых числах: и для прямого взгляда, и для диагонального.
-func test_cone_for_straight_and_diagonal_look() -> void:
+## Конус вокруг угла прицела; поворот за мышью — не дальше stone_turn от тела (#362).
+func test_cone_and_turn_limit() -> void:
 	assert_eq(Actions.STONE_CONE, 120)
-	assert_true(Actions.in_stone_cone(Vector2i(3, 0), Vector2i(1, 0)))
-	assert_true(Actions.in_stone_cone(Vector2i(1, 1), Vector2i(1, 0)), "45° — в конусе")
-	assert_false(Actions.in_stone_cone(Vector2i(1, 2), Vector2i(1, 0)), "63° — вне")
-	assert_true(Actions.in_stone_cone(Vector2i(1, 0), Vector2i(1, 1)), "взгляд по диагонали, 45° — в конусе")
-	assert_false(Actions.in_stone_cone(Vector2i(1, -1), Vector2i(1, 1)), "вбок от диагонали — вне")
-	assert_false(Actions.in_stone_cone(Vector2i(-1, 0), Vector2i(1, 0)), "за спину — вне")
+	assert_eq(Actions.STONE_TURN, 30)
+	assert_true(Actions.in_stone_cone(Vector2i(3, 0), 0.0))
+	assert_true(Actions.in_stone_cone(Vector2i(1, 1), 0.0), "45° — в конусе")
+	assert_false(Actions.in_stone_cone(Vector2i(1, 2), 0.0), "63° — вне")
+	assert_false(Actions.in_stone_cone(Vector2i(-1, 0), 0.0), "за спину — вне")
+	assert_almost_eq(Actions.aim_angle(0.0, deg_to_rad(20.0)), deg_to_rad(20.0), 0.001, "за мышью")
+	assert_almost_eq(Actions.aim_angle(0.0, deg_to_rad(80.0)), deg_to_rad(30.0), 0.001, "не дальше 30°")
+	assert_almost_eq(Actions.aim_angle(0.0, deg_to_rad(-170.0)), deg_to_rad(-30.0), 0.001, "за спину — край поворота")
+	assert_true(Actions.in_stone_cone(Vector2i(1, 2), Actions.aim_angle(0.0, PI * 0.5)), "повернулся — 63° уже в конусе")
+
+
+func test_aim_turns_body_after_mouse() -> void:
+	_open_ground()
+	_view.face_angle(0.0)
+	_scene.start_aim()
+	assert_almost_eq(_scene.aim_angle, 0.0, 0.001, "опора — куда смотрит тело")
+	var before: Array[Vector2i] = Actions.stone_cells(0.0)
+	_scene.turn_aim(PI * 0.5)
+	assert_almost_eq(_scene.aim_angle, deg_to_rad(30.0), 0.001)
+	assert_almost_eq(_view.body_angle(), deg_to_rad(30.0), 0.001, "тело повернулось вместе с прицелом")
+	assert_ne(Actions.stone_cells(_scene.aim_angle), before)
+	_scene.end_aim()
+	assert_almost_eq(_view.body_angle(), 0.0, 0.001, "опустил руку — тело как было")
 
 
 func test_double_click_runs() -> void:

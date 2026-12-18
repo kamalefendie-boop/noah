@@ -27,6 +27,8 @@ signal said(text: String, who: String, word: String)
 var noah: Node3D
 var _target: MeshInstance3D
 var _facing: Vector3 = Vector3(0, 0, 1)
+## Прицел камня (#362): тело повёрнуто прицелом, шаг его не разворачивает.
+var facing_locked: bool = false
 ## Люди: код -> {node, label, facing}
 var _people: Dictionary = {}
 var _activity_labels: Dictionary = {}
@@ -1052,7 +1054,7 @@ func _update_noah() -> void:
 		var t: float = clampf((now - float(WorldState.move_started_step)) / span, 0.0, 1.0)
 		pos = from.lerp(to, t)
 		var dir: Vector3 = to - from
-		if dir.length_squared() > 0.0001:
+		if dir.length_squared() > 0.0001 and not facing_locked:
 			_facing = dir.normalized()
 		_target.visible = true
 		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
@@ -1060,6 +1062,16 @@ func _update_noah() -> void:
 		_target.visible = false
 	noah.position = pos
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
+
+
+## Куда смотрит тело Ноя (угол от оси x сетки к оси y, рад) — опора прицела камня (#362).
+func body_angle() -> float:
+	return atan2(_facing.z, _facing.x)
+
+
+## Повернуть тело на угол (прицел: за мышью в пределах поворота; после броска — куда бросил). Только показ.
+func face_angle(angle: float) -> void:
+	_facing = Vector3(cos(angle), 0.0, sin(angle))
 
 
 # --- Ной: модель и анимации — NoahFigure (scenes/noah_figure.gd, #274) ------------

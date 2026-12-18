@@ -72,6 +72,9 @@ var _cursor_note: Label
 ## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
 var aiming: bool = false
 var _aim_cells: Array[Vector2i] = []
+## Опора прицела — куда смотрело тело, когда Ной начал целиться, и угол прицела сейчас (рад, #362).
+var _aim_base: float = 0.0
+var aim_angle: float = 0.0
 var _stone_aim: StoneAim
 var _rest_at: Vector2 = Vector2(-1, -1)
 var _rest: float = 0.0
@@ -871,7 +874,11 @@ func start_aim() -> void:
 	if not Actions.can_start("b:stone") or _hud.is_modal() or WorldState.noah_frozen() \
 			or not WorldState.combat.is_empty() or Replay.active:
 		return
-	_aim_cells = Actions.stone_cells()
+	_aim_base = _view.body_angle() if _view != null else 0.0
+	if _view != null:
+		_view.facing_locked = true
+	aim_angle = _aim_base
+	_aim_cells = Actions.stone_cells(aim_angle)
 	aiming = true
 	if _stone_aim == null:
 		_stone_aim = StoneAim.new()
@@ -881,11 +888,14 @@ func start_aim() -> void:
 		_view.figure.aim(true)
 
 
-## Опустить руку без броска.
+## Опустить руку без броска: тело возвращается туда, куда смотрело.
 func end_aim() -> void:
 	if not aiming:
 		return
 	aiming = false
+	if _view != null:
+		_view.facing_locked = false
+		_view.face_angle(_aim_base)
 	_aim_cells.clear()
 	if _stone_aim != null:
 		_stone_aim.hide_aim()
@@ -903,6 +913,8 @@ func throw_stone() -> void:
 	var landing: Vector2i = aim_landing()
 	end_aim()
 	if landing != DeathMark.NO_CELL:
+		var off: Vector2i = landing - WorldState.noah_cell()
+		_view.face_angle(atan2(float(off.y), float(off.x)))  # бросил — стоит лицом туда
 		_submit("action:" + Actions.stone_id(landing))
 
 
@@ -912,8 +924,37 @@ func _update_aim() -> void:
 		end_aim()
 		return
 	if _view != null:
-		_view.hover_cell = _cell_under(get_viewport().get_mouse_position())
+		var mouse: Vector2 = get_viewport().get_mouse_position()
+		_view.hover_cell = _cell_under(mouse)
+		turn_aim(_ground_angle(mouse))
 	_stone_aim.show_landing(aim_landing())
+
+
+## Ной в прицеле поворачивается за мышью (want — угол на точку под курсором), не дальше STONE_TURN от опоры;
+## конус и тело — по новому углу.
+func turn_aim(want: float) -> void:
+	var angle: float = Actions.aim_angle(_aim_base, want)
+	_view.face_angle(angle)
+	if absf(angle_difference(angle, aim_angle)) < 0.002:
+		return
+	aim_angle = angle
+	var cells: Array[Vector2i] = Actions.stone_cells(aim_angle)
+	if cells != _aim_cells:
+		_aim_cells = cells
+		_stone_aim.show_cells(_aim_cells)
+
+
+## Угол от Ноя на точку земли под курсором (рад, как у клеток: от оси x к оси y).
+func _ground_angle(screen_pos: Vector2) -> float:
+	var origin: Vector3 = _camera.project_ray_origin(screen_pos)
+	var ray: Vector3 = _camera.project_ray_normal(screen_pos)
+	if absf(ray.y) < 0.0001:
+		return aim_angle
+	var ground: Vector3 = origin + ray * (-origin.y / ray.y)
+	var noah: Vector3 = WorldView.cell_center(WorldState.noah_cell())
+	if Vector2(ground.x - noah.x, ground.z - noah.z).length_squared() < 0.04:
+		return aim_angle
+	return atan2(ground.z - noah.z, ground.x - noah.x)
 
 
 ## Ввод в прицеле: левая — бросок, правая и Esc — опустить руку. true — ввод съеден.
