@@ -22,4 +22,4 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-357](https://github.com/kamalefendie-boop/noah/issues/357) | Бросок камня прицелом, двойной клик бег | В работе | agent-733f1fce8ed5b04f | tests/test_ux_337.gd |
+| [NO-357](https://github.com/kamalefendie-boop/noah/issues/357) | Бросок камня прицелом, двойной клик бег | На ревью | agent-733f1fce8ed5b04f | [PR #358](https://github.com/kamalefendie-boop/noah/pull/358) · Прицел камня, двойной щелчок бег; test_stone_aim · tests/test_ux_337.gd |
