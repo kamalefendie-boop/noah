@@ -102,24 +102,6 @@
       "note": "Эскизы 2734f89. До реализации ждём выбора автора.",
       "updated": "2026-12-18T21:06:29+00:00"
     },
-    "NO-179": {
-      "title": "Эффекты тушью, шаг 4: вода и кровь под ногами",
-      "issue": 179,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/world_view.gd",
-        "tests/test_ink_fx.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "Шаг 4: вода и кровь под ногами",
-      "updated": "2026-12-18T21:20:58+00:00",
-      "slot": true,
-      "pr": 392,
-      "merging": true
-    },
     "NO-391": {
       "title": "Шаги по поверхностям",
       "issue": 391,
