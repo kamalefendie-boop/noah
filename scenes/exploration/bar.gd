@@ -4,6 +4,8 @@ const MainScene = preload("res://scenes/main.gd")
 const Ink = preload("ink.gd")
 
 signal sneak_pressed
+## «Подождать» кнопкой, как «Красться» (#337; ревью UX 17.12, N6): то же, что Z.
+signal wait_pressed
 
 var _task: Label
 var _caption: Label
@@ -16,6 +18,10 @@ var _hands: Label
 var _pockets: Label
 var _knives: Label
 var _mode: Button
+var wait_button: Button
+## Подписи клавиш на кнопках: после трёх нажатий тускнеют, но не пропадают (#337).
+var _mode_key: Label
+var _wait_key: Label
 var _eye: Control
 var _activity: Label
 ## В бою та же полоса Ноя (#85): портрет, раны, состояния, вещи — на тех же местах; без поручения,
@@ -24,7 +30,7 @@ var combat: bool = false
 var _em: Font = Ink.font()
 
 
-func setup(source: Label, eye: Control, wait_hint: Label) -> void:
+func setup(source: Label, eye: Control) -> void:
 	_eye = eye
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -51,13 +57,6 @@ func setup(source: Label, eye: Control, wait_hint: Label) -> void:
 	_time.grow_horizontal = GROW_DIRECTION_BEGIN
 	_time.size.x = 226
 	_time.position = Vector2(size.x - 225, 67)
-	# Дуга остаётся свободной на всём пути солнца и месяца.
-	wait_hint.text = "Z — подождать"
-	wait_hint.add_theme_font_override("font", _em)
-	wait_hint.add_theme_font_size_override("font_size", 15)
-	wait_hint.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	wait_hint.position.y = 83
-	wait_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var nameplate: Label = Ink.line(self, "Ной", 24)
 	nameplate.set_anchors_preset(PRESET_BOTTOM_LEFT)
 	nameplate.position = Vector2(131, size.y - 115)
@@ -95,8 +94,35 @@ func setup(source: Label, eye: Control, wait_hint: Label) -> void:
 	_mode.add_theme_font_size_override("font_size", 17)
 	_mode.pressed.connect(func() -> void: sneak_pressed.emit())
 	add_child(_mode)
+	_mode_key = _key_label(_mode, "Ctrl")
+	wait_button = Button.new()
+	wait_button.set_anchors_preset(PRESET_BOTTOM_RIGHT)
+	wait_button.focus_mode = FOCUS_NONE
+	Ink.style(wait_button)
+	wait_button.add_theme_font_size_override("font_size", 17)
+	wait_button.text = "Подождать"
+	wait_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	wait_button.tooltip_text = "Z — подождать, пока не случится что-то важное"
+	wait_button.pressed.connect(func() -> void: wait_pressed.emit())
+	add_child(wait_button)
+	_wait_key = _key_label(wait_button, "Z")
 	resized.connect(_layout)
 	_layout()
+
+
+## Клавиша у правого края кнопки.
+func _key_label(b: Button, key: String) -> Label:
+	var l: Label = Ink.line(b, key, 13, Ink.GOLD)
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	l.set_anchors_preset(PRESET_CENTER_RIGHT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.grow_horizontal = GROW_DIRECTION_BEGIN
+	l.offset_left = -40
+	l.offset_right = -10
+	l.offset_top = -10
+	l.offset_bottom = 10
+	return l
 
 
 ## Длинное название сокращается только в своей колонке. Подсказка сохраняет полный список.
@@ -119,11 +145,16 @@ func _slot(title: String, weight: float) -> Label:
 
 func _layout() -> void:
 	_task.size = Vector2(clampf(size.x * 0.35, 240, 520), 0)
-	_gear.size = Vector2(clampf(size.x - 620, 280, 640), 40)
-	_gear.position = Vector2((size.x - _gear.size.x) * 0.5, size.y - 61)
-	_extra.size.x = maxf(120, _gear.position.x - 143)
 	_mode.size = Vector2(154, 36)
 	_mode.position = Vector2(size.x - 177, size.y - 57)
+	wait_button.size = Vector2(132, 36)
+	wait_button.position = Vector2(_mode.position.x - wait_button.size.x - 8, size.y - 57)
+	# Вещи — между строкой состояния Ноя и кнопками справа (#337: появилась «Подождать»).
+	var left: float = 290.0
+	var right: float = wait_button.position.x - 14.0
+	_gear.size = Vector2(clampf(right - left, 260, 640), 40)
+	_gear.position = Vector2(left + maxf(0.0, (right - left - _gear.size.x) * 0.5), size.y - 61)
+	_extra.size.x = maxf(120, _gear.position.x - 143)
 	queue_redraw()
 
 
@@ -147,7 +178,7 @@ func set_combat(on: bool) -> void:
 	if combat == on:
 		return
 	combat = on
-	for c: Control in [_time, _light, _mode, _activity]:
+	for c: Control in [_time, _light, _mode, _activity, wait_button]:
 		c.visible = not on
 	if on:
 		_caption.visible = false
@@ -195,9 +226,13 @@ func refresh_noah() -> void:
 	var action: String = "Крадусь" if WorldState.sneak else "Красться"
 	if Clock.speed > 1:
 		action += "  ×%d" % Clock.speed
-	_mode.text = action + ("   Ctrl" if Settings.needs_hint("Ctrl") else "")
+	_mode.text = action
 	_mode.tooltip_text = "Ctrl — переключить скрытность"
 	_mode.disabled = WorldState.noah_frozen()
+	_mode_key.modulate.a = MainScene.key_alpha("Ctrl")
+	wait_button.visible = not combat and Errands.can_wait()
+	wait_button.disabled = WorldState.noah_frozen()
+	_wait_key.modulate.a = MainScene.key_alpha("Z")
 	var doing: Array[String] = []
 	if WorldState.hidden:
 		doing.append("В укрытии")

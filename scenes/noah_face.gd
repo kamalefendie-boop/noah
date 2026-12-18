@@ -52,7 +52,7 @@ func _init() -> void:
 	bank.add_theme_font_size_override("font_size", 18)
 	bank.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
 	bank.mouse_filter = Control.MOUSE_FILTER_PASS
-	bank.tooltip_text = "Копилка: что понял о людях и что пережил. На смерти — по карте навыка на каждый кружок."
+	bank.tooltip_text = "Копилка: кружок за бой с новым противником и за пережитое. На смерти — по карте навыка на кружок. Подробно — щелчок по лицу, «Ной»."
 	add_child(bank)
 	feather = Feather.new()
 	feather.position = Vector2(84, -34)

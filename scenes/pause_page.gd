@@ -74,6 +74,7 @@ var tabs: HBoxContainer
 ## Раздел → его столбец; виден один.
 var sections: Dictionary = {}
 var perf: CheckButton
+var pause_unfocused: CheckButton
 var sound_unfocused: CheckButton
 var vsync: CheckButton
 ## Шина → ползунок громкости.
@@ -168,11 +169,14 @@ func _build_interface(box: VBoxContainer) -> void:
 	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
 		Settings.perf_monitor = on
 		_apply())
+	pause_unfocused = _toggle(box, "Пауза, когда окно игры не в фокусе", func(on: bool) -> void:
+		Settings.pause_unfocused = on
+		Settings.save())
 	_subhead(box, "Игра")
 	forgiving = _toggle(box, "Прощающий режим: после конца арки — назад на неделю", func(on: bool) -> void:
 		Settings.forgiving = on
 		Settings.save())
-	for toggle: CheckButton in [slow, calm, perf, forgiving]:
+	for toggle: CheckButton in [slow, calm, perf, pause_unfocused, forgiving]:
 		_shrink(toggle)
 	_subhead(box, "Логи   ·   сборка %s" % SessionLog.build_version())
 	log_info = _line(box, "")
@@ -460,9 +464,10 @@ func refresh() -> void:
 	calm.set_pressed_no_signal(Settings.calm_flashback)
 	forgiving.set_pressed_no_signal(Settings.forgiving)
 	perf.set_pressed_no_signal(Settings.perf_monitor)
+	pause_unfocused.set_pressed_no_signal(Settings.pause_unfocused)
 	sound_unfocused.set_pressed_no_signal(Settings.sound_unfocused)
 	vsync.set_pressed_no_signal(Settings.vsync)
-	for toggle: CheckButton in [wasd, slow, calm, forgiving, perf, sound_unfocused, vsync]:
+	for toggle: CheckButton in [wasd, slow, calm, forgiving, perf, pause_unfocused, sound_unfocused, vsync]:
 		_sync_toggle(toggle)
 	for bus: String in sliders:
 		(sliders[bus] as HSlider).set_value_no_signal(roundf(float(Settings.volume[bus]) * 100.0))

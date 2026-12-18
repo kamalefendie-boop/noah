@@ -127,7 +127,7 @@ func test_long_record_wraps_and_keeps_scroll_across_tabs() -> void:
 	_page.scroll_vertical = 160
 	var pos: int = _page.scroll_vertical
 	assert_gt(pos, 0)
-	for tab: String in ["Ной", "Люди", "Управление", "Память"]:
+	for tab: String in ["Ной", "Люди", "Настройки", "Память"]:
 		_hud.show_journal_page(tab)
 		await _layout()
 		assert_eq((_hud._journal_tabs.get_pressed_button() as Button).text, tab)

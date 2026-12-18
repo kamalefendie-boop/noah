@@ -39,7 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.shift_pressed:
 			Settings.camera_lead = not Settings.camera_lead
 			Settings.save()
-			_main.show_toast("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
+			_main.show_service("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
 		recenter()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
 		_dragging = event.pressed

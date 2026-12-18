@@ -138,7 +138,7 @@ func test_minigame_windup_ignores_early_press_and_slow_hint_after_misses() -> vo
 	var commands: Array[String] = []
 	var notes: Array[String] = []
 	hud.command.connect(func(cmd: String) -> void: commands.append(cmd))
-	hud.notice.connect(func(t: String) -> void: notes.append(t))
+	hud.service.connect(func(t: String) -> void: notes.append(t))  # подсказка про F8 — служебная (#337)
 	hud.minigame.target = "x"
 	hud.minigame.show_band(0.2)
 	assert_lt(hud.minigame.t, 0.0, "замах: стрелка ещё стоит")

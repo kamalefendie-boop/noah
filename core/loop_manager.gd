@@ -80,8 +80,11 @@ func try_continue() -> bool:
 
 
 ## skip_prologue (#333): пролог уже пройден в прошлых прохождениях, игрок выбрал «сразу в лагерь».
+## Прежнее прохождение перед этим копируется (archive_old_save, #348).
 func boot_new(skip_prologue: bool = false) -> void:
 	booted = true
+	if has_save_files():
+		archive_old_save()
 	new_game(_fresh_seed(), skip_prologue)
 
 
@@ -670,12 +673,63 @@ func save_state() -> String:
 	if not has_save_files():
 		return "none"
 	var data: Dictionary = SaveFile.read(save_path)
-	if data.is_empty():
-		return "broken"
 	var v: Variant = data.get("version")
 	if (v is int or v is float) and int(v) not in [7, SAVE_VERSION]:
 		return "old"
-	return "ok" if _complete_save(data) else "broken"
+	if _complete_save(data) or backup_only():
+		return "ok"  # основное негодно, резервное годно — продолжится резервное (#348)
+	return "broken"
+
+
+## Сколько пропадёт при откате к пробуждению (#348), для честного предупреждения в паузе:
+## {"point": есть ли годная точка, "seconds": секунд игры с пробуждения, "step": шаг точки}.
+func rollback_loss() -> Dictionary:
+	var point: Dictionary = SaveFile.read(checkpoint_path(), false)
+	if not _complete_save(point):
+		return {"point": false, "seconds": 0, "step": -1}
+	var played: Variant = (point["head"] as Dictionary).get("play_seconds", 0)
+	var then: int = int(played) if (played is int or played is float) else 0
+	return {"point": true, "seconds": maxi(0, Head.play_seconds - then),
+			"step": int((point["world"] as Dictionary)["step"])}
+
+
+## Основное сохранение не читается или неполное, а резервная копия годна (#348).
+func backup_only() -> bool:
+	return not _complete_save(SaveFile.read(save_path, false)) \
+			and _complete_save(SaveFile.read(save_path + ".bak", false))
+
+
+## Перед «Новой игрой» прежнее прохождение не теряется (#348): основной файл (или резервный, если основной
+## негоден) копируется в save_old_<дата>.json рядом; хранятся три последних — для отчёта об ошибке.
+const OLD_KEEP: int = 3
+
+
+func archive_old_save() -> String:
+	var src: String = ProjectSettings.globalize_path(save_path)
+	if not FileAccess.file_exists(src) or backup_only():
+		src += ".bak"
+	if not FileAccess.file_exists(src):
+		return ""
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var dir: String = src.get_base_dir()
+	var dest: String = dir.path_join("%s_old_%s.json" % [save_path.get_file().get_basename(), stamp])
+	if DirAccess.copy_absolute(src, dest) != OK:
+		return ""
+	var olds: Array[String] = old_saves()
+	while olds.size() > OLD_KEEP:
+		DirAccess.remove_absolute(dir.path_join(olds.pop_front()))
+	return dest
+
+
+## Копии прежних прохождений, старые первыми.
+func old_saves() -> Array[String]:
+	var out: Array[String] = []
+	var prefix: String = save_path.get_file().get_basename() + "_old_"
+	for f: String in DirAccess.get_files_at(ProjectSettings.globalize_path(save_path).get_base_dir()):
+		if f.begins_with(prefix) and f.ends_with(".json"):
+			out.append(f)
+	out.sort()
+	return out
 
 
 ## «Начать жизнь заново» в паузе (#324): как выход в меню — сохранение становится точкой возврата, —
