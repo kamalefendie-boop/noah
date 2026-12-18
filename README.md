@@ -22,3 +22,4 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
+| [NO-362](https://github.com/kamalefendie-boop/noah/issues/362) | Прицел камня поворот до 30 конус от тела | Свободно | — |  |
