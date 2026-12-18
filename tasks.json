@@ -46,24 +46,6 @@
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
       "updated": "2026-12-17T21:02:33+00:00"
     },
-    "NO-340": {
-      "title": "Меню: стоп-кадр на месте портрета",
-      "issue": 340,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/start_menu.gd",
-        "tests/test_menu_shot.gd",
-        "tests/test_menu_shot.gd.uid"
-      ],
-      "note": "стоп-кадр на месте портрета",
-      "updated": "2026-12-18T14:01:31+00:00",
-      "slot": true,
-      "pr": 357,
-      "merging": true
-    },
     "NO-341": {
       "title": "Меню: строка о сохранении на экране «Загрузка…» новой игры",
       "issue": 341,
