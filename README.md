@@ -18,4 +18,4 @@
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-317](https://github.com/kamalefendie-boop/noah/issues/317) | Серая арка: Драматург с шаблонами включён | Свободно | — |  |
-| [NO-318](https://github.com/kamalefendie-boop/noah/issues/318) | Правило: серую арку правят по задаче | Свободно | — |  |
+| [NO-318](https://github.com/kamalefendie-boop/noah/issues/318) | Правило: серую арку правят по задаче | В работе | agent-733f1fce8ed5b04f | docs/plan.md, agents.md, claude.md |

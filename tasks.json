@@ -85,7 +85,15 @@
       "issue": 318,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "docs/plan.md",
+        "agents.md",
+        "claude.md"
+      ],
+      "note": "",
+      "updated": "2026-12-18T09:40:38+00:00"
     }
   }
 }
