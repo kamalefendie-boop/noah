@@ -125,7 +125,7 @@ func _prepare_scene() -> void:
 	# После флешбека — тело: Ной оседает, пока стоит застывший. Строка о смерти и возврате ждёт в
 	# мыслях или в шапке карт: сообщения не показываются, пока идёт показ (_messages).
 	_show.flashback_done.connect(func() -> void:
-		if _view != null:
+		if _view != null and not _view.figure.recovered:
 			_view.slump_after_return())
 	# Есть графика — смерть показывается, флешбек ждёт показа (Head.flashback_pending).
 	LoopManager.present_deaths = DeathShow.can_capture()
@@ -270,6 +270,7 @@ func _process(delta: float) -> void:
 		_view.focus_light(_prologue.light, _prologue.cell)
 		_hud.focus_button(_prologue.button)
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
+	_show.frame_camera(_camera, _zoom)
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
 	Clock.paused = _hud.wants_pause() or showing
@@ -569,7 +570,7 @@ func _setup_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = _zoom
-	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
+	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
 	_camera.near = 0.1
 	_camera.far = 200.0
 	add_child(_camera)
@@ -759,6 +760,8 @@ func _rebuild_view() -> void:
 	_view = WorldView.new()
 	_view.figure_labels().speech = _subtitle
 	add_child(_view)
+	if _show != null:
+		_show.watch(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.
 	if first_view:
 		_camera.position = _view.noah.position + _camera.global_basis.z * CAMERA_DISTANCE

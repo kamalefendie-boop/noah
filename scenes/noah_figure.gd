@@ -1,7 +1,7 @@
 class_name NoahFigure
 extends RefCounted
 ## Модель и анимации Ноя (вынесено из world_view.gd, #274): загрузка glTF и общей библиотеки
-## гуманоидов без дорожек пальцев, поза «осел» и сон, смерть назад или вперёд, шаг анимации под
+## гуманоидов с поправкой на кисти Ноя, поза «осел» и сон, смерть назад или вперёд, шаг анимации под
 ## скорость фигурки, точка глаз для камеры показа смерти. Только вид: читает WorldState, в мир не пишет.
 ## Узел фигурки (WorldView.noah) двигает WorldView; здесь — то, что внутри него.
 
@@ -21,7 +21,7 @@ func settle() -> void:
 	_noah_last_pos = noah.position
 
 
-## Модель Ноя: glTF, 1 единица = 1 м, рост 1,5 м, стопы на нуле, лицом к +Z.
+## Модель Ноя: рост исходной сетки 1,40 м, после импорта 1,50 м, стопы на нуле, лицом к +Z.
 const NOAH_MODEL: String = "res://assets/characters/noah/noah_rigged.glb"
 ## Общая библиотека анимаций гуманоидов (Mixamo X Bot, ретаргет BoneMap → SkeletonProfileHumanoid).
 const HUMANOID_ANIMS: String = "res://assets/anim/humanoid/humanoid.tres"
@@ -33,10 +33,8 @@ const NOAH_HEAD_BONE: StringName = &"Head"
 ## (лицо модели — z ≈ 0,1 на уровне глаз). Её −Z — направление взгляда (как у Camera3D); едет за
 ## костью головы.
 const NOAH_EYE_REST: Vector3 = Vector3(0.0, 1.39, 0.2)
-## У модели Ноя (авторигер Tripo) пальцы срослись в кулак: дорожки пальцев ему не играются — кисть
-## остаётся такой, как вылеплена (иначе сросшийся меш тянется). Общая библиотека не меняется.
-const NOAH_FINGERS_FUSED: bool = true
-const FINGER_PARTS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
+## Поправки под пропорции модели Ноя. Общие клипы остаются без изменений.
+const POSE_PATH: String = "res://assets/characters/noah/pose.json"
 const ANIM_IDLE: StringName = &"idle"
 const ANIM_DEATH_BACK: StringName = &"death_back"
 const ANIM_DEATH_FORWARD: StringName = &"death_forward"
@@ -53,7 +51,13 @@ const STANCE_M: float = 0.02
 
 var _noah_anim: AnimationPlayer
 var _noah_skeleton: Skeleton3D
+const BeltKnives = preload("res://scenes/cast_knives.gd")
+const HandGear = preload("res://scenes/cast_equipment.gd")
+var _belt: BeltKnives
+var _held_knife: HandGear
 var _eye_anchor: Node3D
+var _eye_on_head: Transform3D
+var _falling_forward: bool = false
 var _noah_last_pos: Vector3 = Vector3.ZERO
 var _noah_speed: float = 0.0
 var _noah_dying: bool = false
@@ -63,6 +67,9 @@ var _noah_dying: bool = false
 ## после AnimationPlayer). Включает сцена после флешбека (slump_after_return), держится, пока
 ## WorldState.noah_frozen(), и не короче SLUMP_MIN_SECONDS.
 var _slump: NoahSlump
+const ReturnPose = preload("res://scenes/return_pose.gd")
+var recovery: ReturnPose
+var recovered: bool = false
 var _slump_left: float = 0.0
 const SLUMP_MIN_SECONDS: float = 1.0
 
@@ -147,6 +154,32 @@ static func noah_carries_heavy() -> bool:
 
 ## Точка для камеры глаз (пачка «смерть глазами Ноя»): едет за головой; −Z — взгляд.
 func noah_eye_anchor() -> Node3D:
+	# В конце падения вынесенная перед лицом камера уходит под пол.
+	# Пока рука проходит у лица, приближаем камеру к глазам, у земли переводим взгляд на кисть.
+	# Каждый раз считаем от крепления на голове, без накопления поправки.
+	if _falling_forward and not _pose.is_empty():
+		var eye: Dictionary = _pose["forward_eye"]
+		var xf: Transform3D = _eye_anchor.get_parent_node_3d().global_transform * _eye_on_head
+		var floor_y: float = noah.global_position.y
+		var low: float = float(eye["min_height_m"])
+		var focus: float = 1.0 - smoothstep(low, float(eye["look_from_m"]), xf.origin.y - floor_y)
+		xf.origin += xf.basis.z * lerpf(float(eye["setback_m"]), float(eye["rest_setback_m"]), focus)
+		xf.origin.y = maxf(xf.origin.y, floor_y + low)
+		xf.basis = xf.basis * Basis.from_euler(Vector3(float(eye["pitch_rad"]), float(eye["yaw_rad"]), 0.0) * focus)
+		_eye_anchor.global_transform = xf
+	elif _noah_dying and not _pose.is_empty():
+		# После удара взгляд уходит в сторону упавшей кисти. Скелет следует исходному клипу.
+		var gaze: Dictionary = _pose["back_gaze"]
+		var amount: float = smoothstep(float(gaze["start_s"]), float(gaze["end_s"]),
+				_noah_anim.current_animation_position)
+		_eye_anchor.transform = _eye_on_head
+		var hand: int = _noah_skeleton.find_bone(&"LeftHand")
+		if amount > 0.0 and hand >= 0:
+			var wrist: Vector3 = _noah_skeleton.to_global(_noah_skeleton.get_bone_global_pose(hand).origin)
+			var direction: Vector3 = _eye_anchor.to_local(wrist).normalized()
+			var turn: Quaternion = Quaternion(Vector3.FORWARD, direction)
+			var glance: Quaternion = Quaternion.IDENTITY.slerp(turn, amount * float(gaze["weight"]))
+			_eye_anchor.basis = _eye_on_head.basis * Basis(glance)
 	return _eye_anchor
 
 
@@ -159,6 +192,9 @@ func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0) -> float
 	var anim: StringName = ANIM_DEATH_BACK if back else ANIM_DEATH_FORWARD
 	var length: float = _noah_anim.get_animation(anim).length
 	_noah_dying = true
+	_show_knives()
+	_falling_forward = not back
+	_eye_anchor.transform = _eye_on_head
 	_noah_anim.speed_scale = maxf(0.05, speed)
 	_noah_anim.play(anim, DEATH_BLEND)
 	var at: float = clampf(from, 0.0, length)
@@ -198,7 +234,7 @@ func _build_model() -> bool:
 	_noah_anim = AnimationPlayer.new()
 	_noah_anim.name = "NoahAnim"
 	model.add_child(_noah_anim)  # корень дорожек — модель: «%GeneralSkeleton:…»
-	_noah_anim.add_animation_library(&"", _noah_library(lib) if NOAH_FINGERS_FUSED else lib)
+	_noah_anim.add_animation_library(&"", _noah_library(lib, sk))
 	var head: BoneAttachment3D = BoneAttachment3D.new()
 	head.name = "HeadAttachment"
 	head.bone_name = NOAH_HEAD_BONE
@@ -206,45 +242,80 @@ func _build_model() -> bool:
 	_eye_anchor = Node3D.new()
 	_eye_anchor.name = "EyeAnchor"
 	var head_rest: Transform3D = sk.get_bone_global_rest(sk.find_bone(NOAH_HEAD_BONE))
-	_eye_anchor.transform = head_rest.affine_inverse() * _eye_rest()
+	_eye_on_head = head_rest.affine_inverse() * _eye_rest()
+	_eye_anchor.transform = _eye_on_head
 	head.add_child(_eye_anchor)
 	_slump = NoahSlump.new()
 	_slump.name = "Slump"
 	sk.add_child(_slump)
+	recovery = ReturnPose.new()
+	recovery.name = "ReturnPose"
+	sk.add_child(recovery)
+	_belt = BeltKnives.new()
+	sk.add_child(_belt)
+	_held_knife = HandGear.new()
+	_held_knife.preserve_free_pose = true
+	sk.add_child(_held_knife)
+	_held_knife.equip(_noah_anim, "thrower")
+	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
 	return true
 
 
-## Библиотека Ноя: общая без дорожек пальцев (NOAH_FINGERS_FUSED), собирается раз за запуск.
+## У Ноя основание большого пальца отведено уже в покое. Полный поворот Mixamo
+## перетягивает перепонку у указательного пальца. Правим только копии клипов Ноя.
 static var _noah_lib: AnimationLibrary
 static var _noah_lib_src: AnimationLibrary
+static var _pose: Dictionary = {}
 
 
-static func _noah_library(lib: AnimationLibrary) -> AnimationLibrary:
-	if _noah_lib == null or _noah_lib_src != lib:
-		_noah_lib = without_fingers(lib)
-		_noah_lib_src = lib
-	return _noah_lib
-
-
-## Копия библиотеки без дорожек костей пальцев (Thumb, Index, Middle, Ring, Little).
-static func without_fingers(lib: AnimationLibrary) -> AnimationLibrary:
+static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLibrary:
+	if _noah_lib != null and _noah_lib_src == lib:
+		return _noah_lib
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(POSE_PATH))
+	if not data is Dictionary or not data.has_all(["finger_rotation", "fall_rotation", "forward_eye", "forward_right_forearm", "back_gaze"]):
+		push_error("Не прочитаны настройки позы Ноя: " + POSE_PATH)
+		return lib
+	_pose = data
 	var out: AnimationLibrary = AnimationLibrary.new()
 	for n: StringName in lib.get_animation_list():
 		var anim: Animation = lib.get_animation(n).duplicate() as Animation
-		for t: int in range(anim.get_track_count() - 1, -1, -1):
+		var motion: Dictionary = (_pose["finger_rotation"] as Dictionary).duplicate()
+		if n == ANIM_DEATH_FORWARD or n == ANIM_DEATH_BACK:
+			motion.merge(_pose["fall_rotation"])
+		for t: int in anim.get_track_count():
 			var path: NodePath = anim.track_get_path(t)
-			if path.get_subname_count() > 0 and is_finger_bone(str(path.get_subname(0))):
-				anim.remove_track(t)
+			if anim.track_get_type(t) != Animation.TYPE_ROTATION_3D or path.get_subname_count() != 1:
+				continue
+			var bone: String = str(path.get_subname(0))
+			if n == ANIM_DEATH_FORWARD and bone == "RightLowerArm":
+				_clear_face(anim, t, _pose["forward_right_forearm"])
+				continue
+			var joint: String = bone.trim_prefix("Left").trim_prefix("Right")
+			if not motion.has(joint):
+				continue
+			var id: int = sk.find_bone(bone)
+			if id < 0:
+				continue
+			var rest: Quaternion = sk.get_bone_rest(id).basis.get_rotation_quaternion()
+			var amount: float = clampf(float(motion[joint]), 0.0, 1.0)
+			for key: int in anim.track_get_key_count(t):
+				var q: Quaternion = anim.track_get_key_value(t, key)
+				anim.track_set_key_value(t, key, rest.slerp(q, amount).normalized())
 		out.add_animation(n, anim)
+	_noah_lib = out
+	_noah_lib_src = lib
 	return out
 
 
-static func is_finger_bone(bone: String) -> bool:
-	for part: String in FINGER_PARTS:
-		if bone.contains(part):
-			return true
-	return false
+## Уводим правую кисть от лица при падении вперёд, иначе пальцы пересекают ближнюю плоскость камеры.
+static func _clear_face(anim: Animation, track: int, config: Dictionary) -> void:
+	var turn: Quaternion = Quaternion.from_euler(Vector3(float(config["x_rad"]), 0.0, float(config["z_rad"])))
+	for k: int in anim.track_get_key_count(track):
+		var time: float = anim.track_get_key_time(track, k)
+		var weight: float = smoothstep(float(config["start_s"]), float(config["end_s"]), time)
+		var orig: Quaternion = anim.track_get_key_value(track, k)
+		anim.track_set_key_value(track, k, (orig * Quaternion.IDENTITY.slerp(turn, weight)).normalized())
 
 
 ## Запасной вариант: капсула и «нос», если модель не загрузилась.
@@ -276,10 +347,19 @@ static func _eye_rest() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), NOAH_EYE_REST)
 
 
+## В бою один нож переходит из ножен в руку. Инвентарь остаётся источником количества.
+func _show_knives() -> void:
+	var count: int = int(WorldState.items.get("knives", 0))
+	var drawn: bool = count > 0 and not WorldState.combat.is_empty() and not _noah_dying
+	_held_knife.visible = drawn
+	_belt.display(count - int(drawn))
+
+
 ## Поза по состоянию мира, плавный переход; шаг анимации — под скорость фигурки, чтобы ноги не скользили.
 func animate(delta: float) -> void:
 	if _noah_anim == null:
 		return
+	_show_knives()
 	var moved: float = noah.position.distance_to(_noah_last_pos)
 	_noah_last_pos = noah.position
 	if _noah_dying:
@@ -287,7 +367,7 @@ func animate(delta: float) -> void:
 	if _slump != null:
 		_slump_left = maxf(0.0, _slump_left - delta)
 		var awake: bool = WorldState.noah_sleep == ""
-		_slump.target = 1.0 if awake and (WorldState.noah_frozen() or _slump_left > 0.0) else 0.0
+		_slump.target = 1.0 if awake and not recovered and (WorldState.noah_frozen() or _slump_left > 0.0) else 0.0
 		# Усталость в бою — та же поза наклоном костей: запыхался — вполовину, выдохся — целиком.
 		_slump.target = maxf(_slump.target, WorldView.TIRED_LEAN[maxi(0, Combat.tier(Combat.NOAH))])
 	if delta > 0.0:

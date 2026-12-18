@@ -1,0 +1,31 @@
+{
+  "finger_rotation": {
+    "ThumbMetacarpal": 0.46,
+    "ThumbProximal": 0.67,
+    "ThumbDistal": 0.73
+  },
+  "fall_rotation": {
+    "IndexProximal": 0.80,
+    "IndexIntermediate": 0.82,
+    "IndexDistal": 0.87
+  },
+  "forward_right_forearm": {
+    "start_s": 0.65,
+    "end_s": 1.07,
+    "x_rad": -0.25,
+    "z_rad": -0.20
+  },
+  "back_gaze": {
+    "start_s": 1.12,
+    "end_s": 1.85,
+    "weight": 0.87
+  },
+  "forward_eye": {
+    "min_height_m": 0.065,
+    "look_from_m": 0.30,
+    "setback_m": 0.045,
+    "rest_setback_m": 0.018,
+    "pitch_rad": -0.22,
+    "yaw_rad": -0.21
+  }
+}

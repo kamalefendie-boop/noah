@@ -1,0 +1,130 @@
+extends GutTest
+
+const Preview = preload("res://scenes/cast_preview.gd")
+const Equipment = preload("res://scenes/cast_equipment.gd")
+const Pose = preload("res://scenes/cast_pose.gd")
+
+
+func _bend(sk: Skeleton3D, side: String) -> float:
+	var hand: Vector3 = Pose.point(sk, side + "Hand")
+	var forearm: Vector3 = hand - Pose.point(sk, side + "LowerArm")
+	return rad_to_deg(forearm.angle_to(Pose.point(sk, side + "MiddleProximal") - hand))
+
+
+func _check_swing(preview: Preview, key: String) -> void:
+	var sk: Skeleton3D = preview.skeleton
+	var head: int = sk.find_bone("Head")
+	var lift: float = -90.0
+	var wrist: float = 0.0
+	for frame: int in 48:
+		sk.reset_bone_poses()
+		Equipment.combat_pose(preview.mixer, sk, frame / 12.0)
+		preview.equipment._process_modification()
+		var axes: Basis = sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()
+		lift = maxf(lift, rad_to_deg(asin((axes * Vector3.BACK).normalized().y)))
+		wrist = maxf(wrist, _bend(sk, "Left"))
+	assert_lte(lift, 9.1, key + " — подбородок при замахе")
+	assert_lte(wrist, 27.1, key + " — свободная кисть")
+
+
+func test_scavenger_jaw_follows_head() -> void:
+	var model: PackedScene = load(Preview.DIRECTORY + "goblin_scavenger/goblin_scavenger_rigged.glb") as PackedScene
+	var actor: Node = model.instantiate()
+	add_child_autofree(actor)
+	var mesh: MeshInstance3D = actor.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var arrays: Array = mesh.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var stride: int = roundi(float(bones.size()) / points.size())
+	var checked: int = 0
+	var loose: int = 0
+	# Область под носом в исходной позе, где раньше подбородок тянулся за грудью.
+	for i: int in points.size():
+		var p: Vector3 = points[i]
+		if absf(p.x) > 0.19 or p.y < 0.94 or p.y > 1.035 or p.z < 0.30:
+			continue
+		checked += 1
+		for j: int in range(i * stride, (i + 1) * stride):
+			if weights[j] > 0.001 and mesh.skin.get_bind_name(bones[j]) != &"Head":
+				loose += 1
+	assert_gt(checked, 50)
+	assert_eq(loose, 0)
+
+
+func test_catalog_poses_and_equipment() -> void:
+	var preview: Preview = Preview.new()
+	add_child_autofree(preview)
+	preview.set_process(false)
+	var roles: Dictionary = {}
+	var heights: Dictionary = {}
+	var weapons: Dictionary = {
+		"archer": "bow", "goblin_archer": "shortbow", "beggar": "axe",
+		"horst": "sword", "sivy": "heavy_axe", "knight": "sword", "noah": "thrower",
+	}
+	var claws: int = 0
+	for i: int in preview.catalog.size():
+		preview.show_model(i)
+		var key: String = str(preview.catalog[i]["file"]).get_base_dir()
+		roles[key] = true
+		var mesh: MeshInstance3D = preview.actor.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		if key in ["noah", "goblin"]:
+			heights[key] = mesh.mesh.get_aabb().size.y
+		if key.begins_with("goblin"):
+			assert_eq(mesh.mesh.get_surface_count(), 4, key)
+			var arrays: Array = mesh.mesh.surface_get_arrays(3)
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			var tips: Dictionary = {}
+			for j: int in bones.size():
+				if weights[j] > 0.99:
+					tips[mesh.skin.get_bind_name(bones[j])] = true
+			for side: String in ["Left", "Right"]:
+				for digit: String in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+					assert_true(tips.has(StringName(side + digit + "Distal")), key + side + digit)
+			claws += 1
+		elif key != "noah":
+			assert_eq(mesh.mesh.get_surface_count(), 3, key)
+		preview._process(0.35)
+		await get_tree().process_frame
+		assert_true(preview.mixer.is_playing(), key)
+		if weapons.has(key):
+			assert_not_null(preview.equipment, key)
+			assert_eq(preview.equipment.weapon, weapons[key], key)
+		if preview.equipment != null:
+			var gear: Equipment = preview.equipment
+			assert_true(gear.main.transform.is_finite(), key)
+			assert_gt(gear.main.position.length(), 0.1, key)
+			if key in ["goblin_chief", "beggar", "horst", "sivy"]:
+				_check_swing(preview, key)
+			if key == "knight":
+				assert_not_null(gear.offhand)
+				var sk: Skeleton3D = preview.skeleton
+				var hip: int = sk.find_bone("Hips")
+				var rest: Vector3 = sk.get_bone_global_rest(hip).origin
+				var peak: float = 0.0
+				for frame: int in 120:
+					Equipment.combat_pose(preview.mixer, sk, frame / 30.0)
+					peak = maxf(peak, sk.get_bone_global_pose(hip).origin.distance_to(rest))
+				assert_lt(peak, 0.3, "Латник не взлетает при ударе")
+			if gear.is_bow():
+				var quiver: String = "reed_quiver.glb" if key == "goblin_archer" else "quiver.glb"
+				assert_eq(gear.quiver.scene_file_path.get_file(), quiver, key)
+				preview.clock = 3.0
+				preview._process(0.0)
+				await get_tree().process_frame
+				assert_true(gear.arrow.visible)
+				assert_eq(gear.strings.size(), 2)
+				assert_true(gear.arrow.transform.is_finite())
+				gear._process_modification()
+				assert_lte(_bend(preview.skeleton, "Right"), 49.1, key + " — натяжение лука")
+				preview._process(0.55)
+				await get_tree().process_frame
+				assert_false(gear.arrow.visible)
+	assert_true(roles.has("archer"))
+	assert_true(roles.has("goblin"))
+	assert_true(roles.has("goblin_scavenger"))
+	assert_eq(claws, 4)
+	assert_gt(heights["goblin"], heights["noah"])
+	assert_lt(heights["goblin"], heights["noah"] * 1.05)
+

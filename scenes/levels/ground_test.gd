@@ -6,7 +6,7 @@ const WORLD: Vector2 = Vector2(150, 140)
 const PAD: Vector2 = Vector2(20, 20)
 const EXTENT: Vector2 = WORLD + PAD * 2
 const TILES: Array[String] = ["earth_dry", "mud", "grass", "forest_floor", "bank", "rock"]
-const VIEW: Vector3 = Vector3(-50, 45, 0)
+const VIEW: Vector3 = Vector3(-40, 45, 0)
 
 @onready var camera: Camera3D = $Camera3D
 var focus: Vector2 = Vector2(71, 87)
