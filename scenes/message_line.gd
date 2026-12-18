@@ -69,6 +69,11 @@ func _show(item: Dictionary) -> void:
 	_left = maxf(2.5, text.length() / 15.0)
 
 
+## Текст строки на экране без того, что дописал показ (имя говорящего, #357).
+func shown_text() -> String:
+	return str(_shown.get("text", ""))
+
+
 ## Строки, которые ждут очереди (для тестов).
 func waiting() -> Array[String]:
 	var out: Array[String] = []

@@ -361,6 +361,65 @@ func cache_choices() -> Array[Dictionary]:
 	return out
 
 
+# --- прицел камня (#357; решение автора 18.12) --------------------------------
+
+## Бросок в клетку: action:b:stone:x;y. Без цели (action:b:stone) — по-старому, прямо по взгляду.
+const STONE_AIM: String = "b:stone:"
+
+
+## Код действия броска в клетку.
+static func stone_id(target: Vector2i) -> String:
+	return "%s%d;%d" % [STONE_AIM, target.x, target.y]
+
+
+## Клетка из кода броска; не разобрать — DeathMark.NO_CELL.
+static func stone_target(id: String) -> Vector2i:
+	var raw: String = id.trim_prefix(STONE_AIM)
+	var xy: PackedStringArray = raw.split(";")
+	if xy.size() != 2 or not xy[0].is_valid_int() or not xy[1].is_valid_int():
+		return DeathMark.NO_CELL
+	return Vector2i(xy[0].to_int(), xy[1].to_int())
+
+
+## Долетит ли камень: не дальше STONE_RANGE, в передней половине от взгляда Ноя (не за спину), на
+## проходимую клетку и по прямой без препятствий.
+func stone_reach(target: Vector2i) -> bool:
+	var from: Vector2i = WorldState.noah_cell()
+	if target == from or Rules.dist(from, target) > STONE_RANGE or not Grid.is_walkable(target):
+		return false
+	var look: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+	var off: Vector2i = target - from
+	if off.x * look.x + off.y * look.y < 0:
+		return false
+	return Perception.line_clear(from, target)
+
+
+## Все клетки, куда долетит камень, — по строкам, слева направо.
+func stone_cells() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var from: Vector2i = WorldState.noah_cell()
+	for y: int in range(from.y - STONE_RANGE, from.y + STONE_RANGE + 1):
+		for x: int in range(from.x - STONE_RANGE, from.x + STONE_RANGE + 1):
+			if stone_reach(Vector2i(x, y)):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Куда упадёт камень при щелчке по клетке: сама клетка, если долетит, иначе ближайшая доступная;
+## некуда — DeathMark.NO_CELL. Только для прицела: в команду уходит уже итоговая клетка.
+func stone_landing(cell: Vector2i, cells: Array[Vector2i]) -> Vector2i:
+	if cells.has(cell):
+		return cell
+	var best: Vector2i = DeathMark.NO_CELL
+	var best_d: int = 0
+	for c: Vector2i in cells:
+		var d: int = (c - cell).length_squared()
+		if best == DeathMark.NO_CELL or d < best_d:
+			best = c
+			best_d = d
+	return best
+
+
 ## Доступно ли действие сейчас: кнопка на месте или выбор в тайнике (сама кнопка «Тайник» — нет).
 func can_start(id: String) -> bool:
 	if id == CACHE_BUTTON:
@@ -394,7 +453,11 @@ func start(cmd_id: String, s: int) -> bool:
 		if not raw.is_valid_int():
 			return false
 		amount = clampi(raw.to_int(), 0, 100)
-	if not can_start(id):
+	if id.begins_with(STONE_AIM):
+		var target: Vector2i = stone_target(id)
+		if not can_start("b:stone") or not stone_reach(target):
+			return false
+	elif not can_start(id):
 		return false
 	if id.begins_with("b:"):
 		_builtin_do(id.substr(2))
@@ -440,13 +503,17 @@ func _builtin_do(what: String) -> void:
 			WorldState.follow = ""
 		"stone":
 			WorldState.take_item(STONE_ITEM)
-			var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 			var target: Vector2i = cell
-			for i: int in range(STONE_RANGE):
-				var nxt: Vector2i = target + dir
-				if not Grid.is_walkable(nxt):
-					break
-				target = nxt
+			if arg != "":
+				target = stone_target(STONE_AIM + arg)  # прицел (#357): клетка уже проверена в start
+			else:
+				# Старая команда без цели (записи до #357, бот): прямо по взгляду до препятствия.
+				var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+				for i: int in range(STONE_RANGE):
+					var nxt: Vector2i = target + dir
+					if not Grid.is_walkable(nxt):
+						break
+					target = nxt
 			WorldState.ground.append([target.x, target.y, STONE_ITEM])
 			Perception.make_noise(target, STONE_NOISE, true, true)
 		"pick":

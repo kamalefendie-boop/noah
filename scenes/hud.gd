@@ -13,6 +13,8 @@ signal arc_choice(choice: String)
 signal notice(text: String)
 ## Служебная строка программы (#337): клавиши и настройки — в угол, не в строку Ноя.
 signal service(text: String)
+## «Бросить камень» — включить прицел (#357).
+signal stone_aim
 ## «Повторить путь»: игрок выбрал жизнь в списке смертей (номер записи с текущей точки).
 signal replay_life(rec: int)
 ## «Повтор боя по ходам»: та же жизнь, сразу к бою (до него — перемотка без отрисовки).
@@ -418,7 +420,7 @@ func _refresh_buttons() -> void:
 			entry["thought"] = Actions.thought(str(a["id"]))
 			entry["hint"] = Actions.hint(str(a["id"])) if not str(a["id"]).begins_with("b:") else ""
 			if a["id"] == "b:stone":
-				entry["hint"] = "Камень летит, куда смотрю, на %d клеток." % Actions.STONE_RANGE
+				entry["hint"] = ""  # куда долетит — видно в прицеле (#357)
 			list.append(entry)
 	elif Combat.is_noah_turn():
 		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
@@ -611,6 +613,9 @@ func choose_talk(talks: Array[Dictionary]) -> void:
 ## Отправка уже подтверждённого действия. Физический ввод идёт через press_button или _bind_hold.
 func press_button_id(id: String) -> void:
 	action_pressed.emit(id)
+	if id == "b:stone":
+		stone_aim.emit()  # бросок — прицелом (#357), команда уйдёт после щелчка по клетке
+		return
 	if id == Actions.CACHE_BUTTON:
 		open_cache()
 		return
