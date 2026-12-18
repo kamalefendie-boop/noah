@@ -123,6 +123,13 @@
       ],
       "note": "",
       "updated": "2026-12-18T15:46:59+00:00"
+    },
+    "NO-266": {
+      "title": "Документы: CLAUDE.md, PLAN, AGENT_TASKS",
+      "issue": 266,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
