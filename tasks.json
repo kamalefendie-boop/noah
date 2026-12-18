@@ -112,29 +112,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-359": {
-      "title": "Прицел камня конусом",
-      "issue": 359,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/actions.gd",
-        "core/tuning.gd",
-        "data/tuning.json",
-        "scenes/main.gd",
-        "scenes/noah_figure.gd",
-        "tests/test_stone_aim.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "Конус 120°, без подсказки, место под анимацию",
-      "updated": "2026-12-18T15:06:51+00:00",
-      "slot": true,
-      "pr": 360,
-      "merging": true
     }
   }
 }

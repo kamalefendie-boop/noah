@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-341, NO-359 · Слияние и проверка main — NO-359
+Места PR · Codex 0/3 · Claude 1/5: NO-341 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,4 +22,3 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-359](https://github.com/kamalefendie-boop/noah/issues/359) | Прицел камня конусом | На ревью | agent-733f1fce8ed5b04f | [PR #360](https://github.com/kamalefendie-boop/noah/pull/360) · Конус 120°, без подсказки, место под анимацию · core/actions.gd, core/tuning.gd, data/tuning.json, scenes/main.gd, scenes/noah_figure.gd, tests/test_stone_aim.gd, docs/world-system.md, docs/code-notes.md |
