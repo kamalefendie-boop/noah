@@ -88,10 +88,10 @@
         "tests/test_death_chain.gd.uid"
       ],
       "note": "шаг 3 PR 306: строка-цепочка",
-      "updated": "2026-12-18T00:23:47+00:00",
+      "updated": "2026-12-18T00:39:54+00:00",
       "slot": true,
       "pr": 299,
-      "merging": false
+      "merging": true
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
