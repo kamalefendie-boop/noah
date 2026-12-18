@@ -116,7 +116,7 @@
       "issue": 373,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/session_log.gd",
@@ -124,9 +124,10 @@
         "tests/test_choice_time.gd",
         "tests/test_choice_time.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T16:40:31+00:00",
-      "slot": true
+      "note": "Время на выбор карты и глубины срыва",
+      "updated": "2026-12-18T16:40:34+00:00",
+      "slot": true,
+      "pr": 374
     }
   }
 }
