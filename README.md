@@ -23,4 +23,4 @@
 | [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
-| [NO-357](https://github.com/kamalefendie-boop/noah/issues/357) | Бросок камня прицелом, двойной клик бег | В работе | agent-733f1fce8ed5b04f | scenes/message_line.gd, tests/test_errands_actions.gd |
+| [NO-357](https://github.com/kamalefendie-boop/noah/issues/357) | Бросок камня прицелом, двойной клик бег | В работе | agent-733f1fce8ed5b04f | tests/test_ux_337.gd |

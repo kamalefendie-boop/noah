@@ -121,11 +121,10 @@
       "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "scenes/message_line.gd",
-        "tests/test_errands_actions.gd"
+        "tests/test_ux_337.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T14:01:19+00:00"
+      "updated": "2026-12-18T14:05:26+00:00"
     }
   }
 }
