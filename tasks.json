@@ -82,33 +82,6 @@
       "note": "",
       "updated": "2026-12-18T18:50:21+00:00"
     },
-    "NO-385": {
-      "title": "Лагерь целиком, шаг 1 — расстановка по camp_layout.json",
-      "issue": 385,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "codex-a00a11e5ffbad4bd",
-      "areas": [
-        "scenes/levels/camp",
-        "scenes/levels/camp_test.gd",
-        "scenes/levels/camp_test.gd.uid",
-        "scenes/levels/camp_test.tscn",
-        "scenes/levels/tent/shell.gd",
-        "scenes/levels/tent/items.gd",
-        "scenes/levels/tent_test.gd",
-        "shaders/tent/canvas.gdshader",
-        "tests/test_camp_layout.gd",
-        "tests/test_camp_layout.gd.uid",
-        "tools/art/camp",
-        "docs/art/camp"
-      ],
-      "note": "bc64f91, 18 кадров. GUT 1367/1369, два ожидают. После обновления 19/19, запуск чистый. Ждём CI.",
-      "updated": "2026-12-18T19:50:03+00:00",
-      "slot": true,
-      "pr": 388,
-      "merging": true
-    },
     "NO-386": {
       "title": "След смерти: тень и миг смерти",
       "issue": 386,
