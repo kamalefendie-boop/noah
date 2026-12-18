@@ -2,7 +2,7 @@ class_name DeathAlbum
 extends ScrollContainer
 ## Альбом смертей (#121): страница журнала. Каждая смерть этой арки, новая сверху: стоп-кадр камеры
 ## глаз (user://deaths/<n>/), когда это было — днём арки и частью дня, строка смерти словами Ноя и кто
-## убил. Только читает голову; кадров нет (headless, старая запись) — рамка пустая.
+## убил, строка-цепочка причины (DeathChain). Только читает голову; кадров нет (headless, старая запись) — рамка пустая.
 
 const INK: Color = Color(0.88, 0.82, 0.7)
 const DIM: Color = Color(0.55, 0.5, 0.42)
@@ -92,6 +92,11 @@ func _card(n: int) -> Control:
 	row.add_child(right)
 	right.add_child(_label(when_words(int(d.get("step", 0))), 16, DIM))
 	right.add_child(_label(LifeWords.death_line(d), 20, GOLD))
+	var chain: String = DeathChain.words(d)
+	if chain != "":
+		var cl: Label = _label(chain, 16, INK)
+		cl.name = "chain"
+		right.add_child(cl)
 	var by: String = killer_words(d)
 	if by != "":
 		right.add_child(_label(by, 16, INK))

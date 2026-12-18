@@ -357,6 +357,7 @@ static func _reports(s: int) -> void:
 		var what_done: String = str(FacesState.of().reports[who])
 		FacesState.of().reports[who] = "done"
 		if what_done == "theft":
+			DeathChain.note("reported", who)  # строка-цепочка смерти (#121): только показ
 			Catches.punish(to)
 		elif Perception._report_ready():
 			Rules.apply(Perception.murder_on_report)

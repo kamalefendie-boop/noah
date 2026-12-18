@@ -377,6 +377,9 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 		if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
 			# Откуда пришёл удар — только для показа смерти (падение назад или вперёд).
 			var from: Vector2i = Combat.pos(c, by) if (c["units"] as Dictionary).has(by) else DeathMark.NO_CELL
+			# Строка-цепочка (#121): убийца до Ноя уже убил других в этом бою — «рубил всех на пути».
+			if (c["units"] as Dictionary).has(by) and int((c["units"][by] as Dictionary).get("killed", 0)) > 0:
+				DeathChain.note("rampage", killer)
 			DeathMark.mark(cause if cause != "" else Combat.fallback_cause(), from, killer)
 		return
 	_wound_unit(c, target, n, by, noah_hand)
@@ -395,6 +398,9 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
+		if (c["units"] as Dictionary).has(by):
+			var bu: Dictionary = c["units"][by]
+			bu["killed"] = int(bu.get("killed", 0)) + 1  # сколько убил в этом бою (строка-цепочка, #121)
 		if intercepted:
 			Combat.tell("%s прикрывает Ноя. %s убит" % [Combat.unit_name(c, by), u["name"]], by, "прикрыл")
 		else:

@@ -613,6 +613,11 @@ func from_dict(d: Dictionary) -> void:
 			death["voluntary"] = bool(src["voluntary"])  # запись срыва: добровольный
 		if src.get("second_limit", false):
 			death["second_limit"] = true
+		if src.has("chain"):
+			var chain: Array = []
+			for l: Variant in src["chain"]:
+				chain.append([str((l as Array)[0]), str((l as Array)[1])])
+			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто]]
 		if src.has("frames"):
 			var frames: Array = []
 			for p: Variant in src["frames"]:

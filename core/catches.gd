@@ -316,6 +316,8 @@ static func ladder_step(catches: int, grave: bool) -> int:
 ## searched_only — Ной сам показал карманы (обыск без поимки, #297): поимка не считается, ступень —
 ## только за найденное, ничего не нашли — ничего не было. Что нашли худшего: «grave», «theft» или пусто.
 static func punish(code: String, searched_only: bool = false) -> String:
+	if not searched_only:
+		DeathChain.note("caught", code)  # строка-цепочка смерти (#121): только показ
 	var n: Dictionary = WorldState.npcs[code]
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])
