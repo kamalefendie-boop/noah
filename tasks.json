@@ -119,6 +119,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-345": {
+      "title": "Лог сессии: события меню",
+      "issue": 345,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
