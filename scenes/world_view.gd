@@ -135,7 +135,7 @@ func _process(delta: float) -> void:
 				float(_held_dark["half"]) * cone)
 		return
 	_advance_play(delta)
-	_update_noah()
+	_update_noah(delta)
 	figure.animate(delta)
 	_pointed = _body_under_cursor()
 	_update_people()
@@ -1043,8 +1043,12 @@ func _build_noah() -> void:
 	add_child(_target)
 
 
-## Фигурка плавно движется между клетками. На логику не влияет.
-func _update_noah() -> void:
+## Как быстро стоящий Ной поворачивается телом туда, куда смотрит (доля пути за секунду, #367).
+const BODY_TURN: float = 8.0
+
+
+## Фигурка плавно движется между клетками. На логику не влияет. delta < 0 — сразу, без поворота.
+func _update_noah(delta: float = -1.0) -> void:
 	var from: Vector3 = cell_center(WorldState.noah_cell())
 	var pos: Vector3 = from
 	if not WorldState.path.is_empty():
@@ -1060,8 +1064,25 @@ func _update_noah() -> void:
 		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
 	else:
 		_target.visible = false
+		_turn_body(delta)
 	noah.position = pos
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
+
+
+## Стоящий Ной поворачивается телом туда, куда смотрит (noah_dir — взгляд за курсором; #367): тело и то, что
+## он видит, не расходятся. Только вне боя (там тело и голова — свои правила боя), не во сне, не застывший
+## и не в прицеле (там тело ведёт прицел).
+func _turn_body(delta: float) -> void:
+	if facing_locked or not WorldState.combat.is_empty() or Body.asleep() or WorldState.noah_frozen():
+		return
+	var d: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+	var want: Vector3 = Vector3(float(d.x), 0.0, float(d.y)).normalized()
+	if delta < 0.0:
+		_facing = want
+		return
+	var turn: float = angle_difference(atan2(_facing.z, _facing.x), atan2(want.z, want.x))
+	var angle: float = atan2(_facing.z, _facing.x) + turn * minf(1.0, delta * BODY_TURN)
+	_facing = Vector3(cos(angle), 0.0, sin(angle))
 
 
 ## Куда смотрит тело Ноя (угол от оси x сетки к оси y, рад) — опора прицела камня (#362).
