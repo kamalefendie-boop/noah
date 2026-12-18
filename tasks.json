@@ -113,7 +113,7 @@
       "issue": 386,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/loop_manager.gd",
@@ -133,9 +133,10 @@
         "tests/test_death_trace.gd.uid",
         "tests/test_loop.gd"
       ],
-      "note": "",
-      "updated": "2026-12-18T19:46:57+00:00",
-      "slot": true
+      "note": "Тень и миг смерти",
+      "updated": "2026-12-18T19:47:00+00:00",
+      "slot": true,
+      "pr": 389
     }
   }
 }
