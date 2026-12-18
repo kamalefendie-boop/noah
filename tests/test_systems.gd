@@ -31,7 +31,7 @@ func test_step_order_is_the_world_order() -> void:
 	var labels: Array[String] = _labels(Systems.on_step())
 	var head: Array[String] = ["Timeline.on_step", "Errands.on_step", "Schedules.on_step",
 			"World.follow_step", "World.move_noah_step", "body.on_step", "Actions.on_step",
-			"World.poison_step", "Perception.on_step", "catches.on_step", "Combat.on_step",
+			"World.poison_step", "Perception.on_step", "catches.on_step", "searches.on_step", "Combat.on_step",
 			"Dialogues.on_step"]
 	assert_eq(labels.slice(0, head.size()), head)
 	assert_eq(labels.size(), head.size() + 1, "последняя — Лица (Faces.on_step)")
@@ -39,4 +39,4 @@ func test_step_order_is_the_world_order() -> void:
 
 func test_data_loads_through_the_registry() -> void:
 	assert_eq(World.read_arc(), [] as Array[String], "заглушки читаются без ошибок")
-	assert_eq(Systems.loaders().size(), 23)
+	assert_eq(Systems.loaders().size(), 26)

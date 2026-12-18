@@ -26,6 +26,9 @@ var _hud: Hud
 var _quiet_thoughts: QuietThoughts = QuietThoughts.new()
 var _messages: VBoxContainer
 var _toast: MessageLine
+## Служебные строки программы (клавиши, настройки, повтор, «не пройти») — мелко, в углу, без очереди;
+## в строке посередине остаются слова Ноя и события (ревью UX 17.12, N8; #337).
+var _service: MessageLine
 ## Остановки дела, о которых строка — сразу, вперёд очереди (#221): поймали, тревога, бой.
 const URGENT_STOPS: Array[String] = ["alarm", "caught", "combat"]
 var _splash: Tween
@@ -34,6 +37,11 @@ var _sneak_on: bool = false
 ## Отладочные клавиши доступны: только в отладочной сборке. Тесты подменяют, чтобы проверить релиз.
 var debug_keys: bool = OS.is_debug_build()
 var _fingerprint: String = ""
+## Камера на миге смерти держит исполнителя-человека (#121); NO_FOCUS — держит Ноя.
+const NO_FOCUS: Vector2i = Vector2i(-1, -1)
+var death_focus: Vector2i = NO_FOCUS
+## В какой жизни Ной уже узнал своего убийцу (#121; только показ).
+var _killer_seen_life: int = -1
 var _log: Label
 var _log_lines: Array[String] = []
 var _errors: Label
@@ -48,14 +56,28 @@ var _noah_face: NoahFace
 var _combat_hud: CombatHud
 var _ctrl_hint: Label
 var _journal_hint: Label
-var _wait_hint: Label
-const RUN_HINT: String = "Shift + клик — бежать"
+const RUN_HINT: String = "Shift + клик или двойной клик — бежать"
+## Ожидание словами Ноя, не рассказчика (ревью UX 17.12, N8).
+const WAITING: String = "Жду…"
+const SERVICE_COLOR: Color = Color(0.72, 0.72, 0.68)
 var _run_hint_shown: bool = false
 ## Заговорить — щелчок по человеку (решено автором 13 декабря 2026): рядом — сразу, дальше — Ной
 ## идёт к нему и заговаривает, когда подойдёт. Только интерфейс: в запись жизни идут move и talk.
 var _talk_to: String = ""
 var _talk_since: int = 0
-var _death_hint: Label
+## Строка у курсора (#337): пятно смерти под курсором, а если мышь постояла — тусклая подсказка
+## клавиши (Alt над тем, что подсвечивается; Shift над дальней клеткой).
+var _cursor_note: Label
+## Прицел камня (#357): рука поднята, время стоит, всё, кроме клеток, куда долетит камень, темнеет.
+## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
+var aiming: bool = false
+var _aim_cells: Array[Vector2i] = []
+## Опора прицела — куда смотрело тело, когда Ной начал целиться, и угол прицела сейчас (рад, #362).
+var _aim_base: float = 0.0
+var aim_angle: float = 0.0
+var _stone_aim: StoneAim
+var _rest_at: Vector2 = Vector2(-1, -1)
+var _rest: float = 0.0
 var _subtitle: MessageLine
 ## Строка мысли Ноя (один канал, Thoughts) — отдельно от подслушанной речи.
 var _thought: Label
@@ -70,11 +92,30 @@ var _flinch_seq: int = -1
 var _show: DeathShow
 ## Возврат пришёл, пока идёт показ смерти: применить, когда показ кончится.
 var _restored_info: Dictionary = {}
+## Пауза по Esc (#324): меню с кнопками, мир стоит.
+var _pause: PauseMenu
+## Настройки открыты из меню паузы (#339): Esc возвращает в паузу, а не в игру.
+var settings_from_pause: bool = false
+## Главное меню (#333): время в игре и стоп-кадры места — сохранения и точки возврата.
+var _play_acc: float = 0.0
+## Затухание экрана (#333): вход в игру, выход, откат жизни.
+var _fade: ScreenFade
+var _shot_due: bool = false
+var _point_shot_due: bool = false
+const SHOT_SIZE: Vector2i = Vector2i(384, 216)
 
 
 func _ready() -> void:
 	# Встроенный лагерь (проверки сцен, инструменты) запускается сразу.
 	if get_tree().current_scene == self:
+		if LoopManager.continue_on_start:
+			# «Начать жизнь заново» в паузе (#324): сохранение уже стало точкой возврата — сразу в игру.
+			LoopManager.continue_on_start = false
+			_prepare_scene()
+			if LoopManager.try_continue():
+				_start_play()
+				_screen_fade().from_black()
+				return
 		_show_start()
 	else:
 		_prepare_scene()
@@ -87,18 +128,20 @@ func _show_start() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	var start: StartMenu = StartMenu.new()
 	start.process_mode = Node.PROCESS_MODE_ALWAYS
+	start.fade = _screen_fade()
 	start.chosen.connect(func(fresh: bool) -> void:
 		if _hud == null:
 			_prepare_scene()
 		if fresh:
-			LoopManager.boot_new()
+			LoopManager.boot_new(start.skip_prologue)
 		elif not LoopManager.try_continue():
 			start.load_failed()
 			return
 		start.hide()
 		start.queue_free()
 		_start_play()
-		process_mode = Node.PROCESS_MODE_INHERIT)
+		process_mode = Node.PROCESS_MODE_INHERIT
+		_fade.from_black())
 	add_child(start)
 
 
@@ -111,6 +154,17 @@ func _prepare_scene() -> void:
 	var field_layers: Array[CanvasLayer] = _setup_labels()
 	_hud = Hud.new()
 	add_child(_hud)
+	_combat_hud.strip = _hud.turn_strip
+	_pause = PauseMenu.new()
+	_pause.fade = _screen_fade()
+	add_child(_pause)
+	_pause.resumed.connect(func() -> void:
+		Clock.paused = _hud.wants_pause()
+		if _view != null:
+			_view.set_process(true))
+	_pause.settings_wanted.connect(func() -> void:
+		_hud.show_journal_page(Hud.SETTINGS_TAB)
+		settings_from_pause = true)
 	_replay_menu = ReplayMenu.new()
 	add_child(_replay_menu)
 	_replay_menu.closed.connect(func() -> void: Clock.paused = _hud.wants_pause())
@@ -135,6 +189,8 @@ func _prepare_scene() -> void:
 			layer.visible = not _hud.journal.visible
 		if _hud.journal.visible:
 			_sleep.visible = false
+		else:
+			settings_from_pause = false
 		Clock.paused = _hud.wants_pause())
 	_hud.pause_page.visibility_changed.connect(func() -> void:
 		if _view != null:
@@ -146,12 +202,18 @@ func _prepare_scene() -> void:
 		_hud.focus_button(_prologue.button))
 	_hud.arc_choice.connect(_on_arc_choice)
 	_hud.notice.connect(_show_toast)
+	_hud.service.connect(_show_service)
+	_hud.stone_aim.connect(start_aim)
 	_hud.replay_life.connect(_start_replay)
 	_hud.replay_fight.connect(func(rec: int) -> void: _start_replay(rec, true))
 
 
 func _start_play() -> void:
 	LoopManager.world_restored.connect(_on_world_restored)
+	LoopManager.saved.connect(func() -> void: _shot_due = true)
+	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
+		if str(info.get("reason", "")) != "load":
+			_point_shot_due = true)
 	LoopManager.arc_ended.connect(_on_arc_ended)
 	SessionLog.start()  # лог для теста на друзьях: user://session_logs/
 	World.ticked.connect(_on_ticked)
@@ -187,7 +249,7 @@ func _start_play() -> void:
 			_log_line("Дождался: " + Clock.format_step(WorldState.step))
 		var words: String = DayTasks.stop_words(reason, WorldState.step)
 		if words != "":
-			_toast.drop("Ной ждёт…")
+			_toast.drop(WAITING)
 			_show_toast(words, MessageLine.URGENT if URGENT_STOPS.has(reason) else ""))
 	Actions.finished.connect(func(_id: String, label: String) -> void: _log_line("Сделано: " + label))
 	Combat.combat_log.connect(_log_line)
@@ -245,6 +307,8 @@ func _sync_messages() -> void:
 
 
 func _process(delta: float) -> void:
+	_count_play_time(delta)
+	_take_shots()
 	if _replay_menu.visible:
 		Clock.paused = true
 		return
@@ -257,8 +321,9 @@ func _process(delta: float) -> void:
 		_view.inspect_all = Input.is_key_pressed(KEY_ALT) and not _hud.is_modal()
 		if _hud.is_modal():
 			_view.hover_cell = Vector2i(-1, -1)  # под окнами имён и подсветки нет
-		_death_hint.text = "" if _hud.is_modal() else _view.hovered_death()
-	if _hud.pause_page.is_visible_in_tree():
+		_update_cursor_note(get_process_delta_time())
+	if _hud.pause_page.is_visible_in_tree() or _pause.visible:
+		Clock.paused = true
 		_update_edge_people()
 		# Перемотка и ожидание шагают сами, в обход часов. На паузе стоят и они.
 		return
@@ -273,7 +338,9 @@ func _process(delta: float) -> void:
 	_show.frame_camera(_camera, _zoom)
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
-	Clock.paused = _hud.wants_pause() or showing
+	if aiming:
+		_update_aim()
+	Clock.paused = _hud.wants_pause() or showing or aiming
 	if showing:
 		_update_edge_people()
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
@@ -298,13 +365,14 @@ func _process(delta: float) -> void:
 	if _messages.visible:
 		_toast.tick(delta)
 		_subtitle.tick(delta)
+	_service.tick(delta)
 	_update_thoughts(delta)
 	_rewind()
 	_skip_wait()
 	_update_wasd()
 	_update_talk_to()
 	if _replay_was and not Replay.active:
-		_show_toast(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
+		_show_service(str(REPLAY_STOPPED.get(Replay.stopped_reason, "Повтор кончился")))
 		SessionLog.replay("stop", {"reason": Replay.stopped_reason})
 	_replay_was = Replay.active
 	_update_player_view()
@@ -414,7 +482,7 @@ func _rewind() -> void:
 		_rebuild_view()
 		_on_ticked()
 		if Replay.active:
-			_show_toast("Повтор боя: ход за ходом на ускорении. Клик или клавиша — дальше сам")
+			_show_service("Повтор боя: ход за ходом на ускорении. Клик или клавиша — дальше сам")
 
 
 ## Ходьба на WASD (Settings.wasd, F6): вне боя и окон, пока клавиша зажата, — команда move на
@@ -423,7 +491,7 @@ func _rewind() -> void:
 func _update_wasd() -> void:
 	if not Settings.wasd_on() or not WorldState.combat.is_empty() or _hud.is_modal() or Dialogues.is_open() \
 			or Replay.active or World.skipping or not World.queue.is_empty() or WorldState.path.size() > 1 \
-			or WorldState.noah_frozen():
+			or WorldState.noah_frozen() or aiming:
 		return
 	var fw: float = (1.0 if Input.is_physical_key_pressed(KEY_W) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_S) else 0.0)
 	var rt: float = (1.0 if Input.is_physical_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_physical_key_pressed(KEY_A) else 0.0)
@@ -487,12 +555,14 @@ func _update_wayfinding(control: Control, frame: Rect2) -> void:
 			_edge_people.marks.append(mark)
 	var show_area: bool = control == _errand_label and area.has_area()
 	if show_area or target != "" or button != "":
-		_toast.drop(RUN_HINT)
+		_service.drop(RUN_HINT)
 	var outline: Rect2i = area if show_area else Rect2i()
 	if button.begins_with("zone:"):
 		outline = Rules.ctx()["zone_rects"][button.trim_prefix("zone:")]
-	_places.places(_camera, cell, _view.inspect_all, outline, _view.noah)
-	_places.speech(_subtitle, _camera, _view.visible_speaker(_subtitle.speaker), _subtitle.source, frame)
+	_places.places(_camera, Vector2i(-1, -1) if aiming else cell, _view.inspect_all, outline, _view.noah)
+	var speaker: Node3D = _view.visible_speaker(_subtitle.speaker)
+	_subtitle.text = speech_text(_subtitle.shown_text(), _subtitle.speaker, speaker == null)
+	_places.speech(_subtitle, _camera, speaker, _subtitle.source, frame)
 
 
 ## Сколько миллисекунд кадра отдавать ожиданию.
@@ -511,7 +581,7 @@ func _skip_wait() -> void:
 	if on:
 		if not World.skipping:
 			World.skipping = true
-			_show_toast("Ной ждёт…")
+			_show_toast(WAITING)
 		Clock.paused = true
 		var t0: int = Time.get_ticks_msec()
 		while WorldState.wait_until >= 0 and WorldState.combat.is_empty() \
@@ -608,15 +678,6 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_errand_label)
 	_sun = DayTasks.DayArc.new()
 	layer.add_child(_sun)
-	_wait_hint = _key_hint(_sun, "Z", Vector2(72, 33))
-	_death_hint = _make_label(17)
-	_death_hint.anchor_left = 0.15
-	_death_hint.anchor_right = 0.85
-	_death_hint.offset_top = 54.0
-	_death_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_death_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_death_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_death_hint)
 	# Щелчок по лицу Ноя — его страница в журнале.
 	_noah_face = NoahFace.new()
 	_noah_face.opened.connect(func() -> void: _hud.show_journal_page("Ной"))
@@ -661,6 +722,24 @@ func _setup_labels() -> Array[CanvasLayer]:
 		line.visible = false
 		_messages.add_child(line)
 	_style_label(_toast, 20)
+	_cursor_note = _make_label(16)
+	_cursor_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cursor_note.visible = false
+	front.add_child(_cursor_note)
+	_service = MessageLine.new()
+	_service.replace_only = true
+	_service.visible = false
+	_service.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_service.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_service.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_service.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_service.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_service.offset_left = -380.0
+	_service.offset_right = -18.0
+	_service.offset_top = 100.0
+	_style_label(_service, 14)
+	_service.add_theme_color_override("font_color", SERVICE_COLOR)
+	front.add_child(_service)
 	_places = Wayfinding.new()
 	_edge_people.add_child(_places)
 	_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -726,15 +805,172 @@ func _update_thoughts(delta: float) -> void:
 				_noah_face.flinch()
 
 
+## Подпись клавиши (#337): после трёх нажатий не гаснет, а тускнеет на том же месте (ревью UX 17.12, N7).
+const KEY_DIM: float = 0.38
+
+
+static func key_alpha(key: String) -> float:
+	return 1.0 if Settings.needs_hint(key) else KEY_DIM
+
+
 func _key_hint(parent: Control, key: String, pos: Vector2) -> Label:
 	var hint: Label = _make_label(16)
 	hint.position = pos
 	hint.text = key
-	hint.visible = Settings.needs_hint(key)
+	hint.modulate.a = key_alpha(key)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
 	parent.add_child(hint)
 	return hint
+
+
+const ALT_TIP: String = "Alt — все имена и дела"
+const SHIFT_TIP: String = "Shift + клик или двойной клик — бегом"
+## Сколько мышь стоит на месте, прежде чем у курсора появится подсказка клавиши (с).
+const CURSOR_REST: float = 0.8
+
+
+## Строка у курсора: пятно смерти — сразу и ярко; подсказка клавиши — когда мышь постояла, тускло после
+## трёх нажатий. Над окнами и кнопками — ничего.
+func _update_cursor_note(delta: float) -> void:
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	if mouse.distance_to(_rest_at) > 4.0:
+		_rest_at = mouse
+		_rest = 0.0
+	else:
+		_rest += delta
+	var text: String = ""
+	var alpha: float = 1.0
+	var free: bool = not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null and not aiming
+	if free:
+		text = _view.hovered_death()
+	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
+		var key: String = ""
+		if _view.pointed_target() != "":
+			key = "Alt"
+			text = ALT_TIP
+		elif WorldState.combat.is_empty() and Settings.needs_hint("Shift") and Grid.is_walkable(_view.hover_cell) \
+				and Rules.dist(WorldState.noah_cell(), _view.hover_cell) > Actions.NEAR:
+			key = "Shift"
+			text = SHIFT_TIP
+		alpha = key_alpha(key) if key != "" else 1.0
+	_cursor_note.text = text
+	_cursor_note.visible = text != ""
+	if not _cursor_note.visible:
+		return
+	_cursor_note.modulate.a = alpha
+	_cursor_note.size = Vector2.ZERO
+	var area: Vector2 = get_viewport().get_visible_rect().size
+	var at: Vector2 = mouse + Vector2(18, 20)
+	at.x = clampf(at.x, 4.0, maxf(4.0, area.x - _cursor_note.size.x - 4.0))
+	at.y = clampf(at.y, 4.0, maxf(4.0, area.y - _cursor_note.size.y - 4.0))
+	_cursor_note.position = at
+
+
+## Кнопка «Бросить камень»: прицел. Взгляд Ноя застывает — сменить сторону можно, только выйдя из прицела.
+func start_aim() -> void:
+	if aiming:
+		end_aim()  # та же кнопка ещё раз — опустить руку
+		return
+	if not Actions.can_start("b:stone") or _hud.is_modal() or WorldState.noah_frozen() \
+			or not WorldState.combat.is_empty() or Replay.active:
+		return
+	_aim_base = _view.body_angle() if _view != null else 0.0
+	if _view != null:
+		_view.facing_locked = true
+	aim_angle = _aim_base
+	_aim_cells = Actions.stone_cells(aim_angle)
+	aiming = true
+	if _stone_aim == null:
+		_stone_aim = StoneAim.new()
+		add_child(_stone_aim)
+	_stone_aim.show_cells(_aim_cells)
+	if _view != null and _view.figure != null:
+		_view.figure.aim(true)
+
+
+## Опустить руку без броска: тело возвращается туда, куда смотрело.
+func end_aim() -> void:
+	if not aiming:
+		return
+	aiming = false
+	if _view != null:
+		_view.facing_locked = false
+		_view.face_angle(_aim_base)
+	_aim_cells.clear()
+	if _stone_aim != null:
+		_stone_aim.hide_aim()
+	if _view != null and _view.figure != null:
+		_view.figure.aim(false)
+
+
+## Куда упадёт камень при щелчке сейчас (метка под курсором).
+func aim_landing() -> Vector2i:
+	return Actions.stone_landing(_view.hover_cell if _view != null else DeathMark.NO_CELL, _aim_cells)
+
+
+## Бросить в клетку под курсором (или в ближайшую, куда долетит).
+func throw_stone() -> void:
+	var landing: Vector2i = aim_landing()
+	end_aim()
+	if landing != DeathMark.NO_CELL:
+		var off: Vector2i = landing - WorldState.noah_cell()
+		_view.face_angle(atan2(float(off.y), float(off.x)))  # бросил — стоит лицом туда
+		_submit("action:" + Actions.stone_id(landing))
+
+
+func _update_aim() -> void:
+	# Камень пропал, началось окно, бой или показ — прицел снимается сам.
+	if _hud.is_modal() or not WorldState.combat.is_empty() or _show.blocking() or not Actions.can_start("b:stone"):
+		end_aim()
+		return
+	if _view != null:
+		var mouse: Vector2 = get_viewport().get_mouse_position()
+		_view.hover_cell = _cell_under(mouse)
+		turn_aim(_ground_angle(mouse))
+	_stone_aim.show_landing(aim_landing())
+
+
+## Ной в прицеле поворачивается за мышью (want — угол на точку под курсором), не дальше STONE_TURN от опоры;
+## конус и тело — по новому углу.
+func turn_aim(want: float) -> void:
+	var angle: float = Actions.aim_angle(_aim_base, want)
+	_view.face_angle(angle)
+	if absf(angle_difference(angle, aim_angle)) < 0.002:
+		return
+	aim_angle = angle
+	var cells: Array[Vector2i] = Actions.stone_cells(aim_angle)
+	if cells != _aim_cells:
+		_aim_cells = cells
+		_stone_aim.show_cells(_aim_cells)
+
+
+## Угол от Ноя на точку земли под курсором (рад, как у клеток: от оси x к оси y).
+func _ground_angle(screen_pos: Vector2) -> float:
+	var origin: Vector3 = _camera.project_ray_origin(screen_pos)
+	var ray: Vector3 = _camera.project_ray_normal(screen_pos)
+	if absf(ray.y) < 0.0001:
+		return aim_angle
+	var ground: Vector3 = origin + ray * (-origin.y / ray.y)
+	var noah: Vector3 = WorldView.cell_center(WorldState.noah_cell())
+	if Vector2(ground.x - noah.x, ground.z - noah.z).length_squared() < 0.04:
+		return aim_angle
+	return atan2(ground.z - noah.z, ground.x - noah.x)
+
+
+## Ввод в прицеле: левая — бросок, правая и Esc — опустить руку. true — ввод съеден.
+func _aim_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			throw_stone()
+			return true
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			end_aim()
+			return true
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		end_aim()
+		return true
+	return false
 
 
 func _make_label(size: int) -> Label:
@@ -779,10 +1015,13 @@ func _on_death_presenting(info: Dictionary) -> void:
 	_view.visible = true
 	if _show.begin(info, _view):
 		Clock.paused = true  # до следующего кадра мир не шагает
+		var bc: Array = info.get("by_cell", [])
+		death_focus = Vector2i(int(bc[0]), int(bc[1])) if bc.size() == 2 else NO_FOCUS
 
 
 ## Показ смерти кончился: вид — заново по восстановленному миру, дальше флешбек.
 func _after_death_show() -> void:
+	death_focus = NO_FOCUS
 	var info: Dictionary = _restored_info
 	_restored_info = {}
 	if info.is_empty():
@@ -847,13 +1086,13 @@ func _on_world_restored(info: Dictionary) -> void:
 			_splash = _hud.splash_death(Head.deaths.size())
 			_return_thought()
 		"new_game":
-			_show_toast("Новая игра → %s" % where)
+			_show_service("Новая игра → %s" % where)
 		"next_arc":
-			_show_toast("%s → %s" % [ArcData.arc_title(str(info.get("arc", ""))), where])
+			_show_service("%s → %s" % [ArcData.arc_title(str(info.get("arc", ""))), where])
 		"restart_arc":
-			_show_toast("Арка заново → %s" % where)
+			_show_service("Арка заново → %s" % where)
 		"forgive":
-			_show_toast("Назад на неделю → %s" % where)
+			_show_service("Назад на неделю → %s" % where)
 
 
 ## Мысль ждёт закрытия карт: пока они видны, _update_thoughts не расходует время показа.
@@ -875,6 +1114,7 @@ func _on_ticked() -> void:
 	if _show != null and _show.holding():
 		return  # показ смерти: интерфейс нового мира — после него
 	Prologue.collect(_prologue.pending)
+	_check_killer_seen()
 	if _view != null:
 		_view.refresh()
 	_day.update_errand(_errand_label)
@@ -885,6 +1125,28 @@ func _on_ticked() -> void:
 	if confirming and not _day.confirming:
 		_toast.drop(DayTasks.CONFIRM)
 	_hud.refresh()
+
+
+## Узнавание убийцы (#121): в новой жизни Ной впервые видит того, кто убил его в последний раз в этой
+## арке, — мысль вида killer_seen (группа «память»: портрет вздрагивает). Раз за жизнь; только показ.
+func _check_killer_seen() -> void:
+	if _killer_seen_life == Head.life:
+		return
+	var by: String = killer_to_recognize()
+	if by != "" and Perception.can_see("noah", by):
+		_killer_seen_life = Head.life
+		Head.noah_thought.emit("killer_seen", Thoughts.killer_seen_text(ArcData.npc_name(by)))
+
+
+## Кого Ной должен узнать в этой жизни: человек, убивший его в последний раз в этой арке, на месте; иначе пусто.
+static func killer_to_recognize() -> String:
+	var last: Dictionary = Head.last_death()
+	if last.is_empty() or str(last.get("arc", "")) != Head.arc:
+		return ""
+	var by: String = Head.death_by_of(last)
+	if not WorldState.npcs.has(by) or str(WorldState.npcs[by]["out"]) != "":
+		return ""
+	return by
 
 
 ## Мир шагает не для показа (расчёт срыва, сборка снимков): сигналы не трогают экран (аудит 11.12, К9).
@@ -943,7 +1205,7 @@ func _on_arc_choice(choice: String) -> void:
 			_hud.hide_arc_end()
 			LoopManager.forgive()
 		"save_path":
-			_show_toast(Paths.save_life_as_path(LoopManager.last_record()))
+			_show_service(Paths.save_life_as_path(LoopManager.last_record()))
 
 
 func _show_data_errors() -> void:
@@ -952,6 +1214,15 @@ func _show_data_errors() -> void:
 		return
 	var shown: Array[String] = World.data_errors.slice(0, 8)
 	_errors.text = "Ошибки в данных арки (%d):\n%s" % [World.data_errors.size(), "\n".join(shown)]
+
+
+## Реплика того, кого не видно (#357): с именем, если Ной этого человека знает (есть карточка в «Людях»);
+## видно — висит над ним, имя не нужно.
+static func speech_text(line: String, who: String, unseen: bool) -> String:
+	if line == "" or not unseen or who == "" or who == "noah" or not Head.faces.has(who):
+		return line
+	var shown: String = ArcData.npc_name(who)
+	return line if shown == "" or shown == who else "%s: %s" % [shown, line]
 
 
 func _show_subtitle(text: String, who: String = "noah") -> void:
@@ -992,9 +1263,10 @@ func _update_player_view() -> void:
 	_errand_label.visible = player and not _hud.skill_panel.visible
 	_sun.visible = player
 	_eye.visible = player and WorldState.combat.is_empty() and not _hud.is_modal()
-	_ctrl_hint.visible = not _prologue.showing() and Settings.needs_hint("Ctrl")
-	_journal_hint.visible = not _prologue.showing() and Settings.needs_hint("J")
-	_wait_hint.visible = not _prologue.showing() and Settings.needs_hint("Z") and Errands.can_wait()
+	_ctrl_hint.visible = not _prologue.showing()
+	_journal_hint.visible = not _prologue.showing()
+	_ctrl_hint.modulate.a = key_alpha("Ctrl")
+	_journal_hint.modulate.a = key_alpha("J")
 	_noah_face.visible = player and not Catches.offer_open()
 	_update_replay_hint()
 	if not player:
@@ -1010,10 +1282,8 @@ func _update_player_view() -> void:
 ## «второй день, к вечеру» — время словами, без часов.
 func _time_words() -> String:
 	var t: Dictionary = Clock.step_to_time(WorldState.step)
-	var days: Array[String] = ["первый", "второй", "третий", "четвёртый", "пятый"]
-	var d: int = clampi(int(t["day"]) - 1, 0, days.size() - 1)
 	var part: String = {"morning": "утро", "noon": "день", "evening": "к вечеру", "night": "ночь", "deep_night": "глухая ночь"}[Clock.day_part(WorldState.step)]
-	return "%s день, %s" % [days[d], part]
+	return "%s день, %s" % [DayTasks.day_words(int(t["day"])), part]
 
 
 ## Та же запись, что в журнале. Время берём в момент возврата, до показа заливки.
@@ -1032,6 +1302,13 @@ func _show_toast(text: String, kind: String = "") -> void:
 	if _quiet():
 		return
 	_toast.push(text, "", Vector2i.ZERO, kind)
+
+
+## Служебная строка: сразу, без очереди, в углу.
+func _show_service(text: String) -> void:
+	if _quiet():
+		return
+	_service.push(text)
 
 
 func _hud_text() -> String:
@@ -1087,17 +1364,91 @@ func _replay_input(event: InputEvent) -> bool:
 	return true
 
 
+func _screen_fade() -> ScreenFade:
+	if _fade == null:
+		_fade = ScreenFade.new()
+		add_child(_fade)
+	return _fade
+
+
+## Время в игре (#333): идёт, пока игра запущена и не на паузе. Только показ в главном меню.
+func _count_play_time(delta: float) -> void:
+	if not LoopManager.booted or not Clock.running or Clock.paused:
+		return
+	if Head.current_point != "" and Prologue.enabled and not Settings.prologue_seen:
+		Settings.prologue_seen = true  # дошёл до первой точки — пролог пройден (#333)
+		Settings.save()
+	_play_acc += delta
+	if _play_acc >= 1.0:
+		Head.play_seconds += int(_play_acc)
+		_play_acc -= float(int(_play_acc))
+
+
+## Стоп-кадр места для главного меню (#333): после сохранения и после возврата к жизни — в первый кадр,
+## где на экране только мир (без окон, паузы и показа смерти). Без графики не снимается.
+func _take_shots() -> void:
+	if not (_shot_due or _point_shot_due) or not shots_possible() or _hud.is_modal() or _pause.visible \
+			or _show.blocking() or _replay_menu.visible:
+		return
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	img.resize(SHOT_SIZE.x, SHOT_SIZE.y, Image.INTERPOLATE_BILINEAR)
+	if _shot_due:
+		img.save_png(LoopManager.shot_path())
+	if _point_shot_due:
+		img.save_png(LoopManager.checkpoint_shot_path())
+	_shot_due = false
+	_point_shot_due = false
+
+
+static func shots_possible() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+
+## Окно игры потеряло фокус (#348): пауза, если она включена в настройках и игра идёт без своей
+## остановки (журнал, окно, показ смерти, срыв, повтор, главное меню).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and should_pause_unfocused():
+		open_pause("focus")
+
+
+func should_pause_unfocused() -> bool:
+	return Settings.pause_unfocused and LoopManager.booted and _pause != null and not _pause.visible \
+			and _hud != null and not _hud.is_modal() and not _show.blocking() and not _replay_menu.visible \
+			and not Development.breakdown_running() and Head.breakdown_choice.is_empty()
+
+
+## Пауза по Esc (#324): мир и фигуры стоят, пока открыто меню паузы.
+## why — отчего открыта, для лога сессии (#345): esc, focus (окно потеряло фокус), settings_back.
+func open_pause(why: String = "esc") -> void:
+	Clock.paused = true
+	if _view != null:
+		_view.set_process(false)
+	_pause.open(why)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _pause != null and _pause.visible:
+		# Меню паузы ведёт ввод само; Esc, дошедший сюда, — продолжить.
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_pause.close("esc")
+		return
 	if _replay_input(event) or (_replay_menu != null and _replay_menu.visible):
 		return
 	if Development.breakdown_running() or not Head.breakdown_choice.is_empty() or (_show != null and _show.blocking()):
 		return  # срыв считается или ждёт выбора глубины, идёт показ смерти или флешбек — ввода нет
+	if aiming and _aim_input(event):
+		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if event.pressed and not event.echo:
 			if _hud.journal.visible:
+				var back: bool = settings_from_pause and _hud.pause_page.is_visible_in_tree()
 				_hud.toggle_journal()
+				if back:
+					open_pause("settings_back")  # пришли из паузы — назад в паузу (#339)
 			else:
-				_hud.show_journal_page("Управление")
+				open_pause()
 		return
 	# Только экран управления перекрывает ввод полностью. В обычном журнале работает Ctrl.
 	if _hud.pause_page.is_visible_in_tree():
@@ -1122,7 +1473,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _hud.minigame.visible:
 					_hud.stop_minigame()
 				elif not _hud.is_modal():
-					_click(mb.position, mb.shift_pressed, "body")
+					# Двойной щелчок — бег, как Shift (#357): играть одной мышью.
+					_click(mb.position, mb.shift_pressed or mb.double_click, "body")
 			MOUSE_BUTTON_RIGHT:
 				# «Пригвоздить» в демо скрыт (Hud.PIN_IN_DEMO, ревью B9): ПКМ свободна.
 				if Hud.PIN_IN_DEMO and not _hud.is_modal():
@@ -1150,6 +1502,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_hud.say_option(i)
 				elif not _hud.is_modal():
 					_hud.press_button(i)
+			KEY_ALT:
+				Settings.used("Alt")
 			KEY_J:
 				_hud.toggle_journal()
 				if _hud.journal.visible:
@@ -1225,14 +1579,14 @@ func _toggle_setting(code: Key) -> void:
 	Settings.load_once()
 	if code == KEY_F6:
 		Settings.wasd = not Settings.wasd
-		_show_toast("Ходьба на WASD: " + ("вкл" if Settings.wasd else "выкл"))
+		_show_service("Ходьба на WASD: " + ("вкл" if Settings.wasd else "выкл"))
 	elif code == KEY_F5:
 		# «Спокойный флешбек»: кадры дольше, без рваной нарезки, переходы плавные (U29).
 		Settings.calm_flashback = not Settings.calm_flashback
-		_show_toast("Спокойный флешбек: " + ("вкл" if Settings.calm_flashback else "выкл"))
+		_show_service("Спокойный флешбек: " + ("вкл" if Settings.calm_flashback else "выкл"))
 	else:
 		Settings.slow_needle = not Settings.slow_needle
-		_show_toast("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
+		_show_service("Медленная стрелка: " + ("вкл" if Settings.slow_needle else "выкл"))
 	Settings.save()
 
 
@@ -1255,7 +1609,7 @@ func _start_replay(rec: int, to_fight: bool = false, target: Replay.Target = Rep
 	if Replay.start(rec, to_fight, target):
 		SessionLog.replay("start", {"to_fight": to_fight})
 		if to_fight:
-			_show_toast("Перемотка к бою…")
+			_show_service("Перемотка к бою…")
 		else:
 			Clock.paused = true
 			_replay_hint.text = "Повтор пути… Клик или клавиша — дальше сам"
@@ -1268,13 +1622,13 @@ func _replay_denied(reason: String) -> void:
 	SessionLog.replay_denied(reason if reason != "" else "unavailable")
 	match reason:
 		"no_recording":
-			_show_toast("Для этой точки возврата нет записи пути")
+			_show_service("Для этой точки возврата нет записи пути")
 		"expired":
-			_show_toast("Время повтора истекло. С возврата прошло больше %d мин. игры" % ArcData.replay_window_minutes())
+			_show_service("Время повтора истекло. С возврата прошло больше %d мин. игры" % ArcData.replay_window_minutes())
 		"acted":
-			_show_toast("Ной уже действовал. Повтор был доступен, пока он только смотрел")
+			_show_service("Ной уже действовал. Повтор был доступен, пока он только смотрел")
 		_:
-			_show_toast("Сейчас повторить путь нельзя")
+			_show_service("Сейчас повторить путь нельзя")
 
 
 func _cell_under(screen_pos: Vector2) -> Vector2i:
@@ -1306,7 +1660,7 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
 		if not Grid.is_walkable(cell):
-			_show_toast("Туда не пройти")
+			_show_service("Туда не пройти")
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return
 	if part != "body":
@@ -1322,21 +1676,21 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 			_talk_since = WorldState.step
 			return
 	if not Grid.is_walkable(cell):
-		_show_toast("Туда не пройти")
+		_show_service("Туда не пройти")
 		return
 	if not _confirm_move():
 		return
 	if run:
 		Settings.used("Shift")
 		if not Settings.needs_hint("Shift"):
-			_toast.drop(RUN_HINT)
+			_service.drop(RUN_HINT)
 		if Body.hungry():
 			_think("hunger", "Не могу бежать — пусто в животе")
 	elif not _run_hint_shown and who == "" and _view.pointed_target() == "" and not _prologue.showing() \
 			and Rules.dist(WorldState.noah_cell(), cell) > Actions.NEAR \
 			and Settings.needs_hint("Shift"):
 		_run_hint_shown = true
-		_show_toast(RUN_HINT)
+		_show_service(RUN_HINT)
 	_submit("move:%d,%d%s" % [cell.x, cell.y, ",run" if run else ""])
 
 
@@ -1384,8 +1738,8 @@ func _update_look() -> void:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
-	if _camera_panned or _prologue.showing():
-		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя
+	if _camera_panned or _prologue.showing() or aiming:
+		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя; в прицеле взгляд стоит
 	if Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
 	var fighting: bool = not WorldState.combat.is_empty()
@@ -1438,3 +1792,7 @@ func prologue_showing() -> bool:
 
 func show_toast(text: String) -> void:
 	_show_toast(text)
+
+
+func show_service(text: String) -> void:
+	_show_service(text)

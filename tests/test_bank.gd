@@ -1,41 +1,40 @@
 extends GutTest
-## Копилка роста (каркас, раздел 7; #120, шаг 1): очки копятся в жизни — понимание людей (грань — 1,
-## слух — ½, порог — доля всего понимания арки) и «выжить» (целое очко за пару), тратятся на смерти.
+## Копилка роста (каркас, раздел 7; #120; решение автора 17.12, #284): очко дают бой с новым противником
+## (одно на бой) и «выжить» (та же угроза снова, Ной жив); знание людей — нет. Потолок за арку — в данных.
 
 
 func before_each() -> void:
 	TestKit.reset()
 
 
-func test_threshold_is_a_share_of_all_understanding() -> void:
-	var total: int = Growth.understanding_total()
-	assert_gt(total, 0)
-	var per_arc: int = int(ArcData.stress_data()["points_per_arc"])
-	assert_eq(Growth.point_threshold(), maxi(1, (total + per_arc / 2) / per_arc))
-
-
-func test_facets_fill_the_bank_rumor_is_half_once_per_arc() -> void:
-	var t: int = Growth.point_threshold()
+func test_knowing_people_gives_no_points() -> void:
 	Faces.hear("sivy", "drinks")
-	assert_eq(Head.bank + Head.skill_points * t, 1, "слух — половина грани")
 	Faces.see("sivy", "drinks")
-	assert_eq(Head.bank + Head.skill_points * t, 2, "увидел — грань целиком, разница доливается")
 	Faces.see("sivy", "guards:agnes")
-	assert_eq(Head.bank + Head.skill_points * t, 4)
-	# Срыв откатывает память, но заново узнанное очков не даёт.
-	var before: int = Head.bank + Head.skill_points * t
-	Head.restore_memory({})
-	assert_eq(Faces.level("sivy", "weakness"), 0)
-	Faces.see("sivy", "drinks")
-	assert_eq(Head.bank + Head.skill_points * t, before, "повторно узнанное после срыва — без очка")
+	Faces.see("yon", "teaches:cooking")
+	assert_eq(Head.skill_points, 0, "знание людей копилку не наполняет (решение 17.12)")
 
 
-func test_point_comes_with_a_thought() -> void:
+func test_fight_with_new_foes_is_one_point() -> void:
 	var thoughts: Array[String] = []
 	Head.noah_thought.connect(func(kind: String, _text: String) -> void: thoughts.append(kind))
-	Growth.understand("sivy.weakness", Growth.point_threshold())
-	assert_eq(Head.skill_points, 1)
+	Growth.fought(["kind:spear", "kind:cutter"] as Array[String])
+	assert_eq(Head.skill_points, 1, "двое новых в одном бою — одно очко")
 	assert_true(thoughts.has("point"))
+	Growth.fought(["kind:spear"] as Array[String])
+	assert_eq(Head.skill_points, 1, "с этим уже бился — без очка")
+	Growth.fought(["kind:spear", "sivy"] as Array[String])
+	assert_eq(Head.skill_points, 2, "среди прежних новый — очко")
+
+
+func test_points_stop_at_the_arc_cap() -> void:
+	var cap: int = Growth.points_cap()
+	assert_eq(cap, 15, "первая арка — 15 (stress.json)")
+	Head.arc_points = cap - 1
+	Growth.fought(["kind:spear"] as Array[String])
+	Growth.fought(["kind:cutter"] as Array[String])
+	assert_eq(Head.skill_points, 1, "сверх потолка очков нет")
+	assert_eq(Head.fought.size(), 2, "противники всё равно засчитаны")
 
 
 func test_survive_the_same_threat_once_per_pair() -> void:
@@ -67,21 +66,20 @@ func test_points_are_spent_on_death_and_cards_can_be_skipped() -> void:
 
 
 func test_bank_survives_save() -> void:
-	Faces.hear("sivy", "drinks")
+	Growth.fought(["kind:spear"] as Array[String])
 	Head.survived.append("blade|sivy")
 	assert_true(LoopManager.save())
-	var bank: int = Head.bank
 	Head.reset()
 	assert_true(LoopManager.load_save_data(SaveFile.read(TestKit.SAVE_PATH)))
-	assert_eq(Head.bank, bank)
-	assert_eq(int(Head.understood["sivy.weakness"]), 1)
+	assert_eq(Head.arc_points, 1)
+	assert_eq(Head.fought, ["kind:spear"] as Array[String])
 	assert_eq(Head.survived, ["blade|sivy"] as Array[String])
 
 
 func test_bank_marks() -> void:
-	assert_eq(LifeWords.bank_marks(0, 0, 4), "○")
-	assert_eq(LifeWords.bank_marks(2, 2, 4), "●●◑")
-	assert_eq(LifeWords.bank_marks(7, 3, 4), "●●●●●+2◕")
+	assert_eq(LifeWords.bank_marks(0), "")
+	assert_eq(LifeWords.bank_marks(2), "●●")
+	assert_eq(LifeWords.bank_marks(7), "●●●●●+2")
 
 
 func test_cards_by_way_and_by_what_was_survived() -> void:
@@ -99,8 +97,3 @@ func test_cards_by_way_and_by_what_was_survived() -> void:
 	assert_true(dealt.has("knife_close"), "пережил клинок — карта ножа вблизи среди связанных")
 	assert_true(Head.survived_life.is_empty(), "новая жизнь — пережитое с нуля")
 
-
-func test_teacher_skill_is_not_understanding() -> void:
-	var t: int = Growth.point_threshold()
-	Faces.see("yon", "teaches:cooking")
-	assert_eq(Head.bank + Head.skill_points * t, 0, "умение учителя — не грань, копилку не наполняет")

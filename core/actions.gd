@@ -17,6 +17,10 @@ static var FOLLOW_DISTANCE: int  # data/tuning.json (аудит В5)
 static var FOLLOW_PICK: int  # data/tuning.json (аудит В5)
 static var STONE_RANGE: int  # data/tuning.json (аудит В5)
 static var STONE_NOISE: int  # data/tuning.json (аудит В5)
+## Прицел (только интерфейс): конус перед телом Ноя, куда можно бросить, в градусах
+## (tuning.json → stone_cone, #359), и насколько Ной поворачивается за мышью в прицеле (stone_turn, #362).
+static var STONE_CONE: int
+static var STONE_TURN: int
 ## Коды данных, которые знает код (проверяются при загрузке, аудит 11.12, О1): вещь для «Бросить
 ## камень» (items.json) и смерть от проснувшегося, если у человека нет своей wake_kills (deaths.json).
 const STONE_ITEM: String = "stone"
@@ -337,6 +341,7 @@ func _builtin() -> Array[Dictionary]:
 	for uid: String in Combat.attack_targets():
 		out.append({"id": "b:attack:" + uid, "label": "Напасть: " + Combat.quiet_name(uid), "rank": 0})
 	out.append_array(Catches.builtin_actions(cell))
+	out.append_array(Gossip.builtin_actions(cell))  # подсунуть краденое (#279)
 	if not cache_choices().is_empty():
 		out.append({"id": CACHE_BUTTON, "label": "Тайник"})
 	return out
@@ -358,6 +363,75 @@ func cache_choices() -> Array[Dictionary]:
 	for it: Variant in WorldState.items["pockets"]:
 		out.append({"id": "b:stash:" + str(it), "label": "Спрятать: " + ArcData.item_name(str(it))})
 	return out
+
+
+# --- прицел камня (#357; решение автора 18.12) --------------------------------
+
+## Бросок в клетку: action:b:stone:x;y. Без цели (action:b:stone) — по-старому, прямо по взгляду.
+const STONE_AIM: String = "b:stone:"
+
+
+## Код действия броска в клетку.
+static func stone_id(target: Vector2i) -> String:
+	return "%s%d;%d" % [STONE_AIM, target.x, target.y]
+
+
+## Клетка из кода броска; не разобрать — DeathMark.NO_CELL.
+static func stone_target(id: String) -> Vector2i:
+	var raw: String = id.trim_prefix(STONE_AIM)
+	var xy: PackedStringArray = raw.split(";")
+	if xy.size() != 2 or not xy[0].is_valid_int() or not xy[1].is_valid_int():
+		return DeathMark.NO_CELL
+	return Vector2i(xy[0].to_int(), xy[1].to_int())
+
+
+## Долетит ли камень (правило мира): не дальше STONE_RANGE, на проходимую клетку и по прямой без
+## препятствий. Конус перед телом — правило прицела (stone_cells), тело — только показ (#362).
+func stone_reach(target: Vector2i) -> bool:
+	var from: Vector2i = WorldState.noah_cell()
+	if target == from or Rules.dist(from, target) > STONE_RANGE or not Grid.is_walkable(target):
+		return false
+	return Perception.line_clear(from, target)
+
+
+## Клетка в конусе прицела вокруг угла aim (рад, от оси x сетки к оси y). Только интерфейс.
+static func in_stone_cone(off: Vector2i, aim: float) -> bool:
+	if off == Vector2i.ZERO:
+		return false
+	return absf(angle_difference(aim, atan2(float(off.y), float(off.x)))) <= deg_to_rad(STONE_CONE * 0.5) + 0.001
+
+
+## Куда долетит камень в прицеле с углом aim — по строкам, слева направо.
+func stone_cells(aim: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var from: Vector2i = WorldState.noah_cell()
+	for y: int in range(from.y - STONE_RANGE, from.y + STONE_RANGE + 1):
+		for x: int in range(from.x - STONE_RANGE, from.x + STONE_RANGE + 1):
+			var c: Vector2i = Vector2i(x, y)
+			if in_stone_cone(c - from, aim) and stone_reach(c):
+				out.append(c)
+	return out
+
+
+## Угол прицела: за мышью (want), но не дальше STONE_TURN от опоры base — куда смотрело тело (рад).
+static func aim_angle(base: float, want: float) -> float:
+	var turn: float = deg_to_rad(STONE_TURN)
+	return base + clampf(angle_difference(base, want), -turn, turn)
+
+
+## Куда упадёт камень при щелчке по клетке: сама клетка, если долетит, иначе ближайшая доступная;
+## некуда — DeathMark.NO_CELL. Только для прицела: в команду уходит уже итоговая клетка.
+func stone_landing(cell: Vector2i, cells: Array[Vector2i]) -> Vector2i:
+	if cells.has(cell):
+		return cell
+	var best: Vector2i = DeathMark.NO_CELL
+	var best_d: int = 0
+	for c: Vector2i in cells:
+		var d: int = (c - cell).length_squared()
+		if best == DeathMark.NO_CELL or d < best_d:
+			best = c
+			best_d = d
+	return best
 
 
 ## Доступно ли действие сейчас: кнопка на месте или выбор в тайнике (сама кнопка «Тайник» — нет).
@@ -393,7 +467,11 @@ func start(cmd_id: String, s: int) -> bool:
 		if not raw.is_valid_int():
 			return false
 		amount = clampi(raw.to_int(), 0, 100)
-	if not can_start(id):
+	if id.begins_with(STONE_AIM):
+		var target: Vector2i = stone_target(id)
+		if not can_start("b:stone") or not stone_reach(target):
+			return false
+	elif not can_start(id):
 		return false
 	if id.begins_with("b:"):
 		_builtin_do(id.substr(2))
@@ -439,13 +517,18 @@ func _builtin_do(what: String) -> void:
 			WorldState.follow = ""
 		"stone":
 			WorldState.take_item(STONE_ITEM)
-			var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 			var target: Vector2i = cell
-			for i: int in range(STONE_RANGE):
-				var nxt: Vector2i = target + dir
-				if not Grid.is_walkable(nxt):
-					break
-				target = nxt
+			if arg != "":
+				target = stone_target(STONE_AIM + arg)  # прицел (#357): клетка уже проверена в start
+				WorldState.noah_dir = Rules.dir_towards(cell, target)  # бросил — смотрит туда (#362)
+			else:
+				# Старая команда без цели (записи до #357, бот): прямо по взгляду до препятствия.
+				var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+				for i: int in range(STONE_RANGE):
+					var nxt: Vector2i = target + dir
+					if not Grid.is_walkable(nxt):
+						break
+					target = nxt
 			WorldState.ground.append([target.x, target.y, STONE_ITEM])
 			Perception.make_noise(target, STONE_NOISE, true, true)
 		"pick":
@@ -476,6 +559,9 @@ func _builtin_do(what: String) -> void:
 		"bribe":
 			Rescues.note_acted(arg)
 			Catches.bribe(arg)
+		"frame":
+			Rescues.note_acted(arg)
+			Gossip.frame(arg)
 		"auto":
 			Errands.start_auto()
 		"wounds":

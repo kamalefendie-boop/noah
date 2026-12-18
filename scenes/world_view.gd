@@ -27,6 +27,8 @@ signal said(text: String, who: String, word: String)
 var noah: Node3D
 var _target: MeshInstance3D
 var _facing: Vector3 = Vector3(0, 0, 1)
+## Прицел камня (#362): тело повёрнуто прицелом, шаг его не разворачивает.
+var facing_locked: bool = false
 ## Люди: код -> {node, label, facing}
 var _people: Dictionary = {}
 var _activity_labels: Dictionary = {}
@@ -77,6 +79,8 @@ var _play: Array[Dictionary] = []
 var _play_i: int = 0
 var _play_left: float = 0.0
 var _show_pos: Dictionary = {}
+## Высота эффектов тушью над клеткой (метры): на уровне груди.
+const INK_HEIGHT: float = 1.0
 var _show_dir: Dictionary = {}
 ## Клетка под курсором (ставит лагерь): планы союзников видны при наведении.
 var hover_cell: Vector2i = Vector2i(-99, -99)
@@ -113,7 +117,12 @@ func _ready() -> void:
 	figure.settle()
 	figure.animate(0.0)
 	_update_people()
+	_animate_people(0.0)
 	refresh()
+	# Отметка Ноя при перекрытии (#37): собирает препятствия после декораций и предметов.
+	var locator: NoahLocator = NoahLocator.new()
+	locator.name = &"NoahLocator"
+	add_child(locator)
 
 
 func _process(delta: float) -> void:
@@ -126,10 +135,11 @@ func _process(delta: float) -> void:
 				float(_held_dark["half"]) * cone)
 		return
 	_advance_play(delta)
-	_update_noah()
+	_update_noah(delta)
 	figure.animate(delta)
 	_pointed = _body_under_cursor()
 	_update_people()
+	_animate_people(delta)
 	_update_unit_labels()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
@@ -189,7 +199,9 @@ func _make_intent_label(parent: Node3D, y: float) -> Label3D:
 
 ## Значок по памяти боя: бледный — Ной видел этот план раз, плотнее — два, твёрдый с контуром —
 ## три и больше (правило трёх раз, без цифр). Угроза Ною — красным.
-func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
+func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
+	var l: Label3D = p["intent"]
+	p["intent_glyph"] = {}
 	var text: String = Combat.icon(uid, hovered)
 	# Значок описывает намерение, но не называет другую фигуру (в том числе незнакомую).
 	if not text.is_empty() and not Hud.debug:
@@ -205,6 +217,13 @@ func _style_intent(l: Label3D, uid: String, hovered: bool) -> void:
 	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
 	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
 	base.a = [0.75, 0.75, 0.88, 1.0][clampi(n, 0, 3)]  # U17: бледный, но читается
+	# Значок тушью вместо знака (#109; ui_icons.json → intents): слова остаются рядом.
+	var shown: Dictionary = Combat.shown_icons().get(uid, {})
+	var way: String = str(shown.get("value", "")).get_slice(":", 0)
+	var glyph: String = UiArt.glyph_for("intents", way)
+	if glyph != "" and UiArt.glyph_texture(glyph) != null and text.contains(" "):
+		text = text.split(" ", true, 1)[1]
+		p["intent_glyph"] = {"code": glyph, "alpha": base.a, "threat": threat}
 	l.modulate = base
 	# «Сколько раз видел» — точки под значком: • / •• / ••• (правило трёх раз).
 	l.text = "%s\n%s" % [text, "•".repeat(clampi(n, 1, 3))]
@@ -490,7 +509,7 @@ func _build_highlights() -> void:
 	for id: Variant in targets["object"]:
 		_glow.append((_object_bodies[id] as MeshInstance3D).material_override)
 	for id: Variant in targets["npc"]:
-		_glow.append((_people[id]["body"] as MeshInstance3D).material_override)
+		_glow.append(_people[id]["glow"])
 	for id: Variant in targets["zone"]:
 		var rect: Rect2i = Rules.ctx()["zone_rects"][id]
 		var plane: PlaneMesh = PlaneMesh.new()
@@ -595,8 +614,39 @@ func _advance_play(delta: float) -> void:
 				_tell(e)
 			_:
 				_flash(who)
+				_ink_hit(e)
 				_play_left += PLAY_HIT[slow]
 	_update_units()
+
+
+## Эффекты тушью удара (#179; только показ): след взмаха или полёт стрелы от бьющего к цели; на цели —
+## «броня держит», тупой удар или брызги крови по направлению удара (fx события боя); убит — лужа крови.
+func _ink_hit(e: Dictionary) -> void:
+	var fx: String = str(e.get("fx", ""))
+	var who: String = str(e["who"])
+	var target: String = str(e.get("target", ""))
+	if fx == "" or not InkFx.can_show() or not _show_pos.has(who) or not _show_pos.has(target):
+		return
+	var a: Vector3 = cell_center(_show_pos[who])
+	var b: Vector3 = cell_center(_show_pos[target])
+	var dir: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
+	var up: Vector3 = Vector3(0.0, INK_HEIGHT, 0.0)
+	if dir.length() <= 1.6:
+		InkFx.fly(self, "swing_trail", a.lerp(b, 0.5) + up, dir, key + ":swing")
+	else:
+		InkFx.fly(self, "arrow_streak", a.lerp(b, 0.6) + up, dir, key + ":arrow")
+	match fx:
+		"armor":
+			InkFx.fly(self, "armor_hold", b + up, -dir, key)
+		"blunt":
+			InkFx.fly(self, "blunt_hit", b + up, dir, key)
+			InkFx.fly(self, "blood_splash", b + up, dir, key + ":blood")
+		"blood":
+			InkFx.fly(self, "blood_splash", b + up, dir, key)
+	if bool(e.get("killed", false)):
+		InkFx.ground(self, "blood_pool", b, key + ":pool")
+		InkFx.fly(self, "dust_fall", b + Vector3(0.0, INK_HEIGHT * 0.4, 0.0), dir, key + ":fall")  # пыль от падения (#179, шаг 3)
 
 
 func _tell(e: Dictionary) -> void:
@@ -727,6 +777,17 @@ func _update_units() -> void:
 			body.material_override = _mat(COLOR_ENEMY)
 			body.position = Vector3(0, 0.65, 0)
 			root.add_child(body)
+			# Модель вместо капсулы (#292): какая — по полям бойца (data/figures.json → units);
+			# капсула остаётся невидимой целью наведения и рамкой подписей.
+			var fig: PersonFigure = PersonFigure.new()
+			var combat_id: String = str((WorldState.combat if not WorldState.combat.is_empty()
+					else WorldState.quiet_combat).get("id", ""))
+			var key: String = PersonFigure.unit_model(u, PersonFigure.unit_definition(combat_id, str(uid)))
+			if fig.build_model(root, key, _units.size()):
+				body.layers = 0
+				body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else:
+				fig = null
 			var label: Label3D = Label3D.new()
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			label.no_depth_test = true
@@ -737,7 +798,8 @@ func _update_units() -> void:
 			label.position = Vector3(0, 2.0, 0)
 			root.add_child(label)
 			_pickable.append(body)
-			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body}
+			_units[uid] = {"node": root, "label": label, "intent": _make_intent_label(root, 2.55), "body": body,
+					"figure": fig}
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
@@ -757,6 +819,12 @@ func _update_units() -> void:
 		var body: MeshInstance3D = _units[uid]["body"]
 		body.rotation = Vector3(-tilt, 0.0, 0.0)
 		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
+		var fig: PersonFigure = _units[uid]["figure"]
+		if fig != null:
+			# Наклон модели от стоп. Бойцы переставляются по клеткам рывком — скорость не считаем,
+			# стоят в стойке (delta 0).
+			fig.model.rotation = Vector3(-tilt, 0.0, 0.0)
+			fig.animate(0.0, false)
 	_update_unit_labels()
 
 
@@ -782,7 +850,7 @@ func _update_unit_labels() -> void:
 				label.text += "\n" + tier
 		else:
 			label.text = wounds if int(u["wounds"]) > 0 else ""
-		_style_intent(p["intent"], uid, hovered)
+		_style_intent(p, uid, hovered)
 
 
 func _build_dark() -> void:
@@ -922,40 +990,21 @@ func hovered_death() -> String:
 	return str(_death_lines.get(hover_cell, ""))
 
 
-## Чернильные пятна на клетках прошлых смертей — видны только игроку.
-## Клякса «small» (варианты a/b), поворот — от номера смерти, чтобы пятна не были одинаковыми.
+## След смерти (#386): на клетке прошлой смерти — тень Ноя в позе падения (DeathTrace), вблизи бледнеет;
+## встал на клетку — «миг смерти». Видно только игроку; при наведении — строка из журнала.
+var death_trace: DeathTrace
+
+
 func _build_death_marks() -> void:
-	var textures: Array[Texture2D] = [CardArt.blot_texture("small", 0), CardArt.blot_texture("small", 1)]
 	for i: int in range(Head.deaths.size()):
 		var d: Dictionary = Head.deaths[i]
 		if int(d["x"]) < 0:
 			continue  # запись срыва — без места (#219)
-		var cell: Vector2i = Vector2i(int(d["x"]), int(d["y"]))
-		_death_lines[cell] = LifeWords.death_line(d)
-		var pos: Vector3 = cell_center(cell) + Vector3(0, 0.02 + 0.001 * (i % 7), 0)
-		var tex: Texture2D = textures[i % 2]
-		if tex == null:
-			var disc: CylinderMesh = CylinderMesh.new()
-			disc.top_radius = 0.45
-			disc.bottom_radius = 0.45
-			disc.height = 0.02
-			var dm: MeshInstance3D = _add_mesh(disc, COLOR_INK, pos)
-			dm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			continue
-		var plane: PlaneMesh = PlaneMesh.new()
-		plane.size = Vector2(1.3, 1.3)
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.albedo_texture = tex
-		mat.albedo_color = COLOR_INK
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = plane
-		mi.material_override = mat
-		mi.position = pos
-		mi.rotation.y = float((i * 137) % 360) * PI / 180.0
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		_death_lines[Vector2i(int(d["x"]), int(d["y"]))] = LifeWords.death_line(d)
+	death_trace = DeathTrace.new()
+	death_trace.name = "DeathTrace"
+	add_child(death_trace)
+	death_trace.build([CardArt.blot_texture("small", 0), CardArt.blot_texture("small", 1)] as Array[Texture2D])
 
 
 func _build_noah() -> void:
@@ -976,8 +1025,12 @@ func _build_noah() -> void:
 	add_child(_target)
 
 
-## Фигурка плавно движется между клетками. На логику не влияет.
-func _update_noah() -> void:
+## Как быстро стоящий Ной поворачивается телом туда, куда смотрит (доля пути за секунду, #367).
+const BODY_TURN: float = 8.0
+
+
+## Фигурка плавно движется между клетками. На логику не влияет. delta < 0 — сразу, без поворота.
+func _update_noah(delta: float = -1.0) -> void:
 	var from: Vector3 = cell_center(WorldState.noah_cell())
 	var pos: Vector3 = from
 	if not WorldState.path.is_empty():
@@ -987,14 +1040,91 @@ func _update_noah() -> void:
 		var t: float = clampf((now - float(WorldState.move_started_step)) / span, 0.0, 1.0)
 		pos = from.lerp(to, t)
 		var dir: Vector3 = to - from
-		if dir.length_squared() > 0.0001:
+		if dir.length_squared() > 0.0001 and not facing_locked:
 			_facing = dir.normalized()
 		_target.visible = true
 		_target.position = cell_center(WorldState.path[WorldState.path.size() - 1]) + Vector3(0, 0.02, 0)
 	else:
 		_target.visible = false
+		_turn_body(delta)
 	noah.position = pos
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
+	_run_dust()
+
+
+## Следы шага Ноя тушью (#179, шаги 3–4; только показ): на каждую клетку, с которой он сошёл, — пыль на бегу
+## (вне боя), всплеск по воде (на любом шаге), капли крови, если ранен (через клетку). Вариант — от шага и
+## клетки, без случайности.
+var _dust_cell: Vector2i = Vector2i(-1, -1)
+
+
+func _run_dust() -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell == _dust_cell:
+		return
+	var left: Vector2i = _dust_cell
+	_dust_cell = cell
+	if not InkFx.can_show():
+		return
+	var fx: Array[String] = step_fx(left, cell, Grid.noah_steps_per_cell(), not WorldState.combat.is_empty(),
+			Senses.floor_at(cell), WorldState.noah_wounds)
+	var dir: Vector3 = cell_center(cell) - cell_center(left)
+	var key: String = "step:%d:%d:%d" % [WorldState.step, left.x, left.y]
+	for id: String in fx:
+		match id:
+			"dust_run":
+				InkFx.fly(self, id, cell_center(left) + Vector3(0.0, 0.25, 0.0), dir, key)
+			"water_splash":
+				InkFx.fly(self, id, cell_center(cell) + Vector3(0.0, 0.2, 0.0), dir, key + ":water")
+			"blood_drip":
+				InkFx.ground(self, id, cell_center(left), key + ":blood")
+
+
+## Что оставляет шаг с клетки left на cell: пыль — на бегу (не крадётся, без тяжёлой ноши), не в бою и не по
+## воде; всплеск — по воде; капли крови — если ранен, через клетку. Только соседняя клетка: откат — не шаг.
+static func step_fx(left: Vector2i, cell: Vector2i, steps_per_cell: int, in_combat: bool, ground: String,
+		wounds: int) -> Array[String]:
+	var out: Array[String] = []
+	if left == Vector2i(-1, -1) or Rules.dist(left, cell) != 1:
+		return out
+	if ground == "water":
+		out.append("water_splash")
+	elif not in_combat and steps_per_cell == int(Grid.STEPS_PER_CELL["run"]):
+		out.append("dust_run")
+	if wounds > 0 and posmod(left.x + left.y, 2) == 0:
+		out.append("blood_drip")
+	return out
+
+
+## Пыль на бегу (шаг 3) — частный случай step_fx.
+static func run_dust_due(left: Vector2i, cell: Vector2i, steps_per_cell: int, in_combat: bool) -> bool:
+	return step_fx(left, cell, steps_per_cell, in_combat, "", 0).has("dust_run")
+
+
+## Стоящий Ной поворачивается телом туда, куда смотрит (noah_dir — взгляд за курсором; #367): тело и то, что
+## он видит, не расходятся. Только вне боя (там тело и голова — свои правила боя), не во сне, не застывший
+## и не в прицеле (там тело ведёт прицел).
+func _turn_body(delta: float) -> void:
+	if facing_locked or not WorldState.combat.is_empty() or Body.asleep() or WorldState.noah_frozen():
+		return
+	var d: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+	var want: Vector3 = Vector3(float(d.x), 0.0, float(d.y)).normalized()
+	if delta < 0.0:
+		_facing = want
+		return
+	var turn: float = angle_difference(atan2(_facing.z, _facing.x), atan2(want.z, want.x))
+	var angle: float = atan2(_facing.z, _facing.x) + turn * minf(1.0, delta * BODY_TURN)
+	_facing = Vector3(cos(angle), 0.0, sin(angle))
+
+
+## Куда смотрит тело Ноя (угол от оси x сетки к оси y, рад) — опора прицела камня (#362).
+func body_angle() -> float:
+	return atan2(_facing.z, _facing.x)
+
+
+## Повернуть тело на угол (прицел: за мышью в пределах поворота; после броска — куда бросил). Только показ.
+func face_angle(angle: float) -> void:
+	_facing = Vector3(cos(angle), 0.0, sin(angle))
 
 
 # --- Ной: модель и анимации — NoahFigure (scenes/noah_figure.gd, #274) ------------
@@ -1102,13 +1232,22 @@ func _build_people() -> void:
 		body.material_override = _mat(Color(shade, shade, shade + 0.03))
 		body.position = Vector3(0, 0.875, 0)
 		root.add_child(body)
-		var nose: MeshInstance3D = MeshInstance3D.new()
-		var nose_mesh: BoxMesh = BoxMesh.new()
-		nose_mesh.size = Vector3(0.14, 0.14, 0.3)
-		nose.mesh = nose_mesh
-		nose.material_override = _mat(COLOR_CAULDRON)
-		nose.position = Vector3(0, 1.45, 0.3)
-		root.add_child(nose)
+		var glow: StandardMaterial3D = body.material_override as StandardMaterial3D
+		# Модель вместо капсулы (#286): капсула остаётся невидимой целью наведения (FigurePick).
+		var fig: PersonFigure = PersonFigure.new()
+		if fig.build(root, code, i):
+			body.layers = 0
+			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glow = fig.glow
+		else:
+			fig = null
+			var nose: MeshInstance3D = MeshInstance3D.new()
+			var nose_mesh: BoxMesh = BoxMesh.new()
+			nose_mesh.size = Vector3(0.14, 0.14, 0.3)
+			nose.mesh = nose_mesh
+			nose.material_override = _mat(COLOR_CAULDRON)
+			nose.position = Vector3(0, 1.45, 0.3)
+			root.add_child(nose)
 		var label: Label3D = Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
@@ -1119,8 +1258,17 @@ func _build_people() -> void:
 		root.add_child(label)
 		_pickable.append(body)
 		_people[code] = {"node": root, "body": body, "label": label, "facing": Vector3(0, 0, 1),
+				"figure": fig, "glow": glow,
 				"name": ArcData.npc_name(code), "caption": shared.get(code, ArcData.npc_name(code)),
 				"intent": _make_intent_label(root, 3.2)}
+
+
+## Модели людей: стойка, шаг или бег по движению фигурки; убитый лежит (#286).
+func _animate_people(delta: float) -> void:
+	for code: String in _people:
+		var fig: PersonFigure = _people[code]["figure"]
+		if fig != null and WorldState.npcs.has(code):
+			fig.animate(delta, str(WorldState.npcs[code]["out"]) == "dead")
 
 
 ## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.
@@ -1144,26 +1292,45 @@ func _update_people() -> void:
 			p["facing"] = dir.normalized()
 		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
 		var hovered: bool = node.visible and _pointed == p["body"]
-		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя).
+		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя). У модели — поза
+		# смерти (PersonFigure), лежит только невидимая капсула наведения.
+		var body: MeshInstance3D = p["body"]
+		if p["figure"] != null:
+			var down: bool = str(npc["out"]) == "dead"
+			body.rotation = Vector3(PI / 2.0, 0, 0) if down else Vector3.ZERO
+			body.position = Vector3(0, 0.3, -0.875) if down else Vector3(0, 0.875, 0)
 		if str(npc["out"]) == "dead":
-			node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
-			node.position.y = 0.3
+			if p["figure"] == null:
+				node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+				node.position.y = 0.3
 			var title: String = str(p["name"]) if Hud.debug else str(p["caption"])
 			(p["label"] as Label3D).text = "%s\nтело" % title if Hud.debug or hovered else "тело"
 			(p["intent"] as Label3D).text = ""
+			p["glyphs"] = [] as Array[Dictionary]
+			p["intent_glyph"] = {}
 			continue
 		var states: Dictionary = npc["states"]
 		var marks: Array[String] = []
-		if int(states["drunk"]) > 0:
-			marks.append("пьян %d" % int(states["drunk"]))
-		# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
-		if str(states["mood"]) == "angry" or int(states["hurt"]) == 1:
-			marks.append("зол")
-		# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.
-		if int(states["alert"]) > 0 or int(npc["sign_until"]) > WorldState.step:
-			marks.append("насторожен")
-		if str(npc["activity"]) == "sleep":
-			marks.append("спит")
+		# Состояния — значками тушью над головой (#109; ui_icons.json → states), словом — при наведении.
+		var glyphs: Array[Dictionary] = []
+		var state_words: Array[String] = []
+		for st: Array in [["drunk", int(states["drunk"]) > 0, "пьян %d" % int(states["drunk"])],
+				# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
+				["angry", str(states["mood"]) == "angry" or int(states["hurt"]) == 1, "зол"],
+				# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.
+				["alert", int(states["alert"]) > 0 or int(npc["sign_until"]) > WorldState.step, "насторожен"],
+				["asleep", str(npc["activity"]) == "sleep", "спит"]]:
+			if not bool(st[1]):
+				continue
+			var gcode: String = UiArt.glyph_for("states", str(st[0]))
+			if gcode != "" and UiArt.glyph_texture(gcode) != null:
+				glyphs.append({"code": gcode, "count": int(states["drunk"]) if st[0] == "drunk" else 0})
+				state_words.append(str(st[2]))
+			else:
+				marks.append(str(st[2]))
+		p["glyphs"] = glyphs
+		if hovered or Hud.debug:
+			marks = state_words + marks
 		# Идёт доносить на Ноя (Г6 аудита 17.12; решение автора — пятый значок, #251).
 		if Relations.reporting(str(code)):
 			marks.append("доносит")
@@ -1188,7 +1355,7 @@ func _update_people() -> void:
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
-		_style_intent(p["intent"], str(code), hovered)
+		_style_intent(p, str(code), hovered)
 
 
 # --- открытые методы (аудит В11): раскладка поля и сцена -------------------

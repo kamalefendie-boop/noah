@@ -30,6 +30,11 @@ var screen: String = "world":
 		if not _quiet():
 			_add_screen_time(Time.get_ticks_msec())
 		screen = value
+		# Сколько игрок думает (#373): с первого показа карт и окна срыва до выбора.
+		if value == "cards" and _cards_seen_ms == NOT_SEEN:
+			_cards_seen_ms = Time.get_ticks_msec()
+		elif value == "breakdown" and _breakdown_seen_ms == NOT_SEEN:
+			_breakdown_seen_ms = Time.get_ticks_msec()
 var dir: String = DIR
 ## Куда пишет лог, если папку не назвали (start()): игра — DIR, тесты — папка своего прогона (#240).
 var default_dir: String = DIR
@@ -60,6 +65,13 @@ var _breakdown_waits: bool = false
 ## Когда была последняя смерть (мс), пока игрок после неё ничего не нажал; -1 — ждать нечего.
 ## Первое нажатие — событие death_first_input (ux U29: сколько длится подача смерти для игрока).
 var _death_ms: int = -1
+## Когда игрок впервые увидел карты этой раздачи и окно выбора глубины срыва (#373); -1 — не видел.
+const NOT_SEEN: int = -1
+var _cards_seen_ms: int = NOT_SEEN
+var _breakdown_seen_ms: int = NOT_SEEN
+## Нажатия в главном меню до начала лога (#345): пишутся при start, со временем от запуска игры.
+var _early: Array[Dictionary] = []
+const EARLY_MAX: int = 100
 
 
 # --- включение и выключение ----------------------------------------------------------
@@ -100,6 +112,8 @@ func start(log_dir: String = "") -> void:
 	_deaths_logged = _real_deaths()
 	_breakdown_waits = false
 	_death_ms = -1
+	_cards_seen_ms = -1
+	_breakdown_seen_ms = -1
 	_new_life()
 	_screen_since_ms = _t0
 	_screen_life = Head.total_lives
@@ -111,7 +125,13 @@ func start(log_dir: String = "") -> void:
 	_connect()
 	event("session_start", {"arc": Head.arc, "point": Head.current_point, "stress": Head.stress,
 			"stage": str(Growth.stage()["id"]), "deaths": Head.deaths.size(), "points": Head.skill_points,
-			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version()})
+			"playthrough": str(Head.playthrough_seed), "file": _session_path.get_file(), "build": build_version(),
+			"launch_s": snappedf(float(_t0) / 1000.0, 0.1)})  # секунды от запуска игры до игры (#345)
+	for e: Dictionary in _early:
+		event("menu", {"screen": str(e["screen"]), "button": str(e["button"]),
+				"at_launch_s": snappedf(float(int(e["ms"])) / 1000.0, 0.1)})
+		_count_in("menu_presses", "%s:%s" % [e["screen"], e["button"]])
+	_early.clear()
 	print("Лог сессии: ", ProjectSettings.globalize_path(_session_path))
 
 
@@ -155,6 +175,42 @@ func event(kind: String, data: Dictionary = {}, life: int = -1) -> void:
 	_recent.append({"ms": now, "kind": kind})
 	while not _recent.is_empty() and now - int(_recent[0]["ms"]) > LAST_MINUTE_MS:
 		_recent.pop_front()
+
+
+# --- меню (#345; аудит меню 18.12, пункт 13): читают ли предупреждение ----------------
+
+## Нажата кнопка меню: where — start или pause, button — код кнопки. До начала лога — в очередь.
+func menu(where: String, button: String) -> void:
+	if not enabled:
+		if _early.size() < EARLY_MAX:
+			_early.append({"ms": Time.get_ticks_msec(), "screen": where, "button": button})
+		return
+	_count_in("menu_presses", "%s:%s" % [where, button])
+	_ux_event("menu", {"screen": where, "button": button})
+
+
+## Открыта пауза: why — esc, focus (окно потеряло фокус), settings_back (назад из настроек).
+func pause_opened(why: String) -> void:
+	if _quiet():
+		return
+	_count_in("pause_opened", why)
+	_ux_event("pause_open", {"why": why})
+
+
+## Пауза закрыта: continue, esc, settings, desktop, menu, restart.
+func pause_closed(how: String) -> void:
+	if _quiet():
+		return
+	_count_in("pause_closed", how)
+	_ux_event("pause_close", {"how": how})
+
+
+## Откат (в меню или жизнь заново) отменён на подтверждении: what — menu или restart.
+func rollback_cancelled(what: String) -> void:
+	if _quiet():
+		return
+	_count_in("rollback_cancelled", what)
+	_ux_event("rollback_cancel", {"what": what})
 
 
 func _count(key: String, by: int = 1) -> void:
@@ -278,8 +334,14 @@ func _on_breakdown(_voluntary: bool) -> void:
 
 func _log_breakdown(last: Dictionary) -> void:
 	_count("breakdowns")
-	event("breakdown", {"voluntary": bool(last.get("voluntary", false)), "at": last["step"], "to": last["to"],
-			"stress": Head.stress, "stage": str(Growth.stage()["id"])})
+	var line: Dictionary = {"voluntary": bool(last.get("voluntary", false)), "at": last["step"], "to": last["to"],
+			"stress": Head.stress, "stage": str(Growth.stage()["id"])}
+	var think: float = _think_s(_breakdown_seen_ms)
+	if think >= 0.0:
+		line["think_s"] = think  # сколько думал над глубиной (#373)
+		_count("breakdown_think_s", roundi(think))
+	_breakdown_seen_ms = -1
+	event("breakdown", line)
 	_write_summary()
 
 
@@ -439,6 +501,7 @@ func cards_dealt(cause: String, cards: Array) -> void:
 		var cd: Dictionary = c
 		list.append({"skill": cd["skill"], "closed": cd["closed"], "cracked": cd["blot"]})
 		_count_in("cards_offered", str(cd["skill"]))
+	_cards_seen_ms = Time.get_ticks_msec() if screen == "cards" else -1
 	event("cards", {"cause": cause, "cards": list})
 
 
@@ -449,7 +512,19 @@ func card_taken(skill: String, blind: bool) -> void:
 	_count_in("cards_taken", skill)
 	if blind:
 		_count("cards_taken_blind")
-	event("card_taken", {"skill": skill, "blind": blind})
+	var line: Dictionary = {"skill": skill, "blind": blind}
+	var think: float = _think_s(_cards_seen_ms)
+	if think >= 0.0:
+		line["think_s"] = think
+		_count("card_think_s", roundi(think))
+		_count("card_think_n")
+	_cards_seen_ms = -1
+	event("card_taken", line)
+
+
+## Секунды с показа до выбора; -1 — окно не показывалось (без графики, в тестах систем).
+func _think_s(seen_ms: int) -> float:
+	return -1.0 if seen_ms == NOT_SEEN else snappedf(float(Time.get_ticks_msec() - seen_ms) / 1000.0, 0.1)
 
 
 func combat_new(_plan: String) -> void:
@@ -478,6 +553,14 @@ func promise(who: String, kind: String) -> void:
 		return
 	_count_in("wine", kind)
 	event("wine_" + kind, {"who": who})
+
+
+## Обыск без поимки (#297): повод (zone, knows, notice) — пошёл; shown, paid, refused, gave_up — чем кончилось.
+func search(who: String, kind: String) -> void:
+	if _quiet():
+		return
+	_count_in("search", kind)
+	event("search_" + kind, {"who": who})
 
 
 func errand_mode(kind: String) -> void:

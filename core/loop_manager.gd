@@ -4,6 +4,8 @@ extends Node
 
 ## Мир заменён снимком (смерть или новая игра). Сцена мира пересоздаётся целиком.
 signal world_restored(info: Dictionary)
+## Сохранение записано (#333): главная сцена снимает стоп-кадр места для главного меню.
+signal saved
 ## Смерть посчитана, мир ещё прежний (до восстановления): сцена запоминает последний миг для показа
 ## смерти. info: cause, n (номер смерти в Head.deaths, с 1), new, cell [x, y], dir (куда обращено тело —
 ## noah_heading), hit_from [x, y] (откуда пришёл удар; пусто — неизвестно), crisis (смерть довела до
@@ -77,28 +79,33 @@ func try_continue() -> bool:
 	return false
 
 
-func boot_new() -> void:
+## skip_prologue (#333): пролог уже пройден в прошлых прохождениях, игрок выбрал «сразу в лагерь».
+## Прежнее прохождение перед этим копируется (archive_old_save, #348).
+func boot_new(skip_prologue: bool = false) -> void:
 	booted = true
-	new_game_fresh_seed()
+	if has_save_files():
+		archive_old_save()
+	new_game(_fresh_seed(), skip_prologue)
 
 
 ## Новое прохождение с первой арки. Зерно прохождения выбирает варианты мира;
 ## копия памяти дара ложится в голову и внутри прохождения не меняется.
-func new_game(head_seed: int) -> void:
+func new_game(head_seed: int, skip_prologue: bool = false) -> void:
 	Replay.reset()
 	_reset_saves()
 	strip_miss = ""
 	if ArcData.arc_id() != ArcData.first_arc_id():
 		ArcData.use_arc(ArcData.first_arc_id())
 		World.load_arc()
-	var point: String = "" if Prologue.enabled else ArcData.first_point_id()
+	var prologue: bool = Prologue.enabled and not skip_prologue
+	var point: String = "" if prologue else ArcData.first_point_id()
 	Head.new_game(head_seed, point)
 	Head.playthrough_seed = head_seed
 	Head.variants = Variants.choose(head_seed)
 	Head.gift = Outcomes.gift_entries()
 	Outcomes.note_new_playthrough()
 	Snapshots.prepare(Head.variants)
-	WorldState.restore(SnapshotBuilder.start_snapshot() if Prologue.enabled else Snapshots.for_point(point))
+	WorldState.restore(SnapshotBuilder.start_snapshot() if prologue else Snapshots.for_point(point))
 	if point != "":
 		Head.zero_head = Head.snapshot_for_wake()  # память точки ноль — для срыва до неё (#118)
 	Head.arc_start = Head.start_of_arc()
@@ -181,7 +188,13 @@ func resolve_death() -> void:
 		"stale": stale,
 		"further": Head.further > Head.further_at_life_start,
 		"rec": rec_index,
+		# Только показ (#386): тень Ноя на месте смерти — куда смотрел и откуда пришёл удар (назад / вперёд).
+		"dir": WorldState.noah_heading,
+		"hit": [] if death_from == NO_CELL else [death_from.x, death_from.y],
 	})
+	var chain: Array = DeathChain.take(death_step)  # строка-цепочка причины (#121): только показ
+	if not chain.is_empty():
+		(Head.deaths.back() as Dictionary)["chain"] = chain
 	if rec_index >= 0:
 		(Head.deaths.back() as Dictionary)["rec"] = Replay.prune(from_point)
 	Relations.name_nameless(by, "killer")  # безымянный убийца получает прозвище (#125)
@@ -201,8 +214,14 @@ func resolve_death() -> void:
 	var ends_arc: bool = crisis and Head.cracked and not RunState.simulating and not RunState.building
 	if not RunState.simulating and not RunState.building:
 		var from: Array = [] if death_from == NO_CELL else [death_from.x, death_from.y]
+		# by_cell — где стоит исполнитель-человек в миг смерти: камера держит его (#121); нет — Ноя.
+		var by_cell: Array = []
+		if WorldState.npcs.has(by):
+			var bc: Vector2i = WorldState.person_cell(by)
+			by_cell = [bc.x, bc.y]
 		death_presenting.emit({"cause": cause, "way": way, "by": by, "n": Head.deaths.size(), "new": is_new,
-				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis})
+				"cell": [cell.x, cell.y], "dir": WorldState.noah_heading, "hit_from": from, "crisis": crisis,
+				"by_cell": by_cell})
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
 		Head.survived_life.clear()
@@ -489,6 +508,7 @@ func save(no_return: bool = false) -> bool:
 	_retry_no_return = false
 	_keep_backup = false
 	Head.dirty = false
+	saved.emit()
 	return true
 
 
@@ -596,9 +616,137 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	return true
 
 
+## Выход из игры крестиком окна — сохранение в миг выхода (решение автора 18.12, #321).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and booted:
 		save()
+
+
+# --- точка возврата для выхода в меню (#321) --------------------------------------
+
+## Выход в главное меню возвращает жизнь к последнему возврату — и мир, и память Ноя как в тот миг
+## (решение автора 18.12): срочно уйти — на рабочий стол, там сохраняется миг выхода; меню же не
+## даёт переиграть с выгодой, теряется только время. Копия сохранения в миг возврата — отдельным файлом.
+func checkpoint_path() -> String:
+	return save_path.get_basename() + "_point.json"
+
+
+func _ready() -> void:
+	world_restored.connect(_write_checkpoint)
+
+
+## Каждый возврат к жизни (новая игра, смерть, срыв, следующая арка, назад на неделю) — новая точка.
+## Загрузка точку не меняет: «Продолжить» после рабочего стола помнит прежнюю.
+func _write_checkpoint(info: Dictionary) -> void:
+	if str(info.get("reason", "")) == "load" or RunState.simulating or RunState.building:
+		return
+	SaveFile.write(checkpoint_path(), save_data(), true, false)
+
+
+## Выйти в меню: основное сохранение становится точкой возврата (и .bak — тоже, без мига выхода).
+## Точки нет или она негодна (старое сохранение) — сохраняем миг выхода, как раньше.
+func leave_to_menu() -> bool:
+	var point: Dictionary = SaveFile.read(checkpoint_path(), false)
+	if not _complete_save(point):
+		save()
+		return false
+	(point["head"] as Dictionary)["play_seconds"] = Head.play_seconds  # время в игре не откатывается
+	if SaveFile.write(save_path, point, true) != OK:
+		save()
+		return false
+	Head.dirty = false
+	if FileAccess.file_exists(checkpoint_shot_path()):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(checkpoint_shot_path()),
+				ProjectSettings.globalize_path(shot_path()))
+	return true
+
+
+## Стоп-кадр места для главного меню (#333): основного сохранения и точки возврата. Снимает главная сцена.
+func shot_path() -> String:
+	return save_path.get_basename() + "_shot.png"
+
+
+func checkpoint_shot_path() -> String:
+	return save_path.get_basename() + "_point_shot.png"
+
+
+## Что лежит в файле сохранения (#333), до загрузки: none — нет, ok — можно продолжить, old — от старой
+## версии игры (продолжить нельзя, начнётся новая), broken — не читается.
+func save_state() -> String:
+	if not has_save_files():
+		return "none"
+	var data: Dictionary = SaveFile.read(save_path)
+	var v: Variant = data.get("version")
+	if (v is int or v is float) and int(v) not in [7, SAVE_VERSION]:
+		return "old"
+	if _complete_save(data) or backup_only():
+		return "ok"  # основное негодно, резервное годно — продолжится резервное (#348)
+	return "broken"
+
+
+## Сколько пропадёт при откате к пробуждению (#348), для честного предупреждения в паузе:
+## {"point": есть ли годная точка, "seconds": секунд игры с пробуждения, "step": шаг точки}.
+func rollback_loss() -> Dictionary:
+	var point: Dictionary = SaveFile.read(checkpoint_path(), false)
+	if not _complete_save(point):
+		return {"point": false, "seconds": 0, "step": -1}
+	var played: Variant = (point["head"] as Dictionary).get("play_seconds", 0)
+	var then: int = int(played) if (played is int or played is float) else 0
+	return {"point": true, "seconds": maxi(0, Head.play_seconds - then),
+			"step": int((point["world"] as Dictionary)["step"])}
+
+
+## Основное сохранение не читается или неполное, а резервная копия годна (#348).
+func backup_only() -> bool:
+	return not _complete_save(SaveFile.read(save_path, false)) \
+			and _complete_save(SaveFile.read(save_path + ".bak", false))
+
+
+## Перед «Новой игрой» прежнее прохождение не теряется (#348): основной файл (или резервный, если основной
+## негоден) копируется в save_old_<дата>.json рядом; хранятся три последних — для отчёта об ошибке.
+const OLD_KEEP: int = 3
+
+
+func archive_old_save() -> String:
+	var src: String = ProjectSettings.globalize_path(save_path)
+	if not FileAccess.file_exists(src) or backup_only():
+		src += ".bak"
+	if not FileAccess.file_exists(src):
+		return ""
+	var stamp: String = Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var dir: String = src.get_base_dir()
+	var dest: String = dir.path_join("%s_old_%s.json" % [save_path.get_file().get_basename(), stamp])
+	if DirAccess.copy_absolute(src, dest) != OK:
+		return ""
+	var olds: Array[String] = old_saves()
+	while olds.size() > OLD_KEEP:
+		DirAccess.remove_absolute(dir.path_join(olds.pop_front()))
+	return dest
+
+
+## Копии прежних прохождений, старые первыми.
+func old_saves() -> Array[String]:
+	var out: Array[String] = []
+	var prefix: String = save_path.get_file().get_basename() + "_old_"
+	for f: String in DirAccess.get_files_at(ProjectSettings.globalize_path(save_path).get_base_dir()):
+		if f.begins_with(prefix) and f.ends_with(".json"):
+			out.append(f)
+	out.sort()
+	return out
+
+
+## «Начать жизнь заново» в паузе (#324): как выход в меню — сохранение становится точкой возврата, —
+## и сразу «Продолжить» без главного меню (main читает continue_on_start при запуске сцены).
+var continue_on_start: bool = false
+
+
+func restart_from_point() -> void:
+	leave_to_menu()
+	continue_on_start = true
+	Clock.running = false
+	booted = false
+	get_tree().reload_current_scene()
+
 
 
 func _fresh_seed() -> int:

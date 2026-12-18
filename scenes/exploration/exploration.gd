@@ -21,13 +21,15 @@ const LOST_ACTION: String = "Действие больше недоступно"
 func _start_play() -> void:
 	super()
 	_hud.person_menu = true
-	_hud.inventory.visible = _hud.inventory.visible and (Hud.debug or not WorldState.combat.is_empty())
+	_hud.inventory.visible = _hud.inventory.visible and Hud.debug  # в бою — та же полоса Ноя (#85)
+	_hud.lift_combat_buttons(-107, -75)  # над полосой вещей
 	_hud._refresh_buttons()
 	bar = Bar.new()
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
 	layer.move_child(bar, 1)
-	bar.setup(_errand_label, _eye, _wait_hint)
+	bar.setup(_errand_label, _eye)
+	bar.wait_pressed.connect(_wait_pressed)
 	bar.sneak_pressed.connect(func() -> void:
 		if not _hud.is_modal() and not _show.blocking():
 			_sneak_on = not WorldState.sneak
@@ -136,19 +138,23 @@ func _refresh_exploration() -> void:
 	_messages.offset_left = inset
 	_messages.offset_right = -inset
 	var peace: bool = WorldState.combat.is_empty()
-	bar.visible = peace and not Hud.debug and not _hud.is_modal() and not _show.blocking()
-	_errand_label.visible = bar.visible or (not peace and not Hud.debug)
-	_noah_face.set_offset(SIDE_LEFT, 22 if peace else 14)
-	_noah_face.set_offset(SIDE_RIGHT, 102 if peace else 122)
-	_noah_face.offset_top = -121 if peace else -149
-	_noah_face.offset_bottom = -21 if peace else -14
+	# Полоса Ноя одна на лагерь и бой (#85): портрет, раны, состояния и вещи не прыгают при переходе.
+	bar.visible = not Hud.debug and not _hud.is_modal() and not _show.blocking()
+	bar.set_combat(not peace)
+	_errand_label.visible = (bar.visible and peace) or (not peace and not Hud.debug)
+	_noah_face.set_offset(SIDE_LEFT, 22)
+	_noah_face.set_offset(SIDE_RIGHT, 102)
+	_noah_face.offset_top = -121
+	_noah_face.offset_bottom = -21
 	_noah_face.busy_bar.size.x = _noah_face.size.x
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
 	if not peace:
-		_replay_hint.offset_left = 132
-		_replay_hint.offset_top = -24
+		_replay_hint.offset_left = 330
+		_replay_hint.offset_top = -20
+		if bar.visible:
+			bar.refresh_noah()
 	if peace:
 		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
 		_replay_hint.offset_left = 330
@@ -158,12 +164,8 @@ func _refresh_exploration() -> void:
 		_eye.offset_right = 151
 		_eye.offset_bottom = -26
 		if bar.visible:
-			var part: String = DayTasks.PARTS[Clock.day_part(WorldState.step)]
-			var day: String = _time_words().get_slice(" ", 0)
-			var clock_text: String = part.left(1).to_upper() + part.substr(1) + " · день " + day
-			if part == "день":
-				clock_text = day.left(1).to_upper() + day.substr(1) + " день"
-			bar.refresh(clock_text)
+			# Часть суток видна по дуге и солнцу или луне, словом — при наведении (#357); здесь только день.
+			bar.refresh("День " + _time_words().get_slice(" ", 0))
 		_sun.visible = bar.visible
 		_noah_face.visible = (bar.visible or _hud.dialogue.visible) and not Catches.offer_open()
 		_eye.visible = bar.visible
@@ -171,13 +173,21 @@ func _refresh_exploration() -> void:
 		_pin_menu()
 
 
+## Кнопка «Подождать» — то же, что Z.
+func _wait_pressed() -> void:
+	if not _hud.is_modal() and not _show.blocking() and Errands.can_wait():
+		Settings.used("Z")
+		_submit("wait")
+		bar.refresh_noah()
+
+
 ## Повторный щелчок заменяет только предыдущую подсказку меню.
 func _menu_feedback(text: String) -> void:
 	if _menu_notice != "":
-		_toast.drop(_menu_notice)
+		_service.drop(_menu_notice)
 	_menu_notice = text
 	if text != "":
-		_show_toast(text)
+		_show_service(text)
 
 
 func _unavailable(who: String) -> void:

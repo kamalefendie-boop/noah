@@ -39,7 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.shift_pressed:
 			Settings.camera_lead = not Settings.camera_lead
 			Settings.save()
-			_main.show_toast("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
+			_main.show_service("Сдвиг камеры по взгляду: " + ("вкл" if Settings.camera_lead else "выкл"))
 		recenter()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
 		_dragging = event.pressed
@@ -91,6 +91,12 @@ func _process(delta: float) -> void:
 		recenter()
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
+	# Миг смерти (#121): камера держит того, кто убил, — человека; иначе остаётся на Ное.
+	if _main.death_focus != MainScene.NO_FOCUS:
+		var at: Vector3 = WorldView.cell_center(_main.death_focus)
+		_center = _center.lerp(Vector2(at.x, at.z), _weight(delta))
+		_apply(camera, home)
+		return
 	if _blocked():
 		_dragging = false
 		return

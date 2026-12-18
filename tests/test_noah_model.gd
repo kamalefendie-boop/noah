@@ -305,6 +305,7 @@ func test_short_show_plays_from_the_start_through_the_last_pose() -> void:
 
 func test_face_looks_where_the_nose_looked() -> void:
 	var view: WorldView = _with_view()
+	WorldState.noah_dir = 0  # стоящий Ной повёрнут телом к взгляду (#367)
 	view._facing = Vector3(1, 0, 0)
 	view._update_noah()
 	var eye: Node3D = view.noah_eye_anchor()

@@ -13,6 +13,7 @@ static func register_words() -> void:
 	Relations.register_words()  # trust, fear, seen
 	Roles.register_words()  # role, unrest, order
 	Designs.register_words()  # plan
+	Gossip.register_words()  # did, knows_of (#279)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
@@ -39,9 +40,12 @@ static func loaders() -> Array[Callable]:
 			Responses.load_arc,
 			Faces.load_arc,
 			Relations.load_arc,
+			Gossip.load_arc,  # после Relations: слова о поступках из её списка (#279)
+			Forgetting.load_arc,  # после Relations: забывание мелкого (#300)
 			Roles.load_arc,
 			Designs.load_arc,
 			Drama.load_arc,  # после Timeline: куски истории — события
+			Searches.load_arc,  # обыск без поимки (#297): черты, Молва, зоны
 			WorldTraces.load_data,
 		]
 	return _loaders
@@ -62,6 +66,7 @@ static func on_step() -> Array[Callable]:
 			World.poison_step,
 			Perception.on_step,
 			Catches.on_step,
+			Searches.on_step,  # обыск без поимки: дошёл до Ноя — окно (#297)
 			Combat.on_step,
 			Dialogues.on_step,
 			func(_s: int) -> void: Faces.on_step(),
@@ -75,11 +80,14 @@ static func on_minute() -> Array[Callable]:
 	if _minutes.is_empty():
 		_minutes = [
 			func(_s: int) -> void: Relations.on_minute(),  # Молва (#125)
+			Forgetting.on_minute,  # Молва забывает мелкое (#300)
+			func(_s: int) -> void: Gossip.on_minute(),  # Молва о людях (#279)
 			func(_s: int) -> void: Responses.on_minute(),  # отложенные ответы Отклика (#123)
 			Relations.influence_minute,  # донесёт, избегает, предупредит
 			Roles.on_minute,  # смута: выбыл носитель роли (#126)
 			func(_s: int) -> void: Designs.on_minute(),  # замыслы именных: шаг к желанию (#127)
 			_drama_minute,  # Драматург: план цикла и куски истории (#128)
+			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 		]
 	return _minutes
 

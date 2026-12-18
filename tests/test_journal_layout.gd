@@ -64,7 +64,7 @@ func test_tabs_hide_field_and_block_clicks_then_restore_mode() -> void:
 	for close: Key in [KEY_J, KEY_ESCAPE]:
 		_key(KEY_J)
 		assert_true(_hud.journal.visible)
-		for page: String in ["Память", "Ной", "Управление", "Память"]:
+		for page: String in ["Память", "Ной", "Настройки", "Память"]:
 			_hud.show_journal_page(page)
 			await get_tree().process_frame
 			assert_true(Clock.paused)
@@ -96,7 +96,7 @@ func test_journal_restores_combat_strip_and_unchanged_turn_order() -> void:
 	_scene._on_ticked()
 	var order: Array[Dictionary] = Combat.queue_view()
 	assert_true(_hud.turn_strip.is_visible_in_tree())
-	for page: String in ["Память", "Ной", "Управление"]:
+	for page: String in ["Память", "Ной", "Настройки"]:
 		_hud.show_journal_page(page)
 		_hud.refresh()
 		assert_false(_hud.turn_strip.is_visible_in_tree())
@@ -123,7 +123,7 @@ func test_short_memory_and_scrolled_history_survive_tab_switch() -> void:
 	_hud._journal_memory.scroll_vertical = 120
 	var scroll: int = _hud._journal_memory.scroll_vertical
 	assert_gt(scroll, 0)
-	_hud.show_journal_page("Управление")
+	_hud.show_journal_page("Настройки")
 	await get_tree().process_frame
 	for toggle: CheckButton in [_hud.pause_page.wasd, _hud.pause_page.slow, _hud.pause_page.calm]:
 		assert_lt(toggle.size.x, _hud.pause_page.size.x / 2)

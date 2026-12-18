@@ -152,9 +152,7 @@ static func further_mark() -> String:
 	return str(ArcData.stress_data().get("further_mark", "В этот раз — дальше"))
 
 
-## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом), путь к следующему —
-## четверть круга «○ ◔ ◑ ◕». Чисел понимания игрок не видит.
-static func bank_marks(points: int, bank: int, threshold: int) -> String:
-	var full: String = "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")
-	var part: String = ["○", "◔", "◑", "◕"][clampi(bank * 4 / maxi(1, threshold), 0, 3)]
-	return full + part
+## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом). Частичной копилки нет:
+## очко дают бой с новым противником и преодоление целиком (#284).
+static func bank_marks(points: int) -> String:
+	return "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")

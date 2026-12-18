@@ -173,7 +173,7 @@ func test_clicks_and_pixel_alignment_at_three_zooms() -> void:
 func test_pause_blocks_drag_and_rebuilding_forgets_pan() -> void:
 	_follow._process(1.0)
 	var start: Vector2 = _center()
-	_camp._hud.show_journal_page("Управление")
+	_camp._hud.show_journal_page("Настройки")
 	_drag(Vector2(130, 40))
 	assert_almost_eq(_center(), start, Vector2.ONE * 0.02)
 	_camp._hud.toggle_journal()

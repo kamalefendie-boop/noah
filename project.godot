@@ -35,6 +35,9 @@ Dialogues="*res://core/dialogues.gd"
 World="*res://core/world.gd"
 Clock="*res://core/clock.gd"
 SessionLog="*res://core/session_log.gd"
+Sfx="*res://scenes/sfx.gd"
+Display="*res://core/display.gd"
+Grade="*res://scenes/grade_layer.gd"
 
 [debug]
 

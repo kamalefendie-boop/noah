@@ -162,7 +162,9 @@ static func knows(who: String, what: String) -> bool:
 ## Поступок Ноя. victim — на ком (сдвиг victim), seen_by — кто точно видел; ещё видят все, кто сейчас
 ## видит Ноя (Perception.can_see), кроме спящих и выбывших. Каждый запоминает, что видел.
 static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
+	Forgetting.acted(kind)  # Молва забывает мелкое, не повторённое (#300)
 	var table: Dictionary = (data().get("acts", {}) as Dictionary).get(kind, {})
+	var saw: Array[String] = []
 	for who: String in ArcData.npc_codes():
 		if str(WorldState.npcs[who]["out"]) != "":
 			continue
@@ -171,12 +173,13 @@ static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
 			continue
 		_apply(who, kind, table.get("victim" if is_victim else "seen", {}), 0)
 		_remember(who, kind)
+		saw.append(who)
 	# Поступок — повод Отклику (#123): встрявшая реплика о нём разносит слух сразу. После увиденного:
 	# кто видел сам, уже знает и слабее по слуху не сдвигается.
 	var said: Dictionary = {"act": kind, "cell": "%d,%d" % [WorldState.noah_x, WorldState.noah_y]}
 	if victim != "":
 		said["who"] = victim
-	Responses.record("noah_acted", said)
+	Responses.record("noah_acted", said, saw)  # встревает только тот, кто видел (#329)
 
 
 ## Сдвиг шкал человека к Ною по части таблицы и его чертам; weaker — насколько слабее (слух).
@@ -356,6 +359,7 @@ static func _reports(s: int) -> void:
 		var what_done: String = str(FacesState.of().reports[who])
 		FacesState.of().reports[who] = "done"
 		if what_done == "theft":
+			DeathChain.note("reported", who)  # строка-цепочка смерти (#121): только показ
 			Catches.punish(to)
 		elif Perception._report_ready():
 			Rules.apply(Perception.murder_on_report)

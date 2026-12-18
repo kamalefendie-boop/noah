@@ -11,6 +11,8 @@ var hold: ActionKeys = ActionKeys.new()
 var _list: VBoxContainer
 var _title: Label
 var _run: bool = false
+## Предсказание Ноя справа от пункта (#337).
+var hover_line: HoverLine = HoverLine.new(HoverLine.RIGHT)
 
 
 func _draw() -> void:
@@ -27,6 +29,7 @@ func _init() -> void:
 	_list.custom_minimum_size.x = 176
 	add_child(_list)
 	_title = Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+	add_child(hover_line)
 
 
 ## Шапка меню: чьё оно (ревью UX 17.12, N14). Безымянному бойцу — прежнее «Действия».
@@ -96,13 +99,14 @@ static func open_leads() -> Array[Dictionary]:
 static func decorate(entry: Dictionary, opened: Array[Dictionary]) -> Dictionary:
 	var id: String = str(entry["id"])
 	if Wayfinding.has_lead(Actions.actions.get(id, {}), opened):
-		entry["label"] = "✦ " + str(entry["label"])
+		entry["label"] = Hud.LEAD_MARK + " " + str(entry["label"])
 	entry["thought"] = Actions.thought(id)
 	return entry
 
 
 func close() -> void:
 	hold.cancel()
+	hover_line.visible = false
 	target = ""
 	entries.clear()
 	hide()
@@ -136,10 +140,9 @@ func open_for(who: String, run: bool) -> void:
 		Ink.style(b, entry["hold"])
 		for state: String in ["normal", "hover", "pressed"]:
 			b.get_theme_stylebox(state).content_margin_left = 38
+		# Предсказание Ноя — строкой справа сразу по наведению (#337); цена — уже на кнопке.
 		if not id.begins_with("b:") and not id.begins_with("talk:"):
-			b.tooltip_text = Actions.hint(id)
-		if thought != "":
-			b.tooltip_text = (b.tooltip_text + "\n" if b.tooltip_text != "" else "") + thought
+			hover_line.bind(b, Actions.hint(id))
 		_list.add_child(b)
 		if digit > 0:
 			var badge: Label = Ink.line(b, str(digit), 14, Ink.GOLD)

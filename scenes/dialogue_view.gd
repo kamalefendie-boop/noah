@@ -8,7 +8,7 @@ extends PanelContainer
 signal command(cmd: String)
 
 const DialoguePanel = preload("res://scenes/dialogue_panel.gd")
-const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "fear": "СТРАХ"}
+const LEVER_NAMES: Dictionary = {"fact": "ФАКТ", "lie": "ЛОЖЬ", "favor": "УСЛУГА", "leverage": "СЛАБОСТЬ", "threaten": "СТРАХ"}
 ## Пометка жестокого ответа (#cruel, #cruel_of) в окне разговора.
 const CRUEL_MARK: String = "ЖЕСТОКО"
 const COLOR_NPC: String = "#d9b779"
@@ -211,7 +211,7 @@ func _refresh_catch_offer() -> void:
 	visible = true
 	_portrait(by, "angry")
 	speaker_name.text = ArcData.npc_name(by)
-	_mood.text = "поймал"
+	_mood.text = "обыск" if Catches.is_search() else "поймал"
 	body.update_text("[color=%s]%s[/color] [color=#a39987]—[/color] [color=%s]%s[/color]" % [
 			COLOR_NPC, _speaker(by), COLOR_TEXT, Catches.offer_line(by)])
 	var opts: Array[Dictionary] = Catches.options()

@@ -13,11 +13,14 @@ extends RefCounted
 ## witness — изменение случилось рядом с Ноем (слышно без обрывков). traits — {участник: черта}.
 ## far — что слышно издалека (обрывок): тогда ответ слышен до HEAR_FRAGMENT, полностью — до HEAR_FULL.
 ##
-## Встревание (speaker: bystander): говорит любой подходящий из тех, кто был рядом с поводом
-## (не спит, на месте, не участник, не в бою, в пределах обрывков речи). Условия на говорящего:
+## Встревание (speaker: bystander): говорит любой подходящий из тех, кто заметил повод (не спит, на месте,
+## не участник, не в бою, не собеседник Ноя, не дальше обрывков речи). Заметил поступок Ноя — видел его (тот же список, что сдвигает
+## отношения, Relations.act); прочий повод — видит его клетку или слышит её целиком. Условия на говорящего:
 ## speaker_traits — его черты, speaker_named — только именной, speaker_relation — {шкала: порог}
 ## к Ною (порог ≥ 0 — не ниже, < 0 — не выше). Именной выигрывает у безымянного, при равенстве —
 ## Rng.world_roll. pause — минуты, пока тот же человек не встрянет снова (ResponsesState.of().response_steps["@кто"]).
+## group_pause — минуты, пока не встревают все, кто слышал реплику целиком (перерыв у группы, #329;
+## response_steps["~кто"] — шаг, до которого он молчит).
 ##
 ## Слух (#123, шаг 4): сказанное вслух человеком о поступке Ноя (повод noah_acted с act) сразу узнают все,
 ## кто слышал целиком (не спят, до HEAR_FULL от говорящего), — как пересказ, слабее увиденного (Relations.hear).
@@ -33,7 +36,7 @@ const KINDS: Array[String] = ["line", "reaction", "scene", "last_words", "though
 ## Виды, которые договаривают вслух рядом с Ноем (строкой над говорящим).
 const SPOKEN: Array[String] = ["line", "last_words", "recall"]
 const FIELDS: Array[String] = ["id", "type", "kind", "text", "if", "participants", "role", "once", "cooldown",
-		"speaker", "witness", "past", "traits", "far", "speaker_traits", "speaker_named", "speaker_relation", "pause", "after", "then"]
+		"speaker", "witness", "past", "traits", "far", "speaker_traits", "speaker_named", "speaker_relation", "pause", "group_pause", "after", "then"]
 const BYSTANDER: String = "bystander"
 const SCALES: Array[String] = ["trust", "fear"]
 
@@ -276,19 +279,20 @@ static func _special(raw: Dictionary, kind: String, type: String, role: String, 
 
 ## Условия на встрявшего. Пусто — ошибка записана.
 static func _bystander_fields(raw: Dictionary, speaker: String, at: String, errors: Array[String]) -> Dictionary:
-	var keys: Array[String] = ["speaker_traits", "speaker_named", "speaker_relation", "pause"]
+	var keys: Array[String] = ["speaker_traits", "speaker_named", "speaker_relation", "pause", "group_pause"]
 	if speaker != BYSTANDER:
 		for key: String in keys:
 			if raw.has(key):
 				errors.append("%s: %s — только у speaker: bystander" % [at, key])
 				return {}
-		return {"traits": [], "named": false, "relation": {}, "pause": 0}
+		return {"traits": [], "named": false, "relation": {}, "pause": 0, "group_pause": 0}
 	var traits: Variant = raw.get("speaker_traits", [])
 	var relation: Variant = raw.get("speaker_relation", {})
 	var pause: Variant = raw.get("pause", 0)
+	var group: Variant = raw.get("group_pause", 0)
 	if not traits is Array or not raw.get("speaker_named", false) is bool or not relation is Dictionary \
-			or not (pause is int or pause is float) or int(pause) != pause or int(pause) < 0:
-		errors.append("%s: speaker_traits — список, speaker_named — логическое, speaker_relation — словарь, pause — минуты" % at)
+			or not _minutes_ok(pause) or not _minutes_ok(group):
+		errors.append("%s: speaker_traits — список, speaker_named — логическое, speaker_relation — словарь, pause и group_pause — минуты" % at)
 		return {}
 	for t: Variant in traits:
 		if not t is String or Faces.facet_of(str(t)) == "":
@@ -303,7 +307,11 @@ static func _bystander_fields(raw: Dictionary, speaker: String, at: String, erro
 	for t: Variant in traits:
 		names.append(str(t))
 	return {"traits": names, "named": bool(raw.get("speaker_named", false)), "relation": relation,
-			"pause": int(pause) * Clock.STEPS_PER_MINUTE}
+			"pause": int(pause) * Clock.STEPS_PER_MINUTE, "group_pause": int(group) * Clock.STEPS_PER_MINUTE}
+
+
+static func _minutes_ok(v: Variant) -> bool:
+	return (v is int or v is float) and int(v) == v and int(v) >= 0
 
 
 ## Первый присутствующий исполнитель по порядку из данных. Если некому говорить,
@@ -343,11 +351,11 @@ static func _earlier(type: String, who: String, now_type: String) -> bool:
 
 
 ## Кто говорит: Ной, участник изменения или исполнитель роли. Пусто — ответ некому сказать.
-static func _voice(rule: Dictionary, type: String, participants: Dictionary) -> String:
+static func _voice(rule: Dictionary, type: String, participants: Dictionary, seen: Array = []) -> String:
 	if rule.speaker == "noah":
 		return "noah"
 	if rule.speaker == BYSTANDER:
-		return _bystander(rule, type, participants)
+		return _bystander(rule, type, participants, seen)
 	if rule.speaker != "":
 		var who: String = str(participants.get(rule.speaker, ""))
 		if not WorldState.npcs.has(who):
@@ -358,13 +366,15 @@ static func _voice(rule: Dictionary, type: String, participants: Dictionary) -> 
 	return _speaker(rule.role)
 
 
-## Кто встрянет: подходящие рядом с поводом, именной раньше безымянного, при равенстве — бросок мира.
-static func _bystander(rule: Dictionary, type: String, participants: Dictionary) -> String:
+## Кто встрянет: подходящие из заметивших повод, именной раньше безымянного, при равенстве — бросок мира.
+## seen — кто видел поступок Ноя (Relations.act).
+static func _bystander(rule: Dictionary, type: String, participants: Dictionary, seen: Array) -> String:
 	var at: Vector2i = cell_of(participants, "")
 	if at.x < 0 or not WorldState.combat.is_empty():
 		return ""
 	var by: Dictionary = rule.by
 	var involved: Array = participants.values()
+	var partner: String = str((Dialogues.dialogues.get(str(WorldState.dialogue.get("id", "")), {}) as Dictionary).get("who", ""))
 	var named: Array[String] = []
 	var others: Array[String] = []
 	var codes: Array = WorldState.npcs.keys()
@@ -372,10 +382,12 @@ static func _bystander(rule: Dictionary, type: String, participants: Dictionary)
 	for who: String in codes:
 		if involved.has(who) or str(WorldState.npcs[who].out) != "" or WorldState.npc_state(who, "awake") == 0:
 			continue
-		if Rules.dist(WorldState.person_cell(who), at) > Perception.HEAR_FRAGMENT:
+		if who == partner or not _noticed(who, type, at, seen):
 			continue
 		var last: int = int(ResponsesState.of().response_steps.get("@" + who, -1))
 		if last >= 0 and WorldState.step - last < int(by.pause):
+			continue
+		if WorldState.step < int(ResponsesState.of().response_steps.get("~" + who, -1)):
 			continue
 		var has: Array[String] = Faces.traits_of(Faces.subject_of(who))
 		var fits: bool = true
@@ -393,6 +405,28 @@ static func _bystander(rule: Dictionary, type: String, participants: Dictionary)
 	if pool.is_empty():
 		return ""
 	return pool[Rng.world_roll(str(rule.id), WorldState.step, "bystander:" + type, pool.size())]
+
+
+## Заметил ли человек повод и стоит не дальше обрывков речи (встревают вслух, издали не кричат):
+## поступок Ноя — видел (seen), прочее — видит клетку или слышит её целиком.
+static func _noticed(who: String, type: String, at: Vector2i, seen: Array) -> bool:
+	var cell: Vector2i = WorldState.person_cell(who)
+	if Rules.dist(cell, at) > Perception.HEAR_FRAGMENT:
+		return false
+	if type == "noah_acted":
+		return seen.has(who)
+	return Perception.can_see_cell(cell, WorldState.person_dir(who), at) \
+			or Perception.can_hear(who, at, Perception.HEAR_FULL)
+
+
+## Перерыв у группы: все, кто слышал реплику целиком (и сам говорящий), не встревают group_pause.
+static func _hush_group(speaker: String, steps: int) -> void:
+	var at: Vector2i = WorldState.person_cell(speaker)
+	var codes: Array = WorldState.npcs.keys()
+	codes.sort()
+	for who: String in codes:
+		if who == speaker or Rules.dist(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
+			ResponsesState.of().response_steps["~" + who] = WorldState.step + steps
 
 
 ## Где случилось изменение: клетка говорящего, участника who или cell «x,y». Нет клетки — (-1, -1).
@@ -447,7 +481,8 @@ static func _lifelong(ch: Dictionary) -> bool:
 
 
 ## Вызывать только из логики мира. Неизменяемые тексты в снимок не копируются.
-static func record(type: String, participants: Dictionary) -> void:
+## seen — кто видел поступок Ноя (для встревания; Relations.act).
+static func record(type: String, participants: Dictionary, seen: Array = []) -> void:
 	if not _rules.has(type):
 		return
 	for rule: Dictionary in _rules[type]:
@@ -455,7 +490,7 @@ static func record(type: String, participants: Dictionary) -> void:
 			var last: int = ResponsesState.of().response_steps[rule.id]
 			if rule.once or WorldState.step - last < rule.cooldown:
 				continue
-		var speaker: String = _voice(rule, type, participants)
+		var speaker: String = _voice(rule, type, participants, seen)
 		if (rule.role != "" or rule.speaker != "") and speaker.is_empty():
 			continue
 		if not _matches(rule, type, participants, speaker):
@@ -466,6 +501,8 @@ static func record(type: String, participants: Dictionary) -> void:
 			ResponsesState.of().response_steps[rule.id] = WorldState.step
 		if rule.speaker == BYSTANDER and int(rule.by.pause) > 0:
 			ResponsesState.of().response_steps["@" + speaker] = WorldState.step
+		if rule.speaker == BYSTANDER and int(rule.by.group_pause) > 0:
+			_hush_group(speaker, int(rule.by.group_pause))
 		if int(rule.after) > 0:
 			ResponsesState.of().responses_later.append({"at": WorldState.step + int(rule.after), "response": rule.id,
 					"type": type, "participants": participants.duplicate(), "speaker": speaker})

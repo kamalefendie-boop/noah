@@ -22,7 +22,9 @@ extends RefCounted
 ##   => cue                — узел без ответов: «дальше» сюда
 ## В условии — только check("…"), можно через and и с not; в do — только apply("…").
 
-const LEVERS: Array[String] = ["fact", "lie", "favor", "leverage", "fear"]
+const LEVERS: Array[String] = ["fact", "lie", "favor", "leverage", "threaten"]
+## Старые имена рычагов: #fear — теперь #threaten (запугать; #281: слово fear значило четыре вещи).
+const LEVERS_RENAMED: Dictionary = {"fear": "threaten"}
 
 
 ## Разобрать текст файла. Ошибки — в errors с именем файла и номером строки.
@@ -138,6 +140,7 @@ static func _response(body: String, where: String, errors: Array[String]) -> Dic
 	for tm: RegExMatch in RegEx.create_from_string("\\[#([^\\]]*)\\]").search_all(body):
 		for tag: String in tm.get_string(1).split(","):
 			var t: String = tag.strip_edges().trim_prefix("#")
+			t = str(LEVERS_RENAMED.get(t, t))
 			if LEVERS.has(t):
 				opt["type"] = t
 			elif t == "risky":

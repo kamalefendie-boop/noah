@@ -9,6 +9,8 @@ const URGENT: String = "urgent"
 const REMEMBER: String = "remember"
 const REMEMBER_PREFIX: String = "Запомнил: "
 
+## Служебная строка (#337): без очереди — новая сразу сменяет прежнюю.
+var replace_only: bool = false
 var _waiting: Array[Dictionary] = []
 var speaker: String = ""
 var source: Vector2i
@@ -19,6 +21,10 @@ var _shown: Dictionary = {}
 
 func push(line: String, who: String = "", cell: Vector2i = Vector2i.ZERO, kind: String = "") -> void:
 	var item: Dictionary = {"text": line, "who": who, "cell": cell, "kind": kind, "count": 1}
+	if replace_only:
+		_waiting.clear()
+		_show(item)
+		return
 	if kind == REMEMBER:
 		# Склеить с последней ждущей «Запомнил» или с той, что на экране, если ждущих нет.
 		var last: Dictionary = _waiting[-1] if not _waiting.is_empty() else _shown
@@ -61,6 +67,11 @@ func _show(item: Dictionary) -> void:
 	source = item.get("cell", Vector2i.ZERO)
 	visible = not text.is_empty()
 	_left = maxf(2.5, text.length() / 15.0)
+
+
+## Текст строки на экране без того, что дописал показ (имя говорящего, #357).
+func shown_text() -> String:
+	return str(_shown.get("text", ""))
 
 
 ## Строки, которые ждут очереди (для тестов).

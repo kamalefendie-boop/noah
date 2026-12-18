@@ -7,10 +7,21 @@ const RISK: Color = Color("ffa082")
 const INK: Color = Color("171713")
 
 
-static func font() -> SystemFont:
-	var face: SystemFont = SystemFont.new()
-	face.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Liberation Serif", "DejaVu Serif"])
-	return face
+## Шрифт файлом в проекте (#348): PT Serif (OFL, fonts/PTSerif-OFL.txt), у всех игроков одинаковый —
+## вёрстка не зависит от машины. Нет файла — системный по списку, как раньше.
+const FONT_FILE: String = "res://fonts/PTSerif-Regular.ttf"
+static var _font: Font = null
+
+
+static func font() -> Font:
+	if _font == null:
+		if ResourceLoader.exists(FONT_FILE):
+			_font = load(FONT_FILE) as Font
+		if _font == null:
+			var face: SystemFont = SystemFont.new()
+			face.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Liberation Serif", "DejaVu Serif"])
+			_font = face
+	return _font
 
 
 static func panel(fill: Color, edge: Color, margin: int) -> StyleBoxFlat:

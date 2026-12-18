@@ -90,7 +90,7 @@ static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 static func relief_index(kind: String) -> int:
 	var prefix: String = {"important_fact": "fact:", "rescue": "rescue:", "closeness": "closeness:",
 			"spite": "spite:", "revenge": "revenge", "overcome": "overcome:",
-			"deceit": "deceit:", "fear": "fear:", "safety": "safety:"}.get(kind, "")
+			"deceit": "deceit:", "threaten": "threaten:", "safety": "safety:"}.get(kind, "")
 	for i: int in range(Head.relieved.size()):
 		if prefix != "" and Head.relieved[i].begins_with(prefix):
 			return i
@@ -218,58 +218,31 @@ static func scar_list() -> Array[Dictionary]:
 	return out
 
 
-# --- копилка (каркас, раздел 7; #120) ---------------------------------------
+# --- копилка (каркас, раздел 7; #120; решение автора 17.12, #284) ----------
 
-## Если в данных арки нет stress.json → points_per_arc.
-const DEFAULT_POINTS_PER_ARC: int = 10
-
-
-## Всё понимание людей арки в половинах: по грани на каждую грань с чертами у именных (и распорядок,
-## если у человека он есть), у видов безымянных — грани их набора.
-static func understanding_total() -> int:
-	var total: int = 0
-	var schedules: Dictionary = ArcData.schedules()
-	for who: String in ArcData.npc_codes():
-		var nd: Dictionary = ArcData.npcs()[who]
-		if str(nd.get("nameless", "")) != "":
-			continue
-		var facets: Dictionary = {}
-		for t: Variant in (nd.get("character", {}) as Dictionary):
-			if Faces.facet_of(str(t)) != "":
-				facets[Faces.facet_of(str(t))] = true
-		if schedules.has(who):
-			facets[StateSchema.ROUTINE] = true
-		total += facets.size()
-	var kinds: Dictionary = ArcData.nameless()
-	for k: String in kinds:
-		var facets: Dictionary = {}
-		for t: Variant in (kinds[k] as Dictionary).get("traits", []):
-			facets[Faces.facet_of(str(t))] = true
-		total += facets.size()
-	return total * 2
+## Очки дают не знания, а выдержанное: бой с новым противником и преодоление. Если в данных арки нет
+## stress.json → points_per_arc — потолок очков за арку.
+const DEFAULT_POINTS_PER_ARC: int = 15
 
 
-## Порог очка в половинах: всё понимание арки, поделённое на points_per_arc (не меньше 1).
-static func point_threshold() -> int:
-	var per_arc: int = maxi(1, int(ArcData.stress_data().get("points_per_arc", DEFAULT_POINTS_PER_ARC)))
-	return maxi(1, (understanding_total() + per_arc / 2) / per_arc)
+## Потолок очков за арку (stress.json → points_per_arc).
+static func points_cap() -> int:
+	return maxi(0, int(ArcData.stress_data().get("points_per_arc", DEFAULT_POINTS_PER_ARC)))
 
 
-## Грань человека поднялась до level (половины: слух 1, грань 2). Засчитанное раньше — в том числе до
-## срыва — второй раз не считается.
-static func understand(key: String, level: int) -> void:
+## Бой кончился, Ной жив (#284): если среди противников есть тот, из боя с кем он ещё не выходил живым
+## в этой арке, — очко, одно на бой, сколько бы новых ни было. foes — код именного или «kind:вид».
+static func fought(foes: Array[String]) -> void:
 	if not _counts():
 		return
-	var had: int = int(Head.understood.get(key, 0))
-	if level <= had:
-		return
-	Head.understood[key] = level
-	Head.bank += level - had
-	Head.dirty = true
-	var t: int = point_threshold()
-	while Head.bank >= t:
-		Head.bank -= t
-		_gain_point("understand")
+	var fresh: bool = false
+	for f: String in foes:
+		if f != "" and not Head.fought.has(f):
+			Head.fought.append(f)
+			fresh = true
+	if fresh:
+		Head.dirty = true
+		_gain_point("fight")
 
 
 ## «Выжить»: та же угроза снова сработала против Ноя, а он жив. how — как она сработала: combat (бой
@@ -296,6 +269,9 @@ static func survived(by: String, how: String) -> void:
 
 
 static func _gain_point(source: String) -> void:
+	if Head.arc_points >= points_cap():
+		return  # потолок арки (#284)
+	Head.arc_points += 1
 	Head.skill_points += 1
 	Head.dirty = true
 	Trace.write("point_gained", [source])

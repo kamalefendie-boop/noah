@@ -222,11 +222,13 @@ static func owed_in_time(code: String) -> bool:
 			and int(n.get("debt_until", 0)) > WorldState.step
 
 
-## Выборы при поимке: give / promise / refuse.
+## Выборы при поимке: give / promise / refuse. Окно обыска без поимки (#297) — ответы Searches.
 static func options() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not offer_open():
 		return out
+	if is_search():
+		return Searches.options()
 	var by: String = str(WorldState.catch_offer["by"])
 	var wine: String = wine_for(by)
 	if wine != "":
@@ -242,8 +244,15 @@ static func offer_text(key: String) -> String:
 	return str(_offer.get(key, OFFER_TEXTS.get(key, "")))
 
 
-## Что говорит поймавший в окне откупа: должен ему Ной — про обещанное вино.
+## Окно открыто обыском без поимки (Searches, #297), а не поимкой.
+static func is_search() -> bool:
+	return str(WorldState.catch_offer.get("what", "")) == Searches.WHAT
+
+
+## Что говорит поймавший в окне откупа: должен ему Ной — про обещанное вино. Обыск — свой повод.
 static func offer_line(by: String) -> String:
+	if is_search():
+		return Searches.offer_line()
 	return offer_text("line_debt" if int(WorldState.npc_state(by, "debt")) > 0 else "line")
 
 
@@ -269,6 +278,9 @@ static func debt_mark(code: String) -> String:
 static func answer(choice: String, s: int) -> void:
 	if not offer_open():
 		return
+	if is_search():
+		Searches.answer(choice, s)
+		return
 	var by: String = str(WorldState.catch_offer["by"])
 	var ok: bool = false
 	for o: Dictionary in options():
@@ -292,17 +304,34 @@ static func answer(choice: String, s: int) -> void:
 	Perception.throw_out(s)
 
 
+## Ступень лесенки у этого человека: число поимок плюс сдвиг от порядка главного (Roles.ladder_shift,
+## #280), не ниже первой. Яд или письмо — всегда порка, порядок её не смягчает.
+static func ladder_step(catches: int, grave: bool) -> int:
+	return 1_000_000 if grave else maxi(1, catches + Roles.ladder_shift())
+
+
 ## Лесенка: изгоя — петля; своя лесенка (own_rules) — по ней; иначе ступень этого человека, а за
-## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке.
-static func punish(code: String) -> void:
-	Relations.act("caught", "", [code])  # попался — отношения (#125)
+## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке. Ступень
+## сдвигает порядок главного (ladder_step), своя лесенка (own_rules) от порядка не зависит.
+## searched_only — Ной сам показал карманы (обыск без поимки, #297): поимка не считается, ступень —
+## только за найденное, ничего не нашли — ничего не было. Что нашли худшего: «grave», «theft» или пусто.
+static func punish(code: String, searched_only: bool = false) -> String:
+	if not searched_only:
+		DeathChain.note("caught", code)  # строка-цепочка смерти (#121): только показ
 	var n: Dictionary = WorldState.npcs[code]
-	n["catches"] = int(n["catches"]) + 1
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])
 	# Обыск (раздел 13, «Вещи Ноя»): чужая вещь — кража, ступень дальше; яд или письмо — сразу
 	# конец лесенки (порка). Отобранное лежит там, куда унёс отобравший (npcs.json → keeps_at).
-	var found: String = search(code)
+	var found: String = ""
+	if searched_only:
+		found = search(code)
+		if found == "":
+			return found
+	Relations.act("caught", "", [code])  # попался — отношения (#125)
+	if not searched_only:
+		n["catches"] = int(n["catches"]) + 1
+		found = search(code)
 	if found == "theft":
 		n["catches"] = int(n["catches"]) + 1
 	elif found == "grave":
@@ -312,13 +341,14 @@ static func punish(code: String) -> void:
 		Rules.apply(lists[mini(int(n["catches"]), lists.size()) - 1])
 	elif bool(WorldState.flags.get(_outcast_flag, false)):
 		Rules.apply(_after_outcast)
-	elif int(n["catches"]) <= lists.size():
-		Rules.apply(lists[int(n["catches"]) - 1])
+	elif ladder_step(int(n["catches"]), found == "grave") <= lists.size():
+		Rules.apply(lists[ladder_step(int(n["catches"]), false) - 1])
 	else:
 		Rules.apply(_on_flog.get(code, []))
 		Rules.apply(_flog)
 	punishing = false
 	Growth.survived(code, "catch")  # снова поймал и решал он, а Ной жив (копилка, #120)
+	return found
 
 
 ## Обыск при поимке: вещи с items.json → search («theft» — чужая, «grave» — яд, письмо)

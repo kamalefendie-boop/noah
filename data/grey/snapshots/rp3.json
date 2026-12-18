@@ -356,6 +356,19 @@
 		},
 		{
 			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "hilda",
+				"relation": "fear",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 20880,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"fact": "shchuka_no_hares",
 				"who": "noah"
 			},
@@ -393,6 +406,32 @@
 			"speaker": "",
 			"step": 21200,
 			"type": "revealed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "sivy",
+				"relation": "trust",
+				"who": "laska"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 21360,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "laska",
+				"relation": "trust",
+				"who": "sivy"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 21360,
+			"type": "relation_changed"
 		},
 		{
 			"participants": {
@@ -438,6 +477,51 @@
 	"combat": {},
 	"counters": {},
 	"dialogue": {},
+	"drama": {
+		"cycle": 0,
+		"done": [],
+		"held": [],
+		"inst": {
+			"tpl:bad_omen:0": {
+				"cast": {
+					"listener": "lia",
+					"seer": "hilda"
+				},
+				"t": "bad_omen"
+			},
+			"tpl:cards_quarrel:0": {
+				"cast": {
+					"loser": "sivy",
+					"winner": "laska"
+				},
+				"t": "cards_quarrel"
+			},
+			"tpl:old_debt:0": {
+				"cast": {
+					"debtor": "sivy",
+					"lender": "laska"
+				},
+				"t": "old_debt"
+			},
+			"tpl:quiet_kindness:0": {
+				"cast": {
+					"kind": "matilda"
+				},
+				"t": "quiet_kindness"
+			}
+		},
+		"notice": 0,
+		"plan": [
+			[
+				31760,
+				"tpl:old_debt:0"
+			],
+			[
+				38080,
+				"tpl:quiet_kindness:0"
+			]
+		]
+	},
 	"errand": {
 		"away": 0,
 		"id": "water_d2",
@@ -445,7 +529,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "1833a4573387614649efbd72b1b47f5a4fec0915ebe1132e53fe347c29656698",
+	"fingerprint": "4cacf1a3a5fedbeaa5506c9bb6f1760a1c522c7dd30804d5bde61136db6f9f12",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -1031,6 +1115,23 @@
 		}
 	},
 	"poison_cause": "",
+	"rel": {
+		"laska": {
+			"sivy": {
+				"trust": -1
+			}
+		},
+		"lia": {
+			"hilda": {
+				"fear": 1
+			}
+		},
+		"sivy": {
+			"laska": {
+				"trust": -1
+			}
+		}
+	},
 	"response_steps": {
 		"g_thought_found": 26400
 	},

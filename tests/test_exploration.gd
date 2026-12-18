@@ -91,14 +91,14 @@ func test_click_on_body_at_three_zooms_and_cancel() -> void:
 
 
 func test_choice_and_outside_click_do_not_leak_to_ground() -> void:
-	camp._toast.clear()
+	camp._service.clear()
 	_click(_point("yon"))
 	_key(KEY_ESCAPE)
-	assert_true(camp._toast.text.is_empty())
+	assert_true(camp._service.text.is_empty())
 	_click(_point("yon"))
 	assert_gte(camp.menu.entries.size(), 2)
 	_click(Vector2(810, 420))
-	assert_true(camp._toast.text.is_empty())
+	assert_true(camp._service.text.is_empty())
 	assert_false(camp.menu.visible)
 	assert_true(World.queue.is_empty())
 	_click(_point("yon"))
@@ -135,7 +135,7 @@ func _no_options() -> void:
 
 func test_visible_person_without_options_gives_feedback_without_moving() -> void:
 	_no_options()
-	camp._toast.clear()
+	camp._service.clear()
 	var p: Vector2 = _point("yon")
 	assert_eq(Figures.person(view, view.pick_at(camp._camera, p)), "yon")
 	_click(p)
@@ -143,15 +143,15 @@ func test_visible_person_without_options_gives_feedback_without_moving() -> void
 	assert_false(camp.menu.visible)
 	assert_false(camp._ring.visible)
 	assert_true(World.queue.is_empty())
-	assert_eq(camp._toast.text, "Сейчас нет доступных действий")
-	camp._toast.tick(5.0)
-	assert_true(camp._toast.text.is_empty(), "Повторные щелчки не копят одинаковые сообщения")
+	assert_eq(camp._service.text, "Сейчас нет доступных действий")
+	camp._service.tick(5.0)
+	assert_true(camp._service.text.is_empty(), "Повторные щелчки не копят одинаковые сообщения")
 
 
 func test_lost_action_on_same_target_before_digit_or_refresh() -> void:
 	for digit: bool in [true, false]:
 		WorldState.follow = ""
-		camp._toast.clear()
+		camp._service.clear()
 		_click(_point("yon"))
 		assert_eq(camp.menu.target, "yon")
 		assert_true(camp.menu.entries.any(func(e: Dictionary) -> bool: return e["id"] == "b:follow:yon"))
@@ -165,21 +165,21 @@ func test_lost_action_on_same_target_before_digit_or_refresh() -> void:
 			camp._pin_menu()
 		assert_true(World.queue.is_empty())
 		assert_false(camp.menu.visible)
-		assert_eq(camp._toast.text, "Действие больше недоступно")
+		assert_eq(camp._service.text, "Действие больше недоступно")
 
 
 func test_camera_can_move_with_menu_until_person_leaves_screen() -> void:
-	camp._toast.clear()
+	camp._service.clear()
 	_click(_point("yon"))
 	camp._camera.position += Vector3.RIGHT
 	camp._pin_menu()
 	assert_eq(camp.menu.target, "yon")
-	assert_true(camp._toast.text.is_empty())
+	assert_true(camp._service.text.is_empty())
 	camp._camera.position += Vector3.RIGHT * 50
 	camp._pin_menu()
 	assert_false(camp.menu.visible)
 	assert_false(camp._ring.visible)
-	assert_eq(camp._toast.text, "Цель больше не видна")
+	assert_eq(camp._service.text, "Цель больше не видна")
 	assert_true(World.queue.is_empty())
 
 
@@ -206,7 +206,7 @@ func test_no_options_matches_control_at_same_steps() -> void:
 
 
 func test_no_options_and_disappearing_target() -> void:
-	camp._toast.clear()
+	camp._service.clear()
 	camp.menu.open_for("", false)
 	assert_false(camp.menu.visible)
 	_click(_point("yon"))
@@ -216,7 +216,7 @@ func test_no_options_and_disappearing_target() -> void:
 	assert_true(World.queue.is_empty())
 	assert_false(camp.menu.visible)
 	assert_true(Menu.options("yon").is_empty())
-	assert_eq(camp._toast.text, "Цель больше не видна")
+	assert_eq(camp._service.text, "Цель больше не видна")
 
 
 func test_quiet_opponent_and_hold() -> void:
@@ -287,12 +287,12 @@ func test_release_and_removed_target_cancel_hold() -> void:
 	screen.push_input(up, true)
 	assert_eq(camp.menu.hold.id, "")
 	_key(KEY_2)
-	camp._toast.clear()
+	camp._service.clear()
 	WorldState.quiet_combat = {}
 	camp.menu.advance(camp.menu.hold._start + 601)
 	assert_true(World.queue.is_empty())
 	assert_false(camp.menu.visible)
-	assert_eq(camp._toast.text, "Цель больше не видна")
+	assert_eq(camp._service.text, "Цель больше не видна")
 	assert_eq(camp.menu.hold.id, "")
 
 
@@ -303,7 +303,7 @@ func test_hold_loses_action_but_figure_is_still_visible() -> void:
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
-	camp._toast.clear()
+	camp._service.clear()
 	_click(_point("g_spear"))
 	_key(KEY_2)
 	assert_false(camp.menu.hold.id.is_empty())
@@ -314,7 +314,7 @@ func test_hold_loses_action_but_figure_is_still_visible() -> void:
 	assert_true(Menu.options("g_spear").is_empty())
 	camp.menu.advance(camp.menu.hold._start + 601)
 	assert_false(camp.menu.visible)
-	assert_eq(camp._toast.text, "Действие больше недоступно")
+	assert_eq(camp._service.text, "Действие больше недоступно")
 	assert_true(World.queue.is_empty())
 
 
@@ -329,13 +329,13 @@ func test_moving_target_and_shifted_camera() -> void:
 	assert_eq(camp.menu.target, "yon")
 	assert_true(World.queue.is_empty())
 	_key(KEY_ESCAPE)
-	camp._toast.clear()
+	camp._service.clear()
 	var ground: Vector2i = WorldState.noah_cell() + Vector2i.RIGHT
 	assert_true(Grid.is_walkable(ground))
 	var point: Vector2 = camp._camera.unproject_position(WorldView.cell_center(ground))
 	assert_eq(Figures.person(view, view.pick_at(camp._camera, point)), "")
 	_click(point)
-	assert_true(camp._toast.text.is_empty())
+	assert_true(camp._service.text.is_empty())
 	assert_eq(World.queue, ["move:%d,%d" % [ground.x, ground.y]] as Array[String])
 
 

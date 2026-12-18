@@ -300,7 +300,9 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	var behind: Label3D = _person("yon", cell + Vector2i.LEFT)
 	WorldState.set_npc_state("sivy", "mood", "angry")
 	_view._update_people()
-	assert_true(seen.text.contains("зол"))
+	# Состояние — значком тушью над головой (#109), словом — только при наведении.
+	assert_false(seen.text.contains("зол"))
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry")
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
 	_view.hover_cell = cell + Vector2i.RIGHT
 	_view._update_people()
@@ -314,7 +316,7 @@ func test_only_hover_shows_a_visible_name_and_alt_keeps_marks() -> void:
 	_view._pointed = _view._people["yon"]["body"]
 	_view._update_people()
 	assert_false(seen.text.contains(ArcData.npc_name("sivy")))
-	assert_string_contains(seen.text, "зол")
+	assert_eq(str((_view._people["sivy"]["glyphs"] as Array)[0]["code"]), "angry", "значок «зол» остаётся")
 	assert_false(behind.is_visible_in_tree())
 	assert_false(behind.text.contains(ArcData.npc_name("yon")))
 	_view.inspect_all = false
@@ -389,11 +391,9 @@ func test_esc_pauses_wait_blocks_input_and_closes_journal_pages() -> void:
 	var start: int = WorldState.step
 	WorldState.wait_until = start + 5
 	_key(KEY_ESCAPE)
-	assert_eq(_hud.screen_name(), "pause")
-	assert_true(_hud.wants_pause())
+	assert_true(_scene.get("_pause").visible, "Esc — меню паузы (#324)")
 	assert_true(Clock.paused)
-	assert_false(_view.is_processing())
-	assert_false(_hud.buttons_box.visible)
+	assert_false(_view.is_processing(), "все застывают")
 	_key(KEY_CTRL)
 	_key(KEY_Z)
 	_key(KEY_1)
@@ -443,7 +443,6 @@ func test_journal_pauses_wait_before_and_during_skip() -> void:
 
 func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 	var start: int = WorldState.step
-	_key(KEY_ESCAPE)
 	_key(KEY_J)
 	assert_eq(_hud.screen_name(), "journal")
 	assert_true(_view.is_processing())
@@ -457,7 +456,7 @@ func test_ordinary_journal_still_accepts_ctrl_without_advancing_time() -> void:
 
 
 func test_pause_settings_persist_and_reserved_keys_do_not_replace_commands() -> void:
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Настройки")  # «Настройки» из меню паузы (#324)
 	var page: PausePage = _hud.pause_page
 	page.wasd.button_pressed = true
 	page.slow.button_pressed = true
@@ -491,7 +490,7 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	file.close()
 	Settings.load_from(SETTINGS_PATH)
 	assert_false(Settings.wound_drops)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Настройки")
 	var page: PausePage = _hud.pause_page
 	assert_true(page.wound_slashes.button_pressed)
 	assert_false(page.wound_drops.button_pressed)
@@ -503,20 +502,24 @@ func test_wound_style_uses_slashes_for_old_settings_and_keeps_other_preferences(
 	assert_false(Settings.test_build_on(), "старая строка test_build в настройках ничего не включает (В10)")
 	assert_false(Settings.needs_hint("J"))
 	_key(KEY_ESCAPE)
-	_key(KEY_ESCAPE)
+	_hud.show_journal_page("Настройки")
 	assert_true(page.wound_drops.button_pressed)
 	assert_false(page.wound_slashes.button_pressed)
 
 
+## Подписи клавиш после трёх нажатий не гаснут, а тускнеют на месте (#337; ревью UX 17.12, N7).
 func test_hint_counters_are_independent_and_survive_reload() -> void:
+	var dim: float = _scene.KEY_DIM
 	for i: int in range(3):
 		_key(KEY_CTRL)
 		World.advance(1)
 		_scene._update_player_view()
+		_scene.bar.refresh_noah()
 		assert_eq(_scene.get("_eye").sneaking, WorldState.sneak)
-		assert_eq(_scene.bar._mode.text.contains("Ctrl"), i < 2)
+		assert_almost_eq(_scene.bar._mode_key.modulate.a, 1.0 if i < 2 else dim, 0.01)
 	assert_true(_scene.get("_journal_hint").visible)
-	assert_true(_scene.get("_wait_hint").visible)
+	assert_eq(_scene.get("_journal_hint").modulate.a, 1.0)
+	assert_eq(_scene.bar._wait_key.modulate.a, 1.0)
 	for i: int in range(3):
 		_key(KEY_J)
 		_key(KEY_ESCAPE)
@@ -524,9 +527,12 @@ func test_hint_counters_are_independent_and_survive_reload() -> void:
 		World.clear_queue()
 	Settings.load_from(SETTINGS_PATH)
 	_scene._update_player_view()
-	assert_false(_scene.bar._mode.text.contains("Ctrl"))
-	assert_false(_scene.get("_journal_hint").visible)
-	assert_false(_scene.get("_wait_hint").visible)
+	_scene.bar.refresh_noah()
+	assert_true(_scene.bar._mode_key.visible, "Ctrl на кнопке остаётся")
+	assert_almost_eq(_scene.bar._mode_key.modulate.a, dim, 0.01)
+	assert_true(_scene.get("_journal_hint").visible, "J у портрета остаётся")
+	assert_almost_eq(_scene.get("_journal_hint").modulate.a, dim, 0.01)
+	assert_almost_eq(_scene.bar._wait_key.modulate.a, dim, 0.01)
 
 
 func _click(cell: Vector2i, run: bool = false) -> void:
@@ -540,18 +546,18 @@ func _click(cell: Vector2i, run: bool = false) -> void:
 
 
 func test_shift_first_far_click_hunger_and_blocked_feedback() -> void:
-	var toast: Label = _scene.get("_toast")
+	var toast: Label = _scene.get("_service")  # служебные строки — в углу, без очереди (#337)
 	_click(ArcData.blocked_cells()[0])
 	assert_true(World.queue.is_empty())
 	assert_true(toast.text.contains("не пройти"))
-	_scene.get("_toast").clear()  # строки идут очередью — следующая не ждёт за этой
+	_scene.get("_service").clear()
 	var target: Vector2i = TestKit.free_run_right(2)
 	assert_true(Grid.is_walkable(target))
 	_click(target - Vector2i.RIGHT)
 	assert_false(toast.text.contains("Shift"))
 	_click(target)
 	assert_true(toast.text.contains("Shift"))
-	_scene.get("_toast").clear()
+	_scene.get("_service").clear()
 	_click(target)
 	assert_eq(toast.text, "", "подсказка только на первый дальний клик")
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
@@ -584,12 +590,18 @@ func test_busy_action_takes_two_walk_clicks_to_interrupt() -> void:
 	assert_false((_scene.get("_noah_face") as NoahFace).busy_bar.visible)
 
 
-func test_stone_button_explains_direction() -> void:
+## Кнопка камня — прицел, а не бросок «куда смотрю» (#357): куда долетит, видно в прицеле.
+func test_stone_button_opens_aim() -> void:
 	WorldState.give_item(Actions.STONE_ITEM)
 	_hud._refresh_buttons()
 	for b: Node in _hud.buttons_box.get_children():
 		if (b as Button).text.contains("Бросить камень"):
-			assert_true((b as Button).tooltip_text.contains("летит, куда смотрю"))
+			assert_eq(str(b.get_meta("hover_line", "")), "")
+			World.clear_queue()
+			(b as Button).pressed.emit()
+			assert_true(_scene.aiming)
+			assert_true(World.queue.is_empty())
+			_scene.end_aim()
 			return
 	fail_test("Кнопка камня не найдена")
 
@@ -610,7 +622,7 @@ func test_journal_tabs_close_hint_and_escape_on_both_pages() -> void:
 	_key(KEY_ESCAPE)
 	assert_false(hud.journal.visible)
 	_key(KEY_ESCAPE)
-	assert_true(hud.journal.visible and hud.pause_page.visible, "Esc при закрытом журнале — пауза (U5)")
+	assert_true(_scene.get("_pause").visible, "Esc при закрытом журнале — меню паузы (#324)")
 
 
 func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:

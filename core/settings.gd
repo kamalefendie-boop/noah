@@ -28,6 +28,43 @@ static var test_build: bool = false
 const TEST_BUILD_ARG: String = "--test-build"
 ## Плавный сдвиг камеры по взгляду. Shift + Home переключает его.
 static var camera_lead: bool = true
+
+# --- звук, графика, экран, монитор (#328; решение автора 18.12) ---------------------------------
+## Шины звука (default_bus_layout.tres) и их подписи; громкость — доля 0..1.
+const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "Voices"]
+static var volume: Dictionary = {"Master": 1.0, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
+## Звук, когда окно игры не в фокусе.
+static var sound_unfocused: bool = true
+## Сглаживание: 0 — выкл, 2 или 4 — MSAA.
+static var msaa: int = 2
+## Тени: off, low, high.
+static var shadows: String = "high"
+## Доля разрешения 3D-картинки (интерфейс всегда чёткий): 0.5, 0.75, 1.0.
+static var render_scale: float = 1.0
+## Режим окна: windowed, fullscreen, borderless.
+static var window_mode: String = DEFAULT_MODE
+## Размер окна в оконном режиме, «ширинаxвысота».
+static var window_size: String = "1280x720"
+static var vsync: bool = true
+## Предел кадров в секунду, 0 — без предела.
+static var max_fps: int = 0
+## Краткий монитор производительности в углу экрана.
+static var perf_monitor: bool = false
+## «Бумага и цвет» (#371): общий слой палитры и бумажного зерна поверх всей игры (GradeLayer).
+static var paper_grade: bool = true
+## Пролог уже пройден хоть раз (#333): «Новая игра» спрашивает — с пролога или сразу в лагерь.
+static var prologue_seen: bool = false
+## Пауза, когда окно игры теряет фокус (#348): мир не идёт, пока игрок в другом окне. По умолчанию вкл.
+static var pause_unfocused: bool = true
+const MSAA_CHOICES: Array[int] = [0, 2, 4]
+const SHADOW_CHOICES: Array[String] = ["off", "low", "high"]
+const SCALE_CHOICES: Array[float] = [0.5, 0.75, 1.0]
+const MODE_CHOICES: Array[String] = ["windowed", "fullscreen", "borderless"]
+## Первый запуск — окно без рамки во весь экран (#343): на большом мониторе игра не открывается маленьким окном.
+const DEFAULT_MODE: String = "borderless"
+const SIZE_CHOICES: Array[String] = ["1152x648", "1280x720", "1600x900", "1920x1080"]
+const FPS_CHOICES: Array[int] = [0, 30, 60, 120, 144]
+
 static var _loaded: bool = false
 static var _path: String = PATH
 ## Подписи клавиш гаснут по отдельности после трёх использований, в том числе в разных жизнях.
@@ -58,6 +95,38 @@ static func load_from(path: String) -> void:
 	test_build = false  # из файла не читается (В10); старая строка test_build в settings.json ничего не включает
 	camera_lead = bool(data.get("camera_lead", true))
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
+	var vol: Dictionary = data["volume"] if data.get("volume") is Dictionary else {}
+	for bus: String in BUSES:
+		var v: Variant = vol.get(bus)
+		volume[bus] = clampf(float(v), 0.0, 1.0) if v is float or v is int else _default_volume(bus)
+	sound_unfocused = not (data.get("sound_unfocused") is bool) or data["sound_unfocused"]
+	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
+	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
+	render_scale = _pick(data.get("render_scale"), SCALE_CHOICES, 1.0)
+	window_mode = _pick(data.get("window_mode"), MODE_CHOICES, DEFAULT_MODE)
+	window_size = _pick(data.get("window_size"), SIZE_CHOICES, "1280x720")
+	vsync = not (data.get("vsync") is bool) or data["vsync"]
+	max_fps = _pick(data.get("max_fps"), FPS_CHOICES, 0)
+	perf_monitor = data.get("perf_monitor") is bool and data["perf_monitor"]
+	paper_grade = not (data.get("paper_grade") is bool) or data["paper_grade"]
+	prologue_seen = data.get("prologue_seen") is bool and data["prologue_seen"]
+	pause_unfocused = not (data.get("pause_unfocused") is bool) or data["pause_unfocused"]
+
+
+## «Сбросить настройки» (#343): все настройки игрока — по умолчанию; счётчики подсказок и отметка
+## «пролог пройден» не настройки — остаются. Записывается сразу.
+static func reset() -> void:
+	var uses: Dictionary = _uses
+	var seen: bool = prologue_seen
+	var path: String = _path
+	var f: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string("{}")
+		f.close()
+	load_from(path)
+	_uses = uses
+	prologue_seen = seen
+	save()
 
 
 ## Записать настройки — в файл, из которого они прочитаны (тесты — в свой), или в path.
@@ -68,7 +137,9 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "uses": _uses}, "\t"))
+			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "sound_unfocused": sound_unfocused,
+			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
+			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
 
 
@@ -113,3 +184,23 @@ static func precise_keycode() -> Key:
 	load_once()
 	var k: Key = OS.find_keycode_from_string(precise_key)
 	return k if k != KEY_NONE else KEY_E
+
+
+static func _default_volume(bus: String) -> float:
+	return 0.8 if bus in ["Music", "Ambience"] else 1.0
+
+
+## Значение из файла — только из списка вариантов (числа JSON — float), иначе по умолчанию.
+static func _pick(value: Variant, choices: Array, fallback: Variant) -> Variant:
+	for c: Variant in choices:
+		if (value is float or value is int) and (c is float or c is int) and is_equal_approx(float(value), float(c)):
+			return c
+		if value is String and c is String and value == c:
+			return c
+	return fallback
+
+
+## Размер окна числами.
+static func window_size_vec() -> Vector2i:
+	var parts: PackedStringArray = window_size.split("x")
+	return Vector2i(int(parts[0]), int(parts[1])) if parts.size() == 2 else Vector2i(1280, 720)

@@ -47,6 +47,11 @@ var avenged: bool = false
 ## Жестокие реплики (раздел 8): кому Ной сказал жестокое в этой арке — код -> true. Близость с ним
 ## до конца арки не снимает стресс. Сбрасывается в archive_arc.
 var cruel_to: Dictionary = {}
+## Дела людей, которые Ной видел в этой арке, во всех жизнях (#279): «о_ком.поступок» -> true.
+## Рассказать о том, чего в этой жизни не видел, — невозможное знание. Сбрасывается в archive_arc.
+var seen_deeds: Dictionary = {}
+## Сколько секунд игрок провёл в игре за это прохождение (#333; только показ в главном меню).
+var play_seconds: int = 0
 ## Высшая достигнутая стадия стресса (индекс в stress.json → stages; ревью избыточности B6): шрам
 ## остаётся, даже если стало легче — стресс может опуститься ниже начала этой стадии. -1 — не считали
 ## (старое сохранение: берётся по стрессу).
@@ -59,11 +64,10 @@ var deeds: Array[String] = []
 var errands_done: Array[String] = []
 ## Очки навыков (копилка, каркас, раздел 7; #120): копятся в жизни, тратятся на смерти — по карте на очко.
 var skill_points: int = 0
-## Копилка до следующего очка — в половинах грани (слух — 1, грань — 2; порог — Growth.point_threshold).
-var bank: int = 0
-## Засчитанное понимание людей за арку: «кто.грань» -> уровень (не откатывается срывом: заново узнанное
-## очков не даёт).
-var understood: Dictionary = {}
+## Сколько очков дала эта арка (потолок — stress.json → points_per_arc; решение автора 17.12, #284).
+var arc_points: int = 0
+## Противники, из боя с которыми Ной выходил живым за арку (код именного или «kind:вид»): бой с новым — очко.
+var fought: Array[String] = []
 ## Пережитые угрозы за арку: «способ|исполнитель» — каждая пара даёт очко один раз.
 var survived: Array[String] = []
 ## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
@@ -191,11 +195,13 @@ func new_game(head_seed: int, first_point: String) -> void:
 	cruelty = 0
 	avenged = false
 	cruel_to = {}
+	seen_deeds = {}
+	play_seconds = 0
 	top_stage = -1
 	deeds.clear()
 	skill_points = 0
-	bank = 0
-	understood = {}
+	arc_points = 0
+	fought.clear()
 	survived.clear()
 	survived_life.clear()
 	life = 1
@@ -262,6 +268,7 @@ func archive_arc(relief: int) -> void:
 	chains = []
 	how_answers = {}
 	cruel_to = {}
+	seen_deeds = {}
 	heard = {}
 	recordings = {}
 	combat_memory = {}
@@ -273,7 +280,8 @@ func archive_arc(relief: int) -> void:
 	faces = {}
 	faces_shown = {}
 	routine_seen = {}
-	understood = {}
+	arc_points = 0
+	fought.clear()
 	survived.clear()
 	survived_life.clear()
 	life = 1
@@ -520,11 +528,13 @@ func to_dict() -> Dictionary:
 		"cruelty": cruelty,
 		"avenged": avenged,
 		"cruel_to": cruel_to.duplicate(),
+		"seen_deeds": seen_deeds.duplicate(),
+		"play_seconds": play_seconds,
 		"top_stage": top_stage,
 		"deeds": deeds.duplicate(),
 		"skill_points": skill_points,
-		"bank": bank,
-		"understood": understood.duplicate(),
+		"arc_points": arc_points,
+		"fought": _plain(fought),
 		"survived": _plain(survived),
 		"survived_life": _plain(survived_life),
 		"life": life,
@@ -613,6 +623,18 @@ func from_dict(d: Dictionary) -> void:
 			death["voluntary"] = bool(src["voluntary"])  # запись срыва: добровольный
 		if src.get("second_limit", false):
 			death["second_limit"] = true
+		if src.has("chain"):
+			var chain: Array = []
+			for l: Variant in src["chain"]:
+				chain.append([str((l as Array)[0]), str((l as Array)[1])])
+			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто]]
+		if src.has("dir"):
+			death["dir"] = int(src["dir"])  # тень на месте смерти (#386): куда смотрел; у старых записей нет
+		if src.has("hit"):
+			var hit: Array = []
+			for c: Variant in src["hit"]:
+				hit.append(int(c))
+			death["hit"] = hit  # откуда пришёл удар: падение назад или вперёд (#386)
 		if src.has("frames"):
 			var frames: Array = []
 			for p: Variant in src["frames"]:
@@ -639,16 +661,20 @@ func from_dict(d: Dictionary) -> void:
 	var src_cr: Dictionary = d.get("cruel_to", {})
 	for key: Variant in src_cr:
 		cruel_to[str(key)] = true
+	seen_deeds = {}
+	for key: Variant in d.get("seen_deeds", {}):
+		seen_deeds[str(key)] = true
+	var played: Variant = d.get("play_seconds", 0)
+	play_seconds = maxi(0, int(played)) if (played is int or played is float) else 0
 	top_stage = int(d.get("top_stage", -1))
 	deeds.clear()
 	for k: Variant in d.get("deeds", []):
 		deeds.append(str(k))
 	skill_points = int(d.get("skill_points", 0))
-	bank = int(d.get("bank", 0))
-	understood = {}
-	var src_und: Dictionary = d.get("understood", {})
-	for k: Variant in src_und:
-		understood[str(k)] = int(src_und[k])
+	arc_points = int(d.get("arc_points", 0))
+	fought.clear()
+	for e: Variant in d.get("fought", []):
+		fought.append(str(e))
 	survived.clear()
 	for e: Variant in d.get("survived", []):
 		survived.append(str(e))

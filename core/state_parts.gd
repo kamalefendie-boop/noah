@@ -8,4 +8,7 @@ static func make() -> Array[StatePart]:
 		FacesState.new(),  # Лица: отношения, Молва, доносы, роли и смута, замыслы
 		ResponsesState.new(),  # Отклик: журнал изменений и ответы
 		DramaState.new(),  # Драматург: план цикла
+		GossipState.new(),  # Сплетни: дела людей и слухи о них (#279)
+		ForgettingState.new(),  # Молва: что из поступков Ноя забывается (#300)
+		SearchesState.new(),  # Обыск без поимки: кто идёт и кто отдыхает (#297)
 	]

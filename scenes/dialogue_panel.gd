@@ -10,6 +10,8 @@ const HOVER: Color = Color("383125")
 const GAP: float = 14.0
 const RULE: float = 25.0
 const MIN_HISTORY: float = 84.0
+## Сколько меток видно над ответом (#337).
+const MAX_TAGS: int = 2
 
 var head: HBoxContainer
 var history: RichTextLabel
@@ -87,7 +89,7 @@ func replace_options(options: Array[Dictionary]) -> bool:
 	return true
 
 
-func _style(fill: Color, border: Color, top: int) -> StyleBoxFlat:
+func _style(fill: Color, border: Color, top: int, bottom: int = 10) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
@@ -95,17 +97,22 @@ func _style(fill: Color, border: Color, top: int) -> StyleBoxFlat:
 	style.content_margin_left = 37
 	style.content_margin_right = 7
 	style.content_margin_top = top
-	style.content_margin_bottom = 10
+	style.content_margin_bottom = bottom
 	return style
 
 
 func add_reply(index: int, option: Dictionary, tags: Array[String], action: Callable) -> void:
 	var heard: bool = option.get("heard", false)
 	var risky: bool = option.get("risky", false)
+	# Не больше двух меток на виду (#337; ревью UX 17.12, N15): «рискованно» — первой, «уже слышал» —
+	# только цветом ответа. Все метки — в имени для чтения с экрана.
+	var all_tags: Array[String] = tags.duplicate()
 	if risky:
-		tags.append("РИСКОВАННО")
+		tags.push_front("РИСКОВАННО")
+		all_tags.push_front("РИСКОВАННО")
 	if heard:
-		tags.append("УЖЕ СЛЫШАЛ")
+		all_tags.append("УЖЕ СЛЫШАЛ")
+	tags = tags.slice(0, MAX_TAGS)
 	var emphasis: Color = WARNING if risky else GOLD
 	var b: Button = Button.new()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -124,21 +131,30 @@ func add_reply(index: int, option: Dictionary, tags: Array[String], action: Call
 		caption.add_theme_color_override("font_color", HEARD if heard and not risky else emphasis)
 		caption.position = Vector2(37, 7)
 		b.add_child(caption)
-		# Четыре пометки вместе могут оказаться шире строки даже до переноса ответа.
-		if tags.size() == 4:
-			caption.text = "  ·  ".join(tags.slice(0, 2)) + "\n" + "  ·  ".join(tags.slice(2))
-		top = 48 if tags.size() == 4 else 27
-	b.add_theme_stylebox_override("normal", _style(BACKGROUND, Color("443b29"), top))
-	b.add_theme_stylebox_override("hover", _style(HOVER, emphasis, top))
-	b.add_theme_stylebox_override("pressed", _style(HOVER, emphasis, top))
-	var focus: StyleBoxFlat = _style(Color.TRANSPARENT, emphasis, top)
+		top = 27
+	var prev: String = str(option.get("prev", ""))
+	var bottom: int = 30 if prev != "" else 10
+	b.add_theme_stylebox_override("normal", _style(BACKGROUND, Color("443b29"), top, bottom))
+	b.add_theme_stylebox_override("hover", _style(HOVER, emphasis, top, bottom))
+	b.add_theme_stylebox_override("pressed", _style(HOVER, emphasis, top, bottom))
+	var focus: StyleBoxFlat = _style(Color.TRANSPARENT, emphasis, top, bottom)
 	focus.set_border_width_all(1)
 	b.add_theme_stylebox_override("focus", focus)
 	b.text = str(option["text"])
 	if option.get("impossible", false):
 		b.text += "  — спросит, откуда знаю"
-	if str(option.get("prev", "")) != "":
-		b.text += "  [в прошлый раз: %s — пробел]" % option["prev"]
+	if prev != "":
+		# «В прошлый раз» — отдельной тусклой строкой под ответом, не в тексте ответа.
+		var last: Label = Label.new()
+		last.mouse_filter = MOUSE_FILTER_IGNORE
+		last.text = "в прошлый раз: %s — пробел" % prev
+		last.add_theme_font_size_override("font_size", 13)
+		last.add_theme_color_override("font_color", HEARD)
+		last.set_anchors_preset(PRESET_BOTTOM_LEFT)
+		last.offset_left = 37
+		last.offset_top = -25
+		last.offset_bottom = -7
+		b.add_child(last)
 	var badge: Label = Label.new()
 	badge.text = str(index + 1)
 	badge.mouse_filter = MOUSE_FILTER_IGNORE
@@ -153,6 +169,6 @@ func add_reply(index: int, option: Dictionary, tags: Array[String], action: Call
 	badge.position = Vector2(4, 10)
 	badge.size = Vector2(21, 21)
 	b.add_child(badge)
-	b.accessibility_name = " ".join([badge.text, ", ".join(tags), b.text])
+	b.accessibility_name = " ".join([badge.text, ", ".join(all_tags), b.text] + (["в прошлый раз: " + prev] if prev != "" else []))
 	b.pressed.connect(action)
 	choices.add_child(b)

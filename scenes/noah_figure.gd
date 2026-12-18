@@ -70,6 +70,8 @@ var _slump: NoahSlump
 const ReturnPose = preload("res://scenes/return_pose.gd")
 var recovery: ReturnPose
 var recovered: bool = false
+## Прицел камня (#357): Ной целится — место под анимацию замаха (aim). Только показ.
+var aiming: bool = false
 var _slump_left: float = 0.0
 const SLUMP_MIN_SECONDS: float = 1.0
 
@@ -118,6 +120,12 @@ class NoahSlump extends SkeletonModifier3D:
 				var turn: float = angle * 2.0 if i == shin else -angle
 				sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, turn))
 		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) - Vector3.UP * height * (1.0 - cos(angle)))
+
+
+## Прицел камня (#357, #359): Ной поднимает руку для замаха. Анимации пока нет — место под неё:
+## включить позу или клип замаха, когда aiming стало true, и опустить руку, когда false.
+func aim(on: bool) -> void:
+	aiming = on
 
 
 func sleep_pose(crouch: float) -> void:

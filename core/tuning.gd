@@ -14,9 +14,20 @@ static func load_arc(errors: Array[String]) -> void:
 	Actions.FOLLOW_PICK = _i(d, "follow_pick", errors)
 	Actions.STONE_RANGE = _i(d, "stone_range", errors)
 	Actions.STONE_NOISE = _i(d, "stone_noise", errors)
+	Actions.STONE_CONE = _i(d, "stone_cone", errors)
+	Actions.STONE_TURN = _i(d, "stone_turn", errors)
+	if Actions.STONE_CONE <= 0 or Actions.STONE_CONE > 180 or Actions.STONE_TURN < 0 or Actions.STONE_TURN > 90:
+		errors.append("tuning.json: stone_cone — от 1 до 180 градусов, stone_turn — от 0 до 90")
 	Schedules.SEARCH_TURN_STEPS = _i(d, "search_turn_steps", errors)
 	Catches.COLLECT_MINUTES = _i(d, "collect_minutes", errors)
 	Dialogues.LIE_EXPOSE_MINUTES = _i(d, "lie_expose_minutes", errors)
+	Perception.HEAR_FULL = _i(d, "hear_full", errors)
+	Perception.HEAR_FRAGMENT = _i(d, "hear_fragment", errors)
+	Perception.HEAR_BONUS_EAVESDROP = _i(d, "hear_bonus_eavesdrop", errors)
+	Perception.LOUD = _i(d, "loud", errors)
+	Perception.JUMPY_NEAR = _i(d, "jumpy_near", errors)
+	Perception.ALERT_MINUTES = _i(d, "alert_minutes", errors)
+	Perception.INVESTIGATE_MINUTES = _i(d, "investigate_minutes", errors)
 
 
 static func _i(d: Dictionary, k: String, errors: Array[String]) -> int:
