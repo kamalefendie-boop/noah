@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-381 · Claude 1/5: NO-364 · Слияние и проверка main — NO-381
+Места PR · Codex 0/3 · Claude 1/5: NO-364 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -17,4 +17,3 @@
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
-| [NO-381](https://github.com/kamalefendie-boop/noah/issues/381) | Тень целой палатки и тёплый свет внутри при срезе | На ревью | codex-a00a11e5ffbad4bd | [PR #382](https://github.com/kamalefendie-boop/noah/pull/382) · Свет и стойка готовы, восемь пар кадров. GUT 1363/1365, два pending. Запуск чистый, ждём CI. · docs/art/tent, tools/art/tent/capture.gd, scenes/levels/tent_test.gd, scenes/levels/tent_test.tscn, scenes/levels/tent, shaders/tent, tests/test_tent.gd |

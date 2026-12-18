@@ -61,28 +61,6 @@
       "note": "",
       "updated": "2026-12-18T15:25:22+00:00",
       "slot": true
-    },
-    "NO-381": {
-      "title": "Тень целой палатки и тёплый свет внутри при срезе",
-      "issue": 381,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "codex-a00a11e5ffbad4bd",
-      "areas": [
-        "docs/art/tent",
-        "tools/art/tent/capture.gd",
-        "scenes/levels/tent_test.gd",
-        "scenes/levels/tent_test.tscn",
-        "scenes/levels/tent",
-        "shaders/tent",
-        "tests/test_tent.gd"
-      ],
-      "note": "Свет и стойка готовы, восемь пар кадров. GUT 1363/1365, два pending. Запуск чистый, ждём CI.",
-      "updated": "2026-12-18T18:32:30+00:00",
-      "slot": true,
-      "pr": 382,
-      "merging": true
     }
   }
 }
