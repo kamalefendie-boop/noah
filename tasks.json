@@ -94,7 +94,18 @@
       "issue": 324,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/pause_menu.gd",
+        "scenes/pause_menu.gd.uid",
+        "scenes/main.gd",
+        "core/loop_manager.gd",
+        "tests/test_pause_menu.gd",
+        "tests/test_pause_menu.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T10:19:22+00:00"
     }
   }
 }
