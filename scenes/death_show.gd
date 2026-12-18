@@ -249,6 +249,9 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 		# Повторная — короче: падение начинается позже, чтобы удар о землю попал в показ.
 		from = maxf(0.0, view.noah_death_length(back) - _len * 0.9 * speed)
 	view.play_noah_death(back, speed, from)
+	# Чернила смерти на земле под Ноем (#179): видны и игровой камере, и камере глаз; мир потом пересоздаётся.
+	InkFx.ground(view, "ink_death", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))),
+			"death:%d" % int(info.get("n", 0)))
 	_ink.visible = true
 	_ink.modulate.a = 1.0
 	_ink_mat.set_shader_parameter("amount", 0.0)
