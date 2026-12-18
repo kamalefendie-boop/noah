@@ -51,7 +51,7 @@
       "issue": 339,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/pause_page.gd",
@@ -59,9 +59,10 @@
         "tests/test_pause_back.gd",
         "tests/test_pause_back.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T13:26:19+00:00",
-      "slot": true
+      "note": "настройки из паузы, Esc назад",
+      "updated": "2026-12-18T13:26:22+00:00",
+      "slot": true,
+      "pr": 355
     },
     "NO-340": {
       "title": "Меню: стоп-кадр на месте портрета",
