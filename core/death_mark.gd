@@ -23,6 +23,9 @@ static func mark(death_cause: String, hit_from: Vector2i = NO_CELL, executor: St
 		return  # в одном шаге считается первая смерть
 	if WorldState.arc_outcome != "":
 		return  # арка уже закончилась в этом шаге — смерть не считается
+	if RunState.no_noah:
+		RunState.no_noah_deaths.append(death_cause)  # «мир без Ноя» (#303): убить нельзя, только счёт
+		return
 	if not ArcData.has_death_cause(death_cause):
 		push_error("DeathMark: причины «%s» нет в deaths.json" % death_cause)
 	cause = death_cause

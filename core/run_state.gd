@@ -7,6 +7,10 @@ extends RefCounted
 static var building: bool = false
 ## Идёт расчёт срыва (Development): смерти внутри него не запускают ни срыв, ни сохранение.
 static var simulating: bool = false
+## Проверка «мир без Ноя» (NoNoahRun, #303): Ноя никто не видит и не слышит, его нет на месте, убить
+## его нельзя (смерть только считается в no_noah_deaths), заметность — ноль. Только тесты и бот.
+static var no_noah: bool = false
+static var no_noah_deaths: Array[String] = []
 ## Новый запрос (разговор, выбор, ход в бою) — сохранить, не дожидаясь отложенного повтора (LoopManager).
 static var save_requested: bool = false
 ## Ной проснулся после настоящего сна (Body.wake): снимок пробуждения — в конце шага (#117).

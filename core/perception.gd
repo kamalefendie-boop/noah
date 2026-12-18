@@ -107,14 +107,14 @@ func present(who: String) -> bool:
 
 func _active(who: String) -> bool:
 	if who == "noah":
-		return true
+		return not RunState.no_noah  # «мир без Ноя» (#303): Ноя нет на месте
 	var n: Dictionary = WorldState.npcs[who]
 	return str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 1
 
 
 ## Видит ли a того, кто стоит в клетке b (или человека b).
 func can_see(a: String, b: String) -> bool:
-	if not _active(a):
+	if not _active(a) or RunState.no_noah and b == "noah":
 		return false
 	# Выбывшего (ушёл, бежал, похищен, схвачен) в мире нет; убитый лежит телом и виден.
 	if b != "noah" and not ["", "dead"].has(str(WorldState.npcs[b]["out"])):

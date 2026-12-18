@@ -32,6 +32,15 @@ static var _pieces: Dictionary = {}
 static var _on: bool = false
 
 
+## Коды кусков истории в данных арки (по порядку) — для проверки «мир без Ноя» (#303).
+static func piece_ids() -> Array[String]:
+	var out: Array[String] = []
+	for k: Variant in _pieces:
+		out.append(str(k))
+	out.sort()
+	return out
+
+
 static func enabled() -> bool:
 	return _on
 
@@ -166,6 +175,8 @@ static func on_minute(s: int) -> void:
 
 ## Заметность Ноя по миру: кто (на месте) что знает о его поступках, с весом; подозрение лагеря и колдовство.
 static func notice() -> int:
+	if RunState.no_noah:
+		return 0  # «мир без Ноя» (#303)
 	var acts: Dictionary = (ArcData.drama().get("notice", {}) as Dictionary).get("acts", {})
 	var total: int = 0
 	var people: Array = FacesState.of().knows_noah.keys()
