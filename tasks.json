@@ -51,7 +51,19 @@
       "issue": 344,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/start_menu.gd",
+        "scenes/pause_menu.gd",
+        "scenes/menu_sounds.gd",
+        "scenes/menu_sounds.gd.uid",
+        "data/menu.json",
+        "tests/test_menu_sounds.gd",
+        "tests/test_menu_sounds.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T15:59:53+00:00"
     },
     "NO-345": {
       "title": "Лог сессии: события меню",
