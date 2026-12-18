@@ -142,9 +142,10 @@
         "shaders/noah_xray_mark.gdshader.uid"
       ],
       "note": "Силуэт тушью сквозь преграду; tests 9/9",
-      "updated": "2026-12-18T12:51:40+00:00",
+      "updated": "2026-12-18T13:19:21+00:00",
       "slot": true,
-      "pr": 352
+      "pr": 352,
+      "merging": true
     },
     "NO-353": {
       "title": "Мысли цена и опасность без ожидания шага",
