@@ -16,7 +16,7 @@
 | [NO-097](https://github.com/kamalefendie-boop/noah/issues/97) | Сравнить поручения, еду, сон и вещи в первой и третьей жизнях | По согласованию | — |  |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-344](https://github.com/kamalefendie-boop/noah/issues/344) | Меню: места под звуки кнопок | На ревью | agent-864c8a764cfd3b92 | [PR #369](https://github.com/kamalefendie-boop/noah/pull/369) · Места под звуки кнопок меню · scenes/start_menu.gd, scenes/pause_menu.gd, scenes/menu_sounds.gd, scenes/menu_sounds.gd.uid, data/menu.json, tests/test_menu_sounds.gd, tests/test_menu_sounds.gd.uid |
-| [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | Свободно | — |  |
+| [NO-345](https://github.com/kamalefendie-boop/noah/issues/345) | Лог сессии: события меню | В работе | agent-733f1fce8ed5b04f | core/session_log.gd, scenes/main.gd, tests/test_menu_log.gd, tests/test_menu_log.gd.uid, docs/code-notes.md |
 | [NO-346](https://github.com/kamalefendie-boop/noah/issues/346) | Памятка тестеру | Свободно | — |  |
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | Свободно | — |  |
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
