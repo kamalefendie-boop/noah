@@ -81,6 +81,13 @@
       ],
       "note": "",
       "updated": "2026-12-18T18:50:21+00:00"
+    },
+    "NO-385": {
+      "title": "Лагерь целиком, шаг 1 — расстановка по camp_layout.json",
+      "issue": 385,
+      "after": [],
+      "manual": true,
+      "state": "free"
     }
   }
 }
