@@ -97,7 +97,17 @@
       "issue": 312,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/drama.gd",
+        "core/drama_state.gd",
+        "data/drama_templates.json",
+        "tests/test_drama_templates.gd",
+        "tests/test_drama_templates.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-18T07:19:50+00:00"
     }
   }
 }
