@@ -205,7 +205,9 @@ static func page_style() -> StyleBox:
 	if tex != null:
 		var sheet: StyleBoxTexture = StyleBoxTexture.new()
 		sheet.texture = tex
-		sheet.set_texture_margin_all(36)
+		# Только середина листа, без рваных краёв: на короткой странице края сплющивались в полосу (#85).
+		var inner: Vector2 = tex.get_size() * 0.08
+		sheet.region_rect = Rect2(inner, tex.get_size() - inner * 2.0)
 		sheet.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		sheet.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 		paper = sheet
@@ -218,12 +220,6 @@ static func page_style() -> StyleBox:
 	paper.set_content_margin_all(15)
 	paper.content_margin_left = 24
 	paper.content_margin_right = 24
-	if tex != null:
-		# Рваный край листа — поля шире, текст на нём не лежит.
-		paper.content_margin_top = 36
-		paper.content_margin_bottom = 34
-		paper.content_margin_left = 40
-		paper.content_margin_right = 40
 	return paper
 
 

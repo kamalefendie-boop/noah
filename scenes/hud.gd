@@ -614,6 +614,13 @@ func press_button_id(id: String) -> void:
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
 
 
+## Кнопки боя (бросок, «Точно», конец хода) — выше, когда внизу полоса Ноя (#85).
+func lift_combat_buttons(top: float, bottom: float) -> void:
+	for b: Button in [throw_btn, _precise_btn, end_turn_btn]:
+		b.offset_top = top
+		b.offset_bottom = bottom
+
+
 func _combat_button(left: float, right: float) -> Button:
 	var b: Button = Button.new()
 	b.anchor_left = 0.5
@@ -857,9 +864,10 @@ func _refresh_skills() -> void:
 	skill_panel.visible = visible_now
 	_skill_shade.visible = visible_now
 	buttons_box.visible = not visible_now and not pause_page.is_visible_in_tree()
-	inventory.visible = not dialogue.visible and not visible_now and (not person_menu or debug or not WorldState.combat.is_empty())
-	if not inventory.visible:
-		_precise_btn.visible = false
+	# С полосой Ноя внизу (меню человека) строка вещей — только в отладке: в бою та же полоса (#85).
+	inventory.visible = not dialogue.visible and not visible_now and (not person_menu or debug)
+	if dialogue.visible or visible_now or (not inventory.visible and not person_menu):
+		_precise_btn.visible = false  # «Точно» — при своей полосе вещей или полосе Ноя (#85)
 	if not visible_now:
 		_deal_key = ""
 		_deal_for = ""

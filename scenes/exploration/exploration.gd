@@ -21,7 +21,8 @@ const LOST_ACTION: String = "Действие больше недоступно"
 func _start_play() -> void:
 	super()
 	_hud.person_menu = true
-	_hud.inventory.visible = _hud.inventory.visible and (Hud.debug or not WorldState.combat.is_empty())
+	_hud.inventory.visible = _hud.inventory.visible and Hud.debug  # в бою — та же полоса Ноя (#85)
+	_hud.lift_combat_buttons(-107, -75)  # над полосой вещей
 	_hud._refresh_buttons()
 	bar = Bar.new()
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
@@ -136,19 +137,23 @@ func _refresh_exploration() -> void:
 	_messages.offset_left = inset
 	_messages.offset_right = -inset
 	var peace: bool = WorldState.combat.is_empty()
-	bar.visible = peace and not Hud.debug and not _hud.is_modal() and not _show.blocking()
-	_errand_label.visible = bar.visible or (not peace and not Hud.debug)
-	_noah_face.set_offset(SIDE_LEFT, 22 if peace else 14)
-	_noah_face.set_offset(SIDE_RIGHT, 102 if peace else 122)
-	_noah_face.offset_top = -121 if peace else -149
-	_noah_face.offset_bottom = -21 if peace else -14
+	# Полоса Ноя одна на лагерь и бой (#85): портрет, раны, состояния и вещи не прыгают при переходе.
+	bar.visible = not Hud.debug and not _hud.is_modal() and not _show.blocking()
+	bar.set_combat(not peace)
+	_errand_label.visible = (bar.visible and peace) or (not peace and not Hud.debug)
+	_noah_face.set_offset(SIDE_LEFT, 22)
+	_noah_face.set_offset(SIDE_RIGHT, 102)
+	_noah_face.offset_top = -121
+	_noah_face.offset_bottom = -21
 	_noah_face.busy_bar.size.x = _noah_face.size.x
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
 	if not peace:
-		_replay_hint.offset_left = 132
-		_replay_hint.offset_top = -24
+		_replay_hint.offset_left = 330
+		_replay_hint.offset_top = -20
+		if bar.visible:
+			bar.refresh_noah()
 	if peace:
 		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
 		_replay_hint.offset_left = 330
