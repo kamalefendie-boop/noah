@@ -1,0 +1,314 @@
+extends Node
+## Звук (#334; решение автора 18.12): найденные файлы остаётся только положить.
+## assets/sound/<папка>/<событие>.ogg|wav или <событие>_01, _02… — событие по имени файла, варианты
+## чередуются по кругу (без случайности мира). Нет файла — событие молчит. Что за события, их шины,
+## громкость и пауза между повторами — data/sounds.json. Слушает сигналы игры и ничего в мире не меняет:
+## повтор жизни, снимки и пути от звука не зависят.
+
+const ROOT: String = "res://assets/sound"
+const DATA: String = "res://data/sounds.json"
+const EXTS: Array[String] = ["ogg", "wav", "mp3"]
+## Сколько одновременных коротких звуков.
+const VOICES: int = 12
+
+## Событие → пути файлов (по имени, по порядку).
+var files: Dictionary = {}
+var data: Dictionary = {}
+## Что сыграно (событие) — для тестов и отчёта; держит последние 64.
+var played: Array[String] = []
+var _next: Dictionary = {}
+var _last_ms: Dictionary = {}
+var _pool: Array[AudioStreamPlayer] = []
+var _amb: AudioStreamPlayer
+var _music: AudioStreamPlayer
+var _amb_event: String = ""
+var _music_event: String = ""
+var _noah_cell: Vector2i = Vector2i(-99999, -99999)
+var _death: bool = false
+var _menu: CanvasLayer
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	reload()
+	for i: int in range(VOICES):
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		add_child(p)
+		_pool.append(p)
+	_amb = AudioStreamPlayer.new()
+	_music = AudioStreamPlayer.new()
+	add_child(_amb)
+	add_child(_music)
+	World.ticked.connect(_on_ticked)
+	Perception.footstep.connect(func(_cell: Vector2i, _r: int) -> void: play("step_npc"))
+	Perception.caught.connect(func(_who: String, _what: String) -> void: play("caught"))
+	Perception.body_found.connect(func(_f: String, _v: String) -> void: play("alarm"))
+	Perception.startled.connect(func(_it: String) -> void: play("startle"))
+	Combat.told.connect(func(_t: String, _who: String, word: String) -> void: _combat_word(word))
+	Combat.combat_ended.connect(func(_o: String) -> void: play("combat_end"))
+	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
+	Knowledge.guessed.connect(func(_id: String, _t: String) -> void: play("ui_quill"))
+	Knowledge.chain_found.connect(func(_t: String) -> void: play("ui_chain"))
+	Actions.finished.connect(func(id: String, _l: String) -> void: play(_by_prefix("actions", id)))
+	Dialogues.node_shown.connect(_on_node_shown)
+	Head.noah_woke.connect(func(_m: String, _r: String) -> void: play("wake"))
+	Head.relieved_now.connect(func(_k: String, _a: int) -> void: play("relief"))
+	Development.broke_down.connect(func(_v: bool) -> void: play("breakdown"))
+	LoopManager.death_presenting.connect(func(_i: Dictionary) -> void:
+		_death = true
+		play("death_thud")
+		play("death_ring"))
+	get_tree().node_added.connect(_on_node_added)
+
+
+## Перечитать данные и папку звуков (новые файлы — после перезапуска или этим вызовом).
+func reload() -> void:
+	var d: Variant = ArcData.load_json(DATA)
+	data = d if d is Dictionary else {}
+	files = scan(ROOT)
+
+
+## Файлы папки: «<событие>.ext» и «<событие>_NN.ext»; в собранной игре — по .import / .remap.
+static func scan(root: String) -> Dictionary:
+	var out: Dictionary = {}
+	for path: String in _walk(root):
+		var event: String = event_of(path)
+		if event == "":
+			continue
+		if not out.has(event):
+			out[event] = []
+		if not (out[event] as Array).has(path):
+			(out[event] as Array).append(path)
+	for e: Variant in out:
+		(out[e] as Array).sort()
+	return out
+
+
+## Имя события по пути: step_walk_02.ogg → step_walk; не звук — "".
+static func event_of(path: String) -> String:
+	var file: String = path.get_file().trim_suffix(".import").trim_suffix(".remap")
+	if not EXTS.has(file.get_extension().to_lower()):
+		return ""
+	var base: String = file.get_basename()
+	var tail: String = base.get_slice("_", base.get_slice_count("_") - 1)
+	if base.contains("_") and tail.is_valid_int():
+		base = base.left(base.length() - tail.length() - 1)
+	return base
+
+
+static func _walk(dir_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return out
+	for f: String in dir.get_files():
+		out.append(dir_path.path_join(f.trim_suffix(".import").trim_suffix(".remap")))
+	for sub: String in dir.get_directories():
+		out.append_array(_walk(dir_path.path_join(sub)))
+	return out
+
+
+func event_info(event: String) -> Dictionary:
+	return (data.get("events", {}) as Dictionary).get(event, {})
+
+
+## Сыграть событие. Нет файла или рано (cooldown) — тишина. Возвращает, прозвучало ли.
+func play(event: String) -> bool:
+	if event == "" or RunState.building or RunState.simulating:
+		return false
+	var info: Dictionary = event_info(event)
+	var now: int = Time.get_ticks_msec()
+	if now - int(_last_ms.get(event, -100000)) < int(info.get("cooldown_ms", 0)):
+		return false
+	var stream: AudioStream = _stream(event)
+	if stream == null:
+		return false
+	_last_ms[event] = now
+	var p: AudioStreamPlayer = _free_player()
+	p.stream = stream
+	p.bus = _bus(info)
+	p.volume_db = float(info.get("volume_db", 0.0))
+	var spread: float = float(info.get("pitch", 0.0))
+	# Разброс высоты — по кругу из счётчика, не случайностью: мир и голова его не видят.
+	p.pitch_scale = 1.0 + spread * (float((int(_next.get(event, 0)) * 7) % 5) / 2.0 - 1.0)
+	p.play()
+	played.append(event)
+	if played.size() > 64:
+		played.pop_front()
+	return true
+
+
+func _stream(event: String) -> AudioStream:
+	var list: Array = files.get(event, [])
+	if list.is_empty():
+		return null
+	var i: int = int(_next.get(event, 0))
+	_next[event] = i + 1
+	return load_stream(str(list[i % list.size()]))
+
+
+## Файл звука: импортированный — через ресурсы; только что положенный, ещё без импорта, — прямо с диска.
+static func load_stream(path: String) -> AudioStream:
+	if ResourceLoader.exists(path):
+		return load(path) as AudioStream
+	match path.get_extension().to_lower():
+		"wav":
+			return AudioStreamWAV.load_from_file(path)
+		"ogg":
+			return AudioStreamOggVorbis.load_from_file(path)
+		"mp3":
+			return AudioStreamMP3.load_from_file(path)
+	return null
+
+
+func _bus(info: Dictionary) -> String:
+	var bus: String = str(info.get("bus", "Effects"))
+	return bus if AudioServer.get_bus_index(bus) >= 0 else "Master"
+
+
+func _free_player() -> AudioStreamPlayer:
+	for p: AudioStreamPlayer in _pool:
+		if not p.playing:
+			return p
+	return _pool[0]
+
+
+## Событие по началу кода (actions, commands): длинное совпадение важнее.
+func _by_prefix(section: String, code: String) -> String:
+	var best: String = ""
+	var map: Dictionary = data.get(section, {})
+	for k: Variant in map:
+		if code.begins_with(str(k)) and str(k).length() > best.length():
+			best = str(k)
+	return str(map[best]) if best != "" else ""
+
+
+func _combat_word(word: String) -> void:
+	play(str((data.get("combat_words", {}) as Dictionary).get(word, "")))
+
+
+func _on_node_shown(dialogue: String, _node: String) -> void:
+	var who: String = str(((Dialogues.dialogues.get(dialogue, {}) as Dictionary)).get("who", ""))
+	if not play("voice_" + who):
+		play("voice")
+
+
+## Сцены приходят и уходят (меню, игра после возврата): подключаемся к ним по мере появления.
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		(node as BaseButton).pressed.connect(func() -> void: play("ui_click"))
+	elif node is Hud:
+		var hud: Hud = node as Hud
+		hud.command.connect(func(cmd: String) -> void: play(_by_prefix("commands", cmd)))
+		hud.ready.connect(func() -> void:
+			hud.journal.visibility_changed.connect(func() -> void:
+				play("ui_journal_open" if hud.journal.visible else "ui_journal_close")), CONNECT_ONE_SHOT)
+	elif node is SkillCards:
+		(node as SkillCards).picked.connect(func(_i: int) -> void: play("ui_card"))
+	elif node is DeathShow:
+		(node as DeathShow).flashback_done.connect(func() -> void: _death = false)
+	elif node is StartMenu:
+		_menu = node as StartMenu
+
+
+## Шаги Ноя, фон по части суток и музыка — раз в шаг мира, по тому, что уже случилось.
+func _on_ticked() -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell != _noah_cell:
+		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0:
+			play("step_sneak" if WorldState.sneak else ("step_run" if WorldState.gait == "run" else "step_walk"))
+		_noah_cell = cell
+	if not WorldState.combat.is_empty() and _music_event != _music_slot("combat") and not _death:
+		play("combat_start")
+	_set_loop(_amb, "_amb_event", _ambience())
+	_set_loop(_music, "_music_event", _music_slot(music_state()))
+
+
+## Что сейчас для музыки: death, combat, camp; меню — пока на экране главное меню.
+func music_state() -> String:
+	if _death:
+		return "death"
+	if is_instance_valid(_menu) and _menu.is_inside_tree() and _menu.visible:
+		return "menu"
+	return "combat" if not WorldState.combat.is_empty() else "camp"
+
+
+func _music_slot(state: String) -> String:
+	return str((data.get("music", {}) as Dictionary).get(state, ""))
+
+
+func _ambience() -> String:
+	var part: String = "amb_" + Clock.day_part(WorldState.step)
+	return part if files.has(part) else "amb_camp"
+
+
+## Петля (фон, музыка): смена — с переходом; нет файла — тишина.
+func _set_loop(p: AudioStreamPlayer, field: String, event: String) -> void:
+	if str(get(field)) == event:
+		return
+	set(field, event)
+	var list: Array = files.get(event, [])
+	var fade: float = float(data.get("fade_seconds", 1.5))
+	var tw: Tween = create_tween()
+	if p.playing:
+		tw.tween_property(p, "volume_db", -40.0, fade)
+	if list.is_empty():
+		tw.tween_callback(p.stop)
+		return
+	var stream: AudioStream = loop_stream(load_stream(str(list[0])))
+	var info: Dictionary = event_info(event)
+	tw.tween_callback(func() -> void:
+		p.stream = stream
+		p.bus = _bus(info)
+		p.volume_db = -40.0
+		p.play())
+	tw.tween_property(p, "volume_db", float(info.get("volume_db", 0.0)), fade)
+
+
+## Фон и музыка идут по кругу сами: галочку Loop при импорте ставить не нужно.
+static func loop_stream(stream: AudioStream) -> AudioStream:
+	if stream is AudioStreamWAV:
+		var wav: AudioStreamWAV = stream as AudioStreamWAV
+		if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	return stream
+
+
+## Отчёт о покрытии (#334): какие события со звуком, какие молчат, лишние файлы (имя ни к чему не
+## подходит — скорее опечатка) и файлы без строки в LICENSES.csv. licensed — имена файлов из списка.
+static func report(found: Dictionary, events: Dictionary, licensed: Array) -> Dictionary:
+	var sounding: Array[String] = []
+	var silent: Array[String] = []
+	for e: Variant in events:
+		if found.has(e):
+			sounding.append(str(e))
+		else:
+			silent.append(str(e))
+	var stray: Array[String] = []
+	var unlicensed: Array[String] = []
+	for e: Variant in found:
+		for path: Variant in found[e]:
+			if not events.has(e) and not str(e).begins_with("voice_"):
+				stray.append(str(path))
+			if not licensed.has(str(path).get_file()):
+				unlicensed.append(str(path))
+	return {"ready": sounding, "silent": silent, "stray": stray, "unlicensed": unlicensed}
+
+
+## Имена файлов из assets/sound/LICENSES.csv (первый столбец; строка-заголовок пропускается).
+static func licensed_files(csv_path: String = ROOT + "/LICENSES.csv") -> Array[String]:
+	var out: Array[String] = []
+	if not FileAccess.file_exists(csv_path):
+		return out
+	var lines: PackedStringArray = FileAccess.get_file_as_string(csv_path).split("\n", false)
+	for i: int in range(1, lines.size()):
+		var file: String = lines[i].get_slice(",", 0).strip_edges().get_file()
+		if file != "":
+			out.append(file)
+	return out
