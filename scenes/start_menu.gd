@@ -30,6 +30,8 @@ var _portrait: TextureRect
 ## «Новая игра» после пройденного пролога: игрок выбирает, с пролога или сразу в лагерь.
 var choosing_prologue: bool = false
 var back_button: Button
+## Звуки кнопок (#344): места под файлы — data/menu.json; нет файла — тишина.
+var sounds: MenuSounds
 var skip_prologue: bool = false
 ## «Сообщить об ошибке» (#348): собрать архив-отчёт; подменяется в тестах.
 var _report: Callable = func() -> String:
@@ -42,6 +44,8 @@ func _ready() -> void:
 	layer = 40
 	backdrop = MenuBackdrop.new()
 	add_child(backdrop)
+	sounds = MenuSounds.new()
+	add_child(sounds)
 	var page: Control = Control.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.theme = Theme.new()
@@ -106,7 +110,7 @@ func _ready() -> void:
 	_primary.pressed.connect(_first)
 	_secondary.pressed.connect(_second)
 	# «Назад» в выборе пролога (#342, Ж5): с одной мышью из выбора тоже есть выход.
-	back_button = _button(box)
+	back_button = _button(box, "back")
 	back_button.text = "Назад"
 	back_button.visible = false
 	back_button.pressed.connect(_choices)
@@ -154,6 +158,7 @@ func _build_settings(center: CenterContainer) -> void:
 	back.text = "Назад   ·   Esc"
 	Ink.style(back)
 	back.pressed.connect(close_settings)
+	sounds.attach(back, "back")
 	box.add_child(back)
 
 
@@ -213,8 +218,9 @@ static func last_played_words() -> String:
 	return "%02d.%02d.%d, %02d:%02d" % [int(d["day"]), int(d["month"]), int(d["year"]), int(d["hour"]), int(d["minute"])]
 
 
-func _button(box: VBoxContainer) -> Button:
+func _button(box: VBoxContainer, sound: String = "press") -> Button:
 	var button: Button = Button.new()
+	sounds.attach(button, sound)
 	button.custom_minimum_size.y = 46
 	Ink.style(button)
 	button.add_theme_font_size_override("font_size", 21)
@@ -417,6 +423,8 @@ static func replace_words() -> String:
 
 
 func _input(event: InputEvent) -> void:
+	if visible and not (settings_open() and settings.listening):
+		sounds.nav(event)
 	if settings_open():
 		var key: InputEventKey = event as InputEventKey
 		if settings.listening and key != null and key.pressed and not key.echo:
