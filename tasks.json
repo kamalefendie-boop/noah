@@ -74,13 +74,9 @@
       "issue": 384,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-80f9f5ca582f92c0",
-      "areas": [
-        "assets/characters/goblin_scavenger"
-      ],
-      "note": "",
-      "updated": "2026-12-18T18:50:21+00:00"
+      "state": "free",
+      "note": "Кисти и риг пятёрки переделывает Codex; Issue закрыт",
+      "updated": "2026-12-18T23:46:21+00:00"
     }
   }
 }
