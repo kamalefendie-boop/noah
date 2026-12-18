@@ -116,7 +116,7 @@
       "issue": 313,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "data/grey/stress.json",
@@ -129,9 +129,10 @@
         "data/grey/snapshots",
         "data/grey/paths"
       ],
-      "note": "",
-      "updated": "2026-12-18T07:28:32+00:00",
-      "slot": true
+      "note": "серая арка по поручению автора",
+      "updated": "2026-12-18T07:28:38+00:00",
+      "slot": true,
+      "pr": 316
     }
   }
 }
