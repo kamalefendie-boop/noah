@@ -38,13 +38,22 @@
       "issue": 283,
       "after": [],
       "manual": true,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
-        "docs/art/tent"
+        "docs/art/tent",
+        "assets/tent",
+        "tools/art/tent",
+        "scenes/levels/tent_test.gd",
+        "scenes/levels/tent_test.gd.uid",
+        "scenes/levels/tent_test.tscn",
+        "scenes/levels/tent",
+        "shaders/tent",
+        "tests/test_tent.gd",
+        "tests/test_tent.gd.uid"
       ],
       "note": "Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали.",
-      "updated": "2026-12-17T21:02:33+00:00"
+      "updated": "2026-12-18T16:56:34+00:00"
     },
     "NO-345": {
       "title": "Лог сессии: события меню",
