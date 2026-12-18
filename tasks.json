@@ -77,10 +77,10 @@
       "state": "active",
       "owner": "agent-80f9f5ca582f92c0",
       "areas": [
-        "assets/characters/crossbow"
+        "assets/characters/goblin_scavenger"
       ],
       "note": "",
-      "updated": "2026-12-18T18:50:19+00:00"
+      "updated": "2026-12-18T18:50:21+00:00"
     }
   }
 }
