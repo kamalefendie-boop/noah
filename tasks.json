@@ -66,9 +66,10 @@
         "docs/world-system.md"
       ],
       "note": "События меню в логе сессии; test_menu_log",
-      "updated": "2026-12-18T16:48:14+00:00",
+      "updated": "2026-12-18T17:11:46+00:00",
       "slot": true,
-      "pr": 375
+      "pr": 375,
+      "merging": true
     },
     "NO-346": {
       "title": "Памятка тестеру",
