@@ -87,7 +87,24 @@
       "issue": 385,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-a00a11e5ffbad4bd",
+      "areas": [
+        "scenes/levels/camp",
+        "scenes/levels/camp_test.gd",
+        "scenes/levels/camp_test.gd.uid",
+        "scenes/levels/camp_test.tscn",
+        "scenes/levels/tent/shell.gd",
+        "scenes/levels/tent/items.gd",
+        "scenes/levels/tent_test.gd",
+        "shaders/tent/canvas.gdshader",
+        "tests/test_camp_layout.gd",
+        "tests/test_camp_layout.gd.uid",
+        "tools/art/camp",
+        "docs/art/camp"
+      ],
+      "note": "",
+      "updated": "2026-12-18T18:52:28+00:00"
     }
   }
 }
