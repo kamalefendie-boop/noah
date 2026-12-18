@@ -164,10 +164,11 @@
         "tests/test_main_menu_info.gd",
         "tests/test_bug_report.gd",
         "tests/test_bug_report.gd.uid",
-        "tests/test_settings_page.gd"
+        "tests/test_settings_page.gd",
+        "tests/test_start_menu.gd"
       ],
       "note": "",
-      "updated": "2026-12-18T12:32:11+00:00"
+      "updated": "2026-12-18T12:35:50+00:00"
     }
   }
 }
