@@ -160,17 +160,20 @@
       "issue": 350,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/noah_locator.gd",
         "tests/test_noah_locator.gd",
         "shaders/noah_xray.gdshader",
-        "shaders/noah_xray_mark.gdshader"
+        "shaders/noah_xray.gdshader.uid",
+        "shaders/noah_xray_mark.gdshader",
+        "shaders/noah_xray_mark.gdshader.uid"
       ],
-      "note": "",
-      "updated": "2026-12-18T12:49:11+00:00",
-      "slot": true
+      "note": "Силуэт тушью сквозь преграду; tests 9/9",
+      "updated": "2026-12-18T12:51:40+00:00",
+      "slot": true,
+      "pr": 352
     }
   }
 }
