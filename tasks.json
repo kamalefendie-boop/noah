@@ -65,7 +65,7 @@
       "issue": 109,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "art/ui/glyphs",
@@ -87,9 +87,10 @@
         "tests/test_memory_page.gd",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-18T04:21:22+00:00",
-      "slot": true
+      "note": "значки и иконки, кадры проверены",
+      "updated": "2026-12-18T04:21:34+00:00",
+      "slot": true,
+      "pr": 310
     },
     "NO-179": {
       "title": "Эффекты тушью в игре",
