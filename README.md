@@ -19,3 +19,4 @@
 | [NO-179](https://github.com/kamalefendie-boop/noah/issues/179) | Эффекты тушью в игре | В работе | agent-864c8a764cfd3b92 | [PR #309](https://github.com/kamalefendie-boop/noah/pull/309) · шаг 1 слит, PR 309 · tests/test_ink_fx.gd, core/combat_strikes.gd, scenes/world_view.gd, scenes/death_show.gd |
 | [NO-283](https://github.com/kamalefendie-boop/noah/issues/283) | Проба палатки отряда — ткань, снаряжение и вид в разрезе | Пауза | codex-a00a11e5ffbad4bd | Ждём выбора автора. Коллаж в codex/283-tent, ceb531c. Сцену не начинали. · docs/art/tent |
 | [NO-312](https://github.com/kamalefendie-boop/noah/issues/312) | Драматург: куски истории из шаблонов | В работе | agent-94490bd96fd0673a | core/drama.gd, core/drama_state.gd, data/drama_templates.json, tests/test_drama_templates.gd, tests/test_drama_templates.gd.uid |
+| [NO-313](https://github.com/kamalefendie-boop/noah/issues/313) | Серая арка: потолок 15, новые имена, срыв | Свободно | — |  |
