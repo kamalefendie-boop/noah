@@ -129,7 +129,7 @@
       "issue": 348,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/pause_menu.gd",
@@ -151,7 +151,7 @@
         "tests/test_start_menu.gd"
       ],
       "note": "шесть правок меню по аудиту",
-      "updated": "2026-12-18T12:50:52+00:00",
+      "updated": "2026-12-18T12:51:03+00:00",
       "slot": true,
       "pr": 350
     },
