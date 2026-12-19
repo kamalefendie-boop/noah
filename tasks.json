@@ -167,9 +167,10 @@
         "tests/test_wayfinding.gd"
       ],
       "note": "Ветка codex/visual-transfer, полный прогон 1424/1426",
-      "updated": "2026-12-19T17:08:16+00:00",
+      "updated": "2026-12-19T17:18:18+00:00",
       "slot": true,
-      "pr": 407
+      "pr": 407,
+      "merging": true
     }
   }
 }
