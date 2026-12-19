@@ -115,7 +115,7 @@
       "issue": 400,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/occupancy.gd",
@@ -134,9 +134,10 @@
         "data/grey",
         "data/arc1"
       ],
-      "note": "",
-      "updated": "2026-12-19T02:52:51+00:00",
-      "slot": true
+      "note": "Одна клетка — один человек",
+      "updated": "2026-12-19T02:52:53+00:00",
+      "slot": true,
+      "pr": 402
     }
   }
 }
