@@ -68,6 +68,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-396": {
+      "title": "Окружение, фон и текстуры — памятка для нового чата",
+      "issue": 396,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
