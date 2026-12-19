@@ -20,3 +20,4 @@
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-397](https://github.com/kamalefendie-boop/noah/issues/397) | Остаток лагеря — заменить все болванки, кроме скрытого дерева | Пауза | codex-bf67085b3ca62275 | Локально f152104, 19 замен, 38 пар кадров. GUT 1388 прошли, 2 ожидают, 0 падений. Готово к просмотру, публикация ожидает решения автора. · docs/art/camp, scenes/levels/camp, scenes/levels/camp_test.gd, scenes/levels/mill/kit.gd, shaders/mill/cut.gdshader, shaders/tent/canvas.gdshader, assets/camp, tests/test_camp_layout.gd, tests/test_mill.gd |
 | [NO-399](https://github.com/kamalefendie-boop/noah/issues/399) | Рисованный лагерь — проба на восточном углу | В работе | codex-bf67085b3ca62275 | docs/art/paint-probe |
+| [NO-400](https://github.com/kamalefendie-boop/noah/issues/400) | Одна клетка — один человек | Свободно | — |  |
