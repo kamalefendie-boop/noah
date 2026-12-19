@@ -90,10 +90,17 @@
       "state": "active",
       "owner": "codex-bf67085b3ca62275",
       "areas": [
-        "docs/art/camp"
+        "docs/art/camp",
+        "scenes/levels/camp",
+        "scenes/levels/camp_test.gd",
+        "scenes/levels/mill/kit.gd",
+        "shaders/mill/cut.gdshader",
+        "assets/camp",
+        "tests/test_camp_layout.gd",
+        "tests/test_mill.gd"
       ],
       "note": "",
-      "updated": "2026-12-19T00:42:40+00:00"
+      "updated": "2026-12-19T00:47:30+00:00"
     }
   }
 }

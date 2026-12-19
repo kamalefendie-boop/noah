@@ -19,4 +19,4 @@
 | [NO-364](https://github.com/kamalefendie-boop/noah/issues/364) | Йон: новые кисти вместо оплавленных | В работе | agent-94490bd96fd0673a | assets/characters/yon/yon_rigged.glb, assets/characters/models.json |
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-396](https://github.com/kamalefendie-boop/noah/issues/396) | Окружение, фон и текстуры — памятка для нового чата | В работе | codex-a00a11e5ffbad4bd | docs/art/environment.md |
-| [NO-397](https://github.com/kamalefendie-boop/noah/issues/397) | Остаток лагеря — заменить все болванки, кроме скрытого дерева | В работе | codex-bf67085b3ca62275 | docs/art/camp |
+| [NO-397](https://github.com/kamalefendie-boop/noah/issues/397) | Остаток лагеря — заменить все болванки, кроме скрытого дерева | В работе | codex-bf67085b3ca62275 | docs/art/camp, scenes/levels/camp, scenes/levels/camp_test.gd, scenes/levels/mill/kit.gd, shaders/mill/cut.gdshader, assets/camp, tests/test_camp_layout.gd, tests/test_mill.gd |
