@@ -74,14 +74,15 @@
       "issue": 396,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-a00a11e5ffbad4bd",
       "areas": [
         "docs/art/environment.md"
       ],
-      "note": "",
-      "updated": "2026-12-19T00:49:13+00:00",
-      "slot": true
+      "note": "d8202b1, GUT 1385/1387, два ожидают. Запуск игры и лагеря прошёл. Только документация, Actions пропускаются.",
+      "updated": "2026-12-19T00:49:50+00:00",
+      "slot": true,
+      "pr": 398
     },
     "NO-397": {
       "title": "Остаток лагеря — заменить все болванки, кроме скрытого дерева",
