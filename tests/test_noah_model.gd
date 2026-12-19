@@ -33,37 +33,33 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	WorldState.items["knives"] = 3
 	WorldState.combat = {}
 	fig.build(holder, null, null)
-	assert_eq(fig._belt.slots.size(), 3)
-	assert_true(fig._belt.slots[2].visible)
-	assert_true(fig._belt.scabbard.visible)
-	assert_true(fig._belt.stowed.visible)
 	assert_false(fig._held_knife.visible)
+	assert_false(fig._held_knife.main.visible)
+	for node: Node in holder.find_children("*", "", true, false):
+		assert_false(node.scene_file_path.get_file() in ["sheathed_knife.glb", "scabbard.glb"])
 	WorldState.combat = {"active": true}
 	fig._show_knives()
 	assert_true(fig._held_knife.visible)
-	assert_false(fig._belt.stowed.visible)
 	assert_eq(fig._held_knife.grip, 0.0)
-	fig._show_knives(float(fig._held_knife.settings["reach_s"]))
-	assert_eq(fig._held_knife.grip, 0.0)
-	fig._show_knives(0.1)
+	var reach: float = fig._held_knife.settings["reach_s"]
+	fig._show_knives(reach - 0.10)
 	assert_gt(fig._held_knife.grip, 0.0)
 	assert_lt(fig._held_knife.grip, 1.0)
-	fig._show_knives(0.3)
+	assert_false(fig._held_knife.main.visible)
+	fig._show_knives(0.11)
 	assert_eq(fig._held_knife.grip, 1.0)
-	assert_false(fig._belt.slots[2].visible)
-	assert_true(fig._belt.slots[1].visible)
+	assert_true(fig._held_knife.main.is_visible_in_tree())
 	assert_eq(WorldState.items["knives"], 3)
 	WorldState.items["knives"] = 0
 	fig._show_knives()
 	assert_false(fig._held_knife.visible)
+	assert_false(fig._held_knife.main.visible)
 	assert_eq(fig._held_knife.grip, 0.0)
-	assert_false(fig._belt.slots[0].visible)
-	assert_false(fig._belt.scabbard.visible)
 	WorldState.combat = combat
 	WorldState.items = items
 
 
-func test_draw_keeps_hand_on_handle_and_pulls_straight_before_lifting() -> void:
+func test_draw_from_chest_keeps_wrist_aligned_and_grip_stable() -> void:
 	var holder: Node3D = Node3D.new()
 	add_child_autofree(holder)
 	var fig: NoahFigure = NoahFigure.new()
@@ -74,49 +70,44 @@ func test_draw_keeps_hand_on_handle_and_pulls_straight_before_lifting() -> void:
 	fig.build(holder, null, null)
 	var sk: Skeleton3D = fig._noah_skeleton
 	var wrist: int = sk.find_bone("RightHand")
-	var grip: Transform3D = Transform3D.IDENTITY
-	for i: int in 5:
-		var step: float = [0.0, 0.70, 0.16, 0.16, 0.45][i]
-		fig._show_knives(step)
-		sk.reset_bone_poses()
-		fig._noah_anim.seek(fig._held_knife.elapsed, true)
-		fig._belt._process_modification()
-		fig._held_knife._process_modification()
-		var knife: Transform3D = fig._held_knife.main.transform
-		var local: Transform3D = fig._belt.scabbard.transform.affine_inverse() * knife
-		var hand: Transform3D = knife.affine_inverse() * sk.get_bone_global_pose(wrist)
-		if i == 1:
-			grip = hand
-			assert_almost_eq(fig._held_knife.grip, 1.0, 0.0001)
-		if i > 1:
-			assert_lt(hand.origin.distance_to(grip.origin), 0.0001)
-			assert_gt(hand.basis.y.dot(grip.basis.y), 0.9999)
-		if i < 4:
-			assert_lt(absf(local.origin.x) + absf(local.origin.z), 0.0001)
-			assert_gt(local.basis.y.dot(Vector3.UP), 0.9999)
-			var travel: float = [0.0, 0.0, -0.0955, -0.191][i]
-			assert_almost_eq(local.origin.y, travel, 0.0001)
-		else:
-			assert_gt(knife.basis.y.dot(Vector3.UP), 0.8)
-			assert_gt(knife.origin.z - sk.get_bone_global_pose(sk.find_bone("Hips")).origin.z, 0.24)
-	# На обратном замахе при ходьбе предплечье раньше задевало торец.
-	WorldState.combat = {}
-	fig._show_knives()
-	assert_true(fig._belt.stowed.visible)
-	assert_false(fig._belt.slots[0].visible)
-	fig._noah_anim.play("walk")
-	var clearance: float = INF
-	for i: int in 24:
-		sk.reset_bone_poses()
-		fig._noah_anim.seek(i * fig._noah_anim.current_animation_length / 24.0, true)
-		fig._belt._process_modification()
-		fig._held_knife._process_modification()
-		var dock: Transform3D = fig._belt.scabbard.transform
-		var elbow: Vector3 = sk.get_bone_global_pose(sk.find_bone("RightLowerArm")).origin
-		var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
-				elbow, sk.get_bone_global_pose(wrist).origin, dock.origin, dock * Vector3(0.0, -0.067, 0.0))
-		clearance = minf(clearance, near[0].distance_to(near[1]))
-	assert_gt(clearance, 0.04)
+	var reach: float = fig._held_knife.settings["reach_s"]
+	var guard: float = fig._held_knife.settings["guard_s"]
+	for motion: StringName in LOOPS:
+		fig._noah_anim.play(motion)
+		fig._held_knife.advance_draw(false, 0.0)
+		var grip: Transform3D = Transform3D.IDENTITY
+		var previous: Quaternion = Quaternion.IDENTITY
+		for i: int in 21:
+			var time: float = reach * minf(i / 10.0, 1.0) + guard * maxf(0.0, (i - 10) / 10.0)
+			fig._show_knives(time - fig._held_knife.elapsed)
+			sk.reset_bone_poses()
+			fig._noah_anim.seek(fposmod(time, fig._noah_anim.current_animation_length), true)
+			fig._held_knife._process_modification()
+			var hand: Transform3D = sk.get_bone_global_pose(wrist)
+			var forearm: Vector3 = hand.origin - sk.get_bone_global_pose(sk.find_bone("RightLowerArm")).origin
+			var palm: Vector3 = sk.get_bone_global_pose(sk.find_bone("RightMiddleProximal")).origin - hand.origin
+			assert_lt(rad_to_deg(forearm.angle_to(palm)), 26.0, motion)
+			var rotation: Quaternion = hand.basis.get_rotation_quaternion()
+			if i > 0:
+				assert_lt(rad_to_deg(previous.angle_to(rotation)), 65.0, motion)
+			previous = rotation
+			assert_eq(fig._held_knife.main.visible, i >= 10)
+			if i < 10:
+				continue
+			var knife: Transform3D = fig._held_knife.main.transform
+			var chest: Transform3D = sk.get_bone_global_pose(sk.find_bone("UpperChest"))
+			var local: Vector3 = chest.affine_inverse() * knife.origin
+			assert_almost_eq(knife.basis.y.length(), 0.85, 0.0001)
+			if i == 10:
+				assert_lt(local.distance_to(Vector3(0.0, 0.0, 0.16)), 0.063, motion)
+				grip = knife.affine_inverse() * hand
+			else:
+				var held: Transform3D = knife.affine_inverse() * hand
+				assert_lt(held.origin.distance_to(grip.origin), 0.0001)
+				assert_gt(held.basis.y.normalized().dot(grip.basis.y.normalized()), 0.9999)
+			if i == 20:
+				assert_gt(knife.basis.y.normalized().dot(chest.basis.y), 0.8)
+				assert_gt(local.z, 0.24)
 	WorldState.combat = combat
 	WorldState.items = items
 

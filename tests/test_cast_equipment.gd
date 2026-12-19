@@ -172,7 +172,10 @@ func test_catalog_poses_and_equipment() -> void:
 				var across: Vector3 = Pose.axes(preview.skeleton, side).x
 				assert_gt(absf(across.dot(handle.transform.basis.y.normalized())), 0.999, key + side)
 			if key == "noah":
+				assert_almost_eq(gear.main.scale.x, 0.85, 0.0001)
 				_check_knife(mesh, preview.skeleton, gear.main)
+			elif key == "shchuka":
+				assert_almost_eq(gear.main.scale.x, 1.0, 0.0001)
 			assert_true(gear.main.transform.is_finite(), key)
 			assert_gt(gear.main.position.length(), 0.1, key)
 			if key == "yon":

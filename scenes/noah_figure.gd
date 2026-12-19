@@ -51,9 +51,7 @@ const STANCE_M: float = 0.02
 
 var _noah_anim: AnimationPlayer
 var _noah_skeleton: Skeleton3D
-const BeltKnives = preload("res://scenes/cast_knives.gd")
 const HandGear = preload("res://scenes/noah_draw.gd")
-var _belt: BeltKnives
 var _held_knife: HandGear
 var _eye_anchor: Node3D
 var _eye_on_head: Transform3D
@@ -259,14 +257,10 @@ func _build_model() -> bool:
 	recovery = ReturnPose.new()
 	recovery.name = "ReturnPose"
 	sk.add_child(recovery)
-	_belt = BeltKnives.new()
-	sk.add_child(_belt)
-	_belt.setup_draw()
 	var palms: HandGear.Pose = HandGear.Pose.new()
 	palms.locomotion = _noah_anim
 	sk.add_child(palms)
 	_held_knife = HandGear.new()
-	_held_knife.belt = _belt
 	_held_knife.preserve_free_pose = true
 	sk.add_child(_held_knife)
 	_held_knife.equip(_noah_anim, "thrower")
@@ -360,12 +354,11 @@ static func _eye_rest() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), NOAH_EYE_REST)
 
 
-## В бою один нож переходит из ножен в руку. Инвентарь остаётся источником количества.
+## Нож появляется при касании нагрудного ремня. Запас определяет только инвентарь.
 func _show_knives(delta: float = 0.0) -> void:
 	var count: int = int(WorldState.items.get("knives", 0))
 	var drawn: bool = count > 0 and not WorldState.combat.is_empty() and not _noah_dying
 	_held_knife.advance_draw(drawn, delta)
-	_belt.inventory(count, drawn)
 
 
 ## Поза по состоянию мира, плавный переход; шаг анимации — под скорость фигурки, чтобы ноги не скользили.

@@ -2,7 +2,6 @@ extends Node3D
 ## Локальная примерка костюмов и оружия. Запускается отдельно от симуляции мира.
 
 const Equipment = preload("res://scenes/cast_equipment.gd")
-const BeltKnives = preload("res://scenes/cast_knives.gd")
 const Cloth = preload("res://scenes/cast_cloth.gd")
 const Pose = preload("res://scenes/cast_pose.gd")
 const Scavenger = preload("res://scenes/cast_scavenger.gd")
@@ -100,10 +99,6 @@ func show_model(index: int) -> void:
 		inspect_left = equipment.is_bow()
 	else:
 		skeleton.add_child(Pose.new())
-	if key == "noah":
-		var belt: BeltKnives = BeltKnives.new()
-		skeleton.add_child(belt)
-		belt.display(2)
 	var motion: String = "walk" if outfit[1] == "" else str(outfit[1])
 	mixer.play(motion if mixer.has_animation(motion) else "stock/" + motion)
 	title.text = "%s   ·   %d / %d\n← →   модель      ↑ ↓   поворот      Tab   кисть      Пробел   пауза" % [catalog[slot]["name"], slot + 1, catalog.size()]

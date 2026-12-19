@@ -20,6 +20,7 @@ var arrow: Node3D
 var strings: Array[MeshInstance3D] = []
 var weapon: String
 var grip: float = 1.0
+var item_scale: float = 1.0
 
 
 ## Конец непетлевого удара плавно возвращается в исходную стойку.
@@ -106,7 +107,7 @@ func _process_modification() -> void:
 		var shaft: Vector3 = (left.origin - right.origin).normalized()
 		right.basis = Basis(Quaternion(right.basis.y, shaft)) * right.basis
 		right.origin = right.origin.lerp(left.origin, 0.4)
-	main.transform = right
+	main.transform = right.scaled_local(Vector3.ONE * item_scale)
 	if offhand != null:
 		offhand.transform = _palm(sk, "Left", grip)
 
@@ -129,6 +130,8 @@ func _prepare_grips() -> void:
 	while model != null and model.scene_file_path.is_empty():
 		model = model.get_parent()
 	_poses = profiles.get(model.scene_file_path.get_base_dir().get_file(), {}) if model != null else {}
+	var right: Dictionary = _poses.get("Right", {})
+	item_scale = float(right.get("scale", 1.0)) if right.get("item") == weapon else 1.0
 	for side: String in _poses:
 		var rotations: Array = _poses[side]["rotations"]
 		var joints: Dictionary[int, Quaternion] = {}

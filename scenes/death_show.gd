@@ -11,7 +11,7 @@ extends CanvasLayer
 ## 2. При возврате — непрерывный повтор глазами Ноя. Старые снимки без меток — нарезка
 ##    с ограничением резких смен по ux U29. Чернильный шейдер общий для обоих вариантов.
 ##    «Спокойный флешбек» (Settings.calm_flashback) — кадры дольше, без врезок, переходы плавные.
-## 3. Пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
+## 3. Сердцебиение, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
 ## 4. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
 ##    игры после возврата: камп читает noah_face() и phantom_tint(). Край экрана занят тоном места.
 ## Без графики (headless) ничего не снимается и не пишется; показ выключен (force_show — для тестов).
@@ -19,7 +19,13 @@ extends CanvasLayer
 signal death_shown
 signal flashback_done
 
-enum Phase { IDLE, DYING, FLASHBACK, WAKING }
+enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
+
+const HEARTBEAT: String = "res://assets/video/noah_heartbeat.ogv"
+const HEARTBEAT_TIMEOUT: float = 5.1  # пять секунд ролика и запас на последний кадр
+var _heartbeat: VideoStreamPlayer
+var _cinema: ColorRect
+var _movie_time: float = 0.0
 
 const Memory = preload("res://scenes/death_memory.gd")
 const Sound = preload("res://scenes/death_sound.gd")
@@ -241,6 +247,11 @@ func _ready() -> void:
 	_flash.material = _flash_mat
 	_flash.visible = false
 	add_child(_flash)
+	_cinema = ColorRect.new()
+	_cinema.color = Color.BLACK
+	_cinema.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cinema.hide()
+	add_child(_cinema)
 	# Пока идёт показ, клики до интерфейса не доходят (клавиши камп не принимает сам).
 	_blocker = Control.new()
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -398,6 +409,11 @@ func _process(delta: float) -> void:
 			_record(delta)
 		Phase.WAKING:
 			_advance_wake(delta)
+		Phase.HEARTBEAT:
+			_movie_time += delta
+			# Отказ декодера не должен навсегда запирать ввод.
+			if not _heartbeat.is_playing() or _movie_time > HEARTBEAT_TIMEOUT:
+				_end_heartbeat()
 		Phase.DYING:
 			_advance_dying(delta)
 		Phase.FLASHBACK:
@@ -873,11 +889,10 @@ func _advance_flashback(delta: float) -> void:
 			_cut_t -= float(c["seconds"])
 			_next_cut()
 	if _flash_left <= fade_seconds():
-		# До первого вдоха держим веки закрытыми, иначе на миг виден общий план.
-		# У спокойной и старой нарезки сохраняем плавный выход в мир.
+		# До ролика держим фон закрытым, иначе на миг виден общий план.
 		var fade: float = fade_seconds()
 		var a: float = clampf(_flash_left / fade, 0.0, 1.0) if fade > 0.0 else 0.0
-		_flash_bg.modulate.a = 1.0 if _edited else a
+		_flash_bg.modulate.a = 1.0 if _edited or can_capture() else a
 		_flash.modulate.a = a
 	if _flash_left <= 0.0:
 		_end_flashback()
@@ -909,6 +924,60 @@ func _end_flashback() -> void:
 	_flash_bg.modulate.a = 1.0
 	_flash_mat.set_shader_parameter("echo_frame", null)
 	_echoes.clear()
+	if not _start_heartbeat():
+		_start_wake()
+
+
+## После аварийного выхода запись глаз может отсутствовать даже при сохранённой смерти.
+func play_return() -> bool:
+	if Head.flashback_pending and play_flashback():
+		return true
+	if not can_capture() or blocking() or Head.deaths.is_empty():
+		return false
+	_calm = Settings.calm_flashback_on()
+	_repeat = not bool(Head.last_death().get("new", true))
+	_recall_way = str(Head.last_death().get("way", ""))
+	_stress = Growth.stage_index()
+	return _start_heartbeat()
+
+
+func _start_heartbeat() -> bool:
+	if not can_capture() or not ResourceLoader.exists(HEARTBEAT):
+		return false
+	var stream: VideoStream = load(HEARTBEAT) as VideoStream
+	if stream == null:
+		return false
+	if _heartbeat == null:
+		var fit: AspectRatioContainer = AspectRatioContainer.new()
+		fit.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fit.ratio = 1920.0 / 800.0
+		_cinema.add_child(fit)
+		_heartbeat = VideoStreamPlayer.new()
+		_heartbeat.expand = true
+		fit.add_child(_heartbeat)
+		_heartbeat.finished.connect(_end_heartbeat)
+	_sound.silence()
+	_heartbeat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
+	_heartbeat.stream = stream
+	_movie_time = 0.0
+	phase = Phase.HEARTBEAT
+	_cinema.show()
+	_blocker.show()
+	_blocker.grab_focus()
+	_heartbeat.play()
+	return true
+
+
+func _end_heartbeat() -> void:
+	if phase != Phase.HEARTBEAT:
+		return
+	_cinema.hide()
+	_heartbeat.stop()
+	_heartbeat.stream = null
+	_start_wake()
+
+
+func _start_wake() -> void:
 	if _sound != null:
 		_sound.wake(_repeat)
 	if is_instance_valid(_live) and can_capture():

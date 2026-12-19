@@ -477,6 +477,21 @@ func _camp() -> Node3D:
 	return scene
 
 
+func test_heartbeat_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
+	var movie: VideoStream = load(DeathShow.HEARTBEAT) as VideoStream
+	assert_not_null(movie)
+	assert_true(movie is VideoStreamTheora)
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	assert_false(show.play_return())
+	TestKit.die()
+	Head.flashback_pending = true
+	assert_false(show.play_return())
+	assert_false(show.blocking())
+	assert_true(Head.flashback_pending)
+	Head.flashback_pending = false
+
+
 func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> void:
 	assert_false(DeathShow.can_capture(), "тесты идут без графики")
 	var camp: Node3D = _camp()

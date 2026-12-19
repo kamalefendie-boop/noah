@@ -266,7 +266,7 @@ func _start_play() -> void:
 	if not LoopManager.last_record().is_empty():
 		_hud.show_arc_end(LoopManager.last_record())
 	# Игру закрыли посреди показа смерти: мир уже восстановлен, флешбек доигрывается.
-	if Head.flashback_pending and not _show.play_flashback():
+	if Head.flashback_pending and not _show.play_return():
 		_show.clear_pending()
 	Clock.running = true
 
@@ -1072,7 +1072,7 @@ func _on_world_restored(info: Dictionary) -> void:
 		"death":
 			# Флешбек из стоп-кадров глазами Ноя; строка о смерти и возврате словами Ноя (U2) —
 			# после него: в шапке карт или мыслью. Кадров нет (без графики, срыв) — только заливка.
-			if Head.flashback_pending and _show.play_flashback():
+			if not _quiet() and not Development.breakdown_running() and _show.play_return():
 				_toast.clear()  # строка прошлой жизни под флешбеком не висит
 			else:
 				_show.clear_pending()
