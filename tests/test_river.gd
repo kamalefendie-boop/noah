@@ -46,3 +46,37 @@ func test_spray_starts_when_blade_enters_water() -> void:
 	assert_lt(tip.x,0.)
 	camp.set_phase(entry+TAU)
 	assert_almost_eq(float(mat.get_shader_parameter("angle")),entry+TAU,.001)
+
+
+func test_ford_mask_and_single_splash() -> void:
+	var camp: Camp = add_child_autofree(preload("res://scenes/levels/camp_test.tscn").instantiate()) as Camp
+	camp.set_process(false)
+	var ground: Ground = camp.get_node("Floor")
+	if not InkFx.can_show():
+		assert_null(InkFx.fly(camp,"water_splash",Vector3.ZERO,Vector3.RIGHT,"ford"))
+		return
+	assert_true(ground.on_ford(Vector2(84.,105.5)))
+	assert_false(ground.on_ford(Vector2(58.,104.)))
+	assert_false(ground.on_ford(Vector2(84.,84.)))
+	camp.inspect(Vector2(84.,105.),7.)
+	camp._step(Vector2(-1,1),.47)
+	var effects: Array[InkFx] = []
+	for child: Node in camp.get_children():
+		if child is InkFx:
+			effects.append(child)
+	assert_eq(effects.size(),1)
+	if effects.size()!=1:
+		return
+	var splash: InkFx = effects[0]
+	var ring: MeshInstance3D = splash.get_node("StepRing")
+	var wakes: MultiMeshInstance3D = ground.get_node("Wakes")
+	var water: MeshInstance3D = ground.get_node("Water")
+	var stones: MultiMeshInstance3D = ground.get_node("Details")
+	assert_lt(water.material_override.render_priority,wakes.material_override.render_priority)
+	assert_lt(wakes.material_override.render_priority,ring.material_override.render_priority)
+	assert_lt(ring.material_override.render_priority,stones.material_override.render_priority)
+	assert_almost_eq(ring.global_position.y,.018,.001)
+	splash._process(.25)
+	assert_almost_eq(float(ring.material_override.get_shader_parameter("age")),.5,.001)
+	splash._process(.26)
+	assert_true(splash.is_queued_for_deletion())

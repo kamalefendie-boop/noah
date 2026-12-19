@@ -49,6 +49,7 @@ var _frames: int = 1
 var _loop: bool = false
 var _t: float = 0.0
 var _mat: ShaderMaterial = null
+var _ring: ShaderMaterial
 var _decal: Decal = null
 var _ground_frames: Array[Texture2D] = []
 
@@ -153,6 +154,8 @@ static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: Stri
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	quad.extra_cull_margin = 4.0
 	fx.add_child(quad)
+	if id == "water_splash":
+		fx._add_ring()
 	parent.add_child(fx)
 	fx.global_position = at
 	return fx
@@ -193,6 +196,19 @@ static func ground(parent: Node3D, id: String, at: Vector3, key: String) -> InkF
 	return fx
 
 
+# Всплеск уже ставится на 20 см выше воды. Круги живут вместе с его кадрами.
+func _add_ring() -> void:
+	var surface: MeshInstance3D = MeshInstance3D.new()
+	surface.name = "StepRing"
+	surface.mesh = PlaneMesh.new()
+	surface.position.y = -.182
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring = ShaderMaterial.new()
+	_ring.shader = preload("res://shaders/step_ring.gdshader")
+	surface.material_override = _ring
+	add_child(surface)
+
+
 func _setup(e: Dictionary, frames: int) -> void:
 	_fps = maxf(1.0, float(e.get("fps", 10)))
 	_frames = maxi(1, frames)
@@ -212,4 +228,6 @@ func _process(delta: float) -> void:
 	elif f >= _frames:
 		queue_free()
 		return
+	if _ring != null:
+		_ring.set_shader_parameter("age", _t * _fps / _frames)
 	_mat.set_shader_parameter("frame", float(f))

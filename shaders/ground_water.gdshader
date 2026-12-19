@@ -56,6 +56,7 @@ void fragment() {
 	vec2 uv = (p + margin) / extent;
 	float t = frozen_time < 0. ? TIME : frozen_time;
 	float shore = (noise2(p*.89)-.5)*.17 + (noise2(p*2.08)-.5)*.027;
+	shore += .052*sin(t*1.72+p.x*2.7+shore*21.)+.019*sin(t*2.9-p.x*6.3);
 	vec2 centre = uv+vec2(0.,shore/extent.y);
 	vec2 dy = vec2(0.,.26/extent.y);
 	float cover = .54*bank_mask(centre)+.23*(bank_mask(centre+dy)+bank_mask(centre-dy));
@@ -81,10 +82,14 @@ void fragment() {
 	float froth = smoothstep(.52,.96,lace)*smoothstep(-.22,.21,grain+drift)
 		*(1.-smoothstep(.62,.98,cover));
 	river += vec3(.38,.31,.22)*froth;
-	float wet = smoothstep(.016,.12,cover);
+	// Бумага проступает на коротком участке гребня. Блик гаснет вместе со штрихом.
+	float flicker = sin(t*2.4+drift*4.+p.y*3.);
+	river += vec3(.56,.47,.32)*smoothstep(.59,.96,fast)*smoothstep(.74,.99,flicker)
+		*smoothstep(-.1,.29,grain);
+	float wet = smoothstep(.016,.29,cover);
 	float edge = smoothstep(.467,.508,cover);
 	vec2 border = min(uv,1.-uv)*extent;
 	vec3 colour = mix(vec3(.009,.006,.0035),river,edge);
 	ALBEDO = mix(vec3(.011,.007,.005),colour,smoothstep(0.,10.,min(border.x,border.y)));
-	ALPHA = mix(.76*wet,.86+.14*depth-.19*ford,edge)*(grid ? .64 : 1.);
+	ALPHA = mix(.88*wet,.86+.14*depth-.19*ford,edge)*(grid ? .64 : 1.);
 }

@@ -11,6 +11,7 @@ const VIEW: Vector3 = Vector3(-40, 45, 0)
 @onready var camera: Camera3D = $Camera3D
 var focus: Vector2 = Vector2(71, 87)
 var grid: bool = false
+var _river_mask: Image
 
 
 func _ready() -> void:
@@ -21,7 +22,8 @@ func _ready() -> void:
 	land.set_shader_parameter("weights1", preload("res://assets/ground/weights1_pad.png"))
 	var river: ShaderMaterial = _plane($Water, preload("res://shaders/ground_water.gdshader"), .008)
 	river.set_shader_parameter("water", preload("res://assets/ground/water_pad.png"))
-	river.render_priority = 0
+	# Вода, пена, круги от ног, камни. Порядок не зависит от центра большой плоскости.
+	river.render_priority = -2
 	_details($Details)
 	camera.rotation_degrees = VIEW
 	get_viewport().size_changed.connect(_resize)
@@ -103,6 +105,7 @@ func _wakes(stones: Array[Transform3D]) -> void:
 	mat.set_shader_parameter("water",preload("res://assets/ground/water_pad.png"))
 	mat.set_shader_parameter("extent",EXTENT)
 	mat.set_shader_parameter("margin",PAD)
+	mat.render_priority = -1
 	wakes.material_override = mat
 	var batch: MultiMesh = MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -112,6 +115,17 @@ func _wakes(stones: Array[Transform3D]) -> void:
 		batch.set_instance_transform(i,stones[i])
 	wakes.multimesh = batch
 	add_child(wakes)
+
+
+# В пробе нет Senses и клеток мира. Синяя компонента маски — пересечение брода и реки.
+func on_ford(point: Vector2) -> bool:
+	if _river_mask == null:
+		_river_mask = preload("res://assets/ground/water_pad.png").get_image()
+	if _river_mask == null or _river_mask.is_empty():
+		return false
+	var uv: Vector2 = (point+PAD)/EXTENT
+	var texel: Vector2i = Vector2i(uv*Vector2(_river_mask.get_size()))
+	return _river_mask.get_pixelv(texel).b>.5
 
 
 func _resize() -> void:
