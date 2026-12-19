@@ -52,6 +52,39 @@ func test_scavenger_jaw_follows_head() -> void:
 	assert_eq(loose, 0)
 
 
+## При сгибании обе стороны стыка должны двигаться и освещаться одинаково.
+func _check_wrists(mesh: MeshInstance3D, key: String) -> void:
+	var body: Array = mesh.mesh.surface_get_arrays(0)
+	var hand: Array = mesh.mesh.surface_get_arrays(1)
+	var points: PackedVector3Array = body[Mesh.ARRAY_VERTEX]
+	var skin: PackedVector3Array = hand[Mesh.ARRAY_VERTEX]
+	var index: Dictionary[Vector3, int] = {}
+	for i: int in points.size():
+		index[points[i]] = i
+	var shared: Dictionary[StringName, int] = {}
+	var errors: int = 0
+	for j: int in skin.size():
+		var i: int = index.get(skin[j], -1)
+		if i < 0:
+			continue
+		var normal: Vector3 = body[Mesh.ARRAY_NORMAL][i]
+		if normal.dot(hand[Mesh.ARRAY_NORMAL][j]) < 0.999:
+			errors += 1
+		for k: int in 4:
+			var w: float = hand[Mesh.ARRAY_WEIGHTS][4 * j + k]
+			var bone: int = hand[Mesh.ARRAY_BONES][4 * j + k]
+			if not is_equal_approx(w, body[Mesh.ARRAY_WEIGHTS][4 * i + k]):
+				errors += 1
+			if w > 0.0 and bone != body[Mesh.ARRAY_BONES][4 * i + k]:
+				errors += 1
+			if w > 0.99:
+				var bind: StringName = mesh.skin.get_bind_name(bone)
+				shared[bind] = shared.get(bind, 0) + 1
+	assert_eq(errors, 0, key + " — нормали и веса запястий")
+	for side: StringName in [&"LeftLowerArm", &"RightLowerArm"]:
+		assert_gt(int(shared.get(side, 0)), 20, key + " — " + str(side))
+
+
 func test_catalog_poses_and_equipment() -> void:
 	var preview: Preview = Preview.new()
 	add_child_autofree(preview)
@@ -71,8 +104,8 @@ func test_catalog_poses_and_equipment() -> void:
 		if key in ["noah", "goblin"]:
 			heights[key] = mesh.mesh.get_aabb().size.y
 		if key.begins_with("goblin"):
-			assert_eq(mesh.mesh.get_surface_count(), 4, key)
-			var arrays: Array = mesh.mesh.surface_get_arrays(3)
+			assert_eq(mesh.mesh.get_surface_count(), 3, key)
+			var arrays: Array = mesh.mesh.surface_get_arrays(2)
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			var tips: Dictionary = {}
@@ -83,8 +116,9 @@ func test_catalog_poses_and_equipment() -> void:
 				for digit: String in ["Thumb", "Index", "Middle", "Ring", "Little"]:
 					assert_true(tips.has(StringName(side + digit + "Distal")), key + side + digit)
 			claws += 1
-		elif key != "noah":
-			assert_eq(mesh.mesh.get_surface_count(), 3, key)
+		else:
+			assert_eq(mesh.mesh.get_surface_count(), 2, key)
+		_check_wrists(mesh, key)
 		preview._process(0.35)
 		await get_tree().process_frame
 		assert_true(preview.mixer.is_playing(), key)

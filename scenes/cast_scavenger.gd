@@ -42,6 +42,9 @@ func _stone_center() -> Vector3:
 
 func sample(seconds: float) -> void:
 	player.seek(seconds, true)
+	if player.current_animation == CLIPS[0]:
+		_share_twist("Left")
+		_share_twist("Right")
 	stone.visible = player.current_animation == CLIPS[1]
 	if not stone.visible:
 		return
@@ -54,4 +57,19 @@ func sample(seconds: float) -> void:
 		stone.position = release + velocity * flight + Vector3.DOWN * 4.905 * flight * flight
 		stone.visible = stone.position.y > 0.035
 	stone.rotation.x = maxf(0.0, flight) * 12.0
+
+
+## При опоре на ладони распределяем скручивание между предплечьем и кистью.
+## Обратный поворот кисти сохраняет положение пальцев и когтей в мире.
+func _share_twist(side: String) -> void:
+	var hand: int = skeleton.find_bone(side + "Hand")
+	var lower: int = skeleton.get_bone_parent(hand)
+	var axis: Vector3 = skeleton.get_bone_pose_position(hand).normalized()
+	var local: Quaternion = skeleton.get_bone_pose_rotation(hand)
+	var delta: Quaternion = local * skeleton.get_bone_rest(hand).basis.get_rotation_quaternion().inverse()
+	var spin: Vector3 = Vector3(delta.x, delta.y, delta.z).project(axis)
+	var twist: Quaternion = Quaternion(spin.x, spin.y, spin.z, delta.w).normalized()
+	var share: Quaternion = Quaternion.IDENTITY.slerp(twist, 0.5)
+	skeleton.set_bone_pose_rotation(lower, skeleton.get_bone_pose_rotation(lower) * share)
+	skeleton.set_bone_pose_rotation(hand, share.inverse() * local)
 

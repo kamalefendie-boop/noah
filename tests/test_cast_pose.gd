@@ -6,6 +6,33 @@ const Cast = preload("res://scenes/cast_preview.gd")
 const MODEL: String = Cast.DIRECTORY + "goblin_scavenger/goblin_scavenger_rigged.glb"
 
 
+func test_crawl_shares_rotation_without_moving_palms() -> void:
+	var actor: Node3D = (load(MODEL) as PackedScene).instantiate() as Node3D
+	add_child_autofree(actor)
+	var sk: Skeleton3D = actor.get_node("%GeneralSkeleton") as Skeleton3D
+	var mixer: AnimationPlayer = AnimationPlayer.new()
+	actor.add_child(mixer)
+	mixer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var skill: Scavenger = Scavenger.new()
+	sk.add_child(skill)
+	skill.setup(sk, mixer)
+	for step: int in 24:
+		var time: float = mixer.current_animation_length * step / 24.0
+		mixer.seek(time, true)
+		var palms: Dictionary[int, Transform3D] = {}
+		for side: String in ["Left", "Right"]:
+			var hand: int = sk.find_bone(side + "Hand")
+			palms[hand] = sk.get_bone_global_pose(hand)
+		skill.sample(time)
+		for hand: int in palms:
+			var pose: Transform3D = sk.get_bone_global_pose(hand)
+			assert_lt(pose.origin.distance_to(palms[hand].origin), 0.0001)
+			assert_lt(pose.basis.get_rotation_quaternion().angle_to(palms[hand].basis.get_rotation_quaternion()), 0.002)
+			var rotation: Quaternion = sk.get_bone_pose_rotation(hand)
+			var rest: Quaternion = sk.get_bone_rest(hand).basis.get_rotation_quaternion()
+			assert_lt(rad_to_deg(rotation.angle_to(rest)), 80.0)
+
+
 func test_crawl_support_and_stone_release() -> void:
 	var actor: Node3D = (load(MODEL) as PackedScene).instantiate() as Node3D
 	add_child_autofree(actor)
@@ -23,8 +50,7 @@ func test_crawl_support_and_stone_release() -> void:
 		ids.append(sk.find_bone(mesh.skin.get_bind_name(j)))
 		bind.append(mesh.skin.get_bind_pose(j))
 	var hands: Array = mesh.mesh.surface_get_arrays(1)
-	var cuffs: Array = mesh.mesh.surface_get_arrays(2)
-	var claws: Array = mesh.mesh.surface_get_arrays(3)
+	var claws: Array = mesh.mesh.surface_get_arrays(2)
 	var low: float = 10.0
 	var high: float = -10.0
 	var raised: Vector2 = Vector2.ZERO
@@ -33,10 +59,9 @@ func test_crawl_support_and_stone_release() -> void:
 		var transforms: Array[Transform3D] = []
 		for j: int in ids.size():
 			transforms.append(sk.get_bone_global_pose(ids[j]) * bind[j])
-		var height: Vector2 = _minimum(hands, transforms, 11).min(_minimum(claws, transforms, 1))
-		# Манжета не должна проходить сквозь пол или заменять опору на пальцы.
-		var clearance: Vector2 = height.min(_minimum(cuffs, transforms, 1))
-		low = minf(low, minf(clearance.x, clearance.y))
+		# Включаем каждую вершину кисти вплоть до стыка с предплечьем.
+		var height: Vector2 = _minimum(hands, transforms).min(_minimum(claws, transforms))
+		low = minf(low, minf(height.x, height.y))
 		high = maxf(high, minf(height.x, height.y))
 		raised = raised.max(height)
 	assert_gte(low, -0.001, "Пальцы и когти над поверхностью")
@@ -57,12 +82,12 @@ func test_crawl_support_and_stone_release() -> void:
 
 
 ## Проверяем высоту кожи после деформации, включая кончики когтей.
-func _minimum(arrays: Array, transforms: Array[Transform3D], stride: int) -> Vector2:
+func _minimum(arrays: Array, transforms: Array[Transform3D]) -> Vector2:
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var height: Vector2 = Vector2.ONE * 10.0
-	for i: int in range(0, vertices.size(), stride):
+	for i: int in vertices.size():
 		var y: float = 0.0
 		for j: int in range(4 * i, 4 * i + 4):
 			if weights[j] > 0.0001:
