@@ -129,11 +129,13 @@
         "core/paths.gd",
         "tests/test_occupancy.gd",
         "tests/test_occupancy.gd.uid",
+        "tests/test_systems.gd",
+        "tests/test_schedules.gd",
         "data/grey",
         "data/arc1"
       ],
       "note": "",
-      "updated": "2026-12-19T01:54:30+00:00"
+      "updated": "2026-12-19T02:35:33+00:00"
     }
   }
 }
