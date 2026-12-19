@@ -1,0 +1,68 @@
+extends RefCounted
+## Отдельная пара рисунков для каждой палатки. Оси и срез принадлежат исходному каркасу.
+const Shell = preload("res://scenes/levels/tent/shell.gd")
+const INK: Shader = preload("res://shaders/paint_probe/ink.gdshader")
+const ART: String = "res://assets/paint_probe/"
+var frames: Dictionary[MeshInstance3D,Material] = {}
+var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
+var floors: Array[MeshInstance3D] = []
+var owners: Array[Shell] = []
+var layers: Array[Array] = []
+var enabled: bool = false
+
+func setup(objects: Dictionary) -> void:
+	for i: int in range(1,9):
+		var key: String = "squad_tent_%d"%i
+		var tent: Shell = objects[key] as Shell
+		var ground: MeshInstance3D = MeshInstance3D.new()
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.size = Vector2(tent.half_length,tent.half_width)*2.
+		ground.mesh = plane
+		ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ground.position.y = .009
+		tent.add_child(ground)
+		floors.append(ground)
+		owners.append(tent)
+		var cover: Texture2D = load(ART+("squad_tent_6.png" if i==6 else "squad/shell%d.jpg"%i))
+		var room: Texture2D = load(ART+("inside.png" if i==6 else "squad/room%d.jpg"%i))
+		var group: Array[ShaderMaterial] = []
+		for part: MeshInstance3D in tent.find_children("*","MeshInstance3D",true,false):
+			if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				continue
+			var mat: ShaderMaterial = ShaderMaterial.new()
+			mat.shader = INK
+			mat.set_shader_parameter("artwork",cover)
+			mat.set_shader_parameter("room",room)
+			mat.set_shader_parameter("sheet_size",cover.get_size())
+			mat.set_shader_parameter("anchor",tent.global_position)
+			mat.set_shader_parameter("lift",.24)
+			mat.set_shader_parameter("tent",true)
+			mat.set_shader_parameter("peak",tent.peak)
+			mat.set_shader_parameter("near_side",part.material_override is ShaderMaterial and part.material_override in tent.fades)
+			mat.set_shader_parameter("door_post",part.material_override==tent.post)
+			mat.set_shader_parameter("furnishings",part==ground or tent.interior.is_ancestor_of(part))
+			ink[part] = mat
+			frames[part] = part.material_override
+			group.append(mat)
+		layers.append(group)
+	set_painted(true)
+
+func set_painted(value: bool) -> void:
+	enabled = value
+	for node: MeshInstance3D in floors:
+		node.visible = enabled
+	for node: MeshInstance3D in frames:
+		node.material_override = ink[node] if enabled else frames[node]
+	sync()
+
+func sync() -> void:
+	if not enabled:
+		return
+	for i: int in owners.size():
+		var tent: Shell = owners[i]
+		var first: ShaderMaterial = layers[i][0]
+		if first.get_shader_parameter("opening")==tent.cut and first.get_shader_parameter("post_cut")==tent.post_cut:
+			continue
+		for mat: ShaderMaterial in layers[i]:
+			mat.set_shader_parameter("opening",tent.cut)
+			mat.set_shader_parameter("post_cut",tent.post_cut)

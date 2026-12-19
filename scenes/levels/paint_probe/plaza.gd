@@ -1,5 +1,9 @@
 extends "res://scenes/levels/camp_test.gd"
 ## Первый участок росписи лагеря. Клавиша J переключает оба слоя.
+const SquadInk = preload("res://scenes/levels/paint_probe/squad_ink.gd")
+const NORTH: Texture2D = preload("res://assets/paint_probe/squad/land_north.jpg")
+const SOUTH: Texture2D = preload("res://assets/paint_probe/squad/land_south.jpg")
+const EAST: Texture2D = preload("res://assets/paint_probe/squad/land_east.jpg")
 const MillInk = preload("res://scenes/levels/paint_probe/mill_ink.gd")
 const BANK: Texture2D = preload("res://assets/paint_probe/bank.jpg")
 const OVERLAP: float = 768.
@@ -14,6 +18,7 @@ const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
 const MARKS: Dictionary[String,Vector2] = {
 	"big_fire":Vector2(532,530),"small_fire":Vector2(1245,542),
 	"weapon_rack":Vector2(465,655),"woodpile":Vector2(1110,505)}
+var squad_ink: SquadInk = SquadInk.new()
 var mill_ink: MillInk = MillInk.new()
 var ground_plate: MeshInstance3D
 var frames: Dictionary[MeshInstance3D,Material] = {}
@@ -25,10 +30,11 @@ func _start() -> void:
 	super()
 	Hearth.new().rebuild(objects)
 	mill_ink.setup(objects)
+	squad_ink.setup(objects)
 	Horst.new().furnish(pavilion,fire)
 	ground_plate = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(56.,56.)
+	plane.size = Vector2(70.,70.)
 	ground_plate.mesh = plane
 	ground_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground_plate.position = CENTER+Vector3.UP*.004
@@ -37,6 +43,9 @@ func _start() -> void:
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
 	land.set_shader_parameter("bank",BANK)
+	land.set_shader_parameter("north",NORTH)
+	land.set_shader_parameter("south",SOUTH)
+	land.set_shader_parameter("east",EAST)
 	land.set_shader_parameter("overlap",OVERLAP)
 	land.set_shader_parameter("scorch",SCORCH)
 	for key: String in ["big_fire","small_fire"]:
@@ -82,7 +91,10 @@ func _patch_height(pos: Vector3) -> float:
 	var p: Vector3 = pos-CENTER
 	var x: float = (p.x-p.z)*.707106781
 	var west: float = half.x+(BANK.get_width()-OVERLAP)/160.
-	if x> -west and x<half.x and absf(p.x+p.z)*.54167522<half.y:
+	var y: float = absf(p.x+p.z)*.54167522
+	var bank: bool = x> -west and x<half.x and y<half.y
+	var squad: bool = x>= -half.x and x<half.x+(EAST.get_width()-384.)/160. and y<EAST.get_height()*.5/160.
+	if bank or squad:
 		return ground_plate.position.y*.5
 	return pos.y
 
@@ -100,9 +112,15 @@ func _project(tex: Texture2D, anchor: Vector3, center: Vector2) -> ShaderMateria
 func set_painted(value: bool) -> void:
 	painted = value
 	mill_ink.set_painted(value)
+	squad_ink.set_painted(value)
 	ground_plate.visible = value
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]
+
+
+func _update_view(delta: float) -> void:
+	super(delta)
+	squad_ink.sync()
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -8,6 +8,9 @@ uniform vec2 extent_px;
 uniform bool floor_layer;
 uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
 uniform float overlap;
+uniform sampler2D north : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D east : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
@@ -49,9 +52,25 @@ void fragment() {
 		vec2 bank_uv = (px+vec2(extra,0.))/bank_size;
 		vec3 soil = texture(bank,bank_uv).rgb;
 		pigment.rgb = mix(soil,pigment.rgb,smoothstep(overlap-16.,overlap,px.x));
+		// В трёх новых листах уже лежит край соседа по найденному шву.
+		// Нижний край северной полосы заканчивается на строке 256 площади.
+		vec2 side = vec2(textureSize(east,0));
+		vec2 band = vec2(textureSize(north,0));
+		vec2 rel = px+vec2(0.,band.y-256.);
+		if (px.x>=0. && rel.y<band.y) {
+			pigment.rgb = texture(north,rel/band).rgb;
+		} else if (px.x>=0. && rel.y>=side.y-band.y) {
+			pigment.rgb = texture(south,(rel-vec2(0.,side.y-band.y))/band).rgb;
+		}
+		float seam = extent_px.x-384.;
+		if (px.x>=seam) {
+			pigment.rgb = texture(east,(rel-vec2(seam,0.))/side).rgb;
+		}
 		vec2 margin = min(px+vec2(extra,0.),extent_px-px);
+		vec2 squad = min(rel,vec2(seam+side.x,side.y)-rel);
+		float edge = max(min(margin.x,margin.y),min(squad.x,squad.y));
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
-		if (min(margin.x,margin.y) <= rank*135.) { discard; }
+		if (edge <= rank*135.) { discard; }
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
 		if (ring>0.) {

@@ -256,3 +256,61 @@ func test_mill_kitchen_cut_and_original_materials() -> void:
 	for part: MeshInstance3D in camp.mill_ink.ink:
 		assert_same(part.material_override,camp.mill_ink.ink[part])
 	assert_false(camp.mill_ink.ink.has(camp.wheel.get_node("Foam")))
+
+
+
+func test_squad_independent_covers_and_cuts() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var squad := camp.squad_ink
+	assert_eq(squad.owners.size(),8)
+	var images: Array[Texture2D] = []
+	for i: int in squad.owners.size():
+		var tent := squad.owners[i]
+		assert_same(tent,camp.objects["squad_tent_%d"%(i+1)])
+		var mat: ShaderMaterial = squad.layers[i][0]
+		var floor_mat := squad.floors[i].material_override as ShaderMaterial
+		assert_eq(mat.get_shader_parameter("anchor"),tent.global_position)
+		assert_true(floor_mat.get_shader_parameter("furnishings"))
+		for key: String in ["artwork","room"]:
+			var tex: Texture2D = mat.get_shader_parameter(key)
+			assert_not_null(tex)
+			assert_eq(tex.get_size(),mat.get_shader_parameter("sheet_size"))
+			assert_false(images.has(tex))
+			assert_same(tex,floor_mat.get_shader_parameter(key))
+			images.append(tex)
+		camp.inspect(Vector2(tent.position.x,tent.position.z),7.)
+		assert_eq(mat.get_shader_parameter("opening"),1.)
+		assert_eq(floor_mat.get_shader_parameter("opening"),1.)
+		assert_eq(mat.get_shader_parameter("post_cut"),tent.post_cut)
+		camp.inspect(Vector2(68.1,87.55),13.)
+		assert_eq(mat.get_shader_parameter("opening"),0.)
+		assert_lt(camp._patch_height(tent.position+Vector3.UP*.015),camp.ground_plate.position.y)
+		for mesh: MeshInstance3D in tent.find_children("*","MeshInstance3D",true,false):
+			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				assert_false(squad.ink.has(mesh))
+	camp.set_painted(false)
+	for ground: MeshInstance3D in squad.floors:
+		assert_false(ground.visible)
+	for part: MeshInstance3D in squad.frames:
+		assert_same(part.material_override,squad.frames[part])
+	camp.set_painted(true)
+	for ground: MeshInstance3D in squad.floors:
+		assert_true(ground.visible)
+		assert_same(ground.material_override,squad.ink[ground])
+
+
+func test_squad_land_extents() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var land := camp.ground_plate.material_override as ShaderMaterial
+	assert_eq(Plaza.NORTH.get_size(),Vector2(3840,1024))
+	assert_eq(Plaza.SOUTH.get_size(),Vector2(3840,1024))
+	assert_eq(Plaza.EAST.get_size(),Vector2(2688,4096))
+	assert_same(land.get_shader_parameter("north"),Plaza.NORTH)
+	assert_same(land.get_shader_parameter("south"),Plaza.SOUTH)
+	assert_same(land.get_shader_parameter("east"),Plaza.EAST)
+	for sign_y: float in [-1.,1.]:
+		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*11.7
+		assert_almost_eq(camp._patch_height(edge),.002,.0001)
+		assert_eq(camp._patch_height(edge+Vector3(1.,0.,1.)*sign_y),edge.y)
