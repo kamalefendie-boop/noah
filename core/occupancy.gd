@@ -113,11 +113,11 @@ static func check(who: String, next: Vector2i, is_last: bool, s: int) -> String:
 	return "wait"
 
 
-## Шаг Ноя по пути — с правилом клетки. Шаг из реестра систем вместо World.move_noah_step.
-static func move_noah_step(s: int) -> void:
+## Шаг Ноя по пути — с правилом клетки: true — можно делать обычный шаг Ноя;
+## false — стоит или путь поправлен. Реестр систем зовёт перед шагом Ноя.
+static func noah_may_step(s: int) -> bool:
 	if not WorldState.combat.is_empty() or WorldState.path.is_empty() or s < WorldState.next_cell_step:
-		World.move_noah_step(s)
-		return
+		return true
 	var next: Vector2i = WorldState.path[0]
 	var final: Vector2i = WorldState.path[WorldState.path.size() - 1]
 	# Остался шаг, а конец пути занят — Ной идёт на ближайшую свободную клетку рядом (в ту же
@@ -132,23 +132,22 @@ static func move_noah_step(s: int) -> void:
 		if way.is_empty():
 			WorldState.path.clear()
 			OccupancyState.of().waits.erase(NOAH)
-			return
+			return false
 		WorldState.path = way
 		next = way[0]
 		final = alt
 	match check(NOAH, next, WorldState.path.size() == 1, s):
 		"go":
-			World.move_noah_step(s)
-		"wait":
-			_hold_noah(s)
+			return true
 		"detour":
 			var way: Array[Vector2i] = detour(WorldState.noah_cell(), final, NOAH)
-			if way.is_empty():
-				_hold_noah(s)
-			else:
+			if not way.is_empty():
 				WorldState.path = way
 				WorldState.move_started_step = s
-				WorldState.next_cell_step = s + World.noah_steps_per_cell()
+				WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+				return false
+	_hold_noah(s)
+	return false
 
 
 ## Ной стоит перед занятой клеткой: фигурка не едет (начало и конец перехода — следующий шаг).
@@ -227,8 +226,8 @@ static func _step_aside(who: String, way: Array) -> void:
 
 
 ## Развести тех, кто оказался на одной клетке: Ной остаётся, люди по коду — первый остаётся,
-## остальные встают на ближайшую свободную и выбирают путь заново. Шаг из реестра систем; и после
-## загрузки сохранения.
+## остальные встают на ближайшую свободную и выбирают путь заново. Шаг из реестра систем: разводит и
+## перенос посреди жизни, и начало арки из данных, и старое сохранение — с первого шага.
 static func separate(_s: int = 0) -> void:
 	if not WorldState.combat.is_empty():
 		return

@@ -60,7 +60,9 @@ static func on_step() -> Array[Callable]:
 			Errands.on_step,
 			Schedules.on_step,
 			World.follow_step,
-			Occupancy.move_noah_step,  # шаг Ноя с правилом «одна клетка — один человек» (#400)
+			func(s: int) -> void:  # шаг Ноя с правилом «одна клетка — один человек» (#400)
+				if Occupancy.noah_may_step(s):
+					World.move_noah_step(s),
 			Body.on_step,
 			Actions.on_step,
 			World.poison_step,

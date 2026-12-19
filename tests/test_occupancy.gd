@@ -73,12 +73,14 @@ func test_noah_waits_before_a_person_and_goes_when_free() -> void:
 	WorldState.npcs[code]["path"] = []
 	WorldState.path = [row + Vector2i(1, 0), row + Vector2i(2, 0)] as Array[Vector2i]
 	WorldState.next_cell_step = WorldState.step
-	Occupancy.move_noah_step(WorldState.step)
+	if Occupancy.noah_may_step(WorldState.step):
+		World.move_noah_step(WorldState.step)
 	assert_eq(WorldState.noah_cell(), row, "занято — стоит")
 	assert_eq(WorldState.path.size(), 2, "путь цел")
 	_put(code, row + Vector2i(0, 1))
 	WorldState.next_cell_step = WorldState.step
-	Occupancy.move_noah_step(WorldState.step)
+	if Occupancy.noah_may_step(WorldState.step):
+		World.move_noah_step(WorldState.step)
 	assert_eq(WorldState.noah_cell(), row + Vector2i(1, 0), "освободилось — шагнул")
 
 
@@ -90,7 +92,8 @@ func test_noah_stops_next_to_a_person_standing_on_his_target() -> void:
 	_put(code, row + Vector2i(1, 0))
 	WorldState.path = [row + Vector2i(1, 0)] as Array[Vector2i]
 	WorldState.next_cell_step = WorldState.step
-	Occupancy.move_noah_step(WorldState.step)
+	if Occupancy.noah_may_step(WorldState.step):
+		World.move_noah_step(WorldState.step)
 	assert_eq(WorldState.noah_cell(), row, "на человека не встал")
 	assert_true(WorldState.path.is_empty() or not WorldState.path.has(row + Vector2i(1, 0)), "к нему — не идёт")
 
@@ -145,11 +148,14 @@ func test_return_points_of_both_arcs_have_one_per_cell() -> void:
 			assert_true(_cells_unique(), "%s: после возврата никто ни с кем, Ной — тоже" % p["id"])
 
 
-func test_old_save_with_two_on_a_cell_is_separated_on_load() -> void:
+## Снимки точек собраны шагами мира — в них уже разведено. Старое сохранение и начало арки из данных
+## разводит первый же шаг.
+func test_old_save_with_two_on_a_cell_is_separated_on_the_first_step() -> void:
 	var codes: Array = WorldState.npcs.keys()
 	codes.sort()
 	_put(str(codes[0]), WorldState.noah_cell())
 	var data: Dictionary = LoopManager.save_data()
 	assert_true(LoopManager.load_save_data(JSON.parse_string(JSON.stringify(data))))
-	assert_true(_cells_unique(), "при загрузке развели")
+	World.step()
+	assert_true(_cells_unique(), "первый шаг после загрузки развёл")
 	assert_eq(Occupancy.holder(WorldState.noah_cell(), Occupancy.NOAH), "")
