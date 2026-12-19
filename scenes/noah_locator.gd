@@ -20,6 +20,7 @@ const MARK_PRIORITY: int = 100
 
 @onready var _view: WorldView = get_parent() as WorldView
 var _props: Array[MeshInstance3D] = []
+var _faded: Dictionary[MeshInstance3D, float] = {}
 var _remaining: float = 0.0
 ## Силуэт Ноя сквозь преграду (#350): поверх его сеток — метка трафарета и силуэт.
 var xray: ShaderMaterial
@@ -57,9 +58,12 @@ func _dress_noah() -> void:
 
 func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	# Застывший миг смерти и камера глаз (DeathShow) — без силуэта.
-	xray.set_shader_parameter("strength", 0.0 if _view.held else 1.0)
-	if camera == null or _view.held or not _view.noah.is_visible_in_tree() or _view.is_queued_for_deletion():
+	if _view.waking or not _faded.is_empty():
+		_reveal_waking(camera, delta)
+	# Во время падения и пробуждения штриховка и метка не должны перекрывать позу.
+	var cinematic: bool = _view.held or _view.waking
+	xray.set_shader_parameter("strength", 0.0 if cinematic else 1.0)
+	if camera == null or cinematic or not _view.noah.is_visible_in_tree() or _view.is_queued_for_deletion():
 		_remaining = 0.0
 		self_modulate.a = 0.0
 		return
@@ -73,6 +77,24 @@ func _process(delta: float) -> void:
 		self_modulate.a = move_toward(self_modulate.a, 0.0, fade / FADE_OUT)
 	if self_modulate.a > 0.0:
 		queue_redraw()
+
+
+## На крупном плане за стеной должен читаться вдох. Людей и игровые препятствия не перемещаем.
+func _reveal_waking(camera: Camera3D, delta: float) -> void:
+	if _view.waking and camera != null and not _view.held:
+		var feet: Vector3 = _view.noah.global_position
+		var head: Vector3 = _view.noah_eye_anchor().global_position
+		var ray: Vector3 = camera.global_basis.z
+		ray *= (camera.global_position - feet).dot(ray)
+		for body: MeshInstance3D in _props:
+			if not _faded.has(body) and _blocks(body, camera, feet, head, ray):
+				_faded[body] = body.transparency
+	for body: MeshInstance3D in _faded.keys():
+		var original: float = _faded[body]
+		var target: float = maxf(original, 0.90) if _view.waking else original
+		body.transparency = move_toward(body.transparency, target, delta / FADE_OUT)
+		if not _view.waking and is_equal_approx(body.transparency, original):
+			_faded.erase(body)
 
 
 func _covered(camera: Camera3D) -> bool:

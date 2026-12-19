@@ -67,6 +67,11 @@ func _hero() -> Vector2:
 	return Vector2(_view.noah.position.x, _view.noah.position.z)
 
 
+func test_game_camera_fixed_pitch_and_yaw() -> void:
+	assert_eq(_camera.projection, Camera3D.PROJECTION_ORTHOGONAL)
+	assert_true(_camera.rotation_degrees.is_equal_approx(Vector3(-40.0, 45.0, 0.0)))
+
+
 func test_held_direction_and_half_turn_pass_through_noah() -> void:
 	var east: Vector2 = _follow.advance_lead(0.6, Vector2.RIGHT, true)
 	assert_between(east.x, 2.0, 3.0)

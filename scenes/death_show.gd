@@ -4,26 +4,50 @@ extends CanvasLayer
 ## не влияет. Мир к началу показа уже восстановлен и записан на диск (LoopManager.resolve_death).
 ## Числа подачи — data/death_show.json (conf()).
 ##
-## 1. Показ смерти (3–5 с): вид держит последний миг старого мира (WorldView.hold), Ной падает
+## 1. До удара камера держит скользящее окно. При смерти вид замирает (WorldView.hold), Ной падает
 ##    назад или вперёд на малой скорости, цвет уходит в чернила, звук глохнет, конус зрения
-##    сужается в точку. Вторая камера у глаз Ноя (SubViewport) снимает стоп-кадры в
-##    user://deaths/<номер смерти>/<i>.png; в голову — только пути у записи смерти.
-## 2. Флешбек при возврате: после пересборки вида — нарезка стоп-кадров этой и прошлых смертей
-##    через чернильный шейдер (shaders/flashback.gdshader); не пропускается. Кадров нет — нет.
-##    Не больше flashback.max_flips_per_second смен кадра в секунду (ux U29); настройка игрока
+##    сужается. Вторая камера у глаз Ноя (SubViewport) пишет кадры с временем
+##    в миллисекундах в user://deaths/<номер смерти>/ (p — до, t — после удара, before.wav — звук игры).
+## 2. При возврате — непрерывный повтор глазами Ноя. Старые снимки без меток — нарезка
+##    с ограничением резких смен по ux U29. Чернильный шейдер общий для обоих вариантов.
 ##    «Спокойный флешбек» (Settings.calm_flashback) — кадры дольше, без врезок, переходы плавные.
-## 3. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
+## 3. Сердцебиение, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
+## 4. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
 ##    игры после возврата: камп читает noah_face() и phantom_tint(). Край экрана занят тоном места.
 ## Без графики (headless) ничего не снимается и не пишется; показ выключен (force_show — для тестов).
 
 signal death_shown
 signal flashback_done
 
-enum Phase { IDLE, DYING, FLASHBACK }
+enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
+
+const HEARTBEAT: String = "res://assets/video/noah_heartbeat.ogv"
+const HEARTBEAT_TIMEOUT: float = 5.1  # пять секунд ролика и запас на последний кадр
+var _heartbeat: VideoStreamPlayer
+var _cinema: ColorRect
+var _movie_time: float = 0.0
+
+const Memory = preload("res://scenes/death_memory.gd")
+const Sound = preload("res://scenes/death_sound.gd")
+var _memory: Memory
+var _sound: Sound
+var _live: WorldView
+var _cfg: Dictionary
+var _silent: float = 0.0
+var _landed: bool = false
+var _edited: bool = false
+var _repeat: bool = false
+var _awake: float = 0.0
+var _wake_length: float = 0.0
+var _echoes: Array[Texture2D] = []
+var _impact_sound: bool = false
+var _stress: int = 0
+var _was_recording: bool = false
+var _recall_way: String = ""
+
 
 const DATA_PATH: String = "res://data/death_show.json"
 ## Камера глаз (техника, не подгонка).
-const EYE_SIZE: int = 512
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
 const FRAMES_DIR: String = "user://deaths/"
@@ -39,10 +63,11 @@ var phase: Phase = Phase.IDLE
 
 var _t: float = 0.0
 var _len: float = 0.0
+var _contact: float = 0.0
+var _fade_end: float = 0.0
 var _info: Dictionary = {}
 var _view: WorldView
-var _shots: Array[float] = []
-var _shot_i: int = 0
+var _next_sample: int = 0
 var _paths: Array[String] = []
 var _vp: SubViewport
 var _eye: Camera3D
@@ -55,13 +80,14 @@ var _flash_mat: ShaderMaterial
 var _cuts: Array[Dictionary] = []
 var _cut_i: int = -1
 var _cut_t: float = 0.0
+var _film: Array[String] = []
+var _times: Array[float] = []
+var _frame_i: int = -1
+var _next_frame: Texture2D
 var _flash_left: float = 0.0
 var _flash_bleed: float = 0.0
 var _calm: bool = false
 var _phantom_left: float = 0.0
-var _lowpass: AudioEffectLowPassFilter
-var _bus_db: float = 0.0
-var _muffle: float = 0.0
 
 static var _conf: Dictionary = {}
 
@@ -98,10 +124,15 @@ static func num(section: String, key: String) -> float:
 static func check() -> Array[String]:
 	var errors: Array[String] = []
 	var need: Dictionary = {
-		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db"],
+		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db",
+				"capture_fps", "eye_size", "ink_strength", "cone_min", "fade_delay", "fade_end"],
 		"flashback": ["base_seconds", "per_stage_seconds", "max_seconds", "fade_seconds", "max_flips_per_second",
-				"last_cut_factor", "last_min_frames"],
+				"replay_speed", "last_cut_factor", "last_min_frames", "ink_strength", "blur_px", "shadow_lift"],
 		"calm": ["cut_seconds", "blend_seconds"],
+		"memory": ["history", "fps", "max_source", "rush", "slow", "lead", "lead_repeat", "hit_span",
+				"hand_span", "hold", "length", "repeat_length", "silence", "short_silence", "wake", "short_wake",
+				"close_size", "death_size", "face_height", "fall_follow", "landing", "inertia", "calm_volume",
+				"fast_breath", "recall_gain", "recall_pitch", "shake", "shoulder_lift", "light_in", "max_edit"],
 		"phantom": ["seconds"],
 	}
 	for section: String in need:
@@ -115,11 +146,34 @@ static func check() -> Array[String]:
 				errors.append("death_show.json: %s.%s — не число" % [section, key])
 	if not (conf().get("keep_deaths") is float) or int(conf().get("keep_deaths", 0)) < 1:
 		errors.append("death_show.json: keep_deaths — целое от 1")
-	for key: String in ["shots_new", "shots_repeat"]:
-		var shots: Variant = (conf().get("dying", {}) as Dictionary).get(key)
-		if not (shots is Array) or (shots as Array).is_empty() or (shots as Array).size() > 5:
-			errors.append("death_show.json: dying.%s — от 1 до 5 долей показа" % key)
 	if errors.is_empty():
+		var memory: Dictionary = conf().memory
+		for field: String in need.memory:
+			if float(memory[field]) <= 0.0:
+				errors.append("death_show.json: memory.%s должно быть положительным" % field)
+		if float(memory.history) * float(memory.fps) > 90.0 or float(memory.length) + fade_seconds() > float(memory.max_edit) + 0.00001:
+			errors.append("death_show.json: слишком длинная запись или флешбек")
+		if float(memory.slow) > 0.0:
+			var reserved: float = (float(memory.hit_span) + float(memory.hand_span)) / float(memory.slow) + float(memory.hold)
+			if (float(memory.repeat_length) > float(memory.length)
+					or float(memory.repeat_length) <= reserved + float(memory.lead_repeat)
+					or float(memory.length) <= reserved + float(memory.lead)):
+				errors.append("death_show.json: для падения между замедлениями не осталось времени")
+		if (num("dying", "fade_delay") < 0.0 or num("dying", "fade_delay") >= num("dying", "fade_end")
+				or float(memory.landing) >= 1.0):
+			errors.append("death_show.json: неверное время затухания после приземления")
+		if num("dying", "capture_fps") < 1.0 or num("dying", "capture_fps") > 30.0:
+			errors.append("death_show.json: частота записи от 1 до 30 кадров/с")
+		var speed: float = num("flashback", "replay_speed")
+		if speed <= 0.0 or maxf(dying_seconds(true), dying_seconds(false)) / speed + fade_seconds() > 3.0:
+			errors.append("death_show.json: повтор с затуханием должен уложиться в три секунды")
+		for section: String in ["dying", "flashback"]:
+			if num(section, "ink_strength") < 0.0 or num(section, "ink_strength") > 1.0:
+				errors.append("death_show.json: %s.ink_strength — от 0 до 1" % section)
+		if num("dying", "cone_min") < 0.0 or num("dying", "cone_min") > 1.0:
+			errors.append("death_show.json: dying.cone_min — от 0 до 1")
+		if num("dying", "eye_size") < 1 or num("dying", "eye_size") > 2048:
+			errors.append("death_show.json: неверное разрешение камеры глаз")
 		if num("flashback", "max_seconds") > 3.0:
 			errors.append("death_show.json: flashback.max_seconds — не больше трёх секунд")
 		if num("flashback", "max_flips_per_second") < 1.0 or num("flashback", "max_flips_per_second") > 3.0:
@@ -135,7 +189,7 @@ static func check() -> Array[String]:
 	return errors
 
 
-## Длина показа смерти (с): новая — целиком, повторная — короче.
+## Исходная шкала анимации в секундах. Съёмка заканчивается при полном затемнении.
 static func dying_seconds(is_new: bool) -> float:
 	return num("dying", "new_seconds" if is_new else "repeat_seconds")
 
@@ -162,6 +216,12 @@ static func min_cut() -> float:
 
 
 func _ready() -> void:
+	_cfg = conf().memory
+	_memory = Memory.new(_cfg)
+	if can_capture():
+		_sound = Sound.new()
+		add_child(_sound)
+		_sound.setup(_cfg, conf().dying)
 	layer = 10  # поверх интерфейса
 	_ink = ColorRect.new()
 	_ink.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -187,6 +247,11 @@ func _ready() -> void:
 	_flash.material = _flash_mat
 	_flash.visible = false
 	add_child(_flash)
+	_cinema = ColorRect.new()
+	_cinema.color = Color.BLACK
+	_cinema.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cinema.hide()
+	add_child(_cinema)
 	# Пока идёт показ, клики до интерфейса не доходят (клавиши камп не принимает сам).
 	_blocker = Control.new()
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -196,9 +261,68 @@ func _ready() -> void:
 	add_child(_blocker)
 
 
+## Новый вид после отката не должен наследовать буфер прошлой жизни.
+func watch(view: WorldView) -> void:
+	_live = view
+	if phase == Phase.IDLE:
+		_memory.reset()
+		if _sound != null:
+			_sound.clear_history()
+
+
+func frame_camera(camera: Camera3D, size: float) -> void:
+	if not is_instance_valid(_live) or _calm:
+		return
+	if phase == Phase.WAKING:
+		var t: float = _awake / _wake_length
+		var focus: float = 1.0 - smoothstep(0.40, 1.0, t)
+		camera.size = lerpf(size, minf(size, float(_cfg.close_size)), focus)
+		camera.position += Vector3.UP * float(_cfg.face_height) * focus
+	elif phase == Phase.DYING:
+		var zoom: float = smoothstep(0.0, 0.76, _t / _len)
+		camera.size = lerpf(size, minf(size, float(_cfg.death_size)), zoom)
+		var anchor: Node3D = _live.noah_eye_anchor()
+		if anchor != null:
+			camera.position += (anchor.global_position - _live.noah.global_position) * zoom * float(_cfg.fall_follow)
+
+
+func _record(delta: float) -> void:
+	if _sound == null or not is_instance_valid(_live):
+		return
+	if Clock.paused or Clock.menu_open or World.skipping or Replay.active or Body.asleep() or not _live.visible:
+		if _was_recording:
+			_sound.clear_history()
+			_was_recording = false
+		if World.skipping or Replay.active or Body.asleep():
+			_memory.reset()
+		return
+	if not _was_recording:
+		_sound.clear_history()
+		_was_recording = true
+	if not _memory.tick(delta):
+		return
+	_sound.listen()
+	if _vp == null:
+		_eye_on()
+	var anchor: Node3D = _live.noah_eye_anchor()
+	if anchor == null:
+		return
+	_eye.global_transform = anchor.global_transform
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if not RenderingServer.frame_post_draw.is_connected(_read_live):
+		RenderingServer.frame_post_draw.connect(_read_live, CONNECT_ONE_SHOT)
+
+
+func _read_live() -> void:
+	if phase == Phase.IDLE and _was_recording and is_instance_valid(_live) and _live.is_inside_tree():
+		_memory.push(_vp.get_texture().get_image())
+
+
 func _exit_tree() -> void:
-	_set_muffle(0.0)
-	_unmuffle()
+	if RenderingServer.frame_post_draw.is_connected(_read_live):
+		RenderingServer.frame_post_draw.disconnect(_read_live)
+	if RenderingServer.frame_post_draw.is_connected(_capture_drawn_frame):
+		RenderingServer.frame_post_draw.disconnect(_capture_drawn_frame)
 
 
 ## Показ включён: есть графика (или тест просит).
@@ -229,14 +353,23 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	if not enabled() or bool(info.get("crisis", false)) or view == null or phase != Phase.IDLE:
 		return false
 	_info = info.duplicate(true)
+	_landed = false
+	_silent = 0.0
+	_calm = Settings.calm_flashback_on()
+	_repeat = not bool(info.get("new", false))
+	_stress = Growth.stage_index()
+	_was_recording = false
+	if view.figure.recovery != null and not _calm:
+		view.figure.recovery.cfg = _cfg
+		view.figure.recovery.stress = float(_stress) / 3.0
 	_view = view
 	var is_new: bool = bool(info.get("new", false))
 	_len = dying_seconds(is_new)
+	# Убираем неподвижный хвост, сохраняя скорость клипа и момент удара о землю.
+	_contact = _len * float(_cfg.landing)
+	_fade_end = _contact + num("dying", "fade_end")
 	_t = 0.0
-	_shots = []
-	for s: Variant in (conf()["dying"] as Dictionary)["shots_new" if is_new else "shots_repeat"]:
-		_shots.append(float(s))
-	_shot_i = 0
+	_next_sample = 0
 	_paths = []
 	phase = Phase.DYING
 	view.hold()
@@ -244,11 +377,9 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	var back: bool = WorldView.death_falls_back(Vector2i(int(cell[0]), int(cell[1])), int(info.get("dir", 0)),
 			info.get("hit_from", []))
 	var speed: float = num("dying", "slow_new" if is_new else "slow_repeat")
-	var from: float = 0.0
-	if not is_new:
-		# Повторная — короче: падение начинается позже, чтобы удар о землю попал в показ.
-		from = maxf(0.0, view.noah_death_length(back) - _len * 0.9 * speed)
-	view.play_noah_death(back, speed, from)
+	# Скорость зависит от исходной длины показа, а не от момента затемнения.
+	speed = maxf(speed, view.noah_death_length(back) / _len)
+	view.play_noah_death(back, speed)
 	# Чернила смерти на земле под Ноем (#179): видны и игровой камере, и камере глаз; мир потом пересоздаётся.
 	InkFx.ground(view, "ink_death", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))),
 			"death:%d" % int(info.get("n", 0)))
@@ -258,17 +389,31 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	_ink.visible = true
 	_ink.modulate.a = 1.0
 	_ink_mat.set_shader_parameter("amount", 0.0)
+	_ink_mat.set_shader_parameter("black", 0.0)
+	_ink_mat.set_shader_parameter("shock", 0.0)
 	_blocker.visible = true
 	_blocker.grab_focus()
-	_muffle_on()
 	if can_capture():
-		_clear_dir(int(info.get("n", 0)))
+		var n: int = int(info.get("n", 0))
+		_clear_dir(n)
+		DirAccess.make_dir_recursive_absolute(frames_dir(n))
+		_sound.hit(_calm, _repeat, frames_dir(n))
 		_eye_on()
+		RenderingServer.frame_post_draw.connect(_capture_drawn_frame)
 	return true
 
 
 func _process(delta: float) -> void:
 	match phase:
+		Phase.IDLE:
+			_record(delta)
+		Phase.WAKING:
+			_advance_wake(delta)
+		Phase.HEARTBEAT:
+			_movie_time += delta
+			# Отказ декодера не должен навсегда запирать ввод.
+			if not _heartbeat.is_playing() or _movie_time > HEARTBEAT_TIMEOUT:
+				_end_heartbeat()
 		Phase.DYING:
 			_advance_dying(delta)
 		Phase.FLASHBACK:
@@ -276,10 +421,6 @@ func _process(delta: float) -> void:
 	# Фантомная боль тает, только пока идёт игра (часы не стоят).
 	if _phantom_left > 0.0 and not Clock.paused and phase == Phase.IDLE:
 		_phantom_left = maxf(0.0, _phantom_left - delta)
-	if phase == Phase.IDLE and _muffle > 0.0:
-		_set_muffle(maxf(0.0, _muffle - delta * 1.5))  # звук возвращается
-		if _muffle <= 0.0:
-			_unmuffle()
 
 
 ## Продвинуть показ на delta секунд (тесты зовут напрямую, без кадров).
@@ -288,23 +429,68 @@ func advance(delta: float) -> void:
 
 
 func _advance_dying(delta: float) -> void:
+	if _silent > 0.0:
+		_silent -= delta
+		_save_history()
+		if _silent <= 0.0:
+			_end_dying()
+		return
 	_t += delta
 	var p: float = clampf(_t / _len, 0.0, 1.0) if _len > 0.0 else 1.0
-	_ink_mat.set_shader_parameter("amount", smoothstep(0.0, 0.75, p))
-	_set_muffle(smoothstep(0.0, 0.6, p))
+	_ink_mat.set_shader_parameter("amount", num("dying", "ink_strength") * smoothstep(0.0, 0.75, p))
+	var darkness: float = smoothstep(_contact + num("dying", "fade_delay"), _fade_end, _t)
+	_ink_mat.set_shader_parameter("black", darkness)
+	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-_t * 6.5))
+	if _sound != null:
+		_sound.muffle(p, darkness)
+	if not _landed and _t >= _contact and _sound != null:
+		_sound.cue("ground")
+		_landed = true
+	if is_instance_valid(_view) and _view.figure.recovery != null and not _calm:
+		_view.figure.recovery.fall = p
 	if is_instance_valid(_view):
-		_view.cone = 1.0 - smoothstep(0.05, 0.85, p)
-	if _eye != null and is_instance_valid(_view) and _view.noah_eye_anchor() != null:
-		_eye.global_transform = _view.noah_eye_anchor().global_transform
-	while _shot_i < _shots.size() and p >= _shots[_shot_i]:
-		_shoot(_shot_i)
-		_shot_i += 1
-	if _t >= _len:
+		_view.cone = lerpf(1.0, num("dying", "cone_min"), smoothstep(0.05, 0.85, p))
+	if _eye != null and is_instance_valid(_view):
+		var anchor: Node3D = _view.noah_eye_anchor()
+		if anchor != null:
+			var xf: Transform3D = anchor.global_transform
+			# Позиция точно у глаз, запаздывает только взгляд: камера не проваливается в тело.
+			if not _calm:
+				xf.basis = _eye.global_basis.orthonormalized().slerp(xf.basis.orthonormalized(),
+						1.0 - exp(-delta * float(_cfg.inertia)))
+			_eye.global_transform = xf
+	if _vp == null and _t >= _fade_end:
 		_end_dying()
+
+
+## Считываем уже отрисованный вид. При просадке FPS не пишем один кадр несколько раз.
+func _capture_drawn_frame() -> void:
+	var ms: int = mini(roundi(_t * 1000.0), roundi(_fade_end * 1000.0))
+	var last: bool = _t >= _fade_end
+	var slot: int = floori(_t * num("dying", "capture_fps") + 0.00001)
+	_save_history()
+	if slot >= _next_sample or last:
+		_shoot(0 if _next_sample == 0 else ms)
+		_next_sample = slot + 1
+	if last:
+		RenderingServer.frame_post_draw.disconnect(_capture_drawn_frame)
+		_eye_off()
+		_sound.silence()
+		_silent = float(_cfg.short_silence if _repeat else _cfg.silence)
+
+
+func _save_history() -> void:
+	var path: String = _memory.flush_one(frames_dir(int(_info.n)))
+	if not path.is_empty():
+		_paths.append(path)
 
 
 func _end_dying() -> void:
 	_eye_off()
+	while not _memory.frames.is_empty():
+		_save_history()
+	_memory.reset()
+	_paths.sort()
 	var n: int = int(_info.get("n", 0))
 	if not _paths.is_empty() and n >= 1 and n <= Head.deaths.size():
 		(Head.deaths[n - 1] as Dictionary)["frames"] = _paths.duplicate()
@@ -313,10 +499,10 @@ func _end_dying() -> void:
 	phase = Phase.IDLE
 	_view = null
 	_blocker.visible = false
-	var tw: Tween = create_tween()
-	tw.tween_property(_ink, "modulate:a", 0.0, 0.5)
-	tw.tween_callback(func() -> void: _ink.visible = false)
+	_ink.visible = false
 	death_shown.emit()
+	if phase == Phase.IDLE and _sound != null:
+		_sound.air(1.0)
 
 
 # --- 2. камера глаз и кадры -------------------------------------------------------------------
@@ -325,7 +511,7 @@ func _eye_on() -> void:
 	if _vp == null:
 		_vp = SubViewport.new()
 		_vp.name = "EyeViewport"
-		_vp.size = Vector2i(EYE_SIZE, EYE_SIZE)
+		_vp.size = Vector2i.ONE * int(num("dying", "eye_size"))
 		_vp.own_world_3d = false  # тот же мир, что у главной камеры
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_eye = Camera3D.new()
@@ -347,7 +533,7 @@ func _eye_off() -> void:
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
-func _shoot(i: int) -> void:
+func _shoot(ms: int) -> void:
 	if _vp == null or not can_capture():
 		return
 	var img: Image = _vp.get_texture().get_image()
@@ -355,7 +541,7 @@ func _shoot(i: int) -> void:
 		return
 	var dir: String = frames_dir(int(_info.get("n", 0)))
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path: String = "%s%d.png" % [dir, i]
+	var path: String = "%st%07d.png" % [dir, ms]
 	if img.save_png(path) == OK:
 		_paths.append(path)
 
@@ -520,7 +706,7 @@ static func flips_per_second(cuts: Array[Dictionary]) -> int:
 	return worst
 
 
-## Флешбек смерти номер n (по умолчанию последней): её кадры и по кадру прошлых. Нет кадров —
+## Флешбек смерти номер n (по умолчанию последней). Врезки прошлых — только для старых снимков. Нет кадров —
 ## false, флешбека нет. Спокойный — по настройке игрока (Settings.calm_flashback).
 func play_flashback(n: int = -1) -> bool:
 	if n < 0:
@@ -530,21 +716,54 @@ func play_flashback(n: int = -1) -> bool:
 	var last: Array[String] = frames_of(n)
 	if last.is_empty():
 		return false
-	var older: Array[String] = []
-	for i: int in range(n - 1, maxi(0, n - keep_deaths()), -1):
-		var f: Array[String] = frames_of(i)
-		if not f.is_empty():
-			older.append(f[(i * 3) % f.size()])
 	_calm = Settings.calm_flashback_on()
 	var stages: int = maxi(1, Development.stages.size())
-	_cuts = flashback_cuts(last, older, Growth.stage_index(), stages, _calm)
+	_times = []
+	var record: Dictionary = Head.deaths[n - 1]
+	_repeat = not bool(record.get("new", true))
+	_recall_way = str(record.get("way", ""))
+	_stress = Growth.stage_index()
+	_edited = false
+	_impact_sound = false
+	_echoes.clear()
+	if not _calm:
+		_times = _memory.edit(last, _repeat)
+		_edited = not _times.is_empty()
+		if not _edited:
+			_times = replay_times(last)
+		elif _stress >= 2:
+			# Повтор удара своей жизни, затем связанные с ним смерти.
+			_echoes.append(_texture(last[_times.bsearch(_memory.lead)]))
+			for prior: int in Memory.associations(Head.deaths, n, keep_deaths(), keep_deaths()):
+				var previous: Array[String] = frames_of(prior)
+				if previous.is_empty():
+					continue
+				_echoes.append(_texture(previous[roundi((previous.size() - 1) * 0.55)]))
+				if _echoes.size() >= _stress:
+					break
+	_cuts = []
+	if _times.is_empty():
+		var older: Array[String] = []
+		for i: int in range(n - 1, maxi(0, n - keep_deaths()), -1):
+			var f: Array[String] = frames_of(i)
+			if not f.is_empty():
+				older.append(f[(i * 3) % f.size()])
+		_cuts = flashback_cuts(last, older, Growth.stage_index(), stages, _calm)
+	else:
+		_film = last
 	_flash_bleed = clampf(float(Growth.stage_index()) / float(maxi(1, stages - 1)), 0.0, 1.0)
 	_flash_mat.set_shader_parameter("bleed", 0.25 + 0.75 * _flash_bleed)
 	_flash_mat.set_shader_parameter("tones", 3.0 if _flash_bleed < 0.5 else 2.0)
+	_flash_mat.set_shader_parameter("ink_strength", num("flashback", "ink_strength"))
+	_flash_mat.set_shader_parameter("blur_px", num("flashback", "blur_px"))
+	_flash_mat.set_shader_parameter("shadow_lift", num("flashback", "shadow_lift"))
 	_flash_mat.set_shader_parameter("fade", 1.0)
 	_cut_i = -1
 	_cut_t = 0.0
-	_flash_left = cuts_length(_cuts) + fade_seconds()
+	var duration: float = cuts_length(_cuts) if _times.is_empty() else _times[-1]
+	_flash_left = (_memory.duration if _edited else duration) + fade_seconds()
+	_flash_mat.set_shader_parameter("cinema", _edited)
+	_flash_mat.set_shader_parameter("echo_mix", 0.0)
 	phase = Phase.FLASHBACK
 	_flash_bg.visible = true
 	_flash_bg.modulate.a = 0.0 if _calm else 1.0  # спокойный — проступает плавно
@@ -552,9 +771,17 @@ func play_flashback(n: int = -1) -> bool:
 	_flash.modulate.a = 0.0 if _calm else 1.0
 	_blocker.visible = true
 	_blocker.grab_focus()
-	_muffle_on()
-	_set_muffle(maxf(_muffle, 0.7))
-	_next_cut()
+	if _sound != null:
+		_sound.recall(last[0].get_base_dir(), _stress, _calm, _memory.duration if _edited else 0.0)
+	if _times.is_empty():
+		_next_cut()
+	else:
+		_flash.scale = Vector2.ONE
+		_flash.rotation = 0.0
+		_flash_mat.set_shader_parameter("seed", 0.0)
+		_seek_frame(0.0)
+		if _edited:
+			_effects(0.0)
 	return true
 
 
@@ -563,19 +790,56 @@ func calm_now() -> bool:
 	return phase == Phase.FLASHBACK and _calm
 
 
+## Файлы старых сохранений (0.png и т. п.) не содержат времени съёмки.
+static func replay_times(paths: Array[String]) -> Array[float]:
+	var result: Array[float] = []
+	if paths.size() < 2:
+		return result
+	var speed: float = num("flashback", "replay_speed")
+	for path: String in paths:
+		var stamp: String = path.get_file().get_basename()
+		if not stamp.begins_with("t") or not stamp.substr(1).is_valid_int():
+			return []
+		var seconds: float = float(stamp.substr(1).to_int()) / (1000.0 * speed)
+		if seconds < 0.0 or seconds + fade_seconds() > 3.0 or (not result.is_empty() and seconds <= result[-1]):
+			return []
+		result.append(seconds)
+	return result
+
+
+static func _texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	var img: Image = Image.load_from_file(path)
+	if img == null or img.is_empty():
+		return null
+	if img.get_format() == Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGBA8)
+	return ImageTexture.create_from_image(img)
+
+
+## Храним в видеопамяти только соседние кадры. Скорость не зависит от числа отрисовок.
+func _seek_frame(elapsed: float) -> void:
+	var i: int = maxi(_frame_i, 0)
+	while i + 1 < _times.size() and _times[i + 1] <= elapsed + 0.000001:
+		i += 1
+	if i != _frame_i:
+		_flash.texture = _next_frame if _frame_i >= 0 and i == _frame_i + 1 else _texture(_film[i])
+		_next_frame = _texture(_film[i + 1]) if i + 1 < _film.size() else null
+		_flash_mat.set_shader_parameter("next_frame", _next_frame)
+		_frame_i = i
+	var weight: float = 0.0
+	if _next_frame != null:
+		weight = clampf(inverse_lerp(_times[i], _times[i + 1], elapsed), 0.0, 1.0)
+	_flash_mat.set_shader_parameter("frame_mix", weight)
+
+
 func _next_cut() -> void:
 	_cut_i += 1
-	_cut_t = 0.0
 	if _cut_i >= _cuts.size():
 		return
 	var c: Dictionary = _cuts[_cut_i]
-	var path: String = str(c["path"])
-	var tex: Texture2D = null
-	if path != "":
-		var img: Image = Image.load_from_file(path)
-		if img != null and not img.is_empty():
-			tex = ImageTexture.create_from_image(img)
-	_flash.texture = tex
+	_flash.texture = _texture(str(c["path"]))
 	_flash_mat.set_shader_parameter("seed", float(_cut_i) * 1.618)
 	# Последняя смерть — чуть наплывает, прошлые — дёргаются; в спокойном — только наплыв.
 	_flash.pivot_offset = _flash.size / 2.0
@@ -584,22 +848,51 @@ func _next_cut() -> void:
 	_flash.rotation = 0.0 if still else (float(_cut_i % 3) - 1.0) * 0.02 * (1.0 + _flash_bleed)
 
 
+func _effects(t: float) -> void:
+	var distance: float = absf(t - _memory.lead)
+	var shock: float = 1.0 - smoothstep(0.0, 0.31, distance)
+	var blink: float = 1.0 - smoothstep(0.0, 0.095, absf(t - _memory.impact - 0.075))
+	var end: float = smoothstep(_memory.finish - 0.14, _memory.duration, t)
+	_flash_mat.set_shader_parameter("shock", shock)
+	_flash_mat.set_shader_parameter("blink", maxf(blink * 0.89, end))
+	_flash_mat.set_shader_parameter("vignette", smoothstep(_memory.lead, _memory.finish, t))
+	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t))
+	if t >= _memory.lead and not _impact_sound:
+		_impact_sound = true
+		if _sound != null:
+			_sound.cue("strike", 0.46, 0.74)
+	var intensity: float = 0.0
+	for i: int in _echoes.size():
+		var at: float = lerpf(_memory.impact, _memory.finish, float(i + 1) / float(_echoes.size() + 1))
+		var envelope: float = 1.0 - smoothstep(0.0, 0.19, absf(t - at))
+		if envelope > intensity:
+			intensity = envelope
+			_flash_mat.set_shader_parameter("echo_frame", _echoes[i])
+	_flash_mat.set_shader_parameter("echo_mix", intensity * 0.52)
+
+
 func _advance_flashback(delta: float) -> void:
 	_flash_left -= delta
 	_cut_t += delta
-	if _cut_i < _cuts.size():
+	if not _times.is_empty():
+		_seek_frame(_cut_t)
+		if _edited:
+			_effects(_cut_t)
+	elif _cut_i < _cuts.size():
 		var c: Dictionary = _cuts[_cut_i]
 		if bool(c["last"]):
 			_flash.scale = _flash.scale.lerp(Vector2.ONE * 1.1, minf(1.0, delta * 0.4))
 		if _calm:
 			_calm_blend(float(c["seconds"]))
 		if _cut_t >= float(c["seconds"]):
+			# Не теряем остаток шага на каждом стыке: иначе последний кадр съедает затухание.
+			_cut_t -= float(c["seconds"])
 			_next_cut()
-	if _cut_i >= _cuts.size():
-		# Затухание: кадр гаснет в чернила, под ним — уже новый мир.
+	if _flash_left <= fade_seconds():
+		# До ролика держим фон закрытым, иначе на миг виден общий план.
 		var fade: float = fade_seconds()
 		var a: float = clampf(_flash_left / fade, 0.0, 1.0) if fade > 0.0 else 0.0
-		_flash_bg.modulate.a = a
+		_flash_bg.modulate.a = 1.0 if _edited or can_capture() else a
 		_flash.modulate.a = a
 	if _flash_left <= 0.0:
 		_end_flashback()
@@ -620,9 +913,109 @@ func _end_flashback() -> void:
 	phase = Phase.IDLE
 	_flash.visible = false
 	_flash.texture = null
+	_film = []
+	_times = []
+	_frame_i = -1
+	_next_frame = null
+	_flash_mat.set_shader_parameter("next_frame", null)
+	_flash_mat.set_shader_parameter("frame_mix", 0.0)
 	_flash.modulate.a = 1.0
 	_flash_bg.visible = false
 	_flash_bg.modulate.a = 1.0
+	_flash_mat.set_shader_parameter("echo_frame", null)
+	_echoes.clear()
+	if not _start_heartbeat():
+		_start_wake()
+
+
+## После аварийного выхода запись глаз может отсутствовать даже при сохранённой смерти.
+func play_return() -> bool:
+	if Head.flashback_pending and play_flashback():
+		return true
+	if not can_capture() or blocking() or Head.deaths.is_empty():
+		return false
+	_calm = Settings.calm_flashback_on()
+	_repeat = not bool(Head.last_death().get("new", true))
+	_recall_way = str(Head.last_death().get("way", ""))
+	_stress = Growth.stage_index()
+	return _start_heartbeat()
+
+
+func _start_heartbeat() -> bool:
+	if not can_capture() or not ResourceLoader.exists(HEARTBEAT):
+		return false
+	var stream: VideoStream = load(HEARTBEAT) as VideoStream
+	if stream == null:
+		return false
+	if _heartbeat == null:
+		var fit: AspectRatioContainer = AspectRatioContainer.new()
+		fit.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fit.ratio = 1920.0 / 800.0
+		_cinema.add_child(fit)
+		_heartbeat = VideoStreamPlayer.new()
+		_heartbeat.expand = true
+		fit.add_child(_heartbeat)
+		_heartbeat.finished.connect(_end_heartbeat)
+	_sound.silence()
+	_heartbeat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
+	_heartbeat.stream = stream
+	_movie_time = 0.0
+	phase = Phase.HEARTBEAT
+	_cinema.show()
+	_blocker.show()
+	_blocker.grab_focus()
+	_heartbeat.play()
+	return true
+
+
+func _end_heartbeat() -> void:
+	if phase != Phase.HEARTBEAT:
+		return
+	_cinema.hide()
+	_heartbeat.stop()
+	_heartbeat.stream = null
+	_start_wake()
+
+
+func _start_wake() -> void:
+	if _sound != null:
+		_sound.wake(_repeat)
+	if is_instance_valid(_live) and can_capture():
+		phase = Phase.WAKING
+		_awake = 0.0
+		_wake_length = float(_cfg.short_wake if _repeat else _cfg.wake)
+		_live.figure.recovered = true
+		var pose: NoahFigure.ReturnPose = _live.figure.recovery
+		if pose != null:
+			pose.cfg = _cfg
+			pose.way = _recall_way
+			pose.stress = float(_stress) / 3.0
+		_ink.visible = true
+		_advance_wake(0.0)
+		return
+	if _sound != null:
+		_sound.air(1.0)
+	_finish_return()
+
+
+func _advance_wake(delta: float) -> void:
+	_awake += delta
+	var t: float = clampf(_awake / _wake_length, 0.0, 1.0)
+	if is_instance_valid(_live) and _live.figure.recovery != null:
+		_live.figure.recovery.progress = t
+		_live.figure.recovery.elapsed = _awake
+	_ink_mat.set_shader_parameter("black", 0.0 if _calm else 1.0 - smoothstep(0.0, float(_cfg.light_in), _awake))
+	_ink_mat.set_shader_parameter("amount", (1.0 - smoothstep(0.0, 0.72, t)) * 0.32)
+	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-t * 10.0) * 0.60)
+	_sound.air(smoothstep(0.26, 0.87, t))
+	if t >= 1.0:
+		_ink.visible = false
+		_sound.clear_history()
+		_finish_return()
+
+
+func _finish_return() -> void:
+	phase = Phase.IDLE
 	_blocker.visible = false
 	clear_pending()
 	start_phantom()
@@ -664,39 +1057,3 @@ static func phantom_tint(left: float) -> Color:
 	var t: Array = (conf()["phantom"] as Dictionary).get("tint", [1.0, 1.0, 1.0])
 	var tint: Color = Color(float(t[0]), float(t[1]), float(t[2]))
 	return Color.WHITE.lerp(tint, clampf(left / secs, 0.0, 1.0))
-
-
-# --- звук ------------------------------------------------------------------------------------
-
-## Низкочастотный фильтр на шине Master (звука пока нет — заработает сам, когда появится).
-func _muffle_on() -> void:
-	if _lowpass != null:
-		return
-	var bus: int = AudioServer.get_bus_index("Master")
-	if bus < 0:
-		return
-	_lowpass = AudioEffectLowPassFilter.new()
-	_lowpass.cutoff_hz = OPEN_HZ
-	_bus_db = AudioServer.get_bus_volume_db(bus)
-	AudioServer.add_bus_effect(bus, _lowpass)
-
-
-func _set_muffle(k: float) -> void:
-	_muffle = k
-	var bus: int = AudioServer.get_bus_index("Master")
-	if _lowpass == null or bus < 0:
-		return
-	_lowpass.cutoff_hz = OPEN_HZ * pow(num("dying", "muffle_hz") / OPEN_HZ, k)
-	AudioServer.set_bus_volume_db(bus, _bus_db + num("dying", "muffle_db") * k)
-
-
-func _unmuffle() -> void:
-	if _lowpass == null:
-		return
-	var bus: int = AudioServer.get_bus_index("Master")
-	if bus >= 0:
-		for i: int in range(AudioServer.get_bus_effect_count(bus) - 1, -1, -1):
-			if AudioServer.get_bus_effect(bus, i) == _lowpass:
-				AudioServer.remove_bus_effect(bus, i)
-		AudioServer.set_bus_volume_db(bus, _bus_db)
-	_lowpass = null

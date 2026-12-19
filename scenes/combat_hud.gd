@@ -298,6 +298,7 @@ class TurnStrip extends PanelContainer:
 	var controls: Label
 	var _asked: bool = false
 	var _playing: bool = false
+	var throwing: bool = false
 	var _goal: String = ""
 	var _goal_fight: Dictionary = {}
 
@@ -366,7 +367,7 @@ class TurnStrip extends PanelContainer:
 			var centered: String = "[center]" + CombatHud.queue_bbcode(entries) + "[/center]"
 			if queue.text != centered:
 				queue.text = centered
-		var phase: String = "Ход остальных…"
+		var phase: String = "Ной бросает нож" if throwing else "Ход остальных…"
 		var own: bool = not playing and Combat.is_noah_turn()
 		if not playing and Combat.is_grab():
 			phase = "Тебя хватают — жми, когда метка в центре"

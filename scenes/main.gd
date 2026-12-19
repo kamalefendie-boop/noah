@@ -161,6 +161,7 @@ func _prepare_scene() -> void:
 	_pause.resumed.connect(func() -> void:
 		Clock.paused = _hud.wants_pause()
 		if _view != null:
+			_view.figure.pause_throw(false)
 			_view.set_process(true))
 	_pause.settings_wanted.connect(func() -> void:
 		_hud.show_journal_page(Hud.SETTINGS_TAB)
@@ -179,7 +180,7 @@ func _prepare_scene() -> void:
 	# После флешбека — тело: Ной оседает, пока стоит застывший. Строка о смерти и возврате ждёт в
 	# мыслях или в шапке карт: сообщения не показываются, пока идёт показ (_messages).
 	_show.flashback_done.connect(func() -> void:
-		if _view != null:
+		if _view != null and not _view.figure.recovered:
 			_view.slump_after_return())
 	# Есть графика — смерть показывается, флешбек ждёт показа (Head.flashback_pending).
 	LoopManager.present_deaths = DeathShow.can_capture()
@@ -266,7 +267,7 @@ func _start_play() -> void:
 	if not LoopManager.last_record().is_empty():
 		_hud.show_arc_end(LoopManager.last_record())
 	# Игру закрыли посреди показа смерти: мир уже восстановлен, флешбек доигрывается.
-	if Head.flashback_pending and not _show.play_flashback():
+	if Head.flashback_pending and not _show.play_return():
 		_show.clear_pending()
 	Clock.running = true
 
@@ -315,6 +316,7 @@ func _process(delta: float) -> void:
 	if Replay.skipping_path():
 		_skip_path()
 		return
+	_hud.turn_strip.throwing = _view != null and _view.throwing()
 	_hud.playing = _playing()
 	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
 	if _view != null:
@@ -335,6 +337,9 @@ func _process(delta: float) -> void:
 		_view.focus_light(_prologue.light, _prologue.cell)
 		_hud.focus_button(_prologue.button)
 	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
+	_show.frame_camera(_camera, _zoom)
+	if _view != null:
+		_view.waking = _show.phase == DeathShow.Phase.WAKING
 	# Показ смерти и флешбек: часы стоят, ввода нет (мир уже восстановлен и записан).
 	var showing: bool = _show.blocking()
 	if aiming:
@@ -639,7 +644,7 @@ func _setup_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = _zoom
-	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
+	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
 	_camera.near = 0.1
 	_camera.far = 200.0
 	add_child(_camera)
@@ -995,6 +1000,8 @@ func _rebuild_view() -> void:
 	_view = WorldView.new()
 	_view.figure_labels().speech = _subtitle
 	add_child(_view)
+	if _show != null:
+		_show.watch(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.
 	if first_view:
 		_camera.position = _view.noah.position + _camera.global_basis.z * CAMERA_DISTANCE
@@ -1067,7 +1074,7 @@ func _on_world_restored(info: Dictionary) -> void:
 		"death":
 			# Флешбек из стоп-кадров глазами Ноя; строка о смерти и возврате словами Ноя (U2) —
 			# после него: в шапке карт или мыслью. Кадров нет (без графики, срыв) — только заливка.
-			if Head.flashback_pending and _show.play_flashback():
+			if not _quiet() and not Development.breakdown_running() and _show.play_return():
 				_toast.clear()  # строка прошлой жизни под флешбеком не висит
 			else:
 				_show.clear_pending()
@@ -1151,6 +1158,8 @@ static func killer_to_recognize() -> String:
 ## слово над бойцом; ранили Ноя — портрет вспыхивает.
 func _on_told(text: String, who: String, word: String) -> void:
 	if _quiet() or _combat_hud == null:
+		return
+	if _view != null and _view.defer_knife_line(text, who, word):
 		return
 	_combat_hud.push(text)
 	if word != "" and _view != null:
@@ -1421,6 +1430,7 @@ func should_pause_unfocused() -> bool:
 func open_pause(why: String = "esc") -> void:
 	Clock.paused = true
 	if _view != null:
+		_view.figure.pause_throw(true)
 		_view.set_process(false)
 	_pause.open(why)
 

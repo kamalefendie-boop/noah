@@ -22,6 +22,22 @@ func test_table_models_load_and_people_exist() -> void:
 	assert_eq(PersonFigure.model_path("nobody"), "", "кого нет в таблице — капсула")
 
 
+func test_field_equipment() -> void:
+	var items: Dictionary = {"archer": "bow", "goblin_archer": "shortbow", "horst": "sword",
+			"sivy": "heavy_axe", "beggar": "axe", "knight": "sword", "yon": "hunter"}
+	for code: String in ["sivy", "horst", "matilda"]:
+		assert_eq(PersonFigure.model_path(code), PersonFigure.path_of(code))
+	for key: String in items:
+		var node: Node3D = Node3D.new()
+		add_child_autofree(node)
+		var fig: PersonFigure = PersonFigure.new()
+		assert_true(fig.build_model(node, key), key)
+		var gear: PersonFigure.Gear = fig.skeleton.get_node("Equipment")
+		assert_eq(gear.weapon, items[key], key)
+		assert_eq(gear.offhand != null, key == "knight")
+		assert_eq(gear.quiver != null, key.ends_with("archer"))
+
+
 func test_anim_by_speed() -> void:
 	assert_eq(PersonFigure.anim_for(0.0), NoahFigure.ANIM_IDLE)
 	assert_eq(PersonFigure.anim_for(2.67), &"walk", "ходьба фигурки")
@@ -80,13 +96,13 @@ func test_unit_models_by_fields() -> void:
 	# Правила data/figures.json → units: первое подходящее, чья модель есть в проекте (#292).
 	assert_eq(PersonFigure.unit_model({"kind": "goblin", "ai": "ranged"}), "goblin_archer", "гоблин-стрелок")
 	var melee: String = PersonFigure.unit_model({"kind": "goblin", "ai": "melee"})
-	assert_true(["goblin_scavenger", "goblin_archer"].has(melee), "гоблин-рукопашник — падальщик или пока стрелок")
+	assert_eq(melee, "goblin", "рукопашник отличается от падальщика")
 	assert_eq(PersonFigure.unit_model({"kind": "human", "armor": "plate"}), "knight", "латы — Латник")
 	assert_eq(PersonFigure.unit_model({"kind": "human", "armor": "light", "weapon": "heavy"}), "spearman",
 			"лёгкая броня — Копейщик")
 	assert_eq(PersonFigure.unit_model({"kind": "human"}), "beggar", "без брони — Оборванец")
 	var shooter: String = PersonFigure.unit_model({"kind": "human", "ai": "ranged", "armor": "light"})
-	assert_true(["crossbow", "spearman"].has(shooter), "стрелок — Арбалетчик, пока его нет — по броне")
+	assert_eq(shooter, "archer", "дальний бой — лучник")
 	assert_eq(PersonFigure.unit_model({"kind": "wolf"}), "", "вид без правила — капсула")
 
 

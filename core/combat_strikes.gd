@@ -243,6 +243,10 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
 	(c["knives"] as Array).append([cell.x, cell.y])
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
+	Combat.knife_event = {"target": uid, "cell": cell, "part": part, "hit": hit}
+	if Combat.showing:
+		Combat.knife_event["serial"] = Combat.show_serial
+		Combat.show({"k": "knife", "who": Combat.NOAH})
 	if not hit:
 		Combat.tell(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"], uid, "мимо" if part == "precise" else "отскочил")
 		if zone == 0.0:

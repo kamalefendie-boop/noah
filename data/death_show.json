@@ -1,24 +1,59 @@
 {
-	"_note": "Подача смерти и возврата («Летопись», раздел 5) — только интерфейс (scenes/death_show.gd), мир от этих чисел не зависит. dying — показ последнего мига: new_seconds / repeat_seconds — длина у новой и повторной смерти (с); slow_new / slow_repeat — скорость анимации смерти; shots_new / shots_repeat — когда камера глаз снимает стоп-кадры (доли показа); muffle_hz / muffle_db — звук глохнет (срез фильтра и громкость шины Master). keep_deaths — у скольких последних смертей хранятся кадры (user://deaths/). flashback — нарезка стоп-кадров: длина base_seconds + per_stage_seconds × стадия стресса, не больше max_seconds (вместе с затуханием fade_seconds); max_flips_per_second — не больше стольких смен «светлое/тёмное» в секунду при любой стадии (каждый кадр держится не меньше 1/max_flips_per_second с); last_cut_factor — кадр последней смерти держится хотя бы во столько раз дольше врезки прошлой; last_min_frames — столько кадров последней смерти показывается раньше врезок прошлых смертей. calm — настройка игрока «Спокойный флешбек» (F5): только кадры последней смерти, каждый не короче cut_seconds, переходы — плавно через чернила за blend_seconds. phantom — фантомная боль на портрете Ноя: seconds — сколько секунд игры (часы идут) после возврата; face — лицо портрета (art/portraits/noah/<face>.png); tint — оттенок портрета в начале, тает к концу.",
+	"_note": "Подача смерти и возврата («Летопись», раздел 5) — только интерфейс (scenes/death_show.gd), мир от этих чисел не зависит. dying — показ последнего мига: new_seconds / repeat_seconds — длина у новой и повторной смерти (с); slow_new / slow_repeat — скорость анимации смерти; capture_fps — частота записи от начала до конца показа; muffle_hz / muffle_db — звук глохнет (срез фильтра и громкость окружения). keep_deaths — у скольких последних смертей хранятся кадры (user://deaths/). memory — запись до удара, монтаж, тишина, движение камеры и пробуждение. Позиции zones задают смещение запястья от груди в метрах. flashback.replay_speed — скорость для прежних записей без предыстории. Для старых снимков и спокойного режима используется нарезка: длина base_seconds + per_stage_seconds × стадия стресса, не больше max_seconds (вместе с затуханием fade_seconds); max_flips_per_second — не больше стольких смен «светлое/тёмное» в секунду при любой стадии (каждый кадр держится не меньше 1/max_flips_per_second с); last_cut_factor — кадр последней смерти держится хотя бы во столько раз дольше врезки прошлой; last_min_frames — столько кадров последней смерти показывается раньше врезок прошлых смертей. calm — настройка игрока «Спокойный флешбек» (F5): только кадры последней смерти, каждый не короче cut_seconds, переходы — плавно через чернила за blend_seconds. phantom — фантомная боль на портрете Ноя: seconds — сколько секунд игры (часы идут) после возврата; face — лицо портрета (art/portraits/noah/<face>.png); tint — оттенок портрета в начале, тает к концу.",
 	"dying": {
 		"new_seconds": 4.5,
 		"repeat_seconds": 2.0,
 		"slow_new": 0.6,
 		"slow_repeat": 0.85,
-		"shots_new": [0.12, 0.3, 0.5, 0.7, 0.9],
-		"shots_repeat": [0.2, 0.55, 0.9],
+		"capture_fps": 30,
+		"eye_size": 448,
+		"_timing": "new_seconds и repeat_seconds сохраняют исходную шкалу анимации. После касания земли кадр держится до fade_delay, полностью гаснет к fade_end (с).",
+		"fade_delay": 0.32, "fade_end": 1.0,
+		"ink_strength": 0.48,
+		"cone_min": 0.55,
 		"muffle_hz": 380.0,
 		"muffle_db": -22.0
 	},
+	"memory": {
+		"history": 3.0, "fps": 18, "max_source": 5.0,
+		"rush": 2.5, "slow": 0.5, "lead": 1.2, "lead_repeat": 0.75,
+		"hit_span": 0.23, "hand_span": 0.36, "hold": 0.45,
+		"length": 4.6, "repeat_length": 3.3, "max_edit": 4.8,
+		"silence": 0.15, "short_silence": 0.10,
+		"wake": 4.95, "short_wake": 2.90, "close_size": 3.65, "light_in": 0.62,
+		"_breath": "Ключи подъёма грудной клетки [секунда звука gasp, доля полного вдоха]. Начало общее для обоих дублей. shoulder_lift — в метрах.",
+		"shoulder_lift": 0.032,
+		"breath": [
+			[0.0, 0.0], [0.34, 0.88], [0.49, 0.54], [0.74, 1.0],
+			[0.90, 0.93], [1.32, 0.11], [1.61, 0.06], [1.98, 0.83],
+			[2.53, 0.09], [2.67, 0.03], [3.04, 0.68], [3.59, 0.05],
+			[3.79, 0.0], [4.08, 0.43], [4.68, 0.0]
+		],
+		"death_size": 3.95, "face_height": 0.60, "fall_follow": 0.53,
+		"landing": 0.47, "inertia": 21.0, "calm_volume": 0.52,
+		"fast_breath": 1.64, "recall_gain": 0.52, "recall_pitch": 1.75,
+		"shake": 0.032,
+		"zones": {
+			"default": [0.02, 0.0, 0.19], "blade": [0.02, -0.07, 0.19],
+			"arrow": [0.03, 0.06, 0.19], "beating": [-0.12, 0.15, 0.15],
+			"noose": [0.0, 0.18, 0.12], "poison": [0.0, -0.12, 0.21],
+			"fall": [-0.10, -0.02, 0.17], "water": [-0.02, 0.16, 0.15],
+			"fire": [0.13, 0.07, 0.17]
+		}
+	},
 	"keep_deaths": 12,
 	"flashback": {
-		"base_seconds": 1.6,
-		"per_stage_seconds": 0.4,
-		"max_seconds": 2.8,
-		"fade_seconds": 0.3,
+		"replay_speed": 2.0,
+		"base_seconds": 2.65,
+		"per_stage_seconds": 0.11,
+		"max_seconds": 2.98,
+		"fade_seconds": 0.20,
+		"ink_strength": 0.44,
+		"shadow_lift": 0.72,
+		"blur_px": 0.85,
 		"max_flips_per_second": 3,
-		"last_cut_factor": 1.2,
-		"last_min_frames": 3
+		"last_cut_factor": 1.025,
+		"last_min_frames": 6
 	},
 	"calm": {
 		"cut_seconds": 0.8,
