@@ -127,13 +127,11 @@
         "core/paths.gd",
         "tests/test_occupancy.gd",
         "tests/test_occupancy.gd.uid",
-        "data/grey/snapshots",
-        "data/grey/paths",
-        "data/arc1/snapshots",
-        "data/arc1/paths"
+        "data/grey",
+        "data/arc1"
       ],
       "note": "",
-      "updated": "2026-12-19T01:33:59+00:00"
+      "updated": "2026-12-19T01:54:30+00:00"
     }
   }
 }
