@@ -67,3 +67,47 @@ func test_wagon_screen_cut_keeps_independent_soil() -> void:
 	assert_same(art,soil.get_shader_parameter("artwork"))
 	world.inspect(Vector2(89.,88.),13.)
 	assert_eq(wagon.get_shader_parameter("outside"),0.)
+
+const Plaza = preload("res://scenes/levels/paint_probe/plaza.gd")
+const Square: PackedScene = preload("res://scenes/levels/paint_probe/plaza.tscn")
+
+
+func test_plaza_contours_and_switch() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	assert_true(camp.ground_plate.visible)
+	assert_eq(Plaza.SOIL.get_size(),Vector2(3840,2560))
+	for key: String in Plaza.MARKS:
+		var obj: Node3D = camp.objects[key]
+		var casts: bool = false
+		for mesh: MeshInstance3D in obj.find_children("*","MeshInstance3D",true,false):
+			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				assert_false(camp.ink.has(mesh))
+				casts = true
+			else:
+				var mat: ShaderMaterial = camp.ink[mesh]
+				assert_eq(mat.get_shader_parameter("center_px"),Plaza.MARKS[key])
+				assert_eq(mat.get_shader_parameter("anchor"),obj.global_position)
+				assert_ne(mat.get_shader_parameter("paint"),Plaza.SOIL)
+		assert_true(casts)
+	camp.set_painted(false)
+	assert_false(camp.ground_plate.visible)
+	for mesh: MeshInstance3D in camp.frames:
+		assert_same(mesh.material_override,camp.frames[mesh])
+	camp.set_painted(true)
+	for mesh: MeshInstance3D in camp.frames:
+		assert_same(mesh.material_override,camp.ink[mesh])
+
+
+func test_plaza_horst_light_canvas_and_cut() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	camp.inspect(Vector2(55.6,82.3),7.)
+	assert_eq(camp.pavilion.inside_cut,1.)
+	var linen: bool = false
+	for mat: ShaderMaterial in camp.pavilion.surfaces:
+		var color: Variant = mat.get_shader_parameter("dye")
+		assert_ne(color,Plaza.Prop.Kit.DYES.madder)
+		if color==Vector3(.91,.78,.61):
+			linen = true
+	assert_true(linen)
