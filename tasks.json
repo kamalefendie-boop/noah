@@ -167,7 +167,8 @@
         "tests/test_wayfinding.gd"
       ],
       "note": "",
-      "updated": "2026-12-19T16:21:07+00:00"
+      "updated": "2026-12-19T17:08:12+00:00",
+      "slot": true
     }
   }
 }
