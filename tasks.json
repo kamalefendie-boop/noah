@@ -112,10 +112,14 @@
         "tests/test_river.gd.uid",
         "docs/art/review/406",
         "shaders/ford_wake.gdshader",
-        "shaders/ford_wake.gdshader.uid"
+        "shaders/ford_wake.gdshader.uid",
+        "scenes/levels/tent_test.gd",
+        "scenes/ink_fx.gd",
+        "shaders/step_ring.gdshader",
+        "shaders/step_ring.gdshader.uid"
       ],
       "note": "",
-      "updated": "2026-12-19T22:01:58+00:00"
+      "updated": "2026-12-19T22:07:24+00:00"
     }
   }
 }
