@@ -86,4 +86,29 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   land[p+1]=clip(Math.round(land[p+1]*(light+.10+.07*olive)))
   land[p+2]=clip(Math.round(land[p+2]*(light+.19+.04*wet)))
 }
+// Две росписи поперёк стыка у стойки и щепы. По обе стороны выбираем
+// шов с минимальной разницей, сохраняя отпечатки ног и края травы.
+for(const id of [0,1]){
+  const panel=fs.readFileSync(path.join(dir,'west'+id+'-ink.rgb'))
+  const X=384,Y=id*768
+  const cut=start=>pathOf(X+start,Y,true,land,panel.subarray(3*start),W,w,h,260)
+  const left=cut(220), right=cut(940)
+  for(let y=0;y<h;y++){
+    const a=220+left[y], b=940+right[y]
+    const edge=Math.min(1,(h-y-1)/100,id?y/130:1)
+    for(let x=a;x<b;x++){
+      const t=edge*Math.min(1,(x-a)/18,(b-x)/18)
+      const p=3*(y*w+x), q=3*((Y+y)*W+X+x)
+      for(let c=0;c<3;c++)land[q+c]=Math.round(mix(land[q+c],panel[p+c],t))
+    }
+  }
+}
+// Сохраняем палитру согласованной земли и приглушаем зелень до оливы.
+for(let p=0;p<land.length;p+=3){
+  const r=land[p],g=land[p+1],b=land[p+2]
+  const green=Math.max(0,Math.min(1,(g-r+8)/24))
+  land[p]=clip(Math.round(.91*r-4+green*g*.17))
+  land[p+1]=clip(Math.round(.85*g-2-green*g*.04))
+  land[p+2]=clip(Math.round(.85*b-1))
+}
 fs.writeFileSync(path.join(dir,'plaza.rgb'),land)

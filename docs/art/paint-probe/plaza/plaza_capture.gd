@@ -18,7 +18,7 @@ func _shot(key: String) -> void:
 		quit(1)
 	print(key," ",img.get_size())
 
-func _capture() -> void:
+func _setup() -> Node3D:
 	out = OS.get_cmdline_user_args()[0]
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1536,1024)
@@ -38,6 +38,12 @@ func _capture() -> void:
 	cam = world.get_node("Camera3D")
 	cam.rotation_degrees = Vector3(-50,45,0)
 	cam.size = 6.4
+	return camp
+
+func _capture() -> void:
+	var camp: Node3D = _setup()
+	var world: Node3D = camp.get_node("Floor")
+	var env: Environment = camp.get_node("Light").environment
 	var objects: Dictionary = camp.get("objects")
 	var hearth: RefCounted = load("res://scenes/levels/paint_probe/hearth.gd").new()
 	hearth.call("rebuild",objects)
