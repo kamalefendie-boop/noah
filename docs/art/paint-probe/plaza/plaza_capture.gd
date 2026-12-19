@@ -39,6 +39,8 @@ func _capture() -> void:
 	cam.rotation_degrees = Vector3(-50,45,0)
 	cam.size = 6.4
 	var objects: Dictionary = camp.get("objects")
+	var hearth: RefCounted = load("res://scenes/levels/paint_probe/hearth.gd").new()
+	hearth.call("rebuild",objects)
 	for whole: bool in [true,false]:
 		if not whole:
 			for id: String in objects:

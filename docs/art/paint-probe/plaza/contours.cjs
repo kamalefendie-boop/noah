@@ -7,7 +7,8 @@ function mask(buf){
   let out=new Uint8Array(w*h)
   for(let p=0;p<w*h;p++){
     let r=buf[3*p],g=buf[3*p+1],b=buf[3*p+2]
-    out[p]=+(g<92||r>g||b<85)
+    // Серое железо отличается от зелёного фона даже при близкой яркости.
+    out[p]=+(g-r<9||g-r>30||Math.abs(g-151)>19||Math.abs(b-146)>20)
   }
   return out
 }
@@ -23,6 +24,11 @@ for(let sheet=0;sheet<2;sheet++){
   // После перерисовки совмещаем целые группы до проверки, без изменения масштаба.
   // Стойка (+1,+2), поленница (0,+2), обе в свободных полях атласа.
   let ink=Buffer.from(source)
+  // Оба очага целиком, большой на два пикселя вниз, малый на один.
+  if(sheet===0)for(let y=325;y<700;y++){
+    source.copy(ink,3*(y*w+310),3*((y-2)*w+310),3*((y-2)*w+730))
+    source.copy(ink,3*(y*w+1030),3*((y-1)*w+1030),3*y*w)
+  }
   if(sheet===1)for(let y=2;y<h;y++){
     source.copy(ink,3*(y*w+1),3*((y-2)*w),3*((y-2)*w+889))
     source.copy(ink,3*(y*w+890),3*((y-2)*w+890),3*((y-1)*w))

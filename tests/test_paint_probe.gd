@@ -111,3 +111,26 @@ func test_plaza_horst_light_canvas_and_cut() -> void:
 		if color==Vector3(.91,.78,.61):
 			linen = true
 	assert_true(linen)
+
+
+func test_plaza_burn_marks_and_iron() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var floor_ink: ShaderMaterial = camp.ground_plate.material_override as ShaderMaterial
+	for key: String in ["big_fire","small_fire"]:
+		var hearth: Node3D = camp.objects[key]
+		var pos: Vector3 = hearth.global_position
+		assert_eq(floor_ink.get_shader_parameter(key),Vector2(pos.x,pos.z))
+		var ash: MeshInstance3D = hearth.get_child(0) as MeshInstance3D
+		assert_true(ash.mesh is QuadMesh)
+		assert_lt(ash.global_position.distance_to(pos),.02)
+		assert_true(camp.ink[ash].get_shader_parameter("cutout"))
+		hearth.hide()
+		assert_true(camp.ground_plate.is_visible_in_tree())
+	var has_iron: bool = false
+	for part: MeshInstance3D in camp.ink:
+		if camp.ink[part].get_shader_parameter("metal")==true:
+			assert_same(part.get_parent(),camp.objects["weapon_rack"])
+			assert_true(camp.ink[part].get_shader_parameter("rack"))
+			has_iron = true
+	assert_true(has_iron)

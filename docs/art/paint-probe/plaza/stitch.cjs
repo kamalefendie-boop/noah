@@ -53,4 +53,21 @@ for(const [i,j] of [[1,1],[0,1],[2,1],[1,0],[1,2],[0,0],[2,0],[0,2],[2,2]]){
     for(let c=0;c<3;c++)land[q+c]=Math.round(old[p+c]*(1-f)+local[p+c]*f)
   }
 }
+// Три дополнительные росписи поперёк обрывов колеи и троп.
+// Для каждой полосы находим независимые линии входа и выхода.
+for(const [id,X,Y] of [[0,0,256],[1,1344,256],[2,0,1280]]){
+  const panel=fs.readFileSync(path.join(dir,'join'+id+'-ink.rgb'))
+  const upper=pathOf(X,Y+170,false,land,panel.subarray(170*w*3),W,w,w,215)
+  const lower=pathOf(X,Y+650,false,land,panel.subarray(650*w*3),W,w,w,190)
+  const delta=[0,0,0]
+  for(let x=0;x<w;x++)for(const y of [170+upper[x],650+lower[x]]){
+    const p=(y*w+x)*3,q=((y+Y)*W+x+X)*3
+    for(let c=0;c<3;c++)delta[c]+=Math.max(-16,Math.min(16,land[q+c]-panel[p+c]))/(2*w)
+  }
+  for(let x=0;x<w;x++)for(let y=170+upper[x];y<650+lower[x];y++){
+    const p=(y*w+x)*3,q=((y+Y)*W+x+X)*3
+    const f=Math.min(1,X?x/84:1,(w-1-x)/90,(y-170-upper[x])/12,(650+lower[x]-y)/12)
+    for(let c=0;c<3;c++)land[q+c]=clip(Math.round(land[q+c]*(1-f)+(panel[p+c]+delta[c])*f))
+  }
+}
 fs.writeFileSync(path.join(dir,'plaza.rgb'),land)

@@ -1,5 +1,6 @@
 extends "res://scenes/levels/camp_test.gd"
 ## Первый участок росписи лагеря. Клавиша J переключает оба слоя.
+const Hearth = preload("res://scenes/levels/paint_probe/hearth.gd")
 const Horst = preload("res://scenes/levels/paint_probe/horst.gd")
 const PROJECTOR: Shader = preload("res://shaders/paint_probe/plaza.gdshader")
 const CENTER: Vector3 = Vector3(68.5,0,88.1)
@@ -17,6 +18,7 @@ var painted: bool = true
 
 func _start() -> void:
 	super()
+	Hearth.new().rebuild(objects)
 	Horst.new().furnish(pavilion,fire)
 	ground_plate = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
@@ -27,6 +29,9 @@ func _start() -> void:
 	add_child(ground_plate)
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
+	for key: String in ["big_fire","small_fire"]:
+		var pos: Vector3 = objects[key].global_position
+		land.set_shader_parameter(key,Vector2(pos.x,pos.z))
 	ground_plate.material_override = land
 	for key: String in MARKS:
 		var source: Texture2D = HEARTHS if key.ends_with("_fire") else SUPPLIES
@@ -36,6 +41,9 @@ func _start() -> void:
 				continue
 			var mat: ShaderMaterial = _project(source,obj.global_position,MARKS[key])
 			mat.set_shader_parameter("cutout",part.mesh is QuadMesh)
+			if key=="weapon_rack":
+				mat.set_shader_parameter("rack",true)
+				mat.set_shader_parameter("metal",part.name.begins_with("iron"))
 			frames[part] = part.material_override
 			ink[part] = mat
 	set_painted(true)

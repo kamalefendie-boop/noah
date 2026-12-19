@@ -53,7 +53,7 @@ func _run() -> void:
 	var objects: Dictionary = camp.get("objects")
 	for id: String in objects:
 		objects[id].hide()
-	await _frame("08-ground",Vector2(68.5,88.1),13.)
+	await _frame("08-ground",Vector2(68.1,87.55),13.)
 	quit()
 
 
