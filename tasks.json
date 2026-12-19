@@ -52,15 +52,9 @@
       "issue": 364,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "assets/characters/yon/yon_rigged.glb",
-        "assets/characters/models.json"
-      ],
-      "note": "Автор 19.12: кисти Йона исправлены в ветке Codex (codex/visual-transfer); персонажами занимается Codex, чаты Claude — фоны и окружение",
-      "updated": "2026-12-19T16:20:35+00:00",
-      "slot": true
+      "state": "free",
+      "note": "Кисти исправлены у Codex; задача закрыта решением автора",
+      "updated": "2026-12-19T16:20:38+00:00"
     },
     "NO-383": {
       "title": "Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти",
