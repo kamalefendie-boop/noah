@@ -261,6 +261,9 @@ func _build_model() -> bool:
 	sk.add_child(recovery)
 	_belt = BeltKnives.new()
 	sk.add_child(_belt)
+	var palms: HandGear.Pose = HandGear.Pose.new()
+	palms.locomotion = _noah_anim
+	sk.add_child(palms)
 	_held_knife = HandGear.new()
 	_held_knife.preserve_free_pose = true
 	sk.add_child(_held_knife)
@@ -356,10 +359,15 @@ static func _eye_rest() -> Transform3D:
 
 
 ## В бою один нож переходит из ножен в руку. Инвентарь остаётся источником количества.
-func _show_knives() -> void:
+func _show_knives(delta: float = 0.0) -> void:
 	var count: int = int(WorldState.items.get("knives", 0))
 	var drawn: bool = count > 0 and not WorldState.combat.is_empty() and not _noah_dying
 	_held_knife.visible = drawn
+	if drawn:
+		var duration: float = HandGear.Pose.config["knife_grip_s"]
+		_held_knife.grip = move_toward(_held_knife.grip, 1.0, delta / duration)
+	else:
+		_held_knife.grip = 0.0
 	_belt.display(count - int(drawn))
 
 
@@ -367,7 +375,7 @@ func _show_knives() -> void:
 func animate(delta: float) -> void:
 	if _noah_anim == null:
 		return
-	_show_knives()
+	_show_knives(delta)
 	var moved: float = noah.position.distance_to(_noah_last_pos)
 	_noah_last_pos = noah.position
 	if _noah_dying:

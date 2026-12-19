@@ -3,11 +3,18 @@ extends SkeletonModifier3D
 const DIGITS: Array[String] = ["Index", "Middle", "Ring", "Little"]
 const SETTINGS: String = "res://assets/characters/hand_pose.json"
 static var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
+var locomotion: AnimationPlayer
 
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
+		return
+	if locomotion != null:
+		# В игре оставляем особые позы падения и переноски груза самим клипам.
+		if locomotion.current_animation in ["idle", "walk", "run", "sneak"]:
+			for side: String in ["Left", "Right"]:
+				fingers(sk, side, axes(sk, side), "open", 0.74)
 		return
 	steady_head(sk)
 	for side: String in ["Left", "Right"]:
@@ -119,7 +126,7 @@ static func relax(sk: Skeleton3D, side: String) -> void:
 		var arm: Vector3 = wrist - shoulder
 		turn(sk, upper, Quaternion(arm.normalized(), (arm + outward * offset).normalized()))
 	support(sk, side, "free")
-	fingers(sk, side, axes(sk, side), "open", 0.68)
+	fingers(sk, side, axes(sk, side), "open", 0.74)
 
 
 ## У свободной руки во время замаха есть вес и небольшой сгиб в локте.

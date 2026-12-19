@@ -7,6 +7,10 @@ const Pose = preload("res://scenes/cast_pose.gd")
 var preserve_free_pose: bool = false
 const ARROW_CLIP: StringName = &"shooting_arrow"
 const RELEASE: float = 3.16
+const GRIPS: String = "res://assets/characters/grips.json"
+static var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRIPS))
+var _poses: Dictionary = {}
+var _targets: Dictionary = {}
 
 var player: AnimationPlayer
 var main: Node3D
@@ -47,6 +51,7 @@ func is_bow() -> bool:
 func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 	player = mixer
 	weapon = item
+	_prepare_grips()
 	for child: Node in get_children():
 		child.free()
 	strings.clear()
@@ -90,21 +95,50 @@ func _process_modification() -> void:
 	if is_bow():
 		_archery(sk)
 		return
-	if weapon == "spear":
-		var line: Vector3 = (Pose.point(sk, "LeftMiddleProximal") - Pose.point(sk, "RightMiddleProximal")).normalized()
-		for side: String in ["Left", "Right"]:
-			var axis: Vector3 = Pose.axes(sk, side).x
-			var aim: Vector3 = line if axis.dot(line) >= 0.0 else -line
-			Pose.turn(sk, sk.find_bone(side + "Hand"), Quaternion(axis, aim), 0.7)
 	var right: Transform3D = _palm(sk, "Right", grip)
 	if weapon == "spear":
 		var left: Transform3D = _palm(sk, "Left", grip)
+		# При повороте ладоней сдвигаются и центры хватов. Уточняем ось древка.
+		for pass_id: int in 4:
+			var line: Vector3 = (left.origin - right.origin).normalized()
+			right = _align(sk, "Right", right, line)
+			left = _align(sk, "Left", left, line)
 		var shaft: Vector3 = (left.origin - right.origin).normalized()
 		right.basis = Basis(Quaternion(right.basis.y, shaft)) * right.basis
 		right.origin = right.origin.lerp(left.origin, 0.4)
 	main.transform = right
 	if offhand != null:
 		offhand.transform = _palm(sk, "Left", grip)
+
+
+func _align(sk: Skeleton3D, side: String, hand: Transform3D, line: Vector3) -> Transform3D:
+	var wrist: int = sk.find_bone(side + "Hand")
+	var pivot: Vector3 = sk.get_bone_global_pose(wrist).origin
+	var axis: Vector3 = hand.basis.y
+	var turn: Quaternion = Quaternion(axis, line if axis.dot(line) >= 0.0 else -line)
+	Pose.turn(sk, wrist, turn)
+	return Transform3D(Basis(turn) * hand.basis, pivot + turn * (hand.origin - pivot))
+
+
+## Повороты в локальных осях каждой фаланги подобраны по сетке рукояти.
+## Порядок в файле — от указательного к мизинцу, затем большой палец.
+func _prepare_grips() -> void:
+	_targets.clear()
+	var sk: Skeleton3D = get_skeleton()
+	var model: Node = sk
+	while model != null and model.scene_file_path.is_empty():
+		model = model.get_parent()
+	_poses = profiles.get(model.scene_file_path.get_base_dir().get_file(), {}) if model != null else {}
+	for side: String in _poses:
+		var rotations: Array = _poses[side]["rotations"]
+		var joints: Dictionary[int, Quaternion] = {}
+		for digit: String in Pose.DIGITS + ["Thumb"]:
+			var names: Array = ["Metacarpal", "Proximal", "Distal"] if digit == "Thumb" else ["Proximal", "Intermediate", "Distal"]
+			for suffix: String in names:
+				var q: Array = rotations[joints.size()]
+				var id: int = sk.find_bone(side + digit + suffix)
+				joints[id] = Quaternion(q[0], q[1], q[2], q[3]).normalized()
+		_targets[side] = joints
 
 
 func _palm(sk: Skeleton3D, side: String, amount: float) -> Transform3D:
@@ -114,19 +148,68 @@ func _palm(sk: Skeleton3D, side: String, amount: float) -> Transform3D:
 	var item: String = "shield" if side == "Left" and offhand != null else weapon
 	var radius: float = Pose.config["handle_radius_m"][item]
 	var center: Vector3 = base + frame.z * (radius + 0.009) + frame.y * 0.004
-	Pose.fingers(sk, side, frame, "closed", amount, radius)
-	if item == "hunter":
-		# У Йона собственная кисть. При сильном хвате большой палец ложится поверх указательного.
-		Pose.aim(sk, side + "ThumbMetacarpal", frame * Vector3(0.34, 0.9, 0.5), amount)
-		Pose.aim(sk, side + "ThumbProximal", frame * Vector3(-0.22, 0.92, 0.50), amount)
-		Pose.aim(sk, side + "ThumbDistal", frame * Vector3(-0.9, 0.42, -0.15), amount)
+	if _poses.has(side) and _poses[side]["item"] == item:
+		var offset: Array = _poses[side]["center_mm"]
+		center = base + frame * Vector3(offset[0], offset[1], offset[2]) * 0.001
+		var joints: Dictionary = _targets[side]
+		if amount >= 1.0:
+			for id: int in joints:
+				sk.set_bone_pose_rotation(id, joints[id])
+		else:
+			_close_fingers(sk, side, frame, joints, amount)
+	else:
+		Pose.fingers(sk, side, frame, "closed", amount, radius)
 	return Transform3D(Basis(frame.x.cross(frame.y), frame.x, frame.y).orthonormalized(), center)
+
+
+## Мизинец и безымянный начинают обхват. Большой обходит рукоять снаружи.
+func _close_fingers(sk: Skeleton3D, side: String, frame: Basis, joints: Dictionary, amount: float) -> void:
+	Pose.fingers(sk, side, frame, "open", 1.0)
+	var step: int = 0
+	for id: int in joints:
+		var finger: int = step / 3
+		var delay: float = (3 - finger) * 0.035 + (step % 3) * 0.045
+		var t: float = smoothstep(delay, 0.80 + delay, amount) if finger < 4 else 1.0
+		sk.set_bone_pose_rotation(id, sk.get_bone_pose_rotation(id).slerp(joints[id], t))
+		step += 1
+	var axis: Vector3 = frame.x if side == "Right" else -frame.x
+	var open: float = 1.0 - smoothstep(0.24, 1.0, amount)
+	Pose.turn(sk, sk.find_bone(side + "ThumbMetacarpal"), Quaternion(axis, 0.56 * open))
+
+
+## У короткого лука кисть при натяжении проходит снаружи широкого капюшона.
+## Сохраняем плоскость сгиба локтя и обе длины костей.
+func _draw_clear(sk: Skeleton3D, t: float) -> void:
+	var amount: float = smoothstep(1.78, 2.39, t) * (1.0 - smoothstep(3.85, 4.54, t))
+	if amount <= 0.0:
+		return
+	var head: int = sk.find_bone("Head")
+	var pose: Transform3D = sk.get_bone_global_pose(head)
+	var facing: Basis = pose.basis * sk.get_bone_global_rest(head).basis.inverse()
+	var offset: Array = Pose.config["shortbow_wrist_m"]
+	var target: Vector3 = pose.origin + facing * Vector3(offset[0], offset[1], offset[2])
+	var shoulder: Vector3 = Pose.point(sk, "RightUpperArm")
+	var arm: Vector3 = Pose.point(sk, "RightLowerArm") - shoulder
+	var hand: Vector3 = Pose.point(sk, "RightHand") - shoulder
+	var reach: Vector3 = hand.lerp(target - shoulder, amount)
+	var a: float = arm.length()
+	var b: float = hand.distance_to(arm)
+	var length: float = clampf(reach.length(), absf(a - b) + 0.001, a + b - 0.001)
+	var axis: Vector3 = reach.normalized()
+	var along: float = (a * a - b * b + length * length) / (2.0 * length)
+	var pole: Vector3 = arm.slide(hand.normalized()).slide(axis).normalized()
+	var elbow: Vector3 = axis * along + pole * sqrt(maxf(0.0, a * a - along * along))
+	Pose.turn(sk, sk.find_bone("RightUpperArm"), Quaternion(arm.normalized(), elbow.normalized()))
+	var current: Vector3 = Pose.point(sk, "RightHand") - Pose.point(sk, "RightLowerArm")
+	Pose.turn(sk, sk.find_bone("RightLowerArm"), Quaternion(current.normalized(), (axis * length - elbow).normalized()))
 
 
 func _archery(sk: Skeleton3D) -> void:
 	var t: float = 0.0
 	if is_instance_valid(player) and player.current_animation.get_file() == ARROW_CLIP:
 		t = player.current_animation_position
+	if weapon == "shortbow":
+		_draw_clear(sk, t)
 	var hand: Transform3D = _palm(sk, "Left", grip)
 	Pose.support(sk, "Right", "draw")
 	var frame: Basis = Pose.axes(sk, "Right")
@@ -146,13 +229,14 @@ func _archery(sk: Skeleton3D) -> void:
 	var up: Vector3 = Vector3.UP.rotated(Vector3.BACK, 0.93 * (1.0 - smoothstep(1.85, 2.45, t)) + 0.89 * smoothstep(4.0, 4.8, t))
 	var lateral: Vector3 = up.cross(forward).normalized()
 	var bow: Basis = Basis(lateral, forward.cross(lateral), forward)
+	hand = _align(sk, "Left", hand, bow.y)
 	var brace: float = -0.121 if short_bow else -0.21
 	var half_span: float = 0.574 if short_bow else 0.754
 	var rest: Vector3 = hand.origin + bow * Vector3(0.0, 0.052, brace)
 	var notch: Vector3 = rest.lerp(draw, pulling * (1.0 - loose))
 	var stretch: float = smoothstep(0.21, 0.82, notch.distance_to(hand.origin))
-	# При натяжении концы плеч уходят к стрелку, расстояние между ними сокращается.
-	var bent: Basis = bow.scaled_local(Vector3(1.0, 1.0 - stretch * 0.14, 1.0 + stretch * 0.96))
+	# При натяжении сближаем концы плеч, сохраняя толщину рукояти.
+	var bent: Basis = bow.scaled_local(Vector3(1.0, 1.0 - stretch * 0.14, 1.0))
 	main.transform = Transform3D(bent, hand.origin)
 	for i: int in 2:
 		var tip: Vector3 = main.transform * Vector3(0.0, half_span if i == 0 else -half_span, brace)

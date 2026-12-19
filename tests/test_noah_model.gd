@@ -39,12 +39,19 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	WorldState.combat = {"active": true}
 	fig._show_knives()
 	assert_true(fig._held_knife.visible)
+	assert_eq(fig._held_knife.grip, 0.0)
+	fig._show_knives(0.1)
+	assert_gt(fig._held_knife.grip, 0.0)
+	assert_lt(fig._held_knife.grip, 1.0)
+	fig._show_knives(0.3)
+	assert_eq(fig._held_knife.grip, 1.0)
 	assert_false(fig._belt.slots[2].visible)
 	assert_true(fig._belt.slots[1].visible)
 	assert_eq(WorldState.items["knives"], 3)
 	WorldState.items["knives"] = 0
 	fig._show_knives()
 	assert_false(fig._held_knife.visible)
+	assert_eq(fig._held_knife.grip, 0.0)
 	assert_false(fig._belt.slots[0].visible)
 	WorldState.combat = combat
 	WorldState.items = items

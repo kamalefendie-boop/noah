@@ -85,6 +85,42 @@ func _check_wrists(mesh: MeshInstance3D, key: String) -> void:
 		assert_gt(int(shared.get(side, 0)), 20, key + " — " + str(side))
 
 
+## Измеряем кожу после деформации, а не расстояние от рукояти до костей.
+func _check_knife(mesh: MeshInstance3D, sk: Skeleton3D, knife: Node3D) -> void:
+	var arrays: Array = mesh.mesh.surface_get_arrays(1)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var transforms: Array[Transform3D] = []
+	var digits: Array[String] = []
+	for j: int in mesh.skin.get_bind_count():
+		var name_in_skin: StringName = mesh.skin.get_bind_name(j)
+		var joint: Transform3D = sk.get_bone_global_pose(sk.find_bone(name_in_skin))
+		transforms.append(knife.transform.affine_inverse() * joint * mesh.skin.get_bind_pose(j))
+		var finger: String = ""
+		for digit: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+			if String(name_in_skin).begins_with("Right" + digit):
+				finger = digit
+		digits.append(finger)
+	var nearest: Dictionary[String, float] = {}
+	for v: int in points.size():
+		var point: Vector3 = Vector3.ZERO
+		var strongest: int = v * 4
+		for j: int in range(v * 4, v * 4 + 4):
+			point += weights[j] * (transforms[bones[j]] * points[v])
+			if weights[j] > weights[strongest]:
+				strongest = j
+		var digit: String = digits[bones[strongest]]
+		if digit.is_empty() or absf(point.y) > 0.055:
+			continue
+		# Полуоси овальной рукояти метательного ножа на участке хвата.
+		var distance: float = Vector2(point.x / 0.0093, point.z / 0.021).length()
+		nearest[digit] = minf(nearest.get(digit, INF), distance)
+	assert_eq(nearest.size(), 5)
+	for digit: String in nearest:
+		assert_between(nearest[digit], 0.85, 1.16, "Ной — касание рукояти " + digit)
+
+
 func test_catalog_poses_and_equipment() -> void:
 	var preview: Preview = Preview.new()
 	add_child_autofree(preview)
@@ -127,6 +163,16 @@ func test_catalog_poses_and_equipment() -> void:
 			assert_eq(preview.equipment.weapon, weapons[key], key)
 		if preview.equipment != null:
 			var gear: Equipment = preview.equipment
+			gear._process_modification()
+			var side_held: String = "Left" if gear.is_bow() else "Right"
+			assert_eq(gear._poses.get(side_held, {}).get("item"), gear.weapon, key)
+			for side: String in gear._poses:
+				assert_eq(gear._targets[side].size(), 15, key + side)
+				var handle: Node3D = gear.offhand if side == "Left" and gear.offhand != null else gear.main
+				var across: Vector3 = Pose.axes(preview.skeleton, side).x
+				assert_gt(absf(across.dot(handle.transform.basis.y.normalized())), 0.999, key + side)
+			if key == "noah":
+				_check_knife(mesh, preview.skeleton, gear.main)
 			assert_true(gear.main.transform.is_finite(), key)
 			assert_gt(gear.main.position.length(), 0.1, key)
 			if key == "yon":
@@ -159,6 +205,10 @@ func test_catalog_poses_and_equipment() -> void:
 				assert_true(gear.arrow.transform.is_finite())
 				gear._process_modification()
 				assert_lte(_bend(preview.skeleton, "Right"), 49.1, key + " — натяжение лука")
+				if key == "goblin_archer":
+					var head: Vector3 = Pose.point(preview.skeleton, "Head")
+					for joint: String in ["RightHand", "RightMiddleIntermediate"]:
+						assert_gt(Pose.point(preview.skeleton, joint).distance_to(head), 0.19, "Пальцы вне капюшона")
 				preview._process(0.55)
 				await get_tree().process_frame
 				assert_false(gear.arrow.visible)

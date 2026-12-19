@@ -161,6 +161,10 @@ func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 		gear.name = "Equipment"
 		sk.add_child(gear)
 		gear.equip(_anim, ITEMS[key], key == "knight")
+	else:
+		var palms: Gear.Pose = Gear.Pose.new()
+		palms.locomotion = _anim
+		sk.add_child(palms)
 	glow = StandardMaterial3D.new()
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
