@@ -32,6 +32,10 @@ const pathOf=require("./seam.cjs")
 const blend=(a,b,t)=>clip(a+(b-a)*Math.max(0,Math.min(1,t)))
 function plate(k,W=w,H=h){
   const base=read(k),ink=read(k+"-ink")
+  if(k==="mill_drive"){
+    const burr=read("burr-ink")
+    for(let y=680;y<940;y++)burr.copy(ink,(y*W+1190)*3,(y*W+1190)*3,(y*W+1480)*3)
+  }
   if(base.length!==W*H*3||ink.length!==base.length)throw Error(k+" размер")
   const [m,a,d]=compare(k,base,ink,W,H)
   if(d>36)throw Error("Проверить рисунок "+k)

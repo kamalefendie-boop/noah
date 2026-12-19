@@ -200,6 +200,9 @@ func test_mill_projection_and_drive_follow_axes() -> void:
 		assert_true(material.get_shader_parameter("moving"))
 		var depth: Texture2D = material.get_shader_parameter("depth_map")
 		assert_eq(depth.get_size(),Vector2(1536,1024))
+		assert_true(material.get_shader_parameter("mill"))
+		if axis==camp.wheel.rotor:
+			assert_almost_eq(float(material.get_shader_parameter("wheel_radius")),camp.wheel.radius,.001)
 		assert_eq(material.get_shader_parameter("center_px"),marks[i])
 		assert_eq(material.get_shader_parameter("extent_px"),Vector2(1536,1024))
 		var src: Vector3 = mesh.to_global(point)
@@ -234,6 +237,8 @@ func test_mill_kitchen_cut_and_original_materials() -> void:
 			canopy = mat
 	assert_not_null(mill_wall)
 	assert_not_null(canopy)
+	assert_true(canopy.get_shader_parameter("canopy"))
+	assert_true(mill_wall.get_shader_parameter("mill"))
 	assert_eq(mill_wall.get_shader_parameter("center_px"),Vector2(4144,1848))
 	assert_eq(canopy.get_shader_parameter("center_px"),Vector2(2608,288))
 	assert_ne(canopy.get_shader_parameter("paint"),canopy.get_shader_parameter("room"))

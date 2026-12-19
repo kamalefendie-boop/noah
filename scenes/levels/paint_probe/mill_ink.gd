@@ -41,10 +41,15 @@ func _project(building: Cut, parent: Node3D, sheet: Texture2D, center: Vector2, 
 		mat.set_shader_parameter("paint",sheet)
 		if room==null:
 			mat.set_shader_parameter("depth_map",load(ART_DIR+"mill_depth.png"))
-			mat.set_shader_parameter("room",load(ART_DIR+"kitchen_shell.jpg"))
+			mat.set_shader_parameter("room",load(ART_DIR+"mill_shell.jpg"))
 		else:
 			mat.set_shader_parameter("room",room)
 		mat.set_shader_parameter("moving",room==null)
+		mat.set_shader_parameter("mill",building is Mill or building is Wheel)
+		if building is Wheel:
+			mat.set_shader_parameter("wheel_radius",(building as Wheel).radius)
+		elif not building is Mill:
+			mat.set_shader_parameter("canopy",part.name.begins_with("pine") or part.name.begins_with("boards"))
 		mat.set_shader_parameter("anchor",CENTER if room!=null else Vector3.ZERO)
 		mat.set_shader_parameter("center_px",center)
 		mat.set_shader_parameter("extent_px",sheet.get_size())

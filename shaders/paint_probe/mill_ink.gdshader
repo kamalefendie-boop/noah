@@ -10,6 +10,10 @@ uniform bool moving;
 uniform sampler2D depth_map : filter_nearest, repeat_disable;
 varying vec2 view_at_rest;
 uniform bool river_wheel;
+uniform bool mill;
+uniform bool canopy;
+uniform float wheel_radius;
+varying vec2 wheel_xy;
 uniform bool sunlit;
 
 uniform vec3 actor;
@@ -31,6 +35,7 @@ void vertex() {
 		// Те же стоящие карточки, что у Kit.picture, с учётом сдвига центра QuadMesh.
 		VERTEX = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX) * VERTEX;
 	}
+	wheel_xy = VERTEX.xy;
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	// Подвижный меш задан в координатах своей оси при фазе 0.
 	// Вращение меняет положение в мире, но не точку на листе.
@@ -48,15 +53,25 @@ void fragment() {
 	vec3 pigment = texture(paint,coords).rgb;
 	if (moving) {
 		// В нулевой фазе часть лопаток скрыта. На обороте используем рисунок
-		// дерева с тёса навеса в местных UV, не проецируем туда соседнюю спицу.
+		// со старых стропил в местных UV, не проецируем туда соседнюю спицу.
 		float depth = (texture(depth_map,coords).r-.5)*6.;
 		float known = 1.-smoothstep(.032,.077,abs(depth-view_at_rest.x));
 		known *= smoothstep(.10,.36,view_at_rest.y);
 		vec2 local = (abs(fract(UV*.46)*2.-1.)-.5)*.49;
-		vec2 wood_uv = vec2(.50,.422)+vec2(local.x-local.y,1.15*(local.x+local.y))*.52;
-		vec3 back = texture(room,wood_uv).rgb*vec3(.69,.58,.46)*UV2.x;
+		vec2 wood_uv = vec2(.465,.48)+vec2(local.x-local.y,local.x+local.y)*.27;
+		vec3 back = texture(room,wood_uv).rgb*vec3(.69,.63,.54)*UV2.x;
 		back *= .50+.50*abs(dot(NORMAL,VIEW));
 		pigment = mix(back,pigment,known);
+	}
+	// Выветренные балки над старой кладкой. Пол и мешки открываются ниже.
+	if (mill) {
+		float grey = dot(pigment,vec3(.24,.65,.11));
+		float age = moving ? .53 : .84*smoothstep(3.1,3.33,world.y);
+		pigment = mix(pigment,grey*vec3(.97,.94,.87),age);
+	}
+	if (canopy) {
+		// В тени навеса у недавно настеленного тёса остаётся охристый тон.
+		pigment *= vec3(.43,.39,.39);
 	}
 	if (inside>0. || outside>0.) {
 		// Та же отсечка, что в mill/cut.gdshader. Под убранной крышей
@@ -71,6 +86,9 @@ void fragment() {
 		}
 	}
 	if (river_wheel) {
+		float edge = wheel_radius-length(wheel_xy);
+		float outline = 1.-smoothstep(.105,.142,edge);
+		pigment = mix(pigment,vec3(.004,.002,.001),outline*.81);
 		pigment *= mix(.37,1.,smoothstep(.025,.66,world.y));
 	}
 	// Свет помещения уже в рисунке. Снаружи оставляем мягкую тень движка.
