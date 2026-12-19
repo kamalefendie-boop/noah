@@ -74,7 +74,13 @@
       "issue": 396,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-a00a11e5ffbad4bd",
+      "areas": [
+        "docs/art/environment.md"
+      ],
+      "note": "",
+      "updated": "2026-12-19T00:30:50+00:00"
     }
   }
 }
