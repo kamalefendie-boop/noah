@@ -6,6 +6,7 @@ uniform sampler2D patch1 : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D patch2 : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D patch3 : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 tint = vec3(1.);
+uniform bool stripes = false;
 uniform bool clean = false;
 uniform float length_m = 4.5;
 uniform vec4 sew1 = vec4(1.48,1.66,1.,.22);
@@ -54,6 +55,11 @@ void fragment() {
 		float hem = min(UV2.x,length_m-UV2.x);
 		albedo *= mix(.23,1.,smoothstep(.006,.026,hem));
 		albedo *= tint;
+		if (stripes) {
+			float stripe = abs(fract(UV2.x*1.9)-.5);
+			float thread = 1.-smoothstep(.012,.034,abs(stripe-.07));
+			albedo *= 1.+vec3(.95,.66,.48)*thread;
+		}
 		if (!clean) { albedo *= .82 + .18 * smoothstep(.02,.85,height); }
 	}
 	ALBEDO = albedo * COLOR.rgb;
