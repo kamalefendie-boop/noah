@@ -57,9 +57,11 @@ class WoundMarks extends Node2D:
 	var drops: bool = false
 	var count: int = 0
 	var half_last: bool = false
+	## Размер засечек: над фигурками — 1, на портретах очереди хода — мельче (#403).
+	var mark_scale: float = 1.0
 
-	static func spacing(use_drops: bool) -> float:
-		return DROP_STEP if use_drops else SLASH_STEP
+	static func spacing(use_drops: bool, scale_by: float = 1.0) -> float:
+		return (DROP_STEP if use_drops else SLASH_STEP) * scale_by
 
 	func show_at(rect: Rect2, wounds: int, use_drops: bool, half: bool = false) -> void:
 		position = rect.get_center().round()
@@ -81,7 +83,8 @@ class WoundMarks extends Node2D:
 		var border: PackedVector2Array = shape.duplicate()
 		border.append(shape[0])
 		for i: int in range(count):
-			draw_set_transform(Vector2((i - (count - 1) * 0.5) * spacing(drops), 0))
+			draw_set_transform(Vector2((i - (count - 1) * 0.5) * spacing(drops, mark_scale), 0), 0.0,
+					Vector2(mark_scale, mark_scale))
 			draw_polyline(border, Color("160f0b"), 3.0, true)
 			if half_last and i == count - 1:
 				# В очереди хода у Ноя может остаться половина раны.

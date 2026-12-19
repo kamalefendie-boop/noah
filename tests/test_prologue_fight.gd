@@ -1,7 +1,7 @@
 extends GutTest
-## Начальный бой пролога серой арки (#107, #215; «3. Геймплей» → «Начальный бой»; автор 17.12: три
-## гоблина против трёх наёмников). Ной сам наносит четыре удара по урокам боя: ближний и бросок, каждый
-## спереди и со спины. Игрок «по подсказкам» — бот: идёт на клетку урока и бьёт. Содержание арки в
+## Начальный бой пролога серой арки (#107, #215; «3. Геймплей» → «Начальный бой»; автор 17.12 —
+## гоблины против трёх наёмников; 19.12, #403 — у гоблинов 2 раны, гоблинов четыре). Ной сам наносит
+## четыре удара по урокам боя: ближний и бросок, каждый спереди и со спины. Ранят ли Ноя — решает полоса. Игрок «по подсказкам» — бот: идёт на клетку урока и бьёт. Содержание арки в
 ## сообщениях не пересказывается: проверяются уроки, ходы и строки, которые пишет сам бой.
 
 const DEBUG: bool = false
@@ -86,11 +86,9 @@ func test_noah_lands_the_four_blows_himself() -> void:
 	assert_true(WorldState.flags.has("pro_won"), "бой выигран")
 	assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 4, "все четыре урока")
 	assert_between(turns, 4, 6, "бой на 4–6 ходов Ноя")
-	assert_true(_seen("ранит Ноя"), "Ноя ранят")
-	assert_true(_seen("прикрывает Ноя"), "смертельный удар по Ною перехватывает свой")
 
 
-func test_three_goblins_against_three_mercenaries() -> void:
+func test_goblins_have_two_wounds_like_noah() -> void:
 	var cd: Dictionary = ArcData.load_json("combats/prologue_edge.json")
 	var enemies: int = 0
 	var ours: int = (cd.get("ours", cd.get("camp", [])) as Array).size()
@@ -99,15 +97,20 @@ func test_three_goblins_against_three_mercenaries() -> void:
 			enemies += 1
 		else:
 			ours += 1
-	assert_eq(enemies, 3, "три гоблина")
+	assert_eq(enemies, 4, "четыре гоблина")
 	assert_eq(ours, 3, "три наёмника на стороне Ноя")
+	for u: Variant in cd["units"]:
+		if str((u as Dictionary).get("kind", "")) == "goblin":
+			assert_eq(int((u as Dictionary)["wounds_max"]), Combat.NOAH_WOUNDS_MAX / Combat.WOUND_HALVES,
+					"у гоблина раны — как у Ноя")
 
 
-## Ной ничего не делает — страж не даёт ему умереть.
+## Ной ничего не делает — страж не даёт ему умереть, бой выигран.
 func test_passive_noah_survives_the_fight() -> void:
 	_fight(false)
 	assert_eq(Head.life, 1, "Ной жив")
 	assert_false(Combat.is_active())
+	assert_true(WorldState.flags.has("pro_won"), "и без Ноя свои выигрывают")
 
 
 func test_bad_lessons_are_data_errors() -> void:
