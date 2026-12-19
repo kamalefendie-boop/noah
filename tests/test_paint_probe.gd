@@ -1,0 +1,69 @@
+extends GutTest
+
+const East = preload("res://scenes/levels/paint_probe/east.gd")
+const Scene: PackedScene = preload("res://scenes/levels/paint_probe/east.tscn")
+
+
+func _build() -> East:
+	var world: East = add_child_autofree(Scene.instantiate()) as East
+	world.set_process(false)
+	return world
+
+
+func _material(world: East, key: String) -> ShaderMaterial:
+	for part: MeshInstance3D in world.inks:
+		if world.owners[part]==world.objects[key]:
+			return world.inks[part]
+	return null
+
+
+func test_scene_and_room() -> void:
+	var world: East = _build()
+	for key: String in East.PARTS:
+		assert_not_null(_material(world,key))
+	world.inspect(Vector2(88.2,82.7),7.)
+	var mat: ShaderMaterial = world.room_floor.material_override as ShaderMaterial
+	assert_eq(mat.get_shader_parameter("opening"),1.)
+	assert_true(mat.get_shader_parameter("furnishings"))
+	assert_not_null(mat.get_shader_parameter("room"))
+	world.set_painted(false)
+	assert_false(world.room_floor.visible)
+	assert_false(world.ground_plate.visible)
+
+
+func _check(world: East, key: String, at: Vector3) -> void:
+	var mat: ShaderMaterial = _material(world,key)
+	var center: Vector3 = mat.get_shader_parameter("anchor")
+	var lift: float = mat.get_shader_parameter("lift")
+	var size: Vector2 = mat.get_shader_parameter("sheet_size")
+	var p: Vector3 = at-center
+	var pixel: Vector2 = size*.5+160.*Vector2(.707106781*(p.x-p.z),.54167522*(p.x+p.z)-.64278761*p.y+lift)
+	var cam: Camera3D = world.floor_view.camera
+	var offset: Vector2 = cam.unproject_position(at)-cam.unproject_position(center+cam.basis.y*lift)
+	var expected: Vector2 = size*.5+offset*160.*cam.size/cam.get_viewport().get_visible_rect().size.y
+	assert_lt(pixel.distance_to(expected),.05)
+	assert_true(Rect2(Vector2.ZERO,size).has_point(pixel))
+
+
+func test_camera_coordinates() -> void:
+	var world: East = _build()
+	var tent: Node3D = world.objects[East.ROOM]
+	_check(world,East.ROOM,tent.to_global(Vector3(-2.25,0.,1.7)))
+	_check(world,East.ROOM,tent.to_global(Vector3(2.25,0.,-1.7)))
+	_check(world,"cart_3",world.objects["cart_3"].to_global(Vector3(-1.22,.55,.79)))
+
+
+func test_wagon_screen_cut_keeps_independent_soil() -> void:
+	var world: East = _build()
+	var soil: ShaderMaterial = world.ground_plate.material_override as ShaderMaterial
+	var art: Texture2D = soil.get_shader_parameter("artwork")
+	var wagon: ShaderMaterial = _material(world,"cart_3")
+	assert_true(soil.get_shader_parameter("terrain"))
+	assert_eq(art.resource_path,East.ART_DIR+"east.jpg")
+	assert_ne(art,wagon.get_shader_parameter("artwork"))
+	world.inspect(Vector2(96.86,96.4),11.)
+	assert_eq(wagon.get_shader_parameter("outside"),1.)
+	assert_true(world.ground_plate.is_visible_in_tree())
+	assert_same(art,soil.get_shader_parameter("artwork"))
+	world.inspect(Vector2(89.,88.),13.)
+	assert_eq(wagon.get_shader_parameter("outside"),0.)
