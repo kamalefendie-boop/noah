@@ -35,10 +35,15 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	fig.build(holder, null, null)
 	assert_eq(fig._belt.slots.size(), 3)
 	assert_true(fig._belt.slots[2].visible)
+	assert_true(fig._belt.scabbard.visible)
+	assert_true(fig._belt.stowed.visible)
 	assert_false(fig._held_knife.visible)
 	WorldState.combat = {"active": true}
 	fig._show_knives()
 	assert_true(fig._held_knife.visible)
+	assert_false(fig._belt.stowed.visible)
+	assert_eq(fig._held_knife.grip, 0.0)
+	fig._show_knives(float(fig._held_knife.settings["reach_s"]))
 	assert_eq(fig._held_knife.grip, 0.0)
 	fig._show_knives(0.1)
 	assert_gt(fig._held_knife.grip, 0.0)
@@ -53,6 +58,65 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	assert_false(fig._held_knife.visible)
 	assert_eq(fig._held_knife.grip, 0.0)
 	assert_false(fig._belt.slots[0].visible)
+	assert_false(fig._belt.scabbard.visible)
+	WorldState.combat = combat
+	WorldState.items = items
+
+
+func test_draw_keeps_hand_on_handle_and_pulls_straight_before_lifting() -> void:
+	var holder: Node3D = Node3D.new()
+	add_child_autofree(holder)
+	var fig: NoahFigure = NoahFigure.new()
+	var items: Dictionary = WorldState.items.duplicate()
+	var combat: Dictionary = WorldState.combat
+	WorldState.items["knives"] = 1
+	WorldState.combat = {"active": true}
+	fig.build(holder, null, null)
+	var sk: Skeleton3D = fig._noah_skeleton
+	var wrist: int = sk.find_bone("RightHand")
+	var grip: Transform3D = Transform3D.IDENTITY
+	for i: int in 5:
+		var step: float = [0.0, 0.70, 0.16, 0.16, 0.45][i]
+		fig._show_knives(step)
+		sk.reset_bone_poses()
+		fig._noah_anim.seek(fig._held_knife.elapsed, true)
+		fig._belt._process_modification()
+		fig._held_knife._process_modification()
+		var knife: Transform3D = fig._held_knife.main.transform
+		var local: Transform3D = fig._belt.scabbard.transform.affine_inverse() * knife
+		var hand: Transform3D = knife.affine_inverse() * sk.get_bone_global_pose(wrist)
+		if i == 1:
+			grip = hand
+			assert_almost_eq(fig._held_knife.grip, 1.0, 0.0001)
+		if i > 1:
+			assert_lt(hand.origin.distance_to(grip.origin), 0.0001)
+			assert_gt(hand.basis.y.dot(grip.basis.y), 0.9999)
+		if i < 4:
+			assert_lt(absf(local.origin.x) + absf(local.origin.z), 0.0001)
+			assert_gt(local.basis.y.dot(Vector3.UP), 0.9999)
+			var travel: float = [0.0, 0.0, -0.0955, -0.191][i]
+			assert_almost_eq(local.origin.y, travel, 0.0001)
+		else:
+			assert_gt(knife.basis.y.dot(Vector3.UP), 0.8)
+			assert_gt(knife.origin.z - sk.get_bone_global_pose(sk.find_bone("Hips")).origin.z, 0.24)
+	# На обратном замахе при ходьбе предплечье раньше задевало торец.
+	WorldState.combat = {}
+	fig._show_knives()
+	assert_true(fig._belt.stowed.visible)
+	assert_false(fig._belt.slots[0].visible)
+	fig._noah_anim.play("walk")
+	var clearance: float = INF
+	for i: int in 24:
+		sk.reset_bone_poses()
+		fig._noah_anim.seek(i * fig._noah_anim.current_animation_length / 24.0, true)
+		fig._belt._process_modification()
+		fig._held_knife._process_modification()
+		var dock: Transform3D = fig._belt.scabbard.transform
+		var elbow: Vector3 = sk.get_bone_global_pose(sk.find_bone("RightLowerArm")).origin
+		var near: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
+				elbow, sk.get_bone_global_pose(wrist).origin, dock.origin, dock * Vector3(0.0, -0.067, 0.0))
+		clearance = minf(clearance, near[0].distance_to(near[1]))
+	assert_gt(clearance, 0.04)
 	WorldState.combat = combat
 	WorldState.items = items
 
