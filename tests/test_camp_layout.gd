@@ -14,10 +14,10 @@ func _build() -> Camp:
 func test_all_entries_and_ridge_orientation() -> void:
 	var camp: Camp = _build()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Camp.LAYOUT))
-	assert_eq(data.items.size(),37)
+	assert_eq(data.items.size(),36)
 	assert_eq(camp.objects.size(),data.items.size())
 	assert_eq(camp.tents.size(),13)
-	assert_eq(camp.get_node("Blocks").get_child_count(),24)
+	assert_eq(camp.get_node("Blocks").get_child_count(),23)
 	for row: Dictionary in data.items:
 		var obj: Node3D = camp.objects[row.id]
 		assert_eq(obj.position,Vector3(row.world[0],0,row.world[1]))
@@ -114,3 +114,59 @@ func test_labels_tree_and_follow() -> void:
 	assert_false(tree.visible)
 	camp._step(Vector2.LEFT,.1)
 	assert_eq(camp.floor_view.focus,Vector2(camp.actor.position.x,camp.actor.position.z))
+
+
+
+func test_only_disabled_tree_is_a_blockout() -> void:
+	var camp: Camp = _build()
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Camp.LAYOUT))
+	for row: Dictionary in data.items:
+		assert_ne(row.id,"cauldron")
+		assert_eq(row.kind=="blockout",row.id=="hanging_tree")
+		assert_eq(camp.objects[row.id] is Camp.Block,row.id=="hanging_tree")
+	assert_eq(camp.props.size(),19)
+	assert_false(camp.objects["hanging_tree"].visible)
+	for prop: Camp.Prop in camp.props:
+		assert_gt(prop.get_child_count(),0)
+	var convoy: Tent = camp.objects["convoy_tent_2"] as Tent
+	assert_gt(convoy.tint.y,convoy.tint.x)
+
+
+func test_round_pavilion_and_light() -> void:
+	var camp: Camp = _build()
+	var tent: Camp.Prop = camp.pavilion
+	var center: Vector2 = Vector2(tent.position.x,tent.position.z)
+	camp.inspect(center+Vector2(2.7,2.7),7.)
+	assert_false(camp.fill.visible)
+	assert_eq(tent.inside_cut,0.)
+	camp.inspect(center+Vector2(1.,0.),7.)
+	assert_eq(tent.inside_cut,1.)
+	assert_true(camp.fill.visible)
+	assert_eq(camp.fill.global_position,tent.lamp.global_position)
+	var near: int = 0
+	for mat: ShaderMaterial in tent.surfaces:
+		if mat.get_shader_parameter("near_wall"):
+			near += 1
+		assert_eq(mat.get_shader_parameter("inside"),1.)
+	assert_gt(near,0)
+	assert_lt(near,tent.surfaces.size())
+	assert_eq(tent.find_children("FullShadow","MeshInstance3D",true,false).size(),tent.surfaces.size())
+
+
+func test_wagon_loads_and_screen() -> void:
+	var camp: Camp = _build()
+	var again: Camp = _build()
+	var axis: Vector3 = camp.floor_view.camera.basis.z
+	for i: int in 5:
+		var id: String = "cart_%d" % (i+1)
+		var wagon: Camp.Prop = camp.objects[id] as Camp.Prop
+		var other: Camp.Prop = again.objects[id] as Camp.Prop
+		assert_eq(wagon.cargo,["dark","empty","barrels","light","repair"][i])
+		assert_eq(other.cargo,wagon.cargo)
+		assert_eq(wagon.get_node("Wagon").transform,other.get_node("Wagon").transform)
+		wagon.track(wagon.position-axis*.5,axis,1.)
+		assert_eq(wagon.screen_cut,1.,id)
+		for mat: ShaderMaterial in wagon.surfaces:
+			assert_eq(mat.get_shader_parameter("outside"),1.)
+		wagon.track(wagon.position+axis*5.,axis,1.)
+		assert_eq(wagon.screen_cut,0.)

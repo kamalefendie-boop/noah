@@ -4,6 +4,9 @@ const Mill = preload("res://scenes/levels/mill/mill.gd")
 const Wheel = preload("res://scenes/levels/mill/wheel.gd")
 const Kitchen = preload("res://scenes/levels/mill/kitchen.gd")
 const LAYOUT: String = "res://scenes/levels/camp/camp_layout.json"
+const Prop = preload("res://scenes/levels/camp/prop.gd")
+var props: Array[Prop] = []
+var pavilion: Prop
 const Block = preload("res://scenes/levels/camp/blocks.gd")
 const Profile = preload("res://scenes/levels/camp/profile.gd")
 const Captions = preload("res://scenes/levels/camp/labels.gd")
@@ -46,7 +49,7 @@ func _build_shelters(view: Vector3) -> void:
 				add_child(tent)
 			tents.append(tent)
 			node = tent
-		elif row.id in ["mill","mill_wheel","kitchen","cauldron"]:
+		elif row.id in ["mill","mill_wheel","kitchen"]:
 			match row.id:
 				"mill":
 					mill = Mill.new()
@@ -56,9 +59,13 @@ func _build_shelters(view: Vector3) -> void:
 					node = wheel
 				_:
 					node = Kitchen.new()
-					if row.id=="kitchen":
-						kitchen = node
+					kitchen = node
 			$Blocks.add_child(node)
+			captions.mark(node,row.name,row.height,true)
+		elif row.kind=="prop":
+			node = Prop.new()
+			$Blocks.add_child(node)
+			props.append(node)
 			captions.mark(node,row.name,row.height,true)
 		else:
 			var block: Block = Block.new()
@@ -71,7 +78,11 @@ func _build_shelters(view: Vector3) -> void:
 		node.rotation_degrees.y = -float(row.rot_deg)
 		node.visible = row.get("enabled",true)
 		objects[row.id] = node
-		if node is Mill:
+		if node is Prop:
+			node.build(row,fire,view)
+			if row.id=="captain_pavilion":
+				pavilion = node
+		elif node is Mill:
 			mill.build(row,wheel_axis-node.position.x)
 		elif node is Wheel:
 			wheel.build(row)
@@ -80,6 +91,10 @@ func _build_shelters(view: Vector3) -> void:
 		if node is Shell:
 			var title: String = profile.apply(node,row,fire,1 << tents.size())
 			node.build(view)
+			if row.id=="convoy_tent_2":
+				for part: Node in node.get_children():
+					if part is MeshInstance3D and part.material_override is ShaderMaterial:
+						part.material_override.set_shader_parameter("stripes",true)
 			node.move_child(node.get_node("CanvasLight"),-1)
 			captions.mark(node,title,0.,true)
 
@@ -124,6 +139,8 @@ func overview() -> void:
 
 func _update_view(delta: float) -> void:
 	var view: Vector3 = floor_view.camera.global_basis.z
+	for prop: Prop in props:
+		prop.track(actor.global_position,view,delta)
 	mill.follow(actor.global_position,view,delta)
 	kitchen.follow(actor.global_position,view,delta)
 	wheel.follow(actor.global_position,view,delta,false)
@@ -139,6 +156,10 @@ func _update_view(delta: float) -> void:
 		fill.global_position = lamp.global_position
 		fill.omni_range = lamp.omni_range
 	fill.visible = active!=null
+	if pavilion.contains(actor.global_position):
+		fill.global_position = pavilion.lamp.global_position
+		fill.omni_range = pavilion.lamp.omni_range
+		fill.show()
 	if mill.contains(actor.global_position):
 		var nearest: OmniLight3D = mill.lamps[0]
 		for lamp: OmniLight3D in mill.lamps:
@@ -155,6 +176,8 @@ func _process(delta: float) -> void:
 
 
 func set_phase(angle: float) -> void:
+	for prop: Prop in props:
+		prop.sway(angle)
 	phase = fposmod(angle,TAU*2.)
 	wheel.rotor.rotation.z = phase
 	wheel.foam_material.set_shader_parameter("angle",phase)
