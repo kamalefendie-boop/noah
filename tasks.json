@@ -87,7 +87,13 @@
       "issue": 397,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-bf67085b3ca62275",
+      "areas": [
+        "docs/art/camp"
+      ],
+      "note": "",
+      "updated": "2026-12-19T00:42:40+00:00"
     }
   }
 }
