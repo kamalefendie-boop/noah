@@ -109,36 +109,6 @@
       ],
       "note": "Локально 925da825. Видео 26,2 с, срез и сравнения. GUT 1391 прошли, 2 ожидают. Ждём решения по пробе и публикации NO-397.",
       "updated": "2026-12-19T02:17:16+00:00"
-    },
-    "NO-400": {
-      "title": "Одна клетка — один человек",
-      "issue": 400,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/occupancy.gd",
-        "core/occupancy.gd.uid",
-        "core/occupancy_state.gd",
-        "core/occupancy_state.gd.uid",
-        "core/state_parts.gd",
-        "core/systems.gd",
-        "core/schedules.gd",
-        "core/loop_manager.gd",
-        "core/paths.gd",
-        "tests/test_occupancy.gd",
-        "tests/test_occupancy.gd.uid",
-        "tests/test_systems.gd",
-        "tests/test_schedules.gd",
-        "data/grey",
-        "data/arc1"
-      ],
-      "note": "Одна клетка — один человек",
-      "updated": "2026-12-19T03:02:54+00:00",
-      "slot": true,
-      "pr": 402,
-      "merging": true
     }
   }
 }
