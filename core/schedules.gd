@@ -353,6 +353,14 @@ func _advance(npc: Dictionary, s: int, code: String) -> void:
 	var path: Array = npc["path"]
 	if path.is_empty() or s < int(npc["next_cell_step"]):
 		return
+	# Одна клетка — один человек (#400): занято — стоит, долго — обходит, цель занята — ждёт рядом.
+	match Occupancy.npc_step(code, npc, s, _steps_per_cell(npc)):
+		"hold":
+			return
+		"arrive":
+			_arrived(npc, code)
+			return
+	path = npc["path"]
 	var nxt: Array = path.pop_front()
 	var from: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 	npc["x"] = int(nxt[0])
@@ -361,7 +369,13 @@ func _advance(npc: Dictionary, s: int, code: String) -> void:
 	if not path.is_empty():
 		npc["move_started_step"] = s
 		npc["next_cell_step"] = s + _steps_per_cell(npc)
-	elif int(npc["entry"]) >= 0:
+	else:
+		_arrived(npc, code)
+
+
+## Путь кончился: занятие записи распорядка или, после шума, стоит.
+func _arrived(npc: Dictionary, code: String) -> void:
+	if int(npc["entry"]) >= 0:
 		_arrive(npc, entries[code][int(npc["entry"])])
 	elif int(npc["entry"]) == -2:
 		npc["activity"] = "idle"

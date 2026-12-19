@@ -58,14 +58,20 @@ static func done(lesson: Dictionary) -> bool:
 
 ## Текущий урок этого боя: из незасчитанных, чья цель ещё в бою, — тот, что Ной может сделать прямо
 ## сейчас (его место в шаге хода; первым по порядку), иначе первый по порядку. Пусто — уроков нет.
+## По одной цели уроки идут по порядку (#403): у гоблина 2 раны — сперва в лицо, потом добить со
+## спины; удар со спины раньше времени убил бы цель следующего урока.
 static func current(c: Dictionary = WorldState.combat) -> Dictionary:
 	if c.is_empty() or not bool(c.get("noah", false)):
 		return {}
 	var first: Dictionary = {}
 	var reach: Dictionary = CombatNoah.noah_reach()
+	var waiting: Dictionary = {}  # цель, у которой есть незасчитанный урок раньше
 	for l: Dictionary in _list(c):
 		if done(l) or not Combat.active(c, str(l["target"])):
 			continue
+		if waiting.has(str(l["target"])):
+			continue
+		waiting[str(l["target"])] = true
 		if first.is_empty():
 			first = l
 		var cell: Vector2i = _spot_of(c, l)

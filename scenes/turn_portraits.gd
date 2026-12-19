@@ -33,6 +33,7 @@ class Fighter extends PanelContainer:
 		title.add_theme_font_size_override("font_size", 15)
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		add_child(title)
+		marks.mark_scale = PORTRAIT_MARKS  # на портрете засечки мельче, чем над фигуркой (#403)
 		add_child(marks)
 		resized.connect(_place_marks)
 
@@ -79,14 +80,16 @@ class Fighter extends PanelContainer:
 		var half: bool = halves % Combat.WOUND_HALVES != 0
 		if count != marks.count or half != marks.half_last or marks.drops != Settings.wound_drops:
 			marks.show_at(Rect2(), count, Settings.wound_drops, half)
-			custom_minimum_size.x = maxf(48, WoundMarks.spacing(marks.drops) * count + 8)
+			custom_minimum_size.x = maxf(48, WoundMarks.spacing(marks.drops, marks.mark_scale) * count + 8)
 			_place_marks()
 
 	func _place_marks() -> void:
-		marks.position = Vector2(roundf(size.x * 0.5), size.y - 13)
+		marks.position = Vector2(roundf(size.x * 0.5), size.y - 9)
 
 
 const WINDOW: int = 5
+## Размер засечек ран на портретах очереди хода (над фигурками в мире — 1).
+const PORTRAIT_MARKS: float = 0.6
 
 var _left: Button = _arrow("‹")
 var _right: Button = _arrow("›")
