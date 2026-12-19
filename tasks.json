@@ -110,10 +110,12 @@
         "scenes/levels/mill/wheel.gd",
         "tests/test_river.gd",
         "tests/test_river.gd.uid",
-        "docs/art/review/406"
+        "docs/art/review/406",
+        "shaders/ford_wake.gdshader",
+        "shaders/ford_wake.gdshader.uid"
       ],
       "note": "",
-      "updated": "2026-12-19T22:00:05+00:00"
+      "updated": "2026-12-19T22:01:58+00:00"
     }
   }
 }
