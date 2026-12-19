@@ -137,6 +137,78 @@ func _with_view() -> WorldView:
 	return _view
 
 
+func test_last_knife_reaches_target_once_and_view_does_not_spend_it_again() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 6
+	WorldState.noah_y = 36
+	WorldState.noah_dir = 4
+	WorldState.noah_heading = 4
+	WorldState.items["knives"] = 1
+	var old_quiet: bool = Combat.no_quiet
+	Combat.no_quiet = true
+	Combat.start("goblin_ravine")
+	var view: WorldView = _with_view()
+	var fig: NoahFigure = view.figure
+	var player: AnimationPlayer = fig._noah_anim
+	World.submit("cthrow:missing,body,auto")
+	World.step()
+	view.refresh()
+	assert_false(view.throwing())
+	assert_eq(WorldState.items["knives"], 1)
+	World.submit("cthrow:g_spear,body,auto")
+	World.step()
+	view.refresh()
+	assert_eq(WorldState.items["knives"], 0)
+	assert_true(view.throwing())
+	assert_eq(player.current_animation, "noah_throw")
+	var state: String = WorldState.fingerprint()
+	fig.pause_throw(true)
+	assert_false(player.active)
+	fig.pause_throw(false)
+	assert_true(player.active)
+	player.advance(0.30)
+	fig._held_knife._process_modification()
+	assert_false(fig._held_knife.main.visible)
+	player.advance(0.20)
+	fig._held_knife._process_modification()
+	assert_true(fig._held_knife.main.is_visible_in_tree())
+	var chest: Transform3D = fig._noah_skeleton.get_bone_global_pose(fig._noah_skeleton.find_bone("UpperChest"))
+	assert_lt(chest.origin.distance_to(fig._held_knife.main.position), 0.23)
+	player.advance(0.70)
+	view.refresh()
+	fig._held_knife._process_modification()
+	assert_gt(fig._held_knife.main.position.z, 1.0)
+	assert_true(view.is_playing())
+	player.advance(0.40)
+	fig._held_knife._process_modification()
+	view._process(0.0)
+	assert_false(view.throwing())
+	assert_false(fig._held_knife.main.visible)
+	assert_eq(WorldState.fingerprint(), state)
+	assert_false(_with_view().throwing(), "пересоздание сцены не повторяет старый бросок")
+	Combat.no_quiet = old_quiet
+
+
+func test_ready_knife_stays_visible_and_second_throw_restarts_clip() -> void:
+	var fig: NoahFigure = _with_view().figure
+	var gear: NoahFigure.HandGear = fig._held_knife
+	gear.advance_draw(true, 1.1)
+	fig.throw_knife(4.0, "body", false)
+	fig._noah_anim.seek(0.24, true)
+	gear._process_modification()
+	assert_true(gear.main.visible)
+	assert_gt(gear.destination.x, 0.3, "промах идёт в сторону")
+	fig._noah_anim.seek(1.8, true)
+	gear._process_modification()
+	assert_false(gear.main.visible)
+	fig.throw_knife(3.0, "leg", true)
+	assert_true(fig.before_impact())
+	assert_eq(gear.destination, Vector3(0.0, 0.42, 3.0))
+	fig.play_noah_death(false)
+	assert_false(fig.before_impact())
+	assert_false(gear.main.visible)
+
+
 func test_model_loads_with_profile_skeleton_and_head() -> void:
 	var sk: Skeleton3D = _skeleton(_model())
 	assert_not_null(sk, "скелет переименован в GeneralSkeleton (BoneMap, make_unique)")

@@ -161,6 +161,7 @@ func _prepare_scene() -> void:
 	_pause.resumed.connect(func() -> void:
 		Clock.paused = _hud.wants_pause()
 		if _view != null:
+			_view.figure.pause_throw(false)
 			_view.set_process(true))
 	_pause.settings_wanted.connect(func() -> void:
 		_hud.show_journal_page(Hud.SETTINGS_TAB)
@@ -315,6 +316,7 @@ func _process(delta: float) -> void:
 	if Replay.skipping_path():
 		_skip_path()
 		return
+	_hud.turn_strip.throwing = _view != null and _view.throwing()
 	_hud.playing = _playing()
 	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
 	if _view != null:
@@ -1157,6 +1159,8 @@ static func killer_to_recognize() -> String:
 func _on_told(text: String, who: String, word: String) -> void:
 	if _quiet() or _combat_hud == null:
 		return
+	if _view != null and _view.defer_knife_line(text, who, word):
+		return
 	_combat_hud.push(text)
 	if word != "" and _view != null:
 		_view.float_word(who, word)
@@ -1426,6 +1430,7 @@ func should_pause_unfocused() -> bool:
 func open_pause(why: String = "esc") -> void:
 	Clock.paused = true
 	if _view != null:
+		_view.figure.pause_throw(true)
 		_view.set_process(false)
 	_pause.open(why)
 

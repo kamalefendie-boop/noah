@@ -2,6 +2,42 @@ extends "res://scenes/cast_equipment.gd"
 ## Нагрудные ножи — часть костюма. Отдельный нож виден лишь после касания.
 var elapsed: float = 0.0
 var settings: Dictionary = Pose.config["draw"]
+const THROW: Animation = preload("res://assets/anim/noah_throw.res")
+const THROW_NAME: StringName = &"noah_throw"
+var path: Node3D
+var impact_time: float = 0.0
+var destination: Vector3
+var _ready_elapsed: float = 0.0
+
+
+## Дорожка KnifePath заканчивается в момент выпуска. Дальше летим до клетки из расчёта боя.
+func start_throw(distance: float, height: float, hit: bool) -> void:
+	_ready_elapsed = elapsed if main.visible else 0.0
+	advance_draw(false, 0.0)
+	visible = true
+	destination = Vector3(0.0, height, distance) if hit else Vector3(0.46, 0.06, distance + 0.22)
+	var release: float = THROW.get_marker_time(&"release")
+	impact_time = release + clampf((distance - 0.64) / 10.0, 0.10, 0.65)
+	player.speed_scale = 1.0
+	player.play(THROW_NAME, 0.16)
+	player.seek(0.0)
+
+
+func _throw_pose() -> void:
+	elapsed = 0.0
+	grip = 0.0
+	var t: float = player.current_animation_position
+	main.visible = t >= THROW.get_marker_time(&"draw") and t < impact_time
+	if not main.visible:
+		return
+	var xf: Transform3D = path.transform
+	var release: float = THROW.get_marker_time(&"release")
+	if t > release:
+		var u: float = (t - release) / (impact_time - release)
+		xf.origin = xf.origin.lerp(destination, u)
+		xf.origin.y += 4.9 * (t - release) * (impact_time - t)
+		xf.basis = Basis(Vector3.RIGHT, (t - release) * 22.5) * xf.basis
+	main.transform = xf.scaled_local(Vector3.ONE * item_scale)
 
 
 func advance_draw(drawn: bool, delta: float) -> void:
@@ -14,6 +50,15 @@ func advance_draw(drawn: bool, delta: float) -> void:
 
 
 func _process_modification() -> void:
+	if player != null and player.current_animation == THROW_NAME:
+		var draw: float = THROW.get_marker_time(&"draw")
+		if _ready_elapsed <= 0.0 or player.current_animation_position >= draw:
+			_throw_pose()
+			return
+		# Нож уже был в руке. Вернуть кулак к ремню без исчезновения клинка.
+		main.visible = true
+		grip = 1.0
+		elapsed = lerpf(_ready_elapsed, float(settings["reach_s"]), player.current_animation_position / draw)
 	var sk: Skeleton3D = get_skeleton()
 	if not visible or sk == null or main == null:
 		return

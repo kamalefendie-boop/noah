@@ -264,6 +264,9 @@ func _build_model() -> bool:
 	_held_knife.preserve_free_pose = true
 	sk.add_child(_held_knife)
 	_held_knife.equip(_noah_anim, "thrower")
+	_held_knife.path = Node3D.new()
+	_held_knife.path.name = "KnifePath"
+	model.add_child(_held_knife.path)
 	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
 	return true
@@ -310,6 +313,7 @@ static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLib
 				var q: Quaternion = anim.track_get_key_value(t, key)
 				anim.track_set_key_value(t, key, rest.slerp(q, amount).normalized())
 		out.add_animation(n, anim)
+	out.add_animation(HandGear.THROW_NAME, HandGear.THROW)
 	_noah_lib = out
 	_noah_lib_src = lib
 	return out
@@ -361,9 +365,31 @@ func _show_knives(delta: float = 0.0) -> void:
 	_held_knife.advance_draw(drawn, delta)
 
 
+func throw_knife(distance: float, part: String, hit: bool) -> bool:
+	if _noah_anim == null or _noah_dying:
+		return false
+	_held_knife.start_throw(distance, 0.42 if part == "leg" else 0.93, hit)
+	return true
+
+
+func before_impact() -> bool:
+	return _noah_anim != null and _noah_anim.current_animation == HandGear.THROW_NAME \
+			and _noah_anim.current_animation_position < _held_knife.impact_time
+
+
+## set_process(false) у WorldView не останавливает дочерний AnimationPlayer.
+func pause_throw(paused: bool) -> void:
+	if _noah_anim != null and _noah_anim.current_animation == HandGear.THROW_NAME:
+		_noah_anim.active = not paused
+
+
 ## Поза по состоянию мира, плавный переход; шаг анимации — под скорость фигурки, чтобы ноги не скользили.
 func animate(delta: float) -> void:
 	if _noah_anim == null:
+		return
+	if _noah_anim.current_animation == HandGear.THROW_NAME and _noah_anim.is_playing() \
+			and (before_impact() or (WorldState.path.is_empty() and noah.position.is_equal_approx(_noah_last_pos))):
+		_noah_last_pos = noah.position
 		return
 	_show_knives(delta)
 	var moved: float = noah.position.distance_to(_noah_last_pos)
