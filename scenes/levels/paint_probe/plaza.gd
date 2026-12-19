@@ -1,5 +1,8 @@
 extends "res://scenes/levels/camp_test.gd"
 ## Первый участок росписи лагеря. Клавиша J переключает оба слоя.
+const MillInk = preload("res://scenes/levels/paint_probe/mill_ink.gd")
+const BANK: Texture2D = preload("res://assets/paint_probe/bank.jpg")
+const OVERLAP: float = 768.
 const Hearth = preload("res://scenes/levels/paint_probe/hearth.gd")
 const Horst = preload("res://scenes/levels/paint_probe/horst.gd")
 const PROJECTOR: Shader = preload("res://shaders/paint_probe/plaza.gdshader")
@@ -11,6 +14,7 @@ const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
 const MARKS: Dictionary[String,Vector2] = {
 	"big_fire":Vector2(532,530),"small_fire":Vector2(1245,542),
 	"weapon_rack":Vector2(465,655),"woodpile":Vector2(1110,505)}
+var mill_ink: MillInk = MillInk.new()
 var ground_plate: MeshInstance3D
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
@@ -20,10 +24,11 @@ var painted: bool = true
 func _start() -> void:
 	super()
 	Hearth.new().rebuild(objects)
+	mill_ink.setup(objects)
 	Horst.new().furnish(pavilion,fire)
 	ground_plate = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(34.,34.)
+	plane.size = Vector2(56.,56.)
 	ground_plate.mesh = plane
 	ground_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground_plate.position = CENTER+Vector3.UP*.004
@@ -31,6 +36,8 @@ func _start() -> void:
 	_underlay()
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
+	land.set_shader_parameter("bank",BANK)
+	land.set_shader_parameter("overlap",OVERLAP)
 	land.set_shader_parameter("scorch",SCORCH)
 	for key: String in ["big_fire","small_fire"]:
 		var pos: Vector3 = objects[key].global_position
@@ -73,7 +80,9 @@ func _underlay() -> void:
 func _patch_height(pos: Vector3) -> float:
 	var half: Vector2 = SOIL.get_size()*.5/160.
 	var p: Vector3 = pos-CENTER
-	if absf(p.x-p.z)*.707106781<half.x and absf(p.x+p.z)*.54167522<half.y:
+	var x: float = (p.x-p.z)*.707106781
+	var west: float = half.x+(BANK.get_width()-OVERLAP)/160.
+	if x> -west and x<half.x and absf(p.x+p.z)*.54167522<half.y:
 		return ground_plate.position.y*.5
 	return pos.y
 
@@ -90,6 +99,7 @@ func _project(tex: Texture2D, anchor: Vector3, center: Vector2) -> ShaderMateria
 
 func set_painted(value: bool) -> void:
 	painted = value
+	mill_ink.set_painted(value)
 	ground_plate.visible = value
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]

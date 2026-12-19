@@ -1,0 +1,85 @@
+shader_type spatial;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
+
+uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 anchor;
+uniform vec2 center_px;
+uniform vec2 extent_px;
+uniform bool moving;
+uniform sampler2D depth_map : filter_nearest, repeat_disable;
+varying vec2 view_at_rest;
+uniform bool river_wheel;
+uniform bool sunlit;
+
+uniform vec3 actor;
+uniform float inside;
+uniform float outside;
+uniform bool near_wall;
+uniform float radius;
+uniform float rim;
+
+uniform sampler2D mask : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec4 mask_rect;
+uniform float threshold;
+uniform bool face_camera;
+varying vec3 world;
+varying vec2 coords;
+
+void vertex() {
+	if (face_camera) {
+		// Те же стоящие карточки, что у Kit.picture, с учётом сдвига центра QuadMesh.
+		VERTEX = transpose(mat3(MODEL_MATRIX)) * mat3(INV_VIEW_MATRIX) * VERTEX;
+	}
+	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	// Подвижный меш задан в координатах своей оси при фазе 0.
+	// Вращение меняет положение в мире, но не точку на листе.
+	vec3 d = moving ? VERTEX : world-anchor;
+	vec2 screen = vec2(.707106781*(d.x-d.z),.54167522*(d.x+d.z)-.64278761*d.y);
+	const vec3 axis = vec3(.45451948,.76604444,.45451948);
+	view_at_rest = vec2(dot(axis,VERTEX),abs(dot(axis,NORMAL)));
+	coords = (center_px + screen*160.)/extent_px;
+}
+
+void fragment() {
+	if (threshold>0. && texture(mask,mask_rect.xy+UV*mask_rect.zw).a<threshold) {
+		discard;
+	}
+	vec3 pigment = texture(paint,coords).rgb;
+	if (moving) {
+		// В нулевой фазе часть лопаток скрыта. На обороте используем рисунок
+		// дерева с тёса навеса в местных UV, не проецируем туда соседнюю спицу.
+		float depth = (texture(depth_map,coords).r-.5)*6.;
+		float known = 1.-smoothstep(.032,.077,abs(depth-view_at_rest.x));
+		known *= smoothstep(.10,.36,view_at_rest.y);
+		vec2 local = (abs(fract(UV*.46)*2.-1.)-.5)*.49;
+		vec2 wood_uv = vec2(.50,.422)+vec2(local.x-local.y,1.15*(local.x+local.y))*.52;
+		vec3 back = texture(room,wood_uv).rgb*vec3(.69,.58,.46)*UV2.x;
+		back *= .50+.50*abs(dot(NORMAL,VIEW));
+		pigment = mix(back,pigment,known);
+	}
+	if (inside>0. || outside>0.) {
+		// Та же отсечка, что в mill/cut.gdshader. Под убранной крышей
+		// на тех же пикселях открываем рисунок интерьера, включая бортик.
+		vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
+		float circle = 1.-smoothstep(radius-.22,radius+.08,length(delta.xy));
+		float cut = (near_wall ? inside : 0.) + outside*circle*step(-.65,delta.z);
+		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+		if (world.y>rim && rank<cut) { discard; }
+		if (!moving && rank<inside+outside*circle) {
+			pigment = texture(room,coords).rgb;
+		}
+	}
+	if (river_wheel) {
+		pigment *= mix(.37,1.,smoothstep(.025,.66,world.y));
+	}
+	// Свет помещения уже в рисунке. Снаружи оставляем мягкую тень движка.
+	ALBEDO = pigment * (sunlit ? .22 : 0.);
+	EMISSION = pigment - ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	}
+}

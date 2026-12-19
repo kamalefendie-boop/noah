@@ -1,11 +1,13 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
+uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
+uniform float overlap;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
@@ -39,8 +41,15 @@ void fragment() {
 		// Выгоревшая почва следует центрам колец. Сама зола на отдельном слое.
 		float charred = max(soot(big_fire,vec2(317.,508.),245.),soot(small_fire,vec2(1074.,512.),430.));
 		pigment.rgb *= mix(vec3(1.),vec3(.08,.13,.18),charred);
-		// Внешний край пробы постепенно переходит в пол NO-397.
-		vec2 margin = min(coords,1.-coords)*extent_px;
+		// Слева от площади лежит неповторяющийся участок до реки.
+		// Последние пиксели берега уже сведены с площадью при сборке.
+		vec2 bank_size = vec2(textureSize(bank,0));
+		vec2 px = coords*extent_px;
+		float extra = bank_size.x-overlap;
+		vec2 bank_uv = (px+vec2(extra,0.))/bank_size;
+		vec3 soil = texture(bank,bank_uv).rgb;
+		pigment.rgb = mix(soil,pigment.rgb,smoothstep(overlap-16.,overlap,px.x));
+		vec2 margin = min(px+vec2(extra,0.),extent_px-px);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (min(margin.x,margin.y) <= rank*135.) { discard; }
 	} else {
@@ -71,5 +80,13 @@ void fragment() {
 		}
 		pigment.rgb = mix(vec3(.011,.006,.003),pigment.rgb,smoothstep(.03,.74,pigment.a));
 	}
-	ALBEDO = pigment.rgb;
+	// На земле сохраняем тень каркаса. Надводная пена и река остаются отдельными.
+	ALBEDO = floor_layer ? .25*pigment.rgb : vec3(0.);
+	EMISSION = pigment.rgb-ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	}
 }

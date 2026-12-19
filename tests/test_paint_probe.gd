@@ -183,3 +183,71 @@ func test_plaza_old_straw_under_ink() -> void:
 	camp.set_painted(false)
 	assert_true(details.is_visible_in_tree())
 	assert_false(camp.ground_plate.visible)
+
+
+func test_mill_projection_and_drive_follow_axes() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var cam: Camera3D = camp.floor_view.camera
+	var axes: Array[Node3D] = [camp.wheel.rotor,camp.mill.gear,camp.mill.pinion,camp.mill.runner]
+	var marks: Array[Vector2] = [Vector2(400,512),Vector2(1130,230),Vector2(995,805),Vector2(1330,805)]
+	var point: Vector3 = Vector3(.42,.27,-.11)
+	camp.set_phase(0.)
+	for i: int in axes.size():
+		var axis: Node3D = axes[i]
+		var mesh: MeshInstance3D = axis.get_child(0) as MeshInstance3D
+		var material: ShaderMaterial = camp.mill_ink.ink[mesh]
+		assert_true(material.get_shader_parameter("moving"))
+		var depth: Texture2D = material.get_shader_parameter("depth_map")
+		assert_eq(depth.get_size(),Vector2(1536,1024))
+		assert_eq(material.get_shader_parameter("center_px"),marks[i])
+		assert_eq(material.get_shader_parameter("extent_px"),Vector2(1536,1024))
+		var src: Vector3 = mesh.to_global(point)
+		var delta: Vector2 = cam.unproject_position(src)-cam.unproject_position(axis.global_position)
+		var offset: Vector2 = Vector2(.707106781*(point.x-point.z),.54167522*(point.x+point.z)-.64278761*point.y)
+		assert_lt((offset-delta*cam.size/cam.get_viewport().get_visible_rect().size.y).length()*160.,.05)
+		camp.set_phase(1.24)
+		assert_gt(src.distance_to(mesh.to_global(point)),.2)
+		assert_same(mesh.material_override,material)
+		assert_eq(material.get_shader_parameter("center_px"),marks[i])
+		camp.set_phase(0.)
+	var land: ShaderMaterial = camp.ground_plate.material_override as ShaderMaterial
+	assert_same(land.get_shader_parameter("bank"),Plaza.BANK)
+	assert_eq(Plaza.BANK.get_size(),Vector2(3072,2560))
+	assert_eq(land.get_shader_parameter("overlap"),768.)
+	assert_almost_eq(camp._patch_height(camp.wheel.global_position),.002,.0001)
+
+
+func test_mill_kitchen_cut_and_original_materials() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var mill_wall: ShaderMaterial
+	var canopy: ShaderMaterial
+	for part: MeshInstance3D in camp.mill_ink.ink:
+		var mat: ShaderMaterial = camp.mill_ink.ink[part]
+		assert_ne(part.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		if mat.get_shader_parameter("near_wall")!=true:
+			continue
+		if part.get_parent()==camp.mill:
+			mill_wall = mat
+		elif part.get_parent()==camp.kitchen:
+			canopy = mat
+	assert_not_null(mill_wall)
+	assert_not_null(canopy)
+	assert_eq(mill_wall.get_shader_parameter("center_px"),Vector2(4144,1848))
+	assert_eq(canopy.get_shader_parameter("center_px"),Vector2(2608,288))
+	assert_ne(canopy.get_shader_parameter("paint"),canopy.get_shader_parameter("room"))
+	assert_ne(mill_wall.get_shader_parameter("paint"),mill_wall.get_shader_parameter("room"))
+	camp.inspect(Vector2(54.6,97.3),11.)
+	assert_eq(mill_wall.get_shader_parameter("inside"),1.)
+	assert_eq(canopy.get_shader_parameter("inside"),0.)
+	camp.set_painted(false)
+	camp.inspect(Vector2(63.34,98.41),7.)
+	assert_eq(mill_wall.get_shader_parameter("inside"),0.)
+	assert_eq(canopy.get_shader_parameter("inside"),1.)
+	for part: MeshInstance3D in camp.mill_ink.frames:
+		assert_same(part.material_override,camp.mill_ink.frames[part])
+	camp.set_painted(true)
+	for part: MeshInstance3D in camp.mill_ink.ink:
+		assert_same(part.material_override,camp.mill_ink.ink[part])
+	assert_false(camp.mill_ink.ink.has(camp.wheel.get_node("Foam")))
