@@ -49,6 +49,7 @@ var _frames: int = 1
 var _loop: bool = false
 var _t: float = 0.0
 var _mat: ShaderMaterial = null
+var _spray: MeshInstance3D
 var _ring: ShaderMaterial
 var _decal: Decal = null
 var _ground_frames: Array[Texture2D] = []
@@ -155,6 +156,7 @@ static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: Stri
 	quad.extra_cull_margin = 4.0
 	fx.add_child(quad)
 	if id == "water_splash":
+		fx._spray = quad
 		fx._add_ring()
 	parent.add_child(fx)
 	fx.global_position = at
@@ -196,7 +198,7 @@ static func ground(parent: Node3D, id: String, at: Vector3, key: String) -> InkF
 	return fx
 
 
-# Всплеск уже ставится на 20 см выше воды. Круги живут вместе с его кадрами.
+# Всплеск уже ставится на 20 см выше воды. Круги затухают ещё полсекунды после брызг.
 func _add_ring() -> void:
 	var surface: MeshInstance3D = MeshInstance3D.new()
 	surface.name = "StepRing"
@@ -223,11 +225,16 @@ func _process(delta: float) -> void:
 		if f >= _ground_frames.size():
 			set_process(false)  # лежит последним кадром
 		return
+	if _ring != null:
+		_ring.set_shader_parameter("age", _t)
+		if f >= _frames:
+			_spray.hide()
+			if _t >= 1.0:
+				queue_free()
+			return
 	if _loop:
 		f %= _frames
 	elif f >= _frames:
 		queue_free()
 		return
-	if _ring != null:
-		_ring.set_shader_parameter("age", _t * _fps / _frames)
 	_mat.set_shader_parameter("frame", float(f))

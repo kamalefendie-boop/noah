@@ -17,13 +17,16 @@ void vertex() {
 void fragment() {
 	float t = frozen_time < 0. ? TIME : frozen_time;
 	vec2 p = local;
-	float wave = sin(13.*p.x-6.*t+seed)+.5*sin(33.*p.x-9.*t+seed);
-	float bend = abs(p.y+.032*wave);
-	float arc = length(vec2(min(0.,p.x)*2.1,bend))-.46-.32*max(0.,p.x);
-	float trim = (1.-smoothstep(.07,1.35,p.x))*smoothstep(-.36,-.22,p.x);
-	float chop = sin(42.*arc+wave+sin(62.*p.y+seed)-t*4.);
-	float foam = smoothstep(.45,.99,chop)*(1.-smoothstep(.01,.205,abs(arc)));
+	// Узкий след расширяется за камнем и постепенно распадается.
+	float x = p.x;
+	float wave = sin(14.*x-5.*t+seed)+.5*sin(29.*x-8.*t+seed);
+	float side = abs(p.y+.057*wave);
+	float arc = side-.36-.39*x;
+	float trim = smoothstep(.0,.21,x)*(1.-smoothstep(.28,1.46+.12*sin(seed),x));
+	float chop = sin(33.*arc+wave+sin(37.*p.y+seed)-t*3.);
+	float foam = smoothstep(.34,.99,chop)*(1.-smoothstep(.02,.23,abs(arc)));
+	float ink = (1.-smoothstep(-.14,.08,arc))*(.48+.38*sin(31.*p.y+wave*2.));
 	float cover = texture(water,(world+margin)/extent).r;
-	ALBEDO = vec3(.45,.384,.278);
-	ALPHA = .24*foam*trim*smoothstep(.57,.93,cover);
+	ALBEDO = mix(vec3(.004,.002,.001),vec3(.48,.40,.27),foam);
+	ALPHA = max(.81*ink,.45*foam)*trim*smoothstep(.57,.93,cover);
 }

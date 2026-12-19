@@ -36,13 +36,13 @@ func build(row: Dictionary) -> void:
 		# Плоские лопатки открыты течению, карманов и верхнего жёлоба нет.
 		kit.box(dir*(radius-.238),Vector3(.47,.088,width-.18),"oak",.87+.13*cos(j*2.),Basis(Vector3.BACK,TAU*j/28.))
 	kit.flush()
-	# Мелкая пена в местах, где лопасти входят в воду и выходят из неё.
+	# Запас вниз по течению для пенного следа за выходящей лопастью.
 	var foam: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(radius*2.+3.,width+1.6)
+	plane.size = Vector2(radius*2.+5.,width+2.6)
 	foam.mesh = plane
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	foam.position = Vector3(1.5,.016,0.)
+	foam.position = Vector3(2.5,.016,0.)
 	foam_material.shader = preload("res://shaders/mill/foam.gdshader")
 	foam_material.render_priority = 2
 	foam.material_override = foam_material
@@ -53,12 +53,26 @@ func build(row: Dictionary) -> void:
 	foam_material.set_shader_parameter("contact",contact)
 	foam_material.set_shader_parameter("entry",-PI*.5-acos(AXLE/radius))
 	foam_material.set_shader_parameter("splash",preload("res://assets/fx/fx_water_splash_a.png"))
+	foam_material.set_shader_parameter("speed",SPEED)
+	foam_material.set_shader_parameter("offset",foam.position.x)
+	# Несколько вееров у переднего края лопасти. Фаза задаётся в секундах от касания.
+	_spray("Spray",Vector3(-contact,.35,extent.y+.04),1.72,0.)
+	_spray("SprayAhead",Vector3(-contact-.29,.38,extent.y+.23),1.58,.09)
+	_spray("SprayNear",Vector3(-contact-.06,.24,extent.y+.47),1.22,.21)
+	_spray("SprayExit",Vector3(contact,.23,extent.y+.19),1.19,
+			(PI-2.*asin(AXLE/radius))/SPEED)
+
+
+func _spray(title: String, at: Vector3, size: float, delay: float) -> void:
 	var spray: MeshInstance3D = MeshInstance3D.new()
-	spray.name = "Spray"
-	spray.mesh = QuadMesh.new()
+	spray.name = title
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = Vector2.ONE*size
+	spray.mesh = sheet
 	spray.material_override = foam_material
+	spray.set_instance_shader_parameter("delay",delay)
 	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	spray.position = Vector3(-contact,.18,extent.y-.14)
+	spray.position = at
 	add_child(spray)
 
 
