@@ -60,13 +60,16 @@ static func on_step() -> Array[Callable]:
 			Errands.on_step,
 			Schedules.on_step,
 			World.follow_step,
-			World.move_noah_step,
+			func(s: int) -> void:  # шаг Ноя с правилом «одна клетка — один человек» (#400)
+				if Occupancy.noah_may_step(s):
+					World.move_noah_step(s),
 			Body.on_step,
 			Actions.on_step,
 			World.poison_step,
 			Perception.on_step,
 			Catches.on_step,
 			Searches.on_step,  # обыск без поимки: дошёл до Ноя — окно (#297)
+			Occupancy.separate,  # кто оказался на чужой клетке (перенос) — на ближайшую свободную (#400)
 			Combat.on_step,
 			Dialogues.on_step,
 			func(_s: int) -> void: Faces.on_step(),

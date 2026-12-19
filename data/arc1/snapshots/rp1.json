@@ -90,7 +90,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "4621b674a9e7648e8476d557b1d9057c1efe716c919a9907efc03d4455c13d99",
+	"fingerprint": "1e7beb695c7c0412125be44a656a0e6befb55401cf301d78df87855057dccf78",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -554,8 +554,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 13,
-			"y": 17
+			"x": 12,
+			"y": 16
 		},
 		"veronika": {
 			"activity": "idle",

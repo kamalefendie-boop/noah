@@ -40,8 +40,16 @@ func test_people_reach_their_places() -> void:
 			expected[c] = Schedules.target_cell(c, Schedules.entries[c][idx])
 	assert_gt(expected.size(), 0)
 	TestKit.steps(30 * Clock.STEPS_PER_MINUTE)
+	# Одна клетка — один человек (#400): чьё место делят двое (или там Ной), тот встаёт рядом.
+	var shared: Dictionary = {WorldState.noah_cell(): 1}
 	for c: Variant in expected:
-		assert_eq(WorldState.person_cell(str(c)), expected[c], "%s дошёл" % c)
+		shared[expected[c]] = int(shared.get(expected[c], 0)) + 1
+	for c: Variant in expected:
+		var at: Vector2i = WorldState.person_cell(str(c))
+		if int(shared[expected[c]]) > 1:
+			assert_lte(Rules.dist(at, expected[c]), 2, "%s встал рядом со своим местом" % c)
+		else:
+			assert_eq(at, expected[c], "%s дошёл" % c)
 		assert_ne(WorldState.npcs[c]["activity"], "walk")
 
 

@@ -30,9 +30,9 @@ func test_every_entry_takes_one_argument() -> void:
 func test_step_order_is_the_world_order() -> void:
 	var labels: Array[String] = _labels(Systems.on_step())
 	var head: Array[String] = ["Timeline.on_step", "Errands.on_step", "Schedules.on_step",
-			"World.follow_step", "World.move_noah_step", "body.on_step", "Actions.on_step",
-			"World.poison_step", "Perception.on_step", "catches.on_step", "searches.on_step", "Combat.on_step",
-			"Dialogues.on_step"]
+			"World.follow_step", "systems.<anonymous lambda>", "body.on_step", "Actions.on_step",
+			"World.poison_step", "Perception.on_step", "catches.on_step", "searches.on_step", "occupancy.separate",
+			"Combat.on_step", "Dialogues.on_step"]  # шаг Ноя — через правило клетки (#400)
 	assert_eq(labels.slice(0, head.size()), head)
 	assert_eq(labels.size(), head.size() + 1, "последняя — Лица (Faces.on_step)")
 
