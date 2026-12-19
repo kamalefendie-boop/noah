@@ -101,7 +101,19 @@
       "issue": 406,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-1ce235fa7466f328",
+      "areas": [
+        "shaders/ground_water.gdshader",
+        "shaders/mill/foam.gdshader",
+        "scenes/levels/ground_test.gd",
+        "scenes/levels/mill/wheel.gd",
+        "tests/test_river.gd",
+        "tests/test_river.gd.uid",
+        "docs/art/review/406"
+      ],
+      "note": "",
+      "updated": "2026-12-19T22:00:05+00:00"
     }
   }
 }
