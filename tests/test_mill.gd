@@ -15,7 +15,7 @@ func before_each() -> void:
 func test_layout_and_clearance() -> void:
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Camp.LAYOUT))
 	for row: Dictionary in layout.items:
-		if row.id not in ["mill","mill_wheel","kitchen","cauldron"]:
+		if row.id not in ["mill","mill_wheel","kitchen"]:
 			continue
 		var part: Cut = camp.objects[row.id] as Cut
 		assert_not_null(part)
@@ -81,14 +81,13 @@ func test_drive_and_tripods() -> void:
 	assert_almost_eq(mill.gear.position.y-mill.pinion.position.y,Camp.Wheel.CONTACT,.0001)
 	assert_eq(mill.runner.position.x,mill.pinion.position.x)
 	assert_eq(mill.runner.position.z,mill.pinion.position.z)
-	var pot: Camp.Kitchen = camp.objects["cauldron"] as Camp.Kitchen
-	for part: Camp.Kitchen in [pot,camp.kitchen]:
-		var found: bool = false
-		for mat: ShaderMaterial in part.surfaces:
-			if mat.get_shader_parameter("iron"):
-				found = true
-				assert_false(mat.get_shader_parameter("near_wall"))
-		assert_true(found)
+	assert_false(camp.objects.has("cauldron"))
+	var found: bool = false
+	for mat: ShaderMaterial in camp.kitchen.surfaces:
+		if mat.get_shader_parameter("iron"):
+			found = true
+			assert_false(mat.get_shader_parameter("near_wall"))
+	assert_true(found)
 	camp.set_phase(4.5)
 	var ratio: float = float(Camp.Wheel.CAMS)/Camp.Wheel.PINS
 	assert_true(mill.runner.basis.is_equal_approx(Basis(Vector3.UP,4.5*ratio)))
