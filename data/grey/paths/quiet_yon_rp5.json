@@ -7,7 +7,7 @@
 	],
 	"plan": [
 		{
-			"wait_until": "d3 22:40"
+			"wait_until": "d3 22:33"
 		},
 		{
 			"near": "zone:feast_barrel_side"
@@ -39,9 +39,9 @@
 	"variants": {},
 	"commands": [
 		[
-			33920,
+			33864,
 			0,
-			"move:23,20"
+			"move:23,21"
 		],
 		[
 			33968,
@@ -49,24 +49,24 @@
 			"move:18,19"
 		],
 		[
-			33989,
+			34029,
 			0,
 			"talk:yon"
 		],
 		[
-			33989,
+			34029,
 			1,
 			"say:g_yon_barrel"
 		],
 		[
-			33989,
+			34029,
 			2,
 			"say:yon.barrel.next"
 		],
 		[
-			33990,
+			34030,
 			0,
-			"move:30,22"
+			"move:29,22"
 		]
 	]
 }

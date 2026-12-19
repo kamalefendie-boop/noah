@@ -11,4 +11,5 @@ static func make() -> Array[StatePart]:
 		GossipState.new(),  # Сплетни: дела людей и слухи о них (#279)
 		ForgettingState.new(),  # Молва: что из поступков Ноя забывается (#300)
 		SearchesState.new(),  # Обыск без поимки: кто идёт и кто отдыхает (#297)
+		OccupancyState.new(),  # Одна клетка — один человек: кто ждёт перед занятой клеткой (#400)
 	]

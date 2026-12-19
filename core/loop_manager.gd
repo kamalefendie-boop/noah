@@ -600,6 +600,7 @@ func load_save_data(data: Dictionary, from_backup: bool = false) -> bool:
 	Head.from_dict(data["head"])
 	Snapshots.prepare(Head.variants)
 	WorldState.restore(data["world"])
+	Occupancy.separate()  # сохранение до #400 могло держать двоих на клетке — развести
 	Recorder.from_dict(data["life_record"])
 	World.clear_queue()
 	DeathMark.clear()
