@@ -86,6 +86,7 @@
       "owner": "codex-bf67085b3ca62275",
       "areas": [
         "docs/art/paint-probe",
+        "docs/art/review/399",
         "scenes/levels/paint_probe",
         "assets/paint_probe",
         "shaders/paint_probe",
@@ -93,7 +94,7 @@
         "tests/test_paint_probe.gd.uid"
       ],
       "note": "Локально 925da825. Видео 26,2 с, срез и сравнения. GUT 1391 прошли, 2 ожидают. Ждём решения по пробе и публикации NO-397.",
-      "updated": "2026-12-19T02:17:16+00:00"
+      "updated": "2026-12-19T16:27:02+00:00"
     },
     "NO-405": {
       "title": "Слить ветку codex/visual-transfer",
