@@ -159,3 +159,27 @@ func test_plaza_soot_is_local_to_hearths() -> void:
 	assert_eq(rings.size(),2)
 	assert_has(rings,"big_fire")
 	assert_has(rings,"small_fire")
+
+
+func test_plaza_old_straw_under_ink() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var details: MultiMeshInstance3D = camp.get_node("Floor/Details")
+	var straw: Vector3 = Vector3(66.1001,.015,91.1051)
+	var height: float = camp._patch_height(straw)
+	assert_gt(height,0.)
+	assert_lt(height,camp.ground_plate.position.y)
+	assert_eq(camp._patch_height(straw+Vector3.RIGHT*30.),straw.y)
+	# В headless нет буфера трансформаций MultiMesh. С видеодрайвером проверяем и саму солому.
+	if RenderingServer.get_rendering_device()!=null:
+		var patches: MultiMesh = details.multimesh
+		var found: bool = false
+		for i: int in patches.instance_count:
+			var pos: Vector3 = patches.get_instance_transform(i).origin
+			if Vector2(pos.x,pos.z).distance_to(Vector2(straw.x,straw.z))<.01:
+				assert_almost_eq(pos.y,height,.0001)
+				found = true
+		assert_true(found)
+	camp.set_painted(false)
+	assert_true(details.is_visible_in_tree())
+	assert_false(camp.ground_plate.visible)

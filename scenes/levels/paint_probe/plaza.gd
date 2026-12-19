@@ -28,6 +28,7 @@ func _start() -> void:
 	ground_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground_plate.position = CENTER+Vector3.UP*.004
 	add_child(ground_plate)
+	_underlay()
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
 	land.set_shader_parameter("scorch",SCORCH)
@@ -54,6 +55,27 @@ func _start() -> void:
 			ink[part] = mat
 	set_painted(true)
 	inspect(Vector2(68.1,87.55),11.)
+
+
+# Старая солома и прочие плоские накладки остаются над базовым полом,
+# но под росписью. При переключении J они снова видны.
+func _underlay() -> void:
+	var details: MultiMeshInstance3D = $Floor/Details
+	var patches: MultiMesh = details.multimesh
+	for i: int in patches.instance_count:
+		var t: Transform3D = patches.get_instance_transform(i)
+		var height: float = _patch_height(t.origin)
+		if height!=t.origin.y:
+			t.origin.y = height
+			patches.set_instance_transform(i,t)
+
+
+func _patch_height(pos: Vector3) -> float:
+	var half: Vector2 = SOIL.get_size()*.5/160.
+	var p: Vector3 = pos-CENTER
+	if absf(p.x-p.z)*.707106781<half.x and absf(p.x+p.z)*.54167522<half.y:
+		return ground_plate.position.y*.5
+	return pos.y
 
 
 func _project(tex: Texture2D, anchor: Vector3, center: Vector2) -> ShaderMaterial:

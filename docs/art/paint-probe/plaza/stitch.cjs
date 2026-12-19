@@ -53,29 +53,37 @@ for(const [i,j] of [[1,1],[0,1],[2,1],[1,0],[1,2],[0,0],[2,0],[0,2],[2,2]]){
     for(let c=0;c<3;c++)land[q+c]=Math.round(old[p+c]*(1-f)+local[p+c]*f)
   }
 }
-// Влажные и сухие участки нарисованы по всему собранному полю.
-// Общая заливка меняет только тон, основной штрих остаётся в 160 пикселях на метр.
+// Влажные и сухие места задают лишь крупные изменения тона.
+// Несколько проходов усреднения убирают весь штрих нижнего разрешения.
 const wash=fs.readFileSync(path.join(dir,'damp-ink.rgb'))
 if(wash.length!==w*h*3)throw Error("Размер заливки")
-// Подавляем мелкий штрих заливки, чтобы он не дублировал штрих квадратов.
-const broad=Buffer.from(wash)
-for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
-  let sum=0
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)sum+=wash[3*((y+j)*w+x+i)]
-  const p=3*(y*w+x)
-  broad[p]=Math.round(.32*wash[p]+.68*sum/25)
+let broad=Float32Array.from({length:w*h},(_,p)=>wash[3*p])
+function blur(input,rows,n,stride,step,radius){
+  const output=new Float32Array(input.length)
+  for(let y=0;y<rows;y++){
+    const at=i=>input[y*stride+Math.min(n-1,Math.max(0,i))*step]
+    let sum=0
+    for(let i=-radius;i<=radius;i++)sum+=at(i)
+    for(let x=0;x<n;x++){
+      output[y*stride+x*step]=sum/(2*radius+1)
+      sum+=at(x+radius+1)-at(x-radius)
+    }
+  }
+  return output
 }
+for(let r of [9,11,13])broad=blur(blur(broad,h,w,w,1,r),w,h,1,w,r)
 const mix=(a,b,t)=>a+(b-a)*t
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const u=Math.max(0,(x+.5)*w/W-.5),v=Math.max(0,(y+.5)*h/H-.5)
   const i=Math.min(w-2,Math.floor(u)),j=Math.min(h-2,Math.floor(v))
-  const q=3*(w*j+i),p=3*(W*y+x)
-  const shade=mix(mix(broad[q],broad[q+3],u-i),mix(broad[q+3*w],broad[q+3*w+3],u-i),v-j)
-  const wet=Math.max(-1,Math.min(1,(69-shade)/56))
-  const contrast=Math.max(.22,Math.min(1,(107-land[p])/38))
-  const light=1.00-.84*wet*contrast
-  land[p]=clip(Math.round(land[p]*light))
-  land[p+1]=clip(Math.round(land[p+1]*(light+.04+.07*wet)))
-  land[p+2]=clip(Math.round(land[p+2]*(light+.09+.05*wet)))
+  const q=w*j+i,p=3*(W*y+x)
+  const shade=mix(mix(broad[q],broad[q+1],u-i),mix(broad[q+w],broad[q+w+1],u-i),v-j)
+  const wet=Math.max(-1,Math.min(1,(69-shade)/48))
+  const light=1.02-.26*wet
+  // Для оливы берём только уже окрашенную художником короткую траву.
+  const olive=Math.max(0,Math.min(1,(2*land[p+1]-land[p]-land[p+2]-2)/12))
+  land[p]=clip(Math.round(land[p]*(light-.14*olive)))
+  land[p+1]=clip(Math.round(land[p+1]*(light+.10+.07*olive)))
+  land[p+2]=clip(Math.round(land[p+2]*(light+.19+.04*wet)))
 }
 fs.writeFileSync(path.join(dir,'plaza.rgb'),land)
