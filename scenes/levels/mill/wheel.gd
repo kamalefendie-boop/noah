@@ -39,15 +39,27 @@ func build(row: Dictionary) -> void:
 	# Мелкая пена в местах, где лопасти входят в воду и выходят из неё.
 	var foam: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(radius*2.,width+.86)
+	plane.size = Vector2(radius*2.+3.,width+1.6)
 	foam.mesh = plane
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	foam.position.y = .016
+	foam.position = Vector3(1.5,.016,0.)
 	foam_material.shader = preload("res://shaders/mill/foam.gdshader")
 	foam_material.render_priority = 2
 	foam.material_override = foam_material
 	foam.name = "Foam"
 	add_child(foam)
+	# Угол касания кончика лопасти. У брызг и пены общий материал и та же фаза.
+	var contact: float = sqrt(radius*radius-AXLE*AXLE)
+	foam_material.set_shader_parameter("contact",contact)
+	foam_material.set_shader_parameter("entry",-PI*.5-acos(AXLE/radius))
+	foam_material.set_shader_parameter("splash",preload("res://assets/fx/fx_water_splash_a.png"))
+	var spray: MeshInstance3D = MeshInstance3D.new()
+	spray.name = "Spray"
+	spray.mesh = QuadMesh.new()
+	spray.material_override = foam_material
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spray.position = Vector3(-contact,.18,extent.y-.14)
+	add_child(spray)
 
 
 static func pivot(kit: Kit,title: String,at: Vector3) -> Node3D:
