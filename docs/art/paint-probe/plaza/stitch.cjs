@@ -53,21 +53,29 @@ for(const [i,j] of [[1,1],[0,1],[2,1],[1,0],[1,2],[0,0],[2,0],[0,2],[2,2]]){
     for(let c=0;c<3;c++)land[q+c]=Math.round(old[p+c]*(1-f)+local[p+c]*f)
   }
 }
-// Три дополнительные росписи поперёк обрывов колеи и троп.
-// Для каждой полосы находим независимые линии входа и выхода.
-for(const [id,X,Y] of [[0,0,256],[1,1344,256],[2,0,1280]]){
-  const panel=fs.readFileSync(path.join(dir,'join'+id+'-ink.rgb'))
-  const upper=pathOf(X,Y+170,false,land,panel.subarray(170*w*3),W,w,w,215)
-  const lower=pathOf(X,Y+650,false,land,panel.subarray(650*w*3),W,w,w,190)
-  const delta=[0,0,0]
-  for(let x=0;x<w;x++)for(const y of [170+upper[x],650+lower[x]]){
-    const p=(y*w+x)*3,q=((y+Y)*W+x+X)*3
-    for(let c=0;c<3;c++)delta[c]+=Math.max(-16,Math.min(16,land[q+c]-panel[p+c]))/(2*w)
-  }
-  for(let x=0;x<w;x++)for(let y=170+upper[x];y<650+lower[x];y++){
-    const p=(y*w+x)*3,q=((y+Y)*W+x+X)*3
-    const f=Math.min(1,X?x/84:1,(w-1-x)/90,(y-170-upper[x])/12,(650+lower[x]-y)/12)
-    for(let c=0;c<3;c++)land[q+c]=clip(Math.round(land[q+c]*(1-f)+(panel[p+c]+delta[c])*f))
-  }
+// Влажные и сухие участки нарисованы по всему собранному полю.
+// Общая заливка меняет только тон, основной штрих остаётся в 160 пикселях на метр.
+const wash=fs.readFileSync(path.join(dir,'damp-ink.rgb'))
+if(wash.length!==w*h*3)throw Error("Размер заливки")
+// Подавляем мелкий штрих заливки, чтобы он не дублировал штрих квадратов.
+const broad=Buffer.from(wash)
+for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+  let sum=0
+  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)sum+=wash[3*((y+j)*w+x+i)]
+  const p=3*(y*w+x)
+  broad[p]=Math.round(.32*wash[p]+.68*sum/25)
+}
+const mix=(a,b,t)=>a+(b-a)*t
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const u=Math.max(0,(x+.5)*w/W-.5),v=Math.max(0,(y+.5)*h/H-.5)
+  const i=Math.min(w-2,Math.floor(u)),j=Math.min(h-2,Math.floor(v))
+  const q=3*(w*j+i),p=3*(W*y+x)
+  const shade=mix(mix(broad[q],broad[q+3],u-i),mix(broad[q+3*w],broad[q+3*w+3],u-i),v-j)
+  const wet=Math.max(-1,Math.min(1,(69-shade)/56))
+  const contrast=Math.max(.22,Math.min(1,(107-land[p])/38))
+  const light=1.00-.84*wet*contrast
+  land[p]=clip(Math.round(land[p]*light))
+  land[p+1]=clip(Math.round(land[p+1]*(light+.04+.07*wet)))
+  land[p+2]=clip(Math.round(land[p+2]*(light+.09+.05*wet)))
 }
 fs.writeFileSync(path.join(dir,'plaza.rgb'),land)

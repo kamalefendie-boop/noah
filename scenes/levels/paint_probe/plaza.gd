@@ -5,6 +5,7 @@ const Horst = preload("res://scenes/levels/paint_probe/horst.gd")
 const PROJECTOR: Shader = preload("res://shaders/paint_probe/plaza.gdshader")
 const CENTER: Vector3 = Vector3(68.5,0,88.1)
 const SOIL: Texture2D = preload("res://assets/paint_probe/plaza.jpg")
+const SCORCH: Texture2D = preload("res://assets/paint_probe/scorch.png")
 const HEARTHS: Texture2D = preload("res://assets/paint_probe/plate0.png")
 const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
 const MARKS: Dictionary[String,Vector2] = {
@@ -29,6 +30,7 @@ func _start() -> void:
 	add_child(ground_plate)
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
+	land.set_shader_parameter("scorch",SCORCH)
 	for key: String in ["big_fire","small_fire"]:
 		var pos: Vector3 = objects[key].global_position
 		land.set_shader_parameter(key,Vector2(pos.x,pos.z))
@@ -41,6 +43,10 @@ func _start() -> void:
 				continue
 			var mat: ShaderMaterial = _project(source,obj.global_position,MARKS[key])
 			mat.set_shader_parameter("cutout",part.mesh is QuadMesh)
+			if part.name.begins_with("rubble"):
+				mat.set_shader_parameter("ring",.94 if key=="big_fire" else .51)
+			if key=="small_fire" and part.name.begins_with("iron"):
+				mat.set_shader_parameter("spit",true)
 			if key=="weapon_rack":
 				mat.set_shader_parameter("rack",true)
 				mat.set_shader_parameter("metal",part.name.begins_with("iron"))

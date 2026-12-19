@@ -134,3 +134,28 @@ func test_plaza_burn_marks_and_iron() -> void:
 			assert_true(camp.ink[part].get_shader_parameter("rack"))
 			has_iron = true
 	assert_true(has_iron)
+
+
+func test_plaza_soot_is_local_to_hearths() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var floor_ink: ShaderMaterial = camp.ground_plate.material_override as ShaderMaterial
+	assert_same(floor_ink.get_shader_parameter("scorch"),Plaza.SCORCH)
+	assert_eq(Plaza.SCORCH.get_size(),Vector2(1536,1024))
+	var rings: Array[String] = []
+	var spits: int = 0
+	for part: MeshInstance3D in camp.ink:
+		var mat: ShaderMaterial = camp.ink[part]
+		var radius: Variant = mat.get_shader_parameter("ring")
+		if radius!=null and radius>0.:
+			var owner_id: String = part.get_parent().name
+			rings.append(owner_id)
+			assert_almost_eq(float(radius),.94 if owner_id=="big_fire" else .51,.001)
+		if mat.get_shader_parameter("spit")==true:
+			assert_same(part.get_parent(),camp.objects["small_fire"])
+			assert_true(part.name.begins_with("iron"))
+			spits+=1
+	assert_eq(spits,1)
+	assert_eq(rings.size(),2)
+	assert_has(rings,"big_fire")
+	assert_has(rings,"small_fire")

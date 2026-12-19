@@ -9,6 +9,9 @@ uniform bool floor_layer;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
+uniform sampler2D scorch : filter_linear_mipmap, repeat_disable;
+uniform float ring;
+uniform bool spit;
 uniform vec2 big_fire;
 uniform vec2 small_fire;
 varying vec2 coords;
@@ -21,22 +24,38 @@ void vertex() {
 	coords = (center_px + screen*160.)/extent_px;
 }
 
+// На листе два отпечатка с разными центрами и выбросами золы по ветру.
+float soot(vec2 origin, vec2 center, float scale) {
+	vec2 d = world.xz-origin;
+	vec2 pixel = center+vec2(d.x-d.y,d.x+d.y)*(.70710678*scale);
+	float side = step(768.,center.x)*768.;
+	pixel.x = clamp(pixel.x,side+5.,side+763.);
+	return 1.-texture(scorch,pixel/vec2(1536.,1024.)).r;
+}
+
 void fragment() {
 	vec4 pigment = texture(paint,coords);
 	if (floor_layer) {
 		// Выгоревшая почва следует центрам колец. Сама зола на отдельном слое.
-		float radius = min(distance(world.xz,big_fire)/.98,distance(world.xz,small_fire)/.54);
-		vec2 cell = floor(coords*extent_px/4.);
-		float grit = fract(52.982*fract(dot(cell,vec2(.06711056,.00583715))));
-		float charred = 1.-smoothstep(.47,.98,radius+pigment.r*.69+(grit-.5)*.14);
-		pigment.rgb *= vec3(.71,.86,.94);
-		pigment.rgb *= mix(vec3(1.),vec3(.15,.28,.44),charred);
+		float charred = max(soot(big_fire,vec2(317.,508.),245.),soot(small_fire,vec2(1074.,512.),430.));
+		pigment.rgb *= mix(vec3(1.),vec3(.08,.13,.18),charred);
 		// Внешний край пробы постепенно переходит в пол NO-397.
 		vec2 margin = min(coords,1.-coords)*extent_px;
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (min(margin.x,margin.y) <= rank*135.) { discard; }
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
+		if (ring>0.) {
+			float inset = distance(world.xz,anchor.xz)-ring;
+			float high = smoothstep(.015,.2,world.y-anchor.y);
+			float clean = smoothstep(-.14,.08,inset+.18*(pigment.r-.12));
+			pigment.rgb *= .12+.55*clean*high+.085*high;
+		}
+		if (spit) {
+			float wear = smoothstep(.016,.23,pigment.r);
+			vec3 oxide = mix(vec3(.27,.15,.09),vec3(.56,.36,.22),wear);
+			pigment.rgb *= oxide;
+		}
 		if (rack) {
 			float lightness = dot(pigment.rgb,vec3(.26,.62,.12));
 			vec3 dust = vec3(1.09,.88,.68)*lightness;
