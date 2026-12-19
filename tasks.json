@@ -115,7 +115,21 @@
       "issue": 403,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/grey/combats/prologue_edge.json",
+        "scenes/figure_labels.gd",
+        "scenes/turn_portraits.gd",
+        "data/grey/snapshots",
+        "data/grey/paths",
+        "data/arc1/snapshots",
+        "data/arc1/paths",
+        "tests/test_wound_marks.gd",
+        "tests/test_wound_marks.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-19T12:39:22+00:00"
     }
   }
 }
