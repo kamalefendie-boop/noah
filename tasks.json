@@ -53,13 +53,13 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "agent-94490bd96fd0673a",
+      "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "assets/characters/yon/yon_rigged.glb",
         "assets/characters/models.json"
       ],
-      "note": "",
-      "updated": "2026-12-18T15:25:22+00:00",
+      "note": "Автор 19.12: кисти Йона исправлены в ветке Codex (codex/visual-transfer); персонажами занимается Codex, чаты Claude — фоны и окружение",
+      "updated": "2026-12-19T16:20:35+00:00",
       "slot": true
     },
     "NO-383": {
