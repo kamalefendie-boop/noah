@@ -108,7 +108,26 @@
       "issue": 400,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/occupancy.gd",
+        "core/occupancy.gd.uid",
+        "core/occupancy_state.gd",
+        "core/occupancy_state.gd.uid",
+        "core/state_parts.gd",
+        "core/systems.gd",
+        "core/schedules.gd",
+        "core/loop_manager.gd",
+        "tests/test_occupancy.gd",
+        "tests/test_occupancy.gd.uid",
+        "data/grey/snapshots",
+        "data/grey/paths",
+        "data/arc1/snapshots",
+        "data/arc1/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-19T01:30:31+00:00"
     }
   }
 }
