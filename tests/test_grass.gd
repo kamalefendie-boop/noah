@@ -42,8 +42,53 @@ func test_scatter_repeats_independent_of_cell_order() -> void:
 				fail_test(str(here,p,values[j+2]))
 				return
 			types[int(values[j+4])] = true
-	assert_eq(types.size(),9)
+	# В сухой части встречаются все варианты, кроме прибрежной осоки.
+	assert_eq(types.size(),17)
+	assert_false(types.has(15))
 	assert_gt(dense,sparse)
+
+
+func test_fringe_is_sparse_and_keeps_paths_water_and_camp_open() -> void:
+	var land := Layout.new()
+	assert_gt(land.fringe(Vector2(24.,62.)),0.)
+	assert_eq(land.fringe(Vector2(24.,60.)),0.)
+	assert_gt(land.fringe(Vector2(140.,131.)),0.)
+	for p: Vector2 in [Vector2(140.,129.),Vector2(24.,106.),Vector2(71.,86.),Vector2(24.,101.)]:
+		assert_eq(land.fringe(p),0.)
+	var samples := 0
+	for x: int in 24:
+		var stems := land.border(Vector2i(x,62))
+		for j: int in range(0,stems.size(),6):
+			samples += 1
+			assert_lt(stems[j+2],.26)
+			assert_true(int(stems[j+4]) in [1,2,5,9,10,17])
+	assert_gt(samples,0)
+
+
+func test_mix_heights_and_waterside_sedge() -> void:
+	var land := Layout.new()
+	var counts: Array[int] = [0,0,0,0,0]
+	var total := 0
+	var sedge := 0
+	for y: int in [76,77,78,79,97]:
+		for x: int in 80:
+			var stems := land.scatter(Vector2i(x,y),Vector2.ONE)
+			for j: int in range(0,stems.size(),6):
+				var id := int(stems[j+4])
+				if id==15:
+					sedge += 1
+					if y!=97:
+						fail_test("Осока далеко от воды")
+						return
+				if id in [12,13] and not (stems[j+2]>=.30 and stems[j+2]<=.40001):
+					fail_test("Высота колосков")
+					return
+				var kind := 0 if id<6 or id==7 else (1 if id in [9,10] else (2 if id==11 else (3 if id in [12,13] else 4)))
+				counts[kind] += 1
+				total += 1
+	assert_gt(sedge,0)
+	for i: int in counts.size():
+		assert_almost_eq(float(counts[i])/total,[.4,.25,.15,.10,.10][i],.04)
 
 
 func test_shrubs_boost_only_allowed_cells() -> void:
