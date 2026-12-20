@@ -541,6 +541,8 @@ func test_sivy_shell_and_horst_trim() -> void:
 	assert_true(ink.ink[mat].get_shader_parameter("door_mat"))
 	assert_almost_eq(mat.get_aabb().size.x,.71,.001)
 	assert_almost_eq(mat.get_aabb().size.z,1.,.001)
+	assert_almost_eq(mat.get_aabb().position.y,camp.ground_plate.position.y+.001,.0001)
+	assert_eq(mat.rotation,Vector3.ZERO)
 	assert_gt(camp.horst_ink.awning_shadows.size(),0)
 	assert_false(camp.horst_ink.awning_shadows[0].visible)
 	camp.inspect(Vector2(55.2,82.4),7.)

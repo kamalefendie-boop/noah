@@ -32,6 +32,11 @@ func _run() -> void:
 	water.set_shader_parameter("frozen_time",2.75)
 	camp.get_node("Names").hide()
 	camp.call("set_phase",.17)
+	if OS.get_cmdline_user_args().has("mat"):
+		await _frame("06-sivy",Vector2(86.92,85.63),Vector2(82.74,84.3),7.)
+		await _frame("07-room",Vector2(83.56,86.54),Vector2(82.74,84.3),7.)
+		quit()
+		return
 	for zoom: int in ([] if OS.get_cmdline_user_args().has('quick') else [13]):
 		camp.call("inspect",Vector2(85.48,114.52),zoom)
 		camp.get_node("Floor").call("inspect_at",Vector2(84.3,107.8),zoom)

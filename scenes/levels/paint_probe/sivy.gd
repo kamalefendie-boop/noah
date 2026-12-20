@@ -44,7 +44,7 @@ func build(tent: Shell) -> void:
 	var sill := X*x
 	k.panel(sill-Z*.62,sill+Z*.62,sill+Z*.62+U*1.82,sill-Z*.62+U*1.82,"iron")
 	_flush("Flap")
-	k.box(Vector3(x+.35,.022,0.),Vector3(.71,.027,1.),"mat")
+	k.box(Vector3(x+.35,.012,0.),Vector3(.71,.014,1.),"mat")
 	_flush("Mat")
 	_room(tent.door)
 	_flush("Room")

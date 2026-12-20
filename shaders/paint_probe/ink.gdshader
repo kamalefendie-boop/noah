@@ -27,6 +27,7 @@ uniform vec3 actor;
 uniform float outside;
 varying vec3 world;
 varying vec2 sheet_uv;
+varying vec2 mat_pos;
 
 void vertex() {
 	// На скате, видимом с ребра, провис между оттяжками даёт зубцы.
@@ -39,6 +40,7 @@ void vertex() {
 		VERTEX.z -= sign(VERTEX.z)*drape;
 		VERTEX.y -= .56*drape;
 	}
+	mat_pos = VERTEX.xz-vec2(2.85,0.);
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	vec3 p = world - anchor;
 	// Экранные оси камеры (−50°, 45°, 0°), Y изображения направлен вниз.
@@ -90,6 +92,18 @@ void fragment() {
 				float worn = smoothstep(.01,.12,tone);
 				sample_ink.rgb = cloth*(1.-.25*stripe)*mix(vec3(1.),vec3(.66,.49,.39),hem*(1.-.47*worn));
 			}
+		}
+		if (door_mat) {
+			// Два неполных отпечатка и мокрая солома у внешней кромки.
+			vec2 p = mat_pos;
+			float stain = .5+.5*sin(p.x*129.+sin(p.y*83.)*2.)*cos(59.*p.y+sin(p.x*41.));
+			float dirt = smoothstep(.15,.43,p.x+.11*stain);
+			vec2 foot = vec2(p.x+.12*p.y,p.y-.16*p.x);
+			float toe = length((foot-vec2(.13,.11))/vec2(.084,.048));
+			float heel = length((foot-vec2(.274,.11))/vec2(.044,.037));
+			float step2 = length((p-vec2(.316,-.165))/vec2(.096,.051));
+			float mark = 1.-smoothstep(.59,1.12,min(min(toe,heel),step2)+.32*stain);
+			sample_ink.rgb *= vec3(1.17,1.77,3.04)*(1.-.40*dirt-.36*mark);
 		}
 		if (sivy && rank>=opening && !door_mat) {
 			float umber = dot(sample_ink.rgb,vec3(.27,.62,.11));
