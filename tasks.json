@@ -128,7 +128,14 @@
       "issue": 416,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "docs/reviews/world-fable-2026-12-20.md",
+        "docs/reviews/steam-tags-fable-2026-12-20.md"
+      ],
+      "note": "",
+      "updated": "2026-12-20T12:54:00+00:00"
     }
   }
 }
