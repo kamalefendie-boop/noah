@@ -29,6 +29,8 @@ static func prepare_run() -> void:
 		return
 	_prepared = true
 	var now: int = int(Time.get_unix_time_from_system())
+	# В новом профиле каталог ещё не создан, а перечисление отсутствующей папки даёт ошибку Godot.
+	DirAccess.make_dir_recursive_absolute(RUNS_DIR)
 	for d: String in DirAccess.get_directories_at(RUNS_DIR):
 		var dir: String = RUNS_DIR + d + "/"
 		var mine: bool = dir == RUN_DIR

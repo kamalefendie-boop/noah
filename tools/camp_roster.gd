@@ -22,6 +22,7 @@ func install() -> void:
 	ArcData.overlay["activities.json"] = ArcData.load_json(source + "activities.json")
 	var routines: Dictionary = ArcData.load_json(source + "schedules.json")
 	_allocate(routines)
+	preload("res://scenes/levels/camp_places.gd").bedrooms(zones, routines)
 	ArcData.overlay["schedules.json"] = routines
 
 
@@ -59,6 +60,9 @@ func _allocate(routines: Dictionary) -> void:
 				row.spot = assigned[key]
 				if places[zone].has("face"):
 					row.face = places[zone].face
+				if row["do"] == "heal" and zone == "healer_tent":
+					# Стол смотрит в сторону свободной площадки у входа.
+					row.face = [53,89]
 
 
 static func _cell(point: Array) -> Vector2i:

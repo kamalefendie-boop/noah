@@ -80,6 +80,56 @@ func test_single_camera_walk_loot_and_fight() -> void:
 	assert_true(view.is_playing())
 
 
+func test_meals_work_and_beds_follow_the_clock() -> void:
+	TestKit.reset()
+	var game: Camp = LEVEL.instantiate()
+	game.profile = TestKit.run_path("household/")
+	add_child_autofree(game)
+	Clock.running = false
+	Clock.paused = false
+	var view := game.view() as Camp.CampWorld
+	assert_eq(view.routines.size(), Schedules.codes.size())
+	var occupied := {}
+	var observed := {}
+	for time: String in ["d2 10:30","d2 12:28","d2 19:30","d2 23:40"]:
+		game.layout.config.start = time
+		game.session._place_party()
+		occupied.clear()
+		view._update_people(1.)
+		view._update_people(1.)
+		for code: String in view.routines:
+			var motion := view.routines[code]
+			var person: Dictionary = view._people[code]
+			var cell := WorldState.person_cell(code)
+			if not motion.active:
+				continue
+			observed[motion.mode] = true
+			assert_true(motion.props.visible)
+			if motion.mode == "sleep" or motion.seated:
+				assert_false(occupied.has(person.node.position))
+				occupied[person.node.position] = true
+				if motion.mode == "sleep":
+					assert_true(view.beds.has(cell))
+					assert_true(person.node.position.is_equal_approx(view.beds[cell].origin))
+				else:
+					assert_true(motion.seated)
+			if motion.mode == "eat":
+				assert_true(motion.seated)
+				var sk: Skeleton3D = person.figure.skeleton
+				person.node.show()
+				motion._process_modification()
+				var hips := motion.Pose.point(sk,"Hips")
+				assert_almost_eq(hips.y,.52+.105*motion.size,.01)
+				var tip := motion.props.hand_tool.position
+				motion.phase += 1.8
+				sk.reset_bone_poses()
+				motion._process_modification()
+				assert_gt(tip.distance_to(motion.props.hand_tool.position),.005)
+				sk.reset_bone_poses()
+	for activity: String in ["eat","cook","desk","sit","sleep"]:
+		assert_true(observed.has(activity),activity)
+
+
 func test_residents_can_reach_all_places_and_change_shifts() -> void:
 	TestKit.reset()
 	var session := Camp.Session.new()

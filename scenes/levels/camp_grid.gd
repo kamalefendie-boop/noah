@@ -71,6 +71,8 @@ func _stamp(row: Dictionary, props: Array[Dictionary]) -> void:
 					continue
 			elif outside.length() > .21:
 				continue
+			if preload("res://scenes/levels/camp_places.gd").open_floor(row.id, x, y):
+				continue
 			props.append({"kind": "tent", "x": x, "y": y})
 			if row.id in ["bench", "big_fire", "small_fire"]:
 				terrain.low_cells.append(Vector2i(x, y))
