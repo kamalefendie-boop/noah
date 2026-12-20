@@ -5,9 +5,9 @@ uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
 uniform vec2 sheet_size;
 uniform float lift;
-uniform bool hole;
-uniform sampler2D stencil : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec2 cell;
+uniform bool timber;
+uniform bool stumps;
+uniform bool ward;
 uniform bool straighten;
 uniform bool terrain;
 uniform bool wagon;
@@ -44,9 +44,21 @@ void vertex() {
 void fragment() {
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	vec4 sample_ink = texture(artwork,sheet_uv);
-	if (hole) {
-		vec3 stamp = texture(stencil,(cell+mix(vec2(.006),vec2(.994),UV))*.25).rgb;
-		if (min(stamp.r,min(stamp.g,stamp.b))>.64) { discard; }
+	if (timber) {
+		// В свежих срезах светлая охра, в трещинах старая тушь.
+		sample_ink.rgb *= mix(vec3(1.),vec3(.87,.64,.41),smoothstep(.09,.39,sample_ink.g));
+		if (stumps) {
+			vec2 pixel = sheet_uv*sheet_size;
+			vec2 centre = pixel.y<510. ? (pixel.x<200.?vec2(104.,445.):vec2(304.,462.)) :
+				(pixel.y<610.?vec2(376.,559.):(pixel.x<510.?vec2(421.,667.):vec2(629.,663.)));
+			vec2 v = (pixel-centre)*vec2(1.,1.4);
+			float r = length(v);
+			float a = atan(v.y,v.x+.001);
+			float band = sin(r*1.04+.75*sin(a*3.));
+			float crack = abs(sin(a*1.5+centre.x+.08*sin(r*.45)))*r;
+			float line = max(smoothstep(.72,1.,band)*.39,(1.-smoothstep(.5,2.,crack))*.85);
+			sample_ink.rgb *= 1.-line*smoothstep(3.,10.,r)*(1.-smoothstep(25.,29.,r));
+		}
 	}
 	if (terrain) {
 		vec2 margin = min(sheet_uv,1.-sheet_uv)*sheet_size/160.;
@@ -60,7 +72,17 @@ void fragment() {
 		if (door_post && rank<post_cut && world.y<peak-.1) { discard; }
 		if (near_side && rank<opening && world.y>.4) { discard; }
 		if (furnishings && rank>=opening) { discard; }
-		if (rank<opening) { sample_ink = texture(room,sheet_uv); }
+		if (rank<opening) {
+			sample_ink = texture(room,sheet_uv);
+			if (ward) {
+				// Выцветшие доски и тёмная грязь на нижней кромке сундука.
+				vec2 d = sheet_uv*sheet_size-vec2(310.,477.);
+				float mask = 1.-smoothstep(.79,1.08,length(vec2(d.x+d.y,d.x-d.y)/vec2(118.,80.)));
+				float grey = dot(sample_ink.rgb,vec3(.23,.66,.11));
+				vec3 wood = vec3(1.04,.94,.76)*grey*(.86-.48*smoothstep(0.,54.,d.y));
+				sample_ink.rgb = mix(sample_ink.rgb,wood,mask);
+			}
+		}
 	}
 	// На субпиксельных верёвках и спицах край туши остаётся тёмным.
 	ALBEDO = mix(vec3(.010,.006,.003),sample_ink.rgb,smoothstep(.05,.79,sample_ink.a));

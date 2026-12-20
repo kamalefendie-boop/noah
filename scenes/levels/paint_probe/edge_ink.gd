@@ -18,6 +18,8 @@ func setup(objects: Dictionary) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = INK
 		mat.set_shader_parameter("artwork",ART[key])
+		mat.set_shader_parameter("timber",true)
+		mat.set_shader_parameter("stumps",key=="clearing_stumps")
 		mat.set_shader_parameter("sheet_size",ART[key].get_size())
 		var offset: float = OFFSET.get(key,0.)
 		mat.set_shader_parameter("anchor",obj.global_position+Vector3(1.,0.,-1.).normalized()*offset)
@@ -26,18 +28,10 @@ func setup(objects: Dictionary) -> void:
 			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			if mesh.mesh is QuadMesh:
-				if key!="palisade":
-					decals.append(mesh)
-					continue
-				# У ямы берём альфа-маску исходной печати для сохранения неровной границы.
-				var hole := mat.duplicate() as ShaderMaterial
-				var stamp := mesh.material_override as ShaderMaterial
-				hole.set_shader_parameter("hole",true)
-				hole.set_shader_parameter("stencil",stamp.get_shader_parameter("sheet"))
-				hole.set_shader_parameter("cell",stamp.get_shader_parameter("cell"))
-				ink[mesh] = hole
-			else:
-				ink[mesh] = mat
+				# Яма и щепа теперь лежат в росписи грунта.
+				decals.append(mesh)
+				continue
+			ink[mesh] = mat
 			frames[mesh] = mesh.material_override
 	set_painted(true)
 

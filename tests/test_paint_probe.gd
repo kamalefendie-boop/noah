@@ -169,7 +169,11 @@ func test_plaza_old_straw_under_ink() -> void:
 	var height: float = camp._patch_height(straw)
 	assert_gt(height,0.)
 	assert_lt(height,camp.ground_plate.position.y)
-	assert_eq(camp._patch_height(straw+Vector3.RIGHT*30.),straw.y)
+	# Старая точка на +30 теперь внутри полосы обоза. Проверяем край по оси Y проекции.
+	assert_almost_eq(camp._patch_height(straw+Vector3.RIGHT*30.),.002,.0001)
+	var dy := Plaza.CENTER.x+Plaza.CENTER.z+22.4/.54167522-straw.x-straw.z
+	assert_almost_eq(camp._patch_height(straw+Vector3.RIGHT*(dy-.05)),.002,.0001)
+	assert_eq(camp._patch_height(straw+Vector3.RIGHT*(dy+.05)),straw.y)
 	# В headless нет буфера трансформаций MultiMesh. С видеодрайвером проверяем и саму солому.
 	if RenderingServer.get_rendering_device()!=null:
 		var patches: MultiMesh = details.multimesh
@@ -263,11 +267,12 @@ func test_squad_independent_covers_and_cuts() -> void:
 	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
 	camp.set_process(false)
 	var squad := camp.squad_ink
-	assert_eq(squad.owners.size(),9)
+	var extra := ["healer_tent","sivy_tent","convoy_tent_1","convoy_tent_2","drivers_tent"]
+	assert_eq(squad.owners.size(),8+extra.size())
 	var images: Array[Texture2D] = []
 	for i: int in squad.owners.size():
 		var tent := squad.owners[i]
-		assert_same(tent,camp.objects["squad_tent_%d"%(i+1) if i<8 else "healer_tent"])
+		assert_same(tent,camp.objects["squad_tent_%d"%(i+1) if i<8 else extra[i-8]])
 		var mat: ShaderMaterial = squad.layers[i][0]
 		var floor_mat := squad.floors[i].material_override as ShaderMaterial
 		assert_eq(mat.get_shader_parameter("anchor"),tent.global_position)
@@ -310,8 +315,14 @@ func test_squad_land_extents() -> void:
 	assert_same(land.get_shader_parameter("north"),Plaza.NORTH)
 	assert_same(land.get_shader_parameter("south"),Plaza.SOUTH)
 	assert_same(land.get_shader_parameter("east"),Plaza.EAST)
+	assert_same(land.get_shader_parameter("ford"),Plaza.FORD)
+	assert_same(land.get_shader_parameter("road"),Plaza.ROAD)
+	assert_eq(Plaza.FORD.get_size(),Vector2(2688,1792))
+	assert_eq(Plaza.ROAD.get_size(),Vector2(3840,1792))
+	for id: String in ["cart_1","cart_2","cart_3","cart_4","cart_5","cheval_1","cheval_2"]:
+		assert_almost_eq(camp._patch_height(camp.objects[id].position+Vector3.UP*.015),.002,.0001)
 	for sign_y: float in [-1.,1.]:
-		var limit := 11.7 if sign_y>0. else 20.5
+		var limit := 20.5
 		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*limit
 		assert_almost_eq(camp._patch_height(edge),.002,.0001)
 		assert_eq(camp._patch_height(edge+Vector3(1.,0.,1.)*sign_y),edge.y)
@@ -385,3 +396,29 @@ func test_northern_edge() -> void:
 		assert_same(part.material_override,edge.frames[part])
 	for part: MeshInstance3D in edge.decals:
 		assert_true(part.visible)
+
+
+func test_convoy_uses_local_ground_behind_wagons() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var line := camp.wagon_ink
+	assert_eq(line.wagons.size(),5)
+	var soil := camp.ground_plate.material_override as ShaderMaterial
+	for obj: Plaza.WagonInk.Prop in line.wagons:
+		var mat := line.wagons[obj]
+		assert_true(mat.get_shader_parameter("wagon"))
+		assert_ne(mat.get_shader_parameter("artwork"),soil.get_shader_parameter("road"))
+		assert_ne(mat.get_shader_parameter("artwork"),soil.get_shader_parameter("ford"))
+	var cart: ShaderMaterial = line.wagons[camp.objects.cart_3 as Plaza.WagonInk.Prop]
+	camp.inspect(Vector2(96.86,96.4),11.)
+	assert_eq(cart.get_shader_parameter("outside"),1.)
+	assert_true(camp.ground_plate.is_visible_in_tree())
+	assert_same(soil.get_shader_parameter("road"),Plaza.ROAD)
+	camp.inspect(Vector2(89.,88.),13.)
+	assert_eq(cart.get_shader_parameter("outside"),0.)
+	camp.set_painted(false)
+	for part: MeshInstance3D in line.frames:
+		assert_same(part.material_override,line.frames[part])
+	camp.set_painted(true)
+	for part: MeshInstance3D in line.frames:
+		assert_same(part.material_override,line.ink[part])

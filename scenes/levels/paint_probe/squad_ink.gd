@@ -17,6 +17,9 @@ func setup(objects: Dictionary) -> void:
 		var room: String = "inside.png" if i==6 else "squad/room%d.jpg"%i
 		_add(objects,key,load(ART+cover),load(ART+room),i in [3,5,6])
 	_add(objects,"healer_tent",load(ART+"edge/healer.jpg"),load(ART+"edge/ward.jpg"),false)
+	for key: String in ["sivy_tent","convoy_tent_1","convoy_tent_2","drivers_tent"]:
+		var cover: String = "convoy/"+key+".jpg" if key in ["sivy_tent","convoy_tent_1"] else key+".png"
+		_add(objects,key,load(ART+cover),load(ART+"convoy/"+key+"_in.jpg"),false)
 	set_painted(true)
 
 
@@ -43,6 +46,7 @@ func _add(objects: Dictionary,key: String,cover: Texture2D,room: Texture2D,smoot
 		mat.set_shader_parameter("anchor",tent.global_position)
 		mat.set_shader_parameter("lift",.24)
 		mat.set_shader_parameter("tent",true)
+		mat.set_shader_parameter("ward",key=="healer_tent")
 		mat.set_shader_parameter("peak",tent.peak)
 		var original := part.material_override as ShaderMaterial
 		if original!=null and original.get_shader_parameter("repairs")==true and original not in tent.fades:

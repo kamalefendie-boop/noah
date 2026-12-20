@@ -16,6 +16,8 @@ uniform float overlap;
 uniform sampler2D north : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D east : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ford : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D road : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
@@ -106,6 +108,18 @@ void fragment() {
 			}
 		}
 		edge = max(edge,depth);
+		// Нижние два ряда. По обе стороны разреза запечено общее перекрытие.
+		vec2 foot = px-vec2(0.,3072.);
+		vec2 rim = min(foot,vec2(6144.,1792.)-foot);
+		float bottom = min(rim.x,rim.y);
+		if (bottom>=0.) {
+			if (foot.x<2496.) {
+				pigment.rgb = texture(ford,foot/vec2(2688.,1792.)).rgb;
+			} else {
+				pigment.rgb = texture(road,(foot-vec2(2304.,0.))/vec2(3840.,1792.)).rgb;
+			}
+		}
+		edge = max(edge,bottom);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (edge <= rank*135.) { discard; }
 	} else {
