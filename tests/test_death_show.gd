@@ -206,6 +206,35 @@ func test_show_data_is_valid() -> void:
 	assert_lte(DeathShow.flashback_seconds(99), 3.0, "флешбек не дольше трёх секунд на любой стадии")
 
 
+## #383: фирменный звук возврата — выбранный клип и запасные лежат в игре, громкость фоновая,
+## а запуск такой, что обрыв клипа приходится на конец флешбека, один раз.
+func test_return_motif_lands_its_cut_on_the_end_of_the_flashback() -> void:
+	var m: Dictionary = DeathShow.conf().motif
+	for clip: Variant in m.clips:
+		assert_not_null(load(DeathShow.MOTIF_PATH % str(clip)) as AudioStream, str(clip))
+	assert_true(ResourceLoader.exists(DeathShow.motif_path()))
+	assert_lt(float(m.gain), 1.0, "звук фоном, не на полную")
+	TestKit.die()
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	Settings.calm_flashback = true
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	show.force_show = true
+	Head.deaths[0]["frames"] = _frames()
+	assert_true(show.play_flashback(1))
+	var cut: float = float(m.cut)
+	if show._flash_left > cut:
+		assert_false(show._motif_played, "не раньше, чем за cut секунд до конца")
+		show.advance(show._flash_left - cut - 0.05)
+		assert_false(show._motif_played)
+		show.advance(0.1)
+	assert_true(show._motif_played, "запущен до конца флешбека")
+	assert_true(show.blocking(), "флешбек ещё идёт")
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+
+
 ## Кадры последней смерти в нарезке — по порядку (подпоследовательность) и с последним кадром.
 func _assert_last_frames_in_order(cuts: Array[Dictionary], last: Array[String], what: String) -> void:
 	var at: int = -1
