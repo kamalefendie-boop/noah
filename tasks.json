@@ -128,15 +128,16 @@
       "issue": 416,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "docs/reviews/world-fable-2026-12-20.md",
         "docs/reviews/steam-tags-fable-2026-12-20.md"
       ],
-      "note": "",
-      "updated": "2026-12-20T12:54:09+00:00",
-      "slot": true
+      "note": "только два md",
+      "updated": "2026-12-20T12:54:16+00:00",
+      "slot": true,
+      "pr": 417
     }
   }
 }
