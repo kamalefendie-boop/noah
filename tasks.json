@@ -193,6 +193,13 @@
       "updated": "2026-12-20T15:57:34+00:00",
       "slot": true,
       "pr": 425
+    },
+    "NO-428": {
+      "title": "Путь к Godot в CLAUDE.md и AGENTS.md",
+      "issue": 428,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
