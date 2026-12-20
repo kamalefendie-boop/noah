@@ -122,24 +122,6 @@
       ],
       "note": "",
       "updated": "2026-12-20T02:12:51+00:00"
-    },
-    "NO-412": {
-      "title": "Ревью Fable 20.12 в docs/reviews",
-      "issue": 412,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/reviews/commercial-fable-2026-12-20.md",
-        "docs/reviews/genres-fable-2026-12-20.md",
-        "docs/reviews/setting-fable-2026-12-20.md"
-      ],
-      "note": "только три новых md в docs/reviews",
-      "updated": "2026-12-20T11:28:10+00:00",
-      "slot": true,
-      "pr": 413,
-      "merging": true
     }
   }
 }
