@@ -147,7 +147,25 @@
       "issue": 421,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "scenes/levels/camp_grid.gd",
+        "scenes/levels/camp_world.gd",
+        "tools/camp_roster.gd",
+        "scenes/levels/camp_motion.gd",
+        "scenes/levels/camp_motion.gd.uid",
+        "scenes/levels/camp_places.gd",
+        "scenes/levels/camp_places.gd.uid",
+        "scenes/levels/camp_utensils.gd",
+        "scenes/levels/camp_utensils.gd.uid",
+        "tests/test_live_camp.gd",
+        "scenes/levels/live_camp.md",
+        "scenes/levels/combined_camp.gd",
+        "tests/test_combined_camp.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-20T14:26:28+00:00"
     }
   }
 }
