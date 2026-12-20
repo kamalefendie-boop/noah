@@ -7,8 +7,8 @@ const NEAR := Vector3(.70710678,0,.70710678)
 const COS := .64278761
 const SIN := .76604444
 # Точка опоры и верх силуэта после росписи в долях листа.
-const ROOT := [.813,.813,.822,.826,.552,.552,.862,.866,.19,.19,.2,.2,.512,.512,.89,.895]
-const TIP := [.162,.04,.176,.09,.158,.031,.642,.621,.08,.058,.07,.058,.40,.4,.72,.68]
+const ROOT := [.81,.81,.861,.861,.5,.5,.91,.91,.19,.19,.2,.2,.512,.512,.89,.895,.81,.81]
+const TIP := [.17,.023,.178,.068,.132,.011,.628,.584,.08,.058,.07,.058,.40,.4,.72,.68,.12,.12]
 var cols: int
 var rows: int
 var bounds: Rect2
@@ -18,7 +18,7 @@ var field: PackedFloat32Array
 
 
 func _initialize() -> void:
-	for id: int in 16:
+	for id: int in Atlas.HEIGHTS.size():
 		var mesh: ArrayMesh = _project(id)
 		var dest: String = "res://assets/trees/%02d.res"%id
 		print(id," ",mesh.get_aabb()," ",ResourceSaver.save(mesh,dest,ResourceSaver.FLAG_COMPRESS))
@@ -28,12 +28,16 @@ func _initialize() -> void:
 func _project(id: int) -> ArrayMesh:
 	var size: Vector2 = Atlas.SIZES[Atlas.sheet(id)]
 	bounds = Atlas.box(id)
-	if id in [5,7]:
-		bounds.position.y = 0. if id==5 else 4.4
-		bounds.size.y = 4.4 if id==5 else 2.8
+	if id>=16:
+		bounds = Rect2(0.,0.,8.26,17.6) if id==16 else Rect2(8.26,0.,10.94,17.6)
+	if id in [4,5,6,7]:
+		bounds.position.y = 0. if id<6 else 4.02
+		bounds.size.y = 4.02 if id<6 else 3.18
 	center = Vector2(bounds.get_center().x,ROOT[id]*size.y)
-	cols = 24 if id<6 else 14
-	rows = 36 if id<6 else 12
+	if Atlas.tree(id):
+		center.x = size.x*{0:.245,1:.737,2:.25,3:.741,4:.264,5:.74,16:.23,17:.664}[id]
+	cols = 24 if Atlas.tree(id) else 14
+	rows = 48 if Atlas.tree(id) else 12
 	pitch = bounds.size/Vector2(cols,rows)
 	field = PackedFloat32Array()
 	field.resize((cols+1)*(rows+1))
@@ -62,9 +66,11 @@ func _project(id: int) -> ArrayMesh:
 		var z: float = maxf(.014,field[i])
 		var wind: float = 0.
 		var crown: float = 0.
-		if id<6:
-			var vertical: float = y*h/(center.y-TIP[id]*size.y)
-			var spread: float = smoothstep(Atlas.BARE[id]-.14,Atlas.BARE[id]+.31,y)
+		if Atlas.tree(id):
+			y *= h*COS/(center.y-TIP[id]*size.y)
+			u *= .71 if id in [0,1,16,17] else .89
+			var vertical: float = y/COS
+			var spread: float = smoothstep(Atlas.bare(id)-.14,Atlas.bare(id)+.31,y)
 			crown = spread
 			var axis: float = clampf(vertical,0.,h)
 			z = lerpf(maxf(.012,y/COS),maxf(axis*.92,z),spread)
@@ -82,17 +88,21 @@ func _project(id: int) -> ArrayMesh:
 		if xy.x<cols and xy.y<rows:
 			var b: int = i+cols+1
 			indices.append_array(PackedInt32Array([i,i+1,b,b,i+1,b+1]))
-	if id<6:
+	if Atlas.tree(id):
 		# Отдельный ствол за ветками остаётся при уходе кроны.
 		var start: int = verts.size()
-		var rings := ceili(h/.85)
+		var stump := minf(2.4,Atlas.bare(id)/COS)
+		var rings := 6
 		for j: int in rings+1:
 			var ratio := float(j)/rings
 			for k: int in 13:
 				var a: float = TAU*k/12.
-				var rad: float = Atlas.RADII[id]*(1.-.86*ratio)
-				verts.append(Vector3(cos(a)*rad,ratio*h*.89,sin(a)*rad))
-				uv.append((center+Vector2(rad*.69*cos(a+PI*.25),-.24-.55*(j%2)))/size)
+				var rad: float = Atlas.RADII[id]*(1.-.18*ratio)
+				verts.append(Vector3(cos(a)*rad,ratio*stump,sin(a)*rad))
+				var local: Vector3 = verts[-1]
+				var width := .71 if id in [0,1,16,17] else .89
+				var dy: float = (NEAR.dot(local)*SIN-local.y*COS)*(center.y-TIP[id]*size.y)/(h*COS)
+				uv.append((center+Vector2(RIGHT.dot(local)/width,dy))/size)
 				weights.append(Vector2.ZERO)
 				if j<rings and k<12:
 					var v0: int = start+13*j+k

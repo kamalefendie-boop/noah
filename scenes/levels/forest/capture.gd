@@ -30,13 +30,13 @@ func _shoot() -> void:
 	var sun := DirectionalLight3D.new()
 	viewport.add_child(sun)
 	sun.look_at(Vector3(1.,-1.25,-.11),Vector3.UP)
-	for sheet: int in 4:
+	for sheet: int in Atlas.SHEETS.size():
 		var size: Vector2 = Atlas.SIZES[sheet]
 		viewport.size = Vector2i(size*Atlas.PPM)
 		camera.size = size.y
 		holder = Node3D.new()
 		viewport.add_child(holder)
-		for id: int in 16:
+		for id: int in Atlas.HEIGHTS.size():
 			if Atlas.sheet(id)!=sheet:
 				continue
 			var part := MeshInstance3D.new()

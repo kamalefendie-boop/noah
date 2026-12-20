@@ -76,6 +76,7 @@ func _initialize() -> void:
 			elif pick<.68:
 				kind = 2
 			_place(cell,kind,[0.,0.,1.16,.83,.44,.69,1.25,.88][kind])
+	_thin(layout)
 	var file := FileAccess.open(DEST,FileAccess.WRITE)
 	file.store_line("[")
 	for i: int in rows.size():
@@ -127,10 +128,38 @@ func _inside(p: Vector2,polygons: Array[PackedVector2Array]) -> bool:
 	return false
 
 
-func _path(p: Vector2) -> bool:
+func _path(p: Vector2, margin: float=.79) -> bool:
 	for n: int in lines.size():
 		var line: PackedVector2Array = lines[n]
 		for i: int in range(1,line.size()):
-			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,line[i-1],line[i]))<widths[n]+.79:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,line[i-1],line[i]))<widths[n]+margin:
 				return true
 	return false
+
+
+# Второй проход сохраняет позиции дальних деревьев и исходный порядок жеребьёвки.
+func _thin(layout: Dictionary) -> void:
+	var origin := Vector2(layout.camp_origin[0],layout.camp_origin[1])
+	var camp := Rect2(origin,Vector2(64.,46.))
+	var near := 0
+	var replaced := 0
+	for row: Dictionary in rows:
+		if row.type!="spruce":
+			continue
+		var point := Vector2(row.cell[0]+.5,row.cell[1]+.5)
+		if point.distance_to(point.clamp(camp.position,camp.end))<25. or _path(point,7.):
+			near += 1
+			if near%3==0:
+				row.type = ["log","stump","sapling","fern"][replaced%4]
+				replaced += 1
+				continue
+		var roll := _r()
+		row.variant = 2 if roll<.14 else (3 if roll<.42 else int(_r()*2.))
+		var id := Atlas.mesh_id(row.type,row.variant)
+		var height: float = Atlas.HEIGHTS[id]
+		var diameter: float = 2.*Atlas.RADII[id]
+		var low := maxf(.85,maxf(16./height,.50/diameter))
+		var high := minf(1.15,minf(22./height,.70/diameter))
+		row.scale = roundf(lerpf(ceilf(low*100.),floorf(high*100.),_r()))/100.
+		row.mirror = _r()<.5
+	print("У лагеря и троп ",near," елей, заменено ",replaced)

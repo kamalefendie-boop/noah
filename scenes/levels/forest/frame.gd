@@ -56,6 +56,9 @@ func _build(id: int) -> void:
 	var h: float = Atlas.HEIGHTS[id]
 	var r: float = Atlas.RADII[id]
 	var odd: int = id%2
+	if id>=16:
+		_storm(id,h,r)
+		return
 	if id<6 or id in [10,11]:
 		var color: Color = BIRCH if id in [2,3] else BARK
 		_wood(Vector3.ZERO,Vector3.UP*h,r,r*(.83 if id>=10 else .04),color,12)
@@ -124,3 +127,26 @@ func _build(id: int) -> void:
 		_clump(Vector3.UP*h*.38,Vector3(r*1.47,h*.62,r),Color("685b49"))
 		for i: int in 12:
 			_clump(Vector3.UP*h*.78+Vector3(_r()-.5,0,_r()-.5)*r,Vector3(.29,.14,.27),MOSS)
+
+
+func _storm(id: int,h: float,r: float) -> void:
+	var axis := Vector3.UP*h
+	if id==17:
+		axis += Vector3(1.,0.,-1.)*1.6
+	_wood(Vector3.ZERO,axis,r,.06,BARK,12)
+	for k: int in 8:
+		var root := Vector3.RIGHT.rotated(Vector3.UP,k*.785)*(.9+_r())
+		_wood(Vector3.UP*.36,root,.21,.012,BARK)
+	for j: int in 56:
+		var t := .16+.83*j/56.
+		var dir := Vector3.RIGHT.rotated(Vector3.UP,j*2.39)
+		var b := axis*t
+		var length := (3.8-2.8*t)*(.45+.65*_r())
+		var end := b+(dir-Vector3.UP*.24)*length
+		_wood(b,end,r*.26,.012,BARK,5)
+		for k: int in 6:
+			var a := b.lerp(end,(k+1)/6.)
+			var tip := a+(dir.cross(Vector3.UP)*(.45 if k%2 else -.45)-Vector3.UP*.5)*length*.55
+			_wood(a,tip,.03,.004,BARK,4)
+			if id==17 and t>.34:
+				_clump(tip,Vector3(.32,.44,.28)*length,NEEDLE)
