@@ -177,23 +177,6 @@
       ],
       "note": "",
       "updated": "2026-12-20T15:23:07+00:00"
-    },
-    "NO-424": {
-      "title": "Звуковой фон лагеря (amb_*)",
-      "issue": 424,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "assets/sound/ambience",
-        "assets/sound/licenses.csv"
-      ],
-      "note": "ждёт прослушивания автором, не сливать",
-      "updated": "2026-12-20T20:45:51+00:00",
-      "slot": true,
-      "pr": 425,
-      "merging": true
     }
   }
 }
