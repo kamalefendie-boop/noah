@@ -126,15 +126,17 @@ func build(node: Node3D, code: String, order: int = 0) -> bool:
 
 
 ## То же по папке модели (бойцы боя — по правилам unit_model).
-func build_model(node: Node3D, key: String, order: int = 0) -> bool:
+func build_model(node: Node3D, key: String, order: int = 0, printed: bool = false) -> bool:
 	_node = node
 	var path: String = path_of(key)
 	var lib_path: String = NoahFigure.HUMANOID_ANIMS
 	if path == "" or not ResourceLoader.exists(path) or not ResourceLoader.exists(lib_path):
 		return false
-	if not _scenes.has(path):
-		_scenes[path] = load(path) as PackedScene
-	var scene: PackedScene = _scenes[path]
+	var fast: bool = printed and key != "noah" and ResourceLoader.exists("res://intaglio/" + key + ".res")
+	var cache_id: String = "printed:" + path if fast else path
+	if not _scenes.has(cache_id):
+		_scenes[cache_id] = preload("res://pace/render.gd").scene(path, key) if fast else load(path) as PackedScene
+	var scene: PackedScene = _scenes[cache_id]
 	var lib: AnimationLibrary = load(lib_path) as AnimationLibrary
 	if scene == null or lib == null:
 		push_warning("PersonFigure: модель %s не загрузилась — капсула" % path)

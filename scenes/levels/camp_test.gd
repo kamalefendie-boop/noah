@@ -126,11 +126,15 @@ func _focus(ground: Vector2) -> Vector2:
 	return ground
 
 
+func _camp_view() -> Vector3:
+	return Ground.VIEW
+
+
 func inspect(point: Vector2, zoom: float) -> void:
 	actor.position = Vector3(point.x,0,point.y)
 	actor.rotation.y = .3
 	var cam: Camera3D = floor_view.camera
-	cam.rotation_degrees = Ground.VIEW
+	cam.rotation_degrees = _camp_view()
 	cam.far = 160.
 	floor_view.inspect_at(point,zoom)
 	$Receiver.position = actor.position+Vector3.UP*.021

@@ -5,6 +5,10 @@ extends Node3D
 ## Клетка (x, y) — квадрат 1×1 м с центром в (x + 0,5; 0; y + 0,5).
 
 const COLOR_GROUND: Color = Color(0.36, 0.36, 0.34)
+const Plate = preload("res://mezzotint/proof.gd")
+const Wear = preload("res://field/wear.gd")
+const PrintPool = preload("res://field/pool.gd")
+var _plate_light: DirectionalLight3D
 const COLOR_GRID: Color = Color(0.28, 0.28, 0.27)
 const COLOR_TENT: Color = Color(0.55, 0.55, 0.53)
 const COLOR_TREE: Color = Color(0.42, 0.44, 0.40)
@@ -126,7 +130,19 @@ static func cell_center(cell: Vector2i) -> Vector3:
 	return Vector3(float(cell.x) + 0.5, 0.0, float(cell.y) + 0.5)
 
 
+func dress_actor(fig: PersonFigure, key: String, identity: String) -> void:
+	if not InkFx.can_show() or not Plate.Belt.measures.has(key):
+		return
+	if PrintPool.prepare(fig, key, true):
+		Wear.dress(fig.model, key, Wear.dye(key, identity))
+		Plate.enable(fig.model, key, _plate_light)
+
+
 func _ready() -> void:
+	for child: Node in get_parent().get_children():
+		if child is DirectionalLight3D:
+			_plate_light = child
+			break
 	# Новая сцена (после отката) старую пачку показа не проигрывает.
 	_play_serial = Combat.show_serial
 	_knife_event = Combat.knife_event
@@ -1051,6 +1067,9 @@ func wound_at(uid: String, at: Vector3, direction: Vector3, weapon: String = "kn
 	var actor: Node3D = data.get("node")
 	if actor == null:
 		return
+	var model: Node3D = actor.get_node_or_null("Model")
+	if model != null and model.has_meta(&"field_material"):
+		preload("res://sable/needle.gd").stitch(weakref(model), at, weapon, uid + str(at))
 	var sk: Skeleton3D = null
 	var fighter: Variant = data.get("figure")
 	if fighter is NoahFigure:
@@ -1209,7 +1228,8 @@ func _update_units() -> void:
 			var combat_id: String = str((WorldState.combat if not WorldState.combat.is_empty()
 					else WorldState.quiet_combat).get("id", ""))
 			var key: String = PersonFigure.unit_model(u, PersonFigure.unit_definition(combat_id, str(uid)))
-			if fig.build_model(root, key, _units.size()):
+			if fig.build_model(root, key, _units.size(), InkFx.can_show()):
+				dress_actor(fig, key, str(uid))
 				body.layers = 0
 				body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			else:
@@ -1248,6 +1268,7 @@ func _update_units() -> void:
 		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
 		var fig: PersonFigure = _units[uid]["figure"]
 		if fig != null:
+			Wear.sync(fig.model, int(u.get("wounds", 0)), int(u.get("down", 0)) > 0)
 			fig.model.rotation = Vector3(-tilt, 0.0, 0.0)
 	_update_unit_labels()
 
@@ -1457,6 +1478,10 @@ func _build_noah() -> void:
 	add_child(noah)
 	figure = NoahFigure.new()
 	figure.build(noah, _mat(COLOR_NOAH), _mat(COLOR_CAULDRON))
+	var model: Node3D = noah.get_node_or_null("Model")
+	if InkFx.can_show() and model != null and PrintPool.Print.hero(model):
+		Wear.dress(model, "noah", 0)
+		Plate.enable(model, "noah", _plate_light)
 
 	_target = MeshInstance3D.new()
 	var ring: CylinderMesh = CylinderMesh.new()
@@ -1500,6 +1525,8 @@ func _update_noah(delta: float = -1.0) -> void:
 		_turn_body(delta)
 	noah.position = pos
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
+	Wear.sync(noah.get_node_or_null("Model"), WorldState.noah_wounds,
+			int(WorldState.combat.get("noah_down", 0)) > 0, not WorldState.noah_heals.is_empty())
 	_run_dust()
 
 
@@ -1697,7 +1724,9 @@ func _build_people() -> void:
 		var glow: StandardMaterial3D = body.material_override as StandardMaterial3D
 		# Модель вместо капсулы (#286): капсула остаётся невидимой целью наведения (FigurePick).
 		var fig: PersonFigure = PersonFigure.new()
-		if fig.build(root, code, i):
+		var outfit: String = str(PersonFigure.table().get(code, ""))
+		if fig.build_model(root, outfit, i, InkFx.can_show()):
+			dress_actor(fig, outfit, str(code))
 			body.layers = 0
 			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			glow = fig.glow
@@ -1784,6 +1813,7 @@ func _update_people(delta: float = 0.0) -> void:
 		# смерти (PersonFigure), лежит только невидимая капсула наведения.
 		var body: MeshInstance3D = p["body"]
 		if p["figure"] != null:
+			Wear.sync(p.figure.model, int(npc.get("wounds", 0)), str(npc["out"]) == "dead")
 			if str(npc["out"]) == "dead":
 				FallenView.align_body(body, p.figure)
 			else:

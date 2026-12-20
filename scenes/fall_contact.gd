@@ -32,6 +32,7 @@ func apply(sk: Skeleton3D, room: Rect2) -> void:
 static func material(base: StandardMaterial3D) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SURFACE
+	mat.set_shader_parameter("fallen", true)
 	mat.set_shader_parameter("diffuse", base.albedo_texture)
 	mat.set_shader_parameter("tint", base.albedo_color)
 	mat.set_shader_parameter("metal", base.metallic)

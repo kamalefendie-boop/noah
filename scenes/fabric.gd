@@ -49,6 +49,13 @@ func _exit_tree() -> void:
 		_mesh.set_surface_override_material(0, _base)
 
 
+## Контур гравюры должен двигаться вместе с тканью основного прохода.
+func _set_cloth(param: StringName, value: Variant) -> void:
+	_material.set_shader_parameter(param, value)
+	if _mesh.has_meta(&"etched") and _material.next_pass is ShaderMaterial:
+		(_material.next_pass as ShaderMaterial).set_shader_parameter(param, value)
+
+
 func _bind() -> bool:
 	var mat: Material = _mesh.get_active_material(0)
 	if _material != null and mat == _material:
@@ -57,14 +64,14 @@ func _bind() -> bool:
 		_base = _mesh.get_surface_override_material(0)
 		_material = Contact.material(mat)
 		_mesh.set_surface_override_material(0, _material)
-	elif mat is ShaderMaterial and mat.shader == Contact.SURFACE:
+	elif mat is ShaderMaterial and (mat.shader == Contact.SURFACE or _mesh.has_meta(&"etched")):
 		_material = mat
 	else:
 		# У воспоминаний собственные материалы и прозрачность.
 		return false
-	_material.set_shader_parameter("fabric_uv", net.pattern.lookup(_mesh))
-	_material.set_shader_parameter("fabric_size", Vector2i(net.pattern.columns, net.pattern.rows))
-	_material.set_shader_parameter("closed_hem", net.pattern.loop)
+	_set_cloth("fabric_uv", net.pattern.lookup(_mesh))
+	_set_cloth("fabric_size", Vector2i(net.pattern.columns, net.pattern.rows))
+	_set_cloth("closed_hem", net.pattern.loop)
 	_sleeping = true
 	return true
 
@@ -94,8 +101,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		elif Grid.is_walkable(cell):
 			_room = Space._room(cell, Vector2.ZERO)
 		_room = _room.grow(-0.009)
-		_material.set_shader_parameter("edges", Vector4(_room.position.x, _room.position.y, _room.end.x, _room.end.y))
-		_material.set_shader_parameter("fallen", dead)
+		_set_cloth("edges", Vector4(_room.position.x, _room.position.y, _room.end.x, _room.end.y))
+		_set_cloth("fallen", dead)
 		if net._quiet >= 12:
 			net._quiet = 0
 	var pose: Dictionary[String, Transform3D] = {}
@@ -108,11 +115,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		net.reset(target)
 		_sleeping = false
 	if net.advance(delta, target, contacts.capsules, _room) or wake:
-		_material.set_shader_parameter("fabric_delta", net._delta)
+		_set_cloth("fabric_delta", net._delta)
 		var packed: PackedVector3Array = contacts.capsules.duplicate()
-		_material.set_shader_parameter("contact_count", packed.size() / 3)
+		_set_cloth("contact_count", packed.size() / 3)
 		packed.resize(Contacts.CAPACITY * 3)
-		_material.set_shader_parameter("contacts", packed)
+		_set_cloth("contacts", packed)
 
 
 func _guides(pose: Dictionary[String, Transform3D]) -> PackedVector3Array:

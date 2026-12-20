@@ -17,6 +17,7 @@ var _targets: Dictionary = {}
 
 var player: AnimationPlayer
 var main: Node3D
+var palm_factor: float = 1.0
 var offhand: Node3D
 var quiver: Node3D
 var arrow: Node3D
@@ -181,7 +182,7 @@ func _palm(sk: Skeleton3D, side: String, amount: float) -> Transform3D:
 	var center: Vector3 = base + frame.z * (radius + 0.009) + frame.y * 0.004
 	if _poses.has(side) and _poses[side]["item"] == item:
 		var offset: Array = _poses[side]["center_mm"]
-		center = base + frame * Vector3(offset[0], offset[1], offset[2]) * 0.001
+		center = base + frame * Vector3(offset[0], offset[1], offset[2]) * 0.001 * palm_factor
 		var joints: Dictionary = _targets[side]
 		if amount >= 1.0:
 			for id: int in joints:

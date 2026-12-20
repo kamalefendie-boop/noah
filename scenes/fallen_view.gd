@@ -50,7 +50,8 @@ func _freeze(view: WorldView, record: Dictionary) -> Dictionary:
 		view._pickable.append(body)
 		var fig: PersonFigure = PersonFigure.new()
 		var key: String = PersonFigure.unit_model(record, PersonFigure.unit_definition(record.battle, record.uid))
-		if fig.build_model(root, key):
+		if fig.build_model(root, key, 0, InkFx.can_show()):
+			view.dress_actor(fig, key, str(record.uid))
 			body.layers = 0
 			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:

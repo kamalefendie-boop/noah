@@ -14,6 +14,10 @@ var inks: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var owners: Dictionary[MeshInstance3D,Node3D] = {}
 
 
+func _camp_view() -> Vector3:
+	return preload("res://scenes/levels/forest/atlas.gd").VIEW
+
+
 func _start() -> void:
 	super()
 	ground_plate = _plane_for(self,Vector2(22.,30.))

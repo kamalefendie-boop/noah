@@ -41,14 +41,20 @@ func _ready() -> void:
 
 
 ## Метка трафарета и силуэт — поверх всех сеток Ноя (модель или капсула).
-func _dress_noah() -> void:
+static func make_overlay() -> ShaderMaterial:
 	var mark: ShaderMaterial = ShaderMaterial.new()
 	mark.shader = load(MARK_SHADER) as Shader
 	mark.render_priority = MARK_PRIORITY
-	xray = ShaderMaterial.new()
-	xray.shader = load(XRAY_SHADER) as Shader
-	xray.render_priority = MARK_PRIORITY + 1
-	mark.next_pass = xray
+	var shade: ShaderMaterial = ShaderMaterial.new()
+	shade.shader = load(XRAY_SHADER) as Shader
+	shade.render_priority = MARK_PRIORITY + 1
+	mark.next_pass = shade
+	return mark
+
+
+func _dress_noah() -> void:
+	var mark: ShaderMaterial = make_overlay()
+	xray = mark.next_pass as ShaderMaterial
 	for node: Node in _view.noah.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
 		if mi.material_overlay == null:
