@@ -97,30 +97,6 @@
       "note": "Пауза автора. c6b0e9e0. Далее ревью обоза, проверка брода и стыка с лесом. См. STATE.md.",
       "updated": "2026-12-20T15:51:14+00:00"
     },
-    "NO-410": {
-      "title": "Живая трава на лугах",
-      "issue": 410,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-1ce235fa7466f328",
-      "areas": [
-        "assets/grass",
-        "scenes/levels/grass",
-        "shaders/grass.gdshader",
-        "shaders/grass.gdshader.uid",
-        "shaders/grass_contact.gdshader",
-        "shaders/grass_contact.gdshader.uid",
-        "tests/test_grass.gd",
-        "tests/test_grass.gd.uid",
-        "docs/art/review/410"
-      ],
-      "note": "Claude принял. Кочки доработаны, замер в лагере выполнен, GUT пройден. Ждём CI.",
-      "updated": "2026-12-20T16:11:55+00:00",
-      "slot": true,
-      "pr": 426,
-      "merging": true
-    },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
       "issue": 420,
