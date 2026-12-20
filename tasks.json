@@ -185,16 +185,9 @@
       "issue": 432,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "assets/sound/world/fire_campfire.ogg",
-        "assets/sound/licenses.csv"
-      ],
-      "note": "часть 1 слита (PR #433): петля лежит в assets/audio/world",
-      "updated": "2026-12-20T22:45:08+00:00",
-      "merging": false,
-      "merged": true
+      "state": "free",
+      "note": "Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179).",
+      "updated": "2026-12-20T22:45:12+00:00"
     }
   }
 }
