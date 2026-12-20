@@ -12,7 +12,7 @@ func _capture() -> void:
 	var objects: Dictionary = camp.get("objects")
 	for id: String in objects:
 		objects[id].hide()
-	cam.position = Vector3(85.9,0,113.3)+cam.basis.z*55.
+	cam.position = Vector3(84.95,0,113.95)+cam.basis.z*55.
 	camp.get_node("Floor/Water").hide()
 	await _shot("verge")
 	quit()

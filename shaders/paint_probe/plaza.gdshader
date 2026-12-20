@@ -170,6 +170,8 @@ void fragment() {
 		// Метровая полоса смешивания у обочины на дальнем берегу.
 		vec2 delta = p-verge_center;
 		vec2 tile = vec2(.70710678*(delta.x-delta.y),.54167522*(delta.x+delta.y));
+		// Последний метр колей поворачивает к камням переправы.
+		tile.x -= 1.09*smoothstep(.22,1.98,-tile.y);
 		vec2 verge_margin = vec2(4.8,3.2)-abs(tile);
 		float blend = smoothstep(.08,1.18,min(verge_margin.x,verge_margin.y)+ragged*.35);
 		if (blend>0.) {

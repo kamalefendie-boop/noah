@@ -25,6 +25,8 @@ func _capture() -> void:
 	var tent: Prop = objects.captain_pavilion
 	Horst.new().furnish(tent,camp.get("fire"))
 	tent.get_node("Awning").hide()
+	if tent.has_node("Standard"):
+		tent.get_node("Standard").hide()
 	cam.position = tent.position+cam.basis.z*55.+cam.basis.y*.35
 	tent.show()
 	tent.track(tent.position+Vector3(10,0,10),cam.basis.z,1.)
@@ -48,7 +50,7 @@ func _capture() -> void:
 	ground.position.y = .009
 	sivy.add_child(ground)
 	for part: MeshInstance3D in cover.shell.get_children():
-		part.visible = !part.name.begins_with("Roof")
+		part.visible = !part.name.begins_with("Roof") and !part.name.begins_with("Flap")
 		if part.name.begins_with("Fold"):
 			var mat := ShaderMaterial.new()
 			var shader := Shader.new()

@@ -8,11 +8,13 @@ var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var awning_shadows: Array[MeshInstance3D] = []
 var regalia: Node3D
+var standard: Node3D
 var screen := 0.
 var floor_disk := MeshInstance3D.new()
 
 
 func setup(tent: Prop) -> void:
+	standard = tent.get_node("Standard")
 	regalia = tent.get_node("Regalia")
 	var disk := CylinderMesh.new()
 	disk.height = .006
@@ -24,6 +26,8 @@ func setup(tent: Prop) -> void:
 	floor_disk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tent.add_child(floor_disk)
 	for part: MeshInstance3D in tent.find_children("*","MeshInstance3D",true,false):
+		if part.get_parent()==standard:
+			continue
 		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			if part.get_parent().get_parent().name=="Awning":
 				awning_shadows.append(part)
@@ -54,6 +58,7 @@ func setup(tent: Prop) -> void:
 func set_painted(value: bool) -> void:
 	floor_disk.visible = value
 	regalia.visible = value
+	standard.visible = value and ink[floor_disk].get_shader_parameter("inside")<.5
 	for shadow: MeshInstance3D in awning_shadows:
 		shadow.visible = !value or ink[floor_disk].get_shader_parameter("inside")>.5
 	for part: MeshInstance3D in frames:
@@ -81,6 +86,7 @@ func sync(tent: Prop, point: Vector3, cam: Camera3D, delta: float) -> void:
 	var first: ShaderMaterial = ink[floor_disk]
 	if prev==0. and screen==0. and first.get_shader_parameter("inside")==tent.inside_cut:
 		return
+	standard.visible = floor_disk.visible and tent.inside_cut<.5
 	for shadow: MeshInstance3D in awning_shadows:
 		shadow.visible = !floor_disk.visible or tent.inside_cut>.5
 	for mat: ShaderMaterial in ink.values():

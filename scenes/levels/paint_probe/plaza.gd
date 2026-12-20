@@ -13,7 +13,7 @@ const SquadInk = preload("res://scenes/levels/paint_probe/squad_ink.gd")
 const BRUSH := preload("res://assets/paint_probe/ford/brush.jpg")
 const MEADOW := preload("res://assets/paint_probe/ford/meadow.jpg")
 const VERGE := preload("res://assets/paint_probe/ford/verge.jpg")
-const VERGE_CENTER := Vector2(85.9,113.3)
+const VERGE_CENTER := Vector2(84.95,113.95)
 const FORD := preload("res://assets/paint_probe/convoy/ford.jpg")
 const ROAD := preload("res://assets/paint_probe/convoy/road.jpg")
 const NORTH: Texture2D = preload("res://assets/paint_probe/squad/land_north.jpg")
@@ -143,7 +143,8 @@ func _patch_height(pos: Vector3) -> float:
 	var trees: bool = x> -19.2 and x<12. and (p.x+p.z)*.54167522< -16. and y<22.4
 	var convoy: bool = x>= -12. and x<26.4 and (p.x+p.z)*.54167522>=11.2 and y<11.2+ROAD.get_height()/160.
 	var outer: bool = x>=24. and x<33.6 and (p.x+p.z)*.54167522>= -12.8 and y<27.2
-	if bank or squad or hill or ridge or trees or convoy or outer:
+	var below_oak := pos.z>111.7 and pos.z<117.7 and pos.x>80. and pos.x<88.
+	if below_oak or bank or squad or hill or ridge or trees or convoy or outer:
 		return ground_plate.position.y*.5
 	return pos.y
 

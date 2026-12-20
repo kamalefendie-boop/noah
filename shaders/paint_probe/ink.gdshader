@@ -8,6 +8,9 @@ uniform float lift;
 uniform bool timber;
 uniform bool stumps;
 uniform bool ward;
+uniform bool sivy;
+uniform bool portal;
+uniform bool door_mat;
 uniform bool olive;
 uniform bool squad;
 uniform bool straighten;
@@ -88,7 +91,12 @@ void fragment() {
 				sample_ink.rgb = cloth*(1.-.25*stripe)*mix(vec3(1.),vec3(.66,.49,.39),hem*(1.-.47*worn));
 			}
 		}
-		if (rank<opening) {
+		if (sivy && rank>=opening && !door_mat) {
+			float umber = dot(sample_ink.rgb,vec3(.27,.62,.11));
+			sample_ink.rgb = mix(sample_ink.rgb,umber*vec3(1.36,.98,.69),.76);
+		}
+		if (portal && rank<opening) { discard; }
+		if (rank<opening && !door_mat) {
 			sample_ink = texture(room,sheet_uv);
 			if (ward) {
 				// Выцветшие доски и тёмная грязь на нижней кромке сундука.

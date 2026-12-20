@@ -28,13 +28,10 @@ func build(tent: Shell) -> void:
 			_post(X*p+Z*z*side,2.12)
 		for s: float in [-1.,1.]:
 			var foot := X*x*side+Z*z*s
-			var edge := X*x*side+Z*s*(.61 if side==tent.door else 0.)
+			var edge := X*x*side+Z*s*.62
 			_span(foot,edge)
 			k.panel(X*x*side+U*tent.peak,foot+U*1.98,foot+U*1.78,X*x*side+U*1.78,"flax")
-			if side==tent.door:
-				_post(edge,2.02)
-		if side!=tent.door:
-			_post(X*x*side,tent.peak+.14)
+			_post(edge,2.02)
 		_flush("Fold" if side>0. else "Wall")
 	for side: float in [-1.,1.]:
 		for i: int in 24:
@@ -43,8 +40,11 @@ func build(tent: Shell) -> void:
 			k.panel(X*a+U*tent.peak,X*b+U*tent.peak,_edge(b,z*side,x),_edge(a,z*side,x),"flax")
 	k.round_bar(-X*(x+.13)+U*tent.peak,X*(x+.13)+U*tent.peak,.062)
 	_flush("Roof")
-	# За дальним торцом дорожка огибает угол по направлению к площади.
-	k.box(Vector3(tent.door*(x+.54),.022,.78),Vector3(1.2,.027,2.69),"mat")
+	# Сохраняем проход со стороны площади и открываем полог у видимого торца.
+	var sill := X*x
+	k.panel(sill-Z*.62,sill+Z*.62,sill+Z*.62+U*1.82,sill-Z*.62+U*1.82,"iron")
+	_flush("Flap")
+	k.box(Vector3(x+.35,.022,0.),Vector3(.71,.027,1.),"mat")
 	_flush("Mat")
 	_room(tent.door)
 	_flush("Room")

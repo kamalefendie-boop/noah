@@ -26,6 +26,7 @@ func furnish(tent: Prop, fire: Vector3) -> void:
 	kit.near = true
 	_regalia(kit,axis)
 	kit.flush()
+	_standard(_group(tent,"Standard"))
 	kit.parent = tent
 	kit.near = false
 	kit.layer = 1|Prop.CABIN
@@ -104,14 +105,6 @@ func _group(tent: Prop, title: String) -> Node3D:
 
 func _regalia(kit: Kit, axis: Vector3) -> void:
 	var across := U.cross(axis)
-	var left := Vector3(-1,0,1).normalized()
-	kit.round_bar(U*4.43,U*7.26,.045)
-	kit.round_bar(U*4.55,U*4.78,.139,"pine")
-	kit.round_bar(U*7.05,U*7.32,.081,"pine",1.,.008)
-	for i: int in 16:
-		var a := left*i*.14-U*(i*.08+.076*sin(.6*i))
-		var b := left*(i+1)*.14-U*((i+1)*.08+.076*sin(.6*(i+1)))
-		kit.panel(a+U*7.,b+U*7.,b+U*5.97,a+U*5.97,"olive")
 	# За раздвинутыми занавесями остаётся тёмный вход.
 	var p := axis*3.39
 	kit.panel(p-across*.94,p+across*.94,p+across*.94+U*2.35,p-across*.94+U*2.35,"iron")
@@ -127,3 +120,49 @@ func _regalia(kit: Kit, axis: Vector3) -> void:
 		kit.round_bar(base,base+U*height,.37-.065*i)
 		for y: float in [.15,.78]:
 			kit.round_bar(base+U*y*height,base+U*(y*height+.053),.388-.065*i,"iron")
+
+
+
+func _standard(parent: Node3D) -> void:
+	var staff := CylinderMesh.new()
+	staff.top_radius = .038
+	staff.bottom_radius = .066
+	staff.height = 4.62
+	_mount(parent,staff,6.68,Color("503320"))
+	var ball := SphereMesh.new()
+	ball.radius = .12
+	ball.height = .24
+	_mount(parent,ball,9.,Color("72461f"))
+	var collar := CylinderMesh.new()
+	collar.top_radius = .094
+	collar.bottom_radius = .082
+	collar.height = .067
+	_mount(parent,collar,8.85,Color("2a1a0c"))
+	var cloth := SurfaceTool.new()
+	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 32:
+		for corner: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+			var t := (i+corner.x)/32.
+			var wave := sin(13.*t)*t
+			var foot := Vector3(-2.87*t,8.73-.88*t,1.39*t)
+			cloth.set_uv(Vector2(1.-t,corner.y))
+			cloth.add_vertex(foot-U*1.93*corner.y+Vector3(.09,.06,.17)*wave)
+	cloth.generate_normals()
+	var fabric := _mount(parent,cloth.commit(),0.,Color("ede6de"))
+	fabric.albedo_texture = preload("res://assets/paint_probe/horst/banner.png")
+	fabric.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	fabric.alpha_scissor_threshold = .48
+	fabric.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+
+func _mount(parent: Node3D,mesh: Mesh,height: float,color: Color) -> StandardMaterial3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position.y = height
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	part.material_override = mat
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	parent.add_child(part)
+	return mat

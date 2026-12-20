@@ -534,10 +534,18 @@ func test_sivy_shell_and_horst_trim() -> void:
 	camp.inspect(Vector2(83.56,86.54),7.)
 	assert_eq(ink.ink[bed].get_shader_parameter("opening"),1.)
 	assert_true(camp.horst_ink.regalia.visible)
+	assert_true(camp.horst_ink.standard.visible)
+	var banner := camp.horst_ink.standard.get_child(-1) as MeshInstance3D
+	assert_eq(banner.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
+	var mat := tent.get_node("Sivy/Mat_mat") as MeshInstance3D
+	assert_true(ink.ink[mat].get_shader_parameter("door_mat"))
+	assert_almost_eq(mat.get_aabb().size.x,.71,.001)
+	assert_almost_eq(mat.get_aabb().size.z,1.,.001)
 	assert_gt(camp.horst_ink.awning_shadows.size(),0)
 	assert_false(camp.horst_ink.awning_shadows[0].visible)
 	camp.inspect(Vector2(55.2,82.4),7.)
 	assert_true(camp.horst_ink.awning_shadows[0].visible)
+	assert_false(camp.horst_ink.standard.visible)
 	assert_eq(ink.ink[roof].get_shader_parameter("opening"),0.)
 	camp.set_painted(false)
 	assert_false(roof.is_visible_in_tree())

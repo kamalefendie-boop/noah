@@ -70,8 +70,17 @@ void fragment() {
 		pigment = mix(pigment,grey*(moving ? vec3(.97,.94,.87) : vec3(1.34,.93,.61)),age);
 	}
 	if (canopy) {
-		// В тени навеса у недавно настеленного тёса остаётся охристый тон.
-		pigment *= vec3(.62,.57,.53);
+		// Грязная вода стекает вдоль тёса, на торцах и под стойками сыро.
+		vec2 p = world.xz-vec2(63.4,98.4);
+		float g = dot(pigment,vec3(.27,.62,.11));
+		pigment = mix(pigment,vec3(g),.34)*vec3(.58,.58,.48);
+		float seam = 1.-smoothstep(.019,.084,g);
+		float drip = sin(21.*p.y+.3*sin(7.*p.x))+sin(65.*p.y+.87*sin(9.*p.y));
+		float wet = smoothstep(1.02,1.71,abs(p.x)+.16*drip);
+		float corner = 1.-smoothstep(.12,.79,length(abs(p)-vec2(1.47,2.68)));
+		float end = smoothstep(2.7,2.94,abs(p.y));
+		pigment *= (1.-.52*seam)*(1.-.42*wet)*(1.-.42*corner)*(1.-.36*end);
+		pigment *= .37+.63*smoothstep(.04,1.36,world.y);
 	}
 	if (inside>0. || outside>0.) {
 		// Та же отсечка, что в mill/cut.gdshader. Под убранной крышей

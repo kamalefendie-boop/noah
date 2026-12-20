@@ -33,8 +33,8 @@ func _run() -> void:
 	camp.get_node("Names").hide()
 	camp.call("set_phase",.17)
 	for zoom: int in ([] if OS.get_cmdline_user_args().has('quick') else [13]):
-		camp.call("inspect",Vector2(86.4,114.2),zoom)
-		camp.get_node("Floor").call("inspect_at",Vector2(85.9,106.1),zoom)
+		camp.call("inspect",Vector2(85.48,114.52),zoom)
+		camp.get_node("Floor").call("inspect_at",Vector2(84.3,107.8),zoom)
 		for enabled: bool in [false,true]:
 			camp.call("set_painted",enabled)
 			for i: int in 36:
@@ -48,17 +48,20 @@ func _run() -> void:
 			samples.sort()
 			print(zoom," ink=",enabled," median FPS ",samples[1]," samples ",samples)
 	await _frame("01-roof",Vector2(62.48,101.95),Vector2(56.1,96.2),7.)
-	await _frame("02-mill",Vector2(62.48,101.95),Vector2(52.15,95.35),13.)
+	await _frame("02-mill",Vector2(62.48,101.95),Vector2(55.94,96.88),13.)
 	await _frame("03-square",Vector2(66.3,92.4),Vector2(61.6,92.9),13.)
-	await _frame("04-horst",Vector2(60.8,85.),Vector2(55.65,82.65),7.)
-	await _frame("05-hill",Vector2(60.8,85.),Vector2(55.85,82.55),13.)
-	await _frame("06-sivy",Vector2(79.,85.6),Vector2(82.15,84.85),7.)
-	await _frame("07-room",Vector2(83.56,86.54),Vector2(82.15,84.85),7.)
-	await _frame("08-oak",Vector2(86.4,114.2),Vector2(85.9,106.1),13.)
+	await _frame("04-horst",Vector2(60.8,85.),Vector2(54.28,81.33),7.)
+	await _frame("05-hill",Vector2(60.8,85.),Vector2(54.6,81.72),13.)
+	await _frame("06-sivy",Vector2(86.92,85.63),Vector2(82.74,84.3),7.)
+	await _frame("07-room",Vector2(83.56,86.54),Vector2(82.74,84.3),7.)
+	await _frame("08-oak",Vector2(85.48,114.52),Vector2(84.3,107.8),13.)
 	if OS.get_cmdline_user_args().has("check"):
 		await _frame("inside",Vector2(55.6,82.3),Vector2(55.2,82.4),7.)
 		await _frame("mill-room",Vector2(54.6,97.85),Vector2(54.55,95.42),13.)
-		await _frame("tree",Vector2(86.4,114.2),Vector2(84.9,110.9),7.)
+		await _frame("tree",Vector2(85.48,114.52),Vector2(81.26,113.8),7.)
+		for part: MeshInstance3D in camp.get("pavilion").get_node("Standard").get_children():
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		await _frame("no_standard_shadow",Vector2(60.8,85.),Vector2(54.6,81.72),13.)
 	quit()
 
 

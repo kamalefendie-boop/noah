@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D cover : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
@@ -42,8 +42,33 @@ void fragment() {
 	if ((floor_layer || awning) && !opened) { discard; }
 	if (regalia && opened) { discard; }
 	vec3 linen = texture(cover,sheet_uv).rgb;
-	ALBEDO = opened ? texture(room,sheet_uv).rgb : linen;
+	vec3 local = world-anchor;
+	float canopy = 0.;
+	if (!opened && local.y>2.33) {
+		// Крутизну клиньев задаёт наклон нормали к солнцу. Альбедо
+		// принимает тень шеста и полотнища от той же лампы, что и грунт.
+		float r = length(local.xz);
+		vec2 radial = local.xz/max(.01,r);
+		float side = dot(radial,vec2(.707107,-.707107));
+		float far = smoothstep(-.86,.8,side);
+		float hem = smoothstep(3.32,3.54,r);
+		float tip = 1.-smoothstep(.06,.68,r);
+		float seam = 1.-smoothstep(.012,.065,linen.r);
+		float hatch = smoothstep(.72,.98,sin(326.*r+11.*side+3.*sin(14.*r)));
+		linen *= (1.10-.32*far)*(1.-.64*hem)*(1.-.45*tip);
+		linen *= 1.-seam*.38-hatch*(.07*far+.26*tip+.17*hem);
+		canopy = .65;
+	}
+	vec3 pigment = opened ? texture(room,sheet_uv).rgb : linen;
 	if (rank<outside) {
-		ALBEDO = mix(ALBEDO,vec3(.008,.004,.002),stroke);
+		pigment = mix(pigment,vec3(.008,.004,.002),stroke);
+	}
+	ALBEDO = pigment*canopy;
+	EMISSION = pigment-ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
 	}
 }
