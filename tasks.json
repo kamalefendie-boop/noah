@@ -136,9 +136,10 @@
         "docs/reviews/setting-fable-2026-12-20.md"
       ],
       "note": "только три новых md в docs/reviews",
-      "updated": "2026-12-20T11:18:05+00:00",
+      "updated": "2026-12-20T11:28:10+00:00",
       "slot": true,
-      "pr": 413
+      "pr": 413,
+      "merging": true
     }
   }
 }
