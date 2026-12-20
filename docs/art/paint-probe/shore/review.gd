@@ -15,8 +15,7 @@ func _run() -> void:
 	root.size = Vector2i(1920,1080)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	print("GPU ",RenderingServer.get_video_adapter_name()," viewport ",root.size)
-	if OS.get_cmdline_user_args().has("quarter_audio"):
-		AudioServer.set_bus_volume_db(0,AudioServer.get_bus_volume_db(0)+linear_to_db(.25))
+
 	var path := "res://scenes/levels/combined_camp.tscn"
 	if not ResourceLoader.exists(path):
 		path = "res://scenes/levels/paint_probe/plaza.tscn"
@@ -50,6 +49,24 @@ func _run() -> void:
 	await _frame("02-sivy",Vector2(80.25,87.6),11.)
 	await _frame("04-convoy",Vector2(89.45,88.25),13.)
 	await _frame("09-east",Vector2(95.6,77.1),13.)
+	if camp.has_node("Grass") and OS.get_cmdline_user_args().has("layers"):
+		var grass: Node3D = camp.get_node("Grass")
+		var cam := root.get_camera_3d()
+		var count := 0
+		for field: MultiMeshInstance3D in grass.get_children():
+			if field.name=="GrassContact":
+				continue
+			for j: int in field.multimesh.instance_count:
+				var p := field.multimesh.get_instance_transform(j).origin
+				if cam.is_position_in_frustum(p):
+					count += 1
+		print("Grass #410 in frustum at 03 ",count," / ",grass.get("total"))
+		grass.hide()
+		await _frame("east-flat",Vector2(95.6,77.1),13.)
+		grass.show()
+		camp.get_node("Floor/Details").hide()
+		await _frame("east-live",Vector2(95.6,77.1),13.)
+		camp.get_node("Floor/Details").show()
 	await _frame("10-cloak",Vector2(52.4,79.7),7.)
 	await _frame("11-trail",Vector2(75.6,70.6),11.)
 	await _frame("01-oak",Vector2(87.6,100.17),7.)
@@ -84,7 +101,7 @@ func _frame(key: String, point: Vector2, zoom: float, painted: bool=true) -> voi
 		camp.get_node("Floor").call("inspect_at",Vector2(54.2,76.4),zoom)
 	elif key=="04-convoy":
 		camp.get_node("Floor").call("inspect_at",Vector2(91.4,88.8),zoom)
-	elif key=="09-east":
+	elif key in ["09-east","east-live","east-flat"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(98.4,78.6),zoom)
 	if camp.has_node("Forest"):
 		camp.get_node("Forest").call("_process",1.)

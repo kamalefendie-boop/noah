@@ -37,7 +37,12 @@ func _initialize() -> void:
 		if not FileAccess.file_exists(path):
 			continue
 		var straw := ProjectSettings.globalize_path(SOURCE+key+"_straw.png")
-		var art := Image.load_from_file(straw if FileAccess.file_exists(straw) else path)
+		var source := straw if FileAccess.file_exists(straw) else path
+		if key=="ruts":
+			source = ProjectSettings.globalize_path(SOURCE+"wet.png")
+		elif key=="sivy":
+			source = ProjectSettings.globalize_path(SOURCE+"boot.png")
+		var art := Image.load_from_file(source)
 		art.convert(Image.FORMAT_RGB8)
 		art.resize(SIZE.x,SIZE.y,Image.INTERPOLATE_LANCZOS)
 		for y: int in SIZE.y:

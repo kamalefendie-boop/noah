@@ -20,6 +20,7 @@ func _capture() -> void:
 	camp.add_child(tree)
 	tree.position = CENTER
 	tree.build()
+	tree.tips.hide()
 	tree.pivot.position.x = FordTree.FIGURE
 	cam.position = CENTER+cam.basis.z*55.+cam.basis.y*FordTree.LIFT-cam.basis.x*FordTree.SHIFT
 	await _shot("tree")

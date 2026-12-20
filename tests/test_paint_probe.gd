@@ -441,7 +441,22 @@ func test_ford_tree_and_wind() -> void:
 	assert_same(ford.tree,camp.objects.hanging_tree)
 	assert_true(ford.tree.is_visible_in_tree())
 	assert_almost_eq(ford.tree.pivot.global_position.y,3.76,.001)
+	assert_eq(ford.tree.pivot.position,Vector3(-1.85,3.76,.04))
+	assert_true(ford.tree.tips.is_visible_in_tree())
 	assert_gt(ford.canopy.size(),1)
+	# Раскладка воды задаёт северный берег реки на Z=102.6.
+	# Проверяем весь кузов, оглобли и снятое колесо, включая наклон оси.
+	for id: String in ["cart_4","cart_5"]:
+		var nearest := -INF
+		for part: MeshInstance3D in camp.objects[id].find_children("*","MeshInstance3D",true,false):
+			if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				continue
+			var vertices: PackedVector3Array = part.mesh.get_faces()
+			var frame := part.global_transform
+			for vertex: Vector3 in vertices:
+				nearest = maxf(nearest,(frame*vertex).z)
+		assert_gt(nearest,99.)
+		assert_lt(nearest,102.6,id)
 	var angle := ford.tree.pivot.rotation.z
 	camp.set_phase(.08)
 	assert_ne(ford.tree.pivot.rotation.z,angle)

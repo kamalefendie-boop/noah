@@ -29,6 +29,10 @@ func setup(objects: Dictionary) -> void:
 			rest.origin.x += FordTree.FIGURE-FordTree.HOOK.x
 		var centre := OAK.get_size()*.5+Vector2(FordTree.SHIFT,FordTree.LIFT)*160.
 		_register(part,OAK,centre,Transform3D(FordTree.AXES,Vector3.ZERO)*rest)
+		ink[part].set_shader_parameter("suspended",tree.pivot.is_ancestor_of(part))
+		if tree.tips.is_ancestor_of(part):
+			ink[part].set_shader_parameter("twig",true)
+			ink[part].set_shader_parameter("leaf",part.name.begins_with("olive"))
 		canopy.append(ink[part])
 
 

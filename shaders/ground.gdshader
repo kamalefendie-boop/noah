@@ -63,9 +63,13 @@ void fragment() {
 	vec3 dirt = layer(earth_dry, uv, second, 0.0);
 	vec3 wet = layer(mud, uv, second, 0.0);
 	vec3 path = layer(earth_dry, uv*1.36, second, 0.0)*.70;
-	vec3 meadow = layer(grass, uv*1.34, second, .24);
+	// Ширина куртины 20–40 см. Зоны с разной густотой
+	// встречаются по неровной границе, без двойного размытого рисунка.
+	float growth = noise2(p*.61+5.7)+.21*noise2(p*2.35);
+	vec3 meadow = layer(grass, uv*.89, smoothstep(.39,.61,second), -.32);
 	float shade = dot(meadow,vec3(.27,.62,.11));
-	meadow = mix(meadow,shade*vec3(1.13,.97,.56),.62);
+	meadow = mix(meadow,shade*vec3(1.13,1.04,.52),.31);
+	meadow *= .77+.55*smoothstep(.15,.83,growth);
 	vec3 forest = layer(forest_floor, uv, second, 0.);
 	vec3 sand = layer(bank, uv, second, 0.);
 	vec3 gravel = layer(rock, uv, second, 0.);

@@ -7,12 +7,17 @@ uniform bool stencil;
 uniform sampler2D sheet : source_color, filter_linear_mipmap_anisotropic;
 uniform vec2 cell;
 uniform bool tree;
+uniform bool suspended;
+uniform bool twig;
+uniform bool leaf;
+varying float tint;
 uniform vec3 actor;
 uniform float cut;
 varying vec3 world;
 varying vec2 coord;
 
 void vertex() {
+	tint = UV2.x;
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	// При колебаниях белья и верёвки краска следует за исходным мешем.
 	vec3 p = (rest*vec4(VERTEX,1.)).xyz;
@@ -33,6 +38,18 @@ void fragment() {
 	}
 	ALBEDO = texture(ink,coord).rgb;
 	if (tree) {
-		ALBEDO *= coord.x>.713 ? vec3(.51,.52,.49) : mix(vec3(.30,.23,.17),vec3(1.),smoothstep(0.,.21,world.y));
+		ALBEDO *= suspended ? vec3(.51,.52,.49) : mix(vec3(.075,.061,.041),vec3(.82,.78,.70),smoothstep(.01,.27,world.y));
+		// Сухие сучки тоньше штриха росписи. У листа свой край и жилка.
+		if (twig) {
+			float side = abs(dot(NORMAL,VIEW));
+			ALBEDO = vec3(.052,.031,.016)*(.13+side*side*tint);
+			if (leaf) {
+				vec2 p = UV/vec2(.115,.115);
+				float midrib = 1.-smoothstep(.0,.09,abs(p.x-p.y));
+				float rim = smoothstep(.005,.09,min(p.x,p.y));
+				vec3 ochre = mix(vec3(.067,.064,.021),vec3(.23,.135,.041),smoothstep(.75,1.,tint));
+				ALBEDO += ochre*tint*rim*(.45+.53*side+.31*midrib);
+			}
+		}
 	}
 }

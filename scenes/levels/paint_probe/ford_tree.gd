@@ -6,6 +6,7 @@ const AXES := Basis(Vector3.UP,PI*.25)
 const LIFT := 1.94
 const SHIFT := -.76
 const FIGURE := 3.18
+var tips: Node3D
 var pivot := Node3D.new()
 var k: Kit
 
@@ -15,38 +16,53 @@ func build() -> void:
 	extent = Vector2(2.6,.72)
 	peak = 6.55
 	k = Kit.new(self)
-	_branch([Vector3(0,0,0),Vector3(-.25,.78,.04),Vector3(-.32,1.66,0),
-		Vector3(.12,2.54,.1),Vector3(.06,3.61,.12),Vector3(.42,4.14,.08),
-		Vector3(.27,5.08,-.28),Vector3(-.1,5.52,-.4),Vector3(.05,6.17,-.37)],
-		[.56,.405,.355,.34,.28,.218,.14,.088,.04])
-	for i: int in 8:
-		var ray := Vector3(cos(i*.785),0,sin(i*.785))
-		var knot := ray*(.55+.18*cos(i*7.)) + Vector3.UP*.1
-		var end := ray*(.95+.28*sin(i*3.))+ray.cross(Vector3.UP)*.29
-		_branch([Vector3(-.15,.59,.04),knot,end,1.24*end+ray.cross(Vector3.UP)*.19],[.24,.15,.067,.014])
+	_branch([Vector3(.06,-.12,0),Vector3(-.06,.36,0),Vector3(-.23,.99,.02),
+		Vector3(-.24,1.56,0),Vector3(-.12,2.14,.02),Vector3(.13,2.75,.04),
+		Vector3(.08,3.54,.12),Vector3(.34,4.14,.1),Vector3(.23,4.79,-.08),
+		Vector3(-.13,5.25,-.34),Vector3(-.25,5.98,-.38),Vector3(-.56,6.52,-.30)],
+		[.72,.59,.48,.51,.46,.445,.414,.36,.25,.19,.127,.067])
+	for i: int in 6:
+		var ray := Vector3(cos(i*1.047+.24),0,sin(i*1.047+.24))
+		var turn := ray.cross(Vector3.UP)*sin(i*4.3)
+		var end := ray*(1.07+.19*cos(i*7.))
+		_branch([Vector3(-.14,.80,.02),ray*.48+Vector3.UP*.38,ray*.76+turn*.12+Vector3.UP*.11,
+			end+turn*.18-Vector3.UP*.06,end*1.17-Vector3.UP*.15],[.29,.257,.16,.09,.04])
 	_branch([Vector3(.06,3.45,.12),Vector3(-.88,3.84,.12),HOOK,Vector3(-2.39,3.86,.02),
-		Vector3(-2.72,4.24,-.08),Vector3(-3.13,4.35,-.18)],[.24,.172,.137,.106,.064,.017])
-	_branch([Vector3(-.88,3.84,.12),Vector3(-1.38,4.57,-.03),Vector3(-1.3,5.12,-.36),
-		Vector3(-1.63,5.85,-.38),Vector3(-2.24,6.16,-.19)],[.135,.098,.072,.044,.014])
-	_branch([Vector3(-1.36,4.69,-.1),Vector3(-2.1,4.92,-.16),Vector3(-2.44,5.4,-.17)],[.074,.042,.009])
-	_branch([Vector3(.13,2.73,.1),Vector3(.86,3.08,.41),Vector3(1.15,3.6,.7),
-		Vector3(1.78,3.83,.76),Vector3(2.13,4.36,.74)],[.192,.134,.09,.062,.015])
-	_branch([Vector3(.42,4.14,.08),Vector3(1.15,4.46,-.25),Vector3(1.92,4.54,-.48),
-		Vector3(2.28,5.15,-.49),Vector3(2.69,5.23,-.52)],[.171,.116,.072,.035,.01])
-	_branch([Vector3(1.17,4.46,-.25),Vector3(1.03,5.26,-.46),Vector3(1.55,5.96,-.41),
-		Vector3(1.48,6.38,-.58)],[.101,.075,.047,.016])
-	_branch([Vector3(.27,5.08,-.28),Vector3(.11,5.45,.55),Vector3(.64,5.97,.91)],[.117,.067,.014])
-	_branch([Vector3(-.21,1.46,0),Vector3(-.65,1.87,.22),Vector3(-.75,2.22,.21)],[.13,.089,.056])
+		Vector3(-2.72,4.24,-.08),Vector3(-3.13,4.35,-.18)],[.33,.205,.137,.106,.064,.022])
+	_branch([Vector3(-.84,3.81,.12),Vector3(-1.27,4.29,-.03),Vector3(-1.35,4.91,-.26),
+		Vector3(-1.79,5.55,-.33),Vector3(-2.21,6.14,-.24)],[.21,.163,.119,.078,.025])
+	_branch([Vector3(-1.38,4.85,-.23),Vector3(-1.84,5.02,-.16),Vector3(-2.51,5.06,-.23),
+		Vector3(-2.93,5.29,-.21)],[.114,.09,.061,.022])
+	_branch([Vector3(.07,2.74,.06),Vector3(.79,3.17,.29),Vector3(1.13,3.34,.49),
+		Vector3(1.72,3.32,.68),Vector3(2.19,3.58,.72)],[.235,.19,.14,.088,.043])
+	_branch([Vector3(.22,3.90,.1),Vector3(.87,4.37,-.15),Vector3(1.57,4.62,-.51),
+		Vector3(1.97,5.1,-.53),Vector3(2.48,5.38,-.46)],[.241,.198,.124,.08,.019])
+	_branch([Vector3(.92,4.38,-.19),Vector3(1.07,5.12,-.38),Vector3(.94,5.75,-.53),
+		Vector3(1.14,6.15,-.48)],[.131,.098,.067,.027])
+	_branch([Vector3(.24,4.69,.06),Vector3(.06,5.14,.44),Vector3(.17,5.44,.68)],[.154,.128,.071])
+	_branch([Vector3(-.28,1.53,.1),Vector3(-.74,2.,.34),Vector3(-.81,2.32,.16)],[.24,.148,.085])
+	k.flush()
+	tips = Node3D.new()
+	tips.name = "Crown"
+	add_child(tips)
+	k.parent = tips
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 399
-	for tip: Vector3 in [Vector3(-2.2,6.13,-.19),Vector3(-1.5,5.62,-.38),
-			Vector3(.05,6.17,-.37),Vector3(1.48,6.19,-.53),Vector3(2.41,5.21,-.51),
-			Vector3(2.13,4.36,.74),Vector3(-2.38,5.35,-.17),Vector3(.64,5.97,.91)]:
-		for i: int in 4:
-			var end := tip+Vector3(rng.randf_range(-.53,.5),rng.randf_range(-.06,.42),rng.randf_range(-.26,.28))
-			k.round_bar(tip,end,.026,"bark",.66,.009,6)
-			if i==0 or rng.randf()<.44:
-				_leaves(end,rng)
+	for row: Array in [
+		[Vector3(-2.21,6.14,-.24),Vector3(-.32,.31,.06),3],
+		[Vector3(-1.55,5.31,-.32),Vector3(.43,.58,-.12),0],
+		[Vector3(-2.91,5.28,-.21),Vector3(-.4,.15,.13),1],
+		[Vector3(-2.45,5.07,-.2),Vector3(-.09,.39,-.06),2],
+		[Vector3(-.27,5.94,-.38),Vector3(.39,.54,.12),0],
+		[Vector3(1.14,6.15,-.48),Vector3(.39,.32,.1),1],
+		[Vector3(1.09,5.07,-.38),Vector3(-.42,.51,-.08),0],
+		[Vector3(2.45,5.36,-.46),Vector3(.31,.28,.05),3],
+		[Vector3(1.82,4.98,-.5),Vector3(-.02,.52,-.13),2],
+		[Vector3(1.59,4.62,-.5),Vector3(.61,-.08,.12),0],
+		[Vector3(1.29,3.34,.57),Vector3(.08,.47,.12),1],
+		[Vector3(2.15,3.58,.72),Vector3(.34,.18,-.1),0],
+		[Vector3(-3.1,4.35,-.18),Vector3(-.36,.27,.15),0]]:
+		_sprig(row[0],row[1],row[2],rng)
 	k.flush()
 	pivot.name = "Suspension"
 	add_child(pivot)
@@ -57,17 +73,67 @@ func build() -> void:
 	k = null
 
 
+# Единая лента коры вдоль кривой, без торцов между секциями.
 func _branch(path: Array[Vector3],radii: Array[float]) -> void:
-	for i: int in range(1,path.size()):
-		var dir := (path[i]-path[i-1]).normalized()
-		k.round_bar(path[i-1]-dir*radii[i-1]*.27,path[i]+dir*radii[i]*.32,radii[i-1],"bark",.9,radii[i],14)
+	var previous := PackedVector3Array()
+	var axis := Vector3.BACK
+	var steps := 5
+	var sides := 18
+	var length := 0.
+	var centre: Vector3
+	for j: int in (path.size()-1)*steps+1:
+		var i := mini(floori(float(j)/steps),path.size()-2)
+		var t := float(j-i*steps)/steps
+		var point := path[i].cubic_interpolate(path[i+1],path[maxi(i-1,0)],path[mini(i+2,path.size()-1)],t)
+		var dir := (path[i+1]-path[i]).normalized()
+		if j>0:
+			dir = (point-centre).normalized()
+			length += point.distance_to(centre)
+		axis = axis.slide(dir).normalized()
+		var ring := PackedVector3Array()
+		var rad := lerpf(radii[i],radii[i+1],t)
+		for n: int in sides:
+			var a := TAU*n/sides
+			var r := rad*(1.+.066*sin(a*5.+length*2.)+.045*cos(a*8.-length*2.7))
+			ring.append(point+axis.rotated(dir,a)*r)
+		if j>0:
+			for n: int in sides:
+				var m := (n+1)%sides
+				k.panel(ring[n],ring[m],previous[m],previous[n],"bark",.87,Vector2(n*.1,length))
+		previous = ring
+		centre = point
+	for n: int in sides:
+		var cap := k.batch("bark")
+		for p: Vector3 in [centre,previous[n],previous[(n+1)%sides]]:
+			cap.set_normal((path[-1]-path[-2]).normalized())
+			cap.set_uv2(Vector2(.56,0.))
+			cap.set_uv(Vector2(p.x,p.z))
+			cap.add_vertex(p)
 
 
-func _leaves(at: Vector3,rng: RandomNumberGenerator) -> void:
-	for i: int in 19:
-		var p := at+Vector3(rng.randf_range(-.18,.18),rng.randf_range(-.12,.15),rng.randf_range(-.14,.14))
-		var axis := Vector3(rng.randf_range(-.07,.07),.13,rng.randf_range(-.09,.09))
-		k.round_bar(p-axis*.5,p+axis*.5,.108,"olive",rng.randf_range(.52,.96),.066,6)
+func _sprig(at: Vector3, dir: Vector3, density: int, rng: RandomNumberGenerator) -> void:
+	var base := at
+	for j: int in 4:
+		var end := base+dir*.32+Vector3(rng.randf_range(-.075,.075),.02,rng.randf_range(-.064,.061))
+		k.round_bar(base,end,.033-.007*j,"bark",.5,.025-.006*j,6)
+		var side := Vector3(.26 if j%2==0 else -.26,.14,rng.randf_range(-.14,.15))
+		var twig := base+dir*.28+side
+		k.round_bar(base,twig,.019,"bark",.6,.006,5)
+		for i: int in 3:
+			var p := twig.lerp(base,i*.26)
+			var q := p+side*.37+Vector3(rng.randf_range(-.12,.12),rng.randf_range(.04,.2),rng.randf_range(-.1,.09))
+			k.round_bar(p,q,.009,"bark",.52,.004,5)
+			if density>0 and rng.randf()<.17*density+.14:
+				for leaf: int in rng.randi_range(3,8+density*3):
+					var mid := q+Vector3(rng.randf_range(-.14,.14),rng.randf_range(-.11,.12),rng.randf_range(-.08,.08))
+					var v := Vector3(rng.randf_range(-.062,.062),rng.randf_range(-.067,.057),-.024)
+					var w := Vector3(.025,.01,.024)
+					var hue := rng.randf_range(.24,1.)
+					k.panel(mid+v,mid+w*.79+v*.31,mid+w,mid,"olive",hue)
+					k.panel(mid,mid+w,mid+w*.72-v*.58,mid-v,"olive",hue*.82)
+					k.panel(mid+v,mid,mid-w,mid-w*.6+v*.63,"olive",hue*.73)
+					k.panel(mid,mid-v,mid-w*.85-v*.32,mid-w,"olive",hue*.65)
+		base = end
 
 
 func _figure() -> void:
