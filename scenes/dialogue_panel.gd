@@ -1,4 +1,5 @@
 extends Container
+const Print = preload("res://scenes/engraving.gd")
 ## Колонка разговора. При нехватке места история и ответы прокручиваются раздельно.
 const PAPER: Color = Color("f6ebd5")
 const GOLD: Color = Color("edc784")
@@ -48,11 +49,10 @@ func setup(header: HBoxContainer, text: RichTextLabel, options: VBoxContainer, f
 
 func _draw_rule() -> void:
 	var c: Vector2 = _rule.size * 0.5
-	var tint: Color = Color("80683f")
-	_rule.draw_line(Vector2(0, c.y), c - Vector2(11, 0), tint)
-	_rule.draw_line(c + Vector2(11, 0), Vector2(_rule.size.x, c.y), tint)
-	_rule.draw_colored_polygon(PackedVector2Array([c + Vector2.UP * 4, c + Vector2.RIGHT * 4,
-			c + Vector2.DOWN * 4, c + Vector2.LEFT * 4]), GOLD)
+	var gap: float = minf(c.x*0.65, 65.0)
+	Print.rule(_rule, Vector2(3,c.y), c.x-gap-3)
+	Print.rule(_rule, c + Vector2(gap,0), c.x-gap-3)
+	Print.seal(_rule,c,gap*1.6,GOLD)
 
 
 func _notification(what: int) -> void:
@@ -67,6 +67,19 @@ func _notification(what: int) -> void:
 	fit_child_in_rect(history, Rect2(0, top, size.x, lines))
 	fit_child_in_rect(_rule, Rect2(0, top + lines, size.x, RULE))
 	fit_child_in_rect(scroll, Rect2(0, top + lines + RULE, size.x, answers))
+	queue_redraw()
+
+
+func _draw() -> void:
+	if scroll == null:
+		return
+	var available: float = size.y - scroll.get_rect().end.y
+	if available < 106:
+		return
+	var w: float = minf(size.x * 0.85, available * 1.35)
+	var p: Vector2 = Vector2(size.x * 0.5, size.y - available * 0.46)
+	Print.seal(self, p, w, Color("d3a15e45"))
+	Print.rule(self, Vector2(8, size.y-6), size.x - 16, Color("c6945291"))
 
 
 ## Обновление лагеря и подсказок не сбрасывает прокрутку, фокус или нажатие.
@@ -118,7 +131,7 @@ func add_reply(index: int, option: Dictionary, tags: Array[String], action: Call
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_font_size_override("font_size", Settings.reading_size(18))
 	b.add_theme_color_override("font_color", HEARD if heard else PAPER)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_pressed_color", GOLD)

@@ -199,8 +199,8 @@ func test_return_header_replay_hint_and_card_keys() -> void:
 	assert_false(hud.inventory.visible, "инвентарь не перекрывает подсказку R")
 	var header: Label = hud.skill_box.get_child(0)
 	assert_string_contains(header.text, ArcData.death_words("debug"))
-	assert_string_contains(header.text, _scene._time_words())
-	assert_string_contains(header.text, str(ArcData.point(Head.current_point)["label"]))
+	assert_string_contains(header.text, "День %d · %s" % [Clock.step_to_time(WorldState.step)["day"], DayTasks.PARTS[Clock.day_part(WorldState.step)]])
+	assert_string_contains(header.text, str(ArcData.point(Head.current_point)["label"]).trim_prefix(str(DayTasks.PARTS[Clock.day_part(WorldState.step)]) + ", "))
 	_scene._update_player_view()
 	var hint: Label = _scene.get("_replay_hint")
 	assert_true(hint.visible)
@@ -223,7 +223,9 @@ func test_return_header_replay_hint_and_card_keys() -> void:
 	assert_false(hud.skill_panel.visible)
 	_scene._update_player_view()
 	assert_true(hint.visible)
-	assert_lte(hud.inventory.get_global_rect().end.y, hint.global_position.y)
+	assert_false(hud.inventory.visible)
+	assert_lte(hint.get_global_rect().end.y, _scene.bar._gear.global_position.y)
+	assert_false(hint.get_global_rect().intersects(_scene.bar._gear.get_global_rect()))
 
 
 func test_repeat_death_thought_waits_for_the_splash() -> void:
@@ -238,7 +240,7 @@ func test_repeat_death_thought_waits_for_the_splash() -> void:
 	assert_true(thought.is_visible_in_tree())
 	assert_string_contains(thought.text, ArcData.death_words("debug"))
 	assert_string_contains(thought.text, "Опять то же. И ничего нового")
-	assert_string_contains(thought.text, _scene._time_words())
+	assert_string_contains(thought.text, "День %d · %s" % [Clock.step_to_time(WorldState.step)["day"], DayTasks.PARTS[Clock.day_part(WorldState.step)]])
 
 
 func test_messages_queue_separately_and_guesses_do_not_announce_a_fact() -> void:

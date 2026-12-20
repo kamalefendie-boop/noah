@@ -41,7 +41,7 @@ func refresh() -> void:
 	scroll_vertical = 0
 	var cards: Array[Dictionary] = Faces.cards()
 	if cards.is_empty():
-		_box.add_child(_label("Я ещё ни к кому не приглядывался.", 18, DIM))
+		_box.add_child(_label("Пока никого не знаю. Присмотрюсь к людям и запомню, кто чем занят.", 18, DIM))
 		return
 	for card: Dictionary in cards:
 		_box.add_child(_card(card))
@@ -160,6 +160,6 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size = Vector2(240, 0)
 	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_font_size_override("font_size", Settings.reading_size(font_size))
 	l.add_theme_color_override("font_color", color)
 	return l

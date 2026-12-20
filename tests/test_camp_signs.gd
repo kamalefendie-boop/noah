@@ -79,7 +79,8 @@ func test_wait_button_only_when_available() -> void:
 		bar.refresh_noah()
 		await wait_process_frames(1)
 		assert_true(button.is_visible_in_tree())
-		assert_eq(button.text, "Подождать")
+		assert_eq(button.text, Camp.Bar.wait_words(WorldState.step))
+		assert_string_contains(button.text, "Ждать до ")
 		assert_eq(bar._wait_key.text, "Z")
 		assert_true(_screen.get_visible_rect().encloses(button.get_global_rect()))
 		assert_false(button.get_global_rect().intersects(bar._mode.get_global_rect()))
@@ -107,6 +108,7 @@ func test_separate_gear_columns_keep_names_and_count() -> void:
 	_camp._update_player_view()
 	assert_eq(bar._hands.text, ArcData.item_name("wine_jug"))
 	assert_eq(bar._pockets.text, "напильник, монеты")
+	assert_eq(bar._pockets.tooltip_text, "напильник, монеты")
 	var long_name: String = "очень длинное название вещи в руках"
 	WorldState.items["hands"] = long_name
 	WorldState.items["pockets"] = ["smoke_pot", "sleep_herbs", "laxative_herbs"]
@@ -117,6 +119,7 @@ func test_separate_gear_columns_keep_names_and_count() -> void:
 		await wait_process_frames(2)
 		assert_eq(bar._hands.tooltip_text, long_name)
 		assert_eq(bar._pockets.tooltip_text, "дымовой горшок, сонная трава, слабительная трава")
+		assert_string_contains(bar._pockets.text, "+2")
 		assert_eq(bar._knives.text, "2")
 		var left: Rect2 = _camp._noah_face.get_global_rect()
 		var names: Array[String] = ["Руки", "Карманы", "Ножи"]
@@ -130,3 +133,55 @@ func test_separate_gear_columns_keep_names_and_count() -> void:
 			left = value.get_global_rect()
 		assert_false(left.intersects(bar._mode.get_global_rect()))
 	assert_eq(WorldState.fingerprint(), before)
+
+func test_urgent_state_and_reader_sizes() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_poison = WorldState.step + 120
+	var bar: Camp.Bar = _camp.bar
+	var saved: int = Settings.text_percent
+	for percent: int in Settings.TEXT_SIZES:
+		Settings.text_percent = percent
+		for resolution: Vector2i in SIZES:
+			_screen.size = resolution
+			_camp._update_player_view()
+			await wait_process_frames(2)
+			assert_true(bar._extra.text.begins_with("! Отравлен"))
+			assert_string_contains(bar._extra.tooltip_text, "Рана отравлена")
+			var font: Font = bar._extra.get_theme_font("font")
+			var px: int = bar._extra.get_theme_font_size("font_size")
+			assert_lte(font.get_string_size(bar._extra.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, bar._extra.size.x)
+			assert_false(bar._extra.get_global_rect().intersects(bar._gear.get_global_rect()))
+			assert_true(_screen.get_visible_rect().encloses(bar._extra.get_global_rect()))
+	Settings.text_percent = saved
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	bar._condition_input(click)
+	assert_true(bar._details.visible)
+	assert_string_contains(bar._details.text, "Рана отравлена")
+	bar._condition_input(click)
+	assert_false(bar._details.visible)
+
+
+func test_reserved_keys_and_text_persistence() -> void:
+	var before: String = Settings.precise_key
+	for code: Key in [KEY_5, KEY_HOME]:
+		_camp._hud.pause_page.rebind(code)
+		assert_eq(Settings.precise_key, before)
+		assert_string_contains(_camp._hud.pause_page.precise.text, "Занято")
+	Settings.text_percent = 130
+	Settings.save()
+	Settings.load_from("user://camp_signs_settings.json")
+	assert_eq(Settings.reading_size(20), 26)
+	Settings.text_percent = 100
+	Settings.save()
+
+
+func test_pause_return_does_not_skip_phase() -> void:
+	var previous: int = _camp._show.phase
+	_camp._pause_return(true)
+	assert_false(_camp._show.is_processing())
+	assert_true(_camp._pause_tag.visible)
+	_camp._pause_return(false)
+	assert_true(_camp._show.is_processing())
+	assert_eq(_camp._show.phase, previous)

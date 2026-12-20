@@ -14,6 +14,11 @@ var _speaker_tip: Vector2
 var _speech_rect: Rect2
 var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
+var _trail: PackedVector2Array
+var _levels: PackedInt32Array
+var _path_key: Array = []
+var _path: Array[Vector2i] = []
+var warning: String = ""
 
 
 func _ready() -> void:
@@ -71,7 +76,87 @@ func speech(line: Label, camera: Camera3D, speaker: Node3D, source: Vector2i, fr
 	_speech_rect = line.get_rect()
 
 
+## Как Body.move_command, сохраняем уже начатый переход. Сам мир не перемещаем.
+static func sneak_path(cell: Vector2i) -> Array[Vector2i]:
+	if not Grid.is_walkable(cell):
+		return []
+	var moving: bool = not WorldState.path.is_empty()
+	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
+	var route: Array[Vector2i] = Grid.astar.get_id_path(start, cell)
+	if not moving and not route.is_empty():
+		route.pop_front()
+	return route
+
+
+## Используем ту же маску, что рисует конусы видимых людей. Риск взгляда
+## не означает поимку, а пустая маска не обещает безопасный путь.
+func sneak_preview(camera: Camera3D, cell: Vector2i, sight: Dictionary[Vector2i, int]) -> void:
+	_trail.clear()
+	_levels.clear()
+	warning = ""
+	if not WorldState.sneak or not WorldState.combat.is_empty() or cell.x < 0:
+		_path_key.clear()
+		return
+	var key: Array = [WorldState.noah_cell(), WorldState.path.front() if not WorldState.path.is_empty() else null, cell, Grid.astar]
+	if key != _path_key:
+		_path_key = key
+		_path = sneak_path(cell)
+	if _path.is_empty():
+		return
+	var level: int = 0
+	for step: Vector2i in _path:
+		_trail.append(camera.unproject_position(WorldView.cell_center(step)))
+		var exposure: int = sight.get(step, 0)
+		_levels.append(exposure)
+		level = maxi(level, exposure)
+	if level > 0:
+		warning = "На виду" if level == 2 else "Видно краем глаза"
+		if _levels[-1] == 0:
+			warning = "Путь на виду" if level == 2 else "Путь виден краем глаза"
+	if level == 0 and Senses.light_at(cell) < Senses.BRIGHT:
+		warning = "Замри в тени" if Head.skill_rank("stealth") > 0 else "В тени"
+	var access: String = Perception.access_at(cell)
+	if access in ["suspicious", "forbidden"]:
+		var zone: String = "Вход запрещён" if access == "forbidden" else "Подозрительное место"
+		warning = zone if warning.is_empty() else warning + " · " + zone
+
+
+func _draw_trail() -> void:
+	if _trail.is_empty():
+		return
+	var scale_px: float = clampf(size.y / 900.0, 0.8, 1.4)
+	var eye: int = _levels.find(2)
+	if eye < 0:
+		eye = _levels.find(1)
+	for i: int in _trail.size():
+		var p: Vector2 = _trail[i]
+		var tint: Color = [Color("f4dfac"), Color("ffbc61"), Color("ff8564")][_levels[i]]
+		if i > 0:
+			var d: Vector2 = _trail[i - 1].direction_to(p)
+			if _trail[i - 1].distance_to(p) > 14.0 * scale_px:
+				var a: Vector2 = _trail[i - 1] + d * 6.0 * scale_px
+				var b: Vector2 = p - d * 6.0 * scale_px
+				draw_dashed_line(a, b, INK, 3.6 * scale_px, 6.0 * scale_px, true, true)
+				draw_dashed_line(a, b, tint, 1.6 * scale_px, 6.0 * scale_px, true, true)
+		if i == _trail.size() - 1:
+			draw_circle(p, 13.0 * scale_px, INK, false, 4.5 * scale_px, true)
+			draw_circle(p, 13.0 * scale_px, tint, false, 1.8 * scale_px, true)
+		if i == eye:
+			var lid: PackedVector2Array = []
+			for j: int in 25:
+				var angle: float = j * TAU / 24.0
+				var x: float = cos(angle)
+				lid.append(p + Vector2(10.0 * x, 6.0 * sin(angle) * (1.0 - 0.43 * absf(x))) * scale_px)
+			draw_colored_polygon(lid, INK)
+			draw_polyline(lid, tint, 1.8 * scale_px, true)
+			draw_circle(p, 3.0 * scale_px, tint, true, -1, true)
+		else:
+			draw_circle(p, 4.0 * scale_px, INK, true, -1, true)
+			draw_circle(p, 2.5 * scale_px, tint, true, -1, true)
+
+
 func _draw() -> void:
+	_draw_trail()
 	if not _outline.is_empty():
 		draw_polyline(_outline, INK, 4.0, true)
 		draw_polyline(_outline, GOLD, 2.0, true)
@@ -87,6 +172,8 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	var placed: Array[Rect2] = [_hero_rect, _speech_rect]
 	placed.append_array(reserved)
+	if not _trail.is_empty():
+		placed.append(Rect2(_trail[-1] - Vector2(21, 21), Vector2(42, 42)))
 	var bounds: Rect2 = Rect2(Vector2(8, 52), size - Vector2(16, 165))
 	for entry: Dictionary in _labels:
 		var label: String = entry["text"]

@@ -47,7 +47,8 @@ func test_window_of_five_with_noah_aside() -> void:
 	assert_eq(strip.first_shown(), 0)
 	assert_true(strip._left.visible and strip._left.disabled, "левее начала листать некуда")
 	assert_false(strip._right.disabled)
-	assert_eq(strip.slot(0).get_child(0).text, "▸")
+	assert_eq(strip.slot(0).frame.border_width_top, 2)
+	assert_eq(strip.slot(1).frame.border_width_top, 1)
 	assert_eq(strip.noah_badge(), "через 6")
 	assert_eq(WorldState.fingerprint(), before, "полоса — только показ")
 

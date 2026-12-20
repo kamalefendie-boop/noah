@@ -38,7 +38,7 @@
 		"return": "hint",
 		"follow_lost": "state",
 		"event": "state", "point": "hint", "warned": "danger",
-		"met_dead": "memory", "face": "hint", "killer_seen": "memory"
+		"met_dead": "memory", "face": "hint", "killer_seen": "memory", "death_place": "memory"
 	},
 	"duration": {"per_char": 0.07, "min": 2.5, "max": 7.0},
 	"body": {

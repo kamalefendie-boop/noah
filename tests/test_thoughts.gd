@@ -230,14 +230,15 @@ func test_leads_open_and_close_by_their_own_text_without_changing_world() -> voi
 	assert_eq(Thoughts.queued(), 0)
 
 
-func test_return_uses_freshest_open_lead_once_and_respects_priority() -> void:
+func test_return_keeps_lead_in_journal_and_respects_priority() -> void:
 	var watch: QuietThoughts = QuietThoughts.new()
 	Knowledge.learn("sivy_drinks_evenings")
 	watch.reset()
 	var lead: String = str(Knowledge.open_leads(1)[0]["text"])
 	var words: String = "Упал.\nСнова здесь."
 	watch.after_return([], words, true)
-	assert_eq(Thoughts.text(), "Снова здесь.\n" + lead)
+	assert_eq(Thoughts.text(), "Снова здесь.")
+	assert_eq(str(Knowledge.open_leads(1)[0]["text"]), lead)
 	Thoughts.tick(8.0)
 	watch.update()
 	assert_eq(Thoughts.queued(), 0)
@@ -327,7 +328,9 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	assert_false(hud.skill_panel.visible)
 	assert_true(line.visible)
 	assert_string_contains(line.text, hud.return_line.get_slice("\n", 1))
-	assert_lte(hud.inventory.get_global_rect().end.y, hint.global_position.y)
+	camp.call("_update_player_view")
+	assert_lte(hint.get_global_rect().end.y, camp.bar._gear.global_position.y)
+	assert_false(hint.get_global_rect().intersects(camp.bar._gear.get_global_rect()))
 	var precise: Button = hud.get("_precise_btn")
 	assert_lte(precise.get_global_rect().end.y, hud.inventory.global_position.y)
 	LoopManager.booted = false

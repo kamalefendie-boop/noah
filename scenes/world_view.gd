@@ -18,6 +18,11 @@ const WORD_SECONDS: float = 1.4
 
 ## Клетки боя под курсором: «увидел — знаю», сектора удара, ход Ноя (CombatCells, NO-274).
 var cells: CombatCells
+var _ground_grid: MeshInstance3D
+var _battle_hover: bool = false
+var history_open: bool = false
+const WalkGhost = preload("res://scenes/walk_ghost.gd")
+var _ghost: WalkGhost
 ## Боец под курсором в ход Ноя, вокруг которого нарисованы сектора удара ("" — нет). Читает CombatHud.
 var sector_uid: String = ""
 
@@ -33,6 +38,9 @@ var facing_locked: bool = false
 var _people: Dictionary = {}
 var _activity_labels: Dictionary = {}
 ## Клеточный обзор в игре. Отдельный сужающийся конус — только для показа смерти.
+const WatchFeedback = preload("res://scenes/watch_feedback.gd")
+const WatchPose = preload("res://scenes/watch_pose.gd")
+var feedback: WatchFeedback = WatchFeedback.new()
 var _stealth: StealthOverlay
 var _dark: MeshInstance3D
 var _dark_mesh: ImmediateMesh
@@ -71,16 +79,33 @@ const COLOR_OIL: Color = Color(0.12, 0.1, 0.05, 0.8)
 const COLOR_FIELD: Color = Color(0.85, 0.7, 0.25, 0.5)  # предмет на поле, с которым можно что-то сделать
 ## Показ хода остальных: на ускорении x5, а когда целятся в Ноя — как есть (x1).
 ## Секунды на событие: [обычно, когда целятся в Ноя].
-const PLAY_STEP: Array[float] = [0.075, 0.375]
-const PLAY_TURN: Array[float] = [0.03, 0.15]
-const PLAY_HIT: Array[float] = [0.15, 0.6]
+const PLAY_STEP: Array[float] = [0.16, 0.375]
+const PLAY_TURN: Array[float] = [0.08, 0.15]
+const Motion = preload("res://scenes/combat_motion.gd")
+var motion: Motion = Motion.new()
+var _stab_target: String = ""
+var _stab_result: Dictionary = {}
+var _falling: Dictionary = {}
+signal contact_shown(who: String, target: String, kind: String, at: Vector3)
 var _play_serial: int = -1
 var _play: Array[Dictionary] = []
 var _play_i: int = 0
-var _play_left: float = 0.0
 var _knife_event: Dictionary
 var _knife_waiting: bool = false
 var _knife_pending: bool = false
+const GroundKnife = preload("res://scenes/ground_knife.gd")
+const EmbeddedKnife = preload("res://scenes/embedded_knife.gd")
+const FallenView = preload("res://scenes/fallen_view.gd")
+var fallen: FallenView = FallenView.new()
+var _embedded: Array[EmbeddedKnife] = []
+var _drop_cell: Vector2i = Vector2i(-1, -1)
+var _drop_pose: Transform3D
+var _ricochet: bool = false
+var _throw_from: float = 0.0
+var _throw_toward: float = 0.0
+var _rehearsal_yaw: float = 0.0
+var _release_pending: bool = false
+var _evade_pending: bool = false
 var _knife_lines: Array[Dictionary] = []
 var _show_pos: Dictionary = {}
 ## Высота эффектов тушью над клеткой (метры): на уровне груди.
@@ -92,6 +117,7 @@ var hover_cell: Vector2i = Vector2i(-99, -99)
 var _death_lines: Dictionary = {}
 ## Следы в мире (Отклик, #123): «клетка:подпись» -> подпись над пятном.
 var _trace_labels: Dictionary = {}
+const COLOR_BLOOD: Color = Color("5c211bd6")
 const COLOR_TRACE: Color = Color(0.12, 0.09, 0.07)
 const TRACE_HEIGHT: float = 0.012
 
@@ -110,7 +136,13 @@ func _ready() -> void:
 	_build_noah()
 	_build_people()
 	_build_objects()
+	memory = LifeMemory.new()
+	add_child(memory)
+	memory.build(death_trace.marks, _object_bodies)
 	_build_highlights()
+	Perception.search_started.connect(feedback.searching)
+	Perception.spotted.connect(feedback.spotted)
+	Perception.caught.connect(feedback.caught)
 	_stealth = StealthOverlay.new()
 	add_child(_stealth)
 	_build_dark()
@@ -130,30 +162,74 @@ func _ready() -> void:
 	add_child(locator)
 
 
+## Неподвижный курсор при входе в бой не выбирает клетку.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Combat.is_noah_turn() and not is_playing():
+		_battle_hover = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_battle_hover = false
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return  # сон под чёрным экраном
+	cells.visible = not held
+	if held and _ghost != null:
+		_ghost.hide()
 	if held:
 		# Показ смерти: мир уже восстановлен, а здесь — последний миг старого. Ничего не читаем из мира,
 		# только конус зрения сужается (анимация смерти идёт в своём AnimationPlayer).
 		_draw_dark(_held_dark["c"], float(_held_dark["facing"]), float(_held_dark["near"]) * cone,
 				float(_held_dark["half"]) * cone)
 		return
+	if _knife_pending and _release_pending and figure.released_knife():
+		_release_pending = false
+		Sfx.play("blade_swing")
+		Sfx.play("knife_air")
+	if _knife_pending and _evade_pending:
+		var knife: NoahFigure.HandGear = figure._held_knife
+		if knife.player.current_animation_position >= knife.impact_time - Motion.EVADE_LEAD:
+			_evade_pending = false
+			Motion.react(self, _knife_event.target, noah, "miss")
 	if _knife_pending and not figure.before_impact():
 		_finish_throw()
 		refresh()
 	_advance_play(delta)
 	_update_noah(delta)
-	figure.animate(delta)
+	figure.animate(delta, walking_in_combat())
 	_pointed = _body_under_cursor()
-	_update_people()
+	feedback.advance(delta)
+	_update_people(delta)
+	_place_fighters()
+	motion.place()
+	for unit: Dictionary in _units.values():
+		var fighter: PersonFigure = unit["figure"]
+		if fighter != null:
+			fighter.animate(delta, false, true)
 	_animate_people(delta)
 	_update_unit_labels()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
 	_update_highlights()
-	_stealth.update_sight(_watchers())
-	sector_uid = cells.update(hover_cell, is_playing())
+	_update_trace_labels()
+	if not walking_in_combat():
+		_stealth.update_sight(_watchers())
+	_set_ground_grid(WorldState.combat.is_empty())
+	var playing: bool = is_playing()
+	if not Combat.is_noah_turn() or playing or Clock.menu_open or history_open or get_viewport().gui_get_hovered_control() != null:
+		_battle_hover = false
+	var overview: bool = inspect_all and not Clock.menu_open and not history_open
+	var taking: bool = _battle_hover and Combat.can_recover(fallen.at(_pointed))
+	sector_uid = cells.update(hover_cell if _battle_hover and not taking else Vector2i(-1, -1), playing, overview)
+	if _ghost == null and not cells.forecast.is_empty():
+		_ghost = WalkGhost.new()
+		add_child(_ghost)
+		_ghost.build(figure)
+	if _ghost != null:
+		_ghost.preview(cells.forecast)
 	_update_routine()
 
 
@@ -303,6 +379,8 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 		var mark: String = ""
 		var fill: float = 0.0
 		var alert: bool = false
+		var kind: String = ""
+		var hears: bool = false
 		if bool(e[2]):
 			if not edge:
 				continue
@@ -311,17 +389,35 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 			if str(WorldState.npcs[code]["out"]) == "dead":
 				continue
 			alert = int(WorldState.npc_state(code, "alert")) > 0
-			if WorldState.combat.is_empty():
-				mark = Perception.notice_mark(code)
-				if mark == "?":
+			if WorldState.combat.is_empty() and Perception.present(code):
+				kind = feedback.state(code)
+				hears = feedback.listeners.has(code)
+				mark = {"glance":"?", "watch":"watch", "chase":"!", "seen":"seen", "lost":"lost",
+						"search":"search", "noise":"search", "scan":"search"}.get(kind, "")
+				if mark in ["?", "watch"]:
 					fill = clampf(float(WorldState.npcs[code]["notice"]) / Senses.notice_full(), 0.0, 1.0)
+				if mark == "" and hears:
+					mark = "hear"
 		if not edge:
 			if mark == "":
 				continue
 			p = camera.unproject_position(node.global_position + Vector3(0, 2.6, 0)) - Vector2(0, 24)
 		var at: Vector2 = Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
-		out.append({"pos": at, "dir": (p - center).normalized(), "edge": edge,
-				"mark": mark, "fill": fill, "alert": alert, "enemy": bool(e[2])})
+		var indicator: Dictionary = {"pos": at, "dir": (p - center).normalized(), "edge": edge,
+				"mark": mark, "fill": fill, "alert": alert, "enemy": bool(e[2]), "hears": hears}
+		if not edge and mark == "hear":
+			indicator["label"] = "Услышит"
+		elif not edge and mark in ["lost", "search"]:
+			var target: Vector2i = feedback.searches[code].cell
+			if Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, target) \
+					and Rules.dist(WorldState.noah_cell(), target) <= Perception.noah_view_range(target):
+				indicator["search_at"] = camera.unproject_position(cell_center(target))
+				indicator["feet"] = camera.unproject_position(node.global_position)
+			if feedback.searches[code].time < 1.15:
+				indicator["label"] = WatchFeedback.words(kind)
+		elif not edge and kind in ["chase", "seen"] and feedback.discoveries.has(code):
+			indicator["label"] = WatchFeedback.words(kind)
+		out.append(indicator)
 	_figure_labels.attention = out
 	return out
 
@@ -330,6 +426,25 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 func refresh() -> void:
 	if held:
 		return  # показ смерти: мир уже другой, вид держит последний миг старого
+	_stab_target = ""
+	if not _stab_result.is_empty():
+		var hit: Dictionary = _stab_result
+		_stab_result = {}
+		var result: String = hit.word
+		_play_serial = Combat.show_serial
+		_play = [{"k":"hit", "who":Combat.NOAH, "target":hit.who, "slow":true,
+				"fx":"armor" if result == "не берёт" else "blood", "killed":result == "убит"}, hit]
+		_play_i = 0
+		if result == "убит":
+			_falling[hit.who] = true
+		_show_pos.clear()
+		_show_dir.clear()
+		return
+	if not _pending_route.is_empty():
+		play_walk(_pending_route)
+		_pending_route.clear()
+	if walking_in_combat() and _walk.back() == WorldState.noah_cell():
+		return  # до прихода не показываем, кто откроется из-за поворота
 	if not is_same(_knife_event, Combat.knife_event):
 		_knife_event = Combat.knife_event
 		_knife_waiting = false
@@ -342,8 +457,15 @@ func refresh() -> void:
 				_begin_throw()
 		if not _knife_pending and not _knife_lines.is_empty():
 			_finish_throw()
+	if _play_serial == Combat.show_serial and (not motion.event.is_empty() or _play_i < _play.size()):
+		return  # не раскрывать итог до конца показа
 	if _knife_pending or _knife_waiting:
 		return  # до прилёта ещё видны противник и прежнее число ножей на земле
+	if Combat.show_serial != _play_serial:
+		_start_play()
+		if is_playing():
+			_update_units()
+			return  # старые следы и вещи остаются до конца показа
 	var counts: Dictionary = {}
 	for g: Variant in WorldState.ground:
 		var e: Array = g
@@ -356,9 +478,8 @@ func refresh() -> void:
 		for k: Variant in WorldState.combat["smoke"]:
 			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
 	_update_traces(counts)
-	if Combat.show_serial != _play_serial:
-		_start_play()
 	_update_units()
+	_sync_embedded()
 	# Предметы на поле, с которыми Ной может что-то сделать (не больше трёх): пятно и подпись.
 	_field.clear()
 	if Combat.is_noah_turn() and not is_playing():
@@ -366,6 +487,7 @@ func refresh() -> void:
 			_field[fa["object"]] = fa
 			_show_piece(counts, fa["cell"], COLOR_FIELD, "", 0.03)
 	_remove_unused(counts)
+	_drop_cell = Vector2i(-1, -1)
 	_update_objects()
 
 
@@ -374,7 +496,7 @@ func _update_traces(counts: Dictionary) -> void:
 	var keep: Dictionary = {}
 	for t: Dictionary in WorldTraces.current():
 		var cell: Vector2i = t["cell"]
-		_show_piece(counts, cell, COLOR_TRACE, "", TRACE_HEIGHT)
+		_show_piece(counts, cell, COLOR_BLOOD if t["type"] == "wounded" else COLOR_TRACE, "", TRACE_HEIGHT)
 		var key: String = "%d,%d:%s" % [cell.x, cell.y, t["label"]]
 		keep[key] = true
 		if not _trace_labels.has(key):
@@ -395,7 +517,14 @@ func _update_traces(counts: Dictionary) -> void:
 			(e["label"] as Label3D).queue_free()
 			_trace_labels.erase(key)
 			continue
-		(e["label"] as Label3D).visible = Hud.debug or Rules.dist(WorldState.noah_cell(), e["cell"]) <= Actions.NEAR
+	_update_trace_labels()
+
+
+func _update_trace_labels() -> void:
+	for e: Dictionary in _trace_labels.values():
+		var nearby: bool = Rules.dist(WorldState.noah_cell(), e["cell"]) <= Actions.NEAR
+		var reading: bool = WorldState.combat.is_empty() or (inspect_all and not history_open and not is_playing())
+		(e["label"] as Label3D).visible = Hud.debug or (nearby and reading)
 
 
 func _update_objects() -> void:
@@ -474,6 +603,11 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 	_pointer_hit = hit
 	_pointed = hit.body
 	if hit.body == null:
+		return hit
+	hit.fallen = fallen.at(hit.body)
+	if hit.fallen >= 0:
+		var record: Dictionary = fallen.entries[hit.fallen].record
+		hit.cell = Vector2i(record.x, record.y)
 		return hit
 	for code: String in _people:
 		if hit.body != _people[code]["body"]:
@@ -565,7 +699,7 @@ func _show_piece(counts: Dictionary, cell: Vector2i, color: Color, item: String,
 		_pieces[key] = []
 	var group: Array = _pieces[key]
 	if index == group.size():
-		group.append(_add_patch(cell, color, height) if height > 0.0 else _add_loose(cell, color, item))
+		group.append(_add_patch(cell, color, height) if height > 0.0 else _add_loose(cell, color, item, index))
 
 
 func _remove_unused(counts: Dictionary) -> void:
@@ -581,25 +715,88 @@ func _remove_unused(counts: Dictionary) -> void:
 
 
 func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(1.0, maxf(0.01, height), 1.0)
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.mesh = box
-	mi.material_override = _mat(color, true)
+	if color == COLOR_SMOKE:
+		var cloud: SphereMesh = SphereMesh.new()
+		cloud.height = height
+		cloud.radius = 0.58
+		mi.mesh = cloud
+		mi.material_override = _mat(color, true)
+	else:
+		var plane: PlaneMesh = PlaneMesh.new()
+		plane.size = Vector2.ONE
+		var stain: ShaderMaterial = ShaderMaterial.new()
+		stain.shader = preload("res://shaders/ground_stain.gdshader")
+		stain.set_shader_parameter("tint", color)
+		stain.set_shader_parameter("seed", cell.x * 0.71 + cell.y * 1.37)
+		stain.set_shader_parameter("ring", color == COLOR_FIELD)
+		mi.mesh = plane
+		mi.material_override = stain
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = cell_center(cell) + Vector3(0, height / 2.0, 0)
 	_loose.add_child(mi)
 	return mi
 
 
-# --- показ хода остальных -------------------------------------------------
+# --- перемещение Ноя в бою -------------------------------------------------
+
+## Команда уже рассчитана. Показываем только пройденную часть, включая остановку на масле.
+var _walk: Array[Vector2i] = []
+var _pending_route: Array[Vector2i] = []
+
+
+func prepare_walk(target: Vector2i) -> void:
+	_pending_route = CombatNoah.path_for_noah(target)
+
+
+func play_walk(route: Array[Vector2i]) -> void:
+	var last: int = route.find(WorldState.noah_cell())
+	if last < 0 or held or is_playing() or not WorldState.path.is_empty():
+		return
+	_walk = route.slice(0, last + 1)
+	_battle_hover = false
+
+
+func walking_in_combat() -> bool:
+	return not _walk.is_empty()
+
+
+func _walk_frame(delta: float) -> Vector3:
+	var pos: Vector3 = noah.position
+	var speed: float = 1.55 if WorldState.sneak else 2.85
+	var distance: float = maxf(delta, 0.0) * speed
+	while distance > 0.0 and not _walk.is_empty():
+		var dest: Vector3 = cell_center(_walk[0])
+		var length: float = pos.distance_to(dest)
+		if length > 0.0001:
+			var dir: Vector3 = pos.direction_to(dest)
+			var angle: float = atan2(dir.z, dir.x)
+			face_angle(rotate_toward(body_angle(), angle, 16.0 * minf(distance, length) / speed))
+		pos = pos.move_toward(dest, distance)
+		distance -= length
+		if distance >= 0.0:
+			_walk.pop_front()
+	return pos
+
 
 func is_playing() -> bool:
-	return _knife_pending or _play_i < _play.size()
+	return walking_in_combat() or throwing() or _play_i < _play.size() or not motion.event.is_empty()
 
 
 func throwing() -> bool:
-	return _knife_pending
+	return _knife_pending or (figure != null and figure.rehearsing())
+
+
+## Проба без команды cthrow, очереди попадания, снаряда и затрат.
+func rehearse_throw(uid: String, part: String) -> void:
+	if not NoahFigure.rehearse_throws or held or is_playing() or not Combat.is_noah_turn():
+		return
+	if not WorldState.combat["units"].has(uid) or not Combat.can_target_throw(uid):
+		return
+	var direction: Vector3 = cell_center(Combat.pos(WorldState.combat, uid)) - noah.position
+	figure.rehearse(direction.length(), part)
+	if figure.rehearsing():
+		_rehearsal_yaw = atan2(direction.z, direction.x)
 
 
 func _begin_throw() -> void:
@@ -607,24 +804,119 @@ func _begin_throw() -> void:
 	if direction.length_squared() > 0.0:
 		_knife_pending = figure.throw_knife(direction.length(), _knife_event["part"], _knife_event["hit"])
 		if _knife_pending:
-			_facing = direction.normalized()
+			_release_pending = true
+			_evade_pending = not _knife_event.hit and _knife_event.part == "precise"
+			_throw_from = body_angle()
+			_throw_toward = atan2(direction.z, direction.x)
+			# При отскоке нож тоже сначала касается брони. Для промаха
+			# оставляем точку на земле в стороне от уклоняющегося противника.
+			if not _evade_pending:
+				var point: Vector3 = Motion.anchor(self, _knife_event.target, _knife_event.part == "leg", _knife_event.part == "arm")
+				var offset: Vector3 = to_local(point) - noah.position
+				var forward: Vector3 = direction.normalized()
+				if not point.is_zero_approx() and offset.distance_to(direction) < 2.0:
+					figure._held_knife.destination = Vector3(Vector3.UP.cross(forward).dot(offset), offset.y, forward.dot(offset))
 
 
 func _finish_throw() -> void:
-	if _knife_pending and _knife_event["hit"]:
-		_flash(_knife_event["target"])
-	_knife_pending = false
+	_evade_pending = false
+	if _knife_pending and figure.released_knife():
+		if _knife_event.hit:
+			Sfx.play("knife_land")
+		var knife: NoahFigure.HandGear = figure._held_knife
+		if _knife_event.hit and _knife_event.has("mark"):
+			var uid: String = _knife_event.target
+			var data: Dictionary = Motion.entry(self, uid)
+			if not data.is_empty():
+				var pose: Transform3D = knife.contact_pose() if knife._launched else Transform3D.IDENTITY
+				_embed(data, _knife_event.mark, pose)
+				if _knife_event.get("killed", false):
+					_falling[uid] = true
+					motion.begin(self, {"k":"knife_fall", "who":uid, "target":uid})
+		elif knife._launched:
+			_drop_cell = _knife_event.cell
+			_drop_pose = _loose.global_transform.affine_inverse() * knife.contact_pose()
+			_ricochet = not _knife_event.hit and _knife_event.part != "precise"
 	for line: Dictionary in _knife_lines:
 		_tell(line)
 	_knife_lines.clear()
+	_knife_pending = false
+
+
+func _embed(data: Dictionary, mark: Dictionary, pose: Transform3D) -> void:
+	var index: int = 0
+	for existing: EmbeddedKnife in _embedded:
+		if not is_instance_valid(existing.socket) or not (data.node as Node3D).is_ancestor_of(existing.socket):
+			continue
+		if is_same(mark, existing.mark):
+			return
+		if EmbeddedKnife.joint(existing.mark.part) == EmbeddedKnife.joint(mark.part):
+			index += 1
+	var pin: EmbeddedKnife = EmbeddedKnife.new()
+	pin.attach(data, mark, figure._held_knife, index, pose)
+	_embedded.append(pin)
+
+
+## Восстанавливаем ножи после загрузки без повтора удара. Пока идёт показ,
+## refresh откладывает это до конца движения, как и обновление вещей на земле.
+func _sync_embedded() -> void:
+	var c: Dictionary = WorldState.combat if not WorldState.combat.is_empty() else WorldState.quiet_combat
+	var units: Dictionary = c.get("units", {})
+	var previous: Array[EmbeddedKnife] = _embedded
+	_embedded = []
+	for uid: String in units:
+		var u: Dictionary = units[uid]
+		if not u.has("embedded_knives") or figure._held_knife == null:
+			continue
+		var data: Dictionary = Motion.entry(self, uid)
+		if data.is_empty():
+			continue
+		_sync_marks(data, u["embedded_knives"], previous)
+	for body: Dictionary in fallen.entries:
+		_sync_marks(body, body.record.knives, previous)
+	for pin: EmbeddedKnife in previous:
+		if not _embedded.has(pin):
+			pin.clear()
+
+
+func _sync_marks(data: Dictionary, marks: Array, previous: Array[EmbeddedKnife]) -> void:
+	if figure._held_knife == null:
+		return
+	for mark: Dictionary in marks:
+		for pin: EmbeddedKnife in previous:
+			if is_same(mark, pin.mark) and is_instance_valid(pin.socket) and (data.node as Node3D).is_ancestor_of(pin.socket):
+				_embedded.append(pin)
+				break
+		_embed(data, mark, Transform3D.IDENTITY)
 
 
 ## Строка приходит во время расчёта команды, до обновления вида по World.ticked.
+func prepare_stab(uid: String) -> void:
+	_stab_target = uid if CombatStrikes.can_stab(uid) else ""
+
+
 func defer_knife_line(text: String, who: String, word: String) -> bool:
+	if _stab_target != "" and who == _stab_target and word in ["не берёт", "ранен", "убит", "в спину"] and not held:
+		_stab_result = {"k":"say", "text":text, "who":who, "word":word}
+		return true
 	if is_same(_knife_event, Combat.knife_event) or held:
 		return false
 	_knife_lines.append({"text": text, "who": who, "word": word})
 	return true
+
+
+## Панель и мысли не должны сообщать о ране, пока стрела ещё на тетиве.
+func awaiting_wound() -> bool:
+	if not motion.landed and _wounds_noah(motion.event):
+		return true
+	for i: int in range(_play_i, _play.size()):
+		if _wounds_noah(_play[i]):
+			return true
+	return false
+
+
+static func _wounds_noah(e: Dictionary) -> bool:
+	return e.get("target", "") == Combat.NOAH and e.get("fx", "") in ["blood", "blunt"]
 
 
 func _start_play() -> void:
@@ -635,7 +927,11 @@ func _start_play() -> void:
 	_play_serial = Combat.show_serial
 	_play = Combat.show_events.duplicate(true)
 	_play_i = 0
-	_play_left = 0.0
+	motion.stop()
+	_falling.clear()
+	for e: Dictionary in _play:
+		if e.get("killed", false):
+			_falling[e.target] = true
 	_show_pos = {}
 	_show_dir = {}
 	for uid: Variant in Combat.show_from:
@@ -644,23 +940,52 @@ func _start_play() -> void:
 		_show_dir[uid] = int(a[2])
 
 
-func _advance_play(delta: float) -> void:
-	if _knife_pending or not is_playing():
+## После расчёта боя у людей лагеря уже конечные координаты. На время показа
+## используем те же исходные клетки и повороты, что у остальных бойцов.
+func _place_fighters() -> void:
+	if not is_playing():
 		return
-	_play_left -= delta
-	while _play_left <= 0.0 and is_playing():
+	for uid: String in _show_pos:
+		var data: Dictionary = Motion.entry(self, uid)
+		if data.is_empty() or _units.has(uid) or uid == Combat.NOAH:
+			continue
+		var node: Node3D = data.node
+		node.position = cell_center(_show_pos[uid])
+		var d: Vector2i = WorldState.DIRS[_show_dir[uid]]
+		node.rotation.y = atan2(float(d.x), float(d.y))
+
+
+func _advance_play(delta: float) -> void:
+	if _knife_pending or walking_in_combat() or (motion.event.is_empty() and _play_i >= _play.size()):
+		return
+	var left: float = delta
+	while true:
+		if not motion.event.is_empty():
+			var dt: float = minf(left, motion.duration - motion.elapsed)
+			left -= dt
+			motion.elapsed += dt
+			motion.place()
+			if motion.cue >= 0.0 and motion.elapsed >= motion.cue:
+				motion.cue = -1.0
+				if is_instance_valid(motion.attacker) and motion.attacker.is_visible_in_tree():
+					Sfx.play("arrow_release" if motion.clip == Motion.SHOT else "blade_swing")
+			if motion.contact >= 0.0 and not motion.landed and motion.elapsed >= motion.contact:
+				motion.landed = true
+				_ink_hit(motion.event)
+				while _play_i < _play.size() and _play[_play_i].k == "say":
+					_tell(_play[_play_i])
+					_play_i += 1
+			if motion.elapsed < motion.duration - 0.00001:
+				return
+			_falling.erase(motion.event.get("target", ""))
+			motion.stop()
+			_update_units()
+		if _play_i >= _play.size():
+			refresh()
+			return
 		var e: Dictionary = _play[_play_i]
 		_play_i += 1
-		var who: String = str(e["who"])
-		var slow: int = 1 if bool(e.get("slow", false)) else 0
 		match str(e["k"]):
-			"step":
-				_show_pos[who] = e["cell"]
-				_show_dir[who] = int(e["dir"])
-				_play_left += PLAY_STEP[slow]
-			"turn":
-				_show_dir[who] = int(e["dir"])
-				_play_left += PLAY_TURN[slow]
 			"say":
 				_tell(e)
 			"knife":
@@ -671,40 +996,76 @@ func _advance_play(delta: float) -> void:
 						return
 					refresh()
 			_:
-				_flash(who)
-				_ink_hit(e)
-				_play_left += PLAY_HIT[slow]
-	_update_units()
+				motion.begin(self, e)
+				if e.k in ["step", "turn"]:
+					_update_units()
 
 
-## Эффекты тушью удара (#179; только показ): след взмаха или полёт стрелы от бьющего к цели; на цели —
-## «броня держит», тупой удар или брызги крови по направлению удара (fx события боя); убит — лужа крови.
+## Точки берём у показанных моделей. Ноя нет в Combat.show_from.
 func _ink_hit(e: Dictionary) -> void:
 	var fx: String = str(e.get("fx", ""))
 	var who: String = str(e["who"])
 	var target: String = str(e.get("target", ""))
-	if fx == "" or not InkFx.can_show() or not _show_pos.has(who) or not _show_pos.has(target):
+	var victim: Node3D = Motion.entry(self, target).get("node")
+	var source: Node3D = Motion.entry(self, who).get("node")
+	if fx == "" or victim == null or not victim.is_visible_in_tree():
 		return
-	var a: Vector3 = cell_center(_show_pos[who])
-	var b: Vector3 = cell_center(_show_pos[target])
-	var dir: Vector3 = Vector3(b.x - a.x, 0.0, b.z - a.z)
-	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
-	var up: Vector3 = Vector3(0.0, INK_HEIGHT, 0.0)
-	if dir.length() <= 1.6:
-		InkFx.fly(self, "swing_trail", a.lerp(b, 0.5) + up, dir, key + ":swing")
+	var b: Vector3 = Motion.anchor(self, target)
+	var seen: bool = source != null and source.is_visible_in_tree()
+	var a: Vector3 = Motion.anchor(self, who) if seen else b
+	var dir: Vector3 = b - a
+	var killed: bool = bool(e.get("killed", false))
+	if fx == "armor":
+		Sfx.play("blade_contact")
+	elif target == Combat.NOAH and fx in ["blood", "blunt"]:
+		Sfx.play("hurt_pulse")
+	contact_shown.emit(who, target, fx, b)
+	if killed:
+		var seconds: float = Motion.fall(Motion.entry(self, target), target)
+		motion.duration = maxf(motion.duration, motion.elapsed + seconds)
 	else:
-		InkFx.fly(self, "arrow_streak", a.lerp(b, 0.6) + up, dir, key + ":arrow")
+		Motion.react(self, target, source if seen else null, fx)
+	if not InkFx.can_show():
+		return
+	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
+	if seen:
+		if motion.clip == Motion.SHOT:
+			InkFx.fly(self, "arrow_streak", b - dir.normalized() * 0.36, dir, key + ":arrow")
+		elif motion.clip != Motion.STAB:
+			InkFx.fly(self, "swing_trail", a.lerp(b, 0.58), dir, key + ":swing")
 	match fx:
 		"armor":
-			InkFx.fly(self, "armor_hold", b + up, -dir, key)
+			InkFx.fly(self, "armor_hold", b, -dir, key)
 		"blunt":
-			InkFx.fly(self, "blunt_hit", b + up, dir, key)
-			InkFx.fly(self, "blood_splash", b + up, dir, key + ":blood")
-		"blood":
-			InkFx.fly(self, "blood_splash", b + up, dir, key)
-	if bool(e.get("killed", false)):
-		InkFx.ground(self, "blood_pool", b, key + ":pool")
-		InkFx.fly(self, "dust_fall", b + Vector3(0.0, INK_HEIGHT * 0.4, 0.0), dir, key + ":fall")  # пыль от падения (#179, шаг 3)
+			InkFx.fly(self, "blunt_hit", b, dir, key)
+	if fx in ["blood", "blunt"]:
+		wound_at(target, b, dir, motion.hit_weapon if not motion.hit_weapon.is_empty() else fx)
+	if killed:
+		InkFx.fly(self, "dust_fall", victim.global_position + Vector3.UP * 0.25, dir, key + ":fall")
+
+
+## Удары и стрелы оставляют отдельные раны. У метательного ножа источник
+## уже стоит точно в месте входа стали, повторно создавать его не нужно.
+func wound_at(uid: String, at: Vector3, direction: Vector3, weapon: String = "knife") -> void:
+	var data: Dictionary = Motion.entry(self, uid)
+	var actor: Node3D = data.get("node")
+	if actor == null:
+		return
+	var sk: Skeleton3D = null
+	var fighter: Variant = data.get("figure")
+	if fighter is NoahFigure:
+		sk = fighter._noah_skeleton
+	elif fighter is PersonFigure:
+		sk = fighter.skeleton
+	var socket: Node3D = actor
+	if sk != null and sk.find_bone("Chest") >= 0:
+		var anchor: BoneAttachment3D = BoneAttachment3D.new()
+		sk.add_child(anchor)
+		anchor.bone_idx = sk.find_bone("Chest")
+		anchor.transform = sk.get_bone_global_pose(anchor.bone_idx)
+		socket = anchor
+	var trail: EmbeddedKnife.Trail = EmbeddedKnife.Trail.new()
+	trail.bind(actor, socket, at - direction.normalized() * 0.14, weapon)
 
 
 func _tell(e: Dictionary) -> void:
@@ -714,7 +1075,9 @@ func _tell(e: Dictionary) -> void:
 ## 1–2 слова над бойцом (или над Ноем) в момент события боя: всплывают и гаснут (только показ).
 func float_word(who: String, word: String) -> void:
 	var node: Node3D = noah if who == Combat.NOAH else (_units[who]["node"] as Node3D if _units.has(who) else null)
-	if node == null or word == "" or not is_inside_tree():
+	if node == null:
+		node = _people.get(who, {}).get("node")
+	if node == null or not node.visible or word == "" or not is_inside_tree():
 		return
 	var l: Label3D = Label3D.new()
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -724,6 +1087,8 @@ func float_word(who: String, word: String) -> void:
 	l.outline_size = 10
 	l.outline_modulate = Color(0.05, 0.04, 0.03)
 	l.modulate = Color(0.95, 0.45, 0.4) if who == Combat.NOAH else Color(0.95, 0.92, 0.85)
+	if who == Combat.NOAH and word.begins_with("+"):
+		l.modulate = Color("ffe1a1")
 	l.text = word
 	add_child(l)
 	_figure_labels.track(l)
@@ -734,17 +1099,6 @@ func float_word(who: String, word: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## Удар: фигура бьющего коротко вспыхивает.
-func _flash(uid: String) -> void:
-	if not _units.has(uid):
-		return
-	var root: Node3D = _units[uid]["node"]
-	var tw: Tween = create_tween()
-	tw.tween_property(root, "scale", Vector3(1.25, 1.25, 1.25), 0.06)
-	tw.tween_property(root, "scale", Vector3.ONE, 0.12)
-
-
-## Отдельный слой не меняет общий материал всех вещей и не гасит подсветку по Alt.
 func focus_light(id: String, cell: Vector2i) -> void:
 	if _focus_id == id and (_focus_cell == cell or id == ""):
 		return
@@ -767,7 +1121,17 @@ func _light_item(piece: MeshInstance3D) -> void:
 	piece.material_overlay = _focus_glow if lit else null
 
 
-func _add_loose(cell: Vector2i, color: Color, item: String) -> MeshInstance3D:
+func _add_loose(cell: Vector2i, color: Color, item: String, index: int = 0) -> MeshInstance3D:
+	if item == Combat.KNIFE_ITEM and figure._held_knife != null:
+		var knife: GroundKnife = GroundKnife.new()
+		knife.place(figure._held_knife.main, figure._held_knife.item_scale, cell_center(cell), index)
+		knife.set_meta("item", item)
+		_light_item(knife)
+		_loose.add_child(knife)
+		if cell == _drop_cell:
+			knife.fall(_drop_pose, _ricochet)
+			_drop_cell = Vector2i(-1, -1)
+		return knife
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(0.25, 0.12, 0.25)
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -810,10 +1174,14 @@ const DOWN_TILT: float = 1.3
 
 
 func _update_units() -> void:
+	if not is_playing():
+		fallen.sync(self)
 	# Затихший бой рисуется в мире, как люди: враги на своих клетках (раздел 15, «Бой затихает»).
 	var quiet: bool = WorldState.combat.is_empty() and not WorldState.quiet_combat.is_empty()
 	var units: Dictionary = WorldState.combat["units"] if not WorldState.combat.is_empty() \
 			else (WorldState.quiet_combat["units"] if quiet else {})
+	if units.is_empty() and is_playing() and not _show_pos.is_empty():
+		return  # бой уже закрыт, но последний удар ещё виден
 	for uid: Variant in _units.keys():
 		if not units.has(uid):
 			_pickable.erase(_units[uid]["body"])
@@ -822,7 +1190,7 @@ func _update_units() -> void:
 	for uid: Variant in units:
 		var u: Dictionary = units[uid]
 		# Люди лагеря в бою рисуются своими фигурами: их клетку бой пишет и в мир.
-		if str(u.get("npc", "")) != "":
+		if str(u.get("npc", "")) != "" or (u.out == "dead" and not _units.has(uid) and not _falling.has(uid) and not _knife_waiting):
 			continue
 		if not _units.has(uid):
 			var root: Node3D = Node3D.new()
@@ -861,7 +1229,7 @@ func _update_units() -> void:
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
-		if _play_i < _play.size() and _show_pos.has(uid):
+		if is_playing() and _show_pos.has(uid):
 			at = _show_pos[uid]
 			dir = int(_show_dir[uid])
 		node.position = cell_center(at)
@@ -869,7 +1237,7 @@ func _update_units() -> void:
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
 		if is_playing() or quiet:
 			var before_hit: bool = _knife_waiting and uid == _knife_event["target"]
-			node.visible = (before_hit or str(u["out"]) == "") and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+			node.visible = (before_hit or _falling.has(uid) or str(u["out"]) == "") and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
 		else:
 			node.visible = str(u["out"]) == "" and Combat.noah_sees(str(uid))
 		# Усталость — наклоном фигуры; сбитый с ног — почти лёжа. Чисел нет; слово — при наведении.
@@ -880,10 +1248,7 @@ func _update_units() -> void:
 		body.position = Vector3(0, 0.65 - 0.3 * tilt / DOWN_TILT, 0)
 		var fig: PersonFigure = _units[uid]["figure"]
 		if fig != null:
-			# Наклон модели от стоп. Бойцы переставляются по клеткам рывком — скорость не считаем,
-			# стоят в стойке (delta 0).
 			fig.model.rotation = Vector3(-tilt, 0.0, 0.0)
-			fig.animate(0.0, false)
 	_update_unit_labels()
 
 
@@ -1007,11 +1372,24 @@ func _build_ground() -> void:
 		lines.surface_add_vertex(Vector3(0.0, 0.01, float(y)))
 		lines.surface_add_vertex(Vector3(float(size.x), 0.01, float(y)))
 	lines.surface_end()
-	var grid: MeshInstance3D = MeshInstance3D.new()
-	grid.mesh = lines
-	grid.material_override = _mat(COLOR_GRID, true)
-	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(grid)
+	_ground_grid = MeshInstance3D.new()
+	_ground_grid.mesh = lines
+	_ground_grid.material_override = _mat(COLOR_GRID, true)
+	_ground_grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ground_grid.visible = WorldState.combat.is_empty()
+	add_child(_ground_grid)
+
+
+const Stone = preload("res://scenes/ravine_stone.gd")
+var _rocks: Dictionary[MeshInstance3D, Array] = {}
+
+
+func _set_ground_grid(show_grid: bool) -> void:
+	if _ground_grid.visible == show_grid:
+		return
+	_ground_grid.visible = show_grid
+	for body: MeshInstance3D in _rocks:
+		body.mesh = _rocks[body][0 if show_grid else 1]
 
 
 func _build_props() -> void:
@@ -1030,19 +1408,24 @@ func _build_props() -> void:
 			"tree":
 				var trunk: CylinderMesh = CylinderMesh.new()
 				trunk.top_radius = 0.3
-				trunk.bottom_radius = 0.35
+				trunk.bottom_radius = NoahFigure.FallSpace.TREE_RADIUS
 				trunk.height = 3.0
 				_add_mesh(trunk, COLOR_TREE, center + Vector3(0, 1.5, 0))
 			"cauldron":
 				var pot: CylinderMesh = CylinderMesh.new()
-				pot.top_radius = 0.45
+				pot.top_radius = NoahFigure.FallSpace.POT_RADIUS
 				pot.bottom_radius = 0.35
 				pot.height = 0.7
 				_add_mesh(pot, COLOR_CAULDRON, center + Vector3(0, 0.35, 0))
 			_:
 				var other: BoxMesh = BoxMesh.new()
 				other.size = Vector3(w - 0.1, 1.0, h - 0.1)
-				_add_mesh(other, COLOR_TENT, center + Vector3(0, 0.5, 0))
+				var body: MeshInstance3D = _add_mesh(other, COLOR_TENT, center + Vector3(0, 0.5, 0))
+				if str(prop["kind"]) == "rock":
+					var stone: ArrayMesh = Stone.build(Vector2i(int(x), int(y)), w, h)
+					_rocks[body] = [other, stone]
+					if not _ground_grid.visible:
+						body.mesh = stone
 
 
 func hovered_death() -> String:
@@ -1051,6 +1434,8 @@ func hovered_death() -> String:
 
 ## След смерти (#386): на клетке прошлой смерти — тень Ноя в позе падения (DeathTrace), вблизи бледнеет;
 ## встал на клетку — «миг смерти». Видно только игроку; при наведении — строка из журнала.
+const LifeMemory = preload("res://scenes/life_memory.gd")
+var memory: LifeMemory
 var death_trace: DeathTrace
 
 
@@ -1092,7 +1477,14 @@ const BODY_TURN: float = 8.0
 func _update_noah(delta: float = -1.0) -> void:
 	var from: Vector3 = cell_center(WorldState.noah_cell())
 	var pos: Vector3 = from
-	if not WorldState.path.is_empty():
+	if walking_in_combat() and _walk.back() != WorldState.noah_cell():
+		_walk.clear()
+	if walking_in_combat():
+		_target.visible = false
+		pos = _walk_frame(delta)
+		if not walking_in_combat():
+			refresh()
+	elif not WorldState.path.is_empty():
 		var to: Vector3 = cell_center(WorldState.path[0])
 		var span: float = float(maxi(1, WorldState.next_cell_step - WorldState.move_started_step))
 		var now: float = float(WorldState.step) + Clock.fraction
@@ -1118,7 +1510,7 @@ var _dust_cell: Vector2i = Vector2i(-1, -1)
 
 
 func _run_dust() -> void:
-	var cell: Vector2i = WorldState.noah_cell()
+	var cell: Vector2i = Vector2i(floori(noah.position.x), floori(noah.position.z)) if walking_in_combat() else WorldState.noah_cell()
 	if cell == _dust_cell:
 		return
 	var left: Vector2i = _dust_cell
@@ -1160,13 +1552,23 @@ static func run_dust_due(left: Vector2i, cell: Vector2i, steps_per_cell: int, in
 	return step_fx(left, cell, steps_per_cell, in_combat, "", 0).has("dust_run")
 
 
-## Стоящий Ной поворачивается телом туда, куда смотрит (noah_dir — взгляд за курсором; #367): тело и то, что
-## он видит, не расходятся. Только вне боя (там тело и голова — свои правила боя), не во сне, не застывший
-## и не в прицеле (там тело ведёт прицел).
+## Вне боя тело следует за взглядом (#367). В бою Ной поворачивается по noah_heading.
+## Пока он не участвует, сохраняем позу. У прицела и броска свой поворот.
 func _turn_body(delta: float) -> void:
-	if _knife_pending or facing_locked or not WorldState.combat.is_empty() or Body.asleep() or WorldState.noah_frozen():
+	if figure != null and figure.rehearsing():
+		face_angle(rotate_toward(body_angle(), _rehearsal_yaw, BODY_TURN * maxf(0.0, delta)))
 		return
-	var d: Vector2i = WorldState.DIRS[WorldState.noah_dir]
+	if _knife_pending:
+		# Плавный поворот в замахе. К выпуску кисть и траектория уже направлены на цель.
+		var knife: NoahFigure.HandGear = figure._held_knife
+		var progress: float = smoothstep(0.0, knife.release_time * 0.85, knife.player.current_animation_position)
+		face_angle(lerp_angle(_throw_from, _throw_toward, progress))
+		return
+	if facing_locked or Body.asleep() or WorldState.noah_frozen():
+		return
+	if not WorldState.combat.is_empty() and not WorldState.combat.get("noah", false):
+		return
+	var d: Vector2i = WorldState.DIRS[WorldState.noah_dir if WorldState.combat.is_empty() else WorldState.noah_heading]
 	var want: Vector3 = Vector3(float(d.x), 0.0, float(d.y)).normalized()
 	if delta < 0.0:
 		_facing = want
@@ -1321,6 +1723,11 @@ func _build_people() -> void:
 				"figure": fig, "glow": glow,
 				"name": ArcData.npc_name(code), "caption": shared.get(code, ArcData.npc_name(code)),
 				"intent": _make_intent_label(root, 3.2)}
+		if fig != null:
+			var pose: WatchPose = WatchPose.new()
+			pose.active = false
+			fig.skeleton.add_child(pose)
+			_people[code]["watch_pose"] = pose
 
 
 ## Модели людей: стойка, шаг или бег по движению фигурки; убитый лежит (#286).
@@ -1328,11 +1735,14 @@ func _animate_people(delta: float) -> void:
 	for code: String in _people:
 		var fig: PersonFigure = _people[code]["figure"]
 		if fig != null and WorldState.npcs.has(code):
-			fig.animate(delta, str(WorldState.npcs[code]["out"]) == "dead")
+			var dead: bool = str(WorldState.npcs[code]["out"]) == "dead"
+			if dead and is_playing() and not _people[code].node.has_meta("fallen"):
+				continue  # смертельный удар ещё показывается
+			fig.animate(delta, dead)
 
 
 ## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.
-func _update_people() -> void:
+func _update_people(delta: float = 0.0) -> void:
 	_observer_cell = WorldState.noah_cell()
 	_observer_dir = WorldState.noah_dir
 	for code: Variant in _people:
@@ -1347,18 +1757,40 @@ func _update_people() -> void:
 		var node: Node3D = p["node"]
 		node.position = r["pos"]
 		node.visible = ["", "dead"].has(str(npc["out"])) and Perception.can_see("noah", str(code))
+		var peaceful: bool = WorldState.combat.is_empty()
+		var alert: String = feedback.state(str(code)) if node.visible and peaceful and Perception.present(str(code)) else ""
 		var dir: Vector3 = r["dir"]
+		if peaceful and str(npc["out"]) == "":
+			var f: Vector2i = WorldState.DIRS[int(npc["dir"])]
+			dir = Vector3(f.x, 0.0, f.y)
+		var turn: float = 0.0
 		if dir.length_squared() > 0.0001:
-			p["facing"] = dir.normalized()
-		node.look_at(node.position + (p["facing"] as Vector3), Vector3.UP, true)
+			var goal: float = atan2(dir.x, dir.z)
+			if not peaceful or not p.has("oriented") or not node.visible:
+				node.rotation.y = goal
+			else:
+				node.rotation.y = rotate_toward(node.rotation.y, goal, delta * 8.5)
+			turn = angle_difference(node.rotation.y, goal)
+			p["oriented"] = true
+			p["facing"] = node.basis.z
+		var pose: WatchPose = p.get("watch_pose")
+		if pose != null:
+			if peaceful and node.visible and str(npc["out"]) == "":
+				pose.follow(turn, alert != "", alert == "scan" and (npc.path as Array).is_empty(), delta)
+			else:
+				pose.active = false
 		var hovered: bool = node.visible and _pointed == p["body"]
 		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя). У модели — поза
 		# смерти (PersonFigure), лежит только невидимая капсула наведения.
 		var body: MeshInstance3D = p["body"]
 		if p["figure"] != null:
-			var down: bool = str(npc["out"]) == "dead"
-			body.rotation = Vector3(PI / 2.0, 0, 0) if down else Vector3.ZERO
-			body.position = Vector3(0, 0.3, -0.875) if down else Vector3(0, 0.875, 0)
+			if str(npc["out"]) == "dead":
+				FallenView.align_body(body, p.figure)
+			else:
+				body.rotation = Vector3.ZERO
+				body.position = Vector3(0, 0.875, 0)
+				if (body.mesh as CapsuleMesh).height != 1.75:
+					(body.mesh as CapsuleMesh).height = 1.75
 		if str(npc["out"]) == "dead":
 			if p["figure"] == null:
 				node.rotate_object_local(Vector3.RIGHT, PI / 2.0)
@@ -1370,6 +1802,11 @@ func _update_people() -> void:
 			p["intent_glyph"] = {}
 			continue
 		var states: Dictionary = npc["states"]
+		var notice: String = Perception.notice_mark(str(code)) if node.visible and WorldState.combat.is_empty() and Perception.present(str(code)) else ""
+		# Слышим только переход к вниманию, без повтора каждый кадр и при повороте камеры.
+		if node.visible and WorldState.sneak and notice != "" and p.get("last_notice", notice) == "":
+			Sfx.play("notice_pulse")
+		p["last_notice"] = notice if node.visible else "unseen"
 		var marks: Array[String] = []
 		# Состояния — значками тушью над головой (#109; ui_icons.json → states), словом — при наведении.
 		var glyphs: Array[Dictionary] = []
@@ -1389,7 +1826,11 @@ func _update_people() -> void:
 			else:
 				marks.append(str(st[2]))
 		p["glyphs"] = glyphs
+		p["attention_visible"] = alert != ""
 		if hovered or Hud.debug:
+			if alert != "":
+				state_words.erase("насторожен")
+				state_words.push_front(WatchFeedback.words(alert).to_lower())
 			marks = state_words + marks
 		# Идёт доносить на Ноя (Г6 аудита 17.12; решение автора — пятый значок, #251).
 		if Relations.reporting(str(code)):

@@ -1,6 +1,6 @@
 class_name VisEye
 extends Control
-## Глазок видимости у портрета (скрытность; вынесено из main.gd, #198): 2 — светло, 1 — полумрак,
+## Свет и укрытие у портрета (скрытность; вынесено из main.gd, #198): 2 — светло, 1 — полумрак,
 ## 0 — темно, -1 — замер или спрятался (видно только вплотную). Ной крадётся — два следа рядом.
 ## Только показ.
 
@@ -13,7 +13,7 @@ func set_level(l: int, sneak: bool) -> void:
 		return
 	level = l
 	sneaking = sneak
-	tooltip_text = "Меня видно: " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
+	tooltip_text = "Освещение · " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
 	if sneaking:
 		tooltip_text += "\nНой крадётся"
 	queue_redraw()
@@ -45,13 +45,12 @@ func _draw() -> void:
 		for i: int in range(-2, 3):
 			draw_line(c + Vector2(w * 0.4 * float(i), 0), c + Vector2(w * 0.45 * float(i), h * 0.6), ink, 1.5)
 		return
-	var pts: PackedVector2Array = PackedVector2Array()
-	for i: int in range(25):
-		var t: float = PI * float(i) / 24.0
-		pts.append(c + Vector2(-cos(t) * w, -sin(t) * h))
-	for i: int in range(1, 25):
-		var t: float = PI * float(i) / 24.0
-		pts.append(c + Vector2(cos(t) * w, sin(t) * h))
-	draw_polyline(pts, ink, 2.0)
-	var fill: Color = Color(0.95, 0.85, 0.5, [0.15, 0.5, 1.0][level])
-	draw_circle(c, h * 0.75, fill)
+	var radius: float = minf(w, h)
+	if level == 2:
+		draw_circle(c, radius * 0.54, ink)
+		for i: int in 8:
+			var ray: Vector2 = Vector2.RIGHT.rotated(TAU * i / 8.0)
+			draw_line(c + ray * radius * 0.75, c + ray * radius * 1.15, ink, 1.5, true)
+	else:
+		draw_circle(c, radius, ink)
+		draw_circle(c + Vector2(radius * (0.8 if level == 1 else 0.46), -2), radius, Color("271f18"))

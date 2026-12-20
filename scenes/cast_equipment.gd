@@ -4,6 +4,9 @@ extends SkeletonModifier3D
 
 const DIRECTORY: String = "res://assets/weapons/"
 const Pose = preload("res://scenes/cast_pose.gd")
+const Fall = preload("res://scenes/fall_pose.gd")
+const Drop = preload("res://scenes/fall_equipment.gd")
+var _drop: Drop
 var preserve_free_pose: bool = false
 const ARROW_CLIP: StringName = &"shooting_arrow"
 const RELEASE: float = 3.16
@@ -52,6 +55,7 @@ func is_bow() -> bool:
 func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 	player = mixer
 	weapon = item
+	_drop = null
 	_prepare_grips()
 	for child: Node in get_children():
 		child.free()
@@ -87,7 +91,7 @@ func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or main == null or not visible:
 		return
-	if not preserve_free_pose:
+	if not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
 		Pose.steady_head(sk)
 		if not is_bow() and offhand == null and weapon != "spear":
 			if weapon in ["sword", "axe", "heavy_axe", "falchion"]:
@@ -95,6 +99,7 @@ func _process_modification() -> void:
 			Pose.relax(sk, "Left")
 	if is_bow():
 		_archery(sk)
+		_fall(sk)
 		return
 	var right: Transform3D = _palm(sk, "Right", grip)
 	if weapon == "spear":
@@ -110,9 +115,32 @@ func _process_modification() -> void:
 	main.transform = right.scaled_local(Vector3.ONE * item_scale)
 	if offhand != null:
 		offhand.transform = _palm(sk, "Left", grip)
+	_fall(sk)
+
+
+func _fall(sk: Skeleton3D) -> void:
+	if preserve_free_pose or player == null or not Fall.SECONDS.has(player.assigned_animation):
+		return
+	var rag: Drop.Ragdoll = sk.get_node_or_null("FallRagdoll") as Drop.Ragdoll
+	if rag == null or not rag.active or rag.clip != player.assigned_animation:
+		return
+	if _drop == null:
+		_drop = Drop.new()
+	_drop.place(main, rag, 1 if is_bow() else -1, strings)
+	if is_bow():
+		_drop.place(quiver, rag, 0)
+	if offhand != null:
+		_drop.place(offhand, rag, 1)
+	if rag.frame > 6:
+		for side: String in ["Right", "Left"]:
+			Pose.fingers(sk, side, Pose.axes(sk, side), "open", smoothstep(6.0, 19.0, rag.frame) * 0.68)
 
 
 func _align(sk: Skeleton3D, side: String, hand: Transform3D, line: Vector3) -> Transform3D:
+	# При смерти ориентацию кисти уже рассчитал рэгдолл. Древко и лук
+	# отпускаются независимо и больше не тянут за собой сустав.
+	if player != null and Fall.SECONDS.has(player.assigned_animation):
+		return hand
 	var wrist: int = sk.find_bone(side + "Hand")
 	var pivot: Vector3 = sk.get_bone_global_pose(wrist).origin
 	var axis: Vector3 = hand.basis.y
@@ -207,11 +235,30 @@ func _draw_clear(sk: Skeleton3D, t: float) -> void:
 	Pose.turn(sk, sk.find_bone("RightLowerArm"), Quaternion(current.normalized(), (axis * length - elbow).normalized()))
 
 
+## Точка выстрела зафиксирована в мире, пока лучник опускает лук.
+var _shot_time: float = 0.0
+var _shot_target: Vector3
+var _shot_origin: Vector3
+var _released: bool = false
+
+
+func aim_shot(target: Vector3, flight: float) -> void:
+	_shot_target = target
+	_shot_time = flight
+	_released = false
+
+
+func clear_shot() -> void:
+	_shot_time = 0.0
+	_released = false
+	arrow.hide()
+
+
 func _archery(sk: Skeleton3D) -> void:
 	var t: float = 0.0
 	if is_instance_valid(player) and player.current_animation.get_file() == ARROW_CLIP:
 		t = player.current_animation_position
-	if weapon == "shortbow":
+	if weapon == "shortbow" and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
 		_draw_clear(sk, t)
 	var hand: Transform3D = _palm(sk, "Left", grip)
 	Pose.support(sk, "Right", "draw")
@@ -250,5 +297,16 @@ func _archery(sk: Skeleton3D) -> void:
 	arrow.visible = t > 0.61 and t < RELEASE + 0.27
 	var origin: Vector3 = draw.lerp(notch, smoothstep(1.35, 1.6, t)) + forward * maxf(0.0, t - RELEASE) * 24.0
 	var aim: Vector3 = (main.transform * Vector3(0.022, 0.058, 0.0) - draw).normalized()
+	if _shot_time > 0.0 and t >= RELEASE:
+		if not _released:
+			_shot_origin = sk.to_global(draw)
+			_released = true
+		var u: float = clampf((t - RELEASE) / _shot_time, 0.0, 1.0)
+		arrow.visible = u < 1.0
+		# Начало модели у оперения, до цели должен долететь наконечник.
+		var tangent: Vector3 = _shot_target - _shot_origin + Vector3.UP * (0.36 - 0.72 * u)
+		aim = (sk.global_basis.inverse() * tangent).normalized()
+		# Длина arrow.glb от паза до острия в локальных координатах скелета.
+		var tip: Vector3 = _shot_origin.lerp(_shot_target, u) + Vector3.UP * (0.36 * u * (1.0 - u))
+		origin = sk.to_local(tip) - aim * (0.875 * 1.17 * u)
 	arrow.transform = Transform3D(Basis(Quaternion(Vector3.BACK, aim)).scaled_local(Vector3(1.0, 1.0, 1.17)), origin)
-

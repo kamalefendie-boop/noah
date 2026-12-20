@@ -37,6 +37,11 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 22)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	var help: Label = Label.new()
+	help.text = "Остановись в любой момент кликом или клавишей."
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.add_theme_font_size_override("font_size", 15)
+	box.add_child(help)
 	for caption: String in ["До ночи", "До утра", "До боя", "До последнего решения"]:
 		var button: Button = Button.new()
 		var index: int = _buttons.size()

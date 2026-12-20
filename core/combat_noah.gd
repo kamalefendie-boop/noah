@@ -25,6 +25,9 @@ static func command(verb: String, arg: String, s: int) -> void:
 
 static func _command_noah(verb: String, arg: String, s: int) -> void:
 	match verb:
+		"crecover":
+			if arg.is_valid_int():
+				Combat.recover_knives(arg.to_int())
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:

@@ -187,8 +187,10 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	assert_true(WorldState.snapshot().has("quiet_combat"), "затихший бой — часть мира")
 	WorldState.restore(WorldState.snapshot())
 	assert_eq(WorldState.fingerprint(), fp, "переживает снимок")
-	# Копейщик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
-	WorldState.quiet_combat["units"]["g_spear"]["dir"] = 0
+	# Резчик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
+	WorldState.quiet_combat["units"]["g_cutter"]["x"] = 3
+	WorldState.quiet_combat["units"]["g_cutter"]["y"] = 36
+	WorldState.quiet_combat["units"]["g_cutter"]["dir"] = 0
 	WorldState.noah_x = 10
 	WorldState.noah_y = 36
 	World.step()
@@ -198,20 +200,20 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 
 
 func test_attack_starts_the_fight_with_noah_first() -> void:
-	_ravine(Vector2i(4, 36), 4)  # вплотную за спиной у копейщика
+	_ravine(Vector2i(3, 34), 4)  # вплотную за спиной у резчика
 	Combat.start(RAVINE)
 	assert_false(Combat.is_active())
 	var ids: Array = []
 	for b: Dictionary in Actions.available_all():
 		ids.append(b["id"])
-	assert_has(ids, "b:attack:g_spear", "«Напасть» на того, кого видит и достанет")
-	World.submit("action:b:attack:g_spear")
+	assert_has(ids, "b:attack:g_cutter", "«Напасть» на того, кого видит и достанет")
+	World.submit("action:b:attack:g_cutter")
 	World.step()
 	assert_true(Combat.is_noah_turn(), "Ной ходит первым")
 	assert_eq(str(WorldState.combat["attacker"]), "noah")
-	World.submit("cstab:g_spear")
+	World.submit("cstab:g_cutter")
 	World.step()
-	assert_eq(str(WorldState.combat["units"]["g_spear"]["out"]), "dead", "со спины — две раны")
+	assert_eq(str(WorldState.combat["units"]["g_cutter"]["out"]), "dead", "со спины — две раны")
 
 
 func test_no_attack_on_whom_noah_cannot_reach() -> void:

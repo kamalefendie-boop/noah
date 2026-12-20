@@ -2,7 +2,7 @@ extends GutTest
 ## Бой в овраге серой арки проходим с подготовкой (#193, шаг 3 #129): днём, крадучись, первым —
 ## тот, кто смотрит на вход. Ночью овраг убивает. Содержание арки в сообщениях не пересказывается.
 
-const ORDER: Array[String] = ["g_archer", "g_spear", "g_cutter"]
+const ORDER: Array[String] = ["g_archer", "g_cutter"]
 
 
 func after_each() -> void:

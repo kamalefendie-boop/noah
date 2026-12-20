@@ -3,6 +3,9 @@ render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disable
 
 // Один отсчёт на клетку. Ноль — не видно, половина — краем глаза, единица — прямо.
 uniform sampler2D sight : filter_nearest, repeat_disable;
+uniform sampler2D previous_sight : filter_nearest, repeat_disable;
+uniform float reveal = 1.0;
+uniform float opacity = 1.0;
 uniform vec4 center_tint : source_color = vec4(0.87, 0.37, 0.24, 0.16);
 uniform vec4 edge_tint : source_color = vec4(0.96, 0.67, 0.39, 0.10);
 uniform vec4 rim : source_color = vec4(1.0, 0.77, 0.63, 0.90);
@@ -55,5 +58,7 @@ void fragment() {
 	paint = mix(ink, paint, smoothstep(2.3, 3.3, distance_px));
 	paint = mix(paint, rim, dash * (1.0 - smoothstep(1.2, 2.2, distance_px)));
 	ALBEDO = paint.rgb;
-	ALPHA = paint.a;
+	// Подсвечиваем новые клетки плавно, исчезнувшие исключены сразу.
+	float old_level = texelFetch(previous_sight, cell, 0).r;
+	ALPHA = paint.a * opacity * (level > old_level ? reveal : 1.0);
 }

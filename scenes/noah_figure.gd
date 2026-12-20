@@ -1,5 +1,6 @@
 class_name NoahFigure
 extends RefCounted
+const Fabric = preload("res://scenes/fabric.gd")
 ## Модель и анимации Ноя (вынесено из world_view.gd, #274): загрузка glTF и общей библиотеки
 ## гуманоидов с поправкой на кисти Ноя, поза «осел» и сон, смерть назад или вперёд, шаг анимации под
 ## скорость фигурки, точка глаз для камеры показа смерти. Только вид: читает WorldState, в мир не пишет.
@@ -19,6 +20,17 @@ func build(node: Node3D, body_mat: Material, nose_mat: Material) -> void:
 ## Фигурку перенесли (пересборка вида): скорость считается с этого места.
 func settle() -> void:
 	_noah_last_pos = noah.position
+
+
+## Начало следующего воспоминания на той же фигурке, в том числе после прерванного падения.
+func restart_memory() -> void:
+	if _noah_anim == null:
+		return
+	_noah_dying = false
+	_fall_space.reset()
+	_noah_anim.speed_scale = 1.0
+	_noah_anim.play(ANIM_IDLE, 0.0)
+	_noah_anim.seek(0.0, true)
 
 
 ## Модель Ноя: рост исходной сетки 1,40 м, после импорта 1,50 м, стопы на нуле, лицом к +Z.
@@ -52,6 +64,8 @@ const STANCE_M: float = 0.02
 var _noah_anim: AnimationPlayer
 var _noah_skeleton: Skeleton3D
 const HandGear = preload("res://scenes/noah_draw.gd")
+## Локальный тест анимаций. Не меняет команды мира и записанные повторы.
+static var rehearse_throws: bool = OS.get_cmdline_user_args().has("--rehearse-throws")
 var _held_knife: HandGear
 var _eye_anchor: Node3D
 var _eye_on_head: Transform3D
@@ -65,6 +79,8 @@ var _noah_dying: bool = false
 ## после AnimationPlayer). Включает сцена после флешбека (slump_after_return), держится, пока
 ## WorldState.noah_frozen(), и не короче SLUMP_MIN_SECONDS.
 var _slump: NoahSlump
+const FallSpace = preload("res://scenes/fall_space.gd")
+var _fall_space: FallSpace
 const ReturnPose = preload("res://scenes/return_pose.gd")
 var recovery: ReturnPose
 var recovered: bool = false
@@ -192,12 +208,16 @@ func noah_eye_anchor() -> Node3D:
 ## Смерть Ноя назад или вперёд — только показ. Пока она играет, походка её не перебивает.
 ## speed — замедление показа смерти (DeathShow), from — с какой секунды анимации (повторная смерть
 ## короче). Возвращает, сколько секунд она ещё будет идти (0 — модели нет, капсула).
-func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0) -> float:
+func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world: bool = true) -> float:
 	if _noah_anim == null:
 		return 0.0
 	var anim: StringName = ANIM_DEATH_BACK if back else ANIM_DEATH_FORWARD
 	var length: float = _noah_anim.get_animation(anim).length
 	_noah_dying = true
+	if in_world and _noah_skeleton.is_inside_tree():
+		_fall_space.plan(anim, not back, 0.0)
+	else:
+		_fall_space.reset()
 	_show_knives()
 	_falling_forward = not back
 	_eye_anchor.transform = _eye_on_head
@@ -254,6 +274,8 @@ func _build_model() -> bool:
 	_slump = NoahSlump.new()
 	_slump.name = "Slump"
 	sk.add_child(_slump)
+	_fall_space = FallSpace.new()
+	_fall_space.install(sk, _noah_anim)
 	recovery = ReturnPose.new()
 	recovery.name = "ReturnPose"
 	sk.add_child(recovery)
@@ -261,12 +283,12 @@ func _build_model() -> bool:
 	palms.locomotion = _noah_anim
 	sk.add_child(palms)
 	_held_knife = HandGear.new()
+	_held_knife.name = "Equipment"
 	_held_knife.preserve_free_pose = true
 	sk.add_child(_held_knife)
 	_held_knife.equip(_noah_anim, "thrower")
-	_held_knife.path = Node3D.new()
-	_held_knife.path.name = "KnifePath"
-	model.add_child(_held_knife.path)
+	_held_knife.fit_blade()
+	Fabric.install(sk, "noah")
 	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
 	return true
@@ -313,7 +335,8 @@ static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLib
 				var q: Quaternion = anim.track_get_key_value(t, key)
 				anim.track_set_key_value(t, key, rest.slerp(q, amount).normalized())
 		out.add_animation(n, anim)
-	out.add_animation(HandGear.THROW_NAME, HandGear.THROW)
+	for key: StringName in HandGear.THROWS:
+		out.add_animation(key, HandGear.THROWS[key])
 	_noah_lib = out
 	_noah_lib_src = lib
 	return out
@@ -358,40 +381,70 @@ static func _eye_rest() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), NOAH_EYE_REST)
 
 
-## Нож появляется при касании нагрудного ремня. Запас определяет только инвентарь.
-func _show_knives(delta: float = 0.0) -> void:
+## В бою клинок уже в правой руке. Запас определяет только инвентарь.
+func _show_knives() -> void:
 	var count: int = int(WorldState.items.get("knives", 0))
-	var drawn: bool = count > 0 and not WorldState.combat.is_empty() and not _noah_dying
-	_held_knife.advance_draw(drawn, delta)
+	var drawn: bool = not rehearse_throws and count > 0 and not WorldState.combat.is_empty() and not _noah_dying
+	if not _noah_dying and _noah_anim.current_animation.get_file() in [WorldView.Motion.STAB, WorldView.Motion.CUT]:
+		# Победа могла уже очистить бой, пока ещё показывается последний удар.
+		_held_knife.hold_knife(true)
+	else:
+		_held_knife.hold_knife(drawn)
+
+
+func rehearsing() -> bool:
+	return _noah_anim != null and _noah_anim.current_animation.begins_with("rehearsal/") and _noah_anim.is_playing()
+
+
+func rehearse(distance: float, part: String) -> void:
+	if not rehearse_throws or _noah_anim == null or _noah_dying or rehearsing():
+		return
+	if not _noah_anim.has_animation_library(&"rehearsal"):
+		_noah_anim.add_animation_library(&"rehearsal", preload("res://assets/anim/noah_rehearsal.res"))
+	_held_knife.hold_knife(false)
+	_noah_anim.speed_scale = 1.0
+	_noah_anim.play("rehearsal/" + String(_held_knife.throw_key(distance, part)), 0.08)
 
 
 func throw_knife(distance: float, part: String, hit: bool) -> bool:
 	if _noah_anim == null or _noah_dying:
 		return false
-	_held_knife.start_throw(distance, 0.42 if part == "leg" else 0.93, hit)
+	_held_knife.start_throw(distance, part, hit)
 	return true
 
 
+func released_knife() -> bool:
+	return _noah_anim != null and _held_knife.throwing() \
+			and _noah_anim.current_animation_position + 0.000001 >= _held_knife.release_time
+
+
 func before_impact() -> bool:
-	return _noah_anim != null and _noah_anim.current_animation == HandGear.THROW_NAME \
+	return _noah_anim != null and _held_knife.throwing() \
 			and _noah_anim.current_animation_position < _held_knife.impact_time
 
 
 ## set_process(false) у WorldView не останавливает дочерний AnimationPlayer.
 func pause_throw(paused: bool) -> void:
-	if _noah_anim != null and _noah_anim.current_animation == HandGear.THROW_NAME:
+	if _noah_anim != null and (_held_knife.throwing() or rehearsing()):
 		_noah_anim.active = not paused
 
 
 ## Поза по состоянию мира, плавный переход; шаг анимации — под скорость фигурки, чтобы ноги не скользили.
-func animate(delta: float) -> void:
+func animate(delta: float, combat_walk: bool = false) -> void:
 	if _noah_anim == null:
 		return
-	if _noah_anim.current_animation == HandGear.THROW_NAME and _noah_anim.is_playing() \
+	if rehearsing():
+		_noah_last_pos = noah.position
+		return
+	if not _noah_dying and WorldView.Motion.acting(_noah_anim) and not combat_walk:
+		_show_knives()
+		_noah_last_pos = noah.position
+		return
+	if _held_knife.throwing() and _noah_anim.is_playing() \
 			and (before_impact() or (WorldState.path.is_empty() and noah.position.is_equal_approx(_noah_last_pos))):
 		_noah_last_pos = noah.position
 		return
-	_show_knives(delta)
+	_show_knives()
 	var moved: float = noah.position.distance_to(_noah_last_pos)
 	_noah_last_pos = noah.position
 	if _noah_dying:
@@ -405,8 +458,14 @@ func animate(delta: float) -> void:
 	if delta > 0.0:
 		var speed: float = 0.0 if moved > TELEPORT_M else moved / delta
 		_noah_speed = lerpf(_noah_speed, speed, minf(1.0, delta * SPEED_SMOOTH))
-	var want: StringName = noah_anim_for(not WorldState.path.is_empty(), WorldState.gait, WorldState.sneak,
+	var want: StringName = noah_anim_for(combat_walk or not WorldState.path.is_empty(),
+			"run" if combat_walk else WorldState.gait, WorldState.sneak,
 			noah_carries_heavy())
+	# После последнего броска рука пустая, но ноги остаются в боевой стойке.
+	if want == ANIM_IDLE and not WorldState.sneak and not rehearse_throws \
+			and (_held_knife.visible or WorldState.combat.get("noah", false)):
+		WorldView.Motion.ready(_noah_anim)
+		return
 	if _noah_anim.current_animation != String(want):
 		_noah_anim.play(want, ANIM_BLEND)
 	if want == ANIM_IDLE:
@@ -450,7 +509,8 @@ static func stride_speed(anim: Animation, sk: Skeleton3D, samples: int = 60) -> 
 
 ## Поза кости в осях скелета в момент t анимации — как её поставит AnimationPlayer (позиция с
 ## motion_scale скелета; нет дорожки — покой).
-static func bone_pose_at(anim: Animation, sk: Skeleton3D, bone: int, t: float) -> Transform3D:
+## При modified_at >= 0 переносим поправки модификаторов из текущего кадра на время t.
+static func bone_pose_at(anim: Animation, sk: Skeleton3D, bone: int, t: float, modified_at: float = -1.0) -> Transform3D:
 	var chain: Array[int] = []
 	var b: int = bone
 	while b >= 0:
@@ -465,8 +525,13 @@ static func bone_pose_at(anim: Animation, sk: Skeleton3D, bone: int, t: float) -
 		var pt: int = anim.find_track(path, Animation.TYPE_POSITION_3D)
 		if pt >= 0:
 			origin = anim.position_track_interpolate(pt, t) * sk.motion_scale
+			if modified_at >= 0.0:
+				origin += sk.get_bone_pose_position(c) - anim.position_track_interpolate(pt, modified_at) * sk.motion_scale
 		var rt: int = anim.find_track(path, Animation.TYPE_ROTATION_3D)
 		if rt >= 0:
-			bone_basis = Basis(anim.rotation_track_interpolate(rt, t))
+			var q: Quaternion = anim.rotation_track_interpolate(rt, t)
+			if modified_at >= 0.0:
+				q = q * anim.rotation_track_interpolate(rt, modified_at).inverse() * sk.get_bone_pose_rotation(c)
+			bone_basis = Basis(q.normalized())
 		g = g * Transform3D(bone_basis, origin)
 	return g

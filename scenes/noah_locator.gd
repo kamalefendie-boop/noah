@@ -35,7 +35,7 @@ func _ready() -> void:
 	var floor_height: float = _view._target.get_aabb().size.y
 	for child: Node in _view.get_children():
 		var body: MeshInstance3D = child as MeshInstance3D
-		if body != null and (body.mesh is BoxMesh or body.mesh is CylinderMesh) \
+		if body != null and (body.mesh is BoxMesh or body.mesh is CylinderMesh or _view._rocks.has(body)) \
 				and body.get_aabb().size.y > floor_height:
 			_props.append(body)
 
@@ -58,11 +58,18 @@ func _dress_noah() -> void:
 
 func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	if _view.waking or not _faded.is_empty():
-		_reveal_waking(camera, delta)
+	var battle: bool = not WorldState.combat.is_empty() and not _view.held
+	if _view.waking or battle or not _faded.is_empty():
+		_reveal(camera, delta, battle)
 	# Во время падения и пробуждения штриховка и метка не должны перекрывать позу.
 	var cinematic: bool = _view.held or _view.waking
-	xray.set_shader_parameter("strength", 0.0 if cinematic else 1.0)
+	# При сближении резчик перекрывает кисть. Штриховка поверх его тела
+	# скрыла бы момент касания ножом. Дуги и прозрачность стен работают как обычно.
+	var strength: float = 0.0 if cinematic else 1.0
+	var motion: WorldView.Motion = _view.motion
+	if not motion.event.is_empty() and motion.clip in [WorldView.Motion.STAB, WorldView.Motion.CUT]:
+		strength *= 1.0 - smoothstep(0.0, 0.12, motion.elapsed) + smoothstep(motion.duration - 0.16, motion.duration, motion.elapsed)
+	xray.set_shader_parameter("strength", strength)
 	if camera == null or cinematic or not _view.noah.is_visible_in_tree() or _view.is_queued_for_deletion():
 		_remaining = 0.0
 		self_modulate.a = 0.0
@@ -79,21 +86,29 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-## На крупном плане за стеной должен читаться вдох. Людей и игровые препятствия не перемещаем.
-func _reveal_waking(camera: Camera3D, delta: float) -> void:
-	if _view.waking and camera != null and not _view.held:
+## Убираем только перекрывающие обзор декорации. Не трогаем людей и расчёт видимости.
+func _reveal(camera: Camera3D, delta: float, battle: bool) -> void:
+	var blocking: Dictionary[MeshInstance3D, bool] = {}
+	if (_view.waking or battle) and camera != null and not _view.held:
 		var feet: Vector3 = _view.noah.global_position
 		var head: Vector3 = _view.noah_eye_anchor().global_position
-		var ray: Vector3 = camera.global_basis.z
-		ray *= (camera.global_position - feet).dot(ray)
+		var ray: Vector3 = camera.global_basis.z * (camera.global_position - feet).dot(camera.global_basis.z)
+		var focus: Vector2i = _view.cells.focus if battle and _view.cells != null else Vector2i(-1, -1)
+		var dest: Vector3 = WorldView.cell_center(focus)
+		if battle and _view.cells != null and not _view.cells.forecast.is_empty():
+			dest = WorldView.cell_center(_view.cells.forecast.steps.back())
 		for body: MeshInstance3D in _props:
-			if not _faded.has(body) and _blocks(body, camera, feet, head, ray):
+			if not _blocks(body, camera, feet, head, ray) and not (focus.x >= 0 and _blocks(body, camera, dest, dest + Vector3.UP * 1.45, ray)):
+				continue
+			blocking[body] = true
+			if not _faded.has(body):
 				_faded[body] = body.transparency
 	for body: MeshInstance3D in _faded.keys():
 		var original: float = _faded[body]
-		var target: float = maxf(original, 0.90) if _view.waking else original
+		var opacity_loss: float = 0.90 if _view.waking else 0.79
+		var target: float = maxf(original, opacity_loss) if blocking.has(body) else original
 		body.transparency = move_toward(body.transparency, target, delta / FADE_OUT)
-		if not _view.waking and is_equal_approx(body.transparency, original):
+		if not blocking.has(body) and is_equal_approx(body.transparency, original):
 			_faded.erase(body)
 
 
@@ -109,7 +124,7 @@ func _covered(camera: Camera3D) -> bool:
 				if _crosses(box, feet, head, ray):
 					return true
 	for body: MeshInstance3D in _props:
-		if _blocks(body, camera, feet, head, ray):
+		if body.transparency < 0.6 and _blocks(body, camera, feet, head, ray):
 			return true
 	return false
 

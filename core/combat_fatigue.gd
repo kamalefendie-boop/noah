@@ -57,6 +57,7 @@ static func _go_quiet(c: Dictionary) -> void:
 			var code: String = str(u["npc"])
 			if code != "" and WorldState.npcs.has(code):
 				WorldState.npcs[code]["entry"] = -3
+			Combat.release_knives(c, uid)
 			(c["units"] as Dictionary).erase(uid)
 			continue
 		u["tired"] = 0
@@ -87,6 +88,12 @@ static func _go_quiet(c: Dictionary) -> void:
 
 ## Затихший бой забыт (начался другой): враги остаются, где стояли, — как люди в мире их больше нет.
 static func forget_quiet() -> void:
+	var c: Dictionary = WorldState.quiet_combat
+	if not c.is_empty():
+		for uid: String in Combat.unit_ids(c):
+			Combat.release_knives(c, uid)
+		for k: Array in c["knives"]:
+			WorldState.ground.append([int(k[0]), int(k[1]), Combat.KNIFE_ITEM])
 	WorldState.quiet_combat = {}
 
 

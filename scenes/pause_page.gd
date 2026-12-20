@@ -103,6 +103,7 @@ var vsync: CheckButton
 var sliders: Dictionary = {}
 var msaa_choice: OptionButton
 var shadow_choice: OptionButton
+var reading_choice: OptionButton
 var scale_choice: OptionButton
 var mode_choice: OptionButton
 var size_choice: OptionButton
@@ -171,6 +172,9 @@ func _build_controls(box: VBoxContainer) -> void:
 
 
 func _build_interface(box: VBoxContainer) -> void:
+	_subhead(box, "Комфорт")
+	reading_choice = _choice(_grid(box), "Текст и подсказки", ["100%", "115%", "130%"], func(i: int) -> void:
+		Settings.text_percent = Settings.TEXT_SIZES[i])
 	var row: HBoxContainer = HBoxContainer.new()
 	box.add_child(row)
 	row.add_theme_constant_override("separation", 12)
@@ -194,16 +198,17 @@ func _build_interface(box: VBoxContainer) -> void:
 		var layer: GradeLayer = get_node_or_null("/root/Grade") as GradeLayer
 		if layer != null:
 			layer.apply_setting())
-	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
-		Settings.perf_monitor = on
-		_apply())
 	pause_unfocused = _toggle(box, "Пауза, когда окно игры не в фокусе", func(on: bool) -> void:
 		Settings.pause_unfocused = on
 		Settings.save())
-	_subhead(box, "Игра")
+	_subhead(box, "Правила арки")
 	forgiving = _toggle(box, "Прощающий режим: после конца арки — назад на неделю", func(on: bool) -> void:
 		Settings.forgiving = on
 		Settings.save())
+	_subhead(box, "Помощь и диагностика")
+	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
+		Settings.perf_monitor = on
+		_apply())
 	for toggle: CheckButton in [slow, calm, grade, perf, pause_unfocused, forgiving]:
 		_shrink(toggle)
 	_subhead(box, "Логи   ·   сборка %s" % SessionLog.build_version())
@@ -490,6 +495,7 @@ func refresh() -> void:
 	wound_slashes.set_pressed_no_signal(not Settings.wound_drops)
 	wound_drops.set_pressed_no_signal(Settings.wound_drops)
 	wasd.set_pressed_no_signal(Settings.wasd)
+	reading_choice.select(Settings.TEXT_SIZES.find(Settings.text_percent))
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)
 	forgiving.set_pressed_no_signal(Settings.forgiving)
@@ -520,6 +526,9 @@ func refresh() -> void:
 func rebind(code: Key) -> void:
 	if code == KEY_ESCAPE:
 		refresh()
+		return
+	if code == KEY_5 or code == KEY_HOME:
+		precise.text = ("Занято · действие 5" if code == KEY_5 else "Занято · камера к Ною") + " · Esc — отмена"
 		return
 	var key: String = OS.get_keycode_string(code)
 	if key == "" or OS.find_keycode_from_string(key) != code or code in [

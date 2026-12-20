@@ -49,6 +49,7 @@ func _ready() -> void:
 	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
 	Knowledge.guessed.connect(func(_id: String, _t: String) -> void: play("ui_quill"))
 	Knowledge.chain_found.connect(func(_t: String) -> void: play("ui_chain"))
+	Actions.stone_landed.connect(func() -> void: play(_by_prefix("actions", "b:stone")))
 	Actions.finished.connect(func(id: String, _l: String) -> void: play(_by_prefix("actions", id)))
 	Dialogues.node_shown.connect(_on_node_shown)
 	Head.noah_woke.connect(func(_m: String, _r: String) -> void: play("wake"))

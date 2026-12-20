@@ -6,6 +6,14 @@ const PATH: String = "user://settings.json"
 
 ## «Медленная стрелка» в мини-игре броска и хватки: вдвое медленнее, ширина полосы та же
 ## (раздел 15, «Бросок ножа»; решено 10 декабря 2026). По умолчанию выключена.
+const TEXT_SIZES: Array[int] = [100, 115, 130]
+static var text_percent: int = 100
+
+
+static func reading_size(base: int) -> int:
+	return roundi(float(base) * text_percent / 100.0)
+
+
 static var slow_needle: bool = false
 ## Знак ранения под фигурой при наведении. По умолчанию — засечки.
 static var wound_drops: bool = false
@@ -86,6 +94,7 @@ static func load_from(path: String) -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			data = parsed
+	text_percent = int(_pick(data.get("text_percent"), TEXT_SIZES, 100))
 	slow_needle = bool(data.get("slow_needle", false))
 	wound_drops = data.get("wound_drops") is bool and data["wound_drops"]
 	precise_key = str(data.get("precise_key", "E"))
@@ -134,7 +143,7 @@ static func save(path: String = "") -> void:
 	var f: FileAccess = FileAccess.open(path if path != "" else _path, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
+	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
 			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "sound_unfocused": sound_unfocused,
@@ -183,7 +192,7 @@ static func calm_flashback_on() -> bool:
 static func precise_keycode() -> Key:
 	load_once()
 	var k: Key = OS.find_keycode_from_string(precise_key)
-	return k if k != KEY_NONE else KEY_E
+	return k if k not in [KEY_NONE, KEY_5, KEY_HOME] else KEY_E
 
 
 static func _default_volume(bus: String) -> float:

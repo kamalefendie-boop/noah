@@ -1,5 +1,6 @@
 class_name DialogueView
 extends PanelContainer
+const Print = preload("res://scenes/engraving.gd")
 ## Окно разговора как в Disco Elysium (вынесено из hud.gd, #198): колонка справа, портрет, история
 ## реплик, ответы; в том же окне — предложение поймавшего (Catches). Только читает WorldState и
 ## Dialogues; выбор отдаёт командой мира через сигнал.
@@ -38,10 +39,7 @@ func _init(font: Font) -> void:
 	anchor_right = 1.0
 	anchor_top = 0.0
 	anchor_bottom = 1.0
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = DialoguePanel.BACKGROUND
-	sb.border_color = Color("b38f53")
-	sb.border_width_left = 2
+	var sb: StyleBoxTexture = Print.plate("cover")
 	sb.content_margin_left = 26
 	sb.content_margin_right = 22
 	sb.content_margin_top = 20
@@ -53,11 +51,7 @@ func _init(font: Font) -> void:
 	head.add_theme_constant_override("separation", 14)
 	var frame: PanelContainer = PanelContainer.new()
 	frame.custom_minimum_size = Vector2(132, 165)  # 4:5, как портреты для игры (480×600)
-	var fsb: StyleBoxFlat = StyleBoxFlat.new()
-	fsb.bg_color = Color(0.12, 0.11, 0.1)
-	fsb.border_color = Color("d8ad66")
-	fsb.set_border_width_all(1)
-	fsb.set_content_margin_all(4)
+	var fsb: StyleBoxTexture = Print.plate("black", 4)
 	frame.add_theme_stylebox_override("panel", fsb)
 	head.add_child(frame)
 	portrait = TextureRect.new()
@@ -152,7 +146,7 @@ func _transcript(who: String) -> String:
 		if speaker != previous and (speaker != who or previous != ""):
 			out += "[color=%s]%s — [/color]" % [COLOR_NOAH if speaker == "noah" else COLOR_NPC, _speaker(speaker)]
 		var color: String = COLOR_CURRENT if Dialogues.fresh_keys.has(line["key"]) else COLOR_FAMILIAR
-		out += "[font_size=20][color=%s]%s[/color][/font_size]" % [color, line["text"]]
+		out += "[font_size=%d][color=%s]%s[/color][/font_size]" % [Settings.reading_size(20), color, line["text"]]
 		previous = speaker
 	# Длинную историю соединяем с репликой один раз, после оформления всех строк.
 	var paragraphs: PackedStringArray = PackedStringArray(history)
@@ -162,6 +156,9 @@ func _transcript(who: String) -> String:
 
 
 func refresh() -> void:
+	if text.get_theme_font_size("normal_font_size") != Settings.reading_size(18):
+		text.add_theme_font_size_override("normal_font_size", Settings.reading_size(18))
+		text.add_theme_font_size_override("bold_font_size", Settings.reading_size(18))
 	var was_open: bool = visible
 	if Catches.offer_open():
 		_refresh_catch_offer()

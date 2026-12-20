@@ -149,6 +149,8 @@ func load_arc(errors: Array[String]) -> void:
 	load_tuning(errors)
 	combats = {}
 	var data: Dictionary = ArcData.combats()
+	# Снятые с игры бойцы из прежних составов не участвуют и в расчёте очереди.
+	var retired: Dictionary = ArcData.combat_tuning().get("retired_units", {})
 	for id: Variant in data:
 		var cd: Dictionary = data[id]
 		var where: String = "combats/%s.json" % id
@@ -158,6 +160,8 @@ func load_arc(errors: Array[String]) -> void:
 		var units: Array = []
 		for u: Variant in cd.get("units", []):
 			var ud: Dictionary = u
+			if ud.get("id", "") in retired.get(ud.get("kind", ""), []):
+				continue
 			if str(ud.get("side", "")) == LEGACY_OURS:
 				# Старое имя стороны (серая арка до перевода, #138): читается как ours; сторож пишет в список.
 				ud = ud.duplicate(true)
@@ -352,7 +356,28 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover"].has(verb)
+
+
+func can_recover(index: int) -> bool:
+	if index < 0 or index >= WorldState.fallen.size():
+		return false
+	var body: Dictionary = WorldState.fallen[index]
+	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or CombatHolds.holder_in(WorldState.combat) != "")):
+		return false
+	var at: Vector2i = Vector2i(body.x, body.y)
+	return Rules.dist(WorldState.noah_cell(), at) <= 1 and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+
+
+func recover_knives(index: int) -> void:
+	if not can_recover(index):
+		return
+	var knives: Array = WorldState.fallen[index].knives
+	var count: int = knives.size()
+	knives.clear()
+	WorldState.items["knives"] = int(WorldState.items["knives"]) + count
+	if is_active():
+		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
 
 
 # --- начало и конец --------------------------------------------------------
@@ -512,6 +537,8 @@ func _end(c: Dictionary, outcome: String) -> void:
 		return
 	var cd: Dictionary = combats.get(c["id"], {})
 	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя.
+	for uid: String in unit_ids(c):
+		release_knives(c, uid)
 	for k: Variant in c["knives"]:
 		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), KNIFE_ITEM])
 	var closed: Array[Array] = CombatGoals.close_goals(c, outcome)
@@ -656,8 +683,20 @@ func sync_all(c: Dictionary) -> void:
 		sync(c, uid)
 
 
+## После выбытия бойца ножи можно подобрать на его последней клетке.
+func release_knives(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c["units"][uid]
+	if not u.has("embedded_knives"):
+		return
+	for mark: Dictionary in u["embedded_knives"]:
+		(c["knives"] as Array).append([int(u["x"]), int(u["y"])])
+	u.erase("embedded_knives")
+
+
 func sync(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
+	if str(u["out"]) in ["dead", "fled", "abducted"]:
+		release_knives(c, uid)
 	var code: String = str(u["npc"])
 	if code == "" or not WorldState.npcs.has(code):
 		return

@@ -1,15 +1,17 @@
 class_name PersonFigure
 extends RefCounted
+const Fabric = preload("res://scenes/fabric.gd")
 ## Модель человека в лагере вместо капсулы (#286). Какая модель у кого — data/figures.json (вид,
 ## в мир не идёт; кого там нет — капсула). Внутри узла фигурки: модель, общая библиотека
 ## гуманоидов, кости ткани (ClothBones). Стойка, шаг или бег — по скорости фигурки, шаг анимации
-## под эту скорость (как у Ноя, NoahFigure.stride_speed); убитый — последний кадр смерти назад.
+## под эту скорость (как у Ноя, NoahFigure.stride_speed); убитый — последний кадр выбранного падения.
 ## Только вид: читает положение узла, в мир не пишет.
 
 const FIGURES: String = "res://data/figures.json"
 const Gear = preload("res://scenes/cast_equipment.gd")
+const FallPose = preload("res://scenes/fall_pose.gd")
 const ITEMS: Dictionary = {
-	"archer": "bow", "goblin_archer": "shortbow", "goblin_chief": "falchion",
+	"goblin": "hunter", "archer": "bow", "goblin_archer": "shortbow", "goblin_chief": "falchion",
 	"beggar": "axe", "horst": "sword", "knight": "sword", "sivy": "heavy_axe",
 	"spearman": "spear", "yon": "hunter", "shchuka": "thrower",
 }
@@ -29,6 +31,7 @@ var glow: StandardMaterial3D
 
 var _node: Node3D
 var _anim: AnimationPlayer
+var fall: FallPose
 var _key: String = ""
 var _last_pos: Vector3 = Vector3.ZERO
 var _speed: float = 0.0
@@ -152,6 +155,12 @@ func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 	_anim.name = "PersonAnim"
 	model.add_child(_anim)  # корень дорожек — модель: «%GeneralSkeleton:…»
 	_anim.add_animation_library(&"", lib)
+	fall = FallPose.new()
+	fall.name = "FallPose"
+	fall.player = _anim
+	sk.add_child(fall)
+	fall.space = FallPose.Space.new()
+	fall.space.install(sk, _anim)
 	if ClothBones.has_cloth(sk):
 		cloth = ClothBones.new()
 		cloth.name = "Cloth"
@@ -165,6 +174,7 @@ func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 		var palms: Gear.Pose = Gear.Pose.new()
 		palms.locomotion = _anim
 		sk.add_child(palms)
+	Fabric.install(sk, key)
 	glow = StandardMaterial3D.new()
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
@@ -193,19 +203,36 @@ static func anim_for(speed: float) -> StringName:
 	return &"run" if speed >= RUN_FROM else &"walk"
 
 
-## Поза по движению узла; dead — лежит (последний кадр смерти назад).
-func animate(delta: float, dead: bool) -> void:
+func begin_fall(record: Dictionary) -> float:
+	fall.configure(record)
+	var seconds: float = FallPose.SECONDS[fall.clip_name]
+	_anim.speed_scale = _anim.get_animation(fall.clip_name).length / seconds
+	_anim.play(fall.clip_name, 0.06)
+	return seconds
+
+
+func freeze_fall(record: Dictionary) -> void:
+	fall.configure(record)
+	_dead = false
+	animate(0.0, true)
+
+
+## Поза по движению узла; dead — лежит в том же положении, что в конце падения.
+func animate(delta: float, dead: bool, combatant: bool = false) -> void:
 	if _anim == null:
 		return
 	var moved: float = _node.position.distance_to(_last_pos)
 	_last_pos = _node.position
+	if not dead and (WorldView.Motion.acting(_anim) or (_anim.current_animation == fall.clip_name and _anim.is_playing())):
+		return
 	if dead != _dead:
 		_dead = dead
 		if dead:
-			_anim.play(NoahFigure.ANIM_DEATH_BACK, 0.0)
+			_anim.play(fall.clip_name, 0.0)
 			_anim.seek(_anim.current_animation_length, true)
 			_anim.pause()
 		else:
+			fall.configure({})
 			_anim.play(NoahFigure.ANIM_IDLE, ANIM_BLEND)
 	if _dead:
 		return
@@ -213,6 +240,9 @@ func animate(delta: float, dead: bool) -> void:
 		var speed: float = 0.0 if moved > NoahFigure.TELEPORT_M else moved / delta
 		_speed = lerpf(_speed, speed, minf(1.0, delta * NoahFigure.SPEED_SMOOTH))
 	var want: StringName = anim_for(_speed)
+	if combatant and want == NoahFigure.ANIM_IDLE and ITEMS.get(_key, "") in ["hunter", "thrower", "bow", "shortbow"]:
+		WorldView.Motion.ready(_anim, ITEMS[_key] in ["bow", "shortbow"])
+		return
 	if _anim.current_animation != String(want):
 		_anim.play(want, ANIM_BLEND)
 	if want == NoahFigure.ANIM_IDLE:

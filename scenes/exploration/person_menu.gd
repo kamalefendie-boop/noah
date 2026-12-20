@@ -16,14 +16,14 @@ var hover_line: HoverLine = HoverLine.new(HoverLine.RIGHT)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(4, 4, size.x - 8, size.y - 8), Color("80623f"), false, 1)
+	Ink.Print.jewel(self, Vector2(size.x * 0.5, 4), 5)
 
 
 func _init() -> void:
 	hide()
 	theme = Theme.new()
 	theme.default_font = Ink.font()
-	add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Ink.GOLD, 11))
+	add_theme_stylebox_override("panel", Ink.Print.plate("cover", 11))
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 2)
 	_list.custom_minimum_size.x = 176
@@ -138,8 +138,12 @@ func open_for(who: String, run: bool) -> void:
 		b.custom_minimum_size.x = 205
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		Ink.style(b, entry["hold"])
-		for state: String in ["normal", "hover", "pressed"]:
-			b.get_theme_stylebox(state).content_margin_left = 38
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var skin: StyleBox = b.get_theme_stylebox(state)
+			skin.content_margin_left = 38
+			skin.content_margin_right = 6
+			skin.content_margin_top = 6
+			skin.content_margin_bottom = 6
 		# Предсказание Ноя — строкой справа сразу по наведению (#337); цена — уже на кнопке.
 		if not id.begins_with("b:") and not id.begins_with("talk:"):
 			hover_line.bind(b, Actions.hint(id))
@@ -193,6 +197,28 @@ func place(at: Vector2, bounds: Vector2, gap: float, occupied: Array[Rect2] = []
 			least = overlap
 		if least == 0.0:
 			break
+	# У самого края экрана все восемь вариантов иногда попадают на подпись.
+	# Сдвигаем панель вдоль ближайшей границы занятого прямоугольника.
+	if least > 0:
+		var anchor: Vector2 = best
+		var distance: float = INF
+		for obstacle: Rect2 in occupied:
+			var area: Rect2 = obstacle.grow(6)
+			if not area.intersects(Rect2(anchor, size)):
+				continue
+			for corner: Vector2 in [Vector2(area.position.x-size.x,anchor.y), Vector2(area.end.x,anchor.y),
+					Vector2(anchor.x,area.position.y-size.y), Vector2(anchor.x,area.end.y)]:
+				var candidate: Rect2 = Rect2(corner.round(),size)
+				if not frame.encloses(candidate) or candidate.grow(gap-1).has_point(at):
+					continue
+				var cost: float = 0
+				for other: Rect2 in occupied:
+					cost += candidate.intersection(other.grow(5)).get_area()
+				var delta: float = corner.distance_squared_to(anchor)
+				if cost < least or (cost == least and delta < distance):
+					best = corner
+					least = cost
+					distance = delta
 	position = best.round()
 
 

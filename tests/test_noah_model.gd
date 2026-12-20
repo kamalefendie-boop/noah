@@ -40,13 +40,6 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	WorldState.combat = {"active": true}
 	fig._show_knives()
 	assert_true(fig._held_knife.visible)
-	assert_eq(fig._held_knife.grip, 0.0)
-	var reach: float = fig._held_knife.settings["reach_s"]
-	fig._show_knives(reach - 0.10)
-	assert_gt(fig._held_knife.grip, 0.0)
-	assert_lt(fig._held_knife.grip, 1.0)
-	assert_false(fig._held_knife.main.visible)
-	fig._show_knives(0.11)
 	assert_eq(fig._held_knife.grip, 1.0)
 	assert_true(fig._held_knife.main.is_visible_in_tree())
 	assert_eq(WorldState.items["knives"], 3)
@@ -59,7 +52,7 @@ func test_visible_knives_follow_inventory_and_combat() -> void:
 	WorldState.items = items
 
 
-func test_draw_from_chest_keeps_wrist_aligned_and_grip_stable() -> void:
+func test_low_guard_keeps_wrist_aligned_and_grip_stable() -> void:
 	var holder: Node3D = Node3D.new()
 	add_child_autofree(holder)
 	var fig: NoahFigure = NoahFigure.new()
@@ -70,16 +63,14 @@ func test_draw_from_chest_keeps_wrist_aligned_and_grip_stable() -> void:
 	fig.build(holder, null, null)
 	var sk: Skeleton3D = fig._noah_skeleton
 	var wrist: int = sk.find_bone("RightHand")
-	var reach: float = fig._held_knife.settings["reach_s"]
-	var guard: float = fig._held_knife.settings["guard_s"]
 	for motion: StringName in LOOPS:
 		fig._noah_anim.play(motion)
-		fig._held_knife.advance_draw(false, 0.0)
+		fig._held_knife.hold_knife(false)
 		var grip: Transform3D = Transform3D.IDENTITY
 		var previous: Quaternion = Quaternion.IDENTITY
 		for i: int in 21:
-			var time: float = reach * minf(i / 10.0, 1.0) + guard * maxf(0.0, (i - 10) / 10.0)
-			fig._show_knives(time - fig._held_knife.elapsed)
+			var time: float = fig._noah_anim.current_animation_length * i / 21.0
+			fig._show_knives()
 			sk.reset_bone_poses()
 			fig._noah_anim.seek(fposmod(time, fig._noah_anim.current_animation_length), true)
 			fig._held_knife._process_modification()
@@ -91,23 +82,20 @@ func test_draw_from_chest_keeps_wrist_aligned_and_grip_stable() -> void:
 			if i > 0:
 				assert_lt(rad_to_deg(previous.angle_to(rotation)), 65.0, motion)
 			previous = rotation
-			assert_eq(fig._held_knife.main.visible, i >= 10)
-			if i < 10:
-				continue
+			assert_true(fig._held_knife.main.visible)
 			var knife: Transform3D = fig._held_knife.main.transform
 			var chest: Transform3D = sk.get_bone_global_pose(sk.find_bone("UpperChest"))
 			var local: Vector3 = chest.affine_inverse() * knife.origin
 			assert_almost_eq(knife.basis.y.length(), 0.85, 0.0001)
-			if i == 10:
-				assert_lt(local.distance_to(Vector3(0.0, 0.0, 0.16)), 0.063, motion)
+			assert_lt(local.x, -0.13, motion)
+			assert_lt(local.y, -0.13, motion)
+			assert_gt(knife.basis.y.normalized().dot(chest.basis.z), 0.55, motion)
+			if i == 0:
 				grip = knife.affine_inverse() * hand
 			else:
 				var held: Transform3D = knife.affine_inverse() * hand
 				assert_lt(held.origin.distance_to(grip.origin), 0.0001)
 				assert_gt(held.basis.y.normalized().dot(grip.basis.y.normalized()), 0.9999)
-			if i == 20:
-				assert_gt(knife.basis.y.normalized().dot(chest.basis.y), 0.8)
-				assert_gt(local.z, 0.24)
 	WorldState.combat = combat
 	WorldState.items = items
 
@@ -155,7 +143,7 @@ func test_last_knife_reaches_target_once_and_view_does_not_spend_it_again() -> v
 	view.refresh()
 	assert_false(view.throwing())
 	assert_eq(WorldState.items["knives"], 1)
-	World.submit("cthrow:g_spear,body,auto")
+	World.submit("cthrow:g_archer,body,auto")
 	World.step()
 	view.refresh()
 	assert_eq(WorldState.items["knives"], 0)
@@ -166,20 +154,17 @@ func test_last_knife_reaches_target_once_and_view_does_not_spend_it_again() -> v
 	assert_false(player.active)
 	fig.pause_throw(false)
 	assert_true(player.active)
-	player.advance(0.30)
-	fig._held_knife._process_modification()
-	assert_false(fig._held_knife.main.visible)
-	player.advance(0.20)
+	assert_false(player.get_animation(player.current_animation).has_marker(&"draw"))
+	player.advance(0.1)
 	fig._held_knife._process_modification()
 	assert_true(fig._held_knife.main.is_visible_in_tree())
-	var chest: Transform3D = fig._noah_skeleton.get_bone_global_pose(fig._noah_skeleton.find_bone("UpperChest"))
-	assert_lt(chest.origin.distance_to(fig._held_knife.main.position), 0.23)
-	player.advance(0.70)
+	assert_eq(fig._held_knife.grip, 1.0)
+	player.advance(fig._held_knife.release_time + 0.08 - player.current_animation_position)
 	view.refresh()
 	fig._held_knife._process_modification()
 	assert_gt(fig._held_knife.main.position.z, 1.0)
 	assert_true(view.is_playing())
-	player.advance(0.40)
+	player.advance(fig._held_knife.impact_time + 0.02 - player.current_animation_position)
 	fig._held_knife._process_modification()
 	view._process(0.0)
 	assert_false(view.throwing())
@@ -192,9 +177,12 @@ func test_last_knife_reaches_target_once_and_view_does_not_spend_it_again() -> v
 func test_ready_knife_stays_visible_and_second_throw_restarts_clip() -> void:
 	var fig: NoahFigure = _with_view().figure
 	var gear: NoahFigure.HandGear = fig._held_knife
-	gear.advance_draw(true, 1.1)
+	gear.hold_knife(true)
 	fig.throw_knife(4.0, "body", false)
-	fig._noah_anim.seek(0.24, true)
+	var player: AnimationPlayer = fig._noah_anim
+	assert_eq(player.current_animation_position, 0.0)
+	assert_true(gear.main.visible)
+	player.advance(0.24)
 	gear._process_modification()
 	assert_true(gear.main.visible)
 	assert_gt(gear.destination.x, 0.3, "промах идёт в сторону")
@@ -202,11 +190,174 @@ func test_ready_knife_stays_visible_and_second_throw_restarts_clip() -> void:
 	gear._process_modification()
 	assert_false(gear.main.visible)
 	fig.throw_knife(3.0, "leg", true)
+	assert_true(gear.main.visible)
+	assert_eq(player.current_animation_position, 0.0)
 	assert_true(fig.before_impact())
 	assert_eq(gear.destination, Vector3(0.0, 0.42, 3.0))
 	fig.play_noah_death(false)
 	assert_false(fig.before_impact())
 	assert_false(gear.main.visible)
+
+
+func test_free_hand_rehearsal_plants_feet_and_skips_chest_pose() -> void:
+	var old: bool = NoahFigure.rehearse_throws
+	NoahFigure.rehearse_throws = true
+	var fig: NoahFigure = _with_view().figure
+	var player: AnimationPlayer = fig._noah_anim
+	var sk: Skeleton3D = fig._noah_skeleton
+	var wrist: int = sk.find_bone("RightHand")
+	var elbow: int = sk.find_bone("RightLowerArm")
+	var knuckle: int = sk.find_bone("RightMiddleProximal")
+	var left: int = sk.find_bone("LeftFoot")
+	var right: int = sk.find_bone("RightFoot")
+	var times: Array[float] = []
+	for key: String in ["noah_throw_close", "noah_throw", "noah_throw_precise"]:
+		fig.rehearse(2.0 if key.ends_with("close") else 4.0, "precise" if key.ends_with("precise") else "body")
+		assert_eq(player.current_animation, "rehearsal/" + key)
+		var clip: Animation = player.get_animation(player.current_animation)
+		assert_false(clip.has_marker(&"draw"))
+		times.append(clip.get_marker_time(&"release"))
+		player.advance(0.10)
+		var l: Vector3 = sk.get_bone_global_pose(left).origin
+		var r: Vector3 = sk.get_bone_global_pose(right).origin
+		var drift: float = 0.0
+		var bend: float = 0.0
+		var to_chest: float = INF
+		var empty: bool = true
+		for frame: int in range(7, roundi(clip.length * 60.0)):
+			player.advance(1.0 / 60.0)
+			fig._held_knife._process_modification()
+			empty = empty and not fig._held_knife.main.visible
+			var hand: Vector3 = sk.get_bone_global_pose(wrist).origin
+			var palm: Vector3 = sk.get_bone_global_pose(knuckle).origin - hand
+			var chest: Transform3D = sk.get_bone_global_pose(sk.find_bone("UpperChest"))
+			to_chest = minf(to_chest, hand.distance_to(chest * fig._held_knife._vector("chest_m")))
+			bend = maxf(bend, palm.angle_to(hand - sk.get_bone_global_pose(elbow).origin))
+			drift = maxf(drift, l.distance_to(sk.get_bone_global_pose(left).origin))
+			drift = maxf(drift, r.distance_to(sk.get_bone_global_pose(right).origin))
+		assert_true(empty, key)
+		assert_lt(drift, 0.015, key)
+		assert_lt(rad_to_deg(bend), 26.0, key)
+		assert_gt(to_chest, 0.12, key)
+		player.advance(0.1)
+		fig.animate(0.01)
+	assert_lt(times[0], times[1])
+	assert_lt(times[1] + 0.2, times[2])
+	NoahFigure.rehearse_throws = old
+
+
+func test_three_throws_keep_rehearsed_motion_release_from_hand_and_land_on_time() -> void:
+	var fig: NoahFigure = _with_view().figure
+	var gear: NoahFigure.HandGear = fig._held_knife
+	var player: AnimationPlayer = fig._noah_anim
+	var sk: Skeleton3D = fig._noah_skeleton
+	var at: Vector3 = fig.noah.position
+	var times: Array[float] = []
+	for kind: String in ["noah_throw_close", "noah_throw", "noah_throw_precise"]:
+		var distance: float = 2.0 if kind.ends_with("close") else 4.0
+		fig.throw_knife(distance, "precise" if kind.ends_with("precise") else "body", true)
+		assert_eq(player.current_animation, kind)
+		var clip: Animation = player.get_animation(kind)
+		assert_false(clip.has_marker(&"draw"))
+		var source: AnimationLibrary = preload("res://assets/anim/noah_rehearsal.res")
+		assert_eq(gear.release_time, source.get_animation(kind).get_marker_time(&"release"))
+		assert_eq(player.speed_scale, 1.0)
+		times.append(gear.release_time)
+		assert_lt(gear.impact_time, clip.length)
+		fig.pause_throw(true)
+		assert_false(player.active)
+		fig.pause_throw(false)
+		for tick: int in range(1, roundi(gear.release_time / clip.step) - 2):
+			player.seek(clip.step * tick, true)
+			gear._process_modification()
+			assert_true(gear.main.visible)
+			assert_eq(gear.grip, 1.0)
+			assert_lt(gear.main.position.distance_to(sk.get_bone_global_pose(sk.find_bone("RightHand")).origin), 0.10)
+		player.seek(gear.release_time - 0.001, true)
+		gear._process_modification()
+		assert_false(fig.released_knife())
+		var from: Vector3 = gear.main.position
+		var aimed: Vector3 = gear.main.basis.y.normalized()
+		assert_lt(from.distance_to(sk.get_bone_global_pose(sk.find_bone("RightHand")).origin), 0.10)
+		player.advance(0.002)
+		gear._process_modification()
+		assert_true(fig.released_knife())
+		assert_lt(from.distance_to(gear.main.position), 0.035, "без скачка при выпуске")
+		assert_gt(aimed.dot(gear.main.basis.y.normalized()), 0.999, "без рывка клинка при выпуске")
+		player.seek(gear.impact_time - 0.001, true)
+		gear._process_modification()
+		assert_true(fig.before_impact())
+		var tip: Vector3 = gear.main.transform * (Vector3.UP * 0.238)
+		assert_lt(tip.distance_to(gear.destination), 0.02, "цели первым касается остриё")
+		assert_gt(gear.main.position.distance_to(gear.destination), 0.18, "рукоять остаётся снаружи")
+		player.advance(0.002)
+		gear._process_modification()
+		assert_false(gear.main.visible)
+		assert_false(fig.before_impact())
+		assert_eq(fig.noah.position, at)
+	assert_lt(times[0], times[1])
+	assert_lt(times[1] + 0.2, times[2])
+
+
+func test_knife_flies_straight_tip_first_ten_percent_faster_without_spinning() -> void:
+	var fig: NoahFigure = _with_view().figure
+	var gear: NoahFigure.HandGear = fig._held_knife
+	var player: AnimationPlayer = fig._noah_anim
+	for distance: float in [2.0, 3.0, 4.0, 8.0]:
+		fig.throw_knife(distance, "precise" if distance == 4.0 else "body", true)
+		var flight: float = gear.impact_time - gear.release_time
+		player.seek(gear.release_time + flight * 0.5, true)
+		gear._process_modification()
+		var start: Transform3D = gear._flight_pose(0.0)
+		var finish: Transform3D = gear._flight_pose(flight)
+		assert_lt(start.origin.distance_to(gear._launch.origin), 0.0001)
+		var release: Transform3D = player.get_animation(player.current_animation).get_meta("release_transform")
+		var previous_duration: float = clampf((distance - release.origin.z) / 9.3 + 0.025, 0.13, 0.65)
+		assert_almost_eq(flight * 1.10, previous_duration, 0.00001)
+		assert_gt(start.basis.y.dot(start.origin.direction_to(gear.destination)), 0.99999)
+		assert_lt((finish * (Vector3.UP * gear._tip)).distance_to(gear.destination), 0.0001)
+		for frame: int in 13:
+			var u: float = float(frame) / 12.0
+			var sample: Transform3D = gear._flight_pose(flight * u)
+			assert_true(sample.basis.is_equal_approx(start.basis), "ориентация постоянна до касания")
+			assert_lt(sample.origin.distance_to(start.origin.lerp(finish.origin, u)), 0.0001)
+			assert_lt(gear._wake._point(flight * u).distance_to(sample.origin), 0.0001)
+		assert_eq(gear._wake.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_null(gear._wake.material_overlay, "эффект не получает штриховку силуэта")
+		var pose: Transform3D = gear.main.transform
+		player.seek(gear.release_time + flight * 0.1, true)
+		gear._process_modification()
+		player.seek(gear.release_time + flight * 0.5, true)
+		gear._process_modification()
+		assert_true(gear.main.transform.is_equal_approx(pose), "положение не зависит от числа кадров")
+		player.seek(gear.impact_time + 0.01, true)
+		gear._process_modification()
+		assert_false(gear.main.visible)
+
+
+func test_crouched_throw_leaves_the_moving_hand_even_when_frame_skips_release() -> void:
+	var fig: NoahFigure = _with_view().figure
+	var gear: NoahFigure.HandGear = fig._held_knife
+	var player: AnimationPlayer = fig._noah_anim
+	var sk: Skeleton3D = fig._noah_skeleton
+	fig.throw_knife(8.0, "body", true)
+	assert_lt(gear.impact_time, player.current_animation_length)
+	player.advance(0.15)
+	fig._slump.crouch = 0.6
+	player.seek(gear.release_time, true)
+	fig._slump._process_modification_with_delta(0.0)
+	var expected: Transform3D = gear._palm(sk, "Right", 0.25)
+	player.seek(gear.release_time + 0.024, true)
+	fig._slump._process_modification_with_delta(0.0)
+	gear._process_modification()
+	assert_lt(gear._launch.origin.distance_to(expected.origin), 0.003)
+	assert_gt(gear._launch.basis.y.dot(expected.origin.direction_to(gear.destination)), 0.999)
+	assert_gt(gear.main.position.z, expected.origin.z + 0.1)
+	var launch: Transform3D = gear._launch
+	fig._slump.crouch = 0.0
+	player.advance(0.1)
+	gear._process_modification()
+	assert_eq(gear._launch, launch, "после выпуска нож больше не следует за рукой")
 
 
 func test_model_loads_with_profile_skeleton_and_head() -> void:

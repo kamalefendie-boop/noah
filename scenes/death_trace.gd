@@ -191,7 +191,7 @@ func _shoot_silhouettes(blots: Array[Texture2D]) -> void:
 		if length <= 0.0:
 			vp.queue_free()
 			continue
-		fig.play_noah_death(pose == "back", 1.0, length)
+		fig.play_noah_death(pose == "back", 1.0, length, false)
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		if not is_inside_tree():
