@@ -113,9 +113,10 @@
         "docs/art/review/409"
       ],
       "note": "c1dcbad3, GUT 1431/1433, 2 pending. Снимки, пути и запуск прошли. Claude принял, ждём CI.",
-      "updated": "2026-12-20T02:02:03+00:00",
+      "updated": "2026-12-20T02:11:07+00:00",
       "slot": true,
-      "pr": 411
+      "pr": 411,
+      "merging": true
     }
   }
 }
