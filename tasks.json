@@ -192,7 +192,8 @@
         "assets/sound/licenses.csv"
       ],
       "note": "",
-      "updated": "2026-12-20T22:18:56+00:00"
+      "updated": "2026-12-20T22:19:35+00:00",
+      "slot": true
     }
   }
 }
