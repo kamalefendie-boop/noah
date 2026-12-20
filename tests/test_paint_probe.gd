@@ -360,6 +360,8 @@ func test_horst_painted_cut_and_screen() -> void:
 		if hall.ink[part].get_shader_parameter("near_wall")==true:
 			count+=1
 	assert_gt(count,0)
+	camp.inspect(Vector2(56.,76.43),13.)
+	assert_eq(mat.get_shader_parameter("outside"),0.,"У частокола справа от силуэта нет среза")
 	camp.inspect(Vector2(52.4,79.7),11.)
 	assert_eq(mat.get_shader_parameter("inside"),0.)
 	assert_eq(mat.get_shader_parameter("outside"),1.)

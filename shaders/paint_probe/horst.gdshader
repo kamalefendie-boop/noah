@@ -22,9 +22,9 @@ void vertex() {
 
 void fragment() {
 	vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
-	float distance_to_rim = length(delta.xy)-radius;
+	float distance_to_rim = length(delta.xy*vec2(1.,.82))-radius;
 	float circle = step(distance_to_rim,0.);
-	float stroke = (1.-smoothstep(.007,.017,distance_to_rim))*step(0.,distance_to_rim);
+	float stroke = (1.-smoothstep(.012,.029,distance_to_rim))*step(0.,distance_to_rim);
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	float cut = (near_wall ? inside : 0.) + outside*circle*step(-.65,delta.z);
 	if (world.y>rim && rank<cut) { discard; }
@@ -38,7 +38,7 @@ void fragment() {
 	vec3 pale = mix(linen,grey*vec3(1.46,.90,.48),.58);
 	linen = mix(linen,pale*(1.46-.53*soot),body);
 	ALBEDO = opened ? texture(room,sheet_uv).rgb : linen;
-	if (rank<outside && delta.z>-.65) {
+	if (rank<outside) {
 		ALBEDO = mix(ALBEDO,vec3(.008,.004,.002),stroke);
 	}
 }

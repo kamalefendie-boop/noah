@@ -47,6 +47,8 @@ func _add(objects: Dictionary,key: String,cover: Texture2D,room: Texture2D,smoot
 		mat.set_shader_parameter("lift",.24)
 		mat.set_shader_parameter("tent",true)
 		mat.set_shader_parameter("ward",key=="healer_tent")
+		mat.set_shader_parameter("olive",key=="convoy_tent_2")
+		mat.set_shader_parameter("squad",key.begins_with("squad_tent_"))
 		mat.set_shader_parameter("peak",tent.peak)
 		var original := part.material_override as ShaderMaterial
 		if original!=null and original.get_shader_parameter("repairs")==true and original not in tent.fades:

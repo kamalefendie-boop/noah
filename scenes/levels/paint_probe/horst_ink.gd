@@ -6,6 +6,7 @@ const COVER = preload("res://assets/paint_probe/horst/outside.jpg")
 const ROOM = preload("res://assets/paint_probe/horst/inside.jpg")
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
+var screen := 0.
 var floor_disk := MeshInstance3D.new()
 
 
@@ -30,11 +31,10 @@ func setup(tent: Prop) -> void:
 		mat.set_shader_parameter("anchor",tent.global_position)
 		mat.set_shader_parameter("floor_layer",part==floor_disk)
 		mat.set_shader_parameter("near_wall",orig!=null and orig.get_shader_parameter("near_wall")==true)
-		mat.set_shader_parameter("radius",Prop.RADIUS)
+		mat.set_shader_parameter("radius",.79)
 		mat.set_shader_parameter("rim",Prop.RIM)
 		mat.set_shader_parameter("inside",tent.inside_cut)
 		mat.set_shader_parameter("outside",tent.screen_cut)
-		tent.surfaces.append(mat)
 		frames[part] = part.material_override
 		ink[part] = mat
 	set_painted(true)
@@ -44,3 +44,30 @@ func set_painted(value: bool) -> void:
 	floor_disk.visible = value
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]
+
+
+# У шатра круглый карниз. Общий прямоугольник с запасом 2 м даёт
+# ложный вырез сбоку. Проверяем след героя на плоскости камеры.
+func sync(tent: Prop, point: Vector3, cam: Camera3D, delta: float) -> void:
+	var p := point-tent.global_position
+	var side := absf(p.dot(cam.global_basis.x))
+	var away := -p.dot(cam.global_basis.z.slide(Vector3.UP).normalized())
+	var pad := 24.*cam.size/maxf(1.,cam.get_viewport().get_visible_rect().size.y)
+	# Полуширина плеч 28 см. Ближняя к центру точка силуэта.
+	var x := maxf(0.,side-.28-pad)
+	var hit := false
+	if away>0. and x<3.53 and not tent.contains(point):
+		var back := sqrt(3.53*3.53-x*x)
+		var up := cam.global_basis.y
+		var horizon := Vector3(up.x,0.,up.z).length()
+		# При угле 50° задняя кромка карниза выше ската в проекции.
+		hit = (away-back)*horizon <= 2.35*up.y+pad
+	var prev := screen
+	screen = move_toward(screen,float(hit),delta/Prop.TIME)
+	var first: ShaderMaterial = ink[floor_disk]
+	if prev==0. and screen==0. and first.get_shader_parameter("inside")==tent.inside_cut:
+		return
+	for mat: ShaderMaterial in ink.values():
+		mat.set_shader_parameter("inside",tent.inside_cut)
+		mat.set_shader_parameter("actor",point+Vector3.UP*.85)
+		mat.set_shader_parameter("outside",screen)

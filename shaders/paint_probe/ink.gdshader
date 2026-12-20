@@ -8,6 +8,8 @@ uniform float lift;
 uniform bool timber;
 uniform bool stumps;
 uniform bool ward;
+uniform bool olive;
+uniform bool squad;
 uniform bool straighten;
 uniform bool terrain;
 uniform bool wagon;
@@ -72,6 +74,20 @@ void fragment() {
 		if (door_post && rank<post_cut && world.y<peak-.1) { discard; }
 		if (near_side && rank<opening && world.y>.4) { discard; }
 		if (furnishings && rank>=opening) { discard; }
+		if (rank>=opening && (squad || olive)) {
+			vec3 cloth = sample_ink.rgb;
+			float tone = dot(cloth,vec3(.30,.58,.12));
+			float hem = 1.-smoothstep(.04,.58,world.y-anchor.y);
+			if (squad) {
+				float moss = smoothstep(.64,.94,cloth.g/max(.006,cloth.r));
+				// На выцветшей ткани убираем только зеленоватые пятна.
+				sample_ink.rgb = mix(cloth,tone*vec3(1.22,.81,.47),moss*(1.-smoothstep(.64,1.34,world.y-anchor.y)));
+			} else {
+				float stripe = smoothstep(.045,.17,tone);
+				float worn = smoothstep(.01,.12,tone);
+				sample_ink.rgb = cloth*(1.-.25*stripe)*mix(vec3(1.),vec3(.66,.49,.39),hem*(1.-.47*worn));
+			}
+		}
 		if (rank<opening) {
 			sample_ink = texture(room,sheet_uv);
 			if (ward) {

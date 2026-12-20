@@ -63,6 +63,9 @@ func _start() -> void:
 	_underlay()
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
+	land.set_shader_parameter("biomes",preload("res://assets/ground/weights0_pad.png"))
+	land.set_shader_parameter("land_pad",Ground.PAD)
+	land.set_shader_parameter("land_extent",Ground.EXTENT)
 	land.set_shader_parameter("bank",BANK)
 	land.set_shader_parameter("hill",HILL)
 	land.set_shader_parameter("woodland",WOODLAND)
@@ -161,6 +164,8 @@ func set_painted(value: bool) -> void:
 func _update_view(delta: float) -> void:
 	super(delta)
 	squad_ink.sync()
+	if horst_ink.floor_disk.is_inside_tree():
+		horst_ink.sync(pavilion,actor.global_position,floor_view.camera,delta)
 	ford_ink.sync(actor.global_position)
 	wagon_ink.sync(actor.global_position)
 

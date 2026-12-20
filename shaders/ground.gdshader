@@ -51,6 +51,11 @@ void fragment() {
 	vec2 q = (p + margin) / extent;
 	vec2 warp = vec2(noise2(p*.72), noise2(p*.73+41.0)) - .5;
 	vec2 edge = (warp*.27 + (vec2(noise2(p*4.0), noise2(p*4.0+13.0))-.5)*.10) / extent;
+	// У опушки подстилка врезается в луг неравномерными языками.
+	vec4 land = texture(weights0,q);
+	float wild = smoothstep(.5,.91,land.b+land.a);
+	vec2 fringe = vec2(noise2(p*.39+9.),noise2(p*.41-6.))-.5;
+	edge += wild*(fringe*2.7+warp*.81)/extent;
 	vec4 a = texture(weights0, q+edge);
 	vec4 b = texture(weights1, q+edge);
 	vec2 uv = (p + warp*.31) / 6.0;
@@ -58,7 +63,9 @@ void fragment() {
 	vec3 dirt = layer(earth_dry, uv, second, 0.0);
 	vec3 wet = layer(mud, uv, second, 0.0);
 	vec3 path = layer(earth_dry, uv*1.36, second, 0.0)*.70;
-	vec3 meadow = layer(grass, uv, second, .39);
+	vec3 meadow = layer(grass, uv*1.34, second, .24);
+	float shade = dot(meadow,vec3(.27,.62,.11));
+	meadow = mix(meadow,shade*vec3(1.13,.97,.56),.62);
 	vec3 forest = layer(forest_floor, uv, second, 0.);
 	vec3 sand = layer(bank, uv, second, 0.);
 	vec3 gravel = layer(rock, uv, second, 0.);

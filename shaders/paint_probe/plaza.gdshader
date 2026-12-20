@@ -20,6 +20,9 @@ uniform sampler2D ford : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D road : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D brush : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D meadow : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D biomes : filter_linear, repeat_disable;
+uniform vec2 land_pad;
+uniform vec2 land_extent;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
@@ -45,6 +48,14 @@ float soot(vec2 origin, vec2 center, float scale) {
 	float side = step(768.,center.x)*768.;
 	pixel.x = clamp(pixel.x,side+5.,side+763.);
 	return 1.-texture(scorch,pixel/vec2(1536.,1024.)).r;
+}
+
+float variation(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 f = smoothstep(vec2(0.),vec2(1.),fract(p));
+	vec4 corners = dot(cell,vec2(127.1,311.7))+vec4(0.,127.1,311.7,438.8);
+	vec4 s = fract(sin(corners)*43758.54);
+	return mix(mix(s.x,s.y,f.x),mix(s.z,s.w,f.x),f.y);
 }
 
 void fragment() {
@@ -136,7 +147,20 @@ void fragment() {
 		}
 		edge = max(edge,grass);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
-		if (edge <= rank*135.) { discard; }
+		// За кольями оставляем истоптанную землю на 3–5 м. Дальше
+		// возвращается луг из раскладки, включая основу под живой травой.
+		vec2 p = world.xz;
+		float ragged = variation(p*.68)+.44*variation(p*3.1)-.72;
+		vec4 fields = texture(biomes,(p+land_pad)/land_extent);
+		float north_side = dot(vec2(54.,75.95)-p,vec2(.4415,.8973));
+		float verge = smoothstep(3.,4.7,north_side+ragged*2.);
+		float far_side = smoothstep(72.,77.,p.x);
+		float pasture = smoothstep(.21,.89,fields.b+fields.a+ragged*.57);
+		// Обоз стоит у границы старой карты луга. Оставляем его колеи
+		// и вытоптанный участок у белья и рва вплоть до берега.
+		float approach = smoothstep(85.,89.,p.y+ragged);
+		float reveal = max(verge*(1.-far_side),pasture*max(verge,far_side)*(1.-approach));
+		if (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal) { discard; }
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
 		if (ring>0.) {
