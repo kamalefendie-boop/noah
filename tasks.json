@@ -135,9 +135,10 @@
         "docs/reviews/steam-tags-fable-2026-12-20.md"
       ],
       "note": "только два md",
-      "updated": "2026-12-20T12:54:16+00:00",
+      "updated": "2026-12-20T12:54:23+00:00",
       "slot": true,
-      "pr": 417
+      "pr": 417,
+      "merging": true
     }
   }
 }
