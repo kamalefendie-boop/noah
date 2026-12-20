@@ -11,6 +11,7 @@ const VIEW: Vector3 = Vector3(-40, 45, 0)
 @onready var camera: Camera3D = $Camera3D
 var focus: Vector2 = Vector2(71, 87)
 var grid: bool = false
+var _river_mask: Image
 
 
 func _ready() -> void:
@@ -21,7 +22,8 @@ func _ready() -> void:
 	land.set_shader_parameter("weights1", preload("res://assets/ground/weights1_pad.png"))
 	var river: ShaderMaterial = _plane($Water, preload("res://shaders/ground_water.gdshader"), .008)
 	river.set_shader_parameter("water", preload("res://assets/ground/water_pad.png"))
-	river.render_priority = 0
+	# Вода, пена, круги от ног, камни. Порядок не зависит от центра большой плоскости.
+	river.render_priority = -2
 	_details($Details)
 	camera.rotation_degrees = VIEW
 	get_viewport().size_changed.connect(_resize)
@@ -61,6 +63,8 @@ func _details(node: MultiMeshInstance3D) -> void:
 	batch.mesh = quad
 	batch.instance_count = patches.size()
 	var tex: Vector2 = atlas.get_size()
+	var stones: Array[Transform3D] = []
+	var crests: PackedByteArray = PackedByteArray()
 	for i: int in patches.size():
 		var row: Array = patches[i]
 		var entry: Dictionary = entries[int(row[3])]
@@ -80,9 +84,57 @@ func _details(node: MultiMeshInstance3D) -> void:
 			opacity = .14 if entry.kind == "puddle" else .09
 		if ford:
 			ratio = .91
+			stones.append(wake_transform(row,metres[1]))
+			crests.append(int(has_crest(row)))
 		batch.set_instance_color(i, Color(ratio * .25, float(ford), opacity))
 		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
 	node.multimesh = batch
+	_wakes(stones,crests)
+
+
+# Основной ряд на переправе разбивает воду. У боковых камней остаётся тёмная рябь.
+static func has_crest(row: Array) -> bool:
+	return row.size()>6 and row[6]=="step"
+
+
+# Один вызов отрисовки на весь брод. Центры и поперечник взяты из раскладки камней.
+static func wake_transform(row: Array, width: float) -> Transform3D:
+	var axes: Basis = Basis.IDENTITY.scaled(Vector3(2.0,1.,width*2.9))
+	return Transform3D(axes,Vector3(row[0]+.62,.011,row[1]))
+
+
+func _wakes(stones: Array[Transform3D], crests: PackedByteArray) -> void:
+	var wakes: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	wakes.name = "Wakes"
+	wakes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ford_wake.gdshader")
+	mat.set_shader_parameter("water",preload("res://assets/ground/water_pad.png"))
+	mat.set_shader_parameter("extent",EXTENT)
+	mat.set_shader_parameter("margin",PAD)
+	mat.render_priority = -1
+	wakes.material_override = mat
+	var batch: MultiMesh = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = PlaneMesh.new()
+	batch.instance_count = stones.size()
+	for i: int in stones.size():
+		batch.set_instance_transform(i,stones[i])
+		batch.set_instance_custom_data(i,Color(float(crests[i]),0.,0.))
+	wakes.multimesh = batch
+	add_child(wakes)
+
+
+# В пробе нет Senses и клеток мира. Синяя компонента маски — пересечение брода и реки.
+func on_ford(point: Vector2) -> bool:
+	if _river_mask == null:
+		_river_mask = preload("res://assets/ground/water_pad.png").get_image()
+	if _river_mask == null or _river_mask.is_empty():
+		return false
+	var uv: Vector2 = (point+PAD)/EXTENT
+	var texel: Vector2i = Vector2i(uv*Vector2(_river_mask.get_size()))
+	return _river_mask.get_pixelv(texel).b>.5
 
 
 func _resize() -> void:

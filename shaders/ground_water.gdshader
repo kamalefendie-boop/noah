@@ -25,20 +25,22 @@ float noise2(vec2 p) {
 }
 
 
-// Длинные редкие штрихи вытянуты вдоль реки.
-float ripple(vec2 p, float t) {
-	vec2 cell = p*vec2(.36, 2.8);
-	cell.x += hash(vec2(floor(cell.y),7.))*8.;
+// Скорость постоянна вдоль каждой дорожки, иначе со временем штрихи растянутся.
+float ripple(vec2 p, float t, vec2 scale, float speed) {
+	vec2 cell = p*scale;
+	float row = hash(vec2(floor(cell.y),7.));
+	cell.x += row*8.-t*scale.x*speed*(.78+.44*row);
 	vec2 key = floor(cell);
 	float k = hash(key);
-	float phase = t*.53 + k*43.;
+	float phase = t*1.53 + k*43.;
 	vec2 q = fract(cell) - .5;
-	q.x -= .085*sin(phase);
-	q.y += (hash(key+8.)-.5)*.51 + .060*sin(q.x*14.+phase) + q.x*q.x*.63 + .016*sin(q.x*41.+phase);
+	q.x -= .035*sin(phase);
+	q.y += (hash(key+8.)-.5)*.51 + .044*sin(q.x*11.+phase) + q.x*q.x*.63 + .016*sin(q.x*41.+phase);
 	float tip = 1.-smoothstep(.06, .22+.18*hash(key-17.), abs(q.x));
 	float aa = max(.008, fwidth(cell.y)*.54);
-	float stroke = 1.-smoothstep(-aa,aa,abs(q.y)-.021*tip);
-	return stroke*tip*smoothstep(.56,.88,k)*(.64+.36*sin(phase));
+	float stroke = 1.-smoothstep(-aa,aa,abs(q.y)-.046*tip);
+	float echo = 1.-smoothstep(-aa,aa,abs(q.y-.135-.038*sin(phase))-.019*tip);
+	return (stroke+.56*echo)*tip*smoothstep(.08,.47,k)*(.64+.36*sin(phase));
 }
 
 float bank_mask(vec2 uv) {
@@ -54,18 +56,54 @@ void fragment() {
 	vec2 uv = (p + margin) / extent;
 	float t = frozen_time < 0. ? TIME : frozen_time;
 	float shore = (noise2(p*.89)-.5)*.17 + (noise2(p*2.08)-.5)*.027;
+	shore += .052*sin(t*1.72+p.x*2.7+shore*21.)+.019*sin(t*2.9-p.x*6.3);
 	vec2 centre = uv+vec2(0.,shore/extent.y);
 	vec2 dy = vec2(0.,.26/extent.y);
 	float cover = .54*bank_mask(centre)+.23*(bank_mask(centre+dy)+bank_mask(centre-dy));
-	float drift = noise2(p*vec2(.63,1.65)-vec2(t*.051,0.))-.5;
-	float grain = noise2(p*vec2(2.2,7.3)-vec2(t*.14,0.))-.5;
-	vec3 river = vec3(.028,.027,.021) * (1.+.45*drift+.16*grain);
-	river += vec3(.082,.074,.056)*ripple(p,t);
-	river *= .54 + .46*smoothstep(.48,.84,cover);
-	float wet = smoothstep(.016,.12,cover);
+	// Вторая компонента маски — мель. Берега ищем поперёк русла.
+	// Маска, расширенная на сушу, оставляет неровный след предыдущей волны.
+	vec2 reach = vec2(0.,(.27+.18*noise2(p*4.))/extent.y);
+	float damp = max(texture(water,uv+reach).r,texture(water,uv-reach).r);
+	if (max(cover,damp)<.015) { discard; }
+	float ford = texture(water,centre).g;
+	// Переход на мель растягиваем вдоль +X, чтобы границы маски
+	// не пересекали всю реку резкими поперечными полосами.
+	vec2 along = vec2(1./extent.x,0.);
+	float shoal = .28*ford;
+	for (int i=1; i<=3; i++) {
+		vec2 delta = along*float(i)*.88;
+		shoal += (.22-.05*float(i))*(texture(water,centre+delta).g+texture(water,centre-delta).g);
+	}
+	float depth = .0;
+	for (int i=1; i<=4; i++) {
+		vec2 step_uv = vec2(0.,float(i)*.97/extent.y);
+		depth += .25*min(texture(water,centre+step_uv).r,texture(water,centre-step_uv).r);
+	}
+	float drift = noise2(p*vec2(.34,2.7)-vec2(t*.10,0.))-.5;
+	depth = smoothstep(.0,.97,depth+.13*drift)*(1.-.68*shoal);
+	float grain = noise2(p*vec2(4.2,21.)-vec2(t*1.2,0.))-.5;
+	// Широкие пряди русла разрываются на быстрых участках.
+	float braid = noise2(p*vec2(.38,1.1)-vec2(.21*t,0.));
+	vec2 pen = p+vec2(0.,.24*drift+.013*grain+.29*braid);
+	float slow = ripple(pen,t,vec2(.72,7.3),.19);
+	float fast = ripple(pen,t,vec2(.183,2.4),1.08);
+	float eddy = ripple(pen+11.,t,vec2(.47,4.6),.37);
+	float brisk = smoothstep(.27,.93,depth);
+	float ink = mix(slow+.79*eddy, fast*smoothstep(.14,.66,braid)+.24*eddy,brisk);
+	vec3 river = mix(vec3(.061,.047,.024),vec3(.013,.010,.0046),depth);
+	river *= (1.+.31*drift+.21*grain+.24*(braid-.5))*(1.-.91*min(1.,ink));
+	float lace = sin(cover*41.+drift*6.+grain*3.-t*2.);
+	float froth = smoothstep(.52,.96,lace)*smoothstep(-.22,.21,grain+drift)
+		*(1.-smoothstep(.62,.98,cover));
+	river += vec3(.38,.31,.22)*froth;
+	// Бумага проступает на коротком участке гребня. Блик гаснет вместе со штрихом.
+	float flicker = sin(t*2.4+drift*4.+p.y*3.);
+	river += vec3(.56,.47,.32)*smoothstep(.63,.97,slow)*smoothstep(.8,.99,flicker)
+		*smoothstep(.04,.33,grain);
+	float wet = smoothstep(.07,.55,damp)*(.87+.25*grain);
 	float edge = smoothstep(.467,.508,cover);
 	vec2 border = min(uv,1.-uv)*extent;
-	vec3 colour = mix(vec3(.009,.006,.0035),river,edge);
+	vec3 colour = mix(vec3(.004,.002,.001),river,edge);
 	ALBEDO = mix(vec3(.011,.007,.005),colour,smoothstep(0.,10.,min(border.x,border.y)));
-	ALPHA = mix(.76*wet,1.,edge)*(grid ? .64 : 1.);
+	ALPHA = mix(.88*wet,.91+.09*depth-.36*mix(shoal,ford,.28),edge)*(grid ? .64 : 1.);
 }
