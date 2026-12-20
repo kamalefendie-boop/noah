@@ -4,6 +4,9 @@ const Layout = preload("res://scenes/levels/camp_grid.gd")
 const Backdrop = preload("res://scenes/levels/camp_backdrop.tscn")
 var layout: Layout
 var cam: Camera3D
+const Routine = preload("res://scenes/levels/camp_motion.gd")
+var routines: Dictionary[String, Routine] = {}
+var beds: Dictionary = {}
 
 
 func _ready() -> void:
@@ -21,10 +24,27 @@ func _ready() -> void:
 	var stage := Backdrop.instantiate()
 	stage.bind(noah, cam)
 	add_child(stage)
+	beds = Routine.Places.bedding(stage)
+	for code: String in _people:
+		var actor: PersonFigure = _people[code].figure
+		if actor != null:
+			for part: MeshInstance3D in actor.model.find_children("*","MeshInstance3D",true,false):
+				if part.layers == 1:
+					part.layers |= stage.HERO_LIGHT
+			var routine := Routine.new()
+			routine.attach(actor.skeleton,routines.size())
+			routines[code] = routine
+	_update_people()
 
 
 func _update_people(delta: float = 0.0) -> void:
 	super(delta)
+	for code: String in routines:
+		if not WorldState.npcs.has(code):
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		var row: Dictionary = Schedules.entries[code][npc.entry] if npc.entry >= 0 else {}
+		routines[code].update(_people[code],npc,row,beds,layout.anchors["big_fire"],delta)
 	if Hud.debug or _pointed == null or not WorldState.combat.is_empty():
 		return
 	for code: String in _people:
