@@ -10,6 +10,7 @@ uniform sampler2D forest_floor : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2D bank : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool grid = false;
+uniform bool ford_bed = false;
 uniform vec2 extent;
 uniform vec2 margin;
 varying vec2 ground;
@@ -50,6 +51,11 @@ void fragment() {
 	vec2 p = ground;
 	vec2 q = (p + margin) / extent;
 	vec2 warp = vec2(noise2(p*.72), noise2(p*.73+41.0)) - .5;
+	if (ford_bed) {
+		float radius = length((UV-.5)*2. + warp*.10);
+		float blend = 1.-smoothstep(.59,.98,radius);
+		if (blend <= hash(floor(p*160.))) { discard; }
+	}
 	vec2 edge = (warp*.27 + (vec2(noise2(p*4.0), noise2(p*4.0+13.0))-.5)*.10) / extent;
 	vec4 a = texture(weights0, q+edge);
 	vec4 b = texture(weights1, q+edge);
@@ -80,6 +86,7 @@ void fragment() {
 	ink += meadow*a.b + forest*a.a + sand*b.r + gravel*b.g;
 	ink /= dot(a+b,vec4(1.));
 	ink *= .9 + .2*noise2(p*.16);
+	if (ford_bed) { ink *= vec3(1.96,2.04,2.12); }
 	if (grid) {
 		vec2 lines = abs(fract(p+.5)-.5) / fwidth(p);
 		ink = mix(ink, vec3(.9,.71,.42), .52*(1.0-smoothstep(.3,1.1,min(lines.x,lines.y))));

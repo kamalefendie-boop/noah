@@ -7,6 +7,7 @@ const PAD: Vector2 = Vector2(20, 20)
 const EXTENT: Vector2 = WORLD + PAD * 2
 const TILES: Array[String] = ["earth_dry", "mud", "grass", "forest_floor", "bank", "rock"]
 const VIEW: Vector3 = Vector3(-40, 45, 0)
+const WAKE_OFFSET := .62
 
 var camera: Camera3D
 var focus: Vector2 = Vector2(71, 87)
@@ -89,13 +90,35 @@ func _details(node: MultiMeshInstance3D) -> void:
 		if entry.kind in ["ash", "burn", "puddle"]:
 			opacity = .14 if entry.kind == "puddle" else .09
 		if ford:
-			ratio = .91
+			ratio = 1.19
 			stones.append(wake_transform(row,metres[1]))
 			crests.append(int(has_crest(row)))
 		batch.set_instance_color(i, Color(ratio * .25, float(ford), opacity))
 		batch.set_instance_custom_data(i, Color(rect[0]/tex.x, rect[1]/tex.y, rect[2]/tex.x, rect[3]/tex.y))
 	node.multimesh = batch
 	_wakes(stones,crests)
+	if not stones.is_empty():
+		_ford_bed(stones)
+
+
+# Роспись лагеря лежит на .004. Открываем исходное дно только вокруг переправы.
+func _ford_bed(stones: Array[Transform3D]) -> void:
+	var bounds := Rect2(stones[0].origin.x,stones[0].origin.z,0.,0.)
+	for wake: Transform3D in stones:
+		bounds = bounds.expand(Vector2(wake.origin.x,wake.origin.z))
+	var bed := MeshInstance3D.new()
+	bed.name = "FordBed"
+	var plane := PlaneMesh.new()
+	# На южном берегу оставляем место для полосы травы за галькой.
+	plane.size = bounds.size + Vector2(15.,13.)
+	bed.mesh = plane
+	var center := bounds.get_center()
+	bed.position = Vector3(center.x-WAKE_OFFSET,.006,center.y+2.)
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: ShaderMaterial = $Land.material_override.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("ford_bed",true)
+	bed.material_override = mat
+	add_child(bed)
 
 
 # Основной ряд на переправе разбивает воду. У боковых камней остаётся тёмная рябь.
@@ -106,7 +129,7 @@ static func has_crest(row: Array) -> bool:
 # Один вызов отрисовки на весь брод. Центры и поперечник взяты из раскладки камней.
 static func wake_transform(row: Array, width: float) -> Transform3D:
 	var axes: Basis = Basis.IDENTITY.scaled(Vector3(2.0,1.,width*2.9))
-	return Transform3D(axes,Vector3(row[0]+.62,.011,row[1]))
+	return Transform3D(axes,Vector3(row[0]+WAKE_OFFSET,.011,row[1]))
 
 
 func _wakes(stones: Array[Transform3D], crests: PackedByteArray) -> void:
@@ -175,3 +198,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		grid = not grid
 		for node: MeshInstance3D in [$Land, $Water]:
 			(node.material_override as ShaderMaterial).set_shader_parameter("grid", grid)
+		if has_node("FordBed"):
+			$FordBed.material_override.set_shader_parameter("grid", grid)

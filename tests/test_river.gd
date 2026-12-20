@@ -9,6 +9,11 @@ func test_wakes_follow_ford_layout_downstream() -> void:
 	var floor_view: Node3D = add_child_autofree(preload("res://scenes/levels/ground_test.tscn").instantiate())
 	var wakes: MultiMeshInstance3D = floor_view.get_node("Wakes")
 	var water: MeshInstance3D = floor_view.get_node("Water")
+	var bed: MeshInstance3D = floor_view.get_node("FordBed")
+	assert_gt(bed.position.y,.004)
+	assert_lt(bed.position.y,water.position.y)
+	assert_true(bed.material_override.get_shader_parameter("ford_bed"))
+	assert_ne(bed.material_override,floor_view.get_node("Land").material_override)
 	var mat: ShaderMaterial = wakes.material_override
 	for key: String in ["extent","margin","water"]:
 		assert_eq(mat.get_shader_parameter(key),water.material_override.get_shader_parameter(key))
@@ -21,6 +26,9 @@ func test_wakes_follow_ford_layout_downstream() -> void:
 			continue
 		# Заглушка RenderingServer в headless не хранит матрицы MultiMesh.
 		var wake: Transform3D = Ground.wake_transform(row,atlas[int(row[3])].metres[1])
+		var local := bed.to_local(Vector3(row[0],0.,row[1]))
+		var uv := Vector2(local.x,local.z)/(bed.mesh as PlaneMesh).size
+		assert_lt(uv.length(),.30,"Камни лежат в сплошной части дна")
 		var main_row: bool = row[6]=="step"
 		assert_eq(Ground.has_crest(row),main_row)
 		foamy+=int(Ground.has_crest(row))
