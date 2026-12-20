@@ -99,10 +99,13 @@
         "assets/paint_probe",
         "shaders/paint_probe",
         "tests/test_paint_probe.gd",
-        "tests/test_paint_probe.gd.uid"
+        "tests/test_paint_probe.gd.uid",
+        "scenes/levels/camp/camp_layout.json",
+        "scenes/levels/camp_test.gd",
+        "tests/test_camp_layout.gd"
       ],
       "note": "Локально 925da825. Видео 26,2 с, срез и сравнения. GUT 1391 прошли, 2 ожидают. Ждём решения по пробе и публикации NO-397.",
-      "updated": "2026-12-19T16:27:02+00:00"
+      "updated": "2026-12-20T02:18:23+00:00"
     },
     "NO-410": {
       "title": "Живая трава на лугах",
