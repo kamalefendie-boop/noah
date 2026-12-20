@@ -128,7 +128,18 @@
       "issue": 420,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "assets/characters/sivy/sivy_rigged_v2.glb",
+        "assets/characters/sivy/sivy_rigged_v2.glb.import",
+        "assets/sound/licenses.csv",
+        "docs/art/review/420",
+        "tests/test_sivy_v2.gd",
+        "tests/test_sivy_v2.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-20T13:31:14+00:00"
     }
   }
 }
