@@ -33,6 +33,7 @@ func _ready() -> void:
 	for sheet: int in Atlas.SHEETS.size():
 		var mat := ShaderMaterial.new()
 		mat.shader = INK
+		mat.set_shader_parameter("birch",sheet==1)
 		mat.set_shader_parameter("sheet",load("res://assets/trees/%s.png"%Atlas.SHEETS[sheet]))
 		mat.set_shader_parameter("tint",[Vector3(.53,.85,.67),Vector3(.57,.74,.72),
 				Vector3(.52,.81,.67),Vector3(.71,.74,.61),Vector3(.58,.68,.59)][sheet])

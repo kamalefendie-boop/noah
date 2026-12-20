@@ -7,8 +7,8 @@ const NEAR := Vector3(.70710678,0,.70710678)
 const COS := .64278761
 const SIN := .76604444
 # Точка опоры и верх силуэта после росписи в долях листа.
-const ROOT := [.81,.81,.861,.861,.5,.5,.91,.91,.19,.19,.2,.2,.512,.512,.89,.895,.81,.81]
-const TIP := [.17,.023,.178,.068,.132,.011,.628,.584,.08,.058,.07,.058,.40,.4,.72,.68,.12,.12]
+const ROOT := [.81,.81,.888,.888,.5,.5,.91,.91,.19,.19,.2,.2,.512,.512,.89,.895,.81,.81]
+const TIP := [.17,.023,.189,.033,.132,.011,.628,.584,.08,.058,.07,.058,.40,.4,.72,.68,.12,.12]
 var cols: int
 var rows: int
 var bounds: Rect2
@@ -35,7 +35,7 @@ func _project(id: int) -> ArrayMesh:
 		bounds.size.y = 4.02 if id<6 else 3.18
 	center = Vector2(bounds.get_center().x,ROOT[id]*size.y)
 	if Atlas.tree(id):
-		center.x = size.x*{0:.245,1:.737,2:.25,3:.741,4:.264,5:.74,16:.23,17:.664}[id]
+		center.x = size.x*{0:.245,1:.737,2:.25,3:.746,4:.264,5:.74,16:.23,17:.664}[id]
 	cols = 24 if Atlas.tree(id) else 14
 	rows = 48 if Atlas.tree(id) else 12
 	pitch = bounds.size/Vector2(cols,rows)
