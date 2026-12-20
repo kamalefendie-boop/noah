@@ -120,7 +120,8 @@
         "scenes/levels/ground_test.tscn"
       ],
       "note": "",
-      "updated": "2026-12-19T23:45:54+00:00"
+      "updated": "2026-12-20T00:11:38+00:00",
+      "slot": true
     }
   }
 }
