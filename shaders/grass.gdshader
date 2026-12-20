@@ -16,6 +16,7 @@ varying float blade;
 varying flat float kind;
 varying flat float distant;
 varying flat float pressure;
+varying flat float tuft_seed;
 
 void vertex() {
 	vec2 p = MODEL_MATRIX[3].xz;
@@ -23,6 +24,7 @@ void vertex() {
 	float f = 1.-UV.y;
 	blade = f;
 	kind = INSTANCE_CUSTOM.x;
+	tuft_seed = INSTANCE_CUSTOM.w;
 	float tile = mod(kind,9.);
 	distant = smoothstep(7.,13.,2./abs(PROJECTION_MATRIX[1][1]));
 	float row = floor(tile/3.);
@@ -87,11 +89,14 @@ void fragment() {
 	float bias = mix(-.65,.19,distant);
 	vec4 ink = kind>=9. ? texture(wild,UV,bias) : texture(atlas,UV,bias);
 	if (kind==11.) {
-		// Сквозь плотную кочку выступают тонкие верхушки из среднего пучка.
+		// Гребень распадается на лезвия разной высоты. Фаза закреплена за кочкой.
 		vec2 local = (UV-vec2(2./3.+.005,.071))/vec2(.321,.207);
-		vec4 tips = texture(atlas,vec2(.338,.339)+local*vec2(.317,.276),bias);
-		ink.a *= 1.-smoothstep(.59,.83,blade);
-		ink.rgb = mix(ink.rgb,tips.rgb,tips.a*smoothstep(.39,.75,blade));
+		float phase = tuft_seed*6.283185;
+		float edge = .09*sin(local.x*17.+phase)+.055*sin(local.x*32.-phase);
+		vec2 blades = vec2(local.x,clamp(local.y-edge*blade,0.,1.));
+		vec4 tips = texture(atlas,vec2(.338,.339)+blades*vec2(.317,.276),bias);
+		ink.a *= 1.-smoothstep(.36,.63,blade-edge);
+		ink.rgb = mix(ink.rgb,tips.rgb,tips.a*smoothstep(.28,.65,blade));
 		ink.a = max(ink.a,tips.a);
 	}
 	ALPHA = ink.a;
@@ -99,7 +104,10 @@ void fragment() {
 	float tip = smoothstep(.40,.94,blade)*smoothstep(.72,1.04,tint);
 	float light = .19+.76*smoothstep(.02,.64,blade)+tip*.57*(1.-distant);
 	vec3 wash = kind==9. || kind==10. ? vec3(.91,.67,.53) : vec3(.74,.97,.66);
-	if (kind==11.) { wash *= 1.24+.68*smoothstep(.18,.71,blade); }
+	if (kind==11.) {
+		float crest = smoothstep(.18,.71,blade);
+		wash *= mix(1.24+.68*crest,1.-.35*crest,distant);
+	}
 	if (kind>=12. && kind<=15.) { wash *= 1.45; }
 	float line = smoothstep(.24,.73,ink.a);
 	vec3 colour = ink.rgb*wash*light*tint*line;

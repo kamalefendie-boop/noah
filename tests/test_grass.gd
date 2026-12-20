@@ -89,11 +89,16 @@ func test_mix_heights_and_waterside_sedge() -> void:
 	var counts: Array[int] = [0,0,0,0,0]
 	var total := 0
 	var sedge := 0
+	var shortest := 1.
+	var tallest := 0.
 	for y: int in [76,77,78,79,97]:
 		for x: int in 80:
 			var stems := land.scatter(Vector2i(x,y),Vector2.ONE)
 			for j: int in range(0,stems.size(),6):
 				var id := int(stems[j+4])
+				if id==11:
+					shortest = minf(shortest,stems[j+2])
+					tallest = maxf(tallest,stems[j+2])
 				if id==15:
 					sedge += 1
 					if y!=97:
@@ -106,6 +111,8 @@ func test_mix_heights_and_waterside_sedge() -> void:
 				counts[kind] += 1
 				total += 1
 	assert_gt(sedge,0)
+	assert_between(shortest,.17,.19)
+	assert_between(tallest,.38,.4)
 	for i: int in counts.size():
 		assert_almost_eq(float(counts[i])/total,[.4,.325,.075,.10,.10][i],.04)
 

@@ -139,7 +139,7 @@ func scatter(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 			height = .30+.10*_sample()
 		elif roll>=.72+.05*patch:
 			index = 11
-			height = .16+(.11+.12*cover)*_sample()
+			height = (.235+.05*cover)*lerpf(.6,1.4,_sample())
 		elif roll>=.40:
 			index = 9 if _sample()<.54 else 10
 			if index==10:
