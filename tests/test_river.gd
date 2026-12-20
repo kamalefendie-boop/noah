@@ -15,12 +15,17 @@ func test_wakes_follow_ford_layout_downstream() -> void:
 	var patches: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/ground/patches.json"))
 	var atlas: Array = JSON.parse_string(FileAccess.get_file_as_string(Ground.ART+"patches_atlas.json"))
 	var count: int = 0
+	var foamy: int = 0
 	for row: Array in patches:
 		if row.size()<=5 or row[5]!="ford":
 			continue
 		# Заглушка RenderingServer в headless не хранит матрицы MultiMesh.
 		var wake: Transform3D = Ground.wake_transform(row,atlas[int(row[3])].metres[1])
+		var main_row: bool = row[6]=="step"
+		assert_eq(Ground.has_crest(row),main_row)
+		foamy+=int(Ground.has_crest(row))
 		if DisplayServer.get_name()!="headless":
+			assert_eq(wakes.multimesh.get_instance_custom_data(count).r,float(main_row))
 			assert_true(wake.is_equal_approx(wakes.multimesh.get_instance_transform(count)))
 		assert_almost_eq(wake.origin.z,float(row[1]),.001)
 		assert_gt(wake.origin.x,float(row[0]))
@@ -28,6 +33,7 @@ func test_wakes_follow_ford_layout_downstream() -> void:
 		assert_gt(wake.origin.y,water.position.y)
 		count+=1
 	assert_eq(count,33)
+	assert_eq(foamy,17)
 	assert_eq(wakes.multimesh.instance_count,count)
 
 

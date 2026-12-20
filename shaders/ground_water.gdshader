@@ -66,13 +66,21 @@ void fragment() {
 	float damp = max(texture(water,uv+reach).r,texture(water,uv-reach).r);
 	if (max(cover,damp)<.015) { discard; }
 	float ford = texture(water,centre).g;
+	// Переход на мель растягиваем вдоль +X, чтобы границы маски
+	// не пересекали всю реку резкими поперечными полосами.
+	vec2 along = vec2(1./extent.x,0.);
+	float shoal = .28*ford;
+	for (int i=1; i<=3; i++) {
+		vec2 delta = along*float(i)*.88;
+		shoal += (.22-.05*float(i))*(texture(water,centre+delta).g+texture(water,centre-delta).g);
+	}
 	float depth = .0;
 	for (int i=1; i<=4; i++) {
 		vec2 step_uv = vec2(0.,float(i)*.97/extent.y);
 		depth += .25*min(texture(water,centre+step_uv).r,texture(water,centre-step_uv).r);
 	}
-	float drift = noise2(p*vec2(.73,2.7)-vec2(t*.28,0.))-.5;
-	depth = smoothstep(.0,.97,depth+.25*drift)*(1.-.68*ford);
+	float drift = noise2(p*vec2(.34,2.7)-vec2(t*.10,0.))-.5;
+	depth = smoothstep(.0,.97,depth+.13*drift)*(1.-.68*shoal);
 	float grain = noise2(p*vec2(4.2,21.)-vec2(t*1.2,0.))-.5;
 	// Широкие пряди русла разрываются на быстрых участках.
 	float braid = noise2(p*vec2(.38,1.1)-vec2(.21*t,0.));
@@ -83,7 +91,7 @@ void fragment() {
 	float brisk = smoothstep(.27,.93,depth);
 	float ink = mix(slow+.79*eddy, fast*smoothstep(.14,.66,braid)+.24*eddy,brisk);
 	vec3 river = mix(vec3(.061,.047,.024),vec3(.013,.010,.0046),depth);
-	river *= (1.+.42*drift+.21*grain+.39*(braid-.5))*(1.-.91*min(1.,ink));
+	river *= (1.+.31*drift+.21*grain+.24*(braid-.5))*(1.-.91*min(1.,ink));
 	float lace = sin(cover*41.+drift*6.+grain*3.-t*2.);
 	float froth = smoothstep(.52,.96,lace)*smoothstep(-.22,.21,grain+drift)
 		*(1.-smoothstep(.62,.98,cover));
@@ -97,5 +105,5 @@ void fragment() {
 	vec2 border = min(uv,1.-uv)*extent;
 	vec3 colour = mix(vec3(.004,.002,.001),river,edge);
 	ALBEDO = mix(vec3(.011,.007,.005),colour,smoothstep(0.,10.,min(border.x,border.y)));
-	ALPHA = mix(.88*wet,.91+.09*depth-.36*ford,edge)*(grid ? .64 : 1.);
+	ALPHA = mix(.88*wet,.91+.09*depth-.36*mix(shoal,ford,.28),edge)*(grid ? .64 : 1.);
 }

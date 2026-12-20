@@ -54,7 +54,7 @@ void fragment() {
         float wave = sin(p.x*47.+p.y*32.) + .52*sin(p.y*119.-p.x*62.);
         float chop = .5+.5*sin(p.y*39.+wave*1.9+p.x*25.);
         float crest = 1.-smoothstep(1.-width,1.+width,abs(h+2.6+wave));
-        float foam = crest*(1.-down)*smoothstep(.12,.87,chop);
+        float foam = crest*(1.-smoothstep(.04,.31,down))*smoothstep(.38,.9,chop);
         float cap = smoothstep(-width,width,h+3.*down-.45*wave);
         ALBEDO = mix(vec3(.42,.34,.21),ALBEDO,cap);
         pixel.a = max(cap,.75*foam);

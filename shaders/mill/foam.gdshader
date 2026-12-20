@@ -35,7 +35,7 @@ float wash(vec2 p) {
 
 void fragment() {
 	float shift = (angle-entry)*28.;
-	ALBEDO = vec3(.84,.72,.51);
+	ALBEDO = vec3(.63,.51,.33);
 	if (spray>.5) {
 		float frame = floor(fract((shift-delay*28.*speed)/TAU)*TAU/(28.*speed)*12.);
 		vec2 uv = vec2((UV.x+min(frame,5.))/6.,UV.y);
@@ -64,13 +64,19 @@ void fragment() {
 		float grit = wash(flow*vec2(17.,23.));
 		float cloud = .57*patches+.27*grit+.16*wash(flow*56.);
 		float curl = sin(edge*27.+bend*9.+sin(q.x*5.)*2.-shift);
-		float clumps = smoothstep(.47,.59,cloud+.16*boil-.019*x*tail);
+		float field = cloud+.16*boil-.019*x*tail;
+		float aa = clamp(fwidth(field)*.6,.008,.075);
+		float clumps = smoothstep(.49-aa,.49+aa,field);
+		float outline = 1.-smoothstep(.013,.013+aa,abs(field-.465));
 		float lace = smoothstep(.47,.96,curl)*smoothstep(.28,.65,cloud);
 		float foam = max(smoothstep(.03,.52,boil),tail)*max(clumps,.72*lace);
 		float core = (1.-smoothstep(.54,.91,abs(p.y)))*(1.-smoothstep(1.1,1.62,abs(p.x)));
 		foam = max(foam,core*smoothstep(.57,.74,cloud));
 		float shade = .86*max(shadow,.54*tail);
-		ALBEDO = mix(vec3(.002,.0014,.0008),vec3(.83,.71,.50)*(.66+.39*grit),foam);
-		ALPHA = bank*max(shade,.98*foam);
+		ALBEDO = mix(vec3(.002,.0014,.0008),vec3(.62,.49,.32)*(.76+.24*grit),foam);
+		// Тушь только на границе хлопьев. Дальняя часть следа растворяется в воде.
+		float rim = outline*max(boil,tail);
+		ALBEDO = mix(ALBEDO,vec3(.008,.004,.002),rim);
+		ALPHA = bank*max(max(shade,.98*foam),rim);
 	}
 }
