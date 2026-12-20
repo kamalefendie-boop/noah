@@ -122,23 +122,6 @@
       ],
       "note": "",
       "updated": "2026-12-20T02:12:51+00:00"
-    },
-    "NO-416": {
-      "title": "Ревью Fable 20.12: мир и теги Steam",
-      "issue": 416,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/reviews/world-fable-2026-12-20.md",
-        "docs/reviews/steam-tags-fable-2026-12-20.md"
-      ],
-      "note": "только два md",
-      "updated": "2026-12-20T12:54:23+00:00",
-      "slot": true,
-      "pr": 417,
-      "merging": true
     }
   }
 }
