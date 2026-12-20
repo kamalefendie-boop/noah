@@ -101,7 +101,19 @@
       "issue": 410,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-1ce235fa7466f328",
+      "areas": [
+        "assets/grass",
+        "scenes/levels/grass",
+        "shaders/grass.gdshader",
+        "shaders/grass.gdshader.uid",
+        "tests/test_grass.gd",
+        "tests/test_grass.gd.uid",
+        "docs/art/review/410"
+      ],
+      "note": "",
+      "updated": "2026-12-20T02:12:51+00:00"
     }
   }
 }
