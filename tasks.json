@@ -128,14 +128,15 @@
       "issue": 414,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "docs/reviews/commercial-fable-2026-12-20.md"
       ],
-      "note": "",
-      "updated": "2026-12-20T12:34:48+00:00",
-      "slot": true
+      "note": "только один md",
+      "updated": "2026-12-20T12:34:56+00:00",
+      "slot": true,
+      "pr": 415
     }
   }
 }
