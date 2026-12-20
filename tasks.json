@@ -211,10 +211,11 @@
         "data/arc1/prologue.json",
         "core/grid.gd",
         "scenes/exploration/exploration.gd",
-        "tests/test_prologue_focus.gd"
+        "tests/test_prologue_focus.gd",
+        "tests/test_grey_ravine.gd"
       ],
       "note": "",
-      "updated": "2026-12-20T15:10:59+00:00"
+      "updated": "2026-12-20T15:23:07+00:00"
     }
   }
 }
