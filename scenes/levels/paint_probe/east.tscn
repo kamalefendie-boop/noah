@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/camp_test.tscn" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/paint_probe/east.gd" id="2"]
+
+[node name="East" instance=ExtResource("1")]
+script = ExtResource("2")

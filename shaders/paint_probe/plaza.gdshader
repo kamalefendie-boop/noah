@@ -1,0 +1,177 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+
+uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec3 anchor;
+uniform vec2 center_px;
+uniform vec2 extent_px;
+uniform bool floor_layer;
+uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D hill : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D link : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ridge : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D woodland : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D grove : source_color, filter_linear_mipmap, repeat_disable;
+uniform float overlap;
+uniform sampler2D north : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D east : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ford : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D road : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D brush : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D meadow : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool cutout;
+uniform bool rack;
+uniform bool metal;
+uniform sampler2D scorch : filter_linear_mipmap, repeat_disable;
+uniform float ring;
+uniform bool spit;
+uniform vec2 big_fire;
+uniform vec2 small_fire;
+varying vec2 coords;
+varying vec3 world;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	vec3 d = world - anchor;
+	vec2 screen = vec2(.707106781*(d.x-d.z),.54167522*(d.x+d.z)-.64278761*d.y);
+	coords = (center_px + screen*160.)/extent_px;
+}
+
+// На листе два отпечатка с разными центрами и выбросами золы по ветру.
+float soot(vec2 origin, vec2 center, float scale) {
+	vec2 d = world.xz-origin;
+	vec2 pixel = center+vec2(d.x-d.y,d.x+d.y)*(.70710678*scale);
+	float side = step(768.,center.x)*768.;
+	pixel.x = clamp(pixel.x,side+5.,side+763.);
+	return 1.-texture(scorch,pixel/vec2(1536.,1024.)).r;
+}
+
+void fragment() {
+	vec4 pigment = texture(paint,coords);
+	if (floor_layer) {
+		// Выгоревшая почва следует центрам колец. Сама зола на отдельном слое.
+		float charred = max(soot(big_fire,vec2(317.,508.),245.),soot(small_fire,vec2(1074.,512.),430.));
+		pigment.rgb *= mix(vec3(1.),vec3(.08,.13,.18),charred);
+		// Слева от площади лежит неповторяющийся участок до реки.
+		// Последние пиксели берега уже сведены с площадью при сборке.
+		vec2 bank_size = vec2(textureSize(bank,0));
+		vec2 px = coords*extent_px;
+		float extra = bank_size.x-overlap;
+		vec2 bank_uv = (px+vec2(extra,0.))/bank_size;
+		vec3 soil = texture(bank,bank_uv).rgb;
+		pigment.rgb = mix(soil,pigment.rgb,smoothstep(overlap-16.,overlap,px.x));
+		// В трёх новых листах уже лежит край соседа по найденному шву.
+		// Нижний край северной полосы заканчивается на строке 256 площади.
+		vec2 side = vec2(textureSize(east,0));
+		vec2 band = vec2(textureSize(north,0));
+		vec2 rel = px+vec2(0.,band.y-256.);
+		if (px.x>=0. && rel.y<band.y) {
+			pigment.rgb = texture(north,rel/band).rgb;
+		} else if (px.x>=0. && rel.y>=side.y-band.y) {
+			pigment.rgb = texture(south,(rel-vec2(0.,side.y-band.y))/band).rgb;
+		}
+		float seam = extent_px.x-384.;
+		if (px.x>=seam) {
+			pigment.rgb = texture(east,(rel-vec2(seam,0.))/side).rgb;
+		}
+		vec2 margin = min(px+vec2(extra,0.),extent_px-px);
+		vec2 squad = min(rel,vec2(seam+side.x,side.y)-rel);
+		float edge = max(min(margin.x,margin.y),min(squad.x,squad.y));
+		vec2 hill_size = vec2(textureSize(hill,0));
+		vec2 up = px+vec2(extra,1536.);
+		vec2 dist = min(up,hill_size-up);
+		float limit = min(dist.x,dist.y);
+		if (limit>=0.) {
+			float weight = smoothstep(0.,36.,hill_size.x-up.x);
+			if (edge<0.) { weight = 1.; }
+			pigment.rgb = mix(pigment.rgb,texture(hill,up/hill_size).rgb,weight);
+		}
+		edge = max(edge,limit);
+		vec2 trail = up-vec2(3456.,0.);
+		vec2 reach = min(trail,vec2(4992.,1024.)-trail);
+		float bounds = min(reach.x,reach.y);
+		if (bounds>=0.) {
+			if (trail.x<1152.) {
+				pigment.rgb = texture(link,trail/vec2(1536.,1024.)).rgb;
+			} else {
+				pigment.rgb = texture(ridge,(trail-vec2(1152.,0.))/vec2(3840.,1024.)).rgb;
+			}
+		}
+		edge = max(edge,bounds);
+		vec2 forest = up+vec2(-1152.,768.);
+		vec2 border = min(forest,vec2(4992.,1024.)-forest);
+		float depth = min(border.x,border.y);
+		if (depth>=0.) {
+			if (forest.x<3456.) {
+				pigment.rgb = texture(woodland,forest/vec2(3840.,1024.)).rgb;
+			} else {
+				pigment.rgb = texture(grove,(forest-vec2(3456.,0.))/vec2(1536.,1024.)).rgb;
+			}
+		}
+		edge = max(edge,depth);
+		// Нижние три ряда. По обе стороны разреза запечено общее перекрытие.
+		vec2 foot = px-vec2(0.,3072.);
+		vec2 road_size = vec2(textureSize(road,0));
+		vec2 rim = min(foot,vec2(6144.,road_size.y)-foot);
+		float bottom = min(rim.x,rim.y);
+		if (bottom>=0.) {
+			if (foot.x<2496.) {
+				pigment.rgb = texture(ford,foot/vec2(textureSize(ford,0))).rgb;
+			} else {
+				pigment.rgb = texture(road,(foot-vec2(2304.,0.))/road_size).rgb;
+			}
+		}
+		edge = max(edge,bottom);
+		// Вдоль восточной кромки, от коновязи до брода.
+		vec2 outer = rel-vec2(5760.,0.);
+		vec2 clearance = min(outer,vec2(1536.,6400.)-outer);
+		float grass = min(clearance.x,clearance.y);
+		if (grass>=0.) {
+			if (outer.y<3200.) {
+				pigment.rgb = texture(brush,outer/vec2(1536.,3328.)).rgb;
+			} else {
+				pigment.rgb = texture(meadow,(outer-vec2(0.,3072.))/vec2(1536.,3328.)).rgb;
+			}
+		}
+		edge = max(edge,grass);
+		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
+		if (edge <= rank*135.) { discard; }
+	} else {
+		if (cutout && pigment.a<.48) { discard; }
+		if (ring>0.) {
+			float inset = distance(world.xz,anchor.xz)-ring;
+			float high = smoothstep(.015,.2,world.y-anchor.y);
+			float clean = smoothstep(-.14,.08,inset+.18*(pigment.r-.12));
+			pigment.rgb *= .12+.55*clean*high+.085*high;
+		}
+		if (spit) {
+			float wear = smoothstep(.016,.23,pigment.r);
+			vec3 oxide = mix(vec3(.27,.15,.09),vec3(.56,.36,.22),wear);
+			pigment.rgb *= oxide;
+		}
+		if (rack) {
+			float lightness = dot(pigment.rgb,vec3(.26,.62,.12));
+			vec3 dust = vec3(1.09,.88,.68)*lightness;
+			pigment.rgb = mix(pigment.rgb,dust,.52)*.77;
+			if (metal && world.y-anchor.y>1.60) {
+				// Тонкие рёбра наконечников, потемневшая сталь и окись у втулки.
+				float edge = abs(dot(NORMAL,VIEW));
+				float gleam = smoothstep(.6,.93,edge);
+				float rust = 1.-smoothstep(.04,.27,lightness);
+				vec3 steel = mix(vec3(.21,.18,.14),vec3(.12,.049,.018),rust);
+				pigment.rgb += steel*gleam*min(.62,lightness*2.5);
+			}
+		}
+		pigment.rgb = mix(vec3(.011,.006,.003),pigment.rgb,smoothstep(.03,.74,pigment.a));
+	}
+	// На земле сохраняем тень каркаса. Надводная пена и река остаются отдельными.
+	ALBEDO = floor_layer ? .25*pigment.rgb : vec3(0.);
+	EMISSION = pigment.rgb-ALBEDO;
+}
+
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(ATTENUATION);
+	}
+}
