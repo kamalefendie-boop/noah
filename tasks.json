@@ -120,9 +120,10 @@
         "scenes/levels/ground_test.tscn"
       ],
       "note": "8b361484 на fe363c8e, GUT 1427/1429, 2 pending, GPU 16/16, запуск успешен. Ждём CI.",
-      "updated": "2026-12-20T00:12:15+00:00",
+      "updated": "2026-12-20T00:22:20+00:00",
       "slot": true,
-      "pr": 408
+      "pr": 408,
+      "merging": true
     }
   }
 }
