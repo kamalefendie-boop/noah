@@ -21,7 +21,7 @@ func _capture() -> void:
 	tree.position = CENTER
 	tree.build()
 	tree.tips.hide()
-	tree.pivot.position.x = FordTree.FIGURE
+	tree.pivot.hide()
 	cam.position = CENTER+cam.basis.z*55.+cam.basis.y*FordTree.LIFT-cam.basis.x*FordTree.SHIFT
 	await _shot("tree")
 	quit()

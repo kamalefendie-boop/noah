@@ -45,6 +45,26 @@ func _run() -> void:
 				samples.append(120000000./(Time.get_ticks_usec()-start))
 			samples.sort()
 			print(zoom," ink=",enabled," median FPS ",samples[1]," samples ",samples)
+	if OS.get_cmdline_user_args().has("overview"):
+		await _frame("01-plaza",Vector2(68.1,87.55),13.)
+		await _frame("02-mill",Vector2(62.48,101.95),13.)
+		await _frame("03-squad",Vector2(68.5,80.8),13.)
+		await _frame("04-horst",Vector2(56.2,83.8),11.)
+		await _frame("01-oak",Vector2(87.6,100.17),7.)
+		await _frame("02-bank",Vector2(87.6,100.17),13.)
+		await _frame("07-wall",Vector2(56,76.43),13.)
+		await _frame("08-edge",Vector2(95.6,77.1),13.)
+		await _frame("09-round",Vector2(60.8,85),13.)
+		await _frame("10-beds",Vector2(63.3,79.7),7.)
+		await _frame("11-wagons",Vector2(89.45,88.25),13.)
+		if OS.get_cmdline_user_args().has("shadow"):
+			var oak: Node3D = camp.get("ford_tree")
+			for part: MeshInstance3D in oak.get_node("Suspension/Beggar").find_children("*","MeshInstance3D",true,false):
+				print("Cast shadow ",part.cast_shadow)
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			await _frame("no-shadow",Vector2(87.6,100.17),7.)
+		quit()
+		return
 	await _frame("01-wall",Vector2(56,76.43),13.)
 	await _frame("02-sivy",Vector2(80.25,87.6),11.)
 	await _frame("04-convoy",Vector2(89.45,88.25),13.)
@@ -85,8 +105,14 @@ func _run() -> void:
 func _frame(key: String, point: Vector2, zoom: float, painted: bool=true) -> void:
 	camp.call("inspect",point,zoom)
 	camp.call("set_painted",painted)
-	if key in ["01-oak","02-bank","04-behind","12-figure"]:
+	if key in ["01-oak","02-bank","04-behind","12-figure","no-shadow"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(84.9,98.1),zoom)
+	elif key=="02-mill":
+		camp.get_node("Floor").call("inspect_at",Vector2(55.95,96.7),zoom)
+	elif key=="03-squad":
+		camp.get_node("Floor").call("inspect_at",Vector2(67.5,79.3),zoom)
+	elif key in ["04-horst","09-round"]:
+		camp.get_node("Floor").call("inspect_at",Vector2(56.15,82.6),zoom)
 	elif key=="03-ford":
 		camp.get_node("Floor").call("inspect_at",Vector2(83.4,100.3),zoom)
 	elif key=="05-wagons":
@@ -99,11 +125,11 @@ func _frame(key: String, point: Vector2, zoom: float, painted: bool=true) -> voi
 		camp.get_node("Floor").call("inspect_at",Vector2(100.65,97.6),zoom)
 	elif key=="02-sivy":
 		camp.get_node("Floor").call("inspect_at",Vector2(82.36,85.17),zoom)
-	elif key=="01-wall":
+	elif key in ["01-wall","07-wall"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(54.2,76.4),zoom)
-	elif key=="04-convoy":
+	elif key in ["04-convoy","11-wagons"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(91.4,88.8),zoom)
-	elif key in ["09-east","east-live","east-flat"]:
+	elif key in ["08-edge","09-east","east-live","east-flat"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(98.4,78.6),zoom)
 	if camp.has_node("Forest"):
 		camp.get_node("Forest").call("_process",1.)

@@ -6,6 +6,7 @@ uniform vec3 anchor;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
+uniform vec2 oak_shade;
 uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hill : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D link : source_color, filter_linear_mipmap, repeat_disable;
@@ -190,7 +191,8 @@ void fragment() {
 		pigment.rgb = mix(vec3(.011,.006,.003),pigment.rgb,smoothstep(.03,.74,pigment.a));
 	}
 	// На земле сохраняем тень каркаса. Надводная пена и река остаются отдельными.
-	ALBEDO = floor_layer ? .25*pigment.rgb : vec3(0.);
+	float strength = mix(.65,.25,smoothstep(1.7,2.4,distance(world.xz,oak_shade)));
+	ALBEDO = floor_layer ? strength*pigment.rgb : vec3(0.);
 	EMISSION = pigment.rgb-ALBEDO;
 }
 

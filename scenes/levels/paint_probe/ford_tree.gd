@@ -32,17 +32,19 @@ func build() -> void:
 	_branch([Vector3(.06,3.45,.12),Vector3(-.88,3.84,.12),HOOK,Vector3(-2.39,3.86,.02),
 		Vector3(-2.72,4.24,-.08),Vector3(-3.13,4.35,-.18)],[.33,.205,.137,.106,.064,.022])
 	_branch([Vector3(-.84,3.81,.12),Vector3(-1.27,4.29,-.03),Vector3(-1.35,4.91,-.26),
-		Vector3(-1.79,5.55,-.33),Vector3(-2.21,6.14,-.24)],[.21,.163,.119,.078,.025])
-	_branch([Vector3(-1.38,4.85,-.23),Vector3(-1.84,5.02,-.16),Vector3(-2.51,5.06,-.23),
-		Vector3(-2.93,5.29,-.21)],[.114,.09,.061,.022])
+		Vector3(-1.79,5.55,-.33),Vector3(-2.21,6.14,-.24)],[.21,.152,.091,.052,.016])
+	_branch([Vector3(-1.35,4.91,-.26),Vector3(-1.84,5.02,-.16),Vector3(-2.51,5.06,-.23),
+		Vector3(-2.93,5.29,-.21)],[.114,.086,.049,.015])
 	_branch([Vector3(.07,2.74,.06),Vector3(.79,3.17,.29),Vector3(1.13,3.34,.49),
-		Vector3(1.72,3.32,.68),Vector3(2.19,3.58,.72)],[.235,.19,.14,.088,.043])
+		Vector3(1.72,3.32,.68),Vector3(2.19,3.58,.72)],[.235,.156,.095,.054,.019])
 	_branch([Vector3(.22,3.90,.1),Vector3(.87,4.37,-.15),Vector3(1.57,4.62,-.51),
-		Vector3(1.97,5.1,-.53),Vector3(2.48,5.38,-.46)],[.241,.198,.124,.08,.019])
+		Vector3(1.97,5.1,-.53),Vector3(2.48,5.38,-.46)],[.241,.181,.116,.061,.015])
 	_branch([Vector3(.92,4.38,-.19),Vector3(1.07,5.12,-.38),Vector3(.94,5.75,-.53),
-		Vector3(1.14,6.15,-.48)],[.131,.098,.067,.027])
+		Vector3(1.14,6.15,-.48)],[.131,.081,.049,.017])
 	_branch([Vector3(.24,4.69,.06),Vector3(.06,5.14,.44),Vector3(.17,5.44,.68)],[.154,.128,.071])
 	_branch([Vector3(-.28,1.53,.1),Vector3(-.74,2.,.34),Vector3(-.81,2.32,.16)],[.24,.148,.085])
+	_branch([Vector3(-1.79,5.55,-.33),Vector3(-1.75,5.9,-.3),Vector3(-1.93,6.43,-.34)],[.057,.042,.013])
+	_branch([Vector3(1.13,3.34,.49),Vector3(1.39,3.95,.49),Vector3(1.79,4.14,.36)],[.099,.054,.015])
 	k.flush()
 	tips = Node3D.new()
 	tips.name = "Crown"
@@ -52,18 +54,17 @@ func build() -> void:
 	rng.seed = 399
 	for row: Array in [
 		[Vector3(-2.21,6.14,-.24),Vector3(-.32,.31,.06),3],
-		[Vector3(-1.55,5.31,-.32),Vector3(.43,.58,-.12),0],
-		[Vector3(-2.91,5.28,-.21),Vector3(-.4,.15,.13),1],
-		[Vector3(-2.45,5.07,-.2),Vector3(-.09,.39,-.06),2],
-		[Vector3(-.27,5.94,-.38),Vector3(.39,.54,.12),0],
+		[Vector3(-1.93,6.43,-.34),Vector3(-.09,.48,.08),0],
+		[Vector3(-2.93,5.29,-.21),Vector3(-.4,.15,.13),1],
+		[Vector3(-2.51,5.06,-.23),Vector3(-.09,.39,-.06),2],
 		[Vector3(1.14,6.15,-.48),Vector3(.39,.32,.1),1],
-		[Vector3(1.09,5.07,-.38),Vector3(-.42,.51,-.08),0],
-		[Vector3(2.45,5.36,-.46),Vector3(.31,.28,.05),3],
-		[Vector3(1.82,4.98,-.5),Vector3(-.02,.52,-.13),2],
-		[Vector3(1.59,4.62,-.5),Vector3(.61,-.08,.12),0],
-		[Vector3(1.29,3.34,.57),Vector3(.08,.47,.12),1],
-		[Vector3(2.15,3.58,.72),Vector3(.34,.18,-.1),0],
-		[Vector3(-3.1,4.35,-.18),Vector3(-.36,.27,.15),0]]:
+		[Vector3(1.07,5.12,-.38),Vector3(-.42,.51,-.08),0],
+		[Vector3(2.48,5.38,-.46),Vector3(.31,.28,.05),3],
+		[Vector3(1.97,5.1,-.53),Vector3(-.02,.52,-.13),2],
+		[Vector3(1.57,4.62,-.51),Vector3(.61,-.08,.12),0],
+		[Vector3(1.79,4.14,.36),Vector3(.08,.47,.12),1],
+		[Vector3(2.19,3.58,.72),Vector3(.35,.15,-.06),0],
+		[Vector3(-3.13,4.35,-.18),Vector3(-.39,.17,-.08),0]]:
 		_sprig(row[0],row[1],row[2],rng)
 	k.flush()
 	pivot.name = "Suspension"
@@ -97,7 +98,10 @@ func _branch(path: Array[Vector3],radii: Array[float]) -> void:
 		for n: int in sides:
 			var a := TAU*n/sides
 			var r := rad*(1.+.066*sin(a*5.+length*2.)+.045*cos(a*8.-length*2.7))
-			ring.append(point+axis.rotated(dir,a)*r)
+			var split := 0.
+			if j==(path.size()-1)*steps and point.y>1. and rad>.06:
+				split = rad*(.83*sin(n*3.5)+.57*cos(n*2.7))
+			ring.append(point+axis.rotated(dir,a)*r+dir*split)
 		if j>0:
 			for n: int in sides:
 				var m := (n+1)%sides
@@ -117,10 +121,10 @@ func _sprig(at: Vector3, dir: Vector3, density: int, rng: RandomNumberGenerator)
 	var base := at
 	for j: int in 4:
 		var end := base+dir*.32+Vector3(rng.randf_range(-.075,.075),.02,rng.randf_range(-.064,.061))
-		k.round_bar(base,end,.033-.007*j,"bark",.5,.025-.006*j,6)
+		k.round_bar(base,end,.024-.005*j,"bark",.54,.022-.006*j,8)
 		var side := Vector3(.26 if j%2==0 else -.26,.14,rng.randf_range(-.14,.15))
 		var twig := base+dir*.28+side
-		k.round_bar(base,twig,.019,"bark",.6,.006,5)
+		k.round_bar(base,twig,.017,"bark",.6,.006,6)
 		for i: int in 3:
 			var p := twig.lerp(base,i*.26)
 			var q := p+side*.37+Vector3(rng.randf_range(-.12,.12),rng.randf_range(.04,.2),rng.randf_range(-.1,.09))
@@ -146,6 +150,8 @@ func _figure() -> void:
 	figure = BEGGAR.instantiate() as Node3D
 	figure.name = "Beggar"
 	pivot.add_child(figure)
+	for part: MeshInstance3D in figure.find_children("*","MeshInstance3D",true,false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var rig := figure.find_child("GeneralSkeleton",true,false) as Skeleton3D
 	# Повороты в осях модели. Исходная поза и ресурсы общие с живыми жителями.
 	_turn(rig,"Chest",Vector3(6,0,-2))

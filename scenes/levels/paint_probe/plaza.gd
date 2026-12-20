@@ -63,6 +63,9 @@ func _start() -> void:
 	_underlay()
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
+	# Под фигурой у брода усиливаем только тень, реально отбрасываемую на землю.
+	var suspension := ford_ink.tree.pivot.global_position
+	land.set_shader_parameter("oak_shade",Vector2(suspension.x,suspension.z))
 	land.set_shader_parameter("biomes",preload("res://assets/ground/weights0_pad.png"))
 	land.set_shader_parameter("land_pad",Ground.PAD)
 	land.set_shader_parameter("land_extent",Ground.EXTENT)

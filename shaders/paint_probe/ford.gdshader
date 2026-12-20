@@ -44,11 +44,11 @@ void fragment() {
 		float edge = smoothstep(.02,.31,abs(dot(NORMAL,VIEW)));
 		ALBEDO *= vec3(.84,.77,.65)*(.14+.59*light)*(.21+.79*edge);
 	} else if (tree) {
-		ALBEDO *= suspended ? vec3(.51,.52,.49) : mix(vec3(.075,.061,.041),vec3(.82,.78,.70),smoothstep(.01,.27,world.y));
+		ALBEDO *= suspended ? vec3(.51,.52,.49) : mix(vec3(.075,.061,.041),vec3(.66,.62,.56),smoothstep(.01,.27,world.y));
 		// Сухие сучки тоньше штриха росписи. У листа свой край и жилка.
 		if (twig) {
 			float side = abs(dot(NORMAL,VIEW));
-			ALBEDO = vec3(.052,.031,.016)*(.13+side*side*tint);
+			ALBEDO = vec3(.116,.074,.036)*(.022+pow(side,5.)*tint*2.15);
 			if (leaf) {
 				vec2 p = UV/vec2(.115,.115);
 				float midrib = 1.-smoothstep(.0,.09,abs(p.x-p.y));

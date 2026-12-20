@@ -487,6 +487,7 @@ func test_ford_tree_and_wind() -> void:
 			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				assert_false(ford.ink.has(mesh))
 			elif mesh in ford.clothes:
+				assert_eq(mesh.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 				for i: int in mesh.mesh.get_surface_count():
 					var source := mesh.mesh.surface_get_material(i) as StandardMaterial3D
 					var cloth := mesh.get_active_material(i) as ShaderMaterial
