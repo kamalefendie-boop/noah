@@ -185,15 +185,16 @@
       "issue": 432,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "assets/sound/world/fire_campfire.ogg",
         "assets/sound/licenses.csv"
       ],
-      "note": "",
-      "updated": "2026-12-20T22:19:35+00:00",
-      "slot": true
+      "note": "часть 1: только файл звука",
+      "updated": "2026-12-20T22:19:43+00:00",
+      "slot": true,
+      "pr": 433
     }
   }
 }
