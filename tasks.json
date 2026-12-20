@@ -128,7 +128,7 @@
       "issue": 420,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "assets/characters/sivy/sivy_rigged_v2.glb",
@@ -138,8 +138,8 @@
         "tests/test_sivy_v2.gd",
         "tests/test_sivy_v2.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-20T13:31:14+00:00"
+      "note": "Локальный коммит 9a86c27c. Сивый V2 и проверки готовы к просмотру. Ждём решения автора по модели и хвату до публикации и подключения.",
+      "updated": "2026-12-20T14:05:33+00:00"
     }
   }
 }
