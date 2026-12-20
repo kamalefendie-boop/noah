@@ -7,6 +7,8 @@ const LAYOUT: String = "res://scenes/levels/camp/camp_layout.json"
 const Prop = preload("res://scenes/levels/camp/prop.gd")
 var props: Array[Prop] = []
 var pavilion: Prop
+const FordTree = preload("res://scenes/levels/paint_probe/ford_tree.gd")
+var ford_tree: FordTree
 const Block = preload("res://scenes/levels/camp/blocks.gd")
 const Profile = preload("res://scenes/levels/camp/profile.gd")
 const Captions = preload("res://scenes/levels/camp/labels.gd")
@@ -62,6 +64,11 @@ func _build_shelters(view: Vector3) -> void:
 					kitchen = node
 			$Blocks.add_child(node)
 			captions.mark(node,row.name,row.height,true)
+		elif row.kind=="ford_tree":
+			ford_tree = FordTree.new()
+			$Blocks.add_child(ford_tree)
+			node = ford_tree
+			captions.mark(node,row.name,row.height,true)
 		elif row.kind=="prop":
 			node = Prop.new()
 			$Blocks.add_child(node)
@@ -82,6 +89,8 @@ func _build_shelters(view: Vector3) -> void:
 			node.build(row,fire,view)
 			if row.id=="captain_pavilion":
 				pavilion = node
+		elif node is FordTree:
+			ford_tree.build()
 		elif node is Mill:
 			mill.build(row,wheel_axis-node.position.x)
 		elif node is Wheel:
@@ -141,6 +150,7 @@ func _update_view(delta: float) -> void:
 	var view: Vector3 = floor_view.camera.global_basis.z
 	for prop: Prop in props:
 		prop.track(actor.global_position,view,delta)
+	ford_tree.follow(actor.global_position,view,delta,false)
 	mill.follow(actor.global_position,view,delta)
 	kitchen.follow(actor.global_position,view,delta)
 	wheel.follow(actor.global_position,view,delta,false)
@@ -179,6 +189,7 @@ func set_phase(angle: float) -> void:
 	for prop: Prop in props:
 		prop.sway(angle)
 	phase = fposmod(angle,TAU*2.)
+	ford_tree.pivot.rotation.z = .015*sin(phase*18.)+.004*sin(phase*7.)
 	wheel.rotor.rotation.z = phase
 	wheel.foam_material.set_shader_parameter("angle",phase)
 	mill.gear.rotation.z = phase
@@ -191,7 +202,3 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode==KEY_L:
 			captions.visible = not captions.visible
-		elif event.physical_keycode==KEY_H:
-			var tree: Node3D = objects["hanging_tree"]
-			tree.visible = not tree.visible
-			captions.queue_redraw()

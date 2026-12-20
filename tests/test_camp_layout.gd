@@ -100,7 +100,7 @@ func test_same_id_same_contents_and_variants_differ() -> void:
 func test_labels_tree_and_follow() -> void:
 	var camp: Camp = _build()
 	var tree: Node3D = camp.objects["hanging_tree"]
-	assert_false(tree.visible)
+	assert_true(tree.visible)
 	assert_true(camp.captions.visible)
 	var key: InputEventKey = InputEventKey.new()
 	key.pressed = true
@@ -110,22 +110,24 @@ func test_labels_tree_and_follow() -> void:
 	key.physical_keycode = KEY_H
 	camp._unhandled_input(key)
 	assert_true(tree.visible)
-	camp._unhandled_input(key)
-	assert_false(tree.visible)
+	assert_same(tree,camp.ford_tree)
 	camp._step(Vector2.LEFT,.1)
 	assert_eq(camp.floor_view.focus,Vector2(camp.actor.position.x,camp.actor.position.z))
 
 
 
-func test_only_disabled_tree_is_a_blockout() -> void:
+func test_ford_tree_replaces_last_blockout() -> void:
 	var camp: Camp = _build()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Camp.LAYOUT))
 	for row: Dictionary in data.items:
 		assert_ne(row.id,"cauldron")
-		assert_eq(row.kind=="blockout",row.id=="hanging_tree")
-		assert_eq(camp.objects[row.id] is Camp.Block,row.id=="hanging_tree")
+		assert_ne(row.kind,"blockout")
+		assert_false(camp.objects[row.id] is Camp.Block)
+		if row.id=="hanging_tree":
+			assert_true(row.enabled)
 	assert_eq(camp.props.size(),19)
-	assert_false(camp.objects["hanging_tree"].visible)
+	assert_true(camp.objects["hanging_tree"].visible)
+	assert_eq(camp.ford_tree.position,Vector3(86.4,0.,99.6))
 	for prop: Camp.Prop in camp.props:
 		assert_gt(prop.get_child_count(),0)
 	var convoy: Tent = camp.objects["convoy_tent_2"] as Tent

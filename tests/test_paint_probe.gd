@@ -169,9 +169,9 @@ func test_plaza_old_straw_under_ink() -> void:
 	var height: float = camp._patch_height(straw)
 	assert_gt(height,0.)
 	assert_lt(height,camp.ground_plate.position.y)
-	# Старая точка на +30 теперь внутри полосы обоза. Проверяем край по оси Y проекции.
+	# Старая точка на +30 теперь внутри полосы обоза. Сначала пересекаем нижний край.
 	assert_almost_eq(camp._patch_height(straw+Vector3.RIGHT*30.),.002,.0001)
-	var dy := Plaza.CENTER.x+Plaza.CENTER.z+22.4/.54167522-straw.x-straw.z
+	var dy := Plaza.CENTER.x+Plaza.CENTER.z+27.2/.54167522-straw.x-straw.z
 	assert_almost_eq(camp._patch_height(straw+Vector3.RIGHT*(dy-.05)),.002,.0001)
 	assert_eq(camp._patch_height(straw+Vector3.RIGHT*(dy+.05)),straw.y)
 	# В headless нет буфера трансформаций MultiMesh. С видеодрайвером проверяем и саму солому.
@@ -317,12 +317,20 @@ func test_squad_land_extents() -> void:
 	assert_same(land.get_shader_parameter("east"),Plaza.EAST)
 	assert_same(land.get_shader_parameter("ford"),Plaza.FORD)
 	assert_same(land.get_shader_parameter("road"),Plaza.ROAD)
-	assert_eq(Plaza.FORD.get_size(),Vector2(2688,1792))
-	assert_eq(Plaza.ROAD.get_size(),Vector2(3840,1792))
+	assert_eq(Plaza.FORD.get_size(),Vector2(2688,2560))
+	assert_eq(Plaza.ROAD.get_size(),Vector2(3840,2560))
+	assert_same(land.get_shader_parameter("brush"),Plaza.BRUSH)
+	assert_same(land.get_shader_parameter("meadow"),Plaza.MEADOW)
+	assert_eq(Plaza.BRUSH.get_size(),Vector2(1536,3328))
+	assert_eq(Plaza.MEADOW.get_size(),Vector2(1536,3328))
+	var far := Plaza.CENTER+Vector3(33.55/.707106781,0.,0.)*.5+Vector3(0.,.015,-33.55/.707106781)*.5
+	assert_almost_eq(camp._patch_height(far),.002,.0001)
+	assert_eq(camp._patch_height(far+Vector3(.1,0.,-.1)),far.y)
+	assert_gt((camp.ground_plate.mesh as PlaneMesh).size.x*.5,33.6*.707106781+27.2/(2.*.54167522))
 	for id: String in ["cart_1","cart_2","cart_3","cart_4","cart_5","cheval_1","cheval_2"]:
 		assert_almost_eq(camp._patch_height(camp.objects[id].position+Vector3.UP*.015),.002,.0001)
 	for sign_y: float in [-1.,1.]:
-		var limit := 20.5
+		var limit := 20.5 if sign_y<0. else 25.
 		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*limit
 		assert_almost_eq(camp._patch_height(edge),.002,.0001)
 		assert_eq(camp._patch_height(edge+Vector3(1.,0.,1.)*sign_y),edge.y)
@@ -422,3 +430,37 @@ func test_convoy_uses_local_ground_behind_wagons() -> void:
 	camp.set_painted(true)
 	for part: MeshInstance3D in line.frames:
 		assert_same(part.material_override,line.ink[part])
+
+
+func test_ford_tree_and_wind() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var ford := camp.ford_ink
+	assert_same(ford.tree,camp.objects.hanging_tree)
+	assert_true(ford.tree.is_visible_in_tree())
+	assert_almost_eq(ford.tree.pivot.global_position.y,3.76,.001)
+	assert_gt(ford.canopy.size(),1)
+	var angle := ford.tree.pivot.rotation.z
+	camp.set_phase(.08)
+	assert_ne(ford.tree.pivot.rotation.z,angle)
+	assert_lt(absf(ford.tree.pivot.rotation.z),.02)
+	camp.inspect(Vector2(84.8,98.),7.)
+	for mat: ShaderMaterial in ford.canopy:
+		assert_eq(mat.get_shader_parameter("cut"),1.)
+		assert_same(mat.get_shader_parameter("ink"),Plaza.FordInk.OAK)
+	camp.inspect(Vector2(89.,102.2),13.)
+	for mat: ShaderMaterial in ford.canopy:
+		assert_eq(mat.get_shader_parameter("cut"),0.)
+	for key: String in ["hanging_tree","latrine","laundry","hitching_rail"]:
+		var obj: Node3D = camp.objects[key]
+		assert_almost_eq(camp._patch_height(obj.position+Vector3.UP*.015),.002,.0001)
+		for mesh: MeshInstance3D in obj.find_children("*","MeshInstance3D",true,false):
+			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				assert_false(ford.ink.has(mesh))
+			elif mesh in ford.decals:
+				assert_false(mesh.visible)
+			else:
+				assert_same(mesh.material_override,ford.ink[mesh])
+	camp.set_painted(false)
+	for part: MeshInstance3D in ford.frames:
+		assert_same(part.material_override,ford.frames[part])

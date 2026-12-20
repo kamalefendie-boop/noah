@@ -1,5 +1,6 @@
 extends "res://scenes/levels/camp_test.gd"
 ## Роспись лагеря. Клавиша J переключает оба слоя.
+const FordInk = preload("res://scenes/levels/paint_probe/ford_ink.gd")
 const WagonInk = preload("res://scenes/levels/paint_probe/wagon_ink.gd")
 const EdgeInk = preload("res://scenes/levels/paint_probe/edge_ink.gd")
 const WOODLAND = preload("res://assets/paint_probe/edge/woodland.jpg")
@@ -9,6 +10,8 @@ const RIDGE = preload("res://assets/paint_probe/edge/ridge.jpg")
 const HorstInk = preload("res://scenes/levels/paint_probe/horst_ink.gd")
 const HILL: Texture2D = preload("res://assets/paint_probe/horst/land_horst.jpg")
 const SquadInk = preload("res://scenes/levels/paint_probe/squad_ink.gd")
+const BRUSH := preload("res://assets/paint_probe/ford/brush.jpg")
+const MEADOW := preload("res://assets/paint_probe/ford/meadow.jpg")
 const FORD := preload("res://assets/paint_probe/convoy/ford.jpg")
 const ROAD := preload("res://assets/paint_probe/convoy/road.jpg")
 const NORTH: Texture2D = preload("res://assets/paint_probe/squad/land_north.jpg")
@@ -28,6 +31,7 @@ const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
 const MARKS: Dictionary[String,Vector2] = {
 	"big_fire":Vector2(532,530),"small_fire":Vector2(1245,542),
 	"weapon_rack":Vector2(465,655),"woodpile":Vector2(1110,505)}
+var ford_ink := FordInk.new()
 var wagon_ink := WagonInk.new()
 var edge_ink := EdgeInk.new()
 var horst_ink := HorstInk.new()
@@ -48,9 +52,10 @@ func _start() -> void:
 	horst_ink.setup(pavilion)
 	edge_ink.setup(objects)
 	wagon_ink.setup(objects)
+	ford_ink.setup(objects)
 	ground_plate = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(70.,70.)
+	plane.size = Vector2(100.,100.)
 	ground_plate.mesh = plane
 	ground_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground_plate.position = CENTER+Vector3.UP*.004
@@ -69,6 +74,8 @@ func _start() -> void:
 	land.set_shader_parameter("east",EAST)
 	land.set_shader_parameter("ford",FORD)
 	land.set_shader_parameter("road",ROAD)
+	land.set_shader_parameter("brush",BRUSH)
+	land.set_shader_parameter("meadow",MEADOW)
 	land.set_shader_parameter("overlap",OVERLAP)
 	land.set_shader_parameter("scorch",SCORCH)
 	for key: String in ["big_fire","small_fire"]:
@@ -120,8 +127,9 @@ func _patch_height(pos: Vector3) -> float:
 	var hill: bool = x> -west and x< -west+HILL.get_width()/160. and (p.x+p.z)*.54167522< -6.4 and y<17.6
 	var ridge: bool = x> -4.8 and x<26.4 and (p.x+p.z)*.54167522< -11.2 and y<17.6
 	var trees: bool = x> -19.2 and x<12. and (p.x+p.z)*.54167522< -16. and y<22.4
-	var convoy: bool = x>= -12. and x<26.4 and (p.x+p.z)*.54167522>=11.2 and y<22.4
-	if bank or squad or hill or ridge or trees or convoy:
+	var convoy: bool = x>= -12. and x<26.4 and (p.x+p.z)*.54167522>=11.2 and y<11.2+ROAD.get_height()/160.
+	var outer: bool = x>=24. and x<33.6 and (p.x+p.z)*.54167522>= -12.8 and y<27.2
+	if bank or squad or hill or ridge or trees or convoy or outer:
 		return ground_plate.position.y*.5
 	return pos.y
 
@@ -138,6 +146,7 @@ func _project(tex: Texture2D, anchor: Vector3, center: Vector2) -> ShaderMateria
 
 func set_painted(value: bool) -> void:
 	painted = value
+	ford_ink.set_painted(value)
 	edge_ink.set_painted(value)
 	wagon_ink.set_painted(value)
 	wagon_ink.sync(actor.global_position)
@@ -152,6 +161,7 @@ func set_painted(value: bool) -> void:
 func _update_view(delta: float) -> void:
 	super(delta)
 	squad_ink.sync()
+	ford_ink.sync(actor.global_position)
 	wagon_ink.sync(actor.global_position)
 
 

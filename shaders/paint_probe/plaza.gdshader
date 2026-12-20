@@ -18,6 +18,8 @@ uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D east : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D ford : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D road : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D brush : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D meadow : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool cutout;
 uniform bool rack;
 uniform bool metal;
@@ -108,18 +110,31 @@ void fragment() {
 			}
 		}
 		edge = max(edge,depth);
-		// Нижние два ряда. По обе стороны разреза запечено общее перекрытие.
+		// Нижние три ряда. По обе стороны разреза запечено общее перекрытие.
 		vec2 foot = px-vec2(0.,3072.);
-		vec2 rim = min(foot,vec2(6144.,1792.)-foot);
+		vec2 road_size = vec2(textureSize(road,0));
+		vec2 rim = min(foot,vec2(6144.,road_size.y)-foot);
 		float bottom = min(rim.x,rim.y);
 		if (bottom>=0.) {
 			if (foot.x<2496.) {
-				pigment.rgb = texture(ford,foot/vec2(2688.,1792.)).rgb;
+				pigment.rgb = texture(ford,foot/vec2(textureSize(ford,0))).rgb;
 			} else {
-				pigment.rgb = texture(road,(foot-vec2(2304.,0.))/vec2(3840.,1792.)).rgb;
+				pigment.rgb = texture(road,(foot-vec2(2304.,0.))/road_size).rgb;
 			}
 		}
 		edge = max(edge,bottom);
+		// Вдоль восточной кромки, от коновязи до брода.
+		vec2 outer = rel-vec2(5760.,0.);
+		vec2 clearance = min(outer,vec2(1536.,6400.)-outer);
+		float grass = min(clearance.x,clearance.y);
+		if (grass>=0.) {
+			if (outer.y<3200.) {
+				pigment.rgb = texture(brush,outer/vec2(1536.,3328.)).rgb;
+			} else {
+				pigment.rgb = texture(meadow,(outer-vec2(0.,3072.))/vec2(1536.,3328.)).rgb;
+			}
+		}
+		edge = max(edge,grass);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (edge <= rank*135.) { discard; }
 	} else {
