@@ -2,6 +2,7 @@ extends RefCounted
 ## Отдельная сессия для игрового прогона без сценария. Исходная арка и её снимки неизменны.
 const Layout = preload("res://scenes/levels/camp_grid.gd")
 var layout := Layout.new()
+var roster := preload("res://tools/camp_roster.gd").new()
 var config := layout.config
 
 
@@ -11,6 +12,8 @@ func prepare(profile: String) -> void:
 	Outcomes.reset(profile + "gift.json")
 	Snapshots.cache_dir = profile + "snapshots/"
 	Snapshots.clear()
+	ArcData.arcs_override = []
+	roster.source = ArcData.arcs()[0].dir
 	ArcData.arcs_override = [ArcData.TEST_ARC.duplicate()]
 	ArcData.overlay = {}
 	ArcData.use_arc(ArcData.first_arc_id())
@@ -42,10 +45,15 @@ func _install_layout() -> void:
 			actions.append(action)
 	ArcData.overlay = {"map.json": layout.terrain, "zones.json": zones,
 			"objects.json": {"objects": objects}, "actions.json": {"actions": actions}}
+	roster.install()
 	Rules.clear_cache()
 	Grid.build()
 	var errors: Array[String] = []
+	Schedules.load_arc(errors)
+	Senses.load_arc(errors)
+	Perception.load_arc(errors)
 	Actions.load_arc(errors)
+	World.data_errors.append_array(errors)
 	for message: String in errors:
 		push_error(message)
 	var encounter: Dictionary = Combat.combats[config.raid.template]
@@ -68,6 +76,12 @@ func _on_station_used(id: String, _label: String) -> void:
 	if id == config.raid.station:
 		# Перед боем разворачиваемся от стойки в сторону нападающих.
 		WorldState.noah_heading = config.raid.heading
+		var occupied: Array[Vector2i] = []
+		for unit: Dictionary in Combat.combats[config.raid.template].units:
+			var initial: Array = config.raid.units[unit.id]
+			var cell := Occupancy.free_near(Vector2i(initial[0], initial[1]), "", occupied)
+			occupied.append(cell)
+			unit.cell = [cell.x, cell.y]
 		Combat.start(config.raid.template)
 
 
@@ -94,7 +108,6 @@ func _place_party() -> void:
 	WorldState.event_queue.clear()
 	WorldState.items = {"hands": "", "pockets": [], "knives": int(config.knives)}
 	Head.skills["throwing"] = int(config.throwing)
-	for npc: Dictionary in WorldState.npcs.values():
-		npc.out = "gone"
+	roster.settle()
 	for id: String in config.stations:
 		WorldState.objects[id] = "camp"

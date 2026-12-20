@@ -16,7 +16,7 @@ func _init() -> void:
 	var buildings: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(FOREST))
 	var props: Array[Dictionary] = []
-	terrain = {"width": int(land.world_size[0]), "height": int(land.world_size[1]), "props": props}
+	terrain = {"width": int(land.world_size[0]), "height": int(land.world_size[1]), "props": props, "low_cells": []}
 	for row: Dictionary in buildings.items:
 		if row.get("enabled", true):
 			_stamp(row, props)
@@ -72,6 +72,8 @@ func _stamp(row: Dictionary, props: Array[Dictionary]) -> void:
 			elif outside.length() > .21:
 				continue
 			props.append({"kind": "tent", "x": x, "y": y})
+			if row.id in ["bench", "big_fire", "small_fire"]:
+				terrain.low_cells.append(Vector2i(x, y))
 			if station:
 				footprint[Vector2i(x, y)] = row.id
 
@@ -83,7 +85,7 @@ func approach(id: String, from: Vector2i) -> Vector2i:
 	for y: int in range(cell.y - 1, cell.y + 2):
 		for x: int in range(cell.x - 1, cell.x + 2):
 			var candidate := Vector2i(x, y)
-			if not Grid.is_walkable(candidate):
+			if not Grid.is_walkable(candidate) or Occupancy.holder(candidate, Occupancy.NOAH) != "":
 				continue
 			var path := Grid.astar.get_id_path(from, candidate)
 			var score := path.size() + Vector2(candidate).distance_to(Vector2(from)) * .001

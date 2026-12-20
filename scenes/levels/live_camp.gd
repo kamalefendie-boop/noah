@@ -7,6 +7,9 @@ var session := Session.new()
 var layout: Layout = session.layout
 var profile := "user://live_camp/"
 var destination := ""
+var daylight := Gradient.new()
+var tint := Gradient.new()
+var last_minute := -1
 
 
 func _ready() -> void:
@@ -16,6 +19,7 @@ func _ready() -> void:
 	_camera.rotation_degrees = preload("res://scenes/levels/forest/atlas.gd").VIEW
 	session.start()
 	_start_play()
+	_update_daylight()
 	_show_service("Костёр — еда · Стойка — бой")
 
 
@@ -23,6 +27,13 @@ func _setup_environment() -> void:
 	super()
 	for child: Node in get_children():
 		if child is WorldEnvironment:
+			daylight.offsets = PackedFloat32Array([0., .22, .32, .46, .67, .8, .89, 1.])
+			daylight.colors = PackedColorArray([Color("919fbe"), Color("a6abcb"), Color("f6eadf"),
+					Color.WHITE, Color.WHITE, Color("ffcfab"), Color("919fbe"), Color("919fbe")])
+			var correction := GradientTexture1D.new()
+			correction.gradient = tint
+			child.environment.adjustment_color_correction = correction
+			child.environment.adjustment_enabled = true
 			child.environment.ambient_light_color = Color(1, .94, .86)
 			child.environment.ambient_light_energy = .59
 		if child is DirectionalLight3D:
@@ -61,8 +72,17 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	super(hit, run, part)
 
 
+func _update_daylight() -> void:
+	var minute := floori(float(WorldState.step % Clock.STEPS_PER_DAY) / Clock.STEPS_PER_MINUTE)
+	if minute == last_minute:
+		return
+	last_minute = minute
+	tint.set_color(1, daylight.sample(minute / 1440.0))
+
+
 func _on_ticked() -> void:
 	super()
+	_update_daylight()
 	if not destination.is_empty() and WorldState.path.is_empty():
 		var id := destination
 		destination = ""

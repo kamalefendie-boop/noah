@@ -16,9 +16,27 @@ func _ready() -> void:
 	goal.outer_radius = .34
 	_target.mesh = goal
 	_target.material_override = _mat(Color("ffe3a8df"), true)
+	for person: Dictionary in _people.values():
+		person.node.add_to_group("forest_figures")
 	var stage := Backdrop.instantiate()
 	stage.bind(noah, cam)
 	add_child(stage)
+
+
+func _update_people(delta: float = 0.0) -> void:
+	super(delta)
+	if Hud.debug or _pointed == null or not WorldState.combat.is_empty():
+		return
+	for code: String in _people:
+		var person: Dictionary = _people[code]
+		if person.body != _pointed or not person.node.visible:
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		if npc.out == "" and npc.path.is_empty() and npc.activity not in ["idle", "sleep"]:
+			var activity := str(_activity_labels.get(npc.activity, ""))
+			if activity != "":
+				(person.label as Label3D).text += "\n" + activity
+		break
 
 
 func _build_ground() -> void:

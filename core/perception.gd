@@ -198,7 +198,7 @@ func zone_lit(z: String) -> bool:
 	return bool(zd["lit"])
 
 
-## Луч по клеткам (Брезенхем): между концами нет занятых клеток.
+## Между концами луча по клеткам (Брезенхем) нет высоких препятствий.
 func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	var x: int = a.x
 	var y: int = a.y
@@ -210,7 +210,7 @@ func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	while true:
 		if x == b.x and y == b.y:
 			return true
-		if not (x == a.x and y == a.y) and Grid.astar.is_point_solid(Vector2i(x, y)):
+		if not (x == a.x and y == a.y) and Grid.blocks_sight(Vector2i(x, y)):
 			return false
 		var e2: int = 2 * err
 		if e2 >= dy:

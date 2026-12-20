@@ -21,6 +21,9 @@ func test_paths_respect_the_painted_map_and_ford() -> void:
 	assert_false(Grid.is_walkable(Vector2i(55, 82)))
 	assert_false(Grid.is_walkable(Vector2i(70, 107)))
 	assert_true(Grid.is_walkable(Vector2i(83, 107)))
+	assert_false(Grid.is_walkable(Vector2i(69, 88)))
+	assert_true(Perception.line_clear(Vector2i(68, 88), Vector2i(72, 88)))
+	assert_false(Perception.line_clear(Vector2i(59, 83), Vector2i(50, 83)))
 	assert_false(Grid.astar.get_id_path(Vector2i(66, 88), Vector2i(83, 112)).is_empty())
 	for id: String in layout.config.stations:
 		var at := Vector2i(layout.anchors[id])
@@ -75,3 +78,71 @@ func test_single_camera_walk_loot_and_fight() -> void:
 	game._submit("cthrow:g_cutter,body,hit")
 	assert_eq(WorldState.items.knives, 3)
 	assert_true(view.is_playing())
+
+
+func test_residents_can_reach_all_places_and_change_shifts() -> void:
+	TestKit.reset()
+	var session := Camp.Session.new()
+	session.prepare(TestKit.run_path("routines/"))
+	session.start()
+	assert_eq(World.data_errors, [])
+	var source: Dictionary = ArcData.load_json(session.roster.source + "schedules.json")
+	assert_eq(Schedules.codes.size(), 13)
+	var initial := {}
+	for code: String in Schedules.codes:
+		initial[code] = WorldState.person_cell(code)
+	# Расстановка не должна зависеть от занятых клеток предыдущего дня.
+	for i: int in Schedules.codes.size():
+		var other: Vector2i = initial[Schedules.codes[(i + 1) % Schedules.codes.size()]]
+		WorldState.npcs[Schedules.codes[i]].x = other.x
+		WorldState.npcs[Schedules.codes[i]].y = other.y
+	session.roster.settle()
+	for code: String in Schedules.codes:
+		assert_eq(WorldState.person_cell(code), initial[code])
+		assert_eq(Schedules.entries[code].size(), source[code].size())
+		assert_eq(WorldState.npcs[code].out, "")
+	for zone: String in Schedules.spots:
+		for cell: Vector2i in Schedules.spots[zone]:
+			assert_true(Rules.in_zone(cell, zone), zone)
+			assert_false(Grid.astar.get_id_path(WorldState.noah_cell(), cell).is_empty(), zone)
+	var moved := {}
+	var slept := {}
+	var changed := {}
+	var blocked := 0
+	var doubled := 0
+	var missing := 0
+	var late := 0
+	var since := {}
+	for step: int in range(WorldState.step, WorldState.step + Clock.STEPS_PER_DAY):
+		WorldState.step = step
+		Schedules.on_step(step)
+		Occupancy.separate()
+		var occupied := {WorldState.noah_cell(): true}
+		for code: String in Schedules.codes:
+			var npc: Dictionary = WorldState.npcs[code]
+			var cell := WorldState.person_cell(code)
+			if not Grid.is_walkable(cell):
+				blocked += 1
+			if occupied.has(cell):
+				doubled += 1
+			occupied[cell] = true
+			if npc.activity == "sleep" and npc.states.awake == 0:
+				slept[code] = true
+			if npc.entry < 0:
+				continue
+			var row: Dictionary = Schedules.entries[code][npc.entry]
+			if changed.get(code, -1) != npc.entry:
+				changed[code] = npc.entry
+				since[code] = step
+			if not npc.path.is_empty():
+				moved[code] = true
+				if step - since[code] > 45 * Clock.STEPS_PER_MINUTE:
+					late += 1
+			elif row.zone != Schedules.AT_NOAH and not Rules.in_zone(cell, row.zone):
+				missing += 1
+	assert_eq(blocked, 0)
+	assert_eq(doubled, 0)
+	assert_eq(missing, 0)
+	assert_eq(late, 0)
+	assert_eq(moved.size(), Schedules.codes.size())
+	assert_gt(slept.size(), 0)

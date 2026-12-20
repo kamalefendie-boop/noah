@@ -88,6 +88,9 @@ func load_arc(errors: Array[String]) -> void:
 				"every": every * Clock.STEPS_PER_MINUTE,
 				"for": span * Clock.STEPS_PER_MINUTE,
 			})
+			if e.has("face"):
+				var point: Array = e.face
+				list.back()["face"] = Vector2i(point[0], point[1])
 		entries[code] = list
 		var rules: Array = []
 		var person: Dictionary = ArcData.npcs()[code]
@@ -383,5 +386,9 @@ func _arrived(npc: Dictionary, code: String) -> void:
 
 func _arrive(npc: Dictionary, e: Dictionary) -> void:
 	npc["activity"] = e["do"]
+	if e.has("face"):
+		var here := Vector2i(npc.x, npc.y)
+		if here != e.face:
+			npc.dir = Rules.dir_towards(here, e.face)
 	if str(e["do"]) == "sleep":
 		(npc["states"] as Dictionary)["awake"] = 0

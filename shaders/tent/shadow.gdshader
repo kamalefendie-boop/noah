@@ -7,5 +7,8 @@ void fragment() {
 	ALPHA = .60;
 }
 void light() {
-	ALPHA = .60 * (1. - ATTENUATION);
+	// Точечный свет костров не должен закрашивать область своего действия.
+	if (LIGHT_IS_DIRECTIONAL) {
+		ALPHA = .60 * (1. - ATTENUATION);
+	}
 }
