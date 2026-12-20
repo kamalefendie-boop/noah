@@ -40,7 +40,8 @@ static var camera_lead: bool = true
 # --- звук, графика, экран, монитор (#328; решение автора 18.12) ---------------------------------
 ## Шины звука (default_bus_layout.tres) и их подписи; громкость — доля 0..1.
 const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "Voices"]
-static var volume: Dictionary = {"Master": 1.0, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
+const DEFAULT_MASTER := 0.25
+static var volume: Dictionary = {"Master": DEFAULT_MASTER, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
 ## Звук, когда окно игры не в фокусе.
 static var sound_unfocused: bool = true
 ## Сглаживание: 0 — выкл, 2 или 4 — MSAA.
@@ -108,6 +109,9 @@ static func load_from(path: String) -> void:
 	for bus: String in BUSES:
 		var v: Variant = vol.get(bus)
 		volume[bus] = clampf(float(v), 0.0, 1.0) if v is float or v is int else _default_volume(bus)
+	# Старый профиль с громким миксом. После сохранения выбор игрока имеет приоритет.
+	if not data.has("mix_version") and vol.has("Master") and (vol.Master is float or vol.Master is int) and float(vol.Master) <= 1.:
+		volume.Master = minf(volume.Master, DEFAULT_MASTER)
 	sound_unfocused = not (data.get("sound_unfocused") is bool) or data["sound_unfocused"]
 	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
 	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
@@ -146,7 +150,7 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "sound_unfocused": sound_unfocused,
+			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "mix_version": 1, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
@@ -196,6 +200,8 @@ static func precise_keycode() -> Key:
 
 
 static func _default_volume(bus: String) -> float:
+	if bus == "Master":
+		return DEFAULT_MASTER
 	return 0.8 if bus in ["Music", "Ambience"] else 1.0
 
 
