@@ -10,6 +10,7 @@ const SPEED: float = 1.65
 var player: AnimationPlayer
 var figure_parts: Array[MeshInstance3D] = []
 var stride: float
+var _step_distance: float
 var grade: CanvasLayer
 var grade_visible: bool
 
@@ -77,7 +78,14 @@ func _step(move: Vector2, delta: float) -> void:
 		var dir: Vector2 = move.normalized().rotated(-PI/4.)
 		var target: Vector3 = actor.position + Vector3(dir.x,0,dir.y)*delta*SPEED
 		var ground: Vector2 = Vector2(target.x,target.z).clamp(Vector2.ZERO,Ground.WORLD)
+		var previous: Vector3 = actor.position
 		actor.position = Vector3(ground.x,0,ground.y)
+		_step_distance += actor.position.distance_to(previous)
+		if _step_distance >= .72:
+			_step_distance = fmod(_step_distance,.72)
+			if InkFx.can_show() and floor_view.on_ford(ground):
+				InkFx.fly(self,"water_splash",actor.position+Vector3.UP*.2,
+						actor.position-previous,"ford")
 		actor.rotation.y = atan2(dir.x,dir.y)
 		var follow: Vector2 = _focus(ground)
 		floor_view.inspect_at(follow,floor_view.camera.size)
