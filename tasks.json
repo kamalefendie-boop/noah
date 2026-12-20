@@ -192,9 +192,10 @@
         "assets/sound/licenses.csv"
       ],
       "note": "часть 1: только файл звука",
-      "updated": "2026-12-20T22:19:43+00:00",
+      "updated": "2026-12-20T22:35:42+00:00",
       "slot": true,
-      "pr": 433
+      "pr": 433,
+      "merging": true
     }
   }
 }
