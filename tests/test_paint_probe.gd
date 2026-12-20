@@ -442,6 +442,17 @@ func test_ford_tree_and_wind() -> void:
 	assert_true(ford.tree.is_visible_in_tree())
 	assert_almost_eq(ford.tree.pivot.global_position.y,3.76,.001)
 	assert_eq(ford.tree.pivot.position,Vector3(-1.85,3.76,.04))
+	assert_eq(ford.tree.figure.scene_file_path,"res://assets/characters/beggar/beggar_rigged.glb")
+	assert_true(ford.tree.pivot.is_ancestor_of(ford.tree.figure))
+	assert_gt(ford.clothes.size(),0)
+	var rig := ford.tree.figure.find_child("GeneralSkeleton",true,false) as Skeleton3D
+	var neck := rig.get_bone_global_pose(rig.find_bone("Neck")).origin
+	var contact := ford.tree.pivot.to_local(rig.to_global(neck))
+	assert_lt(contact.distance_to(Vector3(0,-1.78,.075)),.001)
+	for side: String in ["Left","Right"]:
+		var wrist := rig.get_bone_global_pose(rig.find_bone(side+"Hand")).origin
+		assert_lt(wrist.y,neck.y-.35)
+		assert_lt(wrist.z,neck.z)
 	assert_true(ford.tree.tips.is_visible_in_tree())
 	assert_gt(ford.canopy.size(),1)
 	# Раскладка воды задаёт северный берег реки на Z=102.6.
@@ -464,7 +475,8 @@ func test_ford_tree_and_wind() -> void:
 	camp.inspect(Vector2(84.8,98.),7.)
 	for mat: ShaderMaterial in ford.canopy:
 		assert_eq(mat.get_shader_parameter("cut"),1.)
-		assert_same(mat.get_shader_parameter("ink"),Plaza.FordInk.OAK)
+		if not mat.get_shader_parameter("figure"):
+			assert_same(mat.get_shader_parameter("ink"),Plaza.FordInk.OAK)
 	camp.inspect(Vector2(89.,102.2),13.)
 	for mat: ShaderMaterial in ford.canopy:
 		assert_eq(mat.get_shader_parameter("cut"),0.)
@@ -474,10 +486,20 @@ func test_ford_tree_and_wind() -> void:
 		for mesh: MeshInstance3D in obj.find_children("*","MeshInstance3D",true,false):
 			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				assert_false(ford.ink.has(mesh))
+			elif mesh in ford.clothes:
+				for i: int in mesh.mesh.get_surface_count():
+					var source := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+					var cloth := mesh.get_active_material(i) as ShaderMaterial
+					assert_same(cloth,ford.clothes[mesh][i])
+					assert_not_null(source.albedo_texture)
+					assert_same(cloth.get_shader_parameter("ink"),source.albedo_texture)
 			elif mesh in ford.decals:
 				assert_false(mesh.visible)
 			else:
 				assert_same(mesh.material_override,ford.ink[mesh])
 	camp.set_painted(false)
+	for part: MeshInstance3D in ford.clothes:
+		for i: int in part.mesh.get_surface_count():
+			assert_same(part.get_active_material(i),part.mesh.surface_get_material(i))
 	for part: MeshInstance3D in ford.frames:
 		assert_same(part.material_override,ford.frames[part])

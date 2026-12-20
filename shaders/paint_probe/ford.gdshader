@@ -8,6 +8,7 @@ uniform sampler2D sheet : source_color, filter_linear_mipmap_anisotropic;
 uniform vec2 cell;
 uniform bool tree;
 uniform bool suspended;
+uniform bool figure;
 uniform bool twig;
 uniform bool leaf;
 varying float tint;
@@ -36,8 +37,13 @@ void fragment() {
 		float radius = length(vec2(d.x,d.y*.60));
 		if (d.z>-.25 && k<cut*(1.-smoothstep(.39,.92,radius))) { discard; }
 	}
-	ALBEDO = texture(ink,coord).rgb;
-	if (tree) {
+	ALBEDO = texture(ink,figure ? UV : coord).rgb;
+	if (figure) {
+		// Сохраняем рисунок одежды модели. Приглушённый верхний свет и тёмный контур.
+		float light = max(0.,dot(NORMAL,normalize(vec3(-.48,.63,.61))));
+		float edge = smoothstep(.02,.31,abs(dot(NORMAL,VIEW)));
+		ALBEDO *= vec3(.84,.77,.65)*(.14+.59*light)*(.21+.79*edge);
+	} else if (tree) {
 		ALBEDO *= suspended ? vec3(.51,.52,.49) : mix(vec3(.075,.061,.041),vec3(.82,.78,.70),smoothstep(.01,.27,world.y));
 		// Сухие сучки тоньше штриха росписи. У листа свой край и жилка.
 		if (twig) {

@@ -73,6 +73,8 @@ func _run() -> void:
 	await _frame("02-bank",Vector2(87.6,100.17),13.)
 	await _frame("03-ford",Vector2(83.,103.8),11.)
 	await _frame("04-behind",Vector2(84.8,98.),7.)
+	if OS.get_cmdline_user_args().has("figure"):
+		await _frame("12-figure",Vector2(84.61,100.42),7.)
 	await _frame("05-wagons",Vector2(77.8,98.5),12.)
 	await _frame("06-line",Vector2(91.2,100.3),7.)
 	await _frame("07-hitch",Vector2(88.65,77.4),7.)
@@ -83,7 +85,7 @@ func _run() -> void:
 func _frame(key: String, point: Vector2, zoom: float, painted: bool=true) -> void:
 	camp.call("inspect",point,zoom)
 	camp.call("set_painted",painted)
-	if key in ["01-oak","02-bank","04-behind"]:
+	if key in ["01-oak","02-bank","04-behind","12-figure"]:
 		camp.get_node("Floor").call("inspect_at",Vector2(84.9,98.1),zoom)
 	elif key=="03-ford":
 		camp.get_node("Floor").call("inspect_at",Vector2(83.4,100.3),zoom)

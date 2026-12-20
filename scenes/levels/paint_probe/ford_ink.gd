@@ -9,6 +9,7 @@ var tree: FordTree
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var decals: Array[MeshInstance3D] = []
+var clothes: Dictionary[MeshInstance3D,Array] = {}
 var canopy: Array[ShaderMaterial] = []
 
 
@@ -23,6 +24,19 @@ func setup(objects: Dictionary) -> void:
 	tree = objects.hanging_tree as FordTree
 	for part: MeshInstance3D in tree.find_children("*","MeshInstance3D",true,false):
 		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if tree.figure.is_ancestor_of(part):
+			# В новой модели кисти вынесены на вторую поверхность со своей развёрткой.
+			clothes[part] = []
+			for i: int in part.mesh.get_surface_count():
+				var source := part.get_active_material(i) as StandardMaterial3D
+				var cloth := ShaderMaterial.new()
+				cloth.shader = INK
+				cloth.set_shader_parameter("ink",source.albedo_texture)
+				cloth.set_shader_parameter("tree",true)
+				cloth.set_shader_parameter("figure",true)
+				clothes[part].append(cloth)
+				canopy.append(cloth)
 			continue
 		var rest := tree.global_transform.affine_inverse()*part.global_transform
 		if tree.pivot.is_ancestor_of(part):
@@ -55,6 +69,9 @@ func _register(part: MeshInstance3D, art: Texture2D, centre: Vector2, rest: Tran
 func set_painted(value: bool) -> void:
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]
+	for part: MeshInstance3D in clothes:
+		for i: int in clothes[part].size():
+			part.set_surface_override_material(i,clothes[part][i] if value else null)
 	for decal: MeshInstance3D in decals:
 		decal.visible = !value
 

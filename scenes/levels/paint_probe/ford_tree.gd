@@ -6,6 +6,8 @@ const AXES := Basis(Vector3.UP,PI*.25)
 const LIFT := 1.94
 const SHIFT := -.76
 const FIGURE := 3.18
+const BEGGAR := preload("res://assets/characters/beggar/beggar_rigged.glb")
+var figure: Node3D
 var tips: Node3D
 var pivot := Node3D.new()
 var k: Kit
@@ -137,21 +139,35 @@ func _sprig(at: Vector3, dir: Vector3, density: int, rng: RandomNumberGenerator)
 
 
 func _figure() -> void:
-	# Фигура в старой одежде служит только силуэтом окружения. Ноги в полуметре над землёй.
+	# Один статичный экземпляр без логики бойца, оружия и проигрывателя анимаций.
 	k.round_bar(Vector3.UP*.13,Vector3(0,-1.84,0),.021,"mat",.83)
 	for i: int in 4:
 		k.round_bar(Vector3(-.07+i*.04,.03,0),Vector3(-.035+i*.04,.03,0),.161,"mat",.82)
-	k.round_bar(Vector3(0,-1.77,.01),Vector3(0,-2.36,.04),.2,"flax",.4,.153)
-	k.round_bar(Vector3(0,-2.27,.04),Vector3(0,-2.47,.05),.159,"flax",.4,.21)
-	k.round_bar(Vector3(0,-1.86,.02),Vector3(.03,-1.71,.19),.084,"oak",.59)
-	k.round_bar(Vector3(.03,-1.7,.16),Vector3(.044,-1.79,.325),.131,"bark",.49,.094)
-	for s: float in [-1.,1.]:
-		var shoulder := Vector3(s*.183,-1.856,0)
-		var elbow := Vector3(s*.227,-2.125,-.077)
-		k.round_bar(shoulder,elbow,.089,"flax",.4,.066)
-		k.round_bar(elbow,Vector3(s*.031,-2.3,-.148),.069,"flax",.32,.048)
-		var knee := Vector3(s*.116,-2.787,.048+s*.021)
-		var ankle := Vector3(s*.097,-3.124,-.031+s*.024)
-		k.round_bar(Vector3(s*.091,-2.38,.05),knee,.111,"bark",.45,.081)
-		k.round_bar(knee,ankle,.079,"bark",.51,.049)
-		k.round_bar(ankle,ankle+Vector3(s*.035,-.107,.145),.052,"oak",.55,.041)
+	figure = BEGGAR.instantiate() as Node3D
+	figure.name = "Beggar"
+	pivot.add_child(figure)
+	var rig := figure.find_child("GeneralSkeleton",true,false) as Skeleton3D
+	# Повороты в осях модели. Исходная поза и ресурсы общие с живыми жителями.
+	_turn(rig,"Chest",Vector3(6,0,-2))
+	_turn(rig,"UpperChest",Vector3(11,0,-3))
+	_turn(rig,"Neck",Vector3(39,-7,-9))
+	_turn(rig,"Head",Vector3(61,-11,-13))
+	for side: String in ["Left","Right"]:
+		var s := 1. if side=="Left" else -1.
+		_turn(rig,side+"Shoulder",Vector3(0,0,-6*s))
+		_turn(rig,side+"UpperArm",Vector3(16,0,-84*s))
+		_turn(rig,side+"LowerArm",Vector3(27,0,-139*s))
+		_turn(rig,side+"Hand",Vector3(21,0,-117*s))
+		_turn(rig,side+"UpperLeg",Vector3(-5-2*s,0,-2*s))
+		_turn(rig,side+"LowerLeg",Vector3(8+4*s,0,-3*s))
+		_turn(rig,side+"Foot",Vector3(40+6*s,9*s,0))
+	figure.rotation.y = -.31
+	var neck := rig.get_bone_global_pose(rig.find_bone("Neck")).origin
+	figure.position = Vector3(0,-1.78,.075)-figure.basis*neck
+
+
+func _turn(rig: Skeleton3D, bone: String, degrees: Vector3) -> void:
+	var index := rig.find_bone(bone)
+	var parent := rig.get_bone_global_pose(rig.get_bone_parent(index)).basis
+	var target := Basis.from_euler(degrees*(PI/180.))*rig.get_bone_global_rest(index).basis
+	rig.set_bone_pose_rotation(index,(parent.inverse()*target).get_rotation_quaternion())
