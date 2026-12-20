@@ -122,22 +122,6 @@
       ],
       "note": "",
       "updated": "2026-12-20T02:12:51+00:00"
-    },
-    "NO-414": {
-      "title": "Убрать личные сведения из коммерческого ревью",
-      "issue": 414,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/reviews/commercial-fable-2026-12-20.md"
-      ],
-      "note": "только один md",
-      "updated": "2026-12-20T12:35:03+00:00",
-      "slot": true,
-      "pr": 415,
-      "merging": true
     }
   }
 }
