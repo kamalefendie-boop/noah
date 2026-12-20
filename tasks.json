@@ -128,7 +128,15 @@
       "issue": 412,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "docs/reviews/commercial-fable-2026-12-20.md",
+        "docs/reviews/genres-fable-2026-12-20.md",
+        "docs/reviews/setting-fable-2026-12-20.md"
+      ],
+      "note": "",
+      "updated": "2026-12-20T11:17:48+00:00"
     }
   }
 }
