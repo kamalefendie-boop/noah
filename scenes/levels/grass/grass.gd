@@ -20,6 +20,7 @@ var markers := PackedVector2Array()
 func _init() -> void:
 	material.shader = preload("res://shaders/grass.gdshader")
 	material.set_shader_parameter("atlas",preload("res://assets/grass/meadow.png"))
+	material.set_shader_parameter("wild",preload("res://assets/grass/wild.png"))
 	history.resize(LIMIT*LIMIT)
 	areas.resize(LIMIT)
 	feet.resize(LIMIT)
@@ -38,12 +39,15 @@ func _ready() -> void:
 		for x: int in layout.size.x:
 			var cell := Vector2i(x,y)
 			var zone := layout.habitat(Vector2(cell)+Vector2.ONE*.5)
-			if zone.x<=0.:
+			var values := layout.scatter(cell,zone)
+			if zone.x<1.:
+				values.append_array(layout.border(cell))
+			if values.is_empty():
 				continue
 			var key := cell/Layout.TILE
 			if not bins.has(key):
 				bins[key] = PackedFloat32Array()
-			bins[key].append_array(layout.scatter(cell,zone))
+			bins[key].append_array(values)
 	var mesh := QuadMesh.new()
 	mesh.center_offset = Vector3.UP*.5
 	mesh.subdivide_depth = 2
