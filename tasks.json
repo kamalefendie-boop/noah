@@ -92,13 +92,10 @@
         "assets/paint_probe",
         "shaders/paint_probe",
         "tests/test_paint_probe.gd",
-        "tests/test_paint_probe.gd.uid",
-        "assets/ground/grass.png",
-        "shaders/ground.gdshader",
-        "scenes/levels/camp/camp_layout.json"
+        "tests/test_paint_probe.gd.uid"
       ],
       "note": "Пауза автора. c6b0e9e0. Далее ревью обоза, проверка брода и стыка с лесом. См. STATE.md.",
-      "updated": "2026-12-20T15:35:36+00:00"
+      "updated": "2026-12-20T15:51:14+00:00"
     },
     "NO-410": {
       "title": "Живая трава на лугах",
