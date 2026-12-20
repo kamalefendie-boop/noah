@@ -101,7 +101,19 @@
       "issue": 409,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-1ce235fa7466f328",
+      "areas": [
+        "assets/trees",
+        "scenes/levels/forest",
+        "shaders/forest.gdshader",
+        "shaders/forest.gdshader.uid",
+        "tests/test_forest.gd",
+        "tests/test_forest.gd.uid",
+        "docs/art/review/409"
+      ],
+      "note": "",
+      "updated": "2026-12-20T00:43:15+00:00"
     }
   }
 }
