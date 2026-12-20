@@ -101,7 +101,7 @@
       "issue": 409,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-1ce235fa7466f328",
       "areas": [
         "assets/trees",
@@ -112,9 +112,10 @@
         "tests/test_forest.gd.uid",
         "docs/art/review/409"
       ],
-      "note": "",
-      "updated": "2026-12-20T02:01:21+00:00",
-      "slot": true
+      "note": "c1dcbad3, GUT 1431/1433, 2 pending. Снимки, пути и запуск прошли. Claude принял, ждём CI.",
+      "updated": "2026-12-20T02:02:03+00:00",
+      "slot": true,
+      "pr": 411
     }
   }
 }
