@@ -102,7 +102,7 @@
       "issue": 410,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-1ce235fa7466f328",
       "areas": [
         "assets/grass",
@@ -115,9 +115,10 @@
         "tests/test_grass.gd.uid",
         "docs/art/review/410"
       ],
-      "note": "",
-      "updated": "2026-12-20T16:03:26+00:00",
-      "slot": true
+      "note": "Claude принял. Кочки доработаны, замер в лагере выполнен, GUT пройден. Ждём CI.",
+      "updated": "2026-12-20T16:03:54+00:00",
+      "slot": true,
+      "pr": 426
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
