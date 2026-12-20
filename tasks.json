@@ -52,7 +52,17 @@
       "issue": 383,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/death_show.gd",
+        "scenes/death_sound.gd",
+        "data/death_show.json",
+        "assets/audio/return",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-20T15:09:25+00:00"
     },
     "NO-397": {
       "title": "Остаток лагеря — заменить все болванки, кроме скрытого дерева",
