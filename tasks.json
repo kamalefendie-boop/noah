@@ -52,7 +52,7 @@
       "issue": 383,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/death_show.gd",
@@ -61,9 +61,10 @@
         "assets/audio/return",
         "tests/test_death_show.gd"
       ],
-      "note": "",
-      "updated": "2026-12-20T15:12:44+00:00",
-      "slot": true
+      "note": "мотив возврата: 3 клипа, переключение в data/death_show.json",
+      "updated": "2026-12-20T15:12:50+00:00",
+      "slot": true,
+      "pr": 423
     },
     "NO-397": {
       "title": "Остаток лагеря — заменить все болванки, кроме скрытого дерева",
