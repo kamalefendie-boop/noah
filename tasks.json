@@ -90,7 +90,7 @@
       "issue": 399,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-bf67085b3ca62275",
       "areas": [
         "docs/art/paint-probe",
@@ -102,7 +102,7 @@
         "tests/test_paint_probe.gd.uid"
       ],
       "note": "Пауза автора. c6b0e9e0. Далее ревью обоза, проверка брода и стыка с лесом. См. STATE.md.",
-      "updated": "2026-12-20T02:31:44+00:00"
+      "updated": "2026-12-20T14:17:10+00:00"
     },
     "NO-410": {
       "title": "Живая трава на лугах",
