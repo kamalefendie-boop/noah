@@ -112,12 +112,14 @@
         "scenes/levels/grass",
         "shaders/grass.gdshader",
         "shaders/grass.gdshader.uid",
+        "shaders/grass_contact.gdshader",
+        "shaders/grass_contact.gdshader.uid",
         "tests/test_grass.gd",
         "tests/test_grass.gd.uid",
         "docs/art/review/410"
       ],
       "note": "",
-      "updated": "2026-12-20T02:12:51+00:00"
+      "updated": "2026-12-20T15:41:46+00:00"
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
