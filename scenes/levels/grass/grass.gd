@@ -15,6 +15,8 @@ var history := PackedVector4Array()
 var areas := PackedVector4Array()
 var feet := PackedVector2Array()
 var markers := PackedVector2Array()
+var contact := ShaderMaterial.new()
+var footprints: MultiMesh
 
 
 func _init() -> void:
@@ -35,10 +37,12 @@ func _ready() -> void:
 			var p := to_local(bush.global_position)
 			Layout.index_cover(layout.shrubs,Vector2(p.x,p.z))
 	var bins: Dictionary[Vector2i,PackedFloat32Array] = {}
+	var meadow := Image.create_empty(layout.size.x,layout.size.y,false,Image.FORMAT_R8)
 	for y: int in layout.size.y:
 		for x: int in layout.size.x:
 			var cell := Vector2i(x,y)
 			var zone := layout.habitat(Vector2(cell)+Vector2.ONE*.5)
+			meadow.set_pixel(x,y,Color(zone.x,0.,0.))
 			var values := layout.scatter(cell,zone)
 			if zone.x<1.:
 				values.append_array(layout.border(cell))
@@ -53,6 +57,24 @@ func _ready() -> void:
 	mesh.subdivide_depth = 2
 	for key: Vector2i in bins:
 		_batch(mesh,bins[key])
+	# Тень на нижних стеблях существует ровно столько же, сколько изгиб.
+	# Один прямоугольник на фигуру, чтобы соседние шаги не складывались в чёрную полосу.
+	contact.shader = preload("res://shaders/grass_contact.gdshader")
+	contact.set_shader_parameter("meadow",ImageTexture.create_from_image(meadow))
+	contact.set_shader_parameter("recovery",RECOVERY)
+	var shade := MultiMeshInstance3D.new()
+	shade.name = "GrassContact"
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shade.material_override = contact
+	footprints = MultiMesh.new()
+	footprints.transform_format = MultiMesh.TRANSFORM_3D
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	footprints.mesh = plane
+	footprints.instance_count = LIMIT
+	footprints.visible_instance_count = 0
+	shade.multimesh = footprints
+	add_child(shade)
 
 
 func _batch(mesh: Mesh, values: PackedFloat32Array) -> void:
@@ -145,6 +167,15 @@ func update_feet(figures: Array[Node3D],delta: float) -> void:
 		if trail.size()<LIMIT:
 			history[i*LIMIT+trail.size()] = Vector4.ZERO
 		areas[i] = Vector4(low.x-.52,low.y-.52,high.x+.52,high.y+.52)
+		if footprints:
+			var middle := (low+high)*.5
+			var size := high-low+Vector2.ONE*1.04
+			footprints.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(size.x,1.,size.y)),
+					Vector3(middle.x,.016,middle.y)))
+	if footprints:
+		footprints.visible_instance_count = keys.size()
+		contact.set_shader_parameter("history",history)
+		contact.set_shader_parameter("seconds",clock)
 	material.set_shader_parameter("count",keys.size())
 	material.set_shader_parameter("feet",feet)
 	material.set_shader_parameter("history",history)

@@ -23,6 +23,7 @@ func _update_view(_delta: float) -> void:
 func inspect(point: Vector2,zoom: float) -> void:
 	actor.position = Vector3(point.x,0.,point.y)
 	actor.rotation.y = .3
+	floor_view.camera.rotation_degrees = Vector3(-50.,45.,0.)
 	floor_view.inspect_at(point,zoom)
 	$Receiver.position = actor.position+Vector3.UP*.021
 

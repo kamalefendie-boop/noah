@@ -15,9 +15,14 @@ var shrubs: Dictionary[Vector2i,Array] = {}
 var stones: Dictionary[Vector2i,Array] = {}
 var size: Vector2i
 var state := SEED
+var patches_noise := FastNoiseLite.new()
 
 
 func _init() -> void:
+	patches_noise.seed = SEED
+	patches_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	patches_noise.frequency = .16
+	patches_noise.fractal_type = FastNoiseLite.FRACTAL_NONE
 	var land: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
 	size = Vector2i(land.world_size[0],land.world_size[1])
 	for region: Dictionary in land.regions+land.water:
@@ -113,8 +118,13 @@ func scatter(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 		cover = maxf(cover,1.-smoothstep(.42,1.3,dist))
 		for bush: Vector2 in bushes:
 			cover = maxf(cover,1.-smoothstep(.85,2.,p.distance_to(bush)))
-		var clump := .5+.25*sin(p.x*2.7+p.y*.85)+.25*sin(p.y*3.1-p.x*.7)
-		var chance := (.43+.38*cover-.12*near_camp)*(.54+clump)
+		# Поляны пересекают границы клеток. В просветах остаётся только сухостой.
+		var noise := patches_noise.get_noise_2dv(p)
+		if noise < -.17:
+			if _sample()<.018*zone.x:
+				out.append_array(PackedFloat32Array([p.x,p.y,.09+.07*_sample(),PI*.25+_sample()-.5,9,.82]))
+			continue
+		var chance := (.44+.38*cover-.14*near_camp)*(.50+1.13*smoothstep(-.17,.23,noise))
 		if _sample()>chance*zone.x:
 			continue
 		var roll := _sample()
@@ -127,7 +137,7 @@ func scatter(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 		elif roll>=.80:
 			index = 12 if _sample()<.5 else 13
 			height = .30+.10*_sample()
-		elif roll>=.65+.14*patch:
+		elif roll>=.72+.05*patch:
 			index = 11
 			height = .16+(.11+.12*cover)*_sample()
 		elif roll>=.40:

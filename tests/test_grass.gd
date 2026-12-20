@@ -48,6 +48,25 @@ func test_scatter_repeats_independent_of_cell_order() -> void:
 	assert_gt(dense,sparse)
 
 
+func test_meadow_has_clearings_and_dense_clumps() -> void:
+	var land := Layout.new()
+	var meadow := 0
+	var sparse := 0
+	var dense := 0
+	for y: int in land.size.y:
+		for x: int in land.size.x:
+			var zone := land.habitat(Vector2(x+.5,y+.5))
+			if zone.x<.9:
+				continue
+			meadow += 1
+			var count := land.scatter(Vector2i(x,y),zone).size()/6
+			sparse += int(count<=2)
+			dense += int(count>=15)
+	assert_gt(meadow,0)
+	assert_between(float(sparse)/meadow,.30,.40)
+	assert_gt(float(dense)/meadow,.10)
+
+
 func test_fringe_is_sparse_and_keeps_paths_water_and_camp_open() -> void:
 	var land := Layout.new()
 	assert_gt(land.fringe(Vector2(24.,62.)),0.)
@@ -88,7 +107,7 @@ func test_mix_heights_and_waterside_sedge() -> void:
 				total += 1
 	assert_gt(sedge,0)
 	for i: int in counts.size():
-		assert_almost_eq(float(counts[i])/total,[.4,.25,.15,.10,.10][i],.04)
+		assert_almost_eq(float(counts[i])/total,[.4,.325,.075,.10,.10][i],.04)
 
 
 func test_shrubs_boost_only_allowed_cells() -> void:
@@ -108,8 +127,13 @@ func test_multimesh_layers_and_clearance() -> void:
 	assert_gt(layer.total,10000)
 	var sum := 0
 	for node: MultiMeshInstance3D in layer.get_children():
-		sum += node.multimesh.instance_count
+		if node.multimesh!=layer.footprints:
+			sum += node.multimesh.instance_count
 	assert_eq(sum,layer.total)
+	layer.update_feet([layer],.1)
+	assert_eq(layer.footprints.visible_instance_count,1)
+	layer.update_feet([],1.51)
+	assert_eq(layer.footprints.visible_instance_count,0)
 	var marker := Node3D.new()
 	add_child_autofree(marker)
 	marker.add_to_group("grass_clear")
