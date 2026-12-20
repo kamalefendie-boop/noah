@@ -122,6 +122,13 @@
       ],
       "note": "",
       "updated": "2026-12-20T02:12:51+00:00"
+    },
+    "NO-416": {
+      "title": "Ревью Fable 20.12: мир и теги Steam",
+      "issue": 416,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
