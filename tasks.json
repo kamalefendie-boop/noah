@@ -162,10 +162,12 @@
         "tests/test_live_camp.gd",
         "scenes/levels/live_camp.md",
         "scenes/levels/combined_camp.gd",
-        "tests/test_combined_camp.gd"
+        "tests/test_combined_camp.gd",
+        "tests/kit.gd",
+        "tests/test_test_runs.gd"
       ],
       "note": "",
-      "updated": "2026-12-20T14:26:28+00:00"
+      "updated": "2026-12-20T14:30:03+00:00"
     }
   }
 }
