@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 2/3: NO-397, NO-409 · Claude 0/5 · Слияние и проверка main — NO-409
+Места PR · Codex 1/3: NO-397 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -19,4 +19,3 @@
 | [NO-383](https://github.com/kamalefendie-boop/noah/issues/383) | Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти | Свободно | — |  |
 | [NO-397](https://github.com/kamalefendie-boop/noah/issues/397) | Остаток лагеря — заменить все болванки, кроме скрытого дерева | На ревью | codex-bf67085b3ca62275 | [PR #401](https://github.com/kamalefendie-boop/noah/pull/401) · 6cf9423b на 83e85c34. GUT 1397 прошли, 2 ожидают. Запуск и CI успешны. · docs/art/camp, scenes/levels/camp, scenes/levels/camp_test.gd, scenes/levels/mill/kit.gd, shaders/mill/cut.gdshader, shaders/tent/canvas.gdshader, assets/camp, tests/test_camp_layout.gd, tests/test_mill.gd |
 | [NO-399](https://github.com/kamalefendie-boop/noah/issues/399) | Рисованный лагерь — проба на восточном углу | В работе | codex-bf67085b3ca62275 | Локально 925da825. Видео 26,2 с, срез и сравнения. GUT 1391 прошли, 2 ожидают. Ждём решения по пробе и публикации NO-397. · docs/art/paint-probe, docs/art/review/399, scenes/levels/paint_probe, assets/paint_probe, shaders/paint_probe, tests/test_paint_probe.gd, tests/test_paint_probe.gd.uid |
-| [NO-409](https://github.com/kamalefendie-boop/noah/issues/409) | Лес вокруг лагеря | На ревью | codex-1ce235fa7466f328 | [PR #411](https://github.com/kamalefendie-boop/noah/pull/411) · c1dcbad3, GUT 1431/1433, 2 pending. Снимки, пути и запуск прошли. Claude принял, ждём CI. · assets/trees, scenes/levels/forest, shaders/forest.gdshader, shaders/forest.gdshader.uid, tests/test_forest.gd, tests/test_forest.gd.uid, docs/art/review/409 |

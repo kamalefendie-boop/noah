@@ -95,28 +95,6 @@
       ],
       "note": "Локально 925da825. Видео 26,2 с, срез и сравнения. GUT 1391 прошли, 2 ожидают. Ждём решения по пробе и публикации NO-397.",
       "updated": "2026-12-19T16:27:02+00:00"
-    },
-    "NO-409": {
-      "title": "Лес вокруг лагеря",
-      "issue": 409,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-1ce235fa7466f328",
-      "areas": [
-        "assets/trees",
-        "scenes/levels/forest",
-        "shaders/forest.gdshader",
-        "shaders/forest.gdshader.uid",
-        "tests/test_forest.gd",
-        "tests/test_forest.gd.uid",
-        "docs/art/review/409"
-      ],
-      "note": "c1dcbad3, GUT 1431/1433, 2 pending. Снимки, пути и запуск прошли. Claude принял, ждём CI.",
-      "updated": "2026-12-20T02:11:07+00:00",
-      "slot": true,
-      "pr": 411,
-      "merging": true
     }
   }
 }
