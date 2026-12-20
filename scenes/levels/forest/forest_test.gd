@@ -14,7 +14,7 @@ func _build_shelters(_view: Vector3) -> void:
 
 
 func _start() -> void:
-	inspect(Vector2(79.,69.),13.)
+	inspect(Vector2(81.,70.),13.)
 
 
 func _focus(ground: Vector2) -> Vector2:
@@ -33,8 +33,14 @@ func inspect(point: Vector2, zoom: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventMouseButton and event.pressed:
+		var p := Vector2(actor.position.x,actor.position.z)
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP:
+			inspect(p,floor_view.camera.size-1.)
+		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+			inspect(p,floor_view.camera.size+1.)
+	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
-			KEY_1: inspect(Vector2(43.,38.),13.)
-			KEY_2: inspect(Vector2(113.,89.),13.)
-			KEY_3: inspect(Vector2(79.,69.),13.)
+			KEY_1: inspect(Vector2(96.,12.),13.)
+			KEY_2: inspect(Vector2(42.,64.),13.)
+			KEY_3: inspect(Vector2(81.,70.),13.)

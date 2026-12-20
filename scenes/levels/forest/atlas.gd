@@ -6,6 +6,7 @@ const SHEETS := ["spruce","birch","sapling","floor"]
 const SIZES := [Vector2(19.2,17.6),Vector2(12.,10.),Vector2(9.6,7.2),Vector2(9.6,6.4)]
 const KINDS := ["spruce","birch","sapling","bush","fern","stump","log","boulder"]
 const HEIGHTS := [17.6,20.6,9.,11.1,4.1,5.5,1.28,1.73,.54,.74,.62,.86,.54,.72,1.02,1.31]
+const BARE := [1.32,1.9,1.5,2.1,.0,.34]
 const RADII := [.28,.33,.13,.16,.076,.093,.028,.034,.01,.01,.30,.34,.23,.27,.68,.85]
 
 

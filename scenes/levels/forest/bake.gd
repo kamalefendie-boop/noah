@@ -9,7 +9,6 @@ const SIN := .76604444
 # Точка опоры и верх силуэта после росписи в долях листа.
 const ROOT := [.813,.813,.822,.826,.552,.552,.862,.866,.19,.19,.2,.2,.512,.512,.89,.895]
 const TIP := [.162,.04,.176,.09,.158,.031,.642,.621,.08,.058,.07,.058,.40,.4,.72,.68]
-const BARE := [1.32,1.9,1.5,2.1,.0,.34]
 var cols: int
 var rows: int
 var bounds: Rect2
@@ -65,7 +64,7 @@ func _project(id: int) -> ArrayMesh:
 		var crown: float = 0.
 		if id<6:
 			var vertical: float = y*h/(center.y-TIP[id]*size.y)
-			var spread: float = smoothstep(BARE[id]-.14,BARE[id]+.31,y)
+			var spread: float = smoothstep(Atlas.BARE[id]-.14,Atlas.BARE[id]+.31,y)
 			crown = spread
 			var axis: float = clampf(vertical,0.,h)
 			z = lerpf(maxf(.012,y/COS),maxf(axis*.92,z),spread)

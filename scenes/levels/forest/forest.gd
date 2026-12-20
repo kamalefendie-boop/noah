@@ -19,6 +19,7 @@ class Branch:
 	var foot: Vector3
 	var height: float
 	var radius: float
+	var bare: float
 	var target: float = 0.
 
 
@@ -73,6 +74,7 @@ func _batch(id: int, rows: Array) -> void:
 			tree.data = data
 			tree.height = Atlas.HEIGHTS[id]*size
 			tree.radius = [4.1,2.77,1.42][id/2]*size
+			tree.bare = Atlas.BARE[id]*size
 			tree.batch = batch
 			tree.slot = i
 			var key := Vector2i(floori(pos.x/8.),floori(pos.z/8.))
@@ -108,7 +110,7 @@ func follow(targets: Array[Vector3], view: Basis, delta: float) -> void:
 				if not cells.has(key):
 					continue
 				for tree: Branch in cells[key]:
-					if tree.target>0. or not obscures(point,view,tree.foot,tree.height,tree.radius):
+					if tree.target>0. or not obscures(point,view,tree.foot,tree.height,tree.radius,tree.bare):
 						continue
 					tree.target = 1.
 					if tree.data.b==0.:
@@ -122,10 +124,10 @@ func follow(targets: Array[Vector3], view: Basis, delta: float) -> void:
 			fading.remove_at(i)
 
 
-static func obscures(point: Vector3, view: Basis, foot: Vector3, height: float, radius: float) -> bool:
+static func obscures(point: Vector3, view: Basis, foot: Vector3, height: float, radius: float, bare: float) -> bool:
 	var relative: Vector3 = view.transposed()*(point+Vector3.UP*.88-foot)
 	var top: float = height*view.y.y
-	if relative.z>radius or relative.y<-.35 or relative.y>top+.81:
+	if top<=0. or relative.z>radius or relative.y<bare-.73 or relative.y>top+.81:
 		return false
 	var spread := 1.-.77*smoothstep(.35,1.,relative.y/top)
 	return absf(relative.x)<radius*spread+.56
