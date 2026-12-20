@@ -1340,14 +1340,18 @@ func _draw_dark(c: Vector3, facing: float, near: float, half: float) -> void:
 	_dark_mesh.surface_end()
 
 
+var noise_color := Color(0.95, 0.95, 1.0, 0.6)
+var noise_inner_radius := 0.92
+
+
 ## Волна звука: кольцо расходится до радиуса и гаснет. Только интерфейс.
 func show_noise(cell: Vector2i, radius: int) -> void:
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
-	torus.inner_radius = 0.92
+	torus.inner_radius = noise_inner_radius
 	torus.outer_radius = 1.0
 	ring.mesh = torus
-	var m: StandardMaterial3D = _mat(Color(0.95, 0.95, 1.0, 0.6), true)
+	var m: StandardMaterial3D = _mat(noise_color, true)
 	ring.material_override = m
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.position = cell_center(cell) + Vector3(0, 0.05, 0)

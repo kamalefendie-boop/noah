@@ -1,0 +1,19 @@
+{
+	"spawn": [66, 88],
+	"start": "d2 12:00",
+	"knives": 4,
+	"throwing": 3,
+	"stations": {
+		"big_fire": {"name": "Костёр", "label": "Взять похлёбку", "effects": ["item_give:supper_bowl"], "requires": ["!item:supper_bowl"]},
+		"woodpile": {"name": "Поленница", "label": "Взять хворост", "effects": ["item_give:firewood"], "requires": ["!item:firewood"]},
+		"small_fire": {"name": "Малый костёр", "label": "Взять хлеб", "effects": ["item_give:bread"], "requires": ["!item:bread"]},
+		"weapon_rack": {"name": "Стойка с оружием", "label": "Защитить лагерь", "effects": [], "requires": ["!flag:goblins_beaten"]}
+	},
+	"keep_actions": ["eat_supper", "eat_bread"],
+	"plaza": {"rect": [51, 76, 28, 22], "label": "на площади", "access": "allowed", "cover": false},
+	"raid": {
+		"station": "weapon_rack", "template": "goblin_ravine", "label": "Налёт на лагерь",
+		"units": {"g_cutter": [66, 85], "g_archer": [63, 85]},
+		"heading": 6, "enemy_heading": 2
+	}
+}

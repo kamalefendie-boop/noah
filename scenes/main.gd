@@ -1078,6 +1078,10 @@ func _style_label(l: Label, size: int) -> void:
 	l.add_theme_color_override("font_outline_color", Color.BLACK)
 
 
+func _make_view() -> WorldView:
+	return WorldView.new()
+
+
 ## После отката сцена мира пересоздаётся целиком. Пока идёт показ смерти, вид держит последний миг
 ## старого мира — пересоберётся, когда показ кончится (_after_death_show).
 func _rebuild_view() -> void:
@@ -1086,7 +1090,7 @@ func _rebuild_view() -> void:
 	var first_view: bool = _view == null
 	if _view != null:
 		_view.queue_free()
-	_view = WorldView.new()
+	_view = _make_view()
 	_view.figure_labels().speech = _subtitle
 	add_child(_view)
 	if _show != null:

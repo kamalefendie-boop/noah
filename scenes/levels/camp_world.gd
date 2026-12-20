@@ -1,0 +1,75 @@
+extends WorldView
+
+const Layout = preload("res://scenes/levels/camp_grid.gd")
+const Backdrop = preload("res://scenes/levels/camp_backdrop.tscn")
+var layout: Layout
+var cam: Camera3D
+
+
+func _ready() -> void:
+	super()
+	_stealth.soften_exploration = true
+	noise_color = Color("f6d69262")
+	noise_inner_radius = .98
+	var goal := TorusMesh.new()
+	goal.inner_radius = .305
+	goal.outer_radius = .34
+	_target.mesh = goal
+	_target.material_override = _mat(Color("ffe3a8df"), true)
+	var stage := Backdrop.instantiate()
+	stage.bind(noah, cam)
+	add_child(stage)
+
+
+func _build_ground() -> void:
+	pass
+
+
+func _set_ground_grid(_show_grid: bool) -> void:
+	pass
+
+
+func _build_props() -> void:
+	pass
+
+
+func _build_objects() -> void:
+	super()
+	for id: String in _object_bodies:
+		var body: MeshInstance3D = _object_bodies[id]
+		body.layers = 0
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not layout.anchors.has(id):
+			body.hide()
+			_objects[id].hide()
+			_objects.erase(id)
+			continue
+		var point := Vector2(layout.anchors[id])
+		body.position = Vector3(point.x, .45, point.y)
+		_objects[id].position = body.position + Vector3.UP * .95
+		(body.mesh as CylinderMesh).top_radius = .55
+		(body.mesh as CylinderMesh).bottom_radius = .55
+
+
+func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
+	var hit := super(camera, screen)
+	for id: String in layout.anchors:
+		if hit.body == _object_bodies[id]:
+			hit.cell = Actions.object_cells[id]
+			break
+	return hit
+
+
+func _update_objects() -> void:
+	super()
+	if not WorldState.combat.is_empty():
+		for label: Label3D in _objects.values():
+			label.hide()
+
+
+func _update_units() -> void:
+	super()
+	for unit: Dictionary in _units.values():
+		var root: Node3D = unit.node
+		if not root.is_in_group("forest_figures"):
+			root.add_to_group("forest_figures")

@@ -57,6 +57,9 @@ func _dress_noah() -> void:
 	xray = mark.next_pass as ShaderMaterial
 	for node: Node in _view.noah.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
+		# Плоскость контактных теней под ногами не является частью силуэта.
+		if mi.mesh is PlaneMesh:
+			continue
 		if mi.material_overlay == null:
 			mi.material_overlay = mark
 			_dressed.append(mi)

@@ -21,6 +21,7 @@ var _noah_key: Array = []
 var _watch_key: Array = []
 var sight: Dictionary[Vector2i, int] = {}
 var _access_key: Array = []
+var soften_exploration := false
 var _soft_light: bool = false
 var _fade: Tween
 var _shown: bool = false
@@ -141,12 +142,12 @@ func _fade_watch(active: bool) -> void:
 
 
 func update_sight(watchers: Array[String]) -> void:
-	var battle: bool = not WorldState.combat.is_empty()
-	if _soft_light != battle:
-		_soft_light = battle
+	var soften: bool = soften_exploration or not WorldState.combat.is_empty()
+	if _soft_light != soften:
+		_soft_light = soften
 		for layer: MeshInstance3D in [_night, _dark]:
 			var mat: StandardMaterial3D = layer.material_override
-			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if battle else BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if soften else BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var light: String = Senses.view_light_key()
 	if light != _light_key:
 		_light_key = light
@@ -157,10 +158,10 @@ func update_sight(watchers: Array[String]) -> void:
 				for x: int in range(_size.x):
 					tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
 			_paint(_night, tint)
-	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), battle]
+	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), soften]
 	if noah_sight != _noah_key:
 		_noah_key = noah_sight
-		_paint(_dark, dark_mask(_size, battle))
+		_paint(_dark, dark_mask(_size, soften))
 
 	var sneaking: bool = WorldState.sneak and WorldState.combat.is_empty()
 	_lines.visible = sneaking

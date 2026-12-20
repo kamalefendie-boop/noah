@@ -8,7 +8,7 @@ const EXTENT: Vector2 = WORLD + PAD * 2
 const TILES: Array[String] = ["earth_dry", "mud", "grass", "forest_floor", "bank", "rock"]
 const VIEW: Vector3 = Vector3(-40, 45, 0)
 
-@onready var camera: Camera3D = $Camera3D
+var camera: Camera3D
 var focus: Vector2 = Vector2(71, 87)
 var grid: bool = false
 var _river_mask: Image
@@ -25,6 +25,12 @@ func _ready() -> void:
 	# Вода, пена, круги от ног, камни. Порядок не зависит от центра большой плоскости.
 	river.render_priority = -2
 	_details($Details)
+	if camera != null:
+		# В игровом мире положением и масштабом управляет CameraFollow.
+		set_process(false)
+		set_process_unhandled_input(false)
+		return
+	camera = $Camera3D
 	camera.rotation_degrees = VIEW
 	get_viewport().size_changed.connect(_resize)
 	_resize()
