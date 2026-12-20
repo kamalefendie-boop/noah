@@ -35,7 +35,7 @@
 ## Проверка (обязательно перед PR)
 
 Godot ставит `tools/codex/setup.sh` (в облаке Codex — скрипт настройки окружения). Переменная `GODOT` — путь к бинарнику.
-На компьютере владельца (Windows) Godot уже стоит: вместо `$GODOT` — `godot_console` (не `godot`: у него вывод в терминал не попадает), `setup.sh` не нужен.
+На компьютере владельца (Windows) Godot уже стоит в `%USERPROFILE%\Downloads\Godot_v4.7.2-stable_win64.exe\` (в PATH его нет): вместо `$GODOT` — полный путь к `Godot_v4.7.2-stable_win64_console.exe` в этой папке (не к `Godot_v4.7.2-stable_win64.exe`: у него вывод в терминал не попадает), `setup.sh` не нужен. В PowerShell: `& "$env:USERPROFILE\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --version`.
 
 ```
 # все тесты (4–6 минут)
