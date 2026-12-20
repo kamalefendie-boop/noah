@@ -203,10 +203,15 @@
         "scenes/levels/story_view.gd.uid",
         "core/arc_data.gd",
         "scenes/levels/camp_camera.gd",
-        "scenes/levels/camp_camera.gd.uid"
+        "scenes/levels/camp_camera.gd.uid",
+        "core/prologue.gd",
+        "data/arc1/prologue.json",
+        "core/grid.gd",
+        "scenes/exploration/exploration.gd",
+        "tests/test_prologue_focus.gd"
       ],
       "note": "",
-      "updated": "2026-12-20T15:06:45+00:00"
+      "updated": "2026-12-20T15:10:59+00:00"
     }
   }
 }
