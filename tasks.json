@@ -47,26 +47,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-383": {
-      "title": "Звук возвращения Ноя — найти живые записи дыхания и подобрать звуки для сцены смерти",
-      "issue": 383,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/death_show.gd",
-        "scenes/death_sound.gd",
-        "data/death_show.json",
-        "assets/audio/return",
-        "tests/test_death_show.gd"
-      ],
-      "note": "мотив возврата: 3 клипа, переключение в data/death_show.json",
-      "updated": "2026-12-20T15:19:45+00:00",
-      "slot": true,
-      "pr": 423,
-      "merging": true
-    },
     "NO-397": {
       "title": "Остаток лагеря — заменить все болванки, кроме скрытого дерева",
       "issue": 397,
