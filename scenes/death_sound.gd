@@ -14,6 +14,9 @@ var _cfg: Dictionary
 var _dying: Dictionary
 var _filter: AudioEffectLowPassFilter
 var _bus: StringName
+## Фирменный звук возврата — свой плеер: silence() и wake() его не обрывают, удар сердца
+## и хвост доигрывают под ролик пульса и первый вдох.
+var _motif: AudioStreamPlayer
 
 
 func setup(cfg: Dictionary, dying: Dictionary) -> void:
@@ -36,6 +39,9 @@ func setup(cfg: Dictionary, dying: Dictionary) -> void:
 	_air.stream = _clips.air
 	_air.finished.connect(_air.play.bind(0.0))
 	_air.play()
+	_motif = AudioStreamPlayer.new()
+	add_child(_motif)
+	_motif.stream = load(DeathShow.motif_path()) as AudioStream
 	_capture = AudioEffectCapture.new()
 	_capture.buffer_length = _seconds
 	AudioServer.add_bus_effect(0, _capture)
@@ -46,6 +52,8 @@ func _exit_tree() -> void:
 		return
 	_air.stop()
 	silence()
+	_motif.stop()
+	_motif.stream = null
 	_air.stream = null
 	for player: AudioStreamPlayer in _voices:
 		player.stream = null
@@ -78,6 +86,14 @@ func _voice(stream: AudioStream, gain: float, speed: float) -> void:
 
 func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
 	_voice(_clips[key], gain, speed)
+
+
+## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише).
+func motif() -> void:
+	if _motif.stream == null:
+		return
+	_motif.volume_linear = DeathShow.num("motif", "gain") * _gain
+	_motif.play()
 
 
 func listen() -> void:

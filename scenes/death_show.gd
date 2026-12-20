@@ -41,12 +41,15 @@ var _awake: float = 0.0
 var _wake_length: float = 0.0
 var _echoes: Array[Texture2D] = []
 var _impact_sound: bool = false
+## Фирменный звук возврата уже запущен в этом флешбеке (обрыв клипа ложится на конец флешбека).
+var _motif_played: bool = false
 var _stress: int = 0
 var _was_recording: bool = false
 var _recall_way: String = ""
 
 
 const DATA_PATH: String = "res://data/death_show.json"
+const MOTIF_PATH: String = "res://assets/audio/return/motif_%s.wav"
 ## Камера глаз (техника, не подгонка).
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
@@ -120,6 +123,43 @@ static func num(section: String, key: String) -> float:
 	return float((d as Dictionary)[key])
 
 
+## Путь к клипу фирменного звука возврата (раздел motif). Пусто — раздел неверный.
+static func motif_path() -> String:
+	var m: Variant = conf().get("motif", null)
+	if not (m is Dictionary):
+		return ""
+	return MOTIF_PATH % str((m as Dictionary).get("clip", ""))
+
+
+## Ошибки раздела motif: выбранный клип из списка, у каждого есть файл, громкость и обрыв в пределах.
+static func check_motif() -> Array[String]:
+	var errors: Array[String] = []
+	var m: Variant = conf().get("motif", null)
+	if not (m is Dictionary):
+		return ["death_show.json: нет раздела motif"]
+	var d: Dictionary = m
+	var clips: Variant = d.get("clips", null)
+	if not (clips is Array) or (clips as Array).is_empty():
+		return ["death_show.json: motif.clips — непустой список"]
+	if not (clips as Array).has(d.get("clip", "")):
+		errors.append("death_show.json: motif.clip должен быть одним из motif.clips")
+	for clip: Variant in clips:
+		if not ResourceLoader.exists(MOTIF_PATH % str(clip)):
+			errors.append("death_show.json: нет файла звука %s" % (MOTIF_PATH % str(clip)))
+	var gain: Variant = d.get("gain", null)
+	if not (gain is float or gain is int) or float(gain) <= 0.0 or float(gain) > 1.0:
+		errors.append("death_show.json: motif.gain — доля громкости больше 0 и не больше 1")
+	var cut: Variant = d.get("cut", null)
+	if not (cut is float or cut is int) or float(cut) <= 0.0:
+		errors.append("death_show.json: motif.cut — секунда обрыва больше 0")
+	elif errors.is_empty():
+		for clip: Variant in clips:
+			var stream: AudioStream = load(MOTIF_PATH % str(clip)) as AudioStream
+			if stream == null or float(cut) >= stream.get_length():
+				errors.append("death_show.json: motif.cut за концом клипа %s" % str(clip))
+	return errors
+
+
 ## Ошибки данных подачи (тест): всё, что читает сцена, на месте и в своих пределах.
 static func check() -> Array[String]:
 	var errors: Array[String] = []
@@ -146,6 +186,7 @@ static func check() -> Array[String]:
 				errors.append("death_show.json: %s.%s — не число" % [section, key])
 	if not (conf().get("keep_deaths") is float) or int(conf().get("keep_deaths", 0)) < 1:
 		errors.append("death_show.json: keep_deaths — целое от 1")
+	errors.append_array(check_motif())
 	if errors.is_empty():
 		var memory: Dictionary = conf().memory
 		for field: String in need.memory:
@@ -725,6 +766,7 @@ func play_flashback(n: int = -1) -> bool:
 	_stress = Growth.stage_index()
 	_edited = false
 	_impact_sound = false
+	_motif_played = false
 	_echoes.clear()
 	if not _calm:
 		_times = _memory.edit(last, _repeat)
@@ -773,6 +815,7 @@ func play_flashback(n: int = -1) -> bool:
 	_blocker.grab_focus()
 	if _sound != null:
 		_sound.recall(last[0].get_base_dir(), _stress, _calm, _memory.duration if _edited else 0.0)
+	_motif_check()
 	if _times.is_empty():
 		_next_cut()
 	else:
@@ -873,6 +916,7 @@ func _effects(t: float) -> void:
 
 func _advance_flashback(delta: float) -> void:
 	_flash_left -= delta
+	_motif_check()
 	_cut_t += delta
 	if not _times.is_empty():
 		_seek_frame(_cut_t)
@@ -896,6 +940,16 @@ func _advance_flashback(delta: float) -> void:
 		_flash.modulate.a = a
 	if _flash_left <= 0.0:
 		_end_flashback()
+
+
+## Фирменный звук возврата: запускается так, чтобы его обрыв пришёлся на конец флешбека
+## (motif.cut секунд до конца); если флешбек короче — сразу. Один раз за флешбек.
+func _motif_check() -> void:
+	if _motif_played or _flash_left > num("motif", "cut"):
+		return
+	_motif_played = true
+	if _sound != null:
+		_sound.motif()
 
 
 ## Спокойный флешбек: кадр проступает из чернил и уходит в них (не резкой сменой); первый
