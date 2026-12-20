@@ -38,6 +38,9 @@ func setup(objects: Dictionary) -> void:
 			mat.set_shader_parameter("lift",.24)
 			mat.set_shader_parameter("tent",true)
 			mat.set_shader_parameter("peak",tent.peak)
+			var original := part.material_override as ShaderMaterial
+			if original!=null and original.get_shader_parameter("repairs")==true and original not in tent.fades:
+				mat.set_shader_parameter("straighten",i in [3,5,6])
 			mat.set_shader_parameter("near_side",part.material_override is ShaderMaterial and part.material_override in tent.fades)
 			mat.set_shader_parameter("door_post",part.material_override==tent.post)
 			mat.set_shader_parameter("furnishings",part==ground or tent.interior.is_ancestor_of(part))

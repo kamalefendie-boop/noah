@@ -314,3 +314,41 @@ func test_squad_land_extents() -> void:
 		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*11.7
 		assert_almost_eq(camp._patch_height(edge),.002,.0001)
 		assert_eq(camp._patch_height(edge+Vector3(1.,0.,1.)*sign_y),edge.y)
+
+
+func test_horst_painted_cut_and_screen() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var tent := camp.pavilion
+	var hall := camp.horst_ink
+	var mat := hall.ink[hall.floor_disk]
+	assert_eq(mat.get_shader_parameter("anchor"),tent.global_position)
+	assert_ne(mat.get_shader_parameter("cover"),mat.get_shader_parameter("room"))
+	assert_eq(Plaza.HorstInk.ROOM.get_size(),Vector2(1536,1536))
+	assert_eq(Plaza.HorstInk.COVER.get_size(),Plaza.HorstInk.ROOM.get_size())
+	var ground := camp.ground_plate.material_override as ShaderMaterial
+	assert_same(ground.get_shader_parameter("hill"),Plaza.HILL)
+	assert_eq(Plaza.HILL.get_size(),Vector2(4096,1792))
+	assert_almost_eq(camp._patch_height(tent.position+Vector3.UP*.015),.002,.00001)
+	camp.inspect(Vector2(55.2,82.4),7.)
+	assert_eq(mat.get_shader_parameter("inside"),1.)
+	assert_true(mat.get_shader_parameter("floor_layer"))
+	var count := 0
+	for part: MeshInstance3D in hall.ink:
+		assert_eq(hall.ink[part].get_shader_parameter("inside"),1.)
+		assert_ne(part.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		if hall.ink[part].get_shader_parameter("near_wall")==true:
+			count+=1
+	assert_gt(count,0)
+	camp.inspect(Vector2(52.4,79.7),11.)
+	assert_eq(mat.get_shader_parameter("inside"),0.)
+	assert_eq(mat.get_shader_parameter("outside"),1.)
+	camp.set_painted(false)
+	assert_false(hall.floor_disk.visible)
+	for part: MeshInstance3D in hall.frames:
+		assert_same(part.material_override,hall.frames[part])
+	camp.inspect(Vector2(60.8,85.),13.)
+	camp.set_painted(true)
+	assert_true(hall.floor_disk.visible)
+	assert_eq(mat.get_shader_parameter("outside"),0.)
+	assert_same(hall.floor_disk.material_override,mat)

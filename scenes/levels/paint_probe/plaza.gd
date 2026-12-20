@@ -1,5 +1,7 @@
 extends "res://scenes/levels/camp_test.gd"
-## Первый участок росписи лагеря. Клавиша J переключает оба слоя.
+## Роспись лагеря. Клавиша J переключает оба слоя.
+const HorstInk = preload("res://scenes/levels/paint_probe/horst_ink.gd")
+const HILL: Texture2D = preload("res://assets/paint_probe/horst/land_horst.jpg")
 const SquadInk = preload("res://scenes/levels/paint_probe/squad_ink.gd")
 const NORTH: Texture2D = preload("res://assets/paint_probe/squad/land_north.jpg")
 const SOUTH: Texture2D = preload("res://assets/paint_probe/squad/land_south.jpg")
@@ -18,6 +20,7 @@ const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
 const MARKS: Dictionary[String,Vector2] = {
 	"big_fire":Vector2(532,530),"small_fire":Vector2(1245,542),
 	"weapon_rack":Vector2(465,655),"woodpile":Vector2(1110,505)}
+var horst_ink := HorstInk.new()
 var squad_ink: SquadInk = SquadInk.new()
 var mill_ink: MillInk = MillInk.new()
 var ground_plate: MeshInstance3D
@@ -32,6 +35,7 @@ func _start() -> void:
 	mill_ink.setup(objects)
 	squad_ink.setup(objects)
 	Horst.new().furnish(pavilion,fire)
+	horst_ink.setup(pavilion)
 	ground_plate = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(70.,70.)
@@ -43,6 +47,7 @@ func _start() -> void:
 	var land: ShaderMaterial = _project(SOIL,ground_plate.position,SOIL.get_size()*.5)
 	land.set_shader_parameter("floor_layer",true)
 	land.set_shader_parameter("bank",BANK)
+	land.set_shader_parameter("hill",HILL)
 	land.set_shader_parameter("north",NORTH)
 	land.set_shader_parameter("south",SOUTH)
 	land.set_shader_parameter("east",EAST)
@@ -94,7 +99,8 @@ func _patch_height(pos: Vector3) -> float:
 	var y: float = absf(p.x+p.z)*.54167522
 	var bank: bool = x> -west and x<half.x and y<half.y
 	var squad: bool = x>= -half.x and x<half.x+(EAST.get_width()-384.)/160. and y<EAST.get_height()*.5/160.
-	if bank or squad:
+	var hill: bool = x> -west and x< -west+HILL.get_width()/160. and (p.x+p.z)*.54167522< -6.4 and y<17.6
+	if bank or squad or hill:
 		return ground_plate.position.y*.5
 	return pos.y
 
@@ -111,6 +117,7 @@ func _project(tex: Texture2D, anchor: Vector3, center: Vector2) -> ShaderMateria
 
 func set_painted(value: bool) -> void:
 	painted = value
+	horst_ink.set_painted(value)
 	mill_ink.set_painted(value)
 	squad_ink.set_painted(value)
 	ground_plate.visible = value

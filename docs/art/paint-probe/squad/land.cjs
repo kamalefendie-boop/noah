@@ -45,6 +45,8 @@ function join(A,B,vertical,n,keep=false){
   }
   return C
 }
+module.exports={sheet,crop,join,copy,cell}
+if(require.main===module){
 const plaza=sheet(3840,2560,read('plaza'))
 const bank=sheet(3072,2560,read('bank'))
 copy(plaza,crop(bank,2304,0,768,2560),0,0)
@@ -63,3 +65,6 @@ for(let j=-2;j<=2;j++){
   east=east?join(east,band,false,256):band
 }
 save('east',join(crop(base,3456,0,384,4096),east,true,384,true))
+
+
+}

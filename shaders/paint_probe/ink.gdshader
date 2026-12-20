@@ -5,6 +5,7 @@ uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
 uniform vec2 sheet_size;
 uniform float lift;
+uniform bool straighten;
 uniform bool terrain;
 uniform bool wagon;
 uniform bool tent;
@@ -20,6 +21,16 @@ varying vec3 world;
 varying vec2 sheet_uv;
 
 void vertex() {
+	// На скате, видимом с ребра, провис между оттяжками даёт зубцы.
+	// Убираем поперечные складки на кромке и оставляем один лёгкий провис.
+	if (straighten) {
+		float t = (VERTEX.x+2.25)/4.5;
+		float pull = sin(t*PI*3.);
+		float crease = .025*sin(t*PI*18.)+.012*sin(t*PI*30.);
+		float drape = (crease-.042*pull*pull+.023+.005*sin(PI*t))*smoothstep(0.,.5,VERTEX.y)*smoothstep(1.1,1.58,abs(VERTEX.z));
+		VERTEX.z -= sign(VERTEX.z)*drape;
+		VERTEX.y -= .56*drape;
+	}
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	vec3 p = world - anchor;
 	// Экранные оси камеры (−50°, 45°, 0°), Y изображения направлен вниз.

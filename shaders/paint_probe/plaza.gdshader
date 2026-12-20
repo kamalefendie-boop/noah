@@ -7,6 +7,7 @@ uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
 uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D hill : source_color, filter_linear_mipmap, repeat_disable;
 uniform float overlap;
 uniform sampler2D north : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
@@ -69,6 +70,16 @@ void fragment() {
 		vec2 margin = min(px+vec2(extra,0.),extent_px-px);
 		vec2 squad = min(rel,vec2(seam+side.x,side.y)-rel);
 		float edge = max(min(margin.x,margin.y),min(squad.x,squad.y));
+		vec2 hill_size = vec2(textureSize(hill,0));
+		vec2 up = px+vec2(extra,1536.);
+		vec2 dist = min(up,hill_size-up);
+		float limit = min(dist.x,dist.y);
+		if (limit>=0.) {
+			float weight = smoothstep(0.,36.,hill_size.x-up.x);
+			if (edge<0.) { weight = 1.; }
+			pigment.rgb = mix(pigment.rgb,texture(hill,up/hill_size).rgb,weight);
+		}
+		edge = max(edge,limit);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (edge <= rank*135.) { discard; }
 	} else {
