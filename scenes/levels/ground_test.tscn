@@ -41,21 +41,23 @@ void fragment() {
         // Дистанция до силуэта в текселях рисунка. В нижней части камень уходит в воду.
         float h = (texture(distance_map,UV).r*255.-128.)*.1;
         float width = max(.68, fwidth(h)*.52);
-        float front = smoothstep(.05,.88, -dFdy(h)/max(.001,fwidth(h)));
-        float rim = 1.-smoothstep(.5,7.5,h);
-        ALBEDO *= mix(1.04, .17, rim*(.38+.62*front));
-        ALBEDO = mix(ALBEDO,vec3(.014,.011,.007),rim*front*.69);
+        // Производная вдоль мирового +X с учётом поворота каждого камня.
+        vec2 dx = dFdx(world_pos);
+        vec2 dy = dFdy(world_pos);
+        float slope = (dFdx(h)*dy.y-dFdy(h)*dx.y)/(dx.x*dy.y-dy.x*dx.y);
+        float down = smoothstep(-85.,80.,-slope);
+        float wet = 1.-smoothstep(2.,11.,h);
+        float line = 1.-smoothstep(1.-width,2.+width,h-2.7*down);
+        ALBEDO *= (1.-wet*(.50+.32*down))*(1.09-.26*down);
+        ALBEDO = mix(ALBEDO,vec3(.003,.0017,.0008),line*(.52+.48*down));
         vec2 p = world_pos;
         float wave = sin(p.x*47.+p.y*32.) + .52*sin(p.y*119.-p.x*62.);
         float chop = .5+.5*sin(p.y*39.+wave*1.9+p.x*25.);
-        float ring = abs(h+3.4+wave*1.35);
-        float crest = 1.-smoothstep(1.7-width,1.7+width,ring);
-        float speck = 1.-smoothstep(.67-width,.67+width,abs(h+7.0-wave));
-        float foam = crest*(.34+.66*chop)+speck*smoothstep(.51,.94,chop)*.79;
-        float cap = smoothstep(1.25-width,1.25+width,h-.66*wave);
-        vec3 surf = mix(vec3(.012,.011,.008), vec3(.36,.293,.203), foam);
-        ALBEDO = mix(surf,ALBEDO,cap);
-        pixel.a = max(cap,max(foam, smoothstep(-6.,-1.,h)*.90));
+        float crest = 1.-smoothstep(1.-width,1.+width,abs(h+2.6+wave));
+        float foam = crest*(1.-smoothstep(.04,.31,down))*smoothstep(.38,.9,chop);
+        float cap = smoothstep(-width,width,h+3.*down-.45*wave);
+        ALBEDO = mix(vec3(.42,.34,.21),ALBEDO,cap);
+        pixel.a = max(cap,.75*foam);
     }
     ALPHA = pixel.a * opacity * smoothstep(0.,10.,min(edge.x,edge.y));
 }

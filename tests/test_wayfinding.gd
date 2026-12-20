@@ -99,7 +99,7 @@ func test_camera_pan_moves_outline_and_edge_mark_together() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 11.0
-	camera.rotation_degrees = Vector3(-50, 45, 0)
+	camera.rotation_degrees = Vector3(-40, 45, 0)
 	viewport.add_child(camera)
 	camera.make_current()
 	var area: Rect2i = Rect2i(8, 12, 5, 4)

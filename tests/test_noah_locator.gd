@@ -61,6 +61,25 @@ func test_world_view_installs_one_marker_without_changing_the_world() -> void:
 	assert_eq(Head.to_dict(), head)
 
 
+func test_waking_reveals_noah_then_restores_the_prop() -> void:
+	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
+	_prop.show()
+	_prop.transparency = 0.15
+	_view.waking = true
+	_prop.position = _view.noah.position - Vector3(0.9, 0.0, 0.9)
+	_locator._process(0.3)
+	assert_almost_eq(_prop.transparency, 0.15, 0.001)
+	_prop.position = _front + Vector3.UP * 0.5
+	_locator._process(0.3)
+	assert_almost_eq(_prop.transparency, 0.90, 0.001)
+	assert_eq(_locator.xray.get_shader_parameter("strength"), 0.0)
+	assert_eq(_locator.self_modulate.a, 0.0)
+	_view.waking = false
+	_locator._process(0.3)
+	assert_almost_eq(_prop.transparency, 0.15, 0.001)
+	assert_eq(_locator.xray.get_shader_parameter("strength"), 1.0)
+
+
 func test_hidden_and_behind_do_not_give_a_hint() -> void:
 	_locator._process(0.5)
 	assert_eq(_locator.self_modulate.a, 0.0)

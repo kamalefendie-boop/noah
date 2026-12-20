@@ -1,0 +1,746 @@
+{
+  "action_adventure_pack_idle": [
+    "Action Adventure Pack",
+    "idle"
+  ],
+  "action_adventure_pack_falling_idle": [
+    "Action Adventure Pack",
+    "falling idle"
+  ],
+  "action_adventure_pack_idle_2": [
+    "Action Adventure Pack",
+    "idle (2)"
+  ],
+  "action_adventure_pack_idle_3": [
+    "Action Adventure Pack",
+    "idle (3)"
+  ],
+  "action_adventure_pack_running": [
+    "Action Adventure Pack",
+    "running"
+  ],
+  "action_adventure_pack_stand_to_cover": [
+    "Action Adventure Pack",
+    "stand to cover"
+  ],
+  "action_adventure_pack_walking": [
+    "Action Adventure Pack",
+    "walking"
+  ],
+  "action_adventure_pack_stand_to_cover_2": [
+    "Action Adventure Pack",
+    "stand to cover (2)"
+  ],
+  "action_adventure_pack_run_to_stop": [
+    "Action Adventure Pack",
+    "run to stop"
+  ],
+  "action_adventure_pack_left_turn": [
+    "Action Adventure Pack",
+    "left turn"
+  ],
+  "action_adventure_pack_right_turn": [
+    "Action Adventure Pack",
+    "right turn"
+  ],
+  "action_adventure_pack_jumping_up": [
+    "Action Adventure Pack",
+    "jumping up"
+  ],
+  "action_adventure_pack_falling_to_roll": [
+    "Action Adventure Pack",
+    "falling to roll"
+  ],
+  "action_adventure_pack_hard_landing": [
+    "Action Adventure Pack",
+    "hard landing"
+  ],
+  "action_adventure_pack_cover_to_stand": [
+    "Action Adventure Pack",
+    "cover to stand"
+  ],
+  "action_adventure_pack_idle_4": [
+    "Action Adventure Pack",
+    "idle (4)"
+  ],
+  "action_adventure_pack_crouched_sneaking_left": [
+    "Action Adventure Pack",
+    "crouched sneaking left"
+  ],
+  "action_adventure_pack_crouched_sneaking_right": [
+    "Action Adventure Pack",
+    "crouched sneaking right"
+  ],
+  "action_adventure_pack_left_cover_sneak": [
+    "Action Adventure Pack",
+    "left cover sneak"
+  ],
+  "action_adventure_pack_right_cover_sneak": [
+    "Action Adventure Pack",
+    "right cover sneak"
+  ],
+  "action_adventure_pack_idle_5": [
+    "Action Adventure Pack",
+    "idle (5)"
+  ],
+  "action_adventure_pack_cover_to_stand_2": [
+    "Action Adventure Pack",
+    "cover to stand (2)"
+  ],
+  "creature_npc_pack_mutant_jumping": [
+    "Creature NPC Pack",
+    "mutant jumping"
+  ],
+  "creature_npc_pack_mutant_walking": [
+    "Creature NPC Pack",
+    "mutant walking"
+  ],
+  "creature_npc_pack_mutant_swiping": [
+    "Creature NPC Pack",
+    "mutant swiping"
+  ],
+  "creature_npc_pack_mutant_run": [
+    "Creature NPC Pack",
+    "mutant run"
+  ],
+  "creature_npc_pack_mutant_dying": [
+    "Creature NPC Pack",
+    "mutant dying"
+  ],
+  "creature_npc_pack_mutant_breathing_idle": [
+    "Creature NPC Pack",
+    "mutant breathing idle"
+  ],
+  "creature_npc_pack_mutant_right_turn_45": [
+    "Creature NPC Pack",
+    "mutant right turn 45"
+  ],
+  "creature_npc_pack_mutant_idle": [
+    "Creature NPC Pack",
+    "mutant idle"
+  ],
+  "creature_npc_pack_mutant_right_turn_45_2": [
+    "Creature NPC Pack",
+    "mutant right turn 45 (2)"
+  ],
+  "creature_npc_pack_mutant_left_turn_45": [
+    "Creature NPC Pack",
+    "mutant left turn 45"
+  ],
+  "creature_npc_pack_left_turn_45": [
+    "Creature NPC Pack",
+    "left turn 45"
+  ],
+  "creature_npc_pack_mutant_flexing_muscles": [
+    "Creature NPC Pack",
+    "mutant flexing muscles"
+  ],
+  "female_locomotion_pack_left_strafe": [
+    "Female Locomotion Pack",
+    "left strafe"
+  ],
+  "female_locomotion_pack_right_strafe": [
+    "Female Locomotion Pack",
+    "right strafe"
+  ],
+  "female_locomotion_pack_running": [
+    "Female Locomotion Pack",
+    "running"
+  ],
+  "female_locomotion_pack_jump": [
+    "Female Locomotion Pack",
+    "jump"
+  ],
+  "female_locomotion_pack_idle": [
+    "Female Locomotion Pack",
+    "idle"
+  ],
+  "female_locomotion_pack_left_strafe_walk": [
+    "Female Locomotion Pack",
+    "left strafe walk"
+  ],
+  "female_locomotion_pack_left_turn": [
+    "Female Locomotion Pack",
+    "left turn"
+  ],
+  "female_locomotion_pack_right_strafe_walk": [
+    "Female Locomotion Pack",
+    "right strafe walk"
+  ],
+  "female_locomotion_pack_right_turn": [
+    "Female Locomotion Pack",
+    "right turn"
+  ],
+  "female_locomotion_pack_walking": [
+    "Female Locomotion Pack",
+    "walking"
+  ],
+  "gestures_pack_basic_look_away_gesture": [
+    "Gestures Pack Basic",
+    "look away gesture"
+  ],
+  "gestures_pack_basic_dismissing_gesture": [
+    "Gestures Pack Basic",
+    "dismissing gesture"
+  ],
+  "gestures_pack_basic_weight_shift": [
+    "Gestures Pack Basic",
+    "weight shift"
+  ],
+  "gestures_pack_basic_sarcastic_head_nod": [
+    "Gestures Pack Basic",
+    "sarcastic head nod"
+  ],
+  "gestures_pack_basic_shaking_head_no": [
+    "Gestures Pack Basic",
+    "shaking head no"
+  ],
+  "gestures_pack_basic_head_nod_yes": [
+    "Gestures Pack Basic",
+    "head nod yes"
+  ],
+  "gestures_pack_basic_being_cocky": [
+    "Gestures Pack Basic",
+    "being cocky"
+  ],
+  "gestures_pack_basic_annoyed_head_shake": [
+    "Gestures Pack Basic",
+    "annoyed head shake"
+  ],
+  "gestures_pack_basic_hard_head_nod": [
+    "Gestures Pack Basic",
+    "hard head nod"
+  ],
+  "gestures_pack_basic_angry_gesture": [
+    "Gestures Pack Basic",
+    "angry gesture"
+  ],
+  "gestures_pack_basic_happy_hand_gesture": [
+    "Gestures Pack Basic",
+    "happy hand gesture"
+  ],
+  "gestures_pack_basic_acknowledging": [
+    "Gestures Pack Basic",
+    "acknowledging"
+  ],
+  "gestures_pack_basic_lengthy_head_nod": [
+    "Gestures Pack Basic",
+    "lengthy head nod"
+  ],
+  "gestures_pack_basic_thoughtful_head_shake": [
+    "Gestures Pack Basic",
+    "thoughtful head shake"
+  ],
+  "gestures_pack_basic_relieved_sigh": [
+    "Gestures Pack Basic",
+    "relieved sigh"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_run": [
+    "Lite Sword and Shield Pack",
+    "sword and shield run"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_strafe": [
+    "Lite Sword and Shield Pack",
+    "sword and shield strafe"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_strafe_2": [
+    "Lite Sword and Shield Pack",
+    "sword and shield strafe (2)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_run_2": [
+    "Lite Sword and Shield Pack",
+    "sword and shield run (2)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_block": [
+    "Lite Sword and Shield Pack",
+    "sword and shield block"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_block_idle": [
+    "Lite Sword and Shield Pack",
+    "sword and shield block idle"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_block_2": [
+    "Lite Sword and Shield Pack",
+    "sword and shield block (2)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_attack": [
+    "Lite Sword and Shield Pack",
+    "sword and shield attack"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_attack_2": [
+    "Lite Sword and Shield Pack",
+    "sword and shield attack (2)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_attack_3": [
+    "Lite Sword and Shield Pack",
+    "sword and shield attack (3)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_attack_4": [
+    "Lite Sword and Shield Pack",
+    "sword and shield attack (4)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_death": [
+    "Lite Sword and Shield Pack",
+    "sword and shield death"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_turn": [
+    "Lite Sword and Shield Pack",
+    "sword and shield turn"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_turn_2": [
+    "Lite Sword and Shield Pack",
+    "sword and shield turn (2)"
+  ],
+  "lite_sword_and_shield_pack_sword_and_shield_idle": [
+    "Lite Sword and Shield Pack",
+    "sword and shield idle"
+  ],
+  "lite_sword_and_shield_pack_draw_sword_1": [
+    "Lite Sword and Shield Pack",
+    "draw sword 1"
+  ],
+  "lite_sword_and_shield_pack_sheath_sword_1": [
+    "Lite Sword and Shield Pack",
+    "sheath sword 1"
+  ],
+  "male_injured_pack_injured_walk": [
+    "Male Injured Pack",
+    "injured walk"
+  ],
+  "male_injured_pack_injured_walk_left_turn": [
+    "Male Injured Pack",
+    "injured walk left turn"
+  ],
+  "male_injured_pack_injured_walk_right_turn": [
+    "Male Injured Pack",
+    "injured walk right turn"
+  ],
+  "male_injured_pack_injured_walk_backwards": [
+    "Male Injured Pack",
+    "injured walk backwards"
+  ],
+  "male_injured_pack_injured_backwards_turn_right": [
+    "Male Injured Pack",
+    "injured backwards turn right"
+  ],
+  "male_injured_pack_injured_backwards_turn_left": [
+    "Male Injured Pack",
+    "injured backwards turn left"
+  ],
+  "male_injured_pack_injured_run": [
+    "Male Injured Pack",
+    "injured run"
+  ],
+  "male_injured_pack_injured_run_left_turn": [
+    "Male Injured Pack",
+    "injured run left turn"
+  ],
+  "male_injured_pack_injured_run_right_turn": [
+    "Male Injured Pack",
+    "injured run right turn"
+  ],
+  "male_injured_pack_injured_run_backwards": [
+    "Male Injured Pack",
+    "injured run backwards"
+  ],
+  "male_injured_pack_injured_run_backwards_right_turn": [
+    "Male Injured Pack",
+    "injured run backwards right turn"
+  ],
+  "male_injured_pack_injured_run_backwards_left_turn": [
+    "Male Injured Pack",
+    "injured run backwards left turn"
+  ],
+  "male_injured_pack_injured_idle": [
+    "Male Injured Pack",
+    "injured idle"
+  ],
+  "male_injured_pack_injured_stumble_idle": [
+    "Male Injured Pack",
+    "injured stumble idle"
+  ],
+  "male_injured_pack_injured_wave_idle": [
+    "Male Injured Pack",
+    "injured wave idle"
+  ],
+  "male_injured_pack_injured_hurting_idle": [
+    "Male Injured Pack",
+    "injured hurting idle"
+  ],
+  "male_injured_pack_injured_turn_right": [
+    "Male Injured Pack",
+    "injured turn right"
+  ],
+  "male_injured_pack_injured_turn_left": [
+    "Male Injured Pack",
+    "injured turn left"
+  ],
+  "male_injured_pack_injured_run_jump": [
+    "Male Injured Pack",
+    "injured run jump"
+  ],
+  "male_injured_pack_injured_standing_jump": [
+    "Male Injured Pack",
+    "injured standing jump"
+  ],
+  "pro_longbow_pack_standing_draw_arrow": [
+    "Pro Longbow Pack",
+    "standing draw arrow"
+  ],
+  "pro_longbow_pack_standing_block": [
+    "Pro Longbow Pack",
+    "standing block"
+  ],
+  "pro_longbow_pack_standing_death_backward_01": [
+    "Pro Longbow Pack",
+    "standing death backward 01"
+  ],
+  "pro_longbow_pack_standing_death_forward_01": [
+    "Pro Longbow Pack",
+    "standing death forward 01"
+  ],
+  "pro_longbow_pack_standing_dive_forward": [
+    "Pro Longbow Pack",
+    "standing dive forward"
+  ],
+  "pro_longbow_pack_standing_equip_bow": [
+    "Pro Longbow Pack",
+    "standing equip bow"
+  ],
+  "pro_longbow_pack_standing_run_forward_stop": [
+    "Pro Longbow Pack",
+    "standing run forward stop"
+  ],
+  "pro_longbow_pack_standing_idle_01": [
+    "Pro Longbow Pack",
+    "standing idle 01"
+  ],
+  "pro_longbow_pack_standing_idle_02_looking": [
+    "Pro Longbow Pack",
+    "standing idle 02 looking"
+  ],
+  "pro_longbow_pack_standing_idle_03_examine": [
+    "Pro Longbow Pack",
+    "standing idle 03 examine"
+  ],
+  "pro_longbow_pack_unarmed_idle_01": [
+    "Pro Longbow Pack",
+    "unarmed idle 01"
+  ],
+  "pro_longbow_pack_fall_a_loop": [
+    "Pro Longbow Pack",
+    "fall a loop"
+  ],
+  "pro_longbow_pack_fall_a_land_to_standing_idle_01": [
+    "Pro Longbow Pack",
+    "fall a land to standing idle 01"
+  ],
+  "pro_longbow_pack_fall_a_land_to_run_forward": [
+    "Pro Longbow Pack",
+    "fall a land to run forward"
+  ],
+  "pro_longbow_pack_standing_dodge_backward": [
+    "Pro Longbow Pack",
+    "standing dodge backward"
+  ],
+  "pro_longbow_pack_standing_dodge_forward": [
+    "Pro Longbow Pack",
+    "standing dodge forward"
+  ],
+  "pro_longbow_pack_standing_dodge_left": [
+    "Pro Longbow Pack",
+    "standing dodge left"
+  ],
+  "pro_longbow_pack_standing_dodge_right": [
+    "Pro Longbow Pack",
+    "standing dodge right"
+  ],
+  "pro_longbow_pack_standing_melee_kick": [
+    "Pro Longbow Pack",
+    "standing melee kick"
+  ],
+  "pro_longbow_pack_standing_aim_overdraw": [
+    "Pro Longbow Pack",
+    "standing aim overdraw"
+  ],
+  "pro_longbow_pack_standing_melee_punch": [
+    "Pro Longbow Pack",
+    "standing melee punch"
+  ],
+  "pro_longbow_pack_standing_react_small_from_headshot": [
+    "Pro Longbow Pack",
+    "standing react small from headshot"
+  ],
+  "pro_longbow_pack_standing_react_small_from_front": [
+    "Pro Longbow Pack",
+    "standing react small from front"
+  ],
+  "pro_longbow_pack_standing_aim_recoil": [
+    "Pro Longbow Pack",
+    "standing aim recoil"
+  ],
+  "pro_longbow_pack_standing_run_back": [
+    "Pro Longbow Pack",
+    "standing run back"
+  ],
+  "pro_longbow_pack_standing_run_forward": [
+    "Pro Longbow Pack",
+    "standing run forward"
+  ],
+  "pro_longbow_pack_standing_disarm_bow": [
+    "Pro Longbow Pack",
+    "standing disarm bow"
+  ],
+  "pro_longbow_pack_standing_run_left": [
+    "Pro Longbow Pack",
+    "standing run left"
+  ],
+  "pro_longbow_pack_standing_run_right": [
+    "Pro Longbow Pack",
+    "standing run right"
+  ],
+  "pro_longbow_pack_standing_turn_90_left": [
+    "Pro Longbow Pack",
+    "standing turn 90 left"
+  ],
+  "pro_longbow_pack_standing_turn_90_right": [
+    "Pro Longbow Pack",
+    "standing turn 90 right"
+  ],
+  "pro_longbow_pack_standing_walk_back": [
+    "Pro Longbow Pack",
+    "standing walk back"
+  ],
+  "pro_longbow_pack_standing_aim_walk_back": [
+    "Pro Longbow Pack",
+    "standing aim walk back"
+  ],
+  "pro_longbow_pack_standing_walk_forward": [
+    "Pro Longbow Pack",
+    "standing walk forward"
+  ],
+  "pro_longbow_pack_standing_aim_walk_forward": [
+    "Pro Longbow Pack",
+    "standing aim walk forward"
+  ],
+  "pro_longbow_pack_standing_walk_left": [
+    "Pro Longbow Pack",
+    "standing walk left"
+  ],
+  "pro_longbow_pack_standing_aim_walk_left": [
+    "Pro Longbow Pack",
+    "standing aim walk left"
+  ],
+  "pro_longbow_pack_standing_walk_right": [
+    "Pro Longbow Pack",
+    "standing walk right"
+  ],
+  "pro_longbow_pack_standing_aim_walk_right": [
+    "Pro Longbow Pack",
+    "standing aim walk right"
+  ],
+  "pro_melee_axe_pack_crouch_idle": [
+    "Pro Melee Axe Pack",
+    "crouch idle"
+  ],
+  "pro_melee_axe_pack_crouch_to_standing_idle": [
+    "Pro Melee Axe Pack",
+    "crouch to standing idle"
+  ],
+  "pro_melee_axe_pack_standing_block_idle": [
+    "Pro Melee Axe Pack",
+    "standing block idle"
+  ],
+  "pro_melee_axe_pack_standing_block_react_large": [
+    "Pro Melee Axe Pack",
+    "standing block react large"
+  ],
+  "pro_melee_axe_pack_standing_disarm_underarm": [
+    "Pro Melee Axe Pack",
+    "standing disarm underarm"
+  ],
+  "pro_melee_axe_pack_standing_disarm_over_shoulder": [
+    "Pro Melee Axe Pack",
+    "standing disarm over shoulder"
+  ],
+  "pro_melee_axe_pack_standing_idle": [
+    "Pro Melee Axe Pack",
+    "standing idle"
+  ],
+  "pro_melee_axe_pack_standing_idle_looking_ver_1": [
+    "Pro Melee Axe Pack",
+    "standing idle looking ver. 1"
+  ],
+  "pro_melee_axe_pack_standing_idle_looking_ver_2": [
+    "Pro Melee Axe Pack",
+    "standing idle looking ver. 2"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_backhand": [
+    "Pro Melee Axe Pack",
+    "standing melee attack backhand"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_downward": [
+    "Pro Melee Axe Pack",
+    "standing melee attack downward"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_horizontal": [
+    "Pro Melee Axe Pack",
+    "standing melee attack horizontal"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_360_high": [
+    "Pro Melee Axe Pack",
+    "standing melee attack 360 high"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_360_low": [
+    "Pro Melee Axe Pack",
+    "standing melee attack 360 low"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_kick_ver_1": [
+    "Pro Melee Axe Pack",
+    "standing melee attack kick ver. 1"
+  ],
+  "pro_melee_axe_pack_standing_melee_attack_kick_ver_2": [
+    "Pro Melee Axe Pack",
+    "standing melee attack kick ver. 2"
+  ],
+  "pro_melee_axe_pack_standing_melee_combo_attack_ver_1": [
+    "Pro Melee Axe Pack",
+    "standing melee combo attack ver. 1"
+  ],
+  "pro_melee_axe_pack_standing_melee_combo_attack_ver_2": [
+    "Pro Melee Axe Pack",
+    "standing melee combo attack ver. 2"
+  ],
+  "pro_melee_axe_pack_standing_melee_combo_attack_ver_3": [
+    "Pro Melee Axe Pack",
+    "standing melee combo attack ver. 3"
+  ],
+  "pro_melee_axe_pack_standing_melee_run_jump_attack": [
+    "Pro Melee Axe Pack",
+    "standing melee run jump attack"
+  ],
+  "pro_melee_axe_pack_standing_react_large_from_left": [
+    "Pro Melee Axe Pack",
+    "standing react large from left"
+  ],
+  "pro_melee_axe_pack_standing_react_large_from_right": [
+    "Pro Melee Axe Pack",
+    "standing react large from right"
+  ],
+  "pro_melee_axe_pack_standing_react_large_gut": [
+    "Pro Melee Axe Pack",
+    "standing react large gut"
+  ],
+  "pro_melee_axe_pack_standing_run_back": [
+    "Pro Melee Axe Pack",
+    "standing run back"
+  ],
+  "pro_melee_axe_pack_standing_run_forward": [
+    "Pro Melee Axe Pack",
+    "standing run forward"
+  ],
+  "pro_melee_axe_pack_standing_taunt_battlecry": [
+    "Pro Melee Axe Pack",
+    "standing taunt battlecry"
+  ],
+  "pro_melee_axe_pack_standing_taunt_chest_thump": [
+    "Pro Melee Axe Pack",
+    "standing taunt chest thump"
+  ],
+  "pro_melee_axe_pack_standing_turn_left_90": [
+    "Pro Melee Axe Pack",
+    "standing turn left 90"
+  ],
+  "pro_melee_axe_pack_standing_turn_right_90": [
+    "Pro Melee Axe Pack",
+    "standing turn right 90"
+  ],
+  "pro_melee_axe_pack_standing_walk_back": [
+    "Pro Melee Axe Pack",
+    "standing walk back"
+  ],
+  "pro_melee_axe_pack_standing_walk_forward": [
+    "Pro Melee Axe Pack",
+    "standing walk forward"
+  ],
+  "pro_melee_axe_pack_standing_walk_left": [
+    "Pro Melee Axe Pack",
+    "standing walk left"
+  ],
+  "pro_melee_axe_pack_standing_walk_right": [
+    "Pro Melee Axe Pack",
+    "standing walk right"
+  ],
+  "pro_melee_axe_pack_unarmed_equip_underarm": [
+    "Pro Melee Axe Pack",
+    "unarmed equip underarm"
+  ],
+  "pro_melee_axe_pack_unarmed_equip_over_shoulder": [
+    "Pro Melee Axe Pack",
+    "unarmed equip over shoulder"
+  ],
+  "pro_melee_axe_pack_unarmed_idle": [
+    "Pro Melee Axe Pack",
+    "unarmed idle"
+  ],
+  "pro_melee_axe_pack_unarmed_idle_looking_ver_1": [
+    "Pro Melee Axe Pack",
+    "unarmed idle looking ver. 1"
+  ],
+  "pro_melee_axe_pack_unarmed_idle_looking_ver_2": [
+    "Pro Melee Axe Pack",
+    "unarmed idle looking ver. 2"
+  ],
+  "pro_melee_axe_pack_unarmed_jump": [
+    "Pro Melee Axe Pack",
+    "unarmed jump"
+  ],
+  "pro_melee_axe_pack_unarmed_jump_running": [
+    "Pro Melee Axe Pack",
+    "unarmed jump running"
+  ],
+  "pro_melee_axe_pack_unarmed_run_back": [
+    "Pro Melee Axe Pack",
+    "unarmed run back"
+  ],
+  "pro_melee_axe_pack_unarmed_run_forward": [
+    "Pro Melee Axe Pack",
+    "unarmed run forward"
+  ],
+  "pro_melee_axe_pack_unarmed_turn_left_90": [
+    "Pro Melee Axe Pack",
+    "unarmed turn left 90"
+  ],
+  "pro_melee_axe_pack_unarmed_turn_right_90": [
+    "Pro Melee Axe Pack",
+    "unarmed turn right 90"
+  ],
+  "pro_melee_axe_pack_unarmed_walk_back": [
+    "Pro Melee Axe Pack",
+    "unarmed walk back"
+  ],
+  "pro_melee_axe_pack_unarmed_walk_forward": [
+    "Pro Melee Axe Pack",
+    "unarmed walk forward"
+  ],
+  "pro_melee_axe_pack_standing_jump": [
+    "Pro Melee Axe Pack",
+    "standing jump"
+  ],
+  "get_up_back": [
+    "Mixamo",
+    "Getting Up"
+  ],
+  "pick_up_object": [
+    "Mixamo",
+    "Picking Up Object"
+  ],
+  "shooting_arrow": [
+    "Mixamo",
+    "Shooting Arrow"
+  ],
+  "bayonet_stab": [
+    "Mixamo",
+    "Bayonet Stab"
+  ]
+}

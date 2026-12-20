@@ -206,6 +206,35 @@ func test_show_data_is_valid() -> void:
 	assert_lte(DeathShow.flashback_seconds(99), 3.0, "флешбек не дольше трёх секунд на любой стадии")
 
 
+## #383: фирменный звук возврата — выбранный клип и запасные лежат в игре, громкость фоновая,
+## а запуск такой, что обрыв клипа приходится на конец флешбека, один раз.
+func test_return_motif_lands_its_cut_on_the_end_of_the_flashback() -> void:
+	var m: Dictionary = DeathShow.conf().motif
+	for clip: Variant in m.clips:
+		assert_not_null(load(DeathShow.MOTIF_PATH % str(clip)) as AudioStream, str(clip))
+	assert_true(ResourceLoader.exists(DeathShow.motif_path()))
+	assert_lt(float(m.gain), 1.0, "звук фоном, не на полную")
+	TestKit.die()
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	Settings.calm_flashback = true
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	show.force_show = true
+	Head.deaths[0]["frames"] = _frames()
+	assert_true(show.play_flashback(1))
+	var cut: float = float(m.cut)
+	if show._flash_left > cut:
+		assert_false(show._motif_played, "не раньше, чем за cut секунд до конца")
+		show.advance(show._flash_left - cut - 0.05)
+		assert_false(show._motif_played)
+		show.advance(0.1)
+	assert_true(show._motif_played, "запущен до конца флешбека")
+	assert_true(show.blocking(), "флешбек ещё идёт")
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+
+
 ## Кадры последней смерти в нарезке — по порядку (подпоследовательность) и с последним кадром.
 func _assert_last_frames_in_order(cuts: Array[Dictionary], last: Array[String], what: String) -> void:
 	var at: int = -1
@@ -219,6 +248,178 @@ func _assert_last_frames_in_order(cuts: Array[Dictionary], last: Array[String], 
 	assert_false(mine.is_empty(), what)
 	if not mine.is_empty():
 		assert_eq(mine[mine.size() - 1], last[last.size() - 1], "%s: последний кадр — миг смерти" % what)
+
+
+func test_whole_fall_replays_at_double_speed_then_fades() -> void:
+	TestKit.die()
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	Settings.calm_flashback = false
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	show.force_show = true
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var fps: float = DeathShow.num("dying", "capture_fps")
+	for is_new: bool in [true, false]:
+		var duration: float = DeathShow.dying_seconds(is_new)
+		var paths: Array[String] = []
+		for i: int in range(ceili(duration * fps) + 1):
+			var ms: int = roundi(1000.0 * minf(duration, float(i) / fps))
+			var path: String = "%st%07d.png" % [TMP, ms]
+			var img: Image = Image.create(8, 8, false, Image.FORMAT_RGB8)
+			img.fill(Color(float(ms) / (1000.0 * duration), 0.3, 0.4))
+			assert_eq(img.save_png(path), OK)
+			paths.append(path)
+		assert_gt(paths.size(), 20)
+		(Head.deaths[0] as Dictionary)["frames"] = paths
+		assert_true(show.play_flashback(1))
+		assert_eq(show._frame_i, 0)
+		assert_almost_eq(show._flash_left, duration / 2.0 + DeathShow.fade_seconds(), 0.0001)
+		show.advance(duration / 4.0)
+		assert_eq(show._frame_i, floori(duration * fps / 2.0))
+		show.advance(duration / 4.0)
+		assert_eq(show._frame_i, paths.size() - 1)
+		assert_true(show.blocking())
+		show.advance(DeathShow.fade_seconds() + 0.001)
+		assert_false(show.blocking())
+		assert_null(show._next_frame)
+	Settings.calm_flashback = true
+	assert_true(show.play_flashback(1))
+	assert_true(show.calm_now())
+	assert_true(show._times.is_empty())
+	show.advance(3.1)
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+	assert_lt(DeathShow.num("dying", "ink_strength"), 1.0)
+	assert_lt(DeathShow.num("flashback", "ink_strength"), 1.0)
+	assert_lt(DeathShow.num("dying", "eye_size"), 512.0)
+
+
+func test_recording_uses_actual_times_even_when_frames_are_missing() -> void:
+	var paths: Array[String] = ["t0000000.png", "t0000034.png", "t0000700.png", "t0004500.png"]
+	var times: Array[float] = DeathShow.replay_times(paths)
+	assert_eq(times, [0.0, 0.017, 0.35, 2.25] as Array[float])
+	paths.reverse()
+	assert_true(DeathShow.replay_times(paths).is_empty())
+	assert_true(DeathShow.replay_times(["0.png", "1.png"] as Array[String]).is_empty())
+
+
+func test_memory_keeps_only_recent_gameplay_and_retimes_both_falls() -> void:
+	var memory: DeathShow.Memory = DeathShow.Memory.new(DeathShow.conf().memory)
+	var img: Image = Image.create(4, 4, false, Image.FORMAT_RGB8)
+	for i: int in 360:
+		if memory.tick(1.0 / 60.0):
+			memory.push(img)
+	assert_between(memory.frames.size(), 53, 55)
+	assert_eq(DeathShow.num("dying", "capture_fps"), 30.0)
+	assert_gte(float(memory.frames[0].at), 2.99)
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var paths: Array[String] = []
+	while not memory.frames.is_empty():
+		paths.append(memory.flush_one(TMP))
+	assert_false(paths.has(""))
+	paths.append_array(["t0000000.png", "t0000120.png", "t0000900.png", "t0001870.png", "t0002000.png"])
+	for repeat: bool in [true, false]:
+		var times: Array[float] = memory.edit(paths, repeat)
+		assert_eq(times.size(), paths.size())
+		assert_almost_eq(times[0], 0.0, 0.001)
+		assert_almost_eq(times[-4] - times[-5], 0.24, 0.001, "замедленный удар")
+		assert_almost_eq(times[-1] - times[-2], 0.26, 0.001, "последнее движение кисти")
+		assert_lt(times[-1], memory.duration, "пауза на последнем кадре")
+		assert_almost_eq(memory.duration + DeathShow.fade_seconds(), 3.5 if repeat else 4.8, 0.001)
+		for i: int in range(1, times.size()):
+			assert_gt(times[i], times[i - 1])
+	_cleanup(TMP)
+
+
+func test_memory_associates_way_then_attacker_and_ignores_expired_deaths() -> void:
+	var records: Array = [{"way": "arrow"}, {"way": "arrow"}, {"by": "a"}, {"by": "b"},
+			{"way": "arrow", "by": "a"}]
+	assert_eq(DeathShow.Memory.associations(records, 5, 4, 2), [2, 3] as Array[int])
+	assert_true(DeathShow.Memory.associations(records, 5, 4, 0).is_empty())
+
+
+func test_return_uses_lead_in_current_death_and_calm_override() -> void:
+	TestKit.die()
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	Settings.calm_flashback = false
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	show.force_show = true
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var paths: Array[String] = []
+	for file: String in ["p0000000.png", "p0002700.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
+		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		assert_eq(img.save_png(TMP + file), OK)
+		paths.append(TMP + file)
+	Head.deaths[0]["frames"] = paths
+	Head.deaths[0]["new"] = true
+	assert_true(show.play_flashback(1))
+	assert_true(show._edited)
+	assert_eq(show._frame_i, 0)
+	show.advance(1.2)
+	assert_eq(show._frame_i, 2)
+	assert_true(show._impact_sound)
+	show.advance(show._memory.finish - 1.2)
+	assert_eq(show._frame_i, 4)
+	assert_true(show.blocking())
+	show.advance(show._flash_left - DeathShow.fade_seconds() * 0.5)
+	assert_almost_eq(show._flash.modulate.a, 0.5, 0.001)
+	assert_eq(show._flash_bg.modulate.a, 1.0, "общий план скрыт до вдоха")
+	show.advance(0.5)
+	assert_false(show.blocking())
+	Settings.calm_flashback = true
+	assert_true(show.play_flashback(1))
+	assert_false(show._edited)
+	assert_true(show._echoes.is_empty())
+	assert_false(show._cuts.is_empty())
+	show.advance(3.1)
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+
+
+func test_breath_follows_recording_and_releases_between_gasps() -> void:
+	var cfg: Dictionary = DeathShow.conf().memory
+	var full: AudioStream = load("res://assets/audio/return/gasp.wav")
+	var short_clip: AudioStream = load("res://assets/audio/return/gasp_short.wav")
+	assert_almost_eq(full.get_length(), float(cfg.wake), 0.01)
+	assert_almost_eq(short_clip.get_length(), float(cfg.short_wake), 0.01)
+	assert_lt(short_clip.get_length(), full.get_length())
+	var prev: float = -1.0
+	for key: Array in cfg.breath:
+		assert_gt(float(key[0]), prev)
+		assert_between(float(key[1]), 0.0, 1.0)
+		prev = float(key[0])
+	assert_lte(prev, full.get_length())
+	assert_gt(NoahFigure.ReturnPose.breath_at(0.34, cfg.breath), 0.8)
+	assert_lt(NoahFigure.ReturnPose.breath_at(0.49, cfg.breath), 0.6)
+	assert_gt(NoahFigure.ReturnPose.breath_at(0.74, cfg.breath), 0.95)
+	assert_eq(NoahFigure.ReturnPose.breath_at(full.get_length(), cfg.breath), 0.0)
+
+
+func test_wake_pose_stays_finite_for_every_injury() -> void:
+	var camp: Node3D = _camp()
+	var view: WorldView = camp.get("_view")
+	var sk: Skeleton3D = view.figure._noah_skeleton
+	var pose: NoahFigure.ReturnPose = view.figure.recovery
+	pose.cfg = DeathShow.conf().memory
+	pose.elapsed = 0.45 * float(pose.cfg.wake)
+	for side: String in ["LeftShoulder", "RightShoulder"]:
+		assert_gte(sk.find_bone(side), 0)
+	var wrist: int = sk.find_bone(&"RightHand")
+	var arm: int = sk.find_bone(&"RightLowerArm")
+	for cause: String in pose.cfg.zones:
+		sk.reset_bone_poses()
+		var before: Vector3 = sk.get_bone_global_pose(wrist).origin
+		var length: float = before.distance_to(sk.get_bone_global_pose(arm).origin)
+		pose.way = cause
+		pose.progress = 0.45
+		pose._process_modification_with_delta(0.016)
+		var after: Vector3 = sk.get_bone_global_pose(wrist).origin
+		assert_true(after.is_finite())
+		assert_gt(before.distance_to(after), 0.10)
+		assert_almost_eq(length, after.distance_to(sk.get_bone_global_pose(arm).origin), 0.001)
 
 
 func test_flashback_cuts_grow_with_stage_and_stay_short() -> void:
@@ -260,7 +461,7 @@ func test_flashback_never_flips_more_than_three_times_a_second() -> void:
 	var limit: int = int(DeathShow.num("flashback", "max_flips_per_second"))
 	assert_lte(limit, 3)
 	var olders: Array = [[] as Array[String], ["b"] as Array[String], ["b", "c", "d", "e", "f", "g", "h", "i"] as Array[String]]
-	for n_last: int in [1, 3, 5]:
+	for n_last: int in [1, 3, 5, 7, 8]:
 		var last: Array[String] = []
 		for i: int in range(n_last):
 			last.append("a%d" % i)
@@ -305,6 +506,21 @@ func _camp() -> Node3D:
 	return scene
 
 
+func test_heartbeat_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
+	var movie: VideoStream = load(DeathShow.HEARTBEAT) as VideoStream
+	assert_not_null(movie)
+	assert_true(movie is VideoStreamTheora)
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	assert_false(show.play_return())
+	TestKit.die()
+	Head.flashback_pending = true
+	assert_false(show.play_return())
+	assert_false(show.blocking())
+	assert_true(Head.flashback_pending)
+	Head.flashback_pending = false
+
+
 func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> void:
 	assert_false(DeathShow.can_capture(), "тесты идут без графики")
 	var camp: Node3D = _camp()
@@ -335,6 +551,37 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	assert_false((Head.deaths[0] as Dictionary).has("frames"), "кадров нет — путей нет")
 	assert_eq_deep(Head.to_dict(), head)
 	assert_gt(show.phantom_left(), 0.0, "фантомная боль началась")
+
+
+func test_last_breath_fades_with_the_screen() -> void:
+	var sound: DeathShow.Sound = DeathShow.Sound.new()
+	add_child_autofree(sound)
+	sound.setup(DeathShow.conf().memory, DeathShow.conf().dying)
+	sound.cue("fading")
+	var breath: AudioStreamPlayer = sound._voices[0]
+	sound.muffle(0.7, 0.5)
+	assert_almost_eq(breath.volume_linear, 0.5, 0.001)
+	sound.muffle(0.8, 1.0)
+	assert_lt(breath.volume_linear, 0.001)
+	assert_lt(sound._air.volume_linear, 0.001)
+
+
+func test_fade_tracks_ground_contact_without_retiming_fall() -> void:
+	for fresh: bool in [true, false]:
+		var camp: Node3D = _camp()
+		var show: DeathShow = camp.get("_show")
+		var view: WorldView = camp.get("_view")
+		show.force_show = true
+		assert_true(show.begin({"new": fresh}, view))
+		assert_almost_eq(show._len, 4.5 if fresh else 2.0, 0.001)
+		assert_almost_eq(show._contact, 2.115 if fresh else 0.94, 0.001)
+		show.advance(show._contact)
+		assert_eq(float(show._ink_mat.get_shader_parameter("black")), 0.0)
+		show.advance(0.75)
+		assert_between(float(show._ink_mat.get_shader_parameter("black")), 0.5, 1.0)
+		assert_true(show.holding())
+		show.advance(0.251)
+		assert_false(show.holding())
 
 
 func test_scene_structure_of_the_show() -> void:

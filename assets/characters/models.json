@@ -4,132 +4,139 @@
     "file": "noah/noah_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "1614277614cdbdf87ee4774f2c28a819fdd71fb21f921df4e307ddf6a51514bc"
+    "sha256": "04ab91c39936805d77f36690935589754e15276ceb15548707ccb1c68978077b"
   },
   {
     "name": "Агнес I",
     "file": "agnes_1/agnes_1_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "d4a660fc84847c44dbb12c19ed15715a414eee8a6c43b182fc3e8b00f2945b45"
+    "sha256": "f8feda4a087499f9550680c32d567769075802957018e72de38ab7fee2a6b8df"
   },
   {
     "name": "Агнес II",
     "file": "agnes_2/agnes_2_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "64831b63edc66d2986b8acba0b06d586238cfcba322728dfbbdec30632de5221"
+    "sha256": "0f16fc279edd54c1c63eac2ba5999976443eadc8f8e4e1d10eda69662267f76c"
   },
   {
     "name": "Гоблин-лучник",
     "file": "goblin_archer/goblin_archer_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "f49df27c34e962fefbbbdf3cc34992ee1a8f8bdbc5351f3930287eb82ebf33fd"
+    "sha256": "c1874f26dac1ca2d9e43d77078367c470a28fb73c7eccc6fe75d68fb3fcb49ee"
   },
   {
     "name": "Оборванец",
     "file": "beggar/beggar_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "fb30e5710518e8099d402fdd9a01809ba86546b35f540e7f8fb51ef0ae8debc5"
+    "sha256": "d54dfebf7848bff9c0f27152eee034d6618b244f4018bb771a0cb0167eb3a89b"
   },
   {
     "name": "Вожак гоблинов",
     "file": "goblin_chief/goblin_chief_rigged.glb",
     "rigged": true,
     "joints": 66,
-    "sha256": "c703dc2420073cec24707d7ae1e208b8dc1388a95f17013f866a449302eded31"
+    "sha256": "36a07b03e9bb94aac98638883f0deac72912df3348aa4f101950fa221d77672c"
   },
   {
     "name": "Хильда",
     "file": "hilda/hilda_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "1b2e0f74acb592c3e084fe6826cb1e4c4ac300d90d51d5991caa90139c8cb56c"
+    "sha256": "9661b5dcf37dd792267e12707858dcb90a8d998ec74fb30135fbdfbad8a74f00"
   },
   {
     "name": "Латник",
     "file": "knight/knight_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "535f8734a4ae440565dc374b0803c856d49cf7e0595e4395748f27d53248cbcd"
+    "sha256": "fc476497da1dc205b0bac192b4e72d499a151a3faf5eb36c6f98a34f5a3f54c1"
   },
   {
     "name": "Ласка",
     "file": "laska/laska_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "31a5afea2b3a2ad986fbc458af7ae4423b8caaa77986603dff091edade0c0982"
+    "sha256": "eb0ae63aaf441e6e8ada36eff31682e0d76613a4ee92fd3a124dca6d66f20418"
   },
   {
     "name": "Пия",
     "file": "pia/pia_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "fc9233c7c806e5cbf507837e50c26f0f4c3d0f2ee5dda6669c2ef12231524c9b"
+    "sha256": "ca3849e5e4fdc825489e01a6095d47de827aff6c963c84bfcae39ed6f915beb2"
   },
   {
     "name": "Щука",
     "file": "shchuka/shchuka_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "7b44d5bc9ef03c80cc43e577988d4242a2583a4175cfd503fc574ebd45398c99"
+    "sha256": "07a33dfa4d42ded2ffec2b76528715dd34e1f23bb7f6ceb1fe98a00aa9263c72"
   },
   {
     "name": "Копейщик",
     "file": "spearman/spearman_rigged.glb",
     "rigged": true,
     "joints": 65,
-    "sha256": "7f2bd73edcb1fc1a3b172e81e34b325bfeed2bf35fc711a0deec2c97461e90cf"
+    "sha256": "967e08a6ab7f5d06cb0c21c8725eadb5f07622227e37e5a110815ad0d7664703"
   },
   {
     "name": "Вероника",
     "file": "veronika/veronika_rigged.glb",
     "rigged": true,
     "joints": 69,
-    "sha256": "10c81b2f3f7011f2b3ec62b98085d88048b4b37d0bb158bfba286773eaea2e0f"
+    "sha256": "1a774466c76794ef097fd7717dbf08ff4fadeb5ada9e27f0c6319f093743d28a"
   },
   {
     "name": "Йон",
     "file": "yon/yon_rigged.glb",
     "rigged": true,
     "joints": 66,
-    "sha256": "fd586e3135a4636aa30bf09f15004f00080b3147404ffd71e237bfb833cbb4ce"
+    "sha256": "c13a790a0e77b3d8a2a07b136cf8362aefea0bf0c1850109f6dbf7b718b841e1"
   },
   {
     "name": "Гоблин-падальщик",
-    "file": "needs_rig/goblin_scavenger_unrigged.glb",
-    "rigged": false,
-    "joints": 0,
-    "sha256": "74d7916822cc019f58b4c74554a46f4c332867017db9411e2f2794dc4a87d623"
+    "file": "goblin_scavenger/goblin_scavenger_rigged.glb",
+    "rigged": true,
+    "joints": 65,
+    "sha256": "57bc9d42205b2bd6686eb68b8ca9d7d0330390bc604de68d5a311905164265c4"
   },
   {
-    "name": "Арбалетчик",
-    "file": "needs_rig/crossbow_unrigged.glb",
-    "rigged": false,
-    "joints": 0,
-    "sha256": "336f690a5b981b7184a69a8ffb822c570fae8ddbdd9cddec72d7060718c7b51c"
+    "name": "Лучник",
+    "file": "archer/archer_rigged.glb",
+    "rigged": true,
+    "joints": 65,
+    "sha256": "54fc05a083cb190f9e543144537ec974208cbfa0d56bc4751248473ce726ab77"
   },
   {
     "name": "Матильда",
-    "file": "needs_rig/matilda_unrigged.glb",
-    "rigged": false,
-    "joints": 0,
-    "sha256": "a73fb8182269d41573b22c6db5ce920d81ce876f9e05ef1516510c63b84eef73"
+    "file": "matilda/matilda_rigged.glb",
+    "rigged": true,
+    "joints": 69,
+    "sha256": "4e51b0290eea041b947218c844da77813fb5b7aee56f2a98f050990fb2c63380"
   },
   {
     "name": "Сивый",
-    "file": "needs_rig/sivy_unrigged.glb",
-    "rigged": false,
-    "joints": 0,
-    "sha256": "9ba01877c1b9b64ea09c1ce42850b96f984408a3218cf0d16f7d07cabc00bf06"
+    "file": "sivy/sivy_rigged.glb",
+    "rigged": true,
+    "joints": 65,
+    "sha256": "a8952f7501f2e68cabfc25ef6c396816b025cee9352b8ab9a441261c563e422d"
   },
   {
     "name": "Хорст",
-    "file": "needs_rig/horst_unrigged.glb",
-    "rigged": false,
-    "joints": 0,
-    "sha256": "ab098b837f73628aace21aa29f417abbb92f2589312ee3d0de38a81e7fc44729"
+    "file": "horst/horst_rigged.glb",
+    "rigged": true,
+    "joints": 65,
+    "sha256": "77aaa342ec454ab12a057ed2d4213ee05bf651b782cf6574c319fca93540618d"
+  },
+  {
+    "name": "Гоблин",
+    "file": "goblin/goblin_rigged.glb",
+    "rigged": true,
+    "joints": 65,
+    "sha256": "61f56c7d4346a1b6a799b13e7e5dbe3a93e7c13977ae80d09b6b7ce74c05f07b"
   }
 ]

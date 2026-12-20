@@ -78,6 +78,10 @@ var _play_serial: int = -1
 var _play: Array[Dictionary] = []
 var _play_i: int = 0
 var _play_left: float = 0.0
+var _knife_event: Dictionary
+var _knife_waiting: bool = false
+var _knife_pending: bool = false
+var _knife_lines: Array[Dictionary] = []
 var _show_pos: Dictionary = {}
 ## Высота эффектов тушью над клеткой (метры): на уровне груди.
 const INK_HEIGHT: float = 1.0
@@ -99,6 +103,7 @@ static func cell_center(cell: Vector2i) -> Vector3:
 func _ready() -> void:
 	# Новая сцена (после отката) старую пачку показа не проигрывает.
 	_play_serial = Combat.show_serial
+	_knife_event = Combat.knife_event
 	_build_ground()
 	_build_props()
 	_build_death_marks()
@@ -134,6 +139,9 @@ func _process(delta: float) -> void:
 		_draw_dark(_held_dark["c"], float(_held_dark["facing"]), float(_held_dark["near"]) * cone,
 				float(_held_dark["half"]) * cone)
 		return
+	if _knife_pending and not figure.before_impact():
+		_finish_throw()
+		refresh()
 	_advance_play(delta)
 	_update_noah(delta)
 	figure.animate(delta)
@@ -322,6 +330,20 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 func refresh() -> void:
 	if held:
 		return  # показ смерти: мир уже другой, вид держит последний миг старого
+	if not is_same(_knife_event, Combat.knife_event):
+		_knife_event = Combat.knife_event
+		_knife_waiting = false
+		if not Replay.skipping_path() and not RunState.simulating and not RunState.building:
+			if _knife_event.get("serial", -1) == Combat.show_serial and Combat.show_serial != _play_serial:
+				# Засада. Сначала противник должен шагнуть на линию броска.
+				_start_play()
+				_knife_waiting = true
+			else:
+				_begin_throw()
+		if not _knife_pending and not _knife_lines.is_empty():
+			_finish_throw()
+	if _knife_pending or _knife_waiting:
+		return  # до прилёта ещё видны противник и прежнее число ножей на земле
 	var counts: Dictionary = {}
 	for g: Variant in WorldState.ground:
 		var e: Array = g
@@ -573,7 +595,36 @@ func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
 # --- показ хода остальных -------------------------------------------------
 
 func is_playing() -> bool:
-	return _play_i < _play.size()
+	return _knife_pending or _play_i < _play.size()
+
+
+func throwing() -> bool:
+	return _knife_pending
+
+
+func _begin_throw() -> void:
+	var direction: Vector3 = cell_center(_knife_event["cell"]) - cell_center(WorldState.noah_cell())
+	if direction.length_squared() > 0.0:
+		_knife_pending = figure.throw_knife(direction.length(), _knife_event["part"], _knife_event["hit"])
+		if _knife_pending:
+			_facing = direction.normalized()
+
+
+func _finish_throw() -> void:
+	if _knife_pending and _knife_event["hit"]:
+		_flash(_knife_event["target"])
+	_knife_pending = false
+	for line: Dictionary in _knife_lines:
+		_tell(line)
+	_knife_lines.clear()
+
+
+## Строка приходит во время расчёта команды, до обновления вида по World.ticked.
+func defer_knife_line(text: String, who: String, word: String) -> bool:
+	if is_same(_knife_event, Combat.knife_event) or held:
+		return false
+	_knife_lines.append({"text": text, "who": who, "word": word})
+	return true
 
 
 func _start_play() -> void:
@@ -594,7 +645,7 @@ func _start_play() -> void:
 
 
 func _advance_play(delta: float) -> void:
-	if not is_playing():
+	if _knife_pending or not is_playing():
 		return
 	_play_left -= delta
 	while _play_left <= 0.0 and is_playing():
@@ -612,6 +663,13 @@ func _advance_play(delta: float) -> void:
 				_play_left += PLAY_TURN[slow]
 			"say":
 				_tell(e)
+			"knife":
+				if _knife_waiting:
+					_knife_waiting = false
+					_begin_throw()
+					if _knife_pending:
+						return
+					refresh()
 			_:
 				_flash(who)
 				_ink_hit(e)
@@ -803,14 +861,15 @@ func _update_units() -> void:
 		var node: Node3D = _units[uid]["node"]
 		var at: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 		var dir: int = int(u["dir"])
-		if is_playing() and _show_pos.has(uid):
+		if _play_i < _play.size() and _show_pos.has(uid):
 			at = _show_pos[uid]
 			dir = int(_show_dir[uid])
 		node.position = cell_center(at)
 		var f: Vector2i = WorldState.DIRS[dir]
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
 		if is_playing() or quiet:
-			node.visible = str(u["out"]) == "" and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+			var before_hit: bool = _knife_waiting and uid == _knife_event["target"]
+			node.visible = (before_hit or str(u["out"]) == "") and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
 		else:
 			node.visible = str(u["out"]) == "" and Combat.noah_sees(str(uid))
 		# Усталость — наклоном фигуры; сбитый с ног — почти лёжа. Чисел нет; слово — при наведении.
@@ -1105,7 +1164,7 @@ static func run_dust_due(left: Vector2i, cell: Vector2i, steps_per_cell: int, in
 ## он видит, не расходятся. Только вне боя (там тело и голова — свои правила боя), не во сне, не застывший
 ## и не в прицеле (там тело ведёт прицел).
 func _turn_body(delta: float) -> void:
-	if facing_locked or not WorldState.combat.is_empty() or Body.asleep() or WorldState.noah_frozen():
+	if _knife_pending or facing_locked or not WorldState.combat.is_empty() or Body.asleep() or WorldState.noah_frozen():
 		return
 	var d: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 	var want: Vector3 = Vector3(float(d.x), 0.0, float(d.y)).normalized()
@@ -1135,6 +1194,7 @@ var figure: NoahFigure
 ## Показ смерти (DeathShow): вид держит последний миг старого мира — мир уже восстановлен, но вид
 ## его не читает, пока его не пересоберут. cone — во сколько раз сужен конус зрения (1 — как был, 0 — в точку).
 var held: bool = false
+var waking: bool = false
 var cone: float = 1.0
 var _held_dark: Dictionary = {}
 

@@ -131,6 +131,8 @@ var _dose_combat: Dictionary = {}
 var show_events: Array[Dictionary] = []
 var show_from: Dictionary = {}
 var show_serial: int = 0
+## Последний состоявшийся бросок для вида. Как show_events, не попадает в мир и сохранение.
+var knife_event: Dictionary = {}
 var showing: bool = false
 var _show_slow: bool = false
 ## Кто в этом действии ударил, выстрелил или схватил самого Ноя: боец -> true. Только на время

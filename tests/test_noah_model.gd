@@ -24,6 +24,94 @@ func before_each() -> void:
 	TestKit.reset()
 
 
+func test_visible_knives_follow_inventory_and_combat() -> void:
+	var holder: Node3D = Node3D.new()
+	add_child_autofree(holder)
+	var fig: NoahFigure = NoahFigure.new()
+	var items: Dictionary = WorldState.items.duplicate()
+	var combat: Dictionary = WorldState.combat
+	WorldState.items["knives"] = 3
+	WorldState.combat = {}
+	fig.build(holder, null, null)
+	assert_false(fig._held_knife.visible)
+	assert_false(fig._held_knife.main.visible)
+	for node: Node in holder.find_children("*", "", true, false):
+		assert_false(node.scene_file_path.get_file() in ["sheathed_knife.glb", "scabbard.glb"])
+	WorldState.combat = {"active": true}
+	fig._show_knives()
+	assert_true(fig._held_knife.visible)
+	assert_eq(fig._held_knife.grip, 0.0)
+	var reach: float = fig._held_knife.settings["reach_s"]
+	fig._show_knives(reach - 0.10)
+	assert_gt(fig._held_knife.grip, 0.0)
+	assert_lt(fig._held_knife.grip, 1.0)
+	assert_false(fig._held_knife.main.visible)
+	fig._show_knives(0.11)
+	assert_eq(fig._held_knife.grip, 1.0)
+	assert_true(fig._held_knife.main.is_visible_in_tree())
+	assert_eq(WorldState.items["knives"], 3)
+	WorldState.items["knives"] = 0
+	fig._show_knives()
+	assert_false(fig._held_knife.visible)
+	assert_false(fig._held_knife.main.visible)
+	assert_eq(fig._held_knife.grip, 0.0)
+	WorldState.combat = combat
+	WorldState.items = items
+
+
+func test_draw_from_chest_keeps_wrist_aligned_and_grip_stable() -> void:
+	var holder: Node3D = Node3D.new()
+	add_child_autofree(holder)
+	var fig: NoahFigure = NoahFigure.new()
+	var items: Dictionary = WorldState.items.duplicate()
+	var combat: Dictionary = WorldState.combat
+	WorldState.items["knives"] = 1
+	WorldState.combat = {"active": true}
+	fig.build(holder, null, null)
+	var sk: Skeleton3D = fig._noah_skeleton
+	var wrist: int = sk.find_bone("RightHand")
+	var reach: float = fig._held_knife.settings["reach_s"]
+	var guard: float = fig._held_knife.settings["guard_s"]
+	for motion: StringName in LOOPS:
+		fig._noah_anim.play(motion)
+		fig._held_knife.advance_draw(false, 0.0)
+		var grip: Transform3D = Transform3D.IDENTITY
+		var previous: Quaternion = Quaternion.IDENTITY
+		for i: int in 21:
+			var time: float = reach * minf(i / 10.0, 1.0) + guard * maxf(0.0, (i - 10) / 10.0)
+			fig._show_knives(time - fig._held_knife.elapsed)
+			sk.reset_bone_poses()
+			fig._noah_anim.seek(fposmod(time, fig._noah_anim.current_animation_length), true)
+			fig._held_knife._process_modification()
+			var hand: Transform3D = sk.get_bone_global_pose(wrist)
+			var forearm: Vector3 = hand.origin - sk.get_bone_global_pose(sk.find_bone("RightLowerArm")).origin
+			var palm: Vector3 = sk.get_bone_global_pose(sk.find_bone("RightMiddleProximal")).origin - hand.origin
+			assert_lt(rad_to_deg(forearm.angle_to(palm)), 26.0, motion)
+			var rotation: Quaternion = hand.basis.get_rotation_quaternion()
+			if i > 0:
+				assert_lt(rad_to_deg(previous.angle_to(rotation)), 65.0, motion)
+			previous = rotation
+			assert_eq(fig._held_knife.main.visible, i >= 10)
+			if i < 10:
+				continue
+			var knife: Transform3D = fig._held_knife.main.transform
+			var chest: Transform3D = sk.get_bone_global_pose(sk.find_bone("UpperChest"))
+			var local: Vector3 = chest.affine_inverse() * knife.origin
+			assert_almost_eq(knife.basis.y.length(), 0.85, 0.0001)
+			if i == 10:
+				assert_lt(local.distance_to(Vector3(0.0, 0.0, 0.16)), 0.063, motion)
+				grip = knife.affine_inverse() * hand
+			else:
+				var held: Transform3D = knife.affine_inverse() * hand
+				assert_lt(held.origin.distance_to(grip.origin), 0.0001)
+				assert_gt(held.basis.y.normalized().dot(grip.basis.y.normalized()), 0.9999)
+			if i == 20:
+				assert_gt(knife.basis.y.normalized().dot(chest.basis.y), 0.8)
+				assert_gt(local.z, 0.24)
+	WorldState.combat = combat
+	WorldState.items = items
+
+
 func _model() -> Node3D:
 	var model: Node3D = (load(NOAH) as PackedScene).instantiate() as Node3D
 	add_child_autofree(model)
@@ -47,6 +135,78 @@ func _with_view() -> WorldView:
 	_view = WorldView.new()
 	add_child_autofree(_view)
 	return _view
+
+
+func test_last_knife_reaches_target_once_and_view_does_not_spend_it_again() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.noah_x = 6
+	WorldState.noah_y = 36
+	WorldState.noah_dir = 4
+	WorldState.noah_heading = 4
+	WorldState.items["knives"] = 1
+	var old_quiet: bool = Combat.no_quiet
+	Combat.no_quiet = true
+	Combat.start("goblin_ravine")
+	var view: WorldView = _with_view()
+	var fig: NoahFigure = view.figure
+	var player: AnimationPlayer = fig._noah_anim
+	World.submit("cthrow:missing,body,auto")
+	World.step()
+	view.refresh()
+	assert_false(view.throwing())
+	assert_eq(WorldState.items["knives"], 1)
+	World.submit("cthrow:g_spear,body,auto")
+	World.step()
+	view.refresh()
+	assert_eq(WorldState.items["knives"], 0)
+	assert_true(view.throwing())
+	assert_eq(player.current_animation, "noah_throw")
+	var state: String = WorldState.fingerprint()
+	fig.pause_throw(true)
+	assert_false(player.active)
+	fig.pause_throw(false)
+	assert_true(player.active)
+	player.advance(0.30)
+	fig._held_knife._process_modification()
+	assert_false(fig._held_knife.main.visible)
+	player.advance(0.20)
+	fig._held_knife._process_modification()
+	assert_true(fig._held_knife.main.is_visible_in_tree())
+	var chest: Transform3D = fig._noah_skeleton.get_bone_global_pose(fig._noah_skeleton.find_bone("UpperChest"))
+	assert_lt(chest.origin.distance_to(fig._held_knife.main.position), 0.23)
+	player.advance(0.70)
+	view.refresh()
+	fig._held_knife._process_modification()
+	assert_gt(fig._held_knife.main.position.z, 1.0)
+	assert_true(view.is_playing())
+	player.advance(0.40)
+	fig._held_knife._process_modification()
+	view._process(0.0)
+	assert_false(view.throwing())
+	assert_false(fig._held_knife.main.visible)
+	assert_eq(WorldState.fingerprint(), state)
+	assert_false(_with_view().throwing(), "пересоздание сцены не повторяет старый бросок")
+	Combat.no_quiet = old_quiet
+
+
+func test_ready_knife_stays_visible_and_second_throw_restarts_clip() -> void:
+	var fig: NoahFigure = _with_view().figure
+	var gear: NoahFigure.HandGear = fig._held_knife
+	gear.advance_draw(true, 1.1)
+	fig.throw_knife(4.0, "body", false)
+	fig._noah_anim.seek(0.24, true)
+	gear._process_modification()
+	assert_true(gear.main.visible)
+	assert_gt(gear.destination.x, 0.3, "промах идёт в сторону")
+	fig._noah_anim.seek(1.8, true)
+	gear._process_modification()
+	assert_false(gear.main.visible)
+	fig.throw_knife(3.0, "leg", true)
+	assert_true(fig.before_impact())
+	assert_eq(gear.destination, Vector3(0.0, 0.42, 3.0))
+	fig.play_noah_death(false)
+	assert_false(fig.before_impact())
+	assert_false(gear.main.visible)
 
 
 func test_model_loads_with_profile_skeleton_and_head() -> void:
@@ -156,17 +316,125 @@ func test_model_stands_on_zero_faces_plus_z() -> void:
 	assert_gt(sk.get_bone_global_rest(sk.find_bone("LeftUpperArm")).origin.x, 0.0, "левая рука — на +X")
 
 
-## Пальцы модели срослись в кулак: Ною анимации пальцев не играются, кисть и остальное — да.
-func test_noah_plays_no_finger_tracks() -> void:
+func test_noah_keeps_finger_tracks_and_adjusts_only_his_own_grip() -> void:
 	var view: WorldView = _with_view()
 	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
-	for anim_name: StringName in NoahFigure.NOAH_ANIMS:
-		var bones: Dictionary = _bones_of(player.get_animation(anim_name))
-		for b: String in bones:
-			assert_false(NoahFigure.is_finger_bone(b), "«%s»: дорожка пальца %s" % [anim_name, b])
-		assert_true(bones.has("LeftHand") and bones.has("Head"), "«%s»: кисть и голова двигаются" % anim_name)
 	var lib: AnimationLibrary = load(LIB) as AnimationLibrary
+	var sk: Skeleton3D = _skeleton(view.noah)
+	for anim_name: StringName in NoahFigure.NOAH_ANIMS:
+		var clip: Animation = player.get_animation(anim_name)
+		var src: Animation = lib.get_animation(anim_name)
+		var bones: Dictionary = _bones_of(clip)
+		assert_eq(clip.get_track_count(), src.get_track_count())
+		assert_eq(bones, _bones_of(src), "«%s»: все дорожки сохранены" % anim_name)
+		assert_true(bones.has("LeftHand") and bones.has("Head"), "«%s»: кисть и голова двигаются" % anim_name)
+		for side: String in ["Left", "Right"]:
+			for finger: String in ["Thumb", "Index", "Middle", "Ring", "Little"]:
+				assert_true(bones.has(side + finger + "Proximal"), "%s: %s%s" % [anim_name, side, finger])
 	assert_true(_bones_of(lib.get_animation(&"run")).has("LeftIndexProximal"), "общая библиотека не тронута")
+	var original: Animation = lib.get_animation(&"death_forward")
+	var track: int = original.find_track(^"%GeneralSkeleton:RightThumbMetacarpal", Animation.TYPE_ROTATION_3D)
+	assert_gte(track, 0)
+	if track < 0:
+		return
+	var rest: Quaternion = sk.get_bone_rest(sk.find_bone("RightThumbMetacarpal")).basis.get_rotation_quaternion()
+	var raw: Quaternion = original.track_get_key_value(track, 0)
+	var grip: Quaternion = player.get_animation(&"death_forward").track_get_key_value(track, 0)
+	assert_gt(rest.angle_to(raw), 1.0, "общая библиотека сохраняет полный поворот")
+	assert_true(grip.is_normalized())
+	assert_almost_eq(rad_to_deg(rest.angle_to(grip)), 30.0, 2.0, "у Ноя мягче сгиб у основания")
+
+
+func test_fingers_move_on_the_actual_skeleton_during_both_falls() -> void:
+	var view: WorldView = _with_view()
+	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
+	var sk: Skeleton3D = _skeleton(view.noah)
+	for back: bool in [false, true]:
+		view.play_noah_death(back)
+		player.advance(0.3)
+		for bone: String in ["LeftThumbDistal", "LeftIndexProximal"]:
+			var id: int = sk.find_bone(bone)
+			player.seek(0.02, true)
+			var start: Quaternion = sk.get_bone_pose_rotation(id)
+			player.seek(1.35, true)
+			var finish: Quaternion = sk.get_bone_pose_rotation(id)
+			assert_gt(start.angle_to(finish), 0.1, "%s: %s движется" % [player.current_animation, bone])
+
+
+func test_right_hand_passes_clear_of_the_eye_during_forward_fall() -> void:
+	var view: WorldView = _with_view()
+	var sk: Skeleton3D = _skeleton(view.noah)
+	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
+	view.play_noah_death(false)
+	player.advance(0.3)
+	var head: Node3D = view.noah_eye_anchor().get_parent_node_3d()
+	for t: float in [1.10, 1.16, 1.22]:
+		player.seek(t, true)
+		# Вручную обновляем крепление в том же кадре, до отложенной обработки скелета.
+		head.transform = sk.get_bone_global_pose(sk.find_bone("Head"))
+		var knuckle: Vector3 = sk.to_global(sk.get_bone_global_pose(sk.find_bone("RightIndexProximal")).origin)
+		var gap: float = view.noah_eye_anchor().global_position.distance_to(knuckle)
+		assert_gt(gap, 0.09, "сустав указательного пальца не у объектива, t=%s" % t)
+
+
+func test_forward_eye_stays_above_floor_and_does_not_drift() -> void:
+	var view: WorldView = _with_view()
+	var eye: Node3D = view.noah_eye_anchor()
+	var rest: Transform3D = eye.transform
+	view.play_noah_death(false)
+	# Воспроизводим положение крепления в конце падения без ожидания кадра рендера.
+	var head: Node3D = eye.get_parent_node_3d()
+	head.global_position += Vector3.DOWN * (eye.global_position.y - view.noah.global_position.y + 0.07)
+	var first: Transform3D = view.noah_eye_anchor().global_transform
+	assert_gt(first.origin.y - view.noah.global_position.y, DeathShow.EYE_NEAR)
+	assert_true(first.is_equal_approx(view.noah_eye_anchor().global_transform), "повторное чтение без сдвига")
+	view.play_noah_death(true)
+	var back: Transform3D = view.noah_eye_anchor().transform
+	assert_true(rest.is_equal_approx(back), "при падении назад взгляд следует голове")
+	view.play_noah_death(false)
+	view.play_noah_death(true)
+	assert_true(back.is_equal_approx(view.noah_eye_anchor().transform), "смена падения не накапливает поправки")
+
+
+func test_back_fall_keeps_original_arms_and_head() -> void:
+	var view: WorldView = _with_view()
+	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
+	var clip: Animation = player.get_animation(&"death_back")
+	var src: Animation = (load(LIB) as AnimationLibrary).get_animation(&"death_back")
+	for bone: String in ["Head", "Neck", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+			"RightUpperArm", "RightLowerArm", "RightHand"]:
+		var path: NodePath = NodePath("%GeneralSkeleton:" + bone)
+		var a: int = clip.find_track(path, Animation.TYPE_ROTATION_3D)
+		var b: int = src.find_track(path, Animation.TYPE_ROTATION_3D)
+		assert_gte(mini(a, b), 0, bone)
+		if a < 0 or b < 0:
+			continue
+		assert_eq(clip.track_get_key_count(a), src.track_get_key_count(b), bone)
+		for key: int in src.track_get_key_count(b):
+			var time: float = src.track_get_key_time(b, key)
+			var original: Quaternion = src.rotation_track_interpolate(b, time)
+			assert_true(original.is_equal_approx(clip.rotation_track_interpolate(a, time)), bone)
+
+
+func test_short_show_plays_from_the_start_through_the_last_pose() -> void:
+	var view: WorldView = _with_view()
+	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer
+	for back: bool in [true, false]:
+		var show: DeathShow = DeathShow.new()
+		add_child_autofree(show)
+		show.force_show = true
+		assert_true(show.begin({"new": false, "cell": [0, 0], "dir": 0, "hit_from": [1 if back else -1, 0]}, view))
+		assert_eq(player.current_animation, "death_back" if back else "death_forward")
+		assert_almost_eq(player.current_animation_position, 0.0, 0.001)
+		var duration: float = DeathShow.dying_seconds(false)
+		assert_lte(player.current_animation_length / player.speed_scale, duration + 0.001)
+		if back:
+			var start: Transform3D = view.noah_eye_anchor().transform
+			player.seek(player.current_animation_length, true)
+			var end: Transform3D = view.noah_eye_anchor().transform
+			assert_false(start.is_equal_approx(end))
+			assert_true(end.is_equal_approx(view.noah_eye_anchor().transform))
+		show.advance(duration)
 
 
 func test_face_looks_where_the_nose_looked() -> void:

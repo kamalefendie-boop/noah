@@ -174,6 +174,29 @@ func test_hide_needs_cover_and_ambushes_the_first_on_the_line() -> void:
 
 # --- лучник и укрытие ---------------------------------------------------------
 
+func test_ambush_draws_knife_after_enemy_step_and_resumes_queue_at_impact() -> void:
+	var c: Dictionary = _fight([_goblin("g", [2, 36], 4)], Vector2i(8, 36), 4)
+	_do("chide")
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	Combat._show_begin(c)
+	Combat.walk(c, "g", [Vector2i(3, 36)] as Array[Vector2i], 1)
+	Combat.showing = false
+	view.refresh()
+	view._advance_play(0.0)
+	assert_false(view.throwing())
+	assert_eq(view._show_pos["g"], Vector2i(3, 36))
+	view._advance_play(0.8)
+	assert_true(view.throwing())
+	var next: int = view._play_i
+	view._advance_play(1.0)
+	assert_eq(view._play_i, next)
+	view.figure._noah_anim.advance(1.9)
+	view._process(0.1)
+	assert_false(view.throwing())
+	assert_false(view.is_playing())
+
+
 func test_cover_holds_from_afar_so_the_archer_runs_up() -> void:
 	var c: Dictionary = _fight([_goblin("a", [3, 36], 0, {"ai": "ranged", "range": 6, "moves": 3})],
 			Vector2i(7, 36), 4)
