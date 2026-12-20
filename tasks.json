@@ -129,7 +129,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-b8aeec422a390123",
+      "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "assets/characters/sivy/sivy_rigged_v2.glb",
         "assets/characters/sivy/sivy_rigged_v2.glb.import",
@@ -137,8 +137,8 @@
         "tests/test_sivy_v2.gd",
         "tests/test_sivy_v2.gd.uid"
       ],
-      "note": "Коммит 47e3d040 сохранён локально. Ждём решения автора по публикации и слиянию V2. В игре прежняя модель.",
-      "updated": "2026-12-20T14:21:56+00:00"
+      "note": "Автор 20.12: заморозить надолго",
+      "updated": "2026-12-20T14:49:27+00:00"
     },
     "NO-421": {
       "title": "Общая сборка лагеря, боя, анимаций и визуала",
