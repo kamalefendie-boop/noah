@@ -483,12 +483,13 @@ func test_ford_tree_and_wind() -> void:
 	camp.set_phase(.08)
 	assert_ne(ford.tree.pivot.rotation.z,angle)
 	assert_lt(absf(ford.tree.pivot.rotation.z),.02)
-	camp.inspect(Vector2(84.8,98.),7.)
+	var tree_at := Vector2(ford.tree.position.x,ford.tree.position.z)
+	camp.inspect(tree_at-Vector2(1.6,1.6),7.)
 	for mat: ShaderMaterial in ford.canopy:
 		assert_eq(mat.get_shader_parameter("cut"),1.)
 		if not mat.get_shader_parameter("figure"):
 			assert_same(mat.get_shader_parameter("ink"),Plaza.FordInk.OAK)
-	camp.inspect(Vector2(89.,102.2),13.)
+	camp.inspect(tree_at+Vector2(2.6,2.6),13.)
 	for mat: ShaderMaterial in ford.canopy:
 		assert_eq(mat.get_shader_parameter("cut"),0.)
 	for key: String in ["hanging_tree","latrine","laundry","hitching_rail"]:
@@ -515,3 +516,36 @@ func test_ford_tree_and_wind() -> void:
 			assert_same(part.get_active_material(i),part.mesh.surface_get_material(i))
 	for part: MeshInstance3D in ford.frames:
 		assert_same(part.material_override,ford.frames[part])
+
+
+
+func test_sivy_shell_and_horst_trim() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var tent: Node3D = camp.objects.sivy_tent
+	var ink := camp.squad_ink
+	var roof := tent.get_node("Sivy/Roof_flax") as MeshInstance3D
+	var wall := tent.get_node("Sivy/Wall_flax") as MeshInstance3D
+	var bed := tent.get_node("Sivy/Room_slate") as MeshInstance3D
+	assert_true(ink.ink[roof].get_shader_parameter("near_side"))
+	assert_false(ink.ink[wall].get_shader_parameter("near_side"))
+	assert_true(ink.ink[bed].get_shader_parameter("furnishings"))
+	assert_eq(ink.ink[roof].get_shader_parameter("lift"),.61)
+	camp.inspect(Vector2(83.56,86.54),7.)
+	assert_eq(ink.ink[bed].get_shader_parameter("opening"),1.)
+	assert_true(camp.horst_ink.regalia.visible)
+	assert_gt(camp.horst_ink.awning_shadows.size(),0)
+	assert_false(camp.horst_ink.awning_shadows[0].visible)
+	camp.inspect(Vector2(55.2,82.4),7.)
+	assert_true(camp.horst_ink.awning_shadows[0].visible)
+	assert_eq(ink.ink[roof].get_shader_parameter("opening"),0.)
+	camp.set_painted(false)
+	assert_false(roof.is_visible_in_tree())
+	assert_false(camp.horst_ink.regalia.visible)
+	assert_true(ink.sivy.original[0].visible)
+	camp.set_painted(true)
+	assert_true(roof.is_visible_in_tree())
+	assert_false(ink.sivy.original[0].visible)
+	var soil := camp.ground_plate.material_override as ShaderMaterial
+	assert_same(soil.get_shader_parameter("verge_map"),Plaza.VERGE)
+	assert_eq(soil.get_shader_parameter("verge_center"),Plaza.VERGE_CENTER)

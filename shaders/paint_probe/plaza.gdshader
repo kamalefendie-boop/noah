@@ -7,6 +7,8 @@ uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
 uniform vec2 oak_shade;
+uniform vec2 verge_center;
+uniform sampler2D verge_map : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hill : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D link : source_color, filter_linear_mipmap, repeat_disable;
@@ -165,7 +167,16 @@ void fragment() {
 		// и вытоптанный участок у белья и рва вплоть до берега.
 		float approach = smoothstep(85.,89.,p.y+ragged);
 		float reveal = max(verge*(1.-far_side),pasture*max(verge,far_side)*(1.-approach));
-		if (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal) { discard; }
+		// Метровая полоса смешивания у обочины на дальнем берегу.
+		vec2 delta = p-verge_center;
+		vec2 tile = vec2(.70710678*(delta.x-delta.y),.54167522*(delta.x+delta.y));
+		vec2 verge_margin = vec2(4.8,3.2)-abs(tile);
+		float blend = smoothstep(.08,1.18,min(verge_margin.x,verge_margin.y)+ragged*.35);
+		if (blend>0.) {
+			vec3 dirt = texture(verge_map,.5+tile/vec2(9.6,6.4)).rgb;
+			pigment.rgb = mix(pigment.rgb,dirt,blend);
+		}
+		if (rank>=blend && (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal)) { discard; }
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
 		if (ring>0.) {

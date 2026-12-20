@@ -1,5 +1,6 @@
 extends RefCounted
 ## Отдельная пара рисунков для каждой палатки. Оси и срез принадлежат исходному каркасу.
+const Sivy = preload("res://scenes/levels/paint_probe/sivy.gd")
 const Shell = preload("res://scenes/levels/tent/shell.gd")
 const INK: Shader = preload("res://shaders/paint_probe/ink.gdshader")
 const ART: String = "res://assets/paint_probe/"
@@ -8,6 +9,7 @@ var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var floors: Array[MeshInstance3D] = []
 var owners: Array[Shell] = []
 var layers: Array[Array] = []
+var sivy := Sivy.new()
 var enabled: bool = false
 
 func setup(objects: Dictionary) -> void:
@@ -17,6 +19,7 @@ func setup(objects: Dictionary) -> void:
 		var room: String = "inside.png" if i==6 else "squad/room%d.jpg"%i
 		_add(objects,key,load(ART+cover),load(ART+room),i in [3,5,6])
 	_add(objects,"healer_tent",load(ART+"edge/healer.jpg"),load(ART+"edge/ward.jpg"),false)
+	sivy.build(objects.sivy_tent)
 	for key: String in ["sivy_tent","convoy_tent_1","convoy_tent_2","drivers_tent"]:
 		var cover: String = "convoy/"+key+".jpg" if key in ["sivy_tent","convoy_tent_1"] else key+".png"
 		_add(objects,key,load(ART+cover),load(ART+"convoy/"+key+"_in.jpg"),false)
@@ -38,13 +41,16 @@ func _add(objects: Dictionary,key: String,cover: Texture2D,room: Texture2D,smoot
 	for part: MeshInstance3D in tent.find_children("*","MeshInstance3D",true,false):
 		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
+		var special := key=="sivy_tent"
+		if special and part!=ground and !sivy.shell.is_ancestor_of(part):
+			continue
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = INK
 		mat.set_shader_parameter("artwork",cover)
 		mat.set_shader_parameter("room",room)
 		mat.set_shader_parameter("sheet_size",cover.get_size())
 		mat.set_shader_parameter("anchor",tent.global_position)
-		mat.set_shader_parameter("lift",.24)
+		mat.set_shader_parameter("lift",.61 if special else .24)
 		mat.set_shader_parameter("tent",true)
 		mat.set_shader_parameter("ward",key=="healer_tent")
 		mat.set_shader_parameter("olive",key=="convoy_tent_2")
@@ -53,9 +59,12 @@ func _add(objects: Dictionary,key: String,cover: Texture2D,room: Texture2D,smoot
 		var original := part.material_override as ShaderMaterial
 		if original!=null and original.get_shader_parameter("repairs")==true and original not in tent.fades:
 			mat.set_shader_parameter("straighten",smooth_edge)
-		mat.set_shader_parameter("near_side",part.material_override is ShaderMaterial and part.material_override in tent.fades)
+		var folding := original!=null and original in tent.fades
+		if special:
+			folding = part.name.begins_with("Fold") or part.name.begins_with("Roof")
+		mat.set_shader_parameter("near_side",folding)
 		mat.set_shader_parameter("door_post",part.material_override==tent.post)
-		mat.set_shader_parameter("furnishings",part==ground or tent.interior.is_ancestor_of(part))
+		mat.set_shader_parameter("furnishings",part==ground or (part.name.begins_with("Room") if special else tent.interior.is_ancestor_of(part)))
 		ink[part] = mat
 		frames[part] = part.material_override
 		group.append(mat)
@@ -63,6 +72,7 @@ func _add(objects: Dictionary,key: String,cover: Texture2D,room: Texture2D,smoot
 
 func set_painted(value: bool) -> void:
 	enabled = value
+	sivy.show_paint(value)
 	for node: MeshInstance3D in floors:
 		node.visible = enabled
 	for node: MeshInstance3D in frames:

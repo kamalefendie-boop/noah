@@ -127,7 +127,15 @@ func test_ford_tree_replaces_last_blockout() -> void:
 			assert_true(row.enabled)
 	assert_eq(camp.props.size(),19)
 	assert_true(camp.objects["hanging_tree"].visible)
-	assert_eq(camp.ford_tree.position,Vector3(86.4,0.,99.6))
+	assert_eq(camp.ford_tree.position,Vector3(86.4,0.,112.4))
+	var oak := Vector2(camp.ford_tree.position.x,camp.ford_tree.position.z)
+	var road := Geometry2D.get_closest_point_to_segment(oak,Vector2(83.8,112.),Vector2(98.,123.))
+	assert_between(oak.distance_to(road),1.2,2.4)
+	for row: Dictionary in data.items:
+		if row.kind=="tent" or row.id.begins_with("cart_") or row.id=="captain_pavilion":
+			var center := Vector2(row.world[0],row.world[1])
+			var extent := Vector2(row.size[0],row.size[1])*.5
+			assert_gt(oak.distance_to(center)-extent.length(),8.,row.id)
 	for prop: Camp.Prop in camp.props:
 		assert_gt(prop.get_child_count(),0)
 	var convoy: Tent = camp.objects["convoy_tent_2"] as Tent

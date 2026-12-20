@@ -67,11 +67,11 @@ void fragment() {
 	if (mill) {
 		float grey = dot(pigment,vec3(.24,.65,.11));
 		float age = moving ? .53 : .84*smoothstep(3.1,3.33,world.y);
-		pigment = mix(pigment,grey*vec3(.97,.94,.87),age);
+		pigment = mix(pigment,grey*(moving ? vec3(.97,.94,.87) : vec3(1.34,.93,.61)),age);
 	}
 	if (canopy) {
 		// В тени навеса у недавно настеленного тёса остаётся охристый тон.
-		pigment *= vec3(.43,.39,.39);
+		pigment *= vec3(.62,.57,.53);
 	}
 	if (inside>0. || outside>0.) {
 		// Та же отсечка, что в mill/cut.gdshader. Под убранной крышей

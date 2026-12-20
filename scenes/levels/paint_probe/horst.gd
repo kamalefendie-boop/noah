@@ -18,8 +18,16 @@ func furnish(tent: Prop, fire: Vector3) -> void:
 			mat.set_shader_parameter("near_wall",false)
 	var kit: Kit = Kit.new(tent)
 	kit.near = false
-	_awning(kit,tent.to_local(fire).normalized())
+	var axis := tent.to_local(fire).normalized()
+	kit.parent = _group(tent,"Awning")
+	_awning(kit,axis)
 	kit.flush()
+	kit.parent = _group(tent,"Regalia")
+	kit.near = true
+	_regalia(kit,axis)
+	kit.flush()
+	kit.parent = tent
+	kit.near = false
 	kit.layer = 1|Prop.CABIN
 	_curtains(kit)
 	_brazier(kit,Vector3(-1.67,0,2.24))
@@ -84,3 +92,38 @@ func _brazier(kit: Kit, p: Vector3) -> void:
 	for i: int in 9:
 		var coal: Vector3 = p+U*.62+Vector3.RIGHT.rotated(U,2.4*i)*(.063*sqrt(i))
 		kit.round_bar(coal,coal+U*.042,.052,"bark",.18,.033,6)
+
+
+
+func _group(tent: Prop, title: String) -> Node3D:
+	var group := Node3D.new()
+	group.name = title
+	tent.add_child(group)
+	return group
+
+
+func _regalia(kit: Kit, axis: Vector3) -> void:
+	var across := U.cross(axis)
+	var left := Vector3(-1,0,1).normalized()
+	kit.round_bar(U*4.43,U*7.26,.045)
+	kit.round_bar(U*4.55,U*4.78,.139,"pine")
+	kit.round_bar(U*7.05,U*7.32,.081,"pine",1.,.008)
+	for i: int in 16:
+		var a := left*i*.14-U*(i*.08+.076*sin(.6*i))
+		var b := left*(i+1)*.14-U*((i+1)*.08+.076*sin(.6*(i+1)))
+		kit.panel(a+U*7.,b+U*7.,b+U*5.97,a+U*5.97,"olive")
+	# За раздвинутыми занавесями остаётся тёмный вход.
+	var p := axis*3.39
+	kit.panel(p-across*.94,p+across*.94,p+across*.94+U*2.35,p-across*.94+U*2.35,"iron")
+	for side: float in [-1.,1.]:
+		var post := axis*3.47+across*side*.78
+		kit.panel(post-across*.22,post+across*.22,post+across*.37+U*2.32,post-across*.37+U*2.32,"olive")
+	var axes := Basis(across,U,axis)
+	kit.box(axis*3.49+across*1.79+U*.35,Vector3(1.19,.7,.74),"boards",.81,axes)
+	kit.box(axis*3.98-across*1.62+U*.459,Vector3(.86,.918,.72),"boards",.88,axes)
+	for i: int in 2:
+		var base := axis*(3.28+1.04*i)-across*(2.26-1.23*i)
+		var height := 1.04-.059*i
+		kit.round_bar(base,base+U*height,.37-.065*i)
+		for y: float in [.15,.78]:
+			kit.round_bar(base+U*y*height,base+U*(y*height+.053),.388-.065*i,"iron")

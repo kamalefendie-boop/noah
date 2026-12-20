@@ -6,11 +6,14 @@ const COVER = preload("res://assets/paint_probe/horst/outside.jpg")
 const ROOM = preload("res://assets/paint_probe/horst/inside.jpg")
 var frames: Dictionary[MeshInstance3D,Material] = {}
 var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
+var awning_shadows: Array[MeshInstance3D] = []
+var regalia: Node3D
 var screen := 0.
 var floor_disk := MeshInstance3D.new()
 
 
 func setup(tent: Prop) -> void:
+	regalia = tent.get_node("Regalia")
 	var disk := CylinderMesh.new()
 	disk.height = .006
 	disk.top_radius = 3.47
@@ -22,6 +25,8 @@ func setup(tent: Prop) -> void:
 	tent.add_child(floor_disk)
 	for part: MeshInstance3D in tent.find_children("*","MeshInstance3D",true,false):
 		if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			if part.get_parent().get_parent().name=="Awning":
+				awning_shadows.append(part)
 			continue
 		var orig := part.material_override as ShaderMaterial
 		var mat := ShaderMaterial.new()
@@ -30,6 +35,8 @@ func setup(tent: Prop) -> void:
 			mat.set_shader_parameter("stencil",true)
 			mat.set_shader_parameter("sheet",orig.get_shader_parameter("sheet"))
 			mat.set_shader_parameter("cell",orig.get_shader_parameter("cell"))
+		mat.set_shader_parameter("awning",part.get_parent().name=="Awning")
+		mat.set_shader_parameter("regalia",part.get_parent().name=="Regalia")
 		mat.set_shader_parameter("cover",COVER)
 		mat.set_shader_parameter("room",ROOM)
 		mat.set_shader_parameter("anchor",tent.global_position)
@@ -46,6 +53,9 @@ func setup(tent: Prop) -> void:
 
 func set_painted(value: bool) -> void:
 	floor_disk.visible = value
+	regalia.visible = value
+	for shadow: MeshInstance3D in awning_shadows:
+		shadow.visible = !value or ink[floor_disk].get_shader_parameter("inside")>.5
 	for part: MeshInstance3D in frames:
 		part.material_override = ink[part] if value else frames[part]
 
@@ -71,6 +81,8 @@ func sync(tent: Prop, point: Vector3, cam: Camera3D, delta: float) -> void:
 	var first: ShaderMaterial = ink[floor_disk]
 	if prev==0. and screen==0. and first.get_shader_parameter("inside")==tent.inside_cut:
 		return
+	for shadow: MeshInstance3D in awning_shadows:
+		shadow.visible = !floor_disk.visible or tent.inside_cut>.5
 	for mat: ShaderMaterial in ink.values():
 		mat.set_shader_parameter("inside",tent.inside_cut)
 		mat.set_shader_parameter("actor",point+Vector3.UP*.85)

@@ -12,6 +12,8 @@ const HILL: Texture2D = preload("res://assets/paint_probe/horst/land_horst.jpg")
 const SquadInk = preload("res://scenes/levels/paint_probe/squad_ink.gd")
 const BRUSH := preload("res://assets/paint_probe/ford/brush.jpg")
 const MEADOW := preload("res://assets/paint_probe/ford/meadow.jpg")
+const VERGE := preload("res://assets/paint_probe/ford/verge.jpg")
+const VERGE_CENTER := Vector2(85.9,113.3)
 const FORD := preload("res://assets/paint_probe/convoy/ford.jpg")
 const ROAD := preload("res://assets/paint_probe/convoy/road.jpg")
 const NORTH: Texture2D = preload("res://assets/paint_probe/squad/land_north.jpg")
@@ -69,6 +71,8 @@ func _start() -> void:
 	land.set_shader_parameter("floor_layer",true)
 	# Под фигурой у брода усиливаем только тень, реально отбрасываемую на землю.
 	var suspension := ford_ink.tree.pivot.global_position
+	land.set_shader_parameter("verge_map",VERGE)
+	land.set_shader_parameter("verge_center",VERGE_CENTER)
 	land.set_shader_parameter("oak_shade",Vector2(suspension.x,suspension.z))
 	land.set_shader_parameter("biomes",preload("res://assets/ground/weights0_pad.png"))
 	land.set_shader_parameter("land_pad",Ground.PAD)
