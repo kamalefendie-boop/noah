@@ -199,15 +199,16 @@
       "issue": 428,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "claude.md",
         "agents.md"
       ],
-      "note": "",
-      "updated": "2026-12-20T19:52:19+00:00",
-      "slot": true
+      "note": "только документы",
+      "updated": "2026-12-20T19:52:27+00:00",
+      "slot": true,
+      "pr": 429
     }
   }
 }
