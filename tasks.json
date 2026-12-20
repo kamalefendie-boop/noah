@@ -92,10 +92,11 @@
         "assets/paint_probe",
         "shaders/paint_probe",
         "tests/test_paint_probe.gd",
-        "tests/test_paint_probe.gd.uid"
+        "tests/test_paint_probe.gd.uid",
+        "scenes/levels/camp_test.gd"
       ],
       "note": "Пауза автора. c6b0e9e0. Далее ревью обоза, проверка брода и стыка с лесом. См. STATE.md.",
-      "updated": "2026-12-20T15:51:14+00:00"
+      "updated": "2026-12-20T18:02:58+00:00"
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
