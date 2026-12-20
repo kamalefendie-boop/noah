@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-397 · Claude 1/5: NO-418 · Слияние и проверка main — NO-418
+Места PR · Codex 1/3: NO-397 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,4 +20,3 @@
 | [NO-397](https://github.com/kamalefendie-boop/noah/issues/397) | Остаток лагеря — заменить все болванки, кроме скрытого дерева | На ревью | codex-bf67085b3ca62275 | [PR #401](https://github.com/kamalefendie-boop/noah/pull/401) · 6cf9423b. GUT 1397 прошли, 2 ожидают. Запуск и CI успешны. Раскладка, camp_test.gd и тест раскладки переходят NO-399 по решению о дереве. · docs/art/camp, scenes/levels/mill/kit.gd, shaders/mill/cut.gdshader, shaders/tent/canvas.gdshader, assets/camp, tests/test_mill.gd, scenes/levels/camp/blocks.gd, scenes/levels/camp/blocks.gd.uid, scenes/levels/camp/labels.gd, scenes/levels/camp/labels.gd.uid, scenes/levels/camp/print.gdshader, scenes/levels/camp/print.gdshader.uid, scenes/levels/camp/profile.gd, scenes/levels/camp/profile.gd.uid, scenes/levels/camp/prop.gd, scenes/levels/camp/prop.gd.uid, scenes/levels/camp/tent_styles.json |
 | [NO-399](https://github.com/kamalefendie-boop/noah/issues/399) | Рисованный лагерь — проба на восточном углу | Пауза | codex-bf67085b3ca62275 | Пауза автора. c6b0e9e0. Далее ревью обоза, проверка брода и стыка с лесом. См. STATE.md. · docs/art/paint-probe, docs/art/review/399, scenes/levels/paint_probe, assets/paint_probe, shaders/paint_probe, tests/test_paint_probe.gd, tests/test_paint_probe.gd.uid |
 | [NO-410](https://github.com/kamalefendie-boop/noah/issues/410) | Живая трава на лугах | В работе | codex-1ce235fa7466f328 | assets/grass, scenes/levels/grass, shaders/grass.gdshader, shaders/grass.gdshader.uid, tests/test_grass.gd, tests/test_grass.gd.uid, docs/art/review/410 |
-| [NO-418](https://github.com/kamalefendie-boop/noah/issues/418) | Ревью Fable 20.12 одним файлом | На ревью | agent-864c8a764cfd3b92 | [PR #419](https://github.com/kamalefendie-boop/noah/pull/419) · только документы · docs/reviews/fable-2026-12-20.md, docs/reviews/commercial-fable-2026-12-20.md, docs/reviews/genres-fable-2026-12-20.md, docs/reviews/setting-fable-2026-12-20.md, docs/reviews/world-fable-2026-12-20.md, docs/reviews/steam-tags-fable-2026-12-20.md |

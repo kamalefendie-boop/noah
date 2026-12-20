@@ -122,27 +122,6 @@
       ],
       "note": "",
       "updated": "2026-12-20T02:12:51+00:00"
-    },
-    "NO-418": {
-      "title": "Ревью Fable 20.12 одним файлом",
-      "issue": 418,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/reviews/fable-2026-12-20.md",
-        "docs/reviews/commercial-fable-2026-12-20.md",
-        "docs/reviews/genres-fable-2026-12-20.md",
-        "docs/reviews/setting-fable-2026-12-20.md",
-        "docs/reviews/world-fable-2026-12-20.md",
-        "docs/reviews/steam-tags-fable-2026-12-20.md"
-      ],
-      "note": "только документы",
-      "updated": "2026-12-20T13:11:12+00:00",
-      "slot": true,
-      "pr": 419,
-      "merging": true
     }
   }
 }
