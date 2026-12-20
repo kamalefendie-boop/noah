@@ -43,6 +43,10 @@ var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var painted: bool = true
 
 
+func _camp_view() -> Vector3:
+	return preload("res://scenes/levels/forest/atlas.gd").VIEW
+
+
 func _start() -> void:
 	super()
 	Hearth.new().rebuild(objects)

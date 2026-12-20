@@ -26,6 +26,10 @@ func setup(tent: Prop) -> void:
 		var orig := part.material_override as ShaderMaterial
 		var mat := ShaderMaterial.new()
 		mat.shader = PROJECTOR
+		if part.mesh is QuadMesh and orig!=null and orig.shader==preload("res://scenes/levels/camp/print.gdshader"):
+			mat.set_shader_parameter("stencil",true)
+			mat.set_shader_parameter("sheet",orig.get_shader_parameter("sheet"))
+			mat.set_shader_parameter("cell",orig.get_shader_parameter("cell"))
 		mat.set_shader_parameter("cover",COVER)
 		mat.set_shader_parameter("room",ROOM)
 		mat.set_shader_parameter("anchor",tent.global_position)

@@ -3,6 +3,9 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D cover : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
+uniform bool stencil;
+uniform sampler2D sheet : source_color, filter_linear_mipmap_anisotropic;
+uniform vec2 cell;
 uniform bool near_wall;
 uniform bool floor_layer;
 uniform vec3 actor;
@@ -21,6 +24,11 @@ void vertex() {
 }
 
 void fragment() {
+	// За стойкой и щитом оставляем глубину пола по силуэту исходного предмета.
+	if (stencil) {
+		vec3 stamp = texture(sheet,(cell+mix(vec2(.006),vec2(.994),UV))*.25).rgb;
+		if (min(stamp.r,min(stamp.g,stamp.b))>.64) { discard; }
+	}
 	vec3 delta = mat3(VIEW_MATRIX)*(world-actor);
 	float distance_to_rim = length(delta.xy*vec2(1.,.82))-radius;
 	float circle = step(distance_to_rim,0.);

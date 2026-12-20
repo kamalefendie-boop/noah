@@ -135,6 +135,10 @@ void fragment() {
 			}
 		}
 		edge = max(edge,bottom);
+		// Внутренний стык земли отряда и дороги целиком покрыт рисунком.
+		// Переход на траву нужен только по внешнему краю объединённых листов.
+		float joined = min(min(squad.x,rim.x),min(rel.y,road_size.y-foot.y));
+		edge = max(edge,joined);
 		// Вдоль восточной кромки, от коновязи до брода.
 		vec2 outer = rel-vec2(5760.,0.);
 		vec2 clearance = min(outer,vec2(1536.,6400.)-outer);

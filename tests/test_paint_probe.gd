@@ -76,6 +76,9 @@ func test_plaza_contours_and_switch() -> void:
 	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
 	camp.set_process(false)
 	assert_true(camp.ground_plate.visible)
+	assert_same(camp.get_node("Forest").hero,camp.actor)
+	assert_same(camp.get_node("Grass").hero,camp.actor)
+	assert_lt(camp.floor_view.camera.rotation_degrees.distance_to(Vector3(-50,45,0)),.001)
 	assert_eq(Plaza.SOIL.get_size(),Vector2(3840,2560))
 	for key: String in Plaza.MARKS:
 		var obj: Node3D = camp.objects[key]
@@ -354,11 +357,19 @@ func test_horst_painted_cut_and_screen() -> void:
 	assert_eq(mat.get_shader_parameter("inside"),1.)
 	assert_true(mat.get_shader_parameter("floor_layer"))
 	var count := 0
+	var cutouts := 0
 	for part: MeshInstance3D in hall.ink:
+		if part.mesh is QuadMesh and part.rotation.x==0.:
+			var source := hall.frames[part] as ShaderMaterial
+			assert_true(hall.ink[part].get_shader_parameter("stencil"))
+			assert_same(hall.ink[part].get_shader_parameter("sheet"),source.get_shader_parameter("sheet"))
+			assert_eq(hall.ink[part].get_shader_parameter("cell"),source.get_shader_parameter("cell"))
+			cutouts+=1
 		assert_eq(hall.ink[part].get_shader_parameter("inside"),1.)
 		assert_ne(part.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		if hall.ink[part].get_shader_parameter("near_wall")==true:
 			count+=1
+	assert_gte(cutouts,2)
 	assert_gt(count,0)
 	camp.inspect(Vector2(56.,76.43),13.)
 	assert_eq(mat.get_shader_parameter("outside"),0.,"У частокола справа от силуэта нет среза")
