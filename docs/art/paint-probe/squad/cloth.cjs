@@ -3,7 +3,7 @@ const dir=process.argv[2]
 const read=k=>fs.readFileSync(path.join(dir,k+".rgb"))
 const write=(k,b,ext=".out")=>fs.writeFileSync(path.join(dir,k+ext),b)
 const clip=x=>Math.round(Math.max(0,Math.min(255,x)))
-const w=1280,h=1024
+function checker(w,h){
 function mask(buf){
   const out=new Uint8Array(buf.length/3)
   for(let i=0,p=0;i<out.length;i++,p+=3){
@@ -68,6 +68,12 @@ function align(base,art){
   return out
 }
 
+return {mask,compare,align}
+}
+module.exports=checker
+if(require.main===module){
+const w=1280,h=1024
+const {compare,align}=checker(w,h)
 let failures=0
 for(const name of fs.readdirSync(dir).filter(x=>/^(room|shell)\d-ink.rgb/.test(x))){
   const k=name.split("-")[0],base=read(k),ink=align(base,read(k+"-ink"))
@@ -83,3 +89,4 @@ for(const name of fs.readdirSync(dir).filter(x=>/^(room|shell)\d-ink.rgb/.test(x
   write(k,ink)
 }
 if(failures)process.exitCode=1
+}

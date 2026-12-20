@@ -5,6 +5,9 @@ uniform sampler2D room : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
 uniform vec2 sheet_size;
 uniform float lift;
+uniform bool hole;
+uniform sampler2D stencil : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 cell;
 uniform bool straighten;
 uniform bool terrain;
 uniform bool wagon;
@@ -41,6 +44,10 @@ void vertex() {
 void fragment() {
 	float rank = fract(52.982 * fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 	vec4 sample_ink = texture(artwork,sheet_uv);
+	if (hole) {
+		vec3 stamp = texture(stencil,(cell+mix(vec2(.006),vec2(.994),UV))*.25).rgb;
+		if (min(stamp.r,min(stamp.g,stamp.b))>.64) { discard; }
+	}
 	if (terrain) {
 		vec2 margin = min(sheet_uv,1.-sheet_uv)*sheet_size/160.;
 		vec2 border = vec2(11.,15.)-abs(world.xz-vec2(94.,91.));

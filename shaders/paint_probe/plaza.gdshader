@@ -8,6 +8,10 @@ uniform vec2 extent_px;
 uniform bool floor_layer;
 uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hill : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D link : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ridge : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D woodland : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D grove : source_color, filter_linear_mipmap, repeat_disable;
 uniform float overlap;
 uniform sampler2D north : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D south : source_color, filter_linear_mipmap, repeat_disable;
@@ -80,6 +84,28 @@ void fragment() {
 			pigment.rgb = mix(pigment.rgb,texture(hill,up/hill_size).rgb,weight);
 		}
 		edge = max(edge,limit);
+		vec2 trail = up-vec2(3456.,0.);
+		vec2 reach = min(trail,vec2(4992.,1024.)-trail);
+		float bounds = min(reach.x,reach.y);
+		if (bounds>=0.) {
+			if (trail.x<1152.) {
+				pigment.rgb = texture(link,trail/vec2(1536.,1024.)).rgb;
+			} else {
+				pigment.rgb = texture(ridge,(trail-vec2(1152.,0.))/vec2(3840.,1024.)).rgb;
+			}
+		}
+		edge = max(edge,bounds);
+		vec2 forest = up+vec2(-1152.,768.);
+		vec2 border = min(forest,vec2(4992.,1024.)-forest);
+		float depth = min(border.x,border.y);
+		if (depth>=0.) {
+			if (forest.x<3456.) {
+				pigment.rgb = texture(woodland,forest/vec2(3840.,1024.)).rgb;
+			} else {
+				pigment.rgb = texture(grove,(forest-vec2(3456.,0.))/vec2(1536.,1024.)).rgb;
+			}
+		}
+		edge = max(edge,depth);
 		float rank = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715))));
 		if (edge <= rank*135.) { discard; }
 	} else {

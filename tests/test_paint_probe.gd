@@ -263,11 +263,11 @@ func test_squad_independent_covers_and_cuts() -> void:
 	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
 	camp.set_process(false)
 	var squad := camp.squad_ink
-	assert_eq(squad.owners.size(),8)
+	assert_eq(squad.owners.size(),9)
 	var images: Array[Texture2D] = []
 	for i: int in squad.owners.size():
 		var tent := squad.owners[i]
-		assert_same(tent,camp.objects["squad_tent_%d"%(i+1)])
+		assert_same(tent,camp.objects["squad_tent_%d"%(i+1) if i<8 else "healer_tent"])
 		var mat: ShaderMaterial = squad.layers[i][0]
 		var floor_mat := squad.floors[i].material_override as ShaderMaterial
 		assert_eq(mat.get_shader_parameter("anchor"),tent.global_position)
@@ -311,7 +311,8 @@ func test_squad_land_extents() -> void:
 	assert_same(land.get_shader_parameter("south"),Plaza.SOUTH)
 	assert_same(land.get_shader_parameter("east"),Plaza.EAST)
 	for sign_y: float in [-1.,1.]:
-		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*11.7
+		var limit := 11.7 if sign_y>0. else 20.5
+		var edge := Plaza.CENTER+Vector3(.0,.015,.0)+Vector3(1.,0.,1.)*sign_y*limit
 		assert_almost_eq(camp._patch_height(edge),.002,.0001)
 		assert_eq(camp._patch_height(edge+Vector3(1.,0.,1.)*sign_y),edge.y)
 
@@ -352,3 +353,35 @@ func test_horst_painted_cut_and_screen() -> void:
 	assert_true(hall.floor_disk.visible)
 	assert_eq(mat.get_shader_parameter("outside"),0.)
 	assert_same(hall.floor_disk.material_override,mat)
+
+
+func test_northern_edge() -> void:
+	var camp: Plaza = add_child_autofree(Square.instantiate()) as Plaza
+	camp.set_process(false)
+	var edge := camp.edge_ink
+	var cam := camp.floor_view.camera
+	for key: String in Plaza.EdgeInk.ART:
+		var obj: Node3D = camp.objects[key]
+		var count := 0
+		for mesh: MeshInstance3D in obj.find_children("*","MeshInstance3D",false,false):
+			if mesh in edge.decals:
+				assert_false(mesh.visible)
+				continue
+			var mat := edge.ink[mesh]
+			var tex: Texture2D = mat.get_shader_parameter("artwork")
+			assert_same(tex,Plaza.EdgeInk.ART[key])
+			var anchor: Vector3 = mat.get_shader_parameter("anchor")
+			var uv := (cam.unproject_position(obj.global_position)-cam.unproject_position(anchor))*cam.size*160./cam.get_viewport().get_visible_rect().size.y
+			var col: float = {"log_pile":1144.,"clearing_stumps":368.}.get(key,tex.get_width()*.5)
+			assert_almost_eq(uv.x+tex.get_width()*.5,col,.05)
+			count+=1
+		assert_gt(count,0)
+		assert_almost_eq(camp._patch_height(obj.position+Vector3.UP*.015),.002,.0001)
+	assert_eq(Plaza.EdgeInk.ART["palisade"].get_size(),Vector2(2688,1152))
+	assert_eq(Plaza.RIDGE.get_size(),Vector2(3840,1024))
+	assert_eq(Plaza.LINK.get_size(),Vector2(1536,1024))
+	camp.set_painted(false)
+	for part: MeshInstance3D in edge.frames:
+		assert_same(part.material_override,edge.frames[part])
+	for part: MeshInstance3D in edge.decals:
+		assert_true(part.visible)
