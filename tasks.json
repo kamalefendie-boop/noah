@@ -129,7 +129,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "agent-864c8a764cfd3b92",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "assets/characters/sivy/sivy_rigged_v2.glb",
         "assets/characters/sivy/sivy_rigged_v2.glb.import",
@@ -138,7 +138,7 @@
         "tests/test_sivy_v2.gd.uid"
       ],
       "note": "ЗАМОРОЖЕНО НАДОЛГО — решение автора 20.12. Не продолжать без слова автора. Коммит Codex 47e3d040 — локально у Codex. В игре прежняя модель.",
-      "updated": "2026-12-20T14:49:33+00:00"
+      "updated": "2026-12-20T14:49:38+00:00"
     },
     "NO-421": {
       "title": "Общая сборка лагеря, боя, анимаций и визуала",
