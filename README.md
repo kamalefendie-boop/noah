@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-397 · Claude 2/5: NO-424, NO-428 · Слияние и проверка main — NO-428
+Места PR · Codex 1/3: NO-397 · Claude 1/5: NO-424 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,4 +22,3 @@
 | [NO-421](https://github.com/kamalefendie-boop/noah/issues/421) | Общая сборка лагеря, боя, анимаций и визуала | В работе | codex-b8aeec422a390123 | scenes/levels/camp_grid.gd, scenes/levels/camp_world.gd, tools/camp_roster.gd, scenes/levels/camp_motion.gd, scenes/levels/camp_motion.gd.uid, scenes/levels/camp_places.gd, scenes/levels/camp_places.gd.uid, scenes/levels/camp_utensils.gd, scenes/levels/camp_utensils.gd.uid, tests/test_live_camp.gd, scenes/levels/live_camp.md, scenes/levels/combined_camp.gd, tests/test_combined_camp.gd, tests/kit.gd, tests/test_test_runs.gd, core/combat_strikes.gd, tests/test_audit_fixes.gd, scenes/exploration/bar.gd |
 | [NO-422](https://github.com/kamalefendie-boop/noah/issues/422) | Основное прохождение в рисованном лагере и первая петля | В работе | codex-b8aeec422a390123 | scenes/main.gd, scenes/levels/live_camp.gd, scenes/levels/story_camp.gd, scenes/levels/story_camp.gd.uid, scenes/levels/camp/story_layout.json, tests/test_story_camp.gd, tests/test_story_camp.gd.uid, tests/test_grey_prologue.gd, tests/test_prologue_path.gd, data/arc1/paths/prologue.json, data/grey, scenes/levels/story_view.gd, scenes/levels/story_view.gd.uid, core/arc_data.gd, scenes/levels/camp_camera.gd, scenes/levels/camp_camera.gd.uid, core/prologue.gd, data/arc1/prologue.json, core/grid.gd, scenes/exploration/exploration.gd, tests/test_prologue_focus.gd, tests/test_grey_ravine.gd |
 | [NO-424](https://github.com/kamalefendie-boop/noah/issues/424) | Звуковой фон лагеря (amb_*) | На ревью | agent-864c8a764cfd3b92 | [PR #425](https://github.com/kamalefendie-boop/noah/pull/425) · ждёт прослушивания автором, не сливать · assets/sound/ambience, assets/sound/licenses.csv |
-| [NO-428](https://github.com/kamalefendie-boop/noah/issues/428) | Путь к Godot в CLAUDE.md и AGENTS.md | На ревью | agent-864c8a764cfd3b92 | [PR #429](https://github.com/kamalefendie-boop/noah/pull/429) · только документы · claude.md, agents.md |
