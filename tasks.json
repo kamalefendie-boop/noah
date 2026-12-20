@@ -175,7 +175,28 @@
       "issue": 422,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "scenes/main.gd",
+        "scenes/levels/live_camp.gd",
+        "scenes/levels/story_camp.gd",
+        "scenes/levels/story_camp.gd.uid",
+        "scenes/levels/camp/story_layout.json",
+        "tests/test_story_camp.gd",
+        "tests/test_story_camp.gd.uid",
+        "tests/test_grey_prologue.gd",
+        "tests/test_prologue_path.gd",
+        "data/arc1/paths/prologue.json",
+        "data/grey",
+        "scenes/levels/story_view.gd",
+        "scenes/levels/story_view.gd.uid",
+        "core/arc_data.gd",
+        "scenes/levels/camp_camera.gd",
+        "scenes/levels/camp_camera.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-20T15:06:45+00:00"
     }
   }
 }
