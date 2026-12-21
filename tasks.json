@@ -148,6 +148,13 @@
       "state": "free",
       "note": "Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179).",
       "updated": "2026-12-20T22:45:12+00:00"
+    },
+    "NO-435": {
+      "title": "Влить codex/noah-code-review в main",
+      "issue": 435,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
