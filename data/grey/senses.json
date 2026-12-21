@@ -26,7 +26,8 @@
 		},
 		"busy": 2,
 		"forbidden_mult": 2,
-		"alert_mult": 2
+		"alert_mult": 2,
+		"min_react_steps": 11
 	},
 	"noise": {
 		"walk": 3,

@@ -36,7 +36,8 @@ static func load_arc(errors: Array[String]) -> void:
 	view.merge(d.get("view", {}), true)
 	edge_divisor = maxi(1, int(d.get("edge_divisor", 2)))
 	notice = {"full": 96, "glance": 32, "decay": 4, "loiter_minutes": 1, "light": [1, 2, 4], "near": 4, "near_cells": 2,
-			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2}
+			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2,
+			"min_react_steps": 11}
 	notice.merge(d.get("notice", {}), true)
 	if (notice["light"] as Array).size() != 3:
 		errors.append("senses.json: notice.light — три числа: темно, полумрак, светло")
@@ -262,6 +263,17 @@ static func notice_full() -> int:
 
 static func notice_glance() -> int:
 	return 1 if instant_notice else int(notice["glance"])
+
+
+## Внимание после шага: + rate, но от «?» до полного — не меньше min_react_steps шагов при любых
+## множителях (решение автора 21.12.2026, #436: игрок успевает среагировать на «?»).
+static func notice_after(before: int, rate: int) -> int:
+	var now: int = mini(notice_full(), before + rate)
+	if instant_notice:
+		return now
+	var cap: int = maxi(1, (notice_full() - notice_glance()) / maxi(1, int(notice["min_react_steps"])))
+	# Перешёл «?» — встаёт ровно на нём: отсчёт до поимки идёт с того шага, когда «?» показался.
+	return mini(now, notice_glance() if before < notice_glance() else before + cap)
 
 
 ## Сколько внимания за шаг: свет клетки Ноя, близость, как он движется, занят ли делом,

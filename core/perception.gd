@@ -165,6 +165,55 @@ func noah_view_range(cell: Vector2i) -> int:
 	return maxi(0, view_range(cell) - Body.view_minus())
 
 
+## Увидит ли человек Ноя, если тот окажется в клетке (для конусов; Ной в том же виде, что сейчас:
+## крадётся ли, стоит ли, занят ли). Те же правила, что can_see: свет клетки, край глаза, стены,
+## кусты, «Замереть». В клетке Ноя — ровно can_see. Мир не меняет.
+func sees_noah_at(who: String, cell: Vector2i) -> bool:
+	if cell == WorldState.noah_cell():
+		return can_see(who, "noah")
+	if not _active(who) or RunState.no_noah:
+		return false
+	var at: Vector2i = WorldState.person_cell(who)
+	var d: int = Rules.dist(at, cell)
+	if d > Senses.max_view():
+		return false
+	var still: bool = WorldState.path.is_empty() and WorldState.busy_action == ""
+	if Head.skill_rank("stealth") >= 1 and WorldState.sneak and still and Senses.light_at(cell) < Senses.BRIGHT \
+			and d > Senses.hidden_view():
+		return false
+	if bush_hides(at, cell, true):
+		return false
+	return can_see_cell(at, WorldState.person_dir(who), cell, true)
+
+
+## Чем грозит, что человек увидит Ноя в клетке (для цвета конуса): DANGER_NONE — видит, но ему всё
+## равно; DANGER_NOTICE — заметит (подозрительное место: стоять нельзя, слоняться дольше порога нельзя);
+## DANGER_CATCH — поймает (запретное место, подозрительное дело в руках). -1 — не увидит. Те же правила,
+## что _violation, но для любой клетки; доносчицы — как ловящие (когда закладывают, игрок узнаёт сам).
+const DANGER_NONE: int = 0
+const DANGER_NOTICE: int = 1
+const DANGER_CATCH: int = 2
+
+
+func danger_at(who: String, cell: Vector2i) -> int:
+	if not sees_noah_at(who, cell):
+		return -1
+	if Relations.avoids(who):
+		return DANGER_NONE
+	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, who):
+		return DANGER_CATCH
+	var acc: Dictionary = access_info_at(cell)
+	var access: String = str(acc["access"])
+	if access == "allowed":
+		return DANGER_NONE
+	var standing: bool = WorldState.path.is_empty()
+	if Catches.catches_in(who, str(acc["zone"]), access):
+		return DANGER_CATCH if access == "forbidden" or standing else DANGER_NOTICE
+	if access == "suspicious" and not _observed(who, "zone:" + str(acc["zone"])):
+		return DANGER_NOTICE
+	return DANGER_NONE
+
+
 ## «Замереть» (скрытность 1): крадётся, стоит и ничего не делает не на свету — виден только вплотную,
 ## даже в чужом конусе.
 func frozen() -> bool:
@@ -320,7 +369,11 @@ var _in_loop: bool = false
 
 ## Самый строгий доступ в клетке Ноя с учётом пропуска поручения: {zone, access}.
 func noah_access() -> Dictionary:
-	var cell: Vector2i = WorldState.noah_cell()
+	return access_info_at(WorldState.noah_cell())
+
+
+## Самый строгий доступ в клетке для Ноя с учётом пропуска поручения: {zone, access}.
+func access_info_at(cell: Vector2i) -> Dictionary:
 	var granted: Array = Errands.pass_zones()
 	var worst: Dictionary = {"zone": "", "access": "allowed"}
 	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
@@ -482,7 +535,7 @@ func _watch_noah(code: String, s: int) -> void:
 	var before: int = int(n["notice"])
 	# За подозрительным делом сразу оборачиваются. Уже накопленное внимание не теряется.
 	var now: int = Senses.notice_glance() if v.get("action", false) and before < Senses.notice_glance() \
-			else mini(Senses.notice_full(), before + Senses.notice_rate(code, bool(v["forbidden"])))
+			else Senses.notice_after(before, Senses.notice_rate(code, bool(v["forbidden"])))
 	n["notice"] = now
 	if before < Senses.notice_glance() and now >= Senses.notice_glance():
 		n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())  # «?» — обернулся
@@ -719,16 +772,7 @@ func throw_out(s: int) -> void:
 
 ## Доступ места для Ноя в клетке (с пропуском поручения): самый строгий из зон.
 func access_at(cell: Vector2i) -> String:
-	var granted: Array = Errands.pass_zones()
-	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
-	var worst: String = "allowed"
-	for z: Variant in zone_access_data:
-		if not Rules.in_zone(cell, str(z)) or granted.has(z):
-			continue
-		var acc: String = zone_access(str(z))
-		if int(rank[acc]) > int(rank[worst]):
-			worst = acc
-	return worst
+	return str(access_info_at(cell)["access"])
 
 
 ## Мысль Ноя у входа в место (zones.json → thought) самой строгой зоны на клетке; нет — "".
