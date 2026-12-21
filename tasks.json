@@ -131,7 +131,7 @@
       "issue": 448,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "assets/anim/clearance.json",
@@ -196,9 +196,10 @@
         "tests/test_combat_hud_layout.gd",
         "tests/test_figure_pick.gd"
       ],
-      "note": "",
-      "updated": "2026-12-21T23:01:26+00:00",
-      "slot": true
+      "note": "9cdc4fda, GUT 1740 прошли, 2 отложены, запуск и обе арки проверены, ждём CI",
+      "updated": "2026-12-21T23:02:19+00:00",
+      "slot": true,
+      "pr": 450
     },
     "NO-449": {
       "title": "Установить игровой ракурс 50°/45° и начальное приближение 7",
