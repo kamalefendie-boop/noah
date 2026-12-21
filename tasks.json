@@ -163,10 +163,12 @@
         "tests/test_environment.gd",
         "scenes/world_view.gd",
         "core/actions.gd",
-        "tests/test_levers.gd"
+        "tests/test_levers.gd",
+        "tests/test_peace_actions.gd",
+        "docs/code-notes.md"
       ],
       "note": "PR #441: свет, укрытия, шумные предметы, пологи — код и заглушки; серая арка ждёт NO-422",
-      "updated": "2026-12-21T15:15:37+00:00"
+      "updated": "2026-12-21T15:36:08+00:00"
     }
   }
 }
