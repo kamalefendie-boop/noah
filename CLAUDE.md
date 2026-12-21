@@ -54,7 +54,8 @@ res://core/            автозагрузки: rng, world_state, head, recorde
                        combat, development, outcomes, dialogues, world, clock, session_log;
                        классы без состояния: arc_data, rules, rule_words, save_file, snapshot_builder,
                        snapshots, variants, paths, body, catches, settings, replay, senses, thoughts,
-                       guard, prologue, grid, trace, run_state, death_mark, state_schema
+                       guard, prologue, grid, trace, run_state, death_mark, state_schema,
+                       witnesses (убийство и свидетели)
                        бой разбит на части: combat (автозагрузка) + combat_ai, combat_strikes,
                        combat_holds, combat_noah, combat_fatigue, combat_memory, combat_goals,
                        combat_lessons, combat_schema

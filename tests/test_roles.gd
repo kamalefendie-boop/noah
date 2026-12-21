@@ -35,11 +35,11 @@ func test_holder_comes_from_data_and_empties_when_out() -> void:
 	assert_eq(Roles.resolve("yon"), "yon", "код человека — как есть")
 	_drop(boss)
 	assert_eq(Roles.holder("command"), "", "выбыл — роль пуста")
-	assert_eq(Perception.report_to(), "", "докладывать некому")
+	assert_eq(Witnesses.report_to(), "", "докладывать некому")
 
 
 func test_report_and_snitch_go_to_role_holder() -> void:
-	assert_eq(Perception.report_to(), Roles.holder("command"))
+	assert_eq(Witnesses.report_to(), Roles.holder("command"))
 	var snitch: String = ""
 	for who: String in ArcData.npc_codes():
 		if Catches.is_snitch(who):

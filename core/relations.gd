@@ -6,7 +6,7 @@ extends RefCounted
 ## npcs.json → to_noah {trust, fear} и relations {кто: {trust, fear}}. Поступок Ноя, который человек
 ## видел, сдвигает его шкалы к Ною по таблице acts с поправками на его черты; что человек видел —
 ## FacesState.of().knows_noah (рычаг шантажа, угроза разоблачения). Поступки узнают системы сами: удар и
-## убийство (Perception.crime), кража, поимка, вскрытая ложь, жестокое слово, запугивание, близость,
+## убийство (Witnesses.crime), кража, поимка, вскрытая ложь, жестокое слово, запугивание, близость,
 ## безделье на виду, поступок с пометкой deed.
 
 const NOAH: String = "noah"
@@ -335,7 +335,7 @@ static func influence_minute(s: int) -> void:
 ## и убийство — как доклад свидетеля (on_report). Раз за жизнь (FacesState.of().reports: кто -> поступок,
 ## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
 static func _reports(s: int) -> void:
-	var to: String = Perception.report_to()
+	var to: String = Witnesses.report_to()
 	if to == "":
 		return
 	var inf: Dictionary = influence()
@@ -354,15 +354,15 @@ static func _reports(s: int) -> void:
 			continue  # докладывать некому сейчас — ждёт
 		var at: Vector2i = WorldState.person_cell(to)
 		if Rules.dist(WorldState.person_cell(who), at) > 1:
-			Perception._walk_to(who, at, s)
+			Witnesses.walk_to(who, at, s)
 			continue
 		var what_done: String = str(FacesState.of().reports[who])
 		FacesState.of().reports[who] = "done"
 		if what_done == "theft":
 			DeathChain.note("reported", who)  # строка-цепочка смерти (#121): только показ
 			Catches.punish(to)
-		elif Perception._report_ready():
-			Rules.apply(Perception.murder_on_report)
+		elif Witnesses.report_ready():
+			Rules.apply(Witnesses.murder_on_report)
 
 
 static func _report_act(who: String, acts: Array) -> String:

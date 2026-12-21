@@ -190,7 +190,7 @@ static func can_stab(uid: String) -> bool:
 	var holder: String = CombatHolds.holder_in(c)
 	if holder != "":
 		# Схваченный бьёт только держащего — и своего тоже: на глазах отряда это
-		# убийство или нападение в лагере (Perception.crime).
+		# убийство или нападение в лагере (Witnesses.crime).
 		if uid != holder or Head.skill_rank("knife_close") < 2:
 			return false
 	elif not enemy_of_noah(uid):
@@ -276,7 +276,7 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
 		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
 	if not reveal and str(u["out"]) == "dead" and _ours_person(u) != "":
-		Perception.crime(_ours_person(u), cell, true, _npc_witnesses(c, uid), false)
+		Witnesses.crime(_ours_person(u), cell, true, _npc_witnesses(c, uid), false)
 	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
 	if part == "precise" and light and str(u["out"]) == "":
 		u["lost"] = 1
@@ -350,7 +350,7 @@ static func noah_blow(c: Dictionary, uid: String, from: Vector2i = Vector2i(-99,
 
 
 ## Люди лагеря в этом бою, которые сейчас видят Ноя (свидетели убийства в лагере, раздел 9):
-## коды из npcs.json, а безымянные свои — одной отметкой Perception.SQUAD.
+## коды из npcs.json, а безымянные свои — одной отметкой Witnesses.SQUAD.
 static func _npc_witnesses(c: Dictionary, target: String) -> Array:
 	var out: Array = []
 	for id: String in Combat.unit_ids(c):
@@ -359,8 +359,8 @@ static func _npc_witnesses(c: Dictionary, target: String) -> Array:
 			continue
 		if str(u["npc"]) != "":
 			out.append(str(u["npc"]))
-		elif str(u["kind"]) == "human" and str(u["side"]) == Combat.OURS and not out.has(Perception.SQUAD):
-			out.append(Perception.SQUAD)
+		elif str(u["kind"]) == "human" and str(u["side"]) == Combat.OURS and not out.has(Witnesses.SQUAD):
+			out.append(Witnesses.SQUAD)
 	return out
 
 
@@ -440,14 +440,14 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		CombatHolds.release(c, target)
 		if by == Combat.NOAH and _ours_person(u) != "":
 			Growth.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
-			Perception.crime(_ours_person(u), Combat.pos(c, target), true, _npc_witnesses(c, target))
+			Witnesses.crime(_ours_person(u), Combat.pos(c, target), true, _npc_witnesses(c, target))
 		_loud(c, Combat.pos(c, target), Combat.NOAH if noah_hand else by, true)
 		Combat.death_noise(c, Combat.pos(c, target))
 	else:
 		Combat.tell("%s ранен%s" % [u["name"], " в спину" if n >= 2 else ""], target, "в спину" if n >= 2 else "ранен")
 		# Ной ранил человека лагеря (например, того, кто прикрылся им): тот знает, кто бил.
 		if by == Combat.NOAH and _ours_person(u) != "":
-			Perception.crime(_ours_person(u), Combat.pos(c, target), false, _npc_witnesses(c, target))
+			Witnesses.crime(_ours_person(u), Combat.pos(c, target), false, _npc_witnesses(c, target))
 	if bool(c["until_wound"]):
 		c["ended"] = true
 	Combat.sync(c, target)
