@@ -69,14 +69,14 @@
       "issue": 422,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "data/grey/map.json",
         "data/grey/painted_terrain.json"
       ],
-      "note": "Синхронизировано: main c6b9bb5f (#446), снимки и пути актуальны; работать от main",
-      "updated": "2026-12-21T23:57:33+00:00"
+      "note": "Синхронизировано с main. Сохранена бронь карты, проверки наполнения в NO-452.",
+      "updated": "2026-12-21T23:57:47+00:00"
     },
     "NO-432": {
       "title": "Звук костра рядом с огнём",
