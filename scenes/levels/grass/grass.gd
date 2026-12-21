@@ -10,6 +10,10 @@ var material := ShaderMaterial.new()
 var hero: Node3D
 var clock := 0.
 var total := 0
+var active_planes := 8
+var _lod_meshes := {}
+var _green: Dictionary[MultiMesh,int] = {}
+var _last_size := -1.
 var tracks: Dictionary[int,PackedVector4Array] = {}
 var history := PackedVector4Array()
 var areas := PackedVector4Array()
@@ -36,7 +40,7 @@ func _ready() -> void:
 		if bush is Node3D:
 			var p := to_local(bush.global_position)
 			Layout.index_cover(layout.shrubs,Vector2(p.x,p.z))
-	var bins: Dictionary[Vector2i,PackedFloat32Array] = {}
+	var bins: Dictionary[Vector3i,PackedFloat32Array] = {}
 	var meadow := Image.create_empty(layout.size.x,layout.size.y,false,Image.FORMAT_R8)
 	for y: int in layout.size.y:
 		for x: int in layout.size.x:
@@ -46,17 +50,25 @@ func _ready() -> void:
 			var values := layout.scatter(cell,zone)
 			if zone.x<1.:
 				values.append_array(layout.border(cell))
-			if values.is_empty():
-				continue
-			var key := cell/Layout.TILE
-			if not bins.has(key):
-				bins[key] = PackedFloat32Array()
-			bins[key].append_array(values)
-	var mesh := QuadMesh.new()
-	mesh.center_offset = Vector3.UP*.5
-	mesh.subdivide_depth = 2
-	for key: Vector2i in bins:
-		_batch(mesh,bins[key])
+			var tile := cell/Layout.TILE
+			var low := layout.undergrowth(cell,zone)
+			if not low.is_empty():
+				var low_key := Vector3i(tile.x,tile.y,2)
+				if not bins.has(low_key):
+					bins[low_key] = PackedFloat32Array()
+				bins[low_key].append_array(low)
+			for i: int in range(0,values.size(),6):
+				var kind := int(values[i+4])
+				var leafy := kind<6 or kind==7 or kind==11
+				var key := Vector3i(tile.x,tile.y,int(leafy))
+				if not bins.has(key):
+					bins[key] = PackedFloat32Array()
+				bins[key].append_array(values.slice(i,i+6))
+	for planes: int in [4,8,16]:
+		_lod_meshes[planes] = [_grass_mesh(true,false,planes),_grass_mesh(true,true,planes)]
+	var meshes := [_grass_mesh(false),_lod_meshes[8][0],_lod_meshes[8][1]]
+	for key: Vector3i in bins:
+		_batch(meshes[key.z],bins[key],key.z-1)
 	# Тень на нижних стеблях существует ровно столько же, сколько изгиб.
 	# Один прямоугольник на фигуру, чтобы соседние шаги не складывались в чёрную полосу.
 	contact.shader = preload("res://shaders/grass_contact.gdshader")
@@ -77,7 +89,31 @@ func _ready() -> void:
 	add_child(shade)
 
 
-func _batch(mesh: Mesh, values: PackedFloat32Array) -> void:
+# Двусторонним плоскостям достаточно половины оборота. Сухостой остаётся одиночным.
+
+
+static func _grass_mesh(leafy: bool = true, low: bool = false, planes: int = 8) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var start := 0
+	for row: int in range(planes if leafy else 1):
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,row*PI/planes)
+		# Одна пара треугольников, корни закреплены, верхушки гнутся в шейдере.
+		for level: int in 2:
+			var t := float(level)
+			for side: int in [-1,1]:
+				surface.set_uv(Vector2(.5+side*.5,1.-t))
+				# Сохраняем рисунок и наклон общих плоскостей при смене масштаба.
+				var slot := row*16/planes
+				surface.set_uv2(Vector2(slot/2+8*(slot%2),float(low)))
+				surface.add_vertex(axis*(side*.5)+Vector3.UP*t)
+		for i: int in [0,1,2,2,1,3]:
+			surface.add_index(start+i)
+		start += 4
+	return surface.commit()
+
+
+func _batch(mesh: Mesh, values: PackedFloat32Array, layer: int) -> void:
 	if values.is_empty():
 		return
 	var node := MultiMeshInstance3D.new()
@@ -85,12 +121,15 @@ func _batch(mesh: Mesh, values: PackedFloat32Array) -> void:
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_custom_data = true
 	batch.mesh = mesh
+	if layer>=0:
+		_green[batch] = layer
 	batch.instance_count = values.size()/6
 	total += batch.instance_count
 	for i: int in batch.instance_count:
 		var j := i*6
 		var point := Vector3(values[j],.017,values[j+1])
-		batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,values[j+3]),point))
+		var yaw := values[j+3]
+		batch.set_instance_transform(i,Transform3D(Basis(Vector3.UP,yaw),point))
 		batch.set_instance_custom_data(i,Color(values[j+4],values[j+5],values[j+2],fposmod(point.x*29.,1.)))
 	node.multimesh = batch
 	node.extra_cull_margin = .45
@@ -99,7 +138,25 @@ func _batch(mesh: Mesh, values: PackedFloat32Array) -> void:
 	add_child(node)
 
 
+func update_lod(camera_size: float) -> void:
+	if is_equal_approx(camera_size,_last_size):
+		return
+	_last_size = camera_size
+	var near_weight := 1.-smoothstep(7.,8.35,camera_size)
+	var mid_weight := 1.-smoothstep(11.5,12.85,camera_size)
+	material.set_shader_parameter("layer_width",Vector2(near_weight,mid_weight))
+	var planes := 16 if near_weight>0. else (8 if mid_weight>0. else 4)
+	if planes==active_planes:
+		return
+	active_planes = planes
+	for batch: MultiMesh in _green:
+		batch.mesh = _lod_meshes[planes][_green[batch]]
+
+
 func _process(delta: float) -> void:
+	var lens := get_viewport().get_camera_3d()
+	if lens and lens.projection==Camera3D.PROJECTION_ORTHOGONAL:
+		update_lod(lens.size)
 	var figures: Array[Node3D] = []
 	if is_instance_valid(hero) and hero.is_visible_in_tree():
 		figures.append(hero)

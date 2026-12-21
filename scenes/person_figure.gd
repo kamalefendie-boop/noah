@@ -130,7 +130,7 @@ func build_model(node: Node3D, key: String, order: int = 0) -> bool:
 	if path == "" or not ResourceLoader.exists(path) or not ResourceLoader.exists(lib_path):
 		return false
 	if not _scenes.has(path):
-		_scenes[path] = load(path) as PackedScene
+		_scenes[path] = preload("res://auto84/cache.gd").prepared_scene(path, key)
 	var scene: PackedScene = _scenes[path]
 	var lib: AnimationLibrary = load(lib_path) as AnimationLibrary
 	if scene == null or lib == null:
