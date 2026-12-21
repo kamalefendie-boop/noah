@@ -55,3 +55,18 @@ func test_no_pick_button_when_there_is_nowhere_to_put_it() -> void:
 	assert_eq(WorldState.can_take("bucket"), str(ArcData.items()["bucket"].get("slot", "pocket")) != "hands")
 	if not WorldState.can_take("bucket"):
 		assert_false(str(Actions.available_all()).contains("b:pick:bucket"), "руки заняты — кнопки нет")
+
+
+## Поручение — пропуск, пока дело не сделано; сделал — ещё leave_minutes, чтобы уйти (решение автора 21.12).
+func test_errand_pass_ends_soon_after_the_job_is_done() -> void:
+	var e: Dictionary = Errands.errands[0]
+	WorldState.errand = {"id": e["id"], "status": "active", "away": 0, "stay": 0}
+	assert_true(Errands.pass_zones().has(e["target"]), "пока дело идёт — пропуск")
+	WorldState.errand["status"] = "done"
+	WorldState.errand["done_at"] = WorldState.step
+	assert_true(Errands.pass_zones().has(e["target"]), "сделал — ещё можно уйти")
+	WorldState.step += Errands.leave_steps
+	assert_true(Errands.pass_zones().is_empty(), "задержался — уже без дела")
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
+	WorldState.restore(snap)
+	assert_eq(int(WorldState.errand["done_at"]), WorldState.step - Errands.leave_steps, "срок переживает сохранение")

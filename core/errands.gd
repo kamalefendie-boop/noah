@@ -11,6 +11,9 @@ signal auto_stopped(reason: String)
 ## [{id, from, to, text, giver, target, zones, stay, item, on_done, on_abandon}] по времени.
 var errands: Array[Dictionary] = []
 var abandon_steps: int = 160
+## Сделал дело — пропуск ещё столько шагов, чтобы уйти (errands.json → leave_minutes; решение автора
+## 21.12.2026, #438: отнёс ведро — уходи, задержался — ты там уже без дела).
+var leave_steps: int = 8
 ## «Бездельника гоняют» (errands.json → idler): через сколько шагов ожидания на виду гонят и с какого
 ## расстояния окликают; кто гоняет и что кричит — npcs.json → idler_line (код -> реплика).
 var idler_steps: int = 80
@@ -22,6 +25,7 @@ func load_arc(errors: Array[String]) -> void:
 	errands = []
 	var data: Dictionary = ArcData.errands_data()
 	abandon_steps = int(data.get("abandon_minutes", 20)) * Clock.STEPS_PER_MINUTE
+	leave_steps = maxi(0, int(data.get("leave_minutes", 1))) * Clock.STEPS_PER_MINUTE
 	var idler: Dictionary = data.get("idler", {})
 	idler_steps = maxi(1, int(idler.get("minutes", 10))) * Clock.STEPS_PER_MINUTE
 	idler_distance = maxi(1, int(idler.get("distance", Perception.HEAR_FULL)))
@@ -114,9 +118,12 @@ func current() -> Dictionary:
 	return find(str(WorldState.errand.get("id", "")))
 
 
-## Зоны-пропуск текущего поручения (пока оно не брошено).
+## Зоны-пропуск текущего поручения: пока оно идёт, и ещё leave_steps после того, как сделано.
 func pass_zones() -> Array:
 	if WorldState.errand.is_empty() or WorldState.errand["status"] == "abandoned":
+		return []
+	if WorldState.errand["status"] == "done" \
+			and WorldState.step >= int(WorldState.errand.get("done_at", 0)) + leave_steps:
 		return []
 	var e: Dictionary = current()
 	if e.is_empty():
@@ -151,6 +158,7 @@ func on_step(s: int) -> void:
 		WorldState.errand["stay"] = int(WorldState.errand["stay"]) + 1
 		if int(WorldState.errand["stay"]) >= int(cur["stay"]):
 			WorldState.errand["status"] = "done"
+			WorldState.errand["done_at"] = s
 			_remember_done(cur)
 			stop_auto("done")
 			if not (cur["serves"] as Array).is_empty():

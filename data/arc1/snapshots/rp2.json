@@ -220,12 +220,13 @@
 	"dialogue": {},
 	"errand": {
 		"away": 0,
+		"done_at": 14962,
 		"id": "water_d2",
 		"status": "done",
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "552e6574bc48b8440a6c2905d250fb969643ca29ce18be6bf6ae31687772cedd",
+	"fingerprint": "508f8d65a40efa4a8757796e0ff60377e2ea7d8b89ae8c946a9c8a44d60aef87",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

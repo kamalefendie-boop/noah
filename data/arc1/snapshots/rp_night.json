@@ -290,12 +290,13 @@
 	"dialogue": {},
 	"errand": {
 		"away": 71,
+		"done_at": 20734,
 		"id": "dinner_d2",
 		"status": "done",
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "ce453421e9a296b3729c663b866c3966642d10688f916755fc9707ca8cec4fc0",
+	"fingerprint": "69fef0e8b29297f4881b48f5bebbaa0bda93e46d323c6abc0b45e15c3275d334",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

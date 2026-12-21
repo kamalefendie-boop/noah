@@ -252,12 +252,13 @@
 	"dialogue": {},
 	"errand": {
 		"away": 19,
+		"done_at": 17548,
 		"id": "firewood_d2",
 		"status": "done",
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "344181855cde6764dc51cfdb226311dab912592bba9c42164161932ef49a8d66",
+	"fingerprint": "19936846afa5e2fda993c413ea8ecbde29c40d253ce16b2750297a42bf27544f",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

@@ -289,6 +289,8 @@ func restore(s: Dictionary) -> void:
 	if not src_errand.is_empty():
 		errand = {"id": str(src_errand.get("id", "")), "status": str(src_errand.get("status", "")),
 				"away": int(src_errand.get("away", 0)), "stay": int(src_errand.get("stay", 0))}
+		if src_errand.has("done_at"):
+			errand["done_at"] = int(src_errand["done_at"])
 	observations = []
 	for o: Variant in s.get("observations", []):
 		var e: Array = o
