@@ -104,7 +104,18 @@
       "issue": 451,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/noah_draw.gd",
+        "scenes/ground_step.gd",
+        "scenes/cast_equipment.gd",
+        "scenes/levels/camp_motion.gd",
+        "tests/test_motion_transitions.gd",
+        "tests/test_motion_transitions.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-21T23:26:13+00:00"
     }
   }
 }
