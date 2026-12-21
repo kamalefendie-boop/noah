@@ -90,7 +90,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "760b4cca3b6643d52c491f418d3f81e98573a602fa798cfde4f1f1e1a4fc4d81",
+	"fingerprint": "f1cb3ad91239896775fee04b1b66444f568ee4d8f4025641da9627b06dd5d8d4",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -637,6 +637,7 @@
 		}
 	},
 	"objects": {
+		"campfire": "lit",
 		"guard_spear": "ok",
 		"lantern_post": "lit",
 		"lesson_cup": "empty",

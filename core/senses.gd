@@ -65,7 +65,8 @@ static func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — нужна клетка cell [x, y] или object" % where)
 				continue
 			cell = Vector2i(int(c[0]), int(c[1]))
-		lights.append({"id": str(ld.get("id", "")), "cell": cell, "bright": int(ld.get("bright", 0)),
+		lights.append({"id": str(ld.get("id", "")), "cell": cell, "object": str(ld.get("object", "")),
+				"bright": int(ld.get("bright", 0)),
 				"dim": int(ld.get("dim", 0)), "if": Rules.compile_world_conditions(ld.get("if", []), where, errors)})
 	_zones = []
 	var zones: Dictionary = ArcData.zones()
@@ -95,6 +96,25 @@ static func load_arc(errors: Array[String]) -> void:
 
 
 # --- свет -----------------------------------------------------------------
+
+## Горят ли сейчас огни-предметы (senses.json → lights с object): по порядку lights, только они.
+## Действие Ноя сравнивает до и после (Actions._finish → Perception.lights_changed, #440).
+static func object_lights_lit() -> Array[bool]:
+	var out: Array[bool] = []
+	for l: Dictionary in lights:
+		if str(l["object"]) != "":
+			out.append(Rules.check(l["if"]))
+	return out
+
+
+## Огни-предметы по тому же порядку: [{cell, dim}].
+static func object_lights() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for l: Dictionary in lights:
+		if str(l["object"]) != "":
+			out.append({"cell": l["cell"], "dim": int(l["dim"])})
+	return out
+
 
 ## Свет в клетке: 2 — светло, 1 — полумрак, 0 — темно.
 static func light_at(cell: Vector2i) -> int:

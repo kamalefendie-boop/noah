@@ -707,6 +707,45 @@
 			"dose": "sleep_herbs",
 			"duration": 3,
 			"noise": 0
+		},
+		{
+			"id": "douse_lantern",
+			"verb": "sabotage",
+			"label": "Задуть фонарь",
+			"target": "object:lantern_post",
+			"requires": [
+				"object:lantern_post==lit"
+			],
+			"effects": [
+				"object:lantern_post=out"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [
+				"patrol_1",
+				"patrol_2",
+				"yon"
+			]
+		},
+		{
+			"id": "douse_campfire",
+			"verb": "sabotage",
+			"label": "Залить костёр",
+			"target": "object:campfire",
+			"requires": [
+				"object:campfire==lit",
+				"hands:bucket"
+			],
+			"effects": [
+				"object:campfire=out"
+			],
+			"duration": 3,
+			"noise": 3,
+			"suspicious_to": [
+				"patrol_1",
+				"patrol_2",
+				"yon"
+			]
 		}
 	]
 }

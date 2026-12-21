@@ -49,12 +49,12 @@
 	"lights": [
 		{
 			"id": "campfire",
-			"cell": [
-				20,
-				20
-			],
 			"bright": 3,
-			"dim": 7
+			"dim": 7,
+			"object": "campfire",
+			"if": [
+				"object:campfire==lit"
+			]
 		},
 		{
 			"id": "kitchen_fire",

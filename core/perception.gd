@@ -133,6 +133,8 @@ func can_see(a: String, b: String) -> bool:
 		return false
 	if bush_hides(pa, pb, b == "noah"):
 		return false
+	if b == "noah" and crouched_behind_cover(pa, pb):
+		return false
 	return noah_sees_cell(pb) if a == "noah" else can_see_cell(pa, WorldState.person_dir(a), pb)
 
 
@@ -149,6 +151,73 @@ func noah_sees_cell(cell: Vector2i) -> bool:
 		if Grid.blocks_sight(origin + Vector2i(offset.x, 0)) and Grid.blocks_sight(origin + Vector2i(0, offset.y)):
 			return false
 	return line_clear(origin, cell)
+
+
+## Укрытие (#440): Ной крадётся (пригнулся), а между ним и смотрящим вплотную к Ною — низкая
+## преграда (бочка, телега, поленница: через неё видно стоящего, Grid.blocks_sight). Со стороны
+## преграды его не видно; вплотную — видно.
+func crouched_behind_cover(observer: Vector2i, cell: Vector2i) -> bool:
+	if not WorldState.sneak or Rules.dist(observer, cell) <= 1:
+		return false
+	var last: Vector2i = _cell_before(observer, cell)
+	return Grid.astar.is_point_solid(last) and not Grid.blocks_sight(last)
+
+
+## Клетка луча (тот же Брезенхем, что line_clear) прямо перед концом.
+func _cell_before(a: Vector2i, b: Vector2i) -> Vector2i:
+	var x: int = a.x
+	var y: int = a.y
+	var dx: int = absi(b.x - a.x)
+	var dy: int = -absi(b.y - a.y)
+	var sx: int = 1 if a.x < b.x else -1
+	var sy: int = 1 if a.y < b.y else -1
+	var err: int = dx + dy
+	var prev: Vector2i = a
+	while not (x == b.x and y == b.y):
+		prev = Vector2i(x, y)
+		var e2: int = 2 * err
+		if e2 >= dy:
+			err += dy
+			x += sx
+		if e2 <= dx:
+			err += dx
+			y += sy
+	return prev
+
+
+## Погас огонь-предмет (Ной залил или задул, #440): кто видел огонь или стоял в его свете, замечает,
+## что стало темно, и идёт глянуть (не в бою). before — Senses.object_lights_lit() до действия.
+func lights_changed(before: Array[bool], s: int) -> void:
+	var now: Array[bool] = Senses.object_lights_lit()
+	var srcs: Array[Dictionary] = Senses.object_lights()
+	for i: int in range(mini(before.size(), now.size())):
+		if not before[i] or now[i]:
+			continue
+		var cell: Vector2i = srcs[i]["cell"]
+		for code: String in ArcData.npc_codes():
+			if not _active(code) or _in_fight(code):
+				continue
+			var at: Vector2i = WorldState.person_cell(code)
+			var d: int = Rules.dist(at, cell)
+			var in_light: bool = d <= int(srcs[i]["dim"])
+			var saw: bool = d <= Senses.max_view() and _facing(at, WorldState.person_dir(code), cell) \
+					and line_clear(at, cell)
+			if in_light or saw:
+				investigate(code, cell, s, "dark")
+
+
+func _in_fight(code: String) -> bool:
+	return WorldState.combat.has("units") and (WorldState.combat["units"] as Dictionary).has(code)
+
+
+## Клетка в конусе взгляда (120°), без учёта дальности и света.
+func _facing(from: Vector2i, dir: int, cell: Vector2i) -> bool:
+	if from == cell:
+		return true
+	var f: Vector2i = WorldState.DIRS[dir]
+	var v: Vector2i = cell - from
+	var dot: int = f.x * v.x + f.y * v.y
+	return dot > 0 and 4 * dot * dot >= (f.x * f.x + f.y * f.y) * (v.x * v.x + v.y * v.y)
 
 
 ## Листва скрывает фигуру в клетке, но не закрывает обзор всех клеток за ней.
@@ -181,6 +250,8 @@ func sees_noah_at(who: String, cell: Vector2i) -> bool:
 			and d > Senses.hidden_view():
 		return false
 	if bush_hides(at, cell, true):
+		return false
+	if crouched_behind_cover(at, cell):
 		return false
 	return can_see_cell(at, WorldState.person_dir(who), cell, true)
 

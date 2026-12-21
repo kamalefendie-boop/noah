@@ -97,6 +97,20 @@
 				"ready"
 			],
 			"state": "empty"
+		},
+		{
+			"id": "campfire",
+			"label": "костёр",
+			"cell": [
+				20,
+				20
+			],
+			"states": [
+				"lit",
+				"out"
+			],
+			"state": "lit",
+			"kind": "fire"
 		}
 	]
 }

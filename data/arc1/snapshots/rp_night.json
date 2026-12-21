@@ -296,7 +296,7 @@
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "69fef0e8b29297f4881b48f5bebbaa0bda93e46d323c6abc0b45e15c3275d334",
+	"fingerprint": "5d7a75e989b215eb7470d66ae537e9a82cad90a6fed62d3c175a266ec083d72c",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -845,6 +845,7 @@
 		}
 	},
 	"objects": {
+		"campfire": "lit",
 		"guard_spear": "ok",
 		"lantern_post": "lit",
 		"lesson_cup": "empty",

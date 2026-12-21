@@ -616,7 +616,9 @@ func _finish(id: String) -> void:
 	Rules.cause_link = link
 	if ["npc", "serve"].has(str(a["kind"])):
 		Rescues.note_acted(str(a["target"]))  # Ной действовал на человека — журнал Отклика (#141)
+	var lit: Array[bool] = Senses.object_lights_lit()
 	Rules.apply(a["effects"])
+	Perception.lights_changed(lit, WorldState.step)  # погасил огонь — кто видел, идёт глянуть (#440)
 	if str(a["dose"]) != "":
 		_pour(a, amount)
 	Rules.cause_link = outer
