@@ -415,7 +415,8 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
-		if is_same(c, WorldState.combat):
+		if is_same(c, WorldState.combat) or is_same(c, WorldState.quiet_combat):
+			# Павший записывается и в затихшем бою: его ножи остаются в нём, а не падают на землю.
 			# Последний удар нужен и после извлечения ножей, когда нападавшего уже нет.
 			var source: Dictionary = c["units"].get(by, {})
 			# При неизвестном источнике оставляем стандартный сектор падения.
@@ -424,7 +425,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 				var origin: Vector2i = WorldState.noah_cell() if noah_hand else Combat.pos(c, by)
 				angle = posmod(Rules.dir_towards(Combat.pos(c, target), origin) - int(u["dir"]), 8)
 			var impact: String = "arrow" if source.get("ai") == "ranged" else str(source.get("weapon", "knife"))
-			WorldState.fallen.append({"battle": c["id"], "uid": target, "npc": u["npc"],
+			FallenState.of().bodies.append({"battle": c["id"], "uid": target, "npc": u["npc"],
 					"impact": impact, "impact_side": angle,
 					"kind": u["kind"], "ai": u["ai"], "armor": u["armor"],
 					"x": u["x"], "y": u["y"], "dir": u["dir"], "knives": u.get("embedded_knives", [])})

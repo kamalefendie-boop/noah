@@ -11,7 +11,7 @@ func _bake() -> void:
 		for cell: Vector2i in terrain[key]:
 			cells.append([cell.x, cell.y])
 		terrain[key] = cells
-	var file := FileAccess.open("res://data/painted_terrain.json", FileAccess.WRITE)
+	var file := FileAccess.open("res://data/grey/painted_terrain.json", FileAccess.WRITE)
 	if file == null:
 		quit(1)
 		return

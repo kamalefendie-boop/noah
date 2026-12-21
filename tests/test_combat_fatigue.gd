@@ -238,3 +238,49 @@ func test_no_attack_on_whom_noah_cannot_reach() -> void:
 	Combat.start(RAVINE)
 	assert_false(WorldState.quiet_combat.is_empty())
 	assert_eq(Combat.attack_targets(), [] as Array[String], "без ножа и издали не напасть")
+
+
+## Шорох куста идёт из списка систем, а не из world.gd: шаг Ноя в куст не крадучись слышат
+## враги затихшего боя; крадучись — нет.
+func test_step_into_bush_through_systems_is_heard_by_quiet_fight() -> void:
+	_ravine(Vector2i(6, 36), 4)
+	Combat.start(RAVINE)
+	var bush := Vector2i(7, 36)
+	Grid._bushes[bush] = true
+	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
+	watcher.x = 2
+	watcher.y = 36
+	watcher.dir = 0
+	watcher.seen.erase(Combat.NOAH)
+	var from := WorldState.noah_cell()
+	WorldState.sneak = true
+	WorldState.noah_x = bush.x
+	CombatFatigue.bush_rustle(from)
+	assert_false(watcher.seen.has(Combat.NOAH), "крадучись — тихо")
+	WorldState.sneak = false
+	WorldState.gait = "run"
+	CombatFatigue.bush_rustle(from)
+	assert_eq(watcher.seen.get(Combat.NOAH), [bush.x, bush.y], "бег в кусте слышен")
+	assert_false(FileAccess.get_file_as_string("res://core/world.gd").contains("hear_bush"),
+			"world.gd не зовёт систему боя напрямую")
+	Grid._bushes.erase(bush)
+
+
+## Убитый в затихшем бою — павший с ножами в ранах, как и в обычном бою.
+func test_kill_in_quiet_fight_leaves_a_fallen_with_knives() -> void:
+	_ravine(Vector2i(6, 36), 4)
+	Combat.start(RAVINE)
+	var c: Dictionary = WorldState.quiet_combat
+	assert_false(c.is_empty())
+	var u: Dictionary = c.units.g_cutter
+	u["embedded_knives"] = [{"part": "body", "side": 0}]
+	CombatStrikes._wound_unit(c, "g_cutter", int(u.wounds_max), Combat.NOAH, true)
+	assert_eq(str(u.out), "dead")
+	assert_eq(FallenState.of().bodies.size(), 1, "павший записан")
+	assert_eq(FallenState.of().bodies[0].knives.size(), 1, "нож остался в нём")
+	assert_false(u.has("embedded_knives"))
+	var ground_knives: int = 0
+	for g: Array in WorldState.ground:
+		if str(g[2]) == Combat.KNIFE_ITEM:
+			ground_knives += 1
+	assert_eq(ground_knives, 0, "на землю не упал")

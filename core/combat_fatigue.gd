@@ -57,7 +57,6 @@ static func _go_quiet(c: Dictionary) -> void:
 			var code: String = str(u["npc"])
 			if code != "" and WorldState.npcs.has(code):
 				WorldState.npcs[code]["entry"] = -3
-			Combat.release_knives(c, uid)
 			(c["units"] as Dictionary).erase(uid)
 			continue
 		u["tired"] = 0
@@ -90,8 +89,6 @@ static func _go_quiet(c: Dictionary) -> void:
 static func forget_quiet() -> void:
 	var c: Dictionary = WorldState.quiet_combat
 	if not c.is_empty():
-		for uid: String in Combat.unit_ids(c):
-			Combat.release_knives(c, uid)
 		for k: Array in c["knives"]:
 			WorldState.ground.append([int(k[0]), int(k[1]), Combat.KNIFE_ITEM])
 	WorldState.quiet_combat = {}
@@ -146,6 +143,13 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 		c["announced"] = true
 		CombatGoals.announce_goals(Combat.combats[str(c["id"])])
 	Combat.run_queue(c, WorldState.step)
+
+
+## Ной шагнул в куст не крадучись — шорох слышат враги затихшего боя (вызов из списка систем).
+static func bush_rustle(from: Vector2i) -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell != from and Grid.in_bush(cell) and not WorldState.sneak:
+		hear_bush(cell, Senses.step_noise(WorldState.gait, cell))
 
 
 ## У затихшего боя нет обычных ходов. Слышавшие шорох запоминают только его источник.

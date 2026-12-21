@@ -493,7 +493,7 @@ func test_fatal_throw_from_behind_keeps_forward_pose_after_recovery_and_reload()
 	unit.armor = "none"
 	unit.wounds_max = 1
 	CombatStrikes.throw(WorldState.combat, "g_cutter", "body", "hit", "knife")
-	var body: Dictionary = WorldState.fallen[0]
+	var body: Dictionary = FallenState.of().bodies[0]
 	assert_eq(body.impact_side, 4)
 	assert_eq(body.impact, "knife")
 	view.motion.begin(view, {"k":"knife_fall", "who":"g_cutter", "target":"g_cutter"})
@@ -547,7 +547,7 @@ func test_heavy_strike_and_arrow_select_distinct_falls_and_finish_before_freeze(
 		assert_eq(view.fallen.entries[0].figure.current_anim(), expected)
 		assert_false(view.fallen.entries[0].figure._anim.is_playing())
 		WorldState.combat = {}
-		WorldState.fallen.clear()
+		FallenState.of().bodies.clear()
 
 
 func test_reloaded_arm_and_leg_knives_follow_the_right_bones_without_new_throw() -> void:

@@ -126,8 +126,9 @@ static func load_json(rel_path: String) -> Variant:
 			push_error("ArcData: битый JSON в %s" % path)
 			return null
 		if rel_path == "map.json" and parsed is Dictionary and parsed.get("painted_camp", false):
-			# Обновляем только геометрию. Точки действий остаются у арки.
-			var terrain: Dictionary = load_json("res://data/painted_terrain.json")
+			# Обновляем только геометрию. Точки действий остаются у арки. Сетка рисованного лагеря —
+			# в папке самой арки (tools/bake_camp_terrain.gd).
+			var terrain: Dictionary = load_json("painted_terrain.json")
 			for key: String in ["props", "low_cells", "bush_cells"]:
 				parsed[key] = terrain[key]
 		_cache[rel_path] = parsed

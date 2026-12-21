@@ -268,6 +268,15 @@ func clear_step() -> void:
 
 ## Шум в этом шаге. distract — отвлекающий (люди идут проверить). Люди отзываются на него в
 ## Perception.on_step этого шага, а если он сделан позже (поимка, бой) — следующего.
+## Шаг Ноя в куст не крадучись шуршит. Пока маршрут продолжается, звук шага даёт on_step;
+## на последней клетке маршрута — здесь (вызов из списка систем сразу после шага Ноя).
+func bush_rustle(from: Vector2i) -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell == from or not Grid.in_bush(cell) or WorldState.sneak or not WorldState.path.is_empty():
+		return
+	make_noise(cell, Senses.step_noise(WorldState.gait, cell), WorldState.gait == "run", true)
+
+
 func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
 	if radius <= 0:
 		return

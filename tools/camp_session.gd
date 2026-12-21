@@ -6,7 +6,16 @@ var roster := preload("res://tools/camp_roster.gd").new()
 var config := layout.config
 
 
+## Полигон разработчика: подменяет данные арки (ArcData.overlay) на время своей сессии, как тесты.
+## В собранной игре не запускается — там данные арки только для чтения.
+static func allowed() -> bool:
+	return not OS.has_feature("template")
+
+
 func prepare(profile: String) -> void:
+	if not allowed():
+		push_error("Полигон лагеря — только в редакторе: в собранной игре данные арки не подменяются")
+		return
 	DirAccess.make_dir_recursive_absolute(profile)
 	LoopManager.reset(profile + "save.json")
 	Outcomes.reset(profile + "gift.json")
@@ -22,6 +31,8 @@ func prepare(profile: String) -> void:
 
 
 func start() -> void:
+	if not allowed():
+		return
 	LoopManager.boot_new(true)
 	_install_layout()
 	_place_party()

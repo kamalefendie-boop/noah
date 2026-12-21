@@ -6,7 +6,7 @@ var entries: Array[Dictionary] = []
 
 func sync(view: WorldView) -> void:
 	var common: int = 0
-	while common < mini(entries.size(), WorldState.fallen.size()) and is_same(entries[common].record, WorldState.fallen[common]):
+	while common < mini(entries.size(), FallenState.of().bodies.size()) and is_same(entries[common].record, FallenState.of().bodies[common]):
 		common += 1
 	while entries.size() > common:
 		var old: Dictionary = entries.pop_back()
@@ -16,8 +16,8 @@ func sync(view: WorldView) -> void:
 			old.node.queue_free()
 		elif is_instance_valid(old.node):
 			old.node.remove_meta("fallen")
-	for i: int in range(common, WorldState.fallen.size()):
-		var record: Dictionary = WorldState.fallen[i]
+	for i: int in range(common, FallenState.of().bodies.size()):
+		var record: Dictionary = FallenState.of().bodies[i]
 		var data: Dictionary
 		if record.npc != "" and view._people.has(record.npc):
 			data = view._people[record.npc].duplicate()

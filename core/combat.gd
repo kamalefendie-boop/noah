@@ -360,9 +360,9 @@ func handles(verb: String) -> bool:
 
 
 func can_recover(index: int) -> bool:
-	if index < 0 or index >= WorldState.fallen.size():
+	if index < 0 or index >= FallenState.of().bodies.size():
 		return false
-	var body: Dictionary = WorldState.fallen[index]
+	var body: Dictionary = FallenState.of().bodies[index]
 	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or CombatHolds.holder_in(WorldState.combat) != "")):
 		return false
 	var at: Vector2i = Vector2i(body.x, body.y)
@@ -372,7 +372,7 @@ func can_recover(index: int) -> bool:
 func recover_knives(index: int) -> void:
 	if not can_recover(index):
 		return
-	var knives: Array = WorldState.fallen[index].knives
+	var knives: Array = FallenState.of().bodies[index].knives
 	var count: int = knives.size()
 	knives.clear()
 	WorldState.items["knives"] = int(WorldState.items["knives"]) + count
@@ -536,9 +536,8 @@ func _end(c: Dictionary, outcome: String) -> void:
 		c["ended"] = true
 		return
 	var cd: Dictionary = combats.get(c["id"], {})
-	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя.
-	for uid: String in unit_ids(c):
-		release_knives(c, uid)
+	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя. Нож в живом
+	# раненом уходит вместе с ним (решение автора 21.12); из павшего его забирают («Забрать нож»).
 	for k: Variant in c["knives"]:
 		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), KNIFE_ITEM])
 	var closed: Array[Array] = CombatGoals.close_goals(c, outcome)
@@ -685,20 +684,8 @@ func sync_all(c: Dictionary) -> void:
 		sync(c, uid)
 
 
-## После выбытия бойца ножи можно подобрать на его последней клетке.
-func release_knives(c: Dictionary, uid: String) -> void:
-	var u: Dictionary = c["units"][uid]
-	if not u.has("embedded_knives"):
-		return
-	for mark: Dictionary in u["embedded_knives"]:
-		(c["knives"] as Array).append([int(u["x"]), int(u["y"])])
-	u.erase("embedded_knives")
-
-
 func sync(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
-	if str(u["out"]) in ["dead", "fled", "abducted"]:
-		release_knives(c, uid)
 	var code: String = str(u["npc"])
 	if code == "" or not WorldState.npcs.has(code):
 		return

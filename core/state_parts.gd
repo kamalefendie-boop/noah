@@ -12,4 +12,5 @@ static func make() -> Array[StatePart]:
 		ForgettingState.new(),  # Молва: что из поступков Ноя забывается (#300)
 		SearchesState.new(),  # Обыск без поимки: кто идёт и кто отдыхает (#297)
 		OccupancyState.new(),  # Одна клетка — один человек: кто ждёт перед занятой клеткой (#400)
+		FallenState.new(),  # Бой: павшие и ножи в их ранах
 	]

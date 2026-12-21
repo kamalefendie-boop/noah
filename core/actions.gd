@@ -300,9 +300,9 @@ func _builtin() -> Array[Dictionary]:
 	# Поручение, которое Ной уже делал, — на автомате (раздел 10); стоит рядом с делами поручения.
 	if Errands.can_auto():
 		out.append({"id": "b:auto", "label": "На автомате: " + str(Errands.current()["text"]), "rank": 1})
-	for i: int in WorldState.fallen.size():
+	for i: int in FallenState.of().bodies.size():
 		if Combat.can_recover(i):
-			var count: int = WorldState.fallen[i].knives.size()
+			var count: int = FallenState.of().bodies[i].knives.size()
 			out.append({"id": "b:recover:%d" % i, "label": "Забрать нож" if count == 1 else "Забрать ножи ×%d" % count})
 	for g: Variant in WorldState.ground:
 		var e: Array = g

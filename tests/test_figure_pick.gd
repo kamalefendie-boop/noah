@@ -57,7 +57,7 @@ func test_fallen_enemy_stays_after_recovery_and_disappears_on_rollback() -> void
 	var before: Dictionary = WorldState.snapshot()
 	var stock: int = WorldState.items.knives
 	WorldState.npcs.yon.out = "gone"
-	WorldState.fallen.append({"uid":"g_cutter", "battle":"goblin_ravine", "npc":"",
+	FallenState.of().bodies.append({"uid":"g_cutter", "battle":"goblin_ravine", "npc":"",
 			"kind":"goblin", "armor":"none", "ai":"melee", "dir":0, "x":PERSON.x, "y":PERSON.y,
 			"knives":[{"part":"leg", "side":0}, {"part":"body", "side":0}]})
 	_view._update_people()

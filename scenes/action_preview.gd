@@ -152,8 +152,8 @@ func _field_hint() -> void:
 	_hover_key = ""
 	_bar.hide()
 	var corpse: int = view.fallen.at(view._pointed)
-	if corpse >= 0 and corpse < WorldState.fallen.size() and not WorldState.fallen[corpse].knives.is_empty():
-		var count: int = WorldState.fallen[corpse].knives.size()
+	if corpse >= 0 and corpse < FallenState.of().bodies.size() and not FallenState.of().bodies[corpse].knives.is_empty():
+		var count: int = FallenState.of().bodies[corpse].knives.size()
 		_hover.text = "Забрать нож · ЛКМ" if count == 1 else "Забрать ножи ×%d · ЛКМ" % count
 		if not Combat.can_recover(corpse):
 			_hover.text = "Подойти к телу"

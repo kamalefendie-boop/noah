@@ -246,8 +246,8 @@ static func player(data: Dictionary) -> AnimationPlayer:
 static func fall(data: Dictionary, uid: String) -> float:
 	var fighter: PersonFigure = data.get("figure") as PersonFigure
 	if fighter != null:
-		for i: int in range(WorldState.fallen.size() - 1, -1, -1):
-			var record: Dictionary = WorldState.fallen[i]
+		for i: int in range(FallenState.of().bodies.size() - 1, -1, -1):
+			var record: Dictionary = FallenState.of().bodies[i]
 			if record.uid == uid or record.npc == uid:
 				return fighter.begin_fall(record)
 		return fighter.begin_fall({})

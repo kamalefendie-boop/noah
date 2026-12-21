@@ -28,11 +28,16 @@ func _clear_ravine(head_seed: int) -> void:
 		World.step()
 		if WorldState.path.is_empty():
 			break
-	World.submit("move:%d,%d" % [int(site[0]) + 2, int(site[1])])
+	World.submit("move:%d,%d" % [int(site[0]) + 1, int(site[1])])  # клетка уже в овраге (rect x 0..6)
 	g = 0
 	while g < 8 * 240 and Head.deaths.is_empty() and not WorldState.flags.has("scouts_dead"):
 		if Combat.is_active():
 			if Combat.is_noah_turn():
+				# Ножи остаются в павших: забрать их ничего не стоит (решение автора 21.12).
+				for i: int in FallenState.of().bodies.size():
+					if Combat.can_recover(i):
+						World.submit("crecover:%d" % i)
+						World.step()
 				for uid: String in ORDER:
 					if CombatStrikes.can_stab(uid):
 						World.submit("cstab:" + uid)

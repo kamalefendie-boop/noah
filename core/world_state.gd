@@ -43,8 +43,6 @@ var bowls: Dictionary = {}
 var items: Dictionary = {"hands": "", "pockets": [], "knives": 0}
 ## Вещи на земле: [[x, y, вещь], …]; тайники: зона -> [вещи].
 var ground: Array = []
-## Павшие остаются до отката жизни. Ножи в ранах не входят в вещи на земле.
-var fallen: Array[Dictionary] = []
 var stashes: Dictionary = {}
 ## Шумы, на которые люди ещё не отозвались: [[x, y, радиус, отвлекающий], …]. Отзываются в
 ## Perception.on_step; шум, сделанный позже в шаге (поимка, бой), ждёт следующего (аудит 11.12, Д2).
@@ -226,8 +224,6 @@ func snapshot() -> Dictionary:
 		out["poison_by"] = poison_by
 	if not quiet_combat.is_empty():
 		out["quiet_combat"] = quiet_combat.duplicate(true)  # только когда есть: снимки не меняются
-	if not fallen.is_empty():
-		out["fallen"] = fallen.duplicate(true)
 	if not dead_at.is_empty():
 		out["dead_at"] = dead_at.duplicate(true)
 	for p: StatePart in _parts:
@@ -266,16 +262,6 @@ func restore(s: Dictionary) -> void:
 		pockets.append(str(it))
 	items = {"hands": str(src_items.get("hands", "")), "pockets": pockets, "knives": int(src_items.get("knives", 0))}
 	ground = []
-	fallen = []
-	for body: Dictionary in s.get("fallen", []):
-		var record: Dictionary = body.duplicate(true)
-		if record.has("impact_side"):
-			record["impact_side"] = int(record["impact_side"])
-		for key: String in ["x", "y", "dir"]:
-			record[key] = int(record[key])
-		for mark: Dictionary in record.get("knives", []):
-			mark["side"] = int(mark["side"])
-		fallen.append(record)
 	for g: Variant in s.get("ground", []):
 		var e: Array = g
 		ground.append([int(e[0]), int(e[1]), str(e[2])])

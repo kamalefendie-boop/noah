@@ -133,8 +133,8 @@ static func take_focus(pending: Array[String] = []) -> Dictionary:
 		var button: String = f["button"]
 		# При попадании нож остаётся у павшего, после отскока — на земле.
 		if button == "b:pick:knife":
-			for i: int in WorldState.fallen.size():
-				var body: Dictionary = WorldState.fallen[i]
+			for i: int in FallenState.of().bodies.size():
+				var body: Dictionary = FallenState.of().bodies[i]
 				if not body.knives.is_empty():
 					button = "b:recover:%d" % i
 					target = Vector2i(body.x, body.y)

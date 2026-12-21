@@ -47,8 +47,8 @@ func _play(step: Dictionary, ctx: Dictionary, at: String, errors: Array[String])
 		return _fight(step["fight"], errors)
 	if step.has("pick"):
 		if step["pick"] == "knife":
-			for i: int in WorldState.fallen.size():
-				var body: Dictionary = WorldState.fallen[i]
+			for i: int in FallenState.of().bodies.size():
+				var body: Dictionary = FallenState.of().bodies[i]
 				if body.knives.is_empty():
 					continue
 				if Paths.plan_step({"near": [body.x, body.y]}, ctx, at, errors) != "ok":
