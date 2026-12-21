@@ -1,0 +1,27 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ной · Восточный угол</title>
+<style>
+*{box-sizing:border-box}body{max-width:1580px;margin:auto;padding:12px 2vw;background:#181714;color:#e9dfc9;font:15px system-ui}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:10px 0}header{justify-content:space-between}h1{font:normal clamp(22px,3vw,34px) Georgia;margin:0}small,footer{color:#c3b594;font-size:14px}button,a{font:inherit;color:inherit;cursor:pointer}button{border-radius:5px;border:1px solid #635944;background:#25231f;padding:7px 12px}button:hover{border-color:#dab37c}button[aria-pressed=true]{color:#241b12;background:#dac096}#scene{position:relative;aspect-ratio:3/2;width:min(100%,112vh);margin:auto;background:repeating-conic-gradient(#302d27 0 25%,#423f37 25% 50%) 0/24px 24px}#scene.large{width:1536px;margin:0}img{position:absolute;width:100%;height:100%;inset:0}label{white-space:nowrap}input{accent-color:#d5af73}footer{justify-content:space-between}#wrap{overflow:auto;max-height:76vh}
+</style>
+<header><h1>Восточный угол · Телеги</h1><small>01　 /　1536 × 1024　 /　160 пикселей на метр</small></header>
+<nav id="modes"><button>Рисунок</button><button>Земля</button><button>Предметы</button><button>Каркас</button><button>Контуры</button><button id="zoom">1 : 1</button></nav>
+<div id="wrap"><div id="scene">
+<img src="ground.png" alt="Земля"><img src="cart_3.png" alt="Телега с бочками"><img src="cheval_2.png" alt="Рогатка"><img src="cart_2.png" alt="Пустая телега">
+<img src="frame-3d.png" alt="Кадр Godot" hidden><img src="check.png" alt="Силуэт каркаса на исходном рисунке" hidden></div></div>
+<nav id="layers"><label><input type="checkbox" checked> Телега с бочками</label><label><input type="checkbox" checked> Рогатка</label><label><input type="checkbox" checked> Пустая телега</label></nav>
+<footer><span id="note"></span><a href="preview.png">Открыть PNG</a></footer>
+<script>
+const imgs=document.querySelectorAll('img'),buttons=document.querySelectorAll('button'),toggles=document.querySelectorAll('input'),zoom=document.getElementById('zoom');
+let mode=0;
+function render(m){
+ mode=m;
+ for(let i=0;i<5;i++)buttons[i].setAttribute('aria-pressed',i===m);
+ imgs[0].hidden=m>1;
+ toggles.forEach((box,i)=>{imgs[i+1].hidden=!(box.checked&&(m===0||m===2));box.disabled=m!==0&&m!==2});
+ imgs[4].hidden=m!==3;imgs[5].hidden=m!==4;
+ document.getElementById('note').textContent=['Плоская проба без падающих теней. Отключайте предметы по одному.','Непрерывная земля под всем обозом.','Шахматная сетка показывает прозрачность.','Исходная съёмка в Godot 4.7.2 без персонажей.','Бирюзовый контур каркаса поверх рисунка до обрезки.'][m]
+}
+buttons.forEach((b,i)=>{if(i<5)b.onclick=()=>{toggles.forEach(t=>t.checked=true);render(i)}});
+toggles.forEach(t=>t.onchange=()=>render(mode));
+zoom.onclick=()=>zoom.setAttribute('aria-pressed',document.getElementById('scene').classList.toggle('large'));render(0);
+</script></html>

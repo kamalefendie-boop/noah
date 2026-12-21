@@ -1,0 +1,32 @@
+extends SceneTree
+
+func _initialize() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var dir: String = args[0]
+	for file: String in DirAccess.get_files_at(dir):
+		var path: String = dir.path_join(file)
+		var tent: bool = file.begins_with("inside") or file.begins_with("outside") or file.begins_with("cloth")
+		var size: Vector2i = Vector2i(1536,1536) if tent else Vector2i(1536,1024)
+		if file.ends_with(".png") and not args.has("jpg"):
+			var img: Image = Image.load_from_file(path)
+			if img.get_size()!=size:
+				img.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
+			img.convert(Image.FORMAT_RGB8)
+			FileAccess.open(path.get_basename()+".rgb",FileAccess.WRITE).store_buffer(img.get_data())
+		elif file.ends_with(".out") or file.ends_with(".check"):
+			var dims: Vector2i = size
+			if file=="land_horst.out":
+				dims = Vector2i(4096,1792)
+			elif file.begins_with("shell") or file.begins_with("room"):
+				dims = Vector2i(1280,1024)
+			elif file=="plaza.out":
+				dims = Vector2i(3840,2560)
+			elif file.begins_with("land_south") or file.begins_with("land_north"):
+				dims = Vector2i(3840,1024)
+			elif file.begins_with("land_east"):
+				dims = Vector2i(2688,4096)
+			var buf: PackedByteArray = FileAccess.get_file_as_bytes(path)
+			assert(buf.size()==dims.x*dims.y*3)
+			var tile: Image = Image.create_from_data(dims.x,dims.y,false,Image.FORMAT_RGB8,buf)
+			tile.save_jpg(path+".jpg",.97)
+	quit()
