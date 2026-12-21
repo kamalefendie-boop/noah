@@ -159,10 +159,14 @@
         "tests/test_edge_trace.gd",
         "tests/test_edge_trace.gd.uid",
         "tests/test_patina.gd",
-        "tests/test_patina.gd.uid"
+        "tests/test_patina.gd.uid",
+        "wash/surface.gdshader",
+        "wash/surface.gdshader.uid",
+        "impact/hold.gd",
+        "impact/hold.gd.uid"
       ],
       "note": "Локальные правки проверены. Публикация полной локальной сборки запрещена. Бронь до переноса при локальном объединении.",
-      "updated": "2026-12-21T20:04:04+00:00"
+      "updated": "2026-12-21T20:05:06+00:00"
     }
   }
 }
