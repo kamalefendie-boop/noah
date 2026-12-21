@@ -128,7 +128,7 @@
       "issue": 438,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/perception.gd",
@@ -140,13 +140,12 @@
         "data/arc1/snapshots",
         "tests/test_zone_rules.gd",
         "data/arc1/paths/ford_barrel_rp2.json",
-        "core/actions.gd",
         "tests/test_fixes_12_21.gd",
         "core/errands.gd",
         "data/arc1/errands.json"
       ],
       "note": "PR #439; серая арка (zones.json и снимки после правки пропуска) ждёт NO-422 — data/grey в брони Codex",
-      "updated": "2026-12-21T13:46:43+00:00"
+      "updated": "2026-12-21T15:15:24+00:00"
     },
     "NO-440": {
       "title": "Предметы окружения: свет и укрытия",
