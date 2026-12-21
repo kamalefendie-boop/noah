@@ -191,10 +191,11 @@
         "tests/test_story_camp.gd",
         "tests/test_tent.gd",
         "tests/test_wayfinding.gd",
-        "scenes/levels/combined_camp.gd"
+        "scenes/levels/combined_camp.gd",
+        "tests/test_paint_probe.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T21:44:10+00:00"
+      "updated": "2026-12-21T21:49:54+00:00"
     },
     "NO-449": {
       "title": "Установить игровой ракурс 50°/45° и начальное приближение 7",
