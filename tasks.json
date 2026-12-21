@@ -119,13 +119,18 @@
         "intaglio",
         "four",
         "foundry",
+        "engraving",
+        "lean80",
+        "pace/shadows",
+        "art/portraits/goblin",
+        "art/portraits/goblin_archer",
         "scenes/cast_style.gd",
         "scenes/combat_motion.gd",
         "scenes/levels/camp_clips.gd",
         "docs/reviews/code-review-branch-2026-12-21.md"
       ],
       "note": "",
-      "updated": "2026-12-21T17:09:40+00:00"
+      "updated": "2026-12-21T17:14:09+00:00"
     },
     "NO-436": {
       "title": "Стелс без текста: цвет конуса, реакция, слух",
