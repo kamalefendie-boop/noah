@@ -186,7 +186,25 @@
       "issue": 449,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/levels/ground_test.gd",
+        "scenes/proto/tent_layout.gd",
+        "scenes/cast_preview.gd",
+        "docs/art/characters-40.md",
+        "docs/art/art-pipeline.md",
+        "tests/test_camera_follow.gd",
+        "tests/test_combined_camp.gd",
+        "tests/test_live_camp.gd",
+        "tests/test_noah_locator.gd",
+        "tests/test_person_figure.gd",
+        "tests/test_story_camp.gd",
+        "tests/test_tent.gd",
+        "tests/test_wayfinding.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-21T21:36:13+00:00"
     }
   }
 }
