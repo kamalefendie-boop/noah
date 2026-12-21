@@ -107,7 +107,7 @@
       "issue": 438,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/arc1/zones.json",
@@ -115,9 +115,10 @@
         "data/arc1/paths/ford_barrel_rp2.json",
         "tests/test_zone_rules.gd"
       ],
-      "note": "PR #439; правила мест переносятся в новую арку",
-      "updated": "2026-12-21T19:58:29+00:00",
-      "slot": true
+      "note": "Слито в main c6b9bb5f через #446",
+      "updated": "2026-12-21T19:58:34+00:00",
+      "slot": true,
+      "pr": 446
     },
     "NO-442": {
       "title": "Показ: выделить предметы с действием",
