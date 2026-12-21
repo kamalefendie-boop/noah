@@ -46,6 +46,10 @@ var _dose_effects: Dictionary = {}
 ## Клетки предметов окружения: код -> Vector2i; подписи.
 var object_cells: Dictionary = {}
 var object_labels: Dictionary = {}
+## Пять действий — рычаги Ноя на лагерь (#440): подмешать, переложить (взять или подбросить),
+## испортить, отвлечь, сказать. Одинаковые правила: подсказка с результатом и сроком; след — кто
+## видел, тот знает, что это Ной (Relations.act «deed»; «сказать» — через разговоры и молву).
+const LEVERS: Array[String] = ["mix", "move", "spoil", "distract", "say"]
 ## Шумные предметы и пологи (#440; objects.json): bump — на бегу рядом задел: шум такого радиуса;
 ## noise_on {состояние: радиус} — предмет пришёл в это состояние (уронили) — громкий шум, люди идут
 ## глянуть; closes — полог места (зона): закрыт — между тем, кто внутри, и тем, кто снаружи, не видно.
@@ -109,6 +113,18 @@ func load_arc(errors: Array[String]) -> void:
 		if verb != "" and not Rules.VERBS.has(verb):
 			errors.append("%s — нет такого глагола «%s»" % [where, verb])
 			continue
+		# Пять действий (решение автора 21.12.2026, #440; «4. Системы → Пять действий»): рычаг Ноя
+		# на лагерь — один из LEVERS; у рычага обязательна подсказка с результатом и сроком.
+		var lever: String = str(ad.get("lever", ""))
+		if lever != "" and not LEVERS.has(lever):
+			errors.append("%s — lever бывает %s" % [where, ", ".join(LEVERS)])
+			continue
+		if lever != "":
+			var fallback: bool = false
+			for h: Variant in ad.get("hint", []):
+				fallback = fallback or ((h as Dictionary).get("if", []) as Array).is_empty()
+			if not fallback:
+				errors.append("%s — у рычага (lever) нужна подсказка hint без условия: что будет и когда" % where)
 		if str(ad.get("deed", "")) != "" and not ArcData.deeds().has(str(ad["deed"])):
 			errors.append("%s — deed: нет вида поступка «%s» (deeds.json)" % [where, ad["deed"]])
 		var dose: String = str(ad.get("dose", ""))
@@ -205,6 +221,7 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		"id": id,
 		"base": base if base != "" else id,
 		"verb": str(ad.get("verb", "")),
+		"lever": str(ad.get("lever", "")),
 		"label": label,
 		"kind": kind,
 		"target": target,
@@ -658,8 +675,8 @@ func _finish(id: String) -> void:
 	# Отношения (#125): кража и поступок с пометкой — сдвиг у тех, кто видел.
 	if str(a["verb"]) == "steal":
 		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "")
-	if str(a["deed"]) != "":
-		Relations.act("deed")
+	if str(a["deed"]) != "" or (str(a["lever"]) != "" and str(a["lever"]) != "say" and str(a["verb"]) != "steal"):
+		Relations.act("deed")  # след рычага: кто видел — знает, что это Ной (кража — своим поступком выше)
 	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
@@ -865,6 +882,11 @@ func add_wine(who: String) -> void:
 
 ## Подсказка на кнопке при наведении: первая строка hint с выполненными условиями (Ной
 ## предсказывает только то, что уже видел), иначе «Посмотрим, что будет». Только показ.
+## Какой из пяти рычагов (LEVERS) это действие, или "" — для значка на кнопке (показ).
+func lever_of(id: String) -> String:
+	return str(actions.get(id.get_slice(DOSE_SEP, 0), {}).get("lever", ""))
+
+
 func hint(id: String) -> String:
 	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
 	var text: String = NO_HINT
