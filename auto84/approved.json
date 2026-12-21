@@ -1,0 +1,116 @@
+{
+	"agnes_2": {
+		"layout": "[[57118, 274968, 3], [28216, 155700, 3]]",
+		"rig": "2189235375",
+		"shape": "0bd44c802541afd7df1175ff115c045983029f574ab4d12bf1d67187fed9cb1e",
+		"uv_skin": "5bcb102b111eb2d39078be228789fbde3cff9888b48ab10bab3d9dbe088ede03"
+	},
+	"archer": {
+		"layout": "[[58351, 272874, 3], [29404, 155736, 3]]",
+		"rig": "1964231478",
+		"shape": "7098abda50a92a6974d0a377bb4ef8c80855f169477164a52ad58939d51176f7",
+		"uv_skin": "14dde181143d2793b4237e3408fc11242e195d230b02d9474d1285b9dd0479d2"
+	},
+	"beggar": {
+		"layout": "[[58062, 256971, 3], [28185, 155715, 3]]",
+		"rig": "2259216933",
+		"shape": "9f2796b91258de8cf74d33c8845a273afe2fc1039e21a14b0c60c4e135982072",
+		"uv_skin": "81ba6f7f4b37e42e5515c86506324c4b3bec60287d78f27bd8ab835224a94357"
+	},
+	"goblin": {
+		"layout": "[[67409, 267681, 3], [28214, 155847, 3], [840, 4920, 3]]",
+		"rig": "3521294644",
+		"shape": "8ab30c39738ee9e38850e7a7c51680d47d5e60cf3bae658bf353ecf25ca67dbe",
+		"uv_skin": "7b219a68a22b16c4b0f4343184c13cdcd90a071ad8927d67d33846b17cac8368"
+	},
+	"goblin_archer": {
+		"layout": "[[58496, 271248, 3], [28214, 155694, 3], [840, 4920, 3]]",
+		"rig": "3957155035",
+		"shape": "7010e9a8d3eae38de9ade0e2723de49bbdc5b3771899459fdcbaecb810f416fd",
+		"uv_skin": "0f5fa85dfa0fd71de429d9387daf170b9c0795b30faeccb5400be4a51f1633bc"
+	},
+	"goblin_chief": {
+		"layout": "[[76534, 276147, 3], [28221, 155727, 3], [840, 4920, 3]]",
+		"rig": "2750908601",
+		"shape": "c19732b15d2f5df3465daa42c96a264a75c13cd1f4a7c9df727ca4de9f4131e6",
+		"uv_skin": "fcb4aaf9f7e8d9225abc73bef1cc2a1cb219d5f549dde90e857057ba38504d20"
+	},
+	"goblin_scavenger": {
+		"layout": "[[74157, 277269, 3], [28227, 155787, 3], [840, 4920, 3]]",
+		"rig": "4215145480",
+		"shape": "134f5940a75225bfb06bb5772af64e84f17dab2f0b65e6695778a91e293f8938",
+		"uv_skin": "f6eb50e441f663b86f31613ce11ad370777827aa3f7b20048dfe5fbebdd32ee5"
+	},
+	"hilda": {
+		"layout": "[[64308, 276174, 3], [28198, 155700, 3]]",
+		"rig": "170796694",
+		"shape": "f853609610d5665172f97730465229aa9f65324942428ebd123debd8f45cacb1",
+		"uv_skin": "fc6e5d5030ac98ac5590027e74c031d9a1e25059a0876af80d81db966682a5ed"
+	},
+	"horst": {
+		"layout": "[[56890, 268803, 3], [28238, 155973, 3]]",
+		"rig": "578157831",
+		"shape": "0df66672fe3f9be35572b0d774fc0a6553585549c8d451d537d7ac9943b3d4cf",
+		"uv_skin": "8fdc819a3872ac0980bf4f143db2dfcab08c7c4bccf8439f9020b87cde876423"
+	},
+	"knight": {
+		"layout": "[[55607, 274143, 3], [28242, 155985, 3]]",
+		"rig": "3322129256",
+		"shape": "a9c6bd4ed788a4c917caacde8dee46ddb171e4a7c7b9559aa382e1f1eee22bb3",
+		"uv_skin": "f1f0d827643502caeb51686a06468e948c31758fc026d4536b9c9206b9e23a9c"
+	},
+	"laska": {
+		"layout": "[[52376, 270141, 3], [28218, 155787, 3]]",
+		"rig": "2390744098",
+		"shape": "37b8800cdf71c7f36ac27ba30c329f4259307b2c01e8c3c5cbd60fd1d7cfdab3",
+		"uv_skin": "5a291b041844a58171368c67b566ddcc581c504b8f5e1562d43d40f377004f9c"
+	},
+	"matilda": {
+		"layout": "[[63222, 275304, 3], [29356, 155688, 3]]",
+		"rig": "4186146455",
+		"shape": "ab73820c76d5a4375abed4c34d4677fafa4f70513f01b2a0a1d7de12d5e9fe61",
+		"uv_skin": "04e389f1d547bc473f864646eac86b65e47c8261d82971e9b642d2ff96f91ac9"
+	},
+	"noah": {
+		"layout": "[[82714, 385260, 3], [31207, 171858, 3]]",
+		"rig": "3943237975",
+		"shape": "e883aa41f2dd01c2a39f6fb807896d6a51d6ed1b960c0cff848c54bfba11c25f",
+		"uv_skin": "3c673445d859ddfeb54429bdc93026e288a48e0657e55d2d68edd010da6d9306"
+	},
+	"pia": {
+		"layout": "[[60694, 275658, 3], [28232, 155712, 3]]",
+		"rig": "2796008890",
+		"shape": "ca233aa772a1d94c18ee475398d0a8531a73d0e66be9996cae67469a759ddf5e",
+		"uv_skin": "e13e5418cda9a8349dcfc9976442d61bda207e5829962eac9f13ab2640c8554b"
+	},
+	"shchuka": {
+		"layout": "[[57886, 271956, 3], [28202, 155856, 3]]",
+		"rig": "3762078324",
+		"shape": "4fb8fd7c6a0bc50d82fd078b506beb122903df0f385edce1e4a85b93aaadafb4",
+		"uv_skin": "e2042da6de5602755c31bd3fd7e5d8e306d0ff582e1dcf878ba4295f6dfbe200"
+	},
+	"sivy": {
+		"layout": "[[62869, 275706, 3], [28228, 155898, 3]]",
+		"rig": "3315376961",
+		"shape": "80b7afc741a1cfbd581820c7f0cadb130ea6efa338459ee9bba4b5dfc07e3c10",
+		"uv_skin": "039406dac677c003736676b06ac4f65084ceeb35e61046fc7b75869bec75aa58"
+	},
+	"spearman": {
+		"layout": "[[55468, 273468, 3], [28193, 155802, 3]]",
+		"rig": "1096501250",
+		"shape": "1d491b3a245584faf5abb574dddd2213ecf18b4657eeece0eef8a89ffcda81db",
+		"uv_skin": "3a820a0644c634ee0f449da168dff0ff204af7a2e357f577ff8135b70475e36d"
+	},
+	"veronika": {
+		"layout": "[[64018, 278124, 3], [28231, 155664, 3]]",
+		"rig": "1305673271",
+		"shape": "36061eb1810b308f5cc6f8b03f6760f24265475bcbba65f9308a008360510109",
+		"uv_skin": "58474ae5137e951a7a8d23af2788b869dfd3b2f4e3de0c64e1b3b033defc6c4d"
+	},
+	"yon": {
+		"layout": "[[59826, 271689, 3], [15030, 79341, 3]]",
+		"rig": "1756499451",
+		"shape": "0ca57e458002cc4acae2f4d4b74e79062b5bf7ded230c0e14105ea9b63988baa",
+		"uv_skin": "a6a68f7ba4b6334fda4cc35d3f2fde2411fc705c2e468488835a47304cf0b065"
+	}
+}

@@ -48,6 +48,26 @@ func test_scatter_repeats_independent_of_cell_order() -> void:
 	assert_gt(dense,sparse)
 
 
+func test_short_grass_fills_gaps_without_moving_tall_grass() -> void:
+	var land := Layout.new()
+	var cell := Vector2i(23,69)
+	var original := land.scatter(cell,Vector2.ONE)
+	var low := land.undergrowth(cell,Vector2.ONE)
+	assert_true(land.undergrowth(cell,Vector2.ZERO).is_empty())
+	assert_eq(land.scatter(cell,Vector2.ONE),original)
+	assert_eq(land.undergrowth(cell,Vector2.ONE),low)
+	assert_gt(low.size()/6,8)
+	for i: int in range(0,low.size(),6):
+		assert_between(low[i+2],.09,.214)
+		assert_eq(Vector2i(low[i],low[i+1]),cell)
+	var arrays := Layer._grass_mesh(true,true).surface_get_arrays(0)
+	var rows := {}
+	for id: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+		assert_eq(id.y,1.)
+		rows[int(id.x)] = true
+	assert_eq(rows.size(),8)
+
+
 func test_meadow_has_clearings_and_dense_clumps() -> void:
 	var land := Layout.new()
 	var meadow := 0
@@ -126,6 +146,52 @@ func test_shrubs_boost_only_allowed_cells() -> void:
 	var thick := land.scatter(cell,zone)
 	assert_gt(thick.size(),plain.size())
 	assert_true(land.scatter(cell,Vector2.ZERO).is_empty())
+
+
+func test_eight_planes_share_a_root_and_cover_half_a_turn() -> void:
+	for low: bool in [false,true]:
+		var arrays := Layer._grass_mesh(true,low).surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var ids: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		assert_eq(vertices.size(),32)
+		assert_eq(arrays[Mesh.ARRAY_INDEX].size(),48)
+		for plane: int in 8:
+			var axis := Vector3.RIGHT.rotated(Vector3.UP,plane*PI/8.)
+			for level: int in 2:
+				var i := plane*4+level*2
+				assert_eq(ids[i],Vector2(plane,float(low)))
+				assert_true((vertices[i+1]-vertices[i]).is_equal_approx(axis))
+				var center := Vector3.UP*float(level)
+				assert_true(vertices[i].lerp(vertices[i+1],.5).is_equal_approx(center))
+
+
+func test_zoom_reuses_meshes_and_keeps_shared_planes() -> void:
+	var layer: Layer = SCENE.instantiate()
+	add_child_autofree(layer)
+	var batch: MultiMesh = layer._green.keys()[0]
+	var original := batch.mesh
+	var count := layer.total
+	for size: float in [7.,8.5,10.,11.5,13.,7.,10.]:
+		layer.update_lod(size)
+		var expected := 16 if size==7. else (4 if size==13. else 8)
+		assert_eq(layer.active_planes,expected)
+		assert_eq(batch.mesh.surface_get_array_len(0),expected*4)
+		assert_eq(layer.total,count)
+		if expected==8:
+			assert_eq(batch.mesh,original)
+		var arrays := batch.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var ids: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i: int in expected:
+			var slot := int(ids[i*4].x)
+			var angle := (slot%8)*PI/8.+(PI/16. if slot>=8 else 0.)
+			assert_true((vertices[i*4+1]-vertices[i*4]).is_equal_approx(Vector3.RIGHT.rotated(Vector3.UP,angle)))
+
+
+func test_dry_grass_keeps_single_drawing() -> void:
+	var dry := Layer._grass_mesh(false).surface_get_arrays(0)
+	for id: Vector2 in dry[Mesh.ARRAY_TEX_UV2]:
+		assert_eq(id,Vector2.ZERO)
 
 
 func test_multimesh_layers_and_clearance() -> void:

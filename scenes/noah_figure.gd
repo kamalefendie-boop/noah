@@ -221,7 +221,7 @@ func _build_model() -> bool:
 	if not ResourceLoader.exists(NOAH_MODEL) or not ResourceLoader.exists(HUMANOID_ANIMS):
 		push_warning("NoahFigure: нет модели Ноя или анимаций — капсула")
 		return false
-	var scene: PackedScene = load(NOAH_MODEL) as PackedScene
+	var scene: PackedScene = preload("res://auto84/cache.gd").prepared_scene(NOAH_MODEL, "noah")
 	var lib: AnimationLibrary = load(HUMANOID_ANIMS) as AnimationLibrary
 	if scene == null or lib == null:
 		push_warning("NoahFigure: модель Ноя не загрузилась — капсула")
