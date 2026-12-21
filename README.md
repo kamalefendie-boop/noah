@@ -20,4 +20,3 @@
 | [NO-422](https://github.com/kamalefendie-boop/noah/issues/422) | Основное прохождение в рисованном лагере и первая петля | Пауза | codex-b8aeec422a390123 | Синхронизировано: main c6b9bb5f (#446), снимки и пути актуальны; работать от main · data/grey |
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
-| [NO-449](https://github.com/kamalefendie-boop/noah/issues/449) | Установить игровой ракурс 50°/45° и начальное приближение 7 | Свободно | — | Камера 50/45, размер 7. Локальный коммит 96e4a859 от a8ada696 для общего #448, передано Аудиту. Не брать повторно. |
