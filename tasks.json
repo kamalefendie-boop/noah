@@ -212,7 +212,15 @@
       "issue": 448,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "tests/test_integrated_game.gd",
+        "tests/test_integrated_game.gd.uid",
+        "docs/reviews/integration-448.md"
+      ],
+      "note": "",
+      "updated": "2026-12-21T21:11:52+00:00"
     }
   }
 }
