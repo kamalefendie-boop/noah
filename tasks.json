@@ -91,15 +91,9 @@
       "issue": 442,
       "after": [],
       "manual": false,
-      "state": "blocked",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "scenes/interactions",
-        "tests/test_interaction_marks.gd",
-        "tests/test_interaction_marks.gd.uid"
-      ],
-      "note": "Передано Аудиту для единого #448. Готово в integration-check/restore442, см. HANDOFF.md. ccd07ff7 уже в #446.",
-      "updated": "2026-12-21T21:18:40+00:00"
+      "state": "free",
+      "note": "Итог принят у визуала, перенос через общий PR #448. Не брать повторно.",
+      "updated": "2026-12-21T21:19:30+00:00"
     },
     "NO-444": {
       "title": "Повторный аудит анимаций игры и источников движений",
