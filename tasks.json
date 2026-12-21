@@ -78,28 +78,6 @@
       "slot": true,
       "pr": 401
     },
-    "NO-399": {
-      "title": "Рисованный лагерь — проба на восточном углу",
-      "issue": 399,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b2c7d5e605c46149",
-      "areas": [
-        "docs/art/paint-probe",
-        "docs/art/review/399",
-        "scenes/levels/paint_probe",
-        "assets/paint_probe",
-        "shaders/paint_probe",
-        "tests/test_paint_probe.gd",
-        "tests/test_paint_probe.gd.uid"
-      ],
-      "note": "Публичное слияние PR 431 на 066d9bcf вместе с безопасной частью от NO-421",
-      "updated": "2026-12-21T00:55:46+00:00",
-      "slot": true,
-      "pr": 431,
-      "merging": true
-    },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
       "issue": 420,
