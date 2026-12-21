@@ -153,7 +153,7 @@
       "issue": 440,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/senses.gd",
@@ -164,8 +164,8 @@
         "tests/test_environment.gd",
         "scenes/world_view.gd"
       ],
-      "note": "PR #441? код и заглушки готовы; серая арка ждёт NO-422",
-      "updated": "2026-12-21T14:56:51+00:00"
+      "note": "PR #441: свет, укрытия, шумные предметы, пологи — код и заглушки; серая арка ждёт NO-422",
+      "updated": "2026-12-21T15:02:58+00:00"
     }
   }
 }
