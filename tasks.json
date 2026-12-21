@@ -74,9 +74,10 @@
         "scenes/levels/camp/tent_styles.json"
       ],
       "note": "PR 401 на 6cf9423b входит в PR 431 на 066d9bcf. CI прошёл. Решение по PR 401 за координатором.",
-      "updated": "2026-12-21T00:49:11+00:00",
+      "updated": "2026-12-21T00:58:11+00:00",
       "slot": true,
-      "pr": 401
+      "pr": 401,
+      "merging": true
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
