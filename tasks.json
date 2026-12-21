@@ -113,7 +113,7 @@
       "issue": 435,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "assets/anim",
@@ -152,9 +152,10 @@
         "assets/sound",
         "readme.md"
       ],
-      "note": "",
-      "updated": "2026-12-21T18:05:18+00:00",
-      "slot": true
+      "note": "c934fd9d GUT 1649/1651, 2 pending, 0 падений, запуск 60 кадров. Проверка Actions.",
+      "updated": "2026-12-21T18:06:09+00:00",
+      "slot": true,
+      "pr": 443
     },
     "NO-436": {
       "title": "Стелс без текста: цвет конуса, реакция, слух",
