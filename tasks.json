@@ -113,6 +113,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-436": {
+      "title": "Стелс без текста: цвет конуса, реакция, слух",
+      "issue": 436,
+      "after": [
+        "NO-435"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
