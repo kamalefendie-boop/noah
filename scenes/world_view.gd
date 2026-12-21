@@ -60,6 +60,7 @@ const STATE_WORDS: Dictionary = {
 	"shown": "показана мерка", "ready": "готово",
 	"full": "доверху", "empty": "пусто", "drugged": "с примесью", "ok": "в порядке",
 	"sawn": "виден подпил", "lit": "горит", "out": "потушен",
+	"stacked": "сложены", "knocked": "раскиданы", "open": "поднят", "closed": "опущен",
 }
 ## Alt: мягкая подсветка мирных целей без имён. В бою подсветкой поля ведает Combat.
 var inspect_all: bool = false

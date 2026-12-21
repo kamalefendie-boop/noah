@@ -143,7 +143,7 @@ func test_hostile_witness_of_theft_goes_to_report_and_it_is_a_catch() -> void:
 	_nobody_sees()
 	Relations.act("theft", "", ["yon"])
 	Relations.shift("yon", "noah", "trust", -5)
-	var to: String = Perception.report_to()
+	var to: String = Witnesses.report_to()
 	assert_ne(to, "")
 	Relations.influence_minute(WorldState.step)
 	assert_eq(str(FacesState.of().reports["yon"]), "theft", "пошёл доносить")

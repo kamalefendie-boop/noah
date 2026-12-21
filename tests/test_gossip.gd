@@ -31,6 +31,10 @@ func _together(a: String, b: String) -> void:
 	var cell: Vector2i = WorldState.person_cell(a)
 	WorldState.npcs[b]["x"] = cell.x
 	WorldState.npcs[b]["y"] = cell.y + 1
+	# Куда смотрят, задаёт тест, а не снимок (#436): a — на b, b — на a вполоборота (влево-вверх),
+	# так клетка справа от a у b вне взгляда.
+	WorldState.npcs[a]["dir"] = Rules.dir_towards(cell, cell + Vector2i(0, 1))
+	WorldState.npcs[b]["dir"] = Rules.dir_towards(cell + Vector2i(0, 1), cell + Vector2i(-1, 0))
 
 
 func _ids() -> Array[String]:

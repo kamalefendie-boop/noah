@@ -36,7 +36,8 @@ static func load_arc(errors: Array[String]) -> void:
 	view.merge(d.get("view", {}), true)
 	edge_divisor = maxi(1, int(d.get("edge_divisor", 2)))
 	notice = {"full": 96, "glance": 32, "decay": 4, "loiter_minutes": 1, "light": [1, 2, 4], "near": 4, "near_cells": 2,
-			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2}
+			"gait": {"run": 4, "walk": 2, "sneak": 0, "still": 0}, "busy": 2, "forbidden_mult": 2, "alert_mult": 2,
+			"min_react_steps": 11}
 	notice.merge(d.get("notice", {}), true)
 	if (notice["light"] as Array).size() != 3:
 		errors.append("senses.json: notice.light — три числа: темно, полумрак, светло")
@@ -64,7 +65,8 @@ static func load_arc(errors: Array[String]) -> void:
 				errors.append("%s — нужна клетка cell [x, y] или object" % where)
 				continue
 			cell = Vector2i(int(c[0]), int(c[1]))
-		lights.append({"id": str(ld.get("id", "")), "cell": cell, "bright": int(ld.get("bright", 0)),
+		lights.append({"id": str(ld.get("id", "")), "cell": cell, "object": str(ld.get("object", "")),
+				"bright": int(ld.get("bright", 0)),
 				"dim": int(ld.get("dim", 0)), "if": Rules.compile_world_conditions(ld.get("if", []), where, errors)})
 	_zones = []
 	var zones: Dictionary = ArcData.zones()
@@ -94,6 +96,25 @@ static func load_arc(errors: Array[String]) -> void:
 
 
 # --- свет -----------------------------------------------------------------
+
+## Горят ли сейчас огни-предметы (senses.json → lights с object): по порядку lights, только они.
+## Действие Ноя сравнивает до и после (Actions._finish → Perception.lights_changed, #440).
+static func object_lights_lit() -> Array[bool]:
+	var out: Array[bool] = []
+	for l: Dictionary in lights:
+		if str(l["object"]) != "":
+			out.append(Rules.check(l["if"]))
+	return out
+
+
+## Огни-предметы по тому же порядку: [{cell, dim}].
+static func object_lights() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for l: Dictionary in lights:
+		if str(l["object"]) != "":
+			out.append({"cell": l["cell"], "dim": int(l["dim"])})
+	return out
+
 
 ## Свет в клетке: 2 — светло, 1 — полумрак, 0 — темно.
 static func light_at(cell: Vector2i) -> int:
@@ -264,6 +285,17 @@ static func notice_glance() -> int:
 	return 1 if instant_notice else int(notice["glance"])
 
 
+## Внимание после шага: + rate, но от «?» до полного — не меньше min_react_steps шагов при любых
+## множителях (решение автора 21.12.2026, #436: игрок успевает среагировать на «?»).
+static func notice_after(before: int, rate: int) -> int:
+	var now: int = mini(notice_full(), before + rate)
+	if instant_notice:
+		return now
+	var cap: int = maxi(1, (notice_full() - notice_glance()) / maxi(1, int(notice["min_react_steps"])))
+	# Перешёл «?» — встаёт ровно на нём: отсчёт до поимки идёт с того шага, когда «?» показался.
+	return mini(now, notice_glance() if before < notice_glance() else before + cap)
+
+
 ## Сколько внимания за шаг: свет клетки Ноя, близость, как он движется, занят ли делом,
 ## запретное место, насторожен ли смотрящий, краем глаза или прямо.
 static func notice_rate(watcher: String, forbidden: bool) -> int:
@@ -285,11 +317,21 @@ static func notice_rate(watcher: String, forbidden: bool) -> int:
 		rate += int(gait.get("run" if WorldState.gait == "run" else "walk", 0))
 	if forbidden:
 		rate = roundi(rate * float(notice["forbidden_mult"]))
+	# «Злят чужие у его вещей» (#440): в его месте (zones.json → owners) замечает вдвое быстрее.
+	if Faces.has_trait(watcher, "guards_things") and _in_own_place(watcher, noah):
+		rate *= 2
 	if int(WorldState.npc_state(watcher, "alert")) > 0:
 		rate = roundi(rate * float(notice["alert_mult"]))
 	if not Perception.in_center(me, WorldState.person_dir(watcher), noah):
 		rate = maxi(1, rate / edge_divisor)
 	return maxi(1, rate)
+
+
+static func _in_own_place(who: String, cell: Vector2i) -> bool:
+	for z: Variant in Perception.zone_access_data:
+		if (Perception.zone_access_data[z]["owners"] as Array).has(who) and Rules.in_zone(cell, str(z)):
+			return true
+	return false
 
 
 static func steps(key: String) -> int:

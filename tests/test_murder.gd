@@ -210,5 +210,5 @@ func test_killing_own_holder_before_the_squad_is_murder_in_camp() -> void:
 	World.submit("cstab:m")
 	World.step()
 	var rec: Dictionary = WorldState.murders[0]
-	assert_eq(rec["witnesses"], [Perception.SQUAD], "отряд видел")
+	assert_eq(rec["witnesses"], [Witnesses.SQUAD], "отряд видел")
 	assert_gt(int(rec["report_at"]), 0, "доложат — петля")

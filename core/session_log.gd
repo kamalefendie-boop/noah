@@ -348,9 +348,12 @@ func _log_breakdown(last: Dictionary) -> void:
 ## Смерть: последняя настоящая (запись срыва идёт после неё — отдельным событием breakdown).
 ## Ступень усталости Ноя, если он умер в бою (мир ещё старый: показ смерти идёт до отката).
 var _death_fatigue: String = ""
+## Где умер Ной (#436, карта смертей для подгонки): клетка до отката, ставит показ смерти.
+var _death_cell: Array = []
 
 
 func _on_death_presenting(_info: Dictionary) -> void:
+	_death_cell = [WorldState.noah_x, WorldState.noah_y]
 	_death_fatigue = ["fresh", "winded", "spent"][Combat.tier(Combat.NOAH)] if Combat.tier(Combat.NOAH) >= 0 else ""
 
 
@@ -395,10 +398,12 @@ func _on_death() -> void:
 			"stress_cost": cost, "stress": Head.stress, "stage": str(Growth.stage()["id"]),
 			"from": d["from"], "to": d["to"], "life_s": life_s,
 			"familiar_s": familiar_s, "rewards": rewards, "deaths": Head.deaths.size(),
-			"fatigue": _death_fatigue})
+			"fatigue": _death_fatigue, "cell": _death_cell})
 	if d.get("second_limit", false):
 		event("second_limit", {"cause": cause, "stress": Head.stress})
 	_death_fatigue = ""
+	_death_cell = []
+	_glances.clear()
 	_new_life()
 	_write_summary()
 	_death_ms = now
@@ -592,8 +597,43 @@ func minigame(game: String, width: float, result: Variant, pass_number: int, ela
 			"pass": pass_number, "elapsed_ms": elapsed_ms})
 
 
+## Стелс для подгонки чисел (#436): где и как заметили — свет, походка, расстояние, доступ,
+## край глаза, насторожен ли; при поимке и погоне — сколько прошло от «?» (react_s, react_steps).
+## Счётчики итога: stealth_glances, stealth_escapes (ушёл после «?»), stealth_caught, stealth_chases.
+var _glances: Dictionary = {}
+
+
 func notice(who: String, phase: String, what: String = "") -> void:
-	_ux_event("notice", {"who": who, "phase": phase, "what": what})
+	var data: Dictionary = {"who": who, "phase": phase, "what": what}
+	if not _quiet() and WorldState.npcs.has(who):
+		data.merge(_stealth_context(who))
+		var mark: Array = _glances.get(who, [])
+		match phase:
+			"glance":
+				_glances[who] = [Time.get_ticks_msec(), WorldState.step]
+				_count("stealth_glances")
+			"reset":
+				if not mark.is_empty():
+					_count("stealth_escapes")
+				_glances.erase(who)
+			"caught", "chase":
+				_count("stealth_caught" if phase == "caught" else "stealth_chases")
+				if not mark.is_empty():
+					data["react_s"] = snappedf(float(Time.get_ticks_msec() - int(mark[0])) / 1000.0, 0.1)
+					data["react_steps"] = WorldState.step - int(mark[1])
+				if phase == "caught":
+					_glances.erase(who)
+	_ux_event("notice", data)
+
+
+func _stealth_context(who: String) -> Dictionary:
+	var noah: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = WorldState.person_cell(who)
+	var gait: String = "still" if WorldState.path.is_empty() else ("sneak" if WorldState.sneak else WorldState.gait)
+	return {"cell": [noah.x, noah.y], "light": Senses.light_at(noah), "gait": gait,
+			"dist": Rules.dist(me, noah), "access": Perception.access_at(noah),
+			"alert": int(WorldState.npc_state(who, "alert")) > 0,
+			"edge": not Perception.in_center(me, WorldState.person_dir(who), noah)}
 
 
 ## Вход через границу зоны, которая сейчас определяет доступ. Вызывается до проверки поимок.

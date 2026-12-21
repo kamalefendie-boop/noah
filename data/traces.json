@@ -4,6 +4,8 @@
 		{"type": "died", "at": "bed", "label": "пустая лежанка"},
 		{"type": "died", "at": "cell", "after_minutes": 720, "label": "свежая могила"},
 		{"type": "wounded", "at": "cell", "for_minutes": 360, "label": "кровь на земле"},
+		{"type": "place_changed", "state": "out", "at": "object", "for_minutes": 240, "label": "погасший огонь"},
+		{"type": "place_changed", "state": "knocked", "at": "object", "for_minutes": 240, "label": "раскиданная посуда"},
 		{"type": "place_changed", "state": "burned", "at": "object", "label": "пепелище"},
 		{"type": "place_changed", "state": "broken", "at": "object", "label": "обломки"}
 	]

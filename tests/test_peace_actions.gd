@@ -220,9 +220,13 @@ func test_sneaking_doubles_time_and_makes_no_noise() -> void:
 func test_hint_on_the_button() -> void:
 	_put("sivy")
 	WorldState.give_item("wine_jug")
-	assert_eq(Actions.hint("pour_wine@sivy"), Actions.NO_HINT, "ничего не видел — «Посмотрим, что будет»")
+	# Рычаг (подмешать) всегда говорит, что будет вообще (решение автора 21.12.2026, «Пять действий»);
+	# увиденное раньше уточняет подсказку.
+	var general: String = Actions.hint("pour_wine@sivy")
+	assert_ne(general, Actions.NO_HINT, "ничего не видел — общая подсказка рычага")
 	WorldState.set_npc_state("sivy", "drunk", 1)
-	assert_eq(Actions.hint("pour_wine@sivy"), "Ещё кружка — и свалится.")
+	assert_eq(Actions.hint("pour_wine@sivy"), "Ещё кружка — и свалится.", "видел — точнее")
+	assert_ne(general, "Ещё кружка — и свалится.")
 
 
 # --- «Ловкость рук», «Метание», «Травы и раны» 3 ------------------------------------

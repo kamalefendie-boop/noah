@@ -289,6 +289,8 @@ func restore(s: Dictionary) -> void:
 	if not src_errand.is_empty():
 		errand = {"id": str(src_errand.get("id", "")), "status": str(src_errand.get("status", "")),
 				"away": int(src_errand.get("away", 0)), "stay": int(src_errand.get("stay", 0))}
+		if src_errand.has("done_at"):
+			errand["done_at"] = int(src_errand["done_at"])
 	observations = []
 	for o: Variant in s.get("observations", []):
 		var e: Array = o
@@ -384,7 +386,8 @@ func restore(s: Dictionary) -> void:
 			wit.append(str(w))
 		murders.append({"who": str(md.get("who", "")), "x": int(md.get("x", 0)), "y": int(md.get("y", 0)),
 				"step": int(md.get("step", 0)), "killed": bool(md.get("killed", true)), "witnesses": wit,
-				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))})
+				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0)),
+				"found_at": int(md.get("found_at", 0))})
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
 	for p: StatePart in _parts:
@@ -563,6 +566,16 @@ func give_item(id: String) -> void:
 		(items["pockets"] as Array).append(id)
 		return
 	ground.append([noah_x, noah_y, id])
+
+
+## Поместится ли вещь при себе (руки, карманы; нож — всегда на перевязь).
+func can_take(id: String) -> bool:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if slot == "knives":
+		return true
+	if slot == "hands":
+		return str(items["hands"]) == ""
+	return (items["pockets"] as Array).size() < MAX_POCKETS
 
 
 func take_item(id: String) -> void:

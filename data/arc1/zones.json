@@ -1,5 +1,5 @@
 {
-	"_note": "hideout — укрытие Ноя: проспал здесь до конца, никто не нашёл — облегчение safety (#120). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
+	"_note": "hideout — укрытие Ноя: проспал здесь до конца, никто не нашёл — облегчение safety (#120). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border). Сдвиги доступа (#438, «Исследование лагеря»): owners — хозяева места: кто-то из них внутри — строже на ступень; pass_items — ноша по делу в руках: мягче на ступень (не ночью и не в тревогу); тревога (alarm:body, нашли тело) — подозрительное становится запретным; refuge — где спит Ной: если тут можно, перекрывает подозрительное вокруг (ночной лагерь), но не запретное.",
 	"campfire": {
 		"label": "у костра",
 		"rect": [
@@ -67,7 +67,15 @@
 			]
 		],
 		"access": "forbidden",
-		"floor": "boards"
+		"floor": "boards",
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"laska_tent": {
 		"label": "у Ласки",
@@ -107,7 +115,18 @@
 				12
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"owners": [
+			"shchuka"
+		],
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"common_tent": {
 		"label": "в общем шатре",
@@ -127,7 +146,15 @@
 				13
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"sivy_tent": {
 		"label": "у Сивого",
@@ -147,7 +174,18 @@
 				25
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"owners": [
+			"sivy"
+		],
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"healer_tent": {
 		"label": "у лекарки",
@@ -167,7 +205,19 @@
 				28
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"owners": [
+			"hilda"
+		],
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread",
+			"wound_herbs"
+		]
 	},
 	"agnes_tent": {
 		"label": "у Агнес",
@@ -187,7 +237,18 @@
 				26
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"owners": [
+			"agnes"
+		],
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"whores_tent": {
 		"label": "у палатки шлюх",
@@ -207,7 +268,21 @@
 				27
 			]
 		],
-		"access": "suspicious"
+		"access": "suspicious",
+		"owners": [
+			"lia",
+			"pia",
+			"veronika",
+			"matilda"
+		],
+		"pass_items": [
+			"bucket",
+			"tray",
+			"firewood",
+			"wine_jug",
+			"supper_bowl",
+			"bread"
+		]
 	},
 	"kitchen_tent": {
 		"label": "на кухне",
@@ -227,7 +302,8 @@
 				22
 			]
 		],
-		"access": "allowed"
+		"access": "allowed",
+		"refuge": true
 	},
 	"yard": {
 		"label": "во дворе",
@@ -337,7 +413,21 @@
 				15
 			]
 		],
-		"access": "allowed"
+		"access": "allowed",
+		"access_rules": [
+			{
+				"if": [
+					"daypart:night"
+				],
+				"access": "suspicious"
+			},
+			{
+				"if": [
+					"daypart:deep_night"
+				],
+				"access": "suspicious"
+			}
+		]
 	},
 	"ford": {
 		"label": "у брода",
