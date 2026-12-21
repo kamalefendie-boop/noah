@@ -69,7 +69,7 @@
       "issue": 421,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "assets/characters/agnes_2/agnes_2_rigged.glb.import",
@@ -101,9 +101,10 @@
         "tests/test_auto84.gd.uid",
         "tests/test_grass.gd"
       ],
-      "note": "Публичный этап codex/421-public-cast 08fdaa52, полный локальный вариант не публиковать",
-      "updated": "2026-12-21T01:01:33+00:00",
-      "slot": true
+      "note": "6a4f512b, публичная часть. GUT 1468, 2 в ожидании, 0 падений, запуск прошёл",
+      "updated": "2026-12-21T01:02:09+00:00",
+      "slot": true,
+      "pr": 434
     },
     "NO-422": {
       "title": "Основное прохождение в рисованном лагере и первая петля",
