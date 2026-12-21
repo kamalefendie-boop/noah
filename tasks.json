@@ -187,10 +187,19 @@
         "wash/flame.gdshader.uid",
         "wash/kiln.gdshader",
         "wash/kiln.gdshader.uid",
-        "wash/wash.json"
+        "wash/wash.json",
+        "scenes/levels/camp/prop.gd",
+        "wash/effects.gd",
+        "wash/effects.gd.uid",
+        "wash/embers.gdshader",
+        "wash/embers.gdshader.uid",
+        "wash/stride.gd",
+        "wash/stride.gd.uid",
+        "tests/test_wash.gd",
+        "tests/test_wash.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-21T21:00:02+00:00"
+      "updated": "2026-12-21T21:06:34+00:00"
     }
   }
 }
