@@ -138,6 +138,7 @@ func open_for(who: String, run: bool) -> void:
 		b.custom_minimum_size.x = 205
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		Ink.style(b, entry["hold"])
+		preload("res://scenes/interactions/glyphs.gd").decorate(b, id)
 		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 			var skin: StyleBox = b.get_theme_stylebox(state)
 			skin.content_margin_left = 38

@@ -470,6 +470,7 @@ func _refresh_buttons() -> void:
 		hover_line.bind(b, str(list[i].get("hint", "")))
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
+		preload("res://scenes/interactions/glyphs.gd").decorate(b, id)
 		if list[i]["hold"]:
 			b.text += "\nУдерживай · 0,6 с"
 			_bind_hold(b, list[i])

@@ -1,0 +1,188 @@
+extends Node2D
+const Targets = preload("targets.gd")
+const Signs = preload("glyphs.gd")
+const Edges = preload("silhouettes.gd")
+const TONES := [Color("82ac9a98"), Color("9ae6cba8"), Color("92f0d7ec"), Color("cdfce9")]
+var targets := Targets.new()
+var view: WorldView
+var hud: Hud
+var edges := Edges.new()
+var badges: Array[Dictionary] = []
+var borders: Array[Dictionary] = []
+var _camp: Dictionary = {}
+var _old_alt := false
+var _parts: Dictionary = {}
+var _next_commands := 0
+
+
+func bind(world: WorldView, ui: Hud) -> void:
+	view = world
+	hud = ui
+	var stage := view.get_node_or_null("CampBackdrop")
+	if stage:
+		_camp = stage.get("objects")
+	process_priority = 3
+	edges.show_behind_parent = true
+	add_child(edges)
+
+
+func pointed() -> String:
+	var key := view.pointed_target()
+	if key != "":
+		return key
+	var cell := view.hover_cell
+	if cell.x < 0:
+		return ""
+	var best := ""
+	var area := 2147483647
+	for candidate: String in targets.ids:
+		if candidate.begins_with("zone:"):
+			var rect: Rect2i = Rules.ctx().zone_rects[candidate.get_slice(":", 1)]
+			if rect.has_point(cell) and rect.get_area() < area:
+				best = candidate
+				area = rect.get_area()
+	return best
+
+
+func hint() -> String:
+	var key := pointed()
+	if key == "" or not targets.has_target(key) or not WorldState.combat.is_empty():
+		return ""
+	return targets.describe(key, true).tip
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(view) or not is_instance_valid(hud):
+		return
+	var camera := get_viewport().get_camera_3d()
+	var peace := WorldState.combat.is_empty() and not view.held and not view.is_playing()
+	if peace and not Hud.debug:
+		for label: Label3D in view._objects.values():
+			label.hide()
+	# Оставляем inspect_all для лута и боевых подписей, заменяем старую заливку мирных целей.
+	if view.inspect_all and not _old_alt and peace:
+		for mat: StandardMaterial3D in view._glow:
+			mat.emission_enabled = false
+		for data: Dictionary in view._people.values():
+			var fig: PersonFigure = data.get("figure")
+			if fig and fig.glow and view._glow.has(fig.glow):
+				fig.show_inspection(false)
+		for tile: MeshInstance3D in view._zones.get_children():
+			tile.layers = 0
+	_old_alt = view.inspect_all and peace
+	var active := peace and camera != null and view.is_visible_in_tree() and not hud.is_modal() \
+			and not Clock.menu_open and not Dialogues.is_open() and not Hud.debug
+	var control := get_viewport().gui_get_hovered_control()
+	var focus := ""
+	if active:
+		var now := Time.get_ticks_msec()
+		if now >= _next_commands:
+			targets.refresh_commands()
+			_next_commands = now + 150
+		focus = pointed() if control == null else hud.hovered_button_target(control)
+	update_marks(camera, active, focus, view.inspect_all)
+
+
+func _distance_zone(rect: Rect2i) -> int:
+	var cell := WorldState.noah_cell()
+	return Rules.dist(cell, cell.clamp(rect.position, rect.end - Vector2i.ONE))
+
+
+func _mesh_list(root: Node3D, key: String) -> Array:
+	var signature := [root.get_instance_id(), root.get_node_or_null("State"), root.get_child_count()]
+	if _parts.has(key) and _parts[key].signature == signature:
+		return _parts[key].meshes
+	var meshes: Array = []
+	if root is MeshInstance3D:
+		meshes.append(root)
+	for part: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if part.layers == 0 or part.mesh is QuadMesh or part.mesh is PlaneMesh or part.mesh is TorusMesh:
+			continue
+		if part.get_parent().name in [&"Smoke", &"Flame"]:
+			continue
+		meshes.append(part)
+	var hearth: bool = _camp.get(key.get_slice(":", 1)) == root and not root.find_children("*", "OmniLight3D", false, false).is_empty()
+	_parts[key] = {"signature": signature, "meshes": meshes, "hearth": hearth}
+	return meshes
+
+
+func update_marks(cam: Camera3D, active: bool, focus: String, inspect: bool) -> void:
+	edges.begin(cam)
+	badges.clear()
+	borders.clear()
+	if active:
+		for key: String in targets.ids:
+			_one(key, cam, focus == key, inspect)
+	edges.finish()
+	queue_redraw()
+
+
+func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
+	if not targets.has_target(key):
+		return
+	var kind := key.get_slice(":", 0)
+	var id := key.get_slice(":", 1)
+	var root: Node3D
+	var anchor: Vector3
+	var zone: Rect2i
+	var distance: int
+	match kind:
+		"object":
+			var body: Node3D = view._object_bodies.get(id)
+			if not body or not body.is_visible_in_tree():
+				return
+			root = body
+			if not body.has_node("State") and not body.has_node("Appearance"):
+				root = _camp.get(id, body)
+			distance = Rules.dist(WorldState.noah_cell(), Actions.object_cells[id])
+			anchor = body.global_position + Vector3.UP * .68
+		"npc":
+			root = view._people.get(id, {}).get("node")
+			if not root or not root.is_visible_in_tree() or not WorldState.npcs.has(id) or WorldState.npcs[id].out != "":
+				return
+			distance = Rules.dist(WorldState.noah_cell(), WorldState.person_cell(id))
+			anchor = root.global_position + Vector3.UP * 2.1
+		"zone":
+			zone = Rules.ctx().zone_rects[id]
+			distance = _distance_zone(zone)
+			anchor = Wayfinding.ground_center(zone)
+		_: return
+	if not inspect and not focused and distance > Targets.RANGE_CELLS:
+		return
+	var screen := cam.unproject_position(anchor)
+	var bounds := get_viewport_rect()
+	if not zone.has_area() and not bounds.grow(bounds.size.y * 3.0 / cam.size).has_point(screen):
+		return
+	var info := targets.describe(key, false)
+	var style := 3 if focused else (2 if inspect else 1)
+	if not info.enabled:
+		style = 0
+	if zone.has_area():
+		var line := Wayfinding.zone_outline(zone, cam)
+		if focused:
+			borders.append({"line": line, "color": TONES[style]})
+		else:
+			for i: int in 4:
+				var start := line[i]
+				var a := start.move_toward(line[(i+3)%4], 20)
+				var b := start.move_toward(line[i+1], 20)
+				borders.append({"line": PackedVector2Array([a,start,b]), "color": TONES[style]})
+	else:
+		for part: Variant in _mesh_list(root, key):
+			if is_instance_valid(part):
+				edges.trace(part, style, _parts[key].hearth)
+	if focused or inspect:
+		var side := 32.0 if focused else 24.0
+		var point := screen - Vector2(side * info.icons.size() * .5, side)
+		for role: String in info.icons:
+			badges.append({"icon": Signs.icon(role), "box": Rect2(point, Vector2.ONE * side),
+					"alpha": 1.0 if info.active.has(role) else .52})
+			point.x += side
+
+
+func _draw() -> void:
+	for row: Dictionary in borders:
+		draw_polyline(row.line, Color("172122a0"), 3.0, true)
+		draw_polyline(row.line, row.color, 1.5, true)
+	for row: Dictionary in badges:
+		draw_texture_rect(row.icon, row.box, false, Color(1,1,1,row.alpha))

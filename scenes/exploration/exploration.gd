@@ -146,13 +146,22 @@ func _refresh_row() -> void:
 				b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				b.add_theme_font_override("font", bar.theme.default_font)
 	if shown > 0:
-		var available: float = minf(720, get_viewport().get_visible_rect().size.x - 330)
+		var available: float = minf(720, get_viewport().get_visible_rect().size.x - 330) - 5 * shown
+		var widths: Dictionary[Button, float] = {}
+		var requested: float = 0.0
 		for node: Node in _hud.buttons_box.get_children():
 			var b: Button = node as Button
-			if not b.visible:
+			if not b.visible or b.is_queued_for_deletion():
 				continue
-			var w: float = bar.theme.default_font.get_string_size(b.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24
-			b.custom_minimum_size.x = minf(maxf(96, w), available / shown - 5)
+			var w: float = bar.theme.default_font.get_string_size(b.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 28
+			if b.icon != null:
+				w += b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
+			widths[b] = maxf(96, ceilf(w))
+			requested += widths[b]
+		# Короткая кнопка оставляет место соседней с длинным названием и значком.
+		for b: Button in widths:
+			var w: float = widths[b]
+			b.custom_minimum_size.x = w if requested <= available else minf(w, available / shown)
 			if w > b.custom_minimum_size.x and not b.tooltip_text.begins_with(b.text):
 				b.tooltip_text = (b.text + "\n" + b.tooltip_text).strip_edges()
 
