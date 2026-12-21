@@ -169,10 +169,11 @@
         "scenes/wound_trail.gd",
         "tests/test_strokes.gd",
         "tests/test_strokes.gd.uid",
-        "shaders/death_ink.gdshader"
+        "shaders/death_ink.gdshader",
+        "scenes/action_preview.gd"
       ],
       "note": "Локальные правки проверены. Публикация полной локальной сборки запрещена. Бронь до переноса при локальном объединении.",
-      "updated": "2026-12-21T21:08:54+00:00"
+      "updated": "2026-12-21T21:14:00+00:00"
     },
     "NO-447": {
       "title": "Вернуть объёмный огонь в лагерь и убрать тёмный вырез на поленнице",
