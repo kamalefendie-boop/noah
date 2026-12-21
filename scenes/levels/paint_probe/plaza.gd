@@ -45,6 +45,7 @@ var ink: Dictionary[MeshInstance3D,ShaderMaterial] = {}
 var painted: bool = true
 
 
+## Проекция росписи совпадает с ракурсом атласа леса.
 func _camp_view() -> Vector3:
 	return preload("res://scenes/levels/forest/atlas.gd").VIEW
 

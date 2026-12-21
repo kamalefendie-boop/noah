@@ -398,7 +398,7 @@ func test_two_knives_per_action() -> void:
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
-	World.submit("cthrow:g_spear,body,auto")
+	World.submit("cthrow:g_archer,body,auto")
 	World.step()
 	assert_false(Combat.can_throw("g_cutter"), "без «Метания» 3 — одно действие")
 	WorldState.combat = {}
@@ -412,7 +412,7 @@ func test_two_knives_per_action() -> void:
 	WorldState.items["knives"] = 4
 	Head.skills["throwing"] = 3
 	Combat.start("goblin_ravine")
-	World.submit("cthrow:g_spear,body,auto")
+	World.submit("cthrow:g_archer,body,auto")
 	World.step()
 	assert_true(Combat.can_throw("g_cutter"), "«Метание» 3 — второй нож тем же действием")
 	World.submit("cthrow:g_cutter,body,auto")

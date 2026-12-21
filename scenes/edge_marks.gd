@@ -4,6 +4,9 @@ extends Control
 ## человека за кадром.
 
 var marks: Array[Dictionary] = []
+const HEAR: Color = Color("a2e0ec")
+const SEARCH: Color = Color("ffc570")
+const INK: Color = Color("1a1210ee")
 
 
 func _draw() -> void:
@@ -21,6 +24,38 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([p + d * 9.0, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
 			p -= d * 23.0
 		var mark: String = str(m["mark"])
+		if m.has("search_at"):
+			_search_site(m.feet, m.search_at)
+		if m.has("label"):
+			var msg: String = m.label
+			var width: float = font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			var pos: Vector2 = p + Vector2(22.0 if p.x + width + 25.0 < size.x else -width - 22.0, 6)
+			draw_string_outline(font, pos, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
+			draw_string(font, pos, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SEARCH)
+		if m.get("hears", false):
+			var ear: Vector2 = p if mark == "hear" else p + Vector2(-32, 0)
+			draw_circle(ear, 14, INK, true, -1, true)
+			draw_circle(ear + Vector2(-6, 0), 2, HEAR, true, -1, true)
+			for r: float in [5.0, 9.0, 13.0]:
+				draw_arc(ear + Vector2(-6, 0), r, -0.78, 0.78, 14, HEAR, 1.8, true)
+			if mark == "hear":
+				continue
+		if mark in ["search", "lost", "seen", "watch"]:
+			draw_circle(p, 14, INK, true, -1, true)
+			if mark == "search":
+				draw_circle(p - Vector2(2, 2), 5.5, SEARCH, false, 2.2, true)
+				draw_line(p + Vector2(2, 2), p + Vector2(8, 8), SEARCH, 3.0, true)
+			else:
+				var ink: Color = Color("ff8061") if mark == "seen" else SEARCH
+				for sign_y: float in [-1.0, 1.0]:
+					draw_polyline(PackedVector2Array([p + Vector2(-9,0), p + Vector2(-4,5*sign_y), p + Vector2(3,5*sign_y), p + Vector2(9,0)]), ink, 1.6, true)
+				draw_circle(p, 2.6, ink, true, -1, true)
+				if mark == "lost":
+					draw_line(p + Vector2(-8,8), p + Vector2(8,-8), INK, 5, true)
+					draw_line(p + Vector2(-8,8), p + Vector2(8,-8), ink, 2.4, true)
+				elif mark == "watch":
+					draw_arc(p, 13, -PI/2, TAU * float(m.fill) - PI/2, 36, ink, 2.5, true)
+			continue
 		if mark != "":
 			var mc: Color = Color(1.0, 0.45, 0.35) if mark == "!" else Color(1.0, 0.85, 0.4)
 			draw_circle(p, 14.0, Color("16151ce6"), true, -1, true)
@@ -31,3 +66,13 @@ func _draw() -> void:
 			if mark == "?":
 				draw_arc(p, 13.0, -PI / 2, TAU * float(m["fill"]) - PI / 2, 40, mc, 2.5, true)
 			draw_string(font, p + Vector2(-10, 7), mark, HORIZONTAL_ALIGNMENT_CENTER, 20, 20, mc)
+
+func _search_site(feet: Vector2, spot: Vector2) -> void:
+	var d: Vector2 = feet.direction_to(spot)
+	if feet.distance_to(spot) > 56.0:
+		for pen: Array in [[INK, 3.5], [SEARCH, 1.5]]:
+			draw_dashed_line(feet + d * 20.0, spot - d * 22.0, pen[0], pen[1], 7.0, true, true)
+	for i: int in 4:
+		var a: float = float(i) * PI * 0.5
+		draw_arc(spot, 16.0, a + 0.18, a + 1.28, 12, INK, 4.0, true)
+		draw_arc(spot, 16.0, a + 0.18, a + 1.28, 12, SEARCH, 1.8, true)

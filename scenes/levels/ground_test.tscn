@@ -21,6 +21,8 @@ varying float ford;
 varying vec2 edge;
 void vertex() {
     if (COLOR.g > .5) {
+        // Роспись опускает плоские детали под землю. Верх камня остаётся над водой.
+        VERTEX.y += max(0., .015 - MODEL_MATRIX[3].y);
         // Свободные поля атласа вокруг силуэта для линии воды.
         vec2 pad = vec2(11.) / vec2(textureSize(atlas,0)) / INSTANCE_CUSTOM.zw;
         VERTEX.xz *= 1. + 2.*pad;

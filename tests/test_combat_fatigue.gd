@@ -177,6 +177,22 @@ func _ravine(noah: Vector2i, dir: int) -> void:
 	WorldState.noah_heading = dir
 
 
+func test_quiet_fighter_hears_running_in_bush_beyond_walk_range() -> void:
+	_ravine(Vector2i(6,36), 4)
+	Combat.start(RAVINE)
+	var cell := WorldState.noah_cell()
+	Grid._bushes[cell] = true
+	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
+	watcher.x = 1
+	watcher.y = 36
+	CombatFatigue.hear_bush(cell, Senses.step_noise("walk",cell))
+	assert_false(watcher.seen.has(Combat.NOAH))
+	CombatFatigue.hear_bush(cell, Senses.step_noise("run",cell))
+	assert_eq(watcher.seen.get(Combat.NOAH), [6,36])
+	assert_false(Combat.sees(WorldState.quiet_combat,"g_cutter",Combat.NOAH))
+	Grid._bushes.erase(cell)
+
+
 func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	_ravine(Vector2i(6, 36), 4)  # разведка сидит лицом вглубь оврага — вошедшего тихо не видит
 	Combat.start(RAVINE)
@@ -187,8 +203,10 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	assert_true(WorldState.snapshot().has("quiet_combat"), "затихший бой — часть мира")
 	WorldState.restore(WorldState.snapshot())
 	assert_eq(WorldState.fingerprint(), fp, "переживает снимок")
-	# Копейщик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
-	WorldState.quiet_combat["units"]["g_spear"]["dir"] = 0
+	# Резчик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
+	WorldState.quiet_combat["units"]["g_cutter"]["x"] = 3
+	WorldState.quiet_combat["units"]["g_cutter"]["y"] = 36
+	WorldState.quiet_combat["units"]["g_cutter"]["dir"] = 0
 	WorldState.noah_x = 10
 	WorldState.noah_y = 36
 	World.step()
@@ -198,20 +216,20 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 
 
 func test_attack_starts_the_fight_with_noah_first() -> void:
-	_ravine(Vector2i(4, 36), 4)  # вплотную за спиной у копейщика
+	_ravine(Vector2i(3, 34), 4)  # вплотную за спиной у резчика
 	Combat.start(RAVINE)
 	assert_false(Combat.is_active())
 	var ids: Array = []
 	for b: Dictionary in Actions.available_all():
 		ids.append(b["id"])
-	assert_has(ids, "b:attack:g_spear", "«Напасть» на того, кого видит и достанет")
-	World.submit("action:b:attack:g_spear")
+	assert_has(ids, "b:attack:g_cutter", "«Напасть» на того, кого видит и достанет")
+	World.submit("action:b:attack:g_cutter")
 	World.step()
 	assert_true(Combat.is_noah_turn(), "Ной ходит первым")
 	assert_eq(str(WorldState.combat["attacker"]), "noah")
-	World.submit("cstab:g_spear")
+	World.submit("cstab:g_cutter")
 	World.step()
-	assert_eq(str(WorldState.combat["units"]["g_spear"]["out"]), "dead", "со спины — две раны")
+	assert_eq(str(WorldState.combat["units"]["g_cutter"]["out"]), "dead", "со спины — две раны")
 
 
 func test_no_attack_on_whom_noah_cannot_reach() -> void:
@@ -220,3 +238,49 @@ func test_no_attack_on_whom_noah_cannot_reach() -> void:
 	Combat.start(RAVINE)
 	assert_false(WorldState.quiet_combat.is_empty())
 	assert_eq(Combat.attack_targets(), [] as Array[String], "без ножа и издали не напасть")
+
+
+## Шорох куста идёт из списка систем, а не из world.gd: шаг Ноя в куст не крадучись слышат
+## враги затихшего боя; крадучись — нет.
+func test_step_into_bush_through_systems_is_heard_by_quiet_fight() -> void:
+	_ravine(Vector2i(6, 36), 4)
+	Combat.start(RAVINE)
+	var bush := Vector2i(7, 36)
+	Grid._bushes[bush] = true
+	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
+	watcher.x = 2
+	watcher.y = 36
+	watcher.dir = 0
+	watcher.seen.erase(Combat.NOAH)
+	var from := WorldState.noah_cell()
+	WorldState.sneak = true
+	WorldState.noah_x = bush.x
+	CombatFatigue.bush_rustle(from)
+	assert_false(watcher.seen.has(Combat.NOAH), "крадучись — тихо")
+	WorldState.sneak = false
+	WorldState.gait = "run"
+	CombatFatigue.bush_rustle(from)
+	assert_eq(watcher.seen.get(Combat.NOAH), [bush.x, bush.y], "бег в кусте слышен")
+	assert_false(FileAccess.get_file_as_string("res://core/world.gd").contains("hear_bush"),
+			"world.gd не зовёт систему боя напрямую")
+	Grid._bushes.erase(bush)
+
+
+## Убитый в затихшем бою — павший с ножами в ранах, как и в обычном бою.
+func test_kill_in_quiet_fight_leaves_a_fallen_with_knives() -> void:
+	_ravine(Vector2i(6, 36), 4)
+	Combat.start(RAVINE)
+	var c: Dictionary = WorldState.quiet_combat
+	assert_false(c.is_empty())
+	var u: Dictionary = c.units.g_cutter
+	u["embedded_knives"] = [{"part": "body", "side": 0}]
+	CombatStrikes._wound_unit(c, "g_cutter", int(u.wounds_max), Combat.NOAH, true)
+	assert_eq(str(u.out), "dead")
+	assert_eq(FallenState.of().bodies.size(), 1, "павший записан")
+	assert_eq(FallenState.of().bodies[0].knives.size(), 1, "нож остался в нём")
+	assert_false(u.has("embedded_knives"))
+	var ground_knives: int = 0
+	for g: Array in WorldState.ground:
+		if str(g[2]) == Combat.KNIFE_ITEM:
+			ground_knives += 1
+	assert_eq(ground_knives, 0, "на землю не упал")

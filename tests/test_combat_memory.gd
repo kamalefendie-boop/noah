@@ -15,6 +15,9 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Combat.no_quiet = false
+	Grid._bushes.erase(Vector2i(12,18))
+	Grid._bushes.erase(Vector2i(8,18))
 	Combat.combats.erase(FIGHT)
 	WorldState.combat = {}
 	Settings.slow_needle = false
@@ -57,6 +60,50 @@ func _end_turn() -> void:
 
 
 # --- память по бойцам ----------------------------------------------------------
+
+func test_return_recalls_the_bush_but_never_tracks_the_hidden_enemy() -> void:
+	Combat.no_quiet = true
+	var bush := Vector2i(12,18)
+	Grid._bushes[bush] = true
+	Grid._bushes[Vector2i(8,18)] = true
+	var c := _fight([_goblin("g",[12,18],4)],Vector2i(8,18),0)
+	assert_true(Combat.noah_sees_cell(c,bush))
+	assert_false(Combat.noah_sees("g"))
+	assert_true(Head.bush_memory.is_empty())
+	c = _fight([_goblin("g",[12,18],4)],Vector2i(10,18),0)
+	assert_true(Combat.noah_sees("g"))
+	assert_eq(Head.bush_memory.size(),1)
+	WorldState.noah_x = 8
+	assert_true(CombatMemory.remembered_bushes(c).is_empty())
+	Head.from_dict(JSON.parse_string(JSON.stringify(Head.to_dict())))
+	LoopManager.die("debug")
+	LoopManager.resolve_death()
+	WorldState.step = Clock.time_to_step(2,12,0)
+	Combat.no_quiet = true
+	Grid._bushes[bush] = true
+	Grid._bushes[Vector2i(8,18)] = true
+	c = _fight([_goblin("g",[12,18],4)],Vector2i(8,18),0)
+	assert_eq(Combat.pos(c,"g"),bush)
+	assert_false(Combat.noah_sees("g"))
+	assert_eq(CombatMemory.remembered_bushes(c).size(),1)
+	c.smoke.append([10,18,2])
+	assert_true(CombatMemory.remembered_bushes(c).is_empty())
+	c.smoke.clear()
+	CombatFatigue._go_quiet(c)
+	assert_eq(CombatMemory.remembered_bushes(WorldState.quiet_combat).size(),1)
+	c.units.g.x = 7
+	var memories := CombatMemory.remembered_bushes(c)
+	assert_eq(memories.size(),1)
+	if not memories.is_empty():
+		assert_eq(memories.values()[0].x,12)
+	WorldState.noah_dir = 4
+	assert_true(CombatMemory.remembered_bushes(c).is_empty())
+	WorldState.noah_dir = 0
+	WorldState.noah_x = 10
+	CombatMemory.observe_bushes(c)
+	WorldState.noah_x = 8
+	assert_true(CombatMemory.remembered_bushes(c).is_empty())
+
 
 func test_a_plan_seen_executed_is_remembered_per_fighter() -> void:
 	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)

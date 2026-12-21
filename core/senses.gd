@@ -249,6 +249,8 @@ static func ambient_at(cell: Vector2i) -> int:
 ## Шаг на этой клетке: ходьба или бег плюс пол. Крадётся — без шума.
 static func step_noise(gait: String, cell: Vector2i) -> int:
 	var base: int = int(noise.get("run" if gait == "run" else "walk", 3))
+	if Grid.in_bush(cell):
+		return base + 1
 	return maxi(0, base + int((noise["floor"] as Dictionary).get(floor_at(cell), 0)))
 
 

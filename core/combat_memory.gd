@@ -68,6 +68,58 @@ static func intent_label(value: String) -> String:
 # --- память боя и значки (раздел 15, «Память боя — по бойцам», «Ложные значки») -------------
 
 
+## Сохраняем только увиденное самим Ноем. Никаких записей при отрисовке или симуляции.
+static func observe_bushes(c: Dictionary, actor: String = "") -> void:
+	if c.is_empty() or not records(c) or not Combat.active(c,Combat.NOAH):
+		return
+	if not is_same(c,WorldState.combat) and not is_same(c,WorldState.quiet_combat):
+		return
+	var candidates: Array[String] = []
+	if actor == "":
+		candidates = Combat.unit_ids(c)
+	else:
+		candidates.append(actor)
+	for uid: String in candidates:
+		if not Combat.active(c,uid) or not Combat.opponents(c,Combat.NOAH,uid):
+			continue
+		var at := Combat.pos(c,uid)
+		var key := str(c.id)+":"+uid
+		var old: Dictionary = Head.bush_memory.get(key,{})
+		if not Grid.in_bush(at) and old.is_empty():
+			continue
+		var seen := Combat.sees(c,Combat.NOAH,uid,true)
+		if seen and Grid.in_bush(at):
+			var u: Dictionary = c.units[uid]
+			var entry := {"battle":str(c.id),"uid":uid,"x":at.x,"y":at.y,"dir":int(u.dir),
+					"life":Head.total_lives,"kind":str(u.get("kind","")),"ai":str(u.get("ai",""))}
+			if old != entry:
+				Head.bush_memory[key] = entry
+				Head.dirty = true
+		elif not old.is_empty() and old.life < Head.total_lives:
+			var spot := Vector2i(old.x,old.y)
+			if seen or (Combat.noah_sees_cell(c,spot) and not Perception.bush_hides(WorldState.noah_cell(),spot,false)):
+				# Проверил укрытие или увидел бойца в другом месте. До следующего возврата.
+				old.life = Head.total_lives
+				Head.dirty = true
+
+
+## У воспоминания нет доступа к сегодняшней позиции скрытого врага.
+static func remembered_bushes(c: Dictionary) -> Dictionary:
+	var result := {}
+	if c.is_empty() or not c.get("noah",false) or DeathMark.pending():
+		return result
+	for key: String in Head.bush_memory:
+		var m: Dictionary = Head.bush_memory[key]
+		if m.battle != c.id or m.life >= Head.total_lives:
+			continue
+		var spot := Vector2i(m.x,m.y)
+		if not Grid.in_bush(spot) or not Combat.noah_sees_cell(c,spot) or not Perception.bush_hides(WorldState.noah_cell(),spot,false):
+			continue
+		if not Combat.active(c,m.uid) or not Combat.sees(c,Combat.NOAH,m.uid,true):
+			result[key] = m
+	return result
+
+
 static func _shown_key(c: Dictionary) -> String:
 	return "%s:%d:%d" % [str(c["id"]), int(c["turn"]), Head.total_lives]
 

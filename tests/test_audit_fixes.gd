@@ -360,8 +360,13 @@ func test_g4_a_death_nearby_turns_idle_goblins() -> void:
 	Combat.start(COMBAT)
 	var c: Dictionary = WorldState.combat
 	var dir_before: int = int(c["units"]["g_cutter"]["dir"])
-	CombatStrikes._wound(c, "g_spear", 3, "")
+	CombatStrikes._wound(c, "g_archer", 3, "")
 	assert_ne(int(c["units"]["g_cutter"]["dir"]), dir_before, "сосед упал — обернулся")
+	assert_false(FallenState.of().bodies.is_empty())
+	if not FallenState.of().bodies.is_empty():
+		var fallen: Dictionary = FallenState.of().bodies.back()
+		assert_eq(fallen["uid"], "g_archer")
+		assert_eq(fallen["impact_side"], 0, "неизвестный источник удара")
 
 
 func test_combat_start_drops_the_load() -> void:

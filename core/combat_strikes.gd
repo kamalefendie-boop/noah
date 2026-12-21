@@ -241,26 +241,37 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 		_throw_item(c, uid, item)
 		return
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
-	(c["knives"] as Array).append([cell.x, cell.y])
 	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
+	var blocked_pin: bool = hit and part in ["arm", "leg"] and str(u["armor"]) == "plate"
+	hit = hit and not blocked_pin
 	Combat.knife_event = {"target": uid, "cell": cell, "part": part, "hit": hit}
 	if Combat.showing:
 		Combat.knife_event["serial"] = Combat.show_serial
 		Combat.show({"k": "knife", "who": Combat.NOAH})
 	if not hit:
+		(c["knives"] as Array).append([cell.x, cell.y])
+		if blocked_pin:
+			Combat.tell("Латы: пригвоздить нельзя")
+			return
 		Combat.tell(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"], uid, "мимо" if part == "precise" else "отскочил")
 		if zone == 0.0:
 			CombatFatigue.knock(c, uid)  # броня удержала — удар всё равно пришёлся
 		return
+	# Нож у раненого, а не среди доступных для подбора. Сторона относительно
+	# бойца сохраняется при поворотах, в том числе после загрузки.
+	var side: int = posmod(Rules.dir_towards(cell, WorldState.noah_cell()) - int(u["dir"]), 8)
+	if not u.has("embedded_knives"):
+		u["embedded_knives"] = []
+	var mark: Dictionary = {"part": part, "side": side}
+	(u["embedded_knives"] as Array).append(mark)
+	Combat.knife_event["mark"] = mark
 	if part == "arm" or part == "leg":
-		if str(u["armor"]) == "plate":
-			Combat.tell("Латы: пригвоздить нельзя")
-			return
 		u["lost"] = 1
 		Combat.tell("%s пригвождён и теряет действие" % u["name"], uid, "пригвождён")
 		return
 	# В спину — две раны, сбоку и спереди — одна (решено автором 13 декабря 2026).
 	_wound(c, uid, blow, Combat.NOAH if reveal else "", true)
+	Combat.knife_event["killed"] = str(u["out"]) == "dead"
 	CombatFatigue.knock(c, uid)
 	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
 		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
@@ -391,6 +402,8 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 
 static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_hand: bool, intercepted: bool = false) -> void:
 	var u: Dictionary = c["units"][target]
+	if u["out"] == "dead":
+		return
 	u["wounds"] = int(u["wounds"]) + n
 	if by == Combat.NOAH or noah_hand:
 		_mark_avengers(c, target)
@@ -402,6 +415,21 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		(u["seen"] as Dictionary)[by] = [bp.x, bp.y]
 	if int(u["wounds"]) >= int(u["wounds_max"]):
 		u["out"] = "dead"
+		if is_same(c, WorldState.combat) or is_same(c, WorldState.quiet_combat):
+			# Павший записывается и в затихшем бою: его ножи остаются в нём, а не падают на землю.
+			# Последний удар нужен и после извлечения ножей, когда нападавшего уже нет.
+			var source: Dictionary = c["units"].get(by, {})
+			# При неизвестном источнике оставляем стандартный сектор падения.
+			var angle: int = 0
+			if noah_hand or by == Combat.NOAH or not source.is_empty():
+				var origin: Vector2i = WorldState.noah_cell() if noah_hand else Combat.pos(c, by)
+				angle = posmod(Rules.dir_towards(Combat.pos(c, target), origin) - int(u["dir"]), 8)
+			var impact: String = "arrow" if source.get("ai") == "ranged" else str(source.get("weapon", "knife"))
+			FallenState.of().bodies.append({"battle": c["id"], "uid": target, "npc": u["npc"],
+					"impact": impact, "impact_side": angle,
+					"kind": u["kind"], "ai": u["ai"], "armor": u["armor"],
+					"x": u["x"], "y": u["y"], "dir": u["dir"], "knives": u.get("embedded_knives", [])})
+			u.erase("embedded_knives")
 		if (c["units"] as Dictionary).has(by):
 			var bu: Dictionary = c["units"][by]
 			bu["killed"] = int(bu.get("killed", 0)) + 1  # сколько убил в этом бою (строка-цепочка, #121)
@@ -466,6 +494,8 @@ static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Ve
 	var at: Vector2i = Combat.pos(c, b) if b_cell == Vector2i(-99, -99) else b_cell
 	var d: int = Rules.dist(Combat.pos(c, a), at)
 	if d < 1 or d > reach(c, a) or (d > 1 and not Perception.line_clear(Combat.pos(c, a), at)):
+		return false
+	if Combat.bush_conceals(c, a, b, Combat.pos(c, a), at):
 		return false
 	if b == Combat.NOAH and WorldState.hidden and d > Senses.hidden_view():
 		return false

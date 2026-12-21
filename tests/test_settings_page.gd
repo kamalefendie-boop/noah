@@ -86,6 +86,21 @@ func test_settings_roundtrip_and_bad_values_fall_back() -> void:
 	assert_eq(float(Settings.volume["Master"]), 1.0, "громкость не больше 100%")
 
 
+func test_quiet_master_applies_once_and_preserves_a_quieter_profile() -> void:
+	Display.apply_audio()
+	assert_almost_eq(AudioServer.get_bus_volume_db(0), linear_to_db(.25), .01)
+	for gain: float in [1., .12, 0.]:
+		var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+		f.store_string(JSON.stringify({"volume":{"Master":gain}}))
+		f.close()
+		Settings.load_from(SETTINGS_PATH)
+		assert_eq(Settings.volume.Master, minf(gain,.25))
+	Settings.volume.Master = .48
+	Settings.save()
+	Settings.load_from(SETTINGS_PATH)
+	assert_almost_eq(float(Settings.volume.Master), .48, .001)
+
+
 func test_volume_slider_drives_its_bus() -> void:
 	var music: int = AudioServer.get_bus_index("Music")
 	assert_gt(music, 0, "шина «Музыка» есть")

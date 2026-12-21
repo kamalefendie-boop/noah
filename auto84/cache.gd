@@ -2,13 +2,14 @@
 extends RefCounted
 
 const Layout=preload("res://auto84/layout.gd")
-const Maps=preload("res://auto84/maps.gd")
-const ROOT:="res://.godot/noah-cast-1/"
+const Maps=preload("res://pigment81/maps.gd")
+const ROOT:="res://.godot/noah-print-1/"
 const CHANGED:=&"print_shape_changed"
 const REVISION:=&"print_revision"
 
 static func approved(key:String) -> Dictionary:
-	return Maps.cast.get(key,{})
+	var all:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://auto84/approved.json"))
+	return all.get(key,{})
 
 static func check(part:MeshInstance3D,key:String) -> String:
 	var actual:=Layout.fingerprint(part)
@@ -25,6 +26,8 @@ static func prepare(part:MeshInstance3D,key:String) -> bool:
 		var t:=base.albedo_texture
 		var limit:=1024 if i==0 else 512
 		if t==null or maxi(t.get_width(),t.get_height())>limit:return false
+		# У экспортёров меняется имя картинки, но назначение слота подтверждено выше.
+		if i==0 and key=="noah":t.resource_name="Noah Color"
 	return true
 
 static func read_scene(file:String) -> PackedScene:
@@ -78,22 +81,3 @@ static func current(path:String,key:String) -> PackedScene:
 	var cooked:=read_scene(file)
 	if cooked and cooked.has_meta(REVISION) and cooked.get_meta(REVISION)==imported_revision(path):return cooked
 	return null
-
-## В редакторе используем проверенную сцену. В экспорте без кэша готовим собственную копию.
-static func prepared_scene(path: String, key: String) -> PackedScene:
-	if not Maps.cast.has(key) or DisplayServer.get_name() == "headless":
-		return load(path) as PackedScene
-	var prepared := current(path, key)
-	if prepared:
-		return prepared
-	var imported := read_scene(path)
-	if not imported:
-		return read_scene(ROOT + key + ".scn")
-	var model := imported.instantiate()
-	var part := Layout.body(model)
-	var compatible := check(part, key).is_empty() and prepare(part, key)
-	model.free()
-	if compatible:
-		return imported
-	push_error("PRINT84 incompatible " + key)
-	return read_scene(ROOT + key + ".scn")

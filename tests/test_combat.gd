@@ -50,12 +50,14 @@ func test_move_limit_and_knife_pickup() -> void:
 
 func test_unarmored_target_always_hit() -> void:
 	_start()
-	World.submit("cthrow:g_spear,body,auto")
+	_unit("g_cutter")["armor"] = "none"
+	World.submit("cthrow:g_cutter,body,auto")
 	World.step()
-	# Разведка сидит лицом в овраг: копейщик Ноя не видит — удар по тому, кто не ждёт, две раны.
-	assert_eq(_unit("g_spear")["out"], "dead", "две раны — копейщик выбыл")
+	# Разведка сидит лицом в овраг: резчик Ноя не видит — удар по тому, кто не ждёт, две раны.
+	assert_eq(_unit("g_cutter")["out"], "dead", "две раны — резчик выбыл")
 	assert_eq(int(WorldState.items["knives"]), 3)
-	assert_eq((WorldState.combat["knives"] as Array).size(), 1, "нож лежит на клетке цели")
+	assert_true(WorldState.combat.knives.is_empty())
+	assert_eq(FallenState.of().bodies[0].knives.size(), 1, "нож остаётся в теле")
 
 
 ## У резчика лёгкая броня только спереди (крышка котла): в лицо нужен тайминг, в спину — нет.
@@ -112,17 +114,17 @@ func test_closed_strip_leaves_no_mark() -> void:
 
 func test_pin_costs_an_action() -> void:
 	_start()
-	World.submit("cthrow:g_spear,leg,auto")
+	World.submit("cthrow:g_cutter,leg,auto")
 	World.submit("cend")
 	World.step()
-	assert_eq(int(_unit("g_spear")["wounds"]), 0, "пригвоздить — без раны")
-	# Ходят по очереди (13.12.2026): копейщик мог сходить ещё до Ноя — тогда теряет действие в
+	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "пригвоздить — без раны")
+	# Ходят по очереди (13.12.2026): резчик мог сходить ещё до Ноя — тогда теряет действие в
 	# следующем раунде. К следующему ходу Ноя действие потеряно и потрачено.
 	var n: int = 0
 	while Combat.is_active() and not Combat.is_noah_turn() and n < 400:
 		World.step()
 		n += 1
-	assert_eq(int(_unit("g_spear")["lost"]), 0, "действие потеряно и потрачено")
+	assert_eq(int(_unit("g_cutter")["lost"]), 0, "действие потеряно и потрачено")
 
 
 func test_flee_ends_combat() -> void:
@@ -130,6 +132,41 @@ func test_flee_ends_combat() -> void:
 	World.submit("cmove:9,36")
 	World.step()
 	assert_false(Combat.is_active())
+
+
+func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> void:
+	_start()
+	var c: Dictionary = WorldState.combat
+	var uid: String = "g_cutter"
+	var first: Vector2i = Combat.pos(c, uid)
+	for part: String in ["leg", "arm"]:
+		CombatStrikes.throw(c, uid, part, "hit", "knife")
+	assert_eq(c.knives.size(), 0)
+	CombatNoah.pick_knife(c, Combat.NOAH, first)
+	assert_eq(WorldState.items.knives, 2)
+	var restored: Dictionary = CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
+	WorldState.combat = restored
+	assert_eq(restored.units[uid].embedded_knives, c.units[uid].embedded_knives)
+	restored.units[uid].x = first.x + 1
+	CombatStrikes._wound_unit(restored, uid, 2, Combat.NOAH, false)
+	Combat.sync_all(restored)
+	assert_false(restored.units[uid].has("embedded_knives"))
+	assert_true(restored.knives.is_empty())
+	CombatNoah.pick_knife(restored, Combat.NOAH, first + Vector2i.RIGHT)
+	assert_eq(WorldState.items.knives, 2)
+	assert_eq(FallenState.of().bodies.size(), 1)
+	assert_eq(FallenState.of().bodies[0].x, first.x + 1)
+	WorldState.combat = {}
+	WorldState.noah_x = first.x + 1
+	WorldState.noah_y = first.y
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
+	assert_eq(FallenState.of().bodies[0].knives.size(), 2)
+	assert_true(Actions.can_start("b:recover:0"))
+	Actions.start("b:recover:0", WorldState.step)
+	assert_false(Actions.can_start("b:recover:0"))
+	Combat.recover_knives(0)
+	assert_eq(WorldState.items.knives, 4)
+	assert_true(FallenState.of().bodies[0].knives.is_empty())
 
 
 func test_unaware_enemies_wait_alerted_ones_kill() -> void:
@@ -155,7 +192,7 @@ func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 ## Тест 6. Один и тот же бой с одним и тем же вводом — тот же исход и те же отпечатки;
 ## во второй жизни при том же отпечатке хода видны намерения.
 func test_deterministic_and_intent_memory() -> void:
-	var script: Array[String] = ["cthrow:g_spear,body,auto", "cend", "cthrow:g_spear,body,auto", "cend", "cend", "cend"]
+	var script: Array[String] = ["cthrow:g_cutter,body,auto", "cend", "cthrow:g_cutter,body,auto", "cend", "cend", "cend"]
 	var fps: Array[String] = []
 	_start()
 	for cmd: String in script:
@@ -199,3 +236,29 @@ func test_brawl_without_noah() -> void:
 	before_each()
 	Combat.brawl("sivy", "horst")
 	assert_eq([int(WorldState.npcs["sivy"]["wounds"]), int(WorldState.npcs["horst"]["wounds"])], w, "тот же исход")
+
+
+## Нож в живом раненом уходит вместе с ним (решение автора 21.12): после боя он не падает на землю.
+func test_knife_in_living_enemy_stays_with_him_after_fight() -> void:
+	_start()
+	var c: Dictionary = WorldState.combat
+	CombatStrikes.throw(c, "g_cutter", "leg", "hit", "knife")
+	assert_eq(_unit("g_cutter").get("embedded_knives", []).size(), 1)
+	assert_ne(str(_unit("g_cutter").out), "dead")
+	var before: int = WorldState.ground.size()
+	Combat._end(c, "flee")
+	assert_eq(WorldState.ground.size(), before, "нож из живого не выпал")
+	assert_true(FallenState.of().bodies.is_empty())
+
+
+## Павшие — своя часть мира (StatePart), не поле world_state.gd.
+func test_fallen_is_a_state_part() -> void:
+	assert_not_null(FallenState.of())
+	assert_false(FileAccess.get_file_as_string("res://core/world_state.gd").contains("var fallen"))
+	FallenState.of().bodies = [{"battle": "b", "uid": "u", "x": 1, "y": 2, "dir": 3, "knives": [{"part": "leg", "side": 4}]}]
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
+	FallenState.of().bodies = []
+	WorldState.restore(snap)
+	assert_eq(FallenState.of().bodies.size(), 1)
+	assert_true(FallenState.of().bodies[0].x is int)
+	assert_true(FallenState.of().bodies[0].knives[0].side is int)

@@ -56,10 +56,12 @@ func _init() -> void:
 	label.add_theme_font_size_override("font_size", 15)
 	label.add_theme_constant_override("outline_size", 4)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.text = "Бросок: останови бегунок в светлой зоне (пробел или клик). Центр — точный бросок."
+	label.text = "Замах…"
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	mv.add_child(label)
 	bar = ColorRect.new()
+	# Ширина полосы та же, по которой расставлены зоны и вычисляется стоп.
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bar.color = Color(0.15, 0.15, 0.17)
 	bar.custom_minimum_size = Vector2(0, 26)
 	mv.add_child(bar)
@@ -89,8 +91,11 @@ func show_band(width: float) -> void:
 	speed = Settings.needle_speed()
 	opened_ms = Time.get_ticks_msec()
 	visible = true
-	label.text = "Хватка: останови бегунок в центре (пробел или клик)." if grab \
-			else "Бросок: останови бегунок в светлой зоне (пробел или клик)."
+	label.text = "Приготовься…" if grab else "Замах…"
+	if not grab and part == "leg":
+		label.text = "Бросок в ногу · лишить действия"
+	marker.position = Vector2.ZERO
+	marker.color = Color("ad9979")
 	zone_rect.visible = true
 	lethal_rect.visible = false
 	bar.custom_minimum_size = Vector2(WIDTH, 26)
@@ -110,6 +115,7 @@ func show_band(width: float) -> void:
 func start_pour(id: String) -> void:
 	grab = false
 	pour = id
+	marker.color = Color("ff795d")
 	t = 0.0
 	speed = Settings.needle_speed() * Growth.pour_speed_factor()  # «Кухня»: за ступень медленнее
 	LoopManager.open_strip("action:%s%s0" % [id, Actions.DOSE_SEP])
@@ -142,9 +148,33 @@ func pour_pos() -> float:
 	return clampf(t * speed / POUR_SPAN, 0.0, 1.0)
 
 
+## След остановки исчезает сам. Управление миром и команда не ждут анимации.
+func _show_stop() -> void:
+	if not is_inside_tree() or not is_visible_in_tree():
+		return
+	var trace: ColorRect = ColorRect.new()
+	trace.color = Color("1c1610eb")
+	trace.mouse_filter = MOUSE_FILTER_IGNORE
+	get_parent().add_child(trace)
+	trace.position = bar.global_position
+	trace.size = bar.size
+	for rect: ColorRect in [zone_rect, precise_rect, lethal_rect, marker]:
+		if rect.visible:
+			var mark: ColorRect = ColorRect.new()
+			mark.mouse_filter = MOUSE_FILTER_IGNORE
+			mark.size = rect.size
+			mark.position = rect.position
+			mark.color = rect.color
+			trace.add_child(mark)
+	var fade: Tween = trace.create_tween()
+	fade.tween_property(trace, "modulate:a", 0.0, 0.32).set_delay(0.18)
+	fade.tween_callback(trace.queue_free)
+
+
 func stop() -> void:
 	if not visible or (pour == "" and t < 0.0):
 		return  # в замахе нажатие не считается
+	_show_stop()
 	var elapsed_ms: int = Time.get_ticks_msec() - opened_ms
 	visible = false
 	LoopManager.close_strip()
@@ -181,9 +211,15 @@ func stop() -> void:
 func tick(delta: float) -> void:
 	if not visible:
 		return
+	var winding: bool = t < 0.0
 	t += delta
+	if winding and t >= 0.0 and pour == "":
+		marker.color = Color("ff795d")
+		label.text = ("В центре" if grab else "В светлой зоне") + " · Стоп — Пробел или клик"
 	var w: float = bar.size.x
 	if pour != "":
+		if zone_rect.visible:
+			label.text = "Доза · %d%%   Стоп — Пробел или клик" % roundi(pour_pos() * 100)
 		marker.position = Vector2(pour_pos() * w - 2.0, 0)
 		if pour_pos() >= 1.0:
 			stop()  # высыпал всё

@@ -149,6 +149,8 @@ var rescued: Array[String] = []
 var flashback_pending: bool = false
 ## Память боя по бойцам: код боя -> {боец -> {план -> сколько раз Ной видел, как он его выполнял}}.
 var combat_memory: Dictionary = {}
+## Последние замеченные укрытия по бою и противнику, отдельно от планов.
+var bush_memory: Dictionary = {}
 ## «Увидел — знаю»: вид оружия (reach / heavy / light) -> сколько раз Ной видел его реакцию.
 var reactions_seen: Dictionary = {}
 ## Услышанные реплики разговоров (для «пропуска знакомого»): ключ -> true.
@@ -236,6 +238,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	routine_seen = {}
 	flashback_pending = false
 	combat_memory = {}
+	bush_memory = {}
 	reactions_seen = {}
 	heard = {}
 	dirty = false
@@ -272,6 +275,7 @@ func archive_arc(relief: int) -> void:
 	heard = {}
 	recordings = {}
 	combat_memory = {}
+	bush_memory = {}
 	reactions_seen = {}
 	wakes = []
 	deaths_seen.clear()
@@ -401,7 +405,7 @@ static func as_saved(d: Dictionary) -> Dictionary:
 ## смерти, обиды, поступки и жестокость остаются.
 const MEMORY_KEYS: Array[String] = ["facts", "lead_order", "fragments", "fragment_lives", "corrupted",
 		"fact_lives", "guess_marks", "chains", "how_answers", "heard", "combat_memory", "reactions_seen",
-		"combat_turns", "errands_done", "faces", "routine_seen"]
+		"combat_turns", "bush_memory", "errands_done", "faces", "routine_seen"]
 
 
 ## Откатить память к снимку головы точки (snapshot_for_wake или zero_head). Забытые факты — в forgotten.
@@ -568,6 +572,7 @@ func to_dict() -> Dictionary:
 		"routine_seen": routine_seen.duplicate(true),
 		"flashback_pending": flashback_pending,
 		"combat_memory": combat_memory.duplicate(true),
+		"bush_memory": bush_memory.duplicate(true),
 		"reactions_seen": reactions_seen.duplicate(true),
 		"heard": heard.duplicate(true),
 		"rng_head": Rng.dump(Rng.head),
@@ -803,6 +808,13 @@ func from_dict(d: Dictionary) -> void:
 		routine_seen[str(subject)] = entries
 	flashback_pending = bool(d.get("flashback_pending", false))
 	combat_memory = CombatSchema.memory(d.get("combat_memory", {}))
+	bush_memory = {}
+	var memories: Dictionary = d.get("bush_memory", {})
+	for key: String in memories:
+		var m: Dictionary = memories[key]
+		if m.has_all(["battle","uid","x","y","dir","life","kind"]):
+			bush_memory[key] = {"battle":str(m.battle),"uid":str(m.uid),"x":int(m.x),"y":int(m.y),
+					"dir":posmod(int(m.dir),8),"life":int(m.life),"kind":str(m.kind),"ai":str(m.get("ai",""))}
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
 	heard = {}
 	var src_heard: Dictionary = d.get("heard", {})

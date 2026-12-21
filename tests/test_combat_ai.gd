@@ -20,6 +20,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Grid._bushes.clear()
 	Combat.combats.erase(FIGHT)
 	WorldState.combat = {}
 
@@ -52,6 +53,74 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int, zone: String = "camp") 
 
 func _u(id: String) -> Dictionary:
 	return WorldState.combat["units"][id]
+
+
+func test_bush_conceals_both_sides_without_blocking_sight_through_it() -> void:
+	var c := _fight([_goblin("g", [10, 18], 0)], Vector2i(12, 18), 4)
+	var bush := WorldState.noah_cell()
+	Grid._bushes[bush] = true
+	assert_true(CombatNoah.hide_spot(bush))
+	assert_false(Combat.sees(c, "g", Combat.NOAH))
+	assert_false(Combat.unit_sees_noah(_u("g")))
+	assert_true(Perception.can_see_cell(Vector2i(10,18), 0, Vector2i(13,18)))
+	WorldState.sneak = false
+	assert_true(Combat.sees(c, "g", Combat.NOAH))
+	WorldState.noah_x = 14
+	Grid._bushes[WorldState.noah_cell()] = true
+	assert_false(Combat.sees(c, "g", Combat.NOAH))
+	Grid._bushes[Vector2i(10,18)] = true
+	assert_false(Combat.noah_sees("g"))
+	assert_gt(Senses.step_noise("run", bush), Senses.step_noise("walk", bush))
+
+
+func test_witness_can_attack_until_they_look_away() -> void:
+	var c := _fight([_goblin("g", [10, 18], 0)], Vector2i(12, 18), 4)
+	var bush := Vector2i(13, 18)
+	Grid._bushes[bush] = true
+	CombatNoah._noah_move(bush)
+	assert_eq(WorldState.noah_cell(), bush)
+	assert_eq(_u("g").seen[Combat.NOAH], [13,18])
+	assert_true(Combat.enemy_sees_noah(c))
+	assert_true(Combat.unit_sees_noah(_u("g")))
+	assert_false(CombatNoah.can_hide())
+	assert_true(Combat.sees(CombatSchema.combat(c), "g", Combat.NOAH))
+	Combat.turn(c, "g", 4)
+	Combat.turn(c, "g", 0)
+	assert_false(Combat.enemy_sees_noah(c))
+	assert_true(Combat.enemy_has_trail(c))
+	CombatAI.act(c,"g")
+	assert_eq(Rules.dist(Combat.pos(c,"g"), bush), 1)
+	assert_true(Combat.enemy_sees_noah(c))
+
+
+func test_only_archer_who_saw_entry_can_shoot_until_smoke_breaks_contact() -> void:
+	var bow := {"ai":"ranged", "range":6}
+	var c := _fight([_goblin("a",[10,18],0,bow), _goblin("b",[10,19],4,bow)], Vector2i(12,18),4)
+	Grid._bushes[Vector2i(13,18)] = true
+	CombatNoah._noah_move(Vector2i(13,18))
+	Combat.turn(c,"b",0)
+	assert_true(CombatAI._can_shoot_from(c,"a",Combat.pos(c,"a"),Combat.NOAH))
+	assert_false(CombatAI._can_shoot_from(c,"b",Combat.pos(c,"b"),Combat.NOAH))
+	assert_false(Combat.sees(c,"b",Combat.NOAH))
+	Combat.area(c,"smoke",Vector2i(12,18),"test")
+	c.smoke.clear()
+	assert_false(Combat.sees(c,"a",Combat.NOAH))
+	assert_true(Combat.remembers_bush(c,"a",Combat.NOAH))
+
+
+func test_bush_noise_and_empty_search_do_not_reveal_current_position() -> void:
+	var c := _fight([_goblin("g", [10,18], 4)], Vector2i(12,18), 4)
+	var bush := Vector2i(13,18)
+	Grid._bushes[bush] = true
+	CombatNoah._noah_move(bush)
+	assert_false(_u("g").seen.has(Combat.NOAH))
+	Combat.noise(c, bush, Senses.step_noise("run", bush))
+	assert_eq(_u("g").seen[Combat.NOAH], [13,18])
+	WorldState.noah_x = 8
+	CombatAI.act(c,"g")
+	assert_true(Combat.pos(c,"g").x > 10)
+	assert_false(_u("g").seen.has(Combat.NOAH))
+	assert_false(Combat.enemy_has_trail(c))
 
 
 func _cell(id: String) -> Vector2i:

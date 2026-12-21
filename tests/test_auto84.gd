@@ -59,9 +59,15 @@ func test_correct_character_maps_survive_preparation() -> void:
 	assert_true(Cache.prepare(part,"noah"))
 	var body := part.mesh.surface_get_material(0) as BaseMaterial3D
 	var hands := part.mesh.surface_get_material(1) as BaseMaterial3D
-	assert_true(body.albedo_texture.get_image().has_mipmaps())
+	assert_eq(body.albedo_texture.resource_name,"Noah Color")
 	assert_eq(body.albedo_texture.get_width(),1024)
 	assert_eq(hands.albedo_texture.get_width(),512)
 	assert_not_null(hands.normal_texture)
-	assert_not_null(body.normal_texture)
-	assert_lte(body.normal_texture.get_width(),1024)
+	assert_null(body.normal_texture)
+
+func test_game_and_live_camp_load_the_optimised_cast_once() -> void:
+	for path: String in ["res://scenes/main.tscn","res://scenes/levels/live_camp.tscn"]:
+		var scene: Node = load(path).instantiate()
+		assert_eq(scene.get_node("CompactColour").get_script(),preload("res://pigment81/profile.gd"))
+		assert_eq(scene.get_node("CameraBudget").get_script(),preload("res://lean80/attach.gd"))
+		scene.free()

@@ -37,6 +37,21 @@ func test_cone_front_yes_behind_no() -> void:
 	assert_false(Perception.can_see(code, "noah"), "сбоку под 90° — вне конуса")
 
 
+func test_noah_near_sight_excludes_only_the_cell_straight_behind() -> void:
+	var here := WorldState.noah_cell()
+	for facing: int in 8:
+		WorldState.noah_dir = facing
+		for offset: Vector2i in WorldState.DIRS:
+			assert_eq(Perception.noah_sees_cell(here + offset), offset != -WorldState.DIRS[facing])
+	WorldState.noah_dir = 0
+	assert_false(Perception.noah_sees_cell(here + Vector2i(0,2)))
+	assert_false(Perception.can_see_cell(here,0,here + Vector2i(0,1)))
+	Grid.astar.set_point_solid(here + Vector2i.LEFT)
+	Grid.astar.set_point_solid(here + Vector2i.UP)
+	assert_false(Perception.noah_sees_cell(here + Vector2i(-1,-1)))
+	Grid.build()
+
+
 func test_light_changes_range() -> void:
 	WorldState.noah_x = 20 + Senses.view_for(0) + 2
 	assert_true(Perception.can_see(code, "noah"), "днём далеко")

@@ -134,8 +134,9 @@ func test_window_and_look_at_last_allowed_step() -> void:
 	_camp._update_replay_hint()
 	assert_true(Replay.can_start())
 	assert_true(_hint.visible)
-	assert_string_contains(_hint.text, "7 мин")
-	assert_string_contains(_hint.text, "только смотрел")
+	assert_string_contains(_hint.text, "последний миг")
+	assert_string_contains(_hint.text, "до первого действия")
+	assert_string_contains(_hint.tooltip_text, "только смотрел")
 	_press()
 	assert_true(_camp._replay_menu.visible)
 	_press(KEY_ESCAPE)
@@ -180,7 +181,8 @@ func test_hint_keeps_window_when_cards_close_without_rescanning() -> void:
 	var duration: String = "%d мин" % ArcData.replay_window_minutes()
 	assert_string_contains(_hint.text, duration)
 	assert_string_contains(_hint.text, "После выбора — R")
-	assert_string_contains(_hint.text, "только смотрел")
+	assert_string_contains(_hint.text, "до первого действия")
+	assert_string_contains(_hint.tooltip_text, "только смотрел")
 	assert_eq(_camp._replay_option, _camp.ReplayHint.FIGHT)
 	_camp._hud.skill_panel.hide()
 	# Меняем запись без восстановления. Новый поиск потерял бы ранее найденный бой.
@@ -208,3 +210,13 @@ func test_stop_message_distinguishes_last_decision_and_divergence() -> void:
 		assert_false(Replay.active)
 		assert_eq(Replay.stopped_reason, "diverged" if diverged else "end")
 		assert_string_contains(Thoughts.text(), "иначе" if diverged else "последнего решения")
+
+func test_click_opens_the_same_repeat_picker() -> void:
+	_record(false)
+	_camp._update_replay_hint()
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_camp._replay_click(click)
+	assert_true(_camp._replay_menu.visible)
+	assert_false(Replay.active)

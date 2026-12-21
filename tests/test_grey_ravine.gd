@@ -2,7 +2,7 @@ extends GutTest
 ## Бой в овраге серой арки проходим с подготовкой (#193, шаг 3 #129): днём, крадучись, первым —
 ## тот, кто смотрит на вход. Ночью овраг убивает. Содержание арки в сообщениях не пересказывается.
 
-const ORDER: Array[String] = ["g_archer", "g_spear", "g_cutter"]
+const ORDER: Array[String] = ["g_archer", "g_cutter"]
 
 
 func after_each() -> void:
@@ -14,16 +14,30 @@ func _clear_ravine(head_seed: int) -> void:
 	TestKit.reset(head_seed, true)
 	TestKit.start_at("rp3")
 	World.submit("sneak:on")
-	World.submit("move:8,36")
+	var mouth: Array = ArcData.zones()["ravine_mouth"].spots[0]
+	var entry := Vector2i(mouth[0], mouth[1])
+	World.submit("move:%d,%d" % [entry.x, entry.y])
 	var g: int = 0
-	while WorldState.noah_cell() != Vector2i(8, 36) and g < 8 * 120:
+	while WorldState.noah_cell() != entry and g < 8 * 120:
 		World.step()
 		g += 1
-	World.submit("move:6,36")
+	assert_eq(WorldState.noah_cell(), entry)
+	var site: Array = ArcData.zones()["ravine"].spots[0]
+	World.submit("move:%d,%d" % [int(site[0]) + 5, int(site[1])])
+	for tick: int in 120:
+		World.step()
+		if WorldState.path.is_empty():
+			break
+	World.submit("move:%d,%d" % [int(site[0]) + 1, int(site[1])])  # клетка уже в овраге (rect x 0..6)
 	g = 0
 	while g < 8 * 240 and Head.deaths.is_empty() and not WorldState.flags.has("scouts_dead"):
 		if Combat.is_active():
 			if Combat.is_noah_turn():
+				# Ножи остаются в павших: забрать их ничего не стоит (решение автора 21.12).
+				for i: int in FallenState.of().bodies.size():
+					if Combat.can_recover(i):
+						World.submit("crecover:%d" % i)
+						World.step()
 				for uid: String in ORDER:
 					if CombatStrikes.can_stab(uid):
 						World.submit("cstab:" + uid)
@@ -56,9 +70,10 @@ func test_the_ravine_kills_at_night() -> void:
 	while WorldState.step < night:
 		World.step()
 	var deaths: int = Head.deaths.size()
+	var site: Array = ArcData.zones()["ravine"].spots[0]
 	for i: int in 8 * 10:
-		WorldState.noah_x = 5
-		WorldState.noah_y = 36
+		WorldState.noah_x = int(site[0])
+		WorldState.noah_y = int(site[1])
 		World.step()
 		if Head.deaths.size() != deaths:
 			break

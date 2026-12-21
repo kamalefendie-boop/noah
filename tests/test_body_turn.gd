@@ -59,3 +59,13 @@ func test_rebuilt_view_faces_the_look_at_once() -> void:
 	WorldState.noah_dir = 6
 	_view._update_noah()
 	assert_almost_eq(_view.body_angle(), _dir_angle(6), 0.001)
+
+
+func test_participant_faces_combat_heading_even_when_looking_elsewhere() -> void:
+	_view.face_angle(_dir_angle(0))
+	WorldState.noah_dir = 4
+	WorldState.noah_heading = 2
+	WorldState.combat = {"units": {}, "noah": true}
+	_view._update_noah()
+	assert_almost_eq(_view.body_angle(), _dir_angle(2), 0.001)
+	WorldState.combat = {}

@@ -62,7 +62,10 @@ static func on_step() -> Array[Callable]:
 			World.follow_step,
 			func(s: int) -> void:  # шаг Ноя с правилом «одна клетка — один человек» (#400)
 				if Occupancy.noah_may_step(s):
-					World.move_noah_step(s),
+					var from: Vector2i = WorldState.noah_cell()
+					World.move_noah_step(s)
+					Perception.bush_rustle(from)  # шорох куста: слышат люди мира и враги затихшего боя
+					CombatFatigue.bush_rustle(from),
 			Body.on_step,
 			Actions.on_step,
 			World.poison_step,

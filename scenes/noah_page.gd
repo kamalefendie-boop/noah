@@ -1,5 +1,6 @@
 class_name NoahPage
 extends ScrollContainer
+const Print = preload("res://scenes/engraving.gd")
 ## Страница «Ной» журнала (вынесено из hud.gd, #198). Без чисел: портрет по стадии (после срыва —
 ## с трещиной), навыки карточками с насечками, шрамы строками, смерти словами Ноя. Только читает
 ## Head; «повторить» отдаёт сигналом (Hud закрывает журнал и шлёт replay_life / replay_fight).
@@ -11,19 +12,40 @@ signal replay(rec: int, fight: bool)
 ## B10: старые записи расходятся с миром рано); включить, если лог покажет спрос.
 const LIFE_PICKER: bool = false
 
+var _skills: GridContainer
 var box: VBoxContainer
 var _font: Font
 
 
 func _init(font: Font) -> void:
 	_font = font
+	add_theme_stylebox_override("panel", MemoryPage.page_style())
+	draw.connect(Print.leaf_page.bind(self))
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	visible = false
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	box = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
+	resized.connect(_fit_cards)
+
+
+func _fit_cards() -> void:
+	if not is_instance_valid(_skills):
+		return
+	# Вычитаем поля листа и место под прокрутку до расчёта столбцов.
+	var gap: int = _skills.get_theme_constant("h_separation")
+	var usable: float = size.x - get_theme_stylebox("panel").get_minimum_size().x - get_v_scroll_bar().get_combined_minimum_size().x
+	var columns: int = clampi(floori((usable + gap) / (116 + gap)), 1, 6)
+	_skills.columns = columns
+	var width: float = clampf(floorf((usable + gap) / columns) - gap, 110.0, 192.0)
+	for slot: VBoxContainer in _skills.get_children():
+		var art: CardArt = slot.get_child(0)
+		art.custom_minimum_size = Vector2(width, width * 610 / 400)
+		for line: Control in slot.get_children():
+			if line is Label:
+				line.custom_minimum_size.x = width
 
 
 func refresh() -> void:
@@ -41,6 +63,9 @@ func refresh() -> void:
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	face.texture = Portraits.texture("noah", str(Growth.stage()["id"]))
 	frame.add_child(face)
+	frame.draw.connect(func() -> void:
+		frame.draw_rect(Rect2(Vector2.ZERO,frame.size).grow(4), Color("512b17"), false, 2)
+		frame.draw_rect(Rect2(Vector2.ZERO,frame.size).grow(7), Color("784e29"), false, 1))
 	if Head.cracked:
 		var crack: CrackOverlay = CrackOverlay.new()
 		crack.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -51,9 +76,17 @@ func refresh() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(right)
 	var title: Control = Control.new()
-	title.custom_minimum_size = Vector2(520, 44)
+	title.custom_minimum_size = Vector2(200, 44)
 	right.add_child(title)
-	title.add_child(_serif("Ной", 26, Color(0.92, 0.78, 0.5), 520.0))
+	var heading: Label = _serif("Ной", 28, Color("7f331f"), 108)
+	heading.add_theme_font_override("font", Print.BOLD)
+	title.add_child(heading)
+	title.draw.connect(func() -> void:
+		Print.stamp(title, Print.sprig(), Rect2(90, 0, 126, 40), Color("73391e")))
+	right.draw.connect(func() -> void:
+		if right.size.x > 790 and right.get_child_count() <= 2:
+			var available: float = minf(400.0, right.size.x - 535)
+			Print.seal(right,Vector2(right.size.x - available * 0.5 - 5,110),available,Color("693615ac")))
 	if Settings.test_build_on() and Head.beyond_limit():
 		right.add_child(_serif("за пределом — тестовая сборка", 16, Color(0.92, 0.78, 0.5), 520.0))
 	# Глубокая точка известна заранее (#118): куда уведёт срыв.
@@ -83,13 +116,24 @@ func refresh() -> void:
 		for k: String in Head.deeds:
 			box.add_child(_serif(str(ArcData.deeds().get(k, k)), 16, Color(0.78, 0.74, 0.66), 680.0))
 	box.add_child(_serif("Копилка", 16, Color(0.6, 0.55, 0.45), 300.0))
-	var bank: Label = _serif(bank_words(), 16, Color(0.82, 0.77, 0.68), 680.0)
+	var bank: Label = _serif(bank_words().get_slice("\n", 0), 16, Color(0.82, 0.77, 0.68), 680.0)
 	bank.name = "bank"
 	box.add_child(bank)
+	var rules: Label = _serif(bank_words().get_slice("\n", 1), 16, Color("d9c9b0"), 680.0)
+	var more: Button = Button.new()
+	more.text = "Как получить ещё?"
+	Print.button(more, false, Settings.reading_size(15), 5)
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.pressed.connect(func() -> void:
+		rules.visible = not rules.visible
+		more.text = "Свернуть" if rules.visible else "Как получить ещё?")
+	box.add_child(more)
+	rules.hide()
+	box.add_child(rules)
 	box.add_child(_serif("Навыки", 16, Color(0.6, 0.55, 0.45), 300.0))
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 10)
+	_skills = grid
+	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
 	box.add_child(grid)
 	# Взятые навыки — первыми. Рубашкой остаются только незнакомые.
@@ -100,7 +144,9 @@ func refresh() -> void:
 		return str(a) < str(b) if ra == rb else ra)
 	for id: Variant in ids:
 		var back: bool = Head.skill_rank(str(id)) == 0 and not Head.seen_skills.has(str(id))
-		grid.add_child(_skill_card(str(id), back, 126.0))
+		var column: VBoxContainer = _skill_card(str(id), back, 126.0)
+		grid.add_child(column)
+	_fit_cards()
 
 
 func _death_row(d: Dictionary, replayable: Array[int]) -> HBoxContainer:
@@ -109,7 +155,8 @@ func _death_row(d: Dictionary, replayable: Array[int]) -> HBoxContainer:
 	# Цена смерти задним числом (раздел 16; один знак — один смысл, ревью избыточности B8):
 	# тяжёлая — жирной строкой, повторная без нового — бледной. Кляксы и зачёркивания здесь нет.
 	var stale: bool = bool(d.get("stale", false))
-	var dl: Label = _serif(LifeWords.death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 680.0)
+	var dl: Label = _serif(LifeWords.death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 420.0)
+	dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if bool(d.get("heavy", false)):
 		dl.add_theme_font_override("font", Serif.bold(_font))
 	line.add_child(dl)
@@ -127,7 +174,7 @@ func _death_row(d: Dictionary, replayable: Array[int]) -> HBoxContainer:
 		b.text = "повторить"
 		b.disabled = not Replay.can_start()
 		b.tooltip_text = "Проиграть эту жизнь до последнего решения" if not b.disabled \
-				else "Только сразу после возврата: в первую минуту, пока Ной ничего не сделал"
+				else "Только сразу после возврата, до первого действия Ноя"
 		b.pressed.connect(func() -> void: replay.emit(rec, false))
 		line.add_child(b)
 		if Replay.has_fight(rec):
@@ -169,8 +216,24 @@ static func bank_words() -> String:
 	var rule: String = "Кружок дают бой с тем, с кем ещё не дрался, и то, что пережил там, где раньше умирал. " \
 			+ "Из карт две — от того, как умер и что пережил, третья — любая."
 	var cap: String = "За эту арку соберу ещё %d." % left if left > 0 else "За эту арку больше не соберу."
-	return "%s %s %s" % [now, rule, cap]
+	return "%s %s\n%s" % [now, cap, rule]
 
 
 func _serif(text: String, font_size: int, color: Color, width: float) -> Label:
-	return Serif.label(_font, text, font_size, color, width)
+	var heading: bool = width == 300.0
+	var ink: Color = Color("732719") if heading or font_size > 16 else Color("301c11")
+	if color.g > color.r:
+		ink = Color("283718")
+	ink.a = color.a
+	var label: Label = Serif.label(_font, text,
+			Settings.reading_size(19 if heading else maxi(15, font_size)), ink, width)
+	if width >= 520.0:
+		label.custom_minimum_size.x = 0
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if heading:
+		label.draw.connect(func() -> void:
+			if label.size.x > 235:
+				var start: float = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+						-1, label.get_theme_font_size("font_size")).x + 18
+				Print.rule(label,Vector2(start,label.size.y * 0.55),label.size.x-start-12,Color("613b1da0")))
+	return label

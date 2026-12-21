@@ -5,7 +5,7 @@ extends CanvasLayer
 ## откат мира и памяти Ноя к последнему возврату), собрать отчёт об ошибке.
 ## Аудит 18.12 (#348): откат подтверждается отдельной кнопкой, а на месте нажатой встаёт «Отмена» —
 ## двойной щелчок или Enter-Enter ничего не откатывают; предупреждение называет, сколько пропадёт;
-## нет точки возврата или с пробуждения меньше минуты — подтверждать нечего.
+## даже в первые секунды можно потерять решение. Без точки меню сохраняет текущий момент.
 ## Оформление — потом. Только интерфейс: мира не меняет, кроме выбранного выхода.
 
 const Ink = preload("res://scenes/exploration/ink.gd")
@@ -14,16 +14,14 @@ signal resumed
 signal settings_wanted
 
 const RESTART: String = "Вернуться к пробуждению"
-const TO_MENU: String = "Выйти в меню — с пробуждения"
-const TO_MENU_PLAIN: String = "Выйти в главное меню"
-const QUIT: String = "Выйти на рабочий стол"
-const QUIT_NOTE: String = "Игра сохранит этот миг — можно уйти срочно."
+const TO_MENU: String = "В меню с откатом к пробуждению"
+const TO_MENU_PLAIN: String = "Сохранить и выйти в меню"
+const QUIT: String = "Сохранить и выйти из игры"
+const QUIT_NOTE: String = "Продолжишь с этого места."
 const CANCEL: String = "Отмена"
 const RESTART_SURE: String = "Да, вернуться к пробуждению"
-const TO_MENU_SURE: String = "Да, выйти в меню"
+const TO_MENU_SURE: String = "Отменить прогресс и выйти в меню"
 const REPORT: String = "Собрать отчёт об ошибке"
-## Меньше этого с пробуждения — потерь нет, подтверждение не спрашиваем.
-const FREE_SECONDS: int = 60
 
 var continue_button: Button
 var settings_button: Button
@@ -75,7 +73,7 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
 	var frame: PanelContainer = PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 18))
+	frame.add_theme_stylebox_override("panel", Ink.Print.plate("cover", 18))
 	center.add_child(frame)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.custom_minimum_size.x = 400
@@ -97,7 +95,7 @@ func _ready() -> void:
 	menu_button = _button(box, TO_MENU, func() -> void: choose("menu"))
 	message = Ink.line(box, "", 16, Ink.GOLD)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD
-	message.custom_minimum_size = Vector2(400, 0)
+	message.custom_minimum_size = Vector2(440, 0)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	confirm_button = _button(box, "", confirm)
 	Ink.style(confirm_button, true)
@@ -155,20 +153,20 @@ func close(how: String = "continue") -> void:
 	resumed.emit()
 
 
-## Откат подтверждать не нужно: точки нет (выход в меню сохранит миг) или с пробуждения меньше минуты.
+## Без точки выход в меню безопасен. Число секунд не говорит о ценности решения.
 func free_rollback() -> bool:
-	return not bool(loss.get("point", false)) or int(loss.get("seconds", 0)) < FREE_SECONDS
+	return not bool(loss.get("point", false))
 
 
 ## Что пропадёт — словами: «23 мин игры, с утра второго дня».
 func loss_words() -> String:
-	var minutes: int = maxi(1, int(loss.get("seconds", 0)) / 60)
-	var played: String = StartMenu.played_words(minutes * 60)
+	var elapsed: int = int(loss.get("seconds", 0))
+	var played: String = StartMenu.played_words(elapsed) if elapsed >= 60 else "меньше минуты"
 	var step: int = int(loss.get("step", -1))
 	if step < 0:
-		return "Пропадёт всё с пробуждения: %s игры — и в мире, и в памяти Ноя." % played
+		return "Исчезнут события и воспоминания с пробуждения · %s игры." % played
 	var t: Dictionary = Clock.step_to_time(step)
-	return "Пропадёт всё с пробуждения (%s день, %s): %s игры — и в мире, и в памяти Ноя." % [
+	return "Исчезнут события и воспоминания с пробуждения (%s день, %s) · %s игры." % [
 			DayTasks.day_words(int(t["day"])), str(DayTasks.PARTS[Clock.day_part(step)]), played]
 
 
@@ -189,7 +187,7 @@ func choose(what: String) -> void:
 	asked.text = CANCEL
 	for b: Button in [continue_button, settings_button, quit_button, restart_button, menu_button, report_button]:
 		b.disabled = b != asked
-	message.text = loss_words()  # что срочный выход сохраняет миг — уже написано под «Выйти на рабочий стол»
+	message.text = loss_words()  # что срочный выход сохраняет миг — уже написано под «Сохранить и выйти из игры»
 	confirm_button.text = RESTART_SURE if what == "restart" else TO_MENU_SURE
 	confirm_button.visible = true
 	_ring()

@@ -1,0 +1,365 @@
+extends GutTest
+## Синтетическая площадка, без зависимости от расположения декораций арки.
+const CELL: Vector2i = Vector2i(4, 4)
+var _previous: AStarGrid2D
+var _previous_map: Dictionary
+var _had_overlay: bool
+var _root: Node3D
+var _fighter: PersonFigure
+
+
+func before_each() -> void:
+	_previous_map = ArcData.map()
+	_had_overlay = ArcData.overlay.has("map.json")
+	ArcData.overlay["map.json"] = {"width":9, "height":9, "props":[]}
+	_previous = Grid.astar
+	Grid.astar = AStarGrid2D.new()
+	Grid.astar.region = Rect2i(0, 0, 9, 9)
+	Grid.astar.update()
+	_root = Node3D.new()
+	add_child_autofree(_root)
+	_root.position = WorldView.cell_center(CELL)
+	_fighter = PersonFigure.new()
+	assert_true(_fighter.build_model(_root, "goblin"))
+
+
+func after_each() -> void:
+	Grid.astar = _previous
+	ArcData.overlay["map.json"] = _previous_map
+	ArcData.map()
+	if not _had_overlay:
+		ArcData.overlay.erase("map.json")
+
+
+func _sample(t: float) -> void:
+	var player: AnimationPlayer = _fighter._anim
+	player.seek(t * player.current_animation_length, true)
+	_fighter.fall._process_modification()
+	_fighter.fall.space._process_modification()
+
+
+func test_landing_uses_fall_direction_and_repeats_on_reload() -> void:
+	var space: PersonFigure.FallPose.Space = _fighter.fall.space
+	var poses: Dictionary = {}
+	for side: int in [0, 1, 2, 3, 4, 5, 6, 7]:
+		var record: Dictionary = {"x":4, "y":4, "impact_side":side, "impact":"knife"}
+		space.reset()
+		_fighter.freeze_fall(record)
+		var rag := space.ragdoll
+		for i: int in rag.STEPS:
+			rag._step()
+		assert_false(rag.rest_pose.is_empty())
+		poses[rag.rest_pose] = true
+		var pose: String = rag.rest_pose
+		var points: Array[Vector3] = rag._point.duplicate()
+		space.reset()
+		_fighter.freeze_fall(record)
+		rag._process_modification_with_delta(1./60.)
+		assert_eq(rag.rest_pose, pose)
+		assert_eq(rag._point, points)
+	assert_gte(poses.size(), 3)
+
+
+func test_open_ground_preserves_clip_and_wall_beyond_feet_does_not_stop_fall() -> void:
+	var record: Dictionary = {"x":4, "y":4, "impact_side":0, "impact":"heavy"}
+	_fighter.freeze_fall(record)
+	assert_false(_fighter.fall.space.active)
+	assert_eq(_fighter.current_anim(), PersonFigure.FallPose.HEAVY)
+	Grid.astar.set_point_solid(CELL + Vector2i.DOWN, true)
+	_fighter.freeze_fall(record)
+	assert_false(_fighter.fall.space.compact)
+	assert_eq(_fighter.current_anim(), PersonFigure.FallPose.HEAVY)
+
+
+func test_wall_corner_and_passage_clear_the_skeleton_during_both_falls() -> void:
+	var space: PersonFigure.FallPose.Space = _fighter.fall.space
+	var sk: Skeleton3D = _fighter.skeleton
+	for wall: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
+		Grid.astar.set_point_solid(CELL + wall, true)
+		for side: int in [0, 4]:
+			_root.rotation.y = PI if side == 4 else 0.0
+			_fighter.freeze_fall({"x":4, "y":4, "impact_side":side})
+			assert_true(space.compact)
+			var worst: float = 0.0
+			var lowest_knee: float = INF
+			for frame: int in 31:
+				_sample(float(frame) / 30.0)
+				for id: int in space._bones:
+					var p: Vector3 = sk.global_basis * sk.get_bone_global_pose(id).origin
+					var edge: float = 0.5 - space._bones[id]
+					worst = maxf(worst, -p.z - edge)
+					if wall != Vector2i.UP:
+						worst = maxf(worst, p.x - edge)
+					if wall == Vector2i.LEFT:
+						worst = maxf(worst, -p.x - edge)
+				for leg: String in ["RightLowerLeg", "LeftLowerLeg"]:
+					lowest_knee = minf(lowest_knee, sk.get_bone_global_pose(sk.find_bone(leg)).origin.y)
+			assert_lt(worst, 0.001)
+			assert_gt(lowest_knee, 0.0)
+			var head: int = sk.find_bone("Head")
+			var gaze: Basis = sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()
+			assert_lt(gaze.z.y, -0.75)
+
+
+func test_wall_pose_is_same_after_reload_and_pick_target_is_at_body() -> void:
+	Grid.astar.set_point_solid(CELL + Vector2i.UP, true)
+	var record: Dictionary = {"x":4, "y":4, "impact_side":0, "impact":"arrow"}
+	var sk: Skeleton3D = _fighter.skeleton
+	var head: int = sk.find_bone("Head")
+	var duration: float = _fighter.begin_fall(record)
+	_fighter._anim.advance(duration + 0.1)
+	_sample(1.0)
+	var final: Vector3 = sk.get_bone_global_pose(head).origin
+	_fighter.freeze_fall(JSON.parse_string(JSON.stringify(record)))
+	_sample(1.0)
+	assert_lt(final.distance_to(sk.get_bone_global_pose(head).origin), 0.001)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	_root.add_child(body)
+	body.mesh = CapsuleMesh.new()
+	WorldView.FallenView.align_body(body, _fighter)
+	assert_lt(body.position.distance_to(final), 0.45)
+	assert_lt((body.mesh as CapsuleMesh).height, 1.0)
+
+
+func test_trunk_is_narrower_than_wall_and_does_not_move_actor_cell() -> void:
+	ArcData.overlay["map.json"] = {"width":9, "height":9, "props":[{"x":4, "y":3, "kind":"tree"}]}
+	Grid.astar.set_point_solid(CELL + Vector2i.UP, true)
+	_fighter.freeze_fall({"x":4, "y":4, "impact_side":0})
+	_sample(1.0)
+	var space: PersonFigure.FallPose.Space = _fighter.fall.space
+	assert_true(space.compact)
+	assert_almost_eq(space.bounds.position.y, -0.65, 0.001)
+	assert_lt(space.support_offset.z, -0.18)
+	assert_eq(_root.position, WorldView.cell_center(CELL))
+
+
+func test_noah_uses_the_same_wall_and_offscreen_silhouette_ignores_map() -> void:
+	Grid.astar.set_point_solid(CELL + Vector2i.UP, true)
+	var node: Node3D = Node3D.new()
+	add_child_autofree(node)
+	node.position = WorldView.cell_center(CELL)
+	var fig: NoahFigure = NoahFigure.new()
+	fig.build(node, StandardMaterial3D.new(), StandardMaterial3D.new())
+	fig.play_noah_death(true)
+	assert_true(fig._fall_space.compact)
+	fig.play_noah_death(true, 1.0, 0.0, false)
+	assert_false(fig._fall_space.active)
+
+
+func test_ragdoll_loses_support_settles_and_rebuilds_after_load() -> void:
+	Grid.astar.set_point_solid(CELL + Vector2i.UP, true)
+	var record: Dictionary = {"x":4, "y":4, "impact_side":0, "impact":"knife"}
+	_fighter.begin_fall(record)
+	var rag: PersonFigure.FallPose.Space.Ragdoll = _fighter.fall.space.ragdoll
+	var gear: PersonFigure.Gear = _fighter.skeleton.get_node("Equipment")
+	var first: Vector3 = rag._point[0]
+	var breach: float = 0.0
+	for tick: int in range(1, 61):
+		_sample(tick / 60.0)
+		rag._process_modification_with_delta(1.0 / 60.0)
+		gear._process_modification()
+		var box: AABB = gear.main.global_transform * gear._drop._boxes[gear.main]
+		breach = maxf(breach, maxf(-box.position.y, _root.position.z + rag.bounds.position.y - box.position.z))
+		for p: Vector3 in rag._point:
+			breach = maxf(breach, maxf(-p.y, rag.bounds.position.y - p.z))
+	assert_lt(breach, 0.001)
+	assert_lt(rag._point[0].y, first.y - 0.4)
+	_fighter.freeze_fall(record)
+	for tick: int in 24:
+		rag._process_modification_with_delta(1.0 / 60.0)
+	assert_eq(rag.frame, rag.STEPS)
+	assert_lt(rag._point[1].y, 0.24)
+	var final: Array[Vector3] = rag._point.duplicate()
+	_fighter.fall.space.reset()
+	_fighter.freeze_fall(record)
+	rag._process_modification_with_delta(1.0 / 60.0)
+	assert_eq(rag._point, final)
+	var body: MeshInstance3D = MeshInstance3D.new()
+	_root.add_child(body)
+	body.mesh = CapsuleMesh.new()
+	WorldView.FallenView.align_body(body, _fighter)
+	assert_lt(body.position.distance_to(final[0]), 0.4)
+
+
+func test_contact_is_local_to_fallen_character_and_resets() -> void:
+	_fighter.freeze_fall({"x":4, "y":4, "impact_side":0})
+	var rag: PersonFigure.FallPose.Space.Ragdoll = _fighter.fall.space.ragdoll
+	assert_true(rag.active)
+	assert_gt(rag.contact._saved.size(), 0)
+	var entry: Dictionary = rag.contact._saved.front()
+	assert_true(entry.mesh.get_active_material(entry.slot) is ShaderMaterial)
+	_fighter.animate(0.1, false)
+	assert_false(rag.active)
+	assert_eq(entry.mesh.get_surface_override_material(entry.slot), entry.previous)
+
+
+func test_rigid_equipment_respects_floor_and_narrow_passage_without_scaling() -> void:
+	var room: Rect2 = Rect2(-0.41, -1.5, 0.82, 3.0)
+	for size: Vector3 in [Vector3(0.04, 2.232, 0.076), Vector3(0.04, 1.21, 0.25),
+			Vector3(0.71, 0.87, 0.20), Vector3(0.03, 0.38, 0.05)]:
+		var shape: AABB = AABB(-size * 0.5, size)
+		for angle: int in 12:
+			var pose: Transform3D = Transform3D(Basis(Vector3.BACK, PI * angle / 12.0), Vector3(0.3, 0.03, -1.42))
+			var result: Transform3D = PersonFigure.Gear.Drop.fit(pose, shape, room, 0.005)
+			var extent: AABB = result * shape
+			assert_true(result.basis.get_scale().is_equal_approx(Vector3.ONE))
+			assert_gt(extent.position.y, 0.004)
+			assert_true(room.grow(0.001).encloses(Rect2(extent.position.x, extent.position.z, extent.size.x, extent.size.z)))
+
+
+func test_knight_slides_along_dead_end_and_drops_shield() -> void:
+	for wall: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+		Grid.astar.set_point_solid(CELL + wall, true)
+	var knight: PersonFigure = PersonFigure.new()
+	var root: Node3D = Node3D.new()
+	_root.add_child(root)
+	assert_true(knight.build_model(root, "knight"))
+	knight.freeze_fall({"x":4, "y":4, "impact_side":0})
+	var rag: PersonFigure.FallPose.Space.Ragdoll = knight.fall.space.ragdoll
+	rag._process_modification_with_delta(1.0 / 60.0)
+	assert_lt(rag._point[1].y, 0.26)
+	assert_gt(rag._point[0].z - rag._point[1].z, 0.25)
+	var gear: PersonFigure.Gear = knight.skeleton.get_node("Equipment")
+	gear._process_modification()
+	for item: Node3D in [gear.main, gear.offhand]:
+		var extent: AABB = item.global_transform * gear._drop._boxes[item]
+		assert_almost_eq(extent.position.y, 0.005, 0.001)
+		assert_gt(extent.position.x, root.global_position.x + rag.bounds.position.x)
+		assert_lt(extent.end.x, root.global_position.x + rag.bounds.end.x)
+
+
+func test_long_gear_lands_outside_the_hem_when_hips_slide() -> void:
+	for key: String in ["knight", "goblin_archer", "spearman", "goblin_chief"]:
+		var fighter: PersonFigure = PersonFigure.new()
+		var root: Node3D = Node3D.new()
+		_root.add_child(root)
+		assert_true(fighter.build_model(root, key))
+		fighter.freeze_fall({"x":4, "y":4, "impact_side":0})
+		var rag: PersonFigure.FallPose.Space.Ragdoll = fighter.fall.space.ragdoll
+		rag._process_modification_with_delta(1.0 / 60.0)
+		var gear: PersonFigure.Gear = fighter.skeleton.get_node("Equipment")
+		gear._process_modification()
+		var hip: Vector3 = root.global_position + rag._point[0]
+		for item: Node3D in [gear.main, gear.offhand]:
+			if item == null:
+				continue
+			var extent: AABB = item.global_transform * gear._drop._boxes[item]
+			var gap: float = maxf(extent.position.x - hip.x, hip.x - extent.end.x)
+			assert_gt(gap, 0.28, key)
+			for foot: String in ["LeftFoot", "RightFoot"]:
+				var ankle: Vector3 = root.global_position + rag._point[rag.JOINTS.find(foot)]
+				assert_false(extent.grow(0.08).has_point(ankle), key + " " + foot)
+
+
+## Проверяем именно итоговую позу после рэгдолла и поправок оружия.
+## Одной проверки длины недостаточно — кость может повернуться назад.
+func _check_joints(sk: Skeleton3D) -> Vector4:
+	var worst: Vector4 = Vector4.ZERO
+	for side: String in ["Left", "Right"]:
+		for arm: bool in [true, false]:
+			var a: int = sk.find_bone(side + ("UpperArm" if arm else "UpperLeg"))
+			var b: int = sk.find_bone(side + ("LowerArm" if arm else "LowerLeg"))
+			var c: int = sk.find_bone(side + ("Hand" if arm else "Foot"))
+			var upper: Transform3D = sk.get_bone_global_pose(a)
+			var lower: Vector3 = sk.get_bone_global_pose(b).origin
+			var tip: Vector3 = sk.get_bone_global_pose(c).origin
+			var frame: Basis = upper.basis * sk.get_bone_global_rest(a).basis.inverse()
+			var along: Vector3 = (lower - upper.origin).normalized()
+			var flex: Vector3 = (frame.z if arm else -frame.z).slide(along).normalized()
+			var shin: Vector3 = (tip - lower).normalized()
+			var angle: float = rad_to_deg(atan2(shin.dot(flex), shin.dot(along)))
+			worst.x = maxf(worst.x, absf(shin.dot(along.cross(flex))))
+			worst.y = maxf(worst.y, maxf(-angle, angle - (143.0 if arm else 136.0)))
+			var neutral: Quaternion = sk.get_bone_rest(c).basis.get_rotation_quaternion()
+			var twist: float = rad_to_deg(neutral.angle_to(sk.get_bone_pose_rotation(c)))
+			worst.z = maxf(worst.z, twist - (38.0 if arm else 43.0))
+			var original: float = sk.get_bone_rest(c).origin.length()
+			worst.w = maxf(worst.w, absf(lower.distance_to(tip) - original))
+	return worst
+
+
+func _support_height(sk: Skeleton3D) -> float:
+	var lowest: float = INF
+	for side: String in ["Left", "Right"]:
+		for part: String in ["LowerLeg", "Foot", "Toes", "LowerArm", "Hand"]:
+			var joint: int = sk.find_bone(side + part)
+			lowest = minf(lowest, sk.to_global(sk.get_bone_global_pose(joint).origin).y)
+	return lowest
+
+
+## Лежащая на пятке стопа может быть поднята носком вверх и наоборот.
+## Допускаем толщину ладони, обуви и небольшой зазор у поверхности.
+func _check_ground_contact(sk: Skeleton3D) -> void:
+	for side: String in ["Left", "Right"]:
+		var wrist: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Hand")).origin).y
+		var palm: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "MiddleProximal")).origin).y
+		var heel: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Foot")).origin).y
+		var toes: float = sk.to_global(sk.get_bone_global_pose(sk.find_bone(side + "Toes")).origin).y
+		assert_lt(minf(wrist - 0.043, palm - 0.023), 0.02, side + " кисть без опоры")
+		assert_lt(minf(heel - 0.065, toes - 0.028), 0.02, side + " стопа без опоры")
+		assert_gte(minf(palm, toes), 0.0, side + " ниже пола")
+
+
+func test_joint_axes_through_impact_collapse_and_rest() -> void:
+	for key: String in ["goblin", "goblin_archer", "spearman", "knight", "sivy"]:
+		var fighter: PersonFigure = PersonFigure.new()
+		var root: Node3D = Node3D.new()
+		_root.add_child(root)
+		assert_true(fighter.build_model(root, key))
+		var sk: Skeleton3D = fighter.skeleton
+		var gear: PersonFigure.Gear = sk.get_node("Equipment")
+		var space: PersonFigure.FallPose.Space = fighter.fall.space
+		var worst: Vector4 = Vector4.ZERO
+		var lowest: float = INF
+		# Удар спереди повторяем и на площадке, и в тупике.
+		for i: int in 5:
+			space.reset()
+			for wall: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+				Grid.astar.set_point_solid(CELL + wall, i > 0)
+			root.rotation.y = PI if i == 1 else 0.0
+			var duration: float = fighter.begin_fall({"x":4,"y":4,"impact_side":[0,4,1,7,0][i],
+					"impact":["knife","knife","heavy","arrow","knife"][i]})
+			var player: AnimationPlayer = fighter._anim
+			for tick: int in (ceili(duration * 60) + 24):
+				sk.reset_bone_poses()
+				player.seek(minf(1.0, tick / (duration * 60)) * player.current_animation_length, true)
+				fighter.fall._process_modification()
+				space._process_modification()
+				space.ragdoll._process_modification_with_delta(1.0 / 60.0)
+				gear._process_modification()
+				worst = worst.max(_check_joints(sk))
+				lowest = minf(lowest, _support_height(sk))
+			assert_eq(space.ragdoll.frame, space.ragdoll.STEPS)
+			_check_ground_contact(sk)
+		assert_gte(lowest, -0.0001, key + " опора")
+		assert_lt(worst.x, 0.0001, key + " боковой сгиб")
+		assert_lt(worst.y, 0.01, key + " обратный и чрезмерный сгиб")
+		assert_lt(worst.z, 0.01, key + " стопа и кисть")
+		assert_lt(worst.w, 0.0001, key + " длина")
+
+
+func test_noah_death_respects_hinges_in_both_directions() -> void:
+	var model: NoahFigure = NoahFigure.new()
+	var root: Node3D = Node3D.new()
+	_root.add_child(root)
+	model.build(root, StandardMaterial3D.new(), StandardMaterial3D.new())
+	var sk: Skeleton3D = model._noah_skeleton
+	var player: AnimationPlayer = model._noah_anim
+	var worst: Vector4 = Vector4.ZERO
+	var lowest: float = INF
+	for back: bool in [true, false]:
+		model.restart_memory()
+		var duration: float = model.play_noah_death(back)
+		for tick: int in (ceili(duration * 60) + 24):
+			sk.reset_bone_poses()
+			player.seek(minf(duration, tick / 60.0), true)
+			model._fall_space._process_modification()
+			model._fall_space.ragdoll._process_modification_with_delta(1.0 / 60.0)
+			worst = worst.max(_check_joints(sk))
+			lowest = minf(lowest, _support_height(sk))
+		_check_ground_contact(sk)
+	assert_gte(lowest, -0.0001)
+	assert_lt(worst.x, 0.0001)
+	assert_lt(worst.y, 0.01)
+	assert_lt(worst.z, 0.01)
+	assert_lt(worst.w, 0.0001)

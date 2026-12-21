@@ -40,5 +40,6 @@ func test_button_visible_only_in_noahs_turn_and_sends_end() -> void:
 
 
 func test_throw_words() -> void:
-	assert_eq(Hud.throw_words("knife", false), "Бросать: нож (Q)")
-	assert_eq(Hud.throw_words("knife", true), "Бросать: нож (Q) — точно")
+	assert_eq(Hud.throw_words("knife", false), "Нож")
+	assert_eq(Hud.throw_words("knife", true), "Нож •")
+	assert_eq(Hud.throw_words("knife", false, true), "Нож · Q сменить")

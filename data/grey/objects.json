@@ -5,8 +5,8 @@
 			"id": "wine_barrel",
 			"label": "бочка с вином у кухни",
 			"cell": [
-				29,
-				21
+				65,
+				94
 			],
 			"states": [
 				"full",
@@ -27,14 +27,15 @@
 					"area": "oil",
 					"noise": 4
 				}
-			]
+			],
+			"visual": "cask"
 		},
 		{
 			"id": "guard_spear",
 			"label": "копьё у шатра",
 			"cell": [
-				29,
-				9
+				59,
+				82
 			],
 			"states": [
 				"ok",
@@ -45,28 +46,30 @@
 			"wielder": "patrol_1",
 			"combat": {
 				"sawn": "breaks_on_first_hit"
-			}
+			},
+			"visual": "lance"
 		},
 		{
 			"id": "supper_pot",
 			"label": "котёл с ужином",
 			"cell": [
-				29,
-				23
+				65,
+				97
 			],
 			"states": [
 				"ok",
 				"drugged"
 			],
 			"state": "ok",
-			"kind": "common"
+			"kind": "common",
+			"visual": "pot"
 		},
 		{
 			"id": "feast_barrel",
 			"label": "трофейная бочка",
 			"cell": [
-				24,
-				21
+				74,
+				89
 			],
 			"states": [
 				"full",
@@ -87,21 +90,23 @@
 					"area": "oil",
 					"noise": 4
 				}
-			]
+			],
+			"visual": "cask"
 		},
 		{
 			"id": "pro_cup",
 			"label": "кружка лекарки",
 			"cell": [
-				17,
-				27
+				51,
+				88
 			],
 			"states": [
 				"empty",
 				"shown",
 				"ready"
 			],
-			"state": "empty"
+			"state": "empty",
+			"visual": "cup"
 		}
 	]
 }

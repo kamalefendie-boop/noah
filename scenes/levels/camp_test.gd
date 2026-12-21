@@ -151,6 +151,8 @@ func overview() -> void:
 
 
 func _update_view(delta: float) -> void:
+	# Поднимаем всю фигуру вместе с контактной тенью. Сетка движения остаётся плоской.
+	actor.global_position.y = mill.global_position.y + mill.floor_height(actor.global_position)
 	var view: Vector3 = floor_view.camera.global_basis.z
 	for prop: Prop in props:
 		prop.track(actor.global_position,view,delta)

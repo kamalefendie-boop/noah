@@ -1,5 +1,6 @@
 class_name MemoryPage
 extends ScrollContainer
+const Print = preload("res://scenes/engraving.gd")
 ## «Память»: одна прокрутка для обеих страниц. В узком окне записи идут за зацепками.
 const PAPER: Color = Color("ecdbb9")
 const INK: Color = Color("302319")
@@ -28,6 +29,10 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_theme_stylebox_override("panel", page_style())
+	draw.connect(func() -> void:
+		Print.leaf_page(self)
+		var w: float = minf(size.x * 0.46, size.y * 1.1)
+		Print.seal(self, Vector2(size.x * 0.71, size.y * 0.62), w, Color("4a281431")))
 	var bar: VScrollBar = get_v_scroll_bar()
 	var track: StyleBoxFlat = StyleBoxFlat.new()
 	track.bg_color = Color("d7c29c")
@@ -84,7 +89,10 @@ func _layout() -> void:
 ## недослышанное, факты по разделам и забытое при срыве. Только читает Head. Вернёт true, если
 ## записей почти нет — окно журнала тогда узкое.
 func refresh() -> bool:
+	for variant: String in ["normal", "bold", "italics"]:
+		notes.add_theme_font_size_override(variant + "_font_size", Settings.reading_size(17))
 	_cards = people_with_cards()
+	var leads: Array[Dictionary] = Knowledge.open_leads(0)
 	var t: String = "[i]"
 	if LifeWords.new_fragment(Head.total_lives):
 		t += "В этой жизни я запомнил обрывок"
@@ -93,13 +101,12 @@ func refresh() -> bool:
 		t += "В этой жизни я уже узнал новое\n"
 	elif not Head.fragments.is_empty():
 		t += "В этой жизни пока без открытий\n"
-	else:
-		t += "В этой жизни пока ничего нового\n"
+	elif leads.is_empty():
+		t += "Здесь запишу то, что узнаю в этой жизни.\n"
 	t += "[/i]"
 	var mark: String = LifeWords.return_mark()
 	if mark != "":
 		t += "[i]%s[/i]\n" % mark
-	var leads: Array[Dictionary] = Knowledge.open_leads(0)
 	if not leads.is_empty():
 		t += section(Hud.LEAD_MARK + " Зацепки") + "\n"
 	for i: int in range(leads.size()):
@@ -238,7 +245,7 @@ static func entry() -> RichTextLabel:
 	line.add_theme_color_override("default_color", INK)
 	line.add_theme_constant_override("line_separation", 3)
 	for variant: String in ["normal", "bold", "italics"]:
-		line.add_theme_font_size_override(variant + "_font_size", 17)
+		line.add_theme_font_size_override(variant + "_font_size", Settings.reading_size(17))
 	return line
 
 

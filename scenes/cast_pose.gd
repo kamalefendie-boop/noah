@@ -4,6 +4,7 @@ const DIGITS: Array[String] = ["Index", "Middle", "Ring", "Little"]
 const SETTINGS: String = "res://assets/characters/hand_pose.json"
 static var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 var locomotion: AnimationPlayer
+var punch_at: Vector3 = Vector3.INF
 
 
 func _process_modification() -> void:
@@ -11,6 +12,27 @@ func _process_modification() -> void:
 	if sk == null:
 		return
 	if locomotion != null:
+		if locomotion.current_animation.begins_with("fight/"):
+			steady_head(sk, true)
+		if locomotion.current_animation.ends_with("standing_melee_punch"):
+			var clip := locomotion.get_animation(locomotion.current_animation)
+			var hand := "Right" if str(clip.get_meta(&"source","")).ends_with("_right") else "Left"
+			var at := clip.get_marker_time(&"contact") if clip.has_marker(&"contact") else clip.length*.266
+			var w := 1.-smoothstep(.025,.25,absf(locomotion.current_animation_position-at)/clip.length)
+			if punch_at.is_finite() and w > 0.0:
+				# При большой разнице в росте подводим плечо наклоном корпуса.
+				var target: Vector3 = sk.to_local(punch_at)
+				var high: float = point(sk, hand+"UpperArm").y - target.y
+				var lean: float = smoothstep(0.13, 0.39, high)
+				turn(sk, sk.find_bone("Spine"), Quaternion(Vector3.RIGHT, 0.32 * lean), w)
+				var shoulder: Vector3 = point(sk, hand+"UpperArm")
+				var from: Vector3 = shoulder.direction_to(point(sk, hand+"Hand"))
+				var toward: Vector3 = shoulder.direction_to(target)
+				turn(sk, sk.find_bone(hand+"UpperArm"), Quaternion(from, toward), w)
+			steady_head(sk,true)
+			for side: String in ["Left","Right"]:
+				fingers(sk,side,axes(sk,side),"closed",.97)
+			return
 		# В игре оставляем особые позы падения и переноски груза самим клипам.
 		if locomotion.current_animation in ["idle", "walk", "run", "sneak"]:
 			for side: String in ["Left", "Right"]:
@@ -32,13 +54,21 @@ static func turn(sk: Skeleton3D, joint: int, delta: Quaternion, amount: float = 
 	sk.set_bone_pose_rotation(joint, (local * sk.get_bone_pose_rotation(joint)).normalized())
 
 
-static func steady_head(sk: Skeleton3D) -> void:
+static func steady_head(sk: Skeleton3D, combat: bool = false) -> void:
 	var head: int = sk.find_bone("Head")
 	var relative: Basis = sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()
 	var gaze: Vector3 = (relative * Vector3.BACK).normalized()
 	var limits: Dictionary = config["limit_deg"]
 	var pitch: float = rad_to_deg(asin(clampf(gaze.y, -1.0, 1.0)))
 	var target: float = clampf(pitch, -float(limits["look_down"]), float(limits["look_up"]))
+	if combat:
+		# В наклоне держим подбородок ближе к груди. При ударе в живот
+		# голова уходит вниз вместе с корпусом, не отскакивая назад.
+		var chest := sk.find_bone("Chest")
+		var body: Basis = sk.get_bone_global_pose(chest).basis * sk.get_bone_global_rest(chest).basis.inverse()
+		var lean := rad_to_deg(asin(clampf(body.z.y, -1.0, 1.0)))
+		var high := clampf(lean + 12.0, -31.0, -9.0)
+		target = clampf(pitch, -46.0, high)
 	var lateral: Vector3 = Vector3.UP.cross(gaze).normalized()
 	if lateral.length_squared() < 0.9:
 		return
@@ -135,11 +165,10 @@ static func balance(sk: Skeleton3D, side: String) -> void:
 	var lower: int = sk.find_bone(side + "LowerArm")
 	var arm: Vector3 = (point(sk, side + "LowerArm") - point(sk, side + "UpperArm")).normalized()
 	var high: float = smoothstep(-0.88, 0.15, arm.y)
-	turn(sk, upper, Quaternion(arm, Vector3.DOWN), high * 0.29)
+	turn(sk, upper, Quaternion(arm, Vector3.DOWN), high * 0.29 * smoothstep(-1., -.48, -arm.y))
 	var elbow: Vector3 = point(sk, side + "LowerArm")
 	var forearm: Vector3 = (point(sk, side + "Hand") - elbow).normalized()
 	var chest: int = sk.find_bone("UpperChest")
 	var facing: Vector3 = sk.get_bone_global_pose(chest).basis * sk.get_bone_global_rest(chest).basis.inverse() * Vector3.BACK
 	var guard: Vector3 = (facing + Vector3.DOWN * 0.28).normalized()
-	turn(sk, lower, Quaternion(forearm, guard), 0.23 + high * 0.11)
-
+	turn(sk, lower, Quaternion(forearm, guard), (0.23 + high * 0.11)*smoothstep(-1., -.52, forearm.dot(guard)))

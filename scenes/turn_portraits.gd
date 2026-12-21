@@ -3,24 +3,35 @@ extends HFlowContainer
 ## очередь текущего круга (дальше круга она не известна — в начале круга считается заново).
 ## Если Ноя нет в окне — его портрет справа с плашкой «через N» или «след. круг».
 ## Порядок и пропуск выбывших определяет Combat; здесь только показ.
+const Print = preload("res://scenes/engraving.gd")
 const WoundMarks = preload("res://scenes/figure_labels.gd").WoundMarks
 
 
 class Fighter extends PanelContainer:
+	const WIDTH: float = 64.0
 	var face: TextureRect = TextureRect.new()
 	var title: Label = Label.new()
 	var marks: WoundMarks = WoundMarks.new()
 	var frame: StyleBoxFlat = StyleBoxFlat.new()
+	var fighter_id: String = ""
+	var linked: bool = false
+	var _feedback: Tween
 	var _portrait: String = ""
 	var _state: String = ""
 	var _side: String = ""
+	var _unit: Dictionary
+	var _model: String = ""
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(48, 56)
-		frame.bg_color = Color("201a17")
-		frame.set_content_margin_all(2)
+		custom_minimum_size = Vector2(WIDTH, 72)
+		frame.bg_color = Color("231b16")
+		frame.shadow_color = Color("100906bc")
+		frame.shadow_size = 4
+		frame.shadow_offset = Vector2(0, 2)
+		frame.set_content_margin_all(3)
 		add_theme_stylebox_override("panel", frame)
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(face)
@@ -39,6 +50,11 @@ class Fighter extends PanelContainer:
 
 	func refresh(entry: Dictionary) -> void:
 		var uid: String = str(entry["uid"])
+		if fighter_id != uid and _feedback != null:
+			_feedback.kill()
+			self_modulate = Color.WHITE
+			face.modulate = Color.WHITE
+		fighter_id = uid
 		var who: String
 		var expression: String = "calm"
 		var halves: int
@@ -49,6 +65,13 @@ class Fighter extends PanelContainer:
 		else:
 			var unit: Dictionary = WorldState.combat["units"][uid]
 			who = str(unit.get("npc", ""))
+			if who == "":
+				# Та же пометка figure и те же правила, что у фигурки на поле.
+				if not is_same(_unit, unit):
+					_unit = unit
+					var definition: Dictionary = PersonFigure.unit_definition(str(WorldState.combat.get("id", "")), uid)
+					_model = PersonFigure.unit_model(unit, definition)
+				who = _model
 			halves = (int(unit["wounds_max"]) - int(unit["wounds"])) * Combat.WOUND_HALVES
 		halves = maxi(0, halves)
 		var key: String = who + "/" + expression
@@ -70,18 +93,51 @@ class Fighter extends PanelContainer:
 			_state = state
 			var ink: Color = Color("e8e2d0") if side == Combat.OURS else Color("efa28c")
 			title.add_theme_color_override("font_color", ink)
-			frame.border_color = Color("ffdb88") if state == "now" else ink
+			var rim: Color = Color("c9b99c") if side == Combat.OURS else Color("cb8660")
+			frame.border_color = Color("ffdb88") if state == "now" else rim
 			frame.set_border_width_all(2 if state == "now" else 1)
-			modulate = Color("a69e95") if state == "done" else Color.WHITE
-		var hint: String = "%s\nОсталось ран: %s" % [fighter_name, LifeWords.wounds_text(halves)]
+			frame.bg_color = Color("51371f") if state == "now" else Color("231b16")
+			modulate = Color("c9bfb4") if state == "done" else Color.WHITE
+			queue_redraw()
+		var hint: String = "%s\nДо поражения: %s" % [fighter_name, LifeWords.wounds_text(halves)]
 		if tooltip_text != hint:
 			tooltip_text = hint
 		var count: int = ceili(float(halves) / Combat.WOUND_HALVES)
 		var half: bool = halves % Combat.WOUND_HALVES != 0
 		if count != marks.count or half != marks.half_last or marks.drops != Settings.wound_drops:
 			marks.show_at(Rect2(), count, Settings.wound_drops, half)
-			custom_minimum_size.x = maxf(48, WoundMarks.spacing(marks.drops, marks.mark_scale) * count + 8)
+			custom_minimum_size.x = maxf(WIDTH, WoundMarks.spacing(marks.drops, marks.mark_scale) * count + 8)
 			_place_marks()
+
+	func impact(color: Color) -> void:
+		if _feedback != null:
+			_feedback.kill()
+		face.modulate = color
+		self_modulate = color
+		_feedback = create_tween()
+		_feedback.tween_property(face, "modulate", Color.WHITE, 0.52)
+		_feedback.parallel().tween_property(self, "self_modulate", Color.WHITE, 0.52)
+
+	func mark_target(on: bool) -> void:
+		if linked != on:
+			linked = on
+			queue_redraw()
+
+	func _draw() -> void:
+		var edge: Color = Print.PALE if _state == "now" else frame.border_color
+		draw_rect(Rect2(Vector2.ZERO,size).grow(2), Color("201714"), false, 2)
+		for at: Vector2 in [Vector2.ZERO, Vector2(size.x,0),size,Vector2(0,size.y)]:
+			Print.jewel(self,at,4,edge)
+		if linked:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(2), Color("9ee5da"), false, 2)
+		if _state == "now":
+			var x: float = size.x * 0.5
+			draw_circle(Vector2(x,0),8,Print.RUBY,true,-1,true)
+			draw_circle(Vector2(x,0),8,Print.GOLD,false,1.2,true)
+			for r: float in [7.0, 4.5]:
+				var diamond: PackedVector2Array = PackedVector2Array([Vector2(x, -r), Vector2(x + r, 0),
+						Vector2(x, r), Vector2(x - r, 0)])
+				draw_colored_polygon(diamond, Color("382314") if r == 7.0 else Color("ffdb88"))
 
 	func _place_marks() -> void:
 		marks.position = Vector2(roundf(size.x * 0.5), size.y - 9)
@@ -93,7 +149,7 @@ const PORTRAIT_MARKS: float = 0.6
 
 var _left: Button = _arrow("‹")
 var _right: Button = _arrow("›")
-var _slots: Array[HBoxContainer] = []
+var _slots: Array[Fighter] = []
 var _noah_row: HBoxContainer = HBoxContainer.new()
 var _noah_badge: Label = CombatHud._text(15, Color("ffda9a"))
 var _noah: Fighter = Fighter.new()
@@ -104,22 +160,18 @@ var _now_key: String = ""
 
 
 func _init() -> void:
-	alignment = FlowContainer.ALIGNMENT_CENTER
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("h_separation", 7)
+	add_theme_constant_override("h_separation", 10)
 	_left.pressed.connect(scroll.bind(-1))
 	_right.pressed.connect(scroll.bind(1))
 	add_child(_left)
 	for k: int in range(WINDOW):
-		var group: HBoxContainer = HBoxContainer.new()
-		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		group.add_child(CombatHud._text(15))
 		var fighter: Fighter = Fighter.new()
 		fighter.gui_input.connect(_wheel)
-		group.add_child(fighter)
-		group.visible = false
-		add_child(group)
-		_slots.append(group)
+		fighter.visible = false
+		add_child(fighter)
+		_slots.append(fighter)
 	add_child(_right)
 	_noah_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_noah_row.add_theme_constant_override("separation", 5)
@@ -146,12 +198,26 @@ static func _arrow(glyph: String) -> Button:
 
 
 ## Видимая ячейка окна (0 — первая слева). Для тестов и подсказок.
-func slot(k: int) -> HBoxContainer:
+func impact(uid: String, color: Color) -> void:
+	for fighter: Fighter in _slots:
+		if fighter.visible and fighter.fighter_id == uid:
+			fighter.impact(color)
+	if uid == Combat.NOAH and _noah_row.visible:
+		_noah.impact(color)
+
+
+func focus_unit(uid: String) -> void:
+	for fighter: Fighter in _slots:
+		fighter.mark_target(uid != "" and fighter.fighter_id == uid)
+	_noah.mark_target(uid == Combat.NOAH)
+
+
+func slot(k: int) -> Fighter:
 	return _slots[k]
 
 
 func shown() -> int:
-	return _slots.filter(func(g: HBoxContainer) -> bool: return g.visible).size()
+	return _slots.filter(func(g: Fighter) -> bool: return g.visible).size()
 
 
 func first_shown() -> int:
@@ -198,18 +264,11 @@ func refresh(entries: Array[Dictionary]) -> void:
 	var auto: int = clampi(now, 0, last)
 	_start = clampi(auto + _shift, 0, last)
 	_shift = _start - auto
-	var first_next: int = entries.find_custom(func(e: Dictionary) -> bool: return e["state"] == "next")
 	for k: int in range(WINDOW):
 		var i: int = _start + k
-		var group: HBoxContainer = _slots[k]
-		group.visible = i < n
-		if i >= n:
-			continue
-		var state: String = str(entries[i]["state"])
-		var prefix: Label = group.get_child(0)
-		prefix.visible = state == "now" or i == first_next
-		prefix.text = "▸" if state == "now" else "Далее"
-		(group.get_child(1) as Fighter).refresh(entries[i])
+		_slots[k].visible = i < n
+		if i < n:
+			_slots[k].refresh(entries[i])
 	_left.visible = n > WINDOW
 	_right.visible = n > WINDOW
 	_left.disabled = _start == 0

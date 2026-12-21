@@ -95,7 +95,7 @@ static func unit(v: Variant) -> Dictionary:
 	if not src_plan.is_empty():
 		plan = {"way": str(src_plan.get("way", "wait")), "target": str(src_plan.get("target", "")),
 				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
-	return {
+	var result: Dictionary = {
 		"name": str(u.get("name", "")), "side": side(str(u.get("side", "enemy"))), "npc": str(u.get("npc", "")),
 		"kind": str(u.get("kind", "")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
 		"wounds": int(u.get("wounds", 0)), "wounds_max": int(u.get("wounds_max", 2)),
@@ -113,6 +113,14 @@ static func unit(v: Variant) -> Dictionary:
 		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
 		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
 	}
+	if u.get("watching_bush", false):
+		result["watching_bush"] = true
+	if u.has("embedded_knives"):
+		var knives: Array = []
+		for mark: Dictionary in u["embedded_knives"]:
+			knives.append({"part": str(mark["part"]), "side": int(mark["side"])})
+		result["embedded_knives"] = knives
+	return result
 
 
 ## Порядок вступления в бой (аудит К1, #111): равные по дистанции ходят в этом порядке, а не в порядке

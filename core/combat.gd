@@ -149,6 +149,8 @@ func load_arc(errors: Array[String]) -> void:
 	load_tuning(errors)
 	combats = {}
 	var data: Dictionary = ArcData.combats()
+	# Снятые с игры бойцы из прежних составов не участвуют и в расчёте очереди.
+	var retired: Dictionary = ArcData.combat_tuning().get("retired_units", {})
 	for id: Variant in data:
 		var cd: Dictionary = data[id]
 		var where: String = "combats/%s.json" % id
@@ -158,6 +160,8 @@ func load_arc(errors: Array[String]) -> void:
 		var units: Array = []
 		for u: Variant in cd.get("units", []):
 			var ud: Dictionary = u
+			if ud.get("id", "") in retired.get(ud.get("kind", ""), []):
+				continue
 			if str(ud.get("side", "")) == LEGACY_OURS:
 				# Старое имя стороны (серая арка до перевода, #138): читается как ours; сторож пишет в список.
 				ud = ud.duplicate(true)
@@ -352,7 +356,28 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover"].has(verb)
+
+
+func can_recover(index: int) -> bool:
+	if index < 0 or index >= FallenState.of().bodies.size():
+		return false
+	var body: Dictionary = FallenState.of().bodies[index]
+	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or CombatHolds.holder_in(WorldState.combat) != "")):
+		return false
+	var at: Vector2i = Vector2i(body.x, body.y)
+	return Rules.dist(WorldState.noah_cell(), at) <= 1 and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
+
+
+func recover_knives(index: int) -> void:
+	if not can_recover(index):
+		return
+	var knives: Array = FallenState.of().bodies[index].knives
+	var count: int = knives.size()
+	knives.clear()
+	WorldState.items["knives"] = int(WorldState.items["knives"]) + count
+	if is_active():
+		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
 
 
 # --- начало и конец --------------------------------------------------------
@@ -511,7 +536,8 @@ func _end(c: Dictionary, outcome: String) -> void:
 		c["ended"] = true
 		return
 	var cd: Dictionary = combats.get(c["id"], {})
-	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя.
+	# Брошенные и не подобранные ножи остаются лежать: их можно поднять и после боя. Нож в живом
+	# раненом уходит вместе с ним (решение автора 21.12); из павшего его забирают («Забрать нож»).
 	for k: Variant in c["knives"]:
 		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), KNIFE_ITEM])
 	var closed: Array[Array] = CombatGoals.close_goals(c, outcome)
@@ -632,6 +658,8 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 								(k as Array)[2] = maxi(int((k as Array)[2]), until)
 					else:
 						(c["smoke"] as Array).append([cell.x, cell.y, until])
+			for uid: String in unit_ids(c):
+				check_bush_watch(c, uid)
 			tell("Дым вокруг: %s" % what)
 		"oil":
 			for dy: int in range(-1, 2):
@@ -785,6 +813,7 @@ func begin_turn(c: Dictionary) -> void:
 			CombatMemory.note_turn(c)  # кто-то целится в Ноя — ход не пустой
 			break
 	CombatMemory.compute_shown(c)
+	CombatMemory.observe_bushes(c)
 
 
 ## Значки этого хода: боец -> {value, seen}. Только интерфейс: в мир не входит, считается из
@@ -898,12 +927,34 @@ func opponents(c: Dictionary, a: String, b: String) -> bool:
 func sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 	var pa: Vector2i = pos(c, a)
 	var pb: Vector2i = pos(c, b)
+	if bush_conceals(c, a, b, pa, pb):
+		return false
 	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Senses.hidden_view():
 		return false
 	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
 	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > _hidden_sight(a):
 		return false
-	return see(c, pa, WorldState.noah_dir if head and a == NOAH else unit_dir(c, a), pb)
+	if head and a == NOAH:
+		return noah_sees_cell(c, pb)
+	return see(c, pa, unit_dir(c, a), pb)
+
+
+func noah_sees_cell(c: Dictionary, cell: Vector2i) -> bool:
+	var origin := WorldState.noah_cell()
+	return Perception.noah_sees_cell(cell) and (c.is_empty() or Rules.dist(origin, cell) <= 1 or not smoke_between(c, origin, cell))
+
+
+## Запомнить шум и непрерывно видеть вход в куст — разные сведения для каждого бойца.
+func bush_conceals(c: Dictionary, a: String, b: String, from: Vector2i, at: Vector2i) -> bool:
+	if b == NOAH and a != NOAH and at == WorldState.noah_cell() and c.units[a].get("watching_bush", false):
+		return false
+	return Perception.bush_hides(from, at, b == NOAH)
+
+
+func check_bush_watch(c: Dictionary, uid: String) -> void:
+	var u: Dictionary = c.units[uid]
+	if u.has("watching_bush") and (not active(c, uid) or not see(c, pos(c, uid), unit_dir(c, uid), WorldState.noah_cell())):
+		u.erase("watching_bush")
 
 
 func _hidden_sight(a: String) -> int:
@@ -994,6 +1045,7 @@ func _refresh_knowledge(c: Dictionary) -> void:
 		if not active(c, uid):
 			continue
 		var u: Dictionary = c["units"][uid]
+		check_bush_watch(c, uid)
 		for o: String in all(c):
 			if o != uid and opponents(c, uid, o) and sees(c, uid, o):
 				var p: Vector2i = pos(c, o)
@@ -1112,6 +1164,8 @@ func death_noise(c: Dictionary, cell: Vector2i) -> void:
 
 
 func unit_sees_noah(u: Dictionary) -> bool:
+	if not u.get("watching_bush", false) and Perception.bush_hides(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell(), true):
+		return false
 	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell()) > Senses.hidden_view():
 		return false
 	return see(WorldState.combat, Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), WorldState.noah_cell())
@@ -1140,6 +1194,7 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 		WorldState.noah_heading = dir
 	else:
 		c["units"][id]["dir"] = dir
+		check_bush_watch(c, id)
 		show({"k": "turn", "who": id, "dir": dir})
 	for a: String in behind:
 		if not active(c, id):
@@ -1235,7 +1290,7 @@ func run_queue(c: Dictionary, s: int) -> void:
 				c["chase"] = 0  # вернулся в место боя — погони больше нет
 			if int(c["chase"]) > 0:
 				var limit: int = int(combats.get(c["id"], {}).get("chase_turns", CHASE_TURNS))
-				if not enemy_sees_noah(c) or int(c["chase"]) > limit:
+				if not enemy_has_trail(c) or int(c["chase"]) > limit:
 					showing = false
 					escape(c)
 					return
@@ -1284,6 +1339,22 @@ func _run_others(c: Dictionary) -> void:
 ## Ной за краем места боя.
 func noah_outside(c: Dictionary) -> bool:
 	return str(c["zone"]) != "" and not Rules.in_zone(WorldState.noah_cell(), str(c["zone"]))
+
+
+## За границей боя даём преследователю проверить замеченный куст до конца обычной погони.
+func enemy_has_trail(c: Dictionary) -> bool:
+	if enemy_sees_noah(c):
+		return true
+	for uid: String in unit_ids(c):
+		if active(c, uid) and unit_side(c, uid) != OURS and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
+				and remembers_bush(c, uid, NOAH):
+			return true
+	return false
+
+
+func remembers_bush(c: Dictionary, uid: String, target: String) -> bool:
+	var last: Array = c.units[uid].seen.get(target, [])
+	return not last.is_empty() and Grid.in_bush(Vector2i(last[0],last[1]))
 
 
 ## Видит ли Ноя хоть один враг, который ещё дерётся (не небоец, его сторона не бежит).
@@ -1347,6 +1418,7 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 	var plan: String = CombatMemory.intent_of(c, uid) if rec else ""
 	var seen: bool = rec and noah_sees(uid)
 	if seen:
+		CombatMemory.observe_bushes(c,uid)
 		CombatMemory.remember(c, uid, plan)
 	hit_noah = {}
 	actor = uid
@@ -1356,6 +1428,8 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 	hit_noah = {}
 	if rec and not seen and (hit or noah_sees(uid)):
 		CombatMemory.remember(c, uid, plan, hit)
+	if rec:
+		CombatMemory.observe_bushes(c,uid)
 	sync(c, uid)
 
 
@@ -1472,6 +1546,11 @@ func walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void
 		u["x"] = cell.x
 		u["y"] = cell.y
 		u["hidden"] = false
+		check_bush_watch(c, uid)
+		if Grid.in_bush(cell) and unit_side(c, uid) != OURS:
+			var rustle := Senses.step_noise("walk", cell)
+			if Perception.heard_from(WorldState.noah_cell(), cell, rustle):
+				Perception.footstep.emit(cell, rustle - Senses.ambient_at(cell))
 		n += 1
 		CombatFatigue.work(c, uid)
 		show({"k": "step", "who": uid, "cell": cell, "dir": int(u["dir"])})
@@ -1608,6 +1687,7 @@ static func side_of(target_cell: Vector2i, target_dir: int, from: Vector2i) -> S
 
 func command(verb: String, arg: String, s: int) -> void:
 	CombatNoah.command(verb, arg, s)
+	CombatMemory.observe_bushes(WorldState.combat)
 
 ## Поворот головы в бою (команда look в свой ход): без траты действия, конус идёт за взглядом,
 ## но голова не поворачивается дальше HEAD_TURN шагов (по 45°) от тела — назад не посмотреть
@@ -1616,6 +1696,7 @@ func command(verb: String, arg: String, s: int) -> void:
 ## избыточности B9).
 func look(dir: int) -> void:
 	CombatNoah.look(dir)
+	CombatMemory.observe_bushes(WorldState.combat)
 
 ## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
 static func head_dir(want: int) -> int:

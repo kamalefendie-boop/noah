@@ -6,6 +6,7 @@ extends Node
 
 ## Для интерфейса: действие закончено.
 signal finished(id: String, label: String)
+signal stone_landed
 
 const MAX_BUTTONS: int = 5
 ## Кнопка «Тайник»: не команда мира, а выбор в интерфейсе (cache_choices — команды b:stash / b:unstash).
@@ -299,6 +300,10 @@ func _builtin() -> Array[Dictionary]:
 	# Поручение, которое Ной уже делал, — на автомате (раздел 10); стоит рядом с делами поручения.
 	if Errands.can_auto():
 		out.append({"id": "b:auto", "label": "На автомате: " + str(Errands.current()["text"]), "rank": 1})
+	for i: int in FallenState.of().bodies.size():
+		if Combat.can_recover(i):
+			var count: int = FallenState.of().bodies[i].knives.size()
+			out.append({"id": "b:recover:%d" % i, "label": "Забрать нож" if count == 1 else "Забрать ножи ×%d" % count})
 	for g: Variant in WorldState.ground:
 		var e: Array = g
 		if int(e[0]) == cell.x and int(e[1]) == cell.y:
@@ -506,6 +511,9 @@ func _builtin_do(what: String) -> void:
 	var arg: String = parts[1] if parts.size() > 1 else ""
 	var cell: Vector2i = WorldState.noah_cell()
 	match parts[0]:
+		"recover":
+			if arg.is_valid_int():
+				Combat.recover_knives(arg.to_int())
 		"hide":
 			WorldState.path.clear()
 			WorldState.hidden = true
@@ -530,6 +538,7 @@ func _builtin_do(what: String) -> void:
 						break
 					target = nxt
 			WorldState.ground.append([target.x, target.y, STONE_ITEM])
+			stone_landed.emit()
 			Perception.make_noise(target, STONE_NOISE, true, true)
 		"pick":
 			for i: int in range(WorldState.ground.size()):

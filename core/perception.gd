@@ -4,6 +4,9 @@ extends Node
 
 ## Для интерфейса: волны звука, подслушанные реплики, поимки.
 signal noise_made(cell: Vector2i, radius: int)
+## Для показа: по одному goto нельзя отличить поиск от поручения или доноса.
+signal search_started(who: String, cell: Vector2i, reason: String)
+signal spotted(who: String)
 ## «Пуганый»: Ной вздрогнул от шума и уронил вещь (для интерфейса).
 signal startled(item: String)
 signal overheard(who: String, text: String)
@@ -129,7 +132,32 @@ func can_see(a: String, b: String) -> bool:
 	# Сонному Ною конус короче, спящий не видит ничего (раздел 12).
 	if a == "noah" and pa != pb and Rules.dist(pa, pb) > noah_view_range(pb):
 		return false
-	return can_see_cell(pa, WorldState.person_dir(a), pb)
+	if bush_hides(pa, pb, b == "noah"):
+		return false
+	return noah_sees_cell(pb) if a == "noah" else can_see_cell(pa, WorldState.person_dir(a), pb)
+
+
+## У Ноя в пределах 1,5 м видны семь соседних клеток. Прямо за спиной остаётся слепая зона.
+## Не расширяем конус чужого взгляда или сектор удара самого Ноя.
+func noah_sees_cell(cell: Vector2i) -> bool:
+	var origin := WorldState.noah_cell()
+	var offset := cell - origin
+	if offset == Vector2i.ZERO or offset.length_squared() > 2:
+		return can_see_cell(origin, WorldState.noah_dir, cell)
+	if offset == -WorldState.DIRS[WorldState.noah_dir] or noah_view_range(cell) < 1:
+		return false
+	if offset.x != 0 and offset.y != 0:
+		if Grid.blocks_sight(origin + Vector2i(offset.x, 0)) and Grid.blocks_sight(origin + Vector2i(0, offset.y)):
+			return false
+	return line_clear(origin, cell)
+
+
+## Листва скрывает фигуру в клетке, но не закрывает обзор всех клеток за ней.
+func bush_hides(observer: Vector2i, cell: Vector2i, noah: bool) -> bool:
+	if not Grid.in_bush(cell):
+		return false
+	var still := noah and WorldState.sneak and WorldState.path.is_empty() and WorldState.busy_action == ""
+	return Rules.dist(observer, cell) > (1 if still else 3)
 
 
 ## Дальность взгляда Ноя до клетки с учётом сна (Body.view_minus).
@@ -144,11 +172,11 @@ func frozen() -> bool:
 			and WorldState.busy_action == "" and Senses.light_at(WorldState.noah_cell()) < Senses.BRIGHT
 
 
-func can_see_cell(from: Vector2i, dir: int, cell: Vector2i) -> bool:
+func can_see_cell(from: Vector2i, dir: int, cell: Vector2i, preview_noah: bool = false) -> bool:
 	if from == cell:
 		return true
 	var d: int = Rules.dist(from, cell)
-	var reach: int = view_range(cell)
+	var reach: int = view_range(cell, preview_noah)
 	if d > reach:
 		return false
 	# Половина угла 60°: dot ≥ ½·|f|·|v| ⇔ 4·dot² ≥ |f|²·|v|² — в целых числах, без дробей.
@@ -176,9 +204,9 @@ func in_center(from: Vector2i, dir: int, cell: Vector2i) -> bool:
 ## Дальность взгляда до клетки — по свету в ней (Senses.light_at: светло, полумрак, темно).
 ## Ноя («Скрытность»): разглядят на skills.json → stealth.numbers.view_cells клеток короче за ступень,
 ## но не короче, чем из-за укрытия (senses.json → view.hidden). Конусы на земле берут это отсюда же.
-func view_range(cell: Vector2i) -> int:
+func view_range(cell: Vector2i, preview_noah: bool = false) -> int:
 	var reach: int = Senses.view_for(Senses.light_at(cell))
-	if cell == WorldState.noah_cell():
+	if preview_noah or cell == WorldState.noah_cell():
 		var cut: int = roundi(Growth.per_rank("stealth", "view_cells"))
 		if cut > 0:
 			reach = maxi(mini(reach, Senses.hidden_view()), reach - cut)
@@ -195,7 +223,7 @@ func zone_lit(z: String) -> bool:
 	return bool(zd["lit"])
 
 
-## Луч по клеткам (Брезенхем): между концами нет занятых клеток.
+## Между концами луча по клеткам (Брезенхем) нет высоких препятствий.
 func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	var x: int = a.x
 	var y: int = a.y
@@ -207,7 +235,7 @@ func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	while true:
 		if x == b.x and y == b.y:
 			return true
-		if not (x == a.x and y == a.y) and Grid.astar.is_point_solid(Vector2i(x, y)):
+		if not (x == a.x and y == a.y) and Grid.blocks_sight(Vector2i(x, y)):
 			return false
 		var e2: int = 2 * err
 		if e2 >= dy:
@@ -240,6 +268,15 @@ func clear_step() -> void:
 
 ## Шум в этом шаге. distract — отвлекающий (люди идут проверить). Люди отзываются на него в
 ## Perception.on_step этого шага, а если он сделан позже (поимка, бой) — следующего.
+## Шаг Ноя в куст не крадучись шуршит. Пока маршрут продолжается, звук шага даёт on_step;
+## на последней клетке маршрута — здесь (вызов из списка систем сразу после шага Ноя).
+func bush_rustle(from: Vector2i) -> void:
+	var cell: Vector2i = WorldState.noah_cell()
+	if cell == from or not Grid.in_bush(cell) or WorldState.sneak or not WorldState.path.is_empty():
+		return
+	make_noise(cell, Senses.step_noise(WorldState.gait, cell), WorldState.gait == "run", true)
+
+
 func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
 	if radius <= 0:
 		return
@@ -309,7 +346,8 @@ func on_step(s: int) -> void:
 	# Шаги Ноя шумят раз в клетку: ходьба или бег плюс пол (гравий, доски, вода громче, трава тише);
 	# кто крадётся — без шума (senses.json → noise).
 	if not WorldState.path.is_empty() and not WorldState.sneak and s == WorldState.move_started_step:
-		make_noise(WorldState.noah_cell(), Senses.step_noise(WorldState.gait, WorldState.noah_cell()), false, true)
+		var cell := WorldState.noah_cell()
+		make_noise(cell, Senses.step_noise(WorldState.gait, cell), Grid.in_bush(cell) and WorldState.gait == "run", true)
 	_footsteps(s)
 	_react_to_noises(s)
 	WorldState.noises.clear()
@@ -385,6 +423,7 @@ func _check_noise(code: String, cell: Vector2i, s: int, distract: bool) -> void:
 		if g.size() < 2 or int(g[0]) != cell.x or int(g[1]) != cell.y:
 			n["entry"] = -3  # Schedules проложит путь к новой цели (иначе шёл бы к прежнему шуму)
 		n["goto"] = [cell.x, cell.y, s + INVESTIGATE_MINUTES * Clock.STEPS_PER_MINUTE]
+		search_started.emit(code, cell, "noise")
 	elif not investigate(code, cell, s):
 		return  # занят делом — не пошёл, час не начался
 	n["noise_until"] = s + Clock.STEPS_PER_HOUR
@@ -398,17 +437,19 @@ func _look_around(code: String, s: int) -> void:
 		return
 	var here: Vector2i = WorldState.person_cell(code)
 	n["goto"] = [here.x, here.y, s + Senses.steps("search_minutes")]
+	search_started.emit(code, here, "scan")
 	n["entry"] = -3
 
 
 ## Пойти посмотреть, что там: дойти до клетки и поискать там (senses.json → investigate).
 ## Тот, кто уже куда-то идёт по делу (проверить шум, доложить, гонится), не отвлекается. Вернёт, пошёл ли.
-func investigate(code: String, cell: Vector2i, s: int) -> bool:
+func investigate(code: String, cell: Vector2i, s: int, reason: String = "noise") -> bool:
 	var n: Dictionary = WorldState.npcs[code]
 	if not (n["goto"] as Array).is_empty() or int(n["chase"]) > 0 or not _active(code):
 		return false
 	var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Rules.dist(WorldState.person_cell(code), cell) * 2
 	n["goto"] = [cell.x, cell.y, s + walk + Senses.steps("search_minutes")]
+	search_started.emit(code, cell, reason)
 	n["entry"] = -3
 	(n["states"] as Dictionary)["alert"] = 1
 	n["alert_until"] = maxi(int(n["alert_until"]), s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE)
@@ -522,7 +563,7 @@ func _lose_sight(code: String, s: int) -> void:
 		return
 	var seen: Array = n["seen"]
 	if cur >= Senses.notice_glance() and seen.size() == 2:
-		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s)
+		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s, "glimpse")
 	n["seen"] = []
 	var remaining: int = maxi(0, cur - int(Senses.notice["decay"]))
 	n["notice"] = remaining
@@ -547,6 +588,7 @@ func _start_chase(code: String, what: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	n["chase"] = s + maxi(1, Senses.steps("chase_minutes"))
 	n["chase_what"] = what
+	spotted.emit(code)
 	n["seen"] = [WorldState.noah_x, WorldState.noah_y]
 	n["gait"] = "run"
 	n["goto"] = [WorldState.noah_x, WorldState.noah_y, int(n["chase"])]
@@ -586,7 +628,7 @@ func _end_chase(code: String, s: int) -> void:
 	var seen: Array = n["seen"]
 	n["seen"] = []
 	if seen.size() == 2:
-		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s)
+		investigate(code, Vector2i(int(seen[0]), int(seen[1])), s, "lost")
 	Trace.write("notice", [code, "reset"])
 
 
@@ -632,6 +674,7 @@ func observe(code: String, what: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	(n["states"] as Dictionary)["alert"] = 1
 	n["alert_until"] = maxi(int(n["alert_until"]), s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE)
+	spotted.emit(code)
 	Errands.stop_auto("noticed")
 
 

@@ -200,3 +200,17 @@ func test_noah_wears_xray_and_it_sleeps_while_held() -> void:
 	_locator._process(0.1)
 	assert_eq(float(_locator.xray.get_shader_parameter("strength")), 0.0, "миг смерти и камера глаз — без силуэта")
 	_view.held = false
+
+
+func test_combat_prop_fades_on_hero_or_destination_and_restores() -> void:
+	_prop.show()
+	_prop.transparency = 0.11
+	_locator._reveal(_camera, 0.3, true)
+	assert_gt(_prop.transparency, 0.6)
+	_view.cells.focus = Vector2i(6, 37)
+	_prop.position = WorldView.cell_center(_view.cells.focus) + Vector3(0.45, 0.5, 0.45)
+	_locator._reveal(_camera, 0.3, true)
+	assert_gt(_prop.transparency, 0.6)
+	_view.cells.focus = Vector2i(-1, -1)
+	_locator._reveal(_camera, 0.3, true)
+	assert_almost_eq(_prop.transparency, 0.11, 0.001)

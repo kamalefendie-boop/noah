@@ -13,8 +13,8 @@
 			"id": "pg_blade",
 			"name": "Гоблин",
 			"cell": [
-				12,
-				4
+				71,
+				63
 			],
 			"dir": 6,
 			"armor": "none",
@@ -32,8 +32,8 @@
 			"id": "pg_creeper",
 			"name": "Гоблин с ножом",
 			"cell": [
-				4,
-				6
+				63,
+				65
 			],
 			"dir": 0,
 			"armor": "none",
@@ -52,8 +52,8 @@
 			"id": "pg_brute",
 			"name": "Гоблин с ножом",
 			"cell": [
-				7,
-				4
+				66,
+				63
 			],
 			"dir": 0,
 			"armor": "none",
@@ -71,8 +71,8 @@
 			"id": "pg_archer",
 			"name": "Гоблин-лучник",
 			"cell": [
-				17,
-				5
+				76,
+				64
 			],
 			"dir": 0,
 			"armor": "light",
@@ -90,8 +90,8 @@
 			"id": "pg_merc",
 			"name": "Наёмник",
 			"cell": [
-				8,
-				8
+				65,
+				66
 			],
 			"dir": 6,
 			"armor": "light",
@@ -109,8 +109,8 @@
 			"id": "pg_merc2",
 			"name": "Наёмник",
 			"cell": [
-				22,
-				7
+				81,
+				66
 			],
 			"dir": 4,
 			"armor": "light",

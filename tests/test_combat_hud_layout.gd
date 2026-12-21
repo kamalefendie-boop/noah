@@ -8,9 +8,11 @@ var camp: Node3D
 var hud: Hud
 var combat: CombatHud
 var strip: CombatHud.TurnStrip
+var old_rehearsal: bool
 
 
 func before_each() -> void:
+	old_rehearsal = NoahFigure.rehearse_throws
 	TestKit.reset()
 	Thoughts.clear()
 	LoopManager.save()
@@ -34,6 +36,16 @@ func before_each() -> void:
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	camp._on_ticked()
+	# До появления ленты лучник достаёт лук. Прокручиваем только вступление.
+	var stage: WorldView = camp.view()
+	var step := WorldState.step
+	for figure: PersonFigure in stage._drawing:
+		if figure.drawing():
+			figure._anim.advance(figure._anim.current_animation_length)
+	stage._advance_play(.0)
+	camp._sync_combat_playback()
+	assert_eq(WorldState.step, step)
+	assert_false(stage.is_playing())
 	move_cursor(Vector2(800, 350))
 
 
@@ -45,6 +57,7 @@ func move_cursor(at: Vector2) -> void:
 
 
 func after_each() -> void:
+	NoahFigure.rehearse_throws = old_rehearsal
 	screen.free()
 	Clock.running = false
 	LoopManager.booted = false
@@ -90,7 +103,7 @@ func check_header(window: Vector2i) -> void:
 func test_long_names_wrap_and_shrink_again() -> void:
 	request_help(true)
 	for unit: Dictionary in WorldState.combat["units"].values():
-		unit["name"] = "Разведчик из далёкого горного отряда"
+		unit["name"] = "Разведчик из далёкого горного отряда пограничной стражи"
 	strip.refresh(false)
 	await wait_process_frames(5)
 	check_header(SIZES[0])
@@ -122,18 +135,19 @@ func test_portraits_show_remaining_wounds_in_both_styles() -> void:
 		await wait_process_frames(4)
 		assert_true(strip.portraits.is_visible_in_tree())
 		assert_false(strip.queue.visible)
-		var noah: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero).get_child(1)
-		var other: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc).get_child(1)
+		var noah: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero)
+		var other: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc)
 		assert_true(noah.face.visible)
 		assert_not_null(noah.face.texture)
 		move_cursor(noah.get_global_rect().get_center())
 		assert_eq(screen.gui_get_hovered_control(), noah)
 		assert_false(noah.title.visible)
-		assert_eq(noah.tooltip_text, "Ной\nОсталось ран: 1½")
+		assert_eq(noah.tooltip_text, "Ной\nДо поражения: 1½")
 		assert_eq(noah.marks.count, 2)
 		assert_true(noah.marks.half_last)
 		assert_eq(noah.marks.drops, drops)
-		assert_true(other.title.visible)
+		assert_true(other.face.visible)
+		assert_false(other.title.visible)
 		assert_eq(other.title.text, entries[npc]["name"])
 		assert_eq(other.marks.count, 2)
 		assert_false(other.marks.half_last)
@@ -144,8 +158,8 @@ func test_portraits_show_remaining_wounds_in_both_styles() -> void:
 	unit["npc"] = "yon"
 	unit["wounds"] = 2
 	strip.refresh(false)
-	var first: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero).get_child(1)
-	var second: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc).get_child(1)
+	var first: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(hero)
+	var second: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(npc)
 	assert_eq(first.marks.count, 1)
 	assert_false(first.marks.half_last)
 	assert_true(second.face.visible)
@@ -154,12 +168,72 @@ func test_portraits_show_remaining_wounds_in_both_styles() -> void:
 	assert_string_contains(second.tooltip_text, str(entries[npc]["name"]))
 
 
+func test_rehearsal_click_repeats_without_minigame_projectile_or_world_step() -> void:
+	NoahFigure.rehearse_throws = true
+	var view: WorldView = combat.view
+	var fig: NoahFigure = view.figure
+	var player: AnimationPlayer = fig._noah_anim
+	var event: Dictionary = Combat.knife_event
+	var before: String = WorldState.fingerprint()
+	fig.animate(1.2)
+	assert_false(fig._held_knife.main.visible)
+	for part: String in ["precise", "body", "body"]:
+		hud.throw_at("g_archer", part)
+		assert_true(view.is_playing())
+		assert_true(strip.throwing)
+		assert_false(hud.minigame.visible)
+		assert_false(view._knife_pending)
+		assert_true(player.current_animation.begins_with("rehearsal/"))
+		assert_eq(player.current_animation.ends_with("_precise"), part == "precise")
+		fig.pause_throw(true)
+		assert_false(player.active)
+		fig.pause_throw(false)
+		player.advance(player.current_animation_length + 0.02)
+		view._process(0.01)
+		camp._sync_combat_playback()
+		assert_false(view.is_playing())
+		assert_false(strip.throwing)
+		assert_eq(player.current_animation, "idle")
+		assert_true(is_same(Combat.knife_event, event))
+		assert_eq(WorldState.fingerprint(), before)
+
+
+func test_ravine_portraits_and_throw_before_impact() -> void:
+	combat.view.hover_cell = WorldState.noah_cell()
+	combat.view.inspect_all = true
+	camp._update_wayfinding(null, screen.get_visible_rect())
+	assert_true(camp._places._labels.is_empty())
+	var entries: Array[Dictionary] = Combat.queue_view()
+	var expected: Dictionary = {"g_archer": "goblin_archer", "g_cutter": "goblin"}
+	assert_eq(entries.size(), 3)
+	strip.refresh(false)
+	for i: int in entries.size():
+		var uid: String = entries[i]["uid"]
+		var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(i)
+		assert_true(fighter.face.visible)
+		assert_false(fighter.title.visible)
+		if uid != Combat.NOAH:
+			assert_has(expected, uid)
+			assert_eq(fighter.face.texture.resource_path, "res://art/portraits/%s/calm.png" % expected[uid])
+			expected.erase(uid)
+	assert_true(expected.is_empty())
+	hud.throw_at("g_archer", "body")
+	assert_true(combat.view.throwing())
+	assert_true(strip.throwing)
+	assert_true(strip.portraits.visible)
+	assert_eq(strip.portraits.shown(), 3)
+	combat.view.figure._noah_anim.advance(1.9)
+	await wait_process_frames(3)
+	assert_false(strip.throwing)
+	assert_eq(strip.portraits.shown(), 2)
+
+
 func test_portraits_follow_turn_resize_and_playback() -> void:
 	var c: Dictionary = WorldState.combat
 	var entries: Array[Dictionary] = Combat.queue_view()
 	c["qi"] = 0
 	strip.refresh(false)
-	assert_eq(strip.portraits.slot(0).get_child(0).text, "▸")
+	assert_eq(strip.portraits.slot(0).frame.border_width_top, 2)
 	c["qi"] = 1
 	c["units"][entries[2]["uid"]]["out"] = "dead"
 	for unit: Dictionary in c["units"].values():
@@ -175,18 +249,16 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 		assert_true(Rect2(Vector2.ZERO, Vector2(window)).encloses(strip.get_global_rect()))
 		assert_lte(area.end.y, strip.status.get_global_rect().position.y)
 		assert_eq(strip.portraits.shown(), order.size())
-		var next_count: int = 0
+		var highlighted: int = 0
 		for i: int in range(order.size()):
-			var row: Control = strip.portraits.slot(i)
-			var prefix: Label = row.get_child(0)
-			var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = row.get_child(1)
-			assert_true(area.encloses(row.get_global_rect()))
+			var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(i)
+			assert_true(area.encloses(fighter.get_global_rect()))
 			assert_true(fighter.tooltip_text.begins_with(str(order[i]["name"]) + "\n"))
 			assert_eq(fighter.modulate != Color.WHITE, i == 0)
-			assert_eq(prefix.visible and prefix.text == "▸", i == 1)
-			if prefix.visible and prefix.text == "Далее":
-				next_count += 1
-		assert_eq(next_count, 1)
+			assert_eq(fighter.frame.border_width_top == 2, i == 1)
+			if fighter.frame.border_width_top == 2:
+				highlighted += 1
+		assert_eq(highlighted, 1)
 		assert_eq(Combat.queue_view(), order)
 	request_help(true)
 	assert_false(strip.portraits.visible)
@@ -199,8 +271,13 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 
 
 func test_help_recalls_only_announced_goal_on_request() -> void:
+	assert_false(strip.controls.visible)
+	assert_false(strip._paper.draw_center)
+	request_help(true)
 	assert_true(strip.controls.visible)
+	assert_true(strip._paper.draw_center)
 	assert_string_contains(strip.controls.text, "F — поворот телом")
+	request_help(false)
 	var goal: String = str(Combat.combats["goblin_ravine"]["goals"][0]["thought"])
 	Thoughts.clear()
 	WorldState.combat["turn"] = 2
@@ -264,10 +341,14 @@ func test_turn_playback_and_outdated_hover() -> void:
 	assert_true(combat._hover.is_visible_in_tree())
 	var size_with_preview: Vector2 = combat._tip.size
 	combat.view.sector_uid = "missing"
+	combat.view.cells.hovering_move = true
 	await wait_process_frames(4)
 	assert_false(combat._hover.visible)
 	assert_false(combat._bar.visible)
 	assert_lt(combat._tip.size.x, size_with_preview.x)
+	combat.view.cells.hovering_move = false
+	await wait_process_frames(2)
+	assert_false(combat._tip.visible)
 	WorldState.combat["acted"] = true
 	WorldState.combat["moves"] = 0
 	hud._refresh_combat()
@@ -294,3 +375,95 @@ func test_action_and_log_remain_readable() -> void:
 	assert_false(strip.visible)
 	assert_false(combat._tip.visible)
 	assert_eq(combat.lines().size(), 3)
+
+func test_action_plan_matches_target_and_distance() -> void:
+	var uid: String = "g_archer"
+	var c: Dictionary = WorldState.combat
+	var plan: Dictionary = Hud.attack_plan(uid, "body", "knife", true)
+	assert_eq(plan["action"], "throw")
+	assert_eq(plan["part"], "precise")
+	assert_gt(float(plan["zone"]), 0.0)
+	assert_string_contains(plan["text"], "Точный бросок")
+	var unit: Dictionary = c["units"][uid]
+	unit["x"] = WorldState.noah_x - 1
+	unit["y"] = WorldState.noah_y
+	plan = Hud.attack_plan(uid, "body", "knife", true)
+	assert_eq(plan["action"], "stab")
+	assert_string_contains(plan["text"], "Удар")
+	c["acted"] = true
+	plan = Hud.attack_plan(uid, "body", "knife", false)
+	assert_eq(plan["action"], "")
+	assert_string_contains(plan["text"], "потрачено")
+
+
+func test_hover_link_by_id_and_windup() -> void:
+	strip.refresh(false)
+	strip.portraits.focus_unit("g_archer")
+	var count: int = 0
+	for i: int in strip.portraits.shown():
+		var fighter: CombatHud.TurnStrip.TurnPortraits.Fighter = strip.portraits.slot(i)
+		if fighter.linked:
+			count += 1
+			assert_eq(fighter.fighter_id, "g_archer")
+	assert_eq(count, 1)
+	hud.throw_at("g_archer", "precise")
+	assert_true(hud.minigame.visible)
+	assert_eq(hud.minigame.label.text, "Замах…")
+	hud.stop_minigame()
+	assert_true(hud.minigame.visible)
+	hud.minigame.tick(MinigameBand.WINDUP_THROW + 0.01)
+	assert_string_contains(hud.minigame.label.text, "Стоп")
+	hud.stop_minigame()
+	assert_false(hud.minigame.visible)
+
+
+func test_move_shows_facing_then_walks_without_advancing_world_again() -> void:
+	var view: WorldView = combat.view
+	view._update_noah()
+	view.figure.settle()
+	var start: Vector3 = view.noah.position
+	view.hover_cell = Vector2i(6, 38)
+	view._input(InputEventMouseMotion.new())
+	view._process(0.03)
+	assert_not_null(view._ghost)
+	if view._ghost == null:
+		return
+	assert_true(view._ghost.visible)
+	assert_eq(view._ghost.position, WorldView.cell_center(view.hover_cell))
+	var d: Vector2i = WorldState.DIRS[view.cells.forecast.heading]
+	assert_true(view._ghost.basis.z.is_equal_approx(Vector3(d.x, 0, d.y).normalized()))
+	camp._submit("cmove:6,38")
+	var fp: String = WorldState.fingerprint()
+	assert_true(view.walking_in_combat())
+	assert_eq(WorldState.noah_cell(), Vector2i(6, 38))
+	view._process(0.1)
+	assert_false(view._ghost.visible)
+	assert_gt(view.noah.position.z, start.z)
+	assert_lt(view.noah.position.z, start.z + 1.0)
+	for i: int in range(30):
+		view._process(0.05)
+	assert_false(view.walking_in_combat())
+	assert_eq(view.noah.position, WorldView.cell_center(WorldState.noah_cell()))
+	assert_eq(WorldState.fingerprint(), fp)
+
+
+func test_brief_messages_and_tab_history() -> void:
+	var preview: Variant = combat
+	preview.report("Промах", "g_archer", "мимо")
+	assert_false(combat._label.text.contains("Промах"))
+	preview.report("Ной ранен", Combat.NOAH, "ранен")
+	assert_eq(combat._label.text, "Ной ранен")
+	var tab: InputEventKey = InputEventKey.new()
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	screen.push_input(tab, true)
+	await wait_process_frames(3)
+	assert_true(preview._history.visible)
+	assert_string_contains(preview._entries.text, "Промах")
+	assert_false(preview._history.get_global_rect().intersects(strip.get_global_rect()))
+	tab.pressed = false
+	screen.push_input(tab, true)
+	await wait_process_frames(2)
+	assert_false(preview._history.visible)
+	preview._update_log(3.0)
+	assert_eq(combat._label.text, "")

@@ -5,6 +5,8 @@ const Kit = preload("res://scenes/levels/mill/kit.gd")
 const X: Vector3 = Vector3.RIGHT
 const Z: Vector3 = Vector3.BACK
 const UP: Vector3 = Vector3.UP
+const BENCH_ANGLES := [-.34, 1.4, 4.]
+const BENCH_DISTANCE := 2.13
 
 
 func rebuild(objects: Dictionary) -> void:
@@ -54,9 +56,9 @@ func _fire(obj: Prop, large: bool) -> void:
 		k.round_bar(Vector3(.04,.08,-.27),Vector3(.27,.08,-.14),.05,"bark",.22)
 	# Колоды и вертел сохраняют положение из NO-397.
 	if large:
-		for angle: float in [-.34,1.4,4.]:
+		for angle: float in BENCH_ANGLES:
 			var axis: Vector3 = _rad(angle+PI*.5)
-			var base: Vector3 = _rad(angle)*2.13
+			var base: Vector3 = _rad(angle)*BENCH_DISTANCE
 			for side: float in [-.72,.72]:
 				k.round_bar(base+axis*side,base+axis*side+UP*.26,.17,"bark",.67)
 			k.round_bar(base-axis+UP*.36,base+axis+UP*.36,.173,"bark",1.,.147,10)

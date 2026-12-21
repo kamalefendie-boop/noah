@@ -1,6 +1,6 @@
 class_name StealthOverlay
 extends Node3D
-## Только показ. У каждого слоя один пиксель на клетку, без смешивания соседних клеток.
+## Только показ. Маска хранит точные клетки. В бою смягчаем границу освещения при выводе.
 
 const NIGHT: Array[Color] = [Color("0b152b91"), Color("685e682e"), Color("ffcf7d4d")]
 const WATCH_FIELD: Shader = preload("res://shaders/watch_field.gdshader")
@@ -12,11 +12,19 @@ var _night: MeshInstance3D
 var _dark: MeshInstance3D
 var _watch: MeshInstance3D
 var _watch_texture: ImageTexture
+var _previous_texture: ImageTexture
+var _last_mask: Image
+var _change: Tween
 var _lines: MeshInstance3D
 var _light_key: String = ""
 var _noah_key: Array = []
 var _watch_key: Array = []
+var sight: Dictionary[Vector2i, int] = {}
 var _access_key: Array = []
+var soften_exploration := false
+var _soft_light: bool = false
+var _fade: Tween
+var _shown: bool = false
 
 
 func _ready() -> void:
@@ -78,7 +86,8 @@ static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)
-				if not Perception.can_see_cell(origin, dir, cell):
+				var visible_cell := Perception.noah_sees_cell(cell) if who == "noah" else Perception.can_see_cell(origin, dir, cell, true)
+				if not visible_cell:
 					continue
 				if who == "noah" and Rules.dist(origin, cell) > Perception.noah_view_range(cell):
 					continue
@@ -91,15 +100,55 @@ static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 	return out
 
 
-static func dark_mask(size: Vector2i) -> Image:
+static func dark_mask(size: Vector2i, soften: bool = false) -> Image:
 	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	image.fill(WorldView.COLOR_DARK)
-	for cell: Vector2i in visible_cells(["noah"]):
-		image.set_pixelv(cell, Color.TRANSPARENT)
+	# У прозрачного пикселя тот же оттенок, иначе при смешивании возникнет белая кайма.
+	var clear: Color = Color(WorldView.COLOR_DARK, 0.0)
+	var lit: Dictionary[Vector2i, int] = visible_cells(["noah"])
+	for cell: Vector2i in lit:
+		image.set_pixelv(cell, clear)
+	if soften:
+		# Размываем только границу. Источником сведений о бойцах остаётся Perception.
+		var border: Dictionary[Vector2i, bool] = {}
+		for cell: Vector2i in lit:
+			for d: Vector2i in WorldState.DIRS:
+				if not lit.has(cell + d):
+					border[cell] = true
+					if Grid.astar.is_in_boundsv(cell + d):
+						border[cell + d] = true
+		for cell: Vector2i in border:
+			var weight: float = 0.32 if lit.has(cell) else 0.0
+			for d: Vector2i in WorldState.DIRS:
+				if lit.has(cell + d):
+					weight += 0.11 if d.length_squared() == 1 else 0.06
+			image.set_pixelv(cell, WorldView.COLOR_DARK.lerp(clear, weight))
 	return image
 
 
+func _fade_watch(active: bool) -> void:
+	if _shown == active:
+		return
+	_shown = active
+	if _fade != null:
+		_fade.kill()
+	var mat: ShaderMaterial = _watch.material_override
+	if not active:
+		_watch.hide()
+		return
+	_watch.show()
+	mat.set_shader_parameter("opacity", 0.0)
+	_fade = create_tween()
+	_fade.tween_property(mat, "shader_parameter/opacity", 1.0, 0.16)
+
+
 func update_sight(watchers: Array[String]) -> void:
+	var soften: bool = soften_exploration or not WorldState.combat.is_empty()
+	if _soft_light != soften:
+		_soft_light = soften
+		for layer: MeshInstance3D in [_night, _dark]:
+			var mat: StandardMaterial3D = layer.material_override
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if soften else BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var light: String = Senses.view_light_key()
 	if light != _light_key:
 		_light_key = light
@@ -110,32 +159,51 @@ func update_sight(watchers: Array[String]) -> void:
 				for x: int in range(_size.x):
 					tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
 			_paint(_night, tint)
-	var sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus()]
-	if sight != _noah_key:
-		_noah_key = sight
-		_paint(_dark, dark_mask(_size))
+	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), soften]
+	if noah_sight != _noah_key:
+		_noah_key = noah_sight
+		_paint(_dark, dark_mask(_size, soften))
 
 	var sneaking: bool = WorldState.sneak and WorldState.combat.is_empty()
 	_lines.visible = sneaking
 	if not sneaking:
-		_watch.visible = false
+		_fade_watch(false)
+		_watch_key.clear()
+		sight.clear()
 		return
 	_update_borders()
-	_watch.visible = not watchers.is_empty()
+	_fade_watch(not watchers.is_empty())
 	if watchers.is_empty():
+		_watch_key.clear()
+		sight.clear()
 		return
 	var key: Array = [light, WorldState.noah_cell(), WorldState.hidden, Perception.frozen(), Head.skill_rank("stealth")]
 	for who: String in watchers:
 		key.append([who, WorldState.person_cell(who), WorldState.person_dir(who)])
 	if key == _watch_key:
 		return
+	var changing: bool = not _watch_key.is_empty()
 	_watch_key = key
-	var image: Image = watch_mask(_size, visible_cells(watchers))
+	sight = visible_cells(watchers)
+	var image: Image = watch_mask(_size, sight)
+	var field: ShaderMaterial = _watch.material_override
 	if _watch_texture == null:
 		_watch_texture = ImageTexture.create_from_image(image)
-		(_watch.material_override as ShaderMaterial).set_shader_parameter("sight", _watch_texture)
+		_previous_texture = ImageTexture.create_from_image(image)
+		field.set_shader_parameter("sight", _watch_texture)
+		field.set_shader_parameter("previous_sight", _previous_texture)
 	else:
 		_watch_texture.update(image)
+		if _change != null:
+			_change.kill()
+		if changing:
+			_previous_texture.update(_last_mask)
+			field.set_shader_parameter("reveal", 0.35)
+			_change = create_tween()
+			_change.tween_property(field, "shader_parameter/reveal", 1.0, 0.14)
+		else:
+			field.set_shader_parameter("reveal", 1.0)
+	_last_mask = image
 
 
 ## Один канал без цветовой коррекции. Уровни берём из расчёта видимости,

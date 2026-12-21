@@ -46,6 +46,14 @@ func _play(step: Dictionary, ctx: Dictionary, at: String, errors: Array[String])
 	if step.has("fight"):
 		return _fight(step["fight"], errors)
 	if step.has("pick"):
+		if step["pick"] == "knife":
+			for i: int in FallenState.of().bodies.size():
+				var body: Dictionary = FallenState.of().bodies[i]
+				if body.knives.is_empty():
+					continue
+				if Paths.plan_step({"near": [body.x, body.y]}, ctx, at, errors) != "ok":
+					return false
+				return _button("b:recover:%d" % i)
 		for g: Variant in WorldState.ground:
 			var e: Array = g
 			if str(e[2]) == str(step["pick"]):
@@ -137,7 +145,7 @@ func test_unknowing_noah_dies_on_the_first_night() -> void:
 	var deaths: int = Head.deaths.size()
 	var guard: int = 0
 	while Head.deaths.size() == deaths and guard < 8 * 30:
-		_put_noah(Vector2i(12, 5))
+		_put_noah(_zone_cell("forest_edge"))
 		World.step()
 		guard += 1
 	assert_eq(Head.deaths.size(), deaths + 1, "опушка в первую ночь убила незнающего")

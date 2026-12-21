@@ -7,9 +7,23 @@ extends RefCounted
 const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
 
 static var astar: AStarGrid2D = AStarGrid2D.new()
+static var _low: Dictionary[Vector2i, bool] = {}
+static var _bushes: Dictionary[Vector2i, bool] = {}
+
+
+static func in_bush(cell: Vector2i) -> bool:
+	return _bushes.has(cell)
 
 
 static func build() -> void:
+	_bushes.clear()
+	for cell: Variant in ArcData.map().get("bush_cells", []):
+		var pos: Vector2i = cell if cell is Vector2i else Vector2i(cell[0], cell[1])
+		_bushes[pos] = true
+	_low.clear()
+	for cell: Variant in ArcData.map().get("low_cells", []):
+		var pos: Vector2i = cell if cell is Vector2i else Vector2i(cell[0], cell[1])
+		_low[pos] = true
 	astar = AStarGrid2D.new()
 	astar.region = Rect2i(Vector2i.ZERO, ArcData.map_size())
 	astar.cell_size = Vector2.ONE
@@ -22,6 +36,11 @@ static func build() -> void:
 	for c: Vector2i in ArcData.blocked_cells():
 		if astar.is_in_boundsv(c):
 			astar.set_point_solid(c, true)
+
+
+## Низкая преграда останавливает шаг, но через неё видно стоящего человека.
+static func blocks_sight(cell: Vector2i) -> bool:
+	return astar.is_point_solid(cell) and not _low.has(cell)
 
 
 static func is_walkable(cell: Vector2i) -> bool:

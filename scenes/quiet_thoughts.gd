@@ -65,17 +65,11 @@ func _open_leads() -> Dictionary:
 	return result
 
 
-## Возврат и одна самая важная мысль показываются вместе. Если карт нет,
+## При возврате оставляем причину и важное предупреждение. Зацепки ждут в журнале. Если карт нет,
 ## оставляем и слова о смерти, иначе они уже были над картами.
 func after_return(candidates: Array[Dictionary], words: String, cards: bool) -> void:
-	var freshest: String = ""
-	for id: String in _open:
-		if freshest.is_empty() or int(Head.lead_order[id]) > int(Head.lead_order[freshest]):
-			freshest = id
 	var line: String = words.get_slice("\n", words.count("\n")) if cards else words
 	var choices: Array[Dictionary] = candidates.duplicate(true)
-	if not freshest.is_empty():
-		choices.append({"kind": "lead_open", "text": _open[freshest]})
 	for choice: Dictionary in choices:
 		if not line.is_empty():
 			choice["text"] = line + "\n" + str(choice["text"])
