@@ -72,32 +72,10 @@
       "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
-        "scenes/main.gd",
-        "scenes/levels/live_camp.gd",
-        "scenes/levels/story_camp.gd",
-        "scenes/levels/story_camp.gd.uid",
-        "scenes/levels/camp/story_layout.json",
-        "tests/test_story_camp.gd",
-        "tests/test_story_camp.gd.uid",
-        "tests/test_grey_prologue.gd",
-        "tests/test_prologue_path.gd",
-        "data/arc1/paths/prologue.json",
-        "data/grey",
-        "scenes/levels/story_view.gd",
-        "scenes/levels/story_view.gd.uid",
-        "core/arc_data.gd",
-        "scenes/levels/camp_camera.gd",
-        "scenes/levels/camp_camera.gd.uid",
-        "core/prologue.gd",
-        "data/arc1/prologue.json",
-        "core/grid.gd",
-        "scenes/exploration/exploration.gd",
-        "tests/test_prologue_focus.gd",
-        "tests/test_grey_ravine.gd",
-        "assets/weapons"
+        "data/grey"
       ],
       "note": "",
-      "updated": "2026-12-21T17:27:36+00:00"
+      "updated": "2026-12-21T18:41:17+00:00"
     },
     "NO-432": {
       "title": "Звук костра рядом с огнём",
