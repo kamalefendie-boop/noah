@@ -156,12 +156,29 @@ function register(k,w,h){
     if(k==='roof' && p%w>1020){
       const x=p%w,y=p/w|0
       const t=y-.764*x+735-2.2*Math.sin(x*.067)-1.4*Math.cos(x*.139)
-      const fade=clip(0,1,(x-1020)/164)
-      if(t<115){
-        const end=clip(0,1,(t+4)/6),shade=1-.78*Math.exp(-Math.abs(t+5)/13)
+      // До первой открытой балки новый ряд доходит до самого края.
+      // Дальше он обрывается вдоль волокон последней дощечки.
+      const endBoard=x+.84*t-1742
+      // На рваном краю один и тот же ряд пересекает несколько выступов.
+      // У самого свеса берём волокна чуть глубже на доске без изгиба.
+      if(x>1190 && t<0 && endBoard<=0 && current[p]){
+        const edge=nearest[p],dist=Math.hypot(x-edge%w,y-(edge/w|0))
+        const weight=clip(0,1,(x-1190)/160)*clip(0,1,-t/45)
+        const inset=Math.round(Math.max(0,-t)*.24)
+        const ink=.28+.72*clip(0,1,dist/10)
         for(let c=0;c<3;c++){
-          const j=3*p+c,under=paint[j]*shade,above=art[j]*(.97-.80*Math.exp(-Math.abs(t-3)/3)+.17*Math.exp(-Math.abs(t-10)/3))
-          paint[j]=Math.round(clip(0,255,(1-fade)*check[j]+fade*((1-end)*under+end*above)))
+          const j=3*p+c
+          paint[j]=Math.round((1-weight)*check[j]+weight*ink*art[j+3*w*inset])
+        }
+        continue
+      }
+      const fade=clip(0,1,endBoard/7)
+      if(t<90 && fade>0){
+        const end=clip(0,1,(t+4)/6),shade=1-.78*Math.exp(-Math.abs(t+5)/13)
+        const joint=1-.68*Math.exp(-Math.abs(endBoard-5)/6)*clip(0,1,(24-t)/24)
+        for(let c=0;c<3;c++){
+          const j=3*p+c,under=paint[j]*shade,above=check[j]*(.97-.80*Math.exp(-Math.abs(t-3)/3)+.17*Math.exp(-Math.abs(t-10)/3))
+          paint[j]=Math.round(clip(0,255,(1-fade)*check[j]+fade*((1-end)*under+end*above)*joint))
         }
         continue
       }
