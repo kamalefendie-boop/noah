@@ -202,8 +202,41 @@ func lights_changed(before: Array[bool], s: int) -> void:
 			var in_light: bool = d <= int(srcs[i]["dim"])
 			var saw: bool = d <= Senses.max_view() and _facing(at, WorldState.person_dir(code), cell) \
 					and line_clear(at, cell)
-			if in_light or saw:
+			if not (in_light or saw):
+				continue
+			if Faces.has_trait(code, "fears_dark"):
+				_to_light(code, s)  # «Боится темноты» (#440): уходит к свету, проверять не идёт
+			else:
 				investigate(code, cell, s, "dark")
+
+
+## Уйти к ближайшей клетке со светом (не темнее полумрака), не дальше 12 клеток, и постоять там
+## search_minutes; рядом света нет — остаться и насторожиться.
+func _to_light(code: String, s: int) -> void:
+	Faces.showed(code, "fears_dark")
+	var n: Dictionary = WorldState.npcs[code]
+	(n["states"] as Dictionary)["alert"] = 1
+	n["alert_until"] = maxi(int(n["alert_until"]), s + ALERT_MINUTES * Clock.STEPS_PER_MINUTE)
+	var from: Vector2i = WorldState.person_cell(code)
+	var seen: Dictionary = {from: true}
+	var queue: Array[Vector2i] = [from]
+	var head: int = 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		if Senses.light_at(c) >= Senses.DIM:
+			var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Rules.dist(from, c) * 2
+			n["goto"] = [c.x, c.y, s + walk + Senses.steps("search_minutes")]
+			n["entry"] = -3
+			search_started.emit(code, c, "dark")
+			return
+		if Rules.dist(c, from) >= 12:
+			continue
+		for d: Vector2i in WorldState.DIRS:
+			var nxt: Vector2i = c + d
+			if not seen.has(nxt) and Grid.is_walkable(nxt):
+				seen[nxt] = true
+				queue.append(nxt)
 
 
 func _in_fight(code: String) -> bool:
@@ -625,6 +658,7 @@ func _react_to_noises(s: int) -> void:
 	for noise: Variant in WorldState.noises:
 		var e: Array = noise
 		var cell: Vector2i = Vector2i(int(e[0]), int(e[1]))
+		_wake_sleepers(cell, int(e[2]), s)
 		for code: String in ArcData.npc_codes():
 			if not can_hear(code, cell, int(e[2])):
 				continue
@@ -637,6 +671,12 @@ func _react_to_noises(s: int) -> void:
 			if bool(e[3]):
 				_check_noise(code, cell, s, true)
 				continue
+			# «Злит шум ночью» (#440): ночью идёт на шум с первого звука.
+			if Faces.has_trait(code, "hates_night_noise") and NIGHT_PARTS.has(Clock.day_part(s)):
+				Faces.showed(code, "hates_night_noise")
+				_check_noise(code, cell, s, false)
+				n["heard_last"] = s
+				continue
 			# Услышал второй звук (после тишины) не позже минуты после первого — идёт проверить.
 			if s - int(n["heard_last"]) > gap:
 				if int(n["heard_at"]) > 0 and s - int(n["heard_at"]) <= within:
@@ -645,6 +685,26 @@ func _react_to_noises(s: int) -> void:
 				else:
 					n["heard_at"] = s
 			n["heard_last"] = s
+
+
+## Громкий шум рядом будит спящего (#440): шум не тише LOUD, спящий не дальше половины радиуса (за
+## вычетом шумного места). Кто «Крепко спит» — не просыпается; свалившийся от сонной травы — тоже.
+## Проснувшийся отзывается на шум, как все; распорядок потом снова уложит его спать.
+func _wake_sleepers(cell: Vector2i, radius: int, s: int) -> void:
+	if radius < LOUD:
+		return
+	for code: String in ArcData.npc_codes():
+		var n: Dictionary = WorldState.npcs[code]
+		if str(n["out"]) != "" or int((n["states"] as Dictionary)["awake"]) != 0 or int(n["knocked_until"]) > s:
+			continue
+		if _in_fight(code) or not heard_from(WorldState.person_cell(code), cell, radius / 2 + 1):
+			continue
+		if Faces.has_trait(code, "sound_sleeper"):
+			Faces.showed(code, "sound_sleeper")  # грохот рядом, а он спит
+			continue
+		(n["states"] as Dictionary)["awake"] = 1
+		n["activity"] = "idle"
+		n["entry"] = -3
 
 
 ## Пойти проверить шум — раз в час на человека (решение автора, аудит 11.12, М7б): кто уже ходил на
@@ -724,6 +784,8 @@ func _watch_noah(code: String, s: int) -> void:
 	if before < Senses.notice_glance() and now >= Senses.notice_glance():
 		n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())  # «?» — обернулся
 		Trace.write("notice", [code, "glance", str(v["what"])])
+		if Faces.has_trait(code, "guards_things") and Senses._in_own_place(code, WorldState.noah_cell()):
+			Faces.showed(code, "guards_things")  # у своих вещей обернулся сразу
 	if now < Senses.notice_full():
 		return
 	n["notice"] = 0

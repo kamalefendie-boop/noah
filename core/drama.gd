@@ -553,12 +553,33 @@ static func _fire_template(iid: String, s: int) -> void:
 		return
 	var errors: Array[String] = []
 	Rules.apply(_bind(tpl["then"], cast, true, "", errors))
+	_reveal(tpl, cast)
 	var lines: Array = []
 	for i: int in range((tpl["says"] as Array).size()):
 		var line: Dictionary = (tpl["says"] as Array)[i]
 		lines.append({"id": "%s_%d" % [iid, i], "who": str(cast[line["who"]]), "text": str(line["text"]), "fact": ""})
 	if not lines.is_empty():
 		Perception.overhear(lines)
+
+
+## Кусок истории по чертам на глазах у Ноя — черты его участников узнаны (#440): видел — целиком,
+## слышал вблизи — как слух. Учит игрока, на кого какой из пяти рычагов подействует.
+static func _reveal(tpl: Dictionary, cast: Dictionary) -> void:
+	for role: Variant in tpl["roles"]:
+		var who: String = str(cast.get(role, ""))
+		if who == "" or not WorldState.npcs.has(who):
+			continue
+		var seen: bool = Perception.can_see("noah", who)
+		var heard: bool = Rules.dist(WorldState.noah_cell(), WorldState.person_cell(who)) <= Perception.HEAR_FULL
+		if not seen and not heard:
+			continue
+		var subject: String = Faces.subject_of(who)
+		for t: Variant in ((tpl["cast"] as Dictionary)[role] as Dictionary)["traits"]:
+			if Faces.has_trait(who, str(t)):
+				if seen:
+					Faces.see(subject, str(t))
+				else:
+					Faces.hear(subject, str(t))
 
 
 ## Не добивать: Ной тяжело ранен или рядом только что кто-то погиб.

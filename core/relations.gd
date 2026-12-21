@@ -311,6 +311,17 @@ static func words(who: String) -> String:
 
 
 
+## «Видел, как я…» на странице «Люди» (#440): что человек знает за Ноем, словами Ноя
+## (relations.json → forget.act_words), по порядку поступков. Только показ.
+static func known_words(who: String) -> Array[String]:
+	var words_of: Dictionary = (data().get("forget", {}) as Dictionary).get("act_words", {})
+	var out: Array[String] = []
+	for k: String in ACTS:
+		if knows(who, k) and words_of.has(k):
+			out.append(str(words_of[k]))
+	return out
+
+
 # --- Влияние (#125, шаг 3) ---------------------------------------------------
 
 static func influence() -> Dictionary:

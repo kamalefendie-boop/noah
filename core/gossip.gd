@@ -190,11 +190,16 @@ static func on_minute() -> void:
 			var to_b: Array[String] = _news(a, b)
 			var to_a: Array[String] = _news(b, a)
 			for n: String in to_b:
-				_learn(b, n.get_slice(".", 0), n.get_slice(".", 1), weaker)
+				_learn(b, n.get_slice(".", 0), n.get_slice(".", 1), _weaker(n, weaker))
 			for n: String in to_a:
-				_learn(a, n.get_slice(".", 0), n.get_slice(".", 1), weaker)
+				_learn(a, n.get_slice(".", 0), n.get_slice(".", 1), _weaker(n, weaker))
 	GossipState.of().talk = kept
 	_expose_lies()
+
+
+## «Жаден» (#440): слуху о краже жадного верят, как увиденному.
+static func _weaker(news: String, weaker: int) -> int:
+	return 0 if news.get_slice(".", 1) == "theft" and Faces.has_trait(news.get_slice(".", 0), "greedy") else weaker
 
 
 ## Наговор вскрывается, когда собеседник и оговорённый пробыли рядом (оба на месте) LIE_EXPOSE_MINUTES.
@@ -331,6 +336,11 @@ static func _tell_text(about: String, act: String) -> String:
 
 
 static func _believes(listener: String, need: String) -> bool:
+	if Faces.has_trait(listener, "superstitious"):
+		# «Суеверен» (#440): поверит любому слуху; поверил вопреки недоверию — черта видна.
+		if Relations.value(listener, Relations.NOAH, "trust") < int(_d.get(need, 0)):
+			Faces.showed(listener, "superstitious")
+		return true
 	return Relations.value(listener, Relations.NOAH, "trust") >= int(_d.get(need, 0))
 
 

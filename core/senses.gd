@@ -317,11 +317,21 @@ static func notice_rate(watcher: String, forbidden: bool) -> int:
 		rate += int(gait.get("run" if WorldState.gait == "run" else "walk", 0))
 	if forbidden:
 		rate = roundi(rate * float(notice["forbidden_mult"]))
+	# «Злят чужие у его вещей» (#440): в его месте (zones.json → owners) замечает вдвое быстрее.
+	if Faces.has_trait(watcher, "guards_things") and _in_own_place(watcher, noah):
+		rate *= 2
 	if int(WorldState.npc_state(watcher, "alert")) > 0:
 		rate = roundi(rate * float(notice["alert_mult"]))
 	if not Perception.in_center(me, WorldState.person_dir(watcher), noah):
 		rate = maxi(1, rate / edge_divisor)
 	return maxi(1, rate)
+
+
+static func _in_own_place(who: String, cell: Vector2i) -> bool:
+	for z: Variant in Perception.zone_access_data:
+		if (Perception.zone_access_data[z]["owners"] as Array).has(who) and Rules.in_zone(cell, str(z)):
+			return true
+	return false
 
 
 static func steps(key: String) -> int:

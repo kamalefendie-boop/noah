@@ -92,8 +92,11 @@ func test_bad_refs_are_data_errors() -> void:
 	Rules.compile_conditions(["knows:nobody.weakness"], "тест", errors)
 	assert_eq(errors.size(), 1)
 	errors.clear()
-	Faces._compile("yon", "fears_dark", {}, ArcData.traits_catalog()["traits"], errors)
+	Faces._compile("yon", "fears_boss", {}, ArcData.traits_catalog()["traits"], errors)
 	assert_eq(errors.size(), 1, "черта без проявления — ошибка")
+	errors.clear()
+	Faces._compile("yon", "fears_dark", {}, ArcData.traits_catalog()["traits"], errors)
+	assert_eq(errors.size(), 0, "черта, что показывает себя в деле (Faces.SELF_SHOWING), — можно без shows")
 
 
 func test_faces_saved_and_reset_with_arc() -> void:

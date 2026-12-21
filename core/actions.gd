@@ -783,7 +783,8 @@ func _pour(a: Dictionary, amount: int) -> void:
 	var target: String = str(a["target"])
 	match str(a["kind"]):
 		"npc":
-			apply_dose(target, item, amount, Head.skill_rank("cooking") < 1)
+			# «Пьёт» (#440): подмешанное в питьё выпьет и не заметит.
+			apply_dose(target, item, amount, Head.skill_rank("cooking") < 1 and not Faces.has_trait(target, "drinks"))
 		"object":
 			_add_dose(WorldState.vessel_doses, target, item, amount)
 		"serve":
@@ -905,12 +906,21 @@ func lever_of(id: String) -> String:
 
 
 func hint(id: String) -> String:
+	if id.begins_with("b:frame:"):
+		var who: String = id.substr(8)
+		var use: String = Faces.lever_use(who, "move")
+		return use if use != "" else NO_HINT
 	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
 	var text: String = NO_HINT
 	for h: Dictionary in a.get("hint", [] as Array[Dictionary]):
 		if Rules.check(h["if"]):
 			text = str(h["text"])
 			break
+	# Узнанная черта цели говорит, как сработает именно на нём (#440).
+	if str(a.get("lever", "")) != "" and ["npc", "serve"].has(str(a.get("kind", ""))):
+		var trait_use: String = Faces.lever_use(str(a["target"]), str(a["lever"]))
+		if trait_use != "":
+			text = trait_use + "\n" + text
 	if WorldState.sneak and int(a.get("duration", 0)) > 0:
 		text += "\n" + SNEAK_HINT
 	return text
