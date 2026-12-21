@@ -113,10 +113,11 @@
         "scenes/levels/camp_motion.gd",
         "tests/test_motion_transitions.gd",
         "tests/test_motion_transitions.gd.uid",
-        "scenes/combat_motion.gd"
+        "scenes/combat_motion.gd",
+        "scenes/combat_footwork.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T23:36:30+00:00"
+      "updated": "2026-12-21T23:39:00+00:00"
     }
   }
 }
