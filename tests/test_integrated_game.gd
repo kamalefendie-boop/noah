@@ -24,7 +24,7 @@ func after_each() -> void:
 func _check_view(game: Story) -> void:
 	var view := game.view()
 	var stage := view.get_node("CampBackdrop")
-	assert_true(game.camera().rotation_degrees.is_equal_approx(Vector3(-40, 45, 0)))
+	assert_true(game.camera().rotation_degrees.is_equal_approx(Vector3(-50, 45, 0)))
 	assert_eq(stage.get("hero"), view.noah)
 	assert_eq(view.get_children().filter(func(n: Node) -> bool: return n is Signs).size(), 1)
 	assert_eq(view.get_children().filter(func(n: Node) -> bool: return n is Marks).size(), 1)

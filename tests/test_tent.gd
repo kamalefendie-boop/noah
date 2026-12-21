@@ -7,7 +7,7 @@ const Scene: PackedScene = preload("res://scenes/levels/tent_test.tscn")
 
 func test_scene_and_figure() -> void:
 	var scene: Demo = add_child_autofree(Scene.instantiate()) as Demo
-	assert_eq(scene.floor_view.camera.rotation_degrees.round(),Vector3(-40,45,0))
+	assert_eq(scene.floor_view.camera.rotation_degrees.round(),Vector3(-50,45,0))
 	assert_true(scene.player.has_animation(&"idle"))
 	assert_true(scene.player.has_animation(&"walk"))
 	assert_gt(scene.stride,0.)

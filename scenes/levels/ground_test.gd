@@ -6,7 +6,7 @@ const WORLD: Vector2 = Vector2(150, 140)
 const PAD: Vector2 = Vector2(20, 20)
 const EXTENT: Vector2 = WORLD + PAD * 2
 const TILES: Array[String] = ["earth_dry", "mud", "grass", "forest_floor", "bank", "rock"]
-const VIEW: Vector3 = Vector3(-40, 45, 0)
+const VIEW: Vector3 = Vector3(-50, 45, 0)
 const WAKE_OFFSET := .62
 
 var camera: Camera3D
@@ -35,7 +35,7 @@ func _ready() -> void:
 	camera.rotation_degrees = VIEW
 	get_viewport().size_changed.connect(_resize)
 	_resize()
-	inspect_at(focus, 11.0)
+	inspect_at(focus, 7.0)
 
 
 func _plane(node: MeshInstance3D, shader: Shader, height: float) -> ShaderMaterial:

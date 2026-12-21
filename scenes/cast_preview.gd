@@ -135,7 +135,7 @@ func _process(delta: float) -> void:
 		var hand: String = "Left" if inspect_left else "Right"
 		focus = skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone(hand + "MiddleProximal")).origin)
 	camera.size = 0.65 if close_up else 3.2
-	camera.rotation_degrees.x = -20.0 if close_up else -40.0
+	camera.rotation_degrees.x = -20.0 if close_up else -50.0
 	camera.position = focus + camera.basis.z * 6.0
 
 

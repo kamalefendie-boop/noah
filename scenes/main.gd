@@ -37,7 +37,7 @@ var _service: MessageLine
 ## Остановки дела, о которых строка — сразу, вперёд очереди (#221): поймали, тревога, бой.
 const URGENT_STOPS: Array[String] = ["alarm", "caught", "combat"]
 var _splash: Tween
-var _zoom: float = 11.0
+var _zoom: float = ZOOM_MIN
 var _sneak_on: bool = false
 ## Отладочные клавиши доступны: только в отладочной сборке. Тесты подменяют, чтобы проверить релиз.
 var debug_keys: bool = OS.is_debug_build()
@@ -714,7 +714,7 @@ func _setup_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = _zoom
-	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
+	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
 	_camera.near = 0.1
 	_camera.far = 200.0
 	add_child(_camera)

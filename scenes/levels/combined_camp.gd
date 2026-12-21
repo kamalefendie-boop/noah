@@ -7,7 +7,7 @@ func _camp_view() -> Vector3:
 
 func _start() -> void:
 	super()
-	floor_view.inspect_at(floor_view.focus, 11.0)
+	floor_view.inspect_at(floor_view.focus, 7.0)
 
 
 func _ink() -> void:

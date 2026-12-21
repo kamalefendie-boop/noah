@@ -41,7 +41,7 @@ func test_field_equipment() -> void:
 func test_fallen_faces_away_in_all_eight_directions_even_when_paused() -> void:
 	var camera: Camera3D = Camera3D.new()
 	add_child_autofree(camera)
-	camera.rotation_degrees = Vector3(-40, 45, 0)
+	camera.rotation_degrees = Vector3(-50, 45, 0)
 	camera.make_current()
 	for key: String in ["goblin", "goblin_archer", "knight"]:
 		var node: Node3D = Node3D.new()

@@ -205,8 +205,8 @@ func test_single_camera_walk_loot_and_fight() -> void:
 	assert_same(stage.get_node("Forest").hero, view.noah)
 	assert_same(stage.get_node("Floor").camera, game.camera())
 	assert_eq(game.find_children("*", "Camera3D", true, false).size(), 1)
-	assert_eq(game.camera().size, 11.0)
-	assert_true(game.camera().rotation_degrees.is_equal_approx(Vector3(-40, 45, 0)))
+	assert_eq(game.camera().size, 7.0)
+	assert_true(game.camera().rotation_degrees.is_equal_approx(Vector3(-50, 45, 0)))
 	assert_true(view._target.mesh is TorusMesh)
 	assert_true(view._stealth.soften_exploration)
 	for part: MeshInstance3D in view.get_node("NoahLocator")._dressed:
