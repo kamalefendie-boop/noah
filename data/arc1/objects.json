@@ -111,6 +111,37 @@
 			],
 			"state": "lit",
 			"kind": "fire"
+		},
+		{
+			"id": "pots",
+			"label": "стопка котелков",
+			"cell": [
+				28,
+				24
+			],
+			"states": [
+				"stacked",
+				"knocked"
+			],
+			"state": "stacked",
+			"bump": 5,
+			"noise_on": {
+				"knocked": 7
+			}
+		},
+		{
+			"id": "sivy_flap",
+			"label": "полог палатки Сивого",
+			"cell": [
+				9,
+				25
+			],
+			"states": [
+				"open",
+				"closed"
+			],
+			"state": "open",
+			"closes": "sivy_tent"
 		}
 	]
 }

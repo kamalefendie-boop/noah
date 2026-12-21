@@ -46,6 +46,12 @@ var _dose_effects: Dictionary = {}
 ## Клетки предметов окружения: код -> Vector2i; подписи.
 var object_cells: Dictionary = {}
 var object_labels: Dictionary = {}
+## Шумные предметы и пологи (#440; objects.json): bump — на бегу рядом задел: шум такого радиуса;
+## noise_on {состояние: радиус} — предмет пришёл в это состояние (уронили) — громкий шум, люди идут
+## глянуть; closes — полог места (зона): закрыт — между тем, кто внутри, и тем, кто снаружи, не видно.
+var object_bump: Dictionary = {}
+var object_noise_on: Dictionary = {}
+var object_closes: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -58,6 +64,30 @@ func load_arc(errors: Array[String]) -> void:
 		var c: Array = od.get("cell", [0, 0])
 		object_cells[str(od["id"])] = Vector2i(int(c[0]), int(c[1]))
 		object_labels[str(od["id"])] = str(od.get("label", od["id"]))
+	object_bump = {}
+	object_noise_on = {}
+	object_closes = {}
+	for o: Variant in ArcData.objects():
+		var od: Dictionary = o
+		var id: String = str(od["id"])
+		var states: Array = od.get("states", [])
+		if od.has("bump"):
+			object_bump[id] = maxi(1, int(od["bump"]))
+		if od.has("noise_on"):
+			var on: Dictionary = {}
+			for st: Variant in (od["noise_on"] as Dictionary):
+				if not states.has(str(st)):
+					errors.append("objects.json: %s noise_on — нет состояния «%s»" % [id, st])
+					continue
+				on[str(st)] = int((od["noise_on"] as Dictionary)[st])
+			object_noise_on[id] = on
+		if od.has("closes"):
+			if not ArcData.zones().has(str(od["closes"])):
+				errors.append("objects.json: %s closes — нет зоны «%s»" % [id, od["closes"]])
+			elif not states.has("closed"):
+				errors.append("objects.json: %s closes — нужно состояние «closed»" % id)
+			else:
+				object_closes[id] = str(od["closes"])
 	_load_doses(errors)
 	var persons: Dictionary = ArcData.npcs()
 	var zones: Dictionary = ArcData.zones()
@@ -617,8 +647,10 @@ func _finish(id: String) -> void:
 	if ["npc", "serve"].has(str(a["kind"])):
 		Rescues.note_acted(str(a["target"]))  # Ной действовал на человека — журнал Отклика (#141)
 	var lit: Array[bool] = Senses.object_lights_lit()
+	var was: Dictionary = WorldState.objects.duplicate()
 	Rules.apply(a["effects"])
 	Perception.lights_changed(lit, WorldState.step)  # погасил огонь — кто видел, идёт глянуть (#440)
+	_object_noises(was)
 	if str(a["dose"]) != "":
 		_pour(a, amount)
 	Rules.cause_link = outer
@@ -631,6 +663,18 @@ func _finish(id: String) -> void:
 	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
+
+
+## Предмет пришёл в шумное состояние (objects.json → noise_on: уронил посуду) — громкий шум, люди идут
+## глянуть, как на камень (#440). По коду предмета.
+func _object_noises(was: Dictionary) -> void:
+	var ids: Array = object_noise_on.keys()
+	ids.sort()
+	for id: Variant in ids:
+		var now: String = str(WorldState.objects.get(id, ""))
+		var on: Dictionary = object_noise_on[id]
+		if now != str(was.get(id, "")) and on.has(now):
+			Perception.make_noise(object_cells[id], int(on[now]), true, true)
 
 
 ## Прерванное действие не даёт последствий.

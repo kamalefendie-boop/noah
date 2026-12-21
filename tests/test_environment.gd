@@ -85,3 +85,73 @@ func test_fire_needs_a_bucket_to_douse() -> void:
 	assert_true(Actions.can_start("douse_campfire"))
 	Actions._finish("douse_campfire")
 	assert_eq(str(WorldState.objects["campfire"]), "out")
+
+
+func test_running_past_pots_clatters_walking_does_not() -> void:
+	var pots: Vector2i = Actions.object_cells["pots"]
+	var by: Vector2i = Vector2i(-1, -1)
+	for d: Vector2i in WorldState.DIRS:
+		if Grid.is_walkable(pots + d) and Grid.is_walkable(pots + d + d):
+			by = pots + d
+			break
+	assert_ne(by, Vector2i(-1, -1))
+	var cells: Array[Vector2i] = []
+	var grab: Callable = func(cell: Vector2i, _r: int) -> void: cells.append(cell)
+	Perception.noise_made.connect(grab)
+	var heard: Dictionary = {}
+	for gait: String in ["walk", "run"]:
+		cells.clear()
+		_noah(by)
+		WorldState.gait = gait
+		WorldState.sneak = false
+		WorldState.path.assign([by + (by - pots)])
+		WorldState.move_started_step = WorldState.step
+		Perception.on_step(WorldState.step)
+		heard[gait] = cells.has(pots)
+	Perception.noise_made.disconnect(grab)
+	assert_false(bool(heard["walk"]), "шагом мимо — тихо")
+	assert_true(bool(heard["run"]), "на бегу задел — грохот")
+
+
+func test_knocking_pots_over_draws_people_like_a_stone() -> void:
+	var pots: Vector2i = Actions.object_cells["pots"]
+	for d: Vector2i in WorldState.DIRS:
+		if Grid.is_walkable(pots + d):
+			_noah(pots + d)
+			break
+	var n: Dictionary = _put("patrol_1", pots + Vector2i(-4, 0), pots + Vector2i(-6, 0))
+	assert_true(Actions.can_start("knock_pots"))
+	Actions._finish("knock_pots")
+	Perception.on_step(WorldState.step)
+	assert_eq(Array(n["goto"]).slice(0, 2), [pots.x, pots.y], "грохот — идёт глянуть, даже спиной")
+
+
+func test_closed_flap_hides_who_is_inside() -> void:
+	var inside: Vector2i = Vector2i(-1, -1)
+	var outside: Vector2i = Vector2i(-1, -1)
+	var r: Rect2i = Rules.ctx()["zone_rects"]["sivy_tent"]
+	for y: int in range(r.position.y, r.end.y):
+		for x: int in range(r.position.x, r.end.x):
+			var c: Vector2i = Vector2i(x, y)
+			if not Grid.is_walkable(c) or inside != Vector2i(-1, -1):
+				continue
+			_noah(c)
+			for o: Vector2i in [c + Vector2i(0, 3), c + Vector2i(0, -3), c + Vector2i(3, 0), c + Vector2i(-3, 0), c + Vector2i(0, 2)]:
+				if Grid.is_walkable(o) and not Rules.in_zone(o, "sivy_tent"):
+					_put("patrol_1", o, c)
+					if Perception.can_see("patrol_1", "noah"):
+						inside = c
+						outside = o
+						break
+	assert_ne(inside, Vector2i(-1, -1), "есть откуда заглянуть в палатку")
+	_noah(inside)
+	_put("patrol_1", outside, inside)
+	assert_true(Perception.can_see("patrol_1", "noah"), "полог поднят — видно")
+	WorldState.objects["sivy_flap"] = "closed"
+	assert_false(Perception.can_see("patrol_1", "noah"), "полог опущен — снаружи не видно")
+	assert_false(Perception.can_see("noah", "patrol_1"), "и изнутри не видно")
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0)]:
+		if Grid.is_walkable(inside + d) and Rules.in_zone(inside + d, "sivy_tent"):
+			_put("patrol_1", inside + d, inside)
+			assert_true(Perception.can_see("patrol_1", "noah"), "кто внутри — видит")
+			break

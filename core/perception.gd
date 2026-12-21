@@ -374,6 +374,8 @@ func zone_lit(z: String) -> bool:
 
 ## Между концами луча по клеткам (Брезенхем) нет высоких препятствий.
 func line_clear(a: Vector2i, b: Vector2i) -> bool:
+	if not Actions.object_closes.is_empty() and _flap_between(a, b):
+		return false
 	var x: int = a.x
 	var y: int = a.y
 	var dx: int = absi(b.x - a.x)
@@ -449,6 +451,27 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 		WorldState.items["hands"] = ""
 		WorldState.ground.append([WorldState.noah_x, WorldState.noah_y, it])
 		startled.emit(it)
+
+
+## На бегу задел шумный предмет рядом (objects.json → bump, #440): грохот слышат везде — это не шаги.
+func _bump_objects(cell: Vector2i) -> void:
+	var ids: Array = Actions.object_bump.keys()
+	ids.sort()
+	for id: Variant in ids:
+		var at: Vector2i = Actions.object_cells[id]
+		if Rules.dist(cell, at) <= 1:
+			make_noise(at, int(Actions.object_bump[id]), false, true)
+
+
+## Закрытый полог (objects.json → closes, #440): один внутри места, другой снаружи — не видно.
+func _flap_between(a: Vector2i, b: Vector2i) -> bool:
+	for id: Variant in Actions.object_closes:
+		if str(WorldState.objects.get(id, "")) != "closed":
+			continue
+		var z: String = str(Actions.object_closes[id])
+		if Rules.in_zone(a, z) != Rules.in_zone(b, z):
+			return true
+	return false
 
 
 ## Отзовутся ли люди на шаги Ноя в клетке (решение автора 21.12.2026, #436): там, где Ною быть
@@ -560,6 +583,8 @@ func on_step(s: int) -> void:
 		var cell := WorldState.noah_cell()
 		var lure: bool = Grid.in_bush(cell) and WorldState.gait == "run"
 		make_noise(cell, Senses.step_noise(WorldState.gait, cell), lure, true, lure or steps_heard_at(cell))
+		if WorldState.gait == "run":
+			_bump_objects(cell)
 	_footsteps(s)
 	_react_to_noises(s)
 	WorldState.noises.clear()

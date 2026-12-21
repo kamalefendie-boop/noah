@@ -166,7 +166,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "b56486d2e5d54ad0e15297498b74c1add60a53cdc3a5a9ac30c4cc73e0619107",
+	"fingerprint": "2ea97a59e4b90d6f0682bb06e4aa23fb59337508a0d5b1cf232b2c22b04aa5e6",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -717,6 +717,8 @@
 		"guard_spear": "ok",
 		"lantern_post": "lit",
 		"lesson_cup": "empty",
+		"pots": "stacked",
+		"sivy_flap": "open",
 		"supper_pot": "ok",
 		"wine_barrel": "full"
 	},

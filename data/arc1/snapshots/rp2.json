@@ -226,7 +226,7 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "c1267228ee48eb05f2de69665ed5e7a27cdb7ea9c10a1e33546bf8676c93926b",
+	"fingerprint": "ac486baef66d9bd5901261eb5083f7370b516f3e1bf4496c13bcae6dc8125ed8",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -777,6 +777,8 @@
 		"guard_spear": "ok",
 		"lantern_post": "lit",
 		"lesson_cup": "empty",
+		"pots": "stacked",
+		"sivy_flap": "open",
 		"supper_pot": "ok",
 		"wine_barrel": "full"
 	},

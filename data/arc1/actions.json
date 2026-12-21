@@ -746,6 +746,51 @@
 				"patrol_2",
 				"yon"
 			]
+		},
+		{
+			"id": "knock_pots",
+			"verb": "distract",
+			"label": "Уронить котелки",
+			"target": "object:pots",
+			"requires": [
+				"object:pots==stacked"
+			],
+			"effects": [
+				"object:@=knocked"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "close_flap",
+			"verb": "",
+			"label": "Опустить полог",
+			"target": "object:sivy_flap",
+			"requires": [
+				"object:sivy_flap==open"
+			],
+			"effects": [
+				"object:@=closed"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "open_flap",
+			"verb": "",
+			"label": "Поднять полог",
+			"target": "object:sivy_flap",
+			"requires": [
+				"object:sivy_flap==closed"
+			],
+			"effects": [
+				"object:@=open"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
 		}
 	]
 }
