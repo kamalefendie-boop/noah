@@ -477,6 +477,12 @@ func move_noah_step(s: int) -> void:
 	WorldState.noah_y = next.y
 	if next != from:
 		SessionLog.border(from)
+		if Grid.in_bush(next) and not WorldState.sneak:
+			var rustle := Senses.step_noise(WorldState.gait, next)
+			# При продолжении маршрута звук уже даёт Perception.on_step.
+			if WorldState.path.is_empty():
+				Perception.make_noise(next, rustle, WorldState.gait == "run", true)
+			CombatFatigue.hear_bush(next, rustle)
 	if not WorldState.path.is_empty():
 		WorldState.move_started_step = s
 		WorldState.next_cell_step = s + noah_steps_per_cell()

@@ -1,0 +1,122 @@
+extends WorldView
+
+const Layout = preload("res://scenes/levels/camp_grid.gd")
+const Backdrop = preload("res://scenes/levels/camp_backdrop.tscn")
+var layout: Layout
+var cam: Camera3D
+const Routine = preload("res://scenes/levels/camp_motion.gd")
+var routines: Dictionary[String, Routine] = {}
+var beds: Dictionary = {}
+
+
+func _ready() -> void:
+	super()
+	_stealth.soften_exploration = true
+	noise_color = Color("f6d69262")
+	noise_inner_radius = .98
+	var goal := TorusMesh.new()
+	goal.inner_radius = .305
+	goal.outer_radius = .34
+	_target.mesh = goal
+	_target.material_override = _mat(Color("ffe3a8df"), true)
+	for person: Dictionary in _people.values():
+		person.node.add_to_group("forest_figures")
+	var stage := Backdrop.instantiate()
+	stage.bind(noah, cam)
+	add_child(stage)
+	# Мягкий свет со стороны камеры отделяет фигуры от тёмной земли.
+	# Отдельный слой не меняет цвет росписи и расчёт видимости в мире.
+	var fill := DirectionalLight3D.new()
+	fill.name = "FigureLight"
+	fill.light_cull_mask = stage.HERO_LIGHT
+	fill.light_energy = .58
+	fill.light_specular = 0.
+	fill.rotation_degrees = Vector3(-28, 56, 0)
+	add_child(fill)
+	beds = Routine.Places.bedding(stage)
+	for code: String in _people:
+		var actor: PersonFigure = _people[code].figure
+		if actor != null:
+			for part: MeshInstance3D in actor.model.find_children("*","MeshInstance3D",true,false):
+				if part.layers == 1:
+					part.layers |= stage.HERO_LIGHT
+			var routine := Routine.new()
+			routine.attach(actor.skeleton,routines.size())
+			routines[code] = routine
+	_update_people()
+
+
+func _update_people(delta: float = 0.0) -> void:
+	super(delta)
+	for code: String in routines:
+		if not WorldState.npcs.has(code):
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		var row: Dictionary = Schedules.entries[code][npc.entry] if npc.entry >= 0 else {}
+		routines[code].update(_people[code],npc,row,beds,layout.anchors["big_fire"],delta)
+	if Hud.debug or _pointed == null or not WorldState.combat.is_empty():
+		return
+	for code: String in _people:
+		var person: Dictionary = _people[code]
+		if person.body != _pointed or not person.node.visible:
+			continue
+		var npc: Dictionary = WorldState.npcs[code]
+		if npc.out == "" and npc.path.is_empty() and npc.activity not in ["idle", "sleep"]:
+			var activity := str(_activity_labels.get(npc.activity, ""))
+			if activity != "":
+				(person.label as Label3D).text += "\n" + activity
+		break
+
+
+func _build_ground() -> void:
+	pass
+
+
+func _set_ground_grid(_show_grid: bool) -> void:
+	pass
+
+
+func _build_props() -> void:
+	pass
+
+
+func _build_objects() -> void:
+	super()
+	for id: String in _object_bodies:
+		var body: MeshInstance3D = _object_bodies[id]
+		body.layers = 0
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not layout.anchors.has(id):
+			body.hide()
+			_objects[id].hide()
+			_objects.erase(id)
+			continue
+		var point := Vector2(layout.anchors[id])
+		body.position = Vector3(point.x, .45, point.y)
+		_objects[id].position = body.position + Vector3.UP * .95
+		(body.mesh as CylinderMesh).top_radius = .55
+		(body.mesh as CylinderMesh).bottom_radius = .55
+
+
+func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
+	var hit := super(camera, screen)
+	for id: String in _object_bodies:
+		if hit.body == _object_bodies[id] and layout.anchors.has(id):
+			hit.cell = Actions.object_cells[id]
+			break
+	return hit
+
+
+func _update_objects() -> void:
+	super()
+	if not WorldState.combat.is_empty():
+		for label: Label3D in _objects.values():
+			label.hide()
+
+
+func _update_units() -> void:
+	super()
+	for unit: Dictionary in _units.values():
+		var root: Node3D = unit.node
+		if not root.is_in_group("forest_figures"):
+			root.add_to_group("forest_figures")

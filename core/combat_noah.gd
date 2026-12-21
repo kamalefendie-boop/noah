@@ -25,6 +25,9 @@ static func command(verb: String, arg: String, s: int) -> void:
 
 static func _command_noah(verb: String, arg: String, s: int) -> void:
 	match verb:
+		"crecover":
+			if arg.is_valid_int():
+				Combat.recover_knives(arg.to_int())
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
@@ -127,10 +130,21 @@ static func _noah_move(target: Vector2i) -> void:
 		if not Combat.active(c, Combat.NOAH):
 			break
 		var before: Vector2i = WorldState.noah_cell()
+		if Grid.in_bush(cell) or Grid.in_bush(before):
+			for uid: String in Combat.unit_ids(c):
+				if Grid.in_bush(cell) and Combat.active(c, uid) and Combat.opponents(c, uid, Combat.NOAH) \
+						and Combat.sees(c, uid, Combat.NOAH) and Combat.see(c, Combat.pos(c, uid), Combat.unit_dir(c, uid), cell):
+					c.units[uid].seen[Combat.NOAH] = [cell.x, cell.y]
+					c.units[uid].watching_bush = true
+				else:
+					c.units[uid].erase("watching_bush")
+		if Grid.in_bush(cell) and not WorldState.sneak:
+			Combat.noise(c, cell, Senses.step_noise(WorldState.gait, cell))
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
 		WorldState.noah_heading = WorldState.noah_dir
 		WorldState.noah_x = cell.x
 		WorldState.noah_y = cell.y
+		CombatMemory.observe_bushes(c)
 		walked += cost
 		pick_knife(c, Combat.NOAH, cell)
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
@@ -145,11 +159,11 @@ static func _noah_move(target: Vector2i) -> void:
 		return
 	WorldState.hidden = false  # вышел из укрытия — его снова видно
 	c["ambush"] = false
-	if not WorldState.sneak:
+	if not WorldState.sneak and not Grid.in_bush(WorldState.noah_cell()):
 		Combat.noise(c, WorldState.noah_cell(), Senses.step_noise("walk", WorldState.noah_cell()))
 	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
 	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
-	if Combat.noah_outside(c) and not Combat.enemy_sees_noah(c):
+	if Combat.noah_outside(c) and not Combat.enemy_has_trail(c):
 		Combat.escape(c)
 	elif Combat.noah_outside(c) and int(c["chase"]) == 0:
 		c["chase"] = 1
@@ -160,13 +174,17 @@ static func _noah_move(target: Vector2i) -> void:
 ## враг, вышедший на его линию, получает бросок сам (засада — до начала следующего хода).
 static func can_hide() -> bool:
 	var c: Dictionary = WorldState.combat
+	if Combat.is_noah_turn() and Grid.in_bush(WorldState.noah_cell()):
+		for uid: String in Combat.unit_ids(c):
+			if c.units[uid].get("watching_bush", false) and Combat.active(c, uid) and Combat.sees(c, uid, Combat.NOAH):
+				return false
 	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds.holder_in(c).is_empty() and hide_spot(WorldState.noah_cell())
 
 
 ## Где Ной может затаиться: укрытие, а со «Скрытностью» 3 («Затаиться где угодно») — и тень
 ## (клетка не на свету).
 static func hide_spot(cell: Vector2i) -> bool:
-	return Perception.zone_flag(cell, "cover") != "" \
+	return Grid.in_bush(cell) or Perception.zone_flag(cell, "cover") != "" \
 			or (Head.skill_rank("stealth") >= 3 and Senses.light_at(cell) < Senses.BRIGHT)
 
 

@@ -50,7 +50,12 @@ class DayArc extends Label:
 	func _draw() -> void:
 		if _step < 0:
 			return
-		var rim: Color = Color("decda2")
+		var rim: Color = Color("e8cc93")
+		var engraving: Color = Color("e7c480d3")
+		draw_arc(CENTER, RADIUS - 9, START, END, 64, engraving, 0.9, true)
+		for i: int in 49:
+			var tick: Vector2 = Vector2.from_angle(lerpf(START,END,i / 48.0))
+			draw_line(CENTER + tick*(RADIUS-8), CENTER + tick*(RADIUS-(3 if i%4 == 0 else 6)), engraving,1,true)
 		draw_arc(CENTER, RADIUS, START, END, 64, Color("171621dd"), 5.0, true)
 		draw_arc(CENTER, RADIUS, START, END, 64, rim, 1.5, true)
 		for hour: int in Clock.DAY_PART_STARTS:
@@ -59,6 +64,7 @@ class DayArc extends Label:
 		var p: Vector2 = marker(_step)
 		var ink: Color = Color("191926")
 		draw_circle(p, 13, ink, true, -1, true)
+		draw_circle(p, 13, rim, false, 1, true)
 		if Clock.is_daylight(_step):
 			var gold: Color = Color("ffcf62")
 			draw_circle(p, 6, gold, true, -1, true)

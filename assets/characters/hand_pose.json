@@ -1,6 +1,14 @@
 {
  "knife_grip_s": 0.28,
  "draw": {
+  "close_throw_m": 2.0,
+  "knife_tip_m": 0.238,
+  "knife_wake_s": 0.073,
+  "knife_flight_m_s": 9.3,
+  "knife_flight_offset_s": 0.025,
+  "knife_speed_scale": 1.1,
+  "stab_m": [-0.037, 0.748, 0.774],
+  "low_guard_m": [-0.226, -0.216, 0.142],
   "reach_s": 0.52, "guard_s": 0.54,
   "chest_m": [-0.058, -0.003, 0.176],
   "sweep_m": [-0.038, 0.0, 0.100],

@@ -52,6 +52,9 @@ func _ink() -> void:
 	# Только копии материалов экземпляра. Второй проход выводит перекрытые пиксели.
 	for node: MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
 		figure_parts.append(node)
+		# В режиме без рендера оставляем расчёт освещения и пропускаем второй проход трафарета.
+		if DisplayServer.get_name() == "headless":
+			continue
 		for i: int in node.mesh.get_surface_count():
 			var mat: BaseMaterial3D = node.get_active_material(i).duplicate() as BaseMaterial3D
 			mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_XRAY

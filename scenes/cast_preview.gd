@@ -14,10 +14,10 @@ const LOADOUTS: Dictionary = {
 	"goblin_scavenger": ["", "skill/crawl"],
 	"knight": ["sword", "lite_sword_and_shield_pack_sword_and_shield_attack_4"],
 	"horst": ["sword", "pro_melee_axe_pack_standing_melee_attack_horizontal"],
-	"sivy": ["heavy_axe", "pro_melee_axe_pack_standing_melee_attack_downward"],
+	"sivy": ["heavy_axe", "boss/boss_swing"],
 	"beggar": ["axe", "pro_melee_axe_pack_standing_melee_attack_horizontal"],
 	"noah": ["thrower", "idle"],
-	"spearman": ["spear", "bayonet_stab"],
+	"spearman": ["spear", "polearm/polearm_thrust"],
 	"yon": ["hunter", "pro_melee_axe_pack_standing_idle"],
 	"shchuka": ["thrower", "pro_melee_axe_pack_standing_idle"],
 	"matilda": ["", "pro_melee_axe_pack_crouch_to_standing_idle"],
@@ -85,6 +85,8 @@ func show_model(index: int) -> void:
 	mixer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	mixer.add_animation_library(&"", load("res://assets/anim/humanoid/humanoid.tres") as AnimationLibrary)
 	mixer.add_animation_library(&"stock", stock)
+	mixer.add_animation_library(&"polearm", Equipment.POLEARMS)
+	mixer.add_animation_library(&"boss", preload("res://scenes/combat_motion.gd").library())
 	equipment = null
 	scavenger = null
 	inspect_left = false
@@ -120,7 +122,7 @@ func _process(delta: float) -> void:
 		t = pingpong(clock, length)
 	if scavenger != null:
 		scavenger.sample(t)
-	elif mixer.current_animation.contains("_attack_") or mixer.current_animation.ends_with("bayonet_stab"):
+	elif mixer.current_animation.contains("_attack_"):
 		Equipment.combat_pose(mixer, skeleton, clock)
 	else:
 		mixer.seek(t, true)

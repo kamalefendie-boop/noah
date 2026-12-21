@@ -221,17 +221,17 @@ func test_no_options_and_disappearing_target() -> void:
 
 func test_quiet_opponent_and_hold() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 4
-	WorldState.noah_y = 36
+	WorldState.noah_x = 3
+	WorldState.noah_y = 34
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
 	assert_false(Combat.is_active())
-	_click(_point("g_spear"))
+	_click(_point("g_cutter"))
 	assert_eq(camp.menu.entries.size(), 1)
 	if camp.menu.entries.is_empty():
 		return
-	assert_eq(camp.menu.entries[0]["id"], "b:attack:g_spear")
+	assert_eq(camp.menu.entries[0]["id"], "b:attack:g_cutter")
 	for entry: Dictionary in camp._hud._buttons:
 		assert_eq(Menu.owner_of(entry["id"]), "", "действия с людьми не занимают места и клавиши нижнего ряда")
 	for b: Button in camp._hud.buttons_box.get_children():
@@ -242,7 +242,7 @@ func test_quiet_opponent_and_hold() -> void:
 	assert_true(World.queue.is_empty())
 	camp.menu.advance(start + 600)
 	camp.menu.advance(start + 700)
-	assert_eq(World.queue, ["action:b:attack:g_spear"] as Array[String])
+	assert_eq(World.queue, ["action:b:attack:g_cutter"] as Array[String])
 
 
 func test_intro_and_hover_never_show_all_names() -> void:
@@ -275,12 +275,12 @@ func test_menu_stays_inside_at_edges_and_hud_consumes_click() -> void:
 
 func test_release_and_removed_target_cancel_hold() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 4
-	WorldState.noah_y = 36
+	WorldState.noah_x = 3
+	WorldState.noah_y = 34
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
-	_click(_point("g_spear"))
+	_click(_point("g_cutter"))
 	_key(KEY_2)
 	var up: InputEventKey = InputEventKey.new()
 	up.keycode = KEY_2
@@ -298,20 +298,20 @@ func test_release_and_removed_target_cancel_hold() -> void:
 
 func test_hold_loses_action_but_figure_is_still_visible() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 4
-	WorldState.noah_y = 36
+	WorldState.noah_x = 3
+	WorldState.noah_y = 34
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
 	camp._service.clear()
-	_click(_point("g_spear"))
+	_click(_point("g_cutter"))
 	_key(KEY_2)
 	assert_false(camp.menu.hold.id.is_empty())
 	WorldState.items["knives"] = 0
 	WorldState.items["hands"] = ""
 	WorldState.items["pockets"] = []
-	assert_true(Figures.figure(view, "g_spear").is_visible_in_tree())
-	assert_true(Menu.options("g_spear").is_empty())
+	assert_true(Figures.figure(view, "g_cutter").is_visible_in_tree())
+	assert_true(Menu.options("g_cutter").is_empty())
 	camp.menu.advance(camp.menu.hold._start + 601)
 	assert_false(camp.menu.visible)
 	assert_eq(camp._service.text, "Действие больше недоступно")

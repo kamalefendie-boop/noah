@@ -50,12 +50,14 @@ func test_move_limit_and_knife_pickup() -> void:
 
 func test_unarmored_target_always_hit() -> void:
 	_start()
-	World.submit("cthrow:g_spear,body,auto")
+	_unit("g_cutter")["armor"] = "none"
+	World.submit("cthrow:g_cutter,body,auto")
 	World.step()
-	# Разведка сидит лицом в овраг: копейщик Ноя не видит — удар по тому, кто не ждёт, две раны.
-	assert_eq(_unit("g_spear")["out"], "dead", "две раны — копейщик выбыл")
+	# Разведка сидит лицом в овраг: резчик Ноя не видит — удар по тому, кто не ждёт, две раны.
+	assert_eq(_unit("g_cutter")["out"], "dead", "две раны — резчик выбыл")
 	assert_eq(int(WorldState.items["knives"]), 3)
-	assert_eq((WorldState.combat["knives"] as Array).size(), 1, "нож лежит на клетке цели")
+	assert_true(WorldState.combat.knives.is_empty())
+	assert_eq(WorldState.fallen[0].knives.size(), 1, "нож остаётся в теле")
 
 
 ## У резчика лёгкая броня только спереди (крышка котла): в лицо нужен тайминг, в спину — нет.
@@ -112,17 +114,17 @@ func test_closed_strip_leaves_no_mark() -> void:
 
 func test_pin_costs_an_action() -> void:
 	_start()
-	World.submit("cthrow:g_spear,leg,auto")
+	World.submit("cthrow:g_cutter,leg,auto")
 	World.submit("cend")
 	World.step()
-	assert_eq(int(_unit("g_spear")["wounds"]), 0, "пригвоздить — без раны")
-	# Ходят по очереди (13.12.2026): копейщик мог сходить ещё до Ноя — тогда теряет действие в
+	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "пригвоздить — без раны")
+	# Ходят по очереди (13.12.2026): резчик мог сходить ещё до Ноя — тогда теряет действие в
 	# следующем раунде. К следующему ходу Ноя действие потеряно и потрачено.
 	var n: int = 0
 	while Combat.is_active() and not Combat.is_noah_turn() and n < 400:
 		World.step()
 		n += 1
-	assert_eq(int(_unit("g_spear")["lost"]), 0, "действие потеряно и потрачено")
+	assert_eq(int(_unit("g_cutter")["lost"]), 0, "действие потеряно и потрачено")
 
 
 func test_flee_ends_combat() -> void:
@@ -130,6 +132,41 @@ func test_flee_ends_combat() -> void:
 	World.submit("cmove:9,36")
 	World.step()
 	assert_false(Combat.is_active())
+
+
+func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> void:
+	_start()
+	var c: Dictionary = WorldState.combat
+	var uid: String = "g_cutter"
+	var first: Vector2i = Combat.pos(c, uid)
+	for part: String in ["leg", "arm"]:
+		CombatStrikes.throw(c, uid, part, "hit", "knife")
+	assert_eq(c.knives.size(), 0)
+	CombatNoah.pick_knife(c, Combat.NOAH, first)
+	assert_eq(WorldState.items.knives, 2)
+	var restored: Dictionary = CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
+	WorldState.combat = restored
+	assert_eq(restored.units[uid].embedded_knives, c.units[uid].embedded_knives)
+	restored.units[uid].x = first.x + 1
+	CombatStrikes._wound_unit(restored, uid, 2, Combat.NOAH, false)
+	Combat.sync_all(restored)
+	assert_false(restored.units[uid].has("embedded_knives"))
+	assert_true(restored.knives.is_empty())
+	CombatNoah.pick_knife(restored, Combat.NOAH, first + Vector2i.RIGHT)
+	assert_eq(WorldState.items.knives, 2)
+	assert_eq(WorldState.fallen.size(), 1)
+	assert_eq(WorldState.fallen[0].x, first.x + 1)
+	WorldState.combat = {}
+	WorldState.noah_x = first.x + 1
+	WorldState.noah_y = first.y
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
+	assert_eq(WorldState.fallen[0].knives.size(), 2)
+	assert_true(Actions.can_start("b:recover:0"))
+	Actions.start("b:recover:0", WorldState.step)
+	assert_false(Actions.can_start("b:recover:0"))
+	Combat.recover_knives(0)
+	assert_eq(WorldState.items.knives, 4)
+	assert_true(WorldState.fallen[0].knives.is_empty())
 
 
 func test_unaware_enemies_wait_alerted_ones_kill() -> void:
@@ -155,7 +192,7 @@ func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 ## Тест 6. Один и тот же бой с одним и тем же вводом — тот же исход и те же отпечатки;
 ## во второй жизни при том же отпечатке хода видны намерения.
 func test_deterministic_and_intent_memory() -> void:
-	var script: Array[String] = ["cthrow:g_spear,body,auto", "cend", "cthrow:g_spear,body,auto", "cend", "cend", "cend"]
+	var script: Array[String] = ["cthrow:g_cutter,body,auto", "cend", "cthrow:g_cutter,body,auto", "cend", "cend", "cend"]
 	var fps: Array[String] = []
 	_start()
 	for cmd: String in script:

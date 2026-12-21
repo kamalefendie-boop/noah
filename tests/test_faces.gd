@@ -120,7 +120,7 @@ func test_people_page_shows_facets_and_empty_cells() -> void:
 	add_child_autofree(hud)
 	hud.show_journal_page("Люди")
 	assert_true(hud.people_page.visible)
-	assert_true(_texts(hud.people_page).has("Я ещё ни к кому не приглядывался."))
+	assert_true(_texts(hud.people_page).has("Пока никого не знаю. Присмотрюсь к людям и запомню, кто чем занят."))
 	Faces.see("sivy", "drinks")
 	Faces.hear("sivy", "armed")
 	Head.playthrough_seed = 1

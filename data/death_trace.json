@@ -10,6 +10,15 @@
 	"shot_m": 3.6,
 	"blur_px": 28,
 	"blot_alpha": 0.35,
+	"memory": {
+		"radius": 4.0,
+		"appear_s": 0.65,
+		"fall_s": 2.1,
+		"vanish_s": 0.95,
+		"rest_s": 4.0,
+		"recognize_s": 1.6,
+		"thought": "Я уже умирал здесь."
+	},
 	"echo": {
 		"flash_alpha": 0.55,
 		"flash_in": 0.05,

@@ -3,10 +3,20 @@ const Kit = preload("res://scenes/levels/mill/kit.gd")
 const Drive = preload("res://scenes/levels/mill/wheel.gd")
 const WALL: float = 3.2
 const ENTRY: float = 1.7
+const FLOOR_HEIGHT := .065
+const FLOOR_THICKNESS := .042
+const FLOOR_INSET := .39
 var gear: Node3D
 var pinion: Node3D
 var runner: Node3D
 var lamps: Array[OmniLight3D] = []
+
+
+func floor_height(point: Vector3) -> float:
+	var local := to_local(point)
+	var depth := minf(extent.x-absf(local.x),extent.y-absf(local.z))
+	# Подъём начинается на пороге и заканчивается до первого ряда камней.
+	return FLOOR_HEIGHT*smoothstep(0.,FLOOR_INSET,depth)
 
 
 func build(row: Dictionary, axle_x: float) -> void:
@@ -38,6 +48,9 @@ func build(row: Dictionary, axle_x: float) -> void:
 		_light(Vector3(-x+1.12,1.72,side*2.35))
 	kit.box(Vector3(-x+.2,1.87,0),Vector3(.4,.94,3.72),"rubble")
 	_light(Vector3(0,2.1,-z+1.04))
+	# Отражение от светлого настила у колеса. В центре зала окна остаются
+	# за спиной фигуры и слишком далеко, чтобы осветить штриховку одежды.
+	_light(Vector3(1.,2.55,z-.95))
 	# Отражённый свет из проёма вокруг вала остаётся на слое помещения.
 	_light(Vector3(axle_x+1.48,2.85,z-.86))
 	kit.flush()
@@ -54,7 +67,8 @@ func build(row: Dictionary, axle_x: float) -> void:
 	kit.near = false
 	kit.layer = Kit.ROOM
 	kit.paving = true
-	kit.box(Vector3(0,.044,0),Vector3(2.*x-.78,.042,2.*z-.78),"rubble",.32)
+	kit.box(Vector3(0,FLOOR_HEIGHT-FLOOR_THICKNESS*.5,0),
+			Vector3(2.*(x-FLOOR_INSET),FLOOR_THICKNESS,2.*(z-FLOOR_INSET)),"rubble",.32)
 	kit.flush()
 	kit.paving = false
 	_store(kit)

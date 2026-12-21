@@ -4,6 +4,7 @@ extends CanvasLayer
 ## выбор навыка, срыв, конец игры. Только читает WorldState/Head и шлёт команды в World.
 
 signal command(cmd: String)
+signal rehearse_throw(uid: String, part: String)
 ## Нажатие подтверждено, в том числе когда открылся выбор из тайника или доза.
 signal action_pressed(id: String)
 ## Выбор на экране итога арки: "next" — следующая арка, "new_game" — новое прохождение,
@@ -20,6 +21,7 @@ signal replay_life(rec: int)
 ## «Повтор боя по ходам»: та же жизнь, сразу к бою (до него — перемотка без отрисовки).
 signal replay_fight(rec: int)
 
+const Print = preload("res://scenes/engraving.gd")
 const FONT: int = 16
 ## Режим отладки (F3): подписи, журнал событий, счётчики. Игрок видит его выключенным.
 static var debug: bool = false
@@ -96,8 +98,10 @@ var _precise_btn: Button
 ## Бой (#222, ревью UX 17.12): «Конец хода · Пробел» — ярче, когда ход потрачен; бросаемая вещь — кнопкой (Q).
 var end_turn_btn: Button
 var throw_btn: Button
-## «Пригвоздить» (ПКМ) в интерфейсе демо скрыт (B9); код боя не тронут.
-const PIN_IN_DEMO: bool = false
+## Дополнительная цель доступна только при осознанном выборе точного броска.
+func can_pin(uid: String) -> bool:
+	return precise and throw_item == "knife" and Combat.can_throw(uid) \
+			and str(WorldState.combat["units"][uid]["armor"]) != "plate"
 
 
 func _ready() -> void:
@@ -130,8 +134,8 @@ func _ready() -> void:
 	_precise_btn.anchor_right = 0.5
 	_precise_btn.anchor_top = 1.0
 	_precise_btn.anchor_bottom = 1.0
-	_precise_btn.offset_left = -70
-	_precise_btn.offset_right = 70
+	_precise_btn.offset_left = -96
+	_precise_btn.offset_right = 96
 	_precise_btn.offset_top = -86
 	_precise_btn.offset_bottom = -54
 	_precise_btn.focus_mode = Control.FOCUS_NONE
@@ -140,16 +144,18 @@ func _ready() -> void:
 		precise = on
 		_refresh_inventory())
 	field.add_child(_precise_btn)
-	end_turn_btn = _combat_button(80, 260)
+	end_turn_btn = _combat_button(104, 290)
 	end_turn_btn.text = "Конец хода · Пробел"
 	end_turn_btn.pressed.connect(func() -> void:
 		if Combat.is_noah_turn() and not playing and not is_modal():
 			command.emit("cend"))
 	field.add_child(end_turn_btn)
-	throw_btn = _combat_button(-260, -80)
+	throw_btn = _combat_button(-290, -104)
 	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
 	throw_btn.pressed.connect(next_throwable)
 	field.add_child(throw_btn)
+	for action: Button in [throw_btn, _precise_btn, end_turn_btn]:
+		Print.button(action, false, 16, 4)
 
 	turn_strip = CombatHud.TurnStrip.new()
 	field.add_child(turn_strip)
@@ -166,14 +172,12 @@ func _ready() -> void:
 	_dialogue_font.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Times New Roman", "Liberation Serif", "DejaVu Serif"])
 	journal = _panel(Vector2(0.12, 0.06), Vector2(0.88, 0.94))
 	journal.mouse_force_pass_scroll_events = false
+	journal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	journal.visibility_changed.connect(func() -> void:
 		shade.visible = journal.visible
 		field.visible = not journal.visible)
-	var paper: StyleBoxFlat = journal.get_theme_stylebox("panel") as StyleBoxFlat
-	paper.bg_color = Color("211e1b")
-	paper.set_border_width_all(1)
-	paper.border_color = Color("80694c")
-	paper.set_content_margin_all(20)
+	journal.add_theme_stylebox_override("panel", Print.plate("cover", 23))
+	journal.draw.connect(Print.binding.bind(journal))
 	journal.theme = Theme.new()
 	journal.theme.default_font = _dialogue_font
 	journal.theme.set_font("normal_font", "RichTextLabel", _dialogue_font)
@@ -184,21 +188,17 @@ func _ready() -> void:
 	pages.add_theme_constant_override("separation", 14)
 	journal.add_child(pages)
 	var tabs: HBoxContainer = HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 5)
 	pages.add_child(tabs)
 	for page: String in ["Память", "Ной", "Люди", "Смерти", SETTINGS_TAB]:
 		var tb: Button = Button.new()
 		tb.text = page
-		tb.custom_minimum_size = Vector2(112, 36)  # пять вкладок влезают в узкий журнал
-		tb.add_theme_font_size_override("font_size", 18)
+		tb.custom_minimum_size = Vector2(108, 36)
+		Print.button(tb, false, 17, 5)
+		tb.add_theme_stylebox_override("pressed", Print.plate("page"))
+		tb.add_theme_stylebox_override("hover_pressed", Print.plate("page"))
 		tb.add_theme_color_override("font_hover_pressed_color", MemoryPage.OCHRE)
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			var tab: StyleBoxFlat = StyleBoxFlat.new()
-			tab.bg_color = Color("382f26") if state != "normal" else Color.TRANSPARENT
-			if state.contains("pressed"):
-				tab.bg_color = MemoryPage.PAPER
-				tab.border_width_left = 5
-				tab.border_color = Color("a35636")
-			tb.add_theme_stylebox_override(state, tab)
 		# Значок рядом с подписью (#109; ui_icons.json → tabs), подпись остаётся.
 		var glyph: String = UiArt.glyph_for("tabs", page)
 		if glyph != "" and UiArt.glyph_texture(glyph) != null:
@@ -251,6 +251,7 @@ func _ready() -> void:
 			_open_person(str(meta)))
 	_journal_memory.person_opened.connect(_open_person)
 	var hint: Label = _label(14)
+	hint.add_theme_font_override("font", Print.FONT)
 	hint.text = "J или Esc — закрыть."
 	hint.add_theme_color_override("font_color", Color("c5b69e"))
 	pages.add_child(hint)
@@ -262,6 +263,12 @@ func _ready() -> void:
 	minigame.command.connect(func(cmd: String) -> void: command.emit(cmd))
 	minigame.notice.connect(func(text: String) -> void: service.emit(text))
 	add_child(minigame)
+	minigame.visibility_changed.connect(func() -> void:
+		if minigame.visible:
+			for button: Button in [throw_btn, _precise_btn, end_turn_btn]:
+				button.hide()
+		elif is_inside_tree():
+			_refresh_inventory())
 
 	_skill_shade = ColorRect.new()
 	_skill_shade.color = Color(0.04, 0.035, 0.03, 0.78)
@@ -464,6 +471,7 @@ func _refresh_buttons() -> void:
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
 		if list[i]["hold"]:
+			b.text += "\nУдерживай · 0,6 с"
 			_bind_hold(b, list[i])
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
@@ -653,9 +661,9 @@ func _combat_button(left: float, right: float) -> Button:
 
 
 ## Надпись кнопки броска: что бросать и как переключить.
-static func throw_words(item: String, is_precise: bool) -> String:
-	return "Бросать: %s (Q)%s" % ["нож" if item == "knife" else ArcData.item_name(item),
-			" — точно" if is_precise and item == "knife" else ""]
+static func throw_words(item: String, is_precise: bool, multiple: bool = false) -> String:
+	var title: String = "Нож" if item == "knife" else ArcData.item_name(item)
+	return title + (" · Q сменить" if multiple else "") + (" •" if is_precise and item == "knife" else "")
 
 
 func _refresh_inventory() -> void:
@@ -665,9 +673,13 @@ func _refresh_inventory() -> void:
 		if not can.has(throw_item):
 			throw_item = "knife" if can.is_empty() else can[0]
 		if not can.is_empty():
-			throwing = throw_words(throw_item, precise)
+			throwing = throw_words(throw_item, precise, can.size() > 1)
+		throw_btn.disabled = can.size() < 2
+		throw_btn.add_theme_color_override("font_disabled_color", Color("f2d9ae"))
+		throw_btn.clip_text = true
+		throw_btn.tooltip_text = throwing + "\nЩёлкни по цели для атаки"
 	# Своя кнопка в ход Ноя; вне хода — строка в нижней полосе, как раньше.
-	var own: bool = Combat.is_noah_turn() and not playing
+	var own: bool = Combat.is_noah_turn() and not playing and not minigame.visible
 	throw_btn.visible = own and throwing != ""
 	throw_btn.text = throwing
 	throw_btn.icon = UiArt.item_texture(throw_item) if throwing != "" else null  # иконка рядом (#109)
@@ -676,12 +688,13 @@ func _refresh_inventory() -> void:
 	end_turn_btn.visible = own and not Combat.is_grab()
 	end_turn_btn.modulate = PrologueView.GOLD if own and Combat.noah_turn_spent() else Color.WHITE
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
-	var show_precise: bool = Combat.is_noah_turn() and throw_item == "knife" and Combat.throwables().has("knife")
+	var show_precise: bool = own and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:
 		precise = false
 	_precise_btn.visible = show_precise
 	_precise_btn.set_pressed_no_signal(precise)
-	_precise_btn.text = "Точно (%s)" % OS.get_keycode_string(Settings.precise_keycode())
+	_precise_btn.text = ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
+	_precise_btn.tooltip_text = "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
 		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
@@ -810,6 +823,57 @@ func _refresh_combat() -> void:
 	turn_strip.refresh(playing)
 
 
+## Наведение и клик используют одну и ту же проверку в текущем состоянии мира.
+static func attack_plan(uid: String, part: String, item: String, exact: bool) -> Dictionary:
+	var c: Dictionary = WorldState.combat
+	if not Combat.is_noah_turn() or not c["units"].has(uid):
+		return {"action": "", "text": "Сейчас нельзя атаковать"}
+	var target: Vector2i = Combat.pos(c, uid)
+	if part == "body" and Combat.can_stab(uid):
+		var side: String = CombatStrikes.side_of(target, Combat.unit_dir(c, uid), WorldState.noah_cell())
+		var direction: String = {"front": "спереди", "side": "сбоку", "back": "сзади"}[side]
+		var wounds: int = CombatStrikes.noah_blow(c, uid)
+		var result: String = ["не пробьёт", "рана", "две раны", "три раны"][clampi(wounds, 0, 3)]
+		var victim: Dictionary = c["units"][uid]
+		if wounds > 0 and int(victim["wounds"]) + wounds >= int(victim["wounds_max"]):
+			result = "смертельно"
+		return {"action": "stab", "text": "Удар %s · %s" % [direction, result]}
+	if Combat.can_target_throw(uid, item):
+		var mode: String = "precise" if exact and part == "body" and item == "knife" else part
+		if item == "knife" and NoahFigure.rehearse_throws:
+			return {"action": "throw", "part": mode, "text": "Репетиция · без урона и расхода ножа", "zone": -1.0}
+		var title: String = "Бросить · " + ArcData.item_name(item) if item != "knife" else "Бросок ножа"
+		var zone: float = -1.0
+		if item == "knife":
+			if mode in ["arm", "leg"] and str(c["units"][uid]["armor"]) == "plate":
+				return {"action": "", "text": "Латы · пригвоздить нельзя"}
+			zone = Combat.throw_zone(uid, mode)
+			if zone == 0.0:
+				return {"action": "", "text": "Нож не возьмёт"}
+			if mode == "precise":
+				title = "Точный бросок"
+			if Combat.sure_hit() or zone < 0:
+				title += " · наверняка"
+				zone = -1.0
+			else:
+				title += " · останови метку"
+		return {"action": "throw", "part": mode, "text": title, "zone": zone}
+	var reason: String = "Цель вне поля зрения"
+	if not CombatStrikes.enemy_of_noah(uid):
+		reason = "Союзник"
+	elif Combat.holder() != "":
+		reason = "Ноя держат"
+	elif bool(c["acted"]) and not (item == "knife" and bool(c["second_knife"])):
+		reason = "Действие потрачено"
+	elif not Combat.throwables().has(item):
+		reason = "Нет предмета для броска"
+	elif Rules.dist(WorldState.noah_cell(), target) > CombatStrikes.THROW_RANGE:
+		reason = "Слишком далеко"
+	elif not Perception.line_clear(WorldState.noah_cell(), target) or Combat.smoke_between(c, WorldState.noah_cell(), target):
+		reason = "Путь перекрыт"
+	return {"action": "", "text": reason}
+
+
 ## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.
 ## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
 func throw_at(uid: String, part: String) -> void:
@@ -817,6 +881,9 @@ func throw_at(uid: String, part: String) -> void:
 	if item != "knife":
 		precise = false
 		command.emit("cthrow:%s,body,auto,%s" % [uid, item])
+		return
+	if NoahFigure.rehearse_throws:
+		rehearse_throw.emit(uid, part)
 		return
 	var zone: float = Combat.throw_zone(uid, part)
 	if zone == 0.0:
@@ -836,7 +903,7 @@ func throw_at(uid: String, part: String) -> void:
 
 ## Переключить точный бросок (клавиша Settings.precise_key).
 func toggle_precise() -> void:
-	if Combat.is_noah_turn() and throw_item == "knife":
+	if Combat.is_noah_turn() and not playing and not is_modal() and throw_item == "knife":
 		precise = not precise
 		_refresh_inventory()
 
@@ -905,7 +972,7 @@ func _refresh_skills() -> void:
 		_skill_cards.start_deal(Head.skill_deal.size())
 		_flip_next(_deal_turn)
 	_skill_cards.reveal(Head.skill_deal, _cards_shown)
-	var key: String = "%s|%s" % [return_line, card_changes]
+	var key: String = "%s|%s|%d" % [return_line, card_changes, Head.skill_points]
 	if key == _deal_key:
 		return
 	_deal_key = key
@@ -917,7 +984,7 @@ func _refresh_skills() -> void:
 		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
 	if card_changes != "":
 		skill_box.add_child(_serif(card_changes, 16, Color(0.92, 0.78, 0.5)))
-	skill_box.add_child(_serif("Возьми карту. Две — от того, как я умер и что пережил, третья — любая.", 21, Color(0.92, 0.78, 0.5)))
+	skill_box.add_child(_serif("Выбери карту · осталось выборов %d. Навык сохранится." % Head.skill_points, 20, Color(0.92, 0.78, 0.5)))
 	skill_box.move_child(_skill_cards, -1)
 
 

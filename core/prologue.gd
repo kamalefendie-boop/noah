@@ -130,5 +130,14 @@ static func take_focus(pending: Array[String] = []) -> Dictionary:
 		var target: Vector2i = WorldState.person_cell(npc) if npc != "" else f["cell"]
 		Head.prologue_seen.append(id)
 		Head.dirty = true
-		return {"id": f["id"], "cell": target, "seconds": f["seconds"], "button": f["button"], "light": f["light"]}
+		var button: String = f["button"]
+		# При попадании нож остаётся у павшего, после отскока — на земле.
+		if button == "b:pick:knife":
+			for i: int in WorldState.fallen.size():
+				var body: Dictionary = WorldState.fallen[i]
+				if not body.knives.is_empty():
+					button = "b:recover:%d" % i
+					target = Vector2i(body.x, body.y)
+					break
+		return {"id": f["id"], "cell": target, "seconds": f["seconds"], "button": button, "light": f["light"]}
 	return {}

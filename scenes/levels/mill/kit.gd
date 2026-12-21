@@ -1,8 +1,13 @@
 extends RefCounted
 ## Метровая развёртка досок и кладки. Один меш на материал и режим среза.
 const Cut = preload("res://scenes/levels/mill/building_cutaway.gd")
-const SPAN: Dictionary = {"iron":.49,"rubble":1.21,"oak":1.55,"pine":1.55,"shingle":1.5,"boards":1.6}
+const SPAN: Dictionary = {"madder":1.6,"flax":1.6,"mat":.68,"olive":1.,"slate":1.,"bark":1.4,"iron":.49,"rubble":1.21,"oak":1.55,"pine":1.55,"shingle":1.5,"boards":1.6}
 const ROOM: int = 1 << 16
+const DYES: Dictionary = {
+	"madder":Vector3(.294,.077,.047), "flax":Vector3(.9,.78,.57),
+	"mat":Vector3(.68,.55,.35), "olive":Vector3(.27,.32,.13),
+	"slate":Vector3(.17,.23,.28)
+}
 var owner_node: Cut
 var parent: Node3D
 var near: bool = true
@@ -29,7 +34,15 @@ func flush() -> void:
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = preload("res://shaders/mill/cut.gdshader")
 		var tile: String = "rubble" if key == "iron" else key
-		mat.set_shader_parameter("paint",load("res://assets/mill/"+tile+".png"))
+		var path: String = "res://assets/mill/"+tile+".png"
+		if key in DYES:
+			path = "res://assets/tent/canvas.png"
+			mat.set_shader_parameter("dye",DYES[key])
+			mat.set_shader_parameter("weave",key=="mat")
+		elif key=="bark":
+			path = "res://assets/mill/oak.png"
+			mat.set_shader_parameter("dye",Vector3(.61,.55,.45))
+		mat.set_shader_parameter("paint",load(path))
 		mat.set_shader_parameter("river_wheel",river_wheel)
 		mat.set_shader_parameter("iron",key == "iron")
 		mat.set_shader_parameter("near_wall",near)
@@ -67,6 +80,9 @@ func panel(a: Vector3,b: Vector3,c: Vector3,d: Vector3,key: String,shade: float=
 		st.set_normal(n)
 		st.set_uv2(Vector2(shade,float(paving)))
 		var texel: Vector2 = (Vector2(uv[i].y,uv[i].x) if horizontal_grain else uv[i])+offset
+		if key=="madder":
+			# Исключаем грязный подол палаточной плитки из повторов на крыше.
+			texel.y = .03+.69*uv[i].y/maxf(v,.001)
 		st.set_uv(texel*Vector2(1.45,.9) if key=="shingle" else texel)
 		st.add_vertex(corners[i])
 

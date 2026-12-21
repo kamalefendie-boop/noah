@@ -19,7 +19,7 @@
 			]
 		},
 		{
-			"button": "b:pick:knife"
+			"button": "b:recover:0"
 		},
 		{
 			"wait_until": "d1 05:46"

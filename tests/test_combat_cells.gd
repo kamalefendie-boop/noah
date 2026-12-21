@@ -39,3 +39,110 @@ func test_nothing_while_others_play() -> void:
 	assert_eq(uid, "", "показ хода остальных — секторов нет")
 	assert_eq(cells._turn_root.get_child_count(), 0)
 	assert_eq(cells._sector_root.get_child_count(), 0)
+
+
+func _tiles() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for layer: Node3D in [cells._turn_root, cells._sector_root]:
+		for tile: Node3D in layer.get_children():
+			out.append(Vector2i(floori(tile.position.x), floori(tile.position.z)))
+	return out
+
+
+func test_only_local_tiles_while_hovering() -> void:
+	var none: Vector2i = Vector2i(-1, -1)
+	cells.update(none, false)
+	assert_true(_tiles().is_empty())
+	var center: Vector2i = Vector2i(4, 34)
+	cells.update(center, false)
+	var shown: Array[Vector2i] = _tiles()
+	assert_eq(shown.size(), 9)
+	assert_has(shown, center)
+	for offset: Vector2i in WorldState.DIRS:
+		assert_has(shown, center + offset)
+	for cover: Vector2i in cells.covers:
+		assert_has(shown, cover)
+	cells.update(_enemy_cell(), false)
+	var around: Array[Vector2i] = _tiles()
+	assert_has(around, _enemy_cell())
+	assert_lte(around.size(), 9)
+	for cell: Vector2i in around:
+		assert_lte(Rules.dist(cell, _enemy_cell()), 1)
+		assert_true(Grid.is_walkable(cell))
+	cells.update(none, false)
+	assert_true(_tiles().is_empty())
+	assert_true(cells.turn_risks.is_empty())
+	assert_true(cells.covers.is_empty())
+
+
+func test_route_survives_local_clipping_and_clears_on_playback() -> void:
+	var dest: Vector2i = Vector2i(6, 38)
+	cells.update(dest, false)
+	assert_eq(cells.forecast.get("steps"), CombatNoah.path_for_noah(dest))
+	assert_false(_tiles().has(WorldState.noah_cell()))
+	cells.update(dest, true)
+	assert_true(_tiles().is_empty())
+	assert_true(cells.forecast.is_empty())
+	assert_false(cells.hovering_move)
+
+
+func test_grid_switches_on_combat_and_waits_for_pointer() -> void:
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	view.hover_cell = Vector2i(4, 34)
+	view._process(0.0)
+	assert_false(view._ground_grid.visible)
+	assert_eq(view.cells._turn_root.get_child_count(), 0)
+	view._input(InputEventMouseMotion.new())
+	view._process(0.0)
+	assert_eq(view.cells._turn_root.get_child_count(), 9)
+	view._notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	view._process(0.0)
+	assert_eq(view.cells._turn_root.get_child_count(), 0)
+	WorldState.combat = {}
+	view._process(0.0)
+	assert_true(view._ground_grid.visible)
+
+
+func test_overview_and_crossfade_are_presentation_only() -> void:
+	var fp: String = WorldState.fingerprint()
+	var center: Vector2i = Vector2i(4, 34)
+	cells.update(center, false)
+	cells._process(0.04)
+	var alpha: float = cells._opacity[center]
+	assert_gt(alpha, 0.0)
+	assert_lt(alpha, 1.0)
+	cells.update(Vector2i(-1, -1), false, true)
+	var shown: Array[Vector2i] = _tiles()
+	assert_gt(shown.size(), 9)
+	for cell: Vector2i in cells.routes:
+		assert_has(shown, cell)
+	for cell: Vector2i in Combat.known_threat_cells():
+		assert_has(shown, cell)
+	cells._process(0.2)
+	cells.update(center, false)
+	assert_eq(_tiles().size(), 9)
+	assert_gt(cells._outgoing.get_child_count(), 0)
+	cells._process(0.2)
+	assert_eq(cells._outgoing.get_child_count(), 0)
+	assert_eq(cells._opacity[center], 1.0)
+	assert_eq(WorldState.fingerprint(), fp)
+
+
+func test_walk_only_plays_the_completed_prefix() -> void:
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	var start: Vector3 = view.noah.position
+	var path: Array[Vector2i] = [Vector2i(6, 37), Vector2i(6, 38), Vector2i(5, 38)]
+	WorldState.noah_y = 38
+	var fp: String = WorldState.fingerprint()
+	view.play_walk(path)
+	view._process(0.1)
+	assert_true(view.walking_in_combat())
+	assert_gt(view.noah.position.z, start.z)
+	assert_lt(view.noah.position.z, start.z + 1.0)
+	assert_true(view.cells.forecast.is_empty())
+	view._process(1.0)
+	assert_false(view.walking_in_combat())
+	assert_eq(view.noah.position, WorldView.cell_center(Vector2i(6, 38)))
+	assert_eq(WorldState.fingerprint(), fp)

@@ -177,6 +177,22 @@ func _ravine(noah: Vector2i, dir: int) -> void:
 	WorldState.noah_heading = dir
 
 
+func test_quiet_fighter_hears_running_in_bush_beyond_walk_range() -> void:
+	_ravine(Vector2i(6,36), 4)
+	Combat.start(RAVINE)
+	var cell := WorldState.noah_cell()
+	Grid._bushes[cell] = true
+	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
+	watcher.x = 1
+	watcher.y = 36
+	CombatFatigue.hear_bush(cell, Senses.step_noise("walk",cell))
+	assert_false(watcher.seen.has(Combat.NOAH))
+	CombatFatigue.hear_bush(cell, Senses.step_noise("run",cell))
+	assert_eq(watcher.seen.get(Combat.NOAH), [6,36])
+	assert_false(Combat.sees(WorldState.quiet_combat,"g_cutter",Combat.NOAH))
+	Grid._bushes.erase(cell)
+
+
 func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	_ravine(Vector2i(6, 36), 4)  # разведка сидит лицом вглубь оврага — вошедшего тихо не видит
 	Combat.start(RAVINE)
@@ -187,8 +203,10 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	assert_true(WorldState.snapshot().has("quiet_combat"), "затихший бой — часть мира")
 	WorldState.restore(WorldState.snapshot())
 	assert_eq(WorldState.fingerprint(), fp, "переживает снимок")
-	# Копейщик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
-	WorldState.quiet_combat["units"]["g_spear"]["dir"] = 0
+	# Резчик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
+	WorldState.quiet_combat["units"]["g_cutter"]["x"] = 3
+	WorldState.quiet_combat["units"]["g_cutter"]["y"] = 36
+	WorldState.quiet_combat["units"]["g_cutter"]["dir"] = 0
 	WorldState.noah_x = 10
 	WorldState.noah_y = 36
 	World.step()
@@ -198,20 +216,20 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 
 
 func test_attack_starts_the_fight_with_noah_first() -> void:
-	_ravine(Vector2i(4, 36), 4)  # вплотную за спиной у копейщика
+	_ravine(Vector2i(3, 34), 4)  # вплотную за спиной у резчика
 	Combat.start(RAVINE)
 	assert_false(Combat.is_active())
 	var ids: Array = []
 	for b: Dictionary in Actions.available_all():
 		ids.append(b["id"])
-	assert_has(ids, "b:attack:g_spear", "«Напасть» на того, кого видит и достанет")
-	World.submit("action:b:attack:g_spear")
+	assert_has(ids, "b:attack:g_cutter", "«Напасть» на того, кого видит и достанет")
+	World.submit("action:b:attack:g_cutter")
 	World.step()
 	assert_true(Combat.is_noah_turn(), "Ной ходит первым")
 	assert_eq(str(WorldState.combat["attacker"]), "noah")
-	World.submit("cstab:g_spear")
+	World.submit("cstab:g_cutter")
 	World.step()
-	assert_eq(str(WorldState.combat["units"]["g_spear"]["out"]), "dead", "со спины — две раны")
+	assert_eq(str(WorldState.combat["units"]["g_cutter"]["out"]), "dead", "со спины — две раны")
 
 
 func test_no_attack_on_whom_noah_cannot_reach() -> void:

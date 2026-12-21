@@ -91,6 +91,7 @@ void fragment() {
 	float brisk = smoothstep(.27,.93,depth);
 	float ink = mix(slow+.79*eddy, fast*smoothstep(.14,.66,braid)+.24*eddy,brisk);
 	vec3 river = mix(vec3(.061,.047,.024),vec3(.013,.010,.0046),depth);
+	river *= vec3(2.03,2.20,2.41);
 	river *= (1.+.31*drift+.21*grain+.24*(braid-.5))*(1.-.91*min(1.,ink));
 	float lace = sin(cover*41.+drift*6.+grain*3.-t*2.);
 	float froth = smoothstep(.52,.96,lace)*smoothstep(-.22,.21,grain+drift)

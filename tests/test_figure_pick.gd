@@ -53,6 +53,32 @@ func _place(code: String, cell: Vector2i) -> void:
 	npc["out"] = ""
 
 
+func test_fallen_enemy_stays_after_recovery_and_disappears_on_rollback() -> void:
+	var before: Dictionary = WorldState.snapshot()
+	var stock: int = WorldState.items.knives
+	WorldState.npcs.yon.out = "gone"
+	WorldState.fallen.append({"uid":"g_cutter", "battle":"goblin_ravine", "npc":"",
+			"kind":"goblin", "armor":"none", "ai":"melee", "dir":0, "x":PERSON.x, "y":PERSON.y,
+			"knives":[{"part":"leg", "side":0}, {"part":"body", "side":0}]})
+	_view._update_people()
+	_view.refresh()
+	var body: MeshInstance3D = _view.fallen.entries[0].body
+	var pixel: Vector2 = _camera.unproject_position(body.global_position)
+	assert_eq(_view.pick_at(_camera, pixel).fallen, 0)
+	assert_eq(_view._embedded.size(), 2)
+	_camp._click(pixel, false, "body")
+	World.apply_queued()
+	_view.refresh()
+	assert_eq(WorldState.items.knives, stock + 2)
+	assert_true(_view._embedded.is_empty())
+	assert_true(body.is_visible_in_tree())
+	WorldState.restore(before)
+	_view.refresh()
+	assert_true(_view.fallen.entries.is_empty())
+	assert_false(body.is_visible_in_tree())
+	assert_eq(WorldState.items.knives, stock)
+
+
 func _click(at: Vector2) -> Array:
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = at

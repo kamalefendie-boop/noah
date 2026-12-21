@@ -10,6 +10,15 @@ var _field_layout: FieldLayout
 var bar: Bar
 var menu: Menu
 var _ring: Control
+var _focus_ring: Control
+var _identity: Label
+var _danger: Label
+var _intro_time: float = 0.0
+var _introduced: bool = false
+var _journal_seen: bool = false
+var _first_cell: Vector2i
+var _help_after: float = 0.0
+var _linked: String = ""
 var _chosen_talk: String = ""
 var _last_step: int = -1
 var _menu_notice: String = ""
@@ -21,6 +30,9 @@ const LOST_ACTION: String = "Действие больше недоступно"
 func _start_play() -> void:
 	super()
 	_hud.person_menu = true
+	_combat_hud._tip.add_theme_stylebox_override("panel", Ink.Print.plate("black", 10))
+	_hud.turn_strip.status.add_theme_font_override("font", Ink.Print.BOLD)
+	_hud.turn_strip.controls.add_theme_font_override("font", Ink.Print.FONT)
 	_hud.inventory.visible = _hud.inventory.visible and Hud.debug  # в бою — та же полоса Ноя (#85)
 	_hud.lift_combat_buttons(-107, -75)  # над полосой вещей
 	_hud._refresh_buttons()
@@ -48,18 +60,39 @@ func _start_play() -> void:
 	_ring.draw.connect(func() -> void:
 		_ring.draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.38))
 		_ring.draw_arc(Vector2.ZERO, 22, 0, TAU, 48, Ink.GOLD, 2.0, true))
+	_focus_ring = Control.new()
+	_focus_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_focus_ring.hide()
+	_hud.add_child(_focus_ring)
+	_focus_ring.draw.connect(func() -> void:
+		_focus_ring.draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.42))
+		_focus_ring.draw_arc(Vector2.ZERO, 25, 0, TAU, 48, Color("9ee5da"), 3.0, true))
+	_identity = _make_label(16)
+	_identity.add_theme_stylebox_override("normal", _caption_paper())
+	_identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_identity.hide()
+	_hud.add_child(_identity)
+	_danger = _make_label(17)
+	_danger.add_theme_stylebox_override("normal", _caption_paper())
+	_danger.add_theme_color_override("font_color", Color("ffac83"))
+	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_danger.hide()
+	_hud.add_child(_danger)
 	menu = Menu.new()
 	_hud.add_child(menu)
 	_field_layout = FieldLayout.new()
 	_field_layout.view = _view
 	_field_layout.menu = menu
 	_field_layout.places = _places
-	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label]
+	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label, _cursor_note, _identity, _replay_hint, bar._details]
 	add_child(_field_layout)
 	menu.chosen.connect(_choose)
 	menu.unavailable.connect(_unavailable)
 	menu.visibility_changed.connect(func() -> void:
 		_ring.visible = menu.visible
+		if menu.visible:
+			_service.drop(RUN_HINT)
+			_cursor_note.hide()
 		Clock.menu_open = menu.visible)  # пока меню открыто, время стоит (#227)
 	_hud.journal.visibility_changed.connect(func() -> void:
 		menu.close()
@@ -141,36 +174,101 @@ func _refresh_exploration() -> void:
 	# Полоса Ноя одна на лагерь и бой (#85): портрет, раны, состояния и вещи не прыгают при переходе.
 	bar.visible = not Hud.debug and not _hud.is_modal() and not _show.blocking()
 	bar.set_combat(not peace)
-	_errand_label.visible = (bar.visible and peace) or (not peace and not Hud.debug)
+	_errand_label.visible = bar.visible and peace
 	_noah_face.set_offset(SIDE_LEFT, 22)
 	_noah_face.set_offset(SIDE_RIGHT, 102)
 	_noah_face.offset_top = -121
 	_noah_face.offset_bottom = -21
 	_noah_face.busy_bar.size.x = _noah_face.size.x
+	if _hud.journal.visible and _hud._journal_memory.visible:
+		_journal_seen = true
+	var explain: bool = peace and Settings.needs_hint("J") and not _journal_seen and not Head.lead_order.is_empty() and not _hud.is_modal()
+	_journal_hint.text = "J · Память" if explain else "J"
+	_journal_hint.reset_size()
 	_journal_hint.position = _noah_face.size - Vector2(12, 19)
+	if explain:
+		_journal_hint.position = Vector2(0, -25)
+	_danger.visible = WorldState.noah_poison > 0 and _hud.dialogue.visible
+	_danger.text = "! Отравлен"
+	_danger.position = Vector2(120, bar.size.y - 72)
+	_update_focus(peace)
+	var replay_above: bool = not _hud.skill_panel.visible and peace
+	_replay_hint.offset_left = 318
+	_replay_hint.offset_top = -108 if replay_above else -36
+	_replay_hint.offset_bottom = -74 if replay_above else -2
+	_replay_hint.offset_right = 318 + _replay_hint.get_combined_minimum_size().x
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
-	if not peace:
-		_replay_hint.offset_left = 330
-		_replay_hint.offset_top = -20
-		if bar.visible:
+	if not peace and bar.visible:
+		if not _waiting_for_wound:
 			bar.refresh_noah()
+		bar.select_item(_hud.throw_item if _hud.throw_btn.visible else "")
 	if peace:
+		bar.select_item("")
 		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
-		_replay_hint.offset_left = 330
-		_replay_hint.offset_top = -20
 		_eye.offset_left = 131
-		_eye.offset_top = -41
+		_eye.offset_top = int(bar._light.position.y - bar.size.y) + 3
 		_eye.offset_right = 151
-		_eye.offset_bottom = -26
+		_eye.offset_bottom = _eye.offset_top + 15
 		if bar.visible:
 			# Часть суток видна по дуге и солнцу или луне, словом — при наведении (#357); здесь только день.
-			bar.refresh("День " + _time_words().get_slice(" ", 0))
+			bar.refresh("Ⅱ  Пауза" if Clock.menu_open else "День " + _time_words().get_slice(" ", 0))
 		_sun.visible = bar.visible
 		_noah_face.visible = (bar.visible or _hud.dialogue.visible) and not Catches.offer_open()
 		_eye.visible = bar.visible
 	if menu.visible:
 		_pin_menu()
+	if _identity.visible or _thought.visible or _replay_hint.visible or Clock.menu_open or bar._details.visible:
+		_cursor_note.hide()
+
+
+## Одна и та же подсветка ведёт от портрета к фигуре и обратно. Скрытых врагов не выдаём.
+func _update_focus(peace: bool) -> void:
+	_focus_ring.hide()
+	_identity.hide()
+	var wanted: String = ""
+	if bar.visible and not menu.visible and not _prologue.showing() and not _playing():
+		if peace:
+			if not _introduced:
+				_introduced = true
+				_first_cell = WorldState.noah_cell()
+				_intro_time = 2.0
+				_help_after = 4.5
+				_noah_face.modulate = Color("fff1c4")
+				_noah_face.create_tween().tween_property(_noah_face, "modulate", Color.WHITE, 1.0)
+			var at: Vector2 = _camera.unproject_position(_view.noah.global_position)
+			var bounds: Rect2 = get_viewport().get_visible_rect().grow(-12)
+			if not bounds.has_point(at):
+				_identity.text = "Home · К Ною"
+				_identity.position = at.clamp(Vector2(18, 92), bounds.end - Vector2(145, 160))
+				_identity.show()
+			elif _intro_time > 0.0 and WorldState.noah_cell() == _first_cell and not _thought.visible:
+				wanted = Combat.NOAH
+				_cursor_note.hide()
+				_identity.text = "Ной"
+				_identity.position = at + Vector2(-18, 15)
+				_identity.show()
+			_intro_time = maxf(0, _intro_time - get_process_delta_time())
+			if _help_after > 0.0 and not _thought.visible and not _replay_hint.visible:
+				_help_after -= get_process_delta_time()
+				if _help_after <= 0 and WorldState.noah_cell() == _first_cell and not Settings.prologue_seen:
+					_show_service("Щёлкни по земле, чтобы идти")
+		else:
+			var ctrl: Control = get_viewport().gui_get_hovered_control()
+			if ctrl != null and ctrl.get("fighter_id") != null:
+				wanted = str(ctrl.get("fighter_id"))
+			elif ctrl == null:
+				wanted = _view.sector_uid
+			if wanted != "" and wanted != Combat.NOAH and (not _view._units.has(wanted) or not Combat.noah_sees(wanted)):
+				wanted = ""
+	if wanted != _linked or wanted != "":
+		_linked = wanted
+		_hud.turn_strip.portraits.focus_unit(wanted)
+	if wanted != "":
+		var figure: Node3D = _view.noah if wanted == Combat.NOAH else _view._units[wanted]["node"]
+		if figure.is_visible_in_tree():
+			_focus_ring.position = _camera.unproject_position(figure.global_position)
+			_focus_ring.show()
 
 
 ## Кнопка «Подождать» — то же, что Z.
@@ -229,6 +327,15 @@ func _pin_menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if bar != null and bar._details.is_visible_in_tree() and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		bar._details.hide()
+		get_viewport().set_input_as_handled()
+		return
+	if bar != null and bar._extra.has_focus() and event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]:
+		if event.pressed and not event.echo:
+			bar._condition_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	super(event)
 	if get_viewport().is_input_handled() or menu == null:
 		return

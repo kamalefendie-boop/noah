@@ -18,8 +18,14 @@ var bank: Label
 var journal_hint: Label
 ## Перо у портрета (#249): в «Людях» есть узнанное, которого игрок ещё не видел.
 var feather: Feather
+var _recognition: Tween
 var _flinch: Tween
 var _home: Vector2 = Vector2.ZERO
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size).grow(1), Color("e7c480"), false, 1)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(4), Color("795633"), false, 1)
 
 
 func _init() -> void:
@@ -66,12 +72,21 @@ func _init() -> void:
 
 ## Лицо по стадии и боли, знак «на грани», копилка, оттенок дня (DayTasks.portrait_tint).
 func show_state(day: DayTasks, pain: float, journal_noah_open: bool) -> void:
-	texture = Portraits.texture("noah", DeathShow.noah_face(str(Growth.stage()["id"]), pain))
+	var remembers: bool = _recognition != null and _recognition.is_running()
+	texture = Portraits.texture("noah", DeathShow.noah_face(str(Growth.stage()["id"]), 1.0 if remembers else pain))
 	edge_mark.visible = Growth.on_edge()
 	bank.text = LifeWords.bank_marks(Head.skill_points)
 	feather.visible = Faces.has_news()
 	self_modulate = day.portrait_tint(DeathShow.phantom_tint(pain), edge_mark.visible,
 			journal_noah_open, Time.get_ticks_msec() / 1000.0)
+
+
+## Узнал убийцу. Меняется только выражение, без изменения состояния Ноя.
+func recognize() -> void:
+	if _recognition != null and _recognition.is_valid():
+		_recognition.kill()
+	_recognition = create_tween()
+	_recognition.tween_interval(float(DeathTrace.data()["memory"]["recognize_s"]))
 
 
 ## Вздрагивает: вспышка оттенка и короткая дрожь (при «спокойном флешбеке» — только оттенок).

@@ -6,6 +6,7 @@ extends RefCounted
 var cell: Vector2i = Vector2i(-1, -1)
 var body: MeshInstance3D
 var person: String = ""
+var fallen: int = -1
 
 
 func _init(camera: Camera3D, screen: Vector2, bodies: Array[MeshInstance3D]) -> void:

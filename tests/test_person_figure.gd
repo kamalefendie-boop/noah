@@ -38,6 +38,54 @@ func test_field_equipment() -> void:
 		assert_eq(gear.quiver != null, key.ends_with("archer"))
 
 
+func test_fallen_faces_away_in_all_eight_directions_even_when_paused() -> void:
+	var camera: Camera3D = Camera3D.new()
+	add_child_autofree(camera)
+	camera.rotation_degrees = Vector3(-40, 45, 0)
+	camera.make_current()
+	for key: String in ["goblin", "goblin_archer", "knight"]:
+		var node: Node3D = Node3D.new()
+		add_child_autofree(node)
+		var fig: PersonFigure = PersonFigure.new()
+		assert_true(fig.build_model(node, key))
+		fig.animate(0.0, true)
+		var sk: Skeleton3D = fig.skeleton
+		var head: int = sk.find_bone("Head")
+		var fall: PersonFigure.FallPose = sk.get_node("FallPose")
+		for i: int in 8:
+			node.rotation.y = i * PI / 4.0
+			fig._anim.seek(fig._anim.current_animation_length, true)
+			fall._process_modification()
+			var axes: Basis = sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()
+			var gaze: Vector3 = (sk.global_basis * axes.z).normalized()
+			assert_lt(gaze.dot(camera.global_basis.z), 0.0, "%s, направление %d" % [key, i])
+			assert_lt(gaze.y, 0.0)
+			for joint: String in ["LeftLowerArm", "LeftHand", "RightLowerArm", "RightHand"]:
+				assert_gt(sk.get_bone_global_pose(sk.find_bone(joint)).origin.y, 0.0)
+			assert_lt(sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin.y, 0.08)
+
+
+func test_new_falls_face_down_and_side_hits_follow_opposite_directions() -> void:
+	var node: Node3D = Node3D.new()
+	add_child_autofree(node)
+	var fig: PersonFigure = PersonFigure.new()
+	assert_true(fig.build_model(node, "goblin"))
+	var sk: Skeleton3D = fig.skeleton
+	var head: int = sk.find_bone("Head")
+	for weapon: String in ["knife", "arrow", "heavy"]:
+		for side: int in 8:
+			fig.freeze_fall({"impact":weapon, "impact_side":side})
+			fig.fall._process_modification()
+			var xf: Transform3D = sk.get_bone_global_pose(head)
+			var gaze: Vector3 = (xf.basis * sk.get_bone_global_rest(head).basis.inverse()).z
+			assert_lt(gaze.y, 0.0)
+			assert_gt(xf.origin.y, 0.0)
+			if side in [2, 6]:
+				assert_gt(xf.origin.x * (1 if side == 2 else -1), 0.45)
+			if side in [3, 4, 5]:
+				assert_eq(fig.current_anim(), NoahFigure.ANIM_DEATH_FORWARD)
+
+
 func test_anim_by_speed() -> void:
 	assert_eq(PersonFigure.anim_for(0.0), NoahFigure.ANIM_IDLE)
 	assert_eq(PersonFigure.anim_for(2.67), &"walk", "ходьба фигурки")

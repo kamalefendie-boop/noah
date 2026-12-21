@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D wild : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 layer_width = vec2(1.);
 uniform bool wind = true;
 uniform bool press = true;
 uniform float seconds = 0.;
@@ -16,7 +17,7 @@ varying float blade;
 varying flat float kind;
 varying flat float distant;
 varying flat float pressure;
-varying flat float tuft_seed;
+varying float sun;
 
 void vertex() {
 	vec2 p = MODEL_MATRIX[3].xz;
@@ -24,19 +25,28 @@ void vertex() {
 	float f = 1.-UV.y;
 	blade = f;
 	kind = INSTANCE_CUSTOM.x;
-	tuft_seed = INSTANCE_CUSTOM.w;
+	float rank = UV2.x;
+	bool low = UV2.y>.5;
+	float seed = INSTANCE_CUSTOM.w;
+	bool tuft = kind==11.;
+	bool fan = tuft || kind<6. || kind==7.;
+	// Семь рисунков, повтор на последней плоскости отражён. У кочки нет сплошной тёмной подложки.
 	float tile = mod(kind,9.);
+	if (fan) {
+		float first = tuft ? floor(seed*7.) : (kind==7. ? 6. : kind);
+		tile = mod(first+rank*(seed<.5 ? 2. : 3.)+7.,7.);
+		if (tile==6.) { tile = 7.; }
+	}
 	distant = smoothstep(7.,13.,2./abs(PROJECTION_MATRIX[1][1]));
 	float row = floor(tile/3.);
 	vec2 lo = vec2(mod(tile,3.)/3.+.005, row<.5 ? .058 : (row<1.5 ? .339 : .637));
 	vec2 hi = vec2(lo.x+.317,row<.5 ? .303 : (row<1.5 ? .615 : .916));
-	if (kind>=9.) {
+	if (kind>=9. && !tuft) {
 		lo = vec2(mod(tile,3.)/3.+.005, row<.5 ? .041 : (row<1.5 ? .30 : .636));
 		hi = vec2(lo.x+.321,row<.5 ? .278 : (row<1.5 ? .608 : .946));
 		if (kind==10.) { lo.y = .126; }
-		if (kind==11.) { lo.y = .071; }
 	}
-	UV = mix(lo,hi,vec2(INSTANCE_CUSTOM.w>.5 ? 1.-UV.x : UV.x,UV.y));
+	UV = mix(lo,hi,vec2(fract(seed+rank*.5)>.5 ? 1.-UV.x : UV.x,UV.y));
 	tint = INSTANCE_CUSTOM.y;
 	float weight = 0.;
 	vec2 push = vec2(0.);
@@ -74,31 +84,38 @@ void vertex() {
 	vec2 lean = (away*.58+along*side*.78)*weight;
 	if (wind) {
 		float wave = seconds*1.41-dot(p,vec2(.91,.22));
-		float gust = sin(wave)+.31*sin(wave*2.15+p.y*.46+tile*.24);
+		float gust = sin(wave)+.31*sin(wave*2.15+p.y*.46+kind*.24);
 		lean += vec2(.13*gust,.0335*sin(wave*1.14))*tall;
 	}
 	// Отклонение в мировых осях при любом повороте пучка.
+	// Все плоскости качаются вместе.
+	sun = 1.;
+	if (fan) {
+		vec2 facing = mat2(MODEL_MATRIX[0].xz,MODEL_MATRIX[2].xz)*VERTEX.xz;
+		float side_light = dot(facing,vec2(-.92,.39));
+		sun = clamp(1.13+.64*side_light+.15*sin(seed*6.283185+rank*2.1),.53,1.68);
+		sun *= mix(.64,1.20,smoothstep(.22,.80,f));
+		// Разные длины и наклоны от общего корня разбивают симметрию сверху.
+		float phase = seed*6.283185+rank*2.4;
+		float width = low ? 2.05 : (tuft ? 1.74 : 1.56);
+		// Дополнительные плоскости сужаются до смены сетки.
+		float lod = rank>=8. ? layer_width.x : (mod(rank,2.)>0. ? layer_width.y : 1.);
+		VERTEX.xz *= lod*h*width*(.24+.93*f)*(1.+.16*cos(phase)+.22*weight);
+		VERTEX.y *= 1.02+.22*sin(phase)+.10*cos(seed*6.283185);
+		lean += (vec2(-.38,-.38)+.54*vec2(cos(phase),sin(phase)))*tall;
+		lean += vec2(.055,.032)*sin(seed*6.283185+seconds*2.3)*tall*float(wind);
+	} else {
+		float width = kind==10. ? 1.54 : (kind>=12. && kind<=15. ? .87 : 1.07);
+		VERTEX.x *= h*width*(1.+.32*weight);
+	}
 	VERTEX.y *= tall*h;
-	float width = kind==10. ? 1.54 : (kind>=12. && kind<=15. ? .87 : 1.07);
-	VERTEX.x *= h*width*(1.+.32*weight);
-	vec3 offset = vec3(lean.x,0.,lean.y)*h*mix(f*f,f,weight);
+	vec3 offset = vec3(lean.x,0.,lean.y)*h*f;
 	VERTEX += transpose(mat3(MODEL_MATRIX))*offset;
 }
 
 void fragment() {
-	float bias = mix(-.65,.19,distant);
-	vec4 ink = kind>=9. ? texture(wild,UV,bias) : texture(atlas,UV,bias);
-	if (kind==11.) {
-		// Гребень распадается на лезвия разной высоты. Фаза закреплена за кочкой.
-		vec2 local = (UV-vec2(2./3.+.005,.071))/vec2(.321,.207);
-		float phase = tuft_seed*6.283185;
-		float edge = .09*sin(local.x*17.+phase)+.055*sin(local.x*32.-phase);
-		vec2 blades = vec2(local.x,clamp(local.y-edge*blade,0.,1.));
-		vec4 tips = texture(atlas,vec2(.338,.339)+blades*vec2(.317,.276),bias);
-		ink.a *= 1.-smoothstep(.36,.63,blade-edge);
-		ink.rgb = mix(ink.rgb,tips.rgb,tips.a*smoothstep(.28,.65,blade));
-		ink.a = max(ink.a,tips.a);
-	}
+	float bias = mix(-.12,.72,distant);
+	vec4 ink = kind>=9. && kind!=11. ? texture(wild,UV,bias) : texture(atlas,UV,bias);
 	ALPHA = ink.a;
 	ALPHA_SCISSOR_THRESHOLD = kind>=12. && kind<=15. ? .35 : .46;
 	float tip = smoothstep(.40,.94,blade)*smoothstep(.72,1.04,tint);
@@ -106,11 +123,11 @@ void fragment() {
 	vec3 wash = kind==9. || kind==10. ? vec3(.91,.67,.53) : vec3(.74,.97,.66);
 	if (kind==11.) {
 		float crest = smoothstep(.18,.71,blade);
-		wash *= mix(1.24+.68*crest,1.-.35*crest,distant);
+		wash *= mix(1.04+.23*crest,1.-.35*crest,distant);
 	}
 	if (kind>=12. && kind<=15.) { wash *= 1.45; }
 	float line = smoothstep(.24,.73,ink.a);
-	vec3 colour = ink.rgb*wash*light*tint*line;
+	vec3 colour = ink.rgb*wash*light*tint*line*sun;
 	// Сухой полутон объединяет тёмный штрих с подстилкой.
 	colour += vec3(.010,.007,.002)*smoothstep(.15,.55,blade);
 	vec3 mean = vec3(.048,.039,.014);

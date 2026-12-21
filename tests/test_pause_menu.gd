@@ -55,10 +55,19 @@ func test_double_click_does_not_roll_back() -> void:
 	assert_eq(_calls, ["restart"] as Array[String])
 
 
-func test_nothing_to_lose_means_no_question() -> void:
-	var m: PauseMenu = _menu({"point": true, "seconds": 20, "step": 0})
-	m.menu_button.pressed.emit()
-	assert_eq(_calls, ["menu"] as Array[String], "меньше минуты с пробуждения — без подтверждения")
+func test_confirm_even_the_first_choice() -> void:
+	for seconds: int in [0, 20, 59, 60]:
+		var m: PauseMenu = _menu({"point": true, "seconds": seconds, "step": 0})
+		m.menu_button.pressed.emit()
+		assert_true(m.confirm_button.visible)
+		assert_true(_calls.is_empty())
+		assert_string_contains(m.message.text, "меньше минуты" if seconds < 60 else "1 мин")
+		m.confirm_button.pressed.emit()
+		assert_eq(_calls, ["menu"] as Array[String])
+
+
+func test_no_point_saves_immediately() -> void:
+	var m: PauseMenu
 	m = _menu({"point": false, "seconds": 0, "step": -1})
 	assert_false(m.restart_button.visible, "точки нет — возвращаться некуда")
 	assert_eq(m.menu_button.text, PauseMenu.TO_MENU_PLAIN, "без точки выход в меню сохранит миг")

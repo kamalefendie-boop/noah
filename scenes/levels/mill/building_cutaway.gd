@@ -10,6 +10,7 @@ var screen_cut: float
 var extent: Vector2
 const EDGE_EPSILON: float = .025
 var peak: float
+var cut_radius := RADIUS
 var surfaces: Array[ShaderMaterial] = []
 
 
@@ -21,6 +22,11 @@ func configure(row: Dictionary) -> void:
 func contains(point: Vector3) -> bool:
 	var p: Vector3 = to_local(point)
 	return absf(p.x) <= extent.x and absf(p.z) <= extent.y
+
+
+func _blocks_view(eyes: Vector3, ray: Vector3) -> bool:
+	var bounds := AABB(Vector3(-extent.x,0,-extent.y),Vector3(extent.x*2.,peak,extent.y*2.))
+	return bounds.grow(cut_radius/ray.y).intersects_segment(eyes,eyes+ray*(peak/ray.y)) != null
 
 
 func follow(point: Vector3, camera_axis: Vector3, delta: float, enterable: bool = true) -> void:
@@ -35,11 +41,9 @@ func follow(point: Vector3, camera_axis: Vector3, delta: float, enterable: bool 
 		state = State.INSIDE
 	elif ray.y > .01 and ray.y < .999:
 		# Луч от героя до верхней границы, с запасом на круг вокруг него.
-		var bounds: AABB = AABB(Vector3(-extent.x,0,-extent.y),Vector3(extent.x*2.,peak,extent.y*2.))
-		var margin: float = RADIUS / ray.y
 		var front: bool = (absf(local.x) > extent.x and local.x*ray.x >= 0.) \
 			or (absf(local.z) > extent.y and local.z*ray.z >= 0.)
-		if not front and bounds.grow(margin).intersects_segment(eyes,eyes+ray*(peak/ray.y)) != null:
+		if not front and _blocks_view(eyes,ray):
 			state = State.SCREEN
 	var a: float = move_toward(inside_cut,float(state==State.INSIDE),delta/TIME)
 	var b: float = move_toward(screen_cut,float(state==State.SCREEN),delta/TIME)
@@ -48,6 +52,7 @@ func follow(point: Vector3, camera_axis: Vector3, delta: float, enterable: bool 
 	inside_cut = a
 	screen_cut = b
 	for mat: ShaderMaterial in surfaces:
+		mat.set_shader_parameter("radius",cut_radius)
 		mat.set_shader_parameter("actor",point+Vector3.UP*.85)
 		mat.set_shader_parameter("inside",a)
 		mat.set_shader_parameter("outside",b)

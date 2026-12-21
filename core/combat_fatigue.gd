@@ -57,6 +57,7 @@ static func _go_quiet(c: Dictionary) -> void:
 			var code: String = str(u["npc"])
 			if code != "" and WorldState.npcs.has(code):
 				WorldState.npcs[code]["entry"] = -3
+			Combat.release_knives(c, uid)
 			(c["units"] as Dictionary).erase(uid)
 			continue
 		u["tired"] = 0
@@ -87,6 +88,12 @@ static func _go_quiet(c: Dictionary) -> void:
 
 ## Затихший бой забыт (начался другой): враги остаются, где стояли, — как люди в мире их больше нет.
 static func forget_quiet() -> void:
+	var c: Dictionary = WorldState.quiet_combat
+	if not c.is_empty():
+		for uid: String in Combat.unit_ids(c):
+			Combat.release_knives(c, uid)
+		for k: Array in c["knives"]:
+			WorldState.ground.append([int(k[0]), int(k[1]), Combat.KNIFE_ITEM])
 	WorldState.quiet_combat = {}
 
 
@@ -96,11 +103,12 @@ static func watch_quiet(_s: int) -> void:
 	var c: Dictionary = WorldState.quiet_combat
 	if c.is_empty() or DeathMark.pending():
 		return
+	CombatMemory.observe_bushes(c)
 	var codes: Array[String] = ArcData.npc_codes()
 	for uid: String in Combat.unit_ids(c):
 		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
 			continue
-		if Combat.sees(c, uid, Combat.NOAH):
+		if Combat.sees(c, uid, Combat.NOAH) or Combat.remembers_bush(c, uid, Combat.NOAH):
 			resume(c, "enemy", "")
 			return
 		var at: Vector2i = Combat.pos(c, uid)
@@ -138,6 +146,20 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 		c["announced"] = true
 		CombatGoals.announce_goals(Combat.combats[str(c["id"])])
 	Combat.run_queue(c, WorldState.step)
+
+
+## У затихшего боя нет обычных ходов. Слышавшие шорох запоминают только его источник.
+static func hear_bush(cell: Vector2i, radius: int) -> void:
+	var c: Dictionary = WorldState.quiet_combat
+	if c.is_empty():
+		return
+	for uid: String in Combat.unit_ids(c):
+		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
+			continue
+		var at := Combat.pos(c, uid)
+		if Perception.heard_from(at, cell, radius):
+			c.units[uid].dir = Rules.dir_towards(at, cell)
+			c.units[uid].seen[Combat.NOAH] = [cell.x, cell.y]
 
 
 ## «Напасть» (b:attack:<боец>): боец затихшего боя, которого Ной видит и до которого дотянется

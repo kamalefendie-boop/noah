@@ -125,7 +125,7 @@ func _ready() -> void:
 		SessionLog.menu("start", "exit")
 		_leave_game())
 	report_button = _button(box)
-	report_button.text = "Сообщить об ошибке"
+	report_button.text = "Помощь · сообщить об ошибке"
 	report_button.add_theme_font_size_override("font_size", 16)
 	report_button.custom_minimum_size.y = 34
 	report_button.pressed.connect(func() -> void: SessionLog.menu("start", "report"))
@@ -282,9 +282,10 @@ func _choices() -> void:
 	_primary.visible = LoopManager.has_save_files()
 	_primary.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
 	_secondary.text = "Новая игра"
+	_secondary.add_theme_color_override("font_color", Color("ffe2a5") if not available else Color("ebd9bb"))
 	var summary: String = save_summary() if available else ""
 	_message.text = ("Игра сохраняется автоматически" if summary == "" else summary) if available \
-			else "Сохранений пока нет"
+			else ""
 	if state == "old":
 		_message.text = OLD_SAVE
 	elif state == "broken":

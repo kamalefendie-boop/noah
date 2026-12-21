@@ -151,6 +151,32 @@ func scatter(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
 	return out
 
 
+# Низкая трава между куртинами. Своя последовательность сохраняет места высоких пучков.
+func undergrowth(cell: Vector2i, zone: Vector2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if zone.x<=0.:
+		return out
+	state = SEED*7919+(cell.y*size.x+cell.x)*104729
+	var rocks: Array = stones.get(cell,[])
+	for i: int in 25:
+		var p := Vector2(cell)+(Vector2(i%5,i/5)+Vector2(_sample(),_sample())*.94+Vector2.ONE*.03)*.2
+		var fullness := smoothstep(-.55,.14,patches_noise.get_noise_2dv(p))
+		if _sample()>zone.x*(.52+.40*fullness):
+			continue
+		var clear := true
+		for rock: Vector2 in rocks:
+			if p.distance_squared_to(rock)<.18*.18:
+				clear = false
+				break
+		if not clear:
+			continue
+		var height := (.10+.055*fullness+.058*_sample())*lerpf(.7,1.,zone.x)
+		var angle := PI*.25+(_sample()-.5)*1.48
+		var kind: int = [0,1,2,3,4,5,7][floori(_sample()*7.)]
+		out.append_array(PackedFloat32Array([p.x,p.y,height,angle,kind,.61+.29*_sample()]))
+	return out
+
+
 # За пределами основного луга проверяем каждое основание отдельно.
 # Лесная подстилка допускает заход до двух метров, колеи и тропы остаются чистыми.
 func fringe(p: Vector2) -> float:

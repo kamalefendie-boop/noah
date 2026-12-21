@@ -311,6 +311,8 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 	var p: Dictionary = u["plan"]
 	if p.is_empty() or str(p["target"]) == "" or not Combat.active(c, str(p["target"])):
 		return
+	if _lost_in_bush(c, uid, str(p["target"])):
+		return
 	if Rules.dist(Combat.pos(c, uid), Combat.pos(c, str(p["target"]))) > CombatFatigue.moves(c, uid) + int(u["reach"]) + 1:
 		return
 	var dir: int = Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, str(p["target"])))
@@ -322,6 +324,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 				and Perception.can_see_cell(me, int(u["dir"]), Combat.pos(c, a)) and not Perception.can_see_cell(me, dir, Combat.pos(c, a)):
 			return
 	u["dir"] = dir
+	Combat.check_bush_watch(c, uid)
 
 
 # --- команды Ноя ----------------------------------------------------------
@@ -430,6 +433,8 @@ static func act(c: Dictionary, uid: String) -> void:
 	if way == "wait":
 		if str(u["hurt_by"]) != "" and Combat.active(c, str(u["hurt_by"])):
 			_engage(c, uid, str(u["hurt_by"]))
+		elif Combat.active(c, Combat.NOAH) and Combat.remembers_bush(c, uid, Combat.NOAH):
+			_search_bush(c, uid, Combat.NOAH)
 		return
 	if way == "steal":
 		_steal(c, uid, Vector2i(int((plan["cell"] as Array)[0]), int((plan["cell"] as Array)[1])))
@@ -460,6 +465,9 @@ static func act(c: Dictionary, uid: String) -> void:
 			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat.unit_name(c, target)])
 		else:
 			target = x
+	if _lost_in_bush(c, uid, target):
+		_search_bush(c, uid, target)
+		return
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
 	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > Senses.hidden_view():
 		var seen: Dictionary = u["seen"]
@@ -469,6 +477,28 @@ static func act(c: Dictionary, uid: String) -> void:
 				Combat.walk(c, uid, Combat.unit_path(c, uid, last), CombatFatigue.moves(c, uid))
 		return
 	_engage(c, uid, target)
+
+
+static func _lost_in_bush(c: Dictionary, uid: String, target: String) -> bool:
+	var shrub := Grid.in_bush(Combat.pos(c, target)) or Combat.remembers_bush(c, uid, target)
+	return shrub and not Combat.sees(c, uid, target)
+
+
+static func _search_bush(c: Dictionary, uid: String, target: String) -> void:
+	var seen: Dictionary = c.units[uid].seen
+	if not seen.has(target):
+		return
+	var at := Vector2i(seen[target][0], seen[target][1])
+	var goal := _free_near(c, uid, at)
+	if goal == Vector2i(-1, -1):
+		return
+	Combat.walk(c, uid, Combat.unit_path(c, uid, goal), CombatFatigue.moves(c, uid))
+	if not Combat.active(c, uid) or Rules.dist(Combat.pos(c, uid), at) > 1:
+		return
+	if Combat.pos(c, uid) != at:
+		Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), at))
+	if not Combat.sees(c, uid, target):
+		seen.erase(target)
 
 
 ## Куда идти к клетке cell: она сама, если свободна (или боец уже там); занята — соседняя свободная
@@ -557,6 +587,8 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 ## Выстрел из клетки: в дальности, линия чиста, дыма нет; по цели в укрытии — только вблизи.
 static func _can_shoot_from(c: Dictionary, uid: String, from: Vector2i, target: String) -> bool:
 	var to: Vector2i = Combat.pos(c, target)
+	if Combat.bush_conceals(c, uid, target, from, to):
+		return false
 	var d: int = Rules.dist(from, to)
 	if d > int(c["units"][uid]["range"]) or not Perception.line_clear(from, to) or Combat.smoke_between(c, from, to):
 		return false

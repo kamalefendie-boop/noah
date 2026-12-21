@@ -193,6 +193,9 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 func _place_glyphs(actor: Dictionary, bounds: Rect2) -> void:
 	var list: Array[Dictionary] = []
 	for g: Variant in actor.get("glyphs", []):
+		# Подробная реакция уже показана над этим человеком в EdgeMarks.
+		if g["code"] == "alert" and actor.get("attention_visible", false):
+			continue
 		list.append(g as Dictionary)
 	var intent: Dictionary = actor.get("intent_glyph", {})
 	if not intent.is_empty():

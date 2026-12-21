@@ -171,13 +171,15 @@ static func cursor_words(cells: int, acted: bool) -> String:
 
 
 func _refresh_cursor() -> void:
-	_tip.visible = Combat.is_noah_turn() and (not is_instance_valid(view) or not view.is_playing())
-	if not _tip.visible:
+	if not Combat.is_noah_turn() or (is_instance_valid(view) and view.is_playing()):
+		_tip.visible = false
 		return
 	var acted: bool = bool(WorldState.combat["acted"])
 	_cursor.text = cursor_words(Combat.noah_cells_left(), acted)
 	_cursor.modulate = Color("ffb59a") if acted else Color("cbeab4")
-	_place_tip(get_viewport().get_mouse_position())
+	_tip.visible = _hover.visible or (is_instance_valid(view) and view.cells.hovering_move)
+	if _tip.visible:
+		_place_tip(get_viewport().get_mouse_position())
 
 
 ## Переносим подсказку целиком на другую сторону цели. У самой границы
@@ -301,16 +303,21 @@ class TurnStrip extends PanelContainer:
 	var throwing: bool = false
 	var _goal: String = ""
 	var _goal_fight: Dictionary = {}
+	var _paper: StyleBoxFlat
+	var _ribbon: StyleBoxFlat = StyleBoxFlat.new()
 
 	func _ready() -> void:
-		anchor_left = 0.14
-		anchor_right = 0.86
-		position.y = 44
+		anchor_left = 0.01
+		anchor_right = 0.99
+		position.y = 13
 		# Контейнер сам растёт при переносе. При расширении окна убираем
 		# освободившееся место, не меняя ширину, заданную якорями.
 		minimum_size_changed.connect(func() -> void:
 			offset_bottom = offset_top + get_combined_minimum_size().y)
 		var column: VBoxContainer = CombatHud._panel(self)
+		_paper = get_theme_stylebox("panel") as StyleBoxFlat
+		_paper.draw_center = false
+		column.add_theme_constant_override("separation", 5)
 		portraits = TurnPortraits.new()
 		column.add_child(portraits)
 		queue = RichTextLabel.new()
@@ -322,12 +329,19 @@ class TurnStrip extends PanelContainer:
 		queue.add_theme_font_size_override("normal_font_size", 16)
 		queue.add_theme_font_size_override("bold_font_size", 17)
 		column.add_child(queue)
-		status = CombatHud._text(16, Color("ffda9a"))
+		status = CombatHud._text(15, Color("ffda9a"))
+		_ribbon.bg_color = Color("1c140ede")
+		_ribbon.set_content_margin_all(2)
+		_ribbon.content_margin_left = 12
+		_ribbon.content_margin_right = 12
+		_ribbon.set_corner_radius_all(3)
+		status.add_theme_stylebox_override("normal", _ribbon)
+		status.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		controls = CombatHud._text(15)
 		for line: Label in [status, controls]:
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			column.add_child(line)
+		controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		Head.noah_thought.connect(_remember_goal)
 		visible = false
 
@@ -359,9 +373,15 @@ class TurnStrip extends PanelContainer:
 			return
 		# В памятке по Alt можно прочесть сразу все имена, в том числе у похожих лиц.
 		var entries: Array[Dictionary] = Combat.queue_view()
-		portraits.visible = not playing and not _asked and not entries.is_empty()
+		if _paper.draw_center != _asked:
+			_paper.draw_center = _asked
+			_ribbon.draw_center = not _asked
+			anchor_left = 0.14 if _asked else 0.01
+			anchor_right = 1.0 - anchor_left
+		# Пока нож летит, удерживаем предыдущие портреты и раны до попадания.
+		portraits.visible = not _asked and (throwing and portraits.shown() > 0 or not playing and not entries.is_empty())
 		queue.visible = not playing and _asked and not entries.is_empty()
-		if portraits.visible:
+		if portraits.visible and not throwing:
 			portraits.refresh(entries)
 		elif queue.visible:
 			var centered: String = "[center]" + CombatHud.queue_bbcode(entries) + "[/center]"
@@ -378,9 +398,15 @@ class TurnStrip extends PanelContainer:
 			phase = "Ход потрачен — пробел: конец хода"
 		elif own:
 			phase = "Твой ход"
-		var hint: String = "Alt — памятка" if _goal.is_empty() else "Alt — памятка и цель"
-		status.text = "Ход %d   ·   %s   ·   %s" % [int(c["turn"]), phase, hint]
-		controls.visible = _asked or (own and int(c["turn"]) == 1 and not Combat.noah_turn_spent())
+		var urgent: bool = not playing and (Combat.is_grab() or Combat.holder() != "" or Combat.noah_turn_spent())
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if urgent else TextServer.AUTOWRAP_OFF
+		status.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _asked else Control.SIZE_SHRINK_BEGIN
+		if urgent:
+			status.size_flags_horizontal = Control.SIZE_FILL
+		if own and not urgent and not _asked:
+			phase += "   ·   Alt — памятка"
+		status.text = "Ход %d   ·   %s" % [int(c["turn"]), phase] if _asked else phase
+		controls.visible = _asked
 		var guide: String = "Клетка — шаг · Враг — удар или бросок · %s — точный · F — поворот телом · Пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())
 		if _asked and not _goal.is_empty():
 			guide += "\n«%s»" % _goal

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/camp_test.tscn" id="1"]
+[ext_resource type="Script" path="res://scenes/levels/combined_camp.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/levels/forest/forest.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/levels/grass/grass.tscn" id="4"]
+
+[node name="CombinedCamp" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Forest" parent="." instance=ExtResource("3")]
+
+[node name="Grass" parent="." instance=ExtResource("4")]

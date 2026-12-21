@@ -6,6 +6,14 @@ const PATH: String = "user://settings.json"
 
 ## «Медленная стрелка» в мини-игре броска и хватки: вдвое медленнее, ширина полосы та же
 ## (раздел 15, «Бросок ножа»; решено 10 декабря 2026). По умолчанию выключена.
+const TEXT_SIZES: Array[int] = [100, 115, 130]
+static var text_percent: int = 100
+
+
+static func reading_size(base: int) -> int:
+	return roundi(float(base) * text_percent / 100.0)
+
+
 static var slow_needle: bool = false
 ## Знак ранения под фигурой при наведении. По умолчанию — засечки.
 static var wound_drops: bool = false
@@ -32,7 +40,8 @@ static var camera_lead: bool = true
 # --- звук, графика, экран, монитор (#328; решение автора 18.12) ---------------------------------
 ## Шины звука (default_bus_layout.tres) и их подписи; громкость — доля 0..1.
 const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "Voices"]
-static var volume: Dictionary = {"Master": 1.0, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
+const DEFAULT_MASTER := 0.25
+static var volume: Dictionary = {"Master": DEFAULT_MASTER, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
 ## Звук, когда окно игры не в фокусе.
 static var sound_unfocused: bool = true
 ## Сглаживание: 0 — выкл, 2 или 4 — MSAA.
@@ -86,6 +95,7 @@ static func load_from(path: String) -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			data = parsed
+	text_percent = int(_pick(data.get("text_percent"), TEXT_SIZES, 100))
 	slow_needle = bool(data.get("slow_needle", false))
 	wound_drops = data.get("wound_drops") is bool and data["wound_drops"]
 	precise_key = str(data.get("precise_key", "E"))
@@ -99,6 +109,9 @@ static func load_from(path: String) -> void:
 	for bus: String in BUSES:
 		var v: Variant = vol.get(bus)
 		volume[bus] = clampf(float(v), 0.0, 1.0) if v is float or v is int else _default_volume(bus)
+	# Старый профиль с громким миксом. После сохранения выбор игрока имеет приоритет.
+	if not data.has("mix_version") and vol.has("Master") and (vol.Master is float or vol.Master is int) and float(vol.Master) <= 1.:
+		volume.Master = minf(volume.Master, DEFAULT_MASTER)
 	sound_unfocused = not (data.get("sound_unfocused") is bool) or data["sound_unfocused"]
 	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
 	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
@@ -134,10 +147,10 @@ static func save(path: String = "") -> void:
 	var f: FileAccess = FileAccess.open(path if path != "" else _path, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"slow_needle": slow_needle, "precise_key": precise_key,
+	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "sound_unfocused": sound_unfocused,
+			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "mix_version": 1, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
@@ -183,10 +196,12 @@ static func calm_flashback_on() -> bool:
 static func precise_keycode() -> Key:
 	load_once()
 	var k: Key = OS.find_keycode_from_string(precise_key)
-	return k if k != KEY_NONE else KEY_E
+	return k if k not in [KEY_NONE, KEY_5, KEY_HOME] else KEY_E
 
 
 static func _default_volume(bus: String) -> float:
+	if bus == "Master":
+		return DEFAULT_MASTER
 	return 0.8 if bus in ["Music", "Ambience"] else 1.0
 
 

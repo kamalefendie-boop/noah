@@ -13,6 +13,7 @@ func after_each() -> void:
 
 func test_files_of_the_run_are_in_its_own_folder() -> void:
 	var run: String = TestKit.RUN_DIR
+	assert_true(DirAccess.dir_exists_absolute(TestKit.RUNS_DIR))
 	assert_true(run.begins_with(TestKit.RUNS_DIR + str(OS.get_process_id())), run)
 	for p: String in [TestKit.SAVE_PATH, TestKit.GIFT_PATH, TestKit.SNAPSHOT_CACHE, TestKit.SETTINGS, TestKit.run_path("x.json")]:
 		assert_true(p.begins_with(run), p)

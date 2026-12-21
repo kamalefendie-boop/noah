@@ -7,7 +7,7 @@ extends ScrollContainer
 const INK: Color = Color(0.88, 0.82, 0.7)
 const DIM: Color = Color(0.55, 0.5, 0.42)
 const GOLD: Color = Color(0.92, 0.78, 0.5)
-const EMPTY: String = "Я ещё не умирал."
+const EMPTY: String = "Здесь останутся воспоминания о том, как оборвался мой путь."
 const BY_LINE: String = "Убил: %s."
 
 var _box: VBoxContainer
@@ -109,6 +109,6 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size = Vector2(240, 0)
 	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_font_size_override("font_size", Settings.reading_size(font_size))
 	l.add_theme_color_override("font_color", color)
 	return l

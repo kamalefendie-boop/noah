@@ -13,8 +13,30 @@ var radius: float
 var width: float
 
 
+func _blocks_view(eyes: Vector3, ray: Vector3) -> bool:
+	# Ближайшая к оси точка луча в пределах ширины колеса.
+	# Углы прямоугольника вокруг обода пусты.
+	var p := Vector2(eyes.x,eyes.y-AXLE)
+	var v := Vector2(ray.x,ray.y)
+	var t := maxf(0.,-p.dot(v)/v.length_squared())
+	var half_width := extent.y+.45
+	if absf(ray.z)<.0001:
+		if absf(eyes.z)>half_width:
+			return false
+	else:
+		var mid := -eyes.z/ray.z
+		var span := half_width/absf(ray.z)
+		if mid+span<0.:
+			return false
+		t = clampf(t,maxf(0.,mid-span),mid+span)
+	return (p+v*t).length()<=radius+.45
+
+
 func build(row: Dictionary) -> void:
 	configure(row)
+	# Обод открывает только силуэт Ноя. Запас для стен захватывал лопасти
+	# даже тогда, когда между фигурой и колесом оставалась полоса пола.
+	cut_radius = .83
 	radius = extent.x
 	width = extent.y*2.
 	var kit: Kit = Kit.new(self)
