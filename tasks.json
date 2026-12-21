@@ -93,10 +93,12 @@
         "core/grid.gd",
         "scenes/exploration/exploration.gd",
         "tests/test_prologue_focus.gd",
-        "tests/test_grey_ravine.gd"
+        "tests/test_grey_ravine.gd",
+        "assets/sound",
+        "assets/weapons"
       ],
       "note": "",
-      "updated": "2026-12-20T15:23:07+00:00"
+      "updated": "2026-12-21T17:23:30+00:00"
     },
     "NO-432": {
       "title": "Звук костра рядом с огнём",
