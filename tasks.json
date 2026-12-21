@@ -107,7 +107,7 @@
       "issue": 438,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/arc1/zones.json",
@@ -116,7 +116,7 @@
         "tests/test_zone_rules.gd"
       ],
       "note": "PR #439; правила мест переносятся в новую арку",
-      "updated": "2026-12-21T16:40:13+00:00"
+      "updated": "2026-12-21T19:38:20+00:00"
     },
     "NO-440": {
       "title": "Предметы окружения: свет и укрытия",
