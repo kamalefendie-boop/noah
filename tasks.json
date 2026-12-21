@@ -200,10 +200,12 @@
         "tests/test_person_figure.gd",
         "tests/test_story_camp.gd",
         "tests/test_tent.gd",
-        "tests/test_wayfinding.gd"
+        "tests/test_wayfinding.gd",
+        "scenes/main.gd",
+        "tests/test_integrated_game.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T21:36:13+00:00"
+      "updated": "2026-12-21T21:37:44+00:00"
     }
   }
 }
