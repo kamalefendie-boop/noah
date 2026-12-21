@@ -48,8 +48,8 @@
 		{
 			"id": "campfire",
 			"cell": [
-				20,
-				20
+				69,
+				88
 			],
 			"bright": 3,
 			"dim": 7
@@ -57,8 +57,8 @@
 		{
 			"id": "kitchen_fire",
 			"cell": [
-				29,
-				23
+				65,
+				97
 			],
 			"bright": 1,
 			"dim": 4
