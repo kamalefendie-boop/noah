@@ -149,10 +149,11 @@
         "assets/characters/spearman/fabric.res",
         "assets/characters/veronika/fabric.res",
         "assets/characters/yon/fabric.res",
-        "assets/sound"
+        "assets/sound",
+        "readme.md"
       ],
       "note": "",
-      "updated": "2026-12-21T17:27:52+00:00"
+      "updated": "2026-12-21T17:37:01+00:00"
     },
     "NO-436": {
       "title": "Стелс без текста: цвет конуса, реакция, слух",
