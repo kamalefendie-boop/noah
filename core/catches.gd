@@ -409,6 +409,41 @@ static func is_outcast() -> bool:
 	return bool(WorldState.flags.get(_outcast_flag, false))
 
 
+static func is_liar() -> bool:
+	return bool(WorldState.flags.get(_liar_flag, false))
+
+
+## Для показа у портрета (решение автора 21.12.2026: счётчики видны без текста): как Ной стоит
+## с этим человеком. {catches — сколько раз он ловил Ноя в этой жизни; next — чем кончится
+## следующая поимка: rung (ступень лесенки), flog (публичная порка, Ной станет изгоем), own (своя
+## лесенка этого человека), end (Ной изгой — следующая поимка ведёт в петлю); left — сколько
+## поимок им ещё до порки (0 — следующая и есть порка; -1 — у него порки нет)}. Мир не меняет.
+static func standing_with(code: String) -> Dictionary:
+	var caught: int = int(WorldState.npcs[code]["catches"])
+	var lists: Array = _ladders.get(code, [])
+	if is_outcast():
+		return {"catches": caught, "next": "end", "left": 0}
+	if bool((ArcData.npcs()[code] as Dictionary).get("own_rules", false)):
+		return {"catches": caught, "next": "own", "left": -1}
+	var step: int = ladder_step(caught + 1, false)
+	var left: int = maxi(0, lists.size() + 1 - step)
+	return {"catches": caught, "next": "flog" if step > lists.size() else "rung", "left": left}
+
+
+## Долги Ноя для показа (песочные часы у портрета): [{who, until — шаг, когда выйдет срок
+## (-1 — вышел, кредитор идёт взыскивать), left — шагов до срока (0, если вышел)}], по коду.
+static func debts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for code: String in ArcData.npc_codes():
+		var n: Dictionary = WorldState.npcs[code]
+		if int((n["states"] as Dictionary).get("debt", 0)) == 0:
+			continue
+		var until: int = int(n.get("debt_until", 0))
+		var left: int = maxi(0, until - WorldState.step) if until > 0 else 0
+		out.append({"who": code, "until": until if until > 0 else -1, "left": left})
+	return out
+
+
 # --- долг и подкуп заранее -------------------------------------------------------
 
 ## Кнопки рядом с человеком: отдать обещанное вино; подкупить доносчицу заранее.

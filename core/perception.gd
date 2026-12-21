@@ -214,6 +214,36 @@ func danger_at(who: String, cell: Vector2i) -> int:
 	return DANGER_NONE
 
 
+## Цвет конуса по клеткам вокруг человека: {клетка: DANGER_*}, только те, где он увидит Ноя.
+## Считается раз на шаг мира и состояние Ноя (показ зовёт каждый кадр): кэш — только показ,
+## мир его не читает и в снимки он не идёт.
+var _danger_cache: Dictionary = {}
+var _danger_key: Array = []
+
+
+func danger_map(who: String) -> Dictionary:
+	var key: Array = [WorldState.step, WorldState.noah_x, WorldState.noah_y, WorldState.sneak,
+			WorldState.path.is_empty(), WorldState.busy_action, WorldState.hidden,
+			Head.skill_rank("stealth"), str(WorldState.items.get("hands", ""))]
+	if key != _danger_key:
+		_danger_key = key
+		_danger_cache = {}
+	if _danger_cache.has(who):
+		return _danger_cache[who]
+	var out: Dictionary = {}
+	if _active(who):
+		var origin: Vector2i = WorldState.person_cell(who)
+		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Senses.max_view()))
+		for y: int in range(area.position.y, area.end.y):
+			for x: int in range(area.position.x, area.end.x):
+				var cell: Vector2i = Vector2i(x, y)
+				var d: int = danger_at(who, cell)
+				if d >= 0:
+					out[cell] = d
+	_danger_cache[who] = out
+	return out
+
+
 ## «Замереть» (скрытность 1): крадётся, стоит и ничего не делает не на свету — виден только вплотную,
 ## даже в чужом конусе.
 func frozen() -> bool:
@@ -323,17 +353,20 @@ func bush_rustle(from: Vector2i) -> void:
 	var cell: Vector2i = WorldState.noah_cell()
 	if cell == from or not Grid.in_bush(cell) or WorldState.sneak or not WorldState.path.is_empty():
 		return
-	make_noise(cell, Senses.step_noise(WorldState.gait, cell), WorldState.gait == "run", true)
+	var lure: bool = WorldState.gait == "run"
+	make_noise(cell, Senses.step_noise(WorldState.gait, cell), lure, true, lure or steps_heard_at(cell))
 
 
-func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false) -> void:
+## heard — люди на звук отзываются; false — звук есть (волна, звук шага), но никому нет дела.
+func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bool = false, heard: bool = true) -> void:
 	if radius <= 0:
 		return
 	# В шумном месте (песни у костра, вода у брода) звук глохнет у самого источника.
 	var spread: int = radius - Senses.ambient_at(cell)
 	if spread <= 0:
 		return
-	WorldState.noises.append([cell.x, cell.y, radius, distract])
+	if heard:
+		WorldState.noises.append([cell.x, cell.y, radius, distract])
 	noise_made.emit(cell, spread)
 	var noah_hears: bool = heard_from(WorldState.noah_cell(), cell, radius)
 	if not by_noah and radius >= LOUD and Body.asleep() and noah_hears:
@@ -346,6 +379,12 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 		WorldState.items["hands"] = ""
 		WorldState.ground.append([WorldState.noah_x, WorldState.noah_y, it])
 		startled.emit(it)
+
+
+## Отзовутся ли люди на шаги Ноя в клетке (решение автора 21.12.2026, #436): там, где Ною быть
+## можно (с пропуском поручения), всем всё равно, куда он идёт. Камень и бег через куст — всегда.
+func steps_heard_at(cell: Vector2i) -> bool:
+	return access_at(cell) != "allowed"
 
 
 # --- доступ зон -----------------------------------------------------------
@@ -400,7 +439,8 @@ func on_step(s: int) -> void:
 	# кто крадётся — без шума (senses.json → noise).
 	if not WorldState.path.is_empty() and not WorldState.sneak and s == WorldState.move_started_step:
 		var cell := WorldState.noah_cell()
-		make_noise(cell, Senses.step_noise(WorldState.gait, cell), Grid.in_bush(cell) and WorldState.gait == "run", true)
+		var lure: bool = Grid.in_bush(cell) and WorldState.gait == "run"
+		make_noise(cell, Senses.step_noise(WorldState.gait, cell), lure, true, lure or steps_heard_at(cell))
 	_footsteps(s)
 	_react_to_noises(s)
 	WorldState.noises.clear()
@@ -642,6 +682,7 @@ func _start_chase(code: String, what: String, s: int) -> void:
 	n["chase"] = s + maxi(1, Senses.steps("chase_minutes"))
 	n["chase_what"] = what
 	spotted.emit(code)
+	Trace.write("notice", [code, "chase", what])
 	n["seen"] = [WorldState.noah_x, WorldState.noah_y]
 	n["gait"] = "run"
 	n["goto"] = [WorldState.noah_x, WorldState.noah_y, int(n["chase"])]

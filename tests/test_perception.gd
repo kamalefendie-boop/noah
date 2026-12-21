@@ -95,7 +95,13 @@ func test_noise_turns_people_sneak_is_silent() -> void:
 	World.submit("sneak:off")
 	World.submit("move:22,28")
 	TestKit.steps(10)
-	assert_eq(WorldState.npc_state(code, "alert"), 1, "шаги рядом слышно")
+	# Чистое поле — Ною тут можно: на его шаги никто не отзывается (решение автора 21.12.2026, #436).
+	# Шаги там, где нельзя, — test_stealth_readability.
+	assert_eq(WorldState.npc_state(code, "alert"), 0, "шаги там, где можно, — всем всё равно")
+	assert_eq(int(WorldState.npcs[code]["dir"]), 4, "не оборачивается")
+	Perception.make_noise(Vector2i(22, 29), 4)
+	Perception.on_step(WorldState.step)
+	assert_eq(WorldState.npc_state(code, "alert"), 1, "другой шум рядом слышно")
 	assert_ne(int(WorldState.npcs[code]["dir"]), 4, "повернулся на звук")
 
 

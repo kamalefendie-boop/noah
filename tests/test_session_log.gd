@@ -241,6 +241,33 @@ func test_border_logs_entry_once_and_notice_logs_glance_reset_and_catch() -> voi
 		assert_gte(float(e["t"]), float(entered[0]["t"]))
 
 
+func test_notice_log_has_place_light_gait_and_time_from_glance_to_catch() -> void:
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	WorldState.errand = {}
+	var guard: Dictionary = WorldState.npcs["patrol_1"]
+	guard["out"] = ""
+	guard["x"] = 26
+	guard["y"] = 6
+	guard["path"] = []
+	guard["dir"] = Rules.dir_towards(Vector2i(26, 6), Vector2i(26, 9))
+	(guard["states"] as Dictionary)["awake"] = 1
+	_place_noah(Vector2i(26, 9))
+	for i: int in range(60):
+		Perception._watch_noah("patrol_1", WorldState.step)
+		WorldState.step += 1
+	var noticed: Array[Dictionary] = _events("notice")
+	assert_eq(noticed.map(func(e: Dictionary) -> String: return str(e["phase"])), ["glance", "caught"])
+	var caught: Dictionary = noticed[1]
+	assert_eq([int(caught["cell"][0]), int(caught["cell"][1])], [26, 9])
+	assert_eq(str(caught["gait"]), "still")
+	assert_eq(str(caught["access"]), "forbidden")
+	assert_eq(int(caught["dist"]), 3)
+	assert_gte(int(caught["react_steps"]), int(Senses.notice["min_react_steps"]), "от «?» до поимки")
+	assert_true(caught.has("react_s"))
+	assert_eq(int(SessionLog.summary()["stealth_glances"]), 1)
+	assert_eq(int(SessionLog.summary()["stealth_caught"]), 1)
+
+
 func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> void:
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	var target: Vector2i = TestKit.free_run_right(3)

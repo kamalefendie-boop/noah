@@ -118,3 +118,71 @@ func test_there_is_time_to_react_after_glance_whatever_the_multipliers() -> void
 	assert_gte(glance, 0, "сначала «?»")
 	assert_gt(caught_at, 0, "потом поймал")
 	assert_gte(caught_at - glance, int(keep["min_react_steps"]), "между «?» и поимкой — не меньше min_react_steps шагов")
+
+
+func test_danger_map_is_danger_at_for_every_seen_cell_and_follows_the_step() -> void:
+	_guard()
+	_noah(Vector2i(2, 2))
+	var map: Dictionary = Perception.danger_map(GUARD)
+	assert_false(map.is_empty())
+	for cell: Variant in map:
+		assert_eq(int(map[cell]), Perception.danger_at(GUARD, cell as Vector2i))
+	assert_false(map.has(Vector2i(26, 3)), "за спиной клеток нет")
+	assert_eq(Perception.danger_map(GUARD), map, "тот же шаг — тот же ответ")
+	WorldState.npcs[GUARD]["dir"] = Rules.dir_towards(Vector2i(26, 6), Vector2i(26, 3))
+	WorldState.step += 1
+	assert_true(Perception.danger_map(GUARD).has(Vector2i(26, 3)), "новый шаг — посчитано заново")
+
+
+func test_standing_with_counts_down_to_the_flogging() -> void:
+	var lists: Array = Catches._ladders.get(GUARD, [])
+	assert_false(lists.is_empty(), "у дозорного есть лесенка")
+	var st: Dictionary = Catches.standing_with(GUARD)
+	assert_eq(int(st["catches"]), 0)
+	var left: int = int(st["left"])
+	var guard: int = 0
+	while str(Catches.standing_with(GUARD)["next"]) == "rung" and guard < 20:
+		WorldState.npcs[GUARD]["catches"] = int(WorldState.npcs[GUARD]["catches"]) + 1
+		guard += 1
+		assert_eq(int(Catches.standing_with(GUARD)["left"]), maxi(0, left - guard), "каждая поимка — на шаг ближе")
+	assert_eq(str(Catches.standing_with(GUARD)["next"]), "flog")
+	assert_eq(int(Catches.standing_with(GUARD)["left"]), 0)
+	WorldState.flags[Catches._outcast_flag] = true
+	assert_eq(str(Catches.standing_with(GUARD)["next"]), "end", "изгоя следующая поимка — в петлю")
+
+
+func test_debts_show_time_left_and_overdue() -> void:
+	assert_true(Catches.debts().is_empty())
+	var n: Dictionary = WorldState.npcs[GUARD]
+	(n["states"] as Dictionary)["debt"] = 1
+	n["debt_until"] = WorldState.step + 100
+	assert_eq(Catches.debts(), [{"who": GUARD, "until": WorldState.step + 100, "left": 100}] as Array[Dictionary])
+	n["debt_until"] = -1
+	assert_eq(int(Catches.debts()[0]["left"]), 0)
+	assert_eq(int(Catches.debts()[0]["until"]), -1, "срок вышел — идёт взыскивать")
+
+
+## Там, где Ною быть можно, на его шаги никто не отзывается (решение автора 21.12.2026).
+func _walk_one_cell(from: Vector2i, to: Vector2i, gait: String) -> void:
+	_noah(from)
+	WorldState.gait = gait
+	WorldState.sneak = false
+	WorldState.path.assign([to])
+	WorldState.move_started_step = WorldState.step
+	Perception.clear_step()
+	Perception.on_step(WorldState.step)
+
+
+func test_steps_where_noah_may_be_are_nobodys_business() -> void:
+	var g: Dictionary = _guard(Vector2i(20, 12), Vector2i(20, 8))
+	var spot: Vector2i = Vector2i(21, 14)
+	assert_eq(Perception.access_at(spot), "allowed", "двор лагеря — можно")
+	var dir_before: int = int(g["dir"])
+	_walk_one_cell(spot, spot + Vector2i(1, 0), "run")
+	assert_eq(int(g["dir"]), dir_before, "бег там, где можно, — не обернулся")
+	assert_eq(int(WorldState.npc_state(GUARD, "alert")), 0)
+	_noah(Vector2i(26, 9))
+	assert_eq(Perception.access_at(Vector2i(26, 9)), "forbidden")
+	_guard(Vector2i(26, 12), Vector2i(26, 15))
+	_walk_one_cell(Vector2i(26, 9), Vector2i(27, 9), "walk")
+	assert_eq(int(WorldState.npc_state(GUARD, "alert")), 1, "в запретном месте шаги слышат")
