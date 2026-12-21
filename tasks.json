@@ -175,7 +175,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "codex-acec9c4146206888",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/levels/camp_backdrop.gd",
         "scenes/levels/paint_probe/plaza.gd",
@@ -199,8 +199,8 @@
         "tests/test_wash.gd",
         "tests/test_wash.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-21T21:06:34+00:00"
+      "note": "Для объединения в #448. noah-445, локально e2e531e7 от 202cce43, GUT 198/198. Сверить стыки restore442, историю и ассеты не публиковать.",
+      "updated": "2026-12-21T21:22:12+00:00"
     },
     "NO-448": {
       "title": "Собрать и проверить бой, тушь, огонь и взаимодействия после #446",
