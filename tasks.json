@@ -91,7 +91,7 @@
       "issue": 436,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/stealth_overlay.gd",
@@ -100,7 +100,7 @@
         "tests/test_danger_display.gd.uid"
       ],
       "note": "Автор 21.12 22:20: показ #436/#438 из локальной сборки 202cce43 (938841bf) переносит Claude в общий PR синхронизации",
-      "updated": "2026-12-21T19:38:02+00:00"
+      "updated": "2026-12-21T19:58:54+00:00"
     },
     "NO-442": {
       "title": "Показ: выделить предметы с действием",
