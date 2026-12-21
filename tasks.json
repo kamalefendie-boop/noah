@@ -186,7 +186,7 @@
       "issue": 445,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "scenes/cast_equipment.gd",
@@ -196,8 +196,8 @@
         "tests/test_combat_motion.gd",
         "scenes/combat_footwork.gd"
       ],
-      "note": "",
-      "updated": "2026-12-21T19:41:54+00:00"
+      "note": "Локальные правки проверены. Публикация полной локальной сборки запрещена. Бронь до переноса при локальном объединении.",
+      "updated": "2026-12-21T19:52:48+00:00"
     }
   }
 }
