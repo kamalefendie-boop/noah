@@ -153,7 +153,7 @@
       "issue": 440,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/senses.gd",
@@ -163,8 +163,8 @@
         "data/arc1/map.json",
         "tests/test_environment.gd"
       ],
-      "note": "",
-      "updated": "2026-12-21T13:52:04+00:00"
+      "note": "PR #441? код и заглушки готовы; серая арка ждёт NO-422",
+      "updated": "2026-12-21T14:23:47+00:00"
     }
   }
 }
