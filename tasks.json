@@ -122,7 +122,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "codex-b8aeec422a390123",
+      "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "scenes/levels/camp_grid.gd",
         "scenes/levels/camp_world.gd",
@@ -143,8 +143,8 @@
         "tests/test_audit_fixes.gd",
         "scenes/exploration/bar.gd"
       ],
-      "note": "",
-      "updated": "2026-12-20T14:34:41+00:00"
+      "note": "Публичный этап codex/421-public-cast 08fdaa52, полный локальный вариант не публиковать",
+      "updated": "2026-12-21T00:47:31+00:00"
     },
     "NO-422": {
       "title": "Основное прохождение в рисованном лагере и первая петля",
