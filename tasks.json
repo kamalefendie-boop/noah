@@ -123,7 +123,7 @@
       "issue": 440,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/senses.gd",
@@ -149,7 +149,7 @@
         "tests/test_faces.gd"
       ],
       "note": "PR #441: окружение, пять действий, черты; показ — NO-442 (Codex)",
-      "updated": "2026-12-21T17:02:11+00:00"
+      "updated": "2026-12-21T19:38:24+00:00"
     },
     "NO-442": {
       "title": "Показ: выделить предметы с действием",
