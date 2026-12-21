@@ -22,3 +22,4 @@
 | [NO-435](https://github.com/kamalefendie-boop/noah/issues/435) | Влить codex/noah-code-review в main | Свободно | — |  |
 | [NO-436](https://github.com/kamalefendie-boop/noah/issues/436) | Стелс без текста: цвет конуса, реакция, слух | Свободно · ждёт NO-435 | — |  |
 | [NO-438](https://github.com/kamalefendie-boop/noah/issues/438) | Места лагеря: время, ноша, тревога, хозяин | Пауза | agent-864c8a764cfd3b92 | PR #439; серая арка (zones.json и снимки после правки пропуска) ждёт NO-422 — data/grey в брони Codex · core/perception.gd, core/witnesses.gd, core/catches.gd, core/world_state.gd, core/systems.gd, data/arc1/zones.json, data/arc1/snapshots, tests/test_zone_rules.gd, data/arc1/paths/ford_barrel_rp2.json, core/actions.gd, tests/test_fixes_12_21.gd, core/errands.gd, data/arc1/errands.json |
+| [NO-440](https://github.com/kamalefendie-boop/noah/issues/440) | Предметы окружения: свет и укрытия | Свободно | — |  |
