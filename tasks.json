@@ -69,13 +69,13 @@
       "issue": 422,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "data/grey"
       ],
-      "note": "",
-      "updated": "2026-12-21T18:41:17+00:00"
+      "note": "После #443 обе арки пересобраны под #441. Локально 8e755bee и 202cce43, GUT 0 падений. Ждём слияния логики Claude.",
+      "updated": "2026-12-21T18:55:04+00:00"
     },
     "NO-432": {
       "title": "Звук костра рядом с огнём",
