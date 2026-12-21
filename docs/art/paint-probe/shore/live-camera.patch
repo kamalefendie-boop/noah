@@ -1,0 +1,13 @@
+diff --git a/tests/test_live_camp.gd b/tests/test_live_camp.gd
+index e50e8219..7ccc49e0 100644
+--- a/tests/test_live_camp.gd
++++ b/tests/test_live_camp.gd
+@@ -58 +58,7 @@ func test_single_camera_walk_loot_and_fight() -> void:
+-	assert_eq(game.find_children("*", "Camera3D", true, false).size(), 1)
++	# DeathTrace снимает в отдельном SubViewport и не управляет игровым окном.
++	var cameras: Array[Camera3D] = []
++	for camera: Camera3D in game.find_children("*", "Camera3D", true, false):
++		if camera.get_viewport() == game.get_viewport():
++			cameras.append(camera)
++	assert_eq(cameras.size(), 1)
++	assert_same(game.get_viewport().get_camera_3d(), game.camera())

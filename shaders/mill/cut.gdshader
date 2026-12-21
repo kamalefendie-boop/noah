@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool weave;
+uniform vec3 dye = vec3(1.);
 uniform vec3 actor;
 uniform float inside;
 uniform float outside;
@@ -49,9 +51,16 @@ void fragment() {
 		ink = mix(vec3(.166, .153, .139), ink.bgr, .33);
 		ink *= .81 + .55 * pow(1.0 - abs(dot(VIEW, NORMAL)), 3.0);
 	}
+	if (weave) {
+		vec2 thread = UV*vec2(43.,38.);
+		vec2 line = smoothstep(vec2(.24),vec2(.47),abs(fract(thread)-.5));
+		float over_thread = step(.5,fract((floor(thread.x)+floor(thread.y))*.5));
+		float detail = 1.-smoothstep(.32,1.05,length(fwidth(thread)));
+		ink *= .97 - detail*.46*mix(line.x,line.y,over_thread);
+	}
 	if (river_wheel) {
 		ink *= mix(.37, 1., smoothstep(.025,.66,world_pos.y));
 	}
-	ALBEDO = ink * UV2.x;
+	ALBEDO = ink * UV2.x * dye;
 	ROUGHNESS = 1.;
 }
