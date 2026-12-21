@@ -155,6 +155,38 @@ func _fade_watch(active: bool) -> void:
 	_fade.tween_property(mat, "shader_parameter/opacity", 1.0, 0.16)
 
 
+## Только ночная заливка земли в рисованном лагере. Видимость и препятствия
+## остаются по клеткам. На пересечении ореолов выбираем более яркий.
+static func lamp_strength(distance: float, bright: float, dim: float) -> float:
+	var core := 1.0 - smoothstep(bright * .35, bright + .75, distance)
+	var halo := 1.0 - smoothstep(maxf(bright, dim * .52), maxf(bright, dim) + .65, distance)
+	return core + halo
+
+func _round_lamps(tint: Image) -> void:
+	var strength: Dictionary[Vector2i, float] = {}
+	for source: Dictionary in Senses.lights:
+		if not Rules.check(source["if"]):
+			continue
+		var cell: Vector2i = source.cell
+		var radius := maxi(source.bright, source.dim)
+		var area := Rect2i(cell, Vector2i.ONE).grow(radius).intersection(Rect2i(Vector2i.ZERO, _size))
+		for y: int in range(area.position.y, area.end.y):
+			for x: int in range(area.position.x, area.end.x):
+				var p := Vector2i(x, y)
+				var level := Senses.light_at(p)
+				if level == Senses.DARK or (p != cell and not Perception.line_clear(cell, p)):
+					continue
+				var reach: int = source.bright if level == Senses.BRIGHT else source.dim
+				if Rules.dist(cell, p) > int(reach):
+					continue
+				var amount := lamp_strength(cell.distance_to(p), source.bright, source.dim)
+				strength[p] = maxf(strength.get(p, 0.), minf(float(level), amount))
+	for p: Vector2i in strength:
+		var level := strength[p]
+		var color := NIGHT[0].lerp(NIGHT[1], minf(level, 1.))
+		tint.set_pixelv(p, color.lerp(NIGHT[2], maxf(level - 1., 0.)))
+
+
 func update_sight(watchers: Array[String]) -> void:
 	var soften: bool = soften_exploration or not WorldState.combat.is_empty()
 	if _soft_light != soften:
@@ -171,6 +203,8 @@ func update_sight(watchers: Array[String]) -> void:
 			for y: int in range(_size.y):
 				for x: int in range(_size.x):
 					tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
+			if soften_exploration:
+				_round_lamps(tint)
 			_paint(_night, tint)
 	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), soften]
 	if noah_sight != _noah_key:

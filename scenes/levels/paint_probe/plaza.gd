@@ -30,6 +30,7 @@ const SOIL: Texture2D = preload("res://assets/paint_probe/plaza.jpg")
 const SCORCH: Texture2D = preload("res://assets/paint_probe/scorch.png")
 const HEARTHS: Texture2D = preload("res://assets/paint_probe/plate0.png")
 const SUPPLIES: Texture2D = preload("res://assets/paint_probe/plate1.png")
+const PAINTED_BLOCK := Vector3(.94, 0, .68)
 const MARKS: Dictionary[String,Vector2] = {
 	"big_fire":Vector2(532,530),"small_fire":Vector2(1245,542),
 	"weapon_rack":Vector2(465,655),"woodpile":Vector2(1110,505)}
@@ -104,6 +105,11 @@ func _start() -> void:
 			if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			var mat: ShaderMaterial = _project(source,obj.global_position,MARKS[key])
+			if key == "woodpile" and part.has_meta(&"wood_part"):
+				# Подгоняем проекцию рисунка, проход возле клетки (64, 91) остаётся свободен.
+				mat.set_shader_parameter("anchor", obj.global_position + Prop.CHOPPING_BLOCK)
+				mat.set_shader_parameter("painted_block", PAINTED_BLOCK)
+				mat.set_shader_parameter("reverse_handle", part.get_meta(&"wood_part") == "axe")
 			mat.set_shader_parameter("cutout",part.mesh is QuadMesh)
 			if part.name.begins_with("rubble"):
 				mat.set_shader_parameter("ring",.94 if key=="big_fire" else .51)

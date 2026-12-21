@@ -295,6 +295,11 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 				for move: String in takes:
 					if move not in ["idle","stabbing"]:
 						_replace(lib, move, WEAPONS.get_animation(takes[move]))
+		if id in ["horst", "knight", "goblin_chief", "spearman"]:
+			var attack: String = "polearm_thrust" if id == "spearman" else data.clips.sweep
+			for key_name: String in [attack, "alt_" + attack]:
+				if lib.has_animation(key_name):
+					_replace(lib, key_name, _pace_strike(lib.get_animation(key_name), id))
 		var idle := planted(sk, rest, id)
 		if id == "sivy" or data.recordings.has(id):
 			idle.set_meta(&"source", data.clips[data.people[id].guard] if id == "sivy" else data.recordings[id].idle)
@@ -302,6 +307,64 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 		_replace(lib, guard, idle)
 		_sets[key] = lib
 	return _sets[key]
+
+
+## Читаем исходную запись медленнее в самой быстрой части дуги.
+## Первый и последний кадры, длительность и время события остаются прежними.
+static func _pace_strike(raw: Animation, role_id: String) -> Animation:
+	var clip := raw.duplicate() as Animation
+	var hit := raw.get_marker_time(&"contact") if raw.has_marker(&"contact") else raw.length * .4
+	var spear := role_id == "spearman"
+	var quick := raw == SINGLE.get_animation("one_hand")
+	var peak := hit / raw.length
+	# У Human Melee сталь пересекает цель кадром позже метки.
+	var sample_peak := peak + (1. / 60. / raw.length if quick else 0.)
+	var rate := .35 if quick else (.64 if role_id == "knight" else .74)
+	var count := ceili(raw.length * 60.)
+	var samples := PackedFloat32Array()
+	for i: int in count + 1:
+		var t := float(i) / count
+		var u := (t-peak) / (peak if t < peak else 1.-peak)
+		var curved := u * (rate + (1.-rate) * (u*u if quick else absf(u)))
+		var at := sample_peak + curved * (sample_peak if u < 0. else 1.-sample_peak)
+		if spear:
+			# Разносим по времени перенос веса и резкий вынос рук.
+			at = t + .037 * sin(TAU * (t - .09) / peak) * smoothstep(.09,.20,t) * (1.-smoothstep(.285,peak,t))
+		samples.append(clampf(at,0.,1.))
+	clip.set_meta(&"strike_samples", samples)
+	for track: int in raw.get_track_count():
+		var kind := raw.track_get_type(track)
+		if kind not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var path := raw.track_get_path(track)
+		var bone := String(path.get_subname(0))
+		if bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"):
+			continue
+		for i: int in range(clip.track_get_key_count(track)-1,-1,-1):
+			clip.track_remove_key(track, i)
+		for i: int in count + 1:
+			var time := raw.length * i / count
+			var at := raw.length * samples[i]
+			if kind == Animation.TYPE_ROTATION_3D:
+				var turn := raw.rotation_track_interpolate(track,at).normalized()
+				if not spear and not quick and role_id != "knight":
+					# Сглаживаем стык двух записей по обе стороны от удара.
+					# На самом контакте оставляем исходную ориентацию.
+					var spread := minf(.106 * raw.length, minf(at, raw.length-at))
+					spread *= smoothstep(.0,.13,absf(at-hit)/raw.length)
+					var total := 1.
+					for j: int in range(1,6):
+						var d := spread * j / 5.
+						var left := raw.rotation_track_interpolate(track,at-d).normalized()
+						var right := raw.rotation_track_interpolate(track,at+d).normalized()
+						var weight := 2. * exp(-.09 * j*j)
+						total += weight
+						turn = turn.slerp(left.slerp(right,.5),weight/total).normalized()
+				clip.rotation_track_insert_key(track,time,turn)
+			else:
+				var point := raw.position_track_interpolate(track,at)
+				clip.position_track_insert_key(track,time,point)
+	return clip
 
 
 ## Сокращаем только подготовку. После выпуска оставляем перенос веса

@@ -846,6 +846,37 @@ func test_cast_hands_keep_their_grip_through_attack_and_reaction() -> void:
 			assert_lt(angle, 40.0 if block else 70.0, role + " — разворот кисти " + clip)
 
 
+func test_polearm_blends_in_only_on_first_guard() -> void:
+	var actor := Node3D.new()
+	add_child_autofree(actor)
+	var fig := PersonFigure.new()
+	assert_true(fig.build_model(actor, "spearman"))
+	fig.settle()
+	fig.show_gear(true)
+	var mixer := fig._anim
+	var gear := fig.equipment
+	var sk := fig.skeleton
+	var last := WorldView.Motion.Gear.Pose.point(sk, "LeftHand")
+	WorldView.Motion.ready(mixer, false, "spear")
+	for frame: int in 12:
+		mixer.advance(1./30.)
+		gear._process_modification()
+		var wrist := WorldView.Motion.Gear.Pose.point(sk, "LeftHand")
+		assert_lt(last.distance_to(wrist), .20, "Вход в хват, кадр " + str(frame))
+		last = wrist
+		if frame == 0:
+			assert_false(gear.main.visible)
+		mixer.seek(mixer.current_animation_position, true)
+	assert_true(gear.main.visible)
+	assert_false(mixer.has_meta(&"pole_enter"))
+	mixer.play("fight/polearm_thrust")
+	mixer.advance(.4)
+	WorldView.Motion.ready(mixer, false, "spear")
+	mixer.advance(1./30.)
+	gear._process_modification()
+	assert_true(gear.main.visible, "На возврате древко остаётся в руках")
+
+
 func test_human_melee_keeps_spear_on_target_at_three_distances() -> void:
 	var save: Dictionary = original
 	original = original.duplicate(true)
@@ -1326,6 +1357,21 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				for bone: String in ["Chest","RightUpperArm","RightLowerArm","LeftUpperArm","LeftLowerArm"]:
 					var track := raw.find_track(NodePath("%GeneralSkeleton:" + bone), Animation.TYPE_ROTATION_3D)
 					assert_gte(track, 0)
+					if id == "knight":
+						# Перераспределили время в пределах замаха. Сверяем
+						# каждую позу с соответствующей точкой исходной записи.
+						var samples: PackedFloat32Array = clip.get_meta(&"strike_samples")
+						assert_eq(clip.track_get_key_count(track), samples.size())
+						var worst := 0.
+						var monotone := true
+						for j: int in samples.size():
+							if j > 0 and samples[j] < samples[j-1]:
+								monotone = false
+							var turn: Quaternion = clip.track_get_key_value(track, j)
+							worst = maxf(worst, turn.angle_to(raw.rotation_track_interpolate(track, samples[j] * raw.length).normalized()))
+						assert_true(monotone)
+						assert_lt(worst,.003,bone)
+						continue
 					assert_eq(clip.track_get_key_count(track), raw.track_get_key_count(track), id)
 					for tick: int in 8:
 						var at := raw.length * tick / 8.
@@ -1346,6 +1392,11 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 			var frames := ceili(motion.contact * 60.)
 			var elbow_max := 0.
 			var wrist_max := 0.
+			var knife_axis := Vector3.ZERO
+			var sword_or_spear := id in ["horst","goblin_chief","knight","spearman"]
+			var hand_path := PackedVector3Array()
+			var blade_path := PackedVector3Array()
+			var before_cut := Vector3.ZERO
 			var sink := 0.
 			for frame: int in frames:
 				motion.elapsed = motion.contact * (frame + 1) / frames
@@ -1354,6 +1405,11 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				motion.feet._process_modification()
 				if motion.hand != null:
 					motion.hand._process_modification()
+				if sword_or_spear:
+					hand_path.append(sk.to_global(WorldView.Motion.Gear.Pose.point(sk, "RightHand")))
+					blade_path.append(motion.hand.main.global_basis.y.normalized())
+				if id == "knight" and motion.alternate and frame == frames - 2:
+					before_cut = fig.equipment.main.to_global(Vector3.UP * .66)
 				if frame < 3:
 					prev = _check_join(prev,sk,id+" вход " +str(frame))
 				var skeleton: Skeleton3D = sk
@@ -1371,8 +1427,11 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 			assert_lt(sink, .115, id+" таз")
 			if id in ["noah","yon","shchuka","goblin"]:
 				var knife := motion.hand
+				var wrist_frame := sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
+				knife_axis = wrist_frame.inverse() * knife.main.basis.y.normalized()
 				var point := knife.main.to_global(Vector3.UP * (.264 if knife.weapon == "hunter" else .238))
-				assert_lt(point.distance_to(knife.aim_world), .15, id + " " + clip.resource_name)
+				var tolerance := .04 if id == "goblin" and clip.resource_name == "rear_reverse" else .15
+				assert_lt(point.distance_to(knife.aim_world), tolerance, id + " " + clip.resource_name)
 			if weapon in ["bow", "shortbow"]:
 				var bow := fig.equipment
 				assert_eq(motion.alternate, i == 1, id)
@@ -1395,8 +1454,22 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				var blade := fig.equipment.main.basis.orthonormalized()
 				var elbow := WorldView.Motion.Gear.Pose.point(sk,"RightLowerArm")
 				var arm := elbow.direction_to(WorldView.Motion.Gear.Pose.point(sk,"RightHand"))
-				assert_lt(absf(arm.dot(blade.x)), .01, "Предплечье в плоскости клинка")
-				assert_gt(blade.z.dot(arm.slide(blade.y).normalized()), .99, "Кромка по ходу удара")
+				if motion.alternate:
+					# В Human Melee взмах идёт под углом к предплечью.
+					# Проверяем кромку по траектории меча до и после контакта.
+					var axes := fig.equipment.main.global_basis.orthonormalized()
+					var dt := motion.contact / frames
+					motion.elapsed += dt
+					motion.place()
+					mixer.advance(dt)
+					motion.feet._process_modification()
+					fig.equipment._process_modification()
+					var after_cut := fig.equipment.main.to_global(Vector3.UP * .66)
+					var tangent := (after_cut - before_cut).slide(axes.y).normalized()
+					assert_gt(absf(axes.z.dot(tangent)), .99, "Кромка вдоль дуги второго удара")
+				else:
+					assert_lt(absf(arm.dot(blade.x)), .01, "Предплечье в плоскости клинка")
+					assert_gt(blade.z.dot(arm.slide(blade.y).normalized()), .99, "Кромка по ходу удара")
 			if id == "spearman":
 				var tip := fig.equipment.main.to_global(Vector3.UP * 1.382)
 				assert_lt(tip.distance_to(fig.equipment.aim_world), .035, id)
@@ -1404,6 +1477,33 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				var local_edge := Vector3(0, .594, .156) if weapon == "heavy_axe" else Vector3(0, .42, .24)
 				var edge := fig.equipment.main.to_global(local_edge)
 				assert_lt(edge.distance_to(fig.equipment.aim_world), .1, id + " кромка у цели " + str(i))
+			if sword_or_spear:
+				# Проверяем и движение после контакта, включая торможение.
+				# Вторая атака латника уже продвинута на один кадр проверкой кромки.
+				var dt := motion.contact / frames
+				if motion.elapsed > motion.contact:
+					hand_path.append(sk.to_global(WorldView.Motion.Gear.Pose.point(sk, "RightHand")))
+					blade_path.append(motion.hand.main.global_basis.y.normalized())
+				while motion.elapsed + dt < motion.duration:
+					motion.elapsed += dt
+					motion.place()
+					mixer.advance(dt)
+					motion.feet._process_modification()
+					motion.hand._process_modification()
+					hand_path.append(sk.to_global(WorldView.Motion.Gear.Pose.point(sk, "RightHand")))
+					blade_path.append(motion.hand.main.global_basis.y.normalized())
+				var stride := 0.
+				var change := 0.
+				var spin := 0.
+				for j: int in range(2,hand_path.size()):
+					var step := hand_path[j] - hand_path[j-1]
+					var prior := hand_path[j-1] - hand_path[j-2]
+					stride = maxf(stride, step.length())
+					change = maxf(change, (step - prior).length())
+					spin = maxf(spin, blade_path[j].angle_to(blade_path[j-1]))
+				assert_lt(rad_to_deg(spin), 35., id + " поворот оружия за кадр " + str(i))
+				assert_lt(stride, .26, id + " скачок кисти за кадр " + str(i))
+				assert_lt(change, .18, id + " перепад смещения кисти " + str(i))
 			var feet := motion.feet
 			var gear := motion.hand
 			motion.stop()
@@ -1425,6 +1525,10 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					feet._process_modification()
 					if gear != null:
 						gear._process_modification()
+					if not knife_axis.is_zero_approx():
+						var wrist_frame := sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
+						var handle := wrist_frame.inverse() * gear.main.basis.y.normalized()
+						assert_lt(knife_axis.angle_to(handle), .02, id + " нож не меняет хват при возврате")
 					prev = _check_join(prev,sk,id+" возврат "+str(tick))
 		view._units.erase("probe")
 		actor.free()

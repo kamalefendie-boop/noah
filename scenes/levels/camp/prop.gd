@@ -230,12 +230,20 @@ func _wood() -> void:
 		for j: int in 8-i:
 			var p: Vector3 = Vector3((j+i*.5-3.5)*.177,.116+i*.15,-.17)
 			k.round_bar(p-Z*.37,p+Z*(.36+.07*sin(7*i+j)),.096,"bark",.86,.085,7)
+	# Роспись колоды и топора имеет свой якорь. Не смешиваем их с дровами.
+	k.flush()
+	var block_start := get_child_count()
 	var stump := CHOPPING_BLOCK
 	_print(9,stump+UP*.044,1.5,1.32)
 	k.round_bar(stump,stump+UP*.53,.274,"bark",.95,.225)
 	k.round_bar(stump+UP*.53,stump+UP*.54,.22,"pine",1.4)
+	k.flush()
+	var axe_start := get_child_count()
 	k.box(stump+UP*.64,Vector3(.23,.24,.064),"iron",1.,Basis(Z,-.18))
 	k.round_bar(stump+UP*.7,stump+Vector3(-.75,.93,.08),.034,"pine")
+	k.flush()
+	for i: int in range(block_start, get_child_count()):
+		get_child(i).set_meta(&"wood_part", "axe" if i >= axe_start else "block")
 
 
 func _wheel(center: Vector3, radius: float, axes: Basis) -> void:

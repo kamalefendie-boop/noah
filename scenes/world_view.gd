@@ -9,6 +9,10 @@ const Plate = preload("res://mezzotint/proof.gd")
 const Wear = preload("res://field/wear.gd")
 const PrintPool = preload("res://field/pool.gd")
 var _plate_light: DirectionalLight3D
+const Wash = preload("res://wash/effects.gd")
+var wash: Wash
+const Hold = preload("res://impact/hold.gd")
+var _impact_hold := Hold.new()
 const COLOR_GRID: Color = Color(0.28, 0.28, 0.27)
 const COLOR_TENT: Color = Color(0.55, 0.55, 0.53)
 const COLOR_TREE: Color = Color(0.42, 0.44, 0.40)
@@ -156,6 +160,9 @@ func _ready() -> void:
 	_build_props()
 	_build_death_marks()
 	_build_noah()
+	if InkFx.can_show():
+		wash = Wash.new()
+		add_child(wash)
 	_build_people()
 	_build_objects()
 	memory = LifeMemory.new()
@@ -232,7 +239,11 @@ func _process(delta: float) -> void:
 		if fighter != null:
 			var fighting := not WorldState.combat.is_empty() or is_playing()
 			fighter.show_gear(fighting)
-			fighter.animate(delta, false, fighting)
+			# Падение может закончиться раньше возврата руки нападающего.
+			# До переноса модели в Fallen сохраняем последний кадр падения.
+			var down: bool = motion.landed and bool(motion.event.get("killed", false)) and unit.node == motion.victim
+			var at_rest: bool = down and fighter._anim != null and not fighter._anim.is_playing()
+			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
 	_update_unit_labels()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
@@ -495,10 +506,13 @@ func refresh() -> void:
 	if not WorldState.combat.is_empty():
 		for k: Variant in WorldState.combat["knives"]:
 			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM)
-		for k: Variant in WorldState.combat["oil"]:
-			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02)
-		for k: Variant in WorldState.combat["smoke"]:
-			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
+		if wash == null:
+			for k: Variant in WorldState.combat["oil"]:
+				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02)
+			for k: Variant in WorldState.combat["smoke"]:
+				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
+	if wash != null:
+		wash.sync(WorldState.combat)
 	_update_traces(counts)
 	_update_units()
 	_sync_embedded()
@@ -953,6 +967,7 @@ func _start_play() -> void:
 	_play_serial = Combat.show_serial
 	_play = Combat.show_events.duplicate(true)
 	_play_i = 0
+	_impact_hold.clear()
 	motion.stop()
 	_falling.clear()
 	for e: Dictionary in _play:
@@ -982,6 +997,7 @@ func _place_fighters() -> void:
 
 
 func _advance_play(delta: float) -> void:
+	if _impact_hold.tick(delta): return
 	if not _drawing.is_empty():
 		for fig: PersonFigure in _drawing:
 			if fig.drawing():
@@ -1056,6 +1072,21 @@ func _advance_play(delta: float) -> void:
 					_update_units()
 
 
+const EdgeTrace = preload("res://trace/trail.gd")
+const Strike = preload("res://impact/strike.gd")
+const Patina = preload("res://impact/patina.gd")
+var _edge_trace: EdgeTrace
+
+
+func trace_attack() -> void:
+	if not InkFx.can_show():
+		return
+	if _edge_trace == null:
+		_edge_trace = EdgeTrace.new()
+		add_child(_edge_trace)
+	_edge_trace.begin(motion)
+
+
 ## Точки берём у показанных моделей. Ноя нет в Combat.show_from.
 func _ink_hit(e: Dictionary) -> void:
 	var fx: String = str(e.get("fx", ""))
@@ -1077,28 +1108,67 @@ func _ink_hit(e: Dictionary) -> void:
 	if motion.guarded and is_instance_valid(motion.hand) and motion.hand.aiming:
 		b = motion.hand.aim_world
 	contact_shown.emit(who, target, fx, b)
+	var seconds_to_land := 0.0
 	if killed:
 		var seconds: float = Motion.fall(Motion.entry(self, target), target)
+		seconds_to_land = seconds
 		motion.duration = maxf(motion.duration, motion.elapsed + seconds)
 	else:
 		Motion.react(self, target, source if seen else null, fx)
 	if not InkFx.can_show():
 		return
 	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
-	if seen:
-		if motion.clip == Motion.SHOT:
-			InkFx.fly(self, "arrow_streak", b - dir.normalized() * 0.36, dir, key + ":arrow")
-		elif motion.clip not in [Motion.STAB, Motion.STABBING]:
-			InkFx.fly(self, "swing_trail", a.lerp(b, 0.58), dir, key + ":swing")
-	match fx:
-		"armor":
-			InkFx.fly(self, "armor_hold", b, -dir, key)
-		"blunt":
-			InkFx.fly(self, "blunt_hit", b, dir, key)
+	if seen and motion.clip == Motion.SHOT:
+		InkFx.fly(self, "arrow_streak", b - dir.normalized() * 0.36, dir, key + ":arrow")
+	var material := Strike.material_for(fx, motion.hit_weapon)
+	if seen and motion.landed and not held:
+		var rest := Hold.duration(motion.hit_weapon, material)
+		if rest > 0. and motion.duration - motion.elapsed > rest:
+			_impact_hold.arm(rest, Motion.player(Motion.entry(self,who)), Motion.player(Motion.entry(self,target)))
+			seconds_to_land += rest
+	if material in ["armor", "blood", "wound"]:
+		var hit: Dictionary
+		if seen and is_instance_valid(_edge_trace) and is_same(_edge_trace.current, motion.event) and is_instance_valid(_edge_trace.weapon):
+			hit = Strike.locate(victim, material, a, b, _edge_trace.points, _edge_trace.weapon.global_position)
+		else:
+			hit = Strike.locate(victim, material, a, b)
+		if motion.guarded and is_instance_valid(motion.hand) and motion.hand.aiming:
+			var point := motion.hand.aim_world
+			var board := Strike.Shield.line(victim, a, point + a.direction_to(point) * .075)
+			if not board.is_empty():
+				hit.point = board.point
+				hit.surface = board.surface
+		if seen:
+			Patina.strike(motion.hand, victim, motion.hit_weapon, hit, key)
+		Strike.show(self, hit, key, motion.hit_weapon)
+		if fx != "armor":
+			b = hit.point + dir.normalized() * .14
+	elif material == "blunt":
+		InkFx.fly(self, "blunt_hit", b, dir, key)
 	if fx in ["blood", "blunt"]:
 		wound_at(target, b, dir, motion.hit_weapon if not motion.hit_weapon.is_empty() else fx)
 	if killed:
-		InkFx.fly(self, "dust_fall", victim.global_position + Vector3.UP * 0.25, dir, key + ":fall")
+		if material in ["blood", "wound"] and wash != null:
+			var downed_figure := Motion.entry(self, target).get("figure") as PersonFigure
+			if downed_figure != null:
+				wash.after_fall(victim, downed_figure.skeleton, key, seconds_to_land)
+		_dust_at_landing(victim, target, dir, key, seconds_to_land)
+
+
+func _dust_at_landing(actor: Node3D, target: String, dir: Vector3, key: String, seconds: float) -> void:
+	if seconds > 0.:
+		await get_tree().create_timer(seconds * .84, false).timeout
+	if not is_inside_tree() or held or not is_instance_valid(actor) or not actor.is_visible_in_tree(): return
+	if Motion.entry(self, target).get("node") != actor: return
+	var chest := Motion.anchor(self,target)
+	var leg := Motion.anchor(self,target,true)
+	var spread := chest - leg
+	spread.y = 0.
+	var at := Vector3(chest.x,.16,chest.z)
+	InkFx.fly(self, "dust_fall", at, dir, key + ":fall")
+	if spread.length_squared() > .15:
+		var wisp := InkFx.fly(self, "dust_fall", at-spread*.79, dir, key + ":leg")
+		if wisp != null: wisp.dress(.92,Color("c5a77d7e"),1)
 
 
 ## Удары и стрелы оставляют отдельные раны. У метательного ножа источник
@@ -1742,6 +1812,7 @@ func _run_dust() -> void:
 	for id: String in fx:
 		match id:
 			"dust_run":
+				if wash != null: continue
 				InkFx.fly(self, id, cell_center(left) + Vector3(0.0, 0.25, 0.0), dir, key)
 			"water_splash":
 				InkFx.fly(self, id, cell_center(cell) + Vector3(0.0, 0.2, 0.0), dir, key + ":water")

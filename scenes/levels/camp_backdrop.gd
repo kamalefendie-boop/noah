@@ -27,7 +27,7 @@ func _ready() -> void:
 	for id: String in ["big_fire", "small_fire"]:
 		var hearth: Node3D = objects[id]
 		if InkFx.can_show():
-			InkFx.fly(self, "fire_loop", hearth.global_position + Vector3.UP * .48, Vector3.ZERO, id)
+			get_parent().wash.hearth(self, hearth.global_position, id)
 			var glow := OmniLight3D.new()
 			glow.light_color = Color("ffac60")
 			glow.omni_range = 4.5 if id == "big_fire" else 2.8

@@ -796,7 +796,8 @@ func _setup_labels() -> Array[CanvasLayer]:
 		line.visible = false
 		_messages.add_child(line)
 	_style_label(_toast, 20)
-	_cursor_note = _make_label(16)
+	_cursor_note = preload("res://scenes/interactions/card.gd").new()
+	_style_label(_cursor_note, 16)
 	_cursor_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor_note.visible = false
 	_cursor_note.add_theme_stylebox_override("normal", _caption_paper())
@@ -946,8 +947,10 @@ func _update_cursor_note(delta: float) -> void:
 			and not _thought.visible and not _service.visible and not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null and not aiming
 	if free:
 		text = _view.hovered_death()
+	var info: Dictionary = {}
 	if text == "" and free and _marks and not _prologue.showing():
 		text = _marks.hint()
+		if not text.is_empty(): info = _marks.card
 	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
 		var key: String = ""
 		if _view.pointed_target().begins_with("npc:") and WorldState.combat.is_empty():
@@ -962,7 +965,7 @@ func _update_cursor_note(delta: float) -> void:
 			key = "Shift"
 			text = SHIFT_TIP
 		alpha = key_alpha(key) if key != "" else 1.0
-	_cursor_note.text = text
+	_cursor_note.call("present", text, info)
 	_cursor_note.visible = text != ""
 	if not _cursor_note.visible:
 		return

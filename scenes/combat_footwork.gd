@@ -100,7 +100,7 @@ var _to: Vector3
 var _lead := 0.
 var _tail := 0.
 var _rate := 1.
-const RECOVERY := .86
+var _knife_return := false
 
 
 func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, shot: bool) -> bool:
@@ -125,7 +125,8 @@ func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, sh
 	_to = NoahFigure.bone_pose_at(idle, sk, hips, 0.).origin
 	_rate = rate
 	_lead = minf(impact * .72, .52 if shot else .40)
-	_tail = minf((seconds - impact)*.68, .32)
+	_knife_return = action.get_file() in ["knife_cut", "knife_thrust"]
+	_tail = minf((seconds - impact)*.68, .40 if _knife_return else .32)
 	return _lead > 0.
 
 
@@ -134,15 +135,19 @@ func _blend_pose(sk: Skeleton3D, key: String) -> void:
 		return
 	var t := player.current_animation_position
 	var entering := key == action and t < _lead * _rate
+	# Кисти после укола проходят длинную дугу. Завершаем её до смены
+	# клипа и отпускаем фиксацию, когда AnimationPlayer уже в стойке.
+	var recovery := .96 if _knife_return else .86
+	var finish := .0 if _knife_return else -.05
 	var amount: float
 	if entering:
 		amount = 1. - smoothstep(0., _lead, t/_rate)
 	elif key == action or key.is_empty():
 		var left := (player.current_animation_length - t)/_rate if key == action else 0.
-		amount = RECOVERY * (1.-smoothstep(-.05, _tail, left))
+		amount = recovery * (1.-smoothstep(finish, _tail, left))
 	else:
 		# Остаток перехода уже смешивает AnimationPlayer.
-		amount = RECOVERY * (1.-smoothstep(-.05, _tail, 0.)) * (1.-smoothstep(.0,.24,t))
+		amount = recovery * (1.-smoothstep(finish, _tail, 0.)) * (1.-smoothstep(.0,.32 if _knife_return else .24,t))
 	if amount <= .0001:
 		return
 	var angles := _entry if entering else _rest
@@ -311,6 +316,11 @@ func _extend_step(sk: Skeleton3D) -> void:
 				leg.target = start.interpolate_with(leg.target, smoothstep(.042, .18, phase))
 				leg.target.origin.y = height
 			leg.target = leg.target.interpolate_with(inverse * leg.recovery, back)
+			# В исходнике пятка ещё в воздухе в момент фиксации.
+			# Опускаем её до высоты стойки до отрыва второй ноги.
+			var grounded := smoothstep(.15,.295,phase) * (1.-smoothstep(.63,.85,phase))
+			leg.target.origin.y = lerpf(leg.target.origin.y, (inverse * leg.recovery).origin.y, grounded)
+			leg.target.origin.y = minf(leg.target.origin.y, (inverse * leg.recovery).origin.y + .105)
 			if phase < .30 or phase > .625:
 				leg.landing = sk.global_transform * leg.target
 			else:
@@ -322,6 +332,7 @@ func _extend_step(sk: Skeleton3D) -> void:
 			# Задняя нога приходит в стойку, пока передняя ещё нагружена.
 			rest = rest.interpolate_with(inverse * leg.recovery, smoothstep(.38, .56, phase))
 			leg.target = rest.interpolate_with(leg.target, planted)
+			leg.target.origin.y = minf(leg.target.origin.y, rest.origin.y + .095)
 			if far:
 				# На возврате задняя стопа встречает вес на полушаге.
 				# Последний подшаг делаем, когда передняя нога уже на месте.

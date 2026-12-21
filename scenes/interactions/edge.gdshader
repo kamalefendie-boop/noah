@@ -15,7 +15,9 @@ void fragment() {
 	}
 	float hover = min(edge.b,edge.g);
 	float light = max(edge.g * 0.58, edge.b * 0.84) + 0.16 * hover;
-	float ink = max(light, edge.r * 0.45);
+	// Красный с примесью зелёного кодирует только недоступный ночью предмет.
+	float unavailable = edge.r * mix(0.45, 0.56, smoothstep(0.02, 0.08, edge.g));
+	float ink = max(light, unavailable);
 	vec3 tone = mix(vec3(0.62,0.84,0.78), vec3(0.52,1.0,0.85), light);
 	tone = mix(tone,vec3(0.86,1.0,0.91), hover);
 	vec3 rim = mix(vec3(0.035,0.09,0.085), tone, clamp(ink * 1.55,0.0,1.0));

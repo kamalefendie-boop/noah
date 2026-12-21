@@ -196,13 +196,33 @@ func _process_modification() -> void:
 		var active_clip := key in [POLE_IDLE, POLE_ATTACK]
 		var motion := player.get_animation(player.assigned_animation) if active_clip else POLEARMS.get_animation(POLE_IDLE)
 		var time := player.current_animation_position if active_clip else 0.0
+		# При первом входе в бой подводим обе руки к древку за время
+		# перехода из мирной позы. При возврате из выпада хват уже есть.
+		var entering := key == POLE_IDLE and bool(player.get_meta(&"pole_enter", false))
+		var mix := 1.0
+		var initial: Dictionary[int, Quaternion] = {}
+		if entering:
+			mix = smoothstep(0., .24, time / maxf(.001, absf(player.get_playing_speed())))
+			if mix < 1.:
+				for limb: String in ["RightUpperArm","RightLowerArm","RightHand","LeftUpperArm","LeftLowerArm","LeftHand"]:
+					var bone := sk.find_bone(limb)
+					if bone >= 0:
+						initial[bone] = sk.get_bone_pose_rotation(bone)
+			else:
+				player.remove_meta(&"pole_enter")
 		var shaft := _polearm(sk, motion, time / motion.length, sk.to_local(aim_world) if aiming else Vector3.ZERO)
+		for bone: int in initial:
+			sk.set_bone_pose_rotation(bone, initial[bone].slerp(sk.get_bone_pose_rotation(bone), mix))
+		if mix < .96:
+			main.visible = false
 		main.transform = shaft.scaled_local(Vector3.ONE * item_scale)
 		return
 	if not recorded and offhand != null and not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
 		BoardGrip.sword_clearance(sk, player)
 	if not recorded and weapon != "heavy_axe" and not preserve_free_pose and player != null and player.current_animation.begins_with("fight/"):
 		_smooth_hands(sk)
+	if recorded and weapon in ["hunter","thrower"]:
+		_knife_wrist(sk)
 	var right: Transform3D = _palm(sk, "Right", grip)
 	# По сечению исходных GLB у фальшиона и охотничьего ножа спуски
 	# со стороны -Z. Ось Y проходит сквозь рукоять и остаётся в кулаке.
@@ -217,20 +237,7 @@ func _process_modification() -> void:
 		var pivot:=sk.get_bone_global_pose(wrist).origin
 		Pose.turn(sk,wrist,roll)
 		right=Transform3D(Basis(roll)*right.basis,pivot+roll*(right.origin-pivot))
-	if offhand != null and recorded and clip.ends_with("melee_attack_horizontal") and not player.assigned_animation.contains("alt_"):
-		var dt := absf(player.current_animation_position - player.get_animation(player.current_animation).get_marker_time(&"contact"))
-		var target := sk.to_local(aim_world) if aiming else Vector3(0.,1.05,1.35)
-		var edge := right.origin.direction_to(target)
-		var arc := 1. - smoothstep(.055,.245,dt)
-		if arc > .0:
-			var line := right.basis.y.slerp(edge,arc).normalized()
-			# На возврате держим клинок по внутреннюю сторону щита.
-			var side := clampf((.14 - right.origin.x) / .86, 0., .98)
-			if line.x > side:
-				line = Vector3.RIGHT * side + line.slide(Vector3.RIGHT).normalized() * sqrt(1.-side*side)
-			right = _align(sk,"Right",right,_supported_by_arm(sk,"Right",line))
 	if offhand != null and recorded:
-		_smooth_hands(sk)
 		if weapon == "sword":
 			# В стойке выпрямляем запястье вместе с рукоятью. Оставляем
 			# движение кисти из записи на замахе и в момент контакта.
@@ -243,6 +250,30 @@ func _process_modification() -> void:
 			var arm := Pose.point(sk, "RightLowerArm").direction_to(Pose.point(sk, "RightHand"))
 			var palm := Pose.axes(sk,"Right").y
 			Pose.turn(sk, sk.find_bone("RightHand"), Quaternion(palm,arm), .8 * settle)
+		right = _palm(sk, "Right", grip)
+	if offhand != null and recorded and clip.ends_with("melee_attack_horizontal"):
+		var dt := player.current_animation_position - player.get_animation(player.current_animation).get_marker_time(&"contact")
+		var target := sk.to_local(aim_world) if aiming else Vector3(0.,1.05,1.35)
+		var edge := right.origin.direction_to(target)
+		var secondary := player.assigned_animation.contains("alt_")
+		var sweep_end := .245 if dt < 0. else .18
+		var arc := 1. - smoothstep(.055, (.15 if dt < 0. else .165) if secondary else sweep_end, absf(dt))
+		if arc > .0:
+			# Кромка проходит сквозь точку контакта вдоль взмаха.
+			# Если всё время целиться в одну точку, меч останавливается у щита.
+			var forearm := Pose.point(sk, "RightLowerArm").direction_to(Pose.point(sk, "RightHand"))
+			var cut := forearm.slide(edge).normalized()
+			var travel := (.22 if secondary else -.12) * tanh(dt * 24.)
+			edge = right.origin.direction_to(target + cut * (travel - .035 * item_scale) * (1. - smoothstep(.055, .125, absf(dt))))
+			var line := right.basis.y.slerp(edge,arc).normalized()
+			# На возврате держим клинок по внутреннюю сторону щита.
+			var side := clampf((.14 - right.origin.x) / .86, 0., .98)
+			if not secondary and line.x > side:
+				line = Vector3.RIGHT * side + line.slide(Vector3.RIGHT).normalized() * sqrt(1.-side*side)
+			right = _align(sk,"Right",right,_supported_by_arm(sk,"Right",line))
+	if offhand != null and recorded:
+		# Ограничиваем итоговое вращение после наведения, сохраняя хват.
+		_smooth_hands(sk)
 		right = _palm(sk, "Right", grip)
 	if weapon in ["axe","heavy_axe"] and free_recorded:
 		# У обоих топоров режущая кромка со стороны +Z. На обратном
@@ -264,8 +295,6 @@ func _process_modification() -> void:
 		var tip := (.264 if weapon == "hunter" else .238) * item_scale
 		if recorded:
 			var take := player.get_animation(player.current_animation)
-			if take.resource_name == "rear_reverse":
-				right.basis *= Basis(Vector3.FORWARD, PI)
 			if aiming:
 				var dt := absf(player.current_animation_position - take.get_marker_time(&"contact"))
 				right = _aim_edge(sk, right, Vector3.UP * tip, 1. - smoothstep(.035,.21,dt))
@@ -292,7 +321,7 @@ func _process_modification() -> void:
 			var at := player.get_animation(player.assigned_animation).get_marker_time(&"grip")
 			var w := smoothstep(at-.18,at,player.current_animation_position)
 			right = Handling.clear_draw(sk,right,length*item_scale,back,weapon=="heavy_axe",w)
-		elif not pulling:
+		elif not pulling and not (offhand != null and recorded and clip.ends_with("melee_attack_horizontal")):
 			right = Handling.clear_face(sk,right,length*item_scale,back)
 	if free_recorded:
 		right = _fit_grip(sk,right)
@@ -318,6 +347,24 @@ func _process_modification() -> void:
 			if pulling:
 				offset *= smoothstep(.60,.95,player.current_animation_position)
 			right.basis *= Basis(Vector3.UP, offset)
+		if aiming and weapon == "sword" and clip.ends_with("melee_attack_horizontal"):
+			var take := player.get_animation(player.assigned_animation)
+			var peak := take.get_marker_time(&"contact") if take.has_marker(&"contact") else take.length * .4
+			var at := player.current_animation_position - peak
+			var contact := 1. - smoothstep(.04, .18, absf(at))
+			if offhand == null:
+				# Корректируем высоту дуги от плеча, сохраняя скорость вдоль кромки.
+				right.basis *= Basis(Vector3.UP, deg_to_rad(8.) * contact)
+				var target := sk.to_local(aim_world)
+				var downward := clampf(.059 + (1. - target.y) * .14, .0, .10)
+				var pivot := Pose.point(sk, "RightUpperArm")
+				var adjust := Quaternion(Vector3.RIGHT, downward * contact)
+				Pose.turn(sk, sk.find_bone("RightUpperArm"), adjust)
+				right = Transform3D(Basis(adjust) * right.basis, pivot + adjust * (right.origin - pivot))
+			elif player.assigned_animation.contains("alt_"):
+				# Вторая дуга идёт вверх при высоком контакте, вниз при низком.
+				var rise := smoothstep(.86,1.11,sk.to_local(aim_world).y)
+				right.basis *= Basis(Vector3.UP, deg_to_rad(lerpf(44.,-23.,rise)) * contact)
 		if pulling:
 			# Разворачиваем гарду, когда она вышла из-за пояса.
 			var at := player.get_animation(player.assigned_animation).get_marker_time(&"grip")
@@ -460,7 +507,7 @@ func _smooth_hands(sk: Skeleton3D) -> void:
 		if continuous and _wrists.has(side):
 			var last := _wrists[side]
 			var angle := last.angle_to(q)
-			var limit := deg_to_rad(1440.)*elapsed
+			var limit := deg_to_rad(1180. if offhand != null else 1440.)*elapsed
 			if angle > limit:
 				var goal := last.slerp(q,limit/angle)
 				Pose.turn(sk, joint, goal*q.inverse())
@@ -489,6 +536,10 @@ func _fall(sk: Skeleton3D) -> void:
 ## Две точки на древке сняты с handProp.R/L в исходном FBX.
 ## Все координаты относительно таза, поэтому шаг не дублируется.
 func _polearm(sk: Skeleton3D, motion: Animation, phase: float, point: Vector3) -> Transform3D:
+	if motion.has_meta(&"strike_samples"):
+		var samples: PackedFloat32Array = motion.get_meta(&"strike_samples")
+		var pos := clampf(phase, 0., 1.) * (samples.size()-1)
+		phase = lerpf(samples[floori(pos)], samples[ceili(pos)], fmod(pos, 1.))
 	var hip := Pose.point(sk, "Hips")
 	var back := hip + _handle(motion, &"rear", phase)
 	var front := hip + _handle(motion, &"front", phase)
@@ -521,12 +572,12 @@ func _polearm(sk: Skeleton3D, motion: Animation, phase: float, point: Vector3) -
 	if player != null and player.assigned_animation.ends_with("react_large_gut"):
 		back.z += .14 * sin(PI*player.current_animation_position/player.current_animation_length)
 	# Оба хвата меняют положение одновременно с плечами.
-	if motion.has_marker(&"contact") and phase < .215 and POLEARMS.has_animation(POLE_IDLE):
+	if motion.has_marker(&"contact") and phase < .265 and POLEARMS.has_animation(POLE_IDLE):
 		var rest := POLEARMS.get_animation(POLE_IDLE)
 		var at: float = player.get_meta(&"spear_start",0.)
 		var rear_idle := _handle(rest, &"rear", at)
 		var lead_idle := _handle(rest, &"front", at)
-		var move := smoothstep(0., .215, phase)
+		var move := smoothstep(0., .265, phase)
 		back = (hip + rear_idle).lerp(back, move)
 		shaft = rear_idle.direction_to(lead_idle).slerp(shaft, move).normalized()
 		span = lerpf(rear_idle.distance_to(lead_idle), span, move)
@@ -652,6 +703,23 @@ func _prepare_grips() -> void:
 				var id: int = sk.find_bone(side + digit + suffix)
 				joints[id] = Quaternion(q[0], q[1], q[2], q[3]).normalized()
 		_targets[side] = joints
+
+
+## Не переворачиваем сталь внутри кулака в начале и конце Stabbing.
+## Для варианта с обратным хватом берём запястье из прямого укола Mixamo.
+func _knife_wrist(sk: Skeleton3D) -> void:
+	if not player.current_animation.begins_with("fight/"):
+		return
+	var take := player.get_animation(player.current_animation)
+	if take.resource_name != "rear_reverse":
+		return
+	var t := player.current_animation_position
+	var guard := preload("res://assets/anim/mixamo_weapons.res").get_animation("rear_forward")
+	var track := guard.find_track(^"%GeneralSkeleton:RightHand", Animation.TYPE_ROTATION_3D)
+	var wrist := sk.find_bone("RightHand")
+	var amount := smoothstep(.0,.56,t)*(1.-smoothstep(1.38,2.1,t))
+	var forward := guard.rotation_track_interpolate(track,guard.get_marker_time(&"contact")).normalized()
+	sk.set_bone_pose_rotation(wrist,sk.get_bone_pose_rotation(wrist).slerp(forward,amount))
 
 
 func _palm(sk: Skeleton3D, side: String, amount: float, limit_bend: bool = true) -> Transform3D:

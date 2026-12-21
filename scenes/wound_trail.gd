@@ -108,11 +108,15 @@ func _process(delta: float) -> void:
 		_disc(_fall(drop), right * 0.014 * _scale, up * minf(0.047, 0.018 + drop.w * 0.10) * _scale, FRESH, WET)
 	for i: int in _spots.size():
 		var spot: Vector4 = _spots[i]
-		var r: float = _radii[i]
+		var r: float = _radii[i] * .83
 		var center: Vector3 = Vector3(spot.x, spot.y, spot.z)
 		var along: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i + spot.z * 0.73)
 		var across: Vector3 = along.cross(Vector3.UP)
-		_disc(center, along * r, across * r * 0.79, WET, EDGE)
+		var stain := WET.lerp(EDGE, .54*smoothstep(.04,.18,r))
+		_disc(center, along * r, across * r * 0.66, stain, EDGE, spot.x+spot.z+i)
+		_disc(center + across*r*.38 - along*r*.57, along*r*.53, across*r*.24, stain, EDGE, spot.z)
+		_disc(center + along*r*.73 - across*r*.13, along*r*.61, across*r*.32, stain, EDGE, spot.x)
+		_disc(center - across*r*.52 + along*r*.19, along*r*.15, across*r*.44, stain, EDGE, spot.z)
 		_disc(center + across * r * 0.81 + along * r * 0.31, along * r * 0.21, across * r * 0.15, WET, EDGE)
 		_disc(center - along * r * 1.12, along * r * 0.09, across * r * 0.07, WET, EDGE)
 		_disc(center + along * r * 0.65 - across * r * 0.78, along * r * 0.06, across * r * 0.07, WET, EDGE)
@@ -121,11 +125,15 @@ func _process(delta: float) -> void:
 	_mesh.surface_end()
 
 
-func _disc(at: Vector3, x: Vector3, y: Vector3, middle: Color, rim: Color) -> void:
+func _disc(at: Vector3, x: Vector3, y: Vector3, middle: Color, rim: Color, phase: float = 0.) -> void:
 	var last: Vector3 = at + x
 	for i: int in range(1, 15):
 		var a: float = TAU * float(i) / 14.0
-		var p: Vector3 = at + (x * cos(a) + y * sin(a)) * (1.0 + 0.12 * sin(a * 5.0))
+		var ink: float = 1.0 + 0.12 * sin(a * 5.0)
+		if phase != 0.:
+			ink += .19*sin(phase+3.*a) + .13*cos(phase*1.7+6.*a)
+			if i == 14: ink = 1.
+		var p: Vector3 = at + (x * cos(a) + y * sin(a)) * ink
 		_mesh.surface_set_color(middle)
 		_mesh.surface_add_vertex(at)
 		_mesh.surface_set_color(rim)

@@ -3,6 +3,8 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
+uniform vec3 painted_block = vec3(0.);
+uniform bool reverse_handle = false;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
@@ -40,6 +42,8 @@ varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	vec3 d = world - anchor;
+	if (reverse_handle) { d.x = -d.x; }
+	d += painted_block;
 	vec2 screen = vec2(.707106781*(d.x-d.z),.54167522*(d.x+d.z)-.64278761*d.y);
 	coords = (center_px + screen*160.)/extent_px;
 }

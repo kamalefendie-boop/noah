@@ -343,14 +343,24 @@ func impact(who: String, word: String) -> void:
 		Sfx.play("blade_contact")
 	if not staged and not view.walking_in_combat():
 		WorldView.Motion.react(view, who, view.noah if who != Combat.NOAH else null, result)
-	var fx: Impact = Impact.new()
-	add_child(fx)
-	fx.play(at, result)
-	if result == "miss" or result == "pin" or staged or not InkFx.can_show():
+	# Портрет реагирует на каждое сообщение. Меч, щит и копьё уже оставили
+	# отпечаток в WorldView в кадре контакта. Не рисуем второй удар поверх него.
+	if result in ["miss", "pin"]:
+		var fx := Impact.new()
+		add_child(fx)
+		fx.play(at, result)
+	if result == "miss" or staged or not InkFx.can_show():
 		return
-	var dir: Vector3 = node.global_position - view.noah.global_position
 	var key: String = "%s:%d:%s" % [who, WorldState.step, result]
-	if result == "armor":
-		InkFx.fly(view, "armor_hold", at, -dir, key)
-	elif not (view._knife_pending and view._knife_event.get("target", "") == who and view._knife_event.has("mark")):
-		view.wound_at(who, at, dir)
+	var origin := WorldView.Motion.anchor(view, Combat.NOAH)
+	var hit := WorldView.Strike.locate(node, result, origin, at)
+	var pinned: bool = view._knife_pending and view._knife_event.get("target", "") == who and view._knife_event.has("mark")
+	if pinned:
+		# При повторном броске в ту же конечность берём именно свежую рану.
+		for pin: WorldView.EmbeddedKnife in view._embedded:
+			if is_same(pin.mark, view._knife_event.mark) and is_instance_valid(pin.wound):
+				hit.point = pin.wound.global_position
+				break
+	WorldView.Strike.show(view, hit, key, "thrower")
+	if result != "armor" and result != "pin" and not pinned:
+		view.wound_at(who, at, at - origin)
