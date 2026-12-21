@@ -212,10 +212,20 @@
       "areas": [
         "tests/test_integrated_game.gd",
         "tests/test_integrated_game.gd.uid",
-        "docs/reviews/integration-448.md"
+        "docs/reviews/integration-448.md",
+        "scenes/interactions",
+        "scenes/levels/camp_utensils.gd",
+        "scenes/levels/utensil_ink.gdshader",
+        "scenes/levels/utensil_ink.gdshader.uid",
+        "scenes/main.gd",
+        "scenes/stealth_overlay.gd",
+        "shaders/noah_xray.gdshader",
+        "shaders/noah_xray_mark.gdshader",
+        "tests/test_clarity.gd",
+        "tests/test_clarity.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-21T21:11:52+00:00"
+      "updated": "2026-12-21T21:19:47+00:00"
     }
   }
 }
