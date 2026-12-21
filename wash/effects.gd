@@ -58,7 +58,7 @@ func _flame(parent: Node3D, at: Vector3, key: String, size: float, phase: int) -
 	fx._mat.set_shader_parameter("mirror", phase % 2 == 1)
 
 
-func _glow(parent: Node3D, at: Vector3, size: float) -> void:
+func _glow(parent: Node3D, at: Vector3, size: float) -> MeshInstance3D:
 	var face := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * size
@@ -70,7 +70,7 @@ func _glow(parent: Node3D, at: Vector3, size: float) -> void:
 	face.material_override = tint
 	parent.add_child(face)
 	face.global_position = at + Vector3.UP * .018
-	glows.append(face)
+	return face
 
 
 func hearth(stage: Node3D, at: Vector3, key: String) -> void:
@@ -78,8 +78,8 @@ func hearth(stage: Node3D, at: Vector3, key: String) -> void:
 	view.set_meta(&"painted_soil", true)
 	var size := float(cfg.campfire_m[1 if key=="small_fire" else 0])
 	fires.append(at)
-	_glow(self, at, size * 4.2)
 	var effect := Hearth.new()
+	effect.ground_glow = _glow(self, at, size * 4.2).material_override as ShaderMaterial
 	add_child(effect)
 	effect.setup(stage.get("objects")[key],key,size,cfg,night)
 	hearths.append(effect)
@@ -110,7 +110,7 @@ func sync(combat: Dictionary) -> void:
 			areas[key] = oil
 			oil.rotation.y = float(phase % 8) * PI / 4.
 			if wanted[key][2]:
-				_glow(oil, point, 2.8)
+				glows.append(_glow(oil, point, 2.8))
 				var i := 0
 				for f: Array in cfg.flames:
 					_flame(oil, oil.to_global(Vector3(f[0], .04, f[1])), key, f[2], phase + i * 3)

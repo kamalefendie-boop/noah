@@ -128,3 +128,11 @@ func test_landed_hit_does_not_add_a_second_screen_stroke() -> void:
 		assert_eq(panel.get_child_count(), count)
 	panel.impact(Combat.NOAH, "мимо")
 	assert_eq(panel.get_child_count(), count + 1)
+
+
+func test_projected_drop_length_uses_the_view_direction() -> void:
+	var camera := Basis.from_euler(Vector3(deg_to_rad(-50.), deg_to_rad(45.), 0.))
+	assert_almost_eq(Burst.brush_length(Vector3.DOWN, camera.z), cos(deg_to_rad(50.)), .001)
+	assert_almost_eq(Burst.brush_length(camera.x * 2., camera.z), 1., .001)
+	assert_almost_eq(Burst.brush_length(camera.z, camera.z), 0., .001)
+	assert_eq(Burst.brush_length(Vector3.ZERO, camera.z), 0.)

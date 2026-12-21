@@ -117,6 +117,12 @@ func _nib(p: Vector3, x: Vector3, y: Vector3, shade: Color, light: Color) -> voi
 	_tri(p-x,p-y*.62,p+x*.31,light)
 	_tri(p+y,p+x*.48,p-y*.62,light)
 
+# Перо укорачивается при движении вдоль взгляда. Сама капля остаётся объёмной.
+static func brush_length(velocity: Vector3, eye: Vector3) -> float:
+	var projected := velocity.normalized().slide(eye)
+	return sqrt(clampf(projected.length_squared(), 0., 1.))
+
+
 func _draw_frame() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
@@ -127,7 +133,7 @@ func _draw_frame() -> void:
 	var blood := kind == "blood"
 	var wood := kind == "wood"
 	var steel := not (wood or blood)
-	var light := .65 if is_dark and not steel else 1.
+	var light := (.87 if wood else .79) if is_dark and not steel else 1.
 	sheet.clear_surfaces()
 	sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLES,paint)
 	var any := false
@@ -164,6 +170,7 @@ func _draw_frame() -> void:
 			pos = flight(land,kick,bounce)
 			travel = kick - Vector3.UP*G*bounce
 			r *= 1.-smoothstep(.0,2.*kick.y/G,bounce)
+		var reach := brush_length(travel, eye)
 		var forward := travel.slide(eye).normalized()
 		if forward.length_squared() < .001: forward = up
 		var across := eye.cross(forward)
@@ -171,18 +178,20 @@ func _draw_frame() -> void:
 		if blood:
 			var a := Color("410c10").darkened(1.-light)
 			var b := Color("9b1219").lerp(Color("631015"),smoothstep(.07,.39,t)).darkened(1.-light)
-			_nib(p,forward*r*(1.34+2.7*(1.-smoothstep(.02,.23,t))),across*r,a,b)
+			_nib(p,forward*r*(1.34+2.7*reach*(1.-smoothstep(.02,.23,t))),across*r,a,b)
 			_tri(p+forward*r*.48,p+across*r*.75,p+forward*r*.9,b)
 		elif wood:
 			var angle := float(item.a)+t*float(item.spin)
-			var x := (right*cos(angle)+up*sin(angle))*r*3.65
-			var y := eye.cross(x)*(.13+.19*absf(sin(angle*1.6)))
+			# Вращение щепки при падении поочерёдно открывает срез и кору.
+			var tilt := absf(cos(angle*.73 + float(item.a)))
+			var x := (right*cos(angle)+up*sin(angle))*r*(2.45+1.33*tilt)
+			var y := eye.cross(x)*(.09+.19*tilt)
 			_nib(p,x,y,Color("55270e").darkened(1.-light),Color("e29449").darkened(1.-light))
 			_tri(p-x*.72,p+y*.69,p+x*.13,Color("ffcf83").darkened(1.-light))
 		else:
 			var hot := 1.-smoothstep(.025,.43,t)
 			var color := Color("a54414").lerp(Color("ffce59"),hot)
-			var len_m := r*(2.+hot*10.)*smoothstep(.0,.038,t)
+			var len_m := r*(2.+hot*10.*reach)*smoothstep(.0,.038,t)
 			_nib(p,forward*len_m,across*r,color.darkened(.24),color)
 			if hot > .2: _nib(p+forward*len_m*.24,forward*len_m*.53,across*r*.53,color,Color("ffedac"))
 		any = true

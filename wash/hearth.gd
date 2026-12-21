@@ -9,6 +9,7 @@ var surfaces: Array[ShaderMaterial] = []
 var fire: ShaderMaterial
 var smoke: InkFx
 var lamp: OmniLight3D
+var ground_glow: ShaderMaterial
 var prop: Node3D
 var cfg: Dictionary
 var last_dark := false
@@ -44,7 +45,7 @@ func setup(owner_prop: Node3D, key: String, size: float, settings: Dictionary, d
 		part.material_overlay = mat
 		surfaces.append(mat)
 	_build_fire()
-	smoke = InkFx.fly(self,"smoke_loop",global_position+Vector3.UP*size*.27,Vector3.ZERO,key)
+	smoke = InkFx.fly(self,"smoke_loop",global_position+Vector3.UP*size*.34,Vector3.ZERO,key)
 	var part := smoke.get_child(0) as MeshInstance3D
 	var patch := part.mesh as QuadMesh
 	patch.subdivide_width = 8
@@ -54,7 +55,7 @@ func setup(owner_prop: Node3D, key: String, size: float, settings: Dictionary, d
 	smoke._mat.shader = FLAME
 	smoke._mat.set_shader_parameter("atlas",sheet)
 	smoke._mat.set_shader_parameter("frames",float(smoke._frames))
-	smoke._mat.set_shader_parameter("size",size*1.83)
+	smoke._mat.set_shader_parameter("size",size*1.96)
 	smoke._mat.set_shader_parameter("seed",phase)
 	smoke._mat.render_priority = TONGUES-1
 	smoke._mat.set_shader_parameter("smoke",true)
@@ -67,17 +68,17 @@ func setup(owner_prop: Node3D, key: String, size: float, settings: Dictionary, d
 # Сечения языков огня размещены между поленьями из paint_probe/hearth.gd.
 # В каждом векторе X, Z центра, радиус и высота. Для ближнего ряда оставляем просветы.
 const BIG := [
-	Vector4(-.354,-.153,.111,.373), Vector4(-.076,-.217,.151,.67),
-	Vector4(-.393,.026,.123,.425), Vector4(.167,-.262,.138,.42),
-	Vector4(-.222,.083,.117,.605), Vector4(.34,-.096,.091,.33),
-	Vector4(.04,-.032,.176,.855), Vector4(.244,.03,.127,.561),
+	Vector4(-.354,-.153,.111,.373), Vector4(-.076,-.217,.143,.86),
+	Vector4(-.393,.026,.123,.425), Vector4(.167,-.262,.126,.52),
+	Vector4(-.222,.083,.119,.74), Vector4(.34,-.096,.091,.33),
+	Vector4(.04,-.032,.168,1.08), Vector4(.244,.03,.115,.68),
 	Vector4(-.247,.23,.076,.279), Vector4(.068,.252,.093,.407),
 	Vector4(.241,.178,.071,.278)
 ]
 const LITTLE := [
-	Vector4(-.13,-.126,.083,.32), Vector4(.043,-.092,.105,.51),
+	Vector4(-.13,-.126,.082,.39), Vector4(.043,-.092,.101,.62),
 	Vector4(-.164,.036,.089,.29), Vector4(.166,-.044,.092,.335),
-	Vector4(-.036,.084,.093,.38), Vector4(.094,.111,.067,.23)
+	Vector4(-.036,.084,.091,.47), Vector4(.094,.111,.067,.23)
 ]
 const AROUND := 14
 const LEVELS := 16
@@ -113,6 +114,11 @@ func _build_fire() -> void:
 	piece.material_override = fire
 	add_child(piece)
 
+# Один ритм для высоты языков, жара углей, пятна света на земле и источника.
+static func fire_beat(t: float, surge: float) -> float:
+	return .84 + .30 * surge + .032 * sin(2.34 * t) + .015 * sin(3.84 * t)
+
+
 func update_heat(age: float,dark: bool) -> void:
 	if not is_instance_valid(prop): return
 	if dark!=last_dark:
@@ -120,11 +126,13 @@ func update_heat(age: float,dark: bool) -> void:
 		last_dark=dark
 	var t := age*4.4+phase
 	var surge := .5+.26*sin(t*.71)+.16*sin(t*1.39+.65)+.08*sin(t*2.85)
-	var beat := .838+.296*surge+.049*sin(2.34*t)+.026*sin(3.84*t)
+	var beat := fire_beat(t, surge)
+	if ground_glow != null:
+		ground_glow.set_shader_parameter("strength", (.65 if dark else .20) * beat)
 	for mat: ShaderMaterial in surfaces:
 		mat.set_shader_parameter("pulse",t*.38)
-		mat.set_shader_parameter("heat",beat*(1.55 if dark else .76))
-	var flow := Vector4(t,age,surge,1.8 if dark else 1.)
+		mat.set_shader_parameter("heat",beat*(1.31 if dark else .76))
+	var flow := Vector4(t,age,surge,1.46 if dark else 1.)
 	fire.set_shader_parameter("flow",flow)
 	smoke._mat.set_shader_parameter("flow",flow)
 	smoke._mat.set_shader_parameter("frame",fposmod(age*(6.5 if small else 7.5)+phase,float(smoke._frames)))
@@ -135,6 +143,6 @@ func update_heat(age: float,dark: bool) -> void:
 				lamp=child
 				break
 	if is_instance_valid(lamp):
-		lamp.light_color = Color("ffac55") if dark else Color("ffac60")
+		lamp.light_color = Color("ffad5c") if dark else Color("ffac60")
 		lamp.omni_attenuation = 1.48 if dark else 2.
 		lamp.light_energy = (3.65 if small else 5.85) * beat if dark else (1.68 if small else 2.2) * beat

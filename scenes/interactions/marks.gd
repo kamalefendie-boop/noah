@@ -119,6 +119,12 @@ func _distance_zone(rect: Rect2i) -> int:
 	return Rules.dist(cell, cell.clamp(rect.position, rect.end - Vector2i.ONE))
 
 
+# У очага подсвечиваем камни. Контур внутренних поленьев пробивался поверх огня.
+static func hearth_edges(meshes: Array) -> Array:
+	var ring := meshes.filter(func(part: MeshInstance3D) -> bool: return part.name.begins_with("rubble"))
+	return ring if not ring.is_empty() else meshes
+
+
 func _mesh_list(root: Node3D, key: String) -> Array:
 	var signature := [root.get_instance_id(), root.get_node_or_null("State"), root.get_child_count()]
 	if _parts.has(key) and _parts[key].signature == signature:
@@ -133,6 +139,8 @@ func _mesh_list(root: Node3D, key: String) -> Array:
 			continue
 		meshes.append(part)
 	var hearth: bool = _camp.get(key.get_slice(":", 1)) == root and not root.find_children("*", "OmniLight3D", false, false).is_empty()
+	if hearth:
+		meshes = hearth_edges(meshes)
 	_parts[key] = {"signature": signature, "meshes": meshes, "hearth": hearth}
 	return meshes
 

@@ -31,3 +31,40 @@ func test_logs_block_and_axe_have_separate_paint_anchors() -> void:
 	assert_gt(groups.logs, 0)
 	assert_gt(groups.block, 1)
 	assert_eq(groups.axe, 2)
+
+
+func test_foreshortened_fire_still_clears_the_logs() -> void:
+	var elevation := deg_to_rad(50.)
+	for jets: Array in [Hearth.BIG, Hearth.LITTLE]:
+		var tallest := 0.
+		var foreground := 0.
+		for jet: Vector4 in jets:
+			var projected := jet.w * cos(elevation)
+			tallest = maxf(tallest, projected)
+			if jet.x + jet.y > .18:
+				foreground = maxf(foreground, projected)
+		assert_gt(tallest, foreground + .12)
+		assert_gt(tallest, .36)
+		assert_lt(tallest, .80)
+
+
+func test_light_and_coals_breathe_at_the_same_rate() -> void:
+	for i: int in 60:
+		var t := float(i) / 5.
+		var low := Hearth.fire_beat(t, 0.)
+		var high := Hearth.fire_beat(t, 1.)
+		assert_between(low, .75, .95)
+		assert_between(high, 1., 1.25)
+		assert_gt(high, low)
+
+
+func test_outline_does_not_cross_flame() -> void:
+	var marks := preload("res://scenes/interactions/marks.gd")
+	var stone := MeshInstance3D.new()
+	var log_part := MeshInstance3D.new()
+	add_child_autofree(stone)
+	add_child_autofree(log_part)
+	stone.name = "rubble2"
+	log_part.name = "bark4"
+	assert_eq(marks.hearth_edges([stone, log_part]), [stone])
+	assert_eq(marks.hearth_edges([log_part]), [log_part])
