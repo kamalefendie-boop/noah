@@ -112,10 +112,11 @@
         "scenes/cast_equipment.gd",
         "scenes/levels/camp_motion.gd",
         "tests/test_motion_transitions.gd",
-        "tests/test_motion_transitions.gd.uid"
+        "tests/test_motion_transitions.gd.uid",
+        "scenes/combat_motion.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T23:26:13+00:00"
+      "updated": "2026-12-21T23:36:30+00:00"
     }
   }
 }
