@@ -86,25 +86,6 @@
       "note": "Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179).",
       "updated": "2026-12-20T22:45:12+00:00"
     },
-    "NO-436": {
-      "title": "Стелс без текста: цвет конуса, реакция, слух",
-      "issue": 436,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/stealth_overlay.gd",
-        "shaders/watch_field.gdshader",
-        "tests/test_danger_display.gd",
-        "tests/test_danger_display.gd.uid"
-      ],
-      "note": "Слито в main c6b9bb5f через #446",
-      "updated": "2026-12-21T19:59:08+00:00",
-      "slot": true,
-      "pr": 446,
-      "merging": true
-    },
     "NO-442": {
       "title": "Показ: выделить предметы с действием",
       "issue": 442,
