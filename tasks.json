@@ -151,7 +151,6 @@
         "scenes/levels/paint_probe/plaza.gd",
         "scenes/levels/utensil_ink.gdshader",
         "scenes/levels/utensil_ink.gdshader.uid",
-        "scenes/main.gd",
         "scenes/noah_draw.gd",
         "scenes/stealth_overlay.gd",
         "scenes/world_view.gd",
@@ -167,7 +166,6 @@
         "tests/test_combat_motion.gd",
         "tests/test_edge_trace.gd",
         "tests/test_edge_trace.gd.uid",
-        "tests/test_integrated_game.gd",
         "tests/test_integrated_game.gd.uid",
         "tests/test_patina.gd",
         "tests/test_patina.gd.uid",
@@ -176,10 +174,11 @@
         "tests/test_wash.gd",
         "tests/test_wash.gd.uid",
         "trace",
-        "wash"
+        "wash",
+        "scenes/levels/story_camp.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T21:23:00+00:00"
+      "updated": "2026-12-21T21:37:15+00:00"
     },
     "NO-449": {
       "title": "Установить игровой ракурс 50°/45° и начальное приближение 7",
