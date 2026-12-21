@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-438 · Слияние и проверка main — NO-438
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -20,7 +20,6 @@
 | [NO-422](https://github.com/kamalefendie-boop/noah/issues/422) | Основное прохождение в рисованном лагере и первая петля | Пауза | agent-864c8a764cfd3b92 | Автор 21.12 22:20: полная синхронизация локальной сборки 202cce43 и main ведёт Claude; снимки и пути серой арки пересобираются в одном PR · data/grey |
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-436](https://github.com/kamalefendie-boop/noah/issues/436) | Стелс без текста: цвет конуса, реакция, слух | Пауза | agent-864c8a764cfd3b92 | Автор 21.12 22:20: показ #436/#438 из локальной сборки 202cce43 (938841bf) переносит Claude в общий PR синхронизации · scenes/stealth_overlay.gd, shaders/watch_field.gdshader, tests/test_danger_display.gd, tests/test_danger_display.gd.uid |
-| [NO-438](https://github.com/kamalefendie-boop/noah/issues/438) | Места лагеря: время, ноша, тревога, хозяин | На ревью | agent-864c8a764cfd3b92 | [PR #446](https://github.com/kamalefendie-boop/noah/pull/446) · Слито в main c6b9bb5f через #446 · data/arc1/zones.json, data/arc1/errands.json, data/arc1/paths/ford_barrel_rp2.json, tests/test_zone_rules.gd |
 | [NO-442](https://github.com/kamalefendie-boop/noah/issues/442) | Показ: выделить предметы с действием | Пауза | agent-864c8a764cfd3b92 | Автор 21.12 22:20: готовый локальный показ ccd07ff7 (119/119) переносит Claude в общий PR синхронизации, без локальной истории · scenes/interactions, tests/test_interaction_marks.gd, tests/test_interaction_marks.gd.uid |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-445](https://github.com/kamalefendie-boop/noah/issues/445) | Исправить боевые переходы и контакт оружия после аудита анимаций | Пауза | codex-acec9c4146206888 | Локальные правки проверены. Публикация полной локальной сборки запрещена. Бронь до переноса при локальном объединении. · scenes/cast_equipment.gd, assets/anim/clearance.json, scenes/combat_motion.gd, tests/test_cast_equipment.gd, tests/test_combat_motion.gd, scenes/combat_footwork.gd |
