@@ -100,7 +100,7 @@ void fragment(){
 		vec3 color = mix(vec3(.39,.026,.002),vec3(.992,.143,.009),smoothstep(.06,.385,hot));
 		color = mix(color,vec3(1.,.472,.064),smoothstep(.4,.55,hot));
 		color = mix(color,vec3(1.,.831,.349),smoothstep(.61,.832,hot));
-		color.gb *= mix(vec2(1.),vec2(.63,.49),smoothstep(1.,1.62,flow.w));
+		color.gb *= mix(vec2(1.),vec2(1.34,.69),smoothstep(1.,1.62,flow.w));
 		float fringe = smoothstep(.015,.42,face+.08*strokes);
 		float fade = (1.-smoothstep(.70,1.,h+.057*strokes))*(.51+.50*lift);
 		float split = smoothstep(.005,.285,.06+grain*.29+strokes*.18+.24*face-.23*h);

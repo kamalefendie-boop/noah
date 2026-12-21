@@ -30,16 +30,12 @@ func test_crowd_and_top_edge() -> void:
 		assert_false(row.intersects(blocked.grow(3.)))
 
 
-func test_radial_lamp_keeps_world_light() -> void:
+func test_painted_night_does_not_draw_detection_cells() -> void:
 	var before := WorldState.fingerprint()
-	assert_almost_eq(StealthOverlay.lamp_strength(0.,3.,7.), 2., .001)
-	assert_almost_eq(StealthOverlay.lamp_strength(8.,3.,7.), 0., .001)
-	assert_gt(StealthOverlay.lamp_strength(3.,3.,7.), StealthOverlay.lamp_strength(Vector2(3,3).length(),3.,7.))
-	var last := 2.0
-	for i: int in 85:
-		var value := StealthOverlay.lamp_strength(float(i) * .1, 3., 7.)
-		assert_true(value <= last)
-		last = value
+	var tint := StealthOverlay.night_tint(Vector2i(16, 16), true)
+	for y in 16:
+		for x in 16:
+			assert_eq(tint.get_pixel(x, y).to_rgba32(), StealthOverlay.NIGHT[Senses.DARK].to_rgba32())
 	assert_eq(before, WorldState.fingerprint())
 
 
@@ -75,3 +71,23 @@ func test_only_one_sign_and_each_action_separate() -> void:
 		assert_true(primary == "" or primary in info.icons)
 		if info.active.has("say"): assert_eq(primary, "say")
 		assert_true(targets.describe(key,false).rows.is_empty())
+
+func test_fire_highlights_keep_midtones_and_noon_palette() -> void:
+	var scene := Node3D.new()
+	add_child_autofree(scene)
+	var sky := WorldEnvironment.new()
+	sky.environment = Environment.new()
+	scene.add_child(sky)
+	var lighting := preload("res://scenes/levels/story_camp.gd").new()
+	lighting.bind(scene)
+	var saved := WorldState.step
+	WorldState.step = Clock.time_to_step(2, 23, 0)
+	lighting.update()
+	var night := lighting.daylight.sample(23. / 24.)
+	assert_almost_eq(lighting.tint.sample(.5).r, night.r*.5, .001)
+	assert_gt(lighting.tint.sample(1.).r, night.r+.20)
+	WorldState.step = Clock.time_to_step(2, 12, 0)
+	lighting.update()
+	for value: float in [0., .45, .64, .92, 1.]:
+		assert_true(lighting.tint.sample(value).is_equal_approx(Color(value,value,value)))
+	WorldState.step = saved

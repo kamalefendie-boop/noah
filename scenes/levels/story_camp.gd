@@ -5,6 +5,10 @@ var tint := Gradient.new()
 var last_minute := -1
 
 
+func _init() -> void:
+	tint.add_point(.64, Color(.64, .64, .64))
+
+
 func bind(scene: Node3D) -> void:
 	for child: Node in scene.get_children():
 		if child is WorldEnvironment:
@@ -31,4 +35,9 @@ func update() -> void:
 	if minute == last_minute:
 		return
 	last_minute = minute
-	tint.set_color(1, daylight.sample(minute / 1440.0))
+	# Холодные тени сохраняют прежнюю кривую. У ярких углей остаётся
+	# запас яркости, иначе даже белое пламя ограничено цветом ночи.
+	var shade := daylight.sample(minute / 1440.0)
+	var night := 1. - smoothstep(.57, .94, shade.r)
+	tint.set_color(1, Color(shade.r*.64, shade.g*.64, shade.b*.64))
+	tint.set_color(2, shade.lerp(Color("e5dec6"), night))

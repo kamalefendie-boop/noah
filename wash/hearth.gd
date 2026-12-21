@@ -135,4 +135,6 @@ func update_heat(age: float,dark: bool) -> void:
 				lamp=child
 				break
 	if is_instance_valid(lamp):
-		lamp.light_energy=(1.68 if small else 2.2)*beat
+		lamp.light_color = Color("ffac55") if dark else Color("ffac60")
+		lamp.omni_attenuation = 1.48 if dark else 2.
+		lamp.light_energy = (3.65 if small else 5.85) * beat if dark else (1.68 if small else 2.2) * beat

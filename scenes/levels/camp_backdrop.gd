@@ -2,6 +2,7 @@ extends "res://scenes/levels/paint_probe/plaza.gd"
 ## В игре у росписи нет собственной камеры, модели, клавиш и цветокоррекции.
 var hero: Node3D
 var previous: Vector3
+var _night_fire := false
 
 
 func bind(target: Node3D, cam: Camera3D) -> void:
@@ -45,6 +46,12 @@ func inspect(_spot: Vector2, _zoom: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var dark := not Clock.is_daylight(WorldState.step)
+	if dark != _night_fire:
+		_night_fire = dark
+		ground_plate.material_override.set_shader_parameter("hearth_light", dark)
+		for material: ShaderMaterial in ink.values():
+			material.set_shader_parameter("hearth_light", dark)
 	var pos := actor.global_position
 	var motion := pos - previous
 	previous = pos
