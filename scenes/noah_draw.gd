@@ -1,11 +1,17 @@
 extends "res://scenes/cast_equipment.gd"
 ## Один нож проходит путь от правой ладони до цели. Нагрудные ножи остаются на костюме.
 var settings: Dictionary = Pose.config["draw"]
-const THROWS: Dictionary[StringName, Animation] = {
-	&"noah_throw": preload("res://assets/anim/noah_throw.res"),
-	&"noah_throw_precise": preload("res://assets/anim/noah_throw_precise.res"),
-	&"noah_throw_close": preload("res://assets/anim/noah_throw_close.res"),
-}
+## Точный и ближний броски — из полной локальной сборки; без них Ной бросает обычным броском.
+static var THROWS: Dictionary[StringName, Animation] = _throws()
+
+
+static func _throws() -> Dictionary[StringName, Animation]:
+	var out: Dictionary[StringName, Animation] = {&"noah_throw": preload("res://assets/anim/noah_throw.res")}
+	for key: StringName in [&"noah_throw_precise", &"noah_throw_close"]:
+		var clip: Animation = OptionalAssets.resource("res://assets/anim/%s.res" % key) as Animation
+		if clip != null:
+			out[key] = clip
+	return out
 var impact_time: float = 0.0
 var release_time: float = 0.0
 var destination: Vector3
@@ -39,9 +45,9 @@ func throwing() -> bool:
 
 
 func throw_key(distance: float, part: String) -> StringName:
-	if part == "precise":
+	if part == "precise" and THROWS.has(&"noah_throw_precise"):
 		return &"noah_throw_precise"
-	if distance <= float(settings["close_throw_m"]):
+	if distance <= float(settings["close_throw_m"]) and THROWS.has(&"noah_throw_close"):
 		return &"noah_throw_close"
 	return &"noah_throw"
 

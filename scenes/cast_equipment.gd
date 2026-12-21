@@ -13,7 +13,8 @@ const Drop = preload("res://scenes/fall_equipment.gd")
 var _drop: Drop
 var preserve_free_pose: bool = false
 const ARROW_CLIP: StringName = &"shooting_arrow"
-const POLEARMS: AnimationLibrary = preload("res://assets/anim/polearm.res")
+## Движения копья — из полной локальной сборки; без файла копьё держится как обычное оружие.
+static var POLEARMS: AnimationLibrary = OptionalAssets.library("res://assets/anim/polearm.res")
 const POLE_IDLE := "polearm_idle"
 const POLE_ATTACK := "polearm_thrust"
 const RELEASE: float = 3.16
@@ -190,7 +191,7 @@ func _process_modification() -> void:
 	# Поправка выпада вращает позвоночник. Направление взгляда ограничиваем после неё.
 	if not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
 		Pose.steady_head(sk, recorded or (player != null and player.current_animation.begins_with("fight/")))
-	if weapon == "spear" and not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
+	if weapon == "spear" and POLEARMS.has_animation(POLE_IDLE) and not preserve_free_pose and (player == null or not Fall.SECONDS.has(player.assigned_animation)):
 		var key := player.assigned_animation.get_file().trim_prefix("alt_") if player != null else ""
 		var active_clip := key in [POLE_IDLE, POLE_ATTACK]
 		var motion := player.get_animation(player.assigned_animation) if active_clip else POLEARMS.get_animation(POLE_IDLE)
@@ -520,7 +521,7 @@ func _polearm(sk: Skeleton3D, motion: Animation, phase: float, point: Vector3) -
 	if player != null and player.assigned_animation.ends_with("react_large_gut"):
 		back.z += .14 * sin(PI*player.current_animation_position/player.current_animation_length)
 	# Оба хвата меняют положение одновременно с плечами.
-	if motion.has_marker(&"contact") and phase < .215:
+	if motion.has_marker(&"contact") and phase < .215 and POLEARMS.has_animation(POLE_IDLE):
 		var rest := POLEARMS.get_animation(POLE_IDLE)
 		var at: float = player.get_meta(&"spear_start",0.)
 		var rear_idle := _handle(rest, &"rear", at)

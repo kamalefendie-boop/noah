@@ -412,11 +412,15 @@ func rehearsing() -> bool:
 func rehearse(distance: float, part: String) -> void:
 	if not rehearse_throws or _noah_anim == null or _noah_dying or rehearsing():
 		return
+	var lib: AnimationLibrary = OptionalAssets.library("res://assets/anim/noah_rehearsal.res")
+	var key: StringName = _held_knife.throw_key(distance, part)
+	if not lib.has_animation(key):
+		return  # репетиция броска — только в полной локальной сборке
 	if not _noah_anim.has_animation_library(&"rehearsal"):
-		_noah_anim.add_animation_library(&"rehearsal", preload("res://assets/anim/noah_rehearsal.res"))
+		_noah_anim.add_animation_library(&"rehearsal", lib)
 	_held_knife.hold_knife(false)
 	_noah_anim.speed_scale = 1.0
-	_noah_anim.play("rehearsal/" + String(_held_knife.throw_key(distance, part)), 0.08)
+	_noah_anim.play("rehearsal/" + String(key), 0.08)
 
 
 func throw_knife(distance: float, part: String, hit: bool) -> bool:

@@ -12,7 +12,8 @@ const Gear = preload("res://scenes/cast_equipment.gd")
 const Style = preload("res://scenes/cast_style.gd")
 const Ground = preload("res://scenes/ground_step.gd")
 const FallPose = preload("res://scenes/fall_pose.gd")
-const DRAW: AnimationLibrary = preload("res://assets/anim/draw_weapons.res")
+## Выхват оружия — из полной локальной сборки; без файла бойцы встают в стойку без выхвата.
+static var DRAW: AnimationLibrary = OptionalAssets.library("res://assets/anim/draw_weapons.res")
 const DRAW_CLIPS := {"sword":"sword", "falchion":"sword", "axe":"under", "heavy_axe":"over",
 		"bow":"bow", "shortbow":"bow"}
 const ITEMS: Dictionary = {
@@ -255,6 +256,8 @@ func show_gear(armed: bool) -> void:
 ## для загрузки сохранения, тел на земле и предварительного просмотра.
 func draw_weapon() -> bool:
 	if equipment == null or civilian or _dead or not DRAW_CLIPS.has(equipment.weapon):
+		return false
+	if not DRAW.has_animation(DRAW_CLIPS[equipment.weapon]):
 		return false
 	if WorldView.Motion.acting(_anim) or _anim.assigned_animation == fall.clip_name:
 		return false
