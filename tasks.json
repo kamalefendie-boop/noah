@@ -157,14 +157,14 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-b2c7d5e605c46149",
+      "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/interactions",
         "tests/test_interaction_marks.gd",
         "tests/test_interaction_marks.gd.uid"
       ],
-      "note": "Локальный показ готов, 119/119. Ждёт просмотра и переноса без публикации.",
-      "updated": "2026-12-21T19:18:20+00:00"
+      "note": "Автор 21.12 22:20: готовый локальный показ ccd07ff7 (119/119) переносит Claude в общий PR синхронизации, без локальной истории",
+      "updated": "2026-12-21T19:38:16+00:00"
     },
     "NO-444": {
       "title": "Повторный аудит анимаций игры и источников движений",
