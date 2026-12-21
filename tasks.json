@@ -173,7 +173,24 @@
       "issue": 447,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/levels/camp_backdrop.gd",
+        "scenes/levels/paint_probe/plaza.gd",
+        "shaders/paint_probe/plaza.gdshader",
+        "tests/test_camp_hearth.gd",
+        "tests/test_camp_hearth.gd.uid",
+        "wash/hearth.gd",
+        "wash/hearth.gd.uid",
+        "wash/flame.gdshader",
+        "wash/flame.gdshader.uid",
+        "wash/kiln.gdshader",
+        "wash/kiln.gdshader.uid",
+        "wash/wash.json"
+      ],
+      "note": "",
+      "updated": "2026-12-21T21:00:02+00:00"
     }
   }
 }
