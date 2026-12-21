@@ -159,10 +159,15 @@
       "state": "active",
       "owner": "codex-b2c7d5e605c46149",
       "areas": [
-        "scenes/people_page.gd"
+        "scenes/interactions",
+        "scenes/hud.gd",
+        "scenes/exploration/person_menu.gd",
+        "scenes/main.gd",
+        "tests/test_interaction_marks.gd",
+        "tests/test_interaction_marks.gd.uid"
       ],
       "note": "База codex/422-current-local 202cce43, GUT 1698/1700, 2 pending. Остались выделение и 5 значков. Обновить scope. Только локально.",
-      "updated": "2026-12-21T18:54:16+00:00"
+      "updated": "2026-12-21T18:55:21+00:00"
     }
   }
 }
