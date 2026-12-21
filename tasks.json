@@ -202,10 +202,11 @@
         "tests/test_tent.gd",
         "tests/test_wayfinding.gd",
         "scenes/main.gd",
-        "tests/test_integrated_game.gd"
+        "tests/test_integrated_game.gd",
+        "scenes/levels/combined_camp.gd"
       ],
       "note": "",
-      "updated": "2026-12-21T21:37:44+00:00"
+      "updated": "2026-12-21T21:38:12+00:00"
     }
   }
 }
