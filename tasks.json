@@ -53,7 +53,7 @@
       "after": [],
       "manual": false,
       "state": "review",
-      "owner": "codex-bf67085b3ca62275",
+      "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "docs/art/camp",
         "scenes/levels/mill/kit.gd",
@@ -73,8 +73,8 @@
         "scenes/levels/camp/prop.gd.uid",
         "scenes/levels/camp/tent_styles.json"
       ],
-      "note": "6cf9423b. GUT 1397 прошли, 2 ожидают. Запуск и CI успешны. Раскладка, camp_test.gd и тест раскладки переходят NO-399 по решению о дереве.",
-      "updated": "2026-12-20T02:18:07+00:00",
+      "note": "PR 401 на 6cf9423b входит в PR 431 на 066d9bcf. CI прошёл. Решение по PR 401 за координатором.",
+      "updated": "2026-12-21T00:49:11+00:00",
       "slot": true,
       "pr": 401
     },
