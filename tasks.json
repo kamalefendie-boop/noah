@@ -113,7 +113,21 @@
       "issue": 436,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "scenes/stealth_overlay.gd",
+        "shaders/watch_field.gdshader",
+        "scenes/watch_feedback.gd",
+        "scenes/edge_marks.gd",
+        "scenes/figure_labels.gd",
+        "scenes/wayfinding.gd",
+        "scenes/vis_eye.gd",
+        "tests/test_danger_display.gd",
+        "tests/test_danger_display.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-21T18:19:01+00:00"
     },
     "NO-438": {
       "title": "Места лагеря: время, ноша, тревога, хозяин",
