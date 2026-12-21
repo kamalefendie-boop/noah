@@ -83,7 +83,7 @@
       "issue": 399,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-bf67085b3ca62275",
       "areas": [
         "docs/art/paint-probe",
@@ -95,7 +95,7 @@
         "tests/test_paint_probe.gd.uid"
       ],
       "note": "36ad4128. Claude принял. GUT 1460 из 1462, 2 pending. Обе арки совпали, запуск прошёл. Ждём CI. Каркас #401 включён.",
-      "updated": "2026-12-20T21:36:59+00:00",
+      "updated": "2026-12-21T00:12:19+00:00",
       "slot": true,
       "pr": 431
     },
