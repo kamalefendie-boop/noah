@@ -4,11 +4,11 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_back, shadows_disabled;
 stencil_mode write, compare_always, 9;
 
-// Запас на движение подола относительно исходной сетки. Меньше смещения
-// силуэта (0,12 м), так что преграда по-прежнему закрывает саму метку.
+// Запас на глубину собственной одежды, рук и снаряжения в проекции камеры.
+// Сдвиг меньше, чем у силуэта. Стена перед героем по-прежнему закрывает метку.
 void vertex() {
 	vec4 view_pos = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	view_pos.z += 0.075;
+	view_pos.z += 0.30;
 	POSITION = PROJECTION_MATRIX * view_pos;
 }
 

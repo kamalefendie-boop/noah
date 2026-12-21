@@ -62,7 +62,7 @@ func test_world_view_installs_one_marker_without_changing_the_world() -> void:
 
 
 func test_waking_reveals_noah_then_restores_the_prop() -> void:
-	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
+	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
 	_prop.show()
 	_prop.transparency = 0.15
 	_view.waking = true

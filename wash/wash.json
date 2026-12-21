@@ -1,0 +1,51 @@
+{
+	"cold_nights": true,
+	"breath_seconds": 2.45,
+	"breath_size": 1.06,
+	"step_m": 0.53,
+	"print_m": 0.49,
+	"print_s": 9,
+	"prints": 24,
+	"pools": 12,
+	"heat_m": 1.55,
+	"oil_m": 1.18,
+	"smoke_m": 1.95,
+	"flames": [
+		[
+			-0.26,
+			0.02,
+			0.56
+		],
+		[
+			0.05,
+			-0.16,
+			0.83
+		],
+		[
+			0.24,
+			0.18,
+			0.58
+		],
+		[
+			-0.09,
+			0.21,
+			0.45
+		]
+	],
+	"campfire_m": [
+		1.32,
+		0.93
+	],
+	"ash_day": "a0876871",
+	"ash_night": "b597776e",
+	"smoke_day": "d8cbb5d6",
+	"smoke_night": "eee5d3d9",
+	"breath": "e1e1d7ed",
+	"wet": "100a07ef",
+	"oil": "241710d5",
+	"blood": "72160feb",
+	"dust_m": 1.27,
+	"dust_sun": "d9b685ed",
+	"dust_dark": "ada59ca8",
+	"near_limit": 10
+}

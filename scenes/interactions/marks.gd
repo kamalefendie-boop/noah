@@ -13,6 +13,33 @@ var _camp: Dictionary = {}
 var _old_alt := false
 var _parts: Dictionary = {}
 var _next_commands := 0
+var _reserved: Array[Rect2] = []
+const NIGHT_OBJECT := 4
+
+## Весь ряд движется вместе. Не записываем свои области в раскладку мира.
+static func badge_box(screen: Rect2, goal: Rect2, busy: Array[Rect2]) -> Rect2:
+	var area := screen.grow(-6.0)
+	var box := WorldView.FigureLabels.place(area, goal.get_center(), goal.size, busy, Rect2())
+	# Чуть сдвигаем ряд, если над краем имени стоит другой человек.
+	for offset: float in [-.25, .25, -.5, .5]:
+		if goal.position.distance_squared_to(box.position) <= pow(goal.size.x * absf(offset), 2):
+			break
+		var anchor := goal.get_center() + Vector2(goal.size.x * offset, 0)
+		var candidate := WorldView.FigureLabels.place(area, anchor, goal.size, busy, Rect2())
+		if goal.position.distance_squared_to(candidate.position) >= goal.position.distance_squared_to(box.position):
+			continue
+		var clear := true
+		for obstacle: Rect2 in busy:
+			if candidate.intersects(obstacle.grow(3.0)):
+				clear = false
+				break
+		if clear:
+			box = candidate
+	for other: Rect2 in busy:
+		if box.intersects(other.grow(3.0)):
+			return Rect2()
+	return box
+
 
 
 func bind(world: WorldView, ui: Hud) -> void:
@@ -44,11 +71,15 @@ func pointed() -> String:
 	return best
 
 
+var card: Dictionary = {}
+
 func hint() -> String:
+	card = {}
 	var key := pointed()
 	if key == "" or not targets.has_target(key) or not WorldState.combat.is_empty():
 		return ""
-	return targets.describe(key, true).tip
+	card = targets.describe(key, true)
+	return card.tip
 
 
 func _process(_delta: float) -> void:
@@ -88,6 +119,12 @@ func _distance_zone(rect: Rect2i) -> int:
 	return Rules.dist(cell, cell.clamp(rect.position, rect.end - Vector2i.ONE))
 
 
+# У очага подсвечиваем камни. Контур внутренних поленьев пробивался поверх огня.
+static func hearth_edges(meshes: Array) -> Array:
+	var ring := meshes.filter(func(part: MeshInstance3D) -> bool: return part.name.begins_with("rubble"))
+	return ring if not ring.is_empty() else meshes
+
+
 func _mesh_list(root: Node3D, key: String) -> Array:
 	var signature := [root.get_instance_id(), root.get_node_or_null("State"), root.get_child_count()]
 	if _parts.has(key) and _parts[key].signature == signature:
@@ -102,6 +139,8 @@ func _mesh_list(root: Node3D, key: String) -> Array:
 			continue
 		meshes.append(part)
 	var hearth: bool = _camp.get(key.get_slice(":", 1)) == root and not root.find_children("*", "OmniLight3D", false, false).is_empty()
+	if hearth:
+		meshes = hearth_edges(meshes)
 	_parts[key] = {"signature": signature, "meshes": meshes, "hearth": hearth}
 	return meshes
 
@@ -109,6 +148,9 @@ func _mesh_list(root: Node3D, key: String) -> Array:
 func update_marks(cam: Camera3D, active: bool, focus: String, inspect: bool) -> void:
 	edges.begin(cam)
 	badges.clear()
+	_reserved.clear()
+	if active and view and view.figure_labels().laid_for(cam):
+		_reserved.assign(view.figure_labels().occupied_rects())
 	borders.clear()
 	if active:
 		for key: String in targets.ids:
@@ -156,7 +198,7 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 	var info := targets.describe(key, false)
 	var style := 3 if focused else (2 if inspect else 1)
 	if not info.enabled:
-		style = 0
+		style = NIGHT_OBJECT if kind == "object" and not Clock.is_daylight(WorldState.step) else 0
 	if zone.has_area():
 		var line := Wayfinding.zone_outline(zone, cam)
 		if focused:
@@ -173,11 +215,22 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 				edges.trace(part, style, _parts[key].hearth)
 	if focused or inspect:
 		var side := 32.0 if focused else 24.0
-		var point := screen - Vector2(side * info.icons.size() * .5, side)
-		for role: String in info.icons:
-			badges.append({"icon": Signs.icon(role), "box": Rect2(point, Vector2.ONE * side),
-					"alpha": 1.0 if info.active.has(role) else .52})
-			point.x += side
+		var role := primary(info)
+		if role.is_empty(): return
+		var group := Rect2(screen - Vector2(side * .5, side), Vector2.ONE * side)
+		if not bounds.intersects(group): return
+		group = badge_box(bounds, group, _reserved)
+		if not group.has_area(): return
+		_reserved.append(group)
+		badges.append({"icon": Signs.icon(role), "box": group,
+				"alpha": 1.0 if info.active.has(role) else .52})
+
+
+static func primary(info: Dictionary) -> String:
+	if "say" in info.active: return "say"
+	for role: String in info.icons:
+		if role in info.active: return role
+	return "" if info.icons.is_empty() else str(info.icons[0])
 
 
 func _draw() -> void:

@@ -196,6 +196,8 @@ static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String =
 			blend = .29
 		if mixer.assigned_animation.begins_with("draw/"):
 			blend = .42 if archer else .32
+		if weapon == "spear":
+			mixer.set_meta(&"pole_enter", not mixer.assigned_animation.begins_with("fight/"))
 		mixer.play(key, blend, pace)
 
 
@@ -559,6 +561,8 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		cue = contact - 0.10
 	attack_time = duration
 	play(data, clip, duration, alternate)
+	if e.k == "hit" and view.motion == self:
+		view.trace_attack()
 	if attacker != null:
 		feet = attacker.find_child("Footwork", true, false) as Footwork
 
@@ -628,7 +632,10 @@ func place() -> void:
 				match take.resource_name:
 					"rear_forward": reach = .75
 					"lead_forward": reach = .64 if hit_weapon == "knife" else .70
-					"rear_reverse": reach = .69 if hit_weapon == "knife" else .76
+					"rear_reverse":
+						reach = .69 if hit_weapon == "knife" else .72
+						if hand.player.get_meta(&"cast_style", "") == "goblin":
+							reach = .80
 			push = clampf(distance - reach, -.20, .74)
 		if guarded:
 			push = maxf(-.51, push - .42)

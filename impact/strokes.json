@@ -1,0 +1,17 @@
+{
+	"hold": {"heavy_axe":0.050, "axe":0.034, "war_hammer":0.050, "war_pick":0.050, "hammer":0.050, "mace":0.034},
+	"blood": {
+		"thrust":[0.60, 0.63, 0.34, 6, 1.65],
+		"pierce":[0.51, 0.48, 0.43, 4, 1.35],
+		"cut":[0.81, 0.95, 0.74, 9, 2.15],
+		"chop":[0.88, 1.14, 0.95, 12, 2.38]
+	},
+	"steel":[11, 3.15, 0.93],
+	"rim":[8, 2.75, 0.88],
+	"wood":[8, 2.35, 0.84],
+	"max_bursts":12,
+	"stain_seconds":6.0,
+	"stain_limit":28,
+	"trail_width":{"sword":0.24,"falchion":0.245,"heavy_axe":0.295,"axe":0.26},
+	"trail_life":{"sword":0.092,"falchion":0.092,"heavy_axe":0.115,"axe":0.104}
+}

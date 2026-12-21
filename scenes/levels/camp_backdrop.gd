@@ -2,6 +2,7 @@ extends "res://scenes/levels/paint_probe/plaza.gd"
 ## В игре у росписи нет собственной камеры, модели, клавиш и цветокоррекции.
 var hero: Node3D
 var previous: Vector3
+var _night_fire := false
 
 
 func bind(target: Node3D, cam: Camera3D) -> void:
@@ -27,7 +28,7 @@ func _ready() -> void:
 	for id: String in ["big_fire", "small_fire"]:
 		var hearth: Node3D = objects[id]
 		if InkFx.can_show():
-			InkFx.fly(self, "fire_loop", hearth.global_position + Vector3.UP * .48, Vector3.ZERO, id)
+			get_parent().wash.hearth(self, hearth.global_position, id)
 			var glow := OmniLight3D.new()
 			glow.light_color = Color("ffac60")
 			glow.omni_range = 4.5 if id == "big_fire" else 2.8
@@ -45,6 +46,12 @@ func inspect(_spot: Vector2, _zoom: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var dark := not Clock.is_daylight(WorldState.step)
+	if dark != _night_fire:
+		_night_fire = dark
+		ground_plate.material_override.set_shader_parameter("hearth_light", dark)
+		for material: ShaderMaterial in ink.values():
+			material.set_shader_parameter("hearth_light", dark)
 	var pos := actor.global_position
 	var motion := pos - previous
 	previous = pos

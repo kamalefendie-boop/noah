@@ -81,6 +81,7 @@ func attach(data: Dictionary, wound_data: Dictionary, gear: NoahFigure.HandGear,
 		var spread: float = (1.0 if index % 2 else -1.0) * ceilf(index * 0.5)
 		at += axes.x * 0.05 * spread
 	blade.global_transform = Transform3D(axes.scaled(Vector3.ONE * gear.item_scale), at)
+	if InkFx.can_show(): preload("res://impact/patina.gd").stain(blade,"thrower")
 	wound = Trail.new()
 	wound.bind(root, socket, at + axes.y * (gear._tip - 0.045), "thrower")
 	if bone >= 0:

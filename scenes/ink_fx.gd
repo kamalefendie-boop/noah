@@ -20,8 +20,11 @@ uniform vec3 dir_world = vec3(1.0, 0.0, 0.0);
 uniform bool directed = false;
 uniform float near_limit = 1.5;
 uniform float size = 1.0;
+uniform bool flame = false;
+uniform bool mirror = false;
+uniform float anchor = 0.0;
 void vertex() {
-	vec2 v = VERTEX.xy * size;
+	vec2 v = (VERTEX.xy + vec2(anchor,0.0)) * size;
 	vec3 center = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	if (directed) {
 		vec3 d = (VIEW_MATRIX * vec4(dir_world, 0.0)).xyz;
@@ -34,8 +37,16 @@ void vertex() {
 }
 void fragment() {
 	float col = floor(frame);
-	vec4 t = texture(atlas, vec2((UV.x + col) / frames, UV.y));
+	vec2 uv = vec2(mirror ? 1.-UV.x : UV.x, UV.y);
+	vec4 t = texture(atlas, vec2((uv.x + col) / frames, uv.y));
 	ALBEDO = tint.rgb;
+	if (flame) {
+		// Внутренняя краска повторяет рисунок того же кадра с общей линией основания.
+		vec2 core = (uv - vec2(.5,.842))*vec2(1.46,1.52)+vec2(.5,.842);
+		float hot = texture(atlas,vec2((clamp(core.x,.002,.998)+col)/frames,clamp(core.y,.002,.998))).a;
+		vec3 amber = mix(vec3(.81,.106,.017),vec3(1.,.51,.115),smoothstep(.19,.89,uv.y));
+		ALBEDO = mix(amber,vec3(1.,.85,.41),hot)*1.38;
+	}
 	ALPHA = t.a * tint.a;
 }
 """
@@ -43,6 +54,8 @@ void fragment() {
 static var _d: Dictionary = {}
 static var _shader: Shader = null
 static var _textures: Dictionary = {}
+static var _sheets: Dictionary = {}
+var _finish: ShaderMaterial
 
 var _fps: float = 10.0
 var _frames: int = 1
@@ -80,8 +93,9 @@ static func pick(id: String, key: String) -> int:
 
 ## Сколько кадров в атласе: ширина / 512.
 static func frames_of(file: String) -> int:
-	var img: Image = _image(file)
-	return 0 if img == null else img.get_width() / FRAME
+	if not ResourceLoader.exists(DIR + file + ".png"):
+		return 0
+	return _texture(file).get_width() / FRAME
 
 
 static func _image(file: String) -> Image:
@@ -113,6 +127,11 @@ static func check() -> Array[String]:
 			errors.append(at + " — kind: fly или ground")
 		if not (data().get("colors", {}) as Dictionary).has(str(e.get("color", ""))):
 			errors.append(at + " — нет такого цвета «%s»" % e.get("color", ""))
+		if e.get("kind") in ["fly", "ground"]:
+			if typeof(e.get("loop")) != TYPE_BOOL or (e.kind == "ground" and bool(e.loop)):
+				errors.append(at + " — неверная петля")
+			if float(e.get("fps", 0.)) <= 0. or float(e.get("size", 0.)) <= 0.:
+				errors.append(at + " — неверная частота или размер")
 		var files: Array = e.get("files", [])
 		if files.is_empty():
 			errors.append(at + " — нет files")
@@ -125,6 +144,14 @@ static func check() -> Array[String]:
 		if e.has("stains") and (e["stains"] as Array).size() != files.size():
 			errors.append(at + " — stains: по одной на вариант")
 	return errors
+
+
+## Позволяет различать соседние огни без обращения к генератору мира.
+func dress(size: float, color: Color, phase: int = 0) -> void:
+	_mat.set_shader_parameter("size", size)
+	_mat.set_shader_parameter("tint", color)
+	_t = float(phase % _frames) / _fps
+	_mat.set_shader_parameter("frame", float(phase % _frames))
 
 
 ## Летящий эффект в точке at (мир), dir — направление удара в мире (для направленных). key — для варианта.
@@ -143,6 +170,7 @@ static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: Stri
 	fx._mat.set_shader_parameter("atlas", _texture(file))
 	fx._mat.set_shader_parameter("frames", float(fx._frames))
 	fx._mat.set_shader_parameter("tint", _color(e))
+	fx._mat.set_shader_parameter("flame", id == "fire_loop")
 	fx._mat.set_shader_parameter("directed", bool(e.get("dir", false)) and dir.length() > 0.01)
 	fx._mat.set_shader_parameter("dir_world", dir.normalized() if dir.length() > 0.01 else Vector3.RIGHT)
 	fx._mat.set_shader_parameter("near_limit", float(data().get("near_limit", 1.5)))
@@ -164,23 +192,30 @@ static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: Stri
 
 
 ## Лежащий эффект на земле в точке at: Decal сверху; кадры роста, потом остаётся stain (или последний кадр).
-static func ground(parent: Node3D, id: String, at: Vector3, key: String) -> InkFx:
+static func ground(parent: Node3D, id: String, at: Vector3, key: String, stamp: int = -1) -> InkFx:
 	var e: Dictionary = effect(id)
 	if not can_show() or e.is_empty() or str(e["kind"]) != "ground" or parent == null or not parent.is_inside_tree():
 		return null
 	var v: int = pick(id, key)
 	var file: String = str((e["files"] as Array)[v])
-	var img: Image = _image(file)
-	if img == null:
-		return null
-	var fx: InkFx = InkFx.new()
-	var n: int = img.get_width() / FRAME
+	# Один набор текстур на атлас. Повторный шаг не читает изображение с видеокарты.
+	if not _sheets.has(file):
+		var img: Image = _image(file)
+		if img == null:
+			return null
+		var tiles: Array[Texture2D] = []
+		for i: int in range(img.get_width() / FRAME):
+			var tile := img.get_region(Rect2i(i * FRAME, 0, FRAME, FRAME))
+			tile.generate_mipmaps()
+			tiles.append(ImageTexture.create_from_image(tile))
+		_sheets[file] = tiles
+	var fx := InkFx.new()
+	var sheet: Array[Texture2D] = _sheets[file]
 	if bool(e.get("still", false)):
-		var one: int = key.sha256_buffer()[1] % n
-		fx._ground_frames.append(ImageTexture.create_from_image(img.get_region(Rect2i(one * FRAME, 0, FRAME, FRAME))))
+		var one: int = stamp if stamp >= 0 else key.sha256_buffer()[1]
+		fx._ground_frames.append(sheet[one % sheet.size()])
 	else:
-		for i: int in range(n):
-			fx._ground_frames.append(ImageTexture.create_from_image(img.get_region(Rect2i(i * FRAME, 0, FRAME, FRAME))))
+		fx._ground_frames.append_array(sheet)
 		var stains: Array = e.get("stains", [])
 		if not stains.is_empty():
 			fx._ground_frames.append(_texture(str(stains[v])))
@@ -188,14 +223,34 @@ static func ground(parent: Node3D, id: String, at: Vector3, key: String) -> InkF
 	fx._loop = false
 	fx._decal = Decal.new()
 	var s: float = float(e.get("size", 1.0))
-	fx._decal.size = Vector3(s, 0.6, s)
+	fx._decal.size = Vector3(s, 0.095, s)
 	fx._decal.modulate = _color(e)
 	fx._decal.texture_albedo = fx._ground_frames[0]
 	fx._decal.cull_mask = 1
 	fx.add_child(fx._decal)
 	parent.add_child(fx)
-	fx.global_position = at + Vector3(0, 0.05, 0)
+	fx.global_position = at + Vector3(0, 0.012, 0)
+	if id in ["ink_death", "blood_drip", "blood_pool"] and parent.has_meta(&"painted_soil"):
+		fx.add_finish(s, _color(e), .14 if id == "ink_death" else .50)
 	return fx
+
+
+## Тонкий слой краски над светящейся росписью и отблеск по границе жидкости.
+func add_finish(width: float, color: Color, wet: float) -> ShaderMaterial:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * width
+	var face := MeshInstance3D.new()
+	face.mesh = plane
+	face.position.y = .002
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_finish = ShaderMaterial.new()
+	_finish.shader = preload("res://wash/surface.gdshader")
+	_finish.set_shader_parameter("stamp", _decal.texture_albedo)
+	_finish.set_shader_parameter("pigment", color)
+	_finish.set_shader_parameter("wet", wet)
+	face.material_override = _finish
+	add_child(face)
+	return _finish
 
 
 # Всплеск уже ставится на 20 см выше воды. Круги затухают ещё полсекунды после брызг.
@@ -222,6 +277,8 @@ func _process(delta: float) -> void:
 	var f: int = int(_t * _fps)
 	if _decal != null:
 		_decal.texture_albedo = _ground_frames[mini(f, _ground_frames.size() - 1)]
+		if _finish != null:
+			_finish.set_shader_parameter("stamp", _decal.texture_albedo)
 		if f >= _ground_frames.size():
 			set_process(false)  # лежит последним кадром
 		return

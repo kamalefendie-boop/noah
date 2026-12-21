@@ -143,6 +143,7 @@ func _throw_pose() -> void:
 
 func hold_knife(drawn: bool) -> void:
 	if _launched:
+		preload("res://impact/patina.gd").clean(main)
 		_wake.clear()
 		_steel.set_shader_parameter("airborne", false)
 		_launched = false
@@ -166,13 +167,12 @@ func _process_modification() -> void:
 		_low_guard(sk)
 	else:
 		Pose.support(sk, "Left", "free")
+	_knife_wrist(sk)
 	var held := _palm(sk, "Right", grip)
 	var weight := 0.
 	if clip in [WorldView.Motion.STAB, WorldView.Motion.CUT]:
 		var hit := player.get_animation(player.current_animation).get_marker_time(&"contact")
 		weight = 1. - smoothstep(.045,.23,absf(player.current_animation_position-hit))
-		if clip == WorldView.Motion.STAB:
-			held.basis *= Basis(Vector3.FORWARD, PI)
 		if aiming:
 			held = _aim_edge(sk, held, Vector3.UP * _tip, weight)
 		held = Handling.clear_face(sk,held,_tip)

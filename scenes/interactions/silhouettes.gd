@@ -25,7 +25,7 @@ func _ready() -> void:
 	var edge := ShaderMaterial.new()
 	edge.shader = preload("edge.gdshader")
 	material = edge
-	for tint: Color in [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE]:
+	for tint: Color in [Color.RED, Color.GREEN, Color.BLUE, Color.WHITE, Color(1., .32, 0.)]:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = tint

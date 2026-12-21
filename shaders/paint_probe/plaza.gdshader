@@ -3,9 +3,12 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
+uniform vec3 painted_block = vec3(0.);
+uniform bool reverse_handle = false;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
+uniform bool hearth_light = false;
 uniform vec2 oak_shade;
 uniform vec2 verge_center;
 uniform sampler2D verge_map : source_color, filter_linear_mipmap, repeat_disable;
@@ -40,6 +43,8 @@ varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	vec3 d = world - anchor;
+	if (reverse_handle) { d.x = -d.x; }
+	d += painted_block;
 	vec2 screen = vec2(.707106781*(d.x-d.z),.54167522*(d.x+d.z)-.64278761*d.y);
 	coords = (center_px + screen*160.)/extent_px;
 }
@@ -209,12 +214,17 @@ void fragment() {
 	}
 	// На земле сохраняем тень каркаса. Надводная пена и река остаются отдельными.
 	float strength = mix(.65,.25,smoothstep(1.7,2.4,distance(world.xz,oak_shade)));
-	ALBEDO = floor_layer ? strength*pigment.rgb : vec3(0.);
-	EMISSION = pigment.rgb-ALBEDO;
+	ALBEDO = floor_layer ? strength*pigment.rgb : .43*pigment.rgb;
+	EMISSION = floor_layer ? pigment.rgb-ALBEDO : pigment.rgb;
 }
 
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += vec3(ATTENUATION);
+		if (floor_layer) { DIFFUSE_LIGHT += vec3(ATTENUATION); }
+	} else if (hearth_light) {
+		// Отблеск сохраняет роспись. Ближняя сторона брёвен теплее тыльной.
+		float facing = max(dot(NORMAL, LIGHT), 0.);
+		float wrap = floor_layer ? .54 + .46*facing : .08 + .92*facing;
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (floor_layer ? 10.3 : 1.65) / PI;
 	}
 }

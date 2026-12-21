@@ -99,7 +99,7 @@ func test_camera_pan_moves_outline_and_edge_mark_together() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 11.0
-	camera.rotation_degrees = Vector3(-40, 45, 0)
+	camera.rotation_degrees = Vector3(-50, 45, 0)
 	viewport.add_child(camera)
 	camera.make_current()
 	var area: Rect2i = Rect2i(8, 12, 5, 4)
@@ -277,6 +277,13 @@ func test_queued_speech_follows_the_visible_speaker_only() -> void:
 	first.position += camp._camera.global_basis.x
 	camp._update_wayfinding(null, frame)
 	assert_gt(line.position.x, start.x)
+	# При размере 7 над головой может не хватить места. Проверяем
+	# обход говорящего и границы, затем прежнее расположение при 11.
+	assert_eq(camp._camera.size, 7.0)
+	assert_true(frame.grow(1).encloses(line.get_rect()))
+	assert_false(line.get_rect().grow(10).has_point(camp._places._speaker_tip))
+	camp._camera.size = 11.0
+	camp._update_wayfinding(null, frame)
 	assert_gt(camp._places._speaker_tip.y, line.get_rect().end.y)
 	camp._camera.h_offset = 30.0
 	camp._update_wayfinding(null, frame)

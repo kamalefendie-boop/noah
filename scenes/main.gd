@@ -37,7 +37,7 @@ var _service: MessageLine
 ## Остановки дела, о которых строка — сразу, вперёд очереди (#221): поймали, тревога, бой.
 const URGENT_STOPS: Array[String] = ["alarm", "caught", "combat"]
 var _splash: Tween
-var _zoom: float = 11.0
+var _zoom: float = ZOOM_MIN
 var _sneak_on: bool = false
 ## Отладочные клавиши доступны: только в отладочной сборке. Тесты подменяют, чтобы проверить релиз.
 var debug_keys: bool = OS.is_debug_build()
@@ -714,7 +714,7 @@ func _setup_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.size = _zoom
-	_camera.rotation_degrees = Vector3(-40.0, 45.0, 0.0)
+	_camera.rotation_degrees = Vector3(-50.0, 45.0, 0.0)
 	_camera.near = 0.1
 	_camera.far = 200.0
 	add_child(_camera)
@@ -796,7 +796,8 @@ func _setup_labels() -> Array[CanvasLayer]:
 		line.visible = false
 		_messages.add_child(line)
 	_style_label(_toast, 20)
-	_cursor_note = _make_label(16)
+	_cursor_note = preload("res://scenes/interactions/card.gd").new()
+	_style_label(_cursor_note, 16)
 	_cursor_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor_note.visible = false
 	_cursor_note.add_theme_stylebox_override("normal", _caption_paper())
@@ -946,8 +947,10 @@ func _update_cursor_note(delta: float) -> void:
 			and not _thought.visible and not _service.visible and not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null and not aiming
 	if free:
 		text = _view.hovered_death()
+	var info: Dictionary = {}
 	if text == "" and free and _marks and not _prologue.showing():
 		text = _marks.hint()
+		if not text.is_empty(): info = _marks.card
 	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
 		var key: String = ""
 		if _view.pointed_target().begins_with("npc:") and WorldState.combat.is_empty():
@@ -962,7 +965,7 @@ func _update_cursor_note(delta: float) -> void:
 			key = "Shift"
 			text = SHIFT_TIP
 		alpha = key_alpha(key) if key != "" else 1.0
-	_cursor_note.text = text
+	_cursor_note.call("present", text, info)
 	_cursor_note.visible = text != ""
 	if not _cursor_note.visible:
 		return

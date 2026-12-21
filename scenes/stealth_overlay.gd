@@ -155,6 +155,19 @@ func _fade_watch(active: bool) -> void:
 	_fade.tween_property(mat, "shader_parameter/opacity", 1.0, 0.16)
 
 
+## В рисованном лагере свет дают сами очаги. Цвет клеток используется
+## только в схематических сценах. Видимость и обнаружение считает Senses.
+static func night_tint(size: Vector2i, painted: bool) -> Image:
+	var tint := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	if painted:
+		tint.fill(NIGHT[Senses.DARK])
+	else:
+		for y: int in range(size.y):
+			for x: int in range(size.x):
+				tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
+	return tint
+
+
 func update_sight(watchers: Array[String]) -> void:
 	var soften: bool = soften_exploration or not WorldState.combat.is_empty()
 	if _soft_light != soften:
@@ -162,16 +175,12 @@ func update_sight(watchers: Array[String]) -> void:
 		for layer: MeshInstance3D in [_night, _dark]:
 			var mat: StandardMaterial3D = layer.material_override
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if soften else BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	var light: String = Senses.view_light_key()
+	var light: String = Senses.view_light_key() + ("#paint" if soften_exploration else "")
 	if light != _light_key:
 		_light_key = light
 		_night.visible = not Clock.is_daylight(WorldState.step)
 		if _night.visible:
-			var tint: Image = Image.create(_size.x, _size.y, false, Image.FORMAT_RGBA8)
-			for y: int in range(_size.y):
-				for x: int in range(_size.x):
-					tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
-			_paint(_night, tint)
+			_paint(_night, night_tint(_size, soften_exploration))
 	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), soften]
 	if noah_sight != _noah_key:
 		_noah_key = noah_sight

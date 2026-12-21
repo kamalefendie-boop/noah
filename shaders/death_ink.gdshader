@@ -24,6 +24,13 @@ void fragment() {
 	float r = length((UV - 0.5) * vec2(1.0, 0.8));
 	float edge = smoothstep(0.75 - 0.55 * amount, 0.95 - 0.35 * amount, r);
 	col = mix(col, ink, edge * amount);
-	float darkness = smoothstep(0.0, 1.0, black * (1.0 + r * 0.45));
+	// В момент затухания тушь от центра соединяется с уже тёмным краем.
+	vec2 p = (UV-.5)*vec2(1.,.64);
+	float a = atan(p.y, p.x+.00001);
+	float fiber = .018*sin(a*7.+.4) + .015*sin(a*13.) + .008*sin(a*31.+.3);
+	float d = length(p) + fiber * smoothstep(.01,.19,length(p));
+	float front = smoothstep(.04,.98,black)*.67;
+	float fill = 1.-smoothstep(front-.05,front+.04,d);
+	float darkness = max(smoothstep(0.0, 1.0, black * (1.0 + r * 0.45)),fill*smoothstep(.04,.52,black));
 	COLOR = vec4(mix(col, vec3(0.009, 0.007, 0.007), darkness), 1.0);
 }

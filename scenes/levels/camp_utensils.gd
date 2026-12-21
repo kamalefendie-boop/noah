@@ -15,7 +15,17 @@ func _piece(parent: Node3D, mesh: Mesh, p: Vector3, color: String) -> MeshInstan
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(color)
 	mat.roughness = .86
-	part.material_override = mat
+	if name in [&"Appearance", &"State"] and parent.name not in [&"Smoke", &"Flame"] and DisplayServer.get_name() != "headless":
+		var coat := ShaderMaterial.new()
+		coat.shader = preload("utensil_ink.gdshader")
+		coat.set_shader_parameter("oak", preload("res://assets/mill/oak.png"))
+		coat.set_shader_parameter("dye", mat.albedo_color)
+		coat.set_shader_parameter("round_body", mesh is CylinderMesh)
+		coat.set_shader_parameter("iron",color in [IRON,"655849","463933","b0a18a"])
+		coat.set_shader_parameter("liquid",color == "814021")
+		part.material_override = coat
+	else:
+		part.material_override = mat
 	part.position = p
 	parent.add_child(part)
 	return part

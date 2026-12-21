@@ -98,60 +98,53 @@ func describe(key: String, hover: bool) -> Dictionary:
 	var who := key.get_slice(":", 1)
 	var talk: bool = speakers.has(key) and not Dialogues.talks_with(who, false).is_empty()
 	var enabled := talk or builtins.has(key)
-	var chosen := ""
-	var why := ""
-	var missing: Dictionary = {}
+	var rows: Array[Dictionary] = []
 	var active: Array[String] = []
+	var blocked_rows: Dictionary = {}
+	if talk:
+		active.append("say")
+		if hover: rows.append({"role":"say", "title":"Поговорить", "detail":"", "ready":true})
+	if hover and builtins.has(key):
+		rows.append({"role":"", "title":str(builtins[key]).trim_suffix(": " + ArcData.npc_name(who)), "detail":"", "ready":true})
 	for id: String in ids[key]:
 		var blocked := reason(Actions.actions[id])
 		var role := Signs.role_of(id)
-		if blocked.is_empty():
-			if role != "" and role not in active:
-				active.append(role)
-			if not enabled or (role != "" and Signs.role_of(chosen) == ""):
-				chosen = id
-			enabled = true
-		elif chosen == "" and not enabled:
-			chosen = id
-			why = blocked
-		if hover and blocked != "" and role != "":
-			missing.get_or_add(role, blocked)
-	if talk and not active.has("say"):
-		active.append("say")
+		if not blocked.is_empty():
+			if hover and role != "":
+				blocked_rows.get_or_add(role, blocked)
+			continue
+		enabled = true
+		if role != "" and role not in active: active.append(role)
+		if not hover or (talk and role=="say"): continue
+		var title := str(Actions.actions[id].label)
+		if key.begins_with("npc:"):
+			title = title.trim_suffix(": " + ArcData.npc_name(who))
+		var detail := Actions.hint(id)
+		if detail == Actions.NO_HINT: detail = ""
+		if not Actions._near(Actions.actions[id]):
+			detail = (detail + " Подойди ближе.").strip_edges()
+		var row := {"role":role, "title":title, "detail":detail, "ready":true}
+		if not rows.has(row): rows.append(row)
 	var icons: Array[String] = []
-	for role: String in roles[key]:
-		icons.append(role)
-	if talk and not icons.has("say"):
-		icons.append("say")
-	var tip := ""
+	for role: String in roles[key]: icons.append(role)
+	if talk and not icons.has("say"): icons.append("say")
+	var heading := ""
+	var lines := PackedStringArray()
 	if hover:
 		if key.begins_with("object:"):
-			tip = str(Actions.object_labels.get(who, ""))
+			heading = str(Actions.object_labels.get(who, ""))
 			var state := state_line(who)
-			if state != "":
-				tip += " · " + state
-		elif key.begins_with("npc:"):
-			tip = ArcData.npc_name(who)
-		else:
-			tip = str(ArcData.zones().get(who, {}).get("label", ""))
-		if chosen != "":
-			tip += "\n" + str(Actions.actions[chosen].label)
-			if enabled:
-				var hint := Actions.hint(chosen)
-				if hint != Actions.NO_HINT:
-					tip += "\n" + hint
-				if not Actions._near(Actions.actions[chosen]):
-					tip += "\nПодойди ближе."
-			else:
-				tip += "\n" + why
-		elif talk:
-			tip += "\nПоговорить"
-		elif builtins.has(key):
-			tip += "\n" + str(builtins[key])
-		else:
-			tip += "\nТолько в бою." if key.begins_with("object:") else "\nСейчас поговорить не получится."
-		for role: String in missing:
-			if not active.has(role) and missing[role] != why:
-				tip += "\n%s · %s" % [ROLE_NAMES[role], missing[role]]
-				break
-	return {"enabled": enabled, "icons": icons, "active": active, "tip": tip}
+			if state != "": heading += " · " + state
+		elif key.begins_with("zone:"):
+			heading = str(ArcData.zones().get(who, {}).get("label", ""))
+		if not heading.is_empty(): lines.append(heading)
+		for role: String in blocked_rows:
+			if not active.has(role):
+				rows.append({"role":role,"title":ROLE_NAMES[role],"detail":blocked_rows[role],"ready":false})
+		if rows.is_empty():
+			var fallback := "Только в бою." if key.begins_with("object:") else "Сейчас поговорить не получится."
+			rows.append({"role":"","title":fallback,"detail":"","ready":false})
+		for row: Dictionary in rows:
+			lines.append(row.title)
+			if row.detail != "": lines.append(row.detail)
+	return {"enabled":enabled, "icons":icons, "active":active, "title":heading, "rows":rows, "tip":"\n".join(lines)}

@@ -360,8 +360,23 @@ func test_action_and_log_remain_readable() -> void:
 	combat.push("Ещё одно сообщение")
 	WorldState.combat["acted"] = true
 	strip.refresh(false)
+	# Один и тот же пиксель при разных масштабах попадает на разные клетки.
+	# На Ное показывается статус хода, на доступной клетке — прогноз шага.
+	var view: WorldView = combat.view
+	view.set_process(false)
+	view.hover_cell = WorldState.noah_cell()
+	view._input(InputEventMouseMotion.new())
+	view._process(0.03)
 	await wait_process_frames(4)
+	assert_true(view.cells.forecast.is_empty())
 	assert_string_contains(combat._cursor.text, "действие потрачено")
+	view.hover_cell = Vector2i(6, 38)
+	view._input(InputEventMouseMotion.new())
+	view._process(0.03)
+	await wait_process_frames(4)
+	assert_true(view.cells.hovering_move)
+	assert_true(combat._tip.visible)
+	assert_string_contains(combat._cursor.text, "без действия")
 	assert_string_contains(hud.inventory.body.text, " из ")
 	assert_string_contains(hud.inventory.items.text, "Ножи")
 	for word: String in ["шагов", "действие", "ножей", "ран "]:
