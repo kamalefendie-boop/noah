@@ -14,6 +14,8 @@ static func register_words() -> void:
 	Roles.register_words()  # role, unrest, order
 	Designs.register_words()  # plan
 	Gossip.register_words()  # did, knows_of (#279)
+	Perception.register_words()  # hands (#438)
+	Witnesses.register_words()  # alarm (#438)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт

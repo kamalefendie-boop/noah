@@ -167,8 +167,8 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 					var fatigue: String = Combat.tier_word(id)
 					(actor["label"] as Label3D).text = title if fatigue.is_empty() else title + "\n" + fatigue
 			for label: Label3D in [actor["intent"], actor["label"]]:
-				# Скрываем постоянный счётчик бойца, но не его намерение или состояние жителя лагеря.
-				label.visible = not fighter or label == actor["intent"] or body == pointed or Hud.debug
+				# Имена и состояния — при наведении. Отдельные значки и реплики остаются.
+				label.visible = label == actor["intent"] or body == pointed or Hud.debug
 				if not label.visible or label.text.is_empty():
 					continue
 				heads[label] = bounds

@@ -142,7 +142,7 @@ static func _do_kill(e: Dictionary) -> void:
 		return
 	WorldState.npcs[e["who"]]["out"] = "dead"
 	Growth.on_kill(str(e["who"]))
-	Perception.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
+	Witnesses.crime(str(e["who"]), WorldState.person_cell(str(e["who"])), true)
 
 
 static func _do_event(e: Dictionary) -> void:

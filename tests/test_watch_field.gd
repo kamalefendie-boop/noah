@@ -197,6 +197,13 @@ func test_hearing_preview_uses_real_steps_and_only_visible_awake_people() -> voi
 	preview.listen(at, true, false, people)
 	assert_eq(preview.listeners, {"patrol_1": at}, "Бросок слышно, людей за спиной не выдаём")
 	WorldState.sneak = false
+	# #436: один и тот же маршрут днём разрешён, ночью шаги вызывают подозрение.
+	assert_false(Perception.steps_heard_at(WorldState.noah_cell()))
+	preview.listen(at, false, true, people)
+	assert_true(preview.listeners.is_empty(), "На разрешённом участке шаги не привлекают внимания")
+	WorldState.step = Clock.time_to_step(2, 23, 30)
+	WorldState.noah_woke_at = WorldState.step
+	assert_true(Perception.steps_heard_at(WorldState.noah_cell()))
 	var before: String = WorldState.fingerprint()
 	preview.listen(at, false, true, people)
 	assert_true(preview.listeners.has("patrol_1"))

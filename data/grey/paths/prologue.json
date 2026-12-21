@@ -30,7 +30,13 @@
 			"do": "hilda_treat_wound"
 		},
 		{
-			"wait_until": "d1 07:16"
+			"near": [
+				55,
+				91
+			]
+		},
+		{
+			"wait_until": "d1 07:39"
 		},
 		{
 			"near": "object:pro_cup"
@@ -44,6 +50,12 @@
 		},
 		{
 			"check": "!item:sleep_herbs"
+		},
+		{
+			"near": [
+				55,
+				91
+			]
 		},
 		{
 			"wait_until": "d1 08:31"

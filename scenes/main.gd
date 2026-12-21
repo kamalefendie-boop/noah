@@ -19,6 +19,8 @@ const DEBUG_KEYS: Array[Key] = [KEY_F3, KEY_F9, KEY_F10, KEY_F11, KEY_F12]
 const CampLight = preload("res://scenes/levels/story_camp.gd")
 var _camp_light: CampLight
 var _view: WorldView
+const InteractionMarks = preload("res://scenes/interactions/marks.gd")
+var _marks: InteractionMarks
 var _prologue: PrologueView = PrologueView.new()
 var _camera_panned: bool = false
 var _sleep: SleepShow
@@ -546,8 +548,10 @@ const EDGE_BOTTOM: float = 110.0
 func _update_edge_people() -> void:
 	_places.visible = _view != null and _view.visible and not _hud.is_modal() and not Dialogues.is_open() and not _show.blocking()
 	if not _places.visible:
+		_edge_people.exposure(false)
 		_hud.focus_target("")
 		if _view != null:
+			_view._stealth.show_exposure(false)
 			_view.light_button_target("")
 		_edge_people.marks = []
 		_edge_people.queue_redraw()
@@ -564,6 +568,19 @@ func _update_edge_people() -> void:
 				if _view._people[code].node.visible:
 					codes.append(code)
 			_view.feedback.listen(aim_landing() if aiming else _view.hover_cell, aiming, run, codes)
+	var exposed: bool = false
+	var here: Vector2i = WorldState.noah_cell()
+	if WorldState.combat.is_empty() and not _prologue.showing():
+		var stopped: bool = WorldState.path.is_empty() and Perception.access_at(here) == "suspicious"
+		for who: String in _view._people:
+			if not WorldState.npcs.has(who) or not _view._people[who].node.visible:
+				continue
+			if _view.feedback.heard_once(who):
+				_view.feedback.listeners[who] = here
+			if stopped and not exposed and Perception.present(who):
+				exposed = Perception.danger_at(who, here) >= Perception.DANGER_NOTICE
+	_view._stealth.show_exposure(exposed)
+	_edge_people.exposure(exposed)
 	_edge_people.marks = _view.attention_marks(_camera, rect)
 	_update_wayfinding(control, rect)
 	_edge_people.queue_redraw()
@@ -572,6 +589,7 @@ func _update_edge_people() -> void:
 func _update_wayfinding(control: Control, frame: Rect2) -> void:
 	var peaceful: bool = WorldState.combat.is_empty()
 	var target: String = _view.pointed_target() if control == null and peaceful else ""
+	_eye.show_standing(target.trim_prefix("npc:") if target.begins_with("npc:") else "")
 	var cell: Vector2i = _view.hover_cell if peaceful and control == null and target == "" else Vector2i(-1, -1)
 	if cell.x >= 0:
 		target = _hud.zone_target_at(cell)
@@ -593,7 +611,7 @@ func _update_wayfinding(control: Control, frame: Rect2) -> void:
 	var preview: bool = not aiming and not Clock.menu_open and not _prologue.showing() and not _pause.visible \
 			and not _view.inspect_all and not _view.held and not _replay_menu.visible and not World.skipping
 	_places.sneak_preview(_camera, cell if preview else Vector2i(-1, -1), _view._stealth.sight)
-	_places.places(_camera, Vector2i(-1, -1) if aiming else cell, peaceful and _view.inspect_all, outline, _view.noah)
+	_places.places(_camera, Vector2i(-1, -1) if aiming else cell, peaceful and _view.inspect_all and show_area, outline, _view.noah)
 	var speaker: Node3D = _view.visible_speaker(_subtitle.speaker)
 	_subtitle.text = speech_text(_subtitle.shown_text(), _subtitle.speaker, speaker == null)
 	_places.speech(_subtitle, _camera, speaker, _subtitle.source, frame)
@@ -928,6 +946,8 @@ func _update_cursor_note(delta: float) -> void:
 			and not _thought.visible and not _service.visible and not _hud.is_modal() and get_viewport().gui_get_hovered_control() == null and not aiming
 	if free:
 		text = _view.hovered_death()
+	if text == "" and free and _marks and not _prologue.showing():
+		text = _marks.hint()
 	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
 		var key: String = ""
 		if _view.pointed_target().begins_with("npc:") and WorldState.combat.is_empty():
@@ -1113,6 +1133,12 @@ func _rebuild_view() -> void:
 	_view = _make_view()
 	_view.figure_labels().speech = _subtitle
 	add_child(_view)
+	var signs := preload("res://scenes/environment_signs.gd").new()
+	_view.add_child(signs)
+	signs.bind(_view)
+	_marks = InteractionMarks.new()
+	_view.add_child(_marks)
+	_marks.bind(_view, _hud)
 	if _show != null:
 		_show.watch(_view)
 	# Уже до первого _process луч должен идти от камеры над лагерем.

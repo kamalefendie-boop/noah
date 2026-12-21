@@ -20,6 +20,43 @@ static var _traits_cache: Dictionary = {}
 static var _traits_seed: int = -1
 
 
+## Черты, которые меняют одно из пяти действий (решение автора 21.12.2026, #440; traits.json → lever, use):
+## что именно — в коде: drinks — Actions._pour, sound_sleeper — Perception._wake_sleepers, fears_dark —
+## Perception.lights_changed, hates_night_noise — Perception._react_to_noises, guards_things —
+## Senses.notice_rate, greedy и superstitious — Gossip.
+const CODE_TRAITS: Array[String] = ["drinks", "sound_sleeper", "fears_dark", "hates_night_noise",
+		"guards_things", "greedy", "superstitious"]
+## Черты, которые показывают себя сами в действии (Ной видит, как черта сработала, — узнал): им
+## проявление shows в данных не обязательно.
+const SELF_SHOWING: Array[String] = ["sound_sleeper", "fears_dark", "hates_night_noise", "guards_things", "superstitious"]
+
+
+## Черта сработала на глазах у Ноя — узнана (#440).
+static func showed(who: String, trait_id: String) -> void:
+	if Perception.can_see("noah", who):
+		see(subject_of(who), trait_id)
+
+
+## Есть ли у человека черта (по данным: имя — npcs.json → character, безымянный — выпавшие на прохождение).
+static func has_trait(who: String, trait_id: String) -> bool:
+	return traits_of(subject_of(who)).has(trait_id)
+
+
+## Как узнанная Ноем черта человека меняет этот рычаг: «Пьёт — подмешанное в питьё выпьет и не
+## заметит» или "" (черты нет, Ной её не знает или она этот рычаг не трогает). Только показ (голова).
+static func lever_use(who: String, lever: String) -> String:
+	if not WorldState.npcs.has(who):
+		return ""
+	var subject: String = subject_of(who)
+	var cat: Dictionary = ArcData.traits_catalog().get("traits", {})
+	var out: Array[String] = []
+	for t: String in traits_of(subject):
+		var td: Dictionary = cat.get(t, {})
+		if str(td.get("lever", "")) == lever and level(subject, t) >= HEARD:
+			out.append("%s — %s" % [label_of(subject, t), str(td.get("use", ""))])
+	return "\n".join(out)
+
+
 static func load_arc(errors: Array[String]) -> void:
 	_watch = {}
 	_traits_cache = {}
@@ -31,6 +68,13 @@ static func load_arc(errors: Array[String]) -> void:
 		var tf: String = str(td.get("facet", ""))
 		if not StateSchema.FACETS.has(tf) or tf == StateSchema.ROUTINE or StateSchema.DESIGN_FACETS.has(tf):
 			errors.append("traits.json: у черты «%s» грань бывает %s (кроме routine, want, fear — они из замысла)" % [id, StateSchema.FACETS])
+	for id: String in traits:
+		var td2: Dictionary = traits[id]
+		if td2.has("use") and not Actions.LEVERS.has(str(td2.get("lever", ""))):
+			errors.append("traits.json: у черты «%s» с use нужен lever — %s" % [id, ", ".join(Actions.LEVERS)])
+	for id: String in CODE_TRAITS:
+		if not traits.has(id):
+			errors.append("traits.json: нет черты «%s» — её знает код (Faces.CODE_TRAITS)" % id)
 	var kinds: Dictionary = ArcData.nameless()
 	for kind: String in kinds:
 		var kd: Dictionary = kinds[kind]
@@ -42,7 +86,7 @@ static func load_arc(errors: Array[String]) -> void:
 		for t: Variant in kd.get("traits", []):
 			if str(t).begins_with("guards") or not traits.has(str(t)):
 				errors.append("nameless.json: %s — нет такой черты «%s» (без guards)" % [kind, t])
-			elif ((traits[str(t)] as Dictionary).get("shows", []) as Array).is_empty():
+			elif ((traits[str(t)] as Dictionary).get("shows", []) as Array).is_empty() and not SELF_SHOWING.has(str(t)):
 				errors.append("nameless.json: %s — у черты «%s» нет проявления по умолчанию" % [kind, t])
 	for who: String in ArcData.npc_codes():
 		var nd: Dictionary = ArcData.npcs()[who]
@@ -89,7 +133,7 @@ static func _compile(who: String, id: String, own: Dictionary, traits: Dictionar
 	elif target != "" and not ArcData.npcs().has(target):
 		errors.append("%s — нет такого человека «%s»" % [where, target])
 	var shows: Array = own.get("shows", (traits[base] as Dictionary).get("shows", []))
-	if shows.is_empty():
+	if shows.is_empty() and not SELF_SHOWING.has(base):
 		errors.append("%s — у черты нет проявления (shows): мир должен показывать её сам" % where)
 	var raw: Array = []
 	for c: Variant in shows:
@@ -347,7 +391,8 @@ static func cards() -> Array[Dictionary]:
 				for t: Variant in ids:
 					if facet_of(str(t)) != f:
 						continue
-					items.append({"text": label_of(subject, str(t)), "level": int(known[t]), "new": is_news(subject, str(t))})
+					items.append({"text": label_of(subject, str(t)), "level": int(known[t]), "new": is_news(subject, str(t)),
+							"use": str(((cat.get("traits", {}) as Dictionary).get(str(t), {}) as Dictionary).get("use", ""))})
 			facets.append({"label": str(labels.get(f, f)), "items": items})
 		var first: String = subject
 		if nameless:
@@ -357,5 +402,6 @@ static func cards() -> Array[Dictionary]:
 					break
 		out.append({"subject": subject, "portrait": first, "facets": facets,
 				"attitude": "" if nameless else Relations.words(subject),
+				"knows": [] as Array[String] if nameless else Relations.known_words(subject),
 				"name": name_of(subject)})
 	return out

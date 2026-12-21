@@ -99,13 +99,22 @@ func _card(card: Dictionary) -> Control:
 		for it: Variant in items:
 			var item: Dictionary = it
 			var seen: bool = int(item["level"]) >= Faces.SEEN
-			var line: Label = _label(str(item["text"]) + ("" if seen else HEARD_MARK), 16, INK if seen else DIM)
+			var words: String = str(item["text"])
+			var use: String = str(item.get("use", "")).strip_edges()
+			var line: Label = _label(words + ("" if seen else HEARD_MARK), 16, INK if seen else DIM)
 			if bool(item.get("new", false)):
 				line.text = NEW_MARK + line.text
 				line.add_theme_color_override("font_color", NEW_COLOR)
 				line.name = "new"
 			cell.add_child(line)
+			if seen and not use.is_empty():
+				cell.add_child(_label(use, 15, DIM))
 		i += 1
+	var known: Array = card.get("knows", [])
+	if not known.is_empty():
+		var witness: Label = _label("Видел, как я… " + ", ".join(known), 16, INK)
+		witness.name = "witness"
+		right.add_child(witness)
 	# Связь с «Памятью» (#337; ревью UX 17.12, N12): его распорядок и открытые зацепки о нём.
 	for part: Array in [[ROUTINE_NOTES, routine_lines(str(card["subject"]))],
 			[Hud.LEAD_MARK + " Зацепки", lead_lines(str(card["subject"]))]]:

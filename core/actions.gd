@@ -46,6 +46,16 @@ var _dose_effects: Dictionary = {}
 ## Клетки предметов окружения: код -> Vector2i; подписи.
 var object_cells: Dictionary = {}
 var object_labels: Dictionary = {}
+## Пять действий — рычаги Ноя на лагерь (#440): подмешать, переложить (взять или подбросить),
+## испортить, отвлечь, сказать. Одинаковые правила: подсказка с результатом и сроком; след — кто
+## видел, тот знает, что это Ной (Relations.act «deed»; «сказать» — через разговоры и молву).
+const LEVERS: Array[String] = ["mix", "move", "spoil", "distract", "say"]
+## Шумные предметы и пологи (#440; objects.json): bump — на бегу рядом задел: шум такого радиуса;
+## noise_on {состояние: радиус} — предмет пришёл в это состояние (уронили) — громкий шум, люди идут
+## глянуть; closes — полог места (зона): закрыт — между тем, кто внутри, и тем, кто снаружи, не видно.
+var object_bump: Dictionary = {}
+var object_noise_on: Dictionary = {}
+var object_closes: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -58,6 +68,30 @@ func load_arc(errors: Array[String]) -> void:
 		var c: Array = od.get("cell", [0, 0])
 		object_cells[str(od["id"])] = Vector2i(int(c[0]), int(c[1]))
 		object_labels[str(od["id"])] = str(od.get("label", od["id"]))
+	object_bump = {}
+	object_noise_on = {}
+	object_closes = {}
+	for o: Variant in ArcData.objects():
+		var od: Dictionary = o
+		var id: String = str(od["id"])
+		var states: Array = od.get("states", [])
+		if od.has("bump"):
+			object_bump[id] = maxi(1, int(od["bump"]))
+		if od.has("noise_on"):
+			var on: Dictionary = {}
+			for st: Variant in (od["noise_on"] as Dictionary):
+				if not states.has(str(st)):
+					errors.append("objects.json: %s noise_on — нет состояния «%s»" % [id, st])
+					continue
+				on[str(st)] = int((od["noise_on"] as Dictionary)[st])
+			object_noise_on[id] = on
+		if od.has("closes"):
+			if not ArcData.zones().has(str(od["closes"])):
+				errors.append("objects.json: %s closes — нет зоны «%s»" % [id, od["closes"]])
+			elif not states.has("closed"):
+				errors.append("objects.json: %s closes — нужно состояние «closed»" % id)
+			else:
+				object_closes[id] = str(od["closes"])
 	_load_doses(errors)
 	var persons: Dictionary = ArcData.npcs()
 	var zones: Dictionary = ArcData.zones()
@@ -79,6 +113,18 @@ func load_arc(errors: Array[String]) -> void:
 		if verb != "" and not Rules.VERBS.has(verb):
 			errors.append("%s — нет такого глагола «%s»" % [where, verb])
 			continue
+		# Пять действий (решение автора 21.12.2026, #440; «4. Системы → Пять действий»): рычаг Ноя
+		# на лагерь — один из LEVERS; у рычага обязательна подсказка с результатом и сроком.
+		var lever: String = str(ad.get("lever", ""))
+		if lever != "" and not LEVERS.has(lever):
+			errors.append("%s — lever бывает %s" % [where, ", ".join(LEVERS)])
+			continue
+		if lever != "":
+			var fallback: bool = false
+			for h: Variant in ad.get("hint", []):
+				fallback = fallback or ((h as Dictionary).get("if", []) as Array).is_empty()
+			if not fallback:
+				errors.append("%s — у рычага (lever) нужна подсказка hint без условия: что будет и когда" % where)
 		if str(ad.get("deed", "")) != "" and not ArcData.deeds().has(str(ad["deed"])):
 			errors.append("%s — deed: нет вида поступка «%s» (deeds.json)" % [where, ad["deed"]])
 		var dose: String = str(ad.get("dose", ""))
@@ -175,6 +221,7 @@ func _add(ad: Dictionary, id: String, kind: String, target: String, base: String
 		"id": id,
 		"base": base if base != "" else id,
 		"verb": str(ad.get("verb", "")),
+		"lever": str(ad.get("lever", "")),
 		"label": label,
 		"kind": kind,
 		"target": target,
@@ -306,7 +353,8 @@ func _builtin() -> Array[Dictionary]:
 			out.append({"id": "b:recover:%d" % i, "label": "Забрать нож" if count == 1 else "Забрать ножи ×%d" % count})
 	for g: Variant in WorldState.ground:
 		var e: Array = g
-		if int(e[0]) == cell.x and int(e[1]) == cell.y:
+		# Некуда взять (руки или карманы заняты) — кнопки нет: иначе вещь падала бы обратно на землю.
+		if int(e[0]) == cell.x and int(e[1]) == cell.y and WorldState.can_take(str(e[2])):
 			out.append({"id": "b:pick:" + str(e[2]), "label": "Подобрать: " + ArcData.item_name(str(e[2]))})
 	if WorldState.hidden:
 		out.append({"id": "b:unhide", "label": "Выйти из укрытия"})
@@ -615,7 +663,11 @@ func _finish(id: String) -> void:
 	Rules.cause_link = link
 	if ["npc", "serve"].has(str(a["kind"])):
 		Rescues.note_acted(str(a["target"]))  # Ной действовал на человека — журнал Отклика (#141)
+	var lit: Array[bool] = Senses.object_lights_lit()
+	var was: Dictionary = WorldState.objects.duplicate()
 	Rules.apply(a["effects"])
+	Perception.lights_changed(lit, WorldState.step)  # погасил огонь — кто видел, идёт глянуть (#440)
+	_object_noises(was)
 	if str(a["dose"]) != "":
 		_pour(a, amount)
 	Rules.cause_link = outer
@@ -623,11 +675,23 @@ func _finish(id: String) -> void:
 	# Отношения (#125): кража и поступок с пометкой — сдвиг у тех, кто видел.
 	if str(a["verb"]) == "steal":
 		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "")
-	if str(a["deed"]) != "":
-		Relations.act("deed")
+	if str(a["deed"]) != "" or (str(a["lever"]) != "" and str(a["lever"]) != "say" and str(a["verb"]) != "steal"):
+		Relations.act("deed")  # след рычага: кто видел — знает, что это Ной (кража — своим поступком выше)
 	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
+
+
+## Предмет пришёл в шумное состояние (objects.json → noise_on: уронил посуду) — громкий шум, люди идут
+## глянуть, как на камень (#440). По коду предмета.
+func _object_noises(was: Dictionary) -> void:
+	var ids: Array = object_noise_on.keys()
+	ids.sort()
+	for id: Variant in ids:
+		var now: String = str(WorldState.objects.get(id, ""))
+		var on: Dictionary = object_noise_on[id]
+		if now != str(was.get(id, "")) and on.has(now):
+			Perception.make_noise(object_cells[id], int(on[now]), true, true)
 
 
 ## Прерванное действие не даёт последствий.
@@ -719,7 +783,8 @@ func _pour(a: Dictionary, amount: int) -> void:
 	var target: String = str(a["target"])
 	match str(a["kind"]):
 		"npc":
-			apply_dose(target, item, amount, Head.skill_rank("cooking") < 1)
+			# «Пьёт» (#440): подмешанное в питьё выпьет и не заметит.
+			apply_dose(target, item, amount, Head.skill_rank("cooking") < 1 and not Faces.has_trait(target, "drinks"))
 		"object":
 			_add_dose(WorldState.vessel_doses, target, item, amount)
 		"serve":
@@ -818,13 +883,44 @@ func add_wine(who: String) -> void:
 
 ## Подсказка на кнопке при наведении: первая строка hint с выполненными условиями (Ной
 ## предсказывает только то, что уже видел), иначе «Посмотрим, что будет». Только показ.
+## Какие из пяти рычагов есть у цели («object:<код>», «zone:<код>», «npc:<код>»), по порядку LEVERS —
+## для значка у предмета издалека (показ, #442). Есть ли кнопка сейчас, не проверяется.
+func levers_on(target: String) -> Array[String]:
+	var kind: String = target.get_slice(":", 0)
+	var code: String = target.get_slice(":", 1)
+	var found: Dictionary = {}
+	for a: Dictionary in actions.values():
+		var k: String = "npc" if str(a["kind"]) == "serve" else str(a["kind"])
+		if k == kind and str(a["target"]) == code and str(a["lever"]) != "":
+			found[str(a["lever"])] = true
+	var out: Array[String] = []
+	for l: String in LEVERS:
+		if found.has(l):
+			out.append(l)
+	return out
+
+
+## Какой из пяти рычагов (LEVERS) это действие, или "" — для значка на кнопке (показ).
+func lever_of(id: String) -> String:
+	return str(actions.get(id.get_slice(DOSE_SEP, 0), {}).get("lever", ""))
+
+
 func hint(id: String) -> String:
+	if id.begins_with("b:frame:"):
+		var who: String = id.substr(8)
+		var use: String = Faces.lever_use(who, "move")
+		return use if use != "" else NO_HINT
 	var a: Dictionary = actions.get(id.get_slice(DOSE_SEP, 0), {})
 	var text: String = NO_HINT
 	for h: Dictionary in a.get("hint", [] as Array[Dictionary]):
 		if Rules.check(h["if"]):
 			text = str(h["text"])
 			break
+	# Узнанная черта цели говорит, как сработает именно на нём (#440).
+	if str(a.get("lever", "")) != "" and ["npc", "serve"].has(str(a.get("kind", ""))):
+		var trait_use: String = Faces.lever_use(str(a["target"]), str(a["lever"]))
+		if trait_use != "":
+			text = trait_use + "\n" + text
 	if WorldState.sneak and int(a.get("duration", 0)) > 0:
 		text += "\n" + SNEAK_HINT
 	return text
