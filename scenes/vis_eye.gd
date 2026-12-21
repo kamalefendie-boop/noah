@@ -6,6 +6,39 @@ extends Control
 
 var level: int = 2
 var sneaking: bool = false
+var _ticks: int = 0
+var _urgent: bool = false
+var _debt: bool = false
+var _status: String = ""
+var _last: Array = []
+
+
+func show_standing(who: String) -> void:
+	var key: Array = [WorldState.step, who, Head.life, WorldState.npcs.size()]
+	if _last == key or WorldState.npcs.is_empty():
+		return
+	_last = key
+	var lines: Array[String] = []
+	_ticks = 0
+	_urgent = Catches.is_outcast()
+	if _urgent:
+		lines.append("Изгой")
+	if Catches.is_liar():
+		lines.append("Лжец")
+	if WorldState.npcs.has(who) and ArcData.npcs().has(who):
+		var record: Dictionary = Catches.standing_with(who)
+		_ticks = record.catches
+		if record.next == "flog":
+			_urgent = true
+			lines.append("Следующая поимка — порка")
+	var debts: Array[Dictionary] = Catches.debts()
+	_debt = not debts.is_empty()
+	for debt: Dictionary in debts:
+		_urgent = _urgent or int(debt.until) < 0
+		var due: String = "срок вышел" if int(debt.until) < 0 else "%d мин." % ceili(float(debt.left) / Clock.STEPS_PER_MINUTE)
+		lines.append("Долг · %s · %s" % [ArcData.npc_name(debt.who), due])
+	_status = "\n".join(lines)
+	_refresh_hint()
 
 
 func set_level(l: int, sneak: bool) -> void:
@@ -13,9 +46,15 @@ func set_level(l: int, sneak: bool) -> void:
 		return
 	level = l
 	sneaking = sneak
-	tooltip_text = "Освещение · " + (["темно", "полумрак", "светло"][l] if l >= 0 else "замер — только вплотную")
+	_refresh_hint()
+
+
+func _refresh_hint() -> void:
+	tooltip_text = "Освещение · " + (["темно", "полумрак", "светло"][level] if level >= 0 else "замер — только вплотную")
 	if sneaking:
 		tooltip_text += "\nНой крадётся"
+	if not _status.is_empty():
+		tooltip_text += "\n" + _status
 	queue_redraw()
 
 
@@ -33,6 +72,16 @@ func _draw() -> void:
 	var w: float = size.x / 2.0 - 2.0
 	var h: float = size.y / 2.0 - 2.0
 	var ink: Color = Color(0.9, 0.82, 0.6)
+	var tint: Color = Color("ef826c") if _urgent else ink
+	var origin := Vector2(-11, -9)
+	if _debt:
+		draw_polyline(PackedVector2Array([origin + Vector2(-5,-6), origin + Vector2(5,-6),
+				origin + Vector2(-5,6), origin + Vector2(5,6), origin + Vector2(-5,-6)]), tint, 1.8, true)
+	for i: int in mini(_ticks, 5):
+		var a := Vector2(2. + i * 4., -4.)
+		draw_line(a, a + Vector2(2., -7.), tint, 1.8, true)
+	if _urgent or (not _debt and not _status.is_empty()):
+		draw_circle(Vector2(size.x + 4., -6.), 3., tint, true, -1., true)
 	# Два следа у глазка остаются и когда Ной замер.
 	var tracks: Rect2 = tracks_rect()
 	if tracks.has_area():

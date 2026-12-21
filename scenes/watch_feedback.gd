@@ -100,7 +100,15 @@ func listen(cell: Vector2i, stone: bool, run: bool, candidates: Array[String]) -
 			continue
 		var at: Vector2i = WorldState.person_cell(who)
 		for source: Vector2i in sources:
+			if not stone and not (gait == "run" and Grid.in_bush(source)) and not Perception.steps_heard_at(source):
+				continue
 			var r: int = Actions.STONE_NOISE if stone else Senses.step_noise(gait, source)
 			if source != at and r > 0 and Perception.can_hear(who, source, r):
 				listeners[who] = source
 				break
+
+
+## У слышавшего первый шаг есть окно, в котором следующий звук вызовет проверку.
+func heard_once(who: String) -> bool:
+	var heard: int = int(WorldState.npcs[who].get("heard_at", 0))
+	return heard > 0 and WorldState.step - heard <= Senses.steps("within_minutes") and visible(who)

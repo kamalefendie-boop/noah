@@ -110,9 +110,9 @@ func sneak_preview(camera: Camera3D, cell: Vector2i, sight: Dictionary[Vector2i,
 		_levels.append(exposure)
 		level = maxi(level, exposure)
 	if level > 0:
-		warning = "На виду" if level == 2 else "Видно краем глаза"
+		warning = "На виду · поймают" if level == 2 else "На виду · заметят"
 		if _levels[-1] == 0:
-			warning = "Путь на виду" if level == 2 else "Путь виден краем глаза"
+			warning = "Путь на виду · поймают" if level == 2 else "Путь на виду · заметят"
 	if level == 0 and Senses.light_at(cell) < Senses.BRIGHT:
 		warning = "Замри в тени" if Head.skill_rank("stealth") > 0 else "В тени"
 	var access: String = Perception.access_at(cell)
@@ -130,7 +130,7 @@ func _draw_trail() -> void:
 		eye = _levels.find(1)
 	for i: int in _trail.size():
 		var p: Vector2 = _trail[i]
-		var tint: Color = [Color("f4dfac"), Color("ffbc61"), Color("ff8564")][_levels[i]]
+		var tint: Color = StealthOverlay.BORDERS[Perception.ACCESS_LEVELS[_levels[i]]]
 		if i > 0:
 			var d: Vector2 = _trail[i - 1].direction_to(p)
 			if _trail[i - 1].distance_to(p) > 14.0 * scale_px:

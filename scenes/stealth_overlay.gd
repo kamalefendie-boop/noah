@@ -4,8 +4,7 @@ extends Node3D
 
 const NIGHT: Array[Color] = [Color("0b152b91"), Color("685e682e"), Color("ffcf7d4d")]
 const WATCH_FIELD: Shader = preload("res://shaders/watch_field.gdshader")
-const BORDERS: Dictionary = {"suspicious": Color("e7b456"), "forbidden": Color("e87062"),
-		"cover": Color("87d3aa"), "stash": Color("97c9fd")}
+const BORDERS: Dictionary = {"allowed": Color("afb2b4"), "suspicious": Color("e7b456"), "forbidden": Color("e87062")}
 
 var _size: Vector2i
 var _night: MeshInstance3D
@@ -20,6 +19,8 @@ var _light_key: String = ""
 var _noah_key: Array = []
 var _watch_key: Array = []
 var sight: Dictionary[Vector2i, int] = {}
+var exposed: bool = false
+var _warning: MeshInstance3D
 var _access_key: Array = []
 var soften_exploration := false
 var _soft_light: bool = false
@@ -37,6 +38,18 @@ func _ready() -> void:
 	_lines = _layer(0.05, 4)
 	_lines.mesh = ImmediateMesh.new()
 	(_lines.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
+	_warning = _layer(.062, 5)
+	var tile := PlaneMesh.new()
+	tile.size = Vector2(.92, .92)
+	_warning.mesh = tile
+	(_warning.material_override as StandardMaterial3D).albedo_color = Color(BORDERS.forbidden, .47)
+
+
+func show_exposure(active: bool) -> void:
+	exposed = active
+	_warning.visible = active
+	if active:
+		_warning.position = WorldView.cell_center(WorldState.noah_cell()) + Vector3.UP * .062
 
 
 func _layer(height: float, priority: int, material: Material = null) -> MeshInstance3D:
@@ -177,15 +190,19 @@ func update_sight(watchers: Array[String]) -> void:
 		_watch_key.clear()
 		sight.clear()
 		return
-	var key: Array = [light, WorldState.noah_cell(), WorldState.hidden, Perception.frozen(), Head.skill_rank("stealth")]
+	var key: Array = [light, WorldState.step, WorldState.noah_cell(), WorldState.hidden,
+			Perception.frozen(), Head.skill_rank("stealth"), WorldState.path.is_empty(),
+			WorldState.busy_action, WorldState.items.get("hands", ""), exposed]
 	for who: String in watchers:
 		key.append([who, WorldState.person_cell(who), WorldState.person_dir(who)])
 	if key == _watch_key:
 		return
 	var changing: bool = not _watch_key.is_empty()
 	_watch_key = key
-	sight = visible_cells(watchers)
+	sight = danger_cells(watchers)
 	var image: Image = watch_mask(_size, sight)
+	if exposed:
+		image.set_pixelv(WorldState.noah_cell(), Color.RED)
 	var field: ShaderMaterial = _watch.material_override
 	if _watch_texture == null:
 		_watch_texture = ImageTexture.create_from_image(image)
@@ -206,46 +223,43 @@ func update_sight(watchers: Array[String]) -> void:
 	_last_mask = image
 
 
-## Один канал без цветовой коррекции. Уровни берём из расчёта видимости,
-## внимание и погоня по-прежнему показаны знаками над людьми.
+## При наложении взглядов остаётся худшее последствие. Видимая безопасная клетка
+## (0) отличается от клетки вне конуса (ключа нет).
+static func danger_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
+	var result: Dictionary[Vector2i, int] = {}
+	for who: String in watchers:
+		var danger: Dictionary = Perception.danger_map(who)
+		for cell: Vector2i in danger:
+			result[cell] = maxi(result.get(cell, -1), danger[cell])
+	return result
+
+
 static func watch_mask(size: Vector2i, cells: Dictionary[Vector2i, int]) -> Image:
 	var pixels: PackedByteArray = PackedByteArray()
 	pixels.resize(size.x * size.y)
 	for cell: Vector2i in cells:
-		pixels[cell.y * size.x + cell.x] = 255 if cells[cell] == 2 else 128
+		pixels[cell.y * size.x + cell.x] = [64, 128, 255][cells[cell]]
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_R8, pixels)
 
 
 func _update_borders() -> void:
-	var key: Array = [Errands.pass_zones()]
-	for zone: String in Perception.zone_access_data:
-		key.append(Perception.zone_access(zone))
-	if key == _access_key:
+	var zones: Array[Dictionary] = Perception.zones_now()
+	if zones == _access_key:
 		return
-	_access_key = key
+	_access_key = zones
 	var mesh: ImmediateMesh = _lines.mesh
 	mesh.clear_surfaces()
-	var started: bool = false
-	for y: int in range(_size.y):
-		for x: int in range(_size.x):
-			var cell: Vector2i = Vector2i(x, y)
-			var tags: Array[String] = []
-			var access: String = Perception.access_at(cell)
-			if access != "allowed":
-				tags.append(access)
-			for flag: String in ["cover", "stash"]:
-				if Perception.zone_flag(cell, flag) != "":
-					tags.append(flag)
-			for i: int in range(tags.size()):
-				if not started:
-					mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-					started = true
-				mesh.surface_set_color(BORDERS[tags[i]])
-				var inset: float = 0.05 + i * 0.1
-				var rect: Rect2 = Rect2(Vector2(cell), Vector2.ONE).grow(-inset)
-				for corner: int in range(4):
-					for end: int in [corner, (corner + 1) % 4]:
-						var point: Vector2 = rect.position + Vector2(1 if end in [1, 2] else 0, 1 if end >= 2 else 0) * rect.size
-						mesh.surface_add_vertex(Vector3(point.x, 0, point.y))
-	if started:
-		mesh.surface_end()
+	if zones.is_empty():
+		return
+	# Рисуем только периметр места, без сетки внутри. Отступ разводит смежные границы.
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for zone: Dictionary in zones:
+		var r: Array = zone.rect
+		var rect := Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])).grow(-.045)
+		mesh.surface_set_color(BORDERS[zone.access])
+		var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y),
+				rect.end, Vector2(rect.position.x, rect.end.y)]
+		for i: int in 4:
+			for point: Vector2 in [corners[i], corners[(i + 1) % 4]]:
+				mesh.surface_add_vertex(Vector3(point.x, 0, point.y))
+	mesh.surface_end()

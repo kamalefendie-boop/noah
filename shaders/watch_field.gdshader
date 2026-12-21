@@ -1,14 +1,14 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
 
-// Один отсчёт на клетку. Ноль — не видно, половина — краем глаза, единица — прямо.
+// R8: 0 — вне поля, 64 — можно, 128 — заметят, 255 — поймают.
 uniform sampler2D sight : filter_nearest, repeat_disable;
 uniform sampler2D previous_sight : filter_nearest, repeat_disable;
 uniform float reveal = 1.0;
 uniform float opacity = 1.0;
-uniform vec4 center_tint : source_color = vec4(0.87, 0.37, 0.24, 0.16);
-uniform vec4 edge_tint : source_color = vec4(0.96, 0.67, 0.39, 0.10);
-uniform vec4 rim : source_color = vec4(1.0, 0.77, 0.63, 0.90);
+uniform vec4 catch_tint : source_color = vec4(0.910, 0.439, 0.384, 0.23);
+uniform vec4 notice_tint : source_color = vec4(0.906, 0.706, 0.337, 0.17);
+uniform vec4 safe_tint : source_color = vec4(0.686, 0.698, 0.706, 0.10);
 uniform vec4 ink : source_color = vec4(0.14, 0.08, 0.06, 0.70);
 
 float level_at(ivec2 cell, ivec2 size) {
@@ -28,17 +28,17 @@ void fragment() {
 	float phase = dot(pos, vec2(2.5, 0.5));
 	float width = fwidth(phase);
 	float level = level_at(cell, size);
-	if (level < 0.25) {
+	if (level < 0.125) {
 		discard;
 	}
-	bool center = level > 0.75;
-	vec4 paint = center ? center_tint : edge_tint;
-	if (center) {
+	vec4 paint = level > 0.75 ? catch_tint : (level > 0.375 ? notice_tint : safe_tint);
+	vec4 rim = vec4(paint.rgb, 0.92);
+	if (level > 0.75) {
 		float stroke = 1.0 - smoothstep(0.0, width, abs(fract(phase) - 0.5));
-		paint = mix(paint, vec4(rim.rgb, 0.22), stroke);
+		paint = mix(paint, vec4(rim.rgb, 0.42), stroke);
 	}
 
-	// Обводим объединение взглядов. На стыке центра и края линия только со стороны центра.
+	// На стыке двух цветов контур принадлежит более опасной стороне.
 	float distance_px = 1000.0;
 	if (level_at(cell + ivec2(-1, 0), size) < level) {
 		distance_px = min(distance_px, local.x / pixel.x);

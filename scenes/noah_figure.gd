@@ -145,9 +145,22 @@ func aim(on: bool) -> void:
 	aiming = on
 
 
+var _cover_crouch: float = 0.0
+
+
+static func behind_low_cover(cell: Vector2i) -> bool:
+	if not WorldState.sneak or not WorldState.combat.is_empty():
+		return false
+	for dir: Vector2i in WorldState.DIRS:
+		var obstacle: Vector2i = cell + dir
+		if Grid.astar.is_in_boundsv(obstacle) and Grid.astar.is_point_solid(obstacle) and not Grid.blocks_sight(obstacle):
+			return true
+	return false
+
+
 func sleep_pose(crouch: float) -> void:
 	if _slump != null:
-		_slump.crouch = crouch if WorldState.path.is_empty() and not _noah_dying else 0.0
+		_slump.crouch = maxf(crouch, _cover_crouch) if WorldState.path.is_empty() and not _noah_dying else 0.0
 
 
 ## После флешбека: Ной застыл — поза осевшего, пока идёт застывание (и не короче SLUMP_MIN_SECONDS).
@@ -470,6 +483,9 @@ func animate(delta: float, combat_walk: bool = false) -> void:
 	if _slump != null:
 		_slump_left = maxf(0.0, _slump_left - delta)
 		var awake: bool = WorldState.noah_sleep == ""
+		# В движении сгиб ног уже задан клипом sneak. На месте оставляем Ноя ниже преграды.
+		var duck: bool = awake and WorldState.path.is_empty() and behind_low_cover(WorldState.noah_cell())
+		_cover_crouch = move_toward(_cover_crouch, 0.66 if duck else 0.0, 4.0 * maxf(delta, 0.0))
 		_slump.target = 1.0 if awake and not recovered and (WorldState.noah_frozen() or _slump_left > 0.0) else 0.0
 		# Усталость в бою — та же поза наклоном костей: запыхался — вполовину, выдохся — целиком.
 		_slump.target = maxf(_slump.target, WorldView.TIRED_LEAN[maxi(0, Combat.tier(Combat.NOAH))])

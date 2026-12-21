@@ -7,9 +7,29 @@ var marks: Array[Dictionary] = []
 const HEAR: Color = Color("a2e0ec")
 const SEARCH: Color = Color("ffc570")
 const INK: Color = Color("1a1210ee")
+var _exposed: bool = false
+var _flash: float = 0.0
+var _fade: Tween
+
+
+func exposure(active: bool) -> void:
+	if active == _exposed:
+		return
+	_exposed = active
+	if _fade != null:
+		_fade.kill()
+	_flash = .62 if active else 0.
+	if active:
+		_fade = create_tween()
+		_fade.tween_property(self, "_flash", 0., .48)
+	queue_redraw()
 
 
 func _draw() -> void:
+	if _flash > .001:
+		for i: int in 6:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-2. - 4. * i),
+					Color(StealthOverlay.BORDERS.forbidden, _flash * (1. - i / 6.)), false, 4.)
 	var font: Font = ThemeDB.fallback_font
 	for m: Dictionary in marks:
 		var p: Vector2 = m["pos"]
@@ -26,18 +46,13 @@ func _draw() -> void:
 		var mark: String = str(m["mark"])
 		if m.has("search_at"):
 			_search_site(m.feet, m.search_at)
-		if m.has("label"):
-			var msg: String = m.label
-			var width: float = font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			var pos: Vector2 = p + Vector2(22.0 if p.x + width + 25.0 < size.x else -width - 22.0, 6)
-			draw_string_outline(font, pos, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, INK)
-			draw_string(font, pos, msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SEARCH)
 		if m.get("hears", false):
 			var ear: Vector2 = p if mark == "hear" else p + Vector2(-32, 0)
 			draw_circle(ear, 14, INK, true, -1, true)
-			draw_circle(ear + Vector2(-6, 0), 2, HEAR, true, -1, true)
-			for r: float in [5.0, 9.0, 13.0]:
-				draw_arc(ear + Vector2(-6, 0), r, -0.78, 0.78, 14, HEAR, 1.8, true)
+			draw_arc(ear + Vector2(0, -2), 6.4, -PI, .76, 20, HEAR, 2., true)
+			draw_polyline(PackedVector2Array([ear + Vector2(4.6, 2.4), ear + Vector2(2, 5),
+					ear + Vector2(1, 8), ear + Vector2(-2, 9), ear + Vector2(-5, 6)]), HEAR, 2., true)
+			draw_arc(ear + Vector2(0, -2), 3., -PI, 1.7, 14, HEAR, 1.6, true)
 			if mark == "hear":
 				continue
 		if mark in ["search", "lost", "seen", "watch"]:

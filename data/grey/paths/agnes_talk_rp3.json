@@ -10,7 +10,13 @@
 			"wait_until": "d3 11:20"
 		},
 		{
+			"run": true
+		},
+		{
 			"near": "npc:shchuka"
+		},
+		{
+			"run": false
 		},
 		{
 			"talk": "shchuka"
@@ -57,30 +63,25 @@
 		[
 			28480,
 			0,
-			"move:68,64"
+			"move:68,64,run"
 		],
 		[
 			28545,
 			0,
-			"move:68,64"
+			"move:68,64,run"
 		],
 		[
-			28610,
-			0,
-			"move:68,64"
-		],
-		[
-			28641,
+			28561,
 			0,
 			"talk:shchuka"
 		],
 		[
-			28641,
+			28561,
 			1,
 			"say:g_shchuka_forest"
 		],
 		[
-			28641,
+			28561,
 			2,
 			"say:shchuka.forest.next"
 		],
