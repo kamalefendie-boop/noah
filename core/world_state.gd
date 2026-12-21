@@ -384,7 +384,8 @@ func restore(s: Dictionary) -> void:
 			wit.append(str(w))
 		murders.append({"who": str(md.get("who", "")), "x": int(md.get("x", 0)), "y": int(md.get("y", 0)),
 				"step": int(md.get("step", 0)), "killed": bool(md.get("killed", true)), "witnesses": wit,
-				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))})
+				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0)),
+				"found_at": int(md.get("found_at", 0))})
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
 	for p: StatePart in _parts:

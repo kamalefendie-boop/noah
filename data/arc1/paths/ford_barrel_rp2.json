@@ -13,6 +13,9 @@
 			"do": "steal_laxative"
 		},
 		{
+			"near": "zone:kitchen_tent"
+		},
+		{
 			"wait_until": "d2 23:20"
 		},
 		{
@@ -49,6 +52,11 @@
 			"action:steal_laxative"
 		],
 		[
+			17412,
+			0,
+			"move:29,22"
+		],
+		[
 			22720,
 			0,
 			"sneak:on"
@@ -56,22 +64,12 @@
 		[
 			22721,
 			0,
-			"move:28,20"
-		],
-		[
-			22810,
-			0,
 			"action:spike_common_laxative@wine_barrel#50"
 		],
 		[
-			22859,
+			22770,
 			0,
 			"sneak:off"
-		],
-		[
-			22860,
-			0,
-			"move:30,22"
 		]
 	]
 }

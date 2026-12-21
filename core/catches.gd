@@ -148,7 +148,9 @@ static func catches_in(code: String, zone: String, access: String) -> bool:
 	var list: Array = _zones.get(code, [])
 	if list.has(zone):
 		return true
-	return access == "forbidden" and list.has("*")
+	# «*» — по всему лагерю (дозорные): везде, где ловят, — в запретном сразу, в подозрительном за то,
+	# что стоит или слоняется на виду (решение автора 21.12.2026, #438: ночью лагерь подозрителен).
+	return access != "allowed" and list.has("*")
 
 
 static func is_snitch(code: String) -> bool:

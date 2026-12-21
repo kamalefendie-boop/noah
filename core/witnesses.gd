@@ -41,6 +41,28 @@ static func load_arc(errors: Array[String]) -> void:
 		on_crime[code] = compiled
 
 
+## Тревога в лагере (#438): нашли тело не дольше murder.json → alarm_minutes назад. Места лагеря
+## на это время строже (Perception.zone_access).
+static func alarm_on() -> bool:
+	for m: Variant in WorldState.murders:
+		var rec: Dictionary = m
+		if bool(rec["found"]) and WorldState.step - int(rec.get("found_at", rec["step"])) < murder_alarm_steps:
+			return true
+	return false
+
+
+## Слово языка условий: alarm:body — идёт тревога (нашли тело).
+static func register_words() -> void:
+	Rules.register_check_word("alarm", _compile_alarm, func(_c: Dictionary) -> bool: return alarm_on())
+
+
+static func _compile_alarm(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	if arg != "body":
+		errors.append("%s — нужно «alarm:body»" % at)
+		return {}
+	return {"k": "alarm", "what": arg}
+
+
 ## Кому докладывают сейчас: murder.json → report_to, «@роль» — её носитель (#126); "" — некому.
 static func report_to() -> String:
 	return Roles.resolve(murder_report_to)
@@ -162,6 +184,7 @@ static func walk_to(code: String, cell: Vector2i, s: int) -> void:
 ## Тело нашли: все, кто на ногах, настороже, начинается розыск (murder.json → on_found).
 static func _alarm(rec: Dictionary, finder: String, s: int) -> void:
 	rec["found"] = true
+	rec["found_at"] = s
 	for code: String in ArcData.npc_codes():
 		if Perception._active(code):
 			var n: Dictionary = WorldState.npcs[code]

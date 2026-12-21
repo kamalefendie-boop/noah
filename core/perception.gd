@@ -67,7 +67,37 @@ func load_arc(errors: Array[String]) -> void:
 			"stash": bool(zd.get("stash", false)),
 			"hideout": bool(zd.get("hideout", false)),
 			"thought": str(zd.get("thought", "")),
+			"owners": _zone_codes(zd.get("owners", []), ArcData.npcs(), where + " owners — нет человека", errors),
+			"pass_items": _zone_codes(zd.get("pass_items", []), ArcData.items(), where + " pass_items — нет вещи", errors),
+			"refuge": bool(zd.get("refuge", false)),
 		}
+
+
+static func _zone_codes(list: Variant, known: Dictionary, what: String, errors: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for c: Variant in (list as Array):
+		if not known.has(str(c)):
+			errors.append("%s «%s»" % [what, c])
+			continue
+		out.append(str(c))
+	out.sort()
+	return out
+
+
+## Слово языка условий: hands:вещь — Ной держит эту вещь в руках (не в карманах).
+static func register_words() -> void:
+	Rules.register_check_word("hands", _compile_hands, _check_hands)
+
+
+static func _compile_hands(_kind: String, arg: String, at: String, errors: Array[String]) -> Dictionary:
+	if not ArcData.items().has(arg):
+		errors.append("%s — нет вещи «%s»" % [at, arg])
+		return {}
+	return {"k": "hands", "item": arg}
+
+
+static func _check_hands(c: Dictionary) -> bool:
+	return str(WorldState.items.get("hands", "")) == str(c["item"])
 
 
 # --- зрение и слух --------------------------------------------------------
@@ -358,7 +388,34 @@ func steps_heard_at(cell: Vector2i) -> bool:
 
 # --- доступ зон -----------------------------------------------------------
 
+## Доступ места сейчас (решение автора 21.12.2026, #438; правила — «Исследование лагеря»):
+## правила места по порядку (часть дня и прочее — access_rules), потом три понятных сдвига:
+## хозяин дома (owners) — строже на ступень; тревога (нашли тело) — подозрительное становится
+## запретным; ноша по делу в руках (pass_items) — мягче на ступень, но не ночью и не в тревогу.
+const ACCESS_LEVELS: Array[String] = ["allowed", "suspicious", "forbidden"]
+const NIGHT_PARTS: Array[String] = ["night", "deep_night"]
+
+
 func zone_access(zone: String) -> String:
+	var zd: Dictionary = zone_access_data.get(zone, {})
+	if zd.is_empty():
+		return "allowed"
+	var level: int = ACCESS_LEVELS.find(zone_base_access(zone))
+	for who: String in zd["owners"]:
+		if Rules.check_one({"k": "at", "who": who, "zone": zone, "neg": false}):
+			level = mini(2, level + 1)
+			break
+	var alarm: bool = Witnesses.alarm_on()
+	if alarm and level == 1:
+		level = 2
+	if not alarm and level > 0 and (zd["pass_items"] as Array).has(str(WorldState.items.get("hands", ""))) \
+			and not NIGHT_PARTS.has(Clock.day_part(WorldState.step)):
+		level -= 1
+	return ACCESS_LEVELS[level]
+
+
+## Доступ по правилам места (zones.json → access, access_rules), без сдвигов.
+func zone_base_access(zone: String) -> String:
 	var zd: Dictionary = zone_access_data.get(zone, {})
 	if zd.is_empty():
 		return "allowed"
@@ -367,6 +424,22 @@ func zone_access(zone: String) -> String:
 		if Rules.check(rd["if"]):
 			return str(rd["access"])
 	return str(zd["access"])
+
+
+## Места сейчас — для границ на земле (показ, #438): [{zone, rect: [x, y, w, h], access}] по коду
+## места; места, куда поручение — пропуск, — allowed. Мир не меняет.
+func zones_now() -> Array[Dictionary]:
+	var granted: Array = Errands.pass_zones()
+	var rects: Dictionary = Rules.ctx()["zone_rects"]
+	var codes: Array = zone_access_data.keys()
+	codes.sort()
+	var out: Array[Dictionary] = []
+	for z: Variant in codes:
+		var r: Rect2i = rects[str(z)]
+		out.append({"zone": str(z), "rect": [r.position.x, r.position.y, r.size.x, r.size.y],
+				"access": "allowed" if granted.has(z) else zone_access(str(z)),
+				"refuge": bool(zone_access_data[z]["refuge"])})
+	return out
 
 
 ## Доступ клетки Ноя, посчитанный один раз за проход по людям в on_step (аудит Fable 11 декабря 2026,
@@ -381,16 +454,22 @@ func noah_access() -> Dictionary:
 
 
 ## Самый строгий доступ в клетке для Ноя с учётом пропуска поручения: {zone, access}.
+## Убежище (zones.json → refuge: место, где Ной спит) — если в нём сейчас можно, оно перекрывает
+## подозрительное вокруг (ночной лагерь), но не запретное.
 func access_info_at(cell: Vector2i) -> Dictionary:
 	var granted: Array = Errands.pass_zones()
 	var worst: Dictionary = {"zone": "", "access": "allowed"}
-	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
+	var refuge: bool = false
 	for z: Variant in zone_access_data:
 		if not Rules.in_zone(cell, str(z)) or granted.has(z):
 			continue
 		var acc: String = zone_access(str(z))
-		if int(rank[acc]) > int(rank[worst["access"]]):
+		if bool(zone_access_data[z]["refuge"]) and acc == "allowed":
+			refuge = true
+		if ACCESS_LEVELS.find(acc) > ACCESS_LEVELS.find(str(worst["access"])):
 			worst = {"zone": str(z), "access": acc}
+	if refuge and worst["access"] == "suspicious":
+		return {"zone": "", "access": "allowed"}
 	return worst
 
 
@@ -783,18 +862,8 @@ func access_at(cell: Vector2i) -> String:
 ## Мысль Ноя у входа в место (zones.json → thought) самой строгой зоны на клетке; нет — "".
 ## Только интерфейс («Граница мест видна»).
 func zone_thought(cell: Vector2i) -> String:
-	var granted: Array = Errands.pass_zones()
-	var rank: Dictionary = {"allowed": 0, "suspicious": 1, "forbidden": 2}
-	var worst: int = 0
-	var text: String = ""
-	for z: Variant in zone_access_data:
-		if not Rules.in_zone(cell, str(z)) or granted.has(z):
-			continue
-		var r: int = int(rank[zone_access(str(z))])
-		if r > worst:
-			worst = r
-			text = str(zone_access_data[z]["thought"])
-	return text
+	var z: String = str(access_info_at(cell)["zone"])
+	return "" if z == "" else str(zone_access_data[z]["thought"])
 
 
 ## Ближайшая проходимая клетка, где Ною можно быть (поиск в ширину, не дальше 40 клеток).
