@@ -21,3 +21,4 @@
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-435](https://github.com/kamalefendie-boop/noah/issues/435) | Влить codex/noah-code-review в main | Свободно | — |  |
 | [NO-436](https://github.com/kamalefendie-boop/noah/issues/436) | Стелс без текста: цвет конуса, реакция, слух | Свободно · ждёт NO-435 | — |  |
+| [NO-438](https://github.com/kamalefendie-boop/noah/issues/438) | Места лагеря: время, ноша, тревога, хозяин | Свободно | — |  |
