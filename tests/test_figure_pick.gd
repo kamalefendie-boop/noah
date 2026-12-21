@@ -103,9 +103,17 @@ func _choose_talk(at: Vector2) -> Array:
 	return World.queue.duplicate()
 
 
+func _speaker_pixel(height: float) -> Vector2:
+	var speaker: Node3D = _view._people["yon"]["node"]
+	return _camera.unproject_position(speaker.global_position + Vector3.UP * height).round()
+
+
 func test_upper_and_lower_pixels_choose_same_speaker() -> void:
 	assert_true(Perception.can_see("noah", "yon"))
-	for at: Vector2 in [Vector2(534, 249), Vector2(534, 279)]:
+	var upper := _speaker_pixel(1.45)
+	var lower := _speaker_pixel(0.25)
+	assert_lt(upper.y, lower.y)
+	for at: Vector2 in [upper, lower]:
 		assert_eq(_choose_talk(at), ["talk:yon"], str(at))
 		assert_eq(_view.hover_cell, PERSON, str(at))
 	assert_false(_camp.get("_run_hint_shown"))
@@ -140,7 +148,7 @@ func test_stationary_and_walking_speaker_at_three_zooms_and_camera_offsets() -> 
 
 
 func test_turn_before_next_frame_changes_visibility_for_input() -> void:
-	var pixel: Vector2 = Vector2(534, 249)
+	var pixel := _speaker_pixel(1.0)
 	WorldState.noah_dir = WorldState.DIRS.find(Vector2i.RIGHT)
 	assert_false(Perception.can_see("noah", "yon"))
 	assert_false(_click(pixel).has("talk:yon"))
@@ -182,12 +190,14 @@ func test_gap_is_ground_even_on_the_speakers_cell() -> void:
 
 
 func test_hud_consumes_click_above_speaker() -> void:
+	var pixel := _speaker_pixel(1.0)
+	assert_eq(_view.pick_at(_camera, pixel).person, "yon")
 	var blocker: ColorRect = ColorRect.new()
-	blocker.position = Vector2(515, 230)
 	blocker.size = Vector2(50, 80)
+	blocker.position = pixel - blocker.size * 0.5
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_camp.get("_hud").add_child(blocker)
-	assert_true(_click(Vector2(534, 249)).is_empty())
+	assert_true(_click(pixel).is_empty())
 	assert_eq(_viewport.gui_get_hovered_control(), blocker)
 	assert_false(_camp.menu.visible)
 	assert_false(_camp.get("_run_hint_shown"))
