@@ -184,7 +184,17 @@
       "issue": 445,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/cast_equipment.gd",
+        "assets/anim/clearance.json",
+        "scenes/combat_motion.gd",
+        "tests/test_cast_equipment.gd",
+        "tests/test_combat_motion.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-21T19:33:49+00:00"
     }
   }
 }
