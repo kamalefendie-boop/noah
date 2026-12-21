@@ -882,6 +882,23 @@ func add_wine(who: String) -> void:
 
 ## Подсказка на кнопке при наведении: первая строка hint с выполненными условиями (Ной
 ## предсказывает только то, что уже видел), иначе «Посмотрим, что будет». Только показ.
+## Какие из пяти рычагов есть у цели («object:<код>», «zone:<код>», «npc:<код>»), по порядку LEVERS —
+## для значка у предмета издалека (показ, #442). Есть ли кнопка сейчас, не проверяется.
+func levers_on(target: String) -> Array[String]:
+	var kind: String = target.get_slice(":", 0)
+	var code: String = target.get_slice(":", 1)
+	var found: Dictionary = {}
+	for a: Dictionary in actions.values():
+		var k: String = "npc" if str(a["kind"]) == "serve" else str(a["kind"])
+		if k == kind and str(a["target"]) == code and str(a["lever"]) != "":
+			found[str(a["lever"])] = true
+	var out: Array[String] = []
+	for l: String in LEVERS:
+		if found.has(l):
+			out.append(l)
+	return out
+
+
 ## Какой из пяти рычагов (LEVERS) это действие, или "" — для значка на кнопке (показ).
 func lever_of(id: String) -> String:
 	return str(actions.get(id.get_slice(DOSE_SEP, 0), {}).get("lever", ""))

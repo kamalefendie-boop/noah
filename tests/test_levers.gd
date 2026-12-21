@@ -60,3 +60,9 @@ func test_who_saw_a_lever_knows_it_was_noah() -> void:
 	assert_true(Perception.can_see(watcher, "noah"))
 	Actions._finish(id)
 	assert_true(Relations.knows(watcher, "deed"), "видел — знает, что это Ной")
+
+
+func test_levers_on_a_target_for_the_far_icon() -> void:
+	assert_eq(Actions.levers_on("object:pots"), ["distract"] as Array[String])
+	assert_eq(Actions.levers_on("object:lantern_post"), ["spoil"] as Array[String])
+	assert_true(Actions.levers_on("object:nothing_here").is_empty())
