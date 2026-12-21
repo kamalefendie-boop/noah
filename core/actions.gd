@@ -306,7 +306,8 @@ func _builtin() -> Array[Dictionary]:
 			out.append({"id": "b:recover:%d" % i, "label": "Забрать нож" if count == 1 else "Забрать ножи ×%d" % count})
 	for g: Variant in WorldState.ground:
 		var e: Array = g
-		if int(e[0]) == cell.x and int(e[1]) == cell.y:
+		# Некуда взять (руки или карманы заняты) — кнопки нет: иначе вещь падала бы обратно на землю.
+		if int(e[0]) == cell.x and int(e[1]) == cell.y and WorldState.can_take(str(e[2])):
 			out.append({"id": "b:pick:" + str(e[2]), "label": "Подобрать: " + ArcData.item_name(str(e[2]))})
 	if WorldState.hidden:
 		out.append({"id": "b:unhide", "label": "Выйти из укрытия"})

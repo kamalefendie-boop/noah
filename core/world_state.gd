@@ -566,6 +566,16 @@ func give_item(id: String) -> void:
 	ground.append([noah_x, noah_y, id])
 
 
+## Поместится ли вещь при себе (руки, карманы; нож — всегда на перевязь).
+func can_take(id: String) -> bool:
+	var slot: String = str(ArcData.items().get(id, {}).get("slot", "pocket"))
+	if slot == "knives":
+		return true
+	if slot == "hands":
+		return str(items["hands"]) == ""
+	return (items["pockets"] as Array).size() < MAX_POCKETS
+
+
 func take_item(id: String) -> void:
 	if str(ArcData.items().get(id, {}).get("slot", "pocket")) == "knives":
 		items["knives"] = maxi(0, int(items["knives"]) - 1)

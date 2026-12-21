@@ -749,6 +749,7 @@ func _chase(code: String, s: int) -> void:
 		var what: String = str(n["chase_what"])
 		n["chase"] = 0
 		n["chase_what"] = ""
+		n["gait"] = "walk"  # догнал — больше не бежит (без записи распорядка бежал бы и дальше)
 		n["goto"] = []
 		n["entry"] = -3
 		_spotted(code, what, s)
@@ -765,6 +766,7 @@ func _end_chase(code: String, s: int) -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	n["chase"] = 0
 	n["chase_what"] = ""
+	n["gait"] = "walk"
 	n["goto"] = []
 	n["entry"] = -3
 	var seen: Array = n["seen"]
@@ -838,7 +840,7 @@ func catch(code: String, what: String, s: int, watcher: String = "") -> void:
 
 
 ## Выгнать Ноя из места, где ему нельзя быть: на ближайшую клетку, где можно (не после смерти
-## и не в бою).
+## и не в бою). Ночью это чаще всего его место для сна (#438): пойманного ночью гонят спать.
 func throw_out(s: int) -> void:
 	if DeathMark.pending() or not WorldState.combat.is_empty():
 		return
