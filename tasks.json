@@ -47,38 +47,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-397": {
-      "title": "Остаток лагеря — заменить все болванки, кроме скрытого дерева",
-      "issue": 397,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b2c7d5e605c46149",
-      "areas": [
-        "docs/art/camp",
-        "scenes/levels/mill/kit.gd",
-        "shaders/mill/cut.gdshader",
-        "shaders/tent/canvas.gdshader",
-        "assets/camp",
-        "tests/test_mill.gd",
-        "scenes/levels/camp/blocks.gd",
-        "scenes/levels/camp/blocks.gd.uid",
-        "scenes/levels/camp/labels.gd",
-        "scenes/levels/camp/labels.gd.uid",
-        "scenes/levels/camp/print.gdshader",
-        "scenes/levels/camp/print.gdshader.uid",
-        "scenes/levels/camp/profile.gd",
-        "scenes/levels/camp/profile.gd.uid",
-        "scenes/levels/camp/prop.gd",
-        "scenes/levels/camp/prop.gd.uid",
-        "scenes/levels/camp/tent_styles.json"
-      ],
-      "note": "PR 401 на 6cf9423b входит в PR 431 на 066d9bcf. CI прошёл. Решение по PR 401 за координатором.",
-      "updated": "2026-12-21T00:58:11+00:00",
-      "slot": true,
-      "pr": 401,
-      "merging": true
-    },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
       "issue": 420,
