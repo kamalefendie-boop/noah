@@ -105,20 +105,14 @@
       "issue": 451,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-acec9c4146206888",
       "areas": [
-        "scenes/noah_draw.gd",
-        "scenes/ground_step.gd",
-        "scenes/cast_equipment.gd",
-        "scenes/levels/camp_motion.gd",
         "tests/test_motion_transitions.gd",
-        "tests/test_motion_transitions.gd.uid",
-        "scenes/combat_motion.gd",
-        "scenes/combat_footwork.gd"
+        "tests/test_motion_transitions.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-21T23:39:00+00:00"
+      "note": "Локально 9341d92c, 80 тестов и запуск прошли. Ждёт решения о публикации.",
+      "updated": "2026-12-21T23:58:13+00:00"
     },
     "NO-452": {
       "title": "Закрыть две отложенные проверки наполнения без изменения сюжета",
