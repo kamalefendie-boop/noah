@@ -84,7 +84,7 @@
       "after": [],
       "manual": false,
       "state": "review",
-      "owner": "codex-bf67085b3ca62275",
+      "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "docs/art/paint-probe",
         "docs/art/review/399",
@@ -94,8 +94,8 @@
         "tests/test_paint_probe.gd",
         "tests/test_paint_probe.gd.uid"
       ],
-      "note": "PR 431 на 36ad4128. Перерисовка правого ската 066d9bcf только локально, показ автору. 37/37 GUT, контур 4,47 px. Слияние на паузе.",
-      "updated": "2026-12-21T00:20:52+00:00",
+      "note": "Публичное слияние PR 431 на 066d9bcf вместе с безопасной частью от NO-421",
+      "updated": "2026-12-21T00:45:56+00:00",
       "slot": true,
       "pr": 431
     },
