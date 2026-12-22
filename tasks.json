@@ -175,7 +175,37 @@
       "issue": 483,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/grey/notes_closed.md",
+        "data/grey/actions.json",
+        "data/grey/activities.json",
+        "data/grey/deductions.json",
+        "data/grey/designs.json",
+        "data/grey/dialogues",
+        "data/grey/drama.json",
+        "data/grey/events.json",
+        "data/grey/facts.json",
+        "data/grey/flags.json",
+        "data/grey/items.json",
+        "data/grey/leads.json",
+        "data/grey/npcs.json",
+        "data/grey/outcomes.json",
+        "data/grey/paths",
+        "data/grey/responses",
+        "data/grey/schedules.json",
+        "data/grey/snapshots",
+        "data/grey/objects.json",
+        "data/grey/errands.json",
+        "data/grey/passive.json",
+        "tests/test_grey_fill.gd",
+        "tests/test_grey_fill.gd.uid",
+        "tools/play_density.gd",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-22T18:22:58+00:00"
     }
   }
 }
