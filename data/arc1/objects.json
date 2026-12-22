@@ -5,8 +5,8 @@
 			"id": "wine_barrel",
 			"label": "бочка с вином",
 			"cell": [
-				29,
-				21
+				58,
+				42
 			],
 			"states": [
 				"full",
@@ -33,8 +33,8 @@
 			"id": "guard_spear",
 			"label": "копьё у шатра",
 			"cell": [
-				29,
-				9
+				58,
+				18
 			],
 			"states": [
 				"ok",
@@ -51,8 +51,8 @@
 			"id": "lantern_post",
 			"label": "фонарь у казны",
 			"cell": [
-				34,
-				14
+				68,
+				28
 			],
 			"states": [
 				"lit",
@@ -74,8 +74,8 @@
 			"id": "supper_pot",
 			"label": "котёл с ужином",
 			"cell": [
-				29,
-				23
+				58,
+				46
 			],
 			"states": [
 				"ok",
@@ -88,8 +88,8 @@
 			"id": "lesson_cup",
 			"label": "кружка лекарки",
 			"cell": [
-				16,
-				27
+				32,
+				54
 			],
 			"states": [
 				"empty",
@@ -102,8 +102,8 @@
 			"id": "campfire",
 			"label": "костёр",
 			"cell": [
-				20,
-				20
+				40,
+				40
 			],
 			"states": [
 				"lit",
@@ -116,8 +116,8 @@
 			"id": "pots",
 			"label": "стопка котелков",
 			"cell": [
-				28,
-				24
+				56,
+				48
 			],
 			"states": [
 				"stacked",
@@ -133,8 +133,8 @@
 			"id": "sivy_flap",
 			"label": "полог палатки Сивого",
 			"cell": [
-				9,
-				25
+				18,
+				50
 			],
 			"states": [
 				"open",

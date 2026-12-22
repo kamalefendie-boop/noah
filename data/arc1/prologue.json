@@ -6,8 +6,8 @@
 				"time:d1 05:30-d1 05:33"
 			],
 			"cell": [
-				21,
-				23
+				42,
+				46
 			]
 		},
 		{
@@ -17,8 +17,8 @@
 				"flag:lesson_won"
 			],
 			"cell": [
-				21,
-				23
+				42,
+				46
 			],
 			"light": "knife",
 			"button": "b:pick:knife"
@@ -30,8 +30,8 @@
 				"flag:lesson_won"
 			],
 			"cell": [
-				18,
-				18
+				36,
+				36
 			],
 			"light": "sleep_herbs",
 			"button": "b:pick:sleep_herbs"
@@ -68,8 +68,8 @@
 				"time:d1 11:00-d1 12:00"
 			],
 			"cell": [
-				12,
-				4
+				24,
+				8
 			],
 			"button": "b:hide"
 		},

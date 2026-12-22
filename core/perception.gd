@@ -299,14 +299,15 @@ const DANGER_NOTICE: int = 1
 const DANGER_CATCH: int = 2
 
 
-func danger_at(who: String, cell: Vector2i) -> int:
+## memo — доступ по набору мест (карта опасности спрашивает сотни клеток с одним набором, #463).
+func danger_at(who: String, cell: Vector2i, memo: Variant = null) -> int:
 	if not sees_noah_at(who, cell):
 		return -1
 	if Relations.avoids(who):
 		return DANGER_NONE
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, who):
 		return DANGER_CATCH
-	var acc: Dictionary = access_info_at(cell)
+	var acc: Dictionary = access_info_at(cell) if memo == null else _access_by_zones(cell, memo)
 	var access: String = str(acc["access"])
 	if access == "allowed":
 		return DANGER_NONE
@@ -325,6 +326,20 @@ var _danger_cache: Dictionary = {}
 var _danger_key: Array = []
 
 
+## Доступ зависит только от того, в каких местах клетка: один расчёт на набор.
+func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
+	var rects: Dictionary = Rules.ctx()["zone_rects"]
+	var key: int = 0
+	var bit: int = 1
+	for z: Variant in zone_access_data:
+		if (rects[z] as Rect2i).has_point(cell):
+			key |= bit
+		bit <<= 1
+	if not memo.has(key):
+		memo[key] = access_info_at(cell)
+	return memo[key]
+
+
 func danger_map(who: String) -> Dictionary:
 	var key: Array = [WorldState.step, WorldState.noah_x, WorldState.noah_y, WorldState.sneak,
 			WorldState.path.is_empty(), WorldState.busy_action, WorldState.hidden,
@@ -337,11 +352,15 @@ func danger_map(who: String) -> Dictionary:
 	var out: Dictionary = {}
 	if _active(who):
 		var origin: Vector2i = WorldState.person_cell(who)
+		var dir: int = WorldState.person_dir(who)
+		var memo: Dictionary = {}
 		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Grid.cells(Senses.max_view())))
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)
-				var d: int = danger_at(who, cell)
+				if not _facing(origin, dir, cell):
+					continue  # вне конуса не увидит — без расчёта света (#463)
+				var d: int = danger_at(who, cell, memo)
 				if d >= 0:
 					out[cell] = d
 	_danger_cache[who] = out

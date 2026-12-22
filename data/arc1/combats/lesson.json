@@ -8,8 +8,8 @@
 			"id": "lesson_raider",
 			"name": "Налётчик",
 			"cell": [
-				21,
-				23
+				42,
+				46
 			],
 			"dir": 6,
 			"armor": "none",
@@ -25,8 +25,8 @@
 			"id": "lesson_ally",
 			"name": "Дозорный",
 			"cell": [
-				22,
-				23
+				44,
+				46
 			],
 			"dir": 4,
 			"armor": "none",

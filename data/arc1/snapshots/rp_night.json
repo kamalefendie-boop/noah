@@ -13,8 +13,8 @@
 			16840
 		],
 		"item:supper_bowl": [
-			"e:supper_portion@20734",
-			20734
+			"e:supper_portion@20731",
+			20731
 		],
 		"object:lesson_cup": [
 			"e:lesson_drink@3840",
@@ -31,18 +31,18 @@
 	},
 	"chain_prev": {
 		"a:eat_bread@16840": [
-			"e:breakfast_portion@14962",
+			"e:breakfast_portion@14960",
 			false
 		],
 		"a:eat_supper@10400": [
-			"e:supper_portion@9256",
+			"e:supper_portion@9232",
 			false
 		],
 		"a:sleep_bedding@11536": [
 			"",
 			false
 		],
-		"e:breakfast_portion@14962": [
+		"e:breakfast_portion@14960": [
 			"",
 			false
 		],
@@ -126,11 +126,11 @@
 			"",
 			false
 		],
-		"e:supper_portion@20734": [
+		"e:supper_portion@20731": [
 			"",
 			false
 		],
-		"e:supper_portion@9256": [
+		"e:supper_portion@9232": [
 			"",
 			false
 		],
@@ -181,7 +181,7 @@
 			},
 			"response": "thought_found",
 			"speaker": "noah",
-			"step": 9256,
+			"step": 9232,
 			"type": "item_found"
 		},
 		{
@@ -221,7 +221,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14962,
+			"step": 14960,
 			"type": "item_found"
 		},
 		{
@@ -281,7 +281,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 20734,
+			"step": 20731,
 			"type": "item_found"
 		}
 	],
@@ -289,14 +289,14 @@
 	"counters": {},
 	"dialogue": {},
 	"errand": {
-		"away": 71,
-		"done_at": 20734,
+		"away": 68,
+		"done_at": 20731,
 		"id": "dinner_d2",
 		"status": "done",
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "24b2cbc812b8243597ed79b11d2c73bd1a123da8ae84905c1166e5bf9a6e19d9",
+	"fingerprint": "ad18d3b69f2cefe56d2bf56d14b8cf96a0e2692c89e4fcee26506dc4887a6d8f",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -313,12 +313,12 @@
 	},
 	"learned": [],
 	"lies": [],
-	"move_started_step": 20714,
+	"move_started_step": 20713,
 	"murders": [],
-	"next_cell_step": 20718,
+	"next_cell_step": 20715,
 	"noah": [
-		26,
-		9
+		52,
+		18
 	],
 	"noah_dir": 2,
 	"noah_fed_at": 16840,
@@ -331,7 +331,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 11536,
-	"noah_still_since": 20717,
+	"noah_still_since": 20714,
 	"noah_woke_at": 12669,
 	"noah_wounds": 0,
 	"noises": [],
@@ -350,11 +350,11 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 14900,
+			"heard_last": 14900,
 			"knocked_until": 0,
 			"move_started_step": 17316,
-			"next_cell_step": 17320,
+			"next_cell_step": 17318,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -372,8 +372,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 18,
-			"y": 18
+			"x": 36,
+			"y": 36
 		},
 		"hilda": {
 			"activity": "herbs",
@@ -392,7 +392,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20736,
+			"move_started_step": 20738,
 			"next_cell_step": 20740,
 			"noise_until": 0,
 			"notice": 0,
@@ -411,8 +411,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 10,
-			"y": 3
+			"x": 20,
+			"y": 6
 		},
 		"horst": {
 			"activity": "dine",
@@ -431,7 +431,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20668,
+			"move_started_step": 20670,
 			"next_cell_step": 20672,
 			"noise_until": 0,
 			"notice": 0,
@@ -450,8 +450,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 22,
-			"y": 18
+			"x": 44,
+			"y": 36
 		},
 		"laska": {
 			"activity": "dine",
@@ -470,7 +470,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20684,
+			"move_started_step": 20686,
 			"next_cell_step": 20688,
 			"noise_until": 0,
 			"notice": 0,
@@ -489,8 +489,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 23,
-			"y": 20
+			"x": 46,
+			"y": 40
 		},
 		"lia": {
 			"activity": "entertain",
@@ -509,8 +509,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20688,
-			"next_cell_step": 20692,
+			"move_started_step": 20702,
+			"next_cell_step": 20704,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -528,8 +528,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 23,
-			"y": 23
+			"x": 45,
+			"y": 45
 		},
 		"matilda": {
 			"activity": "drink",
@@ -548,8 +548,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20705,
-			"next_cell_step": 20709,
+			"move_started_step": 20700,
+			"next_cell_step": 20702,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -567,8 +567,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 20,
-			"y": 23
+			"x": 40,
+			"y": 46
 		},
 		"patrol_1": {
 			"activity": "patrol",
@@ -578,7 +578,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 1,
+			"dir": 3,
 			"doses": {},
 			"entry": 52,
 			"eyed": [],
@@ -587,7 +587,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 21652,
+			"move_started_step": 21654,
 			"next_cell_step": 21656,
 			"noise_until": 0,
 			"notice": 0,
@@ -606,8 +606,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 30,
-			"y": 23
+			"x": 60,
+			"y": 46
 		},
 		"patrol_2": {
 			"activity": "patrol",
@@ -617,7 +617,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 4,
+			"dir": 5,
 			"doses": {},
 			"entry": 52,
 			"eyed": [],
@@ -626,8 +626,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 21629,
-			"next_cell_step": 21633,
+			"move_started_step": 21630,
+			"next_cell_step": 21632,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -645,8 +645,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 28,
-			"y": 26
+			"x": 56,
+			"y": 52
 		},
 		"pia": {
 			"activity": "entertain",
@@ -656,7 +656,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 4,
+			"dir": 5,
 			"doses": {},
 			"entry": 3,
 			"eyed": [],
@@ -666,7 +666,7 @@
 			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 21664,
-			"next_cell_step": 21668,
+			"next_cell_step": 21666,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -684,8 +684,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 19,
-			"y": 19
+			"x": 37,
+			"y": 37
 		},
 		"shchuka": {
 			"activity": "dine",
@@ -704,7 +704,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20692,
+			"move_started_step": 20694,
 			"next_cell_step": 20696,
 			"noise_until": 0,
 			"notice": 0,
@@ -723,8 +723,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 20,
-			"y": 17
+			"x": 40,
+			"y": 34
 		},
 		"sivy": {
 			"activity": "drink",
@@ -743,8 +743,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20680,
-			"next_cell_step": 20684,
+			"move_started_step": 20678,
+			"next_cell_step": 20680,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -762,8 +762,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 21,
-			"y": 17
+			"x": 43,
+			"y": 35
 		},
 		"veronika": {
 			"activity": "entertain",
@@ -782,8 +782,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 20688,
-			"next_cell_step": 20692,
+			"move_started_step": 20710,
+			"next_cell_step": 20712,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -801,8 +801,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 24,
-			"y": 21
+			"x": 47,
+			"y": 41
 		},
 		"yon": {
 			"activity": "cook",
@@ -821,7 +821,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 18268,
+			"move_started_step": 18270,
 			"next_cell_step": 18272,
 			"noise_until": 0,
 			"notice": 0,
@@ -840,8 +840,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 22,
-			"y": 22
+			"x": 44,
+			"y": 44
 		}
 	},
 	"objects": {

@@ -39,6 +39,11 @@
 			"action:sleep_bedding"
 		],
 		[
+			23696,
+			0,
+			"move:58,44"
+		],
+		[
 			23768,
 			0,
 			"action:ring_alarm"

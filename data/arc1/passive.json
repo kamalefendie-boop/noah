@@ -3,11 +3,11 @@
 	"commands": [
 		{
 			"at": "d1 05:30",
-			"cmd": "move:30,23,run"
+			"cmd": "move:60,46,run"
 		},
 		{
 			"at": "d1 18:00",
-			"cmd": "move:21,21"
+			"cmd": "move:42,42"
 		},
 		{
 			"at": "d1 21:30",

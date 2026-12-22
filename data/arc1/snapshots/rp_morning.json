@@ -23,7 +23,7 @@
 	},
 	"chain_prev": {
 		"a:eat_supper@10400": [
-			"e:supper_portion@9256",
+			"e:supper_portion@9232",
 			false
 		],
 		"a:sleep_bedding@11536": [
@@ -90,7 +90,7 @@
 			"e:sivy_drink_1_d1@9840",
 			false
 		],
-		"e:supper_portion@9256": [
+		"e:supper_portion@9232": [
 			"",
 			false
 		],
@@ -137,7 +137,7 @@
 			},
 			"response": "thought_found",
 			"speaker": "noah",
-			"step": 9256,
+			"step": 9232,
 			"type": "item_found"
 		},
 		{
@@ -166,7 +166,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "75f51804dba43cac53b7f6d3150c7461201a8c83672ccc960e9d94d0f00d4428",
+	"fingerprint": "064552b456eb64187e43ab0c5bf977f56a82aecb5432edbade81dac30f1ab2d9",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -181,12 +181,12 @@
 	},
 	"learned": [],
 	"lies": [],
-	"move_started_step": 11100,
+	"move_started_step": 11098,
 	"murders": [],
-	"next_cell_step": 11104,
+	"next_cell_step": 11100,
 	"noah": [
-		29,
-		22
+		59,
+		45
 	],
 	"noah_dir": 2,
 	"noah_fed_at": 10400,
@@ -222,7 +222,7 @@
 			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 11076,
-			"next_cell_step": 11080,
+			"next_cell_step": 11078,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -240,8 +240,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 27,
-			"y": 26
+			"x": 54,
+			"y": 52
 		},
 		"hilda": {
 			"activity": "sleep",
@@ -260,7 +260,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 10656,
+			"move_started_step": 10658,
 			"next_cell_step": 10660,
 			"noise_until": 0,
 			"notice": 0,
@@ -279,8 +279,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 15,
-			"y": 28
+			"x": 30,
+			"y": 56
 		},
 		"horst": {
 			"activity": "work",
@@ -290,7 +290,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 0,
+			"dir": 7,
 			"doses": {},
 			"entry": 2,
 			"eyed": [],
@@ -299,8 +299,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11080,
-			"next_cell_step": 11084,
+			"move_started_step": 11076,
+			"next_cell_step": 11078,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -318,8 +318,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 26,
-			"y": 9
+			"x": 52,
+			"y": 18
 		},
 		"laska": {
 			"activity": "sleep",
@@ -338,8 +338,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11080,
-			"next_cell_step": 11084,
+			"move_started_step": 11086,
+			"next_cell_step": 11088,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -357,8 +357,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 33,
-			"y": 17
+			"x": 66,
+			"y": 34
 		},
 		"lia": {
 			"activity": "rest",
@@ -377,8 +377,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11104,
-			"next_cell_step": 11108,
+			"move_started_step": 11090,
+			"next_cell_step": 11092,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -396,8 +396,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 35,
-			"y": 27
+			"x": 70,
+			"y": 54
 		},
 		"matilda": {
 			"activity": "rest",
@@ -407,7 +407,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 6,
+			"dir": 0,
 			"doses": {},
 			"entry": 1,
 			"eyed": [],
@@ -416,8 +416,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 12088,
-			"next_cell_step": 12092,
+			"move_started_step": 12074,
+			"next_cell_step": 12076,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -435,8 +435,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 37,
-			"y": 27
+			"x": 71,
+			"y": 55
 		},
 		"patrol_1": {
 			"activity": "patrol",
@@ -455,7 +455,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 14684,
+			"move_started_step": 14686,
 			"next_cell_step": 14688,
 			"noise_until": 0,
 			"notice": 0,
@@ -474,8 +474,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 18,
-			"y": 22
+			"x": 36,
+			"y": 44
 		},
 		"patrol_2": {
 			"activity": "patrol",
@@ -485,7 +485,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 7,
+			"dir": 0,
 			"doses": {},
 			"entry": 23,
 			"eyed": [],
@@ -494,8 +494,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 14652,
-			"next_cell_step": 14656,
+			"move_started_step": 14668,
+			"next_cell_step": 14670,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -513,8 +513,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 30,
-			"y": 22
+			"x": 60,
+			"y": 44
 		},
 		"pia": {
 			"activity": "rest",
@@ -524,7 +524,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 0,
+			"dir": 1,
 			"doses": {},
 			"entry": 2,
 			"eyed": [],
@@ -533,8 +533,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 12084,
-			"next_cell_step": 12088,
+			"move_started_step": 12070,
+			"next_cell_step": 12072,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -552,8 +552,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 35,
-			"y": 28
+			"x": 69,
+			"y": 54
 		},
 		"shchuka": {
 			"activity": "sleep",
@@ -573,7 +573,7 @@
 			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 14436,
-			"next_cell_step": 14440,
+			"next_cell_step": 14438,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -591,8 +591,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 14,
-			"y": 12
+			"x": 28,
+			"y": 24
 		},
 		"sivy": {
 			"activity": "sleep",
@@ -611,8 +611,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 10656,
-			"next_cell_step": 10660,
+			"move_started_step": 10622,
+			"next_cell_step": 10624,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -630,8 +630,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 9,
-			"y": 25
+			"x": 18,
+			"y": 50
 		},
 		"veronika": {
 			"activity": "rest",
@@ -650,8 +650,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11084,
-			"next_cell_step": 11088,
+			"move_started_step": 11088,
+			"next_cell_step": 11090,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -669,8 +669,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 36,
-			"y": 27
+			"x": 72,
+			"y": 54
 		},
 		"yon": {
 			"activity": "cook",
@@ -689,7 +689,7 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 13948,
+			"move_started_step": 13950,
 			"next_cell_step": 13952,
 			"noise_until": 0,
 			"notice": 0,
@@ -708,8 +708,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 22,
-			"y": 22
+			"x": 44,
+			"y": 44
 		}
 	},
 	"objects": {
@@ -727,7 +727,7 @@
 	"poison_cause": "",
 	"response_steps": {
 		"notice_item": 9120,
-		"thought_found": 9256
+		"thought_found": 9232
 	},
 	"sneak": false,
 	"stashes": {},
