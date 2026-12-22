@@ -245,10 +245,10 @@
         "tools/fabric_weights.py",
         "wrists/fit.json",
         "scenes/fabric_map.gd",
-        "assets/characters/grips.json"
+        "tests/test_fabric.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T21:53:12+00:00"
+      "updated": "2026-12-22T22:22:33+00:00"
     },
     "NO-498": {
       "title": "Музыка и звуки CC0 для молчащих событий",
