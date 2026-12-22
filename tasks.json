@@ -139,7 +139,17 @@
       "issue": 453,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/levels/camp/prop.gd",
+        "scenes/levels/paint_probe/plaza.gd",
+        "shaders/paint_probe/plaza.gdshader",
+        "tests/test_paint_probe.gd",
+        "tests/test_camp_hearth.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-22T00:09:58+00:00"
     }
   }
 }
