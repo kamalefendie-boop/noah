@@ -37,7 +37,18 @@ const CUT: String = "knife_cut"
 const EVADE_LEAD: float = 0.24
 ## Доля клипа до выноса правой кисти, для лука — до выпуска тетивы.
 const CONTACT: Dictionary = {SWORD: 0.50, SPEAR: 15.0 / 41.0, SLASH: 0.40, CHOP: 26.0 / 68.0}
+## Насколько фигура стоит за центром своей клетки (метры), по оружию. На сетке 0,5 м соседи
+## по прямой ближе толщины тел. Сдвиг один для стойки, ударов и реакций, поэтому при ударе
+## никто не шагает, а записи играют как есть (#480).
+const STAND_OFF: Dictionary = {"": .08, "knife": .08, "hunter": .08, "thrower": .08, "axe": .16,
+	"sword": .18, "falchion": .18, "spear": .20, "heavy_axe": .22, "bow": .06, "shortbow": .06}
+## На каком расстоянии от центра клетки оружие в записи доходит до точки удара (метры). Цель ближе —
+## наводим руку в ту же точку, что и в записи: клинок или древко проходит сквозь тело, а кисть
+## не выворачивается назад, чтобы достать остриём.
+const REACH: Dictionary = {"spear": 1.25, "sword": 1.26, "falchion": 1.25, "axe": 1.10, "heavy_axe": 1.33}
+const REACH_ALT: Dictionary = {"axe": .63, "heavy_axe": 1.29}
 static var _library: AnimationLibrary
+static var _shifted: Dictionary = {}
 var event: Dictionary = {}
 var elapsed: float = 0.0
 var duration: float = 0.0
@@ -181,7 +192,35 @@ static func _install(mixer: AnimationPlayer) -> void:
 		"": attack = ""
 	var base := Style.battle(mixer,library(),stance,attack,at,[GUT,FRONT,LEFT,RIGHT,BLOCK])
 	var repertoire := Style.repertoire(mixer, base, attack, at)
-	mixer.add_animation_library(&"fight", Style.balanced(mixer, repertoire, stance))
+	mixer.add_animation_library(&"fight", _set_back(mixer, Style.balanced(mixer, repertoire, stance)))
+
+
+## Та же библиотека, но таз во всех клипах на STAND_OFF дальше от противника.
+static func _set_back(mixer: AnimationPlayer, source: AnimationLibrary) -> AnimationLibrary:
+	var sk := mixer.get_parent().find_child("GeneralSkeleton", true, false) as Skeleton3D
+	if sk == null:
+		return source
+	var gear := mixer.get_parent().find_child("Equipment", true, false) as Gear
+	var back: float = STAND_OFF.get(gear.weapon if gear != null else "", STAND_OFF[""])
+	var key := "%d/%.3f/%.4f" % [source.get_instance_id(), back, sk.motion_scale]
+	if not _shifted.has(key):
+		var lib := AnimationLibrary.new()
+		for name: StringName in source.get_animation_list():
+			lib.add_animation(name, set_back(source.get_animation(name), sk, back))
+		# Исходную библиотеку держим рядом: её номер — часть ключа.
+		_shifted[key] = [lib, source]
+	return _shifted[key][0]
+
+
+## Повороты костей, длительность и метки прежние.
+static func set_back(source: Animation, sk: Skeleton3D, metres: float) -> Animation:
+	var anim: Animation = source.duplicate() as Animation
+	var hips: int = anim.find_track("%GeneralSkeleton:Hips", Animation.TYPE_POSITION_3D)
+	if hips >= 0:
+		for i: int in anim.track_get_key_count(hips):
+			var p: Vector3 = anim.track_get_key_value(hips, i)
+			anim.track_set_key_value(hips, i, p - Vector3(0, 0, metres / sk.motion_scale))
+	return anim
 
 
 static func ready(mixer: AnimationPlayer, archer: bool = false, weapon: String = "") -> void:
@@ -264,7 +303,7 @@ static func play(data: Dictionary, name: String, seconds: float, alternate_take:
 	var key: String = "fight/" + name
 	if name in [Stance.BLOCK, Stance.BOW_BLOCK, PUNCH]:
 		if not mixer.has_animation_library(&"arms"):
-			mixer.add_animation_library(&"arms",Style.unarmed(mixer,Stance.library(),PUNCH))
+			mixer.add_animation_library(&"arms", _set_back(mixer, Style.unarmed(mixer,Stance.library(),PUNCH)))
 		key = "arms/" + name
 	if alternate_take:
 		key = key.get_base_dir() + "/alt_" + name
@@ -510,6 +549,9 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		else:
 			alternate = last == clip and Style.data.alternates.has(mixer.get_meta(&"cast_style", ""))
 		mixer.set_meta(&"last_attack", ("alt_" if alternate else "") + clip)
+		if hand != null and hand.aiming:
+			var full: float = REACH_ALT.get(weapon, REACH.get(weapon, .0)) if alternate else REACH.get(weapon, .0)
+			hand.aim_world += start.direction_to(victim.position) * maxf(0., full - distance)
 	if clip in [STAB, CUT, SLASH] and mixer != null and Style.data.recordings.has(mixer.get_meta(&"cast_style", "")):
 		_install(mixer)
 		var action := mixer.get_animation("fight/" + ("alt_" if alternate else "") + clip)
@@ -582,91 +624,9 @@ func place() -> void:
 	if clip == STABBING:
 		turn = smoothstep(0.0, contact * 0.75, elapsed)
 	attacker.rotation.y = lerp_angle(yaw, goal, turn)
+	# Удар и захват играют с той клетки, где боец стоит (решение автора 22.12, #480):
+	# корень движется только при переходе между клетками, шаги в запись не добавляем.
 	attacker.position = start.lerp(finish, t)
-	if clip != "" and clip != SHOT and is_instance_valid(victim):
-		var distance := start.distance_to(victim.position)
-		var push := clampf(distance-.94,0.,.43)
-		if clip == SPEAR:
-			# Шаг записан в движении таза. На дальней диагонали переносим
-			# дополнительный вес только в фазе выноса ноги.
-			var reach := (hand.aim_world - attacker.global_position).dot(start.direction_to(victim.position)) if is_instance_valid(hand) and hand.aiming else distance
-			var step := clampf(reach - 2.29, -0.35, 0.57) if reach < 1.45 or reach > 2.29 else 0.0
-			var advance := smoothstep(.18, .283, t) * (1.0 - smoothstep(.51, .79, t))
-			if step > 0.:
-				# Не складываем пик скорости снятого выпада с пиком
-				# дополнительного подшага на дальней диагонали.
-				advance = smoothstep(.145, .36, t) * (1. - smoothstep(.45, .80, t))
-			var offset := start.direction_to(victim.position) * step
-			attacker.position += offset * advance
-			if is_instance_valid(feet):
-				feet.pole_step(offset, advance, t, step > 0., angle_difference(attacker.rotation.y, goal))
-			return
-		if clip == BAYONET:
-			push = clampf(distance-2.36,-.45,.49)
-		elif clip == PUNCH:
-			push = clampf(distance - 0.73, 0.0, 0.69)
-		# В рубящем клипе уже есть перенос веса и глубокий наклон.
-		if clip == CHOP:
-			var reach := 1.51 if alternate else 1.55
-			if is_instance_valid(hand) and hand.aiming:
-				reach += clampf((hand.aim_world.y - attacker.global_position.y - .82) * .28, -.16, .055)
-			push = clampf(distance - reach, -.61, .34)
-		elif clip == SLASH:
-			# Обратный взмах топора короче прямого на длину вынесенной лопасти.
-			var reach := 1.18
-			match hit_weapon:
-				"sword": reach = 1.445
-				"falchion": reach = 1.43
-				"axe":
-					# Для удара в щит учитываем выступ и высоту скобы.
-					reach = .79 if alternate else 1.26
-					if guarded:
-						reach += .13 if alternate else .09
-			var step_limit := (.51 if guarded else .65) if hit_weapon == "axe" else .32
-			push = clampf(distance - reach, -.47, step_limit)
-		if clip in [STAB, CUT]:
-			# Дальность измерена до острия в кадре контакта при штатном хвате.
-			var reach := .67
-			if hand != null:
-				var take := hand.player.get_animation(hand.player.assigned_animation)
-				match take.resource_name:
-					"rear_forward": reach = .75
-					"lead_forward": reach = .64 if hit_weapon == "knife" else .70
-					"rear_reverse":
-						reach = .69 if hit_weapon == "knife" else .72
-						if hand.player.get_meta(&"cast_style", "") == "goblin":
-							reach = .80
-			push = clampf(distance - reach, -.20, .74)
-		if guarded:
-			push = maxf(-.51, push - .42)
-		var weight: float = smoothstep(0, contact, elapsed) * (1.0 - smoothstep(contact, attack_time, elapsed))
-		if clip == STABBING:
-			# В Stabbing рука задерживается после контакта, затем уходит за спину.
-			var gap := distance - .075
-			if is_instance_valid(hand) and hand.aiming:
-				gap = (hand.aim_world-attacker.global_position).dot(attacker.global_position.direction_to(victim.global_position))
-			push = clampf(gap-.70,-.42,.67)
-			weight = smoothstep(.10,contact,elapsed)*(1.-smoothstep(.93,1.58,elapsed))
-		if clip == CHOP:
-			attacker.rotation.y -= .075 * weight
-		elif clip == BAYONET:
-			attacker.rotation.y += .065 * weight
-		elif clip == SLASH and hit_weapon != "sword":
-			attacker.rotation.y += (-.204 if hit_weapon == "axe" else (.048 if hit_weapon == "falchion" else .20)) * weight
-		var axis: Vector3 = start.direction_to(victim.position)
-		attacker.position += axis * push * weight
-		if is_instance_valid(feet):
-			# В уколах Mixamo часть пути уже проходит таз внутри клипа.
-			var stride: float = push
-			if clip == BAYONET:
-				stride += 0.22
-			elif clip == STABBING:
-				stride *= 0.96
-			var out_end: float = contact
-			var back_start: float = 0.93 if clip == STABBING else contact
-			var back_end: float = 1.58 if clip == STABBING else attack_time
-			var progress: float = minf(elapsed / out_end, (back_end - elapsed) / (back_end - back_start))
-			feet.stride(axis * stride, angle_difference(yaw, goal), clampf(progress, 0.0, 1.0))
 
 
 func stop() -> void:
@@ -674,9 +634,7 @@ func stop() -> void:
 		feet.active = false
 		feet.pivoting = false
 	elif is_instance_valid(feet):
-		feet.withdraw()
-		if not feet.pole_action:
-			feet.phase = 0.0
+		feet.phase = 0.0
 	feet = null
 	if is_instance_valid(fist):
 		fist.punch_at = Vector3.INF

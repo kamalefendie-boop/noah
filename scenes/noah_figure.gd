@@ -362,7 +362,9 @@ static func _noah_library(lib: AnimationLibrary, sk: Skeleton3D) -> AnimationLib
 		out.add_animation(n, anim)
 	for key: StringName in HandGear.THROWS:
 		var guard := WorldView.Motion.library().get_animation(WorldView.Motion.GUARD)
-		out.add_animation(key, WorldView.Motion.Style.planted(sk, HandGear.THROWS[key], "noah", guard))
+		var throw := WorldView.Motion.Style.planted(sk, HandGear.THROWS[key], "noah", guard)
+		# Бросок начинается из боевой стойки и стоит там же, где она (#480).
+		out.add_animation(key, WorldView.Motion.set_back(throw, sk, WorldView.Motion.STAND_OFF[""]))
 	_noah_lib = out
 	_noah_lib_src = lib
 	return out

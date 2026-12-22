@@ -1,6 +1,6 @@
 extends SkeletonModifier3D
-## Два шага со сменой опоры. Координаты опоры фиксируем до того, как
-## CombatMotion начнёт сдвигать и поворачивать узел бойца к цели.
+## Опора стоп. На время удара стопы стоят там, где стояли: своих шагов к записи не добавляем
+## (#480). Переступает боец только при повороте и доставая оружие.
 const Pose = preload("res://scenes/cast_pose.gd")
 
 class Leg:
@@ -74,13 +74,6 @@ var hips: int
 var home: Vector3
 var pivot: Vector3
 var phase: float
-var planned: bool
-var withdrawing: bool
-var pole_offset: Vector3
-var pole_advance: float
-var pole_action: bool
-var far: bool
-var pole_turn: float
 var from_walk: bool
 var displayed: Array[Transform3D] = []
 var pivoting := false
@@ -171,7 +164,7 @@ func plant(sk: Skeleton3D, mixer: AnimationPlayer, key: String, origin: Vector3)
 	# Во время ответа на удар AnimationPlayer хранит позу реакции
 	# без поправки стоп. Берём последнюю видимую опору, иначе ноги
 	# на первом кадре контратаки перескакивают в позу из записи.
-	if active and not planned and not pole_action and displayed.size() == 2 and home.distance_to(sk.global_position) < .02:
+	if active and displayed.size() == 2 and home.distance_to(sk.global_position) < .02:
 		for i: int in 2:
 			var leg := legs[i]
 			leg.base = displayed[i]
@@ -192,10 +185,7 @@ func plant(sk: Skeleton3D, mixer: AnimationPlayer, key: String, origin: Vector3)
 	action = key
 	home = sk.global_position
 	pivot = origin
-	pole_action = false
 	from_walk = false
-	planned = false
-	withdrawing = false
 	phase = 0.0
 	first = 0
 	active = true
@@ -249,142 +239,6 @@ func _pivot_step(sk: Skeleton3D) -> void:
 	support(sk, hips, legs)
 
 
-## У Human Melee свой шаг. Для дальней цели переносим переднюю
-## стопу при подъёме колена, на возврате первой отступает задняя.
-func pole_step(offset: Vector3, advance: float, progress: float, extending: bool, turn: float) -> void:
-	pole_action = true
-	far = extending
-	pole_turn = turn
-	pole_offset = offset
-	pole_advance = advance
-	phase = progress
-
-
-func _extend_step(sk: Skeleton3D) -> void:
-	# В переносе Human Melee пятка тянется вперёд ещё до приземления
-	# передней стопы. Передаём вес только после её касания земли.
-	var planted := smoothstep(.30, .365, phase) * (1. - smoothstep(.55, .61, phase))
-	var shift := smoothstep(.28, .365, phase) * (1. - smoothstep(.47, .605, phase))
-	var inverse := sk.global_transform.affine_inverse()
-	if not planned:
-		# Заранее берём точки из клипа. Последний кадр перед касанием
-		# при 30 и 60 Гц бывает разным, поэтому он не годится как опора.
-		var clip := player.get_animation(action)
-		var guard := player.get_animation("fight/" + WorldView.Motion.POLE_GUARD)
-		# В начале замаха корпус ещё разворачивается к противнику.
-		var start := Transform3D(Basis(Vector3.UP, pole_turn) * sk.global_basis, home)
-		for leg: Leg in legs:
-			leg.recovery = start * NoahFigure.bone_pose_at(guard, sk, leg.foot, 0.)
-		if far:
-			var front := legs[0]
-			front.landing = start * NoahFigure.bone_pose_at(clip, sk, front.foot, clip.length * .30)
-			front.landing.origin += pole_offset * .55
-			front.landing.origin.y = front.recovery.origin.y
-		planned = true
-	if far:
-		# При атаке с правой ноги не уводим таз за уже вынесенную
-		# опору при подготовке выпада. К моменту укола поправка снята.
-		var offset := (legs[1].base.origin - home).dot(sk.global_basis.z)
-		var preload_step := smoothstep(.075, .17, phase) * (1. - smoothstep(.19, .26, phase))
-		var drive := minf(.115, pole_offset.length() * .25) * preload_step
-		if from_walk:
-			var weight := smoothstep(.015, .11, phase) * (1. - smoothstep(.15, .29, phase))
-			drive = maxf(drive, clampf(offset + .05, 0., .32) * weight)
-		var root := sk.get_bone_global_pose(hips)
-		root.origin.z += drive
-		sk.set_bone_global_pose(hips, root)
-		planted = smoothstep(.247, .35, phase) * (1. - smoothstep(.55, .61, phase))
-		shift = 1. - smoothstep(.47, .605, phase)
-	for i: int in 2:
-		var leg := legs[i]
-		leg.target = sk.get_bone_global_pose(leg.foot)
-		var local := sk.global_basis.inverse() * pole_offset
-		if i == 0:
-			var land := smoothstep(.156, .274, phase)
-			var back := smoothstep(.60, .85, phase)
-			if far:
-				# Передняя стопа встречает вес до выпрямления заднего
-				# колена. Возвращаемся в стойку, даже начав удар с ходу.
-				land = smoothstep(.095, .24, phase)
-				back = smoothstep(.625, .835, phase)
-				var step := leg.arrival.interpolate_with(leg.landing, land)
-				step.origin.y += .16 * sin(PI * land)
-				step = step.interpolate_with(leg.recovery, back)
-				step.origin.y += .07 * sin(PI * back)
-				leg.target = inverse * step
-				continue
-			leg.target.origin += local * (land - back - pole_advance)
-			leg.target.origin.y += .052 * sin(PI * back)
-			if phase < .18:
-				var start := sk.global_transform.affine_inverse() * leg.arrival
-				var height := lerpf(start.origin.y, leg.target.origin.y, smoothstep(0., .18, phase))
-				leg.target = start.interpolate_with(leg.target, smoothstep(.042, .18, phase))
-				leg.target.origin.y = height
-			leg.target = leg.target.interpolate_with(inverse * leg.recovery, back)
-			# В исходнике пятка ещё в воздухе в момент фиксации.
-			# Опускаем её до высоты стойки до отрыва второй ноги.
-			var grounded := smoothstep(.15,.295,phase) * (1.-smoothstep(.63,.85,phase))
-			leg.target.origin.y = lerpf(leg.target.origin.y, (inverse * leg.recovery).origin.y, grounded)
-			leg.target.origin.y = minf(leg.target.origin.y, (inverse * leg.recovery).origin.y + .105)
-			if phase < .30 or phase > .625:
-				leg.landing = sk.global_transform * leg.target
-			else:
-				leg.target = sk.global_transform.affine_inverse() * leg.landing
-		else:
-			leg.target.origin += local * (shift - pole_advance)
-			leg.target.origin.y += minf(.07, pole_offset.length() * .18) * sin(PI * shift)
-			var rest := sk.global_transform.affine_inverse() * leg.base
-			# Задняя нога приходит в стойку, пока передняя ещё нагружена.
-			rest = rest.interpolate_with(inverse * leg.recovery, smoothstep(.38, .56, phase))
-			leg.target = rest.interpolate_with(leg.target, planted)
-			leg.target.origin.y = minf(leg.target.origin.y, rest.origin.y + .095)
-			if far:
-				# На возврате задняя стопа встречает вес на полушаге.
-				# Последний подшаг делаем, когда передняя нога уже на месте.
-				var half := smoothstep(.47, .605, phase) * (1. - smoothstep(.85, .99, phase))
-				leg.target.origin += local * .50 * half
-				if phase > .85:
-					leg.target.origin.y += minf(.065, local.length()*.18) * sin(PI*half)
-	support(sk, hips, legs)
-
-
-func stride(offset: Vector3, turn: float, progress: float) -> void:
-	if progress < phase and not withdrawing:
-		withdraw()
-	phase = progress
-	if planned:
-		return
-	planned = true
-	var yaw: Basis = Basis(Vector3.UP, turn)
-	# Первой подбираем отстающую ногу. Во время выпада переносим вес
-	# на неё и только потом выносим вторую. На отходе порядок обратный.
-	var span: Vector3 = yaw * (legs[0].base.origin - legs[1].base.origin)
-	first = 0 if span.dot(offset) < 0.0 else 1
-	for i: int in 2:
-		var leg: Leg = legs[i]
-		var advance: Vector3 = offset
-		if i != first and absf(turn) < 0.08:
-			advance *= smoothstep(0.20, 0.50, offset.length())
-		leg.landing.origin = pivot + yaw * (leg.base.origin - pivot) + advance
-		leg.landing.basis = yaw * leg.base.basis
-		leg.recovery = leg.landing
-		leg.recovery.origin -= advance
-
-
-func withdraw() -> void:
-	if pole_action:
-		# Пока проигрыватель смешивает конец выпада со стойкой,
-		# удерживаем уже поставленные стопы на точках возврата.
-		pole_action = false
-		from_walk = false
-		phase = 0.
-		for leg: Leg in legs:
-			leg.landing = leg.recovery
-	withdrawing = true
-	for leg: Leg in legs:
-		leg.base = leg.recovery
-
-
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if legs.is_empty() or not is_instance_valid(player):
@@ -417,13 +271,6 @@ func _process_modification() -> void:
 			return
 		_draw_step(sk, key)
 		return
-	if pole_action:
-		if key == action:
-			_extend_step(sk)
-			last_height = sk.get_bone_global_pose(hips).origin.y
-		else:
-			active = false
-		return
 	if key != action:
 		if key != "" and key != "idle" and not key.ends_with("idle") and not key.ends_with("idle_01"):
 			active = false
@@ -449,10 +296,9 @@ func _process_modification() -> void:
 				leg.target.origin.y += .065 * sin(PI * weight)
 	support(sk, hips, legs)
 	last_height = sk.get_bone_global_pose(hips).origin.y
-	if not planned:
-		displayed.clear()
-		for leg: Leg in legs:
-			displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
+	displayed.clear()
+	for leg: Leg in legs:
+		displayed.append(sk.global_transform * sk.get_bone_global_pose(leg.foot))
 
 
 static func support(sk: Skeleton3D, pelvis: int, pair: Array[Leg]) -> void:
