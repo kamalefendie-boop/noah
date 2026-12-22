@@ -327,14 +327,6 @@ func normalize(c: Variant) -> Dictionary:
 	return CombatSchema.combat(c)
 
 
-func normalize_memory(m: Variant) -> Dictionary:
-	return CombatSchema.memory(m)
-
-
-func normalize_reactions(m: Variant) -> Dictionary:
-	return CombatSchema.reactions(m)
-
-
 static func _next_order(c: Dictionary) -> int:
 	var next: int = 0
 	for uid: Variant in c["units"]:

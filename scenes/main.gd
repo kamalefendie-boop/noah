@@ -274,7 +274,6 @@ func _start_play() -> void:
 	Combat.told.connect(_on_told)
 	Development.broke_down.connect(_on_broke_down)
 	_show_data_errors()
-	World.data_errors_changed.connect(_show_data_errors)
 	_rebuild_view()
 	_quiet_thoughts.reset()
 	if not Head.skill_deal.is_empty():
