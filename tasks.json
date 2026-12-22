@@ -178,7 +178,16 @@
       "issue": 502,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/sound",
+        "scenes/sfx.gd",
+        "data/sounds.json",
+        "tests/test_sfx.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-22T23:22:37+00:00"
     }
   }
 }
