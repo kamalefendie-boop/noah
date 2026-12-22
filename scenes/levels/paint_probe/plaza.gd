@@ -105,12 +105,15 @@ func _start() -> void:
 			if part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			var mat: ShaderMaterial = _project(source,obj.global_position,MARKS[key])
-			if key == "woodpile" and part.has_meta(&"wood_part"):
-				# Подгоняем проекцию рисунка, проход возле клетки (64, 91) остаётся свободен.
-				mat.set_shader_parameter("anchor", obj.global_position + Prop.CHOPPING_BLOCK)
-				mat.set_shader_parameter("painted_block", PAINTED_BLOCK)
-				mat.set_shader_parameter("reverse_handle", part.get_meta(&"wood_part") == "axe")
-			mat.set_shader_parameter("cutout",part.mesh is QuadMesh)
+			if key == "woodpile":
+				# Топор и колода с щепой должны совпадать во всех слоях проекции.
+				var block := part.has_meta(&"wood_part")
+				var offset := Prop.CHOPPING_BLOCK if block else Prop.LOG_OFFSET
+				mat.set_shader_parameter("anchor", obj.global_position + offset)
+				mat.set_shader_parameter("wood_layer", 2 if block else 1)
+				if block:
+					mat.set_shader_parameter("painted_block", PAINTED_BLOCK)
+			mat.set_shader_parameter("cutout",part.mesh is QuadMesh or key == "woodpile")
 			if part.name.begins_with("rubble"):
 				mat.set_shader_parameter("ring",.94 if key=="big_fire" else .51)
 			if key=="small_fire" and part.name.begins_with("iron"):

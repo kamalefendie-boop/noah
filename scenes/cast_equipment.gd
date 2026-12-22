@@ -34,6 +34,8 @@ var main: Node3D
 var palm_factor: float = 1.0
 var offhand: Node3D
 var quiver: Node3D
+var _accessories: Array[GeometryInstance3D] = []
+var _draw_alpha := 1.
 var arrow: Node3D
 var strings: Array[MeshInstance3D] = []
 var _blade: MeshInstance3D
@@ -90,6 +92,9 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 			_blade = meshes[0] as MeshInstance3D
 	_drawing_blade = false
 	offhand = _item("shield") if shield and not is_bow() else null
+	quiver = null
+	_accessories.clear()
+	_draw_alpha = 1.
 	if is_bow():
 		quiver = _item("reed_quiver" if item == "shortbow" else "quiver")
 		arrow = _item("arrow")
@@ -106,6 +111,12 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 			segment.material_override = cord
 			add_child(segment)
 			strings.append(segment)
+	var extra := quiver if is_bow() else offhand
+	if extra != null:
+		if extra is GeometryInstance3D:
+			_accessories.append(extra)
+		for mesh: GeometryInstance3D in extra.find_children("*","GeometryInstance3D",true,false):
+			_accessories.append(mesh)
 
 
 func _item(key: String) -> Node3D:
@@ -140,6 +151,13 @@ func _blade_visible_to(limit: float) -> void:
 ## когда кисть доходит до рукояти. Вне вступления оружием управляет фигура.
 func sync_draw() -> void:
 	var pulling := player != null and player.current_animation.begins_with("draw/")
+	if not _accessories.is_empty():
+		var fade := smoothstep(.06, .30, player.current_animation_position) if pulling else 1.
+		if fade != _draw_alpha:
+			_draw_alpha = fade
+			for mesh: GeometryInstance3D in _accessories:
+				mesh.transparency = 1. - fade
+				mesh.visible = fade > 0.
 	if not pulling and main.visible and not _drawing_blade:
 		return
 	var dt := player.current_animation_position - player.get_animation(player.current_animation).get_marker_time(&"grip") if pulling else 0.
@@ -162,6 +180,22 @@ func _process_modification() -> void:
 		return
 	sync_draw()
 	var pulling := player != null and player.assigned_animation.begins_with("draw/")
+	if pulling and (is_bow() or offhand != null) and player.current_animation_position < .20:
+		# В начале записи рука ещё свободна. Подводим кисти к скобе и
+		# рукояти до маркера захвата, сохраняя исходные плечи и локти.
+		var left := sk.find_bone("LeftHand")
+		var right := sk.find_bone("RightHand")
+		var a := sk.get_bone_pose_rotation(left)
+		var b := sk.get_bone_pose_rotation(right)
+		_apply_equipment(sk, pulling)
+		var mix := smoothstep(0., .20, player.current_animation_position)
+		sk.set_bone_pose_rotation(left, a.slerp(sk.get_bone_pose_rotation(left), mix))
+		sk.set_bone_pose_rotation(right, b.slerp(sk.get_bone_pose_rotation(right), mix))
+		return
+	_apply_equipment(sk, pulling)
+
+
+func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 	var recorded: bool = pulling or (player != null and (player.assigned_animation.begins_with("fight/") or player.assigned_animation.begins_with("arms/")) \
 			and preload("res://scenes/cast_style.gd").data.recordings.has(player.get_meta(&"cast_style", "")))
 	var free_recorded := recorded or (player != null and player.assigned_animation.begins_with("fight/") and weapon in ["sword","falchion","heavy_axe"])

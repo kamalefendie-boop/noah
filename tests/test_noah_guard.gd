@@ -110,6 +110,7 @@ func test_interception_in_turn_queue_finishes_battle_without_restart() -> void:
 		WorldState.npcs[code]["out"] = "gone"
 	var lives: int = Head.total_lives
 	var c: Dictionary = _start()
+	Combat.place_unit(c, FOE, CombatGrid.noah(c) + Vector2i.RIGHT)
 	assert_true(Combat.is_noah_turn())
 	assert_eq(c["units"][FOE]["plan"]["target"], Combat.NOAH)
 	World.submit("cend")

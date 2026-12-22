@@ -28,7 +28,7 @@ static func holder(cell: Vector2i, except: String = "") -> String:
 	var fight: Dictionary = _encounter()
 	if not fight.is_empty():
 		for uid: String in Combat.unit_ids(fight):
-			if _extra_unit(fight, uid) and Combat.pos(fight, uid) == cell:
+			if _extra_unit(fight, uid) and CombatGrid.world(Combat.pos(fight, uid), fight) == cell:
 				return "unit:" + uid
 	return ""
 
@@ -111,7 +111,7 @@ static func _occupied_cells(except: String) -> Array[Vector2i]:
 	if not fight.is_empty():
 		for uid: String in Combat.unit_ids(fight):
 			if _extra_unit(fight, uid):
-				out.append(Combat.pos(fight, uid))
+				out.append(CombatGrid.world(Combat.pos(fight, uid), fight))
 	return out
 
 

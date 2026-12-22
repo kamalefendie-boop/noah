@@ -10,14 +10,14 @@ var scale: float
 
 
 func point(cell: Vector2i) -> Vector2:
-	return camera.unproject_position(WorldView.cell_center(cell) + Vector3.UP * 0.05)
+	return camera.unproject_position(CombatGrid.center(cell) + Vector3.UP * 0.05)
 
 
 func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	canvas = layer
 	camera = cam
 	scale = clampf(layer.get_viewport_rect().size.y / 930.0, 0.8, 1.35)
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah()
 	var move: Dictionary = cells.forecast
 	for cell: Vector2i in cells.covers:
 		if move.is_empty() or cell != move.steps.back():

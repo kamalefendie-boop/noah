@@ -224,7 +224,7 @@ static func _alone_with_noah(c: Dictionary, uid: String) -> bool:
 
 
 static func _covered(c: Dictionary, id: String) -> bool:
-	return Perception.zone_flag(Combat.pos(c, id), "cover") != ""
+	return Perception.zone_flag(CombatGrid.world(Combat.pos(c, id), c), "cover") != ""
 
 
 ## Кому сейчас что-то грозит: кто-то из противников планирует бить его.
@@ -321,7 +321,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 	var me: Vector2i = Combat.pos(c, uid)
 	for a: String in CombatStrikes.reactors(c):
 		if CombatStrikes.can_react(c, a) and CombatStrikes.threatens(c, a, uid) and not CombatStrikes.busy(c, a, uid) \
-				and Perception.can_see_cell(me, int(u["dir"]), Combat.pos(c, a)) and not Perception.can_see_cell(me, dir, Combat.pos(c, a)):
+				and CombatGrid.sees(c, me, int(u["dir"]), Combat.pos(c, a)) and not CombatGrid.sees(c, me, dir, Combat.pos(c, a)):
 			return
 	u["dir"] = dir
 	Combat.check_bush_watch(c, uid)
@@ -346,7 +346,7 @@ static func threat_cells(c: Dictionary, uid: String) -> Dictionary:
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
 				if cell != at and Combat.see(c, at, Combat.unit_dir(c, a), cell) \
-						and (Rules.dist(at, cell) <= 1 or Perception.line_clear(at, cell)):
+						and (Rules.dist(at, cell) <= 1 or CombatGrid.clear(c, at, cell)):
 					out[cell] = true
 	return out
 
@@ -363,17 +363,17 @@ static func _route(c: Dictionary, uid: String, to: Vector2i, threats: Variant = 
 	var tc: Dictionary = threats if threats != null else threat_cells(c, uid)
 	for cell: Variant in tc:
 		var v: Vector2i = cell
-		if v != to and v != me and Grid.astar.is_in_boundsv(v):
-			Grid.astar.set_point_weight_scale(v, THREAT_WEIGHT)
+		if v != to and v != me and CombatGrid.graph(c).is_in_boundsv(v):
+			CombatGrid.graph(c).set_point_weight_scale(v, THREAT_WEIGHT)
 			marked.append(v)
 	for k: Variant in c["oil"]:
 		var v: Vector2i = Vector2i(int((k as Array)[0]), int((k as Array)[1]))
-		if v != to and not marked.has(v) and Grid.astar.is_in_boundsv(v):
-			Grid.astar.set_point_weight_scale(v, OIL_WEIGHT)
+		if v != to and not marked.has(v) and CombatGrid.graph(c).is_in_boundsv(v):
+			CombatGrid.graph(c).set_point_weight_scale(v, OIL_WEIGHT)
 			marked.append(v)
 	var p: Array[Vector2i] = Combat.unit_path(c, uid, to, true, occ)
 	for v: Vector2i in marked:
-		Grid.astar.set_point_weight_scale(v, 1.0)
+		CombatGrid.graph(c).set_point_weight_scale(v, 1.0)
 	return p
 
 
@@ -469,7 +469,7 @@ static func act(c: Dictionary, uid: String) -> void:
 		_search_bush(c, uid, target)
 		return
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
-	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > Senses.hidden_view():
+	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > Senses.hidden_view() * CombatGrid.factor(c):
 		var seen: Dictionary = u["seen"]
 		if seen.has(Combat.NOAH):
 			var last: Vector2i = _free_near(c, uid, Vector2i(int((seen[Combat.NOAH] as Array)[0]), int((seen[Combat.NOAH] as Array)[1])))
@@ -480,7 +480,7 @@ static func act(c: Dictionary, uid: String) -> void:
 
 
 static func _lost_in_bush(c: Dictionary, uid: String, target: String) -> bool:
-	var shrub := Grid.in_bush(Combat.pos(c, target)) or Combat.remembers_bush(c, uid, target)
+	var shrub := Grid.in_bush(CombatGrid.world(Combat.pos(c, target), c)) or Combat.remembers_bush(c, uid, target)
 	return shrub and not Combat.sees(c, uid, target)
 
 
@@ -506,7 +506,7 @@ static func _search_bush(c: Dictionary, uid: String, target: String) -> void:
 static func _free_near(c: Dictionary, uid: String, cell: Vector2i) -> Vector2i:
 	var me: Vector2i = Combat.pos(c, uid)
 	var occ: Array[Vector2i] = Combat.occupied(c, uid)
-	if cell == me or (Grid.is_walkable(cell) and not occ.has(cell)):
+	if cell == me or (CombatGrid.walkable(cell, c) and not occ.has(cell)):
 		return cell
 	var best: Vector2i = Vector2i(-1, -1)
 	var best_len: int = 1 << 20
@@ -514,7 +514,7 @@ static func _free_near(c: Dictionary, uid: String, cell: Vector2i) -> Vector2i:
 		var near: Vector2i = cell + d
 		if near == me:
 			return me
-		if occ.has(near) or not Grid.is_walkable(near):
+		if occ.has(near) or not CombatGrid.walkable(near, c):
 			continue
 		var p: Array[Vector2i] = Combat.unit_path(c, uid, near, true, occ)
 		if not p.is_empty() and p.size() < best_len:
@@ -590,9 +590,9 @@ static func _can_shoot_from(c: Dictionary, uid: String, from: Vector2i, target: 
 	if Combat.bush_conceals(c, uid, target, from, to):
 		return false
 	var d: int = Rules.dist(from, to)
-	if d > int(c["units"][uid]["range"]) or not Perception.line_clear(from, to) or Combat.smoke_between(c, from, to):
+	if d > int(c["units"][uid]["range"]) * CombatGrid.factor(c) or not CombatGrid.clear(c, from, to) or Combat.smoke_between(c, from, to):
 		return false
-	return not _covered(c, target) or d <= Combat.COVER_CLOSE
+	return not _covered(c, target) or d <= Combat.COVER_CLOSE * CombatGrid.factor(c)
 
 
 ## Куда перебежать за ход, чтобы выстрелить: меньше ран по пути, короче путь.
@@ -643,7 +643,7 @@ static func _skirmish_back(c: Dictionary, uid: String, target: String) -> void:
 		if near < 2:
 			continue
 		var tgt: Vector2i = Combat.pos(c, target)
-		var shoots: bool = Rules.dist(cell, tgt) <= int(u["range"]) and Perception.line_clear(cell, tgt)
+		var shoots: bool = Rules.dist(cell, tgt) <= int(u["range"]) * CombatGrid.factor(c) and CombatGrid.clear(c, cell, tgt)
 		var score: int = (0 if shoots else 100) + CombatStrikes.zone_cost(c, uid, Combat.pos(c, uid), cell) * Combat.RISK + int(reach[cell])
 		if score < best_score:
 			best_score = score
@@ -667,7 +667,7 @@ static func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 	for dy: int in range(-moves, moves + 1):
 		for dx: int in range(-moves, moves + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
-			if cell != me and (occ.has(cell) or not Grid.is_walkable(cell)):
+			if cell != me and (occ.has(cell) or not CombatGrid.walkable(cell, c)):
 				continue
 			if not Combat.in_reach(c, uid, cell, target):
 				continue
@@ -680,7 +680,7 @@ static func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 			var dir: int = Rules.dir_towards(cell, Combat.pos(c, target))
 			var exposed: int = 0
 			for t: String in threats:
-				if not Perception.can_see_cell(cell, dir, Combat.pos(c, t)):
+				if not CombatGrid.sees(c, cell, dir, Combat.pos(c, t)):
 					exposed += 1
 			# Кто не пробивает цель с этой клетки (в лоб), ищет место сбоку или сзади, как обходчик.
 			var pierce: int = 0 if str(c["units"][uid]["ai"]) == "ranged" else (0 if CombatStrikes.would_wound(c, uid, target, cell) > 0 else PIERCE_MISS)
@@ -701,7 +701,7 @@ static func _style_score(c: Dictionary, uid: String, cell: Vector2i, target: Str
 		"keep_distance":
 			return 40 if Rules.dist(cell, Combat.pos(c, target)) < int(c["units"][uid]["reach"]) else 0
 		"flanker":
-			return -60 if not Perception.can_see_cell(Combat.pos(c, target), Combat.unit_dir(c, target), cell) else 0
+			return -60 if not CombatGrid.sees(c, Combat.pos(c, target), Combat.unit_dir(c, target), cell) else 0
 	return 0
 
 
@@ -742,7 +742,7 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	for dy: int in range(-moves, moves + 1):
 		for dx: int in range(-moves, moves + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
-			if cell != me and (occ.has(cell) or not Grid.is_walkable(cell)):
+			if cell != me and (occ.has(cell) or not CombatGrid.walkable(cell, c)):
 				continue
 			var route: Array[Vector2i] = _route(c, uid, cell, tc, occ)
 			if cell != me and (route.is_empty() or route.size() > moves):
@@ -796,7 +796,7 @@ static func approach(c: Dictionary, uid: String, target: String) -> void:
 	var to: Vector2i = Combat.pos(c, target)
 	for d: Vector2i in WorldState.DIRS:
 		var goal: Vector2i = to + d
-		if not Grid.is_walkable(goal):
+		if not CombatGrid.walkable(goal, c):
 			continue
 		var p: Array[Vector2i] = Combat.unit_path(c, uid, goal)
 		if p.is_empty():
@@ -839,7 +839,7 @@ static func _flee(c: Dictionary, uid: String) -> void:
 			best = cell
 	Combat.walk(c, uid, Combat.unit_path(c, uid, best), CombatFatigue.moves(c, uid))
 	var zone: String = str(c["zone"])
-	if zone != "" and not Rules.in_zone(Combat.pos(c, uid), zone):
+	if zone != "" and not Rules.in_zone(CombatGrid.world(Combat.pos(c, uid), c), zone):
 		u["out"] = "fled"
 		Combat.tell("%s сбежал%s" % [u["name"], " с ножом" if int(u["loot"]) > 0 else ""])
 

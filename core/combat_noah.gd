@@ -4,7 +4,7 @@ class_name CombatNoah
 ## Снаружи зовите через Combat; здесь только статические функции.
 
 ## Крадущийся Ной в бою идёт вдвое медленнее, как в лагере: клетка стоит два шага хода
-## (2 клетки за ход вместо 4); тишина шагов остаётся (решение автора, аудит 11.12, М5).
+## (3 клетки за ход вместо 6); тишина шагов остаётся (решение автора, аудит 11.12, М5).
 const SNEAK_STEP_COST: int = 2
 
 static func command(verb: String, arg: String, s: int) -> void:
@@ -16,10 +16,10 @@ static func command(verb: String, arg: String, s: int) -> void:
 		return
 	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
 	var c: Dictionary = WorldState.combat
-	var before: Array = [WorldState.noah_x, WorldState.noah_y, bool(c["acted"])]
+	var before: Array = [CombatGrid.noah(c), bool(c["acted"])]
 	_command_noah(verb, arg, s)
 	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
-			and (before != [WorldState.noah_x, WorldState.noah_y, bool(c["acted"])]):
+			and (before != [CombatGrid.noah(c), bool(c["acted"])]):
 		c["noah_worked"] = true
 
 
@@ -85,7 +85,7 @@ static func noah_reach() -> Dictionary:
 	var r: int = noah_cells_left()
 	if not Combat.is_noah_turn() or r <= 0 or not CombatHolds.holder_in(WorldState.combat).is_empty():
 		return out
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah()
 	for dy: int in range(-r, r + 1):
 		for dx: int in range(-r, r + 1):
 			var cell: Vector2i = me + Vector2i(dx, dy)
@@ -129,21 +129,20 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatStrikes.provoke(c, Combat.NOAH)
 		if not Combat.active(c, Combat.NOAH):
 			break
-		var before: Vector2i = WorldState.noah_cell()
-		if Grid.in_bush(cell) or Grid.in_bush(before):
+		var before: Vector2i = CombatGrid.noah(c)
+		if Grid.in_bush(CombatGrid.world(cell, c)) or Grid.in_bush(CombatGrid.world(before, c)):
 			for uid: String in Combat.unit_ids(c):
-				if Grid.in_bush(cell) and Combat.active(c, uid) and Combat.opponents(c, uid, Combat.NOAH) \
+				if Grid.in_bush(CombatGrid.world(cell, c)) and Combat.active(c, uid) and Combat.opponents(c, uid, Combat.NOAH) \
 						and Combat.sees(c, uid, Combat.NOAH) and Combat.see(c, Combat.pos(c, uid), Combat.unit_dir(c, uid), cell):
 					c.units[uid].seen[Combat.NOAH] = [cell.x, cell.y]
 					c.units[uid].watching_bush = true
 				else:
 					c.units[uid].erase("watching_bush")
-		if Grid.in_bush(cell) and not WorldState.sneak:
-			Combat.noise(c, cell, Senses.step_noise(WorldState.gait, cell))
+		if Grid.in_bush(CombatGrid.world(cell, c)) and not WorldState.sneak:
+			Combat.noise(c, cell, Senses.step_noise(WorldState.gait, CombatGrid.world(cell, c)))
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
 		WorldState.noah_heading = WorldState.noah_dir
-		WorldState.noah_x = cell.x
-		WorldState.noah_y = cell.y
+		CombatGrid.move_noah(c, cell)
 		CombatMemory.observe_bushes(c)
 		walked += cost
 		pick_knife(c, Combat.NOAH, cell)
@@ -160,7 +159,7 @@ static func _noah_move(target: Vector2i) -> void:
 	WorldState.hidden = false  # вышел из укрытия — его снова видно
 	c["ambush"] = false
 	if not WorldState.sneak and not Grid.in_bush(WorldState.noah_cell()):
-		Combat.noise(c, WorldState.noah_cell(), Senses.step_noise("walk", WorldState.noah_cell()))
+		Combat.noise(c, CombatGrid.noah(c), Senses.step_noise("walk", WorldState.noah_cell()))
 	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
 	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
 	if Combat.noah_outside(c) and not Combat.enemy_has_trail(c):
@@ -178,12 +177,13 @@ static func can_hide() -> bool:
 		for uid: String in Combat.unit_ids(c):
 			if c.units[uid].get("watching_bush", false) and Combat.active(c, uid) and Combat.sees(c, uid, Combat.NOAH):
 				return false
-	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds.holder_in(c).is_empty() and hide_spot(WorldState.noah_cell())
+	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds.holder_in(c).is_empty() and hide_spot(CombatGrid.noah(c))
 
 
 ## Где Ной может затаиться: укрытие, а со «Скрытностью» 3 («Затаиться где угодно») — и тень
 ## (клетка не на свету).
-static func hide_spot(cell: Vector2i) -> bool:
+static func hide_spot(at: Vector2i) -> bool:
+	var cell := CombatGrid.world(at)
 	return Grid.in_bush(cell) or Perception.zone_flag(cell, "cover") != "" \
 			or (Head.skill_rank("stealth") >= 3 and Senses.light_at(cell) < Senses.BRIGHT)
 
@@ -205,7 +205,7 @@ static func ambush_check(c: Dictionary, mover: String) -> void:
 		return
 	if int(WorldState.items["knives"]) <= 0:
 		return
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah()
 	var at: Vector2i = Combat.pos(c, mover)
 	if not Combat.see(c, me, WorldState.noah_dir, at) or not CombatStrikes.can_hit_from(c, me, at) or CombatStrikes.throw_zone(mover) == 0.0:
 		return

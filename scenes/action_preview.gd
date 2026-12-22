@@ -209,7 +209,7 @@ func _refresh_hover() -> void:
 		_bar.hide()
 		return
 	var key: String = str([uid, WorldState.step, Combat.show_serial, hud.throw_item, hud.precise,
-			view.inspect_all, WorldState.noah_cell(), WorldState.noah_dir, WorldState.combat["acted"],
+			view.inspect_all, CombatGrid.noah(), WorldState.noah_dir, WorldState.combat["acted"],
 			WorldState.noah_heading, view.cells.turn_risks, WorldState.hidden, WorldState.combat["second_knife"]])
 	if _hover_key == key:
 		return
@@ -248,14 +248,14 @@ func _refresh_cursor() -> void:
 		_cursor.text = move_words(view.cells.forecast)
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam != null:
-			var dest: Vector2 = cam.unproject_position(WorldView.cell_center(view.hover_cell))
+			var dest: Vector2 = cam.unproject_position(CombatGrid.center(view.hover_cell))
 			var origin: Vector2 = cam.unproject_position(view.noah.global_position)
 			var bounds: Vector2 = get_viewport_rect().size
 			var pos: Vector2 = dest + Vector2(65, 45)
 			var steer_left: bool = dest.x < origin.x
 			var blocked: Array = view.cells.forecast.blocked
 			if not blocked.is_empty():
-				var shot: Vector2 = cam.unproject_position(WorldView.cell_center(blocked[0]))
+				var shot: Vector2 = cam.unproject_position(CombatGrid.center(blocked[0]))
 				steer_left = shot.x > dest.x
 			if steer_left:
 				pos.x = minf(dest.x, origin.x) - _tip.size.x - 55
@@ -300,13 +300,13 @@ func _refresh_cursor() -> void:
 ## Если сбоку хватает места, оставляем всю область 3×3 открытой.
 func _clear_tiles() -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null or not Grid.is_walkable(view.hover_cell):
+	if cam == null or not CombatGrid.walkable(view.hover_cell):
 		return
-	var center: Vector3 = WorldView.cell_center(view.hover_cell)
+	var center: Vector3 = CombatGrid.center(view.hover_cell)
 	var area: Rect2 = Rect2(cam.unproject_position(center), Vector2.ZERO)
 	for x: float in [-1.5, 1.5]:
 		for z: float in [-1.5, 1.5]:
-			area = area.expand(cam.unproject_position(center + Vector3(x, 0, z)))
+			area = area.expand(cam.unproject_position(center + Vector3(x, 0, z) / CombatGrid.factor()))
 	area = area.grow(14)
 	if not area.intersects(_tip.get_global_rect()):
 		return

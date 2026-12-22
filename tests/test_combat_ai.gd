@@ -46,6 +46,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int, zone: String = "camp") 
 	WorldState.noah_heading = noah_dir  # в бой Ной входит с взглядом по последнему шагу
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": zone, "round_steps": 16, "attacker": "noah", "units": units, "ours": [] as Array[String],
 			"on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.combats[FIGHT]["subdivision"] = 1  # Сценарий задан в метровых клетках старого боя.
 	Combat.start(FIGHT)
 	assert_true(Combat.is_noah_turn())
 	return WorldState.combat

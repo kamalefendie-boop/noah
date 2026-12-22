@@ -42,6 +42,7 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	WorldState.noah_heading = noah_dir
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": units,
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.combats[FIGHT]["subdivision"] = 1  # Сценарий задан в метровых клетках старого боя.
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -172,6 +173,7 @@ func _fight_as(attacker: String, units: Array, noah: Vector2i, noah_dir: int) ->
 	WorldState.noah_heading = noah_dir
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": attacker, "units": units,
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
+	Combat.combats[FIGHT]["subdivision"] = 1  # Сценарий задан в метровых клетках старого боя.
 	Combat.start(FIGHT)
 	return WorldState.combat
 
@@ -214,6 +216,7 @@ func _fight_in(zone: String, units: Array, noah: Vector2i, noah_dir: int, extra:
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	cd.merge(extra, true)
 	Combat.combats[FIGHT] = cd
+	Combat.combats[FIGHT]["subdivision"] = 1  # Сценарий задан в метровых клетках старого боя.
 	Combat.start(FIGHT)
 	return WorldState.combat
 

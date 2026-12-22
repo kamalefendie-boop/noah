@@ -92,11 +92,16 @@ func test_plaza_contours_and_switch() -> void:
 				assert_eq(mat.get_shader_parameter("center_px"),Plaza.MARKS[key])
 				var wood_part: String = mesh.get_meta(&"wood_part", "")
 				var anchor := obj.global_position
-				if key == "woodpile" and not wood_part.is_empty():
-					assert_has(["block", "axe"], wood_part)
-					anchor += Plaza.Prop.CHOPPING_BLOCK
-					assert_eq(mat.get_shader_parameter("painted_block"), Plaza.PAINTED_BLOCK)
-					assert_eq(mat.get_shader_parameter("reverse_handle"), wood_part == "axe")
+				if key == "woodpile":
+					assert_true(mat.get_shader_parameter("cutout"))
+					if wood_part.is_empty():
+						anchor += Plaza.Prop.LOG_OFFSET
+						assert_eq(mat.get_shader_parameter("wood_layer"), 1)
+					else:
+						assert_has(["block", "axe"], wood_part)
+						anchor += Plaza.Prop.CHOPPING_BLOCK
+						assert_eq(mat.get_shader_parameter("wood_layer"), 2)
+						assert_eq(mat.get_shader_parameter("painted_block"), Plaza.PAINTED_BLOCK)
 				assert_eq(mat.get_shader_parameter("anchor"), anchor)
 				assert_ne(mat.get_shader_parameter("paint"),Plaza.SOIL)
 		assert_true(casts)

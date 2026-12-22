@@ -67,10 +67,11 @@ func _drop(cell: Vector2i) -> void:
 
 func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> String:
 	var on: bool = Combat.is_noah_turn() and not playing
-	var key: String = "" if not on else str([WorldState.noah_cell(), WorldState.noah_dir, WorldState.noah_heading,
+	var key: String = "" if not on else str([CombatGrid.noah(), WorldState.noah_dir, WorldState.noah_heading,
 			WorldState.combat["turn"], WorldState.combat["moves"], WorldState.combat["acted"],
 			WorldState.sneak, WorldState.hidden, Combat.show_serial, WorldState.step])
-	var show_tiles: bool = on and Grid.is_walkable(hover_cell)
+	_plane.size = Vector2.ONE * (0.97 / CombatGrid.factor())
+	var show_tiles: bool = on and CombatGrid.walkable(hover_cell)
 	overview = overview and on
 	focus = hover_cell if show_tiles else Vector2i(-1, -1)
 	var path_key: String = key + str([focus, overview]) if show_tiles or overview else ""
@@ -98,7 +99,7 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		turn_risks = Forecast.turn_risks(hover_cell)
 		wanted[focus] = true
 		for d: Vector2i in WorldState.DIRS:
-			if Grid.is_walkable(focus + d):
+			if CombatGrid.walkable(focus + d):
 				wanted[focus + d] = true
 	for cell: Vector2i in _tiles.keys():
 		if not on:
@@ -117,7 +118,7 @@ func _draw_tiles(center: Vector2i, wanted: Dictionary[Vector2i, bool]) -> void:
 	var facing: int = int(WorldState.combat["units"][_sector_uid]["dir"]) if target else 0
 	for cell: Vector2i in wanted:
 		var reachable: bool = routes.has(cell)
-		var cover: bool = (reachable or cell == WorldState.noah_cell()) and CombatNoah.hide_spot(cell)
+		var cover: bool = (reachable or cell == CombatGrid.noah()) and CombatNoah.hide_spot(cell)
 		if reachable and cover:
 			covers.append(cell)
 		var sector: bool = target and Rules.dist(center, cell) == 1
@@ -135,10 +136,10 @@ func _draw_tiles(center: Vector2i, wanted: Dictionary[Vector2i, bool]) -> void:
 
 
 static func _field_edge(cell: Vector2i, zone: String) -> bool:
-	if zone == "" or not Rules.in_zone(cell, zone):
+	if zone == "" or not Rules.in_zone(CombatGrid.world(cell), zone):
 		return false
 	for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-		if Grid.is_walkable(cell + d) and not Rules.in_zone(cell + d, zone):
+		if CombatGrid.walkable(cell + d) and not Rules.in_zone(CombatGrid.world(cell + d), zone):
 			return true
 	return false
 
@@ -156,7 +157,7 @@ func _tile(parent: Node3D, cell: Vector2i, color: Color, center: bool, available
 		mi.material_override = shader_mat
 		_opacity[cell] = 0.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = WorldView.cell_center(cell) + Vector3.UP * 0.025
+		mi.position = CombatGrid.center(cell) + Vector3.UP * 0.025
 		parent.add_child(mi)
 		_tiles[cell] = mi
 	elif mi.get_parent() != parent:

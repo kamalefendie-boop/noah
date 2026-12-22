@@ -12,6 +12,9 @@ var anchor := Transform3D.IDENTITY
 var size := 1.
 var seated := false
 var initialized := false
+var pose_weight := 1.
+var _bed_poles: Dictionary[String, Vector3] = {}
+var _bed_time := -1.
 
 
 func attach(sk: Skeleton3D, order: int) -> void:
@@ -78,7 +81,7 @@ func update(person: Dictionary, npc: Dictionary, row: Dictionary, beds: Dictiona
 	initialized = true
 	var blend := smoothstep(0.,1.,weight)
 	active = blend > 0.
-	influence = blend
+	pose_weight = blend
 	props.visible = blend > .62
 	if not active:
 		return
@@ -103,16 +106,59 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if not active or sk == null or not sk.is_visible_in_tree():
 		return
+	if pose_weight >= 1.:
+		_apply_routine(sk)
+		return
+	# У части костей нет дорожки в исходной стойке. Смешиваем итоговые
+	# локальные углы после подгонки рук и ног, включая эти кости.
+	var initial: Array[Quaternion] = []
+	var pelvis := sk.find_bone("Hips")
+	var origin := sk.get_bone_pose_position(pelvis)
+	for i: int in sk.get_bone_count():
+		initial.append(sk.get_bone_pose_rotation(i))
+	_apply_routine(sk)
+	sk.set_bone_pose_position(pelvis, origin.lerp(sk.get_bone_pose_position(pelvis), pose_weight))
+	for i: int in initial.size():
+		var start := initial[i]
+		sk.set_bone_pose_rotation(i, start.slerp(sk.get_bone_pose_rotation(i), pose_weight))
+
+
+func _apply_routine(sk: Skeleton3D) -> void:
 	clips.apply(mode,seated,size,phase / TAU)
 	var sway := sin(phase)
 	if mode == "sleep":
+		var dt := clips.time - _bed_time
+		if dt < 0. or dt > .12:
+			_bed_poles.clear()
+		_bed_time = clips.time
 		# Сохраняем исходную позу при перевороте. Коррекция только за краями матраса.
 		for side: String in ["Left","Right"]:
 			var wrist := Pose.point(sk, side + "Hand")
 			var goal := wrist.clamp(Vector3(-.34,.052,-.88),Vector3(.34,.85,.85))
-			if not goal.is_equal_approx(wrist):
-				var pole := Pose.point(sk,side+"LowerArm") - Pose.point(sk,side+"UpperArm")
-				_limb(sk,side,"Arm",goal,pole)
+			var constrained := not goal.is_equal_approx(wrist)
+			# После возврата руки на матрас локоть тоже должен успеть
+			# вернуться к записанному углу, прежде чем отключим коррекцию.
+			if constrained or _bed_poles.has(side):
+				# Переносим плоскость сгиба вместе с направлением к ладони.
+				# Проекция локтя прямо на новую ось могла менять знак при перевороте.
+				var shoulder := Pose.point(sk,side+"UpperArm")
+				var pole := Pose.point(sk,side+"LowerArm") - shoulder
+				pole = Quaternion(shoulder.direction_to(wrist), shoulder.direction_to(goal)) * pole
+				var axis := shoulder.direction_to(goal)
+				var bend := pole.slide(axis).normalized()
+				var catching_up := false
+				if _bed_poles.has(side):
+					var previous := _bed_poles[side].slide(axis).normalized()
+					var limit := TAU * dt
+					if not previous.is_zero_approx():
+						var angle := previous.signed_angle_to(bend, axis)
+						catching_up = absf(angle) > limit
+						bend = previous.rotated(axis, clampf(angle, -limit, limit))
+				if not constrained and not catching_up:
+					_bed_poles.erase(side)
+					continue
+				_bed_poles[side] = bend
+				_limb(sk,side,"Arm",goal,bend)
 		return
 	if mode in ["talk", "explain"]:
 		return

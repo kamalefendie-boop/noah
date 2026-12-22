@@ -61,7 +61,8 @@ static func in_sight(who: String) -> bool:
 		return false
 	var unit: Dictionary = units[who]
 	var cell: Vector2i = Vector2i(int(unit["x"]), int(unit["y"]))
-	return unit["out"] == "" and Perception.noah_sees_cell(cell) and not Perception.bush_hides(WorldState.noah_cell(), cell, false)
+	return unit["out"] == "" and Combat.noah_sees_cell(WorldState.quiet_combat, cell) \
+			and not Perception.bush_hides(WorldState.noah_cell(), CombatGrid.world(cell, WorldState.quiet_combat), false)
 
 
 static func options(who: String) -> Array[Dictionary]:

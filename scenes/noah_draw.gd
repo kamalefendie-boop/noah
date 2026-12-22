@@ -23,6 +23,10 @@ var _steel: ShaderMaterial
 const Wake = preload("res://scenes/knife_wake.gd")
 var _wake: Wake
 var _hit: bool
+# Исходная стойка уже содержит поправки хвата, которых нет в AnimationPlayer.
+var _guard_pose: Dictionary[int, Quaternion] = {}
+var _from_guard := false
+const THROW_ENTRY := .18
 
 
 func fit_blade() -> void:
@@ -69,6 +73,7 @@ func start_throw(distance: float, part: String, hit: bool) -> void:
 	var flight: float = clampf(travel + float(settings["knife_flight_offset_s"]), 0.13, 0.65)
 	impact_time = release_time + flight / float(settings["knife_speed_scale"])
 	player.speed_scale = 1.0
+	_from_guard = not _guard_pose.is_empty() and player.current_animation.begins_with("fight/")
 	player.play(key, 0.0)
 	player.seek(0.0, true)
 	_throw_pose()
@@ -124,12 +129,18 @@ func _throw_pose() -> void:
 			_steel.set_shader_parameter("airborne", false)
 			_wake.clear()
 		_launched = false
-		if t < 0.10:
+		var sk := get_skeleton()
+		var entry := smoothstep(0., minf(THROW_ENTRY, release_time * .6), t)
+		if _from_guard and entry < 1.:
+			for id: int in _guard_pose:
+				sk.set_bone_pose_rotation(id, _guard_pose[id].slerp(sk.get_bone_pose_rotation(id), entry))
+		elif not _from_guard and t < 0.10:
 			_low_guard(get_skeleton(), 1.0 - smoothstep(0.0, 0.10, t))
 		var step: float = THROWS[player.current_animation].step
 		var opening: float = smoothstep(release_time - 2.0 * step, release_time, t)
 		grip = 1.0 - opening
-		xf = _palm(get_skeleton(), "Right", grip)
+		# Положение ножа вычисляем из уже смешанной кисти, вплоть до выпуска.
+		xf = _palm(sk, "Right", grip, not _from_guard or entry >= 1.)
 		if opening > 0.0:
 			xf.basis = _aim_blade(xf, opening)
 	else:
@@ -178,6 +189,15 @@ func _process_modification() -> void:
 		held = Handling.clear_face(sk,held,_tip)
 	_steel.set_shader_parameter("strike", weight)
 	main.transform = _contact_limit(sk,_fit_grip(sk,held)).scaled_local(Vector3.ONE * item_scale)
+	if player.current_animation.begins_with("fight/"):
+		if _guard_pose.is_empty():
+			for bone: String in ["Spine","Chest","UpperChest","Neck","Head","LeftShoulder","RightShoulder",
+					"LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand"]:
+				var index := sk.find_bone(bone)
+				if index >= 0:
+					_guard_pose[index] = Quaternion.IDENTITY
+		for id: int in _guard_pose:
+			_guard_pose[id] = sk.get_bone_pose_rotation(id)
 
 
 ## Отдельный клип Mixamo Stabbing. Сохраняем его сгиб локтя и движение корпуса.

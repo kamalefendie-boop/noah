@@ -478,7 +478,7 @@ func refresh() -> void:
 	if not _pending_route.is_empty():
 		play_walk(_pending_route)
 		_pending_route.clear()
-	if walking_in_combat() and _walk.back() == WorldState.noah_cell():
+	if walking_in_combat() and _walk.back() == CombatGrid.noah():
 		return  # до прихода не показываем, кто откроется из-за поворота
 	if not is_same(_knife_event, Combat.knife_event):
 		_knife_event = Combat.knife_event
@@ -507,12 +507,12 @@ func refresh() -> void:
 		_show_piece(counts, Vector2i(int(e[0]), int(e[1])), COLOR_ITEM, str(e[2]))
 	if not WorldState.combat.is_empty():
 		for k: Variant in WorldState.combat["knives"]:
-			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM)
+			_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), Color(0.8, 0.8, 0.85), Combat.KNIFE_ITEM, 0.0, true)
 		if wash == null:
 			for k: Variant in WorldState.combat["oil"]:
-				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02)
+				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02, true)
 			for k: Variant in WorldState.combat["smoke"]:
-				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9)
+				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9, true)
 	if wash != null:
 		wash.sync(WorldState.combat)
 	_update_traces(counts)
@@ -570,7 +570,7 @@ func _update_objects() -> void:
 		var lbl: Label3D = _objects[id]
 		var cell: Vector2i = Actions.object_cells[id]
 		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
-		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and hover_cell == cell)
+		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and CombatGrid.world(hover_cell) == cell)
 		var inspect: bool = inspect_all and _glow.has((_object_bodies[id] as MeshInstance3D).material_override)
 		lbl.visible = Hud.debug or near or hovered or inspect or _field.has(id)
 		if not lbl.visible:
@@ -646,14 +646,17 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 		return hit
 	hit.fallen = fallen.at(hit.body)
 	if hit.fallen >= 0:
-		var record: Dictionary = fallen.entries[hit.fallen].record
-		hit.cell = Vector2i(record.x, record.y)
+		hit.cell = CombatGrid.pick(fallen.entries[hit.fallen].node.position)
 		return hit
 	for code: String in _people:
 		if hit.body != _people[code]["body"]:
 			continue
 		if CampSight.person(code):
-			hit.cell = WorldState.person_cell(code)
+			hit.cell = WorldState.person_cell(code) * CombatGrid.factor()
+			for unit: Dictionary in WorldState.combat.get("units", {}).values():
+				if unit.npc == code:
+					hit.cell = Vector2i(unit.x, unit.y)
+					break
 			if str(WorldState.npcs[code]["out"]) == "":
 				hit.person = code
 		else:
@@ -663,7 +666,7 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 	for uid: String in _units:
 		if hit.body == _units[uid]["body"]:
 			var pos: Vector3 = (_units[uid]["node"] as Node3D).position
-			hit.cell = Vector2i(floori(pos.x), floori(pos.z))
+			hit.cell = CombatGrid.pick(pos)
 			break
 	return hit
 
@@ -735,15 +738,17 @@ func _update_highlights() -> void:
 
 ## Один ключ описывает вид, а не срок действия эффекта. На клетке бывает
 ## несколько одинаковых вещей, поэтому у каждого ключа свой список узлов.
-func _show_piece(counts: Dictionary, cell: Vector2i, color: Color, item: String, height: float = 0.0) -> void:
-	var key: Array = [cell, color, item, height]
+## Предметы и следы мира сохраняют метровые координаты и во время боя.
+func _show_piece(counts: Dictionary, cell: Vector2i, color: Color, item: String, height: float = 0.0, battle_cell: bool = false) -> void:
+	var scale_key := CombatGrid.factor() if battle_cell else 1
+	var key: Array = [cell, color, item, height, scale_key]
 	var index: int = counts.get(key, 0)
 	counts[key] = index + 1
 	if not _pieces.has(key):
 		_pieces[key] = []
 	var group: Array = _pieces[key]
 	if index == group.size():
-		group.append(_add_patch(cell, color, height) if height > 0.0 else _add_loose(cell, color, item, index))
+		group.append(_add_patch(cell, color, height, scale_key) if height > 0.0 else _add_loose(cell, color, item, index))
 
 
 func _remove_unused(counts: Dictionary) -> void:
@@ -758,7 +763,7 @@ func _remove_unused(counts: Dictionary) -> void:
 			_pieces.erase(key)
 
 
-func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
+func _add_patch(cell: Vector2i, color: Color, height: float, divisions: int) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	if color == COLOR_SMOKE:
 		var cloud: SphereMesh = SphereMesh.new()
@@ -768,7 +773,7 @@ func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
 		mi.material_override = _mat(color, true)
 	else:
 		var plane: PlaneMesh = PlaneMesh.new()
-		plane.size = Vector2.ONE
+		plane.size = Vector2.ONE / divisions
 		var stain: ShaderMaterial = ShaderMaterial.new()
 		stain.shader = preload("res://shaders/ground_stain.gdshader")
 		stain.set_shader_parameter("tint", color)
@@ -777,7 +782,7 @@ func _add_patch(cell: Vector2i, color: Color, height: float) -> MeshInstance3D:
 		mi.mesh = plane
 		mi.material_override = stain
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = cell_center(cell) + Vector3(0, height / 2.0, 0)
+	mi.position = cell_center(cell) / divisions + Vector3(0, height / 2.0, 0)
 	_loose.add_child(mi)
 	return mi
 
@@ -794,7 +799,7 @@ func prepare_walk(target: Vector2i) -> void:
 
 
 func play_walk(route: Array[Vector2i]) -> void:
-	var last: int = route.find(WorldState.noah_cell())
+	var last: int = route.find(CombatGrid.noah())
 	if last < 0 or held or is_playing() or not WorldState.path.is_empty():
 		return
 	_walk = route.slice(0, last + 1)
@@ -810,7 +815,7 @@ func _walk_frame(delta: float) -> Vector3:
 	var speed: float = 1.55 if WorldState.sneak else 2.85
 	var distance: float = maxf(delta, 0.0) * speed
 	while distance > 0.0 and not _walk.is_empty():
-		var dest: Vector3 = cell_center(_walk[0])
+		var dest: Vector3 = CombatGrid.center(_walk[0])
 		var length: float = pos.distance_to(dest)
 		if length > 0.0001:
 			var dir: Vector3 = pos.direction_to(dest)
@@ -837,14 +842,15 @@ func rehearse_throw(uid: String, part: String) -> void:
 		return
 	if not WorldState.combat["units"].has(uid) or not Combat.can_target_throw(uid):
 		return
-	var direction: Vector3 = cell_center(Combat.pos(WorldState.combat, uid)) - noah.position
+	var direction: Vector3 = CombatGrid.center(Combat.pos(WorldState.combat, uid)) - noah.position
 	figure.rehearse(direction.length(), part)
 	if figure.rehearsing():
 		_rehearsal_yaw = atan2(direction.z, direction.x)
 
 
 func _begin_throw() -> void:
-	var direction: Vector3 = cell_center(_knife_event["cell"]) - cell_center(WorldState.noah_cell())
+	# Последнее попадание может завершить бой раньше показа броска.
+	var direction: Vector3 = _knife_event.get("offset", CombatGrid.center(_knife_event["cell"]) - CombatGrid.center(CombatGrid.noah()))
 	if direction.length_squared() > 0.0:
 		_knife_pending = figure.throw_knife(direction.length(), _knife_event["part"], _knife_event["hit"])
 		if _knife_pending:
@@ -995,7 +1001,7 @@ func _place_fighters() -> void:
 		if data.is_empty() or _units.has(uid) or uid == Combat.NOAH:
 			continue
 		var node: Node3D = data.node
-		node.position = cell_center(_show_pos[uid])
+		node.position = CombatGrid.center(_show_pos[uid], Combat.show_grid)
 		var d: Vector2i = WorldState.DIRS[_show_dir[uid]]
 		node.rotation.y = atan2(float(d.x), float(d.y))
 
@@ -1258,7 +1264,7 @@ func _light_item(piece: MeshInstance3D) -> void:
 func _add_loose(cell: Vector2i, color: Color, item: String, index: int = 0) -> MeshInstance3D:
 	if item == Combat.KNIFE_ITEM and figure._held_knife != null:
 		var knife: GroundKnife = GroundKnife.new()
-		knife.place(figure._held_knife.main, figure._held_knife.item_scale, cell_center(cell), index)
+		knife.place(figure._held_knife.main, figure._held_knife.item_scale, (cell_center(cell) if color == COLOR_ITEM else CombatGrid.center(cell)), index)
 		knife.set_meta("item", item)
 		_light_item(knife)
 		_loose.add_child(knife)
@@ -1271,7 +1277,7 @@ func _add_loose(cell: Vector2i, color: Color, item: String, index: int = 0) -> M
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = box
 	mi.material_override = _item_material if color == COLOR_ITEM else _mat(color)
-	mi.position = cell_center(cell) + Vector3(0, 0.06, 0)
+	mi.position = (cell_center(cell) if color == COLOR_ITEM else CombatGrid.center(cell)) + Vector3(0, 0.06, 0)
 	mi.set_meta("item", item)
 	_light_item(mi)
 	_loose.add_child(mi)
@@ -1371,7 +1377,7 @@ func _update_bush_echoes() -> void:
 		add_child(echo)
 		_bush_echoes[key] = echo
 		echo.set_meta("memory",m.duplicate())
-		echo.position = cell_center(Vector2i(m.x,m.y))
+		echo.position = CombatGrid.center(Vector2i(m.x,m.y), battle)
 		var dir: Vector2i = WorldState.DIRS[m.dir]
 		echo.rotation.y = atan2(float(dir.x),float(dir.y))
 		var ghost := PersonFigure.new()
@@ -1407,13 +1413,13 @@ func _keeps_melee_contact(uid: String, at: Vector2i, battle: Dictionary) -> bool
 	if current.k != "step" or current.who != uid or current.cell != at \
 			or following.k != "step" or following.who != uid:
 		return false
-	var origin := WorldState.noah_cell()
+	var origin := CombatGrid.noah(battle)
 	var offset := at-origin
 	var facing: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 	if Rules.dist(origin,at) != 2 or offset.x*facing.x + offset.y*facing.y <= 0:
 		return false
 	return Rules.dist(origin,following.cell) == 1 and Combat.noah_sees_cell(battle,following.cell) \
-			and Perception.noah_view_range(at) >= 2 and Perception.line_clear(origin,at) \
+			and Perception.noah_view_range(CombatGrid.world(at, battle)) * CombatGrid.factor(battle) >= 2 and CombatGrid.clear(battle, origin, at) \
 			and not Combat.smoke_between(battle,origin,at)
 
 
@@ -1479,26 +1485,26 @@ func _update_units() -> void:
 		if is_playing() and _show_pos.has(uid):
 			at = _show_pos[uid]
 			dir = int(_show_dir[uid])
-		node.position = cell_center(at)
+		var battle: Dictionary = WorldState.quiet_combat if quiet else WorldState.combat
+		node.position = CombatGrid.center(at, battle)
 		var f: Vector2i = WorldState.DIRS[dir]
 		node.look_at(node.position + Vector3(float(f.x), 0.0, float(f.y)), Vector3.UP, true)
 		var shown: bool
 		if is_playing() or quiet:
 			var before_hit: bool = _knife_waiting and uid == _knife_event["target"]
-			var battle: Dictionary = WorldState.quiet_combat if quiet else WorldState.combat
 			var in_view := Combat.noah_sees_cell(battle, at)
 			if not in_view and not quiet and node.visible and not _units[uid].has("sight_fade"):
 				in_view = _keeps_melee_contact(str(uid),at,battle)
 			shown = (before_hit or _falling.has(uid) or str(u["out"]) == "") and in_view \
-					and not Perception.bush_hides(WorldState.noah_cell(), at, false)
+					and not Perception.bush_hides(WorldState.noah_cell(), CombatGrid.world(at, battle), false)
 		elif DeathMark.pending():
 			# До hold() сохраняем видимость последнего удара. Для логики Ной уже выбыл,
 			# поэтому Combat.noah_sees здесь скрыл бы даже видимых нападавших.
 			shown = node.visible and str(u["out"]) == ""
 		else:
 			shown = str(u["out"]) == "" and Combat.noah_sees(str(uid))
-		var fade_out := not shown and node.visible and str(u["out"]) == "" and not Perception.noah_sees_cell(at) \
-				and Perception.line_clear(WorldState.noah_cell(), at)
+		var fade_out := not shown and node.visible and str(u["out"]) == "" and not CombatGrid.visible(battle, at) \
+				and CombatGrid.clear(battle, CombatGrid.noah(battle), at)
 		_show_fighter(_units[uid], shown, fade_out)
 		# Усталость — наклоном фигуры; сбитый с ног — почти лёжа. Чисел нет; слово — при наведении.
 		var t: int = maxi(0, Combat.tier(str(uid)))
@@ -1765,9 +1771,9 @@ const BODY_TURN: float = 8.0
 
 ## Фигурка плавно движется между клетками. На логику не влияет. delta < 0 — сразу, без поворота.
 func _update_noah(delta: float = -1.0) -> void:
-	var from: Vector3 = cell_center(WorldState.noah_cell())
+	var from: Vector3 = CombatGrid.center(CombatGrid.noah())
 	var pos: Vector3 = from
-	if walking_in_combat() and _walk.back() != WorldState.noah_cell():
+	if walking_in_combat() and _walk.back() != CombatGrid.noah():
 		_walk.clear()
 	if walking_in_combat():
 		_target.visible = false
@@ -2051,7 +2057,7 @@ func _update_people(delta: float = 0.0) -> void:
 	_observer_dir = CampSight.key()
 	var participants := {}
 	for unit: Dictionary in WorldState.combat.get("units", {}).values():
-		participants[unit.get("npc", "")] = true
+		participants[unit.get("npc", "")] = unit
 	for code: Variant in _people:
 		var p: Dictionary = _people[code]
 		if not WorldState.npcs.has(code):
@@ -2078,6 +2084,9 @@ func _update_people(delta: float = 0.0) -> void:
 		if p.erase("camp_fading"):
 			p.body.show()
 		node.position = r["pos"]
+		if participants.has(code):
+			var unit: Dictionary = participants[code]
+			node.position = CombatGrid.center(Vector2i(unit.x, unit.y))
 		var peaceful: bool = WorldState.combat.is_empty()
 		var alert: String = feedback.state(str(code)) if node.visible and peaceful and Perception.present(str(code)) else ""
 		var dir: Vector3 = r["dir"]

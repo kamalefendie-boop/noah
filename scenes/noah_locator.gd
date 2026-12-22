@@ -103,9 +103,9 @@ func _reveal(camera: Camera3D, delta: float, battle: bool) -> void:
 		var head: Vector3 = _view.noah_eye_anchor().global_position
 		var ray: Vector3 = camera.global_basis.z * (camera.global_position - feet).dot(camera.global_basis.z)
 		var focus: Vector2i = _view.cells.focus if battle and _view.cells != null else Vector2i(-1, -1)
-		var dest: Vector3 = WorldView.cell_center(focus)
+		var dest: Vector3 = CombatGrid.center(focus)
 		if battle and _view.cells != null and not _view.cells.forecast.is_empty():
-			dest = WorldView.cell_center(_view.cells.forecast.steps.back())
+			dest = CombatGrid.center(_view.cells.forecast.steps.back())
 		for body: MeshInstance3D in _props:
 			if not _blocks(body, camera, feet, head, ray) and not (focus.x >= 0 and _blocks(body, camera, dest, dest + Vector3.UP * 1.45, ray)):
 				continue

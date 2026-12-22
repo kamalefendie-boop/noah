@@ -11,6 +11,7 @@
 	"units": [
 		{
 			"id": "pg_blade",
+			"subcell": 2,
 			"name": "Гоблин",
 			"cell": [
 				71,
@@ -32,7 +33,7 @@
 			"id": "pg_creeper",
 			"name": "Гоблин с ножом",
 			"cell": [
-				63,
+				59,
 				65
 			],
 			"dir": 0,

@@ -4,7 +4,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 anchor;
 uniform vec3 painted_block = vec3(0.);
-uniform bool reverse_handle = false;
+uniform int wood_layer = 0;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
@@ -43,7 +43,6 @@ varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	vec3 d = world - anchor;
-	if (reverse_handle) { d.x = -d.x; }
 	d += painted_block;
 	vec2 screen = vec2(.707106781*(d.x-d.z),.54167522*(d.x+d.z)-.64278761*d.y);
 	coords = (center_px + screen*160.)/extent_px;
@@ -186,6 +185,13 @@ void fragment() {
 		if (rank>=blend && (edge<=0. || edge+ragged*185. <= rank*168. || rank<reveal)) { discard; }
 	} else {
 		if (cutout && pigment.a<.48) { discard; }
+		if (wood_layer != 0) {
+			// На plate1 торец нижнего полена касается топорища. Разделяем их
+			// по шву рисунка до наложения на брёвна (1) и колоду со щепой (2).
+			vec2 px = coords * extent_px;
+			float seam = clamp(551. + .70 * (px.x - 1134.), 546., 575.);
+			if ((px.y < seam) != (wood_layer == 1)) { discard; }
+		}
 		if (ring>0.) {
 			float inset = distance(world.xz,anchor.xz)-ring;
 			float high = smoothstep(.015,.2,world.y-anchor.y);

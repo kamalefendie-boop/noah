@@ -16,7 +16,7 @@ func _init(camera: Camera3D, screen: Vector2, bodies: Array[MeshInstance3D]) -> 
 	var nearest: float = INF
 	if ground != null:
 		var floor_hit: Vector3 = ground
-		cell = Vector2i(floori(floor_hit.x), floori(floor_hit.z))
+		cell = CombatGrid.pick(floor_hit)
 		nearest = origin.distance_squared_to(floor_hit)
 	for candidate: MeshInstance3D in bodies:
 		if not candidate.is_visible_in_tree():

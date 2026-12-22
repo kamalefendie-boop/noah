@@ -5,7 +5,9 @@ const CABIN: int = 1 << 17
 const UP: Vector3 = Vector3.UP
 const X: Vector3 = Vector3.RIGHT
 const Z: Vector3 = Vector3.BACK
-const CHOPPING_BLOCK := Vector3(.45, 0, .60)
+# Обе части помещаются внутри непроходимых клеток даже с рукоятью справа.
+const LOG_OFFSET := Vector3(-.24, 0, -.24)
+const CHOPPING_BLOCK := Vector3(.17, 0, .60)
 var k: Kit
 var lamp: OmniLight3D
 var clothes: Array[MeshInstance3D] = []
@@ -228,7 +230,7 @@ func _rack() -> void:
 func _wood() -> void:
 	for i: int in 5:
 		for j: int in 8-i:
-			var p: Vector3 = Vector3((j+i*.5-3.5)*.177,.116+i*.15,-.17)
+			var p: Vector3 = LOG_OFFSET + Vector3((j+i*.5-3.5)*.177,.116+i*.15,-.17)
 			k.round_bar(p-Z*.37,p+Z*(.36+.07*sin(7*i+j)),.096,"bark",.86,.085,7)
 	# Роспись колоды и топора имеет свой якорь. Не смешиваем их с дровами.
 	k.flush()
@@ -239,8 +241,8 @@ func _wood() -> void:
 	k.round_bar(stump+UP*.53,stump+UP*.54,.22,"pine",1.4)
 	k.flush()
 	var axe_start := get_child_count()
-	k.box(stump+UP*.64,Vector3(.23,.24,.064),"iron",1.,Basis(Z,-.18))
-	k.round_bar(stump+UP*.7,stump+Vector3(-.75,.93,.08),.034,"pine")
+	k.box(stump+UP*.64,Vector3(.23,.24,.064),"iron",1.,Basis(Z,.18))
+	k.round_bar(stump+UP*.7,stump+Vector3(.68,.76,-.015),.041,"pine")
 	k.flush()
 	for i: int in range(block_start, get_child_count()):
 		get_child(i).set_meta(&"wood_part", "axe" if i >= axe_start else "block")

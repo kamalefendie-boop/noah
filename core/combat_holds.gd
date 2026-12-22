@@ -41,7 +41,7 @@ static func wants_grab(c: Dictionary, uid: String) -> bool:
 		return false
 	if not Combat.active(c, Combat.NOAH) or not holder_in(c).is_empty():
 		return false
-	if Rules.dist(Combat.pos(c, uid), WorldState.noah_cell()) != 1:
+	if Rules.dist(Combat.pos(c, uid), CombatGrid.noah(c)) != 1:
 		return false
 	return _about_to_die(c, uid)
 
@@ -164,7 +164,7 @@ static func _next_to(c: Dictionary, uid: String, target: String) -> Vector2i:
 	var best_score: int = 1 << 20
 	for d: Vector2i in WorldState.DIRS:
 		var cell: Vector2i = Combat.pos(c, target) + d
-		if occ.has(cell) or not Grid.is_walkable(cell):
+		if occ.has(cell) or not CombatGrid.walkable(cell, c):
 			continue
 		var route: Array[Vector2i] = CombatAI._route(c, uid, cell, tc, occ)
 		if cell != Combat.pos(c, uid) and (route.is_empty() or route.size() > moves):
@@ -190,24 +190,24 @@ static func drag(c: Dictionary, uid: String) -> void:
 	var best_d: int = -1
 	for cv: Variant in cells:
 		var cell: Vector2i = cv
-		if int(reach[cell]) > CARRY_MOVES:
+		if int(reach[cell]) > CombatGrid.steps(CARRY_MOVES, c):
 			continue
 		var d: int = 1 << 20
 		for o: String in known:
 			d = mini(d, Rules.dist(cell, Combat.pos(c, o)))
 		if known.is_empty():
 			d = 0
-		var outside: bool = str(c["zone"]) != "" and not Rules.in_zone(cell, str(c["zone"]))
+		var outside: bool = str(c["zone"]) != "" and not Rules.in_zone(CombatGrid.world(cell, c), str(c["zone"]))
 		d += 100 if outside else 0
 		if d > best_d:
 			best_d = d
 			best = cell
-	Combat.walk(c, uid, Combat.unit_path(c, uid, best), CARRY_MOVES)
+	Combat.walk(c, uid, Combat.unit_path(c, uid, best), CombatGrid.steps(CARRY_MOVES, c))
 	if not Combat.active(c, uid) or str(u["carry"]) == "":
 		return
 	_carry_along(c, uid)
 	var zone: String = str(c["zone"])
-	if zone != "" and not Rules.in_zone(Combat.pos(c, uid), zone):
+	if zone != "" and not Rules.in_zone(CombatGrid.world(Combat.pos(c, uid), c), zone):
 		var w: Dictionary = c["units"][u["carry"]]
 		w["out"] = "abducted"
 		Combat.tell("%s утащил %s" % [u["name"], w["name"]])
@@ -237,9 +237,11 @@ static func release(c: Dictionary, uid: String) -> void:
 	var occ: Array[Vector2i] = Combat.occupied(c, wid)
 	var spot: Vector2i = at
 	for d: Vector2i in WorldState.DIRS:
-		if Grid.is_walkable(at + d) and not occ.has(at + d):
+		if CombatGrid.walkable(at + d, c) and not occ.has(at + d):
 			spot = at + d
 			break
+	if occ.has(spot):
+		spot = CombatGrid.free_near(at, occ, c)
 	w["x"] = spot.x
 	w["y"] = spot.y
 	Combat.tell("%s вырвалась" % w["name"])

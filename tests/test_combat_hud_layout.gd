@@ -199,7 +199,7 @@ func test_rehearsal_click_repeats_without_minigame_projectile_or_world_step() ->
 
 
 func test_ravine_portraits_and_throw_before_impact() -> void:
-	combat.view.hover_cell = WorldState.noah_cell()
+	combat.view.hover_cell = CombatGrid.noah()
 	combat.view.inspect_all = true
 	camp._update_wayfinding(null, screen.get_visible_rect())
 	assert_true(camp._places._labels.is_empty())
@@ -364,13 +364,13 @@ func test_action_and_log_remain_readable() -> void:
 	# На Ное показывается статус хода, на доступной клетке — прогноз шага.
 	var view: WorldView = combat.view
 	view.set_process(false)
-	view.hover_cell = WorldState.noah_cell()
+	view.hover_cell = CombatGrid.noah()
 	view._input(InputEventMouseMotion.new())
 	view._process(0.03)
 	await wait_process_frames(4)
 	assert_true(view.cells.forecast.is_empty())
 	assert_string_contains(combat._cursor.text, "действие потрачено")
-	view.hover_cell = Vector2i(6, 38)
+	view.hover_cell = Vector2i(12, 76)
 	view._input(InputEventMouseMotion.new())
 	view._process(0.03)
 	await wait_process_frames(4)
@@ -400,8 +400,8 @@ func test_action_plan_matches_target_and_distance() -> void:
 	assert_gt(float(plan["zone"]), 0.0)
 	assert_string_contains(plan["text"], "Точный бросок")
 	var unit: Dictionary = c["units"][uid]
-	unit["x"] = WorldState.noah_x - 1
-	unit["y"] = WorldState.noah_y
+	unit["x"] = CombatGrid.noah().x - 1
+	unit["y"] = CombatGrid.noah().y
 	plan = Hud.attack_plan(uid, "body", "knife", true)
 	assert_eq(plan["action"], "stab")
 	assert_string_contains(plan["text"], "Удар")
@@ -437,20 +437,20 @@ func test_move_shows_facing_then_walks_without_advancing_world_again() -> void:
 	view._update_noah()
 	view.figure.settle()
 	var start: Vector3 = view.noah.position
-	view.hover_cell = Vector2i(6, 38)
+	view.hover_cell = Vector2i(12, 76)
 	view._input(InputEventMouseMotion.new())
 	view._process(0.03)
 	assert_not_null(view._ghost)
 	if view._ghost == null:
 		return
 	assert_true(view._ghost.visible)
-	assert_eq(view._ghost.position, WorldView.cell_center(view.hover_cell))
+	assert_eq(view._ghost.position, CombatGrid.center(view.hover_cell))
 	var d: Vector2i = WorldState.DIRS[view.cells.forecast.heading]
 	assert_true(view._ghost.basis.z.is_equal_approx(Vector3(d.x, 0, d.y).normalized()))
-	camp._submit("cmove:6,38")
+	camp._submit("cmove:12,76")
 	var fp: String = WorldState.fingerprint()
 	assert_true(view.walking_in_combat())
-	assert_eq(WorldState.noah_cell(), Vector2i(6, 38))
+	assert_eq(CombatGrid.noah(), Vector2i(12, 76))
 	view._process(0.1)
 	assert_false(view._ghost.visible)
 	assert_gt(view.noah.position.z, start.z)
@@ -458,7 +458,7 @@ func test_move_shows_facing_then_walks_without_advancing_world_again() -> void:
 	for i: int in range(30):
 		view._process(0.05)
 	assert_false(view.walking_in_combat())
-	assert_eq(view.noah.position, WorldView.cell_center(WorldState.noah_cell()))
+	assert_eq(view.noah.position, CombatGrid.center(CombatGrid.noah()))
 	assert_eq(WorldState.fingerprint(), fp)
 
 

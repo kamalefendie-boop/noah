@@ -68,12 +68,15 @@ static func _go_quiet(c: Dictionary) -> void:
 	c["noah_worked"] = false
 	c["noah_down"] = 0
 	for k: Variant in c["knives"]:
-		WorldState.ground.append([int((k as Array)[0]), int((k as Array)[1]), Combat.KNIFE_ITEM])
+		var ground := CombatGrid.world(Vector2i(k[0], k[1]), c)
+		WorldState.ground.append([ground.x, ground.y, Combat.KNIFE_ITEM])
 	c["knives"] = []
 	c["smoke"] = []
 	c["oil"] = []
 	c["chase"] = 0
 	c["phase"] = "quiet"
+	if CombatGrid.factor(c) > 1:
+		c["subcell"] = 0
 	var pending: Array = (c["pending"] as Array).duplicate()
 	c["pending"] = []
 	WorldState.quiet_combat = c
@@ -90,7 +93,8 @@ static func forget_quiet() -> void:
 	var c: Dictionary = WorldState.quiet_combat
 	if not c.is_empty():
 		for k: Array in c["knives"]:
-			WorldState.ground.append([int(k[0]), int(k[1]), Combat.KNIFE_ITEM])
+			var ground := CombatGrid.world(Vector2i(k[0], k[1]), c)
+			WorldState.ground.append([ground.x, ground.y, Combat.KNIFE_ITEM])
 	WorldState.quiet_combat = {}
 
 
@@ -114,7 +118,7 @@ static func watch_quiet(_s: int) -> void:
 			if str(w["out"]) != "":
 				continue
 			var cell: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
-			if Rules.dist(at, cell) <= Perception.view_range(cell) and Combat.see(c, at, Combat.unit_dir(c, uid), cell):
+			if Combat.see(c, at, Combat.unit_dir(c, uid), cell * CombatGrid.factor(c)):
 				resume(c, "enemy", code)
 				return
 
@@ -127,6 +131,9 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 	c["turn"] = int(c["turn"]) + 1
 	c["phase"] = "noah"
 	WorldState.noah_dir = WorldState.noah_heading
+	if CombatGrid.factor(c) > 1:
+		var at := CombatGrid.free_near(CombatGrid.noah(c), Combat.occupied(c, Combat.NOAH), c)
+		CombatGrid.move_noah(c, at)
 	WorldState.combat = c
 	Combat.collect_knives(c)
 	Combat.show_events.clear()
@@ -161,9 +168,10 @@ static func hear_bush(cell: Vector2i, radius: int) -> void:
 		if not Combat.active(c, uid) or Combat.unit_side(c, uid) == Combat.OURS or Combat.civilian(c, uid):
 			continue
 		var at := Combat.pos(c, uid)
-		if Perception.heard_from(at, cell, radius):
-			c.units[uid].dir = Rules.dir_towards(at, cell)
-			c.units[uid].seen[Combat.NOAH] = [cell.x, cell.y]
+		if Perception.heard_from(CombatGrid.world(at, c), cell, radius):
+			var heard := cell * CombatGrid.factor(c)
+			c.units[uid].dir = Rules.dir_towards(at, heard)
+			c.units[uid].seen[Combat.NOAH] = [heard.x, heard.y]
 
 
 ## «Напасть» (b:attack:<боец>): боец затихшего боя, которого Ной видит и до которого дотянется
@@ -174,10 +182,10 @@ static func can_attack(uid: String) -> bool:
 		return false
 	if Combat.unit_side(c, uid) == Combat.OURS or not Combat.sees(c, Combat.NOAH, uid, true):
 		return false
-	var d: int = Rules.dist(WorldState.noah_cell(), Combat.pos(c, uid))
+	var d: int = Rules.dist(CombatGrid.noah(c), Combat.pos(c, uid))
 	if d <= 1 and int(WorldState.items["knives"]) > 0:
 		return true
-	return not CombatStrikes.throwables().is_empty() and CombatStrikes.can_hit_from(c, WorldState.noah_cell(), Combat.pos(c, uid))
+	return not CombatStrikes.throwables().is_empty() and CombatStrikes.can_hit_from(c, CombatGrid.noah(c), Combat.pos(c, uid))
 
 
 ## Кого из затихшего боя Ной может атаковать сейчас (по коду).
@@ -241,13 +249,14 @@ static func moves(c: Dictionary, uid: String) -> int:
 	var m: int = int(c["units"][uid]["moves"])
 	if tier_in(c, uid) >= Combat.SPENT:
 		m = maxi(1, m - int(ArcData.fatigue_data().get("spent_moves", 0)))
-	return m
+	return CombatGrid.steps(m, c)
 
 
 static func noah_moves(c: Dictionary) -> int:
 	if tier_in(c, Combat.NOAH) >= Combat.SPENT:
-		return maxi(1, Combat.NOAH_MOVES - int(ArcData.fatigue_data().get("spent_moves", 0)) * CombatNoah.noah_step_cost())
-	return Combat.NOAH_MOVES
+		var m := maxi(1, Combat.NOAH_MOVES - int(ArcData.fatigue_data().get("spent_moves", 0)) * CombatNoah.noah_step_cost())
+		return CombatGrid.steps(m, c)
+	return CombatGrid.steps(Combat.NOAH_MOVES, c)
 
 
 ## Шаг или удар в свой ход — работа: от неё устают в конце раунда (удар вне очереди не в счёт).

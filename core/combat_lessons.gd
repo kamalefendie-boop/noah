@@ -75,7 +75,7 @@ static func current(c: Dictionary = WorldState.combat) -> Dictionary:
 		if first.is_empty():
 			first = l
 		var cell: Vector2i = _spot_of(c, l)
-		if cell != DeathMark.NO_CELL and (cell == WorldState.noah_cell() or reach.has(cell)):
+		if cell != DeathMark.NO_CELL and (cell == CombatGrid.noah(c) or reach.has(cell)):
 			return l
 	return first
 
@@ -96,7 +96,7 @@ static func note(c: Dictionary, uid: String, how: String) -> void:
 	var l: Dictionary = current(c)
 	if l.is_empty() or str(l["target"]) != uid or str(l["how"]) != how:
 		return
-	var side: String = CombatStrikes.side_of(Combat.pos(c, uid), Combat.unit_dir(c, uid), WorldState.noah_cell())
+	var side: String = CombatStrikes.side_of(Combat.pos(c, uid), Combat.unit_dir(c, uid), CombatGrid.noah(c))
 	if side == str(l["side"]):
 		Head.prologue_seen.append(MARK + str(l["id"]))
 		Head.dirty = true
@@ -115,7 +115,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 	var uid: String = str(l["target"])
 	var tc: Vector2i = Combat.pos(c, uid)
 	var dir: Vector2i = WorldState.DIRS[Combat.unit_dir(c, uid)]
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah(c)
 	if str(l["how"]) == "stab":
 		# Прямо перед лицом или за спиной, иначе — ближайшая к Ною из клеток той же стороны рядом.
 		var straight: Vector2i = tc + dir if str(l["side"]) == "front" else tc - dir
@@ -131,7 +131,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 		return near
 	var best: Vector2i = DeathMark.NO_CELL
 	var best_d: int = 999
-	var r: int = CombatStrikes.THROW_RANGE
+	var r: int = CombatStrikes.THROW_RANGE * CombatGrid.factor(c)
 	for dy: int in range(-r, r + 1):
 		for dx: int in range(-r, r + 1):
 			var cell: Vector2i = tc + Vector2i(dx, dy)
@@ -149,7 +149,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 
 
 static func _free(c: Dictionary, cell: Vector2i) -> bool:
-	if not Grid.is_walkable(cell) or not Rules.in_zone(cell, str(c["zone"])):
+	if not CombatGrid.walkable(cell, c) or not Rules.in_zone(CombatGrid.world(cell, c), str(c["zone"])):
 		return false  # за краем места боя — уже уход, а не урок
 	for u: Variant in (c["units"] as Dictionary):
 		if Combat.active(c, str(u)) and Combat.pos(c, str(u)) == cell:
@@ -165,7 +165,7 @@ static func tutor_commands(c: Dictionary = WorldState.combat) -> Array[String]:
 	var cell: Vector2i = spot(c)
 	if l.is_empty() or cell == DeathMark.NO_CELL:
 		return out
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah(c)
 	if cell != me:
 		var reach: Dictionary = CombatNoah.noah_reach()
 		var go: Vector2i = cell
