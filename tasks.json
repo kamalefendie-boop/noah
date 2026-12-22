@@ -144,8 +144,6 @@
       "areas": [
         "core/combat_grid.gd",
         "core/combat_grid.gd.uid",
-        "core/combat.gd",
-        "core/combat_noah.gd",
         "core/combat_ai.gd",
         "core/combat_schema.gd",
         "core/combat_strikes.gd",
@@ -160,7 +158,6 @@
         "scenes/battle_marks.gd",
         "scenes/walk_ghost.gd",
         "scenes/combat_motion.gd",
-        "scenes/world_view.gd",
         "scenes/main.gd",
         "scenes/fallen_view.gd",
         "tests/test_combat_grid.gd",
@@ -173,7 +170,7 @@
         "scenes/figure_pick.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T01:57:29+00:00"
+      "updated": "2026-12-22T02:00:00+00:00"
     }
   }
 }
