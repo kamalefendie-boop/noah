@@ -218,7 +218,7 @@
       "issue": 489,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "assets/props",
@@ -228,9 +228,10 @@
         "scenes/levels/camp_objects.gd",
         "tests/test_camp_objects.gd"
       ],
-      "note": "",
-      "updated": "2026-12-22T21:13:30+00:00",
-      "slot": true
+      "note": "Модели Blender, тесты и кадры Forward+",
+      "updated": "2026-12-22T21:13:33+00:00",
+      "slot": true,
+      "pr": 491
     },
     "NO-490": {
       "title": "Бочка с водой: вода от брода хранится в лагере",
