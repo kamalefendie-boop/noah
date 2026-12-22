@@ -184,7 +184,19 @@
       "issue": 476,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/body.gd",
+        "data/return_points.json",
+        "tests/test_night_wake.gd",
+        "tests/test_wake_points.gd",
+        "tools/fuzz_loop_impl.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-22T17:08:44+00:00"
     }
   }
 }
