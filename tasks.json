@@ -206,10 +206,11 @@
         "scenes/levels/paint_probe/plaza.gd",
         "shaders/paint_probe/plaza.gdshader",
         "tests/test_camp_hearth.gd",
-        "tests/test_paint_probe.gd"
+        "tests/test_paint_probe.gd",
+        "scenes/cast_style.gd"
       ],
       "note": "codex/460-grid-final 894d7259 и 6abc266b поверх 44d42ee5. GUT 472/472. В main после NO-461.",
-      "updated": "2026-12-22T11:14:11+00:00"
+      "updated": "2026-12-22T11:21:23+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
