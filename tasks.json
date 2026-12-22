@@ -152,27 +152,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-480": {
-      "title": "Удар без лишних шагов: записи играют как есть",
-      "issue": 480,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-b35492f5faa93813",
-      "areas": [
-        "scenes/combat_motion.gd",
-        "scenes/combat_footwork.gd",
-        "scenes/cast_equipment.gd",
-        "scenes/noah_draw.gd",
-        "scenes/noah_figure.gd",
-        "tests/test_combat_motion.gd"
-      ],
-      "note": "e26bc2ee6 на свежем main; GUT 1804/1804 до перебазирования, повтор и CI идут",
-      "updated": "2026-12-22T18:52:53+00:00",
-      "slot": true,
-      "pr": 484,
-      "merging": true
-    },
     "NO-483": {
       "title": "Серая арка: наполнение под системы",
       "issue": 483,
