@@ -8,7 +8,7 @@ uniform bool reverse_handle = false;
 uniform vec2 center_px;
 uniform vec2 extent_px;
 uniform bool floor_layer;
-uniform bool hearth_light = false;
+uniform float hearth_light = 0.;
 uniform vec2 oak_shade;
 uniform vec2 verge_center;
 uniform sampler2D verge_map : source_color, filter_linear_mipmap, repeat_disable;
@@ -221,10 +221,10 @@ void fragment() {
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		if (floor_layer) { DIFFUSE_LIGHT += vec3(ATTENUATION); }
-	} else if (hearth_light) {
+	} else if (hearth_light > .001) {
 		// Отблеск сохраняет роспись. Ближняя сторона брёвен теплее тыльной.
 		float facing = max(dot(NORMAL, LIGHT), 0.);
 		float wrap = floor_layer ? .54 + .46*facing : .08 + .92*facing;
-		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * (floor_layer ? 10.3 : 1.65) / PI;
+		DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * hearth_light * wrap * (floor_layer ? 10.3 : 1.65) / PI;
 	}
 }

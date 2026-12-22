@@ -2,7 +2,9 @@ extends "res://scenes/levels/paint_probe/plaza.gd"
 ## В игре у росписи нет собственной камеры, модели, клавиш и цветокоррекции.
 var hero: Node3D
 var previous: Vector3
-var _night_fire := false
+const MapAir = preload("res://scenes/levels/map_air.gd")
+const SkyCycle = preload("res://scenes/levels/sky_cycle.gd")
+var _night_fire := -1.
 
 
 func bind(target: Node3D, cam: Camera3D) -> void:
@@ -34,8 +36,15 @@ func _ready() -> void:
 			glow.omni_range = 4.5 if id == "big_fire" else 2.8
 			glow.light_energy = 2.2
 			glow.light_cull_mask = 1
+			glow.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+			glow.shadow_bias = .055
+			glow.shadow_normal_bias = .65
 			hearth.add_child(glow)
 			glow.global_position = hearth.global_position + Vector3.UP * .85
+	if DisplayServer.get_name() != "headless":
+		var air := MapAir.new()
+		air.prepare($Forest,fill,objects)
+		add_child(air)
 	previous = actor.global_position
 	_process(1.0)
 
@@ -46,7 +55,7 @@ func inspect(_spot: Vector2, _zoom: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var dark := not Clock.is_daylight(WorldState.step)
+	var dark := SkyCycle.dusk(WorldState.step)
 	if dark != _night_fire:
 		_night_fire = dark
 		ground_plate.material_override.set_shader_parameter("hearth_light", dark)

@@ -6,6 +6,7 @@ extends RefCounted
 ## Шагов мира на клетку (решено). Диагональ стоит столько же, сколько прямой ход.
 const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
 
+static var painted_camp := false
 static var astar: AStarGrid2D = AStarGrid2D.new()
 static var _low: Dictionary[Vector2i, bool] = {}
 static var _bushes: Dictionary[Vector2i, bool] = {}
@@ -16,12 +17,14 @@ static func in_bush(cell: Vector2i) -> bool:
 
 
 static func build() -> void:
+	var terrain := ArcData.map()
+	painted_camp = terrain.get("painted_camp", false)
 	_bushes.clear()
-	for cell: Variant in ArcData.map().get("bush_cells", []):
+	for cell: Variant in terrain.get("bush_cells", []):
 		var pos: Vector2i = cell if cell is Vector2i else Vector2i(cell[0], cell[1])
 		_bushes[pos] = true
 	_low.clear()
-	for cell: Variant in ArcData.map().get("low_cells", []):
+	for cell: Variant in terrain.get("low_cells", []):
 		var pos: Vector2i = cell if cell is Vector2i else Vector2i(cell[0], cell[1])
 		_low[pos] = true
 	astar = AStarGrid2D.new()

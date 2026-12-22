@@ -24,19 +24,32 @@ void vertex() {
 	float t = wind_time < 0. ? TIME : wind_time;
 	float wave = t*1.41+INSTANCE_CUSTOM.x;
 	float gust = sin(wave+VERTEX.y*.36)+.32*sin(wave*2.15+VERTEX.x);
-	if (!frond && INSTANCE_CUSTOM.w>.5 && INSTANCE_CUSTOM.z>0.) {
-		// Общая сетка листвы прогибается локально. Крайние ветви и корни остаются на месте.
+#ifdef BUSH_FALL
+	if (!frond && INSTANCE_CUSTOM.z>0.) {
+		// Разводим боковые ветви в плоскости росписи.
+		// Высоту от корня берём из атласа.
 		float rise = max(0.,(.91-UV.y)*7.2);
 		float u = (VERTEX.x-VERTEX.z)*.707107;
-		float x = u-2.*(INSTANCE_CUSTOM.w-1.)+.065*sin(5.*rise+INSTANCE_CUSTOM.x);
-		float bend = smoothstep(0.,1.,INSTANCE_CUSTOM.z)*smoothstep(.0,.45,rise);
-		float reach = exp(-1.46*x*x);
-		float spread = .53*x*reach*bend*min(rise,1.3);
-		float drop = rise*bend*(.09+.37*reach)*(.96+.04*gust);
-		VERTEX.xz += vec2(.707107,-.707107)*spread;
-		VERTEX.y = max(.022,VERTEX.y-drop*.64);
-		VERTEX.xz += vec2(.5417)*drop;
+		float x = u-2.*(INSTANCE_CUSTOM.w-1.);
+		float tip = smoothstep(.08,1.58,rise);
+		float touch = smoothstep(0.,1.,INSTANCE_CUSTOM.z);
+		float reach = exp(-1.32*x*x);
+		float local = touch*reach*smoothstep(.02,.69,rise);
+		// Листья уходят в глубину вдоль оси камеры.
+		// Конец двигается чуть больше, чем середина. Корни закреплены.
+		float spread = local*(.23+.15*tip)*x;
+		float away = local*(.42+.30*tip+.032*gust);
+		float down = min(max(0.,VERTEX.y-.025),local*(rise*(.46+.085*tip)+.14*tip));
+		VERTEX.y -= down;
+		VERTEX.xz += vec2(.707107,-.707107)*spread - vec2(.45452)*away;
+		// В правой половине листа высокий куст. Средние ветки
+		// у плеч уходят глубже вдоль луча без растяжения рисунка.
+		if (UV.x>.5) {
+			float yield_height = min(max(0.,VERTEX.y-.025),.53*local*smoothstep(.15,.83,rise));
+			VERTEX -= vec3(.59333,1.,.59333)*yield_height;
+		}
 	}
+#endif
 	float flex = UV2.x*.025;
 #ifdef BUSH_FALL
 	if (fall_pressure > 0. || body_count > 0 || bush_view > 0. || (frond && INSTANCE_CUSTOM.z > 0.)) {
@@ -58,7 +71,16 @@ void vertex() {
 			vec2 mask_uv = (ground-sight_corner)/vec2(textureSize(sight,0));
 			float visible_path = textureLod(sight,mask_uv,0.).r;
 			float forward = dot(ground-figures[0],look_dir);
-			press = max(press,.76*bush_view*smoothstep(.12,1.05,forward)*smoothstep(.08,.98,visible_path));
+			// У самого героя ветки уже раздвинуты касанием. Просвет
+			// дальше по лучу ограничиваем шириной тропы.
+			float side = abs(dot(ground-figures[0],vec2(-look_dir.y,look_dir.x)));
+			float lane = (1.-smoothstep(.32,1.12,side))*smoothstep(.22,1.3,forward);
+			float part = .48*(1.-smoothstep(0.,.75,INSTANCE_CUSTOM.z));
+			if (frond) {
+				lane = smoothstep(.12,1.05,forward);
+				part = .76;
+			}
+			press = max(press,part*bush_view*lane*smoothstep(.08,.98,visible_path));
 		}
 		if (frond) {
 			// К месту шага опускается середина листа, а концы расходятся от стопы.

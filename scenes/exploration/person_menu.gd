@@ -1,5 +1,6 @@
 extends PanelContainer
 ## Меню живёт только в интерфейсе. Номер строки никогда не служит кодом цели.
+const CampSight = preload("res://scenes/exploration/camp_sight.gd")
 const Ink = preload("ink.gd")
 
 signal chosen(id: String, who: String, run: bool)
@@ -52,7 +53,7 @@ static func in_sight(who: String) -> bool:
 			or Dialogues.is_open() or Catches.offer_open() or WorldState.arc_outcome != "":
 		return false
 	if WorldState.npcs.has(who):
-		return WorldState.npcs[who]["out"] in ["", "dead"] and Perception.can_see("noah", who)
+		return CampSight.person(who)
 	# Видимость участника затихшего боя та же, что в WorldView._update_units.
 	# Возможность действовать проверяет Actions.available_all() при сборке меню.
 	var units: Dictionary = WorldState.quiet_combat.get("units", {})

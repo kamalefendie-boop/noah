@@ -1,5 +1,6 @@
 extends WorldView
 
+const SkyCycle = preload("res://scenes/levels/sky_cycle.gd")
 const Layout = preload("res://scenes/levels/camp_grid.gd")
 const Backdrop = preload("res://scenes/levels/camp_backdrop.tscn")
 var layout: Layout
@@ -7,6 +8,28 @@ var cam: Camera3D
 const Routine = preload("res://scenes/levels/camp_motion.gd")
 var routines: Dictionary[String, Routine] = {}
 var beds: Dictionary = {}
+var _bounce: DirectionalLight3D
+var _bounce_step := -1
+
+
+# Два небольших очага делят атлас локальных теней. На солнце и луну
+# этот лимит не распространяется. При смене сцены возвращаем исходный размер.
+const FIRE_ATLAS := 1024
+var _previous_atlas := -1
+
+
+func _enter_tree() -> void:
+	var screen := get_viewport()
+	if screen.positional_shadow_atlas_size > FIRE_ATLAS:
+		_previous_atlas = screen.positional_shadow_atlas_size
+		screen.positional_shadow_atlas_size = FIRE_ATLAS
+
+
+func _exit_tree() -> void:
+	var screen := get_viewport()
+	if _previous_atlas > 0 and screen.positional_shadow_atlas_size == FIRE_ATLAS:
+		screen.positional_shadow_atlas_size = _previous_atlas
+	_previous_atlas = -1
 
 
 func _ready() -> void:
@@ -27,6 +50,7 @@ func _ready() -> void:
 	# Мягкий свет со стороны камеры отделяет фигуры от тёмной земли.
 	# Отдельный слой не меняет цвет росписи и расчёт видимости в мире.
 	var fill := DirectionalLight3D.new()
+	_bounce = fill
 	fill.name = "FigureLight"
 	fill.light_cull_mask = stage.HERO_LIGHT
 	fill.light_energy = .58
@@ -44,6 +68,16 @@ func _ready() -> void:
 			routine.attach(actor.skeleton,routines.size())
 			routines[code] = routine
 	_update_people()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _bounce != null and WorldState.step != _bounce_step:
+		_bounce_step = WorldState.step
+		var height := SkyCycle.direction(SkyCycle.hour_at(_bounce_step)).y
+		var low := 1. - smoothstep(.30,.86,height)
+		_bounce.light_energy = .58 + .34 * low
+		_bounce.light_color = Color.WHITE.lerp(Color("daeaff"), low)
 
 
 func _update_people(delta: float = 0.0) -> void:

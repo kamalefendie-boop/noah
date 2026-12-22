@@ -24,7 +24,21 @@ static func holder(cell: Vector2i, except: String = "") -> String:
 		var npc: Dictionary = WorldState.npcs[code]
 		if str(npc["out"]) == "" and int(npc["x"]) == cell.x and int(npc["y"]) == cell.y:
 			return code
+	# Безымянные бойцы остаются на карте и в затишье. Именные уже учтены выше.
+	var fight: Dictionary = _encounter()
+	if not fight.is_empty():
+		for uid: String in Combat.unit_ids(fight):
+			if _extra_unit(fight, uid) and Combat.pos(fight, uid) == cell:
+				return "unit:" + uid
 	return ""
+
+
+static func _encounter() -> Dictionary:
+	return WorldState.quiet_combat if WorldState.combat.is_empty() else WorldState.combat
+
+
+static func _extra_unit(fight: Dictionary, uid: String) -> bool:
+	return str(fight.units[uid].get("npc", "")) == "" and Combat.active(fight, uid)
 
 
 static func _codes() -> Array:
@@ -93,6 +107,11 @@ static func _occupied_cells(except: String) -> Array[Vector2i]:
 		var npc: Dictionary = WorldState.npcs[code]
 		if code != except and str(npc["out"]) == "":
 			out.append(Vector2i(int(npc["x"]), int(npc["y"])))
+	var fight: Dictionary = _encounter()
+	if not fight.is_empty():
+		for uid: String in Combat.unit_ids(fight):
+			if _extra_unit(fight, uid):
+				out.append(Combat.pos(fight, uid))
 	return out
 
 
@@ -207,7 +226,7 @@ static func _set_npc_path(npc: Dictionary, way: Array[Vector2i], s: int, steps_p
 ## Стоящий человек уступает проход: на ближайшую свободную клетку не на пути ждущего; распорядок
 ## потом вернёт его на место. Идущий не сторонится (он и так уйдёт), Ной — тоже.
 static func _step_aside(who: String, way: Array) -> void:
-	if who == "" or who == NOAH:
+	if who == NOAH or not WorldState.npcs.has(who):
 		return
 	var npc: Dictionary = WorldState.npcs[who]
 	if not (npc["path"] as Array).is_empty():
@@ -228,16 +247,20 @@ static func _step_aside(who: String, way: Array) -> void:
 ## Развести тех, кто оказался на одной клетке: Ной остаётся, люди по коду — первый остаётся,
 ## остальные встают на ближайшую свободную и выбирают путь заново. Шаг из реестра систем: разводит и
 ## перенос посреди жизни, и начало арки из данных, и старое сохранение — с первого шага.
-static func separate(_s: int = 0) -> void:
+static func separate(s: int = 0) -> void:
 	if not WorldState.combat.is_empty():
 		return
 	var seen: Dictionary = {WorldState.noah_cell(): NOAH}
-	for code: String in _codes():
+	var people: Array = _codes()
+	var moving := int(not WorldState.path.is_empty())
+	for code: String in people:
 		var npc: Dictionary = WorldState.npcs[code]
 		if str(npc["out"]) != "":
 			continue
 		var cell: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 		if not seen.has(cell):
+			if not (npc.path as Array).is_empty():
+				moving += 1
 			seen[cell] = code
 			continue
 		var taken: Array[Vector2i] = []
@@ -249,3 +272,47 @@ static func separate(_s: int = 0) -> void:
 		npc["path"] = []
 		npc["entry"] = -3  # распорядок выбирается заново — путь от нового места
 		seen[to] = code
+	if moving > 1:
+		_order_steps(s, people)
+
+
+## Два пути могут встретиться между клетками, даже если цели свободны.
+## Уже начатый переход имеет приоритет. При одновременном старте первым
+## идёт Ной, затем жители по коду. Сдвигаем оба срока, сохраняя скорость шага.
+static func _order_steps(s: int, people: Array) -> void:
+	var goals: Dictionary[Vector2i, int] = {}
+	var middles: Dictionary[Vector2i, int] = {}
+	for starting: bool in [false, true]:
+		if not WorldState.path.is_empty() and (WorldState.move_started_step == s) == starting:
+			var delay := _delay(WorldState.noah_cell(), WorldState.path[0], WorldState.move_started_step,
+					WorldState.next_cell_step, s, goals, middles)
+			if delay > 0:
+				WorldState.move_started_step += delay
+				WorldState.next_cell_step += delay
+		for code: String in people:
+			var npc: Dictionary = WorldState.npcs[code]
+			if npc.out != "" or npc.path.is_empty() or (int(npc.move_started_step) == s) != starting:
+				continue
+			var delay := _delay(WorldState.person_cell(code), _cell(npc.path[0]), int(npc.move_started_step),
+					int(npc.next_cell_step), s, goals, middles)
+			if delay > 0:
+				npc.move_started_step += delay
+				npc.next_cell_step += delay
+
+
+static func _delay(from: Vector2i, to: Vector2i, start: int, end: int, s: int,
+		goals: Dictionary[Vector2i, int], middles: Dictionary[Vector2i, int]) -> int:
+	if start > s or end <= s or end <= start:
+		return 0
+	# Двойная середина диагонали остаётся целочисленной.
+	var middle := from + to
+	var diagonal := from.x != to.x and from.y != to.y
+	var until := int(goals.get(to, s))
+	if diagonal:
+		until = maxi(until, int(middles.get(middle, s)))
+	if until > s:
+		return until - start
+	goals[to] = end
+	if diagonal:
+		middles[middle] = end
+	return 0

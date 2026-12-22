@@ -2,6 +2,8 @@ class_name StealthOverlay
 extends Node3D
 ## Только показ. Маска хранит точные клетки. В бою смягчаем границу освещения при выводе.
 
+const SkyCycle = preload("res://scenes/levels/sky_cycle.gd")
+const CampSight = preload("res://scenes/exploration/camp_sight.gd")
 const NIGHT: Array[Color] = [Color("0b152b91"), Color("685e682e"), Color("ffcf7d4d")]
 const WATCH_FIELD: Shader = preload("res://shaders/watch_field.gdshader")
 const BORDERS: Dictionary = {"allowed": Color("afb2b4"), "suspicious": Color("e7b456"), "forbidden": Color("e87062")}
@@ -95,10 +97,15 @@ static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 	for who: String in watchers:
 		var origin: Vector2i = WorldState.person_cell(who)
 		var dir: int = WorldState.person_dir(who)
+		var circle := who == "noah" and CampSight.active()
 		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(radius))
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)
+				if circle:
+					if CampSight.sees_cell(origin, cell):
+						out[cell] = 2
+					continue
 				var visible_cell := Perception.noah_sees_cell(cell) if who == "noah" else Perception.can_see_cell(origin, dir, cell, true)
 				if not visible_cell:
 					continue
@@ -176,12 +183,17 @@ func update_sight(watchers: Array[String]) -> void:
 			var mat: StandardMaterial3D = layer.material_override
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if soften else BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	var light: String = Senses.view_light_key() + ("#paint" if soften_exploration else "")
-	if light != _light_key:
+	# В лагере ночь постепенно окрашивает землю. Маски обнаружения не трогаем.
+	var strength := SkyCycle.dusk(WorldState.step) if soften_exploration else (0. if Clock.is_daylight(WorldState.step) else 1.)
+	if soften_exploration:
+		var night_mat := _night.material_override as StandardMaterial3D
+		night_mat.albedo_color = Color(1.,1.,1.,strength)
+	if light != _light_key or _night.visible != (strength > 0.):
 		_light_key = light
-		_night.visible = not Clock.is_daylight(WorldState.step)
+		_night.visible = strength > 0.
 		if _night.visible:
 			_paint(_night, night_tint(_size, soften_exploration))
-	var noah_sight: Array = [light, WorldState.noah_cell(), WorldState.noah_dir, Body.view_minus(), soften]
+	var noah_sight: Array = [light, WorldState.noah_cell(), CampSight.key(), Body.view_minus(), soften]
 	if noah_sight != _noah_key:
 		_noah_key = noah_sight
 		_paint(_dark, dark_mask(_size, soften))

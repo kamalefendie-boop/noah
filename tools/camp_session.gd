@@ -54,7 +54,7 @@ func _install_layout() -> void:
 	for action: Dictionary in ArcData.actions():
 		if action.id in config.keep_actions:
 			actions.append(action)
-	ArcData.overlay = {"map.json": layout.terrain, "zones.json": zones,
+	ArcData.overlay = {"map.json": layout.terrain.merged({"painted_camp": true}), "zones.json": zones,
 			"objects.json": {"objects": objects}, "actions.json": {"actions": actions}}
 	roster.install()
 	Rules.clear_cache()
