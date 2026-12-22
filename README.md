@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-455 · Claude 0/5 · Слияние и проверка main — свободно
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -22,6 +22,5 @@
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-451](https://github.com/kamalefendie-boop/noah/issues/451) | Сгладить переходы броска Ноя, шага в бег и входа в бой | Пауза | codex-acec9c4146206888 | Локально 9341d92c, 80 тестов и запуск прошли. Ждёт решения о публикации. · tests/test_motion_transitions.gd, tests/test_motion_transitions.gd.uid |
 | [NO-453](https://github.com/kamalefendie-boop/noah/issues/453) | Убрать двойную рукоять и проверить роспись лагеря | Пауза | codex-acec9c4146206888 | Локально 338e8515. 81 тест, 36 объектов и ролик проверены. Ожидает решения о публикации. · tests/test_camp_hearth.gd |
-| [NO-455](https://github.com/kamalefendie-boop/noah/issues/455) | Проба встроенной IK Godot (TwoBoneIK3D): Хорст | На ревью | codex-b8aeec422a390123 | [PR #458](https://github.com/kamalefendie-boop/noah/pull/458) · 0dba5c90, штатно 1745/1745, принудительно 52/55. Отрицательная проба, не сливать. В #455 опубликованы видео и замеры. · scenes/horst_ik, tests/test_horst_ik.gd, tests/test_horst_ik.gd.uid |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | По согласованию | — |  |
 | [NO-460](https://github.com/kamalefendie-boop/noah/issues/460) | Уменьшить боевую клетку до 0,5 м и пересчитать движение бойцов | В работе | codex-acec9c4146206888 | core/combat_grid.gd, core/combat_grid.gd.uid, core/combat.gd, core/combat_noah.gd, core/combat_ai.gd, core/combat_schema.gd, core/combat_strikes.gd, core/combat_memory.gd, core/combat_goals.gd, core/combat_holds.gd, core/combat_fatigue.gd, core/combat_lessons.gd, scenes/combat_cells.gd, scenes/combat_hud.gd, scenes/battle_forecast.gd, scenes/battle_marks.gd, scenes/walk_ghost.gd, scenes/combat_motion.gd, scenes/world_view.gd, scenes/main.gd, scenes/fallen_view.gd, tests/test_combat_grid.gd, tests/test_combat_grid.gd.uid, data/combat.json, scenes/hud.gd, scenes/noah_locator.gd, scenes/action_preview.gd, wash/effects.gd |
