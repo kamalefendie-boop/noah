@@ -132,7 +132,19 @@
       "issue": 455,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "scenes/horst_ik",
+        "scenes/person_figure.gd",
+        "scenes/cast_equipment.gd",
+        "scenes/combat_footwork.gd",
+        "scenes/ground_step.gd",
+        "tests/test_horst_ik.gd",
+        "tests/test_horst_ik.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-22T00:53:40+00:00"
     },
     "NO-456": {
       "title": "Отладочные дополнения: Debug Draw 3D и Debug Menu",
