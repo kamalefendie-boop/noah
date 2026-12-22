@@ -132,7 +132,15 @@
       "issue": 459,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/cast_style.gd",
+        "auto84/approved.json",
+        "assets/characters/goblin"
+      ],
+      "note": "",
+      "updated": "2026-12-22T11:13:14+00:00"
     },
     "NO-460": {
       "title": "Уменьшить боевую клетку до 0,5 м и пересчитать движение бойцов",
