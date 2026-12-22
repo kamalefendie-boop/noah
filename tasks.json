@@ -151,6 +151,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-474": {
+      "title": "Нож из павшего в бою — действие хода",
+      "issue": 474,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
