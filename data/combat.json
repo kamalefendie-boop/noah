@@ -28,10 +28,5 @@
 	"carry_moves": 2,
 	"pierce_miss": 150,
 	"threat_weight": 100.0,
-	"oil_weight": 50.0,
-	"arms": {
-		"sivy": "heavy_axe",
-		"patrol_1": "spear",
-		"light_infantry": "spear"
-	}
+	"oil_weight": 50.0
 }

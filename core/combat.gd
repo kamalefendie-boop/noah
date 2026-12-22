@@ -82,7 +82,6 @@ static var CHASE_TURNS: int  # data/combat.json (аудит В5)
 ## Свои с врагами дерутся без Ноя: досчитать не больше стольких ходов (тем же кодом, без пауз).
 static var FINISH_ROUNDS: int  # data/combat.json (аудит В5)
 ## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
-static var _arms: Dictionary = {}
 static var COVER_CLOSE: int  # data/combat.json (аудит В5)
 ## Боевые эффекты брошенных вещей (items.json → combat): камень оглушает (цель теряет
 ## действие), горшок — дым на SMOKE_TURNS ходов, масло — лужа, вошедший падает.
@@ -466,9 +465,11 @@ func _space_arrivals(c: Dictionary) -> void:
 				var sub: int = int(entry.subcell)
 				offsets[entry.id] = Vector2i(sub & 1, sub >> 1)
 	var taken: Array[Vector2i] = [CombatGrid.noah(c)]
-	for code: String in WorldState.npcs:
-		if WorldState.npcs[code].out == "":
-			taken.append(WorldState.person_cell(code) * CombatGrid.factor(c))
+	var participants: Dictionary = {}
+	for unit: Dictionary in c.units.values():
+		if str(unit.get("npc", "")) != "":
+			participants[str(unit.npc)] = true
+	taken.append_array(_bystander_cells(c, participants))
 	var later: Array[String] = []
 	for uid: String in unit_ids(c):
 		var at: Vector2i = pos(c, uid) * CombatGrid.factor(c) + offsets.get(uid, Vector2i.ZERO)
@@ -483,17 +484,12 @@ func _space_arrivals(c: Dictionary) -> void:
 		taken.append(at)
 
 
-## Дальность задаёт тип оружия. Категория урона heavy общая у меча и тяжёлого топора.
+## Ставит бойца на клетку боя. Досягаемость не меняет: она из данных арки
+## (npcs.json → reach, combats/*.json → units[].reach) в клетках боя; длинное оружие — 2.
 func place_unit(c: Dictionary, uid: String, at: Vector2i) -> void:
 	var u: Dictionary = c.units[uid]
 	u.x = at.x
 	u.y = at.y
-	if CombatGrid.factor(c) == 1:
-		return
-	var arm: String = str(_arms.get(str(u.npc), ""))
-	if u.npc == "" and u.kind == "human" and u.ai == "melee" and u.armor == "light":
-		arm = str(_arms.get("light_infantry", ""))
-	u.reach = 2 if arm in ["spear", "heavy_axe"] and not u.broken else 1
 
 
 ## Ножи, оставшиеся на земле в месте боя, — снова ножи на поле.
@@ -1128,9 +1124,21 @@ func occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 		var npc: String = str(unit.get("npc", ""))
 		if npc != "":
 			participants[npc] = true
+	out.append_array(_bystander_cells(c, participants))
+	return out
+
+
+## Жители не в бою стоят в центре своей метровой клетки: на сетке боя заняты все её четверти.
+func _bystander_cells(c: Dictionary, participants: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var n: int = CombatGrid.factor(c)
 	for code: String in WorldState.npcs:
-		if not participants.has(code) and WorldState.npcs[code].out == "":
-			out.append(WorldState.person_cell(code) * CombatGrid.factor(c))
+		if participants.has(code) or WorldState.npcs[code].out != "":
+			continue
+		var base: Vector2i = WorldState.person_cell(code) * n
+		for dy: int in n:
+			for dx: int in n:
+				out.append(base + Vector2i(dx, dy))
 	return out
 
 
@@ -1861,7 +1869,6 @@ func noah_tired_icon() -> String:
 ## Числа подгонки боя — data/combat.json (аудит В5, #113): общие для всех арок, без запасных значений.
 static func load_tuning(errors: Array[String]) -> void:
 	var d: Dictionary = ArcData.combat_tuning()
-	_arms = d.get("arms", {})
 	ZONE_FAR = _tune_f(d, "zone_far", errors)
 	ZONE_TREMOR = _tune_f(d, "zone_tremor", errors)
 	PRECISE_SHARE = _tune_f(d, "precise_share", errors)

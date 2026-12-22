@@ -54,7 +54,8 @@ func test_only_long_melee_weapons_can_reach_two_tiles() -> void:
 	var c: Dictionary = WorldState.combat
 	var at := CombatGrid.noah()
 	for id: String in ["patrol_1", "sivy", "horst", "patrol_2"]:
-		c.units[id] = CombatSchema.unit({"npc": id, "weapon": "heavy", "x": 0, "y": 0})
+		var reach: int = int((ArcData.npcs()[id] as Dictionary).get("reach", 1))
+		c.units[id] = CombatSchema.unit({"npc": id, "weapon": "heavy", "reach": reach, "x": 0, "y": 0})
 		Combat.place_unit(c, id, at + Vector2i.LEFT * 2)
 		assert_eq(Combat.in_reach(c, id, Combat.pos(c, id), Combat.NOAH), id in ["sivy","patrol_1"], id)
 		assert_true(Combat.in_reach(c, id, at + Vector2i.LEFT, Combat.NOAH))
@@ -160,7 +161,7 @@ func test_long_weapon_cannot_reach_through_wall() -> void:
 	var b := Vector2i(13, 71)
 	var wall := Vector2i(6, 36)
 	CombatGrid.move_noah(c, b)
-	c.units.sivy = CombatSchema.unit({"npc":"sivy","x":11,"y":73})
+	c.units.sivy = CombatSchema.unit({"npc":"sivy","reach":2,"x":11,"y":73})
 	Combat.place_unit(c, "sivy", a)
 	assert_true(Combat.in_reach(c, "sivy", a, Combat.NOAH))
 	var previous := Grid.astar.is_point_solid(wall)
