@@ -29,8 +29,8 @@ func before_each() -> void:
 	Combat.no_quiet = true
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
@@ -370,7 +370,7 @@ func test_action_and_log_remain_readable() -> void:
 	await wait_process_frames(4)
 	assert_true(view.cells.forecast.is_empty())
 	assert_string_contains(combat._cursor.text, "действие потрачено")
-	view.hover_cell = Vector2i(12, 76)
+	view.hover_cell = Vector2i(24, 152)
 	view._input(InputEventMouseMotion.new())
 	view._process(0.03)
 	await wait_process_frames(4)
@@ -437,7 +437,7 @@ func test_move_shows_facing_then_walks_without_advancing_world_again() -> void:
 	view._update_noah()
 	view.figure.settle()
 	var start: Vector3 = view.noah.position
-	view.hover_cell = Vector2i(12, 76)
+	view.hover_cell = Vector2i(24, 152)
 	view._input(InputEventMouseMotion.new())
 	view._process(0.03)
 	assert_not_null(view._ghost)
@@ -450,7 +450,7 @@ func test_move_shows_facing_then_walks_without_advancing_world_again() -> void:
 	camp._submit("cmove:12,76")
 	var fp: String = WorldState.fingerprint()
 	assert_true(view.walking_in_combat())
-	assert_eq(CombatGrid.noah(), Vector2i(12, 76))
+	assert_eq(CombatGrid.noah(), Vector2i(24, 152))
 	view._process(0.1)
 	assert_false(view._ghost.visible)
 	assert_gt(view.noah.position.z, start.z)

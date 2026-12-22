@@ -19,7 +19,7 @@ func _at(t: Array[int]) -> void:
 
 
 ## Дозорный ловит везде, где запретно. Ставим его в трёх клетках к северу от Ноя у шатра капитана.
-func _guard(at: Vector2i = Vector2i(26, 6), facing: Vector2i = Vector2i(26, 9)) -> Dictionary:
+func _guard(at: Vector2i = Vector2i(52, 12), facing: Vector2i = Vector2i(52, 18)) -> Dictionary:
 	var n: Dictionary = WorldState.npcs["patrol_1"]
 	n["out"] = ""
 	n["x"] = at.x
@@ -48,57 +48,57 @@ func _caught() -> bool:
 # --- свет и взгляд ---------------------------------------------------------------
 
 func test_day_is_bright_except_shade() -> void:
-	assert_eq(Senses.light_at(Vector2i(20, 15)), Senses.BRIGHT)
-	assert_eq(Senses.light_at(Vector2i(8, 4)), Senses.DIM, "под деревьями опушки днём полумрак")
+	assert_eq(Senses.light_at(Vector2i(40, 30)), Senses.BRIGHT)
+	assert_eq(Senses.light_at(Vector2i(16, 8)), Senses.DIM, "под деревьями опушки днём полумрак")
 
 
 func test_night_light_spreads_from_fires_and_tents_cast_shadow() -> void:
 	_at(NIGHT)
-	assert_eq(Senses.light_at(Vector2i(21, 20)), Senses.BRIGHT, "у костра светло")
-	assert_eq(Senses.light_at(Vector2i(25, 20)), Senses.DIM, "поодаль полумрак")
-	assert_eq(Senses.light_at(Vector2i(20, 35)), Senses.DARK, "далеко темно")
+	assert_eq(Senses.light_at(Vector2i(42, 40)), Senses.BRIGHT, "у костра светло")
+	assert_eq(Senses.light_at(Vector2i(50, 40)), Senses.DIM, "поодаль полумрак")
+	assert_eq(Senses.light_at(Vector2i(40, 70)), Senses.DARK, "далеко темно")
 	# Палатка лекаря (15–17, 29–31) заслоняет костёр: за ней тень, хотя по расстоянию был бы полумрак.
-	var behind: Vector2i = Vector2i(16, 32)
-	assert_false(Perception.line_clear(Vector2i(20, 20), behind))
+	var behind: Vector2i = Vector2i(32, 64)
+	assert_false(Perception.line_clear(Vector2i(40, 40), behind))
 	assert_eq(Senses.light_at(behind), Senses.DARK)
 
 
 func test_carried_light() -> void:
 	_at(NIGHT)
-	_noah(Vector2i(20, 35))
+	_noah(Vector2i(40, 70))
 	assert_eq(Senses.light_at(WorldState.noah_cell()), Senses.DARK)
 	WorldState.items["hands"] = "lantern"
 	assert_eq(Senses.light_at(WorldState.noah_cell()), Senses.BRIGHT, "фонарь в руках — Ноя видно")
 	WorldState.items["hands"] = ""
-	_guard(Vector2i(22, 35), Vector2i(20, 35))
+	_guard(Vector2i(44, 70), Vector2i(40, 70))
 	assert_eq(Senses.light_at(WorldState.noah_cell()), Senses.DIM, "рядом факел дозорного")
 
 
 func test_light_post_only_when_lit() -> void:
 	_at(NIGHT)
-	var near_post: Vector2i = Vector2i(34, 13)
+	var near_post: Vector2i = Vector2i(68, 26)
 	assert_eq(Senses.light_at(near_post), Senses.BRIGHT)
 	WorldState.objects["lantern_post"] = "out"
 	assert_eq(Senses.light_at(near_post), Senses.DARK, "фонарь погас — темно")
 
 
 func test_view_range_by_light_and_edge_of_the_eye() -> void:
-	assert_eq(Perception.view_range(Vector2i(20, 15)), 9)
-	var from: Vector2i = Vector2i(20, 15)
-	assert_true(Perception.can_see_cell(from, 0, Vector2i(27, 15)), "прямо — на 7 видно")
-	assert_false(Perception.can_see_cell(from, 0, Vector2i(25, 20)), "краем глаза (45°) на 5 — уже нет")
-	assert_true(Perception.can_see_cell(from, 0, Vector2i(23, 18)), "краем глаза на 3 — видно")
+	assert_eq(Perception.view_range(Vector2i(40, 30)), 9)
+	var from: Vector2i = Vector2i(40, 30)
+	assert_true(Perception.can_see_cell(from, 0, Vector2i(54, 30)), "прямо — на 7 видно")
+	assert_false(Perception.can_see_cell(from, 0, Vector2i(50, 40)), "краем глаза (45°) на 5 — уже нет")
+	assert_true(Perception.can_see_cell(from, 0, Vector2i(46, 36)), "краем глаза на 3 — видно")
 	_at(NIGHT)
-	assert_eq(Perception.view_range(Vector2i(20, 35)), 3, "в темноте — только вблизи")
+	assert_eq(Perception.view_range(Vector2i(40, 70)), 3, "в темноте — только вблизи")
 
 
 # --- внимание -------------------------------------------------------------------
 
 func test_darkness_and_watchers_agree_behind_tent() -> void:
-	_noah(Vector2i(9, 9))
+	_noah(Vector2i(18, 18))
 	WorldState.noah_dir = 2
-	_guard(Vector2i(10, 9), Vector2i(10, 13))
-	var behind: Vector2i = Vector2i(10, 13)
+	_guard(Vector2i(20, 18), Vector2i(20, 26))
+	var behind: Vector2i = Vector2i(20, 26)
 	assert_false(Perception.line_clear(WorldState.noah_cell(), behind))
 	assert_gt(StealthOverlay.dark_mask(ArcData.map_size()).get_pixelv(behind).a, 0.0)
 	assert_false(StealthOverlay.visible_cells(["patrol_1"]).has(behind))
@@ -107,10 +107,10 @@ func test_darkness_and_watchers_agree_behind_tent() -> void:
 func test_night_mask_uses_light_of_target_at_same_distance() -> void:
 	_at(NIGHT)
 	WorldState.noah_woke_at = WorldState.step
-	_noah(Vector2i(32, 5))
+	_noah(Vector2i(64, 10))
 	WorldState.noah_dir = 2
-	var lit: Vector2i = Vector2i(34, 13)
-	var dark: Vector2i = Vector2i(29, 13)
+	var lit: Vector2i = Vector2i(68, 26)
+	var dark: Vector2i = Vector2i(58, 26)
 	assert_eq(Rules.dist(WorldState.noah_cell(), dark), Rules.dist(WorldState.noah_cell(), lit))
 	assert_true(Perception.line_clear(WorldState.noah_cell(), dark))
 	assert_eq(Senses.light_at(lit), Senses.BRIGHT)
@@ -123,18 +123,18 @@ func test_night_mask_uses_light_of_target_at_same_distance() -> void:
 
 
 func test_overlay_combines_gazes_and_filters_hover_without_writing_world() -> void:
-	_noah(Vector2i(17, 15))
+	_noah(Vector2i(34, 30))
 	WorldState.noah_dir = 0
 	WorldState.sneak = true
-	var first: Dictionary = _guard(Vector2i(20, 15), Vector2i(23, 15))
+	var first: Dictionary = _guard(Vector2i(40, 30), Vector2i(46, 30))
 	var second: Dictionary = WorldState.npcs["yon"]
 	second["out"] = ""
 	second["states"]["awake"] = 1
-	second["x"] = 20
-	second["y"] = 17
+	second["x"] = 40
+	second["y"] = 34
 	second["dir"] = 0
 	second["path"] = []
-	var overlap: Vector2i = Vector2i(22, 17)
+	var overlap: Vector2i = Vector2i(44, 34)
 	var fp: String = WorldState.fingerprint()
 	var head: Dictionary = Head.to_dict()
 	var view: WorldView = WorldView.new()
@@ -154,16 +154,16 @@ func test_overlay_combines_gazes_and_filters_hover_without_writing_world() -> vo
 	assert_false(view._stealth._lines.visible)
 	_at(NIGHT)
 	var key: String = Senses.view_light_key()
-	first["x"] = 21
+	first["x"] = 42
 	assert_ne(Senses.view_light_key(), key)
 	view._stealth.update_sight([])
 	assert_true(view._stealth._night.visible)
 
 
 func test_attention_arc_is_the_same_on_screen_and_at_edge() -> void:
-	_noah(Vector2i(17, 15))
+	_noah(Vector2i(34, 30))
 	WorldState.noah_dir = 0
-	var guard: Dictionary = _guard(Vector2i(20, 15), WorldState.noah_cell())
+	var guard: Dictionary = _guard(Vector2i(40, 30), WorldState.noah_cell())
 	guard["states"]["alert"] = 1
 	guard["notice"] = Senses.notice_full() / 2
 	var view: WorldView = WorldView.new()
@@ -198,9 +198,9 @@ func test_attention_arc_is_the_same_on_screen_and_at_edge() -> void:
 
 func test_alerted_guard_gives_time_to_react_in_daylight() -> void:
 	var guard: Dictionary = _guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	guard["states"]["alert"] = 1
-	WorldState.path.assign([Vector2i(26, 8)])
+	WorldState.path.assign([Vector2i(52, 16)])
 	WorldState.gait = "run"
 	var glance: int = -1
 	for i: int in range(Senses.notice_full()):
@@ -220,7 +220,7 @@ func _caught_during_action(sneak: bool) -> int:
 	n["out"] = ""
 	n["states"]["awake"] = 1
 	n["states"]["alert"] = 0
-	n["x"] = WorldState.noah_x - 3
+	n["x"] = WorldState.noah_x - 6
 	n["y"] = WorldState.noah_y
 	n["dir"] = 0
 	n["path"] = []
@@ -277,7 +277,7 @@ func test_demo_action_lengths() -> void:
 
 func test_noticing_takes_time_and_then_catches() -> void:
 	_guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	_watch(1)
 	assert_false(_caught(), "с первого взгляда не ловят")
 	assert_gt(int(WorldState.npcs["patrol_1"]["notice"]), 0)
@@ -287,9 +287,9 @@ func test_noticing_takes_time_and_then_catches() -> void:
 
 func test_rate_depends_on_light_movement_edge_and_place() -> void:
 	_guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	var still_day: int = Senses.notice_rate("patrol_1", true)
-	WorldState.path = [Vector2i(26, 8)] as Array[Vector2i]
+	WorldState.path = [Vector2i(52, 16)] as Array[Vector2i]
 	var walking: int = Senses.notice_rate("patrol_1", true)
 	assert_gt(walking, still_day, "движение заметнее")
 	WorldState.sneak = true
@@ -305,17 +305,17 @@ func test_rate_depends_on_light_movement_edge_and_place() -> void:
 
 
 func test_glance_turns_and_escape_makes_him_look() -> void:
-	var g: Dictionary = _guard(Vector2i(26, 6), Vector2i(29, 7))  # смотрит в сторону, Ной краем глаза
-	_noah(Vector2i(28, 9))
+	var g: Dictionary = _guard(Vector2i(52, 12), Vector2i(58, 14))  # смотрит в сторону, Ной краем глаза
+	_noah(Vector2i(56, 18))
 	assert_true(Perception.can_see("patrol_1", "noah"))
 	var guard: int = 0
 	while int(g["notice"]) < Senses.notice_glance() and guard < 100:
 		_watch(1)
 		guard += 1
-	assert_eq(int(g["dir"]), Rules.dir_towards(Vector2i(26, 6), Vector2i(28, 9)), "«?» — обернулся к Ною")
+	assert_eq(int(g["dir"]), Rules.dir_towards(Vector2i(52, 12), Vector2i(56, 18)), "«?» — обернулся к Ною")
 	assert_false(_caught())
 	assert_eq(Perception.notice_mark("patrol_1"), "?")
-	_noah(Vector2i(20, 15))  # ушёл из виду
+	_noah(Vector2i(40, 30))  # ушёл из виду
 	_watch(1)
 	assert_eq(Array(g["goto"]).slice(0, 2), [28, 9], "«показалось» — идёт глянуть, где видел")
 	assert_eq(int(WorldState.npc_state("patrol_1", "alert")), 1)
@@ -323,8 +323,8 @@ func test_glance_turns_and_escape_makes_him_look() -> void:
 
 
 func test_two_sounds_in_a_minute_bring_him_to_look() -> void:
-	var g: Dictionary = _guard(Vector2i(20, 12), Vector2i(20, 8))
-	var spot: Vector2i = Vector2i(22, 14)
+	var g: Dictionary = _guard(Vector2i(40, 24), Vector2i(40, 16))
+	var spot: Vector2i = Vector2i(44, 28)
 	Perception.make_noise(spot, 4)
 	Perception._react_to_noises(WorldState.step)
 	Perception.clear_step()
@@ -344,35 +344,35 @@ func test_two_sounds_in_a_minute_bring_him_to_look() -> void:
 # --- звук ----------------------------------------------------------------------
 
 func test_floor_changes_step_noise() -> void:
-	assert_eq(Senses.step_noise("walk", Vector2i(20, 25)), 3)
-	assert_eq(Senses.step_noise("walk", Vector2i(13, 17)), 5, "гравий двора")
-	assert_eq(Senses.step_noise("walk", Vector2i(36, 34)), 6, "вода у брода")
-	assert_eq(Senses.step_noise("walk", Vector2i(8, 4)), 2, "трава опушки")
-	assert_eq(Senses.step_noise("run", Vector2i(20, 25)), 7)
+	assert_eq(Senses.step_noise("walk", Vector2i(40, 50)), 3)
+	assert_eq(Senses.step_noise("walk", Vector2i(26, 34)), 5, "гравий двора")
+	assert_eq(Senses.step_noise("walk", Vector2i(72, 68)), 6, "вода у брода")
+	assert_eq(Senses.step_noise("walk", Vector2i(16, 8)), 2, "трава опушки")
+	assert_eq(Senses.step_noise("run", Vector2i(40, 50)), 7)
 
 
 func test_noisy_places_drown_sounds() -> void:
-	var g: Dictionary = _guard(Vector2i(37, 34), Vector2i(36, 34))
-	assert_eq(Senses.ambient_at(Vector2i(37, 34)), 2, "вода шумит")
-	assert_false(Perception.can_hear("patrol_1", Vector2i(37, 37), 4), "у брода шаги в трёх клетках не слышно")
-	assert_true(Perception.can_hear("patrol_1", Vector2i(37, 36), 4))
+	var g: Dictionary = _guard(Vector2i(74, 68), Vector2i(72, 68))
+	assert_eq(Senses.ambient_at(Vector2i(74, 68)), 2, "вода шумит")
+	assert_false(Perception.can_hear("patrol_1", Vector2i(74, 74), 4), "у брода шаги в трёх клетках не слышно")
+	assert_true(Perception.can_hear("patrol_1", Vector2i(74, 72), 4))
 	g["out"] = "gone"
 	_at([1, 19, 0])
-	assert_eq(Senses.ambient_at(Vector2i(20, 19)), 2, "вечером у костра поют")
+	assert_eq(Senses.ambient_at(Vector2i(40, 38)), 2, "вечером у костра поют")
 	_at(NIGHT)
-	assert_eq(Senses.ambient_at(Vector2i(20, 19)), 0, "ночью тихо")
+	assert_eq(Senses.ambient_at(Vector2i(40, 38)), 0, "ночью тихо")
 
 
 func test_noah_hears_footsteps_of_people() -> void:
 	var heard: Array = []
 	var cb: Callable = func(cell: Vector2i, r: int) -> void: heard.append([cell, r])
 	Perception.footstep.connect(cb)
-	_noah(Vector2i(20, 25))
-	var g: Dictionary = _guard(Vector2i(22, 25), Vector2i(23, 25))
+	_noah(Vector2i(40, 50))
+	var g: Dictionary = _guard(Vector2i(44, 50), Vector2i(46, 50))
 	g["path"] = [[23, 25]]
 	g["move_started_step"] = WorldState.step
 	Perception._footsteps(WorldState.step)
-	g["x"] = 30
+	g["x"] = 60
 	Perception._footsteps(WorldState.step)
 	Perception.footstep.disconnect(cb)
 	assert_eq(heard.size(), 1, "рядом — слышно, далеко — нет")
@@ -382,24 +382,24 @@ func test_noah_hears_footsteps_of_people() -> void:
 
 func test_freeze_in_shadow() -> void:
 	_at(NIGHT)
-	_noah(Vector2i(25, 20))  # полумрак у костра
-	_guard(Vector2i(25, 17), Vector2i(25, 20))
+	_noah(Vector2i(50, 40))  # полумрак у костра
+	_guard(Vector2i(50, 34), Vector2i(50, 40))
 	WorldState.sneak = true
 	assert_true(Perception.can_see("patrol_1", "noah"), "без навыка видно")
 	Head.skills["stealth"] = 1
 	assert_false(Perception.can_see("patrol_1", "noah"), "«Замереть»: виден только вплотную")
-	WorldState.path = [Vector2i(25, 21)] as Array[Vector2i]
+	WorldState.path = [Vector2i(50, 42)] as Array[Vector2i]
 	assert_true(Perception.can_see("patrol_1", "noah"), "двинулся — видно")
 	WorldState.path = [] as Array[Vector2i]
-	_noah(Vector2i(21, 20))  # на свету у самого костра
-	WorldState.npcs["patrol_1"]["dir"] = Rules.dir_towards(Vector2i(25, 17), Vector2i(21, 20))
+	_noah(Vector2i(42, 40))  # на свету у самого костра
+	WorldState.npcs["patrol_1"]["dir"] = Rules.dir_towards(Vector2i(50, 34), Vector2i(42, 40))
 	assert_true(Perception.can_see("patrol_1", "noah"), "на свету не замрёшь")
 
 
 func test_not_made_out_means_he_has_to_come_close() -> void:
 	Head.skills["stealth"] = 2
 	var g: Dictionary = _guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	_watch(60)
 	assert_false(_caught(), "издалека не разглядел — сначала подойти")
 	assert_gt(int(g["chase"]), 0, "бежит к Ною")
@@ -414,35 +414,35 @@ func test_not_made_out_means_he_has_to_come_close() -> void:
 func test_chase_that_reaches_noah_catches() -> void:
 	Head.skills["stealth"] = 2
 	var g: Dictionary = _guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	_watch(60)
 	assert_gt(int(g["chase"]), 0)
-	g["y"] = 8
+	g["y"] = 16
 	_watch(1)
 	assert_true(_caught(), "подошёл вплотную — поймал")
 
 
 func test_hide_anywhere_in_shadow_in_combat() -> void:
-	var shade: Vector2i = Vector2i(8, 4)
+	var shade: Vector2i = Vector2i(16, 8)
 	assert_eq(Perception.zone_flag(shade, "cover"), "forest_edge", "опушка и так укрытие")
-	var open_dim: Vector2i = Vector2i(25, 20)
+	var open_dim: Vector2i = Vector2i(50, 40)
 	_at(NIGHT)
 	assert_false(Combat.hide_spot(open_dim))
 	Head.skills["stealth"] = 3
 	assert_true(Combat.hide_spot(open_dim), "«Затаиться где угодно»: в тени")
-	assert_false(Combat.hide_spot(Vector2i(21, 20)), "на свету — нет")
+	assert_false(Combat.hide_spot(Vector2i(42, 40)), "на свету — нет")
 
 
 func test_each_stealth_rank_shortens_the_range_to_noah_by_a_cell() -> void:
-	var noah: Vector2i = Vector2i(20, 15)
+	var noah: Vector2i = Vector2i(40, 30)
 	_noah(noah)
-	var other: Vector2i = Vector2i(21, 15)
+	var other: Vector2i = Vector2i(42, 30)
 	for rank: int in [0, 1, 2, 3]:
 		Head.skills["stealth"] = rank
 		assert_eq(Perception.view_range(noah), 9 - rank, "светло: на клетку короче за ступень (ступень %d)" % rank)
 		assert_eq(Perception.view_range(other), 9, "для других клеток дальность прежняя")
 	_at(NIGHT)
-	var dark: Vector2i = Vector2i(20, 35)
+	var dark: Vector2i = Vector2i(40, 70)
 	_noah(dark)
 	assert_eq(Senses.light_at(dark), Senses.DARK)
 	var expected: Array[int] = [3, 2, 1, 1]  # короче, но не ближе, чем из укрытия (view.hidden = 1)
@@ -453,7 +453,7 @@ func test_each_stealth_rank_shortens_the_range_to_noah_by_a_cell() -> void:
 
 
 func test_a_guard_makes_out_noah_a_cell_closer_with_each_stealth_rank() -> void:
-	var noah: Vector2i = Vector2i(20, 15)
+	var noah: Vector2i = Vector2i(40, 30)
 	_noah(noah)
 	var seen_at: Array[int] = []
 	for rank: int in [0, 1, 2, 3]:
@@ -468,17 +468,17 @@ func test_a_guard_makes_out_noah_a_cell_closer_with_each_stealth_rank() -> void:
 
 
 func test_combat_sight_of_noah_shortens_too() -> void:
-	var noah: Vector2i = Vector2i(20, 15)
+	var noah: Vector2i = Vector2i(40, 30)
 	_noah(noah)
 	var c: Dictionary = Combat.normalize({"id": "t", "turn": 1, "phase": "noah", "units": {}, "zone": "", "noah": true})
-	var from: Vector2i = noah + Vector2i(9, 0)
+	var from: Vector2i = noah + Vector2i(18, 0)
 	assert_true(Combat.see(c, from, 4, noah), "без навыка — на девять клеток")
 	Head.skills["stealth"] = 1
 	assert_false(Combat.see(c, from, 4, noah), "«Замереть»: девятая клетка — уже нет")
-	assert_true(Combat.see(c, noah + Vector2i(8, 0), 4, noah))
+	assert_true(Combat.see(c, noah + Vector2i(16, 0), 4, noah))
 	Head.skills["stealth"] = 3
-	assert_false(Combat.see(c, noah + Vector2i(7, 0), 4, noah))
-	assert_true(Combat.see(c, noah + Vector2i(6, 0), 4, noah))
+	assert_false(Combat.see(c, noah + Vector2i(14, 0), 4, noah))
+	assert_true(Combat.see(c, noah + Vector2i(12, 0), 4, noah))
 
 
 # --- шрамы ----------------------------------------------------------------------
@@ -513,7 +513,7 @@ func test_cold_hands_keep_the_throw_band() -> void:
 	Head.stress = 16
 	var u: Dictionary = {"x": 22, "y": 15, "armor": "light", "armor_front": false, "down": 0, "dir": 4}
 	WorldState.combat = {"units": {"t": u}, "smoke": [], "oil": []}
-	_noah(Vector2i(20, 15))
+	_noah(Vector2i(40, 30))
 	var narrow: float = CombatStrikes._zone_base("t")
 	Head.scars = ["cold_hands"] as Array[String]
 	assert_gt(CombatStrikes._zone_base("t"), narrow, "стресс больше не сужает полосу")

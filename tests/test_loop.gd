@@ -14,7 +14,7 @@ func _align_off_minute() -> void:
 
 
 func test_loop_does_not_leak() -> void:
-	World.submit("move:30,30,run")
+	World.submit("move:60,60,run")
 	TestKit.steps(37)
 	_align_off_minute()
 
@@ -83,7 +83,7 @@ func test_loop_does_not_leak() -> void:
 
 
 func test_death_written_as_one_file() -> void:
-	World.submit("move:30,30")
+	World.submit("move:60,60")
 	TestKit.steps(20)
 	TestKit.die("debug")
 	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)

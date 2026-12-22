@@ -35,7 +35,7 @@ func test_hunger_comes_after_hours_and_a_hungry_noah_cannot_run() -> void:
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	assert_true(Body.hungry())
 	assert_true(World.check("hungry"))
-	var to: Vector2i = WorldState.noah_cell() + Vector2i(3, 0)
+	var to: Vector2i = WorldState.noah_cell() + Vector2i(6, 0)
 	World.submit("move:%d,%d,run" % [to.x, to.y])
 	World.step()
 	assert_eq(WorldState.gait, "walk", "голодный не бежит")
@@ -78,12 +78,12 @@ func test_sleepy_noah_sees_shorter() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)  # день: видно далеко
 	var none: Array[Dictionary] = []
 	Schedules.entries["yon"] = none
-	WorldState.noah_x = 10
-	WorldState.noah_y = 18
+	WorldState.noah_x = 20
+	WorldState.noah_y = 36
 	WorldState.noah_dir = 0
 	var far: int = Senses.view_for(2) - 1
-	WorldState.npcs["yon"]["x"] = 10 + far
-	WorldState.npcs["yon"]["y"] = 18
+	WorldState.npcs["yon"]["x"] = 20 + far
+	WorldState.npcs["yon"]["y"] = 36
 	WorldState.npcs["yon"]["out"] = ""
 	WorldState.noah_woke_at = WorldState.step
 	assert_true(Perception.can_see("noah", "yon"))
@@ -92,8 +92,8 @@ func test_sleepy_noah_sees_shorter() -> void:
 
 
 func _to_bedding() -> void:
-	WorldState.noah_x = 30
-	WorldState.noah_y = 23
+	WorldState.noah_x = 60
+	WorldState.noah_y = 46
 	WorldState.path.clear()
 
 
@@ -116,7 +116,7 @@ func test_lie_down_on_bedding_and_wake_rested() -> void:
 func test_a_move_order_gets_him_up_from_the_bedding() -> void:
 	_to_bedding()
 	Body.lie_down()
-	World.submit("move:30,24")
+	World.submit("move:60,48")
 	World.step()
 	assert_eq(WorldState.noah_sleep, "")
 	assert_false(WorldState.path.is_empty())
@@ -134,7 +134,7 @@ func test_exhausted_noah_falls_asleep_standing_and_does_not_hear_orders() -> voi
 	World.step()
 	assert_eq(WorldState.noah_sleep, "collapse", "свалившийся не слышит приказов")
 	assert_true(WorldState.path.is_empty())
-	Perception.make_noise(cell + Vector2i(1, 0), Perception.LOUD)
+	Perception.make_noise(cell + Vector2i(2, 0), Perception.LOUD)
 	assert_eq(WorldState.noah_sleep, "", "громкий шум рядом будит")
 
 

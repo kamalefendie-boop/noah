@@ -19,7 +19,7 @@ func _at(t: Array[int]) -> void:
 
 
 ## Дозорный ловит везде, где запретно; у шатра капитана, лицом к Ною.
-func _guard(at: Vector2i = Vector2i(26, 6), facing: Vector2i = Vector2i(26, 9)) -> Dictionary:
+func _guard(at: Vector2i = Vector2i(52, 12), facing: Vector2i = Vector2i(52, 18)) -> Dictionary:
 	var n: Dictionary = WorldState.npcs[GUARD]
 	n["out"] = ""
 	n["x"] = at.x
@@ -71,7 +71,7 @@ func _check_cone(label: String) -> int:
 
 func test_cone_colour_matches_what_really_happens_day_and_night() -> void:
 	_guard()
-	_noah(Vector2i(2, 2))
+	_noah(Vector2i(4, 4))
 	assert_gt(_check_cone("день"), 0, "днём в конусе есть клетки")
 	_at(NIGHT)
 	_check_cone("ночь")
@@ -82,18 +82,18 @@ func test_cone_colour_matches_what_really_happens_day_and_night() -> void:
 
 func test_cone_shows_catch_in_forbidden_and_nothing_behind_the_back() -> void:
 	_guard()
-	_noah(Vector2i(2, 2))
-	assert_eq(Perception.access_at(Vector2i(26, 9)), "forbidden", "у шатра капитана запретно")
-	assert_eq(Perception.danger_at(GUARD, Vector2i(26, 9)), Perception.DANGER_CATCH)
-	assert_eq(Perception.danger_at(GUARD, Vector2i(26, 3)), -1, "за спиной не видит")
+	_noah(Vector2i(4, 4))
+	assert_eq(Perception.access_at(Vector2i(52, 18)), "forbidden", "у шатра капитана запретно")
+	assert_eq(Perception.danger_at(GUARD, Vector2i(52, 18)), Perception.DANGER_CATCH)
+	assert_eq(Perception.danger_at(GUARD, Vector2i(52, 6)), -1, "за спиной не видит")
 
 
 func test_cone_in_the_cell_of_noah_is_exactly_can_see() -> void:
 	_guard()
-	_noah(Vector2i(26, 9))
-	assert_eq(Perception.sees_noah_at(GUARD, Vector2i(26, 9)), Perception.can_see(GUARD, "noah"))
+	_noah(Vector2i(52, 18))
+	assert_eq(Perception.sees_noah_at(GUARD, Vector2i(52, 18)), Perception.can_see(GUARD, "noah"))
 	WorldState.hidden = true
-	assert_eq(Perception.sees_noah_at(GUARD, Vector2i(26, 9)), Perception.can_see(GUARD, "noah"))
+	assert_eq(Perception.sees_noah_at(GUARD, Vector2i(52, 18)), Perception.can_see(GUARD, "noah"))
 
 
 func test_there_is_time_to_react_after_glance_whatever_the_multipliers() -> void:
@@ -101,9 +101,9 @@ func test_there_is_time_to_react_after_glance_whatever_the_multipliers() -> void
 	Senses.notice["forbidden_mult"] = 20
 	Senses.notice["alert_mult"] = 20
 	var guard: Dictionary = _guard()
-	_noah(Vector2i(26, 9))
+	_noah(Vector2i(52, 18))
 	guard["states"]["alert"] = 1
-	WorldState.path.assign([Vector2i(26, 8)])
+	WorldState.path.assign([Vector2i(52, 16)])
 	WorldState.gait = "run"
 	var glance: int = -1
 	var caught_at: int = -1
@@ -122,16 +122,16 @@ func test_there_is_time_to_react_after_glance_whatever_the_multipliers() -> void
 
 func test_danger_map_is_danger_at_for_every_seen_cell_and_follows_the_step() -> void:
 	_guard()
-	_noah(Vector2i(2, 2))
+	_noah(Vector2i(4, 4))
 	var map: Dictionary = Perception.danger_map(GUARD)
 	assert_false(map.is_empty())
 	for cell: Variant in map:
 		assert_eq(int(map[cell]), Perception.danger_at(GUARD, cell as Vector2i))
-	assert_false(map.has(Vector2i(26, 3)), "за спиной клеток нет")
+	assert_false(map.has(Vector2i(52, 6)), "за спиной клеток нет")
 	assert_eq(Perception.danger_map(GUARD), map, "тот же шаг — тот же ответ")
-	WorldState.npcs[GUARD]["dir"] = Rules.dir_towards(Vector2i(26, 6), Vector2i(26, 3))
+	WorldState.npcs[GUARD]["dir"] = Rules.dir_towards(Vector2i(52, 12), Vector2i(52, 6))
 	WorldState.step += 1
-	assert_true(Perception.danger_map(GUARD).has(Vector2i(26, 3)), "новый шаг — посчитано заново")
+	assert_true(Perception.danger_map(GUARD).has(Vector2i(52, 6)), "новый шаг — посчитано заново")
 
 
 func test_standing_with_counts_down_to_the_flogging() -> void:
@@ -174,15 +174,15 @@ func _walk_one_cell(from: Vector2i, to: Vector2i, gait: String) -> void:
 
 
 func test_steps_where_noah_may_be_are_nobodys_business() -> void:
-	var g: Dictionary = _guard(Vector2i(20, 12), Vector2i(20, 8))
-	var spot: Vector2i = Vector2i(21, 14)
+	var g: Dictionary = _guard(Vector2i(40, 24), Vector2i(40, 16))
+	var spot: Vector2i = Vector2i(42, 28)
 	assert_eq(Perception.access_at(spot), "allowed", "двор лагеря — можно")
 	var dir_before: int = int(g["dir"])
-	_walk_one_cell(spot, spot + Vector2i(1, 0), "run")
+	_walk_one_cell(spot, spot + Vector2i(2, 0), "run")
 	assert_eq(int(g["dir"]), dir_before, "бег там, где можно, — не обернулся")
 	assert_eq(int(WorldState.npc_state(GUARD, "alert")), 0)
-	_noah(Vector2i(26, 9))
-	assert_eq(Perception.access_at(Vector2i(26, 9)), "forbidden")
-	_guard(Vector2i(26, 12), Vector2i(26, 15))
-	_walk_one_cell(Vector2i(26, 9), Vector2i(27, 9), "walk")
+	_noah(Vector2i(52, 18))
+	assert_eq(Perception.access_at(Vector2i(52, 18)), "forbidden")
+	_guard(Vector2i(52, 24), Vector2i(52, 30))
+	_walk_one_cell(Vector2i(52, 18), Vector2i(54, 18), "walk")
 	assert_eq(int(WorldState.npc_state(GUARD, "alert")), 1, "в запретном месте шаги слышат")

@@ -20,9 +20,9 @@ func before_each() -> void:
 func _put(code: String, activity: String = "drink") -> void:
 	var n: Dictionary = WorldState.npcs[code]
 	var here: Vector2i = WorldState.noah_cell()
-	var cell: Vector2i = here + Vector2i(1, 0)
+	var cell: Vector2i = here + Vector2i(2, 0)
 	if not Grid.is_walkable(cell):
-		cell = here + Vector2i(-1, 0)
+		cell = here + Vector2i(-2, 0)
 	n["out"] = ""
 	n["x"] = cell.x
 	n["y"] = cell.y
@@ -237,7 +237,7 @@ func test_plant_on_the_move() -> void:
 	WorldState.noah_x = cell.x
 	WorldState.noah_y = cell.y
 	WorldState.give_item("coins")
-	WorldState.path = [cell + Vector2i(0, 1)] as Array[Vector2i]
+	WorldState.path = [cell + Vector2i(0, 2)] as Array[Vector2i]
 	Head.skills["sleight"] = 2
 	World.submit("action:plant_coins")
 	World.step()
@@ -301,7 +301,7 @@ func test_sleight_1_makes_steal_plant_and_sabotage_quiet() -> void:
 func test_sleight_2_steals_on_the_move_without_dropping_the_path() -> void:
 	_at_zone("healer_tent")
 	var here: Vector2i = WorldState.noah_cell()
-	var way: Array[Vector2i] = [here + Vector2i(1, 0), here + Vector2i(2, 0), here + Vector2i(3, 0)]
+	var way: Array[Vector2i] = [here + Vector2i(2, 0), here + Vector2i(4, 0), here + Vector2i(6, 0)]
 	WorldState.path = way.duplicate()
 	Head.skills["sleight"] = 1
 	World.submit("action:steal_herbs")
@@ -396,8 +396,8 @@ func test_poison_on_search_means_flogging() -> void:
 
 func test_two_knives_per_action() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
@@ -409,8 +409,8 @@ func test_two_knives_per_action() -> void:
 	TestKit.reset()
 	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4

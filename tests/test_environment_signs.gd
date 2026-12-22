@@ -49,13 +49,13 @@ func test_hidden_states_and_crouching_are_contextual() -> void:
 	assert_eq(Signs.visible_state("cask", "drugged", true), "full")
 	assert_eq(Signs.visible_state("lance", "sawn", false), "ok")
 	assert_eq(Signs.visible_state("lance", "sawn", true), "sawn")
-	var cell := Vector2i(36, 8)
+	var cell := Vector2i(72, 16)
 	WorldState.sneak = false
 	assert_false(NoahFigure.behind_low_cover(cell))
 	WorldState.sneak = true
 	assert_true(NoahFigure.behind_low_cover(cell))
-	assert_true(NoahFigure.behind_low_cover(Vector2i(35, 10)), "За второй клеткой поленницы")
-	assert_false(NoahFigure.behind_low_cover(Vector2i(37, 8)), "В двух клетках от укрытия")
+	assert_true(NoahFigure.behind_low_cover(Vector2i(70, 20)), "За второй клеткой поленницы")
+	assert_false(NoahFigure.behind_low_cover(Vector2i(74, 16)), "В двух клетках от укрытия")
 
 
 func test_distinct_short_cues_for_visible_changes() -> void:

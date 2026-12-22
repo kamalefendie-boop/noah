@@ -7,8 +7,8 @@ func before_each() -> void:
 	TestKit.reset()
 	Combat.no_quiet = true
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
@@ -29,7 +29,7 @@ func test_walk_and_save_inside_one_world_tile() -> void:
 	assert_eq(CombatGrid.noah(), to)
 	assert_eq(Combat.noah_cells_left(), 5)
 	assert_true(c.noah_worked)
-	assert_eq(WorldState.noah_cell(), Vector2i(6, 36))
+	assert_eq(WorldState.noah_cell(), Vector2i(12, 72))
 	var restored := CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
 	assert_eq(CombatGrid.noah(restored), to)
 	assert_eq(CombatGrid.factor(CombatSchema.combat({"id":"legacy"})), 1)
@@ -68,7 +68,7 @@ func test_ranged_distances_and_movement_rounding() -> void:
 	assert_eq(CombatGrid.steps(5, c), 8)
 	c.units.g_archer.moves = 3
 	assert_eq(CombatFatigue.moves(c, "g_archer"), 5)
-	var at := Vector2i(8, 36)
+	var at := Vector2i(16, 72)
 	var limit: int = 2 * CombatStrikes.THROW_RANGE
 	assert_true(CombatStrikes.can_hit_from(c, at, at + Vector2i.RIGHT * limit))
 	assert_false(CombatStrikes.can_hit_from(c, at, at + Vector2i.RIGHT * (limit + 1)))
@@ -99,7 +99,7 @@ func test_live_fight_blocks_a_stale_route_and_diagonal_cut() -> void:
 	Combat.walk(c, id, route, 1)
 	assert_eq(Combat.pos(c, id), here + Vector2i.RIGHT * 2)
 	assert_false(Combat.can_step(c, id, here + Vector2i.ONE))
-	assert_false(Combat.can_step(c, Combat.NOAH, here + Vector2i(2, 1)))
+	assert_false(Combat.can_step(c, Combat.NOAH, here + Vector2i(4, 2)))
 
 
 func test_move_budget_and_ai_stop_at_knife_range() -> void:
@@ -135,7 +135,7 @@ func test_shared_spawn_and_resident_keep_separate_tiles() -> void:
 	var c: Dictionary = WorldState.combat
 	var resident: Dictionary = WorldState.npcs.patrol_1
 	resident.out = ""
-	resident.x = WorldState.noah_x + 1
+	resident.x = WorldState.noah_x + 2
 	resident.y = WorldState.noah_y
 	var at := WorldState.person_cell("patrol_1") * 2
 	assert_true(Combat.unit_path(c, Combat.NOAH, at).is_empty())
@@ -157,9 +157,9 @@ func test_shared_spawn_and_resident_keep_separate_tiles() -> void:
 
 func test_long_weapon_cannot_reach_through_wall() -> void:
 	var c: Dictionary = WorldState.combat
-	var a := Vector2i(11, 73)
-	var b := Vector2i(13, 71)
-	var wall := Vector2i(6, 36)
+	var a := Vector2i(22, 146)
+	var b := Vector2i(26, 142)
+	var wall := Vector2i(12, 72)
 	CombatGrid.move_noah(c, b)
 	c.units.sivy = CombatSchema.unit({"npc":"sivy","reach":2,"x":11,"y":73})
 	Combat.place_unit(c, "sivy", a)

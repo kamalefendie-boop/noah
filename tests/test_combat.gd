@@ -9,8 +9,8 @@ func before_each() -> void:
 	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
@@ -31,7 +31,7 @@ func test_noah_turn_freezes_time() -> void:
 	World.submit("cmove:10,72")
 	TestKit.steps(5)
 	assert_eq(WorldState.step, s, "в ход Ноя время стоит")
-	assert_eq(WorldState.noah_cell(), Vector2i(5, 36))
+	assert_eq(WorldState.noah_cell(), Vector2i(10, 72))
 	World.submit("cend")
 	World.step()
 	assert_gt(WorldState.step, s, "после хода мир живёт")
@@ -41,7 +41,7 @@ func test_move_limit_and_knife_pickup() -> void:
 	_start()
 	World.submit("cmove:0,72")
 	World.step()
-	assert_eq(WorldState.noah_cell(), Vector2i(6, 36), "дальше NOAH_MOVES за ход нельзя")
+	assert_eq(WorldState.noah_cell(), Vector2i(12, 72), "дальше NOAH_MOVES за ход нельзя")
 	WorldState.combat["knives"] = [[10, 72]]
 	World.submit("cmove:8,72")
 	World.step()

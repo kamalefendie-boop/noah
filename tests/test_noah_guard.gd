@@ -12,8 +12,8 @@ func before_each() -> void:
 	TestKit.reset()
 	Combat.no_quiet = true
 	_lesson = ArcData.load_json(FILE).duplicate(true)
-	WorldState.noah_x = 20
-	WorldState.noah_y = 23
+	WorldState.noah_x = 40
+	WorldState.noah_y = 46
 	WorldState.noah_heading = 4
 	WorldState.noah_dir = 4
 

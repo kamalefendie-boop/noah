@@ -27,16 +27,16 @@ func _noah(cell: Vector2i) -> void:
 
 func test_first_step_whispers_behind_his_back() -> void:
 	WorldState.witchcraft = 1
-	_noah(Vector2i(21, 21))
-	_put("laska", Vector2i(22, 21))
+	_noah(Vector2i(42, 42))
+	_put("laska", Vector2i(44, 42))
 	World.step()
 	assert_true(WorldState.fired_once.has("witch_whispers"))
 
 
 func test_second_step_people_cross_themselves_and_step_away() -> void:
 	WorldState.witchcraft = 2
-	_noah(Vector2i(21, 21))
-	_put("laska", Vector2i(22, 21))
+	_noah(Vector2i(42, 42))
+	_put("laska", Vector2i(44, 42))
 	WorldState.step = (WorldState.step / Clock.STEPS_PER_MINUTE + 1) * Clock.STEPS_PER_MINUTE - 1
 	World.step()
 	World.step()
@@ -48,7 +48,7 @@ func test_second_step_people_cross_themselves_and_step_away() -> void:
 
 func test_second_step_hilda_follows_noah_and_watches() -> void:
 	WorldState.witchcraft = 2
-	_noah(Vector2i(21, 21))
+	_noah(Vector2i(42, 42))
 	TestKit.steps(40 * Clock.STEPS_PER_MINUTE)
 	var h: Vector2i = WorldState.person_cell("hilda")
 	assert_lte(Rules.dist(h, WorldState.noah_cell()), 4, "Хильда держится рядом")
@@ -67,7 +67,7 @@ func test_second_step_yon_does_not_let_him_eat() -> void:
 
 func test_third_step_denounced_and_summoned_last_warning() -> void:
 	WorldState.witchcraft = 3
-	_noah(Vector2i(21, 21))
+	_noah(Vector2i(42, 42))
 	World.step()
 	assert_true(bool(WorldState.flags.get("witch_summoned", false)), "донос Хорсту")
 	TestKit.steps(40 * Clock.STEPS_PER_MINUTE)
@@ -83,14 +83,14 @@ func test_fourth_is_the_pyre() -> void:
 
 func test_camp_suspicion_guards_glance_at_noah() -> void:
 	WorldState.set_counter("camp_suspicion", 2)
-	_noah(Vector2i(21, 21))
-	_put("sivy", Vector2i(25, 21), 0)  # отвернулся
+	_noah(Vector2i(42, 42))
+	_put("sivy", Vector2i(50, 42), 0)  # отвернулся
 	var none: Array[Dictionary] = []
 	Schedules.entries["sivy"] = none
 	WorldState.step = (WorldState.step / (5 * Clock.STEPS_PER_MINUTE) + 1) * 5 * Clock.STEPS_PER_MINUTE - 1
 	World.step()
 	World.step()
-	assert_eq(int(WorldState.npcs["sivy"]["dir"]), Rules.dir_towards(Vector2i(25, 21), Vector2i(21, 21)), "косится на Ноя")
+	assert_eq(int(WorldState.npcs["sivy"]["dir"]), Rules.dir_towards(Vector2i(50, 42), Vector2i(42, 42)), "косится на Ноя")
 
 
 func test_camp_suspicion_yon_checks_where_noah_is_now_and_then() -> void:

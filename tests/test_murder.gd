@@ -50,10 +50,10 @@ func _died_within(minutes: int) -> bool:
 
 
 func test_witness_raises_the_alarm_and_walks_to_report() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 4)  # смотрит на Ноя
-	_put("horst", Vector2i(20, 18), 4)
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 4)  # смотрит на Ноя
+	_put("horst", Vector2i(40, 36), 4)
 	var susp: int = WorldState.counter("camp_suspicion")
 	_kill("sivy")
 	var rec: Dictionary = WorldState.murders[0]
@@ -63,16 +63,16 @@ func test_witness_raises_the_alarm_and_walks_to_report() -> void:
 	assert_eq(WorldState.counter("camp_suspicion"), susp + 2)
 	assert_eq(int(WorldState.npc_state("yon", "alert")), 1, "все на ногах настороже")
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
-	assert_lt(Rules.dist(WorldState.person_cell("yon"), Vector2i(20, 18)), 7, "Йон идёт к Хорсту")
+	assert_lt(Rules.dist(WorldState.person_cell("yon"), Vector2i(40, 36)), 7, "Йон идёт к Хорсту")
 	assert_true(_died_within(10), "дошёл и доложил — петля")
 	assert_eq(str(Head.deaths[-1]["cause"]), "hanged")
 
 
 func test_tough_witness_punishes_himself() -> void:
-	_noah(Vector2i(10, 18))
-	_put("yon", Vector2i(11, 18), 4)
-	_put("sivy", Vector2i(14, 18), 4)  # видит; за убийство забивает сам
-	_put("horst", Vector2i(30, 30), 4)
+	_noah(Vector2i(20, 36))
+	_put("yon", Vector2i(22, 36), 4)
+	_put("sivy", Vector2i(28, 36), 4)  # видит; за убийство забивает сам
+	_put("horst", Vector2i(60, 60), 4)
 	_kill("yon")
 	assert_eq(WorldState.murders[0]["witnesses"], ["sivy"])
 	assert_true(_died_within(5), "подошёл и забил")
@@ -80,38 +80,38 @@ func test_tough_witness_punishes_himself() -> void:
 
 
 func test_nobody_to_report_to_means_no_noose_yet() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 4)
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 4)
 	_kill("sivy")
 	assert_false(_died_within(30), "Хорста нет — доложить некому")
 	assert_gt(int(WorldState.murders[0]["report_at"]), 0, "свидетель ждёт")
 
 
 func test_without_witness_the_body_waits_to_be_found_and_no_noose() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 0)  # отвернулся
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 0)  # отвернулся
 	_kill("sivy")
 	var rec: Dictionary = WorldState.murders[0]
 	assert_eq(rec["witnesses"], [])
 	assert_false(bool(rec["found"]))
 	assert_eq(str(WorldState.npcs["sivy"]["out"]), "dead", "тело на клетке")
-	assert_eq(WorldState.person_cell("sivy"), Vector2i(11, 18))
-	_noah(Vector2i(20, 25))  # Ной ушёл
+	assert_eq(WorldState.person_cell("sivy"), Vector2i(22, 36))
+	_noah(Vector2i(40, 50))  # Ной ушёл
 	WorldState.npcs["yon"]["dir"] = 4  # Йон обернулся и видит тело
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
 	assert_true(bool(rec["found"]), "нашли тело")
 	assert_true(bool(WorldState.flags.get("manhunt", false)))
-	_put("horst", Vector2i(20, 25), 4)
+	_put("horst", Vector2i(40, 50), 4)
 	assert_false(_died_within(25), "свидетеля не было — петли нет")
 
 
 func test_dead_witness_reports_nothing() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 4)
-	_put("horst", Vector2i(20, 18), 4)
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 4)
+	_put("horst", Vector2i(40, 36), 4)
 	_kill("sivy")
 	WorldState.npcs["yon"]["out"] = "dead"
 	assert_false(_died_within(25))
@@ -119,9 +119,9 @@ func test_dead_witness_reports_nothing() -> void:
 
 
 func test_sleepers_neither_witness_nor_find() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 4)
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 4)
 	(WorldState.npcs["yon"]["states"] as Dictionary)["awake"] = 0
 	_kill("sivy")
 	TestKit.steps(Clock.STEPS_PER_MINUTE)
@@ -130,9 +130,9 @@ func test_sleepers_neither_witness_nor_find() -> void:
 
 
 func test_murders_survive_save() -> void:
-	_noah(Vector2i(10, 18))
-	_put("sivy", Vector2i(11, 18), 4)
-	_put("yon", Vector2i(13, 18), 4)
+	_noah(Vector2i(20, 36))
+	_put("sivy", Vector2i(22, 36), 4)
+	_put("yon", Vector2i(26, 36), 4)
 	_kill("sivy")
 	var snap: Dictionary = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
 	var fp: String = WorldState.fingerprint()
@@ -158,14 +158,14 @@ func _u(id: String) -> Dictionary:
 
 
 func _held_by_merc(extra_units: Array = []) -> Dictionary:
-	var m: Dictionary = {"id": "m", "name": "Наёмник", "side": "ours", "kind": "human", "cell": [10, 18], "dir": 0,
+	var m: Dictionary = {"id": "m", "name": "Наёмник", "side": "ours", "kind": "human", "cell": [20, 36], "dir": 0,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2,
 			"traits": ["meat_shield"], "wounds": 2}
-	var g: Dictionary = {"id": "x", "name": "x", "kind": "goblin", "cell": [11, 18], "dir": 4, "armor": "none",
+	var g: Dictionary = {"id": "x", "name": "x", "kind": "goblin", "cell": [22, 36], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
-	var c: Dictionary = _fight([g, m] + extra_units, Vector2i(9, 18), 0)
-	CombatGrid.move_noah(c, Vector2i(19, 36))
-	Combat.place_unit(c, "x", Vector2i(21, 36))
+	var c: Dictionary = _fight([g, m] + extra_units, Vector2i(18, 36), 0)
+	CombatGrid.move_noah(c, Vector2i(38, 72))
+	Combat.place_unit(c, "x", Vector2i(42, 72))
 	_u("x")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	c["phase"] = "others"
 	Combat._run_others(c)
@@ -203,10 +203,10 @@ func test_killing_own_holder_unseen_leaves_a_body_but_no_witness() -> void:
 func test_killing_own_holder_before_the_squad_is_murder_in_camp() -> void:
 	Head.skills["knife_close"] = 2
 	# Второй свой стоит далеко: в этот ход ни до кого не дотянется, только видит (свидетель).
-	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "ours", "kind": "human", "cell": [9, 25], "dir": 6,
+	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "ours", "kind": "human", "cell": [18, 50], "dir": 6,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	_held_by_merc([m2])
-	Combat.place_unit(WorldState.combat, "w", Vector2i(19, 42))
+	Combat.place_unit(WorldState.combat, "w", Vector2i(38, 84))
 	_u("w")["dir"] = 6  # смотрит на Ноя
 	World.submit("cstab:m")
 	World.step()

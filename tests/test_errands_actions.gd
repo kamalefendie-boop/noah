@@ -32,8 +32,8 @@ func test_abandoned_errand_has_consequences() -> void:
 	WorldState.step = int(e["from"])
 	World.step()
 	# Уйти туда, где пропуска нет: за край лагеря.
-	WorldState.noah_x = 38
-	WorldState.noah_y = 20
+	WorldState.noah_x = 76
+	WorldState.noah_y = 40
 	watch_signals(Timeline)
 	TestKit.steps(Errands.abandon_steps + 1)
 	assert_eq(WorldState.errand["status"], "abandoned")
@@ -53,8 +53,8 @@ func test_outcast_gets_no_errands_and_is_not_searched() -> void:
 	World.step()
 	assert_true(WorldState.errand.is_empty(), "изгою поручений не дают")
 	assert_eq(WorldState.items["hands"], "", "вещь поручения забрали")
-	WorldState.noah_x = 38
-	WorldState.noah_y = 20
+	WorldState.noah_x = 76
+	WorldState.noah_y = 40
 	TestKit.steps(Errands.abandon_steps + 1)
 	Timeline.fired.disconnect(on_fired)
 	assert_true(WorldState.errand.is_empty(), "и следующих не дают")
@@ -107,7 +107,7 @@ func test_interrupted_action_gives_nothing() -> void:
 		WorldState.npcs[code]["out"] = "fled"
 	World.submit("action:take_wine")
 	World.step()
-	World.submit("move:21,21")
+	World.submit("move:42,42")
 	TestKit.steps(int(Actions.actions["take_wine"]["duration"]) + 1)
 	assert_false(WorldState.has_item("wine_jug"))
 
@@ -164,12 +164,12 @@ func test_stone_distracts() -> void:
 	WorldState.items["pockets"] = ["stone"]
 	var code: String = ArcData.npc_codes()[0]
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 20
-	WorldState.noah_y = 30
+	WorldState.noah_x = 40
+	WorldState.noah_y = 60
 	WorldState.noah_dir = 0
 	var n: Dictionary = WorldState.npcs[code]
-	n["x"] = 26
-	n["y"] = 33
+	n["x"] = 52
+	n["y"] = 66
 	World.submit("action:b:stone")
 	World.step()
 	assert_false(WorldState.has_item("stone"))

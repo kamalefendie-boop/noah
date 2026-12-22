@@ -221,8 +221,8 @@ func test_no_options_and_disappearing_target() -> void:
 
 func test_quiet_opponent_and_hold() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 3
-	WorldState.noah_y = 34
+	WorldState.noah_x = 6
+	WorldState.noah_y = 68
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
@@ -275,8 +275,8 @@ func test_menu_stays_inside_at_edges_and_hud_consumes_click() -> void:
 
 func test_release_and_removed_target_cancel_hold() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 3
-	WorldState.noah_y = 34
+	WorldState.noah_x = 6
+	WorldState.noah_y = 68
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
@@ -298,8 +298,8 @@ func test_release_and_removed_target_cancel_hold() -> void:
 
 func test_hold_loses_action_but_figure_is_still_visible() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 3
-	WorldState.noah_y = 34
+	WorldState.noah_x = 6
+	WorldState.noah_y = 68
 	WorldState.items["knives"] = 4
 	Combat.start("goblin_ravine")
 	_position()
@@ -394,7 +394,7 @@ func test_keyboard_reaches_visible_target_and_rechecks_before_command() -> void:
 
 
 func test_click_does_not_redirect_follow_to_nearer_person() -> void:
-	var c: Vector2i = WorldState.noah_cell() + Vector2i(-2, 1)
+	var c: Vector2i = WorldState.noah_cell() + Vector2i(-4, 2)
 	var other: Dictionary = WorldState.npcs["sivy"]
 	other["x"] = c.x
 	other["y"] = c.y

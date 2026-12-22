@@ -30,19 +30,19 @@ func _noah(cell: Vector2i) -> void:
 
 
 func test_crouching_behind_a_low_obstacle_hides_noah_from_that_side() -> void:
-	var pile: Vector2i = Vector2i(35, 8)
+	var pile: Vector2i = Vector2i(70, 16)
 	assert_true(Grid.astar.is_point_solid(pile) and not Grid.blocks_sight(pile), "поленница — низкая преграда")
-	var hide: Vector2i = pile + Vector2i(1, 0)
+	var hide: Vector2i = pile + Vector2i(2, 0)
 	assert_true(Grid.is_walkable(hide))
 	_noah(hide)
-	_put("patrol_1", pile + Vector2i(-4, 0), hide)
+	_put("patrol_1", pile + Vector2i(-8, 0), hide)
 	assert_true(Perception.can_see("patrol_1", "noah"), "стоит во весь рост — видно")
 	WorldState.sneak = true
 	assert_false(Perception.can_see("patrol_1", "noah"), "пригнулся за поленницей — не видно")
 	assert_eq(Perception.danger_at("patrol_1", hide), -1, "конус не красит эту клетку")
-	_put("patrol_1", hide + Vector2i(0, 4), hide)
+	_put("patrol_1", hide + Vector2i(0, 8), hide)
 	assert_true(Perception.can_see("patrol_1", "noah"), "сбоку преграды нет — видно")
-	_put("patrol_1", pile + Vector2i(0, 1), hide)
+	_put("patrol_1", pile + Vector2i(0, 2), hide)
 	assert_true(Perception.can_see("patrol_1", "noah"), "вплотную — видно")
 
 
@@ -63,8 +63,8 @@ func test_dousing_a_lantern_makes_it_dark_and_brings_who_saw_it() -> void:
 			near = post + d
 			break
 	_noah(near)
-	var watcher: Dictionary = _put("patrol_1", post + Vector2i(-3, 0), post)
-	var far: Dictionary = _put("patrol_2", Vector2i(2, 2), Vector2i(2, 3))
+	var watcher: Dictionary = _put("patrol_1", post + Vector2i(-6, 0), post)
+	var far: Dictionary = _put("patrol_2", Vector2i(4, 4), Vector2i(4, 6))
 	assert_true(Actions.can_start("douse_lantern"), "рядом с фонарём — можно задуть")
 	Actions._finish("douse_lantern")
 	assert_eq(str(WorldState.objects["lantern_post"]), "out")
@@ -119,7 +119,7 @@ func test_knocking_pots_over_draws_people_like_a_stone() -> void:
 		if Grid.is_walkable(pots + d):
 			_noah(pots + d)
 			break
-	var n: Dictionary = _put("patrol_1", pots + Vector2i(-4, 0), pots + Vector2i(-6, 0))
+	var n: Dictionary = _put("patrol_1", pots + Vector2i(-8, 0), pots + Vector2i(-12, 0))
 	assert_true(Actions.can_start("knock_pots"))
 	Actions._finish("knock_pots")
 	Perception.on_step(WorldState.step)
@@ -136,7 +136,7 @@ func test_closed_flap_hides_who_is_inside() -> void:
 			if not Grid.is_walkable(c) or inside != Vector2i(-1, -1):
 				continue
 			_noah(c)
-			for o: Vector2i in [c + Vector2i(0, 3), c + Vector2i(0, -3), c + Vector2i(3, 0), c + Vector2i(-3, 0), c + Vector2i(0, 2)]:
+			for o: Vector2i in [c + Vector2i(0, 6), c + Vector2i(0, -6), c + Vector2i(6, 0), c + Vector2i(-6, 0), c + Vector2i(0, 4)]:
 				if Grid.is_walkable(o) and not Rules.in_zone(o, "sivy_tent"):
 					_put("patrol_1", o, c)
 					if Perception.can_see("patrol_1", "noah"):
@@ -150,7 +150,7 @@ func test_closed_flap_hides_who_is_inside() -> void:
 	WorldState.objects["sivy_flap"] = "closed"
 	assert_false(Perception.can_see("patrol_1", "noah"), "полог опущен — снаружи не видно")
 	assert_false(Perception.can_see("noah", "patrol_1"), "и изнутри не видно")
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0)]:
+	for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0)]:
 		if Grid.is_walkable(inside + d) and Rules.in_zone(inside + d, "sivy_tent"):
 			_put("patrol_1", inside + d, inside)
 			assert_true(Perception.can_see("patrol_1", "noah"), "кто внутри — видит")

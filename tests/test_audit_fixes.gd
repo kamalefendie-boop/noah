@@ -23,8 +23,8 @@ func _ravine_setup() -> void:
 	Combat.no_quiet = true  # бой с незамеченным Ноем проверяет другое — не затихает
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 6
-	WorldState.noah_y = 36
+	WorldState.noah_x = 12
+	WorldState.noah_y = 72
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
 	WorldState.items["knives"] = 4
@@ -74,15 +74,15 @@ func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 	Head.life = 3
 	_all_gone()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 9
-	WorldState.noah_y = 18
+	WorldState.noah_x = 18
+	WorldState.noah_y = 36
 	WorldState.noah_heading = 0
-	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [20, 36], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
-	WorldState.combat.units.g.x = 19
+	WorldState.combat.units.g.x = 38
 	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [18, 36]
 	var deaths: int = Head.deaths.size()
 	World.submit("cface:4")  # спиной к гоблину
@@ -96,15 +96,15 @@ func test_b9_looking_away_from_a_holder_is_not_punished() -> void:
 	Head.life = 3
 	_all_gone()
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 9
-	WorldState.noah_y = 18
+	WorldState.noah_x = 18
+	WorldState.noah_y = 36
 	WorldState.noah_heading = 0
-	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [10, 18], "dir": 4, "armor": "none",
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [20, 36], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
-	WorldState.combat.units.g.x = 19
+	WorldState.combat.units.g.x = 38
 	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [18, 36]
 	var deaths: int = Head.deaths.size()
 	World.submit("look:4")  # голова от гоблина — сколько позволяет шея
@@ -143,9 +143,9 @@ func test_k3_sleeping_noah_does_not_overhear() -> void:
 
 func test_k10_follow_keeps_its_distance() -> void:
 	_all_gone()
-	WorldState.noah_x = 10
-	WorldState.noah_y = 18
-	_put("yon", Vector2i(16, 18), 4)
+	WorldState.noah_x = 20
+	WorldState.noah_y = 36
+	_put("yon", Vector2i(32, 36), 4)
 	WorldState.follow = "yon"
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
 	assert_gte(Rules.dist(WorldState.noah_cell(), WorldState.person_cell("yon")), Actions.FOLLOW_DISTANCE)
@@ -174,8 +174,8 @@ func test_k15_step_noises_cleared_on_restore() -> void:
 
 func test_k17_lie_not_exposed_by_a_corpse() -> void:
 	_all_gone()
-	_put("sivy", Vector2i(10, 18), 0)
-	_put("yon", Vector2i(11, 18), 0)
+	_put("sivy", Vector2i(20, 36), 0)
+	_put("yon", Vector2i(22, 36), 0)
 	WorldState.npcs["yon"]["out"] = "dead"
 	WorldState.lies = [["sivy", "yon", "horst_temper", WorldState.step, 0]]
 	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 2)
@@ -184,10 +184,10 @@ func test_k17_lie_not_exposed_by_a_corpse() -> void:
 
 func test_k18_gone_people_are_not_in_the_world() -> void:
 	_all_gone()
-	WorldState.noah_x = 10
-	WorldState.noah_y = 18
+	WorldState.noah_x = 20
+	WorldState.noah_y = 36
 	WorldState.noah_dir = 0
-	_put("laska", Vector2i(12, 18), 4)
+	_put("laska", Vector2i(24, 36), 4)
 	WorldState.npcs["laska"]["out"] = "abducted"
 	assert_false(Perception.can_see("noah", "laska"))
 	assert_false(World.check("near:laska,noah"))
@@ -259,15 +259,15 @@ func _caught_in_captain_tent(errand_at: int) -> void:
 	_all_gone()
 	WorldState.step = errand_at
 	World.step()  # поручение этого часа началось
-	WorldState.noah_x = 26
-	WorldState.noah_y = 9
+	WorldState.noah_x = 52
+	WorldState.noah_y = 18
 	WorldState.noah_dir = 0
 	WorldState.path.clear()
 
 
 func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))  # утро: вода с брода, шатёр капитана не пропуск
-	_put("yon", Vector2i(27, 9), 4)
+	_put("yon", Vector2i(54, 18), 4)
 	assert_ne(Perception.access_at(WorldState.noah_cell()), "allowed")
 	World.step()
 	assert_eq(int(WorldState.npcs["yon"]["catches"]), 1, "поймал")
@@ -285,17 +285,17 @@ func test_k6_caught_noah_is_thrown_out_and_keeps_control() -> void:
 
 func test_k6_horst_flogs_at_once_and_the_next_catch_is_the_noose() -> void:
 	_caught_in_captain_tent(Clock.time_to_step(2, 7, 0))
-	_put("horst", Vector2i(27, 9), 4)
+	_put("horst", Vector2i(54, 18), 4)
 	World.step()
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES, "публичная порка — рана")
 	assert_true(Catches.is_outcast(), "после порки Ной изгой")
 	assert_false(LoopManager.has_pending_death(), "порка не убивает здорового")
 	var deaths: int = Head.deaths.size()
-	WorldState.noah_x = 26
-	WorldState.noah_y = 9
+	WorldState.noah_x = 52
+	WorldState.noah_y = 18
 	WorldState.path.clear()
 	WorldState.npcs["horst"]["out"] = "fled"
-	_put("yon", Vector2i(27, 9), 4)
+	_put("yon", Vector2i(54, 18), 4)
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
 	assert_eq(Head.deaths.size(), deaths + 1, "изгоя поймали снова — петля")
 	assert_eq(str(Head.deaths[-1]["cause"]), "hanged")
@@ -307,14 +307,14 @@ func _merc_fight(debt: int) -> String:
 	_all_gone()
 	Head.life = 3
 	WorldState.step = Clock.time_to_step(2, 12, 0)
-	WorldState.noah_x = 9
-	WorldState.noah_y = 18
+	WorldState.noah_x = 18
+	WorldState.noah_y = 36
 	WorldState.noah_heading = 0
-	_put("sivy", Vector2i(10, 19), 0)
+	_put("sivy", Vector2i(20, 38), 0)
 	WorldState.set_npc_state("sivy", "debt", debt)
 	# Ной должен Сивому, срок не вышел (ревью наград R5: бережёт только кредитор, пока срок не вышел).
 	WorldState.npcs["sivy"]["debt_until"] = WorldState.step + 1000 if debt > 0 else 0
-	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [12, 18], "dir": 4, "armor": "none",
+	var g: Dictionary = {"id": "g", "name": "g", "kind": "goblin", "cell": [24, 36], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
 			"ours": ["sivy"] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
@@ -350,8 +350,8 @@ func test_k12_knives_left_on_the_field_can_be_picked_up_after() -> void:
 			found = true
 	assert_true(found, "нож лежит в мире")
 	var k: int = int(WorldState.items["knives"])
-	WorldState.noah_x = 4
-	WorldState.noah_y = 36
+	WorldState.noah_x = 8
+	WorldState.noah_y = 72
 	World.submit("action:b:pick:knife")
 	World.step()
 	assert_eq(int(WorldState.items["knives"]), k + 1, "подобрал — снова на перевязи")
@@ -550,11 +550,11 @@ func test_g1_wait_stops_on_noise_and_on_a_command() -> void:
 	World.submit("wait")
 	World.step()
 	assert_gt(WorldState.wait_until, 0)
-	Perception.make_noise(Vector2i(WorldState.noah_x + 2, WorldState.noah_y), 6)
+	Perception.make_noise(Vector2i(WorldState.noah_x + 4, WorldState.noah_y), 6)
 	assert_eq(WorldState.wait_until, -1, "шум рядом будит")
 	World.submit("wait")
 	World.step()
-	World.submit("move:%d,%d" % [WorldState.noah_x + 1, WorldState.noah_y])
+	World.submit("move:%d,%d" % [WorldState.noah_x + 2, WorldState.noah_y])
 	World.step()
 	assert_eq(WorldState.wait_until, -1, "команда игрока прерывает")
 
