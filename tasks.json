@@ -135,6 +135,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-487": {
+      "title": "Серая арка: проход целиком, ошибки",
+      "issue": 487,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
