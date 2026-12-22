@@ -152,7 +152,7 @@ func resolve_death() -> void:
 		if not Head.recordings.has(from_point):
 			Head.recordings[from_point] = []
 		var recs: Array = Head.recordings[from_point]
-		recs.append(Recorder.to_dict())
+		recs.append(StateSchema.life_record(Recorder.to_dict()))  # тот же вид, что после загрузки
 		rec_index = recs.size() - 1
 
 	# Цена смерти (раздел 5, «Смерть», пп. 4–5). Новизна — по паре «способ + исполнитель» (каркас, #116).

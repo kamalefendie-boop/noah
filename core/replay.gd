@@ -194,8 +194,9 @@ static func unavailable() -> void:
 
 
 ## Контрольный отпечаток раз в игровую минуту: разошёлся с записанным — повтор кончился.
+## Последнее решение повтор не подаёт, а в отпечатке после его шага оно уже есть: с ним не сверяем.
 static func check(step: int, fp: String) -> void:
-	if active and _fps.has(step) and str(_fps[step]) != fp:
+	if active and not _at_last_decision(step - 1) and _fps.has(step) and str(_fps[step]) != fp:
 		stop("diverged")
 
 
