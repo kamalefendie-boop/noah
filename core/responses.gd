@@ -16,7 +16,7 @@ extends RefCounted
 ## Встревание (speaker: bystander): говорит любой подходящий из тех, кто заметил повод (не спит, на месте,
 ## не участник, не в бою, не собеседник Ноя, не дальше обрывков речи). Заметил поступок Ноя — видел его (тот же список, что сдвигает
 ## отношения, Relations.act); прочий повод — видит его клетку или слышит её целиком. Условия на говорящего:
-## speaker_traits — его черты, speaker_named — только именной, speaker_relation — {шкала: порог}
+## speaker_traits — его черты (и умения teaches:навык), speaker_named — только именной, speaker_relation — {шкала: порог}
 ## к Ною (порог ≥ 0 — не ниже, < 0 — не выше). Именной выигрывает у безымянного, при равенстве —
 ## Rng.world_roll. pause — минуты, пока тот же человек не встрянет снова (ResponsesState.of().response_steps["@кто"]).
 ## group_pause — минуты, пока не встревают все, кто слышал реплику целиком (перерыв у группы, #329;
@@ -295,7 +295,8 @@ static func _bystander_fields(raw: Dictionary, speaker: String, at: String, erro
 		errors.append("%s: speaker_traits — список, speaker_named — логическое, speaker_relation — словарь, pause и group_pause — минуты" % at)
 		return {}
 	for t: Variant in traits:
-		if not t is String or Faces.facet_of(str(t)) == "":
+		var skill: bool = str(t).get_slice(":", 0) == StateSchema.TEACHES and ArcData.skills().has(str(t).get_slice(":", 1))
+		if not t is String or not skill and Faces.facet_of(str(t)) == "":
 			errors.append("%s: неизвестная черта говорящего «%s»" % [at, t])
 			return {}
 	for scale: Variant in relation:
@@ -362,6 +363,8 @@ static func _voice(rule: Dictionary, type: String, participants: Dictionary, see
 			return ""
 		# Последние слова говорит умирающий; остальные — только тот, кто на месте.
 		var out: String = str(WorldState.npcs[who].out)
+		if rule.kind != "last_words" and WorldState.npc_state(who, "awake") == 0:
+			return ""  # спящий не заговорит (#487)
 		return who if out == "" or (rule.kind == "last_words" and out == "dead") else ""
 	return _speaker(rule.role)
 
@@ -580,7 +583,16 @@ static func _present(change: Dictionary) -> void:
 		var at: Vector2i = cell_of(change.participants, str(said.speaker))
 		var text: String = str(said.text) if near_noah(at) else (str(said.get("far", "")) if near_noah(at, true) else "")
 		if text != "":
-			Perception.overheard.emit(str(said.speaker), Relations.say(text))
+			Perception.overheard.emit(str(said.speaker), Relations.say(speech(text)))
+
+
+## Сказанное без имени и кавычек: «Имя: «…»» в данных — для журнала, а строка на экране имя и
+## кавычки ставит сама (#487: было «Щука: «Щука: «…»»»).
+static func speech(text: String) -> String:
+	var at: int = text.find(": «")
+	if at > 0 and text.ends_with("»") and not text.substr(0, at).contains("«"):
+		return text.substr(at + 3, text.length() - at - 4)
+	return text
 
 
 ## Строка встречи с тем, чью смерть Ной видел (самое точное совпадение). Пусто — сказать нечего.

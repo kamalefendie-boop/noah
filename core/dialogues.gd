@@ -519,10 +519,19 @@ func _answer_how(oid: String, who: String) -> void:
 		_how_thought("disbelieved")
 		_close()
 		return
-	WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
+	if not _same_lie(who, source, str(d["fact"])):
+		WorldState.lies.append([who, source, str(d["fact"]), WorldState.step, 0])
 	Growth.relieve("deceit:" + who, "deceit")  # ложь сошла с рук — опора трикстера (#120)
 	d["node"] = d["back"]
 	_take(original)
+
+
+## Та же ложь тому же человеку ещё не вскрылась — второй раз не копится (#487).
+static func _same_lie(who: String, source: String, fact: String) -> bool:
+	for l: Variant in WorldState.lies:
+		if str(l[0]) == who and str(l[1]) == source and str(l[2]) == fact and int(l[4]) >= 0:
+			return true
+	return false
 
 
 ## Вход в узел: его последствия (do на уровне узла) — один раз, при переходе.
@@ -598,7 +607,10 @@ func on_step(_s: int) -> void:
 		if _can_compare_stories(str(lie[0]), str(lie[1])):
 			lie[4] = int(lie[4]) + 1
 			if int(lie[4]) >= LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE:
-				lie[4] = -1
+				# Один разговор — одно разоблачение: всё, что Ной валил на этого человека, вскрылось разом (#487).
+				for other: Variant in WorldState.lies:
+					if other[0] == lie[0] and other[1] == lie[1]:
+						other[4] = -1
 				WorldState.witchcraft += 1
 				Relations.act("lie_exposed", str(lie[0]), [str(lie[0])])  # отношения (#125)
 				_how_thought("lie_exposed")

@@ -290,10 +290,6 @@
 			"e:dr_matilda_blames@21720",
 			false
 		],
-		"e:matilda_pays@27456": [
-			"",
-			false
-		],
 		"e:matilda_scolds@15960": [
 			"e:dr_matilda_scolds@15960",
 			false
@@ -528,7 +524,7 @@
 			},
 			"response": "default_relation_changed",
 			"speaker": "",
-			"step": 7464,
+			"step": 7264,
 			"type": "relation_changed"
 		},
 		{
@@ -1047,7 +1043,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "0240db4165f50b7829ecd019ed7ac8f05d0810a7e963ef8ae9de0201b281cc56",
+	"fingerprint": "28b8e9f4112ad902e3440ffe2a3d736c2fa6fc562f7c59184857b118a3e58196",
 	"fired_once": [
 		"hanged_seen",
 		"shoe_noticed",
@@ -1234,7 +1230,7 @@
 			"debt_until": 0,
 			"dir": 3,
 			"doses": {},
-			"entry": 16,
+			"entry": 17,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],

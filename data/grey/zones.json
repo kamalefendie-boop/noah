@@ -623,7 +623,7 @@
 		]
 	},
 	"plaza": {
-		"label": "plaza",
+		"label": "на площади",
 		"access": "allowed",
 		"rect": [
 			51.0,

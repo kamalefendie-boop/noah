@@ -1079,8 +1079,8 @@ func overhear(lines: Array) -> void:
 	for l: Variant in lines:
 		var line: Dictionary = l
 		var who: String = str(line["who"])
-		if who != "noah" and str(WorldState.npcs[who]["out"]) != "":
-			continue
+		if who != "noah" and (str(WorldState.npcs[who]["out"]) != "" or WorldState.npc_state(who, "awake") == 0):
+			continue  # выбыл или спит — не говорит (#487)
 		var d: int = Grid.metres(WorldState.person_cell(who), WorldState.noah_cell())
 		if d > HEAR_FRAGMENT + bonus:
 			continue

@@ -7,7 +7,7 @@ using World
 Йон: Чего встал? Котлы сами себя не отдраят.
 - Что слышно, Йон? [ID:g_yon_news] => news
 - Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:massacre_seen") and check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
-- Я знаю про жестянку под котлом. [if check("fact:yon_teeth") and not check("flag:teeth_gone") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
+- Я знаю про жестянку под котлом. [if check("fact:yon_teeth") and not check("flag:teeth_gone") and not check("flag:yon_teeth_talked") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
 - Ты тоже умрёшь, Йон. Я видел. [#threaten, #risky] [ID:g_yon_fear] => afraid
 - Жестянку взяла Вероника. Я видел. [if check("fact:veronika_took_teeth") and check("flag:teeth_gone") and not check("flag:teeth_solved") /] [#fact] [ID:g_yon_thief] => thief
 - Иду. [ID:g_yon_bye] => END
@@ -66,11 +66,13 @@ do apply("event:agnes_punished")
 Йон: На. Подавись. [#mood=angry]
 Йон: Пикнешь про жестянку — в котле сварю.
 do apply("item_give:wine_jug")
+do apply("set:yon_teeth_talked")
 => END
 
 ~ teeth_none
 Йон: Знает он… [#mood=angry]
 Йон: Глаз с тебя теперь не спущу, малой.
+do apply("set:yon_teeth_talked")
 do apply("count:camp_suspicion+1")
 => END
 

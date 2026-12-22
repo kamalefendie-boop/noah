@@ -46,7 +46,7 @@
 			"time": "10:15",
 			"cast": {"boss": {"traits": ["hates_idlers", "punishes"]}, "idler": {"not_traits": ["hates_idlers"]}},
 			"then": ["fear:{idler}.{boss}+1", "trust:{idler}.{boss}-1"],
-			"says": [{"who": "{boss}", "text": "Солнце высоко, а ты всё сидишь. Встал и пошёл!"}]
+			"says": [{"who": "{boss}", "text": "Солнце высоко, а дело стоит. Ну, живо!"}]
 		},
 		"dark_fright": {
 			"strength": "light",
@@ -67,7 +67,7 @@
 			"time": "18:10",
 			"cast": {"lender": {"traits": ["greedy"]}, "debtor": {"traits": ["drinks"]}},
 			"then": ["trust:{debtor}.{lender}-1", "fear:{debtor}.{lender}+1"],
-			"says": [{"who": "{lender}", "text": "Ты мне за прошлую неделю должен. Я не забыл."}]
+			"says": [{"who": "{lender}", "text": "За тобой долг с прошлой недели. Я помню."}]
 		},
 		"bully_the_weak": {
 			"strength": "medium",

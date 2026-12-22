@@ -176,9 +176,7 @@ func refresh() -> void:
 			last_mood = str(l["mood"])
 	var expr: String = _portrait(who, last_mood)
 	# Подпись под именем — настроение портрета (без чисел).
-	var faces: Dictionary = {"calm": "спокоен", "wary": "насторожен", "angry": "зол", "afraid": "напуган",
-			"drunk": "пьян", "drunk2": "пьян в стельку", "drunk_angry": "пьян и зол"}
-	var caption: String = str(faces.get(expr, ""))
+	var caption: String = mood_word(expr, bool((ArcData.npcs().get(who, {}) as Dictionary).get("woman", false)))
 	speaker_name.text = ArcData.npc_name(who)
 	_mood.text = caption
 	body.update_text(_transcript(who))
@@ -193,6 +191,14 @@ func refresh() -> void:
 		if LEVER_NAMES.has(str(o["type"])):
 			tags.append(LEVER_NAMES[o["type"]])
 		body.add_reply(i, o, tags, _choose.bind(str(o["id"]), str(o["text"])))
+
+
+## Слово под именем — по лицу портрета и роду собеседника (#487: «Ласка — спокоен»).
+static func mood_word(expr: String, woman: bool) -> String:
+	var faces: Dictionary = {"calm": ["спокоен", "спокойна"], "wary": ["насторожен", "насторожена"],
+			"angry": ["зол", "зла"], "afraid": ["напуган", "напугана"], "drunk": ["пьян", "пьяна"],
+			"drunk2": ["пьян в стельку", "пьяна в стельку"], "drunk_angry": ["пьян и зол", "пьяна и зла"]}
+	return str((faces.get(expr, ["", ""]) as Array)[1 if woman else 0])
 
 
 func _choose(oid: String, said: String) -> void:

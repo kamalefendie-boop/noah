@@ -5,8 +5,8 @@ using World
 
 ~ start
 Пия: Ой! Напугал.
-- Ты видела Косого у брода? [ID:g_pia_hanged] => hanged
-- Лента нашлась? [if check("knows_of:noah.veronika.lie_exposed") /] [ID:g_pia_ribbon] => ribbon
+- Ты видела Косого у брода? [if not check("flag:pia_calmed") /] [ID:g_pia_hanged] => hanged
+- Лента нашлась? [if check("knows_of:noah.veronika.lie_exposed") and not check("flag:pia_knows_ribbon") /] [ID:g_pia_ribbon] => ribbon
 - Ничего. [ID:g_pia_bye] => END
 
 ~ hanged
@@ -21,6 +21,7 @@ using World
 Пия: На, это тебе. Мать не заметит.
 do apply("trust:pia+1")
 do apply("item_give:bread")
+do apply("set:pia_calmed")
 => END
 
 ~ scare
@@ -37,6 +38,7 @@ do apply("fear:pia+1")
 ~ told
 Пия: Верка? Да ну. Она же смеялась со мной.
 Пия: …Она и сейчас смеётся.
+do apply("set:pia_knows_ribbon")
 do apply("trust:pia.veronika-2")
 do apply("trust:pia+1")
 => END

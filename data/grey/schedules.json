@@ -32,6 +32,17 @@
 		},
 		{
 			"from": "d1 13:00",
+			"to": "d1 15:30",
+			"at": "captain_tent",
+			"do": "work",
+			"spot": 0,
+			"face": [
+				55.0,
+				82.0
+			]
+		},
+		{
+			"from": "d1 15:30",
 			"to": "d1 17:00",
 			"at": "yard",
 			"do": "train",
@@ -914,7 +925,7 @@
 			]
 		},
 		{
-			"from": "d1 16:00",
+			"from": "d1 15:40",
 			"to": "d1 16:25",
 			"at": "healer_tent",
 			"do": "visit",
@@ -1206,7 +1217,7 @@
 			]
 		},
 		{
-			"from": "d2 16:00",
+			"from": "d2 15:40",
 			"to": "d2 16:25",
 			"at": "healer_tent",
 			"do": "visit",
@@ -1218,7 +1229,7 @@
 			]
 		},
 		{
-			"from": "d3 16:00",
+			"from": "d3 15:40",
 			"to": "d3 16:25",
 			"at": "healer_tent",
 			"do": "visit",
@@ -4872,7 +4883,7 @@
 			]
 		},
 		{
-			"from": "d1 13:00",
+			"from": "d1 12:05",
 			"to": "d1 16:30",
 			"at": "bunk_squad_tent_2",
 			"do": "sleep",
@@ -5209,7 +5220,7 @@
 			]
 		},
 		{
-			"from": "d1 15:15",
+			"from": "d1 14:50",
 			"to": "d1 15:45",
 			"at": "healer_tent",
 			"do": "visit",
@@ -5326,7 +5337,7 @@
 			"spot": 3
 		},
 		{
-			"from": "d2 15:15",
+			"from": "d2 14:50",
 			"to": "d2 15:45",
 			"at": "healer_tent",
 			"do": "visit",

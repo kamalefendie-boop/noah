@@ -109,7 +109,7 @@
 			"at": "d1 13:00",
 			"label": "Йон даёт дело",
 			"then": [],
-			"thought": "Йон велел стащить флягу у дозорного. Тот спит во дворе после ночи. Гравий шуршит — красться."
+			"thought": "Йон велел стащить флягу у дозорного. Тот спит у двора, в палатке. Гравий шуршит — красться."
 		},
 		{
 			"id": "pro_supper",
@@ -253,6 +253,20 @@
 			"label": "Ноя хватились: поручение брошено",
 			"then": [
 				"count:camp_suspicion+1",
+				"set:yon_looking"
+			]
+		},
+		{
+			"id": "yon_finds_noah",
+			"label": "Йон нашёл Ноя после брошенного дела",
+			"when": [
+				"flag:yon_looking",
+				"near:yon,noah",
+				"state:yon.awake==1"
+			],
+			"once_per_loop": false,
+			"then": [
+				"clear:yon_looking",
 				"event:yon_slaps"
 			],
 			"lines": [
@@ -347,7 +361,8 @@
 			"id": "witch_denounced",
 			"label": "Донос Хорсту: Ной колдун",
 			"when": [
-				"count:witchcraft>=3"
+				"count:witchcraft>=3",
+				"state:laska.awake==1"
 			],
 			"then": [
 				"set:witch_summoned"
@@ -3123,11 +3138,12 @@
 		},
 		{
 			"id": "matilda_pays",
-			"at": "d3 09:12",
 			"label": "Матильда с разбитой губой",
-			"if": [
-				"flag:matilda_told",
-				"at:matilda,ford"
+			"when": [
+				"flag:matilda_hit",
+				"near:matilda,lia",
+				"state:matilda.awake==1",
+				"state:lia.awake==1"
 			],
 			"then": [
 				"trust:matilda-2",
@@ -3173,7 +3189,7 @@
 			"id": "salt_short",
 			"label": "Соль кончается",
 			"if": [
-				"at:yon,campfire"
+				"any:at:yon,campfire|at:yon,kitchen_tent"
 			],
 			"then": [],
 			"lines": [
@@ -3285,7 +3301,11 @@
 			"piece": {
 				"strength": "light",
 				"time": "10:35",
-				"about_noah": true
+				"about_noah": true,
+				"window": [
+					2,
+					2
+				]
 			},
 			"then": [
 				"event:noah_talked_about"
@@ -3347,6 +3367,17 @@
 					"who": "horst",
 					"text": "Рука ему нужна. Котлы сами себя не драят."
 				}
+			]
+		},
+		{
+			"id": "laska_speaks_to_matilda",
+			"label": "Ласка поговорила с Матильдой",
+			"if": [
+				"!out:laska",
+				"!out:matilda"
+			],
+			"then": [
+				"set:matilda_hit"
 			]
 		}
 	]

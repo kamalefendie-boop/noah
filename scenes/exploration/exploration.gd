@@ -124,6 +124,7 @@ func _rebuild_view() -> void:
 func _on_ticked() -> void:
 	super()
 	if bar != null:
+		bar.fit_task()
 		_refresh_row()
 		if _hud.is_modal() or not WorldState.combat.is_empty():
 			menu.close()
@@ -143,6 +144,7 @@ func _refresh_row() -> void:
 			if not b.has_theme_stylebox_override("normal"):
 				Ink.style(b, entry["hold"])
 				b.clip_text = true
+				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				b.add_theme_font_override("font", bar.theme.default_font)
 	if shown > 0:
@@ -158,12 +160,26 @@ func _refresh_row() -> void:
 				w += b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
 			widths[b] = maxf(96, ceilf(w))
 			requested += widths[b]
-		# Короткая кнопка оставляет место соседней с длинным названием и значком.
+		var limit: float = INF if requested <= available else button_limit(widths.values(), available)
 		for b: Button in widths:
 			var w: float = widths[b]
-			b.custom_minimum_size.x = w if requested <= available else minf(w, available / shown)
+			b.custom_minimum_size.x = minf(w, limit)
 			if w > b.custom_minimum_size.x and not b.tooltip_text.begins_with(b.text):
 				b.tooltip_text = (b.text + "\n" + b.tooltip_text).strip_edges()
+
+
+## Наибольшая ширина кнопки, при которой ряд помещается: короткие остаются своей ширины, а место от
+## них достаётся длинным названиям (#487).
+static func button_limit(widths: Array, available: float) -> float:
+	var sorted: Array = widths.duplicate()
+	sorted.sort()
+	var left: float = available
+	for i: int in range(sorted.size()):
+		var share: float = left / (sorted.size() - i)
+		if float(sorted[i]) > share:
+			return floorf(share)
+		left -= float(sorted[i])
+	return INF
 
 
 func _update_player_view() -> void:

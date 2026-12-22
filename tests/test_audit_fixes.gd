@@ -182,6 +182,21 @@ func test_k17_lie_not_exposed_by_a_corpse() -> void:
 	assert_eq(int(WorldState.lies[0][4]) >= 0, true, "у мёртвого ложь не вскрывается")
 
 
+## Один разговор двух людей — одно разоблачение, сколько бы Ной на того человека ни валил (#487).
+func test_lies_to_one_man_are_exposed_once() -> void:
+	_all_gone()
+	_put("sivy", Vector2i(10, 18), 0)
+	_put("yon", Vector2i(11, 18), 0)
+	var s: int = WorldState.step
+	WorldState.lies = [["sivy", "yon", "horst_temper", s, 0], ["sivy", "yon", "yon_sends_wine", s, 3]]
+	var before: int = WorldState.witchcraft
+	TestKit.steps(Dialogues.LIE_EXPOSE_MINUTES * Clock.STEPS_PER_MINUTE + 8)
+	assert_eq(WorldState.witchcraft, before + 1, "разоблачение одно")
+	assert_eq(int(WorldState.lies[0][4]), -1)
+	assert_eq(int(WorldState.lies[1][4]), -1)
+	assert_false(Dialogues._same_lie("sivy", "yon", "horst_temper"), "вскрытую можно повторить — себе дороже")
+
+
 func test_k18_gone_people_are_not_in_the_world() -> void:
 	_all_gone()
 	WorldState.noah_x = 10
