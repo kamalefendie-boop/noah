@@ -61,3 +61,25 @@ func test_bystander_blocks_all_four_quarters() -> void:
 		for dx: int in CombatGrid.DIVISIONS:
 			assert_true(occ.has(base + Vector2i(dx, dy)), str(Vector2i(dx, dy)))
 
+
+## Счёт убитых бойцом в этом бою переживает сохранение: от него зависит строка-цепочка «рубил всех».
+func test_kill_count_survives_save_and_load() -> void:
+	var c: Dictionary = WorldState.combat
+	var uid: String = str(Combat.unit_ids(c)[0])
+	(c["units"][uid] as Dictionary)["killed"] = 2
+	var fp: String = WorldState.fingerprint()
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())) as Dictionary)
+	var u: Dictionary = WorldState.combat["units"][uid]
+	assert_eq(typeof(u.get("killed")), TYPE_INT)
+	assert_eq(int(u.get("killed", 0)), 2)
+	assert_eq(WorldState.fingerprint(), fp)
+
+
+## Ненайденное убийство сохраняется без времени находки: отпечаток мира после загрузки тот же.
+func test_unfound_murder_keeps_fingerprint() -> void:
+	WorldState.murders.append({"who": "x", "x": 1, "y": 2, "step": WorldState.step, "killed": true,
+			"witnesses": [], "found": false, "report_at": 0})
+	var fp: String = WorldState.fingerprint()
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())) as Dictionary)
+	assert_false((WorldState.murders[-1] as Dictionary).has("found_at"))
+	assert_eq(WorldState.fingerprint(), fp)
