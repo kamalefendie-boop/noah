@@ -140,7 +140,7 @@
       "after": [],
       "manual": false,
       "state": "active",
-      "owner": "codex-acec9c4146206888",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "core/combat_ai.gd",
         "core/combat_fatigue.gd",
@@ -191,8 +191,8 @@
         "tests/test_session_log.gd",
         "wash/effects.gd"
       ],
-      "note": "Пауза по просьбе автора. Изменения сохранены локально в 894d7259 поверх 44d42ee5. Далее вернуть пути и завершить проверку. Публикации нет.",
-      "updated": "2026-12-22T11:05:15+00:00"
+      "note": "codex/460-grid-final 894d7259 и 6abc266b поверх 44d42ee5. GUT 472/472. В main после NO-461.",
+      "updated": "2026-12-22T11:09:39+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
