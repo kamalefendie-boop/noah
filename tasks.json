@@ -144,28 +144,6 @@
       "slot": true,
       "pr": 458
     },
-    "NO-456": {
-      "title": "Отладочные дополнения: Debug Draw 3D и Debug Menu",
-      "issue": 456,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "addons/debug_draw_3d",
-        "addons/debug_menu",
-        "tools/debug",
-        "tests/test_debug_addons.gd",
-        "tests/test_debug_addons.gd.uid",
-        "scenes/dev_tools.gd",
-        "scenes/dev_tools.gd.uid"
-      ],
-      "note": "ac9c51db, GUT 1744/1744, MCP, Windows и Linux CI зелёные. Готово к просмотру автором.",
-      "updated": "2026-12-22T01:52:13+00:00",
-      "slot": true,
-      "pr": 457,
-      "merging": true
-    },
     "NO-459": {
       "title": "Перевести всех персонажей на риги Mixamo до назначения анимаций",
       "issue": 459,
