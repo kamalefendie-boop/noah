@@ -118,17 +118,18 @@
       "issue": 463,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "docs/reviews/grid-half-probe.md",
         "docs/cast-styles.md"
       ],
-      "note": "Шаг 1 слит (#479, 9bedd0e15). Переход мира на 0,5 м приостановлен: автору полметра нужны для боя, а бой уже на 0,5 м с NO-460. Ждёт слова автора",
-      "updated": "2026-12-22T18:53:53+00:00",
+      "note": "Только документы, CI не нужен",
+      "updated": "2026-12-22T18:53:56+00:00",
       "merging": false,
       "merged": true,
-      "slot": true
+      "slot": true,
+      "pr": 485
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
