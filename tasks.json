@@ -144,10 +144,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "tests/test_exploration.gd"
+        "data/drama_templates.json"
       ],
       "note": "",
-      "updated": "2026-12-22T20:19:07+00:00"
+      "updated": "2026-12-22T20:19:59+00:00"
     }
   }
 }
