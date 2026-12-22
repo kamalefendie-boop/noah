@@ -151,7 +151,7 @@
       "issue": 456,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "addons/debug_draw_3d",
@@ -164,8 +164,8 @@
         "scenes/dev_tools.gd",
         "scenes/dev_tools.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-22T00:48:45+00:00"
+      "note": "Пауза по просьбе владельца. ac9c51db, GUT 1744/1744. Перезапустить пересборку путей после паузы. PR нет.",
+      "updated": "2026-12-22T01:07:43+00:00"
     }
   }
 }
