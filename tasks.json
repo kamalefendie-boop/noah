@@ -144,12 +144,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "data/grey/zones.json",
-        "scenes/exploration/bar.gd",
-        "scenes/exploration/exploration.gd"
+        "tests/test_exploration.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T20:17:22+00:00"
+      "updated": "2026-12-22T20:19:07+00:00"
     }
   }
 }
