@@ -141,7 +141,7 @@
       "issue": 487,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/faces.gd",
@@ -151,9 +151,10 @@
         "tests/test_faces.gd",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-22T21:13:21+00:00",
-      "slot": true
+      "note": "Actions зелёные, полный GUT 1819/1819, пути те же",
+      "updated": "2026-12-22T21:37:42+00:00",
+      "slot": true,
+      "pr": 492
     },
     "NO-488": {
       "title": "Клетка боя 0,75 м",
