@@ -215,7 +215,8 @@
         "tests/test_menu_sounds.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T22:28:10+00:00"
+      "updated": "2026-12-22T22:29:32+00:00",
+      "slot": true
     }
   }
 }
