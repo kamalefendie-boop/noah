@@ -124,6 +124,10 @@ static func _between_lives(rng: RandomNumberGenerator, i: int, fps: Array[String
 	for guard: int in 40:
 		if not Head.breakdown_choice.is_empty():
 			_count("срыв")
+			if bool(Head.breakdown_choice["voluntary"]) and rng.randf() < 0.3:
+				_count("передумал срываться")
+				Development.cancel_breakdown()
+				continue
 			Development.choose_breakdown("near" if rng.randf() < 0.5 else "far")
 			fps.append("%d срыв %s" % [i, _fp()])
 		elif not Head.skill_deal.is_empty():

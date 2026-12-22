@@ -28,6 +28,8 @@ static var debug: bool = false
 
 ## До пяти действий на месте. Для необратимых действий клавишу или кнопку нужно держать.
 var _hold: ActionKeys = ActionKeys.new()
+## Удержание кнопки «Сорваться»: не действие мира, в запись жизни не идёт.
+const BREAK_HOLD: String = "break_down"
 var buttons_box: HBoxContainer
 ## Предсказание Ноя над кнопкой ряда — сразу по наведению (#337).
 var hover_line: HoverLine
@@ -312,9 +314,8 @@ func _ready() -> void:
 	break_button.anchor_bottom = 0.86
 	break_button.position.x = -70
 	break_button.custom_minimum_size = Vector2(140, 34)
-	break_button.pressed.connect(func() -> void:
-		Development.break_voluntarily()
-		refresh())
+	# Необратимое — удержанием (#481): один случайный щелчок после череды смертей не открывает срыв.
+	_bind_hold(break_button, {"id": BREAK_HOLD})
 	break_button.visible = false
 	add_child(break_button)
 
@@ -567,6 +568,12 @@ func _notification(what: int) -> void:
 
 func _update_hold(now: int) -> void:
 	if _hold.id == "":
+		return
+	# Сорваться можно и пока Ной застыл после возврата: это выбор головы, а не действие в мире.
+	if _hold.id == BREAK_HOLD:
+		if _hold.advance(now) == BREAK_HOLD:
+			Development.break_voluntarily()
+			refresh()
 		return
 	if is_modal() or playing or WorldState.noah_frozen():
 		_hold.cancel()
