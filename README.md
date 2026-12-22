@@ -25,3 +25,4 @@
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
 | [NO-487](https://github.com/kamalefendie-boop/noah/issues/487) | Серая арка: проход целиком, ошибки | В работе | agent-864c8a764cfd3b92 | core/faces.gd, core/dialogues.gd, data/traits.json, tests/test_audit_fixes.gd, tests/test_faces.gd, docs/code-notes.md |
+| [NO-488](https://github.com/kamalefendie-boop/noah/issues/488) | Клетка боя 0,75 м | Свободно | — |  |
