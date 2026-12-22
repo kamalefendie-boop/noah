@@ -23,3 +23,4 @@
 | [NO-451](https://github.com/kamalefendie-boop/noah/issues/451) | Сгладить переходы броска Ноя, шага в бег и входа в бой | Пауза | codex-acec9c4146206888 | Локально 9341d92c, 80 тестов и запуск прошли. Ждёт решения о публикации. · tests/test_motion_transitions.gd, tests/test_motion_transitions.gd.uid |
 | [NO-453](https://github.com/kamalefendie-boop/noah/issues/453) | Убрать двойную рукоять и проверить роспись лагеря | Пауза | codex-acec9c4146206888 | Локально 338e8515. 81 тест, 36 объектов и ролик проверены. Ожидает решения о публикации. · tests/test_camp_hearth.gd |
 | [NO-455](https://github.com/kamalefendie-boop/noah/issues/455) | Проба встроенной IK Godot (TwoBoneIK3D): Хорст | Свободно | — |  |
+| [NO-456](https://github.com/kamalefendie-boop/noah/issues/456) | Отладочные дополнения: Debug Draw 3D и Debug Menu | Свободно | — |  |
