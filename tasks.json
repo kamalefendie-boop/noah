@@ -199,10 +199,11 @@
         "tests/test_live_camp.gd",
         "tests/test_forest.gd",
         "scenes/levels/forest/forest.gd",
-        "scenes/exploration/person_menu.gd"
+        "scenes/exploration/person_menu.gd",
+        "data/grey/combats/prologue_edge.json"
       ],
       "note": "",
-      "updated": "2026-12-22T02:21:22+00:00"
+      "updated": "2026-12-22T02:25:41+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
