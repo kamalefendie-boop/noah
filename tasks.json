@@ -216,6 +216,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-490": {
+      "title": "Бочка с водой: вода от брода хранится в лагере",
+      "issue": 490,
+      "after": [
+        "NO-489"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
