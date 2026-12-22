@@ -113,24 +113,6 @@
       "note": "Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора.",
       "updated": "2026-12-22T11:20:50+00:00"
     },
-    "NO-463": {
-      "title": "Проба: мирная сетка 0,5 м, как в бою",
-      "issue": 463,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-b35492f5faa93813",
-      "areas": [
-        "docs/reviews/grid-half-probe.md",
-        "docs/cast-styles.md"
-      ],
-      "note": "Только документы, CI не нужен",
-      "updated": "2026-12-22T18:53:59+00:00",
-      "merging": true,
-      "merged": true,
-      "slot": true,
-      "pr": 485
-    },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
       "issue": 465,
