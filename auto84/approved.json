@@ -30,10 +30,10 @@
 		"uv_skin": "0f5fa85dfa0fd71de429d9387daf170b9c0795b30faeccb5400be4a51f1633bc"
 	},
 	"goblin_chief": {
-		"layout": "[[76534, 276147, 3], [28221, 155727, 3], [840, 4920, 3]]",
-		"rig": "2750908601",
-		"shape": "c19732b15d2f5df3465daa42c96a264a75c13cd1f4a7c9df727ca4de9f4131e6",
-		"uv_skin": "fcb4aaf9f7e8d9225abc73bef1cc2a1cb219d5f549dde90e857057ba38504d20"
+		"layout": "[[46861, 183906, 3], [5436, 24282, 3], [955, 2829, 3]]",
+		"rig": "236030518",
+		"shape": "b57980f8637d894fe12f08f9fcbdd76894302e48caeac47ff691281d6f1d0496",
+		"uv_skin": "89b0739e76f14a39e12071878e787ca30c31873c51e4bf99195d602f4fb4ca83"
 	},
 	"goblin_scavenger": {
 		"layout": "[[74157, 277269, 3], [28227, 155787, 3], [840, 4920, 3]]",
