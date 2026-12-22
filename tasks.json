@@ -179,7 +179,36 @@
       "issue": 506,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/grey",
+        "core/perception.gd",
+        "core/catches.gd",
+        "core/witnesses.gd",
+        "core/grid.gd",
+        "core/arc_data.gd",
+        "core/world_state.gd",
+        "core/state_schema.gd",
+        "core/death_chain.gd",
+        "core/session_log.gd",
+        "core/rules.gd",
+        "scenes/levels/camp_places.gd",
+        "scenes/levels/camp_grid.gd",
+        "scenes/main.gd",
+        "scenes/stealth_overlay.gd",
+        "data/death_chain.json",
+        "tools/bake_camp_terrain.gd",
+        "tests/test_tents_walls.gd",
+        "tests/test_tents_walls.gd.uid",
+        "tests/test_playtest_1223_world.gd",
+        "tests/test_playtest_1223_world.gd.uid",
+        "tests/test_story_camp.gd",
+        "tests/test_murder.gd",
+        "tests/test_catches.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-22T23:40:26+00:00"
     }
   }
 }
