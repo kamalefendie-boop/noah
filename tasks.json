@@ -177,7 +177,35 @@
       "issue": 460,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "core/combat_grid.gd",
+        "core/combat_grid.gd.uid",
+        "core/combat.gd",
+        "core/combat_noah.gd",
+        "core/combat_ai.gd",
+        "core/combat_schema.gd",
+        "core/combat_strikes.gd",
+        "core/combat_memory.gd",
+        "core/combat_goals.gd",
+        "core/combat_holds.gd",
+        "core/combat_fatigue.gd",
+        "core/combat_lessons.gd",
+        "scenes/combat_cells.gd",
+        "scenes/combat_hud.gd",
+        "scenes/battle_forecast.gd",
+        "scenes/battle_marks.gd",
+        "scenes/walk_ghost.gd",
+        "scenes/combat_motion.gd",
+        "scenes/world_view.gd",
+        "scenes/main.gd",
+        "scenes/fallen_view.gd",
+        "tests/test_combat_grid.gd",
+        "tests/test_combat_grid.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-22T01:48:26+00:00"
     }
   }
 }
