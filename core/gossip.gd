@@ -179,7 +179,7 @@ static func on_minute() -> void:
 			var b: String = codes[j]
 			if not _can_talk(b) or _news(a, b).is_empty() and _news(b, a).is_empty():
 				continue
-			if Rules.dist(WorldState.person_cell(a), WorldState.person_cell(b)) > Rules.NEAR_CELLS \
+			if Grid.metres(WorldState.person_cell(a), WorldState.person_cell(b)) > Rules.NEAR_CELLS \
 					or Relations.value(a, b, "trust") < 0 or Relations.value(b, a, "trust") < 0:
 				continue
 			var key: String = a + "|" + b
@@ -211,7 +211,7 @@ static func _expose_lies() -> void:
 		var listener: String = str(lie[0])
 		var about: String = str(lie[1])
 		if not (Perception.present(listener) and Perception.present(about)) \
-				or Rules.dist(WorldState.person_cell(listener), WorldState.person_cell(about)) > Rules.NEAR_CELLS:
+				or Grid.metres(WorldState.person_cell(listener), WorldState.person_cell(about)) > Rules.NEAR_CELLS:
 			continue
 		lie[3] = int(lie[3]) + 1
 		if int(lie[3]) < Dialogues.LIE_EXPOSE_MINUTES:
@@ -444,7 +444,7 @@ static func builtin_actions(cell: Vector2i) -> Array[Dictionary]:
 	if item == "":
 		return out
 	for who: String in ArcData.npc_codes():
-		if Perception.present(who) and Rules.dist(cell, WorldState.person_cell(who)) <= 1 \
+		if Perception.present(who) and Grid.metres(cell, WorldState.person_cell(who)) <= 1 \
 				and not Perception.can_see(who, Relations.NOAH):
 			out.append({"id": "b:frame:" + who, "label": str(_d.get("frame", "")) \
 					.replace("{item}", ArcData.item_name(item)).replace("{name}", ArcData.npc_name(who))})

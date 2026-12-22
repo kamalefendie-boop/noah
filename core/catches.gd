@@ -452,7 +452,7 @@ static func debts() -> Array[Dictionary]:
 static func builtin_actions(cell: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for code: String in ArcData.npc_codes():
-		if not Perception.present(code) or Rules.dist(cell, WorldState.person_cell(code)) > 1:
+		if not Perception.present(code) or Grid.metres(cell, WorldState.person_cell(code)) > 1:
 			continue
 		if int(WorldState.npc_state(code, "debt")) > 0 and takes_bribes(code) and wine_for(code) != "":
 			out.append({"id": "b:pay:" + code, "label": "Отдать обещанное вино: " + ArcData.npc_name(code)})
@@ -495,7 +495,7 @@ static func on_step(s: int) -> void:
 		if until != -1 or not Perception.present(code):
 			continue
 		var noah: Vector2i = WorldState.noah_cell()
-		if Rules.dist(WorldState.person_cell(code), noah) <= 1:
+		if Grid.metres(WorldState.person_cell(code), noah) <= 1:
 			_collect(code)
 			continue
 		var goto: Array = n["goto"]

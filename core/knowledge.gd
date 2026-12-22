@@ -441,7 +441,7 @@ func witnessed_event(id: String) -> bool:
 		var out: String = str(WorldState.npcs[code]["out"])
 		if out != "" and out != "dead":
 			continue  # ушёл из мира; спящего и мёртвого видно (свалился от травы — тоже звено)
-		if Perception.can_see("noah", code) or Rules.dist(WorldState.person_cell(code), me) <= Perception.HEAR_FRAGMENT:
+		if Perception.can_see("noah", code) or Grid.metres(WorldState.person_cell(code), me) <= Perception.HEAR_FRAGMENT:
 			return true
 	return false
 

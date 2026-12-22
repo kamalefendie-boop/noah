@@ -118,7 +118,7 @@ static func watch_quiet(_s: int) -> void:
 			if str(w["out"]) != "":
 				continue
 			var cell: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
-			if Combat.see(c, at, Combat.unit_dir(c, uid), cell * CombatGrid.factor(c)):
+			if Combat.see(c, at, Combat.unit_dir(c, uid), cell * CombatGrid.split(c)):
 				resume(c, "enemy", code)
 				return
 
@@ -169,7 +169,7 @@ static func hear_bush(cell: Vector2i, radius: int) -> void:
 			continue
 		var at := Combat.pos(c, uid)
 		if Perception.heard_from(CombatGrid.world(at, c), cell, radius):
-			var heard := cell * CombatGrid.factor(c)
+			var heard := cell * CombatGrid.split(c)
 			c.units[uid].dir = Rules.dir_towards(at, heard)
 			c.units[uid].seen[Combat.NOAH] = [heard.x, heard.y]
 
