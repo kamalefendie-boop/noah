@@ -210,10 +210,12 @@
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/sound",
-        "audio/menu"
+        "audio/menu",
+        "tests/test_sfx.gd",
+        "tests/test_menu_sounds.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T22:26:24+00:00"
+      "updated": "2026-12-22T22:28:10+00:00"
     }
   }
 }
