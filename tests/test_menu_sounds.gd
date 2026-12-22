@@ -20,7 +20,9 @@ func _menu() -> StartMenu:
 
 func test_buttons_have_sound_places_and_stay_quiet_without_files() -> void:
 	var m: StartMenu = _menu()
-	assert_true(m.sounds.streams.is_empty(), "файлов звука нет — тишина, без ошибок")
+	for kind: String in ["move", "back"]:
+		assert_true(m.sounds.streams.has(kind), "файл кнопки подключился сам: " + kind)
+	m.sounds.streams.clear()
 	m._secondary.mouse_entered.emit()
 	assert_eq(m.sounds.last, "move")
 	m.settings_button.pressed.emit()
