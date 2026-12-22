@@ -617,8 +617,8 @@ func test_state_to_animation() -> void:
 func test_heavy_in_hands_is_read_from_items() -> void:
 	WorldState.items["hands"] = ""
 	assert_false(NoahFigure.noah_carries_heavy(), "пустые руки")
-	WorldState.items["hands"] = "bucket"
-	assert_true(NoahFigure.noah_carries_heavy(), "ведро — heavy")
+	WorldState.items["hands"] = "bucket_full"
+	assert_true(NoahFigure.noah_carries_heavy(), "ведро с водой — heavy")
 	WorldState.items["hands"] = "tray"
 	assert_false(NoahFigure.noah_carries_heavy(), "поднос — не heavy")
 
@@ -639,7 +639,7 @@ func test_view_follows_world_without_writing_it() -> void:
 	view._process(0.016)
 	assert_eq(player.current_animation, "sneak", "крадётся — крадком")
 	WorldState.sneak = false
-	WorldState.items["hands"] = "bucket"
+	WorldState.items["hands"] = "bucket_full"
 	view._process(0.016)
 	assert_eq(player.current_animation, "carry", "с ношей")
 	WorldState.items["hands"] = ""

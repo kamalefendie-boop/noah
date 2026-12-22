@@ -598,6 +598,8 @@ func _update_wayfinding(control: Control, frame: Rect2) -> void:
 	var area: Rect2i
 	if peaceful and _errand_label.visible:
 		area = Wayfinding.errand_area(WorldState.errand, Errands.current(), Rules.ctx()["zone_rects"])
+		if Errands.bringing():
+			area = Rect2i(Errands.bring_cell(), Vector2i.ONE)
 		var mark: Dictionary = Wayfinding.project_errand(area, _camera, frame)
 		if not mark.is_empty():
 			_edge_people.marks.append(mark)

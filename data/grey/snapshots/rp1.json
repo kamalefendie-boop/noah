@@ -153,7 +153,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "a5b82683d5fd15f1e7fbdb629435de17ec43c0443bcc9ac161cba7807df98f5a",
+	"fingerprint": "783a66d2c470753c9f51ff4a16c52e33bb5c5c9f8a3f3d43f3857b0987e1f1c9",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -706,6 +706,7 @@
 		"guard_spear": "ok",
 		"pro_cup": "empty",
 		"supper_pot": "ok",
+		"water_barrel": "full",
 		"wine_barrel": "full"
 	},
 	"observations": [],

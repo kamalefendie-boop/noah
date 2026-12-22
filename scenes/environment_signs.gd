@@ -19,7 +19,7 @@ static func kind_of(item: Dictionary) -> String:
 	if "out" in states and "lit" in states:
 		return "fire" if item.get("kind") == "fire" else "lantern"
 	if "full" in states and "empty" in states:
-		return "cask"
+		return "butt" if item.get("visual") == "water" else "cask"
 	if "sawn" in states:
 		return "lance"
 	return ""
@@ -45,7 +45,7 @@ func bind(view: WorldView) -> void:
 			_lights.append(id)
 		if kind == "fire":
 			_lift_cauldron(view, body)
-		if kind not in ["cask", "lance"] or not body.has_node("Appearance"):
+		if kind not in ["cask", "butt", "lance"] or not body.has_node("Appearance"):
 			body.layers = 0
 			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if body.has_node("Appearance"):
@@ -135,6 +135,12 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 			for i: int in 7:
 				model._box(Vector3((i - 3) * .15, 1.5 - h * .5, (i % 2) * .045),
 						Vector3(.16, h, .065), "906048" if i % 2 == 0 else "70442e")
+		"butt":
+			if original is Painted:
+				(original as Painted).show_low(state == "empty")
+			else:
+				model._vessel(model, Vector3.UP * .33, .40, .45, .66, Props.OAK)
+				model._vessel(model, Vector3.UP * .67, .41, .41, .02, "211816" if state == "empty" else "3f5a66")
 		"cask":
 			if original is Painted:
 				(original as Painted).show_full(state != "empty")
@@ -210,6 +216,9 @@ func _respond(model: Node3D, kind: String, state: String) -> void:
 	elif kind == "pots":
 		model.scale = Vector3(.43, 1.4, .43)
 		model.create_tween().tween_property(model, "scale", Vector3.ONE, .24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if kind == "butt":
+		Sfx.play("pour_water", "step_water")
+		return
 	if kind == "cask":
 		Sfx.play("empty_cask", "step_water")
 		return

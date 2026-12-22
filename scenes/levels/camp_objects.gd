@@ -14,6 +14,9 @@ const SHEETS: Dictionary[String, Texture2D] = {
 }
 ## Угли светят и ночью, когда вся роспись темнеет.
 const EMBER_GLOW := 1.7
+## Насколько ниже стоит вода, когда её мало, и насколько у́же там бочка.
+const LOW_DROP := .40
+const LOW_WIDTH := .93
 var fill: MeshInstance3D
 
 
@@ -41,3 +44,9 @@ func setup(kind: String) -> void:
 func show_full(full: bool) -> void:
 	if fill != null:
 		fill.visible = full
+
+
+## Воды на донышке: гладь уходит вниз, к сужению клёпок.
+func show_low(low: bool) -> void:
+	fill.position.y = -LOW_DROP if low else 0.0
+	fill.scale = Vector3(LOW_WIDTH, 1.0, LOW_WIDTH) if low else Vector3.ONE

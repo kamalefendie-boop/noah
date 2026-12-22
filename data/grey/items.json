@@ -6,6 +6,11 @@
 			"slot": "hands",
 			"heavy": true
 		},
+		"bucket_full": {
+			"name": "ведро с водой",
+			"slot": "hands",
+			"heavy": true
+		},
 		"tray": {
 			"name": "поднос",
 			"slot": "hands"

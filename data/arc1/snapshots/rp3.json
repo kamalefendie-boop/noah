@@ -31,7 +31,7 @@
 	},
 	"chain_prev": {
 		"a:eat_bread@16840": [
-			"e:breakfast_portion@14962",
+			"e:breakfast_portion@16142",
 			false
 		],
 		"a:eat_supper@10400": [
@@ -42,7 +42,7 @@
 			"",
 			false
 		],
-		"e:breakfast_portion@14962": [
+		"e:breakfast_portion@16142": [
 			"",
 			false
 		],
@@ -208,13 +208,73 @@
 		},
 		{
 			"participants": {
-				"item": "bread",
+				"object": "water_barrel",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 14880,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 14962,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
 				"who": "noah"
 			},
 			"response": "default_item_found",
 			"speaker": "",
 			"step": 14962,
 			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16142,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 16142,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 16142,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"object": "water_barrel",
+				"state": "full"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 16142,
+			"type": "place_changed"
 		},
 		{
 			"participants": {
@@ -251,14 +311,14 @@
 	"counters": {},
 	"dialogue": {},
 	"errand": {
-		"away": 19,
-		"done_at": 17546,
+		"away": 0,
+		"done_at": 17492,
 		"id": "firewood_d2",
 		"status": "done",
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "6727b1520d65f30c59675ddec140cb84129afc163b4ed4c136f0412402e22c7c",
+	"fingerprint": "054d2f8b8c5e074791677fe2da7558286b20559f80704f07d62070b9e36f9a66",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -273,9 +333,9 @@
 	},
 	"learned": [],
 	"lies": [],
-	"move_started_step": 17478,
+	"move_started_step": 17430,
 	"murders": [],
-	"next_cell_step": 17484,
+	"next_cell_step": 17436,
 	"noah": [
 		8,
 		3
@@ -291,7 +351,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 11536,
-	"noah_still_since": 17483,
+	"noah_still_since": 17435,
 	"noah_woke_at": 12669,
 	"noah_wounds": 0,
 	"noises": [],
@@ -812,6 +872,7 @@
 		"pots": "stacked",
 		"sivy_flap": "open",
 		"supper_pot": "ok",
+		"water_barrel": "full",
 		"wine_barrel": "full"
 	},
 	"observations": [],

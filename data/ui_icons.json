@@ -1,7 +1,7 @@
 {
 	"_note": "Значки и иконки интерфейса (#109; решение автора 14.12). Картинки — art/ui/glyphs/glyph_<код>.png и art/ui/items/item_<код>.png (256×256, прозрачность), лист журнала — art/ui/journal_page.png. Значок заменяет слово, подсказка словом при наведении остаётся; нет картинки — остаётся слово. Размеры в пикселях экрана: world — значки состояний и намерений над людьми (тушь на бумажном кружке), items — вещи в нижней строке, memory — у разделов и новых записей «Памяти», tabs — у вкладок журнала. items — код вещи из items.json → картинка (по умолчанию тот же код). states — состояние человека → значок; intents — план бойца (Combat: strike, shoot, move, grab, steal, abduct, net) → значок, остальные планы — знаком в тексте. memory — раздел «Памяти» (fact_category) → значок; fresh — значок новой записи вместо слова «Новое». tabs — вкладка журнала → значок.",
 	"size": {"world": 26, "items": 22, "memory": 22, "tabs": 22},
-	"items": {"knife": "throwing_knife", "stone": "stones", "oil": "lamp_oil", "laxative_herbs": "purge_herbs"},
+	"items": {"bucket_full": "bucket", "knife": "throwing_knife", "stone": "stones", "oil": "lamp_oil", "laxative_herbs": "purge_herbs"},
 	"states": {"drunk": "drunk", "angry": "angry", "alert": "alert", "asleep": "asleep"},
 	"intents": {"strike": "intent_strike", "shoot": "intent_shoot", "move": "intent_move", "grab": "intent_grab",
 		"steal": "intent_grab", "abduct": "intent_grab", "net": "intent_net"},
