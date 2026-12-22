@@ -24,3 +24,4 @@
 | [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | В работе | agent-b35492f5faa93813 | tools/grid_half.py, tests_perf/test_perf_grid.gd, tests_perf/test_perf_grid.gd.uid, docs/reviews/grid-half-probe.md |
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
+| [NO-471](https://github.com/kamalefendie-boop/noah/issues/471) | Проверка петли случайной игрой: смерть, возврат, срыв, повтор, бой и мир | Свободно | — |  |
