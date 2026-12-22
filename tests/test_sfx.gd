@@ -98,6 +98,7 @@ func test_catalog_matches_code_and_buses() -> void:
 
 
 func test_missing_file_is_silent() -> void:
+	Sfx.files = {}
 	assert_false(Sfx.play("kill"))
 	assert_false(Sfx.play("no_such_event"))
 	assert_eq(Sfx.played.size(), 0)
