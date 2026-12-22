@@ -49,3 +49,10 @@ func show_choice(choice: Dictionary) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(Development.choose_breakdown.bind(str(o[0])))
 		_box.add_child(b)
+	# Добровольный срыв можно передумать; от предела стресса — нет.
+	if bool(choice.get("voluntary", false)):
+		var back: Button = Button.new()
+		back.text = "Нет. Ещё раз попробую."
+		back.focus_mode = Control.FOCUS_NONE
+		back.pressed.connect(Development.cancel_breakdown)
+		_box.add_child(back)

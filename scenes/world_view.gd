@@ -2146,7 +2146,8 @@ func _update_people(delta: float = 0.0) -> void:
 		# Состояния — значками тушью над головой (#109; ui_icons.json → states), словом — при наведении.
 		var glyphs: Array[Dictionary] = []
 		var state_words: Array[String] = []
-		for st: Array in [["drunk", int(states["drunk"]) > 0, "пьян %d" % int(states["drunk"])],
+		for st: Array in [["drunk", int(states["drunk"]) > 0,
+				"пьян в стельку" if int(states["drunk"]) >= 2 else "пьян"],
 				# Обиженный жестоким словом (hurt) — тот же значок «зол» (один знак — один смысл).
 				["angry", str(states["mood"]) == "angry" or int(states["hurt"]) == 1, "зол"],
 				# «Насторожен» — состояние. Внимание и погоню отдельно рисует EdgeMarks.

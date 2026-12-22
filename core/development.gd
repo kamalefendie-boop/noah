@@ -347,6 +347,16 @@ func break_voluntarily() -> void:
 		_offer_breakdown(true)
 
 
+## Передумал, пока глубина не выбрана (#481): только добровольный — срыв от предела не отменить.
+func cancel_breakdown() -> void:
+	if not bool(Head.breakdown_choice.get("voluntary", false)):
+		return
+	Head.breakdown_choice = {}
+	Head.dirty = true
+	if LoopManager.booted:
+		LoopManager.save()
+
+
 func _offer_breakdown(voluntary: bool) -> void:
 	var depths: Dictionary = breakdown_depths()
 	depths["voluntary"] = voluntary
