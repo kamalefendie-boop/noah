@@ -24,4 +24,4 @@
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
-| [NO-483](https://github.com/kamalefendie-boop/noah/issues/483) | Серая арка: наполнение под системы | В работе | agent-864c8a764cfd3b92 | core/drama.gd, data/drama_templates.json, tests/test_drama_templates.gd, tools/play_density.gd.uid, tools/play_density_impl.gd, tools/play_density_impl.gd.uid, docs/world-system.md |
+| [NO-483](https://github.com/kamalefendie-boop/noah/issues/483) | Серая арка: наполнение под системы | В работе | agent-864c8a764cfd3b92 | project.godot |

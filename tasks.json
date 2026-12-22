@@ -144,16 +144,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/drama.gd",
-        "data/drama_templates.json",
-        "tests/test_drama_templates.gd",
-        "tools/play_density.gd.uid",
-        "tools/play_density_impl.gd",
-        "tools/play_density_impl.gd.uid",
-        "docs/world-system.md"
+        "project.godot"
       ],
       "note": "",
-      "updated": "2026-12-22T18:55:25+00:00",
+      "updated": "2026-12-22T19:08:32+00:00",
       "slot": true
     }
   }
