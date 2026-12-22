@@ -246,6 +246,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-464": {
+      "title": "Убрать мёртвый код логики, описать fuzz и отчёт стелса",
+      "issue": 464,
+      "after": [
+        "NO-460"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
