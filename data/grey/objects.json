@@ -38,7 +38,7 @@
 				92
 			],
 			"states": [
-				"low",
+				"empty",
 				"full"
 			],
 			"state": "full",

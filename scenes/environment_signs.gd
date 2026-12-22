@@ -19,9 +19,7 @@ static func kind_of(item: Dictionary) -> String:
 	if "out" in states and "lit" in states:
 		return "fire" if item.get("kind") == "fire" else "lantern"
 	if "full" in states and "empty" in states:
-		return "cask"
-	if "full" in states and "low" in states:
-		return "butt"
+		return "butt" if item.get("visual") == "water" else "cask"
 	if "sawn" in states:
 		return "lance"
 	return ""
@@ -139,10 +137,10 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 						Vector3(.16, h, .065), "906048" if i % 2 == 0 else "70442e")
 		"butt":
 			if original is Painted:
-				(original as Painted).show_low(state == "low")
+				(original as Painted).show_low(state == "empty")
 			else:
 				model._vessel(model, Vector3.UP * .33, .40, .45, .66, Props.OAK)
-				model._vessel(model, Vector3.UP * .67, .41, .41, .02, "211816" if state == "low" else "3f5a66")
+				model._vessel(model, Vector3.UP * .67, .41, .41, .02, "211816" if state == "empty" else "3f5a66")
 		"cask":
 			if original is Painted:
 				(original as Painted).show_full(state != "empty")

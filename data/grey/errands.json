@@ -51,7 +51,7 @@
 			"bring": {
 				"object": "water_barrel",
 				"item": "bucket_full",
-				"low": "low",
+				"low": "empty",
 				"full": "full",
 				"text": "вылей в бочку у кухни"
 			}
@@ -170,7 +170,7 @@
 			"bring": {
 				"object": "water_barrel",
 				"item": "bucket_full",
-				"low": "low",
+				"low": "empty",
 				"full": "full",
 				"text": "вылей в бочку у кухни"
 			}

@@ -32,7 +32,7 @@ func _ford() -> Vector2i:
 
 func test_done_only_when_poured_into_the_barrel() -> void:
 	assert_eq(str(WorldState.items["hands"]), "bucket")
-	assert_eq(str(WorldState.objects["water_barrel"]), "low", "за ночь вычерпали")
+	assert_eq(str(WorldState.objects["water_barrel"]), "empty", "за ночь вычерпали")
 	assert_false(Errands.bringing())
 	_stand(Actions.object_cells["water_barrel"], 5)
 	assert_eq(str(WorldState.errand["status"]), "active", "с пустым ведром у бочки делать нечего")
