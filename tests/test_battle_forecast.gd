@@ -22,6 +22,7 @@ func before_each() -> void:
 			"round_steps":16, "ours":[] as Array[String], "on_win":[] as Array[Dictionary],
 			"on_flee":[] as Array[Dictionary]}
 	Combat.start(FIGHT)
+	WorldState.combat.units.near.x = 11
 
 
 func after_each() -> void:
@@ -30,33 +31,33 @@ func after_each() -> void:
 
 
 func test_move_matches_real_command_and_never_writes_world() -> void:
-	var cell: Vector2i = Vector2i(6, 38)
+	var cell: Vector2i = Vector2i(12, 76)
 	var fp: String = WorldState.fingerprint()
 	var p: Array[Vector2i] = Forecast.routes()[cell]
 	assert_eq(p, CombatNoah.path_for_noah(cell))
 	var f: Dictionary = Forecast.movement(p)
-	assert_eq(f["cost"], 2)
-	assert_eq(f["left"], Combat.noah_cells_left() - 2)
+	assert_eq(f["cost"], 4)
+	assert_eq(f["left"], Combat.noah_cells_left() - 4)
 	assert_eq(f["heading"], 2)
-	assert_eq(f["blocked"], [Vector2i(2,37)])
+	assert_eq(f["blocked"], [Vector2i(4,74)])
 	assert_true(f["cover"])
 	assert_eq(fp, WorldState.fingerprint())
-	World.submit("cmove:6,38")
+	World.submit("cmove:12,76")
 	World.step()
 	assert_eq(WorldState.noah_heading, f["heading"])
 	assert_eq(Combat.noah_cells_left(), f["left"])
-	assert_eq(WorldState.noah_cell(), cell)
+	assert_eq(CombatGrid.noah(), cell)
 
 
 func test_only_known_visible_reactions_and_only_once() -> void:
-	var cell: Vector2i = Vector2i(6, 38)
+	var cell: Vector2i = Vector2i(12, 76)
 	var p: Array[Vector2i] = Forecast.routes()[cell]
 	assert_eq(Forecast.movement(p)["risks"], {})
 	assert_true(Forecast.turn_risks(cell).is_empty())
 	Head.reactions_seen["light"] = 1
-	assert_eq(Forecast.movement(p)["risks"], {Vector2i(5,36):Vector2i(6,36)})
-	assert_eq(Forecast.turn_risks(cell), [Vector2i(5,36)])
-	assert_true(Forecast.turn_risks(Vector2i(4,36)).is_empty())
+	assert_eq(Forecast.movement(p)["risks"], {Vector2i(11,72):Vector2i(12,72)})
+	assert_eq(Forecast.turn_risks(cell), [Vector2i(11,72)])
+	assert_true(Forecast.turn_risks(Vector2i(10,72)).is_empty())
 	WorldState.noah_dir = 0
 	assert_true(Forecast.turn_risks(cell).is_empty())
 	assert_eq(Forecast.movement(p)["risks"], {})
@@ -68,10 +69,10 @@ func test_only_known_visible_reactions_and_only_once() -> void:
 
 
 func test_unseen_unit_does_not_give_away_its_cell() -> void:
-	var at: Vector2i = Vector2i(2, 37)
+	var at: Vector2i = Vector2i(4, 74)
 	var u: Dictionary = WorldState.combat["units"]["far"]
-	u["x"] = 4
-	at.x = 4
+	u["x"] = 8
+	at.x = 8
 	assert_false(Forecast.routes().has(at))
 	u["hidden"] = true
 	WorldState.noah_dir = 0
@@ -82,12 +83,12 @@ func test_unseen_unit_does_not_give_away_its_cell() -> void:
 func test_sneak_and_slip_limit_preview() -> void:
 	WorldState.sneak = true
 	var c: Dictionary = WorldState.combat
-	c["oil"] = [[6,37,2]]
-	var f: Dictionary = Forecast.movement(Forecast.routes()[Vector2i(6,38)])
+	c["oil"] = [[12,73,2]]
+	var f: Dictionary = Forecast.movement(Forecast.routes()[Vector2i(12,74)])
 	assert_eq(f["cost"], CombatNoah.noah_step_cost())
 	assert_eq(f["left"], 0)
 	assert_true(f["oil"])
-	assert_eq(f["steps"], [Vector2i(6,37)])
+	assert_eq(f["steps"], [Vector2i(12,73)])
 
 
 func test_precise_matches_hit_and_armor_side() -> void:
@@ -127,7 +128,7 @@ func test_pin_and_outcomes() -> void:
 func test_turn_warning_precedes_real_reaction() -> void:
 	Head.reactions_seen["light"] = 1
 	var before: int = WorldState.noah_wounds
-	assert_false(Forecast.turn_risks(Vector2i(6,38)).is_empty())
+	assert_false(Forecast.turn_risks(Vector2i(12,76)).is_empty())
 	World.submit("cface:2")
 	World.step()
 	assert_gt(WorldState.noah_wounds, before)
@@ -136,24 +137,24 @@ func test_turn_warning_precedes_real_reaction() -> void:
 
 func test_zone_entry_is_different_from_leaving_a_threatened_cell() -> void:
 	var near: Dictionary = WorldState.combat["units"]["near"]
-	near["x"] = 3
+	near["x"] = 9
 	near["reach"] = 2
 	Head.reactions_seen["reach"] = 1
-	var entry: Vector2i = Vector2i(5,36)
-	var path: Array[Vector2i] = [entry, Vector2i(4,36)]
-	assert_eq(Forecast.movement(path)["risks"], {Vector2i(3,36):entry})
+	var entry: Vector2i = Vector2i(11,72)
+	var path: Array[Vector2i] = [entry, Vector2i(10,72)]
+	assert_eq(Forecast.movement(path)["risks"], {Vector2i(9,72):entry})
 	near["lost"] = 1
 	assert_eq(Forecast.movement(path)["risks"], {})
 
 
 func test_cover_never_promises_protection_from_close_archer() -> void:
-	var cover: Vector2i = Vector2i(6,38)
+	var cover: Vector2i = Vector2i(12,76)
 	var archer: Dictionary = WorldState.combat["units"]["far"]
-	archer["x"] = 4
-	archer["y"] = 37
+	archer["x"] = 8
+	archer["y"] = 74
 	assert_true(Combat.noah_sees("far"))
 	assert_true(Forecast.protected_from(cover).is_empty())
-	assert_true(Forecast.protected_from(WorldState.noah_cell()).is_empty())
+	assert_true(Forecast.protected_from(CombatGrid.noah()).is_empty())
 
 
 func test_actual_leg_shot_without_a_wound_and_no_selection_in_normal_mode() -> void:

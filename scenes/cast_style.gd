@@ -542,6 +542,11 @@ static func planted(sk: Skeleton3D, original: Animation, id: String, stance: Ani
 	var offset := Vector3(width, 0., depth)*.5
 	var left := Support.new(sk, base, clip, "Left", offset)
 	var right := Support.new(sk, base, clip, "Right", -offset)
+	# В начале стойки резчика после переноса на другой скелет одна нога
+	# ещё поднята. Не фиксируем её в воздухе на весь цикл ожидания.
+	if id == "goblin" and right.foot.origin.y - left.foot.origin.y > .035:
+		# При этом развороте подошва справа на 9,4 мм ниже относительно щиколотки.
+		right.foot.origin.y = left.foot.origin.y + .0094
 	var root := sk.find_bone("Hips")
 	# У Ноя таз и обе опоры общие с бросками. Верх корпуса остаётся из Knife Idle.
 	if id == "noah" and stance == null:

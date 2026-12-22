@@ -423,7 +423,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	victim = entry(view, str(e.get("target", ""))).get("node")
 	var slow: int = int(bool(e.get("slow", false)))
 	var previous: Vector2i = view._show_pos.get(who, e.get("cell", Vector2i.ZERO))
-	start = WorldView.cell_center(previous) if view._show_pos.has(who) else (attacker.position if attacker != null else Vector3.ZERO)
+	start = CombatGrid.center(previous, Combat.show_grid) if view._show_pos.has(who) else (attacker.position if attacker != null else Vector3.ZERO)
 	finish = start
 	yaw = attacker.rotation.y if attacker != null else 0.0
 	goal = yaw
@@ -437,9 +437,9 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	if e.k in ["step", "turn"]:
 		duration = WorldView.PLAY_TURN[slow]
 		if e.k == "step":
-			finish = WorldView.cell_center(e.cell)
+			finish = CombatGrid.center(e.cell, Combat.show_grid)
 			view._show_pos[who] = e.cell
-			duration = WorldView.PLAY_STEP[slow] * maxf(1.0, start.distance_to(finish))
+			duration = WorldView.PLAY_STEP[slow] * maxf(1.0 / CombatGrid.factor(Combat.show_grid), start.distance_to(finish))
 		view._show_dir[who] = int(e.dir)
 		var dir: Vector2i = WorldState.DIRS[e.dir]
 		goal = atan2(float(dir.x), float(dir.y))

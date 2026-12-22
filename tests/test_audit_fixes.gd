@@ -82,7 +82,8 @@ func test_k1_turning_in_combat_goes_through_the_rules() -> void:
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
-	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
+	WorldState.combat.units.g.x = 19
+	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [18, 36]
 	var deaths: int = Head.deaths.size()
 	World.submit("cface:4")  # спиной к гоблину
 	World.step()
@@ -103,7 +104,8 @@ func test_b9_looking_away_from_a_holder_is_not_punished() -> void:
 	Combat.combats[FIGHT] = {"label": "Тест", "zone": "camp", "round_steps": 16, "attacker": "noah", "units": [g],
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
-	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [9, 18]
+	WorldState.combat.units.g.x = 19
+	(WorldState.combat["units"]["g"]["seen"] as Dictionary)["noah"] = [18, 36]
 	var deaths: int = Head.deaths.size()
 	World.submit("look:4")  # голова от гоблина — сколько позволяет шея
 	World.step()
@@ -340,7 +342,7 @@ func test_k14_stage_matters_only_with_superstitious_fighters() -> void:
 func test_k12_knives_left_on_the_field_can_be_picked_up_after() -> void:
 	_ravine_setup()
 	Combat.start(COMBAT)
-	(WorldState.combat["knives"] as Array).append([4, 36])
+	(WorldState.combat["knives"] as Array).append([9, 73])
 	Combat._end(WorldState.combat, "win")
 	var found: bool = false
 	for g: Variant in WorldState.ground:

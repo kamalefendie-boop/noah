@@ -1776,8 +1776,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
 				if Combat.is_noah_turn() and not _playing():
 					var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
-					if cell != Vector2i(-1, -1) and cell != WorldState.noah_cell():
-						_submit("cface:%d" % Rules.dir_towards(WorldState.noah_cell(), cell))
+					if cell != Vector2i(-1, -1) and cell != CombatGrid.noah():
+						_submit("cface:%d" % Rules.dir_towards(CombatGrid.noah(), cell))
 			KEY_CTRL:
 				Settings.used("Ctrl")
 				_sneak_on = not _sneak_on
@@ -1898,10 +1898,10 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 				return
 		# Подсвеченный предмет на поле рядом — сделать с ним (раздел 15; objects.json → combat_actions).
 		for fa: Dictionary in Combat.field_actions():
-			if fa["cell"] == cell and bool(fa["near"]) and part == "body":
+			if fa["cell"] == CombatGrid.world(cell) and bool(fa["near"]) and part == "body":
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
-		if not Grid.is_walkable(cell):
+		if not CombatGrid.walkable(cell):
 			_show_service("Туда не пройти")
 		_submit("cmove:%d,%d" % [cell.x, cell.y])
 		return
@@ -1987,9 +1987,9 @@ func _update_look() -> void:
 	var fighting: bool = not WorldState.combat.is_empty()
 	if fighting and (not Combat.is_noah_turn() or _view.is_playing()):
 		return
-	if cell == Vector2i(-1, -1) or cell == WorldState.noah_cell():
+	if cell == Vector2i(-1, -1) or cell == CombatGrid.noah():
 		return
-	var v: Vector2i = cell - WorldState.noah_cell()
+	var v: Vector2i = cell - CombatGrid.noah()
 	var d: int = posmod(roundi(atan2(float(v.y), float(v.x)) / (PI / 4.0)), 8)
 	if fighting:
 		d = Combat.head_dir(d)

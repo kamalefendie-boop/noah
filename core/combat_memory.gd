@@ -85,10 +85,10 @@ static func observe_bushes(c: Dictionary, actor: String = "") -> void:
 		var at := Combat.pos(c,uid)
 		var key := str(c.id)+":"+uid
 		var old: Dictionary = Head.bush_memory.get(key,{})
-		if not Grid.in_bush(at) and old.is_empty():
+		if not Grid.in_bush(CombatGrid.world(at, c)) and old.is_empty():
 			continue
 		var seen := Combat.sees(c,Combat.NOAH,uid,true)
-		if seen and Grid.in_bush(at):
+		if seen and Grid.in_bush(CombatGrid.world(at, c)):
 			var u: Dictionary = c.units[uid]
 			var entry := {"battle":str(c.id),"uid":uid,"x":at.x,"y":at.y,"dir":int(u.dir),
 					"life":Head.total_lives,"kind":str(u.get("kind","")),"ai":str(u.get("ai",""))}
@@ -97,7 +97,7 @@ static func observe_bushes(c: Dictionary, actor: String = "") -> void:
 				Head.dirty = true
 		elif not old.is_empty() and old.life < Head.total_lives:
 			var spot := Vector2i(old.x,old.y)
-			if seen or (Combat.noah_sees_cell(c,spot) and not Perception.bush_hides(WorldState.noah_cell(),spot,false)):
+			if seen or (Combat.noah_sees_cell(c,spot) and not Perception.bush_hides(WorldState.noah_cell(), CombatGrid.world(spot, c), false)):
 				# Проверил укрытие или увидел бойца в другом месте. До следующего возврата.
 				old.life = Head.total_lives
 				Head.dirty = true
@@ -113,7 +113,7 @@ static func remembered_bushes(c: Dictionary) -> Dictionary:
 		if m.battle != c.id or m.life >= Head.total_lives:
 			continue
 		var spot := Vector2i(m.x,m.y)
-		if not Grid.in_bush(spot) or not Combat.noah_sees_cell(c,spot) or not Perception.bush_hides(WorldState.noah_cell(),spot,false):
+		if not Grid.in_bush(CombatGrid.world(spot, c)) or not Combat.noah_sees_cell(c,spot) or not Perception.bush_hides(WorldState.noah_cell(), CombatGrid.world(spot, c), false):
 			continue
 		if not Combat.active(c,m.uid) or not Combat.sees(c,Combat.NOAH,m.uid,true):
 			result[key] = m
@@ -260,10 +260,10 @@ static func known_threat_cells() -> Array[Vector2i]:
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
-				if cell == at or out.has(cell) or not Grid.is_walkable(cell):
+				if cell == at or out.has(cell) or not CombatGrid.walkable(cell, c):
 					continue
 				var d: int = Rules.dist(at, cell)
-				if d > 1 and not Perception.line_clear(at, cell):
+				if d > 1 and not CombatGrid.clear(c, at, cell):
 					continue
 				if Combat.see(c, at, Combat.unit_dir(c, uid), cell):
 					out.append(cell)

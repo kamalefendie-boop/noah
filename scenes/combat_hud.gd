@@ -153,12 +153,12 @@ func _draw() -> void:
 	if cam == null or _lesson_target == DeathMark.NO_CELL:
 		return
 	_ring(cam, _lesson_target, 26.0, 3.0)
-	if _lesson_spot != DeathMark.NO_CELL and _lesson_spot != WorldState.noah_cell():
+	if _lesson_spot != DeathMark.NO_CELL and _lesson_spot != CombatGrid.noah():
 		_ring(cam, _lesson_spot, 18.0, 2.0)
 
 
 func _ring(cam: Camera3D, cell: Vector2i, radius: float, width: float) -> void:
-	var p: Vector3 = WorldView.cell_center(cell)
+	var p: Vector3 = CombatGrid.center(cell)
 	if cam.is_position_behind(p):
 		return
 	var pulse: float = 0.75 + 0.25 * sin(float(Time.get_ticks_msec()) / 200.0)

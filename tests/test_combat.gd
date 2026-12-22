@@ -28,7 +28,7 @@ func _unit(id: String) -> Dictionary:
 func test_noah_turn_freezes_time() -> void:
 	_start()
 	var s: int = WorldState.step
-	World.submit("cmove:5,36")
+	World.submit("cmove:10,72")
 	TestKit.steps(5)
 	assert_eq(WorldState.step, s, "в ход Ноя время стоит")
 	assert_eq(WorldState.noah_cell(), Vector2i(5, 36))
@@ -39,11 +39,11 @@ func test_noah_turn_freezes_time() -> void:
 
 func test_move_limit_and_knife_pickup() -> void:
 	_start()
-	World.submit("cmove:0,36")
+	World.submit("cmove:0,72")
 	World.step()
 	assert_eq(WorldState.noah_cell(), Vector2i(6, 36), "дальше NOAH_MOVES за ход нельзя")
-	WorldState.combat["knives"] = [[5, 36]]
-	World.submit("cmove:4,36")
+	WorldState.combat["knives"] = [[10, 72]]
+	World.submit("cmove:8,72")
 	World.step()
 	assert_eq(WorldState.items["knives"], 5, "нож подобран на ходу")
 
@@ -65,7 +65,7 @@ func test_light_armor_needs_timing() -> void:
 	_start()
 	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "резчик спиной к Ною — крышка не закрывает, попадание всегда")
 	var u: Dictionary = _unit("g_cutter")
-	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell())
+	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah())
 	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — у лёгкой брони зона есть всегда")
 	World.submit("cthrow:g_cutter,body,miss")
 	World.step()
@@ -77,7 +77,7 @@ func test_light_armor_needs_timing() -> void:
 func test_killed_on_open_strip_means_miss() -> void:
 	_start()
 	var u: Dictionary = _unit("g_cutter")
-	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), WorldState.noah_cell())
+	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah())
 	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — нужна полоса")
 	var before: Dictionary = WorldState.snapshot()
 	World.submit("cthrow:g_cutter,body,miss")
@@ -129,7 +129,7 @@ func test_pin_costs_an_action() -> void:
 
 func test_flee_ends_combat() -> void:
 	_start()
-	World.submit("cmove:9,36")
+	World.submit("cmove:18,72")
 	World.step()
 	assert_false(Combat.is_active())
 
@@ -155,10 +155,10 @@ func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> 
 	CombatNoah.pick_knife(restored, Combat.NOAH, first + Vector2i.RIGHT)
 	assert_eq(WorldState.items.knives, 2)
 	assert_eq(FallenState.of().bodies.size(), 1)
-	assert_eq(FallenState.of().bodies[0].x, first.x + 1)
+	assert_eq(FallenState.of().bodies[0].x, (first.x + 1) >> 1)
 	WorldState.combat = {}
-	WorldState.noah_x = first.x + 1
-	WorldState.noah_y = first.y
+	WorldState.noah_x = (first.x + 1) >> 1
+	WorldState.noah_y = first.y >> 1
 	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
 	assert_eq(FallenState.of().bodies[0].knives.size(), 2)
 	assert_true(Actions.can_start("b:recover:0"))

@@ -111,9 +111,14 @@ func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, sh
 	_bones.clear()
 	_entry.clear()
 	_rest.clear()
-	for name_id: String in ["Hips","Spine","Chest","UpperChest","Neck","Head",
+	var joints := ["Hips","Spine","Chest","UpperChest","Neck","Head",
 			"LeftShoulder","LeftUpperArm","LeftLowerArm","LeftHand",
-			"RightShoulder","RightUpperArm","RightLowerArm","RightHand"]:
+			"RightShoulder","RightUpperArm","RightLowerArm","RightHand"]
+	# У прямого укола входом управляет только этот модификатор. Опора
+	# фиксирует стопы, но не поворот бедра вокруг собственной оси.
+	if action.get_file() == "stabbing":
+		joints.append_array(["LeftUpperLeg","RightUpperLeg"])
+	for name_id: String in joints:
 		var idx := sk.find_bone(name_id)
 		var track := idle.find_track(NodePath("%GeneralSkeleton:" + name_id), Animation.TYPE_ROTATION_3D)
 		if idx < 0 or track < 0:

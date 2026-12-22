@@ -209,16 +209,16 @@ func test_cutter_moves_then_hits_chest_once_without_changing_world() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var c: Dictionary = WorldState.combat
 	Combat._show_begin(c)
-	Combat.walk(c, "g_cutter", [Vector2i(4, 36), Vector2i(5, 36)] as Array[Vector2i], 2)
+	Combat.walk(c, "g_cutter", Combat.unit_path(c, "g_cutter", CombatGrid.noah() + Vector2i.LEFT), 5)
 	CombatStrikes.strike(c, "g_cutter", Combat.NOAH)
 	Combat.showing = false
 	var state: String = WorldState.fingerprint()
 	view.refresh()
 	view._advance_play(0.08)
 	var node: Node3D = view._units["g_cutter"].node
-	assert_gt(node.position.x, 3.5)
+	assert_gt(node.position.x, 3.25)
 	assert_lt(node.position.x, 4.5)
-	view._advance_play(0.32)
+	view._advance_play(0.4)
 	assert_eq(view.motion.clip, WorldView.Motion.STAB)
 	Sfx.played.clear()
 	Sfx._last_ms.erase("hurt_pulse")
@@ -263,6 +263,8 @@ func test_archer_tip_arrives_at_chest_before_arrow_disappears() -> void:
 
 func test_final_stab_holds_victim_and_knife_until_contact() -> void:
 	var view: WorldView = _fight("g_cutter", 5)
+	WorldState.combat.units.g_cutter.x = CombatGrid.noah().x - 1
+	view.refresh()
 	view.prepare_stab("g_cutter")
 	assert_true(view.defer_knife_line("Убит", "g_cutter", "убит"))
 	WorldState.combat = {}
@@ -1723,7 +1725,7 @@ func test_each_throw_keeps_both_feet_planted_from_guard_through_recovery() -> vo
 func test_throw_turns_during_windup_and_faces_target_at_release() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	view.face_angle(PI * 0.5)
-	view._knife_event = {"target":"g_cutter", "cell":Vector2i(3, 36), "part":"body", "hit":true}
+	view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":"body", "hit":true}
 	view._begin_throw()
 	var knife: NoahFigure.HandGear = view.figure._held_knife
 	view._update_noah(0.0)
@@ -1740,7 +1742,7 @@ func test_flying_knife_meets_the_displayed_fighter_including_armor() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var gear: NoahFigure.HandGear = view.figure._held_knife
 	for part: String in ["leg", "body", "precise"]:
-		view._knife_event = {"target":"g_cutter", "cell":Vector2i(3, 36), "part":part, "hit":part != "body"}
+		view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":part, "hit":part != "body"}
 		view._begin_throw()
 		gear.player.seek(gear.impact_time - 0.001, true)
 		view._update_noah(0.016)
@@ -1754,7 +1756,7 @@ func test_precise_miss_moves_before_impact_and_does_not_restart() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var fig: PersonFigure = view._units.g_cutter.figure
 	var mixer: AnimationPlayer = fig._anim
-	view._knife_event = {"target":"g_cutter", "cell":Vector2i(3, 36), "part":"precise", "hit":false}
+	view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":"precise", "hit":false}
 	view._begin_throw()
 	var knife: NoahFigure.HandGear = view.figure._held_knife
 	knife.player.seek(knife.impact_time - 0.30, true)

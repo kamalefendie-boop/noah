@@ -21,6 +21,9 @@ var samples: Dictionary = {}
 var lift_at: Array[float] = [0., 0.]
 var last_phase := 0.
 var double_support := false
+var _transfer: Transform3D
+var _transfer_phase := 0.
+var _swing := -1
 
 
 func install(sk: Skeleton3D, mixer: AnimationPlayer) -> void:
@@ -35,6 +38,7 @@ func install(sk: Skeleton3D, mixer: AnimationPlayer) -> void:
 func reset() -> void:
 	active = false
 	previous.clear()
+	_swing = -1
 	gait = ""
 	stopping = ""
 	planted = [false, false]
@@ -46,6 +50,21 @@ func move(clip: String, speed: float, stride: float, delta_pos: Vector3) -> void
 	if gait != clip or player.current_animation != clip:
 		var continuing := player.current_animation in GAITS and gait != ""
 		var phase := player.current_animation_position / player.current_animation_length if continuing else 0.
+		_swing = -1
+		if continuing and previous.size() == 2:
+			# Сопоставляем опору по стопе, а не по проценту длины разных клипов.
+			var progress := fposmod(phase - lead, 1.)
+			var side := .5 if progress >= .5 else 0.
+			var next_lead := .30 if clip == "run" else .23
+			var from_span := .26 if gait == "run" else .5
+			var to_span := .26 if clip == "run" else .5
+			var at := (progress - side) / from_span
+			phase = fposmod(next_lead + side + minf(at * to_span, .49), 1.)
+			_transfer_phase = phase
+			_swing = 1 if side == 0. else 0
+			var prior := previous[_swing]
+			prior.origin += delta_pos
+			_transfer = sk.global_transform.affine_inverse() * prior
 		if not continuing:
 			if previous.is_empty():
 				for leg: Feet.Leg in legs:
@@ -98,6 +117,11 @@ func _walk(sk: Skeleton3D) -> void:
 	var half_frame := 0. if running else clampf(wrapf(phase-last_phase, -.5, .5), 0., .18) * .5
 	last_phase = phase
 	double_support = false
+	# seek() округляет время. Отрицательная погрешность в начале
+	# перехода не должна считаться уже пройденным полным циклом.
+	var mix := smoothstep(0., .35, wrapf(phase - _transfer_phase, -.25, .75))
+	if mix >= 1.:
+		_swing = -1
 	for i: int in 2:
 		var leg := legs[i]
 		var time := fposmod(phase - lead + .5*i + half_frame, 1.) - half_frame
@@ -123,6 +147,9 @@ func _walk(sk: Skeleton3D) -> void:
 			leg.target = target.interpolate_with(raw, .26 * weight)
 			leg.target.origin.y = lerpf(target.origin.y, maxf(raw.origin.y, target.origin.y + .065), weight)
 			leg.target.basis = target.basis.slerp(raw.basis, weight)
+			if i == _swing:
+				# Не тянем поднятую стопу обратно к месту отрыва прошлого шага.
+				leg.target = _transfer.interpolate_with(leg.target, maxf(mix, smoothstep(.88,1.,time)))
 		leg.pole = sk.global_basis * Vector3(leg.target.origin.x * .6, 0., 1.)
 	started = false
 

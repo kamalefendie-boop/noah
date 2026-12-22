@@ -38,7 +38,7 @@ static func collect(combat: Dictionary, sources: Array[Vector3], radius: float) 
 	var wanted := {}
 	for kind: String in ["oil", "smoke"]:
 		for cell: Array in combat.get(kind, []):
-			var pos := Vector3(cell[0] + .5, 0., cell[1] + .5)
+			var pos := CombatGrid.center(Vector2i(cell[0], cell[1]), combat)
 			var lit := kind == "oil" and hot(pos, sources, radius)
 			wanted["%s/%d/%d/%d" % [kind, cell[0], cell[1], int(lit)]] = [pos, kind, lit]
 	return wanted

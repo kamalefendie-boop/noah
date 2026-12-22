@@ -164,6 +164,8 @@ func _held_by_merc(extra_units: Array = []) -> Dictionary:
 	var g: Dictionary = {"id": "x", "name": "x", "kind": "goblin", "cell": [11, 18], "dir": 4, "armor": "none",
 			"wounds_max": 3, "ai": "melee", "reach": 1, "cause": "goblin_blade", "power": 1}
 	var c: Dictionary = _fight([g, m] + extra_units, Vector2i(9, 18), 0)
+	CombatGrid.move_noah(c, Vector2i(19, 36))
+	Combat.place_unit(c, "x", Vector2i(21, 36))
 	_u("x")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	c["phase"] = "others"
 	Combat._run_others(c)
@@ -204,8 +206,7 @@ func test_killing_own_holder_before_the_squad_is_murder_in_camp() -> void:
 	var m2: Dictionary = {"id": "w", "name": "Другой", "side": "ours", "kind": "human", "cell": [9, 25], "dir": 6,
 			"armor": "none", "wounds_max": 3, "ai": "melee", "reach": 1, "power": 2}
 	_held_by_merc([m2])
-	_u("w")["x"] = 9
-	_u("w")["y"] = 21
+	Combat.place_unit(WorldState.combat, "w", Vector2i(19, 42))
 	_u("w")["dir"] = 6  # смотрит на Ноя
 	World.submit("cstab:m")
 	World.step()

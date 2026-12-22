@@ -69,7 +69,7 @@ func test_spots_hidden_enemies_farther() -> void:
 
 func test_hidden_enemy_shows_itself_when_it_moves() -> void:
 	var c: Dictionary = _fight([_goblin("h", [14, 18], 4, {"hidden": true})], Vector2i(9, 18), 0)
-	Combat.walk(c, "h", [Vector2i(13, 18)] as Array[Vector2i], 1)
+	Combat.walk(c, "h", [Vector2i(27, 36)] as Array[Vector2i], 1)
 	assert_true(Combat.noah_sees("h"), "сдвинулся — видно")
 
 
@@ -81,7 +81,7 @@ func test_heavy_blow_nearby_costs_noah_his_action() -> void:
 	assert_true(bool(c["startled"]), "топор рядом — вздрогнул")
 	Combat.begin_turn(c)
 	assert_true(bool(c["acted"]), "действие этого хода потеряно")
-	assert_eq(int(c["moves"]), Combat.NOAH_MOVES, "шаги остались")
+	assert_eq(int(c["moves"]), CombatGrid.steps(Combat.NOAH_MOVES, c), "шаги остались")
 
 
 func test_no_scar_no_startle() -> void:

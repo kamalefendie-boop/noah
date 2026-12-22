@@ -20,14 +20,33 @@ func test_both_fires_use_separate_volumetric_meshes() -> void:
 	assert_gt(counts[1], 100)
 
 
-func test_logs_block_and_axe_have_separate_paint_anchors() -> void:
+func test_woodpile_keeps_the_axe_on_the_block_and_out_of_the_path() -> void:
 	var wood := Prop.new()
 	add_child_autofree(wood)
 	wood.build({"id":"woodpile", "height":.9, "size":[2.,1.3]}, Vector3.ZERO, Vector3.BACK)
 	var groups := {"logs":0, "block":0, "axe":0}
+	var layout := preload("res://scenes/levels/camp_grid.gd").new()
+	var center: Vector2 = layout.anchors["woodpile"]
+	var handles := 0
 	for part: Node in wood.get_children():
-		if part is MeshInstance3D:
-			groups[part.get_meta(&"wood_part", "logs")] += 1
+		if not part is MeshInstance3D:
+			continue
+		var group: String = part.get_meta(&"wood_part", "logs")
+		groups[group] += 1
+		if part.mesh is QuadMesh:
+			continue
+		var bounds: AABB = part.transform * part.get_aabb()
+		for i: int in 8:
+			var corner := bounds.get_endpoint(i)
+			var cell := Vector2i(center + Vector2(corner.x, corner.z))
+			assert_eq(layout.footprint.get(cell), "woodpile", group + " выходит на дорожку")
+		if group == "axe" and bounds.size.x > .5:
+			handles += 1
+			# На рисунке рукоять идёт от лезвия вправо, свободный конец перед дровами.
+			assert_almost_eq(bounds.position.x, Prop.CHOPPING_BLOCK.x, .05)
+			assert_gt(bounds.end.x, Prop.CHOPPING_BLOCK.x + .60)
+			assert_gt(bounds.position.y, .54)
+	assert_eq(handles, 1)
 	assert_gt(groups.logs, 0)
 	assert_gt(groups.block, 1)
 	assert_eq(groups.axe, 2)

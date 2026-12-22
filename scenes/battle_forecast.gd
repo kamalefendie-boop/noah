@@ -12,12 +12,15 @@ static func routes() -> Dictionary:
 	for uid: String in Combat.unit_ids(c):
 		if Combat.active(c, uid) and Combat.noah_sees(uid):
 			occupied.append(Combat.pos(c, uid))
-	var me: Vector2i = WorldState.noah_cell()
+	for code: String in WorldState.npcs:
+		if WorldState.npcs[code].out == "" and not c.units.has(code) and Perception.can_see("noah", code):
+			occupied.append(WorldState.person_cell(code) * CombatGrid.factor(c))
+	var me: Vector2i = CombatGrid.noah()
 	var radius: int = Combat.noah_cells_left()
 	for y: int in range(-radius, radius + 1):
 		for x: int in range(-radius, radius + 1):
 			var cell: Vector2i = me + Vector2i(x, y)
-			if cell == me or not Grid.is_walkable(cell):
+			if cell == me or not CombatGrid.walkable(cell):
 				continue
 			var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, occupied)
 			if not path.is_empty() and path.size() <= radius:
@@ -39,7 +42,7 @@ static func _known_reactors(c: Dictionary) -> Array[String]:
 static func turn_risks(cell: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var c: Dictionary = WorldState.combat
-	var me: Vector2i = WorldState.noah_cell()
+	var me: Vector2i = CombatGrid.noah()
 	if not Combat.is_noah_turn() or cell == me or cell == Vector2i(-1, -1):
 		return out
 	var dir: int = Rules.dir_towards(me, cell)
@@ -55,7 +58,7 @@ static func turn_risks(cell: Vector2i) -> Array[Vector2i]:
 ## Действует только против выстрела из нынешнего положения стрелка. Он может перебежать.
 static func protected_from(cell: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if Perception.zone_flag(cell, "cover") == "":
+	if Perception.zone_flag(CombatGrid.world(cell), "cover") == "":
 		return out
 	var c: Dictionary = WorldState.combat
 	for uid: String in Combat.unit_ids(c):
@@ -64,8 +67,8 @@ static func protected_from(cell: Vector2i) -> Array[Vector2i]:
 		var u: Dictionary = c["units"][uid]
 		var from: Vector2i = Combat.pos(c, uid)
 		var d: int = Rules.dist(from, cell)
-		if str(u["ai"]) == "ranged" and d > Combat.COVER_CLOSE and d <= int(u["range"]) \
-				and Perception.line_clear(from, cell) and not Combat.smoke_between(c, from, cell):
+		if str(u["ai"]) == "ranged" and d > Combat.COVER_CLOSE * CombatGrid.factor(c) and d <= int(u["range"]) * CombatGrid.factor(c) \
+				and CombatGrid.clear(c, from, cell) and not Combat.smoke_between(c, from, cell):
 			out.append(from)
 	return out
 
@@ -76,7 +79,7 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	var c: Dictionary = WorldState.combat
 	var reactors: Array[String] = _known_reactors(c)
 	var risks: Dictionary = {}
-	var before: Vector2i = WorldState.noah_cell()
+	var before: Vector2i = CombatGrid.noah()
 	var steps: Array[Vector2i] = []
 	var heading: int = WorldState.noah_heading
 	var oil: bool = false
@@ -101,7 +104,7 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
 			"left": 0 if oil else Combat.noah_cells_left() - steps.size(),
-			"cover": Perception.zone_flag(before, "cover") != "", "hide": Combat.hide_spot(before),
+			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}
 
 

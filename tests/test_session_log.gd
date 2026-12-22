@@ -285,7 +285,7 @@ func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> voi
 			"ours": [] as Array[String], "on_win": [] as Array[Dictionary], "on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["moves"] = 0
-	_command("cmove:10,18")
+	_command("cmove:20,36")
 	assert_eq(WorldState.noah_cell(), Vector2i(9, 18))
 	assert_true(Combat.can_target_throw("armored"))
 	assert_false(Combat.can_throw("armored"), "нож не возьмёт — броска нет (U14а)")

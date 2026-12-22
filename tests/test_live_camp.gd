@@ -64,20 +64,20 @@ func test_seen_cutter_stays_visible_during_a_flank_from_the_bush() -> void:
 	var cutter: Dictionary = view._units.g_cutter
 	assert_true(cutter.node.visible)
 	var battle := WorldState.combat
-	var side := Vector2i(27,61)
+	var side := CombatGrid.noah(battle) + Vector2i(1,-2)
 	assert_false(Combat.noah_sees_cell(battle,side))
 	view._play = [
 		{"k":"step","who":"g_cutter","cell":side,"dir":5,"slow":true},
-		{"k":"step","who":"g_cutter","cell":Vector2i(26,62),"dir":3,"slow":true},
+		{"k":"step","who":"g_cutter","cell":CombatGrid.noah(battle) + Vector2i(0,-1),"dir":3,"slow":true},
 		{"k":"turn","who":"g_cutter","dir":2,"slow":true}]
 	view._play_i = 0
-	view._show_pos.g_cutter = Vector2i(28,62)
+	view._show_pos.g_cutter = side + Vector2i.ONE
 	view._show_dir.g_cutter = 4
 	view._advance_play(.01)
 	assert_true(cutter.node.visible)
 	assert_false(cutter.has("sight_fade"))
 	assert_false(Combat.noah_sees_cell(battle,side))
-	battle.smoke.append([27,61,2])
+	battle.smoke.append([side.x,side.y,2])
 	assert_false(view._keeps_melee_contact("g_cutter",side,battle))
 	battle.smoke.clear()
 	view._play[1].who = "g_archer"

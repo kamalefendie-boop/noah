@@ -31,6 +31,6 @@ func preview(move: Dictionary) -> void:
 	visible = not move.is_empty() and get_child_count() > 0
 	if not visible:
 		return
-	position = WorldView.cell_center(move.steps.back())
+	position = CombatGrid.center(move.steps.back())
 	var d: Vector2i = WorldState.DIRS[move.heading]
 	look_at(position + Vector3(d.x, 0, d.y), Vector3.UP, true)

@@ -3,6 +3,7 @@ extends RefCounted
 ## Форма состояния боя в мире и памяти боя в голове: приведение типов после JSON. Нижний слой
 ## (раздел 4 «Слои»): знает только себя — его зовут WorldState и Head, а не наоборот.
 
+const DIVISIONS: int = 2
 const NOAH_MOVES: int = 4
 const UNIT_MOVES: int = 3
 ## Сторона своих в бою и её прежнее имя (#138): старое читается как новое.
@@ -76,6 +77,9 @@ static func combat(c: Variant) -> Dictionary:
 		"announced": bool(src.get("announced", false)),
 	}
 	# Не меняем снимки и отпечатки боёв без стража.
+	if int(src.get("subdivision", 1)) == DIVISIONS:
+		result["subdivision"] = DIVISIONS
+		result["subcell"] = clampi(int(src.get("subcell", 0)), 0, 3)
 	if str(src.get("noah_guard", "")) != "":
 		result["noah_guard"] = str(src["noah_guard"])
 	return result
