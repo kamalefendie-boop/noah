@@ -212,33 +212,6 @@
       "note": "codex/460-grid-final 894d7259 и 6abc266b поверх 44d42ee5. GUT 472/472. В main после NO-461.",
       "updated": "2026-12-22T11:21:23+00:00"
     },
-    "NO-461": {
-      "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
-      "issue": 461,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "scenes/exploration/camp_sight.gd",
-        "scenes/exploration/camp_sight.gd.uid",
-        "scenes/levels/map_air.gd",
-        "scenes/levels/map_air.gd.uid",
-        "scenes/levels/sky_cycle.gd",
-        "scenes/levels/sky_cycle.gd.uid",
-        "shaders/map_air.gdshader",
-        "shaders/map_air.gdshader.uid",
-        "tests/test_camp_circle.gd",
-        "tests/test_camp_circle.gd.uid",
-        "tests/test_map_air.gd",
-        "tests/test_map_air.gd.uid"
-      ],
-      "note": "44d42ee5. GUT 1773/1773, 25 маршрутов, запуск. Ожидаю CI.",
-      "updated": "2026-12-22T11:32:40+00:00",
-      "slot": true,
-      "pr": 462,
-      "merging": true
-    },
     "NO-463": {
       "title": "Проба: мирная сетка 0,5 м, как в бою",
       "issue": 463,
