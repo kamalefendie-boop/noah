@@ -194,7 +194,25 @@
       "issue": 503,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/camera_follow.gd",
+        "core/settings.gd",
+        "scenes/screen_fade.gd",
+        "scenes/prologue_view.gd",
+        "scenes/wayfinding.gd",
+        "scenes/dialogue_view.gd",
+        "scenes/exploration",
+        "scenes/field_layout.gd",
+        "scenes/interactions",
+        "tests/test_camera_follow.gd",
+        "tests/test_scene.gd",
+        "tests/test_playtest_1223.gd",
+        "tests/test_playtest_1223.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-22T23:22:56+00:00"
     }
   }
 }
