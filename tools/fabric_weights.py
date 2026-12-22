@@ -1,5 +1,9 @@
 import numpy as np
 
+# Веса уже подготовлены в исходнике вместе с костью плаща (#496): голова, челюсть и ворот
+# разведены вручную, общее сглаживание их портит.
+READY = {'goblin_chief'}
+
 
 def soften(names, v, b, w, tri, key, hands):
     # Склеиваем дубликаты на UV-швах только для расчёта весов.
@@ -116,7 +120,10 @@ if __name__ == '__main__':
         weights = np.fromfile(src, '<f4', n * 4).reshape(n, 4)
         indices = np.fromfile(src, '<i4', size).reshape(-1, 3)
         hands = np.fromfile(src, '<f4').reshape(-1, 3)
-    b, w = soften(names, vertices, joints, weights, indices, key, hands)
+    if key in READY:
+        b, w = joints, weights / weights.sum(1, keepdims=True)
+    else:
+        b, w = soften(names, vertices, joints, weights, indices, key, hands)
     assert np.isfinite(w).all() and np.allclose(w.sum(1), 1)
     with open(sys.argv[1], 'wb') as dst:
         b.astype('<i4').tofile(dst)

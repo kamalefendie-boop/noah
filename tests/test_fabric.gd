@@ -162,7 +162,8 @@ func test_cape_does_not_pull_heels_and_sword_follows_drop() -> void:
 	for i: int in vertices.size():
 		var p: Vector3 = vertices[i]
 		var heel: bool = p.y <= 0.09
-		var hem: bool = p.y < 0.19 and p.z < -0.11 and absf(p.x) < 0.04
+		# Край шкуры новой модели (#496) по центру выше прежнего.
+		var hem: bool = p.y < 0.27 and p.z < -0.11 and absf(p.x) < 0.04
 		if not heel and not hem:
 			continue
 		var cape: float = 0.0
