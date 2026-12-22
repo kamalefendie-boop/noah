@@ -146,3 +146,30 @@ func test_loops_set_by_code() -> void:
 	assert_not_null(wav)
 	assert_eq(wav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "фон по кругу без галочки")
 	assert_gt(wav.loop_end, 0)
+
+
+func test_flashback_keeps_only_its_own_sound() -> void:
+	for event: String in ["death_thud", "death_ring", "music_death"]:
+		assert_false(Sfx.files.has(event), "флешбек озвучен звуком возврата, поверх ничего: " + event)
+	assert_true(ResourceLoader.exists(DeathShow.motif_path()), "звук возврата на месте")
+
+
+func test_music_silent_in_death_show_and_back_after() -> void:
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	Sfx._death = true
+	show.phase = DeathShow.Phase.DYING
+	Sfx._on_ticked()
+	assert_eq(Sfx._music_event, "music_death", "показ смерти: музыка лагеря уходит")
+	show.phase = DeathShow.Phase.IDLE
+	Sfx._on_ticked()
+	assert_eq(Sfx._music_event, "music_camp", "показа нет — музыка возвращается")
+
+
+func test_music_leaves_in_main_menu_without_world_steps() -> void:
+	Sfx._on_ticked()
+	assert_eq(Sfx._music_event, "music_camp")
+	var menu: StartMenu = StartMenu.new()
+	add_child_autofree(menu)
+	Sfx._process(0.0)
+	assert_eq(Sfx._music_event, "music_menu", "в меню музыка игры не звучит")
