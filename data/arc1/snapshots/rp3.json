@@ -209,7 +209,7 @@
 		{
 			"participants": {
 				"object": "water_barrel",
-				"state": "low"
+				"state": "empty"
 			},
 			"response": "default_place_changed",
 			"speaker": "",
@@ -318,7 +318,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "ad02cf49c70d54ee84d7ff1a13b3179a13ed03a9b8221f3e67ebeb58cb771868",
+	"fingerprint": "8268f338bd9d94a49d6f328fe10043660f7035e561b4f483cfa05d37fc3d49fa",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
