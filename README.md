@@ -20,7 +20,6 @@
 | [NO-422](https://github.com/kamalefendie-boop/noah/issues/422) | Основное прохождение в рисованном лагере и первая петля | Пауза | codex-b8aeec422a390123 | Синхронизировано с main. Сохранена бронь карты, проверки наполнения в NO-452. · data/grey/map.json, data/grey/painted_terrain.json |
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
-| [NO-453](https://github.com/kamalefendie-boop/noah/issues/453) | Убрать двойную рукоять и проверить роспись лагеря | Свободно | — | Согласовано включение кода и тестов в общую интеграцию NO-460. Собственного PR нет. |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | Пауза | codex-acec9c4146206888 | Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора. · assets/characters/goblin |
 | [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | Свободно | — |  |
 | [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | Свободно | — |  |
