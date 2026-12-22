@@ -223,7 +223,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 14944,
+			"step": 14962,
 			"type": "item_lost"
 		},
 		{
@@ -233,7 +233,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14944,
+			"step": 14962,
 			"type": "item_found"
 		},
 		{
@@ -312,13 +312,13 @@
 	"dialogue": {},
 	"errand": {
 		"away": 0,
-		"done_at": 17490,
+		"done_at": 17492,
 		"id": "firewood_d2",
 		"status": "done",
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "8268f338bd9d94a49d6f328fe10043660f7035e561b4f483cfa05d37fc3d49fa",
+	"fingerprint": "054d2f8b8c5e074791677fe2da7558286b20559f80704f07d62070b9e36f9a66",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -333,9 +333,9 @@
 	},
 	"learned": [],
 	"lies": [],
-	"move_started_step": 17428,
+	"move_started_step": 17430,
 	"murders": [],
-	"next_cell_step": 17434,
+	"next_cell_step": 17436,
 	"noah": [
 		8,
 		3
@@ -351,7 +351,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 11536,
-	"noah_still_since": 17433,
+	"noah_still_since": 17435,
 	"noah_woke_at": 12669,
 	"noah_wounds": 0,
 	"noises": [],

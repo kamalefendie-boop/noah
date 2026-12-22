@@ -182,7 +182,7 @@
 			"",
 			false
 		],
-		"e:hanged_seen@14961": [
+		"e:hanged_seen@14999": [
 			"",
 			false
 		],
@@ -294,7 +294,7 @@
 			"",
 			false
 		],
-		"e:shoe_noticed@17405": [
+		"e:shoe_noticed@17399": [
 			"e:shoe_lies@17280",
 			false
 		],
@@ -464,7 +464,7 @@
 			},
 			"response": "default_revealed",
 			"speaker": "",
-			"step": 14961,
+			"step": 14999,
 			"type": "revealed"
 		},
 		{
@@ -474,7 +474,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 14984,
+			"step": 15022,
 			"type": "item_lost"
 		},
 		{
@@ -484,7 +484,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14984,
+			"step": 15022,
 			"type": "item_found"
 		},
 		{
@@ -559,6 +559,16 @@
 			"speaker": "",
 			"step": 16320,
 			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"fact": "why_hanged",
+				"who": "noah"
+			},
+			"response": "default_revealed",
+			"speaker": "",
+			"step": 16720,
+			"type": "revealed"
 		},
 		{
 			"participants": {
@@ -831,7 +841,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 26504,
+			"step": 26542,
 			"type": "item_lost"
 		},
 		{
@@ -841,7 +851,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 26504,
+			"step": 26542,
 			"type": "item_found"
 		}
 	],
@@ -974,7 +984,7 @@
 		"stay": 0
 	},
 	"event_queue": [],
-	"fingerprint": "d5a0ecf24e8d3beac0dfb62670e38ef9ab207a318efcc31af53190a50b6187ac",
+	"fingerprint": "4b0e3619dc641b43b4cfac29b961df2cbccdd78aafe4ee7c1e3d60a78df5a482",
 	"fired_once": [
 		"hanged_seen",
 		"shoe_noticed",
@@ -1037,6 +1047,7 @@
 	"learned": [
 		"saw_yon_cook",
 		"hanged_man",
+		"why_hanged",
 		"tracks_at_edge",
 		"shchuka_sister",
 		"gnawed_feet",
@@ -1047,9 +1058,9 @@
 		"matilda_blames_laska"
 	],
 	"lies": [],
-	"move_started_step": 26484,
+	"move_started_step": 26524,
 	"murders": [],
-	"next_cell_step": 26488,
+	"next_cell_step": 26530,
 	"noah": [
 		82,
 		102
@@ -1065,7 +1076,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 22888,
-	"noah_still_since": 26487,
+	"noah_still_since": 26529,
 	"noah_woke_at": 24910,
 	"noah_wounds": 0,
 	"noises": [],
@@ -1123,8 +1134,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 17350,
+			"heard_last": 17350,
 			"knocked_until": 0,
 			"move_started_step": 26420,
 			"next_cell_step": 26424,

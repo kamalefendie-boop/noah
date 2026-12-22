@@ -211,7 +211,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 14944,
+			"step": 14962,
 			"type": "item_lost"
 		},
 		{
@@ -221,7 +221,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14944,
+			"step": 14962,
 			"type": "item_found"
 		},
 		{
@@ -286,7 +286,7 @@
 		"stay": 8
 	},
 	"event_queue": [],
-	"fingerprint": "2c409974c0b92d5fe306d1ce41872341ee857a27d2e18f4e6548649a6359c551",
+	"fingerprint": "9f8bd112496b7f4dba2a654da54f4ea47d6820e10a87e748d61287ce2d0cb6b1",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",

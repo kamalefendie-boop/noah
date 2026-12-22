@@ -122,7 +122,7 @@
 			"e:dr_girls_missing_said@16080",
 			false
 		],
-		"e:hanged_seen@14961": [
+		"e:hanged_seen@14999": [
 			"",
 			false
 		],
@@ -218,7 +218,7 @@
 			"",
 			false
 		],
-		"e:shoe_noticed@17405": [
+		"e:shoe_noticed@17399": [
 			"e:shoe_lies@17280",
 			false
 		],
@@ -356,7 +356,7 @@
 			},
 			"response": "default_revealed",
 			"speaker": "",
-			"step": 14961,
+			"step": 14999,
 			"type": "revealed"
 		},
 		{
@@ -366,7 +366,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 14984,
+			"step": 15022,
 			"type": "item_lost"
 		},
 		{
@@ -376,7 +376,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14984,
+			"step": 15022,
 			"type": "item_found"
 		},
 		{
@@ -451,6 +451,16 @@
 			"speaker": "",
 			"step": 16320,
 			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"fact": "why_hanged",
+				"who": "noah"
+			},
+			"response": "default_revealed",
+			"speaker": "",
+			"step": 16720,
+			"type": "revealed"
 		},
 		{
 			"participants": {
@@ -701,7 +711,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "2566dad0050243880e85907d248efff2b64af2910e96352144582840fa85a9f6",
+	"fingerprint": "3647591876518b42c3a85ac1467dd661db0556d0179c237d3766ce258df2305c",
 	"fired_once": [
 		"hanged_seen",
 		"shoe_noticed",
@@ -748,6 +758,7 @@
 	"learned": [
 		"saw_yon_cook",
 		"hanged_man",
+		"why_hanged",
 		"tracks_at_edge",
 		"shchuka_sister"
 	],
@@ -828,8 +839,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 17350,
+			"heard_last": 17350,
 			"knocked_until": 0,
 			"move_started_step": 18376,
 			"next_cell_step": 18380,
