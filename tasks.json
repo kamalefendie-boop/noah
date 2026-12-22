@@ -144,10 +144,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "scenes/dialogue_view.gd"
+        "scenes/world_view.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T20:28:09+00:00"
+      "updated": "2026-12-22T20:28:18+00:00"
     }
   }
 }
