@@ -140,6 +140,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-468": {
+      "title": "Поправки после NO-460: subcell, досягаемость, посторонние в бою",
+      "issue": 468,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
