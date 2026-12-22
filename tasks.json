@@ -169,6 +169,7 @@
         "core/witnesses.gd",
         "core/grid.gd",
         "core/arc_data.gd",
+        "core/body.gd",
         "core/world_state.gd",
         "core/state_schema.gd",
         "core/death_chain.gd",
@@ -186,10 +187,13 @@
         "tests/test_playtest_1223_world.gd.uid",
         "tests/test_story_camp.gd",
         "tests/test_murder.gd",
-        "tests/test_catches.gd"
+        "tests/test_catches.gd",
+        "tests/test_combat_motion.gd",
+        "tests/test_mill.gd",
+        "tests/test_forest.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T23:40:26+00:00"
+      "updated": "2026-12-22T23:45:30+00:00"
     }
   }
 }
