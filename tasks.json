@@ -222,15 +222,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/occupancy.gd",
-        "core/occupancy_state.gd",
-        "core/systems.gd",
-        "data/passage.json",
-        "tests/test_occupancy.gd",
-        "docs/code-notes.md"
+        "tests/test_systems.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T21:49:15+00:00"
+      "updated": "2026-12-22T21:51:31+00:00"
     }
   }
 }
