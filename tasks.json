@@ -155,7 +155,6 @@
         "core/combat_strikes.gd",
         "core/fallen_state.gd",
         "core/head.gd",
-        "data/combat.json",
         "data/grey/combats/prologue_edge.json",
         "docs/cast-styles.md",
         "docs/world-system.md",
@@ -168,6 +167,7 @@
         "scenes/levels/forest/forest.gd",
         "scenes/world_view.gd",
         "tests/test_audit_fable_12_11.gd",
+        "tests/test_audit_fixes.gd",
         "tests/test_battle_forecast.gd",
         "tests/test_combat.gd",
         "tests/test_combat_cells.gd",
@@ -183,7 +183,7 @@
         "tests/test_peace_actions.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T21:33:55+00:00"
+      "updated": "2026-12-22T21:40:37+00:00"
     },
     "NO-490": {
       "title": "Бочка с водой: вода от брода хранится в лагере",
