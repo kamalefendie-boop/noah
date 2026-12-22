@@ -63,14 +63,12 @@
 			"heavy": false,
 			"label": "повешен по приказу Хорста",
 			"noah": "Хорст даже не повысил голос.",
-			"killer": "horst",
 			"way": "noose"
 		},
 		"beaten_sivy": {
 			"heavy": true,
 			"label": "забит Сивым",
 			"noah": "Сивый. Не надо было попадаться ему второй раз.",
-			"killer": "sivy",
 			"way": "beating"
 		},
 		"burned": {
@@ -125,28 +123,24 @@
 			"heavy": false,
 			"label": "забит Йоном",
 			"noah": "Йон. Половником, за то, что попался второй раз.",
-			"killer": "yon",
 			"way": "beating"
 		},
 		"flogged": {
 			"heavy": true,
 			"label": "запорот по приказу Хорста",
 			"noah": "Пороли, пока я не перестал кричать.",
-			"killer": "horst",
 			"way": "beating"
 		},
 		"beaten_shchuka": {
 			"heavy": false,
 			"label": "избит Щукой",
 			"noah": "Щука бил молча. Он не злился, он учил.",
-			"killer": "shchuka",
 			"way": "beating"
 		},
 		"beaten_laska": {
 			"heavy": false,
 			"label": "добит пощёчиной Ласки",
 			"noah": "Одна пощёчина. Больше и не надо было.",
-			"killer": "laska",
 			"way": "beating"
 		},
 		"beaten_patrol": {
@@ -164,7 +158,6 @@
 		"sivy_feast": {
 			"heavy": false,
 			"label": "Сивый на пиру",
-			"killer": "sivy",
 			"noah": "Сивый был пьян. Я подвернулся под руку. Этого хватило.",
 			"way": "beating"
 		},
@@ -186,6 +179,19 @@
 			"label": "гоблины у опушки ночью",
 			"noah": "Из темноты. Трое. Я даже не крикнул.",
 			"way": "blade"
+		},
+		"unseen_blow": {
+			"heavy": false,
+			"label": "удар из темноты",
+			"noah": "Не видел, кто ударил.",
+			"way": "blade"
+		},
+		"beaten_horst": {
+			"heavy": false,
+			"label": "кулак Хорста",
+			"noah": "Хорст ударил один раз. Хватило.",
+			"way": "beating"
 		}
-	}
+	},
+	"combat_fallback": "unseen_blow"
 }

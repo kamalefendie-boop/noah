@@ -159,11 +159,29 @@
 			"thought": "Йон гонит на опушку за хворостом. Темно уже."
 		},
 		{
+			"id": "edge_patrol_begin",
+			"label": "Начало ночного дозора",
+			"when": [
+				"time:d2 21:00-d3 05:00"
+			],
+			"then": [
+				"set:edge_patrol_active"
+			]
+		},
+		{
+			"id": "edge_patrol_end",
+			"label": "Конец ночного дозора",
+			"at": "d3 05:00",
+			"then": [
+				"clear:edge_patrol_active"
+			]
+		},
+		{
 			"id": "edge_scouts",
 			"label": "Кто-то в темноте у опушки",
 			"when": [
 				"at:noah,forest_edge",
-				"time:d2 21:00-d3 05:00",
+				"flag:edge_patrol_active",
 				"!flag:scouts_dead",
 				"!near:shchuka,noah",
 				"!near:patrol_1,noah"
