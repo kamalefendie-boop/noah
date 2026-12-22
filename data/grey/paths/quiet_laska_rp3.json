@@ -19,7 +19,7 @@
 			"do": "take_agnes_bundle"
 		},
 		{
-			"wait_until": "d3 12:10"
+			"wait_until": "d3 12:12"
 		},
 		{
 			"near": "npc:laska"
@@ -63,52 +63,47 @@
 			"action:take_agnes_bundle"
 		],
 		[
-			28880,
-			0,
-			"move:72,86"
-		],
-		[
-			28945,
+			28896,
 			0,
 			"move:68,87"
 		],
 		[
-			29010,
+			28961,
 			0,
 			"move:68,87"
 		],
 		[
-			29075,
+			29026,
 			0,
 			"move:68,87"
 		],
 		[
-			29140,
+			29091,
 			0,
 			"move:68,87"
 		],
 		[
-			29143,
+			29125,
 			0,
 			"talk:laska"
 		],
 		[
-			29143,
+			29125,
 			1,
 			"say:g_laska_bundle"
 		],
 		[
-			29143,
+			29125,
 			2,
 			"say:g_laska_agnes"
 		],
 		[
-			29143,
+			29125,
 			3,
 			"say:laska.bundle_agnes.next"
 		],
 		[
-			29144,
+			29126,
 			0,
 			"move:64,92"
 		]
