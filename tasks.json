@@ -167,10 +167,24 @@
         "scenes/noah_locator.gd",
         "scenes/action_preview.gd",
         "wash/effects.gd",
-        "scenes/figure_pick.gd"
+        "scenes/figure_pick.gd",
+        "tests/test_combat.gd",
+        "tests/test_combat_ai.gd",
+        "tests/test_combat_abduction.gd",
+        "tests/test_combat_fatigue.gd",
+        "tests/test_combat_actions.gd",
+        "tests/test_combat_12_13.gd",
+        "tests/test_combat_audit_v3_v4.gd",
+        "tests/test_combat_cells.gd",
+        "tests/test_combat_memory.gd",
+        "tests/test_combat_motion.gd",
+        "tests/test_combat_review_12_11.gd",
+        "tests/test_battle_forecast.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_combat_tell.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T02:00:00+00:00"
+      "updated": "2026-12-22T02:03:47+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
