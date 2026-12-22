@@ -1,6 +1,7 @@
 extends Node
 ## Показывает только наблюдаемые изменения. Цель наведения и её материал остаются у WorldView.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
+const Painted = preload("res://scenes/levels/camp_objects.gd")
 var _bodies: Dictionary[String, MeshInstance3D] = {}
 var _kinds: Dictionary[String, String] = {}
 var _shown: Dictionary[String, String] = {}
@@ -135,6 +136,9 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 				model._box(Vector3((i - 3) * .15, 1.5 - h * .5, (i % 2) * .045),
 						Vector3(.16, h, .065), "906048" if i % 2 == 0 else "70442e")
 		"cask":
+			if original is Painted:
+				(original as Painted).show_full(state != "empty")
+				return
 			if original != null:
 				original.visible = state != "empty"
 			if original == null or state == "empty":
