@@ -8,6 +8,10 @@
 	"busy_until": 0,
 	"catch_offer": {},
 	"chain_cause": {
+		"flag:edge_patrol_active": [
+			"e:edge_patrol_end@25440",
+			25440
+		],
 		"item:bread": [
 			"e:breakfast_portion@26542",
 			26542
@@ -83,6 +87,14 @@
 			false
 		],
 		"e:edge_brushwood_order@21640": [
+			"",
+			false
+		],
+		"e:edge_patrol_begin@21600": [
+			"",
+			false
+		],
+		"e:edge_patrol_end@25440": [
 			"",
 			false
 		],
@@ -530,8 +542,10 @@
 		"stay": 24
 	},
 	"event_queue": [],
-	"fingerprint": "2fb761d47e8d9e7c6becece550909709afb1cf15e4d3196a59cbce6fe91efed6",
-	"fired_once": [],
+	"fingerprint": "697f23e6b5e68b187e0861baff891cde8f074e8f1f0a3b2834160fc14e67b10b",
+	"fired_once": [
+		"edge_patrol_begin"
+	],
 	"flags": {},
 	"follow": "",
 	"gait": "walk",

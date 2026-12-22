@@ -4,7 +4,7 @@
 	"zone": "forest_edge",
 	"attacker": "noah",
 	"round_steps": 16,
-	"camp": [
+	"ours": [
 		"shchuka"
 	],
 	"noah_guard": "shchuka",
@@ -102,7 +102,7 @@
 			"kind": "human",
 			"power": 1,
 			"traits": [],
-			"side": "camp",
+			"side": "ours",
 			"weapon": "heavy"
 		},
 		{
@@ -121,7 +121,7 @@
 			"kind": "human",
 			"power": 1,
 			"traits": [],
-			"side": "camp",
+			"side": "ours",
 			"weapon": "light"
 		}
 	],

@@ -27,7 +27,8 @@
 		"catch_zones": [
 			"captain_tent"
 		],
-		"keeps_at": "captain_tent"
+		"keeps_at": "captain_tent",
+		"cause": "beaten_horst"
 	},
 	"sivy": {
 		"character": {
@@ -134,7 +135,8 @@
 		"catch_zones": [
 			"mercs_tent"
 		],
-		"keeps_at": "mercs_tent"
+		"keeps_at": "mercs_tent",
+		"cause": "beaten_shchuka"
 	},
 	"laska": {
 		"character": {
@@ -271,7 +273,8 @@
 				70
 			]
 		},
-		"keeps_at": "kitchen_tent"
+		"keeps_at": "kitchen_tent",
+		"cause": "beaten_yon"
 	},
 	"hilda": {
 		"roles": [
@@ -327,7 +330,8 @@
 			"bright": 1,
 			"dim": 4
 		},
-		"keeps_at": "common_tent"
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol"
 	},
 	"patrol_2": {
 		"nameless": "patrol",
@@ -359,7 +363,8 @@
 			"bright": 1,
 			"dim": 4
 		},
-		"keeps_at": "common_tent"
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol"
 	},
 	"lia": {
 		"name": "Лия",
