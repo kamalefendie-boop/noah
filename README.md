@@ -27,3 +27,4 @@
 | [NO-500](https://github.com/kamalefendie-boop/noah/issues/500) | Вожак гоблинов: анимации и художественный стиль новой модели (Codex) | Свободно | — |  |
 | [NO-502](https://github.com/kamalefendie-boop/noah/issues/502) | Флешбек: оставить звук возврата, убрать наложения музыки | На ревью | agent-94490bd96fd0673a | [PR #504](https://github.com/kamalefendie-boop/noah/pull/504) · Ждёт CI · assets/sound, scenes/sfx.gd, data/sounds.json, tests/test_sfx.gd |
 | [NO-503](https://github.com/kamalefendie-boop/noah/issues/503) | Отыгрыш 23.12, часть 1: камера, обучение, подписи, разговор, панель | В работе | agent-864c8a764cfd3b92 | tests/test_dialogues.gd |
+| [NO-506](https://github.com/kamalefendie-boop/noah/issues/506) | Отыгрыш 23.12, часть 2: палатки, поимки, убийство, предметы | Свободно | — |  |
