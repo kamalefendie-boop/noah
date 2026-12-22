@@ -25,4 +25,4 @@
 | [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | Свободно | — |  |
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
-| [NO-468](https://github.com/kamalefendie-boop/noah/issues/468) | Поправки после NO-460: subcell, досягаемость, посторонние в бою | В работе | agent-864c8a764cfd3b92 | core/combat_schema.gd |
+| [NO-468](https://github.com/kamalefendie-boop/noah/issues/468) | Поправки после NO-460: subcell, досягаемость, посторонние в бою | В работе | agent-864c8a764cfd3b92 | core/world_state.gd |

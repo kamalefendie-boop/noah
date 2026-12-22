@@ -149,10 +149,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/combat_schema.gd"
+        "core/world_state.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T12:41:05+00:00"
+      "updated": "2026-12-22T12:57:05+00:00"
     }
   }
 }
