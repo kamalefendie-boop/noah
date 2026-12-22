@@ -229,9 +229,10 @@
         "tests/test_camp_objects.gd"
       ],
       "note": "Модели Blender, тесты и кадры Forward+",
-      "updated": "2026-12-22T21:13:33+00:00",
+      "updated": "2026-12-22T21:22:54+00:00",
       "slot": true,
-      "pr": 491
+      "pr": 491,
+      "merging": true
     },
     "NO-490": {
       "title": "Бочка с водой: вода от брода хранится в лагере",
