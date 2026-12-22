@@ -169,27 +169,6 @@
       ],
       "note": "",
       "updated": "2026-12-22T18:06:40+00:00"
-    },
-    "NO-481": {
-      "title": "«Сорваться» удержанием и с отменой; «пьян» словами",
-      "issue": 481,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/hud.gd",
-        "scenes/breakdown_choice.gd",
-        "scenes/world_view.gd",
-        "core/development.gd",
-        "tests/test_breakdown_button.gd",
-        "tools/fuzz_loop_impl.gd"
-      ],
-      "note": "Actions зелёные; мир и снимки не затронуты",
-      "updated": "2026-12-22T18:22:28+00:00",
-      "slot": true,
-      "pr": 482,
-      "merging": true
     }
   }
 }
