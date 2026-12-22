@@ -149,6 +149,58 @@
 			],
 			"thought": "Погоди… Кувшин дозору наливают из той же бочки. А ношу его я.",
 			"confirmed_thought": "Это я их усыпил. Своими руками."
+		},
+		{
+			"id": "goblins_took_girls",
+			"from": [
+				"girls_missing",
+				"shoe_at_edge"
+			],
+			"text": "Девушек таскают из леса. Те, маленькие.",
+			"true": true,
+			"confirms": [
+				"goblin_boss",
+				"massacre_seen"
+			],
+			"thought": "Девушек таскают из леса. Те, маленькие. А деревня думает на нас.",
+			"confirmed_thought": "Они. Всё это время — они."
+		},
+		{
+			"id": "mercs_took_girls",
+			"from": [
+				"girls_missing",
+				"hanged_man"
+			],
+			"text": "Косой был не один? Девушек держит кто-то из наших?",
+			"true": false,
+			"refutes": [
+				"shoe_at_edge",
+				"goblins_took_girls"
+			],
+			"refuted_thought": "Нет. Не наши. Следы маленькие."
+		},
+		{
+			"id": "laska_poisoned_mercer",
+			"from": [
+				"matilda_blames_laska",
+				"horst_taster"
+			],
+			"text": "Прежнего капитана отравила Ласка — вот Хорст и не ест первым?",
+			"true": false,
+			"refutes": [
+				"matilda_saw_horst"
+			],
+			"refuted_thought": "Нет. Он боится не её. Он знает, как это делается."
+		},
+		{
+			"id": "horst_poisoned_mercer",
+			"from": [
+				"matilda_saw_horst",
+				"horst_taster"
+			],
+			"text": "Хорст боится яда, потому что сам им пользовался.",
+			"true": true,
+			"confirms": []
 		}
 	]
 }

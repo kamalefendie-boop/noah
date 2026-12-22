@@ -1,0 +1,35 @@
+# Вероника (серая арка)
+# who: veronika
+# label: Заговорить
+using World
+
+~ start
+Вероника: Мал ещё. Гуляй. [#mood=sly] [if not check("state:veronika.hurt==1") /]
+Вероника: Отвали. Не до тебя. [if check("state:veronika.hurt==1") /]
+- Я видел тебя под котлом. [if check("fact:veronika_took_teeth") and not check("flag:teeth_solved") and not check("flag:veronika_owes") /] [#leverage, #risky, #uses=veronika_took_teeth, #lie=pia] [ID:g_veronika_tin] => tin
+- За что ты так с Агнес? [if check("fact:agnes_father") /] [ID:g_veronika_agnes] => agnes
+- Ничего. [ID:g_veronika_bye] => END
+
+~ tin
+Вероника: Тише ты! [#mood=afraid]
+Вероника: Чего хочешь? Монету? На монету. И ты слепой.
+- Я слепой. [#favor] [ID:g_veronika_blind] => blind
+- Оставь себе. [ID:g_veronika_keep] => keep
+
+~ blind
+Вероника: Умный мальчик. Далеко пойдёшь. Или недалеко.
+do apply("item_give:coins")
+do apply("set:veronika_owes")
+=> END
+
+~ keep
+Вероника: Не берёшь? [#mood=wary]
+Вероника: Таких я боюсь больше.
+do apply("fear:veronika+1")
+do apply("set:veronika_owes")
+=> END
+
+~ agnes
+Вероника: А за что ей — всё? Отец-староста, жених с лавкой, перина. [#mood=angry]
+Вероника: Я в её годы у чужих порогов спала. Пусть теперь попробует.
+=> END

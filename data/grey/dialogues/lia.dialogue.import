@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://dghwuoirurxc5"
+path="res://.godot/imported/lia.dialogue-48b62ff5143c026966f02eba8bc126be.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/lia.dialogue"
+dest_files=["res://.godot/imported/lia.dialogue-48b62ff5143c026966f02eba8bc126be.tres"]
+
+[params]
+
+defaults=true

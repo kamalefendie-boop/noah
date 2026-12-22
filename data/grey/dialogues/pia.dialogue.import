@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://duvg6nott4811"
+path="res://.godot/imported/pia.dialogue-6ffb4c0a1dd4621f6a350e83ec461365.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/pia.dialogue"
+dest_files=["res://.godot/imported/pia.dialogue-6ffb4c0a1dd4621f6a350e83ec461365.tres"]
+
+[params]
+
+defaults=true

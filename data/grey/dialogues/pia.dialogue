@@ -1,0 +1,42 @@
+# Пия (серая арка)
+# who: pia
+# label: Заговорить
+using World
+
+~ start
+Пия: Ой! Напугал.
+- Ты видела Косого у брода? [ID:g_pia_hanged] => hanged
+- Лента нашлась? [if check("knows_of:noah.veronika.lie_exposed") /] [ID:g_pia_ribbon] => ribbon
+- Ничего. [ID:g_pia_bye] => END
+
+~ hanged
+Пия: Видела. Я теперь к броду с закрытыми глазами хожу. [#mood=afraid]
+Пия: Лийка говорит, он ночью слезает. Врёт ведь? Скажи, что врёт.
+- Врёт. [#favor] [ID:g_pia_calm] => calm
+- Слезает. И считает, кто сегодня смеялся. [#cruel_of=g_pia_calm] [ID:g_pia_scare] => scare
+- … [ID:g_pia_silent] => END
+
+~ calm
+Пия: Вот и я говорю! [#mood=calm]
+Пия: На, это тебе. Мать не заметит.
+do apply("trust:pia+1")
+do apply("item_give:bread")
+=> END
+
+~ scare
+Пия: Не надо… Не говори так. [#mood=cry]
+do apply("fear:pia+1")
+=> END
+
+~ ribbon
+Пия: Нет. Я уж всё перерыла.
+Пия: Верка сказала, под мамой поискать. А мама тяжёлая.
+- Её взяла Вероника. [#fact] [ID:g_pia_told] => told
+- Найдётся. [ID:g_pia_wait] => END
+
+~ told
+Пия: Верка? Да ну. Она же смеялась со мной.
+Пия: …Она и сейчас смеётся.
+do apply("trust:pia.veronika-2")
+do apply("trust:pia+1")
+=> END

@@ -121,7 +121,7 @@
 	},
 	"shchuka": {
 		"want": {
-			"label": "Выкупить сестру",
+			"label": "Чтобы сестра жила в достатке",
 			"shows": [
 				"at:{who},mercs_tent"
 			]
@@ -150,6 +150,9 @@
 				"id": "warns",
 				"if": [
 					"time:d3 13:00-d5 00:00"
+				],
+				"then": [
+					"trust:shchuka.horst-1"
 				]
 			},
 			{
@@ -217,6 +220,9 @@
 				"id": "drunk",
 				"if": [
 					"state:sivy.drunk>=2"
+				],
+				"then": [
+					"fear:agnes.sivy+1"
 				]
 			},
 			{
@@ -243,6 +249,311 @@
 			{
 				"id": "kept",
 				"label": "Агнес осталась при нём",
+				"if": []
+			}
+		]
+	},
+	"horst": {
+		"want": {
+			"label": "Чтобы боялись и не спрашивали",
+			"shows": [
+				"doing:{who}==train"
+			]
+		},
+		"fear": {
+			"label": "Яда",
+			"shows": [
+				"at:{who},campfire",
+				"at:sivy,campfire",
+				"near:{who},noah"
+			]
+		},
+		"contradiction": "Боится умереть так же, как тот, кого убил.",
+		"stages": [
+			{
+				"id": "waits",
+				"if": []
+			},
+			{
+				"id": "marches",
+				"if": [
+					"time:d2 20:00-d5 00:00"
+				]
+			},
+			{
+				"id": "warned",
+				"if": [
+					"any:flag:shchuka_on_duty|time:d3 13:00-d5 00:00"
+				]
+			},
+			{
+				"id": "feasts",
+				"if": [
+					"doing:horst==feast"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "listened",
+				"label": "послушал мальчишку",
+				"if": [
+					"flag:horst_saw_proof"
+				]
+			},
+			{
+				"id": "deaf",
+				"label": "так никого и не послушал",
+				"if": []
+			}
+		]
+	},
+	"yon": {
+		"want": {
+			"label": "Корчму у дороги и Веронику в ней",
+			"shows": [
+				"near:{who},veronika"
+			]
+		},
+		"fear": {
+			"label": "Что жестянку найдут",
+			"shows": [
+				"at:{who},kitchen_tent",
+				"near:{who},noah"
+			]
+		},
+		"contradiction": "Копит зубы мертвецов на живой дом.",
+		"leans_on": [
+			"veronika"
+		],
+		"stages": [
+			{
+				"id": "cooks",
+				"if": []
+			},
+			{
+				"id": "courts",
+				"if": [
+					"near:yon,veronika",
+					"at:yon,campfire"
+				],
+				"then": [
+					"trust:veronika.yon-1"
+				]
+			},
+			{
+				"id": "robbed",
+				"if": [
+					"flag:teeth_gone",
+					"at:yon,kitchen_tent"
+				]
+			},
+			{
+				"id": "knows",
+				"if": [
+					"flag:teeth_solved"
+				]
+			}
+		],
+		"fallback": [
+			{
+				"id": "alone",
+				"if": []
+			}
+		],
+		"results": [
+			{
+				"id": "bitter",
+				"label": "узнал цену своей корчме",
+				"if": [
+					"flag:teeth_solved"
+				]
+			},
+			{
+				"id": "robbed",
+				"label": "остался без жестянки",
+				"if": [
+					"flag:teeth_gone"
+				]
+			},
+			{
+				"id": "dreams",
+				"label": "всё ещё копит",
+				"if": []
+			}
+		]
+	},
+	"veronika": {
+		"want": {
+			"label": "Срезать зубы Йона и сбежать",
+			"shows": [
+				"near:{who},yon"
+			]
+		},
+		"fear": {
+			"label": "Стать как Матильда",
+			"shows": [
+				"near:{who},matilda",
+				"near:{who},noah"
+			]
+		},
+		"contradiction": "Ненавидит тех, кому досталось больше, и крадёт у тех, кому меньше.",
+		"stages": [
+			{
+				"id": "envies",
+				"if": []
+			},
+			{
+				"id": "pays",
+				"if": [
+					"at:veronika,healer_tent"
+				],
+				"then": [
+					"trust:veronika.hilda+1"
+				]
+			},
+			{
+				"id": "steals",
+				"if": [
+					"flag:teeth_gone"
+				]
+			},
+			{
+				"id": "caught",
+				"if": [
+					"flag:teeth_solved"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "caught",
+				"label": "попалась Йону",
+				"if": [
+					"flag:teeth_solved"
+				]
+			},
+			{
+				"id": "rich",
+				"label": "осталась с жестянкой",
+				"if": [
+					"flag:teeth_gone"
+				]
+			},
+			{
+				"id": "waits",
+				"label": "ждёт своего часа",
+				"if": []
+			}
+		]
+	},
+	"matilda": {
+		"want": {
+			"label": "Быть хоть кому-то нужной",
+			"shows": [
+				"at:{who},ford"
+			]
+		},
+		"fear": {
+			"label": "Что бросят на дороге",
+			"shows": [
+				"doing:{who}==drink",
+				"near:{who},noah"
+			]
+		},
+		"contradiction": "Любит дочерей и винит их в том, что постарела.",
+		"stages": [
+			{
+				"id": "washes",
+				"if": []
+			},
+			{
+				"id": "drinks",
+				"if": [
+					"doing:matilda==drink"
+				]
+			},
+			{
+				"id": "talks",
+				"if": [
+					"any:flag:matilda_told|flag:matilda_kept"
+				]
+			},
+			{
+				"id": "marches",
+				"if": [
+					"flag:night_survived"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "betrayed",
+				"label": "поплатилась за язык",
+				"if": [
+					"flag:matilda_told"
+				]
+			},
+			{
+				"id": "drinks",
+				"label": "пьёт дальше",
+				"if": []
+			}
+		]
+	},
+	"hilda": {
+		"want": {
+			"label": "Понять, что с Ноем",
+			"shows": [
+				"doing:{who}==watch_noah"
+			]
+		},
+		"fear": {
+			"label": "Костра",
+			"shows": [
+				"near:{who},horst",
+				"near:{who},noah"
+			]
+		},
+		"contradiction": "Первая заметит в мальчике неладное — и первая это спрячет.",
+		"stages": [
+			{
+				"id": "heals",
+				"if": []
+			},
+			{
+				"id": "counts",
+				"if": [
+					"time:d2 10:00-d5 00:00"
+				]
+			},
+			{
+				"id": "watches",
+				"if": [
+					"count:witchcraft>=1"
+				],
+				"then": [
+					"trust:hilda+1"
+				]
+			},
+			{
+				"id": "hides",
+				"if": [
+					"count:witchcraft>=2"
+				]
+			}
+		],
+		"results": [
+			{
+				"id": "hides",
+				"label": "прячет чужую тайну",
+				"if": [
+					"count:witchcraft>=1"
+				]
+			},
+			{
+				"id": "heals",
+				"label": "шьёт дальше",
 				"if": []
 			}
 		]

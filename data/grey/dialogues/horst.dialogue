@@ -8,6 +8,8 @@ using World
 - В лесу гоблины. Они ждут, когда лагерь уснёт. [if check("fact:goblins_wait_sleep") /] [#fact, #uses=goblins_wait_sleep, #lie=shchuka] [ID:g_horst_goblins] => goblins
 - На пиру всех хотят усыпить. [if check("fact:agnes_will_drug_feast") /] [#fact] [ID:g_horst_drug] => words
 - Этой ночью все умрут. И ты. [#threaten, #risky, #angry=rage] [ID:g_horst_fear] => rage
+- Вот башмак с опушки. Девушек уводят гоблины. Ночью придут и за нами. [if check("item:shoe") and check("fact:massacre_seen") and check("fact:goblins_wait_sleep") and check("time:d2 06:00-d3 22:00") and not check("flag:shchuka_on_duty") /] [#fact] [ID:g_horst_proof] => proof
+- Это лежало за опушкой, капитан. [if check("item:shoe") and not check("fact:massacre_seen") /] [#risky] [ID:g_horst_shoe] => shoe
 - Ничего, капитан. [ID:g_horst_bye] => END
 
 ~ goblins
@@ -35,4 +37,20 @@ do apply("event:sivy_cuffs")
 Хорст: Сивый. [#mood=angry]
 Хорст: Убери щенка. И объясни ему, с кем он говорит.
 do apply("event:sivy_cuffs")
+=> END
+
+~ proof
+Хорст: Дай сюда. [#mood=wary]
+Хорст: След рядом был? Мелкий, босой?
+Хорст: Значит, не мои. Это хорошо. И не деревенские. Это плохо.
+Хорст: Щука ночь пира стоит в дозоре. Трезвый. А ты держи язык за зубами.
+do apply("item_take:shoe")
+do apply("event:horst_heeds")
+=> END
+
+~ shoe
+Хорст: Бабий башмак. [#mood=wary]
+Хорст: Деревня орёт, что мы держим их дочерей. А ты ходишь с этим по лагерю.
+Хорст: Выбрось. Увижу ещё раз — понесёшь на тот берег сам.
+do apply("learn:girls_missing")
 => END

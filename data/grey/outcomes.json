@@ -152,7 +152,8 @@
 		{
 			"if": [
 				"flag:shchuka_on_duty",
-				"flag:watch_asleep"
+				"flag:watch_asleep",
+				"!flag:horst_saw_proof"
 			],
 			"outcomes": [
 				"night_passed",
@@ -163,13 +164,55 @@
 		{
 			"if": [
 				"flag:shchuka_on_duty",
-				"!flag:watch_asleep"
+				"!flag:watch_asleep",
+				"!flag:horst_saw_proof"
 			],
 			"outcomes": [
 				"night_passed",
 				"agnes_gone"
 			],
 			"text": "Щука простоял в дозоре до рассвета — трезвый и злой. Он так и не узнал, кто его оговорил."
+		},
+		{
+			"if": [
+				"flag:horst_saw_proof"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Хорст велел выбросить башмак. Щука его подобрал и убрал за пазуху."
+		},
+		{
+			"if": [
+				"flag:matilda_told"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Матильда теперь пьёт молча. Девочки знают, чьи это были уши."
+		},
+		{
+			"if": [
+				"flag:teeth_solved"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Про корчму Йон больше не говорит."
+		},
+		{
+			"if": [
+				"flag:teeth_gone",
+				"!flag:teeth_solved"
+			],
+			"outcomes": [
+				"night_passed",
+				"agnes_gone"
+			],
+			"text": "Жестянку так и не нашли. Йон бьёт половником всех по очереди."
 		},
 		{
 			"if": [

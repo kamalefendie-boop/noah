@@ -8,6 +8,8 @@ using World
 - У тебя траву таскают? [if check("fact:hilda_missing_herb") /] [#fact, #uses=hilda_missing_herb, #lie=yon] [ID:g_hilda_herb] => herb
 - Что это за трава? [if check("item:agnes_bundle") /] [#fact] [ID:g_hilda_bundle] => bundle
 - Что у тебя покупала Вероника? [if check("fact:veronika_buys") /] [#leverage, #uses=veronika_buys, #lie=matilda] [ID:g_hilda_veronika] => veronika
+- Чей это башмак? [if check("item:shoe") /] [ID:g_hilda_shoe] => shoe
+- Отчего умер прежний капитан? [if check("fact:matilda_blames_laska") /] [#risky] [ID:g_hilda_mercer] => mercer
 - Ничего. [ID:g_hilda_bye] => END
 
 ~ herb
@@ -41,4 +43,17 @@ do apply("learn:hilda_missing_herb")
 Хильда: Не сонную, если ты об этом. [#mood=wary]
 Хильда: Своё, бабье. Тебе знать незачем. Йону — тем более.
 do apply("learn:veronika_potion")
+=> END
+
+~ shoe
+Хильда: Деревенский. Подошву сами режут. [#mood=wary]
+Хильда: Три девки за неделю. А в отряде новых баб нет, я бы знала.
+Хильда: Вот и думай, мальчик, куда они пошли.
+do apply("learn:girls_missing")
+=> END
+
+~ mercer
+Хильда: От живота. [#mood=wary]
+Хильда: Матильда языком метёт? Скажи ей — пусть пьёт молча.
+Хильда: И ты не спрашивай. Живее будешь.
 => END

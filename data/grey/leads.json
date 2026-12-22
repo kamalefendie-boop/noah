@@ -130,6 +130,36 @@
 			"closes_on": [
 				"any:flag:scouts_dead|death:goblin_spear|death:goblin_blade|death:goblin_arrow"
 			]
+		},
+		{
+			"id": "who_takes_girls",
+			"text": "Кто уводит девушек из деревни?",
+			"opens_on": [
+				"fact:girls_missing"
+			],
+			"closes_on": [
+				"fact:goblins_took_girls"
+			]
+		},
+		{
+			"id": "who_killed_mercer",
+			"text": "Отчего умер прежний капитан?",
+			"opens_on": [
+				"fact:matilda_blames_laska"
+			],
+			"closes_on": [
+				"fact:horst_poisoned_mercer"
+			]
+		},
+		{
+			"id": "who_took_teeth",
+			"text": "Кто унёс жестянку Йона?",
+			"opens_on": [
+				"fact:teeth_are_gone"
+			],
+			"closes_on": [
+				"any:fact:veronika_took_teeth|flag:teeth_solved"
+			]
 		}
 	]
 }

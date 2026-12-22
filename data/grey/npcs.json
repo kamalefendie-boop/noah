@@ -14,6 +14,12 @@
 				"shows": [
 					"flag:outcast"
 				]
+			},
+			"hates_idlers": {
+				"shows": [
+					"doing:horst==train",
+					"near:horst,noah"
+				]
 			}
 		},
 		"name": "Хорст",
@@ -28,7 +34,21 @@
 			"captain_tent"
 		],
 		"keeps_at": "captain_tent",
-		"cause": "beaten_horst"
+		"cause": "beaten_horst",
+		"relations": {
+			"sivy": {
+				"trust": 3
+			},
+			"laska": {
+				"trust": 2
+			},
+			"shchuka": {
+				"trust": 1
+			},
+			"hilda": {
+				"trust": -1
+			}
+		}
 	},
 	"sivy": {
 		"character": {
@@ -38,7 +58,12 @@
 					"near:sivy,noah"
 				]
 			},
-			"guards:agnes": {}
+			"guards:agnes": {},
+			"hits_weak": {
+				"shows": [
+					"near:sivy,agnes"
+				]
+			}
 		},
 		"name": "Сивый",
 		"idler_line": "Чего встал, щенок? Ноги лишние?",
@@ -94,7 +119,21 @@
 				97
 			]
 		},
-		"keeps_at": "sivy_tent"
+		"keeps_at": "sivy_tent",
+		"to_noah": {
+			"trust": -1
+		},
+		"relations": {
+			"horst": {
+				"trust": 3
+			},
+			"shchuka": {
+				"trust": -2
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
 	},
 	"shchuka": {
 		"roles": [
@@ -103,6 +142,12 @@
 		"character": {
 			"armed": {
 				"shows": [
+					"near:shchuka,noah"
+				]
+			},
+			"hates_lies": {
+				"shows": [
+					"at:shchuka,campfire",
 					"near:shchuka,noah"
 				]
 			}
@@ -137,7 +182,24 @@
 			"mercs_tent"
 		],
 		"keeps_at": "mercs_tent",
-		"cause": "beaten_shchuka"
+		"cause": "beaten_shchuka",
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"sivy": {
+				"trust": -2
+			},
+			"agnes": {
+				"trust": 2
+			},
+			"veronika": {
+				"trust": -1
+			},
+			"horst": {
+				"trust": 1
+			}
+		}
 	},
 	"laska": {
 		"character": {
@@ -149,6 +211,12 @@
 			"guards_things": {
 				"shows": [
 					"at:noah,laska_tent"
+				]
+			},
+			"hates_thieves": {
+				"shows": [
+					"doing:laska==count",
+					"near:laska,noah"
 				]
 			}
 		},
@@ -195,7 +263,22 @@
 				50
 			]
 		},
-		"keeps_at": "laska_tent"
+		"keeps_at": "laska_tent",
+		"relations": {
+			"horst": {
+				"trust": 1,
+				"fear": 1
+			},
+			"matilda": {
+				"trust": -1
+			},
+			"veronika": {
+				"trust": -1
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
 	},
 	"agnes": {
 		"name": "Агнес",
@@ -213,7 +296,29 @@
 				"sign": "крестится"
 			}
 		],
-		"catch_zones": []
+		"catch_zones": [],
+		"character": {
+			"fears_boss": {
+				"shows": [
+					"near:agnes,sivy"
+				]
+			}
+		},
+		"to_noah": {
+			"trust": -1
+		},
+		"relations": {
+			"sivy": {
+				"trust": -3,
+				"fear": 3
+			},
+			"veronika": {
+				"trust": -2
+			},
+			"shchuka": {
+				"trust": 1
+			}
+		}
 	},
 	"yon": {
 		"roles": [
@@ -229,6 +334,17 @@
 			"teaches:cooking": {
 				"shows": [
 					"doing:yon==cook"
+				]
+			},
+			"greedy": {
+				"shows": [
+					"at:yon,kitchen_tent",
+					"near:yon,noah"
+				]
+			},
+			"drinks": {
+				"shows": [
+					"doing:yon==feast"
 				]
 			}
 		},
@@ -275,7 +391,18 @@
 			]
 		},
 		"keeps_at": "kitchen_tent",
-		"cause": "beaten_yon"
+		"cause": "beaten_yon",
+		"relations": {
+			"veronika": {
+				"trust": 2
+			},
+			"matilda": {
+				"trust": -1
+			},
+			"horst": {
+				"fear": 1
+			}
+		}
 	},
 	"hilda": {
 		"roles": [
@@ -299,7 +426,19 @@
 		"fighter": false,
 		"armor": "none",
 		"woman": true,
-		"catch_zones": []
+		"catch_zones": [],
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"horst": {
+				"trust": -1,
+				"fear": 1
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
 	},
 	"patrol_1": {
 		"nameless": "patrol",
@@ -387,7 +526,25 @@
 		"traits": [
 			"meat_shield"
 		],
-		"portrait": "pia"
+		"portrait": "pia",
+		"character": {
+			"hates_lies": {
+				"shows": [
+					"near:lia,matilda"
+				]
+			}
+		},
+		"relations": {
+			"pia": {
+				"trust": 3
+			},
+			"matilda": {
+				"trust": 2
+			},
+			"veronika": {
+				"trust": -1
+			}
+		}
 	},
 	"pia": {
 		"name": "Пия",
@@ -407,7 +564,22 @@
 		"woman": true,
 		"traits": [
 			"meat_shield"
-		]
+		],
+		"character": {
+			"fears_dark": {},
+			"superstitious": {}
+		},
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"lia": {
+				"trust": 3
+			},
+			"matilda": {
+				"trust": 2
+			}
+		}
 	},
 	"veronika": {
 		"name": "Вероника",
@@ -424,6 +596,28 @@
 				2,
 				3
 			]
+		},
+		"character": {
+			"greedy": {
+				"shows": [
+					"near:veronika,yon"
+				]
+			}
+		},
+		"relations": {
+			"agnes": {
+				"trust": -2
+			},
+			"laska": {
+				"trust": -1,
+				"fear": 1
+			},
+			"yon": {
+				"trust": -1
+			},
+			"matilda": {
+				"trust": -1
+			}
 		}
 	},
 	"matilda": {
@@ -441,6 +635,30 @@
 				3,
 				5
 			]
-		}
+		},
+		"character": {
+			"drinks": {
+				"shows": [
+					"doing:matilda==drink"
+				]
+			},
+			"superstitious": {}
+		},
+		"relations": {
+			"laska": {
+				"trust": -2,
+				"fear": 1
+			},
+			"yon": {
+				"trust": -1
+			},
+			"lia": {
+				"trust": 1
+			},
+			"pia": {
+				"trust": 1
+			}
+		},
+		"idler_line": "Чего встал? Ведро в руки — и к броду."
 	}
 }

@@ -5336,6 +5336,21 @@
 				48.0,
 				87.0
 			]
+		},
+		{
+			"from": "d3 12:45",
+			"to": "d3 13:20",
+			"at": "kitchen_tent",
+			"do": "rummage",
+			"if": [
+				"!out:yon"
+			],
+			"priority": 2.0,
+			"spot": 1,
+			"face": [
+				63.0,
+				98.0
+			]
 		}
 	],
 	"matilda": [
