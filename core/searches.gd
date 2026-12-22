@@ -9,8 +9,6 @@ class_name Searches
 ## карманы: тайник не находят. Нет раздела search — обыска нет.
 
 const WHAT: String = "search"
-## Поводы, по порядку проверки.
-const REASONS: Array[String] = ["zone", "knows", "notice"]
 const KEYS: Array[String] = ["traits", "zones", "knows_acts", "notice_from", "cooldown_minutes",
 		"give_up_minutes", "refuse_trust", "lines"]
 ## Тексты окна и реплик без сеттинга; catches.json → search.lines их заменяет. {name} — кто требует.

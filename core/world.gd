@@ -5,8 +5,6 @@ extends Node
 ## Сигнал ticked — только для интерфейса, логика на него не подписывается.
 
 signal ticked
-## В данных нашлась ошибка уже в игре (runtime_data_error) — только для интерфейса.
-signal data_errors_changed
 
 ## Автосохранение раз в 5 игровых минут.
 const AUTOSAVE_EVERY_STEPS: int = 40
@@ -129,16 +127,6 @@ func check_start(errors: Array[String]) -> void:
 			errors.append("start.json: нет вещи «%s»" % it)
 
 
-## Ошибка данных, которая видна только в игре (второй start_combat при идущем бое): в список ошибок
-## данных (красным в углу) один раз и в консоль. Мир от неё не меняется.
-func runtime_data_error(text: String) -> void:
-	if data_errors.has(text):
-		return
-	data_errors.append(text)
-	push_warning("Данные арки: " + text)
-	data_errors_changed.emit()
-
-
 ## Поля людей (npcs.json) — только известные (ArcData.NPC_KEYS), как поля событий (Timeline.EVENT_KEYS).
 ## В реестре систем, Systems.loaders.
 func check_npcs(errors: Array[String]) -> void:
@@ -201,11 +189,6 @@ func _compiled(v: Variant, is_condition: bool) -> Array[Dictionary]:
 ## Принять команду игрока. Она будет записана и применена в начале следующего шага.
 func submit(cmd: String) -> void:
 	queue.append(cmd)
-
-
-## Ход Ноя по логике мира (автопоручение), а не по команде игрока: в запись не пишется.
-func route_noah(target: Vector2i, s: int) -> void:
-	Body.route(target, s)
 
 
 ## Применить команды без шага мира (журнал на паузе: Ctrl, «связать факты»). Время стоит.
