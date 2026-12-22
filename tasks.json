@@ -152,16 +152,14 @@
       "areas": [
         "addons/debug_draw_3d",
         "addons/debug_menu",
-        "project.godot",
-        "docs/code-notes.md",
         "tools/debug",
         "tests/test_debug_addons.gd",
         "tests/test_debug_addons.gd.uid",
         "scenes/dev_tools.gd",
         "scenes/dev_tools.gd.uid"
       ],
-      "note": "ac9c51db, GUT 1744/1744, запуск и снимок MCP проверены. Жду Actions и автора.",
-      "updated": "2026-12-22T01:21:07+00:00",
+      "note": "ac9c51db, GUT 1744/1744, MCP, Windows и Linux CI зелёные. Готово к просмотру автором.",
+      "updated": "2026-12-22T01:34:07+00:00",
       "slot": true,
       "pr": 457
     }
