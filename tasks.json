@@ -152,7 +152,8 @@
         "core/world_state.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T12:57:05+00:00"
+      "updated": "2026-12-22T13:27:40+00:00",
+      "slot": true
     }
   }
 }
