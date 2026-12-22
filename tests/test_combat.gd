@@ -169,6 +169,31 @@ func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> 
 	assert_true(FallenState.of().bodies[0].knives.is_empty())
 
 
+## В бою забрать нож из павшего — действие хода: после удара или броска уже нельзя, и наоборот (#474).
+func test_recovering_knives_in_combat_costs_the_action() -> void:
+	Combat.start("goblin_ravine")
+	var c: Dictionary = WorldState.combat
+	WorldState.items["knives"] = 1
+	var at: Vector2i = WorldState.noah_cell() + WorldState.DIRS[WorldState.noah_dir]
+	var body: Dictionary = {"uid": "x", "battle": "goblin_ravine", "kind": "goblin", "ai": "melee", "armor": "none",
+			"x": at.x, "y": at.y, "dir": 0, "impact": "knife", "impact_side": 0,
+			"knives": [{"part": "body", "side": 0}, {"part": "arm", "side": 0}]}
+	FallenState.of().bodies.append(body)
+	assert_true(Combat.is_noah_turn())
+	c["acted"] = true
+	assert_false(Combat.can_recover(0), "действие потрачено")
+	World.submit("crecover:0")
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), 1)
+	c["acted"] = false
+	assert_true(Combat.can_recover(0))
+	World.submit("crecover:0")
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа одним действием")
+	assert_true(bool(c["acted"]))
+	assert_true(bool(c["noah_worked"]), "работа в свой ход — от неё устают")
+
+
 func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 	_start()
 	World.submit("cend")

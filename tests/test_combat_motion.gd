@@ -474,6 +474,7 @@ func test_fatal_throw_keeps_knife_attached_during_fall_then_allows_pickup() -> v
 	assert_eq(count, 0)
 	assert_false(Combat.can_recover(0))
 	WorldState.noah_x = 4
+	WorldState.combat["acted"] = false  # следующий ход: бросок был действием, забрать нож — тоже
 	assert_true(Combat.can_recover(0))
 	World.submit("crecover:0")
 	World.step()

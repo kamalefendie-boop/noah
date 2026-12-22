@@ -155,7 +155,9 @@ func _field_hint() -> void:
 	if corpse >= 0 and corpse < FallenState.of().bodies.size() and not FallenState.of().bodies[corpse].knives.is_empty():
 		var count: int = FallenState.of().bodies[corpse].knives.size()
 		_hover.text = "Забрать нож · ЛКМ" if count == 1 else "Забрать ножи ×%d · ЛКМ" % count
-		if not Combat.can_recover(corpse):
+		if WorldState.combat["acted"]:
+			_hover.text = "Забрать нож · действие уже потрачено"
+		elif not Combat.can_recover(corpse):
 			_hover.text = "Подойти к телу"
 		_hover.modulate = Marks.JADE
 		_hover.show()
