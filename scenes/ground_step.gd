@@ -162,6 +162,8 @@ func _stop(sk: Skeleton3D, key: String) -> void:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
+	if sk.has_node(^"HorstIK"):
+		return
 	var key := player.current_animation
 	if previous.is_empty() or sk.global_position.distance_to(last_root) > .55:
 		reset()

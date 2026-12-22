@@ -161,6 +161,10 @@ func _process_modification() -> void:
 	if sk == null or main == null or not visible:
 		return
 	sync_draw()
+	if sk.has_node(^"HorstIK"):
+		# В пробе руки ведут узлы IK. Оставляем видимость и выпадение оружия.
+		_fall(sk)
+		return
 	var pulling := player != null and player.assigned_animation.begins_with("draw/")
 	var recorded: bool = pulling or (player != null and (player.assigned_animation.begins_with("fight/") or player.assigned_animation.begins_with("arms/")) \
 			and preload("res://scenes/cast_style.gd").data.recordings.has(player.get_meta(&"cast_style", "")))

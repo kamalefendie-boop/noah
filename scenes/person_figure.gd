@@ -188,6 +188,9 @@ func build_model(node: Node3D, key: String, order: int = 0, printed: bool = fals
 		equipment.name = "Equipment"
 		sk.add_child(equipment)
 		equipment.equip(_anim, ITEMS[key], key == "knight")
+		const Trial := preload("res://scenes/horst_ik/targets.gd")
+		if key == "horst" and Trial.enabled:
+			Trial.new().install(sk, equipment)
 	else:
 		var palms: Gear.Pose = Gear.Pose.new()
 		palms.locomotion = _anim

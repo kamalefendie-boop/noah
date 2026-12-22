@@ -104,6 +104,8 @@ var _knife_return := false
 
 
 func attack_blend(sk: Skeleton3D, rate: float, impact: float, seconds: float, shot: bool) -> bool:
+	if sk.has_node(^"HorstIK"):
+		return false
 	var guard: String = player.get_meta(&"guard_key","")
 	if guard.is_empty() or not player.has_animation(guard):
 		return false
@@ -382,6 +384,8 @@ func withdraw() -> void:
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
+	if sk.has_node(^"HorstIK"):
+		return
 	if legs.is_empty() or not is_instance_valid(player):
 		return
 	if pivoting:
