@@ -223,14 +223,10 @@
         "tests/test_camp_circle.gd",
         "tests/test_camp_circle.gd.uid",
         "tests/test_map_air.gd",
-        "tests/test_map_air.gd.uid",
-        "data/arc1/snapshots",
-        "data/arc1/paths",
-        "data/grey/snapshots",
-        "data/grey/paths"
+        "tests/test_map_air.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-22T02:08:47+00:00"
+      "updated": "2026-12-22T02:21:58+00:00"
     }
   }
 }
