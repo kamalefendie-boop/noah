@@ -147,7 +147,7 @@
       "issue": 503,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/settings.gd",
@@ -169,9 +169,10 @@
         "tests/test_scene.gd",
         "tests/test_wayfinding.gd"
       ],
-      "note": "",
-      "updated": "2026-12-22T23:51:10+00:00",
-      "slot": true
+      "note": "Ждём проверки GitHub",
+      "updated": "2026-12-22T23:51:13+00:00",
+      "slot": true,
+      "pr": 505
     },
     "NO-506": {
       "title": "Отыгрыш 23.12, часть 2: палатки, поимки, убийство, предметы",
