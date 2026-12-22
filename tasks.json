@@ -206,7 +206,14 @@
       "issue": 498,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/sound",
+        "audio/menu"
+      ],
+      "note": "",
+      "updated": "2026-12-22T22:26:24+00:00"
     }
   }
 }
