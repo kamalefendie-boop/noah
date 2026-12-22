@@ -125,8 +125,8 @@
         "docs/cast-styles.md"
       ],
       "note": "Только документы, CI не нужен",
-      "updated": "2026-12-22T18:53:56+00:00",
-      "merging": false,
+      "updated": "2026-12-22T18:53:59+00:00",
+      "merging": true,
       "merged": true,
       "slot": true,
       "pr": 485
