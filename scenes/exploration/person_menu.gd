@@ -182,19 +182,21 @@ func open_for(who: String, run: bool) -> void:
 
 ## Место панели выбирается один раз, когда её открыли: дальше она стоит у человека и не прыгает
 ## (решение автора 23.12.2026, #503). Раньше сторона пересчитывалась каждый кадр, и подписи под курсором
-## гоняли панель по экрану. Сдвиг — вместе с человеком на экране (приближение, окно).
+## гоняли панель по экрану. Сдвиг — вместе с человеком на экране; заново место ищем, только когда
+## сменились приближение, окно или сама панель, либо прежнее ушло за край.
 var _pinned: Vector2 = Vector2.INF
-var _pinned_size: Vector2
+var _pinned_for: Array = []
 
 
 func pin(at: Vector2, bounds: Vector2, gap: float, occupied: Array[Rect2] = []) -> void:
-	if _pinned == Vector2.INF or _pinned_size != size:
-		place(at, bounds, gap, occupied)
-		_pinned = position - at
-		_pinned_size = size
-		return
 	var frame: Rect2 = Rect2(Vector2(8, 8), bounds - Vector2(16, 16))
-	position = (at + _pinned).clamp(frame.position, (frame.end - size).max(frame.position)).round()
+	var kept: Array = [size, bounds, gap]
+	if _pinned != Vector2.INF and _pinned_for == kept and frame.grow(1).encloses(Rect2(at + _pinned, size)):
+		position = (at + _pinned).round()
+		return
+	place(at, bounds, gap, occupied)
+	_pinned = position - at
+	_pinned_for = kept
 
 
 ## Сохраняем привычную сторону, пока она свободна. У края проверяем

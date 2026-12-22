@@ -82,6 +82,8 @@ func test_menu_follows_target_and_avoids_people_and_names() -> void:
 				view._pointed = target
 				view._update_people()
 				view._figure_labels.layout(camp._camera, view.noah, view._people, view._units, target)
+				# Открытая панель места не меняет (#503); обходить людей и имена обязана заново открытая.
+				camp.menu._pinned = Vector2.INF
 				camp._field_layout.arrange()
 				var panel: Rect2 = camp.menu.get_global_rect()
 				assert_true(camp.menu.visible)
