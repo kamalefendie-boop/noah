@@ -178,7 +178,16 @@
       "issue": 480,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "scenes/combat_motion.gd",
+        "scenes/combat_footwork.gd",
+        "scenes/cast_equipment.gd",
+        "tests/test_combat_motion.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-22T17:55:06+00:00"
     }
   }
 }

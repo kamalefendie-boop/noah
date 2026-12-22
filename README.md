@@ -26,4 +26,4 @@
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
 | [NO-476](https://github.com/kamalefendie-boop/noah/issues/476) | Ранний вечерний сон двигает точку возврата | На ревью | agent-864c8a764cfd3b92 | [PR #478](https://github.com/kamalefendie-boop/noah/pull/478) · GUT 1801/1801, снимки и пути без изменений · core/body.gd, data/return_points.json, tests/test_night_wake.gd, tests/test_wake_points.gd, tools/fuzz_loop_impl.gd, docs/world-system.md, docs/code-notes.md |
-| [NO-480](https://github.com/kamalefendie-boop/noah/issues/480) | Удар без лишних шагов: записи играют как есть | Свободно | — |  |
+| [NO-480](https://github.com/kamalefendie-boop/noah/issues/480) | Удар без лишних шагов: записи играют как есть | В работе | agent-b35492f5faa93813 | scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, tests/test_combat_motion.gd |
