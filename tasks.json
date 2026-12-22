@@ -152,28 +152,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-476": {
-      "title": "Ранний вечерний сон двигает точку возврата",
-      "issue": 476,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/body.gd",
-        "data/return_points.json",
-        "tests/test_night_wake.gd",
-        "tests/test_wake_points.gd",
-        "tools/fuzz_loop_impl.gd",
-        "docs/world-system.md",
-        "docs/code-notes.md"
-      ],
-      "note": "GUT 1801/1801, снимки и пути без изменений",
-      "updated": "2026-12-22T17:55:13+00:00",
-      "slot": true,
-      "pr": 478,
-      "merging": true
-    },
     "NO-480": {
       "title": "Удар без лишних шагов: записи играют как есть",
       "issue": 480,
