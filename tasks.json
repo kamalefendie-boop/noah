@@ -219,7 +219,19 @@
       "issue": 507,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/world_view.gd",
+        "scenes/last_seen.gd",
+        "scenes/last_seen.gd.uid",
+        "scenes/last_seen.gdshader",
+        "scenes/last_seen.gdshader.uid",
+        "tests/test_last_seen.gd",
+        "tests/test_last_seen.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-22T23:52:56+00:00"
     }
   }
 }
