@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-463, NO-476 · Слияние и проверка main — NO-463
+Места PR · Codex 0/3 · Claude 1/5: NO-476 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,7 +21,7 @@
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | Пауза | codex-acec9c4146206888 | Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора. · assets/characters/goblin |
-| [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | На ревью | agent-b35492f5faa93813 | [PR #479](https://github.com/kamalefendie-boop/noah/pull/479) · d4a27c367, снимки и пути без отличий, GUT как в main без LFS; ждёт CI. Это шаг 1 (1 м), дальше переход на 0,5 м · core/actions.gd, core/catches.gd, core/combat.gd, core/combat_fatigue.gd, core/combat_grid.gd, core/combat_strikes.gd, core/dialogues.gd, core/drama.gd, core/errands.gd, core/gossip.gd, core/grid.gd, core/knowledge.gd, core/meetings.gd, core/occupancy.gd, core/paths.gd, core/perception.gd, core/relations.gd, core/responses.gd, core/rules.gd, core/schedules.gd, core/searches.gd, core/senses.gd, core/session_log.gd, core/witnesses.gd, core/world.gd, docs/reviews/grid-half-probe.md, tests/test_grid_half.gd, tests/test_grid_half.gd.uid, tests_perf/test_perf_grid.gd, tests_perf/test_perf_grid.gd.uid, tools/grid_half.py |
+| [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | В работе | agent-b35492f5faa93813 | Шаг 1 слит: PR #479, 9bedd0e15 (1 м, мир тот же). Дальше переход на 0,5 м: место человека, тесты, сцены, карта · core/actions.gd, core/catches.gd, core/combat.gd, core/combat_fatigue.gd, core/combat_grid.gd, core/combat_strikes.gd, core/dialogues.gd, core/drama.gd, core/errands.gd, core/gossip.gd, core/grid.gd, core/knowledge.gd, core/meetings.gd, core/occupancy.gd, core/paths.gd, core/perception.gd, core/relations.gd, core/responses.gd, core/rules.gd, core/schedules.gd, core/searches.gd, core/senses.gd, core/session_log.gd, core/witnesses.gd, core/world.gd, docs/reviews/grid-half-probe.md, tests/test_grid_half.gd, tests/test_grid_half.gd.uid, tests_perf/test_perf_grid.gd, tests_perf/test_perf_grid.gd.uid, tools/grid_half.py |
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |

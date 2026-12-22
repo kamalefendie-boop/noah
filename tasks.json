@@ -118,7 +118,7 @@
       "issue": 463,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "core/actions.gd",
@@ -153,11 +153,10 @@
         "tests_perf/test_perf_grid.gd.uid",
         "tools/grid_half.py"
       ],
-      "note": "d4a27c367, снимки и пути без отличий, GUT как в main без LFS; ждёт CI. Это шаг 1 (1 м), дальше переход на 0,5 м",
-      "updated": "2026-12-22T17:38:37+00:00",
-      "slot": true,
-      "pr": 479,
-      "merging": true
+      "note": "Шаг 1 слит: PR #479, 9bedd0e15 (1 м, мир тот же). Дальше переход на 0,5 м: место человека, тесты, сцены, карта",
+      "updated": "2026-12-22T17:38:54+00:00",
+      "merging": false,
+      "merged": true
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
