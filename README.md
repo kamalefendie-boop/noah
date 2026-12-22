@@ -22,6 +22,6 @@
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | Пауза | codex-acec9c4146206888 | Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора. · assets/characters/goblin |
 | [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | В работе | agent-b35492f5faa93813 | tools/grid_half.py, tests_perf/test_perf_grid.gd, tests_perf/test_perf_grid.gd.uid, docs/reviews/grid-half-probe.md |
-| [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | В работе | agent-864c8a764cfd3b92 | scenes/main.gd |
+| [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | На ревью | agent-864c8a764cfd3b92 | [PR #470](https://github.com/kamalefendie-boop/noah/pull/470) · GUT 1794/1794, снимки и пути без изменений · scenes/main.gd |
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |

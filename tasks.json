@@ -134,14 +134,15 @@
       "issue": 464,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/main.gd"
       ],
-      "note": "",
-      "updated": "2026-12-22T13:59:42+00:00",
-      "slot": true
+      "note": "GUT 1794/1794, снимки и пути без изменений",
+      "updated": "2026-12-22T14:17:34+00:00",
+      "slot": true,
+      "pr": 470
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
