@@ -142,25 +142,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-502": {
-      "title": "Флешбек: оставить звук возврата, убрать наложения музыки",
-      "issue": 502,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "assets/sound",
-        "scenes/sfx.gd",
-        "data/sounds.json",
-        "tests/test_sfx.gd"
-      ],
-      "note": "Ждёт CI",
-      "updated": "2026-12-22T23:40:04+00:00",
-      "slot": true,
-      "pr": 504,
-      "merging": true
-    },
     "NO-503": {
       "title": "Отыгрыш 23.12, часть 1: камера, обучение, подписи, разговор, панель",
       "issue": 503,
