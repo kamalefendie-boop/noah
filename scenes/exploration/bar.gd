@@ -215,14 +215,22 @@ func select_item(item: String) -> void:
 		slot.modulate = Color("ffcc79") if active else Color.WHITE
 
 
-func refresh(words: String) -> void:
+## Строка поручения без повтора слова «Поручение» и рамка по ней. Зовётся на каждый шаг мира: в показе
+## смерти полоса не обновляется, а строка — да (#487).
+func fit_task() -> String:
 	var task: String = _task.text.trim_prefix("Поручение: ")
 	if task != _task.text:
 		_task.max_lines_visible = 3
 		_task.text = task
 		_task.size.y = 0
+		queue_redraw()  # рамка — по новому тексту, даже если высота строки прежняя (#487)
 		if _task.get_line_count() > _task.max_lines_visible:
 			_task.tooltip_text += "\n" + task
+	return task
+
+
+func refresh(words: String) -> void:
+	var task: String = fit_task()
 	if _caption.visible != (task != ""):
 		_caption.visible = task != ""
 		queue_redraw()

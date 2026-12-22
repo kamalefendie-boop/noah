@@ -144,7 +144,7 @@
 			},
 			"response": "default_relation_changed",
 			"speaker": "",
-			"step": 7464,
+			"step": 7264,
 			"type": "relation_changed"
 		}
 	],
@@ -153,7 +153,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "b2e54c56ed96e2fa06ca649dfced318908ffb2afca3104a831952f7dd1d1294a",
+	"fingerprint": "a5b82683d5fd15f1e7fbdb629435de17ec43c0443bcc9ac161cba7807df98f5a",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -281,7 +281,7 @@
 			"debt_until": 0,
 			"dir": 4,
 			"doses": {},
-			"entry": 7,
+			"entry": 8,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],

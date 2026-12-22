@@ -9,7 +9,7 @@ using World
 - На пиру всех хотят усыпить. [if check("fact:agnes_will_drug_feast") /] [#fact] [ID:g_horst_drug] => words
 - Этой ночью все умрут. И ты. [#threaten, #risky, #angry=rage] [ID:g_horst_fear] => rage
 - Вот башмак с опушки. Девушек уводят гоблины. Ночью придут и за нами. [if check("item:shoe") and check("fact:massacre_seen") and check("fact:goblins_wait_sleep") and check("time:d2 06:00-d3 22:00") and not check("flag:shchuka_on_duty") /] [#fact] [ID:g_horst_proof] => proof
-- Это лежало за опушкой, капитан. [if check("item:shoe") and not check("fact:massacre_seen") /] [#risky] [ID:g_horst_shoe] => shoe
+- Это лежало за опушкой, капитан. [if check("item:shoe") and check("any:!fact:massacre_seen|!fact:goblins_wait_sleep") and not check("flag:horst_saw_shoe") /] [#risky] [ID:g_horst_shoe] => shoe
 - Ничего, капитан. [ID:g_horst_bye] => END
 
 ~ goblins
@@ -52,5 +52,6 @@ do apply("event:horst_heeds")
 Хорст: Бабий башмак. [#mood=wary]
 Хорст: Деревня орёт, что мы держим их дочерей. А ты ходишь с этим по лагерю.
 Хорст: Выбрось. Увижу ещё раз — понесёшь на тот берег сам.
+do apply("set:horst_saw_shoe")
 do apply("learn:girls_missing")
 => END

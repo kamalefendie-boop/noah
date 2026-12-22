@@ -238,12 +238,21 @@ static func _say_learned(subject: String, name: String, to: int) -> void:
 	if not shown_on_cards(name):
 		return
 	var learned: Dictionary = ArcData.traits_catalog().get("learned", {})
-	var text: String = str(learned.get("seen" if to >= SEEN else "heard", ""))
+	var text: String = str(learned.get(name, learned.get("seen" if to >= SEEN else "heard", "")))
 	if text == "":
 		return
-	var what: String = label_of(subject, name)
-	text = text.replace("{кто}", name_of(subject)).replace("{черта}", what.substr(0, 1).to_lower() + what.substr(1))
+	var traits: Dictionary = ArcData.traits_catalog().get("traits", {})
+	var what: String = str((traits.get(name.get_slice(":", 0), {}) as Dictionary).get("said", label_of(subject, name)))
+	text = text.replace("{кто}", name_of(subject)).replace("{черта}", _inside(what))
 	Head.noah_thought.emit("face", text)
+
+
+## Подпись посреди фразы: с маленькой буквы, если это не имя человека (#487: «Сивый — агнес…»).
+static func _inside(what: String) -> String:
+	for code: String in ArcData.npc_codes():
+		if what.begins_with(ArcData.npc_name(code)):
+			return what
+	return what.substr(0, 1).to_lower() + what.substr(1)
 
 
 ## Имя на карточке: человек — имя, вид безымянных — прозвище Ноя или подпись вида.
@@ -262,7 +271,10 @@ static func label_of(subject: String, name: String) -> String:
 	if StateSchema.DESIGN_FACETS.has(facet):
 		return str(Designs.facet(subject, facet).get("label", name))
 	var target: String = name.get_slice(":", 1) if name.contains(":") else ""
-	var label: String = str(((cat.get("traits", {}) as Dictionary).get(name.get_slice(":", 0), {}) as Dictionary).get("label", name))
+	var td: Dictionary = (cat.get("traits", {}) as Dictionary).get(name.get_slice(":", 0), {})
+	var label: String = str(td.get("label", name))
+	if bool((ArcData.npcs().get(subject, {}) as Dictionary).get("woman", false)):
+		label = str(td.get("label_f", label))
 	return label.replace("{target}", ArcData.npc_name(target))
 
 

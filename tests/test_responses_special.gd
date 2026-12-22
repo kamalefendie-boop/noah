@@ -36,7 +36,8 @@ func test_last_words_only_when_noah_hears() -> void:
 	assert_eq(near.speaker, "yon", "говорит сам умирающий")
 	var text: String = Responses.describe(near).text
 	assert_true(text.begins_with(ArcData.npc_name("yon")))
-	assert_signal_emitted_with_parameters(Perception, "overheard", ["yon", text])
+	assert_signal_emitted_with_parameters(Perception, "overheard", ["yon", Responses.speech(text)])
+	assert_false(Responses.speech(text).contains(ArcData.npc_name("yon")), "имя на экране ставит сама строка — не дважды")
 	var mid: Dictionary = _die("agnes", Perception.HEAR_FULL + 2)
 	assert_eq(mid.response, "last_words_any", "дальше — обрывками")
 	assert_signal_emitted_with_parameters(Perception, "overheard", ["agnes", "…никому… не говори…"])

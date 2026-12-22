@@ -66,6 +66,7 @@ do apply("set:pro_reported")
 Ласка: На, поешь. С Матильдой я поговорю сама.
 do apply("item_give:bread")
 do apply("set:matilda_told")
+do apply("event_in:120,laska_speaks_to_matilda")
 do apply("trust:laska+2")
 => END
 

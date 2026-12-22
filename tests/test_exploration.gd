@@ -443,3 +443,15 @@ func test_sneak_tracks_clear_of_portrait_eye_and_text_after_resize_and_journal()
 	WorldState.sneak = false
 	camp._update_player_view()
 	assert_false(camp._eye.tracks_rect().has_area())
+
+
+## Ряд кнопок (#487): короткие отдают место длинным, вместе — не шире полосы.
+func test_long_button_takes_what_short_ones_leave() -> void:
+	var script: GDScript = load("res://scenes/exploration/exploration.gd")
+	assert_eq(script.button_limit([100.0, 100.0], 300.0), INF, "всё помещается — никого не режем")
+	var limit: float = script.button_limit([114.0, 96.0, 121.0, 213.0, 109.0, 200.0], 695.0)
+	assert_gt(limit, 695.0 / 6.0, "длинной кнопке — больше равной доли")
+	var total: float = 0.0
+	for w: float in [114.0, 96.0, 121.0, 213.0, 109.0, 200.0]:
+		total += minf(w, limit)
+	assert_lte(total, 695.0)

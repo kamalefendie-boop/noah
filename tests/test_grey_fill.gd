@@ -78,3 +78,52 @@ func test_new_talks_open_and_close() -> void:
 	_advance_to("d2 12:00")
 	for who: String in ["lia", "pia", "matilda", "veronika"]:
 		assert_false(Dialogues.talks_with(who, false).is_empty(), "с %s можно поговорить" % who)
+
+
+## Сцены со временем: люди и правда на месте и не спят (#487) — без Ноя, день за днём.
+func test_people_are_in_place_when_the_scene_is_due() -> void:
+	RunState.no_noah = true
+	WorldState.noah_x = 5
+	WorldState.noah_y = 5
+	var by_id: Dictionary = {}
+	var due: Dictionary = {}
+	for e: Variant in ArcData.events():
+		by_id[str(e["id"])] = e
+		var steps: Array[int] = []
+		if e.has("at"):
+			steps.append(Clock.parse_time(str(e["at"])))
+		elif e.has("piece"):
+			for d: Variant in ((e["piece"] as Dictionary).get("window", []) as Array):
+				steps.append(Clock.parse_time("d%d %s" % [int(d), e["piece"]["time"]]))
+		for s: int in steps:
+			due[s] = (due.get(s, []) as Array) + [str(e["id"]).trim_prefix("dr_")]
+	var bad: Array[String] = []
+	while WorldState.step < Clock.parse_time("d4 00:00"):
+		WorldState.counters["camp_suspicion"] = 0  # иначе Йон бросит котёл и пойдёт искать Ноя
+		for id: Variant in due.get(WorldState.step, []):
+			for c: Variant in (by_id[str(id)] as Dictionary).get("if", []):
+				var t: String = str(c)
+				if t.begins_with("at:") and not t.contains("noah") and not World.check(t):
+					bad.append("%s %s" % [id, t])
+			for l: Variant in (by_id[str(id)] as Dictionary).get("lines", []):
+				if WorldState.npc_state(str(l["who"]), "awake") == 0:
+					bad.append("%s — %s спит" % [id, l["who"]])
+		World.step()
+	RunState.no_noah = false
+	assert_eq(bad, [] as Array[String], "сцену никто не увидит: людей нет на месте")
+
+
+func test_mood_word_follows_gender() -> void:
+	assert_eq(DialogueView.mood_word("calm", true), "спокойна")
+	assert_eq(DialogueView.mood_word("drunk2", false), "пьян в стельку")
+	assert_eq(DialogueView.mood_word("", true), "")
+
+
+## Узнанное о человеке — по-русски: род, имя с большой буквы, желание и страх не слиты с именем (#487).
+func test_learned_words_read_well() -> void:
+	assert_eq(Faces.label_of("pia", "superstitious"), "Суеверна")
+	assert_eq(Faces.label_of("horst", "armed"), "Вооружён")
+	assert_eq(Faces._inside("Агнес — только его"), "Агнес — только его")
+	assert_eq(Faces._inside("Яда"), "яда")
+	var learned: Dictionary = ArcData.traits_catalog()["learned"]
+	assert_true(str(learned["fear"]).contains("боится") and str(learned["want"]).contains("хочет"))

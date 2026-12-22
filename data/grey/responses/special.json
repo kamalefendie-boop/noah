@@ -8,7 +8,7 @@
 		{"id": "g_thought_found_coins", "type": "item_found", "kind": "thought", "participants": {"who": "noah", "item": "coins"}, "cooldown": 480, "text": "Моё теперь. Лишь бы никто не видел."},
 		{"id": "g_thought_found_laxative", "type": "item_found", "kind": "thought", "participants": {"who": "noah", "item": "laxative_herbs"}, "cooldown": 480, "text": "Моё теперь. Лишь бы никто не видел."},
 		{"id": "g_thought_found_bread", "type": "item_found", "kind": "thought", "participants": {"who": "noah", "item": "bread"}, "cooldown": 480, "text": "Хлеб. Спрятать, пока не отняли."},
-		{"id": "g_recall_debt", "type": "noah_acted", "kind": "recall", "past": "relation_changed", "once": true, "text": "{имя}: «Я помню, малой. Всё помню.»"},
+		{"id": "g_recall_debt", "type": "noah_acted", "kind": "recall", "past": "relation_changed", "once": true, "text": "{имя}: «А, опять ты, малой.»"},
 		{"id": "g_met_dead_any", "type": "died", "kind": "met_dead", "text": "{имя}… Дышит. Говорит. А я видел это тело в крови."},
 		{"id": "g_met_dead_agnes", "type": "died", "kind": "met_dead", "participants": {"who": "agnes"}, "text": "Агнес. Идёт, босая. Живая. Только бы не смотреть слишком долго."},
 		{"id": "g_met_dead_shchuka", "type": "died", "kind": "met_dead", "participants": {"who": "shchuka"}, "text": "Щука щурится на солнце. Он не помнит, как лежал. Я помню."},

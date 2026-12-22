@@ -50,6 +50,9 @@
 		{"id": "by_cruel_friend", "type": "noah_acted", "kind": "line", "participants": {"act": "cruel"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_relation": {"trust": 1}, "text": "{свидетель}: «Зачем ты так? Ты же не они.»"},
 		{"id": "by_idle_drinker", "type": "noah_acted", "kind": "line", "participants": {"act": "idle"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["drinks"], "text": "{свидетель}: «Садись, малой. Работа не волк.»"},
 		{"id": "by_threat_bully", "type": "noah_acted", "kind": "line", "participants": {"act": "threat"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["hits_weak"], "text": "{свидетель}: «Ха! Ты меня пугать вздумал?»"},
-		{"id": "by_lie_hater", "type": "noah_acted", "kind": "line", "participants": {"act": "lie_exposed"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["hates_lies"], "text": "{свидетель}: «Соврал — и не покраснел. Запомню.»"}
+		{"id": "by_lie_hater", "type": "noah_acted", "kind": "line", "participants": {"act": "lie_exposed"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["hates_lies"], "text": "{свидетель}: «Соврал — и не покраснел. Запомню.»"},
+		{"id": "by_wound_noah_healer", "type": "wounded", "kind": "line", "participants": {"who": "noah"}, "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["superstitious", "teaches:herbs_wounds"], "text": "{свидетель}: «Сядь. Покажи. Не дёргайся.»"},
+		{"id": "by_wound_other_healer", "type": "wounded", "kind": "line", "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["superstitious", "teaches:herbs_wounds"], "text": "{свидетель}: «Пустите меня. Зажмите вот здесь.»"},
+		{"id": "by_died_healer", "type": "died", "kind": "line", "speaker": "bystander", "group_pause": 30, "pause": 120, "speaker_traits": ["superstitious", "teaches:herbs_wounds"], "text": "{свидетель}: «Всё. Тут мне делать нечего.»"}
 	]
 }
