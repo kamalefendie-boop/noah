@@ -118,7 +118,16 @@
       "issue": 463,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "tools/grid_half.py",
+        "tests_perf/test_perf_grid.gd",
+        "tests_perf/test_perf_grid.gd.uid",
+        "docs/reviews/grid-half-probe.md"
+      ],
+      "note": "",
+      "updated": "2026-12-22T13:55:56+00:00"
     },
     "NO-464": {
       "title": "Убрать мёртвый код логики, описать fuzz и отчёт стелса",
