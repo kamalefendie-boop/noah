@@ -33,11 +33,14 @@ func _clear_ravine(head_seed: int) -> void:
 	while g < 8 * 240 and Head.deaths.is_empty() and not WorldState.flags.has("scouts_dead"):
 		if Combat.is_active():
 			if Combat.is_noah_turn():
-				# Ножи остаются в павших: забрать их ничего не стоит (решение автора 21.12).
-				for i: int in FallenState.of().bodies.size():
-					if Combat.can_recover(i):
-						World.submit("crecover:%d" % i)
-						World.step()
+				# Ножи остаются в павших, забрать их — действие хода (решение автора 22.12): только
+				# когда своих нет.
+				if int(WorldState.items["knives"]) == 0:
+					for i: int in FallenState.of().bodies.size():
+						if Combat.can_recover(i):
+							World.submit("crecover:%d" % i)
+							World.step()
+							break
 				for uid: String in ORDER:
 					if CombatStrikes.can_stab(uid):
 						World.submit("cstab:" + uid)

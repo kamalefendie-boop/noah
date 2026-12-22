@@ -355,11 +355,14 @@ func handles(verb: String) -> bool:
 	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover"].has(verb)
 
 
+## Нож из павшего рядом. В бою — действие хода, все ножи из одного тела сразу (решение автора
+## 22.12, #474); вне боя ничего не стоит.
 func can_recover(index: int) -> bool:
 	if index < 0 or index >= FallenState.of().bodies.size():
 		return false
 	var body: Dictionary = FallenState.of().bodies[index]
-	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or CombatHolds.holder_in(WorldState.combat) != "")):
+	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or bool(WorldState.combat["acted"]) \
+			or CombatHolds.holder_in(WorldState.combat) != "")):
 		return false
 	var at: Vector2i = Vector2i(body.x, body.y)
 	return Rules.dist(WorldState.noah_cell(), at) <= 1 and Perception.can_see_cell(WorldState.noah_cell(), WorldState.noah_dir, at)
@@ -373,6 +376,7 @@ func recover_knives(index: int) -> void:
 	knives.clear()
 	WorldState.items["knives"] = int(WorldState.items["knives"]) + count
 	if is_active():
+		WorldState.combat["acted"] = true
 		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
 
 
