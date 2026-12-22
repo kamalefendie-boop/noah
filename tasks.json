@@ -105,14 +105,9 @@
       "issue": 451,
       "after": [],
       "manual": false,
-      "state": "blocked",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "tests/test_motion_transitions.gd",
-        "tests/test_motion_transitions.gd.uid"
-      ],
-      "note": "Для единого PR. Перенести только код и тесты cecb9c47..b7f58493. Патч NO-451-453-code.patch.",
-      "updated": "2026-12-22T11:12:22+00:00"
+      "state": "free",
+      "note": "Согласовано включение кода и тестов в общую интеграцию NO-460. Собственного PR нет.",
+      "updated": "2026-12-22T11:13:45+00:00"
     },
     "NO-453": {
       "title": "Убрать двойную рукоять и проверить роспись лагеря",
