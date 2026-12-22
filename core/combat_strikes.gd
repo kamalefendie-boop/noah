@@ -432,7 +432,7 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 					"impact": impact, "impact_side": angle,
 					"kind": u["kind"], "ai": u["ai"], "armor": u["armor"],
 					"x": ground.x, "y": ground.y, "dir": u["dir"], "knives": u.get("embedded_knives", [])})
-			if CombatGrid.factor(c) > 1:
+			if CombatGrid.split(c) > 1:
 				FallenState.of().bodies.back()["subcell"] = (int(u.x) & 1) + 2 * (int(u.y) & 1)
 			u.erase("embedded_knives")
 		if (c["units"] as Dictionary).has(by):

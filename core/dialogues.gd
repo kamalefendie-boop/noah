@@ -211,7 +211,7 @@ func _talks(only: String, need_near: bool) -> Array[Dictionary]:
 			continue
 		if str(WorldState.npcs[who]["out"]) != "" or int(WorldState.npc_state(who, "awake")) == 0:
 			continue
-		if need_near and Rules.dist(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
+		if need_near and Grid.metres(WorldState.noah_cell(), WorldState.person_cell(who)) > Actions.NEAR:
 			continue
 		if Rules.check(d["if"]):
 			out.append({"id": "talk:" + str(did), "who": who, "label": "%s: %s" % [d["label"], ArcData.npc_name(who)]})
@@ -586,7 +586,7 @@ func _how_thought(kind: String) -> void:
 ## Риск у ответа и проверка лжи зависят от одного и того же соседства.
 func _can_compare_stories(who: String, source: String) -> bool:
 	return Perception.present(who) and Perception.present(source) \
-			and Rules.dist(WorldState.person_cell(who), WorldState.person_cell(source)) <= Rules.NEAR_CELLS
+			and Grid.metres(WorldState.person_cell(who), WorldState.person_cell(source)) <= Rules.NEAR_CELLS
 
 
 ## Ложь вскрывается, если собеседник и тот, на кого Ной сослался, побудут рядом.

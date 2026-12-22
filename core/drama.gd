@@ -570,7 +570,7 @@ static func _reveal(tpl: Dictionary, cast: Dictionary) -> void:
 		if who == "" or not WorldState.npcs.has(who):
 			continue
 		var seen: bool = Perception.can_see("noah", who)
-		var heard: bool = Rules.dist(WorldState.noah_cell(), WorldState.person_cell(who)) <= Perception.HEAR_FULL
+		var heard: bool = Grid.metres(WorldState.noah_cell(), WorldState.person_cell(who)) <= Perception.HEAR_FULL
 		if not seen and not heard:
 			continue
 		var subject: String = Faces.subject_of(who)
@@ -596,6 +596,6 @@ static func _spare_noah(s: int) -> bool:
 	for who: Variant in people:
 		var at: int = int((WorldState.dead_at[who] as Dictionary).get("step", -1))
 		if at >= 0 and s - at <= minutes * Clock.STEPS_PER_MINUTE \
-				and Rules.dist(WorldState.person_cell(str(who)), WorldState.noah_cell()) <= reach:
+				and Grid.metres(WorldState.person_cell(str(who)), WorldState.noah_cell()) <= reach:
 			return true
 	return false

@@ -10,7 +10,7 @@ extends RefCounted
 const NOAH: String = "noah"
 ## Сколько минут ждать перед занятой клеткой, прежде чем искать обход.
 const REROUTE_MINUTES: int = 1
-## Как далеко (клетки) искать свободное место при переносе.
+## Как далеко (метры) искать свободное место при переносе.
 const FREE_RADIUS: int = 8
 
 
@@ -58,7 +58,7 @@ static func free_near(cell: Vector2i, except: String = "", taken: Array[Vector2i
 		if (all[z] as Rect2i).has_point(cell):
 			rects.append(all[z])
 	for same: bool in ([true, false] if not rects.is_empty() else [false]):
-		for r: int in range(0, FREE_RADIUS + 1):
+		for r: int in range(0, Grid.cells(FREE_RADIUS) + 1):
 			for c: Vector2i in _ring(cell, r):
 				if same and not rects.any(func(rc: Rect2i) -> bool: return rc.has_point(c)):
 					continue
@@ -235,7 +235,7 @@ static func _step_aside(who: String, way: Array) -> void:
 	var keep_off: Array[Vector2i] = []
 	for c: Variant in way:
 		keep_off.append(_cell(c))
-	for r: int in range(1, 3):
+	for r: int in range(1, Grid.cells(2) + 1):
 		for c: Vector2i in _ring(at, r):
 			if Grid.is_walkable(c) and not keep_off.has(c) and holder(c, who) == "":
 				npc["x"] = c.x

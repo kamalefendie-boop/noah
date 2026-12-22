@@ -150,7 +150,7 @@ static func _witness_acts(rec: Dictionary, s: int) -> void:
 	var here: Vector2i = WorldState.person_cell(actor)
 	if own.has(kind):
 		# Наказывает сам: подходит к Ною и бьёт.
-		if Rules.dist(here, WorldState.noah_cell()) <= 1:
+		if Grid.metres(here, WorldState.noah_cell()) <= 1:
 			rec["report_at"] = -1
 			Rules.apply(own[kind])
 		else:
@@ -160,7 +160,7 @@ static func _witness_acts(rec: Dictionary, s: int) -> void:
 	if boss == "" or not Perception._active(boss):
 		return  # докладывать некому сейчас (роль пуста — смута) — ждёт
 	var to: Vector2i = WorldState.person_cell(boss)
-	if actor == boss or Rules.dist(here, to) <= 1:
+	if actor == boss or Grid.metres(here, to) <= 1:
 		if report_ready():
 			rec["report_at"] = -1
 			Rules.apply(murder_on_report)

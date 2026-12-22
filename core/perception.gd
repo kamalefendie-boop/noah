@@ -124,12 +124,12 @@ func can_see(a: String, b: String) -> bool:
 	var pa: Vector2i = WorldState.person_cell(a)
 	var pb: Vector2i = WorldState.person_cell(b)
 	# Дальше самой большой дальности не видно при любом свете — без расчёта света (скорость, #255).
-	if Rules.dist(pa, pb) > Senses.max_view():
+	if Grid.metres(pa, pb) > Senses.max_view():
 		return false
-	if b == "noah" and (WorldState.hidden or frozen()) and Rules.dist(pa, pb) > Senses.hidden_view():
+	if b == "noah" and (WorldState.hidden or frozen()) and Grid.metres(pa, pb) > Senses.hidden_view():
 		return false
 	# Сонному Ною конус короче, спящий не видит ничего (раздел 12).
-	if a == "noah" and pa != pb and Rules.dist(pa, pb) > noah_view_range(pb):
+	if a == "noah" and pa != pb and Grid.metres(pa, pb) > noah_view_range(pb):
 		return false
 	if bush_hides(pa, pb, b == "noah"):
 		return false
@@ -143,11 +143,12 @@ func can_see(a: String, b: String) -> bool:
 func noah_sees_cell(cell: Vector2i) -> bool:
 	var origin := WorldState.noah_cell()
 	var offset := cell - origin
-	if offset == Vector2i.ZERO or offset.length_squared() > 2:
+	if offset == Vector2i.ZERO or Grid.metres(origin, cell) > 1:
 		return can_see_cell(origin, WorldState.noah_dir, cell)
-	if offset == -WorldState.DIRS[WorldState.noah_dir] or noah_view_range(cell) < 1:
+	var straight: bool = offset.x == 0 or offset.y == 0 or absi(offset.x) == absi(offset.y)
+	if straight and offset.sign() == -WorldState.DIRS[WorldState.noah_dir] or noah_view_range(cell) < 1:
 		return false
-	if offset.x != 0 and offset.y != 0:
+	if absi(offset.x) == 1 and absi(offset.y) == 1:
 		if Grid.blocks_sight(origin + Vector2i(offset.x, 0)) and Grid.blocks_sight(origin + Vector2i(0, offset.y)):
 			return false
 	return line_clear(origin, cell)
@@ -157,7 +158,7 @@ func noah_sees_cell(cell: Vector2i) -> bool:
 ## преграда (бочка, телега, поленница: через неё видно стоящего, Grid.blocks_sight). Со стороны
 ## преграды его не видно; вплотную — видно.
 func crouched_behind_cover(observer: Vector2i, cell: Vector2i) -> bool:
-	if not WorldState.sneak or Rules.dist(observer, cell) <= 1:
+	if not WorldState.sneak or Grid.metres(observer, cell) <= 1:
 		return false
 	var last: Vector2i = _cell_before(observer, cell)
 	return Grid.astar.is_point_solid(last) and not Grid.blocks_sight(last)
@@ -198,7 +199,7 @@ func lights_changed(before: Array[bool], s: int) -> void:
 			if not _active(code) or _in_fight(code):
 				continue
 			var at: Vector2i = WorldState.person_cell(code)
-			var d: int = Rules.dist(at, cell)
+			var d: int = Grid.metres(at, cell)
 			var in_light: bool = d <= int(srcs[i]["dim"])
 			var saw: bool = d <= Senses.max_view() and _facing(at, WorldState.person_dir(code), cell) \
 					and line_clear(at, cell)
@@ -225,12 +226,12 @@ func _to_light(code: String, s: int) -> void:
 		var c: Vector2i = queue[head]
 		head += 1
 		if Senses.light_at(c) >= Senses.DIM:
-			var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Rules.dist(from, c) * 2
+			var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Grid.metres(from, c) * 2
 			n["goto"] = [c.x, c.y, s + walk + Senses.steps("search_minutes")]
 			n["entry"] = -3
 			search_started.emit(code, c, "dark")
 			return
-		if Rules.dist(c, from) >= 12:
+		if Grid.metres(c, from) >= 12:
 			continue
 		for d: Vector2i in WorldState.DIRS:
 			var nxt: Vector2i = c + d
@@ -258,7 +259,7 @@ func bush_hides(observer: Vector2i, cell: Vector2i, noah: bool) -> bool:
 	if not Grid.in_bush(cell):
 		return false
 	var still := noah and WorldState.sneak and WorldState.path.is_empty() and WorldState.busy_action == ""
-	return Rules.dist(observer, cell) > (1 if still else 3)
+	return Grid.metres(observer, cell) > (1 if still else 3)
 
 
 ## Дальность взгляда Ноя до клетки с учётом сна (Body.view_minus).
@@ -275,7 +276,7 @@ func sees_noah_at(who: String, cell: Vector2i) -> bool:
 	if not _active(who) or RunState.no_noah:
 		return false
 	var at: Vector2i = WorldState.person_cell(who)
-	var d: int = Rules.dist(at, cell)
+	var d: int = Grid.metres(at, cell)
 	if d > Senses.max_view():
 		return false
 	var still: bool = WorldState.path.is_empty() and WorldState.busy_action == ""
@@ -298,14 +299,15 @@ const DANGER_NOTICE: int = 1
 const DANGER_CATCH: int = 2
 
 
-func danger_at(who: String, cell: Vector2i) -> int:
+## memo — доступ по набору мест (карта опасности спрашивает сотни клеток с одним набором, #463).
+func danger_at(who: String, cell: Vector2i, memo: Variant = null) -> int:
 	if not sees_noah_at(who, cell):
 		return -1
 	if Relations.avoids(who):
 		return DANGER_NONE
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, who):
 		return DANGER_CATCH
-	var acc: Dictionary = access_info_at(cell)
+	var acc: Dictionary = access_info_at(cell) if memo == null else _access_by_zones(cell, memo)
 	var access: String = str(acc["access"])
 	if access == "allowed":
 		return DANGER_NONE
@@ -324,6 +326,20 @@ var _danger_cache: Dictionary = {}
 var _danger_key: Array = []
 
 
+## Доступ зависит только от того, в каких местах клетка: один расчёт на набор.
+func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
+	var rects: Dictionary = Rules.ctx()["zone_rects"]
+	var key: int = 0
+	var bit: int = 1
+	for z: Variant in zone_access_data:
+		if (rects[z] as Rect2i).has_point(cell):
+			key |= bit
+		bit <<= 1
+	if not memo.has(key):
+		memo[key] = access_info_at(cell)
+	return memo[key]
+
+
 func danger_map(who: String) -> Dictionary:
 	var key: Array = [WorldState.step, WorldState.noah_x, WorldState.noah_y, WorldState.sneak,
 			WorldState.path.is_empty(), WorldState.busy_action, WorldState.hidden,
@@ -336,11 +352,15 @@ func danger_map(who: String) -> Dictionary:
 	var out: Dictionary = {}
 	if _active(who):
 		var origin: Vector2i = WorldState.person_cell(who)
-		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Senses.max_view()))
+		var dir: int = WorldState.person_dir(who)
+		var memo: Dictionary = {}
+		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Grid.cells(Senses.max_view())))
 		for y: int in range(area.position.y, area.end.y):
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)
-				var d: int = danger_at(who, cell)
+				if not _facing(origin, dir, cell):
+					continue  # вне конуса не увидит — без расчёта света (#463)
+				var d: int = danger_at(who, cell, memo)
 				if d >= 0:
 					out[cell] = d
 	_danger_cache[who] = out
@@ -357,7 +377,7 @@ func frozen() -> bool:
 func can_see_cell(from: Vector2i, dir: int, cell: Vector2i, preview_noah: bool = false) -> bool:
 	if from == cell:
 		return true
-	var d: int = Rules.dist(from, cell)
+	var d: int = Grid.metres(from, cell)
 	var reach: int = view_range(cell, preview_noah)
 	if d > reach:
 		return false
@@ -440,7 +460,7 @@ func can_hear(listener: String, cell: Vector2i, radius: int) -> bool:
 
 
 func heard_from(at: Vector2i, cell: Vector2i, radius: int) -> bool:
-	return Rules.dist(at, cell) <= radius - maxi(Senses.ambient_at(cell), Senses.ambient_at(at))
+	return Grid.metres(at, cell) <= radius - maxi(Senses.ambient_at(cell), Senses.ambient_at(at))
 
 
 # --- шум ------------------------------------------------------------------
@@ -478,7 +498,7 @@ func make_noise(cell: Vector2i, radius: int, distract: bool = false, by_noah: bo
 		Body.wake("noise")
 	if not by_noah and noah_hears:
 		Errands.stop_auto("noise")  # событие рядом — автопоручение встаёт
-	if not by_noah and radius >= LOUD and Rules.dist(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
+	if not by_noah and radius >= LOUD and Grid.metres(cell, WorldState.noah_cell()) <= JUMPY_NEAR \
 			and Growth.has_scar("jumpy") and str(WorldState.items["hands"]) != "":
 		var it: String = str(WorldState.items["hands"])
 		WorldState.items["hands"] = ""
@@ -492,7 +512,7 @@ func _bump_objects(cell: Vector2i) -> void:
 	ids.sort()
 	for id: Variant in ids:
 		var at: Vector2i = Actions.object_cells[id]
-		if Rules.dist(cell, at) <= 1:
+		if Grid.metres(cell, at) <= 1:
 			make_noise(at, int(Actions.object_bump[id]), false, true)
 
 
@@ -744,7 +764,7 @@ func investigate(code: String, cell: Vector2i, s: int, reason: String = "noise")
 	var n: Dictionary = WorldState.npcs[code]
 	if not (n["goto"] as Array).is_empty() or int(n["chase"]) > 0 or not _active(code):
 		return false
-	var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Rules.dist(WorldState.person_cell(code), cell) * 2
+	var walk: int = int(Grid.STEPS_PER_CELL["walk"]) * Grid.metres(WorldState.person_cell(code), cell) * 2
 	n["goto"] = [cell.x, cell.y, s + walk + Senses.steps("search_minutes")]
 	search_started.emit(code, cell, reason)
 	n["entry"] = -3
@@ -874,7 +894,7 @@ func _lose_sight(code: String, s: int) -> void:
 func _unclear_sight(code: String) -> bool:
 	var me: Vector2i = WorldState.person_cell(code)
 	var noah: Vector2i = WorldState.noah_cell()
-	if Rules.dist(me, noah) > int(Senses.notice["near_cells"]):
+	if Grid.metres(me, noah) > int(Senses.notice["near_cells"]):
 		return true
 	var f: Vector2i = WorldState.DIRS[WorldState.noah_dir]
 	var v: Vector2i = me - noah
@@ -903,7 +923,7 @@ func _chase(code: String, s: int) -> void:
 	if s >= int(n["chase"]) or not _active(code) or not can_see(code, "noah"):
 		_end_chase(code, s)
 		return
-	if Rules.dist(WorldState.person_cell(code), noah) <= 1:
+	if Grid.metres(WorldState.person_cell(code), noah) <= 1:
 		var what: String = str(n["chase_what"])
 		n["chase"] = 0
 		n["chase_what"] = ""
@@ -955,7 +975,7 @@ func _spotted(code: String, what: String, s: int) -> void:
 		Trace.write("notice", [code, "reset"])
 		return
 	var to: String = Catches.snitch_target(code)
-	if to == "" or not present(to) or Rules.dist(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
+	if to == "" or not present(to) or Grid.metres(WorldState.person_cell(code), WorldState.person_cell(to)) > Rules.NEAR_CELLS:
 		Trace.write("notice", [code, "reset"])
 		return
 	WorldState.observations.append([s, code, "snitched:" + what])
@@ -1036,7 +1056,7 @@ func nearest_allowed(from: Vector2i) -> Vector2i:
 		head += 1
 		if c != from and access_at(c) == "allowed":
 			return c
-		if Rules.dist(c, from) >= 40:
+		if Grid.metres(c, from) >= 40:
 			continue
 		for d: Vector2i in WorldState.DIRS:
 			var nxt: Vector2i = c + d
@@ -1061,7 +1081,7 @@ func overhear(lines: Array) -> void:
 		var who: String = str(line["who"])
 		if who != "noah" and str(WorldState.npcs[who]["out"]) != "":
 			continue
-		var d: int = Rules.dist(WorldState.person_cell(who), WorldState.noah_cell())
+		var d: int = Grid.metres(WorldState.person_cell(who), WorldState.noah_cell())
 		if d > HEAR_FRAGMENT + bonus:
 			continue
 		var heard: String = Knowledge.hear_line(line, d, HEAR_FULL + bonus)
