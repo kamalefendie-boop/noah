@@ -183,10 +183,11 @@
         "tools/fabric_weights.py",
         "wrists/fit.json",
         "scenes/fabric_map.gd",
-        "tests/test_fabric.gd"
+        "tests/test_fabric.gd",
+        ".gitattributes"
       ],
       "note": "",
-      "updated": "2026-12-22T22:47:10+00:00",
+      "updated": "2026-12-22T22:48:51+00:00",
       "slot": true
     },
     "NO-498": {
