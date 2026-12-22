@@ -28,7 +28,7 @@ static func after_step() -> void:
 	for who: String in codes:
 		if _shown.has(who) or not WorldState.npcs.has(who) or str(WorldState.npcs[who].out) != "":
 			continue
-		if Rules.dist(WorldState.person_cell(who), here) > Perception.HEAR_FRAGMENT:
+		if Grid.metres(WorldState.person_cell(who), here) > Perception.HEAR_FRAGMENT:
 			continue
 		_shown[who] = true
 		var text: String = Responses.met_dead_text(who)

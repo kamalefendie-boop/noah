@@ -439,12 +439,12 @@ func follow_step(s: int) -> void:
 		if not RunState.building and not RunState.simulating:
 			Head.noah_thought.emit("follow_lost", Thoughts.follow_lost_text(why, ArcData.npc_name(who)))
 		return
-	if Rules.dist(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
+	if Grid.metres(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
 		return
 	var run: String = ",run" if WorldState.gait == "run" else ""
 	_cmd_move("%d,%d%s" % [target.x, target.y, run], s)
 	# Остановиться за FOLLOW_DISTANCE клеток до цели: срезать хвост пути, который ближе.
-	while WorldState.path.size() > 1 and Rules.dist(WorldState.path[WorldState.path.size() - 1], target) < Actions.FOLLOW_DISTANCE:
+	while WorldState.path.size() > 1 and Grid.metres(WorldState.path[WorldState.path.size() - 1], target) < Actions.FOLLOW_DISTANCE:
 		WorldState.path.remove_at(WorldState.path.size() - 1)
 	# Пошёл за ним — вышел из укрытия, как по команде move (аудит 11.12, М1: «невидимая ходьба»).
 	if not WorldState.path.is_empty():
@@ -457,7 +457,7 @@ func follow_in_sight(who: String) -> bool:
 	var to: Vector2i = WorldState.person_cell(who)
 	if Body.asleep():
 		return false
-	return Rules.dist(from, to) <= Perception.noah_view_range(to) and Perception.line_clear(from, to)
+	return Grid.metres(from, to) <= Perception.noah_view_range(to) and Perception.line_clear(from, to)
 
 
 func _cmd_move(arg: String, s: int, from_command: bool = false) -> void:

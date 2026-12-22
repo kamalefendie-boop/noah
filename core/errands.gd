@@ -255,7 +255,7 @@ func _idler_watcher() -> String:
 	codes.sort()
 	for c: Variant in codes:
 		var code: String = str(c)
-		if Perception.present(code) and Rules.dist(WorldState.person_cell(code), cell) <= idler_distance \
+		if Perception.present(code) and Grid.metres(WorldState.person_cell(code), cell) <= idler_distance \
 				and Perception.can_see(code, "noah"):
 			return code
 	return ""

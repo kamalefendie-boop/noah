@@ -148,7 +148,7 @@ static func on_step(s: int) -> void:
 		return
 	if _noah_busy():
 		return
-	if Rules.dist(WorldState.person_cell(code), WorldState.noah_cell()) <= 1:
+	if Grid.metres(WorldState.person_cell(code), WorldState.noah_cell()) <= 1:
 		WorldState.catch_offer = {"by": code, "what": WHAT}
 		st.by = ""
 		_release(code)

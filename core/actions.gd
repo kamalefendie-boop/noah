@@ -322,9 +322,9 @@ func _near(a: Dictionary) -> bool:
 	match str(a["kind"]):
 		"npc":
 			var n: Dictionary = WorldState.npcs[a["target"]]
-			return str(n["out"]) == "" and Rules.dist(cell, WorldState.person_cell(str(a["target"]))) <= NEAR
+			return str(n["out"]) == "" and Grid.metres(cell, WorldState.person_cell(str(a["target"]))) <= NEAR
 		"object":
-			return Rules.dist(cell, object_cells[a["target"]]) <= NEAR
+			return Grid.metres(cell, object_cells[a["target"]]) <= NEAR
 		"zone":
 			return Rules.in_zone(cell, str(a["target"]))
 		"self":
@@ -336,7 +336,7 @@ func _near(a: Dictionary) -> bool:
 					or not (cur.get("serves", []) as Array).has(a["target"]):
 				return false
 			var pot: String = str(cur.get("pot", ""))
-			return object_cells.has(pot) and Rules.dist(cell, object_cells[pot]) <= NEAR \
+			return object_cells.has(pot) and Grid.metres(cell, object_cells[pot]) <= NEAR \
 					and str(WorldState.npcs[a["target"]]["out"]) == ""
 	return false
 
@@ -367,7 +367,7 @@ func _builtin() -> Array[Dictionary]:
 		var best: String = ""
 		var best_d: int = FOLLOW_PICK + 1
 		for code: String in ArcData.npc_codes():
-			var d: int = Rules.dist(cell, WorldState.person_cell(code))
+			var d: int = Grid.metres(cell, WorldState.person_cell(code))
 			if d < best_d and d > NEAR and str(WorldState.npcs[code]["out"]) == "" and Perception.can_see("noah", code):
 				best = code
 				best_d = d
@@ -379,13 +379,13 @@ func _builtin() -> Array[Dictionary]:
 		for code: String in ArcData.npc_codes():
 			var n: Dictionary = WorldState.npcs[code]
 			if str(n["out"]) == "" and int((n["states"] as Dictionary)["awake"]) == 0 \
-					and Rules.dist(cell, WorldState.person_cell(code)) <= 1:
+					and Grid.metres(cell, WorldState.person_cell(code)) <= 1:
 				out.append({"id": "b:stab:" + code, "label": "Зарезать спящего: " + ArcData.npc_name(code)})
 	# «Травы и раны» 3: по ранам понять, кто и чем убит (facts.json → wounds_of, wounds_if).
 	if Head.skill_rank("herbs_wounds") >= 3:
 		for code: String in ArcData.npc_codes():
 			var n: Dictionary = WorldState.npcs[code]
-			if str(n["out"]) == "dead" and Rules.dist(cell, WorldState.person_cell(code)) <= NEAR \
+			if str(n["out"]) == "dead" and Grid.metres(cell, WorldState.person_cell(code)) <= NEAR \
 					and not Knowledge.wound_facts(code).is_empty():
 				out.append({"id": "b:wounds:" + code, "label": "Осмотреть раны: " + ArcData.npc_name(code)})
 	if WorldState.has_item(STONE_ITEM):
@@ -442,7 +442,7 @@ static func stone_target(id: String) -> Vector2i:
 ## препятствий. Конус перед телом — правило прицела (stone_cells), тело — только показ (#362).
 func stone_reach(target: Vector2i) -> bool:
 	var from: Vector2i = WorldState.noah_cell()
-	if target == from or Rules.dist(from, target) > STONE_RANGE or not Grid.is_walkable(target):
+	if target == from or Grid.metres(from, target) > STONE_RANGE or not Grid.is_walkable(target):
 		return false
 	return Perception.line_clear(from, target)
 
@@ -458,8 +458,8 @@ static func in_stone_cone(off: Vector2i, aim: float) -> bool:
 func stone_cells(aim: float) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var from: Vector2i = WorldState.noah_cell()
-	for y: int in range(from.y - STONE_RANGE, from.y + STONE_RANGE + 1):
-		for x: int in range(from.x - STONE_RANGE, from.x + STONE_RANGE + 1):
+	for y: int in range(from.y - Grid.cells(STONE_RANGE), from.y + Grid.cells(STONE_RANGE) + 1):
+		for x: int in range(from.x - Grid.cells(STONE_RANGE), from.x + Grid.cells(STONE_RANGE) + 1):
 			var c: Vector2i = Vector2i(x, y)
 			if in_stone_cone(c - from, aim) and stone_reach(c):
 				out.append(c)
@@ -580,7 +580,7 @@ func _builtin_do(what: String) -> void:
 			else:
 				# Старая команда без цели (записи до #357, бот): прямо по взгляду до препятствия.
 				var dir: Vector2i = WorldState.DIRS[WorldState.noah_dir]
-				for i: int in range(STONE_RANGE):
+				for i: int in range(Grid.cells(STONE_RANGE)):
 					var nxt: Vector2i = target + dir
 					if not Grid.is_walkable(nxt):
 						break

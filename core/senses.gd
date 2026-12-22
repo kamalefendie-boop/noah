@@ -157,7 +157,7 @@ static func _in_shade(cell: Vector2i) -> bool:
 
 
 static func _from_source(src: Vector2i, radii: Array, cell: Vector2i) -> int:
-	var d: int = Rules.dist(src, cell)
+	var d: int = Grid.metres(src, cell)
 	if d > int(radii[1]) and d > int(radii[0]):
 		return DARK
 	if d > 0 and not Perception.line_clear(src, cell):
@@ -304,7 +304,7 @@ static func notice_rate(watcher: String, forbidden: bool) -> int:
 	var noah: Vector2i = WorldState.noah_cell()
 	var me: Vector2i = WorldState.person_cell(watcher)
 	var rate: int = int((notice["light"] as Array)[light_at(noah)])
-	if Rules.dist(me, noah) <= int(notice["near_cells"]):
+	if Grid.metres(me, noah) <= int(notice["near_cells"]):
 		rate += int(notice["near"])
 	var gait: Dictionary = notice["gait"]
 	if WorldState.busy_action != "":

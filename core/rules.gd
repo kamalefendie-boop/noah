@@ -917,7 +917,7 @@ static func _check_kind(c: Dictionary) -> bool:
 			return _in_world(str(c["who"])) and in_zone(WorldState.person_cell(str(c["who"])), str(c["zone"]))
 		"near":
 			return _in_world(str(c["a"])) and _in_world(str(c["b"])) \
-					and dist(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
+					and Grid.metres(WorldState.person_cell(str(c["a"])), WorldState.person_cell(str(c["b"]))) <= NEAR_CELLS
 		"time":
 			return _now() >= int(c["from"]) and _now() < int(c["to"])
 		"count":

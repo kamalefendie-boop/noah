@@ -411,7 +411,7 @@ static func _bystander(rule: Dictionary, type: String, participants: Dictionary,
 ## поступок Ноя — видел (seen), прочее — видит клетку или слышит её целиком.
 static func _noticed(who: String, type: String, at: Vector2i, seen: Array) -> bool:
 	var cell: Vector2i = WorldState.person_cell(who)
-	if Rules.dist(cell, at) > Perception.HEAR_FRAGMENT:
+	if Grid.metres(cell, at) > Perception.HEAR_FRAGMENT:
 		return false
 	if type == "noah_acted":
 		return seen.has(who)
@@ -425,7 +425,7 @@ static func _hush_group(speaker: String, steps: int) -> void:
 	var codes: Array = WorldState.npcs.keys()
 	codes.sort()
 	for who: String in codes:
-		if who == speaker or Rules.dist(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
+		if who == speaker or Grid.metres(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
 			ResponsesState.of().response_steps["~" + who] = WorldState.step + steps
 
 
@@ -448,7 +448,7 @@ static func cell_from(text: String) -> Vector2i:
 ## Ной рядом: слышит без обрывков (или с обрывками — до HEAR_FRAGMENT).
 static func near_noah(cell: Vector2i, fragments: bool = false) -> bool:
 	var reach: int = Perception.HEAR_FRAGMENT if fragments else Perception.HEAR_FULL
-	return cell.x >= 0 and Rules.dist(cell, WorldState.noah_cell()) <= reach
+	return cell.x >= 0 and Grid.metres(cell, WorldState.noah_cell()) <= reach
 
 
 static func _witnessed(rule: Dictionary, participants: Dictionary, speaker: String) -> bool:
@@ -537,7 +537,7 @@ static func _spread(rule: Dictionary, participants: Dictionary, speaker: String)
 	for who: String in codes:
 		if who == speaker or str(WorldState.npcs[who].out) != "" or WorldState.npc_state(who, "awake") == 0:
 			continue
-		if Rules.dist(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
+		if Grid.metres(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
 			Relations.hear(who, act)
 
 

@@ -413,7 +413,7 @@ static func _plan_near(target: Variant, run_mode: bool, at: String, errors: Arra
 		_step_while(func() -> bool: return not WorldState.path.is_empty(), limit)
 		if not is_person and WorldState.noah_cell() == moving_to:
 			return true
-		if is_person and Rules.dist(WorldState.noah_cell(), WorldState.person_cell(str(target).trim_prefix("npc:"))) <= Actions.NEAR:
+		if is_person and Grid.metres(WorldState.noah_cell(), WorldState.person_cell(str(target).trim_prefix("npc:"))) <= Actions.NEAR:
 			return true
 	return false
 
@@ -435,8 +435,8 @@ static func _near_cell(target: Variant) -> Vector2i:
 						candidates.append(Vector2i(x, y))
 			"object", "npc":
 				var c: Vector2i = Actions.object_cells.get(code, Vector2i(-1, -1)) if kind == "object" else WorldState.person_cell(code)
-				for dx: int in range(-Actions.NEAR, Actions.NEAR + 1):
-					for dy: int in range(-Actions.NEAR, Actions.NEAR + 1):
+				for dx: int in range(-Grid.cells(Actions.NEAR), Grid.cells(Actions.NEAR) + 1):
+					for dy: int in range(-Grid.cells(Actions.NEAR), Grid.cells(Actions.NEAR) + 1):
 						if dx != 0 or dy != 0:
 							candidates.append(c + Vector2i(dx, dy))
 	var best: Vector2i = Vector2i(-1, -1)

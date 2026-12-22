@@ -257,7 +257,7 @@ func _route_to_noah(npc: Dictionary, e: Dictionary, s: int) -> void:
 	var here: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 	var noah: Vector2i = WorldState.noah_cell()
 	var keep: int = int(e.get("keep", 3))
-	if Rules.dist(here, noah) <= keep:
+	if Grid.metres(here, noah) <= keep:
 		var path: Array = npc["path"]
 		if path.size() > 1:
 			path.resize(1)
@@ -270,7 +270,7 @@ func _route_to_noah(npc: Dictionary, e: Dictionary, s: int) -> void:
 	# Остановиться за keep клеток до Ноя (переход, который уже начался, остаётся).
 	while path.size() > 1:
 		var last: Array = path[path.size() - 1]
-		if Rules.dist(Vector2i(int(last[0]), int(last[1])), noah) > keep:
+		if Grid.metres(Vector2i(int(last[0]), int(last[1])), noah) > keep:
 			break
 		path.remove_at(path.size() - 1)
 	npc["activity"] = "walk" if not path.is_empty() else e["do"]
@@ -286,7 +286,7 @@ func _toward_noah(code: String, s: int) -> void:
 		return
 	var here: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 	var noah: Vector2i = WorldState.noah_cell()
-	var d: int = Rules.dist(here, noah)
+	var d: int = Grid.metres(here, noah)
 	for r: Variant in toward[code]:
 		var rule: Dictionary = r
 		if not Rules.check(rule["if"]):
@@ -314,7 +314,7 @@ func _away_from(here: Vector2i, noah: Vector2i, n: int) -> Vector2i:
 	if step_dir == Vector2i.ZERO:
 		step_dir = Vector2i(1, 0)
 	var best: Vector2i = here
-	for i: int in range(1, n + 1):
+	for i: int in range(1, Grid.cells(n) + 1):
 		var c: Vector2i = here + step_dir * i
 		if not Grid.is_walkable(c):
 			break
@@ -330,7 +330,7 @@ func _sign(npc: Dictionary, text: String, s: int) -> void:
 
 
 func _steps_per_cell(npc: Dictionary) -> int:
-	return int(Grid.STEPS_PER_CELL[str(npc["gait"])])
+	return Grid.steps_per_cell(str(npc["gait"]))
 
 
 ## Путь к цели. Переход, который уже начался, доводится до конца.
