@@ -165,7 +165,6 @@
         "scenes/main.gd",
         "scenes/noah_locator.gd",
         "scenes/walk_ghost.gd",
-        "scenes/world_view.gd",
         "tests/test_audit_fable_12_11.gd",
         "tests/test_audit_fixes.gd",
         "tests/test_battle_forecast.gd",
@@ -192,7 +191,7 @@
         "wash/effects.gd"
       ],
       "note": "codex/460-grid-final 894d7259 и 6abc266b поверх 44d42ee5. GUT 472/472. В main после NO-461.",
-      "updated": "2026-12-22T11:09:39+00:00"
+      "updated": "2026-12-22T11:12:41+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
