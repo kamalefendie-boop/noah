@@ -131,52 +131,24 @@
       "note": "Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора.",
       "updated": "2026-12-22T11:20:50+00:00"
     },
-    "NO-460": {
-      "title": "Уменьшить боевую клетку до 0,5 м и пересчитать движение бойцов",
-      "issue": 460,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "core/combat_grid.gd",
-        "core/combat_grid.gd.uid",
-        "tests/test_combat_grid.gd",
-        "tests/test_combat_grid.gd.uid",
-        "tests/test_motion_transitions.gd",
-        "tests/test_motion_transitions.gd.uid",
-        "tests/test_camp_hearth.gd"
-      ],
-      "note": "c6f01ead. GUT 1788/1788, запуск и GPU. Общий код NO-451/453. Жду CI.",
-      "updated": "2026-12-22T11:49:09+00:00",
-      "slot": true,
-      "pr": 467,
-      "merging": true
-    },
     "NO-463": {
       "title": "Проба: мирная сетка 0,5 м, как в бою",
       "issue": 463,
-      "after": [
-        "NO-460"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
     "NO-464": {
       "title": "Убрать мёртвый код логики, описать fuzz и отчёт стелса",
       "issue": 464,
-      "after": [
-        "NO-460"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
       "issue": 465,
-      "after": [
-        "NO-460"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-460 · Claude 0/5 · Слияние и проверка main — NO-460
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -23,8 +23,7 @@
 | [NO-451](https://github.com/kamalefendie-boop/noah/issues/451) | Сгладить переходы броска Ноя, шага в бег и входа в бой | Свободно | — | Согласовано включение кода и тестов в общую интеграцию NO-460. Собственного PR нет. |
 | [NO-453](https://github.com/kamalefendie-boop/noah/issues/453) | Убрать двойную рукоять и проверить роспись лагеря | Свободно | — | Согласовано включение кода и тестов в общую интеграцию NO-460. Собственного PR нет. |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | Пауза | codex-acec9c4146206888 | Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора. · assets/characters/goblin |
-| [NO-460](https://github.com/kamalefendie-boop/noah/issues/460) | Уменьшить боевую клетку до 0,5 м и пересчитать движение бойцов | На ревью | codex-b8aeec422a390123 | [PR #467](https://github.com/kamalefendie-boop/noah/pull/467) · c6f01ead. GUT 1788/1788, запуск и GPU. Общий код NO-451/453. Жду CI. · core/combat_grid.gd, core/combat_grid.gd.uid, tests/test_combat_grid.gd, tests/test_combat_grid.gd.uid, tests/test_motion_transitions.gd, tests/test_motion_transitions.gd.uid, tests/test_camp_hearth.gd |
-| [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | Свободно · ждёт NO-460 | — |  |
-| [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | Свободно · ждёт NO-460 | — |  |
-| [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно · ждёт NO-460 | — |  |
+| [NO-463](https://github.com/kamalefendie-boop/noah/issues/463) | Проба: мирная сетка 0,5 м, как в бою | Свободно | — |  |
+| [NO-464](https://github.com/kamalefendie-boop/noah/issues/464) | Убрать мёртвый код логики, описать fuzz и отчёт стелса | Свободно | — |  |
+| [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
