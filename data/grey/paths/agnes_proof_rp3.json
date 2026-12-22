@@ -1,0 +1,86 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "agnes_gone",
+	"from": "rp3",
+	"keys": [
+		"say:g_horst_proof"
+	],
+	"plan": [
+		{
+			"wait_until": "d3 12:10"
+		},
+		{
+			"near": "zone:forest_edge"
+		},
+		{
+			"do": "pick_shoe"
+		},
+		{
+			"wait_until": "d3 19:10"
+		},
+		{
+			"near": "npc:horst"
+		},
+		{
+			"talk": "horst"
+		},
+		{
+			"say": "g_horst_proof"
+		},
+		{
+			"say": "horst.proof.next"
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen",
+			"goblins_wait_sleep"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			28880,
+			0,
+			"move:69,73"
+		],
+		[
+			29067,
+			0,
+			"action:pick_shoe"
+		],
+		[
+			32240,
+			0,
+			"move:66,86"
+		],
+		[
+			32305,
+			0,
+			"move:66,86"
+		],
+		[
+			32313,
+			0,
+			"talk:horst"
+		],
+		[
+			32313,
+			1,
+			"say:g_horst_proof"
+		],
+		[
+			32313,
+			2,
+			"say:horst.proof.next"
+		],
+		[
+			32314,
+			0,
+			"move:64,92"
+		]
+	]
+}

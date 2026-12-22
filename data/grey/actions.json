@@ -852,6 +852,31 @@
 				"set:pro_flask_brought"
 			],
 			"duration": 1
+		},
+		{
+			"id": "pick_shoe",
+			"chain_text": "Подобрал женский башмак за опушкой",
+			"verb": "",
+			"label": "Подобрать башмак",
+			"target": "zone:forest_edge",
+			"requires": [
+				"flag:shoe_lying",
+				"!item:shoe"
+			],
+			"effects": [
+				"item_give:shoe",
+				"clear:shoe_lying",
+				"learn:shoe_at_edge"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Маленькая нога. Не детская."
+				}
+			]
 		}
 	]
 }

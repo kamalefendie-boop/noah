@@ -89,8 +89,8 @@
 				"item": "sleep_herbs",
 				"who": "noah"
 			},
-			"response": "g_thought_found",
-			"speaker": "noah",
+			"response": "default_item_found",
+			"speaker": "",
 			"step": 3480,
 			"type": "item_found"
 		},
@@ -129,10 +129,23 @@
 				"item": "bread",
 				"who": "noah"
 			},
-			"response": "g_thought_found",
+			"response": "g_thought_found_bread",
 			"speaker": "noah",
 			"step": 4159,
 			"type": "item_found"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "hilda",
+				"relation": "trust",
+				"who": "veronika"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 7464,
+			"type": "relation_changed"
 		}
 	],
 	"combat": {},
@@ -140,7 +153,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "c7198df80bc3ad467121a5df46cf556e7a8bc76ef79c391501e823ab95a020b8",
+	"fingerprint": "b2e54c56ed96e2fa06ca649dfced318908ffb2afca3104a831952f7dd1d1294a",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -702,9 +715,21 @@
 			"branch": "main",
 			"stage": "hides"
 		},
+		"hilda": {
+			"branch": "main",
+			"stage": "heals"
+		},
+		"horst": {
+			"branch": "main",
+			"stage": "waits"
+		},
 		"laska": {
 			"branch": "main",
 			"stage": "hides"
+		},
+		"matilda": {
+			"branch": "main",
+			"stage": "drinks"
 		},
 		"shchuka": {
 			"branch": "main",
@@ -713,11 +738,26 @@
 		"sivy": {
 			"branch": "main",
 			"stage": "sober"
+		},
+		"veronika": {
+			"branch": "main",
+			"stage": "pays"
+		},
+		"yon": {
+			"branch": "main",
+			"stage": "cooks"
 		}
 	},
 	"poison_cause": "",
+	"rel": {
+		"veronika": {
+			"hilda": {
+				"trust": 1
+			}
+		}
+	},
 	"response_steps": {
-		"g_thought_found": 4159
+		"g_thought_found_bread": 4159
 	},
 	"sneak": false,
 	"stashes": {},

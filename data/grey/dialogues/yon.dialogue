@@ -7,8 +7,9 @@ using World
 Йон: Чего встал? Котлы сами себя не отдраят.
 - Что слышно, Йон? [ID:g_yon_news] => news
 - Не пей из бочки. Агнес туда что-то сыпала. [if check("fact:massacre_seen") and check("fact:agnes_spiked_barrel") and check("object:feast_barrel==drugged") /] [#fact, #risky, #uses=agnes_spiked_barrel, #lie=laska|hilda] [ID:g_yon_barrel] => barrel
-- Я знаю про жестянку под котлом. [if check("fact:yon_teeth") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
+- Я знаю про жестянку под котлом. [if check("fact:yon_teeth") and not check("flag:teeth_gone") /] [#leverage, #risky, #uses=yon_teeth, #lie=matilda] [ID:g_yon_teeth] => teeth
 - Ты тоже умрёшь, Йон. Я видел. [#threaten, #risky] [ID:g_yon_fear] => afraid
+- Жестянку взяла Вероника. Я видел. [if check("fact:veronika_took_teeth") and check("flag:teeth_gone") and not check("flag:teeth_solved") /] [#fact] [ID:g_yon_thief] => thief
 - Иду. [ID:g_yon_bye] => END
 
 ~ news
@@ -16,6 +17,7 @@ using World
 - Почему Агнес босиком? [ID:g_yon_agnes] => agnes
 - Куда Щука ходит по ночам? [ID:g_yon_shchuka] => shchuka
 - Кому на пиру понесут вино? [if check("fact:feast_tomorrow") /] [ID:g_yon_feast_wine] => feast_wine
+- За что повесили Косого? [if check("fact:hanged_man") /] [ID:g_yon_hanged] => hanged
 - А если кто уйдёт из отряда? [if check("fact:massacre_seen") /] [ID:g_yon_leave] => leave
 
 ~ agnes
@@ -76,4 +78,21 @@ do apply("count:camp_suspicion+1")
 Йон: Типун тебе… [#mood=afraid]
 Йон: Я-то при чём? Это у Хильды сонная трава пропадает, не у меня. Сама шепнула. Я не брал!
 do apply("learn:hilda_missing_herb")
+=> END
+
+~ hanged
+Йон: Девку деревенскую обидел. А перед тем не спросился.
+Йон: За второе и висит. Капитану с деревней ссориться не с руки было.
+Йон: Не помогло. У них теперь ещё три пропали — и опять мы виноваты.
+do apply("learn:why_hanged")
+do apply("learn:girls_missing")
+=> END
+
+~ thief
+Йон: …Верка? [#mood=angry]
+Йон: Врёшь. Врёшь ведь, щенок.
+Йон: …Не врёшь. Иди. Иди отсюда. На вот, и не показывайся до ужина.
+do apply("item_give:bread")
+do apply("trust:yon+2")
+do apply("event:veronika_exposed")
 => END

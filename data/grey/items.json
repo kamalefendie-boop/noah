@@ -147,6 +147,11 @@
 		"flask": {
 			"name": "фляга дозорного",
 			"slot": "pocket"
+		},
+		"shoe": {
+			"name": "женский башмак",
+			"slot": "pocket",
+			"search": "grave"
 		}
 	}
 }

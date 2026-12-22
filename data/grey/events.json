@@ -1802,6 +1802,1552 @@
 				"flag:scouts_dead"
 			],
 			"then": []
+		},
+		{
+			"id": "hanged_seen",
+			"label": "Ной видит висельника у брода",
+			"when": [
+				"at:noah,ford",
+				"time:d2 06:30-d4 00:00"
+			],
+			"then": [
+				"learn:hanged_man"
+			],
+			"thought": "Косой висит на иве у брода. Лицом к деревне. Хорст велел не снимать."
+		},
+		{
+			"id": "stone_from_village",
+			"label": "С того берега кинули камень",
+			"when": [
+				"at:noah,ford",
+				"time:d3 08:00-d3 11:00"
+			],
+			"then": [
+				"learn:village_hates"
+			],
+			"thought": "С того берега прилетел камень. Плюхнулся у самых ног. Второй будет ближе."
+		},
+		{
+			"id": "shoe_lies",
+			"at": "d2 12:00",
+			"label": "За опушкой лежит башмак",
+			"then": [
+				"set:shoe_lying"
+			]
+		},
+		{
+			"id": "shoe_noticed",
+			"label": "Ной замечает башмак",
+			"when": [
+				"at:noah,forest_edge",
+				"flag:shoe_lying"
+			],
+			"then": [],
+			"thought": "В траве у самых деревьев что-то светлое. Не ветка."
+		},
+		{
+			"id": "shchuka_new_tribe",
+			"label": "Щука читает следы",
+			"when": [
+				"at:shchuka,forest_edge",
+				"near:shchuka,noah",
+				"time:d2 14:00-d2 17:00"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_shchuka_new_tribe_1",
+					"who": "shchuka",
+					"text": "Глянь. Ветка сломана — низко, видишь? Раньше они так близко не ходили."
+				},
+				{
+					"id": "g_shchuka_new_tribe_2",
+					"who": "shchuka",
+					"text": "Раньше — трое, пятеро, каждый за себя.|А эти ходят по свистку. Кто-то ими крутит, малой.",
+					"fact": "goblin_boss"
+				}
+			]
+		},
+		{
+			"id": "shchuka_bird",
+			"label": "Щука показывает птичку",
+			"when": [
+				"at:shchuka,mercs_tent",
+				"near:shchuka,noah",
+				"doing:shchuka==rest"
+			],
+			"then": [
+				"trust:shchuka+1"
+			],
+			"lines": [
+				{
+					"id": "g_shchuka_bird_1",
+					"who": "shchuka",
+					"text": "Чего глядишь? Птичка. Сестра вырезала.|Ей было как тебе, когда я ушёл.",
+					"fact": "shchuka_sister"
+				}
+			]
+		},
+		{
+			"id": "dr_pia_hanged",
+			"label": "Пия рассказывает про висельника",
+			"piece": {
+				"strength": "light",
+				"time": "08:05",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:pia_hanged"
+			]
+		},
+		{
+			"id": "pia_hanged",
+			"label": "Пия рассказывает про висельника",
+			"if": [
+				"at:pia,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_pia_hanged_1",
+					"who": "pia",
+					"text": "Дядька Йон, а Косой всё висит. Я мимо шла — вороны на нём сидят.",
+					"fact": "hanged_man"
+				},
+				{
+					"id": "g_pia_hanged_2",
+					"who": "yon",
+					"text": "Висит — и пусть висит. Хорст велел, чтоб деревня насмотрелась."
+				}
+			]
+		},
+		{
+			"id": "dr_ford_watchers",
+			"label": "С того берега смотрят",
+			"piece": {
+				"strength": "light",
+				"time": "08:15",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:ford_watchers"
+			]
+		},
+		{
+			"id": "ford_watchers",
+			"label": "С того берега смотрят",
+			"if": [
+				"at:lia,ford",
+				"at:patrol_2,ford"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_ford_watchers_1",
+					"who": "lia",
+					"text": "Опять бабы на том берегу стоят. Смотрят. Хоть бы крикнули чего."
+				},
+				{
+					"id": "g_ford_watchers_2",
+					"who": "patrol_2",
+					"text": "Вчера камнем кинули.|Они нас и до Косого не любили. А теперь — подавно.",
+					"fact": "village_hates"
+				}
+			]
+		},
+		{
+			"id": "dr_matilda_scolds",
+			"label": "Матильда ругает дочь",
+			"piece": {
+				"strength": "light",
+				"time": "09:15",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:matilda_scolds"
+			]
+		},
+		{
+			"id": "matilda_scolds",
+			"label": "Матильда ругает дочь",
+			"if": [
+				"at:matilda,ford",
+				"at:lia,ford"
+			],
+			"then": [
+				"trust:lia.matilda-1"
+			],
+			"lines": [
+				{
+					"id": "g_matilda_scolds_1",
+					"who": "matilda",
+					"text": "Пийка, выжимай как следует! Тьфу ты… Лийка. Обе безрукие."
+				},
+				{
+					"id": "g_matilda_scolds_2",
+					"who": "matilda",
+					"text": "Я в твои годы капитану рубахи стирала. Капитану! А ты — портянки."
+				},
+				{
+					"id": "g_matilda_scolds_3",
+					"who": "lia",
+					"text": "Мам. Ну не при малом же."
+				}
+			]
+		},
+		{
+			"id": "dr_girls_missing_said",
+			"label": "Деревня ищет девушек",
+			"piece": {
+				"strength": "medium",
+				"time": "09:30",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:girls_missing_said"
+			]
+		},
+		{
+			"id": "girls_missing_said",
+			"label": "Деревня ищет девушек",
+			"if": [
+				"at:matilda,ford",
+				"at:lia,ford"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_girls_missing_said_1",
+					"who": "matilda",
+					"text": "Слышишь, орут? «Верните дочерей». Каких ещё дочерей. Своих девать некуда."
+				},
+				{
+					"id": "g_girls_missing_said_2",
+					"who": "lia",
+					"text": "Трёх у них увели. За неделю.|На нас думают. После Косого-то.",
+					"fact": "girls_missing"
+				}
+			]
+		},
+		{
+			"id": "dr_why_hanged_talk",
+			"label": "За что повесили Косого",
+			"piece": {
+				"strength": "light",
+				"time": "10:50",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:why_hanged_talk"
+			]
+		},
+		{
+			"id": "why_hanged_talk",
+			"label": "За что повесили Косого",
+			"if": [
+				"at:yon,campfire",
+				"at:patrol_1,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_why_hanged_talk_1",
+					"who": "patrol_1",
+					"text": "Косой сволочь был, спору нет. А всё ж наш. За деревенскую — и в петлю."
+				},
+				{
+					"id": "g_why_hanged_talk_2",
+					"who": "yon",
+					"text": "Дурак ты. Хорст его не за девку повесил.|За то, что не спросился.",
+					"fact": "why_hanged"
+				}
+			]
+		},
+		{
+			"id": "dr_horst_taster_seen",
+			"label": "Сивый пробует первым",
+			"piece": {
+				"strength": "light",
+				"time": "12:25",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:horst_taster_seen"
+			]
+		},
+		{
+			"id": "horst_taster_seen",
+			"label": "Сивый пробует первым",
+			"if": [
+				"at:horst,campfire",
+				"at:sivy,campfire",
+				"at:yon,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_taster_seen_1",
+					"who": "horst",
+					"text": "Ешь."
+				},
+				{
+					"id": "g_horst_taster_seen_2",
+					"who": "sivy",
+					"text": "Ем, капитан.|…Живой. Соли мало.",
+					"fact": "horst_taster"
+				},
+				{
+					"id": "g_horst_taster_seen_3",
+					"who": "yon",
+					"text": "Травить вас — только траву переводить."
+				}
+			]
+		},
+		{
+			"id": "dr_horst_on_village",
+			"label": "Ласка и Хорст о деревне",
+			"piece": {
+				"strength": "light",
+				"time": "12:40",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:horst_on_village"
+			]
+		},
+		{
+			"id": "horst_on_village",
+			"label": "Ласка и Хорст о деревне",
+			"if": [
+				"at:horst,campfire",
+				"at:laska,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_on_village_1",
+					"who": "laska",
+					"text": "Староста зовёт тебя к броду. Поговорить о пропавших.",
+					"fact": "girls_missing"
+				},
+				{
+					"id": "g_horst_on_village_2",
+					"who": "horst",
+					"text": "Пусть зовёт. На той иве ещё ветки есть."
+				}
+			]
+		},
+		{
+			"id": "dr_horst_orders_watch",
+			"label": "Хорст учит дозорного",
+			"piece": {
+				"strength": "light",
+				"time": "15:15",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:horst_orders_watch"
+			]
+		},
+		{
+			"id": "horst_orders_watch",
+			"label": "Хорст учит дозорного",
+			"if": [
+				"at:horst,yard",
+				"at:patrol_1,yard"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_orders_watch_1",
+					"who": "horst",
+					"text": "Деревня полезет — бей древком. Мёртвые мне пока не нужны."
+				},
+				{
+					"id": "g_horst_orders_watch_2",
+					"who": "patrol_1",
+					"text": "А если не деревня, капитан? Щука говорит…"
+				},
+				{
+					"id": "g_horst_orders_watch_3",
+					"who": "horst",
+					"text": "Щука много говорит."
+				}
+			]
+		},
+		{
+			"id": "dr_ribbon_gone",
+			"label": "У Пии пропала лента",
+			"piece": {
+				"strength": "medium",
+				"time": "16:35",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:ribbon_gone"
+			]
+		},
+		{
+			"id": "ribbon_gone",
+			"label": "У Пии пропала лента",
+			"if": [
+				"at:pia,whores_tent",
+				"at:veronika,whores_tent"
+			],
+			"then": [
+				"did:veronika.lie_exposed",
+				"trust:pia.veronika-1"
+			],
+			"lines": [
+				{
+					"id": "g_ribbon_gone_1",
+					"who": "pia",
+					"text": "Лента моя где? Синяя. Вот тут лежала."
+				},
+				{
+					"id": "g_ribbon_gone_2",
+					"who": "veronika",
+					"text": "На кой мне твоя тряпка. Под матерью поищи."
+				}
+			]
+		},
+		{
+			"id": "laska_wants_ears",
+			"at": "d2 18:05",
+			"label": "Ласке снова нужны уши",
+			"if": [
+				"flag:pro_reported",
+				"!out:laska"
+			],
+			"then": [
+				"set:laska_asked"
+			],
+			"thought": "Ласка шепнула на ходу: за ужином сядь поближе к Матильде. Что болтает — мне."
+		},
+		{
+			"id": "dr_sivy_drills",
+			"label": "Сивый гоняет дозорного",
+			"piece": {
+				"strength": "medium",
+				"time": "18:20",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:sivy_drills"
+			]
+		},
+		{
+			"id": "sivy_drills",
+			"label": "Сивый гоняет дозорного",
+			"if": [
+				"at:sivy,yard",
+				"at:patrol_1,yard"
+			],
+			"then": [
+				"did:sivy.cruel",
+				"fear:patrol_1.sivy+1",
+				"noise:sivy,6"
+			],
+			"lines": [
+				{
+					"id": "g_sivy_drills_1",
+					"who": "sivy",
+					"text": "Щит выше, говорю! Стоишь, как девка на торгу."
+				},
+				{
+					"id": "g_sivy_drills_2",
+					"who": "patrol_1",
+					"text": "Да понял я… Зубы-то зачем?"
+				}
+			]
+		},
+		{
+			"id": "dr_yon_dream_said",
+			"label": "Йон мечтает о корчме",
+			"piece": {
+				"strength": "light",
+				"time": "18:40",
+				"window": [
+					2,
+					3
+				]
+			},
+			"then": [
+				"event:yon_dream_said"
+			]
+		},
+		{
+			"id": "yon_dream_said",
+			"label": "Йон мечтает о корчме",
+			"if": [
+				"at:yon,kitchen_tent",
+				"near:yon,noah"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yon_dream_said_1",
+					"who": "yon",
+					"text": "Корчму возьму. У дороги. Печь, бочки, Верка за стойкой…|Чего уставился? Котёл скреби.",
+					"fact": "yon_dream"
+				}
+			]
+		},
+		{
+			"id": "dr_boots_gone",
+			"label": "С висельника сняли сапоги",
+			"piece": {
+				"strength": "medium",
+				"time": "19:20",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:boots_gone"
+			]
+		},
+		{
+			"id": "boots_gone",
+			"label": "С висельника сняли сапоги",
+			"if": [
+				"at:hilda,campfire",
+				"at:shchuka,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_boots_gone_1",
+					"who": "hilda",
+					"text": "С Косого ночью сапоги сняли. Наши, поди."
+				},
+				{
+					"id": "g_boots_gone_2",
+					"who": "shchuka",
+					"text": "Наши взяли бы сапоги.|А тут и ступни обгрызены.",
+					"fact": "gnawed_feet"
+				}
+			]
+		},
+		{
+			"id": "dr_veronika_courts",
+			"label": "Вероника подсаживается к Сивому",
+			"piece": {
+				"strength": "light",
+				"time": "20:50",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:veronika_courts"
+			]
+		},
+		{
+			"id": "veronika_courts",
+			"label": "Вероника подсаживается к Сивому",
+			"if": [
+				"at:veronika,campfire",
+				"at:sivy,campfire"
+			],
+			"then": [
+				"trust:veronika.agnes-1",
+				"trust:sivy.veronika-1"
+			],
+			"lines": [
+				{
+					"id": "g_veronika_courts_1",
+					"who": "veronika",
+					"text": "Налить тебе, Сивый? Твоя-то всё молчит. Как рыба."
+				},
+				{
+					"id": "g_veronika_courts_2",
+					"who": "sivy",
+					"text": "Мою не трожь. И отвали."
+				}
+			]
+		},
+		{
+			"id": "dr_matilda_blames",
+			"label": "Матильда болтает спьяну",
+			"piece": {
+				"strength": "medium",
+				"time": "21:15",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:matilda_blames"
+			]
+		},
+		{
+			"id": "matilda_blames",
+			"label": "Матильда болтает спьяну",
+			"if": [
+				"at:matilda,campfire",
+				"at:lia,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_matilda_blames_1",
+					"who": "matilda",
+					"text": "От живота он помер, как же. Мерсер мой.|Это она ему поднесла. Вон та. В зелёном.",
+					"fact": "matilda_blames_laska"
+				},
+				{
+					"id": "g_matilda_blames_2",
+					"who": "lia",
+					"text": "Мам, замолчи! Он же рядом сидит."
+				}
+			]
+		},
+		{
+			"id": "dr_owl_thrice",
+			"label": "Филин ухает не так",
+			"piece": {
+				"strength": "light",
+				"time": "22:20",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:owl_thrice"
+			]
+		},
+		{
+			"id": "owl_thrice",
+			"label": "Филин ухает не так",
+			"if": [
+				"at:patrol_1,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_owl_thrice_1",
+					"who": "patrol_1",
+					"text": "Слыхал? Филин. Третий раз.|А филин по трое не ухает."
+				}
+			]
+		},
+		{
+			"id": "dr_lia_pities_agnes",
+			"label": "Лия жалеет Агнес",
+			"piece": {
+				"strength": "light",
+				"time": "08:10",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:lia_pities_agnes"
+			]
+		},
+		{
+			"id": "lia_pities_agnes",
+			"label": "Лия жалеет Агнес",
+			"if": [
+				"at:lia,ford",
+				"at:agnes,ford"
+			],
+			"then": [
+				"trust:agnes.lia+1"
+			],
+			"lines": [
+				{
+					"id": "g_lia_pities_agnes_1",
+					"who": "lia",
+					"text": "У тебя руки синие. Мать мазь прячет — принесу."
+				},
+				{
+					"id": "g_lia_pities_agnes_2",
+					"who": "agnes",
+					"text": "Не надо. Не смотри."
+				}
+			]
+		},
+		{
+			"id": "dr_white_rag",
+			"label": "Деревня вывесила белую тряпку",
+			"piece": {
+				"strength": "medium",
+				"time": "09:35",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:white_rag"
+			]
+		},
+		{
+			"id": "white_rag",
+			"label": "Деревня вывесила белую тряпку",
+			"if": [
+				"at:matilda,ford"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_white_rag_1",
+					"who": "matilda",
+					"text": "Гляди-ка, тряпку белую повесили. Говорить хотят.|Серебро сулят за своих девок. А девок-то у нас и нет.",
+					"fact": "village_silver"
+				}
+			]
+		},
+		{
+			"id": "dr_claw_marks",
+			"label": "Следы у самой опушки",
+			"piece": {
+				"strength": "light",
+				"time": "10:20",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:claw_marks"
+			]
+		},
+		{
+			"id": "claw_marks",
+			"label": "Следы у самой опушки",
+			"if": [
+				"at:patrol_1,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_claw_marks_1",
+					"who": "patrol_1",
+					"text": "Ночью кто-то у опушки ходил. Вот такие следы, босые."
+				},
+				{
+					"id": "g_claw_marks_2",
+					"who": "yon",
+					"text": "Дети деревенские."
+				},
+				{
+					"id": "g_claw_marks_3",
+					"who": "patrol_1",
+					"text": "У детей когтей нет, Йон.",
+					"fact": "tracks_at_edge"
+				}
+			]
+		},
+		{
+			"id": "dr_silver_is_real",
+			"label": "Ласка считает чужое серебро",
+			"piece": {
+				"strength": "light",
+				"time": "12:25",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:silver_is_real"
+			]
+		},
+		{
+			"id": "silver_is_real",
+			"label": "Ласка считает чужое серебро",
+			"if": [
+				"at:horst,campfire",
+				"at:laska,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_silver_is_real_1",
+					"who": "laska",
+					"text": "Деревня даёт серебро. За возврат.",
+					"fact": "village_silver"
+				},
+				{
+					"id": "g_silver_is_real_2",
+					"who": "horst",
+					"text": "У меня нет их девок."
+				},
+				{
+					"id": "g_silver_is_real_3",
+					"who": "laska",
+					"text": "Знаю. Но серебро-то настоящее."
+				}
+			]
+		},
+		{
+			"id": "dr_sivy_wants_village",
+			"label": "Сивый хочет в деревню",
+			"piece": {
+				"strength": "light",
+				"time": "18:25",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:sivy_wants_village"
+			]
+		},
+		{
+			"id": "sivy_wants_village",
+			"label": "Сивый хочет в деревню",
+			"if": [
+				"at:sivy,yard",
+				"at:patrol_1,yard"
+			],
+			"then": [
+				"fear:patrol_1.sivy+1"
+			],
+			"lines": [
+				{
+					"id": "g_sivy_wants_village_1",
+					"who": "sivy",
+					"text": "Завтра снимаемся. Деревню бы на прощанье пощипать."
+				},
+				{
+					"id": "g_sivy_wants_village_2",
+					"who": "patrol_1",
+					"text": "Хорст не велел."
+				},
+				{
+					"id": "g_sivy_wants_village_3",
+					"who": "sivy",
+					"text": "Пока не велел."
+				}
+			]
+		},
+		{
+			"id": "dr_horst_toast",
+			"label": "Хорст поднимает кружку",
+			"piece": {
+				"strength": "light",
+				"time": "19:40",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:horst_toast"
+			]
+		},
+		{
+			"id": "horst_toast",
+			"label": "Хорст поднимает кружку",
+			"if": [
+				"at:horst,campfire",
+				"at:sivy,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_toast_1",
+					"who": "horst",
+					"text": "За Косого не пьём. За остальных — пейте, пока живы."
+				},
+				{
+					"id": "g_horst_toast_2",
+					"who": "sivy",
+					"text": "За капитана!"
+				}
+			]
+		},
+		{
+			"id": "dr_veronika_needles_shchuka",
+			"label": "Вероника цепляется к Щуке",
+			"piece": {
+				"strength": "light",
+				"time": "20:40",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:veronika_needles_shchuka"
+			]
+		},
+		{
+			"id": "veronika_needles_shchuka",
+			"label": "Вероника цепляется к Щуке",
+			"if": [
+				"at:veronika,campfire",
+				"at:shchuka,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_veronika_needles_shchuka_1",
+					"who": "veronika",
+					"text": "Чего кислый, следопыт? Пир ведь."
+				},
+				{
+					"id": "g_veronika_needles_shchuka_2",
+					"who": "shchuka",
+					"text": "В лесу тихо.|Птицы молчат. Второй вечер.",
+					"fact": "forest_silent"
+				}
+			]
+		},
+		{
+			"id": "dr_do_they_steal",
+			"label": "Дозорный спрашивает Щуку",
+			"piece": {
+				"strength": "medium",
+				"time": "14:55",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:do_they_steal"
+			]
+		},
+		{
+			"id": "do_they_steal",
+			"label": "Дозорный спрашивает Щуку",
+			"if": [
+				"at:shchuka,forest_edge",
+				"at:patrol_1,forest_edge"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_do_they_steal_1",
+					"who": "patrol_1",
+					"text": "Щука, правда, что они баб таскают?"
+				},
+				{
+					"id": "g_do_they_steal_2",
+					"who": "shchuka",
+					"text": "Правда."
+				},
+				{
+					"id": "g_do_they_steal_3",
+					"who": "patrol_1",
+					"text": "А Хорст чего?"
+				},
+				{
+					"id": "g_do_they_steal_4",
+					"who": "shchuka",
+					"text": "Хорст считает дни. Не баб."
+				}
+			]
+		},
+		{
+			"id": "dr_yesterday_stew",
+			"label": "Что в котле",
+			"piece": {
+				"strength": "light",
+				"time": "16:15",
+				"window": [
+					2,
+					2
+				]
+			},
+			"then": [
+				"event:yesterday_stew"
+			]
+		},
+		{
+			"id": "yesterday_stew",
+			"label": "Что в котле",
+			"if": [
+				"at:patrol_1,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yesterday_stew_1",
+					"who": "patrol_1",
+					"text": "Чего в котле, Йон?"
+				},
+				{
+					"id": "g_yesterday_stew_2",
+					"who": "yon",
+					"text": "Вчерашнее."
+				},
+				{
+					"id": "g_yesterday_stew_3",
+					"who": "patrol_1",
+					"text": "А вчера что было?"
+				},
+				{
+					"id": "g_yesterday_stew_4",
+					"who": "yon",
+					"text": "Тоже вчерашнее."
+				}
+			]
+		},
+		{
+			"id": "dr_leave_him_hanging",
+			"label": "Косого оставят",
+			"piece": {
+				"strength": "light",
+				"time": "11:45",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:leave_him_hanging"
+			]
+		},
+		{
+			"id": "leave_him_hanging",
+			"label": "Косого оставят",
+			"if": [
+				"at:patrol_2,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_leave_him_hanging_1",
+					"who": "patrol_2",
+					"text": "Снимаемся, значит. А Косого так и оставим?"
+				},
+				{
+					"id": "g_leave_him_hanging_2",
+					"who": "yon",
+					"text": "А ты его с собой взять хочешь?"
+				}
+			]
+		},
+		{
+			"id": "dr_seven_eyes",
+			"label": "Щука считает",
+			"piece": {
+				"strength": "medium",
+				"time": "14:55",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:seven_eyes"
+			]
+		},
+		{
+			"id": "seven_eyes",
+			"label": "Щука считает",
+			"if": [
+				"at:shchuka,forest_edge",
+				"at:patrol_1,forest_edge"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_seven_eyes_1",
+					"who": "shchuka",
+					"text": "Семь."
+				},
+				{
+					"id": "g_seven_eyes_2",
+					"who": "patrol_1",
+					"text": "Чего семь?"
+				},
+				{
+					"id": "g_seven_eyes_3",
+					"who": "shchuka",
+					"text": "Пар глаз, у оврага. Вчера было три.|Скажешь Хорсту? Меня он уже слышал.",
+					"fact": "goblins_more"
+				}
+			]
+		},
+		{
+			"id": "dr_jug_for_watch",
+			"label": "Дозорный просит вина",
+			"piece": {
+				"strength": "light",
+				"time": "16:15",
+				"window": [
+					3,
+					3
+				]
+			},
+			"then": [
+				"event:jug_for_watch"
+			]
+		},
+		{
+			"id": "jug_for_watch",
+			"label": "Дозорный просит вина",
+			"if": [
+				"at:patrol_1,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_jug_for_watch_1",
+					"who": "patrol_1",
+					"text": "А дозору-то нальёшь? Все пьют, а мы ходи."
+				},
+				{
+					"id": "g_jug_for_watch_2",
+					"who": "yon",
+					"text": "Кувшин будет. Малой снесёт.|Не ной.",
+					"fact": "watch_gets_wine"
+				}
+			]
+		},
+		{
+			"id": "horst_knife",
+			"label": "Хорст смотрит, как Ной держит нож",
+			"when": [
+				"at:horst,yard",
+				"near:horst,noah",
+				"doing:horst==train",
+				"time:d2 13:00-d3 14:00"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_horst_knife_1",
+					"who": "horst",
+					"text": "Стой. Нож покажи."
+				},
+				{
+					"id": "g_horst_knife_2",
+					"who": "horst",
+					"text": "Держишь, как ложку. А бросаешь, говорят, метко.|Кто бросать учил — тот хуже меня был?",
+					"fact": "horst_noticed"
+				}
+			]
+		},
+		{
+			"id": "hilda_trampled",
+			"label": "Хильда у вытоптанной травы",
+			"when": [
+				"at:hilda,forest_edge",
+				"near:hilda,noah",
+				"time:d3 12:00-d3 14:00"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_hilda_trampled_1",
+					"who": "hilda",
+					"text": "Тут зверобой рос. Весь вытоптали.|И не сапогами, мальчик. Босиком.",
+					"fact": "tracks_at_edge"
+				}
+			]
+		},
+		{
+			"id": "yon_cuts_thin",
+			"label": "Йон готовит пир",
+			"when": [
+				"at:yon,kitchen_tent",
+				"near:yon,noah",
+				"doing:yon==cook",
+				"time:d3 15:00-d3 17:00"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yon_cuts_thin_1",
+					"who": "yon",
+					"text": "Режь тоньше. Сегодня всех кормим.|Последний раз тут едим. Дальше — как дорога даст."
+				}
+			]
+		},
+		{
+			"id": "teeth_taken",
+			"at": "d3 13:05",
+			"label": "Вероника под котлом",
+			"place": "kitchen_tent",
+			"chain_text": "Вероника вытащила жестянку Йона из-под котла",
+			"if": [
+				"at:veronika,kitchen_tent",
+				"!near:yon,veronika"
+			],
+			"then": [
+				"set:teeth_gone",
+				"did:veronika.theft"
+			]
+		},
+		{
+			"id": "teeth_taken_seen",
+			"at": "d3 13:06",
+			"label": "Ной видит Веронику под котлом",
+			"place": "kitchen_tent",
+			"if": [
+				"flag:teeth_gone",
+				"at:veronika,kitchen_tent",
+				"knows_of:noah.veronika.theft"
+			],
+			"then": [
+				"learn:veronika_took_teeth"
+			]
+		},
+		{
+			"id": "teeth_missed",
+			"at": "d3 14:45",
+			"label": "Йон хватился жестянки",
+			"if": [
+				"flag:teeth_gone",
+				"!flag:teeth_solved",
+				"knows_of:yon.veronika.theft"
+			],
+			"then": [
+				"event:veronika_exposed"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:teeth_gone",
+						"!flag:teeth_solved",
+						"seen:yon.theft",
+						"any:near:yon,noah|at:noah,kitchen_tent"
+					],
+					"then": [
+						"event:teeth_blame_noah"
+					]
+				},
+				{
+					"if": [
+						"flag:teeth_gone",
+						"!flag:teeth_solved"
+					],
+					"then": [
+						"event:teeth_uproar"
+					]
+				}
+			]
+		},
+		{
+			"id": "veronika_exposed",
+			"label": "Йон знает, кто взял жестянку",
+			"place": "kitchen_tent",
+			"chain_text": "Йон узнал, что жестянку взяла Вероника",
+			"then": [
+				"set:teeth_solved",
+				"trust:yon.veronika-3",
+				"fear:veronika.yon+2",
+				"did:yon.threat",
+				"state:veronika.hurt=1"
+			],
+			"lines": [
+				{
+					"id": "g_veronika_exposed_1",
+					"who": "yon",
+					"text": "Верка. Верка, значит.|Я ж тебе корчму… Ну, сука. Ну, погоди."
+				}
+			]
+		},
+		{
+			"id": "teeth_blame_noah",
+			"label": "Йон думает на Ноя",
+			"place": "kitchen_tent",
+			"chain_text": "Йон решил, что жестянку взял Ной",
+			"then": [
+				"trust:yon-1",
+				"event:yon_beats"
+			],
+			"lines": [
+				{
+					"id": "g_teeth_blame_noah_1",
+					"who": "yon",
+					"text": "Ты! Больше некому. Я видел, как ты шаришь.|Где жестянка, ворюга?"
+				}
+			]
+		},
+		{
+			"id": "teeth_uproar",
+			"label": "Йон ищет жестянку",
+			"place": "kitchen_tent",
+			"then": [
+				"trust:yon.pia-1",
+				"noise:yon,8"
+			],
+			"lines": [
+				{
+					"id": "g_teeth_uproar_1",
+					"who": "yon",
+					"text": "Кто под котёл лазил?! Кто?!|Пийка крутилась утром. Если она — руки оторву.",
+					"fact": "teeth_are_gone"
+				}
+			]
+		},
+		{
+			"id": "matilda_pays",
+			"at": "d3 09:12",
+			"label": "Матильда с разбитой губой",
+			"if": [
+				"flag:matilda_told",
+				"at:matilda,ford"
+			],
+			"then": [
+				"trust:matilda-2",
+				"trust:lia-1",
+				"fear:matilda.laska+1"
+			],
+			"lines": [
+				{
+					"id": "g_matilda_pays_1",
+					"who": "lia",
+					"text": "Мам, кто тебя так?"
+				},
+				{
+					"id": "g_matilda_pays_2",
+					"who": "matilda",
+					"text": "Упала. Отстань.|…А ты, малой, уши подбери. Далеко торчат."
+				}
+			]
+		},
+		{
+			"id": "horst_heeds",
+			"label": "Хорст поверил башмаку",
+			"chain_text": "Хорст поставил Щуку в дозор: Ной принёс башмак",
+			"then": [
+				"set:shchuka_on_duty",
+				"set:horst_saw_proof",
+				"trust:horst+1",
+				"trust:shchuka+1"
+			]
+		},
+		{
+			"id": "dr_salt_short",
+			"label": "Соль кончается",
+			"piece": {
+				"strength": "light",
+				"time": "11:25"
+			},
+			"then": [
+				"event:salt_short"
+			]
+		},
+		{
+			"id": "salt_short",
+			"label": "Соль кончается",
+			"if": [
+				"at:yon,campfire"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_salt_short_1",
+					"who": "yon",
+					"text": "Соли на два дня. Раньше в деревне брали.|Теперь там и воды не дадут."
+				}
+			]
+		},
+		{
+			"id": "dr_dice_debt",
+			"label": "Долг за кости",
+			"piece": {
+				"strength": "light",
+				"time": "17:50"
+			},
+			"then": [
+				"event:dice_debt"
+			]
+		},
+		{
+			"id": "dice_debt",
+			"label": "Долг за кости",
+			"if": [
+				"at:patrol_2,kitchen_tent",
+				"at:yon,kitchen_tent"
+			],
+			"then": [
+				"trust:patrol_2.yon-1"
+			],
+			"lines": [
+				{
+					"id": "g_dice_debt_1",
+					"who": "patrol_2",
+					"text": "Кости кинем, Йон?"
+				},
+				{
+					"id": "g_dice_debt_2",
+					"who": "yon",
+					"text": "С тебя ещё за тот раз сапог. Левый."
+				}
+			]
+		},
+		{
+			"id": "dr_hilda_thread",
+			"label": "Хильда просит подержать нитку",
+			"piece": {
+				"strength": "light",
+				"time": "14:40"
+			},
+			"then": [
+				"event:hilda_thread"
+			]
+		},
+		{
+			"id": "hilda_thread",
+			"label": "Хильда просит подержать нитку",
+			"if": [
+				"at:hilda,healer_tent",
+				"near:hilda,noah"
+			],
+			"then": [
+				"trust:hilda+1"
+			],
+			"lines": [
+				{
+					"id": "g_hilda_thread_1",
+					"who": "hilda",
+					"text": "Держи нитку. Крепче.|Руки не дрожат. В твои годы — это плохо, мальчик."
+				}
+			]
+		},
+		{
+			"id": "dr_twins_feast",
+			"label": "Близняшки ждут пира",
+			"piece": {
+				"strength": "light",
+				"time": "16:15"
+			},
+			"then": [
+				"event:twins_feast"
+			]
+		},
+		{
+			"id": "twins_feast",
+			"label": "Близняшки ждут пира",
+			"if": [
+				"at:pia,whores_tent",
+				"at:lia,whores_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_twins_feast_1",
+					"who": "pia",
+					"text": "А правда, что бочка трофейная — с церкви?"
+				},
+				{
+					"id": "g_twins_feast_2",
+					"who": "lia",
+					"text": "Правда. Вино святое. Согрешишь — а уже прощено."
+				}
+			]
+		},
+		{
+			"id": "dr_noah_talked_about",
+			"label": "О Ное говорят",
+			"piece": {
+				"strength": "light",
+				"time": "10:35",
+				"about_noah": true
+			},
+			"then": [
+				"event:noah_talked_about"
+			]
+		},
+		{
+			"id": "noah_talked_about",
+			"label": "О Ное говорят",
+			"if": [
+				"at:patrol_1,campfire",
+				"at:yon,campfire"
+			],
+			"then": [
+				"trust:patrol_1-1"
+			],
+			"lines": [
+				{
+					"id": "g_noah_talked_about_1",
+					"who": "patrol_1",
+					"text": "Малой твой. Где он — там вечно что-то не так."
+				},
+				{
+					"id": "g_noah_talked_about_2",
+					"who": "yon",
+					"text": "Мой он, пока котлы чистые."
+				}
+			]
+		},
+		{
+			"id": "dr_noah_at_supper",
+			"label": "Сивый предлагает руку отрубить",
+			"piece": {
+				"strength": "medium",
+				"time": "20:20",
+				"about_noah": true
+			},
+			"then": [
+				"event:noah_at_supper"
+			]
+		},
+		{
+			"id": "noah_at_supper",
+			"label": "Сивый предлагает руку отрубить",
+			"if": [
+				"at:sivy,campfire",
+				"at:horst,campfire"
+			],
+			"then": [
+				"trust:sivy-1"
+			],
+			"lines": [
+				{
+					"id": "g_noah_at_supper_1",
+					"who": "sivy",
+					"text": "Щенок-то на руку нечист. Может, укоротим?"
+				},
+				{
+					"id": "g_noah_at_supper_2",
+					"who": "horst",
+					"text": "Рука ему нужна. Котлы сами себя не драят."
+				}
+			]
 		}
 	]
 }

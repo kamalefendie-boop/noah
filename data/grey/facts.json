@@ -527,6 +527,248 @@
 					"passive": false
 				}
 			]
+		},
+		{
+			"id": "hanged_man",
+			"text": "У брода на иве висит Косой. Хорст повесил его за деревенскую девушку.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:hanged_seen",
+					"at": "d2 07:00",
+					"passive": false
+				},
+				{
+					"id": "hear:g_pia_hanged_1",
+					"at": "d2 08:05",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "why_hanged",
+			"text": "Косого повесили не за девушку. За то, что не спросился у Хорста.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_why_hanged_talk_2",
+					"at": "d2 10:50",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "village_hates",
+			"text": "Деревня за бродом нас ненавидит. Кидают камни.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_ford_watchers_2",
+					"at": "d2 08:15",
+					"passive": false
+				},
+				{
+					"id": "see:stone_from_village",
+					"at": "d3 08:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "girls_missing",
+			"text": "В деревне за неделю пропали три девушки. Думают на отряд.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_girls_missing_said_2",
+					"at": "d2 09:30",
+					"passive": false
+				},
+				{
+					"id": "hear:g_horst_on_village_1",
+					"at": "d2 12:40",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "shoe_at_edge",
+			"text": "За опушкой лежал женский башмак. Вокруг — маленькие босые следы.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "do:pick_shoe",
+					"at": "d2 12:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "goblin_boss",
+			"text": "Щука говорит: гоблинов стало больше, и ходят они по свистку. Ими кто-то командует.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_shchuka_new_tribe_2",
+					"at": "d2 14:00",
+					"passive": false
+				},
+				{
+					"id": "say:g_shchuka_shoe",
+					"at": "d2 13:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "gnawed_feet",
+			"text": "С висельника сняли сапоги. Ступни обгрызены.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_boots_gone_2",
+					"at": "d2 19:20",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "forest_silent",
+			"text": "Щука говорит: в лесу второй вечер молчат птицы.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_veronika_needles_shchuka_2",
+					"at": "d3 20:40",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "horst_taster",
+			"text": "Хорст не ест, пока не попробует Сивый.",
+			"category": "routine",
+			"routine_of": "horst",
+			"sources": [
+				{
+					"id": "hear:g_horst_taster_seen_2",
+					"at": "d2 12:25",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "shchuka_sister",
+			"text": "У Щуки есть сестра. Он носит под платком птичку, которую она вырезала.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_shchuka_bird_1",
+					"at": "d2 17:10",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "yon_dream",
+			"text": "Йон копит на корчму. Хочет увезти туда Веронику.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_yon_dream_said_1",
+					"at": "d2 18:40",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "matilda_blames_laska",
+			"text": "Матильда спьяну говорит: прежнего капитана отравила Ласка.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_matilda_blames_1",
+					"at": "d2 21:15",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "matilda_saw_horst",
+			"text": "В ночь, когда умер прежний капитан, Матильда видела у его кубка Хорста.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "say:g_matilda_cup",
+					"at": "d3 09:00",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "village_silver",
+			"text": "Деревня даёт серебро за своих девушек. В лагере их нет.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_white_rag_1",
+					"at": "d3 09:35",
+					"passive": false
+				},
+				{
+					"id": "hear:g_silver_is_real_1",
+					"at": "d3 12:25",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "veronika_took_teeth",
+			"text": "Вероника вытащила жестянку с зубами из-под котла, пока Йон сидел у костра.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:teeth_taken_seen",
+					"at": "d3 13:06",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "teeth_are_gone",
+			"text": "У Йона пропала жестянка с зубами.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_teeth_uproar_1",
+					"at": "d3 14:45",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "goblins_more",
+			"text": "Щука насчитал у оврага семь пар глаз. Вчера было три.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:g_seven_eyes_3",
+					"at": "d3 14:55",
+					"passive": false
+				}
+			]
+		},
+		{
+			"id": "horst_noticed",
+			"text": "Хорст заметил, как я бросаю нож.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:g_horst_knife_2",
+					"at": "d2 13:10",
+					"passive": false
+				}
+			]
 		}
 	]
 }

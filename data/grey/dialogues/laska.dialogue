@@ -8,6 +8,8 @@ using World
 - Это лежало в камышах у брода. [if check("item:agnes_bundle") /] [#fact] [ID:g_laska_bundle] => bundle
 - Я видел, что ты прячешь за поленницей. [if check("fact:laska_stash") /] [#leverage, #risky, #uses=laska_stash, #lie=veronika] [ID:g_laska_woodpile] => woodpile
 - На опушке сменился дозор. Отзыв — «кремень». [if check("fact:pro_watchword") and check("time:d1 12:00-d1 19:00") and not check("flag:pro_reported") /] [#fact, #uses=pro_watchword] [ID:g_laska_watchword] => watchword
+- Матильда говорит, прежнего капитана отравила ты. [if check("fact:matilda_blames_laska") and check("flag:laska_asked") and not check("flag:matilda_told") and not check("flag:matilda_kept") /] [#fact] [ID:g_laska_matilda] => matilda
+- Матильда? Пела. Больше ничего. [if check("fact:matilda_blames_laska") and check("flag:laska_asked") and not check("flag:matilda_told") and not check("flag:matilda_kept") /] [#risky] [ID:g_laska_matilda_sang] => sang
 - Ничего, госпожа. [ID:g_laska_bye] => END
 
 ~ bundle
@@ -56,4 +58,22 @@ do apply("count:camp_suspicion+1")
 Ласка: Кремень.
 Ласка: Уши у тебя есть, мальчик. И язык за зубами держишь. Запомню.
 do apply("set:pro_reported")
+=> END
+
+~ matilda
+Ласка: Вот как. [#mood=angry]
+Ласка: Знаешь, мальчик, за что я тебя терплю? Ты приносишь, а не прячешь.
+Ласка: На, поешь. С Матильдой я поговорю сама.
+do apply("item_give:bread")
+do apply("set:matilda_told")
+do apply("trust:laska+2")
+=> END
+
+~ sang
+Ласка: Пела. [#mood=wary]
+Ласка: Матильда не поёт с тех пор, как умер Мерсер.
+Ласка: Иди.
+do apply("set:matilda_kept")
+do apply("trust:laska-1")
+do apply("trust:matilda+2")
 => END

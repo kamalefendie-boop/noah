@@ -9,6 +9,8 @@ using World
 - Что там, в лесу? [if check("any:fact:goblin_eyes|fact:tracks_at_edge|fact:massacre_seen|death:goblin_band") /] [ID:g_shchuka_forest] => forest
 - Куда ты ходишь по ночам? [if check("fact:shchuka_nights") /] [#leverage, #risky, #uses=shchuka_nights, #lie=yon] [ID:g_shchuka_nights] => nights
 - А если просто уйти из отряда? [if check("fact:massacre_seen") /] [ID:g_shchuka_leave] => leave
+- Смотри, что я нашёл за опушкой. [if check("item:shoe") /] [ID:g_shchuka_shoe] => shoe
+- Кто тебе вырезал птичку? [if check("fact:shchuka_sister") and check("trust:shchuka>=2") /] [ID:g_shchuka_sister] => sister
 - Ничего. [ID:g_shchuka_bye] => END
 
 ~ forest
@@ -38,4 +40,16 @@ do apply("learn:shchuka_counts")
 Щука: Ночью, по воде — другое дело. Вода следа не держит.
 Щука: Я тебе этого не говорил.
 do apply("learn:night_desertion")
+=> END
+
+~ shoe
+Щука: Где? [#mood=wary]
+Щука: …Её несли. Видишь, пятка чистая — сама не шла.
+Щука: Их стало больше, малой. И слушаются кого-то. Хорсту покажи, не мне. Он верит рукам, не словам.
+do apply("learn:goblin_boss")
+=> END
+
+~ sister
+Щука: Сестра. Она думает, я лесничий.
+Щука: Пусть думает.
 => END

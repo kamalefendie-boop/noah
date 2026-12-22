@@ -99,6 +99,59 @@ func test_template_fires_with_effects() -> void:
 	assert_true((DramaState.of().drama["plan"] as Array).is_empty())
 
 
+## Сцена — только между теми, кто не спит и стоит рядом; спят — роли другие или сцена ждёт (#483).
+func test_scene_needs_people_awake_and_together() -> void:
+	var tpls: Dictionary = {"templates": {
+		"t_two": {"strength": "light", "time": "20:00", "cast": {"x": {}, "y": {}}, "then": ["trust:{x}.{y}-1", "trust:{x}-1"]},
+	}}
+	var d: Dictionary = DRAMA.duplicate(true)
+	d["shape"] = [1]
+	assert_eq(_use(d, tpls), [] as Array[String])
+	WorldState.step = 0
+	Drama.on_minute(0)
+	var entry: Array = (DramaState.of().drama["plan"][0] as Array).duplicate()
+	var codes: Array[String] = ArcData.npc_codes()
+	for code: String in codes:
+		(WorldState.npcs[code]["states"] as Dictionary)["awake"] = 0
+	var at: int = int(entry[0])
+	Drama.on_minute(at)
+	var plan: Array = DramaState.of().drama["plan"]
+	assert_eq(plan.size(), 1, "все спят — сцена ждёт")
+	assert_eq(int((plan[0] as Array)[0]), at + Drama.RETRY_MINUTES * Clock.STEPS_PER_MINUTE)
+	var pair: Array[String] = [codes[0], codes[1]]
+	var before: Dictionary = {}
+	for code: String in codes:
+		before[code] = Relations.value(code, Relations.NOAH, "trust")
+	for i: int in range(2):
+		(WorldState.npcs[pair[i]]["states"] as Dictionary)["awake"] = 1
+		WorldState.npcs[pair[i]]["x"] = 5 + i
+		WorldState.npcs[pair[i]]["y"] = 5
+	Drama.on_minute(int((plan[0] as Array)[0]))
+	assert_true((DramaState.of().drama["plan"] as Array).is_empty(), "двое проснулись рядом — сцена сыграна")
+	var moved: Array[String] = []
+	for code: String in codes:
+		if Relations.value(code, Relations.NOAH, "trust") < int(before[code]):
+			moved.append(code)
+	assert_eq(moved.size(), 1)
+	assert_true(pair.has(moved[0]), "сыграли те, кто рядом и не спит")
+
+
+func test_scene_does_not_wait_forever() -> void:
+	var tpls: Dictionary = {"templates": {"t": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "then": ["trust:{x}-1"]}}}
+	var d: Dictionary = DRAMA.duplicate(true)
+	d["shape"] = [1]
+	_use(d, tpls)
+	WorldState.step = 0
+	Drama.on_minute(0)
+	for code: String in ArcData.npc_codes():
+		(WorldState.npcs[code]["states"] as Dictionary)["awake"] = 0
+	var tries: int = 0
+	while not (DramaState.of().drama["plan"] as Array).is_empty() and tries < 100:
+		tries += 1
+		Drama.on_minute(int((DramaState.of().drama["plan"][0] as Array)[0]))
+	assert_eq(tries, 1 + Drama.WAIT_MINUTES / Drama.RETRY_MINUTES, "ждёт не дольше двух часов")
+
+
 func test_same_world_same_plan_after_restore() -> void:
 	_use(DRAMA)
 	WorldState.step = 0

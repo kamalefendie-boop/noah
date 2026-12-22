@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cnxvpkvx5sniq"
+path="res://.godot/imported/matilda.dialogue-bf8a813f6551296205b120b7c4b1b303.tres"
+
+[deps]
+
+source_file="res://data/grey/dialogues/matilda.dialogue"
+dest_files=["res://.godot/imported/matilda.dialogue-bf8a813f6551296205b120b7c4b1b303.tres"]
+
+[params]
+
+defaults=true
