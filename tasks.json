@@ -157,7 +157,20 @@
       "issue": 474,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/combat.gd",
+        "scenes/action_preview.gd",
+        "tests/test_combat.gd",
+        "tests/test_combat_motion.gd",
+        "tests/test_grey_ravine.gd",
+        "docs/world-system.md",
+        "data/arc1/paths",
+        "data/grey/paths"
+      ],
+      "note": "",
+      "updated": "2026-12-22T16:02:52+00:00"
     }
   }
 }
