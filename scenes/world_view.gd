@@ -4,6 +4,7 @@ extends Node3D
 ## и данных карты: пересоздаётся целиком после каждого отката и ничего не хранит.
 ## Клетка (x, y) — квадрат 1×1 м с центром в (x + 0,5; 0; y + 0,5).
 
+const CampSight = preload("res://scenes/exploration/camp_sight.gd")
 const COLOR_GROUND: Color = Color(0.36, 0.36, 0.34)
 const Plate = preload("res://mezzotint/proof.gd")
 const Wear = preload("res://field/wear.gd")
@@ -367,7 +368,7 @@ func _update_routine() -> void:
 		for code: Variant in _people:
 			var npc: Dictionary = WorldState.npcs.get(code, {})
 			if not npc.is_empty() and _hovering(str(code)) \
-					and (_people[code]["node"] as Node3D).visible and Knowledge.routine_known(str(code)):
+					and (_people[code]["body"] as MeshInstance3D).is_visible_in_tree() and Knowledge.routine_known(str(code)):
 				who = str(code)
 	var key: String = "" if who == "" else "%s:%d" % [who, WorldState.step / Clock.STEPS_PER_MINUTE]
 	if key == _routine_key:
@@ -401,7 +402,8 @@ func attention_marks(camera: Camera3D, rect: Rect2) -> Array[Dictionary]:
 	var center: Vector2 = rect.get_center()
 	var all: Array[Array] = []
 	for code: Variant in _people:
-		all.append([str(code), _people[code]["node"], false])
+		if not _people[code].has("sight_fade"):
+			all.append([str(code), _people[code]["node"], false])
 	for uid: Variant in _units:
 		all.append([str(uid), _units[uid]["node"], true])
 	for e: Array in all:
@@ -588,6 +590,8 @@ func _update_objects() -> void:
 
 ## Для подписей не выдаём положение скрытого говорящего.
 func visible_speaker(who: String) -> Node3D:
+	if _people.get(who, {}).has("sight_fade"):
+		return null
 	var node: Node3D = noah if who == "noah" else _people.get(who, {}).get("node")
 	return node if node != null and node.is_visible_in_tree() else null
 
@@ -633,7 +637,7 @@ func light_button_target(key: String) -> void:
 ## а для команд возвращаем текущую клетку мира и код именно этого человека.
 func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 	# После перемещения или поворота ввод может прийти раньше следующего кадра.
-	if _observer_cell != WorldState.noah_cell() or _observer_dir != WorldState.noah_dir:
+	if _observer_cell != WorldState.noah_cell() or _observer_dir != CampSight.key():
 		_update_people()
 	var hit: FigurePick = FigurePick.new(camera, screen, _pickable)
 	_pointer_hit = hit
@@ -648,7 +652,7 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 	for code: String in _people:
 		if hit.body != _people[code]["body"]:
 			continue
-		if Perception.can_see("noah", code):
+		if CampSight.person(code):
 			hit.cell = WorldState.person_cell(code)
 			if str(WorldState.npcs[code]["out"]) == "":
 				hit.person = code
@@ -1772,9 +1776,7 @@ func _update_noah(delta: float = -1.0) -> void:
 			refresh()
 	elif not WorldState.path.is_empty():
 		var to: Vector3 = cell_center(WorldState.path[0])
-		var span: float = float(maxi(1, WorldState.next_cell_step - WorldState.move_started_step))
-		var now: float = float(WorldState.step) + Clock.fraction
-		var t: float = clampf((now - float(WorldState.move_started_step)) / span, 0.0, 1.0)
+		var t := _walk_fraction(WorldState.path[0], WorldState.move_started_step, WorldState.next_cell_step)
 		pos = from.lerp(to, t)
 		var dir: Vector3 = to - from
 		if dir.length_squared() > 0.0001 and not facing_locked:
@@ -1946,16 +1948,24 @@ func noah_death_length(back: bool) -> float:
 
 # --- люди -----------------------------------------------------------------
 
+## Мир проверяет клетку при завершении шага. При показе проверяем раньше,
+## чтобы фигура не входила в стоящего человека и не отскакивала при отказе.
+static func _walk_fraction(to: Vector2i, started: int, next_step: int) -> float:
+	if next_step <= started or started > WorldState.step or Occupancy.holder(to) != "":
+		return 0.
+	var now := float(WorldState.step) + Clock.fraction
+	return clampf((now - float(started)) / float(next_step - started), 0., 1.)
+
+
 ## Позиция фигурки между клетками: from -> path[0] по доле пройденного перехода.
 static func _lerp_cell(from: Vector2i, path: Array, started: int, next_step: int) -> Dictionary:
 	var pos: Vector3 = cell_center(from)
 	var dir: Vector3 = Vector3.ZERO
 	if not path.is_empty():
 		var p0: Array = path[0]
-		var to: Vector3 = cell_center(Vector2i(int(p0[0]), int(p0[1])))
-		var span: float = float(maxi(1, next_step - started))
-		var now: float = float(WorldState.step) + Clock.fraction
-		pos = pos.lerp(to, clampf((now - float(started)) / span, 0.0, 1.0))
+		var cell := Vector2i(int(p0[0]), int(p0[1]))
+		var to := cell_center(cell)
+		pos = pos.lerp(to, _walk_fraction(cell, started, next_step))
 		dir = to - cell_center(from)
 	return {"pos": pos, "dir": dir}
 
@@ -2038,22 +2048,36 @@ func _animate_people(delta: float) -> void:
 ## Имя относится к фигуре под мышью. Клетка под курсором может принадлежать соседу.
 func _update_people(delta: float = 0.0) -> void:
 	_observer_cell = WorldState.noah_cell()
-	_observer_dir = WorldState.noah_dir
+	_observer_dir = CampSight.key()
 	var participants := {}
 	for unit: Dictionary in WorldState.combat.get("units", {}).values():
 		participants[unit.get("npc", "")] = true
 	for code: Variant in _people:
 		var p: Dictionary = _people[code]
 		if not WorldState.npcs.has(code):
-			(p["node"] as Node3D).visible = false
+			_show_fighter(p, false, false)
 			(p["label"] as Label3D).text = ""
 			continue
 		var npc: Dictionary = WorldState.npcs[code]
 		var r: Dictionary = _lerp_cell(Vector2i(int(npc["x"]), int(npc["y"])), npc["path"],
 				int(npc["move_started_step"]), int(npc["next_cell_step"]))
 		var node: Node3D = p["node"]
+		var shown := CampSight.person(str(code))
+		# При уходе за радиус оставляем на 0,3 с только последнюю видимую
+		# позу. Новые координаты, имя и действия скрытого человека не выдаём.
+		var fade: bool = not shown and node.visible and p.get("camp_seen", false) and npc.out == "" \
+				and CampSight.fading(WorldState.person_cell(code))
+		_show_fighter(p, shown, fade)
+		if p.has("sight_fade"):
+			p.camp_fading = true
+			p.body.hide()
+			p.label.hide()
+			p.intent.hide()
+			continue
+		p.camp_seen = shown and CampSight.active()
+		if p.erase("camp_fading"):
+			p.body.show()
 		node.position = r["pos"]
-		node.visible = ["", "dead"].has(str(npc["out"])) and Perception.can_see("noah", str(code))
 		var peaceful: bool = WorldState.combat.is_empty()
 		var alert: String = feedback.state(str(code)) if node.visible and peaceful and Perception.present(str(code)) else ""
 		var dir: Vector3 = r["dir"]

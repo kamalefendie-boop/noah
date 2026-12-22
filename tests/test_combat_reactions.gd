@@ -236,3 +236,49 @@ func test_superstitious_goblin_avoids_noah_then_runs() -> void:
 func _do(cmd: String) -> void:
 	World.submit(cmd)
 	World.step()
+
+
+func test_opponent_cannot_walk_through_noah_on_a_stale_route() -> void:
+	var c := _fight([_goblin("g", [10, 18], 0)], Vector2i(12, 18), 4)
+	var path := Combat.unit_path(c, "g", Vector2i(11, 18))
+	assert_eq(path, [Vector2i(11, 18)] as Array[Vector2i])
+	_do("cmove:11,18")
+	assert_eq(WorldState.noah_cell(), Vector2i(11, 18))
+	Combat.walk(c, "g", path, 1)
+	assert_eq(_cell("g"), Vector2i(10, 18))
+	assert_eq(_wounds("g"), 0, "отменённый шаг не провоцирует удар")
+
+
+func test_allied_blocker_stops_the_rest_of_a_route() -> void:
+	var c := _fight([_goblin("a", [10, 18], 0), _goblin("b", [12, 18], 0)], Vector2i(5, 18), 0)
+	Combat.walk(c, "a", [Vector2i(11,18), Vector2i(12,18), Vector2i(13,18)] as Array[Vector2i], 3)
+	assert_eq(_cell("a"), Vector2i(11,18))
+
+
+func test_cannot_squeeze_diagonally_between_two_fighters() -> void:
+	var c := _fight([_goblin("g", [10,18], 0), _goblin("a", [11,18], 0), _goblin("b", [10,19], 0)], Vector2i(5,18), 0)
+	_step("g", Vector2i(11,19))
+	assert_eq(_cell("g"), Vector2i(10,18))
+	assert_ne(Combat.unit_path(c, "g", Vector2i(11,19)), [Vector2i(11,19)] as Array[Vector2i])
+
+
+func test_spawn_respects_existing_fighters_and_noah() -> void:
+	var c := _fight([_goblin("a", [10,18], 0), _goblin("b", [10,18], 0), _goblin("c", [11,18], 0)], Vector2i(10,18), 4)
+	var taken: Array[Vector2i] = []
+	for uid: String in Combat.all(c):
+		var spot := Combat.pos(c, uid)
+		assert_false(taken.has(spot), uid)
+		assert_true(Grid.is_walkable(spot))
+		taken.append(spot)
+	assert_eq(WorldState.noah_cell(), Vector2i(10,18))
+	assert_eq(_cell("c"), Vector2i(11,18))
+
+
+func test_noah_cannot_step_through_a_hidden_fighter() -> void:
+	_fight([_goblin("g", [10,18], 4, {"hidden":true})], Vector2i(9,18), 0)
+	assert_true(CombatNoah.path_for_noah(Vector2i(10,18)).is_empty())
+	var route := CombatNoah.path_for_noah(Vector2i(11,18))
+	assert_false(route.is_empty())
+	assert_false(route.has(Vector2i(10,18)))
+	_do("cmove:10,18")
+	assert_eq(WorldState.noah_cell(), Vector2i(9,18))

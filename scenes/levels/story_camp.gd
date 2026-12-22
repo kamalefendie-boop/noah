@@ -1,43 +1,58 @@
 extends RefCounted
-## Общий свет для сюжетного прохождения и отдельной проверки лагеря.
-var daylight := Gradient.new()
+## Общая постановка света для сюжетной сцены и игрового полигона.
+const Cycle = preload("res://scenes/levels/sky_cycle.gd")
+var daylight := Cycle.ramp(Cycle.PAPER)
+var beam := Cycle.ramp(Cycle.BEAM)
+var sky := Cycle.ramp(Cycle.SKY)
 var tint := Gradient.new()
-var last_minute := -1
+var sun: DirectionalLight3D
+var environment: Environment
+var last_step := -1
 
 
 func _init() -> void:
+	tint.add_point(.21, Color(.21, .21, .21))
 	tint.add_point(.64, Color(.64, .64, .64))
 
 
 func bind(scene: Node3D) -> void:
+	last_step = -1
 	for child: Node in scene.get_children():
 		if child is WorldEnvironment:
-			daylight.offsets = PackedFloat32Array([0., .22, .32, .46, .67, .8, .89, 1.])
-			daylight.colors = PackedColorArray([Color("919fbe"), Color("a6abcb"), Color("f6eadf"),
-					Color.WHITE, Color.WHITE, Color("ffcfab"), Color("919fbe"), Color("919fbe")])
+			environment = child.environment
 			var correction := GradientTexture1D.new()
 			correction.gradient = tint
-			child.environment.adjustment_color_correction = correction
-			child.environment.adjustment_enabled = true
-			child.environment.ambient_light_color = Color(1, .94, .86)
-			child.environment.ambient_light_energy = .59
+			environment.adjustment_color_correction = correction
+			environment.adjustment_enabled = true
 		if child is DirectionalLight3D:
-			child.look_at(Vector3(1., -1.25, -.11), Vector3.UP)
-			child.light_energy = 2.1
-			child.light_cull_mask = 1
-			child.shadow_bias = .02
-			child.shadow_normal_bias = .4
-			child.directional_shadow_max_distance = 68.
+			sun = child
+			sun.light_cull_mask = 1
+			sun.shadow_bias = .02
+			sun.shadow_normal_bias = .4
+			sun.directional_shadow_max_distance = 48.
 
 
 func update() -> void:
-	var minute := floori(float(WorldState.step % Clock.STEPS_PER_DAY) / Clock.STEPS_PER_MINUTE)
-	if minute == last_minute:
+	if last_step == WorldState.step:
 		return
-	last_minute = minute
-	# Холодные тени сохраняют прежнюю кривую. У ярких углей остаётся
-	# запас яркости, иначе даже белое пламя ограничено цветом ночи.
-	var shade := daylight.sample(minute / 1440.0)
-	var night := 1. - smoothstep(.57, .94, shade.r)
-	tint.set_color(1, Color(shade.r*.64, shade.g*.64, shade.b*.64))
-	tint.set_color(2, shade.lerp(Color("e5dec6"), night))
+	last_step = WorldState.step
+	var hour := Cycle.hour_at(last_step)
+	var t := hour/24.
+	if is_instance_valid(sun):
+		sun.basis = Basis.looking_at(-Cycle.direction(hour),Vector3.UP)
+		sun.light_color = beam.sample(t)
+		sun.light_energy = Cycle.between(Cycle.POWER,hour)
+		sun.shadow_opacity = Cycle.between(Cycle.SHADE,hour)
+	if environment != null:
+		environment.ambient_light_color = sky.sample(t)
+		environment.ambient_light_energy = Cycle.between(Cycle.FILL,hour)
+	# Верхние значения шкалы оставляем бликам металла и огню.
+	var shade := daylight.sample(t)
+	var night := Cycle.dusk(last_step)
+	# Небо подсвечивает тёмную сторону фигур. В полдень шкала линейная.
+	var grazing := 1. - smoothstep(.3,.86,Cycle.direction(hour).y)
+	var reflected := grazing * (1.-night)
+	var low := Vector3(shade.r,shade.g,shade.b)*.21 + Vector3(.012,.036,.059)*reflected
+	tint.set_color(1, Color(low.x,low.y,low.z))
+	tint.set_color(2, Color(shade.r*.64, shade.g*.64, shade.b*.64))
+	tint.set_color(3, shade.lerp(Color("e5dec6"), night))

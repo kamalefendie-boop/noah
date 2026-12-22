@@ -123,7 +123,7 @@ static func _noah_move(target: Vector2i) -> void:
 		return
 	var walked: int = 0
 	for cell: Vector2i in p:
-		if int(c["moves"]) - walked < cost:
+		if int(c["moves"]) - walked < cost or not Combat.can_step(c, Combat.NOAH, cell):
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
 		CombatStrikes.provoke(c, Combat.NOAH)

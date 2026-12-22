@@ -1,5 +1,7 @@
 extends Node3D
 ## Свет и темпера для двух очагов. Игровые якоря, посадочные места и геометрия не меняются.
+const SkyCycle = preload("res://scenes/levels/sky_cycle.gd")
+const DisplayOptions = preload("res://core/settings.gd")
 const FLAME = preload("res://wash/flame.gdshader")
 const COALS = preload("res://wash/kiln.gdshader")
 # Приёмник теней лагеря рисуется с приоритетом 5.
@@ -121,6 +123,7 @@ static func fire_beat(t: float, surge: float) -> float:
 
 func update_heat(age: float,dark: bool) -> void:
 	if not is_instance_valid(prop): return
+	var dusk := SkyCycle.dusk(WorldState.step)
 	if dark!=last_dark:
 		smoke._mat.set_shader_parameter("tint",Color(cfg.ash_night if dark else cfg.ash_day))
 		last_dark=dark
@@ -128,11 +131,11 @@ func update_heat(age: float,dark: bool) -> void:
 	var surge := .5+.26*sin(t*.71)+.16*sin(t*1.39+.65)+.08*sin(t*2.85)
 	var beat := fire_beat(t, surge)
 	if ground_glow != null:
-		ground_glow.set_shader_parameter("strength", (.65 if dark else .20) * beat)
+		ground_glow.set_shader_parameter("strength", lerpf(.20,.65,dusk) * beat)
 	for mat: ShaderMaterial in surfaces:
 		mat.set_shader_parameter("pulse",t*.38)
-		mat.set_shader_parameter("heat",beat*(1.31 if dark else .76))
-	var flow := Vector4(t,age,surge,1.46 if dark else 1.)
+		mat.set_shader_parameter("heat",beat*lerpf(.76,1.31,dusk))
+	var flow := Vector4(t,age,surge,lerpf(1.,1.46,dusk))
 	fire.set_shader_parameter("flow",flow)
 	smoke._mat.set_shader_parameter("flow",flow)
 	smoke._mat.set_shader_parameter("frame",fposmod(age*(6.5 if small else 7.5)+phase,float(smoke._frames)))
@@ -143,6 +146,10 @@ func update_heat(age: float,dark: bool) -> void:
 				lamp=child
 				break
 	if is_instance_valid(lamp):
-		lamp.light_color = Color("ffad5c") if dark else Color("ffac60")
-		lamp.omni_attenuation = 1.48 if dark else 2.
-		lamp.light_energy = (3.65 if small else 5.85) * beat if dark else (1.68 if small else 2.2) * beat
+		lamp.light_color = Color("ffac60").lerp(Color("ffad5c"),dusk)
+		lamp.omni_attenuation = lerpf(2.,1.48,dusk)
+		lamp.light_energy = lerpf(1.68 if small else 2.2,3.65 if small else 5.85,dusk) * beat
+		var occlusion := .68 * smoothstep(.08,.84,dusk) if DisplayOptions.shadows == "high" else 0.
+		if lamp.shadow_enabled != (occlusion > .001):
+			lamp.shadow_enabled = occlusion > .001
+		lamp.shadow_opacity = occlusion

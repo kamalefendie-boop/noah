@@ -344,3 +344,49 @@ func test_bushes_part_near_visible_characters_and_recover_after_he_leaves() -> v
 	resident.hide()
 	layer._process(.2)
 	assert_lt(shared.data.a,1.)
+
+
+func test_bush_holds_contact_during_release_and_resets_at_rest() -> void:
+	var layer: Layer = SCENE.instantiate()
+	layer.populate = false
+	add_child_autofree(layer)
+	layer.plant([{"cell":[3,5],"type":"bush","variant":0,"rotation":0.,"scale":1.},
+			{"cell":[8,7],"type":"bush","variant":1,"rotation":-8.,"scale":1.,"mirror":true}])
+	for bush: Layer.Branch in layer.shrubs:
+		var outer := bush.lateral*bush.radius*.78
+		layer._bend_bushes(.033,[bush.foot-outer])
+		assert_almost_eq(bush.data.a,1.-minf(.76,outer.dot(bush.lateral))*.5,.001)
+		layer._bend_bushes(.4,[bush.foot])
+		var contact := bush.data.a
+		layer._bend_bushes(.1,[bush.foot+outer])
+		assert_eq(bush.data.a,contact)
+		assert_between(bush.data.b,.9,.99)
+		layer._bend_bushes(1.5,[])
+		assert_eq(bush.data.a,1.)
+		assert_eq(bush.data.b,0.)
+		layer._bend_bushes(.033,[bush.foot+outer])
+		assert_gt(bush.data.a,1.)
+		layer._bend_bushes(1.5,[])
+
+
+func test_bush_scale_matches_contact_and_keeps_anchor() -> void:
+	var layer: Layer = SCENE.instantiate()
+	layer.populate = false
+	add_child_autofree(layer)
+	layer.plant([{"cell":[3,5],"type":"bush","variant":0,"rotation":8.,"scale":1.03},
+			{"cell":[8,7],"type":"bush","variant":1,"rotation":-8.,"scale":1.01,"mirror":true},
+			{"cell":[3,4],"type":"fern","variant":0,"rotation":0.,"scale":1.}])
+	assert_eq(layer.shrubs.size(),2)
+	for bush: Layer.Branch in layer.shrubs:
+		var low := bush.batch.mesh == layer.meshes[6]
+		var expected := .90*(1.03 if low else 1.01)
+		assert_eq(bush.foot,Vector3(3.5,0.,5.5) if low else Vector3(8.5,0.,7.5))
+		assert_almost_eq(bush.lateral.length(),1./expected,.0001)
+		# В headless у MultiMesh нет буфера отрисовки, чтение всегда даёт единичную матрицу.
+		if DisplayServer.get_name()!="headless":
+			var transform := bush.batch.get_instance_transform(bush.slot)
+			assert_eq(transform.origin,bush.foot)
+			for axis: Vector3 in [transform.basis.x,transform.basis.y,transform.basis.z]:
+				assert_almost_eq(axis.length(),expected,.0001)
+		assert_almost_eq(bush.radius,expected*(1.22 if low else 1.4),.0001)
+	assert_almost_eq(layer.ferns[0].radius,.92,.0001)

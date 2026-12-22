@@ -252,13 +252,13 @@
 	"dialogue": {},
 	"errand": {
 		"away": 19,
-		"done_at": 17548,
+		"done_at": 17546,
 		"id": "firewood_d2",
 		"status": "done",
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "8a514593471474e939b09128991e9186edc458e3d3192288f4c3f97eb2729ef0",
+	"fingerprint": "6727b1520d65f30c59675ddec140cb84129afc163b4ed4c136f0412402e22c7c",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -273,9 +273,9 @@
 	},
 	"learned": [],
 	"lies": [],
-	"move_started_step": 17480,
+	"move_started_step": 17478,
 	"murders": [],
-	"next_cell_step": 17486,
+	"next_cell_step": 17484,
 	"noah": [
 		8,
 		3
@@ -291,7 +291,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 11536,
-	"noah_still_since": 17485,
+	"noah_still_since": 17483,
 	"noah_woke_at": 12669,
 	"noah_wounds": 0,
 	"noises": [],

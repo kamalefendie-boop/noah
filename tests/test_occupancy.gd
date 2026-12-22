@@ -159,3 +159,174 @@ func test_old_save_with_two_on_a_cell_is_separated_on_the_first_step() -> void:
 	World.step()
 	assert_true(_cells_unique(), "первый шаг после загрузки развёл")
 	assert_eq(Occupancy.holder(WorldState.noah_cell(), Occupancy.NOAH), "")
+
+
+## Проверяем промежуточный кадр, а не только итоговую клетку.
+func _walk_npc(code: String, from: Vector2i, to: Vector2i) -> void:
+	_put(code, from)
+	var npc: Dictionary = WorldState.npcs[code]
+	npc.path = [[to.x, to.y]]
+	npc.move_started_step = WorldState.step
+	npc.next_cell_step = WorldState.step + 4
+
+
+func _position(code: String) -> Vector3:
+	var npc: Dictionary = WorldState.npcs[code]
+	return WorldView._lerp_cell(WorldState.person_cell(code), npc.path, npc.move_started_step, npc.next_cell_step).pos
+
+
+func test_two_people_never_cross_when_exchanging_cells() -> void:
+	var a := _free_row()
+	var b := a + Vector2i.RIGHT
+	var codes: Array = WorldState.npcs.keys()
+	_walk_npc(codes[0], a, b)
+	_walk_npc(codes[1], b, a)
+	Occupancy.separate(WorldState.step)
+	WorldState.step += 2
+	assert_eq(_position(codes[0]), WorldView.cell_center(a))
+	assert_eq(_position(codes[1]), WorldView.cell_center(b))
+
+
+func test_equal_arrival_and_crossing_diagonals_do_not_share_a_midstep() -> void:
+	var a := _free_row()
+	var codes: Array = WorldState.npcs.keys()
+	codes.sort()
+	for shared: bool in [true, false]:
+		var b := a + Vector2i.RIGHT
+		var goal := a + Vector2i.DOWN
+		_walk_npc(codes[0], a, goal if shared else b + Vector2i.DOWN)
+		_walk_npc(codes[1], b, goal)
+		var start := WorldState.step
+		Occupancy.separate(start)
+		WorldState.step = start + (3 if shared else 2)
+		assert_gte(_position(codes[0]).distance_to(_position(codes[1])), .70)
+		assert_eq(int(WorldState.npcs[codes[0]].next_cell_step), start + 4)
+		assert_eq(int(WorldState.npcs[codes[1]].move_started_step), start + 4)
+		assert_eq(int(WorldState.npcs[codes[1]].next_cell_step), start + 8)
+
+
+func test_noah_and_a_resident_do_not_cross_diagonally() -> void:
+	var a := _free_row()
+	var code := _code()
+	WorldState.noah_x = a.x
+	WorldState.noah_y = a.y
+	WorldState.path = [a + Vector2i.ONE] as Array[Vector2i]
+	WorldState.move_started_step = WorldState.step
+	WorldState.next_cell_step = WorldState.step + 4
+	_walk_npc(code, a + Vector2i.RIGHT, a + Vector2i.DOWN)
+	Occupancy.separate(WorldState.step)
+	WorldState.step += 2
+	assert_eq(_position(code), WorldView.cell_center(a + Vector2i.RIGHT))
+
+
+func test_live_enemy_blocks_walk_after_combat_falls_quiet() -> void:
+	var a := _free_row()
+	var b := a + Vector2i.RIGHT
+	WorldState.noah_x = a.x
+	WorldState.noah_y = a.y
+	var foe := {"x":b.x, "y":b.y, "out":"", "npc":""}
+	WorldState.quiet_combat = {"ended":false, "units":{"enemy":foe}}
+	WorldState.path = [b, b + Vector2i.RIGHT] as Array[Vector2i]
+	WorldState.next_cell_step = WorldState.step
+	assert_false(Occupancy.noah_may_step(WorldState.step))
+	assert_false(Occupancy.detour(a, b + Vector2i.RIGHT, Occupancy.NOAH).has(b))
+	foe.out = "dead"
+	assert_eq(Occupancy.holder(b), "")
+
+
+func test_combat_paths_avoid_living_bystanders() -> void:
+	var a := _free_row()
+	var b := a + Vector2i.RIGHT
+	WorldState.noah_x = a.x
+	WorldState.noah_y = a.y
+	var code := _code()
+	_put(code, b)
+	var fight := {"ended":false, "noah":true, "units":{}}
+	assert_true(Combat.unit_path(fight, Combat.NOAH, b).is_empty())
+	var route := Combat.unit_path(fight, Combat.NOAH, b + Vector2i.RIGHT)
+	assert_false(route.is_empty())
+	assert_false(route.has(b))
+	WorldState.npcs[code].out = "dead"
+	assert_eq(Combat.unit_path(fight, Combat.NOAH, b), [b] as Array[Vector2i])
+
+
+func test_started_diagonal_keeps_priority_over_new_noah_step() -> void:
+	var a := _free_row()
+	var code := _code()
+	WorldState.noah_x = a.x
+	WorldState.noah_y = a.y
+	var start := WorldState.step
+	_walk_npc(code, a + Vector2i.RIGHT, a + Vector2i.DOWN)
+	WorldState.step += 1
+	WorldState.path = [a + Vector2i.ONE] as Array[Vector2i]
+	WorldState.move_started_step = start + 1
+	WorldState.next_cell_step = start + 3
+	Occupancy.separate(start + 1)
+	assert_eq(WorldState.move_started_step, start + 4)
+	assert_eq(WorldState.next_cell_step, start + 6)
+	assert_eq(int(WorldState.npcs[code].next_cell_step), start + 4)
+	assert_eq(WorldView._walk_fraction(a + Vector2i.ONE, start + 4, start + 6), 0.)
+
+
+func test_waiting_figure_stays_put_during_fractional_frame() -> void:
+	var a := _free_row()
+	var b := a + Vector2i.RIGHT
+	var code := _code()
+	_put(code, b)
+	var original := Clock.fraction
+	Clock.fraction = .95
+	assert_eq(WorldView._walk_fraction(b, WorldState.step - 3, WorldState.step + 1), 0.)
+	WorldState.npcs[code].out = "dead"
+	assert_gt(WorldView._walk_fraction(b, WorldState.step - 3, WorldState.step + 1), .9)
+	assert_eq(WorldView._walk_fraction(b, WorldState.step, WorldState.step), 0.)
+	Clock.fraction = original
+
+
+func test_parallel_steps_keep_their_timing() -> void:
+	var a := _free_row()
+	var codes: Array = WorldState.npcs.keys()
+	var start := WorldState.step
+	_walk_npc(codes[0], a, a + Vector2i.RIGHT)
+	_walk_npc(codes[1], a + Vector2i.DOWN, a + Vector2i.ONE)
+	Occupancy.separate(start)
+	for code: String in [codes[0], codes[1]]:
+		assert_eq(int(WorldState.npcs[code].move_started_step), start)
+		assert_eq(int(WorldState.npcs[code].next_cell_step), start + 4)
+
+
+func test_living_camp_blocks_noah_at_every_resident_from_eight_sides() -> void:
+	var game := preload("res://scenes/levels/live_camp.tscn").instantiate()
+	game.profile = TestKit.run_path("occupancy_camp/")
+	add_child_autofree(game)
+	Clock.running = false
+	var view: WorldView = game.view()
+	var here := _free_row()
+	var start := WorldState.step
+	var count := 0
+	for code: String in WorldState.npcs:
+		var npc: Dictionary = WorldState.npcs[code]
+		var home := WorldState.person_cell(code)
+		var prev_out: String = npc.out
+		_put(code, here)
+		for dir: Vector2i in WorldState.DIRS:
+			var at := here + dir
+			WorldState.noah_x = at.x
+			WorldState.noah_y = at.y
+			WorldState.path = [here] as Array[Vector2i]
+			WorldState.move_started_step = start
+			WorldState.next_cell_step = start + 4
+			_walk_npc(code, here, at)
+			for tick: int in range(1, 5):
+				WorldState.step = start + tick
+				view._update_noah()
+				assert_eq(view.noah.position, WorldView.cell_center(at))
+				assert_eq(_position(code), WorldView.cell_center(here))
+			WorldState.step = start
+		_put(code, home)
+		npc.out = prev_out
+		npc.path.clear()
+		count += 1
+	print("CAMP CONTACT residents=", count, " directions=8 frames=", count*32)
+	assert_gt(count, 0)
+	LoopManager.booted = false
+	Thoughts.clear()

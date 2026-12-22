@@ -435,6 +435,7 @@ func start(id: String) -> void:
 	var c: Dictionary = normalize({"id": id, "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
 			"goals": goals, "attacker": str(cd.get("attacker", "enemy")), "noah_guard": cd.get("noah_guard", "")})
 	WorldState.combat = c
+	_space_arrivals(c)
 	collect_knives(c)
 	show_events.clear()
 	show_from = {}
@@ -449,6 +450,25 @@ func start(id: String) -> void:
 	c["announced"] = true
 	CombatGoals.announce_goals(cd)
 	run_queue(c, WorldState.step)
+
+
+## Пока шли к месту боя, точку появления мог занять Ной или житель.
+## Сохраняем их места и все свободные точки остальных бойцов.
+func _space_arrivals(c: Dictionary) -> void:
+	var taken: Array[Vector2i] = [WorldState.noah_cell()]
+	for code: String in WorldState.npcs:
+		if WorldState.npcs[code].out == "":
+			taken.append(WorldState.person_cell(code))
+	for uid: String in unit_ids(c):
+		var unit: Dictionary = c.units[uid]
+		if unit.npc != "" or not active(c, uid):
+			continue
+		var at := pos(c, uid)
+		if taken.has(at):
+			at = Occupancy.free_near(at, "", occupied(c, uid))
+			unit.x = at.x
+			unit.y = at.y
+		taken.append(at)
 
 
 ## Ножи, оставшиеся на земле в месте боя, — снова ножи на поле.
@@ -1067,6 +1087,17 @@ func occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 	for id: String in all(c):
 		if id != except:
 			out.append(pos(c, id))
+	# Спящие и другие жители, ещё не вступившие в бой, тоже занимают место.
+	# Код бойца может отличаться от кода жителя. Переносимый персонаж
+	# остаётся участником, но не занимает ещё одну клетку под носильщиком.
+	var participants: Dictionary = {}
+	for unit: Dictionary in c.units.values():
+		var npc: String = str(unit.get("npc", ""))
+		if npc != "":
+			participants[npc] = true
+	for code: String in WorldState.npcs:
+		if not participants.has(code) and WorldState.npcs[code].out == "":
+			out.append(WorldState.person_cell(code))
 	return out
 
 
@@ -1080,12 +1111,15 @@ func unit_path(c: Dictionary, who: String, to: Vector2i, solid_units: bool = tru
 	var from: Vector2i = pos(c, who)
 	if to != from and occ.has(to):
 		return [] as Array[Vector2i]
+	var marked: Array[Vector2i] = []
 	for cell: Vector2i in occ:
-		Grid.astar.set_point_solid(cell, true)
+		if Grid.is_walkable(cell):
+			Grid.astar.set_point_solid(cell, true)
+			marked.append(cell)
 	var p: Array[Vector2i] = []
 	if Grid.is_walkable(to) and (to == from or not occ.has(to)):
 		p = Grid.astar.get_id_path(from, to)
-	for cell: Vector2i in occ:
+	for cell: Vector2i in marked:
 		Grid.astar.set_point_solid(cell, false)
 	if not p.is_empty():
 		p.remove_at(0)
@@ -1531,11 +1565,28 @@ func unit_name(c: Dictionary, id: String) -> String:
 	return "Ной" if id == NOAH else str(c["units"][id]["name"])
 
 
+## За время между поиском пути и шагом клетку могли занять.
+## Как в Grid.astar, на диагонали свободны оба угла. Отказ до удара вне очереди.
+func can_step(c: Dictionary, uid: String, cell: Vector2i) -> bool:
+	var origin := pos(c, uid)
+	var delta := cell - origin
+	if maxi(absi(delta.x), absi(delta.y)) != 1 or not Grid.is_walkable(cell):
+		return false
+	var taken := occupied(c, uid)
+	if taken.has(cell):
+		return false
+	if delta.x != 0 and delta.y != 0:
+		var a := Vector2i(origin.x, cell.y)
+		var b := Vector2i(cell.x, origin.y)
+		return Grid.is_walkable(a) and Grid.is_walkable(b) and not taken.has(a) and not taken.has(b)
+	return true
+
+
 func walk(c: Dictionary, uid: String, path: Array[Vector2i], limit: int) -> void:
 	var u: Dictionary = c["units"][uid]
 	var n: int = 0
 	for cell: Vector2i in path:
-		if n >= limit or not active(c, uid):
+		if n >= limit or not active(c, uid) or not can_step(c, uid, cell):
 			break
 		# Уходит из-под удара — бьют по возможности (если бьющий не занят).
 		CombatStrikes.provoke(c, uid)

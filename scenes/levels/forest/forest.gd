@@ -5,6 +5,7 @@ const INK: Shader = preload("res://shaders/forest.gdshader")
 const BUSH_INK: Shader = preload("res://shaders/bush.gdshader")
 const LAYOUT := "res://scenes/levels/forest/forest_layout.json"
 const BLOCK := 24.
+const BUSH_SCALE := .90
 const FIGURE_LIMIT := 16
 const SIGHT_TIME := .32
 @export var populate: bool = true
@@ -103,6 +104,9 @@ func _batch(id: int, rows: Array) -> void:
 		var row: Dictionary = rows[i]
 		var pos := Vector3(row.cell[0]+.5,0.,row.cell[1]+.5)
 		var size: float = row.scale
+		# Один масштаб для росписи и радиуса касания. Клетка укрытия остаётся прежней.
+		if row.type=="bush":
+			size *= BUSH_SCALE
 		var basis3 := Basis(Vector3.UP,deg_to_rad(row.rotation)).scaled(Vector3.ONE*size)
 		if row.get("mirror",false):
 			basis3 = basis3*Basis(Vector3(.0,.0,1.),Vector3.UP,Vector3(1.,.0,.0))
@@ -164,11 +168,13 @@ func _bend_bushes(delta: float, targets: Array[Vector3]) -> void:
 		var duration := .14 if amount>bush.data.b else 1.5
 		var bend := move_toward(bush.data.b,amount,delta/duration)
 		# В альфа-канале куста храним место касания относительно оси рисунка.
-		# После выхода не тянем ветки вслед за ушедшим персонажем.
 		var contact := bush.data.a
-		if amount>0.:
+		if amount>0. and (amount>=bush.data.b or amount>=.72):
 			var side := clampf((foot-bush.foot).dot(bush.lateral),-.76,.76)
-			contact = lerpf(contact,1.+side*.5,1.-exp(-18.*delta))
+			# Первая точка контакта сразу на краю. При выходе ветка
+			# пружинит на месте и не тянется за уходящей фигурой.
+			var response := 1. if bush.data.b==0. else 1.-exp(-16.*delta)
+			contact = lerpf(contact,1.+side*.5,response)
 		if bend==0.:
 			contact = 1.
 		if bend!=bush.data.b or not is_equal_approx(contact,bush.data.a):
@@ -371,7 +377,7 @@ func _update_sight(live: bool) -> void:
 		return
 	var origin := WorldState.noah_cell()
 	var combat: Dictionary = WorldState.combat
-	var key := [origin,WorldState.noah_dir,Senses.view_light_key(),Body.view_minus(),
+	var key := [origin,StealthOverlay.CampSight.key(),Senses.view_light_key(),Body.view_minus(),
 			combat.is_empty(),combat.get("smoke",[]).duplicate(true),Senses.max_view()]
 	if key==_view_key:
 		return
