@@ -132,7 +132,7 @@
       "issue": 455,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/horst_ik",
@@ -143,8 +143,8 @@
         "tests/test_horst_ik.gd",
         "tests/test_horst_ik.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-22T00:53:40+00:00"
+      "note": "Пауза по просьбе владельца, очистка диска. Изменения сохранены в noah-455, замеры в qa456. PR нет.",
+      "updated": "2026-12-22T01:07:32+00:00"
     },
     "NO-456": {
       "title": "Отладочные дополнения: Debug Draw 3D и Debug Menu",
