@@ -148,10 +148,12 @@
         "docs/code-notes.md",
         "tools/debug",
         "tests/test_debug_addons.gd",
-        "tests/test_debug_addons.gd.uid"
+        "tests/test_debug_addons.gd.uid",
+        "scenes/dev_tools.gd",
+        "scenes/dev_tools.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-22T00:47:23+00:00"
+      "updated": "2026-12-22T00:48:45+00:00"
     }
   }
 }
