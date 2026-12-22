@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-452 · Claude 0/5 · Слияние и проверка main — NO-452
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -21,6 +21,5 @@
 | [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | Свободно | — | Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179). |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-451](https://github.com/kamalefendie-boop/noah/issues/451) | Сгладить переходы броска Ноя, шага в бег и входа в бой | Пауза | codex-acec9c4146206888 | Локально 9341d92c, 80 тестов и запуск прошли. Ждёт решения о публикации. · tests/test_motion_transitions.gd, tests/test_motion_transitions.gd.uid |
-| [NO-452](https://github.com/kamalefendie-boop/noah/issues/452) | Закрыть две отложенные проверки наполнения без изменения сюжета | На ревью | codex-b8aeec422a390123 | [PR #454](https://github.com/kamalefendie-boop/noah/pull/454) · 218a8932, GUT 1742 из 1742, обе арки, запуск, ждём CI · data/grey/events.json, data/grey/deaths.json, data/grey/npcs.json, data/grey/catches.json, data/grey/combats, data/grey/paths, data/grey/snapshots, data/grey/flags.json |
 | [NO-453](https://github.com/kamalefendie-boop/noah/issues/453) | Убрать двойную рукоять и проверить роспись лагеря | Пауза | codex-acec9c4146206888 | Локально 338e8515. 81 тест, 36 объектов и ролик проверены. Ожидает решения о публикации. · tests/test_camp_hearth.gd |
 | [NO-455](https://github.com/kamalefendie-boop/noah/issues/455) | Проба встроенной IK Godot (TwoBoneIK3D): Хорст | Свободно | — |  |
