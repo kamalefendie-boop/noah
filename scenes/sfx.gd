@@ -26,6 +26,7 @@ var _music_event: String = ""
 var _noah_cell: Vector2i = Vector2i(-99999, -99999)
 var _death: bool = false
 var _menu: CanvasLayer
+var _show: DeathShow
 
 
 func _ready() -> void:
@@ -232,9 +233,16 @@ func _on_node_added(node: Node) -> void:
 	elif node is SkillCards:
 		(node as SkillCards).picked.connect(func(_i: int) -> void: play("ui_card"))
 	elif node is DeathShow:
-		(node as DeathShow).flashback_done.connect(func() -> void: _death = false)
+		_show = node as DeathShow
+		_show.flashback_done.connect(func() -> void: _death = false)
 	elif node is StartMenu:
 		_menu = node as StartMenu
+
+
+## В главном меню мир не шагает: музыка игры уходит сама, свою музыку играет меню.
+func _process(_delta: float) -> void:
+	if music_state() == "menu":
+		_set_loop(_music, "_music_event", _music_slot("menu"))
 
 
 ## Шаги Ноя, фон по части суток и музыка — раз в шаг мира, по тому, что уже случилось.
@@ -244,6 +252,9 @@ func _on_ticked() -> void:
 		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0:
 			play_step(gait_event(), cell)
 		_noah_cell = cell
+	# Смерть без показа (срыв, конец игры) не шлёт flashback_done — музыка не должна пропасть.
+	if _death and not (is_instance_valid(_show) and _show.blocking()):
+		_death = false
 	if not WorldState.combat.is_empty() and _music_event != _music_slot("combat") and not _death:
 		play("combat_start")
 	_set_loop(_amb, "_amb_event", _ambience())
