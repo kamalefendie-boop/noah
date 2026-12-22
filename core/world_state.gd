@@ -384,10 +384,14 @@ func restore(s: Dictionary) -> void:
 		var wit: Array = []
 		for w: Variant in md.get("witnesses", []):
 			wit.append(str(w))
-		murders.append({"who": str(md.get("who", "")), "x": int(md.get("x", 0)), "y": int(md.get("y", 0)),
+		var rec: Dictionary = {"who": str(md.get("who", "")), "x": int(md.get("x", 0)), "y": int(md.get("y", 0)),
 				"step": int(md.get("step", 0)), "killed": bool(md.get("killed", true)), "witnesses": wit,
-				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0)),
-				"found_at": int(md.get("found_at", 0))})
+				"found": bool(md.get("found", false)), "report_at": int(md.get("report_at", 0))}
+		# Время находки появляется, только когда тело нашли (Witnesses): иначе отпечаток мира
+		# после загрузки разошёлся бы с отпечатком без неё.
+		if md.has("found_at"):
+			rec["found_at"] = int(md["found_at"])
+		murders.append(rec)
 	arc_outcome = str(s.get("arc_outcome", ""))
 	Rng.world_seed = str(s.get("world_seed", start.get("world_seed", "0")))
 	for p: StatePart in _parts:

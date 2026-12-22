@@ -28,6 +28,7 @@
 			]
 		],
 		"fighter": true,
+		"reach": 2,
 		"armor": "light",
 		"power": 2,
 		"nerve": "strong",
@@ -247,6 +248,7 @@
 			"grudge:patrol_1"
 		],
 		"fighter": true,
+		"reach": 2,
 		"armor": "light",
 		"power": 1,
 		"traits": [
