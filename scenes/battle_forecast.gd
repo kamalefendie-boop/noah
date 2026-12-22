@@ -14,7 +14,7 @@ static func routes() -> Dictionary:
 			occupied.append(Combat.pos(c, uid))
 	for code: String in WorldState.npcs:
 		if WorldState.npcs[code].out == "" and not c.units.has(code) and Perception.can_see("noah", code):
-			occupied.append(WorldState.person_cell(code) * CombatGrid.factor(c))
+			occupied.append_array(CombatGrid.spots(WorldState.person_cell(code), c))
 	var me: Vector2i = CombatGrid.noah()
 	var radius: int = Combat.noah_cells_left()
 	for y: int in range(-radius, radius + 1):
@@ -67,7 +67,7 @@ static func protected_from(cell: Vector2i) -> Array[Vector2i]:
 		var u: Dictionary = c["units"][uid]
 		var from: Vector2i = Combat.pos(c, uid)
 		var d: int = Rules.dist(from, cell)
-		if str(u["ai"]) == "ranged" and d > Combat.COVER_CLOSE * CombatGrid.factor(c) and d <= int(u["range"]) * CombatGrid.factor(c) \
+		if str(u["ai"]) == "ranged" and d > CombatGrid.cells(Combat.COVER_CLOSE, c) and d <= CombatGrid.cells(int(u["range"]), c) \
 				and CombatGrid.clear(c, from, cell) and not Combat.smoke_between(c, from, cell):
 			out.append(from)
 	return out

@@ -75,7 +75,7 @@ static func _go_quiet(c: Dictionary) -> void:
 	c["oil"] = []
 	c["chase"] = 0
 	c["phase"] = "quiet"
-	if CombatGrid.factor(c) > 1:
+	if not CombatGrid.same(c):
 		c["subcell"] = 0
 	var pending: Array = (c["pending"] as Array).duplicate()
 	c["pending"] = []
@@ -118,7 +118,7 @@ static func watch_quiet(_s: int) -> void:
 			if str(w["out"]) != "":
 				continue
 			var cell: Vector2i = Vector2i(int(w["x"]), int(w["y"]))
-			if Combat.see(c, at, Combat.unit_dir(c, uid), cell * CombatGrid.split(c)):
+			if Combat.see(c, at, Combat.unit_dir(c, uid), CombatGrid.from_world(cell, c)):
 				resume(c, "enemy", code)
 				return
 
@@ -131,7 +131,7 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 	c["turn"] = int(c["turn"]) + 1
 	c["phase"] = "noah"
 	WorldState.noah_dir = WorldState.noah_heading
-	if CombatGrid.factor(c) > 1:
+	if not CombatGrid.same(c):
 		var at := CombatGrid.free_near(CombatGrid.noah(c), Combat.occupied(c, Combat.NOAH), c)
 		CombatGrid.move_noah(c, at)
 	WorldState.combat = c
@@ -169,7 +169,7 @@ static func hear_bush(cell: Vector2i, radius: int) -> void:
 			continue
 		var at := Combat.pos(c, uid)
 		if Perception.heard_from(CombatGrid.world(at, c), cell, radius):
-			var heard := cell * CombatGrid.split(c)
+			var heard := CombatGrid.from_world(cell, c)
 			c.units[uid].dir = Rules.dir_towards(at, heard)
 			c.units[uid].seen[Combat.NOAH] = [heard.x, heard.y]
 

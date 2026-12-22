@@ -416,6 +416,7 @@ func test_two_knives_per_action() -> void:
 	WorldState.items["knives"] = 4
 	Head.skills["throwing"] = 3
 	Combat.start("goblin_ravine")
+	Combat.place_unit(WorldState.combat, "g_archer", CombatGrid.noah() + Vector2i(-7, 2))  # оба — перед Ноем
 	World.submit("cthrow:g_archer,body,auto")
 	World.step()
 	assert_true(Combat.can_throw("g_cutter"), "«Метание» 3 — второй нож тем же действием")

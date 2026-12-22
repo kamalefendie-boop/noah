@@ -1,5 +1,5 @@
 extends GutTest
-## NO-468: поправки после боевой сетки 0,5 м (NO-460).
+## NO-468: поправки после мелкой боевой сетки (NO-460).
 
 
 func before_each() -> void:
@@ -48,18 +48,16 @@ func test_shared_combat_tuning_has_no_person_codes() -> void:
 	assert_false(ArcData.combat_tuning().has("arms"))
 
 
-## Житель не в бою стоит в центре метровой клетки: заняты все четыре четверти.
-func test_bystander_blocks_all_four_quarters() -> void:
+## Житель не в бою стоит в клетке мира: заняты все клетки боя внутри неё.
+func test_bystander_blocks_every_spot_of_his_tile() -> void:
 	var c: Dictionary = WorldState.combat
 	var resident: Dictionary = WorldState.npcs.patrol_1
 	resident.out = ""
 	resident.x = WorldState.noah_x + 2
 	resident.y = WorldState.noah_y
-	var base := WorldState.person_cell("patrol_1") * CombatGrid.DIVISIONS
 	var occ: Array[Vector2i] = Combat.occupied(c, Combat.NOAH)
-	for dy: int in CombatGrid.DIVISIONS:
-		for dx: int in CombatGrid.DIVISIONS:
-			assert_true(occ.has(base + Vector2i(dx, dy)), str(Vector2i(dx, dy)))
+	for at: Vector2i in CombatGrid.spots(WorldState.person_cell("patrol_1"), c):
+		assert_true(occ.has(at), str(at))
 
 
 ## Счёт убитых бойцом в этом бою переживает сохранение: от него зависит строка-цепочка «рубил всех».

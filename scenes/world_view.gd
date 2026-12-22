@@ -652,7 +652,7 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 		if hit.body != _people[code]["body"]:
 			continue
 		if CampSight.person(code):
-			hit.cell = WorldState.person_cell(code) * CombatGrid.factor()
+			hit.cell = CombatGrid.from_world(WorldState.person_cell(code))
 			for unit: Dictionary in WorldState.combat.get("units", {}).values():
 				if unit.npc == code:
 					hit.cell = Vector2i(unit.x, unit.y)
@@ -740,15 +740,15 @@ func _update_highlights() -> void:
 ## несколько одинаковых вещей, поэтому у каждого ключа свой список узлов.
 ## Предметы и следы мира сохраняют метровые координаты и во время боя.
 func _show_piece(counts: Dictionary, cell: Vector2i, color: Color, item: String, height: float = 0.0, battle_cell: bool = false) -> void:
-	var scale_key := CombatGrid.factor() if battle_cell else 1
-	var key: Array = [cell, color, item, height, scale_key]
+	var side: float = CombatGrid.size() if battle_cell else 1.0
+	var key: Array = [cell, color, item, height, side]
 	var index: int = counts.get(key, 0)
 	counts[key] = index + 1
 	if not _pieces.has(key):
 		_pieces[key] = []
 	var group: Array = _pieces[key]
 	if index == group.size():
-		group.append(_add_patch(cell, color, height, scale_key) if height > 0.0 else _add_loose(cell, color, item, index))
+		group.append(_add_patch(cell, color, height, side) if height > 0.0 else _add_loose(cell, color, item, index))
 
 
 func _remove_unused(counts: Dictionary) -> void:
@@ -763,7 +763,7 @@ func _remove_unused(counts: Dictionary) -> void:
 			_pieces.erase(key)
 
 
-func _add_patch(cell: Vector2i, color: Color, height: float, divisions: int) -> MeshInstance3D:
+func _add_patch(cell: Vector2i, color: Color, height: float, side: float) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	if color == COLOR_SMOKE:
 		var cloud: SphereMesh = SphereMesh.new()
@@ -773,7 +773,7 @@ func _add_patch(cell: Vector2i, color: Color, height: float, divisions: int) -> 
 		mi.material_override = _mat(color, true)
 	else:
 		var plane: PlaneMesh = PlaneMesh.new()
-		plane.size = Vector2.ONE / divisions
+		plane.size = Vector2.ONE * side
 		var stain: ShaderMaterial = ShaderMaterial.new()
 		stain.shader = preload("res://shaders/ground_stain.gdshader")
 		stain.set_shader_parameter("tint", color)
@@ -782,7 +782,7 @@ func _add_patch(cell: Vector2i, color: Color, height: float, divisions: int) -> 
 		mi.mesh = plane
 		mi.material_override = stain
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = cell_center(cell) / divisions + Vector3(0, height / 2.0, 0)
+	mi.position = cell_center(cell) * side + Vector3(0, height / 2.0, 0)
 	_loose.add_child(mi)
 	return mi
 
@@ -1419,7 +1419,7 @@ func _keeps_melee_contact(uid: String, at: Vector2i, battle: Dictionary) -> bool
 	if Rules.dist(origin,at) != 2 or offset.x*facing.x + offset.y*facing.y <= 0:
 		return false
 	return Rules.dist(origin,following.cell) == 1 and Combat.noah_sees_cell(battle,following.cell) \
-			and Perception.noah_view_range(CombatGrid.world(at, battle)) * CombatGrid.factor(battle) >= 2 and CombatGrid.clear(battle, origin, at) \
+			and CombatGrid.cells(Perception.noah_view_range(CombatGrid.world(at, battle)), battle) >= 2 and CombatGrid.clear(battle, origin, at) \
 			and not Combat.smoke_between(battle,origin,at)
 
 

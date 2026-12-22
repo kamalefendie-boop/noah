@@ -53,7 +53,7 @@ func test_only_local_tiles_while_hovering() -> void:
 	var none: Vector2i = Vector2i(-1, -1)
 	cells.update(none, false)
 	assert_true(_tiles().is_empty())
-	var center: Vector2i = Vector2i(8, 68)
+	var center: Vector2i = Vector2i(5, 45)
 	cells.update(center, false)
 	var shown: Array[Vector2i] = _tiles()
 	assert_eq(shown.size(), 9)
@@ -76,7 +76,7 @@ func test_only_local_tiles_while_hovering() -> void:
 
 
 func test_route_survives_local_clipping_and_clears_on_playback() -> void:
-	var dest: Vector2i = Vector2i(12, 76)
+	var dest: Vector2i = Vector2i(8, 51)
 	cells.update(dest, false)
 	assert_eq(cells.forecast.get("steps"), CombatNoah.path_for_noah(dest))
 	assert_false(_tiles().has(CombatGrid.noah()))
@@ -89,7 +89,7 @@ func test_route_survives_local_clipping_and_clears_on_playback() -> void:
 func test_grid_switches_on_combat_and_waits_for_pointer() -> void:
 	var view: WorldView = WorldView.new()
 	add_child_autofree(view)
-	view.hover_cell = Vector2i(8, 68)
+	view.hover_cell = Vector2i(5, 45)
 	view._process(0.0)
 	assert_false(view._ground_grid.visible)
 	assert_eq(view.cells._turn_root.get_child_count(), 0)
@@ -106,7 +106,7 @@ func test_grid_switches_on_combat_and_waits_for_pointer() -> void:
 
 func test_overview_and_crossfade_are_presentation_only() -> void:
 	var fp: String = WorldState.fingerprint()
-	var center: Vector2i = Vector2i(8, 68)
+	var center: Vector2i = Vector2i(5, 45)
 	cells.update(center, false)
 	cells._process(0.04)
 	var alpha: float = cells._opacity[center]
@@ -133,7 +133,7 @@ func test_walk_only_plays_the_completed_prefix() -> void:
 	var view: WorldView = WorldView.new()
 	add_child_autofree(view)
 	var start: Vector3 = view.noah.position
-	var path: Array[Vector2i] = [Vector2i(12, 73), Vector2i(12, 74), Vector2i(12, 75), Vector2i(12, 76), Vector2i(11, 76)]
+	var path: Array[Vector2i] = [Vector2i(8, 49), Vector2i(8, 50), Vector2i(8, 51), Vector2i(7, 51)]
 	WorldState.noah_y = 38
 	var fp: String = WorldState.fingerprint()
 	view.play_walk(path)
@@ -144,5 +144,5 @@ func test_walk_only_plays_the_completed_prefix() -> void:
 	assert_true(view.cells.forecast.is_empty())
 	view._process(1.0)
 	assert_false(view.walking_in_combat())
-	assert_eq(view.noah.position, CombatGrid.center(Vector2i(12, 76)))
+	assert_eq(view.noah.position, CombatGrid.center(Vector2i(8, 51)))
 	assert_eq(WorldState.fingerprint(), fp)

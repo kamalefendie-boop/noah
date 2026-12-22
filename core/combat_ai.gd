@@ -469,7 +469,7 @@ static func act(c: Dictionary, uid: String) -> void:
 		_search_bush(c, uid, target)
 		return
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
-	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > Senses.hidden_view() * CombatGrid.factor(c):
+	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > CombatGrid.cells(Senses.hidden_view(), c):
 		var seen: Dictionary = u["seen"]
 		if seen.has(Combat.NOAH):
 			var last: Vector2i = _free_near(c, uid, Vector2i(int((seen[Combat.NOAH] as Array)[0]), int((seen[Combat.NOAH] as Array)[1])))
@@ -590,9 +590,9 @@ static func _can_shoot_from(c: Dictionary, uid: String, from: Vector2i, target: 
 	if Combat.bush_conceals(c, uid, target, from, to):
 		return false
 	var d: int = Rules.dist(from, to)
-	if d > int(c["units"][uid]["range"]) * CombatGrid.factor(c) or not CombatGrid.clear(c, from, to) or Combat.smoke_between(c, from, to):
+	if d > CombatGrid.cells(int(c["units"][uid]["range"]), c) or not CombatGrid.clear(c, from, to) or Combat.smoke_between(c, from, to):
 		return false
-	return not _covered(c, target) or d <= Combat.COVER_CLOSE * CombatGrid.factor(c)
+	return not _covered(c, target) or d <= CombatGrid.cells(Combat.COVER_CLOSE, c)
 
 
 ## Куда перебежать за ход, чтобы выстрелить: меньше ран по пути, короче путь.
@@ -643,7 +643,7 @@ static func _skirmish_back(c: Dictionary, uid: String, target: String) -> void:
 		if near < 2:
 			continue
 		var tgt: Vector2i = Combat.pos(c, target)
-		var shoots: bool = Rules.dist(cell, tgt) <= int(u["range"]) * CombatGrid.factor(c) and CombatGrid.clear(c, cell, tgt)
+		var shoots: bool = Rules.dist(cell, tgt) <= CombatGrid.cells(int(u["range"]), c) and CombatGrid.clear(c, cell, tgt)
 		var score: int = (0 if shoots else 100) + CombatStrikes.zone_cost(c, uid, Combat.pos(c, uid), cell) * Combat.RISK + int(reach[cell])
 		if score < best_score:
 			best_score = score

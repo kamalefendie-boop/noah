@@ -308,7 +308,7 @@ func _clear_tiles() -> void:
 	var area: Rect2 = Rect2(cam.unproject_position(center), Vector2.ZERO)
 	for x: float in [-1.5, 1.5]:
 		for z: float in [-1.5, 1.5]:
-			area = area.expand(cam.unproject_position(center + Vector3(x, 0, z) / CombatGrid.factor()))
+			area = area.expand(cam.unproject_position(center + Vector3(x, 0, z) * CombatGrid.size()))
 	area = area.grow(14)
 	if not area.intersects(_tip.get_global_rect()):
 		return

@@ -85,13 +85,15 @@ static func observe_bushes(c: Dictionary, actor: String = "") -> void:
 		var at := Combat.pos(c,uid)
 		var key := str(c.id)+":"+uid
 		var old: Dictionary = Head.bush_memory.get(key,{})
+		if old.get("grid", 2) != CombatGrid.kind(c):
+			old = {}  # запомнил на другой сетке боя — место уже не то
 		if not Grid.in_bush(CombatGrid.world(at, c)) and old.is_empty():
 			continue
 		var seen := Combat.sees(c,Combat.NOAH,uid,true)
 		if seen and Grid.in_bush(CombatGrid.world(at, c)):
 			var u: Dictionary = c.units[uid]
 			var entry := {"battle":str(c.id),"uid":uid,"x":at.x,"y":at.y,"dir":int(u.dir),
-					"life":Head.total_lives,"kind":str(u.get("kind","")),"ai":str(u.get("ai",""))}
+					"life":Head.total_lives,"kind":str(u.get("kind","")),"ai":str(u.get("ai","")),"grid":CombatGrid.kind(c)}
 			if old != entry:
 				Head.bush_memory[key] = entry
 				Head.dirty = true
@@ -110,7 +112,7 @@ static func remembered_bushes(c: Dictionary) -> Dictionary:
 		return result
 	for key: String in Head.bush_memory:
 		var m: Dictionary = Head.bush_memory[key]
-		if m.battle != c.id or m.life >= Head.total_lives:
+		if m.battle != c.id or m.get("grid", 2) != CombatGrid.kind(c) or m.life >= Head.total_lives:
 			continue
 		var spot := Vector2i(m.x,m.y)
 		if not Grid.in_bush(CombatGrid.world(spot, c)) or not Combat.noah_sees_cell(c,spot) or not Perception.bush_hides(WorldState.noah_cell(), CombatGrid.world(spot, c), false):

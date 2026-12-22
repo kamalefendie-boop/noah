@@ -61,8 +61,8 @@ func _freeze(view: WorldView, record: Dictionary) -> Dictionary:
 	var node: Node3D = data.node
 	node.position = WorldView.cell_center(cell)
 	if record.has("subcell"):
-		var sub: int = int(record.subcell)
-		node.position += Vector3((sub & 1) * 0.5 - 0.25, 0, (sub >> 1) * 0.5 - 0.25)
+		var grid: Dictionary = {"subdivision": record.get("subdivision", 2)}
+		node.position = CombatGrid.center(CombatGrid.from_subcell(cell, int(record.subcell), grid), grid)
 	var dir: Vector2i = WorldState.DIRS[record.dir]
 	node.rotation.y = atan2(float(dir.x), float(dir.y))
 	var fighter: PersonFigure = data.figure

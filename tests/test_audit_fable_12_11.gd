@@ -162,7 +162,7 @@ func test_k1_camp_people_return_to_their_schedule_after_combat() -> void:
 	Combat.join(c, "patrol_1")
 	p["entry"] = 0  # будто до боя шёл по записи распорядка
 	var u: Dictionary = c["units"]["patrol_1"]
-	u["x"] = 17  # бой занёс его в сторону
+	u["x"] = CombatGrid.from_world(Vector2i(8, 36), c).x  # бой занёс его в сторону
 	Combat._end(c, "win")
 	assert_eq(int(p["x"]), 8, "клетка из боя — в мир")
 	assert_eq(int(p["entry"]), -3, "распорядок выберет запись заново")
