@@ -131,7 +131,7 @@ static func _spot_of(c: Dictionary, l: Dictionary) -> Vector2i:
 		return near
 	var best: Vector2i = DeathMark.NO_CELL
 	var best_d: int = 999
-	var r: int = CombatStrikes.THROW_RANGE * CombatGrid.factor(c)
+	var r: int = CombatGrid.cells(CombatStrikes.THROW_RANGE, c)
 	for dy: int in range(-r, r + 1):
 		for dx: int in range(-r, r + 1):
 			var cell: Vector2i = tc + Vector2i(dx, dy)

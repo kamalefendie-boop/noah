@@ -1735,7 +1735,7 @@ func test_each_throw_keeps_both_feet_planted_from_guard_through_recovery() -> vo
 func test_throw_turns_during_windup_and_faces_target_at_release() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	view.face_angle(PI * 0.5)
-	view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":"body", "hit":true}
+	view._knife_event = {"target":"g_cutter", "cell":Combat.pos(WorldState.combat, "g_cutter"), "part":"body", "hit":true}
 	view._begin_throw()
 	var knife: NoahFigure.HandGear = view.figure._held_knife
 	view._update_noah(0.0)
@@ -1752,7 +1752,7 @@ func test_flying_knife_meets_the_displayed_fighter_including_armor() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var gear: NoahFigure.HandGear = view.figure._held_knife
 	for part: String in ["leg", "body", "precise"]:
-		view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":part, "hit":part != "body"}
+		view._knife_event = {"target":"g_cutter", "cell":Combat.pos(WorldState.combat, "g_cutter"), "part":part, "hit":part != "body"}
 		view._begin_throw()
 		gear.player.seek(gear.impact_time - 0.001, true)
 		view._update_noah(0.016)
@@ -1766,7 +1766,7 @@ func test_precise_miss_moves_before_impact_and_does_not_restart() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var fig: PersonFigure = view._units.g_cutter.figure
 	var mixer: AnimationPlayer = fig._anim
-	view._knife_event = {"target":"g_cutter", "cell":Vector2i(6, 72), "part":"precise", "hit":false}
+	view._knife_event = {"target":"g_cutter", "cell":Combat.pos(WorldState.combat, "g_cutter"), "part":"precise", "hit":false}
 	view._begin_throw()
 	var knife: NoahFigure.HandGear = view.figure._held_knife
 	knife.player.seek(knife.impact_time - 0.30, true)

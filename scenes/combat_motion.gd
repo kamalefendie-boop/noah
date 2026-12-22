@@ -37,11 +37,11 @@ const CUT: String = "knife_cut"
 const EVADE_LEAD: float = 0.24
 ## Доля клипа до выноса правой кисти, для лука — до выпуска тетивы.
 const CONTACT: Dictionary = {SWORD: 0.50, SPEAR: 15.0 / 41.0, SLASH: 0.40, CHOP: 26.0 / 68.0}
-## Насколько фигура стоит за центром своей клетки (метры), по оружию. На сетке 0,5 м соседи
-## по прямой ближе толщины тел. Сдвиг один для стойки, ударов и реакций, поэтому при ударе
-## никто не шагает, а записи играют как есть (#480).
-const STAND_OFF: Dictionary = {"": .08, "knife": .08, "hunter": .08, "thrower": .08, "axe": .16,
-	"sword": .18, "falchion": .18, "spear": .20, "heavy_axe": .22, "bow": .06, "shortbow": .06}
+## Насколько фигура стоит за центром своей клетки (метры), по оружию: чтобы на клетке 0,75 м
+## соседи по прямой не наваливались друг на друга, а нож доставал и наискосок. Сдвиг один для
+## стойки, ударов и реакций, поэтому при ударе никто не шагает, а записи играют как есть (#480, #488).
+const STAND_OFF: Dictionary = {"": .05, "knife": .05, "hunter": .05, "thrower": .05, "axe": .16,
+	"sword": .18, "falchion": .18, "spear": .20, "heavy_axe": .22, "bow": .05, "shortbow": .05}
 ## На каком расстоянии от центра клетки оружие в записи доходит до точки удара (метры). Цель ближе —
 ## наводим руку в ту же точку, что и в записи: клинок или древко проходит сквозь тело, а кисть
 ## не выворачивается назад, чтобы достать остриём.
@@ -478,7 +478,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		if e.k == "step":
 			finish = CombatGrid.center(e.cell, Combat.show_grid)
 			view._show_pos[who] = e.cell
-			duration = WorldView.PLAY_STEP[slow] * maxf(1.0 / CombatGrid.factor(Combat.show_grid), start.distance_to(finish))
+			duration = WorldView.PLAY_STEP[slow] * maxf(CombatGrid.size(Combat.show_grid), start.distance_to(finish))
 		view._show_dir[who] = int(e.dir)
 		var dir: Vector2i = WorldState.DIRS[e.dir]
 		goal = atan2(float(dir.x), float(dir.y))

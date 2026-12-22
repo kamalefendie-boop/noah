@@ -70,7 +70,7 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 	var key: String = "" if not on else str([CombatGrid.noah(), WorldState.noah_dir, WorldState.noah_heading,
 			WorldState.combat["turn"], WorldState.combat["moves"], WorldState.combat["acted"],
 			WorldState.sneak, WorldState.hidden, Combat.show_serial, WorldState.step])
-	_plane.size = Vector2.ONE * (0.97 / CombatGrid.factor())
+	_plane.size = Vector2.ONE * (0.97 * CombatGrid.size())
 	var show_tiles: bool = on and CombatGrid.walkable(hover_cell)
 	overview = overview and on
 	focus = hover_cell if show_tiles else Vector2i(-1, -1)

@@ -69,7 +69,7 @@ func test_spots_hidden_enemies_farther() -> void:
 
 func test_hidden_enemy_shows_itself_when_it_moves() -> void:
 	var c: Dictionary = _fight([_goblin("h", [14, 18], 4, {"hidden": true})], Vector2i(9, 18), 0)
-	Combat.walk(c, "h", [Vector2i(27, 36)] as Array[Vector2i], 1)
+	Combat.walk(c, "h", [Combat.pos(c, "h") + Vector2i.LEFT] as Array[Vector2i], 1)
 	assert_true(Combat.noah_sees("h"), "сдвинулся — видно")
 
 

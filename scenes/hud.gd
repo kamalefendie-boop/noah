@@ -875,7 +875,7 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 		reason = "Действие потрачено"
 	elif not Combat.throwables().has(item):
 		reason = "Нет предмета для броска"
-	elif Rules.dist(CombatGrid.noah(c), target) > CombatStrikes.THROW_RANGE * CombatGrid.factor(c):
+	elif Rules.dist(CombatGrid.noah(c), target) > CombatGrid.cells(CombatStrikes.THROW_RANGE, c):
 		reason = "Слишком далеко"
 	elif not CombatGrid.clear(c, CombatGrid.noah(c), target) or Combat.smoke_between(c, CombatGrid.noah(c), target):
 		reason = "Путь перекрыт"

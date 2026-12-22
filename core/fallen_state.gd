@@ -30,9 +30,10 @@ func restore_from(s: Dictionary) -> void:
 			record["impact_side"] = int(record["impact_side"])
 		for k: String in ["x", "y", "dir"]:
 			record[k] = int(record[k])
-		# Четверть клетки боя 0,5 м (NO-460): JSON отдаёт float, отпечаток мира ждёт целое.
-		if record.has("subcell"):
-			record["subcell"] = int(record["subcell"])
+		# Место внутри клетки мира и сетка боя (NO-460, #488): JSON отдаёт float, отпечаток мира ждёт целое.
+		for k: String in ["subcell", "subdivision"]:
+			if record.has(k):
+				record[k] = int(record[k])
 		for mark: Dictionary in record.get("knives", []):
 			mark["side"] = int(mark["side"])
 		bodies.append(record)
