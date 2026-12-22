@@ -169,13 +169,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "tests/test_prologue_view.gd",
-        "tests/test_wayfinding.gd",
-        "tests/test_exploration.gd",
-        "tests/test_interactions.gd"
+        "tests/test_dialogues.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T23:24:51+00:00"
+      "updated": "2026-12-22T23:28:54+00:00"
     }
   }
 }
