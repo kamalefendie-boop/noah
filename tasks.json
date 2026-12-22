@@ -164,10 +164,11 @@
         "scenes/combat_footwork.gd",
         "scenes/cast_equipment.gd",
         "scenes/noah_draw.gd",
+        "scenes/noah_figure.gd",
         "tests/test_combat_motion.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T18:06:30+00:00"
+      "updated": "2026-12-22T18:06:40+00:00"
     }
   }
 }
