@@ -38,6 +38,7 @@ SessionLog="*res://core/session_log.gd"
 Sfx="*res://scenes/sfx.gd"
 Display="*res://core/display.gd"
 Grade="*res://scenes/grade_layer.gd"
+DebugMenu="*res://scenes/dev_tools.gd"
 
 [debug]
 
@@ -61,7 +62,7 @@ window/stretch/aspect="expand"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gut/plugin.cfg")
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/debug_menu/plugin.cfg")
 
 [internationalization]
 
