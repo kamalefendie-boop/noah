@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-490 · Слияние и проверка main — NO-490
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -24,7 +24,6 @@
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
-| [NO-490](https://github.com/kamalefendie-boop/noah/issues/490) | Бочка с водой: вода от брода хранится в лагере | На ревью | agent-733f1fce8ed5b04f | [PR #493](https://github.com/kamalefendie-boop/noah/pull/493) · Нужно обновить ветку · core/errands.gd, scenes/main.gd, scenes/day_tasks.gd, scenes/environment_signs.gd, scenes/levels/camp_objects.gd, data/arc1, data/grey/errands.json, data/grey/items.json, data/grey/objects.json, data/grey/snapshots, data/grey/paths, data/ui_icons.json, tests/test_water_barrel.gd, tests/test_environment.gd, tests/test_noah_model.gd |
 | [NO-500](https://github.com/kamalefendie-boop/noah/issues/500) | Вожак гоблинов: анимации и художественный стиль новой модели (Codex) | Свободно | — |  |
 | [NO-502](https://github.com/kamalefendie-boop/noah/issues/502) | Флешбек: оставить звук возврата, убрать наложения музыки | В работе | agent-94490bd96fd0673a | assets/sound, scenes/sfx.gd, data/sounds.json, tests/test_sfx.gd |
 | [NO-503](https://github.com/kamalefendie-boop/noah/issues/503) | Отыгрыш 23.12, часть 1: камера, обучение, подписи, разговор, панель | В работе | agent-864c8a764cfd3b92 | scenes/camera_follow.gd, core/settings.gd, scenes/screen_fade.gd, scenes/prologue_view.gd, scenes/wayfinding.gd, scenes/dialogue_view.gd, scenes/exploration, scenes/field_layout.gd, scenes/interactions, tests/test_camera_follow.gd, tests/test_scene.gd, tests/test_playtest_1223.gd, tests/test_playtest_1223.gd.uid |
