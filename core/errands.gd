@@ -8,7 +8,11 @@ extends Node
 ## Для интерфейса: автопоручение кончилось (reason — почему).
 signal auto_stopped(reason: String)
 
-## [{id, from, to, text, giver, target, zones, stay, item, on_done, on_abandon}] по времени.
+## [{id, from, to, text, giver, target, zones, stay, item, bring, on_done, on_abandon}] по времени.
+## bring — второй шаг (решение автора 23.12.2026, #490: воду набирают у брода, а хранят в лагере):
+## {object, item, low, full, text}. Постоял у цели — вещь поручения стала bring.item (ведро — ведром с водой);
+## сделано, когда вылил у предмета object. Начало поручения ставит предмету low (за ночь вычерпали),
+## вылил — full. Который шаг идёт, видно по рукам, отдельного состояния нет.
 var errands: Array[Dictionary] = []
 var abandon_steps: int = 160
 ## Сделал дело — пропуск ещё столько шагов, чтобы уйти (errands.json → leave_minutes; решение автора
@@ -71,6 +75,7 @@ func load_arc(errors: Array[String]) -> void:
 			"zones": ed.get("zones", []),
 			"stay": int(ed.get("stay", 1)) * Clock.STEPS_PER_MINUTE,
 			"item": item,
+			"bring": _bring(ed, where, errors),
 			"on_done": Rules.compile_effects(ed.get("on_done", []), where, errors),
 			# Раздача («Кухня» 2–3): кому раздают и из какого котла (objects.json).
 			"serves": _serves(ed, where, errors),
@@ -78,6 +83,31 @@ func load_arc(errors: Array[String]) -> void:
 			"on_abandon": Rules.compile_effects(ed.get("on_abandon", []), where, errors),
 		})
 	errands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["from"]) < int(b["from"]))
+
+
+static func _bring(ed: Dictionary, where: String, errors: Array[String]) -> Dictionary:
+	var src: Dictionary = ed.get("bring", {})
+	if src.is_empty():
+		return {}
+	var out: Dictionary = {}
+	for key: String in ["object", "item", "low", "full", "text"]:
+		out[key] = str(src.get(key, ""))
+		if out[key] == "":
+			errors.append("%s — bring: нет «%s»" % [where, key])
+	if not ArcData.items().has(out["item"]):
+		errors.append("%s — bring: нет вещи «%s»" % [where, out["item"]])
+	if str(ed.get("item", "")) == "":
+		errors.append("%s — bring без item: нечего наполнять" % where)
+	for o: Variant in ArcData.objects():
+		var od: Dictionary = o
+		if str(od["id"]) != out["object"]:
+			continue
+		for key: String in ["low", "full"]:
+			if not (od.get("states", []) as Array).has(out[key]):
+				errors.append("%s — bring: у «%s» нет состояния «%s»" % [where, out["object"], out[key]])
+		return out
+	errors.append("%s — bring: нет предмета «%s» (objects.json)" % [where, out["object"]])
+	return out
 
 
 static func _serves(ed: Dictionary, where: String, errors: Array[String]) -> Array:
@@ -118,6 +148,29 @@ func current() -> Dictionary:
 	return find(str(WorldState.errand.get("id", "")))
 
 
+## Второй шаг поручения: набрал и несёт к предмету.
+func bringing() -> bool:
+	if WorldState.errand.get("status", "") != "active":
+		return false
+	var e: Dictionary = current()
+	return not e.is_empty() and _bringing(e)
+
+
+static func _bringing(e: Dictionary) -> bool:
+	return not (e["bring"] as Dictionary).is_empty() and str(WorldState.items["hands"]) == str(e["bring"]["item"])
+
+
+## Клетка предмета, к которому несут (есть только у поручений с bring).
+func bring_cell() -> Vector2i:
+	return Actions.object_cells[str(current()["bring"]["object"])]
+
+
+func _at_goal(e: Dictionary, cell: Vector2i) -> bool:
+	if _bringing(e):
+		return Grid.metres(cell, bring_cell()) <= Actions.NEAR
+	return Rules.in_zone(cell, str(e["target"]))
+
+
 ## Зоны-пропуск текущего поручения: пока оно идёт, и ещё leave_steps после того, как сделано.
 func pass_zones() -> Array:
 	if WorldState.errand.is_empty() or WorldState.errand["status"] == "abandoned":
@@ -152,11 +205,22 @@ func on_step(s: int) -> void:
 		return
 	var cur: Dictionary = current()
 	var cell: Vector2i = WorldState.noah_cell()
-	if Rules.in_zone(cell, str(cur["target"])):
+	if _at_goal(cur, cell):
 		if Body.asleep():
 			return  # спит на месте — дело не делается, но и не брошено
+		var pouring: bool = _bringing(cur)
+		var fetching: bool = not pouring and not (cur["bring"] as Dictionary).is_empty()
+		if fetching and not str(WorldState.items["hands"]) in ["", str(cur["item"])]:
+			return  # руки заняты другим — набирать не во что
 		WorldState.errand["stay"] = int(WorldState.errand["stay"]) + 1
-		if int(WorldState.errand["stay"]) >= int(cur["stay"]):
+		if int(WorldState.errand["stay"]) >= (Clock.STEPS_PER_MINUTE if pouring else int(cur["stay"])):
+			if fetching:
+				WorldState.items["hands"] = cur["bring"]["item"]
+				WorldState.errand["stay"] = 0
+				return
+			if pouring:
+				WorldState.items["hands"] = cur["item"]
+				WorldState.objects[cur["bring"]["object"]] = cur["bring"]["full"]
 			WorldState.errand["status"] = "done"
 			WorldState.errand["done_at"] = s
 			_remember_done(cur)
@@ -166,7 +230,7 @@ func on_step(s: int) -> void:
 			Rules.apply(cur["on_done"])
 		return
 	if WorldState.auto_errand and WorldState.path.is_empty() and WorldState.busy_action == "":
-		var spots: Array = Schedules.spots.get(cur["target"], [])
+		var spots: Array = [bring_cell()] if _bringing(cur) else Schedules.spots.get(cur["target"], [])
 		if not spots.is_empty():
 			var to: Vector2i = spots[0]
 			Body.route(to, s)
@@ -273,6 +337,15 @@ func _begin(e: Dictionary) -> void:
 	WorldState.errand = {"id": e["id"], "status": "active", "away": 0, "stay": 0}
 	if str(e["item"]) != "" and str(WorldState.items["hands"]) == "":
 		WorldState.items["hands"] = e["item"]
+	var bring: Dictionary = e["bring"]
+	if not bring.is_empty():
+		WorldState.objects[bring["object"]] = bring["low"]
+
+
+## В руках вещь этого поручения — пустая или уже наполненная.
+static func _holds(e: Dictionary) -> bool:
+	var hands: String = str(WorldState.items["hands"])
+	return hands != "" and (hands == str(e["item"]) or _bringing(e))
 
 
 ## Время поручения кончилось: брошенное — последствия; вещь поручения уходит из рук.
@@ -284,7 +357,7 @@ func _finish_current() -> void:
 		if WorldState.errand["status"] == "active":
 			WorldState.errand["status"] = "abandoned"
 			Rules.apply(cur["on_abandon"])
-		if str(cur["item"]) != "" and WorldState.items["hands"] == cur["item"]:
+		if _holds(cur):
 			WorldState.items["hands"] = ""
 	WorldState.errand = {}
 
@@ -294,14 +367,14 @@ func _finish_current() -> void:
 func _drop_for_outcast() -> void:
 	if not WorldState.errand.is_empty():
 		var cur: Dictionary = current()
-		if not cur.is_empty() and str(cur["item"]) != "" and WorldState.items["hands"] == cur["item"]:
+		if not cur.is_empty() and _holds(cur):
 			WorldState.items["hands"] = ""
 		WorldState.errand = {}
 	if WorldState.auto_errand:
 		stop_auto("done")
 
 
-## Пассивный Ной: в начале поручения идёт в его зону. Шаг -> [команды].
+## Пассивный Ной: в начале поручения идёт в его зону, к середине срока несёт обратно (bring). Шаг -> [команды].
 func passive_commands() -> Dictionary:
 	var out: Dictionary = {}
 	for e: Dictionary in errands:
@@ -310,4 +383,8 @@ func passive_commands() -> Dictionary:
 			continue
 		var cell: Vector2i = spots[0]
 		out[int(e["from"])] = ["move:%d,%d" % [cell.x, cell.y]]
+		if not (e["bring"] as Dictionary).is_empty():
+			var back: Vector2i = Actions.object_cells[str(e["bring"]["object"])]
+			@warning_ignore("integer_division")
+			out[(int(e["from"]) + int(e["to"])) / 2] = ["move:%d,%d" % [back.x, back.y]]
 	return out

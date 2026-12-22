@@ -30,6 +30,20 @@
 			]
 		},
 		{
+			"id": "water_barrel",
+			"label": "бочка с водой",
+			"cell": [
+				30,
+				24
+			],
+			"states": [
+				"low",
+				"full"
+			],
+			"state": "full",
+			"visual": "water"
+		},
+		{
 			"id": "guard_spear",
 			"label": "копьё у шатра",
 			"cell": [

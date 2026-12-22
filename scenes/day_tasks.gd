@@ -95,6 +95,8 @@ func update_errand(label: Label) -> void:
 	var suffix: String = ""
 	if state["status"] != "active":
 		suffix = str(words[state["status"]])
+	elif Errands.bringing():
+		suffix = str(e["bring"]["text"])
 	elif int(state["stay"]) > 0 and Rules.in_zone(WorldState.noah_cell(), zone):
 		suffix = str(words["stay"])
 	elif int(state["away"]) * 4 >= Errands.abandon_steps * 3:

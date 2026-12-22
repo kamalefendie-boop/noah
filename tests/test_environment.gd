@@ -82,9 +82,12 @@ func test_fire_needs_a_bucket_to_douse() -> void:
 	WorldState.items["hands"] = ""
 	assert_false(Actions.can_start("douse_campfire"), "без ведра костёр не залить")
 	WorldState.items["hands"] = "bucket"
+	assert_false(Actions.can_start("douse_campfire"), "пустым ведром не залить")
+	WorldState.items["hands"] = "bucket_full"
 	assert_true(Actions.can_start("douse_campfire"))
 	Actions._finish("douse_campfire")
 	assert_eq(str(WorldState.objects["campfire"]), "out")
+	assert_eq(str(WorldState.items["hands"]), "bucket", "вода вылита")
 
 
 func test_running_past_pots_clatters_walking_does_not() -> void:

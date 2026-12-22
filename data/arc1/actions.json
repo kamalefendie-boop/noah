@@ -825,16 +825,35 @@
 			]
 		},
 		{
+			"id": "scoop_water",
+			"verb": "errand",
+			"label": "Зачерпнуть ведро",
+			"target": "object:water_barrel",
+			"requires": [
+				"object:water_barrel==full",
+				"hands:bucket"
+			],
+			"effects": [
+				"item_take:bucket",
+				"item_give:bucket_full"
+			],
+			"duration": 1,
+			"noise": 1,
+			"suspicious_to": []
+		},
+		{
 			"id": "douse_campfire",
 			"verb": "sabotage",
 			"label": "Залить костёр",
 			"target": "object:campfire",
 			"requires": [
 				"object:campfire==lit",
-				"hands:bucket"
+				"hands:bucket_full"
 			],
 			"effects": [
-				"object:campfire=out"
+				"object:campfire=out",
+				"item_take:bucket_full",
+				"item_give:bucket"
 			],
 			"duration": 3,
 			"noise": 3,

@@ -79,7 +79,14 @@
 			"on_abandon": [
 				"event:errand_abandoned"
 			],
-			"item": "bucket"
+			"item": "bucket",
+			"bring": {
+				"object": "water_barrel",
+				"item": "bucket_full",
+				"low": "low",
+				"full": "full",
+				"text": "вылей в бочку у кухни"
+			}
 		},
 		{
 			"id": "firewood_d2",

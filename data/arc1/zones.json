@@ -70,6 +70,7 @@
 		"floor": "boards",
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -121,6 +122,7 @@
 		],
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -149,6 +151,7 @@
 		"access": "suspicious",
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -180,6 +183,7 @@
 		],
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -211,6 +215,7 @@
 		],
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -243,6 +248,7 @@
 		],
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",
@@ -277,6 +283,7 @@
 		],
 		"pass_items": [
 			"bucket",
+			"bucket_full",
 			"tray",
 			"firewood",
 			"wine_jug",

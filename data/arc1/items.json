@@ -3,6 +3,10 @@
 	"items": {
 		"bucket": {
 			"name": "ведро",
+			"slot": "hands"
+		},
+		"bucket_full": {
+			"name": "ведро с водой",
 			"slot": "hands",
 			"heavy": true
 		},

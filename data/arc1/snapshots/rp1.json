@@ -90,7 +90,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "6031ee0fe99e1d84300044050997db188073b760f3b8932f11b075b588d4c2d1",
+	"fingerprint": "d31f4782808347b86dad9cb330135cc2ac65d6a18e5eff2cd2c064b29e7ec9d1",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -644,6 +644,7 @@
 		"pots": "stacked",
 		"sivy_flap": "open",
 		"supper_pot": "ok",
+		"water_barrel": "full",
 		"wine_barrel": "full"
 	},
 	"observations": [],

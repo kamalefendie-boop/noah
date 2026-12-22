@@ -31,7 +31,7 @@
 	},
 	"chain_prev": {
 		"a:eat_bread@16840": [
-			"e:breakfast_portion@14962",
+			"e:breakfast_portion@16142",
 			false
 		],
 		"a:eat_supper@10400": [
@@ -42,7 +42,7 @@
 			"",
 			false
 		],
-		"e:breakfast_portion@14962": [
+		"e:breakfast_portion@16142": [
 			"",
 			false
 		],
@@ -216,13 +216,73 @@
 		},
 		{
 			"participants": {
-				"item": "bread",
+				"object": "water_barrel",
+				"state": "low"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 14880,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 14944,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
 				"who": "noah"
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 14962,
+			"step": 14944,
 			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16142,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "thought_found",
+			"speaker": "noah",
+			"step": 16142,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 16142,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"object": "water_barrel",
+				"state": "full"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 16142,
+			"type": "place_changed"
 		},
 		{
 			"participants": {
@@ -296,7 +356,7 @@
 		"stay": 16
 	},
 	"event_queue": [],
-	"fingerprint": "24b2cbc812b8243597ed79b11d2c73bd1a123da8ae84905c1166e5bf9a6e19d9",
+	"fingerprint": "9ef04686c45f924e621ccff526a843dc14b494fa96401ad659a6d0a11d770cb6",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -852,6 +912,7 @@
 		"pots": "stacked",
 		"sivy_flap": "open",
 		"supper_pot": "ok",
+		"water_barrel": "full",
 		"wine_barrel": "full"
 	},
 	"observations": [],
