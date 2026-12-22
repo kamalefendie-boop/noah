@@ -118,7 +118,7 @@
       "issue": 463,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "core/actions.gd",
@@ -153,9 +153,10 @@
         "tests_perf/test_perf_grid.gd.uid",
         "tools/grid_half.py"
       ],
-      "note": "Проба готова, ветка claude/463-grid-half-probe, отчёт docs/reviews/grid-half-probe.md. Ждёт слова автора: слить ядро при 1 м, переходить ли на 0,5 м",
-      "updated": "2026-12-22T17:26:52+00:00",
-      "slot": true
+      "note": "d4a27c367, снимки и пути без отличий, GUT как в main без LFS; ждёт CI. Это шаг 1 (1 м), дальше переход на 0,5 м",
+      "updated": "2026-12-22T17:27:10+00:00",
+      "slot": true,
+      "pr": 479
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
