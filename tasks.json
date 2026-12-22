@@ -149,12 +149,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/occupancy.gd",
-        "tools/fuzz_combat.gd",
-        "tools/fuzz_combat_impl.gd"
+        "core/combat_schema.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T12:38:12+00:00"
+      "updated": "2026-12-22T12:41:05+00:00"
     }
   }
 }
