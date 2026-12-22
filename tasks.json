@@ -148,7 +148,17 @@
       "issue": 471,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "tools/fuzz_loop.gd",
+        "tools/fuzz_loop_impl.gd",
+        "tests/test_loop_fuzz_471.gd",
+        "docs/code-notes.md",
+        "docs/index.md"
+      ],
+      "note": "",
+      "updated": "2026-12-22T14:29:16+00:00"
     }
   }
 }
