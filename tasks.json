@@ -166,38 +166,10 @@
       "pr": 493,
       "merging": false
     },
-    "NO-496": {
-      "title": "Новая модель вожака гоблинов",
-      "issue": 496,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "assets/characters/goblin_chief",
-        "assets/characters/models.json",
-        "auto84/approved.json",
-        "intaglio/goblin_chief.res",
-        "pace/shadows/goblin_chief.res",
-        "engraving/woodcut/goblin_chief.res",
-        "tools/fabric_weights.py",
-        "wrists/fit.json",
-        "scenes/fabric_map.gd",
-        "tests/test_fabric.gd",
-        ".gitattributes"
-      ],
-      "note": "Ждёт CI",
-      "updated": "2026-12-22T23:12:44+00:00",
-      "slot": true,
-      "pr": 501,
-      "merging": true
-    },
     "NO-500": {
       "title": "Вожак гоблинов: анимации и художественный стиль новой модели (Codex)",
       "issue": 500,
-      "after": [
-        "NO-496"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     }

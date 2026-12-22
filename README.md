@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-490, NO-496 · Слияние и проверка main — NO-496
+Места PR · Codex 0/3 · Claude 1/5: NO-490 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -25,5 +25,4 @@
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
 | [NO-490](https://github.com/kamalefendie-boop/noah/issues/490) | Бочка с водой: вода от брода хранится в лагере | На ревью | agent-733f1fce8ed5b04f | [PR #493](https://github.com/kamalefendie-boop/noah/pull/493) · Нужно обновить ветку · core/errands.gd, scenes/main.gd, scenes/day_tasks.gd, scenes/environment_signs.gd, scenes/levels/camp_objects.gd, data/arc1, data/grey/errands.json, data/grey/items.json, data/grey/objects.json, data/grey/snapshots, data/grey/paths, data/ui_icons.json, tests/test_water_barrel.gd, tests/test_environment.gd, tests/test_noah_model.gd |
-| [NO-496](https://github.com/kamalefendie-boop/noah/issues/496) | Новая модель вожака гоблинов | На ревью | agent-94490bd96fd0673a | [PR #501](https://github.com/kamalefendie-boop/noah/pull/501) · Ждёт CI · assets/characters/goblin_chief, assets/characters/models.json, auto84/approved.json, intaglio/goblin_chief.res, pace/shadows/goblin_chief.res, engraving/woodcut/goblin_chief.res, tools/fabric_weights.py, wrists/fit.json, scenes/fabric_map.gd, tests/test_fabric.gd, .gitattributes |
-| [NO-500](https://github.com/kamalefendie-boop/noah/issues/500) | Вожак гоблинов: анимации и художественный стиль новой модели (Codex) | Свободно · ждёт NO-496 | — |  |
+| [NO-500](https://github.com/kamalefendie-boop/noah/issues/500) | Вожак гоблинов: анимации и художественный стиль новой модели (Codex) | Свободно | — |  |
