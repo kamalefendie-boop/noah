@@ -171,6 +171,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-460": {
+      "title": "Уменьшить боевую клетку до 0,5 м и пересчитать движение бойцов",
+      "issue": 460,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
