@@ -399,7 +399,7 @@ func test_combat_start_drops_the_load() -> void:
 
 
 func test_heavy_load_slows_noah() -> void:
-	WorldState.items["hands"] = "bucket"
+	WorldState.items["hands"] = "bucket_full"
 	assert_eq(World.noah_steps_per_cell(), int(Grid.STEPS_PER_CELL["carry"]))
 	WorldState.items["hands"] = "tray"
 	WorldState.gait = "walk"
