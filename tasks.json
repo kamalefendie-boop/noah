@@ -70,12 +70,12 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "agent-864c8a764cfd3b92",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "docs/tasks/no-422.md"
       ],
-      "note": "Пауза. map.json и painted_terrain.json временно у NO-506 (разрешение автора 23.12).",
-      "updated": "2026-12-22T23:40:19+00:00"
+      "note": "Пауза. Карту лагеря временно правит NO-506 (разрешение автора 23.12), потом бронь ваша.",
+      "updated": "2026-12-22T23:40:23+00:00"
     },
     "NO-432": {
       "title": "Звук костра рядом с огнём",
