@@ -146,7 +146,24 @@
       "issue": 468,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/combat.gd",
+        "core/fallen_state.gd",
+        "data/combat.json",
+        "data/grey/npcs.json",
+        "data/grey/combats",
+        "data/arc1/npcs.json",
+        "data/grey/paths",
+        "data/grey/snapshots",
+        "data/arc1/paths",
+        "data/arc1/snapshots",
+        "tests/test_combat_grid.gd",
+        "tests/test_grid_fixes_468.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-22T12:30:19+00:00"
     }
   }
 }
