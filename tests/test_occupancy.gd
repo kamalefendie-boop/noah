@@ -9,6 +9,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	Grid.build()
 	TestKit.reset()
 
 
@@ -330,3 +331,109 @@ func test_living_camp_blocks_noah_at_every_resident_from_eight_sides() -> void:
 	assert_gt(count, 0)
 	LoopManager.booted = false
 	Thoughts.clear()
+
+
+# --- Ной загородил проход (#495) ---------------------------------------------
+
+## Глухой коридор из четырёх клеток: человек слева, Ной перед ним, цель человека — правый конец.
+## niche — над третьей клеткой есть ниша. Возвращает левую клетку.
+func _corridor(niche: bool) -> Vector2i:
+	var left: Vector2i = _free_row()
+	for dx: int in range(-1, 5):
+		for dy: int in range(-1, 2):
+			var c: Vector2i = left + Vector2i(dx, dy)
+			var open: bool = (dy == 0 and dx >= 0 and dx <= 3) or (niche and dx == 2 and dy == -1)
+			Grid.astar.set_point_solid(c, not open)
+	var code: String = _code()
+	for other: Variant in WorldState.npcs:
+		WorldState.npcs[other]["out"] = "gone"
+	_put(code, left)
+	var npc: Dictionary = WorldState.npcs[code]
+	npc["path"] = [[left.x + 1, left.y], [left.x + 2, left.y], [left.x + 3, left.y]]
+	npc["next_cell_step"] = WorldState.step
+	WorldState.noah_x = left.x + 1
+	WorldState.noah_y = left.y
+	return left
+
+
+## Шаги прохода без остального мира: человек по пути, потом Ной.
+func _walk(steps: int, each: Callable = Callable()) -> void:
+	var code: String = _code()
+	var npc: Dictionary = WorldState.npcs[code]
+	for i: int in range(steps):
+		var s: int = WorldState.step
+		if not (npc["path"] as Array).is_empty() and s >= int(npc["next_cell_step"]) \
+				and Occupancy.npc_step(code, npc, s, 4) == "go":
+			var to: Array = (npc["path"] as Array).pop_front()
+			npc["x"] = int(to[0])
+			npc["y"] = int(to[1])
+			npc["next_cell_step"] = s + 4
+		if Occupancy.noah_may_step(s):
+			World.move_noah_step(s)
+		assert_ne(WorldState.person_cell(code), WorldState.noah_cell(), "вдвоём на клетке не стоят")
+		if each.is_valid():
+			each.call()
+		WorldState.step += 1
+
+
+func _patience() -> int:
+	var d: Dictionary = ArcData.load_json(Occupancy.FILE)
+	return (int(d["warn_minutes"]) + int(d["shove_minutes"])) * Clock.STEPS_PER_MINUTE
+
+
+func test_person_asks_then_shoves_noah_into_a_niche() -> void:
+	var left: Vector2i = _corridor(true)
+	watch_signals(Perception)
+	_walk(Clock.STEPS_PER_MINUTE * 2)
+	assert_signal_emit_count(Perception, "overheard", 1, "сначала попросил")
+	assert_eq(WorldState.noah_cell(), left + Vector2i(1, 0), "и пока не трогает")
+	_walk(_patience())
+	assert_signal_emit_count(Perception, "overheard", 2, "потом сказал и отодвинул")
+	assert_eq(WorldState.noah_cell(), left + Vector2i(2, -1), "Ной — в нише, не на пути")
+	assert_eq(WorldState.person_cell(_code()), left + Vector2i(3, 0), "человек прошёл")
+	assert_false(OccupancyState.of().asked.has(_code()))
+
+
+func test_no_room_to_step_aside_they_swap() -> void:
+	var left: Vector2i = _corridor(false)
+	_walk(_patience() + Clock.STEPS_PER_MINUTE * 3)
+	assert_eq(WorldState.noah_cell(), left, "разошлись: Ной на месте человека")
+	assert_eq(WorldState.person_cell(_code()), left + Vector2i(3, 0), "человек прошёл")
+
+
+func test_noah_who_steps_aside_himself_is_not_shoved() -> void:
+	var left: Vector2i = _corridor(true)
+	watch_signals(Perception)
+	_walk(Clock.STEPS_PER_MINUTE * 2)
+	WorldState.path = [left + Vector2i(2, 0), left + Vector2i(2, -1)] as Array[Vector2i]
+	WorldState.next_cell_step = WorldState.step
+	_walk(_patience())
+	assert_signal_emit_count(Perception, "overheard", 1, "отошёл сам — второй реплики нет")
+	assert_eq(WorldState.person_cell(_code()), left + Vector2i(3, 0))
+
+
+func test_shove_breaks_work_and_cover() -> void:
+	var left: Vector2i = _corridor(true)
+	WorldState.hidden = true
+	WorldState.busy_action = "eat_bread"
+	WorldState.busy_until = WorldState.step + 9999
+	_walk(_patience() + Clock.STEPS_PER_MINUTE)
+	assert_false(WorldState.hidden)
+	assert_eq(WorldState.busy_action, "")
+	assert_eq(WorldState.noah_cell(), left + Vector2i(2, -1))
+
+
+func test_frozen_noah_is_left_alone() -> void:
+	var left: Vector2i = _corridor(true)
+	WorldState.noah_frozen_until = WorldState.step + 100000
+	_walk(_patience() * 2)
+	assert_eq(WorldState.noah_cell(), left + Vector2i(1, 0))
+
+
+func test_request_survives_save_and_load() -> void:
+	_corridor(true)
+	_walk(Clock.STEPS_PER_MINUTE * 2)
+	var asked: Dictionary = OccupancyState.of().asked.duplicate()
+	assert_false(asked.is_empty())
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
+	assert_eq(OccupancyState.of().asked, asked)

@@ -47,6 +47,7 @@ static func loaders() -> Array[Callable]:
 			Roles.load_arc,
 			Designs.load_arc,
 			Drama.load_arc,  # после Timeline: куски истории — события
+			Occupancy.load_arc,  # слова тех, кому Ной загородил проход (#495)
 			Searches.load_arc,  # обыск без поимки (#297): черты, Молва, зоны
 			WorldTraces.load_data,
 		]
