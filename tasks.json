@@ -140,22 +140,6 @@
       "after": [],
       "manual": true,
       "state": "free"
-    },
-    "NO-468": {
-      "title": "Поправки после NO-460: subcell, досягаемость, посторонние в бою",
-      "issue": 468,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/world_state.gd"
-      ],
-      "note": "GUT 1794/1794, снимки и пути без изменений, fuzz_world и fuzz_combat 0 расхождений",
-      "updated": "2026-12-22T13:42:22+00:00",
-      "slot": true,
-      "pr": 469,
-      "merging": true
     }
   }
 }
