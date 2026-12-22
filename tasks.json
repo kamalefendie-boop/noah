@@ -147,9 +147,10 @@
         "project.godot"
       ],
       "note": "Actions зелёные, полный GUT 1814/1814, fuzz_loop 0 расхождений",
-      "updated": "2026-12-22T19:30:52+00:00",
+      "updated": "2026-12-22T19:30:56+00:00",
       "slot": true,
-      "pr": 486
+      "pr": 486,
+      "merging": true
     }
   }
 }
