@@ -26,3 +26,4 @@
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
 | [NO-480](https://github.com/kamalefendie-boop/noah/issues/480) | Удар без лишних шагов: записи играют как есть | В работе | agent-b35492f5faa93813 | scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/noah_draw.gd, scenes/noah_figure.gd, tests/test_combat_motion.gd |
+| [NO-481](https://github.com/kamalefendie-boop/noah/issues/481) | «Сорваться» удержанием и с отменой; «пьян» словами | Свободно | — |  |
