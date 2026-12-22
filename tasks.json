@@ -136,27 +136,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-487": {
-      "title": "Серая арка: проход целиком, ошибки",
-      "issue": 487,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/faces.gd",
-        "core/dialogues.gd",
-        "data/traits.json",
-        "tests/test_audit_fixes.gd",
-        "tests/test_faces.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "Actions зелёные, полный GUT 1819/1819, пути те же",
-      "updated": "2026-12-22T21:37:46+00:00",
-      "slot": true,
-      "pr": 492,
-      "merging": true
-    },
     "NO-488": {
       "title": "Клетка боя 0,75 м",
       "issue": 488,
