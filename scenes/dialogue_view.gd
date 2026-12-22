@@ -31,6 +31,8 @@ var _font: Font
 ## История разговора (только интерфейс): строки BBCode.
 var history: Array[String] = []
 var _current_lines: Array[Dictionary] = []
+## Прошлый разговор кончился: следующий начинается с чистой колонки (#503).
+var _ended: bool = false
 
 
 func _init(font: Font) -> void:
@@ -95,7 +97,7 @@ func _init(font: Font) -> void:
 	body.setup(head, text, options, _font)
 	visible = false
 	Dialogues.node_shown.connect(func(_d: String, _n: String) -> void: _append_node())
-	Dialogues.closed.connect(_archive_node)
+	Dialogues.closed.connect(func() -> void: _ended = true)
 	LoopManager.world_restored.connect(func(info: Dictionary) -> void:
 		if str(info["reason"]) in ["death", "next_arc", "new_game"]:
 			history.clear()
@@ -123,7 +125,7 @@ func _remember_line(who: String, line: String) -> void:
 			COLOR_NOAH if who == "noah" else COLOR_NPC, _speaker(who), COLOR_PAST, line])
 
 
-## В истории собеседник может уже не совпадать с портретом.
+## Сказанное уходит в историю этого разговора. Говорят и третьи люди, поэтому строки подписаны.
 func _archive_node() -> void:
 	for line: Dictionary in _current_lines:
 		_remember_line(line["who"], line["text"])
@@ -131,6 +133,10 @@ func _archive_node() -> void:
 
 
 func _append_node() -> void:
+	if _ended:
+		_ended = false
+		history.clear()
+		_current_lines.clear()
 	_archive_node()
 	_current_lines = Dialogues.current_lines()
 
@@ -214,7 +220,8 @@ func _refresh_catch_offer() -> void:
 	visible = true
 	_portrait(by, "angry")
 	speaker_name.text = ArcData.npc_name(by)
-	_mood.text = "обыск" if Catches.is_search() else "поймал"
+	var woman: bool = bool((ArcData.npcs().get(by, {}) as Dictionary).get("woman", false))
+	_mood.text = "обыск" if Catches.is_search() else ("поймала" if woman else "поймал")
 	body.update_text("[color=%s]%s[/color] [color=#a39987]—[/color] [color=%s]%s[/color]" % [
 			COLOR_NPC, _speaker(by), COLOR_TEXT, Catches.offer_line(by)])
 	var opts: Array[Dictionary] = Catches.options()

@@ -35,7 +35,9 @@ static var forgiving: bool = false
 static var test_build: bool = false
 const TEST_BUILD_ARG: String = "--test-build"
 ## Плавный сдвиг камеры по взгляду. Shift + Home переключает его.
-static var camera_lead: bool = true
+## Сдвиг камеры по взгляду. По умолчанию выключен (решение автора 23.12.2026, #503: раздражает), включает
+## Shift+Home. Ключ в файле новый: прежнее «включено» стояло у всех само и ничего не значит.
+static var camera_lead: bool = false
 
 # --- звук, графика, экран, монитор (#328; решение автора 18.12) ---------------------------------
 ## Шины звука (default_bus_layout.tres) и их подписи; громкость — доля 0..1.
@@ -103,7 +105,7 @@ static func load_from(path: String) -> void:
 	calm_flashback = bool(data.get("calm_flashback", false))
 	forgiving = data.get("forgiving") is bool and data["forgiving"]
 	test_build = false  # из файла не читается (В10); старая строка test_build в settings.json ничего не включает
-	camera_lead = bool(data.get("camera_lead", true))
+	camera_lead = bool(data.get("camera_lead_on", false))
 	_uses = data["uses"] if data.get("uses") is Dictionary else {}
 	var vol: Dictionary = data["volume"] if data.get("volume") is Dictionary else {}
 	for bus: String in BUSES:
@@ -150,7 +152,7 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "mix_version": 1, "sound_unfocused": sound_unfocused,
+			"camera_lead_on": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "volume": volume, "mix_version": 1, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()

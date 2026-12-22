@@ -2,6 +2,8 @@ class_name PrologueView
 extends RefCounted
 ## Временная поправка к центру обычной камеры. Положение Ноя и направление взгляда
 ## от неё не зависят. При возвращении целимся в новое положение, даже если Ной ушёл.
+## Сама камера к новой задаче не уезжает (решение автора 23.12.2026, #503): цель и кнопка подсвечены
+## сразу, а показать место игрок просит сам (go — Tab или щелчок по плашке «Новая задача»).
 
 const ESTABLISH: float = 0.7
 const TRAVEL: float = 0.55
@@ -17,10 +19,34 @@ var pending: Array[String] = []
 var cell: Vector2i
 var light: String = ""
 var button: String = ""
+## Задача, место которой можно посмотреть: {cell, seconds, …} или пусто.
+var offer: Dictionary = {}
+## Ближе стольких клеток показывать нечего: цель и так на экране.
+const ARRIVED: int = 4
 
 
 func showing() -> bool:
 	return _hold > 0.0
+
+
+## Есть что показать, и игрок ещё не там.
+func offered() -> bool:
+	return not offer.is_empty() and not showing()
+
+
+## Игрок попросил показать место задачи.
+func go() -> void:
+	if not offered():
+		return
+	_hold = float(offer["seconds"])
+	_elapsed = 0.0
+
+
+## Новая задача: подсветка и кнопка сразу, камера остаётся на Ное.
+func propose(focus: Dictionary, here: Vector2i) -> void:
+	begin(focus, here)
+	_hold = 0.0
+	offer = focus
 
 
 func begin(focus: Dictionary, here: Vector2i) -> void:
@@ -38,6 +64,7 @@ func begin(focus: Dictionary, here: Vector2i) -> void:
 func pressed(id: String) -> void:
 	if id == button:
 		button = ""
+		light = ""
 
 
 ## У далёкой цели кнопки ещё нет. Уход с клетки гасит её только после появления.
@@ -66,6 +93,7 @@ func camera_center(home: Vector3, delta: float, available: bool) -> Vector3:
 		_home_time = 0.0
 		light = ""
 		button = ""
+		offer = {}
 		return home
 	var here: Vector2i = WorldState.noah_cell()
 	_track_button(here)
@@ -76,7 +104,9 @@ func camera_center(home: Vector3, delta: float, available: bool) -> Vector3:
 			return home
 		var focus: Dictionary = Prologue.take_focus(pending)
 		if not focus.is_empty():
-			begin(focus, here)
+			propose(focus, here)
+	if offered() and Rules.dist(here, cell) <= ARRIVED:
+		offer = {}
 	return frame(home, delta if available else 0.0)
 
 
@@ -88,7 +118,8 @@ func frame(home: Vector3, delta: float) -> Vector3:
 	if left <= 0.0:
 		_hold = 0.0
 		_home_time = 0.0
-		light = ""
+		if offer.is_empty():
+			light = ""
 		return home
 	var weight: float = smoothstep(0.0, TRAVEL, minf(_elapsed, left))
 	return home.lerp(WorldView.cell_center(cell), weight)

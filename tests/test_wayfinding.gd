@@ -178,7 +178,7 @@ func test_errand_flag_contour_and_alt_follow_the_camera() -> void:
 	camp._view.hover_cell = area.get_center()
 	camp._update_wayfinding(null, frame)
 	assert_true(places._outline.is_empty())
-	assert_eq(places._labels.size(), 1)
+	assert_true(places._labels.is_empty(), "название места за курсором не ездит (#503)")
 	camp._view.inspect_all = true
 	camp._update_wayfinding(camp._errand_label, frame)
 	assert_eq(places._outline, Wayfinding.zone_outline(area, camera))

@@ -10,6 +10,11 @@ const LINE_WIDTH: float = 560.0
 var view: WorldView
 var menu: Menu
 var places: Wayfinding
+## Карточка цели (та же метка, что подсказка у курсора) и её знаки на земле.
+var note: Label
+var marks: Node
+var _note_key: String = ""
+var _note_at: Vector2
 var obstacles: Array[Control] = []
 
 
@@ -19,6 +24,28 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	arrange()
+	_hold_note()
+
+
+## Карточка цели стоит у знака цели, а не ездит за мышью (решение автора 23.12.2026, #503). Знака на
+## экране нет — остаётся там, где появилась, пока курсор не уйдёт к другой цели.
+func _hold_note() -> void:
+	if not is_instance_valid(note) or not is_instance_valid(marks) or not note.visible or (note.get("content") as Dictionary).is_empty():
+		_note_key = ""
+		return
+	var key: String = str(marks.get("card_key"))
+	var fresh: bool = key != _note_key
+	_note_key = key
+	var screen: Rect2 = get_viewport().get_visible_rect().grow(-8)
+	var box: Rect2 = marks.call("badge", key)
+	var size: Vector2 = note.get_combined_minimum_size().max(note.size)
+	if box.has_area():
+		_note_at = Vector2(box.end.x + 12, box.get_center().y - size.y * 0.5)
+		if _note_at.x + size.x > screen.end.x:
+			_note_at.x = box.position.x - 12 - size.x
+	elif fresh:
+		_note_at = note.position
+	note.position = _note_at.clamp(screen.position, (screen.end - size).max(screen.position)).round()
 
 
 func arrange() -> void:
@@ -42,7 +69,7 @@ func arrange() -> void:
 		var body: MeshInstance3D = Figures.figure(view, menu.target)
 		if body != null:
 			var at: Vector2 = camera.unproject_position(body.global_position)
-			menu.place(at, screen.size, maxf(43, screen.size.y / camera.size * 0.55), busy)
+			menu.pin(at, screen.size, maxf(43, screen.size.y / camera.size * 0.55), busy)
 			busy.append(menu.get_global_rect())
 	var objects: Array[Label3D] = []
 	var labels: Dictionary = view.object_labels()

@@ -22,7 +22,15 @@ var _linked: String = ""
 var _chosen_talk: String = ""
 var _last_step: int = -1
 var _menu_notice: String = ""
+## Долгое дело — над Ноем: что делает и сколько осталось (#503). Полоска у портрета осталась незамеченной.
+var _work: Control
+var _work_share: float = 0.0
+var _work_words: String = ""
+## Плашка обучения: новая задача, камера к ней едет только по просьбе игрока (#503).
+var guide: Button
 
+const GUIDE: String = "Новая задача   ·   Tab — показать, где"
+const WORK_WIDTH: float = 190.0
 const LOST_TARGET: String = "Цель больше не видна"
 const LOST_ACTION: String = "Действие больше недоступно"
 
@@ -84,8 +92,24 @@ func _start_play() -> void:
 	_field_layout.view = _view
 	_field_layout.menu = menu
 	_field_layout.places = _places
+	_field_layout.note = _cursor_note
+	_field_layout.marks = _marks
 	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label, _cursor_note, _identity, _replay_hint, bar._details]
 	add_child(_field_layout)
+	_work = Control.new()
+	_work.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_work.hide()
+	_hud.add_child(_work)
+	_work.draw.connect(_draw_work)
+	guide = Button.new()
+	guide.text = GUIDE
+	guide.focus_mode = Control.FOCUS_NONE
+	Ink.style(guide)
+	guide.add_theme_font_override("font", Ink.font())
+	guide.add_theme_font_size_override("font_size", 17)
+	guide.hide()
+	_hud.add_child(guide)
+	guide.pressed.connect(func() -> void: _prologue.go())
 	menu.chosen.connect(_choose)
 	menu.unavailable.connect(_unavailable)
 	menu.visibility_changed.connect(func() -> void:
@@ -119,6 +143,7 @@ func _rebuild_view() -> void:
 	super()
 	if _field_layout != null:
 		_field_layout.view = _view
+		_field_layout.marks = _marks
 
 
 func _on_ticked() -> void:
@@ -217,6 +242,9 @@ func _refresh_exploration() -> void:
 	_danger.text = "! Отравлен"
 	_danger.position = Vector2(120, bar.size.y - 72)
 	_update_focus(peace)
+	_update_work(peace)
+	guide.visible = bar.visible and peace and _prologue.offered() and not menu.visible
+	guide.position = Vector2(14, 94 if bar._caption.visible else 16)
 	var replay_above: bool = not _hud.skill_panel.visible and peace
 	_replay_hint.offset_left = 318
 	_replay_hint.offset_top = -108 if replay_above else -36
@@ -296,6 +324,28 @@ func _update_focus(peace: bool) -> void:
 			_focus_ring.show()
 
 
+func _update_work(peace: bool) -> void:
+	_work.visible = peace and bar.visible and WorldState.busy_action != "" and _view != null and _view.noah != null
+	if not _work.visible:
+		return
+	_work_share = _day.progress()
+	_work_words = Actions.label_of(WorldState.busy_action)
+	_work.position = _camera.unproject_position(_view.noah.global_position + Vector3.UP * 2.05).round()
+	_work.queue_redraw()
+
+
+func _draw_work() -> void:
+	var font: Font = Ink.font()
+	var wide: float = maxf(WORK_WIDTH, font.get_string_size(_work_words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24)
+	var box: Rect2 = Rect2(-wide * 0.5, -46, wide, 40)
+	_work.draw_rect(box, Color(Ink.INK, 0.88))
+	_work.draw_rect(box, Color("896d3f"), false, 1.0)
+	_work.draw_string(font, box.position + Vector2(0, 20), _work_words, HORIZONTAL_ALIGNMENT_CENTER, wide, 16, Ink.Print.PALE)
+	var line: Rect2 = Rect2(box.position + Vector2(10, 28), Vector2(wide - 20, 6))
+	_work.draw_rect(line, Color("3b3327"))
+	_work.draw_rect(Rect2(line.position, Vector2(line.size.x * _work_share, line.size.y)), Ink.GOLD)
+
+
 ## Кнопка «Подождать» — то же, что Z.
 func _wait_pressed() -> void:
 	if not _hud.is_modal() and not _show.blocking() and Errands.can_wait():
@@ -361,6 +411,11 @@ func _input(event: InputEvent) -> void:
 			bar._condition_input(event)
 		get_viewport().set_input_as_handled()
 		return
+	if guide != null and guide.is_visible_in_tree() and event is InputEventKey and event.keycode == KEY_TAB:
+		if event.pressed and not event.echo:
+			_prologue.go()
+		get_viewport().set_input_as_handled()
+		return
 	super(event)
 	if get_viewport().is_input_handled() or menu == null:
 		return
@@ -401,7 +456,24 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 		if who != "":
 			_open_person(who, run)
 			return
+		if _use_badge():
+			return
 	super(hit, run, part)
+
+
+## Щелчок по знаку у места или вещи — само действие, если его можно начать (#503): раньше Ной просто
+## шёл туда, и казалось, что ничего не происходит. Нельзя начать — обычный щелчок по земле.
+func _use_badge() -> bool:
+	if not is_instance_valid(_marks):
+		return false
+	var key: String = _marks.badge_at(get_viewport().get_mouse_position())
+	if key == "" or key.begins_with("npc:"):
+		return false
+	var can: Array[String] = _marks.ready_actions(key)
+	if can.size() != 1 or ActionKeys.irreversible(can[0]):
+		return false  # выбор из нескольких и тяжёлые дела — кнопками, не случайным щелчком
+	_hud.press_button_id(can[0])
+	return true
 
 
 ## Цикл по тем же видимым целям для игры без мыши. Выбор ещё не команда.

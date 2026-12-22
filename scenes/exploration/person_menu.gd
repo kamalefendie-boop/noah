@@ -109,6 +109,7 @@ static func decorate(entry: Dictionary, opened: Array[Dictionary]) -> Dictionary
 func close() -> void:
 	hold.cancel()
 	hover_line.visible = false
+	_pinned = Vector2.INF
 	target = ""
 	entries.clear()
 	hide()
@@ -177,6 +178,23 @@ func open_for(who: String, run: bool) -> void:
 			b.pressed.connect(_choose.bind(id))
 	show()
 	reset_size()
+
+
+## Место панели выбирается один раз, когда её открыли: дальше она стоит у человека и не прыгает
+## (решение автора 23.12.2026, #503). Раньше сторона пересчитывалась каждый кадр, и подписи под курсором
+## гоняли панель по экрану. Сдвиг — вместе с человеком на экране (приближение, окно).
+var _pinned: Vector2 = Vector2.INF
+var _pinned_size: Vector2
+
+
+func pin(at: Vector2, bounds: Vector2, gap: float, occupied: Array[Rect2] = []) -> void:
+	if _pinned == Vector2.INF or _pinned_size != size:
+		place(at, bounds, gap, occupied)
+		_pinned = position - at
+		_pinned_size = size
+		return
+	var frame: Rect2 = Rect2(Vector2(8, 8), bounds - Vector2(16, 16))
+	position = (at + _pinned).clamp(frame.position, (frame.end - size).max(frame.position)).round()
 
 
 ## Сохраняем привычную сторону, пока она свободна. У края проверяем
