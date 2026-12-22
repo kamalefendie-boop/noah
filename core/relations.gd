@@ -215,7 +215,7 @@ static func on_minute() -> void:
 			var b: String = codes[j]
 			if not _can_talk(b) or _news(a, b).is_empty() and _news(b, a).is_empty():
 				continue
-			if Rules.dist(WorldState.person_cell(a), WorldState.person_cell(b)) > Rules.NEAR_CELLS \
+			if Grid.metres(WorldState.person_cell(a), WorldState.person_cell(b)) > Rules.NEAR_CELLS \
 					or value(a, b, "trust") < 0 or value(b, a, "trust") < 0:
 				continue
 			var key: String = a + "|" + b
@@ -364,7 +364,7 @@ static func _reports(s: int) -> void:
 		if not Perception._active(to):
 			continue  # докладывать некому сейчас — ждёт
 		var at: Vector2i = WorldState.person_cell(to)
-		if Rules.dist(WorldState.person_cell(who), at) > 1:
+		if Grid.metres(WorldState.person_cell(who), at) > 1:
 			Witnesses.walk_to(who, at, s)
 			continue
 		var what_done: String = str(FacesState.of().reports[who])
@@ -401,7 +401,7 @@ static func _warn(denouncer: String) -> void:
 	for who: String in ArcData.npc_codes():
 		if who == denouncer or not Perception._active(who) or value(who, NOAH, "trust") < int(inf.get("warn_trust", 2)):
 			continue
-		if Rules.dist(WorldState.person_cell(who), noah) > int(inf.get("warn_distance", 8)):
+		if Grid.metres(WorldState.person_cell(who), noah) > int(inf.get("warn_distance", 8)):
 			continue
 		Perception.overheard.emit(who, say(str(inf.get("warn_line", ""))))
 		if not RunState.building and not RunState.simulating and str(inf.get("warn_thought", "")) != "":
@@ -418,7 +418,7 @@ static func _avoid(s: int) -> void:
 		if not avoids(who) or not Perception._active(who) or FacesState.of().reports.has(who) and str(FacesState.of().reports[who]) != "done":
 			continue
 		var here: Vector2i = WorldState.person_cell(who)
-		if Rules.dist(here, noah) > dist or not (n["goto"] as Array).is_empty():
+		if Grid.metres(here, noah) > dist or not (n["goto"] as Array).is_empty():
 			continue
 		var away: Vector2i = Schedules._away_from(here, noah, dist + 2)
 		if away != here:

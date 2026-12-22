@@ -157,7 +157,7 @@ static func _in_shade(cell: Vector2i) -> bool:
 
 
 static func _from_source(src: Vector2i, radii: Array, cell: Vector2i) -> int:
-	var d: int = Rules.dist(src, cell)
+	var d: int = Grid.metres(src, cell)
 	if d > int(radii[1]) and d > int(radii[0]):
 		return DARK
 	if d > 0 and not Perception.line_clear(src, cell):
@@ -232,20 +232,24 @@ static func _rebuild_cache(key: String) -> void:
 	var on: Array[bool] = []
 	for l: Dictionary in lights:
 		on.append(Rules.check(l["if"]))
-	for y: int in range(_h):
-		for x: int in range(_w):
-			var cell: Vector2i = Vector2i(x, y)
-			var level: int = DARK
-			for z: String in lit_zones:
-				if Rules.in_zone(cell, z):
-					level = BRIGHT
-			for i: int in range(lights.size()):
-				if level >= BRIGHT:
-					break
-				if on[i]:
-					var l: Dictionary = lights[i]
-					level = maxi(level, _from_source(l["cell"], [l["bright"], l["dim"]], cell))
-			_cache[y * _w + x] = level
+	# Только клетки освещённых зон и круга света, а не вся карта (#463).
+	var zone_rects: Dictionary = Rules.ctx()["zone_rects"]
+	for z: String in lit_zones:
+		var r: Rect2i = Grid.astar.region.intersection(zone_rects[z])
+		for y: int in range(r.position.y, r.end.y):
+			for x: int in range(r.position.x, r.end.x):
+				_cache[y * _w + x] = BRIGHT
+	for i: int in range(lights.size()):
+		if not on[i]:
+			continue
+		var l: Dictionary = lights[i]
+		var radii: Array = [l["bright"], l["dim"]]
+		var far: int = Grid.cells(maxi(int(l["bright"]), int(l["dim"])))
+		var r: Rect2i = Grid.astar.region.intersection(Rect2i(l["cell"], Vector2i.ONE).grow(far))
+		for y: int in range(r.position.y, r.end.y):
+			for x: int in range(r.position.x, r.end.x):
+				if _cache[y * _w + x] < BRIGHT:
+					_cache[y * _w + x] = maxi(_cache[y * _w + x], _from_source(l["cell"], radii, Vector2i(x, y)))
 
 
 # --- звук -----------------------------------------------------------------
@@ -304,7 +308,7 @@ static func notice_rate(watcher: String, forbidden: bool) -> int:
 	var noah: Vector2i = WorldState.noah_cell()
 	var me: Vector2i = WorldState.person_cell(watcher)
 	var rate: int = int((notice["light"] as Array)[light_at(noah)])
-	if Rules.dist(me, noah) <= int(notice["near_cells"]):
+	if Grid.metres(me, noah) <= int(notice["near_cells"]):
 		rate += int(notice["near"])
 	var gait: Dictionary = notice["gait"]
 	if WorldState.busy_action != "":

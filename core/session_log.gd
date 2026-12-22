@@ -631,7 +631,7 @@ func _stealth_context(who: String) -> Dictionary:
 	var me: Vector2i = WorldState.person_cell(who)
 	var gait: String = "still" if WorldState.path.is_empty() else ("sneak" if WorldState.sneak else WorldState.gait)
 	return {"cell": [noah.x, noah.y], "light": Senses.light_at(noah), "gait": gait,
-			"dist": Rules.dist(me, noah), "access": Perception.access_at(noah),
+			"dist": Grid.metres(me, noah), "access": Perception.access_at(noah),
 			"alert": int(WorldState.npc_state(who, "alert")) > 0,
 			"edge": not Perception.in_center(me, WorldState.person_dir(who), noah)}
 

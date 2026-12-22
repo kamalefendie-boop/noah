@@ -8,12 +8,18 @@ static var _source: AStarGrid2D
 static var _fine: AStarGrid2D
 
 
+## Клеток боя на метр: дальности.
 static func factor(c: Dictionary = WorldState.combat) -> int:
-	return DIVISIONS if c.get("subdivision", 1) == DIVISIONS else 1
+	return DIVISIONS if Grid.per_metre == DIVISIONS or c.get("subdivision", 1) == DIVISIONS else 1
+
+
+## Клеток боя на клетку мира: координаты. Мир на той же сетке 0,5 м — перевода нет.
+static func split(c: Dictionary = WorldState.combat) -> int:
+	return 1 if Grid.per_metre == DIVISIONS else factor(c)
 
 
 static func world(at: Vector2i, c: Dictionary = WorldState.combat) -> Vector2i:
-	return at if factor(c) == 1 else Vector2i(at.x >> 1, at.y >> 1)
+	return at if split(c) == 1 else Vector2i(at.x >> 1, at.y >> 1)
 
 
 static func center(at: Vector2i, c: Dictionary = WorldState.combat) -> Vector3:
@@ -31,7 +37,7 @@ static func steps(m: int, c: Dictionary) -> int:
 
 static func noah(c: Dictionary = WorldState.combat) -> Vector2i:
 	var at: Vector2i = WorldState.noah_cell()
-	if factor(c) == 1:
+	if split(c) == 1:
 		return at
 	var sub: int = int(c.get("subcell", 0))
 	return at * DIVISIONS + Vector2i(sub & 1, sub >> 1)
@@ -41,12 +47,12 @@ static func move_noah(c: Dictionary, at: Vector2i) -> void:
 	var cell: Vector2i = world(at, c)
 	WorldState.noah_x = cell.x
 	WorldState.noah_y = cell.y
-	if factor(c) == DIVISIONS:
+	if split(c) == DIVISIONS:
 		c["subcell"] = (at.x & 1) + 2 * (at.y & 1)
 
 
 static func graph(c: Dictionary) -> AStarGrid2D:
-	if factor(c) == 1:
+	if split(c) == 1:
 		return Grid.astar
 	if _source == Grid.astar:
 		return _fine
@@ -85,7 +91,7 @@ static func free_near(at: Vector2i, taken: Array[Vector2i], c: Dictionary) -> Ve
 
 
 static func clear(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
-	if factor(c) == 1:
+	if split(c) == 1:
 		return Perception.line_clear(a, b)
 	# На дальних лучах между одинаковыми четвертями сохраняем линию мира.
 	# Иначе диагональ ошибочно захватывает соседнюю стену в точке касания.
@@ -112,7 +118,7 @@ static func clear(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 
 
 static func sees(c: Dictionary, a: Vector2i, dir: int, b: Vector2i) -> bool:
-	if factor(c) == 1:
+	if split(c) == 1:
 		return Perception.can_see_cell(a, dir, b)
 	if a == b:
 		return true
@@ -129,7 +135,7 @@ static func sees(c: Dictionary, a: Vector2i, dir: int, b: Vector2i) -> bool:
 
 
 static func visible(c: Dictionary, cell: Vector2i) -> bool:
-	if factor(c) == 1:
+	if split(c) == 1:
 		return Perception.noah_sees_cell(cell)
 	var a: Vector2i = noah(c)
 	var v: Vector2i = cell - a
