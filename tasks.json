@@ -160,11 +160,11 @@
         "tests/test_environment.gd",
         "tests/test_noah_model.gd"
       ],
-      "note": "Правила, показ, снимки и пути; чиню тесты по CI",
-      "updated": "2026-12-22T22:47:16+00:00",
+      "note": "Нужно обновить ветку",
+      "updated": "2026-12-22T22:48:20+00:00",
       "slot": true,
       "pr": 493,
-      "merging": true
+      "merging": false
     },
     "NO-496": {
       "title": "Новая модель вожака гоблинов",
