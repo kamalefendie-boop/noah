@@ -200,11 +200,11 @@
         "tests/test_sfx.gd",
         "tests/test_menu_sounds.gd"
       ],
-      "note": "Ждёт CI",
-      "updated": "2026-12-22T22:42:43+00:00",
+      "note": "main сдвинулся — перебазирую и повторяю CI",
+      "updated": "2026-12-22T22:43:12+00:00",
       "slot": true,
       "pr": 499,
-      "merging": true
+      "merging": false
     },
     "NO-500": {
       "title": "Вожак гоблинов: анимации и художественный стиль новой модели (Codex)",
