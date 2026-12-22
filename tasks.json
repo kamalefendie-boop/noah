@@ -151,29 +151,6 @@
       ],
       "manual": false,
       "state": "free"
-    },
-    "NO-474": {
-      "title": "Нож из павшего в бою — действие хода",
-      "issue": 474,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/combat.gd",
-        "scenes/action_preview.gd",
-        "tests/test_combat.gd",
-        "tests/test_combat_motion.gd",
-        "tests/test_grey_ravine.gd",
-        "docs/world-system.md",
-        "data/arc1/paths",
-        "data/grey/paths"
-      ],
-      "note": "GUT 1798/1798, снимки и пути без изменений",
-      "updated": "2026-12-22T16:28:48+00:00",
-      "slot": true,
-      "pr": 475,
-      "merging": true
     }
   }
 }
