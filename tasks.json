@@ -171,7 +171,7 @@
       "issue": 496,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/characters/goblin_chief",
@@ -186,9 +186,10 @@
         "tests/test_fabric.gd",
         ".gitattributes"
       ],
-      "note": "",
-      "updated": "2026-12-22T22:48:51+00:00",
-      "slot": true
+      "note": "Ждёт CI",
+      "updated": "2026-12-22T22:49:14+00:00",
+      "slot": true,
+      "pr": 501
     },
     "NO-498": {
       "title": "Музыка и звуки CC0 для молчащих событий",
