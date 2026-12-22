@@ -432,7 +432,7 @@ func start(id: String) -> void:
 	var goals: Dictionary = {}
 	for g: Dictionary in cd.get("goals", []):
 		goals[str(g["id"])] = ""
-	var c: Dictionary = normalize({"id": id, "subdivision": int(cd.get("subdivision", CombatGrid.DIVISIONS)), "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
+	var c: Dictionary = normalize({"id": id, "subdivision": int(cd.get("subdivision", CombatGrid.GRID)), "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
 			"goals": goals, "attacker": str(cd.get("attacker", "enemy")), "noah_guard": cd.get("noah_guard", "")})
 	WorldState.combat = c
 	_space_arrivals(c)
@@ -455,7 +455,7 @@ func start(id: String) -> void:
 ## Сначала занимаем свободные точки всех бойцов, затем ищем место для остальных.
 func _space_arrivals(c: Dictionary) -> void:
 	var offsets: Dictionary = {}
-	if CombatGrid.split(c) == 2:
+	if not CombatGrid.same(c):
 		for entry: Dictionary in combats.get(c.id, {}).get("units", []):
 			if entry.has("subcell"):
 				var sub: int = int(entry.subcell)
@@ -468,14 +468,14 @@ func _space_arrivals(c: Dictionary) -> void:
 	taken.append_array(_bystander_cells(c, participants))
 	var later: Array[String] = []
 	for uid: String in unit_ids(c):
-		var at: Vector2i = pos(c, uid) * CombatGrid.split(c) + offsets.get(uid, Vector2i.ZERO)
-		if at in taken or (CombatGrid.factor(c) > 1 and not CombatGrid.walkable(at, c)):
+		var at: Vector2i = CombatGrid.from_world(pos(c, uid), c) + offsets.get(uid, Vector2i.ZERO)
+		if at in taken or (not CombatGrid.same(c) and not CombatGrid.walkable(at, c)):
 			later.append(uid)
 			continue
 		place_unit(c, uid, at)
 		taken.append(at)
 	for uid: String in later:
-		var at := CombatGrid.free_near(pos(c, uid) * CombatGrid.split(c) + offsets.get(uid, Vector2i.ZERO), taken, c)
+		var at := CombatGrid.free_near(CombatGrid.from_world(pos(c, uid), c) + offsets.get(uid, Vector2i.ZERO), taken, c)
 		place_unit(c, uid, at)
 		taken.append(at)
 
@@ -493,7 +493,8 @@ func collect_knives(c: Dictionary) -> void:
 	for i: int in range(WorldState.ground.size() - 1, -1, -1):
 		var g: Array = WorldState.ground[i]
 		if str(g[2]) == KNIFE_ITEM and Rules.in_zone(Vector2i(int(g[0]), int(g[1])), str(c["zone"])):
-			(c["knives"] as Array).append([int(g[0]) * CombatGrid.split(c), int(g[1]) * CombatGrid.split(c)])
+			var spot: Vector2i = CombatGrid.from_world(Vector2i(int(g[0]), int(g[1])), c)
+			(c["knives"] as Array).append([spot.x, spot.y])
 			WorldState.ground.remove_at(i)
 
 
@@ -534,8 +535,8 @@ func join(c: Dictionary, code: String) -> void:
 		# Чем убивает Ноя, если ударит его (свой в драке, прикрылся им): npcs.json → cause, иначе wake_kills (аудит В9).
 		"cause": str(nd.get("cause", nd.get("wake_kills", ""))),
 	})
-	if CombatGrid.factor(c) > 1:
-		var at := CombatGrid.free_near(pos(c, code) * CombatGrid.split(c), occupied(c, code), c)
+	if not CombatGrid.same(c):
+		var at := CombatGrid.free_near(CombatGrid.from_world(pos(c, code), c), occupied(c, code), c)
 		place_unit(c, code, at)
 	_prepared(c, code)
 	tell("%s вступает в бой" % nd.get("name", code) if fighter else "%s в бою — бежит" % nd.get("name", code))
@@ -598,7 +599,7 @@ func _end(c: Dictionary, outcome: String) -> void:
 		Growth.survived(foe, "combat")
 	var pending: Array = (c["pending"] as Array).duplicate()
 	WorldState.combat = {}
-	if CombatGrid.factor(c) > 1:
+	if not CombatGrid.same(c):
 		Occupancy.separate(WorldState.step)
 	for g: Array in closed:
 		Rules.apply(g[1])
@@ -683,8 +684,8 @@ func noah_use(oid: String, aid: String) -> void:
 	WorldState.objects[oid] = str(act["state"])
 	tell("Ной: %s" % act["label"])
 	if int(act["noise"]) > 0:
-		noise(c, cell * CombatGrid.split(c), int(act["noise"]))
-	area(c, str(act["area"]), cell * CombatGrid.split(c), str(Actions.object_labels.get(oid, oid)))
+		noise(c, CombatGrid.from_world(cell, c), int(act["noise"]))
+	area(c, str(act["area"]), CombatGrid.from_world(cell, c), str(Actions.object_labels.get(oid, oid)))
 
 
 ## Что творится вокруг клетки: дым 3×3, лужа 3×3 (поскользнулись), или все рядом падают.
@@ -692,24 +693,20 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 	match kind:
 		"smoke":
 			var until: int = int(c["turn"]) + SMOKE_TURNS
-			for dy: int in range(-CombatGrid.factor(c), CombatGrid.factor(c) + CombatGrid.split(c)):
-				for dx: int in range(-CombatGrid.factor(c), CombatGrid.factor(c) + CombatGrid.split(c)):
-					var cell: Vector2i = at + Vector2i(dx, dy)
-					if _smoke_at(c, cell):
-						for k: Variant in c["smoke"]:
-							if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
-								(k as Array)[2] = maxi(int((k as Array)[2]), until)
-					else:
-						(c["smoke"] as Array).append([cell.x, cell.y, until])
+			for cell: Vector2i in CombatGrid.area(at, c):
+				if _smoke_at(c, cell):
+					for k: Variant in c["smoke"]:
+						if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
+							(k as Array)[2] = maxi(int((k as Array)[2]), until)
+				else:
+					(c["smoke"] as Array).append([cell.x, cell.y, until])
 			for uid: String in unit_ids(c):
 				check_bush_watch(c, uid)
 			tell("Дым вокруг: %s" % what)
 		"oil":
-			for dy: int in range(-CombatGrid.factor(c), CombatGrid.factor(c) + CombatGrid.split(c)):
-				for dx: int in range(-CombatGrid.factor(c), CombatGrid.factor(c) + CombatGrid.split(c)):
-					var cell: Vector2i = at + Vector2i(dx, dy)
-					if CombatGrid.walkable(cell, c) and not oil_at(c, cell):
-						(c["oil"] as Array).append([cell.x, cell.y])
+			for cell: Vector2i in CombatGrid.area(at, c):
+				if CombatGrid.walkable(cell, c) and not oil_at(c, cell):
+					(c["oil"] as Array).append([cell.x, cell.y])
 			tell("Лужа под ногами: %s" % what)
 			for id: String in all(c):
 				if id != NOAH and active(c, id) and oil_at(c, pos(c, id)):
@@ -974,10 +971,10 @@ func sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 	var pb: Vector2i = pos(c, b)
 	if bush_conceals(c, a, b, pa, pb):
 		return false
-	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > Senses.hidden_view() * CombatGrid.factor(c):
+	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > CombatGrid.cells(Senses.hidden_view(), c):
 		return false
 	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
-	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > _hidden_sight(a) * CombatGrid.factor(c):
+	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > CombatGrid.cells(_hidden_sight(a), c):
 		return false
 	if head and a == NOAH:
 		return noah_sees_cell(c, pb)
@@ -1124,17 +1121,13 @@ func occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 	return out
 
 
-## Жители не в бою стоят в центре своей метровой клетки: на сетке боя заняты все её четверти.
+## Жители не в бою стоят в центре своей метровой клетки: на сетке боя занято всё, что в ней.
 func _bystander_cells(c: Dictionary, participants: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	var n: int = CombatGrid.split(c)
 	for code: String in WorldState.npcs:
 		if participants.has(code) or WorldState.npcs[code].out != "":
 			continue
-		var base: Vector2i = WorldState.person_cell(code) * n
-		for dy: int in n:
-			for dx: int in n:
-				out.append(base + Vector2i(dx, dy))
+		out.append_array(CombatGrid.spots(WorldState.person_cell(code), c))
 	return out
 
 
@@ -1193,7 +1186,7 @@ func reachable_now(c: Dictionary, uid: String, target: String) -> bool:
 	var u: Dictionary = c["units"][uid]
 	var d: int = Rules.dist(pos(c, uid), pos(c, target))
 	if str(u["ai"]) == "ranged":
-		return d <= int(u["range"]) * CombatGrid.factor(c) + CombatFatigue.moves(c, uid)
+		return d <= CombatGrid.cells(int(u["range"]), c) + CombatFatigue.moves(c, uid)
 	return d <= CombatFatigue.moves(c, uid) + int(u["reach"])
 
 
@@ -1214,7 +1207,7 @@ func noise(c: Dictionary, cell: Vector2i, radius: int) -> void:
 		var p: Dictionary = u["plan"]
 		if not p.is_empty() and str(p["target"]) != "":
 			continue
-		if Rules.dist(pos(c, uid), cell) <= radius * CombatGrid.factor(c):
+		if Rules.dist(pos(c, uid), cell) <= CombatGrid.cells(radius, c):
 			turn(c, uid, Rules.dir_towards(pos(c, uid), cell))
 			(u["seen"] as Dictionary)[NOAH] = [cell.x, cell.y]
 
@@ -1231,14 +1224,14 @@ func death_noise(c: Dictionary, cell: Vector2i) -> void:
 		var p: Dictionary = c["units"][uid]["plan"]
 		if not p.is_empty() and str(p["target"]) != "":
 			continue
-		if Rules.dist(pos(c, uid), cell) <= DEATH_NOISE * CombatGrid.factor(c) and pos(c, uid) != cell:
+		if Rules.dist(pos(c, uid), cell) <= CombatGrid.cells(DEATH_NOISE, c) and pos(c, uid) != cell:
 			turn(c, uid, Rules.dir_towards(pos(c, uid), cell))
 
 
 func unit_sees_noah(u: Dictionary) -> bool:
 	if not u.get("watching_bush", false) and Perception.bush_hides(CombatGrid.world(Vector2i(int(u["x"]), int(u["y"]))), WorldState.noah_cell(), true):
 		return false
-	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah()) > Senses.hidden_view() * CombatGrid.factor():
+	if WorldState.hidden and Rules.dist(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah()) > CombatGrid.cells(Senses.hidden_view()):
 		return false
 	return see(WorldState.combat, Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]), CombatGrid.noah())
 
@@ -1569,7 +1562,7 @@ static func end_line(outcome: String) -> String:
 
 
 func _show_begin(c: Dictionary) -> void:
-	show_grid = {"subdivision": CombatGrid.factor(c), "subcell": c.get("subcell", 0)}
+	show_grid = {"subdivision": CombatGrid.kind(c), "subcell": c.get("subcell", 0)}
 	show_events.clear()
 	show_from = {}
 	for uid: String in unit_ids(c):

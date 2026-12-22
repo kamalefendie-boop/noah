@@ -814,7 +814,7 @@ func from_dict(d: Dictionary) -> void:
 		var m: Dictionary = memories[key]
 		if m.has_all(["battle","uid","x","y","dir","life","kind"]):
 			bush_memory[key] = {"battle":str(m.battle),"uid":str(m.uid),"x":int(m.x),"y":int(m.y),
-					"dir":posmod(int(m.dir),8),"life":int(m.life),"kind":str(m.kind),"ai":str(m.get("ai",""))}
+					"dir":posmod(int(m.dir),8),"life":int(m.life),"kind":str(m.kind),"ai":str(m.get("ai","")),"grid":int(m.get("grid",2))}
 	reactions_seen = CombatSchema.reactions(d.get("reactions_seen", {}))
 	heard = {}
 	var src_heard: Dictionary = d.get("heard", {})

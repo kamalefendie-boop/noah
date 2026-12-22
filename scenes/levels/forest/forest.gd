@@ -361,7 +361,7 @@ static func sight_cells() -> Dictionary[Vector2i,int]:
 	for y: int in range(area.position.y,area.end.y):
 		for x: int in range(area.position.x,area.end.x):
 			var cell := Vector2i(x,y)
-			if Combat.noah_sees_cell(combat, cell * CombatGrid.factor(combat)):
+			if Combat.noah_sees_cell(combat, CombatGrid.from_world(cell, combat)):
 				lit[cell] = 1
 	return lit
 
@@ -378,7 +378,7 @@ func _update_sight(live: bool) -> void:
 	var origin := WorldState.noah_cell()
 	var combat: Dictionary = WorldState.combat
 	var key := [origin,StealthOverlay.CampSight.key(),Senses.view_light_key(),Body.view_minus(),
-			CombatGrid.noah(combat),CombatGrid.factor(combat),combat.get("smoke",[]).duplicate(true),Senses.max_view()]
+			CombatGrid.noah(combat),CombatGrid.kind(combat),combat.get("smoke",[]).duplicate(true),Senses.max_view()]
 	if key==_view_key:
 		return
 	_view_key = key

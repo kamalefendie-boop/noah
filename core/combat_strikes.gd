@@ -42,7 +42,7 @@ static func _loud(c: Dictionary, cell: Vector2i, by: String, death: bool = false
 	# «Онемевший» (шрам «кошмаров»): смерть и кровь рядом больше не пугают — только шум.
 	if death and Growth.has_scar("numb"):
 		return
-	if Growth.has_scar("jumpy") and Rules.dist(cell, CombatGrid.noah(c)) <= Perception.JUMPY_NEAR * CombatGrid.factor(c):
+	if Growth.has_scar("jumpy") and Rules.dist(cell, CombatGrid.noah(c)) <= CombatGrid.cells(Perception.JUMPY_NEAR, c):
 		c["startled"] = true
 		c["jumped"] = true
 		Combat.tell("Ной вздрагивает", Combat.NOAH, "вздрогнул")
@@ -120,7 +120,7 @@ static func _zone_base(uid: String) -> float:
 	# Темнота сужает зону: цель в тёмной клетке (свет по клеткам, Senses).
 	if Senses.light_at(CombatGrid.world(Vector2i(int(u["x"]), int(u["y"])))) == Senses.DARK:
 		base -= ZONE_NIGHT
-	if Rules.dist(CombatGrid.noah(), Vector2i(int(u["x"]), int(u["y"]))) > far_cells() * CombatGrid.factor():
+	if Rules.dist(CombatGrid.noah(), Vector2i(int(u["x"]), int(u["y"]))) > CombatGrid.cells(far_cells()):
 		base -= Combat.ZONE_FAR
 	# «Холодные руки» (шрам «на грани»): стресс больше не сужает полосу броска.
 	if Growth.stage_index() >= 1 and not Growth.has_scar("cold_hands"):
@@ -157,7 +157,7 @@ static func item_effect(id: String) -> String:
 
 
 static func can_hit_from(c: Dictionary, from: Vector2i, to: Vector2i) -> bool:
-	return Rules.dist(from, to) <= THROW_RANGE * CombatGrid.factor(c) and CombatGrid.clear(c, from, to) and not Combat.smoke_between(c, from, to)
+	return Rules.dist(from, to) <= CombatGrid.cells(THROW_RANGE, c) and CombatGrid.clear(c, from, to) and not Combat.smoke_between(c, from, to)
 
 
 static func can_throw(uid: String, item: String = "knife") -> bool:
@@ -245,7 +245,7 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	var blocked_pin: bool = hit and part in ["arm", "leg"] and str(u["armor"]) == "plate"
 	hit = hit and not blocked_pin
 	Combat.knife_event = {"target": uid, "cell": cell, "part": part, "hit": hit}
-	if CombatGrid.factor(c) > 1:
+	if not CombatGrid.same(c):
 		Combat.knife_event["offset"] = CombatGrid.center(cell, c) - CombatGrid.center(CombatGrid.noah(c), c)
 	if Combat.showing:
 		Combat.knife_event["serial"] = Combat.show_serial
@@ -432,8 +432,10 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 					"impact": impact, "impact_side": angle,
 					"kind": u["kind"], "ai": u["ai"], "armor": u["armor"],
 					"x": ground.x, "y": ground.y, "dir": u["dir"], "knives": u.get("embedded_knives", [])})
-			if CombatGrid.split(c) > 1:
-				FallenState.of().bodies.back()["subcell"] = (int(u.x) & 1) + 2 * (int(u.y) & 1)
+			if not CombatGrid.same(c):
+				var record: Dictionary = FallenState.of().bodies.back()
+				record["subcell"] = CombatGrid.subcell(Combat.pos(c, target), c)
+				record["subdivision"] = CombatGrid.kind(c)
 			u.erase("embedded_knives")
 		if (c["units"] as Dictionary).has(by):
 			var bu: Dictionary = c["units"][by]
@@ -502,7 +504,7 @@ static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Ve
 		return false
 	if Combat.bush_conceals(c, a, b, Combat.pos(c, a), at):
 		return false
-	if b == Combat.NOAH and WorldState.hidden and d > Senses.hidden_view() * CombatGrid.factor(c):
+	if b == Combat.NOAH and WorldState.hidden and d > CombatGrid.cells(Senses.hidden_view(), c):
 		return false
 	return Combat.see(c, Combat.pos(c, a), Combat.unit_dir(c, a), at)
 

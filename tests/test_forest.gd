@@ -159,7 +159,10 @@ func test_forest_opens_only_for_visible_cells_and_follows_head_and_smoke() -> vo
 	forest._blend_sight(Layer.SIGHT_TIME)
 	var corner := Vector2i(forest.inks[0].get_shader_parameter("sight_corner"))
 	assert_eq(forest._mask.get_pixelv(front-corner).r,1.)
-	WorldState.combat.smoke.append([76,115,3])
+	var from := CombatGrid.noah()
+	var mid := (from + Combat.pos(WorldState.combat,"g_cutter")) / 2
+	for y: int in [mid.y, mid.y + 1]:
+		WorldState.combat.smoke.append([mid.x,y,3])
 	forest._update_sight(true)
 	assert_false(Combat.noah_sees("g_cutter"))
 	assert_eq(forest._mask.get_pixelv(front-corner).r,0.)

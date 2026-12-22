@@ -53,7 +53,7 @@ func test_tell_outside_the_show_goes_to_the_player_at_once() -> void:
 
 func test_lines_of_the_others_turn_wait_for_the_show() -> void:
 	_fight([_goblin("g", [11, 18], 4)], Vector2i(10, 18), 0)
-	WorldState.combat.units.g.x = 21
+	WorldState.combat.units.g.x = CombatGrid.noah().x + 1
 	_told.clear()
 	World.submit("cend")
 	World.step()
@@ -126,11 +126,11 @@ func test_blow_preview_by_side_and_words() -> void:
 
 func test_target_at_only_what_noah_sees() -> void:
 	_fight([_goblin("g", [14, 18], 4)], Vector2i(10, 18), 0)
-	assert_eq(Combat.target_at(Vector2i(28, 36)), "g", "впереди и видно")
-	assert_eq(Combat.target_at(Vector2i(26, 36)), "", "пустая клетка")
+	assert_eq(Combat.target_at(CombatGrid.from_world(Vector2i(14, 18))), "g", "впереди и видно")
+	assert_eq(Combat.target_at(CombatGrid.from_world(Vector2i(13, 18))), "", "пустая клетка")
 	WorldState.noah_dir = 4
 	WorldState.noah_heading = 4
-	assert_eq(Combat.target_at(Vector2i(28, 36)), "", "за спиной Ноя — не видно, не подсвечивается")
+	assert_eq(Combat.target_at(CombatGrid.from_world(Vector2i(14, 18))), "", "за спиной Ноя — не видно, не подсвечивается")
 
 
 func test_minigame_windup_ignores_early_press_and_slow_hint_after_misses() -> void:

@@ -184,12 +184,11 @@ func test_quiet_fighter_hears_running_in_bush_beyond_walk_range() -> void:
 	var cell := WorldState.noah_cell()
 	Grid._bushes[cell] = true
 	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
-	watcher.x = 2
-	watcher.y = 72
+	Combat.place_unit(WorldState.quiet_combat, "g_cutter", CombatGrid.from_world(Vector2i(1, 36), WorldState.quiet_combat))
 	CombatFatigue.hear_bush(cell, Senses.step_noise("walk",cell))
 	assert_false(watcher.seen.has(Combat.NOAH))
 	CombatFatigue.hear_bush(cell, Senses.step_noise("run",cell))
-	assert_eq(watcher.seen.get(Combat.NOAH), [12,72])
+	assert_eq(watcher.seen.get(Combat.NOAH), [8,48])
 	assert_false(Combat.sees(WorldState.quiet_combat,"g_cutter",Combat.NOAH))
 	Grid._bushes.erase(cell)
 
@@ -205,8 +204,8 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	WorldState.restore(WorldState.snapshot())
 	assert_eq(WorldState.fingerprint(), fp, "переживает снимок")
 	# Резчик обернулся и увидел Ноя издали: бой снова, первыми ходят враги.
-	WorldState.quiet_combat["units"]["g_cutter"]["x"] = 6
-	WorldState.quiet_combat["units"]["g_cutter"]["y"] = 72
+	WorldState.quiet_combat["units"]["g_cutter"]["x"] = 4
+	WorldState.quiet_combat["units"]["g_cutter"]["y"] = 48
 	WorldState.quiet_combat["units"]["g_cutter"]["dir"] = 0
 	WorldState.noah_x = 10
 	WorldState.noah_y = 36
@@ -229,8 +228,6 @@ func test_attack_starts_the_fight_with_noah_first() -> void:
 	World.step()
 	assert_true(Combat.is_noah_turn(), "Ной ходит первым")
 	assert_eq(str(WorldState.combat["attacker"]), "noah")
-	World.submit("cmove:5,68")
-	World.step()
 	World.submit("cstab:g_cutter")
 	World.step()
 	assert_eq(str(WorldState.combat["units"]["g_cutter"]["out"]), "dead", "со спины — две раны")
@@ -252,8 +249,8 @@ func test_step_into_bush_through_systems_is_heard_by_quiet_fight() -> void:
 	var bush := Vector2i(7, 36)
 	Grid._bushes[bush] = true
 	var watcher: Dictionary = WorldState.quiet_combat.units.g_cutter
-	watcher.x = 4
-	watcher.y = 72
+	watcher.x = 3
+	watcher.y = 48
 	watcher.dir = 0
 	watcher.seen.erase(Combat.NOAH)
 	var from := WorldState.noah_cell()
@@ -264,7 +261,8 @@ func test_step_into_bush_through_systems_is_heard_by_quiet_fight() -> void:
 	WorldState.sneak = false
 	WorldState.gait = "run"
 	CombatFatigue.bush_rustle(from)
-	assert_eq(watcher.seen.get(Combat.NOAH), [bush.x * 2, bush.y * 2], "бег в кусте слышен")
+	var at := CombatGrid.from_world(bush, WorldState.quiet_combat)
+	assert_eq(watcher.seen.get(Combat.NOAH), [at.x, at.y], "бег в кусте слышен")
 	assert_false(FileAccess.get_file_as_string("res://core/world.gd").contains("hear_bush"),
 			"world.gd не зовёт систему боя напрямую")
 	Grid._bushes.erase(bush)
