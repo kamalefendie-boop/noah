@@ -128,15 +128,10 @@
       "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
-        "core/arc_data.gd",
-        "core/combat.gd",
-        "core/world.gd",
-        "core/searches.gd",
-        "docs/code-notes.md",
-        "docs/index.md"
+        "scenes/main.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T13:49:48+00:00"
+      "updated": "2026-12-22T13:50:38+00:00"
     },
     "NO-465": {
       "title": "Убрать висяки показа и арта по аудиту 22.12",
