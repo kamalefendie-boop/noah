@@ -194,10 +194,15 @@
         "tests/test_jumpy.gd",
         "tests/test_murder.gd",
         "tests/test_session_log.gd",
-        "tests/test_audit_fable_12_11.gd"
+        "tests/test_audit_fable_12_11.gd",
+        "tests/test_noah_guard.gd",
+        "tests/test_live_camp.gd",
+        "tests/test_forest.gd",
+        "scenes/levels/forest/forest.gd",
+        "scenes/exploration/person_menu.gd"
       ],
       "note": "",
-      "updated": "2026-12-22T02:12:08+00:00"
+      "updated": "2026-12-22T02:21:22+00:00"
     },
     "NO-461": {
       "title": "Объединить суточный свет, обзор лагеря, кусты и исправления столкновений",
