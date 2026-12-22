@@ -415,9 +415,11 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			var wrist := Pose.point(sk, "LeftHand")
 			var spread := BoardGrip.open_side(player)
 			var reach := wrist - shoulder
-			var safe := Vector3(maxf(.16,wrist.x),wrist.y,maxf(wrist.z,.35))
+			# В бою вся фигура стоит дальше от центра клетки, точки щита — вместе с ней.
+			var back: float = WorldView.Motion.STAND_OFF[weapon] if not pulling else 0.
+			var safe := Vector3(maxf(.16,wrist.x),wrist.y,maxf(wrist.z,.35-back))
 			var second := player.assigned_animation.contains("alt_")
-			var outward_grip := Vector3(.56,wrist.y-.1,-.14) if second else Vector3(.65,maxf(wrist.y,1.24),.03)
+			var outward_grip := Vector3(.56,wrist.y-.1,-.14-back) if second else Vector3(.65,maxf(wrist.y,1.24),.03-back)
 			safe = safe.lerp(outward_grip,spread)
 			if second and player.current_animation_position > player.current_animation_length * .70:
 				safe.y += .14 * sin(PI * spread)
