@@ -135,22 +135,6 @@
       ],
       "manual": false,
       "state": "free"
-    },
-    "NO-483": {
-      "title": "Серая арка: наполнение под системы",
-      "issue": 483,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "project.godot"
-      ],
-      "note": "Actions зелёные, полный GUT 1814/1814, fuzz_loop 0 расхождений",
-      "updated": "2026-12-22T19:30:56+00:00",
-      "slot": true,
-      "pr": 486,
-      "merging": true
     }
   }
 }
