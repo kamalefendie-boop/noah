@@ -186,7 +186,7 @@
       "issue": 476,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/body.gd",
@@ -197,9 +197,10 @@
         "docs/world-system.md",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-22T17:15:34+00:00",
-      "slot": true
+      "note": "GUT 1801/1801, снимки и пути без изменений",
+      "updated": "2026-12-22T17:41:45+00:00",
+      "slot": true,
+      "pr": 478
     }
   }
 }

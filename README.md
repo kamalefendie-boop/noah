@@ -25,4 +25,4 @@
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
-| [NO-476](https://github.com/kamalefendie-boop/noah/issues/476) | Ранний вечерний сон двигает точку возврата | В работе | agent-864c8a764cfd3b92 | core/body.gd, data/return_points.json, tests/test_night_wake.gd, tests/test_wake_points.gd, tools/fuzz_loop_impl.gd, docs/world-system.md, docs/code-notes.md |
+| [NO-476](https://github.com/kamalefendie-boop/noah/issues/476) | Ранний вечерний сон двигает точку возврата | На ревью | agent-864c8a764cfd3b92 | [PR #478](https://github.com/kamalefendie-boop/noah/pull/478) · GUT 1801/1801, снимки и пути без изменений · core/body.gd, data/return_points.json, tests/test_night_wake.gd, tests/test_wake_points.gd, tools/fuzz_loop_impl.gd, docs/world-system.md, docs/code-notes.md |
