@@ -10,27 +10,27 @@ const FILE: String = "res://data/death_chain.json"
 ## Виды звеньев: поймал (поимка), донёс (донос дошёл), рубил всех на пути (в бою убил других до Ноя).
 const KINDS: Array[String] = ["caught", "reported", "rampage"]
 
-## Звенья текущего шага мира: [шаг, вид, кто].
+## Звенья текущего шага мира: [шаг, вид, кто, за что].
 static var _links: Array = []
 static var _d: Dictionary = {}
 
 
-static func note(kind: String, who: String) -> void:
+static func note(kind: String, who: String, what: String = "") -> void:
 	var keep: Array = []
 	for l: Variant in _links:
 		if int((l as Array)[0]) == WorldState.step:
 			keep.append(l)
-	keep.append([WorldState.step, kind, who])
+	keep.append([WorldState.step, kind, who, what])
 	_links = keep
 
 
-## Звенья шага смерти: [[вид, кто]], по порядку.
+## Звенья шага смерти: [[вид, кто, за что (если известно)]], по порядку.
 static func take(step: int) -> Array:
 	var out: Array = []
 	for l: Variant in _links:
 		var a: Array = l
 		if int(a[0]) == step:
-			out.append([str(a[1]), str(a[2])])
+			out.append([str(a[1]), str(a[2])] if str(a[3]) == "" else [str(a[1]), str(a[2]), str(a[3])])
 	_links = []
 	return out
 
@@ -44,9 +44,37 @@ static func words(d: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for l: Variant in chain:
 		var a: Array = l
-		parts.append(str(_d.get(str(a[0]), "")).replace("{name}", who_name(str(a[1]))))
+		var why: String = reason(str(a[2])) if a.size() > 2 else ""
+		parts.append(str(_d.get(str(a[0]), "")).replace("{name}", who_name(str(a[1]))) + ("" if why == "" else " " + why))
 	parts.append("«%s»" % ArcData.death_words(str(d.get("cause", ""))))
 	return str(_d.get("sep", " → ")).join(parts)
+
+
+## Как дошло до смерти — отдельной фразой перед ней: «Сивый поймал в шатре капитана. »; звеньев нет — пусто.
+static func how(d: Dictionary) -> String:
+	var chain: Array = d.get("chain", [])
+	if chain.is_empty():
+		return ""
+	_load()
+	var parts: PackedStringArray = []
+	for l: Variant in chain:
+		var a: Array = l
+		var why: String = reason(str(a[2])) if a.size() > 2 else ""
+		parts.append(str(_d.get(str(a[0]), "")).replace("{name}", who_name(str(a[1]))) + ("" if why == "" else " " + why))
+	return ", ".join(parts) + ". "
+
+
+## За что поймали, словами Ноя: место («в шатре капитана») или дело («за делом: …»). Чего не знаем — пусто.
+static func reason(what: String) -> String:
+	var kind: String = what.get_slice(":", 0)
+	var id: String = what.trim_prefix(kind + ":")
+	match kind:
+		"zone":
+			return str((ArcData.zones().get(id, {}) as Dictionary).get("label", ""))
+		"action":
+			var label: String = Actions.label_of(id)
+			return "" if label == "" else "за делом: " + label.left(1).to_lower() + label.substr(1)
+	return ""
 
 
 ## Имя исполнителя: человек — именем, безымянный — прозвищем Ноя или подписью вида.

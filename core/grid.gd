@@ -11,6 +11,8 @@ static var per_metre: int = 1
 const STEPS_PER_CELL: Dictionary = {"run": 2, "walk": 4, "carry": 6, "sneak": 8}
 
 static var painted_camp := false
+## Клетки вещей, на которые не наступить (objects.json → solid).
+static var things: Dictionary[Vector2i, bool] = {}
 static var astar: AStarGrid2D = AStarGrid2D.new()
 static var _low: Dictionary[Vector2i, bool] = {}
 static var _bushes: Dictionary[Vector2i, bool] = {}
@@ -59,6 +61,34 @@ static func build() -> void:
 	for c: Vector2i in ArcData.blocked_cells():
 		if astar.is_in_boundsv(c):
 			astar.set_point_solid(c, true)
+	# Котёл и бочки занимают клетку (objects.json → solid, #506): сквозь них не ходят, но поверх видно.
+	things.clear()
+	for item: Dictionary in ArcData.objects():
+		if bool(item.get("solid", false)):
+			var pos := Vector2i(int(item["cell"][0]), int(item["cell"][1]))
+			things[pos] = true
+			_low[pos] = true
+			if astar.is_in_boundsv(pos):
+				astar.set_point_solid(pos, true)
+
+
+## Куда встать, если идут к вещи, на которую не наступить: ближайшая по пути клетка рядом с ней.
+## Обычная клетка — она сама.
+static func beside(cell: Vector2i, from: Vector2i) -> Vector2i:
+	if not things.has(cell):
+		return cell
+	var best: Vector2i = cell
+	var least: int = 1 << 30
+	for y: int in [-1, 0, 1]:
+		for x: int in [-1, 0, 1]:
+			var next: Vector2i = cell + Vector2i(x, y)
+			if not is_walkable(next):
+				continue
+			var way: int = 0 if next == from else astar.get_id_path(from, next).size()
+			if (way > 0 or next == from) and way < least:
+				least = way
+				best = next
+	return best
 
 
 ## Низкая преграда останавливает шаг, но через неё видно стоящего человека.

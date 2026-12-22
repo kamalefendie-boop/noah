@@ -1,5 +1,5 @@
 {
-	"_note": "hideout — укрытие Ноя: проспал здесь до конца, никто не нашёл — облегчение safety (#120). Заглушки. rect — [x, y, ширина, высота]; spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
+	"_note": "hideout — укрытие Ноя: проспал здесь до конца, никто не нашёл — облегчение safety (#120). Заглушки. rect — [x, y, ширина, высота]; inside — постройка (painted_terrain.json → rooms): access действует только на её полу, двор вокруг свободен (#506); spots — куда встают люди. access — доступ для Ноя: allowed / suspicious / forbidden; access_rules — [{if, access}] по порядку, первое подходящее. label — где это, словами Ноя (страница «Ной»). lit / lit_if — внутри зоны светло (свет с радиусом — senses.json → lights); shade — днём полумрак (под деревьями); floor — пол (gravel, boards, water, grass; громкость — senses.json → noise.floor); ambient — шумное место глушит звук на столько клеток (ambient_if — когда), cover — укрытие (hide), stash — тайник. thought — мысль Ноя, когда он входит сюда, а место для него подозрительное или запретное (нет — общая из data/thoughts.json → border).",
 	"campfire": {
 		"label": "у костра",
 		"rect": [
@@ -104,7 +104,8 @@
 		"face": [
 			55.0,
 			82.0
-		]
+		],
+		"inside": "captain_pavilion"
 	},
 	"laska_tent": {
 		"label": "у Ласки",
@@ -120,7 +121,7 @@
 				91.0
 			],
 			[
-				91.0,
+				93.0,
 				92.0
 			]
 		],
@@ -129,7 +130,8 @@
 		"face": [
 			92.0,
 			89.0
-		]
+		],
+		"inside": "convoy_tent_1"
 	},
 	"mercs_tent": {
 		"label": "в шатре наёмников",
@@ -141,7 +143,7 @@
 		],
 		"spots": [
 			[
-				65.0,
+				66.0,
 				81.0
 			],
 			[
@@ -154,7 +156,8 @@
 		"face": [
 			63.0,
 			79.0
-		]
+		],
+		"inside": "squad_tent_2"
 	},
 	"common_tent": {
 		"label": "в общем шатре",
@@ -178,7 +181,8 @@
 		"face": [
 			80.0,
 			91.0
-		]
+		],
+		"inside": "squad_tent_7"
 	},
 	"sivy_tent": {
 		"label": "у Сивого",
@@ -211,7 +215,8 @@
 		"face": [
 			82.0,
 			85.0
-		]
+		],
+		"inside": "sivy_tent"
 	},
 	"healer_tent": {
 		"label": "у лекарки",
@@ -223,8 +228,8 @@
 		],
 		"spots": [
 			[
-				51.0,
-				87.0
+				52.0,
+				88.0
 			],
 			[
 				51.0,
@@ -244,7 +249,8 @@
 		"face": [
 			48.0,
 			87.0
-		]
+		],
+		"inside": "healer_tent"
 	},
 	"agnes_tent": {
 		"label": "у пустой палатки",
@@ -260,15 +266,16 @@
 				93.0
 			],
 			[
-				68.0,
-				95.0
+				67.0,
+				94.0
 			]
 		],
 		"access": "suspicious",
 		"face": [
 			71.0,
 			95.0
-		]
+		],
+		"inside": "squad_tent_8"
 	},
 	"whores_tent": {
 		"label": "у палатки шлюх",
@@ -285,7 +292,7 @@
 			],
 			[
 				87.0,
-				93.0
+				92.0
 			],
 			[
 				89.0,
@@ -297,7 +304,7 @@
 			],
 			[
 				88.0,
-				97.0
+				98.0
 			]
 		],
 		"access": "suspicious",
@@ -305,7 +312,8 @@
 		"face": [
 			89.0,
 			95.0
-		]
+		],
+		"inside": "convoy_tent_2"
 	},
 	"kitchen_tent": {
 		"label": "на кухне",

@@ -129,7 +129,7 @@ static func load_json(rel_path: String) -> Variant:
 			# Обновляем только геометрию. Точки действий остаются у арки. Сетка рисованного лагеря —
 			# в папке самой арки (tools/bake_camp_terrain.gd).
 			var terrain: Dictionary = load_json("painted_terrain.json")
-			for key: String in ["props", "low_cells", "bush_cells"]:
+			for key: String in ["props", "low_cells", "bush_cells", "rooms"]:
 				parsed[key] = terrain[key]
 		_cache[rel_path] = parsed
 	var value: Variant = _cache[rel_path]

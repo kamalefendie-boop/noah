@@ -34,17 +34,17 @@
 			"move:76,99"
 		],
 		[
-			14705,
+			14713,
 			0,
 			"action:take_agnes_bundle"
 		],
 		[
-			14714,
+			14722,
 			0,
 			"move:80,101"
 		],
 		[
-			14739,
+			14747,
 			0,
 			"action:drown_bundle"
 		]

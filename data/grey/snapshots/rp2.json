@@ -122,7 +122,7 @@
 			"e:dr_girls_missing_said@16080",
 			false
 		],
-		"e:hanged_seen@14999": [
+		"e:hanged_seen@15005": [
 			"",
 			false
 		],
@@ -356,7 +356,7 @@
 			},
 			"response": "default_revealed",
 			"speaker": "",
-			"step": 14999,
+			"step": 15005,
 			"type": "revealed"
 		},
 		{
@@ -366,7 +366,7 @@
 			},
 			"response": "default_item_lost",
 			"speaker": "",
-			"step": 15022,
+			"step": 15028,
 			"type": "item_lost"
 		},
 		{
@@ -376,7 +376,7 @@
 			},
 			"response": "default_item_found",
 			"speaker": "",
-			"step": 15022,
+			"step": 15028,
 			"type": "item_found"
 		},
 		{
@@ -711,7 +711,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "3647591876518b42c3a85ac1467dd661db0556d0179c237d3766ce258df2305c",
+	"fingerprint": "ffdb62f81c48a74842b9d63a98c71d2f1b2a5b87ed55db8700193ead09e94916",
 	"fired_once": [
 		"hanged_seen",
 		"shoe_noticed",
@@ -722,29 +722,6 @@
 	},
 	"follow": "",
 	"gait": "walk",
-	"gossip_knows": {
-		"agnes": [
-			"veronika.lie_exposed"
-		],
-		"laska": [
-			"veronika.lie_exposed"
-		],
-		"lia": [
-			"veronika.lie_exposed"
-		],
-		"matilda": [
-			"veronika.lie_exposed"
-		],
-		"patrol_2": [
-			"veronika.lie_exposed"
-		],
-		"pia": [
-			"veronika.lie_exposed"
-		],
-		"yon": [
-			"veronika.lie_exposed"
-		]
-	},
 	"ground": [],
 	"hidden": false,
 	"idler_since": -1,
@@ -763,17 +740,17 @@
 		"shchuka_sister"
 	],
 	"lies": [],
-	"move_started_step": 20520,
+	"move_started_step": 20528,
 	"murders": [],
-	"next_cell_step": 20524,
+	"next_cell_step": 20532,
 	"noah": [
 		66,
-		97
+		98
 	],
 	"noah_dir": 2,
 	"noah_fed_at": 16200,
 	"noah_frozen_until": 0,
-	"noah_heading": 3,
+	"noah_heading": 2,
 	"noah_heals": [],
 	"noah_poison": 0,
 	"noah_sleep": "",
@@ -781,7 +758,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 9608,
-	"noah_still_since": 20523,
+	"noah_still_since": 20531,
 	"noah_woke_at": 14377,
 	"noah_wounds": 0,
 	"noises": [],
@@ -839,11 +816,11 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 17350,
-			"heard_last": 17350,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 18376,
-			"next_cell_step": 18380,
+			"move_started_step": 18356,
+			"next_cell_step": 18360,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -998,8 +975,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 16848,
-			"next_cell_step": 16852,
+			"move_started_step": 16836,
+			"next_cell_step": 16840,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -1018,7 +995,7 @@
 			},
 			"wounds": 0,
 			"x": 87,
-			"y": 93
+			"y": 92
 		},
 		"patrol_1": {
 			"activity": "patrol",
@@ -1154,8 +1131,8 @@
 			"heard_at": 20321,
 			"heard_last": 20321,
 			"knocked_until": 0,
-			"move_started_step": 19752,
-			"next_cell_step": 19756,
+			"move_started_step": 19748,
+			"next_cell_step": 19752,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -1173,7 +1150,7 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 65,
+			"x": 66,
 			"y": 81
 		},
 		"sivy": {
@@ -1223,7 +1200,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 7,
+			"dir": 6,
 			"doses": {},
 			"entry": 8,
 			"eyed": [],
@@ -1232,8 +1209,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 19224,
-			"next_cell_step": 19228,
+			"move_started_step": 19220,
+			"next_cell_step": 19224,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -1252,7 +1229,7 @@
 			},
 			"wounds": 0,
 			"x": 88,
-			"y": 97
+			"y": 98
 		},
 		"yon": {
 			"activity": "cook",

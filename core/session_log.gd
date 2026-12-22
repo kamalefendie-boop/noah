@@ -646,6 +646,11 @@ func border(from: Vector2i) -> void:
 		_ux_event("border", access)
 
 
+## Ной убил или ранил человека лагеря, и нашли ли тело (#506).
+func crime(victim: String, killed: bool, witnesses: Array) -> void:
+	_ux_event("crime", {"victim": victim, "killed": killed, "witnesses": witnesses.duplicate()})
+
+
 func blocked(action: String, reason: String) -> void:
 	_ux_event("blocked", {"action": action, "reason": reason})
 

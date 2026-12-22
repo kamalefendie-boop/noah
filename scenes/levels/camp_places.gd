@@ -13,15 +13,10 @@ const MILL_FLOOR := {
 	101: Vector2i(54,57), # Проход за колесом
 }
 
+## Свободные клетки шатра капитана: внутри столб, занавес, ложе и стол. Палатки строит
+## CampGrid._pitch по рисунку.
 const AISLES := {
 	"captain_pavilion": [[58,83],[57,83],[56,83],[56,82],[56,81],[55,81],[54,81],[53,81]],
-	"squad_tent_2": [[65,81],[64,81],[64,80],[63,80],[63,79],[64,79],[62,79]],
-	"squad_tent_7": [[77,91],[78,91],[79,91],[79,90]],
-	"squad_tent_8": [[69,94],[70,94],[70,95]],
-	"sivy_tent": [[80,86],[80,85],[81,85],[82,85],[83,85],[83,84]],
-	"convoy_tent_1": [[91,90],[91,89],[92,89],[92,88],[93,88]],
-	"convoy_tent_2": [[87,95],[88,95],[89,95],[90,95],[89,94],[90,94],[90,96],[88,96]],
-	"healer_tent": [[50,87],[49,87],[48,87],[48,86]]
 }
 ## По номеру места на стоянке находим палатку, номер подстилки и клетку для сна.
 const BEDS := {
@@ -50,6 +45,24 @@ static func open_floor(id: String, x: int, y: int) -> bool:
 		var span: Vector2i = MILL_FLOOR[y]
 		return x >= span.x and x <= span.y
 	return AISLES.has(id) and [x,y] in AISLES[id]
+
+
+## Клетки пола, где Ной внутри. Крыльцо и двор — не пол.
+static func floor_of(id: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for cell: Array in AISLES.get(id, []):
+		out.append(Vector2i(cell[0], cell[1]))
+	return out
+
+
+## Клетки лежанок этой палатки: по ним людей укладывают спать, поэтому они всегда свободны.
+static func beds_of(id: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for slots: Dictionary in BEDS.values():
+		for bed: Array in slots.values():
+			if bed[0] == id:
+				out.append(Vector2i(bed[2], bed[3]))
+	return out
 
 
 static func bedrooms(zones: Dictionary, routines: Dictionary) -> void:

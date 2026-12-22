@@ -28,6 +28,7 @@
 					"noise": 4
 				}
 			],
+			"solid": true,
 			"visual": "cask"
 		},
 		{
@@ -42,6 +43,7 @@
 				"full"
 			],
 			"state": "full",
+			"solid": true,
 			"visual": "water"
 		},
 		{
@@ -76,6 +78,7 @@
 			],
 			"state": "ok",
 			"kind": "common",
+			"solid": true,
 			"visual": "pot"
 		},
 		{
@@ -105,6 +108,7 @@
 					"noise": 4
 				}
 			],
+			"solid": true,
 			"visual": "cask"
 		},
 		{

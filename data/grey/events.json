@@ -211,7 +211,7 @@
 			"label": "Сивый избивает Ноя",
 			"then": [
 				"grudge:sivy",
-				"wound:2,beaten_sivy,sivy"
+				"wound:2,beaten_sivy_hurt,sivy"
 			]
 		},
 		{
