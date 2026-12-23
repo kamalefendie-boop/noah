@@ -13,12 +13,15 @@ func test_prologue_path_reaches_first_point() -> void:
 	var path: Dictionary = ArcData.load_json("paths/prologue.json")
 	var ctx: Dictionary = {}
 	var errors: Array[String] = []
+	var follow: Callable = func() -> void: Prologue.collect()  # как сцена: раз в шаг мира
+	World.ticked.connect(follow)
 	for step: Dictionary in path["plan"]:
-		Prologue.take_focus()
 		var at: String = "%s, %s" % [Clock.format_step(WorldState.step), step]
 		if not _play(step, ctx, at, errors) or Head.life != 1:
+			World.ticked.disconnect(follow)
 			fail_test("%s — шаг не удался: %s" % [at, errors])
 			return
+	World.ticked.disconnect(follow)
 	assert_eq(int(WorldState.items["knives"]), knives, "нож после боя снова на перевязи")
 	assert_eq(WorldState.noah_wounds, 0, "перевязанная рана зажила")
 	var seconds: float = float(WorldState.step - start) / Clock.STEPS_PER_SECOND
@@ -26,7 +29,7 @@ func test_prologue_path_reaches_first_point() -> void:
 	assert_eq(WorldState.step, int(ArcData.return_points()[0]["step"]))
 	var data: Dictionary = ArcData.load_json("prologue.json")
 	for focus: Dictionary in data["focus"]:
-		assert_has(Head.prologue_seen, focus["id"])
+		assert_has(Head.prologue_seen, focus["id"], "урок сделан: " + str(focus["id"]))
 
 
 func _play(step: Dictionary, ctx: Dictionary, at: String, errors: Array[String]) -> bool:

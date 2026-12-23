@@ -132,7 +132,6 @@ func _can_preview() -> bool:
 
 
 func _draw() -> void:
-	super()
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null and _can_preview() and get_viewport().gui_get_hovered_control() == null:
 		_marks.paint(self, camera, view.cells)

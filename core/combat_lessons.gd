@@ -157,6 +157,20 @@ static func _free(c: Dictionary, cell: Vector2i) -> bool:
 	return true
 
 
+## Клетка, куда Ной может встать этим ходом на пути к cell: она сама или ближайшая к ней. Некуда — его же.
+static func step_to(cell: Vector2i, c: Dictionary = WorldState.combat) -> Vector2i:
+	var reach: Dictionary = CombatNoah.noah_reach()
+	if reach.has(cell):
+		return cell
+	var go: Vector2i = CombatGrid.noah(c)
+	var best: int = 999
+	for r: Variant in reach:
+		if Rules.dist(r, cell) < best:
+			best = Rules.dist(r, cell)
+			go = r
+	return go
+
+
 ## Что сделает игрок, который идёт по подсказке урока (для тестов и бота-тестера): дойти до клетки
 ## урока (или как можно ближе) и ударить, если дошёл. Пусто — урока нет или места нет.
 static func tutor_commands(c: Dictionary = WorldState.combat) -> Array[String]:
@@ -167,14 +181,7 @@ static func tutor_commands(c: Dictionary = WorldState.combat) -> Array[String]:
 		return out
 	var me: Vector2i = CombatGrid.noah(c)
 	if cell != me:
-		var reach: Dictionary = CombatNoah.noah_reach()
-		var go: Vector2i = cell
-		if not reach.has(cell):
-			var best: int = 999
-			for r: Variant in reach:
-				if Rules.dist(r, cell) < best:
-					best = Rules.dist(r, cell)
-					go = r
+		var go: Vector2i = step_to(cell, c)
 		out.append("cmove:%d,%d" % [go.x, go.y])
 		if go != cell:
 			return out

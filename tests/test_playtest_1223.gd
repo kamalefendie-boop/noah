@@ -78,13 +78,12 @@ func test_zone_card_has_no_place_name() -> void:
 
 func test_tutorial_camera_waits_for_the_player() -> void:
 	var shot: PrologueView = PrologueView.new()
-	var here: Vector2i = Vector2i(5, 5)
-	shot.propose({"cell": Vector2i(20, 5), "seconds": 2.0, "light": "", "button": ""}, here)
+	shot.point = {"kind": "cell", "cell": Vector2i(20, 5)}
 	assert_false(shot.showing())
-	assert_true(shot.offered())
+	assert_true(shot.can_go())
 	assert_eq(shot.frame(Vector3.ZERO, 5.0), Vector3.ZERO)
 	shot.go()
 	assert_true(shot.showing())
 	assert_ne(shot.frame(Vector3.ZERO, PrologueView.TRAVEL), Vector3.ZERO)
 	shot.frame(Vector3.ZERO, 10.0)
-	assert_true(shot.offered(), "посмотреть можно ещё раз")
+	assert_true(shot.can_go(), "посмотреть можно ещё раз")

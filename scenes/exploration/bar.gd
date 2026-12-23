@@ -202,6 +202,8 @@ func _position_details() -> void:
 
 
 static func wait_words(step: int) -> String:
+	if Errands.wait_target(step) != Clock.next_day_part_step(step):
+		return "Ждать до дела"
 	var part: String = Clock.day_part(Clock.next_day_part_step(step))
 	return "Ждать до " + str({"morning": "утра", "noon": "полудня", "evening": "вечера",
 			"night": "ночи", "deep_night": "глубокой ночи"}[part])
