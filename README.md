@@ -32,3 +32,4 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-566](https://github.com/kamalefendie-boop/noah/issues/566) | Арка «Срок»: проба на два дня (вторник и среда), деревенские — заглушки | На ревью | agent-864c8a764cfd3b92 | [PR #572](https://github.com/kamalefendie-boop/noah/pull/572) · Проба двух дней, отдельный запуск · data/srok, tests/test_srok.gd, tests/test_srok.gd.uid, data/arcs.json, tools/each_arc.gd, scenes/draft.gd, scenes/draft.gd.uid, scenes/draft.tscn, data/figures.json, play_srok.bat, tests/test_person_figure.gd, project.godot |
+| [NO-573](https://github.com/kamalefendie-boop/noah/issues/573) | Второй аудит: 11 багов — встречные, сохранения, сон, подписи | Свободно | — |  |
