@@ -11,6 +11,7 @@ var bar: Bar
 var menu: Menu
 var _ring: Control
 var _focus_ring: Control
+var glow: FighterGlow = FighterGlow.new()
 var _identity: Label
 var _danger: Label
 var _intro_time: float = 0.0
@@ -280,7 +281,9 @@ func _update_focus(peace: bool) -> void:
 	_focus_ring.hide()
 	_identity.hide()
 	var wanted: String = ""
-	if bar.visible and not menu.visible and not _prologue.showing() and not _playing():
+	var on_portrait: bool = false
+	# В чужой ход подсказок под курсором нет, но портрет показывает своего бойца и тогда (#569).
+	if bar.visible and not menu.visible and not _prologue.showing() and (not peace or not _playing()):
 		if peace:
 			if not _introduced:
 				_introduced = true
@@ -310,16 +313,18 @@ func _update_focus(peace: bool) -> void:
 			var ctrl: Control = get_viewport().gui_get_hovered_control()
 			if ctrl != null and ctrl.get("fighter_id") != null:
 				wanted = str(ctrl.get("fighter_id"))
-			elif ctrl == null:
+				on_portrait = true
+			elif ctrl == null and not _playing():
 				wanted = _view.sector_uid
-			if wanted != "" and wanted != Combat.NOAH and (not _view._units.has(wanted) or not Combat.noah_sees(wanted)):
+			if FighterGlow.body_of(_view, wanted) == null:
 				wanted = ""
 	if wanted != _linked or wanted != "":
 		_linked = wanted
 		_hud.turn_strip.portraits.focus_unit(wanted)
+	var figure: Node3D = FighterGlow.body_of(_view, wanted)
+	glow.light(figure if on_portrait else null)
 	if wanted != "":
-		var figure: Node3D = _view.noah if wanted == Combat.NOAH else _view._units[wanted]["node"]
-		if figure.is_visible_in_tree():
+		if figure != null:
 			_focus_ring.position = _camera.unproject_position(figure.global_position)
 			_focus_ring.show()
 
