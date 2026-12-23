@@ -257,7 +257,15 @@
       "issue": 590,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/world_view.gd",
+        "scenes/death_gaze.gd",
+        "tests/test_death_gaze.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T20:22:26+00:00"
     }
   }
 }
