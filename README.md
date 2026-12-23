@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-347, NO-432, NO-511, NO-513 · Слияние и проверка main — NO-432
+Места PR · Codex 0/3 · Claude 3/5: NO-347, NO-511, NO-513 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -18,7 +18,6 @@
 | [NO-347](https://github.com/kamalefendie-boop/noah/issues/347) | Меню: атмосфера — фон, музыка, логотип, переходы | На ревью | agent-94490bd96fd0673a | [PR #524](https://github.com/kamalefendie-boop/noah/pull/524) · Показано автору, слияние после его слова · scenes/menu, scenes/menu_backdrop.gd, scenes/start_menu.gd, scenes/screen_fade.gd, data/menu.json, tests/test_menu_backdrop.gd, tests/test_menu_backdrop.gd.uid |
 | [NO-420](https://github.com/kamalefendie-boop/noah/issues/420) | Сивый v2 — тело CC0 и пальцы | Пауза | codex-b8aeec422a390123 | ЗАМОРОЖЕНО НАДОЛГО — решение автора 20.12. Не продолжать без слова автора. Коммит Codex 47e3d040 — локально у Codex. В игре прежняя модель. · assets/characters/sivy/sivy_rigged_v2.glb, assets/characters/sivy/sivy_rigged_v2.glb.import, docs/art/review/420, tests/test_sivy_v2.gd, tests/test_sivy_v2.gd.uid |
 | [NO-422](https://github.com/kamalefendie-boop/noah/issues/422) | Основное прохождение в рисованном лагере и первая петля | Пауза | codex-b8aeec422a390123 | Пауза. Карту лагеря временно правит NO-506 (разрешение автора 23.12), потом бронь ваша. · docs/tasks/no-422.md |
-| [NO-432](https://github.com/kamalefendie-boop/noah/issues/432) | Звук костра рядом с огнём | На ревью | agent-94490bd96fd0673a | [PR #523](https://github.com/kamalefendie-boop/noah/pull/523) · Ждёт CI · assets/audio/world, assets/sound, scenes/sfx.gd, scenes/fire_sound.gd, scenes/fire_sound.gd.uid, data/sounds.json, scenes/levels/camp_backdrop.gd, scenes/environment_signs.gd, tests/test_fire_sound.gd, tests/test_fire_sound.gd.uid |
 | [NO-444](https://github.com/kamalefendie-boop/noah/issues/444) | Повторный аудит анимаций игры и источников движений | В работе | codex-acec9c4146206888 | docs/reviews/animation-audit.md |
 | [NO-459](https://github.com/kamalefendie-boop/noah/issues/459) | Перевести всех персонажей на риги Mixamo до назначения анимаций | Пауза | codex-acec9c4146206888 | Резчик 94/94, поддержка стойки 6d0b18aa для общего PR. Остальные риги отложены по решению автора. · assets/characters/goblin |
 | [NO-465](https://github.com/kamalefendie-boop/noah/issues/465) | Убрать висяки показа и арта по аудиту 22.12 | Свободно | — |  |
