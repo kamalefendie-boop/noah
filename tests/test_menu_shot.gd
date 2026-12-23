@@ -1,5 +1,5 @@
 extends GutTest
-## Стоп-кадр сохранения на месте портрета (#340): есть кадр — он, нет — портрет; высота меню не меняется.
+## Стоп-кадр сохранения рядом с портретом (#340, #347): нет кадра — один портрет; высота меню не меняется.
 
 
 func before_each() -> void:
@@ -19,7 +19,7 @@ func _menu() -> StartMenu:
 	return m
 
 
-func test_shot_replaces_the_portrait_without_growing_the_menu() -> void:
+func test_shot_stands_beside_the_portrait_without_growing_the_menu() -> void:
 	assert_true(LoopManager.save())
 	var plain: StartMenu = _menu()
 	var height: float = plain._frame.get_combined_minimum_size().y
@@ -28,6 +28,7 @@ func test_shot_replaces_the_portrait_without_growing_the_menu() -> void:
 	img.fill(Color.DARK_RED)
 	img.save_png(LoopManager.shot_path())
 	var m: StartMenu = _menu()
-	assert_true(m.shot.visible, "есть кадр — он на месте портрета")
-	assert_eq(m.shot.get_parent(), m._portrait)
+	assert_true(m.shot.visible, "есть кадр — он виден")
+	assert_true(m._portrait.is_visible_in_tree(), "лицо Ноя остаётся")
+	assert_true((m.shot.get_parent() as Control).visible)
 	assert_eq(m._frame.get_combined_minimum_size().y, height, "высота меню от кадра не зависит")

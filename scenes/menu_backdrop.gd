@@ -64,8 +64,10 @@ func _ready() -> void:
 		music.play()
 
 
-## Музыка гаснет вместе с экраном (seconds — сколько).
+## Музыка гаснет вместе с экраном (seconds — сколько), с ней и звук фона.
 func fade_music(seconds: float) -> void:
+	if background != null and background.has_method("fade_sound"):
+		background.call("fade_sound", seconds)
 	if music == null or not music.playing:
 		return
 	if seconds <= 0.0:
