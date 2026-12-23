@@ -1,7 +1,9 @@
 class_name SkillCards extends HBoxContainer
 ## Раздача меняет только переворачиваемую колонку: кнопки и фокус остальных остаются на месте.
 
-const ART_WIDTH: float = 190.0
+const ART_WIDTH: float = 168.0
+## Колонка шире рисунка: описание приёма помещается целиком (#514).
+const COLUMN_WIDTH: float = 244.0
 const ART_HEIGHT: float = ART_WIDTH * 610.0 / 400.0
 const BUTTON_HEIGHT: float = 32.0
 
@@ -29,7 +31,7 @@ func setup(font: Font, make_art: Callable) -> void:
 	_make_art = make_art
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 24)
+	add_theme_constant_override("separation", 20)
 
 
 func start_deal(count: int) -> void:
@@ -101,6 +103,8 @@ func _add_skill_text(column: Column, skill: String) -> void:
 
 
 class Column extends VBoxContainer:
+	const TEXT_LOW: float = 42.0
+	const TEXT_HIGH: float = 172.0
 	var take: Button
 	var art: Control
 	var description: ScrollContainer
@@ -113,7 +117,7 @@ class Column extends VBoxContainer:
 
 	func setup(index: int, font: Font) -> void:
 		_font = font
-		custom_minimum_size.x = SkillCards.ART_WIDTH
+		custom_minimum_size.x = SkillCards.COLUMN_WIDTH
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		add_theme_constant_override("separation", 5)
 		_frame.set_corner_radius_all(5)
@@ -130,7 +134,7 @@ class Column extends VBoxContainer:
 
 		description = ScrollContainer.new()
 		description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		description.custom_minimum_size.y = 42.0
+		description.custom_minimum_size.y = TEXT_LOW
 		description.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		description.mouse_filter = Control.MOUSE_FILTER_PASS
 		description.mouse_force_pass_scroll_events = false
@@ -140,11 +144,17 @@ class Column extends VBoxContainer:
 		_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_text.add_theme_constant_override("separation", 4)
 		description.add_child(_text)
+		_text.minimum_size_changed.connect(_fit_description)
 
 		_footer = Control.new()
 		_footer.custom_minimum_size.y = SkillCards.BUTTON_HEIGHT
 		_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_footer)
+
+
+	## Описание видно целиком (#514); крутить — только если текст длиннее места на низком экране.
+	func _fit_description() -> void:
+		description.custom_minimum_size.y = clampf(_text.get_combined_minimum_size().y, TEXT_LOW, TEXT_HIGH)
 
 
 	func set_art(next: Control, animate: bool) -> void:

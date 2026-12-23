@@ -6,6 +6,8 @@ const FigureLabels = preload("res://scenes/figure_labels.gd")
 const Menu = preload("res://scenes/exploration/person_menu.gd")
 const Figures = preload("res://scenes/exploration/figures.gd")
 const LINE_WIDTH: float = 560.0
+## Высота нижней панели: кнопки действий, вещи, портрет.
+const PANEL_HEIGHT: float = 110.0
 
 var view: WorldView
 var menu: Menu
@@ -20,6 +22,9 @@ var obstacles: Array[Control] = []
 
 func _ready() -> void:
 	process_priority = view.process_priority + 1
+	for control: Control in obstacles:
+		if control is VBoxContainer:
+			places.lines = control  # строки над кнопками: реплика встаёт выше
 
 
 func _process(_delta: float) -> void:
@@ -37,6 +42,7 @@ func _hold_note() -> void:
 	var fresh: bool = key != _note_key
 	_note_key = key
 	var screen: Rect2 = get_viewport().get_visible_rect().grow(-8)
+	screen.size.y -= PANEL_HEIGHT - 8  # нижний ряд кнопок и вещи карточка не закрывает (#514)
 	var box: Rect2 = marks.call("badge", key)
 	var size: Vector2 = note.get_combined_minimum_size().max(note.size)
 	if box.has_area():
@@ -64,7 +70,7 @@ func arrange() -> void:
 				continue
 			busy.append(control.get_global_rect().grow(3))
 	# Нижняя панель вещей и кнопки действий.
-	busy.append(Rect2(0, screen.end.y - 110, screen.size.x, 110))
+	busy.append(Rect2(0, screen.end.y - PANEL_HEIGHT, screen.size.x, PANEL_HEIGHT))
 	if menu.visible:
 		var body: MeshInstance3D = Figures.figure(view, menu.target)
 		if body != null:
