@@ -6,7 +6,11 @@ const Backdrop = preload("res://scenes/levels/camp_backdrop.tscn")
 var layout: Layout
 var cam: Camera3D
 const Routine = preload("res://scenes/levels/camp_motion.gd")
+const HealerRoom = preload("res://scenes/levels/healer_room.gd")
+const HandLoad = preload("res://scenes/levels/hand_load.gd")
+const Loose = preload("res://scenes/levels/loose_props.gd")
 var routines: Dictionary[String, Routine] = {}
+var load_in_hands: HandLoad
 var beds: Dictionary = {}
 var _bounce: DirectionalLight3D
 var _bounce_step := -1
@@ -47,6 +51,15 @@ func _ready() -> void:
 	var stage := Backdrop.instantiate()
 	stage.bind(noah, cam)
 	add_child(stage)
+	# После росписи палаток: свои предметы шейдер палатки не перекрашивает.
+	var tent: Node3D = stage.objects.healer_tent
+	var ward := HealerRoom.new()
+	ward.name = "HealerRoom"
+	tent.add_child(ward)
+	ward.furnish(tent.light_layer)
+	if figure._noah_skeleton != null:
+		load_in_hands = HandLoad.new()
+		load_in_hands.attach(figure._noah_skeleton)
 	# Мягкий свет со стороны камеры отделяет фигуры от тёмной земли.
 	# Отдельный слой не меняет цвет росписи и расчёт видимости в мире.
 	var fill := DirectionalLight3D.new()
@@ -72,6 +85,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if load_in_hands != null:
+		load_in_hands.update(str(WorldState.items["hands"]),
+				WorldState.combat.is_empty() and not figure._noah_dying, delta)
 	if _bounce != null and WorldState.step != _bounce_step:
 		_bounce_step = WorldState.step
 		var height := SkyCycle.direction(SkyCycle.hour_at(_bounce_step)).y
@@ -100,6 +116,13 @@ func _update_people(delta: float = 0.0) -> void:
 			if activity != "":
 				(person.label as Label3D).text += "\n" + activity
 		break
+
+
+func _add_loose(cell: Vector2i, color: Color, item: String, index: int = 0) -> MeshInstance3D:
+	var piece := super(cell, color, item, index)
+	if not piece is GroundKnife and item != Combat.KNIFE_ITEM:
+		Loose.dress(piece, item, index)
+	return piece
 
 
 func _build_ground() -> void:
