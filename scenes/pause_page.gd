@@ -330,6 +330,7 @@ func _labelled(grid: GridContainer, title: String, control: Control) -> void:
 
 func _subhead(box: VBoxContainer, title: String) -> void:
 	var heading: Label = _line(box, title)
+	heading.add_theme_font_override("font", Lettering.BOLD)
 	heading.add_theme_font_size_override("font_size", 17)
 	heading.add_theme_color_override("font_color", Color(0.8, 0.68, 0.46))
 
@@ -410,6 +411,7 @@ func _sync_toggle(toggle: CheckButton) -> void:
 ## Подзаголовок группы и сетка «клавиша — действие» под ним.
 func _group(box: VBoxContainer, title: String) -> GridContainer:
 	var heading: Label = _line(box, title)
+	heading.add_theme_font_override("font", Lettering.BOLD)
 	heading.add_theme_font_size_override("font_size", 17)
 	heading.add_theme_color_override("font_color", Color(0.8, 0.68, 0.46))
 	var grid: GridContainer = GridContainer.new()
@@ -487,7 +489,8 @@ func _line(box: VBoxContainer, text: String, heading: bool = false) -> Label:
 	line.text = text
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if heading:
-		line.add_theme_font_size_override("font_size", 20)
+		line.add_theme_font_override("font", Lettering.TITLE)
+		line.add_theme_font_size_override("font_size", 26)
 		line.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
 	box.add_child(line)
 	return line
