@@ -349,11 +349,10 @@ var _danger_key: Array = []
 
 ## Доступ зависит только от того, в каких местах клетка: один расчёт на набор.
 func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
-	var rects: Dictionary = Rules.ctx()["zone_rects"]
 	var key: int = 0
 	var bit: int = 1
 	for z: Variant in zone_access_data:
-		if (rects[z] as Rect2i).has_point(cell):
+		if zone_covers(cell, str(z)):
 			key |= bit
 		bit <<= 1
 	if not memo.has(key):

@@ -74,7 +74,9 @@ func test_ban_is_inside_and_the_yard_is_free() -> void:
 func test_standing_places_are_not_in_doorways() -> void:
 	for id: String in ArcData.zones():
 		for spot: Array in ArcData.zones()[id].get("spots", []):
-			assert_true(Grid.is_walkable(Vector2i(int(spot[0]), int(spot[1]))), "%s %s" % [id, spot])
+			var cell: Vector2i = Vector2i(int(spot[0]), int(spot[1]))
+			assert_true(Grid.is_walkable(cell), "%s %s" % [id, spot])
+			assert_true(Rules.in_zone(cell, id), "%s %s" % [id, spot])
 
 
 func test_pot_and_barrels_are_solid_but_seen_over() -> void:
