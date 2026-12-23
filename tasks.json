@@ -168,36 +168,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-537": {
-      "title": "Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти",
-      "issue": 537,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "core/body.gd",
-        "core/catches.gd",
-        "core/errands.gd",
-        "core/knowledge.gd",
-        "core/thoughts.gd",
-        "data/thoughts.json",
-        "data/traits.json",
-        "docs/code-notes.md",
-        "docs/world-system.md",
-        "scenes/day_tasks.gd",
-        "scenes/life_words.gd",
-        "scenes/quiet_thoughts.gd",
-        "tests/test_day_tasks.gd",
-        "tests/test_second_day.gd",
-        "tests/test_second_day.gd.uid"
-      ],
-      "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T13:33:54+00:00",
-      "slot": true,
-      "pr": 542,
-      "merging": true
-    },
     "NO-540": {
       "title": "Бой: удары — чистой записью, без наводки",
       "issue": 540,

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 5/5: NO-522, NO-537, NO-540, NO-545, NO-551 · Слияние и проверка main — NO-537
+Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-545, NO-551 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -26,7 +26,6 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | На ревью | agent-94490bd96fd0673a | [PR #550](https://github.com/kamalefendie-boop/noah/pull/550) · Ждём, пока автор послушает звук · scenes/death_show.gd, assets/video, assets/audio/return, data/death_show.json, tests/test_death_show.gd, docs/art/return |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
-| [NO-537](https://github.com/kamalefendie-boop/noah/issues/537) | Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти | На ревью | agent-864c8a764cfd3b92 | [PR #542](https://github.com/kamalefendie-boop/noah/pull/542) · Ждём проверки GitHub · core/body.gd, core/catches.gd, core/errands.gd, core/knowledge.gd, core/thoughts.gd, data/thoughts.json, data/traits.json, docs/code-notes.md, docs/world-system.md, scenes/day_tasks.gd, scenes/life_words.gd, scenes/quiet_thoughts.gd, tests/test_day_tasks.gd, tests/test_second_day.gd, tests/test_second_day.gd.uid |
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | На ревью | agent-94490bd96fd0673a | [PR #549](https://github.com/kamalefendie-boop/noah/pull/549) · Не сливать, пока автор не посмотрит видео · scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
 | [NO-545](https://github.com/kamalefendie-boop/noah/issues/545) | Поиск ошибок 23.12: семь мелких и средних | На ревью | agent-b35492f5faa93813 | [PR #546](https://github.com/kamalefendie-boop/noah/pull/546) · Полный GUT 1937 из 1937, повтор на свежем main · scenes/main.gd, scenes/hud.gd, scenes/world_view.gd, scenes/exploration/bar.gd, scenes/levels/camp_motion.gd, tests/test_bug_hunt.gd, tests/test_bug_hunt.gd.uid, tests/test_scene.gd |
 | [NO-548](https://github.com/kamalefendie-boop/noah/issues/548) | Бой: знаки вместо слов; нож с земли — действие | В работе | agent-733f1fce8ed5b04f | scenes/action_preview.gd, scenes/combat_hud.gd, scenes/battle_marks.gd, scenes/battle_forecast.gd, scenes/battle_reach.gd, scenes/signs.gd, scenes/signs.gd.uid, scenes/fight_panel.gd, scenes/fight_panel.gd.uid, scenes/turn_portraits.gd, core/combat.gd, core/combat_noah.gd, core/combat_strikes.gd, tests/test_combat.gd, tests/test_combat_hud_layout.gd, tests/test_combat_tell.gd, tests/test_noah_panel.gd, tests/test_end_turn_button.gd, tests/test_signs.gd, tests/test_signs.gd.uid, tests/test_arena.gd, scenes/arena |
