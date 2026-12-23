@@ -199,7 +199,7 @@ func on_step(s: int) -> void:
 		_finish_current()
 		if not e.is_empty():
 			_begin(e)
-			if WorldState.wait_until >= 0 and s == int(e["from"]):
+			if WorldState.wait_until >= 0 and _wait_began != s:
 				stop_auto("errand")  # зовут на дело — ждать дальше нельзя (#537)
 	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
 		if WorldState.auto_errand:
@@ -289,8 +289,13 @@ func wait_target(s: int) -> int:
 	return limit if limit > s and limit < until else until
 
 
+## Шаг последней команды «ждать»: поручение, начавшееся в тот же шаг, ожидание не рвёт — игрок его видел.
+var _wait_began: int = -1
+
+
 func start_wait(s: int) -> void:
 	if can_wait():
+		_wait_began = s
 		Trace.write("errand_mode", ["wait"])
 		WorldState.wait_until = wait_target(s)
 		WorldState.follow = ""
