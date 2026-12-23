@@ -7,7 +7,7 @@ const Marks = preload("res://scenes/battle_marks.gd")
 const PULSE: float = 0.38
 const NOTE: float = 1.5
 
-enum Kind { NONE, MOVE, TARGET, STAB, FALLEN, END }
+enum Kind { NONE, MOVE, TARGET, STAB, FALLEN, END, PICK }
 
 var view: WorldView
 var kind: Kind = Kind.NONE

@@ -16,6 +16,8 @@ var _things_key: String = ""
 var _states: HBoxContainer
 var _states_key: String = ""
 var _drawn: String = ""
+## Удар по Ною ещё на экране: капли — прежние, пока не попадёт.
+var waiting: bool = false
 
 
 func setup(hud: Hud) -> void:
@@ -76,7 +78,7 @@ func refresh() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or waiting:
 		return
 	var now: String = str([lives(), steps(), action_left(), action_cost()])
 	if now != _drawn:

@@ -26,6 +26,7 @@ var _menu_notice: String = ""
 var _work: Control
 var _work_share: float = 0.0
 var _work_words: String = ""
+var fight_panel: FightPanel
 ## Обучение: слова задачи и точка внимания (#513).
 var tutorial: TutorialFocus
 
@@ -41,13 +42,17 @@ func _start_play() -> void:
 	_hud.turn_strip.status.add_theme_font_override("font", Ink.Print.BOLD)
 	_hud.turn_strip.controls.add_theme_font_override("font", Ink.Print.FONT)
 	_hud.inventory.visible = _hud.inventory.visible and Hud.debug  # в бою — та же полоса Ноя (#85)
-	_hud.lift_combat_buttons(-107, -75)  # над полосой вещей
 	_hud._refresh_buttons()
 	bar = Bar.new()
 	var layer: CanvasLayer = _noah_face.get_canvas_layer_node()
 	layer.add_child(bar)
 	layer.move_child(bar, 1)
 	bar.setup(_errand_label, _eye)
+	fight_panel = FightPanel.new()
+	layer.add_child(fight_panel)
+	layer.move_child(fight_panel, 2)
+	fight_panel.setup(_hud)
+	fight_panel.hide()
 	bar.wait_pressed.connect(_wait_pressed)
 	bar.sneak_pressed.connect(func() -> void:
 		if not _hud.is_modal() and not _show.blocking():
@@ -216,6 +221,10 @@ func _refresh_exploration() -> void:
 	# Полоса Ноя одна на лагерь и бой (#85): портрет, раны, состояния и вещи не прыгают при переходе.
 	bar.visible = not Hud.debug and not _hud.is_modal() and not _show.blocking()
 	bar.set_combat(not peace)
+	fight_panel.visible = bar.visible and not peace
+	fight_panel.view = _view
+	_hud.buttons_box.offset_top = -105 if peace else -134
+	_hud.buttons_box.offset_bottom = -65 if peace else -80
 	_errand_label.visible = bar.visible and peace
 	_noah_face.set_offset(SIDE_LEFT, 22)
 	_noah_face.set_offset(SIDE_RIGHT, 102)
@@ -245,6 +254,8 @@ func _refresh_exploration() -> void:
 	if not peace and bar.visible:
 		if not _waiting_for_wound:
 			bar.refresh_noah()
+			fight_panel.refresh()
+		fight_panel.waiting = _waiting_for_wound
 		bar.select_item(_hud.throw_item if _hud.throw_btn.visible else "")
 	if peace:
 		bar.select_item("")

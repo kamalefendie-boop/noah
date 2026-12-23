@@ -97,6 +97,7 @@ var throw_item: String = "knife"
 ## снимается. Клавиша — Settings.precise_key (по умолчанию E), кнопка — над нижней полоской.
 var precise: bool = false
 var _precise_btn: Button
+var _dressed: bool = false
 ## Бой (#222, ревью UX 17.12): «Конец хода · Пробел» — ярче, когда ход потрачен; бросаемая вещь — кнопкой (Q).
 var end_turn_btn: Button
 ## Ход вот-вот кончится сам (#511): полоска под кнопкой тает.
@@ -488,6 +489,8 @@ func _refresh_buttons() -> void:
 			_bind_hold(b, list[i])
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
+		if _dressed and id in ["chide", "cfree"]:
+			_dress_action(b, id, str(list[i]["label"]))
 		buttons_box.add_child(b)
 		# Старые кнопки ждут queue_free() до конца кадра. Индексы новых уже совпадают с _buttons.
 		buttons_box.move_child(b, i)
@@ -657,11 +660,41 @@ func press_button_id(id: String) -> void:
 	command.emit(id if id.begins_with("talk:") else "action:" + id)
 
 
-## Кнопки боя (бросок, «Точно», конец хода) — выше, когда внизу полоса Ноя (#85).
-func lift_combat_buttons(top: float, bottom: float) -> void:
-	for b: Button in [throw_btn, _precise_btn, end_turn_btn]:
-		b.offset_top = top
-		b.offset_bottom = bottom
+## Кнопки боя — квадратами со знаком и клавишей (#548): слова уходят в подсказку, место даёт FightPanel.
+func dress_combat_buttons(side: float) -> void:
+	_dressed = true
+	for pair: Array in [[throw_btn, "Q"], [_precise_btn, OS.get_keycode_string(Settings.precise_keycode())], [end_turn_btn, "Space"]]:
+		var b: Button = pair[0]
+		b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		UiSigns.square(b, null, side)
+		b.size = Vector2.ONE * side
+		UiSigns.key_cap(b, pair[1])
+	_precise_btn.icon = UiSigns.tex("leg")
+	end_turn_btn.icon = UiSigns.tex("end")
+	throw_btn.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	_refresh_inventory()
+
+
+## at — левый верхний угол на экране размером screen; якорь — низ слева, чтобы не ехало при смене окна.
+func place_combat_button(b: Button, at: Vector2, screen: Vector2) -> void:
+	b.offset_left = at.x
+	b.offset_right = at.x + b.custom_minimum_size.x
+	b.offset_top = at.y - screen.y
+	b.offset_bottom = b.offset_top + b.custom_minimum_size.y
+
+
+func precise_btn() -> Button:
+	return _precise_btn
+
+
+## Затаиться и вырваться — такими же знаками, слово — подсказкой.
+func _dress_action(b: Button, id: String, label: String) -> void:
+	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
+	b.tooltip_text = label
+	UiSigns.square(b, UiSigns.tex("hide" if id == "chide" else "free"), 54.0)
+	b.add_theme_color_override("icon_normal_color", UiSigns.JADE)
+	if digit != "":
+		UiSigns.key_cap(b, digit)
 
 
 func _combat_button(left: float, right: float) -> Button:
@@ -705,21 +738,28 @@ func _refresh_inventory() -> void:
 		throw_btn.tooltip_text = throwing + "\nЩёлкни по цели для атаки"
 	# Своя кнопка в ход Ноя; вне хода — строка в нижней полосе, как раньше.
 	var own: bool = Combat.is_noah_turn() and not playing and not minigame.visible
-	throw_btn.visible = own and throwing != ""
-	throw_btn.text = throwing
-	throw_btn.icon = UiArt.item_texture(throw_item) if throwing != "" else null  # иконка рядом (#109)
+	# Знаками кнопки не пропадают в чужой ход, а гаснут: полоса не прыгает (#548).
+	var stay: bool = _dressed and not WorldState.combat.is_empty()
+	throw_btn.visible = own and throwing != "" or stay
+	throw_btn.text = "" if _dressed else throwing
+	throw_btn.icon = UiArt.item_texture(throw_item) if throwing != "" else (UiSigns.tex("hand") if stay else null)  # иконка рядом (#109)
 	if throw_btn.visible:
 		throwing = ""
-	end_turn_btn.visible = own and not Combat.is_grab()
+	if _dressed:
+		throw_btn.modulate = Color.WHITE if own else Color(1, 1, 1, 0.55)
+		end_turn_btn.tooltip_text = "Конец хода · Пробел"
+	end_turn_btn.visible = own and not Combat.is_grab() or stay
+	end_turn_btn.disabled = _dressed and (not own or Combat.is_grab())
 	end_turn_btn.modulate = PrologueView.GOLD if own and Combat.noah_turn_spent() else Color.WHITE
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
 	var show_precise: bool = own and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:
 		precise = false
-	_precise_btn.visible = show_precise
+	_precise_btn.visible = show_precise or stay
+	_precise_btn.disabled = _dressed and not show_precise
 	_precise_btn.set_pressed_no_signal(precise)
-	_precise_btn.text = ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
-	_precise_btn.tooltip_text = "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
+	_precise_btn.text = "" if _dressed else ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
+	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
 		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)

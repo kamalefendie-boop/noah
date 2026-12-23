@@ -30,6 +30,7 @@ const SHAPES: Dictionary[String, String] = {
 	"far": '<path d="M3 16h26M9 9l-6 7 6 7M23 9l6 7-6 7" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
 	"wall": '<path d="M3 7h26v5H3zM3 14h11v5H3zM17 14h12v5H17zM3 21h19v5H3zM25 21h4v5h-4z"/>',
 	"friend": '<path d="M16 28C5 20 3 14 4 10c2-6 9-6 12-1 3-5 10-5 12 1 1 4-1 10-12 18z"/>',
+	"miss": '<path d="M7 7l18 18M25 7L7 25" fill="none" stroke-width="3.4" stroke-linecap="round"/>',
 	"oil": '<path d="M4 22q0-5 7-6-2-5 4-7 7-1 6 6 8 1 8 7-3 6-13 6T4 22z"/>',
 	"action": '<path d="M16 3l13 13-13 13L3 16z"/>',
 	"action_spent": '<path d="M16 4l12 12-12 12L4 16z" fill="none" stroke-width="2.8" stroke-linejoin="round"/>',
@@ -46,6 +47,13 @@ const WHY: Dictionary[String, String] = {
 	"Не достать": "far", "Путь перекрыт": "wall", "Латы · пригвоздить нельзя": "shield",
 	"Нож не возьмёт": "shield", "Туда не пройти": "wall", "Занято": "wall", "Туда не дойти": "wall",
 	"Не подойти для удара": "wall", "Шагов не осталось": "walk",
+}
+## Что случилось с бойцом — знаком над ним. Слова нет здесь — остаётся словом.
+const EVENTS: Dictionary[String, Array] = {
+	"ранен": ["drop", BLOOD], "в спину": ["drop", BLOOD], "убит": ["death", RED],
+	"броня": ["shield", PALE], "не берёт": ["shield", PALE], "отскочил": ["shield", PALE], "мимо": ["miss", PALE],
+	"пригвождён": ["action_spent", JADE], "оглушён": ["action_spent", JADE], "без сил": ["breath", GOLD],
+	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],
 }
 const SIDE: int = 96
 static var _cache: Dictionary[String, Texture2D] = {}
