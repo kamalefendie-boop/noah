@@ -1952,6 +1952,8 @@ var held: bool = false
 var waking: bool = false
 var cone: float = 1.0
 var _held_dark: Dictionary = {}
+## Последний взгляд — на лицо убийцы.
+var gaze: DeathGaze = DeathGaze.new()
 
 
 ## Застыть на последнем миге: дальше вид не читает мир (его пересоберут после показа).
@@ -1964,6 +1966,9 @@ func hold() -> void:
 	held = true
 	cone = 1.0
 	_target.visible = false
+	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
+	if eye != null and eye.is_inside_tree():
+		gaze.pick(Head.last_death(), _people, _units, eye.global_position, -eye.global_basis.z)
 
 
 ## Слой тьмы вне конуса: камера глаз её не снимает (кадры — то, что видел Ной, а не чем закрыт экран).
@@ -1995,7 +2000,11 @@ func slump_after_return() -> void:
 
 ## Точка для камеры глаз (пачка «смерть глазами Ноя»): едет за головой; −Z — взгляд.
 func noah_eye_anchor() -> Node3D:
-	return figure.noah_eye_anchor()
+	var eye: Node3D = figure.noah_eye_anchor()
+	var fall: AnimationPlayer = figure._noah_anim
+	if held and eye != null and gaze.active() and figure._noah_dying and fall != null and fall.is_playing():
+		gaze.aim(eye, fall.current_animation_position)
+	return eye
 
 
 ## Смерть Ноя назад или вперёд — только показ (NoahFigure.play_noah_death).
