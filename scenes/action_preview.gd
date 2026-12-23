@@ -136,6 +136,37 @@ func _draw() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null and _can_preview() and get_viewport().gui_get_hovered_control() == null:
 		_marks.paint(self, camera, view.cells)
+		_draw_life(camera)
+
+
+## Раны врага под курсором и сколько снимет щелчок.
+func _draw_life(camera: Camera3D) -> void:
+	var uid: String = view.sector_uid
+	if uid == "" or not view._units.has(uid) and not view._people.has(str((WorldState.combat["units"].get(uid, {}) as Dictionary).get("npc", ""))):
+		return
+	if not Combat.noah_sees(uid) or not CombatStrikes.enemy_of_noah(uid):
+		return
+	var u: Dictionary = WorldState.combat["units"][uid]
+	var node: Node3D = view.Motion.entry(view, uid).get("node")
+	if node == null:
+		return
+	var left: int = int(u["wounds_max"]) - int(u["wounds"])
+	_marks.life(self, camera, node.global_position + Vector3.UP * 2.15, int(u["wounds"]), mini(left, planned_wounds(uid)), int(u["wounds_max"]))
+
+
+## Сколько ран снимет обычный щелчок по врагу (при попадании).
+func planned_wounds(uid: String) -> int:
+	var plan: Dictionary = Hud.attack_plan(uid, "body", hud.throw_item, hud.precise)
+	match str(plan["action"]):
+		"stab":
+			return CombatStrikes.noah_blow(WorldState.combat, uid)
+		"throw":
+			return int(Forecast.knife(uid, str(plan["part"])).get("wounds", 0)) if hud.throw_item == "knife" else 0
+	return int(view.cells.approach.get("wounds", 0))
+
+
+static func reach_words(count: int) -> String:
+	return ["", "один", "двое", "трое", "четверо", "пятеро"][count] if count < 6 else str(count)
 
 
 static func move_words(move: Dictionary) -> String:
@@ -183,6 +214,13 @@ func _field_hint() -> void:
 			hints[0] = "Шаг или [F] · ответный удар"
 		else:
 			hints.append("[F]  Поворот под удар")
+	if cells.threat_cell != Vector2i(-1, -1):
+		var here: String = "Здесь" if not move.is_empty() else "Если остаться —"
+		if not cells.threats.is_empty():
+			hints.append("%s достанут: %s" % [here, reach_words(cells.threats.size())])
+			warn = true
+		elif cells.sees_enemies():
+			hints.append("%s видимые враги не достанут" % here)
 	_hover.text = "\n".join(hints)
 	_hover.visible = not hints.is_empty()
 	_hover.modulate = Marks.RED if warn else Marks.JADE
@@ -221,6 +259,12 @@ func _refresh_hover() -> void:
 	_hover.text = str(plan["text"])
 	if plan["action"] == "throw" and hud.throw_item == "knife" and not NoahFigure.rehearse_throws:
 		_hover.text += "\n" + Forecast.throw_hint(uid, plan)
+	var walk: Dictionary = view.cells.approach
+	if not walk.is_empty() and not (walk["path"] as Array).is_empty():
+		if str(plan["action"]) == "":
+			_hover.text = "ЛКМ · " + BattleReach.approach_words(walk)
+		else:
+			_hover.text += "\nПКМ · " + BattleReach.approach_words(walk)
 	if not view.cells.turn_risks.is_empty():
 		_hover.text += "\nПоворот под удар"
 		_hover.modulate = Marks.RED

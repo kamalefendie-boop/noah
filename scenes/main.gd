@@ -79,6 +79,20 @@ var _cursor_note: Label
 ## Прицел камня (#357): рука поднята, время стоит, всё, кроме клеток, куда долетит камень, темнеет.
 ## Только интерфейс: мир узнаёт о броске одной командой action:b:stone:x;y.
 var aiming: bool = false
+## Щелчок, который ждёт конца показа, и ответ на щелчок (#511).
+var _intent: CombatIntent = CombatIntent.new()
+## Идёт показ действия самого Ноя (не чужого хода): пробел тогда — «дальше конец хода».
+var _own_show: bool = false
+## Когда пробелом ускоряли показ: сразу после него пробел ход не кончает.
+var _rushed_at: int = -10000
+var _auto_end: float = -1.0
+var _was_playing: bool = false
+var _hovered_before: bool = false
+## Скорость показа: чужие дела — чуть быстрее, с зажатым пробелом — всё.
+const SHOW_OTHERS: float = 1.5
+const SHOW_RUSH: float = 4.0
+const RUSH_GRACE_MS: int = 350
+const AUTO_END: float = 1.2
 var _aim_cells: Array[Vector2i] = []
 ## Опора прицела — куда смотрело тело, когда Ной начал целиться, и угол прицела сейчас (рад, #362).
 var _aim_base: float = 0.0
@@ -295,6 +309,7 @@ func _start_play() -> void:
 func _exit_tree() -> void:
 	Clock.running = false
 	LoopManager.present_deaths = false
+	_set_show_speed(1.0)
 
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
@@ -341,6 +356,7 @@ func _process(delta: float) -> void:
 		_skip_path()
 		return
 	_sync_combat_playback()
+	_combat_flow(delta)
 	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
 	if _view != null:
 		_view.inspect_all = Input.is_key_pressed(KEY_ALT) and not _hud.is_modal()
@@ -676,7 +692,175 @@ func _sync_combat_playback() -> void:
 		_hud.turn_strip.refresh(_hud.playing)
 
 
+## Показ боя и ввод: скорость, отложенный щелчок, конец хода сам (#511). Мир здесь не трогаем.
+func _combat_flow(delta: float) -> void:
+	var playing: bool = _playing()
+	var fighting: bool = not WorldState.combat.is_empty()
+	var busy: bool = _pause.visible or _hud.is_modal() or _show.blocking() or Clock.menu_open or Replay.active \
+			or World.skipping or Development.breakdown_running()
+	_set_show_speed(_show_speed(playing, busy))
+	if _view != null and playing != _was_playing:
+		# Показ кончился — подсказки возвращаются сразу, мышь дёргать не нужно.
+		if playing:
+			_hovered_before = _hovered_before or _view._battle_hover
+		elif _hovered_before and fighting:
+			_view._battle_hover = true
+		_was_playing = playing
+	if not fighting:
+		_hovered_before = false
+		if _intent.waiting():
+			_intent.drop()
+	elif _show.blocking() or Replay.active or WorldState.noah_frozen():
+		_intent.drop()
+	elif _hud.minigame.visible or Combat.is_grab():
+		_intent.drop()  # пошла полоса — щелчок теперь её
+	elif _intent.waiting() and not playing and not busy and Combat.is_noah_turn():
+		_run_intent(_intent.take())
+	_tick_auto_end(delta, playing or busy)
+
+
+func _show_speed(playing: bool, busy: bool) -> float:
+	if not playing or busy or _view.throwing():
+		return 1.0
+	if Input.is_key_pressed(KEY_SPACE):
+		_rushed_at = Time.get_ticks_msec()
+		return SHOW_RUSH
+	var e: Dictionary = _view.motion.event
+	var apart: bool = not e.is_empty() and not bool(e.get("slow", false)) and str(e.get("who", "")) != Combat.NOAH \
+			and str(e.get("target", "")) != Combat.NOAH
+	return SHOW_OTHERS if apart else 1.0
+
+
+func _set_show_speed(speed: float) -> void:
+	if not is_equal_approx(Engine.time_scale, speed):
+		Engine.time_scale = speed
+
+
+func _tick_auto_end(delta: float, wait: bool) -> void:
+	var spent: bool = Settings.auto_end_turn and not wait and not aiming and not _intent.waiting() \
+			and not _hud.minigame.visible and Combat.noah_turn_spent() and not bool(WorldState.combat["second_knife"])
+	if not spent:
+		if _auto_end >= 0.0:
+			_auto_end = -1.0
+			_hud.show_turn_ending(0.0)
+		return
+	if _auto_end < 0.0:
+		_auto_end = AUTO_END
+	_auto_end -= delta
+	_hud.show_turn_ending(_auto_end / AUTO_END)
+	if _auto_end <= 0.0:
+		_auto_end = -1.0
+		_hud.show_turn_ending(0.0)
+		_submit("cend")
+
+
+## Удар по Ною на экране: то, что он собирался сделать, могло стать глупостью.
+func _on_contact(_who: String, target: String, kind: String, _at: Vector3) -> void:
+	if target == Combat.NOAH and kind in ["blood", "blunt", "grab"] and _intent.waiting():
+		_intent.drop()
+		_intent.answer(CombatGrid.noah(), "Ноя задели — решай заново")
+
+
+func _run_intent(it: Dictionary) -> void:
+	match int(it["kind"]):
+		CombatIntent.Kind.END:
+			_submit("cend")
+		CombatIntent.Kind.MOVE:
+			_step_to(it["cell"])
+		CombatIntent.Kind.FALLEN:
+			if Combat.can_recover(int(it["fallen"])):
+				_submit("crecover:%d" % int(it["fallen"]))
+		CombatIntent.Kind.TARGET, CombatIntent.Kind.STAB:
+			var uid: String = it["uid"]
+			var units: Dictionary = WorldState.combat["units"]
+			if not units.has(uid) or str(units[uid]["out"]) != "" or not Combat.noah_sees(uid):
+				_intent.answer(CombatGrid.noah(), "Цели уже нет")
+			elif int(it["kind"]) == CombatIntent.Kind.STAB:
+				if Combat.can_stab(uid):
+					_submit("cstab:" + uid)
+				else:
+					_intent.answer(Combat.pos(WorldState.combat, uid), "Не достать")
+			else:
+				_strike_at(uid, str(it["part"]))
+
+
+## Щелчок во время показа: запомнить. Во время чужого хода бойцы стоят не там, где кончат, — помним
+## самого бойца, а не клетку.
+func _hold_click(hit: FigurePick, part: String) -> void:
+	if part != "body":
+		return
+	if hit.fallen >= 0:
+		_intent.hold(CombatIntent.Kind.FALLEN, hit.cell, "", part, hit.fallen)
+	else:
+		var uid: String = _shown_fighter(hit)
+		if uid != "":
+			_intent.hold(CombatIntent.Kind.TARGET, hit.cell, uid, part)
+		elif CombatGrid.walkable(hit.cell):
+			_intent.hold(CombatIntent.Kind.MOVE, hit.cell)
+		else:
+			_intent.answer(hit.cell, "Туда не пройти")
+			return
+	_intent.answer(hit.cell)
+
+
+func _shown_fighter(hit: FigurePick) -> String:
+	var units: Dictionary = WorldState.combat["units"]
+	for uid: String in units:
+		if str(units[uid]["out"]) != "":
+			continue
+		if hit.body != null:
+			if WorldView.Motion.entry(_view, uid).get("body") == hit.body:
+				return uid
+		elif _view._show_pos.get(uid, Combat.pos(WorldState.combat, uid)) == hit.cell and Combat.noah_sees(uid):
+			return uid
+	return ""
+
+
+func _strike_at(uid: String, part: String) -> void:
+	var at: Vector2i = Combat.pos(WorldState.combat, uid)
+	var plan: Dictionary = Hud.attack_plan(uid, part, _hud.throw_item, _hud.precise)
+	match str(plan["action"]):
+		"stab":
+			_intent.answer(at)
+			_submit("cstab:" + uid)
+		"throw":
+			_intent.answer(at)
+			_hud.throw_at(uid, str(plan["part"]))
+		_:
+			if part == "body" and _approach(uid):
+				return
+			_intent.answer(at, str(plan["text"]))
+
+
+## Подойти к врагу и ударить ножом (#511): шаг — своей командой, удар — следующей, когда Ной дошёл.
+func _approach(uid: String, at: Vector2i = Vector2i(-1, -1)) -> bool:
+	var plan: Dictionary = BattleReach.approach(uid, BattleReach.Forecast.routes(), at)
+	if plan.is_empty():
+		return false
+	_intent.answer(Combat.pos(WorldState.combat, uid))
+	if not (plan["path"] as Array).is_empty():
+		var cell: Vector2i = plan["cell"]
+		_submit("cmove:%d,%d" % [cell.x, cell.y])
+		if WorldState.combat.is_empty() or CombatGrid.noah() != cell:
+			return true  # по пути остановили
+	if _playing():
+		_intent.hold(CombatIntent.Kind.STAB, plan["cell"], uid)
+	elif Combat.can_stab(uid):
+		_submit("cstab:" + uid)
+	return true
+
+
+func _step_to(cell: Vector2i) -> void:
+	# Считаем заново: клетки поля во время показа не обновлялись.
+	_intent.answer(cell, BattleReach.refusal(cell, BattleReach.Forecast.routes()))
+	_submit("cmove:%d,%d" % [cell.x, cell.y])
+
+
 func _submit(cmd: String) -> void:
+	if Combat.is_noah_turn():
+		_own_show = cmd != "cend"
+	if cmd.begins_with("cface:"):
+		_auto_end = -1.0
 	if not cmd.begins_with("talk:") and not cmd.begins_with("look:"):
 		_talk_to = ""  # другая команда — передумал заговаривать
 	Replay.stop("player")  # игрок что-то сделал сам — повтор кончился
@@ -740,7 +924,9 @@ func _setup_labels() -> Array[CanvasLayer]:
 	layer.add_child(_log)
 	_combat_hud = ActionPreview.new()
 	layer.add_child(_combat_hud)
+	layer.add_child(_intent)
 	_combat_hud.view = _view
+	_intent.view = _view
 	_errors = _make_label(14)
 	_errors.anchor_left = 1.0
 	_errors.anchor_right = 1.0
@@ -1153,6 +1339,9 @@ func _rebuild_view() -> void:
 	if first_view:
 		_camera.position = _view.noah.position + _camera.global_basis.z * CAMERA_DISTANCE
 	_view.said.connect(_on_told)
+	_view.contact_shown.connect(_on_contact)
+	_intent.clear()
+	_intent.view = _view
 	if _combat_hud != null:
 		_combat_hud.view = _view
 	_sneak_on = WorldState.sneak
@@ -1730,6 +1919,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					var uid: String = Combat.target_at(hit.cell)
 					if uid != "" and _hud.can_pin(uid):
 						_click_hit(hit, false, "leg")
+				elif Combat.is_noah_turn() and not _hud.is_modal():
+					_approach_click(_view.pick_at(_camera, mb.position))
 			MOUSE_BUTTON_WHEEL_UP:
 				_zoom = maxf(ZOOM_MIN, _zoom - 1.5)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -1767,8 +1958,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					_hud.stop_minigame()
 				elif Dialogues.is_open() and Dialogues.repeat_option() != "":
 					_hud.say_repeat()  # «Откуда знаешь?»: прошлый ответ одним нажатием
-				elif Combat.is_noah_turn() and not _playing() and not _hud.is_modal():  # К11
-					_submit("cend")
+				elif Combat.is_noah_turn() and not _hud.is_modal():  # К11
+					if not _playing():
+						if Time.get_ticks_msec() - _rushed_at > RUSH_GRACE_MS:
+							_submit("cend")
+					elif _own_show:
+						_intent.hold(CombatIntent.Kind.END)
 			KEY_Q:
 				if Combat.is_noah_turn() and not _hud.is_modal() and not _playing():
 					_hud.next_throwable()
@@ -1879,9 +2074,33 @@ func _click(screen_pos: Vector2, run: bool, part: String) -> void:
 	_click_hit(_view.pick_at(_camera, screen_pos), run, part)
 
 
+## ПКМ в бою: по врагу — подойти и ударить с лучшей стороны; по клетке рядом с врагом — именно оттуда.
+func _approach_click(hit: FigurePick) -> void:
+	if _playing():
+		_intent.drop()  # во время показа ПКМ отменяет отложенный щелчок
+		return
+	var uid: String = Combat.target_at(hit.cell)
+	if uid != "":
+		if not _approach(uid):
+			var why: String = str(Hud.attack_plan(uid, "body", "knife", false)["text"])
+			_intent.answer(hit.cell, why if bool(WorldState.combat["acted"]) or not CombatStrikes.enemy_of_noah(uid) else "Не подойти для удара")
+		return
+	var routes: Dictionary = BattleReach.Forecast.routes()
+	var best: String = ""
+	var wounds: int = 0
+	for id: String in Combat.unit_ids(WorldState.combat):
+		var plan: Dictionary = BattleReach.approach(id, routes, hit.cell)
+		if int(plan.get("wounds", 0)) > wounds:
+			wounds = int(plan["wounds"])
+			best = id
+	if best != "":
+		_approach(best, hit.cell)
+
+
 func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	var cell: Vector2i = hit.cell
 	if not WorldState.combat.is_empty() and _playing():
+		_hold_click(hit, part)
 		return
 	if hit.fallen >= 0 and part == "body" and Combat.can_recover(hit.fallen):
 		if Combat.is_noah_turn():
@@ -1893,23 +2112,14 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 		for uid: Variant in WorldState.combat["units"]:
 			var u: Dictionary = WorldState.combat["units"][uid]
 			if str(u["out"]) == "" and Vector2i(int(u["x"]), int(u["y"])) == cell:
-				var plan: Dictionary = Hud.attack_plan(str(uid), part, _hud.throw_item, _hud.precise)
-				match str(plan["action"]):
-					"stab":
-						_submit("cstab:" + str(uid))
-					"throw":
-						_hud.throw_at(str(uid), str(plan["part"]))
-					_:
-						_show_service(str(plan["text"]))
+				_strike_at(str(uid), part)
 				return
 		# Подсвеченный предмет на поле рядом — сделать с ним (раздел 15; objects.json → combat_actions).
 		for fa: Dictionary in Combat.field_actions():
 			if fa["cell"] == CombatGrid.world(cell) and bool(fa["near"]) and part == "body":
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
-		if not CombatGrid.walkable(cell):
-			_show_service("Туда не пройти")
-		_submit("cmove:%d,%d" % [cell.x, cell.y])
+		_step_to(cell)
 		return
 	if part != "body":
 		return
