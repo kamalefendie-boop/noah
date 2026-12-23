@@ -274,7 +274,6 @@
         "lean80/noah0.res",
         "lean80/noah1.res",
         "pace/shadows/noah.res",
-        "tests/test_noah_model.gd",
         "tools/refit_skin.gd",
         "tools/refit_skin.gd.uid",
         "tools/fabric_weights.py",
@@ -282,10 +281,11 @@
         "assets/anim/noah_throw.res",
         "assets/anim/noah_throw_close.res",
         "assets/anim/noah_throw_precise.res",
-        "assets/anim/noah_rehearsal.res"
+        "assets/anim/noah_rehearsal.res",
+        "scenes/combat_motion.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T17:11:06+00:00"
+      "updated": "2026-12-23T17:41:43+00:00"
     },
     "NO-576": {
       "title": "Звук: ночная и тревожная музыка, второй бой, варианты частых звуков, «моно»",
