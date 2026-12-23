@@ -7,6 +7,7 @@ extends Node
 
 const ROOT: String = "res://assets/sound"
 const DATA: String = "res://data/sounds.json"
+const LEVELS: String = "res://data/sound_levels.json"
 const EXTS: Array[String] = ["ogg", "wav", "mp3"]
 ## Сколько одновременных коротких звуков.
 const VOICES: int = 12
@@ -29,6 +30,9 @@ var _amb_event: String = ""
 var _music_event: String = ""
 var _noah_cell: Vector2i = Vector2i(-99999, -99999)
 var _death: bool = false
+## Поправка громкости последнего взятого файла.
+var _trim: float = 0.0
+var _view: WorldView
 var _menu: CanvasLayer
 var _show: DeathShow
 ## Звук костра по расстоянию (#432).
@@ -36,6 +40,11 @@ var fire: FireSound
 ## Вода от самой воды и живые звуки: занятия людей, природа, голоса в бою (#538).
 var water: WaterSound
 var life: LivingSounds
+## Шаги в бою — по фигурам на экране (#551).
+var fight: FightSteps = FightSteps.new()
+## Поправка громкости файла, дБ (data/sound_levels.json, tools/sound_levels.py): варианты одного
+## события звучат ровно (#551). Нет строки — без поправки.
+var levels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -67,7 +76,9 @@ func _ready() -> void:
 		play_step("step_npc", cell, true))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _play_from_person("caught", who))
 	Perception.body_found.connect(func(finder: String, _v: String) -> void: _play_from_person("alarm", finder))
-	Perception.startled.connect(func(_it: String) -> void: play("startle"))
+	Perception.startled.connect(func(_it: String) -> void:
+		play("startle")
+		play("drop"))
 	Combat.told.connect(func(_t: String, who: String, word: String) -> void: _combat_word(word, who))
 	Combat.combat_ended.connect(func(_o: String) -> void: play("combat_end"))
 	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
@@ -91,6 +102,8 @@ func reload() -> void:
 	var d: Variant = ArcData.load_json(DATA)
 	data = d if d is Dictionary else {}
 	files = scan(ROOT)
+	var l: Variant = ArcData.load_json(LEVELS)
+	levels = l.get("files", {}) if l is Dictionary else {}
 
 
 ## Файлы папки: «<событие>.ext» и «<событие>_NN.ext»; в собранной игре — по .import / .remap.
@@ -172,7 +185,7 @@ func play(event: String, sound: String = "") -> bool:
 	var p: AudioStreamPlayer = _free_player()
 	p.stream = stream
 	p.bus = _bus(info)
-	p.volume_db = float(info.get("volume_db", 0.0))
+	p.volume_db = float(info.get("volume_db", 0.0)) + _trim
 	p.pitch_scale = _pitch(event, sound, info)
 	p.play()
 	_note(event)
@@ -196,7 +209,7 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	var p: AudioStreamPlayer3D = _free_player3d()
 	p.stream = stream
 	p.bus = _bus(info)
-	p.volume_db = float(info.get("volume_db", 0.0)) + linear_to_db(share)
+	p.volume_db = float(info.get("volume_db", 0.0)) + _trim + linear_to_db(share)
 	p.panning_strength = SoundEar.panning(info)
 	p.pitch_scale = _pitch(event, sound, info)
 	p.global_position = at + Vector3.UP * SoundEar.number("height")
@@ -205,11 +218,14 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	return true
 
 
-## Файл события, если сейчас можно играть: не стройка снимков, не пауза между повторами (cooldown).
+## Файл события, если сейчас можно играть: не стройка снимков, не пауза между повторами (cooldown) и не
+## перемотка (#551): под чёрным экраном сна и ожидания звучит только то, что её прерывает (skip в данных).
 func _take(event: String, sound: String) -> AudioStream:
-	if event == "" or RunState.building or RunState.simulating:
+	if event == "" or RunState.building or RunState.simulating or Replay.skipping_path() or Replay.rewinding():
 		return null
 	var info: Dictionary = event_info(event)
+	if World.skipping and not bool(info.get("skip", false)):
+		return null
 	var now: int = Time.get_ticks_msec()
 	if now - int(_last_ms.get(event, -100000)) < int(info.get("cooldown_ms", 0)):
 		return null
@@ -265,7 +281,9 @@ func _stream(event: String) -> AudioStream:
 		return null
 	var i: int = int(_next.get(event, 0))
 	_next[event] = i + 1
-	return load_stream(str(list[i % list.size()]))
+	var path: String = str(list[i % list.size()])
+	_trim = float(levels.get(path.get_file(), 0.0))
+	return load_stream(path)
 
 
 ## Файл звука: импортированный — через ресурсы; только что положенный, ещё без импорта, — прямо с диска.
@@ -322,6 +340,9 @@ func _combat_word(word: String, who: String = "") -> void:
 			play_at(one, at as Vector3)
 		else:
 			play(one)
+	if word == "убит" and at is Vector3:  # тело падает чуть позже удара; у смерти Ноя свой звук
+		var delay: float = float(event_info("body_fall").get("delay", 0.4))
+		get_tree().create_timer(delay).timeout.connect(play_at.bind("body_fall", at as Vector3))
 
 
 func _on_node_shown(dialogue: String, _node: String) -> void:
@@ -333,7 +354,15 @@ func _on_node_shown(dialogue: String, _node: String) -> void:
 ## Сцены приходят и уходят (меню, игра после возврата): подключаемся к ним по мере появления.
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton:
-		(node as BaseButton).pressed.connect(func() -> void: play("ui_click"))
+		var button: BaseButton = node as BaseButton
+		button.pressed.connect(func() -> void:
+			if not button.has_meta(MenuSounds.OWN):  # у кнопки свой звук — без второго щелчка (#551)
+				play("ui_click"))
+	elif node is WorldView:
+		_view = node as WorldView
+	elif node is VideoStreamPlayer:
+		if (node as VideoStreamPlayer).bus == &"Master":  # звук роликов слушается ползунка «Звуки» (#551)
+			(node as VideoStreamPlayer).bus = &"Effects"
 	elif node is Hud:
 		var hud: Hud = node as Hud
 		hud.command.connect(func(cmd: String) -> void: play(_by_prefix("commands", cmd)))
@@ -356,15 +385,18 @@ func _process(delta: float) -> void:
 	fire.advance(delta, state in ["menu", "death"])
 	water.advance(delta, state in ["menu", "death"])
 	life.advance(delta, state in ["menu", "death"])
-	if state == "menu":
-		_set_loop(_music, "_music_event", _music_slot("menu"))
+	fight.advance(_view, state == "combat")
+	if state in ["menu", "death"]:  # мир не шагает: музыка игры и фон лагеря уходят сами (#551)
+		_set_loop(_music, "_music_event", _music_slot(state))
+		_set_loop(_amb, "_amb_event", "")
 
 
 ## Шаги Ноя, фон по части суток и музыка — раз в шаг мира, по тому, что уже случилось.
 func _on_ticked() -> void:
 	var cell: Vector2i = WorldState.noah_cell()
 	if cell != _noah_cell:
-		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0:
+		var shown: bool = not WorldState.combat.is_empty() and is_instance_valid(_view)  # в бою — FightSteps
+		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0 and not shown:
 			play_step(gait_event(), cell)
 			life.noah_stepped(cell)
 		_noah_cell = cell
@@ -373,8 +405,9 @@ func _on_ticked() -> void:
 		_death = false
 	if not WorldState.combat.is_empty() and _music_event != _music_slot("combat") and not _death:
 		play("combat_start")
-	_set_loop(_amb, "_amb_event", _ambience())
-	_set_loop(_music, "_music_event", _music_slot(music_state()))
+	var state: String = music_state()
+	_set_loop(_amb, "_amb_event", "" if state in ["menu", "death"] else _ambience())
+	_set_loop(_music, "_music_event", _music_slot(state))
 
 
 ## Что сейчас для музыки: death, combat, camp; меню — пока на экране главное меню.
