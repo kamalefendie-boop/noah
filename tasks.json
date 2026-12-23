@@ -304,10 +304,11 @@
         "pace/shadows/noah.res",
         "tests/test_noah_model.gd",
         "tools/refit_skin.gd",
-        "tools/refit_skin.gd.uid"
+        "tools/refit_skin.gd.uid",
+        "tools/fabric_weights.py"
       ],
       "note": "",
-      "updated": "2026-12-23T16:59:12+00:00"
+      "updated": "2026-12-23T17:01:33+00:00"
     },
     "NO-575": {
       "title": "Бой: обмен всех шагов на второе действие, раз в 2 хода",
