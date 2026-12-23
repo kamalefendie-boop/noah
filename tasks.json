@@ -236,6 +236,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-527": {
+      "title": "Шрифты игры: роли и новый набор",
+      "issue": 527,
+      "after": [
+        "NO-347"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
