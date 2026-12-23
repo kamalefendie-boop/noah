@@ -22,7 +22,7 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	for t: Dictionary in cells.threats:
 		_reach_line(point(t["from"]), point(cells.threat_cell), bool(t["shot"]))
 	var knives: Vector2i = CombatNoah.pick_stand(cells.focus, cells.routes) if cells.focus.x >= 0 else Vector2i(-1, -1)
-	if knives.x >= 0:
+	if knives.x >= 0 and move.is_empty():
 		UiSigns.stamp(canvas, "take", point(cells.focus) + Vector2.UP * 34 * scale, 24 * scale, JADE)
 	if not cells.approach.is_empty():
 		_approach(point(me), cells.approach)
@@ -56,6 +56,8 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 			signs.append(["hide", JADE])
 		elif move.cover:
 			signs.append(["shield", JADE])
+		if knives.x >= 0:
+			signs.append(["take", JADE])
 		var over: Vector2 = last + Vector2(-21.0 * (signs.size() - 1), -74) * scale
 		for mark: Array in signs:
 			UiSigns.stamp(canvas, mark[0], over, 26 * scale, mark[1])

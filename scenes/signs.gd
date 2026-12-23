@@ -166,6 +166,7 @@ static func square(button: Button, icon: Texture2D, side: float) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.custom_minimum_size = Vector2.ONE * side
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.add_theme_stylebox_override("normal", slot_box(Color("8c6b3c")))
 	button.add_theme_stylebox_override("hover", slot_box(GOLD, Color("3a2918f0")))
 	button.add_theme_stylebox_override("pressed", slot_box(GOLD, Color("51371ff0")))

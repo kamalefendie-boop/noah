@@ -180,7 +180,7 @@ func _refresh_row() -> void:
 			var w: float = bar.theme.default_font.get_string_size(b.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 28
 			if b.icon != null:
 				w += b.get_theme_constant("icon_max_width") + b.get_theme_constant("h_separation")
-			widths[b] = maxf(96, ceilf(w))
+			widths[b] = maxf(96, ceilf(w)) if b.text != "" else b.custom_minimum_size.y  # знак — квадратом (#548)
 			requested += widths[b]
 		var limit: float = INF if requested <= available else button_limit(widths.values(), available)
 		for b: Button in widths:
