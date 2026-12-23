@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-545, NO-551 · Слияние и проверка main — NO-551
+Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-545 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -29,6 +29,5 @@
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | На ревью | agent-94490bd96fd0673a | [PR #549](https://github.com/kamalefendie-boop/noah/pull/549) · Не сливать, пока автор не посмотрит видео · scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
 | [NO-545](https://github.com/kamalefendie-boop/noah/issues/545) | Поиск ошибок 23.12: семь мелких и средних | На ревью | agent-b35492f5faa93813 | [PR #546](https://github.com/kamalefendie-boop/noah/pull/546) · Полный GUT 1937 из 1937, повтор на свежем main · scenes/main.gd, scenes/hud.gd, scenes/world_view.gd, scenes/exploration/bar.gd, scenes/levels/camp_motion.gd, tests/test_bug_hunt.gd, tests/test_bug_hunt.gd.uid, tests/test_scene.gd |
 | [NO-548](https://github.com/kamalefendie-boop/noah/issues/548) | Бой: знаки вместо слов; нож с земли — действие | В работе | agent-733f1fce8ed5b04f | scenes/action_preview.gd, scenes/combat_hud.gd, scenes/battle_marks.gd, scenes/battle_forecast.gd, scenes/battle_reach.gd, scenes/signs.gd, scenes/signs.gd.uid, scenes/fight_panel.gd, scenes/fight_panel.gd.uid, scenes/turn_portraits.gd, core/combat.gd, core/combat_noah.gd, core/combat_strikes.gd, tests/test_combat.gd, tests/test_combat_hud_layout.gd, tests/test_combat_tell.gd, tests/test_noah_panel.gd, tests/test_end_turn_button.gd, tests/test_signs.gd, tests/test_signs.gd.uid, tests/test_arena.gd, scenes/arena |
-| [NO-551](https://github.com/kamalefendie-boop/noah/issues/551) | Звук: исправить найденное аудитом 23.12 (12 пунктов) | На ревью | agent-ada03fdd764a1012 | [PR #553](https://github.com/kamalefendie-boop/noah/pull/553) · 75166a1c: 12 пунктов аудита звука, 11 новых тестов. Полный GUT — в Actions · assets/sound, data/sounds.json, data/sound_levels.json, tools/sound_levels.py, scenes/sfx.gd, scenes/fight_steps.gd, scenes/fight_steps.gd.uid, scenes/death_sound.gd, scenes/menu_sounds.gd, scenes/watch_feedback.gd, scenes/pause_page.gd, core/display.gd, tests/test_sound_audit.gd, tests/test_sound_audit.gd.uid, tests/test_sfx.gd |
 | [NO-554](https://github.com/kamalefendie-boop/noah/issues/554) | После ужина не ругают; слова о смерти — голосом Ноя | В работе | agent-864c8a764cfd3b92 | core/errands.gd, scenes/life_words.gd, scenes/memory_page.gd, data/grey/errands.json, data/arc1/errands.json, tests/test_idler.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, tests/test_second_day.gd, docs/code-notes.md, docs/world-system.md |
 | [NO-555](https://github.com/kamalefendie-boop/noah/issues/555) | Бот: окупается ли смерть | Свободно | — |  |

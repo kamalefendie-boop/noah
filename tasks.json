@@ -246,36 +246,6 @@
       "note": "",
       "updated": "2026-12-23T12:50:22+00:00"
     },
-    "NO-551": {
-      "title": "Звук: исправить найденное аудитом 23.12 (12 пунктов)",
-      "issue": 551,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "assets/sound",
-        "data/sounds.json",
-        "data/sound_levels.json",
-        "tools/sound_levels.py",
-        "scenes/sfx.gd",
-        "scenes/fight_steps.gd",
-        "scenes/fight_steps.gd.uid",
-        "scenes/death_sound.gd",
-        "scenes/menu_sounds.gd",
-        "scenes/watch_feedback.gd",
-        "scenes/pause_page.gd",
-        "core/display.gd",
-        "tests/test_sound_audit.gd",
-        "tests/test_sound_audit.gd.uid",
-        "tests/test_sfx.gd"
-      ],
-      "note": "75166a1c: 12 пунктов аудита звука, 11 новых тестов. Полный GUT — в Actions",
-      "updated": "2026-12-23T14:09:26+00:00",
-      "slot": true,
-      "pr": 553,
-      "merging": true
-    },
     "NO-554": {
       "title": "После ужина не ругают; слова о смерти — голосом Ноя",
       "issue": 554,
