@@ -269,9 +269,10 @@
         "docs/reviews/payback-2026-12-23.md"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T14:30:17+00:00",
+      "updated": "2026-12-23T14:56:03+00:00",
       "slot": true,
-      "pr": 557
+      "pr": 557,
+      "merging": true
     }
   }
 }
