@@ -246,7 +246,7 @@
       "issue": 585,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -264,9 +264,10 @@
         "tests/test_combat.gd",
         "tests/test_combat_trade.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T19:41:43+00:00",
-      "slot": true
+      "note": "Рывок и обмен за усталость; ждём слово автора",
+      "updated": "2026-12-23T19:41:53+00:00",
+      "slot": true,
+      "pr": 588
     }
   }
 }
