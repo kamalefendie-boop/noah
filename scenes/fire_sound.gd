@@ -67,7 +67,7 @@ func advance(delta: float, quiet: bool) -> void:
 			return
 		var info: Dictionary = Sfx.event_info(EVENT)
 		player.stream = Sfx.loop_stream(Sfx.load_stream(str(list[0])))
-		player.bus = Sfx._bus(info)
+		player.bus = str(SoundMood.MOOD_BUS.get(Sfx._bus(info), Sfx._bus(info)))
 		player.play()
 	player.volume_db = float(Sfx.event_info(EVENT).get("volume_db", 0.0)) + linear_to_db(level)
 	# Сторона — от самого громкого костра; уши выключены — посередине (#534).
