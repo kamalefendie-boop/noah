@@ -19,6 +19,10 @@ var played: Array[String] = []
 var _next: Dictionary = {}
 var _last_ms: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
+## Звуки с места в мире (#534): играют от своей клетки, слышны ушами SoundEar.
+var _pool3d: Array[AudioStreamPlayer3D] = []
+## Уши игрока: у Ноя, повёрнуты как камера (#534).
+var ear: SoundEar
 var _amb: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _amb_event: String = ""
@@ -38,6 +42,13 @@ func _ready() -> void:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
+		var p3: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		p3.max_distance = 0.0
+		add_child(p3)
+		_pool3d.append(p3)
+	ear = SoundEar.new()
+	add_child(ear)
 	_amb = AudioStreamPlayer.new()
 	_music = AudioStreamPlayer.new()
 	add_child(_amb)
@@ -45,11 +56,11 @@ func _ready() -> void:
 	fire = FireSound.new()
 	add_child(fire)
 	World.ticked.connect(_on_ticked)
-	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void: play_step("step_npc", cell))
-	Perception.caught.connect(func(_who: String, _what: String) -> void: play("caught"))
-	Perception.body_found.connect(func(_f: String, _v: String) -> void: play("alarm"))
+	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void: play_step("step_npc", cell, true))
+	Perception.caught.connect(func(who: String, _what: String) -> void: _play_from_person("caught", who))
+	Perception.body_found.connect(func(finder: String, _v: String) -> void: _play_from_person("alarm", finder))
 	Perception.startled.connect(func(_it: String) -> void: play("startle"))
-	Combat.told.connect(func(_t: String, _who: String, word: String) -> void: _combat_word(word))
+	Combat.told.connect(func(_t: String, who: String, word: String) -> void: _combat_word(word, who))
 	Combat.combat_ended.connect(func(_o: String) -> void: play("combat_end"))
 	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
 	Knowledge.guessed.connect(func(_id: String, _t: String) -> void: play("ui_quill"))
@@ -129,13 +140,14 @@ func floor_sound(cell: Vector2i) -> String:
 ## Шаг по поверхности (#391): файлы — поверхности (step_grass_01…), общие для походок; громкость, высота
 ## и пауза — от походки (step_walk, step_run, step_sneak, step_npc). Нет файлов поверхности — земли;
 ## нет и их — файлы самой походки, если есть.
-func play_step(gait: String, cell: Vector2i) -> bool:
+## placed — шаг звучит от своей клетки (чужие шаги, #534); шаги самого Ноя — посередине.
+func play_step(gait: String, cell: Vector2i, placed: bool = false) -> bool:
 	var sound: String = floor_sound(cell)
 	if not files.has(sound):
 		sound = "step_" + str(data.get("default_floor", "earth"))
 	if not files.has(sound):
 		sound = gait
-	return play(gait, sound)
+	return play_at(gait, WorldView.cell_center(cell), sound) if placed else play(gait, sound)
 
 
 func event_info(event: String) -> Dictionary:
@@ -145,28 +157,88 @@ func event_info(event: String) -> Dictionary:
 ## Сыграть событие. Нет файла или рано (cooldown) — тишина. Возвращает, прозвучало ли.
 ## sound — чьи файлы взять (шаги: файлы поверхности, настройки походки); пусто — самого события.
 func play(event: String, sound: String = "") -> bool:
-	if event == "" or RunState.building or RunState.simulating:
-		return false
-	var info: Dictionary = event_info(event)
-	var now: int = Time.get_ticks_msec()
-	if now - int(_last_ms.get(event, -100000)) < int(info.get("cooldown_ms", 0)):
-		return false
-	var stream: AudioStream = _stream(event if sound == "" else sound)
+	var stream: AudioStream = _take(event, sound)
 	if stream == null:
 		return false
-	_last_ms[event] = now
+	var info: Dictionary = event_info(event)
 	var p: AudioStreamPlayer = _free_player()
 	p.stream = stream
 	p.bus = _bus(info)
 	p.volume_db = float(info.get("volume_db", 0.0))
-	var spread: float = float(info.get("pitch", 0.0))
-	# Разброс высоты — по кругу из счётчика, не случайностью: мир и голова его не видят.
-	p.pitch_scale = float(info.get("rate", 1.0)) + spread * (float((int(_next.get(event if sound == "" else sound, 0)) * 7) % 5) / 2.0 - 1.0)
+	p.pitch_scale = _pitch(event, sound, info)
 	p.play()
+	_note(event)
+	return true
+
+
+## Сыграть событие от места at в мире (#534): сторона — по экрану (уши SoundEar), громкость — от
+## расстояния до Ноя (near / far события или раздела space). Дальше far — тишина, вернёт false.
+## Уши выключены (меню, показ смерти) — звучит как play, посередине.
+func play_at(event: String, at: Vector3, sound: String = "") -> bool:
+	if not is_instance_valid(ear) or not ear.on:
+		return play(event, sound)
+	var info: Dictionary = event_info(event)
+	var share: float = SoundEar.gain(WorldView.cell_center(WorldState.noah_cell()), at,
+			SoundEar.number("near", info), SoundEar.number("far", info))
+	if share <= 0.0:
+		return false
+	var stream: AudioStream = _take(event, sound)
+	if stream == null:
+		return false
+	var p: AudioStreamPlayer3D = _free_player3d()
+	p.stream = stream
+	p.bus = _bus(info)
+	p.volume_db = float(info.get("volume_db", 0.0)) + linear_to_db(share)
+	p.panning_strength = SoundEar.number("pan", info)
+	p.pitch_scale = _pitch(event, sound, info)
+	p.global_position = at + Vector3.UP * SoundEar.number("height")
+	p.play()
+	_note(event)
+	return true
+
+
+## Файл события, если сейчас можно играть: не стройка снимков, не пауза между повторами (cooldown).
+func _take(event: String, sound: String) -> AudioStream:
+	if event == "" or RunState.building or RunState.simulating:
+		return null
+	var info: Dictionary = event_info(event)
+	var now: int = Time.get_ticks_msec()
+	if now - int(_last_ms.get(event, -100000)) < int(info.get("cooldown_ms", 0)):
+		return null
+	var stream: AudioStream = _stream(event if sound == "" else sound)
+	if stream != null:
+		_last_ms[event] = now
+	return stream
+
+
+## Разброс высоты — по кругу из счётчика, не случайностью: мир и голова его не видят.
+func _pitch(event: String, sound: String, info: Dictionary) -> float:
+	var spread: float = float(info.get("pitch", 0.0))
+	return float(info.get("rate", 1.0)) + spread * (float((int(_next.get(event if sound == "" else sound, 0)) * 7) % 5) / 2.0 - 1.0)
+
+
+func _note(event: String) -> void:
 	played.append(event)
 	if played.size() > 64:
 		played.pop_front()
-	return true
+
+
+## Событие от человека (код из WorldState.npcs); нет такого — посередине.
+func _play_from_person(event: String, who: String) -> bool:
+	if WorldState.npcs.has(who):
+		return play_at(event, WorldView.cell_center(WorldState.person_cell(who)))
+	return play(event)
+
+
+## Где боец боя в мире (клетка боя 0,75 м — через CombatGrid); не боец или боя нет — null.
+static func fighter_at(who: String) -> Variant:
+	var units: Variant = WorldState.combat.get("units")
+	if who == "" or not units is Dictionary or not (units as Dictionary).has(who):
+		return null
+	var u: Dictionary = (units as Dictionary)[who]
+	if not u.has("x") or not u.has("y"):
+		return null
+	return CombatGrid.center(Vector2i(int(u["x"]), int(u["y"])))
 
 
 func _stream(event: String) -> AudioStream:
@@ -204,6 +276,13 @@ func _free_player() -> AudioStreamPlayer:
 	return _pool[0]
 
 
+func _free_player3d() -> AudioStreamPlayer3D:
+	for p: AudioStreamPlayer3D in _pool3d:
+		if not p.playing:
+			return p
+	return _pool3d[0]
+
+
 ## Событие по началу кода (actions, commands): длинное совпадение важнее.
 func _by_prefix(section: String, code: String) -> String:
 	var best: String = ""
@@ -214,8 +293,14 @@ func _by_prefix(section: String, code: String) -> String:
 	return str(map[best]) if best != "" else ""
 
 
-func _combat_word(word: String) -> void:
-	play(str((data.get("combat_words", {}) as Dictionary).get(word, "")))
+## Слово над бойцом — от места бойца (#534); над Ноем или без бойца — посередине.
+func _combat_word(word: String, who: String = "") -> void:
+	var event: String = str((data.get("combat_words", {}) as Dictionary).get(word, ""))
+	var at: Variant = fighter_at(who) if who != Combat.NOAH else null
+	if at is Vector3:
+		play_at(event, at as Vector3)
+	else:
+		play(event)
 
 
 func _on_node_shown(dialogue: String, _node: String) -> void:
@@ -246,6 +331,7 @@ func _on_node_added(node: Node) -> void:
 ## В главном меню мир не шагает: музыка игры уходит сама, свою музыку играет меню.
 func _process(delta: float) -> void:
 	var state: String = music_state()
+	ear.follow(state not in ["menu", "death"] and is_instance_valid(get_viewport().get_camera_3d()))
 	fire.advance(delta, state in ["menu", "death"])
 	if state == "menu":
 		_set_loop(_music, "_music_event", _music_slot("menu"))
