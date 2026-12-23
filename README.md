@@ -32,3 +32,4 @@
 | [NO-559](https://github.com/kamalefendie-boop/noah/issues/559) | Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости | В работе | agent-ada03fdd764a1012 | assets/sound/readme.md, data/sounds.json, data/sound_mood.json, default_bus_layout.tres, scenes/sfx.gd, scenes/sound_mood.gd, scenes/sound_mood.gd.uid, scenes/living_sounds.gd, scenes/fire_sound.gd, scenes/water_sound.gd, tests/test_sound_mood.gd, tests/test_sound_mood.gd.uid, tests/test_sfx.gd, tests/test_living_sounds.gd |
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | Свободно | — |  |
+| [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
