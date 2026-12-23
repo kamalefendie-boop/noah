@@ -282,10 +282,11 @@
         "art/portraits",
         "scenes/portraits.gd",
         "scenes/turn_portraits.gd",
-        "tests/test_portraits.gd"
+        "tests/test_portraits.gd",
+        "tests/test_dialogues.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T06:59:13+00:00",
+      "updated": "2026-12-23T06:59:20+00:00",
       "slot": true
     }
   }
