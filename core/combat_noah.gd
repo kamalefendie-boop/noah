@@ -16,10 +16,10 @@ static func command(verb: String, arg: String, s: int) -> void:
 		return
 	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
 	var c: Dictionary = WorldState.combat
-	var before: Array = [CombatGrid.noah(c), bool(c["acted"])]
+	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), c.get("traded", 0)]
 	_command_noah(verb, arg, s)
 	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
-			and (before != [CombatGrid.noah(c), bool(c["acted"])]):
+			and (before != [CombatGrid.noah(c), bool(c["acted"]), c.get("traded", 0)]):
 		c["noah_worked"] = true
 
 
@@ -180,7 +180,7 @@ static func can_hide() -> bool:
 		for uid: String in Combat.unit_ids(c):
 			if c.units[uid].get("watching_bush", false) and Combat.active(c, uid) and Combat.sees(c, uid, Combat.NOAH):
 				return false
-	return Combat.is_noah_turn() and not bool(c["acted"]) and CombatHolds.holder_in(c).is_empty() and hide_spot(CombatGrid.noah(c))
+	return Combat.is_noah_turn() and Combat.action_ready(c) and CombatHolds.holder_in(c).is_empty() and hide_spot(CombatGrid.noah(c))
 
 
 ## Где Ной может затаиться: укрытие, а со «Скрытностью» 3 («Затаиться где угодно») — и тень
@@ -195,7 +195,7 @@ static func _noah_hide() -> void:
 	if not can_hide():
 		return
 	var c: Dictionary = WorldState.combat
-	c["acted"] = true
+	Combat.spend_action(c)
 	c["ambush"] = true
 	WorldState.hidden = true
 	Combat.tell("Ной затаился")
@@ -224,7 +224,7 @@ static func _pick_up(cell: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	var count: int = Combat.knives_at(cell)
 	pick_knife(c, Combat.NOAH, cell)
-	c["acted"] = true
+	Combat.spend_action(c)
 	Combat.tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", Combat.NOAH, "+%d" % count)
 
 

@@ -95,7 +95,7 @@ static func _hits(c: Dictionary, uid: String, spots: Array[Vector2i], cell: Vect
 ## at — встать именно сюда. Пусто — не подойти или нож не возьмёт.
 static func approach(uid: String, routes: Dictionary, at: Vector2i = Vector2i(-1, -1)) -> Dictionary:
 	var c: Dictionary = WorldState.combat
-	if not Combat.is_noah_turn() or not c["units"].has(uid) or bool(c["acted"]) or Combat.holder() != "" \
+	if not Combat.is_noah_turn() or not c["units"].has(uid) or not Combat.action_ready(c) or Combat.holder() != "" \
 			or int(WorldState.items["knives"]) <= 0 or not Combat.active(c, uid) or not Combat.noah_sees(uid) \
 			or not CombatStrikes.enemy_of_noah(uid):
 		return {}
@@ -118,6 +118,8 @@ static func approach(uid: String, routes: Dictionary, at: Vector2i = Vector2i(-1
 		var move: Dictionary = {} if path.is_empty() else Forecast.movement(path)
 		if not move.is_empty() and bool(move["oil"]):
 			continue
+		if bool(c["acted"]) and not path.is_empty():
+			continue  # второе действие — за все шаги: ударить можно только с места (#575)
 		var risks: Dictionary = move.get("risks", {})
 		var score: Array = [-risks.size(), wounds, -path.size()]
 		if best.is_empty() or score > best_score:

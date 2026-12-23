@@ -8,6 +8,8 @@
 	"join_hear": 7,
 	"brawl_rounds": 8,
 	"risk": 300,
+	"trade_every": 2,
+	"trade_from": 2,
 	"chase_turns": 4,
 	"finish_rounds": 12,
 	"cover_close": 2,

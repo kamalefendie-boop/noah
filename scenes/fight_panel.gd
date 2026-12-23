@@ -84,7 +84,7 @@ func refresh() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or waiting:
 		return
-	var now: String = str([lives(), steps(), action_left(), action_cost()])
+	var now: String = str([lives(), steps(), action_left(), action_cost(), trade_state()])
 	if now != _drawn:
 		_drawn = now
 		queue_redraw()
@@ -109,6 +109,8 @@ func _step_cost() -> int:
 	if not is_instance_valid(view) or not Combat.is_noah_turn() or view.is_playing() \
 			or get_viewport().gui_get_hovered_control() != null:
 		return 0
+	if action_cost() and Combat.can_trade(WorldState.combat) and not bool(WorldState.combat["second_knife"]):
+		return CombatNoah.noah_cells_left()  # второе действие — за все шаги (#575)
 	var knives: Vector2i = _knife_stand()
 	if knives.x >= 0:
 		return (view.cells.routes.get(knives, []) as Array).size()
@@ -118,7 +120,15 @@ func _step_cost() -> int:
 
 
 func action_left() -> bool:
-	return Combat.is_noah_turn() and (not bool(WorldState.combat["acted"]) or bool(WorldState.combat["second_knife"]))
+	return Combat.is_noah_turn() and (Combat.action_ready(WorldState.combat) or bool(WorldState.combat["second_knife"]))
+
+
+## Второе действие за все шаги: 0 — нет, 1 — будет, если не сходить с места, 2 — можно прямо сейчас.
+static func trade_state() -> int:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty() or not Combat.trade_open(c):
+		return 0
+	return 2 if Combat.can_trade(c) else 1
 
 
 ## Щелчок сейчас потратит действие.
@@ -146,7 +156,7 @@ func _draw() -> void:
 	var life: Array[int] = lives()
 	var h: float = size.y
 	# Тёмная подложка: точки читаются и на бочке, и на костре.
-	draw_style_box(_back, Rect2(120, h - 126, 128, 84))
+	draw_style_box(_back, Rect2(120, h - 126, 152, 84))
 	for i: int in ceili(life[1] / float(Combat.WOUND_HALVES)):
 		var at: Vector2 = Vector2(142 + 25.0 * i, h - 104)
 		UiSigns.draw(self, "drop", at, 26, Color("f0dfb42e"))
@@ -170,12 +180,24 @@ func _draw() -> void:
 		draw_arc(at, PIP, 0, TAU, 24, UiSigns.GOLD if i < move[0] else Color("8c7a5a"), 1.8, true)
 		x += PIP * 2 + 7
 	var act: Vector2 = Vector2(x + 8, h - 66)
-	if not action_left():
-		UiSigns.draw(self, "action_spent", act, 24, Color("6d8f88"))
-	else:
-		UiSigns.draw(self, "action", act, 24, Color(UiSigns.JADE, 0.3) if action_cost() else UiSigns.JADE)
-		if action_cost():
-			UiSigns.draw(self, "action_spent", act, 24, UiSigns.JADE)
+	var trade: int = trade_state()
+	_draw_action(act, action_left() and trade != 2, action_cost() and trade != 2)
+	# Второй ромб — только пока Ной не сошёл с места: бледный — будет, яркий — бери за все шаги (#575).
+	if trade > 0:
+		var second: Vector2 = act + Vector2(24, 0)
+		if trade == 2:
+			_draw_action(second, true, action_cost())
+		else:
+			UiSigns.draw(self, "action_spent", second, 17, Color(UiSigns.JADE, 0.6))
+
+
+func _draw_action(at: Vector2, whole: bool, spending: bool) -> void:
+	if not whole:
+		UiSigns.draw(self, "action_spent", at, 24, Color("6d8f88"))
+		return
+	UiSigns.draw(self, "action", at, 24, Color(UiSigns.JADE, 0.3) if spending else UiSigns.JADE)
+	if spending:
+		UiSigns.draw(self, "action_spent", at, 24, UiSigns.JADE)
 
 
 func _fill_things() -> void:
