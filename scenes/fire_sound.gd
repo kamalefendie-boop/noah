@@ -4,6 +4,7 @@ extends Node
 ## Костры — узлы группы GROUP: их отмечает тот, кто рисует огонь; погас — вышел из группы.
 ## Числа — событие fire_near в data/sounds.json: near — клеток, где слышно в полную силу, far — где
 ## уже не слышно, volume_db — громкость вплотную. Только показ: мир и слух людей этого не видят.
+## С #534 огонь звучит со своей стороны: петля стоит у самого громкого костра, уши — SoundEar.
 
 const GROUP: StringName = &"fire_sound"
 const EVENT: String = "fire_near"
@@ -11,13 +12,17 @@ const EVENT: String = "fire_near"
 const EASE: float = 0.6
 const SILENT: float = 0.001
 
-var player: AudioStreamPlayer
+var player: AudioStreamPlayer3D
 ## Доля громкости сейчас, 0..1.
 var level: float = 0.0
+## Где самый громкий горящий костёр (из последнего wanted).
+var loudest: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
-	player = AudioStreamPlayer.new()
+	player = AudioStreamPlayer3D.new()
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	player.max_distance = 0.0
 	add_child(player)
 
 
@@ -33,12 +38,17 @@ static func share(distance: float, near: float, far: float) -> float:
 func wanted(ear: Vector3) -> float:
 	var info: Dictionary = Sfx.event_info(EVENT)
 	var power: float = 0.0
+	var best: float = -1.0
 	for fire: Node in get_tree().get_nodes_in_group(GROUP):
 		var at: Node3D = fire as Node3D
 		if at == null or not at.is_visible_in_tree():
 			continue
 		var way: Vector3 = at.global_position - ear
-		power += pow(share(Vector2(way.x, way.z).length(), float(info.get("near", 1.0)), float(info.get("far", 8.0))), 2.0)
+		var one: float = share(Vector2(way.x, way.z).length(), float(info.get("near", 1.0)), float(info.get("far", 8.0)))
+		power += one * one
+		if one > best:
+			best = one
+			loudest = at.global_position
 	return minf(1.0, sqrt(power))
 
 
@@ -61,3 +71,7 @@ func advance(delta: float, quiet: bool) -> void:
 		player.bus = Sfx._bus(info)
 		player.play()
 	player.volume_db = float(Sfx.event_info(EVENT).get("volume_db", 0.0)) + linear_to_db(level)
+	# Сторона — от самого громкого костра; уши выключены — посередине (#534).
+	var heard: bool = is_instance_valid(Sfx.ear) and Sfx.ear.on
+	player.panning_strength = SoundEar.number("pan", Sfx.event_info(EVENT)) if heard else 0.0
+	player.global_position = loudest + Vector3.UP * SoundEar.number("height")
