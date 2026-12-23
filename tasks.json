@@ -269,9 +269,10 @@
         "shaders/flashback.gdshader"
       ],
       "note": "Ролик у автора, ждём его слова и CI",
-      "updated": "2026-12-23T20:57:56+00:00",
+      "updated": "2026-12-23T21:16:12+00:00",
       "slot": true,
-      "pr": 595
+      "pr": 595,
+      "merging": true
     }
   }
 }
