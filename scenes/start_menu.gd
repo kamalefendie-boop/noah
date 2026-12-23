@@ -4,7 +4,8 @@ extends CanvasLayer
 signal chosen(fresh: bool)
 
 const Ink = preload("res://scenes/exploration/ink.gd")
-const PORTRAIT: Texture2D = preload("res://art/portraits/noah/normal.png")
+## Высота портрета и стоп-кадра в меню.
+const PICTURE_HEIGHT: float = 112.0
 
 var _primary: Button
 var _secondary: Button
@@ -17,7 +18,7 @@ var exit_button: Button
 var settings_button: Button
 var settings: PausePage
 var _settings_panel: PanelContainer
-var _frame: PanelContainer
+var _frame: Control
 var _quit: Callable = func() -> void: get_tree().quit()
 ## #333: фон и музыка (MenuBackdrop, места под файлы — data/menu.json), затухание (ScreenFade — даёт
 ## главная сцена), номер сборки и «Сообщить об ошибке», выбор пролога, стоп-кадр сохранения.
@@ -54,29 +55,17 @@ func _ready() -> void:
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.add_child(center)
-	var frame: PanelContainer = PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 7))
-	center.add_child(frame)
+	# Столбец слева (#347): справа остаётся видно лагерь. Своей рамки нет — темноту под ним даёт фон.
+	var frame: MarginContainer = MarginContainer.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	frame.add_theme_constant_override("margin_left", 64)
+	page.add_child(frame)
 	_frame = frame
-	var spread: HBoxContainer = HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 0)
-	frame.add_child(spread)
-	var portrait: TextureRect = TextureRect.new()
-	portrait.texture = PORTRAIT
-	portrait.custom_minimum_size = Vector2(400, 500)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	spread.add_child(portrait)
-	_portrait = portrait
-	var inset: MarginContainer = MarginContainer.new()
-	for side: String in ["left", "right"]:
-		inset.add_theme_constant_override("margin_" + side, 46)
-	spread.add_child(inset)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.custom_minimum_size.x = 364
 	box.add_theme_constant_override("separation", 10)
-	inset.add_child(box)
+	frame.add_child(box)
 	var logo: Texture2D = MenuBackdrop.logo()
 	if logo != null:
 		var mark: TextureRect = TextureRect.new()
@@ -90,15 +79,20 @@ func _ready() -> void:
 		var title: Label = Ink.line(box, MenuBackdrop.title(), 68)
 		title.name = "title"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Стоп-кадр места (#340) — крупно, на месте портрета: середина кадра (там Ной) заполняет рамку.
-	# Высота меню от кадра не зависит.
-	shot = TextureRect.new()
+	# Лицо Ноя — по стрессу из сохранения (#347), рядом — стоп-кадр места (#340). Высота строки одна,
+	# есть кадр или нет: кнопки не прыгают.
+	var faces: HBoxContainer = HBoxContainer.new()
+	faces.alignment = BoxContainer.ALIGNMENT_CENTER
+	faces.add_theme_constant_override("separation", 10)
+	box.add_child(faces)
+	_portrait = _picture(Vector2(PICTURE_HEIGHT * 0.8, PICTURE_HEIGHT))
+	_portrait.texture = Portraits.texture("noah", saved_face())
+	faces.add_child(_portrait.get_parent())
+	shot = _picture(Vector2(PICTURE_HEIGHT * 16.0 / 9.0, PICTURE_HEIGHT))
 	shot.name = "shot"
-	shot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	shot.get_parent().visible = false
 	shot.visible = false
-	_portrait.add_child(shot)
+	faces.add_child(shot.get_parent())
 	_message = Ink.line(box, "", 17, Ink.GOLD)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD  # длинная строка не раздвигает рамку (#348)
@@ -143,6 +137,36 @@ func _ready() -> void:
 	# Управление — раздел в «Настройках» (#328), не памяткой здесь.
 	_build_settings(center)
 	_choices()
+
+
+## Картинка в тонкой оправе; оправа — её родитель.
+static func _picture(area: Vector2) -> TextureRect:
+	var edge: PanelContainer = PanelContainer.new()
+	edge.add_theme_stylebox_override("panel", Ink.panel(Ink.INK, Color("927144"), 3))
+	edge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var picture: TextureRect = TextureRect.new()
+	picture.custom_minimum_size = area
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	edge.add_child(picture)
+	return picture
+
+
+## Лицо Ноя по стрессу в сохранении — стадия та же, что в игре (высшая достигнутая); нет файла — спокойное.
+static func saved_face() -> String:
+	var head: Variant = SaveFile.read(LoopManager.save_path).get("head")
+	var stages: Array = Growth.stages
+	if not (head is Dictionary) or stages.is_empty():
+		return "normal"
+	var stress: Variant = (head as Dictionary).get("stress", 0)
+	var top: Variant = (head as Dictionary).get("top_stage", -1)
+	var index: int = 0
+	for i: int in range(stages.size()):
+		if (stress is float or stress is int) and int(stress) >= int((stages[i] as Dictionary)["from"]):
+			index = i
+	if top is float or top is int:
+		index = clampi(maxi(index, int(top)), 0, stages.size() - 1)
+	return str((stages[index] as Dictionary)["id"])
 
 
 func _build_settings(center: CenterContainer) -> void:
@@ -283,6 +307,7 @@ func _choices() -> void:
 	_primary.focus_mode = Control.FOCUS_ALL if available else Control.FOCUS_NONE
 	_secondary.text = "Новая игра"
 	_secondary.add_theme_color_override("font_color", Color("ffe2a5") if not available else Color("ebd9bb"))
+	_portrait.texture = Portraits.texture("noah", saved_face() if available else "normal")
 	var summary: String = save_summary() if available else ""
 	_message.text = ("Игра сохраняется автоматически" if summary == "" else summary) if available \
 			else ""
@@ -311,12 +336,13 @@ const PROLOGUE_ASK: String = "Пролог уже пройден.\nНачать 
 const LOADING: String = "Загрузка…"
 
 
-## Стоп-кадр места, где Ной остановился (#333, #340), поверх портрета; нет кадра — портрет.
+## Стоп-кадр места, где Ной остановился (#333, #340), рядом с портретом; нет кадра — один портрет.
 func _show_shot(on: bool) -> void:
 	var img: Image = null
 	if on and FileAccess.file_exists(LoopManager.shot_path()):
 		img = Image.load_from_file(LoopManager.shot_path())
 	shot.visible = img != null and not img.is_empty()
+	(shot.get_parent() as Control).visible = shot.visible
 	if shot.visible:
 		shot.texture = ImageTexture.create_from_image(img)
 
@@ -359,11 +385,12 @@ func _begin(fresh: bool, skip: bool) -> void:
 		b.disabled = true
 	# Новая игра (#341): пока собирается мир, на чёрном — главное правило сохранений, двумя строками.
 	var words: String = loading_words(fresh)
-	_message.text = words
+	_message.text = words if fade == null else ""  # надпись одна — на затухании, не поверх столбца
 	backdrop.fade_music(ScreenFade.seconds())
 	if fade == null:
 		chosen.emit(fresh)
 		return
+	fade.eyes = not fresh  # «Продолжить» — пробуждение: экран откроется, как глаза (#347)
 	fade.to_black(words, func() -> void: chosen.emit(fresh))
 
 
@@ -464,4 +491,5 @@ func load_failed() -> void:
 	_failed = true
 	_choices()
 	if fade != null:
+		fade.eyes = false
 		fade.from_black()
