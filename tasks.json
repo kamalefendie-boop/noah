@@ -280,7 +280,23 @@
       "issue": 554,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/errands.gd",
+        "scenes/life_words.gd",
+        "scenes/memory_page.gd",
+        "data/grey/errands.json",
+        "data/arc1/errands.json",
+        "tests/test_idler.gd",
+        "tests/test_return_words.gd",
+        "tests/test_novelty_replay.gd",
+        "tests/test_second_day.gd",
+        "docs/code-notes.md",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-23T13:38:05+00:00"
     }
   }
 }
