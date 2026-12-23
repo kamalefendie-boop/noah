@@ -3,12 +3,16 @@ extends SkeletonModifier3D
 const Pose = preload("res://scenes/cast_pose.gd")
 const Places = preload("res://scenes/levels/camp_places.gd")
 const Utensils = preload("res://scenes/levels/camp_utensils.gd")
+## Дальше этого от клетки, где началось занятие, метры, живой переход не бывает.
+const FAR := 3.
 var props := Utensils.new()
 var clips := preload("res://scenes/levels/camp_clips.gd").new()
 var phase := 0.
 var mode := ""
 var weight := 0.
 var anchor := Transform3D.IDENTITY
+## Клетка, где человек занял место: лавка у костра бывает в трёх метрах от неё.
+var home := Vector2.ZERO
 var size := 1.
 var seated := false
 var initialized := false
@@ -57,6 +61,12 @@ func update(person: Dictionary, npc: Dictionary, row: Dictionary, beds: Dictiona
 	if wanted == "sleep" and not beds.has(cell):
 		wanted = ""
 	var seconds := delta * float(Clock.speed) if not Clock.stopped() else 0.
+	# После сна или ожидания мир ушёл вперёд без показа: человек уже далеко и сразу занят новым, без
+	# проезда от прежнего места (#545).
+	if weight > 0. and Vector2(root.position.x, root.position.z).distance_to(home) > FAR:
+		weight = 0.
+		mode = ""
+		initialized = false
 	if not free:
 		weight = 0.
 	elif mode != wanted and weight > 0.:
@@ -64,6 +74,7 @@ func update(person: Dictionary, npc: Dictionary, row: Dictionary, beds: Dictiona
 	if weight == 0. and mode != wanted:
 		mode = wanted
 		if mode != "":
+			home = Vector2(cell) + Vector2(.5, .5)
 			anchor = Transform3D(Basis(Vector3.UP, root.rotation.y), Vector3(cell.x+.5,0,cell.y+.5))
 			if row.has("face"):
 				var dest: Vector2i = row.face

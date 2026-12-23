@@ -606,7 +606,7 @@ func pointed_target() -> String:
 				return "npc:" + code
 	for id: String in _object_bodies:
 		var body: MeshInstance3D = _object_bodies[id]
-		if body.is_visible_in_tree() and (body == _pointed or (_pointed == null and Actions.object_cells[id] == hover_cell)):
+		if body.is_visible_in_tree() and (body == _pointed or (_pointed == null and Actions.object_cells[id] == CombatGrid.world(hover_cell))):
 			return "object:" + id
 	return ""
 
@@ -1743,7 +1743,7 @@ func _build_props() -> void:
 
 
 func hovered_death() -> String:
-	return str(_death_lines.get(hover_cell, ""))
+	return str(_death_lines.get(CombatGrid.world(hover_cell), ""))
 
 
 ## След смерти (#386): на клетке прошлой смерти — тень Ноя в позе падения (DeathTrace), вблизи бледнеет;
