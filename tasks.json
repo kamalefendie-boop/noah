@@ -171,7 +171,7 @@
       "issue": 510,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "assets/props",
@@ -194,9 +194,10 @@
         "tests/test_prop_kit.gd",
         "tests/test_prop_kit.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-23T01:08:18+00:00",
-      "slot": true
+      "note": "Ждём проверки GitHub",
+      "updated": "2026-12-23T01:08:21+00:00",
+      "slot": true,
+      "pr": 512
     },
     "NO-511": {
       "title": "Бой: отзывчивость и понятность",
