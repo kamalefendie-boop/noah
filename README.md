@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-513, NO-527 · Слияние и проверка main — NO-513
+Места PR · Codex 0/3 · Claude 1/5: NO-527 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -23,7 +23,6 @@
 | [NO-466](https://github.com/kamalefendie-boop/noah/issues/466) | Вынести картинки проверок docs/art на Диск | По согласованию | — |  |
 | [NO-472](https://github.com/kamalefendie-boop/noah/issues/472) | Испытать бесплатные анимации броска ножа и камня на риге Mixamo | Свободно · ждёт NO-459 | — |  |
 | [NO-500](https://github.com/kamalefendie-boop/noah/issues/500) | Вожак гоблинов: анимации и художественный стиль новой модели (Codex) | Свободно | — |  |
-| [NO-513](https://github.com/kamalefendie-boop/noah/issues/513) | Обучение: фокальная точка и понятные задачи; силуэт врага на настоящем месте | На ревью | agent-864c8a764cfd3b92 | [PR #525](https://github.com/kamalefendie-boop/noah/pull/525) · Ждём проверки GitHub · core/combat_lessons.gd, core/errands.gd, core/prologue.gd, data/arc1/prologue.json, data/grey/prologue.json, docs/code-notes.md, docs/world-system.md, scenes/action_preview.gd, scenes/combat_hud.gd, scenes/exploration/bar.gd, scenes/exploration/exploration.gd, scenes/last_seen.gd, scenes/last_seen.gd.uid, scenes/last_seen.gdshader, scenes/last_seen.gdshader.uid, scenes/prologue_view.gd, scenes/tutorial_focus.gd, scenes/tutorial_focus.gd.uid, scenes/tutorial_focus.gdshader, scenes/tutorial_focus.gdshader.uid, scenes/unseen_ghosts.gd, scenes/unseen_ghosts.gd.uid, scenes/unseen_ghosts.gdshader, scenes/unseen_ghosts.gdshader.uid, scenes/world_view.gd, tests/test_camera_follow.gd, tests/test_grey_prologue.gd, tests/test_last_seen.gd, tests/test_last_seen.gd.uid, tests/test_playtest_1223.gd, tests/test_prologue_focus.gd, tests/test_prologue_life.gd, tests/test_prologue_path.gd, tests/test_prologue_view.gd, tests/test_tutorial_focus.gd, tests/test_tutorial_focus.gd.uid, tests/test_unseen_ghosts.gd, tests/test_unseen_ghosts.gd.uid |
 | [NO-515](https://github.com/kamalefendie-boop/noah/issues/515) | Громкость по умолчанию, шрифт журнала и разговора | В работе | agent-ada03fdd764a1012 | core/settings.gd, scenes/pause_page.gd, tests/test_settings_page.gd |
 | [NO-516](https://github.com/kamalefendie-boop/noah/issues/516) | Интерфейс: единый материал журнала, рамка места, кнопки (Codex) | Свободно | — |  |
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
