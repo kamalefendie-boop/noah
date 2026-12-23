@@ -118,7 +118,7 @@ func test_m2_portrait_hint_hides_when_replay_is_too_late() -> void:
 	assert_eq(WorldState.step, p0)
 	Head.recordings[Head.current_point] = [{"commands": [[p0 + 3, 0, "move:1,1"], [p0 + 9, 1, "move:2,2"]],
 			"fingerprints": []}]
-	var hint: Label = scene.get("_replay_hint")
+	var hint: ReplayChip = scene.get("_replay_hint")
 	scene._update_player_view()
 	assert_true(hint.visible, "сразу после возврата — подсказка R")
 	WorldState.step = p0 + ArcData.replay_window_minutes() * Clock.STEPS_PER_MINUTE + 1

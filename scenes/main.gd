@@ -322,7 +322,7 @@ func _exit_tree() -> void:
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
 var _replay_hint: ReplayChip
-## Новое в журнале — перо над портретом (#576).
+## Новое в журнале — перо над портретом (#581).
 var feather: JournalFeather
 enum ReplayHint { UNKNOWN, NONE, PATH, FIGHT }
 var _replay_option: ReplayHint = ReplayHint.UNKNOWN
@@ -1093,8 +1093,8 @@ func _setup_labels() -> Array[CanvasLayer]:
 	feather.anchor_bottom = 1.0
 	feather.offset_left = 41.0
 	feather.offset_right = 83.0
-	feather.offset_top = -182.0
-	feather.offset_bottom = -140.0
+	feather.offset_top = -190.0
+	feather.offset_bottom = -148.0
 	feather.pressed.connect(func() -> void:
 		feather.drop()
 		if not _hud.is_modal() and not _show.blocking():
@@ -1227,9 +1227,9 @@ func _update_cursor_note(delta: float) -> void:
 			text = ArcData.npc_name(_view.pointed_target().trim_prefix("npc:")) + " · Действия"
 		elif _view.pointed_target() != "":
 			key = "Alt"
-			text = ALT_TIP if Settings.needs_hint("Alt") else ""  # выучил — не повторяем (#576)
+			text = ALT_TIP if Settings.needs_hint("Alt") else ""  # выучил — не повторяем (#581)
 		elif WorldState.combat.is_empty() and WorldState.sneak:
-			text = ""  # риск и запрет — знаком на клетке (Wayfinding, #576), словами — по Alt
+			text = ""  # риск и запрет — знаком на клетке (Wayfinding, #581), словами — по Alt
 		elif WorldState.combat.is_empty() and not Body.hungry() and Settings.needs_hint("Shift") and Grid.is_walkable(_view.hover_cell) \
 				and Rules.dist(WorldState.noah_cell(), _view.hover_cell) > Actions.NEAR:
 			key = "Shift"
@@ -1767,7 +1767,7 @@ func _return_words() -> String:
 	return LifeWords.return_line(death, WorldState.step, place)
 
 
-## Новая запись — пером, а не строкой (#576): текст — в подсказке пера и в журнале.
+## Новая запись — пером, а не строкой (#581): текст — в подсказке пера и в журнале.
 func _note_down(line: String) -> void:
 	if not _quiet():
 		feather.add(line)

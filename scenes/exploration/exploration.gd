@@ -59,8 +59,8 @@ func _start_play() -> void:
 		if not _hud.is_modal() and not _show.blocking():
 			_sneak_on = not WorldState.sneak
 			_submit("sneak:on" if _sneak_on else "sneak:off"))
-	_hud.buttons_box.offset_top = -105
-	_hud.buttons_box.offset_bottom = -65
+	_hud.buttons_box.offset_top = -118
+	_hud.buttons_box.offset_bottom = -78
 	_hud.buttons_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.buttons_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hud.buttons_box.add_theme_constant_override("separation", 5)
@@ -224,8 +224,8 @@ func _refresh_exploration() -> void:
 	bar.set_combat(not peace)
 	fight_panel.visible = bar.visible and not peace
 	fight_panel.view = _view
-	_hud.buttons_box.offset_top = -105 if peace else -134
-	_hud.buttons_box.offset_bottom = -65 if peace else -80
+	_hud.buttons_box.offset_top = -118 if peace else -134
+	_hud.buttons_box.offset_bottom = -78 if peace else -80
 	_errand_label.visible = bar.visible and peace
 	_noah_face.set_offset(SIDE_LEFT, 22)
 	_noah_face.set_offset(SIDE_RIGHT, 102)
@@ -246,10 +246,11 @@ func _refresh_exploration() -> void:
 	_update_focus(peace)
 	_update_work(peace)
 	var replay_above: bool = not _hud.skill_panel.visible and peace
-	_replay_hint.offset_left = 318
-	_replay_hint.offset_top = -126 if replay_above else -50
-	_replay_hint.offset_bottom = -78 if replay_above else -2
-	_replay_hint.offset_right = 318 + _replay_hint.get_combined_minimum_size().x
+	# Над жизнью Ноя, рядом с пером: по центру — действия и мысли (#581).
+	_replay_hint.offset_left = 120 if replay_above else 318
+	_replay_hint.offset_top = -184 if replay_above else -50
+	_replay_hint.offset_bottom = -136 if replay_above else -2
+	_replay_hint.offset_right = _replay_hint.offset_left + _replay_hint.get_combined_minimum_size().x
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
 	if not peace and bar.visible:

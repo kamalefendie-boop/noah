@@ -43,7 +43,7 @@ func test_panel_stays_in_place_from_camp_to_combat() -> void:
 	await _refresh()
 	var face: Rect2 = camp._noah_face.get_global_rect()
 	assert_true(camp.bar.visible)
-	assert_true(camp.bar._light.visible, "в лагере — свет")
+	assert_true(camp.bar._gear.visible, "в лагере — вещи")
 	Combat.no_quiet = true
 	Combat.start("goblin_ravine")
 	await _refresh()
@@ -51,13 +51,13 @@ func test_panel_stays_in_place_from_camp_to_combat() -> void:
 	assert_eq(camp._noah_face.get_global_rect(), face, "портрет не прыгает")
 	# В бою раны, шаги и вещи — знаками (#548), слов на полосе нет.
 	assert_true(camp.fight_panel.visible)
-	for c: Control in [camp.bar.nameplate, camp.bar._status, camp.bar._gear, camp.bar._extra]:
+	for c: Control in [camp.bar._life, camp.bar._states, camp.bar._gear, camp.bar.wait_button]:
 		assert_false(c.visible)
 	assert_eq(FightPanel.lives(), [Combat.NOAH_WOUNDS_MAX - 1, Combat.NOAH_WOUNDS_MAX] as Array[int])
 	assert_eq(camp.fight_panel._things.get_child_count(), 2, "руки и напильник в кармане")
 	assert_eq(camp.fight_panel._count.text, "3")
 	assert_false(camp._hud.inventory.visible, "второй строки вещей нет")
-	for c: Control in [camp.bar._light, camp.bar._mode, camp.bar._time, camp.bar._caption]:
+	for c: Control in [camp._eye, camp.bar._mode, camp.bar._time, camp.bar._caption]:
 		assert_false(c.visible, "%s — не для боя" % c.name)
 	var things: Rect2 = camp.fight_panel._things.get_global_rect()
 	for b: Button in [camp._hud.throw_btn, camp._hud.precise_btn(), camp._hud.end_turn_btn]:
@@ -67,7 +67,7 @@ func test_panel_stays_in_place_from_camp_to_combat() -> void:
 		assert_false(b.get_global_rect().intersects(things), "кнопки не лежат на вещах")
 	WorldState.combat = {}
 	await _refresh()
-	assert_true(camp.bar._light.visible, "после боя — снова лагерь")
+	assert_true(camp._eye.visible, "после боя — снова лагерь")
 	assert_true(camp.bar._gear.visible)
 	assert_false(camp.fight_panel.visible)
 	assert_eq(camp._noah_face.get_global_rect(), face)
@@ -76,8 +76,8 @@ func test_panel_stays_in_place_from_camp_to_combat() -> void:
 func test_wounds_and_urgent_states_differ() -> void:
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps() - 1
 	await _refresh()
-	var wounds: Label = camp.bar._status
-	var urgent: Label = camp.bar._extra
-	assert_ne(urgent.text, "", "срочное состояние есть")
-	assert_ne(wounds.get_theme_color("font_color"), urgent.get_theme_color("font_color"), "разный цвет")
-	assert_ne(wounds.get_theme_font_size("font_size"), urgent.get_theme_font_size("font_size"), "разный размер")
+	assert_string_contains(camp.bar._life.tooltip_text, "Раны")
+	var hunger: TextureRect = camp.bar._states.get_child(0)
+	assert_eq(hunger.texture, UiSigns.tex("food"), "голод — отдельным значком")
+	assert_ne(hunger.tooltip_text, "")
+	assert_false(camp.bar._states.get_global_rect().intersects(camp.bar._life.get_global_rect()))

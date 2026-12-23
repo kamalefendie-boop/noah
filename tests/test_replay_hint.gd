@@ -2,7 +2,7 @@ extends GutTest
 ## Доступность R меняется в течение жизни, сама прошлая запись — только при восстановлении.
 
 var _camp: Node3D
-var _hint: Label
+var _hint: ReplayChip
 
 
 func before_each() -> void:
@@ -51,12 +51,14 @@ func test_hint_reuses_fight_until_load_then_checks_new_recording() -> void:
 		assert_true(_hint.visible)
 		assert_string_contains(_hint.text, "Shift+R")
 		assert_eq(_camp._replay_option, _camp.ReplayHint.FIGHT)
+		assert_true(_hint._fight.visible, "к бою — отдельным знаком")
 	assert_eq(WorldState.fingerprint(), before)
 	_record(false)
 	assert_true(LoopManager.load_save_data(LoopManager.save_data()))
 	_camp._update_replay_hint()
 	assert_true(_hint.visible)
 	assert_false(_hint.text.contains("Shift+R"))
+	assert_false(_hint._fight.visible)
 	assert_eq(_camp._replay_option, _camp.ReplayHint.PATH)
 	Recorder.record(WorldState.step, "sneak:on")
 	_camp._update_replay_hint()
@@ -79,6 +81,7 @@ func test_card_text_and_active_turn_are_not_cached() -> void:
 	_camp._update_replay_hint()
 	assert_true(_hint.visible)
 	assert_string_contains(_hint.text, "ход 3")
+	assert_eq(_hint._count.text, "3")
 	WorldState.combat["turn"] = 4
 	_camp._update_replay_hint()
 	assert_string_contains(_hint.text, "ход 4")

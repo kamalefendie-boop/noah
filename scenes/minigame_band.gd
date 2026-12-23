@@ -23,7 +23,7 @@ var bar: ColorRect
 var zone_rect: ColorRect
 var precise_rect: ColorRect
 var lethal_rect: ColorRect
-## Чем остановить — клавишей под полосой, а не строкой (#576): бледная в замахе, бьётся, когда пора.
+## Чем остановить — клавишей под полосой, а не строкой (#581): бледная в замахе, бьётся, когда пора.
 var press: Label
 var _leg: TextureRect
 var marker: ColorRect

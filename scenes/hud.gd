@@ -928,7 +928,7 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 		reason = "Союзник"
 	elif Combat.holder() != "":
 		reason = "Ноя держат"
-	elif bool(c["acted"]) and not (item == "knife" and bool(c["second_knife"])):
+	elif bool(c["acted"]) and not (item == "knife" and bool(c["second_knife"])) and not Combat.can_trade(c):
 		reason = "Действие потрачено"
 	elif not Combat.throwables().has(item):
 		reason = "Нет предмета для броска"

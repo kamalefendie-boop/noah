@@ -318,7 +318,7 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	var cards: HBoxContainer = hud.skill_box.get_child(-1)
 	assert_lte(change.get_global_rect().end.y, title.global_position.y)
 	assert_lte(title.get_global_rect().end.y, cards.global_position.y)
-	var hint: Label = camp.get("_replay_hint")
+	var hint: ReplayChip = camp.get("_replay_hint")
 	assert_lte(cards.get_global_rect().end.y, hint.global_position.y)
 	var line: Label = camp.get("_thought")
 	camp.call("_update_thoughts", 12.0)

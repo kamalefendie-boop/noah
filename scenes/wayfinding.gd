@@ -17,7 +17,7 @@ var _speech_rect: Rect2
 var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
 var _trail: PackedVector2Array
-## Знак места у конца пути: запрет, подозрительное место или тень (#576).
+## Знак места у конца пути: запрет, подозрительное место или тень (#581).
 var _place_sign: String = ""
 var _levels: PackedInt32Array
 var _path_key: Array = []
