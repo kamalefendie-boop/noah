@@ -220,17 +220,24 @@
         "core/body.gd",
         "core/thoughts.gd",
         "data/thoughts.json",
+        "data/traits.json",
+        "scenes/life_words.gd",
+        "scenes/death_album.gd",
+        "core/faces.gd",
         "scenes/day_tasks.gd",
         "scenes/quiet_thoughts.gd",
         "tests/test_day_tasks.gd",
         "tests/test_thoughts.gd",
+        "tests/test_faces.gd",
+        "tests/test_return_words.gd",
+        "tests/test_novelty_replay.gd",
         "tests/test_second_day.gd",
         "tests/test_second_day.gd.uid",
         "docs/code-notes.md",
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-23T10:19:37+00:00"
+      "updated": "2026-12-23T10:46:51+00:00"
     },
     "NO-538": {
       "title": "Живой звук: записи вместо синтеза, занятия людей, природа, голоса боя",
