@@ -71,7 +71,7 @@ func test_auto_and_wait_explain_each_stop() -> void:
 	assert_eq(DayTasks.stop_words("waited", evening), "Дождался: вечер")
 	assert_eq(DayTasks.stop_words("noise", evening), "Шум.")
 	assert_eq(DayTasks.stop_words("noticed", evening), "На меня смотрят.")
-	assert_eq(DayTasks.stop_words("heard", evening), "Новое в разговоре.")
+	assert_eq(DayTasks.stop_words("heard", evening), "Рядом говорят.")
 	for reason: String in ["alarm", "caught", "combat", "collapse", "shooed", "command", "done"]:
 		assert_ne(DayTasks.stop_words(reason, evening), "")
 

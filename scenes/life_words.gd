@@ -25,12 +25,12 @@ static func death_line(d: Dictionary) -> String:
 		var killer: String = Relations.nameless_name(Head.death_by_of(d))
 		if killer != "":
 			parts.append(killer)  # прозвище безымянного убийцы (#125)
-		for p: Dictionary in ArcData.return_points():
-			if p["id"] == d.get("to", "") and str(p.get("label", "")) != "":
-				parts.append(str(p["label"]))
-				break
 		if not parts.is_empty():
 			text += " — " + ", ".join(parts)
+		for p: Dictionary in ArcData.return_points():
+			if p["id"] == d.get("to", "") and str(p.get("label", "")) != "":
+				text += (" — " if parts.is_empty() else ". ") + "Проснулся: " + str(p["label"])
+				break
 	if Head.is_breakdown(d):
 		return text
 	return "%s (%s)" % [text, return_summary(d)]

@@ -199,6 +199,9 @@ func on_step(s: int) -> void:
 		_finish_current()
 		if not e.is_empty():
 			_begin(e)
+			# Ожидание, которому осталось меньше минуты, кончится и само.
+			if WorldState.wait_until - s > Clock.STEPS_PER_MINUTE and _wait_began != s:
+				stop_auto("errand")  # зовут на дело — ждать дальше нельзя (#537)
 	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
 		if WorldState.auto_errand:
 			stop_auto("done")  # ожидание («Подождать до…») поручение не прерывает
@@ -287,15 +290,20 @@ func wait_target(s: int) -> int:
 	return limit if limit > s and limit < until else until
 
 
+## Шаг последней команды «ждать»: поручение, начавшееся в тот же шаг, ожидание не рвёт — игрок его видел.
+var _wait_began: int = -1
+
+
 func start_wait(s: int) -> void:
 	if can_wait():
+		_wait_began = s
 		Trace.write("errand_mode", ["wait"])
 		WorldState.wait_until = wait_target(s)
 		WorldState.follow = ""
 
 
 ## Остановить автопоручение или ожидание: событие рядом, команда игрока, поручение кончилось,
-## ожидание дошло до своего часа («waited»).
+## ожидание дошло до своего часа («waited») или началось новое поручение («errand»).
 ## «Бездельника гоняют» (раздел 5, «Пропуск знакомого»): Ной ждёт («Подождать до…») на виду у того,
 ## кто гоняет бездельников (npcs.json → idler_line), — не в месте своего поручения, не прячась, не дальше
 ## idler.distance клеток. Пробыл так idler.minutes — тот окликает: ожидание прерывается (причина shooed),

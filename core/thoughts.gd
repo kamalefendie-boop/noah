@@ -4,7 +4,8 @@ extends RefCounted
 ## мир не читает и не меняет. Каждая система кладёт мысль своим видом (data/thoughts.json → kinds);
 ## на экране одна строка; первой идёт самая важная группа (order); следующая ждёт, пока Ной не
 ## сделает шаг, — кроме групп no_wait (цена и опасность: решение автора 18.12, #353), они встают
-## сразу; после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
+## сразу, как и виды no_wait_kinds (приказ или предупреждение из события, «сейчас упаду»: через полтора
+## часа игры они врут, #537); после возврата — только самая важная. Мысль на кнопке при наведении сюда не входит.
 
 const DATA_PATH: String = "res://data/thoughts.json"
 
@@ -12,10 +13,13 @@ static var _loaded: bool = false
 static var _order: Array[String] = []
 ## Группы, которые не ждут шага Ноя (thoughts.json → no_wait).
 static var _no_wait: Array[String] = []
+## Отдельные виды, которые не ждут шага (thoughts.json → no_wait_kinds).
+static var _no_wait_kinds: Array[String] = []
 static var _kinds: Dictionary = {}
 static var _border: Dictionary = {}
 static var _follow_lost: Dictionary = {}
 static var _killer_seen: String = ""
+static var _catch: Dictionary = {}
 static var _how: Dictionary = {}
 static var _duration: Dictionary = {}
 static var _body: Dictionary = {}
@@ -26,6 +30,10 @@ const DEFAULT_COLOR: Color = Color(0.92, 0.84, 0.66)
 static var _queue: Array[Dictionary] = []
 static var _seq: int = 0
 static var _left: float = 0.0
+## Сколько всего держится строка, которая на экране.
+static var _full: float = 0.0
+## Столько секунд на экране — уже прочитано.
+const READ_SECONDS: float = 1.5
 static var _moved: bool = true
 ## Что на экране сейчас: {kind, text, rank, seq}; пусто — ничего.
 static var current: Dictionary = {}
@@ -46,10 +54,13 @@ static func _ensure_loaded() -> void:
 		_order.append(str(g))
 	for g: Variant in d.get("no_wait", []):
 		_no_wait.append(str(g))
+	for k: Variant in d.get("no_wait_kinds", []):
+		_no_wait_kinds.append(str(k))
 	_kinds = d.get("kinds", {})
 	_border = d.get("border", {})
 	_follow_lost = d.get("follow_lost", {})
 	_killer_seen = str(d.get("killer_seen", ""))
+	_catch = d.get("catch", {})
 	_how = d.get("how", {})
 	_duration = d.get("duration", {})
 	_body = d.get("body", {})
@@ -64,6 +75,9 @@ static func check_data() -> Array[String]:
 	for group: String in _no_wait:
 		if not _order.has(group):
 			errors.append("thoughts.json: no_wait «%s» — нет такой группы в order" % group)
+	for kind: String in _no_wait_kinds:
+		if not _kinds.has(kind):
+			errors.append("thoughts.json: no_wait_kinds «%s» — нет такого вида в kinds" % kind)
 	for group: Variant in _style:
 		var st: Variant = _style[group]
 		var color: Variant = (st as Dictionary).get("color", [1, 1, 1]) if st is Dictionary else null
@@ -76,6 +90,9 @@ static func check_data() -> Array[String]:
 	for kind: String in ["hunger", "sleepy", "collapsing", "poison", "poison_half"]:
 		if body_text(kind).is_empty() or _kinds.get(kind) != "state":
 			errors.append("thoughts.json: нет мысли о состоянии «%s»" % kind)
+	for key: String in ["lost", "outcast", "flog"]:
+		if catch_text(key).is_empty():
+			errors.append("thoughts.json: catch — нет слов «%s»" % key)
 	for kind: String in ["lead_open", "lead_closed"]:
 		if _kinds.get(kind) != "hint":
 			errors.append("thoughts.json: нет подсказки «%s»" % kind)
@@ -174,7 +191,8 @@ static func push(kind: String, line: String) -> void:
 	_seq += 1
 	var e: Dictionary = {"kind": kind, "text": line, "rank": rank_of(kind), "seq": _seq}
 	if not current.is_empty() and int(e["rank"]) < int(current["rank"]):
-		_queue.append(current)
+		if _full - _left < READ_SECONDS:
+			_queue.append(current)  # не успели прочесть — покажем потом; прочитанное дважды не показываем (#537)
 		_show(e)
 		return
 	_queue.append(e)
@@ -193,9 +211,11 @@ static func tick(delta: float) -> bool:
 		if _left <= 0.0:
 			current = {}
 			changed = true
-	if current.is_empty() and not _queue.is_empty() and (_moved or _best_waits_not()):
-		_show(_pop_best())
-		changed = true
+	if current.is_empty() and not _queue.is_empty():
+		var best: int = _best(not _moved)
+		if best >= 0:
+			_show(_queue.pop_at(best))
+			changed = true
 	return changed
 
 
@@ -205,7 +225,7 @@ static func after_return(cands: Array[Dictionary]) -> void:
 	for c: Dictionary in cands:
 		push(str(c["kind"]), str(c["text"]))
 	if not _queue.is_empty():
-		_show(_pop_best())
+		_show(_queue.pop_at(_best(false)))
 	_queue.clear()
 
 
@@ -235,23 +255,36 @@ static func clear() -> void:
 
 static func _show(e: Dictionary) -> void:
 	current = e
-	_left = duration(str(e["text"]))
+	_full = duration(str(e["text"]))
+	_left = _full
 	_moved = false
 
 
-## Самая важная в очереди — из группы, что не ждёт шага (no_wait).
-static func _best_waits_not() -> bool:
-	var rank: int = _order.size()
-	for e: Dictionary in _queue:
-		rank = mini(rank, int(e["rank"]))
-	return rank >= 0 and rank < _order.size() and _no_wait.has(_order[rank])
+## Слова после поимки: lost, outcast, flog.
+static func catch_text(key: String) -> String:
+	_ensure_loaded()
+	return str(_catch.get(key, ""))
 
 
-static func _pop_best() -> Dictionary:
-	var best: int = 0
-	for i: int in range(1, _queue.size()):
+## Снять мысль, которая уже неправда (Ной упал — «сейчас упаду» поздно).
+static func drop(kind: String) -> void:
+	for i: int in range(_queue.size() - 1, -1, -1):
+		if str(_queue[i]["kind"]) == kind:
+			_queue.remove_at(i)
+
+
+static func _waits_not(e: Dictionary) -> bool:
+	return _no_wait_kinds.has(str(e["kind"])) or (int(e["rank"]) < _order.size() and _no_wait.has(_order[int(e["rank"])]))
+
+
+## Место самой важной мысли в очереди; urgent — только среди тех, что не ждут шага. -1 — такой нет.
+static func _best(urgent: bool) -> int:
+	var best: int = -1
+	for i: int in range(_queue.size()):
 		var a: Dictionary = _queue[i]
-		var b: Dictionary = _queue[best]
-		if int(a["rank"]) < int(b["rank"]) or (int(a["rank"]) == int(b["rank"]) and int(a["seq"]) < int(b["seq"])):
+		if urgent and not _waits_not(a):
+			continue
+		if best < 0 or int(a["rank"]) < int(_queue[best]["rank"]) \
+				or (int(a["rank"]) == int(_queue[best]["rank"]) and int(a["seq"]) < int(_queue[best]["seq"])):
 			best = i
-	return _queue.pop_at(best)
+	return best
