@@ -227,7 +227,23 @@
       "issue": 514,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/wayfinding.gd",
+        "scenes/field_layout.gd",
+        "scenes/interactions/marks.gd",
+        "scenes/skill_cards.gd",
+        "scenes/people_page.gd",
+        "scenes/noah_page.gd",
+        "scenes/day_tasks.gd",
+        "core/display.gd",
+        "tests/test_ui_overlaps.gd",
+        "tests/test_ui_overlaps.gd.uid",
+        "tests/test_skill_cards.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T06:35:58+00:00"
     }
   }
 }
