@@ -292,7 +292,21 @@
       "issue": 574,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/characters/noah",
+        ".gitattributes",
+        "auto84/approved.json",
+        "lean80/noah0.res",
+        "lean80/noah1.res",
+        "pace/shadows/noah.res",
+        "tests/test_noah_model.gd",
+        "tools/refit_skin.gd",
+        "tools/refit_skin.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T16:59:12+00:00"
     }
   }
 }
