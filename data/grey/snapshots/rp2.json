@@ -8,6 +8,10 @@
 	"busy_until": 0,
 	"catch_offer": {},
 	"chain_cause": {
+		"flag:edge_patrol_active": [
+			"e:edge_patrol_end_mon@13920",
+			13920
+		],
 		"flag:shoe_lying": [
 			"e:shoe_lies@17280",
 			17280
@@ -17,12 +21,12 @@
 			16200
 		],
 		"item:sleep_herbs": [
-			"e:pro_herbs_back@4088",
-			4088
+			"e:pro_herbs_back@9128",
+			9128
 		],
 		"object:pro_cup": [
-			"e:pro_cup_reset@4096",
-			4096
+			"e:pro_cup_reset@9136",
+			9136
 		]
 	},
 	"chain_prev": {
@@ -30,7 +34,11 @@
 			"e:breakfast_portion@15664",
 			false
 		],
-		"a:sleep_bedding@9608": [
+		"a:sleep_bedding@10568": [
+			"",
+			false
+		],
+		"a:sleep_bedding@5808": [
 			"",
 			false
 		],
@@ -54,7 +62,7 @@
 			"",
 			false
 		],
-		"e:breakfast_portion@4159": [
+		"e:breakfast_portion@7999": [
 			"",
 			false
 		],
@@ -114,6 +122,18 @@
 			"",
 			false
 		],
+		"e:edge_brushwood_order@10120": [
+			"",
+			false
+		],
+		"e:edge_patrol_begin@10080": [
+			"",
+			false
+		],
+		"e:edge_patrol_end_mon@13920": [
+			"",
+			false
+		],
 		"e:ford_watchers@15480": [
 			"e:dr_ford_watchers@15480",
 			false
@@ -158,35 +178,35 @@
 			"e:dr_pia_hanged@15400",
 			false
 		],
-		"e:pro_bedtime@9600": [
+		"e:pro_bedtime@5680": [
 			"",
 			false
 		],
-		"e:pro_cup_done@4080": [
-			"e:pro_dose_show@3480",
+		"e:pro_cup_done@9120": [
+			"e:pro_dose_show@8680",
 			false
 		],
-		"e:pro_cup_reset@4096": [
+		"e:pro_cup_reset@9136": [
 			"",
 			false
 		],
-		"e:pro_dose_show@3480": [
+		"e:pro_dose_show@8680": [
 			"",
 			false
 		],
-		"e:pro_fight@2904": [
+		"e:pro_fight@4624": [
 			"",
 			false
 		],
-		"e:pro_flask_order@6240": [
+		"e:pro_flask_order@8160": [
 			"",
 			false
 		],
-		"e:pro_herbs_back@4088": [
-			"e:pro_dose_show@3480",
+		"e:pro_herbs_back@9128": [
+			"e:pro_dose_show@8680",
 			false
 		],
-		"e:pro_hilda_calls@3120": [
+		"e:pro_hilda_calls@4800": [
 			"",
 			false
 		],
@@ -194,15 +214,27 @@
 			"",
 			false
 		],
-		"e:pro_scratch@3040": [
+		"e:pro_scratch@4736": [
 			"",
 			false
 		],
-		"e:pro_supper@9120": [
+		"e:pro_supper@9160": [
 			"",
 			false
 		],
-		"e:pro_watchword@5680": [
+		"e:pro_wake@7664": [
+			"",
+			false
+		],
+		"e:pro_watchword@5440": [
+			"",
+			false
+		],
+		"e:pro_who@4568": [
+			"",
+			false
+		],
+		"e:pro_yon_wakes@7728": [
 			"",
 			false
 		],
@@ -258,56 +290,6 @@
 	"changes": [
 		{
 			"participants": {
-				"item": "sleep_herbs",
-				"who": "noah"
-			},
-			"response": "default_item_found",
-			"speaker": "",
-			"step": 3480,
-			"type": "item_found"
-		},
-		{
-			"participants": {
-				"object": "pro_cup",
-				"state": "shown"
-			},
-			"response": "default_place_changed",
-			"speaker": "",
-			"step": 3480,
-			"type": "place_changed"
-		},
-		{
-			"participants": {
-				"item": "sleep_herbs",
-				"who": "noah"
-			},
-			"response": "default_item_lost",
-			"speaker": "",
-			"step": 4088,
-			"type": "item_lost"
-		},
-		{
-			"participants": {
-				"object": "pro_cup",
-				"state": "empty"
-			},
-			"response": "default_place_changed",
-			"speaker": "",
-			"step": 4096,
-			"type": "place_changed"
-		},
-		{
-			"participants": {
-				"item": "bread",
-				"who": "noah"
-			},
-			"response": "g_thought_found_bread",
-			"speaker": "noah",
-			"step": 4159,
-			"type": "item_found"
-		},
-		{
-			"participants": {
 				"dir": "up",
 				"level": "1",
 				"other": "hilda",
@@ -318,6 +300,56 @@
 			"speaker": "",
 			"step": 7264,
 			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "g_thought_found_bread",
+			"speaker": "noah",
+			"step": 7999,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "sleep_herbs",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 8680,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"object": "pro_cup",
+				"state": "shown"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 8680,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "sleep_herbs",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 9128,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"object": "pro_cup",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 9136,
+			"type": "place_changed"
 		},
 		{
 			"participants": {
@@ -607,7 +639,8 @@
 				"cast": {
 					"scared": "pia"
 				},
-				"t": "dark_fright"
+				"t": "dark_fright",
+				"until": 12640
 			},
 			"tpl:old_debt:0": {
 				"cast": {
@@ -624,10 +657,6 @@
 				"dr_boots_gone"
 			],
 			[
-				20880,
-				"tpl:bad_omen:0"
-			],
-			[
 				21520,
 				"dr_veronika_courts"
 			],
@@ -638,10 +667,6 @@
 			[
 				22240,
 				"dr_owl_thrice"
-			],
-			[
-				23200,
-				"tpl:dark_fright:0"
 			],
 			[
 				26960,
@@ -700,6 +725,10 @@
 				"dr_yon_dream_said"
 			],
 			[
+				32400,
+				"tpl:bad_omen:0"
+			],
+			[
 				32480,
 				"dr_horst_toast"
 			],
@@ -711,8 +740,11 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "ffdb62f81c48a74842b9d63a98c71d2f1b2a5b87ed55db8700193ead09e94916",
+	"fingerprint": "5930338c2eaf0149d286665543610fb5a1991e8b63fc28f757a2d6fa5edf8090",
 	"fired_once": [
+		"pro_flask_order",
+		"pro_dose_show",
+		"edge_brushwood_order",
 		"hanged_seen",
 		"shoe_noticed",
 		"shchuka_bird"
@@ -757,9 +789,9 @@
 	"noah_sleep_acc": 2,
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
-	"noah_sleep_from": 9608,
+	"noah_sleep_from": 10568,
 	"noah_still_since": 20531,
-	"noah_woke_at": 14377,
+	"noah_woke_at": 14214,
 	"noah_wounds": 0,
 	"noises": [],
 	"npcs": {

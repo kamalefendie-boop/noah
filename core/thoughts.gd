@@ -24,6 +24,15 @@ static var _how: Dictionary = {}
 static var _duration: Dictionary = {}
 static var _body: Dictionary = {}
 static var _collapse_wake: String = ""
+static var _foreknown: String = ""
+## Вид мысли → не чаще раза в столько секунд (thoughts.json → seldom, #561).
+static var _seldom: Dictionary = {}
+## Виды, которые молчат, пока идут уроки пролога (thoughts.json → not_in_lessons, #561).
+static var _not_in_lessons: Array = []
+## Идут ли уроки — ставит Prologue: мысли верхний слой не зовут.
+static var lessons: Callable
+## Вид из seldom → сколько секунд показа ещё молчать.
+static var _rest: Dictionary = {}
 static var _style: Dictionary = {}
 ## Цвет строки мысли, если у группы нет своего (style).
 const DEFAULT_COLOR: Color = Color(0.92, 0.84, 0.66)
@@ -65,6 +74,9 @@ static func _ensure_loaded() -> void:
 	_duration = d.get("duration", {})
 	_body = d.get("body", {})
 	_collapse_wake = str(d.get("collapse_wake", ""))
+	_foreknown = str(d.get("foreknown", ""))
+	_seldom = d.get("seldom", {})
+	_not_in_lessons = d.get("not_in_lessons", [])
 	_style = d.get("style", {})
 
 
@@ -98,6 +110,11 @@ static func check_data() -> Array[String]:
 			errors.append("thoughts.json: нет подсказки «%s»" % kind)
 	if _collapse_wake.is_empty() or _kinds.get("collapse_wake") != "state":
 		errors.append("thoughts.json: нет мысли состояния при пробуждении на земле")
+	if not _foreknown.contains("{name}") or not _foreknown.contains("{text}"):
+		errors.append("thoughts.json: foreknown — нужны {name} и {text}")
+	for k: Variant in _seldom.keys() + _not_in_lessons:
+		if not _kinds.has(str(k)) or float(_seldom.get(k, 1.0)) <= 0.0:
+			errors.append("thoughts.json: seldom, not_in_lessons «%s» — вид из kinds, секунды больше нуля" % k)
 	for k: Variant in _kinds:
 		if not _order.has(str(_kinds[k])):
 			errors.append("thoughts.json: у вида «%s» группа «%s» не из order" % [k, _kinds[k]])
@@ -128,6 +145,12 @@ static func body_text(kind: String) -> String:
 static func collapse_wake_text() -> String:
 	_ensure_loaded()
 	return _collapse_wake
+
+
+## Реплика, которую Ной уже слышал в прошлой жизни и ждёт сейчас (Foresight).
+static func foreknown_text(who_name: String, line: String) -> String:
+	_ensure_loaded()
+	return _foreknown.replace("{name}", who_name).replace("{text}", line)
 
 
 ## Мысль о последствиях ответа в узле «Откуда знаешь?».
@@ -183,7 +206,7 @@ static func border_text(access: String, zone_thought: String = "") -> String:
 ## Положить мысль. Тот же вид в очереди заменяется новой строкой. Важнее той, что на экране, —
 ## встаёт на экран сразу, а та возвращается в очередь.
 static func push(kind: String, line: String) -> void:
-	if line == "" or str(current.get("text", "")) == line:
+	if line == "" or str(current.get("text", "")) == line or _muted(kind):
 		return
 	for i: int in range(_queue.size() - 1, -1, -1):
 		if str(_queue[i]["kind"]) == kind:
@@ -198,6 +221,12 @@ static func push(kind: String, line: String) -> void:
 	_queue.append(e)
 
 
+## Мысль не нужна: идут уроки пролога или такую же показали только что. Узнанное всё равно в журнале.
+static func _muted(kind: String) -> bool:
+	_ensure_loaded()
+	return float(_rest.get(kind, 0.0)) > 0.0 or (_not_in_lessons.has(kind) and lessons.is_valid() and bool(lessons.call()))
+
+
 ## Ной сделал шаг (сдвинулся или начал действие): можно показать следующую.
 static func step_taken() -> void:
 	_moved = true
@@ -206,6 +235,8 @@ static func step_taken() -> void:
 ## Ход времени показа. true — строка на экране сменилась (или погасла).
 static func tick(delta: float) -> bool:
 	var changed: bool = false
+	for kind: Variant in _rest:
+		_rest[kind] = float(_rest[kind]) - delta
 	if not current.is_empty():
 		_left -= delta
 		if _left <= 0.0:
@@ -248,6 +279,7 @@ static func queued() -> int:
 
 static func clear() -> void:
 	_queue.clear()
+	_rest.clear()
 	current = {}
 	_left = 0.0
 	_moved = true
@@ -258,6 +290,8 @@ static func _show(e: Dictionary) -> void:
 	_full = duration(str(e["text"]))
 	_left = _full
 	_moved = false
+	if _seldom.has(e["kind"]):
+		_rest[e["kind"]] = float(_seldom[e["kind"]])
 
 
 ## Слова после поимки: lost, outcast, flog.

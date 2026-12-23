@@ -4,6 +4,7 @@ extends GutTest
 
 func before_each() -> void:
 	TestKit.reset(12345, true)
+	TestKit.start_at("rp1")  # утро вторника
 	WorldState.step = Clock.time_to_step(2, 17, 30)
 	WorldState.errand = {}
 	var none: Array[Dictionary] = []

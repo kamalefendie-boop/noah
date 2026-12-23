@@ -28,7 +28,7 @@ var _depth: int = 0
 ## rescue — устаревшая пометка: спасение теперь по миру (Rescues, #141); поле принимается и ничего не
 ## делает, пока данные серой арки не переведены на каркас (#129).
 const EVENT_KEYS: Array[String] = ["id", "label", "at", "when", "if", "then", "else_if", "else", "lines",
-		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought", "piece"]
+		"rescue", "place", "once_per_loop", "chain_text", "crisis", "deed", "thought", "piece", "task"]
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -83,6 +83,7 @@ func load_arc(errors: Array[String]) -> void:
 			line_text[line_id] = str(ld.get("text", ""))
 			lines.append({"id": line_id, "who": str(ld["who"]), "text": line_text[line_id], "fact": str(ld.get("fact", "")),
 					"trait": about})
+		var task: Dictionary = Orders.compile(e["task"], where, errors) if e.has("task") else {}
 		var when: Array[Dictionary] = []
 		if e.has("when"):
 			when = Rules.compile_world_conditions(e.get("when"), where + " when", errors)
@@ -128,6 +129,8 @@ func load_arc(errors: Array[String]) -> void:
 			"deed": str(e.get("deed", "")),
 			# Мысль Ноя, когда главная ветка случилась (канал мыслей, вид «event»; пусто — без мысли).
 			"thought": str(e.get("thought", "")),
+			# Приказ, который даёт событие (#561): виден на экране, пока не сделан и не вышел срок (Orders).
+			"task": task,
 			# Реактивное событие раз за жизнь (по умолчанию) или каждый раз, когда условие снова
 			# стало верным (once_per_loop: false).
 			"once": bool(e.get("once_per_loop", true)),
@@ -219,6 +222,8 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 		Head.note_deed(str(e["deed"]))
 	Rules.cause_link = outer
 	_depth -= 1
+	if main and not (e.get("task", {}) as Dictionary).is_empty() and not WorldState.fired_once.has(id):
+		WorldState.fired_once.append(id)  # приказ отдан — по этой отметке его видит Orders
 	if main and not (e["lines"] as Array).is_empty():
 		Perception.overhear(e["lines"])
 	# Мысль Ноя — в шаге смерти нет (мир откатится), в пассивном прогоне и расчёте срыва — тоже.

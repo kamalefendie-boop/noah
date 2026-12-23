@@ -52,6 +52,20 @@ func test_waiting_in_sight_gets_shooed() -> void:
 	assert_eq(WorldState.errand, {}, "мини-поручения нет")
 
 
+## Второй раз теми же словами не сбивает: отношение падает, ожидание идёт (#561).
+func test_same_words_do_not_stop_waiting_twice() -> void:
+	_watcher_near()
+	_wait_minutes(Errands.idler_steps / Clock.STEPS_PER_MINUTE + 2)
+	assert_eq(WorldState.wait_until, -1, "первый раз окликнули")
+	var heard: Array[String] = []
+	var ear: Callable = func(who: String, _text: String) -> void: heard.append(who)
+	Perception.overheard.connect(ear)
+	_wait_minutes(Errands.idler_steps / Clock.STEPS_PER_MINUTE + 2)
+	Perception.overheard.disconnect(ear)
+	assert_gt(WorldState.wait_until, 0, "ждёт дальше")
+	assert_eq(heard, [] as Array[String])
+
+
 func test_out_of_sight_or_hidden_nobody_shooes() -> void:
 	_watcher_near()
 	WorldState.hidden = true

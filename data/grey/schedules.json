@@ -644,7 +644,7 @@
 		},
 		{
 			"from": "d1 05:00",
-			"to": "d1 07:00",
+			"to": "d1 10:30",
 			"at": "forest_edge",
 			"do": "watch",
 			"priority": 20.0,
@@ -1652,7 +1652,7 @@
 		},
 		{
 			"from": "d1 05:40",
-			"to": "d1 09:00",
+			"to": "d1 12:00",
 			"at": "healer_tent",
 			"do": "heal",
 			"priority": 20.0,
@@ -3261,8 +3261,8 @@
 			]
 		},
 		{
-			"from": "d1 11:30",
-			"to": "d1 12:00",
+			"from": "d1 11:00",
+			"to": "d1 11:30",
 			"at": "forest_edge",
 			"do": "patrol",
 			"priority": 20.0,
@@ -4871,8 +4871,8 @@
 			]
 		},
 		{
-			"from": "d1 11:20",
-			"to": "d1 12:00",
+			"from": "d1 10:50",
+			"to": "d1 11:30",
 			"at": "forest_edge",
 			"do": "patrol",
 			"priority": 20.0,
@@ -4883,8 +4883,8 @@
 			]
 		},
 		{
-			"from": "d1 12:05",
-			"to": "d1 16:30",
+			"from": "d1 16:40",
+			"to": "d1 20:30",
 			"at": "bunk_squad_tent_2",
 			"do": "sleep",
 			"priority": 20.0,

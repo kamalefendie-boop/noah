@@ -87,6 +87,7 @@ func test_pot_and_barrels_are_solid_but_seen_over() -> void:
 		var near: Vector2i = Grid.beside(cell, WorldState.noah_cell())
 		assert_true(Grid.is_walkable(near))
 		assert_eq(Grid.metres(near, cell), 1)
+	TestKit.start_at("rp1")  # утро вторника: Ной не у самого котла
 	var pot: Vector2i = Actions.object_cells["supper_pot"]
 	Body.move_command("%d,%d" % [pot.x, pot.y], WorldState.step)
 	assert_false(WorldState.path.is_empty(), "щелчок по котлу ведёт к нему")

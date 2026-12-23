@@ -5,6 +5,7 @@ extends GutTest
 
 func before_each() -> void:
 	TestKit.reset(12345, true)
+	TestKit.start_at("rp1")  # утро вторника
 
 
 func after_each() -> void:

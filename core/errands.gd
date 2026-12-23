@@ -324,8 +324,11 @@ func _idler(s: int) -> void:
 	if s - WorldState.idler_since < idler_steps:
 		return
 	WorldState.idler_since = -1
-	stop_auto("shooed")
 	Relations.act("idle", "", [who])  # отношения (#125)
+	# Одними и теми же словами окликает раз за жизнь: дальше косится, но ждать не мешает (#561).
+	if WorldState.heard_lines.has("idler_" + who):
+		return
+	stop_auto("shooed")
 	var n: Dictionary = WorldState.npcs[who]
 	n["dir"] = Rules.dir_towards(WorldState.person_cell(who), WorldState.noah_cell())
 	Perception.overhear([{"id": "idler_" + who, "who": who, "text": idler_lines[who], "fact": ""}])
