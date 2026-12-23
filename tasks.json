@@ -198,7 +198,7 @@
       "issue": 537,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/errands.gd",
@@ -224,9 +224,10 @@
         "docs/code-notes.md",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T11:44:13+00:00",
-      "slot": true
+      "note": "Ждём проверки GitHub",
+      "updated": "2026-12-23T11:44:25+00:00",
+      "slot": true,
+      "pr": 542
     },
     "NO-540": {
       "title": "Бой: удары — чистой записью, без наводки",
