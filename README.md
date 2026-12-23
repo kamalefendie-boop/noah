@@ -30,4 +30,4 @@
 | [NO-514](https://github.com/kamalefendie-boop/noah/issues/514) | Интерфейс: наложения строк, обрезанные карты, один шрифт | В работе | agent-94490bd96fd0673a | scenes/wayfinding.gd, scenes/field_layout.gd, scenes/interactions/marks.gd, scenes/skill_cards.gd, scenes/people_page.gd, scenes/noah_page.gd, scenes/day_tasks.gd, core/display.gd, tests/test_ui_overlaps.gd, tests/test_ui_overlaps.gd.uid, tests/test_skill_cards.gd |
 | [NO-515](https://github.com/kamalefendie-boop/noah/issues/515) | Громкость по умолчанию, шрифт журнала и разговора | Свободно · ждёт NO-511 | — |  |
 | [NO-516](https://github.com/kamalefendie-boop/noah/issues/516) | Интерфейс: единый материал журнала, рамка места, кнопки (Codex) | Свободно · ждёт NO-514 | — |  |
-| [NO-518](https://github.com/kamalefendie-boop/noah/issues/518) | Портреты в бою для бойцов без лица | Свободно | — |  |
+| [NO-518](https://github.com/kamalefendie-boop/noah/issues/518) | Портреты в бою для бойцов без лица | В работе | agent-733f1fce8ed5b04f | art/portraits, scenes/portraits.gd, scenes/turn_portraits.gd, tests/test_portraits.gd |

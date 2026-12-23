@@ -276,7 +276,16 @@
       "issue": 518,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "art/portraits",
+        "scenes/portraits.gd",
+        "scenes/turn_portraits.gd",
+        "tests/test_portraits.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T06:56:33+00:00"
     }
   }
 }
