@@ -312,7 +312,7 @@
       "issue": 563,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/index.md",
@@ -323,9 +323,10 @@
         "docs/reviews/menu-2026-12-18.md",
         "docs/reviews/ux-2026-12-17.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T15:16:54+00:00",
-      "slot": true
+      "note": "Только документы",
+      "updated": "2026-12-23T15:17:05+00:00",
+      "slot": true,
+      "pr": 564
     }
   }
 }
