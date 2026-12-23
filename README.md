@@ -34,3 +34,4 @@
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | В работе | agent-94490bd96fd0673a | data/grey/dialogues/laska.dialogue, core/perception.gd |
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
+| [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |

@@ -313,6 +313,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-565": {
+      "title": "Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex)",
+      "issue": 565,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
