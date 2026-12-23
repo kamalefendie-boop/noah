@@ -38,13 +38,13 @@
       "issue": 346,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/tester-memo.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T13:32:46+00:00"
+      "note": "Текст готов, ждёт утверждения автора: claude/tester-memo.md в проекте",
+      "updated": "2026-12-23T13:32:49+00:00"
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
