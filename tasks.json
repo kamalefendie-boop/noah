@@ -131,16 +131,17 @@
       "issue": 515,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "core/settings.gd",
         "scenes/pause_page.gd",
         "tests/test_settings_page.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T09:14:36+00:00",
-      "slot": true
+      "note": "ebc5216, settings 13/13, полный GUT — CI",
+      "updated": "2026-12-23T09:14:49+00:00",
+      "slot": true,
+      "pr": 533
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
