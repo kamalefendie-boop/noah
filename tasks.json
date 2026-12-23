@@ -285,9 +285,10 @@
         "scenes/combat_motion.gd"
       ],
       "note": "Риг Mixamo; ждём CI",
-      "updated": "2026-12-23T17:42:15+00:00",
+      "updated": "2026-12-23T18:30:14+00:00",
       "slot": true,
-      "pr": 583
+      "pr": 583,
+      "merging": true
     },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
