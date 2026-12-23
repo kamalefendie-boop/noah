@@ -229,7 +229,7 @@
       "issue": 581,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "docs/index.md",
@@ -263,9 +263,10 @@
         "tests/test_thoughts.gd",
         "tests/test_turn_window.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T19:22:40+00:00",
-      "slot": true
+      "note": "Лагерь знаками; ждём CI",
+      "updated": "2026-12-23T19:22:49+00:00",
+      "slot": true,
+      "pr": 587
     },
     "NO-584": {
       "title": "Смерть глазами Ноя: взгляд держится на лице убийцы",
