@@ -17,12 +17,21 @@ const RIM: Color = Color("b98d4c")
 ## Что показано значком туши.
 const GLYPHS: Dictionary[String, String] = {
 	"death": "danger", "strike": "intent_strike", "shoot": "intent_shoot", "walk": "intent_move",
-	"free": "angry", "sleepy": "asleep", "poison": "danger", "grab": "intent_grab",
+	"watch": "fact", "note": "new_knowledge", "free": "angry", "sleepy": "asleep", "poison": "danger", "grab": "intent_grab",
 }
 const SHAPES: Dictionary[String, String] = {
 	"leg": '<path d="M11 2h8l-1 13q0 4 4 6l6 3v5H10q-2-7 0-13z"/>',
 	"aim": '<circle cx="16" cy="16" r="9" fill="none" stroke-width="2.8"/><circle cx="16" cy="16" r="2.4"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" fill="none" stroke-width="2.8" stroke-linecap="round"/>',
 	"right_click": '<rect x="7" y="3" width="18" height="26" rx="9" fill="none" stroke-width="2.4"/><path d="M16 3h1q8 0 8 9v2h-9z"/>',
+	"glass": '<path d="M7 3h18M7 29h18M9 3c0 8 5 9 5 13s-5 5-5 13h14c0-8-5-9-5-13s5-5 5-13" fill="none" stroke-width="2.4" stroke-linecap="round"/><path d="M12 27q4-7 8 0zM12 9h8l-4 5z"/>',
+	"flag": '<path d="M8 3v26" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M9 5h17l-5 6 5 6H9z"/>',
+	"loop": '<path d="M25 10A11 11 0 1 0 27 18" fill="none" stroke-width="3.4" stroke-linecap="round"/><path d="M28 3v10H18z"/>',
+	"noon": '<circle cx="16" cy="16" r="6.5"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5M6 6l3.5 3.5M22.500 22.500L26 26M26 6l-3.500 3.500M9.500 22.500L6 26" fill="none" stroke-width="2.6" stroke-linecap="round"/>',
+	"morning": '<path d="M7 24a9 9 0 0 1 18 0z"/><path d="M2 24h28M16 5v7M12.500 8.500L16 5l3.500 3.500M5 13l3 3M27 13l-3 3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+	"evening": '<path d="M7 24a9 9 0 0 1 18 0z"/><path d="M2 24h28M16 5v7M12.500 8.500L16 12l3.500-3.500M5 13l3 3M27 13l-3 3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+	"night": '<path d="M21 4a13 13 0 1 0 7 17A11 11 0 0 1 21 4z"/>',
+	"deep_night": '<path d="M17 7a11 11 0 1 0 8 15A10 10 0 0 1 17 7z"/><path d="M25 3l1.300 3.200L29.500 7.500l-3.200 1.300L25 12l-1.300-3.200-3.200-1.300 3.200-1.300z"/>',
+	"forbidden": '<circle cx="16" cy="16" r="11.500" fill="none" stroke-width="3.400"/><path d="M8 24L24 8" fill="none" stroke-width="3.400"/>',
 	"end": '<path d="M5 6l11 10L5 26zM17 6l11 10-11 10z"/>',
 	"drop": '<path d="M16 2c5 9 9 12 9 18a9 9 0 0 1-18 0c0-6 4-9 9-18z"/>',
 	"shield": '<path d="M16 2l11 4v9c0 8-6 12-11 15C11 27 5 23 5 15V6z"/>',
@@ -116,31 +125,38 @@ static func stamp(canvas: CanvasItem, name: String, at: Vector2, side: float, co
 	draw(canvas, name, at, side, color)
 
 
-## Клавиша в углу кнопки. Пробел — скобкой, как на клавиатуре.
-static func key_cap(button: Control, key: String) -> Label:
-	var cap: Label = Label.new()
-	cap.name = "Key"
-	cap.text = "␣" if key == "Space" else key
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cap.add_theme_font_override("font", Lettering.BOLD)
-	cap.add_theme_font_size_override("font_size", 13)
-	cap.add_theme_color_override("font_color", Color("1c140e"))
+## Клавиша. Пробел — скобкой, как на клавиатуре.
+static func cap(key: String, pixels: int = 13) -> Label:
+	var label: Label = Label.new()
+	label.name = "Key"
+	label.text = "␣" if key == "Space" else key
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	label.add_theme_font_override("font", Lettering.BOLD)
+	label.add_theme_font_size_override("font_size", pixels)
+	label.add_theme_color_override("font_color", Color("1c140e"))
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color("ecdfc0")
 	box.set_corner_radius_all(3)
 	box.content_margin_left = 5
 	box.content_margin_right = 5
-	cap.add_theme_stylebox_override("normal", box)
-	cap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	cap.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	cap.offset_left = 0
-	cap.offset_right = 5
-	cap.offset_top = -13
-	cap.offset_bottom = 6
-	button.add_child(cap)
-	return cap
+	label.add_theme_stylebox_override("normal", box)
+	return label
+
+
+## Клавиша в правом нижнем углу кнопки.
+static func key_cap(button: Control, key: String) -> Label:
+	var label: Label = cap(key)
+	label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	label.offset_left = 0
+	label.offset_right = 5
+	label.offset_top = -13
+	label.offset_bottom = 6
+	button.add_child(label)
+	return label
 
 
 static func slot_box(edge: Color, fill: Color = INK, width: int = 2) -> StyleBoxFlat:
@@ -173,6 +189,12 @@ static func square(button: Button, icon: Texture2D, side: float) -> void:
 	button.add_theme_stylebox_override("hover_pressed", slot_box(GOLD, Color("51371ff0")))
 	button.add_theme_stylebox_override("disabled", slot_box(Color("5a4630")))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
+## Включённый режим (крадётся): рамка и заливка светлее, пока не выключат.
+static func press(button: Button, on: bool) -> void:
+	button.add_theme_stylebox_override("normal", slot_box(JADE, Color("17312bf0")) if on else slot_box(Color("8c6b3c")))
+	button.add_theme_color_override("icon_normal_color", JADE if on else PALE)
 
 
 ## Строка знаков над целью: чем › что будет. Каждый — {tex, color, side}; раны цели — {life: [было, снимет, всего]}.

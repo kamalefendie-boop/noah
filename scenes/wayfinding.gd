@@ -17,6 +17,8 @@ var _speech_rect: Rect2
 var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
 var _trail: PackedVector2Array
+## Знак места у конца пути: запрет, подозрительное место или тень (#576).
+var _place_sign: String = ""
 var _levels: PackedInt32Array
 var _path_key: Array = []
 var _path: Array[Vector2i] = []
@@ -106,6 +108,7 @@ static func sneak_path(cell: Vector2i) -> Array[Vector2i]:
 func sneak_preview(camera: Camera3D, cell: Vector2i, sight: Dictionary[Vector2i, int]) -> void:
 	_trail.clear()
 	_levels.clear()
+	_place_sign = ""
 	warning = ""
 	if not WorldState.sneak or not WorldState.combat.is_empty() or cell.x < 0:
 		_path_key.clear()
@@ -127,9 +130,11 @@ func sneak_preview(camera: Camera3D, cell: Vector2i, sight: Dictionary[Vector2i,
 		if _levels[-1] == 0:
 			warning = "Путь на виду · поймают" if level == 2 else "Путь на виду · заметят"
 	if level == 0 and Senses.light_at(cell) < Senses.BRIGHT:
+		_place_sign = "hide"
 		warning = "Замри в тени" if Head.skill_rank("stealth") > 0 else "В тени"
 	var access: String = Perception.access_at(cell)
 	if access in ["suspicious", "forbidden"]:
+		_place_sign = access
 		var zone: String = "Вход запрещён" if access == "forbidden" else "Подозрительное место"
 		warning = zone if warning.is_empty() else warning + " · " + zone
 
@@ -170,6 +175,10 @@ func _draw_trail() -> void:
 
 func _draw() -> void:
 	_draw_trail()
+	if _place_sign != "" and not _trail.is_empty():
+		var unit: float = clampf(size.y / 900.0, 0.8, 1.4)
+		var tint: Color = UiSigns.JADE if _place_sign == "hide" else (UiSigns.RED if _place_sign == "forbidden" else UiSigns.GOLD)
+		UiSigns.stamp(self, "hide" if _place_sign == "hide" else "forbidden", _trail[-1] + Vector2(0, -38) * unit, 24.0 * unit, tint)
 	if not _outline.is_empty():
 		draw_polyline(_outline, INK, 4.0, true)
 		draw_polyline(_outline, GOLD, 2.0, true)

@@ -99,7 +99,7 @@ func _start_play() -> void:
 	_field_layout.places = _places
 	_field_layout.note = _cursor_note
 	_field_layout.marks = _marks
-	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label, _cursor_note, _identity, _replay_hint, bar._details]
+	_field_layout.obstacles = [_messages, _sun, bar._time, _errand_label, _combat_hud._label, _cursor_note, _identity, _replay_hint]
 	add_child(_field_layout)
 	_work = Control.new()
 	_work.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -247,8 +247,8 @@ func _refresh_exploration() -> void:
 	_update_work(peace)
 	var replay_above: bool = not _hud.skill_panel.visible and peace
 	_replay_hint.offset_left = 318
-	_replay_hint.offset_top = -108 if replay_above else -36
-	_replay_hint.offset_bottom = -74 if replay_above else -2
+	_replay_hint.offset_top = -126 if replay_above else -50
+	_replay_hint.offset_bottom = -78 if replay_above else -2
 	_replay_hint.offset_right = 318 + _replay_hint.get_combined_minimum_size().x
 	_sun.offset_left = -190 if peace else -162
 	_sun.offset_right = -34 if peace else -6
@@ -256,14 +256,13 @@ func _refresh_exploration() -> void:
 		if not _waiting_for_wound:
 			fight_panel.refresh()
 		fight_panel.waiting = _waiting_for_wound
-		bar.select_item(_hud.throw_item if _hud.throw_btn.visible else "")
 	if peace:
-		bar.select_item("")
 		_ctrl_hint.visible = false  # Ctrl в мирном виде подписан на самой кнопке.
-		_eye.offset_left = 131
-		_eye.offset_top = int(bar._light.position.y - bar.size.y) + 3
-		_eye.offset_right = 151
-		_eye.offset_bottom = _eye.offset_top + 15
+		# Глаз — строкой под жизнью: свет, укрытие, следы, если крадётся.
+		_eye.offset_left = 129
+		_eye.offset_top = -76
+		_eye.offset_right = 161
+		_eye.offset_bottom = -54
 		if bar.visible:
 			# Часть суток видна по дуге и солнцу или луне, словом — при наведении (#357); здесь только день.
 			bar.refresh("Ⅱ  Пауза" if Clock.menu_open else "День " + _time_words().get_slice(" ", 0))
@@ -272,7 +271,7 @@ func _refresh_exploration() -> void:
 		_eye.visible = bar.visible
 	if menu.visible:
 		_pin_menu()
-	if _identity.visible or _thought.visible or _replay_hint.visible or Clock.menu_open or bar._details.visible:
+	if _identity.visible or _thought.visible or _replay_hint.visible or Clock.menu_open:
 		_cursor_note.hide()
 
 
@@ -407,15 +406,6 @@ func _pin_menu() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if bar != null and bar._details.is_visible_in_tree() and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		bar._details.hide()
-		get_viewport().set_input_as_handled()
-		return
-	if bar != null and bar._extra.has_focus() and event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]:
-		if event.pressed and not event.echo:
-			bar._condition_input(event)
-		get_viewport().set_input_as_handled()
-		return
 	super(event)
 	if get_viewport().is_input_handled() or menu == null:
 		return

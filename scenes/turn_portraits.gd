@@ -312,9 +312,9 @@ func _lay_out(entries: Array[Dictionary]) -> void:
 	if _noah_row.visible:
 		var noah_state: String = str(entries[ni]["state"])
 		if noah_state == "done":
-			_noah_badge.text = "след. круг"
+			_noah_badge.text = "↻"
 		elif noah_state == "now":
-			_noah_badge.text = "ходит"
+			_noah_badge.text = "▸"
 		else:
-			_noah_badge.text = "через %d" % (ni - now)
+			_noah_badge.text = "› %d" % (ni - now)
 		_noah.refresh(entries[ni])

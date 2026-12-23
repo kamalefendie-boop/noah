@@ -23,6 +23,9 @@ var bar: ColorRect
 var zone_rect: ColorRect
 var precise_rect: ColorRect
 var lethal_rect: ColorRect
+## Чем остановить — клавишей под полосой, а не строкой (#576): бледная в замахе, бьётся, когда пора.
+var press: Label
+var _leg: TextureRect
 var marker: ColorRect
 ## Цель броска и часть тела.
 var target: String = ""
@@ -56,9 +59,18 @@ func _init() -> void:
 	label.add_theme_font_size_override("font_size", 15)
 	label.add_theme_constant_override("outline_size", 4)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.text = "Замах…"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.visible = false
 	mv.add_child(label)
+	_leg = TextureRect.new()
+	_leg.texture = UiSigns.tex("leg")
+	_leg.modulate = UiSigns.PALE
+	_leg.custom_minimum_size = Vector2(26, 26)
+	_leg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_leg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_leg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_leg.visible = false
+	mv.add_child(_leg)
 	bar = ColorRect.new()
 	# Ширина полосы та же, по которой расставлены зоны и вычисляется стоп.
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -78,6 +90,12 @@ func _init() -> void:
 	marker = ColorRect.new()
 	marker.color = Color(1, 0.3, 0.25)
 	bar.add_child(marker)
+	press = UiSigns.cap("Space", 20)
+	press.custom_minimum_size = Vector2(110, 28)
+	press.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	press.tooltip_text = "Остановить: пробел или щелчок"
+	mv.add_theme_constant_override("separation", 9)
+	mv.add_child(press)
 	visible = false
 
 
@@ -91,9 +109,9 @@ func show_band(width: float) -> void:
 	speed = Settings.needle_speed()
 	opened_ms = Time.get_ticks_msec()
 	visible = true
-	label.text = "Приготовься…" if grab else "Замах…"
-	if not grab and part == "leg":
-		label.text = "Бросок в ногу · лишить действия"
+	label.visible = false
+	_leg.visible = not grab and part == "leg"
+	press.modulate.a = 0.35
 	marker.position = Vector2.ZERO
 	marker.color = Color("ad9979")
 	zone_rect.visible = true
@@ -123,8 +141,10 @@ func start_pour(id: String) -> void:
 	visible = true
 	var marks: Array = Actions.dose_marks(id)
 	zone = 0.0
-	label.text = "Сыплешь: останови, когда хватит (пробел или клик)." if not marks.is_empty() \
-			else "Сыплешь… сколько — не знаешь. Останови, когда решишь (пробел или клик)."
+	_leg.visible = false
+	label.visible = true
+	label.text = "0%" if not marks.is_empty() else "?"  # без «Трав и ран» — сколько, не знаешь
+	press.modulate.a = 1.0
 	bar.custom_minimum_size = Vector2(WIDTH, 26)
 	zone_rect.visible = not marks.is_empty()
 	precise_rect.visible = not marks.is_empty()
@@ -215,11 +235,12 @@ func tick(delta: float) -> void:
 	t += delta
 	if winding and t >= 0.0 and pour == "":
 		marker.color = Color("ff795d")
-		label.text = ("В центре" if grab else "В светлой зоне") + " · Стоп — Пробел или клик"
 	var w: float = bar.size.x
+	if t >= 0.0:
+		press.modulate.a = 0.75 + 0.25 * sin(t * 9.0)
 	if pour != "":
 		if zone_rect.visible:
-			label.text = "Доза · %d%%   Стоп — Пробел или клик" % roundi(pour_pos() * 100)
+			label.text = "%d%%" % roundi(pour_pos() * 100)
 		marker.position = Vector2(pour_pos() * w - 2.0, 0)
 		if pour_pos() >= 1.0:
 			stop()  # высыпал всё
