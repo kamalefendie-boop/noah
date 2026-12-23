@@ -199,7 +199,7 @@ func on_step(s: int) -> void:
 		_finish_current()
 		if not e.is_empty():
 			_begin(e)
-			if WorldState.wait_until >= 0:
+			if WorldState.wait_until >= 0 and s == int(e["from"]):
 				stop_auto("errand")  # зовут на дело — ждать дальше нельзя (#537)
 	if WorldState.errand.is_empty() or WorldState.errand["status"] != "active":
 		if WorldState.auto_errand:
