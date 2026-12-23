@@ -20,14 +20,19 @@ func searching(who: String, cell: Vector2i, reason: String) -> void:
 		return
 	searches[who] = {"cell": cell, "reason": reason, "until": int(target[2]), "time": 0.0}
 	discoveries.erase(who)
-	Sfx.play("search_rustle")
+	_sound("search_rustle", who)
 
 
 func spotted(who: String) -> void:
 	if visible(who):
 		searches.erase(who)
 		discoveries[who] = 0.95
-		Sfx.play("watch_call")
+		_sound("watch_call", who)
+
+
+## Звук — от самого человека: слышно, с какой стороны заметили или ищут (#538).
+func _sound(event: String, who: String) -> void:
+	Sfx.play_at(event, WorldView.cell_center(WorldState.person_cell(who)))
 
 
 func caught(who: String, _what: String) -> void:

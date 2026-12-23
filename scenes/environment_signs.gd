@@ -2,6 +2,9 @@ extends Node
 ## Показывает только наблюдаемые изменения. Цель наведения и её материал остаются у WorldView.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
+## Что меняется → событие звука (data/sounds.json).
+const EVENTS: Dictionary[String, String] = {"butt": "pour_water", "cask": "empty_cask", "pots": "pots_fall",
+		"flap": "tent_flap"}
 var _bodies: Dictionary[String, MeshInstance3D] = {}
 var _kinds: Dictionary[String, String] = {}
 var _shown: Dictionary[String, String] = {}
@@ -211,11 +214,9 @@ func _respond(model: Node3D, kind: String, state: String) -> void:
 	elif kind == "pots":
 		model.scale = Vector3(.43, 1.4, .43)
 		model.create_tween().tween_property(model, "scale", Vector3.ONE, .24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if kind == "butt":
-		Sfx.play("pour_water", "step_water")
-		return
-	if kind == "cask":
-		Sfx.play("empty_cask", "step_water")
+	# Записанный звук — от самого предмета (#538); нет файла — короткий собранный кодом, как раньше.
+	if Sfx.files.has(EVENTS.get(kind, "")):
+		Sfx.play_at(EVENTS[kind], (model.get_parent() as Node3D).global_position)
 		return
 	if not _sound.has(kind):
 		_sound[kind] = _cue(kind)
