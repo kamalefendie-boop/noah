@@ -345,6 +345,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-581": {
+      "title": "Лагерь: знаки вместо слов",
+      "issue": 581,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
