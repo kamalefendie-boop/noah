@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-573 · Слияние и проверка main — NO-573
+Места PR · Codex 0/3 · Claude 2/5: NO-522, NO-540 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -31,7 +31,6 @@
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
-| [NO-573](https://github.com/kamalefendie-boop/noah/issues/573) | Второй аудит: 11 багов — встречные, сохранения, сон, подписи | На ревью | agent-b35492f5faa93813 | [PR #586](https://github.com/kamalefendie-boop/noah/pull/586) · ff53cbbfe; локальный GUT пройден (два упавших исправлены), ждём CI · core/occupancy.gd, core/occupancy_state.gd, core/body.gd, core/world.gd, core/schedules.gd, core/actions.gd, core/drama_state.gd, core/head.gd, core/responses.gd, core/relations.gd, core/timeline.gd, core/faces.gd, data/passage.json, data/thoughts.json, data/arc1/snapshots, data/arc1/paths, data/grey/snapshots, data/grey/paths, data/srok/snapshots, scenes/wayfinding.gd, scenes/main.gd, scenes/figure_labels.gd, scenes/exploration, scenes/noah_figure.gd, scenes/hud.gd, scenes/watch_feedback.gd, tests/test_audit_two.gd, tests/test_audit_two.gd.uid, tests/test_occupancy.gd, tests/test_figure_labels.gd, docs/code-notes.md, docs/world-system.md, docs/index.md |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-581](https://github.com/kamalefendie-boop/noah/issues/581) | Лагерь: знаки вместо слов | В работе | agent-733f1fce8ed5b04f | scenes/signs.gd, scenes/fight_panel.gd, scenes/minigame_band.gd, scenes/turn_portraits.gd, scenes/message_line.gd, scenes/interactions, scenes/journal_feather.gd, scenes/journal_feather.gd.uid, scenes/replay_chip.gd, scenes/replay_chip.gd.uid, tests/test_audit_fable_12_11.gd, tests/test_bug_hunt.gd, tests/test_camp_signs.gd, tests/test_combat_hud_layout.gd, tests/test_exploration.gd, tests/test_message_line.gd, tests/test_noah_panel.gd, tests/test_replay_hint.gd, tests/test_scene.gd, tests/test_thoughts.gd, tests/test_turn_window.gd |
 | [NO-584](https://github.com/kamalefendie-boop/noah/issues/584) | Смерть глазами Ноя: взгляд держится на лице убийцы | В работе | agent-864c8a764cfd3b92 | scenes/world_view.gd, scenes/death_gaze.gd, scenes/death_gaze.gd.uid, tests/test_death_gaze.gd, tests/test_death_gaze.gd.uid |
