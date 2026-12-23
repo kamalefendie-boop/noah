@@ -1,12 +1,68 @@
 {
-	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"abandon_minutes": 20,
 	"idler": {
-		"_note": "«Бездельника гоняют»: Ной ждёт («Подождать до…») на виду у того, у кого в npcs.json есть idler_line, не в месте своего поручения и не прячась, не дальше distance клеток, — через minutes минут тот окликает (реплика idler_line), ожидание прерывается. Изгоя не гоняют.",
+		"_note": "«Бездельника гоняют»: Ной ждёт («Подождать до…») на виду у того, у кого в npcs.json есть idler_line, не в месте своего поручения и не прячась, не дальше distance клеток, — через minutes минут тот окликает (реплика idler_line), ожидание прерывается. Изгоя не гоняют. rest_after — виды вечерних поручений: сделал — до следующего дела не ругают; ночью не ругают вовсе.",
 		"minutes": 10,
-		"distance": 3
+		"distance": 3,
+		"rest_after": [
+			"dinner",
+			"pots",
+			"watch"
+		]
 	},
 	"errands": [
+		{
+			"id": "firewood_mon",
+			"kind": "firewood",
+			"from": "d1 16:30",
+			"to": "d1 18:40",
+			"giver": "yon",
+			"text": "Набрать хвороста на опушке",
+			"target": "forest_edge",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"forest_edge"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "firewood"
+		},
+		{
+			"id": "dinner_mon",
+			"kind": "dinner",
+			"from": "d1 18:50",
+			"to": "d1 19:35",
+			"giver": "yon",
+			"text": "Подать ужин у костра",
+			"target": "campfire",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 5,
+			"on_done": [
+				"event:supper_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray",
+			"serves": [
+				"horst",
+				"laska",
+				"shchuka",
+				"sivy",
+				"yon"
+			],
+			"pot": "supper_pot"
+		},
 		{
 			"id": "water_tue",
 			"kind": "water",
@@ -62,7 +118,7 @@
 			"id": "dinner_tue",
 			"kind": "dinner",
 			"from": "d2 18:50",
-			"to": "d2 19:35",
+			"to": "d2 20:30",
 			"giver": "yon",
 			"text": "Подать ужин у костра",
 			"target": "campfire",

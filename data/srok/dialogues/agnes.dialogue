@@ -6,7 +6,7 @@ using World
 ~ start
 Агнес: … [if check("trust:agnes<=-1") /]
 Агнес: Говори тихо. [if not check("trust:agnes<=-1") /]
-- Там за бродом кричат. Грету ищут. [if check("fact:greta_missing") and check("time:d2 06:00-d3 12:00") /] [#fact, #uses=greta_missing] [ID:s_agnes_greta] => greta
+- Там за бродом кричат. Грету ищут. [if check("fact:greta_missing") and check("time:d1 16:00-d3 12:00") /] [#fact, #uses=greta_missing] [ID:s_agnes_greta] => greta
 - Я отнёс ему воды. [if check("flag:ulrich_watered") /] [ID:s_agnes_water] => water
 - Что Сивый говорит про деревню? [if check("trust:agnes>=0") /] [ID:s_agnes_bread] => bread
 - Ничего. [ID:s_agnes_bye] => END

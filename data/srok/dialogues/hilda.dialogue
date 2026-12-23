@@ -5,7 +5,7 @@ using World
 
 ~ start
 Хильда: Что болит? Если ничего — не мешай.
-- Кто их убил? [if check("flag:edge_dead") and check("time:d3 06:40-d4 00:00") /] [ID:s_hilda_who] => who
+- Кто их убил? [if check("flag:edge_dead") and check("time:d2 06:40-d4 00:00") /] [ID:s_hilda_who] => who
 - Что я говорю во сне? [if check("lives>=2") /] [ID:s_hilda_dream] => dream
 - Ничего. [ID:s_hilda_bye] => END
 

@@ -6,7 +6,7 @@ using World
 ~ start
 Йон: Ну? Котлы сами себя не отдраят.
 - Кто там висит? [if check("fact:hanged_man") /] [ID:s_yon_hanged] => hanged
-- Давай я сейчас за кувшином схожу. [if check("death:edge_night") and check("time:d2 20:40-d2 21:30") and check("object:watch_wine==ready") /] [ID:s_yon_jug] => jug
+- Давай я сейчас за кувшином схожу. [if check("death:edge_night") and check("time:d1 20:40-d1 21:30") and check("object:watch_wine==ready") /] [ID:s_yon_jug] => jug
 - Кто девушек украл? [if check("fact:greta_missing") /] [ID:s_yon_who] => rumor
 - Иду, иду. [ID:s_yon_bye] => END
 

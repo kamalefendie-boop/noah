@@ -4,13 +4,13 @@
 using World
 
 ~ start
-Щука: Ел сегодня? На, держи. И не говори, что от меня. [if check("time:d2 06:00-d2 18:00") /]
-Щука: Чего тебе, малой? [if not check("time:d2 06:00-d2 18:00") /]
+Щука: Ел сегодня? На, держи. И не говори, что от меня. [if check("time:d1 16:00-d1 18:50") /]
+Щука: Чего тебе, малой? [if not check("time:d1 16:00-d1 18:50") /]
 - Что там, в лесу? [ID:s_shchuka_forest] => forest
 - На чей дом ты смотришь? [if check("fact:shchuka_watches_house") and not check("fact:shchuka_sister") /] [#risky, #uses=shchuka_watches_house] [ID:s_shchuka_house] => house
 - У неё серый платок. [if check("fact:shchuka_sister") /] [#leverage, #uses=shchuka_sister, #lie=lia] [ID:s_shchuka_sister] => sister
-- Ночью они придут на опушку. [if check("any:death:edge_night|fact:not_people") and check("time:d2 06:00-d2 21:45") and not check("flag:shchuka_on_edge") /] [#fact, #risky, #lie=gans] [ID:s_shchuka_night] => night
-- Серп положили нарочно. [if check("fact:sickle_planted") and check("time:d3 06:30-d4 00:00") /] [#fact, #uses=sickle_planted] [ID:s_shchuka_sickle] => sickle
+- Ночью они придут на опушку. [if check("any:death:edge_night|fact:not_people") and check("time:d1 16:00-d1 21:45") and not check("flag:shchuka_on_edge") /] [#fact, #risky, #lie=gans] [ID:s_shchuka_night] => night
+- Серп положили нарочно. [if check("fact:sickle_planted") and check("time:d2 06:30-d4 00:00") /] [#fact, #uses=sickle_planted] [ID:s_shchuka_sickle] => sickle
 - Она говорила, что ты похож на лесника. [if check("flag:shchuka_asked") and not check("flag:shchuka_told") /] [ID:s_shchuka_told] => told
 - Ничего. [ID:s_shchuka_bye] => END
 

@@ -7,7 +7,7 @@ using World
 Ганс: Чего, малой? Садись, если не с делом.
 - Зачем вы свистите? [ID:s_gans_whistle] => whistle
 - Кто свистел третий раз? [if check("fact:third_whistle") /] [#fact, #uses=third_whistle] [ID:s_gans_third] => third
-- Не ходи сегодня на опушку. [if check("death:edge_night") and check("time:d2 06:00-d2 22:00") /] [#fact, #risky] [ID:s_gans_dont] => dont
+- Не ходи сегодня на опушку. [if check("death:edge_night") and check("time:d1 16:00-d1 22:00") /] [#fact, #risky] [ID:s_gans_dont] => dont
 - Ничего. [ID:s_gans_bye] => END
 
 ~ whistle
