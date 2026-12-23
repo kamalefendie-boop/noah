@@ -79,8 +79,9 @@ func test_wait_button_only_when_available() -> void:
 		bar.refresh_noah()
 		await wait_process_frames(1)
 		assert_true(button.is_visible_in_tree())
-		assert_eq(button.text, Camp.Bar.wait_words(WorldState.step))
-		assert_string_contains(button.text, "Ждать до ")
+		assert_eq(button.text, "", "на кнопке знак")
+		assert_string_contains(button.tooltip_text, Camp.Bar.wait_words(WorldState.step))
+		assert_eq(bar._wait_badge.texture, UiSigns.tex(Camp.Bar.wait_sign(WorldState.step)))
 		assert_eq(bar._wait_key.text, "Z")
 		assert_true(_screen.get_visible_rect().encloses(button.get_global_rect()))
 		assert_false(button.get_global_rect().intersects(bar._mode.get_global_rect()))
@@ -97,70 +98,52 @@ func test_wait_button_only_when_available() -> void:
 	assert_eq(World.queue.size(), 1, "кнопка шлёт ту же команду, что Z")
 
 
-func test_separate_gear_columns_keep_names_and_count() -> void:
+## Вещи — картинками, название — в подсказке; число ножей — на знаке ножа (#581).
+func test_gear_signs_keep_names_and_count() -> void:
 	var bar: Camp.Bar = _camp.bar
 	WorldState.items = {"hands": "", "pockets": [], "knives": 0}
 	_camp._update_player_view()
-	assert_eq(bar._hands.text, "Свободны")
-	assert_eq(bar._pockets.text, "Пусто")
-	assert_eq(bar._knives.text, "0")
-	WorldState.items = {"hands": "wine_jug", "pockets": ["file", "coins"], "knives": 2}
-	_camp._update_player_view()
-	assert_eq(bar._hands.text, ArcData.item_name("wine_jug"))
-	assert_eq(bar._pockets.text, "напильник, монеты")
-	assert_eq(bar._pockets.tooltip_text, "напильник, монеты")
-	var long_name: String = "очень длинное название вещи в руках"
-	WorldState.items["hands"] = long_name
-	WorldState.items["pockets"] = ["smoke_pot", "sleep_herbs", "laxative_herbs"]
+	assert_eq(_tips(bar._gear), ["Ножей нет", "Руки свободны", "Карманы пусты"] as Array[String])
+	WorldState.items = {"hands": "wine_jug", "pockets": ["smoke_pot", "sleep_herbs", "laxative_herbs"], "knives": 2}
 	var before: String = WorldState.fingerprint()
 	for resolution: Vector2i in SIZES:
 		_screen.size = resolution
 		_camp._update_player_view()
 		await wait_process_frames(2)
-		assert_eq(bar._hands.tooltip_text, long_name)
-		assert_eq(bar._pockets.tooltip_text, "дымовой горшок, сонная трава, слабительная трава")
-		assert_string_contains(bar._pockets.text, "+2")
-		assert_eq(bar._knives.text, "2")
-		var left: Rect2 = _camp._noah_face.get_global_rect()
-		var names: Array[String] = ["Руки", "Карманы", "Ножи"]
-		for value: Label in [bar._hands, bar._pockets, bar._knives]:
-			var heading: Label = value.get_parent().get_child(0)
-			assert_eq(heading.text, names.pop_front())
-			assert_true(value.clip_text)
-			assert_false(heading.get_global_rect().intersects(value.get_global_rect()))
-			assert_false(left.intersects(value.get_global_rect()))
-			assert_true(bar._gear.get_global_rect().encloses(value.get_global_rect()))
-			left = value.get_global_rect()
-		assert_false(left.intersects(bar._mode.get_global_rect()))
+		assert_eq(_tips(bar._gear), ["Ножи: 2", ArcData.item_name("wine_jug"), "дымовой горшок", "сонная трава",
+				"слабительная трава"] as Array[String])
+		assert_true(_screen.get_visible_rect().encloses(bar._gear.get_global_rect()))
+		for other: Control in [_camp._noah_face, bar._life, bar._states, bar._mode, bar.wait_button]:
+			assert_false(bar._gear.get_global_rect().intersects(other.get_global_rect()), str(resolution))
 	assert_eq(WorldState.fingerprint(), before)
 
-func test_urgent_state_and_reader_sizes() -> void:
+
+func _tips(row: Control) -> Array[String]:
+	var out: Array[String] = []
+	for c: Control in row.get_children():
+		if c is PanelContainer:
+			out.append(c.tooltip_text)
+	return out
+
+
+## Срочное состояние — значком у портрета, словами — в подсказке, при любом размере текста.
+func test_urgent_state_is_a_sign_with_words_in_tooltip() -> void:
 	WorldState.step = Clock.time_to_step(2, 12, 0)
 	WorldState.noah_poison = WorldState.step + 120
 	var bar: Camp.Bar = _camp.bar
-	var saved: int = Settings.text_percent
-	for percent: int in Settings.TEXT_SIZES:
-		Settings.text_percent = percent
-		for resolution: Vector2i in SIZES:
-			_screen.size = resolution
-			_camp._update_player_view()
-			await wait_process_frames(2)
-			assert_true(bar._extra.text.begins_with("! Отравлен"))
-			assert_string_contains(bar._extra.tooltip_text, "Рана отравлена")
-			var font: Font = bar._extra.get_theme_font("font")
-			var px: int = bar._extra.get_theme_font_size("font_size")
-			assert_lte(font.get_string_size(bar._extra.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, bar._extra.size.x)
-			assert_false(bar._extra.get_global_rect().intersects(bar._gear.get_global_rect()))
-			assert_true(_screen.get_visible_rect().encloses(bar._extra.get_global_rect()))
-	Settings.text_percent = saved
-	var click: InputEventMouseButton = InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	bar._condition_input(click)
-	assert_true(bar._details.visible)
-	assert_string_contains(bar._details.text, "Рана отравлена")
-	bar._condition_input(click)
-	assert_false(bar._details.visible)
+	for resolution: Vector2i in SIZES:
+		_screen.size = resolution
+		_camp._update_player_view()
+		await wait_process_frames(2)
+		var first: TextureRect = bar._states.get_child(0)
+		assert_eq(first.texture, UiSigns.tex("poison"))
+		assert_eq(first.tooltip_text, "Рана отравлена")
+		assert_false(bar._states.get_global_rect().intersects(bar._gear.get_global_rect()))
+		assert_true(_screen.get_visible_rect().encloses(bar._states.get_global_rect()))
+	WorldState.noah_poison = 0
+	_camp._update_player_view()
+	for icon: TextureRect in bar._states.get_children():
+		assert_ne(icon.texture, UiSigns.tex("poison"))
 
 
 func test_reserved_keys_and_text_persistence() -> void:

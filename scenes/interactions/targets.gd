@@ -119,10 +119,9 @@ func describe(key: String, hover: bool) -> Dictionary:
 		var title := str(Actions.actions[id].label)
 		if key.begins_with("npc:"):
 			title = title.trim_suffix(": " + ArcData.npc_name(who))
-		var detail := Actions.hint(id)
-		if detail == Actions.NO_HINT: detail = ""
+		var detail := Actions.hint(id).replace(Actions.NO_HINT, "").strip_edges()
 		if not Actions._near(Actions.actions[id]):
-			detail = (detail + " Подойди ближе.").strip_edges()
+			detail = (detail + "\nПодойди ближе.").strip_edges()
 		var row := {"role":role, "title":title, "detail":detail, "ready":true}
 		if not rows.has(row): rows.append(row)
 	var icons: Array[String] = []

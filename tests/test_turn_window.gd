@@ -49,7 +49,7 @@ func test_window_of_five_with_noah_aside() -> void:
 	assert_false(strip._right.disabled)
 	assert_eq(strip.slot(0).frame.border_width_top, 2)
 	assert_eq(strip.slot(1).frame.border_width_top, 1)
-	assert_eq(strip.noah_badge(), "через 6")
+	assert_eq(strip.noah_badge(), "› 6")
 	assert_eq(WorldState.fingerprint(), before, "полоса — только показ")
 
 
@@ -63,14 +63,14 @@ func test_arrows_scroll_within_round_and_reset_on_next_turn() -> void:
 	assert_false(strip.noah_row().visible, "Ной в окне — отдельного портрета нет")
 	_queue(["g1", "g2", "g3", "g4", "g5", "g6", Combat.NOAH, "g7"], 1)
 	assert_eq(strip.first_shown(), 1, "новый ход — окно от того, кто ходит")
-	assert_eq(strip.noah_badge(), "через 5")
+	assert_eq(strip.noah_badge(), "› 5")
 
 
 func test_noah_already_acted_shows_next_round() -> void:
 	_queue([Combat.NOAH, "g1", "g2", "g3", "g4", "g5", "g6", "g7"], 6)
 	assert_eq(strip.first_shown(), 3, "в конце круга окно сдвигается, чтобы было 5")
 	assert_eq(strip.shown(), TurnPortraits.WINDOW)
-	assert_eq(strip.noah_badge(), "след. круг")
+	assert_eq(strip.noah_badge(), "↻")
 
 
 func test_few_fighters_no_arrows() -> void:

@@ -25,16 +25,17 @@ func present(fallback: String, data: Dictionary) -> void:
 		var heading := str(action.title)
 		var row := {"y":y,"icon":Signs.icon(action.role),"title":heading,"ready":action.ready,"notes":[]}
 		width = maxf(width, font.get_string_size(heading,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+62.)
-		var line := ""
 		var limit := minf(350.,get_viewport_rect().size.x*.44)
-		for word: String in note.split(" ",false):
-			var trial := (line + " " + word).strip_edges()
-			if line != "" and font.get_string_size(trial,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x>limit:
-				row.notes.append(line)
-				line = word
-			else:
-				line = trial
-		if line!="": row.notes.append(line)
+		for part: String in note.split("\n",false):  # каждая строка подсказки — своей строкой (#581)
+			var line := ""
+			for word: String in part.split(" ",false):
+				var trial := (line + " " + word).strip_edges()
+				if line != "" and font.get_string_size(trial,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x>limit:
+					row.notes.append(line)
+					line = word
+				else:
+					line = trial
+			if line!="": row.notes.append(line)
 		for piece: String in row.notes:
 			width = maxf(width,font.get_string_size(piece,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+62.)
 		y += 38. + 19.*row.notes.size()

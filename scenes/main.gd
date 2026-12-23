@@ -274,13 +274,13 @@ func _start_play() -> void:
 		_show_toast("Попался: %s%s" % [ArcData.npc_name(who), "" if why == "" else " — " + why], MessageLine.URGENT))
 	Knowledge.fact_learned.connect(func(id: String) -> void:
 		if ArcData.fact_category(id) != "guess":
-			_show_toast(MessageLine.REMEMBER_PREFIX + ArcData.fact_text(id), MessageLine.REMEMBER))
+			_note_down(ArcData.fact_text(id)))
 	# Мысли Ноя — один канал (раздел 14): каждая система кладёт свою мысль в очередь Thoughts.
 	Knowledge.guessed.connect(func(_id: String, thought: String) -> void: _think("guess", thought))
 	Head.noah_thought.connect(func(kind: String, text: String) -> void: _think(kind, text))
 	Knowledge.guess_checked.connect(func(id: String, _ok: bool, thought: String) -> void:
 		_think("guess_checked", "%s — %s" % [thought, ArcData.fact_text(id)]))
-	Knowledge.chain_found.connect(func(text: String) -> void: _show_toast("В журнал: " + text))
+	Knowledge.chain_found.connect(_note_down)
 	# После облегчения — короткая реакция Ноя (ревью наград R2).
 	Head.relieved_now.connect(func(kind: String, _amount: int) -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
@@ -324,7 +324,9 @@ func _exit_tree() -> void:
 
 ## Скорость x5 поставило автопоручение (вернуть x1, когда оно кончится).
 var _auto_speed: bool = false
-var _replay_hint: Label
+var _replay_hint: ReplayChip
+## Новое в журнале — перо над портретом (#581).
+var feather: JournalFeather
 enum ReplayHint { UNKNOWN, NONE, PATH, FIGHT }
 var _replay_option: ReplayHint = ReplayHint.UNKNOWN
 var _eye: VisEye
@@ -1092,7 +1094,19 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_thought.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66))
 	_ctrl_hint = _key_hint(_eye, "Ctrl", Vector2(6, -24))
 	# «Повторить путь» сразу после возврата: подсказка, пока Ной ничего не сделал.
-	_replay_hint = _make_label(15)
+	feather = JournalFeather.new()
+	feather.anchor_top = 1.0
+	feather.anchor_bottom = 1.0
+	feather.offset_left = 41.0
+	feather.offset_right = 83.0
+	feather.offset_top = -190.0
+	feather.offset_bottom = -148.0
+	feather.pressed.connect(func() -> void:
+		feather.drop()
+		if not _hud.is_modal() and not _show.blocking():
+			_hud.show_journal_page("Память"))
+	layer.add_child(feather)
+	_replay_hint = ReplayChip.new()
 	_replay_hint.anchor_top = 1.0
 	_replay_hint.anchor_bottom = 1.0
 	_replay_hint.offset_left = 132.0
@@ -1100,11 +1114,6 @@ func _setup_labels() -> Array[CanvasLayer]:
 	_replay_hint.offset_bottom = -2.0
 	_replay_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_replay_hint.hide()
-	_replay_hint.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
-	_replay_hint.add_theme_stylebox_override("normal", _caption_paper())
-	_replay_hint.add_theme_color_override("font_color", Color("ffdb94"))
-	_replay_hint.mouse_filter = Control.MOUSE_FILTER_STOP
-	_replay_hint.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_replay_hint.gui_input.connect(_replay_click)
 	front.add_child(_replay_hint)
 	_edge_tone = EdgeTone.new()
@@ -1216,15 +1225,17 @@ func _update_cursor_note(delta: float) -> void:
 	if text == "" and free and _marks and not _prologue.showing():
 		text = _marks.hint()
 		if not text.is_empty(): info = _marks.card
+	if text == "" and free and WorldState.sneak and WorldState.combat.is_empty() and _view.inspect_all and _places.visible:
+		text = _places.warning
 	if text == "" and free and _rest >= CURSOR_REST and not _prologue.showing() and not _view.inspect_all:
 		var key: String = ""
 		if _view.pointed_target().begins_with("npc:") and WorldState.combat.is_empty():
 			text = ArcData.npc_name(_view.pointed_target().trim_prefix("npc:")) + " · Действия"
 		elif _view.pointed_target() != "":
 			key = "Alt"
-			text = ALT_TIP
+			text = ALT_TIP if Settings.needs_hint("Alt") else ""  # выучил — не повторяем (#581)
 		elif WorldState.combat.is_empty() and WorldState.sneak:
-			text = _places.warning if _places.visible else ""
+			text = ""  # риск и запрет — знаком на клетке (Wayfinding, #581), словами — по Alt
 		elif WorldState.combat.is_empty() and not Body.hungry() and Settings.needs_hint("Shift") and Grid.is_walkable(_view.hover_cell) \
 				and Rules.dist(WorldState.noah_cell(), _view.hover_cell) > Actions.NEAR:
 			key = "Shift"
@@ -1691,6 +1702,8 @@ func _update_replay_hint() -> void:
 		return
 	if Replay.active and not WorldState.combat.is_empty():
 		_replay_hint.text = "Повтор боя, ход %d — клик или клавиша: дальше сам" % int(WorldState.combat["turn"])
+		_replay_hint.about = ""
+		_replay_hint.running(int(WorldState.combat["turn"]))
 		_replay_hint.show()
 		return
 	var cards: bool = _hud.skill_panel.visible
@@ -1717,7 +1730,8 @@ func _update_replay_hint() -> void:
 	var left: int = maxi(0, ArcData.replay_window_minutes() - elapsed / Clock.STEPS_PER_MINUTE)
 	var remaining: String = "%d мин" % left if left > 0 else "последний миг"
 	_replay_hint.text = "%s%s · до первого действия · %s" % [key, fight, remaining]
-	_replay_hint.tooltip_text = "Выбери, до какого момента повторить путь. Доступно, пока Ной только смотрел."
+	_replay_hint.offer(float(left) / maxf(1.0, ArcData.replay_window_minutes()), fight != "", cards)
+	_replay_hint.about = "Выбери, до какого момента повторить путь. Доступно, пока Ной только смотрел."
 	_replay_hint.show()
 
 
@@ -1728,7 +1742,6 @@ func _update_player_view() -> void:
 		for l: Label in [_thought, _toast, _subtitle, _service, _cursor_note, _combat_hud._hover, _hud.minigame.label]:
 			var base: int = 19 if l == _thought or l == _subtitle or l == _toast else 16
 			l.add_theme_font_size_override("font_size", Settings.reading_size(base))
-		_replay_hint.add_theme_font_size_override("font_size", Settings.reading_size(15))
 	var player: bool = not Hud.debug
 	_errand_label.visible = player and not _hud.skill_panel.visible
 	_sun.visible = player
@@ -1764,6 +1777,12 @@ func _return_words() -> String:
 	var place: String = Snapshots.point_label(Head.current_point)
 	place = place.trim_prefix(str(DayTasks.PARTS[Clock.day_part(WorldState.step)]) + ", ")
 	return LifeWords.return_line(death, WorldState.step, place)
+
+
+## Новая запись — пером, а не строкой (#581): текст — в подсказке пера и в журнале.
+func _note_down(line: String) -> void:
+	if not _quiet():
+		feather.add(line)
 
 
 func _show_toast(text: String, kind: String = "") -> void:
@@ -2126,6 +2145,8 @@ func _start_replay(rec: int, to_fight: bool = false, target: Replay.Target = Rep
 		else:
 			Clock.paused = true
 			_replay_hint.text = "Повтор пути… Клик или клавиша — дальше сам"
+			_replay_hint.about = ""
+			_replay_hint.running(0)
 			_replay_hint.visible = true
 	else:
 		_replay_denied(Replay.start_blocker())
@@ -2241,7 +2262,6 @@ func _confirm_move() -> bool:
 		return false
 	_day.confirming = false
 	_toast.drop(DayTasks.CONFIRM)
-	_show_toast("Бросил дело.")
 	return true
 
 

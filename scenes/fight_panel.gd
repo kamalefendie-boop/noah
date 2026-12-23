@@ -16,7 +16,6 @@ var _things_key: String = ""
 var _states: HBoxContainer
 var _states_key: String = ""
 var _drawn: String = ""
-var _back: StyleBoxFlat = StyleBoxFlat.new()
 ## Удар по Ною ещё на экране: капли — прежние, пока не попадёт.
 var waiting: bool = false
 
@@ -27,23 +26,28 @@ func setup(hud: Hud) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	hud.dress_combat_buttons(SLOT)
-	_back.bg_color = Color("120d09b8")
-	_back.set_corner_radius_all(6)
-	_back.shadow_color = Color("120d0970")
-	_back.shadow_size = 6
-	_count = Label.new()
-	_count.mouse_filter = MOUSE_FILTER_IGNORE
-	_count.add_theme_font_override("font", Lettering.BOLD)
-	_count.add_theme_font_size_override("font_size", 17)
-	_count.add_theme_color_override("font_color", UiSigns.GOLD)
-	_count.add_theme_color_override("font_outline_color", Color("120c08"))
-	_count.add_theme_constant_override("outline_size", 5)
+	_count = count_label(0)
 	_count.position = Vector2(5, -1)
 	hud.throw_btn.add_child(_count)
 	_things = _row(8)
 	_states = _row(6)
 	resized.connect(_layout)
 	visibility_changed.connect(_layout)
+
+
+## Сколько таких вещей — в углу ячейки.
+static func count_label(count: int) -> Label:
+	var label: Label = Label.new()
+	label.text = str(count)
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.size_flags_vertical = SIZE_FILL
+	label.add_theme_font_override("font", Lettering.BOLD)
+	label.add_theme_font_size_override("font_size", 17)
+	label.add_theme_color_override("font_color", UiSigns.GOLD)
+	label.add_theme_color_override("font_outline_color", Color("120c08"))
+	label.add_theme_constant_override("outline_size", 5)
+	return label
 
 
 func _row(gap: int) -> HBoxContainer:
@@ -153,20 +157,38 @@ func _plan_action() -> String:
 
 
 func _draw() -> void:
+	draw_back(self, 152.0)
+	draw_life(self)
+	_draw_turn(size.y)
+
+
+## Тёмная подложка: знаки читаются и на бочке, и на костре.
+static func draw_back(canvas: Control, width: float) -> void:
+	var back: StyleBoxFlat = StyleBoxFlat.new()
+	back.bg_color = Color("120d09b8")
+	back.set_corner_radius_all(6)
+	back.shadow_color = Color("120d0970")
+	back.shadow_size = 6
+	canvas.draw_style_box(back, Rect2(120, canvas.size.y - 126, width, 84))
+
+
+## Жизнь Ноя каплями — одна на лагерь и бой.
+static func draw_life(canvas: Control) -> void:
 	var life: Array[int] = lives()
-	var h: float = size.y
-	# Тёмная подложка: точки читаются и на бочке, и на костре.
-	draw_style_box(_back, Rect2(120, h - 126, 152, 84))
+	var h: float = canvas.size.y
 	for i: int in ceili(life[1] / float(Combat.WOUND_HALVES)):
 		var at: Vector2 = Vector2(142 + 25.0 * i, h - 104)
-		UiSigns.draw(self, "drop", at, 26, Color("f0dfb42e"))
+		UiSigns.draw(canvas, "drop", at, 26, Color("f0dfb42e"))
 		var halves: int = clampi(life[0] - i * Combat.WOUND_HALVES, 0, Combat.WOUND_HALVES)
 		var t: Texture2D = UiSigns.tex("drop")
 		if halves > 0 and t != null:
 			# Половина жизни — нижняя половина капли.
 			var part: float = 1.0 if halves == Combat.WOUND_HALVES else 0.5
 			var src: Rect2 = Rect2(0, t.get_height() * (1.0 - part), t.get_width(), t.get_height() * part)
-			draw_texture_rect_region(t, Rect2(at.x - 13, at.y + 13 - 26 * part, 26, 26 * part), src, UiSigns.BLOOD)
+			canvas.draw_texture_rect_region(t, Rect2(at.x - 13, at.y + 13 - 26 * part, 26, 26 * part), src, UiSigns.BLOOD)
+
+
+func _draw_turn(h: float) -> void:
 	var move: Array[int] = steps()
 	var x: float = 140.0
 	for i: int in move[1]:
@@ -204,16 +226,21 @@ func _fill_things() -> void:
 	for c: Node in _things.get_children():
 		_things.remove_child(c)
 		c.queue_free()
-	_thing(str(WorldState.items["hands"]), "hand", "Руки свободны")
-	var pockets: Array = WorldState.items["pockets"]
-	for item: Variant in pockets:
-		_thing(str(item), "pocket", "")
-	if pockets.is_empty():
-		_thing("", "pocket", "Карманы пусты")
+	fill_things(_things)
 	_layout()
 
 
-func _thing(item: String, empty: String, words: String) -> void:
+## Руки и карманы картинками: пустая ячейка сама говорит «пусто».
+static func fill_things(row: HBoxContainer) -> void:
+	row.add_child(thing(str(WorldState.items["hands"]), "hand", "Руки свободны"))
+	var pockets: Array = WorldState.items["pockets"]
+	for item: Variant in pockets:
+		row.add_child(thing(str(item), "pocket", ""))
+	if pockets.is_empty():
+		row.add_child(thing("", "pocket", "Карманы пусты"))
+
+
+static func thing(item: String, empty: String, words: String) -> PanelContainer:
 	var slot: PanelContainer = PanelContainer.new()
 	slot.custom_minimum_size = Vector2.ONE * SLOT
 	slot.add_theme_stylebox_override("panel", UiSigns.slot_box(Color("5a4630") if item == "" else Color("8c6b3c")))
@@ -235,11 +262,15 @@ func _thing(item: String, empty: String, words: String) -> void:
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.mouse_filter = MOUSE_FILTER_IGNORE
 		slot.add_child(face)
-	_things.add_child(slot)
+	return slot
 
 
-## Тело Ноя — знаком, слова прежние: в подсказке.
 func _fill_states() -> void:
+	_states_key = fill_states(_states, states(), _states_key)
+
+
+## Тело Ноя — знаком, слова прежние: в подсказке. [знак, цвет, слова].
+static func states() -> Array[Array]:
 	var list: Array[Array] = []
 	if WorldState.noah_poison > 0:
 		list.append(["poison", Color("a9d86a"), "Рана отравлена"])
@@ -251,11 +282,15 @@ func _fill_states() -> void:
 		list.append(["sleepy", UiSigns.RED if Body.tiredness() == Body.COLLAPSING else UiSigns.GOLD, Body.sleep_icon()])
 	if WorldState.hidden:
 		list.append(["hide", UiSigns.JADE, "В укрытии"])
-	if str(list) == _states_key:
-		return
-	_states_key = str(list)
-	for c: Node in _states.get_children():
-		_states.remove_child(c)
+	return list
+
+
+## Перерисовать ряд, если он изменился. Возвращает ключ ряда.
+static func fill_states(row: HBoxContainer, list: Array[Array], key: String) -> String:
+	if str(list) == key:
+		return key
+	for c: Node in row.get_children():
+		row.remove_child(c)
 		c.queue_free()
 	for state: Array in list:
 		var icon: TextureRect = TextureRect.new()
@@ -266,4 +301,6 @@ func _fill_states() -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = MOUSE_FILTER_STOP
-		_states.add_child(icon)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		row.add_child(icon)
+	return str(list)

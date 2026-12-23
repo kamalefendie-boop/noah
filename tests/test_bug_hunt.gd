@@ -175,27 +175,15 @@ func test_hold_hint_is_written_once() -> void:
 	assert_gt(made, 0, "кнопка с удержанием нашлась")
 
 
-func test_wait_words_never_touch_the_key() -> void:
-	var bar: Bar = Bar.new()
-	add_child_autofree(bar)
-	var note: Label = Label.new()
-	var eye: Control = Control.new()
-	bar.add_child(note)
-	bar.add_child(eye)
-	bar.setup(note, eye)
-	bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	bar.size = Vector2(1280, 720)
-	var b: Button = bar.wait_button
-	for words: String in ["Ждать до дела", "Ждать до утра", "Ждать до полудня", "Ждать до вечера", "Ждать до ночи", "Ждать до глубокой ночи"]:
-		b.text = words
-		b.add_theme_font_size_override("font_size", 15 if words.length() > 16 else 17)
-		bar._layout()
-		var end: float = b.get_theme_stylebox("normal").content_margin_left + b.get_theme_font("font").get_string_size(words,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
-		var key: float = b.size.x + bar._wait_key.offset_right - bar._wait_key.get_minimum_size().x
-		assert_gt(key - end, 4.0, words)
-		assert_false(b.get_rect().intersects(bar._mode.get_rect()), words)
-		assert_false(b.get_rect().intersects(bar._gear.get_rect()), words)
+func test_every_wait_has_its_sign() -> void:
+	var seen: Dictionary = {}
+	for hour: int in range(24):
+		var step: int = Clock.time_to_step(2, hour, 0)
+		var sign_name: String = Bar.wait_sign(step)
+		assert_not_null(UiSigns.tex(sign_name), sign_name)
+		assert_string_contains(Bar.wait_words(step), "Ждать до ")
+		seen[sign_name] = true
+	assert_gt(seen.size(), 1, "знак меняется вместе со временем")
 
 
 ## После сна мир ушёл вперёд: фигура сразу на новом месте, а не едет от лежанки.
