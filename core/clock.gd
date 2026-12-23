@@ -118,11 +118,3 @@ func _idiv(a: int, b: int) -> int:
 ## Часы стоят по любой причине: окна интерфейса или открытое меню человека.
 func stopped() -> bool:
 	return paused or menu_open
-
-
-## Следующий шаг начнёт новый ход боя, а прошлый ещё идёт на экране. Проверяется перед каждым шагом:
-## в одном долгом кадре их бывает много. На сам мир не влияет — только на то, когда он шагнёт.
-func waits_show() -> bool:
-	var c: Dictionary = WorldState.combat
-	return awaits_show and shown_serial != Combat.show_serial and not c.is_empty() \
-			and (str(c.get("phase", "")) != "world" or WorldState.step >= int(c.get("resume", 0)) - 1)
