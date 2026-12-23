@@ -230,7 +230,7 @@
       "issue": 545,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "scenes/main.gd",
@@ -242,9 +242,10 @@
         "tests/test_bug_hunt.gd.uid",
         "tests/test_scene.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T12:33:10+00:00",
-      "slot": true
+      "note": "Полный GUT 1937 из 1937, повтор на свежем main",
+      "updated": "2026-12-23T12:57:50+00:00",
+      "slot": true,
+      "pr": 546
     },
     "NO-548": {
       "title": "Бой: знаки вместо слов; нож с земли — действие",
