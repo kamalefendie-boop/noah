@@ -207,10 +207,11 @@
         "tests/test_return_words.gd",
         "tests/test_novelty_replay.gd",
         "docs/code-notes.md",
-        "docs/world-system.md"
+        "docs/world-system.md",
+        "tests/test_scene.gd"
       ],
       "note": "Вечером не ругают; строка после смерти словами Ноя",
-      "updated": "2026-12-23T15:39:25+00:00",
+      "updated": "2026-12-23T15:56:03+00:00",
       "slot": true,
       "pr": 568
     },
