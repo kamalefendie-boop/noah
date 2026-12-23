@@ -42,7 +42,11 @@ static var camera_lead: bool = false
 # --- звук, графика, экран, монитор (#328; решение автора 18.12) ---------------------------------
 ## Шины звука (default_bus_layout.tres) и их подписи; громкость — доля 0..1.
 const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "Voices"]
-const DEFAULT_MASTER := 0.25
+const DEFAULT_MASTER := 0.65
+## Прежнее значение по умолчанию (до 23.12.2026): в профилях микса 1 оно стоит само — поднимаем (#515).
+const OLD_DEFAULT_MASTER := 0.25
+## Версия микса в settings.json: 2 — общая громкость по умолчанию 65 %.
+const MIX_VERSION := 2
 static var volume: Dictionary = {"Master": DEFAULT_MASTER, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
 ## Звук, когда окно игры не в фокусе.
 static var sound_unfocused: bool = true
@@ -116,6 +120,11 @@ static func load_from(path: String) -> void:
 	# Старый профиль с громким миксом. После сохранения выбор игрока имеет приоритет.
 	if not data.has("mix_version") and vol.has("Master") and (vol.Master is float or vol.Master is int) and float(vol.Master) <= 1.:
 		volume.Master = minf(volume.Master, DEFAULT_MASTER)
+	# Микс 1: 25 % общей громкости проставлялись сами (по умолчанию или срезом старого профиля) —
+	# поднимаем до нового значения. Другое число — выбор игрока, его не трогаем (#515).
+	var mix: Variant = data.get("mix_version")
+	if (mix is float or mix is int) and int(mix) < MIX_VERSION and is_equal_approx(float(volume.Master), OLD_DEFAULT_MASTER):
+		volume.Master = DEFAULT_MASTER
 	sound_unfocused = not (data.get("sound_unfocused") is bool) or data["sound_unfocused"]
 	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
 	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
@@ -155,7 +164,7 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead_on": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "auto_end_turn": auto_end_turn, "volume": volume, "mix_version": 1, "sound_unfocused": sound_unfocused,
+			"camera_lead_on": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "auto_end_turn": auto_end_turn, "volume": volume, "mix_version": MIX_VERSION, "sound_unfocused": sound_unfocused,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
