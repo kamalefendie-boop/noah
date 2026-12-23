@@ -243,6 +243,7 @@
         "data/arc1/paths",
         "data/grey/snapshots",
         "data/grey/paths",
+        "data/srok/snapshots",
         "scenes/wayfinding.gd",
         "scenes/main.gd",
         "scenes/figure_labels.gd",
@@ -253,12 +254,13 @@
         "tests/test_audit_two.gd",
         "tests/test_audit_two.gd.uid",
         "tests/test_occupancy.gd",
+        "tests/test_figure_labels.gd",
         "docs/code-notes.md",
         "docs/world-system.md",
         "docs/index.md"
       ],
       "note": "",
-      "updated": "2026-12-23T17:24:14+00:00"
+      "updated": "2026-12-23T18:44:50+00:00"
     },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
