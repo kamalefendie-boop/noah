@@ -1,6 +1,6 @@
 extends RefCounted
 ## Для команд без графики: выполнить работу для заглушек тестов (ArcData.TEST_ARC) и для каждой
-## арки игры из data/arcs.json. Арка игры — серая (её содержание автору не пересказывать).
+## арки игры и пробы (drafts) из data/arcs.json. Арка игры — серая (её содержание автору не пересказывать).
 
 
 static func run(work: Callable) -> bool:
@@ -10,6 +10,8 @@ static func run(work: Callable) -> bool:
 	ArcData.arcs_override = []
 	for a: Dictionary in ArcData.arcs():
 		configs.append({"override": [], "id": str(a["id"])})
+	for d: Variant in drafts():  # пробы — тоже (#566)
+		configs.append({"override": [d], "id": str((d as Dictionary)["id"])})
 	for c: Dictionary in configs:
 		ArcData.arcs_override = c["override"]
 		ArcData.clear_cache()
@@ -20,3 +22,9 @@ static func run(work: Callable) -> bool:
 			all_ok = false
 	ArcData.arcs_override = []
 	return all_ok
+
+
+## Пробы — арки в работе (arcs.json → drafts): в цепочку игры не входят, запускаются отдельно (scenes/draft.tscn).
+static func drafts() -> Array:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ArcData.ARCS_FILE))
+	return (parsed as Dictionary).get("drafts", []) if parsed is Dictionary else []

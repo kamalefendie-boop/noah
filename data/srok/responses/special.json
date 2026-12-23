@@ -1,0 +1,158 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"roles": {},
+	"responses": [
+		{
+			"id": "g_last_words_any",
+			"type": "died",
+			"kind": "last_words",
+			"text": "{имя}: «Холодно… почему так холодно…»"
+		},
+		{
+			"id": "g_last_words_drinker",
+			"type": "died",
+			"kind": "last_words",
+			"traits": {
+				"who": "drinks"
+			},
+			"text": "{имя}: «Налей… ещё одну… и всё.»"
+		},
+		{
+			"id": "g_thought_own_wound",
+			"type": "wounded",
+			"kind": "thought",
+			"participants": {
+				"who": "noah"
+			},
+			"text": "Течёт. Зажать и идти. Не падать."
+		},
+		{
+			"id": "g_thought_found_coins",
+			"type": "item_found",
+			"kind": "thought",
+			"participants": {
+				"who": "noah",
+				"item": "coins"
+			},
+			"cooldown": 480,
+			"text": "Моё теперь. Лишь бы никто не видел."
+		},
+		{
+			"id": "g_thought_found_laxative",
+			"type": "item_found",
+			"kind": "thought",
+			"participants": {
+				"who": "noah",
+				"item": "laxative_herbs"
+			},
+			"cooldown": 480,
+			"text": "Моё теперь. Лишь бы никто не видел."
+		},
+		{
+			"id": "g_thought_found_bread",
+			"type": "item_found",
+			"kind": "thought",
+			"participants": {
+				"who": "noah",
+				"item": "bread"
+			},
+			"cooldown": 480,
+			"text": "Хлеб. Спрятать, пока не отняли."
+		},
+		{
+			"id": "g_recall_debt",
+			"type": "noah_acted",
+			"kind": "recall",
+			"past": "relation_changed",
+			"once": true,
+			"text": "{имя}: «А, опять ты, малой.»"
+		},
+		{
+			"id": "g_met_dead_any",
+			"type": "died",
+			"kind": "met_dead",
+			"text": "{имя}… Дышит. Говорит. А я видел это тело в крови."
+		},
+		{
+			"id": "g_met_dead_agnes",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "agnes"
+			},
+			"text": "Агнес. Идёт, босая. Живая. Только бы не смотреть слишком долго."
+		},
+		{
+			"id": "g_met_dead_shchuka",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "shchuka"
+			},
+			"text": "Щука щурится на солнце. Он не помнит, как лежал. Я помню."
+		},
+		{
+			"id": "g_met_dead_sivy",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "sivy"
+			},
+			"text": "Сивый. Опять ходит, опять дышит. Жаль."
+		},
+		{
+			"id": "g_met_dead_yon",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "yon"
+			},
+			"text": "Йон ворчит над котлом. Никогда не думал, что обрадуюсь."
+		},
+		{
+			"id": "g_last_words_agnes",
+			"type": "died",
+			"kind": "last_words",
+			"participants": {
+				"who": "agnes"
+			},
+			"text": "Агнес: «Вот и всё… Хорошо.»"
+		},
+		{
+			"id": "g_last_words_shchuka",
+			"type": "died",
+			"kind": "last_words",
+			"participants": {
+				"who": "shchuka"
+			},
+			"text": "Щука: «Птичку… ей отдай. Скажи — лесник был…»"
+		},
+		{
+			"id": "g_last_words_sivy",
+			"type": "died",
+			"kind": "last_words",
+			"participants": {
+				"who": "sivy"
+			},
+			"text": "Сивый: «Не так… Не как крыса…»"
+		},
+		{
+			"id": "s_met_dead_gans",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "gans"
+			},
+			"text": "Ганс ест кашу. У него нет дыры в горле. Ещё нет."
+		},
+		{
+			"id": "s_met_dead_diter",
+			"type": "died",
+			"kind": "met_dead",
+			"participants": {
+				"who": "diter"
+			},
+			"text": "Дитер зевает. Он не знает, что вчера я выбрал его."
+		}
+	]
+}

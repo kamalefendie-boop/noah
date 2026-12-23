@@ -1,0 +1,37 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"commands": [
+		{
+			"at": "d2 10:20",
+			"cmd": "action:eat_bread"
+		},
+		{
+			"at": "d2 19:40",
+			"cmd": "action:eat_supper"
+		},
+		{
+			"at": "d2 20:10",
+			"cmd": "move:65,98"
+		},
+		{
+			"at": "d2 21:00",
+			"cmd": "action:sleep_bedding"
+		},
+		{
+			"at": "d3 10:20",
+			"cmd": "action:eat_bread"
+		},
+		{
+			"at": "d3 21:10",
+			"cmd": "action:eat_supper"
+		},
+		{
+			"at": "d3 21:30",
+			"cmd": "move:65,98"
+		},
+		{
+			"at": "d3 22:00",
+			"cmd": "action:sleep_bedding"
+		}
+	]
+}

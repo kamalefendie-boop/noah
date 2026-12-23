@@ -1,0 +1,807 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"actions": [
+		{
+			"id": "take_wine",
+			"verb": "steal",
+			"label": "Отлить вина в кувшин",
+			"target": "object:wine_barrel",
+			"requires": [
+				"!object:wine_barrel==empty",
+				"!item:wine_jug"
+			],
+			"effects": [
+				"item_give:wine_jug"
+			],
+			"duration": 1,
+			"noise": 1,
+			"suspicious_to": [
+				"yon",
+				"horst"
+			]
+		},
+		{
+			"id": "pour_wine",
+			"chain_text": "Подлил вина — {name}",
+			"verb": "use_item",
+			"label": "Подлить вина",
+			"target": "npc:*",
+			"target_if": [
+				"doing:@==drink"
+			],
+			"requires": [
+				"item:wine_jug"
+			],
+			"effects": [
+				"item_take:wine_jug",
+				"wine:@"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [
+						"state:@.drunk>=1"
+					],
+					"text": "Ещё кружка — и свалится."
+				}
+			]
+		},
+		{
+			"id": "spike_drink_sleep",
+			"verb": "sabotage",
+			"label": "Подсыпать сонной травы в кружку",
+			"target": "npc:*",
+			"target_if": [
+				"any:doing:@==drink|doing:@==dine"
+			],
+			"requires": [
+				"item:sleep_herbs"
+			],
+			"effects": [
+				"item_take:sleep_herbs"
+			],
+			"dose": "sleep_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "spike_drink_laxative",
+			"verb": "sabotage",
+			"label": "Подсыпать слабительного в кружку",
+			"target": "npc:*",
+			"target_if": [
+				"any:doing:@==drink|doing:@==dine"
+			],
+			"requires": [
+				"item:laxative_herbs"
+			],
+			"effects": [
+				"item_take:laxative_herbs"
+			],
+			"dose": "laxative_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "steal_herbs",
+			"verb": "steal",
+			"label": "Стащить сонной травы",
+			"target": "zone:healer_tent",
+			"requires": [
+				"!item:sleep_herbs"
+			],
+			"effects": [
+				"item_give:sleep_herbs"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": []
+		},
+		{
+			"id": "steal_laxative",
+			"verb": "steal",
+			"label": "Стащить слабительной травы",
+			"target": "zone:healer_tent",
+			"requires": [
+				"!item:laxative_herbs"
+			],
+			"effects": [
+				"item_give:laxative_herbs"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": []
+		},
+		{
+			"id": "spike_common_sleep",
+			"chain_text": "Подсыпал сонной травы — {name}",
+			"verb": "sabotage",
+			"label": "Подсыпать сонной травы",
+			"target": "object:*",
+			"target_kind": "common",
+			"requires": [
+				"item:sleep_herbs",
+				"skill:cooking>=2"
+			],
+			"effects": [
+				"item_take:sleep_herbs",
+				"object:@=drugged"
+			],
+			"dose": "sleep_herbs",
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Выпьют все, кто подойдёт. Каждому — по его мере."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "spike_common_laxative",
+			"verb": "sabotage",
+			"label": "Подсыпать слабительного",
+			"target": "object:*",
+			"target_kind": "common",
+			"requires": [
+				"item:laxative_herbs",
+				"skill:cooking>=2"
+			],
+			"effects": [
+				"item_take:laxative_herbs",
+				"object:@=drugged"
+			],
+			"dose": "laxative_herbs",
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [
+				"yon",
+				"horst",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Выпьют все, кто подойдёт. Каждому — по его мере."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "serve_bowl_sleep",
+			"verb": "sabotage",
+			"label": "Сонной травы в миску",
+			"target": "serve:*",
+			"requires": [
+				"item:sleep_herbs",
+				"skill:cooking>=3"
+			],
+			"effects": [
+				"item_take:sleep_herbs"
+			],
+			"dose": "sleep_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "serve_bowl_laxative",
+			"verb": "sabotage",
+			"label": "Слабительного в миску",
+			"target": "serve:*",
+			"requires": [
+				"item:laxative_herbs",
+				"skill:cooking>=3"
+			],
+			"effects": [
+				"item_take:laxative_herbs"
+			],
+			"dose": "laxative_herbs",
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			],
+			"hint": [
+				{
+					"if": [
+						"!skill:herbs_wounds>=2"
+					],
+					"text": "Не знаю, сколько сыпать."
+				},
+				{
+					"if": [],
+					"text": "Знаю меру. Главное — не пересыпать."
+				}
+			],
+			"deed": "poisoned"
+		},
+		{
+			"id": "saw_polearm",
+			"verb": "sabotage",
+			"label": "Подпилить древко",
+			"target": "object:*",
+			"target_kind": "polearm",
+			"target_if": [
+				"object:@==ok"
+			],
+			"requires": [
+				"item:file"
+			],
+			"effects": [
+				"object:@=sawn"
+			],
+			"duration": 5,
+			"noise": 2,
+			"suspicious_to": [
+				"horst",
+				"sivy",
+				"shchuka",
+				"laska"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Сломается на первом ударе."
+				}
+			]
+		},
+		{
+			"id": "steal_coins",
+			"verb": "steal",
+			"label": "Стянуть монеты из казны",
+			"target": "zone:laska_tent",
+			"requires": [
+				"!item:coins"
+			],
+			"effects": [
+				"item_give:coins"
+			],
+			"duration": 2,
+			"noise": 1,
+			"suspicious_to": [
+				"laska",
+				"horst"
+			]
+		},
+		{
+			"id": "find_file",
+			"verb": "errand",
+			"label": "Взять напильник у кухни",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"!item:file"
+			],
+			"effects": [
+				"item_give:file"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "pick_stone",
+			"verb": "errand",
+			"label": "Подобрать камень",
+			"target": "zone:yard",
+			"requires": [
+				"!item:stone"
+			],
+			"effects": [
+				"item_give:stone"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "treat_poison_self",
+			"verb": "",
+			"label": "Промыть рану травами",
+			"target": "self",
+			"requires": [
+				"poisoned",
+				"skill:herbs_wounds>=1"
+			],
+			"effects": [
+				"cure:poison"
+			],
+			"duration": 10,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "hilda_treat_poison",
+			"verb": "",
+			"label": "Попросить Хильду промыть рану",
+			"target": "npc:hilda",
+			"requires": [
+				"poisoned"
+			],
+			"effects": [
+				"cure:poison"
+			],
+			"duration": 15,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "gather_wound_herbs",
+			"verb": "",
+			"label": "Нарвать трав от ран",
+			"target": "zone:forest_edge",
+			"requires": [
+				"!item:wound_herbs"
+			],
+			"effects": [
+				"item_give:wound_herbs"
+			],
+			"duration": 15
+		},
+		{
+			"id": "treat_wound_self",
+			"verb": "",
+			"label": "Перевязать рану травами",
+			"target": "self",
+			"requires": [
+				"wounded",
+				"skill:herbs_wounds>=1",
+				"item:wound_herbs"
+			],
+			"effects": [
+				"item_take:wound_herbs",
+				"heal_in:60,2"
+			],
+			"duration": 15
+		},
+		{
+			"id": "hilda_treat_wound",
+			"verb": "",
+			"label": "Попросить Хильду перевязать",
+			"target": "npc:hilda",
+			"requires": [
+				"wounded"
+			],
+			"effects": [
+				"heal_in:60,2"
+			],
+			"duration": 10
+		},
+		{
+			"id": "spite_yon_porridge",
+			"verb": "sabotage",
+			"label": "Плюнуть Йону в кашу",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"grudge:yon=petty"
+			],
+			"effects": [
+				"spite:yon"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			]
+		},
+		{
+			"id": "sit_with_shchuka",
+			"verb": "",
+			"label": "Посидеть со Щукой у костра",
+			"target": "npc:shchuka",
+			"requires": [
+				"at:shchuka,campfire"
+			],
+			"effects": [
+				"closeness:shchuka"
+			],
+			"duration": 20,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "eat_supper",
+			"verb": "",
+			"label": "Съесть похлёбку",
+			"target": "self",
+			"requires": [
+				"item:supper_bowl"
+			],
+			"effects": [
+				"item_take:supper_bowl",
+				"eat"
+			],
+			"duration": 10
+		},
+		{
+			"id": "eat_bread",
+			"verb": "",
+			"label": "Съесть хлеб",
+			"target": "self",
+			"requires": [
+				"item:bread"
+			],
+			"effects": [
+				"item_take:bread",
+				"eat"
+			],
+			"duration": 5
+		},
+		{
+			"id": "sleep_bedding",
+			"verb": "",
+			"label": "Лечь спать",
+			"target": "zone:kitchen_tent",
+			"requires": [],
+			"effects": [
+				"sleep"
+			],
+			"duration": 1
+		},
+		{
+			"id": "nudge_dice",
+			"verb": "",
+			"label": "Толкнуть бочонок под костями",
+			"target": "zone:campfire",
+			"requires": [
+				"flag:dice_on",
+				"near:gans,noah"
+			],
+			"effects": [
+				"set:dice_nudged"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [
+				"diter"
+			],
+			"chain_text": "Толкнул бочонок",
+			"hint": [
+				{
+					"if": [],
+					"text": "Одного из них ночью не станет. Выберу я."
+				}
+			]
+		},
+		{
+			"id": "water_wine",
+			"verb": "sabotage",
+			"label": "Долить в кувшин дозора воды",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"object:watch_wine==ready"
+			],
+			"effects": [
+				"object:watch_wine=watered"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [
+				"yon"
+			],
+			"chain_text": "Разбавил вино дозора",
+			"hint": [
+				{
+					"if": [],
+					"text": "Трезвый часовой слышит лучше."
+				}
+			]
+		},
+		{
+			"id": "spill_wine",
+			"verb": "sabotage",
+			"label": "Опрокинуть кувшин дозора",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"object:watch_wine==ready"
+			],
+			"effects": [
+				"object:watch_wine=gone",
+				"set:watch_sober",
+				"trust:yon-1"
+			],
+			"duration": 1,
+			"noise": 2,
+			"suspicious_to": [
+				"yon"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Йон услышит."
+				}
+			]
+		},
+		{
+			"id": "bang_pot",
+			"verb": "",
+			"label": "Загреметь котлом на весь лагерь",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"any:death:edge_night|fact:not_people|fact:forest_silent",
+				"time:d2 22:00-d2 22:35"
+			],
+			"effects": [
+				"set:edge_alarm",
+				"noise:yon,14",
+				"trust:yon-1",
+				"count:camp_suspicion+1"
+			],
+			"duration": 1,
+			"noise": 8,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Проснутся все. И спросят, с чего я орал."
+				}
+			]
+		},
+		{
+			"id": "take_jug",
+			"verb": "",
+			"label": "Забрать пустой кувшин у дозора",
+			"target": "zone:forest_edge",
+			"requires": [
+				"flag:jug_asked",
+				"flag:watch_drank",
+				"!flag:edge_danger",
+				"!flag:jug_taken"
+			],
+			"effects": [
+				"set:jug_taken",
+				"trust:yon+1"
+			],
+			"duration": 6,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Ганс не откликнулся. Спит, наверное."
+				}
+			]
+		},
+		{
+			"id": "take_sickle",
+			"verb": "",
+			"label": "Забрать серп",
+			"target": "zone:forest_edge",
+			"requires": [
+				"object:edge_sickle==lying",
+				"!item:sickle",
+				"!flag:edge_danger"
+			],
+			"effects": [
+				"item_give:sickle",
+				"object:edge_sickle=taken"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Без серпа винить деревню нечем. Найдут у меня — повесят меня."
+				}
+			]
+		},
+		{
+			"id": "boots_day",
+			"verb": "",
+			"label": "Снять сапоги с висельника",
+			"target": "zone:ford",
+			"requires": [
+				"flag:boots_asked",
+				"!flag:boots_gone",
+				"time:d2 17:00-d2 20:30"
+			],
+			"effects": [
+				"set:boots_gone",
+				"item_give:boots",
+				"event:boots_seen"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Дерево видно из деревни."
+				}
+			]
+		},
+		{
+			"id": "boots_night",
+			"verb": "",
+			"label": "Снять сапоги с висельника",
+			"target": "zone:ford",
+			"requires": [
+				"flag:boots_asked",
+				"!flag:boots_gone",
+				"any:daypart:night|daypart:deep_night"
+			],
+			"effects": [
+				"set:boots_gone",
+				"item_give:boots"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Темно. С того берега не увидят."
+				}
+			]
+		},
+		{
+			"id": "boots_to_yon",
+			"verb": "",
+			"label": "Отдать Йону сапоги",
+			"target": "npc:yon",
+			"requires": [
+				"item:boots"
+			],
+			"effects": [
+				"item_take:boots",
+				"trust:yon+1",
+				"item_give:bread"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "water_ulrich",
+			"verb": "",
+			"label": "Дать Ульриху воды",
+			"target": "npc:ulrich",
+			"requires": [
+				"flag:agnes_asked",
+				"!flag:ulrich_watered"
+			],
+			"effects": [
+				"set:ulrich_watered",
+				"trust:ulrich+2",
+				"trust:agnes+2"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "sickle_ulrich",
+			"verb": "",
+			"label": "Отдать Ульриху серп",
+			"target": "npc:ulrich",
+			"requires": [
+				"item:sickle"
+			],
+			"effects": [
+				"item_take:sickle",
+				"learn:sickle_is_greta",
+				"event:sickle_given"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Он узнает его. И спросит, где взял."
+				}
+			]
+		},
+		{
+			"id": "sickle_horst",
+			"verb": "",
+			"label": "Отдать серп Хорсту",
+			"target": "npc:horst",
+			"requires": [
+				"item:sickle"
+			],
+			"effects": [
+				"item_take:sickle",
+				"learn:horst_blames_village",
+				"set:horst_sickle_late",
+				"trust:horst+1"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Он верит тому, что можно подержать."
+				}
+			]
+		},
+		{
+			"id": "hide_ribbon",
+			"verb": "steal",
+			"label": "Вытащить ленту из мешка Вероники",
+			"target": "zone:whores_tent",
+			"requires": [
+				"fact:veronika_ribbon",
+				"!flag:ribbon_moved",
+				"time:d2 06:00-d3 17:25"
+			],
+			"effects": [
+				"set:ribbon_moved",
+				"item_give:ribbon"
+			],
+			"duration": 2,
+			"noise": 0,
+			"suspicious_to": [
+				"veronika",
+				"matilda"
+			],
+			"hint": [
+				{
+					"if": [],
+					"text": "Найдут у меня — не поверят, что спасал."
+				}
+			]
+		}
+	]
+}

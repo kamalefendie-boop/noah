@@ -1,0 +1,43 @@
+# Йон (арка «Срок», проба; #566)
+# who: yon
+# label: Заговорить
+using World
+
+~ start
+Йон: Ну? Котлы сами себя не отдраят.
+- Кто там висит? [if check("fact:hanged_man") /] [ID:s_yon_hanged] => hanged
+- Давай я сейчас за кувшином схожу. [if check("death:edge_night") and check("time:d2 20:40-d2 21:30") and check("object:watch_wine==ready") /] [ID:s_yon_jug] => jug
+- Кто девушек украл? [if check("fact:greta_missing") /] [ID:s_yon_who] => rumor
+- Иду, иду. [ID:s_yon_bye] => END
+
+~ hanged
+Йон: Косой висит. Дурак.
+Йон: Не за девку висит — за то, что не спросил. Запомни разницу, щенок, она тебе пригодится.
+=> END
+
+~ jug
+Йон: Сам напросился? Ну тащи. Только до капли донеси.
+do apply("object:watch_wine=gone")
+do apply("item_give:wine_jug")
+do apply("set:watch_sober")
+=> END
+
+~ rumor
+Йон: А кому надо, чтоб кто?
+- Правду. [ID:s_yon_truth] => truth
+- Скажи, что гоблины. [if check("item:wine_jug") /] [ID:s_yon_goblins]
+	do apply("item_take:wine_jug")
+	do apply("set:rumor_goblins")
+	=> paid
+- Скажи, что Сивый. [if check("item:wine_jug") /] [#risky] [ID:s_yon_sivy]
+	do apply("item_take:wine_jug")
+	do apply("set:rumor_sivy")
+	=> paid
+
+~ truth
+Йон: Правда бесплатная. Потому её никто и не берёт.
+=> END
+
+~ paid
+Йон: Вот это разговор. К вечеру пол-лагеря будет знать.
+=> END
