@@ -212,28 +212,6 @@
       "note": "",
       "updated": "2026-12-23T12:28:25+00:00"
     },
-    "NO-543": {
-      "title": "Объёмный звук: слева — в левом наушнике, звонкое не глохнет",
-      "issue": 543,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "scenes/sound_ear.gd",
-        "scenes/sfx.gd",
-        "scenes/fire_sound.gd",
-        "scenes/water_sound.gd",
-        "data/sounds.json",
-        "tests/test_sound_ear.gd",
-        "assets/sound"
-      ],
-      "note": "8f3fb005: разведение 6→20 дБ, фильтр выключен. Звуковые тесты зелёные, полный GUT — в Actions",
-      "updated": "2026-12-23T12:40:56+00:00",
-      "slot": true,
-      "pr": 544,
-      "merging": true
-    },
     "NO-545": {
       "title": "Поиск ошибок 23.12: семь мелких и средних",
       "issue": 545,

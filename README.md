@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-537, NO-543, NO-545 · Слияние и проверка main — NO-543
+Места PR · Codex 0/3 · Claude 2/5: NO-537, NO-545 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -29,5 +29,4 @@
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-537](https://github.com/kamalefendie-boop/noah/issues/537) | Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти | На ревью | agent-864c8a764cfd3b92 | [PR #542](https://github.com/kamalefendie-boop/noah/pull/542) · Ждём проверки GitHub · core/errands.gd, core/body.gd, core/thoughts.gd, core/knowledge.gd, core/catches.gd, data/thoughts.json, data/traits.json, scenes/life_words.gd, scenes/day_tasks.gd, scenes/quiet_thoughts.gd, tests/test_day_tasks.gd, tests/test_thoughts.gd, tests/test_faces.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, tests/test_interject.gd, tests/test_knowledge.gd, tests/test_responses_special.gd, tests/test_second_day.gd, tests/test_second_day.gd.uid, docs/code-notes.md, docs/world-system.md |
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | В работе | agent-94490bd96fd0673a | scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
-| [NO-543](https://github.com/kamalefendie-boop/noah/issues/543) | Объёмный звук: слева — в левом наушнике, звонкое не глохнет | На ревью | agent-ada03fdd764a1012 | [PR #544](https://github.com/kamalefendie-boop/noah/pull/544) · 8f3fb005: разведение 6→20 дБ, фильтр выключен. Звуковые тесты зелёные, полный GUT — в Actions · scenes/sound_ear.gd, scenes/sfx.gd, scenes/fire_sound.gd, scenes/water_sound.gd, data/sounds.json, tests/test_sound_ear.gd, assets/sound |
 | [NO-545](https://github.com/kamalefendie-boop/noah/issues/545) | Поиск ошибок 23.12: семь мелких и средних | В работе | agent-b35492f5faa93813 | scenes/main.gd, scenes/hud.gd, scenes/world_view.gd, scenes/exploration/bar.gd, scenes/levels/camp_motion.gd, tests/test_bug_hunt.gd, tests/test_bug_hunt.gd.uid, tests/test_scene.gd |
