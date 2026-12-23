@@ -130,6 +130,14 @@ func setup(source: Label, eye: Control) -> void:
 	_layout()
 
 
+## Ширина «Подождать»: длинные слова («Ждать до глубокой ночи») не залезают под букву клавиши (#545).
+func _wait_width() -> float:
+	var words: float = wait_button.get_theme_font("font").get_string_size(wait_button.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, wait_button.get_theme_font_size("font_size")).x
+	var key: float = _wait_key.get_minimum_size().x - _wait_key.offset_right
+	return maxf(184.0, ceilf(wait_button.get_theme_stylebox("normal").content_margin_left + words + key + 8.0))
+
+
 ## Клавиша у правого края кнопки.
 func _key_label(b: Button, key: String) -> Label:
 	var l: Label = Ink.line(b, key, 13, Ink.GOLD)
@@ -167,7 +175,7 @@ func _layout() -> void:
 	_task.size = Vector2(clampf(size.x * 0.35, 240, 520), 0)
 	_mode.size = Vector2(154, 36)
 	_mode.position = Vector2(size.x - 177, size.y - 57)
-	wait_button.size = Vector2(184, 36)
+	wait_button.size = Vector2(_wait_width(), 36)
 	wait_button.position = Vector2(_mode.position.x - wait_button.size.x - 8, size.y - 57)
 	# Вещи — между строкой состояния Ноя и кнопками справа (#337: появилась «Подождать»).
 	var left: float = 310.0
@@ -343,8 +351,11 @@ func refresh_noah() -> void:
 	_mode.tooltip_text = "Ctrl — переключить скрытность"
 	_mode.disabled = WorldState.noah_frozen()
 	_mode_key.modulate.a = MainScene.key_alpha("Ctrl")
-	wait_button.text = wait_words(WorldState.step)
-	wait_button.add_theme_font_size_override("font_size", 15 if wait_button.text.length() > 16 else 17)
+	var words: String = wait_words(WorldState.step)
+	if wait_button.text != words:
+		wait_button.text = words
+		wait_button.add_theme_font_size_override("font_size", 15 if words.length() > 16 else 17)
+		_layout()
 	wait_button.tooltip_text = "Время пойдёт быстрее. Событие поблизости прервёт ожидание."
 	wait_button.visible = not combat and Errands.can_wait()
 	wait_button.disabled = WorldState.noah_frozen()

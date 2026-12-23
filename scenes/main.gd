@@ -1987,6 +1987,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match key.keycode:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
 				var i: int = int(key.keycode - KEY_1)
+				if _hud.journal.visible:
+					return  # журнал закрывает ответы и карты: вслепую не выбираем (#545)
 				if _hud.skill_panel.visible and i < 3:
 					_hud.take_card(i)
 				elif Dialogues.is_open() or Catches.offer_open():
@@ -2005,7 +2007,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				if _hud.minigame.visible:
 					_hud.stop_minigame()
-				elif Dialogues.is_open() and Dialogues.repeat_option() != "":
+				elif not _hud.journal.visible and Dialogues.is_open() and Dialogues.repeat_option() != "":
 					_hud.say_repeat()  # «Откуда знаешь?»: прошлый ответ одним нажатием
 				elif Combat.is_noah_turn() and not _hud.is_modal():  # К11
 					if not _playing():
@@ -2024,12 +2026,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				_request_replay(key.shift_pressed)
 			KEY_F:
 				# Повернуться к курсору в свой ход боя (удар вне очереди, если подставил спину).
-				if Combat.is_noah_turn() and not _playing():
+				if Combat.is_noah_turn() and not _hud.is_modal() and not _playing():
 					var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 					if cell != Vector2i(-1, -1) and cell != CombatGrid.noah():
 						_submit("cface:%d" % Rules.dir_towards(CombatGrid.noah(), cell))
 			KEY_CTRL:
 				Settings.used("Ctrl")
+				# Прошлую команду мир мог не принять (Ной застыл): считаем от мира, пока новой нет в очереди (#545).
+				if not World.queue.has("sneak:on") and not World.queue.has("sneak:off"):
+					_sneak_on = WorldState.sneak
 				_sneak_on = not _sneak_on
 				_submit("sneak:on" if _sneak_on else "sneak:off")
 			KEY_F9:
