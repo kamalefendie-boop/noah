@@ -235,7 +235,11 @@
         "data/grey/snapshots/rp5.json",
         "data/grey/start.json",
         "data/thoughts.json",
+        "docs/index.md",
+        "docs/code-notes.md",
         "docs/decisions/2026-12-14-karkas.md",
+        "docs/reviews/first-20-minutes-2026-12-23.md",
+        "docs/world-system.md",
         "scenes/day_tasks.gd",
         "tests/test_grey_fill.gd",
         "tests/test_grey_prologue.gd",
@@ -244,12 +248,10 @@
         "tests/test_playtest_1223_world.gd",
         "tests/test_prologue_orders.gd",
         "tests/test_prologue_orders.gd.uid",
-        "tests/test_tents_walls.gd",
-        "docs/code-notes.md",
-        "docs/world-system.md"
+        "tests/test_tents_walls.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T16:32:42+00:00"
+      "updated": "2026-12-23T16:34:31+00:00"
     },
     "NO-562": {
       "title": "Рост мирного Ноя — ждёт решения автора",
