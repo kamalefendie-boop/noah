@@ -218,33 +218,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-566": {
-      "title": "Арка «Срок»: проба на два дня (вторник и среда), деревенские — заглушки",
-      "issue": 566,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/srok",
-        "tests/test_srok.gd",
-        "tests/test_srok.gd.uid",
-        "data/arcs.json",
-        "tools/each_arc.gd",
-        "scenes/draft.gd",
-        "scenes/draft.gd.uid",
-        "scenes/draft.tscn",
-        "data/figures.json",
-        "play_srok.bat",
-        "tests/test_person_figure.gd",
-        "project.godot"
-      ],
-      "note": "Проба двух дней, отдельный запуск",
-      "updated": "2026-12-23T17:00:28+00:00",
-      "slot": true,
-      "pr": 572,
-      "merging": true
-    },
     "NO-573": {
       "title": "Второй аудит: 11 багов — встречные, сохранения, сон, подписи",
       "issue": 573,
