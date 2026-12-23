@@ -224,26 +224,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-584": {
-      "title": "Смерть глазами Ноя: взгляд держится на лице убийцы",
-      "issue": 584,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/world_view.gd",
-        "scenes/death_gaze.gd",
-        "scenes/death_gaze.gd.uid",
-        "tests/test_death_gaze.gd",
-        "tests/test_death_gaze.gd.uid"
-      ],
-      "note": "Взгляд на убийцу",
-      "updated": "2026-12-23T20:15:45+00:00",
-      "slot": true,
-      "pr": 589,
-      "merging": true
-    },
     "NO-585": {
       "title": "Бой: рывок, обмен за усталость, нож за 2 шага",
       "issue": 585,
