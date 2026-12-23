@@ -328,7 +328,15 @@
       "issue": 578,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/srok",
+        "tests/test_srok.gd",
+        "project.godot"
+      ],
+      "note": "",
+      "updated": "2026-12-23T17:18:29+00:00"
     }
   }
 }
