@@ -32,3 +32,4 @@
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно · ждёт NO-347 | — |  |
 | [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | Свободно · ждёт NO-347 | — |  |
 | [NO-528](https://github.com/kamalefendie-boop/noah/issues/528) | Пробные бои: оценить боевую систему без прохождения | В работе | agent-733f1fce8ed5b04f | scenes/arena, data/arena.json, core/combat.gd, scenes/main.gd, tests/test_arena.gd, tests/test_arena.gd.uid |
+| [NO-529](https://github.com/kamalefendie-boop/noah/issues/529) | Движение без остановок на каждой клетке | Свободно | — |  |
