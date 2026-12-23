@@ -321,7 +321,27 @@
       "issue": 576,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "assets/sound",
+        "data/sounds.json",
+        "data/sound_mood.json",
+        "data/sound_levels.json",
+        "scenes/sfx.gd",
+        "scenes/sound_mood.gd",
+        "scenes/sound_ear.gd",
+        "core/settings.gd",
+        "core/display.gd",
+        "scenes/pause_page.gd",
+        "tests/test_sound_mood.gd",
+        "tests/test_sfx.gd",
+        "tests/test_sound_audit.gd",
+        "tests/test_sound_ear.gd",
+        "tests/test_settings_page.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T17:20:35+00:00"
     },
     "NO-578": {
       "title": "Арка «Срок»: нападение в ночь понедельника, свободный вторник",
