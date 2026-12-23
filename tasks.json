@@ -84,7 +84,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-23T07:23:35+00:00",
+      "updated": "2026-12-23T07:24:07+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/audio/world",
@@ -93,7 +93,8 @@
         "scenes/fire_sound.gd",
         "scenes/fire_sound.gd.uid",
         "data/sounds.json",
-        "tools/sound_report.gd",
+        "scenes/levels/camp_backdrop.gd",
+        "scenes/environment_signs.gd",
         "tests/test_fire_sound.gd",
         "tests/test_fire_sound.gd.uid"
       ]
