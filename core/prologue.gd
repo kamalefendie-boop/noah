@@ -272,7 +272,7 @@ static func point(f: Dictionary = current()) -> Dictionary:
 	if f["sneak"] and not WorldState.sneak and away <= SNEAK_FROM:
 		return _hud("sneak", "Крадись")
 	if WorldState.sneak and not f["sneak"] and away > SNEAK_FROM:
-		return _hud("sneak", "Встань")
+		return _hud("sneak", "Выпрямись")
 	if button != "" and (button != HIDE or away <= 1) and _offered(button):
 		return {"kind": "button", "id": button, "npc": npc, "cell": cell, "words": "Нажми"}
 	if npc != "" and (f["say"] != "" or Grid.metres(here, cell) <= Actions.NEAR):
