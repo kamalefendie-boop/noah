@@ -303,7 +303,33 @@
       "issue": 581,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/signs.gd",
+        "scenes/fight_panel.gd",
+        "scenes/minigame_band.gd",
+        "scenes/turn_portraits.gd",
+        "scenes/message_line.gd",
+        "scenes/interactions",
+        "scenes/journal_feather.gd",
+        "scenes/journal_feather.gd.uid",
+        "scenes/replay_chip.gd",
+        "scenes/replay_chip.gd.uid",
+        "tests/test_audit_fable_12_11.gd",
+        "tests/test_bug_hunt.gd",
+        "tests/test_camp_signs.gd",
+        "tests/test_combat_hud_layout.gd",
+        "tests/test_exploration.gd",
+        "tests/test_message_line.gd",
+        "tests/test_noah_panel.gd",
+        "tests/test_replay_hint.gd",
+        "tests/test_scene.gd",
+        "tests/test_thoughts.gd",
+        "tests/test_turn_window.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T18:06:17+00:00"
     }
   }
 }
