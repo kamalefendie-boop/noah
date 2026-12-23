@@ -1,8 +1,15 @@
 class_name Prologue
 extends RefCounted
-## Обучение до первой точки. Условия читают только мир. Память о показе нужна только игроку.
+## Обучение до первой точки: какой урок идёт (current) и на что смотреть и нажимать прямо сейчас (point).
+## Всё выводится из мира каждый раз заново: ушёл в сторону, бросил дело, загрузился — подсказка верна.
+## Мир уроков не знает; в голове — только отметки о сделанном (Head.prologue_seen). Показ — PrologueView
+## (камера) и TutorialFocus (сведение, слова задачи).
 
 const FILE: String = "prologue.json"
+const KNIFE: String = "b:pick:knife"
+const HIDE: String = "b:hide"
+## Красться просим не через весь лагерь, а в стольких клетках от цели.
+const SNEAK_FROM: int = 10
 static var enabled: bool = false
 static var first_step: int = -1
 static var _focus: Array[Dictionary] = []
@@ -12,6 +19,9 @@ static func load_arc(errors: Array[String]) -> void:
 	_focus.clear()
 	enabled = false
 	first_step = -1
+	Errands.wait_limit = next_start
+	if not Actions.finished.is_connected(_on_action):
+		Actions.finished.connect(_on_action)
 	var raw: Variant = ArcData.load_json(FILE)
 	if raw is Dictionary and raw.is_empty():
 		return
@@ -49,12 +59,22 @@ static func load_arc(errors: Array[String]) -> void:
 			errors.append(at + " — неизвестная кнопка " + button)
 		if light != "" and not Actions.object_cells.has(light) and not ArcData.items().has(light):
 			errors.append(at + " — неизвестная вещь " + light)
-		var seconds: Variant = row.get("seconds", 2.0)
+		var seconds: Variant = row.get("seconds", 5.0)
 		if not (seconds is int or seconds is float) or float(seconds) <= 0.0 or not is_finite(float(seconds)):
 			errors.append(at + " — seconds должно быть положительным числом")
+		var done: Array[Dictionary] = Rules.compile_conditions(row.get("done", []), at, errors)
+		var errand: String = str(row.get("errand", ""))
+		if errand != "" and Errands.find(errand).is_empty():
+			errors.append(at + " — неизвестное поручение " + errand)
+		if done.is_empty() and errand == "" and button == "":
+			errors.append(at + " — нечем закончить урок: нужно done, errand или button")
 		if previous == errors.size():
-			_focus.append({"id": id, "if": conditions, "cell": target, "npc": str(row.get("npc", "")),
-					"seconds": float(seconds), "button": button, "light": light})
+			_focus.append({"id": id, "if": conditions, "from": _start_of(conditions),
+					"hours": conditions.filter(func(c: Dictionary) -> bool: return str(c["k"]) == "time"), "cell": target,
+					"npc": str(row.get("npc", "")), "zone": str(row.get("zone", "")),
+					"seconds": float(seconds), "button": button, "light": light, "done": done,
+					"errand": errand, "say": str(row.get("say", "")), "sneak": bool(row.get("sneak", false)), "hint": str(row.get("hint", "Иди сюда")),
+					"text": str(row.get("text", "")), "wait_text": str(row.get("wait_text", ""))})
 
 
 static func _target(row: Dictionary, at: String, errors: Array[String]) -> Vector2i:
@@ -70,8 +90,7 @@ static func _target(row: Dictionary, at: String, errors: Array[String]) -> Vecto
 	if row.has("object") and Actions.object_cells.has(str(row["object"])):
 		return Actions.object_cells[str(row["object"])]
 	if row.has("zone") and Rules.ctx()["zone_rects"].has(str(row["zone"])):
-		var rect: Rect2i = Rules.ctx()["zone_rects"][str(row["zone"])]
-		return rect.get_center()
+		return _zone_spot(str(row["zone"]))
 	var cell: Variant = row.get("cell")
 	if cell is Array and cell.size() == 2:
 		for coordinate: Variant in cell:
@@ -83,6 +102,22 @@ static func _target(row: Dictionary, at: String, errors: Array[String]) -> Vecto
 			return pos
 	errors.append(at + " — неизвестная цель или клетка за границей карты")
 	return Vector2i.ZERO
+
+
+## Куда вести в месте: первая его стоянка, до которой можно дойти, иначе середина.
+static func _zone_spot(zone: String) -> Vector2i:
+	for spot: Vector2i in Schedules.spots.get(zone, []):
+		if Grid.is_walkable(spot):
+			return spot
+	return (Rules.ctx()["zone_rects"][zone] as Rect2i).get_center()
+
+
+## С какого шага урок может начаться (по условию времени); без него — с самого начала.
+static func _start_of(conditions: Array[Dictionary]) -> int:
+	for c: Dictionary in conditions:
+		if str(c["k"]) == "time" and not bool(c.get("neg", false)):
+			return int(c["from"])
+	return 0
 
 
 static func _known_button(id: String) -> bool:
@@ -105,39 +140,178 @@ static func active() -> bool:
 			and not RunState.building and not RunState.simulating and WorldState.arc_outcome == ""
 
 
-## Короткое условие может закончиться, пока камера показывает другую цель.
-## Очередь ждёт в сцене, показанные фокусы сохраняются в голове.
-static func collect(pending: Array[String]) -> void:
-	if not active() or World.silent() or Replay.active:
+static func _shows() -> bool:
+	return active() and not World.silent() and not Replay.active
+
+
+## Урок, который идёт сейчас: первый по порядку данных, чьё время настало и что ещё не сделано.
+static func current() -> Dictionary:
+	if not _shows():
+		return {}
+	for f: Dictionary in _focus:
+		if not Head.prologue_seen.has(f["id"]) and Rules.check(f["if"]) and not _done(f):
+			return f
+	return {}
+
+
+static func _done(f: Dictionary) -> bool:
+	if f["button"] == KNIFE:
+		return thrown_knife().is_empty()
+	if f["errand"] != "":
+		return WorldState.errand.get("id", "") == f["errand"] and WorldState.errand.get("status", "") == "done"
+	return not (f["done"] as Array).is_empty() and Rules.check(f["done"])
+
+
+## Раз в шаг мира: отметить сделанные уроки. Дело могло и не остаться в мире (подобрал и снова бросил),
+## поэтому сделанное один раз больше не предлагаем. Из условий здесь — только час: остальное дело часто
+## само и меняет (вещь отдана, кружка полна).
+static func collect(_unused: Array[String] = []) -> void:
+	if not _shows():
 		return
 	for f: Dictionary in _focus:
-		var id: String = str(f["id"])
-		if not Head.prologue_seen.has(id) and not pending.has(id) and Rules.check(f["if"]):
-			pending.append(id)
+		if not Head.prologue_seen.has(f["id"]) and Rules.check(f["if"] if f["button"] == KNIFE else f["hours"]) and _done(f):
+			_mark(f)
 
 
-static func take_focus(pending: Array[String] = []) -> Dictionary:
-	if not active() or World.silent() or Replay.active:
-		return {}
-	collect(pending)
-	if pending.is_empty():
-		return {}
-	var id: String = pending.pop_front()
+static func _mark(f: Dictionary) -> void:
+	Head.prologue_seen.append(str(f["id"]))
+	Head.dirty = true
+
+
+## Урок без своего признака «сделано» кончается, когда сделано его действие.
+static func _on_action(id: String, _label: String) -> void:
+	if not _shows():
+		return
 	for f: Dictionary in _focus:
-		if f["id"] != id or Head.prologue_seen.has(id):
-			continue
-		var npc: String = str(f["npc"])
-		var target: Vector2i = WorldState.person_cell(npc) if npc != "" else f["cell"]
-		Head.prologue_seen.append(id)
-		Head.dirty = true
-		var button: String = f["button"]
-		# При попадании нож остаётся у павшего, после отскока — на земле.
-		if button == "b:pick:knife":
-			for i: int in FallenState.of().bodies.size():
-				var body: Dictionary = FallenState.of().bodies[i]
-				if not body.knives.is_empty():
-					button = "b:recover:%d" % i
-					target = Vector2i(body.x, body.y)
-					break
-		return {"id": f["id"], "cell": target, "seconds": f["seconds"], "button": button, "light": f["light"]}
-	return {}
+		if f["button"] == id and (f["done"] as Array).is_empty() and f["errand"] == "" \
+				and not Head.prologue_seen.has(f["id"]) and Rules.check(f["hours"]):
+			_mark(f)
+
+
+static func is_done(id: String) -> bool:
+	return Head.prologue_seen.has(id)
+
+
+## Когда начнётся следующее дело обучения; -1 — больше нет. «Подождать» дальше него не проматывает.
+static func next_start(s: int = WorldState.step) -> int:
+	var best: int = -1
+	if not active():
+		return best
+	for f: Dictionary in _focus:
+		var from: int = int(f["from"])
+		if from > s and not Head.prologue_seen.has(f["id"]) and (best < 0 or from < best):
+			best = from
+	return best
+
+
+## Ближайший брошенный нож: {cell, button}. При попадании он остаётся у павшего, после отскока — на земле.
+static func thrown_knife() -> Dictionary:
+	var best: Dictionary = {}
+	var here: Vector2i = WorldState.noah_cell()
+	var found: Array[Dictionary] = []
+	for i: int in FallenState.of().bodies.size():
+		var body: Dictionary = FallenState.of().bodies[i]
+		if not body.knives.is_empty():
+			found.append({"cell": Vector2i(int(body.x), int(body.y)), "button": "b:recover:%d" % i})
+	for g: Variant in WorldState.ground:
+		var e: Array = g
+		if str(e[2]) == "knife":
+			found.append({"cell": Vector2i(int(e[0]), int(e[1])), "button": KNIFE})
+	for k: Dictionary in found:
+		if best.is_empty() or Rules.dist(here, k["cell"]) < Rules.dist(here, best["cell"]):
+			best = k
+	return best
+
+
+## Слова задачи для плашки.
+static func words(f: Dictionary) -> String:
+	if f.is_empty():
+		return "Пока дел нет" if next_start() > 0 else ""
+	if f["wait_text"] != "" and _settled(f):
+		return f["wait_text"]
+	return f["text"]
+
+
+## Ной уже на месте и делает своё дело, осталось дать времени пройти.
+static func _settled(f: Dictionary) -> bool:
+	if f["button"] == HIDE:
+		return WorldState.hidden
+	return f["errand"] != "" and WorldState.errand.get("id", "") == f["errand"] \
+			and Rules.in_zone(WorldState.noah_cell(), str(Errands.current()["target"]))
+
+
+## Одна точка внимания: что нажать прямо сейчас. {} — ничего (идёт дело, чужой ход, ожидание).
+## kind: cell — место на земле, field — клетка боя, person — человек, button — кнопка действия (своя или
+## в меню человека npc), say — ответ в разговоре, hud — кнопка интерфейса (sneak, wait, end_turn).
+static func point(f: Dictionary = current()) -> Dictionary:
+	if not _shows():
+		return {}
+	if not WorldState.combat.is_empty():
+		return _fight_point()
+	if WorldState.busy_action != "" or WorldState.wait_until >= 0 or WorldState.auto_errand \
+			or Body.asleep() or WorldState.noah_frozen() or Catches.offer_open():
+		return {}
+	if Dialogues.is_open():
+		var say: String = str(f.get("say", ""))
+		return {"kind": "say", "id": say, "words": "Ответь"} if say != "" or Dialogues.options().size() == 1 else {}
+	if f.is_empty():
+		return _hud("wait", "Подожди") if next_start() > 0 and Errands.can_wait() else {}
+	if _settled(f):
+		return _hud("wait", "Подожди") if Errands.can_wait() else {}
+	var here: Vector2i = WorldState.noah_cell()
+	var npc: String = f["npc"]
+	var cell: Vector2i = WorldState.person_cell(npc) if npc != "" else f["cell"]
+	var button: String = f["button"]
+	if button == KNIFE:
+		var knife: Dictionary = thrown_knife()
+		if knife.is_empty():
+			return {}
+		cell = knife["cell"]
+		button = knife["button"]
+	var away: int = Rules.dist(here, cell)
+	if f["sneak"] and not WorldState.sneak and away <= SNEAK_FROM:
+		return _hud("sneak", "Крадись")
+	if WorldState.sneak and not f["sneak"] and away > SNEAK_FROM:
+		return _hud("sneak", "Встань")
+	if button != "" and (button != HIDE or away <= 1) and _offered(button):
+		return {"kind": "button", "id": button, "npc": npc, "cell": cell, "words": "Нажми"}
+	if npc != "" and (f["say"] != "" or Grid.metres(here, cell) <= Actions.NEAR):
+		return {"kind": "person", "id": npc, "npc": npc, "cell": cell, "words": "Щёлкни по человеку"}
+	if f["hint"] == "":
+		return {}  # идти никуда не надо: событие придёт само
+	return {"kind": "cell", "id": "", "npc": npc, "cell": cell, "words": f["hint"]}
+
+
+static func _hud(id: String, say: String) -> Dictionary:
+	return {"kind": "hud", "id": id, "words": say}
+
+
+static func _offered(button: String) -> bool:
+	for a: Dictionary in Actions.available_all():
+		if a["id"] == button:
+			return true
+	return false
+
+
+## Бой пролога: уроки боя (CombatLessons) — сперва место, потом цель, а когда ход потрачен — его конец.
+static func _fight_point() -> Dictionary:
+	if not Combat.is_noah_turn():
+		return {}
+	var lesson: Dictionary = CombatLessons.current()
+	if bool(WorldState.combat["acted"]):
+		return _hud("end_turn", "Конец хода")
+	if lesson.is_empty():
+		return {}  # уроки кончились — дальше Ной дерётся сам
+	var spot: Vector2i = CombatLessons.spot()
+	if spot == DeathMark.NO_CELL:
+		return _hud("end_turn", "Конец хода")
+	var me: Vector2i = CombatGrid.noah()
+	if spot == me:
+		var target: String = str(lesson["target"])
+		var strike: String = "Ударь" if lesson["how"] == "stab" else "Брось нож"
+		return {"kind": "field", "id": target, "cell": Combat.pos(WorldState.combat, target),
+				"words": strike if Combat.noah_sees(target) else "Наведи мышь и нажми F — повернуться"}
+	var go: Vector2i = CombatLessons.step_to(spot)
+	if go == me:
+		return _hud("end_turn", "Конец хода")
+	return {"kind": "field", "id": "", "cell": go, "words": "Встань сюда"}

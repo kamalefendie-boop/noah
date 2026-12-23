@@ -10,7 +10,7 @@ func before_each() -> void:
 	var first: int = int(ArcData.return_points()[0]["step"])
 	start["time"] = Clock.format_step(first - 3 * Clock.STEPS_PER_MINUTE)
 	ArcData.overlay["start.json"] = start
-	ArcData.overlay["prologue.json"] = {"focus": [{"id": "begin", "if": [], "cell": start["noah"]}]}
+	ArcData.overlay["prologue.json"] = {"focus": [{"id": "begin", "if": [], "cell": start["noah"], "done": ["!wounded"]}]}
 	World.load_arc()
 
 
@@ -128,13 +128,13 @@ func test_death_on_last_tutorial_step_returns_without_recording() -> void:
 	assert_false(Head.recordings.has(""))
 	assert_false(Head.recordings.has(ArcData.first_point_id()))
 	assert_eq(Head.last_death()["rec"], -1)
-	assert_true(Prologue.take_focus().is_empty())
+	assert_true(Prologue.current().is_empty())
 
 
 func test_save_keeps_world_and_seen_focus_until_a_new_game() -> void:
 	LoopManager.new_game(SEED)
 	World.step()
-	assert_eq(Prologue.take_focus().get("id"), "begin")
+	Prologue.collect()
 	var fp: String = WorldState.fingerprint()
 	assert_true(LoopManager.save())
 	Head.reset()
@@ -143,7 +143,7 @@ func test_save_keeps_world_and_seen_focus_until_a_new_game() -> void:
 	assert_eq(WorldState.fingerprint(), fp)
 	assert_true(Prologue.active())
 	assert_eq(Head.prologue_seen, ["begin"] as Array[String])
-	assert_true(Prologue.take_focus().is_empty())
+	assert_true(Prologue.current().is_empty())
 	TestKit.die()
 	assert_eq(Head.prologue_seen, ["begin"] as Array[String])
 	assert_false(Prologue.active())

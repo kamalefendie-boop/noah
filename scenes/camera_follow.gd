@@ -26,6 +26,8 @@ func _ready() -> void:
 	# До расчёта взгляда и меток лагеря в этом же кадре.
 	process_priority = _main.process_priority - 1
 	Settings.load_once()
+	# Показ обучения живёт рядом с подъездом камеры. Место создания — exploration.gd, когда он освободится (NO-511).
+	_main.add_child.call_deferred(TutorialFocus.new(_main))
 
 
 func _blocked() -> bool:

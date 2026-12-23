@@ -1,5 +1,5 @@
 extends GutTest
-## Призрачный силуэт бойца, пропавшего из виду (отыгрыш автора 23.12.2026).
+## Призрачный силуэт бойца, пропавшего из виду: стоит там, где боец на самом деле (#513).
 
 var view: WorldView
 
@@ -49,48 +49,42 @@ func _seen_enemy() -> String:
 	return ""
 
 
-func test_ghost_marks_the_last_seen_place_and_goes_away() -> void:
+func test_ghost_follows_the_real_place_of_an_unseen_enemy() -> void:
 	var uid: String = _seen_enemy()
 	assert_ne(uid, "", "есть враг на виду")
 	view._update_units()
-	assert_false(view.last_seen.ghost_shown(uid), "врага видно — призрака нет")
+	assert_false(view.ghosts.ghost_shown(uid), "врага видно — призрака нет")
 	var print_before: String = WorldState.fingerprint()
 	var u: Dictionary = WorldState.combat["units"][uid]
-	var was: Vector2i = Vector2i(int(u["x"]), int(u["y"]))
 	_face(uid, false)
 	assert_false(Combat.noah_sees(uid))
 	view._update_units()
-	assert_true(view.last_seen.ghost_shown(uid), "отвернулся — остался силуэт")
-	assert_eq(view.last_seen.spots[uid]["at"], was)
-	# Враг ушёл за спиной: силуэт стоит на прежнем месте и нового не выдаёт.
+	assert_true(view.ghosts.ghost_shown(uid), "отвернулся — остался силуэт")
+	# Враг перешёл за спиной: силуэт идёт за ним.
 	var x: int = int(u["x"])
 	u["x"] = x + 1
 	view._update_units()
-	assert_eq(view.last_seen.spots[uid]["at"], was)
-	# Ной смотрит на прежнее место, а там пусто.
-	var y: int = int(u["y"])
-	u["x"] = 1
-	u["y"] = 1
-	WorldState.noah_dir = Rules.dir_towards(CombatGrid.noah(), was)
-	WorldState.noah_heading = WorldState.noah_dir
-	view._update_units()
-	assert_false(view.last_seen.ghost_shown(uid), "место на виду и пустое — силуэт пропал")
+	view.ghosts._process(5.0)
+	var node: Node3D = view.ghosts.spots[uid]["node"]
+	assert_true(node.position.is_equal_approx(CombatGrid.center(Vector2i(x + 1, int(u["y"])))), "силуэт на настоящем месте")
+	assert_false(Combat.noah_sees(uid), "целью от этого не становится")
 	u["x"] = x
-	u["y"] = y
 	_face(uid, true)
+	view._update_units()
+	assert_false(view.ghosts.ghost_shown(uid), "снова на виду — силуэта нет")
 	assert_eq(WorldState.fingerprint(), print_before, "мир от показа не меняется")
 
 
 func test_never_seen_enemy_leaves_no_ghost_and_end_of_fight_clears() -> void:
 	var uid: String = _enemy()
 	assert_ne(uid, "")
-	view.last_seen.clear()
+	view.ghosts.clear()
 	_face(uid, false)
 	view._update_units()
-	assert_false(view.last_seen.ghost_shown(uid), "не видел — не знает, где стоит")
+	assert_false(view.ghosts.ghost_shown(uid), "не видел — не знает, где стоит")
 	_seen_enemy()
 	view._update_units()
-	assert_false(view.last_seen.spots.is_empty())
+	assert_false(view.ghosts.spots.is_empty())
 	WorldState.combat = {}
 	view._update_units()
-	assert_true(view.last_seen.spots.is_empty())
+	assert_true(view.ghosts.spots.is_empty())

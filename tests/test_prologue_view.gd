@@ -8,53 +8,69 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	ArcData.overlay = {}
+	World.load_arc()
 	Clock.running = false
 	LoopManager.booted = false
 	SessionLog.stop()
 	Thoughts.clear()
 
 
-func test_visit_holds_for_requested_seconds_then_returns_to_moving_noah() -> void:
+func test_visit_holds_then_returns_to_moving_noah() -> void:
 	var shot: PrologueView = PrologueView.new()
 	var home: Vector3 = Vector3(10.5, 0, 4.5)
 	var cell: Vector2i = Vector2i(18, 4)
 	var target: Vector3 = WorldView.cell_center(cell)
-	shot.begin({"cell": cell, "seconds": 2.0, "light": "guard_spear", "button": "b:stone"}, Vector2i(10, 4))
+	shot.lesson = {"seconds": 2.0}
+	shot.point = {"kind": "cell", "cell": cell}
+	assert_eq(shot.frame(home, 5.0), home, "сама камера никуда не едет")
+	shot.go()
+	assert_true(shot.showing())
 	assert_eq(shot.frame(home, 0.0), home)
 	assert_almost_eq(shot.frame(home, PrologueView.TRAVEL * 0.5).x, (home.x + target.x) / 2, 0.001)
 	assert_eq(shot.frame(home, PrologueView.TRAVEL * 0.5), target)
 	home.x += 1.0
-	assert_eq(shot.frame(home, 2.0), target)
-	assert_eq(shot.light, "guard_spear")
-	assert_eq(shot.frame(home, PrologueView.TRAVEL + 0.01), home)
+	assert_eq(shot.frame(home, 1.9), target)
+	assert_eq(shot.frame(home, PrologueView.TRAVEL + 0.2), home)
 	assert_false(shot.showing())
-	assert_eq(shot.light, "")
-	assert_eq(shot.button, "b:stone")
-	shot.pressed("b:hide")
-	assert_eq(shot.button, "b:stone")
-	shot.pressed("b:stone")
-	assert_eq(shot.button, "")
+	shot.go()
+	shot.frame(home, PrologueView.TRAVEL + 0.1)
+	shot.release()
+	assert_ne(shot.frame(home, PrologueView.TRAVEL * 0.5), target, "пошёл — кадр не держим")
+	shot.frame(home, PrologueView.TRAVEL)
+	assert_false(shot.showing())
 
 
-func test_button_waits_until_noah_reaches_the_item() -> void:
+## Дошёл — точка переходит с места на кнопку, ушёл — снова на место.
+func test_point_moves_from_place_to_button_and_back() -> void:
+	var start: Dictionary = ArcData.start().duplicate(true)
+	start["time"] = "d1 05:00"
+	ArcData.overlay["start.json"] = start
 	LoopManager.new_game(12345)
 	var shot: PrologueView = PrologueView.new()
 	var here: Vector2i = WorldState.noah_cell()
 	var cell: Vector2i = here + Vector2i(2, 0)
-	WorldState.ground = [[cell.x, cell.y, Actions.STONE_ITEM]]
 	var id: String = "b:pick:" + Actions.STONE_ITEM
-	shot.begin({"cell": cell, "seconds": 2.0, "light": Actions.STONE_ITEM, "button": id}, here)
-	WorldState.noah_x += 1
-	shot.camera_center(Vector3.ZERO, 3.5, true)
-	assert_false(Actions.can_start(id))
-	assert_eq(shot.button, id, "по дороге к предмету не теряем подсказку")
-	WorldState.noah_x += 1
-	shot.camera_center(Vector3.ZERO, 0.1, true)
-	assert_true(Actions.can_start(id))
+	ArcData.overlay["prologue.json"] = {"focus": [{"id": "stone", "cell": [cell.x, cell.y], "button": id,
+			"light": Actions.STONE_ITEM, "done": ["item:" + Actions.STONE_ITEM]}]}
+	var errors: Array[String] = []
+	Prologue.load_arc(errors)
+	assert_eq(errors, [] as Array[String])
+	WorldState.ground = [[cell.x, cell.y, Actions.STONE_ITEM]]
+	shot.refresh()
+	assert_eq(shot.point.get("kind"), "cell")
+	assert_eq(shot.button, "")
+	assert_eq(shot.light, Actions.STONE_ITEM)
+	WorldState.noah_x += 2
+	shot.refresh()
 	assert_eq(shot.button, id)
-	WorldState.noah_x -= 1
-	shot.camera_center(Vector3.ZERO, 0.1, true)
-	assert_eq(shot.button, "", "ушли с места подбора")
+	shot.pressed("b:hide")
+	assert_eq(shot.button, id)
+	shot.pressed(id)
+	assert_eq(shot.button, "", "нажал — кнопка гаснет сразу")
+	WorldState.noah_x -= 2
+	shot.refresh()
+	assert_eq(shot.point.get("kind"), "cell", "ушёл, не сделав, — ведём обратно")
 
 
 func test_one_item_lit_across_refresh_and_alt_keeps_its_own_material() -> void:
@@ -74,17 +90,18 @@ func test_one_item_lit_across_refresh_and_alt_keeps_its_own_material() -> void:
 	assert_true(view._item_material.emission_enabled)
 
 
-func test_click_during_and_after_pan_uses_actual_camera_and_single_button() -> void:
+func test_focus_converges_on_the_real_button_and_does_not_touch_the_world() -> void:
 	var start: Dictionary = ArcData.start().duplicate(true)
 	start["time"] = "d1 05:00"
 	ArcData.overlay["start.json"] = start
-	ArcData.overlay["prologue.json"] = {"focus": [{"id": "test", "if": [],
-			"object": "guard_spear", "button": "b:stone", "light": "guard_spear"}]}
+	ArcData.overlay["prologue.json"] = {"focus": [{"id": "test", "if": [], "text": "Возьми камень",
+			"cell": start["noah"], "button": "b:stone", "light": "guard_spear", "done": ["wounded"]}]}
 	var errors: Array[String] = []
 	Prologue.load_arc(errors)
-	assert_eq(errors, [])
+	assert_eq(errors, [] as Array[String])
 	var camp: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(camp)
+	await wait_process_frames(2)
 	Clock.running = false
 	assert_true(Prologue.active())
 	assert_string_contains(camp._hud_text(), "пролог")
@@ -93,51 +110,39 @@ func test_click_during_and_after_pan_uses_actual_camera_and_single_button() -> v
 	var hud: Hud = camp._hud
 	hud._refresh_buttons()
 	var count: int = hud.buttons_box.get_child_count()
-	var camera: Camera3D = camp._camera
-	var view: WorldView = camp._view
-	var shot: PrologueView = camp._prologue
-	var target: MeshInstance3D = view._object_bodies["guard_spear"]
-	camp._process(PrologueView.ESTABLISH)
-	assert_false(shot.showing())
-	var home: Vector3 = camera.position
+	var focus: TutorialFocus = null
+	for child: Node in camp.get_children():
+		if child is TutorialFocus:
+			focus = child
+	assert_not_null(focus)
+	var home: Vector3 = camp._camera.position
 	var before: String = WorldState.fingerprint()
-	Thoughts.push("guess", "Может быть.")
-	camp._process(PrologueView.TRAVEL * 0.5)
+	camp._prologue.refresh()
+	camp._process(0.2)
+	focus._process(0.1)
 	assert_eq(WorldState.fingerprint(), before)
-	assert_false(shot.showing(), "сама камера к задаче не уезжает (#503)")
-	assert_eq(camera.position, home)
-	assert_not_null(target.material_overlay, "цель подсвечена сразу")
-	assert_true(shot.offered())
-	shot.go()
-	camp._process(PrologueView.TRAVEL * 0.5)
-	assert_false(camp._thought.visible)
-	assert_true(shot.showing())
-	assert_ne(camera.position, home)
-	assert_not_null(target.material_overlay)
-	Thoughts.push("border", "Сюда нельзя.")
-	camp._update_thoughts(0.05)
-	assert_true(camp._thought.visible)
+	assert_eq(camp._camera.position, home, "сама камера к задаче не уезжает (#503)")
+	assert_true(focus.plate.visible)
+	assert_eq(focus.plate.text, "Возьми камень")
 	assert_eq(hud.buttons_box.get_child_count(), count)
 	assert_eq(hud._focus_button, "b:stone")
-	var cell: Vector2i = WorldState.noah_cell() + Vector2i.RIGHT
-	for i: int in range(2):
-		World.clear_queue()
-		var pixel: Vector2 = camera.unproject_position(WorldView.cell_center(cell))
-		camp._click(pixel, false, "body")
-		assert_eq(World.queue, ["move:%d,%d" % [cell.x, cell.y]])
-		camp._process(3.5)
-	assert_eq(camera.position, home)
-	assert_false(shot.showing())
-	assert_not_null(target.material_overlay, "подсветка ждёт, пока дело не сделано")
-	assert_eq(hud._focus_button, "b:stone")
+	var row: int = hud._buttons.find_custom(func(e: Dictionary) -> bool: return e["id"] == "b:stone")
+	assert_eq(focus._rect, (hud.buttons_box.get_child(row) as Control).get_global_rect(), "рамка — на самой кнопке")
+	assert_gt(focus._frame().size.x, focus._rect.size.x + 100.0, "сходится издалека")
+	focus._process(TutorialFocus.CONVERGE + 0.1)
+	assert_lt(focus._frame().size.x, focus._rect.size.x + 20.0)
+	var target: MeshInstance3D = camp._view._object_bodies["guard_spear"]
+	assert_not_null(target.material_overlay, "вещь подсвечена")
 	hud.press_button_id("b:stone")
 	assert_eq(hud._focus_button, "")
-	camp._process(0.01)
-	assert_null(target.material_overlay)
-	shot.begin({"cell": cell, "seconds": 2.0, "light": "", "button": "b:stone"}, WorldState.noah_cell())
-	WorldState.noah_x += 1
-	shot.camera_center(home, 0.1, true)
-	assert_eq(shot.button, "")
+	WorldState.noah_wounds = 1
+	Prologue.collect()
+	camp._prologue.refresh()
+	focus._process(0.01)
+	assert_string_contains(focus.plate.text, "✓", "сделал — отметка сразу")
 	Head.life = 2
-	assert_eq(shot.camera_center(home, 0.1, true), home)
-	assert_false(shot.showing())
+	camp._process(0.01)
+	focus._process(0.01)
+	assert_false(focus.plate.visible)
+	assert_false(focus._shade.visible)
+	assert_null(target.material_overlay)

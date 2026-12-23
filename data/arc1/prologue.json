@@ -3,11 +3,15 @@
 		{
 			"id": "lesson_fight",
 			"if": [
-				"time:d1 05:30-d1 05:33"
+				"time:d1 05:30-d1 05:59"
 			],
 			"cell": [
 				21,
 				23
+			],
+			"text": "Отбейся",
+			"done": [
+				"flag:lesson_won"
 			]
 		},
 		{
@@ -21,7 +25,8 @@
 				23
 			],
 			"light": "knife",
-			"button": "b:pick:knife"
+			"button": "b:pick:knife",
+			"text": "Подбери нож"
 		},
 		{
 			"id": "lesson_herbs",
@@ -34,7 +39,11 @@
 				18
 			],
 			"light": "sleep_herbs",
-			"button": "b:pick:sleep_herbs"
+			"button": "b:pick:sleep_herbs",
+			"text": "Собери траву",
+			"done": [
+				"item:sleep_herbs"
+			]
 		},
 		{
 			"id": "lesson_heal",
@@ -43,7 +52,8 @@
 				"wounded"
 			],
 			"npc": "hilda",
-			"button": "hilda_treat_wound"
+			"button": "hilda_treat_wound",
+			"text": "Перевяжи рану"
 		},
 		{
 			"id": "lesson_dose",
@@ -53,25 +63,38 @@
 			],
 			"button": "lesson_dose",
 			"object": "lesson_cup",
-			"light": "lesson_cup"
+			"light": "lesson_cup",
+			"text": "Отмерь траву",
+			"done": [
+				"object:lesson_cup==ready"
+			]
 		},
 		{
 			"id": "lesson_kitchen",
 			"if": [
 				"time:d1 09:10-d1 10:30"
 			],
-			"zone": "kitchen_tent"
+			"zone": "kitchen_tent",
+			"text": "Помоги на кухне",
+			"wait_text": "Помогай",
+			"errand": "lesson_kitchen"
 		},
 		{
 			"id": "lesson_listen",
 			"if": [
-				"time:d1 11:00-d1 12:00"
+				"time:d1 11:00-d1 12:30"
 			],
 			"cell": [
 				12,
 				4
 			],
-			"button": "b:hide"
+			"button": "b:hide",
+			"text": "Спрячься и слушай",
+			"wait_text": "Сиди тихо",
+			"sneak": true,
+			"done": [
+				"learned:lesson_mark"
+			]
 		},
 		{
 			"id": "lesson_steal",
@@ -79,14 +102,24 @@
 				"time:d1 14:00-d1 16:30"
 			],
 			"zone": "yard",
-			"button": "lesson_steal"
+			"button": "lesson_steal",
+			"text": "Стащи напильник",
+			"sneak": true,
+			"done": [
+				"item:file"
+			]
 		},
 		{
 			"id": "lesson_report",
 			"if": [
 				"time:d1 16:30-d1 19:00"
 			],
-			"npc": "yon"
+			"npc": "yon",
+			"text": "Расскажи Йону",
+			"say": "yon_lesson_word",
+			"done": [
+				"flag:lesson_reported"
+			]
 		}
 	]
 }

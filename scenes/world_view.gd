@@ -56,8 +56,8 @@ var _dark_mesh: ImmediateMesh
 ## Бойцы, вещи на земле, ножи в бою, предметы окружения.
 var _units: Dictionary = {}
 var _bush_echoes: Dictionary = {}
-## Силуэты бойцов на месте, где Ной видел их в последний раз.
-var last_seen: LastSeen = null
+## Силуэты бойцов, пропавших из виду (#513).
+var ghosts: UnseenGhosts = null
 var _loose: Node3D
 var _pieces: Dictionary = {}
 var _objects: Dictionary = {}
@@ -1435,10 +1435,10 @@ func _update_units() -> void:
 			else (WorldState.quiet_combat["units"] if quiet else {})
 	if units.is_empty() and is_playing() and not _show_pos.is_empty():
 		return  # бой уже закрыт, но последний удар ещё виден
-	if last_seen == null:
-		last_seen = LastSeen.new()
-		add_child(last_seen)
-	last_seen.begin("" if quiet or units.is_empty() else str(WorldState.combat.get("id", "")))
+	if ghosts == null:
+		ghosts = UnseenGhosts.new()
+		add_child(ghosts)
+	ghosts.begin("" if quiet or units.is_empty() else str(WorldState.combat.get("id", "")))
 	for uid: Variant in _units.keys():
 		if not units.has(uid):
 			_pickable.erase(_units[uid]["body"])
@@ -1451,7 +1451,7 @@ func _update_units() -> void:
 			var person: Dictionary = _people.get(str(u["npc"]), {})
 			if not person.is_empty():
 				var look: PersonFigure = person.get("figure")
-				_remember_seen(str(uid), u, look, (person["node"] as Node3D).visible,
+				_show_ghost(str(uid), u, look, (person["node"] as Node3D).visible,
 						_show_pos.get(uid, Vector2i(int(u["x"]), int(u["y"]))) if is_playing() else Vector2i(int(u["x"]), int(u["y"])), int(u["dir"]))
 		if str(u.get("npc", "")) != "" or (u.out == "dead" and not _units.has(uid) and not _falling.has(uid) and not _knife_waiting):
 			continue
@@ -1519,7 +1519,7 @@ func _update_units() -> void:
 				and CombatGrid.clear(battle, CombatGrid.noah(battle), at)
 		_show_fighter(_units[uid], shown, fade_out)
 		if not quiet:
-			_remember_seen(str(uid), u, _units[uid]["figure"], shown, at, dir)
+			_show_ghost(str(uid), u, _units[uid]["figure"], shown, at, dir)
 		# Усталость — наклоном фигуры; сбитый с ног — почти лёжа. Чисел нет; слово — при наведении.
 		var t: int = maxi(0, Combat.tier(str(uid)))
 		var tilt: float = DOWN_TILT if int(u["down"]) > 0 and not quiet else TIRED_TILT[t]
@@ -1535,12 +1535,11 @@ func _update_units() -> void:
 
 
 ## Выбывший силуэта не оставляет: убитый лежит телом, сбежавшего уже нет.
-func _remember_seen(uid: String, u: Dictionary, look: PersonFigure, shown: bool, at: Vector2i, dir: int) -> void:
+func _show_ghost(uid: String, u: Dictionary, look: PersonFigure, shown: bool, at: Vector2i, dir: int) -> void:
 	if str(u["out"]) != "" or DeathMark.pending():
-		last_seen.forget(uid)
+		ghosts.forget(uid)
 		return
-	last_seen.track(uid, "" if look == null else look._key, shown, at, dir,
-			func(cell: Vector2i) -> bool: return Combat.noah_sees_cell(WorldState.combat, cell), WorldState.combat)
+	ghosts.track(uid, "" if look == null else look._key, shown, CombatGrid.center(at, WorldState.combat), dir)
 
 
 ## Вступление общее для видимых участников, перед первой командой.
