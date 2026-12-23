@@ -286,6 +286,13 @@
       ],
       "note": "",
       "updated": "2026-12-23T16:53:57+00:00"
+    },
+    "NO-574": {
+      "title": "Ной: риг Mixamo в игре",
+      "issue": 574,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
