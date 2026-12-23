@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-585, NO-590 · Слияние и проверка main — NO-585
+Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-590 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,6 +32,5 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-585](https://github.com/kamalefendie-boop/noah/issues/585) | Бой: рывок, обмен за усталость, нож за 2 шага | На ревью | agent-733f1fce8ed5b04f | [PR #588](https://github.com/kamalefendie-boop/noah/pull/588) · Рывок и обмен за усталость; ждём слово автора · core/combat.gd, core/combat_fatigue.gd, core/combat_noah.gd, data/combat.json, docs/code-notes.md, docs/world-system.md, scenes/action_preview.gd, scenes/battle_forecast.gd, scenes/battle_marks.gd, scenes/combat_cells.gd, scenes/fight_panel.gd, scenes/main.gd, tests/test_combat.gd, tests/test_combat_trade.gd |
 | [NO-590](https://github.com/kamalefendie-boop/noah/issues/590) | Последний взгляд Ноя: дрожь | На ревью | agent-864c8a764cfd3b92 | [PR #592](https://github.com/kamalefendie-boop/noah/pull/592) · Дрожь последнего взгляда · scenes/world_view.gd, scenes/death_gaze.gd, tests/test_death_gaze.gd |
 | [NO-591](https://github.com/kamalefendie-boop/noah/issues/591) | Тайны людей — из дела и разговора; слова событий чередуются | В работе | agent-b35492f5faa93813 | core/faces.gd, core/designs.gd, core/systems.gd, core/drama.gd, core/drama_state.gd, data/drama_templates.json, data/traits.json, data/thoughts.json, data/arc1/designs.json, data/arc1/snapshots, data/arc1/paths, data/grey, data/srok/snapshots, tests/test_designs.gd, tests/test_drama_templates.gd, tests/test_grey_fill.gd |
