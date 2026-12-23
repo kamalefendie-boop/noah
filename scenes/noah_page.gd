@@ -92,7 +92,7 @@ func refresh() -> void:
 	# Глубокая точка известна заранее (#118): куда уведёт срыв.
 	if not Head.cracked and Head.current_point != "":
 		var depths: Dictionary = Development.breakdown_depths()
-		right.add_child(_serif("Если сорвусь — проснусь %s." % DayTasks.moment_words(maxi(0, Snapshots.point_step(str(depths["far"])))),
+		right.add_child(_serif("Если сорвусь — проснусь %s." % DayTasks.wake_words(maxi(0, Snapshots.point_step(str(depths["far"])))),
 				16, Color(0.6, 0.55, 0.45), 520.0))
 	# Прозвище по Молве (#125): зеркало того, что обо мне говорят в этой жизни.
 	var nick: String = Relations.nickname_line()

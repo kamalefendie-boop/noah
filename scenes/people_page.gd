@@ -55,6 +55,7 @@ func _card(card: Dictionary) -> Control:
 	row.add_theme_constant_override("separation", 16)
 	var frame: Control = Control.new()
 	frame.custom_minimum_size = Vector2(96, 120)  # 4:5, как портрет Ноя
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # длинная карточка портрет не тянет
 	row.add_child(frame)
 	var tex: Texture2D = Portraits.texture(str(card["portrait"]), "calm")
 	if tex != null:
@@ -66,7 +67,15 @@ func _card(card: Dictionary) -> Control:
 		frame.add_child(face)
 	else:
 		var stub: Label = _label(str(card["name"]).substr(0, 1), 44, GOLD)
-		stub.set_anchors_preset(Control.PRESET_FULL_RECT)
+		stub.name = "stub"
+		stub.custom_minimum_size = Vector2.ZERO  # иначе буква вылезает из рамки на текст (#514)
+		stub.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var edge: StyleBoxFlat = StyleBoxFlat.new()
+		edge.bg_color = Color(0, 0, 0, 0.18)
+		edge.border_color = DIM
+		edge.set_border_width_all(1)
+		stub.add_theme_stylebox_override("normal", edge)
+		stub.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		stub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		frame.add_child(stub)

@@ -12,6 +12,10 @@ const STOPS: Dictionary = {
 const PARTS: Dictionary = {
 	"morning": "утро", "noon": "день", "evening": "вечер", "night": "ночь", "deep_night": "глухая ночь"
 }
+## То же — ответом на «когда».
+const PARTS_WHEN: Dictionary = {
+	"morning": "утром", "noon": "днём", "evening": "вечером", "night": "ночью", "deep_night": "глухой ночью"
+}
 
 var words: Dictionary = ArcData.load_json("res://data/errands.json")
 var warned: String = ""
@@ -145,6 +149,12 @@ static func day_words(day: int) -> String:
 	var names: Array[String] = ["первый", "второй", "третий", "четвёртый", "пятый", "шестой", "седьмой",
 			"восьмой", "девятый", "десятый"]
 	return names[day - 1] if day >= 1 and day <= names.size() else "%d-й" % maxi(day, 1)
+
+
+## Когда: «утром второго дня» (#514).
+static func wake_words(step: int) -> String:
+	var part: String = Clock.day_part(step)
+	return moment_words(step).replace(str(PARTS[part]), str(PARTS_WHEN[part]))
 
 
 static func moment_words(step: int) -> String:
