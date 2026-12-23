@@ -1,0 +1,564 @@
+{
+	"_note": "Пробные бои (#528): оценить боевую систему без прохождения. Не часть арок, сюжета здесь нет. in_menu — кнопка в главном меню. seed — зерно мира: с ним бой повторяется. fights: title и note — для списка; time — время суток; noah — клетка и направление (0 = +x, по часовой); knives, pockets — вещи Ноя; people — кто из людей лагеря рядом и где (остальных нет); quiet — начать незамеченным; fight — бой в том же виде, что data/<арка>/combats/*.json. cause — причина смерти из арки: на экран не выходит, задаёт только способ.",
+	"in_menu": true,
+	"seed": 4711,
+	"fights": [
+		{
+			"id": "duel",
+			"title": "Один на один",
+			"note": "Ной и один гоблин. Удар в лицо и со спины, бросок издали и вблизи, ход и поворот.",
+			"time": "d2 11:00",
+			"noah": [60, 85, 0],
+			"knives": 4,
+			"fight": {
+				"zone": "plaza",
+				"units": [
+					{
+						"id": "a_duel",
+						"name": "Гоблин с ножом",
+						"cell": [67, 84],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					}
+				],
+				"label": "Один на один",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "archers",
+			"title": "Стрелки и кусты",
+			"note": "Два лучника и один с ножом. Прячься в кустах, подходи из-за деревьев, не стой на открытом.",
+			"time": "d2 15:00",
+			"noah": [61, 70, 0],
+			"knives": 4,
+			"fight": {
+				"zone": "forest_edge",
+				"units": [
+					{
+						"id": "a_bow1",
+						"name": "Гоблин-лучник",
+						"cell": [75, 65],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"range": 6,
+						"style": "skirmisher",
+						"stamina": "weak"
+					},
+					{
+						"id": "a_bow2",
+						"name": "Гоблин-лучник",
+						"cell": [76, 72],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"range": 6,
+						"style": "skirmisher",
+						"stamina": "weak"
+					},
+					{
+						"id": "a_knife",
+						"name": "Гоблин с ножом",
+						"cell": [72, 69],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"style": "flanker"
+					}
+				],
+				"label": "Стрелки и кусты",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "ford",
+			"title": "Строй у брода",
+			"note": "Щука, Сивый и наёмник держат узкий брод против шестерых. Помогай из-за спин своих, не лезь под удар.",
+			"time": "d2 12:00",
+			"noah": [84, 100, 2],
+			"knives": 4,
+			"people": {
+				"shchuka": [83, 102, 2],
+				"sivy": [84, 102, 2]
+			},
+			"fight": {
+				"zone": "ford",
+				"ours": [
+					"shchuka",
+					"sivy"
+				],
+				"units": [
+					{
+						"id": "a_merc",
+						"name": "Наёмник",
+						"cell": [82, 102],
+						"dir": 2,
+						"armor": "light",
+						"wounds_max": 3,
+						"ai": "melee",
+						"reach": 2,
+						"cause": "goblin_blade",
+						"kind": "human",
+						"power": 1,
+						"traits": [],
+						"side": "ours",
+						"weapon": "heavy"
+					},
+					{
+						"id": "a_f1",
+						"name": "Гоблин",
+						"cell": [83, 107],
+						"dir": 6,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [
+							"berserk"
+						]
+					},
+					{
+						"id": "a_f2",
+						"name": "Гоблин",
+						"cell": [84, 107],
+						"dir": 6,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_f3",
+						"name": "Гоблин",
+						"cell": [83, 109],
+						"dir": 6,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_f4",
+						"name": "Гоблин-копейщик",
+						"cell": [84, 109],
+						"dir": 6,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 2,
+						"cause": "goblin_spear",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"style": "keep_distance"
+					},
+					{
+						"id": "a_f5",
+						"name": "Гоблин в шлеме",
+						"cell": [83, 111],
+						"dir": 6,
+						"armor": "light",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_f6",
+						"name": "Гоблин-лучник",
+						"cell": [84, 111],
+						"dir": 6,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"range": 6,
+						"style": "skirmisher",
+						"stamina": "weak"
+					}
+				],
+				"label": "Строй у брода",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "chief",
+			"title": "Вожак",
+			"note": "Вожак и четверо гоблинов против Хорста и двух наёмников. Пока вожак стоит, они не бегут. Убей его — посмотри, как дрогнут.",
+			"time": "d2 18:00",
+			"noah": [62, 86, 0],
+			"knives": 4,
+			"people": {
+				"horst": [64, 86, 0]
+			},
+			"fight": {
+				"zone": "plaza",
+				"ours": [
+					"horst"
+				],
+				"units": [
+					{
+						"id": "a_m1",
+						"name": "Наёмник",
+						"cell": [64, 84],
+						"dir": 0,
+						"armor": "light",
+						"wounds_max": 3,
+						"ai": "melee",
+						"reach": 2,
+						"cause": "goblin_blade",
+						"kind": "human",
+						"power": 1,
+						"traits": [],
+						"side": "ours"
+					},
+					{
+						"id": "a_m2",
+						"name": "Наёмник",
+						"cell": [64, 88],
+						"dir": 0,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "human",
+						"power": 1,
+						"traits": [],
+						"side": "ours",
+						"weapon": "heavy"
+					},
+					{
+						"id": "a_chief",
+						"name": "Вожак",
+						"cell": [74, 86],
+						"dir": 4,
+						"armor": "light",
+						"wounds_max": 4,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 3,
+						"traits": [
+							"leader",
+							"fearsome"
+						],
+						"figure": "goblin_chief",
+						"weapon": "heavy",
+						"stamina": "tough"
+					},
+					{
+						"id": "a_c1",
+						"name": "Гоблин",
+						"cell": [72, 85],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_c2",
+						"name": "Гоблин",
+						"cell": [73, 88],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_c3",
+						"name": "Гоблин с ножом",
+						"cell": [73, 83],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"style": "flanker"
+					},
+					{
+						"id": "a_c4",
+						"name": "Гоблин-лучник",
+						"cell": [76, 85],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"range": 6,
+						"style": "skirmisher",
+						"stamina": "weak"
+					}
+				],
+				"label": "Вожак",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "knight",
+			"title": "Латник",
+			"note": "Ной один против латника и арбалетчика. Нож латы почти не берёт: масло, дым, камни, удар в щель и в спину. Уйти за край — тоже выход.",
+			"time": "d2 13:00",
+			"noah": [80, 92, 2],
+			"knives": 4,
+			"pockets": [
+				"oil",
+				"smoke_pot",
+				"stone"
+			],
+			"fight": {
+				"zone": "camp",
+				"units": [
+					{
+						"id": "a_knight",
+						"name": "Латник",
+						"cell": [86, 97],
+						"dir": 5,
+						"armor": "plate",
+						"wounds_max": 3,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "unseen_blow",
+						"kind": "human",
+						"power": 3,
+						"traits": [],
+						"weapon": "heavy"
+					},
+					{
+						"id": "a_xbow",
+						"name": "Арбалетчик",
+						"cell": [89, 99],
+						"dir": 5,
+						"armor": "light",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "human",
+						"power": 1,
+						"traits": [],
+						"range": 7,
+						"style": "skirmisher"
+					}
+				],
+				"label": "Латник",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "quiet",
+			"title": "Тихий нож",
+			"note": "Ночь. Трое гоблинов тебя не видят. Крадись, бей первым со спины или обойди. Бой начнётся, когда заметят или когда нападёшь.",
+			"time": "d2 23:00",
+			"noah": [62, 70, 0],
+			"knives": 4,
+			"pockets": [
+				"stone"
+			],
+			"quiet": true,
+			"fight": {
+				"zone": "forest_edge",
+				"units": [
+					{
+						"id": "a_q1",
+						"name": "Гоблин",
+						"cell": [70, 66],
+						"dir": 0,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_q2",
+						"name": "Гоблин",
+						"cell": [72, 68],
+						"dir": 0,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_q3",
+						"name": "Гоблин-лучник",
+						"cell": [74, 65],
+						"dir": 2,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "ranged",
+						"reach": 1,
+						"cause": "goblin_arrow",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"range": 6,
+						"style": "skirmisher",
+						"stamina": "weak"
+					}
+				],
+				"label": "Тихий нож",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		},
+		{
+			"id": "protect",
+			"title": "Не дай утащить",
+			"note": "Трое гоблинов пришли за Агнес. С тобой один дозорный. Женщин они не убивают, а тащат прочь: ударь того, кто держит.",
+			"time": "d2 16:00",
+			"noah": [88, 99, 4],
+			"knives": 4,
+			"people": {
+				"agnes": [90, 98, 2],
+				"patrol_1": [87, 97, 2]
+			},
+			"fight": {
+				"zone": "camp",
+				"ours": [
+					"agnes",
+					"patrol_1"
+				],
+				"units": [
+					{
+						"id": "a_p1",
+						"name": "Гоблин",
+						"cell": [96, 99],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_p2",
+						"name": "Гоблин",
+						"cell": [95, 101],
+						"dir": 4,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": []
+					},
+					{
+						"id": "a_p3",
+						"name": "Гоблин с ножом",
+						"cell": [94, 95],
+						"dir": 3,
+						"armor": "none",
+						"wounds_max": 2,
+						"ai": "melee",
+						"reach": 1,
+						"cause": "goblin_blade",
+						"kind": "goblin",
+						"power": 1,
+						"traits": [],
+						"style": "flanker"
+					}
+				],
+				"goals": [
+					{
+						"id": "agnes_safe",
+						"kind": "protect",
+						"who": "agnes",
+						"thought": "Агнес не отдам."
+					}
+				],
+				"label": "Не дай утащить",
+				"attacker": "noah",
+				"on_win": [],
+				"on_flee": []
+			}
+		}
+	]
+}

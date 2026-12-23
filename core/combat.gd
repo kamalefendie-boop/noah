@@ -150,87 +150,8 @@ func load_arc(errors: Array[String]) -> void:
 	load_tuning(errors)
 	combats = {}
 	var data: Dictionary = ArcData.combats()
-	# Снятые с игры бойцы из прежних составов не участвуют и в расчёте очереди.
-	var retired: Dictionary = ArcData.combat_tuning().get("retired_units", {})
 	for id: Variant in data:
-		var cd: Dictionary = data[id]
-		var where: String = "combats/%s.json" % id
-		var zone: String = str(cd.get("zone", ""))
-		if not ArcData.zones().has(zone):
-			errors.append("%s — нет зоны «%s»" % [where, zone])
-		var units: Array = []
-		for u: Variant in cd.get("units", []):
-			var ud: Dictionary = u
-			if ud.get("id", "") in retired.get(ud.get("kind", ""), []):
-				continue
-			if str(ud.get("side", "")) == LEGACY_OURS:
-				# Старое имя стороны (серая арка до перевода, #138): читается как ours; сторож пишет в список.
-				ud = ud.duplicate(true)
-				ud["side"] = OURS
-			var uid: String = str(ud.get("id", ""))
-			var cell: Array = ud.get("cell", [0, 0])
-			if ud.has("subcell") and (typeof(ud.subcell) not in [TYPE_INT, TYPE_FLOAT] \
-					or int(ud.subcell) != ud.subcell or int(ud.subcell) not in [0, 1, 2, 3]):
-				errors.append("%s — %s: subcell должна быть от 0 до 3" % [where, uid])
-			if not Grid.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
-				errors.append("%s — %s стоит на занятой клетке" % [where, uid])
-			if str(ud.get("side", "enemy")) != OURS and not ArcData.has_death_cause(str(ud.get("cause", ""))):
-				errors.append("%s — %s: нет причины смерти «%s»" % [where, uid, ud.get("cause", "")])
-			if not ["none", "light", "plate"].has(str(ud.get("armor", "none"))):
-				errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
-			if not ["light", "heavy"].has(str(ud.get("weapon", "light"))):
-				errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
-			if int(ud.get("poison_hours", 0)) > 0 and not ArcData.has_death_cause("poison"):
-				errors.append("%s — %s: яд без причины смерти «poison» в deaths.json" % [where, uid])
-			if not STYLES.has(str(ud.get("style", ""))):
-				errors.append("%s — %s: style бывает %s" % [where, uid, ", ".join(STYLES)])
-			for t: Variant in ud.get("traits", []):
-				if not TRAITS.has(str(t)):
-					errors.append("%s — %s: неизвестная черта «%s» (%s)" % [where, uid, t, ", ".join(TRAITS)])
-			# Опечатка в виде или повадке иначе молча меняет бойца (аудит, К23).
-			var kind: String = str(ud.get("kind", ""))
-			if kind != "human" and not ArcData.kinds().has(kind):
-				errors.append("%s — %s: kind — human или вид из kinds.json, а не «%s»" % [where, uid, kind])
-			if not AIS.has(str(ud.get("ai", "melee"))):
-				errors.append("%s — %s: ai бывает %s" % [where, uid, ", ".join(AIS)])
-			if not STAMINAS.has(str(ud.get("stamina", "normal"))):
-				errors.append("%s — %s: stamina бывает %s" % [where, uid, ", ".join(STAMINAS)])
-			units.append(ud)
-		var ours: Array[String] = []
-		for n: Variant in cd.get(OURS, cd.get(LEGACY_OURS, [])):
-			if not ArcData.npcs().has(str(n)):
-				errors.append("%s — ours: нет человека «%s»" % [where, n])
-			else:
-				ours.append(str(n))
-		var guard: String = ""
-		if cd.has("noah_guard"):
-			guard = str(cd["noah_guard"])
-			var ally: bool = ours.has(guard)
-			# Как и при старте боя, участник из units имеет приоритет над ours.
-			for unit: Dictionary in units:
-				if str(unit.get("id", "")) == guard:
-					ally = str(unit.get("side", "enemy")) == OURS
-			if not cd["noah_guard"] is String or guard == "" or guard == NOAH or not ally:
-				errors.append("%s — noah_guard: нужен свой боец или человек из ours этого боя" % where)
-				guard = ""
-		var attacker: String = str(cd.get("attacker", "enemy"))
-		if attacker == LEGACY_OURS:
-			attacker = OURS
-		if not ["enemy", OURS, NOAH].has(attacker):
-			errors.append("%s — attacker бывает enemy, ours или noah (кто напал — ходит первым; noah — сам Ной)" % where)
-		combats[str(id)] = {
-			"label": str(cd.get("label", id)),
-			"attacker": attacker,
-			"zone": zone,
-			"round_steps": int(cd.get("round_steps", 16)),
-			"chase_turns": int(cd.get("chase_turns", CHASE_TURNS)),
-			"units": units,
-			"ours": ours, "noah_guard": guard,
-			"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
-			"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
-			"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
-			"lessons": CombatLessons.compile(cd.get("lessons"), units, where, errors),
-		}
+		combats[str(id)] = compile_fight(str(id), data[id], errors)
 	_load_field(errors)
 	if not ArcData.has_death_cause(fallback_cause()):
 		errors.append("deaths.json: нет причины «%s» — ею умирает Ной в бою, когда ранивший неизвестен (combat_fallback)" % fallback_cause())
@@ -271,6 +192,89 @@ func load_arc(errors: Array[String]) -> void:
 	for t: Variant in described:
 		if not TRAITS.has(str(t)):
 			errors.append("traits.json: combat — «%s»: такой боевой черты код не знает (%s)" % [t, ", ".join(TRAITS)])
+
+
+## Один бой из данных: проверка и разбор. Им же собираются пробные бои (scenes/arena).
+func compile_fight(id: String, cd: Dictionary, errors: Array[String]) -> Dictionary:
+	# Снятые с игры бойцы из прежних составов не участвуют и в расчёте очереди.
+	var retired: Dictionary = ArcData.combat_tuning().get("retired_units", {})
+	var where: String = "combats/%s.json" % id
+	var zone: String = str(cd.get("zone", ""))
+	if not ArcData.zones().has(zone):
+		errors.append("%s — нет зоны «%s»" % [where, zone])
+	var units: Array = []
+	for u: Variant in cd.get("units", []):
+		var ud: Dictionary = u
+		if ud.get("id", "") in retired.get(ud.get("kind", ""), []):
+			continue
+		if str(ud.get("side", "")) == LEGACY_OURS:
+			# Старое имя стороны (серая арка до перевода, #138): читается как ours; сторож пишет в список.
+			ud = ud.duplicate(true)
+			ud["side"] = OURS
+		var uid: String = str(ud.get("id", ""))
+		var cell: Array = ud.get("cell", [0, 0])
+		if ud.has("subcell") and (typeof(ud.subcell) not in [TYPE_INT, TYPE_FLOAT] \
+				or int(ud.subcell) != ud.subcell or int(ud.subcell) not in [0, 1, 2, 3]):
+			errors.append("%s — %s: subcell должна быть от 0 до 3" % [where, uid])
+		if not Grid.is_walkable(Vector2i(int(cell[0]), int(cell[1]))):
+			errors.append("%s — %s стоит на занятой клетке" % [where, uid])
+		if str(ud.get("side", "enemy")) != OURS and not ArcData.has_death_cause(str(ud.get("cause", ""))):
+			errors.append("%s — %s: нет причины смерти «%s»" % [where, uid, ud.get("cause", "")])
+		if not ["none", "light", "plate"].has(str(ud.get("armor", "none"))):
+			errors.append("%s — %s: armor бывает none, light, plate" % [where, uid])
+		if not ["light", "heavy"].has(str(ud.get("weapon", "light"))):
+			errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
+		if int(ud.get("poison_hours", 0)) > 0 and not ArcData.has_death_cause("poison"):
+			errors.append("%s — %s: яд без причины смерти «poison» в deaths.json" % [where, uid])
+		if not STYLES.has(str(ud.get("style", ""))):
+			errors.append("%s — %s: style бывает %s" % [where, uid, ", ".join(STYLES)])
+		for t: Variant in ud.get("traits", []):
+			if not TRAITS.has(str(t)):
+				errors.append("%s — %s: неизвестная черта «%s» (%s)" % [where, uid, t, ", ".join(TRAITS)])
+		# Опечатка в виде или повадке иначе молча меняет бойца (аудит, К23).
+		var kind: String = str(ud.get("kind", ""))
+		if kind != "human" and not ArcData.kinds().has(kind):
+			errors.append("%s — %s: kind — human или вид из kinds.json, а не «%s»" % [where, uid, kind])
+		if not AIS.has(str(ud.get("ai", "melee"))):
+			errors.append("%s — %s: ai бывает %s" % [where, uid, ", ".join(AIS)])
+		if not STAMINAS.has(str(ud.get("stamina", "normal"))):
+			errors.append("%s — %s: stamina бывает %s" % [where, uid, ", ".join(STAMINAS)])
+		units.append(ud)
+	var ours: Array[String] = []
+	for n: Variant in cd.get(OURS, cd.get(LEGACY_OURS, [])):
+		if not ArcData.npcs().has(str(n)):
+			errors.append("%s — ours: нет человека «%s»" % [where, n])
+		else:
+			ours.append(str(n))
+	var guard: String = ""
+	if cd.has("noah_guard"):
+		guard = str(cd["noah_guard"])
+		var ally: bool = ours.has(guard)
+		# Как и при старте боя, участник из units имеет приоритет над ours.
+		for unit: Dictionary in units:
+			if str(unit.get("id", "")) == guard:
+				ally = str(unit.get("side", "enemy")) == OURS
+		if not cd["noah_guard"] is String or guard == "" or guard == NOAH or not ally:
+			errors.append("%s — noah_guard: нужен свой боец или человек из ours этого боя" % where)
+			guard = ""
+	var attacker: String = str(cd.get("attacker", "enemy"))
+	if attacker == LEGACY_OURS:
+		attacker = OURS
+	if not ["enemy", OURS, NOAH].has(attacker):
+		errors.append("%s — attacker бывает enemy, ours или noah (кто напал — ходит первым; noah — сам Ной)" % where)
+	return {
+		"label": str(cd.get("label", id)),
+		"attacker": attacker,
+		"zone": zone,
+		"round_steps": int(cd.get("round_steps", 16)),
+		"chase_turns": int(cd.get("chase_turns", CHASE_TURNS)),
+		"units": units,
+		"ours": ours, "noah_guard": guard,
+		"on_win": Rules.compile_effects(cd.get("on_win", []), where, errors),
+		"on_flee": Rules.compile_effects(cd.get("on_flee", []), where, errors),
+		"goals": CombatGoals.compile_goals(cd.get("goals", []), units, where, errors),
+		"lessons": CombatLessons.compile(cd.get("lessons"), units, where, errors),
+	}
 
 
 ## Предметы окружения в бою (раздел 13): чем дерутся люди лагеря (wielder + combat), что можно
