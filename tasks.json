@@ -259,11 +259,11 @@
       "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "data/grey/start.json",
-        "core/arc_data.gd"
+        "tests/test_grey_fill.gd",
+        "tests/test_playtest_1223_world.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T15:26:11+00:00"
+      "updated": "2026-12-23T16:11:44+00:00"
     },
     "NO-562": {
       "title": "Рост мирного Ноя — ждёт решения автора",
