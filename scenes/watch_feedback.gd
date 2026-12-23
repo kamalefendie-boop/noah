@@ -24,10 +24,16 @@ func searching(who: String, cell: Vector2i, reason: String) -> void:
 
 
 func spotted(who: String) -> void:
-	if visible(who):
-		searches.erase(who)
-		discoveries[who] = 0.95
+	if _found(who):
 		_sound("watch_call", who)
+
+
+func _found(who: String) -> bool:
+	if not visible(who):
+		return false
+	searches.erase(who)
+	discoveries[who] = 0.95
+	return true
 
 
 ## Звук — от самого человека: слышно, с какой стороны заметили или ищут (#538).
@@ -35,8 +41,9 @@ func _sound(event: String, who: String) -> void:
 	Sfx.play_at(event, WorldView.cell_center(WorldState.person_cell(who)))
 
 
+## Окрик поимки уже играет Sfx (caught) — здесь только знак над головой (#551).
 func caught(who: String, _what: String) -> void:
-	spotted(who)
+	_found(who)
 
 
 func advance(delta: float) -> void:

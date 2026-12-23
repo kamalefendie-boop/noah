@@ -15,6 +15,8 @@ var _frames: int = 0
 var _time: float = 0.0
 var _worst: float = 0.0
 var _focused: bool = true
+## Режим и размер окна, поставленные последними.
+var _screen: Array = []
 
 
 func _ready() -> void:
@@ -62,6 +64,10 @@ func apply_screen() -> void:
 	if DisplayServer.get_name() == "headless":
 		Engine.max_fps = Settings.max_fps
 		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Settings.vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = Settings.max_fps
+	if not screen_changed():
+		return
 	var mode: DisplayServer.WindowMode = DisplayServer.WINDOW_MODE_WINDOWED
 	if Settings.window_mode == "fullscreen":
 		mode = DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -76,8 +82,16 @@ func apply_screen() -> void:
 		if DisplayServer.window_get_size() != want:
 			DisplayServer.window_set_size(want)
 			DisplayServer.window_set_position(screen.position + (screen.size - want) / 2)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Settings.vsync else DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = Settings.max_fps
+
+
+## Сменились ли с прошлого раза режим и размер окна. Нет — окно не трогаем (#551): растянутое руками
+## не прыгает обратно от любой другой настройки.
+func screen_changed() -> bool:
+	var now: Array = [Settings.window_mode, Settings.window_size_vec()]
+	if now == _screen:
+		return false
+	_screen = now
+	return true
 
 
 func apply_graphics() -> void:
