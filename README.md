@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-548, NO-563 · Слияние и проверка main — NO-563
+Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-548 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -34,4 +34,3 @@
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | Свободно | — |  |
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
-| [NO-563](https://github.com/kamalefendie-boop/noah/issues/563) | Отчёты на GitHub и указатель для «Летописи» | На ревью | agent-94490bd96fd0673a | [PR #564](https://github.com/kamalefendie-boop/noah/pull/564) · Только документы · docs/index.md, docs/reviews/readme.md, docs/reviews/audit-2026-12-17.md, docs/reviews/drama-templates-2026-12-23.md, docs/reviews/first-20-minutes-2026-12-23.md, docs/reviews/menu-2026-12-18.md, docs/reviews/ux-2026-12-17.md |
