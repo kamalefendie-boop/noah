@@ -250,18 +250,22 @@
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
-        "core/combat_noah.gd",
         "core/combat_fatigue.gd",
+        "core/combat_noah.gd",
         "data/combat.json",
-        "scenes/battle_forecast.gd",
-        "scenes/combat_cells.gd",
-        "scenes/battle_marks.gd",
+        "docs/code-notes.md",
+        "docs/world-system.md",
         "scenes/action_preview.gd",
+        "scenes/battle_forecast.gd",
+        "scenes/battle_marks.gd",
+        "scenes/combat_cells.gd",
+        "scenes/fight_panel.gd",
+        "scenes/main.gd",
         "tests/test_combat.gd",
         "tests/test_combat_trade.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T19:09:12+00:00"
+      "updated": "2026-12-23T19:41:18+00:00"
     }
   }
 }
