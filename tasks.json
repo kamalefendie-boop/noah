@@ -126,24 +126,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-515": {
-      "title": "Громкость по умолчанию, шрифт журнала и разговора",
-      "issue": 515,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "core/settings.gd",
-        "scenes/pause_page.gd",
-        "tests/test_settings_page.gd"
-      ],
-      "note": "ebc5216, settings 13/13, полный GUT — CI",
-      "updated": "2026-12-23T09:56:40+00:00",
-      "slot": true,
-      "pr": 533,
-      "merging": true
-    },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
       "issue": 516,
