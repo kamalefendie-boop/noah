@@ -1,0 +1,69 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "night_passed",
+	"from": "rp0",
+	"keys": [
+		"action:drown_bundle"
+	],
+	"plan": [
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait_until": "d1 22:31"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d2 06:30"
+		},
+		{
+			"near": "zone:ford_reeds"
+		},
+		{
+			"do": "take_agnes_bundle"
+		},
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "drown_bundle"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen",
+			"agnes_stash",
+			"bundle_is_sleep_herb"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			10808,
+			0,
+			"action:sleep_bedding"
+		],
+		[
+			14640,
+			0,
+			"move:76,99"
+		],
+		[
+			14681,
+			0,
+			"action:take_agnes_bundle"
+		],
+		[
+			14690,
+			0,
+			"move:80,101"
+		],
+		[
+			14715,
+			0,
+			"action:drown_bundle"
+		]
+	]
+}

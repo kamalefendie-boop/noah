@@ -1,0 +1,55 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "alone",
+	"from": "rp0",
+	"keys": [
+		"action:cross_ford"
+	],
+	"plan": [
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait_until": "d1 22:31"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d2 06:30"
+		},
+		{
+			"wait_until": "d2 22:05"
+		},
+		{
+			"near": "zone:ford"
+		},
+		{
+			"do": "cross_ford"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen",
+			"night_desertion"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			10808,
+			0,
+			"action:sleep_bedding"
+		],
+		[
+			22120,
+			0,
+			"move:80,101"
+		],
+		[
+			22177,
+			0,
+			"action:cross_ford"
+		]
+	]
+}

@@ -20,6 +20,7 @@ static func load_arc(errors: Array[String]) -> void:
 	enabled = false
 	first_step = -1
 	Errands.wait_limit = next_start
+	Thoughts.lessons = active
 	if not Actions.finished.is_connected(_on_action):
 		Actions.finished.connect(_on_action)
 	var raw: Variant = ArcData.load_json(FILE)

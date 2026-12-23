@@ -4,7 +4,7 @@
 	"prologue": true,
 	"plan": [
 		{
-			"wait_until": "d1 06:03"
+			"wait_until": "d1 09:38"
 		},
 		{
 			"fight": [
@@ -21,7 +21,7 @@
 			"pick": "knife"
 		},
 		{
-			"wait_until": "d1 06:31"
+			"wait_until": "d1 10:01"
 		},
 		{
 			"near": "npc:hilda"
@@ -30,47 +30,7 @@
 			"do": "hilda_treat_wound"
 		},
 		{
-			"near": [
-				55,
-				91
-			]
-		},
-		{
-			"wait_until": "d1 07:39"
-		},
-		{
-			"near": "object:pro_cup"
-		},
-		{
-			"do": "pro_dose",
-			"dose": 50
-		},
-		{
-			"check": "object:pro_cup==ready"
-		},
-		{
-			"check": "!item:sleep_herbs"
-		},
-		{
-			"near": [
-				55,
-				91
-			]
-		},
-		{
-			"wait_until": "d1 08:31"
-		},
-		{
-			"near": "zone:kitchen_tent"
-		},
-		{
-			"wait": 12
-		},
-		{
-			"errand": "pro_kitchen"
-		},
-		{
-			"wait_until": "d1 11:01"
+			"wait_until": "d1 10:31"
 		},
 		{
 			"sneak": true
@@ -85,7 +45,7 @@
 			"button": "b:hide"
 		},
 		{
-			"wait_until": "d1 11:55"
+			"wait_until": "d1 11:25"
 		},
 		{
 			"check": "learned:pro_watchword"
@@ -97,7 +57,7 @@
 			"sneak": false
 		},
 		{
-			"wait_until": "d1 12:01"
+			"wait_until": "d1 11:31"
 		},
 		{
 			"near": "npc:laska"
@@ -115,52 +75,19 @@
 			"check": "flag:pro_reported"
 		},
 		{
-			"wait_until": "d1 13:01"
-		},
-		{
-			"sneak": true
-		},
-		{
-			"near": [
-				63,
-				84
-			]
-		},
-		{
-			"do": "pro_steal_flask"
-		},
-		{
-			"check": "item:flask"
-		},
-		{
-			"sneak": false
-		},
-		{
-			"wait_until": "d1 15:01"
-		},
-		{
-			"near": "npc:yon"
-		},
-		{
-			"do": "pro_give_flask"
-		},
-		{
-			"check": "flag:pro_flask_brought"
-		},
-		{
-			"mark": "lessons_done"
+			"wait_until": "d1 11:51"
 		},
 		{
 			"near": "zone:kitchen_tent"
 		},
 		{
-			"wait_until": "d1 20:01"
-		},
-		{
 			"do": "sleep_bedding"
 		},
 		{
-			"wait_until": "d2 06:30"
+			"mark": "lessons_done"
+		},
+		{
+			"wait_until": "d1 16:00"
 		}
 	]
 }

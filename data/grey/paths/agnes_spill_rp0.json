@@ -1,0 +1,77 @@
+{
+	"_note": "Путь к исходу (серая арка). plan — шаги высокого уровня; commands записывает godot_console --headless -s res://tools/record_paths.gd — руками не править.",
+	"outcome": "agnes_gone",
+	"from": "rp0",
+	"keys": [
+		"action:spill_watch_jug"
+	],
+	"plan": [
+		{
+			"near": "zone:kitchen_tent"
+		},
+		{
+			"wait_until": "d1 22:31"
+		},
+		{
+			"do": "sleep_bedding"
+		},
+		{
+			"wait_until": "d2 06:30"
+		},
+		{
+			"wait_until": "d3 23:01"
+		},
+		{
+			"near": [
+				64.0,
+				89.0
+			]
+		},
+		{
+			"do": "spill_watch_jug"
+		},
+		{
+			"near": "zone:yard"
+		},
+		{
+			"wait": 4.0
+		},
+		{
+			"near": "zone:kitchen_tent"
+		}
+	],
+	"head": {
+		"facts": [
+			"massacre_seen",
+			"agnes_spiked_barrel"
+		]
+	},
+	"variants": {},
+	"commands": [
+		[
+			10808,
+			0,
+			"action:sleep_bedding"
+		],
+		[
+			34088,
+			0,
+			"move:64,89"
+		],
+		[
+			34129,
+			0,
+			"action:spill_watch_jug"
+		],
+		[
+			34138,
+			0,
+			"move:64,87"
+		],
+		[
+			34179,
+			0,
+			"move:64,92"
+		]
+	]
+}

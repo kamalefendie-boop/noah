@@ -11,8 +11,8 @@
 		{
 			"id": "pro_kitchen",
 			"kind": "kitchen",
-			"from": "d1 08:30",
-			"to": "d1 10:00",
+			"from": "d1 16:30",
+			"to": "d1 18:30",
 			"giver": "yon",
 			"text": "Помочь на кухне",
 			"target": "kitchen_tent",

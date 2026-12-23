@@ -808,7 +808,7 @@
 			"label": "Отмерить траву по мерке Хильды",
 			"target": "object:pro_cup",
 			"requires": [
-				"time:d1 07:15-d1 08:30",
+				"time:d1 18:05-d1 19:00",
 				"object:pro_cup==shown",
 				"item:sleep_herbs"
 			],
@@ -826,7 +826,7 @@
 			"label": "Стащить флягу у спящего",
 			"target": "zone:yard",
 			"requires": [
-				"time:d1 13:00-d1 16:30",
+				"time:d1 17:00-d1 20:30",
 				"!item:flask",
 				"!flag:pro_flask_brought"
 			],
