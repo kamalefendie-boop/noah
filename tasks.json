@@ -214,6 +214,7 @@
         "core/timeline.gd",
         "data/grey/actions.json",
         "data/grey/dialogues/laska.dialogue",
+        "data/grey/errands.json",
         "data/grey/events.json",
         "data/grey/facts.json",
         "data/grey/passive.json",
@@ -238,10 +239,17 @@
         "tests/test_grey_prologue.gd",
         "tests/test_playtest_1223_world.gd",
         "tests/test_prologue_orders.gd",
-        "tests/test_prologue_orders.gd.uid"
+        "tests/test_prologue_orders.gd.uid",
+        "core/errands.gd",
+        "tests/test_idler.gd",
+        "docs/code-notes.md",
+        "docs/world-system.md",
+        "tests/test_errands.gd",
+        "tests/test_systems.gd",
+        "tests/test_timeline.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T16:26:00+00:00"
+      "updated": "2026-12-23T16:32:11+00:00"
     },
     "NO-562": {
       "title": "Рост мирного Ноя — ждёт решения автора",
