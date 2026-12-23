@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dgge0yjvndkrt"
-path="res://.godot/imported/PTSerif-Regular.ttf-eb1a238379fef4a15dc494e3fbcc15be.fontdata"
+uid="uid://dt40yedxt8g0o"
+path="res://.godot/imported/bold.ttf-3538f6f3c7ac9fd2ec702f363f736532.fontdata"
 
 [deps]
 
-source_file="res://fonts/PTSerif-Regular.ttf"
-dest_files=["res://.godot/imported/PTSerif-Regular.ttf-eb1a238379fef4a15dc494e3fbcc15be.fontdata"]
+source_file="res://fonts/bold.ttf"
+dest_files=["res://.godot/imported/bold.ttf-3538f6f3c7ac9fd2ec702f363f736532.fontdata"]
 
 [params]
 

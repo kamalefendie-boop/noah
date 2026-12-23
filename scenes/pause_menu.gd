@@ -79,7 +79,9 @@ func _ready() -> void:
 	box.custom_minimum_size.x = 400
 	box.add_theme_constant_override("separation", 8)
 	frame.add_child(box)
-	Ink.line(box, "Пауза", 40).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var heading: Label = Ink.line(box, "Пауза", 40)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_override("font", Lettering.TITLE)
 	continue_button = _button(box, "Продолжить", func() -> void: close("continue"))
 	settings_button = _button(box, "Настройки", func() -> void:
 		close("settings")

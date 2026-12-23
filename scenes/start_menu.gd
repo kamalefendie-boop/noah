@@ -78,6 +78,7 @@ func _ready() -> void:
 	else:
 		var title: Label = Ink.line(box, MenuBackdrop.title(), 68)
 		title.name = "title"
+		title.add_theme_font_override("font", Lettering.TITLE)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Лицо Ноя — по стрессу из сохранения (#347), рядом — стоп-кадр места (#340). Высота строки одна,
 	# есть кадр или нет: кнопки не прыгают.

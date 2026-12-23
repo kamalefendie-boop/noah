@@ -72,13 +72,13 @@ func _init(font: Font) -> void:
 	person.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_child(person)
 	speaker_name = Label.new()
-	speaker_name.add_theme_font_override("font", _font)
+	speaker_name.add_theme_font_override("font", Lettering.TITLE)
 	speaker_name.add_theme_font_size_override("font_size", 29)
 	speaker_name.add_theme_color_override("font_color", DialoguePanel.GOLD)
 	speaker_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	person.add_child(speaker_name)
 	_mood = Label.new()
-	_mood.add_theme_font_override("font", Serif.italic(_font))
+	_mood.add_theme_font_override("font", Lettering.ITALIC)
 	_mood.add_theme_font_size_override("font_size", 17)
 	_mood.add_theme_color_override("font_color", Color("d5c5a7"))
 	_mood.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -89,7 +89,7 @@ func _init(font: Font) -> void:
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_font_override("normal_font", _font)
-	text.add_theme_font_override("bold_font", _font)
+	text.add_theme_font_override("bold_font", Lettering.BOLD)
 	text.add_theme_font_size_override("normal_font_size", 18)
 	text.add_theme_font_size_override("bold_font_size", 18)
 	text.add_theme_constant_override("line_separation", 6)

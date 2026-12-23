@@ -7,8 +7,8 @@ const LINE: Color = Color("996e43")
 const BLACK: Color = Color("181510")
 const IVORY: Color = Color("fff0ce")
 const RUBY: Color = Color("812f22")
-const FONT: Font = preload("res://fonts/PTSerif-Regular.ttf")
-const BOLD: Font = preload("res://fonts/PTSerif-Bold.ttf")
+const FONT: Font = Lettering.TEXT
+const BOLD: Font = Lettering.BOLD
 static var _cache: Dictionary = {}
 
 

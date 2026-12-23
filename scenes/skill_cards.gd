@@ -125,7 +125,7 @@ class Column extends VBoxContainer:
 
 		var number: Label = Label.new()
 		number.text = str(index + 1)
-		number.add_theme_font_override("font", _font)
+		number.add_theme_font_override("font", Lettering.BOLD)
 		number.add_theme_font_size_override("font_size", 19)
 		number.add_theme_color_override("font_color", Color("f0d39a"))
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -177,7 +177,7 @@ class Column extends VBoxContainer:
 		label.text = line
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_font_override("font", _font)
+		label.add_theme_font_override("font", Lettering.BOLD if font_size >= 17 else _font)
 		label.add_theme_font_size_override("font_size", font_size)
 		label.add_theme_color_override("font_color", color)
 		_text.add_child(label)

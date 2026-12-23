@@ -177,7 +177,7 @@ func _label(text: String, font_size: int, color: Color) -> Label:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.custom_minimum_size = Vector2(240, 0)
-	l.add_theme_font_override("font", _font)
+	l.add_theme_font_override("font", Lettering.BOLD if font_size >= 20 else _font)
 	l.add_theme_font_size_override("font_size", Settings.reading_size(font_size))
 	l.add_theme_color_override("font_color", color)
 	return l

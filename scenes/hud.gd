@@ -50,7 +50,7 @@ var dialogue_options: VBoxContainer
 var dialogue_portrait: TextureRect
 var dialogue_portrait_stub: Label
 var dialogue_name: Label
-var _dialogue_font: SystemFont
+var _dialogue_font: Font = Lettering.TEXT
 var combat_bar: Label
 var turn_strip: CombatHud.TurnStrip
 var minigame: MinigameBand
@@ -180,8 +180,6 @@ func _ready() -> void:
 	shade.mouse_force_pass_scroll_events = false
 	shade.visible = false
 	add_child(shade)
-	_dialogue_font = SystemFont.new()
-	_dialogue_font.font_names = PackedStringArray(["Georgia", "Cambria", "PT Serif", "Times New Roman", "Liberation Serif", "DejaVu Serif"])
 	journal = _panel(Vector2(0.12, 0.06), Vector2(0.88, 0.94))
 	journal.mouse_force_pass_scroll_events = false
 	journal.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -193,8 +191,8 @@ func _ready() -> void:
 	journal.theme = Theme.new()
 	journal.theme.default_font = _dialogue_font
 	journal.theme.set_font("normal_font", "RichTextLabel", _dialogue_font)
-	journal.theme.set_font("bold_font", "RichTextLabel", Serif.bold(_dialogue_font))
-	journal.theme.set_font("italics_font", "RichTextLabel", Serif.italic(_dialogue_font))
+	journal.theme.set_font("bold_font", "RichTextLabel", Lettering.BOLD)
+	journal.theme.set_font("italics_font", "RichTextLabel", Lettering.ITALIC)
 	journal.visible = false
 	var pages: VBoxContainer = VBoxContainer.new()
 	pages.add_theme_constant_override("separation", 14)
@@ -214,6 +212,7 @@ func _ready() -> void:
 		# Значок рядом с подписью (#109; ui_icons.json → tabs), подпись остаётся.
 		var glyph: String = UiArt.glyph_for("tabs", page)
 		if glyph != "" and UiArt.glyph_texture(glyph) != null:
+			tb.custom_minimum_size.x = 122  # значок и слово целиком
 			tb.icon = UiArt.light_glyph(glyph)
 			tb.add_theme_constant_override("icon_max_width", UiArt.px("tabs"))
 			tb.add_theme_color_override("icon_normal_color", MemoryPage.PAPER)
