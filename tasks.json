@@ -294,11 +294,11 @@
       "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "data/grey/dialogues/laska.dialogue",
-        "core/perception.gd"
+        "data/grey/start.json",
+        "core/arc_data.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T15:25:34+00:00"
+      "updated": "2026-12-23T15:26:11+00:00"
     },
     "NO-562": {
       "title": "Рост мирного Ноя — ждёт решения автора",
