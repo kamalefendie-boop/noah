@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-536, NO-537, NO-543 · Слияние и проверка main — NO-536
+Места PR · Codex 0/3 · Claude 2/5: NO-537, NO-543 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,7 +27,6 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
-| [NO-536](https://github.com/kamalefendie-boop/noah/issues/536) | Бой: показ чужого хода обрывается, камера, край поля | На ревью | agent-733f1fce8ed5b04f | [PR #541](https://github.com/kamalefendie-boop/noah/pull/541) · Показ чужого хода, камера боя, очередь, край поля · scenes/main.gd, scenes/camera_follow.gd, data/camera.json, scenes/combat_hud.gd, scenes/turn_portraits.gd, scenes/action_preview.gd, scenes/combat_cells.gd, scenes/battle_reach.gd, scenes/battle_marks.gd, scenes/combat_motion.gd, core/combat.gd, core/combat_strikes.gd, core/combat_ai.gd, core/clock.gd, core/world.gd, scenes/arena, data/arena.json, tests/test_arena.gd, tests/test_combat_show.gd, tests/test_combat_show.gd.uid, tests/test_camera_follow.gd, tests/test_combat_hud_layout.gd, tests/test_combat_cells.gd |
 | [NO-537](https://github.com/kamalefendie-boop/noah/issues/537) | Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти | На ревью | agent-864c8a764cfd3b92 | [PR #542](https://github.com/kamalefendie-boop/noah/pull/542) · Ждём проверки GitHub · core/errands.gd, core/body.gd, core/thoughts.gd, core/knowledge.gd, core/catches.gd, data/thoughts.json, data/traits.json, scenes/life_words.gd, scenes/day_tasks.gd, scenes/quiet_thoughts.gd, tests/test_day_tasks.gd, tests/test_thoughts.gd, tests/test_faces.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, tests/test_interject.gd, tests/test_knowledge.gd, tests/test_responses_special.gd, tests/test_second_day.gd, tests/test_second_day.gd.uid, docs/code-notes.md, docs/world-system.md |
-| [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | Свободно · ждёт NO-536 | — |  |
+| [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | Свободно | — |  |
 | [NO-543](https://github.com/kamalefendie-boop/noah/issues/543) | Объёмный звук: слева — в левом наушнике, звонкое не глохнет | На ревью | agent-ada03fdd764a1012 | [PR #544](https://github.com/kamalefendie-boop/noah/pull/544) · 8f3fb005: разведение 6→20 дБ, фильтр выключен. Звуковые тесты зелёные, полный GUT — в Actions · scenes/sound_ear.gd, scenes/sfx.gd, scenes/fire_sound.gd, scenes/water_sound.gd, data/sounds.json, tests/test_sound_ear.gd, assets/sound |
