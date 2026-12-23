@@ -171,9 +171,10 @@
         "tests/test_prop_kit.gd.uid"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T01:08:21+00:00",
+      "updated": "2026-12-23T06:49:06+00:00",
       "slot": true,
-      "pr": 512
+      "pr": 512,
+      "merging": true
     },
     "NO-511": {
       "title": "Бой: отзывчивость и понятность",
