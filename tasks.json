@@ -237,8 +237,8 @@
         "core/relations.gd",
         "core/timeline.gd",
         "core/faces.gd",
-        "core/errands.gd",
         "data/passage.json",
+        "data/thoughts.json",
         "data/arc1/snapshots",
         "data/arc1/paths",
         "data/grey/snapshots",
@@ -246,11 +246,10 @@
         "scenes/wayfinding.gd",
         "scenes/main.gd",
         "scenes/figure_labels.gd",
-        "scenes/field_layout.gd",
         "scenes/exploration",
         "scenes/noah_figure.gd",
         "scenes/hud.gd",
-        "scenes/signs.gd",
+        "scenes/watch_feedback.gd",
         "tests/test_audit_two.gd",
         "tests/test_audit_two.gd.uid",
         "tests/test_occupancy.gd",
@@ -259,7 +258,7 @@
         "docs/index.md"
       ],
       "note": "",
-      "updated": "2026-12-23T16:53:57+00:00"
+      "updated": "2026-12-23T17:06:41+00:00"
     },
     "NO-574": {
       "title": "Ной: риг Mixamo в игре",
