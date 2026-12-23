@@ -333,6 +333,8 @@
       "areas": [
         "assets/sound",
         "data/sounds.json",
+        "data/sound_levels.json",
+        "tools/sound_levels.py",
         "scenes/sfx.gd",
         "scenes/fight_steps.gd",
         "scenes/fight_steps.gd.uid",
@@ -346,7 +348,7 @@
         "tests/test_sfx.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T13:08:38+00:00"
+      "updated": "2026-12-23T13:20:53+00:00"
     }
   }
 }
