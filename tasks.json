@@ -161,7 +161,7 @@
       "issue": 536,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/main.gd",
@@ -188,9 +188,10 @@
         "tests/test_combat_hud_layout.gd",
         "tests/test_combat_cells.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T11:14:04+00:00",
-      "slot": true
+      "note": "Показ чужого хода, камера боя, очередь, край поля",
+      "updated": "2026-12-23T11:27:23+00:00",
+      "slot": true,
+      "pr": 541
     },
     "NO-537": {
       "title": "Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти",
