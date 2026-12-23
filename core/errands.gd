@@ -275,10 +275,22 @@ func can_wait() -> bool:
 			and WorldState.dialogue.is_empty() and not Body.asleep()
 
 
+## Раньше какого шага остановить ожидание: в обучении — к началу следующего дела (ставит Prologue, #513).
+## Функция (шаг) -> шаг или -1.
+var wait_limit: Callable = Callable()
+
+
+## До какого шага проматывает «Подождать».
+func wait_target(s: int) -> int:
+	var until: int = Clock.next_day_part_step(s)
+	var limit: int = int(wait_limit.call(s)) if wait_limit.is_valid() else -1
+	return limit if limit > s and limit < until else until
+
+
 func start_wait(s: int) -> void:
 	if can_wait():
 		Trace.write("errand_mode", ["wait"])
-		WorldState.wait_until = Clock.next_day_part_step(s)
+		WorldState.wait_until = wait_target(s)
 		WorldState.follow = ""
 
 

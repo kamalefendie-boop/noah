@@ -27,49 +27,79 @@ func test_focus_rejects_unknown_references_and_head_conditions() -> void:
 			{"cell": [0, 0], "light": "missing"}, {"cell": [0, 0], "button": "b:pick:missing"},
 			{"cell": [0, 0], "seconds": 0}, {"cell": [0, 0], "if": ["!fact:horst_temper"]}]:
 		bad["id"] = "check"
+		bad["done"] = ["wounded"]
 		assert_false(_load([bad]).is_empty(), str(bad))
-	var same: Dictionary = {"id": "twice", "cell": [0, 0]}
+	var same: Dictionary = {"id": "twice", "cell": [0, 0], "done": ["wounded"]}
+	assert_false(_load([{"id": "endless", "cell": [0, 0]}]).is_empty(), "урок без конца")
+	assert_false(_load([{"id": "lost", "cell": [0, 0], "errand": "missing"}]).is_empty())
 	assert_false(_load([same, same]).is_empty())
 	ArcData.overlay["start.json"]["time"] = Clock.format_step(Prologue.first_step)
 	assert_false(_load([same]).is_empty(), "до первой точки должно быть время для обучения")
 
 
-func test_brief_condition_waits_for_camera_and_uses_current_position() -> void:
-	var flag: String = str(ArcData.declared_flags().keys()[0])
+## Урок — вывод из мира: идёт, пока не сделан, и сделанный больше не возвращается.
+func test_lesson_follows_the_world_and_ends_when_done() -> void:
+	var flags: Array = ArcData.declared_flags().keys()
+	var begun: String = str(flags[0])
+	var over: String = str(flags[1])
 	var who: String = ArcData.npc_codes()[0]
-	assert_eq(_load([{"id": "here", "cell": [1, 2]}, {"id": "there", "npc": who,
-			"if": ["flag:" + flag], "seconds": 1.5, "button": "b:hide"}]), [])
+	assert_eq(_load([{"id": "there", "npc": who, "if": ["flag:" + begun], "done": ["flag:" + over], "text": "Дойди"},
+			{"id": "here", "cell": [1, 2], "done": ["wounded"], "text": "Встань"}]), [])
 	LoopManager.new_game(999)
-	WorldState.flags.erase(flag)
-	var seen_pending: Array[String] = []
+	WorldState.flags.erase(begun)
+	WorldState.flags.erase(over)
 	var fp: String = WorldState.fingerprint()
-	var first: Dictionary = Prologue.take_focus(seen_pending)
-	assert_eq(first.get("id"), "here")
-	assert_eq(first.get("seconds"), 2.0)
-	assert_eq(WorldState.fingerprint(), fp)
-	assert_true(Head.dirty)
-	WorldState.flags[flag] = true
-	Prologue.collect(seen_pending)
-	Prologue.collect(seen_pending)
-	assert_eq(seen_pending, ["there"])
-	WorldState.flags.erase(flag)
+	assert_eq(Prologue.current().get("id"), "here")
+	assert_eq(Prologue.words(Prologue.current()), "Встань")
+	assert_eq(Prologue.point().get("cell"), Vector2i(1, 2))
+	assert_eq(WorldState.fingerprint(), fp, "подсказка мир не меняет")
+	WorldState.flags[begun] = true
+	assert_eq(Prologue.current().get("id"), "there", "дело раньше по порядку важнее")
 	WorldState.npcs[who]["x"] = 7
-	var next: Dictionary = Prologue.take_focus(seen_pending)
-	assert_eq(next.get("cell"), WorldState.person_cell(who))
-	assert_eq(next.get("seconds"), 1.5)
-	assert_eq(next.get("button"), "b:hide")
-	WorldState.flags[flag] = true
-	assert_true(Prologue.take_focus(seen_pending).is_empty())
-	assert_eq(Head.prologue_seen, ["here", "there"])
+	assert_eq(Prologue.point().get("cell"), WorldState.person_cell(who), "ведём туда, где человек сейчас")
+	WorldState.flags[over] = true
+	Prologue.collect()
+	assert_eq(Head.prologue_seen, ["there"] as Array[String])
+	WorldState.flags.erase(over)
+	assert_eq(Prologue.current().get("id"), "here", "сделанное не возвращается")
 
 
-func test_zone_and_object_focus_stop_after_first_death() -> void:
-	assert_eq(_load([{"id": "place", "zone": "campfire"}, {"id": "thing", "object": "wine_barrel",
-			"light": "wine_barrel"}, {"id": "later", "cell": [2, 3]}]), [])
+func test_wait_stops_at_the_next_lesson() -> void:
+	var from: int = Prologue.first_step - 30 * Clock.STEPS_PER_MINUTE
+	assert_eq(_load([{"id": "later", "cell": [2, 3], "done": ["wounded"],
+			"if": ["time:%s-%s" % [Clock.format_step(from), Clock.format_step(Prologue.first_step)]]}]), [])
 	LoopManager.new_game(321)
-	var zone: Rect2i = Rules.ctx()["zone_rects"]["campfire"]
-	assert_eq(Prologue.take_focus().get("cell"), zone.get_center())
-	assert_eq(Prologue.take_focus().get("cell"), Actions.object_cells["wine_barrel"])
+	assert_true(Prologue.current().is_empty())
+	assert_eq(Prologue.next_start(), from)
+	assert_eq(Prologue.point().get("id"), "wait", "между делами — кнопка ожидания")
+	assert_eq(Errands.wait_target(WorldState.step), mini(from, Clock.next_day_part_step(WorldState.step)))
+	Prologue.enabled = false
+	assert_eq(Errands.wait_target(WorldState.step), Clock.next_day_part_step(WorldState.step), "без обучения — как всегда")
+
+
+func test_steps_of_one_lesson_sneak_go_hide_wait() -> void:
+	var flag: String = str(ArcData.declared_flags().keys()[0])
+	var start: Array = ArcData.start()["noah"]
+	var here: Vector2i = Vector2i(int(start[0]), int(start[1]))
+	assert_eq(_load([{"id": "hide", "cell": [here.x, here.y], "button": "b:hide", "sneak": true,
+			"done": ["flag:" + flag], "text": "Спрячься", "wait_text": "Сиди"}]), [])
+	LoopManager.new_game(321)
+	WorldState.flags.erase(flag)
+	assert_eq(Prologue.point().get("id"), "sneak")
+	WorldState.sneak = true
+	assert_ne(Prologue.point().get("id"), "sneak")
+	WorldState.hidden = true
+	assert_eq(Prologue.words(Prologue.current()), "Сиди")
+	assert_eq(Prologue.point().get("id"), "wait")
+	WorldState.wait_until = WorldState.step + 100
+	assert_true(Prologue.point().is_empty(), "время идёт — нажимать нечего")
+
+
+func test_places_and_lessons_stop_after_first_death() -> void:
+	assert_eq(_load([{"id": "thing", "object": "wine_barrel", "light": "wine_barrel", "done": ["wounded"]}]), [])
+	LoopManager.new_game(321)
+	assert_eq(Prologue.current().get("cell"), Actions.object_cells["wine_barrel"])
 	TestKit.die()
-	assert_true(Prologue.take_focus().is_empty())
-	assert_false(Head.prologue_seen.has("later"))
+	assert_true(Prologue.current().is_empty())
+	assert_true(Prologue.point().is_empty())
+	assert_true(Head.prologue_seen.is_empty())

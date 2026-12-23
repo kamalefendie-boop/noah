@@ -1,28 +1,34 @@
 {
-	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Пролог: понедельник — обучение сценами (каркас 14.12, раздел 6). Фокус — показ: кадр к месту, свет на вещь, одна кнопка; условия читают только мир. budget_minutes — бюджет обучения на x1 без ожиданий (проверяет test_grey_prologue).",
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Пролог: понедельник — обучение сценами (каркас 14.12, раздел 6). Урок (focus): когда идёт (if — только мир), что показать (место, вещь, кнопка), слово у места (hint; пустое — вести не надо), слова задачи (text; wait_text — уже на месте, осталось ждать), когда сделан (done, errand; без них — когда кончилось действие button). budget_minutes — бюджет обучения на x1 без ожиданий (проверяет test_grey_prologue).",
 	"budget_minutes": 12,
 	"focus": [
 		{
 			"id": "pro_fight",
 			"if": [
-				"time:d1 06:00-d1 06:04"
+				"time:d1 06:00-d1 06:30"
 			],
 			"cell": [
 				72,
 				63
-			]
+			],
+			"text": "Отбейся от гоблинов",
+			"done": [
+				"flag:pro_won"
+			],
+			"hint": ""
 		},
 		{
 			"id": "pro_knife",
 			"if": [
-				"time:d1 06:04-d1 06:30",
+				"time:d1 06:00-d1 06:30",
 				"flag:pro_won"
 			],
 			"cell": [
 				76,
 				64
 			],
-			"button": "b:pick:knife"
+			"button": "b:pick:knife",
+			"text": "Подбери брошенный нож"
 		},
 		{
 			"id": "pro_heal",
@@ -31,7 +37,8 @@
 				"wounded"
 			],
 			"npc": "hilda",
-			"button": "hilda_treat_wound"
+			"button": "hilda_treat_wound",
+			"text": "Перевяжи рану у Хильды"
 		},
 		{
 			"id": "pro_dose",
@@ -41,14 +48,21 @@
 			],
 			"object": "pro_cup",
 			"button": "pro_dose",
-			"light": "pro_cup"
+			"light": "pro_cup",
+			"text": "Отмерь траву в кружку, как показала Хильда",
+			"done": [
+				"object:pro_cup==ready"
+			]
 		},
 		{
 			"id": "pro_kitchen",
 			"if": [
 				"time:d1 08:30-d1 10:00"
 			],
-			"zone": "kitchen_tent"
+			"zone": "kitchen_tent",
+			"text": "Помоги на кухне",
+			"wait_text": "Помогай: дай времени пройти",
+			"errand": "pro_kitchen"
 		},
 		{
 			"id": "pro_listen",
@@ -59,14 +73,26 @@
 				66,
 				71
 			],
-			"button": "b:hide"
+			"button": "b:hide",
+			"text": "Спрячься на опушке и подслушай дозор",
+			"wait_text": "Сиди тихо и слушай",
+			"sneak": true,
+			"done": [
+				"learned:pro_watchword"
+			]
 		},
 		{
 			"id": "pro_report",
 			"if": [
-				"time:d1 12:00-d1 13:00"
+				"time:d1 12:00-d1 13:00",
+				"learned:pro_watchword"
 			],
-			"npc": "laska"
+			"npc": "laska",
+			"text": "Передай отзыв Ласке",
+			"say": "g_laska_watchword",
+			"done": [
+				"flag:pro_reported"
+			]
 		},
 		{
 			"id": "pro_steal",
@@ -74,15 +100,25 @@
 				"time:d1 13:00-d1 15:00"
 			],
 			"zone": "yard",
-			"button": "pro_steal_flask"
+			"button": "pro_steal_flask",
+			"text": "Стащи флягу у спящего во дворе",
+			"sneak": true,
+			"done": [
+				"any:item:flask|flag:pro_flask_brought"
+			]
 		},
 		{
 			"id": "pro_give",
 			"if": [
-				"time:d1 15:00-d1 16:30"
+				"time:d1 13:00-d1 16:30",
+				"item:flask"
 			],
 			"npc": "yon",
-			"button": "pro_give_flask"
+			"button": "pro_give_flask",
+			"text": "Отнеси флягу Йону",
+			"done": [
+				"flag:pro_flask_brought"
+			]
 		},
 		{
 			"id": "pro_sleep",
@@ -90,7 +126,11 @@
 				"time:d1 20:00-d1 23:00"
 			],
 			"zone": "kitchen_tent",
-			"button": "sleep_bedding"
+			"button": "sleep_bedding",
+			"text": "Ляг спать на кухне",
+			"done": [
+				"asleep"
+			]
 		}
 	]
 }

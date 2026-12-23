@@ -198,7 +198,13 @@ func test_manual_pan_does_not_turn_noah_and_yields_to_prologue() -> void:
 	assert_true(Prologue.active())
 	var cell: Vector2i = WorldState.noah_cell() + Vector2i(2, 1)
 	var shot: PrologueView = _camp._prologue
-	shot.begin({"cell": cell, "seconds": 2.0, "light": "", "button": ""}, WorldState.noah_cell())
+	ArcData.overlay["prologue.json"] = {"focus": [{"id": "far", "cell": [cell.x, cell.y], "seconds": 2.0, "done": ["wounded"]}]}
+	var errors: Array[String] = []
+	Prologue.load_arc(errors)
+	ArcData.overlay.erase("prologue.json")
+	assert_eq(errors, [] as Array[String])
+	shot.refresh()
+	shot.go()
 	_follow._process(PrologueView.TRAVEL)
 	_camp._process(PrologueView.TRAVEL)
 	assert_false(_camp._camera_panned)
