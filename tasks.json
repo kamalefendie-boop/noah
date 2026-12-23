@@ -271,6 +271,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-526": {
+      "title": "Меню: живой костёр и лагерь (Codex)",
+      "issue": 526,
+      "after": [
+        "NO-347"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
