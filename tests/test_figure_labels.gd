@@ -112,7 +112,7 @@ func test_attention_and_body_do_not_reveal_a_name() -> void:
 
 
 func test_hovered_name_clears_speech_and_returns_after_it_fades() -> void:
-	var label: Label3D = _person("yon", Vector2i(1, 1))
+	var label: Label3D = _person("yon", Vector2i(2, 0))
 	var pixel: Vector2 = _pixel(view._people["yon"])
 	_point(pixel)
 	var before: Rect2 = view._figure_labels._occupied.back()
