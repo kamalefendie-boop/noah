@@ -191,10 +191,11 @@
         "tests/test_lettering.gd",
         "tests/test_lettering.gd.uid",
         "tests/test_scene.gd",
-        "tests/test_thoughts.gd"
+        "tests/test_thoughts.gd",
+        "scenes/pause_page.gd"
       ],
-      "note": "Повторный прогон на свежем main",
-      "updated": "2026-12-23T09:34:45+00:00",
+      "note": "Последний прогон на свежем main",
+      "updated": "2026-12-23T10:05:59+00:00",
       "slot": true,
       "pr": 530
     },
