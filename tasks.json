@@ -147,7 +147,18 @@
       "issue": 522,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/death_show.gd",
+        "assets/video",
+        "assets/audio/return",
+        "data/death_show.json",
+        "tests/test_death_show.gd",
+        "docs/art/return"
+      ],
+      "note": "",
+      "updated": "2026-12-23T12:56:33+00:00"
     },
     "NO-526": {
       "title": "Меню: живой костёр и лагерь (Codex)",
