@@ -213,9 +213,14 @@ static func forget(who: String) -> void:
 static func _gives_way(who: String, other: String) -> bool:
 	if other == NOAH or not WorldState.npcs.has(other):
 		return false
-	var line: Array = WorldState.npcs[other]["path"]
-	var mine: Vector2i = WorldState.noah_cell() if who == NOAH else WorldState.person_cell(who)
-	return not line.is_empty() and _cell(line[0]) == mine and (who == NOAH or who < other)
+	return _faces(other, WorldState.noah_cell() if who == NOAH else WorldState.person_cell(who)) \
+			and (who == NOAH or who < other)
+
+
+## Идёт и следующим шагом хочет на эту клетку.
+static func _faces(who: String, cell: Vector2i) -> bool:
+	var line: Array = WorldState.npcs[who]["path"]
+	return not line.is_empty() and _cell(line[0]) == cell
 
 
 ## Может ли кто шагнуть на next сейчас. Нет — что делать: "wait" (стоять), "stop" (цель занята —
@@ -285,6 +290,9 @@ static func noah_may_step(s: int) -> bool:
 static func _noah_blocked(who: String, final: Vector2i, s: int) -> void:
 	var here: Vector2i = WorldState.noah_cell()
 	var person: bool = WorldState.npcs.has(who)
+	if person and _faces(who, here) and OccupancyState.of().waits.has(who):
+		_squeeze_past(who, s)
+		return
 	if person and not (WorldState.npcs[who]["path"] as Array).is_empty() \
 			and s - int(OccupancyState.of().waits.get(NOAH, s)) < JAM_MINUTES * Clock.STEPS_PER_MINUTE:
 		return
@@ -302,6 +310,28 @@ static func _noah_blocked(who: String, final: Vector2i, s: int) -> void:
 	WorldState.move_started_step = s
 	WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
 	forget(NOAH)
+
+
+## Лоб в лоб в проходе на одного, и отступить некуда обоим: протиснулись — поменялись клетками, и каждый
+## идёт дальше своей дорогой.
+static func _squeeze_past(who: String, s: int) -> void:
+	var npc: Dictionary = WorldState.npcs[who]
+	var here: Vector2i = WorldState.noah_cell()
+	WorldState.noah_x = int(npc["x"])
+	WorldState.noah_y = int(npc["y"])
+	npc["x"] = here.x
+	npc["y"] = here.y
+	WorldState.path.remove_at(0)
+	(npc["path"] as Array).pop_front()
+	WorldState.move_started_step = s
+	WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+	npc["move_started_step"] = s
+	npc["next_cell_step"] = s + Grid.steps_per_cell(str(npc["gait"]))
+	if (npc["path"] as Array).is_empty():
+		npc["entry"] = -3  # пришёл — распорядок возьмётся заново
+	OccupancyState.of().asked.erase(who)
+	forget(NOAH)
+	forget(who)
 
 
 ## «Не пройти» — мыслью, но не чаще раза в JAM_MINUTES: слежка и автопоручение прокладывают путь заново.
@@ -409,7 +439,8 @@ static func npc_step(code: String, npc: Dictionary, s: int, steps_per_cell: int)
 				return "hold"
 			var other: String = holder(next, code)
 			if other == NOAH:
-				_ask_noah(code, npc, s)
+				if WorldState.path.is_empty() or WorldState.path[0] != here:
+					_ask_noah(code, npc, s)  # идёт навстречу — разойдутся сами (_noah_blocked)
 			elif _jammed(code, other, s):
 				_swap(code, other)
 				return "hold"
@@ -426,8 +457,7 @@ static func _jammed(code: String, other: String, s: int) -> bool:
 	if not WorldState.npcs.has(other) or not waits.has(other) or not waits.has(code) \
 			or (WorldState.npcs[other]["path"] as Array).is_empty():
 		return false
-	var facing: bool = _cell(WorldState.npcs[other]["path"][0]) == WorldState.person_cell(code)
-	var minutes: int = REROUTE_MINUTES if facing else JAM_MINUTES
+	var minutes: int = REROUTE_MINUTES if _faces(other, WorldState.person_cell(code)) else JAM_MINUTES
 	return mini(s - int(waits[code]), s - int(waits[other])) >= minutes * Clock.STEPS_PER_MINUTE
 
 

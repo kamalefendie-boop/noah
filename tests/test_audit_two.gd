@@ -152,6 +152,39 @@ func _corridor(length: int, room: int) -> Vector2i:
 	return left
 
 
+## Левый конец ровного места: три ряда по length клеток.
+func _open_strip(length: int) -> Vector2i:
+	for y: int in range(75, 110):
+		for x: int in range(55, 95):
+			var free: bool = Perception.line_clear(Vector2i(x, y), Vector2i(x + length, y))
+			for dx: int in range(-1, length + 1):
+				for dy: int in [-1, 0, 1]:
+					free = free and Grid.is_walkable(Vector2i(x + dx, y + dy))
+			if free:
+				return Vector2i(x, y)
+	return Vector2i.ZERO
+
+
+## Слежка прокладывает путь каждую минуту: ожидание не начинается заново, и обход Ной не бросает.
+func test_follower_goes_around_a_person_in_the_way() -> void:
+	var who: String = _alone()
+	var other: String = ""
+	for code: String in ArcData.npc_codes():
+		if code != who:
+			other = code
+			break
+	var here: Vector2i = _open_strip(7)
+	assert_ne(here, Vector2i.ZERO)
+	_noah_at(here)
+	_stand(who, here + Vector2i.RIGHT, "cook", 5000)
+	_stand(other, here + Vector2i(6, 0), "cook", 5000)
+	WorldState.follow = other
+	for i: int in 80:
+		World.step()
+	assert_eq(WorldState.follow, other, "не потерял")
+	assert_lte(Grid.metres(WorldState.noah_cell(), WorldState.person_cell(other)), Actions.FOLLOW_DISTANCE)
+
+
 func _walk_noah(to: Vector2i, steps: int) -> void:
 	World.submit("move:%d,%d" % [to.x, to.y])
 	for i: int in steps:
@@ -167,6 +200,20 @@ func test_idle_person_steps_out_of_the_only_way() -> void:
 	_walk_noah(left + Vector2i(6, 0), 80)
 	assert_eq(WorldState.noah_cell(), left + Vector2i(6, 0), "прошёл")
 	assert_signal_not_emitted(Head, "noah_thought")
+	Grid.build()
+
+
+## Навстречу в проходе на одного: протискиваются за пару секунд, а не ждут, пока Ноя отодвинут.
+func test_they_squeeze_past_in_a_narrow_way() -> void:
+	var who: String = _alone()
+	var left: Vector2i = _corridor(19, 8)
+	_noah_at(left)
+	_send(who, left + Vector2i(18, 0), left + Vector2i(-4, 0))
+	watch_signals(Perception)
+	_walk_noah(left + Vector2i(22, 0), 110)
+	assert_eq(WorldState.noah_cell(), left + Vector2i(22, 0))
+	assert_eq(WorldState.person_cell(who), left + Vector2i(-4, 0))
+	assert_signal_not_emitted(Perception, "overheard")
 	Grid.build()
 
 

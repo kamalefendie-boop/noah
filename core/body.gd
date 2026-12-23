@@ -248,7 +248,6 @@ static func move_command(arg: String, s: int, from_command: bool = false) -> voi
 	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки. Стоит перед
 	# занятой — не начался: иначе путь назад вёл бы сквозь того, за кем Ной стоит (#573).
 	var moving: bool = Occupancy.under_way(Occupancy.NOAH)
-	Occupancy.forget(Occupancy.NOAH)
 	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
 	target = Grid.beside(target, start)
 	if not Grid.is_walkable(target):
@@ -266,6 +265,10 @@ static func move_command(arg: String, s: int, from_command: bool = false) -> voi
 	if moving:
 		new_path.append(start)
 	new_path.append_array(found.slice(1))
+	# Слежка и автопоручение прокладывают путь каждую минуту: стоял перед этой же клеткой — ждёт дальше,
+	# а не заново, иначе до обхода не дойдёт никогда (#573).
+	if new_path.is_empty() or WorldState.path.is_empty() or new_path[0] != WorldState.path[0]:
+		Occupancy.forget(Occupancy.NOAH)
 	WorldState.path = new_path
 	if not moving and not new_path.is_empty():
 		WorldState.move_started_step = s
