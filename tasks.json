@@ -285,6 +285,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-561": {
+      "title": "Первые 20 минут: пять правок в коде",
+      "issue": 561,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
