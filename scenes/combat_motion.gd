@@ -271,7 +271,10 @@ static func anchor(view: WorldView, uid: String, leg: bool = false, arm: bool = 
 	if sk != null:
 		var joint: int = sk.find_bone("LeftLowerLeg" if leg else ("LeftUpperArm" if arm else "Chest"))
 		if joint >= 0:
-			return sk.to_global(sk.get_bone_global_pose(joint).origin)
+			var at: Transform3D = sk.get_bone_global_pose(joint)
+			# У рига Mixamo сустав груди Ноя выше, чем был; бьют по тому же месту тела.
+			var low: Vector3 = Vector3.DOWN * 0.047 if figure is NoahFigure and not leg and not arm else Vector3.ZERO
+			return sk.to_global(at * low)
 	return root.global_position + Vector3.UP * (0.36 if leg else WorldView.INK_HEIGHT)
 
 
