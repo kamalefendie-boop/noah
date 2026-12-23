@@ -18,8 +18,7 @@ var _distance: float = INF
 
 func _ready() -> void:
 	player = AudioStreamPlayer3D.new()
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-	player.max_distance = 0.0
+	SoundEar.tune(player)
 	add_child(player)
 
 
@@ -71,7 +70,7 @@ func advance(delta: float, quiet: bool) -> void:
 		player.bus = Sfx._bus(info)
 		player.play()
 	player.volume_db = float(info.get("volume_db", 0.0)) + linear_to_db(level)
-	player.panning_strength = SoundEar.number("pan", info) if Sfx.ear.on and _distance > 1.0 else 0.0
+	player.panning_strength = SoundEar.panning(info) if Sfx.ear.on and _distance > 1.0 else 0.0
 	player.global_position = WorldView.cell_center(_nearest) + Vector3.UP * SoundEar.number("height")
 
 

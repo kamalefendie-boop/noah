@@ -21,8 +21,7 @@ var loudest: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	player = AudioStreamPlayer3D.new()
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-	player.max_distance = 0.0
+	SoundEar.tune(player)
 	add_child(player)
 
 
@@ -73,5 +72,5 @@ func advance(delta: float, quiet: bool) -> void:
 	player.volume_db = float(Sfx.event_info(EVENT).get("volume_db", 0.0)) + linear_to_db(level)
 	# Сторона — от самого громкого костра; уши выключены — посередине (#534).
 	var heard: bool = is_instance_valid(Sfx.ear) and Sfx.ear.on
-	player.panning_strength = SoundEar.number("pan", Sfx.event_info(EVENT)) if heard else 0.0
+	player.panning_strength = SoundEar.panning(Sfx.event_info(EVENT)) if heard else 0.0
 	player.global_position = loudest + Vector3.UP * SoundEar.number("height")

@@ -46,8 +46,7 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 		var p3: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-		p3.max_distance = 0.0
+		SoundEar.tune(p3)
 		add_child(p3)
 		_pool3d.append(p3)
 	ear = SoundEar.new()
@@ -74,7 +73,7 @@ func _ready() -> void:
 	Knowledge.fact_learned.connect(func(_id: String) -> void: play("ui_quill"))
 	Knowledge.guessed.connect(func(_id: String, _t: String) -> void: play("ui_quill"))
 	Knowledge.chain_found.connect(func(_t: String) -> void: play("ui_chain"))
-	Actions.stone_landed.connect(func() -> void: play(_by_prefix("actions", "b:stone")))
+	Actions.stone_landed.connect(_on_stone_landed)
 	Actions.finished.connect(func(id: String, _l: String) -> void: play(_by_prefix("actions", id)))
 	Dialogues.node_shown.connect(_on_node_shown)
 	Head.noah_woke.connect(func(_m: String, _r: String) -> void: play("wake"))
@@ -198,7 +197,7 @@ func play_at(event: String, at: Vector3, sound: String = "") -> bool:
 	p.stream = stream
 	p.bus = _bus(info)
 	p.volume_db = float(info.get("volume_db", 0.0)) + linear_to_db(share)
-	p.panning_strength = SoundEar.number("pan", info)
+	p.panning_strength = SoundEar.panning(info)
 	p.pitch_scale = _pitch(event, sound, info)
 	p.global_position = at + Vector3.UP * SoundEar.number("height")
 	p.play()
@@ -237,6 +236,16 @@ func _play_from_person(event: String, who: String) -> bool:
 	if WorldState.npcs.has(who):
 		return play_at(event, WorldView.cell_center(WorldState.person_cell(who)))
 	return play(event)
+
+
+## Камень упал — звук оттуда, куда упал (последний лежащий на земле, #543).
+func _on_stone_landed() -> void:
+	var event: String = _by_prefix("actions", "b:stone")
+	if WorldState.ground.is_empty():
+		play(event)
+		return
+	var last: Array = WorldState.ground.back()
+	play_at(event, WorldView.cell_center(Vector2i(int(last[0]), int(last[1]))))
 
 
 ## Где боец боя в мире (клетка боя 0,75 м — через CombatGrid); не боец или боя нет — null.

@@ -9,7 +9,7 @@ extends AudioListener3D
 ## В меню и на показе смерти уши не нужны: слушает текущая камера, как раньше.
 
 ## Общие числа, если в data/sounds.json нет раздела space.
-const DEFAULTS: Dictionary = {"near": 2.0, "far": 18.0, "pan": 1.0, "height": 1.2}
+const DEFAULTS: Dictionary = {"near": 2.0, "far": 18.0, "pan": 0.9, "height": 1.2}
 
 ## Включены ли уши сейчас (только в мире, не в меню и не на показе смерти).
 var on: bool = false
@@ -23,6 +23,21 @@ static func number(key: String, info: Dictionary = {}) -> float:
 	if space is Dictionary and (space as Dictionary).has(key):
 		return float((space as Dictionary)[key])
 	return float(DEFAULTS[key])
+
+
+## Настроить источник звука с места (#543). Громкость по расстоянию считает gain, поэтому своё затухание
+## и свой фильтр Godot выключены: фильтр срезал высокие частоты и глушил монеты и клинки.
+static func tune(p: AudioStreamPlayer3D) -> void:
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	p.max_distance = 0.0
+	p.attenuation_filter_cutoff_hz = 20500.0
+
+
+## Сила разведения для panning_strength (#543): pan 1 — звук сбоку целиком в своём ухе, 0 — посередине.
+## Godot умножает её на удвоенную настройку проекта (по умолчанию 0,5), здесь она учтена.
+static func panning(info: Dictionary = {}) -> float:
+	var project: float = float(ProjectSettings.get_setting("audio/general/3d_panning_strength", 0.5))
+	return clampf(number("pan", info), 0.0, 1.0) / maxf(0.01, project)
 
 
 ## Где стоят уши: над клеткой Ноя на высоте головы, поворот — камеры (её basis); нет камеры — без поворота.
