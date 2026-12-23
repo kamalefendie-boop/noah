@@ -197,7 +197,7 @@
       "issue": 540,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/combat_motion.gd",
@@ -209,9 +209,10 @@
         "tests/test_combat_motion.gd",
         "tests/test_sweep79.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T12:49:40+00:00",
-      "slot": true
+      "note": "Не сливать, пока автор не посмотрит видео",
+      "updated": "2026-12-23T12:49:54+00:00",
+      "slot": true,
+      "pr": 549
     },
     "NO-545": {
       "title": "Поиск ошибок 23.12: семь мелких и средних",
