@@ -874,7 +874,7 @@ func _finish_throw() -> void:
 	_evade_pending = false
 	if _knife_pending and figure.released_knife():
 		if _knife_event.hit:
-			Sfx.play("knife_land")
+			Sfx.play_at("knife_land", Motion.anchor(self, _knife_event.target))
 		var knife: NoahFigure.HandGear = figure._held_knife
 		if _knife_event.hit and _knife_event.has("mark"):
 			var uid: String = _knife_event.target
@@ -1029,7 +1029,7 @@ func _advance_play(delta: float) -> void:
 			if motion.cue >= 0.0 and motion.elapsed >= motion.cue:
 				motion.cue = -1.0
 				if is_instance_valid(motion.attacker) and motion.attacker.is_visible_in_tree():
-					Sfx.play("arrow_release" if motion.clip == Motion.SHOT else "blade_swing")
+					Sfx.play_at("arrow_release" if motion.clip == Motion.SHOT else "blade_swing", motion.attacker.global_position)
 			if motion.contact >= 0.0 and not motion.landed and motion.elapsed >= motion.contact:
 				motion.landed = true
 				_ink_hit(motion.event)
@@ -1114,7 +1114,7 @@ func _ink_hit(e: Dictionary) -> void:
 	var dir: Vector3 = b - a
 	var killed: bool = bool(e.get("killed", false))
 	if fx == "armor":
-		Sfx.play("blade_contact")
+		Sfx.play_at("blade_contact", b)
 	elif target == Combat.NOAH and fx in ["blood", "blunt"]:
 		Sfx.play("hurt_pulse")
 	if motion.guarded and is_instance_valid(motion.hand) and motion.hand.aiming:
@@ -2165,7 +2165,7 @@ func _update_people(delta: float = 0.0) -> void:
 		var notice: String = Perception.notice_mark(str(code)) if node.visible and WorldState.combat.is_empty() and Perception.present(str(code)) else ""
 		# Слышим только переход к вниманию, без повтора каждый кадр и при повороте камеры.
 		if node.visible and WorldState.sneak and notice != "" and p.get("last_notice", notice) == "":
-			Sfx.play("notice_pulse")
+			Sfx.play_at("notice_pulse", node.global_position)
 		p["last_notice"] = notice if node.visible else "unseen"
 		var marks: Array[String] = []
 		# Состояния — значками тушью над головой (#109; ui_icons.json → states), словом — при наведении.
