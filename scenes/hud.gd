@@ -1003,6 +1003,10 @@ func _refresh_skills() -> void:
 		if child != _skill_cards:
 			skill_box.remove_child(child)
 			child.queue_free()
+	if return_line != "":
+		skill_box.add_child(_card_note(return_line, Lettering.ITALIC, Color("d8c9a8")))
+	if card_changes != "":
+		skill_box.add_child(_card_note(card_changes, Lettering.TEXT, Color("ebc780")))
 	# Заголовок и счёт — одной строкой: место по высоте нужно описаниям.
 	var head: HBoxContainer = HBoxContainer.new()
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1013,10 +1017,6 @@ func _refresh_skills() -> void:
 	count.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.add_child(count)
 	skill_box.add_child(head)
-	if return_line != "":
-		skill_box.add_child(_card_note(return_line, Lettering.ITALIC, Color("d8c9a8")))
-	if card_changes != "":
-		skill_box.add_child(_card_note(card_changes, Lettering.TEXT, Color("ebc780")))
 	skill_box.move_child(_skill_cards, -1)
 
 
