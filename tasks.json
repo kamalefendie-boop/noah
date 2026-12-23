@@ -213,27 +213,6 @@
       "slot": true,
       "pr": 530
     },
-    "NO-528": {
-      "title": "Пробные бои: оценить боевую систему без прохождения",
-      "issue": 528,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/arena",
-        "data/arena.json",
-        "core/combat.gd",
-        "scenes/main.gd",
-        "tests/test_arena.gd",
-        "tests/test_arena.gd.uid"
-      ],
-      "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T09:20:43+00:00",
-      "slot": true,
-      "pr": 532,
-      "merging": true
-    },
     "NO-529": {
       "title": "Движение без остановок на каждой клетке",
       "issue": 529,
