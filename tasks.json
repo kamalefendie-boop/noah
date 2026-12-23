@@ -243,7 +243,7 @@
       "issue": 543,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "scenes/sound_ear.gd",
@@ -254,9 +254,10 @@
         "tests/test_sound_ear.gd",
         "assets/sound"
       ],
-      "note": "",
-      "updated": "2026-12-23T11:58:07+00:00",
-      "slot": true
+      "note": "8f3fb005: разведение 6→20 дБ, фильтр выключен. Звуковые тесты зелёные, полный GUT — в Actions",
+      "updated": "2026-12-23T11:58:11+00:00",
+      "slot": true,
+      "pr": 544
     }
   }
 }
