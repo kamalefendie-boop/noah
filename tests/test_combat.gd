@@ -170,8 +170,8 @@ func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> 
 	assert_true(FallenState.of().bodies[0].knives.is_empty())
 
 
-## В бою забрать нож из павшего — действие хода: после удара или броска уже нельзя, и наоборот (#474).
-func test_recovering_knives_in_combat_costs_the_action() -> void:
+## В бою забрать нож из павшего стоит шагов, а не действия: можно и после удара (#474, #585).
+func test_recovering_knives_in_combat_costs_steps() -> void:
 	Combat.start("goblin_ravine")
 	var c: Dictionary = WorldState.combat
 	WorldState.items["knives"] = 1
@@ -182,21 +182,22 @@ func test_recovering_knives_in_combat_costs_the_action() -> void:
 	FallenState.of().bodies.append(body)
 	assert_true(Combat.is_noah_turn())
 	c["acted"] = true
-	assert_false(Combat.can_recover(0), "действие потрачено")
+	c["moves"] = Combat.PICK_STEPS - 1
+	assert_false(Combat.can_recover(0), "шагов не хватает")
 	World.submit("crecover:0")
 	World.step()
 	assert_eq(int(WorldState.items["knives"]), 1)
-	c["acted"] = false
-	assert_true(Combat.can_recover(0))
+	c["moves"] = Combat.PICK_STEPS + 1
+	assert_true(Combat.can_recover(0), "действие потрачено — не помеха")
 	World.submit("crecover:0")
 	World.step()
-	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа одним действием")
-	assert_true(bool(c["acted"]))
+	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа разом")
+	assert_eq(int(c["moves"]), 1)
 	assert_true(bool(c["noah_worked"]), "работа в свой ход — от неё устают")
 
 
-## Нож с земли — тоже действие (#548): на ходу сам не берётся, с соседней клетки — все разом.
-func test_picking_knives_from_ground_costs_the_action() -> void:
+## Нож с земли — тоже за шаги (#548, #585): на ходу сам не берётся, с соседней клетки — все разом.
+func test_picking_knives_from_ground_costs_steps() -> void:
 	_start()
 	var c: Dictionary = WorldState.combat
 	WorldState.items["knives"] = 1
@@ -218,11 +219,12 @@ func test_picking_knives_from_ground_costs_the_action() -> void:
 	World.step()
 	assert_eq(int(WorldState.items["knives"]), 3)
 	assert_true((c["knives"] as Array).is_empty())
-	assert_true(bool(c["acted"]), "действие потрачено")
+	assert_false(bool(c["acted"]), "действие цело")
+	assert_eq(int(c["moves"]), Combat.NOAH_MOVES - 1 - Combat.PICK_STEPS)
 	c["knives"] = [[near.x, near.y]]
 	World.submit("cpick:%d,%d" % [near.x, near.y])
 	World.step()
-	assert_eq(int(WorldState.items["knives"]), 3, "второй раз за ход — нет")
+	assert_eq(int(WorldState.items["knives"]), 3, "на второй раз шагов не хватило")
 
 
 func test_unaware_enemies_wait_alerted_ones_kill() -> void:

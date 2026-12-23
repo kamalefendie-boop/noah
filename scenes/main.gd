@@ -821,7 +821,7 @@ func _run_intent(it: Dictionary) -> void:
 		CombatIntent.Kind.END:
 			_submit("cend")
 		CombatIntent.Kind.MOVE:
-			_ground_click(it["cell"])
+			_ground_click(it["cell"], false)  # рывок — только щелчком, когда цена на экране
 		CombatIntent.Kind.PICK:
 			if Combat.can_pick(it["cell"]):
 				_submit("cpick:%d,%d" % [it["cell"].x, it["cell"].y])
@@ -908,12 +908,12 @@ func _approach(uid: String, at: Vector2i = Vector2i(-1, -1)) -> bool:
 	return true
 
 
-## Щелчок по земле в свой ход: лежит нож и действие есть — подойти и поднять (#548), иначе — шаг.
-func _ground_click(cell: Vector2i) -> void:
+## Щелчок по земле в свой ход: лежит нож и шагов хватит — подойти и поднять (#548, #585), иначе — шаг.
+func _ground_click(cell: Vector2i, dash: bool = true) -> void:
 	var routes: Dictionary = BattleReach.Forecast.routes()
 	var stand: Vector2i = CombatNoah.pick_stand(cell, routes)
 	if stand.x < 0:
-		_step_to(cell)
+		_step_to(cell, dash)
 		return
 	_intent.answer(cell)
 	if stand != CombatGrid.noah():
@@ -926,7 +926,9 @@ func _ground_click(cell: Vector2i) -> void:
 		_submit("cpick:%d,%d" % [cell.x, cell.y])
 
 
-func _step_to(cell: Vector2i) -> void:
+func _step_to(cell: Vector2i, dash: bool = false) -> void:
+	if dash and not BattleReach.Forecast.dash_path(cell).is_empty():
+		_submit("cdash")  # своих шагов не хватит: рывок за действие (#585)
 	# Считаем заново: клетки поля во время показа не обновлялись.
 	_intent.answer(cell, BattleReach.refusal(cell, BattleReach.Forecast.routes()))
 	_submit("cmove:%d,%d" % [cell.x, cell.y])

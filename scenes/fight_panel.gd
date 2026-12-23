@@ -106,7 +106,8 @@ func steps() -> Array[int]:
 		return [0, 0, 0]
 	var most: int = maxi(1, floori(float(CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()))
 	var left: int = CombatNoah.noah_cells_left() if Combat.is_noah_turn() else 0
-	return [mini(left, most), most, mini(left, _step_cost())]
+	most = maxi(most, left)  # после рывка шагов больше обычного (#585)
+	return [left, most, mini(left, _step_cost())]
 
 
 func _step_cost() -> int:
@@ -117,10 +118,17 @@ func _step_cost() -> int:
 		return CombatNoah.noah_cells_left()  # второе действие — за все шаги (#575)
 	var knives: Vector2i = _knife_stand()
 	if knives.x >= 0:
-		return (view.cells.routes.get(knives, []) as Array).size()
+		return (view.cells.routes.get(knives, []) as Array).size() + _pick_cost()
+	if view.sector_uid == "" and Combat.can_recover(view.fallen.at(view._pointed)):
+		return _pick_cost()
 	if view.sector_uid != "":
 		return (view.cells.approach.get("path", []) as Array).size() if _plan_action() == "" else 0
 	return (view.cells.forecast.get("steps", []) as Array).size()
+
+
+## Поднять нож — шагами (#585).
+static func _pick_cost() -> int:
+	return ceili(float(Combat.pick_steps(WorldState.combat)) / CombatNoah.noah_step_cost())
 
 
 func action_left() -> bool:
@@ -140,8 +148,8 @@ func action_cost() -> bool:
 	if not action_left() or not is_instance_valid(view) or view.is_playing() or get_viewport().gui_get_hovered_control() != null:
 		return false
 	if _knife_stand().x >= 0:
-		return true
-	return view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
+		return false
+	return bool(view.cells.forecast.get("dash", false)) or view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
 
 
 func _knife_stand() -> Vector2i:
@@ -157,7 +165,7 @@ func _plan_action() -> String:
 
 
 func _draw() -> void:
-	draw_back(self, 152.0)
+	draw_back(self, maxf(152.0, 64.0 + (PIP * 2 + 7) * steps()[1]))
 	draw_life(self)
 	_draw_turn(size.y)
 
@@ -204,7 +212,7 @@ func _draw_turn(h: float) -> void:
 	var act: Vector2 = Vector2(x + 8, h - 66)
 	var trade: int = trade_state()
 	_draw_action(act, action_left() and trade != 2, action_cost() and trade != 2)
-	# Второй ромб — только пока Ной не сошёл с места: бледный — будет, яркий — бери за все шаги (#575).
+	# Второй ромб — только пока Ной не сошёл с места: бледный — будет, яркий — бери за все шаги (#575). Рывок (#585) гасит первый.
 	if trade > 0:
 		var second: Vector2 = act + Vector2(24, 0)
 		if trade == 2:

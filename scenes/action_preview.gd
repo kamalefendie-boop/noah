@@ -163,6 +163,8 @@ static func move_words(move: Dictionary) -> String:
 	var action: String = "действие есть"
 	if WorldState.combat["acted"]:
 		action = "ещё нож" if WorldState.combat["second_knife"] else "без действия"
+	if move.dash:
+		action = "рывок за действие, устанешь вдвое"
 	return cost + "  ·  " + action
 
 
@@ -237,8 +239,8 @@ func _field_hint() -> void:
 	if corpse >= 0 and corpse < FallenState.of().bodies.size() and not FallenState.of().bodies[corpse].knives.is_empty():
 		var count: int = FallenState.of().bodies[corpse].knives.size()
 		_hover.text = "Забрать нож · ЛКМ" if count == 1 else "Забрать ножи ×%d · ЛКМ" % count
-		if WorldState.combat["acted"]:
-			_hover.text = "Забрать нож · действие уже потрачено"
+		if not Combat.pick_paid(WorldState.combat):
+			_hover.text = "Забрать нож · нужно шагов: %d" % Combat.pick_steps(WorldState.combat)
 		elif not Combat.can_recover(corpse):
 			_hover.text = "Подойти к телу"
 		_hover.modulate = Marks.JADE
@@ -263,7 +265,7 @@ func _field_hint() -> void:
 			_cover_note.text = "Укрытие · от дальних выстрелов" if move.blocked.is_empty() else "Укрытие от дальнего выстрела"
 			_cover_note.show()
 		elif move.hide:
-			hints.append("Тень · можно затаиться" if not WorldState.combat["acted"] else "Тень · нужно действие")
+			hints.append("Тень · можно затаиться" if not WorldState.combat["acted"] and not move.dash else "Тень · нужно действие")
 	if not cells.turn_risks.is_empty():
 		if not move.is_empty() and not move.risks.is_empty() and not move.oil:
 			hints[1 if leaving else 0] = "Шаг или [F] · ответный удар"
@@ -291,10 +293,18 @@ func _refresh_hover() -> void:
 	var uid: String = view.sector_uid if _can_preview() and get_viewport().gui_get_hovered_control() == null else ""
 	if uid != "" and WorldState.combat["units"].has(uid):
 		if Combat.noah_sees(uid):
-			row = signs_of(uid, Hud.attack_plan(uid, "body", hud.throw_item, hud.precise), view.cells.approach)
+			var plan: Dictionary = Hud.attack_plan(uid, "body", hud.throw_item, hud.precise)
+			row = signs_of(uid, plan, view.cells.approach)
+			if _doubles(plan):
+				row.append(UiSigns.item("breath", UiSigns.GOLD, 22.0))
 		else:
 			row = [UiSigns.item("unseen", UiSigns.RED)]
 	_row.show_items(row)
+
+
+## Удар будет вторым действием, за все шаги: Ной устанет вдвое (#585).
+static func _doubles(plan: Dictionary) -> bool:
+	return str(plan["action"]) != "" and Combat.can_trade(WorldState.combat) and not bool(WorldState.combat["second_knife"])
 
 
 func _describe(words: bool) -> void:
@@ -330,6 +340,8 @@ func _describe(words: bool) -> void:
 	_hover.text = str(plan["text"])
 	if plan["action"] == "throw" and hud.throw_item == "knife" and not NoahFigure.rehearse_throws:
 		_hover.text += "\n" + Forecast.throw_hint(uid, plan)
+	if _doubles(plan):
+		_hover.text += "\nВторой удар · за все шаги, устанешь вдвое"
 	var walk: Dictionary = view.cells.approach
 	if not walk.is_empty() and not (walk["path"] as Array).is_empty():
 		if str(plan["action"]) == "":

@@ -195,6 +195,10 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 	# Нож под рукой Ной поднимет, не сходя с места (#548): путь туда не чертим.
 	hovering_move = show_tiles and routes.has(hover_cell) and not Combat.can_pick(hover_cell)
 	forecast = Forecast.movement(routes[hover_cell]) if hovering_move else {}
+	if show_tiles and not hovering_move and _sector_uid == "" and not routes.has(hover_cell):
+		var dash: Array[Vector2i] = Forecast.dash_path(hover_cell)
+		hovering_move = not dash.is_empty()
+		forecast = Forecast.movement(dash)
 	turn_risks.clear()
 	covers.clear()
 	approach = BattleReach.approach(_sector_uid, routes) if _sector_uid != "" else {}
@@ -230,7 +234,7 @@ func _draw_tiles(center: Vector2i, wanted: Dictionary[Vector2i, bool]) -> void:
 	var preview: Dictionary = Combat.blow_preview(_sector_uid) if target else {}
 	var facing: int = int(WorldState.combat["units"][_sector_uid]["dir"]) if target else 0
 	for cell: Vector2i in wanted:
-		var reachable: bool = routes.has(cell)
+		var reachable: bool = routes.has(cell) or (hovering_move and cell == center)
 		var cover: bool = (reachable or cell == CombatGrid.noah()) and CombatNoah.hide_spot(cell)
 		if reachable and cover:
 			covers.append(cell)

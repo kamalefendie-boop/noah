@@ -16,10 +16,10 @@ static func command(verb: String, arg: String, s: int) -> void:
 		return
 	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
 	var c: Dictionary = WorldState.combat
-	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), c.get("traded", 0)]
+	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]
 	_command_noah(verb, arg, s)
 	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
-			and (before != [CombatGrid.noah(c), bool(c["acted"]), c.get("traded", 0)]):
+			and (before != [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]):
 		c["noah_worked"] = true
 
 
@@ -32,6 +32,8 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
 				_pick_up(Vector2i(p[0].to_int(), p[1].to_int()))
+		"cdash":
+			Combat.dash()
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
@@ -224,7 +226,7 @@ static func _pick_up(cell: Vector2i) -> void:
 	var c: Dictionary = WorldState.combat
 	var count: int = Combat.knives_at(cell)
 	pick_knife(c, Combat.NOAH, cell)
-	Combat.spend_action(c)
+	Combat.pay_pick(c)
 	Combat.tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", Combat.NOAH, "+%d" % count)
 
 
@@ -235,17 +237,18 @@ static func pick_stand(cell: Vector2i, routes: Dictionary) -> Vector2i:
 	if Combat.can_pick(cell):
 		return CombatGrid.noah()
 	var best: Vector2i = Vector2i(-1, -1)
-	if not Combat.is_noah_turn() or bool(WorldState.combat["acted"]) or Combat.knives_at(cell) == 0:
+	if not Combat.is_noah_turn() or Combat.knives_at(cell) == 0:
 		return best
-	if routes.has(cell):
+	var spare: int = (int(WorldState.combat["moves"]) - Combat.pick_steps(WorldState.combat)) / noah_step_cost()
+	if routes.has(cell) and (routes[cell] as Array).size() <= spare:
 		return cell
 	for at: Vector2i in routes:
-		if Rules.dist(at, cell) <= 1 and (best.x < 0 or (routes[at] as Array).size() < (routes[best] as Array).size()):
+		if (routes[at] as Array).size() <= spare and Rules.dist(at, cell) <= 1 and (best.x < 0 or (routes[at] as Array).size() < (routes[best] as Array).size()):
 			best = at
 	return best
 
 
-## Нож на клетке: Ной поднимает действием (_pick_up), гоблин-вор утаскивает на бегу.
+## Нож на клетке: Ной поднимает за шаги (_pick_up), гоблин-вор утаскивает на бегу.
 static func pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 	var knives: Array = c["knives"]
 	for i: int in range(knives.size() - 1, -1, -1):
