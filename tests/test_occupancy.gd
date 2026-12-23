@@ -276,9 +276,9 @@ func test_waiting_figure_stays_put_during_fractional_frame() -> void:
 	_put(code, b)
 	var original := Clock.fraction
 	Clock.fraction = .95
-	assert_eq(WorldView._walk_fraction(b, WorldState.step - 3, WorldState.step + 1), 0.)
+	assert_eq(WorldView._walk_fraction(b, WorldState.step - 4, WorldState.step), 0.)
 	WorldState.npcs[code].out = "dead"
-	assert_gt(WorldView._walk_fraction(b, WorldState.step - 3, WorldState.step + 1), .9)
+	assert_gt(WorldView._walk_fraction(b, WorldState.step - 4, WorldState.step), .9)
 	assert_eq(WorldView._walk_fraction(b, WorldState.step, WorldState.step), 0.)
 	Clock.fraction = original
 
@@ -437,3 +437,40 @@ func test_request_survives_save_and_load() -> void:
 	assert_false(asked.is_empty())
 	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
 	assert_eq(OccupancyState.of().asked, asked)
+
+
+## Фигура идёт через клетки без остановки: раньше она доходила на шаг раньше мира, стояла и догоняла
+## прыжком, а походка каждый метр сбивалась на стойку.
+func test_figure_walks_through_cells_without_a_pause() -> void:
+	var a := _free_row()
+	var cells: Array[Vector2i] = [a]
+	for i: int in range(1, 4):
+		if Grid.is_walkable(a + Vector2i.RIGHT * i):
+			cells.append(a + Vector2i.RIGHT * i)
+	assert_gt(cells.size(), 2)
+	for code: String in WorldState.npcs:
+		WorldState.npcs[code].out = "gone"
+	WorldState.noah_x = a.x
+	WorldState.noah_y = a.y
+	WorldState.path = cells.slice(1)
+	WorldState.move_started_step = WorldState.step
+	WorldState.next_cell_step = WorldState.step + World.noah_steps_per_cell()
+	var original := Clock.fraction
+	var last := -1.0
+	var longest := 0.0
+	var shortest := 1.0
+	for i: int in 400:
+		if i % 4 == 0:
+			World.step()
+		Clock.fraction = float(i % 4) / 4.0
+		if WorldState.path.is_empty():
+			break
+		var t := WorldView._walk_fraction(WorldState.path[0], WorldState.move_started_step, WorldState.next_cell_step)
+		var x := WorldView.cell_center(WorldState.noah_cell()).lerp(WorldView.cell_center(WorldState.path[0]), t).x
+		if last >= 0.0:
+			longest = maxf(longest, x - last)
+			shortest = minf(shortest, x - last)
+		last = x
+	Clock.fraction = original
+	assert_gt(shortest, 0.0, "ни одного кадра на месте")
+	assert_almost_eq(longest, shortest, 0.001, "и ни одного рывка")
