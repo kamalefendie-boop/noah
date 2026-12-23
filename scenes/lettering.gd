@@ -23,6 +23,19 @@ const SCREEN: int = 42
 const LOGO: int = 76
 
 
+static var _caption: FontVariation = null
+
+
+## Мелкая подпись заглавными («ПОРУЧЕНИЕ») — разрядкой шрифта, а не пробелами между буквами:
+## пробелы рвут слово при чтении с экрана и поиске.
+static func caption() -> Font:
+	if _caption == null:
+		_caption = FontVariation.new()
+		_caption.base_font = BOLD
+		_caption.spacing_glyph = 2
+	return _caption
+
+
 ## Заголовок экрана: крупно, посередине.
 static func title(text: String, pixels: int = NAME, color: Color = Color("f1d9a4")) -> Label:
 	var l: Label = Label.new()
