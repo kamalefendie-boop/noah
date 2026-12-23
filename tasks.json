@@ -195,7 +195,7 @@
       "issue": 548,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -221,11 +221,12 @@
         "tests/test_noah_panel.gd",
         "tests/test_signs.gd",
         "tests/test_signs.gd.uid",
+        "tests/test_sound_ear.gd",
         "tests/test_thoughts.gd",
         "scenes/arena"
       ],
       "note": "Знаки вместо слов в бою; нож с земли — действие",
-      "updated": "2026-12-23T14:44:20+00:00",
+      "updated": "2026-12-23T14:55:10+00:00",
       "slot": true,
       "pr": 558
     },
