@@ -204,16 +204,17 @@
       "issue": 529,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "scenes/world_view.gd",
         "tests/test_occupancy.gd",
         "tests/test_figure_pick.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T10:14:58+00:00",
-      "slot": true
+      "note": "16d103bd: GUT 1908/1908, CI зелёный; main сдвинулся (#533) — обновляю ветку и повторяю. PR открыт до reserve, место учтено задним числом",
+      "updated": "2026-12-23T10:15:02+00:00",
+      "slot": true,
+      "pr": 531
     }
   }
 }
