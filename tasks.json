@@ -332,17 +332,22 @@
         "scenes/sfx.gd",
         "scenes/sound_mood.gd",
         "scenes/sound_ear.gd",
+        "scenes/fire_sound.gd",
+        "scenes/water_sound.gd",
         "core/settings.gd",
         "core/display.gd",
         "scenes/pause_page.gd",
+        "default_bus_layout.tres",
         "tests/test_sound_mood.gd",
         "tests/test_sfx.gd",
         "tests/test_sound_audit.gd",
         "tests/test_sound_ear.gd",
-        "tests/test_settings_page.gd"
+        "tests/test_settings_page.gd",
+        "tests/test_sound_music.gd",
+        "tests/test_sound_music.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-23T17:20:35+00:00"
+      "updated": "2026-12-23T17:24:36+00:00"
     },
     "NO-578": {
       "title": "Арка «Срок»: нападение в ночь понедельника, свободный вторник",
