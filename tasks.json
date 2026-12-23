@@ -292,7 +292,7 @@
       "issue": 575,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -311,9 +311,10 @@
         "tests/test_combat_trade.gd.uid",
         "tests/test_combat.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T17:13:39+00:00",
-      "slot": true
+      "note": "Обмен всех шагов на второе действие",
+      "updated": "2026-12-23T17:13:53+00:00",
+      "slot": true,
+      "pr": 577
     },
     "NO-576": {
       "title": "Звук: ночная и тревожная музыка, второй бой, варианты частых звуков, «моно»",
