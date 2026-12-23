@@ -26,8 +26,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-## Подписи привязаны к проекции мест, а не к клетке Ноя. За кадром их не дублируем.
-func places(camera: Camera3D, cell: Vector2i, all: bool, outline: Rect2i, hero: Node3D) -> void:
+## Подписи привязаны к проекции мест, а не к клетке Ноя. За кадром их не дублируем. Название места под
+## курсором не пишем (решение автора 23.12.2026, #503): оно ездило за мышью и ничего не решало.
+func places(camera: Camera3D, _cell: Vector2i, all: bool, outline: Rect2i, hero: Node3D) -> void:
 	_outline = zone_outline(outline, camera)
 	_labels.clear()
 	var feet: Vector2 = camera.unproject_position(hero.global_position)
@@ -41,11 +42,6 @@ func places(camera: Camera3D, cell: Vector2i, all: bool, outline: Rect2i, hero: 
 			var label: String = str(zones[id].get("label", ""))
 			if not label.is_empty() and Rect2(Vector2.ZERO, size).has_point(pos):
 				_labels.append({"text": label, "pos": pos})
-	elif cell.x >= 0:
-		var label: String = place_at(cell, zones, rects)
-		if not label.is_empty():
-			var pos: Vector2 = camera.unproject_position(WorldView.cell_center(cell))
-			_labels.append({"text": label, "pos": pos + Vector2(0, 36)})
 	queue_redraw()
 
 

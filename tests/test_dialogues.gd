@@ -135,7 +135,8 @@ func test_only_a_fully_heard_destination_makes_the_answer_grey() -> void:
 	assert_eq(DialogueView.LEVER_NAMES["leverage"], "СЛАБОСТЬ")
 
 
-func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
+## Прошлый разговор в новый не тянется (решение автора 23.12.2026, #503).
+func test_dialogue_history_lives_one_talk() -> void:
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
 	hud.command.connect(World.submit)
@@ -155,9 +156,8 @@ func test_dialogue_history_stays_until_the_end_of_the_life() -> void:
 	hud.refresh()
 	var history: String = hud.dialogue_text.get_parsed_text()
 	assert_string_contains(history, first)
-	assert_string_contains(history, reply)
-	assert_eq(history.count(first), 2)
-	assert_true(history.begins_with(hud.dialogue_name.text.to_upper() + " — " + first))
+	assert_false(history.contains(reply))
+	assert_eq(history.count(first), 1)
 	World.submit("say:yon_bye")
 	World.step()
 	TestKit.die()

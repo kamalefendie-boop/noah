@@ -72,11 +72,40 @@ func pointed() -> String:
 
 
 var card: Dictionary = {}
+var card_key := ""
+
+
+## Где на экране знак цели; пусто — его сейчас не видно.
+func badge(key: String) -> Rect2:
+	for row: Dictionary in badges:
+		if row.key == key:
+			return row.box
+	return Rect2()
+
+
+## Знак цели под мышью: щелчок по нему — само действие.
+func badge_at(point: Vector2) -> String:
+	for row: Dictionary in badges:
+		if (row.box as Rect2).grow(4).has_point(point):
+			return row.key
+	return ""
+
+
+## Действия, которые можно начать прямо сейчас у этой цели.
+func ready_actions(key: String) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in targets.ids.get(key, []):
+		if Actions.can_start(id):
+			out.append(id)
+	return out
+
 
 func hint() -> String:
 	card = {}
 	var key := pointed()
-	if key == "" or not targets.has_target(key) or not WorldState.combat.is_empty():
+	card_key = key
+	# Пока Ной занят, список чужих дел только мешает: что он делает — над ним самим (#503).
+	if key == "" or not targets.has_target(key) or not WorldState.combat.is_empty() or WorldState.busy_action != "":
 		return ""
 	card = targets.describe(key, true)
 	return card.tip
@@ -222,7 +251,7 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 		group = badge_box(bounds, group, _reserved)
 		if not group.has_area(): return
 		_reserved.append(group)
-		badges.append({"icon": Signs.icon(role), "box": group,
+		badges.append({"key": key, "icon": Signs.icon(role), "box": group,
 				"alpha": 1.0 if info.active.has(role) else .52})
 
 

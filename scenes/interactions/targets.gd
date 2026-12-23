@@ -135,8 +135,6 @@ func describe(key: String, hover: bool) -> Dictionary:
 			heading = str(Actions.object_labels.get(who, ""))
 			var state := state_line(who)
 			if state != "": heading += " · " + state
-		elif key.begins_with("zone:"):
-			heading = str(ArcData.zones().get(who, {}).get("label", ""))
 		if not heading.is_empty(): lines.append(heading)
 		for role: String in blocked_rows:
 			if not active.has(role):
