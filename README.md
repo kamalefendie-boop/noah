@@ -34,4 +34,4 @@
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | Свободно | — |  |
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
-| [NO-563](https://github.com/kamalefendie-boop/noah/issues/563) | Отчёты на GitHub и указатель для «Летописи» | Свободно | — |  |
+| [NO-563](https://github.com/kamalefendie-boop/noah/issues/563) | Отчёты на GitHub и указатель для «Летописи» | В работе | agent-94490bd96fd0673a | docs/index.md, docs/reviews/readme.md, docs/reviews/audit-2026-12-17.md, docs/reviews/drama-templates-2026-12-23.md, docs/reviews/first-20-minutes-2026-12-23.md, docs/reviews/menu-2026-12-18.md, docs/reviews/ux-2026-12-17.md |
