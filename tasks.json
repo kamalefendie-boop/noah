@@ -326,7 +326,25 @@
       "issue": 551,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "assets/sound",
+        "data/sounds.json",
+        "scenes/sfx.gd",
+        "scenes/fight_steps.gd",
+        "scenes/fight_steps.gd.uid",
+        "scenes/death_sound.gd",
+        "scenes/menu_sounds.gd",
+        "scenes/watch_feedback.gd",
+        "scenes/pause_page.gd",
+        "core/display.gd",
+        "tests/test_sound_audit.gd",
+        "tests/test_sound_audit.gd.uid",
+        "tests/test_sfx.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T13:08:38+00:00"
     }
   }
 }
