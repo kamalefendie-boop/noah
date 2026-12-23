@@ -257,16 +257,17 @@
       "issue": 590,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/world_view.gd",
         "scenes/death_gaze.gd",
         "tests/test_death_gaze.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T20:23:31+00:00",
-      "slot": true
+      "note": "Дрожь последнего взгляда",
+      "updated": "2026-12-23T20:23:35+00:00",
+      "slot": true,
+      "pr": 592
     },
     "NO-591": {
       "title": "Тайны людей — из дела и разговора; слова событий чередуются",
