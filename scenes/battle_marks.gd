@@ -31,10 +31,13 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 			_shield(point(cell), 7.0 * scale, false)
 	if not move.is_empty():
 		var last: Vector2 = point(me)
+		var own: int = Combat.noah_cells_left()
 		for cell: Vector2i in move.steps:
+			own -= 1
 			var next: Vector2 = point(cell)
 			var dir: Vector2 = last.direction_to(next)
-			var tint: Color = RED if move.risks.values().has(cell) else GOLD
+			# Дальше своих шагов — рывок: цветом действия, которое на него уйдёт (#585).
+			var tint: Color = RED if move.risks.values().has(cell) else (GOLD if own >= 0 else JADE)
 			canvas.draw_line(last + dir * 9, next - dir * 5, INK, 5.0 * scale, true)
 			canvas.draw_dashed_line(last + dir * 9, next - dir * 5, tint, 2.6 * scale, 7.0 * scale, true, true)
 			canvas.draw_circle(next, 6.0 * scale, INK, true, -1, true)
@@ -42,12 +45,15 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 			last = next
 		var end: Vector2i = move.steps.back()
 		var facing: Vector2 = last.direction_to(point(end + WorldState.DIRS[move.heading]))
-		var tint: Color = RED if move.oil else GOLD
+		var tint: Color = RED if move.oil else (JADE if move.dash else GOLD)
 		canvas.draw_arc(last, 16 * scale, 0, TAU, 40, INK, 5 * scale, true)
 		canvas.draw_arc(last, 16 * scale, 0, TAU, 40, tint, 2 * scale, true)
 		_arrow(last, facing, tint)
 		# Что ждёт на этой клетке — знаком над ней, слова — по Alt (#548).
 		var signs: Array[Array] = []
+		if move.dash:
+			signs.append(["action_spent", JADE])
+			signs.append(["breath", GOLD])
 		if CombatCells.leaves_field(end):
 			signs.append(["exit", RED])
 		if move.oil:

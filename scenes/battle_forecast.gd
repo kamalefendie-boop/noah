@@ -34,6 +34,20 @@ static func routes() -> Dictionary:
 	return paths
 
 
+## Путь рывком (#585): клетка дальше, чем хватает шагов, но действие можно отдать ещё за столько же.
+## Пусто — рывок не нужен или не поможет.
+static func dash_path(cell: Vector2i) -> Array[Vector2i]:
+	var none: Array[Vector2i] = []
+	var c: Dictionary = WorldState.combat
+	if not Combat.is_noah_turn() or not Combat.can_dash(c) or not CombatGrid.walkable(cell):
+		return none
+	var most: int = (int(c["moves"]) + CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()
+	if Rules.dist(CombatGrid.noah(c), cell) > most:
+		return none
+	var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, visible_occupied(c))
+	return path if path.size() > Combat.noah_cells_left() and path.size() <= most else none
+
+
 static func _known_reactors(c: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for uid: String in Combat.unit_ids(c):
@@ -109,7 +123,9 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 			break
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
-			"left": 0 if oil else Combat.noah_cells_left() - steps.size(),
+			"left": 0 if oil else Combat.noah_cells_left() - steps.size() \
+					+ (CombatFatigue.noah_moves(c) / CombatNoah.noah_step_cost() if path.size() > Combat.noah_cells_left() else 0),
+			"dash": path.size() > Combat.noah_cells_left(),
 			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}
 

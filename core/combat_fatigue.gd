@@ -293,6 +293,8 @@ static func tire(c: Dictionary) -> void:
 		var g: int = int(gain.get(str(f.get("noah_stamina", "weak")), 0))
 		if Body.hungry() or Body.tiredness() >= 1:
 			g += int(f.get("noah_body_extra", 0))
+		if Combat.swapped(c):
+			g *= Combat.TRADE_TIRE  # выложился за двоих: обмен шагов и действия (#585)
 		c["noah_tired"] = int(c["noah_tired"]) + g
 		var after: int = tier_in(c, Combat.NOAH)
 		if after > before and CombatMemory.records(c):
