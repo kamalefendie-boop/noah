@@ -232,7 +232,7 @@
       "issue": 534,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "scenes/sfx.gd",
@@ -247,9 +247,10 @@
         "docs/code-notes.md",
         "assets/sound/readme.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T09:21:41+00:00",
-      "slot": true
+      "note": "21610be, звук 9/9, полный GUT — CI",
+      "updated": "2026-12-23T09:21:55+00:00",
+      "slot": true,
+      "pr": 535
     }
   }
 }
