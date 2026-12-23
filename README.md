@@ -30,3 +30,4 @@
 | [NO-515](https://github.com/kamalefendie-boop/noah/issues/515) | Громкость по умолчанию, шрифт журнала и разговора | Свободно · ждёт NO-511 | — |  |
 | [NO-516](https://github.com/kamalefendie-boop/noah/issues/516) | Интерфейс: единый материал журнала, рамка места, кнопки (Codex) | Свободно | — |  |
 | [NO-518](https://github.com/kamalefendie-boop/noah/issues/518) | Портреты в бою для бойцов без лица | На ревью | agent-733f1fce8ed5b04f | [PR #519](https://github.com/kamalefendie-boop/noah/pull/519) · Ждём проверки GitHub · art/portraits, scenes/portraits.gd, scenes/turn_portraits.gd, tests/test_portraits.gd, tests/test_dialogues.gd |
+| [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
