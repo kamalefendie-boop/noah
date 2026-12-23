@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 5/5: NO-522, NO-540, NO-574, NO-576, NO-578 · Слияние и проверка main — NO-576
+Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-574, NO-578 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,7 +33,6 @@
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-573](https://github.com/kamalefendie-boop/noah/issues/573) | Второй аудит: 11 багов — встречные, сохранения, сон, подписи | В работе | agent-b35492f5faa93813 | core/occupancy.gd, core/occupancy_state.gd, core/body.gd, core/world.gd, core/schedules.gd, core/actions.gd, core/drama_state.gd, core/head.gd, core/responses.gd, core/relations.gd, core/timeline.gd, core/faces.gd, data/passage.json, data/thoughts.json, data/arc1/snapshots, data/arc1/paths, data/grey/snapshots, data/grey/paths, scenes/wayfinding.gd, scenes/main.gd, scenes/figure_labels.gd, scenes/exploration, scenes/noah_figure.gd, scenes/hud.gd, scenes/watch_feedback.gd, tests/test_audit_two.gd, tests/test_audit_two.gd.uid, tests/test_occupancy.gd, docs/code-notes.md, docs/world-system.md, docs/index.md |
 | [NO-574](https://github.com/kamalefendie-boop/noah/issues/574) | Ной: риг Mixamo в игре | На ревью | agent-94490bd96fd0673a | [PR #583](https://github.com/kamalefendie-boop/noah/pull/583) · Риг Mixamo; ждём CI · assets/characters/noah, .gitattributes, auto84/approved.json, lean80/noah0.res, lean80/noah1.res, pace/shadows/noah.res, tools/refit_skin.gd, tools/refit_skin.gd.uid, tools/fabric_weights.py, assets/characters/grips.json, assets/anim/noah_throw.res, assets/anim/noah_throw_close.res, assets/anim/noah_throw_precise.res, assets/anim/noah_rehearsal.res, scenes/combat_motion.gd |
-| [NO-576](https://github.com/kamalefendie-boop/noah/issues/576) | Звук: ночная и тревожная музыка, второй бой, варианты частых звуков, «моно» | На ревью | agent-ada03fdd764a1012 | [PR #580](https://github.com/kamalefendie-boop/noah/pull/580) · Ночная и тревожная музыка, второй трек боя, варианты частых звуков, «моно» · assets/sound, data/sounds.json, data/sound_mood.json, data/sound_levels.json, scenes/sfx.gd, scenes/sound_mood.gd, scenes/sound_ear.gd, scenes/fire_sound.gd, scenes/water_sound.gd, core/settings.gd, core/display.gd, scenes/pause_page.gd, default_bus_layout.tres, tests/test_sound_mood.gd, tests/test_sfx.gd, tests/test_sound_audit.gd, tests/test_sound_ear.gd, tests/test_settings_page.gd, tests/test_sound_music.gd, tests/test_sound_music.gd.uid |
 | [NO-578](https://github.com/kamalefendie-boop/noah/issues/578) | Арка «Срок»: нападение в ночь понедельника, свободный вторник | На ревью | agent-864c8a764cfd3b92 | [PR #582](https://github.com/kamalefendie-boop/noah/pull/582) · Первая смерть — ночь понедельника · data/srok, tests/test_srok.gd, project.godot |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно · ждёт NO-574 | — |  |
 | [NO-581](https://github.com/kamalefendie-boop/noah/issues/581) | Лагерь: знаки вместо слов | Свободно | — |  |
