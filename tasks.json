@@ -174,9 +174,10 @@
         "tests/test_unseen_ghosts.gd.uid"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T08:42:55+00:00",
+      "updated": "2026-12-23T09:01:17+00:00",
       "slot": true,
-      "pr": 525
+      "pr": 525,
+      "merging": true
     },
     "NO-515": {
       "title": "Громкость по умолчанию, шрифт журнала и разговора",
