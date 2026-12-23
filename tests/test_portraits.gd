@@ -9,12 +9,19 @@ func before_each() -> void:
 
 func test_every_named_person_has_a_calm_face_in_4_to_5() -> void:
 	for code: String in ArcData.npc_codes():
-		if code.begins_with("patrol"):
-			continue  # безымянные дозорные — буква-заглушка
 		var tex: Texture2D = Portraits.texture(code, "calm")
 		assert_not_null(tex, "лицо: %s" % code)
 		if tex != null:
 			assert_eq(Vector2i(tex.get_width(), tex.get_height()), Vector2i(480, 600), code)
+
+
+## Боец без имени берёт лицо по модели тела — в очереди хода не остаётся подписи вместо портрета (#518).
+func test_every_nameless_fighter_has_a_face() -> void:
+	for rule: Dictionary in PersonFigure.unit_rules():
+		assert_not_null(Portraits.texture(str(rule["model"]), "calm"), str(rule["model"]))
+	assert_not_null(Portraits.texture("goblin_chief", "calm"), "вожак")
+	assert_eq(Portraits.texture("patrol_1", "calm"), Portraits.texture("spearman", "calm"))
+	assert_eq(Portraits.texture("patrol_2", "calm"), Portraits.texture("knight", "calm"))
 
 
 func test_noah_has_a_face_for_every_stress_stage() -> void:

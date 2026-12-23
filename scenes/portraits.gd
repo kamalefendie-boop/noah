@@ -32,11 +32,14 @@ static func expression(who: String, mood: String) -> String:
 
 ## res://art/portraits/<код>/<выражение>.png (код — npcs.json → portrait, иначе код человека:
 ## Лия и Пия — одно лицо). Нет такого файла — ближайшее (FALLBACK), потом calm; нет и его — null
-## (тогда буква-заглушка).
+## (тогда буква-заглушка). Нет своей папки — лицо модели тела (figures.json → people): так у
+## безымянных дозорных лицо копейщика и латника.
 static func texture(who: String, expr: String) -> Texture2D:
 	var face: String = who
 	if who != "noah" and ArcData.npcs().has(who):
 		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
+		if face == who and not ResourceLoader.exists("res://art/portraits/%s/calm.png" % face):
+			face = str(PersonFigure.table().get(who, face))
 	var tries: Array = [expr]
 	tries.append_array(FALLBACK.get(expr, []))
 	tries.append("calm")
