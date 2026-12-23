@@ -84,7 +84,7 @@
       "manual": false,
       "state": "active",
       "note": "",
-      "updated": "2026-12-23T07:24:07+00:00",
+      "updated": "2026-12-23T07:26:32+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/audio/world",
@@ -97,7 +97,8 @@
         "scenes/environment_signs.gd",
         "tests/test_fire_sound.gd",
         "tests/test_fire_sound.gd.uid"
-      ]
+      ],
+      "slot": true
     },
     "NO-444": {
       "title": "Повторный аудит анимаций игры и источников движений",
