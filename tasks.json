@@ -139,9 +139,10 @@
         "tests/test_settings_page.gd"
       ],
       "note": "ebc5216, settings 13/13, полный GUT — CI",
-      "updated": "2026-12-23T09:14:49+00:00",
+      "updated": "2026-12-23T09:56:40+00:00",
       "slot": true,
-      "pr": 533
+      "pr": 533,
+      "merging": true
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
