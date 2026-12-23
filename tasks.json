@@ -205,10 +205,12 @@
       "state": "active",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
+        "core/errands.gd",
         "core/foresight.gd",
         "core/foresight.gd.uid",
         "core/orders.gd",
         "core/orders.gd.uid",
+        "core/prologue.gd",
         "core/systems.gd",
         "core/thoughts.gd",
         "core/timeline.gd",
@@ -237,19 +239,17 @@
         "scenes/day_tasks.gd",
         "tests/test_grey_fill.gd",
         "tests/test_grey_prologue.gd",
+        "tests/test_idler.gd",
+        "tests/test_layers.gd",
         "tests/test_playtest_1223_world.gd",
         "tests/test_prologue_orders.gd",
         "tests/test_prologue_orders.gd.uid",
-        "core/errands.gd",
-        "tests/test_idler.gd",
+        "tests/test_tents_walls.gd",
         "docs/code-notes.md",
-        "docs/world-system.md",
-        "tests/test_errands.gd",
-        "tests/test_systems.gd",
-        "tests/test_timeline.gd"
+        "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-23T16:32:11+00:00"
+      "updated": "2026-12-23T16:32:42+00:00"
     },
     "NO-562": {
       "title": "Рост мирного Ноя — ждёт решения автора",
