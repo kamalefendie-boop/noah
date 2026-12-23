@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-554 · Слияние и проверка main — NO-554
+Места PR · Codex 0/3 · Claude 2/5: NO-522, NO-540 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,7 +27,6 @@
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | На ревью | agent-94490bd96fd0673a | [PR #550](https://github.com/kamalefendie-boop/noah/pull/550) · Ждём, пока автор послушает звук · scenes/death_show.gd, assets/video, assets/audio/return, data/death_show.json, tests/test_death_show.gd, docs/art/return |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | На ревью | agent-94490bd96fd0673a | [PR #549](https://github.com/kamalefendie-boop/noah/pull/549) · Не сливать, пока автор не посмотрит видео · scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
-| [NO-554](https://github.com/kamalefendie-boop/noah/issues/554) | После ужина не ругают; слова о смерти — голосом Ноя | На ревью | agent-864c8a764cfd3b92 | [PR #568](https://github.com/kamalefendie-boop/noah/pull/568) · Вечером не ругают; строка после смерти словами Ноя · scenes/main.gd, core/errands.gd, scenes/life_words.gd, data/grey/errands.json, data/arc1/errands.json, tests/test_idler.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, docs/code-notes.md, docs/world-system.md, tests/test_scene.gd |
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | В работе | agent-94490bd96fd0673a | core/foresight.gd, core/foresight.gd.uid, core/orders.gd, core/orders.gd.uid, core/systems.gd, core/thoughts.gd, core/timeline.gd, data/grey/actions.json, data/grey/dialogues/laska.dialogue, data/grey/events.json, data/grey/facts.json, data/grey/passive.json, data/grey/paths/agnes_spill_rp0.json, data/grey/paths/alone_ford_rp0.json, data/grey/paths/prologue.json, data/grey/paths/quiet_drown_rp0.json, data/grey/prologue.json, data/grey/return_points.json, data/grey/schedules.json, data/grey/snapshots/rp0.json, data/grey/snapshots/rp1.json, data/grey/snapshots/rp2.json, data/grey/snapshots/rp3.json, data/grey/snapshots/rp4.json, data/grey/snapshots/rp5.json, data/grey/start.json, data/thoughts.json, docs/decisions/2026-12-14-karkas.md, scenes/day_tasks.gd, tests/test_grey_fill.gd, tests/test_grey_prologue.gd, tests/test_playtest_1223_world.gd, tests/test_prologue_orders.gd, tests/test_prologue_orders.gd.uid |
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |

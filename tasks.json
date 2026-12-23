@@ -190,32 +190,6 @@
       "slot": true,
       "pr": 549
     },
-    "NO-554": {
-      "title": "После ужина не ругают; слова о смерти — голосом Ноя",
-      "issue": 554,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/main.gd",
-        "core/errands.gd",
-        "scenes/life_words.gd",
-        "data/grey/errands.json",
-        "data/arc1/errands.json",
-        "tests/test_idler.gd",
-        "tests/test_return_words.gd",
-        "tests/test_novelty_replay.gd",
-        "docs/code-notes.md",
-        "docs/world-system.md",
-        "tests/test_scene.gd"
-      ],
-      "note": "Вечером не ругают; строка после смерти словами Ноя",
-      "updated": "2026-12-23T16:21:42+00:00",
-      "slot": true,
-      "pr": 568,
-      "merging": true
-    },
     "NO-560": {
       "title": "Сюжет первой арки с автором — чат «Летопись»",
       "issue": 560,
