@@ -195,7 +195,7 @@
       "issue": 554,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/main.gd",
@@ -209,9 +209,10 @@
         "docs/code-notes.md",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T15:39:22+00:00",
-      "slot": true
+      "note": "Вечером не ругают; строка после смерти словами Ноя",
+      "updated": "2026-12-23T15:39:25+00:00",
+      "slot": true,
+      "pr": 568
     },
     "NO-559": {
       "title": "Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости",
