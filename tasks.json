@@ -45,7 +45,19 @@
       "issue": 347,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/menu",
+        "scenes/menu_backdrop.gd",
+        "scenes/start_menu.gd",
+        "scenes/screen_fade.gd",
+        "data/menu.json",
+        "tests/test_menu_backdrop.gd",
+        "tests/test_menu_backdrop.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T07:26:47+00:00"
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
