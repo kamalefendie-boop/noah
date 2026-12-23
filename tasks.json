@@ -272,7 +272,32 @@
       "issue": 591,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "core/faces.gd",
+        "core/designs.gd",
+        "core/rules.gd",
+        "core/rule_words.gd",
+        "core/knowledge.gd",
+        "core/timeline.gd",
+        "core/perception.gd",
+        "core/drama.gd",
+        "core/drama_state.gd",
+        "data/drama_templates.json",
+        "data/traits.json",
+        "data/arc1/designs.json",
+        "data/arc1/snapshots",
+        "data/arc1/paths",
+        "data/grey",
+        "data/srok/snapshots",
+        "tests/test_designs.gd",
+        "tests/test_faces.gd",
+        "tests/test_drama_templates.gd",
+        "tests/test_grey_fill.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T20:23:12+00:00"
     }
   }
 }
