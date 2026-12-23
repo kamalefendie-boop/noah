@@ -649,7 +649,7 @@ func test_battle_ready_keeps_stance_after_last_knife_until_combat_ends() -> void
 	assert_eq(actor.current_animation, String(NoahFigure.ANIM_IDLE))
 
 
-func test_blade_reaches_chest_at_contact_and_fighter_recovers() -> void:
+func test_blade_reaches_body_at_contact_and_fighter_recovers() -> void:
 	var view: WorldView = _fight("g_cutter", 5)
 	var gear: NoahFigure.HandGear = view.figure._held_knife
 	var enemy: PersonFigure = view._units.g_cutter.figure
@@ -674,9 +674,7 @@ func test_blade_reaches_chest_at_contact_and_fighter_recovers() -> void:
 			for frame: int in roundi(view.motion.contact * 60.0):
 				gear.player.advance(1.0 / 60.0)
 		gear._process_modification()
-		var tip: Vector3 = gear.main.to_global(Vector3.UP * 0.238)
-		var chest: Vector3 = WorldView.Motion.anchor(view, "g_cutter")
-		assert_lt(tip.distance_to(chest), 0.15, "%s %s -> %s" % [result, tip, chest])
+		assert_lt(_gap(gear.main, Vector3.UP * 0.238, view._units.g_cutter.node), 0.3, result)
 		assert_eq(gear.grip, 1.0)
 		view.motion.stop()
 		locator._process(0.016)
@@ -793,9 +791,6 @@ func test_cast_hands_keep_their_grip_through_attack_and_reaction() -> void:
 				prev.append(sk.get_bone_global_pose(id))
 			WorldView.Motion.play(data, clip, seconds)
 			assert_eq(mixer.current_animation.get_file(), clip)
-			if gear != null:
-				gear.aiming = clip in [WorldView.Motion.SPEAR, WorldView.Motion.SLASH]
-				gear.aim_world = sk.to_global(Vector3(0, 0.86, 1.3 if clip == WorldView.Motion.SPEAR else 1.47))
 			var angle := 0.0
 			var entry := 0.0
 			var chin := -90.0
@@ -828,9 +823,6 @@ func test_cast_hands_keep_their_grip_through_attack_and_reaction() -> void:
 					var sword: Transform3D = gear.offhand.transform.affine_inverse() * gear.main.transform
 					assert_null(plate.intersects_segment(sword * (Vector3.DOWN * .14), sword * (Vector3.UP * .826)),
 							"Меч пересекает щит, %s, кадр %d" % [clip,frame])
-				if clip == WorldView.Motion.SPEAR and frame == roundi(seconds * 60 * WorldView.Motion.CONTACT[clip]):
-					var tip: Vector3 = gear.main.to_global(Vector3.UP * 1.382)
-					assert_lt(tip.distance_to(gear.aim_world), 0.045)
 				for i: int in 2:
 					var pose: Transform3D = sk.get_bone_global_pose(joints[i])
 					var turn: float = pose.basis.get_rotation_quaternion().angle_to(prev[i].basis.get_rotation_quaternion())
@@ -882,7 +874,16 @@ func test_polearm_blends_in_only_on_first_guard() -> void:
 	assert_true(gear.main.visible, "На возврате древко остаётся в руках")
 
 
-func test_human_melee_keeps_spear_on_target_at_three_distances() -> void:
+## Зазор между оружием и телом цели: удар играет чистой записью, руку на цель не наводим (#540),
+## поэтому проверяем не точку, а то, что оружие проходит через силуэт.
+func _gap(weapon: Node3D, tip: Vector3, victim: Node3D) -> float:
+	var foot := victim.global_position
+	var near := Geometry3D.get_closest_points_between_segments(weapon.global_position, weapon.to_global(tip),
+			foot + Vector3.UP * .25, foot + Vector3.UP * 1.45)
+	return near[0].distance_to(near[1])
+
+
+func test_human_melee_spear_passes_through_target_at_three_distances() -> void:
 	var save: Dictionary = original
 	original = original.duplicate(true)
 	for unit: Dictionary in original.units:
@@ -913,24 +914,10 @@ func test_human_melee_keeps_spear_on_target_at_three_distances() -> void:
 			mixer.advance(1.0 / 60.0)
 			motion.feet._process_modification()
 			gear._process_modification()
-		var tip := gear.main.to_global(Vector3.UP * 1.382)
-		assert_lt(tip.distance_to(gear.aim_world), .035, str(offset))
+		assert_lt(_gap(gear.main, Vector3.UP * 1.382, view.noah), .3, str(offset))
 		assert_eq(actor.position, start, "Во время укола боец не шагает")
-		var behind := 0.
-		for frame: int in range(31,70):
-			motion.elapsed = float(frame)/60.
-			motion.place()
-			mixer.advance(1./60.)
-			motion.feet._process_modification()
-			gear._process_modification()
-			var shaft := gear.main.global_basis.y.normalized()
-			var to_target := gear.aim_world - gear.main.global_position
-			if to_target.slide(shaft).length() < .18:
-				behind = maxf(behind, (gear.main.to_global(Vector3.UP*1.382)-gear.aim_world).dot(shaft))
-		assert_lt(behind,.08,"Возврат копья, смещение за цель "+str(offset))
 		motion.stop()
 		assert_eq(actor.position, start)
-		assert_false(gear.aiming)
 
 
 func test_long_thrust_transfers_support_at_30_fps_even_on_last_frame() -> void:
@@ -949,6 +936,7 @@ func test_long_thrust_transfers_support_at_30_fps_even_on_last_frame() -> void:
 		fig.settle()
 		var prev: Array[Vector3] = []
 		var slip := 0.
+		var lunge := 0.
 		var last_step := 0.
 		var strike := 34 + pause
 		for i: int in strike + 48:
@@ -980,11 +968,15 @@ func test_long_thrust_transfers_support_at_30_fps_even_on_last_frame() -> void:
 				if i >= strike + 40:
 					last_step = maxf(last_step, d.length())
 				prev[j] = p
-			if i >= 12:
+			if i >= strike and motion.feet != null:
+				lunge = maxf(lunge, drift)
+			elif i >= 12:
 				slip = maxf(slip, drift)
 		assert_lt(slip, .005, "Опора при смене ног, пауза %d" % pause)
+		# В выпаде обе стопы на миг в движении — так в записи (#540).
+		assert_lt(lunge, .075, "Шаги удара, пауза %d" % pause)
 		# После удара с ходу стопы ещё переходят в стойку, скачка в последнем кадре нет.
-		assert_lt(last_step, .045, "Выход в стойку, пауза %d" % pause)
+		assert_lt(last_step, .06, "Выход в стойку, пауза %d" % pause)
 	view._units.erase("pole")
 
 
@@ -1075,6 +1067,7 @@ func test_cast_keeps_support_through_walk_stop_attack_and_return() -> void:
 		var joints := [sk.find_bone("LeftFoot"), sk.find_bone("RightFoot")]
 		var previous: Array[Vector3] = []
 		var drift := 0.
+		var lunge := 0.
 		var peak := 0.
 		node.position = Vector3(3., 0., 3.)
 		node.rotation.y = PI / 4.
@@ -1123,9 +1116,13 @@ func test_cast_keeps_support_through_walk_stop_attack_and_return() -> void:
 					support = minf(support, Vector2(d.x, d.z).length())
 					peak = maxf(peak, d.length())
 				previous[j] = p
-			if i >= 30:
+			if i > 126 and not view.motion.event.is_empty() and view.motion.clip != WorldView.Motion.SHOT:
+				lunge = maxf(lunge, support)
+			elif i >= 30:
 				drift = maxf(drift, support)
 		assert_lt(drift, .009, id + " — сдвиг опоры за кадр")
+		# В ударе ноги ведёт запись, в выпаде обе стопы на миг в движении (#540).
+		assert_lt(lunge, .045, id + " — шаги удара за кадр")
 		assert_lt(peak, .21, id + " — скачок свободной стопы за кадр")
 		view._units.erase("probe")
 		actor.free()
@@ -1431,13 +1428,14 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					wrist_max = maxf(wrist_max, rad_to_deg((wrist-elbow).angle_to(middle-wrist)))
 			assert_lt(elbow_max, 151., id+" локоть")
 			assert_lt(wrist_max, 50., id+" запястье")
-			assert_lt(sink, .115, id+" таз")
+			# Выпад записи глубже стойки: таз опускается вместе с шагом (#540).
+			assert_lt(sink, .2, id+" таз")
 			if id in ["noah","yon","shchuka","goblin"]:
 				var knife := motion.hand
 				var wrist_frame := sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
 				knife_axis = wrist_frame.inverse() * knife.main.basis.y.normalized()
-				var point := knife.main.to_global(Vector3.UP * (.264 if knife.weapon == "hunter" else .238))
-				assert_lt(point.distance_to(knife.aim_world), .15, id + " " + clip.resource_name)
+				var tip := Vector3.UP * (.264 if knife.weapon == "hunter" else .238)
+				assert_lt(_gap(knife.main, tip, motion.victim), .3, id + " " + clip.resource_name)
 			if weapon in ["bow", "shortbow"]:
 				var bow := fig.equipment
 				assert_eq(motion.alternate, i == 1, id)
@@ -1477,15 +1475,10 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					assert_lt(absf(arm.dot(blade.x)), .01, "Предплечье в плоскости клинка")
 					assert_gt(blade.z.dot(arm.slide(blade.y).normalized()), .99, "Кромка по ходу удара")
 			if id == "spearman":
-				var tip := fig.equipment.main.to_global(Vector3.UP * 1.382)
-				assert_lt(tip.distance_to(fig.equipment.aim_world), .035, id)
+				assert_lt(_gap(fig.equipment.main, Vector3.UP * 1.382, motion.victim), .3, id)
 			if weapon in ["axe","heavy_axe"]:
 				var local_edge := Vector3(0, .594, .156) if weapon == "heavy_axe" else Vector3(0, .42, .24)
-				var edge := fig.equipment.main.to_global(local_edge)
-				assert_lt(edge.distance_to(fig.equipment.aim_world), .13, id + " кромка у цели " + str(i))
-				var chest := WorldView.Motion.anchor(view, "noah")
-				var shaft := Geometry3D.get_closest_point_to_segment(chest, fig.equipment.main.global_position, edge)
-				assert_lt(shaft.distance_to(chest), .25, id + " оружие доходит до тела " + str(i))
+				assert_lt(_gap(fig.equipment.main, local_edge, motion.victim), .3, id + " оружие доходит до тела " + str(i))
 			if sword_or_spear:
 				# Проверяем и движение после контакта, включая торможение.
 				# Вторая атака латника уже продвинута на один кадр проверкой кромки.
@@ -1601,8 +1594,7 @@ func test_heavy_axe_uses_one_swing_and_directional_reactions() -> void:
 		mixer.advance(1.0 / 60.0)
 		motion.feet._process_modification()
 		gear._process_modification()
-	var edge := gear.main.to_global(Vector3(0, .594, .156))
-	assert_lt(edge.distance_to(gear.aim_world), .08, "Кромка топора у цели")
+	assert_lt(_gap(gear.main, Vector3(0, .594, .156), view.noah), .3, "Топор доходит до цели")
 	motion.stop()
 	var directions := {"front": Vector3.BACK, "back": Vector3.FORWARD, "left": Vector3.RIGHT, "right": Vector3.LEFT}
 	for side: String in directions:
@@ -1614,7 +1606,7 @@ func test_heavy_axe_uses_one_swing_and_directional_reactions() -> void:
 		assert_eq(mixer.current_animation, "fight/boss_idle")
 
 
-func test_stabbing_aims_at_visible_shield_instead_of_chest() -> void:
+func test_guarded_stab_marks_the_shield_and_clears_the_mark() -> void:
 	var save: Dictionary = original
 	original = original.duplicate(true)
 	for u: Dictionary in original.units:
@@ -1638,22 +1630,19 @@ func test_stabbing_aims_at_visible_shield_instead_of_chest() -> void:
 	view.motion.begin(view, {"k":"hit", "who":"noah", "target":"g_cutter", "fx":"armor"})
 	assert_true(view.motion.guarded)
 	assert_eq(view.motion.clip, WorldView.Motion.STABBING)
-	view.motion.elapsed = view.motion.contact
-	view.motion.place()
-	var gear: NoahFigure.HandGear = view.figure._held_knife
-	gear.hold_knife(true)
-	gear.player.advance(view.motion.contact)
-	view.motion.feet._process_modification()
-	gear._process_modification()
-	var tip: Vector3 = plate.to_local(gear.main.to_global(Vector3.UP * 0.238))
-	assert_lt(absf(tip.z - 0.148), 0.07)
-	assert_lt(absf(tip.x), 0.23)
-	assert_lt(absf(tip.y), 0.38)
+	# Руку на щит не наводим (#540), точка нужна метке попадания.
+	assert_true(view.motion.hand.aiming)
+	var mark: Vector3 = plate.to_local(view.motion.hand.aim_world)
+	assert_almost_eq(mark.z, .148, .001)
+	assert_lt(absf(mark.x), .23)
+	assert_lt(absf(mark.y), .38)
 	view.motion.stop()
-	assert_false(gear.aiming)
+	view.motion.begin(view, {"k":"hit", "who":"noah", "target":"g_cutter", "fx":"blood"})
+	assert_false(view.motion.hand.aiming, "Удар мимо щита не ставит метку на щит")
+	view.motion.stop()
 
 
-func test_diagonal_melee_strikes_in_place_without_moving_feet() -> void:
+func test_diagonal_melee_keeps_root_and_returns_feet_to_guard() -> void:
 	var view: WorldView = _fight("g_cutter", 5)
 	var enemy: PersonFigure = view._units.g_cutter.figure
 	var enemy_node: Node3D = view._units.g_cutter.node
@@ -1670,9 +1659,11 @@ func test_diagonal_melee_strikes_in_place_without_moving_feet() -> void:
 		for id: int in indices:
 			anchors.append(sk.to_global(sk.get_bone_global_pose(id).origin))
 		var prev: Array[Vector3] = anchors.duplicate()
-		var lifted: Array[float] = [0.0, 0.0]
-		var slide: float = 0.0
-		var error: float = 0.0
+		var root: Vector3 = view.noah.position if hero else enemy_node.position
+		var lifted: float = 0.0
+		var away: float = 0.0
+		var rush: float = 0.0
+		var gap: float = INF
 		view.motion.begin(view, {"k":"hit", "who":"noah" if hero else "g_cutter",
 				"target":"g_cutter" if hero else "noah", "fx":"blood"})
 		var frames: int = roundi(view.motion.duration * 60.0)
@@ -1681,22 +1672,24 @@ func test_diagonal_melee_strikes_in_place_without_moving_feet() -> void:
 			view.motion.place()
 			mixer.advance(1.0 / 60.0)
 			view.motion.feet._process_modification()
-			var support: float = INF
 			for i: int in 2:
 				var p: Vector3 = sk.to_global(sk.get_bone_global_pose(indices[i]).origin)
-				support = minf(support, p.distance_to(prev[i]))
-				lifted[i] = maxf(lifted[i], p.y - anchors[i].y)
+				rush = maxf(rush, p.distance_to(prev[i]))
+				lifted = maxf(lifted, p.y - anchors[i].y)
+				away = maxf(away, p.distance_to(anchors[i]))
 				prev[i] = p
-			slide = maxf(slide, support)
+			assert_eq(view.noah.position if hero else enemy_node.position, root, "Корень стоит в своей клетке")
 			if frame == roundi(view.motion.contact * 60.0):
 				var hand: WorldView.Motion.Gear = view.motion.hand
 				hand._process_modification()
-				var tip: Vector3 = hand.main.to_global(Vector3.UP * (0.238 if hero else 0.264))
-				error = tip.distance_to(hand.aim_world)
-		assert_lt(slide, 0.009, view.motion.clip)
-		assert_lt(error, 0.17, view.motion.clip)
+				gap = _gap(hand.main, Vector3.UP * (0.238 if hero else 0.264), enemy_node if hero else view.noah)
+		assert_lt(gap, 0.3, view.motion.clip)
+		# Ноги ведёт запись (#540): стопа переставляется внутри клетки и возвращается в стойку.
+		assert_gt(away, 0.05, "Ноги идут по записи, " + view.motion.clip)
+		assert_lt(away, 0.75, view.motion.clip)
+		assert_lt(lifted, 0.25, view.motion.clip)
+		assert_lt(rush, 0.12, "Стопа не перескакивает, " + view.motion.clip)
 		for i: int in 2:
-			assert_lt(lifted[i], 0.012, "Лишний шаг, " + view.motion.clip)
 			assert_lt(prev[i].distance_to(anchors[i]), 0.012, view.motion.clip)
 		view.motion.stop()
 

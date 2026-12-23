@@ -171,24 +171,18 @@ func _process_modification() -> void:
 	if not visible or sk == null or main == null:
 		return
 	var clip: String = player.current_animation.get_file()
-	if clip == WorldView.Motion.STABBING:
-		_stabbing(sk)
-		return
 	if not player.assigned_animation.begins_with("fight/") and not player.assigned_animation.begins_with("arms/"):
 		_low_guard(sk)
 	else:
 		Pose.support(sk, "Left", "free")
-	_knife_wrist(sk)
 	var held := _palm(sk, "Right", grip)
 	var weight := 0.
-	if clip in [WorldView.Motion.STAB, WorldView.Motion.CUT]:
+	if clip in [WorldView.Motion.STABBING, WorldView.Motion.STAB, WorldView.Motion.CUT]:
 		var hit := player.get_animation(player.current_animation).get_marker_time(&"contact")
 		weight = 1. - smoothstep(.045,.23,absf(player.current_animation_position-hit))
-		if aiming:
-			held = _aim_edge(sk, held, Vector3.UP * _tip, weight)
 		held = Handling.clear_face(sk,held,_tip)
 	_steel.set_shader_parameter("strike", weight)
-	main.transform = _contact_limit(sk,_fit_grip(sk,held)).scaled_local(Vector3.ONE * item_scale)
+	main.transform = _fit_grip(sk,held).scaled_local(Vector3.ONE * item_scale)
 	if player.current_animation.begins_with("fight/"):
 		if _guard_pose.is_empty():
 			for bone: String in ["Spine","Chest","UpperChest","Neck","Head","LeftShoulder","RightShoulder",
@@ -198,30 +192,6 @@ func _process_modification() -> void:
 					_guard_pose[index] = Quaternion.IDENTITY
 		for id: int in _guard_pose:
 			_guard_pose[id] = sk.get_bone_pose_rotation(id)
-
-
-## Отдельный клип Mixamo Stabbing. Сохраняем его сгиб локтя и движение корпуса.
-## Доворачиваем плечо по высоте цели, рукоять остаётся внутри кулака.
-func _stabbing(sk: Skeleton3D) -> void:
-	var t := player.current_animation_position
-	var w := smoothstep(.25,.445,t)*(1.-smoothstep(.93,1.14,t))
-	var target := sk.to_local(aim_world) if aiming else Vector3(0.,.93,.75)
-	# Поворачиваем предплечье вокруг его оси. Относительный поворот запястья остаётся из FBX.
-	var wrist := Pose.point(sk,"RightHand")
-	var axis := Pose.point(sk,"RightLowerArm").direction_to(wrist)
-	Pose.turn(sk,sk.find_bone("RightLowerArm"),Quaternion(axis,1.24*w))
-	Pose.support(sk, "Left", "grip")
-	var held := _palm(sk,"Right",grip)
-	if w > 0.:
-		var shoulder := Pose.point(sk,"RightUpperArm")
-		var point := held.origin + held.basis.y*_tip
-		var correction := Quaternion(shoulder.direction_to(point),shoulder.direction_to(target))
-		var turn := Quaternion.IDENTITY.slerp(correction,w)
-		Pose.turn(sk,sk.find_bone("RightUpperArm"),turn)
-		held = Transform3D(Basis(turn)*held.basis,shoulder+turn*(held.origin-shoulder))
-	held = Handling.clear_face(sk,held,_tip)
-	main.transform = _contact_limit(sk,_fit_grip(sk,held)).scaled_local(Vector3.ONE*item_scale)
-	_steel.set_shader_parameter("strike",smoothstep(.27,.44,t)*(1.-smoothstep(.45,.63,t)))
 
 
 ## Держим клинок сбоку от бедра. При движении отводим локоть от колена.
