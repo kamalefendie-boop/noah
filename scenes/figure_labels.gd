@@ -4,6 +4,8 @@ extends RefCounted
 const GAP: float = 4.0
 var attention: Array[Dictionary] = []
 var speech: Label
+## Строки над кнопками («Запомнил…», мысль): подпись человека их обходит (#573).
+var lines: Control
 var _words: Array[Label3D] = []
 var _occupied: Array[Rect2] = []
 var _screen: Rect2
@@ -127,6 +129,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 	# Реплика уже привязана к говорящему или к волне звука в текущем кадре.
 	if is_instance_valid(speech) and speech.is_visible_in_tree() and not speech.text.is_empty():
 		_occupied.append(speech.get_global_rect())
+	_occupied.append_array(line_rects(lines))
 	for mark: Dictionary in attention:
 		var pos: Vector2 = mark["pos"]
 		if mark["edge"]:
@@ -191,6 +194,22 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 		word.visible = viewport.has_point(camera.unproject_position(word.global_position))
 		if word.visible:
 			_arrange(word)
+
+
+## Где на экране сами слова строк: узел шире текста, а текст посередине.
+static func line_rects(block: Control) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not is_instance_valid(block) or not block.is_visible_in_tree():
+		return out
+	for row: Node in block.get_children():
+		var words: Label = row as Label
+		if words == null or not words.visible or words.text.is_empty():
+			continue
+		var rect: Rect2 = words.get_global_rect()
+		var wide: float = words.get_theme_font("font").get_multiline_string_size(words.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				words.get_theme_font_size("font_size")).x
+		out.append(rect.grow_individual(minf(0.0, (wide - rect.size.x) * 0.5), 0, minf(0.0, (wide - rect.size.x) * 0.5), 0))
+	return out
 
 
 ## Ряд значков над головой (#109): состояния человека и намерение бойца. Подписи встают выше.

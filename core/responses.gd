@@ -572,8 +572,8 @@ static func on_minute() -> void:
 ## Показ: внутренний голос — мыслью Ноя, сказанное — строкой над говорящим, если Ной рядом.
 ## Мир от показа не зависит; без графики и в расчётах не показываем.
 static func _present(change: Dictionary) -> void:
-	if RunState.building or RunState.simulating:
-		return
+	if RunState.building or RunState.simulating or Body.asleep():
+		return  # спящий не слышит (#573)
 	var said: Dictionary = describe(change)
 	if said.is_empty() or str(said.text) == "":
 		return

@@ -396,6 +396,8 @@ static func _witness(who: String) -> bool:
 ## Предупредит: на Ноя пошли доносить — тот, кто ему доверяет (warn_trust) и рядом (warn_distance),
 ## окликает его (подслушанная реплика warn_line) — Ной думает warn_thought.
 static func _warn(denouncer: String) -> void:
+	if Body.asleep():
+		return  # спящий не слышит (#573)
 	var inf: Dictionary = influence()
 	var noah: Vector2i = WorldState.noah_cell()
 	for who: String in ArcData.npc_codes():

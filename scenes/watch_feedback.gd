@@ -98,7 +98,7 @@ func listen(cell: Vector2i, stone: bool, run: bool, candidates: Array[String]) -
 	if stone:
 		sources.append(cell)
 	else:
-		var start: Vector2i = WorldState.noah_cell() if WorldState.path.is_empty() else WorldState.path[0]
+		var start: Vector2i = WorldState.path[0] if Occupancy.under_way(Occupancy.NOAH) else WorldState.noah_cell()
 		var key: Array = [start, cell, Grid.astar]
 		if key != _path_key:
 			_path_key = key

@@ -494,7 +494,9 @@ func animate(delta: float, combat_walk: bool = false) -> void:
 	if delta > 0.0:
 		var speed: float = 0.0 if moved > TELEPORT_M else moved / delta
 		_noah_speed = speed
-	var want: StringName = noah_anim_for(combat_walk or not WorldState.path.is_empty(),
+	# Ждёт перед занятой клеткой — стоит, а не застывает посреди шага (#573).
+	var walks: bool = not WorldState.path.is_empty() and Occupancy.holder(WorldState.path[0], Occupancy.NOAH) == ""
+	var want: StringName = noah_anim_for(combat_walk or walks,
 			"run" if combat_walk else WorldState.gait, WorldState.sneak,
 			noah_carries_heavy())
 	# После последнего броска рука пустая, но ноги остаются в боевой стойке.

@@ -66,7 +66,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "a14ee1173fd4a5893adbbcdcbab2255a0ba413c3348c742a678c99cd7c542739",
+	"fingerprint": "6d4d61be3ab0dfeace39857bf9f2ae39963d2723f212707e3abacac8dead523d",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -433,8 +433,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 4564,
-			"next_cell_step": 4568,
+			"move_started_step": 4576,
+			"next_cell_step": 4580,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -452,7 +452,7 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 88,
+			"x": 89,
 			"y": 92
 		},
 		"shchuka": {

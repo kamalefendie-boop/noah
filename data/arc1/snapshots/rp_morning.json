@@ -23,7 +23,7 @@
 	},
 	"chain_prev": {
 		"a:eat_supper@10400": [
-			"e:supper_portion@9256",
+			"e:supper_portion@9196",
 			false
 		],
 		"a:sleep_bedding@11536": [
@@ -90,7 +90,7 @@
 			"e:sivy_drink_1_d1@9840",
 			false
 		],
-		"e:supper_portion@9256": [
+		"e:supper_portion@9196": [
 			"",
 			false
 		],
@@ -137,7 +137,7 @@
 			},
 			"response": "thought_found",
 			"speaker": "noah",
-			"step": 9256,
+			"step": 9196,
 			"type": "item_found"
 		},
 		{
@@ -166,7 +166,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "ec786bdd560749a3f866b0900a136dc83fa2b54e6707bea18e0a01dbd3bd55cc",
+	"fingerprint": "49285cc90e8388d5cb768cbd4a7e8fc67b050e014a712d51b1d270bc5a1f54d6",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -338,8 +338,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11080,
-			"next_cell_step": 11084,
+			"move_started_step": 11084,
+			"next_cell_step": 11088,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -377,8 +377,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11104,
-			"next_cell_step": 11108,
+			"move_started_step": 11096,
+			"next_cell_step": 11100,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -524,7 +524,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 0,
+			"dir": 1,
 			"doses": {},
 			"entry": 2,
 			"eyed": [],
@@ -533,8 +533,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 12084,
-			"next_cell_step": 12088,
+			"move_started_step": 12072,
+			"next_cell_step": 12076,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -552,8 +552,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 35,
-			"y": 28
+			"x": 34,
+			"y": 27
 		},
 		"shchuka": {
 			"activity": "sleep",
@@ -611,8 +611,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 10656,
-			"next_cell_step": 10660,
+			"move_started_step": 10624,
+			"next_cell_step": 10628,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -728,7 +728,7 @@
 	"poison_cause": "",
 	"response_steps": {
 		"notice_item": 9120,
-		"thought_found": 9256
+		"thought_found": 9196
 	},
 	"sneak": false,
 	"stashes": {},

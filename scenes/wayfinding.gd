@@ -13,6 +13,8 @@ var _heard: bool = false
 var _speaker_tip: Vector2
 ## Строки над кнопками — их реплика обходит (#514); ставит раскладка поля.
 var lines: Control
+## Плашки у верхнего края (поручение, солнце, очередь хода): реплика и волна звука встают под ними (#573).
+var plates: Array[Rect2] = []
 var _speech_rect: Rect2
 var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
@@ -63,18 +65,31 @@ func speech(line: Label, camera: Camera3D, speaker: Node3D, source: Vector2i, fr
 		anchor = _speaker_tip - Vector2(0, 22)
 	else:
 		var origin: Vector3 = WorldView.cell_center(source)
-		_wave = camera.unproject_position(origin).clamp(frame.position, frame.end)
+		_wave = below_plates(Rect2(camera.unproject_position(origin).clamp(frame.position, frame.end), Vector2.ZERO).grow(12), plates).get_center()
 		anchor = _wave - Vector2(0, 16)
 	var font: Font = line.get_theme_font("font")
 	var width: float = font.get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x
-	line.size.x = minf(ceilf(width) + 4.0, minf(400.0, frame.size.x))
-	line.size.y = line.get_combined_minimum_size().y
-	line.position = speech_position(anchor, line.size, frame)
+	line.size = Vector2(minf(ceilf(width) + 4.0, minf(400.0, frame.size.x)), 0.0)
+	# Высоту спрашиваем у самой строки: общий минимум узла в этом кадре ещё от прежнего текста, и новая
+	# реплика вспыхивала не на своём месте (#573).
+	var box: Rect2 = Rect2(Vector2.ZERO, Vector2(line.size.x, line.get_minimum_size().y))
+	line.size.y = box.size.y
+	box.position = speech_position(anchor, box.size, frame)
+	box = below_plates(box, plates)
 	var tip: Vector2 = _wave if _heard else _speaker_tip
-	if line.get_rect().grow(10).has_point(tip):
-		line.position.y = clampf(tip.y + 18, frame.position.y, maxf(frame.position.y, frame.end.y - line.size.y))
-	line.position.y = above_lines(line.get_rect(), lines, frame)
-	_speech_rect = line.get_rect()
+	if box.grow(10).has_point(tip):
+		box.position.y = clampf(tip.y + 18, frame.position.y, maxf(frame.position.y, frame.end.y - box.size.y))
+	box.position.y = above_lines(box, lines, frame)
+	line.position = box.position
+	_speech_rect = box
+
+
+## Прямоугольник, заехавший на плашку у верхнего края, опускается под неё.
+static func below_plates(box: Rect2, over: Array[Rect2]) -> Rect2:
+	for plate: Rect2 in over:
+		if plate.has_area() and box.intersects(plate):
+			box.position.y = plate.end.y + 6.0
+	return box
 
 
 ## Реплика не ложится на строки над кнопками («Запомнил: …», мысль Ноя): встаёт над ними (#514).
@@ -95,7 +110,7 @@ static func above_lines(box: Rect2, block: Control, frame: Rect2) -> float:
 static func sneak_path(cell: Vector2i) -> Array[Vector2i]:
 	if not Grid.is_walkable(cell):
 		return []
-	var moving: bool = not WorldState.path.is_empty()
+	var moving: bool = Occupancy.under_way(Occupancy.NOAH)
 	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
 	var route: Array[Vector2i] = Grid.astar.get_id_path(start, cell)
 	if not moving and not route.is_empty():
