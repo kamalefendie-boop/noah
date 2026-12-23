@@ -225,6 +225,7 @@
       "areas": [
         "core/prologue.gd",
         "core/errands.gd",
+        "core/combat_lessons.gd",
         "scenes/prologue_view.gd",
         "scenes/tutorial_focus.gd",
         "scenes/tutorial_focus.gd.uid",
@@ -242,6 +243,7 @@
         "scenes/camera_follow.gd",
         "scenes/exploration/bar.gd",
         "data/grey/prologue.json",
+        "data/arc1/prologue.json",
         "tests/test_last_seen.gd",
         "tests/test_last_seen.gd.uid",
         "tests/test_unseen_ghosts.gd",
@@ -259,7 +261,7 @@
         "docs/index.md"
       ],
       "note": "",
-      "updated": "2026-12-23T06:36:49+00:00"
+      "updated": "2026-12-23T06:42:55+00:00"
     },
     "NO-514": {
       "title": "Интерфейс: наложения строк, обрезанные карты, один шрифт",
