@@ -306,6 +306,13 @@
       "after": [],
       "manual": true,
       "state": "free"
+    },
+    "NO-563": {
+      "title": "Отчёты на GitHub и указатель для «Летописи»",
+      "issue": 563,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
