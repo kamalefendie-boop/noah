@@ -1,0 +1,270 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"facts": [
+		{
+			"id": "hanged_man",
+			"text": "Косого повесили за деревенскую девушку. Хорст — за то, что не спросил.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:hanged_man",
+					"at": "d2 06:00"
+				}
+			],
+			"common": true
+		},
+		{
+			"id": "goblins_many",
+			"text": "Гоблинов не трое. Щука видел следы на дюжину.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:tracks_talk",
+					"at": "d2 09:10"
+				}
+			]
+		},
+		{
+			"id": "pot_stolen",
+			"text": "У кухни ночью украли котелок и ели руками.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:pot_gone",
+					"at": "d2 08:20"
+				}
+			]
+		},
+		{
+			"id": "greta_missing",
+			"text": "В деревне пропала Грета. Думают на нас.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:stone_ford",
+					"at": "d2 07:00"
+				}
+			]
+		},
+		{
+			"id": "money_two_weeks",
+			"text": "Денег у отряда на две недели. Обоза с жалованьем не будет.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:laska_counts",
+					"at": "d2 12:20"
+				}
+			]
+		},
+		{
+			"id": "shchuka_watches_house",
+			"text": "Щука днём стоит в камышах и смотрит на один дом за бродом.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:shchuka_watches",
+					"at": "d2 14:00"
+				}
+			]
+		},
+		{
+			"id": "whistle_code",
+			"text": "Дозор свистит: два раза — свой, один — буди всех.",
+			"category": "word",
+			"sources": [
+				{
+					"id": "say:gans",
+					"at": "d2 06:30"
+				}
+			]
+		},
+		{
+			"id": "third_whistle",
+			"text": "Вечером кто-то свистнул три раза. Так дозор не свистит.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:third_whistle",
+					"at": "d2 18:40"
+				}
+			]
+		},
+		{
+			"id": "dice_for_watch",
+			"text": "Ганс и Дитер бросают кости, кому стоять ночью на опушке.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:dice_game",
+					"at": "d2 19:40"
+				}
+			]
+		},
+		{
+			"id": "forest_silent",
+			"text": "Перед тем как они приходят, лес замолкает.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:forest_quiet",
+					"at": "d2 22:00"
+				}
+			]
+		},
+		{
+			"id": "not_people",
+			"text": "Часовых убивают не люди. Гоблины, молча, со спины.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:edge_witness",
+					"at": "d2 22:35"
+				}
+			]
+		},
+		{
+			"id": "sickle_planted",
+			"text": "Гоблины нарочно положили серп рядом с убитыми.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:edge_witness_sickle",
+					"at": "d2 22:45"
+				}
+			]
+		},
+		{
+			"id": "horst_blames_village",
+			"text": "Хорст считает, что часовых убила деревня.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:found_sickle",
+					"at": "d3 06:50"
+				}
+			]
+		},
+		{
+			"id": "goblin_body_seen",
+			"text": "У Щуки есть тело гоблина.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "see:body_shown",
+					"at": "d3 07:10"
+				}
+			]
+		},
+		{
+			"id": "wounds_low",
+			"text": "Часовых били снизу вверх: убийца ростом с Ноя.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "say:hilda",
+					"at": "d3 07:00"
+				}
+			]
+		},
+		{
+			"id": "deadline",
+			"text": "Деревня дала срок: вернуть девушек до воскресенья.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:parley",
+					"at": "d3 12:05"
+				}
+			]
+		},
+		{
+			"id": "sickle_is_greta",
+			"text": "Серп — Гретин. Она ушла с ним в поле и пропала.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:parley_sickle",
+					"at": "d3 12:05"
+				}
+			]
+		},
+		{
+			"id": "greta_lefthand",
+			"text": "Грета светлая, с косой, левша.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:ulrich",
+					"at": "d3 13:30"
+				}
+			]
+		},
+		{
+			"id": "shchuka_sister",
+			"text": "Женщина в сером платке — сестра Щуки. Она думает, что он лесник.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:sister_seen",
+					"at": "d3 12:05"
+				}
+			]
+		},
+		{
+			"id": "sivy_wants_ulrich",
+			"text": "Сивый хочет Ульриха себе на ночь.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:sivy_wants_ulrich",
+					"at": "d3 15:10"
+				}
+			]
+		},
+		{
+			"id": "laska_trade",
+			"text": "Ласка хочет сменять Ульриха на зерно.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:laska_offer",
+					"at": "d3 16:40"
+				}
+			]
+		},
+		{
+			"id": "veronika_ribbon",
+			"text": "У Вероники в мешке чужая лента, давняя.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:bags_found",
+					"at": "d3 17:30"
+				}
+			]
+		},
+		{
+			"id": "who_took_hanged",
+			"text": "Висельника снял Дитер.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:rope_seen",
+					"at": "d3 23:20"
+				}
+			]
+		},
+		{
+			"id": "bread_village",
+			"text": "Сивому обещали деревню, когда кончится хлеб.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "say:agnes",
+					"at": "d2 08:00"
+				}
+			]
+		}
+	]
+}

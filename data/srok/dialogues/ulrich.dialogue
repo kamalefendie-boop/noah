@@ -1,0 +1,56 @@
+# Ульрих (арка «Срок», проба; #566)
+# who: ulrich
+# label: Заговорить
+# if: flag:deadline_set
+using World
+
+~ start
+Ульрих: Ещё один. Тебя прислали или сам пришёл? [if check("trust:ulrich<=0") /]
+Ульрих: А, это ты. [if check("trust:ulrich>=1") /]
+- Поешь. [if check("flag:ulrich_fed") /] [ID:s_ulrich_eat] => eat
+- Какая она? [if check("trust:ulrich>=1") /] [ID:s_ulrich_her] => her
+- Грета. Её зовут Грета. [if check("fact:greta_missing") and check("trust:ulrich<=0") /] [#fact, #uses=greta_missing] [ID:s_ulrich_name] => name
+- Часовых убили не ваши. И серп подбросили. [if check("fact:sickle_planted") /] [#fact, #risky, #uses=sickle_planted] [ID:s_ulrich_planted] => planted
+- Я снял с Косого сапоги. [if check("flag:boots_seen") /] [ID:s_ulrich_boots] => boots
+- Ничего. [ID:s_ulrich_bye] => END
+
+~ eat
+Ульрих: Моя тоже ест сейчас?
+Ульрих: Из чьих рук?
+=> END
+
+~ her
+Ульрих: Упрямая. Левша. Серп левой держала, я ей рукоять под левую и вырезал.
+Ульрих: Второго такого нет. Потому и узнал.
+do apply("learn:sickle_is_greta")
+do apply("learn:greta_lefthand")
+=> END
+
+~ name
+Ульрих: Не трожь имя. [#mood=wary]
+Ульрих: …Откуда знаешь?
+- Ваши кричали с берега. [ID:s_ulrich_shore]
+	do apply("trust:ulrich+1")
+	=> shore
+
+~ shore
+Ульрих: Кричали. Неделю уже кричат. Ты первый, кто услышал.
+=> END
+
+~ planted
+Ульрих: Кто? [#mood=wary]
+- Гоблины. Их дюжина, они ростом с меня. [if check("fact:not_people") /] [ID:s_ulrich_gob] => believe
+- Не знаю. [ID:s_ulrich_dunno] => END
+
+~ believe
+Ульрих: Хочу тебе верить. Это хуже всего.
+Ульрих: Принеси её вещь. Любую. Оттуда. Тогда я встану рядом с твоим Хорстом.
+do apply("trust:ulrich+1")
+do apply("set:ulrich_wants_proof")
+=> END
+
+~ boots
+Ульрих: Видел.
+Ульрих: Ему они не нужны. А тебе зима. Только с нашего берега это не так выглядит.
+do apply("trust:ulrich+1")
+=> END

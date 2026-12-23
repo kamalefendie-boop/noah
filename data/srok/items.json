@@ -1,0 +1,159 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство вещей — как в серой арке.",
+	"items": {
+		"bucket": {
+			"name": "ведро",
+			"slot": "hands",
+			"heavy": true
+		},
+		"bucket_full": {
+			"name": "ведро с водой",
+			"slot": "hands",
+			"heavy": true
+		},
+		"tray": {
+			"name": "поднос",
+			"slot": "hands"
+		},
+		"firewood": {
+			"name": "хворост",
+			"slot": "hands",
+			"heavy": true
+		},
+		"wine_jug": {
+			"name": "кувшин вина",
+			"slot": "hands",
+			"search": "theft"
+		},
+		"lantern": {
+			"name": "фонарь",
+			"slot": "hands",
+			"light": {
+				"bright": 1,
+				"dim": 4
+			}
+		},
+		"sleep_herbs": {
+			"name": "сонная трава",
+			"slot": "pocket",
+			"search": "grave",
+			"dose": {
+				"tolerance": [
+					35,
+					65,
+					90
+				],
+				"low": [],
+				"right": [
+					"knock_out:@,240"
+				],
+				"high": [
+					"away:@,forest_edge,15",
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"lethal": [
+					"kill:@"
+				],
+				"noticed": [
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"combat": {
+					"low": "weak"
+				}
+			}
+		},
+		"coins": {
+			"name": "монеты",
+			"slot": "pocket",
+			"search": "theft"
+		},
+		"file": {
+			"name": "напильник",
+			"slot": "pocket"
+		},
+		"stone": {
+			"name": "камень",
+			"slot": "pocket",
+			"combat": "stun"
+		},
+		"note": {
+			"name": "записка",
+			"slot": "pocket",
+			"search": "grave"
+		},
+		"smoke_pot": {
+			"name": "дымовой горшок",
+			"slot": "pocket",
+			"combat": "smoke"
+		},
+		"oil": {
+			"name": "масло",
+			"slot": "pocket",
+			"combat": "oil"
+		},
+		"supper_bowl": {
+			"name": "миска похлёбки",
+			"slot": "pocket"
+		},
+		"knife": {
+			"name": "нож",
+			"slot": "knives"
+		},
+		"bread": {
+			"name": "краюха хлеба",
+			"slot": "pocket"
+		},
+		"wound_herbs": {
+			"name": "травы от ран",
+			"slot": "pocket"
+		},
+		"laxative_herbs": {
+			"name": "слабительная трава",
+			"slot": "pocket",
+			"search": "grave",
+			"dose": {
+				"tolerance": [
+					30,
+					70,
+					95
+				],
+				"low": [],
+				"right": [
+					"away:@,forest_edge,30"
+				],
+				"high": [
+					"away:@,forest_edge,20",
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"lethal": [
+					"kill:@"
+				],
+				"noticed": [
+					"state:@.mood=angry",
+					"caught:@"
+				],
+				"combat": {
+					"low": "weak"
+				}
+			}
+		},
+		"sickle": {
+			"name": "серп",
+			"slot": "pocket",
+			"search": "grave"
+		},
+		"boots": {
+			"name": "сапоги с покойника",
+			"slot": "hands",
+			"search": "theft"
+		},
+		"ribbon": {
+			"name": "чужая лента",
+			"slot": "pocket",
+			"search": "grave"
+		}
+	}
+}

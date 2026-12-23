@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cie6re1e6fjq5"
+path="res://.godot/imported/yon.dialogue-a7152c50643a60efbb8f63a7d5de1a01.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/yon.dialogue"
+dest_files=["res://.godot/imported/yon.dialogue-a7152c50643a60efbb8f63a7d5de1a01.tres"]
+
+[params]
+
+defaults=true

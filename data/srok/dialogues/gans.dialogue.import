@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cg8kbo2p2jj2i"
+path="res://.godot/imported/gans.dialogue-42b3afe3faf82089bb82b9251258240e.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/gans.dialogue"
+dest_files=["res://.godot/imported/gans.dialogue-42b3afe3faf82089bb82b9251258240e.tres"]
+
+[params]
+
+defaults=true

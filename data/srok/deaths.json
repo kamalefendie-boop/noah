@@ -1,0 +1,172 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"ways": {
+		"blade": {
+			"label": "клинок"
+		},
+		"arrow": {
+			"label": "стрела"
+		},
+		"beating": {
+			"label": "побои"
+		},
+		"noose": {
+			"label": "петля",
+			"survive": "catch"
+		},
+		"poison": {
+			"label": "яд",
+			"heavy": true,
+			"survive": "poison"
+		},
+		"fall": {
+			"label": "падение",
+			"survive": "none"
+		},
+		"fire": {
+			"label": "огонь",
+			"heavy": true,
+			"survive": "none"
+		},
+		"water": {
+			"label": "вода",
+			"survive": "none"
+		},
+		"debug": {
+			"label": "отладка"
+		},
+		"debug_heavy": {
+			"label": "отладка, тяжёлая",
+			"heavy": true
+		}
+	},
+	"causes": {
+		"debug": {
+			"heavy": false,
+			"label": "отладка",
+			"noah": "Не знаю, что это было. Просто стало темно.",
+			"way": "debug"
+		},
+		"debug_heavy": {
+			"heavy": true,
+			"label": "отладка, тяжёлая",
+			"noah": "Было долго. Очень долго.",
+			"way": "debug_heavy"
+		},
+		"hanged": {
+			"heavy": false,
+			"label": "повешен по приказу Хорста",
+			"noah": "Хорст даже не повысил голос.",
+			"way": "noose"
+		},
+		"beaten_sivy": {
+			"heavy": true,
+			"label": "забит Сивым",
+			"noah": "Сивый. Не надо было попадаться ему второй раз.",
+			"way": "beating"
+		},
+		"beaten_sivy_hurt": {
+			"heavy": true,
+			"label": "добит Сивым",
+			"noah": "Сивый ударил всего раз. А я и так был ранен — хватило.",
+			"way": "beating"
+		},
+		"burned": {
+			"heavy": true,
+			"label": "сожжён как колдун",
+			"noah": "Они сказали «колдун». И все поверили.",
+			"way": "fire"
+		},
+		"goblin_spear": {
+			"heavy": false,
+			"label": "копьё гоблина",
+			"noah": "Копьё из темноты. Я его даже не увидел.",
+			"way": "blade"
+		},
+		"goblin_blade": {
+			"heavy": false,
+			"label": "нож гоблина",
+			"noah": "Он зашёл сбоку. Нож был ржавый.",
+			"way": "blade"
+		},
+		"goblin_arrow": {
+			"heavy": false,
+			"label": "стрела гоблина",
+			"noah": "Стрела. Я стоял на открытом месте.",
+			"way": "arrow"
+		},
+		"breakdown": {
+			"heavy": false,
+			"label": "срыв",
+			"noah": "Внутри что-то лопнуло. Дальше — как в тумане."
+		},
+		"poison": {
+			"heavy": true,
+			"label": "яд гоблинской стрелы",
+			"noah": "Рана от стрелы не заживала. Потом стало жарко, потом холодно.",
+			"way": "poison"
+		},
+		"woke_and_killed": {
+			"heavy": false,
+			"label": "проснулся и убил",
+			"noah": "Он открыл глаза раньше, чем я ударил второй раз.",
+			"way": "blade"
+		},
+		"beaten_yon": {
+			"heavy": false,
+			"label": "забит Йоном",
+			"noah": "Йон. Половником, за то, что попался второй раз.",
+			"way": "beating"
+		},
+		"flogged": {
+			"heavy": true,
+			"label": "запорот по приказу Хорста",
+			"noah": "Пороли, пока я не перестал кричать.",
+			"way": "beating"
+		},
+		"beaten_shchuka": {
+			"heavy": false,
+			"label": "избит Щукой",
+			"noah": "Щука бил молча. Он не злился, он учил.",
+			"way": "beating"
+		},
+		"beaten_laska": {
+			"heavy": false,
+			"label": "добит пощёчиной Ласки",
+			"noah": "Одна пощёчина. Больше и не надо было.",
+			"way": "beating"
+		},
+		"beaten_patrol": {
+			"heavy": false,
+			"label": "забит дозорным",
+			"noah": "Дозорный бил древком. Ему было всё равно, кто я.",
+			"way": "beating"
+		},
+		"used_as_shield": {
+			"heavy": false,
+			"label": "прикрылись Ноем",
+			"noah": "Он выставил меня перед собой.",
+			"way": "blade"
+		},
+		"unseen_blow": {
+			"heavy": false,
+			"label": "удар из темноты",
+			"noah": "Не видел, кто ударил.",
+			"way": "blade"
+		},
+		"beaten_horst": {
+			"heavy": false,
+			"label": "кулак Хорста",
+			"noah": "Хорст ударил один раз. Хватило.",
+			"way": "beating"
+		},
+		"edge_night": {
+			"heavy": false,
+			"label": "нож в темноте на опушке",
+			"noah": "Я пришёл за кувшином. Ганс лежал. А потом кто-то взял меня за волосы.",
+			"unclear": true,
+			"way": "blade"
+		}
+	},
+	"combat_fallback": "unseen_blow"
+}

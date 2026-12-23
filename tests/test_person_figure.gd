@@ -8,6 +8,8 @@ func test_table_models_load_and_people_exist() -> void:
 	var people: Dictionary = PersonFigure.table()
 	assert_gt(people.size(), 0, "таблица data/figures.json не пуста")
 	var npcs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GREY_NPCS))
+	for d: Variant in (load("res://tools/each_arc.gd") as GDScript).call("drafts"):  # пробы (#566)
+		npcs.merge(JSON.parse_string(FileAccess.get_file_as_string(str((d as Dictionary)["dir"]) + "npcs.json")))
 	for code: String in people:
 		assert_true(npcs.has(code), "%s есть среди людей арки" % code)
 		var path: String = PersonFigure.model_path(code)

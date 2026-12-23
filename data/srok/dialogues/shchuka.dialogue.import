@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b6kdnwtnnaakf"
+path="res://.godot/imported/shchuka.dialogue-b118fd95ffd61c1689791b02eed4f352.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/shchuka.dialogue"
+dest_files=["res://.godot/imported/shchuka.dialogue-b118fd95ffd61c1689791b02eed4f352.tres"]
+
+[params]
+
+defaults=true
