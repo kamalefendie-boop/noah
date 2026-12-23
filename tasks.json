@@ -146,9 +146,10 @@
         "tests/test_windows_export.gd"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T13:10:53+00:00",
+      "updated": "2026-12-23T13:22:35+00:00",
       "slot": true,
-      "pr": 552
+      "pr": 552,
+      "merging": true
     },
     "NO-466": {
       "title": "Вынести картинки проверок docs/art на Диск",
