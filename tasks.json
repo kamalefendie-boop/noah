@@ -222,10 +222,11 @@
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "scenes/world_view.gd",
-        "tests/test_occupancy.gd"
+        "tests/test_occupancy.gd",
+        "tests/test_figure_pick.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T09:01:50+00:00"
+      "updated": "2026-12-23T09:26:08+00:00"
     },
     "NO-534": {
       "title": "Звук с места: слева — в левом ухе, ближе — громче",
