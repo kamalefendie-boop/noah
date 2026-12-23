@@ -185,7 +185,10 @@ func _ready() -> void:
 	journal.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	journal.visibility_changed.connect(func() -> void:
 		shade.visible = journal.visible
-		field.visible = not journal.visible)
+		field.visible = not journal.visible
+		if journal.visible:  # поверх разговора и карт: они созданы позже журнала (#545)
+			shade.move_to_front()
+			journal.move_to_front())
 	journal.add_theme_stylebox_override("panel", Print.plate("cover", 23))
 	journal.draw.connect(Print.binding.bind(journal))
 	journal.theme = Theme.new()
@@ -482,7 +485,6 @@ func _refresh_buttons() -> void:
 		var id: String = str(list[i]["id"])
 		preload("res://scenes/interactions/glyphs.gd").decorate(b, id)
 		if list[i]["hold"]:
-			b.text += "\nУдерживай · 0,6 с"
 			_bind_hold(b, list[i])
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
@@ -743,8 +745,6 @@ func _open_person(meta: String) -> void:
 
 ## Настройки пользуются паузой журнала. Обязательные решения не закрываем за игрока.
 func show_journal_page(page: String) -> void:
-	if page == SETTINGS_TAB and not journal.visible and is_modal():
-		return
 	if page != SETTINGS_TAB:
 		SessionLog.journal(page)
 	if not journal.visible:
