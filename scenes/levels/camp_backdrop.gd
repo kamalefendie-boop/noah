@@ -29,6 +29,7 @@ func _ready() -> void:
 	_start()
 	for id: String in ["big_fire", "small_fire"]:
 		var hearth: Node3D = objects[id]
+		hearth.add_to_group(FireSound.GROUP)
 		if InkFx.can_show():
 			get_parent().wash.hearth(self, hearth.global_position, id)
 			var glow := OmniLight3D.new()

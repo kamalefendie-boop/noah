@@ -27,6 +27,8 @@ var _noah_cell: Vector2i = Vector2i(-99999, -99999)
 var _death: bool = false
 var _menu: CanvasLayer
 var _show: DeathShow
+## Звук костра по расстоянию (#432).
+var fire: FireSound
 
 
 func _ready() -> void:
@@ -40,6 +42,8 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	add_child(_amb)
 	add_child(_music)
+	fire = FireSound.new()
+	add_child(fire)
 	World.ticked.connect(_on_ticked)
 	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void: play_step("step_npc", cell))
 	Perception.caught.connect(func(_who: String, _what: String) -> void: play("caught"))
@@ -240,8 +244,10 @@ func _on_node_added(node: Node) -> void:
 
 
 ## В главном меню мир не шагает: музыка игры уходит сама, свою музыку играет меню.
-func _process(_delta: float) -> void:
-	if music_state() == "menu":
+func _process(delta: float) -> void:
+	var state: String = music_state()
+	fire.advance(delta, state in ["menu", "death"])
+	if state == "menu":
 		_set_loop(_music, "_music_event", _music_slot("menu"))
 
 
