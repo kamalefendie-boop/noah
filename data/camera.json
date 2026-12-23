@@ -3,5 +3,14 @@
 	"dead_zone_degrees": 40.0,
 	"hold_seconds": 0.12,
 	"travel_seconds": 0.38,
-	"lead_meters": 2.25
+	"lead_meters": 2.25,
+	"fight": {
+		"_note": "Кадр боя (#536): камера держит в кадре Ноя и бойцов, которых он видит. margin — поля вокруг них (м), head — запас сверху на рост фигуры, panel — доля экрана под нижней панелью, max_size — дальше камера не отъезжает, follow_seconds — плавность.",
+		"margin": 1.1,
+		"head": 1.3,
+		"panel": 0.2,
+		"top": 0.1,
+		"max_size": 10.5,
+		"follow_seconds": 0.17
+	}
 }

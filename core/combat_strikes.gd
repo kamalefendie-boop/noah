@@ -466,12 +466,17 @@ static func _mark_avengers(c: Dictionary, victim: String) -> void:
 	var side: String = Combat.unit_side(c, victim)
 	if side == Combat.OURS:
 		return
+	var saw: PackedStringArray = []
 	for w: String in Combat.unit_ids(c):
 		if w == victim or not Combat.active(c, w) or Combat.unit_side(c, w) != side or Combat.civilian(c, w):
 			continue
 		if Combat.sees(c, w, Combat.NOAH) and not (c["avengers"] as Array).has(w):
 			(c["avengers"] as Array).append(w)
-			Combat.tell("%s видел, как Ной режет своих" % c["units"][w]["name"])
+			saw.append(str(c["units"][w]["name"]))
+	if saw.size() == 1:
+		Combat.tell("%s видел, как Ной режет своих" % saw[0])
+	elif not saw.is_empty():
+		Combat.tell("Враги видели, как Ной режет своих: %d" % saw.size())
 
 
 # --- вне очереди: атака по возможности и зона удара ----------------------
@@ -672,7 +677,7 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 		att["broken"] = true
 		att["reach"] = 1
 		att["weapon"] = "light"
-		Combat.tell("%s бьёт %s — оружие ломается" % [att["name"], Combat.unit_name(c, target)], uid, "сломалось")
+		Combat.tell("%s: оружие ломается. Цель — %s" % [att["name"], Combat.unit_name(c, target)], uid, "сломалось")
 		return
 	var kind: Dictionary = _blow_kind(c, target, uid)
 	var unaware: bool = bool(kind["unaware"])
@@ -684,7 +689,7 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 	var through: bool = heavy or armor == "none" or (armor == "light" and unaware) or (armor == "plate" and Combat.down(c, target))
 	ev["fx"] = "blunt" if heavy else ("blood" if through else "armor")
 	if not through:
-		Combat.tell("%s бьёт %s — броня держит" % [c["units"][uid]["name"], Combat.unit_name(c, target)], target, "броня")
+		Combat.tell("%s: броня держит. Бьёт %s" % [Combat.unit_name(c, target), c["units"][uid]["name"]], target, "броня")
 		if target != Combat.NOAH:
 			c["units"][target]["hurt_by"] = uid
 		CombatFatigue.knock(c, target)

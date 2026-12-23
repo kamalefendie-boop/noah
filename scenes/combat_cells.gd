@@ -69,6 +69,11 @@ func _drop(cell: Vector2i) -> void:
 const COLOR_EDGE: Color = Color(1.0, 0.9, 0.62, 0.95)
 const EDGE_WIDTH: float = 0.05
 var _edge: MeshInstance3D
+## Край поля боя рядом с Ноем — пунктир (#536): за ним бой для Ноя кончается или начинается погоня.
+const COLOR_LEAVE: Color = Color(1.0, 0.45, 0.2, 0.9)
+const LEAVE_WIDTH: float = 0.09
+const LEAVE_NEAR: float = 6.0
+var _leave: MeshInstance3D
 ## Стоящие на поле видимые бойцы — не дыры в области хода.
 var _standing: Array[Vector2i] = []
 ## Кто достанет Ноя под курсором и как подойти к врагу под курсором.
@@ -83,17 +88,68 @@ func sees_enemies() -> bool:
 	return _reach.sees_enemies()
 
 
+func _line(color: Color) -> MeshInstance3D:
+	var line: MeshInstance3D = MeshInstance3D.new()
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = color
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	line.material_override = mat
+	add_child(line)
+	return line
+
+
+## Шаг в эту клетку выводит Ноя за край боя.
+static func leaves_field(cell: Vector2i) -> bool:
+	var zone: String = str(WorldState.combat.get("zone", ""))
+	return zone != "" and not Rules.in_zone(CombatGrid.world(cell), zone)
+
+
+func _draw_leave(on: bool) -> void:
+	if _leave == null:
+		_leave = _line(COLOR_LEAVE)
+	_leave.visible = false
+	if not on or str(WorldState.combat.get("zone", "")) == "":
+		return
+	var me: Vector2i = CombatGrid.noah()
+	var size: float = CombatGrid.size()
+	var radius: int = ceili(LEAVE_NEAR / size)
+	var verts: PackedVector3Array = []
+	for y: int in range(-radius, radius + 1):
+		for x: int in range(-radius, radius + 1):
+			var cell: Vector2i = me + Vector2i(x, y)
+			if not CombatGrid.walkable(cell) or leaves_field(cell):
+				continue
+			for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				if CombatGrid.walkable(cell + d) and leaves_field(cell + d):
+					_side(verts, cell, d, size * 0.62, LEAVE_WIDTH)
+	_leave.visible = not verts.is_empty()
+	if _leave.visible:
+		_leave.mesh = _flat(verts)
+
+
+static func _side(verts: PackedVector3Array, cell: Vector2i, d: Vector2i, length: float, width: float) -> void:
+	var mid: Vector3 = CombatGrid.center(cell) + Vector3(d.x, 0, d.y) * CombatGrid.size() * 0.5 + Vector3.UP * 0.03
+	var along: Vector3 = Vector3(d.y, 0, d.x).abs() * length * 0.5
+	var across: Vector3 = Vector3(d.x, 0, d.y).abs() * width * 0.5
+	for corner: Vector3 in [-along - across, along - across, along + across, -along - across, along + across, -along + across]:
+		verts.append(mid + corner)
+
+
+static func _flat(verts: PackedVector3Array) -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 func _draw_edge() -> void:
 	if _edge == null:
-		_edge = MeshInstance3D.new()
-		_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = COLOR_EDGE
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_edge.material_override = mat
-		add_child(_edge)
+		_edge = _line(COLOR_EDGE)
 	_edge.visible = not routes.is_empty()
 	if routes.is_empty():
 		return
@@ -107,17 +163,8 @@ func _draw_edge() -> void:
 			var next: Vector2i = cell + d
 			if next == me or routes.has(next) or _standing.has(next):
 				continue
-			var mid: Vector3 = CombatGrid.center(cell) + Vector3(d.x, 0, d.y) * size * 0.5 + Vector3.UP * 0.03
-			var along: Vector3 = Vector3(d.y, 0, d.x).abs() * (size + EDGE_WIDTH) * 0.5
-			var across: Vector3 = Vector3(d.x, 0, d.y).abs() * EDGE_WIDTH * 0.5
-			for corner: Vector3 in [-along - across, along - across, along + across, -along - across, along + across, -along + across]:
-				verts.append(mid + corner)
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_edge.mesh = mesh
+			_side(verts, cell, d, size + EDGE_WIDTH, EDGE_WIDTH)
+	_edge.mesh = _flat(verts)
 
 
 func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> String:
@@ -140,6 +187,7 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		if on:
 			_standing = Forecast.visible_occupied(WorldState.combat)
 		_draw_edge()
+		_draw_leave(on)
 	if _path_key == path_key and (on or _tiles.is_empty()):
 		return _sector_uid
 	_path_key = path_key

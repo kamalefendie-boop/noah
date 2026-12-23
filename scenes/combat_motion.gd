@@ -409,6 +409,20 @@ func start_event(view: WorldView, e: Dictionary) -> void:
 	begin(view, e)
 
 
+## Ни начала, ни конца события Ной не видит. Удар виден, если видно хоть одного из двоих.
+static func unseen(view: WorldView, e: Dictionary, from: Vector2i) -> bool:
+	if str(e.who) == Combat.NOAH or str(e.get("target", "")) == Combat.NOAH or not e.k in ["step", "turn", "hit", "grab"]:
+		return false
+	for uid: String in [str(e.who), str(e.get("target", ""))]:
+		var node: Node3D = entry(view, uid).get("node") if uid != "" else null
+		if node != null and node.is_visible_in_tree():
+			return false
+	var battle: Dictionary = WorldState.combat
+	if battle.is_empty():
+		return false
+	return not Combat.noah_sees_cell(battle, from) and (e.k != "step" or not Combat.noah_sees_cell(battle, e.cell))
+
+
 func finish_turn(view: WorldView) -> bool:
 	if event.get("k") != "face":
 		return false
@@ -469,6 +483,15 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	if e.k == "face":
 		goal = e.heading
 		_pivot(data, slow)
+		return
+	if unseen(view, e, previous):
+		# Чего Ной не видит, на экране нет: событие проходит сразу и времени показа не занимает (#536).
+		if e.k in ["step", "turn"]:
+			view._show_pos[who] = e.get("cell", previous)
+			view._show_dir[who] = int(e.dir)
+		else:
+			contact = 0.0
+		duration = 0.0
 		return
 	if e.k == "knife_fall":
 		duration = fall(data, who)

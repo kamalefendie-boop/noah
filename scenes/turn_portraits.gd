@@ -73,7 +73,7 @@ class Fighter extends PanelContainer:
 					_model = PersonFigure.unit_model(unit, definition)
 				who = _model
 			halves = (int(unit["wounds_max"]) - int(unit["wounds"])) * Combat.WOUND_HALVES
-		halves = maxi(0, halves)
+		halves = maxi(0, int(entry.get("halves", halves)))
 		var key: String = who + "/" + expression
 		if key != _portrait:
 			_portrait = key
@@ -157,6 +157,8 @@ var _entries: Array[Dictionary] = []
 var _start: int = 0
 var _shift: int = 0
 var _now_key: String = ""
+var _acting: String = ""
+var _fight: String = ""
 
 
 func _init() -> void:
@@ -234,7 +236,7 @@ func noah_badge() -> String:
 
 func scroll(by: int) -> void:
 	_shift += by
-	refresh(_entries)
+	_lay_out(_entries)
 
 
 func _wheel(event: InputEvent) -> void:
@@ -249,7 +251,39 @@ func _wheel(event: InputEvent) -> void:
 		accept_event()
 
 
+## Показ хода остальных: та же очередь, что видел игрок, а рамка — на том, кто сейчас действует. Мир уже
+## посчитан до конца раунда, поэтому раны и выбывшие здесь — с прошлого хода Ноя, без забегания вперёд.
+func show_acting(entries: Array[Dictionary], uid: String) -> void:
+	if _entries.is_empty() or _fight != str(WorldState.combat.get("id", "")):
+		refresh(entries)
+	if uid == _acting:
+		return
+	var at: int = _entries.find_custom(func(e: Dictionary) -> bool: return e["uid"] == uid)
+	if uid != "" and at < 0:
+		return
+	_acting = uid
+	var shown_entries: Array[Dictionary] = _entries.duplicate(true)
+	for i: int in shown_entries.size():
+		shown_entries[i]["state"] = "now" if i == at else ("done" if i < at else "next")
+	_lay_out(shown_entries)
+
+
+static func _halves(uid: String) -> int:
+	if uid == Combat.NOAH:
+		return Combat.NOAH_WOUNDS_MAX - WorldState.noah_wounds
+	var unit: Dictionary = WorldState.combat["units"][uid]
+	return (int(unit["wounds_max"]) - int(unit["wounds"])) * Combat.WOUND_HALVES
+
+
 func refresh(entries: Array[Dictionary]) -> void:
+	_acting = ""
+	_fight = str(WorldState.combat.get("id", ""))
+	for e: Dictionary in entries:
+		e["halves"] = _halves(str(e["uid"]))
+	_lay_out(entries)
+
+
+func _lay_out(entries: Array[Dictionary]) -> void:
 	_entries = entries
 	var n: int = entries.size()
 	var now: int = entries.find_custom(func(e: Dictionary) -> bool: return e["state"] != "done")

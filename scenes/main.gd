@@ -91,6 +91,12 @@ var _hovered_before: bool = false
 ## Скорость показа: чужие дела — чуть быстрее, с зажатым пробелом — всё.
 const SHOW_OTHERS: float = 1.5
 const SHOW_RUSH: float = 4.0
+## Сколько секунд занимает чужая драка в раунде, во сколько раз её можно ускорить и цена событий (с).
+const SHOW_BUDGET: float = 4.0
+const SHOW_CROWD: float = 3.0
+const SHOW_COST: Dictionary[String, float] = {"hit": 2.3, "grab": 1.5, "step": 0.12, "turn": 0.1}
+var _pace_serial: int = -1
+var _pace: float = SHOW_OTHERS
 const RUSH_GRACE_MS: int = 350
 const AUTO_END: float = 1.2
 var _aim_cells: Array[Vector2i] = []
@@ -376,7 +382,9 @@ func _process(delta: float) -> void:
 		_camera.position = center + _camera.global_transform.basis.z * CAMERA_DISTANCE
 		_view.focus_light(_prologue.light, _prologue.cell)
 		_hud.focus_button(_prologue.button)
-	_camera.size = lerpf(_camera.size, _zoom, minf(1.0, delta * 10.0))
+	var follow: CameraFollow = get_node_or_null("CameraFollow") as CameraFollow
+	var wanted: float = maxf(_zoom, follow.fight_size) if follow != null else _zoom
+	_camera.size = lerpf(_camera.size, wanted, minf(1.0, delta * (10.0 if WorldState.combat.is_empty() else 5.0)))
 	_show.frame_camera(_camera, _zoom)
 	if _view != null:
 		_view.waking = _show.phase == DeathShow.Phase.WAKING
@@ -384,7 +392,7 @@ func _process(delta: float) -> void:
 	var showing: bool = _show.blocking()
 	if aiming:
 		_update_aim()
-	Clock.paused = _hud.wants_pause() or showing or aiming
+	Clock.paused = _hud.wants_pause() or showing or aiming or _show_holds_world()
 	if showing:
 		_update_edge_people()
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
@@ -687,10 +695,25 @@ func _sync_combat_playback() -> void:
 	var throwing: bool = _view != null and _view.throwing()
 	var changed: bool = _hud.turn_strip.throwing != throwing
 	_hud.turn_strip.throwing = throwing
+	var acting: String = _acting_fighter()
+	if acting != _hud.turn_strip.acting:
+		_hud.turn_strip.acting = acting
+		changed = true
 	if _hud.playing != _playing():
 		_hud.playing = _playing()
 	elif changed:
 		_hud.turn_strip.refresh(_hud.playing)
+
+
+## Кто сейчас действует на экране (#536). Между событиями — прежний, чтобы рамка не мигала.
+func _acting_fighter() -> String:
+	if _view == null or not _playing() or WorldState.combat.is_empty():
+		return ""
+	var who: String = str(_view.motion.event.get("who", ""))
+	if who == "" or who == Combat.NOAH or not (WorldState.combat["units"] as Dictionary).has(who):
+		return _hud.turn_strip.acting
+	var node: Node3D = WorldView.Motion.entry(_view, who).get("node")
+	return who if node != null and node.is_visible_in_tree() else _hud.turn_strip.acting
 
 
 ## Показ боя и ввод: скорость, отложенный щелчок, конец хода сам (#511). Мир здесь не трогаем.
@@ -720,6 +743,15 @@ func _combat_flow(delta: float) -> void:
 	_tick_auto_end(delta, playing or busy)
 
 
+## Мир ждёт у самого начала нового хода, пока вид доигрывает прошлый (#536): иначе новый ход обрывает
+## показ на середине. До этой черты мир живёт, как жил, — после показа ждать остаток раунда не надо.
+## Повтор пути и пропуск времени идут своим ходом.
+func _show_holds_world() -> bool:
+	var c: Dictionary = WorldState.combat
+	return _playing() and not c.is_empty() and not Replay.active and not World.skipping \
+			and (str(c.get("phase", "")) != "world" or WorldState.step >= int(c.get("resume", 0)) - 1)
+
+
 func _show_speed(playing: bool, busy: bool) -> float:
 	if not playing or busy or _view.throwing():
 		return 1.0
@@ -729,7 +761,21 @@ func _show_speed(playing: bool, busy: bool) -> float:
 	var e: Dictionary = _view.motion.event
 	var apart: bool = not e.is_empty() and not bool(e.get("slow", false)) and str(e.get("who", "")) != Combat.NOAH \
 			and str(e.get("target", "")) != Combat.NOAH
-	return SHOW_OTHERS if apart else 1.0
+	return _others_pace() if apart else 1.0
+
+
+## Чем больше чужой драки в этом показе, тем быстрее она идёт (#536): раунд девятерых не должен длиться
+## втрое дольше раунда троих. Темп один на весь показ, без рывков; то, что касается Ноя, не ускоряется.
+func _others_pace() -> float:
+	if _pace_serial != _view._play_serial:
+		_pace_serial = _view._play_serial
+		var seconds: float = 0.0
+		for e: Dictionary in _view._play:
+			if bool(e.get("slow", false)) or str(e.get("target", "")) == Combat.NOAH:
+				continue
+			seconds += float(SHOW_COST.get(str(e["k"]), 0.0))
+		_pace = clampf(seconds / SHOW_BUDGET, SHOW_OTHERS, SHOW_CROWD)
+	return _pace
 
 
 func _set_show_speed(speed: float) -> void:
@@ -1923,8 +1969,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif Combat.is_noah_turn() and not _hud.is_modal():
 					_approach_click(_view.pick_at(_camera, mb.position))
 			MOUSE_BUTTON_WHEEL_UP:
+				_take_zoom()
 				_zoom = maxf(ZOOM_MIN, _zoom - 1.5)
 			MOUSE_BUTTON_WHEEL_DOWN:
+				_take_zoom()
 				_zoom = minf(ZOOM_MAX, _zoom + 1.5)
 	elif event is InputEventKey:
 		var key: InputEventKey = event
@@ -2197,7 +2245,8 @@ func _update_look() -> void:
 		return
 	var cell: Vector2i = _cell_under(get_viewport().get_mouse_position())
 	_view.hover_cell = cell
-	if _camera_panned or _prologue.showing() or aiming:
+	var follow: CameraFollow = get_node_or_null("CameraFollow") as CameraFollow
+	if _camera_panned or _prologue.showing() or aiming or (follow != null and follow.settling()):
 		return  # перевод камеры под неподвижной мышью не должен поворачивать Ноя; в прицеле взгляд стоит
 	if Replay.active or WorldState.noah_frozen():
 		return  # застывший Ной не смотрит по сторонам (команда всё равно не принялась бы)
@@ -2221,6 +2270,19 @@ func _update_look() -> void:
 
 func camera() -> Camera3D:
 	return _camera
+
+
+## Приближение, которое выбрал игрок.
+func zoom() -> float:
+	return _zoom
+
+
+## Колесо в бою берёт приближение на себя с того, что сейчас на экране (#536).
+func _take_zoom() -> void:
+	var follow: CameraFollow = get_node_or_null("CameraFollow") as CameraFollow
+	if follow != null and follow.fight_size > 0.0:
+		_zoom = clampf(_camera.size, ZOOM_MIN, ZOOM_MAX)
+		follow.release_zoom()
 
 
 func view() -> WorldView:

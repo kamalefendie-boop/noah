@@ -274,6 +274,8 @@ class TurnStrip extends PanelContainer:
 	var _asked: bool = false
 	var _playing: bool = false
 	var throwing: bool = false
+	## Кто действует в показе хода остальных (#536); "" — Ной его не видит или показа нет.
+	var acting: String = ""
 	var _goal: String = ""
 	var _goal_fight: Dictionary = {}
 	var _paper: StyleBoxFlat
@@ -352,15 +354,21 @@ class TurnStrip extends PanelContainer:
 			anchor_left = 0.14 if _asked else 0.01
 			anchor_right = 1.0 - anchor_left
 		# Пока нож летит, удерживаем предыдущие портреты и раны до попадания.
-		portraits.visible = not _asked and (throwing and portraits.shown() > 0 or not playing and not entries.is_empty())
+		# В ход остальных очередь остаётся: видно, кто действует и скоро ли Ной. Раны — прежние, до его хода.
+		portraits.visible = not _asked and (throwing and portraits.shown() > 0 or not entries.is_empty())
 		queue.visible = not playing and _asked and not entries.is_empty()
 		if portraits.visible and not throwing:
-			portraits.refresh(entries)
+			if playing:
+				portraits.show_acting(entries, acting)
+			else:
+				portraits.refresh(entries)
 		elif queue.visible:
 			var centered: String = "[center]" + CombatHud.queue_bbcode(entries) + "[/center]"
 			if queue.text != centered:
 				queue.text = centered
 		var phase: String = "Ной бросает нож" if throwing else "Ход остальных…"
+		if playing and not throwing and acting != "" and acting != Combat.NOAH and (c["units"] as Dictionary).has(acting):
+			phase = "Ходит: %s" % Combat.unit_name(c, acting)
 		var own: bool = not playing and Combat.is_noah_turn()
 		if not playing and Combat.is_grab():
 			phase = "Тебя хватают — жми, когда метка в центре"

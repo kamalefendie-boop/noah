@@ -196,6 +196,10 @@ func _field_hint() -> void:
 	var hints: PackedStringArray = []
 	var move: Dictionary = cells.forecast
 	var warn: bool = not cells.turn_risks.is_empty()
+	var leaving: bool = not move.is_empty() and CombatCells.leaves_field(cells.focus)
+	if leaving:
+		hints.append("За краем боя · не видят — уйдёшь, видят — погоня")
+		warn = true
 	if not move.is_empty():
 		if not move.risks.is_empty():
 			hints.append("На пути · ответный удар")
@@ -210,7 +214,7 @@ func _field_hint() -> void:
 			hints.append("Тень · можно затаиться" if not WorldState.combat["acted"] else "Тень · нужно действие")
 	if not cells.turn_risks.is_empty():
 		if not move.is_empty() and not move.risks.is_empty() and not move.oil:
-			hints[0] = "Шаг или [F] · ответный удар"
+			hints[1 if leaving else 0] = "Шаг или [F] · ответный удар"
 		else:
 			hints.append("[F]  Поворот под удар")
 	if cells.threat_cell != Vector2i(-1, -1):
