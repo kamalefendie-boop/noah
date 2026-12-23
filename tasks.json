@@ -243,7 +243,19 @@
       "issue": 543,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "scenes/sound_ear.gd",
+        "scenes/sfx.gd",
+        "scenes/fire_sound.gd",
+        "scenes/water_sound.gd",
+        "data/sounds.json",
+        "tests/test_sound_ear.gd",
+        "assets/sound"
+      ],
+      "note": "",
+      "updated": "2026-12-23T11:55:01+00:00"
     }
   }
 }
