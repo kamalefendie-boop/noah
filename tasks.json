@@ -176,7 +176,6 @@
       "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
-        "scenes/combat_motion.gd",
         "scenes/combat_footwork.gd",
         "scenes/cast_equipment.gd",
         "scenes/cast_pose.gd",
@@ -185,8 +184,8 @@
         "tests/test_combat_motion.gd",
         "tests/test_sweep79.gd"
       ],
-      "note": "Не сливать, пока автор не посмотрит видео",
-      "updated": "2026-12-23T12:49:54+00:00",
+      "note": "Не сливать, пока автор не посмотрит видео. combat_motion.gd на время у NO-574",
+      "updated": "2026-12-23T17:41:31+00:00",
       "slot": true,
       "pr": 549
     },
