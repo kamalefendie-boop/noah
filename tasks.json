@@ -222,7 +222,7 @@
       "issue": 573,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "core/occupancy.gd",
@@ -259,9 +259,10 @@
         "docs/world-system.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T18:58:44+00:00",
-      "slot": true
+      "note": "ff53cbbfe; локальный GUT пройден (два упавших исправлены), ждём CI",
+      "updated": "2026-12-23T18:59:23+00:00",
+      "slot": true,
+      "pr": 586
     },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
