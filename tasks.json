@@ -146,7 +146,8 @@
         "tests/test_windows_export.gd"
       ],
       "note": "",
-      "updated": "2026-12-23T13:08:02+00:00"
+      "updated": "2026-12-23T13:10:48+00:00",
+      "slot": true
     },
     "NO-466": {
       "title": "Вынести картинки проверок docs/art на Диск",
