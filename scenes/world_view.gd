@@ -1981,7 +1981,10 @@ func noah_death_length(back: bool) -> float:
 static func _walk_fraction(to: Vector2i, started: int, next_step: int) -> float:
 	if next_step <= started or started > WorldState.step or Occupancy.holder(to) != "":
 		return 0.
-	var now := float(WorldState.step) + Clock.fraction
+	# WorldState.step — номер шага, который ещё не сделан: переход, начатый в шаге s, видно, когда он
+	# уже s + 1. Поэтому показ — на шаг позади. Без этого фигура доходила до клетки раньше мира,
+	# стояла в ней один шаг и прыжком догоняла следующий переход.
+	var now := float(WorldState.step - 1) + Clock.fraction
 	return clampf((now - float(started)) / float(next_step - started), 0., 1.)
 
 

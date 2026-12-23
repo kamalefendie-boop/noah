@@ -79,7 +79,7 @@ func refresh() -> void:
 	title.custom_minimum_size = Vector2(200, 44)
 	right.add_child(title)
 	var heading: Label = _serif("Ной", 28, Color("7f331f"), 108)
-	heading.add_theme_font_override("font", Print.BOLD)
+	heading.add_theme_font_override("font", Lettering.TITLE)
 	title.add_child(heading)
 	title.draw.connect(func() -> void:
 		Print.stamp(title, Print.sprig(), Rect2(90, 0, 126, 40), Color("73391e")))
@@ -158,13 +158,13 @@ func _death_row(d: Dictionary, replayable: Array[int]) -> HBoxContainer:
 	var dl: Label = _serif(LifeWords.death_line(d), 16, Color(0.78, 0.74, 0.66, 0.65 if stale else 1.0), 420.0)
 	dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if bool(d.get("heavy", false)):
-		dl.add_theme_font_override("font", Serif.bold(_font))
+		dl.add_theme_font_override("font", Lettering.BOLD)
 	line.add_child(dl)
 	# «В этот раз — дальше» (раздел 16): рукой Ноя — в той жизни дожил в бою до нового хода или
 	# увидел новую цепочку.
 	if bool(d.get("further", false)):
 		var fl: Label = _serif("«%s»" % LifeWords.further_mark(), 15, Color(0.85, 0.66, 0.42), 220.0)
-		fl.add_theme_font_override("font", Serif.italic(_font))
+		fl.add_theme_font_override("font", Lettering.ITALIC)
 		line.add_child(fl)
 	# «Повторить путь»: жизни с той точки, где Ной сейчас, — пока он ещё ничего не сделал.
 	# В демо выбор скрыт (ревью избыточности B10): только последняя жизнь — клавиша R.
@@ -225,7 +225,7 @@ func _serif(text: String, font_size: int, color: Color, width: float) -> Label:
 	if color.g > color.r:
 		ink = Color("283718")
 	ink.a = color.a
-	var label: Label = Serif.label(_font, text,
+	var label: Label = Serif.label(Lettering.BOLD if heading else _font, text,
 			Settings.reading_size(19 if heading else maxi(15, font_size)), ink, width)
 	if width >= 520.0:
 		label.custom_minimum_size.x = 0

@@ -127,8 +127,8 @@ func test_stationary_and_walking_speaker_at_three_zooms_and_camera_offsets() -> 
 	for walking: bool in [false, true]:
 		if walking:
 			npc["path"] = [[PERSON.x, PERSON.y - 1]]
-			npc["move_started_step"] = WorldState.step - 3
-			npc["next_cell_step"] = WorldState.step + 1
+			npc["move_started_step"] = WorldState.step - 4
+			npc["next_cell_step"] = WorldState.step
 			_view._update_people()
 			assert_almost_eq(root.position.z, PERSON.y - 0.25, 0.01)
 		for zoom: float in [7.0, 11.0, 13.0]:

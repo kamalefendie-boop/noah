@@ -314,7 +314,7 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	var change: Label = hud.skill_box.get_child(1)
 	assert_string_contains(change.text, str(Growth.stage()["label"]))
 	assert_string_contains(change.text, str(Growth.stage()["scar"]["name"]))
-	var title: Label = hud.skill_box.get_child(2)
+	var title: Control = hud.skill_box.get_child(2)
 	var cards: HBoxContainer = hud.skill_box.get_child(-1)
 	assert_lte(change.get_global_rect().end.y, title.global_position.y)
 	assert_lte(title.get_global_rect().end.y, cards.global_position.y)

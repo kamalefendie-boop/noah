@@ -39,7 +39,8 @@ func setup(source: Label, eye: Control) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = Theme.new()
 	theme.default_font = _em
-	_caption = Ink.line(self, "П О Р У Ч Е Н И Е", 12, Ink.GOLD)
+	_caption = Ink.line(self, "ПОРУЧЕНИЕ", 12, Ink.GOLD)
+	_caption.add_theme_font_override("font", Lettering.caption())
 	_caption.position = Vector2(64, 20)
 	# Обозначение цели совпадает со знаком направления у края экрана.
 	var flag: EdgeMarks = EdgeMarks.new()
@@ -237,7 +238,7 @@ func refresh(words: String) -> void:
 		_caption.visible = task != ""
 		queue_redraw()
 	var current: Dictionary = Errands.current()
-	_caption.text = "П О Р У Ч Е Н И Е" if current.is_empty() else "П О Р У Ч Е Н И Е   ·   до " + Clock.format_step(int(current["to"])).get_slice(" ", 1)
+	_caption.text = "ПОРУЧЕНИЕ" if current.is_empty() else "ПОРУЧЕНИЕ  ·  до " + Clock.format_step(int(current["to"])).get_slice(" ", 1)
 	_task.mouse_filter = MOUSE_FILTER_IGNORE if task.is_empty() else MOUSE_FILTER_STOP
 	_time.text = words
 	refresh_noah()
