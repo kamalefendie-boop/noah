@@ -38,7 +38,7 @@ static func texture(who: String, expr: String) -> Texture2D:
 	var face: String = who
 	if who != "noah" and ArcData.npcs().has(who):
 		face = str((ArcData.npcs()[who] as Dictionary).get("portrait", who))
-		if not ResourceLoader.exists("res://art/portraits/%s/calm.png" % face):
+		if face == who and not ResourceLoader.exists("res://art/portraits/%s/calm.png" % face):
 			face = str(PersonFigure.table().get(who, face))
 	var tries: Array = [expr]
 	tries.append_array(FALLBACK.get(expr, []))
