@@ -193,9 +193,10 @@
         "tests/test_second_day.gd.uid"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T13:06:43+00:00",
+      "updated": "2026-12-23T13:33:54+00:00",
       "slot": true,
-      "pr": 542
+      "pr": 542,
+      "merging": true
     },
     "NO-540": {
       "title": "Бой: удары — чистой записью, без наводки",
