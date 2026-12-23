@@ -1,0 +1,81 @@
+extends GutTest
+## Смерть глазами Ноя: Ной видит своё тело (#596) — ноги и руку в падении, себя до ступней с земли.
+## Голова в кадр не попадает; главный вид и модель после показа остаются прежними.
+
+const Look = preload("res://scenes/own_body.gd")
+
+
+func _figure() -> NoahFigure:
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	await get_tree().process_frame
+	return view.figure
+
+
+func _body(sk: Skeleton3D) -> MeshInstance3D:
+	for n: Node in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = n
+		if m.skin != null and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			return m
+	return null
+
+
+func before_each() -> void:
+	TestKit.reset()
+
+
+func test_head_is_cut_only_for_the_eyes_and_comes_back() -> void:
+	var f: NoahFigure = await _figure()
+	var sk: Skeleton3D = f.get("_noah_skeleton")
+	if sk == null:
+		pass_test("модели нет — капсула")
+		return
+	var body: MeshInstance3D = _body(sk)
+	var layers: int = body.layers
+	var full: int = (body.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	var look: OwnBody = Look.new()
+	var began: int = Time.get_ticks_msec()
+	look.show(sk)
+	gut.p("копия без головы: %d мс" % (Time.get_ticks_msec() - began))
+	assert_eq(body.layers, 1 << (WorldView.DARK_LAYER - 1), "камера глаз прежнюю модель не видит")
+	var copies: Array = look.get("_copies")
+	assert_eq(copies.size(), 1)
+	var bare: MeshInstance3D = copies[0]
+	var left: int = (bare.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	assert_between(left, int(full * 0.3), full - 300, "без головы, но с телом")
+	assert_eq(bare.get_active_material(0), body.get_active_material(0), "одежда та же")
+	look.show(sk)
+	assert_eq((look.get("_copies") as Array).size(), 1, "второй раз не копирует")
+	look.clear()
+	assert_eq(body.layers, layers)
+
+
+func test_the_look_goes_to_the_own_body() -> void:
+	for back: bool in [true, false]:
+		var f: NoahFigure = await _figure()
+		if f.get("_noah_anim") == null:
+			pass_test("модели нет — капсула")
+			return
+		f.play_noah_death(back)
+		(f.get("_noah_anim") as AnimationPlayer).seek(2.0, true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var own: OwnBody = f.get("_own_body")
+		var limbs: Dictionary = own.get("_limbs")
+		var eye: Node3D = Node3D.new()
+		add_child_autofree(eye)
+		eye.global_position = (limbs["Head"] as Node3D).global_position + Vector3.UP * 0.1
+		var was: Transform3D = eye.global_transform
+		own.look(eye, Look.FROM_KILLER, back, true, 0.0, true)
+		assert_eq(eye.global_transform, was, "пока смотрит на убийцу — не мешает")
+		own.look(eye, 2.0, back, true, 0.0, true)
+		var to: Vector3 = (limbs["LeftFoot" if back else "LeftHand"] as Node3D).global_position
+		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), 25.0, "видит себя")
+		assert_gte(eye.global_position.y, Look.LOW - 0.001, "глаза не под землёй")
+
+
+func test_without_a_killer_the_look_comes_sooner() -> void:
+	assert_eq(Look.weight(0.0, false), 0.0)
+	assert_gt(Look.weight(0.5, false), 0.9)
+	assert_eq(Look.weight(0.5, true), 0.0)
+	assert_eq(Look.weight(1.0, true), 1.0)
