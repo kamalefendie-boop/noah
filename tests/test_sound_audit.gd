@@ -156,3 +156,11 @@ func test_levels_belong_to_real_files_and_reach_the_player() -> void:
 		p.stop()
 	Sfx.play("coins")
 	assert_almost_eq(Sfx._pool[0].volume_db, float(Sfx.event_info("coins")["volume_db"]) - 6.0, 0.001)
+
+
+func test_rebuilt_world_view_is_not_held() -> void:
+	var view: WorldView = WorldView.new()
+	Sfx._view = view
+	view.free()
+	Sfx._process(0.0)
+	assert_eq(Sfx.fight._last.size(), 0, "старой сцены нет — шагов нет, ошибок тоже")

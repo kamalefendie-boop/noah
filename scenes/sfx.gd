@@ -385,7 +385,7 @@ func _process(delta: float) -> void:
 	fire.advance(delta, state in ["menu", "death"])
 	water.advance(delta, state in ["menu", "death"])
 	life.advance(delta, state in ["menu", "death"])
-	fight.advance(_view, state == "combat")
+	fight.advance(_view if is_instance_valid(_view) else null, state == "combat")  # сцену мира пересоздают после отката
 	if state in ["menu", "death"]:  # мир не шагает: музыка игры и фон лагеря уходят сами (#551)
 		_set_loop(_music, "_music_event", _music_slot(state))
 		_set_loop(_amb, "_amb_event", "")
