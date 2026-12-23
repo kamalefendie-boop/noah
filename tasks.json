@@ -142,30 +142,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-507": {
-      "title": "Отыгрыш 23.12, часть 3: призрачный силуэт врага, пропавшего из виду",
-      "issue": 507,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/world_view.gd",
-        "scenes/last_seen.gd",
-        "scenes/last_seen.gd.uid",
-        "scenes/last_seen.gdshader",
-        "scenes/last_seen.gdshader.uid",
-        "tests/test_last_seen.gd",
-        "tests/test_last_seen.gd.uid",
-        "docs/code-notes.md",
-        "docs/world-system.md"
-      ],
-      "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T01:08:09+00:00",
-      "slot": true,
-      "pr": 509,
-      "merging": true
-    },
     "NO-510": {
       "title": "Убрать заглушки предметов в лагере, обставить палатку Хильды",
       "issue": 510,
