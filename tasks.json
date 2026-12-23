@@ -276,7 +276,7 @@
       "issue": 518,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "art/portraits",
@@ -285,9 +285,10 @@
         "tests/test_portraits.gd",
         "tests/test_dialogues.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T06:59:20+00:00",
-      "slot": true
+      "note": "Ждём проверки GitHub",
+      "updated": "2026-12-23T06:59:48+00:00",
+      "slot": true,
+      "pr": 519
     }
   }
 }
