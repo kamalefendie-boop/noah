@@ -5,7 +5,7 @@ extends ScrollContainer
 ## убил, строка-цепочка причины (DeathChain). Только читает голову; кадров нет (headless, старая запись) — рамка пустая.
 
 const INK: Color = Color(0.88, 0.82, 0.7)
-const DIM: Color = Color(0.55, 0.5, 0.42)
+const DIM: Color = Color(0.66, 0.6, 0.5)
 const GOLD: Color = Color(0.92, 0.78, 0.5)
 const EMPTY: String = "Здесь останутся воспоминания о том, как оборвался мой путь."
 const BY_LINE: String = "Убил: %s."
@@ -33,7 +33,7 @@ func refresh() -> void:
 		_box.add_child(_card(n))
 		shown += 1
 	if shown == 0:
-		_box.add_child(_label(EMPTY, 18, DIM))
+		_box.add_child(Lettering.empty_page(EMPTY, INK))
 
 
 ## Номера смертей (с 1) этой арки, новые первыми; записи срыва не в альбоме.

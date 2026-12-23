@@ -60,7 +60,7 @@ func test_numbered_back_then_open_blind_and_cracked() -> void:
 	_row.start_deal(entries.size())
 	for index: int in range(entries.size()):
 		var column: SkillCards.Column = _column(index)
-		assert_eq((column.get_child(0) as Label).text, str(index + 1))
+		assert_eq((column.art.get_node("number") as Label).text, str(index + 1))
 		assert_eq((column.art as CardArt).tex, CardArt.card_texture("back"))
 		assert_eq(column._text.get_child_count(), 0)
 		assert_false(_row.can_pick(index))
@@ -77,7 +77,7 @@ func test_numbered_back_then_open_blind_and_cracked() -> void:
 	assert_eq((_column(1)._text.get_child(0) as Label).text, "Закрыта. Только вслепую.")
 	assert_eq(_column(1).take.text, "Взять вслепую")
 	assert_true(_row.can_pick(1))
-	assert_eq(_column(2).art.get_child_count(), 1)
+	assert_true(_column(2).art.get_child(0) is CrackOverlay, "треснутая — с трещиной")
 	assert_eq((_column(2)._text.get_child(0) as Label).text, "Треснута. Не взять.")
 	assert_false(_row.can_pick(2))
 	assert_false(_row.can_pick(-1))
@@ -115,7 +115,7 @@ func test_fixed_art_and_accessible_buttons_with_long_text_at_both_resolutions() 
 	Head.skill_deal[2]["blot"] = false
 	_row.start_deal(Head.skill_deal.size())
 	_row.reveal(Head.skill_deal, 3)
-	var effect: Label = _column(0)._text.get_child(1) as Label
+	var effect: RichTextLabel = _column(0)._text.get_child(1) as RichTextLabel
 	effect.text = effect.text.repeat(25)
 	for resolution: Vector2i in [Vector2i(1152, 648), Vector2i(1920, 1080)]:
 		_viewport.size = resolution
@@ -198,7 +198,7 @@ func test_camp_cards_match_keys_and_click_then_restore_the_field() -> void:
 		hud._refresh_skills()
 		await wait_process_frames(3)
 		var column: SkillCards.Column = hud._skill_cards.get_child(index)
-		assert_eq((column.get_child(0) as Label).text, str(index + 1))
+		assert_eq((column.art.get_node("number") as Label).text, str(index + 1))
 		assert_true(hud.skill_panel.get_global_rect().encloses(column.take.get_global_rect()))
 		if choice == 3:
 			var point: Vector2 = column.take.get_global_rect().get_center()

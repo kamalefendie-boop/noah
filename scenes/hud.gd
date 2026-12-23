@@ -1003,12 +1003,27 @@ func _refresh_skills() -> void:
 		if child != _skill_cards:
 			skill_box.remove_child(child)
 			child.queue_free()
+	# Заголовок и счёт — одной строкой: место по высоте нужно описаниям.
+	var head: HBoxContainer = HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 16)
+	head.add_child(Lettering.title("Выбери карту", 26))
+	var count: Label = _card_note("осталось выборов: %d · навык сохранится" % Head.skill_points, Lettering.TEXT, Color("c9b48a"))
+	count.custom_minimum_size.x = 0
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(count)
+	skill_box.add_child(head)
 	if return_line != "":
-		skill_box.add_child(_serif(return_line, 18, Color(0.92, 0.84, 0.66)))
+		skill_box.add_child(_card_note(return_line, Lettering.ITALIC, Color("d8c9a8")))
 	if card_changes != "":
-		skill_box.add_child(_serif(card_changes, 16, Color(0.92, 0.78, 0.5)))
-	skill_box.add_child(_serif("Выбери карту · осталось выборов %d. Навык сохранится." % Head.skill_points, 20, Color(0.92, 0.78, 0.5)))
+		skill_box.add_child(_card_note(card_changes, Lettering.TEXT, Color("ebc780")))
 	skill_box.move_child(_skill_cards, -1)
+
+
+func _card_note(text: String, font: Font, color: Color) -> Label:
+	var note: Label = Serif.label(font, text, Lettering.SMALL, color)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return note
 
 
 ## Перевернуть следующую карту через мгновение (только интерфейс, мир стоит).

@@ -5,7 +5,7 @@ extends ScrollContainer
 ## Читает голову (Faces.cards); показав страницу, отмечает узнанное увиденным (Faces.mark_shown, #249).
 
 const INK: Color = Color(0.88, 0.82, 0.7)
-const DIM: Color = Color(0.55, 0.5, 0.42)
+const DIM: Color = Color(0.66, 0.6, 0.5)
 const GOLD: Color = Color(0.92, 0.78, 0.5)
 const HEARD_MARK: String = " — слух"
 ## Узнанное с прошлого показа страницы (#249) — как «Новое» у фактов в журнале.
@@ -41,7 +41,7 @@ func refresh() -> void:
 	scroll_vertical = 0
 	var cards: Array[Dictionary] = Faces.cards()
 	if cards.is_empty():
-		_box.add_child(_label("Пока никого не знаю. Присмотрюсь к людям и запомню, кто чем занят.", 18, DIM))
+		_box.add_child(Lettering.empty_page("Пока никого не знаю. Присмотрюсь к людям и запомню, кто чем занят.", INK))
 		return
 	for card: Dictionary in cards:
 		_box.add_child(_card(card))

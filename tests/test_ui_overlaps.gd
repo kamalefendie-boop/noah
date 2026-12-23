@@ -86,7 +86,7 @@ func test_one_font_and_its_missing_signs() -> void:
 	var plain: Label = Label.new()
 	add_child_autofree(plain)
 	assert_eq(plain.get_theme_font("font"), Ink.font(), "обычная надпись — тем же шрифтом")
-	assert_true((Ink.font() as FontFile).allow_system_fallback, "знаки ✦ → ● — из шрифтов системы, как раньше")
+	assert_true((Ink.font() as FontFile).allow_system_fallback, "редкие знаки вне набора — из шрифтов системы")
 	assert_false(Ink.font().fallbacks.is_empty())
 
 

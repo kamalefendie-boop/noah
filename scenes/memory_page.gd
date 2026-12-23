@@ -4,7 +4,7 @@ const Print = preload("res://scenes/engraving.gd")
 ## «Память»: одна прокрутка для обеих страниц. В узком окне записи идут за зацепками.
 const PAPER: Color = Color("ecdbb9")
 const INK: Color = Color("302319")
-const OCHRE: Color = Color("78401e")
+const OCHRE: Color = Color("6b2f17")
 const RULE: Color = Color("ae9064")
 const SPREAD_WIDTH: float = 720.0
 
@@ -61,7 +61,8 @@ func _init() -> void:
 	_records.size_flags_stretch_ratio = 1.65
 	_spread.add_child(_records)
 	_count = Label.new()
-	_count.add_theme_font_size_override("font_size", 22)
+	_count.add_theme_font_override("font", Lettering.BOLD)
+	_count.add_theme_font_size_override("font_size", Lettering.HEAD)
 	_count.add_theme_color_override("font_color", INK)
 	_records.add_child(_count)
 	facts = VBoxContainer.new()
@@ -132,7 +133,7 @@ func refresh() -> bool:
 	set_count(Head.facts.size(), not Head.forgotten.is_empty())
 	var compact: bool = Head.facts.is_empty() and Head.chains.is_empty() and unfinished.is_empty() \
 			and Head.forgotten.is_empty() and not show_old_leads
-	notes.text = t
+	notes.text = t.replace("[i][/i]", "").strip_edges(true, false)  # пустая первая строка не оставляет дыру
 	for c: Node in facts.get_children():
 		facts.remove_child(c)
 		c.queue_free()
@@ -233,7 +234,7 @@ func _errand_status() -> String:
 
 
 static func section(title: String) -> String:
-	return "\n[color=#%s][font_size=19][b]%s[/b][/font_size][/color]" % [OCHRE.to_html(false), title]
+	return "\n[color=#%s][font_size=%d][b]%s[/b][/font_size][/color]" % [OCHRE.to_html(false), Settings.reading_size(Lettering.HEAD), title]
 
 
 static func entry() -> RichTextLabel:
@@ -279,7 +280,8 @@ static func heading(text: String, category: String = "") -> Label:
 	var title: Label = Label.new()
 	title.text = text
 	title.add_theme_color_override("font_color", OCHRE)
-	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_font_override("font", Lettering.BOLD)
+	title.add_theme_font_size_override("font_size", Lettering.HEAD)
 	var rule: StyleBoxFlat = StyleBoxFlat.new()
 	rule.draw_center = false
 	rule.border_color = RULE

@@ -73,7 +73,7 @@ func _init(font: Font) -> void:
 	head.add_child(person)
 	speaker_name = Label.new()
 	speaker_name.add_theme_font_override("font", Lettering.TITLE)
-	speaker_name.add_theme_font_size_override("font_size", 29)
+	speaker_name.add_theme_font_size_override("font_size", Lettering.NAME)
 	speaker_name.add_theme_color_override("font_color", DialoguePanel.GOLD)
 	speaker_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	person.add_child(speaker_name)
@@ -91,7 +91,7 @@ func _init(font: Font) -> void:
 	text.add_theme_font_override("normal_font", _font)
 	text.add_theme_font_override("bold_font", Lettering.BOLD)
 	text.add_theme_font_size_override("normal_font_size", 18)
-	text.add_theme_font_size_override("bold_font_size", 18)
+	text.add_theme_font_size_override("bold_font_size", Lettering.SMALL)
 	text.add_theme_constant_override("line_separation", 6)
 	options = VBoxContainer.new()
 	body.setup(head, text, options, _font)
@@ -121,7 +121,7 @@ func _speaker(who: String) -> String:
 
 
 func _remember_line(who: String, line: String) -> void:
-	history.append("[color=%s]%s[/color] [color=%s]— %s[/color]" % [
+	history.append("[color=%s][b]%s[/b][/color] [color=%s]— %s[/color]" % [
 			COLOR_NOAH if who == "noah" else COLOR_NPC, _speaker(who), COLOR_PAST, line])
 
 
@@ -150,7 +150,7 @@ func _transcript(who: String) -> String:
 			out += "\n" if previous == speaker else "\n\n"
 		# Первый говорящий уже назван в шапке. После смены голоса подписываем и его.
 		if speaker != previous and (speaker != who or previous != ""):
-			out += "[color=%s]%s — [/color]" % [COLOR_NOAH if speaker == "noah" else COLOR_NPC, _speaker(speaker)]
+			out += "[color=%s][b]%s[/b] — [/color]" % [COLOR_NOAH if speaker == "noah" else COLOR_NPC, _speaker(speaker)]
 		var color: String = COLOR_CURRENT if Dialogues.fresh_keys.has(line["key"]) else COLOR_FAMILIAR
 		out += "[font_size=%d][color=%s]%s[/color][/font_size]" % [Settings.reading_size(20), color, line["text"]]
 		previous = speaker
@@ -164,7 +164,7 @@ func _transcript(who: String) -> String:
 func refresh() -> void:
 	if text.get_theme_font_size("normal_font_size") != Settings.reading_size(18):
 		text.add_theme_font_size_override("normal_font_size", Settings.reading_size(18))
-		text.add_theme_font_size_override("bold_font_size", Settings.reading_size(18))
+		text.add_theme_font_size_override("bold_font_size", Settings.reading_size(Lettering.SMALL))
 	var was_open: bool = visible
 	if Catches.offer_open():
 		_refresh_catch_offer()
