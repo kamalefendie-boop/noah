@@ -82,6 +82,11 @@ static func combat(c: Variant) -> Dictionary:
 	if int(src.get("subdivision", 1)) in [2, GRID]:
 		result["subdivision"] = int(src["subdivision"])
 		result["subcell"] = clampi(int(src.get("subcell", 0)), 0, 3)
+	# Обмен шагов на действие (#575): поля есть, только когда он был или действие пропало от испуга.
+	if src.has("traded"):
+		result["traded"] = int(src["traded"])
+	if bool(src.get("act_lost", false)):
+		result["act_lost"] = true
 	if str(src.get("noah_guard", "")) != "":
 		result["noah_guard"] = str(src["noah_guard"])
 	return result

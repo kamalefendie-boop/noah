@@ -76,6 +76,9 @@ const AIS: Array[String] = ["melee", "ranged", "civilian"]
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
 static var RISK: int  # data/combat.json (аудит В5)
+## Обмен всех шагов на второе действие (#575): раз в столько ходов и с какого хода боя.
+static var TRADE_EVERY: int
+static var TRADE_FROM: int
 ## Погоня (решено автором 13 декабря 2026): сколько ходов враги гонятся за Ноем за краем места боя,
 ## пока видят его (по умолчанию; в данных боя — chase_turns). Потом отстают — Ной ушёл.
 static var CHASE_TURNS: int  # data/combat.json (аудит В5)
@@ -365,7 +368,7 @@ func can_recover(index: int) -> bool:
 	if index < 0 or index >= FallenState.of().bodies.size():
 		return false
 	var body: Dictionary = FallenState.of().bodies[index]
-	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or bool(WorldState.combat["acted"]) \
+	if body.knives.is_empty() or (is_active() and (not is_noah_turn() or not action_ready(WorldState.combat) \
 			or CombatHolds.holder_in(WorldState.combat) != "")):
 		return false
 	var at: Vector2i = Vector2i(body.x, body.y)
@@ -380,14 +383,40 @@ func recover_knives(index: int) -> void:
 	knives.clear()
 	WorldState.items["knives"] = int(WorldState.items["knives"]) + count
 	if is_active():
-		WorldState.combat["acted"] = true
+		spend_action(WorldState.combat)
 		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
+
+
+## Обмен шагов на действие (решение автора 23.12, #575): действие потрачено, а Ной не сошёл с места —
+## все шаги хода можно отдать за ещё одно действие, хоть за второй удар. Не чаще чем раз в TRADE_EVERY
+## ходов и не раньше хода TRADE_FROM. Действие, потерянное от испуга, так не вернуть.
+func can_trade(c: Dictionary) -> bool:
+	return bool(c["acted"]) and trade_open(c)
+
+
+## Обмен в этот ход ещё возможен (для показа — и до первого действия): Ной не сходил с места, перерыв прошёл.
+func trade_open(c: Dictionary) -> bool:
+	return is_noah_turn() and not bool(c.get("act_lost", false)) and int(c["moves"]) > 0 \
+			and int(c["moves"]) == CombatFatigue.noah_moves(c) and int(c["turn"]) >= TRADE_FROM \
+			and (not c.has("traded") or int(c["turn"]) - int(c["traded"]) >= TRADE_EVERY)
+
+
+## Ной может сейчас сделать действие: своё ещё цело или есть чем заплатить за второе.
+func action_ready(c: Dictionary) -> bool:
+	return not bool(c["acted"]) or can_trade(c)
+
+
+func spend_action(c: Dictionary) -> void:
+	if bool(c["acted"]) and can_trade(c):
+		c["traded"] = int(c["turn"])
+		c["moves"] = 0
+	c["acted"] = true
 
 
 ## Нож с земли в бою — действие хода, как и из тела (решение автора 23.12, #548): на своей клетке или на
 ## соседней, все ножи с клетки разом. Сам на ходу Ной больше не подбирает.
 func can_pick(cell: Vector2i) -> bool:
-	if not is_noah_turn() or bool(WorldState.combat["acted"]) or CombatHolds.holder_in(WorldState.combat) != "" \
+	if not is_noah_turn() or not action_ready(WorldState.combat) or CombatHolds.holder_in(WorldState.combat) != "" \
 			or knives_at(cell) == 0:
 		return false
 	var me: Vector2i = CombatGrid.noah()
@@ -665,7 +694,7 @@ func _prepared(c: Dictionary, code: String) -> void:
 ## [{object, action, label, cell, near}] — ближние первыми. near — дотянется в этот ход (рядом).
 func field_actions() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not is_noah_turn() or bool(WorldState.combat["acted"]) or CombatHolds.holder_in(WorldState.combat) != "":
+	if not is_noah_turn() or not action_ready(WorldState.combat) or CombatHolds.holder_in(WorldState.combat) != "":
 		return out
 	var zone: String = str(WorldState.combat["zone"])
 	var ids: Array = field_actions_data.keys()
@@ -698,7 +727,7 @@ func noah_use(oid: String, aid: String) -> void:
 					act = a
 	if act.is_empty():
 		return
-	c["acted"] = true
+	spend_action(c)
 	WorldState.hidden = false
 	c["ambush"] = false
 	var cell: Vector2i = Actions.object_cells[oid]
@@ -866,11 +895,13 @@ func begin_turn(c: Dictionary) -> void:
 	c["phase"] = "noah" if not (c["queue"] as Array).is_empty() and str(c["queue"][0]) == NOAH else "others"
 	c["moves"] = CombatFatigue.noah_moves(c)
 	c["acted"] = false
+	c.erase("act_lost")
 	c["second_knife"] = false
 	# «Пуганый»: вздрогнул от громкого рядом — этот ход без действия, только шаги.
 	if bool(c["startled"]):
 		c["startled"] = false
 		c["acted"] = true
+		c["act_lost"] = true
 		tell("Ной никак не опомнится: действие потеряно")
 	for uid: String in order:
 		if active(c, uid) and str((c["units"][uid]["plan"] as Dictionary).get("target", "")) == NOAH:
@@ -1390,6 +1421,7 @@ func run_queue(c: Dictionary, s: int) -> void:
 			if bool(c["startled"]) and not bool(c["acted"]):
 				c["startled"] = false
 				c["acted"] = true
+				c["act_lost"] = true
 				tell("Ной никак не опомнится: действие потеряно")
 			CombatMemory.compute_shown(c)
 			return
@@ -1885,6 +1917,8 @@ static func load_tuning(errors: Array[String]) -> void:
 	JOIN_HEAR = _tune_i(d, "join_hear", errors)
 	BRAWL_ROUNDS = _tune_i(d, "brawl_rounds", errors)
 	RISK = _tune_i(d, "risk", errors)
+	TRADE_EVERY = _tune_i(d, "trade_every", errors)
+	TRADE_FROM = _tune_i(d, "trade_from", errors)
 	CHASE_TURNS = _tune_i(d, "chase_turns", errors)
 	FINISH_ROUNDS = _tune_i(d, "finish_rounds", errors)
 	COVER_CLOSE = _tune_i(d, "cover_close", errors)

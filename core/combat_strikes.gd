@@ -169,7 +169,7 @@ static func can_target_throw(uid: String, item: String = "knife") -> bool:
 	var c: Dictionary = WorldState.combat
 	# «Метание» 3: два ножа за действие — после первого ножа можно метнуть второй.
 	var second: bool = item == "knife" and bool(c["second_knife"])
-	if not Combat.is_noah_turn() or not enemy_of_noah(uid) or (bool(c["acted"]) and not second) \
+	if not Combat.is_noah_turn() or not enemy_of_noah(uid) or (not Combat.action_ready(c) and not second) \
 			or not CombatHolds.holder_in(c).is_empty():
 		return false
 	if item == "knife":
@@ -185,7 +185,7 @@ static func can_target_throw(uid: String, item: String = "knife") -> bool:
 ## Удар рядом. Схваченный Ной бьёт только держащего (даже своего) — со ступенью «Нож вблизи» 2.
 static func can_stab(uid: String) -> bool:
 	var c: Dictionary = WorldState.combat
-	if not Combat.is_noah_turn() or bool(c["acted"]):
+	if not Combat.is_noah_turn() or not Combat.action_ready(c):
 		return false
 	var holder: String = CombatHolds.holder_in(c)
 	if holder != "":
@@ -210,10 +210,10 @@ static func noah_throw(uid: String, part: String, result: String, item: String) 
 		part = "body"
 	var c: Dictionary = WorldState.combat
 	CombatLessons.note(c, uid, "throw")  # урок начального боя (#215): только отметка в голове
-	if bool(c["acted"]):
+	if bool(c["acted"]) and bool(c["second_knife"]):
 		c["second_knife"] = false  # второй нож того же действия
 	else:
-		c["acted"] = true
+		Combat.spend_action(c)
 		c["second_knife"] = item == "knife" and Head.skill_rank("throwing") >= 3
 	throw(c, uid, part, result, item)
 
@@ -301,7 +301,7 @@ static func noah_stab(uid: String) -> void:
 	if not can_stab(uid):
 		return
 	var c: Dictionary = WorldState.combat
-	c["acted"] = true
+	Combat.spend_action(c)
 	CombatLessons.note(c, uid, "stab")  # урок начального боя (#215): только отметка в голове
 	Combat.turn(c, Combat.NOAH, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid)))
 	if Combat.active(c, Combat.NOAH) and Combat.active(c, uid):

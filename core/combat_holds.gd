@@ -121,7 +121,7 @@ static func noah_free() -> void:
 	if not can_free():
 		return
 	var c: Dictionary = WorldState.combat
-	c["acted"] = true
+	Combat.spend_action(c)
 	if str(c["held"]["grip"]) == "firm":
 		c["moves"] = 0
 	Combat.tell("Ной вырвался", Combat.NOAH, "вырвался")
