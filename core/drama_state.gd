@@ -5,7 +5,7 @@ extends StatePart
 const KEY: String = "drama"
 
 ## План цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски], inst {кусок из шаблона:
-## {t: шаблон, cast {роль: человек}}}}; пусто — не начинал.
+## {t: шаблон, cast {роль: человек}, until: шаг, докуда ждёт начала}}}; пусто — не начинал.
 var drama: Dictionary = {}
 
 
@@ -46,6 +46,8 @@ func restore_from(s: Dictionary) -> void:
 				for role: Variant in (it.get("cast", {}) as Dictionary):
 					cast[str(role)] = str(it["cast"][role])
 				inst[str(iid)] = {"t": str(it.get("t", "")), "cast": cast}
+				if it.has("until"):
+					inst[str(iid)]["until"] = int(it["until"])  # срок ожидания (Drama._wait) идёт и после загрузки (#573)
 		drama = {"cycle": int(sd.get("cycle", -1)), "notice": int(sd.get("notice", 0)), "plan": plan,
 				"held": held, "done": done}
 		if not inst.is_empty():

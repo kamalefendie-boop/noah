@@ -216,8 +216,10 @@ static func see(subject: String, name: String) -> void:
 	_raise(subject, name, SEEN)
 
 
-## Слух: половина, только если черта ещё не узнана.
+## Слух: половина, только если черта ещё не узнана. Спящий не слышит (#573).
 static func hear(subject: String, name: String) -> void:
+	if Body.asleep():
+		return
 	_raise(subject, name, HEARD)
 
 

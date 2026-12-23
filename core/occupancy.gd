@@ -3,10 +3,14 @@ extends RefCounted
 ## Одна клетка — один человек (решение автора 19.12, #400). Живой человек, который на месте (out == ""),
 ## и Ной занимают свою клетку; мёртвые, унесённые и ушедшие — нет. Никто не встаёт на занятую клетку:
 ## идущий ждёт перед ней; ждёт дольше REROUTE_MINUTES — обходит, если есть обход; занята сама цель —
-## остаётся рядом и ждёт. Кто всё же оказался на чужой клетке (перенос: выгнали, вернулся из «ушёл»,
-## старое сохранение) — встаёт на ближайшую свободную; Ной остаётся, сдвигается другой.
+## остаётся рядом и ждёт. Встретились лоб в лоб — сразу обходит один: Ной, а из людей — первый по коду;
+## иначе оба шагали бы в одну сторону без конца (#573). Кто всё же оказался на чужой клетке (перенос:
+## выгнали, вернулся из «ушёл», старое сохранение) — встаёт на ближайшую свободную; Ной остаётся,
+## сдвигается другой.
 ## Ной загородил единственный проход (решение автора 23.12, #495): человек просит отойти, а через
-## несколько секунд отодвигает его (_ask_noah; слова и минуты — data/passage.json).
+## несколько секунд отодвигает его (_ask_noah; слова и минуты — data/passage.json). Наоборот, проход
+## загородил человек (решение автора 23.12, #573): кто просто стоит — отходит; занят делом — Ной идёт,
+## докуда можно, и думает «не пройти» (_noah_blocked). Запертого выпустит и занятый.
 ## В бою клетками ведает бой. Порядок — Ной, затем люди по коду: детерминизм.
 
 const NOAH: String = "noah"
@@ -17,6 +21,14 @@ const FREE_RADIUS: int = 8
 const FILE: String = "res://data/passage.json"
 ## Сколько метров прохода перебрать в поисках места, куда отодвинуть Ноя.
 const SHOVE_RADIUS: int = 12
+## Идущего дальше стольких метров обход стеной не считает: пока Ной дойдёт, тот уйдёт (#573).
+const NEAR_WALKER: int = 3
+## Двое ждут друг друга столько минут, и обхода нет ни у кого — меняются местами (#573).
+const JAM_MINUTES: int = 5
+## Дальше стольких клеток встречному дорогу не уступают — ищут обход.
+const ASIDE_CELLS: int = 6
+## Осталось меньше стольких клеток — Ноя заперли.
+const POCKET: int = 40
 
 static var _passage: Dictionary = {}
 
@@ -27,10 +39,13 @@ static func load_arc(errors: Array[String]) -> void:
 	if not raw is Dictionary or not (raw as Dictionary).get("lines") is Array or ((raw as Dictionary)["lines"] as Array).is_empty():
 		errors.append("passage.json — нужен список lines")
 		return
-	for k: String in ["warn_minutes", "shove_minutes"]:
+	for k: String in ["warn_minutes", "shove_minutes", "yield_minutes"]:
 		if int((raw as Dictionary).get(k, 0)) < 1:
 			errors.append("passage.json — %s: целое от единицы" % k)
 			return
+	if not (raw as Dictionary).get("yields") is Array or str((raw as Dictionary).get("blocked_thought", "")) == "":
+		errors.append("passage.json — нужны yields (занятия, при которых человек отходит) и blocked_thought")
+		return
 	var catalog: Dictionary = ArcData.traits_catalog().get("traits", {})
 	for l: Variant in raw["lines"]:
 		for t: Variant in (l as Dictionary).get("traits", []):
@@ -112,14 +127,16 @@ static func _ring(center: Vector2i, r: int) -> Array[Vector2i]:
 	return out
 
 
-## Путь в обход занятых клеток (без начальной клетки). Нет обхода — пусто.
-static func detour(from: Vector2i, to: Vector2i, who: String) -> Array[Vector2i]:
+## Путь в обход занятых клеток (без начальной клетки). Нет обхода — пусто. Стеной считаются все, кто
+## стоит, и идущие неподалёку вместе с клеткой, куда они уже шагают. idle_too — не считать стеной и тех
+## вдали, кто просто стоит: дойдёт до них — отойдут. partial — докуда можно, если цель закрыта.
+static func detour(from: Vector2i, to: Vector2i, who: String, idle_too: bool = false, partial: bool = false) -> Array[Vector2i]:
 	var marked: Array[Vector2i] = []
-	for c: Vector2i in _occupied_cells(who):
+	for c: Vector2i in _occupied_cells(who, from, idle_too):
 		if c != to and Grid.astar.is_in_boundsv(c) and not Grid.astar.is_point_solid(c):
 			Grid.astar.set_point_solid(c, true)
 			marked.append(c)
-	var found: Array[Vector2i] = Grid.astar.get_id_path(from, to)
+	var found: Array[Vector2i] = Grid.astar.get_id_path(from, to, partial)
 	for c: Vector2i in marked:
 		Grid.astar.set_point_solid(c, false)
 	var out: Array[Vector2i] = []
@@ -128,20 +145,77 @@ static func detour(from: Vector2i, to: Vector2i, who: String) -> Array[Vector2i]
 	return out
 
 
-static func _occupied_cells(except: String) -> Array[Vector2i]:
+static func _occupied_cells(except: String, from: Vector2i, idle_too: bool) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if except != NOAH:
 		out.append(WorldState.noah_cell())
+		if under_way(NOAH):
+			out.append(WorldState.path[0])
 	for code: String in _codes():
 		var npc: Dictionary = WorldState.npcs[code]
-		if code != except and str(npc["out"]) == "":
-			out.append(Vector2i(int(npc["x"]), int(npc["y"])))
+		if code == except or str(npc["out"]) != "":
+			continue
+		var at: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
+		var walks: bool = not (npc["path"] as Array).is_empty()
+		if Grid.metres(from, at) > NEAR_WALKER and (walks or idle_too and _would_yield(code)):
+			continue
+		out.append(at)
+		if walks and under_way(code):
+			out.append(_cell(npc["path"][0]))
 	var fight: Dictionary = _encounter()
 	if not fight.is_empty():
 		for uid: String in Combat.unit_ids(fight):
 			if _extra_unit(fight, uid):
 				out.append(CombatGrid.world(Combat.pos(fight, uid), fight))
 	return out
+
+
+## Переход на следующую клетку уже идёт: путь есть, шаг начат и клетка свободна. Кто стоит перед
+## занятой клеткой, ещё не шагнул — новый путь у него от своей клетки (#573).
+static func under_way(who: String) -> bool:
+	if who == NOAH:
+		return not WorldState.path.is_empty() \
+				and stepping(WorldState.path[0], WorldState.move_started_step, WorldState.next_cell_step)
+	var npc: Dictionary = WorldState.npcs[who]
+	return not (npc["path"] as Array).is_empty() \
+			and stepping(_cell(npc["path"][0]), int(npc["move_started_step"]), int(npc["next_cell_step"]))
+
+
+static func stepping(next: Vector2i, started: int, ends: int) -> bool:
+	return ends > started and holder(next) == ""
+
+
+## Обход для того, кто ждёт перед занятой клеткой. Лоб в лоб в узком месте вместо крюка вокруг палатки —
+## отойти с дороги встречного, пропустить и идти дальше своей.
+static func _around(who: String, here: Vector2i, final: Vector2i, other: String) -> Array[Vector2i]:
+	var way: Array[Vector2i] = detour(here, final, who)
+	if not _gives_way(who, other):
+		return way
+	var keep_off: Array[Vector2i] = [WorldState.person_cell(other)]
+	for c: Variant in WorldState.npcs[other]["path"]:
+		keep_off.append(_cell(c))
+	var aside: Array[Vector2i] = _way_aside(here, keep_off, who)
+	if aside.is_empty() or aside.size() > ASIDE_CELLS:
+		return way
+	var on: Array[Vector2i] = Grid.astar.get_id_path(aside[aside.size() - 1], final)
+	if on.is_empty() or not way.is_empty() and way.size() <= aside.size() + on.size() + ASIDE_CELLS:
+		return way
+	aside.append_array(on.slice(1))
+	return aside
+
+
+## Новая команда или новое дело: прежнее ожидание не в счёт.
+static func forget(who: String) -> void:
+	OccupancyState.of().waits.erase(who)
+
+
+## Лоб в лоб: стоящий впереди идёт на мою клетку. Обходит сразу один из двоих — я?
+static func _gives_way(who: String, other: String) -> bool:
+	if other == NOAH or not WorldState.npcs.has(other):
+		return false
+	var line: Array = WorldState.npcs[other]["path"]
+	var mine: Vector2i = WorldState.noah_cell() if who == NOAH else WorldState.person_cell(who)
+	return not line.is_empty() and _cell(line[0]) == mine and (who == NOAH or who < other)
 
 
 ## Может ли кто шагнуть на next сейчас. Нет — что делать: "wait" (стоять), "stop" (цель занята —
@@ -155,10 +229,13 @@ static func check(who: String, next: Vector2i, is_last: bool, s: int) -> String:
 		waits[who] = s
 	if is_last:
 		return "wait"
-	if s - int(waits[who]) >= REROUTE_MINUTES * Clock.STEPS_PER_MINUTE:
-		waits[who] = s
-		return "detour"
-	return "wait"
+	var other: String = holder(next, who)
+	if (other == NOAH or WorldState.npcs.has(other)) and under_way(other):
+		return "wait"  # уже уходит с этой клетки
+	var waited: int = s - int(waits[who])
+	if waited == 0:
+		return "detour" if _gives_way(who, other) else "wait"
+	return "detour" if waited % (REROUTE_MINUTES * Clock.STEPS_PER_MINUTE) == 0 else "wait"
 
 
 ## Шаг Ноя по пути — с правилом клетки: true — можно делать обычный шаг Ноя;
@@ -188,14 +265,108 @@ static func noah_may_step(s: int) -> bool:
 		"go":
 			return true
 		"detour":
-			var way: Array[Vector2i] = detour(WorldState.noah_cell(), final, NOAH)
+			var way: Array[Vector2i] = _around(NOAH, WorldState.noah_cell(), final, holder(next, NOAH))
 			if not way.is_empty():
 				WorldState.path = way
 				WorldState.move_started_step = s
 				WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+				forget(NOAH)
 				return false
+			if s > int(OccupancyState.of().waits.get(NOAH, s)):
+				_noah_blocked(holder(next, NOAH), final, s)
+				if WorldState.path.is_empty() or WorldState.next_cell_step > s:
+					return false
 	_hold_noah(s)
 	return false
+
+
+## Обхода нет, впереди человек. Идёт — уйдёт сам, Ной ждёт. Просто стоит — отходит. Занят — Ной доходит,
+## докуда можно, и останавливается с мыслью; но если без этого прохода ему не выбраться, отходит и занятый.
+static func _noah_blocked(who: String, final: Vector2i, s: int) -> void:
+	var here: Vector2i = WorldState.noah_cell()
+	var person: bool = WorldState.npcs.has(who)
+	if person and not (WorldState.npcs[who]["path"] as Array).is_empty() \
+			and s - int(OccupancyState.of().waits.get(NOAH, s)) < JAM_MINUTES * Clock.STEPS_PER_MINUTE:
+		return
+	if person and _would_yield(who) and _walk_aside(who, WorldState.path, s):
+		return
+	var way: Array[Vector2i] = detour(here, final, NOAH, true)
+	if way.is_empty() and person and _locked_in(here, WorldState.path[0]) and _walk_aside(who, WorldState.path, s):
+		return
+	if way.is_empty():
+		way = detour(here, final, NOAH, true, true)
+		if not way.is_empty() and Grid.metres(way[way.size() - 1], final) >= Grid.metres(here, final):
+			way = []  # ближе не подойти — и топтаться незачем
+		_say_blocked(s)
+	WorldState.path = way
+	WorldState.move_started_step = s
+	WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
+	forget(NOAH)
+
+
+## «Не пройти» — мыслью, но не чаще раза в JAM_MINUTES: слежка и автопоручение прокладывают путь заново.
+## Дело «на автомате» на этом останавливается: дальше решает игрок.
+static func _say_blocked(s: int) -> void:
+	Errands.stop_auto("blocked")
+	var asked: Dictionary = OccupancyState.of().asked
+	if s - int(asked.get(NOAH, -100000)) < JAM_MINUTES * Clock.STEPS_PER_MINUTE:
+		return
+	asked[NOAH] = s
+	if not RunState.building and not RunState.simulating:
+		Head.noah_thought.emit("blocked", str(_passage.get("blocked_thought", "")))
+
+
+## Отойдёт ли, чтобы пропустить: на ногах, никуда не идёт, не гонится и просто стоит (passage.json → yields).
+static func _would_yield(who: String) -> bool:
+	var npc: Dictionary = WorldState.npcs[who]
+	return _can_step_aside(npc) and (_passage.get("yields", []) as Array).has(str(npc["activity"]))
+
+
+static func _can_step_aside(npc: Dictionary) -> bool:
+	return int((npc["states"] as Dictionary)["awake"]) == 1 and (npc["path"] as Array).is_empty() \
+			and int(npc["chase"]) == 0 and int(npc["knocked_until"]) <= WorldState.step
+
+
+## Отойти ногами на ближайшую свободную клетку не на этом пути и постоять там yield_minutes; потом
+## распорядок вернёт на место. Некуда — false.
+static func _walk_aside(who: String, line: Array[Vector2i], s: int) -> bool:
+	var npc: Dictionary = WorldState.npcs[who]
+	if not _can_step_aside(npc):
+		return false
+	var keep_off: Array[Vector2i] = [WorldState.noah_cell()]
+	keep_off.append_array(line)
+	var way: Array[Vector2i] = _way_aside(WorldState.person_cell(who), keep_off, who)
+	if way.is_empty():
+		return false
+	var steps: int = Grid.steps_per_cell(str(npc["gait"]))
+	var until: int = s + way.size() * steps + int(_passage.get("yield_minutes", 1)) * Clock.STEPS_PER_MINUTE
+	var goal: Vector2i = way[way.size() - 1]
+	if not (npc["goto"] as Array).is_empty():
+		until = maxi(until, int(npc["goto"][2]))
+	npc["goto"] = [goal.x, goal.y, until]
+	npc["entry"] = -2
+	npc["activity"] = "walk"
+	_set_npc_path(npc, way, s, steps)
+	return true
+
+
+## Ноя заперли: без клетки door вокруг него меньше POCKET проходимых клеток.
+static func _locked_in(here: Vector2i, door: Vector2i) -> bool:
+	var seen: Dictionary[Vector2i, bool] = {here: true, door: true}
+	var line: Array[Vector2i] = [here]
+	while not line.is_empty():
+		var at: Vector2i = line.pop_front()
+		for d: Vector2i in WorldState.DIRS:
+			var to: Vector2i = at + d
+			if seen.has(to) or not Grid.is_walkable(to):
+				continue
+			if d.x != 0 and d.y != 0 and not (Grid.is_walkable(at + Vector2i(d.x, 0)) and Grid.is_walkable(at + Vector2i(0, d.y))):
+				continue
+			seen[to] = true
+			line.append(to)
+			if seen.size() > POCKET:
+				return false
+	return true
 
 
 ## Ной стоит перед занятой клеткой: фигурка не едет (начало и конец перехода — следующий шаг).
@@ -230,18 +401,47 @@ static func npc_step(code: String, npc: Dictionary, s: int, steps_per_cell: int)
 			OccupancyState.of().asked.erase(code)
 			return "go"
 		"detour":
-			var way: Array[Vector2i] = detour(here, _cell(path[path.size() - 1]), code)
+			var way: Array[Vector2i] = _around(code, here, _cell(path[path.size() - 1]), holder(next, code))
 			if not way.is_empty():
 				OccupancyState.of().asked.erase(code)
 				_set_npc_path(npc, way, s, steps_per_cell)
+				forget(code)
 				return "hold"
-			if holder(next, code) == NOAH:
+			var other: String = holder(next, code)
+			if other == NOAH:
 				_ask_noah(code, npc, s)
+			elif _jammed(code, other, s):
+				_swap(code, other)
+				return "hold"
 			else:
-				_step_aside(holder(next, code), path)
+				_step_aside(other, path, s)
 	npc["move_started_step"] = s + 1
 	npc["next_cell_step"] = s + 1
 	return "hold"
+
+
+## Оба ждут друг друга и разойтись негде: лоб в лоб — через минуту, в очереди — через JAM_MINUTES.
+static func _jammed(code: String, other: String, s: int) -> bool:
+	var waits: Dictionary = OccupancyState.of().waits
+	if not WorldState.npcs.has(other) or not waits.has(other) or not waits.has(code) \
+			or (WorldState.npcs[other]["path"] as Array).is_empty():
+		return false
+	var facing: bool = _cell(WorldState.npcs[other]["path"][0]) == WorldState.person_cell(code)
+	var minutes: int = REROUTE_MINUTES if facing else JAM_MINUTES
+	return mini(s - int(waits[code]), s - int(waits[other])) >= minutes * Clock.STEPS_PER_MINUTE
+
+
+## Протиснулись: поменялись клетками, путь каждый выберет заново.
+static func _swap(a: String, b: String) -> void:
+	var at: Vector2i = WorldState.person_cell(a)
+	var to: Vector2i = WorldState.person_cell(b)
+	for pair: Array in [[a, to], [b, at]]:
+		var npc: Dictionary = WorldState.npcs[pair[0]]
+		npc["x"] = (pair[1] as Vector2i).x
+		npc["y"] = (pair[1] as Vector2i).y
+		npc["path"] = []
+		npc["entry"] = -3
+		forget(pair[0])
 
 
 static func _cell(a: Variant) -> Vector2i:
@@ -295,7 +495,7 @@ static func _shove_noah(code: String, npc: Dictionary, s: int) -> void:
 	Actions.interrupt()
 	WorldState.hidden = false
 	WorldState.follow = ""
-	var way: Array[Vector2i] = _way_aside(from, keep_off)
+	var way: Array[Vector2i] = _way_aside(from, keep_off, NOAH)
 	if way.is_empty():
 		var to: Vector2i = WorldState.person_cell(code)
 		WorldState.path.clear()
@@ -317,9 +517,9 @@ static func _shove_noah(code: String, npc: Dictionary, s: int) -> void:
 		WorldState.next_cell_step = s + Grid.noah_steps_per_cell()
 
 
-## Короткий путь Ноя от from до ближайшей свободной клетки не из keep_off — по проходимым и незанятым
+## Короткий путь who от from до ближайшей свободной клетки не из keep_off — по проходимым и незанятым
 ## (не сквозь стену). Дороги нет — пусто.
-static func _way_aside(from: Vector2i, keep_off: Array[Vector2i]) -> Array[Vector2i]:
+static func _way_aside(from: Vector2i, keep_off: Array[Vector2i], who: String) -> Array[Vector2i]:
 	var came: Dictionary[Vector2i, Vector2i] = {from: from}
 	var line: Array[Vector2i] = [from]
 	while not line.is_empty():
@@ -332,7 +532,7 @@ static func _way_aside(from: Vector2i, keep_off: Array[Vector2i]) -> Array[Vecto
 			return out
 		for d: Vector2i in WorldState.DIRS:
 			var to: Vector2i = at + d
-			if came.has(to) or not Grid.is_walkable(to) or holder(to, NOAH) != "" or Grid.metres(from, to) > SHOVE_RADIUS:
+			if came.has(to) or not Grid.is_walkable(to) or holder(to, who) != "" or Grid.metres(from, to) > SHOVE_RADIUS:
 				continue
 			# Угол занятой клетки не срезают — как в сетке.
 			if d.x != 0 and d.y != 0 and not (Grid.is_walkable(at + Vector2i(d.x, 0)) and Grid.is_walkable(at + Vector2i(0, d.y))):
@@ -343,8 +543,9 @@ static func _way_aside(from: Vector2i, keep_off: Array[Vector2i]) -> Array[Vecto
 
 
 ## Стоящий человек уступает проход: на ближайшую свободную клетку не на пути ждущего; распорядок
-## потом вернёт его на место. Идущий не сторонится (он и так уйдёт); о Ное — _ask_noah.
-static func _step_aside(who: String, way: Array) -> void:
+## потом вернёт его на место. Идущий не сторонится (он и так уйдёт); о Ное — _ask_noah. Кто на ногах —
+## отходит шагом (#573), спящего сдвигают.
+static func _step_aside(who: String, way: Array, s: int) -> void:
 	if who == NOAH or not WorldState.npcs.has(who):
 		return
 	var npc: Dictionary = WorldState.npcs[who]
@@ -354,6 +555,8 @@ static func _step_aside(who: String, way: Array) -> void:
 	var keep_off: Array[Vector2i] = []
 	for c: Variant in way:
 		keep_off.append(_cell(c))
+	if _walk_aside(who, keep_off, s):
+		return
 	for r: int in range(1, Grid.cells(2) + 1):
 		for c: Vector2i in _ring(at, r):
 			if Grid.is_walkable(c) and not keep_off.has(c) and holder(c, who) == "":

@@ -245,8 +245,10 @@ static func move_command(arg: String, s: int, from_command: bool = false) -> voi
 	if p.size() < 2:
 		return
 	var target: Vector2i = Vector2i(p[0].to_int(), p[1].to_int())
-	var moving: bool = not WorldState.path.is_empty()
-	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки.
+	# Переход, который уже начался, доводится до конца; новый путь идёт от его клетки. Стоит перед
+	# занятой — не начался: иначе путь назад вёл бы сквозь того, за кем Ной стоит (#573).
+	var moving: bool = Occupancy.under_way(Occupancy.NOAH)
+	Occupancy.forget(Occupancy.NOAH)
 	var start: Vector2i = WorldState.path[0] if moving else WorldState.noah_cell()
 	target = Grid.beside(target, start)
 	if not Grid.is_walkable(target):
