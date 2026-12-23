@@ -34,7 +34,7 @@ func test_eyes_hold_the_killer_then_let_go() -> void:
 	assert_true(g.active())
 	var eye: Node3D = _eye(1.0)  # голова уже запрокинута в небо
 	assert_gt(_off(eye, who), 40.0)
-	g.aim(eye, 0.5)
+	g.aim(eye, 0.5, true)
 	assert_lt(_off(eye, who), 1.0, "держит лицо")
 	assert_eq(eye.global_position, Vector3(0.0, 1.3, 0.0), "глаза не сдвинулись")
 	var late: Node3D = _eye(1.0)
@@ -62,5 +62,30 @@ func test_nameless_fighter_is_found_by_the_side_of_the_blow() -> void:
 	g.pick({"by": "kind:goblin", "x": 10, "y": 10, "hit": [10, 9]}, {},
 			{"g1": {"node": aside}, "g2": {"node": near}}, Vector3(0.0, 1.3, 0.0), Vector3.FORWARD)
 	var eye: Node3D = _eye()
-	g.aim(eye, 0.5)
+	g.aim(eye, 0.5, true)
 	assert_lt(_off(eye, near), 1.0)
+
+
+## Взгляд дрожит, но лица не теряет; в спокойном режиме стоит ровно; повтор показа — тот же.
+func test_the_look_shivers_but_keeps_the_face() -> void:
+	var who: Node3D = _person(Vector3(0.0, 0.0, -2.0))
+	var g: DeathGaze = DeathGaze.new()
+	g.pick({"by": "sivy"}, {"sivy": {"node": who}}, {}, Vector3(0.0, 1.3, 0.0), Vector3.FORWARD)
+	var most: float = 0.0
+	var turns: int = 0
+	var was: float = 0.0
+	for i: int in range(20, 81):
+		var t: float = float(i) * 0.01
+		var eye: Node3D = _eye()
+		g.aim(eye, t)
+		most = maxf(most, _off(eye, who))
+		var side: float = DeathGaze.tremor(t).y
+		if side * was < 0.0:
+			turns += 1
+		was = side
+		assert_eq(DeathGaze.tremor(t), DeathGaze.tremor(t))
+	assert_between(most, 1.0, 6.0, "дрожит, но лицо в кадре")
+	assert_gt(turns, 3, "дрожь, а не увод в сторону")
+	var still: Node3D = _eye()
+	g.aim(still, 0.5, true)
+	assert_lt(_off(still, who), 0.5, "спокойный режим — без дрожи")
