@@ -258,7 +258,7 @@
       "issue": 559,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "assets/sound/readme.md",
@@ -276,9 +276,10 @@
         "tests/test_sfx.gd",
         "tests/test_living_sounds.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T15:31:37+00:00",
-      "slot": true
+      "note": "Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости",
+      "updated": "2026-12-23T15:31:55+00:00",
+      "slot": true,
+      "pr": 567
     },
     "NO-560": {
       "title": "Сюжет первой арки с автором — чат «Летопись»",
