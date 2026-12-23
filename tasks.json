@@ -181,6 +181,8 @@
         "scenes/levels/healer_room.gd.uid",
         "scenes/levels/hand_load.gd",
         "scenes/levels/hand_load.gd.uid",
+        "scenes/levels/loose_props.gd",
+        "scenes/levels/loose_props.gd.uid",
         "scenes/levels/camp_utensils.gd",
         "scenes/levels/camp_objects.gd",
         "scenes/levels/camp_world.gd",
@@ -192,7 +194,7 @@
         "tests/test_prop_kit.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-23T00:37:35+00:00"
+      "updated": "2026-12-23T00:44:08+00:00"
     }
   }
 }
