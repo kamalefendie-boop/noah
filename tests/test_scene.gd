@@ -424,7 +424,6 @@ func test_journal_pauses_wait_before_and_during_skip() -> void:
 		var start: int = WorldState.step
 		var finish: int = start + 5
 		WorldState.wait_until = finish
-		Errands._wait_began = WorldState.step  # как после команды «ждать»
 		World.skipping = started
 		_key(KEY_J)
 		for page: String in ["Память", "Ной"]:
