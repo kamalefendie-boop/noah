@@ -438,6 +438,9 @@ func follow_step(s: int) -> void:
 		return
 	if Grid.metres(WorldState.noah_cell(), target) <= Actions.FOLLOW_DISTANCE:
 		return
+	# Тот стоит на месте — путь прежний: иначе каждую минуту Ной бросал бы обход и шёл напролом (#573).
+	if not WorldState.path.is_empty() and Grid.metres(WorldState.path[WorldState.path.size() - 1], target) == Actions.FOLLOW_DISTANCE:
+		return
 	var run: String = ",run" if WorldState.gait == "run" else ""
 	_cmd_move("%d,%d%s" % [target.x, target.y, run], s)
 	# Остановиться за FOLLOW_DISTANCE клеток до цели: срезать хвост пути, который ближе.

@@ -228,7 +228,8 @@ func fire(id: String, parent: String = CURRENT_CAUSE) -> void:
 		Perception.overhear(e["lines"])
 	# Мысль Ноя — в шаге смерти нет (мир откатится), в пассивном прогоне и расчёте срыва — тоже.
 	var thought: String = str(e.get("thought", ""))
-	if main and thought != "" and not DeathMark.pending() \
+	# Спящий ничего не слышит и не узнаёт (#573): событие, которое его будит, к этому месту уже разбудило.
+	if main and thought != "" and not DeathMark.pending() and not Body.asleep() \
 			and not RunState.building and not RunState.simulating:
 		Head.noah_thought.emit("event", thought)
 	if not RunState.building:

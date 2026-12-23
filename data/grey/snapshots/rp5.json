@@ -1384,7 +1384,7 @@
 		"stay": 40
 	},
 	"event_queue": [],
-	"fingerprint": "45b69099b2ab4e5d9aea026ed7751e321f46cdbabe30669b09238730af0fef5d",
+	"fingerprint": "155a82abff965a8da7fa37053b6bae9430f8b3c52854c9fc48c6bc7581991248",
 	"fired_once": [
 		"pro_flask_order",
 		"pro_dose_show",
@@ -1428,9 +1428,9 @@
 		"forest_silent"
 	],
 	"lies": [],
-	"move_started_step": 32276,
+	"move_started_step": 32264,
 	"murders": [],
-	"next_cell_step": 32280,
+	"next_cell_step": 32268,
 	"noah": [
 		72,
 		87
@@ -1446,7 +1446,7 @@
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 22888,
-	"noah_still_since": 32279,
+	"noah_still_since": 32267,
 	"noah_woke_at": 24747,
 	"noah_wounds": 0,
 	"noises": [],
@@ -1585,8 +1585,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 32304,
-			"next_cell_step": 32308,
+			"move_started_step": 32245,
+			"next_cell_step": 32249,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -1819,8 +1819,8 @@
 			"heard_at": 20321,
 			"heard_last": 20321,
 			"knocked_until": 0,
-			"move_started_step": 32244,
-			"next_cell_step": 32248,
+			"move_started_step": 32245,
+			"next_cell_step": 32249,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",

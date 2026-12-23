@@ -32,6 +32,8 @@ var fight_panel: FightPanel
 var tutorial: TutorialFocus
 
 const WORK_WIDTH: float = 190.0
+## Левый край плашки вещей: левее ряд кнопок не заходит.
+const ROW_LEFT: float = 300.0
 const LOST_TARGET: String = "Цель больше не видна"
 const LOST_ACTION: String = "Действие больше недоступно"
 
@@ -184,11 +186,17 @@ func _refresh_row() -> void:
 			widths[b] = maxf(96, ceilf(w)) if b.text != "" else b.custom_minimum_size.y  # знак — квадратом (#548)
 			requested += widths[b]
 		var limit: float = INF if requested <= available else button_limit(widths.values(), available)
+		var row: float = 5.0 * (shown - 1)
 		for b: Button in widths:
 			var w: float = widths[b]
 			b.custom_minimum_size.x = minf(w, limit)
+			row += b.custom_minimum_size.x
 			if w > b.custom_minimum_size.x and not b.tooltip_text.begins_with(b.text):
 				b.tooltip_text = (b.text + "\n" + b.tooltip_text).strip_edges()
+		# Ряд посередине, но не левее вещей: длинный закрывал узор у имени (#573).
+		var shift: float = maxf(0.0, ROW_LEFT - (get_viewport().get_visible_rect().size.x - row) * 0.5)
+		_hud.buttons_box.offset_left = shift - 360.0
+		_hud.buttons_box.offset_right = shift + 360.0
 
 
 ## Наибольшая ширина кнопки, при которой ряд помещается: короткие остаются своей ширины, а место от
@@ -210,6 +218,17 @@ func _update_player_view() -> void:
 	_refresh_exploration()
 
 
+## Что занимает верхний край экрана: реплика тех, кто за кадром, туда не ложится (#573).
+func _top_plates() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if bar.is_visible_in_tree():
+		out.append(bar.task_plate())
+	for control: Control in [_sun, bar._time, _hud.turn_strip.portraits]:
+		if control.is_visible_in_tree():
+			out.append(control.get_global_rect().grow(4))
+	return out
+
+
 ## При закрытии журнала восстанавливаем только панель. Историю повтора проверит обычный кадр.
 func _refresh_exploration() -> void:
 	if bar == null:
@@ -227,6 +246,7 @@ func _refresh_exploration() -> void:
 	_hud.buttons_box.offset_top = -118 if peace else -134
 	_hud.buttons_box.offset_bottom = -78 if peace else -80
 	_errand_label.visible = bar.visible and peace
+	_places.plates.assign(_top_plates())
 	_noah_face.set_offset(SIDE_LEFT, 22)
 	_noah_face.set_offset(SIDE_RIGHT, 102)
 	_noah_face.offset_top = -121

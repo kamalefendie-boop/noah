@@ -24,6 +24,9 @@ var _marks: InteractionMarks
 var _prologue: PrologueView = PrologueView.new()
 var _camera_panned: bool = false
 var _sleep: SleepShow
+## Что Ной понял бы, если бы не спал: мысль ждёт пробуждения (#573).
+const AFTER_SLEEP: Array[String] = ["point", "lie_exposed"]
+var _on_waking: Dictionary[String, String] = {}
 var _camera: Camera3D
 var _hud_label: Label
 var _hud: Hud
@@ -439,6 +442,9 @@ func _on_woke(mode: String, reason: String) -> void:
 	if Replay.rewinding():
 		return
 	_sleep.wake(reason)
+	for kind: String in _on_waking:
+		_think(kind, _on_waking[kind])
+	_on_waking.clear()
 	if mode == "collapse":
 		Thoughts.step_taken()
 		_think("collapse_wake", Thoughts.collapse_wake_text())
@@ -1407,6 +1413,7 @@ func _rebuild_view() -> void:
 		_view.queue_free()
 	_view = _make_view()
 	_view.figure_labels().speech = _subtitle
+	_view.figure_labels().lines = _messages
 	add_child(_view)
 	var signs := preload("res://scenes/environment_signs.gd").new()
 	_view.add_child(signs)
@@ -1469,6 +1476,7 @@ func _on_world_restored(info: Dictionary) -> void:
 		_restored_info = info  # вид держит последний миг — применить, когда показ кончится
 		return
 	Thoughts.clear()
+	_on_waking.clear()
 	_thought.visible = false
 	_toast.clear()
 	_day = DayTasks.new()
@@ -1602,8 +1610,12 @@ func _quiet() -> bool:
 
 
 func _think(kind: String, text: String) -> void:
-	if not _quiet():
-		Thoughts.push(kind, text)
+	if _quiet():
+		return
+	if Body.asleep() and kind in AFTER_SLEEP:
+		_on_waking[kind] = text
+		return
+	Thoughts.push(kind, text)
 
 
 func _log_line(text: String) -> void:

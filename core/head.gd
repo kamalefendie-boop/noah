@@ -631,8 +631,8 @@ func from_dict(d: Dictionary) -> void:
 		if src.has("chain"):
 			var chain: Array = []
 			for l: Variant in src["chain"]:
-				chain.append([str((l as Array)[0]), str((l as Array)[1])])
-			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто]]
+				chain.append((l as Array).map(func(part: Variant) -> String: return str(part)))
+			death["chain"] = chain  # строка-цепочка причины (#121): [[вид, кто, за что — если известно]]
 		if src.has("dir"):
 			death["dir"] = int(src["dir"])  # тень на месте смерти (#386): куда смотрел; у старых записей нет
 		if src.has("hit"):

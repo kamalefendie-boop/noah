@@ -333,10 +333,12 @@ func _steps_per_cell(npc: Dictionary) -> int:
 	return Grid.steps_per_cell(str(npc["gait"]))
 
 
-## Путь к цели. Переход, который уже начался, доводится до конца.
+## Путь к цели. Переход, который уже начался, доводится до конца; кто стоит перед занятой клеткой, ещё
+## не шагнул — путь от своей (#573: иначе двое в проходе ждали друг друга).
 func _route(npc: Dictionary, target: Vector2i, s: int) -> void:
 	var path: Array = npc["path"]
-	var moving: bool = not path.is_empty()
+	var moving: bool = not path.is_empty() and Occupancy.stepping(
+			Vector2i(int(path[0][0]), int(path[0][1])), int(npc["move_started_step"]), int(npc["next_cell_step"]))
 	var start: Vector2i = Vector2i(int(npc["x"]), int(npc["y"]))
 	if moving:
 		start = Vector2i(int((path[0] as Array)[0]), int((path[0] as Array)[1]))

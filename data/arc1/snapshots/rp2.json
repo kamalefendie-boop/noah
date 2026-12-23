@@ -31,7 +31,7 @@
 			false
 		],
 		"a:eat_supper@10400": [
-			"e:supper_portion@9256",
+			"e:supper_portion@9196",
 			false
 		],
 		"a:sleep_bedding@11536": [
@@ -110,7 +110,7 @@
 			"",
 			false
 		],
-		"e:supper_portion@9256": [
+		"e:supper_portion@9196": [
 			"",
 			false
 		],
@@ -161,7 +161,7 @@
 			},
 			"response": "thought_found",
 			"speaker": "noah",
-			"step": 9256,
+			"step": 9196,
 			"type": "item_found"
 		},
 		{
@@ -286,7 +286,7 @@
 		"stay": 8
 	},
 	"event_queue": [],
-	"fingerprint": "9f8bd112496b7f4dba2a654da54f4ea47d6820e10a87e748d61287ce2d0cb6b1",
+	"fingerprint": "a7ec4c78371ed23468ab5e599f48c2cae6ac667dafd149480a75eed0bfe95f1e",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -458,8 +458,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11080,
-			"next_cell_step": 11084,
+			"move_started_step": 11084,
+			"next_cell_step": 11088,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -497,8 +497,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11104,
-			"next_cell_step": 11108,
+			"move_started_step": 11096,
+			"next_cell_step": 11100,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -605,7 +605,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 6,
+			"dir": 0,
 			"doses": {},
 			"entry": 33,
 			"eyed": [],
@@ -614,8 +614,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 17148,
-			"next_cell_step": 17152,
+			"move_started_step": 17144,
+			"next_cell_step": 17148,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -644,7 +644,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 0,
+			"dir": 1,
 			"doses": {},
 			"entry": 2,
 			"eyed": [],
@@ -653,8 +653,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 12084,
-			"next_cell_step": 12088,
+			"move_started_step": 12072,
+			"next_cell_step": 12076,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -672,8 +672,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 35,
-			"y": 28
+			"x": 34,
+			"y": 27
 		},
 		"shchuka": {
 			"activity": "sleep",
@@ -731,8 +731,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 10656,
-			"next_cell_step": 10660,
+			"move_started_step": 10624,
+			"next_cell_step": 10628,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",

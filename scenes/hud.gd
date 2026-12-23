@@ -98,6 +98,8 @@ var throw_item: String = "knife"
 var precise: bool = false
 var _precise_btn: Button
 var _dressed: bool = false
+## Буква на кнопке точного броска: клавишу меняют в настройках (#573).
+var _precise_cap: Label
 ## Бой (#222, ревью UX 17.12): «Конец хода · Пробел» — ярче, когда ход потрачен; бросаемая вещь — кнопкой (Q).
 var end_turn_btn: Button
 ## Ход вот-вот кончится сам (#511): полоска под кнопкой тает.
@@ -668,7 +670,9 @@ func dress_combat_buttons(side: float) -> void:
 		b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 		UiSigns.square(b, null, side)
 		b.size = Vector2.ONE * side
-		UiSigns.key_cap(b, pair[1])
+		var cap: Label = UiSigns.key_cap(b, pair[1])
+		if b == _precise_btn:
+			_precise_cap = cap
 	_precise_btn.icon = UiSigns.tex("aim")
 	end_turn_btn.icon = UiSigns.tex("end")
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
@@ -760,6 +764,8 @@ func _refresh_inventory() -> void:
 	_precise_btn.visible = show_precise or stay
 	_precise_btn.disabled = _dressed and not show_precise
 	_precise_btn.set_pressed_no_signal(precise)
+	if _precise_cap != null:
+		_precise_cap.text = OS.get_keycode_string(Settings.precise_keycode())
 	_precise_btn.text = "" if _dressed else ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
 	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
