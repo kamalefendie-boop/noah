@@ -213,7 +213,24 @@
       "issue": 537,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/errands.gd",
+        "core/body.gd",
+        "core/thoughts.gd",
+        "data/thoughts.json",
+        "scenes/day_tasks.gd",
+        "scenes/quiet_thoughts.gd",
+        "tests/test_day_tasks.gd",
+        "tests/test_thoughts.gd",
+        "tests/test_second_day.gd",
+        "tests/test_second_day.gd.uid",
+        "docs/code-notes.md",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-23T10:19:37+00:00"
     }
   }
 }
