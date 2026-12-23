@@ -222,7 +222,7 @@ func test_mood_tag_sets_portrait_expression() -> void:
 	assert_eq(line["text"], "Пусть только сунется…")
 	assert_not_null(Portraits.texture("sivy", "angry"))
 	assert_not_null(Portraits.texture("sivy", "no_such_face"), "нет выражения — берём calm")
-	assert_null(Portraits.texture("patrol_1", "calm"), "нет портрета — буква-заглушка")
+	assert_null(Portraits.texture("no_such_person", "calm"), "нет портрета — буква-заглушка")
 
 
 func test_gift_memory_keeps_heard_lines_grey_after_new_game() -> void:
