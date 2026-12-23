@@ -231,7 +231,7 @@
       "issue": 538,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "scenes/world_view.gd",
@@ -250,8 +250,8 @@
         "tests/test_living_sounds.gd.uid",
         "docs/tasks/no-538.md"
       ],
-      "note": "14369c87: 178 файлов CC0, живые звуки, вода, голоса боя. Звуковые тесты локально зелёные, полный GUT — в Actions. На слух файлы не проверены",
-      "updated": "2026-12-23T11:12:40+00:00",
+      "note": "051fd400 на свежем main: 184 файла CC0, живые звуки, вода, голоса боя, удары со своей стороны. Полный GUT — в Actions. На слух файлы не проверены",
+      "updated": "2026-12-23T11:16:26+00:00",
       "slot": true,
       "pr": 539
     },
