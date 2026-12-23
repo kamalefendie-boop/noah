@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
+	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
 	"events": [
 		{
 			"id": "sivy_beats",
@@ -279,9 +279,10 @@
 		{
 			"id": "tracks_talk",
 			"label": "Щука говорит Хорсту про следы",
-			"at": "d2 09:10",
+			"at": "d1 17:35",
 			"if": [
-				"near:shchuka,horst"
+				"at:shchuka,yard",
+				"at:horst,yard"
 			],
 			"place": "yard",
 			"then": [],
@@ -289,7 +290,7 @@
 				{
 					"id": "s_tracks_talk_1",
 					"who": "shchuka",
-					"text": "Вчера их было трое.|А следов в траве — на дюжину.",
+					"text": "Утром их было трое.|А следов в траве — на дюжину.",
 					"fact": "goblins_many"
 				},
 				{
@@ -302,7 +303,7 @@
 		{
 			"id": "pot_gone",
 			"label": "Йон хватился котелка",
-			"at": "d2 08:20",
+			"at": "d1 16:25",
 			"if": [
 				"at:yon,kitchen_tent"
 			],
@@ -312,7 +313,7 @@
 				{
 					"id": "s_pot_gone_1",
 					"who": "yon",
-					"text": "Котелок где?|Вчера тут висел, малой!"
+					"text": "Котелок где?|С утра тут висел, малой!"
 				},
 				{
 					"id": "s_pot_gone_2",
@@ -355,7 +356,7 @@
 			"label": "Ной видит висельника",
 			"when": [
 				"at:noah,ford",
-				"time:d2 06:00-d3 23:30"
+				"time:d1 16:00-d3 23:30"
 			],
 			"thought": "Косой висит лицом к деревне. Сапоги на нём хорошие.",
 			"then": [
@@ -367,10 +368,13 @@
 			"label": "Ласка считает казну",
 			"at": "d2 12:20",
 			"if": [
-				"near:laska,horst"
+				"at:laska,captain_tent",
+				"at:horst,captain_tent"
 			],
 			"place": "captain_tent",
-			"then": [],
+			"then": [
+				"set:treasury_counted"
+			],
 			"lines": [
 				{
 					"id": "s_laska_counts_1",
@@ -406,6 +410,13 @@
 				"near:yon,noah"
 			],
 			"thought": "Днём дерево видно из деревни.",
+			"task": {
+				"text": "Снять сапоги с висельника у брода",
+				"until": "d3 02:00",
+				"done": [
+					"flag:boots_gone"
+				]
+			},
 			"then": [
 				"set:boots_asked"
 			],
@@ -441,7 +452,7 @@
 		{
 			"id": "third_whistle",
 			"label": "Кто-то свистнул третий раз",
-			"at": "d2 18:40",
+			"at": "d1 18:40",
 			"if": [
 				"at:gans,yard"
 			],
@@ -459,9 +470,10 @@
 		{
 			"id": "dice_game",
 			"label": "Ганс и Дитер играют на ночную смену",
-			"at": "d2 19:40",
+			"at": "d1 19:40",
 			"if": [
-				"near:gans,diter"
+				"at:gans,campfire",
+				"at:diter,campfire"
 			],
 			"place": "campfire",
 			"then": [
@@ -484,7 +496,7 @@
 		{
 			"id": "dice_done",
 			"label": "Кости решили, кому стоять",
-			"at": "d2 20:10",
+			"at": "d1 20:10",
 			"if": [
 				"!flag:dice_nudged"
 			],
@@ -540,7 +552,7 @@
 		{
 			"id": "wine_ready",
 			"label": "Йон ставит кувшин для дозора",
-			"at": "d2 20:40",
+			"at": "d1 20:40",
 			"then": [
 				"object:watch_wine=ready"
 			],
@@ -555,7 +567,7 @@
 		{
 			"id": "wine_goes",
 			"label": "Пия несёт дозору вино",
-			"at": "d2 21:35",
+			"at": "d1 21:35",
 			"if": [
 				"object:watch_wine==ready",
 				"!out:pia"
@@ -589,11 +601,18 @@
 		{
 			"id": "jug_order",
 			"label": "Йон гонит Ноя за кувшином",
-			"at": "d2 22:15",
+			"at": "d1 22:15",
 			"if": [
 				"near:yon,noah"
 			],
 			"thought": "За кувшином на опушку. Темно уже.",
+			"task": {
+				"text": "Забрать пустой кувшин у дозора на опушке",
+				"until": "d2 00:00",
+				"done": [
+					"flag:jug_taken"
+				]
+			},
 			"then": [
 				"set:jug_asked"
 			],
@@ -610,7 +629,7 @@
 			"label": "Лес замолчал",
 			"when": [
 				"at:noah,forest_edge",
-				"time:d2 22:00-d2 22:35"
+				"time:d1 22:00-d1 22:35"
 			],
 			"thought": "Сверчков нет. Вообще никого нет.",
 			"then": [
@@ -620,7 +639,7 @@
 		{
 			"id": "edge_danger_on",
 			"label": "Они уже на опушке",
-			"at": "d2 22:35",
+			"at": "d1 22:35",
 			"then": [
 				"set:edge_danger",
 				"event:edge_who"
@@ -721,7 +740,7 @@
 			"when": [
 				"at:noah,edge_bush",
 				"flag:edge_danger",
-				"time:d2 22:45-d2 23:10"
+				"time:d1 22:45-d1 23:10"
 			],
 			"thought": "Один достал серп. Положил рядом с убитым. Поправил, чтобы было видно.",
 			"then": [
@@ -731,9 +750,72 @@
 		{
 			"id": "edge_leave",
 			"label": "Они ушли",
-			"at": "d2 23:10",
+			"at": "d1 23:10",
 			"then": [
 				"clear:edge_danger"
+			]
+		},
+		{
+			"id": "torches",
+			"label": "Сивый варит смолу",
+			"at": "d2 20:20",
+			"if": [
+				"at:sivy,campfire",
+				"at:horst,campfire"
+			],
+			"place": "campfire",
+			"then": [
+				"set:torches_ready"
+			],
+			"lines": [
+				{
+					"id": "s_torches_1",
+					"who": "sivy",
+					"text": "Смолы на сорок факелов.|Дай только слово, Хорст.",
+					"fact": "torches"
+				},
+				{
+					"id": "s_torches_2",
+					"who": "horst",
+					"text": "Слово дам я.|А ты пока вари."
+				}
+			]
+		},
+		{
+			"id": "ulrich_comes",
+			"label": "Ульрих один приходит к броду ночью",
+			"at": "d2 22:30",
+			"if": [
+				"!out:ulrich"
+			],
+			"then": [
+				"set:ulrich_night"
+			]
+		},
+		{
+			"id": "ulrich_hush",
+			"label": "Человек в темноте у брода",
+			"when": [
+				"flag:ulrich_night",
+				"near:ulrich,noah"
+			],
+			"place": "parley",
+			"thought": "Чужой. Стоит под висельником и смотрит. Один, без вил.",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_ulrich_hush_1",
+					"who": "ulrich",
+					"text": "Стой. Не кричи.|Я не за вами. Я на него посмотреть."
+				}
+			]
+		},
+		{
+			"id": "ulrich_leaves",
+			"label": "Ульрих уходит домой",
+			"at": "d2 23:50",
+			"then": [
+				"clear:ulrich_night"
 			]
 		},
 		{
@@ -750,7 +832,7 @@
 		{
 			"id": "found",
 			"label": "Утром находят часовых",
-			"at": "d3 06:50",
+			"at": "d2 06:50",
 			"if": [
 				"flag:edge_dead"
 			],
@@ -821,7 +903,7 @@
 		{
 			"id": "body_shown",
 			"label": "Щука бросает тело гоблина у костра",
-			"at": "d3 07:10",
+			"at": "d2 07:10",
 			"if": [
 				"flag:goblin_body"
 			],
@@ -846,10 +928,11 @@
 		{
 			"id": "graves",
 			"label": "Двое гадают, кто следующий",
-			"at": "d3 09:20",
+			"at": "d2 09:20",
 			"if": [
 				"flag:edge_dead",
-				"near:patrol_1,diter"
+				"at:patrol_1,yard",
+				"at:diter,yard"
 			],
 			"place": "yard",
 			"then": [
@@ -886,9 +969,18 @@
 			"label": "Срок",
 			"at": "d3 12:05",
 			"if": [
-				"flag:horst_sickle"
+				"flag:horst_sickle",
+				"flag:ulrich_warned"
 			],
 			"else_if": [
+				{
+					"if": [
+						"flag:horst_sickle"
+					],
+					"then": [
+						"event:parley_sickle"
+					]
+				},
 				{
 					"if": [
 						"flag:goblin_body"
@@ -903,7 +995,7 @@
 			],
 			"place": "parley",
 			"then": [
-				"event:parley_sickle"
+				"event:parley_warned"
 			]
 		},
 		{
@@ -938,6 +1030,47 @@
 					"id": "s_parley_sickle_4",
 					"who": "horst",
 					"text": "Из-под моих убитых.|Этого — к телеге. Остальные — вон."
+				}
+			]
+		},
+		{
+			"id": "parley_warned",
+			"label": "Ульрих заранее знает про серп",
+			"place": "parley",
+			"chain_text": "Ульрих не поверил серпу",
+			"then": [
+				"set:deadline_set",
+				"set:ulrich_free",
+				"set:village_doubts",
+				"trust:ulrich+1"
+			],
+			"lines": [
+				{
+					"id": "s_parley_warned_1",
+					"who": "ulrich",
+					"text": "Верните девок.|До воскресенья.",
+					"fact": "deadline"
+				},
+				{
+					"id": "s_parley_warned_2",
+					"who": "horst",
+					"text": "Ваш?"
+				},
+				{
+					"id": "s_parley_warned_3",
+					"who": "ulrich",
+					"text": "Гретин.|Только положил его не мужик. Мужик своё железо не бросит.",
+					"fact": "sickle_is_greta"
+				},
+				{
+					"id": "s_parley_warned_4",
+					"who": "horst",
+					"text": "Кто тебе это сказал?"
+				},
+				{
+					"id": "s_parley_warned_5",
+					"who": "ulrich",
+					"text": "Тот, кто не побоялся.|Я остаюсь. В лес пойду с вами."
 				}
 			]
 		},
@@ -1068,7 +1201,8 @@
 			"at": "d3 15:10",
 			"if": [
 				"flag:ulrich_bound",
-				"near:sivy,horst"
+				"at:sivy,yard",
+				"at:horst,yard"
 			],
 			"place": "yard",
 			"then": [],
@@ -1091,7 +1225,8 @@
 			"label": "Ласка предлагает сменять Ульриха на зерно",
 			"at": "d3 16:40",
 			"if": [
-				"near:laska,horst"
+				"at:laska,captain_tent",
+				"at:horst,captain_tent"
 			],
 			"place": "captain_tent",
 			"then": [],
@@ -1274,6 +1409,15 @@
 					],
 					"then": [
 						"arc_end:truth"
+					]
+				},
+				{
+					"if": [
+						"flag:ulrich_warned",
+						"flag:horst_sickle"
+					],
+					"then": [
+						"arc_end:word"
 					]
 				}
 			],

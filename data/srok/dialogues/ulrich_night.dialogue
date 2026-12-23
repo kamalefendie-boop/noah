@@ -1,0 +1,59 @@
+# Ульрих ночью у брода (арка «Срок», проба; #578)
+# who: ulrich
+# label: Заговорить
+# if: flag:ulrich_night
+using World
+
+~ start
+Ульрих: Тоже не спится?
+- Он вас обидел. И его повесили. [if check("fact:hanged_man") /] [ID:s_ulrich_n_hanged] => hanged
+- Это серп Греты. [if check("item:sickle") and check("fact:greta_missing") /] [ID:s_ulrich_n_item] => item
+- У Гретиного серпа рукоять под левую руку. [if check("fact:sickle_is_greta") and check("fact:sickle_planted") and not check("item:sickle") /] [#fact, #risky, #uses=sickle_is_greta, #lie=lia] [ID:s_ulrich_n_warn] => warn
+- Сивый варит смолу. Сорок факелов. [if check("fact:torches") /] [#fact, #uses=torches] [ID:s_ulrich_n_torches] => torches
+- Уходи, пока не увидели. [ID:s_ulrich_n_go]
+	do apply("trust:ulrich+1")
+	=> END
+
+~ hanged
+Ульрих: Повесили. Чтоб мы молчали. Мы и молчали.
+Ульрих: А потом девки пропали.
+=> END
+
+~ item
+Ульрих: Дай сюда. [#mood=wary]
+Ульрих: …Её. Где взял?
+- У наших убитых. Его положили нарочно. [if check("fact:sickle_planted") /] [ID:s_ulrich_n_planted]
+	do apply("item_take:sickle")
+	do apply("learn:sickle_is_greta")
+	do apply("trust:ulrich+2")
+	do apply("set:ulrich_warned")
+	=> thanks
+- На опушке. [ID:s_ulrich_n_edge]
+	do apply("item_take:sickle")
+	do apply("learn:sickle_is_greta")
+	do apply("trust:ulrich+1")
+	=> END
+
+~ thanks
+Ульрих: Нарочно… Чтоб мы с вами резались.
+Ульрих: Завтра приду. Кричать не буду.
+=> END
+
+~ warn
+Ульрих: Откуда ты… [#mood=afraid]
+Ульрих: Говори.
+- Хорст завтра покажет его тебе. Его подбросили. Не мужики. [ID:s_ulrich_n_tell]
+	do apply("set:ulrich_warned")
+	do apply("trust:ulrich+2")
+	=> told
+
+~ told
+Ульрих: Если врёшь — я тебя найду. Если не врёшь…
+Ульрих: Если не врёшь, ты один тут человек.
+=> END
+
+~ torches
+Ульрих: Сорок. У нас домов двенадцать.
+do apply("trust:ulrich+1")
+do apply("set:village_knows_torches")
+=> END

@@ -5,7 +5,7 @@ using World
 
 ~ start
 Вероника: Не стой тут. Подумают, что у тебя деньги есть.
-- Спрячь ленту. Вечером будут трясти мешки. [if check("fact:veronika_ribbon") and check("time:d2 06:00-d3 17:25") and not check("flag:ribbon_moved") /] [#fact, #risky, #uses=veronika_ribbon, #lie=yon] [ID:s_veronika_hide] => hide
+- Спрячь ленту. Вечером будут трясти мешки. [if check("fact:veronika_ribbon") and check("time:d1 16:00-d3 17:25") and not check("flag:ribbon_moved") /] [#fact, #risky, #uses=veronika_ribbon, #lie=yon] [ID:s_veronika_hide] => hide
 - Ничего. [ID:s_veronika_bye] => END
 
 ~ hide

@@ -35,7 +35,10 @@ static func tune(p: AudioStreamPlayer3D) -> void:
 
 ## Сила разведения для panning_strength (#543): pan 1 — звук сбоку целиком в своём ухе, 0 — посередине.
 ## Godot умножает её на удвоенную настройку проекта (по умолчанию 0,5), здесь она учтена.
+## «Моно» (Settings.mono): звук с места идёт посередине, иначе сведение в одно ухо сделало бы боковые тише.
 static func panning(info: Dictionary = {}) -> float:
+	if Settings.mono:
+		return 0.0
 	var project: float = float(ProjectSettings.get_setting("audio/general/3d_panning_strength", 0.5))
 	return clampf(number("pan", info), 0.0, 1.0) / maxf(0.01, project)
 

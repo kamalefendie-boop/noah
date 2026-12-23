@@ -6,7 +6,7 @@ using World
 ~ start
 Хорст: Говори.
 - Часовых убили гоблины. Серп подбросили. [if check("fact:sickle_planted") and check("flag:horst_sickle") /] [#fact, #risky, #uses=sickle_planted] [ID:s_horst_planted] => planted
-- Ночью нападут на опушку. [if check("death:edge_night") and check("time:d2 06:00-d2 22:00") /] [#fact, #risky, #lie=shchuka] [ID:s_horst_night] => night
+- Ночью нападут на опушку. [if check("death:edge_night") and check("time:d1 16:00-d1 22:00") /] [#fact, #risky, #lie=shchuka] [ID:s_horst_night] => night
 - Ничего. [ID:s_horst_bye] => END
 
 ~ planted
