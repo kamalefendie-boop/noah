@@ -293,7 +293,7 @@
       "issue": 576,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "assets/sound",
@@ -317,9 +317,10 @@
         "tests/test_sound_music.gd",
         "tests/test_sound_music.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-23T17:32:54+00:00",
-      "slot": true
+      "note": "Ночная и тревожная музыка, второй трек боя, варианты частых звуков, «моно»",
+      "updated": "2026-12-23T17:33:00+00:00",
+      "slot": true,
+      "pr": 580
     },
     "NO-578": {
       "title": "Арка «Срок»: нападение в ночь понедельника, свободный вторник",
