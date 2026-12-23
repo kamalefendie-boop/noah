@@ -264,10 +264,14 @@
         "data/srok/snapshots",
         "tests/test_designs.gd",
         "tests/test_drama_templates.gd",
-        "tests/test_grey_fill.gd"
+        "tests/test_grey_fill.gd",
+        "docs/world-system.md",
+        "docs/code-notes.md",
+        "docs/index.md",
+        "docs/decisions/2026-12-14-karkas.md"
       ],
       "note": "",
-      "updated": "2026-12-23T20:27:19+00:00"
+      "updated": "2026-12-23T20:41:43+00:00"
     }
   }
 }
