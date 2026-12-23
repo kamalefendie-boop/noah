@@ -251,10 +251,12 @@
         "core/display.gd",
         "tools/build_fonts.py",
         "tests/test_skill_cards.gd",
-        "tests/test_ui_overlaps.gd"
+        "tests/test_ui_overlaps.gd",
+        "tests/test_lettering.gd",
+        "tests/test_lettering.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-23T08:56:49+00:00"
+      "updated": "2026-12-23T08:59:00+00:00"
     },
     "NO-528": {
       "title": "Пробные бои: оценить боевую систему без прохождения",
