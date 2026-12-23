@@ -15,6 +15,11 @@ const LIMIT: float = 100.0
 const SIDE: float = 0.7
 const REACH: float = 14.0
 const FACE: float = 1.6
+## Дрожь взгляда, градусы: толчок от удара; мелкая дрожь — в начале и к концу, когда силы уходят; крен.
+const KICK: float = 6.0
+const SHIVER: float = 0.8
+const SHIVER_END: float = 2.4
+const ROLL: float = 1.6
 
 var _who: Node3D = null
 
@@ -77,8 +82,17 @@ static func weight(t: float) -> float:
 	return smoothstep(0.0, COME, t) * (1.0 - smoothstep(KEEP, LEAVE, t))
 
 
-## Повернуть точку глаз к лицу убийцы.
-func aim(eye: Node3D, t: float) -> void:
+## Дрожь на секунде t (градусы: вверх-вниз, вбок, крен). Чистая функция: повтор показа тот же.
+static func tremor(t: float) -> Vector3:
+	var kick: float = KICK * exp(-t * 7.0) * sin(t * 36.0)
+	var weak: float = lerpf(SHIVER, SHIVER_END, smoothstep(0.1, LEAVE, t))
+	return Vector3(kick + weak * (0.6 * sin(t * 37.0 + 0.7) + 0.4 * sin(t * 53.0)),
+			weak * (0.6 * sin(t * 31.0) + 0.4 * sin(t * 47.0 + 1.3)),
+			ROLL * sin(t * 19.0 + 2.0) * smoothstep(0.0, 0.4, t))
+
+
+## Повернуть точку глаз к лицу убийцы. calm — без дрожи («Спокойный флешбек»).
+func aim(eye: Node3D, t: float, calm: bool = false) -> void:
 	var w: float = weight(t)
 	if w <= 0.0 or not is_instance_valid(_who):
 		return
@@ -88,7 +102,8 @@ func aim(eye: Node3D, t: float) -> void:
 	var there: Quaternion = Basis.looking_at(way, Vector3.UP).get_rotation_quaternion()
 	var scale: Vector3 = eye.global_basis.get_scale()
 	var now: Quaternion = eye.global_basis.get_rotation_quaternion()
-	eye.global_basis = Basis(now.slerp(there, w)).scaled_local(scale)
+	var shake: Vector3 = Vector3.ZERO if calm else tremor(t) * w
+	eye.global_basis = (Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale)
 
 
 func active() -> bool:

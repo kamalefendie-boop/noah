@@ -2003,7 +2003,7 @@ func noah_eye_anchor() -> Node3D:
 	var eye: Node3D = figure.noah_eye_anchor()
 	var fall: AnimationPlayer = figure._noah_anim
 	if held and eye != null and gaze.active() and figure._noah_dying and fall != null and fall.is_playing():
-		gaze.aim(eye, fall.current_animation_position)
+		gaze.aim(eye, fall.current_animation_position, Settings.calm_flashback)
 	return eye
 
 
