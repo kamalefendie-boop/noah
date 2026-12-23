@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-590 · Слияние и проверка main — NO-590
+Места PR · Codex 0/3 · Claude 2/5: NO-522, NO-540 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,5 +32,4 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-590](https://github.com/kamalefendie-boop/noah/issues/590) | Последний взгляд Ноя: дрожь | На ревью | agent-864c8a764cfd3b92 | [PR #592](https://github.com/kamalefendie-boop/noah/pull/592) · Дрожь последнего взгляда · scenes/world_view.gd, scenes/death_gaze.gd, tests/test_death_gaze.gd |
 | [NO-591](https://github.com/kamalefendie-boop/noah/issues/591) | Тайны людей — из дела и разговора; слова событий чередуются | В работе | agent-b35492f5faa93813 | core/faces.gd, core/designs.gd, core/systems.gd, core/drama.gd, core/drama_state.gd, data/drama_templates.json, data/traits.json, data/thoughts.json, data/arc1/designs.json, data/arc1/snapshots, data/arc1/paths, data/grey, data/srok/snapshots, tests/test_designs.gd, tests/test_drama_templates.gd, tests/test_grey_fill.gd, docs/world-system.md, docs/code-notes.md, docs/index.md, docs/decisions/2026-12-14-karkas.md |
