@@ -197,7 +197,20 @@
       "issue": 540,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/combat_motion.gd",
+        "scenes/combat_footwork.gd",
+        "scenes/cast_equipment.gd",
+        "scenes/cast_pose.gd",
+        "scenes/noah_draw.gd",
+        "duel",
+        "tests/test_combat_motion.gd",
+        "tests/test_sweep79.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T12:28:25+00:00"
     },
     "NO-543": {
       "title": "Объёмный звук: слева — в левом наушнике, звонкое не глохнет",
