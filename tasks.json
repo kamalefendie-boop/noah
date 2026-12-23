@@ -82,9 +82,21 @@
       "issue": 432,
       "after": [],
       "manual": false,
-      "state": "free",
-      "note": "Звук лежит (assets/audio/world/fire_campfire.ogg). Осталось подключить к кострам — после слияния лагеря Codex, вместе с дымом и огнём тушью (#179).",
-      "updated": "2026-12-20T22:45:12+00:00"
+      "state": "active",
+      "note": "",
+      "updated": "2026-12-23T07:23:35+00:00",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/audio/world",
+        "assets/sound",
+        "scenes/sfx.gd",
+        "scenes/fire_sound.gd",
+        "scenes/fire_sound.gd.uid",
+        "data/sounds.json",
+        "tools/sound_report.gd",
+        "tests/test_fire_sound.gd",
+        "tests/test_fire_sound.gd.uid"
+      ]
     },
     "NO-444": {
       "title": "Повторный аудит анимаций игры и источников движений",
