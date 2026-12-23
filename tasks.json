@@ -264,10 +264,12 @@
         "tests/test_sound_ear.gd",
         "tests/test_sound_ear.gd.uid",
         "tests/test_sfx.gd",
-        "tests/test_fire_sound.gd"
+        "tests/test_fire_sound.gd",
+        "docs/code-notes.md",
+        "assets/sound/readme.md"
       ],
       "note": "",
-      "updated": "2026-12-23T09:15:42+00:00"
+      "updated": "2026-12-23T09:20:55+00:00"
     }
   }
 }
