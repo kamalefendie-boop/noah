@@ -33,7 +33,8 @@ static func death_line(d: Dictionary) -> String:
 				break
 	if Head.is_breakdown(d):
 		return text
-	return "%s (%s)" % [text, return_summary(d)]
+	var summary: String = return_summary(d)
+	return text if summary == "" else "%s (%s)" % [text, summary]
 
 
 ## Где умер, словами: самая маленькая зона с подписью, в которую попадает клетка.
@@ -71,33 +72,45 @@ static func new_fragment(life: int) -> bool:
 static func return_summary(d: Dictionary) -> String:
 	var latest: bool = not Head.deaths.is_empty() and is_same(d, Head.deaths.back()) \
 			and str(d.get("arc", Head.arc)) == Head.arc
-	var fragment: bool = latest and new_fragment(Head.total_lives - 1)
-	var fresh: bool = bool(d.get("fresh", false))
 	var stale: bool = bool(d.get("stale", false))
 	var heavy: bool = bool(d.get("heavy", false))
-	var notes: PackedStringArray = []
-	if fragment:
-		notes.append("запомнил обрывок")
-	if fresh:
-		notes.append("было и новое открытие" if fragment else "узнал новое")
-	elif latest and Head.fragments.is_empty() and stale and not heavy:
-		notes.append("опять то же. И ничего нового")
-	else:
-		notes.append("повтор без открытия" if stale else "без открытия")
-	if heavy:
-		notes.append("тяжёлая")
-	if stale or heavy:
-		notes[-1] += " — вдвое больше стресса"
-	else:
-		notes.append("обычная цена")
-	return ", ".join(notes)  # очков смерть не даёт: они копятся в жизни (копилка, #120)
+	var found: String = ""
+	if bool(d.get("fresh", false)):
+		found = "узнал новое"
+	elif latest and new_fragment(Head.total_lives - 1):
+		found = "запомнил обрывок"
+	# Цена — словами Ноя (решение автора 23.12.2026, #554): вдвойне тяжело — это двойной стресс.
+	var cost: String = ""
+	if stale:
+		cost = "опять так же" + (", и ничего нового" if found == "" else "") + " — вдвойне тяжело"
+	elif heavy:
+		cost = "такое вдвойне тяжело"
+	if found != "" and cost != "":
+		return found + ", но " + cost
+	return found + cost
 
 
 static func return_mark() -> String:
 	var d: Dictionary = Head.last_death()
 	if d.is_empty() or str(d.get("arc", Head.arc)) != Head.arc:
 		return ""
-	return "Прошлая смерть — %s." % return_summary(d)
+	var summary: String = return_summary(d)
+	return "Прошлая смерть: %s." % (summary if summary != "" else "без открытия")
+
+
+## Слова после возврата, голосом Ноя: что убило и что дала эта смерть; второй строкой — где и когда умер,
+## где и когда проснулся.
+static func return_line(d: Dictionary, step: int, wake_place: String) -> String:
+	var line: String = DeathChain.how(d) + ArcData.death_words(str(d["cause"]))
+	var woke: String = "Проснулся " + DayTasks.wake_words(step) + ("" if wake_place in ["", Snapshots.WAKE_LABEL] else ", " + wake_place) + "."
+	if Head.is_breakdown(d):
+		return line + "\n" + woke
+	var summary: String = return_summary(d)
+	if summary != "":
+		line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
+	var place: String = place_of(int(d.get("x", -1)), int(d.get("y", -1)))
+	var died: String = "Умер " + ("" if place == "" else place + ", ") + DayTasks.wake_words(int(d["step"])) + ". "
+	return line + "\n" + died + woke
 
 
 ## Что закрывает клякса в испорченной записи: blur из данных, иначе первое имя (слово с большой

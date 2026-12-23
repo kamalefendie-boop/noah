@@ -167,7 +167,7 @@ func test_journal_mark_after_return() -> void:
 	assert_eq(LifeWords.return_mark(), "")
 	TestKit.die("debug")
 	TestKit.die("debug")
-	assert_string_contains(LifeWords.return_mark(), "вдвое")
+	assert_string_contains(LifeWords.return_mark(), "вдвойне")
 	Head.note_new()
 	TestKit.die("debug")
 	assert_string_contains(LifeWords.return_mark(), "новое")

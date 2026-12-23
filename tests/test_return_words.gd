@@ -36,9 +36,11 @@ func _die(fresh: bool, stale: bool, _point: bool, cause: String = "debug") -> vo
 	assert_eq(Head.skill_points, points, "смерть очков не даёт")
 	var before: Dictionary = Head.to_dict()
 	var summary: String = LifeWords.return_summary(death)
-	assert_string_contains(LifeWords.return_mark(), summary)
-	assert_string_contains(LifeWords.death_line(death), summary)
-	assert_string_contains(summary, "вдвое" if stale or cause == "debug_heavy" else "обычная цена")
+	if summary != "":
+		assert_string_contains(LifeWords.return_mark(), summary)
+		assert_string_contains(LifeWords.death_line(death), summary)
+	assert_eq(summary.contains("вдвойне тяжело"), stale or cause == "debug_heavy", "цена сказана, только когда она двойная")
+	assert_false(summary.contains("стресс") or summary.contains("цена"), "без слов отчёта")
 	assert_eq(Head.to_dict(), before)
 
 
@@ -74,7 +76,7 @@ func test_empty_then_fragment_without_cards_then_old_fragment() -> void:
 	var thought: Label = camp.get("_thought")
 	assert_true(thought.visible)
 	assert_string_contains(thought.text, "Запомнил обрывок")
-	assert_string_contains(thought.text, "повтор без открытия — вдвое больше стресса")
+	assert_string_contains(thought.text, "но опять так же — вдвойне тяжело")
 	hud._refresh_journal()
 	assert_false(hud.journal_text.text.get_slice("\n", 0).contains("обрывок"))
 	_die(false, true, false)
@@ -93,8 +95,9 @@ func test_independent_discovery_with_cards_load_and_paid_cause() -> void:
 	_die(true, false, true)
 	assert_gt(Head.skill_deal.size(), 0)
 	var words: String = hud.return_line
-	assert_string_contains(words, "Запомнил обрывок")
-	assert_string_contains(words, "новое открытие")
+	assert_string_contains(words, "Узнал новое.")
+	assert_string_contains(words, "\nУмер ")
+	assert_string_contains(words, "Проснулся ")
 	var save: Dictionary = LoopManager.save_data()
 	assert_true(LoopManager.load_save_data(save))
 	hud._refresh_skills()
@@ -104,7 +107,7 @@ func test_independent_discovery_with_cards_load_and_paid_cause() -> void:
 	assert_false(LifeWords.return_mark().contains("обрывок"), "отметка уже относится к этой жизни")
 	Head.note_new()
 	_die(true, false, false)
-	assert_string_contains(hud.return_line, "новое открытие")
+	assert_string_contains(hud.return_line, "Узнал новое.")
 
 
 func test_completed_up_close_and_missing_old_stamp() -> void:
@@ -117,4 +120,4 @@ func test_completed_up_close_and_missing_old_stamp() -> void:
 	Knowledge.hear_line(LINE, 1, 2)
 	_die(true, false, true, "debug_heavy")
 	assert_false(LifeWords.return_mark().contains("обрывок"))
-	assert_string_contains(LifeWords.return_mark(), "тяжёлая — вдвое")
+	assert_string_contains(LifeWords.return_mark(), "такое вдвойне тяжело")
