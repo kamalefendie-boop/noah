@@ -162,7 +162,7 @@ var _fight: String = ""
 
 
 func _init() -> void:
-	alignment = FlowContainer.ALIGNMENT_BEGIN
+	alignment = FlowContainer.ALIGNMENT_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("h_separation", 10)
 	_left.pressed.connect(scroll.bind(-1))

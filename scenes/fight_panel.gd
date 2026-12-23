@@ -54,23 +54,20 @@ func _row(gap: int) -> HBoxContainer:
 	return row
 
 
-## Слева направо: чем бить и как, что в руках и карманах, конец хода.
+## Ной — слева, чем бить и вещи — по центру, конец хода — справа: полоса держит всю ширину экрана.
 func _layout() -> void:
 	if not visible:
 		return
 	var y: float = size.y - SLOT - 14.0
-	_hud.place_combat_button(_hud.throw_btn, Vector2(LEFT, y), size)
-	_hud.place_combat_button(_hud.precise_btn(), Vector2(LEFT + STEP, y), size)
-	_things.position = Vector2(LEFT + STEP * 2 + 16, y)
+	var row: float = STEP * (2 + maxi(2, _things.get_child_count())) + 16.0 - (STEP - SLOT)
+	var x: float = maxf(LEFT, roundf((size.x - row) * 0.5))
+	_hud.place_combat_button(_hud.throw_btn, Vector2(x, y), size)
+	_hud.place_combat_button(_hud.precise_btn(), Vector2(x + STEP, y), size)
+	_things.position = Vector2(x + STEP * 2 + 16, y)
 	_things.size.y = SLOT
 	_states.position = Vector2(131, size.y - 34)
-	_place_end()
+	_hud.place_combat_button(_hud.end_turn_btn, Vector2(size.x - SLOT - 26.0, y), size)
 	queue_redraw()
-
-
-func _place_end() -> void:
-	var things: float = STEP * maxi(2, _things.get_child_count())
-	_hud.place_combat_button(_hud.end_turn_btn, Vector2(_things.position.x + things + 16, _things.position.y), size)
 
 
 func refresh() -> void:
@@ -191,7 +188,7 @@ func _fill_things() -> void:
 		_thing(str(item), "pocket", "")
 	if pockets.is_empty():
 		_thing("", "pocket", "Карманы пусты")
-	_place_end()
+	_layout()
 
 
 func _thing(item: String, empty: String, words: String) -> void:
