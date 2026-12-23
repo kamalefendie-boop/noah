@@ -99,6 +99,7 @@ var pause_unfocused: CheckButton
 var auto_end: CheckButton
 var reset_button: Button
 var sound_unfocused: CheckButton
+var mono: CheckButton
 var vsync: CheckButton
 ## Шина → ползунок громкости.
 var sliders: Dictionary = {}
@@ -255,6 +256,11 @@ func _build_sound(box: VBoxContainer) -> void:
 		Settings.sound_unfocused = on
 		_apply_audio())
 	_shrink(sound_unfocused)
+	mono = _toggle(box, "Моно: оба наушника слышат всё", func(on: bool) -> void:
+		Settings.mono = on
+		_apply_audio())
+	_shrink(mono)
+	_line(box, "Моно — для одного наушника. С какой стороны звук, тогда не понять, а близко он или далеко — слышно.")
 
 
 func _build_graphics(box: VBoxContainer) -> void:
@@ -520,8 +526,9 @@ func refresh() -> void:
 	pause_unfocused.set_pressed_no_signal(Settings.pause_unfocused)
 	auto_end.set_pressed_no_signal(Settings.auto_end_turn)
 	sound_unfocused.set_pressed_no_signal(Settings.sound_unfocused)
+	mono.set_pressed_no_signal(Settings.mono)
 	vsync.set_pressed_no_signal(Settings.vsync)
-	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, auto_end, pause_unfocused, sound_unfocused, vsync]:
+	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, auto_end, pause_unfocused, sound_unfocused, mono, vsync]:
 		_sync_toggle(toggle)
 	for bus: String in sliders:
 		(sliders[bus] as HSlider).set_value_no_signal(roundf(float(Settings.volume[bus]) * 100.0))

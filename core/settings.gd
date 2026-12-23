@@ -50,6 +50,8 @@ const MIX_VERSION := 2
 static var volume: Dictionary = {"Master": DEFAULT_MASTER, "Music": 0.8, "Effects": 1.0, "Ambience": 0.8, "Voices": 1.0}
 ## Звук, когда окно игры не в фокусе.
 static var sound_unfocused: bool = true
+## «Моно» (#576): каждое ухо слышит всё — для одного наушника. Стороны пропадают, расстояние остаётся.
+static var mono: bool = false
 ## Сглаживание: 0 — выкл, 2 или 4 — MSAA.
 static var msaa: int = 2
 ## Тени: off, low, high.
@@ -126,6 +128,7 @@ static func load_from(path: String) -> void:
 	if (mix is float or mix is int) and int(mix) < MIX_VERSION and is_equal_approx(float(volume.Master), OLD_DEFAULT_MASTER):
 		volume.Master = DEFAULT_MASTER
 	sound_unfocused = not (data.get("sound_unfocused") is bool) or data["sound_unfocused"]
+	mono = data.get("mono") is bool and data["mono"]
 	msaa = _pick(data.get("msaa"), MSAA_CHOICES, 2)
 	shadows = _pick(data.get("shadows"), SHADOW_CHOICES, "high")
 	render_scale = _pick(data.get("render_scale"), SCALE_CHOICES, 1.0)
@@ -164,7 +167,7 @@ static func save(path: String = "") -> void:
 	f.store_string(JSON.stringify({"text_percent": text_percent, "slow_needle": slow_needle, "precise_key": precise_key,
 			"wound_drops": wound_drops,
 			"wasd": wasd, "calm_flashback": calm_flashback, "forgiving": forgiving,
-			"camera_lead_on": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "auto_end_turn": auto_end_turn, "volume": volume, "mix_version": MIX_VERSION, "sound_unfocused": sound_unfocused,
+			"camera_lead_on": camera_lead, "uses": _uses, "prologue_seen": prologue_seen, "pause_unfocused": pause_unfocused, "auto_end_turn": auto_end_turn, "volume": volume, "mix_version": MIX_VERSION, "sound_unfocused": sound_unfocused, "mono": mono,
 			"msaa": msaa, "shadows": shadows, "render_scale": render_scale, "window_mode": window_mode,
 			"window_size": window_size, "vsync": vsync, "max_fps": max_fps, "perf_monitor": perf_monitor, "paper_grade": paper_grade}, "\t"))
 	f.close()
