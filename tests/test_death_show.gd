@@ -506,10 +506,24 @@ func _camp() -> Node3D:
 	return scene
 
 
+func test_same_death_again_gets_a_shorter_film() -> void:
+	var was: Array[Dictionary] = Head.deaths
+	Head.deaths = [{"way": "blade", "by": "a"}, {"way": "blade", "by": "b"}, {"way": "blade", "by": "a"},
+			{"way": "poison", "by": ""}, {"way": "blade", "by": "a"}, {"way": "blade", "by": "a"}] as Array[Dictionary]
+	var files: Array[String] = []
+	for n: int in range(1, 7):
+		files.append(str(DeathShow.film(DeathShow.times_died(n)).file))
+	assert_eq(files, ["noah_wake", "noah_wake", "noah_wake_short", "noah_wake", "noah_wake_flash",
+			"noah_wake_flash"] as Array[String], "другой убийца или причина — снова целиком")
+	Head.deaths = was
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	assert_almost_eq(show.motif_lead(), float(DeathShow.conf().motif.cut), 0.0001, "полный ролик: обрыв в конце флешбека")
+
+
 func test_wake_film_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
-	assert_ne(DeathShow.film_path(true), DeathShow.film_path(false), "знакомая смерть — короткий ролик")
-	for repeat: bool in [false, true]:
-		var movie: VideoStream = load(DeathShow.film_path(repeat)) as VideoStream
+	for info: Dictionary in DeathShow.conf().films:
+		var movie: VideoStream = load(DeathShow.FILM_PATH % str(info.file)) as VideoStream
 		assert_not_null(movie)
 		assert_true(movie is VideoStreamTheora)
 	var show: DeathShow = DeathShow.new()

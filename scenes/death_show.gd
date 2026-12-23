@@ -22,11 +22,10 @@ signal flashback_done
 enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
 
 ## Ролик автора: Ной открывает глаза и осознаёт свою смерть (#522). Стук сердца — в звуке ролика.
-const WAKE_FILM: String = "res://assets/video/noah_wake.ogv"
-const FILM_TIMEOUT: float = 7.2  # 6,875 с ролика и запас на последний кадр
-## Смерть от уже знакомой причины: тот же ролик с 1,58 с. Ужас приходит на удар сердца из мотива.
-const WAKE_FILM_SHORT: String = "res://assets/video/noah_wake_short.ogv"
-const SHORT_TIMEOUT: float = 5.6  # 5,292 с и запас
+## Какой из роликов — раздел films: чем чаще та же смерть, тем короче.
+const FILM_PATH: String = "res://assets/video/%s.ogv"
+const FILM_SPARE: float = 0.3  # запас на последний кадр, с
+var _film_timeout: float = 0.0
 var _heartbeat: VideoStreamPlayer
 var _cinema: ColorRect
 var _movie_time: float = 0.0
@@ -41,6 +40,7 @@ var _silent: float = 0.0
 var _landed: bool = false
 var _edited: bool = false
 var _repeat: bool = false
+var _times_died: int = 1
 var _awake: float = 0.0
 var _wake_length: float = 0.0
 var _echoes: Array[Texture2D] = []
@@ -162,6 +162,27 @@ static func check_motif() -> Array[String]:
 	return errors
 
 
+## Ошибки раздела films: файл есть, длина как в файле, первый удар внутри, каждый следующий короче.
+static func check_films() -> Array[String]:
+	var films: Variant = conf().get("films", null)
+	if not (films is Array) or (films as Array).is_empty():
+		return ["death_show.json: films — непустой список"]
+	var errors: Array[String] = []
+	var before: float = INF
+	for f: Variant in films:
+		if not (f is Dictionary) or not (f as Dictionary).has_all(["file", "seconds", "beat"]):
+			return ["death_show.json: у каждого ролика films есть file, seconds и beat"]
+		var info: Dictionary = f
+		if not ResourceLoader.exists(FILM_PATH % str(info.file)):
+			errors.append("death_show.json: нет ролика %s" % str(info.file))
+		if float(info.beat) < 0.0 or float(info.beat) >= float(info.seconds):
+			errors.append("death_show.json: films.beat внутри ролика %s" % str(info.file))
+		if float(info.seconds) >= before:
+			errors.append("death_show.json: films — от длинного к короткому")
+		before = float(info.seconds)
+	return errors
+
+
 ## Ошибки данных подачи (тест): всё, что читает сцена, на месте и в своих пределах.
 static func check() -> Array[String]:
 	var errors: Array[String] = []
@@ -189,6 +210,7 @@ static func check() -> Array[String]:
 	if not (conf().get("keep_deaths") is float) or int(conf().get("keep_deaths", 0)) < 1:
 		errors.append("death_show.json: keep_deaths — целое от 1")
 	errors.append_array(check_motif())
+	errors.append_array(check_films())
 	if errors.is_empty():
 		var memory: Dictionary = conf().memory
 		for field: String in need.memory:
@@ -455,7 +477,7 @@ func _process(delta: float) -> void:
 		Phase.HEARTBEAT:
 			_movie_time += delta
 			# Отказ декодера не должен навсегда запирать ввод.
-			if not _heartbeat.is_playing() or _movie_time > (SHORT_TIMEOUT if _repeat else FILM_TIMEOUT):
+			if not _heartbeat.is_playing() or _movie_time > _film_timeout:
 				_end_heartbeat()
 		Phase.DYING:
 			_advance_dying(delta)
@@ -764,6 +786,7 @@ func play_flashback(n: int = -1) -> bool:
 	_times = []
 	var record: Dictionary = Head.deaths[n - 1]
 	_repeat = not bool(record.get("new", true))
+	_times_died = times_died(n)
 	_recall_way = str(record.get("way", ""))
 	_stress = Growth.stage_index()
 	_edited = false
@@ -944,10 +967,15 @@ func _advance_flashback(delta: float) -> void:
 		_end_flashback()
 
 
-## Фирменный звук возврата: запускается так, чтобы его обрыв пришёлся на конец флешбека
-## (motif.cut секунд до конца); если флешбек короче — сразу. Один раз за флешбек.
+## За сколько секунд до конца флешбека пускать звук возврата. Удар сердца в нём (motif.heart после
+## обрыва) должен прийтись на первый удар ролика (beat): для полного ролика обрыв — ровно в конце.
+func motif_lead() -> float:
+	return num("motif", "cut") + num("motif", "heart") - float(film(_times_died).beat)
+
+
+## Фирменный звук возврата: если флешбек короче motif_lead — сразу. Один раз за флешбек.
 func _motif_check() -> void:
-	if _motif_played or _flash_left > num("motif", "cut"):
+	if _motif_played or _flash_left > motif_lead():
 		return
 	_motif_played = true
 	if _sound != null:
@@ -992,18 +1020,34 @@ func play_return() -> bool:
 		return false
 	_calm = Settings.calm_flashback_on()
 	_repeat = not bool(Head.last_death().get("new", true))
+	_times_died = times_died(Head.deaths.rfind(Head.last_death()) + 1)
 	_recall_way = str(Head.last_death().get("way", ""))
 	_stress = Growth.stage_index()
 	return _start_heartbeat()
 
 
-## Новая причина смерти — ролик целиком, знакомая — короткий.
-static func film_path(repeat: bool) -> String:
-	return WAKE_FILM_SHORT if repeat else WAKE_FILM
+## Который раз Ной умирает так же (та же причина и тот же убийца), считая смерть n.
+static func times_died(n: int) -> int:
+	if n < 1 or n > Head.deaths.size():
+		return 1
+	var last: Dictionary = Head.deaths[n - 1]
+	var count: int = 0
+	for i: int in n:
+		var d: Dictionary = Head.deaths[i]
+		if str(d.get("way", "")) == str(last.get("way", "")) and str(d.get("by", "")) == str(last.get("by", "")):
+			count += 1
+	return count
+
+
+## Ролик для этой по счёту одинаковой смерти: первый, второй, а последний — для всех дальше.
+static func film(times: int) -> Dictionary:
+	var films: Array = conf()["films"]
+	return films[clampi(times, 1, films.size()) - 1]
 
 
 func _start_heartbeat() -> bool:
-	var path: String = film_path(_repeat)
+	var info: Dictionary = film(_times_died)
+	var path: String = FILM_PATH % str(info.file)
 	if not can_capture() or not ResourceLoader.exists(path):
 		return false
 	var stream: VideoStream = load(path) as VideoStream
@@ -1022,6 +1066,7 @@ func _start_heartbeat() -> bool:
 	_heartbeat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
 	_heartbeat.stream = stream
 	_movie_time = 0.0
+	_film_timeout = float(info.seconds) + FILM_SPARE
 	phase = Phase.HEARTBEAT
 	_cinema.show()
 	_blocker.show()
