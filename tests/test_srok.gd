@@ -37,7 +37,11 @@ func _to(day: int, hour: int, minute: int = 0) -> void:
 			return
 
 
+## Ной выспался и стоит на клетке: тест проверяет историю, а не усталость.
 func _put(cell: Vector2i) -> void:
+	World.apply("wake")
+	WorldState.noah_woke_at = WorldState.step
+	WorldState.noah_fed_at = WorldState.step
 	WorldState.noah_x = cell.x
 	WorldState.noah_y = cell.y
 
@@ -63,7 +67,7 @@ func test_without_noah_both_guards_die_and_sickle_lies_twice() -> void:
 
 
 func test_late_errand_to_the_edge_kills() -> void:
-	_to(2, 22, 30)
+	_to(1, 22, 30)
 	_put(Vector2i(69, 66))
 	var before: int = Head.deaths.size()
 	World.advance(120)
@@ -73,15 +77,15 @@ func test_late_errand_to_the_edge_kills() -> void:
 
 
 func test_bush_shows_who_came_and_who_put_the_sickle() -> void:
-	_to(2, 22, 30)
+	_to(1, 22, 30)
 	_put(Vector2i(62, 71))
-	_to(2, 23, 5)
+	_to(1, 23, 5)
 	assert_true(World.check("fact:not_people"), "видел, что не люди")
 	assert_true(World.check("fact:sickle_planted"), "видел, как кладут серп")
 
 
 func test_dice_decide_who_dies() -> void:
-	_to(2, 19, 50)
+	_to(1, 19, 50)
 	assert_true(_flag("dice_on"), "играют")
 	World.apply("set:dice_nudged")
 	_to(4, 0)
@@ -91,7 +95,7 @@ func test_dice_decide_who_dies() -> void:
 
 
 func test_sober_guard_holds_and_village_sees_the_body() -> void:
-	_to(2, 21)
+	_to(1, 21)
 	World.apply("object:watch_wine=watered")
 	_to(3, 13)
 	assert_eq(str(WorldState.npcs["gans"]["out"]), "")
@@ -101,7 +105,7 @@ func test_sober_guard_holds_and_village_sees_the_body() -> void:
 
 
 func test_hidden_sickle_leaves_nobody_to_blame() -> void:
-	_to(3, 1)
+	_to(2, 1)
 	World.apply("object:edge_sickle=taken")
 	World.apply("item_give:sickle")
 	_to(3, 12, 30)
@@ -110,9 +114,9 @@ func test_hidden_sickle_leaves_nobody_to_blame() -> void:
 
 
 func test_shchuka_guards_the_edge_when_told() -> void:
-	_to(2, 20)
+	_to(1, 20)
 	World.apply("set:shchuka_on_edge")
-	_to(2, 23)
+	_to(1, 23)
 	assert_true(_flag("watch_saved"))
 	assert_true(World.check("at:shchuka,forest_edge"))
 
@@ -134,20 +138,20 @@ func _do(cell: Vector2i, id: String) -> void:
 
 
 func test_player_can_do_it_with_his_own_hands() -> void:
+	_to(1, 19, 48)
+	_do(Vector2i(int(WorldState.npcs["gans"]["x"]) + 1, int(WorldState.npcs["gans"]["y"])), "nudge_dice")
+	assert_true(_flag("dice_nudged"), "толкнул бочонок")
+	_to(1, 20, 55)
+	_do(Vector2i(65, 98), "water_wine")
+	assert_true(World.check("object:watch_wine==watered"), "разбавил вино")
 	_to(2, 17, 15)
 	World.apply("set:boots_asked")
 	_do(Vector2i(83, 101), "boots_day")
 	assert_true(_flag("boots_gone") and _flag("boots_seen"), "сапоги сняты на виду")
-	_to(2, 19, 48)
-	_do(Vector2i(int(WorldState.npcs["gans"]["x"]) + 1, int(WorldState.npcs["gans"]["y"])), "nudge_dice")
-	assert_true(_flag("dice_nudged"), "толкнул бочонок")
-	_to(2, 20, 55)
-	_do(Vector2i(65, 98), "water_wine")
-	assert_true(World.check("object:watch_wine==watered"), "разбавил вино")
 
 
 func test_sickle_goes_from_grass_to_its_father() -> void:
-	_to(2, 23, 30)
+	_to(1, 23, 30)
 	_do(Vector2i(69, 66), "take_sickle")
 	assert_true(World.check("item:sickle"), "серп у Ноя")
 	_to(3, 13, 45)
@@ -159,19 +163,20 @@ func test_sickle_goes_from_grass_to_its_father() -> void:
 
 func test_knowing_noah_wakes_the_camp() -> void:
 	Knowledge.learn("not_people")
-	_to(2, 22, 10)
+	_to(1, 22, 10)
 	_do(Vector2i(65, 98), "bang_pot")
 	assert_true(_flag("edge_alarm"))
-	_to(2, 23)
+	_to(1, 23)
 	assert_true(_flag("watch_saved") and not _flag("edge_dead"))
 
 
 ## Новичок слышит приказ, идёт к дозору своими ногами — и это первая смерть; утром Хильда уже рядом.
 func test_obedient_newcomer_walks_into_the_first_death() -> void:
-	_to(2, 22, 5)
+	_to(1, 22, 5)
 	_put(Vector2i(71, 89))
-	_to(2, 22, 16)
+	_to(1, 22, 16)
 	assert_true(_flag("jug_asked"), "Йон послал за кувшином")
+	assert_true(Orders.open_texts().any(func(t: String) -> bool: return t.contains("кувшин")), "приказ виден как задача")
 	World.submit("move:69,66")
 	for i: int in 60:
 		World.advance(8)
@@ -181,16 +186,16 @@ func test_obedient_newcomer_walks_into_the_first_death() -> void:
 			World.submit("action:take_jug")
 	assert_eq(Head.deaths.size(), 1)
 	assert_eq(str(Head.last_death()["cause"]), "edge_night")
-	assert_eq(int(Clock.step_to_time(WorldState.step)["day"]), 2)
+	assert_eq(int(Clock.step_to_time(WorldState.step)["day"]), 1)
 	World.advance(40)
 	assert_true(WorldState.fired_once.has("hilda_hears_names"), "память окупается в первое же утро")
 
 
-func _talk(who: String, words: Array[String]) -> void:
+func _talk(who: String, words: Array[String], did: String = "") -> void:
 	var n: Dictionary = WorldState.npcs[who]
 	_put(Vector2i(int(n["x"]) + 1, int(n["y"])))
 	World.advance(1)
-	World.submit("talk:" + who)
+	World.submit("talk:" + (did if did != "" else who))
 	World.advance(2)
 	for w: String in words:
 		World.submit("say:" + w)
@@ -206,10 +211,10 @@ func _talk(who: String, words: Array[String]) -> void:
 func test_words_from_the_past_life_save_the_guard() -> void:
 	Head.deaths.append({"cause": "edge_night", "arc": Head.arc, "step": 0, "x": 69, "y": 66})
 	Knowledge.learn("not_people")
-	_to(2, 7, 0)
+	_to(1, 16, 20)
 	_talk("gans", ["s_gans_dont", "s_gans_goblins"] as Array[String])
 	assert_true(_flag("watch_sober"), "Ганс пить не станет")
-	_to(2, 23)
+	_to(1, 23)
 	assert_true(_flag("watch_saved"))
 
 
@@ -217,8 +222,38 @@ func test_sister_makes_shchuka_listen() -> void:
 	Head.deaths.append({"cause": "edge_night", "arc": Head.arc, "step": 0, "x": 69, "y": 66})
 	Knowledge.learn("shchuka_sister")
 	Knowledge.learn("goblins_many")
-	_to(2, 9, 0)
+	_to(1, 16, 40)
 	_talk("shchuka", ["s_shchuka_sister", "s_shchuka_keep"] as Array[String])
 	assert_true(_flag("shchuka_trusts"))
 	_talk("shchuka", ["s_shchuka_night", "s_shchuka_tracks"] as Array[String])
 	assert_true(_flag("shchuka_on_edge"), "сядет на опушке сам")
+
+
+## Два знания из разных жизней складываются: Ульрих приходит к переговорам, уже зная правду.
+func test_night_talk_turns_the_parley() -> void:
+	Knowledge.learn("sickle_is_greta")
+	Knowledge.learn("sickle_planted")
+	_to(2, 23)
+	assert_true(_flag("ulrich_night"))
+	_talk("ulrich", ["s_ulrich_n_warn", "s_ulrich_n_tell"] as Array[String], "ulrich_night")
+	assert_true(_flag("ulrich_warned"))
+	_to(3, 12, 30)
+	assert_true(_flag("horst_sickle") and _flag("ulrich_free") and not _flag("ulrich_bound"))
+	_to(4, 1)
+	assert_eq(WorldState.arc_outcome, "word")
+
+
+func test_tuesday_finds_the_bodies_and_keeps_going() -> void:
+	_to(2, 7)
+	assert_true(_flag("horst_sickle"), "серп у Хорста с утра")
+	_to(2, 21)
+	assert_true(_flag("treasury_counted"), "казну посчитали")
+	assert_true(_flag("torches_ready"), "смолу варят")
+
+
+func test_talks_of_the_third_day_are_heard_in_their_places() -> void:
+	_to(3, 17)
+	for id: String in ["s_sivy_wants_ulrich_1", "s_laska_offer_1", "s_graves_1", "s_tracks_talk_1"]:
+		assert_true(Timeline.events.values().any(func(e: Dictionary) -> bool:
+			return (e["lines"] as Array).any(func(l: Dictionary) -> bool: return str(l["id"]) == id)), id)
+	assert_true(_flag("ulrich_bound") and World.check("at:laska,captain_tent") and World.check("at:horst,captain_tent"))
