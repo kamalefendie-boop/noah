@@ -227,9 +227,10 @@
       "issue": 538,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
+        "scenes/world_view.gd",
         "assets/sound",
         "data/sounds.json",
         "data/living_sounds.json",
@@ -246,7 +247,7 @@
         "docs/tasks/no-538.md"
       ],
       "note": "14369c87: 178 файлов CC0, живые звуки, вода, голоса боя. Звуковые тесты локально зелёные, полный GUT — в Actions. На слух файлы не проверены",
-      "updated": "2026-12-23T11:10:51+00:00",
+      "updated": "2026-12-23T11:12:40+00:00",
       "slot": true,
       "pr": 539
     }
