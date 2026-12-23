@@ -102,6 +102,10 @@ class WoundMarks extends Node2D:
 				draw_line(Vector2(-3, 4), Vector2(3, -5), Color("ffce8d"), 1.2, true)
 
 
+## Имена и слова при наведении. В бою — только по Alt (#548); раны цели в ход Ноя показывает ActionPreview.
+var wordy: bool = true
+
+
 func track(word: Label3D) -> void:
 	_words.append(word)
 	word.tree_exiting.connect(func() -> void: _words.erase(word), CONNECT_ONE_SHOT)
@@ -160,7 +164,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 				target = bounds
 				var state: Dictionary = fighters.get(id, WorldState.npcs.get(id, {}))
 				if str(state.get("out", "")) == "":
-					wounds = int(state.get("wounds", 0))
+					wounds = int(state.get("wounds", 0)) if wordy or not Combat.is_noah_turn() else 0
 				# Число ран передают сами знаки. Подпись оставляем для имени и усталости.
 				if fighter and not Hud.debug:
 					var title: String = str(state.get("name", ""))
@@ -168,7 +172,7 @@ func layout(camera: Camera3D, noah: Node3D, people: Dictionary, units: Dictionar
 					(actor["label"] as Label3D).text = title if fatigue.is_empty() else title + "\n" + fatigue
 			for label: Label3D in [actor["intent"], actor["label"]]:
 				# Имена и состояния — при наведении. Отдельные значки и реплики остаются.
-				label.visible = label == actor["intent"] or body == pointed or Hud.debug
+				label.visible = label == actor["intent"] or body == pointed and wordy or Hud.debug
 				if not label.visible or label.text.is_empty():
 					continue
 				heads[label] = bounds

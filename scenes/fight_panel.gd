@@ -1,0 +1,250 @@
+class_name FightPanel
+extends Control
+## Нижняя полоса Ноя в бою знаками (#548): капли жизни, шаги и действие точками, вещи картинками.
+## Кнопки — те же, что у Hud (бросок, точный, конец хода): здесь их вид и место. Слова — подсказкой.
+
+const SLOT: float = 54.0
+const STEP: float = 62.0
+const LEFT: float = 306.0
+const PIP: float = 7.5
+
+var view: WorldView
+var _hud: Hud
+var _count: Label
+var _things: HBoxContainer
+var _things_key: String = ""
+var _states: HBoxContainer
+var _states_key: String = ""
+var _drawn: String = ""
+var _back: StyleBoxFlat = StyleBoxFlat.new()
+## Удар по Ною ещё на экране: капли — прежние, пока не попадёт.
+var waiting: bool = false
+
+
+func setup(hud: Hud) -> void:
+	_hud = hud
+	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	hud.dress_combat_buttons(SLOT)
+	_back.bg_color = Color("120d09b8")
+	_back.set_corner_radius_all(6)
+	_back.shadow_color = Color("120d0970")
+	_back.shadow_size = 6
+	_count = Label.new()
+	_count.mouse_filter = MOUSE_FILTER_IGNORE
+	_count.add_theme_font_override("font", Lettering.BOLD)
+	_count.add_theme_font_size_override("font_size", 17)
+	_count.add_theme_color_override("font_color", UiSigns.GOLD)
+	_count.add_theme_color_override("font_outline_color", Color("120c08"))
+	_count.add_theme_constant_override("outline_size", 5)
+	_count.position = Vector2(5, -1)
+	hud.throw_btn.add_child(_count)
+	_things = _row(8)
+	_states = _row(6)
+	resized.connect(_layout)
+	visibility_changed.connect(_layout)
+
+
+func _row(gap: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", gap)
+	add_child(row)
+	return row
+
+
+## Слева направо: чем бить и как, что в руках и карманах, конец хода.
+func _layout() -> void:
+	if not visible:
+		return
+	var y: float = size.y - SLOT - 14.0
+	_hud.place_combat_button(_hud.throw_btn, Vector2(LEFT, y), size)
+	_hud.place_combat_button(_hud.precise_btn(), Vector2(LEFT + STEP, y), size)
+	_things.position = Vector2(LEFT + STEP * 2 + 16, y)
+	_things.size.y = SLOT
+	_states.position = Vector2(131, size.y - 34)
+	_place_end()
+	queue_redraw()
+
+
+func _place_end() -> void:
+	var things: float = STEP * maxi(2, _things.get_child_count())
+	_hud.place_combat_button(_hud.end_turn_btn, Vector2(_things.position.x + things + 16, _things.position.y), size)
+
+
+func refresh() -> void:
+	if not visible:
+		return
+	_count.text = str(WorldState.items["knives"]) if _hud.throw_item == Combat.KNIFE_ITEM else ""
+	var key: String = str([WorldState.items["hands"], WorldState.items["pockets"]])
+	if key != _things_key:
+		_things_key = key
+		_fill_things()
+	_fill_states()
+
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or waiting:
+		return
+	var now: String = str([lives(), steps(), action_left(), action_cost()])
+	if now != _drawn:
+		_drawn = now
+		queue_redraw()
+
+
+## [полных половинок жизни, всего].
+static func lives() -> Array[int]:
+	return [maxi(0, Combat.NOAH_WOUNDS_MAX - WorldState.noah_wounds), Combat.NOAH_WOUNDS_MAX]
+
+
+## [осталось шагов, всего в ходу, потратит шаг под курсором].
+func steps() -> Array[int]:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty():
+		return [0, 0, 0]
+	var most: int = maxi(1, floori(float(CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()))
+	var left: int = CombatNoah.noah_cells_left() if Combat.is_noah_turn() else 0
+	return [mini(left, most), most, mini(left, _step_cost())]
+
+
+func _step_cost() -> int:
+	if not is_instance_valid(view) or not Combat.is_noah_turn() or view.is_playing() \
+			or get_viewport().gui_get_hovered_control() != null:
+		return 0
+	var knives: Vector2i = _knife_stand()
+	if knives.x >= 0:
+		return (view.cells.routes.get(knives, []) as Array).size()
+	if view.sector_uid != "":
+		return (view.cells.approach.get("path", []) as Array).size() if _plan_action() == "" else 0
+	return (view.cells.forecast.get("steps", []) as Array).size()
+
+
+func action_left() -> bool:
+	return Combat.is_noah_turn() and (not bool(WorldState.combat["acted"]) or bool(WorldState.combat["second_knife"]))
+
+
+## Щелчок сейчас потратит действие.
+func action_cost() -> bool:
+	if not action_left() or not is_instance_valid(view) or view.is_playing() or get_viewport().gui_get_hovered_control() != null:
+		return false
+	if _knife_stand().x >= 0:
+		return true
+	return view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
+
+
+func _knife_stand() -> Vector2i:
+	if view.sector_uid != "" or view.cells.focus.x < 0:
+		return Vector2i(-1, -1)
+	return CombatNoah.pick_stand(view.cells.focus, view.cells.routes)
+
+
+func _plan_action() -> String:
+	if not (WorldState.combat["units"] as Dictionary).has(view.sector_uid):
+		return ""
+	return str(Hud.attack_plan(view.sector_uid, "body", _hud.throw_item, _hud.precise)["action"])
+
+
+func _draw() -> void:
+	var life: Array[int] = lives()
+	var h: float = size.y
+	# Тёмная подложка: точки читаются и на бочке, и на костре.
+	draw_style_box(_back, Rect2(120, h - 126, 128, 84))
+	for i: int in ceili(life[1] / float(Combat.WOUND_HALVES)):
+		var at: Vector2 = Vector2(142 + 25.0 * i, h - 104)
+		UiSigns.draw(self, "drop", at, 26, Color("f0dfb42e"))
+		var halves: int = clampi(life[0] - i * Combat.WOUND_HALVES, 0, Combat.WOUND_HALVES)
+		var t: Texture2D = UiSigns.tex("drop")
+		if halves > 0 and t != null:
+			# Половина жизни — нижняя половина капли.
+			var part: float = 1.0 if halves == Combat.WOUND_HALVES else 0.5
+			var src: Rect2 = Rect2(0, t.get_height() * (1.0 - part), t.get_width(), t.get_height() * part)
+			draw_texture_rect_region(t, Rect2(at.x - 13, at.y + 13 - 26 * part, 26, 26 * part), src, UiSigns.BLOOD)
+	var move: Array[int] = steps()
+	var x: float = 140.0
+	for i: int in move[1]:
+		var at: Vector2 = Vector2(x, h - 66)
+		var kept: bool = i < move[0] - move[2]
+		if kept:
+			draw_circle(at, PIP, UiSigns.GOLD, true, -1, true)
+		elif i < move[0]:
+			draw_circle(at, PIP, Color(UiSigns.GOLD, 0.22), true, -1, true)
+			draw_line(at + Vector2(-4, 4), at + Vector2(4, -4), UiSigns.GOLD, 2.0, true)
+		draw_arc(at, PIP, 0, TAU, 24, UiSigns.GOLD if i < move[0] else Color("8c7a5a"), 1.8, true)
+		x += PIP * 2 + 7
+	var act: Vector2 = Vector2(x + 8, h - 66)
+	if not action_left():
+		UiSigns.draw(self, "action_spent", act, 24, Color("6d8f88"))
+	else:
+		UiSigns.draw(self, "action", act, 24, Color(UiSigns.JADE, 0.3) if action_cost() else UiSigns.JADE)
+		if action_cost():
+			UiSigns.draw(self, "action_spent", act, 24, UiSigns.JADE)
+
+
+func _fill_things() -> void:
+	for c: Node in _things.get_children():
+		_things.remove_child(c)
+		c.queue_free()
+	_thing(str(WorldState.items["hands"]), "hand", "Руки свободны")
+	var pockets: Array = WorldState.items["pockets"]
+	for item: Variant in pockets:
+		_thing(str(item), "pocket", "")
+	if pockets.is_empty():
+		_thing("", "pocket", "Карманы пусты")
+	_place_end()
+
+
+func _thing(item: String, empty: String, words: String) -> void:
+	var slot: PanelContainer = PanelContainer.new()
+	slot.custom_minimum_size = Vector2.ONE * SLOT
+	slot.add_theme_stylebox_override("panel", UiSigns.slot_box(Color("5a4630") if item == "" else Color("8c6b3c")))
+	slot.tooltip_text = ArcData.item_name(item) if item != "" else words
+	var art: Texture2D = UiArt.item_texture(item)
+	if item != "" and art == null:
+		var title: Label = Label.new()
+		title.text = ArcData.item_name(item).left(5)
+		title.mouse_filter = MOUSE_FILTER_IGNORE
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.add_theme_font_size_override("font_size", 13)
+		slot.add_child(title)
+	else:
+		var face: TextureRect = TextureRect.new()
+		face.texture = art if item != "" else UiSigns.tex(empty)
+		face.modulate = UiSigns.THING if item != "" else Color("f0dfb43c")
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.mouse_filter = MOUSE_FILTER_IGNORE
+		slot.add_child(face)
+	_things.add_child(slot)
+
+
+## Тело Ноя — знаком, слова прежние: в подсказке.
+func _fill_states() -> void:
+	var list: Array[Array] = []
+	if WorldState.noah_poison > 0:
+		list.append(["poison", Color("a9d86a"), "Рана отравлена"])
+	if Combat.noah_tired_icon() != "":
+		list.append(["breath", UiSigns.RED if CombatFatigue.tier(Combat.NOAH) > 1 else UiSigns.GOLD, Combat.noah_tired_icon()])
+	if Body.hunger_icon() != "":
+		list.append(["food", UiSigns.GOLD, Body.hunger_icon()])
+	if Body.sleep_icon() != "":
+		list.append(["sleepy", UiSigns.RED if Body.tiredness() == Body.COLLAPSING else UiSigns.GOLD, Body.sleep_icon()])
+	if WorldState.hidden:
+		list.append(["hide", UiSigns.JADE, "В укрытии"])
+	if str(list) == _states_key:
+		return
+	_states_key = str(list)
+	for c: Node in _states.get_children():
+		_states.remove_child(c)
+		c.queue_free()
+	for state: Array in list:
+		var icon: TextureRect = TextureRect.new()
+		icon.texture = UiSigns.tex(state[0])
+		icon.modulate = state[1]
+		icon.tooltip_text = state[2]
+		icon.custom_minimum_size = Vector2.ONE * 24
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = MOUSE_FILTER_STOP
+		_states.add_child(icon)

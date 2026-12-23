@@ -249,6 +249,7 @@ func _process(delta: float) -> void:
 			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
 	_update_unit_labels()
+	_figure_labels.wordy = _wordy()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
 	_update_highlights()
@@ -335,6 +336,7 @@ func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
 	l.text = text
 	if text == "":
 		return
+	var wordy: bool = _wordy()
 	var n: int = Combat.icon_strength(uid)
 	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
 	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
@@ -346,6 +348,10 @@ func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
 	if glyph != "" and UiArt.glyph_texture(glyph) != null and text.contains(" "):
 		text = text.split(" ", true, 1)[1]
 		p["intent_glyph"] = {"code": glyph, "alpha": base.a, "threat": threat}
+		if not wordy:
+			text = ""
+	elif not wordy:
+		text = text.get_slice(" ", 0)  # своего рисунка нет — знак без слов
 	l.modulate = base
 	# «Сколько раз видел» — точки под значком: • / •• / ••• (правило трёх раз).
 	l.text = "%s\n%s" % [text, "•".repeat(clampi(n, 1, 3))]
@@ -1221,6 +1227,9 @@ func float_word(who: String, word: String) -> void:
 		node = _people.get(who, {}).get("node")
 	if node == null or not node.visible or word == "" or not is_inside_tree():
 		return
+	if UiSigns.EVENTS.has(word):
+		_float_sign(node, word)
+		return
 	var l: Label3D = Label3D.new()
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
@@ -1239,6 +1248,24 @@ func float_word(who: String, word: String) -> void:
 	tw.tween_property(l, "global_position:y", l.global_position.y + 0.6, WORD_SECONDS)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, WORD_SECONDS).set_delay(WORD_SECONDS * 0.5)
 	tw.tween_callback(l.queue_free)
+
+
+## Рана, смерть, броня — знаком над бойцом (#548): всплыл и погас, как слово.
+func _float_sign(node: Node3D, word: String) -> void:
+	var event: Array = UiSigns.EVENTS[word]
+	var s: Sprite3D = Sprite3D.new()
+	s.texture = UiSigns.tex(event[0])
+	s.modulate = event[1]
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.no_depth_test = true
+	s.shaded = false
+	s.pixel_size = 0.52 / UiSigns.SIDE
+	add_child(s)
+	s.global_position = node.global_position + Vector3(0, WORD_HEIGHT, 0)
+	var tw: Tween = create_tween()
+	tw.tween_property(s, "global_position:y", s.global_position.y + 0.6, WORD_SECONDS)
+	tw.parallel().tween_property(s, "modulate:a", 0.0, WORD_SECONDS).set_delay(WORD_SECONDS * 0.5)
+	tw.tween_callback(s.queue_free)
 
 
 func focus_light(id: String, cell: Vector2i) -> void:
@@ -1562,6 +1589,11 @@ func _draw_at_entry() -> void:
 			_drawing.append(fig)
 
 
+## Имена и слова над фигурами. В бою — только по Alt: кто это, видно по фигуре и портрету (#548).
+func _wordy() -> bool:
+	return WorldState.combat.is_empty() or inspect_all or Hud.debug
+
+
 ## Наведение меняется и между ходами, когда геометрия бойцов остаётся прежней.
 func _update_unit_labels() -> void:
 	var combat: Dictionary = WorldState.combat if not WorldState.combat.is_empty() else WorldState.quiet_combat
@@ -1576,7 +1608,9 @@ func _update_unit_labels() -> void:
 		var u: Dictionary = units[uid]
 		var hovered: bool = _pointed == p["body"]
 		var wounds: String = "%d/%d" % [int(u["wounds"]), int(u["wounds_max"])]
-		if hovered or Hud.debug:
+		if hovered and not _wordy():
+			label.text = ""  # раны и чем ударить — знаками над целью (ActionPreview, #548)
+		elif hovered or Hud.debug:
 			var title: String = str(u["name"])
 			label.text = (title + "\n" if not title.is_empty() else "") + "раны " + wounds
 			var tier: String = Combat.tier_word(uid)
@@ -2134,7 +2168,7 @@ func _update_people(delta: float = 0.0) -> void:
 				pose.follow(turn, alert != "", alert == "scan" and (npc.path as Array).is_empty(), delta)
 			else:
 				pose.active = false
-		var hovered: bool = node.visible and _pointed == p["body"]
+		var hovered: bool = node.visible and _pointed == p["body"] and _wordy()
 		# Убитый лежит телом на своей клетке (раздел 9: прятать тела нельзя). У модели — поза
 		# смерти (PersonFigure), лежит только невидимая капсула наведения.
 		var body: MeshInstance3D = p["body"]
@@ -2218,7 +2252,7 @@ func _update_people(delta: float = 0.0) -> void:
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
-		_style_intent(p, str(code), hovered)
+		_style_intent(p, str(code), node.visible and _pointed == p["body"])
 
 
 # --- открытые методы (аудит В11): раскладка поля и сцена -------------------

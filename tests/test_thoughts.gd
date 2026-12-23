@@ -332,7 +332,7 @@ func test_camp_repeats_return_only_after_cards_and_keeps_lines_apart() -> void:
 	assert_lte(hint.get_global_rect().end.y, camp.bar._gear.global_position.y)
 	assert_false(hint.get_global_rect().intersects(camp.bar._gear.get_global_rect()))
 	var precise: Button = hud.get("_precise_btn")
-	assert_lte(precise.get_global_rect().end.y, hud.inventory.global_position.y)
+	assert_false(precise.is_visible_in_tree(), "кнопки боя — только в бою")
 	LoopManager.booted = false
 	Hud.debug = false
 

@@ -28,6 +28,10 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 		"crecover":
 			if arg.is_valid_int():
 				Combat.recover_knives(arg.to_int())
+		"cpick":
+			var p: PackedStringArray = arg.split(",")
+			if p.size() == 2:
+				_pick_up(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
@@ -145,7 +149,6 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatGrid.move_noah(c, cell)
 		CombatMemory.observe_bushes(c)
 		walked += cost
-		pick_knife(c, Combat.NOAH, cell)
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
 		if not Combat.active(c, Combat.NOAH):
 			break
@@ -214,7 +217,35 @@ static func ambush_check(c: Dictionary, mover: String) -> void:
 	CombatStrikes.throw(c, mover, "body", "hit", "knife")
 
 
-## Подбор на ходу: нож на клетке. Ной подбирает свой, гоблин-вор утаскивает.
+static func _pick_up(cell: Vector2i) -> void:
+	if not Combat.can_pick(cell):
+		Trace.write("blocked", ["cpick", "cannot"])
+		return
+	var c: Dictionary = WorldState.combat
+	var count: int = Combat.knives_at(cell)
+	pick_knife(c, Combat.NOAH, cell)
+	c["acted"] = true
+	Combat.tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", Combat.NOAH, "+%d" % count)
+
+
+## Где встать, чтобы поднять нож с земли: уже рядом — на месте, иначе — на саму его клетку, а занята —
+## на ближайшую к ней.
+## (-1, -1) — в этот ход не достать. routes — BattleForecast.routes(); только для ввода и показа.
+static func pick_stand(cell: Vector2i, routes: Dictionary) -> Vector2i:
+	if Combat.can_pick(cell):
+		return CombatGrid.noah()
+	var best: Vector2i = Vector2i(-1, -1)
+	if not Combat.is_noah_turn() or bool(WorldState.combat["acted"]) or Combat.knives_at(cell) == 0:
+		return best
+	if routes.has(cell):
+		return cell
+	for at: Vector2i in routes:
+		if Rules.dist(at, cell) <= 1 and (best.x < 0 or (routes[at] as Array).size() < (routes[best] as Array).size()):
+			best = at
+	return best
+
+
+## Нож на клетке: Ной поднимает действием (_pick_up), гоблин-вор утаскивает на бегу.
 static func pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 	var knives: Array = c["knives"]
 	for i: int in range(knives.size() - 1, -1, -1):

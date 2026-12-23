@@ -169,6 +169,7 @@ func _fight() -> void:
 			"on_flee": [] as Array[Dictionary]}
 	Combat.start(FIGHT)
 	WorldState.combat["units"]["unit0"]["wounds"] = 1
+	view.inspect_all = true  # имена и слова в бою — по Alt (#548)
 	view._update_units()
 
 
@@ -248,6 +249,7 @@ func test_wound_style_in_pause_persists_and_changes_the_same_target() -> void:
 		page.refresh()
 		assert_true(button.button_pressed)
 		camp._hud.toggle_journal()
+		view.inspect_all = true
 		_point(_pixel(actor))
 		assert_true(marks.visible)
 		assert_eq(marks.drops, drops)
@@ -319,6 +321,11 @@ func test_intent_keeps_warning_without_naming_another_figure() -> void:
 	_point(Vector2(800, 435))
 	assert_string_contains(guard.text, "прикроет Ноя")
 	assert_eq(other.text, "")
+	# Без Alt — те же знаки без слов (#548).
+	view.inspect_all = false
+	view._update_units()
+	assert_false(guard.text.contains("прикроет"))
+	assert_string_contains(guard.text, "••")
 
 
 func test_adjacent_labels_and_words_clear_figures_at_all_zooms() -> void:

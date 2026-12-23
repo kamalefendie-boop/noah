@@ -21,6 +21,9 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	var move: Dictionary = cells.forecast
 	for t: Dictionary in cells.threats:
 		_reach_line(point(t["from"]), point(cells.threat_cell), bool(t["shot"]))
+	var knives: Vector2i = CombatNoah.pick_stand(cells.focus, cells.routes) if cells.focus.x >= 0 else Vector2i(-1, -1)
+	if knives.x >= 0 and move.is_empty():
+		UiSigns.stamp(canvas, "take", point(cells.focus) + Vector2.UP * 34 * scale, 24 * scale, JADE)
 	if not cells.approach.is_empty():
 		_approach(point(me), cells.approach)
 	for cell: Vector2i in cells.covers:
@@ -43,8 +46,22 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 		canvas.draw_arc(last, 16 * scale, 0, TAU, 40, INK, 5 * scale, true)
 		canvas.draw_arc(last, 16 * scale, 0, TAU, 40, tint, 2 * scale, true)
 		_arrow(last, facing, tint)
-		if move.hide:
-			_shield(last, 11 * scale, true)
+		# Что ждёт на этой клетке — знаком над ней, слова — по Alt (#548).
+		var signs: Array[Array] = []
+		if CombatCells.leaves_field(end):
+			signs.append(["exit", RED])
+		if move.oil:
+			signs.append(["oil", RED])
+		elif move.hide:
+			signs.append(["hide", JADE])
+		elif move.cover:
+			signs.append(["shield", JADE])
+		if knives.x >= 0:
+			signs.append(["take", JADE])
+		var over: Vector2 = last + Vector2(-21.0 * (signs.size() - 1), -74) * scale
+		for mark: Array in signs:
+			UiSigns.stamp(canvas, mark[0], over, 26 * scale, mark[1])
+			over.x += 42 * scale
 		for source: Vector2i in move.blocked:
 			var dir: Vector2 = last.direction_to(point(source))
 			var at: Vector2 = last + dir * 39 * scale
@@ -79,6 +96,8 @@ func _reach_line(from: Vector2, to: Vector2, shot: bool) -> void:
 		canvas.draw_line(a, b, tint, 1.8 * scale, true)
 	var ortho: Vector2 = dir.orthogonal() * 5 * scale
 	canvas.draw_colored_polygon(PackedVector2Array([b + dir * 7 * scale, b + ortho, b - ortho]), tint)
+	if a.distance_to(b) > 60 * scale:
+		UiSigns.stamp(canvas, "shoot" if shot else "strike", a.lerp(b, 0.42), 20 * scale, RED)
 
 
 ## Куда Ной встанет, чтобы ударить этого врага (ПКМ).
@@ -97,27 +116,6 @@ func _approach(from: Vector2, plan: Dictionary) -> void:
 	canvas.draw_arc(last, 8 * scale, 0, TAU, 28, tint, 2.2 * scale, true)
 	for source: Vector2i in plan["risks"]:
 		_warning(point(plan["risks"][source]), point(source))
-
-
-## Жизнь врага рядом с ним: целые раны, уже полученные и те, что снимет этот удар, — мигают (#511).
-func life(layer: Control, cam: Camera3D, at: Vector3, taken: int, lost: int, total: int) -> void:
-	canvas = layer
-	camera = cam
-	scale = clampf(layer.get_viewport_rect().size.y / 930.0, 0.8, 1.35)
-	var step: float = 21.0 * scale
-	var start: Vector2 = cam.unproject_position(at) - Vector2(step * (total - 1) * 0.5, 0)
-	var beat: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 130.0)
-	canvas.draw_line(start - Vector2(9, 0) * scale, start + Vector2(step * (total - 1) + 9 * scale, 0), Color(INK, 0.86), 23.0 * scale, true)
-	for i: int in total:
-		var p: Vector2 = start + Vector2(step * i, 0)
-		var left: int = total - taken
-		if i < left - lost:
-			canvas.draw_circle(p, 6.6 * scale, GOLD, true, -1, true)
-		elif i < left:
-			canvas.draw_circle(p, 6.6 * scale, Color("7d2018").lerp(RED, beat), true, -1, true)
-			canvas.draw_line(p + Vector2(-7, 7) * scale, p + Vector2(7, -7) * scale, Color.WHITE, 2.2 * scale, true)
-		else:
-			canvas.draw_arc(p, 6.0 * scale, 0, TAU, 24, Color("9c8b72"), 1.6 * scale, true)
 
 
 func _arrow(p: Vector2, dir: Vector2, color: Color) -> void:

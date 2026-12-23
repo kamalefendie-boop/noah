@@ -813,7 +813,10 @@ func _run_intent(it: Dictionary) -> void:
 		CombatIntent.Kind.END:
 			_submit("cend")
 		CombatIntent.Kind.MOVE:
-			_step_to(it["cell"])
+			_ground_click(it["cell"])
+		CombatIntent.Kind.PICK:
+			if Combat.can_pick(it["cell"]):
+				_submit("cpick:%d,%d" % [it["cell"].x, it["cell"].y])
 		CombatIntent.Kind.FALLEN:
 			if Combat.can_recover(int(it["fallen"])):
 				_submit("crecover:%d" % int(it["fallen"]))
@@ -895,6 +898,24 @@ func _approach(uid: String, at: Vector2i = Vector2i(-1, -1)) -> bool:
 	elif Combat.can_stab(uid):
 		_submit("cstab:" + uid)
 	return true
+
+
+## Щелчок по земле в свой ход: лежит нож и действие есть — подойти и поднять (#548), иначе — шаг.
+func _ground_click(cell: Vector2i) -> void:
+	var routes: Dictionary = BattleReach.Forecast.routes()
+	var stand: Vector2i = CombatNoah.pick_stand(cell, routes)
+	if stand.x < 0:
+		_step_to(cell)
+		return
+	_intent.answer(cell)
+	if stand != CombatGrid.noah():
+		_submit("cmove:%d,%d" % [stand.x, stand.y])
+		if WorldState.combat.is_empty() or CombatGrid.noah() != stand:
+			return  # по пути остановили
+	if _playing():
+		_intent.hold(CombatIntent.Kind.PICK, cell)
+	elif Combat.can_pick(cell):
+		_submit("cpick:%d,%d" % [cell.x, cell.y])
 
 
 func _step_to(cell: Vector2i) -> void:
@@ -2173,7 +2194,7 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 			if fa["cell"] == CombatGrid.world(cell) and bool(fa["near"]) and part == "body":
 				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
 				return
-		_step_to(cell)
+		_ground_click(cell)
 		return
 	if part != "body":
 		return

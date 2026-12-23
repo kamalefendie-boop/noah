@@ -247,7 +247,7 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 		var area: Rect2 = strip.portraits.get_global_rect()
 		assert_true(area.has_area())
 		assert_true(Rect2(Vector2.ZERO, Vector2(window)).encloses(strip.get_global_rect()))
-		assert_lte(area.end.y, strip.status.get_global_rect().position.y)
+		assert_false(strip.status.visible, "чей ход — рамкой, а не строкой (#548)")
 		assert_eq(strip.portraits.shown(), order.size())
 		var highlighted: int = 0
 		for i: int in range(order.size()):
@@ -321,6 +321,7 @@ func test_cursor_and_preview_fit_near_edges() -> void:
 	var view: WorldView = combat.view
 	view.set_process(false)
 	view.sector_uid = str(WorldState.combat["units"].keys()[0])
+	request_help(true)
 	for window: Vector2i in SIZES:
 		screen.size = window
 		var bounds: Rect2 = Rect2(Vector2.ZERO, Vector2(window))
@@ -350,6 +351,12 @@ func test_turn_playback_and_outdated_hover() -> void:
 	assert_string_contains(strip.status.text, "Твой ход")
 	combat.view.set_process(false)
 	combat.view.sector_uid = str(WorldState.combat["units"].keys()[0])
+	# Без Alt — только знаки: нож › раны цели.
+	await wait_process_frames(4)
+	assert_false(combat._hover.visible)
+	assert_true(combat._tip.visible)
+	assert_has((combat as Variant)._row.names(), "life")
+	request_help(true)
 	await wait_process_frames(4)
 	assert_true(combat._hover.is_visible_in_tree())
 	var size_with_preview: Vector2 = combat._tip.size
@@ -382,6 +389,9 @@ func test_action_and_log_remain_readable() -> void:
 	view._process(0.03)
 	await wait_process_frames(4)
 	assert_true(view.cells.forecast.is_empty())
+	assert_false(combat._cursor.is_visible_in_tree(), "шаги и действие — точками внизу")
+	request_help(true)
+	await wait_process_frames(2)
 	assert_string_contains(combat._cursor.text, "действие потрачено")
 	view.hover_cell = Vector2i(8, 51)
 	view._input(InputEventMouseMotion.new())
@@ -392,6 +402,8 @@ func test_action_and_log_remain_readable() -> void:
 	assert_string_contains(combat._cursor.text, "без действия")
 	assert_string_contains(hud.inventory.body.text, " из ")
 	assert_string_contains(hud.inventory.items.text, "Ножи")
+	request_help(false)
+	assert_false(strip.status.visible)
 	for word: String in ["шагов", "действие", "ножей", "ран "]:
 		assert_false(strip.status.text.contains(word))
 	assert_true(combat._label.get_global_rect().has_area())
@@ -480,7 +492,9 @@ func test_brief_messages_and_tab_history() -> void:
 	preview.report("Промах", "g_archer", "мимо")
 	assert_false(combat._label.text.contains("Промах"))
 	preview.report("Ной ранен", Combat.NOAH, "ранен")
-	assert_eq(combat._label.text, "Ной ранен")
+	assert_eq(combat._label.text, "", "рана видна на Ное и в каплях (#548)")
+	preview.report("Ной убегает — за ним гонятся", "", "")
+	assert_eq(combat._label.text, "Ной убегает — за ним гонятся")
 	var tab: InputEventKey = InputEventKey.new()
 	tab.keycode = KEY_TAB
 	tab.pressed = true

@@ -356,7 +356,7 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick"].has(verb)
 
 
 ## Нож из павшего рядом. В бою — действие хода, все ножи из одного тела сразу (решение автора
@@ -382,6 +382,24 @@ func recover_knives(index: int) -> void:
 	if is_active():
 		WorldState.combat["acted"] = true
 		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
+
+
+## Нож с земли в бою — действие хода, как и из тела (решение автора 23.12, #548): на своей клетке или на
+## соседней, все ножи с клетки разом. Сам на ходу Ной больше не подбирает.
+func can_pick(cell: Vector2i) -> bool:
+	if not is_noah_turn() or bool(WorldState.combat["acted"]) or CombatHolds.holder_in(WorldState.combat) != "" \
+			or knives_at(cell) == 0:
+		return false
+	var me: Vector2i = CombatGrid.noah()
+	return cell == me or (Rules.dist(me, cell) == 1 and see(WorldState.combat, me, WorldState.noah_dir, cell))
+
+
+func knives_at(cell: Vector2i) -> int:
+	var n: int = 0
+	for k: Array in WorldState.combat.get("knives", []):
+		if int(k[0]) == cell.x and int(k[1]) == cell.y:
+			n += 1
+	return n
 
 
 # --- начало и конец --------------------------------------------------------

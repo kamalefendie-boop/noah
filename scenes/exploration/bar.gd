@@ -29,6 +29,7 @@ var _activity: Label
 ## В бою та же полоса Ноя (#85): портрет, раны, состояния, вещи — на тех же местах; без поручения,
 ## часов, света и кнопки «Красться».
 var combat: bool = false
+var nameplate: Label
 var _em: Font = Ink.font()
 var _panel: StyleBoxTexture = Print.plate()
 
@@ -63,7 +64,7 @@ func setup(source: Label, eye: Control) -> void:
 	_time.size.x = 226
 	_time.add_theme_font_override("font", Print.BOLD)
 	_time.position = Vector2(size.x - 225, 67)
-	var nameplate: Label = Ink.line(self, "Ной", 26, Print.PALE)
+	nameplate = Ink.line(self, "Ной", 26, Print.PALE)
 	nameplate.add_theme_font_override("font", Print.BOLD)
 	nameplate.set_anchors_preset(PRESET_BOTTOM_LEFT)
 	nameplate.position = Vector2(131, size.y - 115)
@@ -257,10 +258,12 @@ func set_combat(on: bool) -> void:
 	if combat == on:
 		return
 	combat = on
-	for c: Control in [_time, _light, _mode, _activity, wait_button]:
+	# Раны, состояния и вещи в бою рисует FightPanel знаками (#548), от полосы остаётся портрет.
+	for c: Control in [_time, _light, _mode, _activity, wait_button, nameplate, _status, _extra, _gear]:
 		c.visible = not on
 	if on:
 		_caption.visible = false
+		_details.hide()
 	queue_redraw()
 
 
@@ -385,10 +388,13 @@ func _draw() -> void:
 	var gold: Color = Print.GOLD
 	var faint: Color = Color("bf995476")
 	draw_style_box(_panel,Rect2(10,h-134,104,126))
-	Print.stamp(self, Print.sprig(), Rect2(195,h-118,82,28), gold)
-	Print.rule(self,Vector2(130,h-80),146)
 	for side: float in [13.0, 111.0]:
 		Print.jewel(self,Vector2(side,h-71),5)
+	if combat:
+		_draw_face_frame(h, gold, faint)
+		return
+	Print.stamp(self, Print.sprig(), Rect2(195,h-118,82,28), gold)
+	Print.rule(self,Vector2(130,h-80),146)
 	# Общий корешок для предметов с разделителями по фактической ширине колонок.
 	var row: Rect2 = _gear.get_rect().grow_individual(11, 4, 11, 6)
 	draw_style_box(_panel, row)
@@ -413,9 +419,12 @@ func _draw() -> void:
 		Print.stamp(self, Print.sprig(),Rect2(center+39,50,67,21),gold,true)
 		Print.rule(self,Vector2(center-62,92),124,Print.LINE)
 		Print.jewel(self,Vector2(center,92),5)
+	_draw_face_frame(h, gold, faint)
+	var p: Vector2 = Vector2(141, h - 62)
+	draw_polyline(PackedVector2Array([p + Vector2(-8,-2), p + Vector2(-6,-6), p + Vector2(-3,-6), p + Vector2(0,-3), p + Vector2(3,-6), p + Vector2(6,-6), p + Vector2(8,-2), p + Vector2(0,7), p + Vector2(-8,-2)]), gold, 1.3, true)
+
+
+func _draw_face_frame(h: float, gold: Color, faint: Color) -> void:
 	draw_rect(Rect2(19, h - 124, 86, 106), Ink.INK)
 	draw_rect(Rect2(19, h - 124, 86, 106), gold, false, 1)
 	draw_rect(Rect2(16, h - 127, 92, 112), faint, false, 1)
-
-	var p: Vector2 = Vector2(141, h - 62)
-	draw_polyline(PackedVector2Array([p + Vector2(-8,-2), p + Vector2(-6,-6), p + Vector2(-3,-6), p + Vector2(0,-3), p + Vector2(3,-6), p + Vector2(6,-6), p + Vector2(8,-2), p + Vector2(0,7), p + Vector2(-8,-2)]), gold, 1.3, true)
