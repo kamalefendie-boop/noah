@@ -180,7 +180,7 @@
       "issue": 511,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "scenes/main.gd",
@@ -213,7 +213,7 @@
         "tests/test_battle_reach.gd.uid"
       ],
       "note": "Пауза до завтра по слову автора. Черновик в claude/511-combat-response, bc9c53474. Что осталось — в Issue #511",
-      "updated": "2026-12-23T01:14:15+00:00"
+      "updated": "2026-12-23T06:33:43+00:00"
     },
     "NO-513": {
       "title": "Обучение: фокальная точка и понятные задачи; силуэт врага на настоящем месте",
