@@ -313,7 +313,7 @@
       "issue": 569,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "data/camera.json",
@@ -331,9 +331,10 @@
         "tests/test_noah_panel.gd",
         "tests/test_combat_hud_layout.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T16:11:01+00:00",
-      "slot": true
+      "note": "Раскладка боя на всю ширину, портрет подсвечивает силуэт",
+      "updated": "2026-12-23T16:11:11+00:00",
+      "slot": true,
+      "pr": 570
     }
   }
 }
