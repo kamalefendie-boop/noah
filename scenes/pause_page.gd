@@ -244,7 +244,7 @@ func _build_sound(box: VBoxContainer) -> void:
 			value.text = "%d%%" % roundi(v)
 			if not is_equal_approx(float(Settings.volume[bus]), v / 100.0):
 				Settings.volume[bus] = v / 100.0
-				_apply())
+				_apply_audio())
 		var cell: HBoxContainer = HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 10)
 		cell.add_child(slider)
@@ -253,7 +253,7 @@ func _build_sound(box: VBoxContainer) -> void:
 		sliders[bus] = slider
 	sound_unfocused = _toggle(box, "Звук, когда окно игры не в фокусе", func(on: bool) -> void:
 		Settings.sound_unfocused = on
-		_apply())
+		_apply_audio())
 	_shrink(sound_unfocused)
 
 
@@ -294,6 +294,14 @@ func _apply() -> void:
 	var display: Node = get_node_or_null("/root/Display")
 	if display != null:
 		display.call("apply_all")
+
+
+## Громкость не трогает окно и графику (#551).
+func _apply_audio() -> void:
+	Settings.save()
+	var display: Node = get_node_or_null("/root/Display")
+	if display != null:
+		display.call("apply_audio")
 
 
 func _choice(grid: GridContainer, title: String, items: Array[String], apply: Callable) -> OptionButton:

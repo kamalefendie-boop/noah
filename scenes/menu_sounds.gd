@@ -5,6 +5,8 @@ extends Node
 ## Наведение мышью и стрелки — move, нажатие — press, «Назад», «Отмена» и Esc — back.
 
 const KINDS: Array[String] = ["move", "press", "back"]
+## Метка кнопки со своим звуком нажатия: общий щелчок Sfx на ней молчит (#551).
+const OWN: StringName = &"own_press_sound"
 const NAV: Array[String] = ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]
 
 var player: AudioStreamPlayer
@@ -36,6 +38,8 @@ func attach(b: Button, kind: String = "press") -> void:
 		if not b.disabled and b.is_visible_in_tree():
 			play("move"))
 	b.pressed.connect(func() -> void: play(kind))
+	if streams.has(kind):
+		b.set_meta(OWN, true)
 
 
 ## Ввод меню: стрелки — move, Esc — back. Ввод не поглощает.

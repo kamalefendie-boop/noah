@@ -1,5 +1,6 @@
 extends Node
 ## Только выходной микс игры. Последние секунды остаются в ОЗУ до удара.
+const BREATH: Array[String] = ["fading", "gasp", "gasp_short"]
 var _air: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
 var _capture: AudioEffectCapture
@@ -32,6 +33,7 @@ func setup(cfg: Dictionary, dying: Dictionary) -> void:
 	var index: int = AudioServer.bus_count
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(index, _bus)
+	AudioServer.set_bus_send(index, &"Ambience")  # «воздух» — часть окружения (#551)
 	_filter = AudioEffectLowPassFilter.new()
 	_filter.cutoff_hz = 20000.0
 	AudioServer.add_bus_effect(index, _filter)
@@ -41,6 +43,7 @@ func setup(cfg: Dictionary, dying: Dictionary) -> void:
 	_air.play()
 	_motif = AudioStreamPlayer.new()
 	add_child(_motif)
+	_motif.bus = &"Effects"
 	_motif.stream = load(DeathShow.motif_path()) as AudioStream
 	_capture = AudioEffectCapture.new()
 	_capture.buffer_length = _seconds
@@ -66,7 +69,8 @@ func _exit_tree() -> void:
 			break
 
 
-func _voice(stream: AudioStream, gain: float, speed: float) -> void:
+## bus — чей это ползунок в настройках: дыхание Ноя — «Голоса», удары и звон — «Звуки» (#551).
+func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"Effects") -> void:
 	if stream == null:
 		return
 	var player: AudioStreamPlayer
@@ -79,13 +83,14 @@ func _voice(stream: AudioStream, gain: float, speed: float) -> void:
 		add_child(player)
 		_voices.append(player)
 	player.stream = stream
+	player.bus = bus
 	player.volume_linear = gain * _gain
 	player.pitch_scale = speed
 	player.play()
 
 
 func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
-	_voice(_clips[key], gain, speed)
+	_voice(_clips[key], gain, speed, &"Voices" if key in BREATH else &"Effects")
 
 
 ## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише).
@@ -162,7 +167,8 @@ func recall(path: String, stage: int, calm: bool, duration: float) -> void:
 	var file: String = path.path_join("before.wav")
 	if FileAccess.file_exists(file):
 		_past = AudioStreamWAV.load_from_file(file)
-		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch))
+		# Запись общего звука: ползунки в ней уже учтены, второй раз не убавляем.
+		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch), &"Master")
 	if stage >= 2:
 		cue("echo", float(stage) / 3.0)
 
