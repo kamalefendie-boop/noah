@@ -261,7 +261,13 @@
       "issue": 594,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "shaders/flashback.gdshader"
+      ],
+      "note": "",
+      "updated": "2026-12-23T20:57:35+00:00"
     }
   }
 }
