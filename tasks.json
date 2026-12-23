@@ -225,7 +225,19 @@
       "issue": 545,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "scenes/main.gd",
+        "scenes/hud.gd",
+        "scenes/world_view.gd",
+        "scenes/exploration/bar.gd",
+        "tests/test_bug_hunt.gd",
+        "tests/test_bug_hunt.gd.uid",
+        "tests/test_scene.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T12:17:02+00:00"
     }
   }
 }
