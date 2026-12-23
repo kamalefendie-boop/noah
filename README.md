@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-527, NO-529 · Слияние и проверка main — NO-527
+Места PR · Codex 0/3 · Claude 1/5: NO-529 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,6 +27,5 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
-| [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | На ревью | agent-94490bd96fd0673a | [PR #530](https://github.com/kamalefendie-boop/noah/pull/530) · Последний прогон на свежем main · fonts, scenes/lettering.gd, scenes/lettering.gd.uid, scenes/engraving.gd, scenes/serif.gd, scenes/exploration/ink.gd, scenes/exploration/bar.gd, scenes/exploration/person_menu.gd, scenes/hud.gd, scenes/hover_line.gd, scenes/dialogue_view.gd, scenes/dialogue_panel.gd, scenes/noah_page.gd, scenes/people_page.gd, scenes/death_album.gd, scenes/memory_page.gd, scenes/skill_cards.gd, scenes/pause_menu.gd, scenes/start_menu.gd, core/display.gd, tools/build_fonts.py, tests/test_skill_cards.gd, tests/test_ui_overlaps.gd, tests/test_person_menu_cost.gd, tests/test_lettering.gd, tests/test_lettering.gd.uid, tests/test_scene.gd, tests/test_thoughts.gd, scenes/pause_page.gd |
 | [NO-529](https://github.com/kamalefendie-boop/noah/issues/529) | Движение без остановок на каждой клетке | На ревью | agent-b35492f5faa93813 | [PR #531](https://github.com/kamalefendie-boop/noah/pull/531) · 16d103bd: GUT 1908/1908, CI зелёный; main сдвинулся (#533) — обновляю ветку и повторяю. PR открыт до reserve, место учтено задним числом · scenes/world_view.gd, tests/test_occupancy.gd, tests/test_figure_pick.gd |
 | [NO-536](https://github.com/kamalefendie-boop/noah/issues/536) | Бой: показ чужого хода обрывается, камера, край поля | В работе | agent-733f1fce8ed5b04f | scenes/main.gd, scenes/camera_follow.gd, data/camera.json, scenes/combat_hud.gd, scenes/turn_portraits.gd, scenes/action_preview.gd, scenes/combat_cells.gd, scenes/battle_reach.gd, scenes/battle_marks.gd, scenes/combat_motion.gd, core/combat.gd, core/combat_strikes.gd, core/combat_ai.gd, core/clock.gd, core/world.gd, scenes/arena, data/arena.json, tests/test_arena.gd, tests/test_combat_show.gd, tests/test_combat_show.gd.uid, tests/test_camera_follow.gd, tests/test_combat_hud_layout.gd, tests/test_combat_cells.gd |
