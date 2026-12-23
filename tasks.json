@@ -289,24 +289,6 @@
       "slot": true,
       "pr": 583
     },
-    "NO-578": {
-      "title": "Арка «Срок»: нападение в ночь понедельника, свободный вторник",
-      "issue": 578,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/srok",
-        "tests/test_srok.gd",
-        "project.godot"
-      ],
-      "note": "Первая смерть — ночь понедельника",
-      "updated": "2026-12-23T18:05:47+00:00",
-      "slot": true,
-      "pr": 582,
-      "merging": true
-    },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
       "issue": 579,
