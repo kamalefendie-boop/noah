@@ -226,7 +226,29 @@
       "issue": 510,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "assets/props",
+        "tools/art/props",
+        "scenes/levels/prop_kit.gd",
+        "scenes/levels/prop_kit.gd.uid",
+        "scenes/levels/healer_room.gd",
+        "scenes/levels/healer_room.gd.uid",
+        "scenes/levels/hand_load.gd",
+        "scenes/levels/hand_load.gd.uid",
+        "scenes/levels/camp_utensils.gd",
+        "scenes/levels/camp_objects.gd",
+        "scenes/levels/camp_world.gd",
+        "scenes/levels/story_view.gd",
+        "scenes/levels/camp_motion.gd",
+        "scenes/environment_signs.gd",
+        "tests/test_camp_objects.gd",
+        "tests/test_prop_kit.gd",
+        "tests/test_prop_kit.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T00:37:35+00:00"
     }
   }
 }
