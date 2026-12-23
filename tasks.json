@@ -229,6 +229,7 @@
         "core/occupancy.gd",
         "core/occupancy_state.gd",
         "core/body.gd",
+        "core/world.gd",
         "core/schedules.gd",
         "core/actions.gd",
         "core/drama_state.gd",
@@ -258,7 +259,7 @@
         "docs/index.md"
       ],
       "note": "",
-      "updated": "2026-12-23T17:06:41+00:00"
+      "updated": "2026-12-23T17:24:14+00:00"
     },
     "NO-574": {
       "title": "Ной: риг Mixamo в игре",
