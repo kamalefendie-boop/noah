@@ -3,6 +3,8 @@ extends "res://scenes/levels/camp_world.gd"
 ## остаются у CampWorld, при смене состояния объекта они сохраняют привязку.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
+const HERO_LIGHT: int = preload("res://scenes/levels/camp_test.gd").HERO_LIGHT
+const SPEAR: PackedScene = preload("res://assets/weapons/spear.glb")
 ## objects.json → visual: какая модель из assets/props.
 const PAINTED: Dictionary[String, String] = {
 	"cask": "wine_cask", "water": "water_butt", "pot": "stew_cauldron"}
@@ -26,16 +28,16 @@ func _build_objects() -> void:
 		model.position.y = -.45
 		match visual:
 			"lance":
-				model._vessel(model, Vector3.UP * .88, .036, .032, 1.76, Props.OAK)
-				model._vessel(model, Vector3.UP * 1.75, .052, .052, .19, Props.IRON)
-				model._vessel(model, Vector3.UP * 1.93, .092, .002, .32, "b0a18a")
-				model._box(Vector3(.07,1.56,0), Vector3(.18,.115,.03), "813420")
+				# Настоящее копьё стражи прислонено, древком в землю.
+				var spear: Node3D = SPEAR.instantiate()
+				model.add_child(spear)
+				spear.position.y = .85
 				model.rotation.z = .12
+				for part: MeshInstance3D in spear.find_children("*", "MeshInstance3D", true, false):
+					part.layers |= HERO_LIGHT
 			"cup":
-				model._vessel(model, Vector3.UP*.28, .31, .26, .56, Props.OAK)
-				model._vessel(model, Vector3.UP*.56, .28, .28, .035, Props.RIM)
-				model._vessel(model, Vector3.UP*.71, .10, .125, .27, "ae8051")
-				model._vessel(model, Vector3.UP*.85, .105, .105, .01, "3a2418")
+				model._put(model, "stump")
+				model._put(model, "mug", Vector3(.02, .56, .03), 0., Vector3.ONE * 1.5).rotation.y = -.6
 			_:
 				# Незнакомую модель можно заметить и выбрать, пока она ещё в работе.
 				body.layers = 1

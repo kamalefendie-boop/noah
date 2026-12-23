@@ -346,5 +346,7 @@ def cauldron():
 
 
 OUT.mkdir(exist_ok=True)
-for name in sys.argv[1:] or ["wine", "water", "cauldron"]:
+if __name__ != "__main__":
+    sys.argv = sys.argv[:1] + ["none"]
+for name in [a for a in sys.argv[1:] if a != "none"] or ([] if "none" in sys.argv else ["wine", "water", "cauldron"]):
     {"wine": wine, "water": water, "cauldron": cauldron}[name]()

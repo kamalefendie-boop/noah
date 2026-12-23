@@ -263,6 +263,7 @@ func _apply_routine(sk: Skeleton3D) -> void:
 			_bend(sk,"Spine",.48+.08*sway)
 			_bend(sk,"Chest",.4+.08*sway)
 			var focus := base + Vector3(0,-.21+.14*sway,.46)
+			props.bowl.position = focus + Vector3(0,0,.07)
 			_hand(sk,"Left",focus+Vector3(.074,0,.048*cos(phase*3.)),focus)
 			_hand(sk,"Right",focus+Vector3(-.074,0,-.048*cos(phase*3.)),focus)
 

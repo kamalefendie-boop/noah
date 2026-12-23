@@ -118,15 +118,12 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 			_hearth(model, kind == "lantern", state == "out")
 		"pots":
 			for i: int in 4:
-				var pot := Node3D.new()
-				model.add_child(pot)
+				var pot := model._put(model, "cook_pot", Vector3.UP * i * .12, 0., Vector3.ONE * (1.05 - .05 * i))
+				pot.rotation.y = i * 1.3
 				if state == "knocked":
 					var angle: float = i * 2.4
-					pot.position = Vector3(.38 * cos(angle), .14, .38 * sin(angle))
+					pot.position = Vector3(.38 * cos(angle), .03, .38 * sin(angle))
 					pot.rotation = Vector3(.16 + .87 * (i % 2), angle, .24)
-				else:
-					pot.position.y = .14 + i * .12
-				model._dish(pot, .25, .23, i % 2 == 0)
 		"flap":
 			for side: int in [-1, 1]:
 				model._box(Vector3(side * .56, .8, 0), Vector3(.06, 1.6, .06), Props.OAK)
@@ -165,13 +162,8 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 
 
 func _hearth(model: Props, lantern: bool, out: bool) -> void:
-	var y: float = 1.14 if lantern else .18
 	if lantern:
-		model._box(Vector3.UP * .53, Vector3(.085, 1.06, .085), Props.OAK)
-		for height: float in [1.06, 1.38]:
-			model._vessel(model, Vector3.UP * height, .17, .135, .07, Props.IRON)
-		for side: int in [-1, 1]:
-			model._box(Vector3(.11 * side, 1.22, 0), Vector3(.025, .32, .025), Props.IRON)
+		model._put(model, "lantern_post_out" if out else "lantern_post")
 	else:
 		model._vessel(model, Vector3.UP * .055, .46, .42, .1, "29211e")
 		for i: int in 9:
@@ -182,9 +174,10 @@ func _hearth(model: Props, lantern: bool, out: bool) -> void:
 	var plume := Node3D.new()
 	plume.name = "Smoke" if out else "Flame"
 	model.add_child(plume)
-	plume.position.y = y
+	plume.position.y = .18
 	if lantern:
-		plume.scale = Vector3.ONE * .35
+		plume.position = Vector3(.24, 1.27, 0)
+		plume.scale = Vector3.ONE * .16
 	if out:
 		for i: int in 4:
 			var puff := SphereMesh.new()
