@@ -228,7 +228,7 @@
       "issue": 527,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "fonts",
@@ -255,9 +255,10 @@
         "tests/test_lettering.gd",
         "tests/test_lettering.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-23T08:59:05+00:00",
-      "slot": true
+      "note": "Идёт полный прогон",
+      "updated": "2026-12-23T08:59:24+00:00",
+      "slot": true,
+      "pr": 530
     },
     "NO-528": {
       "title": "Пробные бои: оценить боевую систему без прохождения",
