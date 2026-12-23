@@ -274,7 +274,7 @@
       "issue": 555,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "tools/payback.gd",
@@ -284,9 +284,10 @@
         "docs/index.md",
         "docs/reviews/payback-2026-12-23.md"
       ],
-      "note": "",
-      "updated": "2026-12-23T14:30:11+00:00",
-      "slot": true
+      "note": "Ждём проверки GitHub",
+      "updated": "2026-12-23T14:30:17+00:00",
+      "slot": true,
+      "pr": 557
     }
   }
 }
