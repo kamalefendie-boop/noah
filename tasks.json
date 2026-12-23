@@ -305,7 +305,17 @@
       "issue": 584,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/world_view.gd",
+        "scenes/death_gaze.gd",
+        "scenes/death_gaze.gd.uid",
+        "tests/test_death_gaze.gd",
+        "tests/test_death_gaze.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T18:38:23+00:00"
     }
   }
 }
