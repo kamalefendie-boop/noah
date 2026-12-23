@@ -106,7 +106,8 @@ def soften(names, v, b, w, tri, key, hands):
     chosen, result = select[group].astype('i'), out[group]
     triples = np.dtype((np.void, v.dtype.itemsize * 3))
     seam = np.isin(v.view(triples).ravel(), hands.view(triples).ravel())
-    chosen[seam], result[seam] = b[seam], w[seam]
+    # Импорт отбрасывает доли меньше 1/65535, поэтому сумма у шва — снова до единицы.
+    chosen[seam], result[seam] = b[seam], w[seam] / w[seam].sum(1, keepdims=True)
     return chosen, result
 
 

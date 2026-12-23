@@ -3,3 +3,5 @@
 assets/characters/**/*.glb filter=lfs diff=lfs merge=lfs -text
 # Обычным файлом, не через LFS (NO-496): хранилище LFS закрыто для облачных чатов Claude, файл 4,4 МБ.
 assets/characters/goblin_chief/goblin_chief_rigged.glb -filter -diff -merge -text
+# То же (NO-574): модель Ноя с ригом Mixamo, 55 МБ. Кто правит её с доступом к LFS, может вернуть под LFS.
+assets/characters/noah/noah_rigged.glb -filter -diff -merge -text
