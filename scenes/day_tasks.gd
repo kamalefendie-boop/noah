@@ -4,10 +4,11 @@ extends RefCounted
 
 const CONFIRM: String = "Ещё один щелчок — бросить дело."
 const STOPS: Dictionary = {
-	"noise": "Шум.", "noticed": "На меня смотрят.", "heard": "Новое в разговоре.",
+	"noise": "Шум.", "noticed": "На меня смотрят.", "heard": "Рядом говорят.",
 	"shooed": "Меня окликнули.", "alarm": "Тревога.", "caught": "Меня поймали.",
 	"combat": "Начался бой.", "collapse": "Свалился с ног.", "command": "Остановился.",
-	"done": "Поручение окончено."
+	"done": "Поручение окончено.",
+	"tired": "Ноги не держат. Лечь бы."
 }
 const PARTS: Dictionary = {
 	"morning": "утро", "noon": "день", "evening": "вечер", "night": "ночь", "deep_night": "глухая ночь"
@@ -83,6 +84,9 @@ class DayArc extends Label:
 static func stop_words(reason: String, step: int) -> String:
 	if reason == "waited":
 		return "Дождался: " + str(PARTS[Clock.day_part(step)])
+	if reason == "errand":
+		var what: String = str(Errands.current().get("text", ""))
+		return "Зовут: %s." % (what.left(1).to_lower() + what.substr(1)) if what != "" else ""
 	return str(STOPS.get(reason, ""))
 
 

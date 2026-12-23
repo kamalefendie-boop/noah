@@ -45,6 +45,8 @@ const OFFER_TEXTS: Dictionary = {
 	"give": "Отдать: {item}",
 	"promise": "Пообещать принести",
 	"refuse": "Принять наказание",
+	"refuse_flog": "Принять наказание — выпорют при всех",
+	"refuse_end": "Принять наказание — повесят",
 }
 static var _offer: Dictionary = {}
 ## Сначала окрик (решение автора 23.12.2026, #506: не понял, за что поймали). За место человек в первый
@@ -272,7 +274,9 @@ static func options() -> Array[Dictionary]:
 		out.append({"id": "give", "text": offer_text("give").replace("{item}", ArcData.item_name(wine))})
 	if can_promise(by):
 		out.append({"id": "promise", "text": offer_text("promise")})
-	out.append({"id": "refuse", "text": offer_text("refuse")})
+	# Чем это кончится, игрок должен знать до ответа (#537): порка и петля — не очередной подзатыльник.
+	var next: String = str(standing_with(by)["next"])
+	out.append({"id": "refuse", "text": offer_text("refuse_" + next if next in ["flog", "end"] else "refuse")})
 	return out
 
 
