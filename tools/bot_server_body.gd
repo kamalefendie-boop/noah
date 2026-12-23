@@ -18,7 +18,6 @@ extends Node
 ## Каждый ответ act несёт events — что Ной увидел, услышал, узнал (только то, что показала бы игра),
 ## и state. Мир и голову сервер меняет только командами игры (кроме rewind и new_game).
 
-const READ_TIMEOUT_MS: int = 3_600_000
 
 var _tcp: StreamPeerTCP = StreamPeerTCP.new()
 var _buf: String = ""

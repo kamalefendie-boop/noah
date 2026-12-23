@@ -15,7 +15,6 @@ var busy_bar: ProgressBar
 var edge_mark: Control
 ## Копилка у портрета (#120): очки — кружками, путь к следующему — четвертью круга.
 var bank: Label
-var journal_hint: Label
 ## Перо у портрета (#249): в «Людях» есть узнанное, которого игрок ещё не видел.
 var feather: Feather
 var _recognition: Tween

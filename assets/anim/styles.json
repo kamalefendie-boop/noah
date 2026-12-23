@@ -97,10 +97,9 @@
     "spearman": {"span":55,"width":34,"sway":2.9,"reach":0.949,"phase":0.16,"cycles":1},
     "sivy": {"span":49,"width":39,"sway":2.55,"reach":0.957,"phase":0.74,"cycles":2}
   },
-  "civilians": ["agnes_1", "agnes_2", "hilda", "laska", "matilda", "pia", "lia", "veronika"],
+  "civilians": ["agnes_2", "hilda", "laska", "matilda", "pia", "lia", "veronika"],
   "people": {
     "agnes_2": {"walk":"female","other":"walk","ratio":0.29,"idle":"calm","guard":"fists","guard_mix":0.78,"strike":"jab_left","hit":"hit_react_chest","hit_mix":0.75,"seconds":1.02},
-    "agnes_1": {"walk":"walk","other":"female","ratio":0.38,"idle":"watch","guard":"fists","guard_mix":0.78,"strike":"uppercut_right","hit":"guard","hit_mix":0.55,"seconds":1.03},
     "hilda": {"walk":"march","other":"female","ratio":0.26,"idle":"settled","guard":"fists","guard_mix":0.78,"strike":"body_punch_right","hit":"hit_react_body","hit_mix":0.62,"seconds":1.1},
     "laska": {"walk":"female","other":"march","ratio":0.36,"idle":"watch","guard":"fists","guard_mix":0.78,"strike":"cross_right","hit":"hit_react_face","hit_mix":0.43,"seconds":0.93},
     "matilda": {"walk":"walk","other":"march","ratio":0.33,"idle":"settled","guard":"fists","guard_mix":0.78,"strike":"hook_right","hit":"guard","hit_mix":0.41,"seconds":1.08},

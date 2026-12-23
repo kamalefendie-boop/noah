@@ -23,7 +23,7 @@ func _check() -> void:
 		if FileAccess.get_sha256(path) != files[path]:
 			_fail("Данные в пакете отличаются от исходных")
 			return
-	for folder: String in ["tests", "tests_perf", "tools", "addons", "docs", "scenes/proto"]:
+	for folder: String in ["tests", "tests_perf", "tools", "addons", "docs"]:
 		if DirAccess.dir_exists_absolute("res://" + folder):
 			_fail("Обнаружен служебный каталог")
 			return

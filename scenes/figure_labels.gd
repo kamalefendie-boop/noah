@@ -222,11 +222,6 @@ func _show_glyphs(world: Node3D) -> void:
 	_glyphs.show_rows(_glyph_rows)
 
 
-## Ряды значков, разложенные в этом кадре (для тестов и раскладки).
-func glyph_rows() -> Array[Dictionary]:
-	return _glyph_rows
-
-
 func _show_wounds(world: Node3D, body: Rect2, wounds: int) -> void:
 	Settings.load_once()
 	var size: Vector2 = Vector2(16.0 + WoundMarks.spacing(Settings.wound_drops) * (wounds - 1), 22.0)

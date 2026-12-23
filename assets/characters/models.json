@@ -7,13 +7,6 @@
     "sha256": "04ab91c39936805d77f36690935589754e15276ceb15548707ccb1c68978077b"
   },
   {
-    "name": "Агнес I",
-    "file": "agnes_1/agnes_1_rigged.glb",
-    "rigged": true,
-    "joints": 69,
-    "sha256": "f8feda4a087499f9550680c32d567769075802957018e72de38ab7fee2a6b8df"
-  },
-  {
     "name": "Агнес II",
     "file": "agnes_2/agnes_2_rigged.glb",
     "rigged": true,

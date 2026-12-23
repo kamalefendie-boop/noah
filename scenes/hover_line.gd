@@ -10,7 +10,6 @@ const ABOVE: int = 0
 const RIGHT: int = 1
 
 var side: int = ABOVE
-var _owner: Control
 var _shown_for: Control
 
 
