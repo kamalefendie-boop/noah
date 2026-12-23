@@ -168,6 +168,7 @@ func _show_start() -> void:
 		process_mode = Node.PROCESS_MODE_INHERIT
 		_fade.from_black())
 	add_child(start)
+	ArenaMenu.offer(start)
 
 
 func _prepare_scene() -> void:

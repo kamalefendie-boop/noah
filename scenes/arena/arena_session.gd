@@ -1,0 +1,110 @@
+class_name ArenaSession
+extends RefCounted
+## Пробные бои (#528): своя жизнь Ноя в отдельном профиле. Сохранение игрока, память дара и данные арок
+## не трогаются. Бои — data/arena.json, правила — обычные (Combat).
+
+const FILE: String = "res://data/arena.json"
+const PROFILE: String = "user://arena/"
+## Люди, которых в этом бою нет: Combat и вид не берут никого, у кого out не пуст.
+const AWAY: String = "away"
+
+
+static func data() -> Dictionary:
+	var d: Variant = ArcData.load_json(FILE)
+	return d if d is Dictionary else {}
+
+
+static func fights() -> Array:
+	return data().get("fights", [])
+
+
+static func find(id: String) -> Dictionary:
+	for f: Dictionary in fights():
+		if str(f["id"]) == id:
+			return f
+	return {}
+
+
+static func enter(profile: String = PROFILE) -> void:
+	DirAccess.make_dir_recursive_absolute(profile)
+	LoopManager.reset(profile + "save.json")
+	Outcomes.reset(profile + "gift.json")
+	Clock.reset()
+	World.reset()
+
+
+## Назад в игру: пути файлов и данные арки — как при запуске.
+static func leave() -> void:
+	Combat.no_quiet = false
+	Clock.reset()
+	LoopManager.reset(LoopManager.DEFAULT_SAVE_PATH)
+	Outcomes.reset(Outcomes.DEFAULT_GIFT_PATH)
+	World.reset()
+	WorldState.combat = {}
+	WorldState.quiet_combat = {}
+
+
+## Чистый мир с расстановкой боя. Возвращает ошибки данных боя (пусто — бой готов).
+static func set_up(id: String) -> Array[String]:
+	var errors: Array[String] = []
+	var f: Dictionary = find(id)
+	if f.is_empty():
+		errors.append("arena.json — нет боя «%s»" % id)
+		return errors
+	LoopManager.new_game(int(data().get("seed", 1)), true)
+	_empty_story()
+	var step: int = Clock.parse_time(str(f["time"]))
+	WorldState.step = step
+	WorldState.noah_fed_at = step
+	WorldState.noah_woke_at = step
+	WorldState.noah_frozen_until = 0
+	WorldState.noah_wounds = 0
+	WorldState.sneak = false
+	WorldState.path.clear()
+	WorldState.ground.clear()
+	WorldState.busy_action = ""
+	WorldState.noah_x = int(f["noah"][0])
+	WorldState.noah_y = int(f["noah"][1])
+	WorldState.noah_heading = int(f["noah"][2])
+	WorldState.noah_dir = WorldState.noah_heading
+	WorldState.items = {"hands": "", "pockets": (f.get("pockets", []) as Array).duplicate(), "knives": int(f["knives"])}
+	var near: Dictionary = f.get("people", {})
+	for code: String in WorldState.npcs:
+		var person: Dictionary = WorldState.npcs[code]
+		person["path"] = []
+		person["wounds"] = 0
+		if not near.has(code):
+			person["out"] = AWAY
+			continue
+		person["out"] = ""
+		person["x"] = int(near[code][0])
+		person["y"] = int(near[code][1])
+		person["dir"] = int(near[code][2])
+		(person["states"] as Dictionary)["awake"] = 1
+	Combat.combats[id] = Combat.compile_fight(id, f["fight"], errors)
+	Combat.no_quiet = not bool(f.get("quiet", false))
+	return errors
+
+
+## Кроме тихого боя, враги с самого начала знают, где Ной: иначе ждали бы, пока он выйдет сам.
+static func begin(id: String) -> void:
+	Combat.start(id)
+	if not Combat.is_active() or bool(find(id).get("quiet", false)):
+		return
+	var c: Dictionary = WorldState.combat
+	var at: Vector2i = CombatGrid.noah(c)
+	for uid: String in Combat.unit_ids(c):
+		if Combat.opponents(c, Combat.NOAH, uid):
+			(c["units"][uid]["seen"] as Dictionary)[Combat.NOAH] = [at.x, at.y]
+
+
+## События, поручения и замыслы арки в пробном бою молчат.
+static func _empty_story() -> void:
+	Errands.errands.clear()
+	WorldState.errand.clear()
+	WorldState.auto_errand = false
+	Thoughts.clear()
+	Timeline.by_step.clear()
+	Timeline.reactive.clear()
+	WorldState.event_queue.clear()
+	Outcomes._end_if.clear()  # арка по условию мира здесь не кончается

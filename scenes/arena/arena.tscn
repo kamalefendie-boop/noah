@@ -1,0 +1,19 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/arena/arena.gd" id="1_main"]
+[ext_resource type="Script" path="res://scenes/camera_follow.gd" id="2_camera"]
+
+[ext_resource type="Script" path="res://pigment81/profile.gd" id="3_profile"]
+[ext_resource type="Script" path="res://lean80/attach.gd" id="4_detail"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="CameraFollow" type="Node" parent="."]
+script = ExtResource("2_camera")
+
+[node name="CompactColour" type="Node" parent="."]
+script = ExtResource("3_profile")
+
+[node name="CameraBudget" type="Node" parent="."]
+script = ExtResource("4_detail")
