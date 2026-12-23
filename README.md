@@ -29,6 +29,6 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
-| [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | Свободно | — |  |
+| [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | В работе | agent-94490bd96fd0673a | fonts, scenes/lettering.gd, scenes/lettering.gd.uid, scenes/engraving.gd, scenes/serif.gd, scenes/exploration/ink.gd, scenes/hud.gd, scenes/hover_line.gd, scenes/dialogue_view.gd, scenes/dialogue_panel.gd, scenes/noah_page.gd, scenes/people_page.gd, scenes/death_album.gd, scenes/memory_page.gd, scenes/skill_cards.gd, scenes/pause_menu.gd, scenes/start_menu.gd, core/display.gd, tools/build_fonts.py, tests/test_skill_cards.gd, tests/test_ui_overlaps.gd |
 | [NO-528](https://github.com/kamalefendie-boop/noah/issues/528) | Пробные бои: оценить боевую систему без прохождения | В работе | agent-733f1fce8ed5b04f | scenes/arena, data/arena.json, core/combat.gd, scenes/main.gd, tests/test_arena.gd, tests/test_arena.gd.uid |
 | [NO-529](https://github.com/kamalefendie-boop/noah/issues/529) | Движение без остановок на каждой клетке | Свободно | — |  |
