@@ -229,7 +229,7 @@
       "issue": 584,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/world_view.gd",
@@ -238,9 +238,10 @@
         "tests/test_death_gaze.gd",
         "tests/test_death_gaze.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-23T19:54:45+00:00",
-      "slot": true
+      "note": "Взгляд на убийцу",
+      "updated": "2026-12-23T19:54:48+00:00",
+      "slot": true,
+      "pr": 589
     },
     "NO-585": {
       "title": "Бой: рывок, обмен за усталость, нож за 2 шага",
