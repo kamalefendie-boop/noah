@@ -33,6 +33,9 @@ var _menu: CanvasLayer
 var _show: DeathShow
 ## Звук костра по расстоянию (#432).
 var fire: FireSound
+## Вода от самой воды и живые звуки: занятия людей, природа, голоса в бою (#538).
+var water: WaterSound
+var life: LivingSounds
 
 
 func _ready() -> void:
@@ -55,8 +58,14 @@ func _ready() -> void:
 	add_child(_music)
 	fire = FireSound.new()
 	add_child(fire)
+	water = WaterSound.new()
+	add_child(water)
+	life = LivingSounds.new()
+	add_child(life)
 	World.ticked.connect(_on_ticked)
-	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void: play_step("step_npc", cell, true))
+	Perception.footstep.connect(func(cell: Vector2i, _r: int) -> void:
+		life.gear_step(cell)
+		play_step("step_npc", cell, true))
 	Perception.caught.connect(func(who: String, _what: String) -> void: _play_from_person("caught", who))
 	Perception.body_found.connect(func(finder: String, _v: String) -> void: _play_from_person("alarm", finder))
 	Perception.startled.connect(func(_it: String) -> void: play("startle"))
@@ -293,14 +302,17 @@ func _by_prefix(section: String, code: String) -> String:
 	return str(map[best]) if best != "" else ""
 
 
-## Слово над бойцом — от места бойца (#534); над Ноем или без бойца — посередине.
+## Слово над бойцом — от места бойца (#534); над Ноем или без бойца — посередине. Раненый и убитый
+## ещё и подают голос — свой у Ноя, мужчин, женщин и гоблинов (#538, data/living_sounds.json → voices).
 func _combat_word(word: String, who: String = "") -> void:
 	var event: String = str((data.get("combat_words", {}) as Dictionary).get(word, ""))
+	var cry: String = life.voice_event(who, word)
 	var at: Variant = fighter_at(who) if who != Combat.NOAH else null
-	if at is Vector3:
-		play_at(event, at as Vector3)
-	else:
-		play(event)
+	for one: String in [event, cry]:
+		if at is Vector3:
+			play_at(one, at as Vector3)
+		else:
+			play(one)
 
 
 func _on_node_shown(dialogue: String, _node: String) -> void:
@@ -333,6 +345,8 @@ func _process(delta: float) -> void:
 	var state: String = music_state()
 	ear.follow(state not in ["menu", "death"] and is_instance_valid(get_viewport().get_camera_3d()))
 	fire.advance(delta, state in ["menu", "death"])
+	water.advance(delta, state in ["menu", "death"])
+	life.advance(delta, state in ["menu", "death"])
 	if state == "menu":
 		_set_loop(_music, "_music_event", _music_slot("menu"))
 
@@ -343,6 +357,7 @@ func _on_ticked() -> void:
 	if cell != _noah_cell:
 		if _noah_cell.x > -99999 and (cell - _noah_cell).length() < 2.0:
 			play_step(gait_event(), cell)
+			life.noah_stepped(cell)
 		_noah_cell = cell
 	# Смерть без показа (срыв, конец игры) не шлёт flashback_done — музыка не должна пропасть.
 	if _death and not (is_instance_valid(_show) and _show.blocking()):

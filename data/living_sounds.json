@@ -1,0 +1,48 @@
+{
+	"_note": "Живые звуки (#538, поручение автора 23.12.2026): люди за делом, природа, голоса в бою. Играет scenes/living_sounds.gd; файлы — assets/sound, громкость и слышимость (near, far) — у событий в data/sounds.json. every — пауза между звуками, секунды настоящего времени: от и до. Случай — свой счётчик, мир и повтор жизни этого не видят.",
+	"_people": "Занятие (activities.json) → строки {sounds — по кругу, every, woman — только женщинам true или мужчинам false}. Звук — от самого человека, пока он на месте за делом. Скрытные занятия (hide, flee, fetch, mock, rummage, watch_noah, check_noah, fetch_noah, report) молчат нарочно: звук не должен выдавать то, чего Ной не знает.",
+	"people": {
+		"cook": [{"sounds": ["life_cook", "life_boil", "life_pot"], "every": [4, 9]}],
+		"help": [{"sounds": ["life_cook", "life_pot"], "every": [8, 15]}],
+		"serve": [{"sounds": ["life_dish"], "every": [6, 12]}],
+		"dine": [{"sounds": ["life_dish", "life_eat", "life_drink"], "every": [6, 13]}],
+		"feast": [{"sounds": ["life_dish", "life_uncork", "life_drink", "life_eat"], "every": [5, 11]}, {"sounds": ["life_giggle"], "every": [18, 40], "woman": true}],
+		"drink": [{"sounds": ["life_drink", "life_uncork"], "every": [6, 13]}],
+		"train": [{"sounds": ["life_swing", "life_train"], "every": [1.6, 3.6]}],
+		"count": [{"sounds": ["life_coins"], "every": [4, 9]}],
+		"sew": [{"sounds": ["life_sew"], "every": [4, 9]}],
+		"wash": [{"sounds": ["life_wash"], "every": [2.5, 6]}],
+		"sleep": [{"sounds": ["life_snore"], "every": [5, 9], "woman": false}],
+		"heal": [{"sounds": ["life_vial"], "every": [7, 14]}],
+		"herbs": [{"sounds": ["life_herbs"], "every": [5, 10]}],
+		"snares": [{"sounds": ["life_herbs"], "every": [8, 16]}],
+		"work": [{"sounds": ["life_paper", "life_gear"], "every": [9, 18]}],
+		"rest": [{"sounds": ["life_gear"], "every": [18, 36]}, {"sounds": ["life_cough"], "every": [35, 80], "woman": false}],
+		"sit": [{"sounds": ["life_gear"], "every": [18, 36]}, {"sounds": ["life_cough"], "every": [35, 80], "woman": false}],
+		"guard": [{"sounds": ["life_gear"], "every": [14, 30]}, {"sounds": ["life_cough"], "every": [40, 90], "woman": false}],
+		"watch": [{"sounds": ["life_gear"], "every": [14, 30]}, {"sounds": ["life_cough"], "every": [40, 90], "woman": false}],
+		"entertain": [{"sounds": ["life_giggle"], "every": [14, 32], "woman": true}]
+	},
+	"_nature": "Часть суток → редкие звуки: вокруг Ноя на расстоянии ring (клетки, от и до) или у ближайшей воды (at: water, если вода слышна). Веток и шагов здесь нет нарочно: они читались бы как человек рядом.",
+	"ring": [6, 12],
+	"nature": {
+		"morning": [{"sound": "nature_bird", "every": [6, 16]}, {"sound": "nature_crow", "every": [50, 110]}, {"sound": "nature_plop", "every": [9, 22], "at": "water"}],
+		"noon": [{"sound": "nature_bird", "every": [12, 30]}, {"sound": "nature_grasshopper", "every": [14, 32]}, {"sound": "nature_plop", "every": [9, 22], "at": "water"}],
+		"evening": [{"sound": "nature_bird", "every": [25, 55]}, {"sound": "nature_crow", "every": [45, 100]}, {"sound": "nature_plop", "every": [8, 18], "at": "water"}],
+		"night": [{"sound": "nature_cricket", "every": [9, 22]}, {"sound": "nature_plop", "every": [10, 24], "at": "water"}],
+		"deep_night": [{"sound": "nature_cricket", "every": [16, 38]}, {"sound": "nature_plop", "every": [14, 30], "at": "water"}]
+	},
+	"_voices": "Слово над бойцом → чей голос: noah, man, woman или вид бойца (kinds.json). Смерть Ноя молчит нарочно: у неё свой звук (assets/audio/return).",
+	"voices": {
+		"noah": {"ранен": "cry_noah_hurt", "в спину": "cry_noah_hurt"},
+		"man": {"ранен": "cry_man_hurt", "в спину": "cry_man_hurt", "убит": "cry_man_dead"},
+		"woman": {"ранен": "cry_woman_hurt", "в спину": "cry_woman_hurt", "убит": "cry_woman_dead"},
+		"goblin": {"ранен": "cry_goblin_hurt", "в спину": "cry_goblin_hurt", "убит": "cry_goblin_dead"}
+	},
+	"_foes": "Враги подают голос посреди боя — по очереди и только те, кого Ной видит.",
+	"foes": {"every": [4, 9], "sounds": {"goblin": "cry_goblin_threat"}},
+	"_breath": "Ной тяжело дышит, пока за ним гонятся.",
+	"breath": {"sound": "noah_breath", "every": [1.1, 1.7]},
+	"_gear": "Броня человека (npcs.json → armor) → звук снаряжения вместе с его шагом.",
+	"gear": {"plate": "gear_plate"}
+}
