@@ -1,12 +1,16 @@
 {
-	"_note": "Шаблоны кусков истории для Драматурга (решение автора 18.12; #312). Общие для всех арок, без сюжета: роли подбираются из людей на месте по чертам (traits.json) и условиям. Включаются в арке полем drama.json → templates: true; ручные куски арки (события с piece) главнее — шаблоны только добивают план цикла. Поля: strength (light/medium/strong), time «ЧЧ:ММ», about_noah — кусок про Ноя (открывается заметностью), near_noah — сцена с Ноем: роли стоят рядом с ним, cast {роль: {traits — все эти черты, not_traits — ни одной из этих, if — условия, {self} — он сам}}, if — условия на всех вместе, then — последствия языка мира, says — реплики [{who: \"{роль}\", text}] (слышны, если Ной рядом). В свой час роли должны не спать и стоять рядом друг с другом: нет — подбираются заново, а сцена ждёт до двух часов. В строках {роль} — код человека.",
+	"_note": "Шаблоны кусков истории для Драматурга (решение автора 18.12; #312). Общие для всех арок, без сюжета: роли подбираются из людей на месте по чертам (traits.json) и условиям. Включаются в арке полем drama.json → templates: true; ручные куски арки (события с piece) главнее — шаблоны только добивают план цикла. Поля: strength (light/medium/strong), time «ЧЧ:ММ», about_noah — кусок про Ноя (открывается заметностью), near_noah — сцена с Ноем: роли стоят рядом с ним, cast {роль: {traits — все эти черты, not_traits — ни одной из этих, if — условия, {self} — он сам}}, if — условия на всех вместе, then — последствия языка мира, says — реплики [{who: \"{роль}\", text}] (слышны, если Ной рядом) или список таких списков — варианты слов: идут по кругу, следующий — когда Ной услышал прежний (решение автора 23.12, #591); говорящий и тот, к кому он обращается, бывают и женщиной — слова без рода. В свой час роли должны не спать и стоять рядом друг с другом: нет — подбираются заново, а сцена ждёт до двух часов. В строках {роль} — код человека.",
 	"templates": {
 		"night_rummage": {
 			"strength": "light",
 			"time": "23:40",
 			"cast": {"thief": {"traits": ["greedy"]}, "owner": {"not_traits": ["greedy"]}},
 			"then": ["did:{thief}.theft", "trust:{owner}.{thief}-1"],
-			"says": [{"who": "{owner}", "text": "Кто опять рылся в моём мешке? Найду — руки оборву."}]
+			"says": [
+				[{"who": "{owner}", "text": "Кто опять рылся в моём мешке? Найду — руки оборву."}],
+				[{"who": "{owner}", "text": "Узел не мой. Я вяжу иначе. Кто лазил?"}],
+				[{"who": "{owner}", "text": "Мешок был у головы, а теперь в ногах. Сам пришёл?"}]
+			]
 		},
 		"cards_quarrel": {
 			"strength": "light",
@@ -14,8 +18,9 @@
 			"cast": {"winner": {"traits": ["greedy"]}, "loser": {"traits": ["drinks"]}},
 			"then": ["trust:{loser}.{winner}-1", "trust:{winner}.{loser}-1", "noise:{loser},4"],
 			"says": [
-				{"who": "{loser}", "text": "Крапленые у тебя кости, вот что я скажу."},
-				{"who": "{winner}", "text": "Проиграл — плати. Или язык прикуси."}
+				[{"who": "{loser}", "text": "Крапленые у тебя кости, вот что я скажу."}, {"who": "{winner}", "text": "Проигрыш есть проигрыш. Плати. Или язык прикуси."}],
+				[{"who": "{loser}", "text": "Третий раз подряд шестёрки. Так не бывает."}, {"who": "{winner}", "text": "Бывает. Когда пьёшь, а не считаешь."}],
+				[{"who": "{loser}", "text": "Сапоги не в счёт! Слышишь? Не в счёт!"}, {"who": "{winner}", "text": "Все слышали: в счёт. Разувайся."}]
 			]
 		},
 		"drunk_brawl": {
@@ -24,14 +29,22 @@
 			"cast": {"drunk": {"traits": ["drinks"]}, "other": {"not_traits": ["drinks"]}},
 			"if": ["trust:{drunk}.{other}<0"],
 			"then": ["start_brawl:{drunk},{other}", "noise:{drunk},8", "did:{drunk}.assault"],
-			"says": [{"who": "{drunk}", "text": "Ты на меня как смотришь, а? Как смотришь?"}]
+			"says": [
+				[{"who": "{drunk}", "text": "Ты на меня как смотришь, а? Как смотришь?"}],
+				[{"who": "{drunk}", "text": "Повтори. Нет, ты вслух повтори, чтоб все слышали!"}],
+				[{"who": "{drunk}", "text": "Это моё место. Встать, говорю!"}]
+			]
 		},
 		"night_noise": {
 			"strength": "light",
 			"time": "23:10",
 			"cast": {"light_sleeper": {"traits": ["hates_night_noise"]}, "loud": {"traits": ["drinks"]}},
 			"then": ["trust:{light_sleeper}.{loud}-1"],
-			"says": [{"who": "{light_sleeper}", "text": "Заткнись уже! Люди спят!"}]
+			"says": [
+				[{"who": "{light_sleeper}", "text": "Заткнись уже! Люди спят!"}],
+				[{"who": "{light_sleeper}", "text": "Ещё один звук — и досыпать будешь в реке."}],
+				[{"who": "{light_sleeper}", "text": "Ночь на дворе! Горло тебе заткнуть — или так замолчишь?"}]
+			]
 		},
 		"thief_named": {
 			"strength": "medium",
@@ -39,42 +52,66 @@
 			"cast": {"accuser": {"traits": ["hates_thieves"]}, "suspect": {"traits": ["greedy"]}},
 			"if": ["knows_of:{accuser}.{suspect}.theft"],
 			"then": ["trust:{accuser}.{suspect}-2", "fear:{suspect}.{accuser}+1"],
-			"says": [{"who": "{accuser}", "text": "Я знаю, чьих это рук дело. Ещё раз — и при всех."}]
+			"says": [
+				[{"who": "{accuser}", "text": "Я знаю, чьих это рук дело. Ещё раз — и при всех."}],
+				[{"who": "{accuser}", "text": "У тебя в мешке чужое. Вернёшь до вечера — промолчу."}],
+				[{"who": "{accuser}", "text": "Руки у тебя длинные. Укоротить недолго."}]
+			]
 		},
 		"idler_shouted_at": {
 			"strength": "light",
 			"time": "10:15",
 			"cast": {"boss": {"traits": ["hates_idlers", "punishes"]}, "idler": {"not_traits": ["hates_idlers"]}},
 			"then": ["fear:{idler}.{boss}+1", "trust:{idler}.{boss}-1"],
-			"says": [{"who": "{boss}", "text": "Солнце высоко, а дело стоит. Ну, живо!"}]
+			"says": [
+				[{"who": "{boss}", "text": "Солнце высоко, а дело стоит. Ну, живо!"}],
+				[{"who": "{boss}", "text": "Сидим? Кто сидит, тот не ест."}],
+				[{"who": "{boss}", "text": "Второй раз мимо иду — и второй раз руки пустые."}]
+			]
 		},
 		"dark_fright": {
 			"strength": "light",
 			"time": "00:20",
 			"cast": {"scared": {"traits": ["fears_dark"]}},
 			"then": ["noise:{scared},6"],
-			"says": [{"who": "{scared}", "text": "Кто там? Кто ходит? Отзовись!"}]
+			"says": [
+				[{"who": "{scared}", "text": "Кто там? Кто ходит? Отзовись!"}],
+				[{"who": "{scared}", "text": "Тихо! Там, за палаткой… Дышит кто-то."}],
+				[{"who": "{scared}", "text": "Огня! Дайте огня, не видно же ничего!"}]
+			]
 		},
 		"bad_omen": {
 			"strength": "light",
 			"time": "19:30",
 			"cast": {"seer": {"traits": ["superstitious"]}, "listener": {}},
 			"then": ["fear:{listener}.{seer}+1"],
-			"says": [{"who": "{seer}", "text": "Ворон над палатками кружит. Быть покойнику до новой луны."}]
+			"says": [
+				[{"who": "{seer}", "text": "Ворон над палатками кружит. Быть покойнику до новой луны."}],
+				[{"who": "{seer}", "text": "Соль просыпалась, и ветер её унёс. Кого-то недосчитаемся."}],
+				[{"who": "{seer}", "text": "Свеча погасла, а ветра не было. За кем-то пришли."}]
+			]
 		},
 		"old_debt": {
 			"strength": "light",
 			"time": "18:10",
 			"cast": {"lender": {"traits": ["greedy"]}, "debtor": {"traits": ["drinks"]}},
 			"then": ["trust:{debtor}.{lender}-1", "fear:{debtor}.{lender}+1"],
-			"says": [{"who": "{lender}", "text": "За тобой долг с прошлой недели. Я помню."}]
+			"says": [
+				[{"who": "{lender}", "text": "За тобой долг с прошлой недели. Я помню."}],
+				[{"who": "{lender}", "text": "Две монеты. Завтра будет три. Считать умеешь?"}],
+				[{"who": "{lender}", "text": "Пить есть на что, а отдать не с чего?"}]
+			]
 		},
 		"bully_the_weak": {
 			"strength": "medium",
 			"time": "16:40",
 			"cast": {"bully": {"traits": ["hits_weak"]}, "victim": {"not_traits": ["armed"]}},
 			"then": ["fear:{victim}.{bully}+1", "trust:{victim}.{bully}-1", "did:{bully}.cruel"],
-			"says": [{"who": "{bully}", "text": "С дороги. Ещё раз под ноги попадёшься — пожалеешь."}]
+			"says": [
+				[{"who": "{bully}", "text": "С дороги. Ещё раз под ноги попадёшься — пожалеешь."}],
+				[{"who": "{bully}", "text": "Глаза в землю. Вот так. Так и ходи."}],
+				[{"who": "{bully}", "text": "Это теперь моё. Возразишь?"}]
+			]
 		},
 		"grudge_fight": {
 			"strength": "strong",
@@ -82,7 +119,11 @@
 			"cast": {"a": {"traits": ["armed"]}, "b": {"traits": ["armed"]}},
 			"if": ["trust:{a}.{b}<=-2"],
 			"then": ["start_brawl:{a},{b}", "noise:{a},10", "did:{a}.assault"],
-			"says": [{"who": "{a}", "text": "Давно напрашивался. Ну, давай."}]
+			"says": [
+				[{"who": "{a}", "text": "Давно к этому шло. Ну, давай."}],
+				[{"who": "{a}", "text": "Хватит слов. Железо при тебе — доставай."}],
+				[{"who": "{a}", "text": "Один из нас утра не увидит. Я своё увижу."}]
+			]
 		},
 		"watching_the_boy": {
 			"strength": "medium",
@@ -90,7 +131,11 @@
 			"about_noah": true,
 			"cast": {"watcher": {"traits": ["punishes"]}},
 			"then": ["trust:{watcher}-1"],
-			"says": [{"who": "{watcher}", "text": "Мальчишка что-то крутит. Пригляжу за ним."}]
+			"says": [
+				[{"who": "{watcher}", "text": "Мальчишка что-то крутит. Пригляжу за ним."}],
+				[{"who": "{watcher}", "text": "Где мальчишка? Вечно он там, где не надо."}],
+				[{"who": "{watcher}", "text": "Этот тихий. За тихими глаз нужен."}]
+			]
 		},
 		"quiet_kindness": {
 			"strength": "light",
@@ -98,7 +143,11 @@
 			"near_noah": true,
 			"cast": {"kind": {"not_traits": ["hits_weak", "greedy"], "if": ["trust:{self}>=0"]}},
 			"then": ["trust:{kind}+1"],
-			"says": [{"who": "{kind}", "text": "На, доешь. Только не болтай, откуда взял."}]
+			"says": [
+				[{"who": "{kind}", "text": "На, доешь. Только не болтай, откуда взял."}],
+				[{"who": "{kind}", "text": "Сядь, посиди. Никто не хватится."}],
+				[{"who": "{kind}", "text": "Руки-то в трещинах. Жиром помажь, заживут."}]
+			]
 		}
 	}
 }

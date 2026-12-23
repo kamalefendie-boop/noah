@@ -1,8 +1,9 @@
 class_name Designs
 extends RefCounted
 ## Замыслы именных (каркас 14.12, раздел 12 «Живые персонажи»; #127). Данные — <арка>/designs.json:
-## у человека желание и страх (грани на странице «Люди», узнаются, как черты: shows — проявление в мире,
-## Faces), противоречие (только для автора), стадии замысла — шаги к желанию: условие на мир (if) →
+## у человека желание и страх — тайны: грани на странице «Люди», со стороны их не видно (решение автора
+## 23.12.2026, #591), Ной узнаёт их из дела или разговора — через двери (doors, told); противоречие
+## (только для автора), стадии замысла — шаги к желанию: условие на мир (if) →
 ## последствия (then); распорядок стадии пишется в schedules.json условием plan:кто==стадия. К желанию
 ## человек идёт сам: раз в игровую минуту (World) берётся следующая стадия, если её условие верно.
 ## Выбыл человек — нить обрывается на своей стадии. Нить опирается не больше чем на двух людей (leans_on);
@@ -16,6 +17,14 @@ const MAX_LEANS: int = 2
 
 ## Кто -> {leans_on, main: [{id, if, then}], fallback: [...], results: [{id, label, if}]}; порядок — по коду.
 static var _plans: Dictionary = {}
+
+## Чем открывается тайна (doors): fact:<факт или догадка> — Ной сам узнал или понял (дело, находка,
+## признание); talk:<разговор>.<узел> — услышал реплику узла; said:<код реплики> — подслушал реплику
+## события целиком (код — её id, по умолчанию «<событие>_<номер с нуля>»). Сказал сам человек — тайна
+## узнана целиком, сказал о нём другой — слух, половина. Всё это помнит голова, своего состояния нет.
+const DOORS: Array[String] = ["fact", "talk", "said"]
+## Кто -> {грань: [{keys: [[ключ, сам ли сказал]], k}]}.
+static var _doors: Dictionary = {}
 
 
 ## Слово языка условий замыслов (реестр систем, шаг 3; #235): plan:кто==стадия — нить сейчас на стадии,
@@ -47,7 +56,13 @@ static func _check_plan(c: Dictionary) -> bool:
 
 static func load_arc(errors: Array[String]) -> void:
 	_plans = {}
+	_doors = {}
 	var data: Dictionary = ArcData.designs()
+	var speakers: Dictionary = {}
+	if not data.is_empty():
+		for id: String in Timeline.events:
+			for l: Variant in Timeline.events[id]["lines"]:
+				speakers[str((l as Dictionary)["id"])] = str((l as Dictionary)["who"])
 	var people: Array = data.keys()
 	people.sort()
 	for who: Variant in people:
@@ -66,9 +81,19 @@ static func load_arc(errors: Array[String]) -> void:
 		if leans.size() > MAX_LEANS:
 			errors.append("%s — нить опирается не больше чем на %d людей (leans_on)" % [at, MAX_LEANS])
 		for fc: String in StateSchema.DESIGN_FACETS:
-			if not d.has(fc) or str((d[fc] as Dictionary).get("label", "")) == "" \
-					or ((d[fc] as Dictionary).get("shows", []) as Array).is_empty():
-				errors.append("%s — %s: нужны label и shows (как мир показывает его)" % [at, fc])
+			var secret: Dictionary = d.get(fc, {})
+			if secret.has("shows"):
+				errors.append("%s — %s: shows не бывает — тайну не видно со стороны, нужны doors" % [at, fc])
+			var doors: Array[Dictionary] = []
+			for door: Variant in secret.get("doors", []):
+				var parsed: Dictionary = _door(w, str(door), speakers, "%s — %s" % [at, fc], errors)
+				if not parsed.is_empty():
+					doors.append(parsed)
+			if str(secret.get("label", "")) == "" or doors.is_empty():
+				errors.append("%s — %s: нужны label и хоть одна дверь (doors), иначе тайну не узнать" % [at, fc])
+			if not _doors.has(w):
+				_doors[w] = {}
+			_doors[w][fc] = doors
 		var seen: Dictionary = {}
 		var branches: Dictionary = {}
 		for b: String in [MAIN, FALLBACK]:
@@ -103,7 +128,61 @@ static func load_arc(errors: Array[String]) -> void:
 		_plans[w] = {"leans_on": leans, MAIN: branches[MAIN], FALLBACK: branches[FALLBACK], "results": ends}
 
 
-## Желание или страх человека (facet — StateSchema.WANT / FEAR): {label, shows} или пусто.
+static func _door(who: String, text: String, speakers: Dictionary, at: String, errors: Array[String]) -> Dictionary:
+	var kind: String = text.get_slice(":", 0)
+	var arg: String = text.substr(kind.length() + 1)
+	var keys: Array = []
+	match kind:
+		"fact":
+			if (Rules.ctx()["facts"] as Dictionary).has(arg):
+				keys.append([arg, true])
+		"talk":
+			var did: String = arg.get_slice(".", 0)
+			var node: String = arg.substr(did.length() + 1)
+			var lines: Array = (((Dialogues.dialogues.get(did, {}) as Dictionary).get("nodes", {}) as Dictionary)
+					.get(node, {}) as Dictionary).get("lines", [])
+			for i: int in range(lines.size()):
+				keys.append(["%s:%s:%d" % [did, node, i], str((lines[i] as Dictionary)["who"]) == who])
+		"said":
+			if speakers.has(arg):
+				keys.append([arg, str(speakers[arg]) == who])
+		_:
+			errors.append("%s: дверь бывает %s — «%s»" % [at, ", ".join(DOORS), text])
+			return {}
+	if keys.is_empty():
+		errors.append("%s: нет такого факта, узла разговора или реплики — «%s»" % [at, text])
+		return {}
+	return {"k": kind, "keys": keys}
+
+
+## Люди с замыслами, по коду.
+static func with_secrets() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(_doors.keys())
+	return out
+
+
+## Что Ной уже знает о тайне человека по дверям, которые открыл: 0, Faces.HEARD (сказал другой) или
+## Faces.SEEN (узнал сам или сказал он сам). Только читает голову.
+static func told(who: String, name: String) -> int:
+	var best: int = 0
+	for door: Dictionary in (_doors.get(who, {}) as Dictionary).get(name, []):
+		for key: Variant in door["keys"]:
+			var id: String = str((key as Array)[0])
+			var known: bool = false
+			match str(door["k"]):
+				"fact":
+					known = Head.facts.has(id)
+				"talk":
+					known = Head.heard.has(id)
+				"said":
+					known = (Head.fragments.get(id, []) as Array).size() >= str(Timeline.line_text.get(id, "")).split("|").size()
+			if known:
+				best = maxi(best, Faces.SEEN if bool((key as Array)[1]) else Faces.HEARD)
+	return best
+
+
+## Желание или страх человека (facet — StateSchema.WANT / FEAR): {label, doors} или пусто.
 static func facet(who: String, name: String) -> Dictionary:
 	return (ArcData.designs().get(who, {}) as Dictionary).get(name, {})
 

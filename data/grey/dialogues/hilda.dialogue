@@ -10,6 +10,7 @@ using World
 - Что у тебя покупала Вероника? [if check("fact:veronika_buys") /] [#leverage, #uses=veronika_buys, #lie=matilda] [ID:g_hilda_veronika] => veronika
 - Чей это башмак? [if check("item:shoe") /] [ID:g_hilda_shoe] => shoe
 - Отчего умер прежний капитан? [if check("fact:matilda_blames_laska") /] [#risky] [ID:g_hilda_mercer] => mercer
+- Про меня шепчут: колдун. [if check("count:witchcraft>=1") /] [ID:g_hilda_witch] => witch
 - Ничего. [ID:g_hilda_bye] => END
 
 ~ herb
@@ -56,4 +57,11 @@ do apply("learn:girls_missing")
 Хильда: От живота. [#mood=wary]
 Хильда: Матильда языком метёт? Скажи ей — пусть пьёт молча.
 Хильда: И ты не спрашивай. Живее будешь.
+Хильда: За такие слова сперва знахарку жгут. А уж потом разбираются.
+=> END
+
+~ witch
+Хильда: Тише ты. [#mood=afraid]
+Хильда: Где нашли колдуна, там и травницу ищут. Хворост на двоих не дороже.
+Хильда: Чего не должен знать — того и не знаешь. Понял?
 => END

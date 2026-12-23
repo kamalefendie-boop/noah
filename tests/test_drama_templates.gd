@@ -167,14 +167,77 @@ func test_same_world_same_plan_after_restore() -> void:
 	assert_eq(DramaState.of().drama["inst"], first["inst"], "роли переживают снимок")
 
 
+## Слова сцены: Ной рядом с тем, кто говорит, и слышит; играет сцену cycle раз подряд (по разу за цикл).
+func _play(cycle: int) -> String:
+	var who: String = ArcData.npc_codes()[0]
+	(WorldState.npcs[who]["states"] as Dictionary)["awake"] = 1
+	WorldState.npcs[who]["x"] = 5
+	WorldState.npcs[who]["y"] = 5
+	var iid: String = "tpl:t:%d" % cycle
+	if not DramaState.of().drama.has("inst"):
+		DramaState.of().drama["inst"] = {}
+	DramaState.of().drama["inst"][iid] = {"t": "t", "cast": {"x": who}}
+	var words: Array[String] = []
+	var hear: Callable = func(_who: String, text: String) -> void: words.append(text)
+	Perception.overheard.connect(hear)
+	Drama._fire_template(iid, WorldState.step)
+	Perception.overheard.disconnect(hear)
+	return " ".join(words)
+
+
+const WORDS: Dictionary = {"templates": {"t": {"strength": "light", "time": "20:00", "cast": {"x": {}},
+		"says": [[{"who": "{x}", "text": "Раз."}], [{"who": "{x}", "text": "Два."}], [{"who": "{x}", "text": "Три."}]]}}}
+
+
+## Слова чередуются (решение автора 23.12; #591): пока не прозвучали все, повтора нет.
+func test_words_take_turns() -> void:
+	assert_eq(_use(DRAMA, WORDS), [] as Array[String])
+	WorldState.noah_x = 6
+	WorldState.noah_y = 5
+	var heard: Array[String] = []
+	for i: int in range(6):
+		heard.append(_play(i))
+	var first: Array[String] = heard.slice(0, 3)
+	first.sort()
+	assert_eq(first, ["Два.", "Раз.", "Три."] as Array[String], "три раза — три разных")
+	assert_eq(heard.slice(3), heard.slice(0, 3), "дальше — по тому же кругу")
+
+
+## Ной далеко — слов не слышал, очередь не двигается. Возврат — те же слова; новый цикл и снимок её помнят.
+func test_words_wait_for_noah_and_survive_the_loop() -> void:
+	_use(DRAMA, WORDS)
+	DramaState.of().drama = {"cycle": 0, "notice": 0, "plan": [], "held": [], "done": []}
+	WorldState.noah_x = 40
+	WorldState.noah_y = 30
+	assert_eq(_play(0), "")
+	assert_false(DramaState.of().drama.has("said"), "не слышал — не сказано")
+	WorldState.noah_x = 6
+	WorldState.noah_y = 5
+	var before: Dictionary = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
+	var one: String = _play(1)
+	WorldState.restore(before)
+	assert_eq(_play(1), one, "вернулся — услышал то же")
+	WorldState.restore(JSON.parse_string(JSON.stringify(WorldState.snapshot())))
+	Drama._plan(1, 4 * Clock.STEPS_PER_DAY)
+	assert_eq(DramaState.of().drama["said"], {"t": 1}, "новый цикл и сохранение помнят, что сказано")
+	assert_ne(_play(2), one)
+
+
+func test_shipped_templates_have_three_wordings() -> void:
+	_use(DRAMA)
+	for tid: Variant in Drama._templates:
+		assert_eq((Drama._templates[tid]["says"] as Array).size(), 3, str(tid))
+
+
 func test_bad_templates_are_reported() -> void:
 	var tpls: Dictionary = {"templates": {
 		"bad_field": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "oops": 1},
 		"bad_trait": {"strength": "light", "time": "20:00", "cast": {"x": {"traits": ["no_such_trait"]}}},
 		"bad_effect": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "then": ["no_such_word:{x}"]},
 		"bad_says": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "says": [{"who": "{nobody}", "text": "?"}]},
+		"bad_words": {"strength": "light", "time": "20:00", "cast": {"x": {}}, "says": [[{"who": "{x}", "text": "?"}], []]},
 		"no_cast": {"strength": "light", "time": "20:00"},
 	}}
 	var all: String = ", ".join(_use(DRAMA, tpls))
-	for bit: String in ["oops", "no_such_trait", "bad_effect", "says", "no_cast"]:
+	for bit: String in ["oops", "no_such_trait", "bad_effect", "bad_says", "bad_words", "no_cast"]:
 		assert_string_contains(all, bit)

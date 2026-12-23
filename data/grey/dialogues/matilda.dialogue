@@ -7,12 +7,19 @@ using World
 Матильда: Чего тебе, сопливый? Бельё принёс — клади. [if not check("flag:matilda_told") /]
 Матильда: Пошёл отсюда. Стукач. [if check("flag:matilda_told") /]
 - Ты правда была женой капитана? [if not check("flag:matilda_told") /] [ID:g_matilda_wife] => wife
+- Послезавтра в дорогу. [if check("fact:march_at_dawn") and not check("flag:matilda_told") /] [ID:g_matilda_road] => road
 - Ласка спрашивала о тебе. Я сказал, что ты пела. [if check("flag:matilda_kept") /] [#favor] [ID:g_matilda_cup] => cup
 - Ничего. [ID:g_matilda_bye] => END
 
 ~ wife
 Матильда: Женой! Женщиной. Это лучше. [#mood=sly]
 Матильда: Рубахи ему стирала — шёлковые. А теперь портянки чужие. Вот и вся лестница, малой.
+=> END
+
+~ road
+Матильда: Дорога… [#mood=wary]
+Матильда: На телеге место одно, а старых баб — мешок. Захромаю — и на обочину. Никто не обернётся.
+Матильда: Ты рядом иди, малой. При свидетеле, может, постыдятся.
 => END
 
 ~ cup
