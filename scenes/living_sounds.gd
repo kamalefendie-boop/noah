@@ -73,6 +73,14 @@ func advance(delta: float, quiet: bool) -> void:
 		_foes(passed)
 
 
+## Люди рядом отзываются разом, за seconds секунд: лагерь после тишины возврата (#559).
+func burst(seconds: float) -> void:
+	for who: String in ArcData.npc_codes():
+		for row: Dictionary in life_of(who):
+			var key: String = who + ":" + str((row["sounds"] as Array)[0])
+			_left[key] = seconds * chance(key + "/burst", int(_turn.get(key, 0)))
+
+
 ## Что слышно от человека за занятием — строки [{sounds, every}]; пусто — молчит (идёт, выбыл, занятие
 ## без звука). woman в строке — только женщинам (true) или только мужчинам (false).
 func life_of(who: String) -> Array[Dictionary]:

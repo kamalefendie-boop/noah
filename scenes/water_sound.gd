@@ -67,7 +67,7 @@ func advance(delta: float, quiet: bool) -> void:
 		return
 	if not player.playing:
 		player.stream = Sfx.loop_stream(Sfx.load_stream(str(list[0])))
-		player.bus = Sfx._bus(info)
+		player.bus = str(SoundMood.MOOD_BUS.get(Sfx._bus(info), Sfx._bus(info)))
 		player.play()
 	player.volume_db = float(info.get("volume_db", 0.0)) + linear_to_db(level)
 	player.panning_strength = SoundEar.panning(info) if Sfx.ear.on and _distance > 1.0 else 0.0
