@@ -265,9 +265,22 @@ func test_portraits_follow_turn_resize_and_playback() -> void:
 	assert_true(strip.queue.visible)
 	request_help(false)
 	assert_true(strip.portraits.visible)
+	# В ход остальных очередь остаётся (#536): рамка на том, кто действует, раны — до его хода.
+	var k: int = order.find_custom(func(e: Dictionary) -> bool: return e["uid"] != Combat.NOAH)
+	var foe: String = str(order[k]["uid"])
+	var before: int = strip.portraits.slot(k).marks.count
+	c["units"][foe]["wounds"] = 1
+	strip.acting = foe
 	strip.refresh(true)
-	assert_false(strip.portraits.visible)
+	assert_true(strip.portraits.visible)
 	assert_false(strip.queue.visible)
+	assert_eq(strip.portraits.slot(k).frame.border_width_top, 2)
+	assert_eq(strip.portraits.slot(1 - k).frame.border_width_top, 1)
+	assert_eq(strip.portraits.slot(k).marks.count, before)
+	assert_eq(strip.status.text, "Ходит: %s" % Combat.unit_name(c, foe))
+	strip.acting = ""
+	strip.refresh(false)
+	assert_lt(strip.portraits.slot(k).marks.count, before)
 
 
 func test_help_recalls_only_announced_goal_on_request() -> void:

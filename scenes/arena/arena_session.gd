@@ -80,6 +80,7 @@ static func set_up(id: String) -> Array[String]:
 		person["x"] = int(near[code][0])
 		person["y"] = int(near[code][1])
 		person["dir"] = int(near[code][2])
+		person["activity"] = "idle"  # ночное расписание не должно вешать над ним «спит»
 		(person["states"] as Dictionary)["awake"] = 1
 	Combat.combats[id] = Combat.compile_fight(id, f["fight"], errors)
 	Combat.no_quiet = not bool(f.get("quiet", false))

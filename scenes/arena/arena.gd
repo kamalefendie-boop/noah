@@ -90,6 +90,12 @@ func _on_death_presenting(info: Dictionary) -> void:
 	_finish("death", FALL_SECONDS)
 
 
+## Служебная строка «Новая игра → …» здесь ни к чему.
+func _show_service(text: String) -> void:
+	if not text.begins_with("Новая игра"):
+		super(text)
+
+
 func _on_world_restored(info: Dictionary) -> void:
 	if str(info.get("reason", "")) == "death":
 		return  # мир уже новый, но на экране — конец боя

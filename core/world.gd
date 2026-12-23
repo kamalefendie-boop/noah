@@ -40,7 +40,21 @@ func _process(delta: float) -> void:
 	if n > Clock.MAX_STEPS_PER_FRAME:
 		n = Clock.MAX_STEPS_PER_FRAME
 		Clock.fraction = 0.0
-	advance(n)
+	var life: int = Head.life
+	for i: int in range(n):
+		if waits_show():
+			Clock.fraction = 0.0
+			break
+		if advance(1) == 0 or Head.life != life:
+			break
+
+
+## Следующий шаг начнёт новый ход боя, а прошлый ещё идёт на экране. Проверяется перед каждым шагом:
+## в одном долгом кадре их бывает много. На сам мир не влияет — только на то, когда он шагнёт.
+func waits_show() -> bool:
+	var c: Dictionary = WorldState.combat
+	return Clock.awaits_show and Clock.shown_serial != Combat.show_serial and not c.is_empty() \
+			and (str(c.get("phase", "")) != "world" or WorldState.step >= int(c.get("resume", 0)) - 1)
 
 
 ## Сделать до n шагов мира. После смерти в этом кадре шагов больше нет.

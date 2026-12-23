@@ -20,6 +20,10 @@ var paused: bool = false
 ## Открыто меню человека — часы стоят (решение автора 17.12.2026, #227). Отдельно от paused:
 ## его каждый кадр пересчитывает сцена по своим окнам.
 var menu_open: bool = false
+## Сцена показывает бой и просит не начинать новый ход, пока показ прошлого не доигран (#536).
+## Без графики и в повторе — выключено. shown_serial — номер последнего доигранного показа.
+var awaits_show: bool = false
+var shown_serial: int = -1
 ## Накопленная доля следующего шага (0..1). Нужна и для плавного движения фигурок.
 var fraction: float = 0.0
 
@@ -29,6 +33,8 @@ func reset() -> void:
 	speed = 1
 	paused = false
 	menu_open = false
+	awaits_show = false
+	shown_serial = -1
 	fraction = 0.0
 
 
