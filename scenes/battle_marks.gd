@@ -19,6 +19,10 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	scale = clampf(layer.get_viewport_rect().size.y / 930.0, 0.8, 1.35)
 	var me: Vector2i = CombatGrid.noah()
 	var move: Dictionary = cells.forecast
+	for t: Dictionary in cells.threats:
+		_reach_line(point(t["from"]), point(cells.threat_cell), bool(t["shot"]))
+	if not cells.approach.is_empty():
+		_approach(point(me), cells.approach)
 	for cell: Vector2i in cells.covers:
 		if move.is_empty() or cell != move.steps.back():
 			_shield(point(cell), 7.0 * scale, false)
@@ -53,6 +57,67 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	for source: Vector2i in cells.turn_risks:
 		if move.is_empty() or move.risks.get(source) != me:
 			_warning(point(me), point(source))
+
+
+## Враг достанет Ноя здесь: тонкая линия от него, у выстрела — пунктир. Предупреждение о верном
+## ответном ударе (_warning) толще и со знаком.
+func _reach_line(from: Vector2, to: Vector2, shot: bool) -> void:
+	var dir: Vector2 = from.direction_to(to)
+	var a: Vector2 = from + dir * 14 * scale
+	var b: Vector2 = to - dir * 20 * scale
+	if a.distance_to(b) < 6.0 or dir.dot(b - a) <= 0.0:
+		return
+	# Враг под нижней панелью или за краем: линию обрываем у края поля, поверх кнопок не чертим.
+	var floor_y: float = canvas.get_viewport_rect().size.y - 118.0
+	if a.y > floor_y and b.y < floor_y:
+		a = b.lerp(a, (floor_y - b.y) / (a.y - b.y))
+	var tint: Color = Color(RED, 0.8)
+	canvas.draw_line(a, b, Color(INK, 0.55), 4.0 * scale, true)
+	if shot:
+		canvas.draw_dashed_line(a, b, tint, 1.8 * scale, 9.0 * scale, true, true)
+	else:
+		canvas.draw_line(a, b, tint, 1.8 * scale, true)
+	var ortho: Vector2 = dir.orthogonal() * 5 * scale
+	canvas.draw_colored_polygon(PackedVector2Array([b + dir * 7 * scale, b + ortho, b - ortho]), tint)
+
+
+## Куда Ной встанет, чтобы ударить этого врага (ПКМ).
+func _approach(from: Vector2, plan: Dictionary) -> void:
+	var path: Array[Vector2i] = plan["path"]
+	if path.is_empty():
+		return
+	var last: Vector2 = from
+	var tint: Color = JADE if plan["risks"].is_empty() else RED
+	for cell: Vector2i in path:
+		var next: Vector2 = point(cell)
+		canvas.draw_dashed_line(last, next, INK, 4.5 * scale, 6.0 * scale, true, true)
+		canvas.draw_dashed_line(last, next, tint, 2.0 * scale, 6.0 * scale, true, true)
+		last = next
+	canvas.draw_circle(last, 8 * scale, INK, true, -1, true)
+	canvas.draw_arc(last, 8 * scale, 0, TAU, 28, tint, 2.2 * scale, true)
+	for source: Vector2i in plan["risks"]:
+		_warning(point(plan["risks"][source]), point(source))
+
+
+## Жизнь врага рядом с ним: целые раны, уже полученные и те, что снимет этот удар, — мигают (#511).
+func life(layer: Control, cam: Camera3D, at: Vector3, taken: int, lost: int, total: int) -> void:
+	canvas = layer
+	camera = cam
+	scale = clampf(layer.get_viewport_rect().size.y / 930.0, 0.8, 1.35)
+	var step: float = 21.0 * scale
+	var start: Vector2 = cam.unproject_position(at) - Vector2(step * (total - 1) * 0.5, 0)
+	var beat: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 130.0)
+	canvas.draw_line(start - Vector2(9, 0) * scale, start + Vector2(step * (total - 1) + 9 * scale, 0), Color(INK, 0.86), 23.0 * scale, true)
+	for i: int in total:
+		var p: Vector2 = start + Vector2(step * i, 0)
+		var left: int = total - taken
+		if i < left - lost:
+			canvas.draw_circle(p, 6.6 * scale, GOLD, true, -1, true)
+		elif i < left:
+			canvas.draw_circle(p, 6.6 * scale, Color("7d2018").lerp(RED, beat), true, -1, true)
+			canvas.draw_line(p + Vector2(-7, 7) * scale, p + Vector2(7, -7) * scale, Color.WHITE, 2.2 * scale, true)
+		else:
+			canvas.draw_arc(p, 6.0 * scale, 0, TAU, 24, Color("9c8b72"), 1.6 * scale, true)
 
 
 func _arrow(p: Vector2, dir: Vector2, color: Color) -> void:

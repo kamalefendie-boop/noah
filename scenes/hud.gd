@@ -99,6 +99,8 @@ var precise: bool = false
 var _precise_btn: Button
 ## Бой (#222, ревью UX 17.12): «Конец хода · Пробел» — ярче, когда ход потрачен; бросаемая вещь — кнопкой (Q).
 var end_turn_btn: Button
+## Ход вот-вот кончится сам (#511): полоска под кнопкой тает.
+var _end_left: ColorRect
 var throw_btn: Button
 ## Дополнительная цель доступна только при осознанном выборе точного броска.
 func can_pin(uid: String) -> bool:
@@ -152,6 +154,14 @@ func _ready() -> void:
 		if Combat.is_noah_turn() and not playing and not is_modal():
 			command.emit("cend"))
 	field.add_child(end_turn_btn)
+	_end_left = ColorRect.new()
+	_end_left.color = PrologueView.GOLD
+	_end_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_end_left.anchor_top = 1.0
+	_end_left.anchor_bottom = 1.0
+	_end_left.offset_top = -4
+	_end_left.hide()
+	end_turn_btn.add_child(_end_left)
 	throw_btn = _combat_button(-290, -104)
 	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
 	throw_btn.pressed.connect(next_throwable)
@@ -666,6 +676,12 @@ func _combat_button(left: float, right: float) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.visible = false
 	return b
+
+
+## Сколько осталось до конца хода: 1 — весь отсчёт, 0 — отсчёта нет.
+func show_turn_ending(left: float) -> void:
+	_end_left.visible = left > 0.0
+	_end_left.anchor_right = clampf(left, 0.0, 1.0)
 
 
 ## Надпись кнопки броска: что бросать и как переключить.

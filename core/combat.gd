@@ -1469,11 +1469,9 @@ func _sides_still_fight(c: Dictionary) -> bool:
 ## Один боец делает свой ход (с показом и памятью боя).
 func _act_shown(c: Dictionary, uid: String) -> void:
 	var p: Dictionary = c["units"][uid]["plan"]
-	# Скорость показа по новизне (#4): план, которого Ной у этого бойца ещё не видел, — медленно
-	# (x1), знакомый — быстро (x5); хватка — всегда медленно. Удар по самому Ною — медленно (show).
-	var plan_intent: String = CombatMemory.intent_of(c, uid)
-	_show_slow = CombatHolds.wants_grab(c, uid) or (plan_intent != "none"
-			and not CombatMemory.IDLE_WAYS.has(str(p.get("way", ""))) and CombatMemory.seen_count(str(c["id"]), uid, plan_intent) == 0)
+	# Медленно показываем только то, что касается Ноя (решение автора 23.12.2026, #511): боец идёт к
+	# нему или хватает его. Удар по самому Ною — медленно всегда (show).
+	_show_slow = CombatHolds.wants_grab(c, uid) or str(p.get("target", "")) == NOAH
 	# Память боя: план засчитан, если боец был в конусе Ноя, когда его выполнял. Видел до
 	# удара — запомнил до него (смертельный удар тоже: знание из жизни до смерти); вошёл в конус
 	# по ходу — после, и в шаге смерти уже ничего (аудит 11.12, К5). Ударил, выстрелил или

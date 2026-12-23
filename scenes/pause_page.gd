@@ -96,6 +96,7 @@ var sections: Dictionary = {}
 var perf: CheckButton
 var grade: CheckButton
 var pause_unfocused: CheckButton
+var auto_end: CheckButton
 var reset_button: Button
 var sound_unfocused: CheckButton
 var vsync: CheckButton
@@ -152,11 +153,13 @@ func _build_controls(box: VBoxContainer) -> void:
 	_key_row(replay, "Shift + R", "повторить бой")
 	var fight: GridContainer = _group(box, "Бой")
 	_key_row(fight, "ЛКМ", "шаг, удар или бросок")
+	_key_row(fight, "ПКМ", "подойти к врагу и ударить ножом")
 	_key_row(fight, "Q", "сменить предмет")
 	_key_row(fight, "F", "повернуться к курсору")
 	_key_row(fight, "E", "точный бросок")
 	_precise_keys = fight.get_child(fight.get_child_count() - 2) as HBoxContainer
 	_key_row(fight, "Пробел", "конец хода")
+	_key_row(fight, "Пробел — держать", "ускорить чужой ход")
 	_key_row(fight, "Пробел или ЛКМ", "остановить стрелку в мини-игре")
 	_subhead(box, "Клавиши")
 	wasd = _toggle(box, "Ходьба на WASD   ·   F6", func(on: bool) -> void:
@@ -198,6 +201,9 @@ func _build_interface(box: VBoxContainer) -> void:
 		var layer: GradeLayer = get_node_or_null("/root/Grade") as GradeLayer
 		if layer != null:
 			layer.apply_setting())
+	auto_end = _toggle(box, "Бой: ход кончается сам, когда шагов и действия не осталось", func(on: bool) -> void:
+		Settings.auto_end_turn = on
+		Settings.save())
 	pause_unfocused = _toggle(box, "Пауза, когда окно игры не в фокусе", func(on: bool) -> void:
 		Settings.pause_unfocused = on
 		Settings.save())
@@ -209,7 +215,7 @@ func _build_interface(box: VBoxContainer) -> void:
 	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
 		Settings.perf_monitor = on
 		_apply())
-	for toggle: CheckButton in [slow, calm, grade, perf, pause_unfocused, forgiving]:
+	for toggle: CheckButton in [slow, calm, grade, perf, auto_end, pause_unfocused, forgiving]:
 		_shrink(toggle)
 	_subhead(box, "Логи   ·   сборка %s" % SessionLog.build_version())
 	log_info = _line(box, "")
@@ -502,9 +508,10 @@ func refresh() -> void:
 	perf.set_pressed_no_signal(Settings.perf_monitor)
 	grade.set_pressed_no_signal(Settings.paper_grade)
 	pause_unfocused.set_pressed_no_signal(Settings.pause_unfocused)
+	auto_end.set_pressed_no_signal(Settings.auto_end_turn)
 	sound_unfocused.set_pressed_no_signal(Settings.sound_unfocused)
 	vsync.set_pressed_no_signal(Settings.vsync)
-	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, pause_unfocused, sound_unfocused, vsync]:
+	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, auto_end, pause_unfocused, sound_unfocused, vsync]:
 		_sync_toggle(toggle)
 	for bus: String in sliders:
 		(sliders[bus] as HSlider).set_value_no_signal(roundf(float(Settings.volume[bus]) * 100.0))

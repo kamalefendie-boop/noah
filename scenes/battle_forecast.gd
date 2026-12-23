@@ -3,11 +3,8 @@ extends RefCounted
 ## Скрытый боец не оставляет «дыру» в сетке. Как и при внезапном ударе, путь может прерваться.
 
 
-static func routes() -> Dictionary:
-	var paths: Dictionary = {}
-	var c: Dictionary = WorldState.combat
-	if not Combat.is_noah_turn() or not CombatHolds.holder_in(c).is_empty():
-		return paths
+## Клетки, занятые теми, кого Ной видит.
+static func visible_occupied(c: Dictionary) -> Array[Vector2i]:
 	var occupied: Array[Vector2i] = []
 	for uid: String in Combat.unit_ids(c):
 		if Combat.active(c, uid) and Combat.noah_sees(uid):
@@ -15,6 +12,15 @@ static func routes() -> Dictionary:
 	for code: String in WorldState.npcs:
 		if WorldState.npcs[code].out == "" and not c.units.has(code) and Perception.can_see("noah", code):
 			occupied.append_array(CombatGrid.spots(WorldState.person_cell(code), c))
+	return occupied
+
+
+static func routes() -> Dictionary:
+	var paths: Dictionary = {}
+	var c: Dictionary = WorldState.combat
+	if not Combat.is_noah_turn() or not CombatHolds.holder_in(c).is_empty():
+		return paths
+	var occupied: Array[Vector2i] = visible_occupied(c)
 	var me: Vector2i = CombatGrid.noah()
 	var radius: int = Combat.noah_cells_left()
 	for y: int in range(-radius, radius + 1):

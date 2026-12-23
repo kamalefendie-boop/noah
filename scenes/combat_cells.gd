@@ -65,6 +65,61 @@ func _drop(cell: Vector2i) -> void:
 	_opacity.erase(cell)
 
 
+## Докуда дойдёт Ной — тонкая линия по краю (#511). Клетки внутри не закрашиваем: поле остаётся чистым.
+const COLOR_EDGE: Color = Color(1.0, 0.9, 0.62, 0.95)
+const EDGE_WIDTH: float = 0.05
+var _edge: MeshInstance3D
+## Стоящие на поле видимые бойцы — не дыры в области хода.
+var _standing: Array[Vector2i] = []
+## Кто достанет Ноя под курсором и как подойти к врагу под курсором.
+var _reach: BattleReach = BattleReach.new()
+var threats: Array[Dictionary] = []
+var approach: Dictionary = {}
+## Куда смотрят угрозы: клетка шага или своя, если курсор на Ное.
+var threat_cell: Vector2i = Vector2i(-1, -1)
+
+
+func sees_enemies() -> bool:
+	return _reach.sees_enemies()
+
+
+func _draw_edge() -> void:
+	if _edge == null:
+		_edge = MeshInstance3D.new()
+		_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = COLOR_EDGE
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_edge.material_override = mat
+		add_child(_edge)
+	_edge.visible = not routes.is_empty()
+	if routes.is_empty():
+		return
+	var me: Vector2i = CombatGrid.noah()
+	var size: float = CombatGrid.size()
+	var verts: PackedVector3Array = []
+	var cells_in: Array = routes.keys()
+	cells_in.append(me)
+	for cell: Vector2i in cells_in:
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var next: Vector2i = cell + d
+			if next == me or routes.has(next) or _standing.has(next):
+				continue
+			var mid: Vector3 = CombatGrid.center(cell) + Vector3(d.x, 0, d.y) * size * 0.5 + Vector3.UP * 0.03
+			var along: Vector3 = Vector3(d.y, 0, d.x).abs() * (size + EDGE_WIDTH) * 0.5
+			var across: Vector3 = Vector3(d.x, 0, d.y).abs() * EDGE_WIDTH * 0.5
+			for corner: Vector3 in [-along - across, along - across, along + across, -along - across, along + across, -along + across]:
+				verts.append(mid + corner)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_edge.mesh = mesh
+
+
 func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> String:
 	var on: bool = Combat.is_noah_turn() and not playing
 	var key: String = "" if not on else str([CombatGrid.noah(), WorldState.noah_dir, WorldState.noah_heading,
@@ -81,6 +136,10 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		_threats.clear()
 		if on:
 			_threats = Combat.known_threat_cells()
+		_standing = []
+		if on:
+			_standing = Forecast.visible_occupied(WorldState.combat)
+		_draw_edge()
 	if _path_key == path_key and (on or _tiles.is_empty()):
 		return _sector_uid
 	_path_key = path_key
@@ -89,6 +148,11 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 	forecast = Forecast.movement(routes[hover_cell]) if hovering_move else {}
 	turn_risks.clear()
 	covers.clear()
+	approach = BattleReach.approach(_sector_uid, routes) if _sector_uid != "" else {}
+	threat_cell = hover_cell if hovering_move or (show_tiles and hover_cell == CombatGrid.noah()) else Vector2i(-1, -1)
+	threats = []
+	if threat_cell != Vector2i(-1, -1):
+		threats = _reach.threats(threat_cell, key)
 	var wanted: Dictionary[Vector2i, bool] = {}
 	if overview:
 		for cell: Vector2i in routes:
