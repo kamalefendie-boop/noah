@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b8ojqvkswd2v3"
+path="res://.godot/imported/agnes.dialogue-85167801d336abc654a331fdb015b064.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/agnes.dialogue"
+dest_files=["res://.godot/imported/agnes.dialogue-85167801d336abc654a331fdb015b064.tres"]
+
+[params]
+
+defaults=true

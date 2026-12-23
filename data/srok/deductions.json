@@ -1,0 +1,35 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"deductions": [
+		{
+			"id": "one_sickle_two_lies",
+			"from": [
+				"sickle_planted",
+				"sickle_is_greta"
+			],
+			"text": "Они взяли серп у Греты и подложили нам. Чтобы мы подрались с деревней.",
+			"true": true
+		},
+		{
+			"id": "shchuka_traitor",
+			"from": [
+				"shchuka_watches_house",
+				"greta_missing"
+			],
+			"text": "Щука ходит к деревенским тайком. Он что-то им носит?",
+			"true": false,
+			"refutes": [
+				"shchuka_sister"
+			]
+		},
+		{
+			"id": "whistle_is_theirs",
+			"from": [
+				"third_whistle",
+				"not_people"
+			],
+			"text": "Третий раз свистели они. Выучили наш свист.",
+			"true": true
+		}
+	]
+}

@@ -1,0 +1,1304 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
+	"events": [
+		{
+			"id": "sivy_beats",
+			"label": "Сивый забивает Ноя",
+			"then": [
+				"count:camp_suspicion+1",
+				"grudge:sivy",
+				"die:beaten_sivy,sivy"
+			]
+		},
+		{
+			"id": "yon_slaps",
+			"label": "Йон отвешивает подзатыльник",
+			"then": [
+				"grudge:yon"
+			]
+		},
+		{
+			"id": "sivy_cuffs",
+			"label": "Сивый избивает Ноя",
+			"then": [
+				"grudge:sivy",
+				"wound:2,beaten_sivy_hurt,sivy"
+			]
+		},
+		{
+			"id": "yon_beats",
+			"label": "Йон бьёт Ноя половником",
+			"then": [
+				"grudge:yon",
+				"wound:1,beaten_yon,yon"
+			]
+		},
+		{
+			"id": "shchuka_scolds",
+			"label": "Щука ругается, отбирает нож и оставляет Ноя без ужина",
+			"then": [
+				"set:no_supper",
+				"item_drop:knife,mercs_tent"
+			]
+		},
+		{
+			"id": "laska_scolds",
+			"label": "Ласка гонит Ноя прочь",
+			"then": []
+		},
+		{
+			"id": "breakfast_portion",
+			"label": "Йон раздаёт завтрак",
+			"if": [
+				"!count:witchcraft>=2"
+			],
+			"then": [
+				"item_give:bread"
+			],
+			"else": [
+				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "errand_abandoned",
+			"label": "Ноя хватились: поручение брошено",
+			"then": [
+				"count:camp_suspicion+1",
+				"set:yon_looking"
+			]
+		},
+		{
+			"id": "yon_finds_noah",
+			"label": "Йон нашёл Ноя после брошенного дела",
+			"when": [
+				"flag:yon_looking",
+				"near:yon,noah",
+				"state:yon.awake==1"
+			],
+			"once_per_loop": false,
+			"then": [
+				"clear:yon_looking",
+				"event:yon_slaps"
+			],
+			"lines": [
+				{
+					"id": "g_yon_where",
+					"who": "yon",
+					"text": "Где тебя носит, малой?|Дело стоит, а он гуляет. Половником научу."
+				}
+			]
+		},
+		{
+			"id": "witch_pyre",
+			"label": "Ноя тащат на костёр",
+			"when": [
+				"count:witchcraft>=4"
+			],
+			"then": [
+				"die:burned,horst"
+			]
+		},
+		{
+			"id": "supper_portion",
+			"label": "Йон раздаёт ужин",
+			"then": [
+				"item_give:supper_bowl"
+			],
+			"if": [
+				"!flag:no_supper",
+				"!count:witchcraft>=2"
+			],
+			"else": [
+				"event:supper_denied"
+			]
+		},
+		{
+			"id": "yon_refuses_food",
+			"label": "Йон не даёт колдуну есть",
+			"then": [],
+			"lines": [
+				{
+					"id": "g_yon_no_food",
+					"who": "yon",
+					"text": "Колдуну жрать не дам.|Пошёл вон от котла."
+				}
+			]
+		},
+		{
+			"id": "witch_whispers",
+			"label": "За спиной у Ноя шепчутся",
+			"when": [
+				"count:witchcraft>=1",
+				"near:laska,noah"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "g_laska_whisper",
+					"who": "laska",
+					"text": "…колдун он, говорю тебе…|…глаза у него нехорошие…"
+				}
+			]
+		},
+		{
+			"id": "witch_denounced",
+			"label": "Донос Хорсту: Ной колдун",
+			"when": [
+				"count:witchcraft>=3",
+				"state:laska.awake==1"
+			],
+			"then": [
+				"set:witch_summoned"
+			],
+			"lines": [
+				{
+					"id": "g_laska_denounce",
+					"who": "laska",
+					"text": "Хорст, мальчишка знает то, чего знать не может.|Колдун он."
+				}
+			]
+		},
+		{
+			"id": "witch_summons",
+			"label": "Ноя вызывают к Хорсту: последнее предупреждение",
+			"when": [
+				"flag:witch_summoned",
+				"!flag:witch_warned",
+				"near:yon,noah"
+			],
+			"then": [
+				"set:witch_warned"
+			],
+			"lines": [
+				{
+					"id": "g_yon_summons",
+					"who": "yon",
+					"text": "Хорст велел передать.|Ещё раз — и на костёр, понял?"
+				}
+			]
+		},
+		{
+			"id": "shchuka_beats",
+			"label": "Щука избивает Ноя и отбирает ещё нож",
+			"then": [
+				"grudge:shchuka",
+				"wound:2,beaten_shchuka,shchuka",
+				"item_drop:knife,mercs_tent"
+			]
+		},
+		{
+			"id": "laska_slaps",
+			"label": "Ласка хлещет Ноя по лицу",
+			"then": [
+				"grudge:laska",
+				"wound:1,beaten_laska,laska"
+			]
+		},
+		{
+			"id": "patrol_cuffs",
+			"label": "Дозорный даёт Ною затрещину",
+			"then": []
+		},
+		{
+			"id": "patrol_beats",
+			"label": "Дозорный бьёт Ноя древком",
+			"then": [
+				"wound:1,beaten_patrol"
+			]
+		},
+		{
+			"id": "public_flogging",
+			"label": "Ноя публично порют: теперь он чужой в лагере",
+			"then": [
+				"count:camp_suspicion+1",
+				"grudge:horst",
+				"set:outcast",
+				"wound:2,flogged,horst"
+			]
+		},
+		{
+			"id": "noose",
+			"label": "Ноя вешают",
+			"then": [
+				"die:hanged,horst"
+			]
+		},
+		{
+			"id": "snitched",
+			"label": "Ноя заложили",
+			"then": []
+		},
+		{
+			"id": "supper_denied",
+			"label": "Ною не дают ужин",
+			"then": [
+				"clear:no_supper"
+			],
+			"if": [
+				"flag:no_supper"
+			],
+			"else": [
+				"event:yon_refuses_food"
+			]
+		},
+		{
+			"id": "dawn_tue",
+			"label": "Утро вторника",
+			"at": "d2 06:00",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "hilda_hears_names",
+			"label": "Хильда рядом, когда Ной очнулся после возврата",
+			"when": [
+				"frozen",
+				"near:hilda,noah"
+			],
+			"thought": "Хильда слышала. Что ещё я говорил?",
+			"then": [
+				"trust:hilda+1"
+			],
+			"lines": [
+				{
+					"id": "s_hilda_hears_names_1",
+					"who": "hilda",
+					"text": "Опять кричал во сне.|Имена."
+				},
+				{
+					"id": "s_hilda_hears_names_2",
+					"who": "hilda",
+					"text": "Живых зовёшь, как мёртвых. Я слышу, малой."
+				}
+			]
+		},
+		{
+			"id": "tracks_talk",
+			"label": "Щука говорит Хорсту про следы",
+			"at": "d2 09:10",
+			"if": [
+				"near:shchuka,horst"
+			],
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_tracks_talk_1",
+					"who": "shchuka",
+					"text": "Вчера их было трое.|А следов в траве — на дюжину.",
+					"fact": "goblins_many"
+				},
+				{
+					"id": "s_tracks_talk_2",
+					"who": "horst",
+					"text": "Гоблины.|Трое, дюжина. Твоё дело — чтобы они там и сидели."
+				}
+			]
+		},
+		{
+			"id": "pot_gone",
+			"label": "Йон хватился котелка",
+			"at": "d2 08:20",
+			"if": [
+				"at:yon,kitchen_tent"
+			],
+			"place": "kitchen_tent",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_pot_gone_1",
+					"who": "yon",
+					"text": "Котелок где?|Вчера тут висел, малой!"
+				},
+				{
+					"id": "s_pot_gone_2",
+					"who": "yon",
+					"text": "И каша по траве размазана. Пальцами жрали, свиньи.",
+					"fact": "pot_stolen"
+				}
+			]
+		},
+		{
+			"id": "stone_ford",
+			"label": "С того берега летит камень",
+			"when": [
+				"at:noah,ford",
+				"at:lia,ford",
+				"time:d2 07:00-d2 11:00"
+			],
+			"place": "ford",
+			"thought": "Грета. Он кричал: «Грета».",
+			"then": [
+				"noise:lia,4",
+				"fear:lia.villager_1+1"
+			],
+			"lines": [
+				{
+					"id": "s_stone_ford_1",
+					"who": "villager_1",
+					"text": "Где Грета?!|Где девка, спрашиваю!",
+					"fact": "greta_missing"
+				},
+				{
+					"id": "s_stone_ford_2",
+					"who": "lia",
+					"text": "Ай! Камнями кидаются! Сдурели?"
+				}
+			]
+		},
+		{
+			"id": "hanged_seen",
+			"label": "Ной видит висельника",
+			"when": [
+				"at:noah,ford",
+				"time:d2 06:00-d3 23:30"
+			],
+			"thought": "Косой висит лицом к деревне. Сапоги на нём хорошие.",
+			"then": [
+				"learn:hanged_man"
+			]
+		},
+		{
+			"id": "laska_counts",
+			"label": "Ласка считает казну",
+			"at": "d2 12:20",
+			"if": [
+				"near:laska,horst"
+			],
+			"place": "captain_tent",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_laska_counts_1",
+					"who": "laska",
+					"text": "На две недели. Дальше платить нечем.|Обоза не будет, Хорст.",
+					"fact": "money_two_weeks"
+				},
+				{
+					"id": "s_laska_counts_2",
+					"who": "horst",
+					"text": "Об этом знаем ты и я.|И пусть так и будет."
+				}
+			]
+		},
+		{
+			"id": "shchuka_watches",
+			"label": "Щука смотрит на дом за бродом",
+			"when": [
+				"at:shchuka,ford_reeds",
+				"near:shchuka,noah",
+				"time:d2 14:00-d2 16:30"
+			],
+			"thought": "Щука стоит и смотрит на один дом. Не на лес. На дом. Долго.",
+			"then": [
+				"learn:shchuka_watches_house"
+			]
+		},
+		{
+			"id": "boots_order",
+			"label": "Йон велит снять сапоги с висельника",
+			"at": "d2 17:10",
+			"if": [
+				"near:yon,noah"
+			],
+			"thought": "Днём дерево видно из деревни.",
+			"then": [
+				"set:boots_asked"
+			],
+			"lines": [
+				{
+					"id": "s_boots_order_1",
+					"who": "yon",
+					"text": "Сапоги у Косого видал?|Ему уже не ходить. Сними да принеси."
+				},
+				{
+					"id": "s_boots_order_2",
+					"who": "yon",
+					"text": "Только чтоб с того берега не видали."
+				}
+			]
+		},
+		{
+			"id": "boots_seen",
+			"label": "С того берега видели, как Ной снимает сапоги",
+			"place": "ford",
+			"then": [
+				"set:boots_seen",
+				"trust:ulrich-2"
+			],
+			"lines": [
+				{
+					"id": "s_boots_seen_1",
+					"who": "villager_1",
+					"text": "Глядите! С мёртвого тащит!"
+				}
+			]
+		},
+		{
+			"id": "third_whistle",
+			"label": "Кто-то свистнул третий раз",
+			"at": "d2 18:40",
+			"if": [
+				"at:gans,yard"
+			],
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_third_whistle_1",
+					"who": "gans",
+					"text": "Два раза — свой. Раз — буди всех.|А сейчас три. Кто свистит-то?",
+					"fact": "third_whistle"
+				}
+			]
+		},
+		{
+			"id": "dice_game",
+			"label": "Ганс и Дитер играют на ночную смену",
+			"at": "d2 19:40",
+			"if": [
+				"near:gans,diter"
+			],
+			"place": "campfire",
+			"then": [
+				"set:dice_on"
+			],
+			"lines": [
+				{
+					"id": "s_dice_game_1",
+					"who": "diter",
+					"text": "На что?|На смену. Кто проиграл — тому ночью на опушку.",
+					"fact": "dice_for_watch"
+				},
+				{
+					"id": "s_dice_game_2",
+					"who": "gans",
+					"text": "Кидай. Мне сегодня везёт."
+				}
+			]
+		},
+		{
+			"id": "dice_done",
+			"label": "Кости решили, кому стоять",
+			"at": "d2 20:10",
+			"if": [
+				"!flag:dice_nudged"
+			],
+			"else_if": [
+				{
+					"if": [],
+					"then": [
+						"clear:dice_on",
+						"event:dice_done_diter"
+					]
+				}
+			],
+			"place": "campfire",
+			"chain_text": "Ганс проиграл смену",
+			"then": [
+				"clear:dice_on",
+				"set:watch_gans"
+			],
+			"lines": [
+				{
+					"id": "s_dice_done_1",
+					"who": "diter",
+					"text": "Две и три. Иди мёрзни, Ганс."
+				},
+				{
+					"id": "s_dice_done_2",
+					"who": "gans",
+					"text": "Тьфу. Ну и ладно. Там хоть тихо."
+				}
+			]
+		},
+		{
+			"id": "dice_done_diter",
+			"label": "Смену проиграл Дитер",
+			"place": "campfire",
+			"chain_text": "Дитер проиграл смену",
+			"then": [
+				"set:watch_diter"
+			],
+			"lines": [
+				{
+					"id": "s_dice_done_diter_1",
+					"who": "gans",
+					"text": "Ха! Единица! Бери плащ, Дитер."
+				},
+				{
+					"id": "s_dice_done_diter_2",
+					"who": "diter",
+					"text": "Кость дёрнулась. Все видели, что дёрнулась."
+				}
+			]
+		},
+		{
+			"id": "wine_ready",
+			"label": "Йон ставит кувшин для дозора",
+			"at": "d2 20:40",
+			"then": [
+				"object:watch_wine=ready"
+			],
+			"lines": [
+				{
+					"id": "s_wine_ready_1",
+					"who": "yon",
+					"text": "Это дозору. Пия снесёт. Тронешь — пальцы переломаю."
+				}
+			]
+		},
+		{
+			"id": "wine_goes",
+			"label": "Пия несёт дозору вино",
+			"at": "d2 21:35",
+			"if": [
+				"object:watch_wine==ready",
+				"!out:pia"
+			],
+			"else_if": [
+				{
+					"if": [
+						"object:watch_wine==watered"
+					],
+					"then": [
+						"object:watch_wine=gone",
+						"set:watch_sober"
+					]
+				}
+			],
+			"else": [
+				"set:watch_sober"
+			],
+			"then": [
+				"object:watch_wine=gone",
+				"set:watch_drank"
+			],
+			"lines": [
+				{
+					"id": "s_wine_goes_1",
+					"who": "pia",
+					"text": "Мальчики-и! Кому тёплого?"
+				}
+			]
+		},
+		{
+			"id": "jug_order",
+			"label": "Йон гонит Ноя за кувшином",
+			"at": "d2 22:15",
+			"if": [
+				"near:yon,noah"
+			],
+			"thought": "За кувшином на опушку. Темно уже.",
+			"then": [
+				"set:jug_asked"
+			],
+			"lines": [
+				{
+					"id": "s_jug_order_1",
+					"who": "yon",
+					"text": "Малой! Кувшин у дозора забери.|Утром мне его мыть, что ли?"
+				}
+			]
+		},
+		{
+			"id": "forest_quiet",
+			"label": "Лес замолчал",
+			"when": [
+				"at:noah,forest_edge",
+				"time:d2 22:00-d2 22:35"
+			],
+			"thought": "Сверчков нет. Вообще никого нет.",
+			"then": [
+				"learn:forest_silent"
+			]
+		},
+		{
+			"id": "edge_danger_on",
+			"label": "Они уже на опушке",
+			"at": "d2 22:35",
+			"then": [
+				"set:edge_danger",
+				"event:edge_who"
+			]
+		},
+		{
+			"id": "edge_who",
+			"label": "Чем кончится ночь на опушке",
+			"if": [
+				"any:flag:edge_alarm|flag:watch_sober|flag:shchuka_on_edge"
+			],
+			"else": [
+				"event:edge_kills"
+			],
+			"then": [
+				"event:edge_fight"
+			]
+		},
+		{
+			"id": "edge_kills",
+			"label": "Часовых режут",
+			"place": "forest_edge",
+			"chain_text": "Часовых зарезали",
+			"then": [
+				"out:patrol_2=dead",
+				"event:edge_kill_gans",
+				"event:edge_kill_diter",
+				"set:edge_dead",
+				"object:edge_sickle=lying"
+			]
+		},
+		{
+			"id": "edge_kill_gans",
+			"label": "Ганс убит",
+			"if": [
+				"flag:watch_gans"
+			],
+			"then": [
+				"out:gans=dead"
+			]
+		},
+		{
+			"id": "edge_kill_diter",
+			"label": "Дитер убит",
+			"if": [
+				"flag:watch_diter"
+			],
+			"then": [
+				"out:diter=dead"
+			]
+		},
+		{
+			"id": "edge_fight",
+			"label": "Дозор поднял тревогу",
+			"place": "forest_edge",
+			"chain_text": "Дозор отбился",
+			"then": [
+				"clear:edge_danger",
+				"set:watch_saved",
+				"set:goblin_body",
+				"noise:patrol_2,12"
+			],
+			"lines": [
+				{
+					"id": "s_edge_fight_1",
+					"who": "patrol_2",
+					"text": "К оружию!|Гоблины! На опушке!"
+				}
+			]
+		},
+		{
+			"id": "edge_finds_noah",
+			"label": "Ноя находят в темноте",
+			"when": [
+				"at:noah,forest_edge",
+				"!at:noah,edge_bush",
+				"flag:edge_danger"
+			],
+			"then": [
+				"die:edge_night,kind:goblin"
+			]
+		},
+		{
+			"id": "edge_witness",
+			"label": "Ной видит, кто пришёл",
+			"when": [
+				"at:noah,edge_bush",
+				"flag:edge_danger"
+			],
+			"thought": "Это не мужики. Они мне по плечо. Не дышать.",
+			"then": [
+				"learn:not_people"
+			]
+		},
+		{
+			"id": "edge_witness_sickle",
+			"label": "Ной видит, как кладут серп",
+			"when": [
+				"at:noah,edge_bush",
+				"flag:edge_danger",
+				"time:d2 22:45-d2 23:10"
+			],
+			"thought": "Один достал серп. Положил рядом с убитым. Поправил, чтобы было видно.",
+			"then": [
+				"learn:sickle_planted"
+			]
+		},
+		{
+			"id": "edge_leave",
+			"label": "Они ушли",
+			"at": "d2 23:10",
+			"then": [
+				"clear:edge_danger"
+			]
+		},
+		{
+			"id": "dawn_wed",
+			"label": "Утро среды",
+			"at": "d3 06:30",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "found",
+			"label": "Утром находят часовых",
+			"at": "d3 06:50",
+			"if": [
+				"flag:edge_dead"
+			],
+			"place": "yard",
+			"then": [
+				"count:camp_suspicion+1",
+				"event:found_sickle"
+			],
+			"lines": [
+				{
+					"id": "s_found_1",
+					"who": "patrol_1",
+					"text": "Наших порезали!|На опушке! Обоих!"
+				},
+				{
+					"id": "s_found_2",
+					"who": "diter",
+					"text": "Косого повесили, теперь эти. Кто следующий?"
+				}
+			]
+		},
+		{
+			"id": "found_sickle",
+			"label": "Хорст держит серп",
+			"if": [
+				"object:edge_sickle==lying"
+			],
+			"else": [
+				"event:found_nothing"
+			],
+			"place": "yard",
+			"then": [
+				"object:edge_sickle=taken",
+				"set:horst_sickle"
+			],
+			"lines": [
+				{
+					"id": "s_found_sickle_1",
+					"who": "horst",
+					"text": "Серп.|Мужицкий серп.",
+					"fact": "horst_blames_village"
+				},
+				{
+					"id": "s_found_sickle_2",
+					"who": "sivy",
+					"text": "Дай мне десятерых, и к полудню там угли будут."
+				}
+			]
+		},
+		{
+			"id": "found_nothing",
+			"label": "Серпа нет, винить некого",
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_found_nothing_1",
+					"who": "horst",
+					"text": "Ни ножа, ни следа.|Кто-то их знал и подошёл близко."
+				},
+				{
+					"id": "s_found_nothing_2",
+					"who": "sivy",
+					"text": "Свои, значит."
+				}
+			]
+		},
+		{
+			"id": "body_shown",
+			"label": "Щука бросает тело гоблина у костра",
+			"at": "d3 07:10",
+			"if": [
+				"flag:goblin_body"
+			],
+			"place": "yard",
+			"then": [
+				"learn:goblin_body_seen"
+			],
+			"lines": [
+				{
+					"id": "s_body_shown_1",
+					"who": "shchuka",
+					"text": "Вот ваша бродячая шайка.|Их дюжина, не трое.",
+					"fact": "goblins_many"
+				},
+				{
+					"id": "s_body_shown_2",
+					"who": "horst",
+					"text": "Не выбрасывай. Пригодится."
+				}
+			]
+		},
+		{
+			"id": "graves",
+			"label": "Двое гадают, кто следующий",
+			"at": "d3 09:20",
+			"if": [
+				"flag:edge_dead",
+				"near:patrol_1,diter"
+			],
+			"place": "yard",
+			"then": [
+				"fear:patrol_1.horst+1"
+			],
+			"lines": [
+				{
+					"id": "s_graves_1",
+					"who": "patrol_1",
+					"text": "Третьим будет Дитер. Он на Хорста волком смотрит."
+				},
+				{
+					"id": "s_graves_2",
+					"who": "diter",
+					"text": "Третьим будет малой. Малых всегда первыми."
+				}
+			]
+		},
+		{
+			"id": "parley_call",
+			"label": "Деревня идёт к броду",
+			"at": "d3 11:35",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_parley_call_1",
+					"who": "lia",
+					"text": "Идут! С того берега идут!|С вилами!"
+				}
+			]
+		},
+		{
+			"id": "parley",
+			"label": "Срок",
+			"at": "d3 12:05",
+			"if": [
+				"flag:horst_sickle"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:goblin_body"
+					],
+					"then": [
+						"event:parley_body"
+					]
+				}
+			],
+			"else": [
+				"event:parley_cold"
+			],
+			"place": "parley",
+			"then": [
+				"event:parley_sickle"
+			]
+		},
+		{
+			"id": "parley_sickle",
+			"label": "Серп у Хорста: каждый получил своё доказательство",
+			"place": "parley",
+			"chain_text": "Ульриха схватили из-за серпа",
+			"then": [
+				"set:deadline_set",
+				"set:ulrich_bound",
+				"trust:ulrich.horst-3"
+			],
+			"lines": [
+				{
+					"id": "s_parley_sickle_1",
+					"who": "ulrich",
+					"text": "Верните девок.|До воскресенья. Потом придём не говорить.",
+					"fact": "deadline"
+				},
+				{
+					"id": "s_parley_sickle_2",
+					"who": "horst",
+					"text": "Ваш?"
+				},
+				{
+					"id": "s_parley_sickle_3",
+					"who": "ulrich",
+					"text": "…Это Гретин серп.|Она с ним в поле ушла. Откуда он у тебя?",
+					"fact": "sickle_is_greta"
+				},
+				{
+					"id": "s_parley_sickle_4",
+					"who": "horst",
+					"text": "Из-под моих убитых.|Этого — к телеге. Остальные — вон."
+				}
+			]
+		},
+		{
+			"id": "parley_body",
+			"label": "Хорст показывает тело гоблина",
+			"place": "parley",
+			"chain_text": "Деревне показали гоблина",
+			"then": [
+				"set:deadline_set",
+				"set:ulrich_free",
+				"trust:ulrich.horst+1",
+				"set:village_doubts"
+			],
+			"lines": [
+				{
+					"id": "s_parley_body_1",
+					"who": "ulrich",
+					"text": "Верните девок.|До воскресенья.",
+					"fact": "deadline"
+				},
+				{
+					"id": "s_parley_body_2",
+					"who": "horst",
+					"text": "Вот кто у вас девок ворует.|Нюхайте."
+				},
+				{
+					"id": "s_parley_body_3",
+					"who": "elder",
+					"text": "Таких тут отродясь не было."
+				},
+				{
+					"id": "s_parley_body_4",
+					"who": "ulrich",
+					"text": "Я останусь. И пойду с вами в лес.|Если врёте — увижу."
+				}
+			]
+		},
+		{
+			"id": "parley_cold",
+			"label": "Разговор без доказательств",
+			"place": "parley",
+			"chain_text": "Ульрих остался искать дочь",
+			"then": [
+				"set:deadline_set",
+				"set:ulrich_free"
+			],
+			"lines": [
+				{
+					"id": "s_parley_cold_1",
+					"who": "ulrich",
+					"text": "Верните девок.|До воскресенья. Потом придём не говорить.",
+					"fact": "deadline"
+				},
+				{
+					"id": "s_parley_cold_2",
+					"who": "horst",
+					"text": "Ищи.|Найдёшь у меня свою — забирай."
+				},
+				{
+					"id": "s_parley_cold_3",
+					"who": "ulrich",
+					"text": "И поищу."
+				}
+			]
+		},
+		{
+			"id": "parley_boots",
+			"label": "Ною припомнили сапоги",
+			"when": [
+				"flag:boots_seen",
+				"flag:deadline_set",
+				"near:villager_1,noah"
+			],
+			"place": "parley",
+			"then": [
+				"count:camp_suspicion+1"
+			],
+			"lines": [
+				{
+					"id": "s_parley_boots_1",
+					"who": "villager_1",
+					"text": "Вон тот щенок мёртвых раздевает!|У них и дети такие."
+				}
+			]
+		},
+		{
+			"id": "sister_seen",
+			"label": "Женщина смотрит Щуке в спину",
+			"when": [
+				"near:village_woman,noah",
+				"time:d3 12:05-d3 13:00"
+			],
+			"place": "parley",
+			"thought": "Она смотрит туда, где только что был Щука. Тот самый дом.",
+			"then": [
+				"learn:shchuka_sister"
+			],
+			"lines": [
+				{
+					"id": "s_sister_seen_1",
+					"who": "village_woman",
+					"text": "Погоди… Со спины — ну вылитый.|Нет. Мой лесником служит."
+				}
+			]
+		},
+		{
+			"id": "ulrich_searches",
+			"label": "Ульрих заглядывает в лица",
+			"when": [
+				"flag:ulrich_free",
+				"near:ulrich,noah",
+				"time:d3 13:30-d3 23:00"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "s_ulrich_searches_1",
+					"who": "ulrich",
+					"text": "Светлая. Коса досюда. Левша.|Не видал?",
+					"fact": "greta_lefthand"
+				}
+			]
+		},
+		{
+			"id": "sivy_wants_ulrich",
+			"label": "Сивый просит Ульриха на ночь",
+			"at": "d3 15:10",
+			"if": [
+				"flag:ulrich_bound",
+				"near:sivy,horst"
+			],
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_sivy_wants_ulrich_1",
+					"who": "sivy",
+					"text": "Дай его мне до утра.|К утру скажет, где прячут.",
+					"fact": "sivy_wants_ulrich"
+				},
+				{
+					"id": "s_sivy_wants_ulrich_2",
+					"who": "horst",
+					"text": "Рано."
+				}
+			]
+		},
+		{
+			"id": "laska_offer",
+			"label": "Ласка предлагает сменять Ульриха на зерно",
+			"at": "d3 16:40",
+			"if": [
+				"near:laska,horst"
+			],
+			"place": "captain_tent",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_laska_offer_1",
+					"who": "laska",
+					"text": "За отца дадут зерна. За мёртвого — вил.|Две недели, Хорст. Помнишь?",
+					"fact": "laska_trade"
+				},
+				{
+					"id": "s_laska_offer_2",
+					"who": "horst",
+					"text": "Подумаю."
+				}
+			]
+		},
+		{
+			"id": "bags",
+			"label": "Хорст велит трясти мешки",
+			"at": "d3 17:30",
+			"place": "campfire",
+			"then": [
+				"event:bags_found"
+			],
+			"lines": [
+				{
+					"id": "s_bags_1",
+					"who": "horst",
+					"text": "Мешки на землю. Все.|Найду чужое, женское — повешу рядом с Косым."
+				}
+			]
+		},
+		{
+			"id": "bags_found",
+			"label": "У Вероники находят чужую ленту",
+			"if": [
+				"!flag:ribbon_moved"
+			],
+			"else": [
+				"event:bags_empty"
+			],
+			"place": "campfire",
+			"chain_text": "У Вероники нашли ленту",
+			"then": [
+				"set:veronika_blamed",
+				"trust:horst.veronika-2",
+				"trust:sivy.veronika-1"
+			],
+			"lines": [
+				{
+					"id": "s_bags_found_1",
+					"who": "sivy",
+					"text": "Гляди-ка. Лента. Не твоя, а?"
+				},
+				{
+					"id": "s_bags_found_2",
+					"who": "veronika",
+					"text": "Моя! Давно моя!|С прошлого города!",
+					"fact": "veronika_ribbon"
+				}
+			]
+		},
+		{
+			"id": "bags_empty",
+			"label": "В мешках чисто",
+			"place": "campfire",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_bags_empty_1",
+					"who": "sivy",
+					"text": "Чисто. Одни вши."
+				}
+			]
+		},
+		{
+			"id": "agnes_asks",
+			"label": "Агнес просит отнести воды",
+			"when": [
+				"near:agnes,noah",
+				"flag:deadline_set",
+				"!near:sivy,agnes",
+				"time:d3 13:30-d3 23:00"
+			],
+			"thought": "Она никогда ни о чём не просила.",
+			"then": [
+				"set:agnes_asked"
+			],
+			"lines": [
+				{
+					"id": "s_agnes_asks_1",
+					"who": "agnes",
+					"text": "Отнеси ему воды.|Тому, у телеги. Сам он не попросит."
+				}
+			]
+		},
+		{
+			"id": "shchuka_asks",
+			"label": "Щука спрашивает будто случайно",
+			"when": [
+				"near:shchuka,noah",
+				"learned:shchuka_sister",
+				"flag:deadline_set",
+				"time:d3 15:00-d3 23:00"
+			],
+			"then": [
+				"set:shchuka_asked"
+			],
+			"lines": [
+				{
+					"id": "s_shchuka_asks_1",
+					"who": "shchuka",
+					"text": "Малой. Там баба стояла, в сером.|Говорила чего?"
+				}
+			]
+		},
+		{
+			"id": "rope_diter",
+			"label": "Дитер снимает висельника",
+			"at": "d3 23:20",
+			"if": [
+				"!out:diter"
+			],
+			"else": [
+				"event:rope_kin"
+			],
+			"place": "ford",
+			"then": [
+				"set:hanged_gone",
+				"set:diter_took"
+			],
+			"lines": [
+				{
+					"id": "s_rope_diter_1",
+					"who": "diter",
+					"text": "Прости, брат. Долго я."
+				}
+			]
+		},
+		{
+			"id": "rope_kin",
+			"label": "Родня пострадавшей срезает висельника в реку",
+			"place": "ford",
+			"then": [
+				"set:hanged_gone"
+			],
+			"lines": [
+				{
+					"id": "s_rope_kin_1",
+					"who": "villager_2",
+					"text": "В воду его. Земли ему нашей не будет."
+				}
+			]
+		},
+		{
+			"id": "rope_seen",
+			"label": "Ной видит, кто снял висельника",
+			"when": [
+				"at:noah,ford",
+				"flag:diter_took",
+				"time:d3 23:20-d3 23:55"
+			],
+			"thought": "Дитер. Если Хорст узнает — повесит второго на ту же ветку.",
+			"then": [
+				"learn:who_took_hanged"
+			]
+		},
+		{
+			"id": "probe_end",
+			"label": "Конец пробы",
+			"at": "d4 00:30",
+			"if": [
+				"flag:ulrich_bound"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:goblin_body"
+					],
+					"then": [
+						"arc_end:truth"
+					]
+				}
+			],
+			"else": [
+				"arc_end:cold"
+			],
+			"then": [
+				"arc_end:lie"
+			]
+		},
+		{
+			"id": "sickle_given",
+			"label": "Ульрих узнаёт серп из рук Ноя",
+			"then": [
+				"trust:ulrich+1",
+				"count:camp_suspicion+1"
+			],
+			"lines": [
+				{
+					"id": "s_sickle_given_1",
+					"who": "ulrich",
+					"text": "Гретин.|Где взял? Где взял, спрашиваю!",
+					"fact": "sickle_is_greta"
+				}
+			]
+		}
+	]
+}

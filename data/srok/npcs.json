@@ -1,0 +1,810 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"horst": {
+		"roles": [
+			"command"
+		],
+		"character": {
+			"armed": {
+				"shows": [
+					"near:horst,noah"
+				]
+			},
+			"punishes": {
+				"shows": [
+					"flag:outcast"
+				]
+			},
+			"hates_idlers": {
+				"shows": [
+					"doing:horst==train",
+					"near:horst,noah"
+				]
+			}
+		},
+		"name": "Хорст",
+		"weapon": "heavy",
+		"on_catch": [],
+		"fighter": true,
+		"armor": "plate",
+		"stamina": "tough",
+		"power": 3,
+		"nerve": "strong",
+		"catch_zones": [
+			"captain_tent"
+		],
+		"keeps_at": "captain_tent",
+		"cause": "beaten_horst",
+		"relations": {
+			"sivy": {
+				"trust": 3
+			},
+			"laska": {
+				"trust": 2
+			},
+			"shchuka": {
+				"trust": 1
+			},
+			"hilda": {
+				"trust": -1
+			}
+		}
+	},
+	"sivy": {
+		"character": {
+			"drinks": {},
+			"armed": {
+				"shows": [
+					"near:sivy,noah"
+				]
+			},
+			"guards:agnes": {},
+			"hits_weak": {
+				"shows": [
+					"near:sivy,agnes"
+				]
+			}
+		},
+		"name": "Сивый",
+		"idler_line": "Чего встал, щенок? Ноги лишние?",
+		"weapon": "heavy",
+		"on_catch": [
+			[
+				"event:sivy_cuffs"
+			],
+			[
+				"event:sivy_beats"
+			]
+		],
+		"fighter": true,
+		"reach": 2,
+		"armor": "light",
+		"power": 2,
+		"nerve": "strong",
+		"traits": [
+			"meat_shield"
+		],
+		"wake_kills": "beaten_sivy",
+		"toward_noah": [
+			{
+				"if": [
+					"count:camp_suspicion>=2"
+				],
+				"do": "glance",
+				"every": 5,
+				"sign": "косится на Ноя"
+			}
+		],
+		"on_crime": {
+			"assault": [
+				"event:sivy_beats"
+			],
+			"murder": [
+				"die:beaten_sivy,sivy"
+			]
+		},
+		"catch_zones": [
+			"sivy_tent",
+			"captain_tent"
+		],
+		"own_rules": true,
+		"tolerance": {
+			"wine": [
+				1,
+				2
+			],
+			"sleep_herbs": [
+				50,
+				80,
+				97
+			]
+		},
+		"keeps_at": "sivy_tent",
+		"to_noah": {
+			"trust": -1
+		},
+		"relations": {
+			"horst": {
+				"trust": 3
+			},
+			"shchuka": {
+				"trust": -2
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
+	},
+	"shchuka": {
+		"roles": [
+			"watch"
+		],
+		"character": {
+			"armed": {
+				"shows": [
+					"near:shchuka,noah"
+				]
+			},
+			"hates_lies": {
+				"shows": [
+					"at:shchuka,campfire",
+					"near:shchuka,noah"
+				]
+			}
+		},
+		"name": "Щука",
+		"on_catch": [
+			[
+				"event:shchuka_scolds"
+			],
+			[
+				"event:shchuka_beats"
+			]
+		],
+		"fighter": true,
+		"armor": "light",
+		"stamina": "tough",
+		"power": 2,
+		"toward_noah": [
+			{
+				"if": [
+					"count:camp_suspicion>=2"
+				],
+				"do": "glance",
+				"every": 5,
+				"sign": "косится на Ноя"
+			}
+		],
+		"on_flog": [
+			"item_drop:knife,mercs_tent"
+		],
+		"catch_zones": [
+			"mercs_tent"
+		],
+		"keeps_at": "mercs_tent",
+		"cause": "beaten_shchuka",
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"sivy": {
+				"trust": -2
+			},
+			"agnes": {
+				"trust": 2
+			},
+			"veronika": {
+				"trust": -1
+			},
+			"horst": {
+				"trust": 1
+			}
+		}
+	},
+	"laska": {
+		"character": {
+			"greedy": {
+				"shows": [
+					"doing:laska==count"
+				]
+			},
+			"guards_things": {
+				"shows": [
+					"at:noah,laska_tent"
+				]
+			},
+			"hates_thieves": {
+				"shows": [
+					"doing:laska==count",
+					"near:laska,noah"
+				]
+			}
+		},
+		"name": "Ласка",
+		"on_catch": [
+			[
+				"event:laska_scolds"
+			],
+			[
+				"event:laska_slaps"
+			]
+		],
+		"fighter": false,
+		"armor": "none",
+		"power": 1,
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		],
+		"toward_noah": [
+			{
+				"if": [
+					"count:witchcraft>=2"
+				],
+				"do": "shun",
+				"distance": 2,
+				"sign": "крестится"
+			}
+		],
+		"catch_zones": [
+			"captain_tent",
+			"laska_tent"
+		],
+		"bribe": "wine",
+		"on_broken_promise": [
+			"wound:1,beaten_laska,laska",
+			"noise:laska,6",
+			"grudge:laska"
+		],
+		"tolerance": {
+			"sleep_herbs": [
+				15,
+				30,
+				50
+			]
+		},
+		"keeps_at": "laska_tent",
+		"relations": {
+			"horst": {
+				"trust": 1,
+				"fear": 1
+			},
+			"matilda": {
+				"trust": -1
+			},
+			"veronika": {
+				"trust": -1
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
+	},
+	"agnes": {
+		"name": "Агнес",
+		"on_catch": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"toward_noah": [
+			{
+				"if": [
+					"count:witchcraft>=2"
+				],
+				"do": "shun",
+				"distance": 2,
+				"sign": "крестится"
+			}
+		],
+		"catch_zones": [],
+		"character": {
+			"fears_boss": {
+				"shows": [
+					"near:agnes,sivy"
+				]
+			}
+		},
+		"to_noah": {
+			"trust": -1
+		},
+		"relations": {
+			"sivy": {
+				"trust": -3,
+				"fear": 3
+			},
+			"veronika": {
+				"trust": -2
+			},
+			"shchuka": {
+				"trust": 1
+			}
+		}
+	},
+	"yon": {
+		"roles": [
+			"cook"
+		],
+		"character": {
+			"hates_idlers": {
+				"shows": [
+					"doing:yon==cook",
+					"near:yon,noah"
+				]
+			},
+			"teaches:cooking": {
+				"shows": [
+					"doing:yon==cook"
+				]
+			},
+			"greedy": {
+				"shows": [
+					"at:yon,kitchen_tent",
+					"near:yon,noah"
+				]
+			},
+			"drinks": {
+				"shows": [
+					"doing:yon==feast"
+				]
+			}
+		},
+		"name": "Йон",
+		"idler_line": "Опять столбом стоишь? Половника захотел?",
+		"on_catch": [
+			[
+				"event:yon_slaps"
+			],
+			[
+				"event:yon_beats"
+			]
+		],
+		"fighter": true,
+		"armor": "none",
+		"stamina": "weak",
+		"power": 1,
+		"traits": [
+			"meat_shield"
+		],
+		"on_crime": {
+			"assault": [
+				"event:yon_slaps"
+			]
+		},
+		"catch_zones": [
+			"*"
+		],
+		"bribe": "wine",
+		"on_broken_promise": [
+			"wound:1,beaten_yon,yon",
+			"noise:yon,6",
+			"grudge:yon"
+		],
+		"tolerance": {
+			"wine": [
+				1,
+				1
+			],
+			"sleep_herbs": [
+				20,
+				45,
+				70
+			]
+		},
+		"keeps_at": "kitchen_tent",
+		"cause": "beaten_yon",
+		"relations": {
+			"veronika": {
+				"trust": 2
+			},
+			"matilda": {
+				"trust": -1
+			},
+			"horst": {
+				"fear": 1
+			}
+		}
+	},
+	"hilda": {
+		"roles": [
+			"healer"
+		],
+		"character": {
+			"teaches:herbs_wounds": {
+				"shows": [
+					"doing:hilda==heal"
+				]
+			},
+			"superstitious": {
+				"shows": [
+					"doing:hilda==watch_noah"
+				]
+			}
+		},
+		"name": "Хильда",
+		"idler_line": "Не стой над душой. Нет дела — найди.",
+		"on_catch": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"catch_zones": [],
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"horst": {
+				"trust": -1,
+				"fear": 1
+			},
+			"agnes": {
+				"trust": 1
+			}
+		}
+	},
+	"patrol_1": {
+		"nameless": "patrol",
+		"name": "Дозорный",
+		"on_catch": [
+			[
+				"event:patrol_cuffs"
+			],
+			[
+				"event:patrol_beats"
+			]
+		],
+		"catch_zones": [
+			"*"
+		],
+		"bribe": "wine",
+		"on_broken_promise": [
+			"wound:1,beaten_patrol,patrol_1",
+			"noise:patrol_1,6",
+			"grudge:patrol_1"
+		],
+		"fighter": true,
+		"reach": 2,
+		"armor": "light",
+		"power": 1,
+		"traits": [
+			"meat_shield"
+		],
+		"light": {
+			"bright": 1,
+			"dim": 4
+		},
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol"
+	},
+	"patrol_2": {
+		"nameless": "patrol",
+		"name": "Второй дозорный",
+		"on_catch": [
+			[
+				"event:patrol_cuffs"
+			],
+			[
+				"event:patrol_beats"
+			]
+		],
+		"catch_zones": [
+			"*"
+		],
+		"bribe": "wine",
+		"on_broken_promise": [
+			"wound:1,beaten_patrol,patrol_2",
+			"noise:patrol_2,6",
+			"grudge:patrol_2"
+		],
+		"fighter": true,
+		"armor": "light",
+		"power": 1,
+		"traits": [
+			"meat_shield"
+		],
+		"light": {
+			"bright": 1,
+			"dim": 4
+		},
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol"
+	},
+	"lia": {
+		"name": "Лия",
+		"on_catch": [],
+		"catch_zones": [
+			"*"
+		],
+		"snitch": {
+			"to": "@cook",
+			"parts": [
+				"evening",
+				"night"
+			]
+		},
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		],
+		"portrait": "pia",
+		"character": {
+			"hates_lies": {
+				"shows": [
+					"near:lia,matilda"
+				]
+			}
+		},
+		"relations": {
+			"pia": {
+				"trust": 3
+			},
+			"matilda": {
+				"trust": 2
+			},
+			"veronika": {
+				"trust": -1
+			}
+		}
+	},
+	"pia": {
+		"name": "Пия",
+		"on_catch": [],
+		"catch_zones": [
+			"*"
+		],
+		"snitch": {
+			"to": "@cook",
+			"parts": [
+				"noon",
+				"deep_night"
+			]
+		},
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		],
+		"character": {
+			"fears_dark": {},
+			"superstitious": {}
+		},
+		"to_noah": {
+			"trust": 1
+		},
+		"relations": {
+			"lia": {
+				"trust": 3
+			},
+			"matilda": {
+				"trust": 2
+			}
+		}
+	},
+	"veronika": {
+		"name": "Вероника",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		],
+		"tolerance": {
+			"wine": [
+				2,
+				3
+			]
+		},
+		"character": {
+			"greedy": {
+				"shows": [
+					"near:veronika,yon"
+				]
+			}
+		},
+		"relations": {
+			"agnes": {
+				"trust": -2
+			},
+			"laska": {
+				"trust": -1,
+				"fear": 1
+			},
+			"yon": {
+				"trust": -1
+			},
+			"matilda": {
+				"trust": -1
+			}
+		}
+	},
+	"matilda": {
+		"name": "Матильда",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true,
+		"traits": [
+			"meat_shield"
+		],
+		"tolerance": {
+			"wine": [
+				3,
+				5
+			]
+		},
+		"character": {
+			"drinks": {
+				"shows": [
+					"doing:matilda==drink"
+				]
+			},
+			"superstitious": {}
+		},
+		"relations": {
+			"laska": {
+				"trust": -2,
+				"fear": 1
+			},
+			"yon": {
+				"trust": -1
+			},
+			"lia": {
+				"trust": 1
+			},
+			"pia": {
+				"trust": 1
+			}
+		},
+		"idler_line": "Чего встал? Ведро в руки — и к броду."
+	},
+	"ulrich": {
+		"name": "Ульрих",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"to_noah": {
+			"trust": -1
+		},
+		"relations": {
+			"horst": {
+				"trust": -3
+			}
+		},
+		"character": {
+			"hates_lies": {
+				"shows": [
+					"near:ulrich,noah",
+					"at:ulrich,cart"
+				]
+			}
+		}
+	},
+	"village_woman": {
+		"name": "Женщина в сером платке",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true
+	},
+	"villager_1": {
+		"name": "Деревенский",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none"
+	},
+	"villager_2": {
+		"name": "Деревенский с вилами",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none"
+	},
+	"villager_3": {
+		"name": "Деревенская",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none",
+		"woman": true
+	},
+	"elder": {
+		"name": "Староста",
+		"on_catch": [],
+		"catch_zones": [],
+		"fighter": false,
+		"armor": "none"
+	},
+	"gans": {
+		"name": "Ганс",
+		"fighter": true,
+		"reach": 2,
+		"armor": "light",
+		"power": 1,
+		"traits": [
+			"meat_shield"
+		],
+		"on_catch": [
+			[
+				"event:patrol_cuffs"
+			],
+			[
+				"event:patrol_beats"
+			]
+		],
+		"catch_zones": [
+			"yard"
+		],
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol",
+		"relations": {
+			"diter": {
+				"trust": 1
+			},
+			"yon": {
+				"trust": 1
+			}
+		},
+		"character": {
+			"drinks": {
+				"shows": [
+					"doing:gans==drink"
+				]
+			}
+		},
+		"tolerance": {
+			"wine": [
+				2,
+				3
+			]
+		},
+		"to_noah": {
+			"trust": 1
+		}
+	},
+	"diter": {
+		"name": "Дитер",
+		"fighter": true,
+		"reach": 2,
+		"armor": "light",
+		"power": 1,
+		"traits": [
+			"meat_shield"
+		],
+		"on_catch": [
+			[
+				"event:patrol_cuffs"
+			],
+			[
+				"event:patrol_beats"
+			]
+		],
+		"catch_zones": [
+			"yard"
+		],
+		"keeps_at": "common_tent",
+		"cause": "beaten_patrol",
+		"relations": {
+			"horst": {
+				"trust": -2,
+				"fear": 2
+			},
+			"gans": {
+				"trust": 1
+			}
+		},
+		"character": {
+			"greedy": {
+				"shows": [
+					"doing:diter==dice"
+				]
+			}
+		}
+	}
+}

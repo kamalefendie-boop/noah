@@ -1,0 +1,1485 @@
+{
+	"_note": "Сгенерировано: godot_console --headless -s res://tools/rebuild_snapshots.gd — руками не править.",
+	"arc_outcome": "",
+	"auto_errand": false,
+	"bowls": {},
+	"busy_action": "",
+	"busy_arg": -1,
+	"busy_until": 0,
+	"catch_offer": {},
+	"chain_cause": {
+		"count:camp_suspicion": [
+			"e:found@26320",
+			26320
+		],
+		"flag:dice_on": [
+			"e:dice_done@21200",
+			21200
+		],
+		"flag:edge_danger": [
+			"e:edge_leave@22640",
+			22640
+		],
+		"flag:edge_dead": [
+			"e:edge_kills@22360",
+			22360
+		],
+		"flag:horst_sickle": [
+			"e:found_sickle@26320",
+			26320
+		],
+		"flag:watch_drank": [
+			"e:wine_goes@21880",
+			21880
+		],
+		"flag:watch_gans": [
+			"e:dice_done@21200",
+			21200
+		],
+		"item:bread": [
+			"a:eat_bread@16520",
+			16520
+		],
+		"item:supper_bowl": [
+			"a:eat_supper@21040",
+			21040
+		],
+		"object:edge_sickle": [
+			"e:found_sickle@26320",
+			26320
+		],
+		"object:watch_wine": [
+			"e:wine_goes@21880",
+			21880
+		],
+		"out:gans": [
+			"e:edge_kill_gans@22360",
+			22360
+		],
+		"out:patrol_2": [
+			"e:edge_kills@22360",
+			22360
+		]
+	},
+	"chain_prev": {
+		"a:eat_bread@16520": [
+			"e:breakfast_portion@15722",
+			false
+		],
+		"a:eat_supper@21040": [
+			"e:supper_portion@20672",
+			false
+		],
+		"a:sleep_bedding@21608": [
+			"",
+			false
+		],
+		"e:boots_order@19760": [
+			"",
+			false
+		],
+		"e:breakfast_portion@15722": [
+			"",
+			false
+		],
+		"e:dawn_tue@14400": [
+			"",
+			false
+		],
+		"e:dawn_wed@26160": [
+			"",
+			false
+		],
+		"e:dice_done@21200": [
+			"",
+			false
+		],
+		"e:dice_game@20960": [
+			"",
+			false
+		],
+		"e:edge_danger_on@22360": [
+			"",
+			false
+		],
+		"e:edge_kill_diter@22360": [
+			"e:edge_kills@22360",
+			false
+		],
+		"e:edge_kill_gans@22360": [
+			"e:edge_kills@22360",
+			false
+		],
+		"e:edge_kills@22360": [
+			"e:edge_who@22360",
+			false
+		],
+		"e:edge_leave@22640": [
+			"",
+			false
+		],
+		"e:edge_who@22360": [
+			"e:edge_danger_on@22360",
+			false
+		],
+		"e:found@26320": [
+			"e:edge_kills@22360",
+			false
+		],
+		"e:found_sickle@26320": [
+			"e:found@26320",
+			false
+		],
+		"e:hanged_seen@14969": [
+			"",
+			false
+		],
+		"e:jug_order@22200": [
+			"",
+			false
+		],
+		"e:laska_counts@17440": [
+			"",
+			false
+		],
+		"e:pot_gone@15520": [
+			"",
+			false
+		],
+		"e:stone_ford@14969": [
+			"",
+			false
+		],
+		"e:supper_portion@20672": [
+			"",
+			false
+		],
+		"e:third_whistle@20480": [
+			"",
+			false
+		],
+		"e:tracks_talk@15920": [
+			"",
+			false
+		],
+		"e:wine_goes@21880": [
+			"e:wine_ready@21440",
+			false
+		],
+		"e:wine_ready@21440": [
+			"",
+			false
+		]
+	},
+	"changes": [
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 14880,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"object": "water_barrel",
+				"state": "empty"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 14880,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "villager_1",
+				"relation": "fear",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 14969,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"fact": "hanged_man",
+				"who": "noah"
+			},
+			"response": "default_revealed",
+			"speaker": "",
+			"step": 14969,
+			"type": "revealed"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 14992,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 14992,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "noah",
+				"relation": "trust",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 15040,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"item": "bucket_full",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 15722,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "g_thought_found_bread",
+			"speaker": "noah",
+			"step": 15722,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 15722,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"object": "water_barrel",
+				"state": "full"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 15722,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"item": "bucket",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16320,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "bread",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 16520,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "firewood",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 17760,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "firewood",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 19440,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 20560,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_found",
+			"speaker": "",
+			"step": 20672,
+			"type": "item_found"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "hilda",
+				"relation": "fear",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 20880,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"item": "tray",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 20920,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"item": "supper_bowl",
+				"who": "noah"
+			},
+			"response": "default_item_lost",
+			"speaker": "",
+			"step": 21040,
+			"type": "item_lost"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "laska"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 21360,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "laska",
+				"relation": "trust",
+				"who": "yon"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 21360,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"object": "watch_wine",
+				"state": "ready"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 21440,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "watch_wine",
+				"state": "gone"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 21880,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"cell": "73,72",
+				"who": "gans"
+			},
+			"response": "default_died",
+			"speaker": "",
+			"step": 22360,
+			"type": "died"
+		},
+		{
+			"participants": {
+				"cell": "75,68",
+				"who": "patrol_2"
+			},
+			"response": "default_died",
+			"speaker": "",
+			"step": 22360,
+			"type": "died"
+		},
+		{
+			"participants": {
+				"object": "edge_sickle",
+				"state": "lying"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 22360,
+			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"object": "edge_sickle",
+				"state": "taken"
+			},
+			"response": "default_place_changed",
+			"speaker": "",
+			"step": 26320,
+			"type": "place_changed"
+		}
+	],
+	"combat": {},
+	"counters": {
+		"camp_suspicion": 1
+	},
+	"dead_at": {
+		"gans": {
+			"by": "",
+			"step": 22361
+		},
+		"patrol_2": {
+			"by": "",
+			"step": 22361
+		}
+	},
+	"dialogue": {},
+	"drama": {
+		"cycle": 0,
+		"done": [],
+		"held": [],
+		"inst": {
+			"tpl:bad_omen:0": {
+				"cast": {
+					"listener": "villager_2",
+					"seer": "hilda"
+				},
+				"t": "bad_omen"
+			},
+			"tpl:bully_the_weak:0": {
+				"cast": {
+					"bully": "sivy",
+					"victim": "yon"
+				},
+				"t": "bully_the_weak"
+			},
+			"tpl:cards_quarrel:0": {
+				"cast": {
+					"loser": "gans",
+					"winner": "diter"
+				},
+				"t": "cards_quarrel"
+			},
+			"tpl:dark_fright:0": {
+				"cast": {
+					"scared": "pia"
+				},
+				"t": "dark_fright",
+				"until": 24160
+			},
+			"tpl:drunk_brawl:0": {
+				"cast": {
+					"drunk": "sivy",
+					"other": "shchuka"
+				},
+				"t": "drunk_brawl"
+			},
+			"tpl:idler_shouted_at:0": {
+				"cast": {
+					"boss": "horst",
+					"idler": "villager_3"
+				},
+				"t": "idler_shouted_at"
+			},
+			"tpl:old_debt:0": {
+				"cast": {
+					"debtor": "sivy",
+					"lender": "laska"
+				},
+				"t": "old_debt"
+			},
+			"tpl:quiet_kindness:0": {
+				"cast": {
+					"kind": "matilda"
+				},
+				"t": "quiet_kindness"
+			}
+		},
+		"notice": 0,
+		"plan": [
+			[
+				27960,
+				"tpl:idler_shouted_at:0"
+			],
+			[
+				31760,
+				"tpl:old_debt:0"
+			],
+			[
+				33440,
+				"tpl:drunk_brawl:0"
+			]
+		]
+	},
+	"errand": {},
+	"event_queue": [],
+	"fingerprint": "dd66a1ad38af4f43a1cedef53d62661f9b0ede7fc01cc6a727ac3334cb366ecd",
+	"fired_once": [
+		"hanged_seen",
+		"stone_ford"
+	],
+	"flags": {
+		"edge_dead": true,
+		"horst_sickle": true,
+		"watch_drank": true,
+		"watch_gans": true
+	},
+	"follow": "",
+	"gait": "walk",
+	"ground": [],
+	"hidden": false,
+	"idler_since": -1,
+	"items": {
+		"hands": "",
+		"knives": 4,
+		"pockets": []
+	},
+	"learned": [
+		"hanged_man"
+	],
+	"lies": [],
+	"move_started_step": 21304,
+	"murders": [],
+	"next_cell_step": 21308,
+	"noah": [
+		65,
+		98
+	],
+	"noah_dir": 2,
+	"noah_fed_at": 21040,
+	"noah_frozen_until": 0,
+	"noah_heading": 5,
+	"noah_heals": [],
+	"noah_poison": 0,
+	"noah_sleep": "",
+	"noah_sleep_acc": 2,
+	"noah_sleep_early": false,
+	"noah_sleep_fed": true,
+	"noah_sleep_from": 21608,
+	"noah_still_since": 26160,
+	"noah_woke_at": 25777,
+	"noah_wounds": 0,
+	"noises": [],
+	"npcs": {
+		"agnes": {
+			"activity": "wash",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 3,
+			"doses": {},
+			"entry": 5,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 14969,
+			"heard_last": 14969,
+			"knocked_until": 0,
+			"move_started_step": 26004,
+			"next_cell_step": 26008,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 82,
+			"y": 102
+		},
+		"diter": {
+			"activity": "guard",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 3,
+			"doses": {},
+			"entry": 7,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 25956,
+			"next_cell_step": 25960,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 61,
+			"y": 86
+		},
+		"elder": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 2,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 14400,
+			"next_cell_step": 14400,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 94,
+			"y": 121
+		},
+		"gans": {
+			"activity": "watch",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 7,
+			"doses": {},
+			"entry": 6,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 21336,
+			"next_cell_step": 21340,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "dead",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 73,
+			"y": 72
+		},
+		"hilda": {
+			"activity": "heal",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 1,
+			"doses": {},
+			"entry": 4,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 26252,
+			"next_cell_step": 26256,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 52,
+			"y": 88
+		},
+		"horst": {
+			"activity": "work",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 1,
+			"doses": {},
+			"entry": 5,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 26328,
+			"next_cell_step": 26332,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 64,
+			"y": 86
+		},
+		"laska": {
+			"activity": "sleep",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 0,
+			"doses": {},
+			"entry": 5,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 21361,
+			"heard_last": 21361,
+			"knocked_until": 0,
+			"move_started_step": 22220,
+			"next_cell_step": 22224,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 0,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 93,
+			"y": 88
+		},
+		"lia": {
+			"activity": "sleep",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 1,
+			"doses": {},
+			"entry": 4,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 22666,
+			"next_cell_step": 22670,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 0,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 89,
+			"y": 95
+		},
+		"matilda": {
+			"activity": "sleep",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 7,
+			"doses": {},
+			"entry": 4,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 22644,
+			"next_cell_step": 22648,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 0,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 89,
+			"y": 94
+		},
+		"patrol_1": {
+			"activity": "patrol",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 4,
+			"doses": {},
+			"entry": 3,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 21652,
+			"next_cell_step": 21656,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 60,
+			"y": 84
+		},
+		"patrol_2": {
+			"activity": "watch",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 5,
+			"doses": {},
+			"entry": 2,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 21192,
+			"next_cell_step": 21196,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "dead",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 75,
+			"y": 68
+		},
+		"pia": {
+			"activity": "sleep",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 7,
+			"doses": {},
+			"entry": 6,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 21361,
+			"heard_last": 21361,
+			"knocked_until": 0,
+			"move_started_step": 22661,
+			"next_cell_step": 22665,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 0,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 90,
+			"y": 94
+		},
+		"shchuka": {
+			"activity": "report",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 3,
+			"doses": {},
+			"entry": 8,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 26180,
+			"next_cell_step": 26184,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 64,
+			"y": 84
+		},
+		"sivy": {
+			"activity": "train",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 4,
+			"doses": {},
+			"entry": 5,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 26372,
+			"next_cell_step": 26376,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 62,
+			"y": 85
+		},
+		"ulrich": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 2,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 14400,
+			"next_cell_step": 14400,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 86,
+			"y": 120
+		},
+		"veronika": {
+			"activity": "sleep",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 1,
+			"doses": {},
+			"entry": 3,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 22628,
+			"next_cell_step": 22632,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 0,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 90,
+			"y": 96
+		},
+		"village_woman": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 2,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 14400,
+			"next_cell_step": 14400,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 88,
+			"y": 121
+		},
+		"villager_1": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 0,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 16832,
+			"next_cell_step": 16836,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 90,
+			"y": 120
+		},
+		"villager_2": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 2,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 14400,
+			"next_cell_step": 14400,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 92,
+			"y": 122
+		},
+		"villager_3": {
+			"activity": "wait_far",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 3,
+			"doses": {},
+			"entry": 0,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 14440,
+			"next_cell_step": 14444,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 84,
+			"y": 121
+		},
+		"yon": {
+			"activity": "cook",
+			"alert_until": 0,
+			"catches": 0,
+			"chase": 0,
+			"chase_what": "",
+			"cooldown": 0,
+			"debt_until": 0,
+			"dir": 3,
+			"doses": {},
+			"entry": 7,
+			"eyed": [],
+			"gait": "walk",
+			"goto": [],
+			"heard_at": 0,
+			"heard_last": 0,
+			"knocked_until": 0,
+			"move_started_step": 25472,
+			"next_cell_step": 25476,
+			"noise_until": 0,
+			"notice": 0,
+			"out": "",
+			"path": [],
+			"seen": [],
+			"sign": "",
+			"sign_until": 0,
+			"states": {
+				"alert": 0,
+				"awake": 1,
+				"bribed": 0,
+				"debt": 0,
+				"drunk": 0,
+				"hurt": 0,
+				"mood": "calm"
+			},
+			"wounds": 0,
+			"x": 62,
+			"y": 94
+		}
+	},
+	"objects": {
+		"edge_sickle": "taken",
+		"guard_spear": "ok",
+		"supper_pot": "ok",
+		"watch_wine": "gone",
+		"water_barrel": "full",
+		"wine_barrel": "full"
+	},
+	"observations": [],
+	"path": [],
+	"poison_cause": "",
+	"rel": {
+		"agnes": {
+			"sivy": {
+				"fear": 3,
+				"trust": -3
+			}
+		},
+		"laska": {
+			"yon": {
+				"trust": -1
+			}
+		},
+		"lia": {
+			"hilda": {
+				"fear": 1
+			},
+			"noah": {
+				"trust": 1
+			},
+			"villager_1": {
+				"fear": 1
+			}
+		},
+		"yon": {
+			"laska": {
+				"trust": -1
+			}
+		}
+	},
+	"response_steps": {
+		"g_thought_found_bread": 15722
+	},
+	"sneak": false,
+	"stashes": {},
+	"step": 26400,
+	"v": 1,
+	"vessel_doses": {},
+	"wait_until": -1,
+	"when_active": [],
+	"witchcraft": 0,
+	"world_seed": "417"
+}

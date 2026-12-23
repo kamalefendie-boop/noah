@@ -1,0 +1,34 @@
+# Хорст (арка «Срок», проба; #566)
+# who: horst
+# label: Заговорить
+using World
+
+~ start
+Хорст: Говори.
+- Часовых убили гоблины. Серп подбросили. [if check("fact:sickle_planted") and check("flag:horst_sickle") /] [#fact, #risky, #uses=sickle_planted] [ID:s_horst_planted] => planted
+- Ночью нападут на опушку. [if check("death:edge_night") and check("time:d2 06:00-d2 22:00") /] [#fact, #risky, #lie=shchuka] [ID:s_horst_night] => night
+- Ничего. [ID:s_horst_bye] => END
+
+~ planted
+Хорст: Покажи.
+- Нечего показать. [ID:s_horst_nothing] => nothing
+
+~ nothing
+Хорст: Тогда у меня есть серп. А у тебя — слова.
+=> END
+
+~ night
+Хорст: Кто сказал?
+- Щука. [ID:s_horst_shchuka] => shchuka
+- Я сам видел. [#risky] [ID:s_horst_self] => self_seen
+
+~ shchuka
+Хорст: Щука сам умеет говорить.
+do apply("count:camp_suspicion+1")
+=> END
+
+~ self_seen
+Хорст: Видел то, чего ещё не было. [#mood=wary]
+Хорст: Иди, пока я ужинаю.
+do apply("count:camp_suspicion+1")
+=> END

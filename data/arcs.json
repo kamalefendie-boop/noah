@@ -6,5 +6,13 @@
 			"dir": "res://data/grey/",
 			"title": "Первая арка"
 		}
+	],
+	"_note_drafts": "Пробы: арки в работе. В цепочку игры не входят; запуск — сцена scenes/draft.tscn (#566).",
+	"drafts": [
+		{
+			"id": "srok",
+			"dir": "res://data/srok/",
+			"title": "Срок (проба)"
+		}
 	]
 }

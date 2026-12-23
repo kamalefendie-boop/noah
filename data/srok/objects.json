@@ -1,0 +1,114 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"objects": [
+		{
+			"id": "wine_barrel",
+			"label": "бочка с вином у кухни",
+			"cell": [
+				65,
+				94
+			],
+			"states": [
+				"full",
+				"empty",
+				"drugged"
+			],
+			"state": "full",
+			"kind": "common",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full",
+						"drugged"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			],
+			"solid": true,
+			"visual": "cask"
+		},
+		{
+			"id": "water_barrel",
+			"label": "бочка с водой",
+			"cell": [
+				66,
+				92
+			],
+			"states": [
+				"empty",
+				"full"
+			],
+			"state": "full",
+			"solid": true,
+			"visual": "water"
+		},
+		{
+			"id": "guard_spear",
+			"label": "копьё у шатра",
+			"cell": [
+				59,
+				82
+			],
+			"states": [
+				"ok",
+				"sawn"
+			],
+			"state": "ok",
+			"kind": "polearm",
+			"wielder": "patrol_1",
+			"combat": {
+				"sawn": "breaks_on_first_hit"
+			},
+			"visual": "lance"
+		},
+		{
+			"id": "supper_pot",
+			"label": "котёл с ужином",
+			"cell": [
+				65,
+				97
+			],
+			"states": [
+				"ok",
+				"drugged"
+			],
+			"state": "ok",
+			"kind": "common",
+			"solid": true,
+			"visual": "pot"
+		},
+		{
+			"id": "watch_wine",
+			"label": "кувшин для дозора",
+			"cell": [
+				64,
+				97
+			],
+			"states": [
+				"none",
+				"ready",
+				"watered",
+				"gone"
+			],
+			"state": "none"
+		},
+		{
+			"id": "edge_sickle",
+			"label": "серп в траве",
+			"cell": [
+				70,
+				66
+			],
+			"states": [
+				"none",
+				"lying",
+				"taken"
+			],
+			"state": "none"
+		}
+	]
+}

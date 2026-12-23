@@ -1,0 +1,56 @@
+{
+	"_note": "Арка «Срок», проба на два дня (вторник и среда; #566). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"leads": [
+		{
+			"id": "who_at_edge",
+			"text": "Кто убил меня на опушке?",
+			"opens_on": [
+				"death:edge_night"
+			],
+			"closes_on": [
+				"fact:not_people"
+			]
+		},
+		{
+			"id": "whose_sickle",
+			"text": "Чей это серп?",
+			"opens_on": [
+				"any:fact:sickle_planted|item:sickle|fact:horst_blames_village"
+			],
+			"closes_on": [
+				"fact:sickle_is_greta"
+			]
+		},
+		{
+			"id": "who_whistles",
+			"text": "Кто свистит третий раз?",
+			"opens_on": [
+				"fact:third_whistle",
+				"fact:whistle_code"
+			],
+			"closes_on": [
+				"fact:not_people"
+			]
+		},
+		{
+			"id": "what_house",
+			"text": "На чей дом смотрит Щука?",
+			"opens_on": [
+				"fact:shchuka_watches_house"
+			],
+			"closes_on": [
+				"fact:shchuka_sister"
+			]
+		},
+		{
+			"id": "who_saves_watch",
+			"text": "Как спасти дозор?",
+			"opens_on": [
+				"death:edge_night"
+			],
+			"closes_on": [
+				"flag:watch_saved"
+			]
+		}
+	]
+}

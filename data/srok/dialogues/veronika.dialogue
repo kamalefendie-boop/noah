@@ -1,0 +1,16 @@
+# Вероника (арка «Срок», проба; #566)
+# who: veronika
+# label: Заговорить
+using World
+
+~ start
+Вероника: Не стой тут. Подумают, что у тебя деньги есть.
+- Спрячь ленту. Вечером будут трясти мешки. [if check("fact:veronika_ribbon") and check("time:d2 06:00-d3 17:25") and not check("flag:ribbon_moved") /] [#fact, #risky, #uses=veronika_ribbon, #lie=yon] [ID:s_veronika_hide] => hide
+- Ничего. [ID:s_veronika_bye] => END
+
+~ hide
+Вероника: Ты в мой мешок лазил? [#mood=wary]
+Вероника: …Кто сказал — Йон? Ладно. За мной не заржавеет.
+do apply("set:ribbon_moved")
+do apply("trust:veronika+2")
+=> END

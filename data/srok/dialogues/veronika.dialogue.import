@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://2vq5d2agkaji"
+path="res://.godot/imported/veronika.dialogue-05a8ffa303a323cf8f492c113524aedc.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/veronika.dialogue"
+dest_files=["res://.godot/imported/veronika.dialogue-05a8ffa303a323cf8f492c113524aedc.tres"]
+
+[params]
+
+defaults=true
