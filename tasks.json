@@ -229,32 +229,6 @@
       ],
       "note": "",
       "updated": "2026-12-23T09:26:08+00:00"
-    },
-    "NO-534": {
-      "title": "Звук с места: слева — в левом ухе, ближе — громче",
-      "issue": 534,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "scenes/sfx.gd",
-        "scenes/fire_sound.gd",
-        "scenes/sound_ear.gd",
-        "scenes/sound_ear.gd.uid",
-        "data/sounds.json",
-        "tests/test_sound_ear.gd",
-        "tests/test_sound_ear.gd.uid",
-        "tests/test_sfx.gd",
-        "tests/test_fire_sound.gd",
-        "docs/code-notes.md",
-        "assets/sound/readme.md"
-      ],
-      "note": "21610be, звук 9/9, полный GUT — CI",
-      "updated": "2026-12-23T09:38:48+00:00",
-      "slot": true,
-      "pr": 535,
-      "merging": true
     }
   }
 }

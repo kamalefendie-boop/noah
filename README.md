@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-515, NO-527, NO-534 · Слияние и проверка main — NO-534
+Места PR · Codex 0/3 · Claude 2/5: NO-515, NO-527 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -30,4 +30,3 @@
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | На ревью | agent-94490bd96fd0673a | [PR #530](https://github.com/kamalefendie-boop/noah/pull/530) · Повторный прогон на свежем main · fonts, scenes/lettering.gd, scenes/lettering.gd.uid, scenes/engraving.gd, scenes/serif.gd, scenes/exploration/ink.gd, scenes/exploration/bar.gd, scenes/exploration/person_menu.gd, scenes/hud.gd, scenes/hover_line.gd, scenes/dialogue_view.gd, scenes/dialogue_panel.gd, scenes/noah_page.gd, scenes/people_page.gd, scenes/death_album.gd, scenes/memory_page.gd, scenes/skill_cards.gd, scenes/pause_menu.gd, scenes/start_menu.gd, core/display.gd, tools/build_fonts.py, tests/test_skill_cards.gd, tests/test_ui_overlaps.gd, tests/test_person_menu_cost.gd, tests/test_lettering.gd, tests/test_lettering.gd.uid, tests/test_scene.gd, tests/test_thoughts.gd |
 | [NO-529](https://github.com/kamalefendie-boop/noah/issues/529) | Движение без остановок на каждой клетке | В работе | agent-b35492f5faa93813 | scenes/world_view.gd, tests/test_occupancy.gd, tests/test_figure_pick.gd |
-| [NO-534](https://github.com/kamalefendie-boop/noah/issues/534) | Звук с места: слева — в левом ухе, ближе — громче | На ревью | agent-ada03fdd764a1012 | [PR #535](https://github.com/kamalefendie-boop/noah/pull/535) · 21610be, звук 9/9, полный GUT — CI · scenes/sfx.gd, scenes/fire_sound.gd, scenes/sound_ear.gd, scenes/sound_ear.gd.uid, data/sounds.json, tests/test_sound_ear.gd, tests/test_sound_ear.gd.uid, tests/test_sfx.gd, tests/test_fire_sound.gd, docs/code-notes.md, assets/sound/readme.md |
