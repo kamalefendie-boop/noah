@@ -40,29 +40,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-347": {
-      "title": "Меню: атмосфера — фон, музыка, логотип, переходы",
-      "issue": 347,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/menu",
-        "scenes/menu_backdrop.gd",
-        "scenes/start_menu.gd",
-        "scenes/screen_fade.gd",
-        "data/menu.json",
-        "tests/test_menu_backdrop.gd",
-        "tests/test_menu_backdrop.gd.uid",
-        "tests/test_menu_shot.gd"
-      ],
-      "note": "Показано автору, слияние после его слова",
-      "updated": "2026-12-23T08:56:26+00:00",
-      "slot": true,
-      "pr": 524,
-      "merging": true
-    },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
       "issue": 420,
@@ -242,18 +219,14 @@
     "NO-526": {
       "title": "Меню: живой костёр и лагерь (Codex)",
       "issue": 526,
-      "after": [
-        "NO-347"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
     "NO-527": {
       "title": "Шрифты игры: роли и новый набор",
       "issue": 527,
-      "after": [
-        "NO-347"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
