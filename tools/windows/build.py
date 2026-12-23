@@ -24,7 +24,7 @@ def stage(project):
     ).decode("utf-8").split("\0")
     manifest = {}
     for name in filter(None, files):
-        if name.startswith(("scenes/proto/", "scenes/exploration/preview.", "art/proto/")):
+        if name.startswith("scenes/exploration/preview."):
             continue
         src = ROOT / name
         if name.startswith("data/"):

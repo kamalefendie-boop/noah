@@ -90,10 +90,6 @@ func _open_eyes(done: Callable) -> void:
 			done.call())
 
 
-func is_black() -> bool:
-	return _shade.modulate.a >= 0.999
-
-
 func _run(target: float, done: Callable) -> void:
 	if _tween != null:
 		_tween.kill()

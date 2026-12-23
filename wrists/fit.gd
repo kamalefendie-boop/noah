@@ -1,6 +1,6 @@
 extends RefCounted
 ## Поверхность кистей в позе привязки. Меняем только поперечник, затухание до основания пальцев.
-const BLEND: Array[String] = ["yon","hilda","agnes_1","agnes_2","pia","goblin_archer","goblin_scavenger"]
+const BLEND: Array[String] = ["yon","hilda","agnes_2","pia","goblin_archer","goblin_scavenger"]
 static var profiles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://wrists/fit.json"))
 static var _cache: Dictionary = {}
 
@@ -129,7 +129,7 @@ static func _wrist_color(attrs: Array, bones: Dictionary, key: String) -> void:
 	match key:
 		"yon": band = Color(.227,.148,.09)
 		"hilda": band = Color(.241,.142,.085)
-		"agnes_1","agnes_2": band = Color(.239,.151,.10)
+		"agnes_2": band = Color(.239,.151,.10)
 		"pia": band = Color(.361,.215,.141)
 		"goblin_archer": band = Color(.158,.094,.049)
 		"goblin_scavenger": band = Color(.177,.099,.058)
