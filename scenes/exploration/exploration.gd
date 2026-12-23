@@ -26,10 +26,9 @@ var _menu_notice: String = ""
 var _work: Control
 var _work_share: float = 0.0
 var _work_words: String = ""
-## Плашка обучения: новая задача, камера к ней едет только по просьбе игрока (#503).
-var guide: Button
+## Обучение: слова задачи и точка внимания (#513).
+var tutorial: TutorialFocus
 
-const GUIDE: String = "Новая задача   ·   Tab — показать, где"
 const WORK_WIDTH: float = 190.0
 const LOST_TARGET: String = "Цель больше не видна"
 const LOST_ACTION: String = "Действие больше недоступно"
@@ -101,15 +100,8 @@ func _start_play() -> void:
 	_work.hide()
 	_hud.add_child(_work)
 	_work.draw.connect(_draw_work)
-	guide = Button.new()
-	guide.text = GUIDE
-	guide.focus_mode = Control.FOCUS_NONE
-	Ink.style(guide)
-	guide.add_theme_font_override("font", Ink.font())
-	guide.add_theme_font_size_override("font_size", 17)
-	guide.hide()
-	_hud.add_child(guide)
-	guide.pressed.connect(func() -> void: _prologue.go())
+	tutorial = TutorialFocus.new(self)
+	add_child(tutorial)
 	menu.chosen.connect(_choose)
 	menu.unavailable.connect(_unavailable)
 	menu.visibility_changed.connect(func() -> void:
@@ -243,8 +235,6 @@ func _refresh_exploration() -> void:
 	_danger.position = Vector2(120, bar.size.y - 72)
 	_update_focus(peace)
 	_update_work(peace)
-	guide.visible = bar.visible and peace and _prologue.offered() and not menu.visible
-	guide.position = Vector2(14, 94 if bar._caption.visible else 16)
 	var replay_above: bool = not _hud.skill_panel.visible and peace
 	_replay_hint.offset_left = 318
 	_replay_hint.offset_top = -108 if replay_above else -36
@@ -409,11 +399,6 @@ func _input(event: InputEvent) -> void:
 	if bar != null and bar._extra.has_focus() and event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]:
 		if event.pressed and not event.echo:
 			bar._condition_input(event)
-		get_viewport().set_input_as_handled()
-		return
-	if guide != null and guide.is_visible_in_tree() and event is InputEventKey and event.keycode == KEY_TAB:
-		if event.pressed and not event.echo:
-			_prologue.go()
 		get_viewport().set_input_as_handled()
 		return
 	super(event)

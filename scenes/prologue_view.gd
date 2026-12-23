@@ -37,12 +37,6 @@ func showing() -> bool:
 	return _hold > 0.0
 
 
-## Прежняя плашка «Новая задача» в exploration.gd: её заменила плашка TutorialFocus. Убрать вместе с ней
-## и этой функцией, когда exploration.gd освободится (NO-511).
-func offered() -> bool:
-	return false
-
-
 ## Есть место, которое можно показать камерой.
 func can_go() -> bool:
 	return point.has("cell") and not showing()

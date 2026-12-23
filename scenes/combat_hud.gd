@@ -15,10 +15,8 @@ var _hover: Label
 var _bar: ZoneBar
 var _hover_key: String = ""
 var _cursor: Label
-## Урок начального боя (#215): строка Ноя и где цель и куда встать (только в пролог, в ход Ноя).
+## Урок начального боя (#215): строка Ноя (только в пролог, в ход Ноя).
 var _lesson: Label
-var _lesson_target: Vector2i = DeathMark.NO_CELL
-var _lesson_spot: Vector2i = DeathMark.NO_CELL
 ## Полоса хода (Hud): урок встаёт под ней, а не под неё (#337; ревью UX 17.12, N3).
 var strip: Control
 ## [текст, сколько секунд осталось]
@@ -128,41 +126,16 @@ func _process(delta: float) -> void:
 	_refresh_lesson()
 
 
-## Урок начального боя: строка Ноя сверху, кольцо на цели и на клетке, куда встать (фокус пролога в бою).
+## Урок начального боя: строка Ноя сверху. Куда встать и кого бить, показывает точка внимания обучения
+## (TutorialFocus, #513).
 func _refresh_lesson() -> void:
 	var lesson: Dictionary = {}
 	if Prologue.active() and Combat.is_noah_turn() and not Combat.noah_turn_spent():
 		lesson = CombatLessons.current()
-	var target: Vector2i = DeathMark.NO_CELL
-	var spot: Vector2i = DeathMark.NO_CELL
-	if not lesson.is_empty():
-		target = Combat.pos(WorldState.combat, str(lesson["target"]))
-		spot = CombatLessons.spot()
 	_lesson.visible = not lesson.is_empty()
 	_lesson.text = str(lesson.get("thought", ""))
 	if _lesson.visible and is_instance_valid(strip) and strip.is_visible_in_tree():
 		_lesson.offset_top = strip.get_global_rect().end.y + 10.0
-	if target != _lesson_target or spot != _lesson_spot or not lesson.is_empty():
-		_lesson_target = target
-		_lesson_spot = spot
-		queue_redraw()
-
-
-func _draw() -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null or _lesson_target == DeathMark.NO_CELL:
-		return
-	_ring(cam, _lesson_target, 26.0, 3.0)
-	if _lesson_spot != DeathMark.NO_CELL and _lesson_spot != CombatGrid.noah():
-		_ring(cam, _lesson_spot, 18.0, 2.0)
-
-
-func _ring(cam: Camera3D, cell: Vector2i, radius: float, width: float) -> void:
-	var p: Vector3 = CombatGrid.center(cell)
-	if cam.is_position_behind(p):
-		return
-	var pulse: float = 0.75 + 0.25 * sin(float(Time.get_ticks_msec()) / 200.0)
-	draw_arc(cam.unproject_position(p), radius * pulse, 0.0, TAU, 32, PrologueView.GOLD, width, true)
 
 
 ## Шаги и действие Ноя — у курсора (U15), в его ход.
