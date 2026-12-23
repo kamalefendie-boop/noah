@@ -52,11 +52,6 @@ static func glyph_for(section: String, key: String) -> String:
 	return str((data().get(section, {}) as Dictionary).get(key, ""))
 
 
-## Значок по разделу — сразу текстура (null — нет записи или файла).
-static func glyph_of(section: String, key: String) -> Texture2D:
-	return glyph_texture(glyph_for(section, key))
-
-
 ## Вещь строкой BBCode для RichTextLabel: иконка вместо слова, если она есть.
 static func item_bbcode(item: String) -> String:
 	var tex: Texture2D = item_texture(item)

@@ -307,7 +307,9 @@ func hear_line(line: Dictionary, distance: int, full_radius: int) -> String:
 					got.sort()
 					Head.fragment_lives[id] = [Head.total_lives, i]
 					break
-		heard = "…%s…" % parts[idx].strip_edges()
+		# Реплика из одного куска слышна целиком; у обрывка многоточие вместо точки, а не после неё.
+		heard = parts[idx].strip_edges() if parts.size() == 1 \
+				else "…%s…" % parts[idx].strip_edges().trim_prefix("…").rstrip(".…")
 	Head.fragments[id] = got
 	Head.dirty = true
 	# Новизна для памяти Ноя за все жизни.

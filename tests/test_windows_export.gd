@@ -21,7 +21,7 @@ func test_include_game_data_but_not_development_tools() -> void:
 		assert_true(_matches(path, keep), path)
 		assert_false(_matches(path, skip), path)
 	for path: String in ["tools/windows/check.gd", "tests/test_paths.gd", "tests_perf/bench.gd",
-			"addons/gut/gut_cmdln.gd", "scenes/proto/hybrid_test.tscn", "scenes/exploration/preview.tscn"]:
+			"addons/gut/gut_cmdln.gd", "scenes/exploration/preview.tscn"]:
 		assert_true(_matches(path, skip), path)
 	for path: String in ["scenes/main.tscn", "scenes/exploration/exploration.gd", "core/world.gd"]:
 		assert_false(_matches(path, skip), path)

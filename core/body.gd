@@ -158,6 +158,8 @@ static func on_step(s: int) -> void:
 		elif WorldState.noah_sleep == "collapse" and tiredness() == AWAKE:
 			wake("rested")
 		return
+	if WorldState.wait_until >= 0 and s == WorldState.noah_woke_at + _hours("collapse_hours", 22):
+		Errands.stop_auto("tired")  # пора лечь самому, а не свалиться посреди ожидания (#537)
 	if not WorldState.path.is_empty() or WorldState.busy_action != "" or not WorldState.combat.is_empty() \
 			or not WorldState.dialogue.is_empty():
 		WorldState.noah_still_since = s

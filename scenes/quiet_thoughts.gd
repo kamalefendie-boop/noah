@@ -10,6 +10,9 @@ var _half_at: int
 var _open: Dictionary = {}
 var _stage: int
 var _scars: Array[String] = []
+var _outcast: bool
+var _catches: Dictionary = {}
+var _things: Array[String] = []
 
 
 func reset() -> void:
@@ -21,6 +24,9 @@ func reset() -> void:
 	_open = _open_leads()
 	_stage = Growth.stage_index()
 	_scars = Head.scars.duplicate()
+	_outcast = Catches.is_outcast()
+	_catches = _catch_counts()
+	_things = _carried()
 
 
 func update() -> void:
@@ -32,6 +38,9 @@ func update() -> void:
 	if tired > _tired:
 		_body("collapsing" if tired == Body.COLLAPSING else "sleepy")
 	_tired = tired
+	if Body.asleep():
+		Thoughts.drop("collapsing")
+		Thoughts.drop("sleepy")
 	var deadline: int = WorldState.noah_poison
 	if deadline != _poison:
 		if deadline > 0 and _poison == 0:
@@ -41,6 +50,7 @@ func update() -> void:
 	if _half_at > 0 and WorldState.step >= _half_at and WorldState.step < deadline:
 		_half_at = 0
 		_body("poison_half")
+	_after_catch()
 	var now: Dictionary = _open_leads()
 	for id: String in _open:
 		if not now.has(id):
@@ -49,6 +59,54 @@ func update() -> void:
 		if not _open.has(id):
 			Thoughts.push("lead_open", str(now[id]))
 	_open = now
+
+
+## Поимка: что отобрали и чем кончится следующая. Без этих слов порка и петля приходили без предупреждения (#537).
+func _after_catch() -> void:
+	var counts: Dictionary = _catch_counts()
+	var by: String = ""
+	for who: String in counts:
+		if int(counts[who]) > int(_catches.get(who, 0)):
+			by = who
+	var things: Array[String] = _carried()
+	if by != "":
+		var words: PackedStringArray = []
+		var lost: Array[String] = _things.duplicate()
+		for item: String in things:
+			lost.erase(item)
+		if not lost.is_empty():
+			var names: PackedStringArray = []
+			for item: String in lost:
+				var item_name: String = ArcData.item_name(item).to_lower()
+				if not names.has(item_name):
+					names.append(item_name)
+			words.append(Thoughts.catch_text("lost").replace("{things}", ", ".join(names)))
+		if Catches.is_outcast() and not _outcast:
+			words.append(Thoughts.catch_text("outcast"))
+		elif str(Catches.standing_with(by)["next"]) == "flog":
+			words.append(Thoughts.catch_text("flog").replace("{name}", ArcData.npc_name(by)))
+		Thoughts.push("catch", " ".join(words))
+	_catches = counts
+	_things = things
+	_outcast = Catches.is_outcast()
+
+
+func _catch_counts() -> Dictionary:
+	var out: Dictionary = {}
+	for who: String in WorldState.npcs:
+		out[who] = int(WorldState.npcs[who]["catches"])
+	return out
+
+
+func _carried() -> Array[String]:
+	var out: Array[String] = []
+	for i: int in int(WorldState.items["knives"]):
+		out.append(Combat.KNIFE_ITEM)
+	if str(WorldState.items["hands"]) != "":
+		out.append(str(WorldState.items["hands"]))
+	for item: Variant in WorldState.items["pockets"]:
+		out.append(str(item))
+	return out
 
 
 func _body(kind: String) -> void:
