@@ -45,7 +45,7 @@
       "issue": 347,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/menu",
@@ -56,9 +56,10 @@
         "tests/test_menu_backdrop.gd",
         "tests/test_menu_backdrop.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-23T07:43:27+00:00",
-      "slot": true
+      "note": "Показано автору, слияние после его слова",
+      "updated": "2026-12-23T07:43:38+00:00",
+      "slot": true,
+      "pr": 524
     },
     "NO-420": {
       "title": "Сивый v2 — тело CC0 и пальцы",
