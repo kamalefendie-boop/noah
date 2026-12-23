@@ -174,7 +174,7 @@
       "issue": 511,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "scenes/main.gd",
@@ -206,9 +206,10 @@
         "tests/test_battle_reach.gd",
         "tests/test_battle_reach.gd.uid"
       ],
-      "note": "Пауза до завтра по слову автора. Черновик в claude/511-combat-response, bc9c53474. Что осталось — в Issue #511",
-      "updated": "2026-12-23T07:38:39+00:00",
-      "slot": true
+      "note": "Идёт полный прогон на свежем main",
+      "updated": "2026-12-23T07:38:43+00:00",
+      "slot": true,
+      "pr": 517
     },
     "NO-513": {
       "title": "Обучение: фокальная точка и понятные задачи; силуэт врага на настоящем месте",
