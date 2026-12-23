@@ -112,6 +112,9 @@ func apply_audio() -> void:
 		var v: float = float(Settings.volume.get(bus, 1.0))
 		AudioServer.set_bus_mute(i, v <= 0.0 or (bus == "Master" and not _focused and not Settings.sound_unfocused))
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+	for i: int in AudioServer.get_bus_effect_count(0):  # «моно» (#576)
+		if AudioServer.get_bus_effect(0, i) is AudioEffectStereoEnhance:
+			AudioServer.set_bus_effect_enabled(0, i, Settings.mono)
 
 
 ## Солнце, появившееся позже (сцена мира пересоздаётся после возврата), получает ту же настройку теней.

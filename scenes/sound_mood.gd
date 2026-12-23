@@ -21,6 +21,9 @@ var alert_left: float = 0.0
 var duck_left: float = 0.0
 var silence_left: float = 0.0
 var music_left: float = 0.0
+## Тревожная музыка (#576): секунд ещё играть; _watched — сколько секунд подряд к Ною присматриваются.
+var tense_left: float = 0.0
+var _watched: float = 0.0
 var _duck_db: float = 0.0
 ## Лагерь после тишины возврата включается разом.
 var sudden: bool = false
@@ -53,6 +56,8 @@ func calm() -> void:
 	duck_left = 0.0
 	silence_left = 0.0
 	music_left = 0.0
+	tense_left = 0.0
+	_watched = 0.0
 	sudden = false
 	outside_db = 0.0
 	outside_hz = OPEN_HZ
@@ -137,6 +142,16 @@ static func danger(now: Dictionary) -> bool:
 	return false
 
 
+## Повод для тревоги: гонятся или только что заметили — сразу, присматриваются — через delay секунд.
+func _tension(delta: float) -> void:
+	tense_left = maxf(0.0, tense_left - delta)
+	_watched = _watched + delta if bool(_now.get("watched", false)) else 0.0
+	if bool(_now.get("fight", false)):
+		tense_left = 0.0
+	elif bool(_now.get("alert", false)) or _watched > num("tension", "delay", 1.0):
+		tense_left = num("tension", "hold", 9.0)
+
+
 ## К чему стремится звук: громкость лагеря и музыки, срез лагеря. Причины складываются, срез — самый глухой.
 static func wanted(d: Dictionary, now: Dictionary) -> Dictionary:
 	var parts: Array[Dictionary] = [(d.get("stages", {}) as Dictionary).get(str(now.get("stage", "")), {})]
@@ -150,6 +165,8 @@ static func wanted(d: Dictionary, now: Dictionary) -> Dictionary:
 		out["outside_db"] = float(out["outside_db"]) + float(p.get("outside_db", 0.0))
 		out["music_db"] = minf(float(out["music_db"]), float(p.get("music_db", 0.0)))
 		out["outside_hz"] = minf(float(out["outside_hz"]), float(p.get("outside_hz", OPEN_HZ)))
+	if bool(now.get("tense", false)):  # тревожная музыка слышна и там, где тишина прогнала обычную
+		out["music_db"] = 0.0
 	return out
 
 
@@ -176,19 +193,21 @@ func advance(delta: float, state: String) -> void:
 	if _now.is_empty() or _beat >= BEAT:
 		_beat = 0.0
 		_now = read(state)
+	_tension(delta)
+	_now["tense"] = tense_left > 0.0
 	var goal: Dictionary = wanted(data, _now)
 	var ducked: float = _duck_db if duck_left > 0.0 else 0.0
 	var fall: float = num("speed", "alert", 70.0) if bool(_now["alert"]) or duck_left > 0.0 else num("speed", "fall", 16.0)
 	outside_db = _toward(outside_db, float(goal["outside_db"]) + ducked, fall, delta)
-	music_db = _toward(music_db, float(goal["music_db"]) + ducked, fall, delta)
+	music_db = _toward(music_db, float(goal["music_db"]) + ducked, fall, delta, num("tension", "rise", 40.0) if tense_left > 0.0 else -1.0)
 	var octave: float = move_toward(log(outside_hz) / log(2.0), log(float(goal["outside_hz"])) / log(2.0), num("speed", "hz", 6.0) * delta)
 	outside_hz = pow(2.0, octave)
 	_apply()
 	_heart(delta)
 
 
-func _toward(value: float, goal: float, fall: float, delta: float) -> float:
-	return move_toward(value, goal, (fall if goal < value else num("speed", "rise", 5.0)) * delta)
+func _toward(value: float, goal: float, fall: float, delta: float, rise: float = -1.0) -> float:
+	return move_toward(value, goal, (fall if goal < value else rise if rise > 0.0 else num("speed", "rise", 5.0)) * delta)
 
 
 func _heart(delta: float) -> void:

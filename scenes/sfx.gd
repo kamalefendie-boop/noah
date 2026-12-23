@@ -28,6 +28,10 @@ var _amb: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _amb_event: String = ""
 var _music_event: String = ""
+## Где остановилась музыка с resume в данных: вернётся с того же места, а не с начала (#576).
+var _paused_at: Dictionary = {}
+## Который бой идёт — по нему чередуются треки боя. Только показ: мир этого не видит.
+var _fight_count: int = 0
 var _noah_cell: Vector2i = Vector2i(-99999, -99999)
 var _death: bool = false
 ## Поправка громкости последнего взятого файла.
@@ -421,8 +425,9 @@ func _on_ticked() -> void:
 	# Смерть без показа (срыв, конец игры) не шлёт flashback_done — музыка не должна пропасть.
 	if _death and not (is_instance_valid(_show) and _show.blocking()):
 		_death = false
-	if not WorldState.combat.is_empty() and _music_event != _music_slot("combat") and not _death:
+	if not WorldState.combat.is_empty() and not _slot_list("combat").has(_music_event) and not _death:
 		play("combat_start")
+		_fight_count += 1
 	var state: String = music_state()
 	if mood.silence_left > 0.0:  # миг возврата (#559)
 		_set_loop(_amb, "_amb_event", "")
@@ -442,8 +447,29 @@ func music_state() -> String:
 	return "combat" if not WorldState.combat.is_empty() else "camp"
 
 
+## Трек для состояния. Лагерь: тревога, пока за Ноем присматривают или гонятся, иначе ночью — свой (#576).
+## Несколько треков — по очереди, по счёту боёв.
 func _music_slot(state: String) -> String:
-	return str((data.get("music", {}) as Dictionary).get(state, ""))
+	var slot: String = state
+	if state == "camp":
+		if mood.tense_left > 0.0:
+			slot = "tension"
+		elif Clock.day_part(WorldState.step) in ["night", "deep_night"]:
+			slot = "night"
+	var list: Array = _slot_list(slot)
+	if list.is_empty() and slot != state:
+		list = _slot_list(state)
+	return "" if list.is_empty() else str(list[posmod(_fight_count - 1, list.size())])
+
+
+## Треки слота со звуком; ни у одного нет файла — как есть (слот молчит под своим именем).
+func _slot_list(slot: String) -> Array:
+	var value: Variant = (data.get("music", {}) as Dictionary).get(slot, [])
+	var all: Array = value if value is Array else [value]
+	var heard: Array = all.filter(func(e: Variant) -> bool: return files.has(str(e)))
+	if heard.is_empty() and slot in ["menu", "death", "camp", "combat"]:
+		return all.slice(0, 1)
+	return heard
 
 
 func _ambience() -> String:
@@ -455,10 +481,16 @@ func _ambience() -> String:
 func _set_loop(p: AudioStreamPlayer, field: String, event: String, rise: float = -1.0) -> void:
 	if str(get(field)) == event:
 		return
+	var sounding: String = str(p.get_meta("event", ""))  # что играет на деле: прошлая смена могла не дойти
+	if p.playing and bool(event_info(sounding).get("resume", false)):
+		_paused_at[sounding] = p.get_playback_position()
+	if p.has_meta("tween"):  # прошлая смена не должна спорить с этой за громкость
+		(p.get_meta("tween") as Tween).kill()
 	set(field, event)
 	var list: Array = files.get(event, [])
-	var fade: float = float(data.get("fade_seconds", 1.5))
+	var fade: float = float(event_info(event).get("fade", data.get("fade_seconds", 1.5)))
 	var tw: Tween = create_tween()
+	p.set_meta("tween", tw)
 	if p.playing:
 		tw.tween_property(p, "volume_db", -40.0, fade)
 	if list.is_empty():
@@ -468,9 +500,11 @@ func _set_loop(p: AudioStreamPlayer, field: String, event: String, rise: float =
 	var info: Dictionary = event_info(event)
 	tw.tween_callback(func() -> void:
 		p.stream = stream
+		p.set_meta("event", event)
 		p.bus = str(SoundMood.MOOD_BUS.get(_bus(info), _bus(info)))
 		p.volume_db = -40.0
-		p.play())
+		var from: float = float(_paused_at.get(event, 0.0))
+		p.play(from if from < stream.get_length() else 0.0))
 	tw.tween_property(p, "volume_db", float(info.get("volume_db", 0.0)), fade if rise < 0.0 else rise)
 
 

@@ -90,7 +90,8 @@ func test_catalog_matches_code_and_buses() -> void:
 		var map: Dictionary = Sfx.data.get(section, {})
 		assert_false(map.is_empty(), section)
 		for k: Variant in map:
-			assert_true(events.has(map[k]), "%s → %s есть в событиях" % [k, map[k]])
+			for e: Variant in (map[k] if map[k] is Array else [map[k]]):  # у музыки — и список треков (#576)
+				assert_true(events.has(e), "%s → %s есть в событиях" % [k, e])
 	for e: String in ["step_walk", "step_run", "step_sneak", "step_npc", "caught", "alarm", "startle",
 			"combat_start", "combat_end", "ui_click", "ui_quill", "ui_chain", "ui_card", "ui_journal_open",
 			"ui_journal_close", "wake", "relief", "breakdown", "death_thud", "death_ring", "voice", "amb_camp"]:

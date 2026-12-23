@@ -126,7 +126,7 @@ func test_heart_is_played_and_waits_for_the_clock() -> void:
 
 func test_hush_and_alert_take_the_music() -> void:
 	assert_lt(float(_want({"hush": true})["music_db"]), -30.0, "крадётся где нельзя")
-	assert_lt(float(_want({"alert": true})["music_db"]), -30.0, "заметили")
+	assert_eq(float(_want({"hush": true, "tense": true})["music_db"]), 0.0, "тревожная слышна и там (#576)")
 	assert_lt(float(_want({"alert": true})["outside_db"]), float(_want({"hush": true})["outside_db"]) - 6.0, "заметили — провал")
 	assert_eq(float(_want({"fight": true})["music_db"]), 0.0, "в бою музыка боя")
 
