@@ -11,7 +11,7 @@ extends CanvasLayer
 ## 2. При возврате — непрерывный повтор глазами Ноя. Старые снимки без меток — нарезка
 ##    с ограничением резких смен по ux U29. Чернильный шейдер общий для обоих вариантов.
 ##    «Спокойный флешбек» (Settings.calm_flashback) — кадры дольше, без врезок, переходы плавные.
-## 3. Сердцебиение, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
+## 3. Ролик «глаза Ноя» под стук сердца, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
 ## 4. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
 ##    игры после возврата: камп читает noah_face() и phantom_tint(). Край экрана занят тоном места.
 ## Без графики (headless) ничего не снимается и не пишется; показ выключен (force_show — для тестов).
@@ -21,8 +21,9 @@ signal flashback_done
 
 enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
 
-const HEARTBEAT: String = "res://assets/video/noah_heartbeat.ogv"
-const HEARTBEAT_TIMEOUT: float = 5.1  # пять секунд ролика и запас на последний кадр
+## Ролик автора: Ной открывает глаза и осознаёт свою смерть (#522). Стук сердца — в звуке ролика.
+const WAKE_FILM: String = "res://assets/video/noah_wake.ogv"
+const FILM_TIMEOUT: float = 7.2  # 6,875 с ролика и запас на последний кадр
 var _heartbeat: VideoStreamPlayer
 var _cinema: ColorRect
 var _movie_time: float = 0.0
@@ -453,7 +454,7 @@ func _process(delta: float) -> void:
 		Phase.HEARTBEAT:
 			_movie_time += delta
 			# Отказ декодера не должен навсегда запирать ввод.
-			if not _heartbeat.is_playing() or _movie_time > HEARTBEAT_TIMEOUT:
+			if not _heartbeat.is_playing() or _movie_time > FILM_TIMEOUT:
 				_end_heartbeat()
 		Phase.DYING:
 			_advance_dying(delta)
@@ -996,15 +997,15 @@ func play_return() -> bool:
 
 
 func _start_heartbeat() -> bool:
-	if not can_capture() or not ResourceLoader.exists(HEARTBEAT):
+	if not can_capture() or not ResourceLoader.exists(WAKE_FILM):
 		return false
-	var stream: VideoStream = load(HEARTBEAT) as VideoStream
+	var stream: VideoStream = load(WAKE_FILM) as VideoStream
 	if stream == null:
 		return false
 	if _heartbeat == null:
 		var fit: AspectRatioContainer = AspectRatioContainer.new()
 		fit.set_anchors_preset(Control.PRESET_FULL_RECT)
-		fit.ratio = 1920.0 / 800.0
+		fit.ratio = 1920.0 / 1080.0
 		_cinema.add_child(fit)
 		_heartbeat = VideoStreamPlayer.new()
 		_heartbeat.expand = true

@@ -506,8 +506,8 @@ func _camp() -> Node3D:
 	return scene
 
 
-func test_heartbeat_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
-	var movie: VideoStream = load(DeathShow.HEARTBEAT) as VideoStream
+func test_wake_film_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
+	var movie: VideoStream = load(DeathShow.WAKE_FILM) as VideoStream
 	assert_not_null(movie)
 	assert_true(movie is VideoStreamTheora)
 	var show: DeathShow = DeathShow.new()
