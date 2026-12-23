@@ -206,10 +206,12 @@
         "tests/test_ui_overlaps.gd",
         "tests/test_person_menu_cost.gd",
         "tests/test_lettering.gd",
-        "tests/test_lettering.gd.uid"
+        "tests/test_lettering.gd.uid",
+        "tests/test_scene.gd",
+        "tests/test_thoughts.gd"
       ],
-      "note": "Идёт полный прогон на свежем main",
-      "updated": "2026-12-23T09:19:51+00:00",
+      "note": "Повторный прогон на свежем main",
+      "updated": "2026-12-23T09:34:45+00:00",
       "slot": true,
       "pr": 530
     },
