@@ -281,10 +281,11 @@
         "assets/characters/grips.json",
         "assets/anim/noah_throw.res",
         "assets/anim/noah_throw_close.res",
-        "assets/anim/noah_throw_precise.res"
+        "assets/anim/noah_throw_precise.res",
+        "assets/anim/noah_rehearsal.res"
       ],
       "note": "",
-      "updated": "2026-12-23T17:08:18+00:00"
+      "updated": "2026-12-23T17:11:06+00:00"
     },
     "NO-575": {
       "title": "Бой: обмен всех шагов на второе действие, раз в 2 хода",
