@@ -37,7 +37,7 @@ func test_noah_turn_freezes_time() -> void:
 	assert_gt(WorldState.step, s, "после хода мир живёт")
 
 
-func test_move_limit_and_knife_pickup() -> void:
+func test_move_limit_and_no_free_pickup() -> void:
 	_start()
 	World.submit("cmove:0,48")
 	World.step()
@@ -45,7 +45,7 @@ func test_move_limit_and_knife_pickup() -> void:
 	WorldState.combat["knives"] = [[7, 48]]
 	World.submit("cmove:6,48")
 	World.step()
-	assert_eq(WorldState.items["knives"], 5, "нож подобран на ходу")
+	assert_eq(WorldState.items["knives"], 4, "на ходу нож не берётся (#548)")
 
 
 func test_unarmored_target_always_hit() -> void:
@@ -193,6 +193,36 @@ func test_recovering_knives_in_combat_costs_the_action() -> void:
 	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа одним действием")
 	assert_true(bool(c["acted"]))
 	assert_true(bool(c["noah_worked"]), "работа в свой ход — от неё устают")
+
+
+## Нож с земли — тоже действие (#548): на ходу сам не берётся, с соседней клетки — все разом.
+func test_picking_knives_from_ground_costs_the_action() -> void:
+	_start()
+	var c: Dictionary = WorldState.combat
+	WorldState.items["knives"] = 1
+	var routes: Dictionary = preload("res://scenes/battle_forecast.gd").routes()
+	var near: Vector2i = Vector2i(-1, -1)
+	for cell: Vector2i in routes:
+		if (routes[cell] as Array).size() == 1 and Combat.see(c, CombatGrid.noah(), WorldState.noah_dir, cell):
+			near = cell
+	assert_ne(near, Vector2i(-1, -1))
+	c["knives"] = [[near.x, near.y], [near.x, near.y]]
+	assert_true(Combat.can_pick(near))
+	World.submit("cmove:%d,%d" % [near.x, near.y])
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), 1, "прошёл по ножу — не поднял")
+	assert_eq((c["knives"] as Array).size(), 2)
+	assert_false(bool(c["acted"]))
+	assert_true(Combat.can_pick(near), "под ногами — тоже")
+	World.submit("cpick:%d,%d" % [near.x, near.y])
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), 3)
+	assert_true((c["knives"] as Array).is_empty())
+	assert_true(bool(c["acted"]), "действие потрачено")
+	c["knives"] = [[near.x, near.y]]
+	World.submit("cpick:%d,%d" % [near.x, near.y])
+	World.step()
+	assert_eq(int(WorldState.items["knives"]), 3, "второй раз за ход — нет")
 
 
 func test_unaware_enemies_wait_alerted_ones_kill() -> void:

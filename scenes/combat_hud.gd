@@ -373,7 +373,7 @@ class TurnStrip extends PanelContainer:
 		if not playing and Combat.is_grab():
 			phase = "Тебя хватают — жми, когда метка в центре"
 		elif not playing and Combat.holder() != "":
-			phase = "Тебя держат (%s) — вырвись или, с навыком, бей держащего · Пробел — конец хода" % (
+			phase = ("Тебя держат (%s) — вырвись или, с навыком, бей держащего · Пробел — конец хода" if _asked else "Тебя держат %s") % (
 					"слабо" if Combat.grip() == "weak" else "крепко")
 		elif own and Combat.noah_turn_spent():
 			phase = "Ход потрачен — пробел: конец хода"
@@ -386,6 +386,8 @@ class TurnStrip extends PanelContainer:
 			status.size_flags_horizontal = Control.SIZE_FILL
 		if own and not urgent and not _asked:
 			phase += "   ·   Alt — памятка"
+		# Чей ход, видно по рамке на портрете (#548): строка — по Alt и когда Ноя держат.
+		status.visible = _asked or urgent and not Combat.noah_turn_spent()
 		status.text = "Ход %d   ·   %s" % [int(c["turn"]), phase] if _asked else phase
 		controls.visible = _asked
 		var guide: String = "Клетка — шаг · Враг — удар или бросок · %s — точный · F — поворот телом · Пробел — конец хода" % OS.get_keycode_string(Settings.precise_keycode())

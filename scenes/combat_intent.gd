@@ -105,9 +105,15 @@ func _draw() -> void:
 	if kind != Kind.NONE and kind != Kind.END:
 		_waiting_mark(_point(cam, _marked_cell()), unit)
 	if _note_left > 0.0:
-		_text(_point(cam, _note_cell) + Vector2(0, -26.0 * unit), _note, Marks.RED, minf(1.0, _note_left / 0.3))
+		# Отказ — знаком (#548); для чего знака нет («Ноя задели — решай заново») — словами.
+		var icon: String = UiSigns.why(_note)
+		var over: Vector2 = _point(cam, _note_cell) + Vector2(0, -34.0 * unit)
+		if icon != "":
+			UiSigns.stamp(self, icon, over, 26.0 * unit, Color(Marks.RED, minf(1.0, _note_left / 0.3)))
+		else:
+			_text(over + Vector2(0, 8.0 * unit), _note, Marks.RED, minf(1.0, _note_left / 0.3))
 	if kind == Kind.END:
-		_text(cam.unproject_position(view.noah.global_position) + Vector2(0, 34.0 * unit), "Дальше — конец хода", Marks.GOLD, 1.0)
+		UiSigns.stamp(self, "end", cam.unproject_position(view.noah.global_position) + Vector2(0, 34.0 * unit), 24.0 * unit, Marks.GOLD)
 
 
 ## Команда ждёт: бегущий пунктир вокруг клетки.
