@@ -280,7 +280,7 @@
       "issue": 551,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "assets/sound",
@@ -299,9 +299,10 @@
         "tests/test_sound_audit.gd.uid",
         "tests/test_sfx.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T13:33:16+00:00",
-      "slot": true
+      "note": "75166a1c: 12 пунктов аудита звука, 11 новых тестов. Полный GUT — в Actions",
+      "updated": "2026-12-23T13:33:30+00:00",
+      "slot": true,
+      "pr": 553
     }
   }
 }
