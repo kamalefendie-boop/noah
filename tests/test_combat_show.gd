@@ -82,6 +82,20 @@ func _nearest() -> Vector2i:
 	return best
 
 
+## Долгий кадр — это десятки шагов мира сразу: черту нельзя проскочить и тогда.
+func test_slow_frames_do_not_cut_the_show() -> void:
+	_arena.call("play", "ford")
+	await get_tree().process_frame
+	World.submit("cend")
+	World._process(3.0)
+	assert_true(_view().is_playing(), "ход остальных пошёл")
+	var turn: int = int(WorldState.combat["turn"])
+	var serial: int = Combat.show_serial
+	World._process(5.0)
+	assert_eq(int(WorldState.combat["turn"]), turn, "новый ход ждёт конца показа")
+	assert_eq(Combat.show_serial, serial)
+
+
 func test_camera_keeps_noah_and_visible_enemies_in_frame() -> void:
 	for id: String in ["duel", "chief", "protect"]:
 		_arena.call("play", id)

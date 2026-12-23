@@ -40,7 +40,13 @@ func _process(delta: float) -> void:
 	if n > Clock.MAX_STEPS_PER_FRAME:
 		n = Clock.MAX_STEPS_PER_FRAME
 		Clock.fraction = 0.0
-	advance(n)
+	var life: int = Head.life
+	for i: int in range(n):
+		if Clock.waits_show():
+			Clock.fraction = 0.0
+			break
+		if advance(1) == 0 or Head.life != life:
+			break
 
 
 ## Сделать до n шагов мира. После смерти в этом кадре шагов больше нет.

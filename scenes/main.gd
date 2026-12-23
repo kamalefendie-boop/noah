@@ -363,6 +363,7 @@ func _process(delta: float) -> void:
 		_skip_path()
 		return
 	_sync_combat_playback()
+	_sync_show_clock()
 	_combat_flow(delta)
 	SessionLog.screen = "death" if _show.blocking() else _hud.screen_name()
 	if _view != null:
@@ -392,7 +393,7 @@ func _process(delta: float) -> void:
 	var showing: bool = _show.blocking()
 	if aiming:
 		_update_aim()
-	Clock.paused = _hud.wants_pause() or showing or aiming or _show_holds_world()
+	Clock.paused = _hud.wants_pause() or showing or aiming
 	if showing:
 		_update_edge_people()
 		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
@@ -746,10 +747,9 @@ func _combat_flow(delta: float) -> void:
 ## Мир ждёт у самого начала нового хода, пока вид доигрывает прошлый (#536): иначе новый ход обрывает
 ## показ на середине. До этой черты мир живёт, как жил, — после показа ждать остаток раунда не надо.
 ## Повтор пути и пропуск времени идут своим ходом.
-func _show_holds_world() -> bool:
-	var c: Dictionary = WorldState.combat
-	return _playing() and not c.is_empty() and not Replay.active and not World.skipping \
-			and (str(c.get("phase", "")) != "world" or WorldState.step >= int(c.get("resume", 0)) - 1)
+func _sync_show_clock() -> void:
+	Clock.awaits_show = not Replay.active and not World.skipping
+	Clock.shown_serial = -1 if _playing() else Combat.show_serial
 
 
 func _show_speed(playing: bool, busy: bool) -> float:
