@@ -187,6 +187,8 @@
         "scenes/engraving.gd",
         "scenes/serif.gd",
         "scenes/exploration/ink.gd",
+        "scenes/exploration/bar.gd",
+        "scenes/exploration/person_menu.gd",
         "scenes/hud.gd",
         "scenes/hover_line.gd",
         "scenes/dialogue_view.gd",
@@ -202,11 +204,12 @@
         "tools/build_fonts.py",
         "tests/test_skill_cards.gd",
         "tests/test_ui_overlaps.gd",
+        "tests/test_person_menu_cost.gd",
         "tests/test_lettering.gd",
         "tests/test_lettering.gd.uid"
       ],
-      "note": "Идёт полный прогон",
-      "updated": "2026-12-23T08:59:24+00:00",
+      "note": "Идёт полный прогон на свежем main",
+      "updated": "2026-12-23T09:19:51+00:00",
       "slot": true,
       "pr": 530
     },
