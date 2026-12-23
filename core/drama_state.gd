@@ -5,7 +5,8 @@ extends StatePart
 const KEY: String = "drama"
 
 ## План цикла — {cycle, notice, plan [[шаг, кусок]], held [куски], done [куски], inst {кусок из шаблона:
-## {t: шаблон, cast {роль: человек}, until: шаг, докуда ждёт начала}}}; пусто — не начинал.
+## {t: шаблон, cast {роль: человек}, until: шаг, докуда ждёт начала}}, said {шаблон: сколько раз Ной слышал
+## его слова}}; пусто — не начинал.
 var drama: Dictionary = {}
 
 
@@ -52,3 +53,8 @@ func restore_from(s: Dictionary) -> void:
 				"held": held, "done": done}
 		if not inst.is_empty():
 			drama["inst"] = inst  # только когда есть шаблоны: снимки без них не меняются
+		var said: Dictionary = {}
+		for tid: Variant in (sd.get("said", {}) as Dictionary):
+			said[str(tid)] = int(sd["said"][tid])
+		if not said.is_empty():
+			drama["said"] = said

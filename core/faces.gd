@@ -7,6 +7,7 @@ extends RefCounted
 ## карточка на вид. Мир черты не меняют: Ной видит человека, пока проявление черты верно, — черта
 ## узнана (голова, Head.faces, уровень SEEN); слух (rumor:кто.черта, реплика с trait) — HEARD,
 ## половина. Распорядок — увидел человека в routine_places разных записях его распорядка за арку.
+## Желание и страх замысла со стороны не видны: их Ной узнаёт из дела или разговора (Designs.told; #591).
 ## Условия knows:кто.грань|черта и heard:… открывают действия и реплики.
 
 const HEARD: int = 1
@@ -102,13 +103,6 @@ static func load_arc(errors: Array[String]) -> void:
 		var own: Dictionary = nd.get("character", {})
 		for t: String in own:
 			list.append(_compile(who, t, own[t] if own[t] is Dictionary else {}, traits, errors))
-		for f: String in StateSchema.DESIGN_FACETS:
-			# Желание и страх замысла (#127): узнаются, как черты, по проявлению в мире.
-			var raw_d: Array = []
-			for c: Variant in Designs.facet(who, f).get("shows", []):
-				raw_d.append(str(c).replace("{who}", who))
-			if not raw_d.is_empty():
-				list.append({"trait": f, "conds": Rules.compile_world_conditions(raw_d, "designs.json: %s, %s" % [who, f], errors)})
 		_watch[who] = list
 
 
@@ -240,13 +234,15 @@ static func _say_learned(subject: String, name: String, to: int) -> void:
 	if not shown_on_cards(name):
 		return
 	var learned: Dictionary = ArcData.traits_catalog().get("learned", {})
-	var text: String = str(learned.get(name, learned.get("seen" if to >= SEEN else "heard", "")))
+	var how: String = "seen" if to >= SEEN else "heard"
+	var secret: bool = StateSchema.DESIGN_FACETS.has(name)
+	var text: String = str(learned.get("%s_%s" % [name, how] if secret else how, ""))
 	if text == "":
 		return
 	var traits: Dictionary = ArcData.traits_catalog().get("traits", {})
 	var what: String = str((traits.get(name.get_slice(":", 0), {}) as Dictionary).get("said", label_of(subject, name)))
 	text = text.replace("{кто}", name_of(subject)).replace("{черта}", _inside(what))
-	Head.noah_thought.emit("face", text)
+	Head.noah_thought.emit("secret" if secret else "face", text)
 
 
 ## Подпись посреди фразы: с маленькой буквы, если это не имя человека (#487: «Сивый — агнес…»).
@@ -312,6 +308,19 @@ static func hear_ref(ref: String) -> void:
 	if ref == "":
 		return
 	hear(subject_of(ref.get_slice(".", 0)), ref.substr(ref.find(".") + 1))
+
+
+## Раз в игровую минуту: тайны людей (желание и страх), двери которых Ной уже открыл (Designs.told; #591).
+static func on_minute() -> void:
+	if not _counts() or Body.asleep():
+		return
+	for who: String in Designs.with_secrets():
+		for f: String in StateSchema.DESIGN_FACETS:
+			var known: int = level(who, f)
+			if known < SEEN:
+				var now: int = Designs.told(who, f)
+				if now > known:
+					_raise(who, f, now)
 
 
 ## Каждый шаг мира: кого Ной видит — проявления его черт и запись распорядка.

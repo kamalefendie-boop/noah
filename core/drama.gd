@@ -28,6 +28,9 @@ extends RefCounted
 ## спать и стоять рядом (TOGETHER), а с near_noah — рядом с Ноем (NEAR_NOAH); нет — роли подбираются
 ## заново из тех, кто сейчас так стоит (#483), не нашлось — сцена ждёт (RETRY_MINUTES), но не дольше
 ## WAIT_MINUTES. Потом then и реплики. Сильный шаблон при «не добивать» пропадает (не откладывается).
+## Слова шаблона чередуются (решение автора 23.12; #591): says — список реплик или список вариантов, каждый —
+## список реплик. Первый вариант — бросок мира, дальше по кругу: следующий берётся, когда Ной услышал
+## прежний (DramaState drama.said), поэтому пока не прозвучали все, повтора нет. После возврата — те же слова.
 
 const PHASES: Array[String] = ["rest", "pressure", "crisis"]
 const STRENGTHS: Array[String] = ["light", "medium", "strong"]
@@ -163,12 +166,23 @@ static func _template(t: Dictionary, at: String, errors: Array[String]) -> Dicti
 		roles.append(role)
 		slots[role] = slot
 	var says: Array = []
-	for line: Variant in t.get("says", []):
-		if not line is Dictionary or not roles.has(str((line as Dictionary).get("who", "")).trim_prefix("{").trim_suffix("}")) \
-				or str((line as Dictionary).get("text", "")) == "":
-			errors.append("%s — says: [{who: \"{роль}\", text}]" % at)
-			return {}
-		says.append({"who": str(line["who"]).trim_prefix("{").trim_suffix("}"), "text": str(line["text"])})
+	var raw: Variant = t.get("says", [])
+	if raw is Array and not (raw as Array).is_empty() and not (raw as Array)[0] is Array:
+		raw = [raw]  # один вариант — просто список реплик
+	var good: bool = raw is Array
+	for variant: Variant in (raw as Array if good else []):
+		var lines: Array = []
+		good = good and variant is Array and not (variant as Array).is_empty()
+		for line: Variant in (variant as Array if good else []):
+			var who: String = str((line as Dictionary).get("who", "")).trim_prefix("{").trim_suffix("}") if line is Dictionary else ""
+			if not roles.has(who) or str((line as Dictionary).get("text", "")) == "":
+				good = false
+				break
+			lines.append({"who": who, "text": str(line["text"])})
+		says.append(lines)
+	if not good:
+		errors.append("%s — says: [{who: \"{роль}\", text}] или список таких списков — варианты слов" % at)
+		return {}
 	var tpl: Dictionary = piece.duplicate()
 	tpl.merge({"cast": slots, "roles": roles, "if": _strings(t.get("if", [])), "then": _strings(t.get("then", [])),
 			"says": says, "near_noah": bool(t.get("near_noah", false))})
@@ -402,6 +416,8 @@ static func _plan(cycle: int, s: int) -> void:
 		_fill(cycle, start_step, first_day, days, s, allow, per_day, noticed >= about_from, count, plan, inst)
 	plan.sort()
 	DramaState.of().drama = {"cycle": cycle, "notice": noticed, "plan": plan, "held": still_held, "done": done}
+	if old.has("said"):
+		DramaState.of().drama["said"] = old["said"]
 	if not inst.is_empty():
 		DramaState.of().drama["inst"] = inst
 
@@ -590,12 +606,26 @@ static func _fire_template(iid: String, s: int) -> void:
 	var errors: Array[String] = []
 	Rules.apply(_bind(tpl["then"], cast, true, "", errors))
 	_reveal(tpl, cast)
+	_speak(iid, tid, cast)
+
+
+## Реплики сцены — вариант, до которого дошла очередь. Ной услышал — в следующий раз другой.
+static func _speak(iid: String, tid: String, cast: Dictionary) -> void:
+	var variants: Array = (_templates[tid] as Dictionary)["says"]
+	if variants.is_empty():
+		return
+	var said: Dictionary = DramaState.of().drama.get("said", {})
+	var count: int = int(said.get(tid, 0))
+	var v: int = (Rng.world_roll(tid, 0, "drama_says", variants.size()) + count) % variants.size()
 	var lines: Array = []
-	for i: int in range((tpl["says"] as Array).size()):
-		var line: Dictionary = (tpl["says"] as Array)[i]
-		lines.append({"id": "%s_%d" % [iid, i], "who": str(cast[line["who"]]), "text": str(line["text"]), "fact": ""})
-	if not lines.is_empty():
-		Perception.overhear(lines)
+	for line: Dictionary in variants[v]:
+		lines.append({"id": "%s_%d_%d" % [iid, v, lines.size()], "who": str(cast[line["who"]]), "text": str(line["text"]), "fact": ""})
+	Perception.overhear(lines)
+	for line: Dictionary in lines:
+		if WorldState.heard_lines.has(line["id"]):
+			said[tid] = count + 1
+			DramaState.of().drama["said"] = said
+			return
 
 
 ## Сцену сейчас некому сыграть — попробовать ещё раз чуть позже, но не дольше WAIT_MINUTES от своего часа.

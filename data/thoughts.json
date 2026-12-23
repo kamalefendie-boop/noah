@@ -44,7 +44,7 @@
 		"follow_lost": "state",
 		"blocked": "state",
 		"event": "state", "point": "hint", "warned": "danger", "catch": "danger",
-		"met_dead": "memory", "foreknown": "memory", "face": "hint", "killer_seen": "memory", "death_place": "memory"
+		"met_dead": "memory", "foreknown": "memory", "face": "hint", "secret": "hint", "killer_seen": "memory", "death_place": "memory"
 	},
 	"duration": {"per_char": 0.07, "min": 2.5, "max": 7.0},
 	"body": {

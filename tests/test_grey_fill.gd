@@ -127,4 +127,18 @@ func test_learned_words_read_well() -> void:
 	assert_eq(Faces._inside("Агнес — только его"), "Агнес — только его")
 	assert_eq(Faces._inside("Яда"), "яда")
 	var learned: Dictionary = ArcData.traits_catalog()["learned"]
-	assert_true(str(learned["fear"]).contains("боится") and str(learned["want"]).contains("хочет"))
+	for how: String in ["seen", "heard"]:
+		assert_true(str(learned["fear_" + how]).contains("боится") and str(learned["want_" + how]).contains("хочет"))
+
+
+## Каждую тайну человека можно узнать целиком, а не только слухом (#591).
+func test_every_secret_can_be_learned() -> void:
+	var people: Array[String] = Designs.with_secrets()
+	assert_gt(people.size(), 0)
+	for who: String in people:
+		for f: String in StateSchema.DESIGN_FACETS:
+			var full: bool = false
+			for door: Dictionary in Designs._doors[who][f]:
+				for key: Variant in door["keys"]:
+					full = full or bool((key as Array)[1])
+			assert_true(full, "%s, %s — только слухи" % [who, f])

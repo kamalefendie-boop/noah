@@ -1,16 +1,19 @@
 {
-	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Замыслы именных (каркас 14.12, раздел 12; #127): want / fear — желание и страх (грани на странице «Люди»: label, shows — проявление в мире); contradiction — только для автора; leans_on — опора нити (не больше двух); stages — 4–6 стадий по условиям на мир (раз в минуту следующая, если её if верно); fallback — если опора выбыла; results — 2–3 итога, первый с верными if, пишется в летопись.",
+	"_note": "Серая арка — полная тестовая арка на заглушках (первый отыгрыш автора; содержание автору не пересказывать). Замыслы именных (каркас 14.12, раздел 12; #127): want / fear — желание и страх, тайны (грани на странице «Люди»: label; doors — чем открывается: fact:, talk:<разговор>.<узел>, said:<id реплики>; #591); contradiction — только для автора; leans_on — опора нити (не больше двух); stages — 4–6 стадий по условиям на мир (раз в минуту следующая, если её if верно); fallback — если опора выбыла; results — 2–3 итога, первый с верными if, пишется в летопись.",
 	"agnes": {
 		"want": {
 			"label": "Вырваться от Сивого",
-			"shows": [
-				"at:{who},ford_reeds"
+			"doors": [
+				"talk:agnes.why",
+				"talk:agnes_ford.watch",
+				"fact:agnes_runs",
+				"fact:agnes_fled_ford"
 			]
 		},
 		"fear": {
 			"label": "Клейма",
-			"shows": [
-				"near:{who},sivy"
+			"doors": [
+				"fact:sivy_will_brand"
 			]
 		},
 		"contradiction": "Готова сбежать, но одна в лесу с гоблинами почти наверняка пропадёт.",
@@ -69,14 +72,15 @@
 	"laska": {
 		"want": {
 			"label": "Казна — её",
-			"shows": [
-				"doing:{who}==count"
+			"doors": [
+				"fact:woodpile_is_coins",
+				"said:g_silver_is_real_3"
 			]
 		},
 		"fear": {
 			"label": "Лишиться второго пальца",
-			"shows": [
-				"near:{who},horst"
+			"doors": [
+				"talk:laska.bundle_agnes"
 			]
 		},
 		"contradiction": "Держит чужие тайны, чтобы никто не добрался до её собственной.",
@@ -122,15 +126,17 @@
 	"shchuka": {
 		"want": {
 			"label": "Чтобы сестра жила в достатке",
-			"shows": [
-				"at:{who},mercs_tent"
+			"doors": [
+				"fact:shchuka_sister",
+				"talk:shchuka.sister"
 			]
 		},
 		"fear": {
 			"label": "Что лагерь вырежут во сне",
-			"shows": [
-				"at:{who},forest_edge",
-				"any:daypart:night|daypart:deep_night"
+			"doors": [
+				"fact:shchuka_counts",
+				"fact:shchuka_advice",
+				"talk:shchuka.forest"
 			]
 		},
 		"contradiction": "Копит на чужую свободу и рискует головой за отряд, который его не слушает.",
@@ -194,14 +200,18 @@
 	"sivy": {
 		"want": {
 			"label": "Агнес — только его",
-			"shows": [
-				"near:{who},agnes"
+			"doors": [
+				"said:g_veronika_courts_2",
+				"said:g_sivy_brand",
+				"talk:sivy.betray",
+				"talk:yon.agnes"
 			]
 		},
 		"fear": {
 			"label": "Показаться слабым",
-			"shows": [
-				"state:{who}.drunk>=2"
+			"doors": [
+				"talk:sivy.rage",
+				"talk:agnes.father"
 			]
 		},
 		"contradiction": "Любит её — и клеймит.",
@@ -256,16 +266,14 @@
 	"horst": {
 		"want": {
 			"label": "Чтобы боялись и не спрашивали",
-			"shows": [
-				"doing:{who}==train"
+			"doors": [
+				"fact:why_hanged"
 			]
 		},
 		"fear": {
 			"label": "Яда",
-			"shows": [
-				"at:{who},campfire",
-				"at:sivy,campfire",
-				"near:{who},noah"
+			"doors": [
+				"fact:horst_taster"
 			]
 		},
 		"contradiction": "Боится умереть так же, как тот, кого убил.",
@@ -311,15 +319,15 @@
 	"yon": {
 		"want": {
 			"label": "Корчму у дороги и Веронику в ней",
-			"shows": [
-				"near:{who},veronika"
+			"doors": [
+				"fact:yon_dream"
 			]
 		},
 		"fear": {
 			"label": "Что жестянку найдут",
-			"shows": [
-				"at:{who},kitchen_tent",
-				"near:{who},noah"
+			"doors": [
+				"talk:yon.teeth",
+				"fact:teeth_are_gone"
 			]
 		},
 		"contradiction": "Копит зубы мертвецов на живой дом.",
@@ -386,15 +394,15 @@
 	"veronika": {
 		"want": {
 			"label": "Срезать зубы Йона и сбежать",
-			"shows": [
-				"near:{who},yon"
+			"doors": [
+				"fact:veronika_took_teeth",
+				"said:g_matilda_teeth"
 			]
 		},
 		"fear": {
 			"label": "Стать как Матильда",
-			"shows": [
-				"near:{who},matilda",
-				"near:{who},noah"
+			"doors": [
+				"talk:veronika.agnes"
 			]
 		},
 		"contradiction": "Ненавидит тех, кому досталось больше, и крадёт у тех, кому меньше.",
@@ -450,15 +458,15 @@
 	"matilda": {
 		"want": {
 			"label": "Быть хоть кому-то нужной",
-			"shows": [
-				"at:{who},ford"
+			"doors": [
+				"talk:matilda.wife",
+				"said:g_matilda_scolds_2"
 			]
 		},
 		"fear": {
 			"label": "Что бросят на дороге",
-			"shows": [
-				"doing:{who}==drink",
-				"near:{who},noah"
+			"doors": [
+				"talk:matilda.road"
 			]
 		},
 		"contradiction": "Любит дочерей и винит их в том, что постарела.",
@@ -504,15 +512,15 @@
 	"hilda": {
 		"want": {
 			"label": "Понять, что с Ноем",
-			"shows": [
-				"doing:{who}==watch_noah"
+			"doors": [
+				"said:g_hilda_thread_1"
 			]
 		},
 		"fear": {
 			"label": "Костра",
-			"shows": [
-				"near:{who},horst",
-				"near:{who},noah"
+			"doors": [
+				"talk:hilda.mercer",
+				"talk:hilda.witch"
 			]
 		},
 		"contradiction": "Первая заметит в мальчике неладное — и первая это спрячет.",
