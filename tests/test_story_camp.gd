@@ -33,7 +33,7 @@ func test_story_geometry_and_access() -> void:
 	var origin := WorldState.noah_cell()
 	assert_true(Grid.is_walkable(origin))
 	for cell: Vector2i in Actions.object_cells.values():
-		assert_false(Grid.astar.get_id_path(origin, cell).is_empty())
+		assert_false(Grid.astar.get_id_path(origin, Grid.beside(cell, origin)).is_empty())
 
 
 func test_story_start_from_menu() -> void:

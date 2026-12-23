@@ -245,8 +245,9 @@ func _start_play() -> void:
 	Perception.overheard.connect(func(who: String, text: String) -> void:
 		_log_line("%s: «%s»" % [ArcData.npc_name(who), text])
 		_show_subtitle("«%s»" % text, who))
-	Perception.caught.connect(func(who: String, _what: String) -> void:
-		_show_toast("Попался: %s" % ArcData.npc_name(who), MessageLine.URGENT))
+	Perception.caught.connect(func(who: String, what: String) -> void:
+		var why: String = DeathChain.reason(what)
+		_show_toast("Попался: %s%s" % [ArcData.npc_name(who), "" if why == "" else " — " + why], MessageLine.URGENT))
 	Knowledge.fact_learned.connect(func(id: String) -> void:
 		if ArcData.fact_category(id) != "guess":
 			_show_toast(MessageLine.REMEMBER_PREFIX + ArcData.fact_text(id), MessageLine.REMEMBER))
@@ -261,7 +262,10 @@ func _start_play() -> void:
 		var after: String = str((ArcData.stress_data().get("relief_thoughts", {}) as Dictionary).get("after", ""))
 		_think("revenge" if kind == "revenge" else "relief", after))
 	Perception.startled.connect(func(item: String) -> void: _show_toast("Вздрогнул и выронил: " + ArcData.item_name(item)))
-	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: _log_line(str(ArcData.murder_data().get("found_line", "Нашли тело. Ищут убийцу."))))
+	Perception.body_found.connect(func(_finder: String, _victim: String) -> void: 
+		var line: String = str(ArcData.murder_data().get("found_line", "Нашли тело. Ищут убийцу."))
+		_log_line(line)
+		_show_toast(line, MessageLine.URGENT))
 	Errands.auto_stopped.connect(func(reason: String) -> void:
 		if reason == "waited":
 			_log_line("Дождался: " + Clock.format_step(WorldState.step))
@@ -1488,7 +1492,8 @@ func _return_words() -> String:
 	var death: Dictionary = Head.last_death()
 	if death.is_empty() or Head.current_point == "":
 		return ""
-	var line: String = ArcData.death_words(str(death["cause"]))
+	# Сначала — как до этого дошло: кто и где поймал (#506), потом сама смерть.
+	var line: String = DeathChain.how(death) + ArcData.death_words(str(death["cause"]))
 	if not Head.is_breakdown(death):
 		var summary: String = LifeWords.return_summary(death)
 		if summary != "без открытия, обычная цена":
@@ -1918,7 +1923,7 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 			_talk_to = who
 			_talk_since = WorldState.step
 			return
-	if not Grid.is_walkable(cell):
+	if not Grid.is_walkable(cell) and not Grid.things.has(cell):
 		_show_service("Туда не пройти")
 		return
 	if not _confirm_move():

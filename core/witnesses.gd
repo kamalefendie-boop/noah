@@ -11,6 +11,12 @@ static var murder_on_report: Array[Dictionary] = []
 static var murder_report_to: String = ""
 static var murder_squad_steps: int = 0
 static var murder_alarm_steps: int = 0
+## Застали над телом (решение автора 23.12.2026, #506): нашёл тело и видит Ноя не дальше стольких метров —
+## считает убийцей его и поступает как свидетель. 0 — правила нет.
+static var red_cells: int = 0
+## На крик сбегаются все на ногах не дальше стольких метров. 0 — не сбегаются.
+static var gather_cells: int = 0
+static var _cry: Dictionary = {}
 ## Кто сам наказывает за нападение или убийство, а не идёт докладывать (npcs.json → on_crime):
 ## код -> {assault: [эффекты], murder: [эффекты]} (разобранные).
 static var on_crime: Dictionary = {}
@@ -29,6 +35,9 @@ static func load_arc(errors: Array[String]) -> void:
 		errors.append("murder.json: report_to — нет человека «%s»" % murder_report_to)
 	murder_squad_steps = maxi(1, int(md.get("squad_report_minutes", 20))) * Clock.STEPS_PER_MINUTE
 	murder_alarm_steps = maxi(1, int(md.get("alarm_minutes", 30))) * Clock.STEPS_PER_MINUTE
+	red_cells = maxi(0, int(md.get("red_handed_cells", 0)))
+	gather_cells = maxi(0, int(md.get("gather_cells", 0)))
+	_cry = md.get("cry", {})
 	on_crime = {}
 	for code: String in ArcData.npc_codes():
 		var oc: Dictionary = (ArcData.npcs()[code] as Dictionary).get("on_crime", {})
@@ -98,6 +107,7 @@ static func crime(victim: String, cell: Vector2i, killed: bool, seen_by: Array =
 	var rec: Dictionary = {"who": victim, "x": cell.x, "y": cell.y, "step": s, "killed": killed,
 			"witnesses": witnesses, "found": false, "report_at": 0}
 	WorldState.murders.append(rec)
+	Trace.write("crime", [victim, killed, witnesses])
 	Relations.act("murder" if killed else "assault", "" if killed else victim, witnesses)  # отношения (#125)
 	if witnesses.is_empty():
 		return
@@ -119,6 +129,10 @@ static func minute(s: int) -> void:
 			for code: String in ArcData.npc_codes():
 				if Perception._active(code) and not in_combat(code) \
 						and Perception.can_see_cell(WorldState.person_cell(code), WorldState.person_dir(code), body):
+					if red_cells > 0 and Grid.metres(body, WorldState.noah_cell()) <= red_cells and Perception.can_see(code, "noah"):
+						(rec["witnesses"] as Array).append(code)
+						rec["report_at"] = s + murder_squad_steps
+						Relations.act("murder", "", [code])
 					_alarm(rec, code, s)
 					break
 		if int(rec["report_at"]) > 0 and WorldState.combat.is_empty():
@@ -163,6 +177,7 @@ static func _witness_acts(rec: Dictionary, s: int) -> void:
 	if actor == boss or Grid.metres(here, to) <= 1:
 		if report_ready():
 			rec["report_at"] = -1
+			DeathChain.note("reported", actor)
 			Rules.apply(murder_on_report)
 	else:
 		walk_to(actor, to, s)
@@ -190,6 +205,16 @@ static func _alarm(rec: Dictionary, finder: String, s: int) -> void:
 			var n: Dictionary = WorldState.npcs[code]
 			(n["states"] as Dictionary)["alert"] = 1
 			n["alert_until"] = maxi(int(n["alert_until"]), s + murder_alarm_steps)
+	var blamed: bool = (rec["witnesses"] as Array).has(finder)
+	if finder != SQUAD and not _cry.is_empty():
+		Perception.overhear([{"id": "cry_%s" % finder, "who": finder, "fact": "",
+				"text": str(_cry.get("noah" if blamed else "body", ""))}])
+	if gather_cells > 0:
+		var body: Vector2i = Vector2i(int(rec["x"]), int(rec["y"]))
+		for code: String in ArcData.npc_codes():
+			if code != finder and Perception._active(code) and not in_combat(code) \
+					and Grid.metres(WorldState.person_cell(code), body) <= gather_cells:
+				Perception.investigate(code, body, s, "body")
 	Rules.apply(murder_on_found)
 	Errands.stop_auto("alarm")
 	Perception.body_found.emit(finder, str(rec["who"]))

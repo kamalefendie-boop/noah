@@ -143,6 +143,17 @@ func _process(_delta: float) -> void:
 	update_marks(camera, active, focus, view.inspect_all)
 
 
+## Рамка места: у палатки — по её полу, а не по двору вокруг (#506).
+static func floor_box(id: String) -> Rect2i:
+	var inside: Dictionary = (Perception.zone_access_data.get(id, {}) as Dictionary).get("inside", {})
+	if inside.is_empty():
+		return Rules.ctx().zone_rects[id]
+	var box := Rect2i(inside.keys()[0], Vector2i.ONE)
+	for cell: Vector2i in inside:
+		box = box.merge(Rect2i(cell, Vector2i.ONE))
+	return box
+
+
 func _distance_zone(rect: Rect2i) -> int:
 	var cell := WorldState.noah_cell()
 	return Rules.dist(cell, cell.clamp(rect.position, rect.end - Vector2i.ONE))
@@ -214,7 +225,7 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 			distance = Rules.dist(WorldState.noah_cell(), WorldState.person_cell(id))
 			anchor = root.global_position + Vector3.UP * 2.1
 		"zone":
-			zone = Rules.ctx().zone_rects[id]
+			zone = floor_box(id)
 			distance = _distance_zone(zone)
 			anchor = Wayfinding.ground_center(zone)
 		_: return

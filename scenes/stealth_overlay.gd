@@ -275,6 +275,11 @@ func _update_borders() -> void:
 	# Рисуем только периметр места, без сетки внутри. Отступ разводит смежные границы.
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	for zone: Dictionary in zones:
+		if not (zone.get("cells", []) as Array).is_empty():
+			mesh.surface_set_color(BORDERS[zone.access])
+			for point: Vector2 in floor_edges(zone.cells):
+				mesh.surface_add_vertex(Vector3(point.x, 0, point.y))
+			continue
 		var r: Array = zone.rect
 		var rect := Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])).grow(-.045)
 		mesh.surface_set_color(BORDERS[zone.access])
@@ -284,3 +289,16 @@ func _update_borders() -> void:
 			for point: Vector2 in [corners[i], corners[(i + 1) % 4]]:
 				mesh.surface_add_vertex(Vector3(point.x, 0, point.y))
 	mesh.surface_end()
+
+
+## Край пола постройки: пары точек по сторонам клеток, за которыми пола нет (#506).
+static func floor_edges(cells: Array) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for cell: Vector2i in cells:
+		var a: Vector2 = Vector2(cell)
+		var sides: Array = [[Vector2i.UP, a, a + Vector2.RIGHT], [Vector2i.DOWN, a + Vector2.DOWN, a + Vector2.ONE],
+				[Vector2i.LEFT, a, a + Vector2.DOWN], [Vector2i.RIGHT, a + Vector2.RIGHT, a + Vector2.ONE]]
+		for side: Array in sides:
+			if not cells.has(cell + side[0]):
+				out.append_array([side[1], side[2]])
+	return out

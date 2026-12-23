@@ -44,6 +44,7 @@ func load_arc(errors: Array[String]) -> void:
 	zone_access_data = {}
 	Witnesses.load_arc(errors)
 	var zones: Dictionary = ArcData.zones()
+	var rooms: Dictionary = (ArcData.load_json("map.json") as Dictionary).get("rooms", {})
 	Catches.load_arc(errors)
 	for z: Variant in zones:
 		var zd: Dictionary = zones[z]
@@ -70,7 +71,27 @@ func load_arc(errors: Array[String]) -> void:
 			"owners": _zone_codes(zd.get("owners", []), ArcData.npcs(), where + " owners — нет человека", errors),
 			"pass_items": _zone_codes(zd.get("pass_items", []), ArcData.items(), where + " pass_items — нет вещи", errors),
 			"refuge": bool(zd.get("refuge", false)),
+			"inside": _floor_of(str(zd.get("inside", "")), rooms, where, errors),
 		}
+
+
+## Пол постройки, к которой привязан доступ места (zones.json → inside, карта → rooms): двор вокруг
+## палатки — просто лагерь (отыгрыш 23.12.2026, #506: ловили за то, что прошёл мимо). Нет — всё место.
+static func _floor_of(id: String, rooms: Dictionary, where: String, errors: Array[String]) -> Dictionary:
+	var out: Dictionary = {}
+	if id == "":
+		return out
+	if not rooms.has(id):
+		errors.append("%s inside — нет постройки «%s» на карте" % [where, id])
+	for c: Variant in rooms.get(id, []):
+		out[Vector2i(int(c[0]), int(c[1]))] = true
+	return out
+
+
+## Действует ли доступ места в этой клетке.
+func zone_covers(cell: Vector2i, zone: String) -> bool:
+	var inside: Dictionary = (zone_access_data.get(zone, {}) as Dictionary).get("inside", {})
+	return inside.has(cell) if not inside.is_empty() else Rules.in_zone(cell, zone)
 
 
 static func _zone_codes(list: Variant, known: Dictionary, what: String, errors: Array[String]) -> Array[String]:
@@ -328,11 +349,10 @@ var _danger_key: Array = []
 
 ## Доступ зависит только от того, в каких местах клетка: один расчёт на набор.
 func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
-	var rects: Dictionary = Rules.ctx()["zone_rects"]
 	var key: int = 0
 	var bit: int = 1
 	for z: Variant in zone_access_data:
-		if (rects[z] as Rect2i).has_point(cell):
+		if zone_covers(cell, str(z)):
 			key |= bit
 		bit <<= 1
 	if not memo.has(key):
@@ -574,7 +594,8 @@ func zone_base_access(zone: String) -> String:
 
 
 ## Места сейчас — для границ на земле (показ, #438): [{zone, rect: [x, y, w, h], access}] по коду
-## места; места, куда поручение — пропуск, — allowed. Мир не меняет.
+## места; места, куда поручение — пропуск, — allowed. cells — пол постройки, если доступ только на нём
+## (пусто — всё место). Мир не меняет.
 func zones_now() -> Array[Dictionary]:
 	var granted: Array = Errands.pass_zones()
 	var rects: Dictionary = Rules.ctx()["zone_rects"]
@@ -583,7 +604,8 @@ func zones_now() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for z: Variant in codes:
 		var r: Rect2i = rects[str(z)]
-		out.append({"zone": str(z), "rect": [r.position.x, r.position.y, r.size.x, r.size.y],
+		var floor_cells: Array = (zone_access_data[z]["inside"] as Dictionary).keys()
+		out.append({"zone": str(z), "rect": [r.position.x, r.position.y, r.size.x, r.size.y], "cells": floor_cells,
 				"access": "allowed" if granted.has(z) else zone_access(str(z)),
 				"refuge": bool(zone_access_data[z]["refuge"])})
 	return out
@@ -608,7 +630,7 @@ func access_info_at(cell: Vector2i) -> Dictionary:
 	var worst: Dictionary = {"zone": "", "access": "allowed"}
 	var refuge: bool = false
 	for z: Variant in zone_access_data:
-		if not Rules.in_zone(cell, str(z)) or granted.has(z):
+		if granted.has(z) or not zone_covers(cell, str(z)):
 			continue
 		var acc: String = zone_access(str(z))
 		if bool(zone_access_data[z]["refuge"]) and acc == "allowed":
@@ -814,6 +836,8 @@ func _watch_noah(code: String, s: int) -> void:
 	if str(v["kind"]) == "observe":
 		observe(code, str(v["what"]), s)
 		Trace.write("notice", [code, "reset"])
+	elif Catches.warned(code, str(v["what"]), s):
+		return
 	elif Head.skill_rank("stealth") >= 2 and _unclear_sight(code):
 		_start_chase(code, str(v["what"]), s)  # «Не разглядели»: сначала надо подойти
 	else:

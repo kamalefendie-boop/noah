@@ -47,6 +47,12 @@ const OFFER_TEXTS: Dictionary = {
 	"refuse": "Принять наказание",
 }
 static var _offer: Dictionary = {}
+## Сначала окрик (решение автора 23.12.2026, #506: не понял, за что поймали). За место человек в первый
+## раз только гонит словами и отворачивается на _warn_steps — время уйти; второй раз за это же место —
+## поимка. catches.json → warn: {minutes, line, lines: {кто: слова}}; нет — ловят сразу.
+static var _warn_steps: int = 0
+static var _warn_line: String = ""
+static var _warn_lines: Dictionary = {}
 
 
 static func load_arc(errors: Array[String]) -> void:
@@ -70,6 +76,15 @@ static func load_arc(errors: Array[String]) -> void:
 		if sk != "" and sk != "theft" and sk != "grave":
 			errors.append("items.json: %s — search: theft или grave" % it)
 	_debt_thought = str(d.get("debt_thought", ""))
+	var warn: Dictionary = d.get("warn", {})
+	_warn_steps = maxi(0, int(warn.get("minutes", 0))) * Clock.STEPS_PER_MINUTE
+	_warn_line = str(warn.get("line", ""))
+	_warn_lines = warn.get("lines", {})
+	for who: Variant in _warn_lines:
+		if not ArcData.npcs().has(str(who)):
+			errors.append("catches.json: warn.lines — нет человека «%s»" % who)
+	if _warn_steps > 0 and _warn_line == "":
+		errors.append("catches.json: warn — нужна line")
 	_offer = OFFER_TEXTS.duplicate()
 	var offer: Variant = d.get("offer", {})
 	if not offer is Dictionary:
@@ -183,6 +198,26 @@ static func snitch_target(code: String) -> String:
 	return "" if to == code else to
 
 
+## Окрик вместо первой поимки за место. true — окрикнул, поимки нет. Не окликают: доносчицы (они молчат
+## и закладывают), в тревогу, изгоя и того, кого этот человек уже ловил или уже гнал отсюда.
+static func warned(code: String, what: String, s: int) -> bool:
+	if _warn_steps == 0 or not what.begins_with("zone:") or is_snitch(code) or Witnesses.alarm_on() or is_outcast():
+		return false
+	for o: Variant in WorldState.observations:
+		var seen: Array = o
+		if str(seen[1]) == code and (str(seen[2]) == "warned:" + what or str(seen[2]).begins_with("caught:")):
+			return false
+	WorldState.observations.append([s, code, "warned:" + what])
+	var n: Dictionary = WorldState.npcs[code]
+	n["cooldown"] = s + _warn_steps
+	n["eyed"] = []
+	n["dir"] = Rules.dir_towards(WorldState.person_cell(code), WorldState.noah_cell())
+	Errands.stop_auto("noticed")
+	Trace.write("notice", [code, "warned", what])
+	Perception.overhear([{"id": "warn_%s" % code, "who": code, "text": str(_warn_lines.get(code, _warn_line)), "fact": ""}])
+	return true
+
+
 # --- откуп -------------------------------------------------------------------
 
 static func offer_open() -> bool:
@@ -264,7 +299,7 @@ static func handle(code: String, what: String, s: int) -> void:
 			and takes_bribes(code) and (wine_for(code) != "" or can_promise(code)):
 		WorldState.catch_offer = {"by": code, "what": what}
 		return
-	punish(code)
+	punish(code, false, what)
 	Perception.throw_out(s)
 
 
@@ -284,6 +319,7 @@ static func answer(choice: String, s: int) -> void:
 		Searches.answer(choice, s)
 		return
 	var by: String = str(WorldState.catch_offer["by"])
+	var what: String = str(WorldState.catch_offer["what"])
 	var ok: bool = false
 	for o: Dictionary in options():
 		if o["id"] == choice:
@@ -302,7 +338,7 @@ static func answer(choice: String, s: int) -> void:
 			if _debt_thought != "":
 				Head.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
-			punish(by)
+			punish(by, false, what)
 	Perception.throw_out(s)
 
 
@@ -317,9 +353,9 @@ static func ladder_step(catches: int, grave: bool) -> int:
 ## сдвигает порядок главного (ladder_step), своя лесенка (own_rules) от порядка не зависит.
 ## searched_only — Ной сам показал карманы (обыск без поимки, #297): поимка не считается, ступень —
 ## только за найденное, ничего не нашли — ничего не было. Что нашли худшего: «grave», «theft» или пусто.
-static func punish(code: String, searched_only: bool = false) -> String:
+static func punish(code: String, searched_only: bool = false, what: String = "") -> String:
 	if not searched_only:
-		DeathChain.note("caught", code)  # строка-цепочка смерти (#121): только показ
+		DeathChain.note("caught", code, what)  # строка-цепочка смерти (#121): только показ
 	var n: Dictionary = WorldState.npcs[code]
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])

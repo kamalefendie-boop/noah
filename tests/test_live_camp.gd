@@ -497,7 +497,8 @@ func test_residents_can_reach_all_places_and_change_shifts() -> void:
 				since[code] = step
 			if not npc.path.is_empty():
 				moved[code] = true
-				if step - since[code] > 45 * Clock.STEPS_PER_MINUTE:
+				# Последний шаг не в счёт: спящую у прохода потеснили, и она возвращается на свою лежанку (#506).
+				if npc.path.size() > 1 and step - since[code] > 45 * Clock.STEPS_PER_MINUTE:
 					late += 1
 			elif row.zone != Schedules.AT_NOAH and not Rules.in_zone(cell, row.zone):
 				missing += 1
