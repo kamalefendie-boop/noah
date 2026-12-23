@@ -227,36 +227,6 @@
       "note": "",
       "updated": "2026-12-23T11:16:08+00:00"
     },
-    "NO-538": {
-      "title": "Живой звук: записи вместо синтеза, занятия людей, природа, голоса боя",
-      "issue": 538,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "scenes/world_view.gd",
-        "assets/sound",
-        "data/sounds.json",
-        "data/living_sounds.json",
-        "scenes/sfx.gd",
-        "scenes/living_sounds.gd",
-        "scenes/living_sounds.gd.uid",
-        "scenes/water_sound.gd",
-        "scenes/water_sound.gd.uid",
-        "scenes/environment_signs.gd",
-        "scenes/watch_feedback.gd",
-        "tests/test_sfx.gd",
-        "tests/test_living_sounds.gd",
-        "tests/test_living_sounds.gd.uid",
-        "docs/tasks/no-538.md"
-      ],
-      "note": "051fd400 на свежем main: 184 файла CC0, живые звуки, вода, голоса боя, удары со своей стороны. Полный GUT — в Actions. На слух файлы не проверены",
-      "updated": "2026-12-23T11:31:24+00:00",
-      "slot": true,
-      "pr": 539,
-      "merging": true
-    },
     "NO-540": {
       "title": "Бой: удары — чистой записью, без наводки",
       "issue": 540,
