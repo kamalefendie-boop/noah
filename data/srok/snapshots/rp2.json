@@ -203,32 +203,6 @@
 		{
 			"participants": {
 				"dir": "down",
-				"level": "-1",
-				"other": "sivy",
-				"relation": "trust",
-				"who": "lia"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8000,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "up",
-				"level": "1",
-				"other": "sivy",
-				"relation": "fear",
-				"who": "lia"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8000,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "down",
 				"level": "-3",
 				"other": "laska",
 				"relation": "trust",
@@ -667,7 +641,7 @@
 		"stay": 11
 	},
 	"event_queue": [],
-	"fingerprint": "16b69b9463ca9184211ceee5a0ecd9511abb9494136a0658683121f3c937d30a",
+	"fingerprint": "4ba8106fb34b2d01c85dad8ad1d574b7717d20105a705297aa0b90f2b5c30985",
 	"fired_once": [
 		"hanged_seen",
 		"stone_ford"
@@ -1186,8 +1160,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 9841,
+			"heard_last": 9841,
 			"knocked_until": 0,
 			"move_started_step": 17364,
 			"next_cell_step": 17368,
@@ -1225,8 +1199,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 9841,
-			"heard_last": 9841,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 20572,
 			"next_cell_step": 20576,
@@ -1588,6 +1562,12 @@
 	],
 	"poison_cause": "",
 	"rel": {
+		"agnes": {
+			"sivy": {
+				"fear": 3,
+				"trust": -3
+			}
+		},
 		"laska": {
 			"yon": {
 				"trust": -1
@@ -1596,10 +1576,6 @@
 		"lia": {
 			"noah": {
 				"trust": 1
-			},
-			"sivy": {
-				"fear": 1,
-				"trust": -1
 			},
 			"villager_1": {
 				"fear": 1

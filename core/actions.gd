@@ -351,10 +351,13 @@ func _builtin() -> Array[Dictionary]:
 		if Combat.can_recover(i):
 			var count: int = FallenState.of().bodies[i].knives.size()
 			out.append({"id": "b:recover:%d" % i, "label": "Забрать нож" if count == 1 else "Забрать ножи ×%d" % count})
+	var lying: Dictionary = {}  # одинаковые вещи на клетке — одна кнопка: иначе вытесняют другие дела (#573)
 	for g: Variant in WorldState.ground:
 		var e: Array = g
 		# Некуда взять (руки или карманы заняты) — кнопки нет: иначе вещь падала бы обратно на землю.
-		if int(e[0]) == cell.x and int(e[1]) == cell.y and WorldState.can_take(str(e[2])):
+		if int(e[0]) == cell.x and int(e[1]) == cell.y and WorldState.can_take(str(e[2])) \
+				and not lying.has(str(e[2])):
+			lying[str(e[2])] = true
 			out.append({"id": "b:pick:" + str(e[2]), "label": "Подобрать: " + ArcData.item_name(str(e[2]))})
 	if WorldState.hidden:
 		out.append({"id": "b:unhide", "label": "Выйти из укрытия"})

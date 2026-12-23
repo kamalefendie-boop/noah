@@ -110,7 +110,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "2557c50675f32e85b8492a924cbb52a35f266b1b1b799615ad2c49632b27acb4",
+	"fingerprint": "0992e13492f82e6e4cded5f2318238d967785fb253c6062833f10ebb24286d99",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -165,8 +165,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 7604,
-			"next_cell_step": 7608,
+			"move_started_step": 7612,
+			"next_cell_step": 7616,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -184,8 +184,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 78,
-			"y": 85
+			"x": 79,
+			"y": 86
 		},
 		"diter": {
 			"activity": "guard",
@@ -438,23 +438,35 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 7680,
+			"move_started_step": 7676,
 			"next_cell_step": 7680,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
 			"path": [
 				[
-					87,
-					90
+					92,
+					95
 				],
 				[
-					88,
-					90
+					92,
+					94
 				],
 				[
-					88,
-					91
+					92,
+					93
+				],
+				[
+					92,
+					92
+				],
+				[
+					91,
+					92
+				],
+				[
+					90,
+					92
 				],
 				[
 					89,
@@ -474,8 +486,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 86,
-			"y": 90
+			"x": 92,
+			"y": 96
 		},
 		"matilda": {
 			"activity": "drink",
@@ -680,7 +692,7 @@
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 0,
+			"dir": 6,
 			"doses": {},
 			"entry": 0,
 			"eyed": [],
@@ -689,8 +701,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 7636,
-			"next_cell_step": 7640,
+			"move_started_step": 7612,
+			"next_cell_step": 7616,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -751,14 +763,14 @@
 			"y": 120
 		},
 		"veronika": {
-			"activity": "walk",
+			"activity": "rest",
 			"alert_until": 0,
 			"catches": 0,
 			"chase": 0,
 			"chase_what": "",
 			"cooldown": 0,
 			"debt_until": 0,
-			"dir": 6,
+			"dir": 1,
 			"doses": {},
 			"entry": 0,
 			"eyed": [],
@@ -767,37 +779,12 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 7680,
-			"next_cell_step": 7680,
+			"move_started_step": 7640,
+			"next_cell_step": 7644,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
-			"path": [
-				[
-					86,
-					90
-				],
-				[
-					85,
-					90
-				],
-				[
-					85,
-					91
-				],
-				[
-					85,
-					92
-				],
-				[
-					85,
-					93
-				],
-				[
-					86,
-					94
-				]
-			],
+			"path": [],
 			"seen": [],
 			"sign": "",
 			"sign_until": 0,
@@ -811,8 +798,8 @@
 				"mood": "calm"
 			},
 			"wounds": 0,
-			"x": 87,
-			"y": 90
+			"x": 86,
+			"y": 94
 		},
 		"village_woman": {
 			"activity": "wait_far",
@@ -1019,10 +1006,6 @@
 		"wine_barrel": "full"
 	},
 	"observations": [],
-	"occupancy_waits": {
-		"lia": 7676,
-		"veronika": 7676
-	},
 	"path": [],
 	"poison_cause": "",
 	"sneak": false,

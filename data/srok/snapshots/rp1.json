@@ -147,32 +147,6 @@
 		{
 			"participants": {
 				"dir": "down",
-				"level": "-1",
-				"other": "sivy",
-				"relation": "trust",
-				"who": "lia"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8000,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "up",
-				"level": "1",
-				"other": "sivy",
-				"relation": "fear",
-				"who": "lia"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8000,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "down",
 				"level": "-3",
 				"other": "laska",
 				"relation": "trust",
@@ -419,7 +393,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "381eed484f8459b2d27b754049404eb1864713c9c6f429e185535c068b50153b",
+	"fingerprint": "a9246d2d12f36c0dede26236c6ec1411671373d57d71ed04a730c48d99ee3fc9",
 	"fired_once": [],
 	"flags": {
 		"edge_dead": true,
@@ -636,8 +610,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 10468,
-			"next_cell_step": 10472,
+			"move_started_step": 10248,
+			"next_cell_step": 10252,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -906,8 +880,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 9841,
+			"heard_last": 9841,
 			"knocked_until": 0,
 			"move_started_step": 11141,
 			"next_cell_step": 11145,
@@ -945,8 +919,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 9841,
-			"heard_last": 9841,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 10584,
 			"next_cell_step": 10588,
@@ -1065,8 +1039,8 @@
 			"heard_at": 0,
 			"heard_last": 0,
 			"knocked_until": 0,
-			"move_started_step": 11116,
-			"next_cell_step": 11120,
+			"move_started_step": 11108,
+			"next_cell_step": 11112,
 			"noise_until": 0,
 			"notice": 0,
 			"out": "",
@@ -1295,14 +1269,14 @@
 	"path": [],
 	"poison_cause": "",
 	"rel": {
-		"laska": {
-			"yon": {
-				"trust": -1
+		"agnes": {
+			"sivy": {
+				"fear": 3,
+				"trust": -3
 			}
 		},
-		"lia": {
-			"sivy": {
-				"fear": 1,
+		"laska": {
+			"yon": {
 				"trust": -1
 			}
 		},

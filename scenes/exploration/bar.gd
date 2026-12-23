@@ -241,6 +241,14 @@ func fit_task() -> String:
 	return task
 
 
+## Плашка поручения; пусто — её нет.
+func task_plate() -> Rect2:
+	if not _caption.visible:
+		return Rect2()
+	var w: float = _task.get_theme_font("font").get_string_size(_task.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _task.get_theme_font_size("font_size")).x
+	return Rect2(12, 10, maxf(306.0, minf(_task.size.x, w) + 76.0), maxf(66, _task.size.y + 40))
+
+
 func refresh(words: String) -> void:
 	var task: String = fit_task()
 	if _caption.visible != (task != ""):
@@ -408,11 +416,10 @@ func _draw() -> void:
 		if at > 314 and at + 70 < wait_button.position.x:
 			Print.stamp(self,Print.sprig(),Rect2(at,h-55,70,24),gold,flip)
 	if _caption.visible:
-		var w: float = _task.get_theme_font("font").get_string_size(_task.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _task.get_theme_font_size("font_size")).x
-		var end: float = maxf(306.0, minf(_task.size.x,w)+76.0)
-		draw_style_box(_panel,Rect2(12,10,end, maxf(66, _task.size.y+40)))
+		var plate: Rect2 = task_plate()
+		draw_style_box(_panel, plate)
 		Print.stamp(self,Print.feather(),Rect2(31,47,18,24),gold)
-		Print.rule(self,Vector2(270,29),end-278,Print.LINE)
+		Print.rule(self,Vector2(270,29),plate.size.x-278,Print.LINE)
 	if not combat:
 		var center: float = size.x-112
 		Print.stamp(self, Print.sprig(),Rect2(center-106,50,67,21),gold)

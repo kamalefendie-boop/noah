@@ -42,6 +42,7 @@
 		"further": "hint",
 		"return": "hint",
 		"follow_lost": "state",
+		"blocked": "state",
 		"event": "state", "point": "hint", "warned": "danger", "catch": "danger",
 		"met_dead": "memory", "foreknown": "memory", "face": "hint", "killer_seen": "memory", "death_place": "memory"
 	},
