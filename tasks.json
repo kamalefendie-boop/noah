@@ -251,7 +251,18 @@
       "issue": 528,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/arena",
+        "data/arena.json",
+        "core/combat.gd",
+        "scenes/main.gd",
+        "tests/test_arena.gd",
+        "tests/test_arena.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T08:41:57+00:00"
     }
   }
 }

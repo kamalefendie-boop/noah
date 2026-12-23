@@ -31,4 +31,4 @@
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно · ждёт NO-347 | — |  |
 | [NO-527](https://github.com/kamalefendie-boop/noah/issues/527) | Шрифты игры: роли и новый набор | Свободно · ждёт NO-347 | — |  |
-| [NO-528](https://github.com/kamalefendie-boop/noah/issues/528) | Пробные бои: оценить боевую систему без прохождения | Свободно | — |  |
+| [NO-528](https://github.com/kamalefendie-boop/noah/issues/528) | Пробные бои: оценить боевую систему без прохождения | В работе | agent-733f1fce8ed5b04f | scenes/arena, data/arena.json, core/combat.gd, scenes/main.gd, tests/test_arena.gd, tests/test_arena.gd.uid |
