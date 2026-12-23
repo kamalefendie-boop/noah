@@ -165,6 +165,8 @@ func _hearth(model: Props, lantern: bool, out: bool) -> void:
 	if lantern:
 		model._put(model, "lantern_post_out" if out else "lantern_post")
 	else:
+		if not out:
+			model.add_to_group(FireSound.GROUP)  # погас — модель меняется, и огонь смолкает
 		model._vessel(model, Vector3.UP * .055, .46, .42, .1, "29211e")
 		for i: int in 9:
 			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 9.0)

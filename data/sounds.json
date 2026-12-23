@@ -54,6 +54,7 @@
 		"death_thud": {"bus": "Effects", "what": "смерть — глухой удар; молчит нарочно: удар уже в assets/audio/return/strike.wav (scenes/death_sound.gd)"},
 		"death_echo": {"bus": "Effects", "what": "след смерти — Ной встал на место, где умирал: удар сердца (#386)", "cooldown_ms": 2000},
 		"death_ring": {"bus": "Effects", "what": "смерть — звон в ушах; молчит нарочно: звон уже в фирменном звуке возврата (motif, #383)", "volume_db": -8},
+		"fire_near": {"bus": "Ambience", "what": "костёр: чем ближе Ной, тем слышнее (#432)", "loop": true, "volume_db": 1, "near": 2, "far": 13},
 		"amb_camp": {"bus": "Ambience", "what": "фон лагеря (если нет своего для части суток)", "loop": true},
 		"amb_morning": {"bus": "Ambience", "what": "фон: утро", "loop": true},
 		"amb_noon": {"bus": "Ambience", "what": "фон: день", "loop": true},
