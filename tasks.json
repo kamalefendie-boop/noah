@@ -326,7 +326,15 @@
       "issue": 566,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/srok",
+        "tests/test_srok.gd",
+        "tests/test_srok.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T15:26:57+00:00"
     }
   }
 }

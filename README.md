@@ -35,4 +35,4 @@
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
-| [NO-566](https://github.com/kamalefendie-boop/noah/issues/566) | Арка «Срок»: проба на два дня (вторник и среда), деревенские — заглушки | Свободно | — |  |
+| [NO-566](https://github.com/kamalefendie-boop/noah/issues/566) | Арка «Срок»: проба на два дня (вторник и среда), деревенские — заглушки | В работе | agent-864c8a764cfd3b92 | data/srok, tests/test_srok.gd, tests/test_srok.gd.uid |
