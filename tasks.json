@@ -265,7 +265,7 @@
       "issue": 574,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/characters/noah",
@@ -284,9 +284,10 @@
         "assets/anim/noah_rehearsal.res",
         "scenes/combat_motion.gd"
       ],
-      "note": "",
-      "updated": "2026-12-23T17:41:51+00:00",
-      "slot": true
+      "note": "Риг Mixamo; ждём CI",
+      "updated": "2026-12-23T17:42:15+00:00",
+      "slot": true,
+      "pr": 583
     },
     "NO-576": {
       "title": "Звук: ночная и тревожная музыка, второй бой, варианты частых звуков, «моно»",
