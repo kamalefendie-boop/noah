@@ -24,6 +24,9 @@ enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
 ## Ролик автора: Ной открывает глаза и осознаёт свою смерть (#522). Стук сердца — в звуке ролика.
 const WAKE_FILM: String = "res://assets/video/noah_wake.ogv"
 const FILM_TIMEOUT: float = 7.2  # 6,875 с ролика и запас на последний кадр
+## Смерть от уже знакомой причины: тот же ролик с 1,58 с. Ужас приходит на удар сердца из мотива.
+const WAKE_FILM_SHORT: String = "res://assets/video/noah_wake_short.ogv"
+const SHORT_TIMEOUT: float = 5.6  # 5,292 с и запас
 var _heartbeat: VideoStreamPlayer
 var _cinema: ColorRect
 var _movie_time: float = 0.0
@@ -55,8 +58,6 @@ const MOTIF_PATH: String = "res://assets/audio/return/motif_%s.wav"
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
 const FRAMES_DIR: String = "user://deaths/"
-## Звук открыт: срез фильтра выше слышимого.
-const OPEN_HZ: float = 20500.0
 const INK_SHADER: String = "res://shaders/death_ink.gdshader"
 const FLASHBACK_SHADER: String = "res://shaders/flashback.gdshader"
 const INK: Color = Color(0.05, 0.04, 0.035)
@@ -454,7 +455,7 @@ func _process(delta: float) -> void:
 		Phase.HEARTBEAT:
 			_movie_time += delta
 			# Отказ декодера не должен навсегда запирать ввод.
-			if not _heartbeat.is_playing() or _movie_time > FILM_TIMEOUT:
+			if not _heartbeat.is_playing() or _movie_time > (SHORT_TIMEOUT if _repeat else FILM_TIMEOUT):
 				_end_heartbeat()
 		Phase.DYING:
 			_advance_dying(delta)
@@ -996,10 +997,16 @@ func play_return() -> bool:
 	return _start_heartbeat()
 
 
+## Новая причина смерти — ролик целиком, знакомая — короткий.
+static func film_path(repeat: bool) -> String:
+	return WAKE_FILM_SHORT if repeat else WAKE_FILM
+
+
 func _start_heartbeat() -> bool:
-	if not can_capture() or not ResourceLoader.exists(WAKE_FILM):
+	var path: String = film_path(_repeat)
+	if not can_capture() or not ResourceLoader.exists(path):
 		return false
-	var stream: VideoStream = load(WAKE_FILM) as VideoStream
+	var stream: VideoStream = load(path) as VideoStream
 	if stream == null:
 		return false
 	if _heartbeat == null:
