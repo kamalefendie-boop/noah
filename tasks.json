@@ -322,6 +322,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-578": {
+      "title": "Арка «Срок»: нападение в ночь понедельника, свободный вторник",
+      "issue": 578,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
