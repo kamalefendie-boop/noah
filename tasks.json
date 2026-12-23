@@ -260,42 +260,10 @@
       "note": "",
       "updated": "2026-12-23T17:24:14+00:00"
     },
-    "NO-574": {
-      "title": "Ной: риг Mixamo в игре",
-      "issue": 574,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "assets/characters/noah",
-        ".gitattributes",
-        "auto84/approved.json",
-        "lean80/noah0.res",
-        "lean80/noah1.res",
-        "pace/shadows/noah.res",
-        "tools/refit_skin.gd",
-        "tools/refit_skin.gd.uid",
-        "tools/fabric_weights.py",
-        "assets/characters/grips.json",
-        "assets/anim/noah_throw.res",
-        "assets/anim/noah_throw_close.res",
-        "assets/anim/noah_throw_precise.res",
-        "assets/anim/noah_rehearsal.res",
-        "scenes/combat_motion.gd"
-      ],
-      "note": "Риг Mixamo; ждём CI",
-      "updated": "2026-12-23T18:30:14+00:00",
-      "slot": true,
-      "pr": 583,
-      "merging": true
-    },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
       "issue": 579,
-      "after": [
-        "NO-574"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
