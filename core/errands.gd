@@ -23,6 +23,8 @@ var leave_steps: int = 8
 var idler_steps: int = 80
 var idler_distance: int = 3
 var idler_lines: Dictionary = {}
+## После каких поручений день кончен (errands.json → idler.rest_after — виды): сделал — вечером не ругают.
+var idler_rest: Array[String] = []
 
 
 func load_arc(errors: Array[String]) -> void:
@@ -34,6 +36,9 @@ func load_arc(errors: Array[String]) -> void:
 	idler_steps = maxi(1, int(idler.get("minutes", 10))) * Clock.STEPS_PER_MINUTE
 	idler_distance = maxi(1, int(idler.get("distance", Perception.HEAR_FULL)))
 	idler_lines = {}
+	idler_rest = []
+	for kind: Variant in idler.get("rest_after", []):
+		idler_rest.append(str(kind))
 	for code: String in ArcData.npc_codes():
 		var line: Variant = (ArcData.npcs()[code] as Dictionary).get("idler_line", null)
 		if line == null:
@@ -326,9 +331,21 @@ func _idler(s: int) -> void:
 	Perception.overhear([{"id": "idler_" + who, "who": who, "text": idler_lines[who], "fact": ""}])
 
 
+## Работа на сегодня кончена — отдыхать не запрещено (решение автора 23.12.2026, #554): последнее дело
+## вечера сделано или уже ночь. Начатое и не сделанное дело отдыхом не считается никогда.
+func _day_is_over() -> bool:
+	var status: String = str(WorldState.errand.get("status", ""))
+	if status == "active":
+		return false
+	if status == "done" and idler_rest.has(str(current().get("kind", ""))):
+		return true
+	return Clock.day_part(WorldState.step) in ["night", "deep_night"]
+
+
 ## Кто сейчас видит, как Ной бездельничает (первый по коду), или "".
 func _idler_watcher() -> String:
-	if idler_lines.is_empty() or WorldState.hidden or Body.asleep() or not WorldState.combat.is_empty():
+	if idler_lines.is_empty() or WorldState.hidden or Body.asleep() or not WorldState.combat.is_empty() \
+			or _day_is_over():
 		return ""
 	var cell: Vector2i = WorldState.noah_cell()
 	if not WorldState.errand.is_empty() and str(WorldState.errand.get("status", "")) == "active":

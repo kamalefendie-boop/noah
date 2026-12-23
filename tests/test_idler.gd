@@ -118,3 +118,22 @@ func test_idler_line_must_be_text() -> void:
 	assert_true(", ".join(errors).contains("idler_line"), str(errors))
 	ArcData.overlay = {}
 	World.load_arc()
+
+
+## Работа кончена — вечером можно и постоять (решение автора 23.12.2026, #554).
+func test_after_supper_and_at_night_nobody_shooes() -> void:
+	var supper: Dictionary = {}
+	for e: Dictionary in Errands.errands:
+		if Errands.idler_rest.has(str(e["kind"])):
+			supper = e
+			break
+	assert_false(supper.is_empty())
+	WorldState.errand = {"id": supper["id"], "status": "done", "stay": 0, "away": 0, "done_at": 0}
+	assert_true(Errands._day_is_over(), "ужин подан")
+	WorldState.errand["status"] = "active"
+	WorldState.step = Clock.time_to_step(1, 23, 0)
+	assert_false(Errands._day_is_over(), "дело ждёт — не отдых и ночью")
+	WorldState.errand = {}
+	assert_true(Errands._day_is_over(), "ночью не гоняют")
+	WorldState.step = Clock.time_to_step(1, 18, 0)
+	assert_false(Errands._day_is_over(), "до ужина — работай")

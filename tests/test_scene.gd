@@ -199,7 +199,7 @@ func test_return_header_replay_hint_and_card_keys() -> void:
 	assert_false(hud.inventory.visible, "инвентарь не перекрывает подсказку R")
 	var header: Label = hud.skill_box.get_child(0)
 	assert_string_contains(header.text, ArcData.death_words("debug"))
-	assert_string_contains(header.text, "День %d · %s" % [Clock.step_to_time(WorldState.step)["day"], DayTasks.PARTS[Clock.day_part(WorldState.step)]])
+	assert_string_contains(header.text, "Проснулся " + DayTasks.wake_words(WorldState.step))
 	assert_string_contains(header.text, str(ArcData.point(Head.current_point)["label"]).trim_prefix(str(DayTasks.PARTS[Clock.day_part(WorldState.step)]) + ", "))
 	_scene._update_player_view()
 	var hint: Label = _scene.get("_replay_hint")
@@ -239,8 +239,8 @@ func test_repeat_death_thought_waits_for_the_splash() -> void:
 	_scene._process(0.1)
 	assert_true(thought.is_visible_in_tree())
 	assert_string_contains(thought.text, ArcData.death_words("debug"))
-	assert_string_contains(thought.text, "Опять то же. И ничего нового")
-	assert_string_contains(thought.text, "День %d · %s" % [Clock.step_to_time(WorldState.step)["day"], DayTasks.PARTS[Clock.day_part(WorldState.step)]])
+	assert_string_contains(thought.text, "Опять так же, и ничего нового")
+	assert_string_contains(thought.text, "Проснулся " + DayTasks.wake_words(WorldState.step))
 
 
 func test_messages_queue_separately_and_guesses_do_not_announce_a_fact() -> void:
@@ -638,7 +638,7 @@ func test_death_mark_repeats_the_last_journal_entry_for_this_cell() -> void:
 	view.hover_cell = Vector2i(int(d["x"]), int(d["y"]))
 	var entry: Label = hud.noah_page.box.get_child(2).get_child(0)
 	assert_eq(view.hovered_death(), entry.text)
-	assert_string_contains(entry.text, "ничего нового — вдвое")
+	assert_string_contains(entry.text, "ничего нового — вдвойне")
 	assert_almost_eq(entry.get_theme_color("font_color").a, 0.65, 0.001)
 	assert_true(hud.noah_page.box.get_child(-1) is GridContainer, "навыки ниже смертей")
 	view.hover_cell = Vector2i(-1, -1)

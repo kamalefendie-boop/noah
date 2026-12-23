@@ -1749,17 +1749,9 @@ func _return_words() -> String:
 	var death: Dictionary = Head.last_death()
 	if death.is_empty() or Head.current_point == "":
 		return ""
-	# Сначала — как до этого дошло: кто и где поймал (#506), потом сама смерть.
-	var line: String = DeathChain.how(death) + ArcData.death_words(str(death["cause"]))
-	if not Head.is_breakdown(death):
-		var summary: String = LifeWords.return_summary(death)
-		if summary != "без открытия, обычная цена":
-			summary = summary.trim_suffix(", обычная цена")
-			line += " " + summary.left(1).to_upper() + summary.substr(1) + "."
 	var place: String = Snapshots.point_label(Head.current_point)
-	var part: String = str(DayTasks.PARTS[Clock.day_part(WorldState.step)])
-	place = place.trim_prefix(part + ", ")
-	return "%s\nДень %d · %s · %s" % [line, int(Clock.step_to_time(WorldState.step)["day"]), part, place]
+	place = place.trim_prefix(str(DayTasks.PARTS[Clock.day_part(WorldState.step)]) + ", ")
+	return LifeWords.return_line(death, WorldState.step, place)
 
 
 func _show_toast(text: String, kind: String = "") -> void:
