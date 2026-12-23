@@ -258,7 +258,26 @@
       "issue": 559,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "assets/sound/readme.md",
+        "data/sounds.json",
+        "data/sound_mood.json",
+        "default_bus_layout.tres",
+        "scenes/sfx.gd",
+        "scenes/sound_mood.gd",
+        "scenes/sound_mood.gd.uid",
+        "scenes/living_sounds.gd",
+        "scenes/fire_sound.gd",
+        "scenes/water_sound.gd",
+        "tests/test_sound_mood.gd",
+        "tests/test_sound_mood.gd.uid",
+        "tests/test_sfx.gd",
+        "tests/test_living_sounds.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T15:15:13+00:00"
     }
   }
 }
