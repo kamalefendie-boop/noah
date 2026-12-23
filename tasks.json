@@ -229,7 +229,20 @@
       "issue": 596,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/own_body.gd",
+        "scenes/own_body.gd.uid",
+        "scenes/death_gaze.gd",
+        "scenes/noah_figure.gd",
+        "scenes/world_view.gd",
+        "shaders/flashback.gdshader",
+        "tests/test_own_body.gd",
+        "tests/test_own_body.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-23T21:50:16+00:00"
     }
   }
 }
