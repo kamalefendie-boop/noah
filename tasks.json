@@ -261,14 +261,15 @@
       "issue": 594,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "shaders/flashback.gdshader"
       ],
-      "note": "",
-      "updated": "2026-12-23T20:57:49+00:00",
-      "slot": true
+      "note": "Ролик у автора, ждём его слова и CI",
+      "updated": "2026-12-23T20:57:56+00:00",
+      "slot": true,
+      "pr": 595
     }
   }
 }
