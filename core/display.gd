@@ -8,6 +8,8 @@ const SHADOW_ATLAS: Dictionary = {"low": 2048, "high": 4096}
 ## Сколько секунд копится замер монитора до новой строки.
 const SAMPLE: float = 0.5
 
+const Ink = preload("res://scenes/exploration/ink.gd")
+
 var _label: Label
 var _frames: int = 0
 var _time: float = 0.0
@@ -16,6 +18,7 @@ var _focused: bool = true
 
 
 func _ready() -> void:
+	use_game_font()
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_label = Label.new()
@@ -30,6 +33,19 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	Settings.load_once()
 	apply_all()
+
+
+## Один шрифт на весь интерфейс (#514): мысли, строки, подсказки, подписи в мире и обычные кнопки — тем же
+## PT Serif, что нижняя панель. Знаки, которых в нём нет, берутся из прежнего шрифта
+## Godot, а ✦, →, ● — из шрифтов системы, как и раньше.
+static func use_game_font() -> void:
+	var font: Font = Ink.font()
+	var engine: Font = ThemeDB.fallback_font
+	if font == null or engine == font:
+		return
+	font.fallbacks = [engine]
+	ThemeDB.fallback_font = font
+	ThemeDB.get_default_theme().default_font = font
 
 
 ## Применить всё: окно, графику, звук, монитор. Зовётся при старте и при каждой смене настройки.

@@ -11,6 +11,8 @@ var _labels: Array[Dictionary] = []
 var _wave: Vector2
 var _heard: bool = false
 var _speaker_tip: Vector2
+## Строки над кнопками — их реплика обходит (#514); ставит раскладка поля.
+var lines: Control
 var _speech_rect: Rect2
 var reserved: Array[Rect2] = []
 var _hero_rect: Rect2
@@ -69,7 +71,22 @@ func speech(line: Label, camera: Camera3D, speaker: Node3D, source: Vector2i, fr
 	var tip: Vector2 = _wave if _heard else _speaker_tip
 	if line.get_rect().grow(10).has_point(tip):
 		line.position.y = clampf(tip.y + 18, frame.position.y, maxf(frame.position.y, frame.end.y - line.size.y))
+	line.position.y = above_lines(line.get_rect(), lines, frame)
 	_speech_rect = line.get_rect()
+
+
+## Реплика не ложится на строки над кнопками («Запомнил: …», мысль Ноя): встаёт над ними (#514).
+static func above_lines(box: Rect2, block: Control, frame: Rect2) -> float:
+	if not is_instance_valid(block) or not block.is_visible_in_tree():
+		return box.position.y
+	for row: Node in block.get_children():
+		if not (row is Label) or not (row as Label).visible or (row as Label).text.is_empty():
+			continue
+		var taken: Rect2 = block.get_global_rect()
+		if box.grow_individual(0, 4, 0, 4).intersects(taken):
+			return maxf(frame.position.y, taken.position.y - box.size.y - 6.0)
+		break
+	return box.position.y
 
 
 ## Как Body.move_command, сохраняем уже начатый переход. Сам мир не перемещаем.

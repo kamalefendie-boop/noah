@@ -107,8 +107,37 @@ func hint() -> String:
 	# Пока Ной занят, список чужих дел только мешает: что он делает — над ним самим (#503).
 	if key == "" or not targets.has_target(key) or not WorldState.combat.is_empty() or WorldState.busy_action != "":
 		return ""
-	card = targets.describe(key, true)
+	card = without_row(targets.describe(key, true), row_titles())
 	return card.tip
+
+
+## Что уже написано на кнопках нижнего ряда.
+func row_titles() -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in hud._buttons:
+		var action: Dictionary = Actions.actions.get(entry.id, {})
+		out.append(str(action.get("label", entry.label)))
+	return out
+
+
+## Карточка не повторяет нижний ряд (#514): действие с кнопкой есть на кнопке, там же и пояснение.
+## Название и состояние предмета остаются; у места без них карточки нет.
+static func without_row(info: Dictionary, titles: Array[String]) -> Dictionary:
+	var rows: Array[Dictionary] = []
+	for row: Dictionary in info.rows:
+		if not (row.ready and titles.has(str(row.title))):
+			rows.append(row)
+	if rows.size() == info.rows.size():
+		return info
+	var out := info.duplicate()
+	out.rows = rows
+	var lines := PackedStringArray()
+	if info.title != "": lines.append(info.title)
+	for row: Dictionary in rows:
+		lines.append(row.title)
+		if row.detail != "": lines.append(row.detail)
+	out.tip = "\n".join(lines)
+	return out
 
 
 func _process(_delta: float) -> void:
