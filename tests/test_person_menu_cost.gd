@@ -10,7 +10,7 @@ func before_each() -> void:
 
 func test_title_names_the_person() -> void:
 	assert_true(Menu.title_for("shchuka").contains(ArcData.npc_name("shchuka")))
-	assert_true(Menu.title_for("g_unknown").contains("Д Е Й С Т В И Я"), "безымянный — прежняя шапка")
+	assert_true(Menu.title_for("g_unknown").contains("Действия"), "безымянный — прежняя шапка")
 
 
 func test_cost_thought_is_on_the_entry() -> void:

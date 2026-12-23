@@ -102,7 +102,7 @@ func replace_options(options: Array[Dictionary]) -> bool:
 	return true
 
 
-func _style(fill: Color, border: Color, top: int, bottom: int = 10) -> StyleBoxFlat:
+func _style(fill: Color, border: Color, top: int, bottom: int = 8) -> StyleBoxFlat:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = border
@@ -146,7 +146,7 @@ func add_reply(index: int, option: Dictionary, tags: Array[String], action: Call
 		b.add_child(caption)
 		top = 27
 	var prev: String = str(option.get("prev", ""))
-	var bottom: int = 30 if prev != "" else 10
+	var bottom: int = 30 if prev != "" else 8
 	b.add_theme_stylebox_override("normal", _style(BACKGROUND, Color("443b29"), top, bottom))
 	b.add_theme_stylebox_override("hover", _style(HOVER, emphasis, top, bottom))
 	b.add_theme_stylebox_override("pressed", _style(HOVER, emphasis, top, bottom))

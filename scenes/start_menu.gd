@@ -76,8 +76,9 @@ func _ready() -> void:
 		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		box.add_child(mark)
 	else:
-		var title: Label = Ink.line(box, MenuBackdrop.title(), 68)
+		var title: Label = Ink.line(box, MenuBackdrop.title(), Lettering.LOGO)
 		title.name = "title"
+		title.add_theme_font_override("font", Lettering.TITLE)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Лицо Ноя — по стрессу из сохранения (#347), рядом — стоп-кадр места (#340). Высота строки одна,
 	# есть кадр или нет: кнопки не прыгают.

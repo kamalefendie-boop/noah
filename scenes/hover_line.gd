@@ -22,10 +22,7 @@ func _init(at: int = ABOVE) -> void:
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	custom_minimum_size.x = 260
 	z_index = 10
-	var face: FontVariation = FontVariation.new()
-	face.base_font = Ink.font()
-	face.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)  # курсив
-	add_theme_font_override("font", face)
+	add_theme_font_override("font", Lettering.ITALIC)
 	add_theme_font_size_override("font_size", 16)
 	add_theme_color_override("font_color", COLOR)
 	add_theme_constant_override("outline_size", 4)

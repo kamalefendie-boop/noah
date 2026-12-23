@@ -79,7 +79,7 @@ func _ready() -> void:
 	box.custom_minimum_size.x = 400
 	box.add_theme_constant_override("separation", 8)
 	frame.add_child(box)
-	Ink.line(box, "Пауза", 40).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(Lettering.title("Пауза", Lettering.SCREEN))
 	continue_button = _button(box, "Продолжить", func() -> void: close("continue"))
 	settings_button = _button(box, "Настройки", func() -> void:
 		close("settings")
@@ -90,6 +90,7 @@ func _ready() -> void:
 		_after_fade(_quit))
 	var note: Label = Ink.line(box, QUIT_NOTE, 15, Color("b8a37c"))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_override("font", Lettering.ITALIC)
 	_gap(box)
 	restart_button = _button(box, RESTART, func() -> void: choose("restart"))
 	menu_button = _button(box, TO_MENU, func() -> void: choose("menu"))

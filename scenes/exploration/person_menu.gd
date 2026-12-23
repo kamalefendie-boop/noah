@@ -29,14 +29,15 @@ func _init() -> void:
 	_list.add_theme_constant_override("separation", 2)
 	_list.custom_minimum_size.x = 176
 	add_child(_list)
-	_title = Ink.line(_list, "   Д Е Й С Т В И Я", 12, Ink.GOLD)
+	_title = Ink.line(_list, "   Действия", Lettering.SMALL, Ink.GOLD)
+	_title.add_theme_font_override("font", Lettering.BOLD)
 	add_child(hover_line)
 
 
 ## Шапка меню: чьё оно (ревью UX 17.12, N14). Безымянному бойцу — прежнее «Действия».
 static func title_for(who: String) -> String:
 	var shown: String = ArcData.npc_name(who) if WorldState.npcs.has(who) else ""
-	return "   " + (shown if shown != "" and shown != who else "Д Е Й С Т В И Я")
+	return "   " + (shown if shown != "" and shown != who else "Действия")
 
 
 static func owner_of(id: String) -> String:

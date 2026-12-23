@@ -92,25 +92,26 @@ func _refresh_highlight() -> void:
 
 func _add_skill_text(column: Column, skill: String) -> void:
 	var definition: Dictionary = Development.skills.get(skill, {})
-	column.add_text(str(definition.get("name", skill)), 17, Color("ead3a0"))
+	column.add_name(str(definition.get("name", skill)))
 	var rank: int = Head.skill_rank(skill)
 	var ranks: Array = definition.get("ranks", [])
 	if rank < ranks.size():
-		column.add_text("Новый приём: " + str(ranks[rank]), 14, Color("e5ae91"))
+		column.add_effect("Новый приём", str(ranks[rank]), Color("f0b48f"))
 	var each_rank: String = str(definition.get("each_rank", ""))
 	if not each_rank.is_empty():
-		column.add_text("С каждой ступенью: " + each_rank, 13, Color("b2c09c"))
+		column.add_effect("С каждой ступенью", each_rank, Color("bccb9f"))
 
 
 class Column extends VBoxContainer:
 	const TEXT_LOW: float = 42.0
-	const TEXT_HIGH: float = 172.0
+	const TEXT_HIGH: float = 196.0
 	var take: Button
 	var art: Control
 	var description: ScrollContainer
 	var _text: VBoxContainer
 	var _font: Font
 	var _footer: Control
+	var _number: String
 	var _active: bool = false
 	var _frame: StyleBoxFlat = StyleBoxFlat.new()
 
@@ -123,14 +124,7 @@ class Column extends VBoxContainer:
 		_frame.set_corner_radius_all(5)
 		_frame.set_border_width_all(2)
 
-		var number: Label = Label.new()
-		number.text = str(index + 1)
-		number.add_theme_font_override("font", _font)
-		number.add_theme_font_size_override("font_size", 19)
-		number.add_theme_color_override("font_color", Color("f0d39a"))
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(number)
+		_number = str(index + 1)
 
 		description = ScrollContainer.new()
 		description.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -165,11 +159,42 @@ class Column extends VBoxContainer:
 		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(art)
-		move_child(art, 1)
+		move_child(art, 0)
+		# Номер — сбоку от карты: над ней он забирал строку у описания.
+		var number: Label = Label.new()
+		number.name = "number"
+		number.text = _number
+		number.add_theme_font_override("font", Lettering.TITLE)
+		number.add_theme_font_size_override("font_size", 24)
+		number.add_theme_color_override("font_color", Color("d9b777"))
+		number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		number.position = Vector2(-26, -2)
+		art.add_child(number)
 		if animate:
 			art.pivot_offset = art.custom_minimum_size / 2.0
 			art.scale = Vector2(0.05, 1.0)
 			create_tween().tween_property(art, "scale", Vector2.ONE, 0.18)
+
+
+	func add_name(line: String) -> void:
+		add_text(line, Lettering.HEAD, Color("f1d9a4"))
+		var label: Label = _text.get_child(-1) as Label
+		label.add_theme_font_override("font", Lettering.BOLD)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+	## Что это — цветом, само действие — светлым текстом: читают его.
+	func add_effect(lead: String, words: String, color: Color) -> void:
+		var line: RichTextLabel = RichTextLabel.new()
+		line.bbcode_enabled = true
+		line.fit_content = true
+		line.scroll_active = false
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_theme_font_override("normal_font", _font)
+		line.add_theme_font_size_override("normal_font_size", Lettering.NOTE)
+		line.add_theme_color_override("default_color", Color("e9dfca"))
+		line.text = "[color=#%s]%s:[/color] %s" % [color.to_html(false), lead, words.replace("[", "[lb]")]
+		_text.add_child(line)
 
 
 	func add_text(line: String, font_size: int, color: Color) -> void:
