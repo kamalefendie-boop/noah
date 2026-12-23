@@ -231,7 +231,14 @@
       "issue": 529,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-b35492f5faa93813",
+      "areas": [
+        "scenes/world_view.gd",
+        "tests/test_occupancy.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T09:01:50+00:00"
     }
   }
 }
