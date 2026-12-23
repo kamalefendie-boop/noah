@@ -215,35 +215,6 @@
       "slot": true,
       "pr": 568
     },
-    "NO-559": {
-      "title": "Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости",
-      "issue": 559,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "assets/sound/readme.md",
-        "data/sounds.json",
-        "data/sound_mood.json",
-        "default_bus_layout.tres",
-        "scenes/sfx.gd",
-        "scenes/sound_mood.gd",
-        "scenes/sound_mood.gd.uid",
-        "scenes/living_sounds.gd",
-        "scenes/fire_sound.gd",
-        "scenes/water_sound.gd",
-        "tests/test_sound_mood.gd",
-        "tests/test_sound_mood.gd.uid",
-        "tests/test_sfx.gd",
-        "tests/test_living_sounds.gd"
-      ],
-      "note": "Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости",
-      "updated": "2026-12-23T16:00:16+00:00",
-      "slot": true,
-      "pr": 567,
-      "merging": true
-    },
     "NO-560": {
       "title": "Сюжет первой арки с автором — чат «Летопись»",
       "issue": 560,

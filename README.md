@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 5/5: NO-522, NO-540, NO-554, NO-559, NO-569 · Слияние и проверка main — NO-559
+Места PR · Codex 0/3 · Claude 4/5: NO-522, NO-540, NO-554, NO-569 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -28,7 +28,6 @@
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | На ревью | agent-94490bd96fd0673a | [PR #549](https://github.com/kamalefendie-boop/noah/pull/549) · Не сливать, пока автор не посмотрит видео · scenes/combat_motion.gd, scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
 | [NO-554](https://github.com/kamalefendie-boop/noah/issues/554) | После ужина не ругают; слова о смерти — голосом Ноя | На ревью | agent-864c8a764cfd3b92 | [PR #568](https://github.com/kamalefendie-boop/noah/pull/568) · Вечером не ругают; строка после смерти словами Ноя · scenes/main.gd, core/errands.gd, scenes/life_words.gd, data/grey/errands.json, data/arc1/errands.json, tests/test_idler.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, docs/code-notes.md, docs/world-system.md, tests/test_scene.gd |
-| [NO-559](https://github.com/kamalefendie-boop/noah/issues/559) | Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости | На ревью | agent-ada03fdd764a1012 | [PR #567](https://github.com/kamalefendie-boop/noah/pull/567) · Звук отвечает на место и состояние Ноя: стены, стресс, возврат, опасность, рана, порядок громкости · assets/sound/readme.md, data/sounds.json, data/sound_mood.json, default_bus_layout.tres, scenes/sfx.gd, scenes/sound_mood.gd, scenes/sound_mood.gd.uid, scenes/living_sounds.gd, scenes/fire_sound.gd, scenes/water_sound.gd, tests/test_sound_mood.gd, tests/test_sound_mood.gd.uid, tests/test_sfx.gd, tests/test_living_sounds.gd |
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
 | [NO-561](https://github.com/kamalefendie-boop/noah/issues/561) | Первые 20 минут: пять правок в коде | В работе | agent-94490bd96fd0673a | tests/test_grey_fill.gd, tests/test_playtest_1223_world.gd |
 | [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | По согласованию | — |  |
