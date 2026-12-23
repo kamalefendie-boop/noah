@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-529 · Слияние и проверка main — NO-529
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,7 +27,6 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
-| [NO-529](https://github.com/kamalefendie-boop/noah/issues/529) | Движение без остановок на каждой клетке | На ревью | agent-b35492f5faa93813 | [PR #531](https://github.com/kamalefendie-boop/noah/pull/531) · 16d103bd: GUT 1908/1908, CI зелёный; main сдвинулся (#533) — обновляю ветку и повторяю. PR открыт до reserve, место учтено задним числом · scenes/world_view.gd, tests/test_occupancy.gd, tests/test_figure_pick.gd |
 | [NO-536](https://github.com/kamalefendie-boop/noah/issues/536) | Бой: показ чужого хода обрывается, камера, край поля | В работе | agent-733f1fce8ed5b04f | scenes/main.gd, scenes/camera_follow.gd, data/camera.json, scenes/combat_hud.gd, scenes/turn_portraits.gd, scenes/action_preview.gd, scenes/combat_cells.gd, scenes/battle_reach.gd, scenes/battle_marks.gd, scenes/combat_motion.gd, core/combat.gd, core/combat_strikes.gd, core/combat_ai.gd, core/clock.gd, core/world.gd, scenes/arena, data/arena.json, tests/test_arena.gd, tests/test_combat_show.gd, tests/test_combat_show.gd.uid, tests/test_camera_follow.gd, tests/test_combat_hud_layout.gd, tests/test_combat_cells.gd |
 | [NO-537](https://github.com/kamalefendie-boop/noah/issues/537) | Второй день и вторая жизнь: ожидание, приказы, усталость, слова о смерти | В работе | agent-864c8a764cfd3b92 | core/errands.gd, core/body.gd, core/thoughts.gd, data/thoughts.json, data/traits.json, scenes/life_words.gd, scenes/death_album.gd, core/faces.gd, scenes/day_tasks.gd, scenes/quiet_thoughts.gd, tests/test_day_tasks.gd, tests/test_thoughts.gd, tests/test_faces.gd, tests/test_return_words.gd, tests/test_novelty_replay.gd, tests/test_second_day.gd, tests/test_second_day.gd.uid, docs/code-notes.md, docs/world-system.md |
 | [NO-538](https://github.com/kamalefendie-boop/noah/issues/538) | Живой звук: записи вместо синтеза, занятия людей, природа, голоса боя | В работе | agent-ada03fdd764a1012 | assets/sound, data/sounds.json, data/living_sounds.json, scenes/sfx.gd, scenes/living_sounds.gd, scenes/living_sounds.gd.uid, scenes/water_sound.gd, scenes/water_sound.gd.uid, scenes/environment_signs.gd, scenes/watch_feedback.gd, tests/test_sfx.gd, tests/test_living_sounds.gd, tests/test_living_sounds.gd.uid, docs/tasks/no-538.md |

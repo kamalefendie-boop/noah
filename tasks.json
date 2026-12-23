@@ -156,24 +156,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-529": {
-      "title": "Движение без остановок на каждой клетке",
-      "issue": 529,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-b35492f5faa93813",
-      "areas": [
-        "scenes/world_view.gd",
-        "tests/test_occupancy.gd",
-        "tests/test_figure_pick.gd"
-      ],
-      "note": "16d103bd: GUT 1908/1908, CI зелёный; main сдвинулся (#533) — обновляю ветку и повторяю. PR открыт до reserve, место учтено задним числом",
-      "updated": "2026-12-23T10:57:21+00:00",
-      "slot": true,
-      "pr": 531,
-      "merging": true
-    },
     "NO-536": {
       "title": "Бой: показ чужого хода обрывается, камера, край поля",
       "issue": 536,
