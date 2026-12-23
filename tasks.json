@@ -82,9 +82,9 @@
       "issue": 432,
       "after": [],
       "manual": false,
-      "state": "active",
-      "note": "",
-      "updated": "2026-12-23T07:26:32+00:00",
+      "state": "review",
+      "note": "Ждёт CI",
+      "updated": "2026-12-23T07:26:43+00:00",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "assets/audio/world",
@@ -98,7 +98,8 @@
         "tests/test_fire_sound.gd",
         "tests/test_fire_sound.gd.uid"
       ],
-      "slot": true
+      "slot": true,
+      "pr": 523
     },
     "NO-444": {
       "title": "Повторный аудит анимаций игры и источников движений",
