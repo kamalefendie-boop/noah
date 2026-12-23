@@ -205,7 +205,15 @@
       "issue": 515,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "core/settings.gd",
+        "scenes/pause_page.gd",
+        "tests/test_settings_page.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-23T08:47:41+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
