@@ -88,13 +88,13 @@ func test_settings_roundtrip_and_bad_values_fall_back() -> void:
 
 func test_quiet_master_applies_once_and_preserves_a_quieter_profile() -> void:
 	Display.apply_audio()
-	assert_almost_eq(AudioServer.get_bus_volume_db(0), linear_to_db(.25), .01)
+	assert_almost_eq(AudioServer.get_bus_volume_db(0), linear_to_db(.65), .01, "по умолчанию 65 % (#515)")
 	for gain: float in [1., .12, 0.]:
 		var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 		f.store_string(JSON.stringify({"volume":{"Master":gain}}))
 		f.close()
 		Settings.load_from(SETTINGS_PATH)
-		assert_eq(Settings.volume.Master, minf(gain,.25))
+		assert_eq(Settings.volume.Master, minf(gain,.65))
 	Settings.volume.Master = .48
 	Settings.save()
 	Settings.load_from(SETTINGS_PATH)
@@ -144,3 +144,22 @@ func test_perf_monitor_is_short_and_toggles() -> void:
 	assert_true((Display.get_child(0) as Label).visible, "монитор в углу")
 	_page.perf.button_pressed = false
 	assert_false((Display.get_child(0) as Label).visible)
+
+
+## #515: в профиле микса 1 25 % проставлялись сами — поднимаются до 65 %; выбор игрока остаётся.
+func test_auto_quarter_master_rises_but_player_choice_stays() -> void:
+	for row: Array in [[1, .25, .65], [1, .4, .4], [1, .1, .1], [2, .25, .25], [2, .9, .9]]:
+		var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+		f.store_string(JSON.stringify({"volume": {"Master": row[1]}, "mix_version": row[0]}))
+		f.close()
+		Settings.load_from(SETTINGS_PATH)
+		assert_almost_eq(float(Settings.volume.Master), float(row[2]), .001, "микс %d, громкость %s" % [row[0], row[1]])
+	Settings.volume.Master = .25
+	Settings.save()
+	Settings.load_from(SETTINGS_PATH)
+	assert_almost_eq(float(Settings.volume.Master), .25, .001, "после сохранения 25 % — выбор игрока")
+
+
+func test_sound_page_has_no_empty_sound_note() -> void:
+	var src: String = FileAccess.get_file_as_string("res://scenes/pause_page.gd")
+	assert_false(src.contains("Звуков в игре пока нет"), "звуки есть с #498")

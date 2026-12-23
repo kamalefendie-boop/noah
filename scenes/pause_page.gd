@@ -255,7 +255,6 @@ func _build_sound(box: VBoxContainer) -> void:
 		Settings.sound_unfocused = on
 		_apply())
 	_shrink(sound_unfocused)
-	_line(box, "Звуков в игре пока нет: громкость пригодится, когда они появятся.")
 
 
 func _build_graphics(box: VBoxContainer) -> void:
