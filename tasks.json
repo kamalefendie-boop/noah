@@ -327,16 +327,17 @@
       "issue": 578,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/srok",
         "tests/test_srok.gd",
         "project.godot"
       ],
-      "note": "",
-      "updated": "2026-12-23T17:38:05+00:00",
-      "slot": true
+      "note": "Первая смерть — ночь понедельника",
+      "updated": "2026-12-23T17:38:08+00:00",
+      "slot": true,
+      "pr": 582
     },
     "NO-579": {
       "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
