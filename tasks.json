@@ -251,9 +251,10 @@
         "assets/sound/readme.md"
       ],
       "note": "21610be, звук 9/9, полный GUT — CI",
-      "updated": "2026-12-23T09:21:55+00:00",
+      "updated": "2026-12-23T09:38:48+00:00",
       "slot": true,
-      "pr": 535
+      "pr": 535,
+      "merging": true
     }
   }
 }
