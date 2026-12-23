@@ -122,7 +122,7 @@ func test_fighter_place_comes_from_the_combat_grid() -> void:
 	assert_null(Sfx.fighter_at(""))
 
 
-## Сколько звука дошло до левого и правого уха, дБ (настоящий микшер, шина Master).
+## Сколько звука дошло до левого и правого уха, дБ (настоящий микшер, своя шина: чужая музыка не мешает).
 func _hear(cap: AudioEffectCapture, at: Vector3) -> Vector2:
 	for p: AudioStreamPlayer3D in Sfx._pool3d:
 		p.stop()
@@ -150,14 +150,23 @@ func test_channels_are_really_left_and_right() -> void:
 	Sfx.ear.follow(true)
 	var cap: AudioEffectCapture = AudioEffectCapture.new()
 	cap.buffer_length = 2.0
-	AudioServer.add_bus_effect(0, cap)
+	AudioServer.add_bus()
+	var bus: int = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(bus, "SoundEarTest")
+	AudioServer.add_bus_effect(bus, cap)
+	Sfx.data = Sfx.data.duplicate(true)
+	Sfx.data["events"]["life_coins"]["bus"] = "SoundEarTest"
 	var noah: Vector3 = WorldView.cell_center(WorldState.noah_cell())
 	var right: Vector3 = _flat(_cam.global_basis.x)
 	var left_ear: Vector2 = await _hear(cap, noah - right * 3.0)
 	var right_ear: Vector2 = await _hear(cap, noah + right * 3.0)
 	var ahead: Vector2 = await _hear(cap, noah + _flat(_cam.global_basis.z) * 3.0)
 	var away: Vector2 = await _hear(cap, noah + right * 40.0)
-	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	for p: AudioStreamPlayer3D in Sfx._pool3d:
+		p.stop()
+		p.bus = "Master"
+	AudioServer.remove_bus(bus)
+	Sfx.reload()
 	Sfx.set_process(true)
 	assert_gt(left_ear.x, left_ear.y + 15.0, "слева — левое ухо: %s" % left_ear)
 	assert_gt(right_ear.y, right_ear.x + 15.0, "справа — правое ухо: %s" % right_ear)
