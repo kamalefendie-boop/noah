@@ -101,7 +101,8 @@ func test_play_at_uses_a_placed_voice_and_fades_with_distance() -> void:
 	assert_almost_eq(voice.panning_strength, SoundEar.panning(), 0.001)
 	assert_gt(voice.attenuation_filter_cutoff_hz, 20000.0, "высокие частоты не срезаны")
 	var base: float = float(Sfx.event_info("blade_swing").get("volume_db", 0.0))
-	assert_lt(voice.volume_db, base, "дальше near — тише")
+	# У каждой записи своя поправка уровня (#551); какая выпала — зависит от того, что звучало раньше.
+	assert_lt(voice.volume_db, base + Sfx._trim, "дальше near — тише")
 	assert_has(Sfx.played, "blade_swing")
 
 
