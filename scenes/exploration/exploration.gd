@@ -253,7 +253,6 @@ func _refresh_exploration() -> void:
 	_sun.offset_right = -34 if peace else -6
 	if not peace and bar.visible:
 		if not _waiting_for_wound:
-			bar.refresh_noah()
 			fight_panel.refresh()
 		fight_panel.waiting = _waiting_for_wound
 		bar.select_item(_hud.throw_item if _hud.throw_btn.visible else "")

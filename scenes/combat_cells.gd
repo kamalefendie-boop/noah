@@ -192,7 +192,8 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		return _sector_uid
 	_path_key = path_key
 	_sector_uid = Combat.target_at(hover_cell) if show_tiles else ""
-	hovering_move = show_tiles and routes.has(hover_cell)
+	# Нож под рукой Ной поднимет, не сходя с места (#548): путь туда не чертим.
+	hovering_move = show_tiles and routes.has(hover_cell) and not Combat.can_pick(hover_cell)
 	forecast = Forecast.movement(routes[hover_cell]) if hovering_move else {}
 	turn_risks.clear()
 	covers.clear()

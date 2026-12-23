@@ -249,6 +249,7 @@ func _process(delta: float) -> void:
 			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
 	_update_unit_labels()
+	_figure_labels.wordy = _wordy()
 	_figure_labels.layout(get_viewport().get_camera_3d(), noah, _people, _units, _pointed)
 	_update_objects()
 	_update_highlights()
@@ -324,7 +325,6 @@ func _make_intent_label(parent: Node3D, y: float) -> Label3D:
 func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
 	var l: Label3D = p["intent"]
 	p["intent_glyph"] = {}
-	hovered = hovered and _wordy()
 	var text: String = Combat.icon(uid, hovered)
 	# Значок описывает намерение, но не называет другую фигуру (в том числе незнакомую).
 	if not text.is_empty() and not Hud.debug:
@@ -336,6 +336,7 @@ func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
 	l.text = text
 	if text == "":
 		return
+	var wordy: bool = _wordy()
 	var n: int = Combat.icon_strength(uid)
 	var threat: bool = text.contains("Ноя") and not text.contains("прикроет")
 	var base: Color = Color(1.0, 0.45, 0.35) if threat else Color(0.9, 0.86, 0.75)
@@ -347,8 +348,10 @@ func _style_intent(p: Dictionary, uid: String, hovered: bool) -> void:
 	if glyph != "" and UiArt.glyph_texture(glyph) != null and text.contains(" "):
 		text = text.split(" ", true, 1)[1]
 		p["intent_glyph"] = {"code": glyph, "alpha": base.a, "threat": threat}
-		if not _wordy():
+		if not wordy:
 			text = ""
+	elif not wordy:
+		text = text.get_slice(" ", 0)  # своего рисунка нет — знак без слов
 	l.modulate = base
 	# «Сколько раз видел» — точки под значком: • / •• / ••• (правило трёх раз).
 	l.text = "%s\n%s" % [text, "•".repeat(clampi(n, 1, 3))]
@@ -2249,7 +2252,7 @@ func _update_people(delta: float = 0.0) -> void:
 			else:
 				label.text = status
 		# В бою — значок намерения (с Ноем — всегда, остальное — при наведении).
-		_style_intent(p, str(code), hovered)
+		_style_intent(p, str(code), node.visible and _pointed == p["body"])
 
 
 # --- открытые методы (аудит В11): раскладка поля и сцена -------------------

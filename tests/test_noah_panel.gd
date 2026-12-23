@@ -42,7 +42,6 @@ func _refresh() -> void:
 func test_panel_stays_in_place_from_camp_to_combat() -> void:
 	await _refresh()
 	var face: Rect2 = camp._noah_face.get_global_rect()
-	var gear: Rect2 = camp.bar._gear.get_global_rect()
 	assert_true(camp.bar.visible)
 	assert_true(camp.bar._light.visible, "в лагере — свет")
 	Combat.no_quiet = true
@@ -50,17 +49,27 @@ func test_panel_stays_in_place_from_camp_to_combat() -> void:
 	await _refresh()
 	assert_true(camp.bar.visible, "в бою та же полоса")
 	assert_eq(camp._noah_face.get_global_rect(), face, "портрет не прыгает")
-	assert_eq(camp.bar._gear.get_global_rect(), gear, "вещи на том же месте")
+	# В бою раны, шаги и вещи — знаками (#548), слов на полосе нет.
+	assert_true(camp.fight_panel.visible)
+	for c: Control in [camp.bar.nameplate, camp.bar._status, camp.bar._gear, camp.bar._extra]:
+		assert_false(c.visible)
+	assert_eq(FightPanel.lives(), [Combat.NOAH_WOUNDS_MAX - 1, Combat.NOAH_WOUNDS_MAX] as Array[int])
+	assert_eq(camp.fight_panel._things.get_child_count(), 2, "руки и напильник в кармане")
+	assert_eq(camp.fight_panel._count.text, "3")
 	assert_false(camp._hud.inventory.visible, "второй строки вещей нет")
-	assert_string_contains(camp.bar._status.text, " из ", "у ран — предел")
 	for c: Control in [camp.bar._light, camp.bar._mode, camp.bar._time, camp.bar._caption]:
 		assert_false(c.visible, "%s — не для боя" % c.name)
-	for b: Button in [camp._hud.throw_btn, camp._hud.end_turn_btn]:
-		if b.visible:
-			assert_false(b.get_global_rect().intersects(gear), "кнопки боя над вещами")
+	var things: Rect2 = camp.fight_panel._things.get_global_rect()
+	for b: Button in [camp._hud.throw_btn, camp._hud.precise_btn(), camp._hud.end_turn_btn]:
+		assert_eq(b.text, "", "на кнопке знак")
+		assert_ne(b.tooltip_text, "", "слово — подсказкой")
+		assert_not_null(b.icon)
+		assert_false(b.get_global_rect().intersects(things), "кнопки не лежат на вещах")
 	WorldState.combat = {}
 	await _refresh()
 	assert_true(camp.bar._light.visible, "после боя — снова лагерь")
+	assert_true(camp.bar._gear.visible)
+	assert_false(camp.fight_panel.visible)
 	assert_eq(camp._noah_face.get_global_rect(), face)
 
 

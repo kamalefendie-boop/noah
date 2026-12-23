@@ -178,6 +178,7 @@ func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictiona
 	var life: Dictionary = {"life": [int(u["wounds"]), 0, int(u["wounds_max"])]}
 	var hits: int = 0
 	var lost: bool = false
+	var leg_too: bool = false
 	match str(plan["action"]):
 		"stab":
 			hits = planned_wounds(uid)
@@ -191,8 +192,12 @@ func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictiona
 				var info: Dictionary = Forecast.knife(uid, str(plan["part"]))
 				hits = int(info.get("wounds", 0))
 				lost = bool(info.get("lost", false))
-				if str(plan["part"]) in ["leg", "precise"]:
-					out.append(UiSigns.item("leg", UiSigns.PALE, 22.0))
+				match str(plan["part"]):
+					"precise":
+						out.append(UiSigns.item("aim", UiSigns.PALE, 22.0))
+						leg_too = bool(info.get("pin", false))
+					"leg":
+						out.append(UiSigns.item("leg", UiSigns.PALE, 22.0))
 			else:
 				lost = CombatStrikes.item_effect(hud.throw_item) == "stun"
 		_:
@@ -216,6 +221,12 @@ func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictiona
 		out.append(UiSigns.item("death", UiSigns.RED))
 	if lost:
 		out.append(UiSigns.item("action_spent", UiSigns.JADE, 20.0))
+	# В точном режиме правая кнопка — в ногу: без раны, но цель теряет действие.
+	if leg_too:
+		out.append({"sign": "gap", "side": 8.0})
+		for it: Array in [["right_click", UiSigns.PALE, 22.0], ["leg", UiSigns.PALE, 22.0], ["then", UiSigns.DIM, 14.0],
+				["action_spent", UiSigns.JADE, 20.0]]:
+			out.append(UiSigns.item(it[0], it[1], it[2]))
 	return out
 
 

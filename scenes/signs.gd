@@ -8,6 +8,8 @@ const PALE: Color = Color("f0dfb4")
 const RED: Color = Color("ff8a6a")
 const BLOOD: Color = Color("d8452f")
 const JADE: Color = Color("9ee5da")
+## Вещи нарисованы тёмными: на тёмной плашке чуть светлее.
+const THING: Color = Color(1.5, 1.45, 1.4)
 const DIM: Color = Color("f0dfb455")
 const INK: Color = Color("1c140ee6")
 const RIM: Color = Color("b98d4c")
@@ -19,6 +21,8 @@ const GLYPHS: Dictionary[String, String] = {
 }
 const SHAPES: Dictionary[String, String] = {
 	"leg": '<path d="M11 2h8l-1 13q0 4 4 6l6 3v5H10q-2-7 0-13z"/>',
+	"aim": '<circle cx="16" cy="16" r="9" fill="none" stroke-width="2.8"/><circle cx="16" cy="16" r="2.4"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8" fill="none" stroke-width="2.8" stroke-linecap="round"/>',
+	"right_click": '<rect x="7" y="3" width="18" height="26" rx="9" fill="none" stroke-width="2.4"/><path d="M16 3h1q8 0 8 9v2h-9z"/>',
 	"end": '<path d="M5 6l11 10L5 26zM17 6l11 10-11 10z"/>',
 	"drop": '<path d="M16 2c5 9 9 12 9 18a9 9 0 0 1-18 0c0-6 4-9 9-18z"/>',
 	"shield": '<path d="M16 2l11 4v9c0 8-6 12-11 15C11 27 5 23 5 15V6z"/>',
@@ -155,6 +159,10 @@ static func square(button: Button, icon: Texture2D, side: float) -> void:
 	button.text = ""
 	button.icon = icon
 	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 0)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		button.add_theme_color_override("icon_%s_color" % state, PALE)
+	button.add_theme_color_override("icon_disabled_color", Color(PALE, 0.3))
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.custom_minimum_size = Vector2.ONE * side
@@ -232,4 +240,4 @@ static func item(name: String, color: Color = PALE, side: float = 26.0) -> Dicti
 ## Картинка вещи в строке знаков; нет картинки — рука.
 static func thing(id: String) -> Dictionary:
 	var t: Texture2D = UiArt.item_texture(id)
-	return {"sign": "item:" + id, "tex": t, "color": Color.WHITE, "side": 30.0} if t != null else item("hand")
+	return {"sign": "item:" + id, "tex": t, "color": THING, "side": 32.0} if t != null else item("hand")

@@ -228,7 +228,8 @@ static func _pick_up(cell: Vector2i) -> void:
 	Combat.tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", Combat.NOAH, "+%d" % count)
 
 
-## Где встать, чтобы дотянуться до ножа на земле: своя клетка, если уже рядом, иначе ближайшая по пути.
+## Где встать, чтобы поднять нож с земли: уже рядом — на месте, иначе — на саму его клетку, а занята —
+## на ближайшую к ней.
 ## (-1, -1) — в этот ход не достать. routes — BattleForecast.routes(); только для ввода и показа.
 static func pick_stand(cell: Vector2i, routes: Dictionary) -> Vector2i:
 	if Combat.can_pick(cell):
@@ -236,6 +237,8 @@ static func pick_stand(cell: Vector2i, routes: Dictionary) -> Vector2i:
 	var best: Vector2i = Vector2i(-1, -1)
 	if not Combat.is_noah_turn() or bool(WorldState.combat["acted"]) or Combat.knives_at(cell) == 0:
 		return best
+	if routes.has(cell):
+		return cell
 	for at: Vector2i in routes:
 		if Rules.dist(at, cell) <= 1 and (best.x < 0 or (routes[at] as Array).size() < (routes[best] as Array).size()):
 			best = at

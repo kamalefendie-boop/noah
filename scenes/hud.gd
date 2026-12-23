@@ -669,9 +669,11 @@ func dress_combat_buttons(side: float) -> void:
 		UiSigns.square(b, null, side)
 		b.size = Vector2.ONE * side
 		UiSigns.key_cap(b, pair[1])
-	_precise_btn.icon = UiSigns.tex("leg")
+	_precise_btn.icon = UiSigns.tex("aim")
 	end_turn_btn.icon = UiSigns.tex("end")
-	throw_btn.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		throw_btn.add_theme_color_override("icon_%s_color" % state, UiSigns.THING)
+	end_turn_btn.add_theme_color_override("icon_normal_color", UiSigns.GOLD)
 	_refresh_inventory()
 
 

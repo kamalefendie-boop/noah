@@ -16,6 +16,7 @@ var _things_key: String = ""
 var _states: HBoxContainer
 var _states_key: String = ""
 var _drawn: String = ""
+var _back: StyleBoxFlat = StyleBoxFlat.new()
 ## Удар по Ною ещё на экране: капли — прежние, пока не попадёт.
 var waiting: bool = false
 
@@ -26,6 +27,10 @@ func setup(hud: Hud) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	hud.dress_combat_buttons(SLOT)
+	_back.bg_color = Color("120d09b8")
+	_back.set_corner_radius_all(6)
+	_back.shadow_color = Color("120d0970")
+	_back.shadow_size = 6
 	_count = Label.new()
 	_count.mouse_filter = MOUSE_FILTER_IGNORE
 	_count.add_theme_font_override("font", Lettering.BOLD)
@@ -38,7 +43,7 @@ func setup(hud: Hud) -> void:
 	_things = _row(8)
 	_states = _row(6)
 	resized.connect(_layout)
-	_layout()
+	visibility_changed.connect(_layout)
 
 
 func _row(gap: int) -> HBoxContainer:
@@ -51,6 +56,8 @@ func _row(gap: int) -> HBoxContainer:
 
 ## Слева направо: чем бить и как, что в руках и карманах, конец хода.
 func _layout() -> void:
+	if not visible:
+		return
 	var y: float = size.y - SLOT - 14.0
 	_hud.place_combat_button(_hud.throw_btn, Vector2(LEFT, y), size)
 	_hud.place_combat_button(_hud.precise_btn(), Vector2(LEFT + STEP, y), size)
@@ -141,6 +148,8 @@ func _plan_action() -> String:
 func _draw() -> void:
 	var life: Array[int] = lives()
 	var h: float = size.y
+	# Тёмная подложка: точки читаются и на бочке, и на костре.
+	draw_style_box(_back, Rect2(120, h - 126, 128, 84))
 	for i: int in ceili(life[1] / float(Combat.WOUND_HALVES)):
 		var at: Vector2 = Vector2(142 + 25.0 * i, h - 104)
 		UiSigns.draw(self, "drop", at, 26, Color("f0dfb42e"))
@@ -202,7 +211,7 @@ func _thing(item: String, empty: String, words: String) -> void:
 	else:
 		var face: TextureRect = TextureRect.new()
 		face.texture = art if item != "" else UiSigns.tex(empty)
-		face.modulate = Color.WHITE if item != "" else Color("f0dfb43c")
+		face.modulate = UiSigns.THING if item != "" else Color("f0dfb43c")
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.mouse_filter = MOUSE_FILTER_IGNORE

@@ -263,6 +263,7 @@ func set_combat(on: bool) -> void:
 		c.visible = not on
 	if on:
 		_caption.visible = false
+		_details.hide()
 	queue_redraw()
 
 
