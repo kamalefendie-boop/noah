@@ -163,8 +163,10 @@
         "data/grey/prologue.json",
         "docs/code-notes.md",
         "docs/world-system.md",
-        "scenes/camera_follow.gd",
+        "scenes/action_preview.gd",
+        "scenes/combat_hud.gd",
         "scenes/exploration/bar.gd",
+        "scenes/exploration/exploration.gd",
         "scenes/last_seen.gd",
         "scenes/last_seen.gd.uid",
         "scenes/last_seen.gdshader",
@@ -194,7 +196,7 @@
         "tests/test_unseen_ghosts.gd.uid"
       ],
       "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T07:51:47+00:00",
+      "updated": "2026-12-23T08:42:55+00:00",
       "slot": true,
       "pr": 525
     },
