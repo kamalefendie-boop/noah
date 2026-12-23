@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-432, NO-511, NO-518 · Слияние и проверка main — NO-518
+Места PR · Codex 0/3 · Claude 2/5: NO-432, NO-511 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -29,6 +29,5 @@
 | [NO-513](https://github.com/kamalefendie-boop/noah/issues/513) | Обучение: фокальная точка и понятные задачи; силуэт врага на настоящем месте | В работе | agent-864c8a764cfd3b92 | core/prologue.gd, core/errands.gd, core/combat_lessons.gd, scenes/prologue_view.gd, scenes/tutorial_focus.gd, scenes/tutorial_focus.gd.uid, scenes/tutorial_focus.gdshader, scenes/tutorial_focus.gdshader.uid, scenes/last_seen.gd, scenes/last_seen.gd.uid, scenes/last_seen.gdshader, scenes/last_seen.gdshader.uid, scenes/unseen_ghosts.gd, scenes/unseen_ghosts.gd.uid, scenes/unseen_ghosts.gdshader, scenes/unseen_ghosts.gdshader.uid, scenes/world_view.gd, scenes/camera_follow.gd, scenes/exploration/bar.gd, data/grey/prologue.json, data/arc1/prologue.json, tests/test_last_seen.gd, tests/test_last_seen.gd.uid, tests/test_unseen_ghosts.gd, tests/test_unseen_ghosts.gd.uid, tests/test_tutorial_focus.gd, tests/test_tutorial_focus.gd.uid, tests/test_prologue_focus.gd, tests/test_prologue_view.gd, tests/test_prologue_life.gd, tests/test_prologue_path.gd, tests/test_grey_prologue.gd, tests/test_playtest_1223.gd, docs/code-notes.md, docs/world-system.md, docs/index.md |
 | [NO-515](https://github.com/kamalefendie-boop/noah/issues/515) | Громкость по умолчанию, шрифт журнала и разговора | Свободно · ждёт NO-511 | — |  |
 | [NO-516](https://github.com/kamalefendie-boop/noah/issues/516) | Интерфейс: единый материал журнала, рамка места, кнопки (Codex) | Свободно | — |  |
-| [NO-518](https://github.com/kamalefendie-boop/noah/issues/518) | Портреты в бою для бойцов без лица | На ревью | agent-733f1fce8ed5b04f | [PR #519](https://github.com/kamalefendie-boop/noah/pull/519) · Ждём проверки GitHub · art/portraits, scenes/portraits.gd, scenes/turn_portraits.gd, tests/test_portraits.gd, tests/test_dialogues.gd |
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-522](https://github.com/kamalefendie-boop/noah/issues/522) | Видео возвращения Ноя к жизни: поставить после смерти, со звуком | Свободно | — |  |

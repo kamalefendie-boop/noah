@@ -275,26 +275,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-518": {
-      "title": "Портреты в бою для бойцов без лица",
-      "issue": 518,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "art/portraits",
-        "scenes/portraits.gd",
-        "scenes/turn_portraits.gd",
-        "tests/test_portraits.gd",
-        "tests/test_dialogues.gd"
-      ],
-      "note": "Ждём проверки GitHub",
-      "updated": "2026-12-23T07:38:35+00:00",
-      "slot": true,
-      "pr": 519,
-      "merging": true
-    },
     "NO-521": {
       "title": "Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex)",
       "issue": 521,
