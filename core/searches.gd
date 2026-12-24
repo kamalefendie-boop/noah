@@ -191,6 +191,8 @@ static func answer(choice: String, s: int) -> void:
 				Perception.overhear([{"id": "search_clean_" + by, "who": by, "text": line("clean"), "fact": ""}])
 		"give":
 			Trace.write("search", [by, "paid"])
+			if CloseCalls.harms(Catches.next_punishment(by, 0)):
+				Growth.parted(by)  # нашёл бы и побил, а Ной откупился (#562)
 			WorldState.take_item(Catches.wine_for(by))
 		_:
 			Trace.write("search", [by, "refused"])

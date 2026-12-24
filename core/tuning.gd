@@ -28,6 +28,13 @@ static func load_arc(errors: Array[String]) -> void:
 	Perception.JUMPY_NEAR = _i(d, "jumpy_near", errors)
 	Perception.ALERT_MINUTES = _i(d, "alert_minutes", errors)
 	Perception.INVESTIGATE_MINUTES = _i(d, "investigate_minutes", errors)
+	CloseCalls.NEAR = _i(d, "threat_near", errors)
+	CloseCalls.FAR = _i(d, "threat_far", errors)
+	CloseCalls.CLEAR_MINUTES = _i(d, "threat_clear_minutes", errors)
+	CloseCalls.HOLD_MINUTES = _i(d, "threat_hold_minutes", errors)
+	CloseCalls.LEAD_MINUTES = _i(d, "threat_lead_minutes", errors)
+	if CloseCalls.FAR < CloseCalls.NEAR:
+		errors.append("tuning.json: threat_far не меньше threat_near")
 
 
 static func _i(d: Dictionary, k: String, errors: Array[String]) -> int:

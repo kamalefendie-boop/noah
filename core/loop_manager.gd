@@ -225,6 +225,7 @@ func resolve_death() -> void:
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
 		Head.survived_life.clear()
+		Head.close_calls = {}
 		World.clear_queue()
 		Head.flashback_pending = false
 		arc_end(Outcomes.worst_outcome(), true)
@@ -242,6 +243,7 @@ func resolve_death() -> void:
 	# Навыки, порча памяти, срыв.
 	Development.on_death(cause, by)
 	Head.survived_life.clear()  # пережитое — для карт этой смерти (#120); новая жизнь — с нуля
+	Head.close_calls = {}  # что было рядом, осталось в той жизни (#562)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if RunState.simulating:

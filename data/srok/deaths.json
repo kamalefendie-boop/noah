@@ -8,7 +8,11 @@
 			"label": "стрела"
 		},
 		"beating": {
-			"label": "побои"
+			"label": "побои",
+			"dodge": [
+				"combat",
+				"catch"
+			]
 		},
 		"noose": {
 			"label": "петля",

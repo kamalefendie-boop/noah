@@ -331,6 +331,8 @@ static func answer(choice: String, s: int) -> void:
 	if not ok:
 		return
 	WorldState.catch_offer = {}
+	if choice != "refuse" and CloseCalls.harms(next_punishment(by, 1)):
+		Growth.parted(by)  # шёл бить, а откупился или наобещал — разошлись без крови (#562)
 	match choice:
 		"give":
 			Trace.write("promise", [by, "given"])
@@ -350,6 +352,33 @@ static func answer(choice: String, s: int) -> void:
 ## #280), не ниже первой. Яд или письмо — всегда порка, порядок её не смягчает.
 static func ladder_step(catches: int, grave: bool) -> int:
 	return 1_000_000 if grave else maxi(1, catches + Roles.ladder_shift())
+
+
+## Чем кончится, если этот человек накажет Ноя сейчас: ступень лесенки, порка или петля — с тем, что лежит
+## у Ноя в карманах. extra — засчитается ли сама поимка (1) или это только обыск (0). Мир не меняет.
+static func next_punishment(code: String, extra: int) -> Array[Dictionary]:
+	var held: Array = [str(WorldState.items["hands"])] + (WorldState.items["pockets"] as Array)
+	var danger: int = 0
+	for it: Variant in held:
+		danger = maxi(danger, SEARCH_DANGER.find(str((ArcData.items().get(str(it), {}) as Dictionary).get("search", ""))) + 1)
+	if extra == 0 and danger == 0:
+		return []  # обыскал, ничего не нашёл — ничего и не было
+	var lists: Array = _ladders.get(code, [])
+	var caught: int = int(WorldState.npcs[code]["catches"]) + extra + (1 if danger > 0 else 0)
+	var grave: bool = danger == SEARCH_DANGER.size()
+	if bool((ArcData.npcs()[code] as Dictionary).get("own_rules", false)):
+		return lists[mini(lists.size() if grave else caught, lists.size()) - 1]
+	if is_outcast():
+		return _after_outcast
+	var step: int = ladder_step(caught, grave)
+	if step <= lists.size():
+		return lists[step - 1]
+	return (_on_flog.get(code, [] as Array[Dictionary]) as Array[Dictionary]) + _flog
+
+
+## Кредитор, которому Ной не отдал обещанное, уже идёт бить.
+static func collecting(code: String) -> bool:
+	return int(WorldState.npc_state(code, "debt")) > 0 and int(WorldState.npcs[code].get("debt_until", 0)) == -1
 
 
 ## Лесенка: изгоя — петля; своя лесенка (own_rules) — по ней; иначе ступень этого человека, а за
@@ -505,6 +534,8 @@ static func pay(code: String) -> void:
 	var wine: String = wine_for(code)
 	if wine == "" or int(WorldState.npc_state(code, "debt")) == 0:
 		return
+	if collecting(code) and CloseCalls.harms(_broken.get(code, [])):
+		Growth.parted(code)  # шёл бить за долг — и получил своё (#562)
 	WorldState.take_item(wine)
 	WorldState.set_npc_state(code, "debt", 0)
 	Trace.write("promise", [code, "paid"])

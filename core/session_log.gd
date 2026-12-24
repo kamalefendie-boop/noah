@@ -357,7 +357,7 @@ func _on_death_presenting(_info: Dictionary) -> void:
 	_death_fatigue = ["fresh", "winded", "spent"][Combat.tier(Combat.NOAH)] if Combat.tier(Combat.NOAH) >= 0 else ""
 
 
-## Копилка дала очко (#120, Trace из Growth): источник — understand или survive.
+## Копилка дала очко (#120, Trace из Growth): источник — fight, survive, dodge или parted (#562).
 func point_gained(source: String) -> void:
 	if _quiet():
 		return

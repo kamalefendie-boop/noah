@@ -122,6 +122,9 @@ func load_arc(errors: Array[String]) -> void:
 		var how: String = str((ArcData.death_ways()[w] as Dictionary).get("survive", "combat"))
 		if not ["combat", "catch", "poison", "none"].has(how):
 			errors.append("deaths.json: ways.%s — survive бывает combat, catch, poison или none" % w)
+		for dodge: Variant in Growth.dodge_ways(str(w)):
+			if not Growth.DODGES.has(str(dodge)):
+				errors.append("deaths.json: ways.%s — dodge бывает %s" % [w, ", ".join(Growth.DODGES)])
 	relief = {}
 	var rd: Dictionary = st.get("relief", {})
 	for k: Variant in rd:
