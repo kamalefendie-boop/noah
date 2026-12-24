@@ -158,10 +158,11 @@
         "docs/art/return",
         "scenes/main.gd",
         "scenes/unseen_ghosts.gd",
-        "tests/test_unseen_ghosts.gd"
+        "tests/test_unseen_ghosts.gd",
+        "core/foresight.gd"
       ],
-      "note": "Решение автора 24.12: воспоминание под веками и обрыв в лагерь, доделываю",
-      "updated": "2026-12-24T11:48:58+00:00",
+      "note": "Решение автора 24.12: воспоминание под веками, обрыв, сразу лагерь; сливать после CI",
+      "updated": "2026-12-24T11:58:09+00:00",
       "slot": true,
       "pr": 550
     },
