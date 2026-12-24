@@ -258,7 +258,8 @@
         "tests/test_own_body.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T15:14:18+00:00"
+      "updated": "2026-12-24T15:16:38+00:00",
+      "slot": true
     }
   }
 }
