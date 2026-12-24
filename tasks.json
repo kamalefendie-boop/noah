@@ -214,9 +214,10 @@
         "tests/test_sign_tips.gd.uid"
       ],
       "note": "Подсказки к знакам; ждём CI",
-      "updated": "2026-12-24T11:57:29+00:00",
+      "updated": "2026-12-24T14:27:18+00:00",
       "slot": true,
-      "pr": 601
+      "pr": 601,
+      "merging": true
     },
     "NO-609": {
       "title": "Предметы на поле боя",
