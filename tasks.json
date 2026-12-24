@@ -229,7 +229,27 @@
       "issue": 598,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/last_sight.gd",
+        "scenes/last_sight.gd.uid",
+        "shaders/last_sight_mist.gdshader",
+        "shaders/last_sight_mist.gdshader.uid",
+        "shaders/last_sight_shade.gdshader",
+        "shaders/last_sight_shade.gdshader.uid",
+        "scenes/own_body.gd",
+        "scenes/death_gaze.gd",
+        "scenes/world_view.gd",
+        "scenes/noah_figure.gd",
+        "shaders/flashback.gdshader",
+        "tests/test_last_sight.gd",
+        "tests/test_last_sight.gd.uid",
+        "tests/test_own_body.gd",
+        "tests/test_death_gaze.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T11:13:25+00:00"
     }
   }
 }
