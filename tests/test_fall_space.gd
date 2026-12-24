@@ -338,18 +338,30 @@ func test_joint_axes_through_impact_collapse_and_rest() -> void:
 		assert_lt(worst.w, 0.0001, key + " длина")
 
 
-func test_noah_death_respects_hinges_in_both_directions() -> void:
+func _noah() -> NoahFigure:
 	var model: NoahFigure = NoahFigure.new()
 	var root: Node3D = Node3D.new()
 	_root.add_child(root)
 	model.build(root, StandardMaterial3D.new(), StandardMaterial3D.new())
+	return model
+
+
+## У стены или в проходе записи не поместиться: тело Ноя, как у всех, укладывает физика.
+func test_noah_death_respects_hinges_in_both_directions() -> void:
+	for wall: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		Grid.astar.set_point_solid(CELL + wall * 2)
+	var model: NoahFigure = _noah()
 	var sk: Skeleton3D = model._noah_skeleton
 	var player: AnimationPlayer = model._noah_anim
 	var worst: Vector4 = Vector4.ZERO
 	var lowest: float = INF
 	for back: bool in [true, false]:
+		Grid.astar.set_point_solid(CELL + (Vector2i.UP if back else Vector2i.DOWN))
 		model.restart_memory()
 		var duration: float = model.play_noah_death(back)
+		assert_false(model._recorded, "запись не помещается")
+		assert_false(model._fall_floor.active)
+		assert_eq(model.landing, NoahFigure.LAID)
 		for tick: int in (ceili(duration * 60) + 24):
 			sk.reset_bone_poses()
 			player.seek(minf(duration, tick / 60.0), true)
@@ -363,3 +375,73 @@ func test_noah_death_respects_hinges_in_both_directions() -> void:
 	assert_lt(worst.y, 0.01)
 	assert_lt(worst.z, 0.01)
 	assert_lt(worst.w, 0.0001)
+
+
+## На свободном месте — чистая запись (решение автора 24.12.2026, #617): тело не подбрасывает и не держит в воздухе,
+## руки не уходят под землю, у лежащего ничего не двигается.
+func test_noah_recorded_death_never_jumps_hangs_or_moves_when_down() -> void:
+	var model: NoahFigure = _noah()
+	var sk: Skeleton3D = model._noah_skeleton
+	var player: AnimationPlayer = model._noah_anim
+	for back: bool in [true, false]:
+		model.restart_memory()
+		var duration: float = model.play_noah_death(back)
+		assert_true(model._recorded, "запись помещается")
+		assert_true(model._fall_floor.active)
+		assert_false(model._fall_space.ragdoll.active, "физики нет")
+		assert_between(model.landing, 0.9, 1.25, "касание земли — по записи")
+		var hips: float = sk.get_bone_global_pose(sk.find_bone("Hips")).origin.y
+		var still: Dictionary = {}
+		for tick: int in ceili(duration * 60):
+			sk.reset_bone_poses()
+			player.seek(minf(duration, tick / 60.0), true)
+			model._fall_floor._process_modification()
+			var lowest: float = _support_height(sk)
+			assert_lt(lowest, 0.09, "назад %s, кадр %d: не висит" % [back, tick])
+			assert_gt(lowest, -0.012, "назад %s, кадр %d: не под землёй" % [back, tick])
+			var now: float = sk.get_bone_global_pose(sk.find_bone("Hips")).origin.y
+			assert_lt(now, hips + 0.05, "назад %s, кадр %d: не подпрыгивает" % [back, tick])
+			hips = minf(hips, now)
+			if tick / 60.0 < model.landing + 0.7:
+				continue
+			for bone: String in ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]:
+				var p: Vector3 = sk.get_bone_global_pose(sk.find_bone(bone)).origin
+				if still.has(bone):
+					assert_lt(p.distance_to(still[bone]), 0.05, "назад %s, кадр %d: %s лежит" % [back, tick, bone])
+				else:
+					still[bone] = p
+
+
+## Упавшего не подбрасывает, он не висит на подогнутых ногах и не водит руками, когда уже лежит (#617).
+func test_fallen_body_neither_hops_nor_hangs_nor_crawls() -> void:
+	for side: int in [0, 4]:
+		var fighter: PersonFigure = PersonFigure.new()
+		var root: Node3D = Node3D.new()
+		_root.add_child(root)
+		assert_true(fighter.build_model(root, "spearman"))
+		var sk: Skeleton3D = fighter.skeleton
+		var space: PersonFigure.FallPose.Space = fighter.fall.space
+		var duration: float = fighter.begin_fall({"x":4, "y":4, "impact_side":side, "impact":"knife"})
+		var player: AnimationPlayer = fighter._anim
+		var was: Dictionary = {}
+		var path: Dictionary = {}
+		var low: float = INF
+		for tick: int in ceili(duration * 60) + 24:
+			sk.reset_bone_poses()
+			player.seek(minf(1.0, tick / (duration * 60)) * player.current_animation_length, true)
+			fighter.fall._process_modification()
+			space._process_modification()
+			space.ragdoll._process_modification_with_delta(1.0 / 60.0)
+			var hips: float = sk.get_bone_global_pose(sk.find_bone("Hips")).origin.y
+			low = minf(low, hips)
+			assert_lt(hips - low, 0.10, "сторона %d, кадр %d: не подскакивает" % [side, tick])
+			assert_lt(_support_height(sk), 0.21, "сторона %d, кадр %d: не висит" % [side, tick])
+			if tick < roundi(duration * 60 * 0.80):
+				continue
+			for bone: String in ["LeftHand", "RightHand"]:
+				var p: Vector3 = sk.get_bone_global_pose(sk.find_bone(bone)).origin
+				path[bone] = float(path.get(bone, 0.0)) + (p.distance_to(was[bone]) if was.has(bone) else 0.0)
+				was[bone] = p
+		for bone: String in path:
+			gut.p("%d %s: %.3f м" % [side, bone, path[bone]])
+			assert_lt(float(path[bone]), 0.06, "сторона %d: %s не ползёт" % [side, bone])

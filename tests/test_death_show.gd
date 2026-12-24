@@ -549,7 +549,17 @@ func _camp() -> Node3D:
 func test_return_motif_leads_and_plays_whole() -> void:
 	var m: Dictionary = DeathShow.conf().motif
 	assert_gt(float(m.gain), float(m.gasp), "громче вдоха")
-	assert_almost_eq(DeathShow.lids_seconds(), float(m.cut) + float(m.heart), 0.001, "глаза распахиваются на удар сердца")
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	for repeat: bool in [false, true]:
+		show._repeat = repeat
+		assert_almost_eq(show.lids_seconds(), float(m.cut) + float(m.heart), 0.001, "без воспоминания глаза распахиваются на удар сердца")
+		# Веки дрогнули — воспоминание оборвалось; до удара сердца глаза успевают открыться.
+		show._under_lids = true
+		show._cut_all = 1.0
+		show._open_at = 4.0
+		show._flash_left = 3.5
+		assert_almost_eq(show.motif_lead() - 0.5 + show.opening(), float(m.cut) + float(m.heart), 0.001, "и после воспоминания")
 	var sound: Node = DeathShow.Sound.new()
 	add_child_autofree(sound)
 	sound.setup(DeathShow.conf().memory, DeathShow.conf().dying)
@@ -646,7 +656,8 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	camp._unhandled_input(ev)
 	assert_true(World.queue.is_empty(), "ввод заблокирован")
 	show.advance(DeathShow.dying_seconds(true) * 0.5)
-	assert_lt(view.cone, 1.0, "конус сужается")
+	await wait_seconds(WorldView.CONE_OUT + 0.15)
+	assert_false((view.get("_stealth").get("_dark") as MeshInstance3D).visible, "умер — конуса зрения не видно")
 	show.advance(DeathShow.dying_seconds(true))
 	assert_false(show.holding(), "показ кончился")
 	assert_ne(camp.get("_view"), view, "вид пересобран по восстановленному миру")
@@ -678,7 +689,9 @@ func test_fade_tracks_ground_contact_without_retiming_fall() -> void:
 		show.force_show = true
 		assert_true(show.begin({"new": fresh}, view))
 		assert_almost_eq(show._len, 4.5 if fresh else 2.0, 0.001)
-		assert_almost_eq(show._contact, 2.115 if fresh else 0.94, 0.001)
+		var speed: float = (view.figure.get("_noah_anim") as AnimationPlayer).speed_scale
+		assert_almost_eq(show._contact, view.figure.landing / speed, 0.001, "звук и затемнение — от касания земли")
+		assert_between(show._contact, 0.7 if not fresh else 1.6, 1.0 if not fresh else 2.1)
 		show.advance(show._contact)
 		assert_eq(float(show._ink_mat.get_shader_parameter("black")), 0.0)
 		show.advance(0.75)

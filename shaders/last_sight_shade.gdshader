@@ -6,6 +6,9 @@ render_mode unshaded, cull_back, shadows_disabled, depth_draw_always;
 
 uniform sampler2D diffuse : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
+// Цвет в точках модели, а не в рисунке (ножи и ножны на теле).
+uniform bool painted = false;
+uniform bool painted_srgb = false;
 uniform vec3 mist : source_color = vec3(0.47, 0.50, 0.53);
 uniform float show_through : hint_range(0.0, 1.0) = 0.16;
 // Свой туман: фигура рисуется после тумана (LastSight) и дальняя тает в нём сама.
@@ -42,6 +45,9 @@ void vertex() {
 
 void fragment() {
 	vec4 base = texture(diffuse, UV) * tint;
+	if (painted) {
+		base.rgb *= painted_srgb ? pow(COLOR.rgb, vec3(2.2)) : COLOR.rgb;
+	}
 	if (base.a < 0.35) {
 		discard;
 	}

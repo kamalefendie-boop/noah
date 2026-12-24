@@ -54,6 +54,16 @@ func show_exposure(active: bool) -> void:
 		_warning.position = WorldView.cell_center(WorldState.noah_cell()) + Vector3.UP * .062
 
 
+## Смерть: конуса зрения больше нет (#617). Ночь на земле остаётся, тьма вне взгляда тает.
+func let_go(seconds: float) -> void:
+	for layer: MeshInstance3D in [_watch, _lines, _warning]:
+		layer.hide()
+	var mat: StandardMaterial3D = _dark.material_override
+	var fade: Tween = create_tween()
+	fade.tween_property(mat, "albedo_color", Color(1.0, 1.0, 1.0, 0.0), seconds)
+	fade.tween_callback(_dark.hide)
+
+
 func _layer(height: float, priority: int, material: Material = null) -> MeshInstance3D:
 	var node: MeshInstance3D = MeshInstance3D.new()
 	if material == null:

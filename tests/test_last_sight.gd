@@ -70,3 +70,33 @@ func test_every_blow_in_the_list_exists() -> void:
 	for weapon: String in Sight.BLOWS:
 		var clip: String = Sight.BLOWS[weapon]
 		assert_true(WorldView.Motion.library().has_animation(clip) or clip == WorldView.Motion.PUNCH, weapon)
+
+
+## Ударив, убийца стоит, где стоял, и без рывка возвращается в стойку: дышит, а не замирает (#617).
+func test_the_killer_eases_back_into_his_stance() -> void:
+	var root: Node3D = Node3D.new()
+	add_child_autofree(root)
+	var node: Node3D = Node3D.new()
+	root.add_child(node)
+	var fighter: PersonFigure = PersonFigure.new()
+	assert_true(fighter.build_model(node, "goblin"))
+	node.position = Vector3(1.2, 0.0, 0.0)
+	var sight: LastSight = Sight.new()
+	sight.begin(root, Vector3.ZERO, {"node": node, "figure": fighter}, [node], "blade")
+	var mixer: AnimationPlayer = fighter._anim
+	assert_eq(sight._blade, mixer, "бьёт")
+	var hand: int = fighter.skeleton.find_bone("RightHand")
+	var was: Vector3 = Vector3.INF
+	var before: String = ""
+	for i: int in 90:
+		sight.update(0.02 * float(i), false, Vector3.UP, 0.14)
+		var at: Vector3 = fighter.skeleton.get_bone_global_pose(hand).origin
+		if before != "" and mixer.current_animation != before:
+			assert_lt(at.distance_to(was), 0.08, "переход в стойку плавный")
+		before = mixer.current_animation
+		was = at
+	assert_eq(node.position, Vector3(1.2, 0.0, 0.0), "к упавшему не подходит")
+	assert_eq(mixer.current_animation, sight._guard, "вернулся в стойку")
+	assert_true(mixer.is_playing())
+	sight.clear()
+	assert_eq(mixer.callback_mode_process, AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)

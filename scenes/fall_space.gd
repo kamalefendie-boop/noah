@@ -10,6 +10,8 @@ const RADII: Dictionary = {
 	"LeftLowerLeg": 0.085, "RightLowerLeg": 0.085,
 	"LeftFoot": 0.075, "RightFoot": 0.075, "LeftToes": 0.065, "RightToes": 0.065
 }
+const FIT_BONES: Array[String] = ["Head", "Hips", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]
+const FIT_SAMPLES: int = 10
 var player: AnimationPlayer
 const Ragdoll = preload("res://scenes/fall_ragdoll.gd")
 var ragdoll: Ragdoll
@@ -40,6 +42,38 @@ func reset() -> void:
 	active = false
 	ragdoll.active = false
 	ragdoll.contact.restore()
+
+
+## Падение записью: стен рядом нет, остаётся только не пустить ткань и волосы под землю.
+func lie_open() -> void:
+	reset()
+	ragdoll.contact.apply(get_skeleton(), Rect2(-3.0, -3.0, 6.0, 6.0))
+
+
+## Помещается ли запись падения на свободном месте вокруг: тогда укладывать тело физикой незачем.
+func fits(clip: StringName) -> bool:
+	var sk: Skeleton3D = get_skeleton()
+	var origin: Vector2 = Vector2(sk.global_position.x, sk.global_position.z)
+	var cell: Vector2i = Vector2i(origin.floor())
+	if not Grid.is_walkable(cell):
+		return true
+	var facing: Basis = Basis(Vector3.UP, sk.global_rotation.y)
+	var anim: Animation = player.get_animation(clip)
+	var points: Array[Vector3] = []
+	var travel: Vector3 = Vector3.ZERO
+	for i: int in range(1, FIT_SAMPLES + 1):
+		var t: float = anim.length * float(i) / float(FIT_SAMPLES)
+		for key: String in FIT_BONES:
+			var p: Vector3 = facing * NoahFigure.bone_pose_at(anim, sk, sk.find_bone(key), t).origin
+			points.append(Vector3(p.x, float(RADII[key]), p.z))
+			if key == "Head":
+				travel = p
+	var room: Rect2 = _room(cell, Vector2(travel.x, travel.z).normalized())
+	room.position -= origin
+	for p: Vector3 in points:
+		if not room.grow(-p.y).has_point(Vector2(p.x, p.z)):
+			return false
+	return true
 
 
 func plan(clip: StringName, forward: bool, yaw: float) -> void:

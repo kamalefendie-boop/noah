@@ -3,8 +3,9 @@ extends RefCounted
 ## Тело Ноя для камеры глаз на время смерти: та же модель без головы и шеи. Точка глаз стоит перед лицом, и при
 ## взгляде на себя кадр закрывали бы волосы. Прежняя модель уходит на слой, которого камера глаз не видит;
 ## главный вид не меняется — копия совпадает с ней точка в точку. Только показ.
-## Здесь же взгляд на себя. Падая назад, Ной видит взлетевшие ноги и руку, а с земли — своё тело до ступней;
-## падая вперёд — руку, на которую падает, и она же остаётся перед глазами.
+## Здесь же взгляд на себя. Падая назад, Ной видит взлетевшие ноги и руку, а с земли — своё тело до ступней.
+## Падая вперёд, он видит землю навстречу, а лёжа — то, что видит его голова: руку, упавшую перед лицом. Глаза
+## всё время на своём месте (решение автора 24.12.2026): взгляд «вперёд, потом сверху на руки» читался как другой кадр.
 
 const CUT: Array[String] = ["Head", "Neck"]
 const ARMS: Array[String] = ["LeftLowerArm", "RightLowerArm"]
@@ -18,7 +19,7 @@ const FROM_START: float = 0.15
 const FROM_KILLER: float = 0.62
 const LIE: float = 1.15
 const REST: float = 1.55
-## Над головой лежащего (м): отсюда видно тело до ступней. Вперёд — отход от лица к голове (доля) и порог высоты.
+## Над головой лежащего (м): отсюда видно тело до ступней.
 const ABOVE: float = 0.28
 ## Взгляд чуть выше ступней: за своим телом Ной видит того, кто над ним стоит.
 const BEYOND: float = 0.2
@@ -26,25 +27,24 @@ const BEYOND: float = 0.2
 ## ближе в кадр не войдёт своё тело, дальше край экрана срежет убийце голову (чем он ближе, тем она больше: HEAD, м).
 const OVER: float = 0.62
 const OVER_MIN: float = 18.0
-const OVER_MAX: float = 25.0
+const OVER_MAX: float = 26.0
 const HEAD: float = 0.38
 const LOW: float = 0.12
-const PALM: float = 0.09
 const TALL: float = 1.6
-## Падает вперёд: взгляд сверху вдоль своей руки, она входит в кадр снизу. Плечо и ворот остаются сзади, вне кадра.
-const ARM_BACK: float = 0.24
-const ARM_OVER: float = 0.36
 ## Глаза Ноя от шеи (м): вперёд от груди и к макушке. У копии тела нет головы, и пустой ворот не должен попасть
 ## в кадр: с этого места он всегда сзади.
 const EYES_OUT: float = 0.13
 const EYES_OUT_LYING: float = 0.28
 const EYES_UP: float = 0.16
 const NECK_TO_HEAD: float = 0.05
-## Падает вперёд: до этой секунды видит только землю навстречу, раньше обзор закрыло бы плечо.
-const FROM_FALL: float = 1.12
-## Рука близко, и дрожь на ней видна сильнее: её меньше, а сам взгляд идёт за рукой с отставанием (1/с).
-const ARM_SHAKE: float = 0.3
-const ARM_FOLLOW: float = 7.0
+## Падает вперёд: взгляд прикован к месту, куда упадёт лицо (от удара за DOWN секунд), голова мотает его лишь
+## на долю SWAY; у земли (секунды до касания и после) он снова там, куда повёрнута голова.
+const DOWN: float = 0.28
+const SWAY: float = 0.15
+const TO_GROUND: float = 0.10
+const ON_GROUND: float = 0.16
+## Взгляд на себя идёт за телом с отставанием (1/с): рывок ноги или руки не дёргает кадр.
+const FOLLOW: float = 7.0
 ## Своё тело светлее чужих теней: руку и ноги надо узнать.
 const SHOW: float = 0.62
 const RIM: float = 0.30
@@ -59,6 +59,8 @@ var _hand: LastSightHand = null
 var _skin: Array[ShaderMaterial] = []
 var _seen: Transform3D = Transform3D.IDENTITY
 var _seen_t: float = -1.0
+## Место на земле, куда упадёт лицо (падение вперёд).
+var spot: Vector3 = Vector3.ZERO
 
 
 ## Показать тело без головы. Второй вызов ничего не меняет.
@@ -95,6 +97,29 @@ func show(sk: Skeleton3D) -> void:
 		_copies.append(copy)
 		_hidden[body] = body.layers
 		body.layers = 1 << (WorldView.DARK_LAYER - 1)
+	for thing: MeshInstance3D in _things(sk):
+		var copy: MeshInstance3D = MeshInstance3D.new()
+		copy.name = "OwnThing"
+		copy.mesh = thing.mesh
+		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		copy.layers = 1 << (LastSight.EYE_LAYER - 1)
+		thing.add_child(copy)
+		for i: int in thing.mesh.get_surface_count():
+			copy.set_surface_override_material(i, LastSight.shade_of(thing.get_active_material(i), SHOW, RIM))
+		_copies.append(copy)
+		_hidden[thing] = thing.layers
+		thing.layers = 1 << (WorldView.DARK_LAYER - 1)
+
+
+## Ножны, ножи и прочее на теле — теми же красками, что и тело: иначе это чёрные куски в тумане.
+static func _things(sk: Skeleton3D) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for node: Node in sk.find_children("*", "MeshInstance3D", true, false):
+		var thing: MeshInstance3D = node
+		if thing.mesh != null and thing.skin == null and thing.layers != 0 and thing.name != "OwnBody" \
+				and thing.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			found.append(thing)
+	return found
 
 
 ## Собрать копию заранее, при загрузке модели: в миг смерти это был бы заметный рывок.
@@ -146,12 +171,18 @@ static func rest(t: float) -> float:
 	return smoothstep(LIE, REST, t)
 
 
-## Повернуть и подвинуть точку глаз к своему телу. killer — лицо убийцы или Vector3.INF, если Ной его не видел. floor_y — земля под Ноем.
-func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, calm: bool = false) -> void:
+## Повернуть и подвинуть точку глаз к своему телу. killer — лицо убийцы или Vector3.INF, если Ной его не видел.
+## floor_y — земля под Ноем, ground — секунда от касания земли (NoahFigure.ground_time).
+func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, calm: bool = false, ground: float = -INF) -> void:
+	if ground == -INF:
+		ground = t
 	if is_instance_valid(_hand):
-		_hand.t = t
+		_hand.t = ground
+	if not back:
+		_look_down(eye, t, ground)
+		return
 	var saw_killer: bool = killer.is_finite()
-	var w: float = weight(t, saw_killer) if back else smoothstep(FROM_FALL, FROM_FALL + TURN, t)
+	var w: float = weight(t, saw_killer)
 	if w <= 0.0 or _limbs.size() < LIMBS.size() or not (_limbs["Head"] as Node3D).is_inside_tree():
 		return
 	var scale: Vector3 = eye.global_basis.get_scale()
@@ -160,31 +191,25 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 	var from: Vector3 = eye.global_position
 	var head: Vector3 = _at("Head")
 	var feet: Vector3 = _at("LeftFoot").lerp(_at("RightFoot"), 0.5)
-	var to: Vector3
-	if back:
-		var lying: float = rest(t)
-		var rest_on: Vector3 = feet + Vector3.UP * BEYOND
-		if saw_killer:
-			var eyes: Vector3 = head + Vector3.UP * ABOVE
-			var to_face: Vector3 = (killer - eyes).normalized()
-			var to_feet: Vector3 = (rest_on - eyes).normalized()
-			var apart: float = rad_to_deg(to_face.angle_to(to_feet))
-			var room: float = OVER_MAX - rad_to_deg(atan2(HEAD, killer.distance_to(eyes)))
-			var over: float = minf(maxf(apart * OVER, OVER_MIN), room)
-			rest_on = eyes + to_face.slerp(to_feet, clampf(over / maxf(apart, 0.01), 0.0, 1.0))
-		if saw_killer:
-			to = _at("RightHand").lerp(rest_on, lerpf(0.35, 1.0, lying))
-			from = from.lerp(head + Vector3.UP * ABOVE, lying)
-		else:
-			to = rest_on
-			from = from.lerp(_eyes(lying), w)
+	var lying: float = rest(ground)
+	var to: Vector3 = feet + Vector3.UP * BEYOND
+	if saw_killer:
+		var eyes: Vector3 = head + Vector3.UP * ABOVE
+		var to_face: Vector3 = (killer - eyes).normalized()
+		var to_feet: Vector3 = (to - eyes).normalized()
+		var apart: float = rad_to_deg(to_face.angle_to(to_feet))
+		var room: float = OVER_MAX - rad_to_deg(atan2(HEAD, killer.distance_to(eyes)))
+		var over: float = minf(maxf(apart * OVER, OVER_MIN), room)
+		to = eyes + to_face.slerp(to_feet, clampf(over / maxf(apart, 0.01), 0.0, 1.0))
+		to = _at("RightHand").lerp(to, lerpf(0.35, 1.0, lying))
+		from = from.lerp(eyes, lying)
+	else:
+		from = from.lerp(_eyes(lying), w)
+	if saw_killer:
 		up = up.lerp(Vector3.UP, 0.7 * lying)
 	else:
-		# Середина ладони, а не запястье: иначе пальцы срезает край кадра.
-		to = _at("LeftHand") + (_limbs["LeftHand"] as Node3D).global_basis.y.normalized() * PALM
-		var along: Vector3 = (to - _at("LeftLowerArm")).normalized()
-		from = from.lerp(to - along * ARM_BACK + Vector3.UP * ARM_OVER, w)
-		up = up.lerp(along + Vector3.UP, w)
+		# Взгляд вдоль своего тела: верх кадра — куда обращена грудь. Стоит — вперёд, лежит — в небо.
+		up = (_limbs["UpperChest"] as Node3D).global_basis.orthonormalized().z
 	from.y = maxf(from.y, floor_y + LOW)
 	var way: Vector3 = to - from
 	if way.length() < 0.05 or up.length() < 0.05 or absf(way.normalized().dot(up.normalized())) > 0.98:
@@ -192,13 +217,28 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 	var there: Quaternion = Basis.looking_at(way, up.normalized()).get_rotation_quaternion()
 	if not saw_killer:
 		if _seen_t >= 0.0 and t >= _seen_t:
-			var follow: float = 1.0 - exp(-(t - _seen_t) * ARM_FOLLOW)
+			var follow: float = 1.0 - exp(-(t - _seen_t) * FOLLOW)
 			from = _seen.origin.lerp(from, follow)
 			there = _seen.basis.get_rotation_quaternion().slerp(there, follow)
 		_seen = Transform3D(Basis(there), from)
 		_seen_t = t
-	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * rest(t)) * (1.0 if back else ARM_SHAKE)
+	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * lying)
 	eye.global_transform = Transform3D((Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale), from)
+
+
+## Насколько падающий вперёд смотрит на землю перед собой (0..1).
+static func down(t: float, ground: float) -> float:
+	return smoothstep(0.0, DOWN, t) * (1.0 - smoothstep(LastSight.THUD - TO_GROUND, LastSight.THUD + ON_GROUND, ground))
+
+
+func _look_down(eye: Node3D, t: float, ground: float) -> void:
+	var w: float = down(t, ground) * (1.0 - SWAY)
+	var way: Vector3 = spot - eye.global_position
+	if w <= 0.0 or way.length() < 0.05 or absf(way.normalized().dot(Vector3.UP)) > 0.98:
+		return
+	var scale: Vector3 = eye.global_basis.get_scale()
+	var there: Quaternion = Basis.looking_at(way, Vector3.UP).get_rotation_quaternion()
+	eye.global_basis = Basis(eye.global_basis.get_rotation_quaternion().slerp(there, w)).scaled_local(scale)
 
 
 ## Где глаза Ноя: от шеи, по груди. Голову рэгдолл мотает, грудь — нет.

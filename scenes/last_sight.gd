@@ -17,11 +17,13 @@ const NEAR_PEOPLE: float = 9.0
 ## Насколько проступает сама фигура: лицо убийцы надо узнать.
 const KILLER_SHOW: float = 0.36
 const OTHERS_SHOW: float = 0.16
+## Точёное снаряжение в игре темнее своего цвета в точках: средняя доля.
+const CUT_WASH: float = 0.55
 ## Туман начинается за спиной убийцы (м за ним); убийцы не видно — на MIST_ALONE.
 const BEHIND: float = 0.35
 const MIST_ALONE: float = 2.2
 const MIST_MIN: float = 1.4
-## Секунды анимации падения: туман приходит с ударом; тело касается земли; глаза закрыты и открываются.
+## Секунды у земли (NoahFigure.ground_time): тело касается земли; глаза закрыты и открываются.
 const THUD: float = 1.38
 const SHUT: float = 0.05
 const OPEN: float = 0.24
@@ -36,13 +38,11 @@ const BLOW_PACE: float = 1.6
 ## Сколько крови по способу смерти (0..1). Нет в списке — крови и толчка нет: петля, яд, вода, огонь.
 const BLOOD: Dictionary = {"blade": 1.0, "arrow": 0.8, "beating": 0.4, "fall": 0.4}
 const AIM_LOW: float = 0.17
-## Пока Ной падает, убийца делает к нему шаг: секунды падения, метры и сколько оставить до места, где стоял Ной.
-## Конец приходится на последний взгляд, а он в монтаже замедлен — шаг тяжёлый и неторопливый.
-const WALK: StringName = &"walk"
-const STEP_FROM: float = 1.52
-const STEP_TO: float = 1.92
-const STEP_IN: float = 1.15
-const STEP_GAP: float = 0.35
+## Ударив, убийца остаётся на месте и плавно возвращается в стойку: за сколько секунд клипа до конца удара
+## начинается переход, сколько он длится и как быстро потом идёт стойка (дышит) относительно секунд падения.
+const EASE_FROM: float = 0.35
+const EASE: float = 0.6
+const GUARD_PACE: float = 2.0
 ## Смотрит чуть ниже глаз Ноя, исподлобья.
 const CHIN: float = 0.30
 const BLOWS: Dictionary = {"": WorldView.Motion.PUNCH, "axe": WorldView.Motion.SLASH, "sword": WorldView.Motion.SLASH,
@@ -58,9 +58,10 @@ var _killer: Node3D = null
 var _gap: float = MIST_ALONE
 var _blade: AnimationPlayer = null
 var _bleeds: float = 0.0
-var _figure: PersonFigure = null
-var _stood: Vector3 = Vector3.ZERO
-var _step: Vector3 = Vector3.ZERO
+var _strike: String = ""
+var _guard: String = ""
+## Секунда падения прошлого кадра: стойку ведём сами, показ замедлен.
+var _seen: float = -1.0
 var _steel: Array[ShaderMaterial] = []
 var _contact: float = 0.0
 var _gear: WorldView.Motion.Gear = null
@@ -103,48 +104,50 @@ func clear() -> void:
 	if is_instance_valid(_gear):
 		_gear.aiming = false
 	_gear = null
+	if is_instance_valid(_blade):
+		_blade.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_blade = null
 	_steel.clear()
-	_figure = null
-	_step = Vector3.ZERO
+	_seen = -1.0
 
 
-## Каждый кадр записи: t — секунда анимации падения.
-func update(t: float, calm: bool, eye: Vector3 = Vector3.ZERO, hit: float = DeathGaze.HIT) -> void:
+## Каждый кадр записи: t — секунда анимации падения, ground — она же от касания земли (NoahFigure.ground_time).
+func update(t: float, calm: bool, eye: Vector3 = Vector3.ZERO, hit: float = DeathGaze.HIT, ground: float = -INF) -> void:
+	if ground == -INF:
+		ground = t
 	if _mist == null:
 		return
 	if is_instance_valid(_killer):
 		_mist.set_shader_parameter("behind", (DeathGaze.face_of(_killer) + Vector3.DOWN * 0.15 - eye).normalized())
 	_mist.set_shader_parameter("clock", t)
 	_mist.set_shader_parameter("amount", 1.0)
-	_mist.set_shader_parameter("dust", dust(t))
-	_lids.set_shader_parameter("shut", 0.0 if calm else shut(t))
+	_mist.set_shader_parameter("dust", dust(ground))
+	_lids.set_shader_parameter("shut", 0.0 if calm else shut(ground))
 	_lids.set_shader_parameter("blood", blood(t, hit) if _killer != null else 0.0)
 	_lids.set_shader_parameter("since", maxf(t - hit, 0.0))
 	for mat: ShaderMaterial in _steel:
 		mat.set_shader_parameter("wet", _bleeds if t >= hit else 0.0)
 	if is_instance_valid(_lean):
 		_lean.target = eye + Vector3.DOWN * CHIN
-	if t >= STEP_FROM and _figure != null:
-		_come_closer(t)
-	elif is_instance_valid(_blade) and _blade.current_animation != "":
+	if is_instance_valid(_blade):
 		if t <= hit and is_instance_valid(_gear):
 			_gear.aim_world = eye + Vector3.DOWN * AIM_LOW
-		_blade.seek(clampf(_contact + (t - hit) * BLOW_PACE, 0.0, _blade.current_animation_length - 0.02), true)
+		_swing(t, hit)
 
 
-## Шаг к упавшему: место — по t, ноги — по пройденному, как в игре (stride_speed).
-func _come_closer(t: float) -> void:
-	var mixer: AnimationPlayer = _figure._anim
-	if mixer == null or _step.is_zero_approx():
-		return
-	if mixer.current_animation != String(WALK):
-		mixer.play(WALK, 0.0)
-	mixer.speed_scale = 0.0
-	var share: float = clampf(inverse_lerp(STEP_FROM, STEP_TO, t), 0.0, 1.0)
-	(_killer as Node3D).global_position = _stood + _step * share
-	var pace: float = maxf(_figure._stride(WALK), 0.2)
-	mixer.seek(fmod(_step.length() * share / pace, mixer.current_animation_length), true)
+## Удар по секундам падения, потом — плавно в стойку: дальше убийца стоит, дышит и смотрит на Ноя.
+func _swing(t: float, hit: float) -> void:
+	var passed: float = maxf(t - _seen, 0.0) if _seen >= 0.0 else 0.0
+	_seen = t
+	if _blade.current_animation == _strike:
+		var at: float = _contact + (t - hit) * BLOW_PACE
+		if at < _blade.current_animation_length - EASE_FROM or _guard == "":
+			_blade.seek(clampf(at, 0.0, _blade.current_animation_length - 0.02), true)
+			return
+		if is_instance_valid(_gear):
+			_gear.aiming = false
+		_blade.play(_guard, EASE)
+	_blade.advance(passed * GUARD_PACE)
 
 
 ## Сколько крови на секунде t: брызги сразу, потом рана мокнет.
@@ -225,12 +228,23 @@ static func shade_of(base: Material, show: float = OTHERS_SHOW, rim: float = 0.4
 	if base is BaseMaterial3D:
 		mat.set_shader_parameter("diffuse", (base as BaseMaterial3D).albedo_texture)
 		mat.set_shader_parameter("tint", (base as BaseMaterial3D).albedo_color)
+		mat.set_shader_parameter("painted", (base as BaseMaterial3D).vertex_color_use_as_albedo)
+		mat.set_shader_parameter("painted_srgb", (base as BaseMaterial3D).vertex_color_is_srgb)
 	elif base is ShaderMaterial:
-		for from: String in ["pigment", "diffuse"]:
-			var found: Variant = (base as ShaderMaterial).get_shader_parameter(from)
+		var worn: ShaderMaterial = base
+		for from: String in ["pigment", "diffuse", "gear_plate"]:
+			var found: Variant = worn.get_shader_parameter(from)
 			if found is Texture2D:
 				mat.set_shader_parameter("diffuse", found)
 				break
+		if worn.get_shader_parameter("gear_tint") is Color:
+			mat.set_shader_parameter("tint", worn.get_shader_parameter("gear_tint"))
+		# Снаряжение (burin/gear.gdshader): цвет бывает в точках, у точёного — в sRGB и темнее.
+		var cut: bool = worn.get_shader_parameter("hand_cut") == true
+		mat.set_shader_parameter("painted", cut or worn.get_shader_parameter("gear_vertex_color") == true)
+		mat.set_shader_parameter("painted_srgb", cut or worn.get_shader_parameter("gear_vertex_srgb") == true)
+		if cut:
+			mat.set_shader_parameter("tint", Color(CUT_WASH, CUT_WASH, CUT_WASH))
 	return mat
 
 
@@ -265,10 +279,6 @@ func _blow(killer: Dictionary, noah_at: Vector3) -> void:
 	var fig: PersonFigure = killer.get("figure") as PersonFigure
 	if fig == null or fig.skeleton == null:
 		return
-	_figure = fig
-	_stood = (killer["node"] as Node3D).global_position
-	var to_noah: Vector3 = (noah_at - _stood) * Vector3(1.0, 0.0, 1.0)
-	_step = to_noah.normalized() * clampf(to_noah.length() - STEP_GAP, 0.0, STEP_IN)
 	_lean = LastSightLean.new()
 	_lean.name = "LastSightLean"
 	_lean.target = noah_at + Vector3.UP
@@ -277,7 +287,12 @@ func _blow(killer: Dictionary, noah_at: Vector3) -> void:
 	var mixer: AnimationPlayer = WorldView.Motion.player(killer)
 	var gear: WorldView.Motion.Gear = fig.equipment
 	var weapon: String = gear.weapon if gear != null and gear.visible else ""
-	if mixer == null or fig.civilian or WorldView.Motion.acting(mixer) or not BLOWS.has(weapon) \
+	if mixer != null and not fig.civilian and WorldView.Motion.acting(mixer):
+		# Уже бьёт по-настоящему: доиграет сам и встанет в стойку — вид на показе смерти её не вернёт.
+		mixer.animation_finished.connect(func(_done: StringName) -> void:
+			WorldView.Motion.ready(mixer, gear != null and gear.is_bow(), weapon), CONNECT_ONE_SHOT)
+		return
+	if mixer == null or fig.civilian or not BLOWS.has(weapon) \
 			or (killer["node"] as Node3D).global_position.distance_to(noah_at) > ARM:
 		return
 	if gear != null and gear.visible:
@@ -291,6 +306,10 @@ func _blow(killer: Dictionary, noah_at: Vector3) -> void:
 	_contact = clip.get_marker_time(&"contact") if clip.has_marker(&"contact") \
 			else clip.length * float(WorldView.Motion.CONTACT.get(BLOWS[weapon], 0.4))
 	# Без наплыва: клип стоит, а кадр ему ставим сами (update).
-	mixer.play(mixer.current_animation, 0.0)
+	_strike = mixer.current_animation
+	_guard = "fight/" + WorldView.Motion._guard(gear != null and gear.is_bow(), weapon)
+	if not mixer.has_animation(_guard):
+		_guard = ""
+	mixer.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	mixer.play(_strike, 0.0)
 	_blade = mixer
-	_blade.speed_scale = 0.0
