@@ -160,8 +160,9 @@ static func knows(who: String, what: String) -> bool:
 
 
 ## Поступок Ноя. victim — на ком (сдвиг victim), seen_by — кто точно видел; ещё видят все, кто сейчас
-## видит Ноя (Perception.can_see), кроме спящих и выбывших. Каждый запоминает, что видел.
-static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
+## видит Ноя (Perception.can_see), кроме спящих и выбывших. Каждый запоминает, что видел. item — что
+## украл (кража, #612).
+static func act(kind: String, victim: String = "", seen_by: Array = [], item: String = "") -> void:
 	Forgetting.acted(kind)  # Молва забывает мелкое, не повторённое (#300)
 	var table: Dictionary = (data().get("acts", {}) as Dictionary).get(kind, {})
 	var saw: Array[String] = []
@@ -174,6 +175,8 @@ static func act(kind: String, victim: String = "", seen_by: Array = []) -> void:
 		_apply(who, kind, table.get("victim" if is_victim else "seen", {}), 0)
 		_remember(who, kind)
 		saw.append(who)
+	if kind == "theft":
+		Thefts.stolen(item, saw)
 	# Поступок — повод Отклику (#123): встрявшая реплика о нём разносит слух сразу. После увиденного:
 	# кто видел сам, уже знает и слабее по слуху не сдвигается.
 	var said: Dictionary = {"act": kind, "cell": "%d,%d" % [WorldState.noah_x, WorldState.noah_y]}
@@ -233,23 +236,25 @@ static func _can_talk(who: String) -> bool:
 	return str(n["out"]) == "" and WorldState.npc_state(who, "awake") != 0
 
 
-## Что from знает о Ное, а to — нет.
+## Что from знает о Ное, а to — нет. Новая кража — новость и для того, кто знает о прежней (#612).
 static func _news(from: String, to: String) -> Array[String]:
 	var out: Array[String] = []
 	for k: Variant in FacesState.of().knows_noah.get(from, []):
-		if not knows(to, str(k)):
+		if not knows(to, str(k)) or str(k) == "theft" and Thefts.news(from, to):
 			out.append(str(k))
 	return out
 
 
 static func _tell(from: String, to: String) -> void:
 	for k: String in _news(from, to):
-		hear(to, k)
+		hear(to, k, from)
 
 
 ## Человек услышал о поступке Ноя (пересказ или встрявшая реплика): знает его и сдвигает шкалы слабее
-## увиденного. Уже знает — ничего.
-static func hear(who: String, kind: String) -> void:
+## увиденного. Уже знает — ничего, только узнаёт о новых кражах. from — кто рассказал.
+static func hear(who: String, kind: String, from: String) -> void:
+	if kind == "theft":
+		Thefts.tell(from, who)
 	if knows(who, kind) or not ACTS.has(kind):
 		return
 	var weaker: int = int((data().get("rumor", {}) as Dictionary).get("weaker", 1))
@@ -343,7 +348,8 @@ static func influence_minute(s: int) -> void:
 
 ## Донос: кто не доверяет Ною (report_trust) и знает за ним поступок из report_acts, идёт к тому, кому
 ## докладывают (murder.json → report_to). Дошёл: кража — поимка от его имени (Catches.punish), удар
-## и убийство — как доклад свидетеля (on_report). Раз за жизнь (FacesState.of().reports: кто -> поступок,
+## и убийство — как доклад свидетеля (on_report). О краже, за которую уже наказали, не доносят (Thefts,
+## #612): кто шёл, останавливается. Раз за жизнь (FacesState.of().reports: кто -> поступок,
 ## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
 static func _reports(s: int) -> void:
 	var to: String = Witnesses.report_to()
@@ -353,6 +359,8 @@ static func _reports(s: int) -> void:
 	for who: String in ArcData.npc_codes():
 		if who == to or str(FacesState.of().reports.get(who, "")) == "done" or not Perception._active(who):
 			continue
+		if str(FacesState.of().reports.get(who, "")) == "theft" and not Thefts.knows(who):
+			FacesState.of().reports.erase(who)  # шёл доносить, а за это уже наказали
 		if not FacesState.of().reports.has(who):
 			if value(who, NOAH, "trust") > int(inf.get("report_trust", -2)):
 				continue
@@ -372,13 +380,14 @@ static func _reports(s: int) -> void:
 		if what_done == "theft":
 			DeathChain.note("reported", who)  # строка-цепочка смерти (#121): только показ
 			Catches.punish(to)
+			Thefts.punished_by_word_of(who)
 		elif Witnesses.report_ready():
 			Rules.apply(Witnesses.murder_on_report)
 
 
 static func _report_act(who: String, acts: Array) -> String:
 	for a: Variant in acts:
-		if not knows(who, str(a)):
+		if not knows(who, str(a)) or str(a) == "theft" and not Thefts.knows(who):
 			continue
 		if str(a) != "theft" and _witness(who):
 			continue  # свидетель удара или убийства уже докладывает сам (Perception)

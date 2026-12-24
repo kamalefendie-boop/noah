@@ -104,4 +104,6 @@ static func _forget(kind: String) -> bool:
 		if list.has(kind):
 			list.erase(kind)
 			knew = true
+	if kind == "theft":
+		Thefts.forget()
 	return knew
