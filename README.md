@@ -30,5 +30,5 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-621](https://github.com/kamalefendie-boop/noah/issues/621) | Воспоминание о смерти: чёткая картинка, без квадратов | Свободно | — |  |
+| [NO-621](https://github.com/kamalefendie-boop/noah/issues/621) | Воспоминание о смерти: чёткая картинка, без квадратов | В работе | agent-94490bd96fd0673a | core/head.gd, data/death_show.json, scenes/death_memory.gd, scenes/death_show.gd, shaders/flashback.gdshader, shaders/last_sight_lids.gdshader, shaders/last_sight_mist.gdshader, shaders/last_sight_shade.gdshader, tests/test_death_show.gd |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |

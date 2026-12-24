@@ -202,7 +202,21 @@
       "issue": 621,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/head.gd",
+        "data/death_show.json",
+        "scenes/death_memory.gd",
+        "scenes/death_show.gd",
+        "shaders/flashback.gdshader",
+        "shaders/last_sight_lids.gdshader",
+        "shaders/last_sight_mist.gdshader",
+        "shaders/last_sight_shade.gdshader",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T20:42:25+00:00"
     },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
