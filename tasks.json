@@ -298,7 +298,7 @@
       "issue": 604,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/hud.gd",
@@ -310,9 +310,10 @@
         "tests/test_sound_mood.gd",
         "tests/test_death_show.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T12:38:46+00:00",
-      "slot": true
+      "note": "Ждём CI и съёмку",
+      "updated": "2026-12-24T12:38:51+00:00",
+      "slot": true,
+      "pr": 605
     }
   }
 }
