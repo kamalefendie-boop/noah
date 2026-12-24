@@ -225,29 +225,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-610": {
-      "title": "Воспоминание о смерти: короче до удара, дольше последний взгляд",
-      "issue": 610,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/death_show.json",
-        "scenes/death_memory.gd",
-        "scenes/death_show.gd",
-        "scenes/death_sound.gd",
-        "scenes/own_body.gd",
-        "shaders/flashback.gdshader",
-        "tests/test_death_show.gd",
-        "tests/test_own_body.gd"
-      ],
-      "note": "Полная проверка идёт; ролик у автора",
-      "updated": "2026-12-24T14:04:27+00:00",
-      "slot": true,
-      "pr": 611,
-      "merging": true
-    },
     "NO-612": {
       "title": "За одну кражу Ноя не наказывают дважды",
       "issue": 612,
