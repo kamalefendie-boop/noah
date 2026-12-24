@@ -245,7 +245,7 @@ func _one(key: String, cam: Camera3D, focused: bool, inspect: bool) -> void:
 			root = body
 			if not body.has_node("State") and not body.has_node("Appearance"):
 				root = _camp.get(id, body)
-			distance = Rules.dist(WorldState.noah_cell(), Actions.object_cells[id])
+			distance = Rules.dist(WorldState.noah_cell(), Actions.object_cells.get(id, Vector2i(-99, -99)))
 			anchor = body.global_position + Vector3.UP * .68
 		"npc":
 			root = view._people.get(id, {}).get("node")

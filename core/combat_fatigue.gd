@@ -73,6 +73,7 @@ static func _go_quiet(c: Dictionary) -> void:
 	c["knives"] = []
 	c["smoke"] = []
 	c["oil"] = []
+	c.erase("embers")
 	c["chase"] = 0
 	c["phase"] = "quiet"
 	if not CombatGrid.same(c):

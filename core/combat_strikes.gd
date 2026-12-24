@@ -402,6 +402,17 @@ static func _wound(c: Dictionary, target: String, n: int, by: String, noah_hand:
 	_wound_unit(c, target, n, by, noah_hand)
 
 
+## Угли под ногами (#609): одна рана, броня не спасает. Рассыпал их Ной.
+static func burn(c: Dictionary, target: String) -> void:
+	if target != Combat.NOAH:
+		_wound_unit(c, target, 1, "", true)
+		return
+	WorldState.noah_wounds += Combat.WOUND_HALVES
+	Combat.tell("Ной обжёгся об угли", Combat.NOAH, "ранен")
+	if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
+		DeathMark.mark(Combat.fallback_cause(), DeathMark.NO_CELL, "")
+
+
 static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_hand: bool, intercepted: bool = false) -> void:
 	var u: Dictionary = c["units"][target]
 	if u["out"] == "dead":

@@ -20,6 +20,7 @@ const WORDS: Dictionary[String, String] = {
 	"dash": "Бирюзовый путь — рывок: действие уйдёт на бег. Ной устанет вдвое.",
 	"winded": "Ной запыхался. Выдохнется — шагов станет меньше.",
 	"spent": "Ной выдохся: шагов меньше, меняться нельзя.",
+	"field": "Знак над вещью: щёлкни — Ной подойдёт и сделает. Кружки — кого накроет.",
 	"queue": "Кто ходит дальше. Наведи — подсветится сам боец.",
 	"feather": "Новая запись. Наведи — прочтёшь, щёлкни — откроется «Память».",
 	"replay": "Повторить путь прошлой жизни. Кольцо — сколько времени на это осталось.",
@@ -106,6 +107,11 @@ func _fight_signs(out: Dictionary[String, Rect2]) -> void:
 	out["turn"] = panel.turn_rect(0)
 	if FightPanel.trade_state() == 2:
 		out["trade"] = panel.turn_rect(2)
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	for fa: Dictionary in panel.view.cells.field:
+		var at: Vector2 = camera.unproject_position(WorldView.cell_center(fa["cell"]) + Vector3.UP * 1.25)
+		if not out.has("field") and _canvas.get_viewport_rect().grow_individual(-60, -90, -60, -150).has_point(at):
+			out["field"] = Rect2(at - Vector2.ONE * 18.0, Vector2.ONE * 36.0)
 	var tier: int = CombatFatigue.tier(Combat.NOAH)
 	if tier > 0:
 		_state(out, "spent" if tier > 1 else "winded", panel._states, "breath")

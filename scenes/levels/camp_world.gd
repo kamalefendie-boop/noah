@@ -159,7 +159,8 @@ func pick_at(camera: Camera3D, screen: Vector2) -> FigurePick:
 	var hit := super(camera, screen)
 	for id: String in _object_bodies:
 		if hit.body == _object_bodies[id] and layout.anchors.has(id):
-			hit.cell = Actions.object_cells[id]
+			# В бою клетки мельче: без пересчёта щелчок по бочке уходил в чужую клетку (#609).
+			hit.cell = CombatGrid.from_world(Actions.object_cells.get(id, Vector2i(-1, -1)))
 			break
 	return hit
 

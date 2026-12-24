@@ -6,7 +6,7 @@
 		{
 			"id": "duel",
 			"title": "Один на один",
-			"note": "Ной и один гоблин. Удар в лицо и со спины, бросок издали и вблизи, ход и поворот.",
+			"note": "Ной и один гоблин. Удар в лицо и со спины, бросок издали и вблизи, ход и поворот. Бочку можно опрокинуть.",
 			"time": "d2 11:00",
 			"noah": [60, 85, 0],
 			"knives": 4,
@@ -32,12 +32,33 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_cask",
+					"label": "бочка с маслом",
+					"cell": [62, 83],
+					"states": ["full", "empty"],
+					"state": "full",
+					"solid": true,
+					"visual": "cask",
+					"combat_actions": [
+						{
+							"id": "tip",
+							"label": "Опрокинуть бочку",
+							"from": ["full"],
+							"state": "empty",
+							"area": "oil",
+							"noise": 4
+						}
+					]
+				}
+			]
 		},
 		{
 			"id": "archers",
 			"title": "Стрелки и кусты",
-			"note": "Два лучника и один с ножом. Прячься в кустах, подходи из-за деревьев, не стой на открытом.",
+			"note": "Два лучника и один с ножом. Прячься в кустах, подходи из-за деревьев, не стой на открытом. Костерок даст дым.",
 			"time": "d2 15:00",
 			"noah": [61, 70, 0],
 			"knives": 4,
@@ -98,12 +119,33 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_smudge",
+					"label": "дымный костерок",
+					"cell": [67, 67],
+					"states": ["lit", "out"],
+					"state": "lit",
+					"kind": "fire",
+					"solid": true,
+					"combat_actions": [
+						{
+							"id": "stir",
+							"label": "Разворошить костерок",
+							"from": ["lit"],
+							"state": "out",
+							"area": "smoke",
+							"noise": 2
+						}
+					]
+				}
+			]
 		},
 		{
 			"id": "ford",
 			"title": "Строй у брода",
-			"note": "Щука, Сивый и наёмник держат узкий брод против шестерых. Помогай из-за спин своих, не лезь под удар.",
+			"note": "Щука, Сивый и наёмник держат узкий брод против шестерых. Помогай из-за спин своих, не лезь под удар. Верёвка через брод — под рукой.",
 			"time": "d2 12:00",
 			"noah": [84, 101, 2],
 			"knives": 4,
@@ -113,10 +155,7 @@
 			},
 			"fight": {
 				"zone": "ford",
-				"ours": [
-					"shchuka",
-					"sivy"
-				],
+				"ours": ["shchuka", "sivy"],
 				"units": [
 					{
 						"id": "a_merc",
@@ -146,9 +185,7 @@
 						"cause": "goblin_blade",
 						"kind": "goblin",
 						"power": 1,
-						"traits": [
-							"berserk"
-						]
+						"traits": ["berserk"]
 					},
 					{
 						"id": "a_f2",
@@ -229,12 +266,34 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_rope",
+					"label": "верёвка через брод",
+					"cell": [82, 103],
+					"states": ["tight", "cut"],
+					"state": "tight",
+					"solid": true,
+					"visual": "ford_rope",
+					"combat_actions": [
+						{
+							"id": "cut",
+							"label": "Перерезать верёвку",
+							"from": ["tight"],
+							"state": "cut",
+							"area": "down",
+							"rect": [83, 103, 2, 3],
+							"noise": 2
+						}
+					]
+				}
+			]
 		},
 		{
 			"id": "chief",
 			"title": "Вожак",
-			"note": "Вожак и четверо гоблинов против Хорста и двух наёмников. Пока вожак стоит, они не бегут. Убей его — посмотри, как дрогнут.",
+			"note": "Вожак и четверо гоблинов против Хорста и двух наёмников. Пока вожак стоит, они не бегут. Убей его — посмотри, как дрогнут. Жаровня жжёт и своих.",
 			"time": "d2 18:00",
 			"noah": [63, 85, 0],
 			"knives": 4,
@@ -243,9 +302,7 @@
 			},
 			"fight": {
 				"zone": "plaza",
-				"ours": [
-					"horst"
-				],
+				"ours": ["horst"],
 				"units": [
 					{
 						"id": "a_m1",
@@ -290,10 +347,7 @@
 						"cause": "goblin_blade",
 						"kind": "goblin",
 						"power": 3,
-						"traits": [
-							"leader",
-							"fearsome"
-						],
+						"traits": ["leader", "fearsome"],
 						"figure": "goblin_chief",
 						"weapon": "heavy",
 						"stamina": "tough"
@@ -363,20 +417,56 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_brazier",
+					"label": "жаровня",
+					"cell": [67, 84],
+					"states": ["lit", "tipped"],
+					"state": "lit",
+					"solid": true,
+					"visual": "brazier",
+					"combat_actions": [
+						{
+							"id": "kick",
+							"label": "Пнуть жаровню",
+							"from": ["lit"],
+							"state": "tipped",
+							"area": "embers",
+							"noise": 4
+						}
+					]
+				},
+				{
+					"id": "arena_cask",
+					"label": "бочка с маслом",
+					"cell": [66, 86],
+					"states": ["full", "empty"],
+					"state": "full",
+					"solid": true,
+					"visual": "cask",
+					"combat_actions": [
+						{
+							"id": "tip",
+							"label": "Опрокинуть бочку",
+							"from": ["full"],
+							"state": "empty",
+							"area": "oil",
+							"noise": 4
+						}
+					]
+				}
+			]
 		},
 		{
 			"id": "knight",
 			"title": "Латник",
-			"note": "Ной один против латника и арбалетчика. Нож латы почти не берёт: масло, дым, камни, удар в щель и в спину. Уйти за край — тоже выход.",
+			"note": "Ной один против латника и арбалетчика. Нож латы почти не берёт: масло, дым, камни, удар в щель и в спину, котёл и растяжка палатки. Уйти за край — тоже выход.",
 			"time": "d2 13:00",
 			"noah": [80, 92, 1],
 			"knives": 4,
-			"pockets": [
-				"oil",
-				"smoke_pot",
-				"stone"
-			],
+			"pockets": ["oil", "smoke_pot", "stone"],
 			"fight": {
 				"zone": "camp",
 				"units": [
@@ -416,18 +506,57 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_guy",
+					"label": "растяжка палатки",
+					"cell": [83, 95],
+					"states": ["tight", "cut"],
+					"state": "tight",
+					"solid": true,
+					"visual": "guy_rope",
+					"combat_actions": [
+						{
+							"id": "cut",
+							"label": "Перерезать растяжку",
+							"from": ["tight"],
+							"state": "cut",
+							"area": "down",
+							"rect": [84, 94, 3, 4],
+							"noise": 3
+						}
+					]
+				},
+				{
+					"id": "arena_stew",
+					"label": "котёл с кипятком",
+					"cell": [82, 97],
+					"states": ["full", "spilled"],
+					"state": "full",
+					"solid": true,
+					"visual": "stew",
+					"combat_actions": [
+						{
+							"id": "tip",
+							"label": "Опрокинуть котёл",
+							"from": ["full"],
+							"state": "spilled",
+							"area": "smoke",
+							"noise": 4
+						}
+					]
+				}
+			]
 		},
 		{
 			"id": "quiet",
 			"title": "Тихий нож",
-			"note": "Ночь. Трое гоблинов тебя не видят. Крадись, бей первым со спины или обойди. Бой начнётся, когда заметят или когда нападёшь.",
+			"note": "Ночь. Трое гоблинов тебя не видят. Крадись, бей первым со спины или обойди. Фонарь можно погасить. Бой начнётся, когда заметят или когда нападёшь.",
 			"time": "d2 23:00",
 			"noah": [62, 70, 0],
 			"knives": 4,
-			"pockets": [
-				"stone"
-			],
+			"pockets": ["stone"],
 			"quiet": true,
 			"fight": {
 				"zone": "forest_edge",
@@ -482,12 +611,53 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_lamp",
+					"label": "фонарь",
+					"cell": [68, 67],
+					"states": ["lit", "out"],
+					"state": "lit",
+					"solid": true,
+					"combat_actions": [
+						{
+							"id": "douse",
+							"label": "Погасить фонарь",
+							"from": ["lit"],
+							"state": "out",
+							"area": ""
+						}
+					]
+				}
+			],
+			"lights": [
+				{
+					"id": "arena_lamp",
+					"object": "arena_lamp",
+					"bright": 2,
+					"dim": 4,
+					"if": ["object:arena_lamp==lit"]
+				}
+			],
+			"actions": [
+				{
+					"id": "arena_douse",
+					"verb": "",
+					"label": "Погасить фонарь",
+					"target": "object:arena_lamp",
+					"requires": ["object:arena_lamp==lit"],
+					"effects": ["object:arena_lamp=out"],
+					"duration": 3,
+					"noise": 0,
+					"suspicious_to": []
+				}
+			]
 		},
 		{
 			"id": "protect",
 			"title": "Не дай утащить",
-			"note": "Трое гоблинов пришли за Агнес. С тобой один дозорный. Женщин они не убивают, а тащат прочь: ударь того, кто держит.",
+			"note": "Трое гоблинов пришли за Агнес. С тобой один дозорный. Женщин они не убивают, а тащат прочь: ударь того, кто держит, или урони на них палатку.",
 			"time": "d2 16:00",
 			"noah": [88, 99, 0],
 			"knives": 4,
@@ -497,10 +667,7 @@
 			},
 			"fight": {
 				"zone": "camp",
-				"ours": [
-					"agnes",
-					"patrol_1"
-				],
+				"ours": ["agnes", "patrol_1"],
 				"units": [
 					{
 						"id": "a_p1",
@@ -558,7 +725,29 @@
 				"attacker": "noah",
 				"on_win": [],
 				"on_flee": []
-			}
+			},
+			"objects": [
+				{
+					"id": "arena_guy",
+					"label": "растяжка палатки",
+					"cell": [91, 100],
+					"states": ["tight", "cut"],
+					"state": "tight",
+					"solid": true,
+					"visual": "guy_rope",
+					"combat_actions": [
+						{
+							"id": "cut",
+							"label": "Перерезать растяжку",
+							"from": ["tight"],
+							"state": "cut",
+							"area": "down",
+							"rect": [92, 98, 4, 5],
+							"noise": 3
+						}
+					]
+				}
+			]
 		}
 	]
 }

@@ -154,6 +154,10 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
 		if not Combat.active(c, Combat.NOAH):
 			break
+		if Combat.embers_at(c, cell):
+			CombatStrikes.burn(c, Combat.NOAH)
+			if not Combat.active(c, Combat.NOAH):
+				break
 		if Combat.oil_at(c, cell):
 			Combat.slip(c, Combat.NOAH)
 			walked = 0
