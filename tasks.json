@@ -278,7 +278,19 @@
       "issue": 610,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/death_show.json",
+        "scenes/death_memory.gd",
+        "scenes/death_show.gd",
+        "scenes/death_sound.gd",
+        "scenes/own_body.gd",
+        "shaders/flashback.gdshader",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T13:41:08+00:00"
     }
   }
 }
