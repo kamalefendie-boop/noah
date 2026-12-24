@@ -298,7 +298,20 @@
       "issue": 604,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/hud.gd",
+        "scenes/sfx.gd",
+        "scenes/sound_mood.gd",
+        "scenes/death_show.gd",
+        "data/death_show.json",
+        "data/sound_mood.json",
+        "tests/test_sound_mood.gd",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T12:36:16+00:00"
     }
   }
 }
