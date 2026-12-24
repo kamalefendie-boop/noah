@@ -150,14 +150,18 @@
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/death_show.gd",
+        "scenes/death_sound.gd",
         "assets/video",
         "assets/audio/return",
         "data/death_show.json",
         "tests/test_death_show.gd",
-        "docs/art/return"
+        "docs/art/return",
+        "scenes/main.gd",
+        "scenes/unseen_ghosts.gd",
+        "tests/test_unseen_ghosts.gd"
       ],
-      "note": "Ждём, пока автор послушает звук",
-      "updated": "2026-12-23T13:01:01+00:00",
+      "note": "Решение автора 24.12: воспоминание под веками и обрыв в лагерь, доделываю",
+      "updated": "2026-12-24T11:48:58+00:00",
       "slot": true,
       "pr": 550
     },
