@@ -30,6 +30,7 @@ var _work_words: String = ""
 var fight_panel: FightPanel
 ## Обучение: слова задачи и точка внимания (#513).
 var tutorial: TutorialFocus
+var sign_tips: SignTips
 
 const WORK_WIDTH: float = 190.0
 ## Левый край плашки вещей: левее ряд кнопок не заходит.
@@ -110,6 +111,8 @@ func _start_play() -> void:
 	_work.draw.connect(_draw_work)
 	tutorial = TutorialFocus.new(self)
 	add_child(tutorial)
+	sign_tips = SignTips.new(self)
+	add_child(sign_tips)
 	menu.chosen.connect(_choose)
 	menu.unavailable.connect(_unavailable)
 	menu.visibility_changed.connect(func() -> void:
