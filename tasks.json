@@ -300,29 +300,6 @@
       "slot": true,
       "pr": 601
     },
-    "NO-604": {
-      "title": "Полировка возврата: звук лагеря сразу, веки позже, кнопка «Сорваться»",
-      "issue": 604,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/hud.gd",
-        "scenes/sfx.gd",
-        "scenes/sound_mood.gd",
-        "scenes/death_show.gd",
-        "data/death_show.json",
-        "data/sound_mood.json",
-        "tests/test_sound_mood.gd",
-        "tests/test_death_show.gd"
-      ],
-      "note": "Ждём CI и съёмку",
-      "updated": "2026-12-24T12:58:32+00:00",
-      "slot": true,
-      "pr": 605,
-      "merging": true
-    },
     "NO-607": {
       "title": "Возврат: «Петля» — основной звук, при каждой смерти целиком",
       "issue": 607,

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 5/5: NO-540, NO-562, NO-598, NO-599, NO-604 · Слияние и проверка main — NO-604
+Места PR · Codex 0/3 · Claude 4/5: NO-540, NO-562, NO-598, NO-599 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,5 +33,4 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-598](https://github.com/kamalefendie-boop/noah/issues/598) | Смерть глазами Ноя: страшнее, модели — тенями в тумане | В работе | agent-864c8a764cfd3b92 | scenes/last_sight.gd, scenes/last_sight.gd.uid, scenes/last_sight_lean.gd, scenes/last_sight_lean.gd.uid, scenes/last_sight_hand.gd, scenes/last_sight_hand.gd.uid, shaders/last_sight_mist.gdshader, shaders/last_sight_mist.gdshader.uid, shaders/last_sight_shade.gdshader, shaders/last_sight_shade.gdshader.uid, shaders/last_sight_lids.gdshader, shaders/last_sight_lids.gdshader.uid, scenes/own_body.gd, scenes/death_gaze.gd, scenes/world_view.gd, scenes/noah_figure.gd, shaders/flashback.gdshader, tests/test_last_sight.gd, tests/test_last_sight.gd.uid, tests/test_own_body.gd, tests/test_death_gaze.gd |
 | [NO-599](https://github.com/kamalefendie-boop/noah/issues/599) | Подсказка при первом появлении знака | На ревью | agent-733f1fce8ed5b04f | [PR #601](https://github.com/kamalefendie-boop/noah/pull/601) · Подсказки к знакам; ждём CI · scenes/sign_tips.gd, scenes/sign_tips.gd.uid, scenes/exploration/exploration.gd, scenes/fight_panel.gd, core/settings.gd, tests/test_sign_tips.gd, tests/test_sign_tips.gd.uid |
-| [NO-604](https://github.com/kamalefendie-boop/noah/issues/604) | Полировка возврата: звук лагеря сразу, веки позже, кнопка «Сорваться» | На ревью | agent-94490bd96fd0673a | [PR #605](https://github.com/kamalefendie-boop/noah/pull/605) · Ждём CI и съёмку · scenes/hud.gd, scenes/sfx.gd, scenes/sound_mood.gd, scenes/death_show.gd, data/death_show.json, data/sound_mood.json, tests/test_sound_mood.gd, tests/test_death_show.gd |
 | [NO-607](https://github.com/kamalefendie-boop/noah/issues/607) | Возврат: «Петля» — основной звук, при каждой смерти целиком | Свободно | — |  |
