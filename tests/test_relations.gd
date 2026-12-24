@@ -152,6 +152,8 @@ func test_hostile_witness_of_theft_goes_to_report_and_it_is_a_catch() -> void:
 	WorldState.npcs["yon"]["y"] = at.y
 	Relations.influence_minute(WorldState.step)
 	assert_eq(str(FacesState.of().reports["yon"]), "done", "донёс — раз за жизнь")
+	assert_true(Hunts.active(), "за Ноем послали (test_hunts)")
+	Hunts.settle(Hunts.hunter())
 	assert_true(Relations.knows(to, "caught"), "поимка от имени того, кому донесли")
 
 

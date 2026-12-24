@@ -84,7 +84,8 @@ static func report_to() -> String:
 ## кто его ударил (victim_knows), — тоже свидетель. Тело остаётся на клетке, прятать нельзя.
 ## Был свидетель — тело найдено сразу. Дальше свидетель (решено автором 10 декабря 2026) либо
 ## сам наказывает Ноя (npcs.json → on_crime: подходит и бьёт), либо идёт ногами к тому, кому
-## докладывают (murder.json → report_to), и доклад — когда дошёл (on_report). Пока идёт бой,
+## докладывают (murder.json → report_to). Дошёл — тот посылает за Ноем (Hunts, #620), и on_report — когда
+## его догнали. Пока идёт бой,
 ## никто не идёт. Убили свидетеля по дороге — идёт следующий; никого не осталось — доклада нет.
 ## Безымянные из отряда докладывают через squad_report_minutes: их не выследить.
 const SQUAD: String = "squad"
@@ -157,8 +158,10 @@ static func _witness_acts(rec: Dictionary, s: int) -> void:
 		if not anyone_left:
 			rec["report_at"] = -1  # свидетели не дожили — докладывать некому
 		elif squad and s >= int(rec["report_at"]) and report_ready():
-			rec["report_at"] = -1
-			Rules.apply(murder_on_report)
+			var told: String = report_to()
+			if told != "" and Perception._active(told):
+				rec["report_at"] = -1
+				Hunts.order(told, Hunts.CRIME, "", s, Vector2i(int(rec["x"]), int(rec["y"])))
 		return
 	var own: Dictionary = on_crime.get(actor, {})
 	var here: Vector2i = WorldState.person_cell(actor)
@@ -177,8 +180,7 @@ static func _witness_acts(rec: Dictionary, s: int) -> void:
 	if actor == boss or Grid.metres(here, to) <= 1:
 		if report_ready():
 			rec["report_at"] = -1
-			DeathChain.note("reported", actor)
-			Rules.apply(murder_on_report)
+			Hunts.order(boss, Hunts.CRIME, actor, s, Vector2i(int(rec["x"]), int(rec["y"])))  # за Ноем посылают (#620)
 	else:
 		walk_to(actor, to, s)
 

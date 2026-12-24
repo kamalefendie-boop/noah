@@ -200,6 +200,11 @@ static func snitch_target(code: String) -> String:
 	return "" if to == code else to
 
 
+## Ловит по всему лагерю (catch_zones «*») и сам, а не закладывает.
+static func catches_everywhere(code: String) -> bool:
+	return (_zones.get(code, []) as Array).has("*") and not is_snitch(code)
+
+
 ## Окрик вместо первой поимки за место. true — окрикнул, поимки нет. Не окликают: доносчицы (они молчат
 ## и закладывают), в тревогу, изгоя и того, кого этот человек уже ловил или уже гнал отсюда.
 static func warned(code: String, what: String, s: int) -> bool:
@@ -275,7 +280,7 @@ static func options() -> Array[Dictionary]:
 	if can_promise(by):
 		out.append({"id": "promise", "text": offer_text("promise")})
 	# Чем это кончится, игрок должен знать до ответа (#537): порка и петля — не очередной подзатыльник.
-	var next: String = str(standing_with(by)["next"])
+	var next: String = str(standing_with(Hunts.judge(by, str(WorldState.catch_offer["what"])))["next"])
 	out.append({"id": "refuse", "text": offer_text("refuse_" + next if next in ["flog", "end"] else "refuse")})
 	return out
 
@@ -294,17 +299,29 @@ static func is_search() -> bool:
 static func offer_line(by: String) -> String:
 	if is_search():
 		return Searches.offer_line()
+	if str(WorldState.catch_offer.get("what", "")) == Hunts.WHAT and Hunts.line() != "":
+		return Hunts.line()
 	return offer_text("line_debt" if int(WorldState.npc_state(by, "debt")) > 0 else "line")
 
 
 ## Поимка (Perception.catch уже прервал Ноя и записал её): откуп или лесенка.
 static func handle(code: String, what: String, s: int) -> void:
-	if interactive and not RunState.building and not RunState.simulating \
+	if interactive and not RunState.building and not RunState.simulating and not (what == Hunts.WHAT and Hunts.grave()) \
 			and takes_bribes(code) and (wine_for(code) != "" or can_promise(code)):
 		WorldState.catch_offer = {"by": code, "what": what}
 		return
-	punish(code, false, what)
+	if what == Hunts.WHAT and Hunts.line() != "":
+		Perception.overhear([{"id": "hunt_" + code, "who": code, "text": Hunts.line(), "fact": ""}])
+	_answered(code, what)
 	Perception.throw_out(s)
+
+
+## Наказали: по доносу — тот, кто послал (Hunts), иначе — сам поймавший.
+static func _answered(code: String, what: String) -> void:
+	if what == Hunts.WHAT and Hunts.active():
+		Hunts.settle(code)
+	else:
+		punish(code, false, what)
 
 
 ## Пометка долга при наведении на человека (значка над головой нет): пусто — Ной ему не должен.
@@ -333,6 +350,8 @@ static func answer(choice: String, s: int) -> void:
 	WorldState.catch_offer = {}
 	if choice != "refuse":
 		_averted(by, next_punishment(by, 1))  # шёл бить, а откупился или наобещал (#562)
+		if what == Hunts.WHAT:
+			Hunts.drop()  # «не нашёл» (#620)
 	match choice:
 		"give":
 			Trace.write("promise", [by, "given"])
@@ -344,7 +363,7 @@ static func answer(choice: String, s: int) -> void:
 			if _debt_thought != "":
 				Head.noah_thought.emit("debt", _debt_thought.replace("{name}", ArcData.npc_name(by)))
 		_:
-			punish(by, false, what)
+			_answered(by, what)
 	Perception.throw_out(s)
 
 
@@ -356,7 +375,12 @@ static func ladder_step(catches: int, grave: bool) -> int:
 
 ## Чем кончится, если этот человек накажет Ноя сейчас: ступень лесенки, порка или петля — с тем, что лежит
 ## у Ноя в карманах. extra — засчитается ли сама поимка (1) или это только обыск (0). Мир не меняет.
+## Посланный за Ноем бьёт не от себя (Hunts).
 static func next_punishment(code: String, extra: int) -> Array[Dictionary]:
+	return Hunts.punishment() if Hunts.holds(code) else ladder_of(code, extra)
+
+
+static func ladder_of(code: String, extra: int) -> Array[Dictionary]:
 	var held: Array = [str(WorldState.items["hands"])] + (WorldState.items["pockets"] as Array)
 	var danger: int = 0
 	for it: Variant in held:
@@ -393,10 +417,11 @@ static func collecting(code: String) -> bool:
 ## концом лесенки — публичная порка (Ной изгой) и то, что этот человек добавляет к порке. Ступень
 ## сдвигает порядок главного (ladder_step), своя лесенка (own_rules) от порядка не зависит.
 ## searched_only — Ной сам показал карманы (обыск без поимки, #297): поимка не считается, ступень —
-## только за найденное, ничего не нашли — ничего не было. Что нашли худшего: «grave», «theft» или пусто.
-static func punish(code: String, searched_only: bool = false, what: String = "") -> String:
+## только за найденное, ничего не нашли — ничего не было. hand — кто догнал Ноя по приказу code (#620).
+## Что нашли худшего: «grave», «theft» или пусто.
+static func punish(code: String, searched_only: bool = false, what: String = "", hand: String = "") -> String:
 	if not searched_only:
-		DeathChain.note("caught", code, what)  # строка-цепочка смерти (#121): только показ
+		DeathChain.note("caught", code if hand == "" else hand, what)  # строка-цепочка смерти (#121): только показ
 	var n: Dictionary = WorldState.npcs[code]
 	var nd: Dictionary = ArcData.npcs()[code]
 	var lists: Array = _ladders.get(code, [])

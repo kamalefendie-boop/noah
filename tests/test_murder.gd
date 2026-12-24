@@ -64,7 +64,7 @@ func test_witness_raises_the_alarm_and_walks_to_report() -> void:
 	assert_eq(int(WorldState.npc_state("yon", "alert")), 1, "все на ногах настороже")
 	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
 	assert_lt(Rules.dist(WorldState.person_cell("yon"), Vector2i(20, 18)), 7, "Йон идёт к Хорсту")
-	assert_true(_died_within(10), "дошёл и доложил — петля")
+	assert_true(_died_within(40), "дошёл и доложил, за Ноем послали — петля")
 	assert_eq(str(Head.deaths[-1]["cause"]), "hanged")
 
 
