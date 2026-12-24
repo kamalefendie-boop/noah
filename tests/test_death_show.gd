@@ -694,11 +694,38 @@ func test_fade_tracks_ground_contact_without_retiming_fall() -> void:
 		assert_between(show._contact, 0.7 if not fresh else 1.6, 1.0 if not fresh else 2.1)
 		show.advance(show._contact)
 		assert_eq(float(show._ink_mat.get_shader_parameter("black")), 0.0)
-		show.advance(0.75)
+		var tail: float = DeathShow.num("dying", "fade_end_new" if fresh else "fade_end")
+		show.advance(tail - 0.25)
 		assert_between(float(show._ink_mat.get_shader_parameter("black")), 0.5, 1.0)
 		assert_true(show.holding())
 		show.advance(0.251)
 		assert_false(show.holding())
+
+
+## Ноги, вскинутые падением, успевают лечь до век и в первой смерти: иначе они закрывают убийцу (#617).
+func test_the_legs_settle_before_the_lids_close() -> void:
+	for fresh: bool in [true, false]:
+		var camp: Node3D = _camp()
+		var show: DeathShow = camp.get("_show")
+		var figure: NoahFigure = (camp.get("_view") as WorldView).figure
+		show.force_show = true
+		assert_true(show.begin({"new": fresh}, camp.get("_view")))
+		var player: AnimationPlayer = figure.get("_noah_anim")
+		var clip: Animation = player.get_animation(&"death_back")
+		var sk: Skeleton3D = figure.get("_noah_skeleton")
+		var down: float = 0.0
+		for i: int in int(clip.length / 0.02):
+			for side: String in ["LeftFoot", "RightFoot"]:
+				if NoahFigure.bone_pose_at(clip, sk, sk.find_bone(side), 0.02 * float(i)).origin.y > 0.15:
+					down = 0.02 * float(i)
+		var paths: Array[String] = ["p0002900.png"]
+		for k: int in ceili(show._fade_end * 30.0) + 1:
+			paths.append("t%07d.png" % roundi(minf(float(k) / 30.0, show._fade_end) * 1000.0))
+		var memory: DeathShow.Memory = DeathShow.Memory.new(DeathShow.conf().memory)
+		var times: Array[float] = memory.edit(paths, not fresh)
+		var at: int = ceili(down / player.speed_scale * 30.0) + 1
+		var lids: float = memory.finish - DeathShow.num("eyes", "closed" if fresh else "closed_repeat")
+		assert_lt(times[at], lids - 0.15, "новая %s: ноги легли, пока глаза ещё смотрят" % fresh)
 
 
 func test_scene_structure_of_the_show() -> void:

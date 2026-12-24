@@ -7,8 +7,9 @@
 		"slow_repeat": 0.85,
 		"capture_fps": 30,
 		"eye_size": 448,
-		"_timing": "new_seconds и repeat_seconds сохраняют исходную шкалу анимации. После касания земли кадр держится до fade_delay, полностью гаснет к fade_end (с).",
+		"_timing": "new_seconds и repeat_seconds сохраняют исходную шкалу анимации. После касания земли кадр держится до fade_delay, полностью гаснет к fade_end (с); у новой смерти — fade_delay_new и fade_end_new: она медленнее, и поднятые падением ноги должны успеть лечь.",
 		"fade_delay": 0.32, "fade_end": 1.0,
+		"fade_delay_new": 0.85, "fade_end_new": 1.6,
 		"ink_strength": 0.48,
 		"muffle_hz": 380.0,
 		"muffle_db": -22.0
@@ -16,7 +17,7 @@
 	"memory": {
 		"history": 3.0, "fps": 18, "max_source": 5.0,
 		"rush": 2.5, "slow": 0.5, "lead": 0.1, "lead_repeat": 0.1,
-		"hit_span": 0.23, "hand_span": 0.6,
+		"hit_span": 0.23, "hand_span": 0.4,
 		"pace": 1.15, "_pace": "pace — во сколько раз быстрее записи идёт падение; всё, что осталось до конца, достаётся последним hand_span секундам записи: Ной лежит и видит себя.", "hold": 0.45,
 		"length": 4.6, "repeat_length": 3.3, "max_edit": 4.8,
 		"silence": 0.15, "short_silence": 0.10,

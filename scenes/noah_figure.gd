@@ -379,6 +379,8 @@ func _build_model() -> bool:
 		OwnBody.prepare(sk)
 	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
+	# Поза — сразу: иначе первый кадр после пересборки вида Ной стоит, раскинув руки.
+	_noah_anim.advance(0.0)
 	return true
 
 

@@ -81,6 +81,7 @@ var phase: Phase = Phase.IDLE
 var _t: float = 0.0
 var _len: float = 0.0
 var _contact: float = 0.0
+var _fade_from: float = 0.0
 var _fade_end: float = 0.0
 var _info: Dictionary = {}
 var _view: WorldView
@@ -208,7 +209,7 @@ static func check() -> Array[String]:
 	var errors: Array[String] = []
 	var need: Dictionary = {
 		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db",
-				"capture_fps", "eye_size", "ink_strength", "fade_delay", "fade_end"],
+				"capture_fps", "eye_size", "ink_strength", "fade_delay", "fade_end", "fade_delay_new", "fade_end_new"],
 		"flashback": ["base_seconds", "per_stage_seconds", "max_seconds", "fade_seconds", "max_flips_per_second",
 				"replay_speed", "last_cut_factor", "last_min_frames", "ink_strength", "blur_px", "shadow_lift"],
 		"calm": ["cut_seconds", "blend_seconds"],
@@ -244,8 +245,9 @@ static func check() -> Array[String]:
 					or float(memory.repeat_length) <= reserved + float(memory.lead_repeat)
 					or float(memory.length) <= reserved + float(memory.lead)):
 				errors.append("death_show.json: для падения между замедлениями не осталось времени")
-		if num("dying", "fade_delay") < 0.0 or num("dying", "fade_delay") >= num("dying", "fade_end"):
-			errors.append("death_show.json: неверное время затухания после приземления")
+		for kind: String in ["", "_new"]:
+			if num("dying", "fade_delay" + kind) < 0.0 or num("dying", "fade_delay" + kind) >= num("dying", "fade_end" + kind):
+				errors.append("death_show.json: неверное время затухания после приземления (fade_delay%s)" % kind)
 		if num("dying", "capture_fps") < 1.0 or num("dying", "capture_fps") > 30.0:
 			errors.append("death_show.json: частота записи от 1 до 30 кадров/с")
 		var speed: float = num("flashback", "replay_speed")
@@ -487,7 +489,9 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	view.play_noah_death(back, speed)
 	# Убираем неподвижный хвост, сохраняя скорость клипа и момент удара о землю.
 	_contact = view.figure.landing / speed
-	_fade_end = _contact + num("dying", "fade_end")
+	# Первая смерть идёт медленнее: гаснет позже, чтобы вскинутые падением ноги успели лечь и не закрывали убийцу.
+	_fade_from = _contact + num("dying", "fade_delay_new" if is_new else "fade_delay")
+	_fade_end = _contact + num("dying", "fade_end_new" if is_new else "fade_end")
 	# Пыль от падения тела (#179, шаг 3).
 	InkFx.fly(view, "dust_fall", WorldView.cell_center(Vector2i(int(cell[0]), int(cell[1]))) + Vector3(0.0, 0.3, 0.0),
 			Vector3.ZERO, "death:%d:fall" % int(info.get("n", 0)))
@@ -540,7 +544,7 @@ func _advance_dying(delta: float) -> void:
 	_t += delta
 	var p: float = clampf(_t / _len, 0.0, 1.0) if _len > 0.0 else 1.0
 	_ink_mat.set_shader_parameter("amount", num("dying", "ink_strength") * smoothstep(0.0, 0.75, p))
-	var darkness: float = smoothstep(_contact + num("dying", "fade_delay"), _fade_end, _t)
+	var darkness: float = smoothstep(_fade_from, _fade_end, _t)
 	_ink_mat.set_shader_parameter("black", darkness)
 	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-_t * 6.5))
 	if _sound != null:
