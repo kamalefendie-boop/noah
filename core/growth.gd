@@ -248,8 +248,9 @@ static func fought(foes: Array[String]) -> void:
 
 ## Разошлись без крови (решение автора 24.12.2026, #562): человек уже готов был напасть, а Ной остановил его
 ## словом, откупом или обманом. Очко как за бой с новым противником — и из того же списка: одно на
-## человека за арку, подрался с ним или договорился. Он же когда-то убил Ноя — значит, угрозу обошёл.
-static func parted(by: String) -> void:
+## человека за арку, подрался с ним или договорился. Он же когда-то убил Ноя — значит, угрозу обошёл;
+## averted — чем бы кончилось иначе («способ|исполнитель», CloseCalls.strikes): и от этого ушёл тоже.
+static func parted(by: String, averted: Array = []) -> void:
 	if not counts() or by == "":
 		return
 	if not Head.fought.has(by):
@@ -257,8 +258,8 @@ static func parted(by: String) -> void:
 		Head.dirty = true
 		_gain_point("parted", "peace_thought")
 	for pair: Array in open_threats():
-		if pair[1] == by and not dodge_ways(str(pair[0])).is_empty():
-			dodged_pair(str(pair[0]), by)
+		if averted.has("%s|%s" % pair) or pair[1] == by and not dodge_ways(str(pair[0])).is_empty():
+			dodged_pair(str(pair[0]), str(pair[1]))
 
 
 ## «Выжить»: та же угроза снова сработала против Ноя, а он жив. how — как она сработала: combat (бой

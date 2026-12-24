@@ -331,8 +331,8 @@ static func answer(choice: String, s: int) -> void:
 	if not ok:
 		return
 	WorldState.catch_offer = {}
-	if choice != "refuse" and CloseCalls.harms(next_punishment(by, 1)):
-		Growth.parted(by)  # шёл бить, а откупился или наобещал — разошлись без крови (#562)
+	if choice != "refuse":
+		_averted(by, next_punishment(by, 1))  # шёл бить, а откупился или наобещал (#562)
 	match choice:
 		"give":
 			Trace.write("promise", [by, "given"])
@@ -374,6 +374,14 @@ static func next_punishment(code: String, extra: int) -> Array[Dictionary]:
 	if step <= lists.size():
 		return lists[step - 1]
 	return (_on_flog.get(code, [] as Array[Dictionary]) as Array[Dictionary]) + _flog
+
+
+## Человек бил бы Ноя (punishment), а Ной его остановил — разошлись без крови (#562). Окрик и подзатыльник
+## не в счёт: только то, от чего рана, бой или смерть.
+static func _averted(code: String, punishment: Array) -> void:
+	var found: Dictionary = CloseCalls.strikes(punishment)
+	if not (found["hits"] as Array).is_empty() or not (found["foes"] as Array).is_empty():
+		Growth.parted(code, found["hits"])
 
 
 ## Кредитор, которому Ной не отдал обещанное, уже идёт бить.
@@ -534,8 +542,8 @@ static func pay(code: String) -> void:
 	var wine: String = wine_for(code)
 	if wine == "" or int(WorldState.npc_state(code, "debt")) == 0:
 		return
-	if collecting(code) and CloseCalls.harms(_broken.get(code, [])):
-		Growth.parted(code)  # шёл бить за долг — и получил своё (#562)
+	if collecting(code):
+		_averted(code, _broken.get(code, []))  # шёл бить за долг — и получил своё (#562)
 	WorldState.take_item(wine)
 	WorldState.set_npc_state(code, "debt", 0)
 	Trace.write("promise", [code, "paid"])

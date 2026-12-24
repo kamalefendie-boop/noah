@@ -8,7 +8,8 @@ extends RefCounted
 ## Рядом — раз в игровую минуту, по миру:
 ##   место    — событие, которое калечит, убивает или начинает бой: всё, кроме места Ноя, уже сошлось, а
 ##              сам он не дальше near метров от этого места (или в нём, но его спасает укрытие, спутник);
-##   ловец    — человек рядом и взялся бы за Ноя, если бы разглядел (или уже присматривается, гонится);
+##   ловец    — человек рядом и взялся бы за Ноя, если бы разглядел (или уже присматривается, гонится): тот,
+##              кто убивал, или любой, чья поимка сейчас кончится той же смертью (изгоя ведут на ту же петлю);
 ##   засада   — враг затихшего боя, который Ноя не заметил.
 ## Началось — Head.close_calls; кончилось (clear_minutes подряд не рядом, порог дальше — far) или Ной
 ## пересидел hold_minutes — обошёл. Поймали или ранили за это время — не обошёл. Ловца и засаду Ной
@@ -89,7 +90,7 @@ static func strikes(effects: Array, seen: Array[String] = []) -> Dictionary:
 	return {"hits": hits, "foes": foes}
 
 
-## Последствия ранят или убьют Ноя либо втянут его в бой.
+## Последствия ранят или убьют Ноя либо втянут его в бой (для тестов и проверок данных).
 static func harms(effects: Array) -> bool:
 	var found: Dictionary = strikes(effects)
 	return not (found["hits"] as Array).is_empty() or not (found["foes"] as Array).is_empty()
@@ -144,7 +145,7 @@ static func threat(way: String, by: String, reach: int, s: int) -> int:
 			return KNOWN  # здесь его уже убивали — место он помнит
 	var best: int = 0
 	if how.has("catch"):
-		best = _hunter(by, reach)
+		best = _hunters(way, by, reach)
 	if best < KNOWN and how.has("combat"):
 		best = maxi(best, _ambush(by, reach))
 	return best
@@ -220,8 +221,20 @@ static func zone_metres(zone: String) -> int:
 	return Grid.metres(noah, noah.clamp(r.position, r.end - Vector2i.ONE))
 
 
-## Человек, который убивал Ноя, рядом и взялся бы за него сейчас: идёт за долгом, присматривается,
-## гонится или просто ещё не разглядел.
+## Ловцы рядом: сам убийца или тот, чья поимка сейчас ведёт к той же смерти.
+static func _hunters(way: String, by: String, reach: int) -> int:
+	var best: int = 0
+	for code: String in ArcData.npc_codes():
+		if best == KNOWN:
+			break
+		var near: int = _hunter(code, reach)
+		if near > best and (code == by or (strikes(Catches.next_punishment(code, 1))["hits"] as Array).has("%s|%s" % [way, by])):
+			best = near
+	return best
+
+
+## Человек рядом и взялся бы за Ноя сейчас: идёт за долгом, присматривается, гонится или просто ещё
+## не разглядел.
 static func _hunter(by: String, reach: int) -> int:
 	if not WorldState.npcs.has(by) or not Perception.present(by) \
 			or Grid.metres(WorldState.noah_cell(), WorldState.person_cell(by)) > reach:

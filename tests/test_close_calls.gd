@@ -202,6 +202,29 @@ func test_an_ordinary_meeting_is_no_threat() -> void:
 	assert_eq(CloseCalls.threat("beating", "sivy", CloseCalls.NEAR, WorldState.step), 0, "где можно быть — он не страшен")
 
 
+## Изгоя ведёт на петлю поимка кем угодно: прошёл мимо дозорного — обошёл ту самую петлю.
+func test_any_catcher_leads_to_the_same_noose() -> void:
+	_died("noose", "horst")
+	for code: String in ArcData.npc_codes():
+		WorldState.npcs[code]["out"] = "left" if code != "yon" else ""
+	var cell: Vector2i = Vector2i.ZERO
+	for zone: Variant in Perception.zone_access_data:
+		_stand(_rect(str(zone)).position)
+		if Perception.noah_access()["access"] != "allowed":
+			cell = WorldState.noah_cell()
+			break
+	assert_ne(cell, Vector2i.ZERO, "есть место, где за это ловят")
+	_person("yon", cell + Vector2i(1, 0))
+	WorldState.noah_dir = Rules.dir_towards(cell, cell + Vector2i(1, 0))
+	assert_eq(CloseCalls.threat("noose", "horst", CloseCalls.NEAR, WorldState.step), 0, "Йон только бьёт")
+	WorldState.flags["outcast"] = true
+	assert_eq(CloseCalls.threat("noose", "horst", CloseCalls.NEAR, WorldState.step), CloseCalls.KNOWN)
+	_caught_by_yon(0)
+	Catches.answer("promise", WorldState.step)
+	assert_eq(Head.survived, ["noose|horst"] as Array[String], "и откупиться от петли — обойти её")
+	assert_eq(Head.skill_points, 2)
+
+
 func test_getting_caught_is_not_dodging() -> void:
 	_died("beating", "sivy")
 	_by_sivy_tent()
