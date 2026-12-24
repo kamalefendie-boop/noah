@@ -274,24 +274,6 @@
       "updated": "2026-12-24T14:10:04+00:00",
       "slot": true,
       "pr": 613
-    },
-    "NO-614": {
-      "title": "Повторная смерть: веки позже, чтобы был виден последний взгляд",
-      "issue": 614,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "data/death_show.json",
-        "scenes/death_show.gd",
-        "tests/test_death_show.gd"
-      ],
-      "note": "Веки на повторной смерти позже; ждёт CI",
-      "updated": "2026-12-24T14:48:24+00:00",
-      "slot": true,
-      "pr": 615,
-      "merging": true
     }
   }
 }
