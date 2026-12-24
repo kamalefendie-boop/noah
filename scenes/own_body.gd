@@ -7,7 +7,7 @@ extends RefCounted
 ## падая вперёд — руку, на которую падает, и она же остаётся перед глазами.
 
 const CUT: Array[String] = ["Head", "Neck"]
-const ARMS: Array[String] = ["LeftUpperArm", "RightUpperArm"]
+const ARMS: Array[String] = ["LeftLowerArm", "RightLowerArm"]
 ## Доля веса головы и шеи, с которой точка сетки считается головой.
 const SHARE: float = 0.5
 const KEEP_FORMAT: int = (0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE) | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
@@ -26,21 +26,29 @@ const BEYOND: float = 0.2
 ## ближе в кадр не войдёт своё тело, дальше край экрана срежет убийце голову (чем он ближе, тем она больше: HEAD, м).
 const OVER: float = 0.62
 const OVER_MIN: float = 18.0
-const OVER_MAX: float = 24.0
+const OVER_MAX: float = 25.0
 const HEAD: float = 0.38
-const BACK_OFF: float = 0.6
 const LOW: float = 0.12
 const PALM: float = 0.09
 const TALL: float = 1.6
-const NECK: float = 0.40
-const ARM_AWAY: float = 0.46
+## Падает вперёд: взгляд сверху вдоль своей руки, она входит в кадр снизу. Плечо и ворот остаются сзади, вне кадра.
+const ARM_BACK: float = 0.24
+const ARM_OVER: float = 0.36
+## Глаза Ноя от шеи (м): вперёд от груди и к макушке. У копии тела нет головы, и пустой ворот не должен попасть
+## в кадр: с этого места он всегда сзади.
+const EYES_OUT: float = 0.13
+const EYES_OUT_LYING: float = 0.28
+const EYES_UP: float = 0.16
+const NECK_TO_HEAD: float = 0.05
+## Падает вперёд: до этой секунды видит только землю навстречу, раньше обзор закрыло бы плечо.
+const FROM_FALL: float = 1.12
 ## Рука близко, и дрожь на ней видна сильнее: её меньше, а сам взгляд идёт за рукой с отставанием (1/с).
 const ARM_SHAKE: float = 0.3
 const ARM_FOLLOW: float = 7.0
 ## Своё тело светлее чужих теней: руку и ноги надо узнать.
 const SHOW: float = 0.62
 const RIM: float = 0.30
-const LIMBS: Array[String] = ["Head", "RightHand", "LeftHand", "LeftFoot", "RightFoot", "Hips", "UpperChest"]
+const LIMBS: Array[String] = ["Head", "RightHand", "LeftHand", "LeftFoot", "RightFoot", "Hips", "UpperChest", "LeftLowerArm"]
 
 static var _cache: Dictionary = {}
 var _copies: Array[MeshInstance3D] = []
@@ -143,7 +151,7 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 	if is_instance_valid(_hand):
 		_hand.t = t
 	var saw_killer: bool = killer.is_finite()
-	var w: float = weight(t, saw_killer)
+	var w: float = weight(t, saw_killer) if back else smoothstep(FROM_FALL, FROM_FALL + TURN, t)
 	if w <= 0.0 or _limbs.size() < LIMBS.size() or not (_limbs["Head"] as Node3D).is_inside_tree():
 		return
 	var scale: Vector3 = eye.global_basis.get_scale()
@@ -164,27 +172,25 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 			var room: float = OVER_MAX - rad_to_deg(atan2(HEAD, killer.distance_to(eyes)))
 			var over: float = minf(maxf(apart * OVER, OVER_MIN), room)
 			rest_on = eyes + to_face.slerp(to_feet, clampf(over / maxf(apart, 0.01), 0.0, 1.0))
-		to = _at("RightHand").lerp(rest_on, lerpf(0.35, 1.0, lying))
-		from = from.lerp(head + Vector3.UP * ABOVE, lying)
+		if saw_killer:
+			to = _at("RightHand").lerp(rest_on, lerpf(0.35, 1.0, lying))
+			from = from.lerp(head + Vector3.UP * ABOVE, lying)
+		else:
+			to = rest_on
+			from = from.lerp(_eyes(lying), w)
 		up = up.lerp(Vector3.UP, 0.7 * lying)
 	else:
 		# Середина ладони, а не запястье: иначе пальцы срезает край кадра.
 		to = _at("LeftHand") + (_limbs["LeftHand"] as Node3D).global_basis.y.normalized() * PALM
-		from = from.lerp(head, BACK_OFF * w)
-		for mat: ShaderMaterial in _skin:
-			mat.set_shader_parameter("neck", head.lerp(_at("UpperChest"), 0.35))
-			mat.set_shader_parameter("neck_size", NECK)
-		# Рука бывает у самого лица: отходим, чтобы кисть помещалась в кадр целиком.
-		var off: Vector3 = from - to
-		if off.length() < ARM_AWAY:
-			off = (off.normalized() + Vector3.UP * 0.8).normalized() if off.length() > 0.02 else Vector3.UP
-			from = from.lerp(to + off * ARM_AWAY, w)
+		var along: Vector3 = (to - _at("LeftLowerArm")).normalized()
+		from = from.lerp(to - along * ARM_BACK + Vector3.UP * ARM_OVER, w)
+		up = up.lerp(along + Vector3.UP, w)
 	from.y = maxf(from.y, floor_y + LOW)
 	var way: Vector3 = to - from
 	if way.length() < 0.05 or up.length() < 0.05 or absf(way.normalized().dot(up.normalized())) > 0.98:
 		return
 	var there: Quaternion = Basis.looking_at(way, up.normalized()).get_rotation_quaternion()
-	if not back:
+	if not saw_killer:
 		if _seen_t >= 0.0 and t >= _seen_t:
 			var follow: float = 1.0 - exp(-(t - _seen_t) * ARM_FOLLOW)
 			from = _seen.origin.lerp(from, follow)
@@ -193,6 +199,12 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 		_seen_t = t
 	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * rest(t)) * (1.0 if back else ARM_SHAKE)
 	eye.global_transform = Transform3D((Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale), from)
+
+
+## Где глаза Ноя: от шеи, по груди. Голову рэгдолл мотает, грудь — нет.
+func _eyes(lying: float) -> Vector3:
+	var chest: Basis = (_limbs["UpperChest"] as Node3D).global_basis.orthonormalized()
+	return _at("Head") + chest.z * lerpf(EYES_OUT, EYES_OUT_LYING, lying) + chest.y * (EYES_UP - NECK_TO_HEAD)
 
 
 ## Рана: пятно на животе и груди расходится от amount (0..1).
@@ -279,7 +291,7 @@ static func _share(bones: PackedInt32Array, weights: PackedFloat32Array, at: int
 	return sum
 
 
-## Доля рук у каждой точки — в цвете точек: туловище у шеи тает, а руки остаются.
+## Доля кистей и предплечий у каждой точки — в цвете точек: на них мельче пятна.
 static func _arm_share(arrays: Array, arm_binds: Dictionary) -> PackedColorArray:
 	var per: int = _per_point(arrays)
 	var out: PackedColorArray = PackedColorArray()

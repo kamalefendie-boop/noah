@@ -15,10 +15,6 @@ uniform float rim : hint_range(0.0, 1.0) = 0.42;
 // Кровь: wound — рана в мире и её размер (своё тело), wet — всё оружие.
 uniform vec3 wound = vec3(0.0);
 uniform float wound_size = 0.0;
-// Шея Ноя: у копии тела нет головы, и пустой ворот не должен попасть в кадр — туловище тут тает.
-// Руки (COLOR.r — доля веса рук у точки) остаются.
-uniform vec3 neck = vec3(0.0);
-uniform float neck_size = 0.0;
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 varying vec3 up_normal;
 varying vec3 place;
@@ -49,9 +45,6 @@ void fragment() {
 	if (base.a < 0.35) {
 		discard;
 	}
-	if (neck_size > 0.001 && max(smoothstep(0.62, 1.0, distance(place, neck) / neck_size), smoothstep(0.45, 0.95, COLOR.r)) < hash(vec3(floor(FRAGCOORD.xy), 1.0)) + 0.001) {
-		discard;
-	}
 	vec3 skin = mix(vec3(dot(base.rgb, vec3(0.299, 0.587, 0.114))), base.rgb, 0.55);
 	// Свет только сверху: глазницы, щёки и складки уходят в черноту.
 	float top = smoothstep(-0.25, 0.95, up_normal.y);
@@ -62,6 +55,13 @@ void fragment() {
 	float stain = wound_size > 0.001 ? 1.0 - smoothstep(0.55, 1.0, distance(place, wound) / wound_size + (ragged - 0.5) * 0.9) : 0.0;
 	// Брызги вокруг раны: на ногах и руках.
 	float spots = wound_size > 0.001 ? smoothstep(0.60, 0.66, noise(spot * 19.0) * 0.55 + noise(spot * 47.0) * 0.30 + noise(spot * 103.0) * 0.15) * (1.0 - smoothstep(0.35, 0.95, distance(place, wound))) : 0.0;
+	// На кистях (COLOR.r — доля веса предплечья и кисти) только мелкие капли: сплошное пятно у края рукава
+	// читается как отрезанная рука.
+	if (wound_size > 0.001) {
+		float arm = smoothstep(0.30, 0.70, COLOR.r);
+		stain *= 1.0 - arm;
+		spots = mix(spots, smoothstep(0.84, 0.87, noise(spot * 110.0)) * (1.0 - smoothstep(0.35, 0.95, distance(place, wound))), arm);
+	}
 	stain = max(max(stain, spots), wet * smoothstep(0.30, 0.62, ragged));
 	float shine = pow(clamp(1.0 - abs(edge - 0.45) * 2.2, 0.0, 1.0), 6.0) * 0.35;
 	body = mix(body, vec3(0.13, 0.004, 0.007) * (0.45 + 1.1 * top) + vec3(0.5, 0.28, 0.27) * shine, stain * 0.92);

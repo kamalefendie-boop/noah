@@ -89,6 +89,31 @@ func test_the_look_goes_to_the_own_body() -> void:
 		assert_gte(eye.global_position.y, Look.LOW - 0.001, "глаза не под землёй")
 
 
+## У копии тела нет головы: пустой ворот не должен попасть в кадр, иначе он читается как увечье (#617).
+func test_the_empty_collar_stays_out_of_sight() -> void:
+	for back: bool in [true, false]:
+		var f: NoahFigure = await _figure()
+		if f.get("_noah_anim") == null:
+			pass_test("модели нет — капсула")
+			return
+		f.play_noah_death(back)
+		var own: OwnBody = f.get("_own_body")
+		for t: float in [1.5, 1.7, 1.9]:
+			(f.get("_noah_anim") as AnimationPlayer).seek(t, true)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var head: Node3D = (own.get("_limbs") as Dictionary)["Head"]
+			var sk: Skeleton3D = head.get_parent()
+			var eye: Node3D = Node3D.new()
+			add_child_autofree(eye)
+			eye.global_position = head.global_position + Vector3.UP * 0.1
+			own.set("_seen_t", -1.0)
+			own.look(eye, t, back, Vector3.INF, 0.0, true)
+			var collar: Vector3 = sk.to_global(sk.get_bone_global_pose(sk.find_bone("Neck")).origin)
+			assert_gt(rad_to_deg((-eye.global_basis.z).angle_to(collar - eye.global_position)), HALF_VIEW + 8.0,
+					"ворот вне кадра: назад %s, %.1f с" % [back, t])
+
+
 func test_without_a_killer_the_look_comes_sooner() -> void:
 	assert_eq(Look.weight(0.0, false), 0.0)
 	assert_gt(Look.weight(0.5, false), 0.9)

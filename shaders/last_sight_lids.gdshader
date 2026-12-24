@@ -60,6 +60,8 @@ void fragment() {
 	vec3 red = mix(vec3(0.20, 0.004, 0.008), vec3(0.62, 0.16, 0.15), lit * 0.6);
 	float middle = abs(SCREEN_UV.y - 0.5) * 2.0;
 	float lids = clamp(smoothstep(1.0 - shut * 1.25, 1.35 - shut * 1.25, middle) + shut * shut, 0.0, 1.0) * step(0.001, shut);
-	ALBEDO = mix(red, vec3(0.006, 0.005, 0.005), lids);
-	ALPHA = max(cover * 0.90 * step(0.001, blood), lids);
+	float drops = cover * 0.90 * step(0.001, blood) * (1.0 - lids);
+	ALPHA = drops + lids;
+	// Красят кадр только сами капли: полуоткрытые веки просто тёмные.
+	ALBEDO = mix(vec3(0.006, 0.005, 0.005), red, drops / max(ALPHA, 0.001));
 }
