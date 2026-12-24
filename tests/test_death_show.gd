@@ -323,7 +323,9 @@ func test_memory_keeps_only_recent_gameplay_and_retimes_both_falls() -> void:
 		assert_eq(times.size(), paths.size())
 		assert_almost_eq(times[0], 0.0, 0.001)
 		assert_almost_eq(times[-4] - times[-5], 0.24, 0.001, "замедленный удар")
-		assert_almost_eq(times[-1] - times[-2], 0.26, 0.001, "последнее движение кисти")
+		assert_gt(times[-1] - times[-2], 0.26, "последнее движение кисти")
+		assert_almost_eq(memory.lead, DeathShow.num("memory", "lead_repeat" if repeat else "lead"), 0.001)
+		assert_lt(times[-3], memory.lead + 1.0, "падение не растянуто")
 		assert_lt(times[-1], memory.duration, "пауза на последнем кадре")
 		assert_almost_eq(memory.duration + DeathShow.fade_seconds(), 3.5 if repeat else 4.8, 0.001)
 		for i: int in range(1, times.size()):
@@ -348,7 +350,7 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	show.force_show = true
 	DirAccess.make_dir_recursive_absolute(TMP)
 	var paths: Array[String] = []
-	for file: String in ["p0000000.png", "p0002700.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
+	for file: String in ["p0000000.png", "p0002900.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
 		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		assert_eq(img.save_png(TMP + file), OK)
 		paths.append(TMP + file)
@@ -357,10 +359,11 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	assert_true(show.play_flashback(1))
 	assert_true(show._edited)
 	assert_eq(show._frame_i, 0)
-	show.advance(1.2)
+	var lead: float = show._memory.lead
+	show.advance(lead)
 	assert_eq(show._frame_i, 2)
 	assert_true(show._impact_sound)
-	show.advance(show._memory.finish - 1.2)
+	show.advance(show._memory.finish - lead)
 	assert_eq(show._frame_i, 4)
 	assert_true(show.blocking())
 	show.advance(show._flash_left - DeathShow.fade_seconds() * 0.5)

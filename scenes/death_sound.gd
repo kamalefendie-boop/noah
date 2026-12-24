@@ -1,5 +1,6 @@
 extends Node
 ## Только выходной микс игры. Последние секунды остаются в ОЗУ до удара.
+const PAST_TAIL: float = 0.5
 const BREATH: Array[String] = ["fading", "gasp", "gasp_short"]
 var _air: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
@@ -72,7 +73,7 @@ func _exit_tree() -> void:
 
 
 ## bus — чей это ползунок в настройках: дыхание Ноя — «Голоса», удары и звон — «Звуки» (#551).
-func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"Effects") -> void:
+func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"Effects", from: float = 0.0) -> void:
 	if stream == null:
 		return
 	var player: AudioStreamPlayer
@@ -88,7 +89,7 @@ func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"
 	player.bus = bus
 	player.volume_linear = gain * _gain
 	player.pitch_scale = speed
-	player.play()
+	player.play(from)
 
 
 func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
@@ -173,7 +174,8 @@ func muffle(p: float, darkness: float) -> void:
 			player.volume_linear = _gain * (1.0 - darkness)
 
 
-func recall(path: String, stage: int, calm: bool, duration: float) -> void:
+## lead — секунды до удара в воспоминании: прошлый звук кончается вскоре после него (PAST_TAIL), а не идёт сначала.
+func recall(path: String, stage: int, calm: bool, duration: float, lead: float = 0.0) -> void:
 	_air.volume_linear = 0.0
 	_gain = float(_cfg.calm_volume) if calm else 1.0
 	var thread: AudioStream = _clips.thread
@@ -184,7 +186,8 @@ func recall(path: String, stage: int, calm: bool, duration: float) -> void:
 	if FileAccess.file_exists(file):
 		_past = AudioStreamWAV.load_from_file(file)
 		# Запись общего звука: ползунки в ней уже учтены, второй раз не убавляем.
-		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch), &"Master")
+		var skip: float = 0.0 if lead <= 0.0 else maxf(0.0, _past.get_length() - (lead + PAST_TAIL) * float(_cfg.recall_pitch))
+		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch), &"Master", skip)
 	if stage >= 2:
 		cue("echo", float(stage) / 3.0)
 

@@ -21,9 +21,12 @@ const REST: float = 1.55
 const ABOVE: float = 0.28
 ## Взгляд чуть выше ступней: за своим телом Ной видит того, кто над ним стоит.
 const BEYOND: float = 0.2
-## Середина взгляда между лицом убийцы и своими ступнями: доля от лица, но не ближе стольких градусов.
+## Середина взгляда между лицом убийцы и своими ступнями: доля от лица, в этих пределах (градусы) —
+## ближе в кадр не войдёт своё тело, дальше край экрана срежет убийце голову (чем он ближе, тем она больше: HEAD, м).
 const OVER: float = 0.62
 const OVER_MIN: float = 18.0
+const OVER_MAX: float = 30.0
+const HEAD: float = 0.38
 const BACK_OFF: float = 0.6
 const LOW: float = 0.12
 const PALM: float = 0.09
@@ -144,7 +147,9 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 			var to_face: Vector3 = (killer - eyes).normalized()
 			var to_feet: Vector3 = (rest_on - eyes).normalized()
 			var apart: float = rad_to_deg(to_face.angle_to(to_feet))
-			rest_on = eyes + to_face.slerp(to_feet, clampf(maxf(OVER, OVER_MIN / maxf(apart, 0.01)), 0.0, 1.0))
+			var room: float = OVER_MAX - rad_to_deg(atan2(HEAD, killer.distance_to(eyes)))
+			var over: float = minf(maxf(apart * OVER, OVER_MIN), room)
+			rest_on = eyes + to_face.slerp(to_feet, clampf(over / maxf(apart, 0.01), 0.0, 1.0))
 		to = _at("RightHand").lerp(rest_on, lerpf(0.35, 1.0, lying))
 		from = from.lerp(head + Vector3.UP * ABOVE, lying)
 		up = up.lerp(Vector3.UP, 0.7 * lying)
