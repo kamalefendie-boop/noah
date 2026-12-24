@@ -278,6 +278,7 @@
         "data/relations.json",
         "scenes/hunt_mark.gd",
         "scenes/hunt_mark.gd.uid",
+        "scenes/edge_marks.gd",
         "scenes/main.gd",
         "scenes/sign_tips.gd",
         "tests/test_hunts.gd",
@@ -302,7 +303,7 @@
         "docs/decisions/2026-12-14-karkas.md"
       ],
       "note": "",
-      "updated": "2026-12-24T15:43:35+00:00"
+      "updated": "2026-12-24T15:54:32+00:00"
     },
     "NO-621": {
       "title": "Воспоминание о смерти: чёткая картинка, без квадратов",
