@@ -234,7 +234,20 @@
       "issue": 628,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "data/srok",
+        "core/offstage.gd",
+        "core/offstage.gd.uid",
+        "core/systems.gd",
+        "tests/test_srok.gd",
+        "tests/test_srok_chase.gd",
+        "tests/test_srok_chase.gd.uid",
+        "docs/world-system.md"
+      ],
+      "note": "",
+      "updated": "2026-12-24T23:24:39+00:00"
     }
   }
 }
