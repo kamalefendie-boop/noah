@@ -28,6 +28,7 @@ const WORDS: Dictionary[String, String] = {
 	"suspicious": "Если увидят здесь — насторожатся.",
 	"watched": "Глаз на пути: в этом месте Ноя увидят.",
 	"shade": "Тень: здесь Ноя хуже видно.",
+	"hunt": "За Ноем послали. Спрячься, убеги или откупись.",
 	"eye": "Глаз — насколько хорошо Ноя видно.",
 	"hunger": "Ной голоден: бежать не сможет.",
 	"sleepy": "Ной хочет спать и видит ближе.",
@@ -119,6 +120,9 @@ func _fight_signs(out: Dictionary[String, Rect2]) -> void:
 
 
 func _camp_signs(out: Dictionary[String, Rect2]) -> void:
+	var hunted: Rect2 = HuntMark.rect((_main.get("_edge_people") as EdgeMarks).marks)
+	if hunted.has_area():
+		out["hunt"] = hunted
 	var places: Control = _main.get("_places")
 	var trail: PackedVector2Array = places.get("_trail")
 	if places.is_visible_in_tree() and not trail.is_empty():

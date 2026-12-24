@@ -623,6 +623,7 @@ func _update_edge_people() -> void:
 	_view._stealth.show_exposure(exposed)
 	_edge_people.exposure(exposed)
 	_edge_people.marks = _view.attention_marks(_camera, rect)
+	HuntMark.add(_edge_people.marks, _view, _camera, rect)
 	_update_wayfinding(control, rect)
 	_edge_people.queue_redraw()
 

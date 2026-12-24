@@ -90,3 +90,28 @@ func test_every_sign_has_words_and_every_word_a_sign() -> void:
 		if not id in ["forbidden", "suspicious"]:  # приходят из Wayfinding._place_sign
 			assert_string_contains(source, "\"%s\"" % id)
 		assert_lt(SignTips.WORDS[id].length(), 80, "коротко: " + id)
+
+
+## За Ноем послали (#620): знак над посланным, и о нём одна строка.
+func test_the_hunter_has_a_sign_and_words() -> void:
+	WorldState.path.clear()
+	var here: Vector2i = WorldState.noah_cell()
+	for code: String in WorldState.npcs:
+		WorldState.npcs[code]["out"] = "gone"
+	var n: Dictionary = WorldState.npcs["patrol_1"]
+	n["out"] = ""
+	n["x"] = here.x + 1
+	n["y"] = here.y
+	n["path"] = []
+	WorldState.noah_dir = Rules.dir_towards(here, here + Vector2i(1, 0))
+	var st: HuntsState = HuntsState.of()
+	_camp._view._update_people()
+	_camp._update_edge_people()
+	assert_false(HuntMark.rect(_camp._edge_people.marks).has_area())
+	st.boss = "horst"
+	st.by = "patrol_1"
+	_camp._update_edge_people()
+	assert_true(HuntMark.rect(_camp._edge_people.marks).has_area(), "знак над посланным")
+	assert_true(_screen.get_visible_rect().encloses(HuntMark.rect(_camp._edge_people.marks)))
+	_wait_tips(SignTips.GAP + 0.5)
+	assert_eq(_tips.key, "hunt")
