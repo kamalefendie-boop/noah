@@ -5,6 +5,10 @@ extends GutTest
 const Look = preload("res://scenes/own_body.gd")
 
 
+## Половина поля зрения камеры глаз (DeathShow.EYE_FOV — 75°).
+const HALF_VIEW: float = 37.5
+
+
 func _figure() -> NoahFigure:
 	var view: WorldView = WorldView.new()
 	add_child_autofree(view)
@@ -75,7 +79,7 @@ func test_the_look_goes_to_the_own_body() -> void:
 		assert_eq(eye.global_transform, was, "пока смотрит на убийцу — не мешает")
 		own.look(eye, 2.0, back, killer, 0.0, true)
 		var to: Vector3 = (limbs["LeftFoot" if back else "LeftHand"] as Node3D).global_position
-		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), 32.0, "видит себя")
+		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), HALF_VIEW, "видит себя")
 		if back:
 			assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(killer - eye.global_position)), 32.0, "и убийцу над собой")
 		assert_gte(eye.global_position.y, Look.LOW - 0.001, "глаза не под землёй")

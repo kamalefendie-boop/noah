@@ -68,18 +68,20 @@ func edit(paths: Array[String], repeat: bool) -> Array[float]:
 		last = t
 	if last <= 0.0 or times[0] >= 0.0:
 		return []
-	_start = times[0]
+	# Из прошлого показываем только миг перед ударом: столько, сколько влезает в lead при скорости rush.
+	_start = maxf(times[0], -float(_config.rush) * float(_config.lead_repeat if repeat else _config.lead))
 	lead = minf(-_start / float(_config.rush), float(_config.lead_repeat if repeat else _config.lead))
 	impact = lead + float(_config.hit_span) / float(_config.slow)
 	finish = float(_config.repeat_length if repeat else _config.length) - float(_config.hold)
 	duration = finish + float(_config.hold)
 	var span: float = minf(float(_config.hit_span), last * 0.25)
 	var linger: float = minf(float(_config.hand_span), last * 0.25)
-	var slow_at: float = finish - linger / float(_config.slow)
+	# Падение идёт в своём темпе; остаток до конца — последнему, что Ной видел.
+	var slow_at: float = minf(finish - linger / float(_config.slow), impact + (last - linger - span) / float(_config.pace))
 	for i: int in times.size():
 		var t: float = times[i]
 		if t <= 0.0:
-			times[i] = remap(t, _start, 0.0, 0.0, lead)
+			times[i] = maxf(remap(t, _start, 0.0, 0.0, lead), 0.00001 * float(i))
 		elif t < span:
 			times[i] = remap(t, 0.0, span, lead, impact)
 		elif t < last - linger:
