@@ -250,7 +250,7 @@
       "issue": 598,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/last_sight.gd",
@@ -275,9 +275,10 @@
         "tests/test_own_body.gd",
         "tests/test_death_gaze.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T12:48:29+00:00",
-      "slot": true
+      "note": "Полная проверка идёт; ролик у автора",
+      "updated": "2026-12-24T13:01:14+00:00",
+      "slot": true,
+      "pr": 606
     },
     "NO-599": {
       "title": "Подсказка при первом появлении знака",
