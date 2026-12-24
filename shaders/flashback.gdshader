@@ -55,6 +55,9 @@ void fragment() {
 	vec2 from_face = (UV - vec2(0.5, 0.45)) * vec2(1.0, 1.25);
 	float out_of_focus = smoothstep(0.04, 0.42, length(from_face));
 	float radius = blur_px + mix(haze_near, haze_far * (1.0 - 0.5 * vignette), out_of_focus) + haze_end * vignette * vignette + 5.0 * shock;
+	// До удара память ещё мутная и тёмная: убийца — пятно. Удар наводит её на резкость.
+	float before = cinema ? 1.0 - smoothstep(0.0, 0.006, vignette) : 0.0;
+	radius += 3.4 * before;
 	vec2 away = from_face / max(length(from_face), 0.001) * out_of_focus;
 	vec2 twin = cinema ? vec2(0.016, -0.005) * (vignette * 0.3 + out_of_focus * 0.35) : vec2(0.0);
 	// Мягкий кадр: 32 пробы по спирали, вытянутых от середины. Дальние от середины пробы краснее,
@@ -122,6 +125,7 @@ void fragment() {
 		float glow = dot(painted, vec3(0.299, 0.587, 0.114));
 		painted = mix(vec3(glow), painted, 0.80 - 0.32 * vignette);
 		painted *= mix(0.74, 1.04, smoothstep(0.02, 0.2, glow)) - 0.27 * smoothstep(0.3, 0.8, glow);
+		painted *= (1.0 - 0.30 * before) / (1.0 + 2.2 * before * smoothstep(0.12, 0.6, glow));
 		// Дымка: три слоя плывут навстречу, гуще вдали от лица и к концу; за головой — бледный просвет.
 		vec2 drift = vec2(TIME * 0.05, -TIME * 0.022);
 		float cloud = noise(UV * vec2(2.6, 4.4) + drift) * 0.5 + noise(UV * vec2(6.5, 10.0) - drift * 1.7) * 0.32

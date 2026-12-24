@@ -36,7 +36,9 @@ func test_eyes_hold_the_killer_then_let_go() -> void:
 	assert_gt(_off(eye, who), 40.0)
 	g.aim(eye, 0.5, true)
 	assert_lt(_off(eye, who), 1.0, "держит лицо")
-	assert_eq(eye.global_position, Vector3(0.0, 1.3, 0.0), "глаза не сдвинулись")
+	var gap: float = eye.global_position.distance_to(DeathGaze.face_of(who))
+	assert_between(gap, DeathGaze.CLOSE - 0.15, Vector3(0.0, 1.3, 0.0).distance_to(DeathGaze.face_of(who)) - 0.2,
+			"лицо надвинулось, но камера в него не входит")
 	var late: Node3D = _eye(1.0)
 	var was: Basis = late.global_basis
 	g.aim(late, DeathGaze.LEAVE + 0.1)
@@ -74,7 +76,7 @@ func test_the_look_shivers_but_keeps_the_face() -> void:
 	var most: float = 0.0
 	var turns: int = 0
 	var was: float = 0.0
-	for i: int in range(20, 81):
+	for i: int in range(20, 63):  # пока взгляд держит лицо (KEEP)
 		var t: float = float(i) * 0.01
 		var eye: Node3D = _eye()
 		g.aim(eye, t)
