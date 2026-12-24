@@ -205,7 +205,7 @@ static func check() -> Array[String]:
 				"replay_speed", "last_cut_factor", "last_min_frames", "ink_strength", "blur_px", "shadow_lift"],
 		"calm": ["cut_seconds", "blend_seconds"],
 		"memory": ["history", "fps", "max_source", "rush", "slow", "lead", "lead_repeat", "hit_span",
-				"hand_span", "hold", "length", "repeat_length", "silence", "short_silence", "wake", "short_wake",
+				"hand_span", "pace", "hold", "length", "repeat_length", "silence", "short_silence", "wake", "short_wake",
 				"close_size", "death_size", "face_height", "fall_follow", "landing", "inertia", "calm_volume",
 				"fast_breath", "recall_gain", "recall_pitch", "shake", "shoulder_lift", "light_in", "max_edit"],
 		"phantom": ["seconds"],
@@ -878,7 +878,7 @@ func play_flashback(n: int = -1) -> bool:
 	_blocker.visible = true
 	_blocker.grab_focus()
 	if _sound != null:
-		_sound.recall(last[0].get_base_dir(), _stress, _calm, _memory.duration if _edited else 0.0)
+		_sound.recall(last[0].get_base_dir(), _stress, _calm, _memory.duration if _edited else 0.0, _memory.lead if _edited else 0.0)
 	_motif_check()
 	if _times.is_empty():
 		_next_cut()
