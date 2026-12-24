@@ -209,7 +209,20 @@
       "issue": 626,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "wash/effects.gd",
+        "scenes/death_show.gd",
+        "scenes/world_view.gd",
+        "scenes/noah_figure.gd",
+        "scenes/own_body.gd",
+        "scenes/last_sight.gd",
+        "tests/test_wash.gd",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T21:42:06+00:00"
     }
   }
 }
