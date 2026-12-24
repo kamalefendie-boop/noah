@@ -506,26 +506,32 @@ func _camp() -> Node3D:
 	return scene
 
 
-func test_same_death_again_gets_a_shorter_film() -> void:
+func test_same_death_is_counted_by_cause_and_killer() -> void:
 	var was: Array[Dictionary] = Head.deaths
 	Head.deaths = [{"way": "blade", "by": "a"}, {"way": "blade", "by": "b"}, {"way": "blade", "by": "a"},
-			{"way": "poison", "by": ""}, {"way": "blade", "by": "a"}, {"way": "blade", "by": "a"}] as Array[Dictionary]
-	var files: Array[String] = []
-	for n: int in range(1, 7):
-		files.append(str(DeathShow.film(DeathShow.times_died(n)).file))
-	assert_eq(files, ["noah_wake", "noah_wake", "noah_wake_short", "noah_wake", "noah_wake_flash",
-			"noah_wake_flash"] as Array[String], "другой убийца или причина — снова целиком")
+			{"way": "poison", "by": ""}, {"way": "blade", "by": "a"}] as Array[Dictionary]
+	var counts: Array[int] = []
+	for n: int in range(1, 6):
+		counts.append(DeathShow.times_died(n))
+	assert_eq(counts, [1, 1, 2, 1, 3] as Array[int], "другой убийца или причина — счёт заново")
 	Head.deaths = was
+
+
+## Уже в лагере показ не закрывает игру: мир идёт, слова слышны, но ввода ещё нет.
+func test_waking_blocks_input_but_does_not_cover_the_camp() -> void:
 	var show: DeathShow = DeathShow.new()
 	add_child_autofree(show)
-	assert_almost_eq(show.motif_lead(), float(DeathShow.conf().motif.cut), 0.0001, "полный ролик: обрыв в конце флешбека")
+	for phase: DeathShow.Phase in [DeathShow.Phase.DYING, DeathShow.Phase.FLASHBACK, DeathShow.Phase.EYES]:
+		show.phase = phase
+		assert_true(show.covering())
+	show.phase = DeathShow.Phase.WAKING
+	assert_true(show.blocking())
+	assert_false(show.covering())
+	show.phase = DeathShow.Phase.IDLE
+	assert_false(show.covering())
 
 
-func test_wake_film_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
-	for info: Dictionary in DeathShow.conf().films:
-		var movie: VideoStream = load(DeathShow.FILM_PATH % str(info.file)) as VideoStream
-		assert_not_null(movie)
-		assert_true(movie is VideoStreamTheora)
+func test_headless_return_does_not_wait_for_the_eyes() -> void:
 	var show: DeathShow = DeathShow.new()
 	add_child_autofree(show)
 	assert_false(show.play_return())

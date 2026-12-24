@@ -104,4 +104,5 @@ func _capsule(root: Node3D, paint: ShaderMaterial) -> void:
 func _paint(mesh: MeshInstance3D, paint: ShaderMaterial) -> void:
 	mesh.material_override = paint
 	mesh.material_overlay = null
+	mesh.layers = 1 << (WorldView.DARK_LAYER - 1)  # подсказка игроку: глаза Ноя силуэт не видят
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

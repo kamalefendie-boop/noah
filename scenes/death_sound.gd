@@ -93,12 +93,12 @@ func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
 	_voice(_clips[key], gain, speed, &"Voices" if key in BREATH else &"Effects")
 
 
-## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише).
-func motif() -> void:
+## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише). from — с какой секунды.
+func motif(from: float = 0.0) -> void:
 	if _motif.stream == null:
 		return
 	_motif.volume_linear = DeathShow.num("motif", "gain") * _gain
-	_motif.play()
+	_motif.play(from)
 
 
 func listen() -> void:
