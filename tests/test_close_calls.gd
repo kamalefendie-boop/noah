@@ -224,6 +224,19 @@ func test_sleeping_through_it() -> void:
 	assert_eq(Head.skill_points, 1)
 
 
+## Беда и кончает арку: доживший до конца целым её обошёл, а предел стресса — не победа.
+func test_the_arc_ends_with_the_danger() -> void:
+	for limit: bool in [false, true]:
+		TestKit.reset()
+		_died("blade", "kind:goblin")
+		_danger(["flag:massacre", "at:noah," + PLACE], ["die:goblin_blade,kind:goblin"])
+		_stand(_above(PLACE, 1))
+		WorldState.flags["massacre"] = true
+		_minutes()
+		LoopManager.arc_end(Outcomes.worst_outcome(), limit)
+		assert_eq(Head.skill_points, 0 if limit else 1)
+
+
 # --- ловец ----------------------------------------------------------------------------------------
 
 

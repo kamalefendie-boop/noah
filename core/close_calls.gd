@@ -142,6 +142,15 @@ static func on_minute(s: int) -> void:
 			Head.close_calls[key] = t
 
 
+## Арка кончилась, а угроза ещё рядом: Ной дожил до конца целым — обошёл.
+static func settle() -> void:
+	for pair: Array in Growth.open_threats():
+		var t: Dictionary = Head.close_calls.get("%s|%s" % pair, IDLE)
+		if int(t["at"]) >= 0 and bool(t["seen"]) and not _struck(t):
+			Growth.dodged_pair(str(pair[0]), str(pair[1]))
+	Head.close_calls = {}
+
+
 static func _calm(t: Dictionary) -> void:
 	t["at"] = -1
 	t["off"] = 0

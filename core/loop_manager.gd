@@ -321,6 +321,8 @@ func arc_end(outcome: String, limit: bool = false) -> void:
 	WorldState.arc_outcome = outcome
 	if RunState.building or RunState.simulating:
 		return
+	if not limit:
+		CloseCalls.settle()  # арка кончилась посреди беды, а Ной жив — обошёл (#562)
 	var record: Dictionary = Outcomes.compose(outcome, limit)
 	Head.chronicle.append(record)
 	for e: Variant in record["legacy"]:
