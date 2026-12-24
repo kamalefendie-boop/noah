@@ -391,9 +391,14 @@ func _on_node_added(node: Node) -> void:
 		(node as SkillCards).picked.connect(func(_i: int) -> void: play("ui_card"))
 	elif node is DeathShow:
 		_show = node as DeathShow
-		_show.flashback_done.connect(func() -> void:
+		# Резкий возврат (#522): лагерь слышен в тот же миг, что и виден. Мягкий — сперва тишина.
+		_show.back_in_camp.connect(func() -> void:
 			_death = false
-			mood.returned())
+			mood.awake())
+		_show.flashback_done.connect(func() -> void:
+			if _death:
+				_death = false
+				mood.returned())
 	elif node is StartMenu:
 		_menu = node as StartMenu
 

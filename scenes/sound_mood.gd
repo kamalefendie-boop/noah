@@ -303,6 +303,15 @@ func returned() -> void:
 	_breaths = ((data.get("back", {}) as Dictionary).get("breaths", []) as Array).duplicate()
 
 
+## Глаза распахнулись — и сразу обычный день (#522): тишины нет, вдох Ноя играет сам показ.
+func awake() -> void:
+	calm()
+	music_left = num("back", "music", 14.0)
+	_breaths = []
+	sudden = true
+	Sfx.life.burst(num("back", "burst", 1.4))
+
+
 func _return(delta: float) -> void:
 	if silence_left <= 0.0:
 		return
