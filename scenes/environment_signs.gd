@@ -2,14 +2,16 @@ extends Node
 ## Показывает только наблюдаемые изменения. Цель наведения и её материал остаются у WorldView.
 const Props = preload("res://scenes/levels/camp_utensils.gd")
 const Painted = preload("res://scenes/levels/camp_objects.gd")
+const SPEAR: PackedScene = preload("res://assets/weapons/spear.glb")
 ## Что меняется → событие звука (data/sounds.json).
 const EVENTS: Dictionary[String, String] = {"butt": "pour_water", "cask": "empty_cask", "pots": "pots_fall",
 		"flap": "tent_flap"}
+## Языки костра: X, Z от середины и высота.
+const FLAMES: Array[Vector3] = [Vector3(-.12, -.06, .5), Vector3(.13, -.02, .42), Vector3(0, .07, .72)]
+const SMOKE := Color("d8cbb5d6")
 var _bodies: Dictionary[String, MeshInstance3D] = {}
 var _kinds: Dictionary[String, String] = {}
 var _shown: Dictionary[String, String] = {}
-var _lights: Array[String] = []
-var _time: float = 0.0
 var _sound: Dictionary[String, AudioStreamWAV] = {}
 
 
@@ -44,8 +46,6 @@ func bind(view: WorldView) -> void:
 		var body: MeshInstance3D = view._object_bodies[id]
 		_kinds[id] = kind
 		_bodies[id] = body
-		if kind in ["fire", "lantern"]:
-			_lights.append(id)
 		if kind == "fire":
 			_lift_cauldron(view, body)
 		if kind not in ["cask", "butt", "lance"] or not body.has_node("Appearance"):
@@ -66,29 +66,12 @@ func _lift_cauldron(view: WorldView, body: MeshInstance3D) -> void:
 		node.position.y = .99
 		var legs := Props.new()
 		body.add_child(legs)
-		for i: int in 3:
-			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0)
-			legs._vessel(legs, dir * .34 - Vector3.UP * .11, .04, .035, .68, Props.IRON)
+		legs._put(legs, "pot_stand", Vector3.DOWN * .45, 0., Vector3(1.4, .68, 1.4))
 		return
 
 
-func _process(delta: float) -> void:
-	_time += delta
+func _process(_delta: float) -> void:
 	_sync(not RunState.building and not RunState.simulating and not Replay.skipping_path())
-	for id: String in _lights:
-		var model: Node3D = _bodies[id].get_node("State")
-		var flame: Node3D = model.get_node_or_null("Flame")
-		if flame != null:
-			flame.scale.y = flame.scale.x * (1.0 + .13 * sin(13.0 * _time) + .09 * sin(21.0 * _time))
-		var smoke: Node3D = model.get_node_or_null("Smoke")
-		if smoke != null:
-			for puff: MeshInstance3D in smoke.get_children():
-				var t: float = fposmod(_time * .46 + puff.get_index() / 4.0, 1.0)
-				# Дым огибает край котла, затем его уносит вправо по экрану.
-				var drift: float = .24 + .62 * t + .05 * sin(10.0 * t)
-				puff.position = Vector3(drift, t * 1.66, -drift + .06 * cos(8.0 * t))
-				puff.scale = Vector3.ONE * (.45 + 1.25 * t)
-				puff.transparency = 1.0 - .58 * sin(PI * t)
 
 
 func _sync(feedback: bool) -> void:
@@ -128,83 +111,68 @@ func _build(model: Props, kind: String, state: String, original: Node3D) -> void
 					pot.position = Vector3(.38 * cos(angle), .03, .38 * sin(angle))
 					pot.rotation = Vector3(.16 + .87 * (i % 2), angle, .24)
 		"flap":
-			for side: int in [-1, 1]:
-				model._box(Vector3(side * .56, .8, 0), Vector3(.06, 1.6, .06), Props.OAK)
-			model._box(Vector3.UP * 1.55, Vector3(1.25, .08, .08), Props.RIM)
-			var h: float = 1.45 if state == "closed" else .18
-			for i: int in 7:
-				model._box(Vector3((i - 3) * .15, 1.5 - h * .5, (i % 2) * .045),
-						Vector3(.16, h, .065), "906048" if i % 2 == 0 else "70442e")
+			model._put(model, "flap_closed" if state == "closed" else "flap_open")
 		"butt":
-			if original is Painted:
-				(original as Painted).show_low(state == "empty")
-			else:
-				model._vessel(model, Vector3.UP * .33, .40, .45, .66, Props.OAK)
-				model._vessel(model, Vector3.UP * .67, .41, .41, .02, "211816" if state == "empty" else "3f5a66")
+			_painted(model, original, "water_butt").show_low(state == "empty")
 		"cask":
-			if original is Painted:
-				(original as Painted).show_full(state != "empty")
-				return
-			if original != null:
-				original.visible = state != "empty"
-			if original == null or state == "empty":
-				model._vessel(model, Vector3.UP * .41, .32, .36, .82, Props.OAK)
-				for y: float in [.1, .7, .82]:
-					model._vessel(model, Vector3.UP * y, .37, .37, .05, Props.IRON)
-				model._vessel(model, Vector3.UP * .85, .33, .33, .02, "211816" if state == "empty" else Props.RIM)
-				if state == "empty":
-					model._vessel(model, Vector3(.51, .04, 0), .3, .3, .05, Props.RIM)
+			_painted(model, original, "wine_cask").show_full(state != "empty")
 		"lance":
 			if original == null:
-				model._vessel(model, Vector3.UP * .87, .04, .035, 1.74, Props.OAK)
-				model._vessel(model, Vector3.UP * 1.86, .09, 0., .26, "b0a18a")
-			if state == "sawn":
-				model._vessel(model, Vector3.UP * .66, .05, .05, .04, "e3bf92")
-			if original != null:
+				var spear: Node3D = SPEAR.instantiate()
+				model.add_child(spear)
+				spear.position.y = .85
+			else:
 				model.rotation = original.rotation
+			if state == "sawn":
+				model._put(model, "saw_cut")
+
+
+## Бочка сюжета уже стоит; на площадке для проверок систем её ставим здесь.
+func _painted(model: Props, original: Node3D, kind: String) -> Painted:
+	if original is Painted:
+		return original as Painted
+	var made := Painted.new()
+	model.add_child(made)
+	made.setup(kind)
+	return made
 
 
 func _hearth(model: Props, lantern: bool, out: bool) -> void:
 	if lantern:
 		model._put(model, "lantern_post_out" if out else "lantern_post")
 	else:
-		if not out:
+		var pit := model._put(model, "campfire")
+		if out:
+			pit.get_node("Hot").hide()
+		else:
 			model.add_to_group(FireSound.GROUP)  # погас — модель меняется, и огонь смолкает
-		model._vessel(model, Vector3.UP * .055, .46, .42, .1, "29211e")
-		for i: int in 9:
-			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 9.0)
-			model._vessel(model, dir * .43 + Vector3.UP * .09, .153, .113, .16, "615853")
-			model._vessel(model, dir * (.12 + (i % 3) * .075) + Vector3.UP * .14,
-					.074, .054, .075, "bc5326" if i % 2 == 0 else "4a2d24")
 	var plume := Node3D.new()
 	plume.name = "Smoke" if out else "Flame"
 	model.add_child(plume)
-	plume.position.y = .18
-	if lantern:
-		plume.position = Vector3(.24, 1.27, 0)
-		plume.scale = Vector3.ONE * .16
+	plume.position = Vector3(.24, 1.25, 0) if lantern else Vector3.UP * .12
 	if out:
-		for i: int in 4:
-			var puff := SphereMesh.new()
-			puff.radius = .17
-			puff.height = .32
-			puff.radial_segments = 8
-			puff.rings = 4
-			var part: MeshInstance3D = model._piece(plume, puff, Vector3.ZERO, "d3cdc2")
-			(part.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			part.transparency = 1.0
+		_ink(plume, "smoke_loop", Vector3.UP * .45, .5 if lantern else 1.1, SMOKE, 0)
+	elif lantern:
+		_ink(plume, "fire_loop", Vector3.ZERO, .2, Color.WHITE, 0)
+	else:
+		for i: int in FLAMES.size():
+			var f: Vector3 = FLAMES[i]
+			_ink(plume, "fire_loop", Vector3(f.x, f.z * .342, f.y), f.z, Color.WHITE, i * 3)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color("ff9a48")
+		glow.light_energy = 1.5
+		glow.omni_range = 3.4
+		glow.position.y = .6
+		plume.add_child(glow)
+
+
+## Рисованные кадры огня и дыма — те же, что у больших костров лагеря.
+func _ink(parent: Node3D, id: String, at: Vector3, size: float, tint: Color, phase: int) -> void:
+	if not parent.is_inside_tree():
 		return
-	for i: int in 3:
-		var flame := CylinderMesh.new()
-		flame.top_radius = 0.0
-		flame.bottom_radius = .14
-		flame.height = .55 if i == 1 else .32
-		flame.radial_segments = 6
-		var part: MeshInstance3D = model._piece(plume, flame,
-				Vector3((i - 1) * .14, flame.height * .5, 0), "ffd287" if i == 1 else "e17329")
-		(part.material_override as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fx := InkFx.fly(parent, id, parent.global_position + at, Vector3.ZERO, id)
+	if fx != null:
+		fx.dress(size, tint, phase)
 
 
 func _respond(model: Node3D, kind: String, state: String) -> void:

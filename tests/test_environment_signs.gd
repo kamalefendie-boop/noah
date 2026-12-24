@@ -36,7 +36,7 @@ func test_visuals_follow_state_and_survive_restore_without_touching_world() -> v
 	var pots: Node3D = view._object_bodies.pots.get_node("State")
 	assert_gt(pots.get_child(0).position.distance_to(pots.get_child(1).position), .4)
 	var flap: Node3D = view._object_bodies.sivy_flap.get_node("State")
-	assert_gt(flap.get_child(3).mesh.size.y, 1.)
+	assert_gt((flap.get_child(0) as MeshInstance3D).mesh.get_aabb().size.y, 1.)
 	assert_eq(signs._shown.wine_barrel, "empty")
 	WorldState.objects.campfire = "lit"
 	signs._sync(false)

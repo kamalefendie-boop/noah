@@ -5,6 +5,7 @@ const Loose = preload("res://scenes/levels/loose_props.gd")
 const Utensils = preload("res://scenes/levels/camp_utensils.gd")
 const HandLoad = preload("res://scenes/levels/hand_load.gd")
 const HealerRoom = preload("res://scenes/levels/healer_room.gd")
+const Signs = preload("res://scenes/environment_signs.gd")
 const CampGrid = preload("res://scenes/levels/camp_grid.gd")
 
 
@@ -70,3 +71,36 @@ func test_ground_items_and_hands_in_the_camp() -> void:
 	assert_false(hands.thing.visible, "в бою и при падении руки свободны")
 	hands.update("", true, .1)
 	assert_null(hands.thing)
+
+
+## Предметы боя и знаки состояний — модели в каждом состоянии, а не цилиндры и шары (#619).
+func test_field_and_signs_have_no_plain_shapes() -> void:
+	TestKit.reset(12345, true)
+	var states: Dictionary[String, Array] = {"brazier": ["lit", "tipped"], "guy_rope": ["tight", "cut"],
+			"ford_rope": ["tight", "cut"], "stew": ["full", "spilled"]}
+	for visual: String in FieldProp.VISUALS:
+		for state: String in states[visual]:
+			WorldState.objects["probe"] = state
+			var prop := FieldProp.new()
+			add_child_autofree(prop)
+			prop.setup({"id": "probe", "visual": visual, "cell": [0, 0], "combat_actions": [{"rect": [1, 0, 3, 4]}]})
+			_only_models(prop, "%s %s" % [visual, state])
+	WorldState.objects.erase("probe")
+	TestKit.reset()
+	var view := WorldView.new()
+	add_child_autofree(view)
+	var signs := Signs.new()
+	view.add_child(signs)
+	signs.bind(view)
+	for id: String in signs._bodies:
+		for state: String in ArcData.objects().filter(func(o: Dictionary) -> bool: return o.id == id)[0].states:
+			WorldState.objects[id] = state
+			signs._sync(false)
+			var made: Node = view._object_bodies[id].get_node("State")
+			_only_models(made, "%s %s" % [id, state])
+
+
+func _only_models(root: Node, what: String) -> void:
+	var parts := root.find_children("*", "MeshInstance3D", true, false)
+	for part: MeshInstance3D in parts:
+		assert_true(part.mesh is ArrayMesh, what)

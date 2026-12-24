@@ -17,7 +17,10 @@ const EMBER_GLOW := 1.7
 ## Насколько ниже стоит вода, когда её мало, и насколько у́же там бочка.
 const LOW_DROP := .40
 const LOW_WIDTH := .93
+## Котёл на боку: лежит на камнях очага, горлом к −X.
+const TIPPED := Transform3D(Basis(Vector3.BACK, 1.28), Vector3(.10, .27, 0))
 var fill: MeshInstance3D
+var _parts: Dictionary[StringName, MeshInstance3D] = {}
 
 
 func setup(kind: String) -> void:
@@ -27,6 +30,7 @@ func setup(kind: String) -> void:
 	outline.albedo_color = Color(.012, .008, .006)
 	outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		_parts[part.name] = part
 		if part.name == &"Fill":
 			fill = part
 		var paint := ShaderMaterial.new()
@@ -50,3 +54,10 @@ func show_full(full: bool) -> void:
 func show_low(low: bool) -> void:
 	fill.position.y = -LOW_DROP if low else 0.0
 	fill.scale = Vector3(LOW_WIDTH, 1.0, LOW_WIDTH) if low else Vector3.ONE
+
+
+## Опрокинут: пуст, очаг под ним залит.
+func tip() -> void:
+	_parts[&"Body"].transform = TIPPED
+	_parts[&"Ember"].hide()
+	fill.hide()

@@ -48,7 +48,7 @@ func test_items_have_real_sizes() -> void:
 	var room: Node3D = scene.shelter.interior
 	var count: int = 0
 	for child: Node in room.get_children():
-		if child is MeshInstance3D:
+		if child is MeshInstance3D and child.name != &"Chest":
 			var quad: QuadMesh = child.mesh as QuadMesh
 			assert_gt(quad.size.x,.10,str(child.name))
 			assert_gt(quad.size.y,.10,str(child.name))
@@ -57,7 +57,7 @@ func test_items_have_real_sizes() -> void:
 			assert_not_null(child.material_override.albedo_texture)
 			count += 1
 	assert_eq(count,19)
-	assert_eq(room.get_node("Chest").get_child_count(),6)
+	assert_true((room.get_node("Chest") as MeshInstance3D).mesh is ArrayMesh, "сундук — модель, а не коробки")
 
 
 func test_walk_into_tent_and_stop() -> void:

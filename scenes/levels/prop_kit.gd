@@ -1,11 +1,16 @@
 extends RefCounted
-## Мелкие предметы лагеря из одного набора (tools/art/props/kit.py): одна развёртка, два материала на всё.
-## Имя вещи — имя узла в camp_kit.glb; начало координат у опоры, у инструментов — в ладони.
-const SHEET := preload("res://assets/props/camp_kit.png")
-const MODEL := preload("res://assets/props/camp_kit.glb")
+## Наборы предметов из Blender (tools/art/props/kit.py): лагерная мелочь и предметы боя с кострами.
+## У набора одна развёртка и два материала на всё. Имя вещи — имя узла в GLB; начало координат у опоры,
+## у инструментов — в ладони. «<вещь>_hot» — её угли: светят и ночью.
+const SETS: Array[Array] = [
+	[preload("res://assets/props/camp_kit.glb"), preload("res://assets/props/camp_kit.png")],
+	[preload("res://assets/props/field_kit.glb"), preload("res://assets/props/field_kit.png")]]
+const HOT := "_hot"
+const HOT_GLOW := 1.7
 const INK := preload("res://assets/props/prop_ink.gdshader")
 static var _meshes: Dictionary[String, Mesh] = {}
-static var _coats: Dictionary[float, ShaderMaterial] = {}
+static var _sheets: Dictionary[String, Texture2D] = {}
+static var _coats: Dictionary[Array, ShaderMaterial] = {}
 static var _outline: StandardMaterial3D
 
 
@@ -25,21 +30,27 @@ static func make(id: String, tone: float = 1.) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = _meshes[id]
 	for i: int in part.mesh.get_surface_count():
-		var coat: Material = _coat(tone)
+		var coat: Material = _coat(_sheets[id], HOT_GLOW if id.ends_with(HOT) else tone)
 		if part.mesh.surface_get_material(i).resource_name == "ink":
 			coat = _outline
 		part.set_surface_override_material(i, coat)
+	if _meshes.has(id + HOT):
+		var coals := make(id + HOT)
+		coals.name = "Hot"
+		coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.add_child(coals)
 	return part
 
 
-static func _coat(tone: float) -> ShaderMaterial:
-	if not _coats.has(tone):
+static func _coat(sheet: Texture2D, tone: float) -> ShaderMaterial:
+	var key := [sheet, tone]
+	if not _coats.has(key):
 		var paint := ShaderMaterial.new()
 		paint.shader = INK
-		paint.set_shader_parameter("paint", SHEET)
+		paint.set_shader_parameter("paint", sheet)
 		paint.set_shader_parameter("glow", tone)
-		_coats[tone] = paint
-	return _coats[tone]
+		_coats[key] = paint
+	return _coats[key]
 
 
 static func _load() -> void:
@@ -48,7 +59,9 @@ static func _load() -> void:
 	_outline = StandardMaterial3D.new()
 	_outline.albedo_color = Color(.012, .008, .006)
 	_outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var model := MODEL.instantiate()
-	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		_meshes[str(part.name)] = part.mesh
-	model.free()
+	for row: Array in SETS:
+		var model: Node = (row[0] as PackedScene).instantiate()
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			_meshes[str(part.name)] = part.mesh
+			_sheets[str(part.name)] = row[1]
+		model.free()

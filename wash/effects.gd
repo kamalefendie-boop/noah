@@ -6,6 +6,7 @@ var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 var view: Variant
 var camp: Node3D
 const Hearth = preload("res://wash/hearth.gd")
+const Kit = preload("res://scenes/levels/prop_kit.gd")
 var hearths: Array[Hearth] = []
 var fires: Array[Vector3] = []
 var plumes: Array[InkFx] = []
@@ -130,23 +131,10 @@ func _embers(at: Vector3, key: String, phase: int) -> Node3D:
 	var patch := Node3D.new()
 	add_child(patch)
 	glows.append(_glow(patch, at, 1.5))
-	var hot_coal := StandardMaterial3D.new()
-	hot_coal.albedo_color = Color("c94a16")
-	hot_coal.emission_enabled = true
-	hot_coal.emission = Color("ff5a14")
-	hot_coal.emission_energy_multiplier = 1.8
-	var ball := SphereMesh.new()
-	ball.radius = .05
-	ball.height = .08
-	ball.radial_segments = 6
-	ball.rings = 3
-	for i: int in 7:
-		var coal := MeshInstance3D.new()
-		coal.mesh = ball
-		coal.material_override = hot_coal
-		coal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		patch.add_child(coal)
-		coal.global_position = at + Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i + phase) * .115 * sqrt(i) + Vector3.UP * .035
+	var coals := Kit.make("embers")
+	patch.add_child(coals)
+	coals.global_position = at
+	coals.rotation.y = phase * .7
 	_flame(patch, at + Vector3(.1, .03, -.06), key, .34 + .02 * (phase % 6), phase)
 	return patch
 

@@ -5,6 +5,7 @@
 """
 import math, random, sys
 from pathlib import Path
+import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 sys.argv = [sys.argv[0], "none"]
 import build as B
@@ -17,12 +18,13 @@ B.SIZE = 2048
 s = Sheet("camp_kit")
 s.im = Image.new("RGB", (2048, 2048), T.INK)
 _pen = [0, 0, 0]
+ROW = [2048]
 
 
 def put(key, im):
     """Укладка листа полками."""
     w, h = im.size
-    if _pen[0]+w > 2048:
+    if _pen[0]+w > ROW[0]:
         _pen[0], _pen[1], _pen[2] = 0, _pen[1]+_pen[2]+4, 0
     s.put(key, im, (_pen[0], _pen[1]))
     _pen[0] += w+4
@@ -154,7 +156,7 @@ def turned(part, out, ins, prof, wall, n=18, m=None, fill=None, level=.7):
     mo.lathe(part, out, prof, n, m=m)
     mo.disc(part, out, prof[0][0], prof[0][1], n, m)
     r, h = prof[-1]
-    mo.lathe(part, "end" if out != "clay" and out != "clay2" and out != "pot" else out, [(r, h), (r-wall, h)], n, m=m)
+    mo.lathe(part, "end" if out in ("turned", "mug") else out, [(r, h), (r-wall, h)], n, m=m)
     z0 = prof[0][1]+wall
     inner = [(max(.004, B.interp(prof, z)-wall), z) for z in [z0]+[z for _, z in prof[1:-1] if z > z0+.004]+[h]]
     mo.lathe(part, ins, inner, n, inward=True, ink=False, m=m)
@@ -341,5 +343,221 @@ turned("basin", "iron", "iron", [(.13, 0), (.19, .04), (.215, .10), (.225, .11)]
 mo.tube("herb_line", "rope", [Vector((-.62+1.24*t, 0, -.05*math.sin(math.pi*t))) for t in [i/10 for i in range(11)]], .008, 6)
 for i, (x, k) in enumerate([(-.46, "green"), (-.22, "gold"), (.01, "gray"), (.23, "green"), (.45, "gold")]):
     bunch("herb_line", at(x, 0, -.05*math.sin(math.pi*(x+.62)/1.24)-.01, i), k, 20+i, 13, .24)
+
+# --- сундук в палатках: передок смотрит в −Y (в игре +Z)
+def arch(part, key, W, D, z, rise, grow=0., x=0., n=8):
+    """Крышка дугой вдоль X; grow — насколько полоса выступает над досками."""
+    P = [(-(D/2+grow)*math.cos(math.pi*i/n), z+(rise+grow)*math.sin(math.pi*i/n)) for i in range(n+1)]
+    for i, ((y0, z0), (y1, z1)) in enumerate(zip(P, P[1:])):
+        mo.face(part, [Vector((x-W/2, y0, z0)), Vector((x+W/2, y0, z0)), Vector((x+W/2, y1, z1)), Vector((x-W/2, y1, z1))],
+                [s.uv(key, 0, i/n), s.uv(key, 1, i/n), s.uv(key, 1, (i+1)/n), s.uv(key, 0, (i+1)/n)])
+    for e in (-1, 1):
+        ring = [Vector((x+e*W/2, y, q)) for y, q in P]
+        mo.face(part, ring if e < 0 else ring[::-1], [s.uv(key, .5+.45*y/D, .1+.8*(q-z)/max(rise, .01)) for y, q in (P if e < 0 else P[::-1])])
+box("chest", "plank2", (.62, .39, .25), at(z=.155)); arch("chest", "plank", .64, .41, .285, .115)
+box("chest", "beam", (.65, .42, .03), at(z=.275)); box("chest", "beam", (.60, .37, .03), at(z=.016))
+for x in (-.21, .21):
+    for f in (-1, 1): box("chest", "iron", (.045, .012, .27), at(x, f*.199, .15))
+    arch("chest", "iron", .045, .41, .285, .115, .010, x)
+for e in (-1, 1):
+    mo.tube("chest", "iron", [Vector((e*(.315+.035*math.sin(t)), .06*math.cos(t), .185)) for t in [math.pi*i/6 for i in range(7)]], .008, 6)
+box("chest", "steel", (.085, .016, .10), at(0, -.206, .262)); box("chest", "dark", (.016, .004, .03), at(0, -.216, .25))
+
+mo.export(.0065)
+
+# === Предметы боя и костры: свой лист field_kit. Узел …_hot светится сам (prop_kit.gd).
+s = Sheet("field_kit"); s.im = Image.new("RGB", (2048, 2048), T.INK); _pen[:] = [0, 0, 0]
+mo = Model(s); q = random.Random(619)
+
+
+def twist(size, c, seed):
+    im = T.swatch(size, c, seed, hatch=False); d = ImageDraw.Draw(im)
+    for x in range(-size[1], size[0]+size[1], 21):
+        d.line([(x, size[1]), (x+size[1], 0)], fill=T.INK, width=5); d.line([(x+7, size[1]), (x+7+size[1], 0)], fill=tuple(min(255, int(k*1.3)) for k in c), width=3)
+    return im
+
+
+# Упавшее полотнище: одна и та же функция высоты лепит сетку и кладёт тень со штрихом в рисунок.
+CW, CD = 4., 5.
+_w = [[(r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(0, 6.28)) for _ in range(7)] for r in [random.Random(k) for k in (3, 8, 21, 34)]]
+def field(x, y, k, f):
+    """Плавный неровный шум из волн разных направлений: повторов на полотнище не видно."""
+    return sum(np.sin(f*(a*x+b*y)+c) for a, b, c in _w[k])/2.6
+def folds(x, y):
+    wx, wy = x+.35*field(x, y, 3, 1.6), y+.35*field(y, x, 3, 1.6)
+    big = np.clip(1-np.abs(field(wx, wy, 0, 2.1))*2.1, 0, 1)**1.6      # редкие острые заломы
+    small = np.clip(1-np.abs(field(wx, wy, 1, 4.6))*2.6, 0, 1)**1.8    # частые мелкие
+    lift = .5+.5*np.clip(field(x, y, 2, 1.1), -1, 1)
+    return .010+.085*big*(.35+.65*lift)+.028*small+.035*lift
+def canvas(w, h):
+    src = Image.open(T.ROOT/"assets/tent/canvas.png").convert("RGB").resize((w, h), Image.LANCZOS)
+    gx, gy = np.meshgrid((np.arange(w)/w-.5)*CW, (.5-np.arange(h)/h)*CD)
+    z = folds(gx, gy); k = CW/w
+    dy, dx = np.gradient(z, k); slope = (dx*.8-dy*.6)          # свет слева сверху
+    shade = np.clip(.84+.95*slope, .26, 1.08)*np.clip(.55+4.*z, .5, 1.)
+    a = np.asarray(src).astype(np.float32)*np.array((.78, .72, .64), np.float32)*shade[..., None]
+    im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); r = random.Random(5)
+    for _ in range(17000):  # штрих ложится в теневую сторону складки
+        x, y = r.randrange(w), r.randrange(h)
+        if slope[y, x] < -.10:
+            L = r.uniform(5, 17); g = np.array((dx[y, x], -dy[y, x])); g = g/(np.hypot(*g)+1e-6)
+            d.line([(x, y), (x+g[0]*L, y+g[1]*L)], fill=T.INK, width=r.choice([2, 2, 3]))
+    crest = (z > np.roll(z, 2, 0)) & (z > np.roll(z, -2, 0)) & (z > .085)
+    for y, x in np.argwhere(crest & (slope < .05))[::5]: d.ellipse((x-1, y-1, x+1.6, y+1.6), fill=T.INK)  # тушь по залому
+    for _ in range(26):    # грязь
+        x, y, c = r.uniform(0, w), r.uniform(0, h), r.uniform(5, 26)
+        for _ in range(60): d.point((x+r.gauss(0, c), y+r.gauss(0, c)), fill=(52, 36, 25))
+    return im
+s.put("canvas", canvas(1040, 1300), (1008, 0)); ROW[0] = 1004  # полотнище справа, мелочь полками слева
+put("iron", T.iron((512, 160), 0, 201, (84, 76, 70))); put("band", T.iron((512, 40), 10, 202, (104, 94, 84)))
+put("soot", T.shade_row(T.iron((512, 160), 0, 203, (52, 45, 41)), .999, .5, .6, up=True))
+put("oak", T.staves((256, 420), 2, (138, 98, 62), seed=204)); put("rings", rings(160, (186, 142, 92), 205))
+put("rope", twist((160, 64), (178, 146, 94), 206)); put("rope2", twist((160, 64), (150, 118, 74), 207))
+put("ash", T.swatch((256, 256), (74, 66, 59), 208, spots=[(26, 20, 17), (142, 131, 117)]))
+put("char", T.swatch((128, 128), (44, 35, 30), 209, spots=[(82, 72, 64)])); put("log", T.staves((160, 256), 4, (62, 46, 36), seed=210, light=.7))
+put("ember", T.swatch((160, 160), (168, 50, 18), 211, spots=[(222, 116, 42), (44, 18, 13), (44, 18, 13)])); put("bright", T.swatch((96, 96), (226, 124, 44), 212, spots=[(120, 40, 18)]))
+put("stone", T.stone((256, 160))); put("stone2", T.shade_row(T.stone((256, 160)), .0, .6, .8))
+put("red", cloth((160, 200), (150, 48, 38), 213)); put("linen", cloth((160, 200), (196, 180, 150), 214))
+put("stew", T.stew(300, 218)); put("meat", T.swatch((128, 128), (128, 66, 44), 219, spots=[(182, 116, 82)])); put("turnip", T.swatch((128, 128), (222, 204, 170), 220, spots=[(150, 92, 116)])); put("carrot", T.swatch((96, 96), (190, 98, 34), 221))
+put("pale", T.swatch((96, 96), (232, 196, 146), 215)); put("furl", T.shade_row(T.shade_row(cloth((512, 420), (126, 103, 74), 216), .62, .10, .6), .22, .10, .6)); put("steel", T.iron((128, 64), 0, 217, (150, 144, 134)))
+assert _pen[1]+_pen[2] <= 2048, _pen
+
+
+def coals(part, hot, R, n, z, dome=0., size=(.026, .05), seed=1, warm=2):
+    """Россыпь или горка углей: каждый третий потух."""
+    r = random.Random(seed)
+    for i in range(n):
+        a, d = i*2.4+r.uniform(-.3, .3), R*math.sqrt((i+.5)/n); k = r.uniform(*size)
+        m = at(d*math.cos(a), d*math.sin(a), z+dome*(1-(d/R)**2), r.uniform(0, 6), r.uniform(-.5, .5), 0, (k*1.25, k, k*.85))
+        on = i % 3 < warm
+        mo.lump(hot if on else part, ("bright" if i % 5 == 0 else "ember") if on else "char", m, seed*100+i, .8, 7, .16)
+
+
+def pan(part, m):
+    """Чаша жаровни: кованый короб, обручи, рёбра, заклёпки."""
+    prof = [(.15, .0), (.25, .03), (.33, .12), (.375, .24)]
+    mo.lathe(part, "soot", prof, 20, m=m); mo.disc(part, "soot", .15, .0, 20, m@at(k=(1, 1, -1)))
+    mo.lathe(part, "band", [(.372, .215), (.398, .222), (.398, .262), (.35, .262), (.345, .225)], 20, m=m)
+    mo.lathe(part, "iron", [(.12, .03), (.29, .12), (.348, .245)], 20, inward=True, ink=False, m=m); mo.disc(part, "ash", .13, .03, 20, m)
+    for i in range(6):
+        a = TAU*i/6+.26; c = Vector((math.cos(a), math.sin(a), 0))
+        mo.tube(part, "iron", [m@(c*(r+.012)+Z*z) for r, z in prof], .014, 6)
+    for i in (0, 1):
+        a = math.pi*i; c, t = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        mo.tube(part, "iron", [m@(c*(.392+.075*math.sin(k))+t*.085*math.cos(k)+Z*.235) for k in [math.pi*j/7 for j in range(8)]], .012, 6)
+
+
+def legs(part, m):
+    for i in range(3):
+        a = TAU*i/3+.5; c = Vector((math.cos(a), math.sin(a), 0))
+        mo.tube(part, "iron", [m@(c*r+Z*z) for r, z in ((.24, .52), (.27, .36), (.33, .14), (.37, .02), (.43, .025))], .021, 7)
+    mo.lathe(part, "band", [(.262, .30), (.29, .30), (.29, .325), (.262, .325)], 18, m=m)
+
+
+legs("brazier", at()); pan("brazier", at(z=.47))
+mo.disc("brazier", "ash", .33, .655, 20, ink=False, wave=.012)
+coals("brazier", "brazier_hot", .30, 44, .665, .075, (.032, .055), 3)
+over = at(.05, 0, .37, .25)@Matrix.Rotation(-1.42, 4, "Y")@at(z=-.50)   # горлом туда, куда высыпались угли
+legs("brazier_tipped", over); pan("brazier_tipped", over@at(z=.47))
+mo.disc("brazier_tipped", "ash", .30, .010, 16, at(-.42, -.08, 0, .4, k=(1.25, .8, 1)), wave=.006)
+coals("brazier_tipped", "brazier_tipped_hot", .26, 16, .03, 0., (.022, .04), 5, 0)
+mo.disc("embers", "ash", .25, .010, 14, at(k=(1.05, .9, 1)), wave=.005)
+coals("embers", "embers_hot", .25, 22, .028, .012, (.024, .044), 7)
+
+# Костёр: кольцо камней, зола, скрещённые головни.
+mo.disc("campfire", "ash", .42, .016, 24, wave=.006)
+for i in range(10):
+    a = TAU*i/10+q.uniform(-.07, .07); r = q.uniform(.095, .135)
+    mo.lump("campfire", "stone" if i % 3 else "stone2", at(.45*math.cos(a), .45*math.sin(a), r*.35, a+q.uniform(-.4, .4), k=(r*.85, r*q.uniform(1., 1.3), r*q.uniform(.75, 1.05))), 30+i, .8, 8, .17)
+for i in range(6):
+    a = TAU*i/6+.35; A = Vector((.36*math.cos(a), .36*math.sin(a), .05)); C = Vector((.05*math.cos(a+1.2), .05*math.sin(a+1.2), .25+.02*(i % 2)))
+    mo.rod("campfire", "log", A, C, .043, .026, 8); mo.disc("campfire", "rings", .041, 0, 8, Matrix.Translation(A)@(A-C).to_track_quat("Z", "Y").to_matrix().to_4x4()@at(z=.003), ink=True)
+coals("campfire", "campfire_hot", .30, 40, .035, .05, (.024, .046), 11)
+
+# Колышек с растяжкой, мачта со свёрнутым полотнищем; игровая +Z — это −Y здесь.
+def coil(part, x, y, key="rope"):
+    pts = [Vector((x+(.10+.012*(t//TAU)+.012*math.sin(3*t))*math.cos(t), y+(.085+.012*(t//TAU))*math.sin(t), .02+.0085*t/TAU*2)) for t in [TAU*i/14 for i in range(43)]]
+    mo.tube(part, key, pts, .015, 6)
+def tail(part, pts, key="rope", r=.014):
+    P = [Vector(p) for p in pts]; out = []
+    for i in range(len(P)-1):
+        a, b, c, d = P[max(i-1, 0)], P[i], P[i+1], P[min(i+2, len(P)-1)]
+        out += [.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3) for t in [j/6 for j in range(6)]]
+    mo.tube(part, key, out+[P[-1]], r, 6)
+def stake(part):
+    mo.rod(part, "oak", (.02, .06, -.02), (-.02, -.10, .40), .045, .038, 8); mo.disc(part, "rings", .037, 0, 8, Matrix.Translation((-.02, -.10, .402)), ink=True)
+    for k in range(3): mo.lathe(part, "rope", [(.05, -.014), (.062, 0), (.05, .014)], 10, m=at(-.006, -.045+.0, .262+.026*k, 0, .36))
+MAST = Vector((0, -1.2, 0))
+def mast(part):
+    mo.rod(part, "oak", MAST, MAST+Z*2.12, .056, .044, 9); mo.disc(part, "rings", .043, 2.122, 9, Matrix.Translation(MAST), ink=True)
+    for k in range(3): mo.lathe(part, "rope", [(.05, -.014), (.063, 0), (.05, .014)], 10, m=Matrix.Translation(MAST+Z*(1.96+.026*k)))
+stake("guy_tight"); mast("guy_tight")
+tail("guy_tight", [(-.006, -.05, .29), (0, -.42, .80), (0, -.80, 1.36), MAST+Vector((0, .05, 1.97))])
+mo.lathe("guy_tight", "furl", [(.06, .50), (.12, .56), (.16, .70), (.165, .84), (.135, .95), (.098, 1.02), (.13, 1.09), (.165, 1.2), (.165, 1.36), (.13, 1.49), (.088, 1.56), (.115, 1.64), (.11, 1.76), (.055, 1.9)], 40, m=Matrix.Translation(MAST),
+         wave=lambda a, r, z, j: (r*(1+.17*(1-abs(math.sin(4.5*a+1.4*z)))-.06+.05*math.sin(3*a+5*z)), z+(.05*math.sin(3*a) if j == 0 else 0)))
+for z, r in ((1.02, .112), (1.56, .102)): mo.lathe("guy_tight", "rope2", [(r-.01, z-.03), (r+.016, z-.012), (r+.016, z+.012), (r-.01, z+.03)], 14, m=Matrix.Translation(MAST))
+stake("guy_cut"); mast("guy_cut")
+tail("guy_cut", [(-.006, -.05, .29), (.10, -.14, .12), (.22, -.20, .018), (.36, -.12, .016), (.44, -.26, .016)])
+tail("guy_cut", [MAST+Vector((0, .05, 1.97)), MAST+Vector((.05, .10, 1.6)), MAST+Vector((.075, .07, 1.2)), MAST+Vector((.05, .09, .95))])
+
+NX, NY = 44, 54
+def sheet_at(i, j):
+    u, v = i/NX, j/NY; x, y = (u-.5)*CW, (v-.5)*CD
+    e = min(u, 1-u, v, 1-v)
+    rag = .10*math.sin(5.1*x+1)+.09*math.sin(4.3*y+2)+.05*math.sin(11*x+9*y)
+    k = 1-(.055+.045*rag/.2)*max(0, 1-e*7)
+    z = float(folds(np.float64(x), np.float64(y)))*min(1., e*9)
+    return Vector((x*k, y*k, z+.004)), s.uv("canvas", u, v)
+grid = [[sheet_at(i, j) for j in range(NY+1)] for i in range(NX+1)]
+for i in range(NX):
+    for j in range(NY):
+        c = [grid[i][j], grid[i+1][j], grid[i+1][j+1], grid[i][j+1]]
+        mo.face("fallen_canvas", [p for p, _ in c], [w for _, w in c])
+
+# Брод: столб с намотанной верёвкой, верёвка длиной 1 м вдоль X (в игре тянется до второго столба), обрезок.
+mo.rod("ford_post", "oak", (0, 0, -.1), (.015, .01, .86), .078, .062, 10); mo.disc("ford_post", "rings", .061, .862, 10, at(.015, .01, 0), ink=True)
+for k in range(5): mo.lathe("ford_post", "rope", [(.066, -.016), (.088, 0), (.066, .016)], 12, m=at(.008, .005, .44+.028*k, 0, .05*(-1)**k))
+span = [Vector((t, 0, .50-.10*(1-(2*t-1)**2))) for t in [i/24 for i in range(25)]]
+mo.tube("ford_rope", "rope", span, .022, 7)
+def rag(part, key, x, z, L, m=Matrix()):
+    for f in (0, 1):
+        P = lambda a, b: m@Vector((x+a*.5*(1-.35*b)*.9+.02*math.sin(4*b), (.026+.03*b)*(1 if f else -1), z+.026-L*b*(1 if f else .8)))
+        for i in range(4):
+            b0, b1 = i/4, (i+1)/4; A = [P(-.09, b0), P(.09, b0), P(.09, b1), P(-.09, b1)]; U = [s.uv(key, *w) for w in ((0, 1-b0), (1, 1-b0), (1, 1-b1), (0, 1-b1))]
+            mo.face(part, A if f else A[::-1], U if f else U[::-1])
+rag("ford_rope", "red", .34, .50-.10*(1-(2*.34-1)**2), .24); rag("ford_rope", "linen", .67, .50-.10*(1-(2*.67-1)**2), .20)
+tail("ford_cut", [(.06, 0, .50), (.17, -.02, .30), (.26, -.08, .05), (.42, -.10, .018), (.56, .02, .018), (.70, -.06, .018), (.86, .0, .018)], r=.02)
+coil("ford_cut", .22, .22)
+
+# Полог палатки: косяки, перекладина, полотно задёрнуто или подвязано.
+for name in ("flap_closed", "flap_open"):
+    for e in (-1, 1): mo.rod(name, "oak", (e*.56, 0, 0), (e*.54, 0, 1.62), .042, .034, 8)
+    mo.rod(name, "oak", (-.66, 0, 1.55), (.66, 0, 1.56), .034, .034, 8)
+    for e in (-1, 1): mo.lathe(name, "rope", [(.036, -.04), (.052, 0), (.036, .04)], 10, m=at(e*.55, 0, 1.555)@Matrix.Rotation(math.pi/2, 4, "Y"))
+def curtain(part, x0, x1, tie):
+    N, M = 26, 12
+    def P(i, j):
+        u, v = i/N, j/M; w = 1. if tie is None else 1-.74*math.exp(-((v-.55)/.2)**2)-.25*max(0, v-.55)
+        x = x0+(x1-x0)*u*w; return Vector((x, -.035-.035*math.sin(TAU*6*u)*(.5+.5*v), 1.53-1.47*v+.015*math.sin(9*u)*v))
+    for i in range(N):
+        for j in range(M):
+            A = [P(i, j+1), P(i+1, j+1), P(i+1, j), P(i, j)]; U = [s.uv("canvas", .02+.36*(i+a)/N, .97-.55*(j+b)/M) for a, b in ((0, 1), (1, 1), (1, 0), (0, 0))]
+            mo.face(part, A, U); mo.face(part, A[::-1], U[::-1], False)
+curtain("flap_closed", -.52, .52, None); curtain("flap_open", -.52, .30, .55)
+mo.lathe("flap_open", "rope2", [(.07, -.02), (.09, 0), (.07, .02)], 12, m=at(-.42, -.035, .75, k=(1.25, .8, 1)))
+
+# Варево из опрокинутого котла: лужа и куски.
+lip = lambda a, r, z, j: (r*(1+.16*math.sin(2*a+.6)+.10*math.sin(3*a+2)+.05*math.sin(7*a)), z)
+mo.lathe("stew_spill", "stew", [(.40, .004), (.375, .022)], 40, wave=lip, m=at(k=(1.15, .9, 1)))
+for i in range(40):
+    A, C = [(lambda a: (lambda r: Vector((1.15*r*math.cos(a), .9*r*math.sin(a), .022)))(lip(a, .375, 0, 0)[0]))(TAU*(i+e)/40) for e in (0, 1)]
+    mo.face("stew_spill", [Vector((0, 0, .026)), A, C], [s.uv("stew", .5, .5)]+[s.uv("stew", .5+p.x*.88, .5+p.y*.88) for p in (A, C)], False)
+for i in range(13):
+    a, d = i*2.4, .29*math.sqrt((i+.5)/13); key, r = [("meat", .056), ("turnip", .046), ("carrot", .034)][i % 3]
+    mo.lump("stew_spill", key, at(1.1*d*math.cos(a), .9*d*math.sin(a), .03, a, k=(r*1.15, r*.9, r*.8)), 90+i, .6, 10, .1)
+
+# Подпиленное древко: свежий распил и опилки у земли.
+mo.lathe("saw_cut", "pale", [(.030, -.022), (.034, -.012), (.034, .012), (.030, .022)], 12, m=at(z=.66))
+for i in range(16): a, r = i*2.4, .035*math.sqrt(i); mo.lump("saw_cut", "pale", at(r*math.cos(a), r*math.sin(a), .006, i, k=(.02, .014, .008)), i, .8, 6)
 
 mo.export(.0065)
