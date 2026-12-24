@@ -11,21 +11,34 @@ extends CanvasLayer
 ## 2. При возврате — непрерывный повтор глазами Ноя. Старые снимки без меток — нарезка
 ##    с ограничением резких смен по ux U29. Чернильный шейдер общий для обоих вариантов.
 ##    «Спокойный флешбек» (Settings.calm_flashback) — кадры дольше, без врезок, переходы плавные.
-## 3. Сердцебиение, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
+## 3. Ролик «глаза Ноя» под стук сердца, затем пробуждение — вдох, движение к месту раны, взгляд на руки и отъезд камеры.
 ## 4. Фантомная боль — портретом Ноя (лицо phantom.face и оттенок), пока не пройдут phantom.seconds
 ##    игры после возврата: камп читает noah_face() и phantom_tint(). Край экрана занят тоном места.
 ## Без графики (headless) ничего не снимается и не пишется; показ выключен (force_show — для тестов).
 
 signal death_shown
 signal flashback_done
+## Глаза распахнулись — и сразу лагерь (#522): мир снова идёт, а Ной ещё не вдохнул.
+signal back_in_camp
 
-enum Phase { IDLE, DYING, FLASHBACK, HEARTBEAT, WAKING }
+enum Phase { IDLE, DYING, FLASHBACK, EYES, WAKING }
 
-const HEARTBEAT: String = "res://assets/video/noah_heartbeat.ogv"
-const HEARTBEAT_TIMEOUT: float = 5.1  # пять секунд ролика и запас на последний кадр
-var _heartbeat: VideoStreamPlayer
+## Возврат (решение автора 24.12.2026, #522): воспоминание идёт под закрытыми веками Ноя и обрывается
+## на полуслове, когда глаза распахнулись; ещё миг — и без затемнения обычный день. Глаза — рисунок
+## автора, удар сердца в звуке возврата приходится на этот миг. Числа — раздел eyes.
+const EYES_PATH: String = "res://assets/video/eyes/%s"
+var _eyes: TextureRect
+var _eyes_closed: Texture2D
+var _eyes_open: Texture2D
+var _beat: AudioStreamPlayer
 var _cinema: ColorRect
-var _movie_time: float = 0.0
+var _day: ColorRect
+var _eye_time: float = 0.0  # от мига, когда глаза распахнулись; меньше нуля — ещё закрыты
+var _open_at: float = 0.0  # секунда воспоминания, на которой оно обрывается
+var _under_lids: bool = false
+var _shut: float = 0.0
+var _hard: bool = false
+var _gasped: bool = false
 
 const Memory = preload("res://scenes/death_memory.gd")
 const Sound = preload("res://scenes/death_sound.gd")
@@ -54,8 +67,6 @@ const MOTIF_PATH: String = "res://assets/audio/return/motif_%s.wav"
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
 const FRAMES_DIR: String = "user://deaths/"
-## Звук открыт: срез фильтра выше слышимого.
-const OPEN_HZ: float = 20500.0
 const INK_SHADER: String = "res://shaders/death_ink.gdshader"
 const FLASHBACK_SHADER: String = "res://shaders/flashback.gdshader"
 const INK: Color = Color(0.05, 0.04, 0.035)
@@ -83,6 +94,7 @@ var _flash_mat: ShaderMaterial
 var _cuts: Array[Dictionary] = []
 var _cut_i: int = -1
 var _cut_t: float = 0.0
+var _cut_all: float = 0.0  # от начала воспоминания (_cut_t у нарезки сбрасывается)
 var _film: Array[String] = []
 var _times: Array[float] = []
 var _frame_i: int = -1
@@ -160,6 +172,25 @@ static func check_motif() -> Array[String]:
 	return errors
 
 
+## Ошибки раздела eyes: рисунки и удар на месте, веки закрываются раньше обрыва.
+static func check_eyes() -> Array[String]:
+	var errors: Array[String] = []
+	for file: String in ["closed.png", "open.png", "beat.wav"]:
+		if not ResourceLoader.exists(EYES_PATH % file):
+			errors.append("death_show.json: нет файла %s" % (EYES_PATH % file))
+	var d: Dictionary = conf().get("eyes", {})
+	for key: String in ["closed", "rise", "horror", "alone", "breathless", "wake", "day_seconds", "closed_width", "open_width", "memory_dim"]:
+		if not (d.get(key) is float) or float(d[key]) <= 0.0:
+			return errors + (["death_show.json: eyes.%s — число больше 0" % key] as Array[String])
+	if float(d.rise) >= float(d.closed) or float(d.closed) >= num("memory", "repeat_length") - num("memory", "hold"):
+		errors.append("death_show.json: eyes.closed — внутри воспоминания и дольше eyes.rise")
+	if float(d.breathless) >= float(d.wake):
+		errors.append("death_show.json: eyes.breathless — меньше eyes.wake")
+	if float(d.get("alone_from", 0)) < 2.0:
+		errors.append("death_show.json: eyes.alone_from — от 2")
+	return errors
+
+
 ## Ошибки данных подачи (тест): всё, что читает сцена, на месте и в своих пределах.
 static func check() -> Array[String]:
 	var errors: Array[String] = []
@@ -187,6 +218,7 @@ static func check() -> Array[String]:
 	if not (conf().get("keep_deaths") is float) or int(conf().get("keep_deaths", 0)) < 1:
 		errors.append("death_show.json: keep_deaths — целое от 1")
 	errors.append_array(check_motif())
+	errors.append_array(check_eyes())
 	if errors.is_empty():
 		var memory: Dictionary = conf().memory
 		for field: String in need.memory:
@@ -293,6 +325,25 @@ func _ready() -> void:
 	_cinema.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cinema.hide()
 	add_child(_cinema)
+	_eyes = TextureRect.new()
+	_eyes.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_eyes.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_eyes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_eyes.hide()
+	add_child(_eyes)
+	_day = ColorRect.new()
+	_day.color = Color(1.0, 0.94, 0.80)
+	_day.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_day.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_day.hide()
+	add_child(_day)
+	if can_capture():
+		_eyes_closed = load(EYES_PATH % "closed.png")
+		_eyes_open = load(EYES_PATH % "open.png")
+		_beat = AudioStreamPlayer.new()
+		_beat.bus = &"Effects"
+		_beat.stream = load(EYES_PATH % "beat.wav")
+		add_child(_beat)
 	# Пока идёт показ, клики до интерфейса не доходят (клавиши камп не принимает сам).
 	_blocker = Control.new()
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -372,6 +423,11 @@ func enabled() -> bool:
 
 
 ## Идёт показ или флешбек: часы стоят, ввод не принимается.
+## Показ закрывает собой игру. Уже в лагере (Ной переводит дух) — нет: мир идёт, слышны слова.
+func covering() -> bool:
+	return blocking() and phase != Phase.WAKING
+
+
 func blocking() -> bool:
 	return phase != Phase.IDLE
 
@@ -450,11 +506,8 @@ func _process(delta: float) -> void:
 			_record(delta)
 		Phase.WAKING:
 			_advance_wake(delta)
-		Phase.HEARTBEAT:
-			_movie_time += delta
-			# Отказ декодера не должен навсегда запирать ввод.
-			if not _heartbeat.is_playing() or _movie_time > HEARTBEAT_TIMEOUT:
-				_end_heartbeat()
+		Phase.EYES:
+			_advance_eyes(delta)
 		Phase.DYING:
 			_advance_dying(delta)
 		Phase.FLASHBACK:
@@ -757,6 +810,9 @@ func play_flashback(n: int = -1) -> bool:
 	var last: Array[String] = frames_of(n)
 	if last.is_empty():
 		return false
+	# Одна и та же смерть снова и снова: вспоминать нечего, только глаза.
+	if can_capture() and times_died(n) >= int(num("eyes", "alone_from")):
+		return _eyes_alone()
 	_calm = Settings.calm_flashback_on()
 	var stages: int = maxi(1, Development.stages.size())
 	_times = []
@@ -802,8 +858,12 @@ func play_flashback(n: int = -1) -> bool:
 	_flash_mat.set_shader_parameter("fade", 1.0)
 	_cut_i = -1
 	_cut_t = 0.0
+	_cut_all = 0.0
 	var duration: float = cuts_length(_cuts) if _times.is_empty() else _times[-1]
 	_flash_left = (_memory.duration if _edited else duration) + fade_seconds()
+	_under_lids = can_capture()
+	_shut = 0.0
+	_open_at = _memory.finish if _edited else duration
 	_flash_mat.set_shader_parameter("cinema", _edited)
 	_flash_mat.set_shader_parameter("echo_mix", 0.0)
 	phase = Phase.FLASHBACK
@@ -895,11 +955,11 @@ func _effects(t: float) -> void:
 	var distance: float = absf(t - _memory.lead)
 	var shock: float = 1.0 - smoothstep(0.0, 0.31, distance)
 	var blink: float = 1.0 - smoothstep(0.0, 0.095, absf(t - _memory.impact - 0.075))
-	var end: float = smoothstep(_memory.finish - 0.14, _memory.duration, t)
+	var end: float = 0.0 if _under_lids else smoothstep(_memory.finish - 0.14, _memory.duration, t)
 	_flash_mat.set_shader_parameter("shock", shock)
 	_flash_mat.set_shader_parameter("blink", maxf(blink * 0.89, end))
 	_flash_mat.set_shader_parameter("vignette", smoothstep(_memory.lead, _memory.finish, t))
-	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t))
+	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t) * (1.0 - num("eyes", "memory_dim") * _shut))
 	if t >= _memory.lead and not _impact_sound:
 		_impact_sound = true
 		if _sound != null:
@@ -918,6 +978,19 @@ func _advance_flashback(delta: float) -> void:
 	_flash_left -= delta
 	_motif_check()
 	_cut_t += delta
+	_cut_all += delta
+	if _under_lids:
+		var left: float = _open_at - _cut_all
+		if left <= 0.0:
+			_open_eyes()
+			return
+		_shut = smoothstep(0.0, num("eyes", "rise"), num("eyes", "closed") - left)
+		_eyes.visible = _shut > 0.0
+		_eyes.texture = _eyes_closed
+		_eyes.modulate.a = _shut
+		_eyes_place(num("eyes", "closed_width") * (1.0 if _calm else 1.0 - 0.02 * left))
+		if not _edited:
+			_flash_mat.set_shader_parameter("fade", 1.0 - num("eyes", "memory_dim") * _shut)
 	if not _times.is_empty():
 		_seek_frame(_cut_t)
 		if _edited:
@@ -942,10 +1015,17 @@ func _advance_flashback(delta: float) -> void:
 		_end_flashback()
 
 
-## Фирменный звук возврата: запускается так, чтобы его обрыв пришёлся на конец флешбека
-## (motif.cut секунд до конца); если флешбек короче — сразу. Один раз за флешбек.
+## За сколько секунд до конца флешбека пускать звук возврата: удар сердца в нём (motif.heart после
+## обрыва) приходится на миг, когда глаза распахнулись.
+func motif_lead() -> float:
+	if not _under_lids:
+		return num("motif", "cut")
+	return num("motif", "cut") + num("motif", "heart") + _flash_left + _cut_all - _open_at
+
+
+## Фирменный звук возврата: если флешбек короче motif_lead — сразу. Один раз за флешбек.
 func _motif_check() -> void:
-	if _motif_played or _flash_left > num("motif", "cut"):
+	if _motif_played or _flash_left > motif_lead():
 		return
 	_motif_played = true
 	if _sound != null:
@@ -963,8 +1043,77 @@ func _calm_blend(seconds: float) -> void:
 		_flash_bg.modulate.a = rise
 
 
+func _eyes_place(width: float) -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var wide: float = screen.x * width
+	_eyes.size = Vector2(wide, wide * _eyes_closed.get_height() / float(_eyes_closed.get_width()))
+	_eyes.position = ((screen - _eyes.size) / 2.0).round()
+
+
+## Закрытые глаза в темноте, без воспоминания: частая смерть или кадров нет.
+func _eyes_alone() -> bool:
+	if not can_capture():
+		return false
+	var last: Dictionary = Head.last_death()
+	_calm = Settings.calm_flashback_on()
+	_repeat = not bool(last.get("new", true))
+	_recall_way = str(last.get("way", ""))
+	_stress = Growth.stage_index()
+	_eye_time = -num("eyes", "alone")
+	_cinema.show()
+	_eyes.texture = _eyes_closed
+	_eyes.modulate.a = 0.0
+	_eyes.show()
+	_eyes_place(num("eyes", "closed_width"))
+	_blocker.show()
+	_blocker.grab_focus()
+	_sound.silence()
+	_sound.motif(num("motif", "cut") + num("motif", "heart") + _eye_time)
+	phase = Phase.EYES
+	return true
+
+
+## Глаза распахнулись: воспоминание оборвано на полуслове, остаётся один удар сердца.
+func _open_eyes() -> void:
+	_drop_flash()
+	_cinema.show()
+	_eyes.texture = _eyes_open
+	_eyes.modulate.a = 1.0
+	_eyes.show()
+	_eyes_place(num("eyes", "closed_width" if _calm else "open_width"))
+	_sound.silence()
+	_beat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
+	_beat.play()
+	_eye_time = 0.0
+	phase = Phase.EYES
+
+
+func _advance_eyes(delta: float) -> void:
+	var before: float = _eye_time
+	_eye_time += delta
+	if before < 0.0:
+		_eyes.modulate.a = smoothstep(0.0, 0.3, _eye_time + num("eyes", "alone"))
+		if _eye_time >= 0.0:
+			_open_eyes()
+		return
+	if not _calm:
+		_eyes_place(num("eyes", "open_width") * (1.0 + 0.05 * _eye_time))
+	if _eye_time >= num("eyes", "horror"):
+		_beat.stop()
+		_eyes.hide()
+		_cinema.hide()
+		_hard = not _calm  # спокойный возврат остаётся мягким
+		_start_wake()
+
+
 func _end_flashback() -> void:
+	_drop_flash()
+	_start_wake()
+
+
+func _drop_flash() -> void:
 	phase = Phase.IDLE
+	_under_lids = false
 	_flash.visible = false
 	_flash.texture = null
 	_film = []
@@ -978,74 +1127,56 @@ func _end_flashback() -> void:
 	_flash_bg.modulate.a = 1.0
 	_flash_mat.set_shader_parameter("echo_frame", null)
 	_echoes.clear()
-	if not _start_heartbeat():
-		_start_wake()
 
 
 ## После аварийного выхода запись глаз может отсутствовать даже при сохранённой смерти.
 func play_return() -> bool:
 	if Head.flashback_pending and play_flashback():
 		return true
-	if not can_capture() or blocking() or Head.deaths.is_empty():
+	if blocking() or Head.deaths.is_empty():
 		return false
-	_calm = Settings.calm_flashback_on()
-	_repeat = not bool(Head.last_death().get("new", true))
-	_recall_way = str(Head.last_death().get("way", ""))
-	_stress = Growth.stage_index()
-	return _start_heartbeat()
+	return _eyes_alone()
 
 
-func _start_heartbeat() -> bool:
-	if not can_capture() or not ResourceLoader.exists(HEARTBEAT):
-		return false
-	var stream: VideoStream = load(HEARTBEAT) as VideoStream
-	if stream == null:
-		return false
-	if _heartbeat == null:
-		var fit: AspectRatioContainer = AspectRatioContainer.new()
-		fit.set_anchors_preset(Control.PRESET_FULL_RECT)
-		fit.ratio = 1920.0 / 800.0
-		_cinema.add_child(fit)
-		_heartbeat = VideoStreamPlayer.new()
-		_heartbeat.expand = true
-		fit.add_child(_heartbeat)
-		_heartbeat.finished.connect(_end_heartbeat)
-	_sound.silence()
-	_heartbeat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
-	_heartbeat.stream = stream
-	_movie_time = 0.0
-	phase = Phase.HEARTBEAT
-	_cinema.show()
-	_blocker.show()
-	_blocker.grab_focus()
-	_heartbeat.play()
-	return true
-
-
-func _end_heartbeat() -> void:
-	if phase != Phase.HEARTBEAT:
-		return
-	_cinema.hide()
-	_heartbeat.stop()
-	_heartbeat.stream = null
-	_start_wake()
+## Который раз Ной умирает так же (та же причина и тот же убийца), считая смерть n.
+static func times_died(n: int) -> int:
+	if n < 1 or n > Head.deaths.size():
+		return 1
+	var last: Dictionary = Head.deaths[n - 1]
+	var count: int = 0
+	for i: int in n:
+		var d: Dictionary = Head.deaths[i]
+		if str(d.get("way", "")) == str(last.get("way", "")) and str(d.get("by", "")) == str(last.get("by", "")):
+			count += 1
+	return count
 
 
 func _start_wake() -> void:
+	_gasped = not _hard
 	if _sound != null:
-		_sound.wake(_repeat)
+		if _hard:
+			_sound.silence()
+		else:
+			_sound.wake(_repeat)
 	if is_instance_valid(_live) and can_capture():
 		phase = Phase.WAKING
 		_awake = 0.0
 		_wake_length = float(_cfg.short_wake if _repeat else _cfg.wake)
+		if _hard:
+			_wake_length = num("eyes", "wake")
+			_ink_mat.set_shader_parameter("black", 0.0)
+			_ink_mat.set_shader_parameter("amount", 0.0)
+			_ink_mat.set_shader_parameter("shock", 0.0)
 		_live.figure.recovered = true
 		var pose: NoahFigure.ReturnPose = _live.figure.recovery
 		if pose != null:
 			pose.cfg = _cfg
 			pose.way = _recall_way
 			pose.stress = float(_stress) / 3.0
-		_ink.visible = true
+		_ink.visible = not _hard
 		_advance_wake(0.0)
+		if _hard:
+			back_in_camp.emit()
 		return
 	if _sound != null:
 		_sound.air(1.0)
@@ -1054,10 +1185,28 @@ func _start_wake() -> void:
 
 func _advance_wake(delta: float) -> void:
 	_awake += delta
+	# Обрыв в обычный день: лагерь уже шумит, а Ной ещё не может вдохнуть.
+	var held: float = num("eyes", "breathless") if _hard else 0.0
+	if not _gasped and _awake >= held:
+		_gasped = true
+		_sound.wake(true)  # короткий вдох: длинный тянулся бы уже поверх игры
 	var t: float = clampf(_awake / _wake_length, 0.0, 1.0)
 	if is_instance_valid(_live) and _live.figure.recovery != null:
 		_live.figure.recovery.progress = t
-		_live.figure.recovery.elapsed = _awake
+		_live.figure.recovery.elapsed = maxf(0.0, _awake - held)
+	if _hard:
+		# После черноты глаза слепит обычный день; ночью — едва.
+		var glare: float = 1.0 - smoothstep(0.0, num("eyes", "day_seconds"), _awake)
+		_day.color.a = glare * num("eyes", "day" if Clock.is_daylight(WorldState.step) else "night")
+		_day.visible = glare > 0.0
+		_sound.air(1.0)
+		if t >= 1.0:
+			_hard = false
+			_day.hide()
+			_ink.visible = false
+			_sound.clear_history()
+			_finish_return()
+		return
 	_ink_mat.set_shader_parameter("black", 0.0 if _calm else 1.0 - smoothstep(0.0, float(_cfg.light_in), _awake))
 	_ink_mat.set_shader_parameter("amount", (1.0 - smoothstep(0.0, 0.72, t)) * 0.32)
 	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-t * 10.0) * 0.60)
