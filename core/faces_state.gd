@@ -8,6 +8,8 @@ const KEY: String = "faces"
 var rel: Dictionary = {}
 ## Что человек видел за Ноем в этой жизни (#125): кто -> [поступок].
 var knows_noah: Dictionary = {}
+## Кражи, за которые ещё не наказали (#612, Thefts): [{item, knows: [кто]}] по порядку краж.
+var thefts: Array[Dictionary] = []
 ## Молва (#125): сколько минут пара «a|b» пробыла вместе, пока одному есть что рассказать.
 var talk: Dictionary = {}
 ## Доносы этой жизни (#125, шаг 3): кто -> поступок, за которым идёт, или «done».
@@ -34,6 +36,8 @@ func snapshot_into(out: Dictionary) -> void:
 		out["rel"] = rel.duplicate(true)
 	if not knows_noah.is_empty():
 		out["knows_noah"] = knows_noah.duplicate(true)
+	if not thefts.is_empty():
+		out["thefts"] = thefts.duplicate(true)
 	if not talk.is_empty():
 		out["talk"] = talk.duplicate()
 	if not reports.is_empty():
@@ -61,6 +65,12 @@ func restore_from(s: Dictionary) -> void:
 		for a: Variant in src_kn[who]:
 			acts.append(str(a))
 		knows_noah[str(who)] = acts
+	thefts = []
+	for t: Variant in s.get("thefts", []):
+		var who_knows: Array[String] = []
+		for who: Variant in (t as Dictionary)["knows"]:
+			who_knows.append(str(who))
+		thefts.append({"item": str((t as Dictionary)["item"]), "knows": who_knows})
 	talk = int_values(s.get("talk", {}))
 	reports = str_values(s.get("reports", {}))
 	role_holders = str_values(s.get("role_holders", {}))

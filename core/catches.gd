@@ -458,6 +458,7 @@ static func search(code: String) -> String:
 			WorldState.take_item(it)
 			var at: Vector2i = WorldState.person_cell(code)
 			WorldState.ground.append([at.x, at.y, it])
+		Thefts.punished_with(it)  # нашли краденое — за эту кражу ответил (#612)
 		if kind == "grave" or found == "":
 			found = kind
 	return found
