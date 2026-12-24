@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-540, NO-562, NO-599, NO-610 · Слияние и проверка main — NO-562
+Места PR · Codex 0/3 · Claude 3/5: NO-540, NO-599, NO-610 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,7 +27,6 @@
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-540](https://github.com/kamalefendie-boop/noah/issues/540) | Бой: удары — чистой записью, без наводки | На ревью | agent-94490bd96fd0673a | [PR #549](https://github.com/kamalefendie-boop/noah/pull/549) · Не сливать, пока автор не посмотрит видео. combat_motion.gd на время у NO-574 · scenes/combat_footwork.gd, scenes/cast_equipment.gd, scenes/cast_pose.gd, scenes/noah_draw.gd, duel, tests/test_combat_motion.gd, tests/test_sweep79.gd |
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
-| [NO-562](https://github.com/kamalefendie-boop/noah/issues/562) | Рост мирного Ноя — ждёт решения автора | На ревью | agent-b35492f5faa93813 | [PR #600](https://github.com/kamalefendie-boop/noah/pull/600) · Обошёл (спрятался, ушёл, уговорил) и разошлись без крови; ждём CI и прогон бота · core/close_calls.gd, core/close_calls.gd.uid, core/growth.gd, core/head.gd, core/loop_manager.gd, core/catches.gd, core/searches.gd, core/systems.gd, core/tuning.gd, core/development.gd, core/session_log.gd, data/tuning.json, data/arc1/stress.json, data/grey/stress.json, data/srok/stress.json, data/arc1/deaths.json, data/grey/deaths.json, data/srok/deaths.json, data/arc1/snapshots, data/grey/snapshots, data/srok/snapshots, data/arc1/paths, data/grey/paths, scenes/noah_page.gd, tests/test_close_calls.gd, tests/test_close_calls.gd.uid, tests/test_bank.gd, tests/test_ux_337.gd, tests/test_systems.gd, docs/world-system.md, docs/code-notes.md, docs/index.md, docs/decisions/2026-12-14-karkas.md, docs/reviews/payback-2026-12-24.md |
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
