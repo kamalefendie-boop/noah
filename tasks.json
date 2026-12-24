@@ -255,10 +255,16 @@
       "areas": [
         "scenes/last_sight.gd",
         "scenes/last_sight.gd.uid",
+        "scenes/last_sight_lean.gd",
+        "scenes/last_sight_lean.gd.uid",
+        "scenes/last_sight_hand.gd",
+        "scenes/last_sight_hand.gd.uid",
         "shaders/last_sight_mist.gdshader",
         "shaders/last_sight_mist.gdshader.uid",
         "shaders/last_sight_shade.gdshader",
         "shaders/last_sight_shade.gdshader.uid",
+        "shaders/last_sight_lids.gdshader",
+        "shaders/last_sight_lids.gdshader.uid",
         "scenes/own_body.gd",
         "scenes/death_gaze.gd",
         "scenes/world_view.gd",
@@ -270,7 +276,7 @@
         "tests/test_death_gaze.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T11:13:25+00:00"
+      "updated": "2026-12-24T12:48:10+00:00"
     },
     "NO-599": {
       "title": "Подсказка при первом появлении знака",
