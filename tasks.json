@@ -197,28 +197,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-599": {
-      "title": "Подсказка при первом появлении знака",
-      "issue": 599,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "scenes/sign_tips.gd",
-        "scenes/sign_tips.gd.uid",
-        "scenes/exploration/exploration.gd",
-        "scenes/fight_panel.gd",
-        "core/settings.gd",
-        "tests/test_sign_tips.gd",
-        "tests/test_sign_tips.gd.uid"
-      ],
-      "note": "Подсказки к знакам; ждём CI",
-      "updated": "2026-12-24T14:27:18+00:00",
-      "slot": true,
-      "pr": 601,
-      "merging": true
-    },
     "NO-609": {
       "title": "Предметы на поле боя",
       "issue": 609,
