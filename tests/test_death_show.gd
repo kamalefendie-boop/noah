@@ -381,6 +381,38 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	_cleanup(TMP)
 
 
+## Последний взгляд с земли виден до век и у повторной смерти, хотя её воспоминание короче (#614).
+func test_lids_wait_for_the_last_look() -> void:
+	TestKit.die()
+	Settings.load_once()
+	var was: bool = Settings.calm_flashback
+	Settings.calm_flashback = false
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	show.force_show = true
+	show._eyes_closed = load(DeathShow.EYES_PATH % "closed.png")
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var paths: Array[String] = []
+	for file: String in ["p0000000.png", "p0002900.png", "t0000000.png", "t0000120.png", "t0001500.png", "t0002100.png"]:
+		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		assert_eq(img.save_png(TMP + file), OK)
+		paths.append(TMP + file)
+	Head.deaths[0]["frames"] = paths
+	for fresh: bool in [true, false]:
+		Head.deaths[0]["new"] = fresh
+		assert_true(show.play_flashback(1))
+		var look: float = show._times[4]
+		show._under_lids = true
+		show._open_at = show._memory.finish
+		show.advance(look + 0.4)
+		assert_false(show._eyes.visible, "взгляд ещё открыт")
+		show.advance(show._memory.finish - look - 0.4 - 0.1)
+		assert_eq(show._shut, 1.0, "к обрыву веки закрыты")
+		show._end_flashback()
+	Settings.calm_flashback = was
+	_cleanup(TMP)
+
+
 func test_breath_follows_recording_and_releases_between_gasps() -> void:
 	var cfg: Dictionary = DeathShow.conf().memory
 	var full: AudioStream = load("res://assets/audio/return/gasp.wav")
