@@ -238,18 +238,22 @@
         "assets/props",
         "scenes/field_prop.gd",
         "scenes/fallen_canvas.gdshader",
+        "scenes/fallen_canvas.gdshader.uid",
         "scenes/environment_signs.gd",
         "wash/effects.gd",
         "scenes/levels/prop_kit.gd",
         "scenes/levels/camp_objects.gd",
         "scenes/levels/camp_utensils.gd",
+        "scenes/levels/utensil_ink.gdshader",
+        "scenes/levels/utensil_ink.gdshader.uid",
         "scenes/levels/tent/items.gd",
         "tests/test_prop_kit.gd",
         "tests/test_field_props.gd",
-        "tests/test_environment_signs.gd"
+        "tests/test_environment_signs.gd",
+        "tests/test_tent.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T15:29:11+00:00"
+      "updated": "2026-12-24T16:15:00+00:00"
     },
     "NO-620": {
       "title": "Донос — погоня: за Ноем посылают",
