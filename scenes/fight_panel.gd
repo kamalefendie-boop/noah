@@ -116,6 +116,8 @@ func _step_cost() -> int:
 		return 0
 	if action_cost() and Combat.can_trade(WorldState.combat) and not bool(WorldState.combat["second_knife"]):
 		return CombatNoah.noah_cells_left()  # второе действие — за все шаги (#575)
+	if not view.cells.field_hover.is_empty():
+		return (view.cells.routes.get(view.cells.field_stand, []) as Array).size()
 	var knives: Vector2i = _knife_stand()
 	if knives.x >= 0:
 		return (view.cells.routes.get(knives, []) as Array).size() + _pick_cost()
@@ -147,6 +149,8 @@ static func trade_state() -> int:
 func action_cost() -> bool:
 	if not action_left() or not is_instance_valid(view) or view.is_playing() or get_viewport().gui_get_hovered_control() != null:
 		return false
+	if not view.cells.field_hover.is_empty():
+		return view.cells.field_stand.x >= 0
 	if _knife_stand().x >= 0:
 		return false
 	return bool(view.cells.forecast.get("dash", false)) or view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())

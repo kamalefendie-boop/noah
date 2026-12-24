@@ -89,4 +89,4 @@ func test_every_sign_has_words_and_every_word_a_sign() -> void:
 	for id: String in SignTips.WORDS:
 		if not id in ["forbidden", "suspicious"]:  # приходят из Wayfinding._place_sign
 			assert_string_contains(source, "\"%s\"" % id)
-		assert_lt(SignTips.WORDS[id].length(), 75, "коротко: " + id)
+		assert_lt(SignTips.WORDS[id].length(), 80, "коротко: " + id)

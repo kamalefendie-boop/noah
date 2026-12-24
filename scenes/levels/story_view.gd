@@ -22,6 +22,13 @@ func _build_objects() -> void:
 			thing.setup(PAINTED[visual])
 			thing.position.y = -.45
 			continue
+		if FieldProp.VISUALS.has(visual):
+			var made := FieldProp.new()
+			made.name = "Appearance"
+			body.add_child(made)
+			made.position.y = -.45
+			made.setup(item)
+			continue
 		var model := Props.new()
 		model.name = "Appearance"
 		body.add_child(model)

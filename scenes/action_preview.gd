@@ -247,6 +247,11 @@ func _field_hint() -> void:
 		_hover.show()
 		return
 	var cells: CombatCells = view.cells
+	if not cells.field_hover.is_empty():
+		_hover.text = str(cells.field_hover["label"]) + (" · далеко" if cells.field_stand.x < 0 else " · действие")
+		_hover.modulate = Marks.JADE
+		_hover.show()
+		return
 	var hints: PackedStringArray = []
 	var move: Dictionary = cells.forecast
 	var warn: bool = not cells.turn_risks.is_empty()
@@ -257,6 +262,9 @@ func _field_hint() -> void:
 	if not move.is_empty():
 		if not move.risks.is_empty():
 			hints.append("На пути · ответный удар")
+			warn = true
+		if move.embers:
+			hints.append("Угли · обожжёшься")
 			warn = true
 		if move.oil:
 			hints.append("Масло · движение прервётся")

@@ -48,6 +48,30 @@ static func dash_path(cell: Vector2i) -> Array[Vector2i]:
 	return path if path.size() > Combat.noah_cells_left() and path.size() <= most else none
 
 
+## Предмет на поле под клеткой cell, с которым Ной может что-то сделать (#609). Пусто — нет.
+static func field_at(cell: Vector2i) -> Dictionary:
+	if Combat.is_noah_turn():
+		for fa: Dictionary in Combat.field_actions():
+			if CombatGrid.world(cell) == fa["cell"]:
+				return fa
+	return {}
+
+
+## Откуда до него дотянуться: своя клетка или ближайшая по шагам. (-1, -1) — в этот ход никак.
+static func field_stand(fa: Dictionary, ways: Dictionary) -> Vector2i:
+	if bool(fa["near"]):
+		return CombatGrid.noah()
+	var best: Vector2i = Vector2i(-1, -1)
+	var least: int = 1 << 20
+	for cell: Vector2i in ways:
+		var path: Array = ways[cell]
+		if path.size() < least and Grid.metres(CombatGrid.world(cell), fa["cell"]) <= 1 \
+				and not path.any(func(at: Vector2i) -> bool: return Combat.embers_at(WorldState.combat, at)):
+			least = path.size()
+			best = cell
+	return best
+
+
 static func _known_reactors(c: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	for uid: String in Combat.unit_ids(c):
@@ -103,6 +127,7 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	var steps: Array[Vector2i] = []
 	var heading: int = WorldState.noah_heading
 	var oil: bool = false
+	var embers: bool = false
 	for cell: Vector2i in path:
 		# Удар при уходе — на старой клетке, при входе в зону — на новой.
 		for uid: String in reactors.duplicate():
@@ -118,10 +143,11 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 		heading = Rules.dir_towards(before, cell)
 		steps.append(cell)
 		before = cell
+		embers = embers or Combat.embers_at(c, cell)
 		if Combat.oil_at(c, cell):
 			oil = true
 			break
-	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil,
+	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil, "embers": embers,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
 			"left": 0 if oil else Combat.noah_cells_left() - steps.size() \
 					+ (CombatFatigue.noah_moves(c) / CombatNoah.noah_step_cost() if path.size() > Combat.noah_cells_left() else 0),

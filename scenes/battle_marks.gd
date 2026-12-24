@@ -26,6 +26,7 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 		UiSigns.stamp(canvas, "take", point(cells.focus) + Vector2.UP * 34 * scale, 24 * scale, JADE)
 	if not cells.approach.is_empty():
 		_approach(point(me), cells.approach)
+	_field(cells)
 	for cell: Vector2i in cells.covers:
 		if move.is_empty() or cell != move.steps.back():
 			_shield(point(cell), 7.0 * scale, false)
@@ -62,6 +63,8 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 			signs.append(["hide", JADE])
 		elif move.cover:
 			signs.append(["shield", JADE])
+		if move.embers:
+			signs.append(["flame", RED])
 		if knives.x >= 0:
 			signs.append(["take", JADE])
 		var over: Vector2 = last + Vector2(-21.0 * (signs.size() - 1), -74) * scale
@@ -80,6 +83,33 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	for source: Vector2i in cells.turn_risks:
 		if move.is_empty() or move.risks.get(source) != me:
 			_warning(point(me), point(source))
+
+
+## Чем кончится действие с предметом — знаком (#609).
+const FIELD_SIGNS: Dictionary[String, String] = {
+	"oil": "oil", "smoke": "cloud", "down": "fall", "embers": "flame", "": "night"}
+
+
+## Над каждым предметом, с которым можно что-то сделать, — знак; под курсором — где сработает и путь к нему.
+func _field(cells: CombatCells) -> void:
+	for fa: Dictionary in cells.field:
+		var hot: bool = cells.field_hover.get("object", "") == fa["object"]
+		if hot:
+			var stand: Vector2i = cells.field_stand
+			if stand.x >= 0:
+				var last: Vector2 = point(CombatGrid.noah())
+				for cell: Vector2i in cells.routes.get(stand, []):
+					var next: Vector2 = point(cell)
+					canvas.draw_dashed_line(last, next, INK, 5.0 * scale, 7.0 * scale, true, true)
+					canvas.draw_dashed_line(last, next, GOLD, 2.6 * scale, 7.0 * scale, true, true)
+					last = next
+			for cell: Vector2i in cells.field_cells:
+				canvas.draw_arc(point(cell), 9.0 * scale, 0, TAU, 20, INK, 4.5 * scale, true)
+				canvas.draw_arc(point(cell), 9.0 * scale, 0, TAU, 20, RED, 2.2 * scale, true)
+		var over: Vector2 = camera.unproject_position(WorldView.cell_center(fa["cell"]) + Vector3.UP * 1.25)
+		if over.y > canvas.get_viewport_rect().size.y - 130.0:
+			continue  # под полосой Ноя предмета не видно
+		UiSigns.stamp(canvas, FIELD_SIGNS[str(fa["area"])], over, (26.0 if hot else 19.0) * scale, JADE if hot or bool(fa["near"]) else GOLD)
 
 
 ## Враг достанет Ноя здесь: тонкая линия от него, у выстрела — пунктир. Предупреждение о верном

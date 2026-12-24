@@ -83,6 +83,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["subdivision"] = int(src["subdivision"])
 		result["subcell"] = clampi(int(src.get("subcell", 0)), 0, 3)
 	# Обмен шагов на действие (#575): поля есть, только когда он был или действие пропало от испуга.
+	if not (src.get("embers", []) as Array).is_empty():
+		result["embers"] = (src["embers"] as Array).map(func(k: Array) -> Array: return [int(k[0]), int(k[1]), int(k[2])])
 	if src.has("traded"):
 		result["traded"] = int(src["traded"])
 	if bool(src.get("act_lost", false)):

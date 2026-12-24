@@ -825,7 +825,8 @@ func _run_intent(it: Dictionary) -> void:
 		CombatIntent.Kind.END:
 			_submit("cend")
 		CombatIntent.Kind.MOVE:
-			_ground_click(it["cell"], false)  # рывок — только щелчком, когда цена на экране
+			if not _use_field(BattleReach.Forecast.field_at(it["cell"])):
+				_ground_click(it["cell"], false)  # рывок — только щелчком, когда цена на экране
 		CombatIntent.Kind.PICK:
 			if Combat.can_pick(it["cell"]):
 				_submit("cpick:%d,%d" % [it["cell"].x, it["cell"].y])
@@ -928,6 +929,25 @@ func _ground_click(cell: Vector2i, dash: bool = true) -> void:
 		_intent.hold(CombatIntent.Kind.PICK, cell)
 	elif Combat.can_pick(cell):
 		_submit("cpick:%d,%d" % [cell.x, cell.y])
+
+
+## Предмет на поле (#609): рядом — сделать, дальше — подойти за свои шаги и сделать. false — не предмет.
+func _use_field(fa: Dictionary) -> bool:
+	if fa.is_empty():
+		return false
+	var stand: Vector2i = BattleReach.Forecast.field_stand(fa, BattleReach.Forecast.routes())
+	if stand.x < 0:
+		_intent.answer(CombatGrid.from_world(fa["cell"]), "Слишком далеко")
+		return true
+	if stand != CombatGrid.noah():
+		_submit("cmove:%d,%d" % [stand.x, stand.y])
+		if WorldState.combat.is_empty() or CombatGrid.noah() != stand:
+			return true  # по пути остановили
+	if _playing():
+		_intent.hold(CombatIntent.Kind.MOVE, CombatGrid.from_world(fa["cell"]))
+	else:
+		_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
+	return true
 
 
 func _step_to(cell: Vector2i, dash: bool = false) -> void:
@@ -1239,7 +1259,7 @@ func _update_cursor_note(delta: float) -> void:
 			text = ArcData.npc_name(_view.pointed_target().trim_prefix("npc:")) + " · Действия"
 		elif _view.pointed_target() != "":
 			key = "Alt"
-			text = ALT_TIP if Settings.needs_hint("Alt") else ""  # выучил — не повторяем (#581)
+			text = ALT_TIP if Settings.needs_hint("Alt") and _view.cells.field_hover.is_empty() else ""  # выучил — не повторяем (#581)
 		elif WorldState.combat.is_empty() and WorldState.sneak:
 			text = ""  # риск и запрет — знаком на клетке (Wayfinding, #581), словами — по Alt
 		elif WorldState.combat.is_empty() and not Body.hungry() and Settings.needs_hint("Shift") and Grid.is_walkable(_view.hover_cell) \
@@ -2243,10 +2263,8 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 				_strike_at(str(uid), part)
 				return
 		# Подсвеченный предмет на поле рядом — сделать с ним (раздел 15; objects.json → combat_actions).
-		for fa: Dictionary in Combat.field_actions():
-			if fa["cell"] == CombatGrid.world(cell) and bool(fa["near"]) and part == "body":
-				_submit("cuse:%s,%s" % [fa["object"], fa["action"]])
-				return
+		if part == "body" and _use_field(BattleReach.Forecast.field_at(cell)):
+			return
 		_ground_click(cell)
 		return
 	if part != "body":

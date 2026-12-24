@@ -15,6 +15,7 @@
 	"finish_rounds": 12,
 	"cover_close": 2,
 	"smoke_turns": 2,
+	"ember_turns": 2,
 	"grab_jumpy": 0.1,
 	"jumpy_sight": 2,
 	"field_shown": 3,

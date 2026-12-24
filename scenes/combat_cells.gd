@@ -42,6 +42,11 @@ var _tiles: Dictionary[Vector2i, MeshInstance3D] = {}
 var _opacity: Dictionary[Vector2i, float] = {}
 var _outgoing: Node3D = _root()
 var focus: Vector2i = Vector2i(-1, -1)
+## Предметы на поле (#609): что можно сделать, какой под курсором, откуда дотянуться и где сработает.
+var field: Array[Dictionary] = []
+var field_hover: Dictionary = {}
+var field_stand: Vector2i = Vector2i(-1, -1)
+var field_cells: Array[Vector2i] = []
 
 
 func _process(delta: float) -> void:
@@ -167,6 +172,20 @@ func _draw_edge() -> void:
 	_edge.mesh = _flat(verts)
 
 
+func _point_field(hover_cell: Vector2i) -> void:
+	var here: Dictionary = {}
+	for fa: Dictionary in field:
+		if CombatGrid.world(hover_cell) == fa["cell"] and Combat.target_at(hover_cell) == "":
+			here = fa
+	if here == field_hover:
+		return
+	field_hover = here
+	field_stand = Forecast.field_stand(here, routes) if not here.is_empty() else Vector2i(-1, -1)
+	field_cells.clear()
+	if not here.is_empty():
+		field_cells = Combat.field_cells(here["object"], here["action"], field_stand if field_stand.x >= 0 else CombatGrid.noah())
+
+
 func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> String:
 	var on: bool = Combat.is_noah_turn() and not playing
 	var key: String = "" if not on else str([CombatGrid.noah(), WorldState.noah_dir, WorldState.noah_heading,
@@ -186,8 +205,10 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 		_standing = []
 		if on:
 			_standing = Forecast.visible_occupied(WorldState.combat)
+		field = Combat.field_actions() if on else ([] as Array[Dictionary])
 		_draw_edge()
 		_draw_leave(on)
+	_point_field(hover_cell)
 	if _path_key == path_key and (on or _tiles.is_empty()):
 		return _sector_uid
 	_path_key = path_key

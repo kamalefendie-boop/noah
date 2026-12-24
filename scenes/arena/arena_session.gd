@@ -7,6 +7,8 @@ const FILE: String = "res://data/arena.json"
 const PROFILE: String = "user://arena/"
 ## Люди, которых в этом бою нет: Combat и вид не берут никого, у кого out не пуст.
 const AWAY: String = "away"
+## Чей набор предметов сейчас в данных арки; пусто — ничей.
+static var _loaded_props: String = ""
 
 
 static func data() -> Dictionary:
@@ -36,6 +38,7 @@ static func enter(profile: String = PROFILE) -> void:
 ## Назад в игру: пути файлов и данные арки — как при запуске.
 static func leave() -> void:
 	Combat.no_quiet = false
+	_props({})
 	Clock.reset()
 	LoopManager.reset(LoopManager.DEFAULT_SAVE_PATH)
 	Outcomes.reset(Outcomes.DEFAULT_GIFT_PATH)
@@ -51,6 +54,7 @@ static func set_up(id: String) -> Array[String]:
 	if f.is_empty():
 		errors.append("arena.json — нет боя «%s»" % id)
 		return errors
+	_props(f)
 	LoopManager.new_game(int(data().get("seed", 1)), true)
 	_empty_story()
 	var step: int = Clock.parse_time(str(f["time"]))
@@ -85,6 +89,33 @@ static func set_up(id: String) -> Array[String]:
 	Combat.combats[id] = Combat.compile_fight(id, f["fight"], errors)
 	Combat.no_quiet = not bool(f.get("quiet", false))
 	return errors
+
+
+## Предметы боя (#609): arena.json → objects, lights, actions — к данным арки, только на этот бой. Арку
+## перечитываем, лишь когда набор сменился.
+static func _props(f: Dictionary) -> void:
+	var id: String = str(f.get("id", "")) if f.has("objects") else ""
+	if id == _loaded_props and (id == "" or ArcData.overlay.has("objects.json")):
+		return
+	_loaded_props = id
+	for file: String in ["objects.json", "senses.json", "actions.json"]:
+		ArcData.overlay.erase(file)
+	ArcData.clear_cache()
+	if id != "":
+		_overlay("objects.json", "objects", f["objects"])
+		_overlay("senses.json", "lights", f.get("lights", []))
+		_overlay("actions.json", "actions", f.get("actions", []))
+	World.load_arc()
+
+
+static func _overlay(file: String, key: String, more: Array) -> void:
+	if more.is_empty():
+		return
+	var d: Dictionary = (ArcData.load_json(file) as Dictionary).duplicate(true)
+	var list: Array = d.get(key, [])
+	list.append_array(more)
+	d[key] = list
+	ArcData.overlay[file] = d
 
 
 ## Кроме тихого боя, враги с самого начала знают, где Ной: иначе ждали бы, пока он выйдет сам.

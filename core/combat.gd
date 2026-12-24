@@ -91,6 +91,8 @@ static var COVER_CLOSE: int  # data/combat.json (аудит В5)
 ## действие), горшок — дым на SMOKE_TURNS ходов, масло — лужа, вошедший падает.
 const ITEM_EFFECTS: Array[String] = ["stun", "smoke", "oil"]
 static var SMOKE_TURNS: int  # data/combat.json (аудит В5)
+## Угли из жаровни (#609): сколько ходов горят. Кто под ними или вошёл — рана; враги их обходят.
+static var EMBER_TURNS: int
 ## «Пуганый»: Ною легче увернуться от хватки (полоса шире) и затаившихся он видит дальше.
 static var GRAB_JUMPY: float  # data/combat.json (аудит В5)
 static var JUMPY_SIGHT: int  # data/combat.json (аудит В5)
@@ -99,7 +101,7 @@ const GEAR_EFFECTS: Array[String] = ["breaks_on_first_hit", "no_shoot"]
 ## Что делает с бойцом доза из мирной фазы (items.json → dose → combat): weak — входит в бой раненым.
 const DOSE_COMBAT: Array[String] = ["weak"]
 ## Действие с предметом на поле (objects.json → combat_actions): что творится вокруг предмета.
-const FIELD_AREAS: Array[String] = ["", "smoke", "oil", "down"]
+const FIELD_AREAS: Array[String] = ["", "smoke", "oil", "down", "embers"]
 ## Сколько предметов на поле подсвечено (раздел 15: не больше двух-трёх).
 static var FIELD_SHOWN: int  # data/combat.json (аудит В5)
 ## Причина смерти Ноя в бою, если ранивший неизвестен или у него нет cause (свои, люди лагеря);
@@ -314,9 +316,10 @@ func _load_field(errors: Array[String]) -> void:
 			if not states.has(str(ad.get("state", ""))):
 				errors.append("%s combat_actions.%s state — нет состояния «%s»" % [at, ad.get("id", ""), ad.get("state", "")])
 			if not FIELD_AREAS.has(str(ad.get("area", ""))):
-				errors.append("%s combat_actions.%s area — бывает smoke, oil, down или пусто" % [at, ad.get("id", "")])
+				errors.append("%s combat_actions.%s area — бывает smoke, oil, down, embers или пусто" % [at, ad.get("id", "")])
 			acts.append({"id": str(ad.get("id", "")), "label": str(ad.get("label", ad.get("id", ""))), "from": from,
-					"state": str(ad.get("state", "")), "area": str(ad.get("area", "")), "noise": int(ad.get("noise", 0))})
+					"state": str(ad.get("state", "")), "area": str(ad.get("area", "")), "noise": int(ad.get("noise", 0)),
+					"rect": _field_rect(ad.get("rect", []), at, errors)})
 		if not acts.is_empty():
 			field_actions_data[oid] = acts
 	for it: Variant in ArcData.items():
@@ -729,6 +732,40 @@ func _prepared(c: Dictionary, code: String) -> void:
 
 # --- предметы на поле ---------------------------------------------------------
 
+## Где сработает действие предмета (combat_actions → rect [x, y, ширина, высота] в клетках мира):
+## верёвка роняет не вокруг колышка, а там, где натянута. Нет — 3×3 вокруг предмета.
+static func _field_rect(raw: Variant, at: String, errors: Array[String]) -> Rect2i:
+	if not raw is Array or not (raw as Array).size() in [0, 4]:
+		errors.append("%s combat_actions rect — [x, y, ширина, высота]" % at)
+		return Rect2i()
+	return Rect2i() if (raw as Array).is_empty() else Rect2i(int(raw[0]), int(raw[1]), int(raw[2]), int(raw[3]))
+
+
+## Клетки боя, которых коснётся действие предмета, если Ной сделает его из клетки from. Угли летят
+## от Ноя, дым и лужа — вокруг, верёвка — по своему rect.
+func field_cells(oid: String, aid: String, from: Vector2i) -> Array[Vector2i]:
+	var c: Dictionary = WorldState.combat
+	var at: Vector2i = CombatGrid.from_world(Actions.object_cells[oid], c)
+	var out: Array[Vector2i] = []
+	for a: Dictionary in field_actions_data.get(oid, []):
+		if a["id"] != aid or a["area"] == "":
+			continue
+		var rect: Rect2i = a["rect"]
+		if rect.has_area():
+			for y: int in range(rect.position.y, rect.end.y):
+				for x: int in range(rect.position.x, rect.end.x):
+					out.append_array(CombatGrid.spots(Vector2i(x, y), c))
+		else:
+			if a["area"] == "embers" and from != at:
+				# Сразу за жаровней, а не под ней: она сама занимает свои клетки.
+				var push: Vector2i = (at - from).sign()
+				var body: Array[Vector2i] = CombatGrid.spots(Actions.object_cells[oid], c)
+				while body.has(at + push):
+					at += push
+				at += push * (CombatGrid.cells(1, c) + 1)
+			out.append_array(CombatGrid.area(at, c))
+	return out.filter(func(cell: Vector2i) -> bool: return CombatGrid.walkable(cell, c))
+
 ## Что Ной может сделать с предметами на поле сейчас (раздел 15: подсвечено не больше двух-трёх):
 ## [{object, action, label, cell, near}] — ближние первыми. near — дотянется в этот ход (рядом).
 func field_actions() -> Array[Dictionary]:
@@ -745,7 +782,7 @@ func field_actions() -> Array[Dictionary]:
 		for a: Dictionary in field_actions_data[oid]:
 			var from: Array = a["from"]
 			if from.is_empty() or from.has(str(WorldState.objects.get(oid, ""))):
-				out.append({"object": str(oid), "action": str(a["id"]), "label": str(a["label"]), "cell": cell,
+				out.append({"object": str(oid), "action": str(a["id"]), "label": str(a["label"]), "cell": cell, "area": str(a["area"]),
 						"near": Grid.metres(WorldState.noah_cell(), cell) <= 1})
 				break
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -770,12 +807,45 @@ func noah_use(oid: String, aid: String) -> void:
 	WorldState.hidden = false
 	c["ambush"] = false
 	var cell: Vector2i = Actions.object_cells[oid]
+	var touched: Array[Vector2i] = field_cells(oid, aid, CombatGrid.noah(c))
 	turn(c, NOAH, Rules.dir_towards(WorldState.noah_cell(), cell))
 	WorldState.objects[oid] = str(act["state"])
 	tell("Ной: %s" % act["label"])
 	if int(act["noise"]) > 0:
 		noise(c, CombatGrid.from_world(cell, c), int(act["noise"]))
-	area(c, str(act["area"]), CombatGrid.from_world(cell, c), str(Actions.object_labels.get(oid, oid)))
+	var what: String = str(Actions.object_labels.get(oid, oid))
+	match str(act["area"]):
+		"embers":
+			_spill_embers(c, touched, what)
+		"down":
+			if (act["rect"] as Rect2i).has_area():
+				for id: String in all(c):
+					if id != NOAH and active(c, id) and touched.has(pos(c, id)):
+						slip(c, id, "сбит с ног")
+			else:
+				area(c, "down", CombatGrid.from_world(cell, c), what)
+		_:
+			area(c, str(act["area"]), CombatGrid.from_world(cell, c), what)
+
+
+## Угли рассыпались (#609): горят EMBER_TURNS ходов, кто под ними — рана, свои тоже.
+func _spill_embers(c: Dictionary, cells: Array[Vector2i], what: String) -> void:
+	var list: Array = c.get("embers", [])
+	for cell: Vector2i in cells:
+		if not embers_at(c, cell):
+			list.append([cell.x, cell.y, int(c["turn"]) + EMBER_TURNS])
+	c["embers"] = list
+	tell("Угли на земле: %s" % what)
+	for id: String in all(c):
+		if active(c, id) and cells.has(pos(c, id)):
+			CombatStrikes.burn(c, id)
+
+
+func embers_at(c: Dictionary, cell: Vector2i) -> bool:
+	for k: Variant in c.get("embers", []):
+		if int((k as Array)[0]) == cell.x and int((k as Array)[1]) == cell.y:
+			return true
+	return false
 
 
 ## Что творится вокруг клетки: дым 3×3, лужа 3×3 (поскользнулись), или все рядом падают.
@@ -879,6 +949,8 @@ func _fp(c: Dictionary) -> String:
 		data["avengers"] = c["avengers"]  # только когда есть: иначе отпечатки прежних боёв не меняются
 	if not (c["routed"] as Array).is_empty():
 		data["routed"] = c["routed"]  # только когда есть: иначе отпечатки прежних боёв не меняются
+	if not (c.get("embers", []) as Array).is_empty():
+		data["embers"] = c["embers"]
 	if int(c["noah_tired"]) > 0:
 		data["noah_tired"] = c["noah_tired"]  # только когда устал: иначе отпечатки прежних боёв не меняются
 	if int(c["noah_down"]) > 0:
@@ -912,6 +984,11 @@ func begin_turn(c: Dictionary) -> void:
 		if int((k as Array)[2]) > int(c["turn"]):
 			smoke.append(k)
 	c["smoke"] = smoke
+	if c.has("embers"):
+		var turn_now: int = int(c["turn"])
+		c["embers"] = (c["embers"] as Array).filter(func(k: Array) -> bool: return int(k[2]) > turn_now)
+		if (c["embers"] as Array).is_empty():
+			c.erase("embers")
 	CombatHolds.holder_in(c)
 	_refresh_knowledge(c)
 	CombatAI.update_morale(c)
@@ -1160,7 +1237,7 @@ func oil_at(c: Dictionary, cell: Vector2i) -> bool:
 
 
 ## Поскользнулся в масле: боец падает (лежит до своего следующего действия), Ной теряет шаги.
-func slip(c: Dictionary, id: String) -> void:
+func slip(c: Dictionary, id: String, how: String = "поскользнулся и упал") -> void:
 	if id == NOAH:
 		c["moves"] = 0
 		tell("Ной поскользнулся в масле")
@@ -1169,7 +1246,7 @@ func slip(c: Dictionary, id: String) -> void:
 	if int(u["down"]) > 0:
 		return
 	u["down"] = 1
-	tell("%s поскользнулся и упал" % u["name"])
+	tell("%s %s" % [u["name"], how])
 	CombatHolds.release(c, id)
 
 
@@ -1210,6 +1287,9 @@ func occupied(c: Dictionary, except: String = "") -> Array[Vector2i]:
 		if npc != "":
 			participants[npc] = true
 	out.append_array(_bystander_cells(c, participants))
+	if except != NOAH:
+		for k: Variant in c.get("embers", []):  # по углям никто, кроме Ноя, не пойдёт
+			out.append(Vector2i(int((k as Array)[0]), int((k as Array)[1])))
 	return out
 
 
@@ -1963,6 +2043,7 @@ static func load_tuning(errors: Array[String]) -> void:
 	FINISH_ROUNDS = _tune_i(d, "finish_rounds", errors)
 	COVER_CLOSE = _tune_i(d, "cover_close", errors)
 	SMOKE_TURNS = _tune_i(d, "smoke_turns", errors)
+	EMBER_TURNS = _tune_i(d, "ember_turns", errors)
 	GRAB_JUMPY = _tune_f(d, "grab_jumpy", errors)
 	JUMPY_SIGHT = _tune_i(d, "jumpy_sight", errors)
 	FIELD_SHOWN = _tune_i(d, "field_shown", errors)

@@ -36,7 +36,7 @@ static func hot(pos: Vector3, sources: Array[Vector3], distance: float) -> bool:
 
 static func collect(combat: Dictionary, sources: Array[Vector3], radius: float) -> Dictionary:
 	var wanted := {}
-	for kind: String in ["oil", "smoke"]:
+	for kind: String in ["oil", "smoke", "embers"]:
 		for cell: Array in combat.get(kind, []):
 			var pos := CombatGrid.center(Vector2i(cell[0], cell[1]), combat)
 			var lit := kind == "oil" and hot(pos, sources, radius)
@@ -103,6 +103,8 @@ func sync(combat: Dictionary) -> void:
 				var spread := Vector3(.21 * (i - 1), .53 + .11 * i, .16 * (1 - i))
 				_plume(cloud, point + spread, key, cfg.smoke_m * (.83 + i * .12), phase + i * 3)
 			areas[key] = cloud
+		elif wanted[key][1] == "embers":
+			areas[key] = _embers(point, key, phase)
 		else:
 			var oil := Mark.new()
 			add_child(oil)
@@ -121,6 +123,32 @@ func sync(combat: Dictionary) -> void:
 				light.light_energy = 1.4
 				light.position.y = .43
 				oil.add_child(light)
+
+
+## Угли из опрокинутой жаровни (#609): россыпь, жар по земле и пара язычков — клетка читается опасной.
+func _embers(at: Vector3, key: String, phase: int) -> Node3D:
+	var patch := Node3D.new()
+	add_child(patch)
+	glows.append(_glow(patch, at, 1.5))
+	var hot_coal := StandardMaterial3D.new()
+	hot_coal.albedo_color = Color("c94a16")
+	hot_coal.emission_enabled = true
+	hot_coal.emission = Color("ff5a14")
+	hot_coal.emission_energy_multiplier = 1.8
+	var ball := SphereMesh.new()
+	ball.radius = .05
+	ball.height = .08
+	ball.radial_segments = 6
+	ball.rings = 3
+	for i: int in 7:
+		var coal := MeshInstance3D.new()
+		coal.mesh = ball
+		coal.material_override = hot_coal
+		coal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		patch.add_child(coal)
+		coal.global_position = at + Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i + phase) * .115 * sqrt(i) + Vector3.UP * .035
+	_flame(patch, at + Vector3(.1, .03, -.06), key, .34 + .02 * (phase % 6), phase)
+	return patch
 
 
 func spill(pos: Vector3, key: String, death: bool = false) -> Mark:

@@ -89,6 +89,7 @@ const COLOR_ITEM: Color = Color(0.85, 0.75, 0.3)
 const COLOR_DARK: Color = Color(0.02, 0.02, 0.04, 0.55)
 const COLOR_SMOKE: Color = Color(0.75, 0.75, 0.78, 0.55)
 const COLOR_OIL: Color = Color(0.12, 0.1, 0.05, 0.8)
+const COLOR_EMBERS: Color = Color(0.95, 0.34, 0.08, 0.85)
 const COLOR_FIELD: Color = Color(0.85, 0.7, 0.25, 0.5)  # предмет на поле, с которым можно что-то сделать
 ## Показ хода остальных: на ускорении x5, а когда целятся в Ноя — как есть (x1).
 ## Секунды на событие: [обычно, когда целятся в Ноя].
@@ -519,6 +520,8 @@ func refresh() -> void:
 		if wash == null:
 			for k: Variant in WorldState.combat["oil"]:
 				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_OIL, "", 0.02, true)
+			for k: Variant in WorldState.combat.get("embers", []):
+				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_EMBERS, "", 0.025, true)
 			for k: Variant in WorldState.combat["smoke"]:
 				_show_piece(counts, Vector2i(int((k as Array)[0]), int((k as Array)[1])), COLOR_SMOKE, "", 0.9, true)
 	if wash != null:
@@ -575,12 +578,14 @@ func _update_trace_labels() -> void:
 
 func _update_objects() -> void:
 	for id: Variant in _objects:
+		if not Actions.object_cells.has(id):
+			continue  # набор предметов уже сменился, вид ещё прежний (пробные бои, #609)
 		var lbl: Label3D = _objects[id]
 		var cell: Vector2i = Actions.object_cells[id]
 		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
 		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and CombatGrid.world(hover_cell) == cell)
 		var inspect: bool = inspect_all and _glow.has((_object_bodies[id] as MeshInstance3D).material_override)
-		lbl.visible = Hud.debug or near or hovered or inspect or _field.has(id)
+		lbl.visible = Hud.debug or near or hovered or inspect
 		if not lbl.visible:
 			continue
 		var lines: Array[String] = []
@@ -612,7 +617,7 @@ func pointed_target() -> String:
 				return "npc:" + code
 	for id: String in _object_bodies:
 		var body: MeshInstance3D = _object_bodies[id]
-		if body.is_visible_in_tree() and (body == _pointed or (_pointed == null and Actions.object_cells[id] == CombatGrid.world(hover_cell))):
+		if body.is_visible_in_tree() and (body == _pointed or (_pointed == null and Actions.object_cells.get(id, Vector2i(-1, -1)) == CombatGrid.world(hover_cell))):
 			return "object:" + id
 	return ""
 
