@@ -201,7 +201,7 @@
       "issue": 562,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "core/close_calls.gd",
@@ -238,9 +238,10 @@
         "docs/decisions/2026-12-14-karkas.md",
         "docs/reviews/payback-2026-12-24.md"
       ],
-      "note": "",
-      "updated": "2026-12-24T11:38:24+00:00",
-      "slot": true
+      "note": "Обошёл угрозу и разошлись без крови; снимки и пути без изменений, ждём CI и прогон бота",
+      "updated": "2026-12-24T11:38:37+00:00",
+      "slot": true,
+      "pr": 600
     },
     "NO-556": {
       "title": "Драматург: 24 новых события — ждёт решения автора",
