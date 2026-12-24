@@ -267,7 +267,25 @@
       "issue": 619,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "tools/art/props",
+        "assets/props",
+        "scenes/field_prop.gd",
+        "scenes/fallen_canvas.gdshader",
+        "scenes/environment_signs.gd",
+        "wash/effects.gd",
+        "scenes/levels/prop_kit.gd",
+        "scenes/levels/camp_objects.gd",
+        "scenes/levels/camp_utensils.gd",
+        "scenes/levels/tent/items.gd",
+        "tests/test_prop_kit.gd",
+        "tests/test_field_props.gd",
+        "tests/test_environment_signs.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T15:29:11+00:00"
     }
   }
 }
