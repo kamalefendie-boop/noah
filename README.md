@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-540, NO-612, NO-617 · Слияние и проверка main — NO-612
+Места PR · Codex 0/3 · Claude 2/5: NO-540, NO-617 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -30,6 +30,5 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-612](https://github.com/kamalefendie-boop/noah/issues/612) | За одну кражу Ноя не наказывают дважды | На ревью | agent-b35492f5faa93813 | [PR #613](https://github.com/kamalefendie-boop/noah/pull/613) · Код и документы готовы; пути переписываются, бот играет, потом CI на свежей main · core/thefts.gd, core/thefts.gd.uid, core/relations.gd, core/faces_state.gd, core/catches.gd, core/actions.gd, core/responses.gd, core/forgetting.gd, tests/test_thefts.gd, tests/test_thefts.gd.uid, tests/test_state_parts.gd, tests/test_relations.gd, tests/test_report_mark.gd, data/arc1/snapshots, data/grey/snapshots, data/srok/snapshots, data/arc1/paths, data/grey/paths, docs/world-system.md, docs/code-notes.md, docs/index.md, docs/decisions/2026-12-14-karkas.md |
 | [NO-617](https://github.com/kamalefendie-boop/noah/issues/617) | Смерть глазами Ноя: первая секунда, удар в камеру, кровь, толчок и шаг убийцы | На ревью | agent-864c8a764cfd3b92 | [PR #618](https://github.com/kamalefendie-boop/noah/pull/618) · Ролики у автора, ждём его слова и CI · data/death_show.json, scenes/death_gaze.gd, scenes/death_show.gd, scenes/fall_ragdoll.gd, scenes/last_sight.gd, scenes/last_sight_lean.gd, scenes/noah_figure.gd, scenes/own_body.gd, scenes/world_view.gd, shaders/flashback.gdshader, shaders/last_sight_lids.gdshader, shaders/last_sight_shade.gdshader, tests/test_death_gaze.gd, tests/test_death_show.gd, tests/test_own_body.gd |
 | [NO-619](https://github.com/kamalefendie-boop/noah/issues/619) | Модели вместо заглушек: предметы боя, костёр, угли, полог, сундук (Blender) | В работе | agent-733f1fce8ed5b04f | tools/art/props, assets/props, scenes/field_prop.gd, scenes/fallen_canvas.gdshader, scenes/environment_signs.gd, wash/effects.gd, scenes/levels/prop_kit.gd, scenes/levels/camp_objects.gd, scenes/levels/camp_utensils.gd, scenes/levels/tent/items.gd, tests/test_prop_kit.gd, tests/test_field_props.gd, tests/test_environment_signs.gd |
