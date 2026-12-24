@@ -32,3 +32,4 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-626](https://github.com/kamalefendie-boop/noah/issues/626) | Кровь под упавшим Ноем: лужа от клинка и стрелы | На ревью | agent-94490bd96fd0673a | [PR #627](https://github.com/kamalefendie-boop/noah/pull/627) · Не сливать до «да» автора: нужно видео из игры · wash/effects.gd, wash/wash.json, shaders/death_ink.gdshader, scenes/death_show.gd, scenes/world_view.gd, scenes/noah_figure.gd, scenes/own_body.gd, scenes/last_sight.gd, tests/test_death_show.gd, tests/test_own_body.gd, docs/code-notes.md |
+| [NO-628](https://github.com/kamalefendie-boop/noah/issues/628) | Арка «Срок»: четверг и пятница | Свободно | — |  |
