@@ -202,7 +202,7 @@
       "issue": 609,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -234,9 +234,10 @@
         "tests/test_sign_tips.gd",
         "wash/effects.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T14:38:42+00:00",
-      "slot": true
+      "note": "Предметы на поле боя; ждём CI",
+      "updated": "2026-12-24T14:38:53+00:00",
+      "slot": true,
+      "pr": 616
     },
     "NO-612": {
       "title": "За одну кражу Ноя не наказывают дважды",
