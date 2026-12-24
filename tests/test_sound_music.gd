@@ -42,8 +42,15 @@ func test_night_has_its_own_music() -> void:
 
 
 func test_every_music_file_is_here() -> void:
-	for e: String in ["music_camp", "music_night", "music_tension", "music_combat", "music_combat_lament"]:
+	for e: String in ["music_camp", "music_night", "music_tension", "music_combat"]:
 		assert_true(Sfx.files.has(e), e)
+
+
+## Музыка — фоном: тише, чем записана (автор, 24.12.2026, #602).
+func test_music_stays_in_the_background() -> void:
+	for e: String in ["music_camp", "music_night", "music_combat"]:
+		assert_lt(float(Sfx.event_info(e).get("volume_db", 0.0)), -2.0, e)
+	assert_eq(Sfx._slot_list("combat"), ["music_combat"], "в бою один трек")
 
 
 func test_missing_night_track_falls_back_to_camp() -> void:
@@ -83,6 +90,8 @@ func test_tension_waits_for_a_steady_look() -> void:
 
 
 func test_fights_take_turns_of_tracks() -> void:
+	Sfx.data = Sfx.data.duplicate(true)  # данные общие: правим свою копию
+	(Sfx.data["music"] as Dictionary)["combat"] = ["music_combat", "music_night"]  # список — на будущее: сейчас трек один (#602)
 	var heard: Array[String] = []
 	for i: int in 3:
 		WorldState.combat = {"x": 1}
@@ -92,7 +101,7 @@ func test_fights_take_turns_of_tracks() -> void:
 		assert_eq(Sfx._music_event, heard[i], "посреди боя трек не меняется")
 		WorldState.combat = {}
 		Sfx._on_ticked()
-	assert_eq(heard, ["music_combat", "music_combat_lament", "music_combat"] as Array[String])
+	assert_eq(heard, ["music_combat", "music_night", "music_combat"] as Array[String])
 
 
 func test_camp_music_returns_from_the_same_place() -> void:
