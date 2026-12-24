@@ -8,6 +8,13 @@ uniform float shock = 0.0;
 uniform float black = 0.0;
 uniform vec3 ink : source_color = vec3(0.06, 0.05, 0.045);
 uniform vec3 paper : source_color = vec3(0.62, 0.56, 0.46);
+// Лужа под Ноем: её рисунок и как экран ложится на него. Из мира уходит весь цвет, кроме крови: серая лужа
+// читалась бы пятном.
+uniform sampler2D blood_stamp : hint_default_transparent, filter_linear, repeat_disable;
+uniform vec2 blood_at = vec2(0.0);
+uniform vec2 blood_u = vec2(0.0);
+uniform vec2 blood_v = vec2(0.0);
+uniform float blood = 0.0;
 
 void fragment() {
 	vec2 drift = (SCREEN_UV - 0.5) * 0.026 * shock;
@@ -20,6 +27,13 @@ void fragment() {
 	vec3 grey = vec3(l);
 	vec3 col = mix(c, grey, smoothstep(0.0, 0.5, amount));
 	col = mix(col, inked, smoothstep(0.3, 1.0, amount));
+	if (blood > 0.0) {
+		vec2 off = UV - blood_at;
+		vec2 on = vec2(0.5) + vec2(dot(off, blood_u), dot(off, blood_v));
+		// Лежащее поверх лужи тело гаснет вместе со всем.
+		float red = (c.r - max(c.g, c.b)) / max(c.r, 0.001);
+		col = mix(col, c, blood * texture(blood_stamp, on).a * smoothstep(0.38, 0.52, red));
+	}
 	// Края затягивает чернилом — к концу почти до центра.
 	float r = length((UV - 0.5) * vec2(1.0, 0.8));
 	float edge = smoothstep(0.75 - 0.55 * amount, 0.95 - 0.35 * amount, r);

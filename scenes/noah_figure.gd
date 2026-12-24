@@ -257,6 +257,11 @@ func _landing(anim: StringName) -> float:
 	return LAID
 
 
+## Место раны умирающего Ноя (OwnBody); не умирает — Vector3.INF.
+func wound() -> Vector3:
+	return _own_body.wound()
+
+
 ## Взгляд умирающего на собственное тело (OwnBody) поверх обычного места глаз.
 func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool, blood: float = 0.0) -> void:
 	_own_body.bleed(blood)

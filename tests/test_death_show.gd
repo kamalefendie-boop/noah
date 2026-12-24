@@ -703,6 +703,26 @@ func test_fade_tracks_ground_contact_without_retiming_fall() -> void:
 		assert_false(show.holding())
 
 
+## Лужа под Ноем (#626): ждёт, пока тело ляжет, и бывает только от клинка и стрелы. Без графики её нет.
+func test_the_pool_waits_for_the_body_and_only_for_steel() -> void:
+	assert_eq(LastSight.POOLS, ["blade", "arrow"] as Array[String])
+	for way: String in LastSight.POOLS:
+		assert_true(LastSight.BLOOD.has(way), way)
+	var camp: Node3D = _camp()
+	var show: DeathShow = camp.get("_show")
+	var view: WorldView = camp.get("_view")
+	assert_false(view.figure.wound().is_finite(), "живой — раны нет")
+	show.force_show = true
+	assert_true(show.begin({"new": true}, view))
+	show.advance(show._contact)
+	assert_false(show._bled, "тело ещё проскальзывает")
+	show.advance(DeathShow.POOL_AFTER + 0.01)
+	assert_true(show._bled)
+	assert_null(show._pool, "без графики лужи нет")
+	assert_eq(float(show._ink_mat.get_shader_parameter("blood")), 0.0, "и красить нечего")
+	assert_gt(float((JSON.parse_string(FileAccess.get_file_as_string("res://wash/wash.json")) as Dictionary).noah_pool_fps), 0.0)
+
+
 ## Ноги, вскинутые падением, успевают лечь до век и в первой смерти: иначе они закрывают убийцу (#617).
 func test_the_legs_settle_before_the_lids_close() -> void:
 	for fresh: bool in [true, false]:

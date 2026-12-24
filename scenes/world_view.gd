@@ -1993,6 +1993,15 @@ func noah_eye_anchor() -> Node3D:
 	return eye
 
 
+## Тело легло: под раной растекается кровь — только от клинка и стрелы (решение автора 25.12.2026, #626).
+## Возвращает лужу; её нет — null.
+func pool_under_noah() -> Wash.Mark:
+	var at: Vector3 = figure.wound()
+	if wash == null or not held or not at.is_finite() or not LastSight.POOLS.has(str(Head.last_death().get("way", ""))):
+		return null
+	return wash.bleed(at, "noah:%d" % Head.deaths.size())
+
+
 ## Смерть Ноя назад или вперёд — только показ (NoahFigure.play_noah_death).
 func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0) -> float:
 	gaze.hit = DeathGaze.HIT * speed

@@ -249,12 +249,19 @@ func _eyes(lying: float) -> Vector3:
 
 ## Рана: пятно на животе и груди расходится от amount (0..1).
 func bleed(amount: float) -> void:
-	if _limbs.size() < LIMBS.size() or not (_limbs["Hips"] as Node3D).is_inside_tree():
+	var at: Vector3 = wound()
+	if not at.is_finite():
 		return
-	var at: Vector3 = _at("Hips").lerp(_at("UpperChest"), 0.3)
 	for mat: ShaderMaterial in _skin:
 		mat.set_shader_parameter("wound", at)
 		mat.set_shader_parameter("wound_size", 0.24 * amount)
+
+
+## Где рана — между тазом и грудью; тело не показано — Vector3.INF.
+func wound() -> Vector3:
+	if _limbs.size() < LIMBS.size() or not (_limbs["Hips"] as Node3D).is_inside_tree():
+		return Vector3.INF
+	return _at("Hips").lerp(_at("UpperChest"), 0.3)
 
 
 func _at(bone: String) -> Vector3:

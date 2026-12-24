@@ -51,6 +51,10 @@ var _live: WorldView
 var _cfg: Dictionary
 var _silent: float = 0.0
 var _landed: bool = false
+## Лужа под раной (#626): появилась ли, где она. Тело ещё проскальзывает после удара о землю — ждём, пока ляжет.
+const POOL_AFTER: float = 0.2
+var _bled: bool = false
+var _pool: WorldView.Wash.Mark = null
 var _edited: bool = false
 var _repeat: bool = false
 var _awake: float = 0.0
@@ -466,6 +470,8 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 		return false
 	_info = info.duplicate(true)
 	_landed = false
+	_bled = false
+	_pool = null
 	_silent = 0.0
 	_calm = Settings.calm_flashback_on()
 	_repeat = not bool(info.get("new", false))
@@ -551,9 +557,14 @@ func _advance_dying(delta: float) -> void:
 	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-_t * 6.5))
 	if _sound != null:
 		_sound.muffle(p, darkness)
-	if not _landed and _t >= _contact and _sound != null:
-		_sound.cue("ground")
+	if not _landed and _t >= _contact:
 		_landed = true
+		if _sound != null:
+			_sound.cue("ground")
+	if not _bled and _t >= _contact + POOL_AFTER and is_instance_valid(_view):
+		_bled = true
+		_pool = _view.pool_under_noah()
+	_keep_blood_red()
 	if is_instance_valid(_view) and _view.figure.recovery != null and not _calm:
 		_view.figure.recovery.fall = p
 	if _eye != null and is_instance_valid(_view):
@@ -567,6 +578,26 @@ func _advance_dying(delta: float) -> void:
 			_eye.global_transform = xf
 	if _vp == null and _t >= _fade_end:
 		_end_dying()
+
+
+## Цвет уходит из всего, кроме лужи: чернильному шейдеру нужны её рисунок и место на экране. Камера без
+## перспективы, поэтому хватает трёх точек.
+func _keep_blood_red() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or not is_instance_valid(_pool) or not is_instance_valid(_pool.impression):
+		_ink_mat.set_shader_parameter("blood", 0.0)
+		return
+	var decal: Decal = _pool.impression._decal
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var mid: Vector3 = decal.global_position
+	var at: Vector2 = cam.unproject_position(mid) / screen
+	var ground: Transform2D = Transform2D(cam.unproject_position(mid + Vector3.RIGHT * decal.size.x) / screen - at,
+			cam.unproject_position(mid + Vector3.BACK * decal.size.z) / screen - at, Vector2.ZERO).affine_inverse()
+	_ink_mat.set_shader_parameter("blood_at", at)
+	_ink_mat.set_shader_parameter("blood_u", Vector2(ground.x.x, ground.y.x))
+	_ink_mat.set_shader_parameter("blood_v", Vector2(ground.x.y, ground.y.y))
+	_ink_mat.set_shader_parameter("blood_stamp", decal.texture_albedo)
+	_ink_mat.set_shader_parameter("blood", 1.0)
 
 
 ## Считываем уже отрисованный вид. При просадке FPS не пишем один кадр несколько раз.
