@@ -213,16 +213,19 @@
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "wash/effects.gd",
+        "wash/wash.json",
+        "shaders/death_ink.gdshader",
         "scenes/death_show.gd",
         "scenes/world_view.gd",
         "scenes/noah_figure.gd",
         "scenes/own_body.gd",
         "scenes/last_sight.gd",
-        "tests/test_wash.gd",
-        "tests/test_death_show.gd"
+        "tests/test_death_show.gd",
+        "tests/test_own_body.gd",
+        "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-24T21:42:06+00:00"
+      "updated": "2026-12-24T22:01:35+00:00"
     }
   }
 }
