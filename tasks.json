@@ -288,9 +288,10 @@
         "tests/test_death_show.gd"
       ],
       "note": "Веки на повторной смерти позже; ждёт CI",
-      "updated": "2026-12-24T14:32:56+00:00",
+      "updated": "2026-12-24T14:48:24+00:00",
       "slot": true,
-      "pr": 615
+      "pr": 615,
+      "merging": true
     }
   }
 }
