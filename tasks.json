@@ -319,6 +319,13 @@
       "updated": "2026-12-24T13:00:13+00:00",
       "slot": true,
       "pr": 608
+    },
+    "NO-609": {
+      "title": "Предметы на поле боя",
+      "issue": 609,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
