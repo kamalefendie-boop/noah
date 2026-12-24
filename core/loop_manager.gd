@@ -225,6 +225,7 @@ func resolve_death() -> void:
 	if ends_arc:
 		Development.on_death(cause, by)  # шрамы, обида, раздача — как у любой смерти
 		Head.survived_life.clear()
+		Head.close_calls = {}
 		World.clear_queue()
 		Head.flashback_pending = false
 		arc_end(Outcomes.worst_outcome(), true)
@@ -242,6 +243,7 @@ func resolve_death() -> void:
 	# Навыки, порча памяти, срыв.
 	Development.on_death(cause, by)
 	Head.survived_life.clear()  # пережитое — для карт этой смерти (#120); новая жизнь — с нуля
+	Head.close_calls = {}  # что было рядом, осталось в той жизни (#562)
 
 	# Одним файлом, уже с восстановленным миром, до любого показа смерти.
 	if RunState.simulating:
@@ -319,6 +321,8 @@ func arc_end(outcome: String, limit: bool = false) -> void:
 	WorldState.arc_outcome = outcome
 	if RunState.building or RunState.simulating:
 		return
+	if not limit:
+		CloseCalls.settle()  # арка кончилась посреди беды, а Ной жив — обошёл (#562)
 	var record: Dictionary = Outcomes.compose(outcome, limit)
 	Head.chronicle.append(record)
 	for e: Variant in record["legacy"]:

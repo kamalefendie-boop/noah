@@ -73,7 +73,7 @@ static func _stage_index_of(id: String) -> int:
 ## срыва голову не трогают.
 static func relieve(key: String, kind: String, divisor: int = 1) -> int:
 	# В шаге смерти (после отметки die) облегчения нет: мир откатится (аудит 11.12, К5).
-	if not _counts() or Head.relieved.has(key):
+	if not counts() or Head.relieved.has(key):
 		return 0
 	var got: int = mini(Head.stress, int(relief.get(kind, 0)) / maxi(1, divisor))
 	if got <= 0:
@@ -128,13 +128,13 @@ static func relief_thought(kind: String, who: String) -> String:
 
 ## Пишет ли поступок в голову: не пассивный прогон, не расчёт срыва и не шаг смерти после отметки
 ## die() (мир откатится — этого не было; аудит 11.12, К5). Обида на убийцу пишется уже после отметки.
-static func _counts() -> bool:
+static func counts() -> bool:
 	return not RunState.simulating and not RunState.building and not DeathMark.pending()
 
 
 ## Обида Ноя на человека: mortal — убивал Ноя (killer у причины смерти), petty — ударил, высмеял.
 static func add_grudge(who: String, kind: String) -> void:
-	if not _counts():
+	if not counts():
 		return
 	var kinds: Array = Head.grudges.get(who, [])
 	if not kinds.has(kind):
@@ -151,7 +151,7 @@ static func has_grudge(who: String, kind: String = "") -> bool:
 ## Ной убил человека. Жестокость растёт всегда. Смертельная обида — большая месть: первая за
 ## арку снимает стресс, и после неё близость больше не лечит. Без обиды — просто убийство.
 static func on_kill(who: String) -> void:
-	if not _counts():
+	if not counts():
 		return
 	Head.cruelty += 1
 	Head.dirty = true
@@ -220,7 +220,8 @@ static func scar_list() -> Array[Dictionary]:
 
 # --- копилка (каркас, раздел 7; #120; решение автора 17.12, #284) ----------
 
-## Очки дают не знания, а выдержанное: бой с новым противником и преодоление. Если в данных арки нет
+## Очки дают не знания, а выдержанное: новый противник (подрался или разошлись без крови) и угроза, которая
+## уже убивала (пережил или обошёл; #562). Если в данных арки нет
 ## stress.json → points_per_arc — потолок очков за арку.
 const DEFAULT_POINTS_PER_ARC: int = 15
 
@@ -233,7 +234,7 @@ static func points_cap() -> int:
 ## Бой кончился, Ной жив (#284): если среди противников есть тот, из боя с кем он ещё не выходил живым
 ## в этой арке, — очко, одно на бой, сколько бы новых ни было. foes — код именного или «kind:вид».
 static func fought(foes: Array[String]) -> void:
-	if not _counts():
+	if not counts():
 		return
 	var fresh: bool = false
 	for f: String in foes:
@@ -245,36 +246,91 @@ static func fought(foes: Array[String]) -> void:
 		_gain_point("fight")
 
 
+## Разошлись без крови (решение автора 24.12.2026, #562): человек уже готов был напасть, а Ной остановил его
+## словом, откупом или обманом. Очко как за бой с новым противником — и из того же списка: одно на
+## человека за арку, подрался с ним или договорился. Он же когда-то убил Ноя — значит, угрозу обошёл;
+## averted — чем бы кончилось иначе («способ|исполнитель», CloseCalls.strikes): и от этого ушёл тоже.
+static func parted(by: String, averted: Array = []) -> void:
+	if not counts() or by == "":
+		return
+	if not Head.fought.has(by):
+		Head.fought.append(by)
+		Head.dirty = true
+		_gain_point("parted", "peace_thought")
+	for pair: Array in open_threats():
+		if averted.has("%s|%s" % pair) or pair[1] == by and not dodge_ways(str(pair[0])).is_empty():
+			dodged_pair(str(pair[0]), str(pair[1]))
+
+
 ## «Выжить»: та же угроза снова сработала против Ноя, а он жив. how — как она сработала: combat (бой
 ## с этим исполнителем кончился), catch (поймал и решал он), poison (его яд попал и Ной выжил);
 ## у способа смерти — deaths.json → ways.<способ>.survive (по умолчанию combat). Каждая пара — очко
 ## один раз за арку, преодоление снимает стресс (relief → overcome).
 static func survived(by: String, how: String) -> void:
-	if not _counts() or by == "" or by == StateSchema.UNKNOWN_EXECUTOR:
+	if not counts():
 		return
-	for d: Dictionary in Head.deaths:
-		if Head.is_breakdown(d) or str(d.get("arc", "")) != Head.arc or Head.death_by_of(d) != by:
+	for pair: Array in open_threats():
+		var way: String = str(pair[0])
+		if pair[1] != by or _survive(way) != how:
 			continue
-		var way: String = Head.death_way_of(d)
-		var key: String = "%s|%s" % [way, by]
-		if Head.survived.has(key) or str((ArcData.death_ways().get(way, {}) as Dictionary).get("survive", "combat")) != how:
-			continue
-		Head.survived.append(key)
 		if not Head.survived_life.has(way):
 			Head.survived_life.append(way)
-		Head.dirty = true
 		Relations.name_nameless(by, "survived")  # прозвище безымянному (#125)
-		_gain_point("survive")
-		relieve("overcome:" + key, "overcome")
+		_overcome(way, by, "survive", "point_thought")
 
 
-static func _gain_point(source: String) -> void:
+## Обошёл: та же угроза снова была рядом, а Ной спрятался, ушёл или отговорился (CloseCalls; решение автора
+## 24.12.2026, #562). Пара та же, что у «выжить»: пережил или обошёл — очко одно.
+static func dodged_pair(way: String, by: String) -> void:
+	if counts() and open_threats().has([way, by]):
+		_overcome(way, by, "dodge", "dodge_thought")
+
+
+## От чего Ной умирал в этой арке и с чем ещё не справился: [[способ, исполнитель]] по порядку смертей.
+## Неизвестный исполнитель не считается: Ной не узнает его во второй раз.
+static func open_threats() -> Array[Array]:
+	var out: Array[Array] = []
+	for d: Dictionary in Head.deaths:
+		if Head.is_breakdown(d) or str(d.get("arc", "")) != Head.arc:
+			continue
+		var pair: Array = [Head.death_way_of(d), Head.death_by_of(d)]
+		if pair[1] != "" and pair[1] != StateSchema.UNKNOWN_EXECUTOR and not out.has(pair) \
+				and not Head.survived.has("%s|%s" % pair):
+			out.append(pair)
+	return out
+
+
+static func _survive(way: String) -> String:
+	return str((ArcData.death_ways().get(way, {}) as Dictionary).get("survive", "combat"))
+
+
+## Чем грозит этот способ, кроме опасных мест: catch — ловец рядом, combat — враг в засаде (deaths.json →
+## ways.<способ>.dodge; нет поля — как срабатывает снова, survive).
+static func dodge_ways(way: String) -> Array:
+	var how: String = _survive(way)
+	return (ArcData.death_ways().get(way, {}) as Dictionary).get("dodge", [how] if how in DODGES else [])
+
+
+const DODGES: Array[String] = ["combat", "catch"]
+
+
+static func _overcome(way: String, by: String, source: String, thought: String) -> void:
+	var key: String = "%s|%s" % [way, by]
+	Head.survived.append(key)
+	Head.dirty = true
+	_gain_point(source, thought)
+	relieve("overcome:" + key, "overcome")
+
+
+## thought — ключ мысли в stress.json; нет такой — общая point_thought.
+static func _gain_point(source: String, thought: String = "point_thought") -> void:
 	if Head.arc_points >= points_cap():
 		return  # потолок арки (#284)
 	Head.arc_points += 1
 	Head.skill_points += 1
 	Head.dirty = true
 	Trace.write("point_gained", [source])
-	var text: String = str(ArcData.stress_data().get("point_thought", ""))
+	var words: Dictionary = ArcData.stress_data()
+	var text: String = str(words.get(thought, words.get("point_thought", "")))
 	if text != "":
 		Head.noah_thought.emit("point", text)
