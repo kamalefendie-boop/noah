@@ -297,16 +297,17 @@
       "issue": 602,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "assets/sound",
         "data/sounds.json",
         "tests/test_sound_music.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T12:19:53+00:00",
-      "slot": true
+      "note": "Музыка фоном, в бою один трек",
+      "updated": "2026-12-24T12:20:56+00:00",
+      "slot": true,
+      "pr": 603
     }
   }
 }
