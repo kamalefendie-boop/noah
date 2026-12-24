@@ -66,6 +66,11 @@
 		"cut": 1.7,
 		"heart": 0.67
 	},
+	"overlap": {
+		"on": false,
+		"_note": "Проба: closed — за сколько секунд до обрыва поверх воспоминания проступают закрытые глаза (rise — за сколько проступают), horror — сколько держатся распахнутые, breathless — сколько Ной не может вдохнуть уже в лагере; width — доля ширины экрана.",
+		"closed": 1.5, "rise": 0.45, "horror": 0.7, "breathless": 0.6, "closed_width": 0.6, "open_width": 0.72
+	},
 	"films": [
 		{"file": "noah_wake", "seconds": 6.875, "beat": 0.67},
 		{"file": "noah_wake_short", "seconds": 2.5, "beat": 0.875},

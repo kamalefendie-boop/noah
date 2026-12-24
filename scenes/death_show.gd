@@ -30,6 +30,18 @@ var _heartbeat: VideoStreamPlayer
 var _cinema: ColorRect
 var _movie_time: float = 0.0
 
+## Проба «внахлёст» (#522): воспоминание идёт под закрытыми веками и обрывается, когда глаза
+## распахнулись; дальше без затемнения — лагерь. Числа — раздел overlap, по умолчанию выключено.
+const EYES_PATH: String = "res://assets/video/eyes/%s"
+var _eyes: TextureRect
+var _eyes_closed: Texture2D
+var _eyes_open: Texture2D
+var _beat: AudioStreamPlayer
+var _overlap: bool = false
+var _hard: bool = false
+var _gasped: bool = false
+var _shut: float = 0.0
+
 const Memory = preload("res://scenes/death_memory.gd")
 const Sound = preload("res://scenes/death_sound.gd")
 var _memory: Memory
@@ -317,6 +329,12 @@ func _ready() -> void:
 	_cinema.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cinema.hide()
 	add_child(_cinema)
+	_eyes = TextureRect.new()
+	_eyes.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_eyes.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_eyes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_eyes.hide()
+	add_child(_eyes)
 	# Пока идёт показ, клики до интерфейса не доходят (клавиши камп не принимает сам).
 	_blocker = Control.new()
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -476,6 +494,11 @@ func _process(delta: float) -> void:
 			_advance_wake(delta)
 		Phase.HEARTBEAT:
 			_movie_time += delta
+			if _overlap:
+				_eyes_place(num("overlap", "open_width") * (1.0 + 0.05 * _movie_time))
+				if _movie_time >= num("overlap", "horror"):
+					_end_eyes()
+				return
 			# Отказ декодера не должен навсегда запирать ввод.
 			if not _heartbeat.is_playing() or _movie_time > _film_timeout:
 				_end_heartbeat()
@@ -818,6 +841,16 @@ func play_flashback(n: int = -1) -> bool:
 		_cuts = flashback_cuts(last, older, Growth.stage_index(), stages, _calm)
 	else:
 		_film = last
+	_overlap = _edited and overlap_on()
+	_hard = _overlap
+	_shut = 0.0
+	if _overlap and _eyes_closed == null:
+		_eyes_closed = load(EYES_PATH % "closed.png")
+		_eyes_open = load(EYES_PATH % "open.png")
+		_beat = AudioStreamPlayer.new()
+		_beat.bus = &"Effects"
+		_beat.stream = load(EYES_PATH % "beat.wav")
+		add_child(_beat)
 	_flash_bleed = clampf(float(Growth.stage_index()) / float(maxi(1, stages - 1)), 0.0, 1.0)
 	_flash_mat.set_shader_parameter("bleed", 0.25 + 0.75 * _flash_bleed)
 	_flash_mat.set_shader_parameter("tones", 3.0 if _flash_bleed < 0.5 else 2.0)
@@ -920,11 +953,11 @@ func _effects(t: float) -> void:
 	var distance: float = absf(t - _memory.lead)
 	var shock: float = 1.0 - smoothstep(0.0, 0.31, distance)
 	var blink: float = 1.0 - smoothstep(0.0, 0.095, absf(t - _memory.impact - 0.075))
-	var end: float = smoothstep(_memory.finish - 0.14, _memory.duration, t)
+	var end: float = 0.0 if _overlap else smoothstep(_memory.finish - 0.14, _memory.duration, t)
 	_flash_mat.set_shader_parameter("shock", shock)
 	_flash_mat.set_shader_parameter("blink", maxf(blink * 0.89, end))
 	_flash_mat.set_shader_parameter("vignette", smoothstep(_memory.lead, _memory.finish, t))
-	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t))
+	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t) * (1.0 - 0.5 * _shut))
 	if t >= _memory.lead and not _impact_sound:
 		_impact_sound = true
 		if _sound != null:
@@ -943,6 +976,17 @@ func _advance_flashback(delta: float) -> void:
 	_flash_left -= delta
 	_motif_check()
 	_cut_t += delta
+	if _overlap:
+		var left: float = _memory.finish - _cut_t
+		if left <= 0.0:
+			_open_eyes()
+			return
+		var shut: float = smoothstep(0.0, num("overlap", "rise"), num("overlap", "closed") - left)
+		_eyes.visible = shut > 0.0
+		_eyes.texture = _eyes_closed
+		_eyes.modulate.a = shut
+		_eyes_place(num("overlap", "closed_width") * (1.0 - 0.02 * left))
+		_shut = shut
 	if not _times.is_empty():
 		_seek_frame(_cut_t)
 		if _edited:
@@ -970,6 +1014,8 @@ func _advance_flashback(delta: float) -> void:
 ## За сколько секунд до конца флешбека пускать звук возврата. Удар сердца в нём (motif.heart после
 ## обрыва) должен прийтись на первый удар ролика (beat): для полного ролика обрыв — ровно в конце.
 func motif_lead() -> float:
+	if _overlap:  # сердце — ровно в миг, когда глаза распахнулись
+		return num("motif", "cut") + num("motif", "heart") + _memory.duration - _memory.finish + fade_seconds()
 	return num("motif", "cut") + num("motif", "heart") - float(film(_times_died).beat)
 
 
@@ -993,7 +1039,46 @@ func _calm_blend(seconds: float) -> void:
 		_flash_bg.modulate.a = rise
 
 
+static func overlap_on() -> bool:
+	return bool((conf().get("overlap", {}) as Dictionary).get("on", false))
+
+
+func _eyes_place(width: float) -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var wide: float = screen.x * width
+	_eyes.size = Vector2(wide, wide * _eyes_closed.get_height() / float(_eyes_closed.get_width()))
+	_eyes.position = ((screen - _eyes.size) / 2.0).round()
+
+
+## Глаза распахнулись: воспоминание оборвано на полуслове, остаётся один удар сердца.
+func _open_eyes() -> void:
+	_drop_flash()
+	_cinema.show()
+	_eyes.texture = _eyes_open
+	_eyes.modulate.a = 1.0
+	_eyes.show()
+	_eyes_place(num("overlap", "open_width"))
+	_sound.silence()
+	_beat.volume_db = linear_to_db(float(_cfg.calm_volume)) if _calm else 0.0
+	_beat.play()
+	_movie_time = 0.0
+	phase = Phase.HEARTBEAT
+
+
+func _end_eyes() -> void:
+	_beat.stop()
+	_eyes.hide()
+	_cinema.hide()
+	_start_wake()
+
+
 func _end_flashback() -> void:
+	_drop_flash()
+	if not _start_heartbeat():
+		_start_wake()
+
+
+func _drop_flash() -> void:
 	phase = Phase.IDLE
 	_flash.visible = false
 	_flash.texture = null
@@ -1008,8 +1093,6 @@ func _end_flashback() -> void:
 	_flash_bg.modulate.a = 1.0
 	_flash_mat.set_shader_parameter("echo_frame", null)
 	_echoes.clear()
-	if not _start_heartbeat():
-		_start_wake()
 
 
 ## После аварийного выхода запись глаз может отсутствовать даже при сохранённой смерти.
@@ -1085,8 +1168,12 @@ func _end_heartbeat() -> void:
 
 
 func _start_wake() -> void:
+	_gasped = not _hard
 	if _sound != null:
-		_sound.wake(_repeat)
+		if _hard:
+			_sound.silence()
+		else:
+			_sound.wake(_repeat)
 	if is_instance_valid(_live) and can_capture():
 		phase = Phase.WAKING
 		_awake = 0.0
@@ -1107,10 +1194,26 @@ func _start_wake() -> void:
 
 func _advance_wake(delta: float) -> void:
 	_awake += delta
+	# Обрыв в обычный день: лагерь уже шумит, а Ной ещё не может вдохнуть.
+	var held: float = num("overlap", "breathless") if _hard else 0.0
+	if not _gasped and _awake >= held:
+		_gasped = true
+		_sound.wake(_repeat)
 	var t: float = clampf(_awake / _wake_length, 0.0, 1.0)
 	if is_instance_valid(_live) and _live.figure.recovery != null:
 		_live.figure.recovery.progress = t
-		_live.figure.recovery.elapsed = _awake
+		_live.figure.recovery.elapsed = maxf(0.0, _awake - held)
+	if _hard:
+		_ink_mat.set_shader_parameter("black", 0.0)
+		_ink_mat.set_shader_parameter("amount", 0.0)
+		_ink_mat.set_shader_parameter("shock", 0.0)
+		_sound.air(1.0)
+		if t >= 1.0:
+			_hard = false
+			_ink.visible = false
+			_sound.clear_history()
+			_finish_return()
+		return
 	_ink_mat.set_shader_parameter("black", 0.0 if _calm else 1.0 - smoothstep(0.0, float(_cfg.light_in), _awake))
 	_ink_mat.set_shader_parameter("amount", (1.0 - smoothstep(0.0, 0.72, t)) * 0.32)
 	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-t * 10.0) * 0.60)
