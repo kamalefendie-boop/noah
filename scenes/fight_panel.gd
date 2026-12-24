@@ -196,6 +196,17 @@ static func draw_life(canvas: Control) -> void:
 			canvas.draw_texture_rect_region(t, Rect2(at.x - 13, at.y + 13 - 26 * part, 26, 26 * part), src, UiSigns.BLOOD)
 
 
+## Где на экране знаки хода: 0 — шаги и ромб, 1 — ромб, 2 — второй ромб (подсказки, #599).
+func turn_rect(part: int) -> Rect2:
+	var act: Vector2 = Vector2(148.0 + (PIP * 2 + 7) * steps()[1], size.y - 66)
+	var out: Rect2 = Rect2(act - Vector2.ONE * 12.0, Vector2.ONE * 24.0)
+	if part == 0:
+		out = out.merge(Rect2(140.0 - PIP, act.y - PIP, PIP * 2, PIP * 2))
+	elif part == 2:
+		out.position.x += 24.0
+	return Rect2(get_global_rect().position + out.position, out.size)
+
+
 func _draw_turn(h: float) -> void:
 	var move: Array[int] = steps()
 	var x: float = 140.0

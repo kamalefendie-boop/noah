@@ -188,6 +188,13 @@ static func used(key: String) -> void:
 		save()
 
 
+## Выучено сразу: одного раза достаточно (подсказки к знакам, #599).
+static func learned(key: String) -> void:
+	if needs_hint(key):
+		_uses[key] = HINT_USES
+		save()
+
+
 ## Скорость стрелки (радианы фазы в секунду): обычная 4, медленная — вдвое меньше.
 static func needle_speed() -> float:
 	load_once()
