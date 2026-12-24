@@ -677,12 +677,20 @@ func _finish(id: String) -> void:
 	Knowledge.chain_end(link, true)
 	# Отношения (#125): кража и поступок с пометкой — сдвиг у тех, кто видел.
 	if str(a["verb"]) == "steal":
-		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "")
+		Relations.act("theft", str(a["target"]) if str(a["kind"]) == "npc" else "", [], _got(a["effects"]))
 	if str(a["deed"]) != "" or (str(a["lever"]) != "" and str(a["lever"]) != "say" and str(a["verb"]) != "steal"):
 		Relations.act("deed")  # след рычага: кто видел — знает, что это Ной (кража — своим поступком выше)
 	if str(a["deed"]) != "" and not RunState.building and not RunState.simulating:
 		Head.note_deed(str(a["deed"]))
 	finished.emit(id, str(a["label"]))
+
+
+## Что Ной взял этим действием — код вещи или пусто (кража, #612).
+static func _got(effects: Array[Dictionary]) -> String:
+	for e: Dictionary in effects:
+		if str(e["k"]) == "item_give":
+			return str(e["name"])
+	return ""
 
 
 ## Предмет пришёл в шумное состояние (objects.json → noise_on: уронил посуду) — громкий шум, люди идут

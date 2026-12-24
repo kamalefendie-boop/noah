@@ -541,7 +541,7 @@ static func _spread(rule: Dictionary, participants: Dictionary, speaker: String)
 		if who == speaker or str(WorldState.npcs[who].out) != "" or WorldState.npc_state(who, "awake") == 0:
 			continue
 		if Grid.metres(WorldState.person_cell(who), at) <= Perception.HEAR_FULL:
-			Relations.hear(who, act)
+			Relations.hear(who, act, speaker)
 
 
 ## Раз в игровую минуту (World.step): отложенные ответы, чей срок пришёл, — по порядку постановки.
