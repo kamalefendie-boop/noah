@@ -305,7 +305,17 @@
       "issue": 607,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "scenes/death_show.gd",
+        "scenes/death_sound.gd",
+        "data/death_show.json",
+        "tests/test_death_show.gd",
+        "assets/audio/return/credits.md"
+      ],
+      "note": "",
+      "updated": "2026-12-24T12:59:01+00:00"
     }
   }
 }
