@@ -10,8 +10,8 @@ var why: String = ""
 var by: String = ""
 ## Кто донёс: за всё, что они знали, Ной и ответит.
 var told: Array[String] = []
-## С какого шага ищут: до него посланный только идёт за приказом.
-var from: int = 0
+## С какого шага ищут: до него посланный только идёт за приказом; -1 — ещё не начали.
+var from: int = -1
 ## До какого шага ищут; -1 — пока не найдут.
 var until: int = -1
 ## Где это было — [x, y], туда посланный идёт сначала; пусто — неизвестно или уже ходил.
@@ -49,7 +49,7 @@ func restore_from(s: Dictionary) -> void:
 	told = []
 	for who: Variant in h.get("told", []):
 		told.append(str(who))
-	from = int(h.get("from", 0))
+	from = int(h.get("from", -1))
 	until = int(h.get("until", -1))
 	at = []
 	for v: Variant in h.get("at", []):

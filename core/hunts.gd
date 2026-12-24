@@ -45,12 +45,8 @@ static func hunter() -> String:
 
 
 static func holds(code: String) -> bool:
-	return code != "" and HuntsState.of().by == code and WorldState.step >= HuntsState.of().from and not _lessons()
-
-
-## Пока идёт пролог, приказ ждёт: уроки не срывают.
-static func _lessons() -> bool:
-	return Prologue.enabled and WorldState.step < Prologue.first_step
+	var st: HuntsState = HuntsState.of()
+	return code != "" and st.by == code and st.from >= 0 and WorldState.step >= st.from
 
 
 ## Ищут за удар или убийство: откупа нет.
@@ -75,11 +71,9 @@ const NOWHERE: Vector2i = Vector2i(-1, -1)
 ## идут туда). Уже ищут — срок заново, а за кровь ищут, пока не найдут.
 static func order(boss: String, why: String, who: String, s: int, at: Vector2i = NOWHERE) -> void:
 	var st: HuntsState = HuntsState.of()
-	if st.boss == "":
-		st.from = s + CALL_MINUTES * Clock.STEPS_PER_MINUTE
 	st.boss = boss
 	st.why = CRIME if st.why == CRIME else why
-	st.until = -1 if st.why == CRIME else s + MINUTES * Clock.STEPS_PER_MINUTE
+	st.until = _deadline(st, s)
 	st.bed = false
 	if at != NOWHERE:
 		st.at = [at.x, at.y]
@@ -89,11 +83,15 @@ static func order(boss: String, why: String, who: String, s: int, at: Vector2i =
 	_send(st)
 
 
-## Раз в игровую минуту: приказ ещё в силе, есть кому идти и куда.
+## Раз в игровую минуту: приказ ещё в силе, есть кому идти и куда. Часы погони идут отсюда: пока её не
+## зовут (пролог, Systems), приказ ждёт.
 static func on_minute(s: int) -> void:
 	var st: HuntsState = HuntsState.of()
-	if st.boss == "" or _lessons():
+	if st.boss == "":
 		return
+	if st.from < 0:
+		st.from = s + CALL_MINUTES * Clock.STEPS_PER_MINUTE
+		st.until = _deadline(st, s)
 	if not _stands(st):
 		drop()
 		return
@@ -163,6 +161,10 @@ static func drop() -> void:
 
 
 # --- внутреннее ----------------------------------------------------------------
+
+static func _deadline(st: HuntsState, s: int) -> int:
+	return -1 if st.why == CRIME else s + MINUTES * Clock.STEPS_PER_MINUTE
+
 
 ## Приказ в силе: главный на месте, а за эту кражу Ноя ещё не наказали.
 static func _stands(st: HuntsState) -> bool:

@@ -102,7 +102,7 @@ static func on_minute() -> Array[Callable]:
 			_drama_minute,  # Драматург: план цикла и куски истории (#128)
 			Foresight.on_minute,  # «сейчас скажет» — слышанное в прошлой жизни (#561), только показ
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
-			Hunts.on_minute,  # донос дошёл: за Ноем послали (#620)
+			_hunt_minute,  # донос дошёл: за Ноем послали (#620)
 			CloseCalls.on_minute,  # угроза, которая уже убивала, рядом — и мимо (#562), только голова
 		]
 	return _minutes
@@ -112,6 +112,12 @@ static func on_minute() -> Array[Callable]:
 static func _drama_minute(s: int) -> void:
 	if not (Prologue.enabled and s < Prologue.first_step):
 		Drama.on_minute(s)
+
+
+## Пролог учит, а не ловит: за Ноем не посылают, пока он не кончится.
+static func _hunt_minute(s: int) -> void:
+	if not (Prologue.enabled and s < Prologue.first_step):
+		Hunts.on_minute(s)
 
 
 # Списки собираются один раз: в них только ссылки на функции, состояния мира здесь нет.

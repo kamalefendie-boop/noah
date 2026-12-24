@@ -56,7 +56,10 @@ func _noah(cell: Vector2i) -> void:
 ## Приказ, который посланный уже выслушал.
 func _order(why: String = Hunts.THEFT) -> void:
 	Hunts.order(boss, why, INFORMER, WorldState.step)
+	Hunts.on_minute(WorldState.step)
 	HuntsState.of().from = WorldState.step - Clock.STEPS_PER_MINUTE
+	for code: String in ArcData.npc_codes():
+		WorldState.npcs[code]["goto"] = []
 
 
 func _catches() -> int:
@@ -270,14 +273,17 @@ func test_the_order_survives_json() -> void:
 ## Пролог учит, а не ловит: приказ ждёт его конца.
 func test_the_hunt_waits_for_the_lessons_to_end() -> void:
 	_put(GUARD, NOAH_AT + Vector2i(4, 0), 4)
-	_order()
+	Hunts.order(boss, Hunts.THEFT, INFORMER, WorldState.step)
 	var enabled: bool = Prologue.enabled
 	var first: int = Prologue.first_step
 	Prologue.enabled = true
 	Prologue.first_step = WorldState.step + Clock.STEPS_PER_HOUR
+	Systems._hunt_minute(WorldState.step)
+	assert_eq(HuntsState.of().from, -1, "уроки идут — приказ ждёт")
 	assert_false(Hunts.holds(GUARD))
 	Prologue.first_step = WorldState.step
-	assert_true(Hunts.holds(GUARD))
+	Systems._hunt_minute(WorldState.step)
+	assert_gt(HuntsState.of().from, WorldState.step)
 	Prologue.enabled = enabled
 	Prologue.first_step = first
 
@@ -286,6 +292,7 @@ func test_the_hunt_waits_for_the_lessons_to_end() -> void:
 func test_there_is_time_to_run_even_next_to_the_guard() -> void:
 	_put(GUARD, NOAH_AT + Vector2i(2, 0), 4)
 	Hunts.order(boss, Hunts.THEFT, INFORMER, WorldState.step)
+	Hunts.on_minute(WorldState.step)
 	assert_eq(Hunts.hunter(), GUARD, "знак уже есть")
 	assert_false(Hunts.holds(GUARD), "но ещё не ловит")
 	assert_eq(_caught_within(Hunts.CALL_MINUTES - 1), -1)
