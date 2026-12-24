@@ -203,7 +203,7 @@
       "after": [],
       "manual": false,
       "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
+      "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/death_show.json",
         "scenes/death_gaze.gd",
@@ -221,8 +221,8 @@
         "tests/test_death_show.gd",
         "tests/test_own_body.gd"
       ],
-      "note": "Ролики у автора, ждём его слова и CI",
-      "updated": "2026-12-24T15:16:42+00:00",
+      "note": "По решению автора ведёт чат «Ной — арт». PR #618, голова 37afe80f, подробности в Issue #617. Слова автора на слияние ещё нет",
+      "updated": "2026-12-24T16:23:47+00:00",
       "slot": true,
       "pr": 618
     },
