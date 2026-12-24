@@ -33,6 +33,7 @@ static func load_arc(errors: Array[String]) -> void:
 	CloseCalls.CLEAR_MINUTES = _i(d, "threat_clear_minutes", errors)
 	CloseCalls.HOLD_MINUTES = _i(d, "threat_hold_minutes", errors)
 	CloseCalls.LEAD_MINUTES = _i(d, "threat_lead_minutes", errors)
+	CloseCalls.LEFT_MINUTES = _i(d, "threat_left_minutes", errors)
 	if CloseCalls.FAR < CloseCalls.NEAR:
 		errors.append("tuning.json: threat_far не меньше threat_near")
 

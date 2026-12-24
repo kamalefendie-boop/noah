@@ -39,4 +39,4 @@ func test_step_order_is_the_world_order() -> void:
 
 func test_data_loads_through_the_registry() -> void:
 	assert_eq(World.read_arc(), [] as Array[String], "заглушки читаются без ошибок")
-	assert_eq(Systems.loaders().size(), 27)
+	assert_eq(Systems.loaders().size(), 28)

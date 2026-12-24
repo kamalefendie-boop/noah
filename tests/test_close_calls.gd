@@ -72,13 +72,13 @@ func test_hiding_until_the_danger_is_gone() -> void:
 	_stand(_rect(PLACE).position)
 	_person("yon", _rect(PLACE).position + Vector2i(1, 0))
 	_minutes(3)
-	assert_true(Head.close_calls.is_empty(), "опасности ещё нет")
+	assert_eq(int(Head.close_calls["blade|kind:goblin"]["at"]), -1, "опасности ещё нет")
 	WorldState.flags["massacre"] = true
 	var thoughts: Array[String] = []
 	Head.noah_thought.connect(func(kind: String, text: String) -> void: thoughts.append(kind + ": " + text))
 	_minutes(3)
 	assert_eq(Head.skill_points, 0, "опасность рядом — ещё не обошёл")
-	assert_true(Head.close_calls.has("blade|kind:goblin"))
+	assert_gt(int(Head.close_calls["blade|kind:goblin"]["at"]), 0)
 	WorldState.flags["massacre"] = false
 	_minutes(CloseCalls.CLEAR_MINUTES)
 	assert_eq(Head.skill_points, 1, "опасность ушла, Ной цел")
@@ -103,6 +103,43 @@ func test_turning_back_in_time() -> void:
 	_stand(_above(PLACE, CloseCalls.FAR + 1))
 	_minutes(CloseCalls.CLEAR_MINUTES)
 	assert_eq(Head.skill_points, 1, "подошёл, понял и ушёл")
+
+
+## Беда пришла, а Ной ушёл заранее: был там за час до неё. Кто был там давно — не ушёл, а просто не был.
+func test_leaving_before_it_comes() -> void:
+	for hours: int in [1, 7]:
+		TestKit.reset()
+		_died("blade", "kind:goblin")
+		_danger(["flag:massacre", "at:noah," + PLACE], ["die:goblin_blade,kind:goblin"])
+		_stand(_rect(PLACE).position)
+		_minutes()
+		_stand(_above(PLACE, CloseCalls.FAR + 20))
+		_minutes(hours * 60)
+		assert_eq(Head.skill_points, 0, "ничего ещё не случилось")
+		WorldState.flags["massacre"] = true
+		_minutes(3)
+		WorldState.flags["massacre"] = false
+		_minutes(CloseCalls.CLEAR_MINUTES)
+		assert_eq(Head.skill_points, 1 if hours == 1 else 0, "ушёл за %d ч" % hours)
+		assert_eq(Head.close_calls, {}, "отметок не осталось, %d ч" % hours)
+
+
+## Донос приходит сам. Прошёл час той смерти, доносчик молчит, Ной с ним говорил — отговорился.
+func test_the_informer_kept_quiet() -> void:
+	for case: String in ["talked", "silent", "reported"]:
+		TestKit.reset()
+		_died("noose", "horst")
+		Head.deaths[0]["chain"] = [["reported", "yon"], ["caught", "horst"]]
+		Head.deaths[0]["step"] = WorldState.step + 5 * Clock.STEPS_PER_MINUTE
+		if case != "silent":
+			Rescues.note_acted("yon")
+		if case == "reported":
+			FacesState.of().reports["yon"] = "done"
+		var margin: int = Rescues.margin_steps() / Clock.STEPS_PER_MINUTE
+		_minutes(4 + margin)
+		assert_eq(Head.skill_points, 0, "час той смерти ещё не прошёл")
+		_minutes(2)
+		assert_eq(Head.skill_points, 1 if case == "talked" else 0, case)
 
 
 ## Главное против накрутки: просто не ходить туда, где умер, очка не даёт.
@@ -161,11 +198,30 @@ func test_an_ambush_at_a_fixed_time() -> void:
 	_danger(["at:noah," + PLACE], ["start_combat:goblin_ravine"], at)
 	_stand(_above(PLACE, 2))
 	_minutes()
-	assert_true(Head.close_calls.is_empty(), "ещё рано")
+	assert_eq(int(Head.close_calls["blade|" + kind]["at"]), -1, "ещё рано")
 	_minutes(CloseCalls.LEAD_MINUTES)
-	assert_false(Head.close_calls.is_empty())
+	assert_gt(int(Head.close_calls["blade|" + kind]["at"]), 0)
 	_minutes(1 + CloseCalls.CLEAR_MINUTES)
 	assert_eq(Head.skill_points, 1, "час прошёл, а Ноя там не было")
+
+
+## Спит в другом месте, пока беда приходит и уходит: очко — когда проснётся.
+func test_sleeping_through_it() -> void:
+	_died("blade", "kind:goblin")
+	_danger(["flag:massacre", "at:noah," + PLACE], ["die:goblin_blade,kind:goblin"])
+	_stand(_rect(PLACE).position)
+	_minutes()
+	_stand(_above(PLACE, CloseCalls.FAR + 20))
+	WorldState.noah_sleep = "bed"
+	assert_true(Body.asleep())
+	WorldState.flags["massacre"] = true
+	_minutes(10)
+	WorldState.flags["massacre"] = false
+	_minutes(10)
+	assert_eq(Head.skill_points, 0)
+	WorldState.noah_sleep = ""
+	_minutes()
+	assert_eq(Head.skill_points, 1)
 
 
 # --- ловец ----------------------------------------------------------------------------------------

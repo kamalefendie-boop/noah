@@ -72,8 +72,8 @@ var fought: Array[String] = []
 var survived: Array[String] = []
 ## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
 var survived_life: Array[String] = []
-## Угроза, которая уже убивала, сейчас рядом (CloseCalls, #562): «способ|исполнитель» -> {at — с какого шага,
-## wounds — сколько было ран, off — сколько минут уже не рядом, seen — Ной о ней знает}. С новой жизни — пусто.
+## Угрозы, которые уже убивали: какая сейчас рядом и когда Ной был у её места (CloseCalls.IDLE, #562):
+## «способ|исполнитель» -> {at, wounds, off, seen, away, was}. С новой жизни — пусто.
 var close_calls: Dictionary = {}
 var life: int = 1
 ## Точка возврата (каркас, раздел 3; #117): канонический снимок начала арки (точка ноль) или
@@ -695,7 +695,10 @@ func from_dict(d: Dictionary) -> void:
 	close_calls = {}
 	for k: Variant in d.get("close_calls", {}):
 		var cc: Dictionary = d["close_calls"][k]
-		close_calls[str(k)] = {"at": int(cc["at"]), "wounds": int(cc["wounds"]), "off": int(cc["off"]), "seen": bool(cc["seen"])}
+		close_calls[str(k)] = {"at": int(cc["at"]), "wounds": int(cc["wounds"]), "off": int(cc["off"]),
+				"seen": bool(cc["seen"]), "away": str(cc["away"]), "was": {}}
+		for id: Variant in cc["was"]:
+			close_calls[str(k)]["was"][str(id)] = int(cc["was"][id])
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
 	prologue_seen.clear()

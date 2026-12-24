@@ -11,9 +11,13 @@ extends RefCounted
 ##   ловец    — человек рядом и взялся бы за Ноя, если бы разглядел (или уже присматривается, гонится): тот,
 ##              кто убивал, или любой, чья поимка сейчас кончится той же смертью (изгоя ведут на ту же петлю);
 ##   засада   — враг затихшего боя, который Ноя не заметил.
-## Началось — Head.close_calls; кончилось (clear_minutes подряд не рядом, порог дальше — far) или Ной
-## пересидел hold_minutes — обошёл. Поймали или ранили за это время — не обошёл. Ловца и засаду Ной
-## должен был увидеть (или его заметили), иначе очко пришло бы ни за что. Мир не меняется, только голова.
+## Ушёл заранее — тоже ушёл: был у опасного места не раньше чем left_minutes назад, а когда беда пришла,
+## его там уже нет. Началось — Head.close_calls; кончилось (clear_minutes подряд не рядом, порог дальше —
+## far) или Ной пересидел hold_minutes — обошёл. Поймали или ранили за это время — не обошёл. Ловца и
+## засаду Ной должен был увидеть (или его заметили), иначе очко пришло бы ни за что.
+##   донос    — приходит сам, где бы Ной ни был, поэтому «рядом» здесь ни при чём: прошёл час той смерти,
+##              доносчики из неё не донесли, а Ной в этой жизни кого-то из них уговорил или остановил.
+## Мир не меняется, только голова.
 
 ## Числа — data/tuning.json (threat_*).
 static var NEAR: int
@@ -22,6 +26,13 @@ static var CLEAR_MINUTES: int
 static var HOLD_MINUTES: int
 ## За сколько минут до события со временем (at) его место уже опасно.
 static var LEAD_MINUTES: int
+## Сколько минут назад Ной ещё мог быть у опасного места, чтобы это был уход, а не «я там и не был».
+static var LEFT_MINUTES: int
+
+## Запись Head.close_calls: at — с какого шага угроза рядом (-1 — не рядом), wounds — сколько тогда было ран,
+## off — сколько минут её уже нет, seen — Ной о ней знает, away — из какого места (код события) ушёл до неё,
+## was — у каких опасных мест недавно был: код события -> шаг.
+const IDLE: Dictionary = {"at": -1, "wounds": 0, "off": 0, "seen": false, "away": "", "was": {}}
 
 ## Опасные места из событий арки: [{id, at, once, conds, hits: [«способ|исполнитель»], foes: [исполнитель]}].
 static var _spots: Array[Dictionary] = []
@@ -96,40 +107,121 @@ static func harms(effects: Array) -> bool:
 	return not (found["hits"] as Array).is_empty() or not (found["foes"] as Array).is_empty()
 
 
-## Раз в игровую минуту (Systems). Спит — ждёт: обошёл или нет, Ной поймёт, проснувшись.
+## Раз в игровую минуту (Systems). Пока Ной спит, беда может прийти и уйти; что обошёл её, он поймёт,
+## проснувшись.
 static func on_minute(s: int) -> void:
-	if not Growth.counts() or Body.asleep():
+	if not Growth.counts():
 		return
+	var asleep: bool = Body.asleep()
 	var open: Array[Array] = Growth.open_threats()
-	if open.is_empty():
-		Head.close_calls = {}
-		return
+	for key: Variant in Head.close_calls.keys():
+		if not open.has(Array(str(key).split("|", true, 1))):
+			Head.close_calls.erase(key)  # с этой угрозой Ной уже справился иначе
 	for pair: Array in open:
 		var way: String = str(pair[0])
 		var by: String = str(pair[1])
-		var key: String = "%s|%s" % [way, by]
-		var t: Dictionary = Head.close_calls.get(key, {})
-		if not t.is_empty() and (int(t["at"]) > s or _struck(t)):
-			Head.close_calls.erase(key)
-			t = {}
-		var near: int = threat(way, by, NEAR if t.is_empty() else FAR, s)
-		if near > 0:
-			if t.is_empty():
-				t = {"at": s, "wounds": WorldState.noah_wounds, "off": 0, "seen": false}
-				Head.close_calls[key] = t
-			t["off"] = 0
-			t["seen"] = bool(t["seen"]) or near == KNOWN
-			if s - int(t["at"]) < HOLD_MINUTES * Clock.STEPS_PER_MINUTE:
-				continue
-		elif t.is_empty():
-			continue
-		else:
-			t["off"] = int(t["off"]) + 1
-			if int(t["off"]) < CLEAR_MINUTES:
-				continue
-		Head.close_calls.erase(key)
-		if bool(t["seen"]):
+		if not asleep and _informers_stopped(way, by, s):
 			Growth.dodged_pair(way, by)
+			continue
+		var key: String = "%s|%s" % [way, by]
+		var t: Dictionary = Head.close_calls.get(key, IDLE).duplicate(true)
+		if int(t["at"]) > s:
+			t = IDLE.duplicate(true)
+		if int(t["at"]) >= 0 and _struck(t):
+			_calm(t)
+		if _watch(way, by, t, s) and not asleep:
+			_calm(t)
+			if bool(t["seen"]):
+				Growth.dodged_pair(way, by)
+				Head.close_calls.erase(key)
+				continue
+		_note_places(way, by, t["was"], s)
+		if t == IDLE:
+			Head.close_calls.erase(key)
+		else:
+			Head.close_calls[key] = t
+
+
+static func _calm(t: Dictionary) -> void:
+	t["at"] = -1
+	t["off"] = 0
+	t["away"] = ""
+
+
+## Угроза рядом, продолжается или кончилась в эту минуту. true — кончилась (или Ной её пересидел).
+static func _watch(way: String, by: String, t: Dictionary, s: int) -> bool:
+	var on: bool = int(t["at"]) >= 0
+	var near: int = threat(way, by, FAR if on else NEAR, s)
+	if near == 0:
+		var left: String = _left_in_time(way, by, t, s)
+		if left != "":
+			near = KNOWN
+			t["away"] = left
+	if near > 0:
+		if not on:
+			t["at"] = s
+			t["wounds"] = WorldState.noah_wounds
+			t["seen"] = false
+		t["off"] = 0
+		t["seen"] = bool(t["seen"]) or near == KNOWN
+		return s - int(t["at"]) >= HOLD_MINUTES * Clock.STEPS_PER_MINUTE
+	if not on:
+		return false
+	t["off"] = int(t["off"]) + 1
+	return int(t["off"]) >= CLEAR_MINUTES
+
+
+## Опасные места этой угрозы: само событие бьёт этой парой или начинает бой с этим врагом.
+static func _spots_of(way: String, by: String) -> Array[Dictionary]:
+	var fights: bool = Growth.dodge_ways(way).has("combat")
+	var out: Array[Dictionary] = []
+	for spot: Dictionary in _spots:
+		if (spot["hits"] as Array).has("%s|%s" % [way, by]) or fights and (spot["foes"] as Array).has(by):
+			out.append(spot)
+	return out
+
+
+## У каких опасных мест Ной сейчас, пришла туда беда или ещё нет; давние — забыть.
+static func _note_places(way: String, by: String, was: Dictionary, s: int) -> void:
+	for id: Variant in was.keys():
+		if int(was[id]) > s or s - int(was[id]) > LEFT_MINUTES * Clock.STEPS_PER_MINUTE:
+			was.erase(id)
+	for spot: Dictionary in _spots_of(way, by):
+		var there: bool = true
+		for c: Dictionary in spot["conds"]:
+			there = there and (not _about_place(c) or _near_true(c, NEAR))
+		if there:
+			was[spot["id"]] = s
+
+
+## Беда пришла туда, откуда Ной недавно ушёл: в условиях события сошлось всё, кроме него самого. Код
+## события или пусто. Уже началось — следит за тем же местом.
+static func _left_in_time(way: String, by: String, t: Dictionary, s: int) -> String:
+	var on: bool = int(t["at"]) >= 0
+	for spot: Dictionary in _spots_of(way, by):
+		if (t["away"] == spot["id"] if on else (t["was"] as Dictionary).has(spot["id"])) and _spot_live(spot, -1, s):
+			return str(spot["id"])
+	return ""
+
+
+## Доносчики смерти этой парой (Head.deaths → chain) не донесли, хотя час той смерти прошёл, и хотя бы на
+## одного из них Ной в этой жизни действовал: уговорил, задобрил или остановил.
+static func _informers_stopped(way: String, by: String, s: int) -> bool:
+	for i: int in range(Head.deaths.size() - 1, -1, -1):
+		var d: Dictionary = Head.deaths[i]
+		if Head.death_way_of(d) != way or Head.death_by_of(d) != by or str(d.get("arc", "")) != Head.arc:
+			continue
+		if s < int(d["step"]) + Rescues.margin_steps():
+			return false
+		var acted: bool = false
+		for l: Variant in d.get("chain", []):
+			if str((l as Array)[0]) == "reported":
+				var who: String = str((l as Array)[1])
+				if str(FacesState.of().reports.get(who, "")) == "done":
+					return false
+				acted = acted or Rescues.acted_on(who)
+		return acted
+	return false
 
 
 const UNSEEN: int = 1
@@ -139,9 +231,8 @@ const KNOWN: int = 2
 ## Рядом ли угроза сейчас, не дальше reach метров: 0 — нет, UNSEEN — рядом, но Ной о ней не знает, KNOWN.
 static func threat(way: String, by: String, reach: int, s: int) -> int:
 	var how: Array = Growth.dodge_ways(way)
-	for spot: Dictionary in _spots:
-		if ((spot["hits"] as Array).has("%s|%s" % [way, by]) or how.has("combat") and (spot["foes"] as Array).has(by)) \
-				and _spot_live(spot, reach, s):
+	for spot: Dictionary in _spots_of(way, by):
+		if _spot_live(spot, reach, s):
 			return KNOWN  # здесь его уже убивали — место он помнит
 	var best: int = 0
 	if how.has("catch"):
@@ -151,6 +242,7 @@ static func threat(way: String, by: String, reach: int, s: int) -> int:
 	return best
 
 
+## Беда у этого места сейчас, а Ной не дальше reach метров от него; reach -1 — где Ной, неважно.
 static func _spot_live(spot: Dictionary, reach: int, s: int) -> bool:
 	var at: int = int(spot["at"])
 	if at >= 0:
@@ -159,7 +251,7 @@ static func _spot_live(spot: Dictionary, reach: int, s: int) -> bool:
 	elif bool(spot["once"]) and WorldState.fired_once.has(spot["id"]):
 		return false
 	for c: Dictionary in spot["conds"]:
-		if not _near_true(c, reach):
+		if not (reach < 0 and _about_place(c)) and not _near_true(c, reach):
 			return false
 	return true
 
