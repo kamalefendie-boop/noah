@@ -305,7 +305,8 @@
         "tests/test_sound_music.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T12:16:35+00:00"
+      "updated": "2026-12-24T12:19:53+00:00",
+      "slot": true
     }
   }
 }
