@@ -212,6 +212,35 @@ func test_death_and_menu_clear_everything() -> void:
 
 # --- возврат ---
 
+## Глаза распахнулись, и уже день (#522): лагерь слышен сразу, музыка ждёт.
+func test_abrupt_return_has_no_silence() -> void:
+	mood.awake()
+	Sfx._on_ticked()
+	assert_eq(mood.silence_left, 0.0)
+	assert_ne(Sfx._amb_event, "", "лагерь слышен сразу")
+	assert_eq(Sfx._music_event, "", "музыка ждёт")
+	mood.advance(0.1, "camp")
+	assert_gt(mood.outside_db, 6.0, "после черноты день оглушает")
+	for i: int in 30:
+		mood.advance(0.1, "camp")
+	assert_almost_eq(mood.outside_db, float(SoundMood.wanted(mood.data, mood._now)["outside_db"]), 0.01, "и стихает до нормы")
+	assert_eq(Sfx.played.count("noah_breath"), 0, "дышит показ, не звук лагеря")
+
+
+## Показ потом кончился — второй раз тишина не наступает.
+func test_end_of_the_show_does_not_silence_a_camp_already_back() -> void:
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	Sfx._death = true
+	show.back_in_camp.emit()
+	assert_eq(Sfx.music_state(), "camp")
+	show.flashback_done.emit()
+	assert_eq(mood.silence_left, 0.0, "лагерь не умолкает")
+	Sfx._death = true
+	show.flashback_done.emit()
+	assert_gt(mood.silence_left, 0.0, "мягкий возврат — с тишиной")
+
+
 func test_return_is_silence_then_the_camp_at_once_then_music() -> void:
 	mood.returned()
 	Sfx._on_ticked()

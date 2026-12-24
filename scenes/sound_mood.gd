@@ -28,6 +28,8 @@ var _duck_db: float = 0.0
 ## Лагерь после тишины возврата включается разом.
 var sudden: bool = false
 var _breaths: Array = []
+## После черноты обычный день оглушает: столько секунд лагерь громче себя, потом стихает до нормы (#604).
+var loud_left: float = 0.0
 var _heart_left: float = 0.0
 var _wound_time: float = -1.0
 var _beat: float = 0.0
@@ -55,6 +57,7 @@ func calm() -> void:
 	alert_left = 0.0
 	duck_left = 0.0
 	silence_left = 0.0
+	loud_left = 0.0
 	music_left = 0.0
 	tense_left = 0.0
 	_watched = 0.0
@@ -198,7 +201,11 @@ func advance(delta: float, state: String) -> void:
 	var goal: Dictionary = wanted(data, _now)
 	var ducked: float = _duck_db if duck_left > 0.0 else 0.0
 	var fall: float = num("speed", "alert", 70.0) if bool(_now["alert"]) or duck_left > 0.0 else num("speed", "fall", 16.0)
-	outside_db = _toward(outside_db, float(goal["outside_db"]) + ducked, fall, delta)
+	if loud_left > 0.0:
+		loud_left -= delta
+		outside_db = num("back", "loud_db", 14.0)
+	else:
+		outside_db = _toward(outside_db, float(goal["outside_db"]) + ducked, fall, delta)
 	music_db = _toward(music_db, float(goal["music_db"]) + ducked, fall, delta, num("tension", "rise", 40.0) if tense_left > 0.0 else -1.0)
 	var octave: float = move_toward(log(outside_hz) / log(2.0), log(float(goal["outside_hz"])) / log(2.0), num("speed", "hz", 6.0) * delta)
 	outside_hz = pow(2.0, octave)
@@ -301,6 +308,16 @@ func returned() -> void:
 	silence_left = num("back", "silence", 1.6)
 	music_left = num("back", "music", 14.0)
 	_breaths = ((data.get("back", {}) as Dictionary).get("breaths", []) as Array).duplicate()
+
+
+## Глаза распахнулись — и сразу обычный день (#522): тишины нет, вдох Ноя играет сам показ.
+func awake() -> void:
+	calm()
+	music_left = num("back", "music", 14.0)
+	_breaths = []
+	sudden = true
+	loud_left = num("back", "loud", 0.45)
+	Sfx.life.burst(num("back", "burst_now", 0.4))
 
 
 func _return(delta: float) -> void:

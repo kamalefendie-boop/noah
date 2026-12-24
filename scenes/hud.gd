@@ -323,12 +323,13 @@ func _ready() -> void:
 	break_button.focus_mode = Control.FOCUS_NONE
 	## Цена словами Ноя, без чисел (#219): куда проснётся, что забудет, что станет тяжелее.
 	break_button.tooltip_text = "Хватит. Проснусь раньше, а что было после — забуду. Руки и шрамы останутся. Только тяжелее станет."
-	break_button.anchor_left = 0.5
-	break_button.anchor_right = 0.5
-	break_button.anchor_top = 0.86
-	break_button.anchor_bottom = 0.86
-	break_button.position.x = -70
-	break_button.custom_minimum_size = Vector2(140, 34)
+	# Над портретом Ноя: посередине внизу стоят действия и строки о возврате (#604).
+	break_button.anchor_top = 1.0
+	break_button.anchor_bottom = 1.0
+	break_button.offset_left = 12
+	break_button.offset_right = 152
+	break_button.offset_top = -206
+	break_button.offset_bottom = -154
 	# Необратимое — удержанием (#481): один случайный щелчок после череды смертей не открывает срыв.
 	_bind_hold(break_button, {"id": BREAK_HOLD})
 	break_button.visible = false
