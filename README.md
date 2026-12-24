@@ -33,3 +33,4 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-599](https://github.com/kamalefendie-boop/noah/issues/599) | Подсказка при первом появлении знака | На ревью | agent-733f1fce8ed5b04f | [PR #601](https://github.com/kamalefendie-boop/noah/pull/601) · Подсказки к знакам; ждём CI · scenes/sign_tips.gd, scenes/sign_tips.gd.uid, scenes/exploration/exploration.gd, scenes/fight_panel.gd, core/settings.gd, tests/test_sign_tips.gd, tests/test_sign_tips.gd.uid |
 | [NO-609](https://github.com/kamalefendie-boop/noah/issues/609) | Предметы на поле боя | Свободно | — |  |
+| [NO-610](https://github.com/kamalefendie-boop/noah/issues/610) | Воспоминание о смерти: короче до удара, дольше последний взгляд | Свободно | — |  |
