@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-540, NO-617, NO-620 · Слияние и проверка main — NO-620
+Места PR · Codex 0/3 · Claude 2/5: NO-540, NO-617 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -31,6 +31,5 @@
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-617](https://github.com/kamalefendie-boop/noah/issues/617) | Смерть глазами Ноя: первая секунда, удар в камеру, кровь, толчок и шаг убийцы | На ревью | agent-94490bd96fd0673a | [PR #618](https://github.com/kamalefendie-boop/noah/pull/618) · Ведёт чат «Арт». Исправлены рука при ударе в спину и ворот; ждём слова автора и CI · data/death_show.json, scenes/death_gaze.gd, scenes/death_show.gd, scenes/fall_ragdoll.gd, scenes/last_sight.gd, scenes/last_sight_lean.gd, scenes/noah_figure.gd, scenes/own_body.gd, scenes/world_view.gd, shaders/flashback.gdshader, shaders/last_sight_lids.gdshader, shaders/last_sight_shade.gdshader, tests/test_death_gaze.gd, tests/test_death_show.gd, tests/test_own_body.gd |
-| [NO-620](https://github.com/kamalefendie-boop/noah/issues/620) | Донос — погоня: за Ноем посылают | На ревью | agent-b35492f5faa93813 | [PR #622](https://github.com/kamalefendie-boop/noah/pull/622) · Погоня по доносу: код, тесты, знак и документы готовы; снимки и пути без отличий. Ждём CI, смотрю ботом · core/hunts.gd, core/hunts.gd.uid, core/hunts_state.gd, core/hunts_state.gd.uid, core/systems.gd, core/state_parts.gd, core/tuning.gd, core/relations.gd, core/witnesses.gd, core/catches.gd, core/perception.gd, core/searches.gd, core/close_calls.gd, core/death_chain.gd, core/thefts.gd, data/tuning.json, data/relations.json, scenes/hunt_mark.gd, scenes/hunt_mark.gd.uid, scenes/edge_marks.gd, scenes/main.gd, scenes/sign_tips.gd, tests/test_hunts.gd, tests/test_hunts.gd.uid, tests/test_thefts.gd, tests/test_relations.gd, tests/test_murder.gd, tests/test_state_parts.gd, tests/test_systems.gd, tests/test_catches.gd, tests/test_audit_fixes.gd, tests/test_close_calls.gd, tests/test_sign_tips.gd, data/arc1/snapshots, data/grey/snapshots, data/srok/snapshots, data/arc1/paths, data/grey/paths, docs/world-system.md, docs/code-notes.md, docs/index.md, docs/decisions/2026-12-14-karkas.md |
 | [NO-621](https://github.com/kamalefendie-boop/noah/issues/621) | Воспоминание о смерти: чёткая картинка, без квадратов | Свободно · ждёт NO-617 | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
