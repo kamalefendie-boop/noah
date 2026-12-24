@@ -1,52 +1,10 @@
 extends Node3D
 ## Лёгкие предметы для бытовых поз. Начало локальной системы — у ног модели.
 const Kit = preload("res://scenes/levels/prop_kit.gd")
-## Простые тела остались только серой площадке для тестов систем (environment_signs.gd).
-const OAK := "60371f"
-const RIM := "9a7245"
-const IRON := "383031"
 var hand_tool: Node3D
 var bowl: Node3D
 var mode := ""
 var height := 0.
-
-
-func _piece(parent: Node3D, mesh: Mesh, p: Vector3, color: String) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color)
-	mat.roughness = .86
-	if name in [&"Appearance", &"State"] and parent.name not in [&"Smoke", &"Flame"] and DisplayServer.get_name() != "headless":
-		var coat := ShaderMaterial.new()
-		coat.shader = preload("utensil_ink.gdshader")
-		coat.set_shader_parameter("oak", preload("res://assets/mill/oak.png"))
-		coat.set_shader_parameter("dye", mat.albedo_color)
-		coat.set_shader_parameter("round_body", mesh is CylinderMesh)
-		coat.set_shader_parameter("iron",color in [IRON,"655849","463933","b0a18a"])
-		coat.set_shader_parameter("liquid",color == "814021")
-		part.material_override = coat
-	else:
-		part.material_override = mat
-	part.position = p
-	parent.add_child(part)
-	return part
-
-
-func _vessel(parent: Node3D, pos: Vector3, base: float, rim: float, depth: float, color: String) -> void:
-	var shape := CylinderMesh.new()
-	shape.radial_segments = 16
-	shape.rings = 1
-	shape.top_radius = rim
-	shape.bottom_radius = base
-	shape.height = depth
-	_piece(parent, shape, pos, color)
-
-
-func _box(p: Vector3, size: Vector3, color: String) -> void:
-	var box := BoxMesh.new()
-	box.size = size
-	_piece(self, box, p, color)
 
 
 ## Вещь из набора: место, поворот вокруг X и размер.

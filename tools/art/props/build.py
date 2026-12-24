@@ -312,20 +312,20 @@ def cauldron():
         c = Vector((math.cos(a), math.sin(a), 0)); t = Vector((-math.sin(a), math.cos(a), 0))
         mo.tube("Body", "rim", [c*.385+t*.075*k+Vector((0, 0, .60))+(c*.06+Vector((0, 0, .02)))*(1-abs(k)) for k in (-1, -.5, 0, .5, 1)], .014)
     # Кольцо камней, зола, угли и поленья.
-    mo.disc("Body", "ash", .50, .012, 28, wave=.004)
+    mo.disc("Hearth", "ash", .50, .012, 28, wave=.004)
     q = random.Random(21)
     for i in range(11):
         a = TAU*i/11+q.uniform(-.06, .06); r = q.uniform(.075, .135)
         m = Matrix.Translation((.515*math.cos(a), .515*math.sin(a), r*.35)) @ Matrix.Rotation(a+q.uniform(-.4, .4), 4, "Z") @ Matrix.Diagonal((r*q.uniform(.75, 1.), r*q.uniform(.95, 1.3), r*q.uniform(.75, 1.05), 1))
-        mo.lump("Body", "stone", m, i, .8, 8, .17)
+        mo.lump("Hearth", "stone", m, i, .8, 8, .17)
     for i in range(5):
         a = TAU*i/5+.9
-        mo.rod("Body", "char", (.44*math.cos(a), .44*math.sin(a), .05), (.08*math.cos(a+.3), .08*math.sin(a+.3), .11), .038, .03)
+        mo.rod("Hearth", "char", (.44*math.cos(a), .44*math.sin(a), .05), (.08*math.cos(a+.3), .08*math.sin(a+.3), .11), .038, .03)
     for i in range(64):
         a, r = q.uniform(0, TAU), .37*math.sqrt(q.random())
         k = q.uniform(.018, .034)
         hot = i % 3 > 0
-        mo.lump("Ember" if hot else "Body", "ember" if hot else "char", Matrix.Translation((r*math.cos(a), r*math.sin(a), .04)) @ Matrix.Diagonal((k, k, k, 1)), i, .8, 7)
+        mo.lump("Ember" if hot else "Hearth", "ember" if hot else "char", Matrix.Translation((r*math.cos(a), r*math.sin(a), .04)) @ Matrix.Diagonal((k, k, k, 1)), i, .8, 7)
     # Рагу: гуща и куски, каждый наполовину утоплен.
     mo.disc("Fill", "stew", .334, .628, n)
     placed = []

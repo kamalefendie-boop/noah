@@ -1,4 +1,5 @@
 extends Node3D
+const Kit = preload("res://scenes/levels/prop_kit.gd")
 ## Размеры в метрах. У стоячих предметов последняя пара — габарит
 ## проекции при наклоне камеры 50°, у лежачих — след на земле.
 const FLOOR: Dictionary = {
@@ -135,31 +136,8 @@ func _picture(key: String, data: Array, standing: bool, height: float) -> void:
 
 
 func _chest_at(at: Vector3) -> void:
-	var box: Node3D = Node3D.new()
+	var box: MeshInstance3D = Kit.make("chest", .7)
 	box.name = "Chest"
 	add_child(box)
 	box.position = at
 	box.rotation.y = -.13
-	var board: StandardMaterial3D = StandardMaterial3D.new()
-	board.albedo_texture = preload("res://assets/tent/wood.png")
-	board.uv1_scale = Vector3(.73,.41,1.)
-	board.roughness = 1.
-	var iron: StandardMaterial3D = StandardMaterial3D.new()
-	iron.albedo_color = Color("382a20")
-	iron.roughness = .78
-	_block(box,Vector3(0,.15,0),Vector3(.62,.30,.39),board)
-	_block(box,Vector3(0,.31,0),Vector3(.63,.026,.40),iron)
-	_block(box,Vector3(0,.356,0),Vector3(.65,.073,.42),board)
-	for x: float in [-.22,.22]:
-		_block(box,Vector3(x,.20,0),Vector3(.043,.40,.425),iron)
-	_block(box,Vector3(0,.29,.218),Vector3(.081,.122,.025),iron)
-
-
-func _block(parent: Node3D, at: Vector3, size: Vector3, mat: Material) -> void:
-	var shape: BoxMesh = BoxMesh.new()
-	shape.size = size
-	var block: MeshInstance3D = MeshInstance3D.new()
-	parent.add_child(block)
-	block.mesh = shape
-	block.material_override = mat
-	block.position = at
