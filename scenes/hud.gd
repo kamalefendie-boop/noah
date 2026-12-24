@@ -328,8 +328,8 @@ func _ready() -> void:
 	break_button.anchor_bottom = 1.0
 	break_button.offset_left = 12
 	break_button.offset_right = 152
-	break_button.offset_top = -180
-	break_button.offset_bottom = -128
+	break_button.offset_top = -206
+	break_button.offset_bottom = -154
 	# Необратимое — удержанием (#481): один случайный щелчок после череды смертей не открывает срыв.
 	_bind_hold(break_button, {"id": BREAK_HOLD})
 	break_button.visible = false

@@ -219,7 +219,11 @@ func test_abrupt_return_has_no_silence() -> void:
 	assert_eq(mood.silence_left, 0.0)
 	assert_ne(Sfx._amb_event, "", "лагерь слышен сразу")
 	assert_eq(Sfx._music_event, "", "музыка ждёт")
-	mood.advance(0.5, "camp")
+	mood.advance(0.1, "camp")
+	assert_gt(mood.outside_db, 6.0, "после черноты день оглушает")
+	for i: int in 30:
+		mood.advance(0.1, "camp")
+	assert_almost_eq(mood.outside_db, float(SoundMood.wanted(mood.data, mood._now)["outside_db"]), 0.01, "и стихает до нормы")
 	assert_eq(Sfx.played.count("noah_breath"), 0, "дышит показ, не звук лагеря")
 
 
