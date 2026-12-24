@@ -256,7 +256,7 @@
       "issue": 620,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-b35492f5faa93813",
       "areas": [
         "core/hunts.gd",
@@ -302,9 +302,10 @@
         "docs/index.md",
         "docs/decisions/2026-12-14-karkas.md"
       ],
-      "note": "",
-      "updated": "2026-12-24T16:05:17+00:00",
-      "slot": true
+      "note": "Погоня по доносу: код, тесты, знак и документы готовы; снимки и пути без отличий. Ждём CI, смотрю ботом",
+      "updated": "2026-12-24T16:05:30+00:00",
+      "slot": true,
+      "pr": 622
     },
     "NO-621": {
       "title": "Воспоминание о смерти: чёткая картинка, без квадратов",
