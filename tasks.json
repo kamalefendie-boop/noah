@@ -249,6 +249,7 @@
         "scenes/last_sight_lean.gd",
         "scenes/noah_figure.gd",
         "scenes/own_body.gd",
+        "scenes/world_view.gd",
         "shaders/flashback.gdshader",
         "shaders/last_sight_lids.gdshader",
         "shaders/last_sight_shade.gdshader",
@@ -257,7 +258,7 @@
         "tests/test_own_body.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T15:10:39+00:00"
+      "updated": "2026-12-24T15:14:18+00:00"
     }
   }
 }
