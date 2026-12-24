@@ -53,8 +53,10 @@ func _noah(cell: Vector2i) -> void:
 	WorldState.noah_y = cell.y
 
 
+## Приказ, который посланный уже выслушал.
 func _order(why: String = Hunts.THEFT) -> void:
 	Hunts.order(boss, why, INFORMER, WorldState.step)
+	HuntsState.of().from = WorldState.step - Clock.STEPS_PER_MINUTE
 
 
 func _catches() -> int:
@@ -278,3 +280,29 @@ func test_the_hunt_waits_for_the_lessons_to_end() -> void:
 	assert_true(Hunts.holds(GUARD))
 	Prologue.enabled = enabled
 	Prologue.first_step = first
+
+
+## Ной стоит рядом с дозорным: сначала знак и время уйти, погоня — потом.
+func test_there_is_time_to_run_even_next_to_the_guard() -> void:
+	_put(GUARD, NOAH_AT + Vector2i(2, 0), 4)
+	Hunts.order(boss, Hunts.THEFT, INFORMER, WorldState.step)
+	assert_eq(Hunts.hunter(), GUARD, "знак уже есть")
+	assert_false(Hunts.holds(GUARD), "но ещё не ловит")
+	assert_eq(_caught_within(Hunts.CALL_MINUTES - 1), -1)
+	assert_lt(Grid.metres(WorldState.person_cell(GUARD), BOSS_AT), Grid.metres(NOAH_AT + Vector2i(2, 0), BOSS_AT),
+			"идёт к главному за приказом")
+	Hunts.order(boss, Hunts.THEFT, "hilda", WorldState.step)
+	assert_lte(HuntsState.of().from, WorldState.step + Clock.STEPS_PER_MINUTE * 2, "второй донос не даёт новой отсрочки")
+	TestKit.steps(Clock.STEPS_PER_MINUTE * 2)
+	assert_true(Hunts.holds(GUARD))
+
+
+## За удар и убийство первым делом идут туда, где это было.
+func test_blood_is_searched_for_where_it_was_spilt() -> void:
+	_put(GUARD, BOSS_AT + Vector2i(2, 0), 0)
+	_noah(NOAH_AT + Vector2i(0, 9))
+	Hunts.order(boss, Hunts.CRIME, INFORMER, WorldState.step, NOAH_AT)
+	HuntsState.of().from = WorldState.step - Clock.STEPS_PER_MINUTE
+	Hunts.on_minute(WorldState.step)
+	var goto: Array = WorldState.npcs[GUARD]["goto"]
+	assert_eq(Vector2i(int(goto[0]), int(goto[1])), NOAH_AT)

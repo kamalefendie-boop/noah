@@ -10,8 +10,12 @@ var why: String = ""
 var by: String = ""
 ## Кто донёс: за всё, что они знали, Ной и ответит.
 var told: Array[String] = []
+## С какого шага ищут: до него посланный только идёт за приказом.
+var from: int = 0
 ## До какого шага ищут; -1 — пока не найдут.
 var until: int = -1
+## Где это было — [x, y], туда посланный идёт сначала; пусто — неизвестно или уже ходил.
+var at: Array = []
 ## Место, где Ной спит, уже проверено, с тех пор как его видели.
 var bed: bool = false
 ## Ной видел, что за ним идут.
@@ -33,8 +37,8 @@ func clear() -> void:
 
 func snapshot_into(out: Dictionary) -> void:
 	if boss != "":
-		out["hunt"] = {"boss": boss, "why": why, "by": by, "told": told.duplicate(), "until": until,
-				"bed": bed, "seen": seen}
+		out["hunt"] = {"boss": boss, "why": why, "by": by, "told": told.duplicate(),
+				"from": from, "until": until, "at": at.duplicate(), "bed": bed, "seen": seen}
 
 
 func restore_from(s: Dictionary) -> void:
@@ -45,6 +49,10 @@ func restore_from(s: Dictionary) -> void:
 	told = []
 	for who: Variant in h.get("told", []):
 		told.append(str(who))
+	from = int(h.get("from", 0))
 	until = int(h.get("until", -1))
+	at = []
+	for v: Variant in h.get("at", []):
+		at.append(int(v))
 	bed = bool(h.get("bed", false))
 	seen = bool(h.get("seen", false))

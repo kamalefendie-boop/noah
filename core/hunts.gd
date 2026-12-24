@@ -14,6 +14,9 @@ const CRIME: String = "crime"
 
 ## Сколько минут ищут за кражу (data/tuning.json → hunt_minutes).
 static var MINUTES: int
+## Сколько минут посланный идёт к главному и слушает приказ (hunt_call_minutes): знак над ним уже есть, а
+## Ноя он ещё не ловит, — время уйти, даже если тот рядом.
+static var CALL_MINUTES: int
 ## Где Ной ложится спать: зоны действий с последствием sleep.
 static var _beds: Array[String] = []
 
@@ -36,13 +39,13 @@ static func active() -> bool:
 	return HuntsState.of().boss != ""
 
 
-## Кто сейчас послан за Ноем; пусто — никто.
+## Кто сейчас послан за Ноем (или идёт за приказом); пусто — никто.
 static func hunter() -> String:
 	return HuntsState.of().by
 
 
 static func holds(code: String) -> bool:
-	return code != "" and HuntsState.of().by == code and not _lessons()
+	return code != "" and HuntsState.of().by == code and WorldState.step >= HuntsState.of().from and not _lessons()
 
 
 ## Пока идёт пролог, приказ ждёт: уроки не срывают.
@@ -72,16 +75,18 @@ const NOWHERE: Vector2i = Vector2i(-1, -1)
 ## идут туда). Уже ищут — срок заново, а за кровь ищут, пока не найдут.
 static func order(boss: String, why: String, who: String, s: int, at: Vector2i = NOWHERE) -> void:
 	var st: HuntsState = HuntsState.of()
+	if st.boss == "":
+		st.from = s + CALL_MINUTES * Clock.STEPS_PER_MINUTE
 	st.boss = boss
 	st.why = CRIME if st.why == CRIME else why
 	st.until = -1 if st.why == CRIME else s + MINUTES * Clock.STEPS_PER_MINUTE
 	st.bed = false
+	if at != NOWHERE:
+		st.at = [at.x, at.y]
 	if who != "" and not st.told.has(who):
 		st.told.append(who)
 	Trace.write("search", [boss, "hunt_" + st.why])
 	_send(st)
-	if at != NOWHERE and st.by != "":
-		_go(st.by, at, s)
 
 
 ## Раз в игровую минуту: приказ ещё в силе, есть кому идти и куда.
@@ -102,12 +107,22 @@ static func on_minute(s: int) -> void:
 	if st.by == "":
 		return
 	_noticed(st)
+	if s < st.from:
+		if st.by != st.boss:
+			_go(st.by, WorldState.person_cell(st.boss), s)
+		return
 	var n: Dictionary = WorldState.npcs[st.by]
+	if s == st.from:
+		n["goto"] = []  # выслушал приказ
 	if int(n["chase"]) > 0 or int(n["notice"]) > 0:
 		return  # уже видит Ноя сам
 	if _pointed(st):
 		st.bed = false
+		st.at = []
 		_go(st.by, WorldState.noah_cell(), s)
+	elif not st.at.is_empty():
+		_go(st.by, Vector2i(int(st.at[0]), int(st.at[1])), s)
+		st.at = []
 	elif (n["goto"] as Array).is_empty() and not st.bed:
 		st.bed = true
 		var spot: Vector2i = _bed_spot(st.by)

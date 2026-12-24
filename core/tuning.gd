@@ -21,6 +21,7 @@ static func load_arc(errors: Array[String]) -> void:
 	Schedules.SEARCH_TURN_STEPS = _i(d, "search_turn_steps", errors)
 	Catches.COLLECT_MINUTES = _i(d, "collect_minutes", errors)
 	Hunts.MINUTES = _i(d, "hunt_minutes", errors)
+	Hunts.CALL_MINUTES = _i(d, "hunt_call_minutes", errors)
 	Dialogues.LIE_EXPOSE_MINUTES = _i(d, "lie_expose_minutes", errors)
 	Perception.HEAR_FULL = _i(d, "hear_full", errors)
 	Perception.HEAR_FRAGMENT = _i(d, "hear_fragment", errors)
