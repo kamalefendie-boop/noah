@@ -287,10 +287,11 @@
         "scenes/death_sound.gd",
         "scenes/own_body.gd",
         "shaders/flashback.gdshader",
-        "tests/test_death_show.gd"
+        "tests/test_death_show.gd",
+        "tests/test_own_body.gd"
       ],
       "note": "",
-      "updated": "2026-12-24T13:41:08+00:00"
+      "updated": "2026-12-24T13:42:17+00:00"
     }
   }
 }
