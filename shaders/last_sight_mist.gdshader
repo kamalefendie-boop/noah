@@ -19,8 +19,12 @@ uniform float dim : hint_range(0.0, 1.0) = 0.30;
 uniform float clock = 0.0;
 uniform float ground = 0.0;
 
+// Хеш целочисленный: fract(sin(…)) у соседних клеток шума на видеокарте расходится, и по их границам видны квадраты (#621).
 float hash(vec3 p) {
-	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+	uvec3 q = uvec3(ivec3(floor(p + 0.5))) * uvec3(1597334677u, 3812015801u, 2798796415u);
+	uint n = (q.x ^ q.y ^ q.z) * 1597334677u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	return float((n ^ (n >> 13u)) >> 8u) / 16777216.0;
 }
 
 float noise(vec3 p) {

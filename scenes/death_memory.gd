@@ -43,8 +43,8 @@ func flush_one(dir: String) -> String:
 		return ""
 	var sample: Dictionary = frames.pop_front()
 	var ms: int = roundi(1000.0 * (float(_config.history) + float(sample.at) - clock))
-	var path: String = "%sp%07d.png" % [dir, maxi(0, ms)]
-	return path if (sample.image as Image).save_png(path) == OK else ""
+	var path: String = "%sp%07d.jpg" % [dir, maxi(0, ms)]
+	return path if (sample.image as Image).save_jpg(path, DeathShow.JPG) == OK else ""
 
 
 ## Секунды клипа относительно удара. Короткая жизнь и пропущенные кадры сохраняют порядок.

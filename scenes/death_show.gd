@@ -70,6 +70,8 @@ const MOTIF_PATH: String = "res://assets/audio/return/motif_%s.wav"
 const EYE_NEAR: float = 0.05
 const EYE_FOV: float = 75.0
 const FRAMES_DIR: String = "user://deaths/"
+## Сжатие кадров смерти: PNG в четыре раза меньшей картинки пишется втрое дольше.
+const JPG: float = 0.94
 const INK_SHADER: String = "res://shaders/death_ink.gdshader"
 const FLASHBACK_SHADER: String = "res://shaders/flashback.gdshader"
 const INK: Color = Color(0.05, 0.04, 0.035)
@@ -209,7 +211,7 @@ static func check() -> Array[String]:
 	var errors: Array[String] = []
 	var need: Dictionary = {
 		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db",
-				"capture_fps", "eye_size", "ink_strength", "fade_delay", "fade_end", "fade_delay_new", "fade_end_new"],
+				"capture_fps", "eye_size", "live_size", "ink_strength", "fade_delay", "fade_end", "fade_delay_new", "fade_end_new"],
 		"flashback": ["base_seconds", "per_stage_seconds", "max_seconds", "fade_seconds", "max_flips_per_second",
 				"replay_speed", "last_cut_factor", "last_min_frames", "ink_strength", "blur_px", "shadow_lift"],
 		"calm": ["cut_seconds", "blend_seconds"],
@@ -256,7 +258,7 @@ static func check() -> Array[String]:
 		for section: String in ["dying", "flashback"]:
 			if num(section, "ink_strength") < 0.0 or num(section, "ink_strength") > 1.0:
 				errors.append("death_show.json: %s.ink_strength — от 0 до 1" % section)
-		if num("dying", "eye_size") < 1 or num("dying", "eye_size") > 2048:
+		if num("dying", "live_size") < 1 or num("dying", "live_size") > num("dying", "eye_size") or num("dying", "eye_size") > 2048:
 			errors.append("death_show.json: неверное разрешение камеры глаз")
 		if num("flashback", "max_seconds") > 3.0:
 			errors.append("death_show.json: flashback.max_seconds — не больше трёх секунд")
@@ -407,8 +409,8 @@ func _record(delta: float) -> void:
 	if not _memory.tick(delta):
 		return
 	_sound.listen()
-	if _vp == null:
-		_eye_on()
+	if _vp == null or _vp.size.x != int(num("dying", "live_size")):
+		_eye_on(true)
 	var anchor: Node3D = _live.noah_eye_anchor()
 	if anchor == null:
 		return
@@ -611,11 +613,11 @@ func _end_dying() -> void:
 
 # --- 2. камера глаз и кадры -------------------------------------------------------------------
 
-func _eye_on() -> void:
+## live — запись обычной игры до удара: мельче, чтобы бой не тяжелел. Сама смерть — подробно.
+func _eye_on(live: bool = false) -> void:
 	if _vp == null:
 		_vp = SubViewport.new()
 		_vp.name = "EyeViewport"
-		_vp.size = Vector2i.ONE * int(num("dying", "eye_size"))
 		_vp.own_world_3d = false  # тот же мир, что у главной камеры
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_eye = Camera3D.new()
@@ -626,6 +628,7 @@ func _eye_on() -> void:
 		_eye.cull_mask = 0xFFFFF & ~(1 << (WorldView.DARK_LAYER - 1))  # тьма вне конуса — не то, что видел Ной
 		_vp.add_child(_eye)
 		add_child(_vp)
+	_vp.size = Vector2i.ONE * int(num("dying", "live_size" if live else "eye_size"))
 	_eye.current = true
 	if is_instance_valid(_view) and _view.noah_eye_anchor() != null:
 		_eye.global_transform = _view.noah_eye_anchor().global_transform
@@ -645,8 +648,8 @@ func _shoot(ms: int) -> void:
 		return
 	var dir: String = frames_dir(int(_info.get("n", 0)))
 	DirAccess.make_dir_recursive_absolute(dir)
-	var path: String = "%st%07d.png" % [dir, ms]
-	if img.save_png(path) == OK:
+	var path: String = "%st%07d.jpg" % [dir, ms]
+	if img.save_jpg(path, JPG) == OK:
 		_paths.append(path)
 
 
@@ -695,7 +698,7 @@ static func frames_of(n: int) -> Array[String]:
 	elif DirAccess.dir_exists_absolute(frames_dir(n)):
 		var files: Array[String] = []
 		for f: String in DirAccess.get_files_at(frames_dir(n)):
-			if f.ends_with(".png"):
+			if f.get_extension() in ["jpg", "png"]:
 				files.append(f)
 		files.sort()
 		for f: String in files:

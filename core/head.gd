@@ -650,7 +650,7 @@ func from_dict(d: Dictionary) -> void:
 			var frames: Array = []
 			for p: Variant in src["frames"]:
 				frames.append(str(p))
-			death["frames"] = frames  # стоп-кадры показа смерти: пути к PNG (user://deaths/…)
+			death["frames"] = frames  # стоп-кадры показа смерти: пути к кадрам (user://deaths/…)
 		deaths.append(death)
 	stress = int(d.get("stress", 0))
 	relieved.clear()

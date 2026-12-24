@@ -291,7 +291,8 @@ func test_whole_fall_replays_at_double_speed_then_fades() -> void:
 	_cleanup(TMP)
 	assert_lt(DeathShow.num("dying", "ink_strength"), 1.0)
 	assert_lt(DeathShow.num("flashback", "ink_strength"), 1.0)
-	assert_lt(DeathShow.num("dying", "eye_size"), 512.0)
+	assert_lt(DeathShow.num("dying", "live_size"), 512.0, "запись в бою не тяжелее прежней")
+	assert_between(DeathShow.num("dying", "eye_size"), 1000.0, 1100.0, "смерть видна чётко")
 
 
 func test_recording_uses_actual_times_even_when_frames_are_missing() -> void:

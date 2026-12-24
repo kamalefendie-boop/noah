@@ -21,6 +21,7 @@ uniform float seed = 0.0;
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
 uniform float ink_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float shadow_lift : hint_range(0.0, 1.0) = 0.0;
+const float BASE = 448.0;
 // Размытие в точках кадра: в середине взгляда, по краям и прибавка к концу.
 uniform float haze_near : hint_range(0.0, 6.0) = 0.15;
 uniform float haze_far : hint_range(0.0, 24.0) = 4.2;
@@ -30,8 +31,12 @@ uniform vec3 ink : source_color = vec3(0.05, 0.04, 0.035);
 uniform vec3 mid : source_color = vec3(0.32, 0.27, 0.22);
 uniform vec3 paper : source_color = vec3(0.78, 0.71, 0.58);
 
+// Хеш целочисленный: fract(sin(…)) у соседних клеток шума на видеокарте расходится, и по их границам видны квадраты (#621).
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7)) + seed * 17.13) * 43758.5453);
+	uvec2 q = uvec2(ivec2(floor(p + 0.5))) * uvec2(1597334677u, 3812015801u);
+	uint n = (q.x ^ q.y ^ (uint(int(seed * 1000.0)) * 2654435769u)) * 1597334677u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	return float((n ^ (n >> 13u)) >> 8u) / 16777216.0;
 }
 
 float noise(vec2 p) {
@@ -54,8 +59,11 @@ void fragment() {
 	vec2 wob = (vec2(noise(UV * 9.0), noise(UV * 9.0 + 4.7)) - 0.5) * 0.006 * (1.0 + bleed * 2.0);
 	vec2 from_face = (UV - vec2(0.5, 0.45)) * vec2(1.0, 1.25);
 	float out_of_focus = smoothstep(0.04, 0.42, length(from_face));
-	float radius = blur_px + mix(haze_near, haze_far * (1.0 - 0.5 * vignette), out_of_focus) + haze_end * vignette * vignette;
-	radius += 1.2 * shock * shock;
+	// Середина чёткая настолько, насколько подробен кадр; туман по краям на экране одинаков при любом
+	// размере кадра (числа подобраны при BASE точках).
+	float fine = 1.0 / (TEXTURE_PIXEL_SIZE.x * BASE);
+	float radius = blur_px + mix(haze_near, haze_far * (1.0 - 0.5 * vignette) * fine, out_of_focus) + haze_end * vignette * vignette;
+	radius += 1.2 * shock * shock * fine;
 	vec2 away = from_face / max(length(from_face), 0.001) * out_of_focus;
 	vec2 twin = cinema ? vec2(0.016, -0.005) * (vignette * 0.3 + out_of_focus * 0.35) : vec2(0.0);
 	// Мягкий кадр: 32 пробы по спирали, вытянутых от середины. Дальние от середины пробы краснее,
@@ -114,7 +122,7 @@ void fragment() {
 			for (int i = 0; i < 12; i++) {
 				float angle = float(i) * 2.399963;
 				vec2 spot = vec2(cos(angle), sin(angle)) * sqrt((float(i) + 0.5) / 12.0);
-				memory += texture(echo_frame, UV + wob * 1.8 + spot * (haze_near + 1.5 + 4.0 * out_of_focus) * TEXTURE_PIXEL_SIZE).rgb;
+				memory += texture(echo_frame, UV + wob * 1.8 + spot * (haze_near + 1.5 + 4.0 * out_of_focus) * fine * TEXTURE_PIXEL_SIZE).rgb;
 			}
 			memory /= 12.0;
 			painted = mix(painted, memory * vec3(1.13, 0.95, 0.79), echo_mix * (0.65 + n * 0.55));
