@@ -231,7 +231,7 @@
       "issue": 619,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "tools/art/props",
@@ -252,9 +252,10 @@
         "tests/test_environment_signs.gd",
         "tests/test_tent.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T16:15:22+00:00",
-      "slot": true
+      "note": "Кадры просмотрены, ждём CI",
+      "updated": "2026-12-24T16:15:42+00:00",
+      "slot": true,
+      "pr": 623
     },
     "NO-620": {
       "title": "Донос — погоня: за Ноем посылают",
