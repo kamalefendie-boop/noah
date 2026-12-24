@@ -212,14 +212,15 @@
         "tests/test_close_calls.gd.uid",
         "tests/test_bank.gd",
         "tests/test_ux_337.gd",
+        "tests/test_systems.gd",
         "docs/world-system.md",
         "docs/code-notes.md",
         "docs/index.md",
         "docs/decisions/2026-12-14-karkas.md",
         "docs/reviews/payback-2026-12-24.md"
       ],
-      "note": "Обошёл угрозу и разошлись без крови; снимки и пути без изменений, ждём CI и прогон бота",
-      "updated": "2026-12-24T11:38:37+00:00",
+      "note": "Обошёл (спрятался, ушёл, уговорил) и разошлись без крови; ждём CI и прогон бота",
+      "updated": "2026-12-24T12:25:34+00:00",
       "slot": true,
       "pr": 600
     },
