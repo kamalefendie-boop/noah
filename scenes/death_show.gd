@@ -183,11 +183,12 @@ static func check_eyes() -> Array[String]:
 		if not ResourceLoader.exists(EYES_PATH % file):
 			errors.append("death_show.json: нет файла %s" % (EYES_PATH % file))
 	var d: Dictionary = conf().get("eyes", {})
-	for key: String in ["closed", "rise", "horror", "alone", "breathless", "wake", "day_seconds", "closed_width", "open_width", "memory_dim"]:
+	for key: String in ["closed", "closed_repeat", "rise", "horror", "alone", "breathless", "wake", "day_seconds", "closed_width", "open_width", "memory_dim"]:
 		if not (d.get(key) is float) or float(d[key]) <= 0.0:
 			return errors + (["death_show.json: eyes.%s — число больше 0" % key] as Array[String])
-	if float(d.rise) >= float(d.closed) or float(d.closed) >= num("memory", "repeat_length") - num("memory", "hold"):
-		errors.append("death_show.json: eyes.closed — внутри воспоминания и дольше eyes.rise")
+	for key: String in ["closed", "closed_repeat"]:
+		if float(d.rise) >= float(d[key]) or float(d[key]) >= num("memory", "repeat_length") - num("memory", "hold"):
+			errors.append("death_show.json: eyes.%s — внутри воспоминания и дольше eyes.rise" % key)
 	if float(d.breathless) >= float(d.wake):
 		errors.append("death_show.json: eyes.breathless — меньше eyes.wake")
 	if float(d.get("alone_from", 0)) < 2.0:
@@ -978,6 +979,11 @@ func _effects(t: float) -> void:
 	_flash_mat.set_shader_parameter("echo_mix", intensity * 0.52)
 
 
+## За сколько до обрыва проступают веки: повторное воспоминание короче, последний взгляд Ноя должен успеть пройти.
+func _closed_seconds() -> float:
+	return num("eyes", "closed_repeat" if _edited and _repeat else "closed")
+
+
 func _advance_flashback(delta: float) -> void:
 	_flash_left -= delta
 	_motif_check()
@@ -988,7 +994,7 @@ func _advance_flashback(delta: float) -> void:
 		if left <= 0.0:
 			_open_eyes()
 			return
-		_shut = smoothstep(0.0, num("eyes", "rise"), num("eyes", "closed") - left)
+		_shut = smoothstep(0.0, num("eyes", "rise"), _closed_seconds() - left)
 		_eyes.visible = _shut > 0.0
 		_eyes.texture = _eyes_closed
 		_eyes.modulate.a = _shut
