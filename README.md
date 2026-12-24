@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 2/5: NO-540, NO-617 · Слияние и проверка main — NO-617
+Места PR · Codex 0/3 · Claude 1/5: NO-540 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -30,6 +30,5 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-617](https://github.com/kamalefendie-boop/noah/issues/617) | Смерть глазами Ноя: первая секунда, удар в камеру, кровь, толчок и шаг убийцы | На ревью | agent-94490bd96fd0673a | [PR #618](https://github.com/kamalefendie-boop/noah/pull/618) · Ведёт чат «Арт». Исправлены рука при ударе в спину и ворот; ждём слова автора и CI · data/death_show.json, scenes/death_gaze.gd, scenes/death_show.gd, scenes/fall_ragdoll.gd, scenes/last_sight.gd, scenes/last_sight_lean.gd, scenes/noah_figure.gd, scenes/own_body.gd, scenes/world_view.gd, shaders/flashback.gdshader, shaders/last_sight_lids.gdshader, shaders/last_sight_shade.gdshader, tests/test_death_gaze.gd, tests/test_death_show.gd, tests/test_own_body.gd |
-| [NO-621](https://github.com/kamalefendie-boop/noah/issues/621) | Воспоминание о смерти: чёткая картинка, без квадратов | Свободно · ждёт NO-617 | — |  |
+| [NO-621](https://github.com/kamalefendie-boop/noah/issues/621) | Воспоминание о смерти: чёткая картинка, без квадратов | Свободно | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |

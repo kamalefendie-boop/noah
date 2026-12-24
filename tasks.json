@@ -197,42 +197,10 @@
       "manual": false,
       "state": "free"
     },
-    "NO-617": {
-      "title": "Смерть глазами Ноя: первая секунда, удар в камеру, кровь, толчок и шаг убийцы",
-      "issue": 617,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "data/death_show.json",
-        "scenes/death_gaze.gd",
-        "scenes/death_show.gd",
-        "scenes/fall_ragdoll.gd",
-        "scenes/last_sight.gd",
-        "scenes/last_sight_lean.gd",
-        "scenes/noah_figure.gd",
-        "scenes/own_body.gd",
-        "scenes/world_view.gd",
-        "shaders/flashback.gdshader",
-        "shaders/last_sight_lids.gdshader",
-        "shaders/last_sight_shade.gdshader",
-        "tests/test_death_gaze.gd",
-        "tests/test_death_show.gd",
-        "tests/test_own_body.gd"
-      ],
-      "note": "Ведёт чат «Арт». Исправлены рука при ударе в спину и ворот; ждём слова автора и CI",
-      "updated": "2026-12-24T20:41:57+00:00",
-      "slot": true,
-      "pr": 618,
-      "merging": true
-    },
     "NO-621": {
       "title": "Воспоминание о смерти: чёткая картинка, без квадратов",
       "issue": 621,
-      "after": [
-        "NO-617"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
