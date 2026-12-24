@@ -37,7 +37,7 @@ func test_eyes_hold_the_killer_then_let_go() -> void:
 	g.aim(eye, 0.5, true)
 	assert_lt(_off(eye, who), 1.0, "держит лицо")
 	var gap: float = eye.global_position.distance_to(DeathGaze.face_of(who))
-	assert_between(gap, DeathGaze.CLOSE - 0.15, Vector3(0.0, 1.3, 0.0).distance_to(DeathGaze.face_of(who)) - 0.2,
+	assert_between(gap, DeathGaze.CLOSE - 0.05, Vector3(0.0, 1.3, 0.0).distance_to(DeathGaze.face_of(who)) - 0.2,
 			"лицо надвинулось, но камера в него не входит")
 	var late: Node3D = _eye(1.0)
 	var was: Basis = late.global_basis

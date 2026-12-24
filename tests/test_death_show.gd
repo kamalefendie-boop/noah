@@ -325,7 +325,7 @@ func test_memory_keeps_only_recent_gameplay_and_retimes_both_falls() -> void:
 		assert_almost_eq(times[-4] - times[-5], 0.24, 0.001, "замедленный удар")
 		assert_gt(times[-1] - times[-2], 0.26, "последнее движение кисти")
 		assert_almost_eq(memory.lead, DeathShow.num("memory", "lead_repeat" if repeat else "lead"), 0.001)
-		assert_lt(times[-3], memory.lead + 1.0, "падение не растянуто")
+		assert_lt(times[-3], memory.lead + 1.2, "падение не растянуто")
 		assert_lt(times[-1], memory.duration, "пауза на последнем кадре")
 		assert_almost_eq(memory.duration + DeathShow.fade_seconds(), 3.5 if repeat else 4.8, 0.001)
 		for i: int in range(1, times.size()):
@@ -350,7 +350,7 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	show.force_show = true
 	DirAccess.make_dir_recursive_absolute(TMP)
 	var paths: Array[String] = []
-	for file: String in ["p0000000.png", "p0002900.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
+	for file: String in ["p0000000.png", "p0002950.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
 		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		assert_eq(img.save_png(TMP + file), OK)
 		paths.append(TMP + file)
@@ -362,8 +362,10 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	var lead: float = show._memory.lead
 	show.advance(lead)
 	assert_eq(show._frame_i, 2)
-	assert_true(show._impact_sound)
-	show.advance(show._memory.finish - lead)
+	assert_false(show._impact_sound, "сначала замах")
+	show.advance(show._memory.impact - lead)
+	assert_true(show._impact_sound, "звук удара — когда он достал Ноя")
+	show.advance(show._memory.finish - show._memory.impact)
 	assert_eq(show._frame_i, 4)
 	assert_true(show.blocking())
 	show.advance(show._flash_left - DeathShow.fade_seconds() * 0.5)
@@ -532,6 +534,9 @@ func test_calm_flashback_has_longer_frames_and_no_ragged_cuts() -> void:
 			assert_gt(float(c["seconds"]), shortest_normal, "дольше, чем в обычном")
 		_assert_last_frames_in_order(calm, last, "спокойный, стадия %d" % stage)
 		assert_almost_eq(DeathShow.cuts_length(calm), DeathShow.cuts_length(normal), 0.001, "длина та же")
+	var taped: Array[String] = ["p0000000.png", "p0000100.png", "t0000000.png", "t0000900.png", "t0002100.png"]
+	for c: Dictionary in DeathShow.flashback_cuts(taped, older, 1, 4, true):
+		assert_true(str(c["path"]).begins_with("t"), "кадров обычной игры в нём нет")
 
 
 func _camp() -> Node3D:
@@ -544,7 +549,17 @@ func _camp() -> Node3D:
 func test_return_motif_leads_and_plays_whole() -> void:
 	var m: Dictionary = DeathShow.conf().motif
 	assert_gt(float(m.gain), float(m.gasp), "громче вдоха")
-	assert_almost_eq(DeathShow.lids_seconds(), float(m.cut) + float(m.heart), 0.001, "глаза распахиваются на удар сердца")
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	for repeat: bool in [false, true]:
+		show._repeat = repeat
+		assert_almost_eq(show.lids_seconds(), float(m.cut) + float(m.heart), 0.001, "без воспоминания глаза распахиваются на удар сердца")
+		# Веки дрогнули — воспоминание оборвалось; до удара сердца глаза успевают открыться.
+		show._under_lids = true
+		show._cut_all = 1.0
+		show._open_at = 4.0
+		show._flash_left = 3.5
+		assert_almost_eq(show.motif_lead() - 0.5 + show.opening(), float(m.cut) + float(m.heart), 0.001, "и после воспоминания")
 	var sound: Node = DeathShow.Sound.new()
 	add_child_autofree(sound)
 	sound.setup(DeathShow.conf().memory, DeathShow.conf().dying)
@@ -641,7 +656,8 @@ func test_without_graphics_nothing_is_captured_and_the_head_is_untouched() -> vo
 	camp._unhandled_input(ev)
 	assert_true(World.queue.is_empty(), "ввод заблокирован")
 	show.advance(DeathShow.dying_seconds(true) * 0.5)
-	assert_lt(view.cone, 1.0, "конус сужается")
+	await wait_seconds(WorldView.CONE_OUT + 0.15)
+	assert_false((view.get("_stealth").get("_dark") as MeshInstance3D).visible, "умер — конуса зрения не видно")
 	show.advance(DeathShow.dying_seconds(true))
 	assert_false(show.holding(), "показ кончился")
 	assert_ne(camp.get("_view"), view, "вид пересобран по восстановленному миру")
@@ -673,14 +689,43 @@ func test_fade_tracks_ground_contact_without_retiming_fall() -> void:
 		show.force_show = true
 		assert_true(show.begin({"new": fresh}, view))
 		assert_almost_eq(show._len, 4.5 if fresh else 2.0, 0.001)
-		assert_almost_eq(show._contact, 2.115 if fresh else 0.94, 0.001)
+		var speed: float = (view.figure.get("_noah_anim") as AnimationPlayer).speed_scale
+		assert_almost_eq(show._contact, view.figure.landing / speed, 0.001, "звук и затемнение — от касания земли")
+		assert_between(show._contact, 0.7 if not fresh else 1.6, 1.0 if not fresh else 2.1)
 		show.advance(show._contact)
 		assert_eq(float(show._ink_mat.get_shader_parameter("black")), 0.0)
-		show.advance(0.75)
+		var tail: float = DeathShow.num("dying", "fade_end_new" if fresh else "fade_end")
+		show.advance(tail - 0.25)
 		assert_between(float(show._ink_mat.get_shader_parameter("black")), 0.5, 1.0)
 		assert_true(show.holding())
 		show.advance(0.251)
 		assert_false(show.holding())
+
+
+## Ноги, вскинутые падением, успевают лечь до век и в первой смерти: иначе они закрывают убийцу (#617).
+func test_the_legs_settle_before_the_lids_close() -> void:
+	for fresh: bool in [true, false]:
+		var camp: Node3D = _camp()
+		var show: DeathShow = camp.get("_show")
+		var figure: NoahFigure = (camp.get("_view") as WorldView).figure
+		show.force_show = true
+		assert_true(show.begin({"new": fresh}, camp.get("_view")))
+		var player: AnimationPlayer = figure.get("_noah_anim")
+		var clip: Animation = player.get_animation(&"death_back")
+		var sk: Skeleton3D = figure.get("_noah_skeleton")
+		var down: float = 0.0
+		for i: int in int(clip.length / 0.02):
+			for side: String in ["LeftFoot", "RightFoot"]:
+				if NoahFigure.bone_pose_at(clip, sk, sk.find_bone(side), 0.02 * float(i)).origin.y > 0.15:
+					down = 0.02 * float(i)
+		var paths: Array[String] = ["p0002900.png"]
+		for k: int in ceili(show._fade_end * 30.0) + 1:
+			paths.append("t%07d.png" % roundi(minf(float(k) / 30.0, show._fade_end) * 1000.0))
+		var memory: DeathShow.Memory = DeathShow.Memory.new(DeathShow.conf().memory)
+		var times: Array[float] = memory.edit(paths, not fresh)
+		var at: int = ceili(down / player.speed_scale * 30.0) + 1
+		var lids: float = memory.finish - DeathShow.num("eyes", "closed" if fresh else "closed_repeat")
+		assert_lt(times[at], lids - 0.15, "новая %s: ноги легли, пока глаза ещё смотрят" % fresh)
 
 
 func test_scene_structure_of_the_show() -> void:

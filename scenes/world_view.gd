@@ -46,13 +46,11 @@ var facing_locked: bool = false
 ## Люди: код -> {node, label, facing}
 var _people: Dictionary = {}
 var _activity_labels: Dictionary = {}
-## Клеточный обзор в игре. Отдельный сужающийся конус — только для показа смерти.
+## Клеточный обзор в игре.
 const WatchFeedback = preload("res://scenes/watch_feedback.gd")
 const WatchPose = preload("res://scenes/watch_pose.gd")
 var feedback: WatchFeedback = WatchFeedback.new()
 var _stealth: StealthOverlay
-var _dark: MeshInstance3D
-var _dark_mesh: ImmediateMesh
 ## Бойцы, вещи на земле, ножи в бою, предметы окружения.
 var _units: Dictionary = {}
 var _bush_echoes: Dictionary = {}
@@ -178,7 +176,6 @@ func _ready() -> void:
 	Perception.caught.connect(feedback.caught)
 	_stealth = StealthOverlay.new()
 	add_child(_stealth)
-	_build_dark()
 	_loose = Node3D.new()
 	add_child(_loose)
 	cells = CombatCells.new()
@@ -214,9 +211,7 @@ func _process(delta: float) -> void:
 		_ghost.hide()
 	if held:
 		# Показ смерти: мир уже восстановлен, а здесь — последний миг старого. Ничего не читаем из мира,
-		# только конус зрения сужается (анимация смерти идёт в своём AnimationPlayer).
-		_draw_dark(_held_dark["c"], float(_held_dark["facing"]), float(_held_dark["near"]) * cone,
-				float(_held_dark["half"]) * cone)
+		# анимация смерти идёт в своём AnimationPlayer.
 		return
 	if _knife_pending and _release_pending and figure.released_knife():
 		_release_pending = false
@@ -1626,48 +1621,6 @@ func _update_unit_labels() -> void:
 		_style_intent(p, uid, hovered)
 
 
-func _build_dark() -> void:
-	_dark_mesh = ImmediateMesh.new()
-	_dark = MeshInstance3D.new()
-	_dark.visible = false
-	_dark.mesh = _dark_mesh
-	_dark.material_override = _mat(COLOR_DARK, true)
-	_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_dark.layers = 1 << (DARK_LAYER - 1)  # камера глаз её не видит (DeathShow)
-	add_child(_dark)
-
-
-## Конус зрения Ноя сейчас: центр, направление (рад), дальность (м), половина угла (рад).
-func _dark_now() -> Dictionary:
-	var f: Vector2i = WorldState.DIRS[WorldState.noah_dir]
-	return {"c": noah.position + Vector3(0, 0.03, 0), "facing": atan2(float(f.y), float(f.x)),
-			"near": float(Perception.noah_view_range(WorldState.noah_cell())) + 0.5, "half": acos(Perception.VIEW_COS)}
-
-
-func _draw_dark(c: Vector3, facing: float, near: float, half: float) -> void:
-	_dark_mesh.clear_surfaces()
-	var far: float = 70.0
-	var steps: int = 72
-	_dark_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in range(steps):
-		var a0: float = TAU * float(i) / float(steps)
-		var a1: float = TAU * float(i + 1) / float(steps)
-		var mid: float = wrapf((a0 + a1) / 2.0 - facing, -PI, PI)
-		var inner: float = near if absf(mid) <= half else 0.0
-		var p0: Vector3 = c + Vector3(cos(a0), 0, sin(a0)) * inner
-		var p1: Vector3 = c + Vector3(cos(a1), 0, sin(a1)) * inner
-		var q0: Vector3 = c + Vector3(cos(a0), 0, sin(a0)) * far
-		var q1: Vector3 = c + Vector3(cos(a1), 0, sin(a1)) * far
-		_dark_mesh.surface_add_vertex(p0)
-		_dark_mesh.surface_add_vertex(q0)
-		_dark_mesh.surface_add_vertex(q1)
-		if inner > 0.0:
-			_dark_mesh.surface_add_vertex(p0)
-			_dark_mesh.surface_add_vertex(q1)
-			_dark_mesh.surface_add_vertex(p1)
-	_dark_mesh.surface_end()
-
-
 var noise_color := Color(0.95, 0.95, 1.0, 0.6)
 var noise_inner_radius := 0.92
 
@@ -1952,11 +1905,11 @@ func face_angle(angle: float) -> void:
 var figure: NoahFigure
 
 ## Показ смерти (DeathShow): вид держит последний миг старого мира — мир уже восстановлен, но вид
-## его не читает, пока его не пересоберут. cone — во сколько раз сужен конус зрения (1 — как был, 0 — в точку).
+## его не читает, пока его не пересоберут.
 var held: bool = false
 var waking: bool = false
-var cone: float = 1.0
-var _held_dark: Dictionary = {}
+## За сколько секунд тает тьма вне конуса: умирает Ной — конуса нет (решение автора 24.12.2026).
+const CONE_OUT: float = 0.3
 ## Последний взгляд — на лицо убийцы.
 var gaze: DeathGaze = DeathGaze.new()
 var last_sight: LastSight = LastSight.new()
@@ -1966,16 +1919,23 @@ var last_sight: LastSight = LastSight.new()
 func hold() -> void:
 	if held:
 		return
-	_held_dark = _dark_now()
-	_stealth.visible = false
-	_dark.visible = true
+	_stealth.let_go(CONE_OUT)
 	held = true
-	cone = 1.0
 	_target.visible = false
 	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
 	if eye != null and eye.is_inside_tree():
 		gaze.pick(Head.last_death(), _people, _units, eye.global_position, -eye.global_basis.z)
 		_stage_last_sight()
+
+
+## Куда удар отбросил Ноя: от того, кто ударил, или от клетки удара. Издалека и без удара — ноль.
+func blow_way() -> Vector3:
+	var death: Dictionary = Head.last_death()
+	var hit: Array = death.get("hit", []) if held else []
+	if hit.size() < 2 or not LastSight.BLOOD.has(str(death.get("way", ""))):
+		return Vector3.ZERO
+	var way: Vector3 = Vector3(float(death.get("x", hit[0])) - float(hit[0]), 0.0, float(death.get("y", hit[1])) - float(hit[1]))
+	return way.normalized()
 
 
 ## Последний взгляд Ноя: туман, тени вместо людей, удар убийцы (LastSight).
@@ -1989,7 +1949,7 @@ func _stage_last_sight() -> void:
 			others.append(all[code]["node"])
 			if gaze.is_on(all[code]["node"] as Node3D):
 				killer = all[code]
-	last_sight.begin(self, noah.global_position, killer, others)
+	last_sight.begin(self, noah.global_position, killer, others, str(Head.last_death().get("way", "")))
 
 
 ## Слой тьмы вне конуса: камера глаз её не снимает (кадры — то, что видел Ной, а не чем закрыт экран).
@@ -2023,19 +1983,20 @@ func slump_after_return() -> void:
 func noah_eye_anchor() -> Node3D:
 	var eye: Node3D = figure.noah_eye_anchor()
 	if held and eye != null and eye.is_inside_tree() and figure._noah_dying:
-		var saw: bool = gaze.active()
-		if saw:
-			gaze.aim(eye, figure.fall_time(), Settings.calm_flashback)
-		figure.look_at_own_body(eye, gaze.killer_face(), Settings.calm_flashback)
+		var t: float = figure.fall_time()
+		if gaze.active():
+			gaze.aim(eye, t, Settings.calm_flashback)
+		figure.look_at_own_body(eye, gaze.killer_face(), Settings.calm_flashback, last_sight.blood(t, gaze.hit))
 		if not Settings.calm_flashback:
-			LastSight.jolt(eye, figure.fall_time(), noah.global_position.y)
-		last_sight.update(figure.fall_time(), Settings.calm_flashback, eye.global_position)
+			LastSight.jolt(eye, figure.ground_time(), noah.global_position.y)
+		last_sight.update(t, Settings.calm_flashback, eye.global_position, gaze.hit, figure.ground_time())
 	return eye
 
 
 ## Смерть Ноя назад или вперёд — только показ (NoahFigure.play_noah_death).
 func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0) -> float:
-	return figure.play_noah_death(back, speed, from)
+	gaze.hit = DeathGaze.HIT * speed
+	return figure.play_noah_death(back, speed, from, true, blow_way())
 
 
 ## Длина анимации смерти (с) — для показа смерти; 0 — модели нет.

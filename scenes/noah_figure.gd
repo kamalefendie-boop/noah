@@ -33,6 +33,7 @@ func restart_memory() -> void:
 	_noah_dying = false
 	_own_body.clear()
 	_fall_space.reset()
+	_fall_floor.active = false
 	_noah_anim.speed_scale = 1.0
 	_noah_anim.play(ANIM_IDLE, 0.0)
 	_noah_anim.seek(0.0, true)
@@ -86,6 +87,16 @@ var _own_body: OwnBody = OwnBody.new()
 var _slump: NoahSlump
 const FallSpace = preload("res://scenes/fall_space.gd")
 var _fall_space: FallSpace
+const FallFloor = preload("res://scenes/fall_floor.gd")
+var _fall_floor: FallFloor
+## Смерть идёт чистой записью, без физики падения.
+var _recorded: bool = false
+## Секунда анимации, на которой тело легло: у записи — по высоте груди, у физики падения — LAID.
+var landing: float = LAID
+const LAID: float = 1.18
+const LAND_CHEST: float = 0.20
+## Лицо упадёт чуть дальше кости головы (м).
+const FACE_AHEAD: float = 0.2
 const ReturnPose = preload("res://scenes/return_pose.gd")
 var recovery: ReturnPose
 var recovered: bool = false
@@ -230,25 +241,56 @@ func fall_time() -> float:
 	return _noah_anim.current_animation_position if _noah_anim.is_playing() else noah_death_length(not _falling_forward)
 
 
+## Секунда падения, сдвинутая так, что касание земли — всегда LastSight.THUD: по ней идут толчок, веки и пальцы.
+func ground_time() -> float:
+	return fall_time() - landing + LastSight.THUD
+
+
+func _landing(anim: StringName) -> float:
+	if not _recorded:
+		return LAID
+	var clip: Animation = _noah_anim.get_animation(anim)
+	var chest: int = _noah_skeleton.find_bone(&"UpperChest")
+	for i: int in int(clip.length / 0.02):
+		if bone_pose_at(clip, _noah_skeleton, chest, 0.02 * float(i)).origin.y < LAND_CHEST:
+			return 0.02 * float(i)
+	return LAID
+
+
 ## Взгляд умирающего на собственное тело (OwnBody) поверх обычного места глаз.
-func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool) -> void:
-	_own_body.look(eye, fall_time(), not _falling_forward, killer, noah.global_position.y, calm)
+func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool, blood: float = 0.0) -> void:
+	_own_body.bleed(blood)
+	_own_body.look(eye, fall_time(), not _falling_forward, killer, noah.global_position.y, calm, ground_time())
 
 
 ## Смерть Ноя назад или вперёд — только показ. Пока она играет, походка её не перебивает.
 ## speed — замедление показа смерти (DeathShow), from — с какой секунды анимации (повторная смерть
 ## короче). Возвращает, сколько секунд она ещё будет идти (0 — модели нет, капсула).
-func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world: bool = true) -> float:
+## push — куда отбросил удар (в мире, по земле); ноль — просто назад или вперёд.
+func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world: bool = true, push: Vector3 = Vector3.ZERO) -> float:
 	if _noah_anim == null:
 		return 0.0
 	var anim: StringName = ANIM_DEATH_BACK if back else ANIM_DEATH_FORWARD
 	var length: float = _noah_anim.get_animation(anim).length
 	_noah_dying = true
 	if in_world and _noah_skeleton.is_inside_tree():
-		_fall_space.plan(anim, not back, 0.0)
+		var way: Vector3 = _noah_skeleton.global_basis.z * (-1.0 if back else 1.0)
+		# На свободном месте играет чистая запись (решение автора 24.12.2026): физика поверх неё подбрасывала
+		# Ноя и двигала рукой уже лежащего. У стен и вещей тело укладывает физика.
+		_recorded = _fall_space.fits(anim)
+		if _recorded:
+			_fall_space.lie_open()
+		else:
+			_fall_space.plan(anim, not back, way.signed_angle_to(push, Vector3.UP) if not push.is_zero_approx() else 0.0)
 		_own_body.show(_noah_skeleton)
 	else:
 		_fall_space.reset()
+		_recorded = true
+	_fall_floor.active = _recorded
+	landing = _landing(anim)
+	if not back:
+		var face: Vector3 = bone_pose_at(_noah_anim.get_animation(anim), _noah_skeleton, _noah_skeleton.find_bone(&"Head"), landing).origin
+		_own_body.spot = _noah_skeleton.to_global(Vector3(face.x, 0.0, face.z + FACE_AHEAD))
 	_show_knives()
 	_falling_forward = not back
 	_eye_anchor.transform = _eye_on_head
@@ -316,6 +358,10 @@ func _build_model() -> bool:
 	sk.add_child(_slump)
 	_fall_space = FallSpace.new()
 	_fall_space.install(sk, _noah_anim)
+	_fall_floor = FallFloor.new()
+	_fall_floor.name = "FallFloor"
+	_fall_floor.active = false
+	sk.add_child(_fall_floor)
 	recovery = ReturnPose.new()
 	recovery.name = "ReturnPose"
 	sk.add_child(recovery)
@@ -333,6 +379,8 @@ func _build_model() -> bool:
 		OwnBody.prepare(sk)
 	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
+	# Поза — сразу: иначе первый кадр после пересборки вида Ной стоит, раскинув руки.
+	_noah_anim.advance(0.0)
 	return true
 
 

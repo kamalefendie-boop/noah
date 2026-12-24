@@ -22,8 +22,8 @@ uniform float fade : hint_range(0.0, 1.0) = 1.0;
 uniform float ink_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float shadow_lift : hint_range(0.0, 1.0) = 0.0;
 // Размытие в точках кадра: в середине взгляда, по краям и прибавка к концу.
-uniform float haze_near : hint_range(0.0, 6.0) = 0.85;
-uniform float haze_far : hint_range(0.0, 24.0) = 9.0;
+uniform float haze_near : hint_range(0.0, 6.0) = 0.15;
+uniform float haze_far : hint_range(0.0, 24.0) = 4.2;
 uniform float haze_end : hint_range(0.0, 12.0) = 1.0;
 uniform float smoke : hint_range(0.0, 1.0) = 0.7;
 uniform vec3 ink : source_color = vec3(0.05, 0.04, 0.035);
@@ -55,9 +55,7 @@ void fragment() {
 	vec2 from_face = (UV - vec2(0.5, 0.45)) * vec2(1.0, 1.25);
 	float out_of_focus = smoothstep(0.04, 0.42, length(from_face));
 	float radius = blur_px + mix(haze_near, haze_far * (1.0 - 0.5 * vignette), out_of_focus) + haze_end * vignette * vignette;
-	// До удара убийцу надо успеть узнать: кадр яснее и светлее, мутнеет к самому удару.
-	float before = cinema ? 1.0 - smoothstep(0.0, 0.006, vignette) : 0.0;
-	radius += mix(5.0 * shock, 0.6 + 2.5 * shock * shock * shock, before);
+	radius += 1.2 * shock * shock;
 	vec2 away = from_face / max(length(from_face), 0.001) * out_of_focus;
 	vec2 twin = cinema ? vec2(0.016, -0.005) * (vignette * 0.3 + out_of_focus * 0.35) : vec2(0.0);
 	// Мягкий кадр: 32 пробы по спирали, вытянутых от середины. Дальние от середины пробы краснее,
@@ -101,11 +99,11 @@ void fragment() {
 		vec3 tint = mix(vec3(0.76, 1.03, 1.18), vec3(1.13, 1.01, 0.85), light);
 		vec3 clean = mix(source, painted, 0.55);
 		painted = max(clean, vec3(0.0)) * tint + vec3(0.012, 0.022, 0.032) * (1.0 - light);
-		painted += vec3(0.14, 0.026, 0.012) * shock * (0.32 + r);
+		painted += vec3(0.05, 0.05, 0.052) * shock * (0.32 + r);
 		painted /= 1.0 + max(painted - 0.78, vec3(0.0)) * 0.65;
 		vec2 drag = vec2(0.021, -0.009) * shock;
 		vec3 ghost = sample_frame(texture(TEXTURE, UV + drag).rgb, UV + drag);
-		painted = mix(painted, ghost * 0.65 + vec3(l) * 0.35, shock * 0.46);
+		painted = mix(painted, ghost * 0.65 + vec3(l) * 0.35, shock * 0.26);
 		// Воспоминание проступает сквозь волокна бумаги, без белой вспышки.
 		float tooth = hash(floor(UV * vec2(680.0, 760.0)));
 		float lines = smoothstep(0.4, 0.68, sin((UV.x + UV.y * 1.5) * 950.0 + n * 9.0));
@@ -123,9 +121,10 @@ void fragment() {
 		}
 		// Память выцвела: светлое приглушено, цвет уходит к концу — убийца темнее, почти тень.
 		float glow = dot(painted, vec3(0.299, 0.587, 0.114));
-		painted = mix(vec3(glow), painted, 0.80 - 0.32 * vignette);
+		// Кровь цвета не теряет: в выцветшей памяти красным остаётся только она.
+		float gore = smoothstep(0.05, 0.16, painted.r - 1.25 * max(painted.g, painted.b));
+		painted = mix(vec3(glow), painted, mix(0.80 - 0.32 * vignette, 1.25, gore));
 		painted *= mix(0.74, 1.04, smoothstep(0.02, 0.2, glow)) - 0.27 * smoothstep(0.3, 0.8, glow);
-		painted *= (1.0 + 0.25 * before) / (1.0 + 0.7 * before * smoothstep(0.25, 0.7, glow));
 		// Дымка: три слоя плывут навстречу, гуще вдали от лица и к концу; за головой — бледный просвет.
 		vec2 drift = vec2(TIME * 0.05, -TIME * 0.022);
 		float cloud = noise(UV * vec2(2.6, 4.4) + drift) * 0.5 + noise(UV * vec2(6.5, 10.0) - drift * 1.7) * 0.32

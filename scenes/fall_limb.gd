@@ -146,14 +146,15 @@ func solve(sk: Skeleton3D, middle: Vector3, end: Vector3, weight: float, dt: flo
 		var motion: Vector4 = angles - _visible
 		angles = _visible + motion * minf(1.0, dt * 17.0 / maxf(motion.length(), 0.00001))
 		# В начале опоры часть оставшегося движения направляем на
-		# освобождение стопы. Предел скорости действует и здесь.
+		# освобождение стопы. Предел скорости действует и здесь; чем глубже стопа, тем он выше:
+		# иначе нога, не успев сложиться, подбрасывала бы всё тело (#617).
 		if not arm:
 			var stance: Basis = to_map * Basis(Vector3.LEFT, angles.x) * Basis(Vector3.BACK, _side * angles.y)
 			var calf: Basis = stance * Basis(Vector3.UP, angles.z) * Basis(Vector3.RIGHT, angles.w)
 			var heel: float = origin.y - stance.y.y * _a - calf.y.y * _b
 			if heel < floor_y - 0.025:
 				var release: Vector4 = _support(angles, to_map, origin, room, floor_y, flex) - angles
-				angles += release * minf(1.0, dt * 8.0 / maxf(release.length(), 0.00001))
+				angles += release * minf(1.0, dt * (8.0 + 60.0 * (1.0 - settle) * (floor_y - 0.025 - heel)) / maxf(release.length(), 0.00001))
 	_visible = angles
 	_started = true
 	var orientation: Basis = Basis(Vector3.LEFT, angles.x) * Basis(Vector3.BACK, _side * angles.y) * Basis(Vector3.UP, angles.z)

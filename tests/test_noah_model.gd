@@ -676,3 +676,17 @@ func test_death_plays_once_and_stops_gait() -> void:
 	assert_eq(player.current_animation, "death_back", "походка смерть не перебивает")
 	assert_gt(view.play_noah_death(false), 1.0, "падение вперёд")
 	assert_eq(player.current_animation, "death_forward")
+
+
+## Вид пересобран посреди боя или после загрузки: первый же кадр — в позе, а не с раскинутыми руками.
+func test_the_first_frame_is_already_posed() -> void:
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	var sk: Skeleton3D = _skeleton(view.noah)
+	if sk == null:
+		pass_test("модели нет — капсула")
+		return
+	for side: String in ["Left", "Right"]:
+		var shoulder: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "UpperArm")).origin
+		var hand: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "Hand")).origin
+		assert_lt((hand - shoulder).normalized().y, -0.6, side + ": рука опущена")

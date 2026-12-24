@@ -6,6 +6,9 @@ const Limb = preload("res://scenes/fall_limb.gd")
 var _limbs: Array[Limb] = []
 const STEP: float = 1.0 / 60.0
 const STEPS: int = 78
+## Доли записи: тело коснулось земли; тело замерло.
+const LANDED: float = 0.45
+const STILL: float = 0.75
 const JOINTS: Array[String] = [
 	"Hips", "UpperChest", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand",
 	"RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg",
@@ -49,6 +52,8 @@ var _key: Array = []
 var _last: Dictionary[int, Quaternion] = {}
 var _kneel: bool
 var _lift: float = 0.0
+## Насколько можно опустить повисшее тело (м).
+const HANG_MAX: float = 0.35
 var _root: Vector3
 var _pick: MeshInstance3D
 var _previous: Dictionary[int, Quaternion] = {}
@@ -191,7 +196,7 @@ func _settle_limbs() -> void:
 		_choose_pose(along, left)
 	# Мягкое притяжение только в плоскости земли. После него срабатывают
 	# ограничения длины, контакты и шарниры. Последние шаги свободные.
-	var gain: float = smoothstep(30., 47., frame) * (1. - smoothstep(56., 70., frame))
+	var gain: float = smoothstep(20., 32., frame) * (1. - smoothstep(38., 52., frame))
 	for i: int in _guide.size():
 		var link: Vector2i = BARS[14 + i]
 		var offset: Vector2 = _guide[i]
@@ -220,7 +225,7 @@ func _step() -> void:
 		_old[i] = p
 		_point[i] = p + velocity + force * STEP * STEP
 	# В тесном проходе руки и ноги укладывает только физика столкновений.
-	if frame >= 30 and frame < 70 and minf(bounds.size.x, bounds.size.y) >= 1.25:
+	if frame >= 20 and frame < 52 and minf(bounds.size.x, bounds.size.y) >= 1.25:
 		_settle_limbs()
 	for pass_id: int in 6:
 		for j: int in BARS.size():
@@ -278,7 +283,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			sk.set_bone_pose_rotation(id, _last[id])
 		return
 	var t: float = player.current_animation_position / player.current_animation_length
-	var goal: int = roundi(t * 58.0)
+	# Пока тело падает, физика идёт вровень с записью; коснулось земли — в обычном времени и до покоя,
+	# иначе лежачий ещё полторы секунды медленно двигает руками (#617).
+	# В тесном проходе тело сползает по стенам: там нужно всё время записи.
+	var goal: int = roundi(t * 58.0) if t < LANDED or _tight else roundi(remap(minf(t, STILL), LANDED, STILL, LANDED * 58.0, STEPS))
 	if player.is_playing():
 		_was_live = true
 	elif not _was_live:
@@ -289,7 +297,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_step()
 	var weight: float = smoothstep(0.0, 0.44, t)
 	_apply(sk, weight, delta)
-	if frame == STEPS:
+	# Частицы уже замерли, но кости догоняют их с ограниченной скоростью: позу запоминаем в конце записи.
+	if frame == STEPS and (t >= 0.999 or not _was_live):
 		if is_instance_valid(_pick):
 			align_pick(_pick)
 		_root = sk.get_bone_pose_position(_id[0])
@@ -358,7 +367,7 @@ func _apply(sk: Skeleton3D, weight: float, dt: float) -> void:
 	Limb.limit(sk, _id[1], 23.0)
 	for key: String in ["Spine", "Chest", "UpperChest", "LeftShoulder", "RightShoulder"]:
 		_smooth(sk, sk.find_bone(key), dt)
-	var settle: float = smoothstep(40.0, 65.0, frame)
+	var settle: float = smoothstep(36.0, 60.0, frame)
 	for i: int in _limbs.size():
 		var a: int = 3 + i * 3
 		var limb: Limb = _limbs[i]
@@ -403,7 +412,8 @@ func _apply(sk: Skeleton3D, weight: float, dt: float) -> void:
 		_smooth(sk, sk.find_bone(key), dt)
 	# Пока опорная нога не успела сложиться, её контакт удерживает
 	# вес всего тела. Отдаём высоту постепенно, не удлиняя голень.
-	var lift: float = 0.0
+	# И наоборот: ноги уже подогнулись, а таз ещё держится на высоте стойки — опускаем, чтобы тело не висело (#617).
+	var lift: float = -HANG_MAX
 	for i: int in [4, 5, 7, 8, 10, 11, 13, 14]:
 		var y: float = sk.get_bone_global_pose(_id[i]).origin.y
 		lift = maxf(lift, _floor + 0.036 - y)
@@ -411,6 +421,11 @@ func _apply(sk: Skeleton3D, weight: float, dt: float) -> void:
 		var toe: int = sk.find_bone(side + "Toes")
 		if toe >= 0:
 			lift = maxf(lift, _floor + 0.006 - sk.get_bone_global_pose(toe).origin.y)
+	if lift < 0.0:
+		var room: float = _root.y - _floor - 0.115
+		for i: int in [1, 2, 3, 6]:
+			room = minf(room, sk.get_bone_global_pose(_id[i]).origin.y - _floor - 0.10)
+		lift = -clampf(room, 0.0, -lift)
 	_lift = maxf(lift, _lift - dt * 2.8)
 	sk.set_bone_pose_position(hip, _root + Vector3.UP * _lift)
 
