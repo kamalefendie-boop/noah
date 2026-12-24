@@ -300,7 +300,7 @@
       "issue": 599,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/sign_tips.gd",
@@ -311,9 +311,10 @@
         "tests/test_sign_tips.gd",
         "tests/test_sign_tips.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-24T11:57:19+00:00",
-      "slot": true
+      "note": "Подсказки к знакам; ждём CI",
+      "updated": "2026-12-24T11:57:29+00:00",
+      "slot": true,
+      "pr": 601
     }
   }
 }
