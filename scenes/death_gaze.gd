@@ -1,7 +1,7 @@
 class_name DeathGaze
 extends RefCounted
 ## Последний взгляд Ноя: в начале падения камера глаз держит лицо убийцы, потом отпускает — дальше Ной
-## видит своё тело (OwnBody). Только показ. Точка камеры не меняется, поворачивается лишь взгляд.
+## видит своё тело (OwnBody). Только показ. Лицо надвигается: камера плавно подходит к нему и возвращается к глазам.
 ## Убийца — по записи смерти (Head.last_death: by, hit) среди фигур последнего мига. Не нашёлся или стоит
 ## за спиной — взгляда нет: Ной его не видел.
 
@@ -20,6 +20,9 @@ const KICK: float = 6.0
 const SHIVER: float = 0.8
 const SHIVER_END: float = 2.4
 const ROLL: float = 1.6
+## Лицо убийцы надвигается: к концу взгляда до него остаётся столько метров, глаза чуть ниже.
+const CLOSE: float = 1.05
+const SINK: float = 0.12
 
 var _who: Node3D = null
 
@@ -96,7 +99,10 @@ func aim(eye: Node3D, t: float, calm: bool = false) -> void:
 	var w: float = weight(t)
 	if w <= 0.0 or not is_instance_valid(_who):
 		return
-	var way: Vector3 = face_of(_who) - eye.global_position
+	var face: Vector3 = face_of(_who)
+	var step: float = maxf(face.distance_to(eye.global_position) - CLOSE, 0.0) * smoothstep(COME, KEEP + 0.1, t) * w
+	eye.global_position += (face - eye.global_position).normalized() * step + Vector3.DOWN * SINK * w
+	var way: Vector3 = face - eye.global_position
 	if way.length() < 0.05 or absf(way.normalized().dot(Vector3.UP)) > 0.98:
 		return
 	var there: Quaternion = Basis.looking_at(way, Vector3.UP).get_rotation_quaternion()
@@ -104,6 +110,15 @@ func aim(eye: Node3D, t: float, calm: bool = false) -> void:
 	var now: Quaternion = eye.global_basis.get_rotation_quaternion()
 	var shake: Vector3 = Vector3.ZERO if calm else tremor(t) * w
 	eye.global_basis = (Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale)
+
+
+## Лицо убийцы — чтобы лежащий Ной видел его над своим телом; нет убийцы — Vector3.INF.
+func killer_face() -> Vector3:
+	return face_of(_who) if active() else Vector3.INF
+
+
+func is_on(node: Node3D) -> bool:
+	return active() and _who == node
 
 
 func active() -> bool:

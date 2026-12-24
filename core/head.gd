@@ -72,6 +72,9 @@ var fought: Array[String] = []
 var survived: Array[String] = []
 ## Способы смерти, которые Ной пережил в этой жизни (#120): карты после смерти — и по ним.
 var survived_life: Array[String] = []
+## Угрозы, которые уже убивали: какая сейчас рядом и когда Ной был у её места (CloseCalls.IDLE, #562):
+## «способ|исполнитель» -> {at, wounds, off, seen, away, was}. С новой жизни — пусто.
+var close_calls: Dictionary = {}
 var life: int = 1
 ## Точка возврата (каркас, раздел 3; #117): канонический снимок начала арки (точка ноль) или
 ## пробуждение этой жизни («w:<шаг>», снимок — в wakes). Двигается только вперёд: при пробуждении
@@ -206,6 +209,7 @@ func new_game(head_seed: int, first_point: String) -> void:
 	fought.clear()
 	survived.clear()
 	survived_life.clear()
+	close_calls = {}
 	life = 1
 	current_point = first_point
 	prologue_seen.clear()
@@ -288,6 +292,7 @@ func archive_arc(relief: int) -> void:
 	fought.clear()
 	survived.clear()
 	survived_life.clear()
+	close_calls = {}
 	life = 1
 	relieved.clear()
 	errands_done.clear()
@@ -541,6 +546,7 @@ func to_dict() -> Dictionary:
 		"fought": _plain(fought),
 		"survived": _plain(survived),
 		"survived_life": _plain(survived_life),
+		"close_calls": close_calls.duplicate(true),
 		"life": life,
 		"current_point": current_point,
 		"prologue_seen": _plain(prologue_seen),
@@ -686,6 +692,13 @@ func from_dict(d: Dictionary) -> void:
 	survived_life.clear()
 	for e: Variant in d.get("survived_life", []):
 		survived_life.append(str(e))
+	close_calls = {}
+	for k: Variant in d.get("close_calls", {}):
+		var cc: Dictionary = d["close_calls"][k]
+		close_calls[str(k)] = {"at": int(cc["at"]), "wounds": int(cc["wounds"]), "off": int(cc["off"]),
+				"seen": bool(cc["seen"]), "away": str(cc["away"]), "was": {}}
+		for id: Variant in cc["was"]:
+			close_calls[str(k)]["was"][str(id)] = int(cc["was"][id])
 	life = int(d.get("life", 1))
 	current_point = str(d.get("current_point", ""))
 	prologue_seen.clear()

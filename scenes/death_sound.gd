@@ -1,5 +1,6 @@
 extends Node
 ## Только выходной микс игры. Последние секунды остаются в ОЗУ до удара.
+const PAST_TAIL: float = 0.5
 const BREATH: Array[String] = ["fading", "gasp", "gasp_short"]
 var _air: AudioStreamPlayer
 var _voices: Array[AudioStreamPlayer] = []
@@ -18,6 +19,8 @@ var _bus: StringName
 ## Фирменный звук возврата — свой плеер: silence() и wake() его не обрывают, удар сердца
 ## и хвост доигрывают под ролик пульса и первый вдох.
 var _motif: AudioStreamPlayer
+## Остальные звуки отступают под звук возврата.
+var _under: Tween
 
 
 func setup(cfg: Dictionary, dying: Dictionary) -> void:
@@ -70,7 +73,7 @@ func _exit_tree() -> void:
 
 
 ## bus — чей это ползунок в настройках: дыхание Ноя — «Голоса», удары и звон — «Звуки» (#551).
-func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"Effects") -> void:
+func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"Effects", from: float = 0.0) -> void:
 	if stream == null:
 		return
 	var player: AudioStreamPlayer
@@ -86,19 +89,32 @@ func _voice(stream: AudioStream, gain: float, speed: float, bus: StringName = &"
 	player.bus = bus
 	player.volume_linear = gain * _gain
 	player.pitch_scale = speed
-	player.play()
+	player.play(from)
 
 
 func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
 	_voice(_clips[key], gain, speed, &"Voices" if key in BREATH else &"Effects")
 
 
-## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише). from — с какой секунды.
-func motif(from: float = 0.0) -> void:
+## Фирменный звук возврата — главный: всегда с начала, остальное под ним тише (раздел motif; в спокойном
+## режиме всё вместе тише).
+func motif() -> void:
 	if _motif.stream == null:
 		return
+	_stop_under()
+	for v: AudioStreamPlayer in _voices:
+		if v.playing:
+			if _under == null:
+				_under = create_tween().set_parallel()
+			_under.tween_property(v, "volume_linear", v.volume_linear * DeathShow.num("motif", "under"), DeathShow.num("motif", "under_seconds"))
 	_motif.volume_linear = DeathShow.num("motif", "gain") * _gain
-	_motif.play(from)
+	_motif.play()
+
+
+func _stop_under() -> void:
+	if _under != null:
+		_under.kill()
+	_under = null
 
 
 func listen() -> void:
@@ -144,6 +160,7 @@ func hit(calm: bool, repeat: bool, dir: String) -> void:
 
 func silence() -> void:
 	_air.volume_linear = 0.0
+	_stop_under()  # иначе он убавил бы следующий звук в том же плеере
 	for v: AudioStreamPlayer in _voices:
 		v.stop()
 
@@ -157,7 +174,8 @@ func muffle(p: float, darkness: float) -> void:
 			player.volume_linear = _gain * (1.0 - darkness)
 
 
-func recall(path: String, stage: int, calm: bool, duration: float) -> void:
+## lead — секунды до удара в воспоминании: прошлый звук кончается вскоре после него (PAST_TAIL), а не идёт сначала.
+func recall(path: String, stage: int, calm: bool, duration: float, lead: float = 0.0) -> void:
 	_air.volume_linear = 0.0
 	_gain = float(_cfg.calm_volume) if calm else 1.0
 	var thread: AudioStream = _clips.thread
@@ -168,7 +186,8 @@ func recall(path: String, stage: int, calm: bool, duration: float) -> void:
 	if FileAccess.file_exists(file):
 		_past = AudioStreamWAV.load_from_file(file)
 		# Запись общего звука: ползунки в ней уже учтены, второй раз не убавляем.
-		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch), &"Master")
+		var skip: float = 0.0 if lead <= 0.0 else maxf(0.0, _past.get_length() - (lead + PAST_TAIL) * float(_cfg.recall_pitch))
+		_voice(_past, float(_cfg.recall_gain), float(_cfg.recall_pitch), &"Master", skip)
 	if stage >= 2:
 		cue("echo", float(stage) / 3.0)
 
@@ -176,7 +195,7 @@ func recall(path: String, stage: int, calm: bool, duration: float) -> void:
 func wake(repeat: bool) -> void:
 	silence()
 	_past = null
-	cue("gasp_short" if repeat else "gasp")
+	cue("gasp_short" if repeat else "gasp", DeathShow.num("motif", "gasp"))
 
 
 func air(level: float) -> void:

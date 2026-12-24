@@ -1959,6 +1959,7 @@ var cone: float = 1.0
 var _held_dark: Dictionary = {}
 ## Последний взгляд — на лицо убийцы.
 var gaze: DeathGaze = DeathGaze.new()
+var last_sight: LastSight = LastSight.new()
 
 
 ## Застыть на последнем миге: дальше вид не читает мир (его пересоберут после показа).
@@ -1974,6 +1975,21 @@ func hold() -> void:
 	var eye: Node3D = figure.noah_eye_anchor() if figure != null else null
 	if eye != null and eye.is_inside_tree():
 		gaze.pick(Head.last_death(), _people, _units, eye.global_position, -eye.global_basis.z)
+		_stage_last_sight()
+
+
+## Последний взгляд Ноя: туман, тени вместо людей, удар убийцы (LastSight).
+func _stage_last_sight() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var killer: Dictionary = {}
+	var others: Array = []
+	for all: Dictionary in [_units, _people]:
+		for code: Variant in all:
+			others.append(all[code]["node"])
+			if gaze.is_on(all[code]["node"] as Node3D):
+				killer = all[code]
+	last_sight.begin(self, noah.global_position, killer, others)
 
 
 ## Слой тьмы вне конуса: камера глаз её не снимает (кадры — то, что видел Ной, а не чем закрыт экран).
@@ -2010,7 +2026,10 @@ func noah_eye_anchor() -> Node3D:
 		var saw: bool = gaze.active()
 		if saw:
 			gaze.aim(eye, figure.fall_time(), Settings.calm_flashback)
-		figure.look_at_own_body(eye, saw, Settings.calm_flashback)
+		figure.look_at_own_body(eye, gaze.killer_face(), Settings.calm_flashback)
+		if not Settings.calm_flashback:
+			LastSight.jolt(eye, figure.fall_time(), noah.global_position.y)
+		last_sight.update(figure.fall_time(), Settings.calm_flashback, eye.global_position)
 	return eye
 
 

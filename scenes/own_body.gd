@@ -21,9 +21,18 @@ const REST: float = 1.55
 const ABOVE: float = 0.28
 ## Взгляд чуть выше ступней: за своим телом Ной видит того, кто над ним стоит.
 const BEYOND: float = 0.2
+## Середина взгляда между лицом убийцы и своими ступнями: доля от лица, в этих пределах (градусы) —
+## ближе в кадр не войдёт своё тело, дальше край экрана срежет убийце голову (чем он ближе, тем она больше: HEAD, м).
+const OVER: float = 0.62
+const OVER_MIN: float = 18.0
+const OVER_MAX: float = 30.0
+const HEAD: float = 0.38
 const BACK_OFF: float = 0.6
 const LOW: float = 0.12
 const PALM: float = 0.09
+## Своё тело светлее чужих теней: руку и ноги надо узнать.
+const SHOW: float = 0.62
+const RIM: float = 0.30
 const LIMBS: Array[String] = ["Head", "RightHand", "LeftHand", "LeftFoot", "RightFoot"]
 
 static var _cache: Dictionary = {}
@@ -31,6 +40,7 @@ var _copies: Array[MeshInstance3D] = []
 var _hidden: Dictionary = {}
 ## Места частей тела после всех поправок позы: поза скелета вне обработки их не знает.
 var _limbs: Dictionary = {}
+var _hand: LastSightHand = null
 
 
 ## Показать тело без головы. Второй вызов ничего не меняет.
@@ -44,6 +54,9 @@ func show(sk: Skeleton3D) -> void:
 			place.bone_name = bone
 			sk.add_child(place)
 			_limbs[bone] = place
+	_hand = LastSightHand.new()
+	_hand.name = "OwnHand"
+	sk.add_child(_hand)
 	for body: MeshInstance3D in _bodies(sk):
 		var bare: ArrayMesh = _headless(body, sk)
 		if bare == null:
@@ -53,14 +66,12 @@ func show(sk: Skeleton3D) -> void:
 		copy.mesh = bare
 		copy.skin = body.skin
 		copy.transform = body.transform
-		copy.material_override = body.material_override
-		copy.material_overlay = body.material_overlay
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		copy.layers = body.layers
+		copy.layers = 1 << (LastSight.EYE_LAYER - 1)
 		body.get_parent().add_child(copy)
 		copy.skeleton = copy.get_path_to(sk)
 		for i: int in bare.get_surface_count():
-			copy.set_surface_override_material(i, body.get_active_material(i))
+			copy.set_surface_override_material(i, LastSight.shade_of(body.get_active_material(i), SHOW, RIM))
 		_copies.append(copy)
 		_hidden[body] = body.layers
 		body.layers = 1 << (WorldView.DARK_LAYER - 1)
@@ -92,6 +103,9 @@ func clear() -> void:
 		if is_instance_valid(_limbs[bone]):
 			(_limbs[bone] as Node).queue_free()
 	_limbs.clear()
+	if is_instance_valid(_hand):
+		_hand.queue_free()
+	_hand = null
 	for body: Variant in _hidden:
 		if is_instance_valid(body):
 			(body as MeshInstance3D).layers = int(_hidden[body])
@@ -110,8 +124,11 @@ static func rest(t: float) -> float:
 	return smoothstep(LIE, REST, t)
 
 
-## Повернуть и подвинуть точку глаз к своему телу. floor_y — земля под Ноем.
-func look(eye: Node3D, t: float, back: bool, saw_killer: bool, floor_y: float, calm: bool = false) -> void:
+## Повернуть и подвинуть точку глаз к своему телу. killer — лицо убийцы или Vector3.INF, если Ной его не видел. floor_y — земля под Ноем.
+func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, calm: bool = false) -> void:
+	if is_instance_valid(_hand):
+		_hand.t = t
+	var saw_killer: bool = killer.is_finite()
 	var w: float = weight(t, saw_killer)
 	if w <= 0.0 or _limbs.size() < LIMBS.size() or not (_limbs["Head"] as Node3D).is_inside_tree():
 		return
@@ -124,7 +141,16 @@ func look(eye: Node3D, t: float, back: bool, saw_killer: bool, floor_y: float, c
 	var to: Vector3
 	if back:
 		var lying: float = rest(t)
-		to = _at("RightHand").lerp(feet + Vector3.UP * BEYOND, lerpf(0.35, 1.0, lying))
+		var rest_on: Vector3 = feet + Vector3.UP * BEYOND
+		if saw_killer:
+			var eyes: Vector3 = head + Vector3.UP * ABOVE
+			var to_face: Vector3 = (killer - eyes).normalized()
+			var to_feet: Vector3 = (rest_on - eyes).normalized()
+			var apart: float = rad_to_deg(to_face.angle_to(to_feet))
+			var room: float = OVER_MAX - rad_to_deg(atan2(HEAD, killer.distance_to(eyes)))
+			var over: float = minf(maxf(apart * OVER, OVER_MIN), room)
+			rest_on = eyes + to_face.slerp(to_feet, clampf(over / maxf(apart, 0.01), 0.0, 1.0))
+		to = _at("RightHand").lerp(rest_on, lerpf(0.35, 1.0, lying))
 		from = from.lerp(head + Vector3.UP * ABOVE, lying)
 		up = up.lerp(Vector3.UP, 0.7 * lying)
 	else:

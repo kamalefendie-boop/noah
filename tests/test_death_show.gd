@@ -206,14 +206,13 @@ func test_show_data_is_valid() -> void:
 	assert_lte(DeathShow.flashback_seconds(99), 3.0, "флешбек не дольше трёх секунд на любой стадии")
 
 
-## #383: фирменный звук возврата — выбранный клип и запасные лежат в игре, громкость фоновая,
+## #383: фирменный звук возврата — выбранный клип и запасные лежат в игре,
 ## а запуск такой, что обрыв клипа приходится на конец флешбека, один раз.
 func test_return_motif_lands_its_cut_on_the_end_of_the_flashback() -> void:
 	var m: Dictionary = DeathShow.conf().motif
 	for clip: Variant in m.clips:
 		assert_not_null(load(DeathShow.MOTIF_PATH % str(clip)) as AudioStream, str(clip))
 	assert_true(ResourceLoader.exists(DeathShow.motif_path()))
-	assert_lt(float(m.gain), 1.0, "звук фоном, не на полную")
 	TestKit.die()
 	Settings.load_once()
 	var was: bool = Settings.calm_flashback
@@ -324,7 +323,9 @@ func test_memory_keeps_only_recent_gameplay_and_retimes_both_falls() -> void:
 		assert_eq(times.size(), paths.size())
 		assert_almost_eq(times[0], 0.0, 0.001)
 		assert_almost_eq(times[-4] - times[-5], 0.24, 0.001, "замедленный удар")
-		assert_almost_eq(times[-1] - times[-2], 0.26, 0.001, "последнее движение кисти")
+		assert_gt(times[-1] - times[-2], 0.26, "последнее движение кисти")
+		assert_almost_eq(memory.lead, DeathShow.num("memory", "lead_repeat" if repeat else "lead"), 0.001)
+		assert_lt(times[-3], memory.lead + 1.0, "падение не растянуто")
 		assert_lt(times[-1], memory.duration, "пауза на последнем кадре")
 		assert_almost_eq(memory.duration + DeathShow.fade_seconds(), 3.5 if repeat else 4.8, 0.001)
 		for i: int in range(1, times.size()):
@@ -349,7 +350,7 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	show.force_show = true
 	DirAccess.make_dir_recursive_absolute(TMP)
 	var paths: Array[String] = []
-	for file: String in ["p0000000.png", "p0002700.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
+	for file: String in ["p0000000.png", "p0002900.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
 		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		assert_eq(img.save_png(TMP + file), OK)
 		paths.append(TMP + file)
@@ -358,10 +359,11 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	assert_true(show.play_flashback(1))
 	assert_true(show._edited)
 	assert_eq(show._frame_i, 0)
-	show.advance(1.2)
+	var lead: float = show._memory.lead
+	show.advance(lead)
 	assert_eq(show._frame_i, 2)
 	assert_true(show._impact_sound)
-	show.advance(show._memory.finish - 1.2)
+	show.advance(show._memory.finish - lead)
 	assert_eq(show._frame_i, 4)
 	assert_true(show.blocking())
 	show.advance(show._flash_left - DeathShow.fade_seconds() * 0.5)
@@ -504,6 +506,29 @@ func _camp() -> Node3D:
 	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	add_child_autofree(scene)
 	return scene
+
+
+## #607: «Петля» — главный звук возврата: остальное под ней тише, и при частой смерти она звучит целиком.
+func test_return_motif_leads_and_plays_whole() -> void:
+	var m: Dictionary = DeathShow.conf().motif
+	assert_gt(float(m.gain), float(m.gasp), "громче вдоха")
+	assert_almost_eq(DeathShow.lids_seconds(), float(m.cut) + float(m.heart), 0.001, "глаза распахиваются на удар сердца")
+	var sound: Node = DeathShow.Sound.new()
+	add_child_autofree(sound)
+	sound.setup(DeathShow.conf().memory, DeathShow.conf().dying)
+	sound.cue("thread")
+	var thread: AudioStreamPlayer = sound._voices[0]
+	sound.motif()
+	assert_true(sound._motif.playing)
+	assert_lt(sound._motif.get_playback_position(), 0.1, "с начала")
+	await wait_seconds(0.7)
+	assert_almost_eq(thread.volume_linear, float(m.under), 0.02, "воспоминание отступило")
+	sound.motif()
+	sound.wake(false)
+	await wait_seconds(0.6)
+	var gasp: AudioStreamPlayer = sound._voices[0]
+	assert_almost_eq(gasp.volume_linear, float(m.gasp), 0.02, "вдох не убавлен второй раз")
+	assert_true(sound._motif.playing, "вдох её не обрывает")
 
 
 func test_same_death_is_counted_by_cause_and_killer() -> void:
