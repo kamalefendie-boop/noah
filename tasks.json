@@ -278,7 +278,7 @@
       "issue": 610,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/death_show.json",
@@ -290,9 +290,10 @@
         "tests/test_death_show.gd",
         "tests/test_own_body.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T13:42:21+00:00",
-      "slot": true
+      "note": "Полная проверка идёт; ролик у автора",
+      "updated": "2026-12-24T13:42:32+00:00",
+      "slot": true,
+      "pr": 611
     }
   }
 }
