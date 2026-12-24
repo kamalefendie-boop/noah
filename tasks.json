@@ -209,7 +209,7 @@
       "issue": 626,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "wash/effects.gd",
@@ -224,8 +224,8 @@
         "tests/test_own_body.gd",
         "docs/code-notes.md"
       ],
-      "note": "Не сливать до «да» автора: нужно видео из игры",
-      "updated": "2026-12-24T23:49:25+00:00",
+      "note": "Автор доделывает с Кодексом: брать через recover NO-626 --approved, что осталось — в Issue #626. Не сливать до «да» автора",
+      "updated": "2026-12-24T23:50:11+00:00",
       "slot": true,
       "pr": 627
     },
