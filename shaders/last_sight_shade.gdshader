@@ -1,0 +1,35 @@
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled, depth_draw_always;
+
+// Человек в памяти умирающего (LastSight, #598): почти тень с бледным краем от тумана за спиной.
+// Грубая лепка и ровный свет игры не видны; лицо и руки едва проступают. Своё тело Ноя — светлее (own).
+
+uniform sampler2D diffuse : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 mist : source_color = vec3(0.47, 0.50, 0.53);
+uniform float show_through : hint_range(0.0, 1.0) = 0.16;
+// Свой туман: фигура рисуется после тумана (LastSight) и дальняя тает в нём сама.
+uniform float near = 2.0;
+uniform float deep = 3.5;
+uniform float rim : hint_range(0.0, 1.0) = 0.42;
+varying vec3 up_normal;
+
+void vertex() {
+	up_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec4 base = texture(diffuse, UV) * tint;
+	if (base.a < 0.35) {
+		discard;
+	}
+	vec3 skin = mix(vec3(dot(base.rgb, vec3(0.299, 0.587, 0.114))), base.rgb, 0.55);
+	// Свет только сверху: глазницы, щёки и складки уходят в черноту.
+	float top = smoothstep(-0.25, 0.95, up_normal.y);
+	vec3 body = skin * show_through * (0.25 + 1.6 * top);
+	float edge = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	body += mist * rim * pow(edge, 3.2) * (0.35 + 0.65 * top);
+	float thick = 0.85 * smoothstep(near + 0.4, near + deep + 0.4, length(VERTEX));
+	ALBEDO = body;
+	ALPHA = 1.0 - thick;
+}

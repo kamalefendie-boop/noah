@@ -231,8 +231,8 @@ func fall_time() -> float:
 
 
 ## Взгляд умирающего на собственное тело (OwnBody) поверх обычного места глаз.
-func look_at_own_body(eye: Node3D, saw_killer: bool, calm: bool) -> void:
-	_own_body.look(eye, fall_time(), not _falling_forward, saw_killer, noah.global_position.y, calm)
+func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool) -> void:
+	_own_body.look(eye, fall_time(), not _falling_forward, killer, noah.global_position.y, calm)
 
 
 ## Смерть Ноя назад или вперёд — только показ. Пока она играет, походка её не перебивает.

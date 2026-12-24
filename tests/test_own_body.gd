@@ -43,7 +43,7 @@ func test_head_is_cut_only_for_the_eyes_and_comes_back() -> void:
 	var bare: MeshInstance3D = copies[0]
 	var left: int = (bare.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
 	assert_between(left, int(full * 0.3), full - 300, "без головы, но с телом")
-	assert_eq(bare.get_active_material(0), body.get_active_material(0), "одежда та же")
+	assert_eq(bare.layers, 1 << (LastSight.EYE_LAYER - 1), "копию видит только камера глаз")
 	look.show(sk)
 	assert_eq((look.get("_copies") as Array).size(), 1, "второй раз не копирует")
 	look.clear()
@@ -65,12 +65,19 @@ func test_the_look_goes_to_the_own_body() -> void:
 		var eye: Node3D = Node3D.new()
 		add_child_autofree(eye)
 		eye.global_position = (limbs["Head"] as Node3D).global_position + Vector3.UP * 0.1
+		# Убийца стоит у ног упавшего назад; ударили в спину — его не видно.
+		var toes: Vector3 = (limbs["LeftFoot"] as Node3D).global_position
+		var killer: Vector3 = Vector3.INF
+		if back:
+			killer = toes + (toes - (limbs["Head"] as Node3D).global_position) * Vector3(0.6, 0.0, 0.6) + Vector3.UP * 1.4
 		var was: Transform3D = eye.global_transform
-		own.look(eye, Look.FROM_KILLER, back, true, 0.0, true)
+		own.look(eye, Look.FROM_KILLER if back else Look.FROM_START, back, killer, 0.0, true)
 		assert_eq(eye.global_transform, was, "пока смотрит на убийцу — не мешает")
-		own.look(eye, 2.0, back, true, 0.0, true)
+		own.look(eye, 2.0, back, killer, 0.0, true)
 		var to: Vector3 = (limbs["LeftFoot" if back else "LeftHand"] as Node3D).global_position
-		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), 25.0, "видит себя")
+		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), 32.0, "видит себя")
+		if back:
+			assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(killer - eye.global_position)), 32.0, "и убийцу над собой")
 		assert_gte(eye.global_position.y, Look.LOW - 0.001, "глаза не под землёй")
 
 
