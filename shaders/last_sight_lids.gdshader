@@ -8,8 +8,12 @@ uniform float shut : hint_range(0.0, 1.0) = 0.0;
 uniform float blood : hint_range(0.0, 1.0) = 0.0;
 uniform float since = 0.0;
 
+// Хеш целочисленный: fract(sin(…)) у соседних клеток шума на видеокарте расходится, и по их границам видны квадраты (#621).
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(floor(p * 10.0 + 0.5))) * uvec2(1597334677u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334677u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	return float((n ^ (n >> 13u)) >> 8u) / 16777216.0;
 }
 
 float noise(vec2 p) {
