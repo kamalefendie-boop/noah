@@ -161,6 +161,10 @@ static func check_motif() -> Array[String]:
 	var gain: Variant = d.get("gain", null)
 	if not (gain is float or gain is int) or float(gain) <= 0.0 or float(gain) > 1.0:
 		errors.append("death_show.json: motif.gain — доля громкости больше 0 и не больше 1")
+	for key: String in ["under", "under_seconds", "gasp"]:
+		var part: Variant = d.get(key, null)
+		if not (part is float) or float(part) <= 0.0 or float(part) > 1.0:
+			errors.append("death_show.json: motif.%s — больше 0 и не больше 1" % key)
 	var cut: Variant = d.get("cut", null)
 	if not (cut is float or cut is int) or float(cut) <= 0.0:
 		errors.append("death_show.json: motif.cut — секунда обрыва больше 0")
@@ -1050,6 +1054,11 @@ func _eyes_place(width: float) -> void:
 	_eyes.position = ((screen - _eyes.size) / 2.0).round()
 
 
+## Сколько закрыты глаза без воспоминания: до удара сердца в звуке возврата, он играет целиком (#607).
+static func lids_seconds() -> float:
+	return maxf(num("eyes", "alone"), num("motif", "cut") + num("motif", "heart"))
+
+
 ## Закрытые глаза в темноте, без воспоминания: частая смерть или кадров нет.
 func _eyes_alone() -> bool:
 	if not can_capture():
@@ -1059,7 +1068,7 @@ func _eyes_alone() -> bool:
 	_repeat = not bool(last.get("new", true))
 	_recall_way = str(last.get("way", ""))
 	_stress = Growth.stage_index()
-	_eye_time = -num("eyes", "alone")
+	_eye_time = -lids_seconds()
 	_cinema.show()
 	_eyes.texture = _eyes_closed
 	_eyes.modulate.a = 0.0
@@ -1068,7 +1077,7 @@ func _eyes_alone() -> bool:
 	_blocker.show()
 	_blocker.grab_focus()
 	_sound.silence()
-	_sound.motif(num("motif", "cut") + num("motif", "heart") + _eye_time)
+	_sound.motif()
 	phase = Phase.EYES
 	return true
 
@@ -1092,7 +1101,7 @@ func _advance_eyes(delta: float) -> void:
 	var before: float = _eye_time
 	_eye_time += delta
 	if before < 0.0:
-		_eyes.modulate.a = smoothstep(0.0, 0.3, _eye_time + num("eyes", "alone"))
+		_eyes.modulate.a = smoothstep(0.0, 0.3, _eye_time + lids_seconds())
 		if _eye_time >= 0.0:
 			_open_eyes()
 		return
