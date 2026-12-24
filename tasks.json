@@ -266,26 +266,6 @@
       "slot": true,
       "pr": 601
     },
-    "NO-607": {
-      "title": "Возврат: «Петля» — основной звук, при каждой смерти целиком",
-      "issue": 607,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "scenes/death_show.gd",
-        "scenes/death_sound.gd",
-        "data/death_show.json",
-        "tests/test_death_show.gd",
-        "assets/audio/return/credits.md"
-      ],
-      "note": "«Петля» — главный звук возврата, при каждой смерти целиком",
-      "updated": "2026-12-24T13:31:17+00:00",
-      "slot": true,
-      "pr": 608,
-      "merging": true
-    },
     "NO-609": {
       "title": "Предметы на поле боя",
       "issue": 609,
