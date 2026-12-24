@@ -88,3 +88,14 @@ func test_never_seen_enemy_leaves_no_ghost_and_end_of_fight_clears() -> void:
 	WorldState.combat = {}
 	view._update_units()
 	assert_true(view.ghosts.spots.is_empty())
+
+
+## Силуэт — подсказка игроку, в воспоминание Ноя он не попадает (#522).
+func test_ghost_is_not_seen_by_noahs_own_eyes() -> void:
+	var uid: String = _seen_enemy()
+	view._update_units()
+	_face(uid, false)
+	view._update_units()
+	assert_true(view.ghosts.ghost_shown(uid))
+	for part: Node in (view.ghosts.spots[uid]["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+		assert_eq((part as MeshInstance3D).layers, 1 << (WorldView.DARK_LAYER - 1))

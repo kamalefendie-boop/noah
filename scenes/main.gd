@@ -219,6 +219,7 @@ func _prepare_scene() -> void:
 	_show.flashback_done.connect(func() -> void:
 		if _view != null and not _view.figure.recovered:
 			_view.slump_after_return())
+	_show.back_in_camp.connect(_greet_return)
 	# Есть графика — смерть показывается, флешбек ждёт показа (Head.flashback_pending).
 	LoopManager.present_deaths = DeathShow.can_capture()
 	LoopManager.death_presenting.connect(_on_death_presenting)
@@ -350,7 +351,7 @@ const REPLAY_STOPPED: Dictionary = {
 
 # При выборе карты мысль о возврате нужна сразу, до следующего кадра.
 func _sync_messages() -> void:
-	_messages.visible = not _show.blocking() and not _hud.skill_panel.visible \
+	_messages.visible = not _show.covering() and not _hud.skill_panel.visible \
 			and (_splash == null or not _splash.is_running())
 
 
@@ -398,10 +399,13 @@ func _process(delta: float) -> void:
 	var showing: bool = _show.blocking()
 	if aiming:
 		_update_aim()
-	Clock.paused = _hud.wants_pause() or showing or aiming
+	# Ной переводит дух — мир уже идёт, но ввода ещё нет.
+	Clock.paused = _hud.wants_pause() or _show.covering() or aiming
 	if showing:
 		_update_edge_people()
-		_messages.visible = false  # строки и мысли — после показа, не под флешбеком
+		_sync_messages()  # строки и мысли — после показа, не под флешбеком
+		if _messages.visible:
+			_subtitle.tick(delta)
 		return
 	if _skip_sleep(delta):
 		return
@@ -583,7 +587,7 @@ const EDGE_BOTTOM: float = 110.0
 
 
 func _update_edge_people() -> void:
-	_places.visible = _view != null and _view.visible and not _hud.is_modal() and not Dialogues.is_open() and not _show.blocking()
+	_places.visible = _view != null and _view.visible and not _hud.is_modal() and not Dialogues.is_open() and not _show.covering()
 	if not _places.visible:
 		_edge_people.exposure(false)
 		_hud.focus_target("")
@@ -1525,6 +1529,28 @@ func _on_world_restored(info: Dictionary) -> void:
 			_show_service("Назад на неделю → %s" % where)
 
 
+## Ной только что умер, а рядом обычный день: ближайший, кто гоняет бездельников, бросает ему своё
+## обычное (npcs.json → idler_line). В той же точке — те же слова, каждый раз. Если рядом и так вот-вот
+## заговорят по распорядку — молчим. Только показ.
+func _greet_return() -> void:
+	if _quiet() or _view == null or not WorldState.combat.is_empty() or Foresight.someone_speaks_soon(WorldState.step):
+		return
+	var who: String = ""
+	var near: float = GREET_METRES
+	for code: String in Errands.idler_lines:
+		if not Perception.present(code) or not Perception.can_see(code, "noah") or _view.visible_speaker(code) == null:
+			continue
+		var away: float = Grid.metres(WorldState.person_cell(code), WorldState.noah_cell())
+		if away <= near:
+			who = code
+			near = away
+	if who != "":
+		_show_subtitle(str(Errands.idler_lines[who]), who)
+
+
+const GREET_METRES: float = 8.0
+
+
 ## Мысль ждёт закрытия карт: пока они видны, _update_thoughts не расходует время показа.
 func _return_thought() -> void:
 	var thoughts: Array[Dictionary] = []
@@ -1835,8 +1861,8 @@ var _pause_tag: Label
 func _pause_return(on: bool) -> void:
 	_return_paused = on
 	_show.set_process(not on)
-	if is_instance_valid(_show._heartbeat):
-		_show._heartbeat.paused = on
+	if is_instance_valid(_show._beat):
+		_show._beat.stream_paused = on
 	if _pause_tag == null:
 		_pause_tag = _make_label(20)
 		_pause_tag.add_theme_stylebox_override("normal", _caption_paper())

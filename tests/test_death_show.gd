@@ -506,10 +506,52 @@ func _camp() -> Node3D:
 	return scene
 
 
-func test_heartbeat_is_packaged_and_headless_return_does_not_wait_for_video() -> void:
-	var movie: VideoStream = load(DeathShow.HEARTBEAT) as VideoStream
-	assert_not_null(movie)
-	assert_true(movie is VideoStreamTheora)
+func test_same_death_is_counted_by_cause_and_killer() -> void:
+	var was: Array[Dictionary] = Head.deaths
+	Head.deaths = [{"way": "blade", "by": "a"}, {"way": "blade", "by": "b"}, {"way": "blade", "by": "a"},
+			{"way": "poison", "by": ""}, {"way": "blade", "by": "a"}] as Array[Dictionary]
+	var counts: Array[int] = []
+	for n: int in range(1, 6):
+		counts.append(DeathShow.times_died(n))
+	assert_eq(counts, [1, 1, 2, 1, 3] as Array[int], "другой убийца или причина — счёт заново")
+	Head.deaths = was
+
+
+## Уже в лагере показ не закрывает игру: мир идёт, слова слышны, но ввода ещё нет.
+func test_waking_blocks_input_but_does_not_cover_the_camp() -> void:
+	var show: DeathShow = DeathShow.new()
+	add_child_autofree(show)
+	for phase: DeathShow.Phase in [DeathShow.Phase.DYING, DeathShow.Phase.FLASHBACK, DeathShow.Phase.EYES]:
+		show.phase = phase
+		assert_true(show.covering())
+	show.phase = DeathShow.Phase.WAKING
+	assert_true(show.blocking())
+	assert_false(show.covering())
+	show.phase = DeathShow.Phase.IDLE
+	assert_false(show.covering())
+
+
+## Рядом и так вот-вот заговорят по распорядку — своего оклика после возврата не нужно.
+func test_scheduled_words_nearby_silence_the_greeting() -> void:
+	TestKit.reset(1, true)
+	var spoken: int = -1
+	for at: int in range(WorldState.step + 1, WorldState.step + 3 * Clock.STEPS_PER_DAY):
+		for id: Variant in Timeline.by_step.get(at, []):
+			var e: Dictionary = Timeline.events[str(id)]
+			if spoken < 0 and not (e["lines"] as Array).is_empty() and Rules.check(e["if"]) and str(e["lines"][0]["who"]) != "noah":
+				spoken = at
+				var who: Vector2i = WorldState.person_cell(str(e["lines"][0]["who"]))
+				WorldState.npcs[str(e["lines"][0]["who"])]["out"] = ""
+				WorldState.noah_x = who.x
+				WorldState.noah_y = who.y
+	assert_gt(spoken, 0, "есть слова по распорядку")
+	assert_true(Foresight.someone_speaks_soon(spoken - 1))
+	WorldState.noah_x += 60
+	assert_false(Foresight.someone_speaks_soon(spoken - 1), "далеко — не слышно")
+	TestKit.reset()
+
+
+func test_headless_return_does_not_wait_for_the_eyes() -> void:
 	var show: DeathShow = DeathShow.new()
 	add_child_autofree(show)
 	assert_false(show.play_return())
