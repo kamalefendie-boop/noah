@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-522, NO-540, NO-596 · Слияние и проверка main — NO-596
+Места PR · Codex 0/3 · Claude 2/5: NO-522, NO-540 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,4 +32,3 @@
 | [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
-| [NO-596](https://github.com/kamalefendie-boop/noah/issues/596) | Смерть глазами Ноя: видно собственное тело | На ревью | agent-864c8a764cfd3b92 | [PR #597](https://github.com/kamalefendie-boop/noah/pull/597) · Ролик у автора, ждём его слова и CI · scenes/own_body.gd, scenes/own_body.gd.uid, scenes/death_gaze.gd, scenes/noah_figure.gd, scenes/world_view.gd, shaders/flashback.gdshader, tests/test_own_body.gd, tests/test_own_body.gd.uid |

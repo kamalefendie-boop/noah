@@ -223,29 +223,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-596": {
-      "title": "Смерть глазами Ноя: видно собственное тело",
-      "issue": 596,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/own_body.gd",
-        "scenes/own_body.gd.uid",
-        "scenes/death_gaze.gd",
-        "scenes/noah_figure.gd",
-        "scenes/world_view.gd",
-        "shaders/flashback.gdshader",
-        "tests/test_own_body.gd",
-        "tests/test_own_body.gd.uid"
-      ],
-      "note": "Ролик у автора, ждём его слова и CI",
-      "updated": "2026-12-24T11:11:47+00:00",
-      "slot": true,
-      "pr": 597,
-      "merging": true
     }
   }
 }
