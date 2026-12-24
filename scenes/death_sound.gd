@@ -18,6 +18,8 @@ var _bus: StringName
 ## Фирменный звук возврата — свой плеер: silence() и wake() его не обрывают, удар сердца
 ## и хвост доигрывают под ролик пульса и первый вдох.
 var _motif: AudioStreamPlayer
+## Остальные звуки отступают под звук возврата.
+var _under: Tween
 
 
 func setup(cfg: Dictionary, dying: Dictionary) -> void:
@@ -93,12 +95,25 @@ func cue(key: String, gain: float = 1.0, speed: float = 1.0) -> void:
 	_voice(_clips[key], gain, speed, &"Voices" if key in BREATH else &"Effects")
 
 
-## Фирменный звук возврата фоном (громкость — motif.gain, в спокойном режиме ещё тише). from — с какой секунды.
-func motif(from: float = 0.0) -> void:
+## Фирменный звук возврата — главный: всегда с начала, остальное под ним тише (раздел motif; в спокойном
+## режиме всё вместе тише).
+func motif() -> void:
 	if _motif.stream == null:
 		return
+	_stop_under()
+	for v: AudioStreamPlayer in _voices:
+		if v.playing:
+			if _under == null:
+				_under = create_tween().set_parallel()
+			_under.tween_property(v, "volume_linear", v.volume_linear * DeathShow.num("motif", "under"), DeathShow.num("motif", "under_seconds"))
 	_motif.volume_linear = DeathShow.num("motif", "gain") * _gain
-	_motif.play(from)
+	_motif.play()
+
+
+func _stop_under() -> void:
+	if _under != null:
+		_under.kill()
+	_under = null
 
 
 func listen() -> void:
@@ -144,6 +159,7 @@ func hit(calm: bool, repeat: bool, dir: String) -> void:
 
 func silence() -> void:
 	_air.volume_linear = 0.0
+	_stop_under()  # иначе он убавил бы следующий звук в том же плеере
 	for v: AudioStreamPlayer in _voices:
 		v.stop()
 
@@ -176,7 +192,7 @@ func recall(path: String, stage: int, calm: bool, duration: float) -> void:
 func wake(repeat: bool) -> void:
 	silence()
 	_past = null
-	cue("gasp_short" if repeat else "gasp")
+	cue("gasp_short" if repeat else "gasp", DeathShow.num("motif", "gasp"))
 
 
 func air(level: float) -> void:
