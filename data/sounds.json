@@ -111,11 +111,10 @@
 		"amb_night": {"bus": "Ambience", "what": "фон: ночь", "loop": true},
 		"amb_deep_night": {"bus": "Ambience", "what": "фон: глубокая ночь", "loop": true},
 		"music_menu": {"bus": "Music", "what": "музыка главного меню", "loop": true},
-		"music_camp": {"bus": "Music", "what": "музыка лагеря", "loop": true, "resume": true},
-		"music_night": {"bus": "Music", "what": "музыка лагеря ночью и глубокой ночью; в конце круга минута тишины", "loop": true, "resume": true},
+		"music_camp": {"bus": "Music", "what": "музыка лагеря: фоном, тише самого лагеря (автор, 24.12.2026)", "loop": true, "volume_db": -5, "resume": true},
+		"music_night": {"bus": "Music", "what": "музыка лагеря ночью и глубокой ночью; в конце круга минута тишины", "loop": true, "volume_db": -4, "resume": true},
 		"music_tension": {"bus": "Music", "what": "тревожный гул: за Ноем присматривают, его заметили или гонятся (data/sound_mood.json → tension)", "loop": true, "fade": 0.5},
-		"music_combat": {"bus": "Music", "what": "музыка боя", "loop": true},
-		"music_combat_lament": {"bus": "Music", "what": "музыка боя, второй трек: чередуется с music_combat", "loop": true},
+		"music_combat": {"bus": "Music", "what": "музыка боя: фоном, под ударами (автор, 24.12.2026)", "loop": true, "volume_db": -7},
 		"music_death": {"bus": "Music", "what": "музыка смерти и флешбека; молчит нарочно: флешбек озвучен фирменным звуком возврата (motif, #383)", "loop": true}
 	},
 	"combat_words": {"ранен": "hit_flesh", "убит": "kill", "броня": "armor_block", "хватает": "grab",
@@ -127,6 +126,6 @@
 		"steal": "pickup", "steal_coins": "coins", "steal_herbs": "herbs", "steal_laxative": "herbs", "serve": "bowl",
 		"eat": "eat", "saw": "saw_wood", "drown": "splash"},
 	"commands": {"cthrow:stone": "throw_stone", "cthrow": "throw_knife", "cgrab": "grab"},
-	"music": {"menu": "music_menu", "camp": "music_camp", "night": "music_night", "tension": "music_tension", "combat": ["music_combat", "music_combat_lament"], "death": "music_death"},
+	"music": {"menu": "music_menu", "camp": "music_camp", "night": "music_night", "tension": "music_tension", "combat": "music_combat", "death": "music_death"},
 	"fade_seconds": 1.5
 }
