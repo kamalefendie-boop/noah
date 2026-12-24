@@ -226,38 +226,6 @@
       "slot": true,
       "pr": 618
     },
-    "NO-619": {
-      "title": "Модели вместо заглушек: предметы боя, костёр, угли, полог, сундук (Blender)",
-      "issue": 619,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "tools/art/props",
-        "assets/props",
-        "scenes/field_prop.gd",
-        "scenes/fallen_canvas.gdshader",
-        "scenes/fallen_canvas.gdshader.uid",
-        "scenes/environment_signs.gd",
-        "wash/effects.gd",
-        "scenes/levels/prop_kit.gd",
-        "scenes/levels/camp_objects.gd",
-        "scenes/levels/camp_utensils.gd",
-        "scenes/levels/utensil_ink.gdshader",
-        "scenes/levels/utensil_ink.gdshader.uid",
-        "scenes/levels/tent/items.gd",
-        "tests/test_prop_kit.gd",
-        "tests/test_field_props.gd",
-        "tests/test_environment_signs.gd",
-        "tests/test_tent.gd"
-      ],
-      "note": "Кадры просмотрены, ждём CI",
-      "updated": "2026-12-24T16:29:25+00:00",
-      "slot": true,
-      "pr": 623,
-      "merging": true
-    },
     "NO-620": {
       "title": "Донос — погоня: за Ноем посылают",
       "issue": 620,
@@ -326,9 +294,7 @@
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
       "issue": 624,
-      "after": [
-        "NO-619"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     }
