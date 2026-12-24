@@ -350,7 +350,7 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	show.force_show = true
 	DirAccess.make_dir_recursive_absolute(TMP)
 	var paths: Array[String] = []
-	for file: String in ["p0000000.png", "p0002900.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
+	for file: String in ["p0000000.png", "p0002950.png", "t0000000.png", "t0000120.png", "t0004500.png"]:
 		var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
 		assert_eq(img.save_png(TMP + file), OK)
 		paths.append(TMP + file)
@@ -362,8 +362,10 @@ func test_return_uses_lead_in_current_death_and_calm_override() -> void:
 	var lead: float = show._memory.lead
 	show.advance(lead)
 	assert_eq(show._frame_i, 2)
-	assert_true(show._impact_sound)
-	show.advance(show._memory.finish - lead)
+	assert_false(show._impact_sound, "сначала замах")
+	show.advance(show._memory.impact - lead)
+	assert_true(show._impact_sound, "звук удара — когда он достал Ноя")
+	show.advance(show._memory.finish - show._memory.impact)
 	assert_eq(show._frame_i, 4)
 	assert_true(show.blocking())
 	show.advance(show._flash_left - DeathShow.fade_seconds() * 0.5)
@@ -532,6 +534,9 @@ func test_calm_flashback_has_longer_frames_and_no_ragged_cuts() -> void:
 			assert_gt(float(c["seconds"]), shortest_normal, "дольше, чем в обычном")
 		_assert_last_frames_in_order(calm, last, "спокойный, стадия %d" % stage)
 		assert_almost_eq(DeathShow.cuts_length(calm), DeathShow.cuts_length(normal), 0.001, "длина та же")
+	var taped: Array[String] = ["p0000000.png", "p0000100.png", "t0000000.png", "t0000900.png", "t0002100.png"]
+	for c: Dictionary in DeathShow.flashback_cuts(taped, older, 1, 4, true):
+		assert_true(str(c["path"]).begins_with("t"), "кадров обычной игры в нём нет")
 
 
 func _camp() -> Node3D:

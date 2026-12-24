@@ -78,6 +78,8 @@ var _noah_last_pos: Vector3 = Vector3.ZERO
 var _noah_speed: float = 0.0
 var _noah_dying: bool = false
 var _own_body: OwnBody = OwnBody.new()
+## Сила, с которой удар отбрасывает Ноя (м/с).
+const LAUNCH: float = 2.5
 
 ## Поза «застыл» после флешбека (раздел 5): плечи и голова опущены, пока Ной стоит застывший.
 ## Отдельной анимации нет — наклон костей Spine, Chest и Head поверх стойки (SkeletonModifier3D
@@ -231,21 +233,25 @@ func fall_time() -> float:
 
 
 ## Взгляд умирающего на собственное тело (OwnBody) поверх обычного места глаз.
-func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool) -> void:
+func look_at_own_body(eye: Node3D, killer: Vector3, calm: bool, blood: float = 0.0) -> void:
+	_own_body.bleed(blood)
 	_own_body.look(eye, fall_time(), not _falling_forward, killer, noah.global_position.y, calm)
 
 
 ## Смерть Ноя назад или вперёд — только показ. Пока она играет, походка её не перебивает.
 ## speed — замедление показа смерти (DeathShow), from — с какой секунды анимации (повторная смерть
 ## короче). Возвращает, сколько секунд она ещё будет идти (0 — модели нет, капсула).
-func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world: bool = true) -> float:
+## push — куда отбросил удар (в мире, по земле); ноль — просто назад или вперёд.
+func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world: bool = true, push: Vector3 = Vector3.ZERO) -> float:
 	if _noah_anim == null:
 		return 0.0
 	var anim: StringName = ANIM_DEATH_BACK if back else ANIM_DEATH_FORWARD
 	var length: float = _noah_anim.get_animation(anim).length
 	_noah_dying = true
 	if in_world and _noah_skeleton.is_inside_tree():
-		_fall_space.plan(anim, not back, 0.0)
+		var way: Vector3 = _noah_skeleton.global_basis.z * (-1.0 if back else 1.0)
+		_fall_space.ragdoll.launch = LAUNCH if not push.is_zero_approx() else 0.0
+		_fall_space.plan(anim, not back, way.signed_angle_to(push, Vector3.UP) if not push.is_zero_approx() else 0.0)
 		_own_body.show(_noah_skeleton)
 	else:
 		_fall_space.reset()

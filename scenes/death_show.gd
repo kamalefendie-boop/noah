@@ -759,8 +759,12 @@ static func flashback_cuts(last: Array[String], older: Array[String], stage: int
 static func _calm_cuts(last: Array[String], total: float) -> Array[Dictionary]:
 	var cuts: Array[Dictionary] = []
 	var cut: float = maxf(num("calm", "cut_seconds"), min_cut())
-	var k: int = clampi(floori(total / cut + 0.0001), 1, last.size())
-	for p: String in _spread(last, k):
+	# Запись до удара — обычная игра без тумана и теней: здесь она выбивается так же, как в монтаже.
+	var seen: Array[String] = last.filter(func(p: String) -> bool: return not p.get_file().begins_with("p"))
+	if seen.is_empty():
+		seen = last
+	var k: int = clampi(floori(total / cut + 0.0001), 1, seen.size())
+	for p: String in _spread(seen, k):
 		cuts.append({"path": p, "seconds": total / float(k), "last": true})
 	return cuts
 
@@ -957,15 +961,15 @@ func _next_cut() -> void:
 
 
 func _effects(t: float) -> void:
-	var distance: float = absf(t - _memory.lead)
+	var distance: float = absf(t - _memory.impact)
 	var shock: float = 1.0 - smoothstep(0.0, 0.31, distance)
 	var blink: float = 1.0 - smoothstep(0.0, 0.095, absf(t - _memory.impact - 0.075))
 	var end: float = 0.0 if _under_lids else smoothstep(_memory.finish - 0.14, _memory.duration, t)
 	_flash_mat.set_shader_parameter("shock", shock)
 	_flash_mat.set_shader_parameter("blink", maxf(blink * 0.89, end))
 	_flash_mat.set_shader_parameter("vignette", smoothstep(_memory.lead, _memory.finish, t))
-	_flash_mat.set_shader_parameter("fade", smoothstep(0.0, 0.13, t) * (1.0 - num("eyes", "memory_dim") * _shut))
-	if t >= _memory.lead and not _impact_sound:
+	_flash_mat.set_shader_parameter("fade", smoothstep(_memory.lead, _memory.lead + 0.16, t) * (1.0 - num("eyes", "memory_dim") * _shut))
+	if t >= _memory.impact and not _impact_sound:
 		_impact_sound = true
 		if _sound != null:
 			_sound.cue("strike", 0.46, 0.74)

@@ -16,7 +16,7 @@
 	},
 	"memory": {
 		"history": 3.0, "fps": 18, "max_source": 5.0,
-		"rush": 2.5, "slow": 0.5, "lead": 0.3, "lead_repeat": 0.3,
+		"rush": 2.5, "slow": 0.5, "lead": 0.1, "lead_repeat": 0.1,
 		"hit_span": 0.23, "hand_span": 0.6,
 		"pace": 1.6, "_pace": "pace — во сколько раз быстрее записи идёт падение; всё, что осталось до конца, достаётся последним hand_span секундам записи: Ной лежит и видит себя.", "hold": 0.45,
 		"length": 4.6, "repeat_length": 3.3, "max_edit": 4.8,

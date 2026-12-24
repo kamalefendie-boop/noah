@@ -2,7 +2,7 @@ class_name LastSightLean
 extends SkeletonModifier3D
 ## Убийца смотрит на упавшего (LastSight, #598): шея и голова поворачиваются к target. Только показ.
 
-const LIMIT: float = 0.95
+const LIMIT: float = 1.3
 const SHARE: Dictionary = {"Neck": 0.4, "Head": 0.6}
 var target: Vector3 = Vector3.ZERO
 

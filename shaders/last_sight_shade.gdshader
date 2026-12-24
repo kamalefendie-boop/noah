@@ -12,9 +12,28 @@ uniform float show_through : hint_range(0.0, 1.0) = 0.16;
 uniform float near = 2.0;
 uniform float deep = 3.5;
 uniform float rim : hint_range(0.0, 1.0) = 0.42;
+// Кровь: wound — рана в мире и её размер (своё тело), wet — всё оружие.
+uniform vec3 wound = vec3(0.0);
+uniform float wound_size = 0.0;
+uniform float wet : hint_range(0.0, 1.0) = 0.0;
 varying vec3 up_normal;
+varying vec3 place;
+
+float hash(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float noise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = smoothstep(vec3(0.0), vec3(1.0), fract(p));
+	float a = mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+	i.z += 1.0;
+	float b = mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+	return mix(a, b, f.z);
+}
 
 void vertex() {
+	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -29,6 +48,13 @@ void fragment() {
 	vec3 body = skin * show_through * (0.25 + 1.6 * top);
 	float edge = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	body += mist * rim * pow(edge, 3.2) * (0.35 + 0.65 * top);
+	float ragged = noise(place * 26.0) * 0.6 + noise(place * 61.0) * 0.4;
+	float stain = wound_size > 0.001 ? 1.0 - smoothstep(0.55, 1.0, distance(place, wound) / wound_size + (ragged - 0.5) * 0.9) : 0.0;
+	// Брызги вокруг раны: на ногах и руках.
+	float spots = wound_size > 0.001 ? smoothstep(0.60, 0.66, noise(place * 19.0) * 0.55 + noise(place * 47.0) * 0.30 + noise(place * 103.0) * 0.15) * (1.0 - smoothstep(0.35, 0.95, distance(place, wound))) : 0.0;
+	stain = max(max(stain, spots), wet * smoothstep(0.30, 0.62, ragged));
+	float shine = pow(clamp(1.0 - abs(edge - 0.45) * 2.2, 0.0, 1.0), 6.0) * 0.35;
+	body = mix(body, vec3(0.13, 0.004, 0.007) * (0.45 + 1.1 * top) + vec3(0.5, 0.28, 0.27) * shine, stain * 0.92);
 	float thick = 0.85 * smoothstep(near + 0.4, near + deep + 0.4, length(VERTEX));
 	ALBEDO = body;
 	ALPHA = 1.0 - thick;

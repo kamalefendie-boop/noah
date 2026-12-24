@@ -1978,6 +1978,16 @@ func hold() -> void:
 		_stage_last_sight()
 
 
+## Куда удар отбросил Ноя: от того, кто ударил, или от клетки удара. Издалека и без удара — ноль.
+func blow_way() -> Vector3:
+	var death: Dictionary = Head.last_death()
+	var hit: Array = death.get("hit", []) if held else []
+	if hit.size() < 2 or not LastSight.BLOOD.has(str(death.get("way", ""))):
+		return Vector3.ZERO
+	var way: Vector3 = Vector3(float(death.get("x", hit[0])) - float(hit[0]), 0.0, float(death.get("y", hit[1])) - float(hit[1]))
+	return way.normalized()
+
+
 ## Последний взгляд Ноя: туман, тени вместо людей, удар убийцы (LastSight).
 func _stage_last_sight() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -1989,7 +1999,7 @@ func _stage_last_sight() -> void:
 			others.append(all[code]["node"])
 			if gaze.is_on(all[code]["node"] as Node3D):
 				killer = all[code]
-	last_sight.begin(self, noah.global_position, killer, others)
+	last_sight.begin(self, noah.global_position, killer, others, str(Head.last_death().get("way", "")))
 
 
 ## Слой тьмы вне конуса: камера глаз её не снимает (кадры — то, что видел Ной, а не чем закрыт экран).
@@ -2026,16 +2036,17 @@ func noah_eye_anchor() -> Node3D:
 		var saw: bool = gaze.active()
 		if saw:
 			gaze.aim(eye, figure.fall_time(), Settings.calm_flashback)
-		figure.look_at_own_body(eye, gaze.killer_face(), Settings.calm_flashback)
+		figure.look_at_own_body(eye, gaze.killer_face(), Settings.calm_flashback, last_sight.blood(figure.fall_time(), gaze.hit))
 		if not Settings.calm_flashback:
 			LastSight.jolt(eye, figure.fall_time(), noah.global_position.y)
-		last_sight.update(figure.fall_time(), Settings.calm_flashback, eye.global_position)
+		last_sight.update(figure.fall_time(), Settings.calm_flashback, eye.global_position, gaze.hit)
 	return eye
 
 
 ## Смерть Ноя назад или вперёд — только показ (NoahFigure.play_noah_death).
 func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0) -> float:
-	return figure.play_noah_death(back, speed, from)
+	gaze.hit = DeathGaze.HIT * speed
+	return figure.play_noah_death(back, speed, from, true, blow_way())
 
 
 ## Длина анимации смерти (с) — для показа смерти; 0 — модели нет.

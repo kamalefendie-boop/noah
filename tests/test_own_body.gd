@@ -78,10 +78,14 @@ func test_the_look_goes_to_the_own_body() -> void:
 		own.look(eye, Look.FROM_KILLER if back else Look.FROM_START, back, killer, 0.0, true)
 		assert_eq(eye.global_transform, was, "пока смотрит на убийцу — не мешает")
 		own.look(eye, 2.0, back, killer, 0.0, true)
-		var to: Vector3 = (limbs["LeftFoot" if back else "LeftHand"] as Node3D).global_position
-		assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)), HALF_VIEW, "видит себя")
+		var angle: float = 180.0
+		for bone: String in (["LeftFoot", "RightFoot"] if back else ["LeftHand"]):
+			var to: Vector3 = (limbs[bone] as Node3D).global_position
+			angle = minf(angle, rad_to_deg((-eye.global_basis.z).angle_to(to - eye.global_position)))
+		gut.p("до ступни или руки: %.1f°" % angle)
+		assert_lt(angle, HALF_VIEW, "видит себя: хотя бы одну ступню или руку")
 		if back:
-			assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(killer - eye.global_position)), 32.0, "и убийцу над собой")
+			assert_lt(rad_to_deg((-eye.global_basis.z).angle_to(killer - eye.global_position)), 23.0, "и убийцу над собой, лицо не срезано краем")
 		assert_gte(eye.global_position.y, Look.LOW - 0.001, "глаза не под землёй")
 
 

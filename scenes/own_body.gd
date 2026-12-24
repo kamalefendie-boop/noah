@@ -25,15 +25,16 @@ const BEYOND: float = 0.2
 ## ближе в кадр не войдёт своё тело, дальше край экрана срежет убийце голову (чем он ближе, тем она больше: HEAD, м).
 const OVER: float = 0.62
 const OVER_MIN: float = 18.0
-const OVER_MAX: float = 30.0
+const OVER_MAX: float = 24.0
 const HEAD: float = 0.38
 const BACK_OFF: float = 0.6
 const LOW: float = 0.12
 const PALM: float = 0.09
+const ARM_AWAY: float = 0.46
 ## Своё тело светлее чужих теней: руку и ноги надо узнать.
 const SHOW: float = 0.62
 const RIM: float = 0.30
-const LIMBS: Array[String] = ["Head", "RightHand", "LeftHand", "LeftFoot", "RightFoot"]
+const LIMBS: Array[String] = ["Head", "RightHand", "LeftHand", "LeftFoot", "RightFoot", "Hips", "UpperChest"]
 
 static var _cache: Dictionary = {}
 var _copies: Array[MeshInstance3D] = []
@@ -41,6 +42,7 @@ var _hidden: Dictionary = {}
 ## Места частей тела после всех поправок позы: поза скелета вне обработки их не знает.
 var _limbs: Dictionary = {}
 var _hand: LastSightHand = null
+var _skin: Array[ShaderMaterial] = []
 
 
 ## Показать тело без головы. Второй вызов ничего не меняет.
@@ -71,7 +73,9 @@ func show(sk: Skeleton3D) -> void:
 		body.get_parent().add_child(copy)
 		copy.skeleton = copy.get_path_to(sk)
 		for i: int in bare.get_surface_count():
-			copy.set_surface_override_material(i, LastSight.shade_of(body.get_active_material(i), SHOW, RIM))
+			var mat: ShaderMaterial = LastSight.shade_of(body.get_active_material(i), SHOW, RIM)
+			copy.set_surface_override_material(i, mat)
+			_skin.append(mat)
 		_copies.append(copy)
 		_hidden[body] = body.layers
 		body.layers = 1 << (WorldView.DARK_LAYER - 1)
@@ -110,6 +114,7 @@ func clear() -> void:
 		if is_instance_valid(body):
 			(body as MeshInstance3D).layers = int(_hidden[body])
 	_copies.clear()
+	_skin.clear()
 	_hidden.clear()
 
 
@@ -157,6 +162,11 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 		# Середина ладони, а не запястье: иначе пальцы срезает край кадра.
 		to = _at("LeftHand") + (_limbs["LeftHand"] as Node3D).global_basis.y.normalized() * PALM
 		from = from.lerp(head, BACK_OFF * w)
+		# Рука бывает у самого лица: отходим, чтобы кисть помещалась в кадр целиком.
+		var off: Vector3 = from - to
+		if off.length() < ARM_AWAY:
+			off = (off.normalized() + Vector3.UP * 0.8).normalized() if off.length() > 0.02 else Vector3.UP
+			from = from.lerp(to + off * ARM_AWAY, w)
 	from.y = maxf(from.y, floor_y + LOW)
 	var way: Vector3 = to - from
 	if way.length() < 0.05 or up.length() < 0.05 or absf(way.normalized().dot(up.normalized())) > 0.98:
@@ -164,6 +174,16 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 	var there: Quaternion = Basis.looking_at(way, up.normalized()).get_rotation_quaternion()
 	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * rest(t))
 	eye.global_transform = Transform3D((Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale), from)
+
+
+## Рана: пятно на животе и груди расходится от amount (0..1).
+func bleed(amount: float) -> void:
+	if _limbs.size() < LIMBS.size() or not (_limbs["Hips"] as Node3D).is_inside_tree():
+		return
+	var at: Vector3 = _at("Hips").lerp(_at("UpperChest"), 0.3)
+	for mat: ShaderMaterial in _skin:
+		mat.set_shader_parameter("wound", at)
+		mat.set_shader_parameter("wound_size", 0.24 * amount)
 
 
 func _at(bone: String) -> Vector3:

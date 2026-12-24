@@ -58,6 +58,11 @@ var _was_live: bool = false
 static var _poses: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/anim/fall_targets.json"))
 var rest_pose: String = ""
 var _guide: Array[Vector2] = []
+## Тело отброшено ударом (м/с): с первых мгновений ведёт физика, а не клип, — иначе клип и физика гнут
+## ноги в разные стороны. 0 — прежнее падение. Ставится до start().
+var launch: float = 0.0
+const LAUNCH_UP: float = 0.34
+const LAUNCH_TAKE: float = 0.06
 
 
 func _exit_tree() -> void:
@@ -66,7 +71,7 @@ func _exit_tree() -> void:
 
 func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, tight: bool) -> void:
 	var sk: Skeleton3D = get_skeleton()
-	var key: Array = [anim, limits, facing, direction, tight]
+	var key: Array = [anim, limits, facing, direction, tight, launch]
 	if active and key == _key:
 		return
 	_key = key
@@ -116,6 +121,12 @@ func start(anim: StringName, limits: Rect2, facing: Basis, direction: Vector3, t
 			velocity += axes.z * 1.4
 		if i == 5 or i == 8:
 			velocity += axes.x * (0.65 if i == 5 else -0.65)
+		if launch > 0.0:
+			# Удар приходится в грудь: верх тела улетает сильнее, ноги отстают и волочатся.
+			var high: float = clampf(pos.y / sk.motion_scale, 0.0, 1.2)
+			velocity = direction * launch * lerpf(0.05, 1.20, high) + Vector3.UP * launch * LAUNCH_UP * lerpf(0.55, 1.0, high)
+			if i == 5 or i == 8:
+				velocity += axes.x * (0.9 if i == 5 else -0.9) - direction * launch * 0.35
 		_old.append(_point[i] - velocity * STEP)
 	_kneel = anim == &"death_forward" or anim == &"falls/arrow"
 	_limbs.clear()
@@ -208,7 +219,7 @@ func _step() -> void:
 			velocity *= 0.63
 		var force: Vector3 = Vector3.DOWN * 9.81
 		# При опоре спиной плечи теряют опору вбок, ноги выскальзывают вперёд.
-		if frame < 28:
+		if frame < 28 and launch <= 0.0:
 			if i in [1,2,3,6]:
 				force += (_roll * 5.2 if _tight else _push * 2.1)
 			elif i in [10,11,13,14]:
@@ -287,7 +298,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		goal = maxi(goal, frame + maxi(1, roundi(delta / STEP)))
 	while frame < mini(goal, STEPS):
 		_step()
-	var weight: float = smoothstep(0.0, 0.44, t)
+	var weight: float = smoothstep(0.0, LAUNCH_TAKE if launch > 0.0 else 0.44, t)
 	_apply(sk, weight, delta)
 	if frame == STEPS:
 		if is_instance_valid(_pick):
