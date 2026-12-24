@@ -16,6 +16,7 @@ static func register_words() -> void:
 	Gossip.register_words()  # did, knows_of (#279)
 	Perception.register_words()  # hands (#438)
 	Witnesses.register_words()  # alarm (#438)
+	CloseCalls.register_words()  # peace (#562)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
@@ -50,6 +51,7 @@ static func loaders() -> Array[Callable]:
 			Occupancy.load_arc,  # слова тех, кому Ной загородил проход (#495)
 			Searches.load_arc,  # обыск без поимки (#297): черты, Молва, зоны
 			WorldTraces.load_data,
+			CloseCalls.load_arc,  # после событий и боёв: где Ноя уже могли убить (#562)
 		]
 	return _loaders
 
@@ -99,6 +101,7 @@ static func on_minute() -> Array[Callable]:
 			_drama_minute,  # Драматург: план цикла и куски истории (#128)
 			Foresight.on_minute,  # «сейчас скажет» — слышанное в прошлой жизни (#561), только показ
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
+			CloseCalls.on_minute,  # угроза, которая уже убивала, рядом — и мимо (#562), только голова
 		]
 	return _minutes
 
