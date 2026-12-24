@@ -18,7 +18,7 @@
 		"history": 3.0, "fps": 18, "max_source": 5.0,
 		"rush": 2.5, "slow": 0.5, "lead": 0.1, "lead_repeat": 0.1,
 		"hit_span": 0.23, "hand_span": 0.6,
-		"pace": 1.6, "_pace": "pace — во сколько раз быстрее записи идёт падение; всё, что осталось до конца, достаётся последним hand_span секундам записи: Ной лежит и видит себя.", "hold": 0.45,
+		"pace": 1.15, "_pace": "pace — во сколько раз быстрее записи идёт падение; всё, что осталось до конца, достаётся последним hand_span секундам записи: Ной лежит и видит себя.", "hold": 0.45,
 		"length": 4.6, "repeat_length": 3.3, "max_edit": 4.8,
 		"silence": 0.15, "short_silence": 0.10,
 		"wake": 4.95, "short_wake": 2.90, "close_size": 3.65, "light_in": 0.62,
@@ -71,7 +71,7 @@
 		"heart": 0.67
 	},
 	"eyes": {
-		"closed": 1.1, "closed_repeat": 0.7, "rise": 0.4, "horror": 0.7, "alone": 0.9, "alone_from": 3,
+		"closed": 0.8, "closed_repeat": 0.7, "rise": 0.4, "horror": 0.7, "alone": 0.9, "alone_from": 3,
 		"breathless": 0.5, "wake": 2.3, "day_seconds": 0.5, "day": 0.62, "night": 0.12,
 		"closed_width": 0.6, "open_width": 0.72, "memory_dim": 0.5
 	},	"phantom": {

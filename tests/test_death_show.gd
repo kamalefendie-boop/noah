@@ -325,7 +325,7 @@ func test_memory_keeps_only_recent_gameplay_and_retimes_both_falls() -> void:
 		assert_almost_eq(times[-4] - times[-5], 0.24, 0.001, "замедленный удар")
 		assert_gt(times[-1] - times[-2], 0.26, "последнее движение кисти")
 		assert_almost_eq(memory.lead, DeathShow.num("memory", "lead_repeat" if repeat else "lead"), 0.001)
-		assert_lt(times[-3], memory.lead + 1.0, "падение не растянуто")
+		assert_lt(times[-3], memory.lead + 1.2, "падение не растянуто")
 		assert_lt(times[-1], memory.duration, "пауза на последнем кадре")
 		assert_almost_eq(memory.duration + DeathShow.fade_seconds(), 3.5 if repeat else 4.8, 0.001)
 		for i: int in range(1, times.size()):

@@ -94,3 +94,28 @@ func test_without_a_killer_the_look_comes_sooner() -> void:
 	assert_gt(Look.weight(0.5, false), 0.9)
 	assert_eq(Look.weight(0.5, true), 0.0)
 	assert_eq(Look.weight(1.0, true), 1.0)
+
+
+## Рука рвётся — взгляд идёт за ней плавно (дрожь второго ролика, #617).
+func test_the_look_follows_the_hand_without_jerks() -> void:
+	var f: NoahFigure = await _figure()
+	if f.get("_noah_anim") == null:
+		pass_test("модели нет — капсула")
+		return
+	f.play_noah_death(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var own: OwnBody = f.get("_own_body")
+	var hand: Node3D = (own.get("_limbs") as Dictionary)["LeftHand"]
+	var eye: Node3D = Node3D.new()
+	add_child_autofree(eye)
+	var start: Vector3 = (own.get("_limbs")["Head"] as Node3D).global_position + Vector3.UP * 0.1
+	var was: Basis = Basis.IDENTITY
+	var home: Transform3D = hand.global_transform
+	for i: int in 12:
+		eye.global_transform = Transform3D(Basis.IDENTITY, start)
+		hand.global_transform = home.translated(Vector3.UP * (0.06 if i % 2 == 0 else -0.06))
+		own.look(eye, 0.6 + float(i) * 0.02, false, Vector3.INF, 0.0, true)
+		if i > 0:
+			assert_lt(rad_to_deg(was.get_rotation_quaternion().angle_to(eye.global_basis.get_rotation_quaternion())), 4.0, "кадр %d" % i)
+		was = eye.global_basis

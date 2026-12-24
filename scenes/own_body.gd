@@ -7,6 +7,7 @@ extends RefCounted
 ## падая вперёд — руку, на которую падает, и она же остаётся перед глазами.
 
 const CUT: Array[String] = ["Head", "Neck"]
+const ARMS: Array[String] = ["LeftUpperArm", "RightUpperArm"]
 ## Доля веса головы и шеи, с которой точка сетки считается головой.
 const SHARE: float = 0.5
 const KEEP_FORMAT: int = (0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE) | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
@@ -30,7 +31,12 @@ const HEAD: float = 0.38
 const BACK_OFF: float = 0.6
 const LOW: float = 0.12
 const PALM: float = 0.09
+const TALL: float = 1.6
+const NECK: float = 0.40
 const ARM_AWAY: float = 0.46
+## Рука близко, и дрожь на ней видна сильнее: её меньше, а сам взгляд идёт за рукой с отставанием (1/с).
+const ARM_SHAKE: float = 0.3
+const ARM_FOLLOW: float = 7.0
 ## Своё тело светлее чужих теней: руку и ноги надо узнать.
 const SHOW: float = 0.62
 const RIM: float = 0.30
@@ -43,6 +49,8 @@ var _hidden: Dictionary = {}
 var _limbs: Dictionary = {}
 var _hand: LastSightHand = null
 var _skin: Array[ShaderMaterial] = []
+var _seen: Transform3D = Transform3D.IDENTITY
+var _seen_t: float = -1.0
 
 
 ## Показать тело без головы. Второй вызов ничего не меняет.
@@ -107,6 +115,7 @@ func clear() -> void:
 		if is_instance_valid(_limbs[bone]):
 			(_limbs[bone] as Node).queue_free()
 	_limbs.clear()
+	_seen_t = -1.0
 	if is_instance_valid(_hand):
 		_hand.queue_free()
 	_hand = null
@@ -162,6 +171,9 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 		# Середина ладони, а не запястье: иначе пальцы срезает край кадра.
 		to = _at("LeftHand") + (_limbs["LeftHand"] as Node3D).global_basis.y.normalized() * PALM
 		from = from.lerp(head, BACK_OFF * w)
+		for mat: ShaderMaterial in _skin:
+			mat.set_shader_parameter("neck", head.lerp(_at("UpperChest"), 0.35))
+			mat.set_shader_parameter("neck_size", NECK)
 		# Рука бывает у самого лица: отходим, чтобы кисть помещалась в кадр целиком.
 		var off: Vector3 = from - to
 		if off.length() < ARM_AWAY:
@@ -172,7 +184,14 @@ func look(eye: Node3D, t: float, back: bool, killer: Vector3, floor_y: float, ca
 	if way.length() < 0.05 or up.length() < 0.05 or absf(way.normalized().dot(up.normalized())) > 0.98:
 		return
 	var there: Quaternion = Basis.looking_at(way, up.normalized()).get_rotation_quaternion()
-	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * rest(t))
+	if not back:
+		if _seen_t >= 0.0 and t >= _seen_t:
+			var follow: float = 1.0 - exp(-(t - _seen_t) * ARM_FOLLOW)
+			from = _seen.origin.lerp(from, follow)
+			there = _seen.basis.get_rotation_quaternion().slerp(there, follow)
+		_seen = Transform3D(Basis(there), from)
+		_seen_t = t
+	var shake: Vector3 = Vector3.ZERO if calm else DeathGaze.tremor(t) * w * (1.0 - 0.8 * rest(t)) * (1.0 if back else ARM_SHAKE)
 	eye.global_transform = Transform3D((Basis(now.slerp(there, w)) * Basis.from_euler(shake * PI / 180.0)).scaled_local(scale), from)
 
 
@@ -190,12 +209,13 @@ func _at(bone: String) -> Vector3:
 	return (_limbs[bone] as Node3D).global_position
 
 
-static func _cut_bones(sk: Skeleton3D) -> Dictionary:
+## Кости из names вместе со всеми, что растут из них.
+static func _bones_from(sk: Skeleton3D, names: Array[String]) -> Dictionary:
 	var cut: Dictionary = {}
 	for i: int in sk.get_bone_count():
 		var at: int = i
 		while at >= 0:
-			if sk.get_bone_name(at) in CUT:
+			if sk.get_bone_name(at) in names:
 				cut[i] = true
 				break
 			at = sk.get_bone_parent(at)
@@ -207,14 +227,18 @@ static func _headless(body: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 	var key: int = body.mesh.get_instance_id()
 	if _cache.has(key):
 		return _cache[key]
-	var cut: Dictionary = _cut_bones(sk)
+	var cut: Dictionary = _bones_from(sk, CUT)
+	var arms: Dictionary = _bones_from(sk, ARMS)
 	var gone: Dictionary = {}
+	var arm_binds: Dictionary = {}
 	for b: int in body.skin.get_bind_count():
 		var bone: int = body.skin.get_bind_bone(b)
 		if bone < 0:
 			bone = sk.find_bone(body.skin.get_bind_name(b))
 		if cut.has(bone):
 			gone[b] = true
+		if arms.has(bone):
+			arm_binds[b] = true
 	var out: ArrayMesh = ArrayMesh.new()
 	var source: ArrayMesh = body.mesh as ArrayMesh
 	if source == null:
@@ -224,9 +248,44 @@ static func _headless(body: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
 		if arrays.is_empty() or arrays[Mesh.ARRAY_INDEX] == null or arrays[Mesh.ARRAY_BONES] == null:
 			return null
 		arrays[Mesh.ARRAY_INDEX] = _keep(arrays, gone)
+		arrays[Mesh.ARRAY_COLOR] = _arm_share(arrays, arm_binds)
+		arrays[Mesh.ARRAY_TEX_UV2] = _rest_spots(arrays[Mesh.ARRAY_VERTEX])
 		# Вид дополнительных данных точек (CUSTOM) и число весов иначе теряются.
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, source.surface_get_format(s) & KEEP_FORMAT)
 	_cache[key] = out
+	return out
+
+
+## Место точки на модели в покое, в метрах роста: по нему ложатся пятна крови. Они держатся за тело,
+## а не за мир, и не рвутся на швах развёртки.
+static func _rest_spots(points: PackedVector3Array) -> PackedVector2Array:
+	var box: AABB = AABB(points[0], Vector3.ZERO)
+	for p: Vector3 in points:
+		box = box.expand(p)
+	var scale: float = TALL / maxf(box.get_longest_axis_size(), 0.001)
+	var out: PackedVector2Array = PackedVector2Array()
+	out.resize(points.size())
+	for i: int in points.size():
+		var p: Vector3 = points[i] * scale
+		out[i] = Vector2(p.x + p.z * 0.71, p.y + p.z * 0.37)
+	return out
+
+
+static func _share(bones: PackedInt32Array, weights: PackedFloat32Array, at: int, per: int, of: Dictionary) -> float:
+	var sum: float = 0.0
+	for k: int in per:
+		if of.has(bones[at + k]):
+			sum += weights[at + k]
+	return sum
+
+
+## Доля рук у каждой точки — в цвете точек: туловище у шеи тает, а руки остаются.
+static func _arm_share(arrays: Array, arm_binds: Dictionary) -> PackedColorArray:
+	var per: int = _per_point(arrays)
+	var out: PackedColorArray = PackedColorArray()
+	out.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	for v: int in out.size():
+		out[v] = Color(_share(arrays[Mesh.ARRAY_BONES], arrays[Mesh.ARRAY_WEIGHTS], v * per, per, arm_binds), 0.0, 0.0)
 	return out
 
 
@@ -244,11 +303,7 @@ static func _keep(arrays: Array, gone: Dictionary) -> PackedInt32Array:
 	var head: PackedByteArray = PackedByteArray()
 	head.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 	for v: int in head.size():
-		var sum: float = 0.0
-		for k: int in per:
-			if gone.has(bones[v * per + k]):
-				sum += weights[v * per + k]
-		head[v] = 1 if sum >= SHARE else 0
+		head[v] = 1 if _share(bones, weights, v * per, per, gone) >= SHARE else 0
 	var kept: PackedInt32Array = PackedInt32Array()
 	for i: int in range(0, index.size(), 3):
 		if head[index[i]] + head[index[i + 1]] + head[index[i + 2]] == 0:
