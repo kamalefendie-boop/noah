@@ -245,16 +245,17 @@
       "issue": 614,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/death_show.json",
         "scenes/death_show.gd",
         "tests/test_death_show.gd"
       ],
-      "note": "",
-      "updated": "2026-12-24T14:32:51+00:00",
-      "slot": true
+      "note": "Веки на повторной смерти позже; ждёт CI",
+      "updated": "2026-12-24T14:32:56+00:00",
+      "slot": true,
+      "pr": 615
     }
   }
 }
