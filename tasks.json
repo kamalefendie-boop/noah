@@ -197,30 +197,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-621": {
-      "title": "Воспоминание о смерти: чёткая картинка, без квадратов",
-      "issue": 621,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/head.gd",
-        "data/death_show.json",
-        "scenes/death_memory.gd",
-        "scenes/death_show.gd",
-        "shaders/flashback.gdshader",
-        "shaders/last_sight_lids.gdshader",
-        "shaders/last_sight_mist.gdshader",
-        "shaders/last_sight_shade.gdshader",
-        "tests/test_death_show.gd"
-      ],
-      "note": "Ветка на свежем main, автор одобрил; жду проверку GitHub",
-      "updated": "2026-12-24T20:59:35+00:00",
-      "slot": true,
-      "pr": 625,
-      "merging": true
-    },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
       "issue": 624,
