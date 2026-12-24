@@ -31,6 +31,7 @@ func restart_memory() -> void:
 	if _noah_anim == null:
 		return
 	_noah_dying = false
+	_own_body.clear()
 	_fall_space.reset()
 	_noah_anim.speed_scale = 1.0
 	_noah_anim.play(ANIM_IDLE, 0.0)
@@ -76,6 +77,7 @@ var _falling_forward: bool = false
 var _noah_last_pos: Vector3 = Vector3.ZERO
 var _noah_speed: float = 0.0
 var _noah_dying: bool = false
+var _own_body: OwnBody = OwnBody.new()
 
 ## Поза «застыл» после флешбека (раздел 5): плечи и голова опущены, пока Ной стоит застывший.
 ## Отдельной анимации нет — наклон костей Spine, Chest и Head поверх стойки (SkeletonModifier3D
@@ -221,6 +223,18 @@ func noah_eye_anchor() -> Node3D:
 	return _eye_anchor
 
 
+## Секунда анимации падения; после её конца — последняя.
+func fall_time() -> float:
+	if _noah_anim == null or not _noah_dying:
+		return 0.0
+	return _noah_anim.current_animation_position if _noah_anim.is_playing() else noah_death_length(not _falling_forward)
+
+
+## Взгляд умирающего на собственное тело (OwnBody) поверх обычного места глаз.
+func look_at_own_body(eye: Node3D, saw_killer: bool, calm: bool) -> void:
+	_own_body.look(eye, fall_time(), not _falling_forward, saw_killer, noah.global_position.y, calm)
+
+
 ## Смерть Ноя назад или вперёд — только показ. Пока она играет, походка её не перебивает.
 ## speed — замедление показа смерти (DeathShow), from — с какой секунды анимации (повторная смерть
 ## короче). Возвращает, сколько секунд она ещё будет идти (0 — модели нет, капсула).
@@ -232,6 +246,7 @@ func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world
 	_noah_dying = true
 	if in_world and _noah_skeleton.is_inside_tree():
 		_fall_space.plan(anim, not back, 0.0)
+		_own_body.show(_noah_skeleton)
 	else:
 		_fall_space.reset()
 	_show_knives()
@@ -314,6 +329,8 @@ func _build_model() -> bool:
 	_held_knife.equip(_noah_anim, "thrower")
 	_held_knife.fit_blade()
 	Fabric.install(sk, "noah")
+	if DisplayServer.get_name() != "headless":
+		OwnBody.prepare(sk)
 	_show_knives()
 	_noah_anim.play(ANIM_IDLE)
 	return true

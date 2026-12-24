@@ -3,7 +3,7 @@ shader_type canvas_item;
 // paper_post. 2–3 тона с размытыми гранями, тёмное сливается в силуэты, чернила растекаются
 // по краям (bleed растёт со стадией стресса). Только интерфейс.
 // Память держит только середину взгляда: лицо мягкое, всё вокруг плывёт, двоится и тонет в дымке;
-// к концу (vignette) размыто всё. Заодно прячет грубые модели и крупные точки кадра.
+// к концу (vignette) мягко всё, но своё тело ещё узнаётся. Заодно прячет грубые модели и крупные точки кадра.
 
 uniform float tones : hint_range(2.0, 3.0) = 3.0;
 uniform float softness : hint_range(0.0, 0.3) = 0.08;
@@ -24,7 +24,7 @@ uniform float shadow_lift : hint_range(0.0, 1.0) = 0.0;
 // Размытие в точках кадра: в середине взгляда, по краям и прибавка к концу.
 uniform float haze_near : hint_range(0.0, 6.0) = 0.85;
 uniform float haze_far : hint_range(0.0, 24.0) = 9.0;
-uniform float haze_end : hint_range(0.0, 12.0) = 3.2;
+uniform float haze_end : hint_range(0.0, 12.0) = 1.0;
 uniform float smoke : hint_range(0.0, 1.0) = 0.7;
 uniform vec3 ink : source_color = vec3(0.05, 0.04, 0.035);
 uniform vec3 mid : source_color = vec3(0.32, 0.27, 0.22);
@@ -54,9 +54,9 @@ void fragment() {
 	vec2 wob = (vec2(noise(UV * 9.0), noise(UV * 9.0 + 4.7)) - 0.5) * 0.006 * (1.0 + bleed * 2.0);
 	vec2 from_face = (UV - vec2(0.5, 0.45)) * vec2(1.0, 1.25);
 	float out_of_focus = smoothstep(0.04, 0.42, length(from_face));
-	float radius = blur_px + mix(haze_near, haze_far, out_of_focus) + haze_end * vignette * vignette + 5.0 * shock;
+	float radius = blur_px + mix(haze_near, haze_far * (1.0 - 0.5 * vignette), out_of_focus) + haze_end * vignette * vignette + 5.0 * shock;
 	vec2 away = from_face / max(length(from_face), 0.001) * out_of_focus;
-	vec2 twin = cinema ? vec2(0.016, -0.005) * (vignette * 0.8 + out_of_focus * 0.35) : vec2(0.0);
+	vec2 twin = cinema ? vec2(0.016, -0.005) * (vignette * 0.3 + out_of_focus * 0.35) : vec2(0.0);
 	// Мягкий кадр: 32 пробы по спирали, вытянутых от середины. Дальние от середины пробы краснее,
 	// ближние синее — цветная кайма даром; каждая третья сдвинута на twin — двоение.
 	// Цикл здесь, а не в функции: TEXTURE в свою функцию передавать нельзя на всех видеодрайверах.

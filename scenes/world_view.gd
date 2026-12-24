@@ -2001,9 +2001,11 @@ func slump_after_return() -> void:
 ## Точка для камеры глаз (пачка «смерть глазами Ноя»): едет за головой; −Z — взгляд.
 func noah_eye_anchor() -> Node3D:
 	var eye: Node3D = figure.noah_eye_anchor()
-	var fall: AnimationPlayer = figure._noah_anim
-	if held and eye != null and gaze.active() and figure._noah_dying and fall != null and fall.is_playing():
-		gaze.aim(eye, fall.current_animation_position, Settings.calm_flashback)
+	if held and eye != null and eye.is_inside_tree() and figure._noah_dying:
+		var saw: bool = gaze.active()
+		if saw:
+			gaze.aim(eye, figure.fall_time(), Settings.calm_flashback)
+		figure.look_at_own_body(eye, saw, Settings.calm_flashback)
 	return eye
 
 
