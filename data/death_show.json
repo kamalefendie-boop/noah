@@ -67,7 +67,7 @@
 		"heart": 0.67
 	},
 	"eyes": {
-		"closed": 1.5, "rise": 0.45, "horror": 0.7, "alone": 0.9, "alone_from": 3,
+		"closed": 1.1, "rise": 0.4, "horror": 0.7, "alone": 0.9, "alone_from": 3,
 		"breathless": 0.5, "wake": 2.3, "day_seconds": 0.5, "day": 0.62, "night": 0.12,
 		"closed_width": 0.6, "open_width": 0.72, "memory_dim": 0.5
 	},	"phantom": {
