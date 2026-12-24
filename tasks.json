@@ -242,9 +242,10 @@
         "tests/test_own_body.gd.uid"
       ],
       "note": "Ролик у автора, ждём его слова и CI",
-      "updated": "2026-12-23T21:56:53+00:00",
+      "updated": "2026-12-24T11:11:47+00:00",
       "slot": true,
-      "pr": 597
+      "pr": 597,
+      "merging": true
     }
   }
 }
