@@ -64,7 +64,7 @@ static func how(d: Dictionary) -> String:
 	return ", ".join(parts) + ". "
 
 
-## За что поймали, словами Ноя: место («в шатре капитана») или дело («за делом: …»). Чего не знаем — пусто.
+## За что поймали, словами Ноя: место («в шатре капитана»), дело («за делом: …») или донос (#620). Чего не знаем — пусто.
 static func reason(what: String) -> String:
 	var kind: String = what.get_slice(":", 0)
 	var id: String = what.trim_prefix(kind + ":")
@@ -74,6 +74,8 @@ static func reason(what: String) -> String:
 		"action":
 			var label: String = Actions.label_of(id)
 			return "" if label == "" else "за делом: " + label.left(1).to_lower() + label.substr(1)
+		Hunts.WHAT:
+			return "по доносу"
 	return ""
 
 

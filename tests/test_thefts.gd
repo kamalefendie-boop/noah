@@ -27,6 +27,8 @@ func _steal(item: String, saw: Array) -> void:
 
 func _minute() -> void:
 	Relations.influence_minute(WorldState.step)
+	if Hunts.active():
+		Hunts.settle(Hunts.hunter())  # послали и сразу догнали (погоня — test_hunts)
 
 
 ## Кто идёт доносить — уже у того, кому доносят.

@@ -204,11 +204,11 @@ static func _noah_busy() -> bool:
 			or WorldState.noah_frozen()
 
 
-## Может ли человек идти к Ною: на месте, не спит, не идёт взыскивать долг.
+## Может ли человек идти к Ною: на месте, не спит, не идёт взыскивать долг и не послан за ним.
 static func _free(code: String) -> bool:
 	var n: Dictionary = WorldState.npcs[code]
 	return Perception.present(code) and int((n["states"] as Dictionary).get("awake", 1)) == 1 \
-			and str(n.get("activity", "")) != "sleep" and int(n.get("debt_until", 0)) != -1
+			and str(n.get("activity", "")) != "sleep" and int(n.get("debt_until", 0)) != -1 and not Hunts.holds(code)
 
 
 static func _head_to_noah(code: String) -> void:

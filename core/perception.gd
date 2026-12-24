@@ -324,6 +324,8 @@ const DANGER_CATCH: int = 2
 func danger_at(who: String, cell: Vector2i, memo: Variant = null) -> int:
 	if not sees_noah_at(who, cell):
 		return -1
+	if Hunts.holds(who):
+		return DANGER_CATCH
 	if Relations.avoids(who):
 		return DANGER_NONE
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, who):
@@ -363,7 +365,7 @@ func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
 func danger_map(who: String) -> Dictionary:
 	var key: Array = [WorldState.step, WorldState.noah_x, WorldState.noah_y, WorldState.sneak,
 			WorldState.path.is_empty(), WorldState.busy_action, WorldState.hidden,
-			Head.skill_rank("stealth"), str(WorldState.items.get("hands", ""))]
+			Head.skill_rank("stealth"), str(WorldState.items.get("hands", "")), Hunts.hunter()]
 	if key != _danger_key:
 		_danger_key = key
 		_danger_cache = {}
@@ -838,6 +840,9 @@ func _watch_noah(code: String, s: int) -> void:
 		Trace.write("notice", [code, "reset"])
 	elif Catches.warned(code, str(v["what"]), s):
 		return
+	elif str(v["what"]) == Hunts.WHAT:
+		Errands.stop_auto("noticed")
+		_start_chase(code, Hunts.WHAT, s)  # издалека не наказать — бежит за Ноем (#620)
 	elif Head.skill_rank("stealth") >= 2 and _unclear_sight(code):
 		_start_chase(code, str(v["what"]), s)  # «Не разглядели»: сначала надо подойти
 	else:
@@ -850,6 +855,8 @@ func _watch_noah(code: String, s: int) -> void:
 ## если Ной стоит или пробыл на виду дольше порога, хоть и двигаясь (eyed_long).
 ## Остальные в подозрительной зоне только замечают (раз на место за жизнь).
 func _violation(code: String, eyed_long: bool = false) -> Dictionary:
+	if Hunts.holds(code):
+		return {"what": Hunts.WHAT, "kind": "catch", "forbidden": true}  # послан за Ноем (#620)
 	if Relations.avoids(code):
 		return {}  # боится Ноя — не ловит его (#125)
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, code):

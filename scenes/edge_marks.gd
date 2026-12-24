@@ -44,6 +44,9 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([p + d * 9.0, p - d * 5.0 + side * 7.0, p - d * 5.0 - side * 7.0]), col)
 			p -= d * 23.0
 		var mark: String = str(m["mark"])
+		if mark == HuntMark.MARK:
+			HuntMark.paint(self, p)
+			continue
 		if m.has("search_at"):
 			_search_site(m.feet, m.search_at)
 		if m.get("hears", false):

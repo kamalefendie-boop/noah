@@ -333,6 +333,11 @@ static func influence() -> Dictionary:
 	return data().get("influence", {})
 
 
+## Друг Ноя: предупредит его и не выдаст (доверие не ниже warn_trust).
+static func friend(who: String) -> bool:
+	return value(who, NOAH, "trust") >= int(influence().get("warn_trust", 2))
+
+
 ## Страх не ниже avoid_fear: человек отходит от Ноя и не ловит его (Perception._violation).
 static func avoids(who: String) -> bool:
 	return value(who, NOAH, "fear") >= int(influence().get("avoid_fear", 2))
@@ -347,8 +352,8 @@ static func influence_minute(s: int) -> void:
 
 
 ## Донос: кто не доверяет Ною (report_trust) и знает за ним поступок из report_acts, идёт к тому, кому
-## докладывают (murder.json → report_to). Дошёл: кража — поимка от его имени (Catches.punish), удар
-## и убийство — как доклад свидетеля (on_report). О краже, за которую уже наказали, не доносят (Thefts,
+## докладывают (murder.json → report_to). Дошёл — тот посылает за Ноем (Hunts, #620): за кражу его ждёт
+## лесенка главного, за удар и убийство — on_report, как по докладу свидетеля. О краже, за которую уже наказали, не доносят (Thefts,
 ## #612): кто шёл, останавливается. Раз за жизнь (FacesState.of().reports: кто -> поступок,
 ## «done» — донёс). Свидетели преступления докладывают своим путём (Perception), здесь их нет.
 static func _reports(s: int) -> void:
@@ -378,11 +383,9 @@ static func _reports(s: int) -> void:
 		var what_done: String = str(FacesState.of().reports[who])
 		FacesState.of().reports[who] = "done"
 		if what_done == "theft":
-			DeathChain.note("reported", who)  # строка-цепочка смерти (#121): только показ
-			Catches.punish(to)
-			Thefts.punished_by_word_of(who)
+			Hunts.order(to, Hunts.THEFT, who, s)  # за Ноем посылают (#620)
 		elif Witnesses.report_ready():
-			Rules.apply(Witnesses.murder_on_report)
+			Hunts.order(to, Hunts.CRIME, who, s)
 
 
 static func _report_act(who: String, acts: Array) -> String:
@@ -410,7 +413,7 @@ static func _warn(denouncer: String) -> void:
 	var inf: Dictionary = influence()
 	var noah: Vector2i = WorldState.noah_cell()
 	for who: String in ArcData.npc_codes():
-		if who == denouncer or not Perception._active(who) or value(who, NOAH, "trust") < int(inf.get("warn_trust", 2)):
+		if who == denouncer or not Perception._active(who) or not friend(who):
 			continue
 		if Grid.metres(WorldState.person_cell(who), noah) > int(inf.get("warn_distance", 8)):
 			continue
@@ -426,7 +429,7 @@ static func _avoid(s: int) -> void:
 	var noah: Vector2i = WorldState.noah_cell()
 	for who: String in ArcData.npc_codes():
 		var n: Dictionary = WorldState.npcs[who]
-		if not avoids(who) or not Perception._active(who) or FacesState.of().reports.has(who) and str(FacesState.of().reports[who]) != "done":
+		if not avoids(who) or Hunts.holds(who) or not Perception._active(who) or FacesState.of().reports.has(who) and str(FacesState.of().reports[who]) != "done":
 			continue
 		var here: Vector2i = WorldState.person_cell(who)
 		if Grid.metres(here, noah) > dist or not (n["goto"] as Array).is_empty():

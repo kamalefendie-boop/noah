@@ -32,7 +32,10 @@
 		"avoid_fear": 2, "avoid_distance": 3,
 		"warn_trust": 2, "warn_distance": 8,
 		"warn_line": "{noah}, берегись — на тебя пошли доносить!",
-		"warn_thought": "Меня предупредили."
+		"warn_thought": "Меня предупредили.",
+		"hunt_line": "Стой! Велено тебя взять.",
+		"hunt_thought": "За мной послали.",
+		"hunt_lost_thought": "Отстали."
 	},
 	"nicknames_nameless": {
 		"traits": {"drinks": "Пьяный", "sound_sleeper": "Сонный", "armed": "Вооружённый", "hits_weak": "Злой", "punishes": "Строгий", "shoots": "Меткий", "greedy": "Жадный", "superstitious": "Суеверный", "fears_dark": "Пугливый", "fears_fire": "Пугливый", "fears_boss": "Робкий", "hates_lies": "Хмурый", "hates_idlers": "Хмурый", "hates_thieves": "Хмурый", "guards_things": "Хмурый", "hates_night_noise": "Хмурый"},

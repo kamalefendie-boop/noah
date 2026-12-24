@@ -782,3 +782,14 @@
 - `Relations.hear(кто, поступок, от кого)`: рассказчик передаёт ненаказанные кражи, даже если слушатель уже знает, что Ной крал; шкалы второй раз не сдвигаются.
 - Снимается запись в `Relations._reports` (донёс) и в `Catches.search` (нашли вещь; одинаковых несколько — последняя кража). Забытое Молвой снимает `Forgetting._forget`.
 - Тест — `test_thefts`.
+
+## Донос — погоня (24 декабря 2026, #620)
+
+Решение автора: наказание по доносу не падает с неба. Правило — `docs/world-system.md`, раздел 8, «Погоня».
+
+- `Hunts.order(кому донесли, THEFT|CRIME, кто донёс, шаг, где)` зовут `Relations._reports` и `Witnesses`. `murder.json → on_report` теперь — что бывает, когда Ноя догнали.
+- Бег, «?» и «!» — прежняя погоня `Perception`: `_violation` даёт посланному `{what: "order"}`, `_watch_noah` вместо поимки издалека начинает `_start_chase`. Дошёл — `Perception.catch` → `Catches.handle` / `answer` → `Hunts.settle` или `Hunts.bought`.
+- Чья лесенка: `Hunts.judge`, `Catches.next_punishment` (посланный бьёт не от себя), `Catches.punish(…, hand)` — в цепочке смерти ловит посланный.
+- `CloseCalls` видит посланного как ловца: ушёл от петли, которая уже убивала, — обошёл.
+- Знак — `scenes/hunt_mark.gd` (кладёт его `main._update_edge_people`, рисует `EdgeMarks`), подсказка — `SignTips`, ключ `hunt`.
+- Тест — `test_hunts`; в `test_thefts` посланный догоняет сразу.
