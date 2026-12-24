@@ -280,7 +280,7 @@ static func options() -> Array[Dictionary]:
 	if can_promise(by):
 		out.append({"id": "promise", "text": offer_text("promise")})
 	# Чем это кончится, игрок должен знать до ответа (#537): порка и петля — не очередной подзатыльник.
-	var next: String = str(standing_with(Hunts.judge(by, str(WorldState.catch_offer["what"])))["next"])
+	var next: String = str(standing_with(Hunts.judge(by, str(WorldState.catch_offer.get("what", ""))))["next"])
 	out.append({"id": "refuse", "text": offer_text("refuse_" + next if next in ["flog", "end"] else "refuse")})
 	return out
 
