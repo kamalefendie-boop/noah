@@ -292,24 +292,6 @@
       "updated": "2026-12-24T11:57:29+00:00",
       "slot": true,
       "pr": 601
-    },
-    "NO-602": {
-      "title": "Звук: музыка фоном, в бою один трек",
-      "issue": 602,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-ada03fdd764a1012",
-      "areas": [
-        "assets/sound",
-        "data/sounds.json",
-        "tests/test_sound_music.gd"
-      ],
-      "note": "Музыка фоном, в бою один трек",
-      "updated": "2026-12-24T12:32:41+00:00",
-      "slot": true,
-      "pr": 603,
-      "merging": true
     }
   }
 }

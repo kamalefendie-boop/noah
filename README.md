@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 4/5: NO-540, NO-562, NO-599, NO-602 · Слияние и проверка main — NO-602
+Места PR · Codex 0/3 · Claude 3/5: NO-540, NO-562, NO-599 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,4 +33,3 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-598](https://github.com/kamalefendie-boop/noah/issues/598) | Смерть глазами Ноя: страшнее, модели — тенями в тумане | В работе | agent-864c8a764cfd3b92 | scenes/last_sight.gd, scenes/last_sight.gd.uid, shaders/last_sight_mist.gdshader, shaders/last_sight_mist.gdshader.uid, shaders/last_sight_shade.gdshader, shaders/last_sight_shade.gdshader.uid, scenes/own_body.gd, scenes/death_gaze.gd, scenes/world_view.gd, scenes/noah_figure.gd, shaders/flashback.gdshader, tests/test_last_sight.gd, tests/test_last_sight.gd.uid, tests/test_own_body.gd, tests/test_death_gaze.gd |
 | [NO-599](https://github.com/kamalefendie-boop/noah/issues/599) | Подсказка при первом появлении знака | На ревью | agent-733f1fce8ed5b04f | [PR #601](https://github.com/kamalefendie-boop/noah/pull/601) · Подсказки к знакам; ждём CI · scenes/sign_tips.gd, scenes/sign_tips.gd.uid, scenes/exploration/exploration.gd, scenes/fight_panel.gd, core/settings.gd, tests/test_sign_tips.gd, tests/test_sign_tips.gd.uid |
-| [NO-602](https://github.com/kamalefendie-boop/noah/issues/602) | Звук: музыка фоном, в бою один трек | На ревью | agent-ada03fdd764a1012 | [PR #603](https://github.com/kamalefendie-boop/noah/pull/603) · Музыка фоном, в бою один трек · assets/sound, data/sounds.json, tests/test_sound_music.gd |
