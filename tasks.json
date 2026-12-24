@@ -245,7 +245,15 @@
       "issue": 614,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/death_show.json",
+        "scenes/death_show.gd",
+        "tests/test_death_show.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-24T14:30:03+00:00"
     }
   }
 }
