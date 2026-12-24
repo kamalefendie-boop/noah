@@ -721,6 +721,14 @@ func test_the_pool_waits_for_the_body_and_only_for_steel() -> void:
 	assert_null(show._pool, "без графики лужи нет")
 	assert_eq(float(show._ink_mat.get_shader_parameter("blood")), 0.0, "и красить нечего")
 	assert_gt(float((JSON.parse_string(FileAccess.get_file_as_string("res://wash/wash.json")) as Dictionary).noah_pool_fps), 0.0)
+	var cam: Camera3D = Camera3D.new()
+	add_child_autofree(cam)
+	cam.look_at_from_position(Vector3(6.0, 9.0, 6.0), Vector3.ZERO)
+	var shift: Vector3 = WorldView.pool_shift(cam)
+	assert_almost_eq(shift.length(), WorldView.POOL_FRONT, 0.001)
+	assert_almost_eq(shift.y, 0.0, 0.001, "по земле")
+	assert_gt(shift.dot(cam.global_position), 0.0, "к зрителю: дальний край лужи прячется за телом")
+	assert_eq(WorldView.pool_shift(null), Vector3.ZERO)
 
 
 ## Ноги, вскинутые падением, успевают лечь до век и в первой смерти: иначе они закрывают убийцу (#617).

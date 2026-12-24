@@ -24,6 +24,7 @@ const COLOR_INK: Color = Color(0.05, 0.05, 0.07)
 ## Слово над бойцом (лента боя, U13): высота над клеткой и сколько держится.
 const WORD_HEIGHT: float = 2.3
 const WORD_SECONDS: float = 1.4
+const POOL_FRONT: float = 0.15  # на столько лужа под Ноем сдвинута к камере (м)
 
 ## Клетки боя под курсором: «увидел — знаю», сектора удара, ход Ноя (CombatCells, NO-274).
 var cells: CombatCells
@@ -1999,7 +2000,12 @@ func pool_under_noah() -> Wash.Mark:
 	var at: Vector3 = figure.wound()
 	if wash == null or not held or not at.is_finite() or not LastSight.POOLS.has(str(Head.last_death().get("way", ""))):
 		return null
-	return wash.bleed(at, "noah:%d" % Head.deaths.size())
+	return wash.bleed(at + pool_shift(get_viewport().get_camera_3d()), "noah:%d" % Head.deaths.size())
+
+
+## Лужа сдвинута к зрителю: её дальний край, видный между рукой и бедром, читался отдельным пятном на теле.
+static func pool_shift(cam: Camera3D) -> Vector3:
+	return Vector3.ZERO if cam == null else (cam.global_basis.z * Vector3(1.0, 0.0, 1.0)).normalized() * POOL_FRONT
 
 
 ## Смерть Ноя назад или вперёд — только показ (NoahFigure.play_noah_death).
