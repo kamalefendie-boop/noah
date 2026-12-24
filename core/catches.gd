@@ -351,7 +351,7 @@ static func answer(choice: String, s: int) -> void:
 	if choice != "refuse":
 		_averted(by, next_punishment(by, 1))  # шёл бить, а откупился или наобещал (#562)
 		if what == Hunts.WHAT:
-			Hunts.drop()  # «не нашёл» (#620)
+			Hunts.bought(by)  # «не нашёл» (#620)
 	match choice:
 		"give":
 			Trace.write("promise", [by, "given"])

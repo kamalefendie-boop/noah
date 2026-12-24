@@ -42,7 +42,12 @@ static func hunter() -> String:
 
 
 static func holds(code: String) -> bool:
-	return code != "" and HuntsState.of().by == code
+	return code != "" and HuntsState.of().by == code and not _lessons()
+
+
+## Пока идёт пролог, приказ ждёт: уроки не срывают.
+static func _lessons() -> bool:
+	return Prologue.enabled and WorldState.step < Prologue.first_step
 
 
 ## Ищут за удар или убийство: откупа нет.
@@ -82,7 +87,7 @@ static func order(boss: String, why: String, who: String, s: int, at: Vector2i =
 ## Раз в игровую минуту: приказ ещё в силе, есть кому идти и куда.
 static func on_minute(s: int) -> void:
 	var st: HuntsState = HuntsState.of()
-	if st.boss == "" or Prologue.enabled and s < Prologue.first_step:
+	if st.boss == "" or _lessons():
 		return
 	if not _stands(st):
 		drop()
@@ -127,6 +132,12 @@ static func settle(code: String) -> void:
 		Catches.punish(boss, false, WHAT, code)
 	for who: String in told:
 		Thefts.punished_by_word_of(who)
+
+
+## Ной откупился от посланного: тот скажет, что не нашёл.
+static func bought(code: String) -> void:
+	Trace.write("search", [code, "hunt_paid"])
+	drop()
 
 
 ## Больше не ищут: посланный возвращается к распорядку.

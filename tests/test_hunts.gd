@@ -263,3 +263,18 @@ func test_the_order_survives_json() -> void:
 	assert_eq(WorldState.fingerprint(), fp)
 	assert_eq(Hunts.hunter(), GUARD)
 	assert_eq(HuntsState.of().told, [INFORMER] as Array[String])
+
+
+## Пролог учит, а не ловит: приказ ждёт его конца.
+func test_the_hunt_waits_for_the_lessons_to_end() -> void:
+	_put(GUARD, NOAH_AT + Vector2i(4, 0), 4)
+	_order()
+	var enabled: bool = Prologue.enabled
+	var first: int = Prologue.first_step
+	Prologue.enabled = true
+	Prologue.first_step = WorldState.step + Clock.STEPS_PER_HOUR
+	assert_false(Hunts.holds(GUARD))
+	Prologue.first_step = WorldState.step
+	assert_true(Hunts.holds(GUARD))
+	Prologue.enabled = enabled
+	Prologue.first_step = first
