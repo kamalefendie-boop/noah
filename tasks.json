@@ -391,7 +391,7 @@
       "issue": 649,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "core/settings.gd",
@@ -402,9 +402,10 @@
         "tests/test_wound_camera.gd.uid",
         "scenes/action_preview.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:47:21+00:00",
-      "slot": true
+      "note": "Камера 6718af9f, GUT 2176/2176, ролик автору. До оценки не сливать. Дальше после #639, #640, #641, #642.",
+      "updated": "2026-12-25T13:48:26+00:00",
+      "slot": true,
+      "pr": 658
     },
     "NO-650": {
       "title": "Бой: симуляция ботом: проверить числа новых правил",
