@@ -10,6 +10,7 @@ var wound_drops: Button
 var wasd: CheckButton
 var slow: CheckButton
 var calm: CheckButton
+var wound_shake: CheckButton
 var forgiving: CheckButton
 var precise: Button
 var logs: Button
@@ -196,6 +197,9 @@ func _build_interface(box: VBoxContainer) -> void:
 	calm = _toggle(box, "Спокойный флешбек   ·   F5", func(on: bool) -> void:
 		Settings.calm_flashback = on
 		Settings.save())
+	wound_shake = _toggle(box, "Вздрагивание камеры при ранении", func(on: bool) -> void:
+		Settings.wound_shake = on
+		Settings.save())
 	grade = _toggle(box, "Бумага и цвет (общий слой поверх игры)", func(on: bool) -> void:
 		Settings.paper_grade = on
 		Settings.save()
@@ -216,7 +220,7 @@ func _build_interface(box: VBoxContainer) -> void:
 	perf = _toggle(box, "Монитор производительности (в углу экрана)", func(on: bool) -> void:
 		Settings.perf_monitor = on
 		_apply())
-	for toggle: CheckButton in [slow, calm, grade, perf, auto_end, pause_unfocused, forgiving]:
+	for toggle: CheckButton in [slow, calm, wound_shake, grade, perf, auto_end, pause_unfocused, forgiving]:
 		_shrink(toggle)
 	_subhead(box, "Логи   ·   сборка %s" % SessionLog.build_version())
 	log_info = _line(box, "")
@@ -520,6 +524,7 @@ func refresh() -> void:
 	reading_choice.select(Settings.TEXT_SIZES.find(Settings.text_percent))
 	slow.set_pressed_no_signal(Settings.slow_needle)
 	calm.set_pressed_no_signal(Settings.calm_flashback)
+	wound_shake.set_pressed_no_signal(Settings.wound_shake)
 	forgiving.set_pressed_no_signal(Settings.forgiving)
 	perf.set_pressed_no_signal(Settings.perf_monitor)
 	grade.set_pressed_no_signal(Settings.paper_grade)
@@ -528,7 +533,7 @@ func refresh() -> void:
 	sound_unfocused.set_pressed_no_signal(Settings.sound_unfocused)
 	mono.set_pressed_no_signal(Settings.mono)
 	vsync.set_pressed_no_signal(Settings.vsync)
-	for toggle: CheckButton in [wasd, slow, calm, forgiving, grade, perf, auto_end, pause_unfocused, sound_unfocused, mono, vsync]:
+	for toggle: CheckButton in [wasd, slow, calm, wound_shake, forgiving, grade, perf, auto_end, pause_unfocused, sound_unfocused, mono, vsync]:
 		_sync_toggle(toggle)
 	for bus: String in sliders:
 		(sliders[bus] as HSlider).set_value_no_signal(roundf(float(Settings.volume[bus]) * 100.0))

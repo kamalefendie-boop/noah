@@ -20,6 +20,9 @@ var _elapsed: float = 0.0
 var _walking: bool = false
 var _dragging: bool = false
 var _cell: Vector2i
+var _wound_age: float = 0.0
+var _wound_strength: float = 0.0
+var _rest: Vector2
 
 
 ## Кадр боя (#536): размер камеры, нужный сейчас (0 — боя нет или игрок сам выбрал приближение).
@@ -90,6 +93,9 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = _main.camera()
 	var cell: Vector2i = WorldState.noah_cell()
 	if _view_id != view.get_instance_id():
+		_wound_strength = 0.0
+		if not _main._combat_hud.wound_shown.is_connected(_wound_shown):
+			_main._combat_hud.wound_shown.connect(_wound_shown)
 		_view_id = view.get_instance_id()
 		_map_size = Vector2(ArcData.map_size())
 		_cell = cell
@@ -99,6 +105,12 @@ func _process(delta: float) -> void:
 		recenter()
 		camera.h_offset = 0.0
 		camera.v_offset = 0.0
+	if _wound_strength > 0.0:
+		camera.h_offset = _rest.x
+		camera.v_offset = _rest.y
+		_wound_age += delta
+		if _wound_age >= float(_tuning.wound.seconds) or not _can_shake():
+			_wound_strength = 0.0
 	# Миг смерти (#121): камера держит того, кто убил, — человека; иначе остаётся на Ное.
 	if _main.death_focus != MainScene.NO_FOCUS:
 		var at: Vector3 = WorldView.cell_center(_main.death_focus)
@@ -129,6 +141,42 @@ func _process(delta: float) -> void:
 		var target: Vector2 = (home + offset).clamp(Vector2.ZERO, _map_size)
 		_center = _center.lerp(target, _weight(delta))
 	_apply(camera, home)
+	if _wound_strength > 0.0:
+		_apply_wound(camera)
+
+
+func _can_shake() -> bool:
+	return Settings.wound_shake and not _blocked() and not _main.prologue_showing() \
+			and _main.death_focus == MainScene.NO_FOCUS and not _main.view().held
+
+
+## Результат приходит в кадре попадания, в том числе у отложенного броска.
+## Совпавшие раны дают один импульс. Обычный центр, зум и ход времени прежние.
+func _wound_shown(who: String) -> void:
+	if not _can_shake():
+		return
+	var camera: Camera3D = _main.camera()
+	if _wound_strength == 0.0:
+		_rest = Vector2(camera.h_offset, camera.v_offset)
+	var strength: float = float(_tuning.wound.noah if who == Combat.NOAH else _tuning.wound.other)
+	_wound_strength = maxf(_wound_strength, strength) if _wound_age == 0.0 else strength
+	_wound_age = 0.0
+	camera.h_offset = _rest.x
+	camera.v_offset = _rest.y
+	_apply_wound(camera)
+
+
+func _apply_wound(camera: Camera3D) -> void:
+	var curve: Array = _tuning.wound.curve
+	var phase: float = _wound_age / float(_tuning.wound.seconds) * (curve.size() - 1)
+	var i: int = mini(floori(phase), curve.size() - 2)
+	var a := Vector2(curve[i][0], curve[i][1])
+	var b := Vector2(curve[i + 1][0], curve[i + 1][1])
+	var height: float = camera.get_viewport().get_visible_rect().size.y
+	var pixels: Vector2 = (a.lerp(b, smoothstep(0.0, 1.0, phase - i)) * _wound_strength * height).round()
+	_rest = Vector2(camera.h_offset, camera.v_offset)
+	camera.h_offset += pixels.x * camera.size / height
+	camera.v_offset += pixels.y * camera.size / height
 
 
 ## В бою в кадре не один Ной, а драка: Ной и видимые бойцы, ближние прежде дальних. Кадр выбирается один
@@ -176,7 +224,8 @@ func release_zoom() -> void:
 
 ## Камера ещё едет к кадру: курсор стоит, и поворачивать за ним голову Ноя нельзя.
 func settling() -> bool:
-	return not _framed.is_empty() and not _main.camera_panned() and _center.distance_to(_fight_center) > 0.08
+	return _wound_strength > 0.0 or (not _framed.is_empty() and not _main.camera_panned() \
+			and _center.distance_to(_fight_center) > 0.08)
 
 
 func _in_frame(camera: Camera3D, home: Vector2) -> bool:
