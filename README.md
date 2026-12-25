@@ -47,3 +47,4 @@
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | В работе | codex-b8aeec422a390123 | core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid |
 | [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | В работе | agent-7db7c2377308a5e6 | tools/fight_sim.gd, tools/fight_sim_styles.gd, tools/readme.md, tests/test_fight_sim.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
+| [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно · ждёт NO-636 | — |  |
