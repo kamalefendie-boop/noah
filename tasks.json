@@ -233,39 +233,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-642": {
-      "title": "Бой: толчок: важно, что у врага за спиной",
-      "issue": 642,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_noah.gd",
-        "core/combat_push.gd",
-        "core/combat_push.gd.uid",
-        "data/combat.json",
-        "scenes/combat_motion.gd",
-        "scenes/dodge_prompt.gd",
-        "scenes/fight_panel.gd",
-        "scenes/hud.gd",
-        "scenes/main.gd",
-        "scenes/push_preview.gd",
-        "scenes/push_preview.gd.uid",
-        "scenes/signs.gd",
-        "scenes/unseen_ghosts.gd",
-        "scenes/world_view.gd",
-        "tests/test_combat_push.gd",
-        "tests/test_combat_push.gd.uid",
-        "tools/fight_sim_styles.gd"
-      ],
-      "note": "PR #664. Толчок: outcome — одна функция на прогноз, бой и бота. Идут снимки, пути, CI.",
-      "updated": "2026-12-25T20:07:04+00:00",
-      "slot": true,
-      "pr": 664,
-      "merging": true
-    },
     "NO-643": {
       "title": "Бой: нож, камень, масло: у каждой вещи своё дело",
       "issue": 643,
@@ -292,9 +259,7 @@
     "NO-646": {
       "title": "Бой: экран боя: всё видно до щелчка",
       "issue": 646,
-      "after": [
-        "NO-642"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
