@@ -343,6 +343,19 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-651": {
+      "title": "Бой: обучение и документы под новые правила",
+      "issue": 651,
+      "after": [
+        "NO-630",
+        "NO-643",
+        "NO-644",
+        "NO-645",
+        "NO-646"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

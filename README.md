@@ -46,3 +46,4 @@
 | [NO-648](https://github.com/kamalefendie-boop/noah/issues/648) | Бой: отмена шага | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | Свободно | — |  |
 | [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | Свободно | — |  |
+| [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
