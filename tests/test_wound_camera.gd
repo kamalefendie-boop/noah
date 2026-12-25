@@ -101,11 +101,13 @@ func test_thrown_knife_waits_for_landing() -> void:
 func test_noah_stronger_than_other_and_hits_do_not_stack() -> void:
 	_fight()
 	var rest: Vector2 = _offset()
+	var pixels_per_meter: float = camera.get_viewport().get_visible_rect().size.y / camera.size
 	camp._on_told("", "g_cutter", "ранен")
 	var other: float = _offset().distance_to(rest)
-	assert_gt(other, 0.0)
+	assert_almost_eq((_offset().y - rest.y) * pixels_per_meter, -3.0, 0.01)
 	camp._on_told("", Combat.NOAH, "в спину")
 	var peak: Vector2 = _offset()
+	assert_almost_eq((peak.y - rest.y) * pixels_per_meter, -6.0, 0.01)
 	assert_gt(peak.distance_to(rest), other)
 	camp._on_told("", "g_cutter", "убит")
 	assert_eq(_offset(), peak)
