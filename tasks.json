@@ -214,7 +214,8 @@
         "tools/srok_bot_impl.gd.uid"
       ],
       "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
-      "updated": "2026-12-25T20:47:00+00:00"
+      "updated": "2026-12-25T20:47:12+00:00",
+      "slot": true
     },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
