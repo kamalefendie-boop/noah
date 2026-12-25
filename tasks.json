@@ -246,7 +246,7 @@
       "issue": 649,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "core/settings.gd",
@@ -274,8 +274,8 @@
         "watch/formation.gd.uid",
         "trace/trail.gd"
       ],
-      "note": "572730f9, брызги и искры +40%, значки скрыты. 95/95. Ролики на оценке, CI идёт. Создание прозрачных спрайтов до освобождения world_view в #637.",
-      "updated": "2026-12-25T23:19:27+00:00",
+      "note": "0d2ce4bc, засечка и следы. 28/28, 19 моделей. Полный GUT и CI идут. Ждём просмотра автора.",
+      "updated": "2026-12-25T23:33:05+00:00",
       "slot": true,
       "pr": 658
     },
