@@ -10,15 +10,15 @@ WASD ведёт Ноя, колесо мыши меняет масштаб, O п�
 за 16 боковыми — только тёмная рябь. Переход на мель сглажен вдоль течения.
 Кадры и видео ниже сохранены с принятого показа до этих трёх правок.
 
-## [Видео после разбора Claude](water.mp4)
+## [Видео после разбора Claude](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/water.mp4)
 
 18 секунд, 1920 × 1080, 30 кадров/с. В каждой сцене камера приближается с 13 до 7.
 
 | Время | Участок | Общий план | Крупный план |
 | --- | --- | --- | --- |
-| 00:00 | Вход лопастей, брызги и след за колесом | [13](01.jpg) | [7](02.jpg) |
-| 00:06 | Течение и мокрый берег | [13](03.jpg) | [7](04.jpg) |
-| 00:12 | Клин за камнем и кольца от шагов Ноя | [13](05.jpg) | [7](06.jpg) |
+| 00:00 | Вход лопастей, брызги и след за колесом | [13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/01.jpg) | [7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/02.jpg) |
+| 00:06 | Течение и мокрый берег | [13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/03.jpg) | [7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/04.jpg) |
+| 00:12 | Клин за камнем и кольца от шагов Ноя | [13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/05.jpg) | [7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/406/06.jpg) |
 
 На глубине преобладают редкие длинные штрихи. К берегу их сменяют короткие.
 Брызги выходят по очереди у переднего края лопасти и при выходе из воды.

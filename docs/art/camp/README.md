@@ -1,6 +1,6 @@
 # Лагерь у мельницы · шаг 1 · #385
 
-[Исходная задача](camp-task.md) · [Схема и вид сверху в одном масштабе](scheme.jpg) · [С подписями и без](map.jpg) · [Камера 13](outside.jpg) · [Камера 7](inside.jpg)
+[Исходная задача](camp-task.md) · [Схема и вид сверху в одном масштабе](scheme.jpg) · [С подписями и без](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/camp/map.jpg) · [Камера 13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/camp/outside.jpg) · [Камера 7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/camp/inside.jpg)
 
 Открыть `scenes/levels/camp_test.tscn` в Godot 4.7.2 и нажать F6. WASD двигает Ноя, камера следует за ним. Колесо меняет размер от 7 до 13. L переключает имена серых объектов, H — дерево у брода, O — слой бумаги и туши. При старте дерево и бумага скрыты. Проходы здесь оцениваются визуально. У пробы нет столкновений и связи с логикой игры.
 

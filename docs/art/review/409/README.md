@@ -6,13 +6,13 @@
 
 | Варианты слева и справа | size 7 | size 13 |
 |---|---|---|
-| Ели 17,6 и 20,6 м, стволы 56 и 66 см | [комли](kit0-7.jpg) | [целиком](kit0-13.jpg) |
-| Сухостой 18,8 м и наклонная ель 19,1 м | [комли](kit4-7.jpg) | [целиком](kit4-13.jpg) |
-| Берёзы 9 и 11,1 м | [комли](kit1-7.jpg) | [целиком](kit1-13.jpg) |
-| Молодые ели 4,1 и 5,5 м, кусты 1,28 и 1,73 м | [близко](kit2-7.jpg) | [общий](kit2-13.jpg) |
-| Папоротники по краям, пни в середине, ниже валежник и валуны | [близко](kit3-7.jpg) | [общий](kit3-13.jpg) |
+| Ели 17,6 и 20,6 м, стволы 56 и 66 см | [комли](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit0-7.jpg) | [целиком](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit0-13.jpg) |
+| Сухостой 18,8 м и наклонная ель 19,1 м | [комли](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit4-7.jpg) | [целиком](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit4-13.jpg) |
+| Берёзы 9 и 11,1 м | [комли](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit1-7.jpg) | [целиком](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit1-13.jpg) |
+| Молодые ели 4,1 и 5,5 м, кусты 1,28 и 1,73 м | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit2-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit2-13.jpg) |
+| Папоротники по краям, пни в середине, ниже валежник и валуны | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit3-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/kit3-13.jpg) |
 
-Архив первого показа · [ветер на молодых елях и кустах](wind.mp4) · 5 с, 1920×1080, 30 кадр/с, камера неподвижна.
+Архив первого показа · [ветер на молодых елях и кустах](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/wind.mp4) · 5 с, 1920×1080, 30 кадр/с, камера неподвижна.
 
 ## Как собран слой
 
@@ -30,19 +30,19 @@
 
 | Точка X, Z | size 7 | size 13 |
 |---|---|---|
-| Ельник (96, 12) | [близко](deep-7.jpg) | [общий](deep-13.jpg) |
-| У лагеря (48, 52) | [близко](path-7.jpg) | [общий](path-13.jpg) |
-| Восточный луг (129, 89) | [близко](edge-7.jpg) | [общий](edge-13.jpg) |
-| Северная опушка (42, 64) | [близко](fringe-7.jpg) | [общий](fringe-13.jpg) |
-| У частокола (58, 70) | [близко](gate-7.jpg) | [общий](gate-13.jpg) |
-| Стык с поляной (81, 70) | [близко](camp-7.jpg) | [общий](camp-13.jpg) |
+| Ельник (96, 12) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/deep-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/deep-13.jpg) |
+| У лагеря (48, 52) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/path-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/path-13.jpg) |
+| Восточный луг (129, 89) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/edge-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/edge-13.jpg) |
+| Северная опушка (42, 64) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-13.jpg) |
+| У частокола (58, 70) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/gate-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/gate-13.jpg) |
+| Стык с поляной (81, 70) | [близко](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/camp-7.jpg) | [общий](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/camp-13.jpg) |
 
 На последних двух точках экземпляр леса добавлен в пробу лагеря только в памяти, камера выставлена на −50°/45°. Серые макеты и подписи принадлежат пробе лагеря.
 
 **Ной за кроной.** Без движения камеры, актёра и ветвей. Слева по ссылкам исходное перекрытие с силуэтом из пробы, справа результат ухода.
 
-- Три кроны (96,8 м по X и 11,3 м по Z) · size 7 [до](pine-7-before.jpg) → [после](pine-7.jpg), size 13 [до](pine-13-before.jpg) → [после](pine-13.jpg).
-- Одна крона на границе луга · size 7 [до](fringe-7-before.jpg) → [после](fringe-7.jpg), size 13 [до](fringe-13-before.jpg) → [после](fringe-13.jpg).
+- Три кроны (96,8 м по X и 11,3 м по Z) · size 7 [до](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/pine-7-before.jpg) → [после](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/pine-7.jpg), size 13 [до](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/pine-13-before.jpg) → [после](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/pine-13.jpg).
+- Одна крона на границе луга · size 7 [до](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-7-before.jpg) → [после](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-7.jpg), size 13 [до](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-13-before.jpg) → [после](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/review/409/fringe-13.jpg).
 
 ## Скорость
 
