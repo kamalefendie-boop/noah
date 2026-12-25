@@ -249,6 +249,7 @@
         "data/arc1/skills.json",
         "data/grey",
         "data/srok",
+        "scenes/arena/arena_menu.gd",
         "tests/test_combat_blows.gd",
         "tests/test_combat_blows.gd.uid",
         "tests/test_combat_reactions.gd",
@@ -256,7 +257,7 @@
         "tools/fight_sim_styles.gd"
       ],
       "note": "",
-      "updated": "2026-12-25T21:50:14+00:00"
+      "updated": "2026-12-25T21:58:04+00:00"
     },
     "NO-646": {
       "title": "Бой: экран боя: всё видно до щелчка",
