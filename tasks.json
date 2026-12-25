@@ -259,22 +259,6 @@
       ],
       "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
       "updated": "2026-12-25T10:15:30+00:00"
-    },
-    "NO-633": {
-      "title": "Передача работы чата Godot Кодексу",
-      "issue": 633,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "docs/plan.md"
-      ],
-      "note": "Только docs/PLAN.md, проверка GitHub не нужна",
-      "updated": "2026-12-25T10:16:16+00:00",
-      "slot": true,
-      "pr": 634,
-      "merging": true
     }
   }
 }
