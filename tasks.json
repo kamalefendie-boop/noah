@@ -211,7 +211,31 @@
       "issue": 645,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat.gd",
+        "core/combat_ai.gd",
+        "core/combat_blows.gd",
+        "core/combat_blows.gd.uid",
+        "core/combat_dodge.gd",
+        "core/combat_memory.gd",
+        "core/combat_schema.gd",
+        "core/combat_strikes.gd",
+        "data/arena.json",
+        "data/combat.json",
+        "data/ui_icons.json",
+        "data/arc1/skills.json",
+        "data/grey",
+        "data/srok",
+        "tests/test_combat_blows.gd",
+        "tests/test_combat_blows.gd.uid",
+        "tests/test_combat_reactions.gd",
+        "tests/test_arena.gd",
+        "tools/fight_sim_styles.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-25T21:50:14+00:00"
     },
     "NO-646": {
       "title": "Бой: экран боя: всё видно до щелчка",
