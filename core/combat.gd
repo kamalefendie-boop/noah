@@ -27,6 +27,7 @@ extends Node
 ##   CombatHolds    (combat_holds.gd)    хватка («щит из мяса»), похищение и ношение
 ##   CombatNoah     (combat_noah.gd)     ход Ноя: команды, шаг, голова, затаиться, засада
 ##   CombatFatigue  (combat_fatigue.gd)  усталость, бой затихает, «Напасть»
+##   CombatPush     (combat_push.gd)     толчок: что у врага за спиной
 ##   CombatDodge    (combat_dodge.gd)    уворот: удар по Ною ждёт ответа
 ##   CombatForce    (combat_force.gd)    силы Ноя: рывок, второе действие, вырваться, отдышаться
 ##   CombatMemory   (combat_memory.gd)   память боя, планы и значки, «увидел — знаю»
@@ -360,7 +361,7 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash", "crest", "cdodge"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash", "crest", "cdodge", "cpush"].has(verb)
 
 
 ## Нож из павшего рядом. В бою — действие хода, все ножи из одного тела сразу (решение автора
@@ -2021,6 +2022,7 @@ static func load_tuning(errors: Array[String]) -> void:
 	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
 	CombatOpen.load_table(d, errors)
 	CombatForce.load_numbers(d, errors)
+	CombatPush.load_numbers(d, errors)
 
 
 static func _tune_i(d: Dictionary, k: String, errors: Array[String]) -> int:

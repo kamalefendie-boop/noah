@@ -541,8 +541,8 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		"": clip = PUNCH
 		"heavy_axe": clip = CHOP
 		"axe", "falchion", "sword": clip = SLASH
-	if e.k == "grab":
-		clip = BAYONET
+	if e.k == "grab" or e.get("fx", "") == "push":
+		clip = BAYONET  # руками, всем телом
 	var distance: float = 1.0
 	if victim != null:
 		var facing: Vector3 = victim.position - start
@@ -563,7 +563,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		hand.aiming = true
 		hand.aim_world = preload("res://impact/shield.gd").shield_of(victim).to_global(Vector3(.092,-.218,.148))
 	var mixer := player(data)
-	if e.k == "hit" and mixer != null:
+	if e.k == "hit" and clip != BAYONET and mixer != null:
 		var last: String = mixer.get_meta(&"last_attack", "")
 		if who == Combat.NOAH or clip == STAB:
 			var choices := [STABBING, CUT, STAB] if who == Combat.NOAH else [STAB, CUT]

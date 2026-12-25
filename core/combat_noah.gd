@@ -48,6 +48,8 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 						p[3] if p.size() > 3 else "knife")
 		"cstab":
 			CombatStrikes.noah_stab(arg)
+		"cpush":
+			CombatPush.noah_push(arg)
 		"cface":
 			# Повернуться всем телом в свой ход: через _turn, со всеми ударами вне очереди за спину.
 			if Combat.is_noah_turn() and arg.is_valid_int() and Combat.active(WorldState.combat, Combat.NOAH):

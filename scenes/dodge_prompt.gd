@@ -79,14 +79,14 @@ func _draw() -> void:
 		_tile(cell, BLOW, 0.26)
 	var from: Vector2 = _middle(Combat.pos(c, by))
 	var me: Vector2 = _middle(CombatGrid.noah(c))
-	_arrow(from, me, BLOW)
+	UiSigns.arrow(self, from, me, BLOW)
 	for cell: Vector2i in _cells:
 		_tile(cell, FREE, 0.42 if cell == hover else 0.16)
 	if hover.x >= 0:
-		_arrow(me, _middle(hover), FREE)
+		UiSigns.arrow(self, me, _middle(hover), FREE)
 	# Знакомый удар: промахнётся — и открыт.
 	if CombatDodge.known(c, by):
-		UiSigns.stamp(self, "strike", from + Vector2.UP * 92.0, 26.0, FREE)
+		UiSigns.stamp(self, "open", from + Vector2.UP * 92.0, 26.0, FREE)
 
 
 func _tile(cell: Vector2i, tint: Color, fill: float) -> void:
@@ -95,10 +95,3 @@ func _tile(cell: Vector2i, tint: Color, fill: float) -> void:
 	t.append(t[0])
 	draw_polyline(t, Color(tint, 0.95), 2.0, true)
 
-
-func _arrow(from: Vector2, to: Vector2, tint: Color) -> void:
-	var dir: Vector2 = from.direction_to(to)
-	var end: Vector2 = to - dir * 12.0
-	draw_line(from + dir * 14.0, end, UiSigns.INK, 6.0, true)
-	draw_line(from + dir * 14.0, end, tint, 3.0, true)
-	draw_colored_polygon(PackedVector2Array([to - dir * 2.0, end + dir.orthogonal() * 7.0, end - dir.orthogonal() * 7.0]), tint)

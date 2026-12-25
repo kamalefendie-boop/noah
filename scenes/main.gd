@@ -2205,6 +2205,12 @@ func _approach_click(hit: FigurePick) -> void:
 		_intent.drop()  # во время показа ПКМ отменяет отложенный щелчок
 		return
 	var uid: String = Combat.target_at(hit.cell)
+	if uid != "" and Rules.dist(CombatGrid.noah(), Combat.pos(WorldState.combat, uid)) == 1:
+		var why_not: String = CombatPush.refusal(uid)  # вплотную ПКМ толкает (#642): бьёт левая
+		_intent.answer(hit.cell, why_not)
+		if why_not == "":
+			_submit("cpush:" + uid)
+		return
 	if uid != "":
 		if not _approach(uid):
 			var why: String = str(Hud.attack_plan(uid, "body", "knife", false)["text"])

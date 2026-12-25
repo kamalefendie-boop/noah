@@ -109,6 +109,8 @@ var _end_left: ColorRect
 var throw_btn: Button
 ## Отмена шага (#648): гаснет, когда отменить нельзя; почему — подсказкой.
 var undo_btn: Button
+## Прогноз толчка (#642).
+var push: PushPreview
 ## Удар по Ною ждёт ответа (#641): клетки, куда уйти.
 var dodge: DodgePrompt
 ## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
@@ -128,6 +130,8 @@ func _ready() -> void:
 	dodge = DodgePrompt.new()
 	dodge.command.connect(func(cmd: String) -> void: command.emit(cmd))
 	field.add_child(dodge)
+	push = PushPreview.new()
+	field.add_child(push)
 	buttons_box = HBoxContainer.new()
 	buttons_box.anchor_left = 0.5
 	buttons_box.anchor_right = 0.5
@@ -441,7 +445,8 @@ func _buttons_key_now() -> String:
 ## В бою время стоит, а кнопки зависят от сил, действия и хватки.
 func _fight_key() -> String:
 	var c: Dictionary = WorldState.combat
-	return "" if c.is_empty() else str([c["phase"], c["acted"], c["moves"], CombatForce.left(c), c["held"], playing])
+	return "" if c.is_empty() else str([c["phase"], c["acted"], c["moves"], CombatForce.left(c), c["held"], playing,
+			Combat.unit_ids(c).filter(CombatPush.can_push)])
 
 
 ## Кнопки боя (#640): схватили — ответ, в свой ход — вырваться, отдышаться, затаиться.
@@ -458,6 +463,9 @@ func _fight_buttons() -> Array[Dictionary]:
 	elif Combat.is_noah_turn():
 		if CombatForce.can_rest():
 			out.append({"id": "crest", "label": "Отдышаться · действие, силы +%d" % CombatForce.rest_gain(c)})
+		for uid: String in Combat.unit_ids(c):
+			if CombatPush.can_push(uid) and Combat.noah_sees(uid):
+				out.append({"id": "cpush:" + uid, "label": "Толкнуть: %s · ПКМ по врагу рядом" % Combat.unit_name(c, uid)})
 		if Combat.can_free():
 			out.append({"id": "cfree", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
 		elif Combat.can_hide():
@@ -543,7 +551,7 @@ func _refresh_buttons() -> void:
 			_bind_hold(b, list[i])
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
-		if _dressed and ACTION_SIGNS.has(id):
+		if _dressed and _action_sign(id) != "":
 			_dress_action(b, id, str(list[i]["label"]))
 		buttons_box.add_child(b)
 		# Старые кнопки ждут queue_free() до конца кадра. Индексы новых уже совпадают с _buttons.
@@ -705,7 +713,7 @@ func press_button_id(id: String) -> void:
 	if id == Actions.CACHE_BUTTON:
 		open_cache()
 		return
-	if ACTION_SIGNS.has(id):
+	if _action_sign(id) != "":
 		command.emit(id)
 		return
 	if not id.begins_with("talk:") and Actions.dose_of(id) != "":
@@ -751,10 +759,24 @@ func precise_btn() -> Button:
 const ACTION_SIGNS: Dictionary[String, String] = {"chide": "hide", "cfree": "free", "crest": "breath", "cgrab:free": "free", "cgrab:hold": "grab", "cdodge:no": "drop"}
 
 
+static func _action_sign(id: String) -> String:
+	return "push" if id.begins_with("cpush:") else str(ACTION_SIGNS.get(id, ""))
+
+
+## Кого толкнёт щелчок: кнопка под курсором или враг рядом под ним.
+func pushed(view: WorldView) -> String:
+	if not Combat.is_noah_turn() or playing:
+		return ""
+	var id: String = hovered_action()
+	if id.begins_with("cpush:"):
+		return id.trim_prefix("cpush:")
+	return view.sector_uid if get_viewport().gui_get_hovered_control() == null else ""
+
+
 func _dress_action(b: Button, id: String, label: String) -> void:
 	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
 	b.tooltip_text = label
-	UiSigns.square(b, UiSigns.tex(ACTION_SIGNS[id]), 54.0)
+	UiSigns.square(b, UiSigns.tex(_action_sign(id)), 54.0)
 	b.add_theme_color_override("icon_normal_color", UiSigns.BLOOD if id in ["cgrab:hold", "cdodge:no"] else UiSigns.JADE)
 	if digit != "":
 		UiSigns.key_cap(b, digit)

@@ -1291,6 +1291,11 @@ func _ink_hit(lane: Motion) -> void:
 	var source: Node3D = Motion.entry(self, who).get("node")
 	if fx == "" or victim == null or not victim.is_visible_in_tree():
 		return
+	if fx == "push":  # не рана: отшатнулся, и глухой удар, если было обо что
+		Motion.react(self, target, source, fx, lane.rush)
+		if str(e.get("kind", "")) != CombatPush.MOVED:
+			Sfx.play_at("body_fall", victim.global_position)
+		return
 	var b: Vector3 = Motion.anchor(self, target)
 	var seen: bool = source != null and source.is_visible_in_tree()
 	var a: Vector3 = Motion.anchor(self, who) if seen else b

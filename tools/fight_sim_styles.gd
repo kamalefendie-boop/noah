@@ -446,13 +446,10 @@ func _worth(uid: String, wounds: int) -> int:
 
 ## Во что влетит враг, если толкнуть его из клетки cell: 2 — огонь, 1 — преграда или боец, 0 — пусто.
 func _push_gain(uid: String, cell: Vector2i) -> int:
-	var at: Vector2i = Combat.pos(c, uid)
-	if Rules.dist(cell, at) != 1:
+	if Rules.dist(cell, Combat.pos(c, uid)) != 1:
 		return 0
-	var beyond: Vector2i = at + (at - cell)
-	if Combat.embers_at(c, beyond):
-		return 2
-	return 1 if not CombatGrid.walkable(beyond, c) or Combat.occupied(c, uid).has(beyond) else 0
+	var plan: Dictionary = CombatPush.outcome(c, uid, cell)
+	return (1 if plan["open"] else 0) + (1 if plan["burns"] else 0)
 
 
 # --- что бот умеет ---------------------------------------------------------------
@@ -609,7 +606,7 @@ func _turn_push() -> void:
 			top = maxi(top, _push_gain(uid, cell))
 		return top * 100 - _nearest(cell))
 	var target: String = _best(func(uid: String) -> int:
-		return 1 + _push_gain(uid, _me()) if Rules.dist(_me(), Combat.pos(c, uid)) == 1 else 0)
+		return 1 + _push_gain(uid, _me()) if CombatPush.can_push(uid) else 0)
 	if target != "":
 		_act(PUSH_ARG % target, "толчок")
 	_stab_best()
