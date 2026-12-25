@@ -381,7 +381,18 @@
       "issue": 649,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "core/settings.gd",
+        "data/camera.json",
+        "scenes/camera_follow.gd",
+        "scenes/pause_page.gd",
+        "tests/test_wound_camera.gd",
+        "tests/test_wound_camera.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-25T12:59:34+00:00"
     },
     "NO-650": {
       "title": "Бой: симуляция ботом: проверить числа новых правил",
