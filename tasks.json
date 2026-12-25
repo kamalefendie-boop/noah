@@ -281,36 +281,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-661": {
-      "title": "Сивый: двуручный топор — обе руки на древке",
-      "issue": 661,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/cast_equipment.gd",
-        "scenes/cast_style.gd",
-        "scenes/cast_preview.gd",
-        "scenes/combat_motion.gd",
-        "duel",
-        "assets/anim/styles.json",
-        "assets/anim/clearance.json",
-        "assets/anim/great_sword.res",
-        "assets/characters/grips.json",
-        "tests/test_two_hand.gd",
-        "tests/test_two_hand.gd.uid",
-        "tests/test_cast_equipment.gd",
-        "tests/test_combat_motion.gd",
-        "docs/cast-styles.md",
-        "docs/animations.md"
-      ],
-      "note": "dbd2f5f82, вместе с NO-662 и NO-663. Одобрено автором 26.12. Идёт полный GUT и CI",
-      "updated": "2026-12-25T22:56:17+00:00",
-      "slot": true,
-      "pr": 670,
-      "merging": true
-    },
     "NO-662": {
       "title": "Сивый: риг Mixamo на полной модели",
       "issue": 662,
