@@ -23,8 +23,9 @@ static func asks(c: Dictionary, uid: String) -> bool:
 	return CombatForce.left(c) >= cost(c, uid) and not cells(c, uid).is_empty()
 
 
+## В дыму замаха не разглядеть: любой удар — как незнакомый (#644).
 static func known(c: Dictionary, uid: String) -> bool:
-	return CombatMemory.seen_count(str(c["id"]), BLOWS, CombatMemory.weapon_kind(c, uid)) > 0
+	return not CombatSmoke.inside(c, Combat.NOAH) and CombatMemory.seen_count(str(c["id"]), BLOWS, CombatMemory.weapon_kind(c, uid)) > 0
 
 
 static func cost(c: Dictionary, uid: String) -> int:
@@ -103,6 +104,7 @@ static func _evade(c: Dictionary, by: String, cell: Vector2i) -> void:
 	var from: Vector2i = CombatGrid.noah(c)
 	Combat.show({"k": "hit", "who": by, "target": Combat.NOAH, "fx": "miss", "from": from})
 	CombatGrid.move_noah(c, cell)
+	CombatSmoke.watch(c)
 	WorldState.noah_heading = Rules.dir_towards(cell, Combat.pos(c, by))
 	WorldState.noah_dir = WorldState.noah_heading
 	WorldState.hidden = false
@@ -131,7 +133,7 @@ static func _caught(c: Dictionary, by: String, id: String) -> void:
 
 ## Ной увидел удар таким оружием — следующий будет знакомым, и в другой жизни тоже.
 static func learn(c: Dictionary, uid: String) -> void:
-	if not CombatMemory.records(c) or str(c["units"][uid]["ai"]) == "ranged":
+	if not CombatMemory.records(c) or str(c["units"][uid]["ai"]) == "ranged" or CombatSmoke.inside(c, Combat.NOAH):
 		return
 	var fights: Dictionary = Head.combat_memory
 	var cid: String = str(c["id"])

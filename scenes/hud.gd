@@ -458,6 +458,8 @@ func _fight_buttons() -> Array[Dictionary]:
 	elif Combat.is_noah_turn():
 		if CombatForce.can_rest():
 			out.append({"id": "crest", "label": "Отдышаться · действие, силы +%d" % CombatForce.rest_gain(c)})
+		elif CombatForce.coughs():
+			out.append({"id": "crest", "label": "Не отдышаться: в дыму кашель", "off": true})
 		for uid: String in Combat.unit_ids(c):
 			if CombatPush.can_push(uid) and Combat.noah_sees(uid):
 				out.append({"id": "cpush:" + uid, "label": "Толкнуть: %s · ПКМ по врагу рядом" % Combat.unit_name(c, uid)})
@@ -541,6 +543,7 @@ func _refresh_buttons() -> void:
 		hover_line.bind(b, str(list[i].get("hint", "")))
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
+		b.disabled = bool(list[i].get("off", false))
 		preload("res://scenes/interactions/glyphs.gd").decorate(b, id)
 		if list[i]["hold"]:
 			_bind_hold(b, list[i])
@@ -619,6 +622,8 @@ func press_button(index: int) -> void:
 	for entry: Dictionary in _buttons:
 		if int(entry["key"]) != index + 1:
 			continue
+		if entry.get("off", false):
+			return
 		if entry["hold"]:
 			_hold.begin(str(entry["id"]), index + 1, entry["bar"])
 		else:

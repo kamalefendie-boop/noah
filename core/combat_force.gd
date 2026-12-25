@@ -79,6 +79,15 @@ static func dash() -> void:
 
 ## Действие хода, шаги остаются. Вторым действием не отдышаться: заплатил бы больше, чем вернул.
 static func can_rest() -> bool:
+	return _wants_rest() and not coughs()
+
+
+## В самом дыму не отдышаться: кашель (#644). Кнопка при этом видна, но погашена.
+static func coughs() -> bool:
+	return _wants_rest() and CombatSmoke.inside(WorldState.combat, Combat.NOAH)
+
+
+static func _wants_rest() -> bool:
 	var c: Dictionary = WorldState.combat
 	return Combat.is_noah_turn() and not bool(c["acted"]) and left(c) < FULL
 

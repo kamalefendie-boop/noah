@@ -37,8 +37,8 @@ static func _noticed(c: Dictionary) -> bool:
 
 ## Начало хода: если враги никого со стороны Ноя в этом бою не видели — бой затихает. true — затих.
 static func maybe_quiet(c: Dictionary) -> bool:
-	if Combat.no_quiet or not bool(c["noah"]) or bool(c["ended"]) or _noticed(c):
-		return false
+	if Combat.no_quiet or not bool(c["noah"]) or bool(c["ended"]) or not (c["smoke"] as Array).is_empty() or _noticed(c):
+		return false  # пока висит дым, ищут: конец будет видно, когда он разойдётся
 	_go_quiet(c)
 	return true
 

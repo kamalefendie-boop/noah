@@ -41,6 +41,8 @@ static func aware(c: Dictionary, target: String, attacker: String, at: Vector2i)
 	if target == Combat.NOAH:
 		return true
 	var tc: Vector2i = Combat.pos(c, target)
+	if attacker == Combat.NOAH and CombatSmoke.lost(c, target, at):
+		return false  # потерял Ноя в дыму и не видел, как тот подошёл
 	if Combat.concealed(c, target, attacker, tc, at) or not Combat.see(c, tc, Rules.dir_towards(tc, at), at):
 		return false
 	return (c["units"][target].get("seen", {}) as Dictionary).has(attacker) or Combat.see(c, tc, Combat.unit_dir(c, target), at)

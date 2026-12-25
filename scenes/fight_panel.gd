@@ -177,7 +177,7 @@ func _force_cost(c: Dictionary) -> int:
 		return 0
 	match _hud.hovered_action():
 		"crest":
-			return -CombatForce.rest_gain(c)
+			return 0 if CombatForce.coughs() else -CombatForce.rest_gain(c)
 		"cfree", "cgrab:free":
 			return CombatForce.free_cost()
 		"chide":

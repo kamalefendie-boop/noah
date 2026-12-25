@@ -779,7 +779,11 @@ func _options(cell: Vector2i, second: bool) -> Array[Array]:
 			out.append([_worth(uid, 2) * 9 / 10 + _push_gain(uid, cell), "push", uid])
 		for item: String in CombatStrikes.throwables():
 			if item != Combat.KNIFE_ITEM and CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)):
-				out.append([(9 if CombatStrikes.item_effect(item) == "oil" else 8) + (4 if _reaches(uid, _me()) else 0), item, uid])
+				var gain: int = 9 if CombatStrikes.item_effect(item) == "oil" else 8
+				if second and CombatStrikes.item_effect(item) != "oil" and Rules.dist(cell, Combat.pos(c, uid)) <= CombatNoah.noah_cells_left() + 1:
+					# Камень отвернёт, дым спрячет: вторым действием — удар по открытому.
+					gain = maxi(gain, _worth(uid, CombatOpen.wounds("light", str(c["units"][uid]["armor"]), true)) * 8 / 10)
+				out.append([gain + (4 if _reaches(uid, _me()) else 0), item, uid])
 	for fa: Dictionary in Combat.field_actions():
 		if Grid.metres(CombatGrid.world(cell, c), fa["cell"]) > 1:
 			continue

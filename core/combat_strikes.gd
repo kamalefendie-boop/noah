@@ -219,6 +219,8 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 		_throw_item(c, uid, item)
 		return
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
+	if reveal:
+		CombatSmoke.reveal(c)
 	Combat.knife_event = {"target": uid, "cell": cell, "part": part, "hit": hit}
 	if not CombatGrid.same(c):
 		Combat.knife_event["offset"] = CombatGrid.center(cell, c) - CombatGrid.center(CombatGrid.noah(c), c)
@@ -282,6 +284,7 @@ static func _noah_hit(c: Dictionary, uid: String) -> void:
 	var n: int = noah_blow(c, uid)
 	(u["seen"] as Dictionary)[Combat.NOAH] = [CombatGrid.noah(c).x, CombatGrid.noah(c).y]
 	WorldState.hidden = false
+	CombatSmoke.reveal(c)
 	CombatMemory.note_turn(c)  # Ной нападает — ход не пустой
 	if n == 0:
 		Combat.tell("Нож не берёт: %s" % u["name"], uid, "не берёт")
@@ -477,7 +480,8 @@ static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Ve
 	var d: int = Rules.dist(Combat.pos(c, a), at)
 	if d < 1 or d > reach(c, a) or (d > 1 and not CombatGrid.clear(c, Combat.pos(c, a), at)):
 		return false
-	if Combat.bush_conceals(c, a, b, Combat.pos(c, a), at):
+	if Combat.bush_conceals(c, a, b, Combat.pos(c, a), at) \
+			or b == Combat.NOAH and at == CombatGrid.noah(c) and CombatSmoke.lost(c, a, at):
 		return false
 	if b == Combat.NOAH and WorldState.hidden and d > CombatGrid.cells(Senses.hidden_view(), c):
 		return false

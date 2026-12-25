@@ -813,6 +813,7 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 					(c["smoke"] as Array).append([cell.x, cell.y, until])
 			for uid: String in unit_ids(c):
 				check_bush_watch(c, uid)
+			CombatSmoke.watch(c)
 			tell("Дым вокруг: %s" % what)
 		"oil":
 			for cell: Vector2i in CombatGrid.area(at, c):
@@ -939,6 +940,7 @@ func begin_turn(c: Dictionary) -> void:
 		if int((k as Array)[2]) > int(c["turn"]):
 			smoke.append(k)
 	c["smoke"] = smoke
+	CombatSmoke.watch(c)
 	if c.has("embers"):
 		var turn_now: int = int(c["turn"])
 		c["embers"] = (c["embers"] as Array).filter(func(k: Array) -> bool: return int(k[2]) > turn_now)
