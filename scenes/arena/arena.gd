@@ -86,7 +86,7 @@ func _on_death_presenting(info: Dictionary) -> void:
 	_view.visible = true
 	_view.hold()
 	_view.play_noah_death(WorldView.death_falls_back(Vector2i(int(at[0]), int(at[1])), int(info.get("dir", 0)),
-			info.get("hit_from", [])), 0.8)
+			info.get("hit_from", [])))
 	_finish("death", FALL_SECONDS)
 
 

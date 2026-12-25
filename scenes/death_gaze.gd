@@ -25,12 +25,12 @@ const REACH_AT: float = 0.92
 const CLOSE: float = 0.74
 const SINK: float = 0.06
 const FAR: float = 3.2
-## Секунда падения, когда удар достаёт Ноя: до неё виден замах, с неё взгляд дёргается. Это настоящие
-## секунды (в монтаже — миг memory.impact); в секундах анимации — hit: повторная смерть идёт быстрее.
+## Секунда падения, когда удар достаёт Ноя: до неё виден замах, с неё взгляд дёргается. В воспоминании —
+## миг memory.impact.
 const HIT: float = 0.23
 
 var _who: Node3D = null
-var hit: float = HIT * 0.6
+var hit: float = HIT
 
 
 func clear() -> void:
