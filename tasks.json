@@ -232,7 +232,7 @@
       "issue": 645,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -256,9 +256,10 @@
         "tests/test_arena.gd",
         "tools/fight_sim_styles.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T21:58:19+00:00",
-      "slot": true
+      "note": "PR #668 на eff1b47628. Враги, 9 пробных боёв, предметы в боях игры. Идут CI.",
+      "updated": "2026-12-25T21:58:28+00:00",
+      "slot": true,
+      "pr": 668
     },
     "NO-646": {
       "title": "Бой: экран боя: всё видно до щелчка",
