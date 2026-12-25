@@ -7,6 +7,8 @@ const SLOT: float = 54.0
 const STEP: float = 62.0
 const LEFT: float = 306.0
 const PIP: float = 7.5
+## Стрелка назад — отмена шага (#648).
+const UNDO: String = '<path d="M7 12h13a7 7 0 0 1 0 14h-8" fill="none" stroke-width="3.4" stroke-linecap="round"/><path d="M13 4v16L3 12z"/>'
 
 var view: WorldView
 var _hud: Hud
@@ -33,6 +35,15 @@ func setup(hud: Hud) -> void:
 	_states = _row(6)
 	resized.connect(_layout)
 	visibility_changed.connect(_layout)
+
+
+static func undo_sign() -> Texture2D:
+	var image: Image = Image.new()
+	var svg: String = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g fill="#fff" stroke="#fff" stroke-width="0">%s</g></svg>' % UNDO
+	if image.load_svg_from_string(svg, float(UiSigns.SIDE) / 32.0) != OK:
+		return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## Сколько таких вещей — в углу ячейки.
@@ -71,6 +82,7 @@ func _layout() -> void:
 	_things.size.y = SLOT
 	_states.position = Vector2(131, size.y - 34)
 	_hud.place_combat_button(_hud.end_turn_btn, Vector2(size.x - SLOT - 26.0, y), size)
+	_hud.place_combat_button(_hud.undo_btn, Vector2(size.x - SLOT - 26.0 - STEP, y), size)
 	queue_redraw()
 
 
