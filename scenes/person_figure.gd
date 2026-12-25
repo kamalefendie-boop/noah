@@ -42,6 +42,9 @@ var fall: FallPose
 var _key: String = ""
 var _style: String = ""
 var _ground: Ground
+## Качка пьяного; у кого она есть — styles.json → tipsy.
+var tipsy: Tipsy
+var _code: String = ""
 var civilian := false
 var _last_pos: Vector3 = Vector3.ZERO
 var _speed: float = 0.0
@@ -171,6 +174,10 @@ func build_model(node: Node3D, key: String, order: int = 0, printed: bool = fals
 	_style = Style.role(key,identity)
 	civilian = _style in Style.data.civilians
 	_anim.add_animation_library(&"", Style.movement(_anim,_style))
+	if identity in Style.data.tipsy:
+		_code = identity
+		tipsy = Tipsy.new()
+		tipsy.install(sk, _anim)
 	_ground = Ground.new()
 	_ground.install(sk, _anim)
 	fall = FallPose.new()
@@ -316,11 +323,15 @@ func animate(delta: float, dead: bool, combatant: bool = false) -> void:
 		var speed: float = 0.0 if moved > NoahFigure.TELEPORT_M else moved / delta
 		_speed = speed
 	var want: StringName = anim_for(_speed)
+	if tipsy != null:
+		tipsy.update(0 if combatant or not WorldState.npcs.has(_code) else int(WorldState.npc_state(_code, "drunk")), delta)
 	if combatant and not civilian and want == NoahFigure.ANIM_IDLE:
 		WorldView.Motion.ready(_anim, equipment != null and equipment.is_bow(), equipment.weapon if equipment != null else "")
 		return
 	if want == NoahFigure.ANIM_IDLE:
 		_anim.speed_scale = 1.0
+		if tipsy != null and tipsy.level > 0:
+			want = tipsy.idle()
 		if _anim.current_animation != String(want):
 			_anim.play(want, ANIM_BLEND)
 		return
@@ -346,7 +357,7 @@ func rest_out_of_sight(peaceful: bool) -> void:
 	if _anim == null:
 		return
 	var sleep_now := peaceful and not _node.is_visible_in_tree() and not _dead \
-			and _anim.assigned_animation in [&"idle", &"walk", &"run"] \
+			and (_anim.assigned_animation in [&"idle", &"walk", &"run"] or _anim.assigned_animation.begins_with("tipsy/")) \
 			and _anim.callback_mode_process != AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if sleep_now == _resting or (sleep_now and not _anim.active):
 		return
