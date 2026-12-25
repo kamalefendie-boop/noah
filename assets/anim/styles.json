@@ -46,6 +46,7 @@
     "shield_cut": 0.45
   },
   "recordings": {
+    "sivy": {"idle":"great_idle","boss_swing":"great_chop","alt_boss_swing":"great_heave","boss_front":"great_hit_b","boss_back":"great_hit_a","boss_left":"great_hit_a","boss_right":"great_hit_b"},
     "noah": {"idle":"knife_idle","stabbing":"rear_forward","knife_cut":"lead_forward","knife_thrust":"rear_reverse"},
     "yon": {"idle":"knife_idle","knife_thrust":"rear_reverse","knife_cut":"rear_forward"},
     "shchuka": {"idle":"knife_idle","knife_thrust":"lead_forward","knife_cut":"rear_forward"},
@@ -64,7 +65,7 @@
     "archer": "quick_shot",
     "goblin_archer": "quick_shot",
     "spearman": "mega_spear",
-    "sivy": "boss_swing"
+    "sivy": "great_heave"
   },
   "step_width_cm": {
     "matilda": {"idle":31,"walk":21,"run":19},

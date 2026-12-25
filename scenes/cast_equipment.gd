@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 
 const DIRECTORY: String = "res://assets/weapons/"
 const Handling = preload("res://duel/handling.gd")
+const TwoHand = preload("res://duel/two_hand.gd")
 ## Куда на щите поставить метку попадания. Позу и оружие точка не меняет: рука идёт по записи (#540).
 var aim_world: Vector3
 var aiming := false
@@ -199,6 +200,7 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 	var recorded: bool = pulling or (player != null and (player.assigned_animation.begins_with("fight/") or player.assigned_animation.begins_with("arms/")) \
 			and preload("res://scenes/cast_style.gd").data.recordings.has(player.get_meta(&"cast_style", "")))
 	var free_recorded := recorded or (player != null and player.assigned_animation.begins_with("fight/") and weapon in ["sword","falchion","heavy_axe"])
+	var both := TwoHand.weight(player) if weapon == "heavy_axe" and not preserve_free_pose else 0.
 	if free_recorded and offhand == null and not is_bow():
 		Pose.support(sk, "Left", "free")
 		Pose.fingers(sk, "Left", Pose.axes(sk,"Left"), "open", .74)
@@ -271,6 +273,10 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 		# Ограничиваем итоговое вращение кисти, сохраняя хват.
 		_smooth_hands(sk)
 		right = _palm(sk, "Right", grip)
+	if both >= 1.:
+		main.transform = TwoHand.hold(self, sk, right, both).scaled_local(Vector3.ONE * item_scale)
+		_fall(sk)
+		return
 	if weapon in ["axe","heavy_axe"] and free_recorded:
 		# У обоих топоров режущая кромка со стороны +Z. На обратном
 		# замахе доворачиваем круглое топорище до начала рубки.
@@ -304,7 +310,7 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			var at := player.get_animation(player.assigned_animation).get_marker_time(&"grip")
 			var w := smoothstep(at-.18,at,player.current_animation_position)
 			right = Handling.clear_draw(sk,right,length*item_scale,back,weapon=="heavy_axe",w)
-		elif not pulling and not (offhand != null and recorded and clip.ends_with("melee_attack_horizontal")):
+		elif not pulling and both <= 0. and not (offhand != null and recorded and clip.ends_with("melee_attack_horizontal")):
 			right = Handling.clear_face(sk,right,length*item_scale,back)
 	if free_recorded:
 		right = _fit_grip(sk,right)
@@ -340,6 +346,8 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			var at := player.get_animation(player.assigned_animation).get_marker_time(&"grip")
 			var flat := 1. - smoothstep(at+.07, at+.39, player.current_animation_position)
 			right.basis *= Basis(Vector3.UP, PI*.5*flat)
+	if both > 0.:
+		right = TwoHand.hold(self, sk, right, both)
 	main.transform = right.scaled_local(Vector3.ONE * item_scale)
 	if offhand != null:
 		if preserve_free_pose or (player != null and Fall.SECONDS.has(player.assigned_animation)):

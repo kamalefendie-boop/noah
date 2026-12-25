@@ -371,7 +371,8 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 	if heavy != null and heavy.weapon == "heavy_axe" and result != "miss":
 		var incoming := actor.global_basis.z if source == null else actor.global_position.direction_to(source.global_position)
 		var clip_name := heavy_hit(actor.global_basis.inverse() * incoming)
-		play(data, clip_name, HEAVY.get_animation(clip_name).length / faster)
+		_install(player(data))
+		play(data, clip_name, player(data).get_animation("fight/" + clip_name).length / faster)
 		return
 	var side: float = 0.0
 	if source != null:
@@ -596,10 +597,10 @@ func begin(view: WorldView, e: Dictionary) -> void:
 			contact = duration * .266
 	elif clip in [SPEAR, CHOP]:
 		var action := library().get_animation(clip)
-		if alternate:
+		if mixer != null:
 			_install(mixer)
-			action = mixer.get_animation("fight/alt_" + clip)
-		duration = 1.02 if alternate and clip == CHOP else action.length
+			action = mixer.get_animation("fight/" + ("alt_" if alternate else "") + clip)
+		duration = action.length
 		contact = action.get_marker_time(&"contact") * duration / action.length
 		cue = contact - 0.10
 	elif clip == BAYONET:

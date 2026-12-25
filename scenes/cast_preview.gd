@@ -14,7 +14,7 @@ const LOADOUTS: Dictionary = {
 	"goblin_scavenger": ["", "skill/crawl"],
 	"knight": ["sword", "lite_sword_and_shield_pack_sword_and_shield_attack_4"],
 	"horst": ["sword", "pro_melee_axe_pack_standing_melee_attack_horizontal"],
-	"sivy": ["heavy_axe", "boss/boss_swing"],
+	"sivy": ["heavy_axe", "great/great_chop"],
 	"beggar": ["axe", "pro_melee_axe_pack_standing_melee_attack_horizontal"],
 	"noah": ["thrower", "idle"],
 	"spearman": ["spear", "polearm/polearm_thrust"],
@@ -86,7 +86,7 @@ func show_model(index: int) -> void:
 	mixer.add_animation_library(&"", load("res://assets/anim/humanoid/humanoid.tres") as AnimationLibrary)
 	mixer.add_animation_library(&"stock", stock)
 	mixer.add_animation_library(&"polearm", Equipment.POLEARMS)
-	mixer.add_animation_library(&"boss", preload("res://scenes/combat_motion.gd").library())
+	mixer.add_animation_library(&"great", preload("res://scenes/cast_style.gd").GREAT)
 	equipment = null
 	scavenger = null
 	inspect_left = false
