@@ -220,7 +220,18 @@
       "issue": 636,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "scenes/death_trace.gd",
+        "scenes/death_moment.gd",
+        "scenes/death_moment.gd.uid",
+        "data/death_trace.json",
+        "tests/test_death_trace.gd",
+        "docs/code-notes.md"
+      ],
+      "note": "",
+      "updated": "2026-12-25T12:11:03+00:00"
     }
   }
 }
