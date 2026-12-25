@@ -322,6 +322,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-648": {
+      "title": "Бой: отмена шага",
+      "issue": 648,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
