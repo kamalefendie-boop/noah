@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-641 · Слияние и проверка main — NO-641
+Места PR · Codex 1/3: NO-649 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,11 +33,10 @@
 | [NO-630](https://github.com/kamalefendie-boop/noah/issues/630) | Обучение: в «Срок», урок про взгляд, предмет в первом бою | Пауза | agent-864c8a764cfd3b92 | Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630 · data/grey, data/srok, core/prologue.gd, core/combat_lessons.gd, scenes/tutorial_focus.gd, scenes/combat_hud.gd, tests/test_grey_prologue.gd, tests/test_prologue_fight.gd, tests/test_tutorial_focus.gd, tests/test_srok.gd, tests/test_srok_tutorial.gd, tests/test_srok_tutorial.gd.uid, docs/world-system.md |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно · ждёт NO-630 | — |  |
-| [NO-641](https://github.com/kamalefendie-boop/noah/issues/641) | Бой: уворот: ответ в момент удара | На ревью | agent-733f1fce8ed5b04f | [PR #660](https://github.com/kamalefendie-boop/noah/pull/660) · PR #660. Уворот: удар ждёт ответа. Идут полный прогон, снимки и пути. · core/combat.gd, core/combat_dodge.gd, core/combat_force.gd, core/combat_noah.gd, core/combat_schema.gd, core/combat_strikes.gd, core/combat_undo.gd, core/world.gd, data/combat.json, scenes/action_keys.gd, scenes/combat_motion.gd, scenes/dodge_prompt.gd, scenes/fight_panel.gd, scenes/hud.gd, scenes/main.gd, scenes/world_view.gd, tests/test_combat.gd, tests/test_combat_ai.gd, tests/test_combat_dodge.gd, tests/test_combat_motion.gd, tests/test_combat_reactions.gd, tests/test_combat_undo.gd, tests/test_battle_forecast.gd, tests/test_combat_12_13.gd, tests/test_combat_grid.gd, tests/test_combat_tell.gd, tools/fight_sim_styles.gd, tools/fuzz_combat_impl.gd, tools/fuzz_loop_impl.gd |
 | [NO-642](https://github.com/kamalefendie-boop/noah/issues/642) | Бой: толчок: важно, что у врага за спиной | В работе | agent-733f1fce8ed5b04f | core/combat_push.gd, core/combat_push.gd.uid, scenes/push_preview.gd, scenes/push_preview.gd.uid, tests/test_combat_push.gd, tests/test_combat_push.gd.uid |
 | [NO-643](https://github.com/kamalefendie-boop/noah/issues/643) | Бой: нож, камень, масло: у каждой вещи своё дело | Свободно | — |  |
-| [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
-| [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
+| [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643 | — |  |
+| [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно · ждёт NO-642 | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | На ревью | codex-b8aeec422a390123 | [PR #658](https://github.com/kamalefendie-boop/noah/pull/658) · Камера 6718af9f, 2176/2176 и CI зелёные на 42782ae9. Видео ждёт оценки. #639 слита. Дальше #640–642, бот #650, свежая main. · core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |

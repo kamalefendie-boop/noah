@@ -233,50 +233,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-641": {
-      "title": "Бой: уворот: ответ в момент удара",
-      "issue": 641,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_dodge.gd",
-        "core/combat_force.gd",
-        "core/combat_noah.gd",
-        "core/combat_schema.gd",
-        "core/combat_strikes.gd",
-        "core/combat_undo.gd",
-        "core/world.gd",
-        "data/combat.json",
-        "scenes/action_keys.gd",
-        "scenes/combat_motion.gd",
-        "scenes/dodge_prompt.gd",
-        "scenes/fight_panel.gd",
-        "scenes/hud.gd",
-        "scenes/main.gd",
-        "scenes/world_view.gd",
-        "tests/test_combat.gd",
-        "tests/test_combat_ai.gd",
-        "tests/test_combat_dodge.gd",
-        "tests/test_combat_motion.gd",
-        "tests/test_combat_reactions.gd",
-        "tests/test_combat_undo.gd",
-        "tests/test_battle_forecast.gd",
-        "tests/test_combat_12_13.gd",
-        "tests/test_combat_grid.gd",
-        "tests/test_combat_tell.gd",
-        "tools/fight_sim_styles.gd",
-        "tools/fuzz_combat_impl.gd",
-        "tools/fuzz_loop_impl.gd"
-      ],
-      "note": "PR #660. Уворот: удар ждёт ответа. Идут полный прогон, снимки и пути.",
-      "updated": "2026-12-25T19:46:09+00:00",
-      "slot": true,
-      "pr": 660,
-      "merging": true
-    },
     "NO-642": {
       "title": "Бой: толчок: важно, что у врага за спиной",
       "issue": 642,
@@ -306,8 +262,7 @@
       "title": "Бой: дым как обман: удар из дыма, ложный след",
       "issue": 644,
       "after": [
-        "NO-643",
-        "NO-641"
+        "NO-643"
       ],
       "manual": false,
       "state": "free"
@@ -315,9 +270,7 @@
     "NO-645": {
       "title": "Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда",
       "issue": 645,
-      "after": [
-        "NO-641"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
