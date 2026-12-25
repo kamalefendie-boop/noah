@@ -384,7 +384,18 @@
       "issue": 663,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/anim/drunk.res",
+        "scenes/tipsy.gd",
+        "scenes/tipsy.gd.uid",
+        "scenes/person_figure.gd",
+        "tests/test_tipsy.gd",
+        "tests/test_tipsy.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-25T20:34:19+00:00"
     }
   }
 }
