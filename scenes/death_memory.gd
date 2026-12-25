@@ -1,5 +1,6 @@
 extends RefCounted
-## Монотонная шкала воспоминания. До удара держим только скользящее окно в памяти.
+## Воспоминание идёт один к одному со съёмкой, без замедлений (решение автора 25.12.2026).
+## До удара держим только скользящее окно в памяти.
 var frames: Array[Dictionary] = []
 var clock: float = 0.0
 var due: float = 0.0
@@ -8,7 +9,6 @@ var impact: float = 0.0
 var finish: float = 0.0
 var duration: float = 0.0
 var _config: Dictionary
-var _start: float
 
 
 func _init(config: Dictionary) -> void:
@@ -48,7 +48,7 @@ func flush_one(dir: String) -> String:
 
 
 ## Секунды клипа относительно удара. Короткая жизнь и пропущенные кадры сохраняют порядок.
-func edit(paths: Array[String], repeat: bool) -> Array[float]:
+func edit(paths: Array[String]) -> Array[float]:
 	var times: Array[float] = []
 	if paths.size() < 2 or not paths[0].get_file().begins_with("p"):
 		return []
@@ -68,26 +68,13 @@ func edit(paths: Array[String], repeat: bool) -> Array[float]:
 		last = t
 	if last <= 0.0 or times[0] >= 0.0:
 		return []
-	# Из прошлого показываем только миг перед ударом: столько, сколько влезает в lead при скорости rush.
-	_start = maxf(times[0], -float(_config.rush) * float(_config.lead_repeat if repeat else _config.lead))
-	lead = minf(-_start / float(_config.rush), float(_config.lead_repeat if repeat else _config.lead))
-	impact = lead + float(_config.hit_span) / float(_config.slow)
-	finish = float(_config.repeat_length if repeat else _config.length) - float(_config.hold)
+	# Из прошлого показываем только миг перед ударом; что было раньше, пролетает на первом кадре.
+	lead = minf(-times[0], float(_config.lead))
+	impact = lead + minf(float(_config.hit_span), last * 0.25)
+	finish = lead + last
 	duration = finish + float(_config.hold)
-	var span: float = minf(float(_config.hit_span), last * 0.25)
-	var linger: float = minf(float(_config.hand_span), last * 0.25)
-	# Падение идёт в своём темпе; остаток до конца — последнему, что Ной видел.
-	var slow_at: float = minf(finish - linger / float(_config.slow), impact + (last - linger - span) / float(_config.pace))
 	for i: int in times.size():
-		var t: float = times[i]
-		if t <= 0.0:
-			times[i] = maxf(remap(t, _start, 0.0, 0.0, lead), 0.00001 * float(i))
-		elif t < span:
-			times[i] = remap(t, 0.0, span, lead, impact)
-		elif t < last - linger:
-			times[i] = remap(t, span, last - linger, impact, slow_at)
-		else:
-			times[i] = remap(t, last - linger, last, slow_at, finish)
+		times[i] = maxf(times[i] + lead, 0.00001 * float(i))
 	return times
 
 

@@ -187,3 +187,20 @@ func test_the_look_follows_the_body_without_jerks() -> void:
 		if i > 0:
 			assert_lt(rad_to_deg(was.get_rotation_quaternion().angle_to(eye.global_basis.get_rotation_quaternion())), 4.0, "кадр %d" % i)
 		was = eye.global_basis
+
+
+## Лужа ложится под рану, а не под ноги: место раны — над телом лежащего (#626).
+func test_the_wound_is_in_the_middle_of_the_lying_body() -> void:
+	for back: bool in [true, false]:
+		var f: NoahFigure = await _figure()
+		if f.get("_noah_anim") == null:
+			pass_test("модели нет — капсула")
+			return
+		assert_false(f.wound().is_finite())
+		f.play_noah_death(back)
+		await _at(f, 2.0)
+		var limbs: Dictionary = (f.get("_own_body") as OwnBody).get("_limbs")
+		var flat: Vector3 = Vector3(1.0, 0.0, 1.0)
+		var at: Vector3 = f.wound() * flat
+		assert_lt(at.distance_to((limbs["Hips"] as Node3D).global_position * flat), 0.2, "у пояса")
+		assert_gt(at.distance_to((limbs["LeftFoot"] as Node3D).global_position * flat), 0.35, "не под ногами")

@@ -32,17 +32,17 @@ const DUST_FADE: float = 0.75
 const JOLT: float = 9.0
 const DROP: float = 0.07
 ## Удар рукой или оружием виден, если убийца не дальше (м). Клип удара ведём по секундам падения: контакт —
-## на DeathGaze.hit, скорость BLOW_PACE. Метит под камеру (AIM_LOW — на столько ниже глаз).
+## на DeathGaze.hit, скорость клипа обычная. Метит под камеру (AIM_LOW — на столько ниже глаз).
 const ARM: float = 3.2
-const BLOW_PACE: float = 1.6
 ## Сколько крови по способу смерти (0..1). Нет в списке — крови и толчка нет: петля, яд, вода, огонь.
 const BLOOD: Dictionary = {"blade": 1.0, "arrow": 0.8, "beating": 0.4, "fall": 0.4}
+## От чего под телом остаётся лужа (WorldView.pool_under_noah).
+const POOLS: Array[String] = ["blade", "arrow"]
 const AIM_LOW: float = 0.17
 ## Ударив, убийца остаётся на месте и плавно возвращается в стойку: за сколько секунд клипа до конца удара
-## начинается переход, сколько он длится и как быстро потом идёт стойка (дышит) относительно секунд падения.
+## начинается переход и сколько он длится.
 const EASE_FROM: float = 0.35
 const EASE: float = 0.6
-const GUARD_PACE: float = 2.0
 ## Смотрит чуть ниже глаз Ноя, исподлобья.
 const CHIN: float = 0.30
 const BLOWS: Dictionary = {"": WorldView.Motion.PUNCH, "axe": WorldView.Motion.SLASH, "sword": WorldView.Motion.SLASH,
@@ -60,7 +60,7 @@ var _blade: AnimationPlayer = null
 var _bleeds: float = 0.0
 var _strike: String = ""
 var _guard: String = ""
-## Секунда падения прошлого кадра: стойку ведём сами, показ замедлен.
+## Секунда падения прошлого кадра: стойку ведём сами, вместе с падением.
 var _seen: float = -1.0
 var _steel: Array[ShaderMaterial] = []
 var _contact: float = 0.0
@@ -140,14 +140,14 @@ func _swing(t: float, hit: float) -> void:
 	var passed: float = maxf(t - _seen, 0.0) if _seen >= 0.0 else 0.0
 	_seen = t
 	if _blade.current_animation == _strike:
-		var at: float = _contact + (t - hit) * BLOW_PACE
+		var at: float = _contact + t - hit
 		if at < _blade.current_animation_length - EASE_FROM or _guard == "":
 			_blade.seek(clampf(at, 0.0, _blade.current_animation_length - 0.02), true)
 			return
 		if is_instance_valid(_gear):
 			_gear.aiming = false
 		_blade.play(_guard, EASE)
-	_blade.advance(passed * GUARD_PACE)
+	_blade.advance(passed)
 
 
 ## Сколько крови на секунде t: брызги сразу, потом рана мокнет.

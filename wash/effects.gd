@@ -152,6 +152,21 @@ func spill(pos: Vector3, key: String, death: bool = false) -> Mark:
 	return mark
 
 
+## Кровь под упавшим Ноем (#626): та же лужа, что под убитыми, но растекается медленнее — показ смерти замедлен.
+## Камера глаз её не видит: в последнем взгляде крови хватает своей. На воде лужи нет.
+func bleed(at: Vector3, key: String) -> Mark:
+	if Senses.floor_at(Vector2i(floori(at.x), floori(at.z))) == "water" \
+			or (camp != null and camp.get("floor_view").on_ford(Vector2(at.x, at.z))):
+		return null
+	var mark := spill(at, key)
+	if mark.impression == null:
+		return null
+	mark.impression._fps = float(cfg.noah_pool_fps)
+	for part: VisualInstance3D in mark.find_children("*", "VisualInstance3D", true, false):
+		part.layers = 1 << (WorldView.DARK_LAYER - 1)
+	return mark
+
+
 func after_fall(actor: Node3D, sk: Skeleton3D, key: String, seconds: float) -> void:
 	# Упавшая грудь часто дальше клетки, в которой начался удар.
 	var sample := [actor.global_position]

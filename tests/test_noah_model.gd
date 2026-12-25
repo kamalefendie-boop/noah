@@ -579,8 +579,8 @@ func test_short_show_plays_from_the_start_through_the_last_pose() -> void:
 		assert_true(show.begin({"new": false, "cell": [0, 0], "dir": 0, "hit_from": [1 if back else -1, 0]}, view))
 		assert_eq(player.current_animation, "death_back" if back else "death_forward")
 		assert_almost_eq(player.current_animation_position, 0.0, 0.001)
-		var duration: float = DeathShow.dying_seconds(false)
-		assert_lte(player.current_animation_length / player.speed_scale, duration + 0.001)
+		var duration: float = DeathShow.dying_seconds()
+		assert_lte(player.current_animation_length, duration + 0.001)
 		if back:
 			var start: Transform3D = view.noah_eye_anchor().transform
 			player.seek(player.current_animation_length, true)

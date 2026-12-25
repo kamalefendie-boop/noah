@@ -51,6 +51,10 @@ var _live: WorldView
 var _cfg: Dictionary
 var _silent: float = 0.0
 var _landed: bool = false
+## Лужа под раной (#626): появилась ли, где она. Тело ещё проскальзывает после удара о землю — ждём, пока ляжет.
+const POOL_AFTER: float = 0.2
+var _bled: bool = false
+var _pool: WorldView.Wash.Mark = null
 var _edited: bool = false
 var _repeat: bool = false
 var _awake: float = 0.0
@@ -193,8 +197,9 @@ static func check_eyes() -> Array[String]:
 		if not (d.get(key) is float) or float(d[key]) <= 0.0:
 			return errors + (["death_show.json: eyes.%s — число больше 0" % key] as Array[String])
 	for key: String in ["closed", "closed_repeat"]:
-		if float(d.rise) >= float(d[key]) or float(d[key]) >= num("memory", "repeat_length") - num("memory", "hold"):
-			errors.append("death_show.json: eyes.%s — внутри воспоминания и дольше eyes.rise" % key)
+		# Веки проступают уже над лежащим Ноем: раньше они закрыли бы само падение.
+		if float(d.rise) >= float(d[key]) or float(d[key]) >= num("dying", "fade_end" if key == "closed_repeat" else "fade_end_new"):
+			errors.append("death_show.json: eyes.%s — дольше eyes.rise и короче показа лежащего Ноя" % key)
 	if float(d.half) + float(d.look) >= num("motif", "cut") + num("motif", "heart"):
 		errors.append("death_show.json: eyes.half и eyes.look длиннее звука возврата до удара сердца")
 	if float(d.repeat_pace) > 1.0:
@@ -210,15 +215,14 @@ static func check_eyes() -> Array[String]:
 static func check() -> Array[String]:
 	var errors: Array[String] = []
 	var need: Dictionary = {
-		"dying": ["new_seconds", "repeat_seconds", "slow_new", "slow_repeat", "muffle_hz", "muffle_db",
+		"dying": ["seconds", "muffle_hz", "muffle_db",
 				"capture_fps", "eye_size", "live_size", "ink_strength", "fade_delay", "fade_end", "fade_delay_new", "fade_end_new"],
 		"flashback": ["base_seconds", "per_stage_seconds", "max_seconds", "fade_seconds", "max_flips_per_second",
 				"replay_speed", "last_cut_factor", "last_min_frames", "ink_strength", "blur_px", "shadow_lift"],
 		"calm": ["cut_seconds", "blend_seconds"],
-		"memory": ["history", "fps", "max_source", "rush", "slow", "lead", "lead_repeat", "hit_span",
-				"hand_span", "pace", "hold", "length", "repeat_length", "silence", "short_silence", "wake", "short_wake",
+		"memory": ["history", "fps", "max_source", "lead", "hit_span", "hold", "silence", "short_silence", "wake", "short_wake",
 				"close_size", "death_size", "face_height", "fall_follow", "inertia", "calm_volume",
-				"fast_breath", "recall_gain", "recall_pitch", "shake", "shoulder_lift", "light_in", "max_edit"],
+				"fast_breath", "recall_gain", "recall_pitch", "shake", "shoulder_lift", "light_in"],
 		"phantom": ["seconds"],
 	}
 	for section: String in need:
@@ -239,21 +243,15 @@ static func check() -> Array[String]:
 		for field: String in need.memory:
 			if float(memory[field]) <= 0.0:
 				errors.append("death_show.json: memory.%s должно быть положительным" % field)
-		if float(memory.history) * float(memory.fps) > 90.0 or float(memory.length) + fade_seconds() > float(memory.max_edit) + 0.00001:
-			errors.append("death_show.json: слишком длинная запись или флешбек")
-		if float(memory.slow) > 0.0:
-			var reserved: float = (float(memory.hit_span) + float(memory.hand_span)) / float(memory.slow) + float(memory.hold)
-			if (float(memory.repeat_length) > float(memory.length)
-					or float(memory.repeat_length) <= reserved + float(memory.lead_repeat)
-					or float(memory.length) <= reserved + float(memory.lead)):
-				errors.append("death_show.json: для падения между замедлениями не осталось времени")
+		if float(memory.history) * float(memory.fps) > 90.0 or float(memory.lead) > float(memory.history):
+			errors.append("death_show.json: слишком длинная запись")
 		for kind: String in ["", "_new"]:
 			if num("dying", "fade_delay" + kind) < 0.0 or num("dying", "fade_delay" + kind) >= num("dying", "fade_end" + kind):
 				errors.append("death_show.json: неверное время затухания после приземления (fade_delay%s)" % kind)
 		if num("dying", "capture_fps") < 1.0 or num("dying", "capture_fps") > 30.0:
 			errors.append("death_show.json: частота записи от 1 до 30 кадров/с")
 		var speed: float = num("flashback", "replay_speed")
-		if speed <= 0.0 or maxf(dying_seconds(true), dying_seconds(false)) / speed + fade_seconds() > 3.0:
+		if speed <= 0.0 or dying_seconds() / speed + fade_seconds() > 3.0:
 			errors.append("death_show.json: повтор с затуханием должен уложиться в три секунды")
 		for section: String in ["dying", "flashback"]:
 			if num(section, "ink_strength") < 0.0 or num(section, "ink_strength") > 1.0:
@@ -275,9 +273,9 @@ static func check() -> Array[String]:
 	return errors
 
 
-## Исходная шкала анимации в секундах. Съёмка заканчивается при полном затемнении.
-static func dying_seconds(is_new: bool) -> float:
-	return num("dying", "new_seconds" if is_new else "repeat_seconds")
+## За сколько секунд сгущаются чернила и глохнет звук. Съёмка заканчивается при полном затемнении.
+static func dying_seconds() -> float:
+	return num("dying", "seconds")
 
 
 ## Кадры последних скольких смертей хранятся на диске.
@@ -466,6 +464,8 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 		return false
 	_info = info.duplicate(true)
 	_landed = false
+	_bled = false
+	_pool = null
 	_silent = 0.0
 	_calm = Settings.calm_flashback_on()
 	_repeat = not bool(info.get("new", false))
@@ -476,7 +476,7 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 		view.figure.recovery.stress = float(_stress) / 3.0
 	_view = view
 	var is_new: bool = bool(info.get("new", false))
-	_len = dying_seconds(is_new)
+	_len = dying_seconds()
 	_t = 0.0
 	_next_sample = 0
 	_paths = []
@@ -485,13 +485,11 @@ func begin(info: Dictionary, view: WorldView) -> bool:
 	var cell: Array = info.get("cell", [0, 0])
 	var back: bool = WorldView.death_falls_back(Vector2i(int(cell[0]), int(cell[1])), int(info.get("dir", 0)),
 			info.get("hit_from", []))
-	var speed: float = num("dying", "slow_new" if is_new else "slow_repeat")
-	# Скорость зависит от исходной длины показа, а не от момента затемнения.
-	speed = maxf(speed, view.noah_death_length(back) / _len)
-	view.play_noah_death(back, speed)
-	# Убираем неподвижный хвост, сохраняя скорость клипа и момент удара о землю.
-	_contact = view.figure.landing / speed
-	# Первая смерть идёт медленнее: гаснет позже, чтобы вскинутые падением ноги успели лечь и не закрывали убийцу.
+	# Падение идёт с обычной скоростью и у новой, и у повторной смерти: замедление раздражало и выставляло
+	# напоказ мелкие нестыковки (решение автора 25.12.2026).
+	view.play_noah_death(back)
+	_contact = view.figure.landing
+	# Гаснет не сразу, чтобы вскинутые падением ноги успели лечь и не закрывали убийцу.
 	_fade_from = _contact + num("dying", "fade_delay_new" if is_new else "fade_delay")
 	_fade_end = _contact + num("dying", "fade_end_new" if is_new else "fade_end")
 	# Пыль от падения тела (#179, шаг 3).
@@ -551,9 +549,14 @@ func _advance_dying(delta: float) -> void:
 	_ink_mat.set_shader_parameter("shock", 0.0 if _calm else exp(-_t * 6.5))
 	if _sound != null:
 		_sound.muffle(p, darkness)
-	if not _landed and _t >= _contact and _sound != null:
-		_sound.cue("ground")
+	if not _landed and _t >= _contact:
 		_landed = true
+		if _sound != null:
+			_sound.cue("ground")
+	if not _bled and _t >= _contact + POOL_AFTER and is_instance_valid(_view):
+		_bled = true
+		_pool = _view.pool_under_noah()
+	_keep_blood_red()
 	if is_instance_valid(_view) and _view.figure.recovery != null and not _calm:
 		_view.figure.recovery.fall = p
 	if _eye != null and is_instance_valid(_view):
@@ -567,6 +570,26 @@ func _advance_dying(delta: float) -> void:
 			_eye.global_transform = xf
 	if _vp == null and _t >= _fade_end:
 		_end_dying()
+
+
+## Цвет уходит из всего, кроме лужи: чернильному шейдеру нужны её рисунок и место на экране. Камера без
+## перспективы, поэтому хватает трёх точек.
+func _keep_blood_red() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null or not is_instance_valid(_pool) or not is_instance_valid(_pool.impression):
+		_ink_mat.set_shader_parameter("blood", 0.0)
+		return
+	var decal: Decal = _pool.impression._decal
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var mid: Vector3 = decal.global_position
+	var at: Vector2 = cam.unproject_position(mid) / screen
+	var ground: Transform2D = Transform2D(cam.unproject_position(mid + Vector3.RIGHT * decal.size.x) / screen - at,
+			cam.unproject_position(mid + Vector3.BACK * decal.size.z) / screen - at, Vector2.ZERO).affine_inverse()
+	_ink_mat.set_shader_parameter("blood_at", at)
+	_ink_mat.set_shader_parameter("blood_u", Vector2(ground.x.x, ground.y.x))
+	_ink_mat.set_shader_parameter("blood_v", Vector2(ground.x.y, ground.y.y))
+	_ink_mat.set_shader_parameter("blood_stamp", decal.texture_albedo)
+	_ink_mat.set_shader_parameter("blood", 1.0)
 
 
 ## Считываем уже отрисованный вид. При просадке FPS не пишем один кадр несколько раз.
@@ -842,7 +865,7 @@ func play_flashback(n: int = -1) -> bool:
 	_motif_played = false
 	_echoes.clear()
 	if not _calm:
-		_times = _memory.edit(last, _repeat)
+		_times = _memory.edit(last)
 		_edited = not _times.is_empty()
 		if not _edited:
 			_times = replay_times(last)
