@@ -42,3 +42,4 @@
 | [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
 | [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно · ждёт NO-640, NO-642 | — |  |
+| [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | Свободно | — |  |
