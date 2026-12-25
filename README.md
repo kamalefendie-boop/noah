@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-644 · Слияние и проверка main — NO-644
+Места PR · Codex 1/3: NO-649 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,11 +32,10 @@
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно | — |  |
-| [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | На ревью | agent-733f1fce8ed5b04f | [PR #667](https://github.com/kamalefendie-boop/noah/pull/667) · PR #667 на e01af07e1b. Дым: удар из дыма, ложный след. Идут CI, снимки, пути. · core/combat.gd, core/combat_ai.gd, core/combat_dodge.gd, core/combat_fatigue.gd, core/combat_force.gd, core/combat_noah.gd, core/combat_open.gd, core/combat_schema.gd, core/combat_smoke.gd, core/combat_smoke.gd.uid, core/combat_strikes.gd, scenes/fight_panel.gd, scenes/hud.gd, tests/test_combat_smoke.gd, tests/test_combat_smoke.gd.uid, tools/fight_sim_styles.gd |
 | [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | На ревью | codex-b8aeec422a390123 | [PR #658](https://github.com/kamalefendie-boop/noah/pull/658) · Камера 6718af9f, 2176/2176 и CI зелёные на 42782ae9. Видео ждёт оценки. #639 слита. Дальше #640–642, бот #650, свежая main. · core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd |
-| [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-644, NO-645, NO-646 | — |  |
+| [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-645, NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-661](https://github.com/kamalefendie-boop/noah/issues/661) | Сивый: двуручный топор — обе руки на древке | В работе | agent-94490bd96fd0673a | scenes/cast_equipment.gd, scenes/cast_style.gd, scenes/cast_preview.gd, scenes/combat_motion.gd, duel, assets/anim/styles.json, assets/anim/clearance.json, assets/anim/great_sword.res, assets/characters/grips.json, tests/test_two_hand.gd, tests/test_two_hand.gd.uid, tests/test_cast_equipment.gd, docs/cast-styles.md, docs/animations.md |
 | [NO-662](https://github.com/kamalefendie-boop/noah/issues/662) | Сивый: риг Mixamo на полной модели | В работе | agent-94490bd96fd0673a | assets/characters/sivy/sivy_rigged.glb, assets/characters/sivy/fabric.res, lean80/sivy0.res, lean80/sivy1.res, pace/shadows/sivy.res, auto84/approved.json, .gitattributes, tools/fabric_weights.py |

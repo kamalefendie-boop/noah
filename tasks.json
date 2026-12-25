@@ -206,37 +206,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-644": {
-      "title": "Бой: дым как обман: удар из дыма, ложный след",
-      "issue": 644,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_ai.gd",
-        "core/combat_dodge.gd",
-        "core/combat_fatigue.gd",
-        "core/combat_force.gd",
-        "core/combat_noah.gd",
-        "core/combat_open.gd",
-        "core/combat_schema.gd",
-        "core/combat_smoke.gd",
-        "core/combat_smoke.gd.uid",
-        "core/combat_strikes.gd",
-        "scenes/fight_panel.gd",
-        "scenes/hud.gd",
-        "tests/test_combat_smoke.gd",
-        "tests/test_combat_smoke.gd.uid",
-        "tools/fight_sim_styles.gd"
-      ],
-      "note": "PR #667 на e01af07e1b. Дым: удар из дыма, ложный след. Идут CI, снимки, пути.",
-      "updated": "2026-12-25T21:49:48+00:00",
-      "slot": true,
-      "pr": 667,
-      "merging": true
-    },
     "NO-645": {
       "title": "Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда",
       "issue": 645,
@@ -276,7 +245,6 @@
       "title": "Бой: обучение и документы под новые правила",
       "issue": 651,
       "after": [
-        "NO-644",
         "NO-645",
         "NO-646"
       ],
