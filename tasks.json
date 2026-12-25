@@ -204,38 +204,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-626": {
-      "title": "Кровь под упавшим Ноем: лужа от клинка и стрелы",
-      "issue": 626,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "wash/effects.gd",
-        "wash/wash.json",
-        "shaders/death_ink.gdshader",
-        "scenes/death_show.gd",
-        "scenes/world_view.gd",
-        "scenes/noah_figure.gd",
-        "scenes/own_body.gd",
-        "scenes/last_sight.gd",
-        "scenes/death_memory.gd",
-        "scenes/death_gaze.gd",
-        "scenes/arena/arena.gd",
-        "data/death_show.json",
-        "tests/test_death_show.gd",
-        "tests/test_own_body.gd",
-        "tests/test_noah_model.gd",
-        "tests/test_last_sight.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "Готово: лужа, обычная скорость смерти и воспоминания. Не сливать до «да» автора — ждёт видео с ноутбука. После слияния вид лужи доводит Codex",
-      "updated": "2026-12-25T11:31:37+00:00",
-      "slot": true,
-      "pr": 627,
-      "merging": true
-    },
     "NO-630": {
       "title": "Обучение: в «Срок», урок про взгляд, предмет в первом бою",
       "issue": 630,
