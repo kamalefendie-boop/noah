@@ -133,6 +133,8 @@ static func unit(v: Variant) -> Dictionary:
 	}
 	if str(u.get("open", "")) != "":  # открыт до своего хода (CombatOpen); ключ — только пока открыт
 		result["open"] = str(u["open"])
+	if not (u.get("blows", []) as Array).is_empty():  # свои удары сильного (CombatBlows)
+		result["blows"] = (u["blows"] as Array).map(func(b: Variant) -> String: return str(b))
 	if u.get("watching_bush", false):
 		result["watching_bush"] = true
 	if u.get("blinded", false):  # потерял Ноя в дыму (CombatSmoke)

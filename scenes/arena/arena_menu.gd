@@ -79,7 +79,7 @@ func _build_list(box: VBoxContainer) -> void:
 		row.add_theme_constant_override("separation", 14)
 		box.add_child(row)
 		var b: Button = _button(row, "%d · %s" % [buttons.size() + 1, f["title"]], func() -> void: picked.emit(id))
-		b.custom_minimum_size = Vector2(240, 54)
+		b.custom_minimum_size = Vector2(240, 48)
 		b.name = id
 		buttons.append(b)
 		var note: Label = Ink.line(row, str(f["note"]), 15)

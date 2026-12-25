@@ -125,6 +125,60 @@
 			],
 			"state": "empty",
 			"visual": "cup"
+		},
+		{
+			"id": "ravine_smudge",
+			"label": "дымный костерок",
+			"cell": [
+				70,
+				117
+			],
+			"states": [
+				"lit",
+				"out"
+			],
+			"state": "lit",
+			"kind": "fire",
+			"combat_actions": [
+				{
+					"id": "stir",
+					"label": "Разворошить костерок",
+					"from": [
+						"lit"
+					],
+					"state": "out",
+					"area": "smoke",
+					"noise": 2
+				}
+			],
+			"solid": true
+		},
+		{
+			"id": "ravine_cask",
+			"label": "краденая бочка",
+			"cell": [
+				71,
+				114
+			],
+			"states": [
+				"full",
+				"empty"
+			],
+			"state": "full",
+			"visual": "cask",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			],
+			"solid": true
 		}
 	]
 }

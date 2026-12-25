@@ -68,7 +68,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "8e506e82776177ebb5bf83813136fff5d9f64ff0a58f4fc1a2e6cf26dda67fe8",
+	"fingerprint": "5664ea85e4508cd5c87a1e32ca206ccb72ce5339ef637b3dd68a859d9338594f",
 	"fired_once": [
 		"pro_watch_comes"
 	],
@@ -933,6 +933,8 @@
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",
+		"lair_cask": "full",
+		"lair_hearth": "lit",
 		"supper_pot": "ok",
 		"watch_wine": "none",
 		"water_barrel": "full",

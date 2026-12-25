@@ -1242,7 +1242,7 @@
 		"stay": 35
 	},
 	"event_queue": [],
-	"fingerprint": "7c2e897a6a61c0760b2ca89311210505e6dec0393aa63d7e80b93adbe2bc76bf",
+	"fingerprint": "5ccf04185031958d6b285dc1b233d64ae6beb459b7dbed980af24eb1e6f605b1",
 	"fired_once": [
 		"pro_watch_comes",
 		"hanged_seen",
@@ -2158,6 +2158,8 @@
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",
+		"lair_cask": "full",
+		"lair_hearth": "lit",
 		"supper_pot": "ok",
 		"watch_wine": "gone",
 		"water_barrel": "full",

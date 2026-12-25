@@ -25,7 +25,7 @@ static func asks(c: Dictionary, uid: String) -> bool:
 
 ## В дыму замаха не разглядеть: любой удар — как незнакомый (#644).
 static func known(c: Dictionary, uid: String) -> bool:
-	return not CombatSmoke.inside(c, Combat.NOAH) and CombatMemory.seen_count(str(c["id"]), BLOWS, CombatMemory.weapon_kind(c, uid)) > 0
+	return not CombatSmoke.inside(c, Combat.NOAH) and CombatMemory.seen_count(str(c["id"]), BLOWS, CombatBlows.kind(c, uid)) > 0
 
 
 static func cost(c: Dictionary, uid: String) -> int:
@@ -45,17 +45,9 @@ static func cells(c: Dictionary, uid: String) -> Array[Vector2i]:
 	return out
 
 
-## Клетки, по которым пройдёт замах, если Ноя на месте не окажется: лёгкое оружие и копьё — только его
-## клетка, тяжёлое вблизи — ещё две соседние по дуге.
+## Клетки под замахом, от которого уходят.
 static func swing(c: Dictionary, uid: String) -> Array[Vector2i]:
-	var at: Vector2i = CombatGrid.noah(c)
-	var out: Array[Vector2i] = [at]
-	var from: Vector2i = Combat.pos(c, uid)
-	if str(c["units"][uid]["weapon"]) == "heavy" and Rules.dist(from, at) == 1:
-		var dir: int = Rules.dir_towards(from, at)
-		for side: int in [-1, 1]:
-			out.append(from + WorldState.DIRS[posmod(dir + side, 8)])
-	return out
+	return CombatBlows.swing(c, uid, CombatGrid.noah(c))
 
 
 # --- вопрос и ответ ----------------------------------------------------------------
@@ -88,6 +80,7 @@ static func resolve(arg: String, s: int) -> void:
 	Combat._show_begin(c)
 	if arg == "no":
 		CombatStrikes.land(c, by, Combat.NOAH)
+		CombatBlows.sweep(c, by, Combat.NOAH)
 	else:
 		_evade(c, by, cell)
 	Combat.sync(c, by)
@@ -115,20 +108,10 @@ static func _evade(c: Dictionary, by: String, cell: Vector2i) -> void:
 	CombatFatigue.work(c, by)
 	for id: String in Combat.unit_ids(c):
 		if id != by and Combat.active(c, id) and under.has(Combat.pos(c, id)):
-			_caught(c, by, id)
+			CombatBlows.graze(c, by, id)
 	if opened:
 		CombatOpen.expose(c, by, "missed")
 		Combat.tell("%s промахнулся и открыт" % c["units"][by]["name"], by, "открыт")
-
-
-## Замах, от которого ушёл Ной, достался другому. Своего за это не невзлюбят: драки внутри стороны нет.
-static func _caught(c: Dictionary, by: String, id: String) -> void:
-	var u: Dictionary = c["units"][id]
-	var before: Array = [u["hurt_by"], u["grudge"]]
-	CombatStrikes.land(c, by, id, "", true)
-	if not Combat.opponents(c, by, id):
-		u["hurt_by"] = before[0]
-		u["grudge"] = before[1]
 
 
 ## Ной увидел удар таким оружием — следующий будет знакомым, и в другой жизни тоже.
@@ -142,6 +125,6 @@ static func learn(c: Dictionary, uid: String) -> void:
 	if not (fights[cid] as Dictionary).has(BLOWS):
 		fights[cid][BLOWS] = {}
 	var seen: Dictionary = fights[cid][BLOWS]
-	var kind: String = CombatMemory.weapon_kind(c, uid)
+	var kind: String = CombatBlows.kind(c, uid)
 	seen[kind] = int(seen.get(kind, 0)) + 1
 	Head.dirty = true

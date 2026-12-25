@@ -1400,7 +1400,7 @@
 		"stay": 40
 	},
 	"event_queue": [],
-	"fingerprint": "d9fdda313e19555a2808071bc94423bd4e461739b2bf495fe5ffa2351d4378e5",
+	"fingerprint": "469ea12a6647f8e028cc0841f6abaa2e5bafd742661cb1a8fe6d864ff6bcc96f",
 	"fired_once": [
 		"pro_watch_comes",
 		"pro_flask_order",
@@ -1982,6 +1982,8 @@
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",
+		"ravine_cask": "full",
+		"ravine_smudge": "lit",
 		"supper_pot": "ok",
 		"water_barrel": "full",
 		"wine_barrel": "full"

@@ -44,6 +44,8 @@ static func intent_label(value: String) -> String:
 	match way:
 		"strike":
 			return "⚔ ударит " + who
+		"swing":
+			return "⚔ будет бить"
 		"shoot":
 			return "➶ выстрелит в " + who
 		"move":
@@ -182,6 +184,9 @@ static func compute_shown(c: Dictionary) -> void:
 		var real: String = intent(uid)
 		var n: int = seen_count(cid, uid, real)
 		if n <= 0:
+			# Тяжёлый замах видно всегда — что будет бить; кого и куда, знает только тот, кто видел.
+			if str(u["weapon"]) == "heavy" and str((u["plan"] as Dictionary)["way"]) == "strike":
+				Combat.shown[uid] = {"value": "swing", "seen": 1}
 			continue
 		var value: String = real
 		if _lies(cid, uid, real, n):
@@ -222,9 +227,9 @@ static func shown_icons() -> Dictionary:
 	return Combat.shown
 
 
-## План с Ноем: ударит или выстрелит в Ноя, схватит, прикроет, утащит.
+## План с Ноем: ударит или выстрелит в Ноя, схватит, прикроет, утащит. Тяжёлый замах — тоже: в кого, не ясно.
 static func involves_noah(value: String) -> bool:
-	return value.ends_with(":" + Combat.NOAH) or value.begins_with("guard") or value.begins_with("grab")
+	return value == "swing" or value.ends_with(":" + Combat.NOAH) or value.begins_with("guard") or value.begins_with("grab")
 
 
 ## Значок над бойцом (только интерфейс), одинаково для врагов и своих: постоянно — только планы

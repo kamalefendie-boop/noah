@@ -155,12 +155,14 @@ func test_ai_does_not_walk_into_a_killing_zone() -> void:
 
 # --- повадки ------------------------------------------------------------------
 
-func test_keep_distance_steps_back_only_when_it_is_free() -> void:
+## Копью вплотную не размахнуться (#645): отходит, даже когда отход стоит удара.
+func test_spear_steps_back_to_strike() -> void:
 	var c: Dictionary = _fight([_goblin("s", [10, 18], 4, {"reach": 2, "style": "keep_distance"}),
 			_merc("m", [9, 18], 0)], Vector2i(2, 30), 0)
 	Combat.begin_turn(c)
 	CombatAI.act(c, "s")
-	assert_eq(_cell("s"), Vector2i(10, 18), "наёмник свободен — отход стоит удара, копейщик стоит")
+	assert_eq(Rules.dist(_cell("s"), _cell("m")), 2)
+	assert_gt(_wounds("s"), 0, "наёмник свободен — отход стоил удара")
 	after_each()
 	before_each()
 	c = _fight([_goblin("s", [10, 18], 4, {"reach": 2, "style": "keep_distance"}),
