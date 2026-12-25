@@ -335,8 +335,8 @@
         "tests/test_combat_undo.gd",
         "tests/test_combat_undo.gd.uid"
       ],
-      "note": "12db0eaa. test_combat_undo 36/36 и соседние тесты зелёные, CI идёт. Не сливать до проверки. Осталась строка в scenes/main.gd (занят NO-647)",
-      "updated": "2026-12-25T13:27:17+00:00",
+      "note": "59056bd623: проверено, CI зелёный",
+      "updated": "2026-12-25T14:42:03+00:00",
       "slot": true,
       "pr": 657
     },
