@@ -72,6 +72,9 @@ func test_wound_at_contact_not_at_calculation() -> void:
 	Combat._show_begin(c)
 	CombatStrikes.strike(c, "g_cutter", Combat.NOAH)
 	Combat.showing = false
+	assert_true(CombatDodge.is_asking())
+	assert_eq(follow._wound_strength, 0.0)
+	CombatDodge.resolve("no", WorldState.step)
 	var state: String = WorldState.fingerprint()
 	view.refresh()
 	view._advance_play(0.01)
@@ -87,6 +90,9 @@ func test_wound_at_contact_not_at_calculation() -> void:
 
 func test_thrown_knife_waits_for_landing() -> void:
 	_fight(3)
+	# Лёгкая броня пропускает брошенный нож, только если боец открыт.
+	CombatOpen.expose(WorldState.combat, "g_cutter", "pushed")
+	assert_gt(CombatStrikes.throw_wounds(WorldState.combat, "g_cutter"), 0)
 	camp._submit("cthrow:g_cutter,body,hit")
 	var gear: NoahFigure.HandGear = view.figure._held_knife
 	assert_true(view.throwing())
@@ -105,7 +111,7 @@ func test_noah_stronger_than_other_and_hits_do_not_stack() -> void:
 	camp._on_told("", "g_cutter", "ранен")
 	var other: float = _offset().distance_to(rest)
 	assert_almost_eq((_offset().y - rest.y) * pixels_per_meter, -3.0, 0.01)
-	camp._on_told("", Combat.NOAH, "в спину")
+	camp._on_told("", Combat.NOAH, "ранен")
 	var peak: Vector2 = _offset()
 	assert_almost_eq((peak.y - rest.y) * pixels_per_meter, -6.0, 0.01)
 	assert_gt(peak.distance_to(rest), other)
@@ -118,7 +124,7 @@ func test_noah_stronger_than_other_and_hits_do_not_stack() -> void:
 func test_no_pulse_for_armor_miss_or_invisible_unit() -> void:
 	_fight()
 	var rest: Vector2 = _offset()
-	for word: String in ["броня", "отскочил", "не берёт", "мимо", "пригвождён", "прикрылись"]:
+	for word: String in ["броня", "отскочил", "не берёт", "мимо", "пригвождён", "прикрылись", "увернулся", "открыт"]:
 		camp._on_told("", "g_cutter", word)
 		assert_eq(_offset(), rest, word)
 	view._units.g_cutter.node.hide()
