@@ -286,7 +286,7 @@
       "issue": 669,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/fight_poses.gd",
@@ -297,9 +297,10 @@
         "tests/test_fight_poses.gd.uid",
         "tests/test_combat_push.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T23:06:06+00:00",
-      "slot": true
+      "note": "Позы открытого, толчка и «отдышаться»; 6 новых тестов, полный прогон в CI. Ждёт оценки ролика автором.",
+      "updated": "2026-12-25T23:06:33+00:00",
+      "slot": true,
+      "pr": 671
     }
   }
 }
