@@ -67,9 +67,11 @@ const WHY: Dictionary[String, String] = {
 	"Подойди вплотную": "far", "Крупный: спереди не сдвинуть": "shield", "Не подойти для удара": "wall", "Шагов не осталось": "walk",
 }
 ## Что случилось с бойцом — знаком над ним. Слова нет здесь — остаётся словом.
+## Кровь и искры уже видны в точке удара. Не показываем над ними ни значок, ни текст.
 const EVENTS: Dictionary[String, Array] = {
-	"ранен": ["drop", BLOOD], "убит": ["death", RED],
-	"броня": ["shield", PALE], "не берёт": ["shield", PALE], "отскочил": ["shield", PALE], "мимо": ["miss", PALE],
+	"ранен": ["drop", Color.TRANSPARENT], "убит": ["death", RED],
+	"броня": ["shield", Color.TRANSPARENT], "не берёт": ["shield", Color.TRANSPARENT],
+	"отскочил": ["shield", Color.TRANSPARENT], "мимо": ["miss", PALE],
 	"обернулся": ["open", JADE], "без сил": ["breath", GOLD],
 	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],
 	"открыт": ["open", JADE], "увернулся": ["miss", JADE],

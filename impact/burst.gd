@@ -15,6 +15,7 @@ var stains := 0
 var seed_key: String
 var direction: Vector3
 var is_dark: bool
+var ink_scale: float = 1.0
 
 static func profile(weapon: String) -> String:
 	match weapon:
@@ -72,6 +73,7 @@ func launch(parent: Node3D, hit: Dictionary, weapon: String, key: String, dark: 
 	global_position = hit.point
 	is_dark = dark
 	kind = hit.surface
+	ink_scale = float(cfg.impact_scale[kind])
 	seed_key = key
 	direction = hit.dir
 	pieces = specs(hit,weapon,key)
@@ -144,7 +146,7 @@ func _draw_frame() -> void:
 		if axis.length_squared() < .001: axis = right
 		var side := eye.cross(axis)
 		var core := Color("bd3d24") if blood else (Color("ffc175") if wood else Color("fff3bc"))
-		var radius := (.078 if blood else (.081 if wood else .123)) * ratio
+		var radius := (.078 if blood else (.081 if wood else .123)) * ratio * ink_scale
 		_nib(point,(axis-side*.31)*radius,side*radius*.16,core.darkened(.24),core)
 		_nib(point,(-axis+side*.52)*radius*.87,side*radius*.10,core,core.lightened(.23))
 		any = true
@@ -170,6 +172,8 @@ func _draw_frame() -> void:
 			pos = flight(land,kick,bounce)
 			travel = kick - Vector3.UP*G*bounce
 			r *= 1.-smoothstep(.0,2.*kick.y/G,bounce)
+		# Масштабируем только видимый штрих. Полёт и пятна на земле остаются прежними.
+		r *= ink_scale
 		var reach := brush_length(travel, eye)
 		var forward := travel.slide(eye).normalized()
 		if forward.length_squared() < .001: forward = up

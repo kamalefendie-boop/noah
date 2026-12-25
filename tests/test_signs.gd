@@ -22,6 +22,14 @@ func test_every_sign_has_a_drawing() -> void:
 	assert_null(UiSigns.tex("нет такого"))
 
 
+func test_hit_effects_replace_only_the_drop_and_armor_feedback() -> void:
+	for word: String in ["ранен", "броня", "отскочил", "не берёт"]:
+		assert_true(UiSigns.EVENTS.has(word), word)
+		assert_eq((UiSigns.EVENTS[word][1] as Color).a, 0.0, word)
+	for word: String in ["прикрыл", "мимо", "увернулся", "открыт", "убит"]:
+		assert_gt((UiSigns.EVENTS[word][1] as Color).a, 0.0, word)
+
+
 func test_refusals_speak_in_signs() -> void:
 	assert_eq(UiSigns.why("Далеко: 7, а шагов 4"), "walk")
 	assert_eq(UiSigns.why("Путь перекрыт"), "wall")

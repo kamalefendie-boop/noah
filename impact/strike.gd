@@ -52,11 +52,11 @@ static func show(parent: Node3D, hit: Dictionary, key: String, weapon: String = 
 	if blood:
 		fx._mat.set_shader_parameter("stroke", hit.stroke)
 		var row: Array = Burst.cfg.blood[Burst.profile(weapon)]
-		fx._mat.set_shader_parameter("size", float(row[0]))
+		fx._mat.set_shader_parameter("size", float(row[0]) * burst.ink_scale)
 		fx._mat.set_shader_parameter("fan", float(row[1]))
 	else:
 		fx._mat.set_shader_parameter("kind", int(wood))
-		fx._mat.set_shader_parameter("size", 1.04 if wood else .86)
+		fx._mat.set_shader_parameter("size", (1.04 if wood else .86) * burst.ink_scale)
 	var quad := MeshInstance3D.new()
 	quad.mesh = QuadMesh.new()
 	quad.material_override = fx._mat

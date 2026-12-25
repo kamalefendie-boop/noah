@@ -1,4 +1,5 @@
 {
+	"impact_scale": {"blood":1.4, "steel":1.4, "rim":1.4, "wood":1.0},
 	"hold": {"heavy_axe":0.050, "axe":0.034, "war_hammer":0.050, "war_pick":0.050, "hammer":0.050, "mace":0.034},
 	"blood": {
 		"thrust":[0.60, 0.63, 0.34, 6, 1.65],
