@@ -19,11 +19,8 @@ static func check_fatigue(errors: Array[String]) -> void:
 			errors.append("fatigue.json: gain — нужна прибавка для %s (целое, не меньше 0)" % st)
 	if int(f.get("winded", 0)) <= 0 or int(f.get("spent", 0)) <= int(f.get("winded", 0)):
 		errors.append("fatigue.json: нужны winded > 0 и spent > winded")
-	if not Combat.STAMINAS.has(str(f.get("noah_stamina", "weak"))):
-		errors.append("fatigue.json: noah_stamina бывает %s" % ", ".join(Combat.STAMINAS))
-	for k: String in ["noah_body_extra", "spent_moves"]:
-		if int(f.get(k, 0)) < 0:
-			errors.append("fatigue.json: %s — не меньше 0" % k)
+	if int(f.get("spent_moves", 0)) < 0:
+		errors.append("fatigue.json: spent_moves — не меньше 0")
 
 
 ## Видел ли кто-то из врагов (ещё в бою) в этом бою кого-нибудь со стороны Ноя.
@@ -47,7 +44,7 @@ static func maybe_quiet(c: Dictionary) -> bool:
 
 
 ## Пошаговый режим кончается, бой ждёт в мире (WorldState.quiet_combat): враги на своих клетках и
-## смотрят туда же, раны прежние, усталость сброшена. Люди лагеря возвращаются к распорядку (снова
+## смотрят туда же, раны прежние, усталость сброшена, силы Ноя вернутся с новым боем. Люди лагеря возвращаются к распорядку (снова
 ## вступят, когда бой начнётся). Брошенные ножи — на землю. Отложенный бой начинается.
 static func _go_quiet(c: Dictionary) -> void:
 	Combat.sync_all(c)
@@ -65,8 +62,6 @@ static func _go_quiet(c: Dictionary) -> void:
 		u.erase("open")
 		u["lost"] = 0
 		u["plan"] = {}
-	c["noah_tired"] = 0
-	c["noah_worked"] = false
 	c["noah_down"] = 0
 	c.erase("noah_open")
 	for k: Variant in c["knives"]:
@@ -133,6 +128,7 @@ static func resume(c: Dictionary, attacker: String, spotted: String) -> void:
 	c["attacker"] = attacker
 	c["turn"] = int(c["turn"]) + 1
 	c["phase"] = "noah"
+	CombatForce.begin(c)
 	WorldState.noah_dir = WorldState.noah_heading
 	if not CombatGrid.same(c):
 		var at := CombatGrid.free_near(CombatGrid.noah(c), Combat.occupied(c, Combat.NOAH), c)
@@ -214,12 +210,14 @@ static func attack(uid: String) -> void:
 		resume(WorldState.quiet_combat, Combat.NOAH, "")
 
 
-## Ступень усталости бойца или Ноя: свежий, запыхался, выдохся (fatigue.json → winded, spent).
+## Ступень усталости бойца: свежий, запыхался, выдохся (fatigue.json → winded, spent). У Ноя — по силам.
 static func tier_in(c: Dictionary, id: String) -> int:
+	if id == Combat.NOAH:
+		return CombatForce.tier(c)
 	var f: Dictionary = ArcData.fatigue_data()
 	if f.is_empty():
 		return Combat.FRESH
-	var t: int = int(c.get("noah_tired", 0)) if id == Combat.NOAH else int((c["units"][id] as Dictionary).get("tired", 0))
+	var t: int = int((c["units"][id] as Dictionary).get("tired", 0))
 	if t >= int(f.get("spent", 1 << 20)):
 		return Combat.SPENT
 	if t >= int(f.get("winded", 1 << 20)):
@@ -241,7 +239,7 @@ static func tier_word(id: String) -> String:
 	return TIER_WORDS[t] if t > 0 else ""
 
 
-## Значок Ноя в нижней полоске рядом с ранами, голодом и сном: ступень усталости словом, без чисел.
+## Строка о Ное рядом с ранами, голодом и сном: ступень словом, без чисел.
 static func noah_tired_icon() -> String:
 	var t: int = tier(Combat.NOAH)
 	return "≈ " + TIER_WORDS[t] if t > 0 else ""
@@ -256,9 +254,6 @@ static func moves(c: Dictionary, uid: String) -> int:
 
 
 static func noah_moves(c: Dictionary) -> int:
-	if tier_in(c, Combat.NOAH) >= Combat.SPENT:
-		var m := maxi(1, Combat.NOAH_MOVES - int(ArcData.fatigue_data().get("spent_moves", 0)) * CombatNoah.noah_step_cost())
-		return CombatGrid.steps(m, c)
 	return CombatGrid.steps(Combat.NOAH_MOVES, c)
 
 
@@ -269,19 +264,15 @@ static func work(c: Dictionary, uid: String) -> void:
 
 
 ## Выдохся — любой пришедшийся удар, даже не ранивший, сбивает с ног: лежит до своего хода и весь
-## свой ход встаёт (раздел 15, «Усталость»).
+## свой ход встаёт (раздел 15, «Усталость»). Ноя без сил не сбивает: он открыт, и этого довольно.
 static func knock(c: Dictionary, target: String) -> void:
-	if not Combat.active(c, target) or tier_in(c, target) < Combat.SPENT or Combat.down(c, target):
+	if target == Combat.NOAH or not Combat.active(c, target) or tier_in(c, target) < Combat.SPENT or Combat.down(c, target):
 		return
-	if target == Combat.NOAH:
-		c["noah_down"] = 1
-	else:
-		c["units"][target]["down"] = 1
+	c["units"][target]["down"] = 1
 	Combat.tell("%s падает без сил" % Combat.unit_name(c, target), target, "без сил")
 
 
-## Конец раунда: кто в свой ход шагал или бил, устаёт на прибавку по выносливости; Ной голоден или
-## клюёт носом — сверху fatigue.json → noah_body_extra. Стоял, затаился, держит засаду — не устаёт.
+## Конец раунда: кто в свой ход шагал или бил, устаёт на прибавку по выносливости. Стоял — не устаёт.
 static func tire(c: Dictionary) -> void:
 	var f: Dictionary = ArcData.fatigue_data()
 	if f.is_empty():
@@ -291,20 +282,9 @@ static func tire(c: Dictionary) -> void:
 		var u: Dictionary = c["units"][uid]
 		if Combat.active(c, uid) and bool(u["worked"]):
 			u["tired"] = int(u["tired"]) + int(gain.get(str(u["stamina"]), 0))
-	if Combat.active(c, Combat.NOAH) and bool(c["noah_worked"]):
-		var before: int = tier_in(c, Combat.NOAH)
-		var g: int = int(gain.get(str(f.get("noah_stamina", "weak")), 0))
-		if Body.hungry() or Body.tiredness() >= 1:
-			g += int(f.get("noah_body_extra", 0))
-		if Combat.swapped(c):
-			g *= Combat.TRADE_TIRE  # выложился за двоих: обмен шагов и действия (#585)
-		c["noah_tired"] = int(c["noah_tired"]) + g
-		var after: int = tier_in(c, Combat.NOAH)
-		if after > before and CombatMemory.records(c):
-			Head.noah_thought.emit("combat_tired", tier_thought(after))
 
 
-## Мысль Ноя, когда он сам устал сильнее (#4): fatigue.json → noah_thoughts [свежий, запыхался,
+## Мысль Ноя, когда сил у него стало заметно меньше (#4): fatigue.json → noah_thoughts [свежий, запыхался,
 ## выдохся], иначе слова по умолчанию. Только показ.
 static func tier_thought(t: int) -> String:
 	var own: Array = ArcData.fatigue_data().get("noah_thoughts", [])

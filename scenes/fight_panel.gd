@@ -7,6 +7,10 @@ const SLOT: float = 54.0
 const STEP: float = 62.0
 const LEFT: float = 306.0
 const PIP: float = 7.5
+## Силы — столбиками рядом с каплями жизни (#640).
+const FORCE: Color = Color("8fc7ff")
+const FORCE_BAR: Vector2 = Vector2(8, 20)
+const FORCE_STEP: float = 13.0
 ## Стрелка назад — отмена шага (#648).
 const UNDO: String = '<path d="M7 12h13a7 7 0 0 1 0 14h-8" fill="none" stroke-width="3.4" stroke-linecap="round"/><path d="M13 4v16L3 12z"/>'
 
@@ -100,7 +104,7 @@ func refresh() -> void:
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or waiting:
 		return
-	var now: String = str([lives(), steps(), action_left(), action_cost(), trade_state()])
+	var now: String = str([lives(), steps(), action_left(), action_cost(), second_state(), force()])
 	if now != _drawn:
 		_drawn = now
 		queue_redraw()
@@ -118,7 +122,7 @@ func steps() -> Array[int]:
 		return [0, 0, 0]
 	var most: int = maxi(1, floori(float(CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()))
 	var left: int = CombatNoah.noah_cells_left() if Combat.is_noah_turn() else 0
-	most = maxi(most, left)  # после рывка шагов больше обычного (#585)
+	most = maxi(most, left)  # после рывка шагов больше обычного
 	return [left, most, mini(left, _step_cost())]
 
 
@@ -126,8 +130,6 @@ func _step_cost() -> int:
 	if not is_instance_valid(view) or not Combat.is_noah_turn() or view.is_playing() \
 			or get_viewport().gui_get_hovered_control() != null:
 		return 0
-	if action_cost() and Combat.can_trade(WorldState.combat) and not bool(WorldState.combat["second_knife"]):
-		return CombatNoah.noah_cells_left()  # второе действие — за все шаги (#575)
 	if not view.cells.field_hover.is_empty():
 		return (view.cells.routes.get(view.cells.field_stand, []) as Array).size()
 	var knives: Vector2i = _knife_stand()
@@ -149,23 +151,54 @@ func action_left() -> bool:
 	return Combat.is_noah_turn() and (Combat.action_ready(WorldState.combat) or bool(WorldState.combat["second_knife"]))
 
 
-## Второе действие за все шаги: 0 — нет, 1 — будет, если не сходить с места, 2 — можно прямо сейчас.
-static func trade_state() -> int:
+## Второе действие за силы: 0 — нет, 1 — будет, когда уйдёт первое, 2 — можно прямо сейчас.
+static func second_state() -> int:
 	var c: Dictionary = WorldState.combat
-	if c.is_empty() or not Combat.trade_open(c):
+	if c.is_empty() or not Combat.is_noah_turn():
 		return 0
-	return 2 if Combat.can_trade(c) else 1
+	if bool(c["acted"]):
+		return 2 if CombatForce.can_second(c) else 0
+	return 1 if CombatForce.left(c) >= CombatForce.N["second"] else 0
+
+
+## [сил осталось, всего, потратит щелчок]; отрицательная трата — столько вернётся.
+func force() -> Array[int]:
+	var c: Dictionary = WorldState.combat
+	if c.is_empty():
+		return [0, 0, 0]
+	return [CombatForce.left(c), CombatForce.FULL, _force_cost(c)]
+
+
+func _force_cost(c: Dictionary) -> int:
+	if not is_instance_valid(view) or view.is_playing():
+		return 0
+	match _hud.hovered_action():
+		"crest":
+			return -CombatForce.rest_gain(c)
+		"cfree", "cgrab:free":
+			return CombatForce.free_cost()
+		"chide":
+			return CombatForce.N["second"] if bool(c["acted"]) else 0
+	if not Combat.is_noah_turn() or get_viewport().gui_get_hovered_control() != null:
+		return 0
+	if action_cost() and bool(c["acted"]) and not bool(c["second_knife"]):
+		return CombatForce.N["second"]
+	return int(view.cells.forecast.get("force", 0)) if view.sector_uid == "" and view.cells.field_hover.is_empty() else 0
 
 
 ## Щелчок сейчас потратит действие.
 func action_cost() -> bool:
-	if not action_left() or not is_instance_valid(view) or view.is_playing() or get_viewport().gui_get_hovered_control() != null:
+	if not action_left() or not is_instance_valid(view) or view.is_playing():
+		return false
+	if _hud.hovered_action() in ["crest", "chide"]:
+		return true
+	if get_viewport().gui_get_hovered_control() != null:
 		return false
 	if not view.cells.field_hover.is_empty():
 		return view.cells.field_stand.x >= 0
 	if _knife_stand().x >= 0:
 		return false
-	return bool(view.cells.forecast.get("dash", false)) or view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
+	return view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
 
 
 func _knife_stand() -> Vector2i:
@@ -181,8 +214,9 @@ func _plan_action() -> String:
 
 
 func _draw() -> void:
-	draw_back(self, maxf(152.0, 64.0 + (PIP * 2 + 7) * steps()[1]))
+	draw_back(self, maxf(_force_x() - 120.0 + FORCE_STEP * CombatForce.FULL + 4.0, 64.0 + (PIP * 2 + 7) * steps()[1]))
 	draw_life(self)
+	_draw_force()
 	_draw_turn(size.y)
 
 
@@ -212,6 +246,28 @@ static func draw_life(canvas: Control) -> void:
 			canvas.draw_texture_rect_region(t, Rect2(at.x - 13, at.y + 13 - 26 * part, 26, 26 * part), src, UiSigns.BLOOD)
 
 
+static func _force_x() -> float:
+	return 142.0 + 25.0 * ceili(Combat.NOAH_WOUNDS_MAX / float(Combat.WOUND_HALVES)) + 4.0
+
+
+## Силы. То, что уйдёт от щелчка, гаснет заранее; уйдёт последнее — краснеет: Ной останется открыт.
+func _draw_force() -> void:
+	var now: Array[int] = force()
+	var after: int = clampi(now[0] - now[2], 0, now[1])
+	var tint: Color = UiSigns.RED if after == 0 else FORCE
+	for i: int in now[1]:
+		var bar: Rect2 = Rect2(Vector2(_force_x() + FORCE_STEP * i, size.y - 104.0 - FORCE_BAR.y * 0.5), FORCE_BAR)
+		if i < mini(now[0], after):
+			draw_rect(bar, FORCE)
+		elif i < maxi(now[0], after):
+			draw_rect(bar, Color(tint, 0.35))  # уйдёт или вернётся
+		draw_rect(bar, Color(tint, 0.9 if i < maxi(now[0], after) or after == 0 else 0.4), false, 1.6)
+
+
+func force_rect() -> Rect2:
+	return Rect2(get_global_rect().position + Vector2(_force_x() - 3.0, size.y - 118.0), Vector2(FORCE_STEP * CombatForce.FULL + 3.0, 28.0))
+
+
 ## Где на экране знаки хода: 0 — шаги и ромб, 1 — ромб, 2 — второй ромб (подсказки, #599).
 func turn_rect(part: int) -> Rect2:
 	var act: Vector2 = Vector2(148.0 + (PIP * 2 + 7) * steps()[1], size.y - 66)
@@ -237,12 +293,12 @@ func _draw_turn(h: float) -> void:
 		draw_arc(at, PIP, 0, TAU, 24, UiSigns.GOLD if i < move[0] else Color("8c7a5a"), 1.8, true)
 		x += PIP * 2 + 7
 	var act: Vector2 = Vector2(x + 8, h - 66)
-	var trade: int = trade_state()
-	_draw_action(act, action_left() and trade != 2, action_cost() and trade != 2)
-	# Второй ромб — только пока Ной не сошёл с места: бледный — будет, яркий — бери за все шаги (#575). Рывок (#585) гасит первый.
-	if trade > 0:
+	var state: int = second_state()
+	_draw_action(act, action_left() and state != 2, action_cost() and state != 2)
+	# Второй ромб — за силы (#640): бледный — будет, яркий — можно брать.
+	if state > 0:
 		var second: Vector2 = act + Vector2(24, 0)
-		if trade == 2:
+		if state == 2:
 			_draw_action(second, true, action_cost())
 		else:
 			UiSigns.draw(self, "action_spent", second, 17, Color(UiSigns.JADE, 0.6))
@@ -309,8 +365,6 @@ static func states() -> Array[Array]:
 	var list: Array[Array] = []
 	if WorldState.noah_poison > 0:
 		list.append(["poison", Color("a9d86a"), "Рана отравлена"])
-	if Combat.noah_tired_icon() != "":
-		list.append(["breath", UiSigns.RED if CombatFatigue.tier(Combat.NOAH) > 1 else UiSigns.GOLD, Combat.noah_tired_icon()])
 	if Body.hunger_icon() != "":
 		list.append(["food", UiSigns.GOLD, Body.hunger_icon()])
 	if Body.sleep_icon() != "":

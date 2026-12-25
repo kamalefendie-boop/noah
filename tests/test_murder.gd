@@ -169,7 +169,7 @@ func _held_by_merc(extra_units: Array = []) -> Dictionary:
 	_u("x")["plan"] = {"way": "strike", "target": "m", "cell": [0, 0]}
 	c["phase"] = "others"
 	Combat._run_others(c)
-	World.submit("cgrab:band")
+	World.submit("cgrab:hold")
 	World.step()
 	assert_eq(Combat.holder(), "m")
 	c["phase"] = "noah"

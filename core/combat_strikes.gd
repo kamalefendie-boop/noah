@@ -153,13 +153,18 @@ static func can_target_throw(uid: String, item: String = "knife") -> bool:
 			or not CombatHolds.holder_in(c).is_empty():
 		return false
 	if item == "knife":
-		if int(WorldState.items["knives"]) <= 0:
+		if int(WorldState.items["knives"]) <= 0 or not second and not may_strike(c, uid):
 			return false
 	elif item_effect(item) == "" or not WorldState.has_item(item):
 		return false
 	if not Combat.sees(c, Combat.NOAH, uid, true):
 		return false  # бросок — только в того, кого Ной видит (за спиной, в дыму, затаившийся — нет)
 	return can_hit_from(c, CombatGrid.noah(c), Combat.pos(c, uid))
+
+
+## Вторым действием Ной бьёт только открытого: два удара по готовому за ход — уже боец, а он не боец.
+static func may_strike(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE) -> bool:
+	return not bool(c["acted"]) or CombatOpen.why(c, uid, Combat.NOAH, from) != ""
 
 
 ## Удар рядом. Схваченный Ной бьёт только держащего (даже своего) — со ступенью «Нож вблизи» 2.
@@ -174,6 +179,8 @@ static func can_stab(uid: String) -> bool:
 		if uid != holder or Head.skill_rank("knife_close") < 2:
 			return false
 	elif not enemy_of_noah(uid):
+		return false
+	if not may_strike(c, uid):
 		return false
 	if int(WorldState.items["knives"]) <= 0:
 		return false  # удар ножом — только если есть хотя бы один нож

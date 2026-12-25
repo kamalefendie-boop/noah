@@ -21,13 +21,15 @@ static func why(c: Dictionary, target: String, attacker: String, from: Vector2i 
 	return "" if aware(c, target, attacker, at) else "unseen"
 
 
-## Открыт сам по себе, с какой стороны ни бей: лежит, сбит (mark), выдохся.
+## Открыт сам по себе, с какой стороны ни бей: лежит, сбит (mark), выдохся; Ноя ещё и держат.
 static func state(c: Dictionary, id: String) -> String:
 	if Combat.down(c, id):
 		return "down"
 	var mark: String = str(c.get("noah_open", "")) if id == Combat.NOAH else str((c["units"][id] as Dictionary).get("open", ""))
 	if mark != "":
 		return mark
+	if id == Combat.NOAH and CombatHolds.holder_in(c) != "":
+		return "held"
 	return "spent" if CombatFatigue.tier_in(c, id) >= Combat.SPENT else ""
 
 

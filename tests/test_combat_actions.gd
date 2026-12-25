@@ -244,49 +244,40 @@ func test_wounded_merc_grabs_noah_and_blows_land_in_noah() -> void:
 	var c: Dictionary = _grab_fight()
 	assert_eq(str(c["phase"]), "grab", "показ встал — нужен ответ Ноя")
 	assert_true(Combat.waits_for_noah())
-	assert_gt(Combat.grab_zone(), 0.0)
-	_do("cgrab:band")
+	var force: int = CombatForce.left(c)
+	_do("cgrab:hold")
 	assert_eq(Combat.holder(), "m")
-	assert_eq(Combat.grip(), "weak", "попал в полосу — схватили слабо")
+	assert_eq(CombatForce.left(c), force, "не рвался — сил не тратил")
 	var before: int = WorldState.noah_wounds
 	CombatStrikes.strike(c, "x", "m")
 	assert_gt(WorldState.noah_wounds, before, "удар по держащему приходится в Ноя")
 
 
-func test_center_of_the_band_means_not_grabbed() -> void:
-	_grab_fight()
-	_do("cgrab:center")
-	assert_eq(Combat.holder(), "")
-
-
-func test_break_free_weak_is_one_action_firm_is_the_whole_turn() -> void:
+func test_paying_force_means_not_grabbed() -> void:
 	var c: Dictionary = _grab_fight()
-	_do("cgrab:band")
+	var force: int = CombatForce.left(c)
+	_do("cgrab:free")
+	assert_eq(Combat.holder(), "")
+	assert_eq(CombatForce.left(c), force - CombatForce.N["free"])
+
+
+func test_nothing_to_pay_with_means_held_without_asking() -> void:
+	var c: Dictionary = _fight([_goblin("x", [11, 18], 4), _merc("m", [10, 18], 0, {"traits": ["meat_shield"], "wounds": 2})],
+			Vector2i(9, 18), 0)
+	c["noah_force"] = CombatForce.N["free"] - 1
+	CombatHolds.start_grab(c, "m")
+	assert_ne(str(c["phase"]), "grab")
+	assert_eq(Combat.holder(), "m")
+
+
+func test_held_noah_cannot_throw() -> void:
+	var c: Dictionary = _grab_fight()
+	_do("cgrab:hold")
 	c["phase"] = "noah"
 	c["acted"] = false
-	c["moves"] = Combat.NOAH_MOVES
 	assert_false(Combat.can_throw("x"), "схваченный не бросает")
 	_do("cfree")
 	assert_eq(Combat.holder(), "")
-	assert_eq(int(c["moves"]), Combat.NOAH_MOVES, "из слабого — только действие")
-	after_each()
-	before_each()
-	c = _grab_fight()
-	_do("cgrab:miss")
-	assert_eq(Combat.grip(), "firm")
-	c["phase"] = "noah"
-	c["acted"] = false
-	c["moves"] = Combat.NOAH_MOVES
-	_do("cfree")
-	assert_eq(Combat.holder(), "")
-	assert_eq(int(c["moves"]), 0, "из крепкого — весь ход")
-
-
-func test_break_free_rank_lifts_the_grab_result() -> void:
-	Head.skills["knife_close"] = 3
-	_grab_fight()
-	_do("cgrab:band")
-	assert_eq(Combat.holder(), "", "«вырваться из захвата»: слабо — свободен")
 
 
 func test_goblins_do_not_grab() -> void:
@@ -365,7 +356,7 @@ func test_knife_close_rank_2_holder_counts_as_unaware_even_if_he_sees() -> void:
 	Head.skills["knife_close"] = 2
 	var c: Dictionary = _fight([_merc("m", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "пока он не держит — латы целы")
-	c["held"] = {"by": "m", "grip": "weak"}
+	c["held"] = {"by": "m"}
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 2, "держащий (даже свой) — открыт, и латы не держат")
 	Head.skills["knife_close"] = 1
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "до «В щель» — латы держат")
@@ -385,7 +376,7 @@ func test_knife_close_rank_3_gives_three_wounds_on_one_who_does_not_see() -> voi
 	# Видящего третья ступень не усиливает; держащий — просто открыт.
 	Head.skills["knife_close"] = 3
 	c = _fight([_merc("m", [10, 18], 4, {"wounds_max": 6})], Vector2i(9, 18), 0)
-	c["held"] = {"by": "m", "grip": "weak"}
+	c["held"] = {"by": "m"}
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 2, "держащий открыт — две, «Наверняка» — только сзади")
 
 

@@ -106,7 +106,8 @@ func test_turn_spent_and_tired_thought() -> void:
 	assert_false(Combat.noah_turn_spent(), "в начале хода есть и шаги, и действие")
 	WorldState.combat["acted"] = true
 	WorldState.combat["moves"] = 0
-	assert_eq(Combat.noah_turn_spent(), CombatNoah.noah_cells_left() == 0)
+	WorldState.combat["noah_force"] = 0
+	assert_true(Combat.noah_turn_spent())
 	assert_ne(CombatFatigue.tier_thought(Combat.SPENT), "", "у «выдохся» есть мысль")
 	assert_eq(CombatFatigue.tier_thought(Combat.FRESH), "")
 

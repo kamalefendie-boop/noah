@@ -308,27 +308,21 @@ func test_minigames_log_the_shown_width_and_submitted_result() -> void:
 	hud.minigame.opened_ms -= 700
 	hud.minigame.t = PI * 1.5 / hud.minigame.speed
 	hud.stop_minigame()
-	hud.minigame.grab = true
-	hud.minigame.show_band(0.35)
-	hud.minigame.t = PI * 0.5 / hud.minigame.speed
-	hud.stop_minigame()
 	Head.skills["herbs_wounds"] = 2
 	hud.press_button_id("spike_drink_sleep@yon")
 	hud.minigame.t = MinigameBand.POUR_SPAN * 0.3 / hud.minigame.speed
 	hud.stop_minigame()
-	assert_eq(commands, ["cthrow:test_target,body,hit", "cgrab:center", "action:spike_drink_sleep@yon#30"])
+	assert_eq(commands, ["cthrow:test_target,body,hit", "action:spike_drink_sleep@yon#30"])
 	var games: Array[Dictionary] = _events("minigame")
-	assert_eq(games.size(), 3)
-	assert_eq(games.map(func(e: Dictionary) -> String: return str(e["game"])), ["throw", "grab", "dose"])
+	assert_eq(games.size(), 2)
+	assert_eq(games.map(func(e: Dictionary) -> String: return str(e["game"])), ["throw", "dose"])
 	assert_eq(int(games[0]["pass"]), 2)
 	assert_gte(int(games[0]["elapsed_ms"]), 700)
 	assert_eq(str(games[0]["result"]), "hit")
 	assert_almost_eq(float(games[0]["zone_width"]), 0.2, 0.001)
-	assert_eq(str(games[1]["result"]), "center")
-	assert_almost_eq(float(games[1]["zone_width"]), 0.35, 0.001)
-	assert_eq(int(games[2]["pass"]), 1)
-	assert_eq(int(games[2]["result"]), 30)
-	assert_almost_eq(float(games[2]["zone_width"]), 0.25, 0.001)
+	assert_eq(int(games[1]["pass"]), 1)
+	assert_eq(int(games[1]["result"]), 30)
+	assert_almost_eq(float(games[1]["zone_width"]), 0.25, 0.001)
 
 
 func test_r_denied_and_buttons_over_five_logged_once() -> void:

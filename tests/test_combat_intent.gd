@@ -130,6 +130,9 @@ func test_turn_ends_by_itself_only_when_nothing_is_left() -> void:
 	camp._tick_auto_end(5.0, false)
 	assert_true(Combat.is_noah_turn(), "действие ещё есть")
 	c["acted"] = true
+	camp._tick_auto_end(5.0, false)
+	assert_true(Combat.is_noah_turn(), "есть чем заплатить — сам не кончится (#640)")
+	c["noah_force"] = 0
 	camp._tick_auto_end(0.5, true)
 	camp._tick_auto_end(0.5, false)
 	assert_true(Combat.is_noah_turn(), "идёт отсчёт")

@@ -105,7 +105,7 @@ func test_killed_on_open_strip_means_miss() -> void:
 
 func test_closed_strip_leaves_no_mark() -> void:
 	_start()
-	LoopManager.open_strip("cgrab:miss")
+	LoopManager.open_strip("cthrow:g_cutter,body,miss")
 	LoopManager.close_strip()
 	LoopManager.save()
 	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
@@ -193,7 +193,6 @@ func test_recovering_knives_in_combat_costs_steps() -> void:
 	World.step()
 	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа разом")
 	assert_eq(int(c["moves"]), 1)
-	assert_true(bool(c["noah_worked"]), "работа в свой ход — от неё устают")
 
 
 ## Нож с земли — тоже за шаги (#548, #585): на ходу сам не берётся, с соседней клетки — все разом.

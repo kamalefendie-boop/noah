@@ -27,6 +27,7 @@ extends Node
 ##   CombatHolds    (combat_holds.gd)    хватка («щит из мяса»), похищение и ношение
 ##   CombatNoah     (combat_noah.gd)     ход Ноя: команды, шаг, голова, затаиться, засада
 ##   CombatFatigue  (combat_fatigue.gd)  усталость, бой затихает, «Напасть»
+##   CombatForce    (combat_force.gd)    силы Ноя: рывок, второе действие, вырваться, отдышаться
 ##   CombatMemory   (combat_memory.gd)   память боя, планы и значки, «увидел — знаю»
 ##   CombatGoals    (combat_goals.gd)    цели боя
 ## Состояние у всех одно: WorldState.combat и переменные этого файла. Части зовут друг друга напрямую
@@ -60,8 +61,6 @@ const REACT_KEY: String = "!react"
 static var ZONE_TREMOR: float  # data/combat.json (аудит В5)
 ## Точный бросок — центральная полоса такой доли от зоны.
 static var PRECISE_SHARE: float  # data/combat.json (аудит В5)  # 0,3 → 0,5: «точный» шире (ревью UX, U16)
-## Центр полосы хватки (вывернулся) — доля полосы; осталась прежней, когда «точный» стал шире.
-static var GRAB_CENTER_SHARE: float  # data/combat.json (аудит В5)
 ## Бой слышно на столько клеток: люди лагеря в этом радиусе подтягиваются.
 static var JOIN_HEAR: int  # data/combat.json (аудит В5)
 ## Драка без Ноя длится не дольше стольких ходов.
@@ -76,10 +75,8 @@ const AIS: Array[String] = ["melee", "ranged", "civilian"]
 const STYLES: Array[String] = ["", "keep_distance", "flanker", "skirmisher"]
 ## Насколько ИИ боится подставиться под удар вне очереди (на одну ожидаемую рану).
 static var RISK: int  # data/combat.json (аудит В5)
-## Обмен всех шагов на второе действие (#575): раз в столько ходов и с какого хода боя.
-static var TRADE_TIRE: int
+## Поднять нож с земли или из тела — столько шагов (#585).
 static var PICK_STEPS: int
-static var TRADE_FROM: int
 ## Погоня (решено автором 13 декабря 2026): сколько ходов враги гонятся за Ноем за краем места боя,
 ## пока видят его (по умолчанию; в данных боя — chase_turns). Потом отстают — Ной ушёл.
 static var CHASE_TURNS: int  # data/combat.json (аудит В5)
@@ -93,8 +90,7 @@ const ITEM_EFFECTS: Array[String] = ["stun", "smoke", "oil"]
 static var SMOKE_TURNS: int  # data/combat.json (аудит В5)
 ## Угли из жаровни (#609): сколько ходов горят. Кто под ними или вошёл — рана; враги их обходят.
 static var EMBER_TURNS: int
-## «Пуганый»: Ною легче увернуться от хватки (полоса шире) и затаившихся он видит дальше.
-static var GRAB_JUMPY: float  # data/combat.json (аудит В5)
+## «Пуганый» видит затаившихся дальше (из хватки ему легче вырваться — CombatForce.free_cost).
 static var JUMPY_SIGHT: int  # data/combat.json (аудит В5)
 ## Подготовка доходит до боя (раздел 13): что состояние предмета делает с тем, кто им дерётся.
 const GEAR_EFFECTS: Array[String] = ["breaks_on_first_hit", "no_shoot"]
@@ -363,7 +359,7 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash", "crest"].has(verb)
 
 
 ## Нож из павшего рядом. В бою — действие хода, все ножи из одного тела сразу (решение автора
@@ -391,55 +387,19 @@ func recover_knives(index: int) -> void:
 		tell("Ной забрал нож" if count == 1 else "Ной забрал ножи", NOAH, "+%d" % count)
 
 
-## Обмен шагов и действия в обе стороны (решение автора 23.12, #575, #585): все шаги хода — это ещё
-## одно действие (действие потрачено, а Ной не сошёл с места), а целое действие — ещё столько же шагов
-## (рывок). Раз за ход; за такой ход Ной устаёт в TRADE_TIRE раз сильнее, выдохшийся не меняется.
-## Действие, потерянное от испуга, не вернуть и на шаги не обменять.
-func _can_swap(c: Dictionary) -> bool:
-	return is_noah_turn() and not bool(c.get("act_lost", false)) and not swapped(c) \
-			and CombatFatigue.tier_in(c, NOAH) < SPENT
-
-
-## В этот ход Ной уже менялся.
-func swapped(c: Dictionary) -> bool:
-	return int(c.get("traded", -1)) == int(c["turn"])
-
-
-func can_trade(c: Dictionary) -> bool:
-	return bool(c["acted"]) and trade_open(c)
-
-
-## Второе действие в этот ход ещё возможно (для показа — и до первого): Ной не сходил с места.
-## Не раньше хода TRADE_FROM: с первого двумя бросками кончалась дуэль.
-func trade_open(c: Dictionary) -> bool:
-	return _can_swap(c) and int(c["moves"]) > 0 and int(c["moves"]) == CombatFatigue.noah_moves(c) \
-			and int(c["turn"]) >= TRADE_FROM
-
-
-## Рывок: действие цело — отдать его за шаги.
-func can_dash(c: Dictionary) -> bool:
-	return _can_swap(c) and not bool(c["acted"]) and CombatHolds.holder_in(c) == ""
-
-
-func dash() -> void:
-	var c: Dictionary = WorldState.combat
-	if not is_noah_turn() or not can_dash(c):
-		Trace.write("blocked", ["cdash", "cannot"])
-		return
-	c["acted"] = true
-	c["traded"] = int(c["turn"])
-	c["moves"] = int(c["moves"]) + CombatFatigue.noah_moves(c)
-
-
-## Ной может сейчас сделать действие: своё ещё цело или есть чем заплатить за второе.
+## Ной может сейчас сделать действие: своё ещё цело или хватит сил на второе (#640).
 func action_ready(c: Dictionary) -> bool:
-	return not bool(c["acted"]) or can_trade(c)
+	return not bool(c["acted"]) or CombatForce.can_second(c)
+
+
+## Прежнее имя для action_preview.gd: его файл занят (#649).
+func can_trade(c: Dictionary) -> bool:
+	return CombatForce.can_second(c)
 
 
 func spend_action(c: Dictionary) -> void:
-	if bool(c["acted"]) and can_trade(c):
-		c["traded"] = int(c["turn"])
-		c["moves"] = 0
+	if bool(c["acted"]) and CombatForce.can_second(c):
+		CombatForce.second(c)
 	c["acted"] = true
 
 
@@ -527,6 +487,7 @@ func start(id: String) -> void:
 		goals[str(g["id"])] = ""
 	var c: Dictionary = normalize({"id": id, "subdivision": int(cd.get("subdivision", CombatGrid.GRID)), "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
 			"goals": goals, "attacker": str(cd.get("attacker", "enemy")), "noah_guard": cd.get("noah_guard", "")})
+	CombatForce.begin(c)
 	WorldState.combat = c
 	_space_arrivals(c)
 	collect_knives(c)
@@ -951,8 +912,8 @@ func _fp(c: Dictionary) -> String:
 		data["routed"] = c["routed"]  # только когда есть: иначе отпечатки прежних боёв не меняются
 	if not (c.get("embers", []) as Array).is_empty():
 		data["embers"] = c["embers"]
-	if int(c["noah_tired"]) > 0:
-		data["noah_tired"] = c["noah_tired"]  # только когда устал: иначе отпечатки прежних боёв не меняются
+	if CombatForce.left(c) < CombatForce.FULL:
+		data["noah_force"] = CombatForce.left(c)  # только когда потратил: иначе отпечатки прежних боёв не меняются
 	if int(c["noah_down"]) > 0:
 		data["noah_down"] = c["noah_down"]
 	if bool(c["jumped"]):
@@ -977,7 +938,6 @@ func begin_turn(c: Dictionary) -> void:
 		(c["units"][uid] as Dictionary)["reacted"] = false
 		(c["units"][uid] as Dictionary)["worked"] = false
 	c["noah_reacted"] = false
-	c["noah_worked"] = false
 	c["ambush"] = false
 	var smoke: Array = []
 	for k: Variant in c["smoke"]:
@@ -1729,7 +1689,8 @@ func blow_preview(uid: String) -> Dictionary:
 
 ## Ход Ноя потрачен: шагов не осталось и действие сделано — остаётся только конец хода.
 func noah_turn_spent() -> bool:
-	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and bool(WorldState.combat["acted"])
+	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and not action_ready(WorldState.combat) \
+			and CombatForce.dashes(WorldState.combat) == 0
 
 
 ## Чем кончился бой — строка для ленты (переписывается при конце боя).
@@ -2008,13 +1969,11 @@ func can_stab(uid: String) -> bool:
 func holder() -> String:
 	return CombatHolds.holder()
 
+## Крепкой и слабой хватки больше нет (#640). Осталось для строки в combat_hud.gd: её файл занят (#630).
 func grip() -> String:
-	return CombatHolds.grip()
+	return ""
 
-func grab_zone() -> float:
-	return CombatHolds.grab_zone()
-
-## Вырваться: из слабого захвата — действие, из крепкого — весь ход.
+## Вырваться из хватки: силами, не действием.
 func can_free() -> bool:
 	return CombatHolds.can_free()
 
@@ -2037,19 +1996,15 @@ static func load_tuning(errors: Array[String]) -> void:
 	ZONE_FAR = _tune_f(d, "zone_far", errors)
 	ZONE_TREMOR = _tune_f(d, "zone_tremor", errors)
 	PRECISE_SHARE = _tune_f(d, "precise_share", errors)
-	GRAB_CENTER_SHARE = _tune_f(d, "grab_center_share", errors)
 	JOIN_HEAR = _tune_i(d, "join_hear", errors)
 	BRAWL_ROUNDS = _tune_i(d, "brawl_rounds", errors)
 	RISK = _tune_i(d, "risk", errors)
-	TRADE_TIRE = _tune_i(d, "trade_tire", errors)
 	PICK_STEPS = _tune_i(d, "pick_steps", errors)
-	TRADE_FROM = _tune_i(d, "trade_from", errors)
 	CHASE_TURNS = _tune_i(d, "chase_turns", errors)
 	FINISH_ROUNDS = _tune_i(d, "finish_rounds", errors)
 	COVER_CLOSE = _tune_i(d, "cover_close", errors)
 	SMOKE_TURNS = _tune_i(d, "smoke_turns", errors)
 	EMBER_TURNS = _tune_i(d, "ember_turns", errors)
-	GRAB_JUMPY = _tune_f(d, "grab_jumpy", errors)
 	JUMPY_SIGHT = _tune_i(d, "jumpy_sight", errors)
 	FIELD_SHOWN = _tune_i(d, "field_shown", errors)
 	CombatStrikes.THROW_RANGE = _tune_i(d, "throw_range", errors)
@@ -2059,14 +2014,12 @@ static func load_tuning(errors: Array[String]) -> void:
 	CombatStrikes.ZONE_SKILL_STEP = _tune_f(d, "zone_skill_step", errors)
 	CombatStrikes.ZONE_NIGHT = _tune_f(d, "zone_night", errors)
 	CombatStrikes.FAR_CELLS = _tune_i(d, "far_cells", errors)
-	CombatHolds.GRAB_ZONE = _tune_f(d, "grab_zone", errors)
-	CombatHolds.GRAB_PANIC = _tune_f(d, "grab_panic", errors)
-	CombatHolds.GRAB_SURE = _tune_f(d, "grab_sure", errors)
 	CombatHolds.CARRY_MOVES = _tune_i(d, "carry_moves", errors)
 	CombatAI.PIERCE_MISS = _tune_i(d, "pierce_miss", errors)
 	CombatAI.THREAT_WEIGHT = _tune_f(d, "threat_weight", errors)
 	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
 	CombatOpen.load_table(d, errors)
+	CombatForce.load_numbers(d, errors)
 
 
 static func _tune_i(d: Dictionary, k: String, errors: Array[String]) -> int:

@@ -57,7 +57,7 @@ func _play(id: String) -> String:
 	var life: int = Head.life
 	while Combat.is_active() and Head.life == life and turns < LIMIT and guard < 40000:
 		if Combat.is_grab():
-			World.submit("cgrab:center")
+			World.submit("cgrab:free")
 		elif Combat.is_noah_turn():
 			turns += 1
 			_bot()

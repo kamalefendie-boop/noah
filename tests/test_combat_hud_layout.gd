@@ -371,6 +371,7 @@ func test_turn_playback_and_outdated_hover() -> void:
 	assert_false(combat._tip.visible)
 	WorldState.combat["acted"] = true
 	WorldState.combat["moves"] = 0
+	WorldState.combat["noah_force"] = 0
 	hud._refresh_combat()
 	assert_string_contains(strip.status.text, "Ход потрачен")
 
@@ -431,6 +432,8 @@ func test_action_plan_matches_target_and_distance() -> void:
 	assert_eq(plan["action"], "stab")
 	assert_string_contains(plan["text"], "Удар")
 	c["acted"] = true
+	assert_eq(Hud.attack_plan(uid, "body", "knife", false)["action"], "stab", "второе действие — за силы")
+	c["noah_force"] = 0
 	plan = Hud.attack_plan(uid, "body", "knife", false)
 	assert_eq(plan["action"], "")
 	assert_string_contains(plan["text"], "потрачено")

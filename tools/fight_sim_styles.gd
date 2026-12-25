@@ -24,9 +24,6 @@ const REST: String = "crest"
 const PUSH_ARG: String = "cpush:%s"
 const DODGE_ARG: String = "cdodge:%d,%d"
 const DODGE_NO: String = "cdodge:no"
-## Поле WorldState.combat: сколько у Ноя сил.
-const POWER_KEY: String = "noah_power"
-const POWER_FULL: int = 6
 ## Строка боя, когда удар пришёл в открытого Ноя (CombatStrikes._wound).
 const OPEN_LINE: String = "тяжело ранит Ноя"
 
@@ -169,7 +166,6 @@ static func _row(title: String, results: Array[Dictionary]) -> Array:
 	var sum: Dictionary = {"fought": 0, "turns": 0, "wounds": 0, "open": 0}
 	var all_done: Dictionary = {}
 	var all_paid: Dictionary = {}
-	var has_power: bool = false
 	for r: Dictionary in results:
 		count[r["end"]] = int(count.get(r["end"], 0)) + 1
 		sum["fought"] += int(r["fought"])
@@ -179,7 +175,6 @@ static func _row(title: String, results: Array[Dictionary]) -> Array:
 			sum["wounds"] += int(r["wounds"])
 		if bool(r["goal_lost"]):
 			count["goal"] = int(count.get("goal", 0)) + 1
-		has_power = has_power or bool(r["has_power"])
 		_add(all_done, r["done"])
 		_add(all_paid, r["paid"])
 	var alive: int = n - int(count.get("смерть", 0))
@@ -187,7 +182,7 @@ static func _row(title: String, results: Array[Dictionary]) -> Array:
 	return [title, count.get("победа", 0), count.get("смерть", 0), count.get("ушёл", 0), count.get("застрял", 0), goal,
 			"%.1f" % (float(sum["fought"]) / n), "%.1f" % (float(sum["turns"]) / n),
 			"%.1f" % (float(sum["wounds"]) / Combat.WOUND_HALVES / alive) if alive > 0 else "—",
-			"%.1f" % (float(sum["open"]) / n), _spent(all_done, n), _spent(all_paid, n) if has_power else "нет в этой версии"]
+			"%.1f" % (float(sum["open"]) / n), _spent(all_done, n), _spent(all_paid, n)]
 
 
 static func _add(to: Dictionary, more: Dictionary) -> void:
@@ -268,7 +263,7 @@ func _play(fight: String, turn: String, limit: int) -> Dictionary:
 				_note_open()
 				_do("cend")
 		elif str(c["phase"]) == "grab":
-			_do("cgrab:" + ("center" if _hit() else "band"))
+			_do("cgrab:free", "вырвался")
 		elif Combat.waits_for_noah():
 			_answer_blow()
 		else:
@@ -282,7 +277,7 @@ func _play(fight: String, turn: String, limit: int) -> Dictionary:
 		end = "ушёл" if endings[0] == "flee" else "победа"
 	var goals: Dictionary = c["goals"]
 	return {"end": end, "turns": turns, "fought": fought, "wounds": WorldState.noah_wounds, "open": open_turns.size(), "done": done,
-			"paid": paid, "has_power": c.has(POWER_KEY), "has_goal": not goals.is_empty(), "goal_lost": goals.values().has("failed")}
+			"paid": paid, "has_goal": not goals.is_empty(), "goal_lost": goals.values().has("failed")}
 
 
 func _on_ended(outcome: String) -> void:
@@ -337,9 +332,8 @@ func _state() -> Array:
 			c["moves"], c["held"], WorldState.items.duplicate(true), _power()]
 
 
-## Силы Ноя; -1 — в этой версии их нет.
 func _power() -> int:
-	return int(c.get(POWER_KEY, -1))
+	return CombatForce.left(c)
 
 
 ## Попал ли бот в полосу: чистая функция от зерна и номера попытки.
@@ -643,7 +637,7 @@ func _turn_dodge() -> void:
 func _turn_rest() -> void:
 	if _held():
 		return
-	if _power() >= POWER_FULL - 1:
+	if _power() >= CombatForce.FULL - 1:
 		_turn_melee()
 	else:
 		_go(func(cell: Vector2i) -> int: return _nearest(cell))
@@ -662,7 +656,9 @@ func _turn_flee() -> void:
 	if path.is_empty():
 		_go(func(cell: Vector2i) -> int: return _nearest(cell))
 		return
-	if path.size() > CombatNoah.noah_cells_left() and _can("can_dash"):
+	# Без сил он открыт: последнюю точку — только на то, чтобы уйти совсем.
+	var need: int = CombatForce.dashes_for(c, path.size())
+	for _i: int in need if need >= 0 else _power() - 1:
 		_do("cdash", "рывок")
 	var at: Vector2i = path[mini(path.size(), CombatNoah.noah_cells_left()) - 1] if CombatNoah.noah_cells_left() > 0 else _me()
 	if _mine() and at != _me():
@@ -720,7 +716,7 @@ func _turn_smart() -> void:
 		acted = true
 	idle = 0 if acted else idle + 1
 	_back_off()
-	if not acted and _power() >= 0 and _power() < POWER_FULL:
+	if not acted and _power() < CombatForce.FULL:
 		_rest()
 
 
@@ -741,10 +737,10 @@ func _carry_out(plan: Dictionary) -> bool:
 func _best_plan() -> Dictionary:
 	var best: Dictionary = {}
 	var top: int = 0
-	if not _mine() or not Combat.action_ready(c):
-		return best
+	if not _mine() or not Combat.action_ready(c) or bool(c["acted"]) and _power() <= CombatForce.N["second"]:
+		return best  # последние силы — не на удар: останется открыт
 	var ways: Dictionary = _ways()
-	var second: bool = _can("trade_open") or _power() > 1
+	var second: bool = _power() >= CombatForce.N["second"]
 	var danger: Dictionary = {}
 	for cell: Vector2i in ways:
 		danger[cell] = _danger(cell)
@@ -808,11 +804,6 @@ func _answer_blow() -> void:
 		if not _do(DODGE_NO):
 			World.step()
 			_watch()
-
-
-## Спросить у Combat то, что новые правила уберут или переименуют: нет такого — значит нельзя.
-func _can(method: String) -> bool:
-	return Combat.has_method(method) and bool(Combat.call(method, c))
 
 
 # --- бои без Ноя ---------------------------------------------------------------------

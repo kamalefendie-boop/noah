@@ -96,7 +96,7 @@ static func _noah_spot(cd: Dictionary) -> Vector2i:
 static func _cmd(rng: RandomNumberGenerator) -> String:
 	var c: Dictionary = WorldState.combat
 	if Combat.is_grab():
-		return "cgrab:" + ["center", "band", "miss"][rng.randi_range(0, 2)]
+		return "cgrab:" + ["free", "hold"][rng.randi_range(0, 1)]
 	if not Combat.is_noah_turn():
 		return ""
 	var foes: Array[String] = []
