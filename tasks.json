@@ -305,7 +305,18 @@
       "issue": 642,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat_push.gd",
+        "core/combat_push.gd.uid",
+        "scenes/push_preview.gd",
+        "scenes/push_preview.gd.uid",
+        "tests/test_combat_push.gd",
+        "tests/test_combat_push.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-25T18:59:40+00:00"
     },
     "NO-643": {
       "title": "Бой: нож, камень, масло: у каждой вещи своё дело",
