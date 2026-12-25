@@ -332,7 +332,20 @@
       "issue": 662,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "assets/characters/sivy/sivy_rigged.glb",
+        "assets/characters/sivy/fabric.res",
+        "lean80/sivy0.res",
+        "lean80/sivy1.res",
+        "pace/shadows/sivy.res",
+        "auto84/approved.json",
+        ".gitattributes",
+        "tools/fabric_weights.py"
+      ],
+      "note": "",
+      "updated": "2026-12-25T20:13:48+00:00"
     },
     "NO-663": {
       "title": "Пьяный Сивый: стойка и шаткий шаг",

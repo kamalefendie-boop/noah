@@ -41,5 +41,5 @@
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-661](https://github.com/kamalefendie-boop/noah/issues/661) | Сивый: двуручный топор — обе руки на древке | В работе | agent-94490bd96fd0673a | scenes/cast_equipment.gd, scenes/cast_style.gd, scenes/cast_preview.gd, duel, assets/anim/styles.json, assets/anim/clearance.json, assets/characters/grips.json, tests/test_two_hand.gd, tests/test_two_hand.gd.uid, docs/cast-styles.md, docs/animations.md |
-| [NO-662](https://github.com/kamalefendie-boop/noah/issues/662) | Сивый: риг Mixamo на полной модели | Свободно | — |  |
+| [NO-662](https://github.com/kamalefendie-boop/noah/issues/662) | Сивый: риг Mixamo на полной модели | В работе | agent-94490bd96fd0673a | assets/characters/sivy/sivy_rigged.glb, assets/characters/sivy/fabric.res, lean80/sivy0.res, lean80/sivy1.res, pace/shadows/sivy.res, auto84/approved.json, .gitattributes, tools/fabric_weights.py |
 | [NO-663](https://github.com/kamalefendie-boop/noah/issues/663) | Пьяный Сивый: стойка и шаткий шаг | Свободно | — |  |
