@@ -181,3 +181,28 @@ func test_bad_data_is_an_error() -> void:
 	errors.clear()
 	CombatPush.load_numbers(ArcData.combat_tuning(), errors)
 	assert_eq(errors, [] as Array[String])
+
+
+## Записи движений толчку не положены, пока автор их не подобрал (#669): толкнутый просто оказывается на новой клетке.
+func test_on_screen_he_is_moved_without_a_clip() -> void:
+	_fight()
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	view._drawing.clear()
+	view.refresh()
+	for i: int in 3:
+		view._process(0.05)
+	_push()
+	view.refresh()
+	assert_true(view.is_playing())
+	var foe: PersonFigure = view._units["g"]["figure"]
+	var clips: Array[String] = []
+	for i: int in 60:
+		view._process(0.05)
+		for mixer: AnimationPlayer in [view.figure._noah_anim, foe._anim]:
+			if WorldView.Motion.acting(mixer):
+				clips.append(mixer.current_animation)
+	assert_eq(clips, [] as Array[String])
+	assert_false(view.is_playing(), "показ кончился")
+	var at: Vector3 = (view._units["g"]["node"] as Node3D).position
+	assert_almost_eq(Vector2(at.x, at.z).distance_to(Vector2(CombatGrid.center(BEHIND).x, CombatGrid.center(BEHIND).z)), 0.0, 0.3)

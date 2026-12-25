@@ -367,6 +367,10 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 		return
 	if target == Combat.NOAH and (view.held or view.throwing() or view.walking_in_combat()):
 		return
+	# Толчок и уворот по клеткам — без записей: движения для них автор подберёт сам (решение 26.12.2026, #669).
+	# Правило видно клеткой, знаком и звуком.
+	if result == "push" or target == Combat.NOAH and result == "miss" and view.dodging() != Vector3.ZERO:
+		return
 	var heavy := actor.find_child("Equipment", true, false) as Gear
 	if heavy != null and heavy.weapon == "heavy_axe" and result != "miss":
 		var incoming := actor.global_basis.z if source == null else actor.global_position.direction_to(source.global_position)
@@ -389,10 +393,6 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 	elif result == "miss":
 		var mixer: AnimationPlayer = player(data)
 		if mixer != null and mixer.current_animation.get_file() in [EVADE_LEFT, EVADE_RIGHT] and mixer.is_playing():
-			return
-		if view.dodging() != Vector3.ZERO:
-			reaction = EVADE_LEFT if actor.global_basis.x.dot(view.dodging()) > 0.0 else EVADE_RIGHT
-			play(data, reaction, 0.68 / faster)
 			return
 		reaction = EVADE_LEFT if source == null or actor.global_basis.x.dot(source.global_basis.x) < 0.0 else EVADE_RIGHT
 	elif result in ["blood", "wound", "blunt"] and reaction == FRONT:
@@ -524,6 +524,11 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		duration = 0.35
 		attack_time = duration
 		return
+	if e.get("fx", "") == "push":
+		contact = 0.0
+		duration = 0.35
+		attack_time = duration
+		return
 	var fig: PersonFigure = data.get("figure") as PersonFigure
 	if fig != null and fig.civilian and e.k in ["hit", "grab"]:
 		event = {}
@@ -542,8 +547,8 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		"": clip = PUNCH
 		"heavy_axe": clip = CHOP
 		"axe", "falchion", "sword": clip = SLASH
-	if e.k == "grab" or e.get("fx", "") == "push":
-		clip = BAYONET  # руками, всем телом
+	if e.k == "grab":
+		clip = BAYONET
 	var distance: float = 1.0
 	if victim != null:
 		var facing: Vector3 = victim.position - start
@@ -564,7 +569,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		hand.aiming = true
 		hand.aim_world = preload("res://impact/shield.gd").shield_of(victim).to_global(Vector3(.092,-.218,.148))
 	var mixer := player(data)
-	if e.k == "hit" and clip != BAYONET and mixer != null:
+	if e.k == "hit" and mixer != null:
 		var last: String = mixer.get_meta(&"last_attack", "")
 		if who == Combat.NOAH or clip == STAB:
 			var choices := [STABBING, CUT, STAB] if who == Combat.NOAH else [STAB, CUT]
