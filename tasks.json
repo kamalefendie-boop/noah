@@ -265,10 +265,11 @@
         "quill/contact.gd",
         "quill/contact.gd.uid",
         "tests/test_contact_ink.gd",
-        "tests/test_contact_ink.gd.uid"
+        "tests/test_contact_ink.gd.uid",
+        "wash/effects.gd"
       ],
       "note": "572730f9, брызги и искры +40%, значки скрыты. 95/95. Ролики на оценке, CI идёт. Создание прозрачных спрайтов до освобождения world_view в #637.",
-      "updated": "2026-12-25T23:11:09+00:00",
+      "updated": "2026-12-25T23:12:07+00:00",
       "slot": true,
       "pr": 658
     },
