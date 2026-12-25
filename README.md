@@ -36,3 +36,4 @@
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно · ждёт NO-630 | — |  |
 | [NO-639](https://github.com/kamalefendie-boop/noah/issues/639) | Бой: «Открыт» — одно состояние и новая таблица ран | Свободно | — |  |
 | [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно · ждёт NO-639 | — |  |
+| [NO-641](https://github.com/kamalefendie-boop/noah/issues/641) | Бой: уворот: ответ в момент удара | Свободно · ждёт NO-640 | — |  |

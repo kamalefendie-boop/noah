@@ -259,6 +259,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-641": {
+      "title": "Бой: уворот: ответ в момент удара",
+      "issue": 641,
+      "after": [
+        "NO-640"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
