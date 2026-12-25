@@ -240,7 +240,7 @@
       "issue": 630,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/grey",
@@ -257,8 +257,8 @@
         "tests/test_srok_tutorial.gd.uid",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-25T08:39:43+00:00"
+      "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
+      "updated": "2026-12-25T10:15:30+00:00"
     }
   }
 }
