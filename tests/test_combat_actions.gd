@@ -73,56 +73,99 @@ func test_zero_zone_refuses_knife_without_spending_an_action_or_opening_the_stri
 	assert_string_contains(hud.combat_bar.text, "F — поворот телом")
 	assert_true(Combat.can_target_throw("g"))
 	assert_false(Combat.can_throw("g"))
-	for mode: String in ["body", "precise"]:
-		assert_eq(Combat.throw_zone("g", mode), 0.0)
-		hud.throw_at("g", mode)
-		assert_false(hud.minigame.visible)
-		_do("cthrow:g,%s,hit" % mode)
-		assert_false(bool(c["acted"]))
-		assert_eq(int(WorldState.items["knives"]), 4)
+	assert_eq(Combat.throw_zone("g"), 0.0)
+	hud.throw_at("g", "body")
+	assert_false(hud.minigame.visible)
+	_do("cthrow:g,body,hit")
+	assert_false(bool(c["acted"]))
+	assert_eq(int(WorldState.items["knives"]), 4)
 	assert_signal_not_emitted(hud, "command")
 	assert_signal_emitted_with_parameters(hud, "notice", ["Нож не возьмёт"])
 	WorldState.give_item("stone")
 	assert_true(Combat.can_throw("g", "stone"), "на другие вещи броня не влияет")
 
 
-func test_precise_throw_narrows_the_zone_and_can_miss_even_the_unarmored() -> void:
-	_fight([_goblin("g", [12, 18], 4), _goblin("far", [12, 22], 0)], Vector2i(9, 18), 0)
-	assert_lt(Combat.throw_zone("g"), 0.0, "обычный бросок по бездоспешному — без мини-игры")
-	assert_gt(Combat.throw_zone("g", "precise"), 0.0, "точный — мини-игра есть всегда")
-	_do("cthrow:g,precise,miss")
-	assert_eq(int(_u("g")["wounds"]), 0, "точный бросок можно промахнуть совсем")
-	assert_eq(int(WorldState.items["knives"]), 3, "нож брошен")
+func test_thrown_knife_follows_its_own_row_of_the_table() -> void:
+	for armor: String in CombatOpen.ARMORS:
+		for open: bool in [false, true]:
+			_fight([_goblin("g", [12, 18], 0 if open else 4, {"armor": armor})], Vector2i(9, 18), 0)
+			var told: int = CombatStrikes.throw_wounds(WorldState.combat, "g")
+			assert_eq(told, CombatOpen.wounds("throw", armor, open), armor)
+			assert_eq(Combat.throw_zone("g"), -1.0 if told > 0 else 0.0, "обычный бросок полосы не знает")
+			_do("cthrow:g,body,miss")
+			assert_eq([int(_u("g")["wounds"]), int(_u("g")["lost"])], [told, mini(told, 1)], "%s, открыт: %s" % [armor, open])
+			assert_eq(int(WorldState.items["knives"]), 3 if told > 0 else 4, "не возьмёт — нож остаётся")
+			after_each()
+			before_each()
 
 
-func test_precise_hit_on_light_armor_wounds_and_costs_an_action() -> void:
+func test_a_throw_never_finishes_the_ready_one() -> void:
+	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
+	_u("g")["wounds"] = int(_u("g")["wounds_max"]) - 1
+	assert_false(Combat.can_throw("g"), "готов — последнюю рану только вблизи")
+	assert_true(Combat.can_throw("g", "knife", "precise"), "но открыть можно")
+	_u("g")["open"] = "pushed"
+	_do("cthrow:g,body,auto")
+	assert_eq(str(_u("g")["out"]), "dead", "открытого — добивает")
+
+
+func test_precise_throw_opens_the_ready_one_or_wastes_the_knife() -> void:
 	_fight([_goblin("g", [12, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
-	var body: float = Combat.throw_zone("g")
-	assert_gt(body, 0.0)
-	assert_lt(Combat.throw_zone("g", "precise"), body, "вся зона сужается")
+	assert_gt(Combat.throw_zone("g", "precise"), 0.0)
+	_do("cthrow:g,precise,miss")
+	assert_eq([int(_u("g")["wounds"]), str(_u("g").get("open", ""))], [0, ""])
+	assert_eq(int(WorldState.items["knives"]), 3, "нож брошен зря")
+	after_each()
+	before_each()
+	_fight([_goblin("g", [12, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
 	_do("cthrow:g,precise,hit")
-	assert_eq(int(_u("g")["wounds"]), 1)
-	assert_eq(int(_u("g")["lost"]), 1, "цель вдобавок теряет действие")
+	assert_eq([int(_u("g")["wounds"]), str(_u("g")["open"]), int(_u("g")["lost"])], [0, "aimed", 0])
+	assert_eq(Combat.throw_zone("g", "precise"), 0.0, "уже открыт")
+	assert_true(Combat.can_throw("g"), "второе действие — по открытому")
+
+
+func test_one_wounded_by_a_throw_walks_up_but_does_not_strike() -> void:
+	var c: Dictionary = _fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
+	_do("cthrow:g,body,auto")
+	CombatAI.act(c, "g")
+	assert_eq(Rules.dist(Combat.pos(c, "g"), CombatGrid.noah(c)), 1, "подошёл")
+	assert_false(CombatDodge.is_asking(), "но не бьёт")
+	assert_eq([WorldState.noah_wounds, int(_u("g")["lost"])], [0, 0])
+	CombatAI.act(c, "g")
+	assert_true(CombatDodge.is_asking(), "следующим ходом — бьёт")
 
 
 func test_first_throw_from_hiding_hits_for_sure() -> void:
 	_fight([_goblin("g", [12, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
 	WorldState.hidden = true
 	assert_true(Combat.sure_hit())
-	_do("cthrow:g,body,miss")
-	assert_gt(int(_u("g")["wounds"]), 0, "из укрытия — наверняка, даже мимо полосы")
+	_do("cthrow:g,body,auto")
+	assert_eq(int(_u("g")["wounds"]), 1, "не видел бросающего — открыт")
 	assert_false(WorldState.hidden, "и выдаёт Ноя")
 
 
-func test_stone_stuns_without_a_wound() -> void:
-	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
+func test_stone_turns_the_target_away_and_takes_nothing() -> void:
+	_fight([_goblin("g", [12, 18], 4, {"armor": "light"})], Vector2i(9, 18), 0)
 	WorldState.give_item("stone")
+	WorldState.hidden = true
 	assert_true(Combat.throwables().has("stone"))
+	assert_eq(CombatOpen.why(WorldState.combat, "g", Combat.NOAH), "unseen")
 	_do("cthrow:g,body,auto,stone")
-	assert_eq(int(_u("g")["wounds"]), 0)
-	assert_eq(int(_u("g")["lost"]), 1, "камень: цель теряет действие")
+	assert_eq(int(_u("g")["dir"]), 0, "обернулся на стук — прочь от Ноя")
+	assert_eq(CombatOpen.why(WorldState.combat, "g", Combat.NOAH), "back")
+	assert_eq([int(_u("g")["wounds"]), int(_u("g")["lost"])], [0, 0], "ни раны, ни потери действия")
+	assert_true(WorldState.hidden, "слышен стук, а не кто бросил")
 	assert_false(WorldState.has_item("stone"), "камень брошен")
 	assert_eq(int(WorldState.items["knives"]), 4, "ножи целы")
+
+
+func test_stone_makes_the_second_action_worth_it() -> void:
+	_fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 0)
+	WorldState.give_item("stone")
+	_do("cthrow:g,body,auto,stone")
+	assert_true(Combat.can_stab("g"), "второе действие — по открытому")
+	_do("cstab:g")
+	assert_eq(int(_u("g")["wounds"]), 2, "в спину — две")
 
 
 func test_smoke_blocks_sight_for_two_turns() -> void:
@@ -151,6 +194,30 @@ func test_oil_drops_those_in_it_and_those_who_step_in() -> void:
 	assert_eq(int(_u("g")["wounds"]), 2, "лежащего лёгкое оружие ранит даже сквозь лёгкую броню")
 	Combat.walk(c, "m", [Vector2i(11, 19)] as Array[Vector2i], 1)
 	assert_eq(int(_u("m")["down"]), 1, "вошёл в масло — упал")
+
+
+func test_fire_takes_the_whole_puddle() -> void:
+	var c: Dictionary = _fight([_goblin("g", [12, 18], 4), _goblin("far", [15, 18], 4)], Vector2i(8, 18), 0)
+	Combat.area(c, "oil", Vector2i(12, 18), "g")
+	assert_eq(int(_u("g")["down"]), 1)
+	var lit: Array[Vector2i] = CombatFire.spread(c, [Vector2i(10, 18)] as Array[Vector2i])
+	assert_eq(lit.size(), 10, "своя клетка и вся лужа 3×3")
+	CombatFire.burn(c, lit)
+	assert_eq(int(_u("g")["wounds"]), 1, "в горящей луже — как в углях")
+	assert_eq(int(_u("far")["wounds"]), 0)
+	assert_true(Combat.embers_at(c, Vector2i(13, 19)))
+	assert_eq(c["oil"], [], "масло выгорело")
+
+
+func test_oil_next_to_fire_flares_at_once() -> void:
+	var c: Dictionary = _fight([_goblin("g", [12, 18], 4)], Vector2i(8, 18), 0)
+	c["embers"] = [[14, 18, 9]]
+	WorldState.give_item("oil")
+	_do("cthrow:g,body,auto,oil")
+	assert_eq(int(_u("g")["wounds"]), 1)
+	assert_eq(int(_u("g")["down"]), 0, "горит, а не скользит")
+	assert_eq(c["oil"], [])
+	assert_eq((c["embers"] as Array).size(), 10, "клетка огня и лужа")
 
 
 # --- затаиться ----------------------------------------------------------------
@@ -414,7 +481,7 @@ func test_throwing_rank_pushes_the_far_threshold_by_a_cell_each() -> void:
 	assert_eq(Combat.far_cells(), 4)
 	var width_at: Callable = func(x: int) -> float:
 		_u("g")["x"] = x
-		return Combat.throw_zone("g")
+		return Combat.throw_zone("g", "precise")
 	var near: float = width_at.call(13)
 	assert_almost_eq(float(width_at.call(14)), near - Combat.ZONE_FAR, 0.0001, "без навыка пятая клетка — «далеко»")
 	for rank: int in [1, 2, 3]:

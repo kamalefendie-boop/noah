@@ -919,7 +919,7 @@ func _finish_throw() -> void:
 		elif knife._launched:
 			_drop_cell = _knife_event.cell
 			_drop_pose = _loose.global_transform.affine_inverse() * knife.contact_pose()
-			_ricochet = not _knife_event.hit and _knife_event.part != "precise"
+			_ricochet = _knife_event.hit  # сбил с ног не раной: отскочил и упал
 	for line: Dictionary in _knife_lines:
 		_tell(line)
 	_knife_lines.clear()

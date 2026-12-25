@@ -92,32 +92,23 @@ func test_sneak_and_slip_limit_preview() -> void:
 	assert_eq(f["steps"], [Vector2i(8,49)])
 
 
-func test_precise_matches_hit_and_armor_side() -> void:
+func test_knife_forecast_matches_the_throw() -> void:
 	var unit: Dictionary = WorldState.combat["units"]["far"]
-	assert_false(Forecast.knife("far","body")["lost"])
-	var forecast: Dictionary = Forecast.knife("far","precise")
-	assert_true(forecast["lost"])
-	assert_eq(forecast["wounds"], 1)
-	unit["armor_front"] = true
-	unit["dir"] = 4
-	assert_false(Forecast.knife("far","precise")["lost"])
-	assert_true(Forecast.knife("far","precise")["killed"])
-	unit["dir"] = 0
-	unit["armor_front"] = false
+	assert_eq(Forecast.knife("far","body"), {}, "лёгкая броня, готов — не возьмёт")
+	assert_eq(Forecast.knife("far","precise"), {"wounds": 0, "killed": false, "lost": false, "open": true})
+	unit["armor"] = "none"
+	var forecast: Dictionary = Forecast.knife("far","body")
+	assert_eq(forecast, {"wounds": 1, "killed": false, "lost": true, "open": false})
 	WorldState.combat["units"]["near"]["reacted"] = true
-	World.submit("cthrow:far,precise,hit")
+	World.submit("cthrow:far,body,auto")
 	World.step()
-	assert_eq(unit["wounds"], forecast["wounds"])
-	assert_eq(unit["lost"], 1)
+	assert_eq([unit["wounds"], unit["lost"]], [forecast["wounds"], 1])
+	unit["open"] = "pushed"
+	WorldState.combat["acted"] = false
+	assert_true(Forecast.knife("far","body")["killed"])
 
 
-func test_pin_and_outcomes() -> void:
-	var unit: Dictionary = WorldState.combat["units"]["far"]
-	var f: Dictionary = Forecast.knife("far", "leg")
-	assert_eq(f["wounds"], 0)
-	assert_true(f["lost"])
-	unit["armor"] = "plate"
-	assert_eq(Hud.attack_plan("far", "leg", "knife", true)["action"], "")
+func test_outcomes() -> void:
 	assert_eq(Impact.outcome("мимо"), "miss")
 	assert_eq(Impact.outcome("броня"), "armor")
 	assert_eq(Impact.outcome("отскочил"), "armor")
@@ -156,22 +147,6 @@ func test_cover_never_promises_protection_from_close_archer() -> void:
 	assert_true(Forecast.protected_from(cover).is_empty())
 	assert_true(Forecast.protected_from(CombatGrid.noah()).is_empty())
 
-
-func test_actual_leg_shot_without_a_wound_and_no_selection_in_normal_mode() -> void:
-	var hud: Hud = Hud.new()
-	autofree(hud)
-	assert_false(hud.can_pin("far"))
-	hud.precise = true
-	assert_true(hud.can_pin("far"))
-	var plan: Dictionary = Hud.attack_plan("far", "leg", "knife", true)
-	assert_eq(plan["part"], "leg")
-	assert_eq(plan["zone"], Combat.throw_zone("far", "leg"))
-	var u: Dictionary = WorldState.combat["units"]["far"]
-	World.submit("cthrow:far,leg,hit")
-	World.step()
-	assert_eq(u["lost"], 1)
-	assert_eq(u["wounds"], 0)
-	assert_false(hud.can_pin("far"))
 
 func test_stab_distinguishes_armor_wound_and_final_blow() -> void:
 	var unit: Dictionary = WorldState.combat.units.near

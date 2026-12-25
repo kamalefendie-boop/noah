@@ -31,7 +31,7 @@ func _bot() -> void:
 			World.submit("cend")
 			return
 	for uid: String in foes:
-		if Combat.can_target_throw(uid):
+		if Combat.can_throw(uid):
 			World.submit("cthrow:%s,body,hit" % uid)
 			World.submit("cend")
 			return
@@ -58,6 +58,8 @@ func _play(id: String) -> String:
 	while Combat.is_active() and Head.life == life and turns < LIMIT and guard < 40000:
 		if Combat.is_grab():
 			World.submit("cgrab:free")
+		elif CombatDodge.is_asking():
+			World.submit("cdodge:no")
 		elif Combat.is_noah_turn():
 			turns += 1
 			_bot()

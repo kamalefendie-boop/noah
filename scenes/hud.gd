@@ -115,11 +115,6 @@ var push: PushPreview
 var dodge: DodgePrompt
 ## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
 var _sneak_was: bool = false
-## Дополнительная цель доступна только при осознанном выборе точного броска.
-func can_pin(uid: String) -> bool:
-	return precise and throw_item == "knife" and Combat.can_throw(uid) \
-			and str(WorldState.combat["units"][uid]["armor"]) != "plate"
-
 
 func _ready() -> void:
 	# Общий родитель сохраняет видимость каждого элемента для текущего режима.
@@ -878,7 +873,7 @@ func _refresh_inventory() -> void:
 	if _precise_cap != null:
 		_precise_cap.text = OS.get_keycode_string(Settings.precise_keycode())
 	_precise_btn.text = "" if _dressed else ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
-	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
+	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Готового врага не ранит, а открывает. Мимо — нож зря."
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
 		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
@@ -1023,17 +1018,17 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 			result = "смертельно"
 		return {"action": "stab", "text": "Удар %s · %s" % [direction, result]}
 	if Combat.can_target_throw(uid, item):
-		var mode: String = "precise" if exact and part == "body" and item == "knife" else part
+		# По открытому точный бросок ни к чему: летит обычный.
+		var mode: String = "precise" if exact and item == "knife" and CombatOpen.why(c, uid, Combat.NOAH) == "" else part
 		if item == "knife" and NoahFigure.rehearse_throws:
 			return {"action": "throw", "part": mode, "text": "Репетиция · без урона и расхода ножа", "zone": -1.0}
 		var title: String = "Бросить · " + ArcData.item_name(item) if item != "knife" else "Бросок ножа"
 		var zone: float = -1.0
 		if item == "knife":
-			if mode in ["arm", "leg"] and str(c["units"][uid]["armor"]) == "plate":
-				return {"action": "", "text": "Латы · пригвоздить нельзя"}
 			zone = Combat.throw_zone(uid, mode)
 			if zone == 0.0:
-				return {"action": "", "text": "Нож не возьмёт"}
+				var last: bool = CombatStrikes._armor_vs(c, uid, Combat.NOAH) == "none"
+				return {"action": "", "text": "Готового добивают вблизи" if last else "Нож не возьмёт"}
 			if mode == "precise":
 				title = "Точный бросок"
 			if Combat.sure_hit() or zone < 0:
@@ -1060,8 +1055,7 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 	return {"action": "", "text": reason}
 
 
-## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.
-## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
+## Бросок: вещь и обычный нож — сразу, итог по таблице; точный (precise) — полоса, из укрытия — наверняка.
 func throw_at(uid: String, part: String) -> void:
 	var item: String = throw_item
 	if item != "knife":

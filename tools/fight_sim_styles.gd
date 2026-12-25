@@ -243,10 +243,21 @@ static func play(fight: String, style: Dictionary, start: Vector2i, run: int, op
 	return bot.call("_play", fight, str(style["turn"]), int(opts["turns"]))
 
 
+## Довести начатый бой до конца «по обстановке», с уворотом: так проверяют и бои самой арки.
+static func finish_fight(hand_seed: String, limit: int) -> Dictionary:
+	var bot: RefCounted = (load("res://tools/fight_sim_styles.gd") as GDScript).new()
+	bot.set("dodges", true)
+	bot.set("aim", 80)
+	bot.set("hand", hand_seed)
+	return bot.call("_play", "", "_turn_smart", limit)
+
+
+## fight пусто — бой уже идёт.
 func _play(fight: String, turn: String, limit: int) -> Dictionary:
 	life = Head.life
 	Combat.combat_ended.connect(_on_ended)
-	ArenaSession.begin(fight)
+	if fight != "":
+		ArenaSession.begin(fight)
 	c = WorldState.combat  # эта же таблица остаётся у бота и после конца боя
 	_watch()
 	var turns: int = 0
@@ -429,12 +440,7 @@ func _stab_worth(uid: String, cell: Vector2i) -> int:
 func _throw_worth(uid: String, cell: Vector2i) -> int:
 	if int(WorldState.items["knives"]) <= 0 or not CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)):
 		return 0
-	var zone: float = CombatStrikes.throw_zone(uid)
-	if zone == 0.0:
-		return 0
-	var back: bool = Combat.side_of(Combat.pos(c, uid), Combat.unit_dir(c, uid), cell) == "back"
-	var worth: int = _worth(uid, 2 if back else 1)
-	return worth if zone < 0.0 else worth * aim / 100
+	return _worth(uid, CombatStrikes.throw_wounds(c, uid, CombatOpen.NONE if cell == _me() else cell))
 
 
 func _worth(uid: String, wounds: int) -> int:
@@ -503,8 +509,7 @@ func _throw(uid: String, item: String) -> bool:
 	if not _mine() or not CombatStrikes.can_throw(uid, item):
 		return false
 	var knife: bool = item == Combat.KNIFE_ITEM
-	var hit: bool = not knife or CombatStrikes.throw_zone(uid) < 0.0 or _hit()
-	return _act("cthrow:%s,body,%s,%s" % [uid, "hit" if hit else "miss", item], "бросок" if knife else "вещь")
+	return _act("cthrow:%s,body,auto,%s" % [uid, item], "бросок" if knife else "вещь")
 
 
 ## Враг с наибольшей оценкой выше нуля; пусто — такого нет.
@@ -727,6 +732,9 @@ func _carry_out(plan: Dictionary) -> bool:
 			return _act("cuse:%s" % plan["what"], "предмет поля")
 		"throw":
 			return _throw(str(plan["what"]), Combat.KNIFE_ITEM)
+		"aim":
+			_face(Combat.pos(c, str(plan["what"])))
+			return _act("cthrow:%s,precise,%s" % [plan["what"], "hit" if _hit() else "miss"], "точный бросок")
 	return _throw(str(plan["what"]), str(plan["how"]))
 
 
@@ -764,6 +772,9 @@ func _options(cell: Vector2i, second: bool) -> Array[Array]:
 	for uid: String in _foes():
 		out.append([_stab_worth(uid, cell), "stab", uid])
 		out.append([_throw_worth(uid, cell) * 9 / 10, "throw", uid])
+		if second and _throw_worth(uid, cell) == 0 and int(WorldState.items["knives"]) > 1 \
+				and CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)) and CombatStrikes.throw_zone(uid, "precise") > 0.0:
+			out.append([_worth(uid, 1) * aim / 200, "aim", uid])  # откроет — вторым действием добавит
 		if Combat.handles(PUSH) and second and _push_gain(uid, cell) > 0:
 			out.append([_worth(uid, 2) * 9 / 10 + _push_gain(uid, cell), "push", uid])
 		for item: String in CombatStrikes.throwables():

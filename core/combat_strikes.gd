@@ -59,21 +59,25 @@ static func side_of(target_cell: Vector2i, target_dir: int, from: Vector2i) -> S
 	return "back"
 
 
-## Ран от попавшего ножа: в спину и лежащему — две, иначе одна (бросок по своей таблице — #643).
-static func throw_wounds(c: Dictionary, uid: String) -> int:
-	return 2 if CombatOpen.why(c, uid, Combat.NOAH) in ["back", "down"] else 1
+## Ран от броска ножа по таблице (combat.json → wounds.throw); 0 — нож не возьмёт. from — откуда бросит,
+## если не с места. «Метание» 2, «В щель доспеха»: броня держит на ступень хуже. Готового бросок не
+## добивает: последнюю рану он наносит только открытому — издалека Ной мешает, убивает вблизи.
+static func throw_wounds(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE) -> int:
+	var armor: String = _armor_vs(c, uid, Combat.NOAH, from)
+	if Head.skill_rank("throwing") >= 2:
+		armor = CombatOpen.ARMORS[maxi(CombatOpen.ARMORS.find(armor) - 1, 0)]
+	var open: bool = CombatOpen.why(c, uid, Combat.NOAH, from) != ""
+	var n: int = CombatOpen.wounds("throw", armor, open)
+	return 0 if not open and n >= Combat.wounds_left(c, uid) else n
 
 
-## Ширина зоны мини-игры для броска в бойца: -1 — брони нет, мини-игры нет;
-## 0 — по этой броне сейчас не пробить. mode precise — точный бросок: объявляется до броска,
-## вся зона сужается (мини-игра есть и по бездоспешному, можно промахнуться совсем).
+## Ширина полосы броска: -1 — полосы нет, итог по таблице; 0 — бросать незачем. Полоса — только в точном
+## броске (mode precise): он готового врага не ранит, а открывает.
 static func throw_zone(uid: String, mode: String = "body") -> float:
-	var zone: float = _zone_base(uid)
+	var c: Dictionary = WorldState.combat
 	if mode != "precise":
-		return maxf(zone, ZONE_FLOOR) if zone > 0.0 else zone  # U16: окно не уже ZONE_FLOOR
-	if zone == 0.0:
-		return 0.0
-	return maxf(0.04, (ZONE_WIDE if zone < 0.0 else zone) * Combat.PRECISE_SHARE)
+		return -1.0 if throw_wounds(c, uid) > 0 else 0.0
+	return 0.0 if CombatOpen.why(c, uid, Combat.NOAH) != "" else _precise_zone(uid)
 
 
 ## Порог «далеко» для броска Ноя: FAR_CELLS плюс клетка (число из данных) за ступень «Метания».
@@ -81,21 +85,9 @@ static func far_cells() -> int:
 	return FAR_CELLS + roundi(Growth.per_rank("throwing", "far_cells"))
 
 
-static func _zone_base(uid: String) -> float:
+static func _precise_zone(uid: String) -> float:
 	var u: Dictionary = WorldState.combat["units"][uid]
-	var open: bool = CombatOpen.why(WorldState.combat, uid, Combat.NOAH) != ""
-	var armor: String = _armor_vs(WorldState.combat, uid, Combat.NOAH)
-	if armor == "none":
-		return -1.0
-	var in_cover: bool = Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
-	var base: float = 0.0
-	if armor == "light":
-		base = ZONE_WIDE if open or in_cover else ZONE_NARROW
-	elif armor == "plate":
-		if open or Head.skill_rank("throwing") >= 2:
-			base = ZONE_NARROW
-	if base <= 0.0:
-		return 0.0
+	var base: float = ZONE_WIDE if _armor_vs(WorldState.combat, uid, Combat.NOAH) == "none" else ZONE_NARROW
 	base += ZONE_SKILL_STEP * Head.skill_rank("throwing")
 	# Темнота сужает зону: цель в тёмной клетке (свет по клеткам, Senses).
 	if Senses.light_at(CombatGrid.world(Vector2i(int(u["x"]), int(u["y"])))) == Senses.DARK:
@@ -105,7 +97,7 @@ static func _zone_base(uid: String) -> float:
 	# «Холодные руки» (шрам «на грани»): стресс больше не сужает полосу броска.
 	if Growth.stage_index() >= 1 and not Growth.has_scar("cold_hands"):
 		base -= Combat.ZONE_TREMOR
-	return clampf(base, 0.05, 0.9)
+	return clampf(base, ZONE_FLOOR, 0.9)
 
 
 ## Первый бросок из укрытия попадает наверняка (концепт, «Скрытность в бою»): мини-игры нет.
@@ -140,8 +132,8 @@ static func can_hit_from(c: Dictionary, from: Vector2i, to: Vector2i) -> bool:
 	return Rules.dist(from, to) <= CombatGrid.cells(THROW_RANGE, c) and CombatGrid.clear(c, from, to) and not Combat.smoke_between(c, from, to)
 
 
-static func can_throw(uid: String, item: String = "knife") -> bool:
-	return can_target_throw(uid, item) and (item != Combat.KNIFE_ITEM or throw_zone(uid) != 0.0)
+static func can_throw(uid: String, item: String = "knife", mode: String = "body") -> bool:
+	return can_target_throw(uid, item) and (item != Combat.KNIFE_ITEM or throw_zone(uid, mode) != 0.0)
 
 
 ## У цели в пределах броска броня может не пропускать нож. Интерфейс объяснит это при клике.
@@ -189,12 +181,12 @@ static func can_stab(uid: String) -> bool:
 
 ## result — ввод игрока из мини-игры (hit / miss; auto — без мини-игры), пишется вместе с командой.
 static func noah_throw(uid: String, part: String, result: String, item: String) -> void:
-	if not can_throw(uid, item):
+	if item != "knife" or part != "precise":
+		part = "body"
+	if not can_throw(uid, item, part):
 		if can_target_throw(uid, item):
 			Trace.write("blocked", ["cthrow", "no_zone"])  # нож не возьмёт (U14а): ни полосы, ни траты ножа
 		return
-	if item != "knife":
-		part = "body"
 	var c: Dictionary = WorldState.combat
 	CombatLessons.note(c, uid, "throw")  # урок начального боя (#215): только отметка в голове
 	if bool(c["acted"]) and bool(c["second_knife"]):
@@ -209,17 +201,16 @@ static func noah_throw(uid: String, part: String, result: String, item: String) 
 static func throw(c: Dictionary, uid: String, part: String, result: String, item: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	var cell: Vector2i = Combat.pos(c, uid)
-	var sure: bool = sure_hit()
-	var zone: float = throw_zone(uid, "precise" if part == "precise" else "body")
-	var blow: int = throw_wounds(c, uid)
-	var light: bool = _armor_vs(c, uid, Combat.NOAH) == "light"
+	var precise: bool = part == "precise"
+	var blow: int = 0 if precise else throw_wounds(c, uid)
+	var hit: bool = sure_hit() or result in ["hit", "precise"] if precise else blow > 0
 	var in_cover: bool = Perception.zone_flag(WorldState.noah_cell(), "cover") != ""
 	CombatMemory.note_turn(c)  # Ной нападает — ход не пустой
 	Combat.turn(c, Combat.NOAH, Rules.dir_towards(CombatGrid.noah(c), cell))
 	if not Combat.active(c, Combat.NOAH):
 		return
-	# Бросок из укрытия с навыком не выдаёт Ноя.
-	var reveal: bool = not (in_cover and Head.skill_rank("throwing") >= 1)
+	# Бросок из укрытия с навыком не выдаёт Ноя; камень — никогда: слышен стук, а не кто бросил.
+	var reveal: bool = not (in_cover and Head.skill_rank("throwing") >= 1) and item_effect(item) != "stun"
 	if reveal:
 		WorldState.hidden = false
 		(u["seen"] as Dictionary)[Combat.NOAH] = [CombatGrid.noah(c).x, CombatGrid.noah(c).y]
@@ -228,23 +219,19 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 		_throw_item(c, uid, item)
 		return
 	WorldState.items["knives"] = int(WorldState.items["knives"]) - 1
-	var hit: bool = zone < 0.0 or (zone > 0.0 and (sure or result == "hit" or result == "precise"))
-	var blocked_pin: bool = hit and part in ["arm", "leg"] and str(u["armor"]) == "plate"
-	hit = hit and not blocked_pin
 	Combat.knife_event = {"target": uid, "cell": cell, "part": part, "hit": hit}
 	if not CombatGrid.same(c):
 		Combat.knife_event["offset"] = CombatGrid.center(cell, c) - CombatGrid.center(CombatGrid.noah(c), c)
 	if Combat.showing:
 		Combat.knife_event["serial"] = Combat.show_serial
 		Combat.show({"k": "knife", "who": Combat.NOAH})
-	if not hit:
+	if blow == 0:  # не ранил — лежит у его ног
 		(c["knives"] as Array).append([cell.x, cell.y])
-		if blocked_pin:
-			Combat.tell("Латы: пригвоздить нельзя")
-			return
-		Combat.tell(("Нож мимо: %s" if part == "precise" else "Нож отскочил: %s") % u["name"], uid, "мимо" if part == "precise" else "отскочил")
-		if zone == 0.0:
-			CombatFatigue.knock(c, uid)  # броня удержала — удар всё равно пришёлся
+		if precise and hit:
+			CombatOpen.expose(c, uid, "aimed")
+			Combat.tell("%s сбит броском и открыт" % u["name"], uid, "открыт")
+		else:
+			Combat.tell("Нож мимо: %s" % u["name"], uid, "мимо")
 		return
 	# Нож у раненого, а не среди доступных для подбора. Сторона относительно
 	# бойца сохраняется при поворотах, в том числе после загрузки.
@@ -254,10 +241,6 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	var mark: Dictionary = {"part": part, "side": side}
 	(u["embedded_knives"] as Array).append(mark)
 	Combat.knife_event["mark"] = mark
-	if part == "arm" or part == "leg":
-		u["lost"] = 1
-		Combat.tell("%s пригвождён и теряет действие" % u["name"], uid, "пригвождён")
-		return
 	_wound(c, uid, blow, Combat.NOAH if reveal else "", true)
 	Combat.knife_event["killed"] = str(u["out"]) == "dead"
 	CombatFatigue.knock(c, uid)
@@ -265,20 +248,19 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
 	if not reveal and str(u["out"]) == "dead" and _ours_person(u) != "":
 		Witnesses.crime(_ours_person(u), CombatGrid.world(cell, c), true, _npc_witnesses(c, uid), false)
-	# Точный бросок по лёгкой броне: рана, и цель вдобавок теряет действие.
-	if part == "precise" and light and str(u["out"]) == "":
-		u["lost"] = 1
-		Combat.tell("%s теряет действие" % u["name"])
+	if str(u["out"]) == "":
+		u["lost"] = 1  # рана от броска: до конца своего хода не бьёт
 
 
-## Брошенная вещь: камень оглушает, горшок даёт дым 3×3, масло — лужу 3×3 (кто в ней — падает).
+## Брошенная вещь: камень стучит за спиной у цели, и она оборачивается; горшок даёт дым 3×3, масло —
+## лужу 3×3: кто в ней — падает, а рядом с огнём она вспыхивает.
 static func _throw_item(c: Dictionary, uid: String, item: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	var at: Vector2i = Combat.pos(c, uid)
 	match item_effect(item):
 		"stun":
-			u["lost"] = maxi(1, int(u["lost"]))
-			Combat.tell("%s оглушён камнем и теряет действие" % u["name"], uid, "оглушён")
+			Combat.tell("%s оборачивается на стук" % u["name"], uid, "обернулся")
+			Combat.face_to(c, uid, Rules.dir_towards(CombatGrid.noah(c), at))
 		"smoke", "oil":
 			Combat.area(c, item_effect(item), at, str(u["name"]))
 
@@ -472,7 +454,7 @@ static func _mark_avengers(c: Dictionary, victim: String) -> void:
 
 
 ## Может ли боец ответить вне очереди: в бою, дерётся, не открыт (лежит, сбит, выдохся), реакция за ход не потрачена,
-## действие не потеряно (камень, пригвоздили, «вздрогнул»). Ной — ещё и не затаившись и с ножом.
+## действие не потеряно (ранен броском, «вздрогнул»). Ной — ещё и не затаившись и с ножом.
 static func can_react(c: Dictionary, a: String) -> bool:
 	if a == Combat.NOAH:
 		return Combat.active(c, Combat.NOAH) and not bool(c["noah_reacted"]) and not WorldState.hidden \
@@ -617,7 +599,7 @@ static func face_and_strike(c: Dictionary, uid: String, target: String) -> void:
 	if not Combat.active(c, uid) or not Combat.active(c, target):
 		return
 	Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
-	if Combat.active(c, uid) and Combat.in_reach(c, uid, Combat.pos(c, uid), target):
+	if int(c["units"][uid]["lost"]) <= 0 and Combat.active(c, uid) and Combat.in_reach(c, uid, Combat.pos(c, uid), target):
 		strike(c, uid, target)
 
 

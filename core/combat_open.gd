@@ -6,7 +6,9 @@ class_name CombatOpen
 const NONE: Vector2i = Vector2i(-99, -99)
 const ARMORS: Array[String] = ["none", "light", "plate"]
 const WEAPONS: Array[String] = ["light", "heavy"]
-## Оружие -> броня -> [ран по готовому, ран по открытому].
+## Строки таблицы: удары и бросок ножа Ноем (#643).
+const ROWS: Array[String] = ["light", "heavy", "throw"]
+## Строка -> броня -> [ран по готовому, ран по открытому].
 static var WOUNDS: Dictionary = {}
 
 
@@ -67,7 +69,7 @@ static func wounds(weapon: String, armor: String, open: bool) -> int:
 
 static func load_table(d: Dictionary, errors: Array[String]) -> void:
 	WOUNDS = {}
-	for w: String in WEAPONS:
+	for w: String in ROWS:
 		WOUNDS[w] = {}
 		for a: String in ARMORS:
 			var row: Variant = ((d.get("wounds", {}) as Dictionary).get(w, {}) as Dictionary).get(a)

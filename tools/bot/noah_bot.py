@@ -156,8 +156,8 @@ SYSTEM = """Ты — тестировщик игры «Ной». Играешь 
   {"say": "<id ответа>"} — ответ в разговоре; у узла без ответов — "<разговор>.<узел>.next";
   {"sneak": true|false}, {"run": true|false};
   {"cmd": "<команда>"} — команда как есть: откуп "bribe:give|promise|refuse"; бой "cmove:x,y", "cstab:<id>",
-     "cthrow:<id>" (или "cthrow:<id>,precise"), "chide", "cfree", "cface:<0-7>", "cuse:<предмет>,<действие>",
-     "cgrab" (ответ на хватку), "cend" (кончить ход); взгляд "look:<0-7>";
+     "cpush:<id>", "cthrow:<id>" (или "cthrow:<id>,precise"), "chide", "cfree", "cface:<0-7>", "cuse:<предмет>,<действие>",
+     "cgrab" (ответ на хватку), "cdodge:x,y" или "cdodge:no" (ответ на удар: поле blow), "cend" (кончить ход); взгляд "look:<0-7>";
   {"card": <номер>} — взять карту навыка после смерти;
   {"step": <N>} — прожить N шагов мира (8 шагов = 1 минута).
 Время в игре стоит, пока открыт разговор, предложение откупа, карты или идёт твой ход в бою — тогда отвечай
@@ -223,6 +223,9 @@ class Brain:
             c = state["combat"]
             if c.get("grab"):
                 return {"why": "хватка", "steps": [{"cmd": "cgrab"}]}
+            if c.get("blow"):
+                x, y = c["blow"]["cells"][0]
+                return {"why": "уворот", "steps": [{"cmd": "cdodge:%d,%d" % (x, y)}]}
             for u in c.get("units_seen", []):
                 if u["side"] != "camp" and u.get("can_stab"):
                     return {"why": "удар", "steps": [{"cmd": "cstab:%s" % u["id"]}]}
