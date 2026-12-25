@@ -204,7 +204,23 @@
       "issue": 637,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "core/embers.gd",
+        "core/embers.gd.uid",
+        "core/embers_state.gd",
+        "core/embers_state.gd.uid",
+        "core/systems.gd",
+        "core/state_parts.gd",
+        "scenes/pot_smoke.gd",
+        "scenes/pot_smoke.gd.uid",
+        "scenes/world_view.gd",
+        "tests/test_embers.gd",
+        "tests/test_embers.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-25T21:54:10+00:00"
     },
     "NO-645": {
       "title": "Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда",
