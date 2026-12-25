@@ -375,7 +375,7 @@
       "issue": 648,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-16dded6b81f75252",
       "areas": [
         "core/combat_undo.gd",
@@ -387,9 +387,10 @@
         "tests/test_combat_undo.gd",
         "tests/test_combat_undo.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:26:57+00:00",
-      "slot": true
+      "note": "12db0eaa. test_combat_undo 36/36 и соседние тесты зелёные, CI идёт. Не сливать до проверки. Осталась строка в scenes/main.gd (занят NO-647)",
+      "updated": "2026-12-25T13:27:17+00:00",
+      "slot": true,
+      "pr": 657
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
