@@ -295,18 +295,9 @@
       "issue": 663,
       "after": [],
       "manual": false,
-      "state": "active",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "assets/anim/drunk.res",
-        "scenes/tipsy.gd",
-        "scenes/tipsy.gd.uid",
-        "scenes/person_figure.gd",
-        "tests/test_tipsy.gd",
-        "tests/test_tipsy.gd.uid"
-      ],
-      "note": "",
-      "updated": "2026-12-25T20:34:19+00:00"
+      "state": "free",
+      "note": "Влито вместе с NO-661: PR #670, 2de941f8",
+      "updated": "2026-12-25T22:57:18+00:00"
     },
     "NO-669": {
       "title": "Бой: поза открытого, толчок, «отдышаться» — видно в игре",

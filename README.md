@@ -37,5 +37,5 @@
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-662](https://github.com/kamalefendie-boop/noah/issues/662) | Сивый: риг Mixamo на полной модели | Свободно | — | Влито вместе с NO-661: PR #670, 2de941f8 |
-| [NO-663](https://github.com/kamalefendie-boop/noah/issues/663) | Пьяный Сивый: стойка и шаткий шаг | В работе | agent-94490bd96fd0673a | assets/anim/drunk.res, scenes/tipsy.gd, scenes/tipsy.gd.uid, scenes/person_figure.gd, tests/test_tipsy.gd, tests/test_tipsy.gd.uid |
+| [NO-663](https://github.com/kamalefendie-boop/noah/issues/663) | Пьяный Сивый: стойка и шаткий шаг | Свободно | — | Влито вместе с NO-661: PR #670, 2de941f8 |
 | [NO-669](https://github.com/kamalefendie-boop/noah/issues/669) | Бой: поза открытого, толчок, «отдышаться» — видно в игре | В работе | agent-733f1fce8ed5b04f | scenes/fight_poses.gd, scenes/fight_poses.gd.uid, scenes/main.gd, core/combat_push.gd, tests/test_fight_poses.gd, tests/test_fight_poses.gd.uid, tests/test_combat_push.gd |
