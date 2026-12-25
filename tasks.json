@@ -343,33 +343,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-647": {
-      "title": "Бой: чужой ход: по одному и только то, что касается Ноя",
-      "issue": 647,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/world_view.gd",
-        "scenes/combat_motion.gd",
-        "scenes/main.gd",
-        "scenes/combat_intent.gd",
-        "scenes/combat_order.gd",
-        "scenes/combat_order.gd.uid",
-        "tests/test_combat_order.gd",
-        "tests/test_combat_order.gd.uid",
-        "data/combat_show.json",
-        "tests/test_combat_intent.gd",
-        "tests/test_combat_motion.gd",
-        "tests/test_combat_show.gd"
-      ],
-      "note": "79089ea5 на d4881578. «Да» автора 25.12 21:32. Чужой ход короче на 30 %, мир не тронут. Ждёт проверок GitHub",
-      "updated": "2026-12-25T18:54:12+00:00",
-      "slot": true,
-      "pr": 656,
-      "merging": true
-    },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
       "issue": 649,

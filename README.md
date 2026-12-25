@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-647 · Слияние и проверка main — NO-647
+Места PR · Codex 1/3: NO-649 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -40,7 +40,6 @@
 | [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
 | [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно · ждёт NO-640, NO-642 | — |  |
-| [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | На ревью | agent-864c8a764cfd3b92 | [PR #656](https://github.com/kamalefendie-boop/noah/pull/656) · 79089ea5 на d4881578. «Да» автора 25.12 21:32. Чужой ход короче на 30 %, мир не тронут. Ждёт проверок GitHub · scenes/world_view.gd, scenes/combat_motion.gd, scenes/main.gd, scenes/combat_intent.gd, scenes/combat_order.gd, scenes/combat_order.gd.uid, tests/test_combat_order.gd, tests/test_combat_order.gd.uid, data/combat_show.json, tests/test_combat_intent.gd, tests/test_combat_motion.gd, tests/test_combat_show.gd |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | На ревью | codex-b8aeec422a390123 | [PR #658](https://github.com/kamalefendie-boop/noah/pull/658) · Камера 6718af9f, 2176/2176 и CI зелёные на 42782ae9. Видео ждёт оценки. #639 слита. Дальше #640–642, бот #650, свежая main. · core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
