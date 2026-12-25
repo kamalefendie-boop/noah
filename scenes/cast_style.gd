@@ -3,6 +3,7 @@ extends RefCounted
 ## прежними для привязок оружия, шага и расчёта контакта.
 const SINGLE: AnimationLibrary = preload("res://assets/anim/one_hand.res")
 const WEAPONS: AnimationLibrary = preload("res://assets/anim/mixamo_weapons.res")
+const GREAT: AnimationLibrary = preload("res://assets/anim/great_sword.res")
 const CONFIG := "res://assets/anim/styles.json"
 const STOCK: AnimationLibrary = preload("res://assets/anim/reserve/mixamo.res")
 const FISTS: AnimationLibrary = preload("res://assets/anim/unarmed.res")
@@ -29,6 +30,13 @@ static func _source(id: String, running: bool = false) -> Animation:
 	return BASE.get_animation(key) if BASE.has_animation(key) else STOCK.get_animation(key)
 
 
+static func _bank(take: String) -> AnimationLibrary:
+	for lib: AnimationLibrary in [WEAPONS, GREAT, SINGLE]:
+		if lib.has_animation(take):
+			return lib
+	return STOCK
+
+
 static func _copy(source: AnimationLibrary) -> AnimationLibrary:
 	var result := AnimationLibrary.new()
 	for key: StringName in source.get_animation_list():
@@ -37,7 +45,8 @@ static func _copy(source: AnimationLibrary) -> AnimationLibrary:
 
 
 static func _replace(lib: AnimationLibrary, key: StringName, anim: Animation) -> void:
-	lib.remove_animation(key)
+	if lib.has_animation(key):
+		lib.remove_animation(key)
 	lib.add_animation(key,anim)
 
 
@@ -275,11 +284,9 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 	if not _sets.has(key):
 		var lib := _copy(source)
 		var rest := source.get_animation(guard)
-		if id == "sivy":
-			rest = _source(data.people[id].guard)
 		if data.recordings.has(id):
 			var takes: Dictionary = data.recordings[id]
-			var bank := WEAPONS if WEAPONS.has_animation(takes.idle) else (SINGLE if SINGLE.has_animation(takes.idle) else STOCK)
+			var bank := _bank(takes.idle)
 			rest = bank.get_animation(takes.idle)
 			if takes.has("bow"):
 				# При попадании сохраняем хват лука из Pro Longbow.
@@ -294,15 +301,15 @@ static func balanced(player: AnimationPlayer, source: AnimationLibrary, guard: S
 			else:
 				for move: String in takes:
 					if move not in ["idle","stabbing"]:
-						_replace(lib, move, WEAPONS.get_animation(takes[move]))
+						_replace(lib, move, _bank(takes[move]).get_animation(takes[move]))
 		if id in ["horst", "knight", "goblin_chief", "spearman"]:
 			var attack: String = "polearm_thrust" if id == "spearman" else data.clips.sweep
 			for key_name: String in [attack, "alt_" + attack]:
 				if lib.has_animation(key_name):
 					_replace(lib, key_name, _pace_strike(lib.get_animation(key_name), id))
 		var idle := planted(sk, rest, id)
-		if id == "sivy" or data.recordings.has(id):
-			idle.set_meta(&"source", data.clips[data.people[id].guard] if id == "sivy" else data.recordings[id].idle)
+		if data.recordings.has(id):
+			idle.set_meta(&"source", data.recordings[id].idle)
 		idle.loop_mode = Animation.LOOP_LINEAR
 		_replace(lib, guard, idle)
 		_sets[key] = lib

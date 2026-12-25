@@ -1,8 +1,8 @@
 # Ной · Анимации
 
-257 записей в библиотеках Godot, включая повторы и пробы. Статус «В игре» означает, что клип подключён в коде. Ещё 17 строк описывают задачи на будущее.
+265 записей в библиотеках Godot, включая повторы и пробы. Статус «В игре» означает, что клип подключён в коде. Ещё 17 строк описывают задачи на будущее.
 
-Индивидуальные сочетания шага, стойки, атаки и реакции заданы в assets/anim/styles.json. Для рукопашного боя подключены два удара падальщика и три реакции. Ещё семь ударов оставлены в запасе, женщины в лагере не вступают в боевую стойку. Стойка Сивого адаптирована под тяжёлый топор с опорой на обе стопы. Dead Bodies Sitting & Lying Poses даёт 21 ориентир для рук и ног при падении. Данные в fall_targets.json не входят в число клипов. Сидячие позы оставлены в запасе. В Fab сохранены 40 файлов рукопашного боя, 30 движений раненых и 116 файлов профессий. Это исходники, в счётчик Godot они отдельно не входят. Для копейщика подключены CombatIdlePolearm01 и AttackPolearm01 из Human Melee Animations FREE. Обе кисти следуют точкам handProp исходного движения. Контакт на 0,50 с. Отдельная статическая поза WeaponHoldPolearm01 оставлена в запасе. Mega Spear перенесён из Unreal. Короткий A_2H_03_Jab_Mid задаёт второй вариант замаха и движения древка, стойка A_2H_Idle_03 осталась в запасе. Сивый использует Boss_Idle, рубящий удар Mixamo, одноручный взмах из Boss_Attack_HandAndSwordSwing_InP и четыре Boss_ReactionHit. Взмах вырезан из серии и адаптирован под топор, остальная часть комбинации не играет. Время указано для исходного клипа в библиотеке. Скорость, повторы и смешивание в сцене могут менять длительность. Умывание и составной порез ножом учтены в задачах, поскольку отдельных клипов для них нет.
+Индивидуальные сочетания шага, стойки, атаки и реакции заданы в assets/anim/styles.json. Для рукопашного боя подключены два удара падальщика и три реакции. Ещё семь ударов оставлены в запасе, женщины в лагере не вступают в боевую стойку. Сивый держит тяжёлый топор обеими руками, движения взяты из Great Sword Pack. Dead Bodies Sitting & Lying Poses даёт 21 ориентир для рук и ног при падении. Данные в fall_targets.json не входят в число клипов. Сидячие позы оставлены в запасе. В Fab сохранены 40 файлов рукопашного боя, 30 движений раненых и 116 файлов профессий. Это исходники, в счётчик Godot они отдельно не входят. Для копейщика подключены CombatIdlePolearm01 и AttackPolearm01 из Human Melee Animations FREE. Обе кисти следуют точкам handProp исходного движения. Контакт на 0,50 с. Отдельная статическая поза WeaponHoldPolearm01 оставлена в запасе. Mega Spear перенесён из Unreal. Короткий A_2H_03_Jab_Mid задаёт второй вариант замаха и движения древка, стойка A_2H_Idle_03 осталась в запасе. Сивый использует Boss_Idle, рубящий удар Mixamo, одноручный взмах из Boss_Attack_HandAndSwordSwing_InP и четыре Boss_ReactionHit. Взмах вырезан из серии и адаптирован под топор, остальная часть комбинации не играет. Время указано для исходного клипа в библиотеке. Скорость, повторы и смешивание в сцене могут менять длительность. Умывание и составной порез ножом учтены в задачах, поскольку отдельных клипов для них нет.
 
 [Движения по персонажам](cast-styles.md) · [Бытовые сцены и источники Fab](../scenes/levels/LIVE_CAMP.md) · [Mixamo · сон](https://www.mixamo.com/#/?page=1&query=sleep&type=Motion%2CMotionPack) · [Mixamo · питьё сидя](https://www.mixamo.com/#/?page=1&query=sitting%20drinking) · [Quaternius · Universal Animation Library 2 · CC0](https://quaternius.com/packs/universalanimationlibrary2.html)
 
@@ -14,6 +14,14 @@
 | Бой | Достать лук | Mixamo · Standing Equip Bow | [`bow`](../assets/anim/draw_weapons.res) | 0,90 |
 | Бой | Взять топор снизу | Mixamo · Unarmed Equip Underarm | [`under`](../assets/anim/draw_weapons.res) | 1,23 |
 | Бой | Взять тяжёлый топор из-за плеча | Mixamo · Unarmed Equip Over Shoulder | [`over`](../assets/anim/draw_weapons.res) | 1,67 |
+| Бой | Стойка с двуручным топором | Mixamo · Great Sword Pack · Great Sword Idle · Сивый | [`great_idle`](../assets/anim/great_sword.res) | 2,00 |
+| Бой | Удар двуручным топором сверху | Great Sword Pack · Great Sword Slash (Downward) · Сивый | [`great_chop`](../assets/anim/great_sword.res) | 1,27 |
+| Бой | Удар двуручным топором наискось | Great Sword Pack · первый удар Great Sword Combo Slash · Сивый | [`great_heave`](../assets/anim/great_sword.res) | 1,54 |
+| Бой | Реакция с двуручным топором, сзади и слева | Great Sword Pack · Great Sword Impact · Сивый | [`great_hit_a`](../assets/anim/great_sword.res) | 1,18 |
+| Бой | Реакция с двуручным топором, спереди и справа | Great Sword Pack · Great Sword Impact · Сивый | [`great_hit_b`](../assets/anim/great_sword.res) | 1,25 |
+| Лагерь | Стойка захмелевшего | Mixamo · Drunk Idle · Сивый | [`drunk_idle`](../assets/anim/drunk.res) | 7,40 |
+| Лагерь | Стойка пьяного | Mixamo · Drunk Idle Variation · Сивый | [`stumble_idle`](../assets/anim/drunk.res) | 5,40 |
+| Лагерь | Качка корпуса на ходу | Mixamo · Drunk Walk · Сивый, только выше пояса | [`drunk_walk`](../assets/anim/drunk.res) | 3,00 |
 | Бой | Короткий укол копьём | Fab · Mega Spear · Pose 03 | [`polearm_thrust`](../assets/anim/reserve/mega_spear.res) | 0,70 |
 | Mixamo | standing draw arrow | Pro Longbow Pack | [`pro_longbow_pack_standing_draw_arrow`](../assets/anim/reserve/mixamo.res) | 1,03 |
 | Mixamo | sword and shield attack (2) | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_attack_2`](../assets/anim/reserve/mixamo.res) | 1,30 |
@@ -23,7 +31,6 @@
 | Бой | Блок щитом | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_block_2`](../assets/anim/reserve/mixamo.res) | 0,67 |
 | Бой | Боевая стойка с копьём | Fab · Human Melee Animations FREE | [`polearm_idle`](../assets/anim/polearm.res) | 1,33 |
 | Бой | Боковой удар | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_melee_attack_horizontal`](../assets/anim/reserve/mixamo.res) | 2,40 |
-| Бой | Боковой удар топором | Fab · Bossy Enemy · Сивый | [`boss_swing`](../assets/anim/bossy.res) | 1,47 |
 | Бой | Стойка ножевиков | Mixamo Knife Idle | [knife_idle](../assets/anim/mixamo_weapons.res) | 4,45 |
 | Бой | Укол с задней руки | Stabbing · Ной, Йон, Щука | [rear_forward](../assets/anim/mixamo_weapons.res) | 2,12 |
 | Бой | Укол с передней руки | Stabbing · Mirror для правой руки · Ной, Щука, резчик | [lead_forward](../assets/anim/mixamo_weapons.res) | 2,35 |
@@ -38,11 +45,7 @@
 | Бой | Падение после попадания стрелы | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_death`](../assets/anim/reserve/mixamo.res) | 2,30 |
 | Бой | Реакция на удар в грудь | Fab · рукопашный бой | [`hit_react_chest`](../assets/anim/unarmed.res) | 2,10 |
 | Бой | Реакция на удар в лицо | Fab · рукопашный бой | [`hit_react_face`](../assets/anim/unarmed.res) | 2,10 |
-| Бой | Реакция на удар сзади | Fab · Bossy Enemy · Сивый | [`boss_back`](../assets/anim/bossy.res) | 1,52 |
-| Бой | Реакция на удар слева | Fab · Bossy Enemy · Сивый | [`boss_left`](../assets/anim/bossy.res) | 1,60 |
-| Бой | Реакция на удар спереди | Fab · Bossy Enemy · Сивый | [`boss_front`](../assets/anim/bossy.res) | 1,32 |
 | Бой | Реакция на удар спереди | Pro Longbow Pack | [`pro_longbow_pack_standing_react_small_from_front`](../assets/anim/reserve/mixamo.res) | 1,27 |
-| Бой | Реакция на удар справа | Fab · Bossy Enemy · Сивый | [`boss_right`](../assets/anim/bossy.res) | 1,80 |
 | Бой | Слой движения · crouch idle | Pro Melee Axe Pack | [`pro_melee_axe_pack_crouch_idle`](../assets/anim/reserve/mixamo.res) | 1,67 |
 | Бой | Стойка резчика | Mutant Breathing Idle | [mutant_idle](../assets/anim/mixamo_weapons.res) | 4,02 |
 | Бой | Слой движения · standing aim overdraw | Pro Longbow Pack | [`pro_longbow_pack_standing_aim_overdraw`](../assets/anim/reserve/mixamo.res) | 3,77 |
@@ -50,13 +53,12 @@
 | Бой | Слой движения · standing idle looking ver. 1 | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_idle_looking_ver_1`](../assets/anim/reserve/mixamo.res) | 11,27 |
 | Бой | Слой движения · standing idle looking ver. 2 | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_idle_looking_ver_2`](../assets/anim/reserve/mixamo.res) | 7,83 |
 | Бой | Удар топором наотмашь | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_melee_attack_backhand`](../assets/anim/reserve/mixamo.res) | 3,17 |
-| Бой | Рубящий удар Сивого | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_melee_attack_downward`](../assets/anim/reserve/mixamo.res) | 2,27 |
 | Бой | Слой движения · sword and shield attack (3) | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_attack_3`](../assets/anim/reserve/mixamo.res) | 1,73 |
 | Бой | Слой движения · sword and shield block idle | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_block_idle`](../assets/anim/reserve/mixamo.res) | 1,40 |
 | Бой | Снизу слева | Fab · рукопашный бой | [`uppercut_left`](../assets/anim/unarmed.res) | 1,97 |
 | Бой | Согнуться от удара | Fab · рукопашный бой | [`hit_react_body`](../assets/anim/unarmed.res) | 2,10 |
 | Бой | Стойка с мечом или фальшионом | Lite Sword and Shield Pack | [`lite_sword_and_shield_pack_sword_and_shield_idle`](../assets/anim/reserve/mixamo.res) | 2,53 |
-| Бой | Стойка Нищего и Сивого с топором | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_idle`](../assets/anim/reserve/mixamo.res) | 1,83 |
+| Бой | Стойка Нищего с топором | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_idle`](../assets/anim/reserve/mixamo.res) | 1,83 |
 | Бой | Точный бросок | Ной · нож | [`noah_throw_precise`](../assets/anim/noah_throw_precise.res) | 1,48 |
 | Бой | Тяжёлое падение | Pro Longbow Pack | [`pro_longbow_pack_standing_death_backward_01`](../assets/anim/reserve/mixamo.res) | 3,10 |
 | Бой | Удар в живот | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_react_large_gut`](../assets/anim/reserve/mixamo.res) | 1,60 |
@@ -154,13 +156,19 @@
 
 ## Запас
 
-В `mixamo_weapons.res` лежат пробные Great Sword Slash (Downward и Low). Для тяжёлого топора выбран Pro Melee Axe. Исходный `stabbing.res` и левый взмах из Creature NPC остаются в запасе. Для Draw Sword 1 и 2 в бою используется объединённый клип. Два Draw A Great Sword оставлены в FBX до появления подходящего двуручного меча.
+В `mixamo_weapons.res` лежат пробные Great Sword Slash (Downward и Low). Для тяжёлого топора они взяты заново из Great Sword Pack целиком, см. `great_sword.res`. Исходный `stabbing.res` и левый взмах из Creature NPC остаются в запасе. Для Draw Sword 1 и 2 в бою используется объединённый клип. Два Draw A Great Sword оставлены в FBX до появления подходящего двуручного меча.
 
 | Раздел | Движение | Источник или задача | Клип | Секунды |
 |---|---|---|---|---:|
 | Бой | Взмах правой рукой | Mutant Swiping · Mirror | [mutant_swipe](../assets/anim/mixamo_weapons.res) | 2,67 |
 | Бой | Ожидание с натянутой тетивой | Mixamo · Standing Aim Idle 01 | [`aim_idle`](../assets/anim/mixamo_weapons.res) | 3,75 |
 | Бой | Тяжёлая стойка с топором | Fab · Bossy Enemy · Сивый | [`boss_idle`](../assets/anim/bossy.res) | 5,40 |
+| Бой | Боковой удар топором | Fab · Bossy Enemy | [`boss_swing`](../assets/anim/bossy.res) | 1,47 |
+| Бой | Реакция на удар сзади | Fab · Bossy Enemy | [`boss_back`](../assets/anim/bossy.res) | 1,52 |
+| Бой | Реакция на удар слева | Fab · Bossy Enemy | [`boss_left`](../assets/anim/bossy.res) | 1,60 |
+| Бой | Реакция на удар спереди | Fab · Bossy Enemy | [`boss_front`](../assets/anim/bossy.res) | 1,32 |
+| Бой | Реакция на удар справа | Fab · Bossy Enemy | [`boss_right`](../assets/anim/bossy.res) | 1,80 |
+| Бой | Рубящий удар топором | Pro Melee Axe Pack | [`pro_melee_axe_pack_standing_melee_attack_downward`](../assets/anim/reserve/mixamo.res) | 2,27 |
 | Mixamo | standing idle 03 examine | Pro Longbow Pack | [`pro_longbow_pack_standing_idle_03_examine`](../assets/anim/reserve/mixamo.res) | 5,10 |
 | Mixamo | Getting Up | Mixamo | [`get_up_back`](../assets/anim/reserve/mixamo.res) | 8,33 |
 | Mixamo | Picking Up Object | Mixamo | [`pick_up_object`](../assets/anim/reserve/mixamo.res) | 3,43 |

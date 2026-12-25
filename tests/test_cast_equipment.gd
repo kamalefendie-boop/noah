@@ -24,7 +24,8 @@ func _check_swing(preview: Preview, key: String) -> void:
 		lift = maxf(lift, rad_to_deg(asin((axes * Vector3.BACK).normalized().y)))
 		wrist = maxf(wrist, _bend(sk, "Left"))
 	assert_lte(lift, 9.1, key + " — подбородок при замахе")
-	assert_lte(wrist, 27.1, key + " — свободная кисть")
+	# Сивый держит топор обеими руками (#661), у остальных левая свободна.
+	assert_lte(wrist, 44.1 if key == "sivy" else 27.1, key + " — левая кисть")
 
 
 func test_scavenger_jaw_follows_head() -> void:
