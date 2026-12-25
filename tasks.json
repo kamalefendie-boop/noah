@@ -250,6 +250,15 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-640": {
+      "title": "Бой: силы Ноя: 6 точек вместо усталости и обмена",
+      "issue": 640,
+      "after": [
+        "NO-639"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

@@ -35,3 +35,4 @@
 | [NO-636](https://github.com/kamalefendie-boop/noah/issues/636) | Миг смерти на клетке: кадр удара с застывшей кровью | В работе | agent-94490bd96fd0673a | scenes/death_trace.gd, scenes/death_moment.gd, scenes/death_moment.gd.uid, shaders/death_moment.gdshader, shaders/death_moment.gdshader.uid, data/death_trace.json, tests/test_death_trace.gd, docs/code-notes.md |
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно · ждёт NO-630 | — |  |
 | [NO-639](https://github.com/kamalefendie-boop/noah/issues/639) | Бой: «Открыт» — одно состояние и новая таблица ран | Свободно | — |  |
+| [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно · ждёт NO-639 | — |  |
