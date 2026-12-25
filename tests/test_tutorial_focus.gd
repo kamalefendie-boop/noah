@@ -29,6 +29,10 @@ func _press(p: Dictionary) -> Array[String]:
 		"hud":
 			return [{"wait": "wait", "end_turn": "cend",
 					"sneak": "sneak:off" if WorldState.sneak else "sneak:on"}[p["id"]]]
+		"look":
+			return []  # нажимать нечего: смотри
+		"turn":
+			return ["look:%d" % Rules.dir_towards(WorldState.noah_cell(), p["cell"])]
 		"field":
 			if p["id"] == "":
 				return ["cmove:%d,%d" % [p["cell"].x, p["cell"].y]]
@@ -38,14 +42,20 @@ func _press(p: Dictionary) -> Array[String]:
 	return []
 
 
-func test_following_the_focus_finishes_the_tutorial() -> void:
+## Какая арка: «Срок» проверяется так же (test_srok_tutorial).
+func _begin() -> void:
 	TestKit.reset(12345, true)
+
+
+func test_following_the_focus_finishes_the_tutorial() -> void:
+	_begin()
 	LoopManager.new_game(12345)
 	var follow: Callable = func() -> void: Prologue.collect()
 	World.ticked.connect(follow)
 	var last: String = ""
 	var since: int = WorldState.step
 	var idle: int = 0
+	var looks: Dictionary = {}
 	while Prologue.active() and Head.life == 1 and idle < 4000:
 		idle += 1
 		var p: Dictionary = Prologue.point()
@@ -53,6 +63,8 @@ func test_following_the_focus_finishes_the_tutorial() -> void:
 		if key != last or WorldState.wait_until >= 0 or Body.asleep():
 			last = key
 			since = WorldState.step
+		if p.get("kind", "") == "look":
+			looks[p["words"]] = int(looks.get(p["words"], 0)) + 1
 		if WorldState.path.is_empty() and not p.is_empty():
 			for cmd: String in _press(p):
 				World.submit(cmd)
@@ -69,3 +81,6 @@ func test_following_the_focus_finishes_the_tutorial() -> void:
 	assert_false(Prologue.active(), "дошли до точки ноль; застряли на: %s, %s" % [last, Clock.format_step(WorldState.step)])
 	for focus: Dictionary in ArcData.load_json("prologue.json")["focus"]:
 		assert_has(Head.prologue_seen, focus["id"], "урок сделан")
+		# Каждый цвет взгляда виден не меньше трёх секунд игры на x1 (#630).
+		for look: Dictionary in focus.get("looks", []):
+			assert_gt(int(looks.get(look["words"], 0)), 3 * 10, "разглядел: %s" % look["words"])

@@ -10,6 +10,7 @@ const KNIFE: String = "b:pick:knife"
 const HIDE: String = "b:hide"
 ## Красться просим не через весь лагерь, а в стольких клетках от цели.
 const SNEAK_FROM: int = 10
+const LEVELS: Dictionary[String, int] = {"safe": 0, "notice": 1, "catch": 2}
 static var enabled: bool = false
 static var first_step: int = -1
 static var _focus: Array[Dictionary] = []
@@ -69,13 +70,36 @@ static func load_arc(errors: Array[String]) -> void:
 			errors.append(at + " — неизвестное поручение " + errand)
 		if done.is_empty() and errand == "" and button == "":
 			errors.append(at + " — нечем закончить урок: нужно done, errand или button")
+		var looks: Array[Dictionary] = _looks(row.get("looks", []), at, errors)
 		if previous == errors.size():
-			_focus.append({"id": id, "if": conditions, "from": _start_of(conditions),
+			_focus.append({"id": id, "looks": looks, "if": conditions, "from": _start_of(conditions),
 					"hours": conditions.filter(func(c: Dictionary) -> bool: return str(c["k"]) == "time"), "cell": target,
 					"npc": str(row.get("npc", "")), "zone": str(row.get("zone", "")),
 					"seconds": float(seconds), "button": button, "light": light, "done": done,
 					"errand": errand, "say": str(row.get("say", "")), "sneak": bool(row.get("sneak", false)), "hint": str(row.get("hint", "Иди сюда")),
 					"text": str(row.get("text", "")), "wait_text": str(row.get("wait_text", ""))})
+
+
+## Что показать, пока Ной сидит на месте (#630): [{if, who, level, words}] — цвет взгляда этих людей на земле
+## и слово к нему. level: catch — поймают, notice — заметят, safe — видят, но всё равно.
+static func _looks(raw: Variant, at: String, errors: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not raw is Array:
+		errors.append(at + " — looks должен быть списком")
+		return out
+	for entry: Variant in raw:
+		var row: Dictionary = entry if entry is Dictionary else {}
+		var who: Array[String] = []
+		for id: Variant in row.get("who", []) if row.get("who") is Array else []:
+			who.append(str(id))
+		if who.is_empty() or who.any(func(id: String) -> bool: return not ArcData.npcs().has(id)):
+			errors.append(at + " — looks: who — список людей арки")
+		elif not LEVELS.has(str(row.get("level", ""))) or str(row.get("words", "")) == "":
+			errors.append(at + " — looks: нужны level (%s) и words" % ", ".join(LEVELS.keys()))
+		else:
+			out.append({"if": Rules.compile_conditions(row.get("if", []), at, errors), "who": who,
+					"level": int(LEVELS[row["level"]]), "words": str(row["words"])})
+	return out
 
 
 static func _target(row: Dictionary, at: String, errors: Array[String]) -> Vector2i:
@@ -243,7 +267,8 @@ static func _settled(f: Dictionary) -> bool:
 
 ## Одна точка внимания: что нажать прямо сейчас. {} — ничего (идёт дело, чужой ход, ожидание).
 ## kind: cell — место на земле, field — клетка боя, person — человек, button — кнопка действия (своя или
-## в меню человека npc), say — ответ в разговоре, hud — кнопка интерфейса (sneak, wait, end_turn).
+## в меню человека npc), say — ответ в разговоре, hud — кнопка интерфейса (sneak, wait, end_turn),
+## look — цвет взгляда на земле: нажимать нечего, только посмотреть; turn — сперва повернуться к смотрящему.
 static func point(f: Dictionary = current()) -> Dictionary:
 	if not _shows():
 		return {}
@@ -258,6 +283,9 @@ static func point(f: Dictionary = current()) -> Dictionary:
 	if f.is_empty():
 		return _hud("wait", "Подожди") if next_start() > 0 and Errands.can_wait() else {}
 	if _settled(f):
+		var look: Dictionary = _look(f)
+		if not look.is_empty():
+			return look
 		return _hud("wait", "Подожди") if Errands.can_wait() else {}
 	var here: Vector2i = WorldState.noah_cell()
 	var npc: String = f["npc"]
@@ -281,6 +309,59 @@ static func point(f: Dictionary = current()) -> Dictionary:
 	if f["hint"] == "":
 		return {}  # идти никуда не надо: событие придёт само
 	return {"kind": "cell", "id": "", "npc": npc, "cell": cell, "words": f["hint"]}
+
+
+## Взгляд, который сейчас стоит разглядеть: середина ближайшего к Ною пятна нужного цвета. Смотрящего не
+## видно — сперва повернуться к нему: чужой взгляд нарисован, только пока Ной видит человека. {} — нечего.
+static func _look(f: Dictionary) -> Dictionary:
+	for l: Dictionary in f["looks"]:
+		if not Rules.check(l["if"]):
+			continue
+		if not WorldState.sneak:
+			return _hud("sneak", "Крадись")  # цвета видны, только пока Ной крадётся
+		var watcher: Vector2i = _watcher(l["who"])
+		if watcher == DeathMark.NO_CELL:
+			return {}
+		if not Perception.noah_sees_cell(watcher):
+			return {"kind": "turn", "id": "", "cell": watcher, "words": "Наведи сюда мышь"}
+		var cell: Vector2i = _patch(l["who"], int(l["level"]))
+		if cell != DeathMark.NO_CELL:
+			return {"kind": "look", "id": str(l["level"]), "cell": cell, "words": l["words"]}
+	return {}
+
+
+## Ближайший к Ною из тех, чей взгляд разглядывают.
+static func _watcher(who: Array[String]) -> Vector2i:
+	var here: Vector2i = WorldState.noah_cell()
+	var best: Vector2i = DeathMark.NO_CELL
+	for id: String in who:
+		if Perception.present(id):
+			var cell: Vector2i = WorldState.person_cell(id)
+			if best == DeathMark.NO_CELL or Rules.dist(here, cell) < Rules.dist(here, best):
+				best = cell
+	return best
+
+
+static func _patch(who: Array[String], level: int) -> Vector2i:
+	var seen: Dictionary[Vector2i, int] = {}
+	for id: String in who:
+		if Perception.present(id) and Perception.noah_sees_cell(WorldState.person_cell(id)):
+			var danger: Dictionary = Perception.danger_map(id)
+			for cell: Vector2i in danger:
+				seen[cell] = maxi(seen.get(cell, -1), int(danger[cell]))
+	var here: Vector2i = WorldState.noah_cell()
+	var best: Vector2i = DeathMark.NO_CELL
+	var most: int = -1000
+	for cell: Vector2i in seen:
+		if seen[cell] != level or cell == here:
+			continue
+		var same: int = -Rules.dist(here, cell)
+		for d: Vector2i in WorldState.DIRS:
+			same += 10 if seen.get(cell + d, -1) == level else 0
+		if same > most or same == most and cell < best:
+			most = same
+			best = cell
+	return best
 
 
 static func _hud(id: String, say: String) -> Dictionary:

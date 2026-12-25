@@ -12,6 +12,14 @@
 			"e:edge_patrol_end@25440",
 			25440
 		],
+		"flag:pro_look_grey": [
+			"e:pro_watchword@5637",
+			5637
+		],
+		"flag:pro_look_red": [
+			"e:pro_look_on@5565",
+			5565
+		],
 		"flag:shoe_lying": [
 			"e:shoe_lies@17280",
 			17280
@@ -410,6 +418,10 @@
 			"",
 			false
 		],
+		"e:pro_look_on@5565": [
+			"e:pro_watch_comes@5493",
+			false
+		],
 		"e:pro_scratch@4736": [
 			"",
 			false
@@ -422,8 +434,12 @@
 			"",
 			false
 		],
-		"e:pro_watchword@5440": [
+		"e:pro_watch_comes@5493": [
 			"",
+			false
+		],
+		"e:pro_watchword@5637": [
+			"e:pro_watch_comes@5493",
 			false
 		],
 		"e:pro_who@4568": [
@@ -1384,8 +1400,9 @@
 		"stay": 40
 	},
 	"event_queue": [],
-	"fingerprint": "155a82abff965a8da7fa37053b6bae9430f8b3c52854c9fc48c6bc7581991248",
+	"fingerprint": "d9fdda313e19555a2808071bc94423bd4e461739b2bf495fe5ffa2351d4378e5",
 	"fired_once": [
+		"pro_watch_comes",
 		"pro_flask_order",
 		"pro_dose_show",
 		"edge_brushwood_order",

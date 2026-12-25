@@ -1,0 +1,163 @@
+{
+	"_note": "Арка «Срок», проба. Бой обучения — как в серой арке (#561): расстановка подобрана там же, правки — вместе с data/grey/combats/prologue_edge.json.",
+	"label": "Гоблины у опушки",
+	"zone": "forest_edge",
+	"attacker": "noah",
+	"round_steps": 16,
+	"ours": [
+		"shchuka"
+	],
+	"noah_guard": "shchuka",
+	"units": [
+		{
+			"id": "pg_blade",
+			"subcell": 2,
+			"name": "Гоблин",
+			"cell": [
+				70,
+				64
+			],
+			"dir": 6,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			]
+		},
+		{
+			"id": "pg_creeper",
+			"name": "Гоблин с ножом",
+			"cell": [
+				59,
+				65
+			],
+			"dir": 0,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			],
+			"style": "flanker"
+		},
+		{
+			"id": "pg_brute",
+			"name": "Гоблин с ножом",
+			"cell": [
+				66,
+				63
+			],
+			"dir": 0,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"berserk"
+			]
+		},
+		{
+			"id": "pg_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				76,
+				64
+			],
+			"dir": 0,
+			"armor": "light",
+			"wounds_max": 2,
+			"ai": "ranged",
+			"range": 5,
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"style": "skirmisher",
+			"stamina": "weak"
+		},
+		{
+			"id": "pg_merc",
+			"name": "Наёмник",
+			"cell": [
+				65,
+				66
+			],
+			"dir": 6,
+			"armor": "light",
+			"wounds_max": 3,
+			"ai": "melee",
+			"reach": 2,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "ours",
+			"weapon": "heavy"
+		},
+		{
+			"id": "pg_merc2",
+			"name": "Наёмник",
+			"cell": [
+				81,
+				66
+			],
+			"dir": 4,
+			"armor": "light",
+			"wounds_max": 3,
+			"ai": "melee",
+			"reach": 2,
+			"cause": "goblin_blade",
+			"kind": "human",
+			"power": 1,
+			"traits": [],
+			"side": "ours",
+			"weapon": "light"
+		}
+	],
+	"on_win": [
+		"set:pro_won"
+	],
+	"on_flee": [],
+	"lessons": [
+		{
+			"id": "stab_back",
+			"target": "pg_blade",
+			"how": "stab",
+			"side": "back",
+			"thought": "Он дерётся со Щукой и не видит меня. Сзади — две раны, наповал."
+		},
+		{
+			"id": "throw_back",
+			"target": "pg_archer",
+			"how": "throw",
+			"side": "back",
+			"thought": "Лучник целится в другого. В спину — полоса широкая."
+		},
+		{
+			"id": "stab_front",
+			"target": "pg_brute",
+			"how": "stab",
+			"side": "front",
+			"thought": "Этот идёт на меня. В лицо — одна рана, и он ответит."
+		},
+		{
+			"id": "throw_front",
+			"target": "pg_creeper",
+			"how": "throw",
+			"side": "front",
+			"thought": "Этот бежит на меня и ждёт. Полоса узкая."
+		}
+	]
+}

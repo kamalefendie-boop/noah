@@ -12,6 +12,14 @@
 			"e:edge_patrol_end_mon@13920",
 			13920
 		],
+		"flag:pro_look_grey": [
+			"e:pro_watchword@5637",
+			5637
+		],
+		"flag:pro_look_red": [
+			"e:pro_look_on@5565",
+			5565
+		],
 		"item:bread": [
 			"e:breakfast_portion@7999",
 			7999
@@ -90,6 +98,10 @@
 			"",
 			false
 		],
+		"e:pro_look_on@5565": [
+			"e:pro_watch_comes@5493",
+			false
+		],
 		"e:pro_scratch@4736": [
 			"",
 			false
@@ -102,8 +114,12 @@
 			"",
 			false
 		],
-		"e:pro_watchword@5440": [
+		"e:pro_watch_comes@5493": [
 			"",
+			false
+		],
+		"e:pro_watchword@5637": [
+			"e:pro_watch_comes@5493",
 			false
 		],
 		"e:pro_who@4568": [
@@ -359,8 +375,9 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "2c8a1ad1db1359b5d0d06f22ef71bd30be8412e768d463a9e18bd868b983734f",
+	"fingerprint": "3ba8c65d0118e1f738d7d32bc76ed94e533a822a93535e38d06995138c62f57b",
 	"fired_once": [
+		"pro_watch_comes",
 		"pro_flask_order",
 		"pro_dose_show",
 		"edge_brushwood_order"
@@ -690,8 +707,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 5493,
+			"heard_last": 5493,
 			"knocked_until": 0,
 			"move_started_step": 14420,
 			"next_cell_step": 14424,

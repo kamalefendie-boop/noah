@@ -12,6 +12,14 @@
 			"e:edge_patrol_end_mon@13920",
 			13920
 		],
+		"flag:pro_look_grey": [
+			"e:pro_watchword@5637",
+			5637
+		],
+		"flag:pro_look_red": [
+			"e:pro_look_on@5565",
+			5565
+		],
 		"flag:shoe_lying": [
 			"e:shoe_lies@17280",
 			17280
@@ -214,6 +222,10 @@
 			"",
 			false
 		],
+		"e:pro_look_on@5565": [
+			"e:pro_watch_comes@5493",
+			false
+		],
 		"e:pro_scratch@4736": [
 			"",
 			false
@@ -226,8 +238,12 @@
 			"",
 			false
 		],
-		"e:pro_watchword@5440": [
+		"e:pro_watch_comes@5493": [
 			"",
+			false
+		],
+		"e:pro_watchword@5637": [
+			"e:pro_watch_comes@5493",
 			false
 		],
 		"e:pro_who@4568": [
@@ -740,8 +756,9 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "0d7e8091a2b09838545851ccc1ff17cb387b22d0ea1fb4ca68c1624445de872c",
+	"fingerprint": "652e1e3807cda60d4e07e3c68cf123bb83f12f74b6083506224b8c651c0f82bb",
 	"fired_once": [
+		"pro_watch_comes",
 		"pro_flask_order",
 		"pro_dose_show",
 		"edge_brushwood_order",
@@ -1082,8 +1099,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 5493,
+			"heard_last": 5493,
 			"knocked_until": 0,
 			"move_started_step": 20440,
 			"next_cell_step": 20444,

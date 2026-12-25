@@ -50,14 +50,45 @@
 			"thought": "Ласка окликнула на ходу: на опушке скоро сменится дозор. Подслушать отзыв и принести ей. Чтоб не видели."
 		},
 		{
-			"id": "pro_watchword",
-			"at": "d1 11:20",
-			"label": "Дозор сменяется",
-			"if": [
-				"at:patrol_1,forest_edge",
-				"at:patrol_2,forest_edge"
+			"id": "pro_in_place",
+			"label": "Ной затаился — дозор идёт",
+			"when": [
+				"time:d1 10:32-d1 11:12",
+				"at:noah,forest_edge"
 			],
-			"then": [],
+			"then": [
+				"set:pro_in_place"
+			]
+		},
+		{
+			"id": "pro_watch_comes",
+			"label": "Дозор сошёлся на опушке",
+			"when": [
+				"time:d1 10:32-d1 11:40",
+				"at:patrol_1,edge_watch",
+				"at:patrol_2,edge_watch"
+			],
+			"then": [
+				"set:pro_look_red",
+				"noise:patrol_1,7",
+				"event_in:9,pro_look_on",
+				"event_in:18,pro_watchword"
+			]
+		},
+		{
+			"id": "pro_look_on",
+			"label": "Дозор успокоился",
+			"then": [
+				"clear:pro_look_red",
+				"set:pro_look_grey"
+			]
+		},
+		{
+			"id": "pro_watchword",
+			"label": "Дозор сменяется",
+			"then": [
+				"clear:pro_look_grey"
+			],
 			"lines": [
 				{
 					"id": "pro_patrol_word",

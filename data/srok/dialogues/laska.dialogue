@@ -7,6 +7,7 @@ using World
 Ласка: Если просить — нет. Если отдать — положи туда.
 - Это не бельё. [if check("fact:laska_packs") and not check("flag:laska_owes") and not check("flag:laska_told") /] [#leverage, #uses=laska_packs] [ID:s_laska_linen] => linen
 - Денег правда на две недели? [if check("fact:money_two_weeks") /] [#fact, #risky, #uses=money_two_weeks] [ID:s_laska_weeks] => weeks
+- На опушке сменился дозор. Отзыв — «кремень». [if check("fact:pro_watchword") and check("time:d1 11:30-d1 19:00") and not check("flag:pro_reported") /] [#fact, #uses=pro_watchword] [ID:s_laska_watchword] => watchword
 - Ничего. [ID:s_laska_bye] => END
 
 ~ linen
@@ -34,4 +35,10 @@ using World
 Ласка: Кто тебе сказал? [#mood=wary]
 Ласка: Две недели — это если никто не ест. Иди работай.
 do apply("trust:laska-1")
+=> END
+
+~ watchword
+Ласка: Кремень.
+Ласка: Уши у тебя есть, мальчик. И язык за зубами держишь. Запомню.
+do apply("set:pro_reported")
 => END
