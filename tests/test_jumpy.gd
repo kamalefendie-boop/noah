@@ -52,10 +52,9 @@ func test_scar_comes_with_tremor() -> void:
 
 
 func test_easier_to_slip_a_grab() -> void:
-	var c: Dictionary = _fight([_human("m", [10, 18], 0), _goblin("x", [11, 18], 4)], Vector2i(9, 18), 0)
-	var plain: float = CombatHolds._grab_zone(c, "m")
+	var plain: int = CombatForce.free_cost()
 	Head.scars.append("jumpy")
-	assert_almost_eq(CombatHolds._grab_zone(c, "m"), plain + Combat.GRAB_JUMPY, 0.001, "полоса хватки шире")
+	assert_lt(CombatForce.free_cost(), plain, "вырваться дешевле")
 
 
 func test_spots_hidden_enemies_farther() -> void:

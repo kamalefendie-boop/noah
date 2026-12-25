@@ -29,7 +29,6 @@ func test_walk_and_save_on_a_finer_grid() -> void:
 	World.step()
 	assert_eq(CombatGrid.noah(), to)
 	assert_eq(Combat.noah_cells_left(), 3)
-	assert_true(c.noah_worked)
 	assert_eq(WorldState.noah_cell(), CombatGrid.world(to))
 	var restored := CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
 	assert_eq(CombatGrid.noah(restored), to)

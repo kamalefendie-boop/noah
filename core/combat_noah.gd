@@ -14,14 +14,8 @@ static func command(verb: String, arg: String, s: int) -> void:
 		return
 	if not Combat.is_noah_turn():
 		return
-	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
-	var c: Dictionary = WorldState.combat
-	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]
 	CombatUndo.before(verb, arg)
 	_command_noah(verb, arg, s)
-	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
-			and (before != [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]):
-		c["noah_worked"] = true
 	CombatUndo.after(verb)
 
 
@@ -35,7 +29,9 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 			if p.size() == 2:
 				_pick_up(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cdash":
-			Combat.dash()
+			CombatForce.dash()
+		"crest":
+			CombatForce.rest()
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:

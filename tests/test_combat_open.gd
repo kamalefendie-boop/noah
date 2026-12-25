@@ -112,7 +112,7 @@ func test_noah_is_open_from_behind_and_when_spent_only() -> void:
 	assert_eq(CombatOpen.why(c, Combat.NOAH, "g"), "back")
 	assert_eq(CombatStrikes.would_wound(c, "g", Combat.NOAH), Combat.NOAH_WOUNDS_MAX / Combat.WOUND_HALVES, "по открытому — насмерть")
 	WorldState.noah_heading = EAST
-	c["noah_tired"] = int(ArcData.fatigue_data()["spent"])
+	c["noah_force"] = 0
 	assert_eq(CombatOpen.why(c, Combat.NOAH, "g"), "spent")
 
 

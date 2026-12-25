@@ -3,13 +3,6 @@ class_name CombatHolds
 ## Часть автозагрузки Combat (core/combat.gd): состояние боя — в WorldState.combat, общее — в Combat.
 ## Снаружи зовите через Combat; здесь только статические функции.
 
-## Хватка (щит из мяса): полоса той же мини-игры, что у броска; центр — GRAB_CENTER_SHARE полосы.
-static var GRAB_ZONE: float  # data/combat.json (аудит В5)
-
-static var GRAB_PANIC: float  # data/combat.json (аудит В5)
-
-static var GRAB_SURE: float  # data/combat.json (аудит В5)
-
 ## Гоблин с женщиной на руках тащит её медленнее (клеток за ход).
 static var CARRY_MOVES: int  # data/combat.json (аудит В5)
 
@@ -27,10 +20,6 @@ static func holder_in(c: Dictionary) -> String:
 
 static func holder() -> String:
 	return "" if not Combat.is_active() else holder_in(WorldState.combat)
-
-
-static func grip() -> String:
-	return "" if holder() == "" else str(WorldState.combat["held"]["grip"])
 
 
 ## Хватает Ноя: черта meat_shield, человек, ранен, Ной рядом, а в бойца целятся (концепт,
@@ -62,68 +51,52 @@ static func _about_to_die(c: Dictionary, uid: String) -> bool:
 	return total > 0 and total >= Combat.wounds_left(c, uid)
 
 
-## Полоса хватки: шире, если хватающий в панике (сторона дрогнула или трус), уже, если уверен;
-## стресс Ноя её сужает.
-static func _grab_zone(c: Dictionary, uid: String) -> float:
-	var z: float = GRAB_ZONE
-	if CombatAI.morale(c, uid) >= 1 or Combat.has_trait(c, uid, "coward"):
-		z += GRAB_PANIC
-	else:
-		z -= GRAB_SURE
-	z -= Combat.ZONE_TREMOR * Growth.stage_index()
-	if Growth.has_scar("jumpy"):
-		z += Combat.GRAB_JUMPY
-	return clampf(z, 0.1, 0.9)
-
-
-## Ширина полосы хватки — только для показа: считается из головы (стадия, шрам) и боя в момент хватки,
-## в мире и в отпечатке не лежит (аудит 14.12, В3).
-static func grab_zone() -> float:
-	return 0.0 if not Combat.is_grab() else _grab_zone(WorldState.combat, str(WorldState.combat["grab"]["by"]))
-
-
 ## Хватает, не оборачиваясь: тянет Ноя к себе, лицом к тому, кто в него целится.
 static func start_grab(c: Dictionary, uid: String) -> void:
 	Combat.hit_noah[uid] = true
 	CombatMemory.note_turn(c)
 	Combat.show({"k": "grab", "who": uid, "target": Combat.NOAH})
-	c["grab"] = {"by": uid}
 	CombatFatigue.work(c, uid)
-	c["phase"] = "grab"
 	Combat.tell("%s хватает Ноя" % c["units"][uid]["name"], uid, "хватает")
+	if CombatForce.left(c) < CombatForce.free_cost():
+		_hold(c, uid)  # вырываться не на что: спрашивать нечего
+		return
+	c["grab"] = {"by": uid}
+	c["phase"] = "grab"
 
 
-## Ответ Ноя на хватку — ввод игрока из той же полосы: center — не схватили, band — схватили
-## слабо, miss — крепко. «Вырваться из захвата» (Нож вблизи 3) поднимает результат на уровень.
+## Ответ Ноя на хватку (#640): free — вырваться за силы, иначе — держат. Полосы больше нет; center и
+## band в старых записях жизни: попал в центр — вырвался, край и мимо — нет.
 static func resolve_grab(result: String, s: int) -> void:
 	var c: Dictionary = WorldState.combat
 	var by: String = str(c["grab"]["by"])
-	var level: int = 0 if result == "center" else (1 if result == "band" else 2)
-	if Head.skill_rank("knife_close") >= 3:
-		level = maxi(0, level - 1)
 	c["grab"] = {}
 	c["phase"] = "others"
-	if level == 0:
-		Combat.tell("Ной вывернулся")
+	if ["free", "center"].has(result):
+		CombatForce.pay(c, CombatForce.free_cost())
+		Combat.tell("Ной вывернулся", Combat.NOAH, "вырвался")
 	else:
-		c["held"] = {"by": by, "grip": "weak" if level == 1 else "firm"}
-		Combat.tell("%s держит Ноя %s" % [Combat.unit_name(c, by), "слабо" if level == 1 else "крепко"])
+		_hold(c, by)
 	Combat.run_queue(c, s)  # очередь — дальше с того, кто шёл за хватавшим
 
 
-## Вырваться: из слабого захвата — действие, из крепкого — весь ход.
+static func _hold(c: Dictionary, by: String) -> void:
+	c["held"] = {"by": by}
+	Combat.tell("%s держит Ноя" % Combat.unit_name(c, by))
+
+
+## Вырваться в свой ход: силы, а не действие — шаги и удар остаются.
 static func can_free() -> bool:
 	var c: Dictionary = WorldState.combat
-	return Combat.is_noah_turn() and not bool(c["acted"]) and holder_in(c) != ""
+	return Combat.is_noah_turn() and holder_in(c) != "" and CombatForce.left(c) >= CombatForce.free_cost()
 
 
 static func noah_free() -> void:
 	if not can_free():
+		Trace.write("blocked", ["cfree", "cannot"])
 		return
 	var c: Dictionary = WorldState.combat
-	Combat.spend_action(c)
-	if str(c["held"]["grip"]) == "firm":
-		c["moves"] = 0
+	CombatForce.pay(c, CombatForce.free_cost())
 	Combat.tell("Ной вырвался", Combat.NOAH, "вырвался")
 	c["held"] = {}
 

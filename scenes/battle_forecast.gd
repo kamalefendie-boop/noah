@@ -34,14 +34,14 @@ static func routes() -> Dictionary:
 	return paths
 
 
-## Путь рывком (#585): клетка дальше, чем хватает шагов, но действие можно отдать ещё за столько же.
+## Путь рывком (#585, #640): клетка дальше, чем хватает шагов, но остаток можно добрать силами.
 ## Пусто — рывок не нужен или не поможет.
 static func dash_path(cell: Vector2i) -> Array[Vector2i]:
 	var none: Array[Vector2i] = []
 	var c: Dictionary = WorldState.combat
-	if not Combat.is_noah_turn() or not Combat.can_dash(c) or not CombatGrid.walkable(cell):
+	if not Combat.is_noah_turn() or CombatForce.dashes(c) == 0 or not CombatGrid.walkable(cell):
 		return none
-	var most: int = (int(c["moves"]) + CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()
+	var most: int = (int(c["moves"]) + CombatForce.dashes(c) * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost()
 	if Rules.dist(CombatGrid.noah(c), cell) > most:
 		return none
 	var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, visible_occupied(c))
@@ -121,6 +121,7 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	if path.is_empty() or not Combat.is_noah_turn():
 		return {}
 	var c: Dictionary = WorldState.combat
+	var dashes: int = maxi(0, CombatForce.dashes_for(c, path.size()))
 	var reactors: Array[String] = _known_reactors(c)
 	var risks: Dictionary = {}
 	var before: Vector2i = CombatGrid.noah()
@@ -149,9 +150,9 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 			break
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil, "embers": embers,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
-			"left": 0 if oil else Combat.noah_cells_left() - steps.size() \
-					+ (CombatFatigue.noah_moves(c) / CombatNoah.noah_step_cost() if path.size() > Combat.noah_cells_left() else 0),
-			"dash": path.size() > Combat.noah_cells_left(),
+			"left": 0 if oil else (int(c["moves"]) + dashes * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost() - steps.size(),
+			"dash": false,  # старые слова рывка в action_preview.gd: файл занят (#649), новые — после него
+			"dashes": dashes, "force": dashes * CombatForce.N["dash"],
 			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}
 

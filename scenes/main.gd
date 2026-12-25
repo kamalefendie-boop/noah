@@ -237,6 +237,7 @@ func _prepare_scene() -> void:
 		_prologue.pressed(id)
 		_hud.focus_button(_prologue.button))
 	_hud.arc_choice.connect(_on_arc_choice)
+	_hud.undone.connect(func() -> void: _intent.drop())  # отменил шаг — и то, что собирался сделать дальше (#648)
 	_hud.notice.connect(_show_toast)
 	_hud.service.connect(_show_service)
 	_hud.stone_aim.connect(start_aim)
@@ -925,8 +926,10 @@ func _use_field(fa: Dictionary) -> bool:
 
 
 func _step_to(cell: Vector2i, dash: bool = false) -> void:
-	if dash and not BattleReach.Forecast.dash_path(cell).is_empty():
-		_submit("cdash")  # своих шагов не хватит: рывок за действие (#585)
+	if dash:
+		var way: Array[Vector2i] = BattleReach.Forecast.dash_path(cell)
+		for _i: int in CombatForce.dashes_for(WorldState.combat, way.size()) if not way.is_empty() else 0:
+			_submit("cdash")  # своих шагов не хватит: рывок за силы (#640)
 	# Считаем заново: клетки поля во время показа не обновлялись.
 	_intent.answer(cell, BattleReach.refusal(cell, BattleReach.Forecast.routes()))
 	_submit("cmove:%d,%d" % [cell.x, cell.y])
@@ -2224,6 +2227,8 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 	if not WorldState.combat.is_empty() and _playing():
 		_hold_click(hit, part)
 		return
+	if Combat.waits_for_noah() and not Combat.is_noah_turn():
+		return  # схватили: ждут ответа, а не шага
 	if hit.fallen >= 0 and part == "body" and Combat.can_recover(hit.fallen):
 		if Combat.is_noah_turn():
 			_submit("crecover:%d" % hit.fallen)

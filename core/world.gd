@@ -251,10 +251,10 @@ func step() -> void:
 	if replaying and not DeathMark.pending():
 		Replay.finish_input(s)
 	var changes: WorldChanges = WorldChanges.new() if Responses.enabled() else null
-	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, на хватку — «мимо».
+	# Пассивный Ной (снимки, срыв) в бою ничего не делает: ход пропускает, из хватки не рвётся.
 	if (RunState.building or RunState.simulating) and Combat.waits_for_noah():
 		var grab: bool = str(WorldState.combat.get("phase", "")) == "grab"
-		Combat.command("cgrab" if grab else "cend", "miss" if grab else "", s)
+		Combat.command("cgrab" if grab else "cend", "hold" if grab else "", s)
 	# Ход Ноя в бою (и ответ на хватку) и разговор: время стоит, команды применяются без шага мира.
 	if Combat.waits_for_noah() or Dialogues.is_open() or Catches.offer_open():
 		if changes != null:

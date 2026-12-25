@@ -447,7 +447,7 @@ func _wait_for_noah() -> void:
 		if Combat.is_noah_turn() or not Combat.is_active():
 			return
 		if Combat.is_grab():
-			_do("cgrab:center")
+			_do("cgrab:free")
 		else:
 			World.step()
 

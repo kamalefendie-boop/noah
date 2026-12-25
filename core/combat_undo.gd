@@ -30,7 +30,7 @@ const STEPS: Array[String] = ["cmove", "cface"]
 ## Команды не из боя, которые отмена вправе выбросить из записи вместе с шагом.
 const LOOKS: Array[String] = ["look", "sneak"]
 ## Что в бою меняет сам шаг. Всё остальное изменил кто-то другой — значит, среагировал.
-const MOVED: Array[String] = ["moves", "subcell", "ambush", "noah_worked"]
+const MOVED: Array[String] = ["moves", "subcell", "ambush"]
 ## Память Ноя сверх Head.MEMORY_KEYS.
 const MEMORY_MORE: Array[String] = ["news", "further", "deaths_seen", "prologue_seen", "seen_deeds", "rescued", "stress"]
 

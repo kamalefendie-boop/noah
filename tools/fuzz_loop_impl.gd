@@ -259,7 +259,7 @@ static func _cmds(rng: RandomNumberGenerator) -> Array[String]:
 static func _combat_cmd(rng: RandomNumberGenerator) -> String:
 	var c: Dictionary = WorldState.combat
 	if Combat.is_grab():
-		return "cgrab:" + ["center", "band", "miss"][rng.randi_range(0, 2)]
+		return "cgrab:" + ["free", "hold"][rng.randi_range(0, 1)]
 	var foes: Array[String] = []
 	for uid: String in Combat.unit_ids(c):
 		if Combat.active(c, uid) and Combat.opponents(c, Combat.NOAH, uid):

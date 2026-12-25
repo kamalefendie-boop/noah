@@ -106,8 +106,8 @@ func test_strip_and_exit_save_immediately_during_failure() -> void:
 	assert_false(LoopManager.save())
 	assert_push_error("SaveFile: не открыть")
 	LoopManager.save_path = TestKit.SAVE_PATH
-	LoopManager.open_strip("cgrab:miss")
-	assert_eq(SaveFile.read(TestKit.SAVE_PATH)["strip_miss"], "cgrab:miss")
+	LoopManager.open_strip("cthrow:g_cutter,body,miss")
+	assert_eq(SaveFile.read(TestKit.SAVE_PATH)["strip_miss"], "cthrow:g_cutter,body,miss")
 	LoopManager.close_strip()
 	LoopManager.save_path = TestKit.SAVE_PATH.path_join("blocked.json")
 	World.apply_queued()

@@ -43,13 +43,6 @@ func _fight(units: Array, noah: Vector2i, noah_dir: int) -> Dictionary:
 	return WorldState.combat
 
 
-func _free_next(at: Vector2i) -> Vector2i:
-	for d: Vector2i in WorldState.DIRS:
-		if Grid.is_walkable(at + d):
-			return at + d
-	return at
-
-
 ## С какого хода боец на ступени: в начале хода k за плечами k-1 раундов работы.
 func _turn_of(gain: int, threshold: int) -> int:
 	var k: int = 1
@@ -66,8 +59,6 @@ func _check_tuning() -> void:
 	var sp: int = int(f["spent"])
 	assert_eq([_turn_of(int(g["normal"]), w), _turn_of(int(g["normal"]), sp)], [3, 5], "обычный — к 3-му и 5-му")
 	assert_eq([_turn_of(int(g["tough"]), w), _turn_of(int(g["tough"]), sp)], [5, 8], "двужильный — к 5-му и 8-му")
-	var noah: int = int(g[str(f["noah_stamina"])])
-	assert_eq([_turn_of(noah, w), _turn_of(noah, sp)], [2, 4], "Ной — ко 2-му и 4-му")
 
 
 func test_tuning_in_both_arcs() -> void:
@@ -76,35 +67,13 @@ func test_tuning_in_both_arcs() -> void:
 	_check_tuning()
 
 
-func test_rest_does_not_tire_and_work_does() -> void:
-	# Гоблин смотрит в сторону и Ноя не видит: стоит весь ход — не устаёт. Ной стоит — тоже.
+func test_standing_does_not_tire() -> void:
+	# Гоблин смотрит в сторону и Ноя не видит: стоит весь ход — не устаёт.
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(14, 18), 4)
 	assert_true(Combat.is_noah_turn())
-	var to: Vector2i = _free_next(Vector2i(14, 18))
 	World.submit("cend")
 	TestKit.steps(20)
 	assert_eq(int(c["units"]["g"]["tired"]), 0, "стоял — не устал")
-	assert_eq(int(c["noah_tired"]), 0, "Ной стоял — не устал")
-	# Ной шагнул — устал на прибавку своей выносливости.
-	assert_true(Combat.is_noah_turn())
-	World.submit("cmove:%d,%d" % [to.x, to.y])
-	World.submit("cend")
-	TestKit.steps(20)
-	var f: Dictionary = ArcData.fatigue_data()
-	var gain: int = int((f["gain"] as Dictionary)[str(f["noah_stamina"])])
-	assert_eq(int(c["noah_tired"]), gain, "шагнул — устал")
-
-
-func test_hungry_noah_tires_faster() -> void:
-	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(14, 18), 4)
-	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps() - 1
-	var to: Vector2i = _free_next(Vector2i(14, 18))
-	World.submit("cmove:%d,%d" % [to.x, to.y])
-	World.submit("cend")
-	TestKit.steps(20)
-	var f: Dictionary = ArcData.fatigue_data()
-	var gain: int = int((f["gain"] as Dictionary)[str(f["noah_stamina"])]) + int(f["noah_body_extra"])
-	assert_eq(int(c["noah_tired"]), gain, "голоден — прибавка больше")
 
 
 func test_winded_still_closes_from_the_front() -> void:
