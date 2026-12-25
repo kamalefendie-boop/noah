@@ -156,6 +156,7 @@ static func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
 		WorldState.noah_heading = WorldState.noah_dir
 		CombatGrid.move_noah(c, cell)
+		CombatSmoke.watch(c)
 		CombatMemory.observe_bushes(c)
 		CombatUndo.stepped(before)
 		walked += cost

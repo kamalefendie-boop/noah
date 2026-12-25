@@ -135,6 +135,8 @@ static func unit(v: Variant) -> Dictionary:
 		result["open"] = str(u["open"])
 	if u.get("watching_bush", false):
 		result["watching_bush"] = true
+	if u.get("blinded", false):  # потерял Ноя в дыму (CombatSmoke)
+		result["blinded"] = true
 	# Сколько убил в этом бою (строка-цепочка «рубил всех на пути», #121): ключ появляется с первым убитым.
 	if int(u.get("killed", 0)) > 0:
 		result["killed"] = int(u["killed"])

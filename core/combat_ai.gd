@@ -311,7 +311,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 	var p: Dictionary = u["plan"]
 	if p.is_empty() or str(p["target"]) == "" or not Combat.active(c, str(p["target"])):
 		return
-	if _lost_in_bush(c, uid, str(p["target"])):
+	if _lost_sight(c, uid, str(p["target"])):
 		return
 	if Rules.dist(Combat.pos(c, uid), Combat.pos(c, str(p["target"]))) > CombatFatigue.moves(c, uid) + int(u["reach"]) + 1:
 		return
@@ -391,6 +391,7 @@ static func route_risk(c: Dictionary, uid: String, route: Array[Vector2i]) -> in
 static func act(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	var hurt: bool = int(u["lost"]) > 0
+	CombatSmoke.look_round(c, uid)
 	if hurt:
 		Combat.tell("%s ранен и в этот ход не бьёт" % u["name"])
 	_act(c, uid, hurt)
@@ -443,7 +444,7 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 		if str(u["hurt_by"]) != "" and Combat.active(c, str(u["hurt_by"])):
 			_engage(c, uid, str(u["hurt_by"]))
 		elif Combat.active(c, Combat.NOAH) and Combat.remembers_bush(c, uid, Combat.NOAH):
-			_search_bush(c, uid, Combat.NOAH)
+			_search(c, uid, Combat.NOAH)
 		return
 	if way == "steal":
 		_steal(c, uid, Vector2i(int((plan["cell"] as Array)[0]), int((plan["cell"] as Array)[1])))
@@ -474,8 +475,8 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat.unit_name(c, target)])
 		else:
 			target = x
-	if _lost_in_bush(c, uid, target):
-		_search_bush(c, uid, target)
+	if _lost_sight(c, uid, target):
+		_search(c, uid, target)
 		return
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
 	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > CombatGrid.cells(Senses.hidden_view(), c):
@@ -488,16 +489,24 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 	_engage(c, uid, target)
 
 
-static func _lost_in_bush(c: Dictionary, uid: String, target: String) -> bool:
+## Цель пропала в кустах или за дымом: где она, боец уже не знает.
+static func _lost_sight(c: Dictionary, uid: String, target: String) -> bool:
+	if CombatSmoke.hides(c, Combat.pos(c, uid), Combat.pos(c, target)):
+		return true
 	var shrub := Grid.in_bush(CombatGrid.world(Combat.pos(c, target), c)) or Combat.remembers_bush(c, uid, target)
 	return shrub and not Combat.sees(c, uid, target)
 
 
-static func _search_bush(c: Dictionary, uid: String, target: String) -> void:
+## Идёт туда, где видел цель в последний раз; никого — забывает о ней. Стрелок в дым не лезет: ждёт,
+## глядя туда же.
+static func _search(c: Dictionary, uid: String, target: String) -> void:
 	var seen: Dictionary = c.units[uid].seen
 	if not seen.has(target):
 		return
 	var at := Vector2i(seen[target][0], seen[target][1])
+	if str(c.units[uid].ai) == "ranged" and CombatSmoke.hides(c, Combat.pos(c, uid), at):
+		Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), at))
+		return
 	var goal := _free_near(c, uid, at)
 	if goal == Vector2i(-1, -1):
 		return
