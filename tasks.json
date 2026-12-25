@@ -361,28 +361,6 @@
       "slot": true,
       "pr": 658
     },
-    "NO-650": {
-      "title": "Бой: симуляция ботом: проверить числа новых правил",
-      "issue": 650,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-7db7c2377308a5e6",
-      "areas": [
-        "tools/fight_sim.gd",
-        "tools/fight_sim.gd.uid",
-        "tools/fight_sim_styles.gd",
-        "tools/fight_sim_styles.gd.uid",
-        "tools/readme.md",
-        "tests/test_fight_sim.gd",
-        "tests/test_fight_sim.gd.uid"
-      ],
-      "note": "b9c2f6b691: проверено, CI зелёный, бот считает открытых по CombatOpen",
-      "updated": "2026-12-25T14:19:57+00:00",
-      "slot": true,
-      "pr": 655,
-      "merging": true
-    },
     "NO-651": {
       "title": "Бой: обучение и документы под новые правила",
       "issue": 651,
