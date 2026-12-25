@@ -182,10 +182,14 @@
         "assets/characters/noah/pose.json",
         "intaglio/hero.gdshader",
         "tests/test_noah_hands.gd",
-        "tests/test_noah_model.gd"
+        "tests/test_noah_model.gd",
+        "intaglio/style.gd",
+        "intaglio/noah_skin.gdshaderinc",
+        "intaglio/noah_skin.gdshaderinc.uid",
+        "engraving/line.gdshader"
       ],
       "note": "",
-      "updated": "2026-12-25T13:07:44+00:00"
+      "updated": "2026-12-25T13:12:38+00:00"
     },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
