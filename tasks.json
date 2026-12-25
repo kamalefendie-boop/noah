@@ -388,7 +388,16 @@
       "issue": 650,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-7db7c2377308a5e6",
+      "areas": [
+        "tools/fight_sim.gd",
+        "tools/fight_sim_styles.gd",
+        "tools/readme.md",
+        "tests/test_fight_sim.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-25T12:57:06+00:00"
     },
     "NO-651": {
       "title": "Бой: обучение и документы под новые правила",

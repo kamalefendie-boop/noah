@@ -45,5 +45,5 @@
 | [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | В работе | agent-864c8a764cfd3b92 | scenes/world_view.gd, scenes/combat_motion.gd, scenes/main.gd, scenes/combat_intent.gd, scenes/combat_order.gd, scenes/combat_order.gd.uid, tests/test_combat_order.gd, tests/test_combat_order.gd.uid |
 | [NO-648](https://github.com/kamalefendie-boop/noah/issues/648) | Бой: отмена шага | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | Свободно | — |  |
-| [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | Свободно | — |  |
+| [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | В работе | agent-7db7c2377308a5e6 | tools/fight_sim.gd, tools/fight_sim_styles.gd, tools/readme.md, tests/test_fight_sim.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
