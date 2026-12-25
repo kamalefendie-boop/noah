@@ -255,6 +255,7 @@
         "scenes/main.gd",
         "scenes/signs.gd",
         "scenes/world_view.gd",
+        "tests/test_arena.gd",
         "tests/test_battle_forecast.gd",
         "tests/test_combat.gd",
         "tests/test_combat_actions.gd",
@@ -262,11 +263,17 @@
         "tests/test_combat_hud_layout.gd",
         "tests/test_combat_motion.gd",
         "tests/test_combat_open.gd",
+        "tests/test_grey_ravine.gd",
         "tests/test_signs.gd",
-        "tools/fight_sim_styles.gd"
+        "tests/test_stealth.gd",
+        "tools/fight_sim_styles.gd",
+        "tools/fuzz_combat_impl.gd",
+        "tools/fuzz_loop_impl.gd",
+        "tools/bot_server_body.gd",
+        "tools/bot/noah_bot.py"
       ],
       "note": "",
-      "updated": "2026-12-25T20:23:07+00:00",
+      "updated": "2026-12-25T20:39:55+00:00",
       "slot": true
     },
     "NO-644": {
