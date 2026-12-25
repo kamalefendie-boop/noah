@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"abandon_minutes": 20,
 	"idler": {
 		"_note": "«Бездельника гоняют»: Ной ждёт («Подождать до…») на виду у того, у кого в npcs.json есть idler_line, не в месте своего поручения и не прячась, не дальше distance клеток, — через minutes минут тот окликает (реплика idler_line), ожидание прерывается. Изгоя не гоняют. rest_after — виды вечерних поручений: сделал — до следующего дела не ругают; ночью не ругают вовсе.",
@@ -202,6 +202,140 @@
 			"kind": "dinner",
 			"from": "d3 19:00",
 			"to": "d3 21:00",
+			"giver": "yon",
+			"text": "Подать ужин у костра",
+			"target": "campfire",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 5,
+			"on_done": [
+				"event:supper_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray",
+			"serves": [
+				"horst",
+				"laska",
+				"shchuka",
+				"sivy",
+				"yon"
+			],
+			"pot": "supper_pot"
+		},
+		{
+			"id": "water_thu",
+			"kind": "water",
+			"from": "d4 07:20",
+			"to": "d4 10:00",
+			"giver": "yon",
+			"text": "Принести воды с брода",
+			"target": "ford",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"ford"
+			],
+			"stay": 3,
+			"on_done": [
+				"event:breakfast_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "bucket",
+			"bring": {
+				"object": "water_barrel",
+				"item": "bucket_full",
+				"low": "empty",
+				"full": "full",
+				"text": "вылей в бочку у кухни"
+			}
+		},
+		{
+			"id": "firewood_thu",
+			"kind": "firewood",
+			"from": "d4 11:00",
+			"to": "d4 14:00",
+			"giver": "yon",
+			"text": "Набрать хвороста на опушке: ночь длинная",
+			"target": "forest_edge",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"forest_edge"
+			],
+			"stay": 10,
+			"on_done": [],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "firewood"
+		},
+		{
+			"id": "bowl_thu",
+			"kind": "feed",
+			"from": "d4 15:30",
+			"to": "d4 17:00",
+			"giver": "yon",
+			"text": "Отнести миску к телеге",
+			"target": "cart",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent",
+				"cart"
+			],
+			"stay": 2,
+			"on_done": [
+				"set:ulrich_fed"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray"
+		},
+		{
+			"id": "dinner_thu",
+			"kind": "dinner",
+			"from": "d4 18:50",
+			"to": "d4 20:20",
+			"giver": "yon",
+			"text": "Подать ужин у костра",
+			"target": "campfire",
+			"zones": [
+				"camp",
+				"campfire",
+				"kitchen_tent"
+			],
+			"stay": 5,
+			"on_done": [
+				"event:supper_portion"
+			],
+			"on_abandon": [
+				"event:errand_abandoned"
+			],
+			"item": "tray",
+			"serves": [
+				"horst",
+				"laska",
+				"shchuka",
+				"sivy",
+				"yon"
+			],
+			"pot": "supper_pot"
+		},
+		{
+			"id": "dinner_fri",
+			"kind": "dinner",
+			"from": "d5 18:50",
+			"to": "d5 20:20",
 			"giver": "yon",
 			"text": "Подать ужин у костра",
 			"target": "campfire",

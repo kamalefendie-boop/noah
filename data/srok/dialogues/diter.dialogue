@@ -1,0 +1,44 @@
+# Дитер (арка «Срок», проба; #628)
+# who: diter
+# label: Заговорить
+using World
+
+~ start
+Дитер: Чего встал, малой?
+- Молчи сегодня про Косого. [if check("fact:who_took_hanged") and check("time:d4 08:00-d4 21:20") and not check("flag:diter_kept") /] [#fact, #risky, #uses=who_took_hanged] [ID:s_diter_silent] => silent
+- Хорст при всех спросит, кто его снял. [if check("fact:horst_hunts_rope") and check("time:d4 08:00-d4 20:50") and not check("flag:diter_kept") /] [#fact, #risky, #uses=horst_hunts_rope] [ID:s_diter_ask] => ask
+- Ты с ним дружил? [if check("fact:hanged_man") /] [ID:s_diter_friend] => friend
+- Ничего. [ID:s_diter_bye] => END
+
+~ silent
+Дитер: Ты видел? [#mood=afraid]
+- Видел. И никому. [ID:s_diter_nobody]
+	do apply("set:diter_kept")
+	do apply("trust:diter+3")
+	=> kept
+- Видел. Делись вином. [#threaten, #risky] [ID:s_diter_press]
+	do apply("set:diter_kept")
+	do apply("fear:diter+2")
+	do apply("trust:diter-2")
+	=> pressed
+
+~ kept
+Дитер: Я ему обещал. Кто первый — того второй зароет.
+Дитер: Лягу сегодня пораньше. Пока язык на месте.
+=> END
+
+~ pressed
+Дитер: Щенок, а уже шкуру дерёшь.
+Дитер: Лягу я. Чтоб тебя не видеть.
+=> END
+
+~ ask
+Дитер: С чего бы ему спрашивать? [#mood=wary]
+Дитер: …Лягу я пораньше. На всякий случай.
+do apply("set:diter_kept")
+=> END
+
+~ friend
+Дитер: Из одной миски ели.
+Дитер: Он дурное сделал. Я знаю. А всё равно из одной миски.
+=> END

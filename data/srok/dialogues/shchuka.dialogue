@@ -12,6 +12,12 @@ using World
 - Ночью они придут на опушку. [if check("any:death:edge_night|fact:not_people") and check("time:d1 16:00-d1 21:45") and not check("flag:shchuka_on_edge") /] [#fact, #risky, #lie=gans] [ID:s_shchuka_night] => night
 - Серп положили нарочно. [if check("fact:sickle_planted") and check("time:d2 06:30-d4 00:00") /] [#fact, #uses=sickle_planted] [ID:s_shchuka_sickle] => sickle
 - Она говорила, что ты похож на лесника. [if check("flag:shchuka_asked") and not check("flag:shchuka_told") /] [ID:s_shchuka_told] => told
+- Сегодня они придут за тем, кто один. [if check("fact:feast_taken") and check("time:d4 15:00-d4 22:30") and not check("flag:shchuka_watches") /] [#fact, #risky, #uses=feast_taken] [ID:s_shchuka_feast] => feast
+- Кто-то свистит, как мы. [if check("fact:whistle_copied") and check("time:d4 16:00-d5 08:00") and not check("flag:shchuka_watches") /] [#fact, #uses=whistle_copied] [ID:s_shchuka_whistle] => whistle
+- Лоскут привязан. Двойным узлом. [if check("fact:rag_tied") and check("time:d5 07:20-d5 10:05") and not check("flag:true_trail") /] [#fact, #uses=rag_tied] [ID:s_shchuka_rag] => rag
+- Стоянка на закат от развилки. [if check("fact:lair_place") and check("time:d5 07:20-d5 10:05") and not check("flag:true_trail") /] [#fact, #risky, #uses=lair_place] [ID:s_shchuka_lair] => lair
+- Я пролезу один. Тихо. [if check("at:shchuka,lair_rim") and not check("flag:lair_done") /] [ID:s_shchuka_crawl] => crawl
+- Пошли все разом. [if check("at:shchuka,lair_rim") and not check("flag:lair_done") and not check("flag:raid_on") /] [#risky] [ID:s_shchuka_raid] => raid
 - Ничего. [ID:s_shchuka_bye] => END
 
 ~ forest
@@ -75,4 +81,53 @@ do apply("trust:shchuka+1")
 Щука: Хорошо. Пусть так.
 do apply("set:shchuka_told")
 do apply("trust:shchuka+1")
+=> END
+
+~ feast
+Щука: За кем — за одним? [#mood=wary]
+- За тем, кто отойдёт от огня. [if check("any:flag:shchuka_trusts|trust:shchuka>=2") /] [ID:s_shchuka_feast_yes] => feast_yes
+- Они знают, что мы пьём. [if check("fact:whistle_copied") /] [#fact, #uses=whistle_copied] [ID:s_shchuka_feast_know] => feast_yes
+- Просто чую. [ID:s_shchuka_feast_no] => refuse
+
+~ feast_yes
+Щука: Я и не пью. Сяду за обозом, послушаю. [#mood=wary]
+Щука: Если свистнут при мне — я им отвечу.
+do apply("set:shchuka_watches")
+=> END
+
+~ whistle
+Щука: Два раза? И все наши у бочки? [#mood=wary]
+Щука: Тогда мне пить нельзя. Иди к огню и сиди там. Один не ходи.
+do apply("set:shchuka_watches")
+do apply("trust:shchuka+1")
+=> END
+
+~ rag
+Щука: Дай гляну… Привязан. [#mood=wary]
+Щука: Старый я стал. Повели, как телка. Идём туда, где еле видно.
+do apply("set:true_trail")
+do apply("trust:shchuka+1")
+=> END
+
+~ lair
+Щука: А ты почём знаешь? [#mood=wary]
+- Там примята трава. И пахнет дымом. [if check("at:noah,trail_fork") /] [ID:s_shchuka_smoke]
+	do apply("set:true_trail")
+	=> smoke
+- Знаю, и всё. [ID:s_shchuka_lair_no] => refuse
+
+~ smoke
+Щука: Дымом… И правда тянет.
+Щука: Нос у тебя, малой. Пошли на дым.
+=> END
+
+~ crawl
+Щука: Сдурел? [#mood=afraid]
+Щука: …Ты мельче всех. Ладно. Не прямо. Стороной, за деревья, и ползком.
+Щука: Увидишь лицо — ложись. Увидишь спину — ползи. Заорёшь — мы придём.
+=> END
+
+~ raid
+Щука: Разом так разом. Держись за спинами. [#mood=wary]
+do apply("set:raid_on")
 => END

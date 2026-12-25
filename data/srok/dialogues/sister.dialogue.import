@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ckr5miyqnjl1r"
+path="res://.godot/imported/sister.dialogue-f584de79f963d7fb8c8b5cee853b01b9.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/sister.dialogue"
+dest_files=["res://.godot/imported/sister.dialogue-f584de79f963d7fb8c8b5cee853b01b9.tres"]
+
+[params]
+
+defaults=true

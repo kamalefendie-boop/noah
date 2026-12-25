@@ -17,6 +17,7 @@ static func register_words() -> void:
 	Perception.register_words()  # hands (#438)
 	Witnesses.register_words()  # alarm (#438)
 	CloseCalls.register_words()  # peace (#562)
+	Offstage.register_words()  # bring (#628)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт

@@ -1,0 +1,36 @@
+# Женщина в сером платке у брода (арка «Срок», проба; #628)
+# who: village_woman
+# label: Заговорить
+# if: flag:sister_at_ford
+using World
+
+~ start
+Женщина в сером платке: Ты у них служишь? Худой какой.
+- Чего тебе? [if not check("flag:sister_gave") /] [ID:s_sister_what] => what
+- Иди домой. Тут плохо. [ID:s_sister_go] => END
+
+~ what
+Женщина в сером платке: Хлеб. Ульриху. Они же его не кормят небось.
+- Отнесу. [ID:s_sister_take]
+	do apply("set:sister_gave")
+	=> ask
+- Мне нельзя. [ID:s_sister_no] => END
+
+~ ask
+Женщина в сером платке: А тот, в капюшоне, у телег… Как его звать?
+- Щука. [ID:s_sister_shchuka]
+	do apply("set:sister_knows")
+	=> knows
+- Не видел такого. [if check("fact:shchuka_sister") /] [#lie=shchuka] [ID:s_sister_hide]
+	do apply("trust:shchuka+1")
+	=> no
+- У нас все в капюшонах. [ID:s_sister_all] => no
+
+~ knows
+Женщина в сером платке: Щука… Нет. Моего не так звали. [#mood=sad]
+Женщина в сером платке: Он рыбу хорошо ловил.
+=> END
+
+~ no
+Женщина в сером платке: Показалось, значит. Второй раз уже кажется.
+=> END

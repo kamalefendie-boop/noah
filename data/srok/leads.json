@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"leads": [
 		{
 			"id": "who_at_edge",
@@ -50,6 +50,46 @@
 			],
 			"closes_on": [
 				"flag:watch_saved"
+			]
+		},
+		{
+			"id": "who_dragged",
+			"text": "Кто взял меня за ворот, пока все пели?",
+			"opens_on": [
+				"death:feast_night"
+			],
+			"closes_on": [
+				"fact:feast_taken"
+			]
+		},
+		{
+			"id": "where_lair",
+			"text": "Откуда они приходят?",
+			"opens_on": [
+				"any:fact:tracks_fresh|fact:feast_taken|fact:goblins_many"
+			],
+			"closes_on": [
+				"fact:lair_place"
+			]
+		},
+		{
+			"id": "who_ties",
+			"text": "Кто привязал лоскут?",
+			"opens_on": [
+				"fact:rag_tied"
+			],
+			"closes_on": [
+				"fact:lair_place"
+			]
+		},
+		{
+			"id": "where_girls",
+			"text": "Где девушки?",
+			"opens_on": [
+				"fact:greta_missing"
+			],
+			"closes_on": [
+				"fact:girls_alive"
 			]
 		}
 	]

@@ -7,6 +7,9 @@ using World
 Хорст: Говори.
 - Часовых убили гоблины. Серп подбросили. [if check("fact:sickle_planted") and check("flag:horst_sickle") /] [#fact, #risky, #uses=sickle_planted] [ID:s_horst_planted] => planted
 - Ночью нападут на опушку. [if check("death:edge_night") and check("time:d1 16:00-d1 22:00") /] [#fact, #risky, #lie=shchuka] [ID:s_horst_night] => night
+- Сивый пошёл к телеге. Бить. [if check("fact:sivy_at_cart") and check("flag:ulrich_bound") and check("time:d4 20:00-d4 22:25") and not check("flag:ulrich_guarded") /] [#fact, #uses=sivy_at_cart] [ID:s_horst_sivy] => sivy
+- Ласка увязывает казну. [if check("fact:laska_packs") and not check("flag:laska_told") /] [#fact, #risky, #uses=laska_packs] [ID:s_horst_laska] => laska
+- Лоскут в лесу был привязан. [if check("fact:rag_tied") and check("flag:false_proof") /] [#fact, #uses=rag_tied] [ID:s_horst_rag] => rag
 - Ничего. [ID:s_horst_bye] => END
 
 ~ planted
@@ -31,4 +34,23 @@ do apply("count:camp_suspicion+1")
 Хорст: Видел то, чего ещё не было. [#mood=wary]
 Хорст: Иди, пока я ужинаю.
 do apply("count:camp_suspicion+1")
+=> END
+
+~ sivy
+Хорст: Мёртвый заложник стоит как мёртвый. [#mood=wary]
+Хорст: Правильно, что сказал.
+do apply("event:sivy_called_off")
+=> END
+
+~ laska
+Хорст: Казну всегда увязывают. На то она и казна.
+Хорст: Но я посмотрю. А ты этого не говорил.
+do apply("set:laska_told")
+do apply("trust:laska-2")
+do apply("trust:horst+1")
+=> END
+
+~ rag
+Хорст: Привязан. И серп, выходит, привязан? [#mood=wary]
+Хорст: Принеси того, кто вяжет. До тех пор у меня рукав.
 => END

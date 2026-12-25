@@ -7,6 +7,7 @@ using World
 Хильда: Что болит? Если ничего — не мешай.
 - Кто их убил? [if check("flag:edge_dead") and check("time:d2 06:40-d4 00:00") /] [ID:s_hilda_who] => who
 - Что я говорю во сне? [if check("lives>=2") /] [ID:s_hilda_dream] => dream
+- Пусти Веронику на ночь. [if check("flag:veronika_alone") and not check("flag:veronika_safe") and not check("flag:taken_veronika") /] [ID:s_hilda_veronika] => veronika
 - Ничего. [ID:s_hilda_bye] => END
 
 ~ who
@@ -24,4 +25,16 @@ do apply("learn:wounds_low")
 ~ not_guess
 Хильда: Вот этого я и боялась. Больше никому так не отвечай.
 do apply("trust:hilda+1")
+=> END
+
+~ veronika
+Хильда: Воровку? Ко мне, где всё нажитое на одной полке?
+- Она одна за обозом. Темно уже. [ID:s_hilda_dark] => dark
+- Тогда ладно. [ID:s_hilda_ok] => END
+
+~ dark
+Хильда: Меня тоже раз так выставили. Зимой. [#mood=sad]
+Хильда: Зови. Полку я сама посторожу.
+do apply("set:veronika_safe")
+do apply("trust:veronika+2")
 => END

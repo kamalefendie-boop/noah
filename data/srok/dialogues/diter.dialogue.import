@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://btgadx171m0l6"
+path="res://.godot/imported/diter.dialogue-d5457a034cc6a909cb3602e4025fd225.tres"
+
+[deps]
+
+source_file="res://data/srok/dialogues/diter.dialogue"
+dest_files=["res://.godot/imported/diter.dialogue-d5457a034cc6a909cb3602e4025fd225.tres"]
+
+[params]
+
+defaults=true

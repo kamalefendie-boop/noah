@@ -1,0 +1,95 @@
+{
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Стоянка гоблинов днём: четверо у огня, спиной к лесу. Ной входит тихо — бой затихает и ждёт. Щука и его люди рядом; Ной убежал — они дерутся без него.",
+	"label": "Стоянка гоблинов",
+	"zone": "lair",
+	"round_steps": 16,
+	"ours": [
+		"shchuka",
+		"gans",
+		"diter"
+	],
+	"units": [
+		{
+			"id": "l_spear",
+			"name": "Гоблин-копейщик",
+			"cell": [
+				27,
+				24
+			],
+			"dir": 2,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 2,
+			"cause": "goblin_spear",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"style": "keep_distance"
+		},
+		{
+			"id": "l_cutter",
+			"name": "Гоблин с ножом",
+			"cell": [
+				25,
+				26
+			],
+			"dir": 6,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"thief"
+			],
+			"style": "flanker"
+		},
+		{
+			"id": "l_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				30,
+				25
+			],
+			"dir": 4,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "ranged",
+			"reach": 1,
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"range": 6,
+			"style": "skirmisher"
+		},
+		{
+			"id": "l_old",
+			"name": "Старый гоблин",
+			"cell": [
+				28,
+				28
+			],
+			"dir": 4,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"coward"
+			]
+		}
+	],
+	"on_win": [
+		"event:lair_won"
+	],
+	"on_flee": [
+		"event_in:15,raid_far"
+	]
+}

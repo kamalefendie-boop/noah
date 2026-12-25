@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"facts": [
 		{
 			"id": "hanged_man",
@@ -274,6 +274,204 @@
 				{
 					"id": "say:agnes",
 					"at": "d2 08:00"
+				}
+			]
+		},
+		{
+			"id": "feast_tonight",
+			"text": "В четверг вечером отряд пьёт. Опушку никто не сторожит.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:thu_order",
+					"at": "d4 08:20"
+				}
+			]
+		},
+		{
+			"id": "laska_packs",
+			"text": "Ласка увязывает казну в тюк с бельём.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:laska_packs_seen",
+					"at": "d4 16:00"
+				}
+			]
+		},
+		{
+			"id": "veronika_alone",
+			"text": "Веронику выгнали из палатки. Ночевать ей негде.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:veronika_out",
+					"at": "d4 20:30"
+				}
+			]
+		},
+		{
+			"id": "horst_hunts_rope",
+			"text": "Хорст повесит того, кто снял Косого.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:hanged_quarrel",
+					"at": "d4 20:50"
+				}
+			]
+		},
+		{
+			"id": "diter_took_said",
+			"text": "Дитер при всех сказал, что Косому положена земля.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:diter_blurts",
+					"at": "d4 21:20"
+				}
+			]
+		},
+		{
+			"id": "sivy_at_cart",
+			"text": "Сивый ночью ходит к Ульриху с кулаками.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:sivy_goes",
+					"at": "d4 22:00"
+				}
+			]
+		},
+		{
+			"id": "whistle_copied",
+			"text": "Кто-то в лесу свистит сигналом дозора: «свой».",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:whistle_night",
+					"at": "d4 22:30"
+				}
+			]
+		},
+		{
+			"id": "feast_taken",
+			"text": "В ночь поминок они забирают того, кто остался один.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "see:feast_witness",
+					"at": "d4 23:05"
+				}
+			]
+		},
+		{
+			"id": "tracks_fresh",
+			"text": "Ночью вокруг лагеря кто-то ходил.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:missing_none",
+					"at": "d5 06:50"
+				}
+			]
+		},
+		{
+			"id": "party_goes",
+			"text": "Щука идёт в лес по следу и берёт Ноя.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:party_call",
+					"at": "d5 07:20"
+				}
+			]
+		},
+		{
+			"id": "trail_two_ways",
+			"text": "На развилке след раздваивается: еле видный — на закат, с лоскутом — к деревне.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:fork_talk",
+					"at": "d5 08:40"
+				}
+			]
+		},
+		{
+			"id": "rag_tied",
+			"text": "Лоскут на развилке не зацепился, а привязан двойным узлом.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "do:look_rag",
+					"at": "d5 08:40"
+				}
+			]
+		},
+		{
+			"id": "false_find",
+			"text": "Под плетнём у деревни лежал рукав от нашей рубахи.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:false_find",
+					"at": "d5 11:20"
+				}
+			]
+		},
+		{
+			"id": "lair_place",
+			"text": "Стоянка гоблинов — на закат от развилки. Днём они спят.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:lair_found",
+					"at": "d5 10:30"
+				}
+			]
+		},
+		{
+			"id": "raid_at_two",
+			"text": "В два часа Щука поведёт всех на стоянку.",
+			"category": "routine",
+			"sources": [
+				{
+					"id": "hear:lair_found",
+					"at": "d5 10:30"
+				}
+			]
+		},
+		{
+			"id": "greta_was_here",
+			"text": "Платок Греты лежал на стоянке гоблинов.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "do:take_scarf",
+					"at": "d5 10:30"
+				}
+			]
+		},
+		{
+			"id": "girls_alive",
+			"text": "Деревенские девушки живы. Их увели дальше.",
+			"category": "secret",
+			"sources": [
+				{
+					"id": "hear:cut_veronika",
+					"at": "d5 10:30"
+				}
+			]
+		},
+		{
+			"id": "court_tomorrow",
+			"text": "В субботу Хорст будет судить.",
+			"category": "fact",
+			"sources": [
+				{
+					"id": "hear:court_word",
+					"at": "d5 20:20"
 				}
 			]
 		}

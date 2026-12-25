@@ -58,6 +58,13 @@
 				},
 				"t": "idler_shouted_at"
 			},
+			"tpl:night_rummage:0": {
+				"cast": {
+					"owner": "horst",
+					"thief": "veronika"
+				},
+				"t": "night_rummage"
+			},
 			"tpl:old_debt:0": {
 				"cast": {
 					"debtor": "sivy",
@@ -79,12 +86,12 @@
 				"tpl:bully_the_weak:0"
 			],
 			[
-				8720,
-				"tpl:old_debt:0"
-			],
-			[
 				9840,
 				"tpl:cards_quarrel:0"
+			],
+			[
+				11360,
+				"tpl:night_rummage:0"
 			],
 			[
 				11680,
@@ -95,22 +102,26 @@
 				"tpl:quiet_kindness:0"
 			],
 			[
-				21920,
-				"tpl:drunk_brawl:0"
-			],
-			[
 				27960,
 				"tpl:idler_shouted_at:0"
 			],
 			[
 				32400,
 				"tpl:bad_omen:0"
+			],
+			[
+				54800,
+				"tpl:old_debt:0"
+			],
+			[
+				56480,
+				"tpl:drunk_brawl:0"
 			]
 		]
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "0992e13492f82e6e4cded5f2318238d967785fb253c6062833f10ebb24286d99",
+	"fingerprint": "eaa3a7fe02279bbac3ecfc535cbd39fee3929f5b47ae3f0553560b16f0e768ea",
 	"fired_once": [],
 	"flags": {},
 	"follow": "",
@@ -999,7 +1010,9 @@
 	},
 	"objects": {
 		"edge_sickle": "none",
+		"fork_rag": "none",
 		"guard_spear": "ok",
+		"lair_buckets": "full",
 		"supper_pot": "ok",
 		"watch_wine": "none",
 		"water_barrel": "full",
