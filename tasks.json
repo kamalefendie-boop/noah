@@ -174,7 +174,18 @@
       "issue": 579,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-acec9c4146206888",
+      "areas": [
+        "scenes/noah_figure.gd",
+        "scenes/fall_floor.gd",
+        "assets/characters/noah/pose.json",
+        "intaglio/hero.gdshader",
+        "tests/test_noah_hands.gd",
+        "tests/test_noah_model.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-25T13:07:44+00:00"
     },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
