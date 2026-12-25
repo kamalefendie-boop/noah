@@ -268,6 +268,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-642": {
+      "title": "Бой: толчок: важно, что у врага за спиной",
+      "issue": 642,
+      "after": [
+        "NO-639"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }
