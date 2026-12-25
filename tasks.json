@@ -265,14 +265,15 @@
       "issue": 633,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "docs/plan.md"
       ],
-      "note": "",
-      "updated": "2026-12-25T10:16:07+00:00",
-      "slot": true
+      "note": "Только docs/PLAN.md, проверка GitHub не нужна",
+      "updated": "2026-12-25T10:16:11+00:00",
+      "slot": true,
+      "pr": 634
     }
   }
 }
