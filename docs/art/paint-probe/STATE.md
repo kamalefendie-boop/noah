@@ -10,7 +10,7 @@
 [Мельница и кухня](https://github.com/kamalefendie-boop/noah/issues/399#issuecomment-7892069767),
 [Хорст, Сивый и дуб](https://github.com/kamalefendie-boop/noah/issues/399#issuecomment-7892121878)
 собраны в [первый показ](https://github.com/kamalefendie-boop/noah/tree/d77a42ad/docs/art/review/399/).
-Крыша мельницы принята. [Ещё четыре кадра](../review/399/) по [второму кругу](https://github.com/kamalefendie-boop/noah/issues/399#issuecomment-7893177375). [Съёмка и совмещение](author/README.md).
+Крыша мельницы принята. [Ещё четыре кадра](https://github.com/kamalefendie-boop/noah/tree/f24a833807/docs/art/review/399) по [второму кругу](https://github.com/kamalefendie-boop/noah/issues/399#issuecomment-7893177375). [Съёмка и совмещение](author/README.md).
 [Claude принял второй показ](https://github.com/kamalefendie-boop/noah/issues/399#issuecomment-7894057077).
 На финальном кадре 06 подстилка приглушена до грязной соломы и опущена к земле. Для следующей интеграции
 сохранить новые координаты дуба (82.35, 115.25). Опоры скамей, постель Сивого и проход со стороны площади прежние.

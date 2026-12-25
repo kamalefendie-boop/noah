@@ -2,7 +2,7 @@
 
 ## Свет под холстом · #381
 
-[До и после при size 7](light-7.jpg) · [До и после при size 13](light-13.jpg)
+[До и после при size 7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/light-7.jpg) · [До и после при size 13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/light-13.jpg)
 
 Слева исходный свет из #283, справа исправленный. Верхняя пара рядов без бумаги, нижняя с ней. В обеих версиях совпадают положение камеры, размер и фаза стойки Ноя. На листах фрагменты 1920 × 1080 в исходном масштабе.
 
@@ -12,7 +12,7 @@
 
 ## Исходная проба · #283
 
-[А1 и Д рядом с env_09](compare.png) · [Четыре положения](overview.jpg) · [Слой, size 7](size7.jpg) · [Слой, size 13](size13.jpg)
+[А1 и Д рядом с env_09](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/compare.png) · [Четыре положения](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/overview.jpg) · [Слой, size 7](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/size7.jpg) · [Слой, size 13](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/tent/size13.jpg)
 
 Открыть `scenes/levels/tent_test.tscn` и нажать F6. Клавиши WASD двигают Ноя по экрану, колесо меняет размер от 7 до 13, O переключает бумагу и тушь. В начале Ной перед палаткой. Чтобы увидеть разрез, идти вверх. Для полного силуэта встать вплотную за глухим торцом слева. Для сравнения слоя общий Grade скрывается на время пробы и возвращается при выходе. Настройки не меняются.
 

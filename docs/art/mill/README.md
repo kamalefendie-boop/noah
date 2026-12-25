@@ -2,7 +2,7 @@
 
 [Задание](mill-task.md) · [Мельница изнутри](env_50.png) · [Кухня](env_49.png) · [Выбор силуэта и колеса](01-mill-wheel.png) · [Материалы](02-materials.png) · [Предметы](03-props.png)
 
-[Обзор](preview.jpg) · [Снаружи](exterior.jpg) · [Первый этаж](interior.jpg) · [Под навесом и на площади](food.jpg) · [Проход к лекарке](visibility.jpg) · [Сравнение среза](cut.jpg) · [Общий план](plan.jpg) · [Привод](details.jpg)
+[Обзор](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/preview.jpg) · [Снаружи](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/exterior.jpg) · [Первый этаж](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/interior.jpg) · [Под навесом и на площади](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/food.jpg) · [Проход к лекарке](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/visibility.jpg) · [Сравнение среза](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/cut.jpg) · [Общий план](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/plan.jpg) · [Привод](https://github.com/kamalefendie-boop/noah/blob/f24a833807/docs/art/mill/details.jpg)
 
 ## Посмотреть в Godot
 
