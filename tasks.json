@@ -209,7 +209,7 @@
       "issue": 626,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "wash/effects.gd",
@@ -230,8 +230,8 @@
         "tests/test_last_sight.gd",
         "docs/code-notes.md"
       ],
-      "note": "Автор доделывает с Кодексом: брать через recover NO-626 --approved, что осталось — в Issue #626. Не сливать до «да» автора",
-      "updated": "2026-12-25T08:40:15+00:00",
+      "note": "Готово: лужа, обычная скорость смерти и воспоминания. Не сливать до «да» автора — ждёт видео с ноутбука. После слияния вид лужи доводит Codex",
+      "updated": "2026-12-25T09:59:54+00:00",
       "slot": true,
       "pr": 627
     },
