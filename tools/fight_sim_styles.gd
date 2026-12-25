@@ -24,13 +24,11 @@ const REST: String = "crest"
 const PUSH_ARG: String = "cpush:%s"
 const DODGE_ARG: String = "cdodge:%d,%d"
 const DODGE_NO: String = "cdodge:no"
-## Поля WorldState.combat: сколько у Ноя сил и открыт ли он; поле бойца — открыт ли он.
+## Поле WorldState.combat: сколько у Ноя сил.
 const POWER_KEY: String = "noah_power"
-const NOAH_OPEN_KEY: String = "noah_open"
-const UNIT_OPEN_KEY: String = "open"
 const POWER_FULL: int = 6
-## Слово над Ноем, когда удар пришёл в открытого (Combat.tell).
-const OPEN_WORD: String = "в спину"
+## Строка боя, когда удар пришёл в открытого Ноя (CombatStrikes._wound).
+const OPEN_LINE: String = "тяжело ранит Ноя"
 
 ## Куда сдвинут старт Ноя, метров: клетки вокруг места из данных боя.
 const SHIFTS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
@@ -354,7 +352,7 @@ func _hit() -> bool:
 
 ## Конец хода Ноя: открыт — держат, сбит с ног, сил ноль или так считает сам бой.
 func _note_open() -> void:
-	if CombatHolds.holder_in(c) != "" or Combat.down(c, Combat.NOAH) or _power() == 0 or bool(c.get(NOAH_OPEN_KEY, false)):
+	if CombatHolds.holder_in(c) != "" or _power() == 0 or CombatOpen.state(c, Combat.NOAH) != "":
 		open_turns[int(c["turn"])] = true
 
 
@@ -364,7 +362,7 @@ func _watch() -> void:
 		return
 	serial = Combat.show_serial
 	for e: Dictionary in Combat.show_events:
-		if str(e["k"]) == "say" and str(e["who"]) == Combat.NOAH and str(e["word"]) == OPEN_WORD:
+		if str(e["k"]) == "say" and str(e["who"]) == Combat.NOAH and str(e["text"]).ends_with(OPEN_LINE):
 			open_turns[int(c["turn"])] = true
 
 
@@ -628,7 +626,7 @@ func _turn_dodge() -> void:
 	if _held():
 		return
 	_collect()
-	var opened: Array[String] = _foes().filter(func(uid: String) -> bool: return bool(c["units"][uid].get(UNIT_OPEN_KEY, false)))
+	var opened: Array[String] = _foes().filter(func(uid: String) -> bool: return CombatOpen.state(c, uid) != "")
 	_go(func(cell: Vector2i) -> int:
 		var top: int = 0
 		for uid: String in opened:
