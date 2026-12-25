@@ -221,11 +221,15 @@
         "scenes/levels/story_view.gd",
         "tests/test_embers.gd",
         "tests/test_embers.gd.uid",
+        "tests/test_smudge.gd",
+        "tests/test_smudge.gd.uid",
         "docs/world-system.md",
-        "docs/index.md"
+        "docs/index.md",
+        "data/srok",
+        "data/ui_icons.json"
       ],
       "note": "",
-      "updated": "2026-12-25T21:57:09+00:00"
+      "updated": "2026-12-25T22:49:00+00:00"
     },
     "NO-646": {
       "title": "Бой: экран боя: всё видно до щелчка",
