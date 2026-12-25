@@ -228,30 +228,6 @@
       "updated": "2026-12-24T23:50:11+00:00",
       "slot": true,
       "pr": 627
-    },
-    "NO-628": {
-      "title": "Арка «Срок»: четверг и пятница",
-      "issue": 628,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/srok",
-        "core/offstage.gd",
-        "core/offstage.gd.uid",
-        "core/systems.gd",
-        "tests/test_srok.gd",
-        "tests/test_srok_chase.gd",
-        "tests/test_srok_chase.gd.uid",
-        "docs/world-system.md",
-        "project.godot"
-      ],
-      "note": "Готово к слиянию: четверг и пятница пробы «Срок»; новые разговоры вписаны в project.godot",
-      "updated": "2026-12-25T01:34:43+00:00",
-      "slot": true,
-      "pr": 629,
-      "merging": true
     }
   }
 }

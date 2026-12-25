@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 3/5: NO-540, NO-626, NO-628 · Слияние и проверка main — NO-628
+Места PR · Codex 0/3 · Claude 2/5: NO-540, NO-626 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,4 +32,3 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Свободно | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-626](https://github.com/kamalefendie-boop/noah/issues/626) | Кровь под упавшим Ноем: лужа от клинка и стрелы | На ревью | agent-94490bd96fd0673a | [PR #627](https://github.com/kamalefendie-boop/noah/pull/627) · Автор доделывает с Кодексом: брать через recover NO-626 --approved, что осталось — в Issue #626. Не сливать до «да» автора · wash/effects.gd, wash/wash.json, shaders/death_ink.gdshader, scenes/death_show.gd, scenes/world_view.gd, scenes/noah_figure.gd, scenes/own_body.gd, scenes/last_sight.gd, tests/test_death_show.gd, tests/test_own_body.gd, docs/code-notes.md |
-| [NO-628](https://github.com/kamalefendie-boop/noah/issues/628) | Арка «Срок»: четверг и пятница | На ревью | agent-864c8a764cfd3b92 | [PR #629](https://github.com/kamalefendie-boop/noah/pull/629) · Готово к слиянию: четверг и пятница пробы «Срок»; новые разговоры вписаны в project.godot · data/srok, core/offstage.gd, core/offstage.gd.uid, core/systems.gd, tests/test_srok.gd, tests/test_srok_chase.gd, tests/test_srok_chase.gd.uid, docs/world-system.md, project.godot |
