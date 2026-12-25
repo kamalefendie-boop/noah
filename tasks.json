@@ -174,7 +174,7 @@
       "issue": 579,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "intaglio/noah_skin.gdshaderinc",
@@ -182,8 +182,8 @@
         "intaglio/hero.gdshader",
         "assets/characters/noah/pose.json"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:47:15+00:00"
+      "note": "Локально 3d677cd9 на 42782ae9. GUT 2171/2171. Видео и 10 сравнений в look579. Ждём просмотра автора перед публикацией.",
+      "updated": "2026-12-25T14:11:59+00:00"
     },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
