@@ -300,19 +300,16 @@
       "issue": 669,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
-        "scenes/fight_poses.gd",
-        "scenes/fight_poses.gd.uid",
-        "scenes/main.gd",
-        "core/combat_push.gd",
-        "tests/test_fight_poses.gd",
-        "tests/test_fight_poses.gd.uid",
-        "tests/test_combat_push.gd"
+        "scenes/combat_motion.gd",
+        "tests/test_combat_motion.gd",
+        "tests/test_combat_push.gd",
+        "tests/test_combat_dodge.gd"
       ],
       "note": "Позы открытого, толчка и «отдышаться»; 6 новых тестов, полный прогон в CI. Ждёт оценки ролика автором.",
-      "updated": "2026-12-25T23:06:33+00:00",
+      "updated": "2026-12-25T23:54:57+00:00",
       "slot": true,
       "pr": 671
     }
