@@ -203,19 +203,18 @@
         "data/grey",
         "data/srok",
         "core/prologue.gd",
-        "core/combat_lessons.gd",
         "scenes/tutorial_focus.gd",
-        "scenes/combat_hud.gd",
-        "tests/test_grey_prologue.gd",
-        "tests/test_prologue_fight.gd",
         "tests/test_tutorial_focus.gd",
-        "tests/test_srok.gd",
         "tests/test_srok_tutorial.gd",
         "tests/test_srok_tutorial.gd.uid",
-        "docs/world-system.md"
+        "docs/world-system.md",
+        "tools/srok_bot.gd",
+        "tools/srok_bot.gd.uid",
+        "tools/srok_bot_impl.gd",
+        "tools/srok_bot_impl.gd.uid"
       ],
       "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
-      "updated": "2026-12-25T20:08:45+00:00"
+      "updated": "2026-12-25T20:47:00+00:00"
     },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
