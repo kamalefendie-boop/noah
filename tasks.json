@@ -366,7 +366,8 @@
         "tests/test_combat_show.gd"
       ],
       "note": "",
-      "updated": "2026-12-25T13:17:11+00:00"
+      "updated": "2026-12-25T13:24:41+00:00",
+      "slot": true
     },
     "NO-648": {
       "title": "Бой: отмена шага",
