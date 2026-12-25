@@ -244,7 +244,7 @@
       "issue": 639,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_open.gd",
@@ -274,9 +274,10 @@
         "tests/test_living_sounds.gd",
         "tests/test_sound_mood.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:18:10+00:00",
-      "slot": true
+      "note": "Ждём CI и пересборку путей",
+      "updated": "2026-12-25T13:18:21+00:00",
+      "slot": true,
+      "pr": 654
     },
     "NO-640": {
       "title": "Бой: силы Ноя: 6 точек вместо усталости и обмена",
