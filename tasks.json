@@ -153,7 +153,7 @@
       "issue": 540,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/combat_footwork.gd",
@@ -167,8 +167,8 @@
         "tests/test_sweep79.gd",
         "docs/cast-styles.md"
       ],
-      "note": "Не сливать, пока автор не посмотрит видео. combat_motion.gd на время у NO-574",
-      "updated": "2026-12-25T11:35:22+00:00",
+      "note": "«Да» автора 25.12. Проверки зелёные на свежей main",
+      "updated": "2026-12-25T11:56:04+00:00",
       "slot": true,
       "pr": 549
     },
