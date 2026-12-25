@@ -103,3 +103,58 @@ func test_echo_waits_out_combat_and_calm_has_no_flash() -> void:
 func test_echo_sound_is_licensed() -> void:
 	assert_true(Sfx.licensed_files().has("death_echo_01.ogg"))
 	assert_true(Sfx.scan(Sfx.ROOT).has("death_echo"))
+
+
+func _film(way: String, dir: int, hit: Array) -> Dictionary:
+	var d: Dictionary = _death(4, 4, dir, hit)
+	d["way"] = way
+	var frames: Array = ["user://deaths/1/p0002900.jpg"]
+	for ms: int in range(0, 2600, 33):
+		frames.append("user://deaths/1/t%07d.jpg" % ms)
+	d["frames"] = frames
+	return d
+
+
+## #636: на клетке смерти виден миг удара, а не лежащий Ной.
+func test_echo_picks_the_blow_not_the_last_look() -> void:
+	var f: Vector2i = WorldState.DIRS[2]
+	var face: Dictionary = _film("blade", 2, [4 + f.x, 4 + f.y])
+	var back: Dictionary = _film("blade", 2, [4 - f.x, 4 - f.y])
+	for d: Dictionary in [face, back]:
+		var path: String = DeathMoment.frame_of(d)
+		assert_almost_eq(DeathMoment._seconds(path), DeathMoment.moment_at(d), 0.034)
+		assert_true(DeathMoment.is_blow(d, path))
+	assert_lt(DeathMoment.moment_at(back), DeathMoment.moment_at(face), "в спину — раньше, пока видна рука")
+
+
+func test_bloodless_and_old_deaths_keep_the_last_look() -> void:
+	var f: Vector2i = WorldState.DIRS[2]
+	for way: String in ["poison", "noose", "water"]:
+		var d: Dictionary = _film(way, 2, [4 + f.x, 4 + f.y])
+		assert_eq(DeathMoment.frame_of(d), str((d["frames"] as Array)[-1]), way)
+		assert_false(DeathMoment.is_blow(d, DeathMoment.frame_of(d)), way)
+	var old: Dictionary = _film("blade", 2, [4 + f.x, 4 + f.y])
+	old["frames"] = ["user://deaths/1/0.png", "user://deaths/1/1.png"]
+	assert_eq(DeathMoment.frame_of(old), "user://deaths/1/1.png")
+	assert_false(DeathMoment.is_blow(old, "user://deaths/1/1.png"))
+	old["frames"] = []
+	assert_eq(DeathMoment.frame_of(old), "")
+
+
+func test_frozen_drops_hang_around_the_killer_and_never_move() -> void:
+	var c: Dictionary = DeathMoment.config()
+	var frames: int = InkFx.frames_of(str((InkFx.effect(str(c["effect"]))["files"] as Array)[0]))
+	for spec: Dictionary in c["drops"]:
+		assert_between(int(spec["frame"]), 0, frames - 1)
+	var img: Image = Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	var tex: Texture2D = ImageTexture.create_from_image(img)
+	var counts: Array[int] = []
+	for frozen: bool in [true, false]:
+		var m: DeathMoment = DeathMoment.new()
+		add_child_autofree(m)
+		m.setup(tex, frozen, "death:1:4,4")
+		counts.append(m.get_child_count())
+		assert_eq(m.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+		assert_false(m.is_processing(), "картинка неподвижна")
+	assert_eq(counts, [1 + (c["drops"] as Array).size(), 1] as Array[int], "без удара — только кадр")
+	assert_false((DeathMoment.DROPS.code).contains("TIME"), "капли висят, а не летят")
