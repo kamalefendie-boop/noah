@@ -1159,6 +1159,21 @@ func _begin_event(lane: Motion, e: Dictionary) -> void:
 		_place_lanes()
 
 
+## То, что случилось в миг этого удара, а не после него (at_hit): замах, от которого ушёл Ной, достал других (#641).
+func _start_at_hit() -> void:
+	for list: Array[Dictionary] in [_play, _aside]:
+		var i: int = _play_i if is_same(list, _play) else 0
+		while i < list.size():
+			if not list[i].get("at_hit", false):
+				i += 1
+				continue
+			var e: Dictionary = list[i]
+			list.remove_at(i)
+			var other: Motion = Motion.new()
+			_lanes.append(other)
+			_begin_event(other, e)
+
+
 ## Строки боя этого события: на главной дорожке они стоят в очереди сразу за ним.
 func _say(lane: Motion) -> void:
 	if lane == motion:
@@ -1200,9 +1215,12 @@ func _play_on(lane: Motion, delta: float) -> float:
 			lane.cue = -1.0
 			if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
 				Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
+		if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
+			Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)  # второй раз сам себя не перебивает
 		if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
 			lane.landed = true
 			_ink_hit(lane)
+			_start_at_hit()
 			_say(lane)
 		# Контрудар может быть направлен вбок без смены тактического
 		# направления. Если цель падает, разворачиваемся одновременно
@@ -1977,11 +1995,42 @@ func _update_noah(delta: float = -1.0) -> void:
 	else:
 		_target.visible = false
 		_turn_body(delta)
-	noah.position = pos
+	noah.position = _dodge_place(pos)
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
 	Wear.sync(noah.get_node_or_null("Model"), WorldState.noah_wounds,
 			int(WorldState.combat.get("noah_down", 0)) > 0, not WorldState.noah_heals.is_empty())
 	_run_dust()
+
+
+## Уворот (#641): бой уже поставил Ноя на новую клетку, а на экране он стоит на прежней, пока замах не
+## дойдёт почти до него. Удар, от которого он уходит, помнит эту клетку: from. Пусто — не уворачивается.
+func _dodge_event() -> Dictionary:
+	if not is_playing():
+		return {}
+	var now: Dictionary = motion.event.get("next", motion.event)
+	if now.has("from"):
+		return now
+	for i: int in range(_play_i, _play.size()):
+		if _play[i].has("from"):
+			return _play[i]
+	return {}
+
+
+## Куда Ной уходит (мировой вектор); ноль — не уворачивается.
+func dodging() -> Vector3:
+	var e: Dictionary = _dodge_event()
+	return Vector3.ZERO if e.is_empty() else CombatGrid.center(CombatGrid.noah()) - CombatGrid.center(e["from"], Combat.show_grid)
+
+
+func _dodge_place(to: Vector3) -> Vector3:
+	var e: Dictionary = _dodge_event()
+	if e.is_empty():
+		return to
+	var from: Vector3 = CombatGrid.center(e["from"], Combat.show_grid)
+	if not motion.event.has("from") or motion.contact < 0.0:
+		return from
+	var start: float = motion.contact - Motion.EVADE_LEAD
+	return from.lerp(to, smoothstep(start, start + Motion.EVADE_LEAD * 1.6, motion.elapsed))
 
 
 ## Следы шага Ноя тушью (#179, шаги 3–4; только показ): на каждую клетку, с которой он сошёл, — пыль на бегу

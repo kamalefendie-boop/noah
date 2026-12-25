@@ -192,6 +192,7 @@ func test_goblin_turns_on_noah_when_the_merc_is_busy() -> void:
 	_do("cmove:9,18")
 	_do("cstab:g")
 	_do("cend")
+	_do("cdodge:no")
 	assert_eq(int(_u("g")["dir"]), 4, "наёмник занят — гоблин повернулся к Ною")
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES)
 

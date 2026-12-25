@@ -12,6 +12,10 @@ static func command(verb: String, arg: String, s: int) -> void:
 		if verb == "cgrab":
 			CombatHolds.resolve_grab(arg, s)
 		return
+	if CombatDodge.is_asking():
+		if verb == "cdodge":
+			CombatDodge.resolve(arg, s)
+		return
 	if not Combat.is_noah_turn():
 		return
 	CombatUndo.before(verb, arg)
@@ -134,8 +138,8 @@ static func _noah_move(target: Vector2i) -> void:
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
 		CombatStrikes.provoke(c, Combat.NOAH)
-		if not Combat.active(c, Combat.NOAH):
-			break
+		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
+			break  # ударили вслед: дальше — его ответ, а путь заново
 		var before: Vector2i = CombatGrid.noah(c)
 		if Grid.in_bush(CombatGrid.world(cell, c)) or Grid.in_bush(CombatGrid.world(before, c)):
 			for uid: String in Combat.unit_ids(c):
@@ -154,7 +158,7 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatUndo.stepped(before)
 		walked += cost
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
-		if not Combat.active(c, Combat.NOAH):
+		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
 			break
 		if Combat.embers_at(c, cell):
 			CombatStrikes.burn(c, Combat.NOAH)

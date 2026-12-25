@@ -239,7 +239,9 @@ func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 	for i: int in range(400):
 		if not Combat.is_active() or Head.life != 3:
 			break
-		if Combat.is_noah_turn():
+		if CombatDodge.is_asking():
+			World.submit("cdodge:no")
+		elif Combat.is_noah_turn():
 			World.submit("cend")
 		World.step()
 	assert_eq(Head.deaths.size(), 1, "растревожил резчика и стоит — смерть")

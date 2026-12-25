@@ -110,10 +110,9 @@ func test_move_budget_and_ai_stop_at_knife_range() -> void:
 	enemy.style = ""
 	enemy.dir = 0
 	Combat.place_unit(c, id, here + Vector2i.LEFT * 4)
-	var before: int = WorldState.noah_wounds
 	CombatAI._engage(c, id, Combat.NOAH)
 	assert_eq(Rules.dist(Combat.pos(c, id), here), 1)
-	assert_gt(WorldState.noah_wounds, before)
+	assert_eq(CombatDodge.striker(), id, "дошёл и бьёт: удар ждёт ответа")
 	assert_eq(CombatGrid.noah(), here)
 
 

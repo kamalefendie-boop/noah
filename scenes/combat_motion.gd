@@ -389,6 +389,10 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 		var mixer: AnimationPlayer = player(data)
 		if mixer != null and mixer.current_animation.get_file() in [EVADE_LEFT, EVADE_RIGHT] and mixer.is_playing():
 			return
+		if view.dodging() != Vector3.ZERO:
+			reaction = EVADE_LEFT if actor.global_basis.x.dot(view.dodging()) > 0.0 else EVADE_RIGHT
+			play(data, reaction, 0.68 / faster)
+			return
 		reaction = EVADE_LEFT if source == null or actor.global_basis.x.dot(source.global_basis.x) < 0.0 else EVADE_RIGHT
 	elif result in ["blood", "wound", "blunt"] and reaction == FRONT:
 		reaction = GUT
@@ -398,7 +402,7 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 ## Доворачиваемся отдельным движением. До постановки второй ноги
 ## не запускаем клип, звук и отсчёт времени удара.
 func start_event(view: WorldView, e: Dictionary) -> void:
-	if e.k in ["hit", "grab"]:
+	if e.k in ["hit", "grab"] and not e.get("at_hit", false):
 		var data := entry(view, e.who)
 		var node: Node3D = data.get("node")
 		var target: Node3D = entry(view, e.target).get("node")
@@ -511,6 +515,13 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		goal = atan2(float(dir.x), float(dir.y))
 		if e.k == "turn":
 			_pivot(data)
+		return
+	if e.get("at_hit", false):
+		# Замах, от которого ушёл Ной, идёт дальше (#641): бьющий уже бьёт, здесь — только тот, кому досталось.
+		attacker = null
+		contact = 0.0
+		duration = 0.35
+		attack_time = duration
 		return
 	var fig: PersonFigure = data.get("figure") as PersonFigure
 	if fig != null and fig.civilian and e.k in ["hit", "grab"]:

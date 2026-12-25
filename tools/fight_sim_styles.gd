@@ -783,16 +783,14 @@ func _options(cell: Vector2i, second: bool) -> Array[Array]:
 	return out
 
 
-## Удар по Ною ждёт ответа: уйти на соседнюю клетку — лучше за спину врагу и подальше от остальных.
+## Удар по Ною ждёт ответа: уйти — лучше за спину врагу, прочь от остальных и туда, где замах достанет чужого.
+## Последние силы на незнакомый удар не тратит: останется открыт перед следующим.
 func _answer_blow() -> void:
+	var by: String = CombatDodge.striker()
 	var best: Vector2i = _me()
 	var top: int = LOWEST
-	if dodges:
-		var taken: Array[Vector2i] = Combat.occupied(c, Combat.NOAH)
-		for dir: Vector2i in WorldState.DIRS:
-			var cell: Vector2i = _me() + dir
-			if taken.has(cell) or not Combat.can_step(c, Combat.NOAH, cell) or Combat.oil_at(c, cell) or Combat.embers_at(c, cell):
-				continue
+	if dodges and (_power() > CombatDodge.cost(c, by) or WorldState.noah_wounds > 0):
+		for cell: Vector2i in CombatDodge.cells(c, by):
 			var s: int = 0
 			for uid: String in _foes():
 				if Rules.dist(cell, Combat.pos(c, uid)) == 1:
@@ -800,10 +798,10 @@ func _answer_blow() -> void:
 			if s > top:
 				top = s
 				best = cell
-	if best == _me() or not _do(DODGE_ARG % [best.x, best.y], "увернулся"):
-		if not _do(DODGE_NO):
-			World.step()
-			_watch()
+	if best == _me():
+		_do(DODGE_NO)
+	else:
+		_do(DODGE_ARG % [best.x, best.y], "увернулся")
 
 
 # --- бои без Ноя ---------------------------------------------------------------------

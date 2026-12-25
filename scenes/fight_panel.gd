@@ -179,6 +179,8 @@ func _force_cost(c: Dictionary) -> int:
 			return CombatForce.free_cost()
 		"chide":
 			return CombatForce.N["second"] if bool(c["acted"]) else 0
+	if CombatDodge.is_asking():
+		return CombatDodge.cost(c, CombatDodge.striker()) if _hud.dodge.hover.x >= 0 else 0
 	if not Combat.is_noah_turn() or get_viewport().gui_get_hovered_control() != null:
 		return 0
 	if action_cost() and bool(c["acted"]) and not bool(c["second_knife"]):

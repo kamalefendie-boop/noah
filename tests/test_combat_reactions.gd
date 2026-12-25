@@ -109,6 +109,7 @@ func test_one_blow_per_round() -> void:
 func test_noah_walking_away_provokes_unless_the_goblin_is_busy() -> void:
 	_fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 0)
 	_do("cmove:7,18")
+	_do("cdodge:no")
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES, "гоблин держал Ноя и ударил, когда тот ушёл")
 	after_each()
 	before_each()

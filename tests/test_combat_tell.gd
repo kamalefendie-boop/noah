@@ -55,8 +55,9 @@ func test_lines_of_the_others_turn_wait_for_the_show() -> void:
 	_fight([_goblin("g", [11, 18], 4)], Vector2i(10, 18), 0)
 	WorldState.combat.units.g.x = CombatGrid.noah().x + 1
 	_told.clear()
-	World.submit("cend")
-	World.step()
+	for command: String in ["cend", "cdodge:no"]:
+		World.submit(command)
+		World.step()
 	var says: Array[Dictionary] = []
 	for e: Dictionary in Combat.show_events:
 		if str(e["k"]) == "say":

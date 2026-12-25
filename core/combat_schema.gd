@@ -84,6 +84,8 @@ static func combat(c: Variant) -> Dictionary:
 	# Эти поля есть, только когда есть что помнить.
 	if not (src.get("embers", []) as Array).is_empty():
 		result["embers"] = (src["embers"] as Array).map(func(k: Array) -> Array: return [int(k[0]), int(k[1]), int(k[2])])
+	if src.has("blow"):
+		result["blow"] = {"by": str(src["blow"]["by"]), "back": str(src["blow"]["back"])}
 	if src.has("noah_force"):
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):

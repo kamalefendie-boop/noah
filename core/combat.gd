@@ -27,6 +27,7 @@ extends Node
 ##   CombatHolds    (combat_holds.gd)    хватка («щит из мяса»), похищение и ношение
 ##   CombatNoah     (combat_noah.gd)     ход Ноя: команды, шаг, голова, затаиться, засада
 ##   CombatFatigue  (combat_fatigue.gd)  усталость, бой затихает, «Напасть»
+##   CombatDodge    (combat_dodge.gd)    уворот: удар по Ною ждёт ответа
 ##   CombatForce    (combat_force.gd)    силы Ноя: рывок, второе действие, вырваться, отдышаться
 ##   CombatMemory   (combat_memory.gd)   память боя, планы и значки, «увидел — знаю»
 ##   CombatGoals    (combat_goals.gd)    цели боя
@@ -349,9 +350,9 @@ func is_noah_turn() -> bool:
 	return is_active() and WorldState.combat["phase"] == "noah"
 
 
-## Бой ждёт ввода Ноя: его ход или ответ на хватку. Время мира в это время стоит.
+## Бой ждёт ввода Ноя: его ход, ответ на хватку или на удар. Время мира в это время стоит.
 func waits_for_noah() -> bool:
-	return is_active() and ["noah", "grab"].has(str(WorldState.combat["phase"]))
+	return is_active() and ["noah", "grab", CombatDodge.PHASE].has(str(WorldState.combat["phase"]))
 
 
 func is_grab() -> bool:
@@ -359,7 +360,7 @@ func is_grab() -> bool:
 
 
 func handles(verb: String) -> bool:
-	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash", "crest"].has(verb)
+	return ["cmove", "cthrow", "cstab", "cend", "chide", "cfree", "cgrab", "cface", "cuse", "crecover", "cpick", "cdash", "crest", "cdodge"].has(verb)
 
 
 ## Нож из павшего рядом. В бою — действие хода, все ножи из одного тела сразу (решение автора
@@ -1399,7 +1400,7 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 	for a: String in behind:
 		if not active(c, id):
 			return
-		CombatStrikes.react(c, a, id, "бьёт в открытую спину")
+		CombatStrikes.react(c, a, id, "бьёт в открытую спину", true)
 
 
 ## Очередь хода (решено автором 13 декабря 2026): по одному бойцу с каждой стороны по очереди —
@@ -1466,8 +1467,8 @@ func _turn_order(c: Dictionary) -> Array[String]:
 
 ## Ход по очереди с места qi: до хода Ноя (время встаёт, остальные до него показаны), до хватки или
 ## до конца очереди — тогда мир живёт свои шаги раунда.
-func run_queue(c: Dictionary, s: int) -> void:
-	if bool(c["noah"]):
+func run_queue(c: Dictionary, s: int, fresh_show: bool = true) -> void:
+	if bool(c["noah"]) and fresh_show:
 		_show_begin(c)
 	var queue: Array = c["queue"]
 	while int(c["qi"]) < queue.size():
@@ -1512,9 +1513,9 @@ func run_queue(c: Dictionary, s: int) -> void:
 		if not active(c, uid):
 			continue
 		_act_shown(c, uid)
-		if str(c["phase"]) == "grab":
+		if ["grab", CombatDodge.PHASE].has(str(c["phase"])):
 			showing = false
-			return  # показ встал: ждём ответа Ноя на хватку, потом очередь дальше
+			return  # показ встал: ждём ответа Ноя, потом очередь дальше
 	showing = false
 	if DeathMark.pending() or not is_active():
 		return
@@ -1533,7 +1534,7 @@ func _run_others(c: Dictionary) -> void:
 			break
 		if active(c, uid):
 			_act_shown(c, uid)
-			if str(c["phase"]) == "grab":
+			if ["grab", CombatDodge.PHASE].has(str(c["phase"])):
 				break
 	showing = false
 

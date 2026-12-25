@@ -741,8 +741,8 @@ func _combat_flow(delta: float) -> void:
 			_intent.drop()
 	elif _show.blocking() or Replay.active or WorldState.noah_frozen():
 		_intent.drop()
-	elif _hud.minigame.visible or Combat.is_grab():
-		_intent.drop()  # пошла полоса — щелчок теперь её
+	elif _hud.minigame.visible or Combat.is_grab() or CombatDodge.is_asking():
+		_intent.drop()  # пошла полоса или ждут ответа — щелчок теперь их
 	elif _intent.waiting() and not playing and not busy and Combat.is_noah_turn():
 		_run_intent(_intent.take())
 	_tick_auto_end(delta, playing or busy)
@@ -2228,7 +2228,7 @@ func _click_hit(hit: FigurePick, run: bool, part: String) -> void:
 		_hold_click(hit, part)
 		return
 	if Combat.waits_for_noah() and not Combat.is_noah_turn():
-		return  # схватили: ждут ответа, а не шага
+		return  # схватили или бьют: ждут ответа, а не шага
 	if hit.fallen >= 0 and part == "body" and Combat.can_recover(hit.fallen):
 		if Combat.is_noah_turn():
 			_submit("crecover:%d" % hit.fallen)
