@@ -281,15 +281,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-662": {
-      "title": "Сивый: риг Mixamo на полной модели",
-      "issue": 662,
-      "after": [],
-      "manual": false,
-      "state": "free",
-      "note": "Влито вместе с NO-661: PR #670, 2de941f8",
-      "updated": "2026-12-25T22:57:15+00:00"
-    },
     "NO-663": {
       "title": "Пьяный Сивый: стойка и шаткий шаг",
       "issue": 663,
