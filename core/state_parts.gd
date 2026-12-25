@@ -14,4 +14,5 @@ static func make() -> Array[StatePart]:
 		HuntsState.new(),  # Погоня по доносу: кто послал, кого и за что (#620)
 		OccupancyState.new(),  # Одна клетка — один человек: кто ждёт перед занятой клеткой (#400)
 		FallenState.new(),  # Бой: павшие и ножи в их ранах
+		EmbersState.new(),  # Тлеющие вещи и дым вне боя (#637)
 	]

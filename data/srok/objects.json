@@ -189,6 +189,19 @@
 				}
 			],
 			"solid": true
+		},
+		{
+			"id": "smudge_pots",
+			"label": "дымокуры у костра",
+			"cell": [
+				67,
+				92
+			],
+			"states": [
+				"ok"
+			],
+			"state": "ok",
+			"visual": "smudge"
 		}
 	]
 }
