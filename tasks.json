@@ -211,7 +211,7 @@
       "issue": 644,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -231,9 +231,10 @@
         "tests/test_combat_smoke.gd.uid",
         "tools/fight_sim_styles.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T21:31:33+00:00",
-      "slot": true
+      "note": "PR #667 на e01af07e1b. Дым: удар из дыма, ложный след. Идут CI, снимки, пути.",
+      "updated": "2026-12-25T21:31:48+00:00",
+      "slot": true,
+      "pr": 667
     },
     "NO-645": {
       "title": "Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда",
