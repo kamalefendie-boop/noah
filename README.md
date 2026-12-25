@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 4/5: NO-639, NO-647, NO-648, NO-650 · Слияние и проверка main — NO-639
+Места PR · Codex 1/3: NO-649 · Claude 3/5: NO-647, NO-648, NO-650 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -33,11 +33,10 @@
 | [NO-630](https://github.com/kamalefendie-boop/noah/issues/630) | Обучение: в «Срок», урок про взгляд, предмет в первом бою | Пауза | agent-864c8a764cfd3b92 | Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630 · data/grey, data/srok, core/prologue.gd, core/combat_lessons.gd, scenes/tutorial_focus.gd, scenes/combat_hud.gd, tests/test_grey_prologue.gd, tests/test_prologue_fight.gd, tests/test_tutorial_focus.gd, tests/test_srok.gd, tests/test_srok_tutorial.gd, tests/test_srok_tutorial.gd.uid, docs/world-system.md |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно · ждёт NO-630 | — |  |
-| [NO-639](https://github.com/kamalefendie-boop/noah/issues/639) | Бой: «Открыт» — одно состояние и новая таблица ран | На ревью | agent-733f1fce8ed5b04f | [PR #654](https://github.com/kamalefendie-boop/noah/pull/654) · Ждём CI и пересборку путей · core/combat_open.gd, core/combat_open.gd.uid, core/combat.gd, core/combat_ai.gd, core/combat_fatigue.gd, core/combat_schema.gd, core/combat_strikes.gd, core/combat_holds.gd, data/combat.json, data/living_sounds.json, data/sounds.json, scenes/battle_forecast.gd, scenes/battle_impact.gd, scenes/battle_reach.gd, scenes/battle_marks.gd, scenes/signs.gd, scenes/sound_mood.gd, tests/test_battle_forecast.gd, tests/test_combat_12_13.gd, tests/test_combat_actions.gd, tests/test_combat_fatigue.gd, tests/test_combat_open.gd, tests/test_combat_open.gd.uid, tests/test_combat_tell.gd, tests/test_living_sounds.gd, tests/test_sound_mood.gd |
-| [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно · ждёт NO-639 | — |  |
+| [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно | — |  |
 | [NO-641](https://github.com/kamalefendie-boop/noah/issues/641) | Бой: уворот: ответ в момент удара | Свободно · ждёт NO-640 | — |  |
-| [NO-642](https://github.com/kamalefendie-boop/noah/issues/642) | Бой: толчок: важно, что у врага за спиной | Свободно · ждёт NO-639 | — |  |
-| [NO-643](https://github.com/kamalefendie-boop/noah/issues/643) | Бой: нож, камень, масло: у каждой вещи своё дело | Свободно · ждёт NO-639 | — |  |
+| [NO-642](https://github.com/kamalefendie-boop/noah/issues/642) | Бой: толчок: важно, что у врага за спиной | Свободно | — |  |
+| [NO-643](https://github.com/kamalefendie-boop/noah/issues/643) | Бой: нож, камень, масло: у каждой вещи своё дело | Свободно | — |  |
 | [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
 | [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно · ждёт NO-640, NO-642 | — |  |

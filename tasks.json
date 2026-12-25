@@ -233,53 +233,10 @@
       "manual": false,
       "state": "free"
     },
-    "NO-639": {
-      "title": "Бой: «Открыт» — одно состояние и новая таблица ран",
-      "issue": 639,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat_open.gd",
-        "core/combat_open.gd.uid",
-        "core/combat.gd",
-        "core/combat_ai.gd",
-        "core/combat_fatigue.gd",
-        "core/combat_schema.gd",
-        "core/combat_strikes.gd",
-        "core/combat_holds.gd",
-        "data/combat.json",
-        "data/living_sounds.json",
-        "data/sounds.json",
-        "scenes/battle_forecast.gd",
-        "scenes/battle_impact.gd",
-        "scenes/battle_reach.gd",
-        "scenes/battle_marks.gd",
-        "scenes/signs.gd",
-        "scenes/sound_mood.gd",
-        "tests/test_battle_forecast.gd",
-        "tests/test_combat_12_13.gd",
-        "tests/test_combat_actions.gd",
-        "tests/test_combat_fatigue.gd",
-        "tests/test_combat_open.gd",
-        "tests/test_combat_open.gd.uid",
-        "tests/test_combat_tell.gd",
-        "tests/test_living_sounds.gd",
-        "tests/test_sound_mood.gd"
-      ],
-      "note": "Ждём CI и пересборку путей",
-      "updated": "2026-12-25T13:52:40+00:00",
-      "slot": true,
-      "pr": 654,
-      "merging": true
-    },
     "NO-640": {
       "title": "Бой: силы Ноя: 6 точек вместо усталости и обмена",
       "issue": 640,
-      "after": [
-        "NO-639"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
@@ -295,18 +252,14 @@
     "NO-642": {
       "title": "Бой: толчок: важно, что у врага за спиной",
       "issue": 642,
-      "after": [
-        "NO-639"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
     "NO-643": {
       "title": "Бой: нож, камень, масло: у каждой вещи своё дело",
       "issue": 643,
-      "after": [
-        "NO-639"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
