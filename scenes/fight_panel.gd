@@ -102,8 +102,11 @@ func refresh() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or waiting:
+	if not is_visible_in_tree() or waiting or not is_instance_valid(view):
+		_hud.push.refresh("")
 		return
+	_hud.push.view = view
+	_hud.push.refresh(_hud.pushed(view))
 	var now: String = str([lives(), steps(), action_left(), action_cost(), second_state(), force()])
 	if now != _drawn:
 		_drawn = now
@@ -179,6 +182,8 @@ func _force_cost(c: Dictionary) -> int:
 			return CombatForce.free_cost()
 		"chide":
 			return CombatForce.N["second"] if bool(c["acted"]) else 0
+	if _hud.hovered_action().begins_with("cpush:"):
+		return CombatForce.N["second"] if bool(c["acted"]) else 0
 	if CombatDodge.is_asking():
 		return CombatDodge.cost(c, CombatDodge.striker()) if _hud.dodge.hover.x >= 0 else 0
 	if not Combat.is_noah_turn() or get_viewport().gui_get_hovered_control() != null:
@@ -192,7 +197,7 @@ func _force_cost(c: Dictionary) -> int:
 func action_cost() -> bool:
 	if not action_left() or not is_instance_valid(view) or view.is_playing():
 		return false
-	if _hud.hovered_action() in ["crest", "chide"]:
+	if _hud.hovered_action() in ["crest", "chide"] or _hud.hovered_action().begins_with("cpush:"):
 		return true
 	if get_viewport().gui_get_hovered_control() != null:
 		return false

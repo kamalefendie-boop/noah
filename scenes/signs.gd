@@ -38,6 +38,8 @@ const SHAPES: Dictionary[String, String] = {
 	"end": '<path d="M5 6l11 10L5 26zM17 6l11 10-11 10z"/>',
 	"drop": '<path d="M16 2c5 9 9 12 9 18a9 9 0 0 1-18 0c0-6 4-9 9-18z"/>',
 	"shield": '<path d="M16 2l11 4v9c0 8-6 12-11 15C11 27 5 23 5 15V6z"/>',
+	"open": '<path d="M14 3L5 6v9c0 8 5 11 8 13l2-8-4-5 4-4zM18 3l9 3v9c0 8-5 11-8 13l-1-7 4-6-5-4z"/>',
+	"push": '<path d="M3 16h16M13 9l7 7-7 7M27 4v24" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
 	"hand": '<path d="M9 17V8q2-3 4 0v6-10q2-3 4 0v10-8q2-3 4 0v10-5q2-3 4 0v9q-1 9-9 9-6 0-9-7l-4-7q2-3 6 2z"/>',
 	"pocket": '<path d="M7 7h18l3 19q-12 5-24 0z" fill="none" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 13q8 5 16 0" fill="none" stroke-width="2.6" stroke-linecap="round"/>',
 	"exit": '<path d="M4 4h12v4H8v16h8v4H4zM14 13h8V7l8 9-8 9v-6h-8z"/>',
@@ -62,7 +64,7 @@ const WHY: Dictionary[String, String] = {
 	"Действие потрачено": "action_spent", "Второй удар — только по открытому": "action_spent", "Нет предмета для броска": "hand", "Слишком далеко": "far",
 	"Не достать": "far", "Путь перекрыт": "wall", "Латы · пригвоздить нельзя": "shield",
 	"Нож не возьмёт": "shield", "Туда не пройти": "wall", "Занято": "wall", "Туда не дойти": "wall",
-	"Не подойти для удара": "wall", "Шагов не осталось": "walk",
+	"Подойди вплотную": "far", "Крупный: спереди не сдвинуть": "shield", "Не подойти для удара": "wall", "Шагов не осталось": "walk",
 }
 ## Что случилось с бойцом — знаком над ним. Слова нет здесь — остаётся словом.
 const EVENTS: Dictionary[String, Array] = {
@@ -70,6 +72,7 @@ const EVENTS: Dictionary[String, Array] = {
 	"броня": ["shield", PALE], "не берёт": ["shield", PALE], "отскочил": ["shield", PALE], "мимо": ["miss", PALE],
 	"пригвождён": ["action_spent", JADE], "оглушён": ["action_spent", JADE], "без сил": ["breath", GOLD],
 	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],
+	"открыт": ["open", JADE], "увернулся": ["miss", JADE],
 }
 const SIDE: int = 96
 static var _cache: Dictionary[String, Texture2D] = {}
@@ -126,6 +129,15 @@ static func stamp(canvas: CanvasItem, name: String, at: Vector2, side: float, co
 	canvas.draw_circle(at, side * 0.72, INK, true, -1, true)
 	canvas.draw_arc(at, side * 0.72, 0, TAU, 32, color, maxf(1.4, side * 0.07), true)
 	draw(canvas, name, at, side, color)
+
+
+## Короткая стрелка по полю: кто куда бьёт, уходит, отлетает.
+static func arrow(canvas: CanvasItem, from: Vector2, to: Vector2, tint: Color) -> void:
+	var dir: Vector2 = from.direction_to(to)
+	var end: Vector2 = to - dir * 12.0
+	canvas.draw_line(from + dir * 14.0, end, INK, 6.0, true)
+	canvas.draw_line(from + dir * 14.0, end, tint, 3.0, true)
+	canvas.draw_colored_polygon(PackedVector2Array([to - dir * 2.0, end + dir.orthogonal() * 7.0, end - dir.orthogonal() * 7.0]), tint)
 
 
 ## Клавиша. Пробел — скобкой, как на клавиатуре.

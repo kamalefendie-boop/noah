@@ -53,7 +53,7 @@ func track(uid: String, key: String, shown: bool, at: Vector3, dir: int) -> void
 			(spot["node"] as Node3D).hide()
 		return
 	if not is_instance_valid(spot["node"]):
-		spot["node"] = _build(key, spots.size())
+		spot["node"] = build(key, spots.size())
 	var node: Node3D = spot["node"]
 	if not node.visible or not node.has_meta("placed"):
 		node.position = at
@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 			node.position = node.position.move_toward(spots[uid]["at"], SPEED * delta)
 
 
-func _build(key: String, order: int) -> Node3D:
+func build(key: String, order: int) -> Node3D:
 	var root: Node3D = Node3D.new()
 	add_child(root)
 	var paint: ShaderMaterial = ShaderMaterial.new()
