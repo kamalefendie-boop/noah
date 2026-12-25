@@ -180,7 +180,7 @@ func _process_modification() -> void:
 	if clip in [WorldView.Motion.STABBING, WorldView.Motion.STAB, WorldView.Motion.CUT]:
 		var hit := player.get_animation(player.current_animation).get_marker_time(&"contact")
 		weight = 1. - smoothstep(.045,.23,absf(player.current_animation_position-hit))
-		held = Handling.clear_face(sk,held,_tip)
+		held = Handling.clear_face(sk,Handling.reverse_grip(player,held),_tip)
 	_steel.set_shader_parameter("strike", weight)
 	main.transform = _fit_grip(sk,held).scaled_local(Vector3.ONE * item_scale)
 	if player.current_animation.begins_with("fight/"):

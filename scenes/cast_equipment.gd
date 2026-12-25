@@ -281,7 +281,7 @@ func _apply_equipment(sk: Skeleton3D, pulling: bool) -> void:
 			right.basis *= Basis(Vector3.UP, PI * turn)
 	if clip in ["knife_thrust","knife_cut"] and weapon in ["hunter","thrower"]:
 		var tip := (.264 if weapon == "hunter" else .238) * item_scale
-		right = Handling.clear_face(sk,right,tip)
+		right = Handling.clear_face(sk,Handling.reverse_grip(player,right),tip)
 	if weapon == "spear":
 		var left: Transform3D = _palm(sk, "Left", grip)
 		# При повороте ладоней сдвигаются и центры хватов. Уточняем ось древка.
@@ -621,8 +621,6 @@ func _prepare_grips() -> void:
 		_targets[side] = joints
 
 
-## Не переворачиваем сталь внутри кулака в начале и конце Stabbing.
-## Для варианта с обратным хватом берём запястье из прямого укола Mixamo.
 func _palm(sk: Skeleton3D, side: String, amount: float, limit_bend: bool = true) -> Transform3D:
 	if limit_bend:
 		Pose.support(sk, side, "grip")

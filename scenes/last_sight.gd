@@ -32,13 +32,12 @@ const DUST_FADE: float = 0.75
 const JOLT: float = 9.0
 const DROP: float = 0.07
 ## Удар рукой или оружием виден, если убийца не дальше (м). Клип удара ведём по секундам падения: контакт —
-## на DeathGaze.hit, скорость клипа обычная. Метит под камеру (AIM_LOW — на столько ниже глаз).
+## на DeathGaze.hit, скорость клипа обычная. Рука идёт чистой записью, под камеру её не наводим (#540).
 const ARM: float = 3.2
 ## Сколько крови по способу смерти (0..1). Нет в списке — крови и толчка нет: петля, яд, вода, огонь.
 const BLOOD: Dictionary = {"blade": 1.0, "arrow": 0.8, "beating": 0.4, "fall": 0.4}
 ## От чего под телом остаётся лужа (WorldView.pool_under_noah).
 const POOLS: Array[String] = ["blade", "arrow"]
-const AIM_LOW: float = 0.17
 ## Ударив, убийца остаётся на месте и плавно возвращается в стойку: за сколько секунд клипа до конца удара
 ## начинается переход и сколько он длится.
 const EASE_FROM: float = 0.35
@@ -64,7 +63,6 @@ var _guard: String = ""
 var _seen: float = -1.0
 var _steel: Array[ShaderMaterial] = []
 var _contact: float = 0.0
-var _gear: WorldView.Motion.Gear = null
 
 
 ## Поставить сцену. killer — запись фигуры убийцы ({node, figure}) или пусто; others — все фигуры рядом.
@@ -101,9 +99,6 @@ func clear() -> void:
 	_lids = null
 	_lean = null
 	_killer = null
-	if is_instance_valid(_gear):
-		_gear.aiming = false
-	_gear = null
 	if is_instance_valid(_blade):
 		_blade.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 	_blade = null
@@ -130,8 +125,6 @@ func update(t: float, calm: bool, eye: Vector3 = Vector3.ZERO, hit: float = Deat
 	if is_instance_valid(_lean):
 		_lean.target = eye + Vector3.DOWN * CHIN
 	if is_instance_valid(_blade):
-		if t <= hit and is_instance_valid(_gear):
-			_gear.aim_world = eye + Vector3.DOWN * AIM_LOW
 		_swing(t, hit)
 
 
@@ -144,8 +137,6 @@ func _swing(t: float, hit: float) -> void:
 		if at < _blade.current_animation_length - EASE_FROM or _guard == "":
 			_blade.seek(clampf(at, 0.0, _blade.current_animation_length - 0.02), true)
 			return
-		if is_instance_valid(_gear):
-			_gear.aiming = false
 		_blade.play(_guard, EASE)
 	_blade.advance(passed)
 
@@ -295,10 +286,6 @@ func _blow(killer: Dictionary, noah_at: Vector3) -> void:
 	if mixer == null or fig.civilian or not BLOWS.has(weapon) \
 			or (killer["node"] as Node3D).global_position.distance_to(noah_at) > ARM:
 		return
-	if gear != null and gear.visible:
-		_gear = gear
-		_gear.aim_world = noah_at + Vector3.UP * 0.9
-		_gear.aiming = true
 	WorldView.Motion.play(killer, BLOWS[weapon], 1.0)
 	if mixer.current_animation == "":
 		return

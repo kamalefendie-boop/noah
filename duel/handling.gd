@@ -22,6 +22,17 @@ static func arm(sk: Skeleton3D, side: String, target: Vector3, pole: Vector3, we
 	var current := Pose.point(sk, side+"Hand")-Pose.point(sk, side+"LowerArm")
 	Pose.turn(sk, sk.find_bone(side+"LowerArm"), Quaternion(current.normalized(),(axis*length-bent).normalized()))
 
+## Одна из записей укола снята обратным хватом: лезвие выходит из кулака со стороны мизинца.
+## На этот удар перехватываем нож так же, как в записи, иначе лезвие смотрит мимо цели. Рука идёт по записи.
+static func reverse_grip(player: AnimationPlayer, held: Transform3D) -> Transform3D:
+	var take := player.get_animation(player.current_animation)
+	if take.resource_name != "rear_reverse":
+		return held
+	var t := player.current_animation_position
+	var turn := smoothstep(.04, .22, t) * (1. - smoothstep(take.length - .26, take.length - .06, t))
+	return Transform3D(Basis(held.basis.z.normalized(), PI * turn) * held.basis, held.origin)
+
+
 ## Только при обратном проходе рядом со щекой уводим всю руку вокруг плеча.
 ## Сохраняются длины костей и взаимное положение пальцев и рукояти.
 static func clear_face(sk: Skeleton3D, grip: Transform3D, length: float, back: float = 0.) -> Transform3D:

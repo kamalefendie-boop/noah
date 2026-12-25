@@ -1435,7 +1435,7 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				var wrist_frame := sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
 				knife_axis = wrist_frame.inverse() * knife.main.basis.y.normalized()
 				var tip := Vector3.UP * (.264 if knife.weapon == "hunter" else .238)
-				assert_lt(_gap(knife.main, tip, motion.victim), .3, id + " " + clip.resource_name)
+				assert_lt(_gap(knife.main, tip, motion.victim), .2, id + " " + clip.resource_name)
 			if weapon in ["bow", "shortbow"]:
 				var bow := fig.equipment
 				assert_eq(motion.alternate, i == 1, id)
@@ -1530,7 +1530,9 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 					if not knife_axis.is_zero_approx():
 						var wrist_frame := sk.get_bone_global_pose(sk.find_bone("RightHand")).basis
 						var handle := wrist_frame.inverse() * gear.main.basis.y.normalized()
-						assert_lt(knife_axis.angle_to(handle), .02, id + " нож не меняет хват при возврате")
+						# Укол обратным хватом: к стойке нож снова в прямом (#540).
+						var front := -knife_axis if clip.resource_name == "rear_reverse" else knife_axis
+						assert_lt(front.angle_to(handle), .02, id + " нож не меняет хват при возврате")
 					prev = _check_join(prev,sk,id+" возврат "+str(tick))
 		view._units.erase("probe")
 		actor.free()
