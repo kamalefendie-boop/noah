@@ -2,6 +2,8 @@ extends RefCounted
 ## Отпечаток возникает один раз, в точке подтверждённого попадания.
 const Burst = preload("res://impact/burst.gd")
 const Shield = preload("res://impact/shield.gd")
+const Flash = preload("res://quill/contact.gd")
+const Notch = preload("res://strike/mark.gd")
 const BLOOD := [preload("res://impact/blood0.res"), preload("res://impact/blood1.res"), preload("res://impact/blood2.res")]
 const HARD := [preload("res://impact/hard0.res"), preload("res://impact/hard1.res")]
 
@@ -32,7 +34,18 @@ static func locate(receiver: Node3D, result: String, origin: Vector3, chest: Vec
 		if not hit.is_empty():
 			entry = hit.point
 			surface = hit.surface
-	return {"point":entry, "surface":surface, "stroke":stroke, "dir":dir}
+	var density := preload("res://watch/formation.gd").density(receiver) if is_instance_valid(receiver) else 0.
+	return {"point":entry, "surface":surface, "stroke":stroke, "dir":dir, "crowd":density}
+
+static func accent(parent: Node3D, victim: Node3D, result: String, at: Vector3, dir: Vector3) -> void:
+	var kind := "blood" if result in ["wound", "death"] else result
+	if not InkFx.can_show() or kind not in Flash.PAINT:
+		return
+	if not is_instance_valid(victim) or not victim.is_visible_in_tree():
+		return
+	Flash.hit(victim.get_node_or_null("Model") as Node3D, kind)
+	Notch.play(parent, kind, at, dir)
+
 
 static func show(parent: Node3D, hit: Dictionary, key: String, weapon: String = "knife") -> void:
 	if not InkFx.can_show(): return

@@ -526,6 +526,8 @@ func impact(who: String, word: String) -> void:
 			if is_same(pin.mark, view._knife_event.mark) and is_instance_valid(pin.wound):
 				hit.point = pin.wound.global_position
 				break
+	# Бросок без поставленного замаха не посылает contact_shown.
+	WorldView.Strike.accent(view, node, result, at, at - origin)
 	WorldView.Strike.show(view, hit, key, "thrower")
 	if result != "armor" and result != "pin" and not pinned:
 		view.wound_at(who, at, at - origin)

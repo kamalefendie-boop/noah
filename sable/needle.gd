@@ -26,14 +26,17 @@ static func pin(model: Node3D,at: Vector3) -> Dictionary:
 	var rig:=model.find_child("GeneralSkeleton",true,false) as Skeleton3D
 	if not rig: return {}
 	for part: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-		if not part.has_meta(&"etched") or part.skin==null or not part.mesh.has_meta(POINTS): continue
+		if not part.has_meta(&"etched") or part.skin==null: continue
+		# После росписи и смены детализации веса остались у исходной сетки.
+		var source := part.get_meta(&"folio_source", part.mesh) as Mesh
+		if source==null or not source.has_meta(POINTS): continue
 		var bones: Array[Transform3D]=[]
 		for k: int in part.skin.get_bind_count():
 			var index:=rig.find_bone(part.skin.get_bind_name(k))
 			if index<0: index=part.skin.get_bind_bone(k)
 			if index<0: return {}
 			bones.append(rig.get_bone_global_pose(index)*part.skin.get_bind_pose(k))
-		var sample: Array=part.mesh.get_meta(POINTS)
+		var sample: Array=source.get_meta(POINTS)
 		var points: PackedVector3Array=sample[0]
 		var ids: PackedInt32Array=sample[1]
 		var weights: PackedFloat32Array=sample[2]

@@ -74,6 +74,8 @@ func launch(parent: Node3D, hit: Dictionary, weapon: String, key: String, dark: 
 	is_dark = dark
 	kind = hit.surface
 	ink_scale = float(cfg.impact_scale[kind])
+	if kind != "wood":
+		ink_scale *= 1. - .20 * float(hit.get("crowd", 0.))
 	seed_key = key
 	direction = hit.dir
 	pieces = specs(hit,weapon,key)
