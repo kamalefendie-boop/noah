@@ -226,12 +226,14 @@
         "scenes/death_trace.gd",
         "scenes/death_moment.gd",
         "scenes/death_moment.gd.uid",
+        "shaders/death_moment.gdshader",
+        "shaders/death_moment.gdshader.uid",
         "data/death_trace.json",
         "tests/test_death_trace.gd",
         "docs/code-notes.md"
       ],
       "note": "",
-      "updated": "2026-12-25T12:11:03+00:00"
+      "updated": "2026-12-25T12:20:19+00:00"
     },
     "NO-637": {
       "title": "Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он",
