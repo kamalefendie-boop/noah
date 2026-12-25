@@ -389,10 +389,11 @@
         "scenes/camera_follow.gd",
         "scenes/pause_page.gd",
         "tests/test_wound_camera.gd",
-        "tests/test_wound_camera.gd.uid"
+        "tests/test_wound_camera.gd.uid",
+        "scenes/action_preview.gd"
       ],
       "note": "",
-      "updated": "2026-12-25T12:59:34+00:00"
+      "updated": "2026-12-25T13:02:01+00:00"
     },
     "NO-650": {
       "title": "Бой: симуляция ботом: проверить числа новых правил",
