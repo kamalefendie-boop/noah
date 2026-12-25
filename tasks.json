@@ -220,7 +220,7 @@
       "issue": 636,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "scenes/death_trace.gd",
@@ -232,9 +232,10 @@
         "tests/test_death_trace.gd",
         "docs/code-notes.md"
       ],
-      "note": "",
-      "updated": "2026-12-25T12:48:56+00:00",
-      "slot": true
+      "note": "Ждёт «да» автора по кадрам. Не сливать до него",
+      "updated": "2026-12-25T12:49:14+00:00",
+      "slot": true,
+      "pr": 652
     },
     "NO-637": {
       "title": "Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он",
