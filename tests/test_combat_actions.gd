@@ -332,13 +332,13 @@ func _back_to_noah(armor: String, rank: int) -> Dictionary:
 	return _fight([_goblin("g", [10, 18], 0, {"armor": armor, "wounds_max": 6})], Vector2i(9, 18), 0)
 
 
-func test_knife_close_rank_0_and_1_cannot_pierce_plate_even_from_behind() -> void:
+func test_knife_close_rank_0_and_1_plate_from_behind_is_one_wound() -> void:
 	for rank: int in [0, 1]:
 		var c: Dictionary = _back_to_noah("plate", rank)
 		assert_false(Combat.sees(c, "g", "noah"), "гоблин Ноя не видит")
-		assert_eq(CombatStrikes.noah_blow(c, "g"), 0, "ступень %d: латы не берёт" % rank)
+		assert_eq(CombatStrikes.noah_blow(c, "g"), 1, "ступень %d: открыт, но латы — одна рана" % rank)
 		_do("cstab:g")
-		assert_eq(int(_u("g")["wounds"]), 0, "нож не берёт")
+		assert_eq(int(_u("g")["wounds"]), 1)
 		after_each()
 		before_each()
 
@@ -366,7 +366,7 @@ func test_knife_close_rank_2_holder_counts_as_unaware_even_if_he_sees() -> void:
 	var c: Dictionary = _fight([_merc("m", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "пока он не держит — латы целы")
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(CombatStrikes.noah_blow(c, "m"), 1, "держащий (даже свой) — как не ждущий удара: латы не держат; спереди — рана одна")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 2, "держащий (даже свой) — открыт, и латы не держат")
 	Head.skills["knife_close"] = 1
 	assert_eq(CombatStrikes.noah_blow(c, "m"), 0, "до «В щель» — латы держат")
 
@@ -382,19 +382,19 @@ func test_knife_close_rank_3_gives_three_wounds_on_one_who_does_not_see() -> voi
 	assert_eq(CombatStrikes.noah_blow(c, "g"), 3, "и латы не помеха")
 	after_each()
 	before_each()
-	# Видящего третья ступень не усиливает; держащий — как раньше, две.
+	# Видящего третья ступень не усиливает; держащий — просто открыт.
 	Head.skills["knife_close"] = 3
 	c = _fight([_merc("m", [10, 18], 4, {"wounds_max": 6})], Vector2i(9, 18), 0)
 	c["held"] = {"by": "m", "grip": "weak"}
-	assert_eq(CombatStrikes.noah_blow(c, "m"), 1, "держащий видит Ноя спереди: рана одна, «Наверняка» — только сзади")
+	assert_eq(CombatStrikes.noah_blow(c, "m"), 2, "держащий открыт — две, «Наверняка» — только сзади")
 
 
 func test_knife_close_rank_1_finishes_the_one_on_the_floor() -> void:
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4, {"armor": "plate", "wounds_max": 6})], Vector2i(9, 18), 0)
 	_u("g")["down"] = 1
-	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "лежащий: латы не помеха, но без навыка — две")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 1, "лежащий в латах — открыт, одна")
 	Head.skills["knife_close"] = 1
-	assert_eq(CombatStrikes.noah_blow(c, "g"), 3, "«добить лежащего» — ещё одна рана")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "«добить лежащего» — ещё одна рана")
 
 
 # --- «Травы и раны» 3, «Метание» ------------------------------------------------

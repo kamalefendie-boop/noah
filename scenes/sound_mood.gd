@@ -253,7 +253,7 @@ func duck(db: float, seconds: float) -> void:
 static func heavy(word: String, wounds: int) -> bool:
 	if wounds >= Combat.NOAH_WOUNDS_MAX:
 		return false
-	return word == "в спину" or (word == "ранен" and wounds >= Combat.NOAH_WOUNDS_MAX - Combat.WOUND_HALVES)
+	return word == "ранен" and wounds >= Combat.NOAH_WOUNDS_MAX - Combat.WOUND_HALVES
 
 
 func hurt() -> void:

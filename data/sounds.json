@@ -119,7 +119,7 @@
 	},
 	"combat_words": {"ранен": "hit_flesh", "убит": "kill", "броня": "armor_block", "хватает": "grab",
 		"вырвался": "break_free", "оглушён": "stun", "пригвождён": "pin", "без сил": "exhausted",
-		"сломалось": "break", "отскочил": "dodge", "в спину": "hit_flesh", "не берёт": "armor_block",
+		"сломалось": "break", "отскочил": "dodge", "не берёт": "armor_block",
 		"мимо": "dodge", "прикрыл": "armor_block", "прикрылись": "armor_block"},
 	"actions": {"b:stone": "throw_stone", "take": "pickup", "pick": "pickup", "drop": "drop", "put": "drop", "find": "pickup",
 		"take_wine": "pour_wine", "pour": "pour_wine", "spill": "pour_water", "spike": "herbs", "gather": "herbs", "treat": "herbs",
