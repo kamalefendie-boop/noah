@@ -40,3 +40,4 @@
 | [NO-642](https://github.com/kamalefendie-boop/noah/issues/642) | Бой: толчок: важно, что у врага за спиной | Свободно · ждёт NO-639 | — |  |
 | [NO-643](https://github.com/kamalefendie-boop/noah/issues/643) | Бой: нож, камень, масло: у каждой вещи своё дело | Свободно · ждёт NO-639 | — |  |
 | [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
+| [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
