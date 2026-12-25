@@ -377,8 +377,8 @@
         "tests/test_fight_sim.gd",
         "tests/test_fight_sim.gd.uid"
       ],
-      "note": "b9d59a80cc, test_fight_sim 7/7, жду CI; слияние - за чатом, который выдал задачу",
-      "updated": "2026-12-25T13:23:39+00:00",
+      "note": "b9c2f6b691: проверено, CI зелёный, бот считает открытых по CombatOpen",
+      "updated": "2026-12-25T14:19:53+00:00",
       "slot": true,
       "pr": 655
     },
