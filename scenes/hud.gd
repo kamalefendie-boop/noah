@@ -12,6 +12,8 @@ signal action_pressed(id: String)
 signal arc_choice(choice: String)
 ## Короткое сообщение игроку (камп показывает его всплывающей строкой).
 signal notice(text: String)
+## Шаги отменены (#648): мир уже прежний, шага мира не было.
+signal undone
 ## Служебная строка программы (#337): клавиши и настройки — в угол, не в строку Ноя.
 signal service(text: String)
 ## «Бросить камень» — включить прицел (#357).
@@ -105,6 +107,10 @@ var end_turn_btn: Button
 ## Ход вот-вот кончится сам (#511): полоска под кнопкой тает.
 var _end_left: ColorRect
 var throw_btn: Button
+## Отмена шага (#648): гаснет, когда отменить нельзя; почему — подсказкой.
+var undo_btn: Button
+## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
+var _sneak_was: bool = false
 ## Дополнительная цель доступна только при осознанном выборе точного броска.
 func can_pin(uid: String) -> bool:
 	return precise and throw_item == "knife" and Combat.can_throw(uid) \
@@ -169,7 +175,10 @@ func _ready() -> void:
 	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
 	throw_btn.pressed.connect(next_throwable)
 	field.add_child(throw_btn)
-	for action: Button in [throw_btn, _precise_btn, end_turn_btn]:
+	undo_btn = _combat_button(300, 354)
+	undo_btn.pressed.connect(undo_steps)
+	field.add_child(undo_btn)
+	for action: Button in [throw_btn, _precise_btn, end_turn_btn, undo_btn]:
 		Print.button(action, false, 16, 4)
 
 	turn_strip = CombatHud.TurnStrip.new()
@@ -282,7 +291,7 @@ func _ready() -> void:
 	add_child(minigame)
 	minigame.visibility_changed.connect(func() -> void:
 		if minigame.visible:
-			for button: Button in [throw_btn, _precise_btn, end_turn_btn]:
+			for button: Button in [throw_btn, _precise_btn, end_turn_btn, undo_btn]:
 				button.hide()
 		elif is_inside_tree():
 			_refresh_inventory())
@@ -666,7 +675,8 @@ func press_button_id(id: String) -> void:
 ## Кнопки боя — квадратами со знаком и клавишей (#548): слова уходят в подсказку, место даёт FightPanel.
 func dress_combat_buttons(side: float) -> void:
 	_dressed = true
-	for pair: Array in [[throw_btn, "Q"], [_precise_btn, OS.get_keycode_string(Settings.precise_keycode())], [end_turn_btn, "Space"]]:
+	for pair: Array in [[throw_btn, "Q"], [_precise_btn, OS.get_keycode_string(Settings.precise_keycode())], [end_turn_btn, "Space"],
+			[undo_btn, "Ctrl+Z"]]:
 		var b: Button = pair[0]
 		b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 		UiSigns.square(b, null, side)
@@ -676,6 +686,7 @@ func dress_combat_buttons(side: float) -> void:
 			_precise_cap = cap
 	_precise_btn.icon = UiSigns.tex("aim")
 	end_turn_btn.icon = UiSigns.tex("end")
+	undo_btn.icon = FightPanel.undo_sign()
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		throw_btn.add_theme_color_override("icon_%s_color" % state, UiSigns.THING)
 	end_turn_btn.add_theme_color_override("icon_normal_color", UiSigns.GOLD)
@@ -719,6 +730,34 @@ func _combat_button(left: float, right: float) -> Button:
 	return b
 
 
+func _can_undo() -> bool:
+	return not is_modal() and not Replay.active and World.queue.is_empty() and CombatUndo.can_undo()
+
+
+## Вернуть Ноя туда, откуда он пошёл (#648). Не команда: в запись жизни не попадает.
+func undo_steps() -> void:
+	if not _can_undo() or not CombatUndo.undo():
+		return
+	_sneak_was = WorldState.sneak
+	undone.emit()
+	World.ticked.emit()  # экран перечитывает мир
+
+
+## Ctrl+Z. Сама Ctrl в игре — «красться», её команда уже ушла: отмена вернёт и её, а отменять нечего — вернём здесь.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_CTRL:
+		_sneak_was = WorldState.sneak
+	elif key.keycode == KEY_Z and key.ctrl_pressed and is_processing() and Combat.is_noah_turn() and not is_modal():
+		get_viewport().set_input_as_handled()
+		if _can_undo():
+			undo_steps()
+		elif WorldState.sneak != _sneak_was:
+			command.emit("sneak:on" if _sneak_was else "sneak:off")
+
+
 ## Сколько осталось до конца хода: 1 — весь отсчёт, 0 — отсчёта нет.
 func show_turn_ending(left: float) -> void:
 	_end_left.visible = left > 0.0
@@ -758,6 +797,10 @@ func _refresh_inventory() -> void:
 	end_turn_btn.visible = own and not Combat.is_grab() or stay
 	end_turn_btn.disabled = _dressed and (not own or Combat.is_grab())
 	end_turn_btn.modulate = PrologueView.GOLD if own and Combat.noah_turn_spent() else Color.WHITE
+	# Пока Ной идёт, отменить уже можно: промах видно сразу.
+	undo_btn.visible = stay and not minigame.visible
+	undo_btn.disabled = not _can_undo()
+	undo_btn.tooltip_text = "\n".join(PackedStringArray(["Отменить шаг · Ctrl+Z", str(CombatUndo.REASONS.get(CombatUndo.reason(), ""))])).strip_edges()
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
 	var show_precise: bool = own and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:

@@ -17,10 +17,12 @@ static func command(verb: String, arg: String, s: int) -> void:
 	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
 	var c: Dictionary = WorldState.combat
 	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]
+	CombatUndo.before(verb, arg)
 	_command_noah(verb, arg, s)
 	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
 			and (before != [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]):
 		c["noah_worked"] = true
+	CombatUndo.after(verb)
 
 
 static func _command_noah(verb: String, arg: String, s: int) -> void:
@@ -71,7 +73,9 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 static func look(dir: int) -> void:
 	if not Combat.is_noah_turn() or not Combat.active(WorldState.combat, Combat.NOAH):
 		return
+	CombatUndo.look()  # что видел до поворота — не новое
 	WorldState.noah_dir = head_dir(dir)
+	CombatUndo.look()
 
 
 ## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
@@ -127,6 +131,7 @@ static func _noah_move(target: Vector2i) -> void:
 	if p.size() * cost > int(c["moves"]):
 		Trace.write("blocked", ["cmove", "too_far"])
 		return
+	CombatUndo.leave()
 	var walked: int = 0
 	for cell: Vector2i in p:
 		if int(c["moves"]) - walked < cost or not Combat.can_step(c, Combat.NOAH, cell):
@@ -150,6 +155,7 @@ static func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_heading = WorldState.noah_dir
 		CombatGrid.move_noah(c, cell)
 		CombatMemory.observe_bushes(c)
+		CombatUndo.stepped(before)
 		walked += cost
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
 		if not Combat.active(c, Combat.NOAH):
