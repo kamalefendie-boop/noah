@@ -300,7 +300,7 @@
       "issue": 669,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "scenes/combat_motion.gd",
@@ -308,8 +308,8 @@
         "tests/test_combat_push.gd",
         "tests/test_combat_dodge.gd"
       ],
-      "note": "Позы открытого, толчка и «отдышаться»; 6 новых тестов, полный прогон в CI. Ждёт оценки ролика автором.",
-      "updated": "2026-12-25T23:54:57+00:00",
+      "note": "Автор отменил позы и анимации: PR теперь только снимает записи толчка и уворота. Правила и подсказки не менялись. Ждёт CI.",
+      "updated": "2026-12-25T23:58:14+00:00",
       "slot": true,
       "pr": 671
     }
