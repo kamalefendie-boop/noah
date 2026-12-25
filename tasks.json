@@ -148,31 +148,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-540": {
-      "title": "Бой: удары — чистой записью, без наводки",
-      "issue": 540,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/combat_footwork.gd",
-        "scenes/combat_motion.gd",
-        "scenes/cast_equipment.gd",
-        "scenes/cast_pose.gd",
-        "scenes/noah_draw.gd",
-        "scenes/last_sight.gd",
-        "duel",
-        "tests/test_combat_motion.gd",
-        "tests/test_sweep79.gd",
-        "docs/cast-styles.md"
-      ],
-      "note": "«Да» автора 25.12. Проверки зелёные на свежей main",
-      "updated": "2026-12-25T11:56:08+00:00",
-      "slot": true,
-      "pr": 549,
-      "merging": true
-    },
     "NO-560": {
       "title": "Сюжет первой арки с автором — чат «Летопись»",
       "issue": 560,
