@@ -569,6 +569,42 @@ func test_back_fall_keeps_original_arms_and_head() -> void:
 			assert_true(original.is_equal_approx(clip.rotation_track_interpolate(a, time)), bone)
 
 
+func test_noah_fall_support_and_free_fingers() -> void:
+	var view: WorldView = _with_view()
+	var fig := view.figure
+	var sk: Skeleton3D = fig._noah_skeleton
+	var player: AnimationPlayer = fig._noah_anim
+	var palms: NoahFigure.NoahPalms
+	for modifier: Node in sk.get_children():
+		if modifier is NoahFigure.NoahPalms:
+			palms = modifier
+	assert_not_null(palms)
+	if palms == null:
+		return
+	for clip: String in ["carry", "death_back", "death_forward"]:
+		player.play(clip, 0.)
+		player.advance(.25)
+		for time: float in [.32, .95, 1.4, 1.75, 2.4]:
+			if time > player.current_animation_length:
+				continue
+			player.seek(time, true)
+			if clip != "carry":
+				fig._fall_floor._process_modification()
+				for side: String in ["Left", "Right"]:
+					assert_gte(_joint_y(sk, side + "Hand"), .031)
+					assert_gte(_joint_y(sk, side + "Foot"), .064)
+					assert_gte(_joint_y(sk, side + "Toes"), .045)
+			palms._process_modification()
+			for side: String in ["Left", "Right"]:
+				var root: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "MiddleProximal")).origin
+				var end: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "MiddleDistal")).origin
+				assert_gt(root.distance_to(end), .036, "%s %s %s" % [clip, side, time])
+
+
+func _joint_y(sk: Skeleton3D, bone: String) -> float:
+	return sk.get_bone_global_pose(sk.find_bone(bone)).origin.y
+
+
 func test_short_show_plays_from_the_start_through_the_last_pose() -> void:
 	var view: WorldView = _with_view()
 	var player: AnimationPlayer = view.noah.get_node("Model/NoahAnim") as AnimationPlayer

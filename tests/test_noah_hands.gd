@@ -43,3 +43,24 @@ func test_hands_join_forearms_and_have_independent_finger_weights() -> void:
 		for digit: String in ["Thumb", "Index", "Middle", "Ring", "Little"]:
 			var tip: StringName = StringName(side + digit + "Distal")
 			assert_true(fingers.has(tip), "свой вес у кончика пальца %s" % tip)
+
+
+func test_woodcut_keeps_hand_texture_and_rest_coordinates() -> void:
+	var model := (load(NoahFigure.NOAH_MODEL) as PackedScene).instantiate() as Node3D
+	add_child_autofree(model)
+	var body := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var original := body.get_active_material(1) as BaseMaterial3D
+	assert_true(preload("res://intaglio/style.gd").hero(model))
+	var skin := body.get_active_material(1) as ShaderMaterial
+	assert_not_null(skin)
+	if skin == null:
+		return
+	assert_true(skin.get_shader_parameter("hand_surface"))
+	assert_same(skin.get_shader_parameter("pigment"), original.albedo_texture)
+	assert_not_null(skin.next_pass)
+	for i: int in 2:
+		var surface := body.mesh.surface_get_arrays(i)
+		var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+		var rest: PackedFloat32Array = surface[Mesh.ARRAY_CUSTOM1]
+		assert_eq(rest.size(), points.size() * 3)
+		assert_almost_eq(rest[0], points[0].x, .0001)

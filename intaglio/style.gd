@@ -14,7 +14,7 @@ static func install(model: Node3D,key: String) -> bool:
 		var ident: int = part.mesh.get_instance_id()
 		var dst: ArrayMesh = part.mesh if part.has_meta(&"shared_form") else (cache[ident].get_ref() if cache.has(ident) else null)
 		if dst==null:
-			dst=_print_mesh(part)
+			dst=_print_mesh(part,key=="noah")
 			cache[ident]=weakref(dst)
 		var overrides: Array[Material]=[]
 		for i: int in part.mesh.get_surface_count():
@@ -39,15 +39,16 @@ static func install(model: Node3D,key: String) -> bool:
 		return true
 	return false
 
-static func _print_mesh(part: MeshInstance3D) -> ArrayMesh:
+static func _print_mesh(part: MeshInstance3D, hero_skin: bool = false) -> ArrayMesh:
 	var src: ArrayMesh=part.mesh
 	var dst:=ArrayMesh.new()
 	for i: int in src.get_surface_count():
 		var attrs: Array=src.surface_get_arrays(i)
 		var flags: int=src.surface_get_format(i)
 		if i==0:
-			var points: PackedVector3Array=attrs[Mesh.ARRAY_VERTEX]
 			preload("res://sable/needle.gd").prepare(dst,attrs)
+		if i==0 or hero_skin:
+			var points: PackedVector3Array=attrs[Mesh.ARRAY_VERTEX]
 			attrs[Mesh.ARRAY_CUSTOM1]=points.to_byte_array().to_float32_array()
 			flags |= Mesh.ARRAY_FORMAT_CUSTOM1 | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 		dst.add_surface_from_arrays(src.surface_get_primitive_type(i),attrs,[],{},flags)
@@ -70,5 +71,25 @@ static func hero(model: Node3D) -> bool:
 		line.next_pass=base.next_pass
 		mat.next_pass=line
 		part.set_surface_override_material(0,mat)
+		# На кистях отдельная развёртка. Оставляем их собственную краску,
+		# но печатаем тем же светом и более тонкой линией вокруг пальцев.
+		if part.mesh.get_surface_count()==2:
+			var skin:=part.get_active_material(1) as BaseMaterial3D
+			if skin and skin.albedo_texture:
+				var hands:=ShaderMaterial.new()
+				hands.shader=mat.shader
+				hands.set_shader_parameter("pigment",skin.albedo_texture)
+				hands.set_shader_parameter("hand_surface",true)
+				hands.set_shader_parameter("print_mode",1)
+				var outline:=ShaderMaterial.new()
+				outline.shader=line.shader
+				outline.next_pass=skin.next_pass
+				outline.set_shader_parameter("width_px",.39)
+				outline.set_shader_parameter("print_mode",1)
+				hands.next_pass=outline
+				part.set_surface_override_material(1,hands)
+				# При снятии первого материала Godot ещё запрашивает параметры
+				# второго. Сохраняем его до освобождения самого экземпляра.
+				part.set_meta(&"hand_ink",hands)
 		return install(model,"noah")
 	return false

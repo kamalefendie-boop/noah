@@ -7,11 +7,13 @@ uniform float width_px = 1.15;
 uniform bool wrist_band = false;
 
 #include "res://shaders/fabric_uniforms.gdshaderinc"
+#include "res://intaglio/noah_skin.gdshaderinc"
 void vertex() {
 {
 #include "res://shaders/fabric_vertex.gdshaderinc"
 }
 
+	VERTEX=rest_on_ground(VERTEX,MODEL_MATRIX);
 	vec4 p=PROJECTION_MATRIX*MODELVIEW_MATRIX*vec4(VERTEX,1.);
 	vec3 d=normalize(MODELVIEW_NORMAL_MATRIX*NORMAL);
 	float wrist=wrist_band ? 1.-smoothstep(.33,.80,COLOR.a) : 1.;

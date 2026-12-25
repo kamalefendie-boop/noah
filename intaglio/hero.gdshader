@@ -12,6 +12,7 @@ varying float polish_filter;
 
 
 uniform float engraved = 0.;
+uniform bool hand_surface = false;
 uniform sampler2D pigment : source_color, filter_linear_mipmap_anisotropic;
 uniform float hatch_strength : hint_range(0.,1.) = .52;
 
@@ -22,15 +23,37 @@ varying float locks;
 varying vec3 crown_reflection;
 varying float face;
 #include "res://shaders/fabric_uniforms.gdshaderinc"
+#include "res://intaglio/noah_skin.gdshaderinc"
 void vertex(){
 {
 #include "res://shaders/fabric_vertex.gdshaderinc"
 }
-rest_p=CUSTOM1.xyz;}
+	VERTEX=rest_on_ground(VERTEX,MODEL_MATRIX);
+	rest_p=CUSTOM1.xyz;
+}
 #include "res://pigment81/swatch.gdshaderinc"
 void fragment(){
 	vec3 raw,mid,broad;
 	colour_scales(UV,raw,mid,broad);
+	// Координаты ткани и шва до скиннинга. Шов обеих UV-развёрток — 46,46 см.
+	float lateral=abs(rest_p.x);
+	float wrist=1.-smoothstep(.003,.020,abs(lateral-.46457));
+	wrist*=1.-smoothstep(.030,.036,length(rest_p.yz-vec2(1.110,-.015)));
+	float edge=1.-smoothstep(.085,.32,dot(NORMAL,VIEW));
+	polish_filter=smoothstep(.08,.55,length(fwidth(NORMAL)));
+	if(hand_surface){
+		locks=0.; soften=0.; face=0.;
+		stock=vec3(0.); accent_response=vec3(0.);
+		fibre_weights=vec4(0.); finish_data=vec4(0.);
+		crown_reflection=vec3(.45);
+		// Полосы на предплечье принадлежат исходной текстуре. Сдерживаем
+		// их контраст, не размывая пальцы и основание большого пальца.
+		float arm=1.-smoothstep(.525,.57,lateral);
+		vec3 skin=mix(raw,texture(pigment,UV,3.).rgb,.64*arm);
+		vec3 shade=mix(vec3(.20,.084,.045),vec3(.35,.18,.098),smoothstep(.04,.34,paper_value(skin)));
+		skin=mix(skin,shade,.68*arm);
+		ALBEDO=skin*(.86-.28*edge);
+	} else {
 	vec3 zones_here=texture(zones,UV).rgb;
 	locks=zones_here.r;
 	soften=max(locks,zones_here.g);
@@ -40,8 +63,6 @@ void fragment(){
 	stock=vec3(0.,max(max(belt,boots),.7*zones_here.g)*(1.-face),locks);
 	float hair_area=locks;
 	float textile=1.-.68*stock.y;
-	float edge=1.-smoothstep(.085,.32,dot(NORMAL,VIEW));
-	polish_filter=smoothstep(.08,.55,length(fwidth(NORMAL)));
 	float pen=seam_ink(UV);
 	ALBEDO=mix(raw,mid,.52+.21*polish_filter)*(1.-.43*edge);
 	ALBEDO=carve_detail(ALBEDO,rest_p,fit,mid,broad,pen,face,hair_area,textile,NORMAL,VIEW);
@@ -86,7 +107,20 @@ void fragment(){
 	// На гребнях прядей оставляем живой отблеск, в бороздах он слабее.
 	vec3 glint=mix(vec3(.085,.056,.043),vec3(.32,.23,.17),strand);
 	glint=mix(glint,vec3(.31,.30,.29)+.18*strand,night_fill);
-	crown_reflection=mix(vec3(1.),glint,crown);
+	// На ткани сохраняем тон краски при контровом свете, оставляя
+	// выраженную светлую кромку на волосах и кожаной перевязи.
+	float pigment_level=smoothstep(.008,.095,paper_value(ALBEDO));
+	crown_reflection=mix(vec3(mix(.17+.33*pigment_level,1.,max(face,stock.y))),glint,crown);
+	// В месте соединения жилета и рукава одновременно попадали в тень
+	// шов, карта складок и штрих. Сохраняем локальный полутон ткани.
+	vec3 seam=(vec3(lateral,rest_p.yz)-vec3(.139,1.014,-.072))/vec3(.080,.137,.103);
+	float fold=(1.-smoothstep(.50,1.,length(seam)))*(1.-.55*edge);
+	// Отражение от рубахи в складке жилета. Сохраняем исходные бороздки.
+	float thread=clamp((paper_value(mid)+.006)/(paper_value(broad)+.006),.32,1.24);
+	float underarm=fold*(1.-smoothstep(.02,.10,paper_value(ALBEDO)))*(1.-.5*pen);
+	ALBEDO+=underarm*thread*vec3(.061,.041,.019);
+	}
+	ALBEDO=mix(ALBEDO,vec3(.246,.117,.064)*(1.-.29*edge),.96*wrist);
 	ROUGHNESS = 1.;
 	EMISSION+=accent(ALBEDO,NORMAL,VIEW);
 }
