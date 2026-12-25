@@ -226,29 +226,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-636": {
-      "title": "Миг смерти на клетке: кадр удара с застывшей кровью",
-      "issue": 636,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "scenes/death_trace.gd",
-        "scenes/death_moment.gd",
-        "scenes/death_moment.gd.uid",
-        "shaders/death_moment.gdshader",
-        "shaders/death_moment.gdshader.uid",
-        "data/death_trace.json",
-        "tests/test_death_trace.gd",
-        "docs/code-notes.md"
-      ],
-      "note": "Ждёт «да» автора по кадрам. Не сливать до него",
-      "updated": "2026-12-25T13:07:26+00:00",
-      "slot": true,
-      "pr": 652,
-      "merging": true
-    },
     "NO-637": {
       "title": "Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он",
       "issue": 637,
@@ -452,9 +429,7 @@
     "NO-653": {
       "title": "Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex)",
       "issue": 653,
-      "after": [
-        "NO-636"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     }

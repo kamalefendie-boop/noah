@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-636 · Слияние и проверка main — NO-636
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -32,7 +32,6 @@
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-630](https://github.com/kamalefendie-boop/noah/issues/630) | Обучение: в «Срок», урок про взгляд, предмет в первом бою | Пауза | agent-864c8a764cfd3b92 | Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630 · data/grey, data/srok, core/prologue.gd, core/combat_lessons.gd, scenes/tutorial_focus.gd, scenes/combat_hud.gd, tests/test_grey_prologue.gd, tests/test_prologue_fight.gd, tests/test_tutorial_focus.gd, tests/test_srok.gd, tests/test_srok_tutorial.gd, tests/test_srok_tutorial.gd.uid, docs/world-system.md |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
-| [NO-636](https://github.com/kamalefendie-boop/noah/issues/636) | Миг смерти на клетке: кадр удара с застывшей кровью | На ревью | agent-94490bd96fd0673a | [PR #652](https://github.com/kamalefendie-boop/noah/pull/652) · Ждёт «да» автора по кадрам. Не сливать до него · scenes/death_trace.gd, scenes/death_moment.gd, scenes/death_moment.gd.uid, shaders/death_moment.gdshader, shaders/death_moment.gdshader.uid, data/death_trace.json, tests/test_death_trace.gd, docs/code-notes.md |
 | [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | Свободно · ждёт NO-630 | — |  |
 | [NO-639](https://github.com/kamalefendie-boop/noah/issues/639) | Бой: «Открыт» — одно состояние и новая таблица ран | В работе | agent-733f1fce8ed5b04f | core/combat_open.gd, core/combat_open.gd.uid, core/combat.gd, core/combat_strikes.gd, core/combat_fatigue.gd, core/combat_schema.gd, core/combat_ai.gd, core/combat_holds.gd, scenes/battle_forecast.gd, scenes/battle_reach.gd, scenes/battle_marks.gd, data/combat.json, tests/test_combat_open.gd, tests/test_combat_open.gd.uid, tests/test_combat.gd, tests/test_combat_12_13.gd, tests/test_combat_actions.gd, tests/test_combat_ai.gd, tests/test_combat_fatigue.gd, tests/test_combat_reactions.gd, tests/test_combat_review_12_11.gd, tests/test_combat_trade.gd, tests/test_combat_goals.gd, tests/test_combat_abduction.gd, tests/test_battle_forecast.gd, tests/test_battle_reach.gd |
 | [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно · ждёт NO-639 | — |  |
@@ -47,4 +46,4 @@
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | В работе | codex-b8aeec422a390123 | core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd |
 | [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | В работе | agent-7db7c2377308a5e6 | tools/fight_sim.gd, tools/fight_sim_styles.gd, tools/readme.md, tests/test_fight_sim.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-630, NO-643, NO-644, NO-645, NO-646 | — |  |
-| [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно · ждёт NO-636 | — |  |
+| [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
