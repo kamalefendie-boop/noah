@@ -91,15 +91,8 @@ var _rushed_at: int = -10000
 var _auto_end: float = -1.0
 var _was_playing: bool = false
 var _hovered_before: bool = false
-## Скорость показа: чужие дела — чуть быстрее, с зажатым пробелом — всё.
-const SHOW_OTHERS: float = 1.5
+## С зажатым пробелом весь показ идёт быстрее. Остальные скорости — data/combat_show.json (#647).
 const SHOW_RUSH: float = 4.0
-## Сколько секунд занимает чужая драка в раунде, во сколько раз её можно ускорить и цена событий (с).
-const SHOW_BUDGET: float = 4.0
-const SHOW_CROWD: float = 3.0
-const SHOW_COST: Dictionary[String, float] = {"hit": 2.3, "grab": 1.5, "step": 0.12, "turn": 0.1}
-var _pace_serial: int = -1
-var _pace: float = SHOW_OTHERS
 const RUSH_GRACE_MS: int = 350
 const AUTO_END: float = 1.2
 var _aim_cells: Array[Vector2i] = []
@@ -723,11 +716,8 @@ func _sync_combat_playback() -> void:
 func _acting_fighter() -> String:
 	if _view == null or not _playing() or WorldState.combat.is_empty():
 		return ""
-	var who: String = str(_view.motion.event.get("who", ""))
-	if who == "" or who == Combat.NOAH or not (WorldState.combat["units"] as Dictionary).has(who):
-		return _hud.turn_strip.acting
-	var node: Node3D = WorldView.Motion.entry(_view, who).get("node")
-	return who if node != null and node.is_visible_in_tree() else _hud.turn_strip.acting
+	var who: String = _view.acting()
+	return who if (WorldState.combat["units"] as Dictionary).has(who) else _hud.turn_strip.acting
 
 
 ## Показ боя и ввод: скорость, отложенный щелчок, конец хода сам (#511). Мир здесь не трогаем.
@@ -771,24 +761,7 @@ func _show_speed(playing: bool, busy: bool) -> float:
 	if Input.is_key_pressed(KEY_SPACE):
 		_rushed_at = Time.get_ticks_msec()
 		return SHOW_RUSH
-	var e: Dictionary = _view.motion.event
-	var apart: bool = not e.is_empty() and not bool(e.get("slow", false)) and str(e.get("who", "")) != Combat.NOAH \
-			and str(e.get("target", "")) != Combat.NOAH
-	return _others_pace() if apart else 1.0
-
-
-## Чем больше чужой драки в этом показе, тем быстрее она идёт (#536): раунд девятерых не должен длиться
-## втрое дольше раунда троих. Темп один на весь показ, без рывков; то, что касается Ноя, не ускоряется.
-func _others_pace() -> float:
-	if _pace_serial != _view._play_serial:
-		_pace_serial = _view._play_serial
-		var seconds: float = 0.0
-		for e: Dictionary in _view._play:
-			if bool(e.get("slow", false)) or str(e.get("target", "")) == Combat.NOAH:
-				continue
-			seconds += float(SHOW_COST.get(str(e["k"]), 0.0))
-		_pace = clampf(seconds / SHOW_BUDGET, SHOW_OTHERS, SHOW_CROWD)
-	return _pace
+	return 1.0
 
 
 func _set_show_speed(speed: float) -> void:

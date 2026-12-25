@@ -144,14 +144,13 @@ func test_turn_ends_by_itself_only_when_nothing_is_left() -> void:
 	assert_true(WorldState.combat.is_empty() or int(WorldState.combat["turn"]) != turn or not Combat.is_noah_turn() or camp._playing(), "ход кончился")
 
 
-func test_other_peoples_business_plays_faster() -> void:
+## Время показа не меняется само: быстрее идёт только чужая драка на своей дорожке (#647).
+func test_only_held_space_speeds_the_whole_show() -> void:
 	var stage: WorldView = camp.view()
 	assert_eq(camp._show_speed(false, false), 1.0)
 	stage.motion.event = {"k": "hit", "who": "g_cutter", "target": "g_spear", "slow": false}
-	assert_eq(camp._show_speed(true, false), camp.SHOW_OTHERS)
-	assert_eq(camp._show_speed(true, true), 1.0, "под окном не ускоряем")
-	stage.motion.event = {"k": "hit", "who": "g_cutter", "target": Combat.NOAH, "slow": true}
 	assert_eq(camp._show_speed(true, false), 1.0)
+	assert_eq(camp._show_speed(true, true), 1.0)
 	stage.motion.event = {}
 
 

@@ -218,7 +218,10 @@ func test_cutter_moves_then_hits_chest_once_without_changing_world() -> void:
 	var node: Node3D = view._units["g_cutter"].node
 	assert_gt(node.position.x, 3.25)
 	assert_lt(node.position.x, 4.5)
-	view._advance_play(0.4)
+	for i: int in range(120):  # подходит к Ною обычным шагом
+		if view.motion.clip == WorldView.Motion.STAB:
+			break
+		view._advance_play(1.0 / 60.0)
 	assert_eq(view.motion.clip, WorldView.Motion.STAB)
 	Sfx.played.clear()
 	Sfx._last_ms.erase("hurt_pulse")
