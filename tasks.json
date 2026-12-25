@@ -318,7 +318,8 @@
         "scenes/exploration/exploration.tscn"
       ],
       "note": "",
-      "updated": "2026-12-25T09:16:49+00:00"
+      "updated": "2026-12-25T09:20:51+00:00",
+      "slot": true
     }
   }
 }
