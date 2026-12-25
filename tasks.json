@@ -192,33 +192,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-630": {
-      "title": "Обучение: в «Срок», урок про взгляд, предмет в первом бою",
-      "issue": 630,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/grey",
-        "data/srok",
-        "core/prologue.gd",
-        "scenes/tutorial_focus.gd",
-        "tests/test_tutorial_focus.gd",
-        "tests/test_srok_tutorial.gd",
-        "tests/test_srok_tutorial.gd.uid",
-        "docs/world-system.md",
-        "tools/srok_bot.gd",
-        "tools/srok_bot.gd.uid",
-        "tools/srok_bot_impl.gd",
-        "tools/srok_bot_impl.gd.uid"
-      ],
-      "note": "3ca43de3 на 8463c760. Ждёт проверок GitHub",
-      "updated": "2026-12-25T21:09:39+00:00",
-      "slot": true,
-      "pr": 666,
-      "merging": true
-    },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
       "issue": 635,
@@ -229,9 +202,7 @@
     "NO-637": {
       "title": "Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он",
       "issue": 637,
-      "after": [
-        "NO-630"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
@@ -328,7 +299,6 @@
       "title": "Бой: обучение и документы под новые правила",
       "issue": 651,
       "after": [
-        "NO-630",
         "NO-643",
         "NO-644",
         "NO-645",
