@@ -244,10 +244,11 @@
         "tests/test_srok.gd",
         "tests/test_srok_chase.gd",
         "tests/test_srok_chase.gd.uid",
-        "docs/world-system.md"
+        "docs/world-system.md",
+        "project.godot"
       ],
-      "note": "Готово к слиянию: четверг и пятница пробы «Срок»; тесты арки 37/37, снимки пересобраны",
-      "updated": "2026-12-25T01:06:34+00:00",
+      "note": "Готово к слиянию: четверг и пятница пробы «Срок»; новые разговоры вписаны в project.godot",
+      "updated": "2026-12-25T01:14:43+00:00",
       "slot": true,
       "pr": 629
     }
