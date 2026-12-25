@@ -277,6 +277,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-643": {
+      "title": "Бой: нож, камень, масло: у каждой вещи своё дело",
+      "issue": 643,
+      "after": [
+        "NO-639"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

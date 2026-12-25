@@ -38,3 +38,4 @@
 | [NO-640](https://github.com/kamalefendie-boop/noah/issues/640) | Бой: силы Ноя: 6 точек вместо усталости и обмена | Свободно · ждёт NO-639 | — |  |
 | [NO-641](https://github.com/kamalefendie-boop/noah/issues/641) | Бой: уворот: ответ в момент удара | Свободно · ждёт NO-640 | — |  |
 | [NO-642](https://github.com/kamalefendie-boop/noah/issues/642) | Бой: толчок: важно, что у врага за спиной | Свободно · ждёт NO-639 | — |  |
+| [NO-643](https://github.com/kamalefendie-boop/noah/issues/643) | Бой: нож, камень, масло: у каждой вещи своё дело | Свободно · ждёт NO-639 | — |  |
