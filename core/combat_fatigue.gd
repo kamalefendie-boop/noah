@@ -62,11 +62,13 @@ static func _go_quiet(c: Dictionary) -> void:
 		u["tired"] = 0
 		u["worked"] = false
 		u["down"] = 0
+		u.erase("open")
 		u["lost"] = 0
 		u["plan"] = {}
 	c["noah_tired"] = 0
 	c["noah_worked"] = false
 	c["noah_down"] = 0
+	c.erase("noah_open")
 	for k: Variant in c["knives"]:
 		var ground := CombatGrid.world(Vector2i(k[0], k[1]), c)
 		WorldState.ground.append([ground.x, ground.y, Combat.KNIFE_ITEM])

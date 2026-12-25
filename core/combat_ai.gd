@@ -238,15 +238,15 @@ static func _threatened(c: Dictionary, uid: String) -> bool:
 	return false
 
 
-## Лёгким оружием латника не ранить, пока он стоит: такого не выбирают целью
+## Латника лёгким оружием не ранить, пока он не открыт: такого не выбирают целью
 ## (гоблины латника не трогают — у них всё оружие лёгкое).
 static func _can_hurt(c: Dictionary, uid: String, o: String) -> bool:
-	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes.armor_of(c, o) == "plate" and not Combat.down(c, o):
+	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes.armor_of(c, o) == "plate" and CombatOpen.state(c, o) == "":
 		return false
 	return true
 
 
-## Гоблины: самого слабого, до кого дотянутся — небойца, лежащего, потом без брони, потом
+## Гоблины: самого слабого, до кого дотянутся — небойца, открытого, потом без брони, потом
 ## в лёгкой. Никого не достать — ближайшего из тех, кого можно.
 static func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> String:
 	var tiers: Dictionary = {}
@@ -257,7 +257,7 @@ static func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> St
 		fallback.append(o)
 		if not Combat.reachable_now(c, uid, o):
 			continue
-		var tier: int = 0 if (Combat.civilian(c, o) or Combat.down(c, o)) else (1 if CombatStrikes.armor_of(c, o) == "none" else 2)
+		var tier: int = 0 if (Combat.civilian(c, o) or CombatOpen.state(c, o) != "") else (1 if CombatStrikes.armor_of(c, o) == "none" else 2)
 		if not tiers.has(tier):
 			tiers[tier] = [] as Array[String]
 		(tiers[tier] as Array[String]).append(o)
@@ -682,7 +682,7 @@ static func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 			for t: String in threats:
 				if not CombatGrid.sees(c, cell, dir, Combat.pos(c, t)):
 					exposed += 1
-			# Кто не пробивает цель с этой клетки (в лоб), ищет место сбоку или сзади, как обходчик.
+			# Кто не пробивает цель с этой клетки (в лоб), ищет место за спиной, как обходчик.
 			var pierce: int = 0 if str(c["units"][uid]["ai"]) == "ranged" else (0 if CombatStrikes.would_wound(c, uid, target, cell) > 0 else PIERCE_MISS)
 			var score: int = risk * Combat.RISK + exposed * 100 + pierce + route.size() + _style_score(c, uid, cell, target)
 			if score < best_score:

@@ -1138,16 +1138,20 @@ func opponents(c: Dictionary, a: String, b: String) -> bool:
 func sees(c: Dictionary, a: String, b: String, head: bool = false) -> bool:
 	var pa: Vector2i = pos(c, a)
 	var pb: Vector2i = pos(c, b)
-	if bush_conceals(c, a, b, pa, pb):
-		return false
-	if b == NOAH and WorldState.hidden and Rules.dist(pa, pb) > CombatGrid.cells(Senses.hidden_view(), c):
-		return false
-	# Затаившегося бойца видно только вблизи; «Пуганый» Ной замечает дальше.
-	if b != NOAH and bool(c["units"][b]["hidden"]) and Rules.dist(pa, pb) > CombatGrid.cells(_hidden_sight(a), c):
+	if concealed(c, a, b, pa, pb):
 		return false
 	if head and a == NOAH:
 		return noah_sees_cell(c, pb)
 	return see(c, pa, unit_dir(c, a), pb)
+
+
+## Прячется ли b от a: куст, укрытие. Затаившегося видно только вблизи; «Пуганый» Ной замечает дальше.
+func concealed(c: Dictionary, a: String, b: String, pa: Vector2i, pb: Vector2i) -> bool:
+	if bush_conceals(c, a, b, pa, pb):
+		return true
+	var hidden: bool = WorldState.hidden if b == NOAH else bool(c["units"][b]["hidden"])
+	var near: int = Senses.hidden_view() if b == NOAH else _hidden_sight(a)
+	return hidden and Rules.dist(pa, pb) > CombatGrid.cells(near, c)
 
 
 func noah_sees_cell(c: Dictionary, cell: Vector2i) -> bool:
@@ -1420,8 +1424,7 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 		return
 	var me: Vector2i = pos(c, id)
 	var behind: Array[String] = []
-	# Держащий после поворота ушёл из передних клеток — бьёт вне очереди: сбоку — рана одна,
-	# за спиной — две (сторона — по телу, решено автором 13 декабря 2026).
+	# Держащий после поворота ушёл из передних клеток — бьёт вне очереди (сторона — по телу).
 	for a: String in CombatStrikes.reactors(c):
 		if CombatStrikes.can_react(c, a) and CombatStrikes.threatens(c, a, id) and not CombatStrikes.busy(c, a, id) \
 				and CombatStrikes.side_of(me, old, pos(c, a)) == "front" and CombatStrikes.side_of(me, dir, pos(c, a)) != "front":
@@ -1515,6 +1518,7 @@ func run_queue(c: Dictionary, s: int) -> void:
 			if not active(c, NOAH):
 				c["qi"] = int(c["qi"]) + 1
 				continue
+			CombatOpen.clear(c, NOAH)  # свой ход — снова в стойке
 			# Выдохся и сбит с ног — весь свой ход встаёт (раздел 15, «Усталость»).
 			if down(c, NOAH):
 				c["noah_down"] = int(c["noah_down"]) - 1
@@ -1656,6 +1660,7 @@ func _act_shown(c: Dictionary, uid: String) -> void:
 	if seen:
 		CombatMemory.observe_bushes(c,uid)
 		CombatMemory.remember(c, uid, plan)
+	CombatOpen.clear(c, uid)
 	hit_noah = {}
 	actor = uid
 	CombatAI.act(c, uid)
@@ -2061,6 +2066,7 @@ static func load_tuning(errors: Array[String]) -> void:
 	CombatAI.PIERCE_MISS = _tune_i(d, "pierce_miss", errors)
 	CombatAI.THREAT_WEIGHT = _tune_f(d, "threat_weight", errors)
 	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
+	CombatOpen.load_table(d, errors)
 
 
 static func _tune_i(d: Dictionary, k: String, errors: Array[String]) -> int:

@@ -185,7 +185,7 @@ func test_important_sound_ducks_the_background() -> void:
 func test_heavy_wound_deafens_for_a_moment() -> void:
 	assert_true(SoundMood.heavy("ранен", 2), "осталась последняя")
 	assert_false(SoundMood.heavy("ранен", 1), "лёгкая")
-	assert_true(SoundMood.heavy("в спину", 3))
+	assert_true(SoundMood.heavy("ранен", 3))
 	assert_false(SoundMood.heavy("ранен", 4), "смерть — свой показ")
 	var w: Dictionary = mood.data["wound"]
 	assert_eq(SoundMood.wound_hz(w, 0.0), SoundMood.OPEN_HZ, "сначала удар")
