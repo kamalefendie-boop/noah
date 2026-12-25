@@ -197,7 +197,7 @@
       "issue": 630,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/grey",
@@ -213,9 +213,10 @@
         "tools/srok_bot_impl.gd",
         "tools/srok_bot_impl.gd.uid"
       ],
-      "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
-      "updated": "2026-12-25T20:47:12+00:00",
-      "slot": true
+      "note": "3ca43de3 на 8463c760. Ждёт проверок GitHub",
+      "updated": "2026-12-25T20:47:18+00:00",
+      "slot": true,
+      "pr": 666
     },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
