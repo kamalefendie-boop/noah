@@ -234,7 +234,7 @@
       "issue": 628,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/srok",
@@ -246,9 +246,10 @@
         "tests/test_srok_chase.gd.uid",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-25T01:06:20+00:00",
-      "slot": true
+      "note": "Готово к слиянию: четверг и пятница пробы «Срок»; тесты арки 37/37, снимки пересобраны",
+      "updated": "2026-12-25T01:06:34+00:00",
+      "slot": true,
+      "pr": 629
     }
   }
 }
