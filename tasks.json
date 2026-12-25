@@ -265,7 +265,7 @@
       "issue": 631,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/tasks/01-dark-outside-cone.md",
@@ -317,9 +317,10 @@
         "lean80/live_camp.tscn",
         "scenes/exploration/exploration.tscn"
       ],
-      "note": "",
-      "updated": "2026-12-25T09:20:51+00:00",
-      "slot": true
+      "note": "Уборка по слову автора 25.12; слить после зелёных проверок",
+      "updated": "2026-12-25T09:21:16+00:00",
+      "slot": true,
+      "pr": 632
     }
   }
 }
