@@ -239,7 +239,7 @@
       "issue": 643,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -251,6 +251,7 @@
         "core/combat_strikes.gd",
         "data/combat.json",
         "data/sounds.json",
+        "data/arc1/combats/lesson.json",
         "scenes/battle_forecast.gd",
         "scenes/hud.gd",
         "scenes/main.gd",
@@ -274,7 +275,7 @@
         "tools/bot/noah_bot.py"
       ],
       "note": "PR #665. Ждёт «да» автора: бросок не добивает готового, раненный броском не бьёт, ступень 2 «Метания». Не сливать без него.",
-      "updated": "2026-12-25T20:40:09+00:00",
+      "updated": "2026-12-25T20:58:47+00:00",
       "slot": true,
       "pr": 665
     },
