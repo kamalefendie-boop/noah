@@ -214,9 +214,10 @@
         "tools/srok_bot_impl.gd.uid"
       ],
       "note": "3ca43de3 на 8463c760. Ждёт проверок GitHub",
-      "updated": "2026-12-25T20:47:18+00:00",
+      "updated": "2026-12-25T21:09:39+00:00",
       "slot": true,
-      "pr": 666
+      "pr": 666,
+      "merging": true
     },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
