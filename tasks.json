@@ -238,7 +238,7 @@
       "issue": 643,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -272,9 +272,10 @@
         "tools/bot_server_body.gd",
         "tools/bot/noah_bot.py"
       ],
-      "note": "",
-      "updated": "2026-12-25T20:39:55+00:00",
-      "slot": true
+      "note": "PR #665. Ждёт «да» автора: бросок не добивает готового, раненный броском не бьёт, ступень 2 «Метания». Не сливать без него.",
+      "updated": "2026-12-25T20:40:09+00:00",
+      "slot": true,
+      "pr": 665
     },
     "NO-644": {
       "title": "Бой: дым как обман: удар из дыма, ложный след",
