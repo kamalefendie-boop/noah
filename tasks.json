@@ -412,7 +412,7 @@
       "issue": 650,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-7db7c2377308a5e6",
       "areas": [
         "tools/fight_sim.gd",
@@ -423,9 +423,10 @@
         "tests/test_fight_sim.gd",
         "tests/test_fight_sim.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:20:49+00:00",
-      "slot": true
+      "note": "b9d59a80cc, test_fight_sim 7/7, жду CI; слияние - за чатом, который выдал задачу",
+      "updated": "2026-12-25T13:23:39+00:00",
+      "slot": true,
+      "pr": 655
     },
     "NO-651": {
       "title": "Бой: обучение и документы под новые правила",
