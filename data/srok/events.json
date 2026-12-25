@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
 	"events": [
 		{
 			"id": "sivy_beats",
@@ -1396,36 +1396,1633 @@
 			]
 		},
 		{
-			"id": "probe_end",
-			"label": "Конец пробы",
-			"at": "d4 00:30",
+			"id": "dawn_thu",
+			"label": "Утро четверга",
+			"at": "d4 06:30",
 			"if": [
-				"flag:ulrich_bound"
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "thu_order",
+			"label": "Хорст велит хоронить и ставить бочку",
+			"at": "d4 08:20",
+			"if": [
+				"flag:edge_dead"
+			],
+			"else": [
+				"event:thu_order_alive"
+			],
+			"place": "yard",
+			"then": [
+				"set:feast_called"
+			],
+			"lines": [
+				{
+					"id": "s_thu_order_1",
+					"who": "horst",
+					"text": "Сегодня хороним.|К вечеру бочку на середину.",
+					"fact": "feast_tonight"
+				},
+				{
+					"id": "s_thu_order_2",
+					"who": "sivy",
+					"text": "Давно бы так."
+				}
+			]
+		},
+		{
+			"id": "thu_order_alive",
+			"label": "Хорст велит ставить бочку: все живы",
+			"place": "yard",
+			"then": [
+				"set:feast_called"
+			],
+			"lines": [
+				{
+					"id": "s_thu_order_alive_1",
+					"who": "horst",
+					"text": "Ночью никого не зарезали. Уже праздник.|Вечером бочку на середину.",
+					"fact": "feast_tonight"
+				},
+				{
+					"id": "s_thu_order_alive_2",
+					"who": "patrol_2",
+					"text": "Вот это по-людски."
+				}
+			]
+		},
+		{
+			"id": "burial",
+			"label": "Хоронят часовых",
+			"at": "d4 14:30",
+			"if": [
+				"flag:edge_dead"
+			],
+			"place": "graves",
+			"then": [
+				"set:buried"
+			],
+			"lines": [
+				{
+					"id": "s_burial_1",
+					"who": "horst",
+					"text": "Копьё держали крепко.|Больше сказать нечего. Закапывай."
+				},
+				{
+					"id": "s_burial_2",
+					"who": "sivy",
+					"text": "А тот, кто их положил, сидит у нас и кашу жрёт."
+				}
+			]
+		},
+		{
+			"id": "burial_noah",
+			"label": "Ной у могил",
+			"when": [
+				"flag:buried",
+				"at:noah,graves",
+				"time:d4 14:30-d4 15:20"
+			],
+			"thought": "Земля сырая. Двоих положили в одну: копать вторую никто не захотел.",
+			"then": []
+		},
+		{
+			"id": "burial_hilda",
+			"label": "Хильда у могил говорит тихо",
+			"at": "d4 14:50",
+			"if": [
+				"flag:edge_dead",
+				"at:hilda,graves"
+			],
+			"place": "graves",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_burial_hilda_1",
+					"who": "hilda",
+					"text": "Глаза им закройте. Оба вниз смотрят.|Не вверх. Вниз.",
+					"fact": "wounds_low"
+				}
+			]
+		},
+		{
+			"id": "sister_bread",
+			"label": "Женщина с того берега приносит хлеб",
+			"at": "d4 10:15",
+			"then": [
+				"set:sister_at_ford"
+			]
+		},
+		{
+			"id": "sister_calls",
+			"label": "Женщина в сером платке зовёт Ноя",
+			"when": [
+				"flag:sister_at_ford",
+				"near:village_woman,noah"
+			],
+			"place": "ford",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_sister_calls_1",
+					"who": "village_woman",
+					"text": "Мальчик. Поди сюда.|Не бойся, я одна."
+				}
+			]
+		},
+		{
+			"id": "sister_goes",
+			"label": "Женщина уходит домой",
+			"at": "d4 12:30",
+			"then": [
+				"clear:sister_at_ford"
+			]
+		},
+		{
+			"id": "laska_packs_seen",
+			"label": "Ласка увязывает тюк",
+			"when": [
+				"near:laska,noah",
+				"at:laska,laska_tent",
+				"time:d4 16:00-d4 18:40"
+			],
+			"thought": "Бельё не звенит.",
+			"then": [
+				"learn:laska_packs"
+			],
+			"lines": [
+				{
+					"id": "s_laska_packs_seen_1",
+					"who": "laska",
+					"text": "Бельё это.|Иди отсюда, малой. Бельё."
+				}
+			]
+		},
+		{
+			"id": "feast_open",
+			"label": "Бочку выкатили на середину",
+			"at": "d4 19:20",
+			"if": [
+				"flag:edge_dead"
+			],
+			"else": [
+				"event:feast_open_alive"
+			],
+			"place": "campfire",
+			"then": [
+				"set:feast_on",
+				"noise:horst,6"
+			],
+			"lines": [
+				{
+					"id": "s_feast_open_1",
+					"who": "horst",
+					"text": "Пьём за тех, кто сегодня не пьёт.|Завтра никто не пьёт."
+				},
+				{
+					"id": "s_feast_open_2",
+					"who": "matilda",
+					"text": "А ну двигайтесь, мужики! Чего вы как на похоронах!"
+				}
+			]
+		},
+		{
+			"id": "feast_open_alive",
+			"label": "Бочку выкатили: пьют за живых",
+			"place": "campfire",
+			"then": [
+				"set:feast_on",
+				"noise:horst,6"
+			],
+			"lines": [
+				{
+					"id": "s_feast_open_alive_1",
+					"who": "horst",
+					"text": "За тех, кто не спал в ночь понедельника.|Завтра никто не пьёт."
+				},
+				{
+					"id": "s_feast_open_alive_2",
+					"who": "patrol_2",
+					"text": "Да я и сам не верю, что живой!"
+				}
+			]
+		},
+		{
+			"id": "feast_quiet_one",
+			"label": "Щука не пьёт",
+			"at": "d4 19:50",
+			"if": [
+				"at:shchuka,campfire"
+			],
+			"place": "campfire",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_feast_quiet_one_1",
+					"who": "shchuka",
+					"text": "Мне хватит.|Кто-то должен утром видеть, куда ступает."
+				}
+			]
+		},
+		{
+			"id": "feast_dead",
+			"label": "Ной считает кружки",
+			"when": [
+				"flag:feast_on",
+				"at:noah,campfire",
+				"time:d4 20:00-d4 22:30"
+			],
+			"thought": "Все здесь. Все пьяные. На опушке никого.",
+			"then": []
+		},
+		{
+			"id": "veronika_out",
+			"label": "Матильда выгоняет Веронику",
+			"at": "d4 20:30",
+			"if": [
+				"flag:veronika_blamed",
+				"!out:veronika"
+			],
+			"place": "campfire",
+			"chain_text": "Веронику выгнали из палатки",
+			"then": [
+				"set:veronika_alone",
+				"trust:matilda.veronika-1"
+			],
+			"lines": [
+				{
+					"id": "s_veronika_out_1",
+					"who": "matilda",
+					"text": "С воровкой рядом не ляжем.|Спи где хочешь.",
+					"fact": "veronika_alone"
+				},
+				{
+					"id": "s_veronika_out_2",
+					"who": "veronika",
+					"text": "Да подавитесь."
+				}
+			]
+		},
+		{
+			"id": "hanged_quarrel",
+			"label": "Сивый спрашивает, кто снял Косого",
+			"at": "d4 20:50",
+			"if": [
+				"flag:hanged_gone",
+				"!out:diter",
+				"at:sivy,campfire"
+			],
+			"place": "campfire",
+			"then": [
+				"set:quarrel_on"
+			],
+			"lines": [
+				{
+					"id": "s_hanged_quarrel_1",
+					"who": "sivy",
+					"text": "Кто Косого снял — тому сам налью.|Он мне другом был."
+				},
+				{
+					"id": "s_hanged_quarrel_2",
+					"who": "horst",
+					"text": "А я того повешу.|На той же ветке.",
+					"fact": "horst_hunts_rope"
+				}
+			]
+		},
+		{
+			"id": "quarrel_noah",
+			"label": "Дитер вот-вот проговорится",
+			"when": [
+				"flag:quarrel_on",
+				"at:noah,campfire",
+				"!flag:diter_kept",
+				"!flag:diter_out"
+			],
+			"thought": "Дитер белый как мука. Сейчас встанет. Сейчас скажет.",
+			"then": []
+		},
+		{
+			"id": "diter_blurts",
+			"label": "Дитер проговорился",
+			"at": "d4 21:20",
+			"if": [
+				"flag:quarrel_on",
+				"flag:diter_took",
+				"!flag:diter_kept"
+			],
+			"else": [
+				"clear:quarrel_on"
+			],
+			"place": "campfire",
+			"chain_text": "Дитер проговорился у костра",
+			"then": [
+				"clear:quarrel_on",
+				"set:diter_out",
+				"trust:horst.diter-3"
+			],
+			"lines": [
+				{
+					"id": "s_diter_blurts_1",
+					"who": "diter",
+					"text": "Ему земля положена была!|Земля, а не верёвка!"
+				},
+				{
+					"id": "s_diter_blurts_2",
+					"who": "horst",
+					"text": "Утром поговорим.|Трезвыми.",
+					"fact": "diter_took_said"
+				}
+			]
+		},
+		{
+			"id": "mug_spilled",
+			"label": "Ной опрокинул кружку на Дитера",
+			"place": "campfire",
+			"chain_text": "Ной не дал Дитеру договорить",
+			"then": [
+				"set:diter_kept",
+				"clear:quarrel_on",
+				"trust:diter-1"
+			],
+			"lines": [
+				{
+					"id": "s_mug_spilled_1",
+					"who": "diter",
+					"text": "Да чтоб тебя! Весь мокрый!|Тьфу. Спать пойду."
+				}
+			]
+		},
+		{
+			"id": "sivy_goes",
+			"label": "Сивый идёт к телеге",
+			"at": "d4 22:00",
+			"if": [
+				"flag:ulrich_bound",
+				"!flag:ulrich_guarded",
+				"state:sivy.awake==1",
+				"!out:sivy"
+			],
+			"place": "cart",
+			"then": [
+				"set:sivy_at_cart"
+			],
+			"lines": [
+				{
+					"id": "s_sivy_goes_1",
+					"who": "sivy",
+					"text": "Пойдём, отец.|Про дочку поговорим.",
+					"fact": "sivy_at_cart"
+				}
+			]
+		},
+		{
+			"id": "ulrich_beaten",
+			"label": "Сивый бьёт Ульриха",
+			"at": "d4 22:25",
+			"if": [
+				"flag:sivy_at_cart",
+				"flag:ulrich_bound",
+				"!flag:ulrich_guarded"
+			],
+			"else": [
+				"clear:sivy_at_cart"
+			],
+			"place": "cart",
+			"chain_text": "Сивый избил Ульриха",
+			"then": [
+				"set:ulrich_beaten",
+				"clear:sivy_at_cart",
+				"trust:ulrich.horst-2",
+				"trust:ulrich-1",
+				"noise:ulrich,6"
+			],
+			"lines": [
+				{
+					"id": "s_ulrich_beaten_1",
+					"who": "sivy",
+					"text": "Молчишь? Ну молчи.|До утра далеко."
+				},
+				{
+					"id": "s_ulrich_beaten_2",
+					"who": "agnes",
+					"text": "Хватит. Слышишь? Хватит."
+				}
+			]
+		},
+		{
+			"id": "sivy_called_off",
+			"label": "Хорст отзывает Сивого",
+			"place": "cart",
+			"chain_text": "Хорст отозвал Сивого от заложника",
+			"then": [
+				"set:ulrich_guarded",
+				"clear:sivy_at_cart",
+				"trust:sivy-2",
+				"trust:ulrich+1"
+			],
+			"lines": [
+				{
+					"id": "s_sivy_called_off_1",
+					"who": "horst",
+					"text": "Сивый. Отошёл от телеги.|Он мой до воскресенья."
+				}
+			]
+		},
+		{
+			"id": "whistle_night",
+			"label": "Свист в лесу, пока все у костра",
+			"when": [
+				"time:d4 22:30-d4 22:50",
+				"!asleep",
+				"any:at:noah,campfire|at:noah,kitchen_tent|at:noah,yard|at:noah,forest_edge|at:noah,ford|at:noah,cart"
+			],
+			"thought": "Два раза. «Свой». Только все свои сидят у бочки.",
+			"then": [
+				"learn:whistle_copied"
+			]
+		},
+		{
+			"id": "ulrich_hears",
+			"label": "Ульрих слышит свист",
+			"at": "d4 22:40",
+			"if": [
+				"flag:ulrich_free"
+			],
+			"place": "campfire",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_ulrich_hears_1",
+					"who": "ulrich",
+					"text": "Это ваши свистят?|Ваши вон все. Тогда кто?",
+					"fact": "whistle_copied"
+				}
+			]
+		},
+		{
+			"id": "pia_goes",
+			"label": "Пия несёт вино на опушку",
+			"at": "d4 22:45",
+			"if": [
+				"!out:pia",
+				"!flag:pia_safe"
+			],
+			"place": "campfire",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_pia_goes_1",
+					"who": "pia",
+					"text": "Отнесу кому-нибудь.|Скучно тут с вами, пьяными."
+				}
+			]
+		},
+		{
+			"id": "feast_danger_on",
+			"label": "Они у самого лагеря",
+			"at": "d4 23:05",
+			"then": [
+				"set:feast_danger"
+			]
+		},
+		{
+			"id": "feast_finds_noah",
+			"label": "Ноя находят одного в темноте",
+			"when": [
+				"flag:feast_danger",
+				"!flag:shchuka_watches",
+				"!at:noah,edge_bush",
+				"any:at:noah,forest_edge|at:noah,wagon_edge|at:noah,ford_reeds"
+			],
+			"then": [
+				"die:feast_night,kind:goblin"
+			]
+		},
+		{
+			"id": "feast_witness",
+			"label": "Ной видит, кого они выбирают",
+			"when": [
+				"flag:feast_danger",
+				"at:noah,edge_bush"
+			],
+			"thought": "Они не режут. Стоят и смотрят, кто ушёл от огня один. Тот, что прямее всех, свистит. Два раза. Как наши.",
+			"then": [
+				"learn:feast_taken"
+			]
+		},
+		{
+			"id": "night_takes",
+			"label": "Кого забрали ночью",
+			"at": "d4 23:20",
+			"if": [
+				"flag:shchuka_watches"
 			],
 			"else_if": [
 				{
 					"if": [
-						"flag:goblin_body"
+						"flag:veronika_alone",
+						"!flag:veronika_safe",
+						"!out:veronika"
 					],
 					"then": [
-						"arc_end:truth"
+						"event:take_veronika"
 					]
 				},
 				{
 					"if": [
-						"flag:ulrich_warned",
-						"flag:horst_sickle"
+						"flag:diter_out",
+						"!out:diter"
 					],
 					"then": [
-						"arc_end:word"
+						"event:take_diter"
+					]
+				},
+				{
+					"if": [
+						"!flag:pia_safe",
+						"!out:pia",
+						"at:pia,forest_edge"
+					],
+					"then": [
+						"event:take_pia"
 					]
 				}
 			],
 			"else": [
-				"arc_end:cold"
+				"event:night_nobody"
 			],
 			"then": [
-				"arc_end:lie"
+				"event:night_nobody"
+			]
+		},
+		{
+			"id": "take_veronika",
+			"label": "Веронику забрали: она спала одна",
+			"place": "wagon_edge",
+			"chain_text": "Веронику забрали: она осталась одна",
+			"then": [
+				"set:taken_veronika",
+				"set:captive_held",
+				"out:veronika=captive"
+			]
+		},
+		{
+			"id": "take_pia",
+			"label": "Пию забрали: она ушла одна",
+			"place": "forest_edge",
+			"chain_text": "Пию забрали: она ушла одна",
+			"then": [
+				"set:taken_pia",
+				"set:captive_held",
+				"out:pia=captive"
+			]
+		},
+		{
+			"id": "take_diter",
+			"label": "Дитера убили: он сидел один",
+			"place": "ford",
+			"chain_text": "Дитера убили: он сидел один",
+			"then": [
+				"set:taken_diter",
+				"out:diter=dead"
+			]
+		},
+		{
+			"id": "night_nobody",
+			"label": "Никого не взяли",
+			"then": [
+				"set:nobody_taken"
+			]
+		},
+		{
+			"id": "feast_danger_off",
+			"label": "Они ушли",
+			"at": "d4 23:50",
+			"then": [
+				"clear:feast_danger",
+				"clear:feast_on"
+			]
+		},
+		{
+			"id": "captive_wakes",
+			"label": "Пленницу привели на стоянку",
+			"at": "d5 05:30",
+			"if": [
+				"flag:captive_held"
+			],
+			"then": [
+				"event:bring_veronika",
+				"event:bring_pia"
+			]
+		},
+		{
+			"id": "bring_veronika",
+			"label": "Вероника на стоянке",
+			"if": [
+				"flag:taken_veronika"
+			],
+			"then": [
+				"bring:veronika,lair_cage"
+			]
+		},
+		{
+			"id": "bring_pia",
+			"label": "Пия на стоянке",
+			"if": [
+				"flag:taken_pia"
+			],
+			"then": [
+				"bring:pia,lair_cage"
+			]
+		},
+		{
+			"id": "dawn_fri",
+			"label": "Утро пятницы",
+			"at": "d5 06:30",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "missing",
+			"label": "Утром считают людей",
+			"at": "d5 06:50",
+			"if": [
+				"flag:taken_veronika"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:taken_pia"
+					],
+					"then": [
+						"event:missing_pia"
+					]
+				},
+				{
+					"if": [
+						"flag:taken_diter"
+					],
+					"then": [
+						"event:missing_diter"
+					]
+				}
+			],
+			"else": [
+				"event:missing_none"
+			],
+			"then": [
+				"event:missing_veronika"
+			]
+		},
+		{
+			"id": "missing_veronika",
+			"label": "Вероники нет",
+			"place": "yard",
+			"then": [
+				"learn:feast_taken"
+			],
+			"lines": [
+				{
+					"id": "s_missing_veronika_1",
+					"who": "lia",
+					"text": "Вероники нет! И одеяло лежит!|А трава вся примята!",
+					"fact": "feast_taken"
+				},
+				{
+					"id": "s_missing_veronika_2",
+					"who": "matilda",
+					"text": "Это я её… Я ж её выгнала."
+				}
+			]
+		},
+		{
+			"id": "missing_pia",
+			"label": "Пии нет",
+			"place": "yard",
+			"then": [
+				"learn:feast_taken"
+			],
+			"lines": [
+				{
+					"id": "s_missing_pia_1",
+					"who": "lia",
+					"text": "Пия где? Пия!|Кувшин на опушке валяется, а её нет!",
+					"fact": "feast_taken"
+				},
+				{
+					"id": "s_missing_pia_2",
+					"who": "matilda",
+					"text": "Говорила же. Не ходи одна."
+				}
+			]
+		},
+		{
+			"id": "missing_diter",
+			"label": "Дитера нашли в камышах",
+			"place": "yard",
+			"then": [
+				"learn:feast_taken"
+			],
+			"lines": [
+				{
+					"id": "s_missing_diter_1",
+					"who": "patrol_1",
+					"text": "Дитер! В камышах!|Холодный уже.",
+					"fact": "feast_taken"
+				},
+				{
+					"id": "s_missing_diter_2",
+					"who": "sivy",
+					"text": "Со спины. Даже не обернулся."
+				}
+			]
+		},
+		{
+			"id": "missing_none",
+			"label": "Все на месте, а следы свежие",
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_missing_none_1",
+					"who": "shchuka",
+					"text": "Ходили вокруг. Всю ночь.|Никого не взяли.",
+					"fact": "tracks_fresh"
+				},
+				{
+					"id": "s_missing_none_2",
+					"who": "horst",
+					"text": "Тогда найди, откуда ходили."
+				}
+			]
+		},
+		{
+			"id": "rope_untied",
+			"label": "Утром находят развязанную верёвку",
+			"at": "d5 07:00",
+			"if": [
+				"flag:ulrich_fled"
+			],
+			"place": "yard",
+			"then": [
+				"count:camp_suspicion+2"
+			],
+			"lines": [
+				{
+					"id": "s_rope_untied_1",
+					"who": "sivy",
+					"text": "Верёвка целая.|Не перегрыз. Развязали."
+				},
+				{
+					"id": "s_rope_untied_2",
+					"who": "horst",
+					"text": "Кто-то у меня добрый.|Узнаю кто."
+				}
+			]
+		},
+		{
+			"id": "party_call",
+			"label": "Хорст посылает по следу",
+			"at": "d5 07:20",
+			"if": [
+				"!out:shchuka"
+			],
+			"place": "yard",
+			"task": {
+				"text": "Идти по следу за Щукой",
+				"until": "d5 17:00",
+				"done": [
+					"any:flag:party_back|flag:lair_done"
+				]
+			},
+			"then": [
+				"set:party_on",
+				"item_give:bread"
+			],
+			"lines": [
+				{
+					"id": "s_party_call_1",
+					"who": "horst",
+					"text": "Щука. Берёшь кого трезвого и идёшь по следу.|И малого. Он глазастый.",
+					"fact": "party_goes"
+				},
+				{
+					"id": "s_party_call_2",
+					"who": "shchuka",
+					"text": "Держи хлеб. И держись за мной."
+				}
+			]
+		},
+		{
+			"id": "party_leaves",
+			"label": "Уходят в лес",
+			"at": "d5 08:00",
+			"if": [
+				"flag:party_on",
+				"at:shchuka,yard"
+			],
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_party_leaves_1",
+					"who": "shchuka",
+					"text": "Пошли.|Говорить тихо, ступать за мной."
+				}
+			]
+		},
+		{
+			"id": "left_behind",
+			"label": "Ной не пошёл со Щукой",
+			"when": [
+				"time:d5 09:00-d5 11:00",
+				"near:yon,noah",
+				"!near:shchuka,noah"
+			],
+			"place": "kitchen_tent",
+			"then": [
+				"trust:yon-1",
+				"trust:shchuka-1"
+			],
+			"lines": [
+				{
+					"id": "s_left_behind_1",
+					"who": "yon",
+					"text": "Тебя с ними послали. Чего тут трёшься?|Котёл чисти тогда."
+				}
+			]
+		},
+		{
+			"id": "rag_hangs",
+			"label": "Лоскут на ветке",
+			"at": "d5 04:00",
+			"then": [
+				"object:fork_rag=hanging"
+			]
+		},
+		{
+			"id": "fork_talk",
+			"label": "Щука на развилке",
+			"when": [
+				"at:shchuka,trail_fork",
+				"near:shchuka,noah"
+			],
+			"place": "trail_fork",
+			"thought": "Лоскут висит ровно там, где его видно.",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_fork_talk_1",
+					"who": "shchuka",
+					"text": "Туда — трава примята, но еле видно.|А туда — вот. Лоскут на ветке. К деревне.",
+					"fact": "trail_two_ways"
+				}
+			]
+		},
+		{
+			"id": "fork_decides",
+			"label": "Куда пошёл Щука",
+			"at": "d5 10:05",
+			"if": [
+				"flag:party_on",
+				"flag:true_trail"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:party_on",
+						"flag:ulrich_free",
+						"trust:ulrich>=2"
+					],
+					"then": [
+						"set:true_trail",
+						"event:ulrich_sees_knot"
+					]
+				},
+				{
+					"if": [
+						"flag:party_on"
+					],
+					"then": [
+						"event:fork_false"
+					]
+				}
+			],
+			"then": [
+				"event:fork_true"
+			]
+		},
+		{
+			"id": "ulrich_sees_knot",
+			"label": "Ульрих узнаёт чужой узел",
+			"place": "trail_fork",
+			"chain_text": "Ульрих разглядел узел",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_ulrich_sees_knot_1",
+					"who": "ulrich",
+					"text": "Стойте.|Это завязано. Кто бежит, тот узлов не вяжет.",
+					"fact": "rag_tied"
+				},
+				{
+					"id": "s_ulrich_sees_knot_2",
+					"who": "shchuka",
+					"text": "Значит, туда, где еле видно."
+				}
+			]
+		},
+		{
+			"id": "fork_true",
+			"label": "Щука идёт по настоящему следу",
+			"place": "trail_fork",
+			"chain_text": "Щука не поверил лоскуту",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_fork_true_1",
+					"who": "shchuka",
+					"text": "Туда, где еле видно.|И рот на замок."
+				}
+			]
+		},
+		{
+			"id": "fork_false",
+			"label": "Щука идёт за лоскутом",
+			"place": "trail_fork",
+			"chain_text": "Щука пошёл за лоскутом",
+			"then": [
+				"set:false_trail"
+			],
+			"lines": [
+				{
+					"id": "s_fork_false_1",
+					"who": "shchuka",
+					"text": "К деревне, значит.|Плохо. Хорсту понравится."
+				}
+			]
+		},
+		{
+			"id": "false_find",
+			"label": "У огородов находят подброшенное",
+			"at": "d5 11:20",
+			"if": [
+				"flag:false_trail"
+			],
+			"place": "false_end",
+			"chain_text": "У деревни нашли подброшенный рукав",
+			"then": [
+				"set:false_proof",
+				"learn:false_find"
+			],
+			"lines": [
+				{
+					"id": "s_false_find_1",
+					"who": "shchuka",
+					"text": "Вот. Под самым плетнём.|Рукав. Наш.",
+					"fact": "false_find"
+				}
+			]
+		},
+		{
+			"id": "lair_found",
+			"label": "Стоянка",
+			"when": [
+				"at:shchuka,lair_rim",
+				"at:noah,lair_rim"
+			],
+			"place": "lair_rim",
+			"thought": "Прямо не пройти. Тот, что сидит лицом сюда, увидит. Стороной, дальше деревьев.",
+			"then": [
+				"set:lair_known",
+				"learn:lair_place"
+			],
+			"lines": [
+				{
+					"id": "s_lair_found_1",
+					"who": "shchuka",
+					"text": "Ложись.|Четверо сидят. Остальные дрыхнут в норах. День — их ночь.",
+					"fact": "lair_place"
+				},
+				{
+					"id": "s_lair_found_2",
+					"who": "shchuka",
+					"text": "До двух смотрим.|Потом идём разом.",
+					"fact": "raid_at_two"
+				}
+			]
+		},
+		{
+			"id": "lair_known_alone",
+			"label": "Щука нашёл стоянку без Ноя",
+			"at": "d5 11:00",
+			"if": [
+				"flag:true_trail",
+				"at:shchuka,lair_rim"
+			],
+			"then": [
+				"set:lair_known"
+			]
+		},
+		{
+			"id": "lair_wakes",
+			"label": "Гоблины у огня",
+			"when": [
+				"time:d5 06:00-d5 20:00",
+				"at:noah,lair_rim",
+				"!flag:lair_done",
+				"at:shchuka,lair_rim"
+			],
+			"then": [
+				"start_combat:lair"
+			]
+		},
+		{
+			"id": "lair_wakes_alone",
+			"label": "Гоблины у огня, а Ной один",
+			"when": [
+				"time:d5 06:00-d5 20:00",
+				"any:at:noah,lair|at:noah,lair_cage|at:noah,lair_heap",
+				"!flag:lair_done",
+				"!at:shchuka,lair_rim",
+				"!flag:raid_on"
+			],
+			"then": [
+				"start_combat:lair_alone"
+			]
+		},
+		{
+			"id": "lair_night",
+			"label": "Ночью на стоянке не спят",
+			"when": [
+				"any:daypart:night|daypart:deep_night",
+				"any:at:noah,lair|at:noah,lair_cage|at:noah,lair_heap|at:noah,lair_rim"
+			],
+			"then": [
+				"die:feast_night,kind:goblin"
+			]
+		},
+		{
+			"id": "cage_seen",
+			"label": "Ной видит пленницу",
+			"when": [
+				"at:noah,lair_cage",
+				"flag:captive_held",
+				"!flag:captive_free"
+			],
+			"thought": "Руки за спиной, лицо в грязи. Живая. Смотрит на меня и мотает головой: тихо.",
+			"then": []
+		},
+		{
+			"id": "buckets_seen",
+			"label": "Вёдра в ряд",
+			"when": [
+				"at:noah,lair_heap"
+			],
+			"thought": "Вёдра. Полные, в ряд, ручками в одну сторону. Так ставлю я.",
+			"then": []
+		},
+		{
+			"id": "captive_cut",
+			"label": "Пленница на воле",
+			"place": "lair_cage",
+			"chain_text": "Ной развязал пленницу",
+			"then": [
+				"set:captive_free",
+				"clear:captive_held",
+				"set:lair_done",
+				"event_in:10,captive_walks",
+				"event:cut_veronika",
+				"event:cut_pia"
+			]
+		},
+		{
+			"id": "cut_veronika",
+			"label": "Вероника шепчет",
+			"if": [
+				"flag:taken_veronika"
+			],
+			"place": "lair_cage",
+			"then": [
+				"trust:veronika+3"
+			],
+			"lines": [
+				{
+					"id": "s_cut_veronika_1",
+					"who": "veronika",
+					"text": "Там ещё бабы были. Деревенские.|Увели до света. Живых.",
+					"fact": "girls_alive"
+				}
+			]
+		},
+		{
+			"id": "cut_pia",
+			"label": "Пия шепчет",
+			"if": [
+				"flag:taken_pia"
+			],
+			"place": "lair_cage",
+			"then": [
+				"trust:pia+3"
+			],
+			"lines": [
+				{
+					"id": "s_cut_pia_1",
+					"who": "pia",
+					"text": "Тут ещё были. Деревенские.|Их дальше погнали. Живых, малой.",
+					"fact": "girls_alive"
+				}
+			]
+		},
+		{
+			"id": "captive_walks",
+			"label": "Пленница уходит к лагерю",
+			"then": [
+				"set:captive_home"
+			]
+		},
+		{
+			"id": "raid",
+			"label": "Щука ждать больше не будет",
+			"at": "d5 14:00",
+			"if": [
+				"flag:lair_known",
+				"!flag:lair_done",
+				"any:near:shchuka,noah|at:noah,lair_rim|at:noah,lair|at:noah,lair_cage|at:noah,lair_heap|at:noah,lair_south"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:lair_known",
+						"!flag:lair_done"
+					],
+					"then": [
+						"event:raid_far"
+					]
+				}
+			],
+			"then": [
+				"set:raid_on",
+				"event:raid_called"
+			]
+		},
+		{
+			"id": "raid_called",
+			"label": "Идут все",
+			"place": "lair_rim",
+			"chain_text": "Щука повёл всех на стоянку",
+			"then": [
+				"set:raid_on"
+			],
+			"lines": [
+				{
+					"id": "s_raid_called_1",
+					"who": "shchuka",
+					"text": "Всё. Дальше ждать — проснутся.|Идём разом."
+				}
+			]
+		},
+		{
+			"id": "raid_far",
+			"label": "Чем кончилось на стоянке без Ноя",
+			"if": [
+				"!flag:lair_done",
+				"atleast:2:flag:ulrich_free|!out:gans|!out:diter"
+			],
+			"else": [
+				"event:lair_lost"
+			],
+			"then": [
+				"event:lair_won"
+			]
+		},
+		{
+			"id": "raid_late",
+			"label": "Налёт кончился",
+			"at": "d5 15:10",
+			"if": [
+				"flag:raid_on",
+				"!flag:lair_done"
+			],
+			"then": [
+				"event:lair_lost"
+			]
+		},
+		{
+			"id": "lair_won",
+			"label": "Стоянка взята",
+			"if": [
+				"!flag:lair_beaten"
+			],
+			"chain_text": "Стоянку взяли",
+			"then": [
+				"set:lair_done",
+				"set:lair_beaten",
+				"set:goblin_body",
+				"event:free_captive"
+			]
+		},
+		{
+			"id": "free_captive",
+			"label": "Пленницу отбили",
+			"if": [
+				"flag:captive_held"
+			],
+			"then": [
+				"set:captive_free",
+				"clear:captive_held",
+				"set:captive_home",
+				"learn:girls_alive"
+			]
+		},
+		{
+			"id": "lair_lost",
+			"label": "Отбиться не вышло",
+			"if": [
+				"!flag:lair_done"
+			],
+			"chain_text": "Со стоянки пришлось уйти",
+			"then": [
+				"set:lair_done",
+				"set:lair_alarmed",
+				"event:captive_gone"
+			]
+		},
+		{
+			"id": "captive_gone",
+			"label": "Пленницу увели дальше",
+			"if": [
+				"flag:captive_held"
+			],
+			"then": [
+				"clear:captive_held",
+				"set:captive_lost",
+				"event:gone_veronika",
+				"event:gone_pia"
+			]
+		},
+		{
+			"id": "gone_veronika",
+			"label": "Веронику увели",
+			"if": [
+				"flag:taken_veronika"
+			],
+			"then": [
+				"out:veronika=captive"
+			]
+		},
+		{
+			"id": "gone_pia",
+			"label": "Пию увели",
+			"if": [
+				"flag:taken_pia"
+			],
+			"then": [
+				"out:pia=captive"
+			]
+		},
+		{
+			"id": "home_no_shchuka",
+			"label": "Щука не вернулся",
+			"at": "d5 17:05",
+			"if": [
+				"flag:party_on",
+				"out:shchuka==dead"
+			],
+			"place": "yard",
+			"chain_text": "Щука остался в лесу",
+			"then": [
+				"set:party_back"
+			],
+			"lines": [
+				{
+					"id": "s_home_no_shchuka_1",
+					"who": "lia",
+					"text": "Щуки нет… Они без Щуки идут!"
+				},
+				{
+					"id": "s_home_no_shchuka_2",
+					"who": "horst",
+					"text": "Считайте, кто остался.|Потом скажете, сколько было тех."
+				}
+			]
+		},
+		{
+			"id": "party_home",
+			"label": "Щука докладывает",
+			"at": "d5 17:10",
+			"if": [
+				"flag:party_on",
+				"flag:captive_free"
+			],
+			"else_if": [
+				{
+					"if": [
+						"flag:party_on",
+						"out:shchuka==dead"
+					],
+					"then": [
+						"set:party_back"
+					]
+				},
+				{
+					"if": [
+						"flag:party_on",
+						"flag:false_proof"
+					],
+					"then": [
+						"set:party_back",
+						"event:home_false"
+					]
+				},
+				{
+					"if": [
+						"flag:party_on",
+						"flag:lair_beaten"
+					],
+					"then": [
+						"set:party_back",
+						"event:home_won"
+					]
+				},
+				{
+					"if": [
+						"flag:party_on",
+						"flag:lair_known"
+					],
+					"then": [
+						"set:party_back",
+						"event:home_seen"
+					]
+				}
+			],
+			"else": [
+				"set:party_back",
+				"event:home_empty"
+			],
+			"then": [
+				"set:party_back",
+				"event:home_alive"
+			]
+		},
+		{
+			"id": "home_alive",
+			"label": "Она говорит при всех",
+			"place": "yard",
+			"chain_text": "Живая вернулась и сказала, кто это был",
+			"then": [
+				"set:living_word",
+				"event:home_veronika",
+				"event:home_pia"
+			]
+		},
+		{
+			"id": "home_veronika",
+			"label": "Вероника говорит при всех",
+			"if": [
+				"flag:taken_veronika"
+			],
+			"place": "yard",
+			"then": [
+				"trust:horst+1"
+			],
+			"lines": [
+				{
+					"id": "s_home_veronika_1",
+					"who": "veronika",
+					"text": "Не мужики это. Мне по плечо!|И деревенские бабы у них. Живые.",
+					"fact": "girls_alive"
+				},
+				{
+					"id": "s_home_veronika_2",
+					"who": "horst",
+					"text": "Повтори.|Медленно."
+				}
+			]
+		},
+		{
+			"id": "home_pia",
+			"label": "Пия говорит при всех",
+			"if": [
+				"flag:taken_pia"
+			],
+			"place": "yard",
+			"then": [
+				"trust:horst+1"
+			],
+			"lines": [
+				{
+					"id": "s_home_pia_1",
+					"who": "pia",
+					"text": "Мелкие, зелёные, вонючие!|И бабы деревенские у них. Живые!",
+					"fact": "girls_alive"
+				},
+				{
+					"id": "s_home_pia_2",
+					"who": "horst",
+					"text": "Повтори.|Медленно."
+				}
+			]
+		},
+		{
+			"id": "home_false",
+			"label": "Рукав из-под плетня",
+			"place": "yard",
+			"then": [
+				"trust:horst.ulrich-2"
+			],
+			"lines": [
+				{
+					"id": "s_home_false_1",
+					"who": "shchuka",
+					"text": "Рукав. У самых огородов.|Мне это не нравится, Хорст."
+				},
+				{
+					"id": "s_home_false_2",
+					"who": "horst",
+					"text": "Наш рукав под их плетнём.|Хватит."
+				},
+				{
+					"id": "s_home_false_3",
+					"who": "sivy",
+					"text": "Факелы стоят. Сорок штук."
+				}
+			]
+		},
+		{
+			"id": "home_won",
+			"label": "Стоянку взяли, а толку мало",
+			"place": "yard",
+			"then": [
+				"trust:horst+1"
+			],
+			"lines": [
+				{
+					"id": "s_home_won_1",
+					"who": "shchuka",
+					"text": "Была стоянка. Теперь нет.|Остальные ушли дальше, со всем добром.",
+					"fact": "lair_place"
+				},
+				{
+					"id": "s_home_won_2",
+					"who": "horst",
+					"text": "Значит, гоблины.|Тогда кто им показал, где мы спим?"
+				}
+			]
+		},
+		{
+			"id": "home_seen",
+			"label": "Стоянку видели и ушли",
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_home_seen_1",
+					"who": "shchuka",
+					"text": "Стоянка на закат. Дюжина и больше.|Втроём там делать нечего.",
+					"fact": "lair_place"
+				},
+				{
+					"id": "s_home_seen_2",
+					"who": "horst",
+					"text": "Видел — не показал.|Мне нужно в руки."
+				}
+			]
+		},
+		{
+			"id": "home_empty",
+			"label": "По следу никто не ходил",
+			"place": "yard",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_home_empty_1",
+					"who": "horst",
+					"text": "Значит, след остыл.|Обойдёмся тем, что есть."
+				}
+			]
+		},
+		{
+			"id": "court_word",
+			"label": "Хорст объявляет суд",
+			"at": "d5 20:20",
+			"if": [
+				"at:horst,campfire"
+			],
+			"place": "campfire",
+			"then": [
+				"set:court_called"
+			],
+			"lines": [
+				{
+					"id": "s_court_word_1",
+					"who": "horst",
+					"text": "Завтра суд.|Кого — скажу утром. Не разбегаться.",
+					"fact": "court_tomorrow"
+				},
+				{
+					"id": "s_court_word_2",
+					"who": "yon",
+					"text": "Монету на то, что деревенского."
+				}
+			]
+		},
+		{
+			"id": "court_noah",
+			"label": "Ной думает о суде",
+			"when": [
+				"flag:court_called",
+				"at:noah,campfire"
+			],
+			"thought": "Он уже знает кого. Он всегда сначала знает, а потом судит.",
+			"then": []
+		},
+		{
+			"id": "probe_end",
+			"label": "Конец пробы",
+			"at": "d6 00:30",
+			"if": [
+				"flag:living_word"
+			],
+			"else_if": [
+				{
+					"if": [
+						"any:flag:scarf_horst|flag:scarf_ulrich|flag:lair_beaten"
+					],
+					"then": [
+						"arc_end:thing"
+					]
+				},
+				{
+					"if": [
+						"flag:false_proof"
+					],
+					"then": [
+						"arc_end:false"
+					]
+				},
+				{
+					"if": [
+						"flag:nobody_taken"
+					],
+					"then": [
+						"arc_end:whole"
+					]
+				}
+			],
+			"else": [
+				"arc_end:lost"
+			],
+			"then": [
+				"arc_end:alive"
+			]
+		},
+		{
+			"id": "scarf_only",
+			"label": "Дело сделано: пленных тут нет",
+			"if": [
+				"!flag:captive_held"
+			],
+			"then": [
+				"set:lair_done"
+			]
+		},
+		{
+			"id": "scarf_given",
+			"label": "Ульрих держит платок",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_scarf_given_1",
+					"who": "ulrich",
+					"text": "Она в нём хлеб носила.|Веди. Хоть сейчас веди."
+				}
+			]
+		},
+		{
+			"id": "scarf_shown",
+			"label": "Хорст держит платок",
+			"then": [],
+			"lines": [
+				{
+					"id": "s_scarf_shown_1",
+					"who": "horst",
+					"text": "Бабий. Не наш.|Где взял?"
+				},
+				{
+					"id": "s_scarf_shown_2",
+					"who": "horst",
+					"text": "Ладно. Спрячь.|И никому, пока я не скажу."
+				}
 			]
 		},
 		{

@@ -100,8 +100,6 @@ func test_sober_guard_holds_and_village_sees_the_body() -> void:
 	_to(3, 13)
 	assert_eq(str(WorldState.npcs["gans"]["out"]), "")
 	assert_true(_flag("goblin_body") and _flag("ulrich_free") and not _flag("ulrich_bound"))
-	_to(4, 1)
-	assert_eq(WorldState.arc_outcome, "truth")
 
 
 func test_hidden_sickle_leaves_nobody_to_blame() -> void:
@@ -239,8 +237,6 @@ func test_night_talk_turns_the_parley() -> void:
 	assert_true(_flag("ulrich_warned"))
 	_to(3, 12, 30)
 	assert_true(_flag("horst_sickle") and _flag("ulrich_free") and not _flag("ulrich_bound"))
-	_to(4, 1)
-	assert_eq(WorldState.arc_outcome, "word")
 
 
 func test_tuesday_finds_the_bodies_and_keeps_going() -> void:

@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: вечер понедельника, вторник и среда (#566, #578). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"actions": [
 		{
 			"id": "take_wine",
@@ -800,6 +800,192 @@
 				{
 					"if": [],
 					"text": "Найдут у меня — не поверят, что спасал."
+				}
+			]
+		},
+		{
+			"id": "spill_mug",
+			"verb": "",
+			"label": "Опрокинуть кружку на Дитера",
+			"target": "npc:diter",
+			"requires": [
+				"flag:quarrel_on",
+				"!flag:diter_kept"
+			],
+			"effects": [
+				"event:mug_spilled"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Мокрый и злой — зато молчит."
+				}
+			]
+		},
+		{
+			"id": "take_pia_jug",
+			"verb": "",
+			"label": "Забрать у Пии кувшин",
+			"target": "npc:pia",
+			"requires": [
+				"time:d4 21:00-d4 23:15",
+				"flag:feast_on",
+				"!flag:pia_safe"
+			],
+			"effects": [
+				"set:pia_safe",
+				"item_give:wine_jug"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Скажу, что сам отнесу. Нести никому не буду."
+				}
+			]
+		},
+		{
+			"id": "untie_ulrich",
+			"verb": "",
+			"label": "Развязать Ульриха",
+			"target": "npc:ulrich",
+			"requires": [
+				"flag:ulrich_bound",
+				"any:daypart:evening|daypart:night|daypart:deep_night",
+				"!flag:sivy_at_cart"
+			],
+			"effects": [
+				"clear:ulrich_bound",
+				"set:ulrich_fled",
+				"trust:ulrich+3"
+			],
+			"duration": 4,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Он уйдёт за брод. А верёвка останется, и её найдут."
+				}
+			]
+		},
+		{
+			"id": "look_rag",
+			"verb": "",
+			"label": "Рассмотреть лоскут",
+			"target": "zone:trail_fork",
+			"requires": [
+				"object:fork_rag==hanging",
+				"!fact:rag_tied"
+			],
+			"effects": [
+				"learn:rag_tied"
+			],
+			"duration": 4,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Щука торопится. Мне нужно немного времени."
+				}
+			]
+		},
+		{
+			"id": "cut_captive",
+			"verb": "",
+			"label": "Развязать верёвки",
+			"target": "zone:lair_cage",
+			"requires": [
+				"flag:captive_held"
+			],
+			"effects": [
+				"event:captive_cut"
+			],
+			"duration": 5,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Узел мокрый. Быстро не выйдет."
+				}
+			]
+		},
+		{
+			"id": "take_scarf",
+			"verb": "",
+			"label": "Вытащить из кучи платок",
+			"target": "zone:lair_heap",
+			"requires": [
+				"!item:greta_scarf",
+				"!flag:scarf_taken"
+			],
+			"effects": [
+				"item_give:greta_scarf",
+				"set:scarf_taken",
+				"learn:greta_was_here",
+				"event:scarf_only"
+			],
+			"duration": 3,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Чулки, гребни, фартук. И светлый волос на платке."
+				}
+			]
+		},
+		{
+			"id": "scarf_ulrich",
+			"verb": "",
+			"label": "Отдать Ульриху платок",
+			"target": "npc:ulrich",
+			"requires": [
+				"item:greta_scarf"
+			],
+			"effects": [
+				"item_take:greta_scarf",
+				"set:scarf_ulrich",
+				"trust:ulrich+3",
+				"event:scarf_given"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Он узнает. Он один и узнает."
+				}
+			]
+		},
+		{
+			"id": "scarf_horst",
+			"verb": "",
+			"label": "Показать Хорсту платок",
+			"target": "npc:horst",
+			"requires": [
+				"item:greta_scarf"
+			],
+			"effects": [
+				"set:scarf_horst",
+				"trust:horst+1",
+				"event:scarf_shown"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Это можно подержать."
 				}
 			]
 		}

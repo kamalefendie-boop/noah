@@ -202,32 +202,6 @@
 		},
 		{
 			"participants": {
-				"dir": "down",
-				"level": "-3",
-				"other": "laska",
-				"relation": "trust",
-				"who": "matilda"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8720,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "up",
-				"level": "2",
-				"other": "laska",
-				"relation": "fear",
-				"who": "matilda"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 8720,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
 				"item": "firewood",
 				"who": "noah"
 			},
@@ -604,6 +578,14 @@
 				},
 				"t": "idler_shouted_at"
 			},
+			"tpl:night_rummage:0": {
+				"cast": {
+					"owner": "horst",
+					"thief": "veronika"
+				},
+				"t": "night_rummage",
+				"until": 12320
+			},
 			"tpl:old_debt:0": {
 				"cast": {
 					"debtor": "sivy",
@@ -621,16 +603,20 @@
 		"notice": 0,
 		"plan": [
 			[
-				21920,
-				"tpl:drunk_brawl:0"
-			],
-			[
 				27960,
 				"tpl:idler_shouted_at:0"
 			],
 			[
 				32400,
 				"tpl:bad_omen:0"
+			],
+			[
+				54800,
+				"tpl:old_debt:0"
+			],
+			[
+				56480,
+				"tpl:drunk_brawl:0"
 			]
 		]
 	},
@@ -641,7 +627,7 @@
 		"stay": 11
 	},
 	"event_queue": [],
-	"fingerprint": "4ba8106fb34b2d01c85dad8ad1d574b7717d20105a705297aa0b90f2b5c30985",
+	"fingerprint": "5d1806a9f24b7c63afac36d9770a38e067153a189d99b7a2494de49283c9bda1",
 	"fired_once": [
 		"hanged_seen",
 		"stone_ford"
@@ -1539,7 +1525,9 @@
 	},
 	"objects": {
 		"edge_sickle": "taken",
+		"fork_rag": "none",
 		"guard_spear": "ok",
+		"lair_buckets": "full",
 		"supper_pot": "ok",
 		"watch_wine": "gone",
 		"water_barrel": "full",
@@ -1579,12 +1567,6 @@
 			},
 			"villager_1": {
 				"fear": 1
-			}
-		},
-		"matilda": {
-			"laska": {
-				"fear": 2,
-				"trust": -3
 			}
 		},
 		"patrol_1": {

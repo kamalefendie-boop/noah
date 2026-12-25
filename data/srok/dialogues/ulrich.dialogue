@@ -12,6 +12,9 @@ using World
 - Грета. Её зовут Грета. [if check("fact:greta_missing") and check("trust:ulrich<=0") /] [#fact, #uses=greta_missing] [ID:s_ulrich_name] => name
 - Часовых убили не ваши. И серп подбросили. [if check("fact:sickle_planted") /] [#fact, #risky, #uses=sickle_planted] [ID:s_ulrich_planted] => planted
 - Я снял с Косого сапоги. [if check("flag:boots_seen") /] [ID:s_ulrich_boots] => boots
+- Грета жива. Их увели дальше. [if check("fact:girls_alive") /] [#fact, #risky, #uses=girls_alive] [ID:s_ulrich_alive] => alive
+- Сегодня ночью к тебе придёт Сивый. [if check("fact:sivy_at_cart") and check("flag:ulrich_bound") and check("time:d3 13:00-d4 22:00") /] [#fact, #uses=sivy_at_cart] [ID:s_ulrich_sivy] => sivy
+- Тебе от женщины в сером. Хлеб. [if check("flag:sister_gave") and not check("flag:bread_given") /] [ID:s_ulrich_bread] => bread
 - Ничего. [ID:s_ulrich_bye] => END
 
 ~ eat
@@ -53,4 +56,33 @@ do apply("set:ulrich_wants_proof")
 Ульрих: Видел.
 Ульрих: Ему они не нужны. А тебе зима. Только с нашего берега это не так выглядит.
 do apply("trust:ulrich+1")
+=> END
+
+~ alive
+Ульрих: Ты её видел? [#mood=afraid]
+- Нет. Сказали те, кто видел. [if check("any:flag:captive_free|flag:lair_beaten") /] [ID:s_ulrich_alive_true]
+	do apply("trust:ulrich+2")
+	=> hope
+- Просто знаю. [ID:s_ulrich_alive_know] => not_enough
+
+~ hope
+Ульрих: Жива… Слышишь, лес? Жива.
+Ульрих: Скажи своему Хорсту: я пойду первым. Хоть на верёвке.
+=> END
+
+~ not_enough
+Ульрих: Не надо так, парень. [#mood=sad]
+Ульрих: Так говорят, когда жалеют. Принеси хоть нитку от неё.
+=> END
+
+~ sivy
+Ульрих: Пусть приходит. Мне сказать нечего, а ему и слушать не надо.
+Ульрих: Ты Хорсту скажи. Не ради меня. Ему я живой дороже.
+=> END
+
+~ bread
+Ульрих: Марта… Она одна сюда и ходит.
+Ульрих: На, отломи. Ты тоньше меня.
+do apply("set:bread_given")
+do apply("trust:ulrich+2")
 => END

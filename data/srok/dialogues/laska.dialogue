@@ -1,0 +1,37 @@
+# Ласка (арка «Срок», проба; #628)
+# who: laska
+# label: Заговорить
+using World
+
+~ start
+Ласка: Если просить — нет. Если отдать — положи туда.
+- Это не бельё. [if check("fact:laska_packs") and not check("flag:laska_owes") and not check("flag:laska_told") /] [#leverage, #uses=laska_packs] [ID:s_laska_linen] => linen
+- Денег правда на две недели? [if check("fact:money_two_weeks") /] [#fact, #risky, #uses=money_two_weeks] [ID:s_laska_weeks] => weeks
+- Ничего. [ID:s_laska_bye] => END
+
+~ linen
+Ласка: Тише. [#mood=afraid]
+Ласка: Чего ты хочешь?
+- Ничего. Я не скажу. [ID:s_laska_nothing]
+	do apply("set:laska_owes")
+	do apply("trust:laska+2")
+	=> owes
+- Хлеба. [ID:s_laska_bread]
+	do apply("item_give:bread")
+	do apply("set:laska_owes")
+	=> paid
+
+~ owes
+Ласка: Так не бывает. Все чего-то хотят.
+Ласка: Ладно. Когда побегут — беги к моей телеге. Один раз.
+=> END
+
+~ paid
+Ласка: Дёшево берёшь. Запомни: тайна стоит дороже, пока её не съели.
+=> END
+
+~ weeks
+Ласка: Кто тебе сказал? [#mood=wary]
+Ласка: Две недели — это если никто не ест. Иди работай.
+do apply("trust:laska-1")
+=> END
