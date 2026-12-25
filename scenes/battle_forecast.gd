@@ -162,7 +162,7 @@ static func knife(uid: String, mode: String) -> Dictionary:
 		return {}
 	var u: Dictionary = c["units"][uid]
 	var pin: bool = mode in ["arm", "leg"]
-	var wounds: int = 0 if pin else int(CombatStrikes._blow_kind(c, uid, Combat.NOAH)["n"])
+	var wounds: int = 0 if pin else CombatStrikes.throw_wounds(c, uid)
 	var killed: bool = int(u["wounds"]) + wounds >= int(u["wounds_max"])
 	var light: bool = CombatStrikes._armor_vs(c, uid, Combat.NOAH) == "light" and int(u["lost"]) == 0
 	var can_pin: bool = str(u["armor"]) != "plate"

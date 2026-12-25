@@ -66,7 +66,7 @@ const WHY: Dictionary[String, String] = {
 }
 ## Что случилось с бойцом — знаком над ним. Слова нет здесь — остаётся словом.
 const EVENTS: Dictionary[String, Array] = {
-	"ранен": ["drop", BLOOD], "в спину": ["drop", BLOOD], "убит": ["death", RED],
+	"ранен": ["drop", BLOOD], "убит": ["death", RED],
 	"броня": ["shield", PALE], "не берёт": ["shield", PALE], "отскочил": ["shield", PALE], "мимо": ["miss", PALE],
 	"пригвождён": ["action_spent", JADE], "оглушён": ["action_spent", JADE], "без сил": ["breath", GOLD],
 	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],

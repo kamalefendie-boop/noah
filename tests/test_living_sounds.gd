@@ -128,7 +128,7 @@ func test_whose_voice_in_a_fight() -> void:
 			"w": {"kind": "human", "woman": true}}}
 	assert_eq(Sfx.life.voice_event("g", "ранен"), "cry_goblin_hurt")
 	assert_eq(Sfx.life.voice_event("m", "убит"), "cry_man_dead")
-	assert_eq(Sfx.life.voice_event("w", "в спину"), "cry_woman_hurt")
+	assert_eq(Sfx.life.voice_event("w", "ранен"), "cry_woman_hurt")
 	assert_eq(Sfx.life.voice_event(Combat.NOAH, "ранен"), "cry_noah_hurt")
 	assert_eq(Sfx.life.voice_event(Combat.NOAH, "убит"), "", "смерть Ноя — своим звуком возврата")
 	assert_eq(Sfx.life.voice_event("g", "броня"), "")
