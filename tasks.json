@@ -349,7 +349,7 @@
       "issue": 647,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/world_view.gd",
@@ -365,9 +365,10 @@
         "tests/test_combat_motion.gd",
         "tests/test_combat_show.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T13:24:41+00:00",
-      "slot": true
+      "note": "0e77379f. Не сливать до «да» автора по видео. Чужой ход короче на 31 %, мир не тронут",
+      "updated": "2026-12-25T13:25:08+00:00",
+      "slot": true,
+      "pr": 656
     },
     "NO-648": {
       "title": "Бой: отмена шага",
