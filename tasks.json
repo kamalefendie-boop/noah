@@ -341,7 +341,19 @@
       "issue": 669,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "scenes/fight_poses.gd",
+        "scenes/fight_poses.gd.uid",
+        "scenes/main.gd",
+        "core/combat_push.gd",
+        "tests/test_fight_poses.gd",
+        "tests/test_fight_poses.gd.uid",
+        "tests/test_combat_push.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-25T22:28:44+00:00"
     }
   }
 }
