@@ -214,6 +214,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-636": {
+      "title": "Миг смерти на клетке: кадр удара с застывшей кровью",
+      "issue": 636,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
