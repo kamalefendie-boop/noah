@@ -2,7 +2,7 @@ extends Node3D
 ## Лагерь: вид мира, камера, ввод, интерфейс и отладочные кнопки.
 ## Всё здесь — производное от WorldState и Head; ввод уходит в мир только командами.
 ##
-## ЛКМ — идти (в бою — шаг или нож в врага), Shift+ЛКМ — бежать, ПКМ по врагу — пригвоздить,
+## ЛКМ — идти (в бою — шаг или нож в врага), Shift+ЛКМ — бежать, ПКМ по врагу — подойти и ударить, вплотную — толкнуть,
 ## Ctrl — красться вкл/выкл, 1–3 — кнопки на месте / ответы / карты, J — журнал, пробел — конец хода
 ## в бою, колесо — приближение. Взгляд следует за курсором.
 ## Отладка: F3 — подписи и счётчики, F9 — смерть, F10 — тяжёлая смерть, F11 — +1 час,
@@ -2030,12 +2030,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					# Двойной щелчок — бег, как Shift (#357): играть одной мышью.
 					_click(mb.position, mb.shift_pressed or mb.double_click, "body")
 			MOUSE_BUTTON_RIGHT:
-				if Combat.is_noah_turn() and not _playing() and not _hud.is_modal() and _hud.precise:
-					var hit: FigurePick = _view.pick_at(_camera, mb.position)
-					var uid: String = Combat.target_at(hit.cell)
-					if uid != "" and _hud.can_pin(uid):
-						_click_hit(hit, false, "leg")
-				elif Combat.is_noah_turn() and not _hud.is_modal():
+				if Combat.is_noah_turn() and not _hud.is_modal():
 					_approach_click(_view.pick_at(_camera, mb.position))
 			MOUSE_BUTTON_WHEEL_UP:
 				_take_zoom()

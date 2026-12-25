@@ -2,6 +2,7 @@ extends GutTest
 ## Бой в овраге серой арки проходим с подготовкой (#193, шаг 3 #129): днём, крадучись, первым —
 ## тот, кто смотрит на вход. Ночью овраг убивает. Содержание арки в сообщениях не пересказывается.
 
+const Styles = preload("res://tools/fight_sim_styles.gd")
 const ORDER: Array[String] = ["g_archer", "g_cutter"]
 
 
@@ -9,7 +10,7 @@ func after_each() -> void:
 	TestKit.reset()
 
 
-## Пройти бой: напасть на затихший бой, в свой ход — удар рядом или бросок по первому из ORDER.
+## Пройти бой: напасть на затихший бой, дальше — «по обстановке», тем же ботом, что меряет бои.
 func _clear_ravine(head_seed: int) -> void:
 	TestKit.reset(head_seed, true)
 	TestKit.start_at("rp3")
@@ -32,31 +33,27 @@ func _clear_ravine(head_seed: int) -> void:
 	g = 0
 	while g < 8 * 240 and Head.deaths.is_empty() and not WorldState.flags.has("scouts_dead"):
 		if Combat.is_active():
-			if Combat.is_noah_turn():
-				# Ножи остаются в павших, забрать их — действие хода (решение автора 22.12): только
-				# когда своих нет.
-				if int(WorldState.items["knives"]) == 0:
-					for i: int in FallenState.of().bodies.size():
-						if Combat.can_recover(i):
-							World.submit("crecover:%d" % i)
-							World.step()
-							break
-				for uid: String in ORDER:
-					if CombatStrikes.can_stab(uid):
-						World.submit("cstab:" + uid)
-						break
-					if CombatStrikes.can_throw(uid):
-						World.submit("cthrow:%s,body,hit" % uid)
-						break
-				World.step()
-				if Combat.is_noah_turn():
-					World.submit("cend")
+			Styles.finish_fight("ravine|%d" % head_seed, 30)
 		else:
 			var targets: Array[String] = Combat.attack_targets()
 			if not targets.is_empty():
 				World.submit("action:b:attack:" + (ORDER[0] if targets.has(ORDER[0]) else targets[0]))
+			elif WorldState.path.is_empty() and not WorldState.quiet_combat.is_empty():
+				_sneak_closer()
 		World.step()
 		g += 1
+
+
+## Бой затих, а кто-то из них остался: подкрасться к нему.
+func _sneak_closer() -> void:
+	var quiet: Dictionary = WorldState.quiet_combat
+	for uid: String in ORDER:
+		if (quiet["units"] as Dictionary).has(uid) and Combat.active(quiet, uid):
+			var at: Vector2i = CombatGrid.world(Combat.pos(quiet, uid), quiet)
+			for d: Vector2i in WorldState.DIRS:
+				if Grid.is_walkable(at + d):
+					World.submit("move:%d,%d" % [at.x + d.x, at.y + d.y])
+					return
 
 
 func test_prepared_noah_clears_the_ravine_by_day() -> void:

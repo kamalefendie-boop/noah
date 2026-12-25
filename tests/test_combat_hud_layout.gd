@@ -417,9 +417,19 @@ func test_action_and_log_remain_readable() -> void:
 	assert_false(combat._tip.visible)
 	assert_eq(combat.lines().size(), 3)
 
+## Видит Ноя и стоит к нему лицом.
+func _ready_for_noah(uid: String) -> void:
+	var u: Dictionary = WorldState.combat["units"][uid]
+	var at: Vector2i = CombatGrid.noah()
+	u["dir"] = Rules.dir_towards(Combat.pos(WorldState.combat, uid), at)
+	u["seen"][Combat.NOAH] = [at.x, at.y]
+
+
 func test_action_plan_matches_target_and_distance() -> void:
 	var uid: String = "g_archer"
 	var c: Dictionary = WorldState.combat
+	assert_eq(Hud.attack_plan(uid, "body", "knife", true)["part"], "body", "уже открыт: точный ни к чему")
+	_ready_for_noah(uid)
 	var plan: Dictionary = Hud.attack_plan(uid, "body", "knife", true)
 	assert_eq(plan["action"], "throw")
 	assert_eq(plan["part"], "precise")
@@ -432,7 +442,9 @@ func test_action_plan_matches_target_and_distance() -> void:
 	assert_eq(plan["action"], "stab")
 	assert_string_contains(plan["text"], "Удар")
 	c["acted"] = true
-	assert_eq(Hud.attack_plan(uid, "body", "knife", false)["action"], "stab", "второе действие — за силы")
+	assert_eq(Hud.attack_plan(uid, "body", "knife", false)["action"], "", "второе действие — только по открытому")
+	unit["open"] = "pushed"
+	assert_eq(Hud.attack_plan(uid, "body", "knife", false)["action"], "stab", "и за силы")
 	c["noah_force"] = 0
 	plan = Hud.attack_plan(uid, "body", "knife", false)
 	assert_eq(plan["action"], "")
@@ -449,6 +461,7 @@ func test_hover_link_by_id_and_windup() -> void:
 			count += 1
 			assert_eq(fighter.fighter_id, "g_archer")
 	assert_eq(count, 1)
+	_ready_for_noah("g_archer")
 	hud.throw_at("g_archer", "precise")
 	assert_true(hud.minigame.visible)
 	assert_false(hud.minigame.label.visible, "без слов: клавиша под полосой")

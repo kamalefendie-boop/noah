@@ -44,6 +44,12 @@ func _fight(uid: String, x: int) -> WorldView:
 	return view
 
 
+## Готов, но бросок его ранит: брони нет, рана не последняя.
+func _soft(uid: String) -> void:
+	WorldState.combat.units[uid].armor = "none"
+	WorldState.combat.units[uid].wounds_max = 3
+
+
 func test_draw_grip_marker_and_guard_by_weapon() -> void:
 	var expected := {"knight":"sword","horst":"sword","goblin_chief":"sword","sivy":"over",
 			"beggar":"under","archer":"bow","goblin_archer":"bow"}
@@ -348,6 +354,7 @@ func test_reactions_and_fallbacks_do_not_shift_fighters_or_change_stock() -> voi
 
 func test_knife_whoosh_only_at_release() -> void:
 	var view: WorldView = _fight("g_archer", 2)
+	_soft("g_archer")
 	World.submit("cthrow:g_archer,body,auto")
 	World.step()
 	view.refresh()
@@ -373,7 +380,8 @@ func test_throw_trail_impact_and_chest_follow_the_same_knife() -> void:
 	camera.rotation_degrees = Vector3(-45, 45, 0)
 	camera.make_current()
 	var gear: NoahFigure.HandGear = view.figure._held_knife
-	World.submit("cthrow:g_cutter,body,hit")
+	_soft("g_cutter")
+	World.submit("cthrow:g_cutter,body,auto")
 	World.step()
 	view.refresh()
 	Sfx.played.clear()
@@ -421,7 +429,7 @@ func test_armor_deflects_knife_onto_ground() -> void:
 	var unit: Dictionary = WorldState.combat.units.g_cutter
 	unit.armor = "light"
 	unit.armor_front = false
-	World.submit("cthrow:g_cutter,body,miss")
+	World.submit("cthrow:g_cutter,precise,hit")
 	World.step()
 	view.refresh()
 	var gear: NoahFigure.HandGear = view.figure._held_knife
@@ -449,6 +457,7 @@ func test_fatal_throw_keeps_knife_attached_during_fall_then_allows_pickup() -> v
 	var view: WorldView = _fight("g_cutter", 3)
 	var unit: Dictionary = WorldState.combat.units.g_cutter
 	unit.wounds_max = 1
+	unit.open = "pushed"  # готового бросок не добивает
 	World.submit("cthrow:g_cutter,body,hit")
 	World.step()
 	view.refresh()
@@ -559,8 +568,7 @@ func test_heavy_strike_and_arrow_select_distinct_falls_and_finish_before_freeze(
 func test_reloaded_arm_and_leg_knives_follow_the_right_bones_without_new_throw() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var c: Dictionary = WorldState.combat
-	for part: String in ["arm", "leg"]:
-		CombatStrikes.throw(c, "g_cutter", part, "hit", "knife")
+	c.units.g_cutter.embedded_knives = [{"part": "arm", "side": 0}, {"part": "leg", "side": 0}]
 	WorldState.combat = CombatSchema.combat(JSON.parse_string(JSON.stringify(c)))
 	var restored: WorldView = WorldView.new()
 	add_child_autofree(restored)
@@ -576,8 +584,7 @@ func test_reloaded_arm_and_leg_knives_follow_the_right_bones_without_new_throw()
 func test_separate_wounds_grow_from_their_bones_and_keep_detached_drops_in_place() -> void:
 	var view: WorldView = _fight("g_cutter", 3)
 	var c: Dictionary = WorldState.combat
-	for part: String in ["leg", "body"]:
-		CombatStrikes.throw(c, "g_cutter", part, "hit", "knife")
+	c.units.g_cutter.embedded_knives = [{"part": "leg", "side": 0}, {"part": "body", "side": 0}]
 	var restored: WorldView = WorldView.new()
 	add_child_autofree(restored)
 	assert_eq(restored._embedded.size(), 2)

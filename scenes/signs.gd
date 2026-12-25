@@ -62,7 +62,7 @@ const SHAPES: Dictionary[String, String] = {
 const WHY: Dictionary[String, String] = {
 	"Цель вне поля зрения": "unseen", "Цели уже нет": "unseen", "Союзник": "friend", "Ноя держат": "grab",
 	"Действие потрачено": "action_spent", "Второй удар — только по открытому": "action_spent", "Нет предмета для броска": "hand", "Слишком далеко": "far",
-	"Не достать": "far", "Путь перекрыт": "wall", "Латы · пригвоздить нельзя": "shield",
+	"Не достать": "far", "Путь перекрыт": "wall", "Готового добивают вблизи": "far",
 	"Нож не возьмёт": "shield", "Туда не пройти": "wall", "Занято": "wall", "Туда не дойти": "wall",
 	"Подойди вплотную": "far", "Крупный: спереди не сдвинуть": "shield", "Не подойти для удара": "wall", "Шагов не осталось": "walk",
 }
@@ -70,7 +70,7 @@ const WHY: Dictionary[String, String] = {
 const EVENTS: Dictionary[String, Array] = {
 	"ранен": ["drop", BLOOD], "убит": ["death", RED],
 	"броня": ["shield", PALE], "не берёт": ["shield", PALE], "отскочил": ["shield", PALE], "мимо": ["miss", PALE],
-	"пригвождён": ["action_spent", JADE], "оглушён": ["action_spent", JADE], "без сил": ["breath", GOLD],
+	"обернулся": ["open", JADE], "без сил": ["breath", GOLD],
 	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],
 	"открыт": ["open", JADE], "увернулся": ["miss", JADE],
 }

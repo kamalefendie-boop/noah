@@ -330,7 +330,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 # --- команды Ноя ----------------------------------------------------------
 # Ход Ноя — перемещение и одно действие (концепт, «Ход Ноя»). Действий три: идти (cmove),
 # ударить или бросить (клик по врагу: рядом — cstab, дальше — cthrow того, что выбрано в
-# полоске; пригвоздить и точный — режимы броска), затаиться (chide). Схватили — cfree
+# полоске; точный — режим броска), затаиться (chide). Схватили — cfree
 # (вырваться) или, со ступенью навыка, удар по держащему. Ответ на хватку — cgrab.
 
 
@@ -387,22 +387,31 @@ static func route_risk(c: Dictionary, uid: String, route: Array[Vector2i]) -> in
 	return cost
 
 
-## Ход бойца: план или его срыв (четыре причины), с бережением спины.
+## Ход бойца. Раненный броском (lost) ходит, но не бьёт и не хватает (#643): счёт спадает в конце его хода.
 static func act(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
-	if int(u["lost"]) > 0:
+	var hurt: bool = int(u["lost"]) > 0
+	if hurt:
+		Combat.tell("%s ранен и в этот ход не бьёт" % u["name"])
+	_act(c, uid, hurt)
+	if hurt:
 		u["lost"] = int(u["lost"]) - 1
-		Combat.tell("%s пропускает действие" % u["name"])
-		return
+
+
+## План или его срыв (четыре причины), с бережением спины. hurt — рука занята раной.
+static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
+	var u: Dictionary = c["units"][uid]
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
 		return
+	if hurt and (CombatHolds.holder_in(c) == uid or str(u["carry"]) != "") and not breaks(c, uid):
+		return  # держит, но сделать ничего не может
 	if CombatHolds.holder_in(c) == uid:
 		if not breaks(c, uid):
 			CombatHolds.hold_act(c, uid)
 			return
 		c["held"] = {}  # сторона бежит — бросает Ноя и бежит сам
-	if CombatHolds.wants_grab(c, uid):
+	if not hurt and CombatHolds.wants_grab(c, uid):
 		CombatHolds.start_grab(c, uid)
 		return
 	var plan: Dictionary = u["plan"]
@@ -412,7 +421,7 @@ static func act(c: Dictionary, uid: String) -> void:
 	if str(u["carry"]) != "":
 		CombatHolds.drag(c, uid)
 		return
-	if way == "abduct" and not breaks(c, uid):
+	if way == "abduct" and not hurt and not breaks(c, uid):
 		CombatHolds.abduct(c, uid, str(plan["target"]))
 		return
 	# Срыв: сторона дрогнула или бежит (вор при бегстве сначала хватает нож — план steal).
@@ -580,7 +589,7 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	if not Combat.active(c, uid) or not Combat.active(c, target):
 		return
 	Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
-	if Combat.active(c, uid) and Combat.active(c, target) and _can_shoot_from(c, uid, Combat.pos(c, uid), target):
+	if int(u["lost"]) <= 0 and Combat.active(c, uid) and Combat.active(c, target) and _can_shoot_from(c, uid, Combat.pos(c, uid), target):
 		CombatStrikes.strike(c, uid, target)
 
 
@@ -773,6 +782,8 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	if not Combat.active(c, uid):
 		return true
 	Combat.tell("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat.unit_name(c, x), Combat.unit_name(c, t)])
+	if int(u["lost"]) > 0:
+		return true
 	if Combat.in_reach(c, uid, Combat.pos(c, uid), x):
 		CombatStrikes.strike(c, uid, x)
 	elif Combat.in_reach(c, uid, Combat.pos(c, uid), t):

@@ -279,7 +279,7 @@ static func _combat_cmd(rng: RandomNumberGenerator) -> String:
 		return "cstab:" + foes[rng.randi_range(0, foes.size() - 1)]
 	elif r < 0.65 and not foes.is_empty():
 		return "cthrow:%s,%s,%s" % [foes[rng.randi_range(0, foes.size() - 1)],
-				["body", "arm", "leg", "precise"][rng.randi_range(0, 3)], ["hit", "miss", "auto"][rng.randi_range(0, 2)]]
+				["body", "precise"][rng.randi_range(0, 1)], ["hit", "miss", "auto"][rng.randi_range(0, 2)]]
 	elif r < 0.7:
 		return "look:%d" % rng.randi_range(0, 7)
 	return "cend"

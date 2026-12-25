@@ -18,7 +18,7 @@ extends Node
 ## Ной в бою — боец «noah» стороны ours (свои), но его состояние живёт в WorldState (клетка, раны).
 ## Люди лагеря в бою — бойцы с кодом человека; их клетка и раны пишутся и в WorldState.npcs.
 ##
-## Команды боя: cmove:x,y · cthrow:<боец>,<body|arm|leg>,<auto|hit|precise|miss> · cstab:<боец> · cend
+## Команды боя: cmove:x,y · cthrow:<боец>,<body|precise>,<auto|hit|miss> · cstab:<боец> · cend
 ##
 ## Бой разбит на части (13 декабря 2026). Здесь — данные, начало и конец боя, порядок хода, видимость,
 ## пути, ходьба и повороты, показ, драка и on_step. Остальное — статические классы рядом:
@@ -61,8 +61,6 @@ static var ZONE_FAR: float  # data/combat.json (аудит В5)
 ## Ключ реакции бойца в его памяти боя (не план: значком не показывается).
 const REACT_KEY: String = "!react"
 static var ZONE_TREMOR: float  # data/combat.json (аудит В5)
-## Точный бросок — центральная полоса такой доли от зоны.
-static var PRECISE_SHARE: float  # data/combat.json (аудит В5)  # 0,3 → 0,5: «точный» шире (ревью UX, U16)
 ## Бой слышно на столько клеток: люди лагеря в этом радиусе подтягиваются.
 static var JOIN_HEAR: int  # data/combat.json (аудит В5)
 ## Драка без Ноя длится не дольше стольких ходов.
@@ -86,8 +84,8 @@ static var CHASE_TURNS: int  # data/combat.json (аудит В5)
 static var FINISH_ROUNDS: int  # data/combat.json (аудит В5)
 ## Укрытие держит издалека: по цели в укрытии стреляют только с этой дистанции и ближе.
 static var COVER_CLOSE: int  # data/combat.json (аудит В5)
-## Боевые эффекты брошенных вещей (items.json → combat): камень оглушает (цель теряет
-## действие), горшок — дым на SMOKE_TURNS ходов, масло — лужа, вошедший падает.
+## Боевые эффекты брошенных вещей (items.json → combat): камень — цель оборачивается на стук,
+## горшок — дым на SMOKE_TURNS ходов, масло — лужа: вошедший падает, от огня вспыхивает.
 const ITEM_EFFECTS: Array[String] = ["stun", "smoke", "oil"]
 static var SMOKE_TURNS: int  # data/combat.json (аудит В5)
 ## Угли из жаровни (#609): сколько ходов горят. Кто под ними или вошёл — рана; враги их обходят.
@@ -727,6 +725,8 @@ func field_cells(oid: String, aid: String, from: Vector2i) -> Array[Vector2i]:
 					at += push
 				at += push * (CombatGrid.cells(1, c) + 1)
 			out.append_array(CombatGrid.area(at, c))
+			if a["area"] == "embers":
+				return CombatFire.spread(c, out.filter(func(cell: Vector2i) -> bool: return CombatGrid.walkable(cell, c)))
 	return out.filter(func(cell: Vector2i) -> bool: return CombatGrid.walkable(cell, c))
 
 ## Что Ной может сделать с предметами на поле сейчас (раздел 15: подсвечено не больше двух-трёх):
@@ -779,7 +779,8 @@ func noah_use(oid: String, aid: String) -> void:
 	var what: String = str(Actions.object_labels.get(oid, oid))
 	match str(act["area"]):
 		"embers":
-			_spill_embers(c, touched, what)
+			tell("Угли на земле: %s" % what)
+			CombatFire.burn(c, touched)
 		"down":
 			if (act["rect"] as Rect2i).has_area():
 				for id: String in all(c):
@@ -789,19 +790,6 @@ func noah_use(oid: String, aid: String) -> void:
 				area(c, "down", CombatGrid.from_world(cell, c), what)
 		_:
 			area(c, str(act["area"]), CombatGrid.from_world(cell, c), what)
-
-
-## Угли рассыпались (#609): горят EMBER_TURNS ходов, кто под ними — рана, свои тоже.
-func _spill_embers(c: Dictionary, cells: Array[Vector2i], what: String) -> void:
-	var list: Array = c.get("embers", [])
-	for cell: Vector2i in cells:
-		if not embers_at(c, cell):
-			list.append([cell.x, cell.y, int(c["turn"]) + EMBER_TURNS])
-	c["embers"] = list
-	tell("Угли на земле: %s" % what)
-	for id: String in all(c):
-		if active(c, id) and cells.has(pos(c, id)):
-			CombatStrikes.burn(c, id)
 
 
 func embers_at(c: Dictionary, cell: Vector2i) -> bool:
@@ -831,6 +819,11 @@ func area(c: Dictionary, kind: String, at: Vector2i, what: String) -> void:
 				if CombatGrid.walkable(cell, c) and not oil_at(c, cell):
 					(c["oil"] as Array).append([cell.x, cell.y])
 			tell("Лужа под ногами: %s" % what)
+			var puddle: Array[Vector2i] = CombatGrid.area(at, c).filter(func(cell: Vector2i) -> bool: return oil_at(c, cell))
+			if CombatFire.catches(c, puddle):
+				tell("Масло вспыхнуло: %s" % what)
+				CombatFire.burn(c, CombatFire.spread(c, puddle))
+				return
 			for id: String in all(c):
 				if id != NOAH and active(c, id) and oil_at(c, pos(c, id)):
 					slip(c, id)
@@ -1395,13 +1388,18 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 		WorldState.noah_dir = dir
 		WorldState.noah_heading = dir
 	else:
-		c["units"][id]["dir"] = dir
-		check_bush_watch(c, id)
-		show({"k": "turn", "who": id, "dir": dir})
+		face_to(c, id, dir)
 	for a: String in behind:
 		if not active(c, id):
 			return
 		CombatStrikes.react(c, a, id, "бьёт в открытую спину", true)
+
+
+## Боец смотрит в эту сторону. Ударов вне очереди нет: их даёт turn — когда спину подставил сам.
+func face_to(c: Dictionary, uid: String, dir: int) -> void:
+	c["units"][uid]["dir"] = dir
+	check_bush_watch(c, uid)
+	show({"k": "turn", "who": uid, "dir": dir})
 
 
 ## Очередь хода (решено автором 13 декабря 2026): по одному бойцу с каждой стороны по очереди —
@@ -1957,8 +1955,8 @@ func sure_hit() -> bool:
 func throwables() -> Array[String]:
 	return CombatStrikes.throwables()
 
-func can_throw(uid: String, item: String = "knife") -> bool:
-	return CombatStrikes.can_throw(uid, item)
+func can_throw(uid: String, item: String = "knife", mode: String = "body") -> bool:
+	return CombatStrikes.can_throw(uid, item, mode)
 
 ## У цели в пределах броска броня может не пропускать нож. Интерфейс объяснит это при клике.
 func can_target_throw(uid: String, item: String = "knife") -> bool:
@@ -1997,7 +1995,6 @@ static func load_tuning(errors: Array[String]) -> void:
 	var d: Dictionary = ArcData.combat_tuning()
 	ZONE_FAR = _tune_f(d, "zone_far", errors)
 	ZONE_TREMOR = _tune_f(d, "zone_tremor", errors)
-	PRECISE_SHARE = _tune_f(d, "precise_share", errors)
 	JOIN_HEAR = _tune_i(d, "join_hear", errors)
 	BRAWL_ROUNDS = _tune_i(d, "brawl_rounds", errors)
 	RISK = _tune_i(d, "risk", errors)

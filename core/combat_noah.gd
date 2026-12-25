@@ -41,7 +41,7 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 			if p.size() == 2:
 				_noah_move(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cthrow":
-			# cthrow:боец,часть,результат[,вещь]; часть — body / arm / leg / precise (точный).
+			# cthrow:боец,часть,результат[,вещь]; часть — body или precise (точный).
 			var p: PackedStringArray = arg.split(",")
 			if p.size() >= 1:
 				CombatStrikes.noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto",

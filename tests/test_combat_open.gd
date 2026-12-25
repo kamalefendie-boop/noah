@@ -120,7 +120,7 @@ func test_bad_table_is_a_data_error() -> void:
 	var errors: Array[String] = []
 	var good: Dictionary = ArcData.combat_tuning()
 	CombatOpen.load_table({"wounds": {"light": {"none": [2, 1]}}}, errors)
-	assert_eq(errors.size(), CombatOpen.WEAPONS.size() * CombatOpen.ARMORS.size())
+	assert_eq(errors.size(), CombatOpen.ROWS.size() * CombatOpen.ARMORS.size())
 	errors.clear()
 	CombatOpen.load_table(good, errors)
 	assert_eq(errors, [] as Array[String])

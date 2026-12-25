@@ -117,7 +117,7 @@ static func _cmd(rng: RandomNumberGenerator) -> String:
 	elif r < 0.45 and not foes.is_empty():
 		return "cstab:" + foes[rng.randi_range(0, foes.size() - 1)]
 	elif r < 0.60 and not foes.is_empty():
-		var part: String = ["body", "arm", "leg", "precise"][rng.randi_range(0, 3)]
+		var part: String = ["body", "precise"][rng.randi_range(0, 1)]
 		var result: String = ["hit", "miss", "auto"][rng.randi_range(0, 2)]
 		return "cthrow:%s,%s,%s" % [foes[rng.randi_range(0, foes.size() - 1)], part, result]
 	elif r < 0.68:
