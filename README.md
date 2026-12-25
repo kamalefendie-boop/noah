@@ -45,3 +45,4 @@
 | [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | Свободно | — |  |
 | [NO-648](https://github.com/kamalefendie-boop/noah/issues/648) | Бой: отмена шага | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | Свободно | — |  |
+| [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | Свободно | — |  |
