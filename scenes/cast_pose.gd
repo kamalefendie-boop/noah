@@ -4,7 +4,6 @@ const DIGITS: Array[String] = ["Index", "Middle", "Ring", "Little"]
 const SETTINGS: String = "res://assets/characters/hand_pose.json"
 static var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS))
 var locomotion: AnimationPlayer
-var punch_at: Vector3 = Vector3.INF
 
 
 func _process_modification() -> void:
@@ -15,20 +14,6 @@ func _process_modification() -> void:
 		if locomotion.current_animation.begins_with("fight/"):
 			steady_head(sk, true)
 		if locomotion.current_animation.ends_with("standing_melee_punch"):
-			var clip := locomotion.get_animation(locomotion.current_animation)
-			var hand := "Right" if str(clip.get_meta(&"source","")).ends_with("_right") else "Left"
-			var at := clip.get_marker_time(&"contact") if clip.has_marker(&"contact") else clip.length*.266
-			var w := 1.-smoothstep(.025,.25,absf(locomotion.current_animation_position-at)/clip.length)
-			if punch_at.is_finite() and w > 0.0:
-				# При большой разнице в росте подводим плечо наклоном корпуса.
-				var target: Vector3 = sk.to_local(punch_at)
-				var high: float = point(sk, hand+"UpperArm").y - target.y
-				var lean: float = smoothstep(0.13, 0.39, high)
-				turn(sk, sk.find_bone("Spine"), Quaternion(Vector3.RIGHT, 0.32 * lean), w)
-				var shoulder: Vector3 = point(sk, hand+"UpperArm")
-				var from: Vector3 = shoulder.direction_to(point(sk, hand+"Hand"))
-				var toward: Vector3 = shoulder.direction_to(target)
-				turn(sk, sk.find_bone(hand+"UpperArm"), Quaternion(from, toward), w)
 			steady_head(sk,true)
 			for side: String in ["Left","Right"]:
 				fingers(sk,side,axes(sk,side),"closed",.97)

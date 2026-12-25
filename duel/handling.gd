@@ -22,46 +22,16 @@ static func arm(sk: Skeleton3D, side: String, target: Vector3, pole: Vector3, we
 	var current := Pose.point(sk, side+"Hand")-Pose.point(sk, side+"LowerArm")
 	Pose.turn(sk, sk.find_bone(side+"LowerArm"), Quaternion(current.normalized(),(axis*length-bent).normalized()))
 
-## Укол. Ось рукояти идёт от мизинца к большому пальцу.
-## Локоть отведён наружу, кулак сгибается вниз, остриё направлено к цели.
-static func knife(sk: Skeleton3D, point: Vector3, blade: float, dt: float, cut: bool, weight: float) -> void:
-	var spine := sk.find_bone("Chest")
-	Pose.turn(sk,spine,Quaternion(Vector3.RIGHT,-.39),weight)
-	# При повороте корпуса свободная рука прикрывает рёбра и не висит у колена.
-	var guard := Pose.point(sk,"Chest")+Vector3(.205,.063,.193)
-	arm(sk,"Left",guard,Vector3(.73,-.84,-.23),weight)
-	Pose.support(sk,"Left","grip")
-	var phase := clampf(dt/.15,-1.,1.)
-	var edge := Vector3(.10 + (.24*phase if cut else 0.),.13 - phase*.14,1.).normalized()
-	var lateral := Vector3(.48,-.88,0.).slide(edge).normalized()
-	var at := point - edge*(blade+.01) - lateral*.071
-	at.x += phase*(.18 if cut else .035) - .245*smoothstep(.04,.77,absf(phase)) - .037
-	at.z -= phase*phase*.25
-	at.y -= .03*phase+.046
-	arm(sk,"Right",at,Vector3(-.94,-.32,-.08),weight)
-	var forearm := Pose.point(sk,"RightLowerArm").direction_to(Pose.point(sk,"RightHand"))
-	var along := (forearm.slide(edge) + lateral*.45).normalized()
-	var joint := sk.find_bone("RightHand")
-	Pose.turn(sk,joint,Quaternion(Pose.axes(sk,"Right").y,along),weight)
-	var axis := Pose.axes(sk,"Right").y
-	var twist := Pose.axes(sk,"Right").x.signed_angle_to(edge.slide(axis).normalized(),axis)
-	# Пронацию выполняет предплечье. Кисти оставляем только остаток
-	# доворота возле контакта, когда клинок идёт вдоль цели.
-	var roll := clampf(twist, -1.35, 1.35)*weight
-	Pose.turn(sk, sk.find_bone("RightLowerArm"), Quaternion(forearm, roll))
-	axis = Pose.axes(sk,"Right").y
-	twist = Pose.axes(sk,"Right").x.signed_angle_to(edge.slide(axis).normalized(),axis)
-	Pose.turn(sk,joint,Quaternion(axis,twist),weight)
+## Одна из записей укола снята обратным хватом: лезвие выходит из кулака со стороны мизинца.
+## На этот удар перехватываем нож так же, как в записи, иначе лезвие смотрит мимо цели. Рука идёт по записи.
+static func reverse_grip(player: AnimationPlayer, held: Transform3D) -> Transform3D:
+	var take := player.get_animation(player.current_animation)
+	if take.resource_name != "rear_reverse":
+		return held
+	var t := player.current_animation_position
+	var turn := smoothstep(.04, .22, t) * (1. - smoothstep(take.length - .26, take.length - .06, t))
+	return Transform3D(Basis(held.basis.z.normalized(), PI * turn) * held.basis, held.origin)
 
-## Сохраняем дугу замаха, поправляем её высоту под рост противника.
-static func slash(sk: Skeleton3D, item: String, phase: float, point: Vector3) -> void:
-	var chop := item == "heavy_axe"
-	var weight := smoothstep(.18,.355,phase)*(1.-smoothstep(.428,.63,phase))
-	if weight < .001: return
-	var y := 1.05 if chop else (1.08 if item == "falchion" else 1.20)
-	var dy := clampf(y-point.y,-.24,.38)
-	var axis := Vector3.RIGHT.rotated(Vector3.UP, .31 if not chop else 0.)
-	Pose.turn(sk,sk.find_bone("RightUpperArm"),Quaternion(axis,dy*.88),weight)
 
 ## Только при обратном проходе рядом со щекой уводим всю руку вокруг плеча.
 ## Сохраняются длины костей и взаимное положение пальцев и рукояти.

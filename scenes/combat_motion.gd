@@ -42,11 +42,6 @@ const CONTACT: Dictionary = {SWORD: 0.50, SPEAR: 15.0 / 41.0, SLASH: 0.40, CHOP:
 ## стойки, ударов и реакций, поэтому при ударе никто не шагает, а записи играют как есть (#480, #488).
 const STAND_OFF: Dictionary = {"": .05, "knife": .05, "hunter": .05, "thrower": .05, "axe": .16,
 	"sword": .18, "falchion": .18, "spear": .20, "heavy_axe": .22, "bow": .05, "shortbow": .05}
-## На каком расстоянии от центра клетки оружие в записи доходит до точки удара (метры). Цель ближе —
-## наводим руку в ту же точку, что и в записи: клинок или древко проходит сквозь тело, а кисть
-## не выворачивается назад, чтобы достать остриём.
-const REACH: Dictionary = {"spear": 1.25, "sword": 1.26, "falchion": 1.25, "axe": 1.10, "heavy_axe": 1.33}
-const REACH_ALT: Dictionary = {"axe": .63, "heavy_axe": 1.29}
 static var _library: AnimationLibrary
 static var _shifted: Dictionary = {}
 var event: Dictionary = {}
@@ -66,7 +61,6 @@ var clip: String = ""
 var alternate := false
 var hand: Gear
 var feet: Footwork
-var fist: Gear.Pose
 var attack_time: float
 var guarded: bool = false
 var hit_weapon: String = ""
@@ -544,26 +538,11 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	contact = duration * float(CONTACT.get(clip, 0.5))
 	if victim != null and e.get("fx", "") == "armor" and victim.basis.z.dot(victim.position.direction_to(start)) > .7:
 		guarded = preload("res://impact/shield.gd").shield_of(victim) != null
-	if clip == PUNCH and fig != null and victim != null:
-		for node: Node in fig.skeleton.get_children():
-			if node is Gear.Pose:
-				fist = node as Gear.Pose
-				fist.punch_at = anchor(view, e.target) - start.direction_to(victim.position) * 0.13
-				break
-	if hand != null and victim != null and e.k == "hit" and clip != SHOT:
-		var chest := anchor(view, e.target)
-		var incoming := (victim.position-start).normalized()
-		hand.clearance.bind(null if guarded else victim.find_child("GeneralSkeleton",true,false) as Skeleton3D)
-		hand.aim_world = chest - incoming * .075
-		if guarded:
-			var plate := preload("res://impact/shield.gd").shield_of(victim)
-			hand.aim_world = plate.to_global(Vector3(.092,-.218,.148))
-		elif who == Combat.NOAH:
-			hand.aim_world.y = minf(hand.aim_world.y,attacker.global_position.y+1.12)
-		elif clip == STAB:
-			# У высокого противника берём нижние рёбра, чтобы не вести нож поперёк лица.
-			hand.aim_world.y = minf(hand.aim_world.y, attacker.global_position.y+.89)
+	# Руку на цель не наводим: удар играет как записан (решение автора 23.12, #540).
+	# Точка на щите нужна только метке попадания.
+	if guarded and hand != null and clip != SHOT:
 		hand.aiming = true
+		hand.aim_world = preload("res://impact/shield.gd").shield_of(victim).to_global(Vector3(.092,-.218,.148))
 	var mixer := player(data)
 	if e.k == "hit" and mixer != null:
 		var last: String = mixer.get_meta(&"last_attack", "")
@@ -575,9 +554,6 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		else:
 			alternate = last == clip and Style.data.alternates.has(mixer.get_meta(&"cast_style", ""))
 		mixer.set_meta(&"last_attack", ("alt_" if alternate else "") + clip)
-		if hand != null and hand.aiming:
-			var full: float = REACH_ALT.get(weapon, REACH.get(weapon, .0)) if alternate else REACH.get(weapon, .0)
-			hand.aim_world += start.direction_to(victim.position) * maxf(0., full - distance)
 	if clip in [STAB, CUT, SLASH] and mixer != null and Style.data.recordings.has(mixer.get_meta(&"cast_style", "")):
 		_install(mixer)
 		var action := mixer.get_animation("fight/" + ("alt_" if alternate else "") + clip)
@@ -662,13 +638,9 @@ func stop() -> void:
 	elif is_instance_valid(feet):
 		feet.phase = 0.0
 	feet = null
-	if is_instance_valid(fist):
-		fist.punch_at = Vector3.INF
-	fist = null
 	hit_weapon = ""
 	if is_instance_valid(hand):
 		hand.aiming = false
-		hand.clearance.bind(null)
 	hand = null
 	if is_instance_valid(bow):
 		bow.clear_shot()
