@@ -1,0 +1,110 @@
+{
+	"_note": "Арка «Срок», проба: обучение утром понедельника — как в серой арке (#561, #630). Урок (focus): когда идёт (if — только мир), что показать, слово у места (hint), что разглядеть, пока Ной сидит на месте (looks), слова задачи (text, wait_text), когда сделан (done, errand; без них — когда кончилось действие button).",
+	"budget_minutes": 5,
+	"focus": [
+		{
+			"id": "pro_fight",
+			"if": [
+				"time:d1 09:30-d1 10:00"
+			],
+			"cell": [
+				72,
+				63
+			],
+			"text": "Отбейся от гоблинов",
+			"done": [
+				"flag:pro_won"
+			],
+			"hint": ""
+		},
+		{
+			"id": "pro_knife",
+			"if": [
+				"time:d1 09:30-d1 10:00",
+				"flag:pro_won"
+			],
+			"cell": [
+				76,
+				64
+			],
+			"button": "b:pick:knife",
+			"text": "Подбери брошенный нож"
+		},
+		{
+			"id": "pro_heal",
+			"if": [
+				"time:d1 10:00-d1 11:00",
+				"wounded"
+			],
+			"npc": "hilda",
+			"button": "hilda_treat_wound",
+			"text": "Перевяжи рану у Хильды"
+		},
+		{
+			"id": "pro_listen",
+			"if": [
+				"time:d1 10:30-d1 11:45"
+			],
+			"cell": [
+				66,
+				71
+			],
+			"button": "b:hide",
+			"text": "Спрячься на опушке и подслушай дозор",
+			"wait_text": "Сиди тихо и слушай",
+			"sneak": true,
+			"done": [
+				"learned:pro_watchword"
+			],
+			"looks": [
+				{
+					"if": [
+						"flag:pro_look_red"
+					],
+					"who": [
+						"patrol_1",
+						"patrol_2"
+					],
+					"level": "catch",
+					"words": "Красное — поймают"
+				},
+				{
+					"if": [
+						"flag:pro_look_grey"
+					],
+					"who": [
+						"patrol_1",
+						"patrol_2"
+					],
+					"level": "safe",
+					"words": "Серое — видят, но всё равно"
+				}
+			]
+		},
+		{
+			"id": "pro_report",
+			"if": [
+				"time:d1 11:30-d1 12:00",
+				"learned:pro_watchword"
+			],
+			"npc": "laska",
+			"text": "Передай отзыв Ласке",
+			"say": "s_laska_watchword",
+			"done": [
+				"flag:pro_reported"
+			]
+		},
+		{
+			"id": "pro_sleep",
+			"if": [
+				"time:d1 11:50-d1 15:30"
+			],
+			"zone": "kitchen_tent",
+			"button": "sleep_bedding",
+			"text": "Ляг и отоспись на кухне",
+			"done": [
+				"asleep"
+			]
+		}
+	]
+}

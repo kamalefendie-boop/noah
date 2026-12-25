@@ -1,6 +1,39 @@
 {
-	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с утра понедельника до ночи на субботу (#566, #578, #628, #630). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"horst": [
+		{
+			"from": "d1 08:00",
+			"to": "d1 12:00",
+			"at": "captain_tent",
+			"do": "work",
+			"spot": 0,
+			"face": [
+				55.0,
+				82.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 13:00",
+			"at": "campfire",
+			"do": "dine",
+			"spot": 1,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "captain_tent",
+			"do": "work",
+			"spot": 0,
+			"face": [
+				55.0,
+				82.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 17:10",
@@ -159,6 +192,46 @@
 	],
 	"sivy": [
 		{
+			"from": "d1 05:00",
+			"to": "d1 10:00",
+			"at": "bunk_squad_tent_7",
+			"do": "sleep",
+			"spot": 0
+		},
+		{
+			"from": "d1 10:00",
+			"to": "d1 12:00",
+			"at": "yard",
+			"do": "train",
+			"spot": 3,
+			"face": [
+				62.0,
+				86.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 13:00",
+			"at": "campfire",
+			"do": "dine",
+			"spot": 12,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "sivy_tent",
+			"do": "rest",
+			"spot": 2,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
+		{
 			"from": "d1 15:00",
 			"to": "d1 18:50",
 			"at": "sivy_tent",
@@ -314,6 +387,24 @@
 		}
 	],
 	"shchuka": [
+		{
+			"from": "d1 09:00",
+			"to": "d1 13:00",
+			"at": "bunk_squad_tent_2",
+			"do": "sleep",
+			"spot": 1
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "forest_edge",
+			"do": "scout",
+			"spot": 2,
+			"face": [
+				69.0,
+				64.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 17:20",
@@ -569,9 +660,54 @@
 			],
 			"spot": 0,
 			"priority": 3
+		},
+		{
+			"from": "d1 05:00",
+			"to": "d1 10:30",
+			"at": "forest_edge",
+			"do": "watch",
+			"priority": 20.0,
+			"spot": 2,
+			"face": [
+				69.0,
+				64.0
+			]
 		}
 	],
 	"laska": [
+		{
+			"from": "d1 08:00",
+			"to": "d1 12:00",
+			"at": "laska_tent",
+			"do": "count",
+			"spot": 0,
+			"face": [
+				92.0,
+				89.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 13:00",
+			"at": "campfire",
+			"do": "dine",
+			"spot": 2,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "laska_tent",
+			"do": "count",
+			"spot": 0,
+			"face": [
+				92.0,
+				89.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 18:50",
@@ -688,6 +824,50 @@
 		}
 	],
 	"agnes": [
+		{
+			"from": "d1 08:50",
+			"to": "d1 09:30",
+			"at": "ford",
+			"do": "wash",
+			"spot": 0,
+			"face": [
+				83.0,
+				106.0
+			]
+		},
+		{
+			"from": "d1 09:30",
+			"to": "d1 12:00",
+			"at": "sivy_tent",
+			"do": "sit",
+			"spot": 0,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 13:00",
+			"at": "campfire",
+			"do": "serve",
+			"spot": 0,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "sivy_tent",
+			"do": "sit",
+			"spot": 0,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
@@ -823,6 +1003,39 @@
 		}
 	],
 	"yon": [
+		{
+			"from": "d1 05:00",
+			"to": "d1 10:00",
+			"at": "kitchen_tent",
+			"do": "cook",
+			"spot": 3,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
+		{
+			"from": "d1 10:00",
+			"to": "d1 13:00",
+			"at": "campfire",
+			"do": "cook",
+			"spot": 7,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 15:00",
+			"at": "kitchen_tent",
+			"do": "rest",
+			"spot": 3,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 18:50",
@@ -976,6 +1189,39 @@
 	],
 	"hilda": [
 		{
+			"from": "d1 07:00",
+			"to": "d1 12:00",
+			"at": "healer_tent",
+			"do": "heal",
+			"spot": 1,
+			"face": [
+				53,
+				89
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 14:00",
+			"at": "forest_edge",
+			"do": "herbs",
+			"spot": 0,
+			"face": [
+				69.0,
+				64.0
+			]
+		},
+		{
+			"from": "d1 14:00",
+			"to": "d1 15:00",
+			"at": "healer_tent",
+			"do": "heal",
+			"spot": 1,
+			"face": [
+				53,
+				89
+			]
+		},
+		{
 			"from": "d1 15:00",
 			"to": "d1 16:50",
 			"at": "bedside",
@@ -1080,11 +1326,23 @@
 			"to": "d6 12:00",
 			"at": "bunk_healer_tent",
 			"do": "sleep"
+		},
+		{
+			"from": "d1 05:40",
+			"to": "d1 12:00",
+			"at": "healer_tent",
+			"do": "heal",
+			"priority": 20.0,
+			"spot": 1,
+			"face": [
+				53,
+				89
+			]
 		}
 	],
 	"gans": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d1 19:20",
 			"at": "yard",
 			"do": "guard"
@@ -1278,7 +1536,7 @@
 	],
 	"diter": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d1 19:20",
 			"at": "yard",
 			"do": "guard"
@@ -1500,6 +1758,138 @@
 	],
 	"patrol_1": [
 		{
+			"from": "d1 09:00",
+			"to": "d1 09:30",
+			"at": "yard",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				62.0,
+				86.0
+			]
+		},
+		{
+			"from": "d1 09:30",
+			"to": "d1 10:00",
+			"at": "woodpile",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				63.0,
+				91.0
+			]
+		},
+		{
+			"from": "d1 10:00",
+			"to": "d1 10:30",
+			"at": "kitchen_tent",
+			"do": "patrol",
+			"spot": 0,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
+		{
+			"from": "d1 10:30",
+			"to": "d1 11:00",
+			"at": "campfire",
+			"do": "patrol",
+			"spot": 10,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 11:00",
+			"to": "d1 11:30",
+			"at": "common_tent",
+			"do": "patrol",
+			"spot": 0,
+			"face": [
+				80.0,
+				91.0
+			]
+		},
+		{
+			"from": "d1 11:30",
+			"to": "d1 12:00",
+			"at": "forest_edge",
+			"do": "patrol",
+			"spot": 5,
+			"face": [
+				69.0,
+				64.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 12:30",
+			"at": "yard",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				62.0,
+				86.0
+			]
+		},
+		{
+			"from": "d1 12:30",
+			"to": "d1 13:00",
+			"at": "woodpile",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				63.0,
+				91.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 13:30",
+			"at": "kitchen_tent",
+			"do": "patrol",
+			"spot": 0,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
+		{
+			"from": "d1 13:30",
+			"to": "d1 14:00",
+			"at": "campfire",
+			"do": "patrol",
+			"spot": 10,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 14:00",
+			"to": "d1 14:30",
+			"at": "common_tent",
+			"do": "patrol",
+			"spot": 0,
+			"face": [
+				80.0,
+				91.0
+			]
+		},
+		{
+			"from": "d1 14:30",
+			"to": "d1 15:00",
+			"at": "forest_edge",
+			"do": "patrol",
+			"spot": 5,
+			"face": [
+				69.0,
+				64.0
+			]
+		},
+		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
 			"at": "yard",
@@ -1671,9 +2061,168 @@
 			],
 			"spot": 3,
 			"priority": 3
+		},
+		{
+			"from": "d1 10:32",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"if": [
+				"flag:pro_in_place"
+			],
+			"priority": 21.0,
+			"spot": 1,
+			"face": [
+				64,
+				73
+			]
+		},
+		{
+			"from": "d1 11:12",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"priority": 20.0,
+			"spot": 1,
+			"face": [
+				64,
+				73
+			]
 		}
 	],
 	"patrol_2": [
+		{
+			"from": "d1 09:00",
+			"to": "d1 09:30",
+			"at": "campfire",
+			"do": "patrol",
+			"spot": 11,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 09:30",
+			"to": "d1 10:00",
+			"at": "sivy_tent",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
+		{
+			"from": "d1 10:00",
+			"to": "d1 10:30",
+			"at": "healer_tent",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				48.0,
+				87.0
+			]
+		},
+		{
+			"from": "d1 10:30",
+			"to": "d1 11:00",
+			"at": "whores_tent",
+			"do": "patrol",
+			"spot": 3,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
+		{
+			"from": "d1 11:00",
+			"to": "d1 11:30",
+			"at": "ford",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				83.0,
+				106.0
+			]
+		},
+		{
+			"from": "d1 11:30",
+			"to": "d1 12:00",
+			"at": "kitchen_tent",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
+		{
+			"from": "d1 12:00",
+			"to": "d1 12:30",
+			"at": "campfire",
+			"do": "patrol",
+			"spot": 11,
+			"face": [
+				69.0,
+				88.0
+			]
+		},
+		{
+			"from": "d1 12:30",
+			"to": "d1 13:00",
+			"at": "sivy_tent",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
+		{
+			"from": "d1 13:00",
+			"to": "d1 13:30",
+			"at": "healer_tent",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				48.0,
+				87.0
+			]
+		},
+		{
+			"from": "d1 13:30",
+			"to": "d1 14:00",
+			"at": "whores_tent",
+			"do": "patrol",
+			"spot": 3,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
+		{
+			"from": "d1 14:00",
+			"to": "d1 14:30",
+			"at": "ford",
+			"do": "patrol",
+			"spot": 2,
+			"face": [
+				83.0,
+				106.0
+			]
+		},
+		{
+			"from": "d1 14:30",
+			"to": "d1 15:00",
+			"at": "kitchen_tent",
+			"do": "patrol",
+			"spot": 1,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 20:00",
@@ -1760,9 +2309,58 @@
 			"to": "d6 12:00",
 			"at": "forest_edge",
 			"do": "watch"
+		},
+		{
+			"from": "d1 10:32",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"if": [
+				"flag:pro_in_place"
+			],
+			"priority": 21.0,
+			"spot": 0,
+			"face": [
+				64,
+				73
+			]
+		},
+		{
+			"from": "d1 11:12",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"priority": 20.0,
+			"spot": 0,
+			"face": [
+				64,
+				73
+			]
 		}
 	],
 	"lia": [
+		{
+			"from": "d1 07:30",
+			"to": "d1 09:30",
+			"at": "ford",
+			"do": "wash",
+			"spot": 3,
+			"face": [
+				83.0,
+				106.0
+			]
+		},
+		{
+			"from": "d1 09:30",
+			"to": "d1 15:00",
+			"at": "whores_tent",
+			"do": "rest",
+			"spot": 0,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
@@ -1879,6 +2477,28 @@
 		}
 	],
 	"pia": [
+		{
+			"from": "d1 07:30",
+			"to": "d1 09:30",
+			"at": "kitchen_tent",
+			"do": "help",
+			"spot": 2,
+			"face": [
+				63.0,
+				98.0
+			]
+		},
+		{
+			"from": "d1 09:30",
+			"to": "d1 15:00",
+			"at": "whores_tent",
+			"do": "rest",
+			"spot": 2,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
@@ -2062,6 +2682,35 @@
 	],
 	"veronika": [
 		{
+			"from": "d1 05:00",
+			"to": "d1 10:30",
+			"at": "bunk_convoy_tent_2",
+			"do": "sleep",
+			"spot": 3
+		},
+		{
+			"from": "d1 10:30",
+			"to": "d1 11:30",
+			"at": "sivy_tent",
+			"do": "mock",
+			"spot": 3,
+			"face": [
+				82.0,
+				85.0
+			]
+		},
+		{
+			"from": "d1 11:30",
+			"to": "d1 15:00",
+			"at": "whores_tent",
+			"do": "rest",
+			"spot": 4,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
+		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
 			"at": "whores_tent",
@@ -2229,9 +2878,43 @@
 				"flag:captive_home"
 			],
 			"priority": 6
+		},
+		{
+			"from": "d1 14:50",
+			"to": "d1 15:00",
+			"at": "healer_tent",
+			"do": "visit",
+			"priority": 1.0,
+			"spot": 0,
+			"face": [
+				48.0,
+				87.0
+			]
 		}
 	],
 	"matilda": [
+		{
+			"from": "d1 09:00",
+			"to": "d1 11:00",
+			"at": "ford",
+			"do": "wash",
+			"spot": 1,
+			"face": [
+				83.0,
+				106.0
+			]
+		},
+		{
+			"from": "d1 11:00",
+			"to": "d1 15:00",
+			"at": "whores_tent",
+			"do": "drink",
+			"spot": 1,
+			"face": [
+				89.0,
+				95.0
+			]
+		},
 		{
 			"from": "d1 15:00",
 			"to": "d1 19:00",
@@ -2348,7 +3031,7 @@
 	],
 	"ulrich": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",
@@ -2516,7 +3199,7 @@
 	],
 	"village_woman": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",
@@ -2547,7 +3230,7 @@
 	],
 	"villager_1": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",
@@ -2578,7 +3261,7 @@
 	],
 	"villager_2": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",
@@ -2610,7 +3293,7 @@
 	],
 	"villager_3": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",
@@ -2633,7 +3316,7 @@
 	],
 	"elder": [
 		{
-			"from": "d1 15:00",
+			"from": "d1 05:00",
 			"to": "d3 11:25",
 			"at": "far_bank",
 			"do": "wait_far",

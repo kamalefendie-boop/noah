@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	edge.text = "Показать  ·  Tab" if WorldState.combat.is_empty() else "Показать"
 	edge.reset_size()
 	var key: String = "" if point.is_empty() else "%s:%s:%s" % [point["kind"], point["id"],
-			"" if point["kind"] in ["person", "hud", "say"] or not point.has("cell") or str(point.get("npc", "")) != "" else str(point["cell"])]
+			"" if point["kind"] in ["person", "hud", "say", "look", "turn"] or not point.has("cell") or str(point.get("npc", "")) != "" else str(point["cell"])]
 	var here: Vector2i = WorldState.noah_cell()
 	_still = 0.0 if here != _here or key != _key or WorldState.busy_action != "" else _still + delta
 	_here = here
@@ -239,9 +239,11 @@ func _locate(point: Dictionary) -> void:
 				_figure_box(CombatGrid.center(point["cell"]))
 			else:
 				_spot(CombatGrid.center(point["cell"]), 0.45)
-		"cell":
+		"cell", "turn":
 			_spot(WorldView.cell_center(point["cell"]), 0.75)
-	if _rect.has_area() and point["kind"] in ["cell", "field", "person"]:
+		"look":
+			_spot(WorldView.cell_center(point["cell"]), 1.6)
+	if _rect.has_area() and point["kind"] in ["cell", "field", "person", "look", "turn"]:
 		# Под полосой Ноя внизу цель тоже не видна.
 		_off = not _screen().grow_individual(-EDGE * 0.5, -EDGE * 0.5, -EDGE * 0.5, -112.0).has_point(_rect.get_center())
 

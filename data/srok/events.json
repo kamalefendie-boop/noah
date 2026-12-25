@@ -1,6 +1,142 @@
 {
-	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
+	"_note": "Арка «Срок», проба: с утра понедельника до ночи на субботу (#566, #578, #628, #630). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. Устройство событий — docs/world-system.md, раздел 7. Общие события поимок, еды и колдовства — как в серой арке.",
 	"events": [
+		{
+			"id": "pro_who",
+			"at": "d1 09:31",
+			"label": "Кто такой Ной",
+			"then": [],
+			"thought": "Я у них слуга. Вода, котлы, хворост. А за хворостом пришли гоблины."
+		},
+		{
+			"id": "pro_fight",
+			"at": "d1 09:38",
+			"label": "Гоблины у опушки",
+			"if": [
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"start_combat:prologue_edge"
+			]
+		},
+		{
+			"id": "pro_scratch",
+			"at": "d1 09:52",
+			"label": "Царапина после боя",
+			"if": [
+				"flag:pro_won",
+				"!wounded"
+			],
+			"then": [
+				"wound:1,goblin_blade,kind:goblin"
+			],
+			"thought": "Рука в крови. Не заметил, когда зацепило."
+		},
+		{
+			"id": "pro_hilda_calls",
+			"at": "d1 10:00",
+			"label": "Хильда зовёт перевязать",
+			"if": [
+				"wounded"
+			],
+			"then": [],
+			"thought": "Хильда машет от своей палатки. Рану надо перевязать."
+		},
+		{
+			"id": "pro_laska_order",
+			"at": "d1 10:30",
+			"label": "Ласка даёт дело",
+			"then": [],
+			"thought": "Ласка окликнула на ходу: на опушке скоро сменится дозор. Подслушать отзыв и принести ей. Чтоб не видели."
+		},
+		{
+			"id": "pro_in_place",
+			"label": "Ной затаился — дозор идёт",
+			"when": [
+				"time:d1 10:32-d1 11:12",
+				"at:noah,forest_edge"
+			],
+			"then": [
+				"set:pro_in_place"
+			]
+		},
+		{
+			"id": "pro_watch_comes",
+			"label": "Дозор сошёлся на опушке",
+			"when": [
+				"time:d1 10:32-d1 11:40",
+				"at:patrol_1,edge_watch",
+				"at:patrol_2,edge_watch"
+			],
+			"then": [
+				"set:pro_look_red",
+				"noise:patrol_1,7",
+				"event_in:9,pro_look_on",
+				"event_in:18,pro_watchword"
+			]
+		},
+		{
+			"id": "pro_look_on",
+			"label": "Дозор успокоился",
+			"then": [
+				"clear:pro_look_red",
+				"set:pro_look_grey"
+			]
+		},
+		{
+			"id": "pro_watchword",
+			"label": "Дозор сменяется",
+			"then": [
+				"clear:pro_look_grey"
+			],
+			"lines": [
+				{
+					"id": "pro_patrol_word",
+					"who": "patrol_1",
+					"text": "На ночь отзыв — кремень.|Не перепутай, как в тот раз.",
+					"fact": "pro_watchword"
+				},
+				{
+					"id": "pro_patrol_reply",
+					"who": "patrol_2",
+					"text": "Кремень. Помню."
+				}
+			]
+		},
+		{
+			"id": "pro_bedtime",
+			"at": "d1 11:50",
+			"label": "Хильда велит лечь",
+			"then": [],
+			"thought": "Рана ноет. Хильда велела лечь: подстилка на кухне."
+		},
+		{
+			"id": "pro_wake",
+			"at": "d1 15:58",
+			"label": "Ной отоспался",
+			"if": [
+				"asleep"
+			],
+			"then": [
+				"wake"
+			]
+		},
+		{
+			"id": "pro_yon_wakes",
+			"at": "d1 16:06",
+			"label": "Йон замечает, что Ной встал",
+			"if": [
+				"at:yon,kitchen_tent"
+			],
+			"then": [],
+			"lines": [
+				{
+					"id": "pro_yon_alive",
+					"who": "yon",
+					"text": "Живой? Ну и ладно. Лук сам себя не почистит."
+				}
+			]
+		},
 		{
 			"id": "sivy_beats",
 			"label": "Сивый забивает Ноя",
