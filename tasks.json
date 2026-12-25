@@ -197,7 +197,7 @@
       "issue": 630,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/grey",
@@ -215,7 +215,7 @@
         "docs/world-system.md"
       ],
       "note": "Передано Codex по слову автора 25.12: recover NO-630 --approved. Ветка claude/srok-tutorial, что осталось — в Issue #630",
-      "updated": "2026-12-25T10:15:30+00:00"
+      "updated": "2026-12-25T20:08:45+00:00"
     },
     "NO-635": {
       "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
