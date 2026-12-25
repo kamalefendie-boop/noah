@@ -3,20 +3,15 @@
 	"retired_units": {"goblin": ["g_spear"]},
 	"zone_far": 0.05,
 	"zone_tremor": 0.05,
-	"precise_share": 0.5,
-	"grab_center_share": 0.3,
 	"join_hear": 7,
 	"brawl_rounds": 8,
 	"risk": 300,
-	"trade_tire": 2,
 	"pick_steps": 2,
-	"trade_from": 2,
 	"chase_turns": 4,
 	"finish_rounds": 12,
 	"cover_close": 2,
 	"smoke_turns": 2,
 	"ember_turns": 2,
-	"grab_jumpy": 0.1,
 	"jumpy_sight": 2,
 	"field_shown": 3,
 	"throw_range": 6,
@@ -26,11 +21,23 @@
 	"zone_skill_step": 0.1,
 	"zone_night": 0.1,
 	"far_cells": 4,
-	"grab_zone": 0.35,
-	"grab_panic": 0.15,
-	"grab_sure": 0.1,
 	"carry_moves": 2,
 	"pierce_miss": 150,
 	"threat_weight": 100.0,
-	"oil_weight": 50.0
+	"oil_weight": 50.0,
+	"_force": "Силы Ноя (#640), точки: full — запас, hungry — с чем начинает бой голодный или невыспавшийся, low — с какого остатка «запыхался»; dash — цена рывка, dash_steps — сколько он даёт шагов, second — цена второго действия, free — вырваться из хватки (free_easy — со шрамом «Пуганый» или «Нож вблизи» 3), rest — сколько возвращает «отдышаться», rest_unseen — когда никто из врагов Ноя не видит; dodge_new — уйти от незнакомого удара, dodge_known — от знакомого.",
+	"force": {"full": 6, "hungry": 4, "low": 2, "dash": 1, "dash_steps": 2, "second": 2, "free": 2, "free_easy": 1, "rest": 2, "rest_unseen": 3, "dodge_new": 2, "dodge_known": 1},
+	"_push": "Толчок (#642): big_traits и big_armor — кого, пока он готов, спереди не сдвинуть; fires — огни из senses.json → lights, о которые обжигаются (фонарь — не огонь). Угли и горящая жаровня жгут всегда.",
+	"push": {"big_traits": ["leader"], "big_armor": ["plate"], "fires": ["campfire", "kitchen_fire"]},
+	"_blows": "Свои удары сильных (#645): код → label и cells — как ложится: arc — цель и две соседние клетки по дуге, line — цель и клетка за ней. Бойцу дают их поле blows; какой из них — бросок в начале хода. Задевает всех, кто под замахом, и своих.",
+	"blows": {
+		"sweep": {"label": "широкий замах", "cells": "arc"},
+		"lunge": {"label": "выпад", "cells": "line"}
+	},
+	"_wounds": "Раны (#639): оружие → броня → [по готовому, по открытому]; light и heavy — удар вблизи, throw — нож, брошенный Ноем (#643). Открыт: бьют со спины, не видел бьющего, лежит, сбит, выдохся.",
+	"wounds": {
+		"light": {"none": [1, 2], "light": [0, 2], "plate": [0, 1]},
+		"heavy": {"none": [1, 2], "light": [1, 2], "plate": [1, 2]},
+		"throw": {"none": [1, 1], "light": [0, 1], "plate": [0, 0]}
+	}
 }

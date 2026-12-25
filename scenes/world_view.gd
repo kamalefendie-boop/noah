@@ -90,12 +90,17 @@ const COLOR_SMOKE: Color = Color(0.75, 0.75, 0.78, 0.55)
 const COLOR_OIL: Color = Color(0.12, 0.1, 0.05, 0.8)
 const COLOR_EMBERS: Color = Color(0.95, 0.34, 0.08, 0.85)
 const COLOR_FIELD: Color = Color(0.85, 0.7, 0.25, 0.5)  # предмет на поле, с которым можно что-то сделать
-## Показ хода остальных: на ускорении x5, а когда целятся в Ноя — как есть (x1).
-## Секунды на событие: [обычно, когда целятся в Ноя].
-const PLAY_STEP: Array[float] = [0.16, 0.375]
-const PLAY_TURN: Array[float] = [0.08, 0.15]
 const Motion = preload("res://scenes/combat_motion.gd")
+const Order = preload("res://scenes/combat_order.gd")
+## Главная дорожка показа: то, что касается Ноя, по одному (#647).
 var motion: Motion = Motion.new()
+## Драка в стороне: что ещё ждёт своей очереди и что играет рядом с главной дорожкой.
+var _aside: Array[Dictionary] = []
+var _lanes: Array[Motion] = []
+## Номера событий, показ которых кончился; последний показанный шаг каждого бойца.
+var _shown_events: Dictionary = {}
+var _last_step: Dictionary = {}
+var show_pace: float = 1.0
 var _stab_target: String = ""
 var _stab_result: Dictionary = {}
 var _falling: Dictionary = {}
@@ -233,7 +238,7 @@ func _process(delta: float) -> void:
 	feedback.advance(delta)
 	_update_people(delta)
 	_place_fighters()
-	motion.place()
+	_place_lanes()
 	for unit: Dictionary in _units.values():
 		var fighter: PersonFigure = unit["figure"]
 		if fighter != null:
@@ -241,7 +246,7 @@ func _process(delta: float) -> void:
 			fighter.show_gear(fighting)
 			# Падение может закончиться раньше возврата руки нападающего.
 			# До переноса модели в Fallen сохраняем последний кадр падения.
-			var down: bool = motion.landed and bool(motion.event.get("killed", false)) and unit.node == motion.victim
+			var down: bool = _falls_now(unit["node"])
 			var at_rest: bool = down and fighter._anim != null and not fighter._anim.is_playing()
 			fighter.animate(delta, at_rest, fighting)
 	_animate_people(delta)
@@ -475,6 +480,7 @@ func refresh() -> void:
 		_play = [{"k":"hit", "who":Combat.NOAH, "target":hit.who, "slow":true,
 				"fx":"armor" if result == "не берёт" else "blood", "killed":result == "убит"}, hit]
 		_play_i = 0
+		_clear_aside()
 		if result == "убит":
 			_falling[hit.who] = true
 		_show_pos.clear()
@@ -497,7 +503,7 @@ func refresh() -> void:
 				_begin_throw()
 		if not _knife_pending and not _knife_lines.is_empty():
 			_finish_throw()
-	if _play_serial == Combat.show_serial and (not motion.event.is_empty() or _play_i < _play.size()):
+	if _play_serial == Combat.show_serial and _showing_events():
 		return  # не раскрывать итог до конца показа
 	if _knife_pending or _knife_waiting:
 		return  # до прилёта ещё видны противник и прежнее число ножей на земле
@@ -838,7 +844,25 @@ func _walk_frame(delta: float) -> Vector3:
 
 
 func is_playing() -> bool:
-	return not _drawing.is_empty() or walking_in_combat() or throwing() or _play_i < _play.size() or not motion.event.is_empty()
+	return not _drawing.is_empty() or walking_in_combat() or throwing() or _showing_events()
+
+
+func _showing_events() -> bool:
+	return _play_i < _play.size() or not motion.event.is_empty() or _aside_busy()
+
+
+func _aside_busy() -> bool:
+	return not _lanes.is_empty() or not _aside.is_empty()
+
+
+## Кто сейчас действует на экране: сперва тот, чьё дело касается Ноя. "" — никого.
+func acting() -> String:
+	for lane: Motion in ([motion] as Array[Motion]) + _lanes:
+		var who: String = str(lane.event.get("who", ""))
+		var node: Node3D = Motion.entry(self, who).get("node") if who != "" and who != Combat.NOAH else null
+		if node != null and node.is_visible_in_tree():
+			return who
+	return ""
 
 
 func throwing() -> bool:
@@ -895,7 +919,7 @@ func _finish_throw() -> void:
 		elif knife._launched:
 			_drop_cell = _knife_event.cell
 			_drop_pose = _loose.global_transform.affine_inverse() * knife.contact_pose()
-			_ricochet = not _knife_event.hit and _knife_event.part != "precise"
+			_ricochet = _knife_event.hit  # сбил с ног не раной: отскочил и упал
 	for line: Dictionary in _knife_lines:
 		_tell(line)
 	_knife_lines.clear()
@@ -983,13 +1007,22 @@ func _start_play() -> void:
 	for i: int in range(_play_i, _play.size()):
 		if str(_play[i]["k"]) == "say":
 			_tell(_play[i])
+	for lane: Motion in _lanes:
+		_say(lane)
+	for e: Dictionary in _aside:
+		for line: Dictionary in e["says"]:
+			_tell(line)
+	_clear_aside()
 	_play_serial = Combat.show_serial
-	_play = Combat.show_events.duplicate(true)
+	var order: Order = Order.arrange(Combat.show_events, Combat.show_from, Order.guards())
+	_play = order.main
+	_aside = order.aside
+	show_pace = order.pace
 	_play_i = 0
 	_impact_hold.clear()
 	motion.stop()
 	_falling.clear()
-	for e: Dictionary in _play:
+	for e: Dictionary in Combat.show_events:
 		if e.get("killed", false):
 			_falling[e.target] = true
 	_show_pos = {}
@@ -1015,80 +1048,222 @@ func _place_fighters() -> void:
 		node.rotation.y = atan2(float(d.x), float(d.y))
 
 
+## Драка в стороне снята с показа (новый показ, свой удар Ноя).
+func _clear_aside() -> void:
+	for lane: Motion in _lanes:
+		lane.stop()
+	_lanes.clear()
+	_aside.clear()
+	_shown_events.clear()
+	_last_step.clear()
+
+
+func _place_lanes() -> void:
+	motion.place()
+	for lane: Motion in _lanes:
+		lane.place()
+
+
+func _falls_now(node: Node3D) -> bool:
+	for lane: Motion in ([motion] as Array[Motion]) + _lanes:
+		if lane.landed and lane.victim == node and bool(lane.event.get("killed", false)):
+			return true
+	return false
+
+
 func _advance_play(delta: float) -> void:
-	if _impact_hold.tick(delta): return
+	# Заминка в миг удара держит только главную дорожку: драка рядом не замирает.
+	var held_blow: bool = _impact_hold.tick(delta)
 	if not _drawing.is_empty():
 		for fig: PersonFigure in _drawing:
 			if fig.drawing():
 				return
 		_drawing.clear()
-		if _play_i >= _play.size():
+		if not _showing_events():
 			refresh()
-	if _knife_pending or walking_in_combat() or (motion.event.is_empty() and _play_i >= _play.size()):
+	if _knife_pending or walking_in_combat() or not _showing_events():
 		return
 	var left: float = delta
 	while true:
-		if not motion.event.is_empty():
-			var dt: float = minf(left, motion.duration - motion.elapsed)
-			left -= dt
-			motion.elapsed += dt
-			motion.place()
-			if motion.cue >= 0.0 and motion.elapsed >= motion.cue:
-				motion.cue = -1.0
-				if is_instance_valid(motion.attacker) and motion.attacker.is_visible_in_tree():
-					Sfx.play_at("arrow_release" if motion.clip == Motion.SHOT else "blade_swing", motion.attacker.global_position)
-			if motion.contact >= 0.0 and not motion.landed and motion.elapsed >= motion.contact:
-				motion.landed = true
-				_ink_hit(motion.event)
-				while _play_i < _play.size() and _play[_play_i].k == "say":
-					_tell(_play[_play_i])
-					_play_i += 1
-			# Контрудар может быть направлен вбок без смены тактического
-			# направления. Если цель падает, разворачиваемся одновременно
-			# с падением, пока жертва остаётся в кадре.
-			var uid: String = motion.event.who
-			if motion.event.k in ["hit", "grab"] and motion.elapsed >= motion.attack_time-.00001 \
-					and _show_dir.has(uid) and is_instance_valid(motion.attacker):
-				var next_turn: bool = _play_i < _play.size() and _play[_play_i].k == "turn" and _play[_play_i].who == uid
-				var turn: Dictionary = _play[_play_i].duplicate() if next_turn else {"k":"turn", "who":uid, "dir":_show_dir[uid]}
-				var d: Vector2i = WorldState.DIRS[turn.dir]
-				if next_turn or absf(angle_difference(motion.goal, atan2(d.x,d.y))) > .10:
-					if next_turn:
-						_play_i += 1
-					var target: String = motion.event.target
-					var remaining := motion.duration - motion.attack_time
-					left += maxf(0., motion.elapsed - motion.attack_time)
-					motion.stop()
-					turn.target = target
-					motion.begin(self, turn)
-					motion.duration = maxf(motion.duration, remaining)
-					continue
-			if motion.elapsed < motion.duration - 0.00001:
-				return
-			if motion.finish_turn(self):
-				continue
-			_falling.erase(motion.event.get("target", ""))
-			motion.stop()
-			_update_units()
-		if _play_i >= _play.size():
-			refresh()
+		# Кончилось событие, которого ждали на другой дорожке, — следующее начинается в том же кадре.
+		var before: int = _shown_events.size()
+		var serial: int = _play_serial
+		_advance_aside(left)
+		if held_blow or not _advance_main(left):
 			return
+		if _shown_events.size() == before or serial != _play_serial or not _showing_events():
+			return
+		left = 0.0
+
+
+## Главная дорожка. false — показ прервался или кончился, в этом кадре больше ничего.
+func _advance_main(delta: float) -> bool:
+	var left: float = delta
+	while true:
+		left = _play_on(motion, left)
+		if left < 0.0:
+			return true
+		if _play_i >= _play.size():
+			if _aside_busy():
+				return true
+			refresh()
+			return false
 		var e: Dictionary = _play[_play_i]
+		if not Order.ready(e, _shown_events):
+			return true  # сперва то, без чего это выглядело бы неверно
 		_play_i += 1
 		match str(e["k"]):
 			"say":
 				_tell(e)
 			"knife":
+				_shown_events[e.get("n", -1)] = true
 				if _knife_waiting:
 					_knife_waiting = false
 					_begin_throw()
 					if _knife_pending:
-						return
+						return false
 					refresh()
 			_:
-				motion.start_event(self, e)
-				if e.k in ["step", "turn"]:
-					_update_units()
+				_begin_event(motion, e)
+	return true
+
+
+## Драка в стороне: доигрывается начатое, начинается всё, чему уже можно.
+func _advance_aside(delta: float) -> void:
+	for lane: Motion in _lanes.duplicate():
+		if _play_on(lane, delta) >= 0.0:
+			_lanes.erase(lane)
+	var i: int = 0
+	while i < _aside.size() and _lanes.size() < int(Order.num("lanes")):
+		var e: Dictionary = _aside[i]
+		if not Order.ready(e, _shown_events):
+			i += 1
+			continue
+		_aside.remove_at(i)
+		var lane: Motion = Motion.new()
+		_lanes.append(lane)
+		_begin_event(lane, e)
+		if _play_on(lane, 0.0) >= 0.0:
+			_lanes.erase(lane)
+			i = 0  # невидимое кончается сразу и может открыть дорогу тем, кто раньше
+
+
+func _begin_event(lane: Motion, e: Dictionary) -> void:
+	lane.numbers = [int(e.get("n", -1))]
+	lane.says.assign(e.get("says", []))
+	if e.k == "step":
+		_last_step[e.who] = e
+	lane.start_event(self, e)
+	if e.k in ["step", "turn"]:
+		_update_units()
+		_place_lanes()
+
+
+## То, что случилось в миг этого удара, а не после него (at_hit): замах, от которого ушёл Ной, достал других (#641).
+func _start_at_hit() -> void:
+	for list: Array[Dictionary] in [_play, _aside]:
+		var i: int = _play_i if is_same(list, _play) else 0
+		while i < list.size():
+			if not list[i].get("at_hit", false):
+				i += 1
+				continue
+			var e: Dictionary = list[i]
+			list.remove_at(i)
+			var other: Motion = Motion.new()
+			_lanes.append(other)
+			_begin_event(other, e)
+
+
+## Строки боя этого события: на главной дорожке они стоят в очереди сразу за ним.
+func _say(lane: Motion) -> void:
+	if lane == motion:
+		while _play_i < _play.size() and _play[_play_i].k == "say":
+			_tell(_play[_play_i])
+			_play_i += 1
+	for line: Dictionary in lane.says:
+		_tell(line)
+	lane.says.clear()
+
+
+## Поворот, которым боец продолжает этот удар. Пусто — следующее его дело не поворот.
+func _take_turn(lane: Motion, uid: String) -> Dictionary:
+	if lane == motion:
+		if _play_i < _play.size() and _play[_play_i].k == "turn" and _play[_play_i].who == uid:
+			_play_i += 1
+			return _play[_play_i - 1].duplicate()
+		return {}
+	for i: int in range(_aside.size()):
+		var e: Dictionary = _aside[i]
+		if e.who == uid or e.get("target", "") == uid:
+			if e.k == "turn":
+				_aside.remove_at(i)
+				lane.says.append_array(e["says"])
+				return e.duplicate()
+			return {}
+	return {}
+
+
+## Играет начатое на дорожке. Возвращает остаток времени, когда оно кончилось, и −1, пока идёт.
+func _play_on(lane: Motion, delta: float) -> float:
+	var left: float = delta
+	while not lane.event.is_empty():
+		var dt: float = minf(left, (lane.duration - lane.elapsed) / lane.rush)
+		left -= dt
+		lane.elapsed += dt * lane.rush
+		lane.place()
+		if lane.cue >= 0.0 and lane.elapsed >= lane.cue:
+			lane.cue = -1.0
+			if is_instance_valid(lane.attacker) and lane.attacker.is_visible_in_tree():
+				Sfx.play_at("arrow_release" if lane.clip == Motion.SHOT else "blade_swing", lane.attacker.global_position)
+		if lane.event.has("from") and not lane.landed and lane.elapsed >= lane.contact - Motion.EVADE_LEAD:
+			Motion.react(self, Combat.NOAH, lane.attacker, "miss", lane.rush)  # второй раз сам себя не перебивает
+		if lane.contact >= 0.0 and not lane.landed and lane.elapsed >= lane.contact:
+			lane.landed = true
+			_ink_hit(lane)
+			_start_at_hit()
+			_say(lane)
+		# Контрудар может быть направлен вбок без смены тактического
+		# направления. Если цель падает, разворачиваемся одновременно
+		# с падением, пока жертва остаётся в кадре.
+		var uid: String = lane.event.who
+		if lane.event.k in ["hit", "grab"] and lane.elapsed >= lane.attack_time-.00001 \
+				and _show_dir.has(uid) and is_instance_valid(lane.attacker):
+			var turn: Dictionary = _take_turn(lane, uid)
+			var next_turn: bool = not turn.is_empty()
+			if next_turn:
+				lane.numbers.append(int(turn.get("n", -1)))
+			else:
+				turn = {"k":"turn", "who":uid, "dir":_show_dir[uid], "near":lane.event.get("near", false), "slow":lane.event.get("slow", false)}
+			var d: Vector2i = WorldState.DIRS[turn.dir]
+			if next_turn or absf(angle_difference(lane.goal, atan2(d.x,d.y))) > .10:
+				var target: String = lane.event.target
+				var remaining := lane.duration - lane.attack_time
+				left += maxf(0., lane.elapsed - lane.attack_time) / lane.rush
+				lane.stop()
+				turn.target = target
+				lane.begin(self, turn)
+				lane.duration = maxf(lane.duration, remaining)
+				continue
+		if lane.elapsed < lane.duration - 0.00001:
+			return -1.0
+		if lane.finish_turn(self):
+			continue
+		_falling.erase(lane.event.get("target", ""))
+		lane.stop()
+		_finish_event(lane)
+		_update_units()
+		_place_lanes()
+	_finish_event(lane)
+	return left
+
+
+func _finish_event(lane: Motion) -> void:
+	for n: int in lane.numbers:
+		_shown_events[n] = true
+	lane.numbers.clear()
+	for line: Dictionary in lane.says:
+		_tell(line)
+	lane.says.clear()
 
 
 const EdgeTrace = preload("res://trace/trail.gd")
@@ -1107,13 +1282,19 @@ func trace_attack() -> void:
 
 
 ## Точки берём у показанных моделей. Ноя нет в Combat.show_from.
-func _ink_hit(e: Dictionary) -> void:
+func _ink_hit(lane: Motion) -> void:
+	var e: Dictionary = lane.event
 	var fx: String = str(e.get("fx", ""))
 	var who: String = str(e["who"])
 	var target: String = str(e.get("target", ""))
 	var victim: Node3D = Motion.entry(self, target).get("node")
 	var source: Node3D = Motion.entry(self, who).get("node")
 	if fx == "" or victim == null or not victim.is_visible_in_tree():
+		return
+	if fx == "push":  # не рана: отшатнулся, и глухой удар, если было обо что
+		Motion.react(self, target, source, fx, lane.rush)
+		if str(e.get("kind", "")) != CombatPush.MOVED:
+			Sfx.play_at("body_fall", victim.global_position)
 		return
 	var b: Vector3 = Motion.anchor(self, target)
 	var seen: bool = source != null and source.is_visible_in_tree()
@@ -1124,48 +1305,48 @@ func _ink_hit(e: Dictionary) -> void:
 		Sfx.play_at("blade_contact", b)
 	elif target == Combat.NOAH and fx in ["blood", "blunt"]:
 		Sfx.play("hurt_pulse")
-	if motion.guarded and is_instance_valid(motion.hand) and motion.hand.aiming:
-		b = motion.hand.aim_world
+	if lane.guarded and is_instance_valid(lane.hand) and lane.hand.aiming:
+		b = lane.hand.aim_world
 	contact_shown.emit(who, target, fx, b)
 	var seconds_to_land := 0.0
 	if killed:
 		var seconds: float = Motion.fall(Motion.entry(self, target), target)
 		seconds_to_land = seconds
-		motion.duration = maxf(motion.duration, motion.elapsed + seconds)
+		lane.duration = maxf(lane.duration, lane.elapsed + seconds * lane.rush)
 	else:
-		Motion.react(self, target, source if seen else null, fx)
+		Motion.react(self, target, source if seen else null, fx, lane.rush)
 	if not InkFx.can_show():
 		return
-	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i]
-	if seen and motion.clip == Motion.SHOT:
+	var key: String = "%s>%s:%d:%d" % [who, target, WorldState.step, _play_i if lane == motion else 1000 + int(e.get("n", 0))]
+	if seen and lane.clip == Motion.SHOT:
 		InkFx.fly(self, "arrow_streak", b - dir.normalized() * 0.36, dir, key + ":arrow")
-	var material := Strike.material_for(fx, motion.hit_weapon)
-	if seen and motion.landed and not held:
-		var rest := Hold.duration(motion.hit_weapon, material)
-		if rest > 0. and motion.duration - motion.elapsed > rest:
+	var material := Strike.material_for(fx, lane.hit_weapon)
+	if lane == motion and seen and lane.landed and not held:
+		var rest := Hold.duration(lane.hit_weapon, material)
+		if rest > 0. and lane.duration - lane.elapsed > rest:
 			_impact_hold.arm(rest, Motion.player(Motion.entry(self,who)), Motion.player(Motion.entry(self,target)))
 			seconds_to_land += rest
 	if material in ["armor", "blood", "wound"]:
 		var hit: Dictionary
-		if seen and is_instance_valid(_edge_trace) and is_same(_edge_trace.current, motion.event) and is_instance_valid(_edge_trace.weapon):
+		if seen and is_instance_valid(_edge_trace) and is_same(_edge_trace.current, lane.event) and is_instance_valid(_edge_trace.weapon):
 			hit = Strike.locate(victim, material, a, b, _edge_trace.points, _edge_trace.weapon.global_position)
 		else:
 			hit = Strike.locate(victim, material, a, b)
-		if motion.guarded and is_instance_valid(motion.hand) and motion.hand.aiming:
-			var point := motion.hand.aim_world
+		if lane.guarded and is_instance_valid(lane.hand) and lane.hand.aiming:
+			var point := lane.hand.aim_world
 			var board := Strike.Shield.line(victim, a, point + a.direction_to(point) * .075)
 			if not board.is_empty():
 				hit.point = board.point
 				hit.surface = board.surface
 		if seen:
-			Patina.strike(motion.hand, victim, motion.hit_weapon, hit, key)
-		Strike.show(self, hit, key, motion.hit_weapon)
+			Patina.strike(lane.hand, victim, lane.hit_weapon, hit, key)
+		Strike.show(self, hit, key, lane.hit_weapon)
 		if fx != "armor":
 			b = hit.point + dir.normalized() * .14
 	elif material == "blunt":
 		InkFx.fly(self, "blunt_hit", b, dir, key)
 	if fx in ["blood", "blunt"]:
-		wound_at(target, b, dir, motion.hit_weapon if not motion.hit_weapon.is_empty() else fx)
+		wound_at(target, b, dir, lane.hit_weapon if not lane.hit_weapon.is_empty() else fx)
 	if killed:
 		if material in ["blood", "wound"] and wash != null:
 			var downed_figure := Motion.entry(self, target).get("figure") as PersonFigure
@@ -1433,14 +1614,26 @@ func _update_bush_echoes() -> void:
 		echo.add_child(tag)
 
 
+## Что боец делает дальше в этом показе.
+func _next_event(uid: String) -> Dictionary:
+	var best: Dictionary = {}
+	for queue: Array in [_play.slice(_play_i), _aside]:
+		for e: Dictionary in queue:
+			if e.k != "say" and str(e.who) == uid:
+				if best.is_empty() or int(e.get("n", -1)) < int(best.get("n", -1)):
+					best = e
+				break
+	return best
+
+
 ## Уже замеченный боец на один шаг огибает край конуса и сразу входит в ближний бой.
 ## Проверяем очередь и во время шага, и при его завершении, до запуска следующего.
 func _keeps_melee_contact(uid: String, at: Vector2i, battle: Dictionary) -> bool:
-	if _play_i <= 0 or _play_i >= _play.size() or battle.is_empty():
+	if battle.is_empty() or not _last_step.has(uid):
 		return false
-	var current: Dictionary = _play[_play_i-1]
-	var following: Dictionary = _play[_play_i]
-	if current.k != "step" or current.who != uid or current.cell != at \
+	var current: Dictionary = _last_step[uid]
+	var following: Dictionary = _next_event(uid)
+	if following.is_empty() or current.k != "step" or current.who != uid or current.cell != at \
 			or following.k != "step" or following.who != uid:
 		return false
 	var origin := CombatGrid.noah(battle)
@@ -1807,11 +2000,42 @@ func _update_noah(delta: float = -1.0) -> void:
 	else:
 		_target.visible = false
 		_turn_body(delta)
-	noah.position = pos
+	noah.position = _dodge_place(pos)
 	noah.look_at(noah.position + _facing, Vector3.UP, true)
 	Wear.sync(noah.get_node_or_null("Model"), WorldState.noah_wounds,
 			int(WorldState.combat.get("noah_down", 0)) > 0, not WorldState.noah_heals.is_empty())
 	_run_dust()
+
+
+## Уворот (#641): бой уже поставил Ноя на новую клетку, а на экране он стоит на прежней, пока замах не
+## дойдёт почти до него. Удар, от которого он уходит, помнит эту клетку: from. Пусто — не уворачивается.
+func _dodge_event() -> Dictionary:
+	if not is_playing():
+		return {}
+	var now: Dictionary = motion.event.get("next", motion.event)
+	if now.has("from"):
+		return now
+	for i: int in range(_play_i, _play.size()):
+		if _play[i].has("from"):
+			return _play[i]
+	return {}
+
+
+## Куда Ной уходит (мировой вектор); ноль — не уворачивается.
+func dodging() -> Vector3:
+	var e: Dictionary = _dodge_event()
+	return Vector3.ZERO if e.is_empty() else CombatGrid.center(CombatGrid.noah()) - CombatGrid.center(e["from"], Combat.show_grid)
+
+
+func _dodge_place(to: Vector3) -> Vector3:
+	var e: Dictionary = _dodge_event()
+	if e.is_empty():
+		return to
+	var from: Vector3 = CombatGrid.center(e["from"], Combat.show_grid)
+	if not motion.event.has("from") or motion.contact < 0.0:
+		return from
+	var start: float = motion.contact - Motion.EVADE_LEAD
+	return from.lerp(to, smoothstep(start, start + Motion.EVADE_LEAD * 1.6, motion.elapsed))
 
 
 ## Следы шага Ноя тушью (#179, шаги 3–4; только показ): на каждую клетку, с которой он сошёл, — пыль на бегу

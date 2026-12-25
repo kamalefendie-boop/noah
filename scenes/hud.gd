@@ -12,6 +12,8 @@ signal action_pressed(id: String)
 signal arc_choice(choice: String)
 ## Короткое сообщение игроку (камп показывает его всплывающей строкой).
 signal notice(text: String)
+## Шаги отменены (#648): мир уже прежний, шага мира не было.
+signal undone
 ## Служебная строка программы (#337): клавиши и настройки — в угол, не в строку Ноя.
 signal service(text: String)
 ## «Бросить камень» — включить прицел (#357).
@@ -105,11 +107,14 @@ var end_turn_btn: Button
 ## Ход вот-вот кончится сам (#511): полоска под кнопкой тает.
 var _end_left: ColorRect
 var throw_btn: Button
-## Дополнительная цель доступна только при осознанном выборе точного броска.
-func can_pin(uid: String) -> bool:
-	return precise and throw_item == "knife" and Combat.can_throw(uid) \
-			and str(WorldState.combat["units"][uid]["armor"]) != "plate"
-
+## Отмена шага (#648): гаснет, когда отменить нельзя; почему — подсказкой.
+var undo_btn: Button
+## Прогноз толчка (#642).
+var push: PushPreview
+## Удар по Ною ждёт ответа (#641): клетки, куда уйти.
+var dodge: DodgePrompt
+## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
+var _sneak_was: bool = false
 
 func _ready() -> void:
 	# Общий родитель сохраняет видимость каждого элемента для текущего режима.
@@ -117,6 +122,11 @@ func _ready() -> void:
 	field.set_anchors_preset(Control.PRESET_FULL_RECT)
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(field)
+	dodge = DodgePrompt.new()
+	dodge.command.connect(func(cmd: String) -> void: command.emit(cmd))
+	field.add_child(dodge)
+	push = PushPreview.new()
+	field.add_child(push)
 	buttons_box = HBoxContainer.new()
 	buttons_box.anchor_left = 0.5
 	buttons_box.anchor_right = 0.5
@@ -169,7 +179,10 @@ func _ready() -> void:
 	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
 	throw_btn.pressed.connect(next_throwable)
 	field.add_child(throw_btn)
-	for action: Button in [throw_btn, _precise_btn, end_turn_btn]:
+	undo_btn = _combat_button(300, 354)
+	undo_btn.pressed.connect(undo_steps)
+	field.add_child(undo_btn)
+	for action: Button in [throw_btn, _precise_btn, end_turn_btn, undo_btn]:
 		Print.button(action, false, 16, 4)
 
 	turn_strip = CombatHud.TurnStrip.new()
@@ -276,13 +289,13 @@ func _ready() -> void:
 	_build_dialogue()
 	_build_arc_end()
 
-	minigame = MinigameBand.new()  # бросок, хватка и доза — отдельный узел (#198)
+	minigame = MinigameBand.new()  # бросок и доза — отдельный узел (#198)
 	minigame.command.connect(func(cmd: String) -> void: command.emit(cmd))
 	minigame.notice.connect(func(text: String) -> void: service.emit(text))
 	add_child(minigame)
 	minigame.visibility_changed.connect(func() -> void:
 		if minigame.visible:
-			for button: Button in [throw_btn, _precise_btn, end_turn_btn]:
+			for button: Button in [throw_btn, _precise_btn, end_turn_btn, undo_btn]:
 				button.hide()
 		elif is_inside_tree():
 			_refresh_inventory())
@@ -407,7 +420,6 @@ func refresh() -> void:
 	_refresh_inventory()
 	_refresh_dialogue()
 	_refresh_combat()
-	_maybe_grab_band()
 	_refresh_skills()
 	_refresh_breakdown()
 	if journal.visible and _journal_memory.visible:
@@ -418,11 +430,59 @@ var _buttons_key: String = ""
 
 
 func _buttons_key_now() -> String:
-	return "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
+	return _fight_key() + "%d,%d|%s|%s|%s|%s|%s|%s|%s|%d|%d|%d|%d|%d" % [WorldState.noah_x, WorldState.noah_y,
 			WorldState.busy_action, str(WorldState.items), WorldState.sneak, Dialogues.is_open(),
 			Catches.offer_open(), WorldState.combat.is_empty(), Combat.is_noah_turn(),
 			WorldState.step / Clock.STEPS_PER_MINUTE, 0, Head.total_lives, Head.facts.size(),
 			WorldState.path.size()]
+
+
+## В бою время стоит, а кнопки зависят от сил, действия и хватки.
+func _fight_key() -> String:
+	var c: Dictionary = WorldState.combat
+	return "" if c.is_empty() else str([c["phase"], c["acted"], c["moves"], CombatForce.left(c), c["held"], playing,
+			Combat.unit_ids(c).filter(CombatPush.can_push)])
+
+
+## Кнопки боя (#640): схватили — ответ, в свой ход — вырваться, отдышаться, затаиться.
+func _fight_buttons() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if playing or Replay.active:
+		return out
+	var c: Dictionary = WorldState.combat
+	if Combat.is_grab():
+		out.append({"id": "cgrab:free", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
+		out.append({"id": "cgrab:hold", "label": "Не вырываться: пусть держит"})
+	elif CombatDodge.is_asking():
+		out.append({"id": "cdodge:no", "label": "Принять удар: сил не тратить"})
+	elif Combat.is_noah_turn():
+		if CombatForce.can_rest():
+			out.append({"id": "crest", "label": "Отдышаться · действие, силы +%d" % CombatForce.rest_gain(c)})
+		elif CombatForce.coughs():
+			out.append({"id": "crest", "label": "Не отдышаться: в дыму кашель", "off": true})
+		for uid: String in Combat.unit_ids(c):
+			if CombatPush.can_push(uid) and Combat.noah_sees(uid):
+				out.append({"id": "cpush:" + uid, "label": "Толкнуть: %s · ПКМ по врагу рядом" % Combat.unit_name(c, uid)})
+		if Combat.can_free():
+			out.append({"id": "cfree", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
+		elif Combat.can_hide():
+			out.append({"id": "chide", "label": "Затаиться"})
+	return out
+
+
+## Кнопка боя под курсором — нижняя полоса показывает её цену до щелчка.
+func hovered_action() -> String:
+	var control: Control = get_viewport().gui_get_hovered_control()
+	if control == null or control.get_parent() != buttons_box or control.is_queued_for_deletion():
+		return ""
+	return str(_buttons[control.get_index()]["id"])
+
+
+func action_button(id: String) -> Control:
+	for i: int in _buttons.size():
+		if _buttons[i]["id"] == id:
+			return buttons_box.get_child(i) as Control
+	return null
 
 
 func _refresh_buttons() -> void:
@@ -448,12 +508,8 @@ func _refresh_buttons() -> void:
 			if a["id"] == "b:stone":
 				entry["hint"] = ""  # куда долетит — видно в прицеле (#357)
 			list.append(entry)
-	elif Combat.is_noah_turn():
-		# В бою на экране одна кнопка: затаиться, а если Ноя держат — вырваться.
-		if Combat.can_free():
-			list.append({"id": "cfree", "label": "Вырваться"})
-		elif Combat.can_hide():
-			list.append({"id": "chide", "label": "Затаиться"})
+	else:
+		list = _fight_buttons()
 	# До пяти кнопок в ряд, без листания (решено автором 13 декабря 2026). Больше — ошибка
 	# наполнения: лишние не показываются, лог сессии пишет buttons_over.
 	if list.size() > Actions.MAX_BUTTONS:
@@ -487,12 +543,13 @@ func _refresh_buttons() -> void:
 		hover_line.bind(b, str(list[i].get("hint", "")))
 		b.add_theme_font_size_override("font_size", FONT)
 		var id: String = str(list[i]["id"])
+		b.disabled = bool(list[i].get("off", false))
 		preload("res://scenes/interactions/glyphs.gd").decorate(b, id)
 		if list[i]["hold"]:
 			_bind_hold(b, list[i])
 		else:
 			b.pressed.connect(func() -> void: press_button_id(id))
-		if _dressed and id in ["chide", "cfree"]:
+		if _dressed and _action_sign(id) != "":
 			_dress_action(b, id, str(list[i]["label"]))
 		buttons_box.add_child(b)
 		# Старые кнопки ждут queue_free() до конца кадра. Индексы новых уже совпадают с _buttons.
@@ -565,6 +622,8 @@ func press_button(index: int) -> void:
 	for entry: Dictionary in _buttons:
 		if int(entry["key"]) != index + 1:
 			continue
+		if entry.get("off", false):
+			return
 		if entry["hold"]:
 			_hold.begin(str(entry["id"]), index + 1, entry["bar"])
 		else:
@@ -654,7 +713,7 @@ func press_button_id(id: String) -> void:
 	if id == Actions.CACHE_BUTTON:
 		open_cache()
 		return
-	if id == "cfree" or id == "chide":
+	if _action_sign(id) != "":
 		command.emit(id)
 		return
 	if not id.begins_with("talk:") and Actions.dose_of(id) != "":
@@ -666,7 +725,8 @@ func press_button_id(id: String) -> void:
 ## Кнопки боя — квадратами со знаком и клавишей (#548): слова уходят в подсказку, место даёт FightPanel.
 func dress_combat_buttons(side: float) -> void:
 	_dressed = true
-	for pair: Array in [[throw_btn, "Q"], [_precise_btn, OS.get_keycode_string(Settings.precise_keycode())], [end_turn_btn, "Space"]]:
+	for pair: Array in [[throw_btn, "Q"], [_precise_btn, OS.get_keycode_string(Settings.precise_keycode())], [end_turn_btn, "Space"],
+			[undo_btn, "Ctrl+Z"]]:
 		var b: Button = pair[0]
 		b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 		UiSigns.square(b, null, side)
@@ -676,6 +736,7 @@ func dress_combat_buttons(side: float) -> void:
 			_precise_cap = cap
 	_precise_btn.icon = UiSigns.tex("aim")
 	end_turn_btn.icon = UiSigns.tex("end")
+	undo_btn.icon = FightPanel.undo_sign()
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		throw_btn.add_theme_color_override("icon_%s_color" % state, UiSigns.THING)
 	end_turn_btn.add_theme_color_override("icon_normal_color", UiSigns.GOLD)
@@ -694,12 +755,29 @@ func precise_btn() -> Button:
 	return _precise_btn
 
 
-## Затаиться и вырваться — такими же знаками, слово — подсказкой.
+## Дела боя кнопками — такими же знаками, слово и цена — подсказкой: команда -> знак.
+const ACTION_SIGNS: Dictionary[String, String] = {"chide": "hide", "cfree": "free", "crest": "breath", "cgrab:free": "free", "cgrab:hold": "grab", "cdodge:no": "drop"}
+
+
+static func _action_sign(id: String) -> String:
+	return "push" if id.begins_with("cpush:") else str(ACTION_SIGNS.get(id, ""))
+
+
+## Кого толкнёт щелчок: кнопка под курсором или враг рядом под ним.
+func pushed(view: WorldView) -> String:
+	if not Combat.is_noah_turn() or playing:
+		return ""
+	var id: String = hovered_action()
+	if id.begins_with("cpush:"):
+		return id.trim_prefix("cpush:")
+	return view.sector_uid if get_viewport().gui_get_hovered_control() == null else ""
+
+
 func _dress_action(b: Button, id: String, label: String) -> void:
 	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
 	b.tooltip_text = label
-	UiSigns.square(b, UiSigns.tex("hide" if id == "chide" else "free"), 54.0)
-	b.add_theme_color_override("icon_normal_color", UiSigns.JADE)
+	UiSigns.square(b, UiSigns.tex(_action_sign(id)), 54.0)
+	b.add_theme_color_override("icon_normal_color", UiSigns.BLOOD if id in ["cgrab:hold", "cdodge:no"] else UiSigns.JADE)
 	if digit != "":
 		UiSigns.key_cap(b, digit)
 
@@ -717,6 +795,34 @@ func _combat_button(left: float, right: float) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.visible = false
 	return b
+
+
+func _can_undo() -> bool:
+	return not is_modal() and not Replay.active and World.queue.is_empty() and CombatUndo.can_undo()
+
+
+## Вернуть Ноя туда, откуда он пошёл (#648). Не команда: в запись жизни не попадает.
+func undo_steps() -> void:
+	if not _can_undo() or not CombatUndo.undo():
+		return
+	_sneak_was = WorldState.sneak
+	undone.emit()
+	World.ticked.emit()  # экран перечитывает мир
+
+
+## Ctrl+Z. Сама Ctrl в игре — «красться», её команда уже ушла: отмена вернёт и её, а отменять нечего — вернём здесь.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_CTRL:
+		_sneak_was = WorldState.sneak
+	elif key.keycode == KEY_Z and key.ctrl_pressed and is_processing() and Combat.is_noah_turn() and not is_modal():
+		get_viewport().set_input_as_handled()
+		if _can_undo():
+			undo_steps()
+		elif WorldState.sneak != _sneak_was:
+			command.emit("sneak:on" if _sneak_was else "sneak:off")
 
 
 ## Сколько осталось до конца хода: 1 — весь отсчёт, 0 — отсчёта нет.
@@ -758,6 +864,10 @@ func _refresh_inventory() -> void:
 	end_turn_btn.visible = own and not Combat.is_grab() or stay
 	end_turn_btn.disabled = _dressed and (not own or Combat.is_grab())
 	end_turn_btn.modulate = PrologueView.GOLD if own and Combat.noah_turn_spent() else Color.WHITE
+	# Пока Ной идёт, отменить уже можно: промах видно сразу.
+	undo_btn.visible = stay and not minigame.visible
+	undo_btn.disabled = not _can_undo()
+	undo_btn.tooltip_text = "\n".join(PackedStringArray(["Отменить шаг · Ctrl+Z", str(CombatUndo.REASONS.get(CombatUndo.reason(), ""))])).strip_edges()
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
 	var show_precise: bool = own and throw_item == "knife" and Combat.throwables().has("knife")
 	if not show_precise and precise:
@@ -768,7 +878,7 @@ func _refresh_inventory() -> void:
 	if _precise_cap != null:
 		_precise_cap.text = OS.get_keycode_string(Settings.precise_keycode())
 	_precise_btn.text = "" if _dressed else ("✓ " if precise else "") + "Точный бросок [%s]" % OS.get_keycode_string(Settings.precise_keycode())
-	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Для следующего броска ножа · зона попадания уже. Вплотную — удар."
+	_precise_btn.tooltip_text = ("Точный бросок\n" if _dressed else "") + "Готового врага не ранит, а открывает. Мимо — нож зря."
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
 		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
@@ -893,6 +1003,8 @@ func say_option(index: int) -> void:
 
 func _refresh_combat() -> void:
 	turn_strip.refresh(playing)
+	if Combat.is_grab() and not playing:
+		turn_strip.status.text = "Ноя хватают"  # полосы больше нет (#640); сама строка — в combat_hud.gd, он занят (#630)
 
 
 ## Наведение и клик используют одну и ту же проверку в текущем состоянии мира.
@@ -911,17 +1023,17 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 			result = "смертельно"
 		return {"action": "stab", "text": "Удар %s · %s" % [direction, result]}
 	if Combat.can_target_throw(uid, item):
-		var mode: String = "precise" if exact and part == "body" and item == "knife" else part
+		# По открытому точный бросок ни к чему: летит обычный.
+		var mode: String = "precise" if exact and item == "knife" and CombatOpen.why(c, uid, Combat.NOAH) == "" else part
 		if item == "knife" and NoahFigure.rehearse_throws:
 			return {"action": "throw", "part": mode, "text": "Репетиция · без урона и расхода ножа", "zone": -1.0}
 		var title: String = "Бросить · " + ArcData.item_name(item) if item != "knife" else "Бросок ножа"
 		var zone: float = -1.0
 		if item == "knife":
-			if mode in ["arm", "leg"] and str(c["units"][uid]["armor"]) == "plate":
-				return {"action": "", "text": "Латы · пригвоздить нельзя"}
 			zone = Combat.throw_zone(uid, mode)
 			if zone == 0.0:
-				return {"action": "", "text": "Нож не возьмёт"}
+				var last: bool = CombatStrikes._armor_vs(c, uid, Combat.NOAH) == "none"
+				return {"action": "", "text": "Готового добивают вблизи" if last else "Нож не возьмёт"}
 			if mode == "precise":
 				title = "Точный бросок"
 			if Combat.sure_hit() or zone < 0:
@@ -935,8 +1047,10 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 		reason = "Союзник"
 	elif Combat.holder() != "":
 		reason = "Ноя держат"
-	elif bool(c["acted"]) and not (item == "knife" and bool(c["second_knife"])) and not Combat.can_trade(c):
+	elif not Combat.action_ready(c) and not (item == "knife" and bool(c["second_knife"])):
 		reason = "Действие потрачено"
+	elif item == "knife" and not bool(c["second_knife"]) and not CombatStrikes.may_strike(c, uid):
+		reason = "Второй удар — только по открытому"
 	elif not Combat.throwables().has(item):
 		reason = "Нет предмета для броска"
 	elif Rules.dist(CombatGrid.noah(c), target) > CombatGrid.cells(CombatStrikes.THROW_RANGE, c):
@@ -946,8 +1060,7 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 	return {"action": "", "text": reason}
 
 
-## Бросок: вещь — сразу; нож без брони или из укрытия — сразу; иначе мини-игра.
-## part: body / arm / leg / precise (точный объявляется до броска — полоса сужается).
+## Бросок: вещь и обычный нож — сразу, итог по таблице; точный (precise) — полоса, из укрытия — наверняка.
 func throw_at(uid: String, part: String) -> void:
 	var item: String = throw_item
 	if item != "knife":
@@ -966,7 +1079,6 @@ func throw_at(uid: String, part: String) -> void:
 	if zone < 0.0 or Combat.sure_hit():
 		command.emit("cthrow:%s,%s,auto" % [uid, part])
 		return
-	minigame.grab = false
 	minigame.target = uid
 	minigame.part = part
 	LoopManager.open_strip("cthrow:%s,%s,miss" % [uid, part])
@@ -989,20 +1101,12 @@ func next_throwable() -> void:
 	_refresh_inventory()
 
 
-## Хватка: та же полоса. Центр — не схватили, полоса — слабо, мимо — крепко.
-func _maybe_grab_band() -> void:
-	# В повторе ответ на хватку уже записан (cgrab) — полосу не показывать, время не останавливать.
-	if Combat.is_grab() and not minigame.visible and not playing and not Replay.active:
-		minigame.grab = true
-		LoopManager.open_strip("cgrab:miss")
-		minigame.show_band(Combat.grab_zone())
-
-
 func stop_minigame() -> void:
 	minigame.stop()
 
 
 func _process(delta: float) -> void:
+	dodge.refresh(not playing and not is_modal() and not Replay.active and is_processing())
 	_update_hold(Time.get_ticks_msec())
 	minigame.tick(delta)
 

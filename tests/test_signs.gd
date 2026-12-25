@@ -36,6 +36,7 @@ func test_target_row_shows_weapon_and_result() -> void:
 	c["units"]["a_duel"]["x"] = me.x + 3
 	c["units"]["a_duel"]["y"] = me.y
 	c["units"]["a_duel"]["wounds"] = 1
+	c["units"]["a_duel"]["open"] = "pushed"
 	var hud: Hud = Hud.new()
 	add_child_autofree(hud)
 	var preview: Node = (load("res://scenes/action_preview.gd") as GDScript).new()
@@ -45,8 +46,8 @@ func test_target_row_shows_weapon_and_result() -> void:
 	assert_eq(row.map(func(it: Dictionary) -> String: return str(it.get("sign", "life"))),
 			["item:knife", "then", "life", "death"], "последняя рана — череп")
 	c["units"]["a_duel"]["wounds"] = 0
-	row = preview.call("signs_of", "a_duel", {"action": "throw", "part": "leg", "zone": -1.0}, {})
-	assert_has(row.map(func(it: Dictionary) -> String: return str(it.get("sign", "life"))), "action_spent", "в ногу — действие")
+	row = preview.call("signs_of", "a_duel", {"action": "throw", "part": "body", "zone": -1.0}, {})
+	assert_has(row.map(func(it: Dictionary) -> String: return str(it.get("sign", "life"))), "action_spent", "раненый не ударит")
 	row = preview.call("signs_of", "a_duel", {"action": "", "text": "Слишком далеко"}, {})
 	assert_eq(str(row[0]["sign"]), "far")
 	preview.free()

@@ -12,15 +12,15 @@ static func command(verb: String, arg: String, s: int) -> void:
 		if verb == "cgrab":
 			CombatHolds.resolve_grab(arg, s)
 		return
+	if CombatDodge.is_asking():
+		if verb == "cdodge":
+			CombatDodge.resolve(arg, s)
+		return
 	if not Combat.is_noah_turn():
 		return
-	# Шаг, удар, бросок, предмет на поле, вырваться — работа Ноя в свой ход (усталость).
-	var c: Dictionary = WorldState.combat
-	var before: Array = [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]
+	CombatUndo.before(verb, arg)
 	_command_noah(verb, arg, s)
-	if Combat.is_active() and is_same(WorldState.combat, c) and not ["cend", "chide", "cface"].has(verb) \
-			and (before != [CombatGrid.noah(c), bool(c["acted"]), int(c["moves"])]):
-		c["noah_worked"] = true
+	CombatUndo.after(verb)
 
 
 static func _command_noah(verb: String, arg: String, s: int) -> void:
@@ -33,19 +33,23 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 			if p.size() == 2:
 				_pick_up(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cdash":
-			Combat.dash()
+			CombatForce.dash()
+		"crest":
+			CombatForce.rest()
 		"cmove":
 			var p: PackedStringArray = arg.split(",")
 			if p.size() == 2:
 				_noah_move(Vector2i(p[0].to_int(), p[1].to_int()))
 		"cthrow":
-			# cthrow:боец,часть,результат[,вещь]; часть — body / arm / leg / precise (точный).
+			# cthrow:боец,часть,результат[,вещь]; часть — body или precise (точный).
 			var p: PackedStringArray = arg.split(",")
 			if p.size() >= 1:
 				CombatStrikes.noah_throw(p[0], p[1] if p.size() > 1 else "body", p[2] if p.size() > 2 else "auto",
 						p[3] if p.size() > 3 else "knife")
 		"cstab":
 			CombatStrikes.noah_stab(arg)
+		"cpush":
+			CombatPush.noah_push(arg)
 		"cface":
 			# Повернуться всем телом в свой ход: через _turn, со всеми ударами вне очереди за спину.
 			if Combat.is_noah_turn() and arg.is_valid_int() and Combat.active(WorldState.combat, Combat.NOAH):
@@ -71,7 +75,9 @@ static func _command_noah(verb: String, arg: String, s: int) -> void:
 static func look(dir: int) -> void:
 	if not Combat.is_noah_turn() or not Combat.active(WorldState.combat, Combat.NOAH):
 		return
+	CombatUndo.look()  # что видел до поворота — не новое
 	WorldState.noah_dir = head_dir(dir)
+	CombatUndo.look()
 
 
 ## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
@@ -127,14 +133,15 @@ static func _noah_move(target: Vector2i) -> void:
 	if p.size() * cost > int(c["moves"]):
 		Trace.write("blocked", ["cmove", "too_far"])
 		return
+	CombatUndo.leave()
 	var walked: int = 0
 	for cell: Vector2i in p:
 		if int(c["moves"]) - walked < cost or not Combat.can_step(c, Combat.NOAH, cell):
 			break
 		# Уходит из-под удара — бьют по возможности; входит в зону — бьёт зона.
 		CombatStrikes.provoke(c, Combat.NOAH)
-		if not Combat.active(c, Combat.NOAH):
-			break
+		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
+			break  # ударили вслед: дальше — его ответ, а путь заново
 		var before: Vector2i = CombatGrid.noah(c)
 		if Grid.in_bush(CombatGrid.world(cell, c)) or Grid.in_bush(CombatGrid.world(before, c)):
 			for uid: String in Combat.unit_ids(c):
@@ -149,10 +156,12 @@ static func _noah_move(target: Vector2i) -> void:
 		WorldState.noah_dir = Rules.dir_towards(before, cell)
 		WorldState.noah_heading = WorldState.noah_dir
 		CombatGrid.move_noah(c, cell)
+		CombatSmoke.watch(c)
 		CombatMemory.observe_bushes(c)
+		CombatUndo.stepped(before)
 		walked += cost
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
-		if not Combat.active(c, Combat.NOAH):
+		if not Combat.active(c, Combat.NOAH) or CombatDodge.is_asking():
 			break
 		if Combat.embers_at(c, cell):
 			CombatStrikes.burn(c, Combat.NOAH)

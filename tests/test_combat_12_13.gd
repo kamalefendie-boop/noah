@@ -1,7 +1,6 @@
 extends GutTest
 ## Бой по решениям автора 13 декабря 2026 («Летопись», раздел 15). Сторона удара — по телу цели («Внимание
-## и спина»): спереди три клетки, сбоку две, сзади три. Спереди и видит — ждёт удара, рана одна;
-## сбоку — не ждёт (лёгкая броня не спасает), рана одна; сзади — не ждёт, две раны.
+## и спина»): спереди три клетки, сбоку две, сзади три. Сзади — открыт; сбоку, если знает о бьющем, — готов (#639).
 
 const FIGHT: String = "test_fight_sides"
 
@@ -68,7 +67,9 @@ func test_noah_knife_front_side_back_on_light_armor() -> void:
 	before_each()
 	c = _fight([_goblin("g", [10, 18], 2, {"armor": "light"})], Vector2i(9, 18), 0)
 	assert_false(Combat.sees(c, "g", "noah"))
-	assert_eq(CombatStrikes.noah_blow(c, "g"), 1, "сбоку — не ждёт удара, броня не спасает, но рана одна")
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 2, "сбоку и не знал о Ное — открыт")
+	c["units"]["g"]["seen"]["noah"] = [9, 18]
+	assert_eq(CombatStrikes.noah_blow(c, "g"), 0, "сбоку, но знает о Ное — закрылся, броня держит")
 	after_each()
 	before_each()
 	c = _fight([_goblin("g", [10, 18], 0, {"armor": "light"})], Vector2i(9, 18), 0)
@@ -79,7 +80,7 @@ func test_strike_on_noah_side_does_not_kill_back_does() -> void:
 	# Ной смотрит на север, гоблин справа — бок: одна рана (две полураны из четырёх).
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 6)
 	assert_eq(CombatStrikes.would_wound(c, "g", "noah"), 1)
-	CombatStrikes.strike(c, "g", "noah")
+	CombatStrikes.land(c, "g", "noah")
 	assert_eq(int(WorldState.noah_wounds), Combat.WOUND_HALVES, "сбоку Ноя не убивает")
 	after_each()
 	before_each()
@@ -100,14 +101,14 @@ func test_turning_side_on_costs_one_wound_back_two() -> void:
 	assert_eq(int(c["units"]["g"]["wounds"]), 2, "спиной к держащему — две")
 
 
-func test_ai_that_cannot_pierce_head_on_looks_for_a_flank() -> void:
+func test_ai_that_cannot_pierce_head_on_goes_behind() -> void:
 	# Гоблин в лёгкой броне смотрит на наёмника: в лоб лёгкое оружие его не берёт.
-	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"}), _merc("m", [12, 18], 4)],
+	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"}), _merc("m", [12, 18], 4, {"moves": 6})],
 			Vector2i(2, 30), 0)
 	assert_eq(CombatStrikes.would_wound(c, "m", "g", Vector2i(11, 18)), 0, "в лоб не пробить")
 	var spot: Vector2i = CombatAI._best_spot(c, "m", "g")
 	assert_ne(spot, Vector2i(-1, -1))
-	assert_gt(CombatStrikes.would_wound(c, "m", "g", spot), 0, "выбрал место сбоку или сзади, откуда пробьёт")
+	assert_gt(CombatStrikes.would_wound(c, "m", "g", spot), 0, "выбрал место за спиной, откуда пробьёт")
 
 
 # --- «Пуганый» вздрагивает один раз за бой -------------------------------------------------

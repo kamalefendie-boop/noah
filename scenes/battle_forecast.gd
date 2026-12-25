@@ -34,14 +34,14 @@ static func routes() -> Dictionary:
 	return paths
 
 
-## Путь рывком (#585): клетка дальше, чем хватает шагов, но действие можно отдать ещё за столько же.
+## Путь рывком (#585, #640): клетка дальше, чем хватает шагов, но остаток можно добрать силами.
 ## Пусто — рывок не нужен или не поможет.
 static func dash_path(cell: Vector2i) -> Array[Vector2i]:
 	var none: Array[Vector2i] = []
 	var c: Dictionary = WorldState.combat
-	if not Combat.is_noah_turn() or not Combat.can_dash(c) or not CombatGrid.walkable(cell):
+	if not Combat.is_noah_turn() or CombatForce.dashes(c) == 0 or not CombatGrid.walkable(cell):
 		return none
-	var most: int = (int(c["moves"]) + CombatFatigue.noah_moves(c)) / CombatNoah.noah_step_cost()
+	var most: int = (int(c["moves"]) + CombatForce.dashes(c) * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost()
 	if Rules.dist(CombatGrid.noah(c), cell) > most:
 		return none
 	var path: Array[Vector2i] = Combat.unit_path(c, Combat.NOAH, cell, true, visible_occupied(c))
@@ -121,6 +121,7 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	if path.is_empty() or not Combat.is_noah_turn():
 		return {}
 	var c: Dictionary = WorldState.combat
+	var dashes: int = maxi(0, CombatForce.dashes_for(c, path.size()))
 	var reactors: Array[String] = _known_reactors(c)
 	var risks: Dictionary = {}
 	var before: Vector2i = CombatGrid.noah()
@@ -149,44 +150,27 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 			break
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil, "embers": embers,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
-			"left": 0 if oil else Combat.noah_cells_left() - steps.size() \
-					+ (CombatFatigue.noah_moves(c) / CombatNoah.noah_step_cost() if path.size() > Combat.noah_cells_left() else 0),
-			"dash": path.size() > Combat.noah_cells_left(),
+			"left": 0 if oil else (int(c["moves"]) + dashes * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost() - steps.size(),
+			"dash": false,  # старые слова рывка в action_preview.gd: файл занят (#649), новые — после него
+			"dashes": dashes, "force": dashes * CombatForce.N["dash"],
 			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}
 
 
+## Чем кончится бросок ножа: обычный — раны по таблице, раненый в свой ход не бьёт; точный — враг открыт.
 static func knife(uid: String, mode: String) -> Dictionary:
 	var c: Dictionary = WorldState.combat
-	if not Combat.can_throw(uid):
+	if not Combat.can_throw(uid, Combat.KNIFE_ITEM, mode):
 		return {}
-	var u: Dictionary = c["units"][uid]
-	var pin: bool = mode in ["arm", "leg"]
-	var wounds: int = 0 if pin else int(CombatStrikes._blow_kind(c, uid, Combat.NOAH)["n"])
-	var killed: bool = int(u["wounds"]) + wounds >= int(u["wounds_max"])
-	var light: bool = CombatStrikes._armor_vs(c, uid, Combat.NOAH) == "light" and int(u["lost"]) == 0
-	var can_pin: bool = str(u["armor"]) != "plate"
-	return {"wounds": wounds, "killed": killed, "pin": can_pin, "bonus": light and not killed,
-			"lost": (pin and can_pin) or (mode == "precise" and light and not killed)}
+	var wounds: int = 0 if mode == "precise" else CombatStrikes.throw_wounds(c, uid)
+	var killed: bool = wounds >= Combat.wounds_left(c, uid)
+	return {"wounds": wounds, "killed": killed, "lost": wounds > 0 and not killed, "open": mode == "precise"}
 
 
 static func throw_hint(uid: String, plan: Dictionary) -> String:
-	var mode: String = plan["part"]
-	var info: Dictionary = knife(uid, mode)
+	var info: Dictionary = knife(uid, str(plan["part"]))
 	if info.is_empty():
 		return ""
-	var exact: bool = mode == "precise"
-	var result: String = "смертельно" if info["killed"] else ("две раны" if info["wounds"] == 2 else "рана")
-	if info["lost"]:
-		result += " и потеря действия"
-	var lines: PackedStringArray = []
-	lines.append(("При попадании · " if float(plan["zone"]) > 0 else "Итог · ") + result)
-	if not exact and (info["bonus"] or info["pin"]):
-		var key: String = OS.get_keycode_string(Settings.precise_keycode())
-		lines.append("[%s]  %s" % [key, "Точный · лишит действия" if info["bonus"] else "Прицелиться в ногу"])
-	elif exact:
-		if not info["bonus"]:
-			lines.append("Урон тот же · полоса уже" if float(plan["zone"]) > 0 else "Урон тот же")
-		if info["pin"]:
-			lines.append("ПКМ · в ногу — без раны, −1 действие")
-	return "\n".join(lines)
+	if info["open"]:
+		return "Попал — открыт · мимо — нож зря"
+	return "Итог · " + ("смертельно" if info["killed"] else "рана, в свой ход не бьёт")

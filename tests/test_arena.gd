@@ -31,7 +31,7 @@ func _bot() -> void:
 			World.submit("cend")
 			return
 	for uid: String in foes:
-		if Combat.can_target_throw(uid):
+		if Combat.can_throw(uid):
 			World.submit("cthrow:%s,body,hit" % uid)
 			World.submit("cend")
 			return
@@ -57,7 +57,9 @@ func _play(id: String) -> String:
 	var life: int = Head.life
 	while Combat.is_active() and Head.life == life and turns < LIMIT and guard < 40000:
 		if Combat.is_grab():
-			World.submit("cgrab:center")
+			World.submit("cgrab:free")
+		elif CombatDodge.is_asking():
+			World.submit("cdodge:no")
 		elif Combat.is_noah_turn():
 			turns += 1
 			_bot()
@@ -94,3 +96,12 @@ func test_leaving_returns_the_players_files() -> void:
 	assert_eq(Outcomes.gift_path, Outcomes.DEFAULT_GIFT_PATH)
 	assert_false(Combat.combats.has("duel"))
 	assert_false(Combat.no_quiet)
+
+
+func test_the_list_fits_the_smallest_window() -> void:
+	var menu: ArenaMenu = ArenaMenu.new()
+	add_child_autofree(menu)
+	menu.show_list()
+	await wait_process_frames(3)
+	assert_eq(menu.buttons.size(), ArenaSession.fights().size())
+	assert_lte(menu._list.size.y, 700.0, "список и «В главное меню» помещаются в 720 точек")

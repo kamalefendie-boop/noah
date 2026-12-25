@@ -16,10 +16,10 @@ const PANEL_FIGHT: float = 136.0
 const PANEL_CAMP: float = 196.0
 const WORDS: Dictionary[String, String] = {
 	"turn": "Круги — шаги, ромб — действие: удар, бросок или вещь.",
-	"trade": "Второй ромб: ещё одно действие за все шаги. Ной устанет вдвое.",
-	"dash": "Бирюзовый путь — рывок: действие уйдёт на бег. Ной устанет вдвое.",
-	"winded": "Ной запыхался. Выдохнется — шагов станет меньше.",
-	"spent": "Ной выдохся: шагов меньше, меняться нельзя.",
+	"force": "Столбики — силы. Кончатся — Ной открыт: первый же удар убьёт.",
+	"second": "Второй ромб: ещё одно действие — за силы.",
+	"sprint": "Бирюзовый путь — рывок: лишние шаги за силы.",
+	"rest": "Отдышаться: действие в обмен на силы. Без чужих глаз вернётся больше.",
 	"field": "Знак над вещью: щёлкни — Ной подойдёт и сделает. Кружки — кого накроет.",
 	"queue": "Кто ходит дальше. Наведи — подсветится сам боец.",
 	"feather": "Новая запись. Наведи — прочтёшь, щёлкни — откроется «Память».",
@@ -103,19 +103,19 @@ func _fight_signs(out: Dictionary[String, Rect2]) -> void:
 	if not is_instance_valid(panel) or not panel.is_visible_in_tree():
 		return
 	# Рывок виден, только пока мышь на дальней клетке, — он первый.
-	if bool(panel.view.cells.forecast.get("dash", false)):
-		out["dash"] = panel.turn_rect(1)
+	if int(panel.view.cells.forecast.get("dashes", 0)) > 0:
+		out["sprint"] = panel.force_rect()
 	out["turn"] = panel.turn_rect(0)
-	if FightPanel.trade_state() == 2:
-		out["trade"] = panel.turn_rect(2)
+	if FightPanel.second_state() == 2:
+		out["second"] = panel.turn_rect(2)
+	if CombatForce.left(WorldState.combat) < CombatForce.FULL:
+		out["force"] = panel.force_rect()
+		_control(out, "rest", hud.action_button("crest"))
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	for fa: Dictionary in panel.view.cells.field:
 		var at: Vector2 = camera.unproject_position(WorldView.cell_center(fa["cell"]) + Vector3.UP * 1.25)
 		if not out.has("field") and _canvas.get_viewport_rect().grow_individual(-60, -90, -60, -150).has_point(at):
 			out["field"] = Rect2(at - Vector2.ONE * 18.0, Vector2.ONE * 36.0)
-	var tier: int = CombatFatigue.tier(Combat.NOAH)
-	if tier > 0:
-		_state(out, "spent" if tier > 1 else "winded", panel._states, "breath")
 	_control(out, "queue", hud.turn_strip.portraits)
 
 

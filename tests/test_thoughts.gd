@@ -272,7 +272,7 @@ func test_inventory_keeps_body_and_modes_in_place_with_long_names() -> void:
 	var start: Rect2 = line.body.get_global_rect()
 	var end: Rect2 = line.modes.get_global_rect()
 	WorldState.items["hands"] = "Очень длинное название предмета".repeat(3)
-	WorldState.combat = {"noah_tired": int(ArcData.fatigue_data()["spent"])}
+	WorldState.combat = {"noah_force": 0}
 	WorldState.noah_fed_at = WorldState.step - Body.hunger_steps()
 	WorldState.noah_woke_at = WorldState.step - int(Growth.stage()["collapse_hours"]) * Clock.STEPS_PER_HOUR
 	WorldState.poison(2)

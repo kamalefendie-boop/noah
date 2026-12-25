@@ -46,7 +46,7 @@ static func combat(c: Variant) -> Dictionary:
 	var held: Dictionary = {}
 	var src_held: Dictionary = src.get("held", {})
 	if not src_held.is_empty():
-		held = {"by": str(src_held["by"]), "grip": str(src_held["grip"])}
+		held = {"by": str(src_held["by"])}
 	var goals: Dictionary = {}
 	var src_goals: Dictionary = src.get("goals", {})
 	for k: Variant in src_goals:
@@ -54,7 +54,7 @@ static func combat(c: Variant) -> Dictionary:
 	var grab: Dictionary = {}
 	var src_grab: Dictionary = src.get("grab", {})
 	if not src_grab.is_empty():
-		grab = {"by": str(src_grab["by"])}  # ширина полосы — при показе (В3)
+		grab = {"by": str(src_grab["by"])}
 	var pending: Array = []
 	for p: Variant in src.get("pending", []):
 		pending.append(str(p))
@@ -74,21 +74,26 @@ static func combat(c: Variant) -> Dictionary:
 		"attacker": side(str(src.get("attacker", "enemy"))), "queue": _str_list(src.get("queue", [])),
 		"qi": int(src.get("qi", 0)), "chase": int(src.get("chase", 0)),
 		"second_knife": bool(src.get("second_knife", false)), "goals": goals,
-		"pending": pending, "noah_tired": int(src.get("noah_tired", 0)),
-		"noah_worked": bool(src.get("noah_worked", false)), "noah_down": int(src.get("noah_down", 0)),
+		"pending": pending, "noah_down": int(src.get("noah_down", 0)),
 		"announced": bool(src.get("announced", false)),
 	}
 	# Не меняем снимки и отпечатки боёв без стража.
 	if int(src.get("subdivision", 1)) in [2, GRID]:
 		result["subdivision"] = int(src["subdivision"])
 		result["subcell"] = clampi(int(src.get("subcell", 0)), 0, 3)
-	# Обмен шагов на действие (#575): поля есть, только когда он был или действие пропало от испуга.
+	# Эти поля есть, только когда есть что помнить.
 	if not (src.get("embers", []) as Array).is_empty():
 		result["embers"] = (src["embers"] as Array).map(func(k: Array) -> Array: return [int(k[0]), int(k[1]), int(k[2])])
-	if src.has("traded"):
-		result["traded"] = int(src["traded"])
+	if src.has("blow"):
+		result["blow"] = {"by": str(src["blow"]["by"]), "back": str(src["blow"]["back"])}
+	if src.has("noah_force"):
+		result["noah_force"] = int(src["noah_force"])
+	if src.has("second"):
+		result["second"] = int(src["second"])
 	if bool(src.get("act_lost", false)):
 		result["act_lost"] = true
+	if str(src.get("noah_open", "")) != "":
+		result["noah_open"] = str(src["noah_open"])
 	if str(src.get("noah_guard", "")) != "":
 		result["noah_guard"] = str(src["noah_guard"])
 	return result
@@ -126,8 +131,14 @@ static func unit(v: Variant) -> Dictionary:
 		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
 		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
 	}
+	if str(u.get("open", "")) != "":  # открыт до своего хода (CombatOpen); ключ — только пока открыт
+		result["open"] = str(u["open"])
+	if not (u.get("blows", []) as Array).is_empty():  # свои удары сильного (CombatBlows)
+		result["blows"] = (u["blows"] as Array).map(func(b: Variant) -> String: return str(b))
 	if u.get("watching_bush", false):
 		result["watching_bush"] = true
+	if u.get("blinded", false):  # потерял Ноя в дыму (CombatSmoke)
+		result["blinded"] = true
 	# Сколько убил в этом бою (строка-цепочка «рубил всех на пути», #121): ключ появляется с первым убитым.
 	if int(u.get("killed", 0)) > 0:
 		result["killed"] = int(u["killed"])

@@ -153,7 +153,8 @@ func test_goblin_guards_its_back_from_a_free_merc() -> void:
 	# но не жизни, — гоблин уходит туда, откуда видны оба.
 	_fight([_goblin("g", [10, 18], 0, {"wounds_max": 5}), _merc("merc", [11, 18], 4)], Vector2i(8, 18), 0)
 	_do("cthrow:g,body,auto")
-	assert_eq(int(_u("g")["wounds"]), 2, "бросок в спину — две раны")
+	assert_eq(int(_u("g")["wounds"]), 1, "бросок ранит")
+	_u("g")["lost"] = 0  # здесь важно место, а не рука
 	Combat._run_others(WorldState.combat)
 	var me: Vector2i = _cell("g")
 	var dir: int = int(_u("g")["dir"])
@@ -192,6 +193,7 @@ func test_goblin_turns_on_noah_when_the_merc_is_busy() -> void:
 	_do("cmove:9,18")
 	_do("cstab:g")
 	_do("cend")
+	_do("cdodge:no")
 	assert_eq(int(_u("g")["dir"]), 4, "наёмник занят — гоблин повернулся к Ною")
 	assert_eq(WorldState.noah_wounds, Combat.WOUND_HALVES)
 

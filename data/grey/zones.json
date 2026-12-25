@@ -446,6 +446,41 @@
 			64.0
 		]
 	},
+	"edge_watch": {
+		"label": "у дозора на опушке",
+		"rect": [
+			63,
+			66,
+			13,
+			8
+		],
+		"spots": [
+			[
+				70,
+				69
+			],
+			[
+				72,
+				69
+			]
+		],
+		"access": "allowed",
+		"access_rules": [
+			{
+				"if": [
+					"flag:pro_look_red"
+				],
+				"access": "forbidden"
+			}
+		],
+		"floor": "grass",
+		"shade": true,
+		"thought": "Дозор меняется. Чужим ушам здесь нельзя.",
+		"face": [
+			64,
+			72
+		]
+	},
 	"camp": {
 		"label": "в лагере",
 		"rect": [

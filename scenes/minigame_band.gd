@@ -1,10 +1,10 @@
 class_name MinigameBand
 extends PanelContainer
-## Полоса мини-игры (вынесено из hud.gd, #198): бросок, хватка и доза. Стрелка ходит ровно, игрок
+## Полоса мини-игры (вынесено из hud.gd, #198): бросок и доза. Стрелка ходит ровно, игрок
 ## останавливает (пробел или клик); результат — командой мира через сигнал. Только интерфейс: время
 ## мира на полосе стоит (LoopManager.open_strip / close_strip).
 
-## Команда мира: cthrow:…, cgrab:…, action:<доза>.
+## Команда мира: cthrow:…, action:<доза>.
 signal command(cmd: String)
 ## Короткое сообщение игроку.
 signal notice(text: String)
@@ -13,7 +13,6 @@ signal notice(text: String)
 const POUR_SPAN: float = 12.0
 ## Замах перед стрелкой (U16): стрелка стоит у края столько секунд; нажатие в замахе не считается.
 const WINDUP_THROW: float = 0.35
-const WINDUP_GRAB: float = 0.5
 ## Сколько промахов броска подряд — и предложить «медленную стрелку» (U16; раз за запуск игры).
 const MISSES_FOR_SLOW_HINT: int = 3
 const WIDTH: float = 400.0
@@ -30,9 +29,7 @@ var marker: ColorRect
 ## Цель броска и часть тела.
 var target: String = ""
 var part: String = "body"
-## Полоса идёт за хватку (щит из мяса), а не за бросок.
-var grab: bool = false
-## Полоса дозы (концепт, «Навыки» → «Доза»): какое действие сыплют; пусто — полоса броска/хватки.
+## Полоса дозы (концепт, «Навыки» → «Доза»): какое действие сыплют; пусто — полоса броска.
 var pour: String = ""
 var zone: float = 0.0
 var t: float = 0.0
@@ -99,18 +96,18 @@ func _init() -> void:
 	visible = false
 
 
-## Бросок или хватка. Стрелка ходит ровно: стресс только сужает полосу (это видно до броска),
+## Бросок. Стрелка ходит ровно: стресс только сужает полосу (это видно до броска),
 ## дрожь — только в анимации. Скорость — Settings.needle_speed() («медленная стрелка», F8), берётся
 ## на весь бросок.
 func show_band(width: float) -> void:
 	zone = width
 	pour = ""
-	t = -(WINDUP_GRAB if grab else WINDUP_THROW)
+	t = -WINDUP_THROW
 	speed = Settings.needle_speed()
 	opened_ms = Time.get_ticks_msec()
 	visible = true
 	label.visible = false
-	_leg.visible = not grab and part == "leg"
+	_leg.visible = part == "leg"
 	press.modulate.a = 0.35
 	marker.position = Vector2.ZERO
 	marker.color = Color("ad9979")
@@ -119,11 +116,7 @@ func show_band(width: float) -> void:
 	bar.custom_minimum_size = Vector2(WIDTH, 26)
 	zone_rect.position = Vector2(WIDTH * (0.5 - width / 2.0), 0)
 	zone_rect.size = Vector2(WIDTH * width, 26)
-	# Центр полосы нужен только хватке; точный бросок объявляется до броска.
-	var pw: float = width * Combat.GRAB_CENTER_SHARE
-	precise_rect.visible = grab
-	precise_rect.position = Vector2(WIDTH * (0.5 - pw / 2.0), 0)
-	precise_rect.size = Vector2(WIDTH * pw, 26)
+	precise_rect.visible = false  # она для дозы; точный бросок объявляется до броска
 	marker.size = Vector2(4, 26)
 
 
@@ -131,7 +124,6 @@ func show_band(width: float) -> void:
 ## только с «Травами и ранами» 2 и когда сыплют одному человеку (Actions.dose_marks):
 ## в самый раз — светлое, много — жёлтое, слишком много — тёмно-красное. Дошла до конца — высыпал всё.
 func start_pour(id: String) -> void:
-	grab = false
 	pour = id
 	marker.color = Color("ff795d")
 	t = 0.0
@@ -208,15 +200,6 @@ func stop() -> void:
 	var pass_number: int = floori(phase / PI) + 1
 	var pos: float = 0.5 - 0.5 * cos(phase)
 	var off: float = absf(pos - 0.5)
-	if grab:
-		var hold: String = "miss"
-		if off <= zone * Combat.GRAB_CENTER_SHARE / 2.0:
-			hold = "center"
-		elif off <= zone / 2.0:
-			hold = "band"
-		SessionLog.minigame("grab", zone, hold, pass_number, elapsed_ms)
-		command.emit("cgrab:" + hold)
-		return
 	# Промах по таймингу — обычный результат, как без мини-игры.
 	var result: String = "hit" if zone > 0.0 and off <= zone / 2.0 else "miss"
 	throw_misses = throw_misses + 1 if result == "miss" else 0

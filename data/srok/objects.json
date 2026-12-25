@@ -1,5 +1,5 @@
 {
-	"_note": "Арка «Срок», проба: с вечера понедельника до ночи на субботу (#566, #578, #628). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
+	"_note": "Арка «Срок», проба: с утра понедельника до ночи на субботу (#566, #578, #628, #630). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"objects": [
 		{
 			"id": "wine_barrel",
@@ -135,6 +135,60 @@
 				"full"
 			],
 			"state": "full"
+		},
+		{
+			"id": "lair_hearth",
+			"label": "костёр",
+			"cell": [
+				28,
+				25
+			],
+			"states": [
+				"lit",
+				"out"
+			],
+			"state": "lit",
+			"kind": "fire",
+			"combat_actions": [
+				{
+					"id": "kick",
+					"label": "Пнуть угли",
+					"from": [
+						"lit"
+					],
+					"state": "out",
+					"area": "embers",
+					"noise": 4
+				}
+			],
+			"solid": true
+		},
+		{
+			"id": "lair_cask",
+			"label": "краденая бочка",
+			"cell": [
+				26,
+				24
+			],
+			"states": [
+				"full",
+				"empty"
+			],
+			"state": "full",
+			"visual": "cask",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			],
+			"solid": true
 		}
 	]
 }

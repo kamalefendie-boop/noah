@@ -45,7 +45,7 @@
 			"button": "b:hide"
 		},
 		{
-			"wait_until": "d1 11:25"
+			"wait_until": "d1 11:40"
 		},
 		{
 			"check": "learned:pro_watchword"

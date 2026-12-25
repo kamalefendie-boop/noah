@@ -4,6 +4,7 @@ const Stance = preload("res://impact/stance.gd")
 const Style = preload("res://scenes/cast_style.gd")
 const Footwork = preload("res://scenes/combat_footwork.gd")
 const Gear = preload("res://scenes/cast_equipment.gd")
+const Order = preload("res://scenes/combat_order.gd")
 const STOCK: AnimationLibrary = preload("res://assets/anim/reserve/mixamo.res")
 const AXE: String = "pro_melee_axe_pack_standing_"
 const BOW: String = "pro_longbow_pack_standing_"
@@ -45,6 +46,11 @@ const STAND_OFF: Dictionary = {"": .05, "knife": .05, "hunter": .05, "thrower": 
 static var _library: AnimationLibrary
 static var _shifted: Dictionary = {}
 var event: Dictionary = {}
+## Во сколько раз быстрее обычного идёт это событие: чужая драка — быстрее, то, что касается Ноя, — нет.
+var rush: float = 1.0
+## Номера событий показа, которые кончатся вместе с этим (удар и поворот после него), и их строки боя.
+var numbers: Array[int] = []
+var says: Array[Dictionary] = []
 var elapsed: float = 0.0
 var duration: float = 0.0
 var contact: float = 0.0
@@ -354,7 +360,7 @@ static func heavy_hit(direction: Vector3) -> String:
 	return "boss_front" if direction.z >= 0 else "boss_back"
 
 
-static func react(view: WorldView, target: String, source: Node3D, result: String) -> void:
+static func react(view: WorldView, target: String, source: Node3D, result: String, faster: float = 1.0) -> void:
 	var data: Dictionary = entry(view, target)
 	var actor: Node3D = data.get("node")
 	if actor == null or not actor.is_visible_in_tree() or result == "death":
@@ -365,7 +371,7 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 	if heavy != null and heavy.weapon == "heavy_axe" and result != "miss":
 		var incoming := actor.global_basis.z if source == null else actor.global_position.direction_to(source.global_position)
 		var clip_name := heavy_hit(actor.global_basis.inverse() * incoming)
-		play(data, clip_name, HEAVY.get_animation(clip_name).length)
+		play(data, clip_name, HEAVY.get_animation(clip_name).length / faster)
 		return
 	var side: float = 0.0
 	if source != null:
@@ -383,16 +389,20 @@ static func react(view: WorldView, target: String, source: Node3D, result: Strin
 		var mixer: AnimationPlayer = player(data)
 		if mixer != null and mixer.current_animation.get_file() in [EVADE_LEFT, EVADE_RIGHT] and mixer.is_playing():
 			return
+		if view.dodging() != Vector3.ZERO:
+			reaction = EVADE_LEFT if actor.global_basis.x.dot(view.dodging()) > 0.0 else EVADE_RIGHT
+			play(data, reaction, 0.68 / faster)
+			return
 		reaction = EVADE_LEFT if source == null or actor.global_basis.x.dot(source.global_basis.x) < 0.0 else EVADE_RIGHT
 	elif result in ["blood", "wound", "blunt"] and reaction == FRONT:
 		reaction = GUT
-	play(data, reaction, 0.84 if reaction == GUT else (0.68 if result == "miss" else 0.60))
+	play(data, reaction, (0.84 if reaction == GUT else (0.68 if result == "miss" else 0.60)) / faster)
 
 
 ## Доворачиваемся отдельным движением. До постановки второй ноги
 ## не запускаем клип, звук и отсчёт времени удара.
 func start_event(view: WorldView, e: Dictionary) -> void:
-	if e.k in ["hit", "grab"]:
+	if e.k in ["hit", "grab"] and not e.get("at_hit", false):
 		var data := entry(view, e.who)
 		var node: Node3D = data.get("node")
 		var target: Node3D = entry(view, e.target).get("node")
@@ -401,7 +411,7 @@ func start_event(view: WorldView, e: Dictionary) -> void:
 			var heading := atan2(facing.x, facing.z)
 			if absf(angle_difference(node.rotation.y, heading)) > .10:
 				begin(view, {"k":"face", "who":e.who, "heading":heading, "next":e,
-						"slow":e.get("slow", false), "target":e.target, "fx":e.get("fx","")})
+						"near":e.get("near", false), "slow":e.get("slow", false), "target":e.target, "fx":e.get("fx","")})
 				return
 	begin(view, e)
 
@@ -429,11 +439,11 @@ func finish_turn(view: WorldView) -> bool:
 	return true
 
 
-func _pivot(data: Dictionary, slow: int) -> void:
+func _pivot(data: Dictionary) -> void:
 	var angle := angle_difference(yaw, goal)
 	if absf(angle) < .10:
 		return
-	duration = (.095 + absf(angle)*.145) * (1.35 if slow else 1.)
+	duration = .095 + absf(angle)*.145
 	var mixer := player(data)
 	if mixer == null:
 		return
@@ -471,7 +481,8 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	var data: Dictionary = entry(view, who)
 	attacker = data.get("node")
 	victim = entry(view, str(e.get("target", ""))).get("node")
-	var slow: int = int(bool(e.get("slow", false)))
+	var close: bool = Order.near(e)
+	rush = 1.0 if close or not e.k in ["face", "turn", "hit", "grab"] else view.show_pace
 	var previous: Vector2i = view._show_pos.get(who, e.get("cell", Vector2i.ZERO))
 	start = CombatGrid.center(previous, Combat.show_grid) if view._show_pos.has(who) else (attacker.position if attacker != null else Vector3.ZERO)
 	finish = start
@@ -479,7 +490,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	goal = yaw
 	if e.k == "face":
 		goal = e.heading
-		_pivot(data, slow)
+		_pivot(data)
 		return
 	if unseen(view, e, previous):
 		# Чего Ной не видит, на экране нет: событие проходит сразу и времени показа не занимает (#536).
@@ -494,16 +505,23 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		duration = fall(data, who)
 		return
 	if e.k in ["step", "turn"]:
-		duration = WorldView.PLAY_TURN[slow]
+		duration = Order.num("turn")
 		if e.k == "step":
 			finish = CombatGrid.center(e.cell, Combat.show_grid)
 			view._show_pos[who] = e.cell
-			duration = WorldView.PLAY_STEP[slow] * maxf(CombatGrid.size(Combat.show_grid), start.distance_to(finish))
+			duration = Order.num("step_near" if close else "step_far") * maxf(CombatGrid.size(Combat.show_grid), start.distance_to(finish))
 		view._show_dir[who] = int(e.dir)
 		var dir: Vector2i = WorldState.DIRS[e.dir]
 		goal = atan2(float(dir.x), float(dir.y))
 		if e.k == "turn":
-			_pivot(data, slow)
+			_pivot(data)
+		return
+	if e.get("at_hit", false):
+		# Замах, от которого ушёл Ной, идёт дальше (#641): бьющий уже бьёт, здесь — только тот, кому досталось.
+		attacker = null
+		contact = 0.0
+		duration = 0.35
+		attack_time = duration
 		return
 	var fig: PersonFigure = data.get("figure") as PersonFigure
 	if fig != null and fig.civilian and e.k in ["hit", "grab"]:
@@ -523,18 +541,19 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		"": clip = PUNCH
 		"heavy_axe": clip = CHOP
 		"axe", "falchion", "sword": clip = SLASH
-	if e.k == "grab":
-		clip = BAYONET
+	if e.k == "grab" or e.get("fx", "") == "push":
+		clip = BAYONET  # руками, всем телом
 	var distance: float = 1.0
 	if victim != null:
 		var facing: Vector3 = victim.position - start
 		distance = facing.length()
 		goal = atan2(facing.x, facing.z)
-	duration = (0.78 if slow else 0.52) * (1.24 if clip in [CHOP, SPEAR, SLASH] else 1.0)
+	# Замедлений нет и у ударов по Ною (решение автора 25.12.2026, #638): запись идёт как есть.
+	duration = 0.52 * (1.24 if clip in [CHOP, SPEAR, SLASH] else 1.0)
 	if clip == SLASH:
-		duration = (1.28 if slow else .97) * tempo
+		duration = .97 * tempo
 		if weapon in ["sword","falchion"] and not Style.data.recordings.has(player(data).get_meta(&"cast_style", "")):
-			duration = maxf(duration, 1.65 if slow else 1.28)
+			duration = maxf(duration, 1.28)
 	contact = duration * float(CONTACT.get(clip, 0.5))
 	if victim != null and e.get("fx", "") == "armor" and victim.basis.z.dot(victim.position.direction_to(start)) > .7:
 		guarded = preload("res://impact/shield.gd").shield_of(victim) != null
@@ -544,7 +563,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		hand.aiming = true
 		hand.aim_world = preload("res://impact/shield.gd").shield_of(victim).to_global(Vector3(.092,-.218,.148))
 	var mixer := player(data)
-	if e.k == "hit" and mixer != null:
+	if e.k == "hit" and clip != BAYONET and mixer != null:
 		var last: String = mixer.get_meta(&"last_attack", "")
 		if who == Combat.NOAH or clip == STAB:
 			var choices := [STABBING, CUT, STAB] if who == Combat.NOAH else [STAB, CUT]
@@ -557,7 +576,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	if clip in [STAB, CUT, SLASH] and mixer != null and Style.data.recordings.has(mixer.get_meta(&"cast_style", "")):
 		_install(mixer)
 		var action := mixer.get_animation("fight/" + ("alt_" if alternate else "") + clip)
-		duration = action.length * (1.35 if slow else 1.)
+		duration = action.length
 		contact = action.get_marker_time(&"contact") * duration / action.length
 		cue = contact - .10
 	elif clip in [STABBING, STAB, CUT]:
@@ -566,7 +585,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		contact = action.get_marker_time(&"contact") * tempo
 		cue = contact - 0.10
 	elif clip == PUNCH:
-		duration = (1.34 if slow else 1.10) * tempo
+		duration = 1.10 * tempo
 		var punch: String = Style.profile(mixer).get("strike","")
 		if alternate:
 			punch = Style.data.alternates[mixer.get_meta(&"cast_style")]
@@ -580,17 +599,17 @@ func begin(view: WorldView, e: Dictionary) -> void:
 		if alternate:
 			_install(mixer)
 			action = mixer.get_animation("fight/alt_" + clip)
-		duration = (1.02 if alternate and clip == CHOP else action.length) * (1.4 if slow else 1.0)
+		duration = 1.02 if alternate and clip == CHOP else action.length
 		contact = action.get_marker_time(&"contact") * duration / action.length
 		cue = contact - 0.10
 	elif clip == BAYONET:
-		duration = 1.35 if slow else .96
+		duration = .96
 		contact = duration * .366
 	elif clip == SHOT:
 		bow = equipment
-		duration = (1.95 if slow else 1.36) * tempo
+		duration = 1.36 * tempo
 		if alternate:
-			duration = 1.84 * (1.35 if slow else 1.)
+			duration = 1.84
 		var flight: float = clampf(distance / 14.0, 0.10, 0.44)
 		# Даже у быстрого выстрела на предельной дальности стрела
 		# должна долететь до снятия позы и очистки снаряда.
@@ -604,7 +623,7 @@ func begin(view: WorldView, e: Dictionary) -> void:
 	elif e.k == "hit" and weapon != "heavy_axe" and e.get("fx", "") != "blunt":
 		cue = contact - 0.10
 	attack_time = duration
-	play(data, clip, duration, alternate)
+	play(data, clip, duration / rush, alternate)
 	if e.k == "hit" and view.motion == self:
 		view.trace_attack()
 	if attacker != null:

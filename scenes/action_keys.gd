@@ -5,7 +5,8 @@ extends RefCounted
 const HOLD_MS: int = 600
 const FIXED: Dictionary = {
 	"auto": 1, "cache": 2, "hide": 3, "unhide": 3,
-	"follow": 4, "unfollow": 4, "stone": 5
+	"follow": 4, "unfollow": 4, "stone": 5,
+	"crest": 1, "chide": 2, "cfree": 3, "cgrab:free": 1, "cgrab:hold": 2, "cdodge:no": 1,
 }
 
 var id: String = ""
@@ -34,11 +35,10 @@ static func assign(list: Array[Dictionary]) -> void:
 		var action: String = str(entry["id"])
 		entry["hold"] = irreversible(action)
 		entry["key"] = 0
-		if action.begins_with("b:"):
-			var fixed: int = int(FIXED.get(action.get_slice(":", 1), 0))
-			if free.has(fixed):
-				entry["key"] = fixed
-				free.erase(fixed)
+		var fixed: int = int(FIXED.get(action.get_slice(":", 1) if action.begins_with("b:") else action, 0))
+		if free.has(fixed):
+			entry["key"] = fixed
+			free.erase(fixed)
 	for entry: Dictionary in list:
 		if int(entry["key"]) != 0:
 			continue

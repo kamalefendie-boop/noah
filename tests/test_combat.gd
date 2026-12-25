@@ -51,25 +51,28 @@ func test_move_limit_and_no_free_pickup() -> void:
 func test_unarmored_target_always_hit() -> void:
 	_start()
 	_unit("g_cutter")["armor"] = "none"
+	_unit("g_cutter")["wounds"] = 1
 	World.submit("cthrow:g_cutter,body,auto")
 	World.step()
-	# Разведка сидит лицом в овраг: резчик Ноя не видит — удар по тому, кто не ждёт, две раны.
-	assert_eq(_unit("g_cutter")["out"], "dead", "две раны — резчик выбыл")
+	# Разведка сидит лицом в овраг: резчик Ноя не видит — открыт, такого бросок и добивает.
+	assert_eq(_unit("g_cutter")["out"], "dead", "последняя рана — резчик выбыл")
 	assert_eq(int(WorldState.items["knives"]), 3)
 	assert_true(WorldState.combat.knives.is_empty())
 	assert_eq(FallenState.of().bodies[0].knives.size(), 1, "нож остаётся в теле")
 
 
-## У резчика лёгкая броня только спереди (крышка котла): в лицо нужен тайминг, в спину — нет.
-func test_light_armor_needs_timing() -> void:
+## У резчика лёгкая броня только спереди (крышка котла): в лицо нож не берёт, но точный бросок открывает.
+func test_light_armor_stops_the_throw_until_opened() -> void:
 	_start()
-	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "резчик спиной к Ною — крышка не закрывает, попадание всегда")
+	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "резчик спиной к Ною — ранит без полосы")
 	var u: Dictionary = _unit("g_cutter")
 	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah())
-	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — у лёгкой брони зона есть всегда")
-	World.submit("cthrow:g_cutter,body,miss")
+	assert_eq(Combat.throw_zone("g_cutter"), 0.0, "лицом — не возьмёт")
+	assert_gt(Combat.throw_zone("g_cutter", "precise"), 0.0, "точный — полоса")
+	World.submit("cthrow:g_cutter,precise,hit")
 	World.step()
-	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "промах по таймингу — броня держит")
+	assert_eq([int(u["wounds"]), str(u["open"])], [0, "aimed"], "попал — не ранен, но открыт")
+	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "открытого нож берёт")
 
 
 ## Ревью наград R10: игру закрыли или убили, пока полоса броска на экране, — после загрузки
@@ -78,46 +81,47 @@ func test_killed_on_open_strip_means_miss() -> void:
 	_start()
 	var u: Dictionary = _unit("g_cutter")
 	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah())
-	assert_gt(Combat.throw_zone("g_cutter"), 0.0, "лицом — нужна полоса")
+	assert_gt(Combat.throw_zone("g_cutter", "precise"), 0.0, "лицом — нужна полоса")
 	var before: Dictionary = WorldState.snapshot()
-	World.submit("cthrow:g_cutter,body,miss")
+	World.submit("cthrow:g_cutter,precise,miss")
 	World.step()
 	var honest: String = WorldState.fingerprint()
 	var honest_combat: String = Combat.fingerprint()
 	# Полоса показана: сохранение с отметкой. Потом игрок попробовал бы ещё раз — и попал.
 	WorldState.restore(before)
 	Recorder.start_life()
-	LoopManager.open_strip("cthrow:g_cutter,body,miss")
+	LoopManager.open_strip("cthrow:g_cutter,precise,miss")
 	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
-	assert_eq(str(data.get("strip_miss", "")), "cthrow:g_cutter,body,miss", "отметка в сохранении")
-	World.submit("cthrow:g_cutter,body,hit")
+	assert_eq(str(data.get("strip_miss", "")), "cthrow:g_cutter,precise,miss", "отметка в сохранении")
+	World.submit("cthrow:g_cutter,precise,hit")
 	World.step()
-	assert_gt(int(_unit("g_cutter")["wounds"]), 0)
+	assert_eq(str(_unit("g_cutter").get("open", "")), "aimed")
 	# Процесс убит — загрузка с отметкой.
 	assert_true(LoopManager.load_save_data(data))
-	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "мимо — броня держит")
+	assert_eq(str(_unit("g_cutter").get("open", "")), "", "мимо — не открыт")
 	assert_eq(WorldState.fingerprint(), honest, "мир как после честного промаха")
 	assert_eq(Combat.fingerprint(), honest_combat, "отпечаток боя тот же")
 	assert_eq(LoopManager.strip_miss, "", "отметка снята")
 	var last: Array = Recorder.commands[Recorder.commands.size() - 1]
-	assert_eq(str(last[2]), "cthrow:g_cutter,body,miss", "промах в записи жизни — повтор пути его повторит")
+	assert_eq(str(last[2]), "cthrow:g_cutter,precise,miss", "промах в записи жизни — повтор пути его повторит")
 
 
 func test_closed_strip_leaves_no_mark() -> void:
 	_start()
-	LoopManager.open_strip("cgrab:miss")
+	LoopManager.open_strip("cthrow:g_cutter,precise,miss")
 	LoopManager.close_strip()
 	LoopManager.save()
 	var data: Dictionary = SaveFile.read(TestKit.SAVE_PATH)
 	assert_eq(str(data.get("strip_miss", "")), "", "полосу закрыли — отметки нет")
 
 
-func test_pin_costs_an_action() -> void:
+func test_a_thrown_wound_costs_the_strike() -> void:
 	_start()
-	World.submit("cthrow:g_cutter,leg,auto")
+	World.submit("cthrow:g_cutter,body,auto")
+	World.step()
+	assert_eq([int(_unit("g_cutter")["wounds"]), int(_unit("g_cutter")["lost"])], [1, 1], "ранен и в свой ход не ударит")
 	World.submit("cend")
 	World.step()
-	assert_eq(int(_unit("g_cutter")["wounds"]), 0, "пригвоздить — без раны")
 	# Ходят по очереди (13.12.2026): резчик мог сходить ещё до Ноя — тогда теряет действие в
 	# следующем раунде. К следующему ходу Ноя действие потеряно и потрачено.
 	var n: int = 0
@@ -139,8 +143,9 @@ func test_embedded_knives_survive_load_and_can_be_recovered_once_from_body() -> 
 	var c: Dictionary = WorldState.combat
 	var uid: String = "g_cutter"
 	var first: Vector2i = Combat.pos(c, uid)
-	for part: String in ["leg", "arm"]:
-		CombatStrikes.throw(c, uid, part, "hit", "knife")
+	c["units"][uid]["wounds_max"] = 4
+	for i: int in 2:
+		CombatStrikes.throw(c, uid, "body", "auto", "knife")
 	assert_eq(c.knives.size(), 0)
 	CombatNoah.pick_knife(c, Combat.NOAH, first)
 	assert_eq(WorldState.items.knives, 2)
@@ -193,7 +198,6 @@ func test_recovering_knives_in_combat_costs_steps() -> void:
 	World.step()
 	assert_eq(int(WorldState.items["knives"]), 3, "оба ножа разом")
 	assert_eq(int(c["moves"]), 1)
-	assert_true(bool(c["noah_worked"]), "работа в свой ход — от неё устают")
 
 
 ## Нож с земли — тоже за шаги (#548, #585): на ходу сам не берётся, с соседней клетки — все разом.
@@ -234,13 +238,15 @@ func test_unaware_enemies_wait_alerted_ones_kill() -> void:
 	assert_eq(Head.deaths.size(), 0, "разведка сидит лицом в овраг и не видит Ноя")
 	while not Combat.is_noah_turn():
 		World.step()
-	# Пригвоздить резчика: без раны, но Ной выдал себя.
-	World.submit("cthrow:g_cutter,leg,auto")
+	# Ранить резчика издалека: жив, и Ной выдал себя.
+	World.submit("cthrow:g_cutter,body,auto")
 	World.step()
 	for i: int in range(400):
 		if not Combat.is_active() or Head.life != 3:
 			break
-		if Combat.is_noah_turn():
+		if CombatDodge.is_asking():
+			World.submit("cdodge:no")
+		elif Combat.is_noah_turn():
 			World.submit("cend")
 		World.step()
 	assert_eq(Head.deaths.size(), 1, "растревожил резчика и стоит — смерть")
@@ -257,6 +263,8 @@ func test_deterministic_and_intent_memory() -> void:
 		if not Combat.is_active():
 			break
 		while Combat.is_active() and not Combat.is_noah_turn():
+			if CombatDodge.is_asking():
+				World.submit("cdodge:no")
 			World.step()
 		if Combat.is_noah_turn():
 			fps.append(Combat.fingerprint())
@@ -274,6 +282,8 @@ func test_deterministic_and_intent_memory() -> void:
 		if not Combat.is_active():
 			break
 		while Combat.is_active() and not Combat.is_noah_turn():
+			if CombatDodge.is_asking():
+				World.submit("cdodge:no")
 			World.step()
 		if Combat.is_noah_turn():
 			fps2.append(Combat.fingerprint())
@@ -300,7 +310,7 @@ func test_brawl_without_noah() -> void:
 func test_knife_in_living_enemy_stays_with_him_after_fight() -> void:
 	_start()
 	var c: Dictionary = WorldState.combat
-	CombatStrikes.throw(c, "g_cutter", "leg", "hit", "knife")
+	CombatStrikes.throw(c, "g_cutter", "body", "auto", "knife")
 	assert_eq(_unit("g_cutter").get("embedded_knives", []).size(), 1)
 	assert_ne(str(_unit("g_cutter").out), "dead")
 	var before: int = WorldState.ground.size()

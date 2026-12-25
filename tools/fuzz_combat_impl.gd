@@ -96,7 +96,11 @@ static func _noah_spot(cd: Dictionary) -> Vector2i:
 static func _cmd(rng: RandomNumberGenerator) -> String:
 	var c: Dictionary = WorldState.combat
 	if Combat.is_grab():
-		return "cgrab:" + ["center", "band", "miss"][rng.randi_range(0, 2)]
+		return "cgrab:" + ["free", "hold"][rng.randi_range(0, 1)]
+	if CombatDodge.is_asking():
+		var to: Array[Vector2i] = CombatDodge.cells(c, CombatDodge.striker())
+		var pick: int = rng.randi_range(0, to.size())
+		return "cdodge:no" if pick == to.size() else "cdodge:%d,%d" % [to[pick].x, to[pick].y]
 	if not Combat.is_noah_turn():
 		return ""
 	var foes: Array[String] = []
@@ -113,7 +117,7 @@ static func _cmd(rng: RandomNumberGenerator) -> String:
 	elif r < 0.45 and not foes.is_empty():
 		return "cstab:" + foes[rng.randi_range(0, foes.size() - 1)]
 	elif r < 0.60 and not foes.is_empty():
-		var part: String = ["body", "arm", "leg", "precise"][rng.randi_range(0, 3)]
+		var part: String = ["body", "precise"][rng.randi_range(0, 1)]
 		var result: String = ["hit", "miss", "auto"][rng.randi_range(0, 2)]
 		return "cthrow:%s,%s,%s" % [foes[rng.randi_range(0, foes.size() - 1)], part, result]
 	elif r < 0.68:

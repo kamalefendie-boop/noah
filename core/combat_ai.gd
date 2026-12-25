@@ -238,15 +238,15 @@ static func _threatened(c: Dictionary, uid: String) -> bool:
 	return false
 
 
-## Лёгким оружием латника не ранить, пока он стоит: такого не выбирают целью
+## Латника лёгким оружием не ранить, пока он не открыт: такого не выбирают целью
 ## (гоблины латника не трогают — у них всё оружие лёгкое).
 static func _can_hurt(c: Dictionary, uid: String, o: String) -> bool:
-	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes.armor_of(c, o) == "plate" and not Combat.down(c, o):
+	if str(c["units"][uid]["weapon"]) != "heavy" and CombatStrikes.armor_of(c, o) == "plate" and CombatOpen.state(c, o) == "":
 		return false
 	return true
 
 
-## Гоблины: самого слабого, до кого дотянутся — небойца, лежащего, потом без брони, потом
+## Гоблины: самого слабого, до кого дотянутся — небойца, открытого, потом без брони, потом
 ## в лёгкой. Никого не достать — ближайшего из тех, кого можно.
 static func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> String:
 	var tiers: Dictionary = {}
@@ -257,7 +257,7 @@ static func _weak_target(c: Dictionary, uid: String, known: Array[String]) -> St
 		fallback.append(o)
 		if not Combat.reachable_now(c, uid, o):
 			continue
-		var tier: int = 0 if (Combat.civilian(c, o) or Combat.down(c, o)) else (1 if CombatStrikes.armor_of(c, o) == "none" else 2)
+		var tier: int = 0 if (Combat.civilian(c, o) or CombatOpen.state(c, o) != "") else (1 if CombatStrikes.armor_of(c, o) == "none" else 2)
 		if not tiers.has(tier):
 			tiers[tier] = [] as Array[String]
 		(tiers[tier] as Array[String]).append(o)
@@ -311,7 +311,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 	var p: Dictionary = u["plan"]
 	if p.is_empty() or str(p["target"]) == "" or not Combat.active(c, str(p["target"])):
 		return
-	if _lost_in_bush(c, uid, str(p["target"])):
+	if _lost_sight(c, uid, str(p["target"])):
 		return
 	if Rules.dist(Combat.pos(c, uid), Combat.pos(c, str(p["target"]))) > CombatFatigue.moves(c, uid) + int(u["reach"]) + 1:
 		return
@@ -330,7 +330,7 @@ static func face_plan(c: Dictionary, uid: String) -> void:
 # --- команды Ноя ----------------------------------------------------------
 # Ход Ноя — перемещение и одно действие (концепт, «Ход Ноя»). Действий три: идти (cmove),
 # ударить или бросить (клик по врагу: рядом — cstab, дальше — cthrow того, что выбрано в
-# полоске; пригвоздить и точный — режимы броска), затаиться (chide). Схватили — cfree
+# полоске; точный — режим броска), затаиться (chide). Схватили — cfree
 # (вырваться) или, со ступенью навыка, удар по держащему. Ответ на хватку — cgrab.
 
 
@@ -387,22 +387,32 @@ static func route_risk(c: Dictionary, uid: String, route: Array[Vector2i]) -> in
 	return cost
 
 
-## Ход бойца: план или его срыв (четыре причины), с бережением спины.
+## Ход бойца. Раненный броском (lost) ходит, но не бьёт и не хватает (#643): счёт спадает в конце его хода.
 static func act(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
-	if int(u["lost"]) > 0:
+	var hurt: bool = int(u["lost"]) > 0
+	CombatSmoke.look_round(c, uid)
+	if hurt:
+		Combat.tell("%s ранен и в этот ход не бьёт" % u["name"])
+	_act(c, uid, hurt)
+	if hurt:
 		u["lost"] = int(u["lost"]) - 1
-		Combat.tell("%s пропускает действие" % u["name"])
-		return
+
+
+## План или его срыв (четыре причины), с бережением спины. hurt — рука занята раной.
+static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
+	var u: Dictionary = c["units"][uid]
 	if int(u["down"]) > 0:
 		u["down"] = int(u["down"]) - 1
 		return
+	if hurt and (CombatHolds.holder_in(c) == uid or str(u["carry"]) != "") and not breaks(c, uid):
+		return  # держит, но сделать ничего не может
 	if CombatHolds.holder_in(c) == uid:
 		if not breaks(c, uid):
 			CombatHolds.hold_act(c, uid)
 			return
 		c["held"] = {}  # сторона бежит — бросает Ноя и бежит сам
-	if CombatHolds.wants_grab(c, uid):
+	if not hurt and CombatHolds.wants_grab(c, uid):
 		CombatHolds.start_grab(c, uid)
 		return
 	var plan: Dictionary = u["plan"]
@@ -412,7 +422,7 @@ static func act(c: Dictionary, uid: String) -> void:
 	if str(u["carry"]) != "":
 		CombatHolds.drag(c, uid)
 		return
-	if way == "abduct" and not breaks(c, uid):
+	if way == "abduct" and not hurt and not breaks(c, uid):
 		CombatHolds.abduct(c, uid, str(plan["target"]))
 		return
 	# Срыв: сторона дрогнула или бежит (вор при бегстве сначала хватает нож — план steal).
@@ -434,7 +444,7 @@ static func act(c: Dictionary, uid: String) -> void:
 		if str(u["hurt_by"]) != "" and Combat.active(c, str(u["hurt_by"])):
 			_engage(c, uid, str(u["hurt_by"]))
 		elif Combat.active(c, Combat.NOAH) and Combat.remembers_bush(c, uid, Combat.NOAH):
-			_search_bush(c, uid, Combat.NOAH)
+			_search(c, uid, Combat.NOAH)
 		return
 	if way == "steal":
 		_steal(c, uid, Vector2i(int((plan["cell"] as Array)[0]), int((plan["cell"] as Array)[1])))
@@ -465,8 +475,8 @@ static func act(c: Dictionary, uid: String) -> void:
 			Combat.tell("%s не оборачивается: перед ним %s" % [u["name"], Combat.unit_name(c, target)])
 		else:
 			target = x
-	if _lost_in_bush(c, uid, target):
-		_search_bush(c, uid, target)
+	if _lost_sight(c, uid, target):
+		_search(c, uid, target)
 		return
 	# Срыв: цель спряталась — идёт туда, где видел её последний раз.
 	if target == Combat.NOAH and WorldState.hidden and Rules.dist(Combat.pos(c, uid), Combat.pos(c, Combat.NOAH)) > CombatGrid.cells(Senses.hidden_view(), c):
@@ -479,16 +489,24 @@ static func act(c: Dictionary, uid: String) -> void:
 	_engage(c, uid, target)
 
 
-static func _lost_in_bush(c: Dictionary, uid: String, target: String) -> bool:
+## Цель пропала в кустах или за дымом: где она, боец уже не знает.
+static func _lost_sight(c: Dictionary, uid: String, target: String) -> bool:
+	if CombatSmoke.hides(c, Combat.pos(c, uid), Combat.pos(c, target)):
+		return true
 	var shrub := Grid.in_bush(CombatGrid.world(Combat.pos(c, target), c)) or Combat.remembers_bush(c, uid, target)
 	return shrub and not Combat.sees(c, uid, target)
 
 
-static func _search_bush(c: Dictionary, uid: String, target: String) -> void:
+## Идёт туда, где видел цель в последний раз; никого — забывает о ней. Стрелок в дым не лезет: ждёт,
+## глядя туда же.
+static func _search(c: Dictionary, uid: String, target: String) -> void:
 	var seen: Dictionary = c.units[uid].seen
 	if not seen.has(target):
 		return
 	var at := Vector2i(seen[target][0], seen[target][1])
+	if str(c.units[uid].ai) == "ranged" and CombatSmoke.hides(c, Combat.pos(c, uid), at):
+		Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), at))
+		return
 	var goal := _free_near(c, uid, at)
 	if goal == Vector2i(-1, -1):
 		return
@@ -580,7 +598,7 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	if not Combat.active(c, uid) or not Combat.active(c, target):
 		return
 	Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
-	if Combat.active(c, uid) and Combat.active(c, target) and _can_shoot_from(c, uid, Combat.pos(c, uid), target):
+	if int(u["lost"]) <= 0 and Combat.active(c, uid) and Combat.active(c, target) and _can_shoot_from(c, uid, Combat.pos(c, uid), target):
 		CombatStrikes.strike(c, uid, target)
 
 
@@ -682,7 +700,7 @@ static func _best_spot(c: Dictionary, uid: String, target: String) -> Vector2i:
 			for t: String in threats:
 				if not CombatGrid.sees(c, cell, dir, Combat.pos(c, t)):
 					exposed += 1
-			# Кто не пробивает цель с этой клетки (в лоб), ищет место сбоку или сзади, как обходчик.
+			# Кто не пробивает цель с этой клетки (в лоб), ищет место за спиной, как обходчик.
 			var pierce: int = 0 if str(c["units"][uid]["ai"]) == "ranged" else (0 if CombatStrikes.would_wound(c, uid, target, cell) > 0 else PIERCE_MISS)
 			var score: int = risk * Combat.RISK + exposed * 100 + pierce + route.size() + _style_score(c, uid, cell, target)
 			if score < best_score:
@@ -773,6 +791,8 @@ static func _cover_both(c: Dictionary, uid: String, x: String, t: String) -> boo
 	if not Combat.active(c, uid):
 		return true
 	Combat.tell("%s пятится, чтобы видеть обоих: %s и %s" % [u["name"], Combat.unit_name(c, x), Combat.unit_name(c, t)])
+	if int(u["lost"]) > 0:
+		return true
 	if Combat.in_reach(c, uid, Combat.pos(c, uid), x):
 		CombatStrikes.strike(c, uid, x)
 	elif Combat.in_reach(c, uid, Combat.pos(c, uid), t):

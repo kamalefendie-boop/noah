@@ -63,12 +63,6 @@ func _grab() -> Dictionary:
 func test_v3_grab_band_is_not_stored_in_the_world() -> void:
 	var c: Dictionary = _grab()
 	assert_eq((c["grab"] as Dictionary).keys(), ["by"], "в мире — только кто держит")
-	assert_almost_eq(Combat.grab_zone(), CombatHolds._grab_zone(c, "m"), 0.0001)
-	var fp: String = WorldState.fingerprint()
-	var zone: float = Combat.grab_zone()
-	Head.stress = 30  # голова Ноя изменилась: стадия выше — полоса уже
-	assert_lt(Combat.grab_zone(), zone, "ширина считается при показе из головы")
-	assert_eq(WorldState.fingerprint(), fp, "отпечаток мира от головы не зависит")
 
 
 func test_v3_old_save_with_band_width_loads_without_it() -> void:

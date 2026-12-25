@@ -7,7 +7,16 @@
 	"busy_arg": -1,
 	"busy_until": 0,
 	"catch_offer": {},
-	"chain_cause": {},
+	"chain_cause": {
+		"flag:pro_look_grey": [
+			"e:pro_watchword@5637",
+			5637
+		],
+		"flag:pro_look_red": [
+			"e:pro_look_on@5565",
+			5565
+		]
+	},
 	"chain_prev": {
 		"a:sleep_bedding@5808": [
 			"",
@@ -29,6 +38,10 @@
 			"",
 			false
 		],
+		"e:pro_look_on@5565": [
+			"e:pro_watch_comes@5493",
+			false
+		],
 		"e:pro_scratch@4736": [
 			"",
 			false
@@ -37,8 +50,12 @@
 			"",
 			false
 		],
-		"e:pro_watchword@5440": [
+		"e:pro_watch_comes@5493": [
 			"",
+			false
+		],
+		"e:pro_watchword@5637": [
+			"e:pro_watch_comes@5493",
 			false
 		],
 		"e:pro_who@4568": [
@@ -66,8 +83,10 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "6d4d61be3ab0dfeace39857bf9f2ae39963d2723f212707e3abacac8dead523d",
-	"fired_once": [],
+	"fingerprint": "b457b299e55d14e57feba520e24d9f039400d34af6536a8a20b0c1341fbb52a8",
+	"fired_once": [
+		"pro_watch_comes"
+	],
 	"flags": {},
 	"follow": "",
 	"gait": "run",
@@ -391,8 +410,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 5493,
+			"heard_last": 5493,
 			"knocked_until": 0,
 			"move_started_step": 7480,
 			"next_cell_step": 7484,
@@ -645,6 +664,8 @@
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",
+		"ravine_cask": "full",
+		"ravine_smudge": "lit",
 		"supper_pot": "ok",
 		"water_barrel": "full",
 		"wine_barrel": "full"

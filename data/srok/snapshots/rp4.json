@@ -40,6 +40,14 @@
 			"e:found_sickle@14800",
 			14800
 		],
+		"flag:pro_look_grey": [
+			"e:pro_watchword@5637",
+			5637
+		],
+		"flag:pro_look_red": [
+			"e:pro_look_on@5565",
+			5565
+		],
 		"flag:torches_ready": [
 			"e:torches@21280",
 			21280
@@ -123,6 +131,10 @@
 			false
 		],
 		"a:sleep_bedding@33608": [
+			"",
+			false
+		],
+		"a:sleep_bedding@5808": [
 			"",
 			false
 		],
@@ -235,6 +247,50 @@
 			false
 		],
 		"e:pot_gone@7880": [
+			"",
+			false
+		],
+		"e:pro_bedtime@5680": [
+			"",
+			false
+		],
+		"e:pro_fight@4624": [
+			"",
+			false
+		],
+		"e:pro_hilda_calls@4800": [
+			"",
+			false
+		],
+		"e:pro_laska_order@5040": [
+			"",
+			false
+		],
+		"e:pro_look_on@5565": [
+			"e:pro_watch_comes@5493",
+			false
+		],
+		"e:pro_scratch@4736": [
+			"",
+			false
+		],
+		"e:pro_wake@7664": [
+			"",
+			false
+		],
+		"e:pro_watch_comes@5493": [
+			"",
+			false
+		],
+		"e:pro_watchword@5637": [
+			"e:pro_watch_comes@5493",
+			false
+		],
+		"e:pro_who@4568": [
+			"",
+			false
+		],
+		"e:pro_yon_wakes@7728": [
 			"",
 			false
 		],
@@ -1036,8 +1092,9 @@
 		"stay": 0
 	},
 	"event_queue": [],
-	"fingerprint": "70ffa5d1a7cf376d1857c6dd56638e5b7edd023bee99478d400174f6dc4be87e",
+	"fingerprint": "715ee1b70e904f3a8a4d468c5801cf1aff4b90f164d349bc23d9b4d1ffc7ed0d",
 	"fired_once": [
+		"pro_watch_comes",
 		"hanged_seen",
 		"stone_ford"
 	],
@@ -1085,12 +1142,12 @@
 	"noah_heals": [],
 	"noah_poison": 0,
 	"noah_sleep": "",
-	"noah_sleep_acc": 0,
+	"noah_sleep_acc": 2,
 	"noah_sleep_early": false,
 	"noah_sleep_fed": true,
 	"noah_sleep_from": 33608,
 	"noah_still_since": 38205,
-	"noah_woke_at": 36655,
+	"noah_woke_at": 36209,
 	"noah_wounds": 0,
 	"noises": [],
 	"npcs": {
@@ -1104,7 +1161,7 @@
 			"debt_until": 0,
 			"dir": 7,
 			"doses": {},
-			"entry": 14,
+			"entry": 18,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1260,7 +1317,7 @@
 			"debt_until": 0,
 			"dir": 1,
 			"doses": {},
-			"entry": 10,
+			"entry": 13,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1299,7 +1356,7 @@
 			"debt_until": 0,
 			"dir": 4,
 			"doses": {},
-			"entry": 14,
+			"entry": 17,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1338,7 +1395,7 @@
 			"debt_until": 0,
 			"dir": 0,
 			"doses": {},
-			"entry": 11,
+			"entry": 14,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1377,7 +1434,7 @@
 			"debt_until": 0,
 			"dir": 3,
 			"doses": {},
-			"entry": 11,
+			"entry": 13,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1416,7 +1473,7 @@
 			"debt_until": 0,
 			"dir": 7,
 			"doses": {},
-			"entry": 9,
+			"entry": 11,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1455,7 +1512,7 @@
 			"debt_until": 0,
 			"dir": 4,
 			"doses": {},
-			"entry": 7,
+			"entry": 19,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1494,12 +1551,12 @@
 			"debt_until": 0,
 			"dir": 5,
 			"doses": {},
-			"entry": 1,
+			"entry": 13,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 0,
-			"heard_last": 0,
+			"heard_at": 5493,
+			"heard_last": 5493,
 			"knocked_until": 0,
 			"move_started_step": 9672,
 			"next_cell_step": 9676,
@@ -1533,7 +1590,7 @@
 			"debt_until": 0,
 			"dir": 5,
 			"doses": {},
-			"entry": 13,
+			"entry": 15,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1572,7 +1629,7 @@
 			"debt_until": 0,
 			"dir": 3,
 			"doses": {},
-			"entry": 18,
+			"entry": 20,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1611,7 +1668,7 @@
 			"debt_until": 0,
 			"dir": 6,
 			"doses": {},
-			"entry": 12,
+			"entry": 16,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1689,7 +1746,7 @@
 			"debt_until": 0,
 			"dir": 1,
 			"doses": {},
-			"entry": 9,
+			"entry": 12,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1884,7 +1941,7 @@
 			"debt_until": 0,
 			"dir": 3,
 			"doses": {},
-			"entry": 15,
+			"entry": 18,
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
@@ -1919,6 +1976,8 @@
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",
+		"lair_cask": "full",
+		"lair_hearth": "lit",
 		"supper_pot": "ok",
 		"watch_wine": "gone",
 		"water_barrel": "empty",

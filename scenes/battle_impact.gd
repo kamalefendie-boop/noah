@@ -12,7 +12,7 @@ static func outcome(word: String) -> String:
 	match word:
 		"отскочил", "броня", "не берёт": return "armor"
 		"мимо": return "miss"
-		"ранен", "в спину": return "wound"
+		"ранен": return "wound"
 		"убит": return "death"
 		"пригвождён": return "pin"
 	return ""

@@ -168,7 +168,9 @@ func test_douse_the_lantern_reaches_the_goal() -> void:
 	World.step()
 	assert_eq(str(WorldState.objects["lantern_post"]), "out")
 	assert_true(bool(WorldState.combat["acted"]), "это действие хода")
-	assert_eq(Combat.field_actions(), [] as Array[Dictionary], "действие потрачено — больше ничего")
+	assert_gt(Combat.field_actions().size(), 0, "второе действие — за силы")
+	WorldState.combat["noah_force"] = 0
+	assert_eq(Combat.field_actions(), [] as Array[Dictionary], "действие потрачено, сил нет — больше ничего")
 	_round()
 	assert_eq(Combat.goal_status("dark"), "done")
 	assert_true(bool(WorldState.flags["ravine_held"]))

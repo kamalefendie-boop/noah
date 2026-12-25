@@ -89,6 +89,8 @@ func test_approach_prefers_the_back_and_needs_the_action() -> void:
 	assert_string_contains(BattleReach.approach_words(plan), "сзади")
 	assert_true(BattleReach.approach("g", routes, me + Vector2i.RIGHT).is_empty(), "не рядом с врагом")
 	c["acted"] = true
+	assert_eq(BattleReach.approach("g", routes)["side"], "back", "второй удар — по открытому, за силы")
+	c["noah_force"] = 0
 	assert_true(BattleReach.approach("g", routes).is_empty())
 
 

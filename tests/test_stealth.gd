@@ -514,7 +514,7 @@ func test_cold_hands_keep_the_throw_band() -> void:
 	var u: Dictionary = {"x": 22, "y": 15, "armor": "light", "armor_front": false, "down": 0, "dir": 4}
 	WorldState.combat = {"units": {"t": u}, "smoke": [], "oil": []}
 	_noah(Vector2i(20, 15))
-	var narrow: float = CombatStrikes._zone_base("t")
+	var narrow: float = CombatStrikes._precise_zone("t")
 	Head.scars = ["cold_hands"] as Array[String]
-	assert_gt(CombatStrikes._zone_base("t"), narrow, "стресс больше не сужает полосу")
+	assert_gt(CombatStrikes._precise_zone("t"), narrow, "стресс больше не сужает полосу")
 	WorldState.combat = {}

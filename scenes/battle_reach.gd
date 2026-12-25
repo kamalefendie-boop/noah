@@ -118,8 +118,8 @@ static func approach(uid: String, routes: Dictionary, at: Vector2i = Vector2i(-1
 		var move: Dictionary = {} if path.is_empty() else Forecast.movement(path)
 		if not move.is_empty() and bool(move["oil"]):
 			continue
-		if bool(c["acted"]) and not path.is_empty():
-			continue  # второе действие — за все шаги: ударить можно только с места (#575)
+		if not CombatStrikes.may_strike(c, uid, cell):
+			continue
 		var risks: Dictionary = move.get("risks", {})
 		var score: Array = [-risks.size(), wounds, -path.size()]
 		if best.is_empty() or score > best_score:

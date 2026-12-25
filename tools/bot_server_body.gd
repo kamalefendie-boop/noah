@@ -207,8 +207,7 @@ func _cmd(cmd: String, errors: Array[String]) -> bool:
 		var res: String = "auto" if zone < 0.0 else ("hit" if zone >= _skill else "miss")
 		c = "cthrow:%s,%s,%s,%s" % [uid, part, res, item]
 	elif c == "cgrab":
-		var g: float = Combat.grab_zone()
-		c = "cgrab:" + ("center" if g >= _skill + 0.1 else ("band" if g >= _skill - 0.05 else "miss"))
+		c = "cgrab:free"
 	var before: int = WorldState.step
 	World.submit(c)
 	World.step()
@@ -397,14 +396,18 @@ func _combat_state() -> Dictionary:
 			continue
 		units.append({"id": uid, "name": u.get("name", uid), "side": u.get("side", "enemy"), "cell": [int(u["x"]), int(u["y"])],
 				"wounds": int(u.get("wounds", 0)), "down": bool(u.get("down", false)), "intent": Combat.icon(str(uid), true),
-				"can_stab": Combat.can_stab(str(uid)), "can_throw": Combat.can_throw(str(uid)),
-				"throw_zone": snappedf(Combat.throw_zone(str(uid)), 0.01)})
+				"can_stab": Combat.can_stab(str(uid)), "can_throw": Combat.can_throw(str(uid)), "can_push": CombatPush.can_push(str(uid)),
+				"open": CombatOpen.why(c, str(uid), Combat.NOAH), "precise_zone": snappedf(Combat.throw_zone(str(uid), "precise"), 0.01)})
 	var field: Array = []
 	for f: Dictionary in Combat.field_actions():
 		field.append(f)
+	var blow: Dictionary = {}  # удар по Ною ждёт ответа: кто бьёт, куда и почём уйти
+	if CombatDodge.is_asking():
+		blow = {"by": CombatDodge.striker(), "cost": CombatDodge.cost(c, CombatDodge.striker()), 
+				"cells": CombatDodge.cells(c, CombatDodge.striker()).map(func(at: Vector2i) -> Array: return [at.x, at.y])}
 	return {"turn": int(c.get("turn", 0)), "phase": c.get("phase", ""), "noah_turn": Combat.is_noah_turn(),
-			"grab": Combat.is_grab(), "units_seen": units, "throwables": Combat.throwables(), "field": field,
-			"commands": "cmove:x,y | cstab:<id> | cthrow:<id>[,body|precise] | chide | cfree | cface:<0-7> | cuse:<предмет>,<действие> | cgrab | cend"}
+			"grab": Combat.is_grab(), "blow": blow, "force": CombatForce.left(WorldState.combat), "units_seen": units, "throwables": Combat.throwables(), "field": field,
+			"commands": "cmove:x,y | cstab:<id> | cpush:<id> | cthrow:<id>[,body|precise] | chide | cfree | cface:<0-7> | cuse:<предмет>,<действие> | cgrab:free | cgrab:hold | cdodge:x,y | cdodge:no | cdash | crest | cend"}
 
 
 func _candidate() -> Dictionary:

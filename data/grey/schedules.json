@@ -3261,15 +3261,30 @@
 			]
 		},
 		{
-			"from": "d1 11:00",
-			"to": "d1 11:30",
-			"at": "forest_edge",
+			"from": "d1 10:32",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"if": [
+				"flag:pro_in_place"
+			],
+			"priority": 21.0,
+			"spot": 1,
+			"face": [
+				64,
+				73
+			]
+		},
+		{
+			"from": "d1 11:12",
+			"to": "d1 11:48",
+			"at": "edge_watch",
 			"do": "patrol",
 			"priority": 20.0,
-			"spot": 5,
+			"spot": 1,
 			"face": [
-				69.0,
-				64.0
+				64,
+				73
 			]
 		}
 	],
@@ -4871,15 +4886,30 @@
 			]
 		},
 		{
-			"from": "d1 10:50",
-			"to": "d1 11:30",
-			"at": "forest_edge",
+			"from": "d1 10:32",
+			"to": "d1 11:48",
+			"at": "edge_watch",
+			"do": "patrol",
+			"if": [
+				"flag:pro_in_place"
+			],
+			"priority": 21.0,
+			"spot": 0,
+			"face": [
+				64,
+				73
+			]
+		},
+		{
+			"from": "d1 11:12",
+			"to": "d1 11:48",
+			"at": "edge_watch",
 			"do": "patrol",
 			"priority": 20.0,
-			"spot": 1,
+			"spot": 0,
 			"face": [
-				69.0,
-				64.0
+				64,
+				73
 			]
 		},
 		{

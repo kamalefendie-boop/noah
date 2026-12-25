@@ -47,6 +47,20 @@ func record(step: int, cmd: String) -> void:
 		has_non_look = true
 
 
+## Где в записи стоит команда этого шага: последней — её номер, ещё не записана — конец записи.
+func place_of(step: int, cmd: String) -> int:
+	var n: int = commands.size()
+	if n > 0 and int(commands[n - 1][0]) == step and str(commands[n - 1][2]) == cmd:
+		return n - 1
+	return n
+
+
+## Забыть команды с места from: отмена шага в бою (CombatUndo) — будто их не было.
+func cut(from: int) -> void:
+	commands.resize(mini(from, commands.size()))
+	has_non_look = _any_decision()
+
+
 func record_fingerprint(step: int, fp: String) -> void:
 	fingerprints.append([step, fp])
 
@@ -62,15 +76,15 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	var n: Dictionary = normalize(d)
 	commands = n["commands"]
-	has_non_look = false
-	for entry: Array in commands:
-		if not str(entry[2]).begins_with("look:"):
-			has_non_look = true
-			break
+	has_non_look = _any_decision()
 	fingerprints = n["fingerprints"]
 	frozen_until = int(n["frozen_until"])
 	from_prologue = bool(d.get("from_prologue", false))
 	point = str(d.get("point", Head.current_point))
+
+
+func _any_decision() -> bool:
+	return commands.any(func(entry: Array) -> bool: return not str(entry[2]).begins_with("look:"))
 
 
 ## Привести запись из JSON к нужным типам (форма — StateSchema.life_record).

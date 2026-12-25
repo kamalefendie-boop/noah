@@ -55,8 +55,9 @@ func test_lines_of_the_others_turn_wait_for_the_show() -> void:
 	_fight([_goblin("g", [11, 18], 4)], Vector2i(10, 18), 0)
 	WorldState.combat.units.g.x = CombatGrid.noah().x + 1
 	_told.clear()
-	World.submit("cend")
-	World.step()
+	for command: String in ["cend", "cdodge:no"]:
+		World.submit(command)
+		World.step()
 	var says: Array[Dictionary] = []
 	for e: Dictionary in Combat.show_events:
 		if str(e["k"]) == "say":
@@ -106,7 +107,8 @@ func test_turn_spent_and_tired_thought() -> void:
 	assert_false(Combat.noah_turn_spent(), "в начале хода есть и шаги, и действие")
 	WorldState.combat["acted"] = true
 	WorldState.combat["moves"] = 0
-	assert_eq(Combat.noah_turn_spent(), CombatNoah.noah_cells_left() == 0)
+	WorldState.combat["noah_force"] = 0
+	assert_true(Combat.noah_turn_spent())
 	assert_ne(CombatFatigue.tier_thought(Combat.SPENT), "", "у «выдохся» есть мысль")
 	assert_eq(CombatFatigue.tier_thought(Combat.FRESH), "")
 
@@ -115,8 +117,10 @@ func test_blow_preview_by_side_and_words() -> void:
 	_fight([_goblin("g", [14, 10], 4)], Vector2i(10, 10), 0)
 	var pv: Dictionary = Combat.blow_preview("g")
 	assert_eq(int(pv["front"]), 1, "спереди и видит — рана")
-	assert_eq(int(pv["side"]), 1, "сбоку — рана")
+	assert_eq(int(pv["side"]), 2, "сбоку и не знает о Ное — открыт")
 	assert_eq(int(pv["back"]), 2, "сзади — две")
+	WorldState.combat["units"]["g"]["seen"][Combat.NOAH] = [CombatGrid.noah().x, CombatGrid.noah().y]
+	assert_eq(int(Combat.blow_preview("g")["side"]), 1, "сбоку, но знает — рана")
 	WorldState.combat["units"]["g"]["armor"] = "plate"
 	assert_eq(int(Combat.blow_preview("g")["front"]), 0, "латы спереди — не возьмёт")
 	assert_string_contains(CombatHud.blow_words({"front": 0, "side": 1, "back": 2}), "спереди — не возьмёт")
