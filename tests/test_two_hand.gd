@@ -106,3 +106,25 @@ func test_other_clips_release_the_left_hand() -> void:
 	assert_between(gear.TwoHand.weight(mixer), 0., .1)
 	mixer.advance(.3)
 	assert_eq(gear.TwoHand.weight(mixer), 1.)
+
+
+## В уровне кисть крупнее, чем в файле модели (palms/sizes.json). Хват держится и в этом размере, кулаки не заходят друг в друга.
+func test_game_sized_hands_hold_the_haft_apart() -> void:
+	assert_true(preload("res://palms/scale.gd").install(sk, "sivy", false, true))
+	var palm: SkeletonModifier3D = sk.get_node("PalmSize")
+	for clip: String in ["boss_idle", "boss_swing", "alt_boss_swing", "boss_back", "boss_left"]:
+		mixer.play("fight/" + clip)
+		var off := 0.
+		var gap := INF
+		for i: int in ceili(mixer.current_animation_length * 60.):
+			for side: String in ["Right", "Left"]:
+				sk.set_bone_pose_scale(sk.find_bone(side + "Hand"), Vector3.ONE)
+			mixer.seek(i * DT, true)
+			palm._process_modification_with_delta(DT)
+			gear._process_modification()
+			off = maxf(off, _off())
+			var line := _haft()
+			var shaft := line[0].direction_to(line[1])
+			gap = minf(gap, (Pose.point(sk, "RightLittleProximal") - Pose.point(sk, "LeftIndexProximal")).dot(shaft))
+		assert_lt(off, .06, clip + " — левая ладонь на древке")
+		assert_gt(gap, .025, clip + " — кулаки рядом, не друг в друге")

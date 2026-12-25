@@ -162,7 +162,7 @@ func test_draw_handover_keeps_foot_and_weapon_contacts() -> void:
 		assert_eq(crosses,0,role+" — выход клинка за щит")
 		var guard := mixer.get_animation(mixer.current_animation)
 		if role == "sivy":
-			assert_eq(guard.get_meta("source"),WorldView.Motion.AXE+"idle")
+			assert_eq(guard.get_meta("source"),"great_idle")
 		if role == "knight":
 			assert_eq(guard.get_meta("source"),WorldView.Motion.SWORD_GUARD)
 		if gear.is_bow():
@@ -1461,7 +1461,7 @@ func test_every_fighter_varies_attacks_and_returns_to_guard() -> void:
 				var elbow := WorldView.Motion.Gear.Pose.point(sk,"RightLowerArm")
 				var arm := elbow.direction_to(WorldView.Motion.Gear.Pose.point(sk,"RightHand"))
 				var edge := -blade.z if weapon in ["falchion","hunter"] else blade.z
-				if weapon in ["axe","heavy_axe"] and motion.alternate:
+				if weapon == "axe" and motion.alternate:
 					edge = -edge
 				assert_gt(edge.dot(arm.slide(blade.y).normalized()), .8, id + " сторона заточки " + str(i))
 			if id == "knight":
