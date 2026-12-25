@@ -34,10 +34,10 @@
 	},
 	"_voices": "Слово над бойцом → чей голос: noah, man, woman или вид бойца (kinds.json). Смерть Ноя молчит нарочно: у неё свой звук (assets/audio/return).",
 	"voices": {
-		"noah": {"ранен": "cry_noah_hurt", "в спину": "cry_noah_hurt"},
-		"man": {"ранен": "cry_man_hurt", "в спину": "cry_man_hurt", "убит": "cry_man_dead"},
-		"woman": {"ранен": "cry_woman_hurt", "в спину": "cry_woman_hurt", "убит": "cry_woman_dead"},
-		"goblin": {"ранен": "cry_goblin_hurt", "в спину": "cry_goblin_hurt", "убит": "cry_goblin_dead"}
+		"noah": {"ранен": "cry_noah_hurt"},
+		"man": {"ранен": "cry_man_hurt", "убит": "cry_man_dead"},
+		"woman": {"ранен": "cry_woman_hurt", "убит": "cry_woman_dead"},
+		"goblin": {"ранен": "cry_goblin_hurt", "убит": "cry_goblin_dead"}
 	},
 	"_foes": "Враги подают голос посреди боя — по очереди и только те, кого Ной видит.",
 	"foes": {"every": [4, 9], "sounds": {"goblin": "cry_goblin_threat"}},

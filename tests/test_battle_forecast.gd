@@ -119,7 +119,6 @@ func test_pin_and_outcomes() -> void:
 	assert_eq(Impact.outcome("мимо"), "miss")
 	assert_eq(Impact.outcome("броня"), "armor")
 	assert_eq(Impact.outcome("отскочил"), "armor")
-	assert_eq(Impact.outcome("в спину"), "wound")
 	assert_eq(Impact.outcome("убит"), "death")
 	assert_eq(Impact.outcome(""), "")
 

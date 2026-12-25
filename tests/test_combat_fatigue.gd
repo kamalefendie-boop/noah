@@ -107,7 +107,7 @@ func test_hungry_noah_tires_faster() -> void:
 	assert_eq(int(c["noah_tired"]), gain, "голоден — прибавка больше")
 
 
-func test_winded_light_armor_does_not_save_from_the_front() -> void:
+func test_winded_still_closes_from_the_front() -> void:
 	# Гоблин в лёгкой броне лицом к Ною и видит его: свежий — нож не берёт.
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "light"})], Vector2i(11, 18), 4)
 	World.submit("cstab:g")
@@ -119,7 +119,7 @@ func test_winded_light_armor_does_not_save_from_the_front() -> void:
 	assert_eq(Combat.tier_word("g"), "запыхался")
 	World.submit("cstab:g")
 	World.step()
-	assert_eq(int(c["units"]["g"]["wounds"]), 1, "запыхался — лёгкая броня не спасает, рана одна")
+	assert_eq(int(c["units"]["g"]["wounds"]), 0, "запыхался — ещё закрывается, открыт только выдохшийся (#639)")
 
 
 func test_winded_plate_still_holds() -> void:
@@ -131,14 +131,14 @@ func test_winded_plate_still_holds() -> void:
 	assert_eq(int(c["units"]["g"]["down"]), 0, "запыхался — не падает")
 
 
-func test_spent_falls_from_a_blow_the_armor_held() -> void:
+func test_spent_is_open_and_falls_from_any_blow() -> void:
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 0, {"armor": "plate", "tired": int(ArcData.fatigue_data()["spent"])})],
 			Vector2i(11, 18), 4)
 	assert_eq(Combat.tier_word("g"), "выдохся")
 	World.submit("cstab:g")
 	World.step()
-	assert_eq(int(c["units"]["g"]["wounds"]), 0, "латы удержали")
-	assert_eq(int(c["units"]["g"]["down"]), 1, "но выдохшийся упал")
+	assert_eq(int(c["units"]["g"]["wounds"]), 1, "выдохся — открыт, и в латах рана")
+	assert_eq(int(c["units"]["g"]["down"]), 1, "и упал")
 
 
 func test_spent_moves_less_and_does_not_strike_out_of_turn() -> void:

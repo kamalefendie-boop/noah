@@ -89,6 +89,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["traded"] = int(src["traded"])
 	if bool(src.get("act_lost", false)):
 		result["act_lost"] = true
+	if str(src.get("noah_open", "")) != "":
+		result["noah_open"] = str(src["noah_open"])
 	if str(src.get("noah_guard", "")) != "":
 		result["noah_guard"] = str(src["noah_guard"])
 	return result
@@ -126,6 +128,8 @@ static func unit(v: Variant) -> Dictionary:
 		"stamina": str(u.get("stamina", "normal")), "tired": int(u.get("tired", 0)),
 		"worked": bool(u.get("worked", false)), "order": int(u.get("order", -1)),
 	}
+	if str(u.get("open", "")) != "":  # открыт до своего хода (CombatOpen); ключ — только пока открыт
+		result["open"] = str(u["open"])
 	if u.get("watching_bush", false):
 		result["watching_bush"] = true
 	# Сколько убил в этом бою (строка-цепочка «рубил всех на пути», #121): ключ появляется с первым убитым.
