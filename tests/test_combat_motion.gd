@@ -210,7 +210,7 @@ func test_cutter_moves_then_hits_chest_once_without_changing_world() -> void:
 	var c: Dictionary = WorldState.combat
 	Combat._show_begin(c)
 	Combat.walk(c, "g_cutter", Combat.unit_path(c, "g_cutter", CombatGrid.noah() + Vector2i.LEFT), 5)
-	CombatStrikes.strike(c, "g_cutter", Combat.NOAH)
+	CombatStrikes.land(c, "g_cutter", Combat.NOAH)
 	Combat.showing = false
 	var state: String = WorldState.fingerprint()
 	view.refresh()

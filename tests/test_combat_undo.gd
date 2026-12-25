@@ -305,6 +305,8 @@ func test_a_blow_closes_the_undo() -> void:
 	var c: Dictionary = _fight([_goblin("g", HERE + Vector2i(1, 0), 4)])
 	_go(-2)
 	assert_true(bool(c["units"]["g"]["reacted"]), "ударил вслед")
+	World.submit("cdodge:no")
+	World.step()
 	_assert_closed(CombatUndo.REACTED)
 
 

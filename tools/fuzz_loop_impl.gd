@@ -260,6 +260,10 @@ static func _combat_cmd(rng: RandomNumberGenerator) -> String:
 	var c: Dictionary = WorldState.combat
 	if Combat.is_grab():
 		return "cgrab:" + ["free", "hold"][rng.randi_range(0, 1)]
+	if CombatDodge.is_asking():
+		var to: Array[Vector2i] = CombatDodge.cells(c, CombatDodge.striker())
+		var pick: int = rng.randi_range(0, to.size())
+		return "cdodge:no" if pick == to.size() else "cdodge:%d,%d" % [to[pick].x, to[pick].y]
 	var foes: Array[String] = []
 	for uid: String in Combat.unit_ids(c):
 		if Combat.active(c, uid) and Combat.opponents(c, Combat.NOAH, uid):

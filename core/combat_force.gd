@@ -1,10 +1,10 @@
 class_name CombatForce
 ## Бой: силы Ноя (решение автора 25.12.2026, #638, #640) — точки, которыми он платит за всё сверх
-## обычного хода: рывок, второе действие, вырваться. Сами не возвращаются, только «отдышаться».
+## обычного хода: рывок, второе действие, уворот, вырваться. Сами не возвращаются, только «отдышаться».
 ## Кончились — Ной открыт (CombatOpen). У остальных сил нет: они устают (CombatFatigue).
 ## Числа — data/combat.json → force; остаток — WorldState.combat["noah_force"].
 
-const NUMBERS: Array[String] = ["full", "hungry", "low", "dash", "dash_steps", "second", "free", "free_easy", "rest", "rest_unseen"]
+const NUMBERS: Array[String] = ["full", "hungry", "low", "dash", "dash_steps", "second", "free", "free_easy", "rest", "rest_unseen", "dodge_new", "dodge_known"]
 
 static var FULL: int = 0
 static var N: Dictionary[String, int] = {}

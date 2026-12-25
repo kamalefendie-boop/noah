@@ -124,7 +124,7 @@ static func after(verb: String) -> void:
 	if _off():
 		return
 	if not is_same(WorldState.combat, _fight) or not Combat.is_noah_turn():
-		_drop("")  # бой кончился или ход ушёл дальше
+		_drop(REACTED if CombatDodge.is_asking() else "")  # бой кончился, ход ушёл дальше или Ноя бьют вслед
 		return
 	if not STEPS.has(verb):
 		if _fight != _was:

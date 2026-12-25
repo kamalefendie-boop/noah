@@ -42,8 +42,10 @@ func test_move_matches_real_command_and_never_writes_world() -> void:
 	assert_eq(f["blocked"], [Vector2i(3,49)])
 	assert_true(f["cover"])
 	assert_eq(fp, WorldState.fingerprint())
-	World.submit("cmove:8,51")
-	World.step()
+	# Ближний бьёт вслед, и ход стоит, пока Ной не ответит; дальше — тот же путь.
+	for command: String in ["cmove:8,51", "cdodge:no", "cmove:8,51"]:
+		World.submit(command)
+		World.step()
 	assert_eq(WorldState.noah_heading, f["heading"])
 	assert_eq(Combat.noah_cells_left(), f["left"])
 	assert_eq(CombatGrid.noah(), cell)

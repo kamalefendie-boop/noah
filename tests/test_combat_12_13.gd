@@ -80,7 +80,7 @@ func test_strike_on_noah_side_does_not_kill_back_does() -> void:
 	# Ной смотрит на север, гоблин справа — бок: одна рана (две полураны из четырёх).
 	var c: Dictionary = _fight([_goblin("g", [10, 18], 4)], Vector2i(9, 18), 6)
 	assert_eq(CombatStrikes.would_wound(c, "g", "noah"), 1)
-	CombatStrikes.strike(c, "g", "noah")
+	CombatStrikes.land(c, "g", "noah")
 	assert_eq(int(WorldState.noah_wounds), Combat.WOUND_HALVES, "сбоку Ноя не убивает")
 	after_each()
 	before_each()

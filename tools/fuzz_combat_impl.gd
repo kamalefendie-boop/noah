@@ -97,6 +97,10 @@ static func _cmd(rng: RandomNumberGenerator) -> String:
 	var c: Dictionary = WorldState.combat
 	if Combat.is_grab():
 		return "cgrab:" + ["free", "hold"][rng.randi_range(0, 1)]
+	if CombatDodge.is_asking():
+		var to: Array[Vector2i] = CombatDodge.cells(c, CombatDodge.striker())
+		var pick: int = rng.randi_range(0, to.size())
+		return "cdodge:no" if pick == to.size() else "cdodge:%d,%d" % [to[pick].x, to[pick].y]
 	if not Combat.is_noah_turn():
 		return ""
 	var foes: Array[String] = []

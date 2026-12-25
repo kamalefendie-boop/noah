@@ -109,6 +109,8 @@ var _end_left: ColorRect
 var throw_btn: Button
 ## Отмена шага (#648): гаснет, когда отменить нельзя; почему — подсказкой.
 var undo_btn: Button
+## Удар по Ною ждёт ответа (#641): клетки, куда уйти.
+var dodge: DodgePrompt
 ## Крался ли Ной до того, как нажали Ctrl: в Ctrl+Z эта клавиша — не «красться».
 var _sneak_was: bool = false
 ## Дополнительная цель доступна только при осознанном выборе точного броска.
@@ -123,6 +125,9 @@ func _ready() -> void:
 	field.set_anchors_preset(Control.PRESET_FULL_RECT)
 	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(field)
+	dodge = DodgePrompt.new()
+	dodge.command.connect(func(cmd: String) -> void: command.emit(cmd))
+	field.add_child(dodge)
 	buttons_box = HBoxContainer.new()
 	buttons_box.anchor_left = 0.5
 	buttons_box.anchor_right = 0.5
@@ -448,6 +453,8 @@ func _fight_buttons() -> Array[Dictionary]:
 	if Combat.is_grab():
 		out.append({"id": "cgrab:free", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
 		out.append({"id": "cgrab:hold", "label": "Не вырываться: пусть держит"})
+	elif CombatDodge.is_asking():
+		out.append({"id": "cdodge:no", "label": "Принять удар: сил не тратить"})
 	elif Combat.is_noah_turn():
 		if CombatForce.can_rest():
 			out.append({"id": "crest", "label": "Отдышаться · действие, силы +%d" % CombatForce.rest_gain(c)})
@@ -741,14 +748,14 @@ func precise_btn() -> Button:
 
 
 ## Дела боя кнопками — такими же знаками, слово и цена — подсказкой: команда -> знак.
-const ACTION_SIGNS: Dictionary[String, String] = {"chide": "hide", "cfree": "free", "crest": "breath", "cgrab:free": "free", "cgrab:hold": "grab"}
+const ACTION_SIGNS: Dictionary[String, String] = {"chide": "hide", "cfree": "free", "crest": "breath", "cgrab:free": "free", "cgrab:hold": "grab", "cdodge:no": "drop"}
 
 
 func _dress_action(b: Button, id: String, label: String) -> void:
 	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
 	b.tooltip_text = label
 	UiSigns.square(b, UiSigns.tex(ACTION_SIGNS[id]), 54.0)
-	b.add_theme_color_override("icon_normal_color", UiSigns.JADE)
+	b.add_theme_color_override("icon_normal_color", UiSigns.BLOOD if id in ["cgrab:hold", "cdodge:no"] else UiSigns.JADE)
 	if digit != "":
 		UiSigns.key_cap(b, digit)
 
@@ -1078,6 +1085,7 @@ func stop_minigame() -> void:
 
 
 func _process(delta: float) -> void:
+	dodge.refresh(not playing and not is_modal() and not Replay.active and is_processing())
 	_update_hold(Time.get_ticks_msec())
 	minigame.tick(delta)
 

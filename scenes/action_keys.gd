@@ -6,7 +6,7 @@ const HOLD_MS: int = 600
 const FIXED: Dictionary = {
 	"auto": 1, "cache": 2, "hide": 3, "unhide": 3,
 	"follow": 4, "unfollow": 4, "stone": 5,
-	"crest": 1, "chide": 2, "cfree": 3, "cgrab:free": 1, "cgrab:hold": 2,
+	"crest": 1, "chide": 2, "cfree": 3, "cgrab:free": 1, "cgrab:hold": 2, "cdodge:no": 1,
 }
 
 var id: String = ""

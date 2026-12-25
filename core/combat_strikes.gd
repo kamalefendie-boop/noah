@@ -534,7 +534,8 @@ static func reactors(c: Dictionary) -> Array[String]:
 	return out
 
 
-static func react(c: Dictionary, a: String, t: String, why: String) -> void:
+## in_back — за поворот: удар в открытую спину, от него не увернуться.
+static func react(c: Dictionary, a: String, t: String, why: String, in_back: bool = false) -> void:
 	if a == Combat.NOAH:
 		c["noah_reacted"] = true
 	else:
@@ -549,13 +550,13 @@ static func react(c: Dictionary, a: String, t: String, why: String) -> void:
 	if a == Combat.NOAH:
 		_noah_hit(c, t)
 	else:
-		strike(c, a, t)
+		strike(c, a, t, in_back)
 
 
 ## mover уходит из-под удара (шаг с места, где его держат): бьют все, кто держит и не занят.
 static func provoke(c: Dictionary, mover: String) -> void:
 	for a: String in reactors(c):
-		if not Combat.active(c, mover):
+		if not Combat.active(c, mover) or CombatDodge.is_asking():
 			return
 		if can_react(c, a) and threatens(c, a, mover) and not busy(c, a, mover):
 			react(c, a, mover, "бьёт вне очереди")
@@ -564,7 +565,7 @@ static func provoke(c: Dictionary, mover: String) -> void:
 ## mover вошёл в клетку: кто держит зону и раньше его не доставал, а теперь достаёт и видит, — бьёт.
 static func zone_check(c: Dictionary, mover: String, before: Vector2i) -> void:
 	for a: String in reactors(c):
-		if not Combat.active(c, mover):
+		if not Combat.active(c, mover) or CombatDodge.is_asking():
 			return
 		if not _has_zone(c, a) or not can_react(c, a) or not threatens(c, a, mover):
 			continue
@@ -633,8 +634,8 @@ static func _intercept(c: Dictionary, attacker: String) -> bool:
 	return true
 
 
-## Удар бойца. Раны — по одной таблице для всех (CombatOpen): оружие, броня, готов или открыт.
-static func strike(c: Dictionary, uid: String, target: String) -> void:
+## Удар бойца. По Ною, который видит удар и может уйти, — сперва вопрос (CombatDodge): удар встаёт до ответа.
+static func strike(c: Dictionary, uid: String, target: String, in_back: bool = false) -> void:
 	if Combat.down(c, uid):
 		return
 	# Щит из мяса: удар по тому, кто держит Ноя, приходится в Ноя — и смерть от него своя («прикрылись мной»).
@@ -646,12 +647,29 @@ static func strike(c: Dictionary, uid: String, target: String) -> void:
 	if target == Combat.NOAH:
 		Combat.hit_noah[uid] = true
 		CombatMemory.note_turn(c)
+		if cause == "" and not in_back and not _breaks_now(c, uid) and CombatDodge.asks(c, uid):
+			CombatDodge.ask(c, uid)
+			return
+	land(c, uid, target, cause)
+
+
+static func _breaks_now(c: Dictionary, uid: String) -> bool:
+	return str(c["units"][uid]["gear"]) == "breaks_on_first_hit" and not bool(c["units"][uid]["broken"])
+
+
+## Удар приходит. Раны — по одной таблице для всех (CombatOpen): оружие, броня, готов или открыт.
+## sweep — это продолжение того же замаха, а не новый удар: на экране второй раз не бьёт.
+static func land(c: Dictionary, uid: String, target: String, cause: String = "", sweep: bool = false) -> void:
+	if target == Combat.NOAH or Combat.active(c, Combat.NOAH) and Combat.noah_sees(uid):
+		CombatDodge.learn(c, uid)
 	var ev: Dictionary = {"k": "hit", "who": uid, "target": target}
+	if sweep:
+		ev["at_hit"] = true  # вместе с предыдущим ударом, а не после него
 	Combat.show(ev)  # ev["fx"] ниже — исход удара для эффектов тушью (#179), только показ
 	CombatFatigue.work(c, uid)
 	# Подпиленное древко ломается на первом ударе (раздел 13): удар впустую, дальше — вблизи и лёгким.
 	var att: Dictionary = c["units"][uid]
-	if str(att["gear"]) == "breaks_on_first_hit" and not bool(att["broken"]):
+	if _breaks_now(c, uid):
 		att["broken"] = true
 		att["reach"] = 1
 		att["weapon"] = "light"
