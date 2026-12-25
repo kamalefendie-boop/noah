@@ -44,3 +44,4 @@
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-661](https://github.com/kamalefendie-boop/noah/issues/661) | Сивый: двуручный топор — обе руки на древке | Свободно | — |  |
 | [NO-662](https://github.com/kamalefendie-boop/noah/issues/662) | Сивый: риг Mixamo на полной модели | Свободно | — |  |
+| [NO-663](https://github.com/kamalefendie-boop/noah/issues/663) | Пьяный Сивый: стойка и шаткий шаг | Свободно | — |  |
