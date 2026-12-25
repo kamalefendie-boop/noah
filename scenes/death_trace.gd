@@ -2,9 +2,9 @@ class_name DeathTrace
 extends Node3D
 ## След смерти на земле (#386, только показ — мир его не видит). На клетке прошлой смерти лежит тень Ноя
 ## в позе падения (назад или вперёд — как упал, повёрнута, куда смотрел); край тени дышит, вблизи Ноя тень
-## бледнеет. Ной встал на клетку смерти — «миг смерти»: на долю секунды последний кадр глаз той смерти
-## и удар сердца (звук death_echo). Раз за заход; не в бою, не в разговоре, не в прологе, не застывшим;
-## «Спокойный флешбек» — только звук. Модели Ноя нет или нет графики — бледная клякса, как раньше.
+## бледнеет. Ной встал на клетку смерти — «миг смерти»: на долю секунды удар той смерти с кровью, повисшей
+## в воздухе (DeathMoment), и удар сердца (звук death_echo). Раз за заход; не в бою, не в разговоре,
+## не в прологе, не застывшим; «Спокойный флешбек» — только звук. Модели Ноя нет или нет графики — бледная клякса, как раньше.
 ## Силуэт снимается один раз за запуск: модель Ноя в последнем кадре падения сверху (SubViewport).
 ## Числа — data/death_trace.json.
 
@@ -287,7 +287,7 @@ static func echo_allowed() -> bool:
 			and not WorldState.noah_frozen() and not RunState.simulating and not RunState.building
 
 
-## Удар сердца и, если можно, на миг последний кадр глаз той смерти.
+## Удар сердца и, если можно, на долю секунды — застывший миг удара той смерти (DeathMoment, #636).
 func echo(d: Dictionary) -> void:
 	var e: Dictionary = data().get("echo", {})
 	var now: int = Time.get_ticks_msec()
@@ -298,35 +298,34 @@ func echo(d: Dictionary) -> void:
 	last_echo = "sound"
 	if Settings.calm_flashback:
 		return
-	var frames: Array = d.get("frames", [])
-	if frames.is_empty() or not is_inside_tree():
-		return
-	var path: String = str(frames[-1])
-	if not FileAccess.file_exists(path):
+	var path: String = DeathMoment.frame_of(d)
+	if path == "" or not is_inside_tree() or not FileAccess.file_exists(path):
 		return
 	var img: Image = Image.load_from_file(path)
 	if img == null or img.is_empty():
 		return
 	last_echo = "flash"
-	_show_flash(ImageTexture.create_from_image(img), e)
+	if img.get_format() == Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGBA8)
+	var moment: DeathMoment = DeathMoment.new()
+	var blow: bool = DeathMoment.is_blow(d, path)
+	moment.setup(ImageTexture.create_from_image(img), blow, "death:%s:%s,%s" % [d.get("step", 0), d.get("x", 0), d.get("y", 0)])
+	# Миг удара надо успеть разглядеть: он плотнее и держится чуть дольше простого кадра.
+	var c: Dictionary = DeathMoment.config()
+	_show_flash(moment, e, float(c["strength"]) if blow else float(e.get("flash_alpha", 0.55)),
+			float(c["hold"]) if blow else float(e.get("hold", 0.12)))
 
 
-func _show_flash(tex: Texture2D, e: Dictionary) -> void:
+func _show_flash(rect: DeathMoment, e: Dictionary, strength: float, hold: float) -> void:
 	if _flash != null:
 		_flash.queue_free()
 	_flash = CanvasLayer.new()
 	_flash.layer = 30
-	var rect: TextureRect = TextureRect.new()
-	rect.texture = tex
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.modulate.a = 0.0
 	_flash.add_child(rect)
 	add_child(_flash)
 	var tw: Tween = rect.create_tween()
-	tw.tween_property(rect, "modulate:a", float(e.get("flash_alpha", 0.55)), float(e.get("flash_in", 0.05)))
-	tw.tween_interval(float(e.get("hold", 0.12)))
+	tw.tween_property(rect, "modulate:a", strength, float(e.get("flash_in", 0.05)))
+	tw.tween_interval(hold)
 	tw.tween_property(rect, "modulate:a", 0.0, float(e.get("flash_out", 0.35)))
 	tw.tween_callback(_flash.queue_free)
