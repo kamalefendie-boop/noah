@@ -83,7 +83,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "8a1bde2b33e8dfa618bdaf80083c4eea87e2e126652834fff9ec368f75ebc7bd",
+	"fingerprint": "b457b299e55d14e57feba520e24d9f039400d34af6536a8a20b0c1341fbb52a8",
 	"fired_once": [
 		"pro_watch_comes"
 	],
@@ -664,6 +664,8 @@
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",
+		"ravine_cask": "full",
+		"ravine_smudge": "lit",
 		"supper_pot": "ok",
 		"water_barrel": "full",
 		"wine_barrel": "full"

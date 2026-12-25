@@ -472,13 +472,18 @@ static func reach(c: Dictionary, a: String) -> int:
 	return 1 if a == Combat.NOAH else maxi(1, int(c["units"][a]["reach"]))
 
 
+## Ближе этого боец не бьёт: копью (keep_distance) вплотную не размахнуться.
+static func nearest_reach(c: Dictionary, a: String) -> int:
+	return 1 if a == Combat.NOAH or str(c["units"][a]["style"]) != "keep_distance" else mini(2, reach(c, a))
+
+
 ## a держит b под ударом: противники, b в досягаемости a, и a его видит.
 static func threatens(c: Dictionary, a: String, b: String, b_cell: Vector2i = Vector2i(-99, -99)) -> bool:
 	if a == b or not Combat.opponents(c, a, b):
 		return false
 	var at: Vector2i = Combat.pos(c, b) if b_cell == Vector2i(-99, -99) else b_cell
 	var d: int = Rules.dist(Combat.pos(c, a), at)
-	if d < 1 or d > reach(c, a) or (d > 1 and not CombatGrid.clear(c, Combat.pos(c, a), at)):
+	if d < nearest_reach(c, a) or d > reach(c, a) or (d > 1 and not CombatGrid.clear(c, Combat.pos(c, a), at)):
 		return false
 	if Combat.bush_conceals(c, a, b, Combat.pos(c, a), at) \
 			or b == Combat.NOAH and at == CombatGrid.noah(c) and CombatSmoke.lost(c, a, at):
@@ -637,6 +642,7 @@ static func strike(c: Dictionary, uid: String, target: String, in_back: bool = f
 			CombatDodge.ask(c, uid)
 			return
 	land(c, uid, target, cause)
+	CombatBlows.sweep(c, uid, target)
 
 
 static func _breaks_now(c: Dictionary, uid: String) -> bool:

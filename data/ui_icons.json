@@ -3,7 +3,7 @@
 	"size": {"world": 26, "items": 22, "memory": 22, "tabs": 22},
 	"items": {"bucket_full": "bucket", "knife": "throwing_knife", "stone": "stones", "oil": "lamp_oil", "laxative_herbs": "purge_herbs"},
 	"states": {"drunk": "drunk", "angry": "angry", "alert": "alert", "asleep": "asleep"},
-	"intents": {"strike": "intent_strike", "shoot": "intent_shoot", "move": "intent_move", "grab": "intent_grab",
+	"intents": {"strike": "intent_strike", "swing": "intent_strike", "shoot": "intent_shoot", "move": "intent_move", "grab": "intent_grab",
 		"steal": "intent_grab", "abduct": "intent_grab", "net": "intent_net"},
 	"memory": {"fact": "fact", "secret": "weakness", "routine": "tab_routines", "word": "tab_words", "guess": "tab_guesses"},
 	"fresh": "new_knowledge",

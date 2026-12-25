@@ -29,6 +29,11 @@
 	"force": {"full": 6, "hungry": 4, "low": 2, "dash": 1, "dash_steps": 2, "second": 2, "free": 2, "free_easy": 1, "rest": 2, "rest_unseen": 3, "dodge_new": 2, "dodge_known": 1},
 	"_push": "Толчок (#642): big_traits и big_armor — кого, пока он готов, спереди не сдвинуть; fires — огни из senses.json → lights, о которые обжигаются (фонарь — не огонь). Угли и горящая жаровня жгут всегда.",
 	"push": {"big_traits": ["leader"], "big_armor": ["plate"], "fires": ["campfire", "kitchen_fire"]},
+	"_blows": "Свои удары сильных (#645): код → label и cells — как ложится: arc — цель и две соседние клетки по дуге, line — цель и клетка за ней. Бойцу дают их поле blows; какой из них — бросок в начале хода. Задевает всех, кто под замахом, и своих.",
+	"blows": {
+		"sweep": {"label": "широкий замах", "cells": "arc"},
+		"lunge": {"label": "выпад", "cells": "line"}
+	},
 	"_wounds": "Раны (#639): оружие → броня → [по готовому, по открытому]; light и heavy — удар вблизи, throw — нож, брошенный Ноем (#643). Открыт: бьют со спины, не видел бьющего, лежит, сбит, выдохся.",
 	"wounds": {
 		"light": {"none": [1, 2], "light": [0, 2], "plate": [0, 1]},

@@ -228,6 +228,7 @@ func compile_fight(id: String, cd: Dictionary, errors: Array[String]) -> Diction
 			errors.append("%s — %s: weapon бывает light, heavy" % [where, uid])
 		if int(ud.get("poison_hours", 0)) > 0 and not ArcData.has_death_cause("poison"):
 			errors.append("%s — %s: яд без причины смерти «poison» в deaths.json" % [where, uid])
+		CombatBlows.check(ud.get("blows", []), "%s — %s" % [where, uid], errors)
 		if not STYLES.has(str(ud.get("style", ""))):
 			errors.append("%s — %s: style бывает %s" % [where, uid, ", ".join(STYLES)])
 		for t: Variant in ud.get("traits", []):
@@ -585,7 +586,7 @@ func join(c: Dictionary, code: String) -> void:
 		"ai": "melee" if fighter else "civilian", "reach": int(nd.get("reach", 1)),
 		"power": int(nd.get("power", 1)) if fighter else 0, "traits": npc_traits(code),
 		"weapon": str(nd.get("weapon", "light")), "woman": bool(nd.get("woman", false)),
-		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c),
+		"stamina": str(nd.get("stamina", "normal")), "order": _next_order(c), "blows": nd.get("blows", []),
 		# Чем убивает Ноя, если ударит его (свой в драке, прикрылся им): npcs.json → cause, иначе wake_kills (аудит В9).
 		"cause": str(nd.get("cause", nd.get("wake_kills", ""))),
 	})
@@ -1311,7 +1312,7 @@ func reachable(c: Dictionary, uid: String) -> Dictionary:
 func in_reach(c: Dictionary, uid: String, from: Vector2i, target: String) -> bool:
 	var to: Vector2i = pos(c, target)
 	var d: int = Rules.dist(from, to)
-	return d >= 1 and d <= CombatStrikes.reach(c, uid) and (d <= 1 or CombatGrid.clear(c, from, to))
+	return d >= CombatStrikes.nearest_reach(c, uid) and d <= CombatStrikes.reach(c, uid) and (d <= 1 or CombatGrid.clear(c, from, to))
 
 
 ## Дотянется ли за этот ход (грубо: дальность хода плюс досягаемость).
@@ -2020,6 +2021,7 @@ static func load_tuning(errors: Array[String]) -> void:
 	CombatAI.THREAT_WEIGHT = _tune_f(d, "threat_weight", errors)
 	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
 	CombatOpen.load_table(d, errors)
+	CombatBlows.load_kinds(d, errors)
 	CombatForce.load_numbers(d, errors)
 	CombatPush.load_numbers(d, errors)
 

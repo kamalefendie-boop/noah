@@ -96,3 +96,12 @@ func test_leaving_returns_the_players_files() -> void:
 	assert_eq(Outcomes.gift_path, Outcomes.DEFAULT_GIFT_PATH)
 	assert_false(Combat.combats.has("duel"))
 	assert_false(Combat.no_quiet)
+
+
+func test_the_list_fits_the_smallest_window() -> void:
+	var menu: ArenaMenu = ArenaMenu.new()
+	add_child_autofree(menu)
+	menu.show_list()
+	await wait_process_frames(3)
+	assert_eq(menu.buttons.size(), ArenaSession.fights().size())
+	assert_lte(menu._list.size.y, 700.0, "список и «В главное меню» помещаются в 720 точек")

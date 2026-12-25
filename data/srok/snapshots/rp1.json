@@ -435,7 +435,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "360d513e3ef2cc22c0425ef24c28668c55b5d9235c7472183cb25feacce7c84e",
+	"fingerprint": "5c4e49267c3fd1d7a79c1425b8b86c3763a405083ae21c1888b71cdc02bddc7a",
 	"fired_once": [
 		"pro_watch_comes"
 	],
@@ -1306,6 +1306,8 @@
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",
+		"lair_cask": "full",
+		"lair_hearth": "lit",
 		"supper_pot": "ok",
 		"watch_wine": "gone",
 		"water_barrel": "full",
