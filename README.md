@@ -42,7 +42,7 @@
 | [NO-644](https://github.com/kamalefendie-boop/noah/issues/644) | Бой: дым как обман: удар из дыма, ложный след | Свободно · ждёт NO-643, NO-641 | — |  |
 | [NO-645](https://github.com/kamalefendie-boop/noah/issues/645) | Бой: враги: у каждого своя привычка, тяжёлые замахи видно всегда | Свободно · ждёт NO-641 | — |  |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно · ждёт NO-640, NO-642 | — |  |
-| [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | Свободно | — |  |
+| [NO-647](https://github.com/kamalefendie-boop/noah/issues/647) | Бой: чужой ход: по одному и только то, что касается Ноя | В работе | agent-864c8a764cfd3b92 | scenes/world_view.gd, scenes/combat_motion.gd, scenes/main.gd, scenes/combat_intent.gd, scenes/combat_order.gd, scenes/combat_order.gd.uid, tests/test_combat_order.gd, tests/test_combat_order.gd.uid |
 | [NO-648](https://github.com/kamalefendie-boop/noah/issues/648) | Бой: отмена шага | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | Свободно | — |  |
 | [NO-650](https://github.com/kamalefendie-boop/noah/issues/650) | Бой: симуляция ботом: проверить числа новых правил | Свободно | — |  |
