@@ -374,7 +374,20 @@
       "issue": 648,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-16dded6b81f75252",
+      "areas": [
+        "core/combat_undo.gd",
+        "core/combat_undo.gd.uid",
+        "core/combat_noah.gd",
+        "core/recorder.gd",
+        "scenes/hud.gd",
+        "scenes/fight_panel.gd",
+        "tests/test_combat_undo.gd",
+        "tests/test_combat_undo.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-25T13:02:38+00:00"
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
