@@ -97,8 +97,8 @@ static func before(verb: String, arg: String) -> void:
 
 ## Ной сейчас пойдёт: путь проверен, но с места он ещё не сошёл.
 static func leave() -> void:
-	if _off():
-		return
+	if _off() or not _same_turn(WorldState.combat):
+		return  # ход без before: пошёл не командой
 	if not _start.is_empty():
 		_check(_fight)
 	if _start.is_empty():
@@ -109,7 +109,7 @@ static func leave() -> void:
 
 ## Ной встал на следующую клетку пути, а был на from.
 static func stepped(from: Vector2i) -> void:
-	if _off():
+	if _off() or not _same_turn(WorldState.combat):
 		return
 	var at: Vector2i = CombatGrid.noah(_fight)
 	if not _start.is_empty():
