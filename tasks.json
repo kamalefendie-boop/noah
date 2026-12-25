@@ -243,7 +243,7 @@
       "issue": 649,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "core/settings.gd",
@@ -261,7 +261,7 @@
         "tests/test_signs.gd"
       ],
       "note": "572730f9, брызги и искры +40%, значки скрыты. 95/95. Ролики на оценке, CI идёт. Создание прозрачных спрайтов до освобождения world_view в #637.",
-      "updated": "2026-12-25T22:42:18+00:00",
+      "updated": "2026-12-25T23:08:02+00:00",
       "slot": true,
       "pr": 658
     },
