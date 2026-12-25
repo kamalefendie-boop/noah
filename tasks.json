@@ -238,7 +238,7 @@
       "issue": 642,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -260,9 +260,10 @@
         "tests/test_combat_push.gd.uid",
         "tools/fight_sim_styles.gd"
       ],
-      "note": "",
-      "updated": "2026-12-25T19:47:09+00:00",
-      "slot": true
+      "note": "PR #664. Толчок: outcome — одна функция на прогноз, бой и бота. Идут снимки, пути, CI.",
+      "updated": "2026-12-25T19:47:17+00:00",
+      "slot": true,
+      "pr": 664
     },
     "NO-643": {
       "title": "Бой: нож, камень, масло: у каждой вещи своё дело",
