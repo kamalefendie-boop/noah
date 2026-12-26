@@ -233,33 +233,6 @@
       "note": "5be66624 локально. GUT 2378/2378. Видео ждёт одобрения автора до слияния.",
       "updated": "2026-12-26T17:20:00+00:00"
     },
-    "NO-676": {
-      "title": "Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны",
-      "issue": 676,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat_dodge.gd",
-        "core/combat_schema.gd",
-        "core/combat_strikes.gd",
-        "data/arena.json",
-        "scenes/dodge_prompt.gd",
-        "scenes/battle_reach.gd",
-        "tests/test_combat_blows.gd",
-        "tests/test_combat_dodge.gd",
-        "tests/test_combat_smoke.gd",
-        "tests/test_battle_reach.gd",
-        "tools/fight_sim_styles.gd",
-        "docs/world-system.md"
-      ],
-      "note": "3d10ea0c7; тесты боя зелёные, снимки и пути свежие; ждём CI",
-      "updated": "2026-12-26T17:57:57+00:00",
-      "slot": true,
-      "pr": 692,
-      "merging": true
-    },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
       "issue": 679,
