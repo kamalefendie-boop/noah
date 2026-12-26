@@ -303,10 +303,12 @@
         "scenes/stealth_overlay.gd",
         "tests/test_stealth.gd",
         "tests/test_stealth_readability.gd",
-        "tests/test_grid_half.gd"
+        "tests/test_grid_half.gd",
+        "core/arc_data.gd",
+        "tests/test_arcs.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T17:16:23+00:00"
+      "updated": "2026-12-26T17:19:42+00:00"
     },
     "NO-689": {
       "title": "Опрокинутая бочка: лежит на боку, лужа видна (Codex)",
