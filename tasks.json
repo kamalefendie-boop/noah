@@ -210,9 +210,11 @@
         "scenes/combat_hud.gd",
         "scenes/world_view.gd",
         "scenes/levels/story_view.gd",
+        "scenes/pause_page.gd",
         "data/grey",
         "data/srok",
         "tests/test_prologue_fight.gd",
+        "tests/test_noah_guard.gd",
         "tests/test_tutorial_focus.gd",
         "tests/test_srok_tutorial.gd",
         "tests/test_grey_prologue.gd",
@@ -221,7 +223,7 @@
         "docs/index.md"
       ],
       "note": "Обучение новому бою и документы; вид — автору до слияния",
-      "updated": "2026-12-26T15:34:39+00:00",
+      "updated": "2026-12-26T15:52:33+00:00",
       "slot": true,
       "pr": 682
     },
