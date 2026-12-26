@@ -295,10 +295,11 @@
         "core/gossip.gd",
         "core/development.gd",
         "scenes/last_sight.gd",
-        "scenes/own_body.gd"
+        "scenes/own_body.gd",
+        "tests/test_loop.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T19:06:16+00:00"
+      "updated": "2026-12-26T19:07:43+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
