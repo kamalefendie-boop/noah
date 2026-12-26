@@ -44,6 +44,7 @@ func wanted(ear: Vector3) -> float:
 			continue
 		var way: Vector3 = at.global_position - ear
 		var one: float = share(Vector2(way.x, way.z).length(), float(info.get("near", 1.0)), float(info.get("far", 8.0)))
+		one *= clampf(float(at.get_meta(&"fire_crackle",1.)),0.,1.)
 		power += one * one
 		if one > best:
 			best = one

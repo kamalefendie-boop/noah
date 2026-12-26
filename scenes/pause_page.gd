@@ -459,9 +459,6 @@ func _key_row(grid: GridContainer, keys: String, action: String) -> Label:
 
 
 func _fill_keys(cell: HBoxContainer, keys: String) -> void:
-	for child: Node in cell.get_children():
-		cell.remove_child(child)
-		child.queue_free()
 	# «Shift + ЛКМ» — сочетание, «Пробел или ЛКМ» — любая из двух: связки пишутся между плашками.
 	for word: String in keys.replace(" + ", "\n+\n").replace(" или ", "\nили\n").split("\n"):
 		if word == "+" or word == "или":
@@ -547,10 +544,12 @@ func refresh() -> void:
 	size_choice.select(Settings.SIZE_CHOICES.find(Settings.window_size))
 	fps_choice.select(Settings.FPS_CHOICES.find(Settings.max_fps))
 	_sync_wounds()
-	_fill_keys(_precise_keys, OS.get_keycode_string(Settings.precise_keycode()))
+	# Точный бросок всегда назначен на одну клавишу. Плашку создали вместе со строкой.
+	var key: String = OS.get_keycode_string(Settings.precise_keycode())
+	(_precise_keys.get_child(0) as Label).text = key
 	listening = false
 	log_info.text = "Если заметишь ошибку, можешь сам прислать последний файл session_…jsonl и описание. Игра ничего не отправляет."
-	precise.text = "Точный бросок   ·   %s   —   изменить клавишу" % OS.get_keycode_string(Settings.precise_keycode())
+	precise.text = "Точный бросок   ·   %s   —   изменить клавишу" % key
 
 
 ## Не подменяем другие команды, в том числе Shift (только бег).

@@ -38,6 +38,39 @@ func test_light_cache_matches_every_cell() -> void:
 	assert_eq(wrong, 0)
 
 
+func test_cover_cell_matches_last_step_of_bresenham() -> void:
+	var origin := Vector2i(20, 21)
+	var radius: int = Grid.cells(Senses.max_view())
+	for y: int in range(-radius, radius + 1):
+		for x: int in range(-radius, radius + 1):
+			var end := origin + Vector2i(x, y)
+			var at: Vector2i = origin
+			var prev: Vector2i = origin
+			var error: int = absi(x) - absi(y)
+			while at != end:
+				prev = at
+				var twice: int = 2 * error
+				if twice >= -absi(y):
+					at.x += signi(x)
+					error -= absi(y)
+				if twice <= absi(x):
+					at.y += signi(y)
+					error += absi(x)
+			if Perception._cell_before(origin, end) != prev:
+				fail_test("Не совпал последний шаг луча до " + str(end))
+				return
+	pass_test("Совпадают все направления и длины луча")
+
+
+func test_floor_edges_skip_internal_seams() -> void:
+	var cells: Array = [Vector2i(1, 0), Vector2i(0, 0), Vector2i(1, 1)]
+	var edges: PackedVector2Array = StealthOverlay.floor_edges(cells)
+	assert_eq(edges.size(), 16)
+	for i: int in range(0, edges.size(), 2):
+		var mid: Vector2 = (edges[i] + edges[i + 1]) * 0.5
+		assert_false(mid in [Vector2(1, 0.5), Vector2(1.5, 1)])
+
+
 func test_danger_map_matches_every_cell() -> void:
 	for at: String in ["d2 12:00", "d2 22:30"]:
 		WorldState.step = Clock.parse_time(at)

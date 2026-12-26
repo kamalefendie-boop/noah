@@ -7,6 +7,7 @@ class_name Senses
 const BRIGHT: int = 2
 const DIM: int = 1
 const DARK: int = 0
+const LIGHT_NAMES: Array[String] = ["dark", "dim", "bright"]
 
 ## Тесты других систем (лесенки поимок, откуп): увидел — сразу заметил, как до 10 декабря.
 static var instant_notice: bool = false
@@ -116,12 +117,18 @@ static func object_lights() -> Array[Dictionary]:
 	return out
 
 
+## Для одного синхронного обхода клеток. После изменения мира ключ берём заново.
+static func static_light_key() -> String:
+	return "day" if Clock.is_daylight(WorldState.step) else _light_key()
+
+
 ## Свет в клетке: 2 — светло, 1 — полумрак, 0 — темно.
-static func light_at(cell: Vector2i) -> int:
-	var day: bool = Clock.is_daylight(WorldState.step)
-	if day:
+static func light_at(cell: Vector2i, key: String = "") -> int:
+	if key.is_empty():
+		key = static_light_key()
+	if key == "day":
 		return DIM if _in_shade(cell) else BRIGHT
-	var level: int = _static_level(cell)
+	var level: int = _static_level(cell, key)
 	if level >= BRIGHT:
 		return BRIGHT
 	# Свет, который носят: факел дозорного, фонарь в руках Ноя.
@@ -137,7 +144,7 @@ static func light_at(cell: Vector2i) -> int:
 
 ## На сколько клеток видно того, кто стоит в клетке с таким светом.
 static func view_for(level: int) -> int:
-	return int(view[["dark", "dim", "bright"][clampi(level, 0, 2)]])
+	return int(view[LIGHT_NAMES[clampi(level, DARK, BRIGHT)]])
 
 
 ## Самая большая дальность взгляда при любом свете: дальше неё не видно никого (быстрый отсев).
@@ -176,10 +183,11 @@ static var _dyn_zones: Array[String] = []
 
 
 ## Ключ показа учитывает и переносной свет, не сбрасывая кэш неподвижных источников.
-static func view_light_key() -> String:
-	if Clock.is_daylight(WorldState.step):
+static func view_light_key(key: String = "") -> String:
+	if key.is_empty():
+		key = static_light_key()
+	if key == "day":
 		return "day"
-	var key: String = _light_key()
 	for code: Variant in _npc_lights:
 		if Perception.present(str(code)):
 			key += "|" + str(code) + str(WorldState.person_cell(str(code)))
@@ -209,8 +217,7 @@ static func _light_key() -> String:
 
 
 ## Ночной свет от неподвижных источников и освещённых зон — кэш по тому, какие горят.
-static func _static_level(cell: Vector2i) -> int:
-	var key: String = _light_key()
+static func _static_level(cell: Vector2i, key: String) -> int:
 	if key != _cache_key or _cache.is_empty():
 		_rebuild_cache(key)
 	if cell.x < 0 or cell.y < 0 or cell.x >= _w or cell.y >= _h:

@@ -1,3 +1,6 @@
+uniform bool weather_locks = false;
+uniform sampler2D weather_hair : filter_linear, repeat_disable;
+instance uniform vec4 weather_drape : instance_index(6) = vec4(0.);
 // После скиннинга прижимаем к опоре только вышедшие за неё вершины.
 uniform vec4 edges = vec4(-10000.0, -10000.0, 10000.0, 10000.0);
 uniform sampler2D fabric_uv : filter_nearest, repeat_disable;

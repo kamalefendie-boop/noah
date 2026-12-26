@@ -7,7 +7,9 @@ uniform float frames;
 uniform float size;
 uniform bool mirror;
 uniform vec4 flow;
+uniform vec4 squall;
 uniform bool smoke;
+uniform float burn = 1.;
 uniform vec4 tint : source_color = vec4(1.);
 uniform float seed;
 varying float lift;
@@ -17,7 +19,7 @@ varying vec3 local_pos;
 
 vec2 wind(float age){
 	float amount = .139+.056*sin(age*1.83)+.039*sin(age*3.48);
-	return vec2(-amount,amount*.79);
+	return mix(vec2(-amount,amount*.79),squall.xy*(.33+amount),smoothstep(.0,.2,length(squall.xy)));
 }
 
 void vertex(){
@@ -26,7 +28,7 @@ void vertex(){
 		float x = (UV.x-.5)*.81;
 		vec2 drift = wind(flow.y-1.6*h)*h*(.41+1.23*h);
 		vec3 offset = transpose(mat3(MODEL_MATRIX))*vec3(drift.x,0.,drift.y);
-		VERTEX = (vec3(x+.034*h*sin(h*5.-flow.y),h*.99,-.19*x*x)+offset)*size;
+		VERTEX = (vec3(x+.034*h*sin(h*5.-flow.y),h*mix(.76,.99,burn),-.19*x*x)+offset)*size;
 	} else {
 		// Вершины окружностей поднимаются вдоль изогнутой оси в мировых координатах.
 		float k = COLOR.r*16.;
@@ -35,7 +37,7 @@ void vertex(){
 		float a = UV.x*6.2831853;
 		float u = t*1.87-7.9*h;
 		float puff = .5+.26*sin(t*1.48-1.92*h)+.24*sin(t*.71+.56*k);
-		float height = UV2.y*(.53+.45*puff+.27*flow.z);
+		float height = mix(.14,1.,burn)*UV2.y*(.53+.45*puff+.27*flow.z);
 		float r = UV2.x*(.52+.28*puff);
 		float tongue = .82+.231*sin(u)+.102*sin(2.17*u+k);
 		float core = smoothstep(.0,.24,h);
@@ -83,8 +85,9 @@ void fragment(){
 		float haze = mix(stamp(uv,a),stamp(uv,b),smoothstep(.12,.95,fract(frame)));
 		float ash = haze*tint.a*smoothstep(.10,.39,uv.y)*(1.-smoothstep(.66,.87,uv.y));
 		ash *= 1.38*smoothstep(.0,.13,min(uv.x,1.-uv.x));
-		float coal = max(ember(UV,0.),ember(UV,1.));
-		ALBEDO = mix(tint.rgb,vec3(1.46,.47,.049)*flow.w,smoothstep(.012,.29,coal));
+		float coal = burn*max(ember(UV,0.),ember(UV,1.));
+		ash *= 1.+.59*(1.-burn);
+		ALBEDO = mix(mix(vec3(.34,.38,.39),tint.rgb,burn),vec3(1.46,.47,.049)*flow.w,smoothstep(.012,.29,coal));
 		ALPHA = max(ash,coal*.94);
 	} else {
 		// Интенсивность зависит от толщины языка и высоты, мазки взяты из исходной туши.
@@ -110,6 +113,6 @@ void fragment(){
 		float split = smoothstep(.005,.285,.06+grain*.29+strokes*.18+.24*face-.23*h);
 		float blend = smoothstep(.018,.19,h)*(.33+.67*fringe)*(.23+.77*split);
 		ALBEDO = color*flow.w*(.68+.32*fringe);
-		ALPHA = fade*blend*(FRONT_FACING ? .96 : .32);
+		ALPHA = smoothstep(.0,.4,burn)*fade*blend*(FRONT_FACING ? .96 : .32);
 	}
 }

@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D wild : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 layer_width = vec2(1.);
+uniform vec4 squall;
 uniform bool wind = true;
 uniform bool press = true;
 uniform float seconds = 0.;
@@ -86,6 +87,7 @@ void vertex() {
 		float wave = seconds*1.41-dot(p,vec2(.91,.22));
 		float gust = sin(wave)+.31*sin(wave*2.15+p.y*.46+kind*.24);
 		lean += vec2(.13*gust,.0335*sin(wave*1.14))*tall;
+		lean += squall.xy * (.48+.13*gust) * tall;
 	}
 	// Отклонение в мировых осях при любом повороте пучка.
 	// Все плоскости качаются вместе.

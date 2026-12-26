@@ -7,7 +7,7 @@ extends RefCounted
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
 const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json", "nameless.json",
-		"designs.json", "drama.json", "troubles.json"]
+		"designs.json", "drama.json", "troubles.json", "kinds.json", "fatigue.json", "senses.json", "murder.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -27,7 +27,7 @@ const TEST_ARC: Dictionary = {"id": "arc1", "dir": "res://data/arc1/", "title": 
 static func arcs() -> Array[Dictionary]:
 	var src: Array = arcs_override
 	if src.is_empty():
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARCS_FILE))
+		var parsed: Variant = load_json(ARCS_FILE)
 		if parsed is Dictionary:
 			src = (parsed as Dictionary).get("arcs", [])
 	var out: Array[Dictionary] = []
@@ -110,8 +110,18 @@ static var overlay: Dictionary = {}
 
 ## Разобранный JSON из папки арки или по полному пути к общим данным. Наружу отдаётся копия.
 static func load_json(rel_path: String) -> Variant:
+	var value: Variant = _cached_json(rel_path)
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	if value is Array:
+		return (value as Array).duplicate(true)
+	return value
+
+
+## Только для чтения внутри ArcData. Не отдаём наружу ссылки на изменяемые данные кэша.
+static func _cached_json(rel_path: String) -> Variant:
 	if overlay.has(rel_path):
-		_cache[rel_path] = overlay[rel_path]
+		return overlay[rel_path]
 	if not _cache.has(rel_path):
 		var path: String = rel_path if rel_path.begins_with("res://data/") else dir() + rel_path
 		var text: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
@@ -132,12 +142,7 @@ static func load_json(rel_path: String) -> Variant:
 			for key: String in ["props", "low_cells", "bush_cells", "rooms"]:
 				parsed[key] = terrain[key]
 		_cache[rel_path] = parsed
-	var value: Variant = _cache[rel_path]
-	if value is Dictionary:
-		return (value as Dictionary).duplicate(true)
-	if value is Array:
-		return (value as Array).duplicate(true)
-	return value
+	return _cache[rel_path]
 
 
 static func clear_cache() -> void:
@@ -303,14 +308,15 @@ static func map() -> Dictionary:
 
 
 static func map_size() -> Vector2i:
-	var m: Dictionary = map()
+	var m: Dictionary = _cached_json("map.json")
 	return Vector2i(int(m["width"]), int(m["height"]))
 
 
 ## Все клетки, занятые предметами карты.
 static func blocked_cells() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for p: Variant in map().get("props", []):
+	var terrain: Dictionary = _cached_json("map.json")
+	for p: Variant in terrain.get("props", []):
 		var prop: Dictionary = p
 		var x: int = int(prop["x"])
 		var y: int = int(prop["y"])
@@ -523,22 +529,22 @@ static func catches_data() -> Dictionary:
 
 ## Виды бойцов (не люди): код -> {name, traits}. Повадки вида — черты, код существ не знает.
 static func kinds() -> Dictionary:
-	return _clean("kinds.json") if FileAccess.file_exists(dir() + "kinds.json") else {}
+	return _clean("kinds.json")
 
 
 ## Усталость в бою (fatigue.json, раздел 15): прибавка по выносливости, пороги ступеней.
 static func fatigue_data() -> Dictionary:
-	return _clean("fatigue.json") if FileAccess.file_exists(dir() + "fatigue.json") else {}
+	return _clean("fatigue.json")
 
 
 ## Скрытность: свет, шум, внимание (senses.json).
 static func senses_data() -> Dictionary:
-	return _clean("senses.json") if FileAccess.file_exists(dir() + "senses.json") else {}
+	return _clean("senses.json")
 
 
 ## Убийство в лагере (раздел 9): последствия находки тела и доклада свидетеля.
 static func murder_data() -> Dictionary:
-	return _clean("murder.json") if FileAccess.file_exists(dir() + "murder.json") else {}
+	return _clean("murder.json")
 
 
 ## Бои из <папка арки>/combats/*.json: код (имя файла) -> данные.

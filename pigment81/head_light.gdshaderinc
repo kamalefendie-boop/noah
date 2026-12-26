@@ -13,5 +13,8 @@ vec3 head_tone(vec3 dye,vec3 p,float skull_y,vec3 tone,vec3 broad,
 	float excess=max(0.,peak-.088);
 	float compression=mix(1.95,3.8,scalp)*(1.-.51*steel);
 	float pigment_loss=.20*hair*smoothstep(.014,.064,paper_value(broad));
+	float rain = weather_drape.z;
+	dye *= 1.-rain*(.065+.11*hair)*(1.-.80*steel);
+	reflectance.y *= 1.+rain*(.24+.41*steel);
 	return dye*(1.-top*pigment_loss)/(1.+top*compression*excess);
 }

@@ -18,6 +18,20 @@ func test_first_launch_is_borderless_full_screen() -> void:
 	assert_eq(Settings.window_mode, "borderless")
 
 
+func test_refresh_and_rebind_reuse_the_key_label() -> void:
+	var page: PausePage = PausePage.new()
+	add_child_autofree(page)
+	var cell: HBoxContainer = page.precise_key_cell()
+	var chip: Label = cell.get_child(0) as Label
+	page.refresh()
+	page.rebind(KEY_T)
+	page.refresh()
+	assert_eq(cell.get_child_count(), 1)
+	assert_same(cell.get_child(0), chip)
+	assert_eq(chip.text, "T")
+	assert_true(page.precise.text.contains(chip.text))
+
+
 func test_reset_returns_defaults_but_keeps_hints_and_prologue() -> void:
 	Settings.wasd = true
 	Settings.window_mode = "windowed"

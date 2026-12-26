@@ -103,7 +103,9 @@ func _paint(node: MeshInstance3D, image: Image) -> void:
 ## Значение 2 — прямо, 1 — краем глаза. Центр любого взгляда сильнее края другого.
 static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 	var out: Dictionary[Vector2i, int] = {}
-	var radius: int = maxi(Senses.view_for(Senses.BRIGHT), maxi(Senses.view_for(Senses.DIM), Senses.view_for(Senses.DARK)))
+	var radius: int = Senses.max_view()
+	var light_key: String = Senses.static_light_key()
+	var penalty: int = Body.view_minus() if watchers.has("noah") else 0
 	for who: String in watchers:
 		var origin: Vector2i = WorldState.person_cell(who)
 		var dir: int = WorldState.person_dir(who)
@@ -113,13 +115,14 @@ static func visible_cells(watchers: Array[String]) -> Dictionary[Vector2i, int]:
 			for x: int in range(area.position.x, area.end.x):
 				var cell: Vector2i = Vector2i(x, y)
 				if circle:
-					if CampSight.sees_cell(origin, cell):
+					if Rules.dist(origin, cell) <= Perception.noah_view_range(cell, penalty, light_key) and CampSight.clear_path(origin, cell):
 						out[cell] = 2
 					continue
-				var visible_cell := Perception.noah_sees_cell(cell) if who == "noah" else Perception.can_see_cell(origin, dir, cell, true)
+				var visible_cell := Perception.noah_sees_cell(cell, light_key, penalty) if who == "noah" \
+						else Perception.can_see_cell(origin, dir, cell, true, light_key)
 				if not visible_cell:
 					continue
-				if who == "noah" and Rules.dist(origin, cell) > Perception.noah_view_range(cell):
+				if who == "noah" and Rules.dist(origin, cell) > Perception.noah_view_range(cell, penalty, light_key):
 					continue
 				if who != "noah" and cell == WorldState.noah_cell() and not Perception.can_see(who, "noah"):
 					continue
@@ -179,9 +182,10 @@ static func night_tint(size: Vector2i, painted: bool) -> Image:
 	if painted:
 		tint.fill(NIGHT[Senses.DARK])
 	else:
+		var key: String = Senses.static_light_key()
 		for y: int in range(size.y):
 			for x: int in range(size.x):
-				tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y))])
+				tint.set_pixel(x, y, NIGHT[Senses.light_at(Vector2i(x, y), key)])
 	return tint
 
 
@@ -304,11 +308,14 @@ func _update_borders() -> void:
 ## Край пола постройки: пары точек по сторонам клеток, за которыми пола нет (#506).
 static func floor_edges(cells: Array) -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
+	var inside: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in cells:
+		inside[cell] = true
 	for cell: Vector2i in cells:
 		var a: Vector2 = Vector2(cell)
 		var sides: Array = [[Vector2i.UP, a, a + Vector2.RIGHT], [Vector2i.DOWN, a + Vector2.DOWN, a + Vector2.ONE],
 				[Vector2i.LEFT, a, a + Vector2.DOWN], [Vector2i.RIGHT, a + Vector2.RIGHT, a + Vector2.ONE]]
 		for side: Array in sides:
-			if not cells.has(cell + side[0]):
+			if not inside.has(cell + side[0]):
 				out.append_array([side[1], side[2]])
 	return out

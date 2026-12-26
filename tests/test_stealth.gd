@@ -82,6 +82,25 @@ func test_light_post_only_when_lit() -> void:
 	assert_eq(Senses.light_at(near_post), Senses.DARK, "фонарь погас — темно")
 
 
+func test_batched_tint_matches_cell_light_after_changes() -> void:
+	_at(NIGHT)
+	_noah(Vector2i(20, 35))
+	_guard(Vector2i(22, 35))
+	var size: Vector2i = ArcData.map_size()
+	for hands: String in ["", "lantern", ""]:
+		WorldState.items["hands"] = hands
+		var tint: Image = StealthOverlay.night_tint(size, false)
+		var expected := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+		for y: int in size.y:
+			for x: int in size.x:
+				var cell := Vector2i(x, y)
+				expected.set_pixelv(cell, StealthOverlay.NIGHT[Senses.light_at(cell)])
+		assert_eq(tint.get_data(), expected.get_data())
+		WorldState.objects["lantern_post"] = "out"
+	_at(DAY)
+	assert_eq(Senses.static_light_key(), "day")
+
+
 func test_view_range_by_light_and_edge_of_the_eye() -> void:
 	assert_eq(Perception.view_range(Vector2i(20, 15)), 9)
 	var from: Vector2i = Vector2i(20, 15)

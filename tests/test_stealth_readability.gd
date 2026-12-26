@@ -134,6 +134,70 @@ func test_danger_map_is_danger_at_for_every_seen_cell_and_follows_the_step() -> 
 	assert_true(Perception.danger_map(GUARD).has(Vector2i(26, 3)), "новый шаг — посчитано заново")
 
 
+func test_same_step_turn_sleep_and_lamp_refresh_the_cone() -> void:
+	_noah(Vector2i(2, 2))
+	var guard: Dictionary = _guard()
+	var behind := Vector2i(26, 3)
+	assert_false(Perception.danger_map(GUARD).has(behind))
+	guard.dir = Rules.dir_towards(Vector2i(26, 6), behind)
+	assert_true(Perception.danger_map(GUARD).has(behind))
+	guard.states.awake = 0
+	assert_true(Perception.danger_map(GUARD).is_empty())
+	_at(NIGHT)
+	var post := Vector2i(34, 13)
+	_guard(Vector2i(34, 8), post)
+	var before: Dictionary = Perception.danger_map(GUARD)
+	WorldState.objects["lantern_post"] = "out"
+	var after: Dictionary = Perception.danger_map(GUARD)
+	assert_true(before.has(post))
+	assert_false(after.has(post))
+
+
+func test_zone_masks_keep_only_geometry_and_reset_on_load() -> void:
+	var cells: Array[Vector2i] = [Vector2i(26, 9), Vector2i(20, 20), Vector2i(2, 2)]
+	for hour: int in [12, 23]:
+		WorldState.step = Clock.time_to_step(2, hour, 0)
+		var memo: Dictionary = {}
+		for cell: Vector2i in cells:
+			assert_eq_deep(Perception._access_by_zones(cell, memo), Perception.access_info_at(cell))
+	assert_eq(Perception._zone_masks.size(), Grid.astar.region.get_area())
+	TestKit.reset()
+	assert_true(Perception._zone_masks.is_empty())
+
+
+func test_zone_masks_fall_back_when_the_last_zone_does_not_fit() -> void:
+	var original: Dictionary = Perception.zone_access_data
+	Perception.zone_access_data = {}
+	for i: int in 64:
+		Perception.zone_access_data[str(i)] = {"inside": {Vector2i.ZERO: true}}
+	Perception.zone_access_data.merge(original)
+	var memo: Dictionary = {}
+	var outside: Dictionary = Perception._access_by_zones(Vector2i(2, 2), memo)
+	var restricted: Dictionary = Perception._access_by_zones(Vector2i(26, 9), memo)
+	Perception.zone_access_data = original
+	assert_ne(outside.access, restricted.access)
+	assert_eq(restricted.access, "forbidden")
+
+
+func test_sneaking_cone_matches_real_visibility_and_access() -> void:
+	_guard()
+	_noah(Vector2i(26, 9))
+	WorldState.sneak = true
+	Head.skills = {"stealth": 2}
+	for hour: int in [12, 23]:
+		WorldState.step = Clock.time_to_step(2, hour, 0)
+		var fast: Dictionary = Perception.danger_map(GUARD)
+		var origin: Vector2i = WorldState.person_cell(GUARD)
+		var area := Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Grid.cells(Senses.max_view())))
+		for x: int in range(area.position.x, area.end.x):
+			for y: int in range(area.position.y, area.end.y):
+				var cell := Vector2i(x, y)
+				if Grid.is_walkable(cell) and fast.get(cell, -1) != _real_danger(cell):
+					fail_test("Не совпал прогноз для " + str(cell))
+					return
+		assert_true(fast.has(origin))
+
+
 func test_standing_with_counts_down_to_the_flogging() -> void:
 	var lists: Array = Catches._ladders.get(GUARD, [])
 	assert_false(lists.is_empty(), "у дозорного есть лесенка")
