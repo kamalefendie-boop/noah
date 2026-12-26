@@ -199,39 +199,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-646": {
-      "title": "Бой: экран боя: всё видно до щелчка",
-      "issue": 646,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "scenes/battle_reach.gd",
-        "scenes/battle_marks.gd",
-        "scenes/combat_cells.gd",
-        "scenes/fight_panel.gd",
-        "scenes/fight_warnings.gd",
-        "scenes/fight_warnings.gd.uid",
-        "scenes/sign_tips.gd",
-        "scenes/noah_face.gd",
-        "scenes/exploration/exploration.gd",
-        "core/death_chain.gd",
-        "data/death_chain.json",
-        "core/combat_strikes.gd",
-        "core/combat_blows.gd",
-        "tests/test_battle_reach.gd",
-        "tests/test_death_chain.gd",
-        "tests/test_fight_warnings.gd",
-        "tests/test_fight_warnings.gd.uid",
-        "docs/world-system.md"
-      ],
-      "note": "af4698f7 на d641dfb0. Ждёт проверок GitHub и просмотра кадров автором",
-      "updated": "2026-12-26T11:47:41+00:00",
-      "slot": true,
-      "pr": 674,
-      "merging": true
-    },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
       "issue": 649,
@@ -273,9 +240,7 @@
     "NO-651": {
       "title": "Бой: обучение и документы под новые правила",
       "issue": 651,
-      "after": [
-        "NO-646"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     },
