@@ -301,6 +301,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-699": {
+      "title": "Новый меч Хорста и Латника",
+      "issue": 699,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
