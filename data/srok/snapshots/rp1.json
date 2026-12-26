@@ -28,6 +28,10 @@
 			"e:pro_look_on@5565",
 			5565
 		],
+		"flag:smudge_asked": [
+			"e:smudge_order@9696",
+			9696
+		],
 		"flag:watch_drank": [
 			"e:wine_goes@10360",
 			10360
@@ -155,6 +159,10 @@
 			false
 		],
 		"e:pro_yon_wakes@7728": [
+			"",
+			false
+		],
+		"e:smudge_order@9696": [
 			"",
 			false
 		],
@@ -435,12 +443,14 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "5c4e49267c3fd1d7a79c1425b8b86c3763a405083ae21c1888b71cdc02bddc7a",
+	"fingerprint": "e3930c63455da57984bd20708fce1b48a0d077fd69a574dfb5ba97f1bedb55c6",
 	"fired_once": [
-		"pro_watch_comes"
+		"pro_watch_comes",
+		"smudge_order"
 	],
 	"flags": {
 		"edge_dead": true,
+		"smudge_asked": true,
 		"watch_drank": true,
 		"watch_gans": true
 	},
@@ -1308,6 +1318,7 @@
 		"lair_buckets": "full",
 		"lair_cask": "full",
 		"lair_hearth": "lit",
+		"smudge_pots": "ok",
 		"supper_pot": "ok",
 		"watch_wine": "gone",
 		"water_barrel": "full",

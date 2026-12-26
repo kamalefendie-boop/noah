@@ -186,6 +186,7 @@ func _ready() -> void:
 	add_child(_loose)
 	cells = CombatCells.new()
 	add_child(cells)
+	add_child(PotSmoke.new())
 	_update_noah()
 	figure.settle()
 	figure.animate(0.0)

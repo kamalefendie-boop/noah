@@ -18,6 +18,7 @@ static func register_words() -> void:
 	Witnesses.register_words()  # alarm (#438)
 	CloseCalls.register_words()  # peace (#562)
 	Offstage.register_words()  # bring (#628)
+	Embers.register_words()  # smoke (#637)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
@@ -54,6 +55,7 @@ static func loaders() -> Array[Callable]:
 			WorldTraces.load_data,
 			Hunts.load_arc,  # после Actions: где Ной спит (#620)
 			CloseCalls.load_arc,  # после событий и боёв: где Ноя уже могли убить (#562)
+			Embers.load_arc,  # тлеющие вещи (#637)
 		]
 	return _loaders
 
@@ -105,6 +107,7 @@ static func on_minute() -> Array[Callable]:
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 			_hunt_minute,  # донос дошёл: за Ноем послали (#620)
 			CloseCalls.on_minute,  # угроза, которая уже убивала, рядом — и мимо (#562), только голова
+			Embers.on_minute,  # угли в карманах и на земле гаснут, дым расходится (#637)
 		]
 	return _minutes
 

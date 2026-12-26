@@ -154,6 +154,17 @@ func dress(size: float, color: Color, phase: int = 0) -> void:
 	_mat.set_shader_parameter("frame", float(phase % _frames))
 
 
+## Размер и цвет на ходу, кадры идут как шли.
+func recolor(size: float, color: Color) -> void:
+	_mat.set_shader_parameter("size", size)
+	_mat.set_shader_parameter("tint", color)
+
+
+## Поверх каких прозрачных слоёв рисовать.
+func lift(priority: int) -> void:
+	_mat.render_priority = priority
+
+
 ## Летящий эффект в точке at (мир), dir — направление удара в мире (для направленных). key — для варианта.
 static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: String) -> InkFx:
 	var e: Dictionary = effect(id)

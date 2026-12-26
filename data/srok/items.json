@@ -84,9 +84,13 @@
 			"search": "grave"
 		},
 		"smoke_pot": {
-			"name": "дымовой горшок",
+			"name": "дымокур",
 			"slot": "pocket",
-			"combat": "smoke"
+			"combat": "smoke",
+			"embers": {
+				"minutes": 120,
+				"out": "smoke_pot_out"
+			}
 		},
 		"oil": {
 			"name": "масло",
@@ -159,6 +163,10 @@
 			"name": "платок Греты",
 			"slot": "pocket",
 			"search": "grave"
+		},
+		"smoke_pot_out": {
+			"name": "погасший дымокур",
+			"slot": "pocket"
 		}
 	}
 }
