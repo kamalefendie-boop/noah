@@ -215,7 +215,7 @@
         "scenes/fight_warnings.gd.uid",
         "scenes/sign_tips.gd",
         "scenes/noah_face.gd",
-        "scenes/main.gd",
+        "scenes/exploration/exploration.gd",
         "core/death_chain.gd",
         "data/death_chain.json",
         "core/combat_strikes.gd",
@@ -226,7 +226,7 @@
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T00:14:17+00:00"
+      "updated": "2026-12-26T00:14:55+00:00"
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
