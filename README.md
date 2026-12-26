@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-673 · Claude 2/5: NO-556, NO-700 · Слияние и проверка main — NO-556
+Места PR · Codex 1/3: NO-673 · Claude 1/5: NO-700 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -25,7 +25,6 @@
 | [NO-521](https://github.com/kamalefendie-boop/noah/issues/521) | Интерфейс: «Память» по людям, срок поручения на дуге солнца (Codex) | Свободно · ждёт NO-516 | — |  |
 | [NO-526](https://github.com/kamalefendie-boop/noah/issues/526) | Меню: живой костёр и лагерь (Codex) | Свободно | — |  |
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
-| [NO-556](https://github.com/kamalefendie-boop/noah/issues/556) | Драматург: 24 новых события — ждёт решения автора | На ревью | agent-94490bd96fd0673a | [PR #702](https://github.com/kamalefendie-boop/noah/pull/702) · 18481da22; тесты Драматурга и бед зелёные, снимки пересобраны, ждём CI · data/drama_templates.json, data/troubles.json, core/troubles.gd, core/troubles_state.gd, tests/test_drama_templates.gd, tests/test_troubles.gd, tests/test_srok_troubles.gd, data/grey/snapshots, data/grey/paths, data/arc1/snapshots, data/arc1/paths, data/srok/snapshots, docs/decisions/2026-12-14-karkas.md, docs/reviews/drama-templates-2026-12-23.md |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |

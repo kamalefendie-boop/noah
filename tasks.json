@@ -166,35 +166,6 @@
       "manual": true,
       "state": "free"
     },
-    "NO-556": {
-      "title": "Драматург: 24 новых события — ждёт решения автора",
-      "issue": 556,
-      "after": [],
-      "manual": true,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "data/drama_templates.json",
-        "data/troubles.json",
-        "core/troubles.gd",
-        "core/troubles_state.gd",
-        "tests/test_drama_templates.gd",
-        "tests/test_troubles.gd",
-        "tests/test_srok_troubles.gd",
-        "data/grey/snapshots",
-        "data/grey/paths",
-        "data/arc1/snapshots",
-        "data/arc1/paths",
-        "data/srok/snapshots",
-        "docs/decisions/2026-12-14-karkas.md",
-        "docs/reviews/drama-templates-2026-12-23.md"
-      ],
-      "note": "18481da22; тесты Драматурга и бед зелёные, снимки пересобраны, ждём CI",
-      "updated": "2026-12-26T22:35:23+00:00",
-      "slot": true,
-      "pr": 702,
-      "merging": true
-    },
     "NO-565": {
       "title": "Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex)",
       "issue": 565,
