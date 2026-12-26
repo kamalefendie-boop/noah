@@ -325,42 +325,10 @@
       "manual": false,
       "state": "free"
     },
-    "NO-680": {
-      "title": "Беда сама приходит к Ною: механизм и события «Сорвать злость», «Яблоко», «Лишние уши»",
-      "issue": 680,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/troubles.gd",
-        "core/troubles.gd.uid",
-        "core/troubles_state.gd",
-        "core/troubles_state.gd.uid",
-        "data/troubles.json",
-        "core/systems.gd",
-        "core/state_parts.gd",
-        "core/actions.gd",
-        "core/arc_data.gd",
-        "scenes/hunt_mark.gd",
-        "scenes/sign_tips.gd",
-        "core/perception.gd",
-        "tests/test_troubles.gd",
-        "tests/test_troubles.gd.uid",
-        "tests/test_systems.gd"
-      ],
-      "note": "Механизм и три события; выключено до data/srok. Ждёт CI",
-      "updated": "2026-12-26T13:31:04+00:00",
-      "slot": true,
-      "pr": 684,
-      "merging": true
-    },
     "NO-681": {
       "title": "Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд»",
       "issue": 681,
-      "after": [
-        "NO-680"
-      ],
+      "after": [],
       "manual": false,
       "state": "free"
     }

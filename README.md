@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 3/5: NO-651, NO-678, NO-680 · Слияние и проверка main — NO-680
+Места PR · Codex 1/3: NO-649 · Claude 2/5: NO-651, NO-678 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -38,5 +38,4 @@
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
 | [NO-678](https://github.com/kamalefendie-boop/noah/issues/678) | Бой: Ной сам лицом к врагам, победа сразу и четыре бага из аудита | На ревью | agent-733f1fce8ed5b04f | [PR #683](https://github.com/kamalefendie-boop/noah/pull/683) · Поправлен тест стража под новое правило; остальной прогон был зелёный. Ждёт CI. · core/combat.gd, core/combat_noah.gd, core/combat_ai.gd, core/combat_memory.gd, scenes/battle_reach.gd, scenes/main.gd, tests/test_combat_stance.gd, tests/test_combat_stance.gd.uid, tests/test_combat_force.gd, tests/test_battle_reach.gd, tests/test_combat_intent.gd, tests/test_noah_guard.gd |
 | [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651, NO-678 | — |  |
-| [NO-680](https://github.com/kamalefendie-boop/noah/issues/680) | Беда сама приходит к Ною: механизм и события «Сорвать злость», «Яблоко», «Лишние уши» | На ревью | agent-94490bd96fd0673a | [PR #684](https://github.com/kamalefendie-boop/noah/pull/684) · Механизм и три события; выключено до data/srok. Ждёт CI · core/troubles.gd, core/troubles.gd.uid, core/troubles_state.gd, core/troubles_state.gd.uid, data/troubles.json, core/systems.gd, core/state_parts.gd, core/actions.gd, core/arc_data.gd, scenes/hunt_mark.gd, scenes/sign_tips.gd, core/perception.gd, tests/test_troubles.gd, tests/test_troubles.gd.uid, tests/test_systems.gd |
-| [NO-681](https://github.com/kamalefendie-boop/noah/issues/681) | Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд» | Свободно · ждёт NO-680 | — |  |
+| [NO-681](https://github.com/kamalefendie-boop/noah/issues/681) | Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд» | Свободно | — |  |
