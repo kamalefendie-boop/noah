@@ -36,3 +36,4 @@
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно · ждёт NO-687 | — |  |
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно · ждёт NO-687 | — |  |
 | [NO-700](https://github.com/kamalefendie-boop/noah/issues/700) | Обучение: тёмный экран и нажатия только туда, куда надо | На ревью | agent-864c8a764cfd3b92 | [PR #705](https://github.com/kamalefendie-boop/noah/pull/705) · Замок обучения; вид — автору до слияния · scenes/tutorial_focus.gd, scenes/tutorial_focus.gdshader, core/prologue.gd, tests/test_tutorial_lock.gd, tests/test_tutorial_lock.gd.uid, tests/test_exploration.gd, docs/code-notes.md |
+| [NO-707](https://github.com/kamalefendie-boop/noah/issues/707) | Бой: усталость от ударов, стрела в первого на пути, сторож в симуляторе | Свободно | — |  |
