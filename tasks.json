@@ -301,13 +301,22 @@
       "issue": 395,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
-        "tests/test_grid_half.gd"
+        "core/arc_data.gd",
+        "core/perception.gd",
+        "core/senses.gd",
+        "scenes/pause_page.gd",
+        "scenes/stealth_overlay.gd",
+        "tests/test_arcs.gd",
+        "tests/test_grid_half.gd",
+        "tests/test_settings_reset.gd",
+        "tests/test_stealth.gd",
+        "tests/test_stealth_readability.gd"
       ],
       "note": "Локально codex/395-runtime 23d3f1ea. GUT 2408/2408, меню 16/16. Перед PR вернуть пути и сверить main.",
-      "updated": "2026-12-26T18:57:50+00:00"
+      "updated": "2026-12-26T22:14:57+00:00"
     },
     "NO-689": {
       "title": "Опрокинутая бочка: лежит на боку, лужа видна (Codex)",
