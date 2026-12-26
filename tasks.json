@@ -285,7 +285,7 @@
       "issue": 694,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/growth.gd",
@@ -317,9 +317,10 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T19:54:31+00:00",
-      "slot": true
+      "note": "877f13727; тесты боя и Срока зелёные, снимки и пути прежние, ждём CI",
+      "updated": "2026-12-26T19:54:49+00:00",
+      "slot": true,
+      "pr": 698
     },
     "NO-695": {
       "title": "Карты навыков и на пробуждении, которое закрепляет точку",
