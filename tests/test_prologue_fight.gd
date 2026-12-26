@@ -1,8 +1,8 @@
 extends GutTest
-## Начальный бой пролога серой арки (#107, #215; «3. Геймплей» → «Начальный бой»; автор 17.12 —
-## гоблины против трёх наёмников; 19.12, #403 — у гоблинов 2 раны, гоблинов четыре). Ной сам наносит
-## четыре удара по урокам боя: ближний и бросок, каждый спереди и со спины. Ранят ли Ноя — решает полоса. Игрок «по подсказкам» — бот: идёт на клетку урока и бьёт. Содержание арки в
-## сообщениях не пересказывается: проверяются уроки, ходы и строки, которые пишет сам бой.
+## Начальный бой пролога (#107, #215, #651; автор 17.12 — гоблины против трёх наёмников; 19.12, #403 — у
+## гоблинов 2 раны, гоблинов четыре). Уроки новых правил: спина, толчок, второе действие за силы, бросок,
+## уворот. Игрок «по подсказкам» — бот: CombatLessons.tutor_next. Содержание арки в сообщениях не
+## пересказывается: проверяются уроки, ходы и строки, которые пишет сам бой.
 
 const DEBUG: bool = false
 
@@ -24,8 +24,13 @@ func _on_log(text: String) -> void:
 		print("   ", text)
 
 
+## Чем игрок отвечает на удар: по подсказке, "no" — принимает, число — уходит в клетку с таким номером.
+const HINTED: String = "hint"
+
+
 ## Бой с новой игры. follow — ходить по урокам; иначе Ной только кончает ход. Возвращает ходы Ноя.
-func _fight(follow: bool) -> int:
+func _fight(follow: bool, answer: String = HINTED) -> int:
+	TestKit.reset(12345, true)
 	LoopManager.new_game(12345)
 	Combat.combat_log.connect(_on_log)
 	var guard: int = 0
@@ -36,29 +41,31 @@ func _fight(follow: bool) -> int:
 	var turns: int = 0
 	var last: int = -1
 	guard = 0
-	while Combat.is_active() and Head.life == 1 and guard < 20000:
-		if Combat.is_noah_turn():
+	while Combat.is_active() and Head.life == 1 and guard < 6000:
+		if CombatDodge.is_asking():
+			World.submit(_answer(answer))
+		elif Combat.is_noah_turn():
 			var t: int = int(WorldState.combat.get("turn", 0))
 			if t != last:
 				last = t
 				turns += 1
 				if DEBUG:
 					_dump(t)
-				if follow:
-					_follow_lesson()
-			World.submit("cend")
+			World.submit(CombatLessons.tutor_next() if follow else "cend")
 		World.step()
 		guard += 1
 	Combat.combat_log.disconnect(_on_log)
 	return turns
 
 
-## Игрок по подсказке урока (CombatLessons.tutor_commands).
-func _follow_lesson() -> void:
-	for cmd: String in CombatLessons.tutor_commands():
-		if DEBUG:
-			print(" > ", cmd)
-		World.submit(cmd)
+func _answer(answer: String) -> String:
+	if answer == HINTED:
+		return CombatLessons.tutor_next()
+	if answer == "no":
+		return "cdodge:no"
+	var cells: Array[Vector2i] = CombatDodge.cells(WorldState.combat, CombatDodge.striker())
+	var cell: Vector2i = cells[answer.to_int() % cells.size()]
+	return "cdodge:%d,%d" % [cell.x, cell.y]
 
 
 func _dump(t: int) -> void:
@@ -79,13 +86,67 @@ func _seen(part: String) -> bool:
 	return false
 
 
-func test_noah_lands_the_four_blows_himself() -> void:
+func test_following_the_hints_teaches_all_five() -> void:
 	var turns: int = _fight(true)
 	assert_eq(Head.life, 1, "Ной жив")
 	assert_false(Combat.is_active(), "бой кончился")
 	assert_true(WorldState.flags.has("pro_won"), "бой выигран")
-	assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 4, "все четыре урока")
+	assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 5, "все пять уроков")
 	assert_between(turns, 4, 6, "бой на 4–6 ходов Ноя")
+	assert_eq(WorldState.noah_wounds, 0, "кто слушает подсказки, цел")
+
+
+## Уклонился не туда, куда показано, или принял удар — бой не разваливается.
+func test_other_answers_to_the_blow_are_fine() -> void:
+	for answer: String in ["no", "1", "3", "5"]:
+		var turns: int = _fight(true, answer)
+		assert_eq(Head.life, 1, "%s: жив" % answer)
+		assert_true(WorldState.flags.has("pro_won"), "%s: выигран" % answer)
+		assert_between(turns, 4, 7, answer)
+		assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 4 if answer == "no" else 5, answer)
+
+
+## Удар ждёт ответа — точка внимания на клетке, куда уйти; остался один уворот — на «Конце хода».
+func test_the_pointer_waits_for_the_blow() -> void:
+	LoopManager.new_game(12345)
+	var words: Array[String] = []
+	var guard: int = 0
+	while guard < 3000 and not Head.prologue_seen.has("lesson:dodge") and (Combat.is_active() or guard < 480):
+		if Combat.waits_for_noah():
+			var p: Dictionary = Prologue.point()
+			var line: String = "%s|%s" % [p.get("words", ""), CombatLessons.thought()]
+			if not words.has(line):
+				words.append(line)
+			if CombatDodge.is_asking():
+				assert_eq(p.get("cell"), CombatLessons.dodge_cell())
+			World.submit(CombatLessons.tutor_next())
+		World.step()
+		guard += 1
+	var lessons: Dictionary = {}
+	for l: Dictionary in ArcData.load_json("combats/prologue_edge.json")["lessons"]:
+		lessons[l["id"]] = l
+	assert_has(words, "Толкни|" + str(lessons["push"]["thought"]))
+	assert_has(words, "Ударь|" + str(lessons["stab_open"]["thought"]))
+	assert_has(words, "Конец хода|" + str(lessons["dodge"]["wait"]))
+	assert_has(words, "Щёлкни сюда — увернёшься|" + str(lessons["dodge"]["thought"]))
+
+
+## Ноя спасли — строка о том, чем это кончилось бы; без сил — своя.
+func test_the_rescue_says_what_it_would_have_been() -> void:
+	LoopManager.new_game(12345)
+	while not Combat.is_active():
+		World.step()
+	var c: Dictionary = WorldState.combat
+	var lessons: Dictionary = {}
+	for l: Dictionary in ArcData.load_json("combats/prologue_edge.json")["lessons"]:
+		lessons[l["id"]] = l["thought"]
+	CombatLessons.note_spared(c)
+	assert_eq(CombatLessons.thought(c), lessons["spared"])
+	c["noah_force"] = 0
+	CombatLessons.note_spared(c)
+	assert_eq(CombatLessons.thought(c), lessons["spared_spent"])
+	c["turn"] = int(c["turn"]) + 2
+	assert_ne(CombatLessons.thought(c), lessons["spared_spent"], "дальше — снова уроки")
 
 
 func test_goblins_have_two_wounds_like_noah() -> void:
@@ -118,4 +179,8 @@ func test_bad_lessons_are_data_errors() -> void:
 	var units: Array = [{"id": "g", "side": "enemy"}, {"id": "m", "side": "ours"}]
 	CombatLessons.compile([{"id": "a", "target": "m", "how": "kick", "side": "up", "thought": ""},
 			{"id": "a", "target": "g", "how": "stab", "side": "back", "thought": "x"}], units, "тест", errors)
-	assert_eq(errors.size(), 5, "свой вместо врага, how, side, пустая строка, повторный id")
+	assert_eq(errors.size(), 4, "свой вместо врага, how, пустая строка, повторный id")
+	errors.clear()
+	CombatLessons.compile([{"id": "a", "how": "stab", "side": "spent", "thought": "x"}, {"id": "b", "how": "push", "thought": "x"}],
+			units, "тест", errors)
+	assert_eq(errors.size(), 1, "сторона не от того дела; толчку сторона не нужна")

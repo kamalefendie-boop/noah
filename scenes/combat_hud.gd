@@ -129,11 +129,10 @@ func _process(delta: float) -> void:
 ## Урок начального боя: строка Ноя сверху. Куда встать и кого бить, показывает точка внимания обучения
 ## (TutorialFocus, #513).
 func _refresh_lesson() -> void:
-	var lesson: Dictionary = {}
-	if Prologue.active() and Combat.is_noah_turn() and not Combat.noah_turn_spent():
-		lesson = CombatLessons.current()
-	_lesson.visible = not lesson.is_empty()
-	_lesson.text = str(lesson.get("thought", ""))
+	_lesson.text = ""
+	if Prologue.active() and (Combat.is_noah_turn() and not Combat.noah_turn_spent() or CombatDodge.is_asking()):
+		_lesson.text = CombatLessons.thought()
+	_lesson.visible = _lesson.text != ""
 	if _lesson.visible and is_instance_valid(strip) and strip.is_visible_in_tree():
 		_lesson.offset_top = strip.get_global_rect().end.y + 10.0
 

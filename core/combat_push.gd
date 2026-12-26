@@ -122,6 +122,8 @@ static func noah_push(uid: String) -> void:
 	u["hidden"] = false
 	(u["seen"] as Dictionary)[Combat.NOAH] = [CombatGrid.noah(c).x, CombatGrid.noah(c).y]
 	CombatMemory.note_turn(c)  # Ной нападает — ход не пустой
+	if bool(out["open"]):
+		CombatLessons.note(c, uid, "push")
 	CombatHolds.release(c, uid)
 	Combat._show_begin(c)
 	Combat.show({"k": "hit", "who": Combat.NOAH, "target": uid, "fx": "push", "kind": out["kind"]})
