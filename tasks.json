@@ -385,7 +385,8 @@
         "tests/test_end_turn_button.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T21:12:00+00:00"
+      "updated": "2026-12-26T21:36:08+00:00",
+      "slot": true
     }
   }
 }
