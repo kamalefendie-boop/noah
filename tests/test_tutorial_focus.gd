@@ -10,6 +10,9 @@ func after_each() -> void:
 ## Что сделает мышь в этой точке: команды мира.
 func _press(p: Dictionary) -> Array[String]:
 	match str(p["kind"]):
+		"cell" when Combat.is_noah_turn():
+			var thing: Dictionary = CombatLessons.thing(CombatLessons.current())
+			return ["cuse:%s,%s" % [thing["object"], thing["action"]]]
 		"cell":
 			return ["move:%d,%d" % [p["cell"].x, p["cell"].y]]
 		"button":

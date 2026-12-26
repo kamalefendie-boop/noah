@@ -1194,7 +1194,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "89e119f25226e94909d68e70e948424f3e5a5271286b97f14d81a8b7a6e974bc",
+	"fingerprint": "66802f76ded2cc0d3e7803df4a240e38683c87fc7d1e34a3d962ce9560d19591",
 	"fired_once": [
 		"pro_watch_comes",
 		"pro_flask_order",
@@ -1769,6 +1769,7 @@
 		}
 	},
 	"objects": {
+		"edge_tar": "full",
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",

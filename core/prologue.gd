@@ -386,9 +386,11 @@ static func _fight_point() -> Dictionary:
 		return {"kind": "field", "id": "", "cell": to, "words": "Щёлкни сюда — увернёшься"}
 	if not Combat.is_noah_turn():
 		return {}
+	if CombatLessons.finished():
+		return {}  # уроки кончились — дальше Ной дерётся сам
 	if bool(WorldState.combat["acted"]) and not CombatLessons.can_act(lesson):
 		return _hud("end_turn", "Конец хода")
-	if lesson.is_empty():  # уроки кончились — дальше Ной дерётся сам
+	if lesson.is_empty():
 		return {} if CombatLessons.waiting().is_empty() else _hud("end_turn", "Конец хода")
 	var spot: Vector2i = CombatLessons.spot()
 	if spot == DeathMark.NO_CELL:
@@ -396,6 +398,9 @@ static func _fight_point() -> Dictionary:
 	var me: Vector2i = CombatGrid.noah()
 	if spot == me:
 		var target: String = str(lesson["target"])
+		if lesson["how"] == "use":
+			var fa: Dictionary = CombatLessons.thing(lesson)
+			return {"kind": "cell", "id": "", "cell": fa["cell"], "words": fa["label"]}
 		var at: Vector2i = Combat.pos(WorldState.combat, target)
 		if not Combat.noah_sees(target):
 			return {"kind": "field", "id": target, "cell": at, "words": "Наведи мышь и нажми F — повернуться"}

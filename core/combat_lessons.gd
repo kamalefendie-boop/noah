@@ -2,16 +2,18 @@ class_name CombatLessons
 extends RefCounted
 ## Уроки начального боя (#215, #651). В данных боя — combats/*.json → lessons, по порядку:
 ## {id, how, side, target, thought}. how — что делает Ной: stab — удар рядом, throw — бросок, push — толчок
-## туда, где враг откроется, dodge — уворот в чужой ход, spared — не дело, а строка: Ноя только что спасли.
+## туда, где враг откроется, use — предмет на поле, dodge — уворот в чужой ход, spared — не дело, а строка:
+## Ноя только что спасли.
 ## side: у stab и throw — front, back или open (враг открыт сам по себе); у spared — spent (сил не было) или any.
 ## У dodge ещё wait — строка в ход Ноя, когда остался один этот урок и враг уже идёт к нему.
-## target — враг этого боя; без него — любой, кто подходит. Текущий урок — первый незасчитанный, который можно
+## target — враг этого боя; без него — любой, кто подходит. У use — предмет с combat_actions, без него — любой:
+## урок ждёт, пока предмет накроет врага и не заденет своих. Текущий урок — первый незасчитанный, который можно
 ## сделать прямо сейчас. Только показ и обучение: мир от уроков не меняется, отметки — в голове
 ## (Head.prologue_seen, «lesson:<id>»), как у фокусов пролога. Строку пишет CombatHud, куда нажать — Prologue.
 
-const HOWS: Array[String] = ["stab", "throw", "push", "dodge", "spared"]
+const HOWS: Array[String] = ["stab", "throw", "push", "use", "dodge", "spared"]
 const SIDES: Dictionary[String, Array] = {"stab": ["front", "back", "open"], "throw": ["front", "back", "open"],
-		"push": [""], "dodge": [""], "spared": ["spent", "any"]}
+		"push": [""], "use": [""], "dodge": [""], "spared": ["spent", "any"]}
 const MARK: String = "lesson:"
 ## Какая строка «спасли» сейчас и на каком ходу — только показ.
 static var _spared: String = ""
@@ -29,6 +31,10 @@ static func compile(raw: Variant, units: Array, where: String, errors: Array[Str
 	for u: Variant in units:
 		if str((u as Dictionary).get("side", "enemy")) == "enemy":
 			enemies.append(str((u as Dictionary).get("id", "")))
+	var things: Array[String] = [""]
+	for o: Dictionary in ArcData.objects():
+		if not (o.get("combat_actions", []) as Array).is_empty():
+			things.append(str(o["id"]))
 	var ids: Array[String] = []
 	for l: Variant in raw:
 		if not l is Dictionary:
@@ -42,7 +48,10 @@ static func compile(raw: Variant, units: Array, where: String, errors: Array[Str
 			continue
 		ids.append(id)
 		var how: String = str(d.get("how", ""))
-		if not enemies.has(str(d.get("target", ""))):
+		if how == "use":
+			if not things.has(str(d.get("target", ""))):
+				errors.append(at + ": target — предмет с combat_actions")
+		elif not enemies.has(str(d.get("target", ""))):
 			errors.append(at + ": target — враг этого боя")
 		if not HOWS.has(how):
 			errors.append(at + ": how бывает " + ", ".join(HOWS))
@@ -73,6 +82,8 @@ static func current(c: Dictionary = WorldState.combat) -> Dictionary:
 	var first: Dictionary = {}
 	var reach: Dictionary = {} if asking else CombatNoah.noah_reach()
 	for l: Dictionary in _list(c):
+		if not asking and l["how"] == "dodge" and not waiting(c).is_empty():
+			break  # враг вот-вот ударит: сперва уворот, что дальше по списку — потом
 		if done(l) or l["how"] == "spared" or asking != (l["how"] == "dodge"):
 			continue
 		if asking:
@@ -92,6 +103,8 @@ static func current(c: Dictionary = WorldState.combat) -> Dictionary:
 ## Кого и откуда: цель урока, до которой ближе; near — встать туда можно этим ходом.
 static func _pick(c: Dictionary, l: Dictionary, reach: Dictionary) -> Dictionary:
 	var me: Vector2i = CombatGrid.noah(c)
+	if l["how"] == "use":
+		return _pick_thing(l, reach, me)
 	var best: Dictionary = {}
 	for uid: String in ([l["target"]] if l["target"] != "" else Combat.unit_ids(c)):
 		if not Combat.active(c, uid) or not Combat.opponents(c, Combat.NOAH, uid):
@@ -104,6 +117,42 @@ static func _pick(c: Dictionary, l: Dictionary, reach: Dictionary) -> Dictionary
 		if best.is_empty() or near and not best["near"] or near == best["near"] and far < int(best["far"]):
 			best = {"target": uid, "cell": cell, "near": near, "far": far}
 	return best
+
+
+## Предмет, который с доступной клетки накроет врага, никого из своих и не самого Ноя.
+static func _pick_thing(l: Dictionary, reach: Dictionary, me: Vector2i) -> Dictionary:
+	var best: Dictionary = {}
+	for fa: Dictionary in Combat.field_actions():
+		if fa["area"] == "" or l["target"] not in ["", fa["object"]]:
+			continue
+		for cell: Vector2i in [me] + reach.keys():
+			var far: int = _steps(me, cell)
+			if Grid.metres(CombatGrid.world(cell), fa["cell"]) <= 1 and (best.is_empty() or far < int(best["far"])) \
+					and _covers(fa, cell):
+				best = {"target": fa["object"], "cell": cell, "near": true, "far": far}
+	return best
+
+
+static func _covers(fa: Dictionary, from: Vector2i) -> bool:
+	var c: Dictionary = WorldState.combat
+	var cells: Array[Vector2i] = Combat.field_cells(fa["object"], fa["action"], from)
+	if fa["area"] == "embers" and cells.has(from):
+		return false
+	var foe: bool = false
+	for uid: String in Combat.unit_ids(c):
+		if Combat.active(c, uid) and cells.has(Combat.pos(c, uid)):
+			if not Combat.opponents(c, Combat.NOAH, uid):
+				return false
+			foe = true
+	return foe
+
+
+## Что Ной сделает с предметом урока: {object, action, label, cell…} из Combat.field_actions; пусто — ничего.
+static func thing(lesson: Dictionary) -> Dictionary:
+	for fa: Dictionary in Combat.field_actions():
+		if fa["object"] == lesson.get("target", ""):
+			return fa
+	return {}
 
 
 ## Сколько уроков засчитано в этом бою.
@@ -136,6 +185,17 @@ static func _side_fits(c: Dictionary, l: Dictionary, uid: String, from: Vector2i
 	return CombatStrikes.side_of(Combat.pos(c, uid), Combat.unit_dir(c, uid), from) == str(l["side"])
 
 
+## Все дела уроков этого боя сделаны.
+static func finished(c: Dictionary = WorldState.combat) -> bool:
+	return _list(c).all(func(l: Dictionary) -> bool: return l["how"] == "spared" or done(l))
+
+
+## Новый бой: строка о спасении из прошлого боя (или прошлой игры) в него не переходит.
+static func begin() -> void:
+	_spared = ""
+	_spared_turn = -1
+
+
 ## Ноя спас тот, кто его прикрывает (noah_guard): строка до конца следующего хода Ноя — чем это кончилось бы.
 static func note_spared(c: Dictionary) -> void:
 	_spared = ""
@@ -166,8 +226,8 @@ static func waiting(c: Dictionary = WorldState.combat) -> Dictionary:
 	for l: Dictionary in _list(c):
 		if l["how"] == "dodge" and l["wait"] != "" and not done(l):
 			out = l
-		elif l["how"] not in ["dodge", "spared"] and not done(l):
-			return {}
+		elif out.is_empty() and not done(l):
+			return {}  # до уворота ещё есть чему учить
 	if out.is_empty():
 		return out
 	for uid: String in Combat.unit_ids(c):
@@ -183,6 +243,8 @@ static func spot(c: Dictionary = WorldState.combat) -> Vector2i:
 	var l: Dictionary = current(c)
 	if l.is_empty() or l["how"] == "dodge":
 		return DeathMark.NO_CELL
+	if l["how"] == "use":
+		return _pick(c, l, CombatNoah.noah_reach()).get("cell", DeathMark.NO_CELL)
 	return _spot_of(c, l, l["target"])
 
 
@@ -296,6 +358,8 @@ static func tutor_next(c: Dictionary = WorldState.combat) -> String:
 		var go: Vector2i = step_to(cell, c)
 		return "cend" if go == me else "cmove:%d,%d" % [go.x, go.y]
 	var target: String = l["target"]
+	if l["how"] == "use":
+		return "cuse:%s,%s" % [target, thing(l)["action"]]
 	if not Combat.noah_sees(target):
 		return "cface:%d" % Rules.dir_towards(me, Combat.pos(c, target))
 	match str(l["how"]):

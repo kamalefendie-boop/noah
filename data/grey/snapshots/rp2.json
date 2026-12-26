@@ -756,7 +756,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "078f3590f2c5356f5442b09b32718d9595a269767b73af4bee4693db72c7d6ff",
+	"fingerprint": "9dd079cd1995cebce23e6d443230141cc24a87d4f9cfd509655df1955306f00b",
 	"fired_once": [
 		"pro_watch_comes",
 		"pro_flask_order",
@@ -1321,6 +1321,7 @@
 		}
 	},
 	"objects": {
+		"edge_tar": "full",
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",

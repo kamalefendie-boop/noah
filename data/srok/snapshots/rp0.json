@@ -68,7 +68,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "bbf64894f41e9cb2279068dc9a5f3afb3d6eabaa6966408b142b07d182d30c2f",
+	"fingerprint": "dc6eecc6857385cf23fa34e75b99a579978ff9f167d6275421f2c6ee6d649004",
 	"fired_once": [
 		"pro_watch_comes"
 	],
@@ -930,6 +930,7 @@
 	},
 	"objects": {
 		"edge_sickle": "none",
+		"edge_tar": "full",
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",

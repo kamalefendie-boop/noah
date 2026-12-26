@@ -1250,7 +1250,7 @@
 		"stay": 35
 	},
 	"event_queue": [],
-	"fingerprint": "a7ea82bff5a4fda6390952844c131135d428c3d5d8fb802dd1ef46d21181841e",
+	"fingerprint": "a81f72346a251fe4d7b65f7e97bebd64fc7e395ebb3b62e119335b36741df516",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order",
@@ -2165,6 +2165,7 @@
 	},
 	"objects": {
 		"edge_sickle": "taken",
+		"edge_tar": "full",
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",

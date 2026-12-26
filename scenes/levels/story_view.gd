@@ -7,9 +7,18 @@ const HERO_LIGHT: int = preload("res://scenes/levels/camp_test.gd").HERO_LIGHT
 const SPEAR: PackedScene = preload("res://assets/weapons/spear.glb")
 ## objects.json → visual: какая модель из assets/props.
 const PAINTED: Dictionary[String, String] = {
-	"cask": "wine_cask", "water": "water_butt", "pot": "stew_cauldron"}
+	"cask": "wine_cask", "tar": "wine_cask", "water": "water_butt", "pot": "stew_cauldron"}
 ## Где в клетке стоят дымокуры.
 const SMUDGES: Array[Vector3] = [Vector3(-.24, 0., .12), Vector3(.2, 0., .2), Vector3(.05, 0., -.24)]
+
+
+## Дёготь — та же бочка, но чёрная внутри (#651).
+static func _tar() -> StandardMaterial3D:
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	black.albedo_color = Color(.03, .022, .018, .88)
+	return black
 
 
 func _build_objects() -> void:
@@ -22,6 +31,8 @@ func _build_objects() -> void:
 			thing.name = "Appearance"
 			body.add_child(thing)
 			thing.setup(PAINTED[visual])
+			if visual == "tar":
+				thing.fill.material_overlay = _tar()
 			thing.position.y = -.45
 			continue
 		if FieldProp.VISUALS.has(visual):

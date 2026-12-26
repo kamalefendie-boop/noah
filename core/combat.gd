@@ -489,6 +489,7 @@ func start(id: String) -> void:
 	var c: Dictionary = normalize({"id": id, "subdivision": int(cd.get("subdivision", CombatGrid.GRID)), "turn": 1, "phase": "noah", "units": units, "zone": cd["zone"], "noah": true,
 			"goals": goals, "attacker": str(cd.get("attacker", "enemy")), "noah_guard": cd.get("noah_guard", "")})
 	CombatForce.begin(c)
+	CombatLessons.begin()
 	WorldState.combat = c
 	_space_arrivals(c)
 	collect_knives(c)
@@ -768,6 +769,7 @@ func noah_use(oid: String, aid: String) -> void:
 	if act.is_empty():
 		return
 	spend_action(c)
+	CombatLessons.note(c, oid, "use")
 	WorldState.hidden = false
 	c["ambush"] = false
 	var cell: Vector2i = Actions.object_cells[oid]
