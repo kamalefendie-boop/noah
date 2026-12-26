@@ -19,6 +19,7 @@ func before_each() -> void:
 	camp = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Camp
 	screen.add_child(camp)
 	view = camp._view
+	camp.tutorial.set_process_input(false)  # здесь щёлкают куда хотят; замок обучения — test_tutorial_lock (#700)
 	Clock.running = false
 	World.step()
 	var cell: Vector2i = WorldState.person_cell("yon")
