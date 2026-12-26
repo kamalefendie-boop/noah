@@ -127,6 +127,17 @@ func test_unresolved_goals_close_by_outcome() -> void:
 	assert_eq(WorldState.counter("camp_suspicion"), before + 1, "не продержался — провал")
 
 
+## Ной ушёл: защищаемый достался тем, кто остался и дерётся; если враги бегут — спасён.
+func test_running_away_abandons_the_ward() -> void:
+	var goal: Array = [{"id": "save_ward", "kind": "protect", "who": "ward"}]
+	for broken: bool in [false, true]:
+		_fight([_idle_goblin(), _merc("ward", [24, 30], 0)], Vector2i(20, 30), goal)
+		var c: Dictionary = WorldState.combat
+		c["morale"]["enemy"] = 2 if broken else 0
+		Combat._end(c, "flee")
+		assert_eq(str(c["goals"]["save_ward"]), "done" if broken else "failed")
+
+
 func test_noah_remembers_the_goal_only_if_he_knows_it() -> void:
 	var said: Array = []
 	var f: Callable = func(kind: String, text: String) -> void: said.append([kind, text])

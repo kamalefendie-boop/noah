@@ -332,6 +332,7 @@ func arc_end(outcome: String, limit: bool = false) -> void:
 	Head.dirty = true
 	if booted:
 		save()
+		_write_checkpoint({"reason": "arc_end"})  # выход в меню конец арки не отменяет (#675)
 	arc_ended.emit(outcome, record)
 
 
@@ -639,7 +640,7 @@ func _ready() -> void:
 	world_restored.connect(_write_checkpoint)
 
 
-## Каждый возврат к жизни (новая игра, смерть, срыв, следующая арка, назад на неделю) — новая точка.
+## Каждый возврат к жизни (новая игра, смерть, срыв, следующая арка, назад на неделю) и конец арки — новая точка.
 ## Загрузка точку не меняет: «Продолжить» после рабочего стола помнит прежнюю.
 func _write_checkpoint(info: Dictionary) -> void:
 	if str(info.get("reason", "")) == "load" or RunState.simulating or RunState.building:
