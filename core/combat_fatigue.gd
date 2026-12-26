@@ -35,9 +35,15 @@ static func _noticed(c: Dictionary) -> bool:
 	return false
 
 
+## Бежит ли кто-то из врагов: бегущий уходит, а не ждёт (#675).
+static func _running(c: Dictionary) -> bool:
+	return Combat.unit_ids(c).any(func(uid: String) -> bool:
+		return Combat.active(c, uid) and Combat.unit_side(c, uid) != Combat.OURS and CombatAI.breaks(c, uid))
+
+
 ## Начало хода: если враги никого со стороны Ноя в этом бою не видели — бой затихает. true — затих.
 static func maybe_quiet(c: Dictionary) -> bool:
-	if Combat.no_quiet or not bool(c["noah"]) or bool(c["ended"]) or not (c["smoke"] as Array).is_empty() or _noticed(c):
+	if Combat.no_quiet or not bool(c["noah"]) or bool(c["ended"]) or not (c["smoke"] as Array).is_empty() or _noticed(c) or _running(c):
 		return false  # пока висит дым, ищут: конец будет видно, когда он разойдётся
 	_go_quiet(c)
 	return true
@@ -86,6 +92,19 @@ static func _go_quiet(c: Dictionary) -> void:
 		Combat.start(str(id))
 
 
+## Был ли в затихшем бою хоть один сыгранный ход; первый ход — Ноя так и не заметили, боя не было.
+static func _fought(c: Dictionary) -> bool:
+	return int(c["turn"]) > 1
+
+
+## Ной ушёл из затихшего боя, в котором уже дрался: бой кончен бегством, с его последствиями (#675).
+static func _leave_quiet(c: Dictionary) -> void:
+	WorldState.quiet_combat = {}
+	WorldState.combat = c
+	Combat.tell("Ной ушёл из боя")
+	Combat._end(c, "flee")
+
+
 ## Затихший бой забыт (начался другой): враги остаются, где стояли, — как люди в мире их больше нет.
 static func forget_quiet() -> void:
 	var c: Dictionary = WorldState.quiet_combat
@@ -101,6 +120,9 @@ static func forget_quiet() -> void:
 static func watch_quiet(_s: int) -> void:
 	var c: Dictionary = WorldState.quiet_combat
 	if c.is_empty() or DeathMark.pending():
+		return
+	if _fought(c) and Combat.noah_outside(c):
+		_leave_quiet(c)
 		return
 	CombatMemory.observe_bushes(c)
 	var codes: Array[String] = ArcData.npc_codes()

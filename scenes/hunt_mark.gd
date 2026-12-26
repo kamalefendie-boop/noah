@@ -1,7 +1,8 @@
 class_name HuntMark
 extends RefCounted
-## Знак над тем, кого послали за Ноем (Hunts, #620): человек в прицеле. Виден, пока Ной видит посланного;
-## за кадром — у края экрана. Встаёт рядом со знаком внимания (EdgeMarks), а не поверх него.
+## Знак над тем, кого послали за Ноем (Hunts, #620), и над тем, кто идёт к нему сам (Troubles, #680): человек в
+## прицеле. Виден, пока Ной видит этого человека; за кадром — у края экрана. Встаёт рядом со знаком внимания
+## (EdgeMarks), а не поверх него.
 
 const MARK: String = "hunt"
 const INK: Color = Color("1a1210ee")
@@ -11,7 +12,12 @@ const SIDE: float = 32.0
 
 ## Добавить знак к знакам кадра; frame — поле, за которое знаки не выходят.
 static func add(marks: Array[Dictionary], view: WorldView, camera: Camera3D, frame: Rect2) -> void:
-	var who: String = Hunts.hunter()
+	_mark(marks, Hunts.hunter(), view, camera, frame)
+	if Troubles.marked() != Hunts.hunter():
+		_mark(marks, Troubles.marked(), view, camera, frame)
+
+
+static func _mark(marks: Array[Dictionary], who: String, view: WorldView, camera: Camera3D, frame: Rect2) -> void:
 	if who == "" or not WorldState.combat.is_empty() or not Perception.present(who) or not view._people.has(who):
 		return
 	var node: Node3D = view._people[who]["node"]

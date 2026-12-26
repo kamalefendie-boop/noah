@@ -3176,6 +3176,104 @@
 					"fact": "sickle_is_greta"
 				}
 			]
+		},
+		{
+			"id": "smudge_order",
+			"label": "Йон велит отнести дымокур",
+			"when": [
+				"near:yon,noah",
+				"time:d1 20:12-d1 20:55"
+			],
+			"task": {
+				"text": "Отнести дымокур от костра к палатке Сивого",
+				"until": "d1 22:00",
+				"done": [
+					"flag:smudge_broke"
+				]
+			},
+			"then": [
+				"set:smudge_asked"
+			],
+			"lines": [
+				{
+					"id": "s_smudge_order_1",
+					"who": "yon",
+					"text": "Малой! Дымокур от костра — Сивому к палатке.|Комары его жрут, а орёт он на меня."
+				}
+			]
+		},
+		{
+			"id": "smudge_falls",
+			"label": "Дымокур разбился возле Сивого",
+			"when": [
+				"flag:smudge_asked",
+				"!flag:smudge_broke",
+				"item:smoke_pot",
+				"time:d1 20:12-d1 23:00",
+				"near:sivy,noah"
+			],
+			"thought": "Он махнул кружкой не глядя. Я шарахнулся — и горшок об землю.",
+			"then": [
+				"item_take:smoke_pot",
+				"smoke:noah,12",
+				"set:smudge_broke"
+			],
+			"lines": [
+				{
+					"id": "s_smudge_falls_1",
+					"who": "veronika",
+					"text": "Кхе… Глаза!"
+				},
+				{
+					"id": "s_smudge_falls_2",
+					"who": "sivy",
+					"text": "Тьфу! Кхе… Малой, ты где? Не вижу ни черта.|Второй бери. Там ещё стоят."
+				}
+			]
+		},
+		{
+			"id": "smudge_slips",
+			"label": "Дымокур разбился у палатки",
+			"when": [
+				"flag:smudge_asked",
+				"!flag:smudge_broke",
+				"item:smoke_pot",
+				"time:d1 20:12-d1 23:00",
+				"!near:sivy,noah",
+				"!near:shchuka,noah",
+				"at:noah,sivy_tent"
+			],
+			"thought": "Споткнулся о растяжку, горшок — об землю. Своих рук не вижу. У костра ещё стоят.",
+			"then": [
+				"item_take:smoke_pot",
+				"smoke:noah,12",
+				"set:smudge_broke"
+			]
+		},
+		{
+			"id": "smudge_falls_shchuka",
+			"label": "Дымокур разбился возле Щуки",
+			"when": [
+				"flag:smudge_asked",
+				"!flag:smudge_broke",
+				"item:smoke_pot",
+				"time:d1 20:12-d1 23:00",
+				"near:shchuka,noah",
+				"!near:sivy,noah"
+			],
+			"thought": "Запнулся о чей-то мешок — и горшок об землю.",
+			"then": [
+				"item_take:smoke_pot",
+				"smoke:noah,12",
+				"set:smudge_broke"
+			],
+			"lines": [
+				{
+					"id": "s_smudge_falls_shchuka_1",
+					"who": "shchuka",
+					"text": "Кхе… Малой, ты? Не вижу тебя.|Второй возьми. У костра стоят."
+				}
+			]
 		}
 	]
 }

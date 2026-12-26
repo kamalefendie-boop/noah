@@ -35,6 +35,18 @@ func test_menu_exit_returns_world_and_memory_to_the_return_point() -> void:
 	assert_true(bak.is_empty() or int((bak["world"] as Dictionary)["step"]) == step0, "в .bak — не миг выхода")
 
 
+func test_menu_exit_keeps_the_end_of_the_arc() -> void:
+	LoopManager.world_restored.emit({"reason": "death"})  # точка: арка ещё идёт
+	LoopManager.booted = true
+	LoopManager.arc_end("ambush")
+	assert_true(LoopManager.leave_to_menu())
+	WorldState.arc_outcome = ""
+	Head.chronicle.clear()
+	assert_true(LoopManager.try_continue())
+	assert_eq(WorldState.arc_outcome, "ambush", "конец арки на месте")
+	assert_eq(Head.chronicle.size(), 1)
+
+
 func test_quit_keeps_the_moment() -> void:
 	LoopManager.world_restored.emit({"reason": "death"})
 	for i: int in range(40):

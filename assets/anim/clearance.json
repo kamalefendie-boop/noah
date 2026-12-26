@@ -19,10 +19,7 @@
     "fight/pro_melee_axe_pack_standing_melee_attack_horizontal": [["RightLowerArm",1.03,1.25,1.35,1.64,-0.029,-0.188,-0.094]]
   },
   "sivy": {
-    "draw/over": [["RightLowerArm",0.66,0.94,1.34,1.64,0.16,0.451,0.229]],
-    "fight/boss_swing": [["RightLowerArm",1.11,1.36,1.56,1.86,-0.136,-0.247,-0.217],["RightUpperArm",0.92,1.03,1.14,1.32,-0.25,-0.004,0.006]],
-    "fight/boss_front": [["RightUpperArm",0.97,1.18,1.36,1.6,0.03,0.016,-0.081]],
-    "fight/alt_boss_swing": [["RightUpperArm",1.09,1.32,1.53,1.75,-0.002,0.022,-0.058]]
+    "draw/over": [["RightLowerArm",0.66,0.94,1.34,1.64,0.16,0.451,0.229]]
   },
   "noah": {
     "fight/stabbing": [["RightLowerArm",0.86,1.06,1.35,1.62,0.037,-0.23,0.019]]

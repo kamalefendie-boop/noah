@@ -20,11 +20,19 @@ var feather: Feather
 var _recognition: Tween
 var _flinch: Tween
 var _home: Vector2 = Vector2.ZERO
+## Щелчок заберёт последние силы Ноя (#646): красная рамка заранее.
+var warned: bool = false:
+	set(on):
+		if warned != on:
+			warned = on
+			queue_redraw()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size).grow(1), Color("e7c480"), false, 1)
 	draw_rect(Rect2(Vector2.ZERO, size).grow(4), Color("795633"), false, 1)
+	if warned:
+		draw_rect(Rect2(Vector2.ZERO, size).grow(2.5), UiSigns.RED, false, 4)
 
 
 func _init() -> void:

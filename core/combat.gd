@@ -1316,9 +1316,10 @@ func in_reach(c: Dictionary, uid: String, from: Vector2i, target: String) -> boo
 
 
 ## Дотянется ли за этот ход (грубо: дальность хода плюс досягаемость).
-func reachable_now(c: Dictionary, uid: String, target: String) -> bool:
+## at — где цель будет стоять, если не там, где сейчас.
+func reachable_now(c: Dictionary, uid: String, target: String, at: Vector2i = CombatOpen.NONE) -> bool:
 	var u: Dictionary = c["units"][uid]
-	var d: int = Rules.dist(pos(c, uid), pos(c, target))
+	var d: int = Rules.dist(pos(c, uid), pos(c, target) if at == CombatOpen.NONE else at)
 	if str(u["ai"]) == "ranged":
 		return d <= CombatGrid.cells(int(u["range"]), c) + CombatFatigue.moves(c, uid)
 	return d <= CombatFatigue.moves(c, uid) + int(u["reach"])
@@ -1380,13 +1381,7 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 		WorldState.noah_dir = old  # сначала голова к телу: спина — по телу
 	if dir == old:
 		return
-	var me: Vector2i = pos(c, id)
-	var behind: Array[String] = []
-	# Держащий после поворота ушёл из передних клеток — бьёт вне очереди (сторона — по телу).
-	for a: String in CombatStrikes.reactors(c):
-		if CombatStrikes.can_react(c, a) and CombatStrikes.threatens(c, a, id) and not CombatStrikes.busy(c, a, id) \
-				and CombatStrikes.side_of(me, old, pos(c, a)) == "front" and CombatStrikes.side_of(me, dir, pos(c, a)) != "front":
-			behind.append(a)
+	var behind: Array[String] = strikers_on_turn(c, id, pos(c, id), old, dir)
 	if id == NOAH:
 		WorldState.noah_dir = dir
 		WorldState.noah_heading = dir
@@ -1396,6 +1391,17 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 		if not active(c, id):
 			return
 		CombatStrikes.react(c, a, id, "бьёт в открытую спину", true)
+
+
+## Кто ударит вне очереди, если боец на клетке at повернётся с old на dir: держащий, который после поворота
+## ушёл из передних клеток (сторона — по телу).
+func strikers_on_turn(c: Dictionary, id: String, at: Vector2i, old: int, dir: int) -> Array[String]:
+	var out: Array[String] = []
+	for a: String in CombatStrikes.reactors(c):
+		if CombatStrikes.can_react(c, a) and CombatStrikes.threatens(c, a, id, at) and not CombatStrikes.busy(c, a, id) \
+				and CombatStrikes.side_of(at, old, pos(c, a)) == "front" and CombatStrikes.side_of(at, dir, pos(c, a)) != "front":
+			out.append(a)
+	return out
 
 
 ## Боец смотрит в эту сторону. Ударов вне очереди нет: их даёт turn — когда спину подставил сам.
@@ -1691,9 +1697,13 @@ func blow_preview(uid: String) -> Dictionary:
 
 
 ## Ход Ноя потрачен: шагов не осталось и действие сделано — остаётся только конец хода.
+## Силы держат ход, только пока на них есть что купить (#678): второе действие — если есть на кого, рывок —
+## если кто-то из видимых врагов достанет.
 func noah_turn_spent() -> bool:
-	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and not action_ready(WorldState.combat) \
-			and CombatForce.dashes(WorldState.combat) == 0
+	var c: Dictionary = WorldState.combat
+	return is_noah_turn() and CombatNoah.noah_cells_left() == 0 and bool(c["acted"]) \
+			and not CombatHolds.can_free() and not CombatNoah.second_worth(c) \
+			and (CombatForce.dashes(c) == 0 or not CombatNoah.in_danger(c))
 
 
 ## Чем кончился бой — строка для ленты (переписывается при конце боя).
@@ -1725,12 +1735,17 @@ func show(e: Dictionary) -> void:
 func check_end(c: Dictionary) -> bool:
 	if not bool(c["noah"]):
 		return bool(c["ended"])
-	for uid: String in unit_ids(c):
-		var u: Dictionary = c["units"][uid]
-		if str(u["out"]) == "" and str(u["side"]) != OURS and str(u["ai"]) != "civilian":
-			return false
+	if not is_won(c):
+		return false
 	_end(c, "win")
 	return true
+
+
+## У чужих не осталось бойцов: драться больше не с кем.
+func is_won(c: Dictionary) -> bool:
+	return not unit_ids(c).any(func(uid: String) -> bool:
+		var u: Dictionary = c["units"][uid]
+		return str(u["out"]) == "" and str(u["side"]) != OURS and str(u["ai"]) != "civilian")
 
 
 func unit_name(c: Dictionary, id: String) -> String:

@@ -34,9 +34,10 @@ func test_step_order_is_the_world_order() -> void:
 			"World.poison_step", "Perception.on_step", "catches.on_step", "searches.on_step", "occupancy.separate",
 			"Combat.on_step", "Dialogues.on_step"]  # шаг Ноя — через правило клетки (#400)
 	assert_eq(labels.slice(0, head.size()), head)
-	assert_eq(labels.size(), head.size() + 1, "последняя — Лица (Faces.on_step)")
+	assert_eq(labels.size(), head.size() + 2, "за ними Лица (Faces.on_step)")
+	assert_eq(labels.back(), "troubles.on_step", "и беды (#680)")
 
 
 func test_data_loads_through_the_registry() -> void:
 	assert_eq(World.read_arc(), [] as Array[String], "заглушки читаются без ошибок")
-	assert_eq(Systems.loaders().size(), 29)
+	assert_eq(Systems.loaders().size(), 31)

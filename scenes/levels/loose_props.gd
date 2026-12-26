@@ -2,7 +2,8 @@ extends RefCounted
 ## Код вещи (items.json) → модель из набора. Чего нет в списке, лежит под своим именем.
 const Kit = preload("res://scenes/levels/prop_kit.gd")
 const ALIAS: Dictionary[String, String] = {
-	"supper_bowl": "bowl", "watch_jug": "wine_jug", "agnes_bundle": "bundle"}
+	"supper_bowl": "bowl", "watch_jug": "wine_jug", "agnes_bundle": "bundle",
+	"smoke_pot_out": "smoke_pot"}
 ## Незнакомая вещь лежит узелком, а не серой коробкой.
 const UNKNOWN: String = "bundle"
 ## Мелочь чуть крупнее настоящей: с высоты камеры монету иначе не увидеть.

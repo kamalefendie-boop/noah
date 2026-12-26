@@ -184,6 +184,33 @@ func test_unnoticed_fight_goes_quiet_and_wakes_when_seen() -> void:
 	assert_eq(str(WorldState.combat["attacker"]), "enemy")
 
 
+## #675: бегущие враги уходят сами, бой не замирает; сыгранный бой кончается, когда Ной ушёл с места.
+func test_running_enemies_do_not_freeze_the_fight() -> void:
+	_ravine(Vector2i(6, 36), 4)
+	Combat.start(RAVINE)
+	var c: Dictionary = WorldState.quiet_combat
+	assert_false(c.is_empty(), "никто не заметил — ждёт")
+	c["morale"]["enemy"] = 2
+	assert_false(CombatFatigue.maybe_quiet(c), "бегут — досматриваем до конца")
+
+
+func test_leaving_a_played_quiet_fight_ends_it() -> void:
+	var ends: Array[String] = []
+	var note: Callable = func(outcome: String) -> void: ends.append(outcome)
+	Combat.combat_ended.connect(note)
+	for played: bool in [false, true]:
+		_ravine(Vector2i(6, 36), 4)
+		Combat.start(RAVINE)
+		WorldState.quiet_combat["turn"] = 3 if played else 1
+		WorldState.noah_x = 60
+		WorldState.noah_y = 60
+		World.step()
+		assert_eq(WorldState.quiet_combat.is_empty(), played, "не заметили и не дрались — бой ждёт")
+		WorldState.quiet_combat = {}
+	Combat.combat_ended.disconnect(note)
+	assert_eq(ends, ["flee"] as Array[String])
+
+
 func test_attack_starts_the_fight_with_noah_first() -> void:
 	_ravine(Vector2i(3, 34), 4)  # вплотную за спиной у резчика
 	Combat.start(RAVINE)

@@ -275,11 +275,76 @@ static func pick_knife(c: Dictionary, who: String, cell: Vector2i) -> void:
 				Combat.tell("%s утащил нож" % c["units"][who]["name"])
 
 
+# --- стойка в конце хода ------------------------------------------------------------
+
+## Куда Ной повернётся, закончив ход на клетке at лицом по heading (решение автора 26.12.2026, #678): за спиной —
+## как можно меньше тех из foes, кто его достанет, а лучше — все спереди. Не станет лучше, за поворот ударят
+## или никто не достанет — как стоял: сторону выбрал игрок. Ход и прогноз спрашивают здесь.
+static func stance(c: Dictionary, at: Vector2i, heading: int, foes: Array[String]) -> int:
+	if CombatHolds.holder_in(c) != "" or bool(c["ambush"]) and at == CombatGrid.noah(c):
+		return heading  # держат — не повернуться; в засаде сторону выбрал игрок
+	var best: int = heading
+	var least: Vector2i = _exposed(c, at, heading, foes)
+	for turn: int in [1, -1, 2, -2, 3, -3, 4]:  # из равных — ближе к тому, как стоит
+		var dir: int = posmod(heading + turn, 8)
+		var n: Vector2i = _exposed(c, at, dir, foes)
+		if n < least and Combat.strikers_on_turn(c, Combat.NOAH, at, heading, dir).is_empty():
+			least = n
+			best = dir
+	return best
+
+
+## Из тех, кто достанет: (сколько сзади, сколько сбоку). Сбоку — тоже риск: шаг, и он за спиной.
+static func _exposed(c: Dictionary, at: Vector2i, heading: int, foes: Array[String]) -> Vector2i:
+	var out: Vector2i = Vector2i.ZERO
+	for uid: String in foes:
+		if not Combat.reachable_now(c, uid, Combat.NOAH, at):
+			continue
+		match CombatStrikes.side_of(at, heading, Combat.pos(c, uid)):
+			"back":
+				out.x += 1
+			"side":
+				out.y += 1
+	return out
+
+
+## Кого Ной заметит, оглянувшись: враги в бою, не спрятанные кустом, дымом, темнотой или стеной.
+static func _around(c: Dictionary) -> Array[String]:
+	var me: Vector2i = CombatGrid.noah(c)
+	return Combat.unit_ids(c).filter(func(uid: String) -> bool:
+		if not Combat.active(c, uid) or not Combat.opponents(c, uid, Combat.NOAH) or Combat.civilian(c, uid):
+			return false
+		var at: Vector2i = Combat.pos(c, uid)
+		return not Combat.concealed(c, Combat.NOAH, uid, me, at) and Combat.see(c, me, Rules.dir_towards(me, at), at))
+
+
+# --- есть ли ещё дело --------------------------------------------------------------
+
+## Есть ли на что потратить второе действие прямо сейчас.
+static func second_worth(c: Dictionary) -> bool:
+	if not Combat.action_ready(c):
+		return false
+	var things: Array[String] = CombatStrikes.throwables()
+	return can_hide() or Combat.field_actions().any(func(f: Dictionary) -> bool: return bool(f["near"])) \
+			or Combat.unit_ids(c).any(func(uid: String) -> bool:
+				return Combat.active(c, uid) and CombatStrikes.enemy_of_noah(uid) and Combat.noah_sees(uid) \
+						and (Combat.can_stab(uid) or CombatPush.can_push(uid) \
+						or things.any(func(it: String) -> bool: return Combat.can_throw(uid, it))))
+
+
+## Достанет ли Ноя кто-то из тех, кого он видит.
+static func in_danger(c: Dictionary) -> bool:
+	return Combat.unit_ids(c).any(func(uid: String) -> bool:
+		return Combat.active(c, uid) and Combat.opponents(c, uid, Combat.NOAH) and not Combat.civilian(c, uid) \
+				and Combat.noah_sees(uid) and Combat.reachable_now(c, uid, Combat.NOAH))
+
+
 static func _end_noah_turn(s: int) -> void:
 	var c: Dictionary = WorldState.combat
 	WorldState.noah_dir = WorldState.noah_heading  # взгляд возвращается к телу (B9)
 	if Combat.check_end(c):
 		return
+	Combat.turn(c, Combat.NOAH, stance(c, CombatGrid.noah(c), WorldState.noah_heading, _around(c)))
 	c["phase"] = "others"
 	c["qi"] = int(c["qi"]) + 1  # Ной сходил — очередь дальше
 	Combat.run_queue(c, s)

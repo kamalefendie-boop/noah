@@ -145,7 +145,7 @@ static func close_goals(c: Dictionary, outcome: String) -> Array[Array]:
 				"hold":
 					st = "done" if outcome == "win" else "failed"
 				"protect":
-					st = "done"
+					st = "failed" if outcome == "flee" and _foes_stay(c) else "done"
 				"leave":
 					st = "done" if outcome == "flee" else "failed"
 				_:
@@ -153,6 +153,12 @@ static func close_goals(c: Dictionary, outcome: String) -> Array[Array]:
 		c["goals"][g["id"]] = st
 		out.append([g["id"], g["on_success"] if st == "done" else g["on_fail"]])
 	return out
+
+
+## Остались ли на месте враги, которые ещё дерутся: тот, кого Ной защищал, достался им.
+static func _foes_stay(c: Dictionary) -> bool:
+	return Combat.unit_ids(c).any(func(uid: String) -> bool:
+		return Combat.active(c, uid) and Combat.unit_side(c, uid) != Combat.OURS and not Combat.civilian(c, uid) and not CombatAI.breaks(c, uid))
 
 
 ## Строка ленты о цели боя: «Цель выполнена: <мысль Ноя о ней>» / «Цель провалена…».

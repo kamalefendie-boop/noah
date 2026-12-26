@@ -20,6 +20,8 @@ const WORDS: Dictionary[String, String] = {
 	"second": "Второй ромб: ещё одно действие — за силы.",
 	"sprint": "Бирюзовый путь — рывок: лишние шаги за силы.",
 	"rest": "Отдышаться: действие в обмен на силы. Без чужих глаз вернётся больше.",
+	"end": "Линии — кто достанет Ноя. Зелёный знак — хватит сил увернуться, красный — нет.",
+	"open": "Открыт: сейчас нож ранит сильнее и берёт броню.",
 	"field": "Знак над вещью: щёлкни — Ной подойдёт и сделает. Кружки — кого накроет.",
 	"queue": "Кто ходит дальше. Наведи — подсветится сам боец.",
 	"feather": "Новая запись. Наведи — прочтёшь, щёлкни — откроется «Память».",
@@ -28,7 +30,7 @@ const WORDS: Dictionary[String, String] = {
 	"suspicious": "Если увидят здесь — насторожатся.",
 	"watched": "Глаз на пути: в этом месте Ноя увидят.",
 	"shade": "Тень: здесь Ноя хуже видно.",
-	"hunt": "За Ноем послали. Спрячься, убеги или откупись.",
+	"hunt": "Этот человек ищет Ноя. Спрячься, убеги или откупись.",
 	"eye": "Глаз — насколько хорошо Ноя видно.",
 	"hunger": "Ной голоден: бежать не сможет.",
 	"sleepy": "Ной хочет спать и видит ближе.",
@@ -105,7 +107,13 @@ func _fight_signs(out: Dictionary[String, Rect2]) -> void:
 	# Рывок виден, только пока мышь на дальней клетке, — он первый.
 	if int(panel.view.cells.forecast.get("dashes", 0)) > 0:
 		out["sprint"] = panel.force_rect()
+	# Линии видны, только пока мышь на «Конце хода».
+	if not panel.warnings.threats.is_empty():
+		_control(out, "end", hud.end_turn_btn)
 	out["turn"] = panel.turn_rect(0)
+	for at: Vector2 in panel.warnings.open_enemies():
+		if not out.has("open"):
+			out["open"] = Rect2(at - Vector2.ONE * 16.0, Vector2.ONE * 32.0)
 	if FightPanel.second_state() == 2:
 		out["second"] = panel.turn_rect(2)
 	if CombatForce.left(WorldState.combat) < CombatForce.FULL:

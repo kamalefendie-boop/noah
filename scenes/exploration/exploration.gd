@@ -246,6 +246,7 @@ func _refresh_exploration() -> void:
 	bar.set_combat(not peace)
 	fight_panel.visible = bar.visible and not peace
 	fight_panel.view = _view
+	_noah_face.warned = fight_panel.spends_last()
 	_hud.buttons_box.offset_top = -118 if peace else -134
 	_hud.buttons_box.offset_bottom = -78 if peace else -80
 	_errand_label.visible = bar.visible and peace

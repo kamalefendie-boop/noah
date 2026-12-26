@@ -651,7 +651,30 @@ static func _breaks_now(c: Dictionary, uid: String) -> bool:
 
 ## Удар приходит. Раны — по одной таблице для всех (CombatOpen): оружие, броня, готов или открыт.
 ## sweep — это продолжение того же замаха, а не новый удар: на экране второй раз не бьёт.
+## Почему этот удар смертелен — звеном в строку причины (DeathChain, #646): только показ.
+## short — сил не хватило увернуться.
+static func _note_death(c: Dictionary, uid: String, short: bool) -> void:
+	match CombatOpen.why(c, Combat.NOAH, uid):
+		"":
+			if short:
+				DeathChain.note("tired", Combat.NOAH)
+		"spent":
+			DeathChain.note("spent", Combat.NOAH)
+			DeathChain.note("exposed", Combat.NOAH)
+		"back":
+			DeathChain.note("back", Combat.NOAH)
+		"down":
+			DeathChain.note("down", Combat.NOAH)
+		"held":
+			DeathChain.note("held", Combat.NOAH)
+		_:
+			DeathChain.note("exposed", Combat.NOAH)
+
+
 static func land(c: Dictionary, uid: String, target: String, cause: String = "", sweep: bool = false) -> void:
+	# Цена уворота — до того, как удар запомнится.
+	var short: bool = target == Combat.NOAH and str(c["units"][uid]["ai"]) != "ranged" and Combat.noah_sees(uid) \
+			and CombatForce.left(c) < CombatDodge.cost(c, uid)
 	if target == Combat.NOAH or Combat.active(c, Combat.NOAH) and Combat.noah_sees(uid):
 		CombatDodge.learn(c, uid)
 	var ev: Dictionary = {"k": "hit", "who": uid, "target": target}
@@ -681,6 +704,8 @@ static func land(c: Dictionary, uid: String, target: String, cause: String = "",
 		return
 	if target == Combat.NOAH and n >= Combat.wounds_left(c, Combat.NOAH) and _intercept(c, uid):
 		return
+	if target == Combat.NOAH and n >= Combat.wounds_left(c, Combat.NOAH):
+		_note_death(c, uid, short)
 	_wound(c, target, n, uid, false, cause)
 	if target != Combat.NOAH and str(c["units"][target]["out"]) == "dead":
 		ev["killed"] = true  # лужа крови на месте (эффекты тушью, #179)

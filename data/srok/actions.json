@@ -988,6 +988,59 @@
 					"text": "Это можно подержать."
 				}
 			]
+		},
+		{
+			"id": "take_smudge",
+			"verb": "",
+			"label": "Взять дымокур",
+			"target": "object:smudge_pots",
+			"requires": [
+				"!item:smoke_pot",
+				"!item:smoke_pot_out",
+				"any:daypart:evening|daypart:night|daypart:deep_night"
+			],
+			"effects": [
+				"item_give:smoke_pot"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": [],
+			"hint": [
+				{
+					"if": [],
+					"text": "Угли, а сверху сырая хвоя. Тлеет часа два."
+				}
+			]
+		},
+		{
+			"id": "light_smudge_campfire",
+			"verb": "",
+			"label": "Разжечь дымокур",
+			"target": "zone:campfire",
+			"requires": [
+				"item:smoke_pot_out"
+			],
+			"effects": [
+				"rekindle:smoke_pot"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
+		},
+		{
+			"id": "light_smudge_kitchen",
+			"verb": "",
+			"label": "Разжечь дымокур",
+			"target": "zone:kitchen_tent",
+			"requires": [
+				"item:smoke_pot_out"
+			],
+			"effects": [
+				"rekindle:smoke_pot"
+			],
+			"duration": 1,
+			"noise": 0,
+			"suspicious_to": []
 		}
 	]
 }

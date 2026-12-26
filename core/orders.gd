@@ -29,6 +29,8 @@ static func compile(raw: Variant, where: String, errors: Array[String]) -> Dicti
 ## Слова приказов, которые висят сейчас, — в порядке кодов событий.
 static func open_texts() -> Array[String]:
 	var out: Array[String] = []
+	if Troubles.task() != "":
+		out.append(Troubles.task())  # велел тот, кто пришёл к Ною сам (#680)
 	var ids: Array = WorldState.fired_once.duplicate()
 	ids.sort()
 	for id: Variant in ids:
