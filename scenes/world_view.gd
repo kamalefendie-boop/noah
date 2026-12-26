@@ -579,11 +579,20 @@ func _update_trace_labels() -> void:
 		(e["label"] as Label3D).visible = Hud.debug or (nearby and reading)
 
 
+## Есть ли предмет на месте: ещё не положен или уже взят — не рисуем и не подписываем (#651).
+static func object_here(id: String) -> bool:
+	return str(WorldState.objects.get(id, "")) not in ["none", "taken", "gone"]
+
+
 func _update_objects() -> void:
 	for id: Variant in _objects:
 		if not Actions.object_cells.has(id):
 			continue  # набор предметов уже сменился, вид ещё прежний (пробные бои, #609)
 		var lbl: Label3D = _objects[id]
+		(_object_bodies[id] as MeshInstance3D).visible = object_here(id)
+		if not object_here(id):
+			lbl.visible = false
+			continue
 		var cell: Vector2i = Actions.object_cells[id]
 		var near: bool = Rules.dist(WorldState.noah_cell(), cell) <= Actions.NEAR
 		var hovered: bool = _focus_id == id or _pointed == _object_bodies[id] or (_pointed == null and CombatGrid.world(hover_cell) == cell)

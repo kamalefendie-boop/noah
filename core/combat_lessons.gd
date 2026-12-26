@@ -152,7 +152,10 @@ static func thought(c: Dictionary = WorldState.combat) -> String:
 		return ""
 	if _spared != "" and int(c["turn"]) - _spared_turn in [0, 1] and not CombatDodge.is_asking():
 		return _spared
-	return str(current(c).get("thought", waiting(c).get("wait", "")))
+	var l: Dictionary = current(c)
+	if l.is_empty():
+		return str(waiting(c).get("wait", ""))
+	return l["thought"] if CombatDodge.is_asking() or can_act(l, c) else ""  # дело этого хода сделано — молчит
 
 
 ## Остался один уворот, а враг в этот ход дойдёт до Ноя: лучший ход — подпустить его. Пусто — нет.

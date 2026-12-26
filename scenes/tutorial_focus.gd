@@ -363,7 +363,9 @@ func _draw_words(frame: Rect2) -> void:
 		_draw_words_beside(frame, wide, bob)
 		return
 	# Клетка в бою — слово снизу: сверху обычно стоит сам враг.
-	var above: bool = frame.position.y > 74.0 and not (_ground and not WorldState.combat.is_empty())
+	# Там же, под очередью хода, — строка урока: высоко стоящему врагу слово тоже пишем снизу.
+	var fight: bool = not WorldState.combat.is_empty()
+	var above: bool = frame.position.y > (190.0 if fight else 74.0) and not (_ground and fight)
 	var tip: Vector2 = Vector2(frame.get_center().x, frame.position.y - 6.0 - bob if above else frame.end.y + 6.0 + bob)
 	var way: float = -1.0 if above else 1.0
 	_canvas.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-9, 12 * way), tip + Vector2(9, 12 * way)]), PrologueView.GOLD)
