@@ -229,7 +229,23 @@
       "issue": 676,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat_dodge.gd",
+        "core/combat_schema.gd",
+        "core/combat_strikes.gd",
+        "data/arena.json",
+        "scenes/dodge_prompt.gd",
+        "scenes/battle_reach.gd",
+        "tests/test_combat_blows.gd",
+        "tests/test_combat_dodge.gd",
+        "tests/test_combat_smoke.gd",
+        "tests/test_battle_reach.gd",
+        "tools/fight_sim_styles.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-26T17:16:30+00:00"
     },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
