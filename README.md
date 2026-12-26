@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 2/5: NO-637, NO-669 · Слияние и проверка main — NO-637
+Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-669 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -31,7 +31,6 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | Пауза | codex-acec9c4146206888 | Локально 3d677cd9 на 42782ae9. GUT 2171/2171. Видео и 10 сравнений в look579. Ждём просмотра автора перед публикацией. · intaglio/noah_skin.gdshaderinc, intaglio/noah_skin.gdshaderinc.uid, intaglio/hero.gdshader, assets/characters/noah/pose.json |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
-| [NO-637](https://github.com/kamalefendie-boop/noah/issues/637) | Дымокур: горшок с дымом стоит в лагере, и обучение показывает, зачем он | На ревью | agent-864c8a764cfd3b92 | [PR #672](https://github.com/kamalefendie-boop/noah/pull/672) · 468c7222 на 2de941f8. Локально связанные тесты зелёные; ждёт проверок GitHub и просмотра видео автором · core/embers.gd, core/embers.gd.uid, core/embers_state.gd, core/embers_state.gd.uid, core/systems.gd, core/state_parts.gd, scenes/pot_smoke.gd, scenes/pot_smoke.gd.uid, scenes/world_view.gd, scenes/ink_fx.gd, scenes/levels/loose_props.gd, scenes/levels/story_view.gd, tests/test_embers.gd, tests/test_embers.gd.uid, tests/test_smudge.gd, tests/test_smudge.gd.uid, tests/test_systems.gd, docs/world-system.md, docs/index.md, data/srok, data/ui_icons.json |
 | [NO-646](https://github.com/kamalefendie-boop/noah/issues/646) | Бой: экран боя: всё видно до щелчка | Свободно | — |  |
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | На ревью | codex-b8aeec422a390123 | [PR #658](https://github.com/kamalefendie-boop/noah/pull/658) · 0d2ce4bc, visual-hades. GUT 2306/2306, CI зелёный, 19 моделей. До просмотра не сливать. · core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd, impact/burst.gd, impact/strokes.json, impact/strike.gd, tests/test_strokes.gd, scenes/signs.gd, tests/test_signs.gd, sable/needle.gd, strike/mark.gd, strike/mark.gd.uid, quill/contact.gd, quill/contact.gd.uid, tests/test_contact_ink.gd, tests/test_contact_ink.gd.uid, wash/effects.gd, watch/formation.gd, watch/formation.gd.uid, trace/trail.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-646 | — |  |
