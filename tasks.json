@@ -283,10 +283,11 @@
         "tests/test_combat_audit_12_26.gd",
         "tests/test_combat_audit_12_26.gd.uid",
         "tests/test_combat_stance.gd",
-        "tests/test_battle_forecast.gd"
+        "tests/test_battle_forecast.gd",
+        "tests/test_prologue_fight.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T17:36:28+00:00"
+      "updated": "2026-12-26T17:54:27+00:00"
     },
     "NO-686": {
       "title": "Включить беды в «Сроке»: места, засада, тесты",
