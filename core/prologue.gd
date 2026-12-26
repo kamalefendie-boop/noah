@@ -391,7 +391,7 @@ static func _fight_point() -> Dictionary:
 	if bool(WorldState.combat["acted"]) and not CombatLessons.can_act(lesson):
 		return _hud("end_turn", "Конец хода")
 	if lesson.is_empty():
-		return {} if CombatLessons.waiting().is_empty() else _hud("end_turn", "Конец хода")
+		return _hud("end_turn", "Конец хода")  # урок ещё будет, но не в этот ход
 	var spot: Vector2i = CombatLessons.spot()
 	if spot == DeathMark.NO_CELL:
 		return _hud("end_turn", "Конец хода")
