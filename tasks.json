@@ -161,7 +161,7 @@
       "issue": 556,
       "after": [],
       "manual": true,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "data/drama_templates.json",
@@ -179,9 +179,10 @@
         "docs/decisions/2026-12-14-karkas.md",
         "docs/reviews/drama-templates-2026-12-23.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T21:21:56+00:00",
-      "slot": true
+      "note": "18481da22; тесты Драматурга и бед зелёные, снимки пересобраны, ждём CI",
+      "updated": "2026-12-26T21:22:20+00:00",
+      "slot": true,
+      "pr": 702
     },
     "NO-565": {
       "title": "Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex)",
