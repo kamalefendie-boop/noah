@@ -294,7 +294,25 @@
       "issue": 687,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-bf67085b3ca62275",
+      "areas": [
+        "scenes/afterlife",
+        "core/life_memory.gd",
+        "core/life_memory.gd.uid",
+        "core/head.gd",
+        "core/loop_manager.gd",
+        "core/dialogues.gd",
+        "scenes/main.gd",
+        "scenes/hud.gd",
+        "scenes/levels/story_camp.gd",
+        "data/life_memory.json",
+        "tests/test_life_memory.gd",
+        "tests/test_life_memory.gd.uid",
+        "docs/art/no-687.md"
+      ],
+      "note": "",
+      "updated": "2026-12-26T15:51:32+00:00"
     }
   }
 }
