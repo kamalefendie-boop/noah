@@ -362,7 +362,7 @@
       "issue": 700,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/tutorial_focus.gd",
@@ -374,7 +374,7 @@
         "docs/code-notes.md"
       ],
       "note": "Замок обучения; вид — автору до слияния",
-      "updated": "2026-12-26T22:08:57+00:00",
+      "updated": "2026-12-26T22:09:10+00:00",
       "slot": true,
       "pr": 705
     },
