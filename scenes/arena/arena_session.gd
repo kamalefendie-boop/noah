@@ -7,6 +7,8 @@ const FILE: String = "res://data/arena.json"
 const PROFILE: String = "user://arena/"
 ## Люди, которых в этом бою нет: Combat и вид не берут никого, у кого out не пуст.
 const AWAY: String = "away"
+## Бои сверх файла: симулятор кладёт сюда бои арки (tools/fight_sim.gd --arc). В игре пусто.
+static var extra: Array[Dictionary] = []
 ## Чей набор предметов сейчас в данных арки; пусто — ничей.
 static var _loaded_props: String = ""
 
@@ -17,7 +19,7 @@ static func data() -> Dictionary:
 
 
 static func fights() -> Array:
-	return data().get("fights", [])
+	return (data().get("fights", []) as Array) + extra
 
 
 static func find(id: String) -> Dictionary:

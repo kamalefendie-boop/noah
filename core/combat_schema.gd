@@ -123,6 +123,8 @@ static func unit(v: Variant) -> Dictionary:
 	if not src_plan.is_empty():
 		plan = {"way": str(src_plan.get("way", "wait")), "target": str(src_plan.get("target", "")),
 				"cell": [int((src_plan.get("cell", [0, 0]) as Array)[0]), int((src_plan.get("cell", [0, 0]) as Array)[1])]}
+		if bool(src_plan.get("aimed", false)):  # стрелок прицелился ещё в начале хода (#707)
+			plan["aimed"] = true
 	var result: Dictionary = {
 		"name": str(u.get("name", "")), "side": side(str(u.get("side", "enemy"))), "npc": str(u.get("npc", "")),
 		"kind": str(u.get("kind", "")), "x": int(u["x"]), "y": int(u["y"]), "dir": int(u.get("dir", 0)),
@@ -145,6 +147,8 @@ static func unit(v: Variant) -> Dictionary:
 		result["open"] = str(u["open"])
 	if not (u.get("blows", []) as Array).is_empty():  # свои удары сильного (CombatBlows)
 		result["blows"] = (u["blows"] as Array).map(func(b: Variant) -> String: return str(b))
+	if int(u.get("away", 0)) > 0:  # сколько своих ходов подряд не достал Ноя (#707)
+		result["away"] = int(u["away"])
 	if u.get("watching_bush", false):
 		result["watching_bush"] = true
 	if u.get("blinded", false):  # потерял Ноя в дыму (CombatSmoke)

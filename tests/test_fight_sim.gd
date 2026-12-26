@@ -90,3 +90,31 @@ func test_memory_of_a_past_life_reaches_the_bot() -> void:
 	var memory: Dictionary = _play.call("_memory", "duel", _opts([]))
 	_play.call("leave", PROFILE)
 	assert_true((memory["combat_memory"] as Dictionary).has("duel"), "стоял на месте — врага запомнил")
+
+
+## Сторож (#707): один на один не выигрывают ни терпение, ни неподвижность — только дело.
+func test_patience_does_not_beat_thinking() -> void:
+	var opts: Dictionary = _opts(["--turns=20"])
+	_play.call("enter", PROFILE)
+	var starts: Array[Vector2i] = _play.call("_starts", "duel")
+	var wins: Dictionary = {"still": 0, "wait": 0, "smart": 0}
+	for style: Dictionary in _play.get_script_constant_map()["STYLES"]:
+		if wins.has(style["id"]):
+			for run: int in 4:
+				var r: Dictionary = _play.call("play", "duel", style, starts[run], run, opts, {})
+				wins[style["id"]] += 1 if r["end"] == "победа" else 0
+	_play.call("leave", PROFILE)
+	gut.p(str(wins))
+	assert_eq(wins["still"], 0)
+	assert_lt(int(wins["wait"]), int(wins["smart"]))
+
+
+## Бои арки — теми же манерами, и данные арок после этого прежние.
+func test_arc_fights_play_and_leave_no_trace() -> void:
+	var before: String = ArcData.dir()
+	var r: Array = _run(["--arc=srok", "--first=noah", "--fight=lair_alone", "--style=smart", "--runs=1"])
+	assert_true(r[0])
+	assert_string_contains(r[1], "lair_alone")
+	assert_eq([ArcData.dir(), ArenaSession.extra.size()], [before, 0])
+	assert_string_contains(_run(["--arc=nowhere"])[1], "Есть")
+	assert_string_contains(_run(["--arc=srok", "--first=me"])[1], "Есть")

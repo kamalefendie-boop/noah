@@ -279,7 +279,8 @@ static func noah_moves(c: Dictionary) -> int:
 	return CombatGrid.steps(Combat.NOAH_MOVES, c)
 
 
-## Шаг или удар в свой ход — работа: от неё устают в конце раунда (удар вне очереди не в счёт).
+## Удар (и мимо тоже), хватка, бег в погоне — работа: от неё устают в конце раунда. Удар вне очереди и шаги
+## в бою не в счёт: беготнёй Ноя враг сам себя не открывает (решение автора 27.12.2026, #707).
 static func work(c: Dictionary, uid: String) -> void:
 	if uid == Combat.actor and (c["units"] as Dictionary).has(uid):
 		c["units"][uid]["worked"] = true
@@ -294,7 +295,7 @@ static func knock(c: Dictionary, target: String) -> void:
 	Combat.tell("%s падает без сил" % Combat.unit_name(c, target), target, "без сил")
 
 
-## Конец раунда: кто в свой ход шагал или бил, устаёт на прибавку по выносливости. Стоял — не устаёт.
+## Конец раунда: кто в этот ход бил или был ранен, устаёт на прибавку по выносливости. Прочие — нет.
 static func tire(c: Dictionary) -> void:
 	var f: Dictionary = ArcData.fatigue_data()
 	if f.is_empty():

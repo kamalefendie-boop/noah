@@ -1,6 +1,7 @@
 extends SceneTree
 ## Симуляция боя ботом (#650) — без графики. Как запускать и читать — tools/README.md:
 ##   godot_console --headless -s res://tools/fight_sim.gd -- --fight=duel --style=throw --runs=12
+##   godot_console --headless -s res://tools/fight_sim.gd -- --arc=srok --first=noah
 ##   godot_console --headless -s res://tools/fight_sim.gd -- --duels
 ## Здесь — параметры и таблица. Бот и сами бои — fight_sim_styles.gd: он грузится во время работы, потому
 ## что при запуске через -s автозагрузки ещё не видны компилятору этого файла.
@@ -8,7 +9,7 @@ extends SceneTree
 const PLAY: String = "res://tools/fight_sim_styles.gd"
 const DEFAULTS: Dictionary = {
 	"fight": "all", "style": "all", "runs": 12, "turns": 30, "aim": 80, "memory": false,
-	"duels": false, "pairs": "main", "sizes": "1,2,3", "profile": "user://fight_sim/",
+	"arc": "", "first": "", "duels": false, "pairs": "main", "sizes": "1,2,3", "profile": "user://fight_sim/",
 }
 
 
@@ -51,7 +52,7 @@ static func run(opts: Dictionary, out: Callable) -> bool:
 	if wrong != "":
 		out.call(wrong)
 		return false
-	play.call("enter", str(opts["profile"]))
+	play.call("enter", str(opts["profile"]), str(opts["arc"]), str(opts["first"]))
 	if bool(opts["duels"]):
 		out.call("Бои без Ноя: по %d на строку, застрял — идёт дольше %d ходов\n" % [opts["runs"], opts["turns"]])
 		out.call(table(play.call("duel_head"), play.call("duel_rows", opts)))

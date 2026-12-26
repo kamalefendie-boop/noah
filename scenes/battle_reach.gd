@@ -229,8 +229,16 @@ static func _stands(c: Dictionary, uid: String, spots: Dictionary, cell: Vector2
 			continue
 		if d > 1 and (not CombatGrid.clear(c, from, cell) or shot and Combat.smoke_between(c, from, cell)):
 			continue
+		if shot and _own_in_the_way(c, uid, from, cell):
+			continue
 		out[from] = spots[from]
 	return out
+
+
+## Свой на пути стрелы (#707): с этого места стрелок в Ноя не попадёт. О тех, кого Ной не видит, молчим.
+static func _own_in_the_way(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i) -> bool:
+	var first: String = CombatStrikes.in_the_way(c, uid, Combat.NOAH, from, cell)
+	return first != "" and not Combat.opponents(c, uid, first) and Combat.noah_sees(first)
 
 
 ## Лучшее место для удара ножом: сперва без известных ответных ударов, потом больше ран, потом короче.

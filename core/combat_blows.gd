@@ -70,14 +70,15 @@ static func grazes_noah(c: Dictionary, uid: String, target: String) -> bool:
 			and swing(c, uid, Combat.pos(c, target)).has(CombatGrid.noah(c))
 
 
-## Замах достал того, в кого не метили. Своего за это не невзлюбят: драки внутри стороны нет.
-static func graze(c: Dictionary, by: String, id: String) -> void:
+## Удар достал того, в кого не метили. Своего за это не невзлюбят: драки внутри стороны нет.
+## edge — краем того же замаха; нет — стрела в того, кто на пути (#707).
+static func graze(c: Dictionary, by: String, id: String, edge: bool = true) -> void:
 	if id == Combat.NOAH:
-		CombatStrikes.land(c, by, id, "", true)
+		CombatStrikes.land(c, by, id, "", edge)
 		return
 	var u: Dictionary = c["units"][id]
 	var before: Array = [u["hurt_by"], u["grudge"]]
-	CombatStrikes.land(c, by, id, "", true)
+	CombatStrikes.land(c, by, id, "", edge)
 	if not Combat.opponents(c, by, id):
 		u["hurt_by"] = before[0]
 		u["grudge"] = before[1]
