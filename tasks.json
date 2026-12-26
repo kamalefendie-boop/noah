@@ -328,14 +328,15 @@
       "issue": 690,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "agent_workflow.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T17:22:39+00:00",
-      "slot": true
+      "note": "704879697; только документ, CI не запускается",
+      "updated": "2026-12-26T17:22:52+00:00",
+      "slot": true,
+      "pr": 691
     }
   }
 }
