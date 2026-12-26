@@ -204,7 +204,22 @@
       "issue": 646,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-864c8a764cfd3b92",
+      "areas": [
+        "scenes/battle_reach.gd",
+        "scenes/battle_marks.gd",
+        "scenes/fight_panel.gd",
+        "scenes/sign_tips.gd",
+        "core/death_chain.gd",
+        "data/death_chain.json",
+        "core/combat_open.gd",
+        "core/combat_strikes.gd",
+        "tests/test_battle_reach.gd",
+        "tests/test_death_chain.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-26T00:12:07+00:00"
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
