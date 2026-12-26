@@ -14,6 +14,8 @@ const STYLES: Array[Dictionary] = [
 	{"id": "dodge", "title": "уворачивается", "needs": [DODGE], "turn": "_turn_dodge", "dodges": true},
 	{"id": "rest", "title": "бегает и отдыхает", "needs": [REST], "turn": "_turn_rest"},
 	{"id": "flee", "title": "убегает", "needs": [], "turn": "_turn_flee"},
+	{"id": "slip", "title": "убегает и крадётся", "needs": [], "turn": "_turn_slip", "dodges": true},
+	{"id": "late", "title": "раненый убегает", "needs": [], "turn": "_turn_late", "dodges": true},
 	{"id": "smart", "title": "по обстановке", "needs": [], "turn": "_turn_smart", "dodges": true},
 ]
 
@@ -666,6 +668,22 @@ func _turn_flee() -> void:
 	var at: Vector2i = path[mini(path.size(), CombatNoah.noah_cells_left()) - 1] if CombatNoah.noah_cells_left() > 0 else _me()
 	if _mine() and at != _me():
 		_do("cmove:%d,%d" % [at.x, at.y])
+
+
+## Бежит, а за краем, когда скрылся из виду, — крадётся: не видно издалека и не слышно (#694).
+func _turn_slip() -> void:
+	var lost: bool = _outside(_me()) and not Combat.enemy_sees_noah(c) and not CombatChase.track(c)
+	if lost != WorldState.sneak:
+		_do("sneak:%s" % ("on" if lost else "off"))
+	_turn_flee()
+
+
+## Дерётся по обстановке; ранен или почти без сил — уходит.
+func _turn_late() -> void:
+	if WorldState.noah_wounds > 0 or _power() <= CombatForce.N["low"]:
+		_turn_slip()
+	else:
+		_turn_smart()
 
 
 ## Уже за краем: прочь от врагов, куда угодно.

@@ -39,7 +39,7 @@ awk '/^## Бой: усталость/,/^## [^Б]/' docs/code-notes.md  # раз�
 | Состояния людей, еда и сон, реакции | 12 | Убийство, тело, сон…; Поимки… (сон) | `body.gd`, `world_state.gd` |
 | Одна клетка — один человек: обход, встречные, закрытый проход | — | Ной загородил проход; Встречные и закрытый проход | `occupancy.gd`, `data/passage.json` |
 | Бой: правила, ИИ, удары, хватка | 15 | Бой разбит на файлы; Бой: внимание и глубокий ИИ; Бой: починки…; Бой по решениям автора 13 декабря | `combat.gd` и части `combat_*.gd` (список — в шапке `combat.gd`) |
-| Бой: силы, «открыт», уворот, толчок, дым, отмена шага, уроки первого боя | 15 | Бой: новые правила | `combat_force.gd`, `combat_open.gd`, `combat_dodge.gd`, `combat_push.gd`, `combat_blows.gd`, `combat_smoke.gd`, `combat_undo.gd`, `combat_lessons.gd`, `data/combat.json` |
+| Бой: силы, «открыт», уворот, толчок, погоня, дым, отмена шага, уроки первого боя | 15 | Бой: новые правила | `combat_force.gd`, `combat_open.gd`, `combat_dodge.gd`, `combat_push.gd`, `combat_chase.gd`, `combat_blows.gd`, `combat_smoke.gd`, `combat_undo.gd`, `combat_lessons.gd`, `data/combat.json` |
 | Бой: цели, вожак, подготовка, повтор боя | 15 | Бой: цели, вожак… | `combat_goals.gd`, `combat_ai.gd`, `replay.gd` |
 | Бой: усталость, затихание, «Напасть» | 15 | Бой: усталость… | `combat_fatigue.gd` |
 | Память боя и значки планов | 15 | Бой: внимание… («Память боя по бойцам») | `combat_memory.gd` |

@@ -165,6 +165,7 @@ static func _noah_move(target: Vector2i) -> void:
 		CombatGrid.move_noah(c, cell)
 		CombatSmoke.watch(c)
 		CombatMemory.observe_bushes(c)
+		CombatChase.stepped(c)
 		CombatUndo.stepped(before)
 		walked += cost
 		CombatStrikes.zone_check(c, Combat.NOAH, before)
@@ -185,13 +186,7 @@ static func _noah_move(target: Vector2i) -> void:
 	c["ambush"] = false
 	if not WorldState.sneak and not Grid.in_bush(WorldState.noah_cell()):
 		Combat.noise(c, CombatGrid.noah(c), Senses.step_noise("walk", WorldState.noah_cell()))
-	# Погоня и приманка (решено автором 13 декабря 2026): за краем, а враг его видит, — бой идёт за
-	# ним; не видит никто — Ной ушёл (свои с врагами досчитываются без него).
-	if Combat.noah_outside(c) and not Combat.enemy_has_trail(c):
-		Combat.escape(c)
-	elif Combat.noah_outside(c) and int(c["chase"]) == 0:
-		c["chase"] = 1
-		Combat.tell("Ной убегает — за ним гонятся")
+	CombatChase.moved(c)
 
 
 ## Затаиться (концепт, «Ход Ноя»): одна кнопка вместо «спрятаться» и «засады». Ной в укрытии;

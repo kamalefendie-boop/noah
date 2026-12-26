@@ -382,6 +382,8 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 	u["wounds"] = int(u["wounds"]) + n
 	if by == Combat.NOAH or noah_hand:
 		_mark_avengers(c, target)
+		if Combat.unit_side(c, target) != Combat.OURS:
+			c["noah_earned"] = true  # очко за бой целиком, даже если потом сбежит (#694)
 		Rescues.note_acted(str(u["npc"]))  # журнал Отклика (#141)
 	if by != "":
 		u["hurt_by"] = by

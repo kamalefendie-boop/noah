@@ -225,6 +225,8 @@ func _fight_in(zone: String, units: Array, noah: Vector2i, noah_dir: int, extra:
 func _to_noah_turn() -> void:
 	var n: int = 0
 	while Combat.is_active() and not Combat.is_noah_turn() and n < 400:
+		if Combat.waits_for_noah():
+			World.submit("cdodge:no")  # преследователь догнал и бьёт (#694)
 		World.step()
 		n += 1
 

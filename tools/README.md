@@ -17,7 +17,7 @@ godot_console --headless -s res://tools/fight_sim.gd -- --duels --pairs=all
 | Параметр | По умолчанию | Что значит |
 |---|---|---|
 | `--fight` | `all` | Коды боёв через запятую |
-| `--style` | `all` | Манеры: `still`, `throw`, `melee`, `push`, `dodge`, `rest`, `flee`, `smart` |
+| `--style` | `all` | Манеры: `still`, `throw`, `melee`, `push`, `dodge`, `rest`, `flee`, `slip` (бежит, за краем крадётся), `late` (дерётся, раненый бежит), `smart` |
 | `--runs` | 12 | Боёв на строку: каждый — с другой клетки, рука бота (попал ли в полосу) тоже своя |
 | `--turns` | 30 | Бой дольше — «застрял» |
 | `--aim` | 80 | Сколько полос из ста бот попадает |

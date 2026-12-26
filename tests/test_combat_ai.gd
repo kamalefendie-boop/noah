@@ -88,7 +88,7 @@ func test_witness_can_attack_until_they_look_away() -> void:
 	Combat.turn(c, "g", 4)
 	Combat.turn(c, "g", 0)
 	assert_false(Combat.enemy_sees_noah(c))
-	assert_true(Combat.enemy_has_trail(c))
+	assert_true(Combat.remembers_bush(c, "g", Combat.NOAH))
 	CombatAI.act(c,"g")
 	assert_eq(Rules.dist(Combat.pos(c,"g"), bush), 1)
 	assert_true(Combat.enemy_sees_noah(c))
@@ -121,7 +121,7 @@ func test_bush_noise_and_empty_search_do_not_reveal_current_position() -> void:
 	CombatAI.act(c,"g")
 	assert_true(Combat.pos(c,"g").x > 10)
 	assert_false(_u("g").seen.has(Combat.NOAH))
-	assert_false(Combat.enemy_has_trail(c))
+	assert_false(Combat.remembers_bush(c, "g", Combat.NOAH))
 
 
 func _cell(id: String) -> Vector2i:

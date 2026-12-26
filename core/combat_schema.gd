@@ -96,6 +96,10 @@ static func combat(c: Variant) -> Dictionary:
 		result["second"] = int(src["second"])
 	if bool(src.get("act_lost", false)):
 		result["act_lost"] = true
+	if int(src.get("chase_lost", 0)) > 0:
+		result["chase_lost"] = int(src["chase_lost"])
+	if bool(src.get("noah_earned", false)):
+		result["noah_earned"] = true
 	if str(src.get("noah_open", "")) != "":
 		result["noah_open"] = str(src["noah_open"])
 	if str(src.get("noah_guard", "")) != "":

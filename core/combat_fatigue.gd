@@ -272,7 +272,7 @@ static func moves(c: Dictionary, uid: String) -> int:
 	var m: int = int(c["units"][uid]["moves"])
 	if tier_in(c, uid) >= Combat.SPENT:
 		m = maxi(1, m - int(ArcData.fatigue_data().get("spent_moves", 0)))
-	return CombatGrid.steps(m, c)
+	return CombatGrid.steps(m + CombatChase.run_bonus(c, uid), c)
 
 
 static func noah_moves(c: Dictionary) -> int:

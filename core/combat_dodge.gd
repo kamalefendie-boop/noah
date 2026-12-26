@@ -153,6 +153,7 @@ static func _evade(c: Dictionary, by: String, cell: Vector2i, opened: bool, asid
 	WorldState.noah_dir = WorldState.noah_heading
 	WorldState.hidden = false
 	c["ambush"] = false
+	c["noah_earned"] = true  # очко за бой целиком, даже если потом сбежит (#694)
 	Combat.tell("Ной уходит от удара", Combat.NOAH, "увернулся")
 	CombatMemory.observe_bushes(c)
 	learn(c, by)

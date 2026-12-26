@@ -212,9 +212,12 @@ static func bank_words() -> String:
 	var have: int = Head.skill_points
 	var left: int = maxi(0, Growth.points_cap() - Head.arc_points)
 	var now: String = "Сейчас в копилке %s — столько карт навыков возьму, когда умру." % LifeWords.bank_marks(have) \
-			if have > 0 else "Сейчас копилка пуста."
+			if have > 0 else ("Целых кружков нет." if Growth.has_half() else "Сейчас копилка пуста.")
+	if Growth.has_half():
+		now += " И ещё половина."
 	var rule: String = "Кружок дают: бой с тем, с кем ещё не дрался, — или уговорил его не бить; " \
 			+ "и то, что раньше убило, а теперь пережил или обошёл. " \
+			+ "Просто сбежал из боя — половину; вернулся и победил — вторую. " \
 			+ "Из карт две — от того, как умер и что пережил, третья — любая."
 	var cap: String = "За эту арку соберу ещё %d." % left if left > 0 else "За эту арку больше не соберу."
 	return "%s %s\n%s" % [now, cap, rule]
