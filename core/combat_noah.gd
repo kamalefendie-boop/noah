@@ -80,6 +80,13 @@ static func look(dir: int) -> void:
 	CombatUndo.look()
 
 
+## Повернуться всем телом перед своим делом (удар, бросок, толчок, предмет). false — за поворот его
+## ударили: сперва ответ (CombatDodge), а дело — заново, действие не потрачено (#679).
+static func face(c: Dictionary, dir: int) -> bool:
+	Combat.turn(c, Combat.NOAH, dir)
+	return Combat.active(c, Combat.NOAH) and not CombatDodge.is_asking()
+
+
 ## Куда Ной может посмотреть, если хочет туда: ближайшее направление в пределах поворота головы.
 static func head_dir(want: int) -> int:
 	var body: int = WorldState.noah_heading
@@ -294,22 +301,58 @@ static func stance(c: Dictionary, at: Vector2i, heading: int, foes: Array[String
 	return best
 
 
-## Из тех, кто достанет: (сколько сзади, сколько сбоку). Сбоку — тоже риск: шаг, и он за спиной.
-static func _exposed(c: Dictionary, at: Vector2i, heading: int, foes: Array[String]) -> Vector2i:
+## Лицом куда Ной встанет, увернувшись на клетку at от удара с клетки from (#679). Бивший своё отбил: важнее next —
+## кто ещё ударит до хода Ноя: их — спереди, потом остальных из foes; из равных — ближе к бившему.
+## Удара за этот поворот нет. moved — кто к тому времени перейдёт: боец -> клетка (для прогноза).
+static func after_dodge(c: Dictionary, at: Vector2i, from: Vector2i, next: Array[String], foes: Array[String], moved: Dictionary = {}) -> int:
+	var base: int = Rules.dir_towards(at, from)
+	var best: int = base
+	var soon: Vector2i = Vector2i.MAX
+	var all: Vector2i = Vector2i.MAX
+	for turn: int in [0, 1, -1, 2, -2, 3, -3, 4]:
+		var dir: int = posmod(base + turn, 8)
+		var s: Vector2i = _exposed(c, at, dir, next, moved)
+		if s > soon:
+			continue
+		var a: Vector2i = _exposed(c, at, dir, foes, moved)
+		if s < soon or a < all:
+			soon = s
+			all = a
+			best = dir
+		if soon == Vector2i.ZERO and all == Vector2i.ZERO:
+			break
+	return best
+
+
+## Кто из ids ударит раньше, чем Ной снова будет ходить: остаток очереди до него; он уже ходил — весь остаток
+## этого хода и те, кто перед ним в следующем. Потерявший свой удар не в счёт.
+static func before_noah(c: Dictionary, ids: Array[String]) -> Array[String]:
+	var queue: Array = c["queue"]
+	var now: int = int(c["qi"])
+	var me: int = queue.find(Combat.NOAH)
+	return ids.filter(func(uid: String) -> bool:
+		var i: int = queue.find(uid)
+		return int(c["units"][uid]["lost"]) == 0 and (i >= now and i < me if now <= me else i >= now or i < me))
+
+
+## Из тех, кто достанет: (сколько сзади, сколько сбоку). Сбоку — тоже риск: шаг, и он за спиной. Спереди, но не виден
+## (угол между клетками) — как сбоку: от замаха, которого не видишь, не уйти.
+static func _exposed(c: Dictionary, at: Vector2i, heading: int, foes: Array[String], moved: Dictionary = {}) -> Vector2i:
 	var out: Vector2i = Vector2i.ZERO
 	for uid: String in foes:
 		if not Combat.reachable_now(c, uid, Combat.NOAH, at):
 			continue
-		match CombatStrikes.side_of(at, heading, Combat.pos(c, uid)):
-			"back":
-				out.x += 1
-			"side":
-				out.y += 1
+		var from: Vector2i = moved.get(uid, Combat.pos(c, uid))
+		var side: String = CombatStrikes.side_of(at, heading, from)
+		if side == "back":
+			out.x += 1
+		elif side == "side" or Rules.dist(at, from) > 1 and not CombatGrid.sees(c, at, heading, from):
+			out.y += 1
 	return out
 
 
 ## Кого Ной заметит, оглянувшись: враги в бою, не спрятанные кустом, дымом, темнотой или стеной.
-static func _around(c: Dictionary) -> Array[String]:
+static func around(c: Dictionary) -> Array[String]:
 	var me: Vector2i = CombatGrid.noah(c)
 	return Combat.unit_ids(c).filter(func(uid: String) -> bool:
 		if not Combat.active(c, uid) or not Combat.opponents(c, uid, Combat.NOAH) or Combat.civilian(c, uid):
@@ -344,7 +387,7 @@ static func _end_noah_turn(s: int) -> void:
 	WorldState.noah_dir = WorldState.noah_heading  # взгляд возвращается к телу (B9)
 	if Combat.check_end(c):
 		return
-	Combat.turn(c, Combat.NOAH, stance(c, CombatGrid.noah(c), WorldState.noah_heading, _around(c)))
+	Combat.turn(c, Combat.NOAH, stance(c, CombatGrid.noah(c), WorldState.noah_heading, around(c)))
 	c["phase"] = "others"
 	c["qi"] = int(c["qi"]) + 1  # Ной сходил — очередь дальше
 	Combat.run_queue(c, s)

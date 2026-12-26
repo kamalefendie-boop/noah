@@ -122,6 +122,9 @@ func test_turn_warning_precedes_real_reaction() -> void:
 	assert_false(Forecast.turn_risks(Vector2i(8,51)).is_empty())
 	World.submit("cface:2")
 	World.step()
+	if CombatDodge.is_asking():  # сбоку: можно и увернуться (#679)
+		World.submit("cdodge:no")
+		World.step()
 	assert_gt(WorldState.noah_wounds, before)
 	assert_true(WorldState.combat["units"]["near"]["reacted"])
 

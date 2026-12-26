@@ -44,13 +44,14 @@ static func big(c: Dictionary, uid: String) -> bool:
 
 
 ## Чем кончится толчок с клетки from (по умолчанию — где Ной стоит):
-## kind — что за спиной; to — где враг окажется; other — в кого влетел; open — откроется; burns — обожжётся.
+## kind — что за спиной; to — где враг окажется; other — в кого влетел; open — откроется; burns — обожжётся;
+## lost — налетел на преграду и свой следующий ход не бьёт, тот, в кого он влетел, — тоже (#679).
 static func outcome(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE) -> Dictionary:
 	var me: Vector2i = CombatGrid.noah(c) if from == CombatOpen.NONE else from
 	var at: Vector2i = Combat.pos(c, uid)
 	var way: Vector2i = (at - me).sign()
 	var behind: Vector2i = at + way
-	var out: Dictionary = {"kind": MOVED, "to": behind, "behind": behind, "other": "", "open": false, "burns": false}
+	var out: Dictionary = {"kind": MOVED, "to": behind, "behind": behind, "other": "", "open": false, "burns": false, "lost": false}
 	if big(c, uid) and CombatOpen.why(c, uid, Combat.NOAH, me) == "":
 		out["kind"] = STUCK
 		out["to"] = at
@@ -72,7 +73,8 @@ static func outcome(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE
 		out["kind"] = WALL
 	if out["kind"] != MOVED and not (out["kind"] == FIRE and CombatGrid.walkable(behind, c)):
 		out["to"] = at
-	out["open"] = out["kind"] != MOVED or Combat.oil_at(c, behind)
+	out["lost"] = out["kind"] != MOVED
+	out["open"] = out["lost"] or Combat.oil_at(c, behind)
 	return out
 
 
@@ -111,9 +113,10 @@ static func noah_push(uid: String) -> void:
 		Trace.write("blocked", ["cpush", why])
 		return
 	var c: Dictionary = WorldState.combat
+	if not CombatNoah.face(c, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid))):
+		return
 	Combat.spend_action(c)
-	Combat.turn(c, Combat.NOAH, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid)))
-	if not Combat.active(c, Combat.NOAH) or not Combat.active(c, uid):
+	if not Combat.active(c, uid):
 		return
 	var out: Dictionary = outcome(c, uid)
 	var u: Dictionary = c["units"][uid]
@@ -133,6 +136,10 @@ static func noah_push(uid: String) -> void:
 		u["y"] = to.y
 		Combat.check_bush_watch(c, uid)
 		Combat.show({"k": "step", "who": uid, "cell": to, "dir": int(u["dir"]), "at_hit": true})
+	if bool(out["lost"]):
+		for id: String in [uid, str(out["other"])]:
+			if id != "":
+				c["units"][id]["lost"] = maxi(1, int(c["units"][id]["lost"]))
 	match str(out["kind"]):
 		UNIT:
 			var other: String = out["other"]

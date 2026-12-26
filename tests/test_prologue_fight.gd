@@ -103,7 +103,8 @@ func test_other_answers_to_the_blow_are_fine() -> void:
 		assert_eq(Head.life, 1, "%s: жив" % answer)
 		assert_true(WorldState.flags.has("pro_won"), "%s: выигран" % answer)
 		assert_between(turns, 4, 7, answer)
-		assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 5 if answer == "no" else 6, answer)
+		# Кто принимает удары, не проходит уворот — и бочку: за поворот к ней бьют, и Щука добивает последнего (#679).
+		assert_eq(CombatLessons.passed({"id": "prologue_edge"}), 4 if answer == "no" else 6, answer)
 
 
 ## Удар ждёт ответа — точка внимания на клетке, куда уйти; предмет рядом с врагом — на предмете.

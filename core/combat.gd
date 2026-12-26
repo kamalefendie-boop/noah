@@ -110,6 +110,8 @@ const FALLBACK_CAUSE: String = "debug"
 static func fallback_cause() -> String:
 	var f: String = str((ArcData.load_json("deaths.json") as Dictionary).get("combat_fallback", ""))
 	return f if f != "" else FALLBACK_CAUSE
+## Смерть от огня, который Ной сам и пустил (#679).
+const BURN_CAUSE: String = "embers"
 ## Причина смерти Ноя, когда им прикрылись (щит из мяса) и удар по держащему пришёлся в него.
 const SHIELD_CAUSE: String = "used_as_shield"
 ## Выносливость бойца (stamina; раздел 15, «Усталость»): по ней прибавка усталости за раунд.
@@ -159,6 +161,8 @@ func load_arc(errors: Array[String]) -> void:
 		errors.append("deaths.json: нет причины «%s» — ею умирает Ной в бою, когда ранивший неизвестен (combat_fallback)" % fallback_cause())
 	if not ArcData.has_death_cause(SHIELD_CAUSE):
 		errors.append("deaths.json: нет причины «%s» — ею умирает Ной, когда им прикрылись (Combat.SHIELD_CAUSE)" % SHIELD_CAUSE)
+	if not ArcData.has_death_cause(BURN_CAUSE):
+		errors.append("deaths.json: нет причины «%s» — ею умирает Ной на углях (Combat.BURN_CAUSE)" % BURN_CAUSE)
 	if not ArcData.items().has(KNIFE_ITEM):
 		errors.append("items.json: нет вещи «%s» — нож Ноя в бою (Combat.KNIFE_ITEM)" % KNIFE_ITEM)
 	for it: Variant in ArcData.items():
@@ -768,13 +772,14 @@ func noah_use(oid: String, aid: String) -> void:
 					act = a
 	if act.is_empty():
 		return
+	if not CombatNoah.face(c, Rules.dir_towards(WorldState.noah_cell(), Actions.object_cells[oid])):
+		return
 	spend_action(c)
 	CombatLessons.note(c, oid, "use")
 	WorldState.hidden = false
 	c["ambush"] = false
 	var cell: Vector2i = Actions.object_cells[oid]
 	var touched: Array[Vector2i] = field_cells(oid, aid, CombatGrid.noah(c))
-	turn(c, NOAH, Rules.dir_towards(WorldState.noah_cell(), cell))
 	WorldState.objects[oid] = str(act["state"])
 	tell("Ной: %s" % act["label"])
 	if int(act["noise"]) > 0:
@@ -1376,7 +1381,7 @@ func unit_sees_noah(u: Dictionary) -> bool:
 ## Поворот: кто держит бойца и оказывается у него за спиной, бьёт вне очереди (уже в спину).
 ## Поворот всем телом (у Ноя — и голова к телу). Кто держит поворачивающегося под ударом и оказался
 ## у него за спиной, бьёт вне очереди. Голова Ноя в свой ход (look) сюда не ходит: за взгляд удара нет
-## (ревью избыточности B9).
+## (ревью избыточности B9). В свой ход от удара сбоку Ной может увернуться — тогда остальные ждут (#679).
 func turn(c: Dictionary, id: String, dir: int) -> void:
 	var old: int = WorldState.noah_heading if id == NOAH else unit_dir(c, id)
 	if id == NOAH:
@@ -1390,9 +1395,11 @@ func turn(c: Dictionary, id: String, dir: int) -> void:
 	else:
 		face_to(c, id, dir)
 	for a: String in behind:
-		if not active(c, id):
+		if not active(c, id) or CombatDodge.is_asking():
 			return
-		CombatStrikes.react(c, a, id, "бьёт в открытую спину", true)
+		var back: bool = CombatStrikes.side_of(pos(c, id), dir, pos(c, a)) == "back"
+		CombatStrikes.react(c, a, id, "бьёт в открытую спину" if back else "бьёт в открытый бок", back or not is_noah_turn())
+		CombatDodge.part(c)
 
 
 ## Кто ударит вне очереди, если боец на клетке at повернётся с old на dir: держащий, который после поворота
@@ -1988,10 +1995,6 @@ func can_stab(uid: String) -> bool:
 
 func holder() -> String:
 	return CombatHolds.holder()
-
-## Крепкой и слабой хватки больше нет (#640). Осталось для строки в combat_hud.gd: её файл занят (#630).
-func grip() -> String:
-	return ""
 
 ## Вырваться из хватки: силами, не действием.
 func can_free() -> bool:

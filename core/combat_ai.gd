@@ -387,19 +387,20 @@ static func route_risk(c: Dictionary, uid: String, route: Array[Vector2i]) -> in
 	return cost
 
 
-## Ход бойца. Раненный броском (lost) ходит, но не бьёт и не хватает (#643): счёт спадает в конце его хода.
+## Ход бойца. Раненный броском или налетевший на преграду (lost) ходит, но не бьёт и не хватает (#643, #679):
+## счёт спадает в конце его хода.
 static func act(c: Dictionary, uid: String) -> void:
 	var u: Dictionary = c["units"][uid]
 	var hurt: bool = int(u["lost"]) > 0
 	CombatSmoke.look_round(c, uid)
 	if hurt:
-		Combat.tell("%s ранен и в этот ход не бьёт" % u["name"])
+		Combat.tell("%s в этот ход не бьёт" % u["name"])
 	_act(c, uid, hurt)
 	if int(u["lost"]) > 0:  # и рана из засады посреди этого хода: свой удар он уже потерял (#678)
 		u["lost"] = int(u["lost"]) - 1
 
 
-## План или его срыв (четыре причины), с бережением спины. hurt — рука занята раной.
+## План или его срыв (четыре причины), с бережением спины. hurt — свой удар он потерял.
 static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 	var u: Dictionary = c["units"][uid]
 	if int(u["down"]) > 0:

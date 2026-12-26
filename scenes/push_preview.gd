@@ -1,6 +1,7 @@
 class_name PushPreview
 extends Control
-## Прогноз толчка (#642): силуэт врага там, куда он отлетит, и знак над тем, кто откроется. Показан, пока
+## Прогноз толчка (#642): силуэт врага там, куда он отлетит, знак над тем, кто откроется, и рядом — что свой ход он
+## не бьёт (#679). Показан, пока
 ## курсор на враге рядом или на кнопке «Толкнуть». Считает CombatPush.outcome — та же функция, что сам толчок.
 
 const LIFT: Vector3 = Vector3(0, 1.75, 0)
@@ -86,4 +87,7 @@ func _block(at: Vector2, dir: Vector2) -> void:
 
 
 func _open_sign(camera: Camera3D, cell: Vector3) -> void:
-	UiSigns.stamp(self, "open", camera.unproject_position(cell + LIFT), 26.0, UiSigns.JADE)
+	var at: Vector2 = camera.unproject_position(cell + LIFT)
+	UiSigns.stamp(self, "open", at, 26.0, UiSigns.JADE)
+	if _plan["lost"]:
+		UiSigns.stamp(self, "action_spent", at + Vector2.RIGHT * 28.0, 22.0, UiSigns.JADE)

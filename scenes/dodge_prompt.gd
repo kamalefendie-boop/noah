@@ -1,7 +1,8 @@
 class_name DodgePrompt
 extends Control
 ## Уворот (#641): показ встал на ударе по Ною. Видно, кто и куда бьёт, и куда можно уйти; щелчок по клетке —
-## ответ. Принять удар — кнопкой в ряду (Hud). Мышь берёт только на своих клетках, поле под ней живёт как жило.
+## ответ. Клетка, где от кого-то из остальных уже не уйти, — красная, со знаком почему (#679). Принять удар —
+## кнопкой в ряду (Hud). Мышь берёт только на своих клетках, поле под ней живёт как жило.
 
 signal command(cmd: String)
 
@@ -11,6 +12,9 @@ const BLOW: Color = UiSigns.RED
 ## Клетка под мышью; (-1, -1) — нет.
 var hover: Vector2i = Vector2i(-1, -1)
 var _cells: Array[Vector2i] = []
+## Клетка -> чем она плоха (BattleReach.danger_after). Время стоит: считаем один раз на вопрос.
+var _danger: Dictionary = {}
+var _asked: Dictionary = {}
 
 
 func _init() -> void:
@@ -26,8 +30,14 @@ func refresh(can: bool) -> void:
 	visible = can and CombatDodge.is_asking()
 	if not visible:
 		hover = Vector2i(-1, -1)
+		_asked = {}
 		return
 	_cells = CombatDodge.cells(WorldState.combat, CombatDodge.striker())
+	if not is_same(_asked, WorldState.combat["blow"]):
+		_asked = WorldState.combat["blow"]
+		_danger = {}
+		for cell: Vector2i in _cells:
+			_danger[cell] = BattleReach.danger_after(cell)
 	# Камера едет, а мышь стоит: клетка под ней уже другая.
 	hover = cell_at(get_viewport().get_mouse_position()) if get_viewport().gui_get_hovered_control() == self else Vector2i(-1, -1)
 	queue_redraw()
@@ -81,17 +91,23 @@ func _draw() -> void:
 	var me: Vector2 = _middle(CombatGrid.noah(c))
 	UiSigns.arrow(self, from, me, BLOW)
 	for cell: Vector2i in _cells:
-		_tile(cell, FREE, 0.42 if cell == hover else 0.16)
+		_tile(cell, tint(cell), 0.42 if cell == hover else 0.16)
+		if _danger.get(cell, "") != "":
+			UiSigns.stamp(self, _danger[cell], _middle(cell), 24.0, BLOW)
 	if hover.x >= 0:
-		UiSigns.arrow(self, me, _middle(hover), FREE)
+		UiSigns.arrow(self, me, _middle(hover), tint(hover))
 	# Знакомый удар: промахнётся — и открыт.
 	if CombatDodge.opens(c, by):
 		UiSigns.stamp(self, "open", from + Vector2.UP * 92.0, 26.0, FREE)
 
 
-func _tile(cell: Vector2i, tint: Color, fill: float) -> void:
+func tint(cell: Vector2i) -> Color:
+	return FREE if _danger.get(cell, "") == "" else BLOW
+
+
+func _tile(cell: Vector2i, color: Color, fill: float) -> void:
 	var t: PackedVector2Array = tile(cell)
-	draw_colored_polygon(t, Color(tint, fill))
+	draw_colored_polygon(t, Color(color, fill))
 	t.append(t[0])
-	draw_polyline(t, Color(tint, 0.95), 2.0, true)
+	draw_polyline(t, Color(color, 0.95), 2.0, true)
 

@@ -370,10 +370,9 @@ class TurnStrip extends PanelContainer:
 			phase = "Ходит: %s" % Combat.unit_name(c, acting)
 		var own: bool = not playing and Combat.is_noah_turn()
 		if not playing and Combat.is_grab():
-			phase = "Тебя хватают — жми, когда метка в центре"
+			phase = "Тебя хватают — вырвись за силы или держат"
 		elif not playing and Combat.holder() != "":
-			phase = ("Тебя держат (%s) — вырвись или, с навыком, бей держащего · Пробел — конец хода" if _asked else "Тебя держат %s") % (
-					"слабо" if Combat.grip() == "weak" else "крепко")
+			phase = "Тебя держат — вырвись или, с навыком, бей держащего · Пробел — конец хода" if _asked else "Тебя держат"
 		elif own and Combat.noah_turn_spent():
 			phase = "Ход потрачен — пробел: конец хода"
 		elif own:

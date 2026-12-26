@@ -88,6 +88,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["blow"] = {"by": str(src["blow"]["by"]), "back": str(src["blow"]["back"])}
 		if bool(src["blow"].get("parting", false)):
 			result["blow"]["parting"] = true
+		if src["blow"].has("target"):
+			result["blow"]["target"] = str(src["blow"]["target"])
 	if src.has("noah_force"):
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):

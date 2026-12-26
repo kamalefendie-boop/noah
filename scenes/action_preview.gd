@@ -165,8 +165,8 @@ static func move_words(move: Dictionary) -> String:
 	var action: String = "действие есть"
 	if WorldState.combat["acted"]:
 		action = "ещё нож" if WorldState.combat["second_knife"] else "без действия"
-	if move.dash:
-		action = "рывок за действие, устанешь вдвое"
+	if int(move.dashes) > 0:
+		action = "рывок · сил −%d" % int(move.force)
 	return cost + "  ·  " + action
 
 
@@ -175,14 +175,14 @@ func _words() -> bool:
 	return is_instance_valid(hud) and hud.turn_strip._asked or is_instance_valid(view) and view.inspect_all
 
 
-## Чем › что будет: нож › капли (последняя — череп), точный — ещё и пустой ромб: цель теряет действие.
+## Чем › что будет: нож › капли (последняя — череп) и пустой ромб — раненый в свой ход не бьёт; точный — «открыт»;
+## камень — обернётся.
 func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var u: Dictionary = WorldState.combat["units"][uid]
 	var life: Dictionary = {"life": [int(u["wounds"]), 0, int(u["wounds_max"])]}
 	var hits: int = 0
-	var lost: bool = false
-	var leg_too: bool = false
+	var after: String = ""  # что ещё будет с целью
 	match str(plan["action"]):
 		"stab":
 			hits = planned_wounds(uid)
@@ -195,15 +195,14 @@ func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictiona
 			if hud.throw_item == Combat.KNIFE_ITEM:
 				var info: Dictionary = Forecast.knife(uid, str(plan["part"]))
 				hits = int(info.get("wounds", 0))
-				lost = bool(info.get("lost", false))
-				match str(plan["part"]):
-					"precise":
-						out.append(UiSigns.item("aim", UiSigns.PALE, 22.0))
-						leg_too = bool(info.get("pin", false))
-					"leg":
-						out.append(UiSigns.item("leg", UiSigns.PALE, 22.0))
-			else:
-				lost = CombatStrikes.item_effect(hud.throw_item) == "stun"
+				if bool(info.get("open", false)):
+					after = "open"
+				elif bool(info.get("lost", false)):
+					after = "action_spent"
+				if str(plan["part"]) == "precise":
+					out.append(UiSigns.item("aim", UiSigns.PALE, 22.0))
+			elif CombatStrikes.item_effect(hud.throw_item) == "stun":
+				after = "loop"
 		_:
 			if walk.is_empty() or (walk["path"] as Array).is_empty():
 				if not CombatStrikes.enemy_of_noah(uid):
@@ -219,18 +218,12 @@ func signs_of(uid: String, plan: Dictionary, walk: Dictionary) -> Array[Dictiona
 	var left: int = int(u["wounds_max"]) - int(u["wounds"])
 	out.append(UiSigns.item("then", UiSigns.DIM, 14.0))
 	life["life"][1] = mini(left, hits)
-	if hits > 0 or not lost:
+	if hits > 0 or after == "":
 		out.append(life)
 	if hits >= left:
 		out.append(UiSigns.item("death", UiSigns.RED))
-	if lost:
-		out.append(UiSigns.item("action_spent", UiSigns.JADE, 20.0))
-	# В точном режиме правая кнопка — в ногу: без раны, но цель теряет действие.
-	if leg_too:
-		out.append({"sign": "gap", "side": 8.0})
-		for it: Array in [["right_click", UiSigns.PALE, 22.0], ["leg", UiSigns.PALE, 22.0], ["then", UiSigns.DIM, 14.0],
-				["action_spent", UiSigns.JADE, 20.0]]:
-			out.append(UiSigns.item(it[0], it[1], it[2]))
+	if after != "":
+		out.append(UiSigns.item(after, UiSigns.JADE, 20.0))
 	return out
 
 
@@ -275,7 +268,7 @@ func _field_hint() -> void:
 			_cover_note.text = "Укрытие · от дальних выстрелов" if move.blocked.is_empty() else "Укрытие от дальнего выстрела"
 			_cover_note.show()
 		elif move.hide:
-			hints.append("Тень · можно затаиться" if not WorldState.combat["acted"] and not move.dash else "Тень · нужно действие")
+			hints.append("Тень · можно затаиться" if not WorldState.combat["acted"] else "Тень · нужно действие")
 	if not cells.turn_risks.is_empty():
 		if not move.is_empty() and not move.risks.is_empty() and not move.oil:
 			hints[1 if leaving else 0] = "Шаг или [F] · ответный удар"
@@ -312,7 +305,7 @@ func _refresh_hover() -> void:
 	_row.show_items(row)
 
 
-## Удар будет вторым действием, за все шаги: Ной устанет вдвое (#585).
+## Удар будет вторым действием, за силы (#640).
 static func _doubles(plan: Dictionary) -> bool:
 	return str(plan["action"]) != "" and Combat.can_trade(WorldState.combat) and not bool(WorldState.combat["second_knife"])
 
@@ -351,7 +344,7 @@ func _describe(words: bool) -> void:
 	if plan["action"] == "throw" and hud.throw_item == "knife" and not NoahFigure.rehearse_throws:
 		_hover.text += "\n" + Forecast.throw_hint(uid, plan)
 	if _doubles(plan):
-		_hover.text += "\nВторой удар · за все шаги, устанешь вдвое"
+		_hover.text += "\nВторое действие · сил −%d" % CombatForce.N["second"]
 	var walk: Dictionary = view.cells.approach
 	if not walk.is_empty() and not (walk["path"] as Array).is_empty():
 		if str(plan["action"]) == "":

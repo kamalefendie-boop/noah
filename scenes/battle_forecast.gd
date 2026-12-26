@@ -151,7 +151,6 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 	return {"steps": steps, "heading": heading, "risks": risks, "oil": oil, "embers": embers,
 			"cost": steps.size() * CombatNoah.noah_step_cost(),
 			"left": 0 if oil else (int(c["moves"]) + dashes * CombatForce.dash_steps(c)) / CombatNoah.noah_step_cost() - steps.size(),
-			"dash": false,  # старые слова рывка в action_preview.gd: файл занят (#649), новые — после него
 			"dashes": dashes, "force": dashes * CombatForce.N["dash"],
 			"cover": Perception.zone_flag(CombatGrid.world(before), "cover") != "", "hide": Combat.hide_spot(before),
 			"blocked": protected_from(before)}

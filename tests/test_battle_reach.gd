@@ -135,7 +135,7 @@ func test_forces_run_out_in_turn_order() -> void:
 	assert_eq(_answers(me, "a"), ["b:dodge", "a:none", "h:none"], "увидел, но цел — второй такой же удар стоит столько же (#676)")
 	assert_eq(_answers(me + Vector2i.UP, "b", 1), ["b:dodge", "a:none", "h:none"], "силы на рывок — уже не на уворот")
 	c["noah_force"] = CombatForce.N["dodge_known"]
-	assert_eq(_answers(me, "c"), ["b:none", "a:dodge", "h:none"], "первый ранил — такой же удар уже знаком")
+	assert_eq(_answers(me, "c"), ["b:none", "a:none", "h:none"], "ранит ли первый и узнает ли Ной удар — не обещаем")
 	c["noah_force"] = 0
 	assert_eq(_answers(me, "d"), ["b:none", "a:none", "h:none"], "сил нет — открыт")
 	CombatDodge.learn(c, "a")
