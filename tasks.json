@@ -123,20 +123,18 @@
         "scenes/figure_labels.gd",
         "scenes/combat_motion.gd",
         "scenes/cast_style.gd",
-        "assets/anim/styles.json",
         "burin/gear.gdshader",
         "company/print.gdshader",
         "impact/strokes.json",
         "quill/contact.gd",
         "trace/trail.gd",
         "tests/test_arena.gd",
-        "scenes/chief_duel.gd",
-        "scenes/chief_duel.gd.uid",
         "scenes/blood_trace.gdshader",
-        "scenes/blood_trace.gdshader.uid"
+        "scenes/blood_trace.gdshader.uid",
+        "scenes/combat_footwork.gd"
       ],
       "note": "Локально 95f5e20c, 119 тестов, проверены тон и штриховка на GPU, записана арена 1×. Общие файлы свободны. Ждём просмотра автором до слияния.",
-      "updated": "2026-12-26T21:44:44+00:00"
+      "updated": "2026-12-26T21:53:53+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
