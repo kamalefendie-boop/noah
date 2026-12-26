@@ -328,7 +328,13 @@
       "issue": 690,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "agent_workflow.md"
+      ],
+      "note": "",
+      "updated": "2026-12-26T17:22:36+00:00"
     }
   }
 }
