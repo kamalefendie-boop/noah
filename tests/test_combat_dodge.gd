@@ -207,3 +207,31 @@ func test_the_question_survives_a_save_and_the_answer_is_recorded() -> void:
 	_do("cdodge:%d,%d" % [to.x, to.y])
 	assert_eq(str(Recorder.commands[-1][2]), "cdodge:%d,%d" % [to.x, to.y])
 	assert_false(c.has("blow"))
+
+
+## Записи движения увороту не положено, пока автор её не подобрал (#669): Ной переходит на клетку, а враг бьёт.
+func test_on_screen_noah_leaves_without_a_clip() -> void:
+	_fight()
+	var view: WorldView = WorldView.new()
+	add_child_autofree(view)
+	view._drawing.clear()
+	view.refresh()
+	for i: int in 3:
+		view._process(0.05)
+	_blow()
+	var to: Vector2i = _free()
+	_do("cdodge:%d,%d" % [to.x, to.y])
+	view.refresh()
+	assert_true(view.is_playing())
+	assert_ne(view.dodging(), Vector3.ZERO)
+	var clips: Array[String] = []
+	var struck: bool = false
+	for i: int in 80:
+		view._process(0.05)
+		struck = struck or WorldView.Motion.acting((view._units["g"]["figure"] as PersonFigure)._anim)
+		if WorldView.Motion.acting(view.figure._noah_anim):
+			clips.append(view.figure._noah_anim.current_animation)
+	assert_eq(clips, [] as Array[String])
+	assert_true(struck, "враг бьёт как бил")
+	assert_almost_eq(view.noah.position.x, CombatGrid.center(to).x, 0.05)
+	assert_almost_eq(view.noah.position.z, CombatGrid.center(to).z, 0.05)
