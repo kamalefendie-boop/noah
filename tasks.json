@@ -264,7 +264,8 @@
         "tests/test_quill_cursor.gd.uid"
       ],
       "note": "Общее слияние у Аудита. База 6ec57dcc, Smoke-673-Final.patch и Cursors-ABV.patch, GUT 52/52. Погода отдельно Weather-and-Rain.patch.",
-      "updated": "2026-12-26T22:23:57+00:00"
+      "updated": "2026-12-26T22:36:48+00:00",
+      "slot": true
     },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
