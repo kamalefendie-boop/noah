@@ -204,7 +204,7 @@
       "issue": 646,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/battle_reach.gd",
@@ -226,9 +226,10 @@
         "tests/test_fight_warnings.gd.uid",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T00:34:28+00:00",
-      "slot": true
+      "note": "af4698f7 на d641dfb0. Ждёт проверок GitHub и просмотра кадров автором",
+      "updated": "2026-12-26T00:34:35+00:00",
+      "slot": true,
+      "pr": 674
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
