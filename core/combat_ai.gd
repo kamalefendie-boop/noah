@@ -395,7 +395,7 @@ static func act(c: Dictionary, uid: String) -> void:
 	if hurt:
 		Combat.tell("%s ранен и в этот ход не бьёт" % u["name"])
 	_act(c, uid, hurt)
-	if hurt:
+	if int(u["lost"]) > 0:  # и рана из засады посреди этого хода: свой удар он уже потерял (#678)
 		u["lost"] = int(u["lost"]) - 1
 
 
@@ -561,6 +561,10 @@ static func _engage(c: Dictionary, uid: String, target: String) -> void:
 	if cell != Vector2i(-1, -1):
 		Combat.walk(c, uid, _route(c, uid, cell), CombatFatigue.moves(c, uid))
 		CombatStrikes.face_and_strike(c, uid, target)
+		return
+	if Rules.dist(Combat.pos(c, uid), Combat.pos(c, target)) < CombatStrikes.nearest_reach(c, uid):
+		# Копью вплотную не размахнуться, а отойти некуда: стоит лицом к цели (#678).
+		Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
 		return
 	# Цель не достать за ход: путь перекрыт противником — бьёт его.
 	var blocker: String = _blocker(c, uid, target)

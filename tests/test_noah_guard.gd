@@ -104,7 +104,7 @@ func test_camp_person_can_guard_and_survives_save_roundtrip() -> void:
 func test_interception_in_turn_queue_finishes_battle_without_restart() -> void:
 	# Оставляем только исход боя, без отдельной раны из последствий урока.
 	_lesson["on_win"] = []
-	_lesson["units"][0]["dir"] = 4  # противник видит спину Ноя
+	_lesson["units"][0]["dir"] = 4
 	_lesson["units"][1]["cell"] = [25, 23]
 	for code: String in WorldState.npcs:
 		WorldState.npcs[code]["out"] = "gone"
@@ -113,6 +113,7 @@ func test_interception_in_turn_queue_finishes_battle_without_restart() -> void:
 	Combat.place_unit(c, FOE, CombatGrid.noah(c) + Vector2i.RIGHT)
 	assert_true(Combat.is_noah_turn())
 	assert_eq(c["units"][FOE]["plan"]["target"], Combat.NOAH)
+	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - Combat.WOUND_HALVES  # в конце хода Ной обернётся (#678): удар в грудь смертелен раненому
 	World.submit("cend")
 	World.step()
 	assert_eq(Head.total_lives, lives)

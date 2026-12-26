@@ -147,6 +147,22 @@ func test_turn_ends_by_itself_only_when_nothing_is_left() -> void:
 	assert_true(WorldState.combat.is_empty() or int(WorldState.combat["turn"]) != turn or not Combat.is_noah_turn() or camp._playing(), "ход кончился")
 
 
+## Последний враг выбыл — бой кончается без кнопки, как только доиграл показ, и при выключенной настройке (#678).
+func test_victory_ends_the_fight_by_itself() -> void:
+	var c: Dictionary = WorldState.combat
+	Settings.auto_end_turn = false
+	camp._tick_auto_end(5.0, false)
+	assert_true(Combat.is_noah_turn(), "враги ещё есть")
+	for uid: String in Combat.unit_ids(c):
+		if Combat.opponents(c, uid, Combat.NOAH):
+			c["units"][uid]["out"] = "dead"
+	camp._tick_auto_end(0.1, true)
+	assert_true(is_same(WorldState.combat, c), "показ ещё идёт")
+	watch_signals(Combat)
+	camp._tick_auto_end(0.1, false)
+	assert_signal_emitted_with_parameters(Combat, "combat_ended", ["win"])
+
+
 ## Время показа не меняется само: быстрее идёт только чужая драка на своей дорожке (#647).
 func test_only_held_space_speeds_the_whole_show() -> void:
 	var stage: WorldView = camp.view()

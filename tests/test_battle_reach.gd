@@ -146,9 +146,39 @@ func test_an_arrow_and_the_back_cannot_be_dodged() -> void:
 	var got: Array = _answers(me, "a")
 	got.sort()
 	assert_eq(got, ["a:shot", "f:dodge"])
+	# В конце хода Ной сам повернётся к ним (#678), но не с «near» перед лицом: тот ударит за поворот.
 	got = reach.threats(me, "b", 0, 0).map(func(t: Dictionary) -> String: return "%s:%s" % [t["uid"], t["answer"]])
 	got.sort()
-	assert_eq(got, ["a:shot", "f:none"], "спиной к нему — не увернуться")
+	assert_eq(got, ["a:shot", "f:dodge"], "обернётся")
+	WorldState.combat = {}
+	c = _fight([_unit("f", {"moves": 0}), _unit("near", {"moves": 0, "dir": 4})])
+	Combat.place_unit(c, "f", me + Vector2i(-1, 0))
+	Combat.place_unit(c, "near", me + Vector2i(1, 0))
+	got = reach.threats(me, "c", 0, 0).map(func(t: Dictionary) -> String: return "%s:%s" % [t["uid"], t["answer"]])
+	assert_has(got, "f:none", "спиной к нему — не увернуться")
+
+
+## Второй стоит за первым: тот шагнёт к Ною и освободит дорогу (#678).
+func test_the_one_behind_comes_when_the_first_moves_off() -> void:
+	var c: Dictionary = _fight([_unit("a", {"moves": 1}), _unit("b", {"moves": 2})])
+	var me: Vector2i = CombatGrid.noah()
+	var graph: AStarGrid2D = CombatGrid.graph(c)
+	var shut: Array[Vector2i] = []
+	for x: int in range(-4, -1):  # коридор в одну клетку
+		for y: int in [-1, 1]:
+			if not graph.is_point_solid(me + Vector2i(x, y)):
+				shut.append(me + Vector2i(x, y))
+	for cell: Vector2i in shut:
+		graph.set_point_solid(cell, true)
+	Combat.place_unit(c, "a", me + Vector2i.LEFT * 2)
+	Combat.place_unit(c, "b", me + Vector2i.LEFT * 3)
+	c["queue"] = [Combat.NOAH, "a", "b"]
+	c["qi"] = 0
+	assert_eq(_who(me, "a"), ["a", "b"])
+	c["queue"] = [Combat.NOAH, "b", "a"]
+	assert_eq(_who(me, "b"), ["a"], "ходит раньше — дорога ещё занята")
+	for cell: Vector2i in shut:
+		graph.set_point_solid(cell, false)
 
 
 ## Топор накрывает три клетки: если остальные заняты, уворот не обещаем.
