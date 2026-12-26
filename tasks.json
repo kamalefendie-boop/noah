@@ -230,10 +230,11 @@
         "tests/test_combat_dodge.gd",
         "tests/test_combat_smoke.gd",
         "tests/test_battle_reach.gd",
-        "tools/fight_sim_styles.gd"
+        "tools/fight_sim_styles.gd",
+        "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T17:16:30+00:00"
+      "updated": "2026-12-26T17:23:30+00:00"
     },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
