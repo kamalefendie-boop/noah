@@ -197,7 +197,7 @@
       "issue": 651,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/combat.gd",
@@ -222,8 +222,8 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "Обучение новому бою и документы; вид — автору до слияния",
-      "updated": "2026-12-26T15:52:33+00:00",
+      "note": "Обучение новому бою, урок с бочкой, документы; автор разрешил влить",
+      "updated": "2026-12-26T15:56:54+00:00",
       "slot": true,
       "pr": 682
     },
