@@ -57,3 +57,13 @@ func test_tutorial_is_the_same_in_both_arcs() -> void:
 
 func _read(path: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+## Чего ещё нет или уже взяли, того на поляне не видно (#651).
+func test_absent_things_are_not_drawn() -> void:
+	_begin()
+	LoopManager.new_game(12345)
+	for o: Dictionary in _read("res://data/srok/objects.json")["objects"]:
+		assert_eq(WorldView.object_here(o["id"]), o["state"] != "none", str(o["id"]))
+	WorldState.objects["edge_sickle"] = "taken"
+	assert_false(WorldView.object_here("edge_sickle"))

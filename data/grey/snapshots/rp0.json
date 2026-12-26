@@ -83,7 +83,7 @@
 	"dialogue": {},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "b457b299e55d14e57feba520e24d9f039400d34af6536a8a20b0c1341fbb52a8",
+	"fingerprint": "d632ecd0ed3ff23b4a90df3fc45fa600c0fc9a72ae588edee84dc59fc1f73629",
 	"fired_once": [
 		"pro_watch_comes"
 	],
@@ -661,6 +661,7 @@
 		}
 	},
 	"objects": {
+		"edge_tar": "full",
 		"feast_barrel": "full",
 		"guard_spear": "ok",
 		"pro_cup": "empty",

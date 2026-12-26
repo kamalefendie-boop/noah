@@ -116,6 +116,9 @@ func test_interception_in_turn_queue_finishes_battle_without_restart() -> void:
 	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - Combat.WOUND_HALVES  # в конце хода Ной обернётся (#678): удар в грудь смертелен раненому
 	World.submit("cend")
 	World.step()
+	assert_true(CombatDodge.is_asking(), "и под защитой удар ждёт ответа (#651)")
+	World.submit("cdodge:no")
+	World.step()
 	assert_eq(Head.total_lives, lives)
 	assert_eq(WorldState.noah_wounds, Combat.NOAH_WOUNDS_MAX - 1)
 	assert_eq(c["units"][FOE]["out"], "dead")

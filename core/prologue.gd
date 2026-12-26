@@ -376,23 +376,37 @@ static func _offered(button: String) -> bool:
 
 
 ## Бой пролога: уроки боя (CombatLessons) — сперва место, потом цель, а когда ход потрачен — его конец.
+## Чужой удар ждёт ответа — клетка, куда уйти.
 static func _fight_point() -> Dictionary:
+	var lesson: Dictionary = CombatLessons.current()
+	if CombatDodge.is_asking():
+		var to: Vector2i = CombatLessons.dodge_cell()
+		if lesson.is_empty() or to == DeathMark.NO_CELL:
+			return {}
+		return {"kind": "field", "id": "", "cell": to, "words": "Щёлкни сюда — увернёшься"}
 	if not Combat.is_noah_turn():
 		return {}
-	var lesson: Dictionary = CombatLessons.current()
-	if bool(WorldState.combat["acted"]):
+	if CombatLessons.finished():
+		return {}  # уроки кончились — дальше Ной дерётся сам
+	if bool(WorldState.combat["acted"]) and not CombatLessons.can_act(lesson):
 		return _hud("end_turn", "Конец хода")
 	if lesson.is_empty():
-		return {}  # уроки кончились — дальше Ной дерётся сам
+		return {} if CombatLessons.waiting().is_empty() else _hud("end_turn", "Конец хода")
 	var spot: Vector2i = CombatLessons.spot()
 	if spot == DeathMark.NO_CELL:
 		return _hud("end_turn", "Конец хода")
 	var me: Vector2i = CombatGrid.noah()
 	if spot == me:
 		var target: String = str(lesson["target"])
-		var strike: String = "Ударь" if lesson["how"] == "stab" else "Брось нож"
-		return {"kind": "field", "id": target, "cell": Combat.pos(WorldState.combat, target),
-				"words": strike if Combat.noah_sees(target) else "Наведи мышь и нажми F — повернуться"}
+		if lesson["how"] == "use":
+			var fa: Dictionary = CombatLessons.thing(lesson)
+			return {"kind": "cell", "id": "", "cell": fa["cell"], "words": fa["label"]}
+		var at: Vector2i = Combat.pos(WorldState.combat, target)
+		if not Combat.noah_sees(target):
+			return {"kind": "field", "id": target, "cell": at, "words": "Наведи мышь и нажми F — повернуться"}
+		if lesson["how"] == "push":
+			return {"kind": "button", "id": "cpush:" + target, "npc": "", "cell": at, "words": "Толкни"}
+		return {"kind": "field", "id": target, "cell": at, "words": "Ударь" if lesson["how"] == "stab" else "Брось нож"}
 	var go: Vector2i = CombatLessons.step_to(spot)
 	if go == me:
 		return _hud("end_turn", "Конец хода")

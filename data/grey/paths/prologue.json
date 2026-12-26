@@ -18,9 +18,6 @@
 			"pick": "knife"
 		},
 		{
-			"pick": "knife"
-		},
-		{
 			"wait_until": "d1 10:01"
 		},
 		{

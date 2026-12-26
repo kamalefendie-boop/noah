@@ -619,6 +619,7 @@ static func _intercept(c: Dictionary, attacker: String) -> bool:
 	if guard == "" or guard == Combat.NOAH or guard == attacker or not Combat.active(c, guard) \
 			or Combat.unit_side(c, guard) != Combat.OURS or Combat.down(c, guard):
 		return false
+	CombatLessons.note_spared(c)
 	WorldState.noah_wounds = Combat.NOAH_WOUNDS_MAX - 1
 	Combat.show({"k": "hit", "who": guard, "target": attacker})
 	_wound_unit(c, attacker, Combat.wounds_left(c, attacker), guard, false, true)

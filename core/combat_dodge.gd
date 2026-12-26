@@ -11,10 +11,10 @@ const BLOWS: String = "~blows"
 
 # --- можно ли ------------------------------------------------------------------
 
-## Спрашивать ли об ударе uid по Ною. В начальном бою, где Ноя прикрывают (noah_guard), пока нет: научит #651.
+## Спрашивать ли об ударе uid по Ною.
 ## Нет сил или некуда, в спину, держат, не видит, стрела — удар приходит сразу.
 static func asks(c: Dictionary, uid: String) -> bool:
-	if not CombatMemory.records(c) or str(c.get("noah_guard", "")) != "" or not Combat.active(c, Combat.NOAH) or Combat.down(c, Combat.NOAH):
+	if not CombatMemory.records(c) or not Combat.active(c, Combat.NOAH) or Combat.down(c, Combat.NOAH):
 		return false
 	if str(c["units"][uid]["ai"]) == "ranged" or CombatHolds.holder_in(c) != "" or not Combat.noah_sees(uid):
 		return false
@@ -109,6 +109,7 @@ static func _evade(c: Dictionary, by: String, cell: Vector2i) -> void:
 	for id: String in Combat.unit_ids(c):
 		if id != by and Combat.active(c, id) and under.has(Combat.pos(c, id)):
 			CombatBlows.graze(c, by, id)
+	CombatLessons.note(c, by, "dodge")
 	if opened:
 		CombatOpen.expose(c, by, "missed")
 		Combat.tell("%s промахнулся и открыт" % c["units"][by]["name"], by, "открыт")

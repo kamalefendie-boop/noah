@@ -94,17 +94,13 @@ func _fight(first: Array, errors: Array[String]) -> bool:
 		errors.append("бой не начался")
 		return false
 	var sent: bool = false
-	var turn: int = -1
 	guard = 0
 	while Combat.is_active() and Head.life == 1 and guard < 20000:
-		if Combat.is_noah_turn():
+		if CombatDodge.is_asking():
+			World.submit(CombatLessons.tutor_next() if first == ["lessons"] else "cdodge:no")
+		elif Combat.is_noah_turn():
 			if first == ["lessons"]:
-				var t: int = int(WorldState.combat.get("turn", 0))
-				if not sent or t != turn:
-					turn = t
-					for cmd: String in CombatLessons.tutor_commands():
-						World.submit(cmd)
-				World.submit("cend")
+				World.submit(CombatLessons.tutor_next())
 			elif sent:
 				World.submit("cend")
 			else:

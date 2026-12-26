@@ -2,6 +2,33 @@
 	"_note": "Арка «Срок», проба: с утра понедельника до ночи на субботу (#566, #578, #628, #630). Содержание — «5. Сюжет» и «Первая арка — карточки» на Диске. ",
 	"objects": [
 		{
+			"id": "edge_tar",
+			"label": "бочка дёгтя",
+			"cell": [
+				69,
+				69
+			],
+			"states": [
+				"full",
+				"empty"
+			],
+			"state": "full",
+			"combat_actions": [
+				{
+					"id": "tip",
+					"label": "Опрокинуть бочку",
+					"from": [
+						"full"
+					],
+					"state": "empty",
+					"area": "oil",
+					"noise": 4
+				}
+			],
+			"solid": true,
+			"visual": "tar"
+		},
+		{
 			"id": "wine_barrel",
 			"label": "бочка с вином у кухни",
 			"cell": [

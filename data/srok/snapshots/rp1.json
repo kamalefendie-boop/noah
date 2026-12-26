@@ -443,7 +443,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "e3930c63455da57984bd20708fce1b48a0d077fd69a574dfb5ba97f1bedb55c6",
+	"fingerprint": "5fd4fd20209864b16ca69980bd3fec21dc4a1f782da6cf659143cb23aa986b4d",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order"
@@ -1313,6 +1313,7 @@
 	},
 	"objects": {
 		"edge_sickle": "lying",
+		"edge_tar": "full",
 		"fork_rag": "none",
 		"guard_spear": "ok",
 		"lair_buckets": "full",

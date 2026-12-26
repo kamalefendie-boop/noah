@@ -10,10 +10,15 @@ func after_each() -> void:
 ## Что сделает мышь в этой точке: команды мира.
 func _press(p: Dictionary) -> Array[String]:
 	match str(p["kind"]):
+		"cell" when Combat.is_noah_turn():
+			var thing: Dictionary = CombatLessons.thing(CombatLessons.current())
+			return ["cuse:%s,%s" % [thing["object"], thing["action"]]]
 		"cell":
 			return ["move:%d,%d" % [p["cell"].x, p["cell"].y]]
 		"button":
 			var id: String = p["id"]
+			if id.begins_with("cpush:"):
+				return [id]
 			return ["action:%s%s50" % [id, Actions.DOSE_SEP] if Actions.dose_of(id) != "" else "action:" + id]
 		"person":
 			var talks: Array[Dictionary] = Dialogues.talks_with(p["npc"])
@@ -34,6 +39,8 @@ func _press(p: Dictionary) -> Array[String]:
 		"turn":
 			return ["look:%d" % Rules.dir_towards(WorldState.noah_cell(), p["cell"])]
 		"field":
+			if CombatDodge.is_asking():
+				return ["cdodge:%d,%d" % [p["cell"].x, p["cell"].y]]
 			if p["id"] == "":
 				return ["cmove:%d,%d" % [p["cell"].x, p["cell"].y]]
 			if not Combat.noah_sees(p["id"]):
@@ -70,6 +77,8 @@ func test_following_the_focus_finishes_the_tutorial() -> void:
 				World.submit(cmd)
 		elif p.is_empty() and Combat.is_noah_turn():
 			World.submit("cend")
+		elif p.is_empty() and CombatDodge.is_asking():
+			World.submit("cdodge:no")
 		var step: int = WorldState.step
 		World.step()
 		if WorldState.step != step:
@@ -79,6 +88,9 @@ func test_following_the_focus_finishes_the_tutorial() -> void:
 	World.ticked.disconnect(follow)
 	assert_eq(Head.life, 1, "по подсказкам не умирают")
 	assert_false(Prologue.active(), "дошли до точки ноль; застряли на: %s, %s" % [last, Clock.format_step(WorldState.step)])
+	for lesson: Dictionary in ArcData.load_json("combats/prologue_edge.json")["lessons"]:
+		if lesson["how"] != "spared":
+			assert_has(Head.prologue_seen, CombatLessons.MARK + str(lesson["id"]), "урок боя сделан")
 	for focus: Dictionary in ArcData.load_json("prologue.json")["focus"]:
 		assert_has(Head.prologue_seen, focus["id"], "урок сделан")
 		# Каждый цвет взгляда виден не меньше трёх секунд игры на x1 (#630).
