@@ -484,7 +484,13 @@ func _nearest(cell: Vector2i) -> int:
 ## сперва перебежит.
 func _reaches(uid: String, cell: Vector2i) -> bool:
 	var u: Dictionary = c["units"][uid]
-	var far: int = CombatGrid.cells(int(u["range"]), c) if str(u["ai"]) == "ranged" else CombatStrikes.reach(c, uid)
+	if CombatStrikes.shoots(c, uid):
+		var at: Vector2i = Combat.pos(c, uid)
+		var d: int = Rules.dist(at, cell)
+		return int(u["lost"]) <= 0 and not Combat.down(c, uid) and d <= CombatGrid.cells(int(u["range"]), c) \
+				and CombatGrid.clear(c, at, cell) and not Combat.smoke_between(c, at, cell) \
+				and (d <= CombatGrid.cells(Combat.COVER_CLOSE, c) or Perception.zone_flag(CombatGrid.world(cell, c), "cover") == "")
+	var far: int = CombatStrikes.reach(c, uid)
 	return not Combat.down(c, uid) and int(u["lost"]) <= 0 \
 			and Rules.dist(cell, Combat.pos(c, uid)) <= far + CombatFatigue.moves(c, uid)
 

@@ -195,6 +195,8 @@ static func _walk(c: Dictionary, uid: String, before: Array) -> Dictionary:
 	var start: Vector2i = Combat.pos(c, uid)
 	taken.erase(start)
 	var out: Dictionary = {start: 0}
+	if _shoots(c, uid):
+		return out  # перебежавший стрелок в этот ход не стреляет
 	var edge: Array[Vector2i] = [start]
 	for step: int in CombatFatigue.moves(c, uid):
 		var next: Array[Vector2i] = []

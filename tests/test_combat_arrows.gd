@@ -136,6 +136,10 @@ func test_an_archer_does_not_aim_through_his_own() -> void:
 	_act("bow")
 	assert_eq(int(c["units"]["g"]["wounds"]), 0)
 	assert_ne(Combat.pos(c, "bow"), ARCHER, "перебежал")
+	assert_eq(WorldState.noah_wounds, 0, "перебежал — в этот ход только целится")
+	_plan()
+	_act("bow")
+	assert_gt(WorldState.noah_wounds, 0, "Ной не ушёл с линии — получил")
 
 
 func test_noah_can_take_an_arrow_meant_for_another() -> void:

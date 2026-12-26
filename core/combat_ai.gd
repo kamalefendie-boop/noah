@@ -604,6 +604,7 @@ static func _engage(c: Dictionary, uid: String, target: String) -> void:
 
 static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	var u: Dictionary = c["units"][uid]
+	var stood: Vector2i = Combat.pos(c, uid)
 	# Перебежчик: к нему подошли — отходит, если отход не стоит удара вне очереди.
 	if str(u["style"]) == "skirmisher":
 		_skirmish_back(c, uid, target)
@@ -622,6 +623,9 @@ static func _engage_ranged(c: Dictionary, uid: String, target: String) -> void:
 	if not Combat.active(c, uid) or not Combat.active(c, target):
 		return
 	Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), Combat.pos(c, target)))
+	if Combat.pos(c, uid) != stood:
+		Combat.tell("%s целится" % u["name"], uid, "целится")
+		return  # перебежал — выстрелит в следующий ход
 	if int(u["lost"]) <= 0 and Combat.active(c, uid) and Combat.active(c, target) \
 			and (aimed or clean_shot(c, uid, Combat.pos(c, uid), target)):
 		CombatStrikes.strike(c, uid, target)
