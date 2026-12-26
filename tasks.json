@@ -329,7 +329,7 @@
       "issue": 680,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/troubles.gd",
@@ -348,9 +348,10 @@
         "tests/test_troubles.gd.uid",
         "tests/test_systems.gd"
       ],
-      "note": "",
-      "updated": "2026-12-26T13:09:41+00:00",
-      "slot": true
+      "note": "Механизм и три события; выключено до data/srok. Ждёт CI",
+      "updated": "2026-12-26T13:09:48+00:00",
+      "slot": true,
+      "pr": 684
     },
     "NO-681": {
       "title": "Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд»",
