@@ -286,7 +286,7 @@
       "issue": 675,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/loop_manager.gd",
@@ -297,9 +297,10 @@
         "tests/test_combat_goals.gd",
         "tests/test_combat_fatigue.gd"
       ],
-      "note": "",
-      "updated": "2026-12-26T12:01:06+00:00",
-      "slot": true
+      "note": "de725b7a, тесты на три бага, снимки и пути без изменений; жду CI",
+      "updated": "2026-12-26T12:01:37+00:00",
+      "slot": true,
+      "pr": 677
     },
     "NO-676": {
       "title": "Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны",
