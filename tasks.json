@@ -226,7 +226,7 @@
       "issue": 679,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_push.gd",
@@ -257,8 +257,8 @@
         "tests/test_prologue_fight.gd",
         "docs/world-system.md"
       ],
-      "note": "1185a9056; тесты боя зелёные, снимки и пути пересобираются, ждём CI",
-      "updated": "2026-12-26T18:56:02+00:00",
+      "note": "Перебазировано на 2bf1ca87d, добавлены data/srok; ждём CI",
+      "updated": "2026-12-26T19:02:55+00:00",
       "slot": true,
       "pr": 693
     },
