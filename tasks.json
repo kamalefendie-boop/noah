@@ -197,9 +197,10 @@
       "issue": 651,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
+        "core/combat.gd",
         "core/combat_lessons.gd",
         "core/prologue.gd",
         "core/combat_dodge.gd",
@@ -208,6 +209,7 @@
         "scenes/tutorial_focus.gd",
         "scenes/combat_hud.gd",
         "scenes/world_view.gd",
+        "scenes/levels/story_view.gd",
         "data/grey",
         "data/srok",
         "tests/test_prologue_fight.gd",
@@ -219,7 +221,7 @@
         "docs/index.md"
       ],
       "note": "Обучение новому бою и документы; вид — автору до слияния",
-      "updated": "2026-12-26T12:52:17+00:00",
+      "updated": "2026-12-26T15:34:39+00:00",
       "slot": true,
       "pr": 682
     },
