@@ -286,7 +286,32 @@
       "issue": 673,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b2c7d5e605c46149",
+      "areas": [
+        "scenes/pot_smoke.gd",
+        "scenes/ink_fx.gd",
+        "wash/ink_cloud.gd",
+        "wash/ink_cloud.gd.uid",
+        "wash/ink_cloud.gdshader",
+        "wash/ink_cloud.gdshader.uid",
+        "data/fx.json",
+        "data/ui_icons.json",
+        "art/ui/items/item_smoke_pot_out.png",
+        "art/ui/items/item_smoke_pot_out.png.import",
+        "tests/test_ink_cloud.gd",
+        "tests/test_ink_cloud.gd.uid",
+        "assets/fx/fx_billows_a.png",
+        "assets/fx/fx_billows_a.png.import",
+        "assets/fx/fx_billows_b.png",
+        "assets/fx/fx_billows_b.png.import",
+        "assets/fx/fx_billows_c.png",
+        "assets/fx/fx_billows_c.png.import",
+        "assets/fx/fx_billows_wisp.png",
+        "assets/fx/fx_billows_wisp.png.import"
+      ],
+      "note": "",
+      "updated": "2026-12-26T14:54:44+00:00"
     },
     "NO-676": {
       "title": "Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны",
