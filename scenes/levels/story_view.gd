@@ -16,8 +16,7 @@ const SMUDGES: Array[Vector3] = [Vector3(-.24, 0., .12), Vector3(.2, 0., .2), Ve
 static func _tar() -> StandardMaterial3D:
 	var black := StandardMaterial3D.new()
 	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	black.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	black.albedo_color = Color(.03, .022, .018, .88)
+	black.albedo_color = Color(.035, .025, .02)
 	return black
 
 
@@ -32,7 +31,8 @@ func _build_objects() -> void:
 			body.add_child(thing)
 			thing.setup(PAINTED[visual])
 			if visual == "tar":
-				thing.fill.material_overlay = _tar()
+				for i: int in thing.fill.mesh.get_surface_count():
+					thing.fill.set_surface_override_material(i, _tar())
 			thing.position.y = -.45
 			continue
 		if FieldProp.VISUALS.has(visual):
