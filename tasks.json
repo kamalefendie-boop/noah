@@ -325,7 +325,7 @@
       "issue": 699,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "assets/weapons/sword.glb",
@@ -338,9 +338,10 @@
         "tests/test_sword_model.gd",
         "tests/test_sword_model.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-26T21:43:09+00:00",
-      "slot": true
+      "note": "79da38ed97, GUT 2441, связанные тесты прошли; ждём CI",
+      "updated": "2026-12-26T21:43:24+00:00",
+      "slot": true,
+      "pr": 704
     },
     "NO-700": {
       "title": "Обучение: тёмный экран и нажатия только туда, куда надо",
