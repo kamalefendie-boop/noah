@@ -5,7 +5,7 @@ const Shield = preload("res://impact/shield.gd")
 const META := &"combat_print"
 const BLADES := {
 	"knife":Vector3(.080,.238,0.), "thrower":Vector3(.080,.238,0.),
-	"hunter":Vector3(.093,.274,0.), "sword":Vector3(.145,.853,0.),
+	"hunter":Vector3(.093,.274,0.), "sword":Vector3(.12,.857,0.),
 	"falchion":Vector3(.126,.66,0.), "spear":Vector3(1.084,1.382,0.),
 	"heavy_axe":Vector3(.49,.672,.183), "axe":Vector3(.34,.51,.253)
 }

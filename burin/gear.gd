@@ -1,6 +1,6 @@
 extends RefCounted
 ## Отдельные поверхности печатных моделей. Не меняем материалы импортированных GLB.
-const STEEL_FROM: Dictionary={"sword":.135,"falchion":.118,"hunter":.092,"thrower":.081,"heavy_axe":.489,"axe":.34,"spear":1.055,"war_pick":.379,"war_hammer":.345}
+const STEEL_FROM: Dictionary={"falchion":.118,"hunter":.092,"thrower":.081,"heavy_axe":.489,"axe":.34,"spear":1.055,"war_pick":.379,"war_hammer":.345}
 static var cache: Dictionary={}
 
 static func install(model: Node3D) -> void:
