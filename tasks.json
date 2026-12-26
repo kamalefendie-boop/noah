@@ -332,7 +332,24 @@
       "issue": 680,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/troubles.gd",
+        "core/troubles.gd.uid",
+        "core/troubles_state.gd",
+        "core/troubles_state.gd.uid",
+        "data/troubles.json",
+        "core/systems.gd",
+        "core/state_parts.gd",
+        "core/actions.gd",
+        "core/arc_data.gd",
+        "scenes/hunt_mark.gd",
+        "tests/test_troubles.gd",
+        "tests/test_troubles.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-26T12:41:18+00:00"
     },
     "NO-681": {
       "title": "Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд»",
