@@ -203,7 +203,7 @@
       "issue": 673,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "scenes/pot_smoke.gd",
@@ -229,8 +229,8 @@
         "tests/test_quill_cursor.gd",
         "tests/test_quill_cursor.gd.uid"
       ],
-      "note": "5be66624 локально. GUT 2378/2378. Видео ждёт одобрения автора до слияния.",
-      "updated": "2026-12-26T18:20:45+00:00"
+      "note": "6ec57dcc. Дым и курсоры переданы Аудиту. GUT 52/52. Ждёт общего слияния.",
+      "updated": "2026-12-26T18:30:14+00:00"
     },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
