@@ -294,6 +294,16 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-679": {
+      "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
+      "issue": 679,
+      "after": [
+        "NO-651",
+        "NO-678"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

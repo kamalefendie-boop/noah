@@ -37,3 +37,4 @@
 | [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Свободно | — |  |
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
 | [NO-678](https://github.com/kamalefendie-boop/noah/issues/678) | Бой: Ной сам лицом к врагам, победа сразу и четыре бага из аудита | Свободно | — |  |
+| [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651, NO-678 | — |  |
