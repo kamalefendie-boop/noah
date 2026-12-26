@@ -156,25 +156,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-579": {
-      "title": "Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex)",
-      "issue": 579,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-acec9c4146206888",
-      "areas": [
-        "intaglio/noah_skin.gdshaderinc",
-        "intaglio/noah_skin.gdshaderinc.uid",
-        "intaglio/hero.gdshader",
-        "assets/characters/noah/pose.json"
-      ],
-      "note": "Ной на Mixamo. Локально GUT 2393/2393. Видео и сверка показаны, после переноса на 4c1a9261 идёт CI.",
-      "updated": "2026-12-26T17:18:03+00:00",
-      "slot": true,
-      "pr": 688,
-      "merging": true
-    },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
       "issue": 624,
