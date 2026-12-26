@@ -36,3 +36,4 @@
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
 | [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651 | — |  |
 | [NO-686](https://github.com/kamalefendie-boop/noah/issues/686) | Включить беды в «Сроке»: места, засада, тесты | Свободно · ждёт NO-651 | — |  |
+| [NO-687](https://github.com/kamalefendie-boop/noah/issues/687) | Память, дневник и следы событий лагеря | Свободно | — |  |

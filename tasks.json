@@ -288,6 +288,13 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-687": {
+      "title": "Память, дневник и следы событий лагеря",
+      "issue": 687,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
