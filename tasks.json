@@ -289,39 +289,11 @@
       "manual": false,
       "state": "free"
     },
-    "NO-678": {
-      "title": "Бой: Ной сам лицом к врагам, победа сразу и четыре бага из аудита",
-      "issue": 678,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "core/combat.gd",
-        "core/combat_noah.gd",
-        "core/combat_ai.gd",
-        "core/combat_memory.gd",
-        "scenes/battle_reach.gd",
-        "scenes/main.gd",
-        "tests/test_combat_stance.gd",
-        "tests/test_combat_stance.gd.uid",
-        "tests/test_combat_force.gd",
-        "tests/test_battle_reach.gd",
-        "tests/test_combat_intent.gd",
-        "tests/test_noah_guard.gd"
-      ],
-      "note": "Поправлен тест стража под новое правило; остальной прогон был зелёный. Ждёт CI.",
-      "updated": "2026-12-26T14:20:08+00:00",
-      "slot": true,
-      "pr": 683,
-      "merging": true
-    },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
       "issue": 679,
       "after": [
-        "NO-651",
-        "NO-678"
+        "NO-651"
       ],
       "manual": false,
       "state": "free"

@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 2/5: NO-651, NO-678 · Слияние и проверка main — NO-678
+Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-651 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -36,6 +36,5 @@
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Свободно | — |  |
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
-| [NO-678](https://github.com/kamalefendie-boop/noah/issues/678) | Бой: Ной сам лицом к врагам, победа сразу и четыре бага из аудита | На ревью | agent-733f1fce8ed5b04f | [PR #683](https://github.com/kamalefendie-boop/noah/pull/683) · Поправлен тест стража под новое правило; остальной прогон был зелёный. Ждёт CI. · core/combat.gd, core/combat_noah.gd, core/combat_ai.gd, core/combat_memory.gd, scenes/battle_reach.gd, scenes/main.gd, tests/test_combat_stance.gd, tests/test_combat_stance.gd.uid, tests/test_combat_force.gd, tests/test_battle_reach.gd, tests/test_combat_intent.gd, tests/test_noah_guard.gd |
-| [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651, NO-678 | — |  |
+| [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651 | — |  |
 | [NO-686](https://github.com/kamalefendie-boop/noah/issues/686) | Включить беды в «Сроке»: места, засада, тесты | Свободно · ждёт NO-651 | — |  |
