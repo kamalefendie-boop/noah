@@ -294,7 +294,7 @@
       "issue": 678,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -307,10 +307,11 @@
         "tests/test_combat_stance.gd.uid",
         "tests/test_combat_force.gd",
         "tests/test_battle_reach.gd",
-        "tests/test_combat_intent.gd"
+        "tests/test_combat_intent.gd",
+        "tests/test_noah_guard.gd"
       ],
       "note": "Ной в конце хода сам лицом к врагам, победа без кнопки, четыре бага из аудита; снимки и пути не изменились, полный прогон в CI",
-      "updated": "2026-12-26T13:01:12+00:00",
+      "updated": "2026-12-26T13:23:42+00:00",
       "slot": true,
       "pr": 683
     },
