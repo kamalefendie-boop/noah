@@ -120,6 +120,14 @@
 			"size": 1.6,
 			"color": "dust"
 		},
+		"billows": {
+			"files": ["fx_billows_a", "fx_billows_b", "fx_billows_c"],
+			"kind": "fly", "dir": false, "fps": 3.2, "loop": true, "size": 2.35, "color": "ink"
+		},
+		"pot_wisp": {
+			"files": ["fx_billows_wisp"],
+			"kind": "fly", "dir": false, "fps": 2.8, "loop": true, "size": 1.25, "color": "ink"
+		},
 		"smoke_loop": {
 			"files": [
 				"fx_smoke_loop_a"
