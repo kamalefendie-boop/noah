@@ -281,15 +281,16 @@
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/srok",
+        "core/troubles.gd",
         "tests/test_srok.gd",
-        "tests/test_srok_tutorial.gd",
+        "tests/test_srok_chase.gd",
         "tests/test_srok_troubles.gd",
         "docs/code-notes.md",
         "docs/index.md",
         "claude.md"
       ],
       "note": "",
-      "updated": "2026-12-26T17:17:46+00:00"
+      "updated": "2026-12-26T18:08:59+00:00"
     },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
