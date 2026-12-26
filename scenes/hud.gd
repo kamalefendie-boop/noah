@@ -95,6 +95,7 @@ var playing: bool = false:
 				_refresh_combat()
 ## Что Ной бросает в бою — выбор в полоске (интерфейс, не мир): knife или код вещи.
 var throw_item: String = "knife"
+var melee_only := false
 ## Переключатель «точный бросок» (ревью избыточности B9): объявляется до броска, после броска
 ## снимается. Клавиша — Settings.precise_key (по умолчанию E), кнопка — над нижней полоской.
 var precise: bool = false
@@ -157,9 +158,7 @@ func _ready() -> void:
 	_precise_btn.offset_bottom = -54
 	_precise_btn.focus_mode = Control.FOCUS_NONE
 	_precise_btn.visible = false
-	_precise_btn.toggled.connect(func(on: bool) -> void:
-		precise = on
-		_refresh_inventory())
+	_precise_btn.pressed.connect(toggle_precise)
 	field.add_child(_precise_btn)
 	end_turn_btn = _combat_button(104, 290)
 	end_turn_btn.text = "Конец хода · Пробел"
@@ -177,7 +176,8 @@ func _ready() -> void:
 	end_turn_btn.add_child(_end_left)
 	throw_btn = _combat_button(-290, -104)
 	throw_btn.add_theme_constant_override("icon_max_width", UiArt.px("items"))
-	throw_btn.pressed.connect(next_throwable)
+	throw_btn.toggle_mode = true
+	throw_btn.pressed.connect(toggle_melee)
 	field.add_child(throw_btn)
 	undo_btn = _combat_button(300, 354)
 	undo_btn.pressed.connect(undo_steps)
@@ -440,7 +440,7 @@ func _buttons_key_now() -> String:
 ## В бою время стоит, а кнопки зависят от сил, действия и хватки.
 func _fight_key() -> String:
 	var c: Dictionary = WorldState.combat
-	return "" if c.is_empty() else str([c["phase"], c["acted"], c["moves"], CombatForce.left(c), c["held"], playing,
+	return "" if c.is_empty() else str([c["phase"], c["acted"], c["moves"], CombatForce.left(c), c["held"], playing, WorldState.hidden,
 			Combat.unit_ids(c).filter(CombatPush.can_push)])
 
 
@@ -466,7 +466,7 @@ func _fight_buttons() -> Array[Dictionary]:
 		if Combat.can_free():
 			out.append({"id": "cfree", "label": "Вырваться · силы −%d" % CombatForce.free_cost()})
 		elif Combat.can_hide():
-			out.append({"id": "chide", "label": "Затаиться"})
+			out.append({"id": "chide", "label": "Затаиться", "hidden": WorldState.hidden})
 	return out
 
 
@@ -522,7 +522,8 @@ func _refresh_buttons() -> void:
 			if list[i]["id"] != _buttons[i]["id"] or list[i]["label"] != _buttons[i]["label"] \
 					or list[i]["hold"] != _buttons[i]["hold"] or list[i]["key"] != _buttons[i]["key"] \
 					or str(list[i].get("thought", "")) != str(_buttons[i].get("thought", "")) \
-					or str(list[i].get("hint", "")) != str(_buttons[i].get("hint", "")):
+					or str(list[i].get("hint", "")) != str(_buttons[i].get("hint", "")) \
+					or list[i].get("hidden", false) != _buttons[i].get("hidden", false):
 				same = false
 	if same:
 		return
@@ -734,11 +735,16 @@ func dress_combat_buttons(side: float) -> void:
 		var cap: Label = UiSigns.key_cap(b, pair[1])
 		if b == _precise_btn:
 			_precise_cap = cap
-	_precise_btn.icon = UiSigns.tex("aim")
+	throw_btn.icon = CardArt.combat_icon("knife_close", UiArt.item_texture("knife"))
+	for state: String in ["pressed", "hover_pressed"]:
+		throw_btn.add_theme_color_override("icon_%s_color" % state, UiSigns.JADE)
+	_precise_btn.icon = CardArt.combat_icon("throwing", UiSigns.tex("aim"))
+	_precise_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_precise_btn.add_theme_color_override("icon_pressed_color", UiSigns.JADE)
+	_precise_btn.add_theme_color_override("icon_hover_pressed_color", UiSigns.JADE)
+	throw_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	end_turn_btn.icon = UiSigns.tex("end")
 	undo_btn.icon = FightPanel.undo_sign()
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		throw_btn.add_theme_color_override("icon_%s_color" % state, UiSigns.THING)
 	end_turn_btn.add_theme_color_override("icon_normal_color", UiSigns.GOLD)
 	_refresh_inventory()
 
@@ -776,8 +782,18 @@ func pushed(view: WorldView) -> String:
 func _dress_action(b: Button, id: String, label: String) -> void:
 	var digit: String = b.text.get_slice(" ", 0) if b.text.left(1).is_valid_int() else ""
 	b.tooltip_text = label
-	UiSigns.square(b, UiSigns.tex(_action_sign(id)), 54.0)
-	b.add_theme_color_override("icon_normal_color", UiSigns.BLOOD if id in ["cgrab:hold", "cdodge:no"] else UiSigns.JADE)
+	var icon := UiSigns.tex(_action_sign(id))
+	if id == "chide":
+		icon = CardArt.combat_icon("stealth", icon)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	UiSigns.square(b, icon, 54.0)
+	if id == "chide":
+		if WorldState.hidden:
+			UiSigns.press(b, true)
+			for state: String in ["hover", "pressed", "hover_pressed", "focus"]:
+				b.add_theme_color_override("icon_%s_color" % state, UiSigns.JADE)
+	else:
+		b.add_theme_color_override("icon_normal_color", UiSigns.BLOOD if id in ["cgrab:hold", "cdodge:no"] else UiSigns.JADE)
 	if digit != "":
 		UiSigns.key_cap(b, digit)
 
@@ -834,32 +850,23 @@ func show_turn_ending(left: float) -> void:
 ## Надпись кнопки броска: что бросать и как переключить.
 static func throw_words(item: String, is_precise: bool, multiple: bool = false) -> String:
 	var title: String = "Нож" if item == "knife" else ArcData.item_name(item)
-	return title + (" · Q сменить" if multiple else "") + (" •" if is_precise and item == "knife" else "")
+	return title + (" · предметы внизу" if multiple else "") + (" •" if is_precise and item == "knife" else "")
 
 
 func _refresh_inventory() -> void:
-	var throwing: String = ""
-	if not WorldState.combat.is_empty():
-		var can: Array[String] = Combat.throwables()
-		if not can.has(throw_item):
-			throw_item = "knife" if can.is_empty() else can[0]
-		if not can.is_empty():
-			throwing = throw_words(throw_item, precise, can.size() > 1)
-		throw_btn.disabled = can.size() < 2
-		throw_btn.add_theme_color_override("font_disabled_color", Color("f2d9ae"))
-		throw_btn.clip_text = true
-		throw_btn.tooltip_text = throwing + "\nЩёлкни по цели для атаки"
-	# Своя кнопка в ход Ноя; вне хода — строка в нижней полосе, как раньше.
-	var own: bool = Combat.is_noah_turn() and not playing and not minigame.visible
-	# Знаками кнопки не пропадают в чужой ход, а гаснут: полоса не прыгает (#548).
+	var own := can_select_attack()
 	var stay: bool = _dressed and not WorldState.combat.is_empty()
-	throw_btn.visible = own and throwing != "" or stay
-	throw_btn.text = "" if _dressed else throwing
-	throw_btn.icon = UiArt.item_texture(throw_item) if throwing != "" else (UiSigns.tex("hand") if stay else null)  # иконка рядом (#109)
-	if throw_btn.visible:
-		throwing = ""
+	var knives := int(WorldState.items["knives"]) > 0
+	if not own or not Combat.throwables().has(throw_item):
+		throw_item = Combat.KNIFE_ITEM
+		melee_only = false
+		precise = false
+	throw_btn.visible = own or stay
+	throw_btn.disabled = not own or not knives or not Combat.action_ready(WorldState.combat)
+	throw_btn.set_pressed_no_signal(melee_only)
+	throw_btn.text = "" if _dressed else "Ближний бой [Q]"
+	throw_btn.tooltip_text = "Ближний бой · Q\nПодойти и ударить ножом. Повторно — выбор по расстоянию."
 	if _dressed:
-		throw_btn.modulate = Color.WHITE if own else Color(1, 1, 1, 0.55)
 		end_turn_btn.tooltip_text = "Конец хода · Пробел"
 	end_turn_btn.visible = own and not Combat.is_grab() or stay
 	end_turn_btn.disabled = _dressed and (not own or Combat.is_grab())
@@ -869,7 +876,7 @@ func _refresh_inventory() -> void:
 	undo_btn.disabled = not _can_undo()
 	undo_btn.tooltip_text = "\n".join(PackedStringArray(["Отменить шаг · Ctrl+Z", str(CombatUndo.REASONS.get(CombatUndo.reason(), ""))])).strip_edges()
 	# Переключатель точного броска — только для ножа и только в ход Ноя.
-	var show_precise: bool = own and throw_item == "knife" and Combat.throwables().has("knife")
+	var show_precise: bool = own and knives and Combat.holder() == "" and (Combat.action_ready(WorldState.combat) or bool(WorldState.combat["second_knife"]))
 	if not show_precise and precise:
 		precise = false
 	_precise_btn.visible = show_precise or stay
@@ -882,7 +889,7 @@ func _refresh_inventory() -> void:
 	var wounds: String = LifeWords.wounds_text(WorldState.noah_wounds)
 	if not WorldState.combat.is_empty():
 		wounds += " из " + LifeWords.wounds_text(Combat.NOAH_WOUNDS_MAX)
-	inventory.refresh(wounds, throwing)
+	inventory.refresh(wounds, "" if _dressed or not own else throw_words(throw_item, precise))
 
 
 # --- журнал ---------------------------------------------------------------
@@ -1008,12 +1015,12 @@ func _refresh_combat() -> void:
 
 
 ## Наведение и клик используют одну и ту же проверку в текущем состоянии мира.
-static func attack_plan(uid: String, part: String, item: String, exact: bool) -> Dictionary:
+static func attack_plan(uid: String, part: String, item: String, exact: bool, melee: bool = false) -> Dictionary:
 	var c: Dictionary = WorldState.combat
 	if not Combat.is_noah_turn() or not c["units"].has(uid):
 		return {"action": "", "text": "Сейчас нельзя атаковать"}
 	var target: Vector2i = Combat.pos(c, uid)
-	if part == "body" and Combat.can_stab(uid):
+	if item == Combat.KNIFE_ITEM and not exact and part == "body" and Combat.can_stab(uid):
 		var side: String = CombatStrikes.side_of(target, Combat.unit_dir(c, uid), CombatGrid.noah(c))
 		var direction: String = {"front": "спереди", "side": "сбоку", "back": "сзади"}[side]
 		var wounds: int = CombatStrikes.noah_blow(c, uid)
@@ -1022,6 +1029,8 @@ static func attack_plan(uid: String, part: String, item: String, exact: bool) ->
 		if wounds > 0 and int(victim["wounds"]) + wounds >= int(victim["wounds_max"]):
 			result = "смертельно"
 		return {"action": "stab", "text": "Удар %s · %s" % [direction, result]}
+	if melee and Combat.can_target_throw(uid, item):
+		return {"action": "", "text": "Нужно подойти ближе"}
 	if Combat.can_target_throw(uid, item):
 		# По открытому точный бросок ни к чему: летит обычный.
 		var mode: String = "precise" if exact and item == "knife" and CombatOpen.why(c, uid, Combat.NOAH) == "" else part
@@ -1086,19 +1095,45 @@ func throw_at(uid: String, part: String) -> void:
 
 
 ## Переключить точный бросок (клавиша Settings.precise_key).
-func toggle_precise() -> void:
-	if Combat.is_noah_turn() and not playing and not is_modal() and throw_item == "knife":
-		precise = not precise
-		_refresh_inventory()
+func can_select_attack() -> bool:
+	return Combat.is_noah_turn() and not playing and not is_modal() and not minigame.visible
 
 
-## Следующая вещь для броска (Q).
-func next_throwable() -> void:
-	var can: Array[String] = Combat.throwables()
-	if can.is_empty():
+func toggle_melee() -> void:
+	if not can_select_attack() or throw_btn.disabled:
 		return
-	throw_item = can[(can.find(throw_item) + 1) % can.size()]
+	throw_item = Combat.KNIFE_ITEM
+	melee_only = not melee_only
+	precise = false
 	_refresh_inventory()
+
+
+func toggle_precise() -> void:
+	if not can_select_attack() or _precise_btn.disabled:
+		return
+	throw_item = Combat.KNIFE_ITEM
+	melee_only = false
+	precise = not precise
+	_refresh_inventory()
+
+
+func select_throwable(item: String) -> void:
+	if not can_select_attack() or not Combat.action_ready(WorldState.combat) or Combat.holder() != "":
+		return
+	if item == Combat.KNIFE_ITEM or not Combat.throwables().has(item):
+		return
+	throw_item = Combat.KNIFE_ITEM if throw_item == item else item
+	melee_only = false
+	precise = false
+	_refresh_inventory()
+
+
+func allows_approach() -> bool:
+	return throw_item == Combat.KNIFE_ITEM and not precise
+
+
+func selected_attack(uid: String, part: String = "body") -> Dictionary:
+	return attack_plan(uid, part, throw_item, precise, melee_only)
 
 
 func stop_minigame() -> void:

@@ -156,7 +156,7 @@ func _build_controls(box: VBoxContainer) -> void:
 	var fight: GridContainer = _group(box, "Бой")
 	_key_row(fight, "ЛКМ", "шаг, удар, бросок или уворот")
 	_key_row(fight, "ПКМ", "подойти к врагу и ударить ножом")
-	_key_row(fight, "Q", "сменить предмет")
+	_key_row(fight, "Q", "ближний бой")
 	_key_row(fight, "F", "повернуться к курсору")
 	_key_row(fight, "E", "точный бросок")
 	_precise_keys = fight.get_child(fight.get_child_count() - 2) as HBoxContainer

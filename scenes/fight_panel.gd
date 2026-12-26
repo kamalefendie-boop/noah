@@ -4,6 +4,7 @@ extends Control
 ## Кнопки — те же, что у Hud (бросок, точный, конец хода): здесь их вид и место. Слова — подсказкой.
 
 const SLOT: float = 54.0
+const SMOKE_ICON_PATH := "res://art/ui/cards/action_smoke_pot.png"
 const STEP: float = 62.0
 const LEFT: float = 306.0
 const PIP: float = 7.5
@@ -35,8 +36,9 @@ func setup(hud: Hud) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	hud.dress_combat_buttons(SLOT)
 	_count = count_label(0)
+	_count.name = "KnifeCount"
 	_count.position = Vector2(5, -1)
-	hud.throw_btn.add_child(_count)
+	hud.precise_btn().add_child(_count)
 	warnings = FightWarnings.new(self, hud)
 	add_child(warnings)
 	_things = _row(8)
@@ -97,11 +99,16 @@ func _layout() -> void:
 func refresh() -> void:
 	if not visible:
 		return
-	_count.text = str(WorldState.items["knives"]) if _hud.throw_item == Combat.KNIFE_ITEM else ""
+	_count.text = str(WorldState.items["knives"])
 	var key: String = str([WorldState.items["hands"], WorldState.items["pockets"]])
 	if key != _things_key:
 		_things_key = key
 		_fill_things()
+	for slot: Node in _things.get_children():
+		if slot is Button:
+			var button := slot as Button
+			button.disabled = not _hud.can_select_attack() or not Combat.action_ready(WorldState.combat) or Combat.holder() != ""
+			button.set_pressed_no_signal(button.get_meta("item") == _hud.throw_item)
 	_fill_states()
 
 
@@ -145,7 +152,7 @@ func _step_cost() -> int:
 	if view.sector_uid == "" and Combat.can_recover(view.fallen.at(view._pointed)):
 		return _pick_cost()
 	if view.sector_uid != "":
-		return (view.cells.approach.get("path", []) as Array).size() if _plan_action() == "" else 0
+		return (view.cells.approach.get("path", []) as Array).size() if _hud.allows_approach() and _plan_action() == "" else 0
 	return (view.cells.forecast.get("steps", []) as Array).size()
 
 
@@ -215,7 +222,7 @@ func action_cost() -> bool:
 		return view.cells.field_stand.x >= 0
 	if _knife_stand().x >= 0:
 		return false
-	return view.sector_uid != "" and (_plan_action() != "" or not view.cells.approach.is_empty())
+	return view.sector_uid != "" and (_plan_action() != "" or (_hud.allows_approach() and not view.cells.approach.is_empty()))
 
 
 func _knife_stand() -> Vector2i:
@@ -227,7 +234,7 @@ func _knife_stand() -> Vector2i:
 func _plan_action() -> String:
 	if not (WorldState.combat["units"] as Dictionary).has(view.sector_uid):
 		return ""
-	return str(Hud.attack_plan(view.sector_uid, "body", _hud.throw_item, _hud.precise)["action"])
+	return str(_hud.selected_attack(view.sector_uid)["action"])
 
 
 func _draw() -> void:
@@ -334,7 +341,36 @@ func _fill_things() -> void:
 	for c: Node in _things.get_children():
 		_things.remove_child(c)
 		c.queue_free()
-	fill_things(_things)
+	var items: Array = [WorldState.items["hands"]] + (WorldState.items["pockets"] as Array)
+	for index: int in items.size():
+		var item := str(items[index])
+		if item == "" or item == Combat.KNIFE_ITEM or CombatStrikes.item_effect(item) == "":
+			_things.add_child(thing(item, "hand" if index == 0 else "pocket", "Руки свободны"))
+			continue
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.toggle_mode = true
+		button.set_meta("item", item)
+		var art: Texture2D = load(SMOKE_ICON_PATH) if item == "smoke_pot" else UiArt.item_texture(item)
+		UiSigns.square(button, art, SLOT)
+		if art == null:
+			button.text = ArcData.item_name(item).left(4)
+			button.clip_text = true
+		if item == "smoke_pot":
+			button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			for state: String in ["pressed", "hover_pressed"]:
+				button.add_theme_color_override("icon_%s_color" % state, UiSigns.JADE)
+		else:
+			for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+				button.add_theme_color_override("icon_%s_color" % state, UiSigns.THING)
+		var selected := UiSigns.slot_box(UiSigns.JADE, Color("17312bf0"))
+		button.add_theme_stylebox_override("pressed", selected)
+		button.add_theme_stylebox_override("hover_pressed", selected)
+		button.tooltip_text = ArcData.item_name(item) + "\nВыбери предмет и щёлкни по врагу. Повторно — отмена."
+		button.pressed.connect(_hud.select_throwable.bind(item))
+		_things.add_child(button)
+	if items.size() == 1:
+		_things.add_child(thing("", "pocket", "Карманы пусты"))
 	_layout()
 
 

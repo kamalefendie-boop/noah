@@ -145,13 +145,13 @@ func _draw() -> void:
 
 ## Сколько ран снимет обычный щелчок по врагу (при попадании).
 func planned_wounds(uid: String) -> int:
-	var plan: Dictionary = Hud.attack_plan(uid, "body", hud.throw_item, hud.precise)
+	var plan: Dictionary = hud.selected_attack(uid)
 	match str(plan["action"]):
 		"stab":
 			return CombatStrikes.noah_blow(WorldState.combat, uid)
 		"throw":
 			return int(Forecast.knife(uid, str(plan["part"])).get("wounds", 0)) if hud.throw_item == "knife" else 0
-	return int(view.cells.approach.get("wounds", 0))
+	return int(view.cells.approach.get("wounds", 0)) if hud.allows_approach() else 0
 
 
 static func reach_words(count: int) -> String:
@@ -296,8 +296,8 @@ func _refresh_hover() -> void:
 	var uid: String = view.sector_uid if _can_preview() and get_viewport().gui_get_hovered_control() == null else ""
 	if uid != "" and WorldState.combat["units"].has(uid):
 		if Combat.noah_sees(uid):
-			var plan: Dictionary = Hud.attack_plan(uid, "body", hud.throw_item, hud.precise)
-			row = signs_of(uid, plan, view.cells.approach)
+			var plan: Dictionary = hud.selected_attack(uid)
+			row = signs_of(uid, plan, view.cells.approach if hud.allows_approach() else {})
 			if _doubles(plan):
 				row.append(UiSigns.item("breath", UiSigns.GOLD, 22.0))
 		else:
@@ -332,13 +332,13 @@ func _describe(words: bool) -> void:
 		_hover.show()
 		_bar.hide()
 		return
-	var key: String = str([uid, WorldState.step, Combat.show_serial, hud.throw_item, hud.precise,
+	var key: String = str([uid, WorldState.step, Combat.show_serial, hud.throw_item, hud.precise, hud.melee_only,
 			words, view.inspect_all, CombatGrid.noah(), WorldState.noah_dir, WorldState.combat["acted"],
 			WorldState.noah_heading, view.cells.turn_risks, WorldState.hidden, WorldState.combat["second_knife"]])
 	if _hover_key == key:
 		return
 	_hover_key = key
-	var plan: Dictionary = Hud.attack_plan(uid, "body", hud.throw_item, hud.precise)
+	var plan: Dictionary = hud.selected_attack(uid)
 	_hover.modulate = Color.WHITE
 	_hover.text = str(plan["text"])
 	if plan["action"] == "throw" and hud.throw_item == "knife" and not NoahFigure.rehearse_throws:
@@ -347,7 +347,7 @@ func _describe(words: bool) -> void:
 		_hover.text += "\nВторое действие · сил −%d" % CombatForce.N["second"]
 	var walk: Dictionary = view.cells.approach
 	if not walk.is_empty() and not (walk["path"] as Array).is_empty():
-		if str(plan["action"]) == "":
+		if str(plan["action"]) == "" and hud.allows_approach():
 			_hover.text = "ЛКМ · " + BattleReach.approach_words(walk)
 		else:
 			_hover.text += "\nПКМ · " + BattleReach.approach_words(walk)
