@@ -6,6 +6,13 @@ extends Control
 ## заглушка.
 
 const CARD_PATH: String = "res://art/ui/cards/skill_card_%s.png"
+## Квадраты в исходных картах 400×610. Оставляем за краем рамку и насечки.
+const COMBAT_CROPS := {
+	"knife_close": Rect2i(20, 110, 360, 360),
+	"throwing": Rect2i(21, 77, 358, 358),
+	"stealth": Rect2i(72, 121, 256, 256),
+}
+static var _combat_icons: Dictionary[String, Texture2D] = {}
 const BLOT_PATH: String = "res://art/ui/blots/ink_blot_%s_%s.png"
 
 var tex: Texture2D
@@ -16,6 +23,22 @@ var max_rank: int = 3
 static func card_texture(sid: String) -> Texture2D:
 	var path: String = CARD_PATH % sid
 	return load(path) if ResourceLoader.exists(path) else null
+
+
+static func combat_icon(sid: String, fallback: Texture2D) -> Texture2D:
+	if _combat_icons.has(sid):
+		return _combat_icons[sid]
+	var card := card_texture(sid)
+	if card == null or not COMBAT_CROPS.has(sid):
+		return fallback
+	var source := card.get_image()
+	if source == null or (source.is_compressed() and source.decompress() != OK):
+		return fallback
+	var image := source.get_region(COMBAT_CROPS[sid])
+	image.resize(88, 88, Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+	_combat_icons[sid] = ImageTexture.create_from_image(image)
+	return _combat_icons[sid]
 
 
 ## Клякса по виду и номеру: варианты a/b чередуются. Один знак — один смысл (ревью

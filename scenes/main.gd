@@ -859,7 +859,7 @@ func _shown_fighter(hit: FigurePick) -> String:
 
 func _strike_at(uid: String, part: String) -> void:
 	var at: Vector2i = Combat.pos(WorldState.combat, uid)
-	var plan: Dictionary = Hud.attack_plan(uid, part, _hud.throw_item, _hud.precise)
+	var plan: Dictionary = _hud.selected_attack(uid, part)
 	match str(plan["action"]):
 		"stab":
 			_intent.answer(at)
@@ -868,7 +868,7 @@ func _strike_at(uid: String, part: String) -> void:
 			_intent.answer(at)
 			_hud.throw_at(uid, str(plan["part"]))
 		_:
-			if part == "body" and _approach(uid):
+			if part == "body" and _hud.allows_approach() and _approach(uid):
 				return
 			_intent.answer(at, str(plan["text"]))
 
@@ -2084,7 +2084,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						_intent.hold(CombatIntent.Kind.END)
 			KEY_Q:
 				if Combat.is_noah_turn() and not _hud.is_modal() and not _playing():
-					_hud.next_throwable()
+					_hud.toggle_melee()
 			KEY_Z:
 				if not _hud.is_modal() and Errands.can_wait():
 					Settings.used("Z")

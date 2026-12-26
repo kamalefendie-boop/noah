@@ -66,6 +66,69 @@ func after_each() -> void:
 	Thoughts.clear()
 
 
+func test_skill_art_tracks_throwable_and_precise_mode() -> void:
+	WorldState.items["pockets"] = ["smoke_pot"]
+	hud.throw_item = "knife"
+	hud.refresh()
+	var blade := CardArt.combat_icon("knife_close", null)
+	var aim := CardArt.combat_icon("throwing", null)
+	assert_not_null(blade)
+	assert_not_null(aim)
+	assert_ne(blade, aim)
+	assert_same(hud.throw_btn.icon, blade)
+	assert_same(hud.precise_btn().icon, aim)
+	var panel: FightPanel = camp.get("fight_panel")
+	panel.show()
+	panel.refresh()
+	var count := hud.precise_btn().get_node("KnifeCount") as Label
+	assert_false(hud.throw_btn.has_node("KnifeCount"))
+	assert_eq(count.text, "4")
+	hud.toggle_precise()
+	assert_true(hud.precise_btn().button_pressed)
+	assert_eq(count.text, "4")
+	var pot := panel._things.get_child(1) as Button
+	assert_not_null(pot.icon)
+	assert_same(pot.icon, load(FightPanel.SMOKE_ICON_PATH))
+	assert_eq(pot.get_theme_color("icon_normal_color"), UiSigns.PALE)
+	assert_eq(pot.get_theme_color("icon_pressed_color"), UiSigns.JADE)
+	pot.pressed.emit()
+	panel.refresh()
+	assert_true(pot.button_pressed)
+	assert_eq(hud.throw_item, "smoke_pot")
+	assert_eq(count.text, "4")
+	assert_same(hud.throw_btn.icon, blade)
+	assert_false(hud.precise_btn().disabled)
+	assert_false(hud.precise)
+	hud.throw_btn.pressed.emit()
+	panel.refresh()
+	assert_false(pot.button_pressed)
+	assert_true(hud.melee_only)
+	assert_eq(hud.throw_item, "knife")
+	assert_ne(hud.selected_attack("g_archer").action, "throw")
+	hud.toggle_precise()
+	assert_false(hud.melee_only)
+	assert_true(hud.precise)
+	WorldState.items["knives"] = 3
+	panel.refresh()
+	assert_eq(count.text, "3")
+
+
+func test_stealth_tint_tracks_hidden_without_spending_an_action() -> void:
+	Head.skills["stealth"] = 3
+	WorldState.step = Clock.time_to_step(2, 21, 30)
+	for hidden: bool in [false, true, false]:
+		WorldState.hidden = hidden
+		hud.refresh()
+		var hide := hud.action_button("chide") as Button
+		assert_not_null(hide)
+		if hide == null:
+			return
+		assert_eq(hide.get_theme_color("icon_normal_color"), UiSigns.JADE if hidden else UiSigns.PALE)
+		assert_not_null(hide.icon)
+		assert_same(hide.icon, CardArt.combat_icon("stealth", null))
+		assert_eq((hide.get_child(0) as Label).text, "2")
+
+
 func test_queue_and_status_after_resize_without_advancing_turn() -> void:
 	assert_true(Combat.is_noah_turn())
 	var original: Array[Dictionary] = Combat.queue_view()
@@ -438,7 +501,10 @@ func test_action_plan_matches_target_and_distance() -> void:
 	var unit: Dictionary = c["units"][uid]
 	unit["x"] = CombatGrid.noah().x - 1
 	unit["y"] = CombatGrid.noah().y
-	plan = Hud.attack_plan(uid, "body", "knife", true)
+	WorldState.items["pockets"] = ["smoke_pot"]
+	assert_eq(Hud.attack_plan(uid, "body", "smoke_pot", false)["action"], "throw")
+	assert_ne(Hud.attack_plan(uid, "body", "knife", true)["action"], "stab")
+	plan = Hud.attack_plan(uid, "body", "knife", false)
 	assert_eq(plan["action"], "stab")
 	assert_string_contains(plan["text"], "Удар")
 	c["acted"] = true
