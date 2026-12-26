@@ -19,6 +19,7 @@ static func register_words() -> void:
 	CloseCalls.register_words()  # peace (#562)
 	Offstage.register_words()  # bring (#628)
 	Embers.register_words()  # smoke (#637)
+	Troubles.register_words()  # noah, fell (#680)
 
 
 ## Чтение и проверка данных арки, по порядку. Перед ними World чистит кэши, строит сетку и зовёт
@@ -56,6 +57,7 @@ static func loaders() -> Array[Callable]:
 			Hunts.load_arc,  # после Actions: где Ной спит (#620)
 			CloseCalls.load_arc,  # после событий и боёв: где Ноя уже могли убить (#562)
 			Embers.load_arc,  # тлеющие вещи (#637)
+			Troubles.load_arc,  # беды, которые приходят к Ною сами (#680): черты, слова, места, где он спит
 		]
 	return _loaders
 
@@ -85,6 +87,7 @@ static func on_step() -> Array[Callable]:
 			Combat.on_step,
 			Dialogues.on_step,
 			func(_s: int) -> void: Faces.on_step(),
+			Troubles.on_step,  # беда: пока Ной стоит, где велено, с него не спускают глаз (#680)
 		]
 	return _steps
 
@@ -106,6 +109,7 @@ static func on_minute() -> Array[Callable]:
 			Foresight.on_minute,  # «сейчас скажет» — слышанное в прошлой жизни (#561), только показ
 			Searches.on_minute,  # обыск без поимки: кто идёт требовать карманы (#297)
 			_hunt_minute,  # донос дошёл: за Ноем послали (#620)
+			_trouble_minute,  # беда сама идёт к Ною (#680)
 			CloseCalls.on_minute,  # угроза, которая уже убивала, рядом — и мимо (#562), только голова
 			Embers.on_minute,  # угли в карманах и на земле гаснут, дым расходится (#637)
 		]
@@ -122,6 +126,12 @@ static func _drama_minute(s: int) -> void:
 static func _hunt_minute(s: int) -> void:
 	if not (Prologue.enabled and s < Prologue.first_step):
 		Hunts.on_minute(s)
+
+
+## Беды начинаются после пролога.
+static func _trouble_minute(s: int) -> void:
+	if not (Prologue.enabled and s < Prologue.first_step):
+		Troubles.on_minute(s)
 
 
 # Списки собираются один раз: в них только ссылки на функции, состояния мира здесь нет.

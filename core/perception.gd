@@ -1103,10 +1103,10 @@ func listening() -> bool:
 
 
 ## Реплики события: кто из говорящих слышен Ною и насколько.
-func overhear(lines: Array) -> void:
+func overhear(lines: Array, louder: int = 0) -> void:
 	if Body.asleep() or DeathMark.pending():
 		return  # спящий ничего не слышит: «поспать — значит пропустить ночь»; умерший — тоже (К5)
-	var bonus: int = HEAR_BONUS_EAVESDROP if listening() else 0
+	var bonus: int = louder + (HEAR_BONUS_EAVESDROP if listening() else 0)
 	for l: Variant in lines:
 		var line: Dictionary = l
 		var who: String = str(line["who"])
