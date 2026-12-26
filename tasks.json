@@ -341,11 +341,13 @@
         "core/actions.gd",
         "core/arc_data.gd",
         "scenes/hunt_mark.gd",
+        "scenes/sign_tips.gd",
+        "core/perception.gd",
         "tests/test_troubles.gd",
         "tests/test_troubles.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-26T12:41:18+00:00"
+      "updated": "2026-12-26T12:58:40+00:00"
     },
     "NO-681": {
       "title": "Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд»",
