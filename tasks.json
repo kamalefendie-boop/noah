@@ -242,7 +242,7 @@
       "issue": 651,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "core/combat_lessons.gd",
@@ -263,9 +263,10 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T12:52:10+00:00",
-      "slot": true
+      "note": "Обучение новому бою и документы; вид — автору до слияния",
+      "updated": "2026-12-26T12:52:17+00:00",
+      "slot": true,
+      "pr": 682
     },
     "NO-653": {
       "title": "Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex)",
