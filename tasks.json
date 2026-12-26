@@ -219,6 +219,7 @@
         "core/death_chain.gd",
         "data/death_chain.json",
         "core/combat_strikes.gd",
+        "core/combat_blows.gd",
         "tests/test_battle_reach.gd",
         "tests/test_death_chain.gd",
         "tests/test_fight_warnings.gd",
@@ -226,7 +227,7 @@
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T00:14:55+00:00"
+      "updated": "2026-12-26T00:28:21+00:00"
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
