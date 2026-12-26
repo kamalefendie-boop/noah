@@ -285,7 +285,18 @@
       "issue": 395,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-b8aeec422a390123",
+      "areas": [
+        "core/perception.gd",
+        "core/senses.gd",
+        "scenes/stealth_overlay.gd",
+        "tests/test_stealth.gd",
+        "tests/test_stealth_readability.gd",
+        "tests/test_grid_half.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-26T17:16:23+00:00"
     }
   }
 }
