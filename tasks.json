@@ -239,8 +239,6 @@
         "core/head.gd",
         "core/loop_manager.gd",
         "core/dialogues.gd",
-        "scenes/main.gd",
-        "scenes/hud.gd",
         "scenes/levels/story_camp.gd",
         "data/life_memory.json",
         "tests/test_life_memory.gd",
@@ -262,7 +260,7 @@
         "tests/test_loop.gd"
       ],
       "note": "Локально 602b7eb4. Публикация кода только с отдельного разрешения автора.",
-      "updated": "2026-12-26T20:08:05+00:00"
+      "updated": "2026-12-26T21:04:25+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
