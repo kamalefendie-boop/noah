@@ -17,11 +17,25 @@ var night := false
 var glows: Array[MeshInstance3D] = []
 var age := 0.
 var neighbours := 0.
+var formation := preload("res://watch/formation.gd").new()
 
 
 func _ready() -> void:
 	view = get_parent()
+	if view is WorldView:
+		view.contact_shown.connect(_contact)
 	night = not Clock.is_daylight(WorldState.step)
+
+
+func _contact(who: String, target: String, kind: String, at: Vector3) -> void:
+	var victim: Node3D = WorldView.Motion.entry(view, target).get("node")
+	var source: Node3D = WorldView.Motion.entry(view, who).get("node")
+	var dir := Vector3.ZERO
+	if is_instance_valid(source) and source.is_visible_in_tree():
+		dir = at - WorldView.Motion.anchor(view, who)
+		if kind in ["blood", "blunt"] and dir.length() < 1.61:
+			WorldView.Wear.splash(source.get_node_or_null("Model"))
+	WorldView.Strike.accent(view, victim, kind, at, dir)
 
 
 static func surface_ok(floor_id: String, painted: bool, ford: bool) -> bool:
@@ -193,21 +207,39 @@ var dust_count := 0
 var actors: Array[Node3D] = []
 var rigs: Array[Skeleton3D] = []
 
-func _print_step(contact: Dictionary, key: String, quiet: bool) -> void:
+const SOLES := [Color("250205ac"), Color("2e0206e4"), Color("320205fc")]
+
+
+static func blood_step(model: Node3D, water: bool, step: bool) -> int:
+	if model == null: return 0
+	var left := clampi(model.get_meta(&"sable_blood", 0), 0, SOLES.size())
+	if left == 0: return 0
+	if water:
+		model.set_meta(&"sable_blood", 0)
+		return 0
+	if not step: return 0
+	model.set_meta(&"sable_blood", left - 1)
+	return left
+
+
+func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -> void:
 	var at: Vector3 = contact.at
 	var dir: Vector3 = contact.dir
 	var cell := Vector2i(floori(at.x),floori(at.z))
 	var floor_id := Senses.floor_at(cell)
 	var ford: bool = camp != null and camp.get("floor_view").on_ford(Vector2(at.x,at.z))
-	if not surface_ok(floor_id,camp != null,ford): return
+	var earth := surface_ok(floor_id,camp != null,ford)
+	var fresh := blood_step(model, ford or floor_id == "water", earth and not contact.pivot)
+	if not earth: return
 	var running: bool = contact.speed > 3.75
 	if not contact.pivot:
 		var mark := Mark.new()
 		add_child(mark)
-		var ink := Color(cfg.wet)
+		var ink: Color = SOLES[fresh - 1] if fresh > 0 else Color(cfg.wet)
 		ink.a *= .51 if quiet else (1. if running else .85)
 		var side := 1. if contact.side == 0 else -1.
-		mark.draw("footprints",at,key,ink,float(cfg.print_m)*(.89 if quiet else (1.08 if running else 1.)),0.,camp != null,contact.side,cfg.print_s)
+		var stamp: int = contact.side + (3 if fresh == SOLES.size() else 0)
+		mark.draw("footprints",at,key,ink,float(cfg.print_m)*(.89 if quiet else (1.08 if running else 1.)),0.,camp != null,stamp,cfg.print_s)
 		mark.rotation.y = atan2(-dir.x,-dir.z)+side*.09
 		tracks.append(mark)
 		if tracks.size()>int(cfg.prints):
@@ -260,7 +292,7 @@ func _actor(actor: Node3D, rig: Skeleton3D, hero: bool, delta: float, outdoors: 
 	var attack: bool = view.motion.attacker==actor and view.motion.event.get("k","")=="hit"
 	if attack: state.effort = maxf(state.effort,.84)
 	if outdoors and not contact.is_empty():
-		_print_step(contact,key+str(contact.index),quiet)
+		_print_step(contact,key+str(contact.index),quiet,actor.get_node_or_null("Model") as Node3D)
 	if not outdoors or not night or not cfg.cold_nights: return
 	state.next_breath -= delta
 	if state.next_breath>0. or attack: return
@@ -301,6 +333,7 @@ func _process(delta: float) -> void:
 			plumes[i]._mat.set_shader_parameter("tint", Color(cfg.smoke_night if dark else cfg.smoke_day))
 	night = dark
 	age += delta
+	formation.update(view, delta)
 	for effect: Hearth in hearths:
 		effect.update_heat(age,night)
 	for i: int in range(glows.size() - 1, -1, -1):

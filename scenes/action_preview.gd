@@ -1,4 +1,6 @@
 extends CombatHud
+signal wound_shown(who: String)
+
 ## Краткий прогноз для обычного клика. Сравнение направлений оставляем в памятке.
 const Impact = preload("res://scenes/battle_impact.gd")
 const Forecast = preload("res://scenes/battle_forecast.gd")
@@ -494,6 +496,8 @@ func impact(who: String, word: String) -> void:
 	if node == null or not node.is_visible_in_tree():
 		return
 	var color: Color = Impact.COLORS[result]
+	if result in ["wound", "death"]:
+		wound_shown.emit(who)
 	hud.turn_strip.portraits.impact(who, color)
 	var arm: bool = result == "pin" and view._knife_event.get("part", "") == "arm"
 	var at: Vector3 = WorldView.Motion.anchor(view, who, result == "pin" and not arm, arm)
@@ -522,6 +526,8 @@ func impact(who: String, word: String) -> void:
 			if is_same(pin.mark, view._knife_event.mark) and is_instance_valid(pin.wound):
 				hit.point = pin.wound.global_position
 				break
+	# Бросок без поставленного замаха не посылает contact_shown.
+	WorldView.Strike.accent(view, node, result, at, at - origin)
 	WorldView.Strike.show(view, hit, key, "thrower")
 	if result != "armor" and result != "pin" and not pinned:
 		view.wound_at(who, at, at - origin)

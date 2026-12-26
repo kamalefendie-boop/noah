@@ -9,6 +9,16 @@ func before_all() -> void:
 func before_each() -> void:
 	TestKit.reset()
 
+func test_larger_blood_and_sparks_keep_flight_and_splinters() -> void:
+	var stage := Node3D.new()
+	add_child_autofree(stage)
+	for surface: String in ["blood", "steel", "rim", "wood"]:
+		var hit := {"point": Vector3.UP, "dir": Vector3.RIGHT, "stroke": Vector3.DOWN, "surface": surface}
+		var burst := Burst.new()
+		burst.launch(stage, hit, "knife", "fixed", false)
+		assert_almost_eq(burst.ink_scale, 1.0 if surface == "wood" else 1.4, 0.001, surface)
+		assert_eq_deep(burst.pieces, Burst.specs(hit, "knife", "fixed"))
+
 func test_profiles_and_reproducibility() -> void:
 	var hit := {"dir":Vector3.RIGHT,"stroke":Vector3.DOWN,"surface":"blood"}
 	var before := WorldState.fingerprint()

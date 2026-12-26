@@ -30,6 +30,7 @@ var tail: float
 var broad_head: bool=false
 var last_turn: float=0.
 var width: float
+var crowd := 0.
 
 func bind(item: Node3D,key: String,broad: bool) -> void:
 	weapon=item
@@ -59,6 +60,7 @@ func begin(motion: Motion) -> bool:
 	if gear==null or not EDGE.has(gear.weapon) or not is_instance_valid(gear.main):
 		return false
 	action=motion
+	crowd = preload("res://watch/formation.gd").density(motion.attacker)
 	current=motion.event
 	sampled=0.
 	bind(gear.main,gear.weapon,gear.weapon in BROAD)
@@ -112,8 +114,9 @@ func advance(dt: float,active: bool=true) -> void:
 	elapsed+=dt
 	var tip: Vector3=weapon.global_transform*edge
 	var axis: Vector3=-weapon.global_basis.y.normalized()
-	var limit: float=life
+	var limit: float=life * (1. - .21 * crowd)
 	var reach: float=(1.34 if broad_head else 1.17) if brush else .47
+	reach *= 1. - .39 * crowd
 	while not points.is_empty() and elapsed-ages[-1]>limit+.036:
 		points.pop_back()
 		ages.pop_back()
@@ -136,7 +139,7 @@ func advance(dt: float,active: bool=true) -> void:
 	var start: float=(elapsed-ages[0])/limit
 	if start>=.51: return
 	var dim := .67 if not Clock.is_daylight(WorldState.step) else 1.
-	paint.set_shader_parameter("opacity",dim*fade*strength*(1.-smoothstep(.0,.51,start)))
+	paint.set_shader_parameter("opacity",dim*fade*strength*(1.-.13*crowd)*(1.-smoothstep(.0,.51,start)))
 	var camera:=get_viewport().get_camera_3d()
 	var eye:=camera.global_basis.z if camera!=null else Vector3.BACK
 	if (broad_head or not brush) and last_turn==0. and points[0].distance_to(points[1])>.072:
@@ -168,7 +171,7 @@ func advance(dt: float,active: bool=true) -> void:
 				inward=inward*.25+side*.82
 			for v: float in [-.27,1.04]:
 				ribbon.surface_set_uv(Vector2(u,v))
-				ribbon.surface_add_vertex(pos+inward*(width*(v-.11)))
+				ribbon.surface_add_vertex(pos+inward*(width*(1.-.21*crowd)*(v-.11)))
 			if u>=1.:
 				stop=true
 				break
