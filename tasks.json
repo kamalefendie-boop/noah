@@ -110,28 +110,17 @@
       "issue": 500,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-acec9c4146206888",
       "areas": [
-        "assets/characters/grips.json",
-        "assets/anim/styles.json",
-        "assets/anim/clearance.json",
-        "field/belts.json",
-        "company/profiles.json",
-        "company/print.gdshader",
-        "company/style.gd",
-        "intaglio/form.json",
         "intaglio/goblin_chief.res",
-        "scenes/cast_style.gd",
-        "scenes/cast_preview.gd",
-        "scenes/cast_equipment.gd",
         "tests/test_chief_look.gd",
         "tests/test_chief_look.gd.uid",
         "tools/chief_print.gd",
         "tools/chief_print.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-26T17:24:39+00:00"
+      "note": "Локально 121fe63f, 88 тестов, 949 поз и 588 кадров проверены. Ждём просмотра автором до слияния. Общие файлы свободны.",
+      "updated": "2026-12-26T18:57:00+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
