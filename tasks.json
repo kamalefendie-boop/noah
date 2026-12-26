@@ -223,7 +223,6 @@
         "assets/fx/fx_billows_c.png.import",
         "assets/fx/fx_billows_wisp.png",
         "assets/fx/fx_billows_wisp.png.import",
-        "scenes/exploration/exploration.gd",
         "scenes/exploration/quill_cursor.gd",
         "scenes/exploration/quill_cursor.gd.uid",
         "art/ui/cursors",
@@ -231,7 +230,7 @@
         "tests/test_quill_cursor.gd.uid"
       ],
       "note": "5be66624 локально. GUT 2378/2378. Видео ждёт одобрения автора до слияния.",
-      "updated": "2026-12-26T17:20:00+00:00"
+      "updated": "2026-12-26T18:20:45+00:00"
     },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
