@@ -236,6 +236,7 @@ static func play(fight: String, style: Dictionary, start: Vector2i, run: int, op
 	WorldState.noah_y = start.y
 	for key: String in memory:
 		Head.set(key, (memory[key] as Dictionary).duplicate(true))
+		Head.total_lives = 2  # помнит из прошлой жизни
 	var bot: RefCounted = (load("res://tools/fight_sim_styles.gd") as GDScript).new()
 	bot.set("dodges", bool(style.get("dodges", false)))
 	bot.set("aim", int(opts["aim"]))

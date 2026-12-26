@@ -138,7 +138,7 @@ func test_no_rest_inside_but_a_better_one_behind() -> void:
 
 func test_in_smoke_every_swing_is_a_stranger() -> void:
 	_fight()
-	Head.combat_memory = {FIGHT: {CombatDodge.BLOWS: {CombatMemory.weapon_kind(c, "g"): 1}}}
+	CombatDodge.learn(c, "g", true)
 	assert_eq(CombatDodge.cost(c, "g"), CombatForce.N["dodge_known"])
 	c["smoke"] = [[HERE.x, HERE.y, 9]]
 	assert_eq(CombatDodge.cost(c, "g"), CombatForce.N["dodge_new"])

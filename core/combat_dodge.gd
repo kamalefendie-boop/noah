@@ -1,12 +1,15 @@
 class_name CombatDodge
 ## Бой: уворот (решение автора 25.12.2026, #638, #641). Удар ближнего боя, который Ной видит, ждёт
 ## ответа: уйти на соседнюю клетку за силы или принять. Знакомый удар дешевле, и промахнувшийся открыт.
-## Знакомый — удар таким оружием Ной уже видел в этом бою, в этой жизни или в прошлой.
+## Знакомый — такой удар Ноя уже ранил или он видел его в прошлой жизни, в любом бою (#676). Удар вслед
+## промахом не открывает: иначе отход от врага — лучшая атака.
 ## Вопрос лежит в WorldState.combat["blow"], пока ход стоит (phase "blow"); ответ — cdodge:x,y или cdodge:no.
 
 const PHASE: String = "blow"
-## Запись памяти боя (Head.combat_memory): вместо кода бойца — удары по виду оружия.
+## Запись памяти боя (Head.combat_memory) вместо кода боя: удары помнятся для всех боёв сразу. Внутри SEEN:
+## вид удара -> жизнь, в которой Ной увидел его впервые; 0 — ранил, знаком сразу.
 const BLOWS: String = "~blows"
+const SEEN: String = "seen"
 
 
 # --- можно ли ------------------------------------------------------------------
@@ -25,7 +28,17 @@ static func asks(c: Dictionary, uid: String) -> bool:
 
 ## В дыму замаха не разглядеть: любой удар — как незнакомый (#644).
 static func known(c: Dictionary, uid: String) -> bool:
-	return not CombatSmoke.inside(c, Combat.NOAH) and CombatMemory.seen_count(str(c["id"]), BLOWS, CombatBlows.kind(c, uid)) > 0
+	return not CombatSmoke.inside(c, Combat.NOAH) \
+			and int(_seen().get(CombatBlows.kind(c, uid), Head.total_lives)) < Head.total_lives
+
+
+## Откроется ли бьющий, если Ной уйдёт от этого удара.
+static func opens(c: Dictionary, uid: String) -> bool:
+	return known(c, uid) and not bool(c["blow"].get("parting", false))
+
+
+static func _seen() -> Dictionary:
+	return (Head.combat_memory.get(BLOWS, {}) as Dictionary).get(SEEN, {})
 
 
 static func cost(c: Dictionary, uid: String) -> int:
@@ -75,6 +88,7 @@ static func resolve(arg: String, s: int) -> void:
 		Trace.write("blocked", ["cdodge", "cell"])
 		return
 	var back: String = str(c["blow"]["back"])
+	var opened: bool = opens(c, by)
 	c.erase("blow")
 	c["phase"] = back
 	Combat._show_begin(c)
@@ -82,7 +96,7 @@ static func resolve(arg: String, s: int) -> void:
 		CombatStrikes.land(c, by, Combat.NOAH)
 		CombatBlows.sweep(c, by, Combat.NOAH)
 	else:
-		_evade(c, by, cell)
+		_evade(c, by, cell, opened)
 	Combat.sync(c, by)
 	if back == "noah":
 		Combat.showing = false  # удар вслед: ход Ноя продолжается
@@ -90,8 +104,7 @@ static func resolve(arg: String, s: int) -> void:
 		Combat.run_queue(c, s, false)  # показ уже начат этим ударом
 
 
-static func _evade(c: Dictionary, by: String, cell: Vector2i) -> void:
-	var opened: bool = known(c, by)
+static func _evade(c: Dictionary, by: String, cell: Vector2i, opened: bool) -> void:
 	var under: Array[Vector2i] = swing(c, by)
 	CombatForce.pay(c, cost(c, by))
 	var from: Vector2i = CombatGrid.noah(c)
@@ -114,17 +127,17 @@ static func _evade(c: Dictionary, by: String, cell: Vector2i) -> void:
 		Combat.tell("%s промахнулся и открыт" % c["units"][by]["name"], by, "открыт")
 
 
-## Ной увидел удар таким оружием — следующий будет знакомым, и в другой жизни тоже.
-static func learn(c: Dictionary, uid: String) -> void:
-	if not CombatMemory.records(c) or str(c["units"][uid]["ai"]) == "ranged" or CombatSmoke.inside(c, Combat.NOAH):
+## Ной увидел такой удар — в следующей жизни он знаком; удар ранил Ноя (hurt) — знаком сразу. В начальном
+## бою, где Ноя прикрывают, уворота нет — и удары не запоминаются.
+static func learn(c: Dictionary, uid: String, hurt: bool = false) -> void:
+	if not CombatMemory.records(c) or str(c.get("noah_guard", "")) != "" or str(c["units"][uid]["ai"]) == "ranged" \
+			or CombatSmoke.inside(c, Combat.NOAH):
 		return
-	var fights: Dictionary = Head.combat_memory
-	var cid: String = str(c["id"])
-	if not fights.has(cid):
-		fights[cid] = {}
-	if not (fights[cid] as Dictionary).has(BLOWS):
-		fights[cid][BLOWS] = {}
-	var seen: Dictionary = fights[cid][BLOWS]
 	var kind: String = CombatBlows.kind(c, uid)
-	seen[kind] = int(seen.get(kind, 0)) + 1
+	var life: int = 0 if hurt else Head.total_lives
+	if int(_seen().get(kind, life + 1)) <= life:
+		return
+	if not Head.combat_memory.has(BLOWS):
+		Head.combat_memory[BLOWS] = {SEEN: {}}
+	Head.combat_memory[BLOWS][SEEN][kind] = life
 	Head.dirty = true
