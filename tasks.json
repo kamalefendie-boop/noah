@@ -362,22 +362,19 @@
       "issue": 700,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/tutorial_focus.gd",
         "scenes/tutorial_focus.gdshader",
-        "scenes/prologue_view.gd",
         "core/prologue.gd",
         "tests/test_tutorial_lock.gd",
         "tests/test_tutorial_lock.gd.uid",
-        "tests/test_tutorial_focus.gd",
-        "tests/test_prologue_view.gd",
-        "docs/code-notes.md",
-        "docs/index.md"
+        "tests/test_exploration.gd",
+        "docs/code-notes.md"
       ],
       "note": "Замок обучения; вид — автору до слияния",
-      "updated": "2026-12-26T21:45:54+00:00",
+      "updated": "2026-12-26T22:08:57+00:00",
       "slot": true,
       "pr": 705
     },
