@@ -296,6 +296,19 @@
 		},
 		{
 			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "hilda",
+				"relation": "fear",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 9360,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"item": "tray",
 				"who": "noah"
 			},
@@ -316,32 +329,6 @@
 		},
 		{
 			"participants": {
-				"dir": "down",
-				"level": "-1",
-				"other": "yon",
-				"relation": "trust",
-				"who": "laska"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 9840,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "down",
-				"level": "-1",
-				"other": "laska",
-				"relation": "trust",
-				"who": "yon"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 9840,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
 				"object": "watch_wine",
 				"state": "ready"
 			},
@@ -349,6 +336,32 @@
 			"speaker": "",
 			"step": 9920,
 			"type": "place_changed"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "sivy",
+				"relation": "trust",
+				"who": "matilda"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 9960,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "matilda",
+				"relation": "trust",
+				"who": "sivy"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 9960,
+			"type": "relation_changed"
 		},
 		{
 			"participants": {
@@ -465,19 +478,6 @@
 		},
 		{
 			"participants": {
-				"dir": "up",
-				"level": "1",
-				"other": "noah",
-				"relation": "trust",
-				"who": "lia"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 15040,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
 				"item": "bucket_full",
 				"who": "noah"
 			},
@@ -571,6 +571,19 @@
 		},
 		{
 			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "hilda",
+				"relation": "trust",
+				"who": "patrol_1"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 20360,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"item": "tray",
 				"who": "noah"
 			},
@@ -607,6 +620,13 @@
 				},
 				"t": "bad_omen"
 			},
+			"tpl:boot_joke:0": {
+				"cast": {
+					"joker": "agnes",
+					"sleeper": "patrol_1"
+				},
+				"t": "boot_joke"
+			},
 			"tpl:bully_the_weak:0": {
 				"cast": {
 					"bully": "sivy",
@@ -614,73 +634,76 @@
 				},
 				"t": "bully_the_weak"
 			},
-			"tpl:cards_quarrel:0": {
-				"cast": {
-					"loser": "gans",
-					"winner": "diter"
-				},
-				"t": "cards_quarrel"
-			},
 			"tpl:dark_fright:0": {
 				"cast": {
 					"scared": "pia"
 				},
-				"t": "dark_fright",
-				"until": 12640
+				"t": "dark_fright"
 			},
-			"tpl:drunk_brawl:0": {
+			"tpl:hangover:0": {
 				"cast": {
-					"drunk": "sivy",
-					"other": "shchuka"
+					"drunk": "matilda"
 				},
-				"t": "drunk_brawl"
+				"t": "hangover"
 			},
-			"tpl:idler_shouted_at:0": {
+			"tpl:peace_offering:0": {
 				"cast": {
-					"boss": "horst",
-					"idler": "villager_3"
+					"a": "agnes",
+					"b": "veronika"
 				},
-				"t": "idler_shouted_at"
+				"t": "peace_offering"
 			},
-			"tpl:night_rummage:0": {
+			"tpl:ration_missing:0": {
 				"cast": {
-					"owner": "horst",
-					"thief": "veronika"
+					"eater": "laska",
+					"hungry": "agnes"
 				},
-				"t": "night_rummage",
-				"until": 12320
+				"t": "ration_missing"
 			},
-			"tpl:old_debt:0": {
+			"tpl:shared_jug:0": {
 				"cast": {
-					"debtor": "sivy",
-					"lender": "laska"
+					"a": "matilda",
+					"b": "yon"
 				},
-				"t": "old_debt"
+				"t": "shared_jug"
 			},
-			"tpl:quiet_kindness:0": {
+			"tpl:whetstone:0": {
 				"cast": {
-					"kind": "matilda"
+					"a": "sivy",
+					"b": "horst"
 				},
-				"t": "quiet_kindness"
+				"t": "whetstone"
+			},
+			"tpl:whisper_against:0": {
+				"cast": {
+					"believer": "matilda",
+					"target": "hilda",
+					"whisperer": "elder"
+				},
+				"t": "whisper_against"
 			}
 		},
 		"notice": 0,
 		"plan": [
 			[
-				27960,
-				"tpl:idler_shouted_at:0"
+				20760,
+				"tpl:peace_offering:0"
 			],
 			[
-				32400,
-				"tpl:bad_omen:0"
+				23200,
+				"tpl:dark_fright:0"
 			],
 			[
-				54800,
-				"tpl:old_debt:0"
+				27080,
+				"tpl:whetstone:0"
 			],
 			[
-				56480,
-				"tpl:drunk_brawl:0"
+				49800,
+				"tpl:ration_missing:0"
+			],
+			[
+				54400,
+				"tpl:whisper_against:0"
 			]
 		]
 	},
@@ -691,7 +714,7 @@
 		"stay": 11
 	},
 	"event_queue": [],
-	"fingerprint": "56a48e7668621af65f32fff970233483613ce7835a4dd8545660866da6d5cbad",
+	"fingerprint": "b2b4cd5a38358f85fb541f36171441d25ad082b266239640e537dd45e16fe043",
 	"fired_once": [
 		"pro_watch_comes",
 		"smudge_order",
@@ -997,8 +1020,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 9841,
-			"heard_last": 9841,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 20636,
 			"next_cell_step": 20640,
@@ -1213,8 +1236,8 @@
 			"eyed": [],
 			"gait": "walk",
 			"goto": [],
-			"heard_at": 9841,
-			"heard_last": 9841,
+			"heard_at": 0,
+			"heard_last": 0,
 			"knocked_until": 0,
 			"move_started_step": 17364,
 			"next_cell_step": 17368,
@@ -1627,27 +1650,30 @@
 				"trust": -3
 			}
 		},
-		"laska": {
-			"yon": {
-				"trust": -1
-			}
-		},
 		"lia": {
-			"noah": {
-				"trust": 1
+			"hilda": {
+				"fear": 1
 			},
 			"villager_1": {
 				"fear": 1
 			}
 		},
+		"matilda": {
+			"sivy": {
+				"trust": 1
+			}
+		},
 		"patrol_1": {
+			"hilda": {
+				"trust": -1
+			},
 			"horst": {
 				"fear": 1
 			}
 		},
-		"yon": {
-			"laska": {
-				"trust": -1
+		"sivy": {
+			"matilda": {
+				"trust": 1
 			}
 		}
 	},

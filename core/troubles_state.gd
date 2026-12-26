@@ -25,6 +25,8 @@ var marks: Array[String] = []
 ## Следующая беда: код и шаг, когда начнётся.
 var next_id: String = ""
 var next_at: int = -1
+## О ней друг уже предупредил.
+var warned: bool = false
 ## Раньше этого шага новая не придёт.
 var free: int = 0
 ## Код -> сколько раз приходила; код -> сколько раз некому было начать.
@@ -62,7 +64,7 @@ func snapshot_into(out: Dictionary) -> void:
 		return  # беды не включены или ещё не приходили: снимки прежние
 	out[KEY] = {"id": id, "cast": cast.duplicate(), "node": node, "until": until, "spot": spot.duplicate(),
 			"last": last.duplicate(), "bed": bed, "heard": heard, "seen": seen, "hurt": hurt, "marks": marks.duplicate(),
-			"next_id": next_id, "next_at": next_at, "free": free, "times": times.duplicate(),
+			"next_id": next_id, "next_at": next_at, "warned": warned, "free": free, "times": times.duplicate(),
 			"missed": missed.duplicate(), "again": again.duplicate(true)}
 
 
@@ -81,6 +83,7 @@ func restore_from(s: Dictionary) -> void:
 	marks.assign(t.get("marks", []))
 	next_id = str(t.get("next_id", ""))
 	next_at = int(t.get("next_at", -1))
+	warned = bool(t.get("warned", false))
 	free = int(t.get("free", 0))
 	times = StatePart.int_values(t.get("times", {}))
 	missed = StatePart.int_values(t.get("missed", {}))

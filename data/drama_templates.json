@@ -148,6 +148,253 @@
 				[{"who": "{kind}", "text": "Сядь, посиди. Никто не хватится."}],
 				[{"who": "{kind}", "text": "Руки-то в трещинах. Жиром помажь, заживут."}]
 			]
+		},
+		"water_queue": {
+			"strength": "light",
+			"time": "06:35",
+			"cast": {"first": {}, "second": {}},
+			"then": ["trust:{second}.{first}-1"],
+			"says": [
+				[{"who": "{first}", "text": "Стой за мной. Воды на всех хватит, если не лезть."}],
+				[{"who": "{first}", "text": "Второй раз без очереди. Я считаю."}],
+				[{"who": "{first}", "text": "Ведро моё, и место моё. Жди."}]
+			]
+		},
+		"hangover": {
+			"strength": "light",
+			"time": "07:05",
+			"cast": {"drunk": {"traits": ["drinks"]}},
+			"then": [],
+			"says": [
+				[{"who": "{drunk}", "text": "Тише… Голова сейчас треснет."}],
+				[{"who": "{drunk}", "text": "Кто орёт? А. Это у меня в ушах."}],
+				[{"who": "{drunk}", "text": "Воды. И не дыши так громко."}]
+			]
+		},
+		"ration_missing": {
+			"strength": "light",
+			"time": "07:45",
+			"cast": {"eater": {"traits": ["greedy"]}, "hungry": {"not_traits": ["greedy"]}},
+			"then": ["did:{eater}.theft", "trust:{hungry}.{eater}-1"],
+			"says": [
+				[{"who": "{hungry}", "text": "Кто съел мою долю? Миска ещё тёплая."}],
+				[{"who": "{hungry}", "text": "Хлеба было два куска. Теперь один. Кто?"}],
+				[{"who": "{hungry}", "text": "Опять полмиски. Найду, чья ложка мокрая."}]
+			]
+		},
+		"whetstone": {
+			"strength": "light",
+			"time": "08:25",
+			"cast": {"a": {"traits": ["armed"]}, "b": {"traits": ["armed"]}},
+			"then": ["trust:{a}.{b}+1", "trust:{b}.{a}+1"],
+			"says": [
+				[{"who": "{a}", "text": "Зарубка осталась. Дай сюда, доведу."}],
+				[{"who": "{a}", "text": "Держи камень ровнее. Вот так."}],
+				[{"who": "{b}", "text": "Тупым железом только своих смешить."}]
+			]
+		},
+		"fear_of_boss": {
+			"strength": "light",
+			"time": "09:20",
+			"cast": {"boss": {"traits": ["punishes"]}, "timid": {"traits": ["fears_boss"]}},
+			"then": ["fear:{timid}.{boss}+1"],
+			"says": [
+				[{"who": "{boss}", "text": "Почему руки трясутся? Есть отчего?"}],
+				[{"who": "{timid}", "text": "Всё будет сделано. К полудню. Раньше полудня."}],
+				[{"who": "{boss}", "text": "Я ещё молчу, а ты уже белее муки."}]
+			]
+		},
+		"charm_seller": {
+			"strength": "light",
+			"time": "11:10",
+			"cast": {"seller": {"traits": ["greedy"]}, "buyer": {"traits": ["superstitious"]}},
+			"then": ["trust:{buyer}.{seller}+1"],
+			"says": [
+				[{"who": "{seller}", "text": "От сглаза. Кость святая, отдам почти даром."}],
+				[{"who": "{buyer}", "text": "А от мёртвых помогает? Точно помогает?"}],
+				[{"who": "{seller}", "text": "Кто носит, те живы. Кто не носил — тех закопали."}]
+			]
+		},
+		"shamed_thief": {
+			"strength": "medium",
+			"time": "12:05",
+			"cast": {"boss": {"traits": ["punishes"]}, "thief": {}},
+			"if": ["knows_of:{boss}.{thief}.theft"],
+			"then": ["fear:{thief}.{boss}+2", "trust:{thief}.{boss}-1"],
+			"says": [
+				[{"who": "{boss}", "text": "Все видят? Хорошо. Следующий встанет сюда же."}],
+				[{"who": "{boss}", "text": "Руку на стол. Нет, другую. Ту самую."}],
+				[{"who": "{boss}", "text": "В первый раз прощаю вслух. Второго раза не будет."}]
+			]
+		},
+		"lie_caught": {
+			"strength": "light",
+			"time": "12:50",
+			"cast": {"judge": {"traits": ["hates_lies"]}, "liar": {"not_traits": ["hates_lies"]}},
+			"then": ["did:{liar}.lie_exposed", "trust:{judge}.{liar}-1"],
+			"says": [
+				[{"who": "{judge}", "text": "Вчера было другое. Когда враньё — вчера или сейчас?"}],
+				[{"who": "{judge}", "text": "Ещё раз. С начала. И смотри на меня."}],
+				[{"who": "{judge}", "text": "Складно. Только у брода в тот час не было никого."}]
+			]
+		},
+		"found_and_returned": {
+			"strength": "light",
+			"time": "13:35",
+			"cast": {"finder": {"not_traits": ["greedy"]}, "owner": {}},
+			"then": ["trust:{owner}.{finder}+1"],
+			"says": [
+				[{"who": "{finder}", "text": "Твоё? У телеги лежало."}],
+				[{"who": "{owner}", "text": "Уже и не надеялся никто. Ну… спасибо."}],
+				[{"who": "{finder}", "text": "Держи. Другой бы не отдал."}]
+			]
+		},
+		"hands_off": {
+			"strength": "light",
+			"time": "14:20",
+			"cast": {"keeper": {"traits": ["guards_things"]}, "near_one": {}},
+			"then": ["fear:{near_one}.{keeper}+1", "trust:{keeper}.{near_one}-1"],
+			"says": [
+				[{"who": "{keeper}", "text": "Два шага назад. От мешка."}],
+				[{"who": "{keeper}", "text": "Ещё раз увижу у моих вещей — пальцы сочтёшь."}],
+				[{"who": "{keeper}", "text": "Что ищешь? Там твоего нет."}]
+			]
+		},
+		"shooting_bet": {
+			"strength": "light",
+			"time": "15:15",
+			"cast": {"shooter": {"traits": ["shoots"]}, "doubter": {}},
+			"then": ["trust:{doubter}.{shooter}+1", "noise:{shooter},5"],
+			"says": [
+				[{"who": "{shooter}", "text": "Тридцать шагов, в кружку. На что спорим?"}],
+				[{"who": "{doubter}", "text": "Ветер. Всё у тебя ветер."}],
+				[{"who": "{shooter}", "text": "Смотри и учись. И монету готовь."}]
+			]
+		},
+		"stand_up_for": {
+			"strength": "medium",
+			"time": "16:15",
+			"cast": {"protector": {"not_traits": ["hits_weak", "greedy"]}, "bully": {"traits": ["hits_weak"]}, "victim": {"not_traits": ["armed"]}},
+			"then": ["trust:{victim}.{protector}+1", "trust:{bully}.{protector}-1"],
+			"says": [
+				[{"who": "{protector}", "text": "Оставь. Найди кого по себе."}],
+				[{"who": "{protector}", "text": "Руки убери. Я два раза не говорю."}],
+				[{"who": "{bully}", "text": "Тебе-то что? Ладно. Запомню."}]
+			]
+		},
+		"whisper_against": {
+			"strength": "medium",
+			"time": "17:20",
+			"cast": {"whisperer": {"not_traits": ["superstitious"]}, "believer": {"traits": ["superstitious"]}, "target": {}},
+			"then": ["trust:{believer}.{target}-1"],
+			"says": [
+				[{"who": "{whisperer}", "text": "Говорю тебе: глаз там дурной. Держись подальше."}],
+				[{"who": "{whisperer}", "text": "Где этот человек сядет, там молоко киснет. Проверь."}],
+				[{"who": "{believer}", "text": "А я и чувствую — холодом тянет."}]
+			]
+		},
+		"hush_money": {
+			"strength": "medium",
+			"time": "17:40",
+			"cast": {"extorter": {"traits": ["greedy"]}, "thief": {}},
+			"if": ["knows_of:{extorter}.{thief}.theft"],
+			"then": ["fear:{thief}.{extorter}+1", "trust:{thief}.{extorter}-2"],
+			"says": [
+				[{"who": "{extorter}", "text": "Молчать — тоже работа. Плати."}],
+				[{"who": "{extorter}", "text": "Я-то забуду. А кошель мой помнит всё."}],
+				[{"who": "{thief}", "text": "Половину. Больше нет. Клянусь."}]
+			]
+		},
+		"boot_joke": {
+			"strength": "light",
+			"time": "18:25",
+			"cast": {"joker": {"not_traits": ["sound_sleeper"]}, "sleeper": {"traits": ["sound_sleeper"]}},
+			"then": ["trust:{sleeper}.{joker}-1"],
+			"says": [
+				[{"who": "{joker}", "text": "Ночью хоть сапоги с тебя снимай — не проснёшься."}],
+				[{"who": "{joker}", "text": "Над тобой телегу провези — только на бок повернёшься."}],
+				[{"who": "{sleeper}", "text": "Сплю как честный человек. А ты чего не спишь?"}]
+			]
+		},
+		"refused_loan": {
+			"strength": "light",
+			"time": "18:50",
+			"cast": {"rich": {"traits": ["greedy"]}, "asker": {"traits": ["drinks"]}},
+			"then": ["trust:{asker}.{rich}-1"],
+			"says": [
+				[{"who": "{rich}", "text": "Нет у меня. Было — да вышло. Вчера ещё вышло."}],
+				[{"who": "{asker}", "text": "До жалованья. Одну монету. Одну!"}],
+				[{"who": "{rich}", "text": "Спроси у того, кто добрее. Если найдёшь."}]
+			]
+		},
+		"peace_offering": {
+			"strength": "light",
+			"time": "19:15",
+			"cast": {"a": {}, "b": {}},
+			"if": ["trust:{a}.{b}<0", "trust:{b}.{a}<0"],
+			"then": ["trust:{a}.{b}+1", "trust:{b}.{a}+1"],
+			"says": [
+				[{"who": "{a}", "text": "Ладно. Погорячились, и хватит."}],
+				[{"who": "{a}", "text": "Садись. Чего стоять-то."}],
+				[{"who": "{a}", "text": "Худой мир. Но мир."}]
+			]
+		},
+		"fire_shy": {
+			"strength": "light",
+			"time": "20:05",
+			"cast": {"shy": {"traits": ["fears_fire"]}, "other": {}},
+			"then": ["noise:{shy},4"],
+			"says": [
+				[{"who": "{shy}", "text": "Убери головню. Убери, говорю!"}],
+				[{"who": "{shy}", "text": "Я тут посижу. Подальше. Мне не холодно."}],
+				[{"who": "{other}", "text": "Чего шарахаешься? Это просто искра."}]
+			]
+		},
+		"shared_jug": {
+			"strength": "light",
+			"time": "20:45",
+			"cast": {"a": {"traits": ["drinks"]}, "b": {"traits": ["drinks"]}},
+			"then": ["trust:{a}.{b}+1", "trust:{b}.{a}+1"],
+			"says": [
+				[{"who": "{a}", "text": "Половина мне, половина тебе. И никому."}],
+				[{"who": "{a}", "text": "За что пьём? А. Ни за что. Хорошо."}],
+				[{"who": "{b}", "text": "Ещё по глотку — и спать. По глотку, сказано."}]
+			]
+		},
+		"dark_mockery": {
+			"strength": "light",
+			"time": "21:15",
+			"cast": {"mocker": {"not_traits": ["fears_dark"]}, "scared": {"traits": ["fears_dark"]}},
+			"then": ["trust:{scared}.{mocker}-1"],
+			"says": [
+				[{"who": "{mocker}", "text": "Опять с огнём ляжешь? Темнота кусается?"}],
+				[{"who": "{mocker}", "text": "До куста-то дойдёшь? Или проводить?"}],
+				[{"who": "{scared}", "text": "Смейся. А я слышу, как там ходят."}]
+			]
+		},
+		"debt_knives": {
+			"strength": "strong",
+			"time": "22:10",
+			"cast": {"lender": {"traits": ["greedy"]}, "debtor": {"traits": ["drinks"]}},
+			"if": ["trust:{debtor}.{lender}<=-2"],
+			"then": ["start_brawl:{lender},{debtor}", "noise:{lender},9", "did:{lender}.assault"],
+			"says": [
+				[{"who": "{lender}", "text": "Плати сейчас. Или зубами отдашь."}],
+				[{"who": "{debtor}", "text": "Нет денег! Режь, раз так!"}],
+				[{"who": "{lender}", "text": "Три недели жду. Хватит."}]
+			]
+		},
+		"boy_defended": {
+			"strength": "light",
+			"time": "16:50",
+			"about_noah": true,
+			"cast": {"friend": {"if": ["trust:{self}>=1"]}, "other": {}},
+			"then": ["trust:{other}+1"],
+			"says": [
+				[{"who": "{friend}", "text": "Мальчишку не трогай. Он за троих работает."}],
+				[{"who": "{friend}", "text": "Малой мне помогает. А ты?"}],
+				[{"who": "{other}", "text": "Да я что. Пусть живёт."}]
+			]
 		}
 	}
 }
