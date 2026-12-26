@@ -37,6 +37,8 @@ const SHIFTS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1),
 const THROW_FROM: int = 4
 ## Сколько ходов подряд «по обстановке» терпит без дела, потом уходит из боя.
 const PATIENCE: int = 4
+## Во сколько бот ценит сбитый удар врага, которого нож не ранит (рана — 10).
+const STOPPED: int = 6
 ## Во сколько «по обстановке» ценит лишнего врага, который его достанет (рана врагу — 10).
 const RISK: int = 8
 ## Шагов мира на ход с запасом: дальше бой не идёт, а висит.
@@ -343,7 +345,7 @@ func _act(cmd: String, label: String) -> bool:
 
 func _state() -> Array:
 	return [Combat.is_active(), Head.life, c["turn"], c["phase"], CombatGrid.noah(c), WorldState.noah_heading, c["acted"],
-			c["moves"], c["held"], WorldState.items.duplicate(true), _power()]
+			c["moves"], c["held"], WorldState.items.duplicate(true), _power(), c.get("shoved", -1)]
 
 
 func _power() -> int:
@@ -443,7 +445,8 @@ func _stab_worth(uid: String, cell: Vector2i) -> int:
 func _throw_worth(uid: String, cell: Vector2i) -> int:
 	if int(WorldState.items["knives"]) <= 0 or not CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)):
 		return 0
-	return _worth(uid, CombatStrikes.throw_wounds(c, uid, CombatOpen.NONE if cell == _me() else cell))
+	var worth: int = _worth(uid, CombatStrikes.throw_wounds(c, uid, CombatOpen.NONE if cell == _me() else cell))
+	return STOPPED if worth == 0 and CombatStrikes.throw_stops(c, uid) and _reaches(uid, _me()) else worth
 
 
 func _worth(uid: String, wounds: int) -> int:
@@ -603,7 +606,7 @@ func _turn_melee() -> void:
 	_stab_best()
 
 
-## Ищет врага, у которого за спиной преграда: толкнул — добил вторым действием. Нет такого — толкает к ней.
+## Ищет врага, у которого за спиной преграда: толкнул — добил. Нет такого — толкает к ней.
 func _turn_push() -> void:
 	if _held():
 		return
@@ -791,10 +794,10 @@ func _options(cell: Vector2i, second: bool) -> Array[Array]:
 	for uid: String in _foes():
 		out.append([_stab_worth(uid, cell), "stab", uid])
 		out.append([_throw_worth(uid, cell) * 9 / 10, "throw", uid])
-		if second and _throw_worth(uid, cell) == 0 and int(WorldState.items["knives"]) > 1 \
+		if second and _throw_worth(uid, cell) <= STOPPED and int(WorldState.items["knives"]) > 1 \
 				and CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)) and CombatStrikes.throw_zone(uid, "precise") > 0.0:
 			out.append([_worth(uid, 1) * aim / 200, "aim", uid])  # откроет — вторым действием добавит
-		if Combat.handles(PUSH) and second and _push_gain(uid, cell) > 0:
+		if Combat.handles(PUSH) and _push_gain(uid, cell) > 0 and (second or CombatPush.outcome(c, uid, cell)["free"]):
 			out.append([_worth(uid, 2) * 9 / 10 + _push_gain(uid, cell), "push", uid])
 		for item: String in CombatStrikes.throwables():
 			if item != Combat.KNIFE_ITEM and CombatStrikes.can_hit_from(c, cell, Combat.pos(c, uid)):

@@ -1,7 +1,7 @@
 class_name PushPreview
 extends Control
-## Прогноз толчка (#642): силуэт врага там, куда он отлетит, знак над тем, кто откроется, и рядом — что свой ход он
-## не бьёт (#679). Показан, пока
+## Прогноз толчка (#642): силуэт врага там, куда он отлетит, знак над тем, кто откроется, рядом — что свой ход он
+## не бьёт (#679), над Ноем — что действие останется (#706). Показан, пока
 ## курсор на враге рядом или на кнопке «Толкнуть». Считает CombatPush.outcome — та же функция, что сам толчок.
 
 const LIFT: Vector3 = Vector3(0, 1.75, 0)
@@ -72,6 +72,8 @@ func _draw() -> void:
 		_open_sign(camera, CombatGrid.center(_plan["to"]))
 	if _plan["other"] != "" and Combat.noah_sees(str(_plan["other"])):
 		_open_sign(camera, CombatGrid.center(Combat.pos(c, _plan["other"])))
+	if _plan["free"]:  # у Ноя действие останется (#706)
+		UiSigns.stamp(self, "action", camera.unproject_position(CombatGrid.center(CombatGrid.noah(c)) + LIFT), 24.0, UiSigns.JADE)
 	if _plan["burns"]:
 		UiSigns.stamp(self, "flame", to + Vector2.UP * 34.0, 24.0, UiSigns.RED)
 	elif Combat.oil_at(c, _plan["behind"]) and not hard:

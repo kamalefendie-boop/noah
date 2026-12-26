@@ -50,7 +50,7 @@ func _do(cmd: String) -> void:
 func _push(uid: String = "g") -> Dictionary:
 	var plan: Dictionary = CombatPush.outcome(c, uid)
 	_do("cpush:" + uid)
-	assert_true(bool(c["acted"]))
+	assert_eq(bool(c["acted"]), not bool(plan["free"]), "в преграду — действие остаётся")
 	assert_eq(CombatForce.left(c), CombatForce.FULL, "сил не тратит")
 	assert_eq(Combat.pos(c, uid), plan["to"], "встал, где обещали")
 	assert_eq(CombatOpen.state(c, uid) != "", bool(plan["open"]), "открыт, если обещали")
@@ -125,14 +125,36 @@ func test_a_big_one_moves_only_when_open_or_from_behind() -> void:
 		assert_eq(CombatPush.outcome(c, "g")["kind"], CombatPush.MOVED, "сзади — можно")
 
 
-func test_push_then_second_action_finishes_him() -> void:
+func test_push_into_an_obstacle_then_a_free_stab_finishes_him() -> void:
 	_fight({"wounds_max": 2, "armor": "light"}, [_unit("h", BEHIND)])
 	assert_eq(CombatStrikes.noah_blow(c, "g"), 0, "готового в лёгкой броне нож не берёт")
 	_push()
-	assert_true(Combat.can_stab("g"), "второе действие — по открытому")
 	_do("cstab:g")
 	assert_eq(str(c["units"]["g"]["out"]), "dead")
-	assert_eq(CombatForce.left(c), CombatForce.FULL - CombatForce.N["second"])
+	assert_eq(CombatForce.left(c), CombatForce.FULL, "толчок в преграду действия не отнял (#706)")
+	assert_true(bool(c["acted"]))
+
+
+## Раз за ход: второй толчок в преграду — уже действие, а после действия — второе, за силы.
+func test_only_one_push_a_turn_is_free() -> void:
+	_fight({}, [_unit("h", BEHIND)])
+	assert_true(CombatPush.outcome(c, "g")["free"])
+	_push()
+	assert_false(CombatPush.outcome(c, "g")["free"])
+	_push()
+	assert_true(bool(c["acted"]))
+	assert_eq(Combat.normalize(c)["shoved"], c["shoved"], "сохранение помнит")
+	c["turn"] = int(c["turn"]) + 1
+	assert_false(CombatPush.outcome(c, "g")["free"], "действие уже потрачено")
+	c["acted"] = false
+	assert_true(CombatPush.outcome(c, "g")["free"], "новый ход")
+
+
+func test_a_push_into_the_open_still_costs_the_action() -> void:
+	_fight()
+	assert_false(CombatPush.outcome(c, "g")["free"])
+	_push()
+	assert_true(bool(c["acted"]))
 
 
 func test_refusals_cost_nothing() -> void:

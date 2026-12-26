@@ -94,7 +94,7 @@ func test_sneak_and_slip_limit_preview() -> void:
 
 func test_knife_forecast_matches_the_throw() -> void:
 	var unit: Dictionary = WorldState.combat["units"]["far"]
-	assert_eq(Forecast.knife("far","body"), {}, "лёгкая броня, готов — не возьмёт")
+	assert_eq(Forecast.knife("far","body"), {"wounds": 0, "killed": false, "lost": true, "open": false}, "лёгкая броня, готов — только собьёт удар")
 	assert_eq(Forecast.knife("far","precise"), {"wounds": 0, "killed": false, "lost": false, "open": true})
 	unit["armor"] = "none"
 	var forecast: Dictionary = Forecast.knife("far","body")

@@ -71,6 +71,7 @@ func test_zero_zone_refuses_knife_without_spending_an_action_or_opening_the_stri
 	watch_signals(hud)
 	hud._refresh_combat()
 	assert_string_contains(hud.combat_bar.text, "F — поворот телом")
+	_u("g")["lost"] = 1  # удар уже сбит: второй нож ничего не даст
 	assert_true(Combat.can_target_throw("g"))
 	assert_false(Combat.can_throw("g"))
 	assert_eq(Combat.throw_zone("g"), 0.0)
@@ -91,10 +92,10 @@ func test_thrown_knife_follows_its_own_row_of_the_table() -> void:
 			_fight([_goblin("g", [12, 18], 0 if open else 4, {"armor": armor})], Vector2i(9, 18), 0)
 			var told: int = CombatStrikes.throw_wounds(WorldState.combat, "g")
 			assert_eq(told, CombatOpen.wounds("throw", armor, open), armor)
-			assert_eq(Combat.throw_zone("g"), -1.0 if told > 0 else 0.0, "обычный бросок полосы не знает")
+			assert_eq(Combat.throw_zone("g"), -1.0, "обычный бросок полосы не знает")
 			_do("cthrow:g,body,miss")
-			assert_eq([int(_u("g")["wounds"]), int(_u("g")["lost"])], [told, mini(told, 1)], "%s, открыт: %s" % [armor, open])
-			assert_eq(int(WorldState.items["knives"]), 3 if told > 0 else 4, "не возьмёт — нож остаётся")
+			assert_eq([int(_u("g")["wounds"]), int(_u("g")["lost"])], [told, 1], "%s, открыт: %s — удар сбит всегда (#706)" % [armor, open])
+			assert_eq(int(WorldState.items["knives"]), 3)
 			after_each()
 			before_each()
 
@@ -102,8 +103,12 @@ func test_thrown_knife_follows_its_own_row_of_the_table() -> void:
 func test_a_throw_never_finishes_the_ready_one() -> void:
 	_fight([_goblin("g", [12, 18], 4)], Vector2i(9, 18), 0)
 	_u("g")["wounds"] = int(_u("g")["wounds_max"]) - 1
-	assert_false(Combat.can_throw("g"), "готов — последнюю рану только вблизи")
-	assert_true(Combat.can_throw("g", "knife", "precise"), "но открыть можно")
+	assert_true(Combat.can_throw("g", "knife", "precise"), "открыть можно")
+	_do("cthrow:g,body,auto")
+	assert_eq([str(_u("g")["out"]), int(_u("g")["lost"])], ["", 1], "готов — последнюю рану только вблизи, но удар сбит (#706)")
+	assert_eq(WorldState.combat["knives"].size(), 1, "нож у его ног")
+	WorldState.combat["acted"] = false
+	assert_false(Combat.can_throw("g"), "сбивать больше нечего")
 	_u("g")["open"] = "pushed"
 	_do("cthrow:g,body,auto")
 	assert_eq(str(_u("g")["out"]), "dead", "открытого — добивает")
