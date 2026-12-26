@@ -264,7 +264,29 @@
       "issue": 679,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-733f1fce8ed5b04f",
+      "areas": [
+        "core/combat_push.gd",
+        "core/combat_ai.gd",
+        "core/combat_noah.gd",
+        "core/combat_blows.gd",
+        "core/combat.gd",
+        "scenes/push_preview.gd",
+        "scenes/action_preview.gd",
+        "scenes/battle_forecast.gd",
+        "scenes/combat_hud.gd",
+        "data/grey/deaths.json",
+        "data/grey/skills.json",
+        "data/arc1/deaths.json",
+        "data/arc1/skills.json",
+        "tests/test_combat_audit_12_26.gd",
+        "tests/test_combat_audit_12_26.gd.uid",
+        "tests/test_combat_stance.gd",
+        "tests/test_battle_forecast.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-26T17:36:28+00:00"
     },
     "NO-686": {
       "title": "Включить беды в «Сроке»: места, засада, тесты",
