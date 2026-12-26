@@ -410,6 +410,8 @@
         "core/combat_chase.gd",
         "core/combat_lessons.gd",
         "data/combat.json",
+        "data/srok/combats/prologue_edge.json",
+        "data/grey/combats/prologue_edge.json",
         "scenes/battle_forecast.gd",
         "scenes/battle_reach.gd",
         "scenes/push_preview.gd",
@@ -427,12 +429,13 @@
         "tests/test_session_log.gd",
         "tests/test_combat_force.gd",
         "tests/test_combat_ai.gd",
+        "tests/test_battle_forecast.gd",
         "tests/test_fight_sim.gd",
         "tests/test_prologue_fight.gd",
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T22:08:20+00:00"
+      "updated": "2026-12-26T22:18:02+00:00"
     }
   }
 }
