@@ -302,22 +302,15 @@
         "core/combat_ai.gd",
         "core/combat_memory.gd",
         "scenes/battle_reach.gd",
-        "scenes/fight_warnings.gd",
-        "scenes/combat_cells.gd",
         "scenes/main.gd",
-        "tools/fight_sim_styles.gd",
         "tests/test_combat_stance.gd",
         "tests/test_combat_stance.gd.uid",
-        "tests/test_combat.gd",
-        "tests/test_combat_ai.gd",
         "tests/test_combat_force.gd",
-        "tests/test_combat_tell.gd",
         "tests/test_battle_reach.gd",
-        "tests/test_scene.gd",
-        "tests/test_fight_sim.gd"
+        "tests/test_combat_intent.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T12:58:20+00:00",
+      "updated": "2026-12-26T12:58:32+00:00",
       "slot": true
     },
     "NO-679": {
