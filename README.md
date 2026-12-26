@@ -36,4 +36,4 @@
 | [NO-689](https://github.com/kamalefendie-boop/noah/issues/689) | Опрокинутая бочка: лежит на боку, лужа видна (Codex) | Свободно | — |  |
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно · ждёт NO-687 | — |  |
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно · ждёт NO-687 | — |  |
-| [NO-699](https://github.com/kamalefendie-boop/noah/issues/699) | Новый меч Хорста и Латника | Свободно | — |  |
+| [NO-699](https://github.com/kamalefendie-boop/noah/issues/699) | Новый меч Хорста и Латника | В работе | agent-a69b70d604d43196 | assets/weapons/sword.glb, assets/weapons/sword.glb.import, impact/patina.gd, scenes/cast_equipment.gd, burin/gear.gd, tools/art/weapons, tests/test_sword_model.gd, tests/test_sword_model.gd.uid |

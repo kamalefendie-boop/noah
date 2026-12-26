@@ -307,7 +307,20 @@
       "issue": 699,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-a69b70d604d43196",
+      "areas": [
+        "assets/weapons/sword.glb",
+        "assets/weapons/sword.glb.import",
+        "impact/patina.gd",
+        "scenes/cast_equipment.gd",
+        "burin/gear.gd",
+        "tools/art/weapons",
+        "tests/test_sword_model.gd",
+        "tests/test_sword_model.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-26T20:56:39+00:00"
     }
   }
 }
