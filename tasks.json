@@ -330,7 +330,21 @@
       "issue": 681,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "core/troubles.gd",
+        "core/troubles_state.gd",
+        "data/troubles.json",
+        "core/orders.gd",
+        "core/perception.gd",
+        "scenes/day_tasks.gd",
+        "scenes/wayfinding.gd",
+        "docs/decisions/2026-12-14-karkas.md",
+        "tests/test_troubles.gd"
+      ],
+      "note": "",
+      "updated": "2026-12-26T13:31:36+00:00"
     }
   }
 }
