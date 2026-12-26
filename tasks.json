@@ -239,7 +239,7 @@
       "issue": 673,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "blocked",
       "owner": "codex-b2c7d5e605c46149",
       "areas": [
         "scenes/pot_smoke.gd",
@@ -260,8 +260,8 @@
         "assets/fx/fx_billows_wisp.png",
         "assets/fx/fx_billows_wisp.png.import"
       ],
-      "note": "",
-      "updated": "2026-12-26T16:22:31+00:00"
+      "note": "5be66624 локально. GUT 2378/2378. Видео ждёт одобрения автора до слияния.",
+      "updated": "2026-12-26T16:23:20+00:00"
     },
     "NO-676": {
       "title": "Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны",
