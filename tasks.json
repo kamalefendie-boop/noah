@@ -209,17 +209,24 @@
       "areas": [
         "scenes/battle_reach.gd",
         "scenes/battle_marks.gd",
+        "scenes/combat_cells.gd",
         "scenes/fight_panel.gd",
+        "scenes/fight_warnings.gd",
+        "scenes/fight_warnings.gd.uid",
         "scenes/sign_tips.gd",
+        "scenes/noah_face.gd",
+        "scenes/main.gd",
         "core/death_chain.gd",
         "data/death_chain.json",
-        "core/combat_open.gd",
         "core/combat_strikes.gd",
         "tests/test_battle_reach.gd",
-        "tests/test_death_chain.gd"
+        "tests/test_death_chain.gd",
+        "tests/test_fight_warnings.gd",
+        "tests/test_fight_warnings.gd.uid",
+        "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T00:12:07+00:00"
+      "updated": "2026-12-26T00:14:17+00:00"
     },
     "NO-649": {
       "title": "Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex)",
