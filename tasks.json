@@ -364,7 +364,7 @@
       "issue": 700,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "scenes/tutorial_focus.gd",
@@ -378,9 +378,10 @@
         "docs/code-notes.md",
         "docs/index.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T21:45:51+00:00",
-      "slot": true
+      "note": "Замок обучения; вид — автору до слияния",
+      "updated": "2026-12-26T21:45:54+00:00",
+      "slot": true,
+      "pr": 705
     },
     "NO-701": {
       "title": "Интеграция боевой панели навыков и выбора оружия",
