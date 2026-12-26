@@ -246,7 +246,12 @@
         "core/combat_noah.gd",
         "core/combat_blows.gd",
         "core/combat.gd",
+        "core/combat_dodge.gd",
+        "core/combat_schema.gd",
+        "core/combat_strikes.gd",
         "scenes/push_preview.gd",
+        "scenes/dodge_prompt.gd",
+        "scenes/battle_reach.gd",
         "scenes/action_preview.gd",
         "scenes/battle_forecast.gd",
         "scenes/combat_hud.gd",
@@ -258,10 +263,12 @@
         "tests/test_combat_audit_12_26.gd.uid",
         "tests/test_combat_stance.gd",
         "tests/test_battle_forecast.gd",
-        "tests/test_prologue_fight.gd"
+        "tests/test_battle_reach.gd",
+        "tests/test_prologue_fight.gd",
+        "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T17:54:27+00:00"
+      "updated": "2026-12-26T17:58:14+00:00"
     },
     "NO-686": {
       "title": "Включить беды в «Сроке»: места, засада, тесты",
