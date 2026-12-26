@@ -271,29 +271,6 @@
       "slot": true,
       "pr": 693
     },
-    "NO-686": {
-      "title": "Включить беды в «Сроке»: места, засада, тесты",
-      "issue": 686,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-864c8a764cfd3b92",
-      "areas": [
-        "data/srok",
-        "core/troubles.gd",
-        "tests/test_srok.gd",
-        "tests/test_srok_chase.gd",
-        "tests/test_srok_troubles.gd",
-        "docs/code-notes.md",
-        "docs/index.md",
-        "claude.md"
-      ],
-      "note": "Беды включены в «Сроке», снимки без бед; автор разрешил влить",
-      "updated": "2026-12-26T18:44:29+00:00",
-      "slot": true,
-      "pr": 697,
-      "merging": true
-    },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
       "issue": 687,
