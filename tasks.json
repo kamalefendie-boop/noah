@@ -421,9 +421,10 @@
         "docs/world-system.md"
       ],
       "note": "c3c91c507; GUT 2445/2445 до перебазирования, ждём CI",
-      "updated": "2026-12-26T23:13:48+00:00",
+      "updated": "2026-12-26T23:37:49+00:00",
       "slot": true,
-      "pr": 709
+      "pr": 709,
+      "merging": true
     }
   }
 }
