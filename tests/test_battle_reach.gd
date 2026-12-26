@@ -132,10 +132,16 @@ func test_forces_run_out_in_turn_order() -> void:
 	c["queue"] = [Combat.NOAH, "b", "a", "h"]
 	c["qi"] = 0
 	c["noah_force"] = CombatForce.N["dodge_new"] + CombatForce.N["dodge_known"]
-	assert_eq(_answers(me, "a"), ["b:dodge", "a:dodge", "h:none"], "второй такой же удар уже знаком и дешевле, на третьего сил нет")
-	assert_eq(_answers(me + Vector2i.UP, "b", 1), ["b:dodge", "a:none", "h:none"].slice(0, 3), "силы на рывок — уже не на уворот")
+	assert_eq(_answers(me, "a"), ["b:dodge", "a:none", "h:none"], "увидел, но цел — второй такой же удар стоит столько же (#676)")
+	assert_eq(_answers(me + Vector2i.UP, "b", 1), ["b:dodge", "a:none", "h:none"], "силы на рывок — уже не на уворот")
+	c["noah_force"] = CombatForce.N["dodge_known"]
+	assert_eq(_answers(me, "c"), ["b:none", "a:dodge", "h:none"], "первый ранил — такой же удар уже знаком")
 	c["noah_force"] = 0
-	assert_eq(_answers(me, "c"), ["b:none", "a:none", "h:none"], "сил нет — открыт")
+	assert_eq(_answers(me, "d"), ["b:none", "a:none", "h:none"], "сил нет — открыт")
+	CombatDodge.learn(c, "a")
+	Head.total_lives += 1
+	c["noah_force"] = CombatForce.N["dodge_known"] * 2
+	assert_eq(_answers(me, "e"), ["b:dodge", "a:dodge", "h:none"], "видел в прошлой жизни — дешевле с первого раза")
 
 
 func test_an_arrow_and_the_back_cannot_be_dodged() -> void:

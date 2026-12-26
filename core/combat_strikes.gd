@@ -551,6 +551,8 @@ static func provoke(c: Dictionary, mover: String) -> void:
 			return
 		if can_react(c, a) and threatens(c, a, mover) and not busy(c, a, mover):
 			react(c, a, mover, "бьёт вне очереди")
+			if CombatDodge.is_asking():
+				c["blow"]["parting"] = true
 
 
 ## mover вошёл в клетку: кто держит зону и раньше его не доставал, а теперь достаёт и видит, — бьёт.
@@ -705,6 +707,8 @@ static func land(c: Dictionary, uid: String, target: String, cause: String = "",
 		return
 	if target == Combat.NOAH and n >= Combat.wounds_left(c, Combat.NOAH) and _intercept(c, uid):
 		return
+	if target == Combat.NOAH:
+		CombatDodge.learn(c, uid, true)
 	if target == Combat.NOAH and n >= Combat.wounds_left(c, Combat.NOAH):
 		_note_death(c, uid, short)
 	_wound(c, target, n, uid, false, cause)

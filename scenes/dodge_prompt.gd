@@ -85,7 +85,7 @@ func _draw() -> void:
 	if hover.x >= 0:
 		UiSigns.arrow(self, me, _middle(hover), FREE)
 	# Знакомый удар: промахнётся — и открыт.
-	if CombatDodge.known(c, by):
+	if CombatDodge.opens(c, by):
 		UiSigns.stamp(self, "open", from + Vector2.UP * 92.0, 26.0, FREE)
 
 
