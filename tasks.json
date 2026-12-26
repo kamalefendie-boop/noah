@@ -180,10 +180,16 @@
         "intaglio/noah_skin.gdshaderinc",
         "intaglio/noah_skin.gdshaderinc.uid",
         "intaglio/hero.gdshader",
-        "assets/characters/noah/pose.json"
+        "assets/characters/noah/pose.json",
+        "scenes/noah_figure.gd",
+        "scenes/fall_floor.gd",
+        "tests/test_noah_hands.gd",
+        "tests/test_noah_model.gd",
+        "intaglio/style.gd",
+        "engraving/line.gdshader"
       ],
       "note": "Локально 3d677cd9 на 42782ae9. GUT 2171/2171. Видео и 10 сравнений в look579. Ждём просмотра автора перед публикацией.",
-      "updated": "2026-12-26T14:49:19+00:00"
+      "updated": "2026-12-26T14:49:43+00:00"
     },
     "NO-624": {
       "title": "Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex)",
