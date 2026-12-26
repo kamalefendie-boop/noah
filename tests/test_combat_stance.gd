@@ -109,7 +109,7 @@ func test_ambush_keeps_the_side_the_player_chose() -> void:
 func test_does_not_turn_to_the_one_hiding() -> void:
 	_fight([_foe("g", Vector2i(4, 18), {"dir": EAST})])
 	c["units"]["g"]["hidden"] = true
-	assert_false(CombatNoah._around(c).has("g"), "затаился — Ной о нём не узнает")
+	assert_false(CombatNoah.around(c).has("g"), "затаился — Ной о нём не узнает")
 
 
 # --- конец хода и боя ---------------------------------------------------------------

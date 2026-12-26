@@ -152,6 +152,12 @@
 			"noah": "Он выставил меня перед собой.",
 			"way": "blade"
 		},
+		"embers": {
+			"heavy": false,
+			"label": "угли",
+			"noah": "Угли под ногами. Я сам их рассыпал.",
+			"way": "fire"
+		},
 		"unseen_blow": {
 			"heavy": false,
 			"label": "удар из темноты",

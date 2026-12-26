@@ -64,6 +64,12 @@ static func sweep(c: Dictionary, uid: String, target: String) -> void:
 			graze(c, uid, id)
 
 
+## Заденет ли свой удар сильного по соседу и Ноя.
+static func grazes_noah(c: Dictionary, uid: String, target: String) -> bool:
+	return own(c, uid) != "" and Combat.active(c, Combat.NOAH) \
+			and swing(c, uid, Combat.pos(c, target)).has(CombatGrid.noah(c))
+
+
 ## Замах достал того, в кого не метили. Своего за это не невзлюбят: драки внутри стороны нет.
 static func graze(c: Dictionary, by: String, id: String) -> void:
 	if id == Combat.NOAH:

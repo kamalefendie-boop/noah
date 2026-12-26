@@ -34,7 +34,7 @@ func threats(cell: Vector2i, key: String, spend: int = 0, heading: int = -1) -> 
 				out.append({"uid": uid, "from": Combat.pos(c, uid), "shot": _shoots(c, uid), "stands": stands})
 		var foes: Array[String] = _visible_enemies(c, true)
 		_answer(c, out, cell, CombatForce.left(c) - spend,
-				CombatNoah.stance(c, cell, WorldState.noah_heading if heading < 0 else heading, foes))
+				CombatNoah.stance(c, cell, WorldState.noah_heading if heading < 0 else heading, foes), foes)
 		_answers[cell] = out
 	return _answers[cell]
 
@@ -48,28 +48,70 @@ static func _by_turn(c: Dictionary, ids: Array) -> Array:
 	return ids
 
 
-## Ответы по очереди: силы тратятся. Не хватило сил — удар ранит, и второй такой же уже знаком (#676).
-## Правила — CombatDodge.
-static func _answer(c: Dictionary, list: Array[Dictionary], cell: Vector2i, force: int, heading: int) -> void:
+## Чем плоха клетка cell, если уйти на неё от удара (#679): кто-то из видимых врагов до хода Ноя придёт в спину —
+## «open», ударит, а замаха не увидеть, — «unseen»; пусто — от всех можно уйти. Коды — знаки UiSigns.
+static func danger_after(cell: Vector2i) -> String:
+	var out: String = ""
+	var c: Dictionary = WorldState.combat
+	if not CombatDodge.is_asking():
+		return out
+	var from: Vector2i = Combat.pos(c, CombatDodge.striker())
+	var next: Array[String] = CombatNoah.before_noah(c, _visible_enemies(c))
+	var heading: int = CombatNoah.after_dodge(c, cell, from, next, _visible_enemies(c, true))
+	for i: int in next.size():
+		var stands: Dictionary = _stands(c, next[i], _walk(c, next[i], next.slice(0, i)), cell)
+		for at: Vector2i in ([] if stands.is_empty() else _likely(c, next[i], stands, cell, heading)):
+			if CombatStrikes.side_of(cell, heading, at) == "back":
+				return "open"
+			if not _shoots(c, next[i]) and not _seen(c, next[i], at, cell, heading):
+				out = "unseen"
+	return out
+
+
+## Ответы по очереди: силы тратятся, а увернувшись, Ной стоит уже на соседней клетке и смотрит иначе (#679):
+## следующему обещаем ответ, если хоть откуда-то он есть. Правила — CombatDodge.
+func _answer(c: Dictionary, list: Array[Dictionary], cell: Vector2i, force: int, heading: int, foes: Array[String]) -> void:
 	var stuck: bool = str(CombatOpen.state(c, Combat.NOAH)) not in ["", "spent"]
 	var smoky: bool = Combat.smoke_between(c, cell, cell)
-	var learned: Array[String] = []
-	for t: Dictionary in list:
+	var places: Dictionary = {cell: heading}  # где Ной может стоять к этому удару и куда смотреть
+	var moved: Dictionary = {}
+	for i: int in list.size():
+		var t: Dictionary = list[i]
 		var uid: String = t["uid"]
 		t["answer"] = SHOT if t["shot"] else NONE
 		if t["shot"] or stuck:
 			continue
 		var kinds: Array = _kinds(c, uid)
-		var known: bool = not smoky and kinds.all(func(k: String) -> bool:
-			return learned.has(k) or CombatDodge.knows(k))
+		var known: bool = not smoky and kinds.all(CombatDodge.knows)
 		var cost: int = CombatForce.N["dodge_known" if known else "dodge_new"]
 		if force < cost:
-			if not smoky and kinds.size() == 1:
-				learned.append(kinds[0])
 			continue
-		if not _may_dodge(c, uid, t["stands"], cell, heading):
+		var next: Array[String] = []
+		next.assign(list.slice(i + 1).map(func(o: Dictionary) -> String: return o["uid"]))
+		var after: Dictionary = {}
+		var maybe: bool = false  # обещать нельзя, но уйти, может, и придётся — и силы уйдут
+		for at: Vector2i in places:
+			var stands: Dictionary = t["stands"] if at == cell else _stands(c, uid, _spots[uid], at)
+			if stands.is_empty():
+				after[at] = places[at]  # сюда он не достанет
+				continue
+			var spots: Array = _likely(c, uid, stands, at, places[at])
+			var good: Array = spots.filter(_dodges.bind(c, uid, at, int(places[at])))
+			maybe = maybe or not good.is_empty()
+			if good.size() == spots.size():  # откуда бы он ни ударил
+				if next.is_empty():
+					after[at] = places[at]  # следующих нет — где он встанет, уже неважно
+					break
+				var from: Vector2i = spots[0]
+				moved[uid] = from
+				for to: Vector2i in _rooms(c, uid, from, at):
+					if not after.has(to):
+						after[to] = CombatNoah.after_dodge(c, to, from, next, foes, moved)
+		if maybe or not after.is_empty():
+			force -= cost
+		if after.is_empty():
 			continue
-		force -= cost
+		places = after
 		t["answer"] = DODGE
 
 
@@ -79,31 +121,34 @@ static func _kinds(c: Dictionary, uid: String) -> Array:
 	return own if not own.is_empty() else [CombatMemory.weapon_kind(c, uid)]
 
 
-## Увернётся ли, откуда бы враг ни ударил: замах виден, не в спину и есть куда уйти. Место для удара враг берёт
-## ближайшее (CombatAI._best_spot), обходчик — ближайшее из тех, где Ной его не видит.
-static func _may_dodge(c: Dictionary, uid: String, stands: Dictionary, cell: Vector2i, heading: int) -> bool:
+## Откуда враг скорее ударит: место он берёт ближайшее (CombatAI._best_spot), обходчик — ближайшее из тех, где
+## Ной его не видит.
+static func _likely(c: Dictionary, uid: String, stands: Dictionary, cell: Vector2i, heading: int) -> Array:
 	var pool: Array = stands.keys()
 	if str(c["units"][uid]["style"]) == "flanker":
 		var unseen: Array = pool.filter(func(from: Vector2i) -> bool: return not CombatGrid.sees(c, cell, heading, from))
 		if not unseen.is_empty():
 			pool = unseen
 	var least: int = pool.map(func(from: Vector2i) -> int: return int(stands[from])).min()
-	return pool.all(func(from: Vector2i) -> bool:
-		return int(stands[from]) > least or CombatStrikes.side_of(cell, heading, from) != "back" \
-				and _seen(c, uid, from, cell, heading) and _room(c, uid, from, cell))
+	return pool.filter(func(from: Vector2i) -> bool: return int(stands[from]) == least)
 
 
-## Увидит ли Ной замах с этой клетки: на своём месте — как сейчас, на новом — тем же взглядом по ходу.
+## Увернётся ли, если бьют с from: замах виден, не в спину и есть куда уйти.
+static func _dodges(from: Vector2i, c: Dictionary, uid: String, cell: Vector2i, heading: int) -> bool:
+	return CombatStrikes.side_of(cell, heading, from) != "back" \
+			and _seen(c, uid, from, cell, heading) and not _rooms(c, uid, from, cell).is_empty()
+
+
+## Увидит ли Ной замах с from, стоя на cell лицом по heading: рядом и не за спиной — видно всегда.
 static func _seen(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i, heading: int) -> bool:
 	if Combat.bush_conceals(c, Combat.NOAH, uid, cell, from):
 		return false
-	if cell == CombatGrid.noah(c):
-		return Combat.noah_sees_cell(c, from)
-	return Rules.dist(cell, from) <= 1 or CombatGrid.sees(c, cell, heading, from)  # рядом и не за спиной — видно
+	return Rules.dist(cell, from) <= 1 or CombatGrid.sees(c, cell, heading, from) and not Combat.smoke_between(c, cell, from)
 
 
-## Есть ли куда уйти с cell, если бьют с from. Условия — как в CombatDodge.cells.
-static func _room(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i) -> bool:
+## Куда уйти с cell, если бьют с from. Условия — как в CombatDodge.cells.
+static func _rooms(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
 	var taken: Array[Vector2i] = Forecast.visible_occupied(c)
 	taken.erase(Combat.pos(c, uid))
 	taken.append(from)
@@ -111,12 +156,12 @@ static func _room(c: Dictionary, uid: String, from: Vector2i, cell: Vector2i) ->
 	for d: Vector2i in WorldState.DIRS:
 		var to: Vector2i = cell + d
 		if taken.has(to) or under.has(to) or not CombatGrid.walkable(to, c) or Combat.oil_at(c, to) or Combat.embers_at(c, to) \
-				or str(c["zone"]) != "" and not Rules.in_zone(CombatGrid.world(to, c), str(c["zone"])):
+				or CombatDodge.leaves(c, cell, to):
 			continue
 		var corners: Array[Vector2i] = [cell + Vector2i(d.x, 0), cell + Vector2i(0, d.y)]
 		if d.x == 0 or d.y == 0 or corners.all(func(k: Vector2i) -> bool: return CombatGrid.walkable(k, c) and not taken.has(k)):
-			return true
-	return false
+			out.append(to)
+	return out
 
 
 ## Видит ли Ной хоть одного врага: без них «никто не достанет» говорить нечестно.

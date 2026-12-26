@@ -188,6 +188,8 @@ static func noah_throw(uid: String, part: String, result: String, item: String) 
 			Trace.write("blocked", ["cthrow", "no_zone"])  # нож не возьмёт (U14а): ни полосы, ни траты ножа
 		return
 	var c: Dictionary = WorldState.combat
+	if not CombatNoah.face(c, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid))):
+		return
 	CombatLessons.note(c, uid, "throw")  # урок начального боя (#215): только отметка в голове
 	if bool(c["acted"]) and bool(c["second_knife"]):
 		c["second_knife"] = false  # второй нож того же действия
@@ -246,10 +248,6 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 	_wound(c, uid, blow, Combat.NOAH if reveal else "", true)
 	Combat.knife_event["killed"] = str(u["out"]) == "dead"
 	CombatFatigue.knock(c, uid)
-	if not reveal and str(u["out"]) == "dead" and str(u["npc"]) != "":
-		Growth.on_kill(str(u["npc"]))  # бросок из укрытия: жертва не знает, Ной — знает
-	if not reveal and str(u["out"]) == "dead" and _ours_person(u) != "":
-		Witnesses.crime(_ours_person(u), CombatGrid.world(cell, c), true, _npc_witnesses(c, uid), false)
 	if str(u["out"]) == "":
 		u["lost"] = 1  # рана от броска: до конца своего хода не бьёт
 
@@ -271,10 +269,11 @@ static func noah_stab(uid: String) -> void:
 	if not can_stab(uid):
 		return
 	var c: Dictionary = WorldState.combat
+	if not CombatNoah.face(c, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid))):
+		return
 	Combat.spend_action(c)
 	CombatLessons.note(c, uid, "stab")  # урок начального боя (#215): только отметка в голове
-	Combat.turn(c, Combat.NOAH, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid)))
-	if Combat.active(c, Combat.NOAH) and Combat.active(c, uid):
+	if Combat.active(c, uid):
 		_noah_hit(c, uid)
 
 
@@ -373,7 +372,7 @@ static func burn(c: Dictionary, target: String) -> void:
 	WorldState.noah_wounds += Combat.WOUND_HALVES
 	Combat.tell("Ной обжёгся об угли", Combat.NOAH, "ранен")
 	if WorldState.noah_wounds >= Combat.NOAH_WOUNDS_MAX and bool(c["noah"]):
-		DeathMark.mark(Combat.fallback_cause(), DeathMark.NO_CELL, "")
+		DeathMark.mark(Combat.BURN_CAUSE, DeathMark.NO_CELL, "")
 
 
 static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_hand: bool, intercepted: bool = false) -> void:
@@ -419,7 +418,8 @@ static func _wound_unit(c: Dictionary, target: String, n: int, by: String, noah_
 		else:
 			Combat.tell("%s убит" % u["name"], target, "убит")
 		CombatHolds.release(c, target)
-		if by == Combat.NOAH and _ours_person(u) != "":
+		# Нож, бросок из укрытия или огонь (#679): жертва может и не знать, кто её убил, — Ной знает.
+		if (by == Combat.NOAH or noah_hand) and _ours_person(u) != "":
 			Growth.on_kill(str(u["npc"]))  # безымянный свой — жестокость без обиды
 			Witnesses.crime(_ours_person(u), CombatGrid.world(Combat.pos(c, target), c), true, _npc_witnesses(c, target))
 		_loud(c, Combat.pos(c, target), Combat.NOAH if noah_hand else by, true)
@@ -457,13 +457,15 @@ static func _mark_avengers(c: Dictionary, victim: String) -> void:
 
 
 ## Может ли боец ответить вне очереди: в бою, дерётся, не открыт (лежит, сбит, выдохся), реакция за ход не потрачена,
-## действие не потеряно (ранен броском, «вздрогнул»). Ной — ещё и не затаившись и с ножом.
+## действие не потеряно (ранен броском, «вздрогнул»). Ной — ещё и не затаившись и с ножом. Стрелок вне очереди не
+## бьёт: из лука вплотную не ударить (#679).
 static func can_react(c: Dictionary, a: String) -> bool:
 	if a == Combat.NOAH:
 		return Combat.active(c, Combat.NOAH) and not bool(c["noah_reacted"]) and not WorldState.hidden \
 				and not bool(c["startled"]) and int(WorldState.items["knives"]) > 0 \
 				and CombatOpen.state(c, Combat.NOAH) == ""
-	if not Combat.active(c, a) or Combat.civilian(c, a) or CombatOpen.state(c, a) != "" or str(c["units"][a]["carry"]) != "":
+	if not Combat.active(c, a) or Combat.civilian(c, a) or CombatOpen.state(c, a) != "" or str(c["units"][a]["carry"]) != "" \
+			or str(c["units"][a]["ai"]) == "ranged":
 		return false  # руки заняты — тащит женщину
 	return not bool(c["units"][a]["reacted"]) and int(c["units"][a]["lost"]) <= 0
 
@@ -525,7 +527,7 @@ static func reactors(c: Dictionary) -> Array[String]:
 	return out
 
 
-## in_back — за поворот: удар в открытую спину, от него не увернуться.
+## in_back — удар в открытую спину, от него не увернуться. Удар вслед и за поворот — parting: ушёл — не открыл (#676).
 static func react(c: Dictionary, a: String, t: String, why: String, in_back: bool = false) -> void:
 	if a == Combat.NOAH:
 		c["noah_reacted"] = true
@@ -551,8 +553,7 @@ static func provoke(c: Dictionary, mover: String) -> void:
 			return
 		if can_react(c, a) and threatens(c, a, mover) and not busy(c, a, mover):
 			react(c, a, mover, "бьёт вне очереди")
-			if CombatDodge.is_asking():
-				c["blow"]["parting"] = true
+			CombatDodge.part(c)
 
 
 ## mover вошёл в клетку: кто держит зону и раньше его не доставал, а теперь достаёт и видит, — бьёт.
@@ -629,6 +630,7 @@ static func _intercept(c: Dictionary, attacker: String) -> bool:
 
 
 ## Удар бойца. По Ною, который видит удар и может уйти, — сперва вопрос (CombatDodge): удар встаёт до ответа.
+## Заденет Ноя краем замаха по соседу — тоже (#679), но только в свой ход: чужой ход на вопросе не встаёт.
 static func strike(c: Dictionary, uid: String, target: String, in_back: bool = false) -> void:
 	if Combat.down(c, uid):
 		return
@@ -644,6 +646,9 @@ static func strike(c: Dictionary, uid: String, target: String, in_back: bool = f
 		if cause == "" and not in_back and not _breaks_now(c, uid) and CombatDodge.asks(c, uid):
 			CombatDodge.ask(c, uid)
 			return
+	elif Combat.actor == uid and not _breaks_now(c, uid) and CombatBlows.grazes_noah(c, uid, target) and CombatDodge.asks(c, uid, target):
+		CombatDodge.ask(c, uid, target)
+		return
 	land(c, uid, target, cause)
 	CombatBlows.sweep(c, uid, target)
 
