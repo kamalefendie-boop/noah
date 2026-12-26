@@ -24,6 +24,8 @@ var _states_key: String = ""
 var _drawn: String = ""
 ## Удар по Ною ещё на экране: капли — прежние, пока не попадёт.
 var waiting: bool = false
+## Знаки на поле, которые нужны и тогда, когда мышь на кнопке (#646).
+var warnings: FightWarnings
 
 
 func setup(hud: Hud) -> void:
@@ -35,6 +37,8 @@ func setup(hud: Hud) -> void:
 	_count = count_label(0)
 	_count.position = Vector2(5, -1)
 	hud.throw_btn.add_child(_count)
+	warnings = FightWarnings.new(self, hud)
+	add_child(warnings)
 	_things = _row(8)
 	_states = _row(6)
 	resized.connect(_layout)
@@ -170,6 +174,12 @@ func force() -> Array[int]:
 	if c.is_empty():
 		return [0, 0, 0]
 	return [CombatForce.left(c), CombatForce.FULL, _force_cost(c)]
+
+
+## Щелчок заберёт последние силы: Ной останется открыт.
+func spends_last() -> bool:
+	var now: Array[int] = force()
+	return is_visible_in_tree() and now[2] > 0 and now[2] >= now[0]
 
 
 func _force_cost(c: Dictionary) -> int:

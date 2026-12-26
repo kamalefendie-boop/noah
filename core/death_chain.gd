@@ -9,6 +9,8 @@ extends RefCounted
 const FILE: String = "res://data/death_chain.json"
 ## Виды звеньев: поймал (поимка), донёс (донос дошёл), рубил всех на пути (в бою убил других до Ноя).
 const KINDS: Array[String] = ["caught", "reported", "rampage"]
+## Почему удар в бою стал смертельным (#646): о самом Ное, без имени.
+const STATES: Array[String] = ["spent", "exposed", "tired", "back", "down", "held"]
 
 ## Звенья текущего шага мира: [шаг, вид, кто, за что].
 static var _links: Array = []
@@ -61,7 +63,8 @@ static func how(d: Dictionary) -> String:
 		var a: Array = l
 		var why: String = reason(str(a[2])) if a.size() > 2 else ""
 		parts.append(str(_d.get(str(a[0]), "")).replace("{name}", who_name(str(a[1]))) + ("" if why == "" else " " + why))
-	return ", ".join(parts) + ". "
+	var text: String = ", ".join(parts)
+	return text.left(1).to_upper() + text.substr(1) + ". "
 
 
 ## За что поймали, словами Ноя: место («в шатре капитана»), дело («за делом: …») или донос (#620). Чего не знаем — пусто.
@@ -105,4 +108,7 @@ static func check() -> Array[String]:
 	for k: String in KINDS:
 		if not str(_d.get(k, "")).contains("{name}"):
 			errors.append("death_chain.json: %s — нужна строка с {name}" % k)
+	for k: String in STATES:
+		if str(_d.get(k, "")) == "":
+			errors.append("death_chain.json: %s — нужны слова" % k)
 	return errors

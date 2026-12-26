@@ -226,7 +226,7 @@ func update(hover_cell: Vector2i, playing: bool, overview: bool = false) -> Stri
 	threat_cell = hover_cell if hovering_move or (show_tiles and hover_cell == CombatGrid.noah()) else Vector2i(-1, -1)
 	threats = []
 	if threat_cell != Vector2i(-1, -1):
-		threats = _reach.threats(threat_cell, key)
+		threats = _reach.threats(threat_cell, key, int(forecast.get("force", 0)), int(forecast.get("heading", -1)))
 	var wanted: Dictionary[Vector2i, bool] = {}
 	if overview:
 		for cell: Vector2i in routes:

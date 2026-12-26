@@ -20,7 +20,7 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 	var me: Vector2i = CombatGrid.noah()
 	var move: Dictionary = cells.forecast
 	for t: Dictionary in cells.threats:
-		_reach_line(point(t["from"]), point(cells.threat_cell), bool(t["shot"]))
+		_reach_line(point(t["from"]), point(cells.threat_cell), t)
 	var knives: Vector2i = CombatNoah.pick_stand(cells.focus, cells.routes) if cells.focus.x >= 0 else Vector2i(-1, -1)
 	if knives.x >= 0 and move.is_empty():
 		UiSigns.stamp(canvas, "take", point(cells.focus) + Vector2.UP * 34 * scale, 24 * scale, JADE)
@@ -84,6 +84,15 @@ func paint(layer: Control, cam: Camera3D, cells: CombatCells) -> void:
 			_warning(point(me), point(source))
 
 
+## Конец хода под курсором (#646): кто достанет Ноя на его клетке.
+func paint_end(layer: Control, cam: Camera3D, threats: Array[Dictionary]) -> void:
+	canvas = layer
+	camera = cam
+	scale = clampf(layer.get_viewport_rect().size.y / 930.0, 0.8, 1.35)
+	for t: Dictionary in threats:
+		_reach_line(point(t["from"]), point(CombatGrid.noah()), t)
+
+
 ## Чем кончится действие с предметом — знаком (#609).
 const FIELD_SIGNS: Dictionary[String, String] = {
 	"oil": "oil", "smoke": "cloud", "down": "fall", "embers": "flame", "": "night"}
@@ -112,8 +121,10 @@ func _field(cells: CombatCells) -> void:
 
 
 ## Враг достанет Ноя здесь: тонкая линия от него, у выстрела — пунктир. Предупреждение о верном
-## ответном ударе (_warning) толще и со знаком.
-func _reach_line(from: Vector2, to: Vector2, shot: bool) -> void:
+## ответном ударе (_warning) толще и со знаком. Хватит сил увернуться — линия золотая и знак уворота (#646).
+func _reach_line(from: Vector2, to: Vector2, threat: Dictionary) -> void:
+	var shot: bool = threat["shot"]
+	var safe: bool = threat["answer"] == BattleReach.DODGE
 	var dir: Vector2 = from.direction_to(to)
 	var a: Vector2 = from + dir * 14 * scale
 	var b: Vector2 = to - dir * 20 * scale
@@ -123,7 +134,7 @@ func _reach_line(from: Vector2, to: Vector2, shot: bool) -> void:
 	var floor_y: float = canvas.get_viewport_rect().size.y - 118.0
 	if a.y > floor_y and b.y < floor_y:
 		a = b.lerp(a, (floor_y - b.y) / (a.y - b.y))
-	var tint: Color = Color(RED, 0.8)
+	var tint: Color = Color(GOLD if safe else RED, 0.8)
 	canvas.draw_line(a, b, Color(INK, 0.55), 4.0 * scale, true)
 	if shot:
 		canvas.draw_dashed_line(a, b, tint, 1.8 * scale, 9.0 * scale, true, true)
@@ -132,7 +143,7 @@ func _reach_line(from: Vector2, to: Vector2, shot: bool) -> void:
 	var ortho: Vector2 = dir.orthogonal() * 5 * scale
 	canvas.draw_colored_polygon(PackedVector2Array([b + dir * 7 * scale, b + ortho, b - ortho]), tint)
 	if a.distance_to(b) > 60 * scale:
-		UiSigns.stamp(canvas, "shoot" if shot else "strike", a.lerp(b, 0.42), 20 * scale, RED)
+		UiSigns.stamp(canvas, "miss" if safe else ("shoot" if shot else "strike"), a.lerp(b, 0.42), 20 * scale, JADE if safe else RED)
 
 
 ## Куда Ной встанет, чтобы ударить этого врага (ПКМ).

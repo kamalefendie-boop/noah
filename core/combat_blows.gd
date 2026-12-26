@@ -23,12 +23,28 @@ static func kind(c: Dictionary, uid: String) -> String:
 
 ## Клетки под замахом бойца по клетке at. Лёгкое оружие и копьё — только она; тяжёлое вблизи — дуга.
 static func swing(c: Dictionary, uid: String, at: Vector2i) -> Array[Vector2i]:
+	var special: String = own(c, uid)
+	return spread(_plain(c, uid) if special == "" else str(KINDS[special]["cells"]), Combat.pos(c, uid), at)
+
+
+## Всё, что он может накрыть с клетки from, каким бы своим ударом ни бил: какой выпадет, Ной не знает (#646).
+static func widest(c: Dictionary, uid: String, from: Vector2i, at: Vector2i) -> Array[Vector2i]:
+	var list: Array = c["units"][uid].get("blows", [])
+	var out: Array[Vector2i] = spread(_plain(c, uid) if list.is_empty() else "", from, at)
+	for code: Variant in list:
+		out.append_array(spread(str(KINDS[str(code)]["cells"]), from, at))
+	return out
+
+
+static func _plain(c: Dictionary, uid: String) -> String:
+	return "arc" if str(c["units"][uid]["weapon"]) == "heavy" else ""
+
+
+## Клетки удара вида shape (SHAPES; пусто — только цель), если бьют с клетки from.
+static func spread(shape: String, from: Vector2i, at: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = [at]
-	var from: Vector2i = Combat.pos(c, uid)
 	if Rules.dist(from, at) != 1:
 		return out
-	var special: String = own(c, uid)
-	var shape: String = str(KINDS[special]["cells"]) if special != "" else ("arc" if str(c["units"][uid]["weapon"]) == "heavy" else "")
 	var dir: int = Rules.dir_towards(from, at)
 	if shape == "line":
 		out.append(at + WorldState.DIRS[dir])
