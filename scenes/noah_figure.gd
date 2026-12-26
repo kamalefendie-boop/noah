@@ -34,6 +34,7 @@ func restart_memory() -> void:
 	_own_body.clear()
 	_fall_space.reset()
 	_fall_floor.active = false
+	_fall_floor.show_contact(false)
 	_noah_anim.speed_scale = 1.0
 	_noah_anim.play(ANIM_IDLE, 0.0)
 	_noah_anim.seek(0.0, true)
@@ -292,6 +293,7 @@ func play_noah_death(back: bool, speed: float = 1.0, from: float = 0.0, in_world
 		_fall_space.reset()
 		_recorded = true
 	_fall_floor.active = _recorded
+	_fall_floor.show_contact(true)
 	landing = _landing(anim)
 	if not back:
 		var face: Vector3 = bone_pose_at(_noah_anim.get_animation(anim), _noah_skeleton, _noah_skeleton.find_bone(&"Head"), landing).origin
@@ -370,7 +372,7 @@ func _build_model() -> bool:
 	recovery = ReturnPose.new()
 	recovery.name = "ReturnPose"
 	sk.add_child(recovery)
-	var palms: HandGear.Pose = HandGear.Pose.new()
+	var palms := NoahPalms.new()
 	palms.locomotion = _noah_anim
 	sk.add_child(palms)
 	_held_knife = HandGear.new()
@@ -387,6 +389,21 @@ func _build_model() -> bool:
 	# Поза — сразу: иначе первый кадр после пересборки вида Ной стоит, раскинув руки.
 	_noah_anim.advance(0.0)
 	return true
+
+
+## У записи с ношей кисть обхватывает невидимую ручку даже без предмета.
+## Оставляем движение пальцев из записи, ограничивая сгиб до установки
+## конкретного предмета (HandLoad), оружия или последнего сжатия (LastSightHand).
+class NoahPalms extends HandGear.Pose:
+	func _process_modification() -> void:
+		super()
+		var clip: StringName = locomotion.assigned_animation
+		if clip not in [&"carry", &"death_forward", &"death_back"]:
+			return
+		var sk: Skeleton3D = get_skeleton()
+		var amount: float = NoahFigure._pose["relax"][String(clip)]
+		for side: String in ["Left", "Right"]:
+			fingers(sk, side, axes(sk, side), "open", amount)
 
 
 ## У Ноя основание большого пальца отведено уже в покое. Полный поворот Mixamo

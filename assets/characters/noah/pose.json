@@ -1,4 +1,9 @@
 {
+  "relax": {
+    "carry": 0.77,
+    "death_forward": 0.69,
+    "death_back": 0.69
+  },
   "finger_rotation": {
     "ThumbMetacarpal": 0.46,
     "ThumbProximal": 0.67,
