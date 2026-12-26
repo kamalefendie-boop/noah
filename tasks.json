@@ -210,7 +210,7 @@
       "issue": 649,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "core/settings.gd",
@@ -239,7 +239,7 @@
         "trace/trail.gd"
       ],
       "note": "0d2ce4bc, visual-hades. GUT 2306/2306, CI зелёный, 19 моделей. До просмотра не сливать.",
-      "updated": "2026-12-25T23:54:48+00:00",
+      "updated": "2026-12-26T14:53:54+00:00",
       "slot": true,
       "pr": 658
     },
