@@ -287,6 +287,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-678": {
+      "title": "Бой: Ной сам лицом к врагам, победа сразу и четыре бага из аудита",
+      "issue": 678,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
