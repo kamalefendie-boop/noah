@@ -43,8 +43,9 @@ var strings: Array[MeshInstance3D] = []
 var _blade: MeshInstance3D
 var _drawing_blade := false
 var _blade_extent := 0.
-var _blade_draw_material: ShaderMaterial
-var _blade_original: Material
+## Поверхность клинка → материал на время выхватывания и тот, что был до него.
+var _blade_draw: Dictionary[int, ShaderMaterial] = {}
+var _blade_original: Dictionary[int, Material] = {}
 var weapon: String
 var grip: float = 1.0
 var item_scale: float = 1.0
@@ -86,7 +87,8 @@ func equip(mixer: AnimationPlayer, item: String, shield: bool = false) -> void:
 	strings.clear()
 	main = _item(item)
 	_blade = null
-	_blade_draw_material = null
+	_blade_draw.clear()
+	_blade_original.clear()
 	if item in ["sword","falchion"]:
 		var meshes := main.find_children("*","MeshInstance3D",true,false)
 		if not meshes.is_empty():
@@ -131,18 +133,24 @@ func _item(key: String) -> Node3D:
 ## временно берём те же карты цвета, рельефа и блеска из материала меча.
 func _blade_visible_to(limit: float) -> void:
 	if limit > 0. and not _drawing_blade:
-		var base := _blade.get_active_material(0) as StandardMaterial3D
-		if base != null:
-			_blade_original = _blade.material_override
-			if _blade_draw_material == null:
-				_blade_draw_material = ShaderMaterial.new()
-				_blade_draw_material.shader = preload("res://shaders/draw_blade.gdshader")
-			_blade_draw_material.set_shader_parameter("steel_color",base.albedo_texture)
-			_blade_draw_material.set_shader_parameter("steel_normal",base.normal_texture)
-			_blade_draw_material.set_shader_parameter("steel_finish",base.roughness_texture)
-			_blade.material_override = _blade_draw_material
-	elif limit == 0. and _drawing_blade and _blade.material_override == _blade_draw_material:
-		_blade.material_override = _blade_original
+		for i: int in _blade.mesh.get_surface_count():
+			var base := _blade.get_active_material(i) as StandardMaterial3D
+			if base == null: continue
+			if not _blade_draw.has(i):
+				_blade_draw[i] = ShaderMaterial.new()
+				_blade_draw[i].shader = preload("res://shaders/draw_blade.gdshader")
+			_blade_draw[i].set_shader_parameter("steel_color",base.albedo_texture)
+			_blade_draw[i].set_shader_parameter("steel_normal",base.normal_texture)
+			_blade_draw[i].set_shader_parameter("steel_finish",base.roughness_texture)
+			_blade_draw[i].set_shader_parameter("rough",base.roughness)
+			_blade_draw[i].set_shader_parameter("metal",base.metallic)
+			_blade_original[i] = _blade.get_surface_override_material(i)
+			_blade.set_surface_override_material(i,_blade_draw[i])
+	elif limit == 0. and _drawing_blade:
+		for i: int in _blade_original:
+			if _blade.get_surface_override_material(i) == _blade_draw[i]:
+				_blade.set_surface_override_material(i,_blade_original[i])
+		_blade_original.clear()
 	_drawing_blade = limit > 0.
 	_blade_extent = limit
 	_blade.set_instance_shader_parameter(&"blade_limit",limit)
