@@ -84,8 +84,8 @@ func test_an_ordinary_heavy_blow_takes_one() -> void:
 
 func test_each_blow_is_learned_on_its_own() -> void:
 	_fight([_foe("a", Vector2i(10, 18), {"weapon": "heavy", "blows": ["sweep"]})])
-	CombatDodge.learn(c, "a")
-	assert_eq(CombatDodge.cost(c, "a"), CombatForce.N["dodge_known"], "этот видел")
+	CombatDodge.learn(c, "a", true)
+	assert_eq(CombatDodge.cost(c, "a"), CombatForce.N["dodge_known"], "этот знает")
 	c["units"]["a"]["blows"] = ["lunge"]
 	assert_eq(CombatDodge.cost(c, "a"), CombatForce.N["dodge_new"], "а этот — новый")
 

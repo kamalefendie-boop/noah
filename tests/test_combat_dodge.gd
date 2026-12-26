@@ -82,7 +82,7 @@ func test_refusing_takes_the_blow_for_free() -> void:
 
 func test_a_known_blow_is_cheaper_and_opens_the_striker() -> void:
 	_fight()
-	CombatDodge.learn(c, "g")
+	CombatDodge.learn(c, "g", true)
 	_blow()
 	var to: Vector2i = _free()
 	_do("cdodge:%d,%d" % [to.x, to.y])
@@ -95,8 +95,10 @@ func test_a_blow_once_seen_is_known_in_the_next_life() -> void:
 	_fight()
 	assert_false(CombatDodge.known(c, "g"))
 	_blow()
-	_do("cdodge:no")
-	assert_true(CombatDodge.known(c, "g"))
+	var to: Vector2i = _free()
+	_do("cdodge:%d,%d" % [to.x, to.y])
+	assert_false(CombatDodge.known(c, "g"), "увидел, но цел — в этой жизни ещё не знает")
+	Head.total_lives += 1
 	Head.combat_memory = CombatSchema.memory(JSON.parse_string(JSON.stringify(Head.combat_memory)))
 	WorldState.combat = {}
 	WorldState.noah_wounds = 0
@@ -105,6 +107,24 @@ func test_a_blow_once_seen_is_known_in_the_next_life() -> void:
 	assert_eq(CombatDodge.cost(c, "g"), CombatForce.N["dodge_known"])
 	c["units"]["g"]["weapon"] = "heavy"
 	assert_false(CombatDodge.known(c, "g"), "другим оружием — заново")
+
+
+func test_a_wound_teaches_at_once_and_for_every_fight() -> void:
+	_fight()
+	_blow()
+	_do("cdodge:no")
+	assert_true(CombatDodge.known(c, "g"), "ранил — запомнил")
+	c["id"] = "another_fight"
+	assert_true(CombatDodge.known(c, "g"), "и в другом бою")
+	CombatDodge.learn(c, "g")
+	assert_true(CombatDodge.known(c, "g"), "увидел снова — не забыл")
+
+
+func test_the_guarded_first_fight_teaches_no_blows() -> void:
+	_fight()
+	c["noah_guard"] = "g"
+	CombatDodge.learn(c, "g", true)
+	assert_false(CombatDodge.known(c, "g"))
 
 
 func test_a_wrong_cell_keeps_the_question() -> void:
@@ -163,7 +183,6 @@ func test_a_heavy_swing_goes_on_and_hits_those_who_stayed() -> void:
 	_fight({"weapon": "heavy"}, [_foe("near", [9, 17], {"dir": WEST}), _foe("far", [8, 17])])
 	assert_eq(CombatDodge.swing(c, "g").size(), 3)
 	assert_false(CombatDodge.cells(c, "g").has(Vector2i(9, 19)), "из-под замаха, а не вдоль него")
-	CombatDodge.learn(c, "g")
 	_blow()
 	_do("cdodge:8,18")
 	assert_eq(CombatGrid.noah(c), Vector2i(8, 18))
@@ -182,14 +201,18 @@ func test_a_light_blow_hits_nobody_else() -> void:
 func test_a_parting_blow_asks_too_and_the_turn_goes_on() -> void:
 	_fight()
 	c["units"]["g"]["seen"][Combat.NOAH] = [HERE.x, HERE.y]
+	CombatDodge.learn(c, "g", true)
 	_do("cmove:7,18")
 	assert_true(CombatDodge.is_asking(), "бьёт вслед")
+	assert_true(bool(CombatSchema.combat(c)["blow"]["parting"]), "переживает сохранение")
 	assert_eq(CombatGrid.noah(c), HERE, "с места ещё не сошёл")
 	var moves: int = int(c["moves"])
 	var to: Vector2i = _free()
 	_do("cdodge:%d,%d" % [to.x, to.y])
 	assert_true(Combat.is_noah_turn(), "ход Ноя продолжается")
 	assert_eq(int(c["moves"]), moves, "уворот — не шаг хода")
+	assert_eq(CombatForce.left(c), CombatForce.FULL - CombatForce.N["dodge_known"], "цена та же")
+	assert_eq(CombatOpen.state(c, "g"), "", "но врага не открывает")
 	assert_false(CombatUndo.can_undo())
 
 

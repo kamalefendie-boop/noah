@@ -48,7 +48,8 @@ static func _by_turn(c: Dictionary, ids: Array) -> Array:
 	return ids
 
 
-## Ответы по очереди: силы тратятся, удары запоминаются — второй такой же стоит дешевле. Правила — CombatDodge.
+## Ответы по очереди: силы тратятся. Не хватило сил — удар ранит, и второй такой же уже знаком (#676).
+## Правила — CombatDodge.
 static func _answer(c: Dictionary, list: Array[Dictionary], cell: Vector2i, force: int, heading: int) -> void:
 	var stuck: bool = str(CombatOpen.state(c, Combat.NOAH)) not in ["", "spent"]
 	var smoky: bool = Combat.smoke_between(c, cell, cell)
@@ -60,11 +61,13 @@ static func _answer(c: Dictionary, list: Array[Dictionary], cell: Vector2i, forc
 			continue
 		var kinds: Array = _kinds(c, uid)
 		var known: bool = not smoky and kinds.all(func(k: String) -> bool:
-			return learned.has(k) or CombatMemory.seen_count(str(c["id"]), CombatDodge.BLOWS, k) > 0)
-		if not smoky and kinds.size() == 1:
-			learned.append(kinds[0])
+			return learned.has(k) or CombatDodge.knows(k))
 		var cost: int = CombatForce.N["dodge_known" if known else "dodge_new"]
-		if force < cost or not _may_dodge(c, uid, t["stands"], cell, heading):
+		if force < cost:
+			if not smoky and kinds.size() == 1:
+				learned.append(kinds[0])
+			continue
+		if not _may_dodge(c, uid, t["stands"], cell, heading):
 			continue
 		force -= cost
 		t["answer"] = DODGE

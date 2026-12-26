@@ -86,6 +86,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["embers"] = (src["embers"] as Array).map(func(k: Array) -> Array: return [int(k[0]), int(k[1]), int(k[2])])
 	if src.has("blow"):
 		result["blow"] = {"by": str(src["blow"]["by"]), "back": str(src["blow"]["back"])}
+		if bool(src["blow"].get("parting", false)):
+			result["blow"]["parting"] = true
 	if src.has("noah_force"):
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):
