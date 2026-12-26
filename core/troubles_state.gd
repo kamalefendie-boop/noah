@@ -20,6 +20,8 @@ var bed: bool = false
 var heard: bool = false
 var seen: bool = false
 var hurt: bool = false
+## Что ещё знает или взял: saw — видел сам, got — забрал краденое.
+var marks: Array[String] = []
 ## Следующая беда: код и шаг, когда начнётся.
 var next_id: String = ""
 var next_at: int = -1
@@ -52,13 +54,14 @@ func clear_now() -> void:
 	heard = false
 	seen = false
 	hurt = false
+	marks = []
 
 
 func snapshot_into(out: Dictionary) -> void:
 	if id == "" and next_id == "" and free == 0 and times.is_empty():
 		return  # беды не включены или ещё не приходили: снимки прежние
 	out[KEY] = {"id": id, "cast": cast.duplicate(), "node": node, "until": until, "spot": spot.duplicate(),
-			"last": last.duplicate(), "bed": bed, "heard": heard, "seen": seen, "hurt": hurt,
+			"last": last.duplicate(), "bed": bed, "heard": heard, "seen": seen, "hurt": hurt, "marks": marks.duplicate(),
 			"next_id": next_id, "next_at": next_at, "free": free, "times": times.duplicate(),
 			"missed": missed.duplicate(), "again": again.duplicate(true)}
 
@@ -75,6 +78,7 @@ func restore_from(s: Dictionary) -> void:
 	heard = bool(t.get("heard", false))
 	seen = bool(t.get("seen", false))
 	hurt = bool(t.get("hurt", false))
+	marks.assign(t.get("marks", []))
 	next_id = str(t.get("next_id", ""))
 	next_at = int(t.get("next_at", -1))
 	free = int(t.get("free", 0))
