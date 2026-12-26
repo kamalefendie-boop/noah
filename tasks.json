@@ -281,28 +281,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-675": {
-      "title": "Бой и концовка: три бага из аудита 26.12",
-      "issue": 675,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/loop_manager.gd",
-        "core/combat_fatigue.gd",
-        "core/combat_goals.gd",
-        "core/combat.gd",
-        "tests/test_menu_checkpoint.gd",
-        "tests/test_combat_goals.gd",
-        "tests/test_combat_fatigue.gd"
-      ],
-      "note": "de725b7a, тесты на три бага, снимки и пути без изменений; жду CI",
-      "updated": "2026-12-26T12:22:29+00:00",
-      "slot": true,
-      "pr": 677,
-      "merging": true
-    },
     "NO-676": {
       "title": "Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны",
       "issue": 676,

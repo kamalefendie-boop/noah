@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-675 · Слияние и проверка main — NO-675
+Места PR · Codex 1/3: NO-649 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -35,5 +35,4 @@
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | В работе | agent-864c8a764cfd3b92 | core/combat_lessons.gd, core/prologue.gd, core/combat_dodge.gd, core/combat_strikes.gd, core/combat_push.gd, scenes/tutorial_focus.gd, scenes/combat_hud.gd, scenes/sign_tips.gd, data/grey, data/srok, tests/test_prologue_fight.gd, tests/test_tutorial_focus.gd, tests/test_srok_tutorial.gd, tests/test_grey_prologue.gd, tests/test_combat_dodge.gd, docs/world-system.md, docs/code-notes.md, docs/index.md |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Свободно | — |  |
-| [NO-675](https://github.com/kamalefendie-boop/noah/issues/675) | Бой и концовка: три бага из аудита 26.12 | На ревью | agent-94490bd96fd0673a | [PR #677](https://github.com/kamalefendie-boop/noah/pull/677) · de725b7a, тесты на три бага, снимки и пути без изменений; жду CI · core/loop_manager.gd, core/combat_fatigue.gd, core/combat_goals.gd, core/combat.gd, tests/test_menu_checkpoint.gd, tests/test_combat_goals.gd, tests/test_combat_fatigue.gd |
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
