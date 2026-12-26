@@ -1,0 +1,8 @@
+{
+	"_note": "Беды, которые сами приходят к Ною (core/troubles.gd, #680, #681): какие места и какой бой у этой арки. События — data/troubles.json.",
+	"gap_hours": 12,
+	"first_day": 2,
+	"zone": "camp",
+	"places": {"post": "edge_watch", "ambush": "trail_fork"},
+	"fight": "trail_ambush"
+}
