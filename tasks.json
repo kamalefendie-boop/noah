@@ -276,7 +276,7 @@
       "issue": 686,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-864c8a764cfd3b92",
       "areas": [
         "data/srok",
@@ -288,9 +288,10 @@
         "docs/index.md",
         "claude.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T18:22:43+00:00",
-      "slot": true
+      "note": "Беды включены в «Сроке», снимки без бед; автор разрешил влить",
+      "updated": "2026-12-26T18:22:47+00:00",
+      "slot": true,
+      "pr": 697
     },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
