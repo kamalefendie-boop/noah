@@ -161,7 +161,27 @@
       "issue": 556,
       "after": [],
       "manual": true,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "data/drama_templates.json",
+        "data/troubles.json",
+        "core/troubles.gd",
+        "core/troubles_state.gd",
+        "tests/test_drama_templates.gd",
+        "tests/test_troubles.gd",
+        "tests/test_srok_troubles.gd",
+        "data/grey/drama.json",
+        "data/grey/snapshots",
+        "data/grey/paths",
+        "data/arc1/snapshots",
+        "data/arc1/paths",
+        "data/srok/snapshots",
+        "docs/world-system.md",
+        "docs/reviews/drama-templates-2026-12-23.md"
+      ],
+      "note": "",
+      "updated": "2026-12-26T21:06:14+00:00"
     },
     "NO-565": {
       "title": "Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex)",
