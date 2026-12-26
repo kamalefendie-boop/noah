@@ -36,3 +36,4 @@
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-669](https://github.com/kamalefendie-boop/noah/issues/669) | Бой: поза открытого, толчок, «отдышаться» — видно в игре | На ревью | agent-733f1fce8ed5b04f | [PR #671](https://github.com/kamalefendie-boop/noah/pull/671) · Автор отменил позы и анимации: PR теперь только снимает записи толчка и уворота. Правила и подсказки не менялись. Ждёт CI. · scenes/combat_motion.gd, tests/test_combat_motion.gd, tests/test_combat_push.gd, tests/test_combat_dodge.gd |
+| [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Свободно | — |  |
