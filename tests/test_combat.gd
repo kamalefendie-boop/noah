@@ -67,12 +67,12 @@ func test_light_armor_stops_the_throw_until_opened() -> void:
 	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "резчик спиной к Ною — ранит без полосы")
 	var u: Dictionary = _unit("g_cutter")
 	u["dir"] = Rules.dir_towards(Vector2i(int(u["x"]), int(u["y"])), CombatGrid.noah())
-	assert_eq(Combat.throw_zone("g_cutter"), 0.0, "лицом — не возьмёт")
+	assert_eq(CombatStrikes.throw_wounds(WorldState.combat, "g_cutter"), 0, "лицом — не возьмёт, только собьёт удар")
 	assert_gt(Combat.throw_zone("g_cutter", "precise"), 0.0, "точный — полоса")
 	World.submit("cthrow:g_cutter,precise,hit")
 	World.step()
 	assert_eq([int(u["wounds"]), str(u["open"])], [0, "aimed"], "попал — не ранен, но открыт")
-	assert_lt(Combat.throw_zone("g_cutter"), 0.0, "открытого нож берёт")
+	assert_gt(CombatStrikes.throw_wounds(WorldState.combat, "g_cutter"), 0, "открытого нож берёт")
 
 
 ## Ревью наград R10: игру закрыли или убили, пока полоса броска на экране, — после загрузки

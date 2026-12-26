@@ -1172,10 +1172,12 @@ func _smoke_at(c: Dictionary, cell: Vector2i) -> bool:
 	return false
 
 
-## Дым на линии между клетками, включая их самих.
+## Дым на линии между клетками, включая их самих. В обе стороны одинаково, как CombatGrid.clear.
 func smoke_between(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
-	if (c["smoke"] as Array).is_empty():
-		return false
+	return not (c["smoke"] as Array).is_empty() and _smoke_line(c, a, b) and _smoke_line(c, b, a)
+
+
+func _smoke_line(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	var x: int = a.x
 	var y: int = a.y
 	var dx: int = absi(b.x - a.x)

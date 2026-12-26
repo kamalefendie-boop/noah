@@ -94,6 +94,8 @@ static func combat(c: Variant) -> Dictionary:
 		result["noah_force"] = int(src["noah_force"])
 	if src.has("second"):
 		result["second"] = int(src["second"])
+	if src.has("shoved"):
+		result["shoved"] = int(src["shoved"])
 	if bool(src.get("act_lost", false)):
 		result["act_lost"] = true
 	if int(src.get("chase_lost", 0)) > 0:

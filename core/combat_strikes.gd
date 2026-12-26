@@ -71,12 +71,18 @@ static func throw_wounds(c: Dictionary, uid: String, from: Vector2i = CombatOpen
 	return 0 if not open and n >= Combat.wounds_left(c, uid) else n
 
 
+## Обычный бросок сбивает удар любому, кого не убил, даже если ранить нельзя: готов с последней раной, латы
+## (решение автора 27.12.2026, #706). Второй нож тому, кто и так не ударит, ничего не добавит.
+static func throw_stops(c: Dictionary, uid: String) -> bool:
+	return int(c["units"][uid]["lost"]) <= 0 and not Combat.civilian(c, uid)
+
+
 ## Ширина полосы броска: -1 — полосы нет, итог по таблице; 0 — бросать незачем. Полоса — только в точном
 ## броске (mode precise): он готового врага не ранит, а открывает.
 static func throw_zone(uid: String, mode: String = "body") -> float:
 	var c: Dictionary = WorldState.combat
 	if mode != "precise":
-		return -1.0 if throw_wounds(c, uid) > 0 else 0.0
+		return -1.0 if throw_wounds(c, uid) > 0 or throw_stops(c, uid) else 0.0
 	return 0.0 if CombatOpen.why(c, uid, Combat.NOAH) != "" else _precise_zone(uid)
 
 
@@ -234,6 +240,9 @@ static func throw(c: Dictionary, uid: String, part: String, result: String, item
 		if precise and hit:
 			CombatOpen.expose(c, uid, "aimed")
 			Combat.tell("%s сбит броском и открыт" % u["name"], uid, "открыт")
+		elif not precise:
+			u["lost"] = maxi(1, int(u["lost"]))
+			Combat.tell("Нож сбил удар: %s" % u["name"], uid, "не ударит")
 		else:
 			Combat.tell("Нож мимо: %s" % u["name"], uid, "мимо")
 		return

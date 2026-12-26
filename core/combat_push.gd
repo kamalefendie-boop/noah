@@ -1,6 +1,7 @@
 class_name CombatPush
 ## Бой: толчок (решение автора 25.12.2026, #638, #642). Действие Ноя, сил не тратит; что выйдет, решает
 ## клетка за спиной врага. Прогноз и сам толчок считают одной функцией — outcome().
+## Толчок в преграду раз за ход действие оставляет: толкнул в стену — сразу бей (27.12.2026, #706).
 ## Кто крупный и обо что жжётся — data/combat.json → push.
 
 const MOVED: String = "moved"
@@ -45,13 +46,14 @@ static func big(c: Dictionary, uid: String) -> bool:
 
 ## Чем кончится толчок с клетки from (по умолчанию — где Ной стоит):
 ## kind — что за спиной; to — где враг окажется; other — в кого влетел; open — откроется; burns — обожжётся;
-## lost — налетел на преграду и свой следующий ход не бьёт, тот, в кого он влетел, — тоже (#679).
+## lost — налетел на преграду и свой следующий ход не бьёт, тот, в кого он влетел, — тоже (#679);
+## free — действие Ноя останется.
 static func outcome(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE) -> Dictionary:
 	var me: Vector2i = CombatGrid.noah(c) if from == CombatOpen.NONE else from
 	var at: Vector2i = Combat.pos(c, uid)
 	var way: Vector2i = (at - me).sign()
 	var behind: Vector2i = at + way
-	var out: Dictionary = {"kind": MOVED, "to": behind, "behind": behind, "other": "", "open": false, "burns": false, "lost": false}
+	var out: Dictionary = {"kind": MOVED, "to": behind, "behind": behind, "other": "", "open": false, "burns": false, "lost": false, "free": false}
 	if big(c, uid) and CombatOpen.why(c, uid, Combat.NOAH, me) == "":
 		out["kind"] = STUCK
 		out["to"] = at
@@ -75,6 +77,7 @@ static func outcome(c: Dictionary, uid: String, from: Vector2i = CombatOpen.NONE
 		out["to"] = at
 	out["lost"] = out["kind"] != MOVED
 	out["open"] = out["lost"] or Combat.oil_at(c, behind)
+	out["free"] = out["lost"] and not bool(c["acted"]) and int(c.get("shoved", -1)) != int(c["turn"])
 	return out
 
 
@@ -115,10 +118,14 @@ static func noah_push(uid: String) -> void:
 	var c: Dictionary = WorldState.combat
 	if not CombatNoah.face(c, Rules.dir_towards(CombatGrid.noah(c), Combat.pos(c, uid))):
 		return
-	Combat.spend_action(c)
 	if not Combat.active(c, uid):
+		Combat.spend_action(c)
 		return
 	var out: Dictionary = outcome(c, uid)
+	if bool(out["free"]):
+		c["shoved"] = int(c["turn"])
+	else:
+		Combat.spend_action(c)
 	var u: Dictionary = c["units"][uid]
 	WorldState.hidden = false
 	c["ambush"] = false

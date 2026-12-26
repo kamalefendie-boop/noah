@@ -288,7 +288,8 @@ func test_blocked_run_combat_move_and_throw_keep_their_existing_effects() -> voi
 	_command("cmove:20,36")
 	assert_eq(WorldState.noah_cell(), Vector2i(9, 18))
 	assert_true(Combat.can_target_throw("armored"))
-	assert_false(Combat.can_throw("armored"), "нож не возьмёт — броска нет (U14а)")
+	WorldState.combat["units"]["armored"]["lost"] = 1
+	assert_false(Combat.can_throw("armored"), "нож не возьмёт, а удар уже сбит — броска нет (U14а, #706)")
 	assert_eq(Combat.throw_zone("armored"), 0.0)
 	_command("cthrow:armored,body,miss")
 	assert_eq(int(WorldState.items["knives"]), 2, "бросок с нулевой зоной не тратит нож")

@@ -156,14 +156,14 @@ static func movement(path: Array[Vector2i]) -> Dictionary:
 			"blocked": protected_from(before)}
 
 
-## Чем кончится бросок ножа: обычный — раны по таблице, раненый в свой ход не бьёт; точный — враг открыт.
+## Чем кончится бросок ножа: обычный — раны по таблице, и живой в свой ход не бьёт; точный — враг открыт.
 static func knife(uid: String, mode: String) -> Dictionary:
 	var c: Dictionary = WorldState.combat
 	if not Combat.can_throw(uid, Combat.KNIFE_ITEM, mode):
 		return {}
 	var wounds: int = 0 if mode == "precise" else CombatStrikes.throw_wounds(c, uid)
 	var killed: bool = wounds >= Combat.wounds_left(c, uid)
-	return {"wounds": wounds, "killed": killed, "lost": wounds > 0 and not killed, "open": mode == "precise"}
+	return {"wounds": wounds, "killed": killed, "lost": mode != "precise" and not killed, "open": mode == "precise"}
 
 
 static func throw_hint(uid: String, plan: Dictionary) -> String:
@@ -172,4 +172,4 @@ static func throw_hint(uid: String, plan: Dictionary) -> String:
 		return ""
 	if info["open"]:
 		return "Попал — открыт · мимо — нож зря"
-	return "Итог · " + ("смертельно" if info["killed"] else "рана, в свой ход не бьёт")
+	return "Итог · " + ("смертельно" if info["killed"] else ("рана, " if int(info["wounds"]) > 0 else "") + "в свой ход не бьёт")

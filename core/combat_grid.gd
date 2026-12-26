@@ -156,7 +156,13 @@ static func free_near(at: Vector2i, taken: Array[Vector2i], c: Dictionary) -> Ve
 	return Vector2i(-1, -1)
 
 
+## Чиста ли линия. В обе стороны одинаково (#706): лучи туда и обратно идут по разным клеткам, и хватает
+## одного чистого — иначе Ной бросал бы нож в того, кто его «не видит».
 static func clear(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	return _line(c, a, b) or _line(c, b, a)
+
+
+static func _line(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 	if same(c):
 		return Perception.line_clear(a, b)
 	# На дальних лучах между одинаково стоящими клетками сохраняем линию мира.
@@ -182,6 +188,11 @@ static func clear(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
 		if at != b and Grid.blocks_sight(world(at, c)):
 			return false
 	return true
+
+
+## Видна ли клетка, если повернуться к ней: свет и стены, без направления взгляда.
+static func in_sight(c: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	return a == b or Rules.dist(a, b) <= cells(Perception.view_range(world(b, c)), c) and clear(c, a, b)
 
 
 static func sees(c: Dictionary, a: Vector2i, dir: int, b: Vector2i) -> bool:
@@ -210,7 +221,11 @@ static func visible(c: Dictionary, cell: Vector2i) -> bool:
 	# Сохраняем метровую зону бокового зрения. На целых смещениях
 	# используем тот же сектор, что и при исследовании.
 	if v % ratio(c).x == Vector2i.ZERO:
-		return Perception.noah_sees_cell(world(cell, c)) and clear(c, a, cell)
+		var there: Vector2i = world(cell, c)
+		if Perception.noah_sees_cell(there):
+			return clear(c, a, cell)
+		# Мир смотрит только от Ноя. Закрыт один этот луч — видно, как и Ноя оттуда (#706).
+		return not Perception.line_clear(world(a, c), there) and sees(c, a, WorldState.noah_dir, cell)
 	if v.length_squared() > 2:
 		# Соседняя клетка мира видна сбоку так же, как до боя: с началом боя человек рядом не пропадает.
 		var tile: Vector2i = world(cell, c)
