@@ -264,12 +264,15 @@ static func known_threat_cells() -> Array[Vector2i]:
 			continue
 		var at: Vector2i = Combat.pos(c, uid)
 		var r: int = CombatStrikes.reach(c, uid)
+		var near: int = CombatStrikes.nearest_reach(c, uid)
 		for dx: int in range(-r, r + 1):
 			for dy: int in range(-r, r + 1):
 				var cell: Vector2i = at + Vector2i(dx, dy)
 				if cell == at or out.has(cell) or not CombatGrid.walkable(cell, c):
 					continue
 				var d: int = Rules.dist(at, cell)
+				if d < near:
+					continue  # копью вплотную не размахнуться
 				if d > 1 and not CombatGrid.clear(c, at, cell):
 					continue
 				if Combat.see(c, at, Combat.unit_dir(c, uid), cell):

@@ -251,7 +251,7 @@ func test_turn_is_not_over_while_there_is_something_to_pay_with() -> void:
 	c["moves"] = 0
 	assert_true(Combat.noah_turn_spent())
 	c["noah_force"] = 1
-	assert_false(Combat.noah_turn_spent(), "ещё есть рывок")
+	assert_eq(Combat.noah_turn_spent(), not CombatNoah.in_danger(c), "рывок нужен, только если кто-то достанет (#678)")
 
 
 func test_bad_numbers_are_a_data_error() -> void:

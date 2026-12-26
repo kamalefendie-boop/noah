@@ -771,8 +771,11 @@ func _set_show_speed(speed: float) -> void:
 
 
 func _tick_auto_end(delta: float, wait: bool) -> void:
-	var spent: bool = Settings.auto_end_turn and not wait and not aiming and not _intent.waiting() \
-			and not _hud.minigame.visible and Combat.noah_turn_spent() and not bool(WorldState.combat["second_knife"])
+	var free: bool = not wait and not aiming and not _intent.waiting() and not _hud.minigame.visible
+	if free and Combat.is_noah_turn() and Combat.is_won(WorldState.combat):
+		_submit("cend")  # драться больше не с кем: бой кончается сам (#678)
+		return
+	var spent: bool = free and Settings.auto_end_turn and Combat.noah_turn_spent() and not bool(WorldState.combat["second_knife"])
 	if not spent:
 		if _auto_end >= 0.0:
 			_auto_end = -1.0

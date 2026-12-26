@@ -23,15 +23,18 @@ func threats(cell: Vector2i, key: String, spend: int = 0, heading: int = -1) -> 
 		_key = key
 		_spots.clear()
 		_answers.clear()
-		for uid: String in _visible_enemies(c):
-			_spots[uid] = _walk(c, uid)
+		var order: Array = _by_turn(c, _visible_enemies(c))
+		for i: int in order.size():
+			_spots[order[i]] = _walk(c, order[i], order.slice(0, i))
 	if not _answers.has(cell):
 		var out: Array[Dictionary] = []
 		for uid: String in _by_turn(c, _spots.keys()):
 			var stands: Dictionary = _stands(c, uid, _spots[uid], cell)
 			if not stands.is_empty():
 				out.append({"uid": uid, "from": Combat.pos(c, uid), "shot": _shoots(c, uid), "stands": stands})
-		_answer(c, out, cell, CombatForce.left(c) - spend, WorldState.noah_heading if heading < 0 else heading)
+		var foes: Array[String] = _visible_enemies(c, true)
+		_answer(c, out, cell, CombatForce.left(c) - spend,
+				CombatNoah.stance(c, cell, WorldState.noah_heading if heading < 0 else heading, foes))
 		_answers[cell] = out
 	return _answers[cell]
 
@@ -118,11 +121,12 @@ func sees_enemies() -> bool:
 	return not _spots.is_empty()
 
 
-static func _visible_enemies(c: Dictionary) -> Array[String]:
+## hurt — вместе с теми, кто ранен и в этот ход не ударит.
+static func _visible_enemies(c: Dictionary, hurt: bool = false) -> Array[String]:
 	var out: Array[String] = []
 	for uid: String in Combat.unit_ids(c):
 		if Combat.active(c, uid) and Combat.noah_sees(uid) and Combat.opponents(c, uid, Combat.NOAH) \
-				and not Combat.civilian(c, uid) and int(c["units"][uid]["lost"]) == 0:
+				and not Combat.civilian(c, uid) and (hurt or int(c["units"][uid]["lost"]) == 0):
 			out.append(uid)
 	return out
 
@@ -132,10 +136,14 @@ static func _shoots(c: Dictionary, uid: String) -> bool:
 
 
 ## Обход в ширину от бойца: тот же шаг, что в бою, — без срезания углов. Клетка Ноя свободна: он уйдёт.
-static func _walk(c: Dictionary, uid: String) -> Dictionary:
+## before — кто ходит раньше: не дотягивается с места — отойдёт и освободит дорогу (#678).
+static func _walk(c: Dictionary, uid: String, before: Array) -> Dictionary:
 	var taken: Dictionary = {}
 	for cell: Vector2i in Forecast.visible_occupied(c):
 		taken[cell] = true
+	for o: String in before:
+		if not Combat.down(c, o) and not Combat.in_reach(c, o, Combat.pos(c, o), Combat.NOAH):
+			taken.erase(Combat.pos(c, o))
 	var start: Vector2i = Combat.pos(c, uid)
 	taken.erase(start)
 	var out: Dictionary = {start: 0}
