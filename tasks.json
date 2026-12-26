@@ -385,6 +385,15 @@
       ],
       "manual": false,
       "state": "free"
+    },
+    "NO-696": {
+      "title": "Срыв не стирает узнанное в трёх жизнях",
+      "issue": 696,
+      "after": [
+        "NO-687"
+      ],
+      "manual": false,
+      "state": "free"
     }
   }
 }

@@ -38,3 +38,4 @@
 | [NO-689](https://github.com/kamalefendie-boop/noah/issues/689) | Опрокинутая бочка: лежит на боку, лужа видна (Codex) | Свободно | — |  |
 | [NO-694](https://github.com/kamalefendie-boop/noah/issues/694) | Бегство из боя: труднее уйти, награда — половина | В работе | agent-94490bd96fd0673a | core/growth.gd, data/combat.json, data/grey/stress.json, data/arc1/stress.json, scenes/life_words.gd, tests/test_bank.gd, tests/test_flight.gd, tests/test_flight.gd.uid, tools/fight_sim_styles.gd |
 | [NO-695](https://github.com/kamalefendie-boop/noah/issues/695) | Карты навыков и на пробуждении, которое закрепляет точку | Свободно · ждёт NO-687 | — |  |
+| [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно · ждёт NO-687 | — |  |
