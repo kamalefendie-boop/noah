@@ -228,7 +228,7 @@
       "after": [],
       "manual": false,
       "state": "blocked",
-      "owner": "codex-b2c7d5e605c46149",
+      "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/pot_smoke.gd",
         "wash/ink_cloud.gd",
@@ -253,8 +253,8 @@
         "tests/test_quill_cursor.gd",
         "tests/test_quill_cursor.gd.uid"
       ],
-      "note": "6ec57dcc. Дым и курсоры переданы Аудиту. GUT 52/52. Ждёт общего слияния.",
-      "updated": "2026-12-26T18:30:14+00:00"
+      "note": "Общее слияние у Аудита. База 6ec57dcc, Smoke-673-Final.patch и Cursors-ABV.patch, GUT 52/52. Погода отдельно Weather-and-Rain.patch.",
+      "updated": "2026-12-26T22:23:21+00:00"
     },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
