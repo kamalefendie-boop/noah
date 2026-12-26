@@ -7,7 +7,7 @@ extends RefCounted
 const ARCS_FILE: String = "res://data/arcs.json"
 ## Файлы арки, которых может не быть: тогда считается, что они пустые.
 const OPTIONAL: Array[String] = ["variants.json", "outcomes.json", "deeds.json", "prologue.json", "nameless.json",
-		"designs.json", "drama.json"]
+		"designs.json", "drama.json", "troubles.json"]
 ## Причины, по которым человек выбывает, если арка не объявила своих (flags.json → out_reasons).
 const DEFAULT_OUT_REASONS: Dictionary = {"dead": "погиб", "gone": "ушёл", "captive": "схвачен"}
 
@@ -166,8 +166,18 @@ static func _freeze(v: Variant) -> void:
 
 # --- причины смерти -------------------------------------------------------
 
+const ALL_CAUSES: String = "deaths.json + troubles.json"
+const TROUBLES: String = "res://data/troubles.json"
+
+
+## Причины арки; если в ней включены беды (Troubles, #680) — и общие, из data/troubles.json.
 static func death_causes() -> Dictionary:
-	return _clean("deaths.json").get("causes", {})
+	var own: Dictionary = _clean("deaths.json").get("causes", {})
+	if _clean("troubles.json").is_empty():
+		return own
+	if not _frozen.has(ALL_CAUSES) or not overlay.is_empty():
+		_frozen[ALL_CAUSES] = own.merged(_clean(TROUBLES).get("deaths", {}))
+	return _frozen[ALL_CAUSES]
 
 
 ## Кто убил Ноя этой смертью (поле killer в deaths.json). Устарело (каркас 14.12, #116): исполнитель
