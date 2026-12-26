@@ -378,30 +378,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-699": {
-      "title": "Новый меч Хорста и Латника",
-      "issue": 699,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-a69b70d604d43196",
-      "areas": [
-        "assets/weapons/sword.glb",
-        "assets/weapons/sword.glb.import",
-        "impact/patina.gd",
-        "scenes/cast_equipment.gd",
-        "burin/gear.gd",
-        "shaders/draw_blade.gdshader",
-        "tools/art/weapons",
-        "tests/test_sword_model.gd",
-        "tests/test_sword_model.gd.uid"
-      ],
-      "note": "79da38ed97, GUT 2441, связанные тесты прошли; ждём CI",
-      "updated": "2026-12-26T22:24:40+00:00",
-      "slot": true,
-      "pr": 704,
-      "merging": true
-    },
     "NO-700": {
       "title": "Обучение: тёмный экран и нажатия только туда, куда надо",
       "issue": 700,
