@@ -228,7 +228,7 @@
       "issue": 673,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "art/ui/items/item_smoke_pot_out.png",
@@ -263,9 +263,10 @@
         "tests/test_quill_cursor.gd",
         "tests/test_quill_cursor.gd.uid"
       ],
-      "note": "Общее слияние у Аудита. База 6ec57dcc, Smoke-673-Final.patch и Cursors-ABV.patch, GUT 52/52. Погода отдельно Weather-and-Rain.patch.",
-      "updated": "2026-12-26T22:36:48+00:00",
-      "slot": true
+      "note": "3cf71f5e. Общий PR с погодой, курсорами и этапом №395. По решению автора CI и GUT параллельно.",
+      "updated": "2026-12-26T22:37:47+00:00",
+      "slot": true,
+      "pr": 708
     },
     "NO-687": {
       "title": "Память, дневник и следы событий лагеря",
