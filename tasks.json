@@ -315,12 +315,13 @@
         "impact/patina.gd",
         "scenes/cast_equipment.gd",
         "burin/gear.gd",
+        "shaders/draw_blade.gdshader",
         "tools/art/weapons",
         "tests/test_sword_model.gd",
         "tests/test_sword_model.gd.uid"
       ],
       "note": "",
-      "updated": "2026-12-26T20:56:39+00:00"
+      "updated": "2026-12-26T20:57:33+00:00"
     }
   }
 }
