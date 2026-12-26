@@ -311,10 +311,14 @@
         "data/life_memory.json",
         "tests/test_life_memory.gd",
         "tests/test_life_memory.gd.uid",
-        "docs/art/no-687.md"
+        "docs/art/no-687.md",
+        "core/systems.gd",
+        "core/recorder.gd",
+        "scenes/levels/camp_world.gd",
+        "shaders/tent/canvas.gdshader"
       ],
       "note": "",
-      "updated": "2026-12-26T15:51:32+00:00"
+      "updated": "2026-12-26T15:54:55+00:00"
     }
   }
 }
