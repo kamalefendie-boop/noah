@@ -355,6 +355,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-694": {
+      "title": "Бегство из боя: труднее уйти, награда — половина",
+      "issue": 694,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
