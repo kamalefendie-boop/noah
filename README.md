@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-690 · Слияние и проверка main — NO-690
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -37,4 +37,3 @@
 | [NO-687](https://github.com/kamalefendie-boop/noah/issues/687) | Память, дневник и следы событий лагеря | В работе | codex-bf67085b3ca62275 | scenes/afterlife, core/life_memory.gd, core/life_memory.gd.uid, core/head.gd, core/loop_manager.gd, core/dialogues.gd, scenes/main.gd, scenes/hud.gd, scenes/levels/story_camp.gd, data/life_memory.json, tests/test_life_memory.gd, tests/test_life_memory.gd.uid, docs/art/no-687.md, core/systems.gd, core/recorder.gd, scenes/levels/camp_world.gd, shaders/tent/canvas.gdshader, shaders/paint_probe/ink.gdshader, shaders/paint_probe/plaza.gdshader, scenes/sfx.gd, scenes/levels/camp_test.gd, tools/camp_session.gd, core/gossip.gd |
 | [NO-395](https://github.com/kamalefendie-boop/noah/issues/395) | Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов | В работе | codex-b8aeec422a390123 | core/perception.gd, core/senses.gd, scenes/stealth_overlay.gd, tests/test_stealth.gd, tests/test_stealth_readability.gd, tests/test_grid_half.gd, core/arc_data.gd, tests/test_arcs.gd |
 | [NO-689](https://github.com/kamalefendie-boop/noah/issues/689) | Опрокинутая бочка: лежит на боку, лужа видна (Codex) | Свободно | — |  |
-| [NO-690](https://github.com/kamalefendie-boop/noah/issues/690) | Правила агентов: закончил задачу — сам возьми следующую | На ревью | agent-733f1fce8ed5b04f | [PR #691](https://github.com/kamalefendie-boop/noah/pull/691) · 704879697; только документ, CI не запускается · agent_workflow.md |

@@ -322,22 +322,6 @@
       "after": [],
       "manual": false,
       "state": "free"
-    },
-    "NO-690": {
-      "title": "Правила агентов: закончил задачу — сам возьми следующую",
-      "issue": 690,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-733f1fce8ed5b04f",
-      "areas": [
-        "agent_workflow.md"
-      ],
-      "note": "704879697; только документ, CI не запускается",
-      "updated": "2026-12-26T17:22:55+00:00",
-      "slot": true,
-      "pr": 691,
-      "merging": true
     }
   }
 }
