@@ -330,7 +330,7 @@
       "issue": 681,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "core/troubles.gd",
@@ -343,9 +343,10 @@
         "docs/decisions/2026-12-14-karkas.md",
         "tests/test_troubles.gd"
       ],
-      "note": "",
-      "updated": "2026-12-26T13:33:33+00:00",
-      "slot": true
+      "note": "Ещё четыре события; выключено до data/srok. Ждёт CI",
+      "updated": "2026-12-26T13:33:47+00:00",
+      "slot": true,
+      "pr": 685
     }
   }
 }
