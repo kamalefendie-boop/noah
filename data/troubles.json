@@ -3,8 +3,10 @@
 	"thought": "Это за мной.",
 	"deaths": {
 		"trouble_beaten": {"label": "забит со зла", "noah": "Ему надо было кого-то ударить. Под рукой оказался я.", "way": "beating"},
+		"trouble_refused": {"label": "забит за непослушание", "noah": "Велели — я не послушался. Второй раз не просят.", "way": "beating"},
 		"trouble_knife": {"label": "зарезан за лишние уши", "noah": "Я слышал, о чём они шептались. Мне не дали это рассказать.", "way": "blade"},
-		"trouble_throw": {"label": "нож мимо яблока", "noah": "Рука у него ходила. Я видел и всё равно стоял.", "way": "blade"}
+		"trouble_throw": {"label": "нож мимо яблока", "noah": "Рука у него ходила. Я видел и всё равно стоял.", "way": "blade"},
+		"trouble_poison": {"heavy": true, "label": "две ложки из чужой миски", "noah": "Две ложки. Он смотрел, как я глотаю.", "way": "poison"}
 	},
 	"troubles": {
 		"anger": {
@@ -63,7 +65,7 @@
 				},
 				"chase": {
 					"seek": "thrower", "minutes": 12, "run": true,
-					"found": [{"then": ["noise:{thrower},6", "wound:1,trouble_beaten,{thrower}"]}]
+					"found": [{"then": ["noise:{thrower},6", "wound:1,trouble_refused,{thrower}"]}]
 				}
 			}
 		},
@@ -105,7 +107,137 @@
 				"warned": {"wait": "02:10", "then": [{"if": ["!out:{killer}"], "then": ["fell:{killer}"]}]}
 			},
 			"answers": [
-				{"id": "warn", "near": "victim", "nodes": ["day"], "heard": true, "label": "Предупредить", "then": ["trust:{victim}+1"], "go": "warned"}
+				{"id": "warn", "near": "victim", "nodes": ["day"], "needs": ["heard"], "label": "Предупредить", "then": ["trust:{victim}+1"], "go": "warned"}
+			]
+		},
+		"scapegoat": {
+			"_note": "Крайний: ночью вор роется в чужом мешке, утром показывает на Ноя. Главный посылает за ним, как за настоящим вором.",
+			"time": "01:30",
+			"cast": {"thief": {"traits": ["greedy"], "asleep": true}, "owner": {"asleep": true}},
+			"nodes": {
+				"start": {"goto": "thief", "to": "owner", "rouse": ["thief"], "minutes": 60, "linger": 12, "then": [{"go": "morning"}]},
+				"morning": {"wait": "10:15", "then": [{"if": ["!out:{thief}", "!out:{owner}"], "go": "cry"}]},
+				"cry": {
+					"do": true, "loud": true, "rouse": ["thief", "owner"],
+					"says": [
+						[{"who": "owner", "text": "Кто рылся в моём мешке?!"}, {"who": "thief", "text": "У мальчишки спросите. Он по ночам не спит."}],
+						[{"who": "owner", "text": "Мешок пустой. Кто?!"}, {"who": "thief", "text": "Кто тут вечно вертится? Вот и думайте."}],
+						[{"who": "owner", "text": "Обчистили. Свои же обчистили!"}, {"who": "thief", "text": "Руки у щенка липкие. Давно говорю."}]
+					],
+					"then": [{"then": ["accuse:{thief},{owner}"], "go": "hunted"}]
+				},
+				"hunted": {"wait": "13:00"}
+			},
+			"answers": [
+				{"id": "pull", "near": "thief", "nodes": ["morning", "hunted"], "unseen": true, "needs": ["saw"], "gives": "got", "label": "Вытащить краденое"},
+				{"id": "return", "near": "owner", "nodes": ["morning", "hunted"], "needs": ["got"], "label": "Вернуть краденое", "then": ["acquit:{thief},{owner}", "trust:{owner}+2"]},
+				{"id": "name", "near": "owner", "nodes": ["morning", "hunted"], "needs": ["saw"], "label": "Назвать вора", "then": ["acquit:{thief},{owner}", "trust:{owner}+1", "trust:{thief}-1"]}
+			]
+		},
+		"tasting": {
+			"_note": "Попробуй первым: отравитель сыплет в чужую миску, а хозяин миски даёт её сначала Ною.",
+			"time": "18:50",
+			"cast": {"eater": {"traits": ["superstitious"]}, "poisoner": {"traits": ["greedy"]}},
+			"nodes": {
+				"start": {"goto": "poisoner", "to": "eater", "minutes": 30, "linger": 6, "then": [{"go": "bowl"}]},
+				"bowl": {"wait": "19:40", "then": [{"go": "call"}]},
+				"call": {
+					"seek": "eater", "minutes": 60, "after": 10,
+					"says": [
+						[{"who": "eater", "text": "Малой! Сначала ты. Две ложки. Глотай при мне."}],
+						[{"who": "eater", "text": "Пахнет не так. Где малой? Пусть ест."}],
+						[{"who": "eater", "text": "Малого сюда. Помрёт — значит, не зря позвали."}]
+					],
+					"found": [{"then": ["wake"], "go": "taste"}],
+					"lost": [{"go": "alone"}]
+				},
+				"taste": {
+					"hold": "eater", "minutes": 6, "meters": 3,
+					"stay": [{"then": ["feed_poison:{poisoner},5"]}],
+					"left": [{"go": "chase"}]
+				},
+				"chase": {
+					"seek": "eater", "minutes": 12, "run": true,
+					"found": [{"then": ["noise:{eater},6", "wound:1,trouble_refused,{eater}"]}]
+				},
+				"alone": {"wait": "", "minutes": 20, "then": [{"if": ["!out:{eater}"], "then": ["fell:{eater}"]}]},
+				"swapped": {"wait": "19:50", "then": [{"if": ["!out:{poisoner}"], "then": ["fell:{poisoner}"]}]}
+			},
+			"answers": [
+				{"id": "tip", "near": "eater", "nodes": ["taste"], "label": "Опрокинуть миску", "then": ["noise:{eater},6", "wound:1,trouble_refused,{eater}"]},
+				{"id": "tell", "near": "eater", "nodes": ["bowl", "call", "taste"], "needs": ["saw"], "died": "trouble_poison", "label": "Сказать, кто сыпал", "then": ["trust:{eater}+2", "trust:{eater}.{poisoner}-3", "knock_out:{poisoner},60"]},
+				{"id": "swap", "near": "poisoner", "nodes": ["bowl", "call"], "needs": ["saw"], "died": "trouble_poison", "label": "Поменять миски", "go": "swapped"}
+			]
+		},
+		"post": {
+			"_note": "Чужой пост: часовой оставляет Ноя вместо себя. Уснул или ушёл — утром бьют, и главный знает, что пост был пуст.",
+			"time": "23:30",
+			"cast": {"guard": {"traits": ["drinks"], "asleep": true}},
+			"nodes": {
+				"start": {
+					"seek": "guard", "rouse": ["guard"], "minutes": 60, "after": 8,
+					"says": [
+						[{"who": "guard", "text": "Малой! Постоишь за меня. Часок. Уснёшь — шкуру спущу."}],
+						[{"who": "guard", "text": "Где малой? Пусть стоит и глядит в темноту. Увидит чего — орёт."}],
+						[{"who": "guard", "text": "Малой, тебе всё равно не спится. А мне надо."}]
+					],
+					"found": [{"then": ["wake"], "go": "way"}]
+				},
+				"way": {
+					"send": "guard", "to": "post", "minutes": 45, "meters": 4, "task": "Сменить часового {place}",
+					"came": [{"go": "watch"}], "late": [{"go": "empty"}]
+				},
+				"watch": {
+					"hold": "guard", "to": "post", "minutes": 60, "meters": 5, "task": "Стоять {place} ещё час",
+					"stay": [{"then": ["trust:{guard}+2"]}], "left": [{"go": "empty"}]
+				},
+				"empty": {"wait": "07:30", "then": [{"go": "angry"}]},
+				"angry": {
+					"seek": "guard", "rouse": ["guard"], "minutes": 60, "after": 8,
+					"says": [[{"who": "guard", "text": "Пост пустой стоял! Где этот щенок?"}]],
+					"found": [
+						{"if": ["noah:guarded"], "then": ["trust:{boss}-1"]},
+						{"then": ["noise:{guard},6", "wound:2,trouble_refused,{guard}", "trust:{boss}-1"]}
+					],
+					"lost": [{"then": ["trust:{boss}-1"]}]
+				}
+			},
+			"answers": [
+				{"id": "report", "near": "boss", "nodes": ["way", "watch", "empty", "angry"], "label": "Сдать часового", "then": ["trust:{boss}+1", "trust:{guard}-2", "knock_out:{guard},120"]}
+			]
+		},
+		"vanguard": {
+			"_note": "Иди вперёд: главный посылает Ноя первым туда, где сидит засада. Двое идут следом и добегут позже.",
+			"time": "06:10",
+			"cast": {
+				"chief": {"traits": ["punishes"], "boss": true, "asleep": true},
+				"first": {"traits": ["armed"], "asleep": true},
+				"second": {"traits": ["armed"], "asleep": true}
+			},
+			"nodes": {
+				"start": {
+					"seek": "chief", "with": ["first", "second"], "rouse": ["chief", "first", "second"], "minutes": 60, "after": 10,
+					"says": [
+						[{"who": "chief", "text": "Малой! Ты мелкий, тебя не хватятся. Пойдёшь впереди."}],
+						[{"who": "chief", "text": "Малого ко мне. Кусты проверит. Заорёт — мы услышим."}],
+						[{"who": "chief", "text": "Малой, факел бери. Пусть смотрят на тебя, а не на нас."}]
+					],
+					"found": [{"then": ["wake"], "go": "way"}],
+					"lost": [{"then": ["fell:{first}"]}]
+				},
+				"way": {
+					"send": "chief", "with": ["first", "second"], "behind": 13, "to": "ambush", "minutes": 80, "meters": 9,
+					"task": "Идти первым и посмотреть, нет ли кого {place}",
+					"came": [{"then": ["start_combat:{fight}"]}],
+					"late": [{"go": "chase"}]
+				},
+				"chase": {
+					"seek": "chief", "minutes": 40,
+					"found": [{"then": ["noise:{chief},6", "wound:2,trouble_refused,{chief}"]}]
+				}
+			},
+			"answers": [
+				{"id": "stone", "near_place": 18, "nodes": ["way"], "if": ["item:stone"], "label": "Бросить камень в кусты", "then": ["item_take:stone", "start_combat:{fight}"]}
 			]
 		}
 	}

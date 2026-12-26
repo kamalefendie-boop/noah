@@ -599,7 +599,7 @@ func zone_base_access(zone: String) -> String:
 ## места; места, куда поручение — пропуск, — allowed. cells — пол постройки, если доступ только на нём
 ## (пусто — всё место). Мир не меняет.
 func zones_now() -> Array[Dictionary]:
-	var granted: Array = Errands.pass_zones()
+	var granted: Array = Errands.pass_zones() + Troubles.pass_zones()
 	var rects: Dictionary = Rules.ctx()["zone_rects"]
 	var codes: Array = zone_access_data.keys()
 	codes.sort()
@@ -628,7 +628,7 @@ func noah_access() -> Dictionary:
 ## Убежище (zones.json → refuge: место, где Ной спит) — если в нём сейчас можно, оно перекрывает
 ## подозрительное вокруг (ночной лагерь), но не запретное.
 func access_info_at(cell: Vector2i) -> Dictionary:
-	var granted: Array = Errands.pass_zones()
+	var granted: Array = Errands.pass_zones() + Troubles.pass_zones()
 	var worst: Dictionary = {"zone": "", "access": "allowed"}
 	var refuge: bool = false
 	for z: Variant in zone_access_data:

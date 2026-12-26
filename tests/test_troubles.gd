@@ -7,6 +7,10 @@ const THROWER: String = "sivy"
 const BETTOR: String = "laska"
 const VICTIM: String = "patrol_1"
 const FRIEND: String = "hilda"
+const BOSS: String = "horst"
+const SECOND: String = "shchuka"
+const EATER: String = "pia"
+const FIGHT: String = "goblin_ravine"
 const OPEN: Vector2i = Vector2i(14, 18)
 const AWAY: Vector2i = Vector2i(8, 9)
 
@@ -49,7 +53,11 @@ func _use(id: String, minutes: int = 1) -> void:
 	people[DRUNK]["character"]["drinks"] = {}
 	(people[THROWER]["character"] as Dictionary).erase("drinks")
 	people[BETTOR]["character"] = {"greedy": {"shows": ["near:laska,noah"]}}
-	ArcData.overlay = {"npcs.json": npcs, "troubles.json": {"gap_hours": 12, "zone": "camp", "off": off}}
+	people[EATER]["character"] = {"superstitious": {"shows": ["near:pia,noah"]}}
+	people[SECOND]["character"] = {"armed": {"shows": ["near:shchuka,noah"]}}
+	people[BOSS]["character"] = {"punishes": {"shows": ["near:horst,noah"]}}
+	ArcData.overlay = {"npcs.json": npcs, "troubles.json": {"gap_hours": 12, "zone": "camp",
+			"places": {"post": "forest_edge", "ambush": "forest_edge"}, "fight": FIGHT, "off": off}}
 	assert_eq(World.read_arc(), [] as Array[String], "данные бед читаются без ошибок")
 	Timeline.by_step.clear()  # своих событий у этих дней нет
 	Timeline.reactive.clear()
@@ -289,6 +297,220 @@ func test_the_warning_needs_the_whisper() -> void:
 	assert_eq(Troubles.builtin_actions(WorldState.noah_cell()).size(), 0, "не слышал — нечего и сказать")
 
 
+# --- крайний ---------------------------------------------------------------------------------
+
+func _scapegoat() -> void:
+	_use("scapegoat")
+	_put(BETTOR, OPEN + Vector2i(8, 0), false)
+	_put(VICTIM, OPEN + Vector2i(4, 0), false)
+
+
+func test_noah_is_hunted_for_a_theft_he_did_not_do() -> void:
+	_scapegoat()
+	_noah(AWAY)
+	_until("01:50")
+	assert_eq(TroublesState.of().node, "morning")
+	_put(BOSS, OPEN + Vector2i(2, 2))
+	_jump("10:15")
+	_minutes(3)
+	assert_true(Hunts.active(), "главный послал за Ноем")
+	assert_eq(words.size(), 2, "крик слышит весь лагерь")
+	assert_eq(Troubles.builtin_actions(WorldState.person_cell(VICTIM)).size(), 0, "ночью не видел — назвать некого")
+
+
+func test_who_saw_the_thief_names_him() -> void:
+	_scapegoat()
+	_until("01:50")
+	assert_true(TroublesState.of().marks.has("saw"), "видел, как роется")
+	_put(BOSS, OPEN + Vector2i(2, 2))
+	_jump("10:15")
+	_minutes(3)
+	assert_true(Hunts.active())
+	_noah(WorldState.person_cell(VICTIM) + Vector2i(1, 0))
+	Actions._builtin_do("trouble:name")
+	_minutes(2)
+	assert_false(Hunts.active(), "больше не ищут")
+	assert_eq(TroublesState.of().id, "")
+
+
+func test_the_stolen_thing_can_be_taken_back_and_returned() -> void:
+	_scapegoat()
+	_until("01:50")
+	_noah(WorldState.person_cell(BETTOR) + Vector2i(1, 0))
+	WorldState.npcs[BETTOR]["dir"] = 4  # отвернулся
+	assert_eq(_labels(), ["Вытащить краденое"])
+	Actions._builtin_do("trouble:pull")
+	assert_eq(_labels(), [], "второй раз вытащить нечего")
+	_put(BETTOR, OPEN + Vector2i(8, 0), false)
+	_noah(WorldState.person_cell(VICTIM) + Vector2i(1, 0))
+	_put(VICTIM, WorldState.person_cell(VICTIM))
+	Actions._builtin_do("trouble:return")
+	assert_eq(TroublesState.of().id, "", "крика не будет")
+	assert_eq(Relations.value(VICTIM, Relations.NOAH, "trust"), 2)
+
+
+func _labels() -> Array:
+	return Troubles.builtin_actions(WorldState.noah_cell()).map(func(a: Dictionary) -> String: return str(a["label"]).get_slice(":", 0))
+
+
+# --- попробуй первым -----------------------------------------------------------------------------
+
+func _tasting() -> void:
+	_use("tasting")
+	_put(EATER, OPEN + Vector2i(4, 0))
+	_put(BETTOR, OPEN + Vector2i(8, 0))
+
+
+func test_noah_eats_first_and_dies_of_the_poison() -> void:
+	_tasting()
+	_noah(OPEN + Vector2i(0, 3))
+	_until("19:20")
+	_jump("19:40")
+	_until("20:10")
+	assert_gt(WorldState.noah_poison, 0, "съел")
+	assert_eq(TroublesState.of().id, "")
+	WorldState.noah_poison = WorldState.step + 4
+	_minutes(2)
+	assert_eq(_last_death(), ["trouble_poison", BETTOR])
+
+
+func test_the_bowl_can_be_tipped_over() -> void:
+	_tasting()
+	_until("19:20")
+	_jump("19:40")
+	while TroublesState.of().node != "taste" and WorldState.step < Clock.time_to_step(2, 20, 30):
+		_minutes(1)
+	_noah(WorldState.person_cell(EATER) + Vector2i(1, 0))
+	assert_true(_labels().has("Опрокинуть миску"))
+	Actions._builtin_do("trouble:tip")
+	assert_eq([WorldState.noah_poison, WorldState.noah_wounds], [0, 1], "побили, но жив")
+
+
+func test_the_poisoner_can_be_named_or_fed() -> void:
+	for id: String in ["tell", "swap"]:
+		TestKit.reset()
+		_tasting()
+		_until("19:20")
+		assert_true(TroublesState.of().marks.has("saw"), "видел, кто сыпал")
+		_noah(WorldState.person_cell(EATER if id == "tell" else BETTOR) + Vector2i(1, 0))
+		Actions._builtin_do("trouble:" + id)
+		_until("20:00")
+		assert_eq(WorldState.npc_state(BETTOR, "awake"), 0, "отравителю досталось: " + id)
+		assert_eq([WorldState.noah_poison, WorldState.noah_wounds], [0, 0])
+
+
+func test_a_death_by_that_hand_is_remembered() -> void:
+	_tasting()
+	_noah(AWAY)
+	_until("19:20")
+	_noah(WorldState.person_cell(EATER) + Vector2i(1, 0))
+	assert_eq(_labels(), [], "не видел")
+	Head.deaths.append({"arc": Head.arc, "cause": "trouble_poison", "way": "poison", "by": BETTOR, "step": 0})
+	assert_true(_labels().has("Сказать, кто сыпал"))
+
+
+func test_without_noah_the_eater_eats_alone() -> void:
+	_tasting()
+	_noah(AWAY)
+	WorldState.hidden = true
+	_until("19:20")
+	_jump("19:40")
+	_until("21:10")
+	assert_eq(WorldState.npc_state(EATER, "awake"), 0)
+
+
+# --- чужой пост --------------------------------------------------------------------------------------
+
+func _post() -> Vector2i:
+	return Troubles._place("post")
+
+
+func test_noah_stands_the_hour_and_the_guard_owes_him() -> void:
+	_use("post")
+	_put(DRUNK, OPEN + Vector2i(4, 0))
+	_until("23:50")
+	assert_eq(TroublesState.of().node, "way")
+	assert_eq(Troubles.task(), "Сменить часового " + str(ArcData.zones()["forest_edge"]["label"]))
+	assert_eq(Orders.open_texts(), [Troubles.task()] as Array[String], "видно на экране")
+	assert_eq(Perception.access_at(_post()), "allowed", "Ной здесь по праву")
+	_noah(_post())
+	_minutes(64)
+	assert_eq(TroublesState.of().id, "")
+	assert_true(Relations.friend(DRUNK), "часовой ему должен")
+
+
+func test_an_empty_post_is_punished_in_the_morning() -> void:
+	_use("post")
+	_put(DRUNK, OPEN + Vector2i(4, 0))
+	_until("00:50")
+	assert_eq(TroublesState.of().node, "empty")
+	_jump("07:30")
+	_noah(OPEN)
+	_put(DRUNK, OPEN + Vector2i(4, 0))
+	_until("08:20")
+	assert_eq(WorldState.noah_wounds, 2)
+
+
+func test_the_guard_can_be_reported() -> void:
+	_use("post")
+	_put(DRUNK, OPEN + Vector2i(4, 0))
+	_put(BOSS, OPEN + Vector2i(-1, 0))
+	_until("23:50")
+	Actions._builtin_do("trouble:report")
+	assert_eq(TroublesState.of().id, "")
+	assert_eq(WorldState.npc_state(DRUNK, "awake"), 0)
+
+
+# --- иди вперёд -----------------------------------------------------------------------------------------
+
+func _vanguard() -> void:
+	_use("vanguard")
+	_put(BOSS, OPEN + Vector2i(4, 0))
+	_put(THROWER, OPEN + Vector2i(5, 1))
+	_put(SECOND, OPEN + Vector2i(5, 2))
+	_until("06:30")
+	assert_eq(TroublesState.of().node, "way")
+	assert_eq(Wayfinding.errand_area({}, {}, Rules.ctx()["zone_rects"]), Rules.ctx()["zone_rects"]["forest_edge"], "место видно на экране")
+
+
+func test_the_ambush_strikes_and_the_two_come_running() -> void:
+	_vanguard()
+	Combat.no_quiet = true
+	_noah(Troubles._place("ambush"))
+	_minutes(1)
+	assert_true(Combat.is_active(), "засада бьёт по первому")
+	for code: String in [THROWER, SECOND]:
+		assert_eq(WorldState.npcs[code]["gait"], "run", "свои бегут")
+
+
+func test_a_stone_springs_the_ambush_from_afar() -> void:
+	_vanguard()
+	_noah(Troubles._place("ambush") + Vector2i(0, 9))
+	assert_eq(_labels(), [])
+	WorldState.give_item("stone")
+	assert_eq(_labels(), ["Бросить камень в кусты"])
+	Actions._builtin_do("trouble:stone")
+	assert_false(WorldState.has_item("stone"))
+	assert_false(WorldState.combat.is_empty() and WorldState.quiet_combat.is_empty())
+
+
+func test_who_does_not_go_is_beaten_by_the_boss() -> void:
+	_vanguard()
+	_minutes(90)
+	assert_eq(WorldState.noah_wounds, 2)
+
+
+func test_another_is_sent_if_noah_hides() -> void:
+	_use("vanguard")
+	_put(BOSS, OPEN + Vector2i(4, 0))
+	_put(THROWER, OPEN + Vector2i(5, 1))
+	_put(SECOND, OPEN + Vector2i(5, 2))
+	_noah(AWAY)
+	WorldState.hidden = true
+	_until("07:15")
+	assert_eq(WorldState.npc_state(THROWER, "awake") + WorldState.npc_state(SECOND, "awake"), 1, "один не вернулся")
+
+
 # --- общее ------------------------------------------------------------------------------------
 
 func test_off_without_the_arc_file() -> void:
@@ -298,8 +520,10 @@ func test_off_without_the_arc_file() -> void:
 
 
 func test_loading_in_the_middle_gives_the_same_world() -> void:
-	for id: String in ["anger", "apple", "ears"]:
+	for id: String in ["anger", "apple", "ears", "scapegoat", "tasting"]:
 		match id:
+			"scapegoat": _scapegoat()
+			"tasting": _tasting()
 			"apple": _apple(false)
 			"ears": _ears(true)
 			_:

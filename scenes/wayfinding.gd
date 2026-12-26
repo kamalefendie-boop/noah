@@ -245,6 +245,8 @@ static func label_rect(anchor: Vector2, dim: Vector2, bounds: Rect2, placed: Arr
 
 ## Прямоугольник в клетках годится и для контура на земле, и для проекции на экран.
 static func errand_area(state: Dictionary, errand: Dictionary, zone_rects: Dictionary) -> Rect2i:
+	if Troubles.place_zone() != "":
+		return zone_rects.get(Troubles.place_zone(), Rect2i())  # велено прийти туда (#681)
 	if state.get("status") != "active" or errand.is_empty() or state.get("id") != errand.get("id"):
 		return Rect2i()
 	return zone_rects.get(errand.get("target", ""), Rect2i())
