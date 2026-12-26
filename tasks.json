@@ -317,10 +317,12 @@
         "scenes/levels/camp_world.gd",
         "shaders/tent/canvas.gdshader",
         "shaders/paint_probe/ink.gdshader",
-        "shaders/paint_probe/plaza.gdshader"
+        "shaders/paint_probe/plaza.gdshader",
+        "scenes/sfx.gd",
+        "scenes/levels/camp_test.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T16:00:12+00:00"
+      "updated": "2026-12-26T16:20:19+00:00"
     }
   }
 }
