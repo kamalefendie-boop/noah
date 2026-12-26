@@ -323,10 +323,11 @@
         "scenes/sfx.gd",
         "scenes/levels/camp_test.gd",
         "tools/camp_session.gd",
-        "core/gossip.gd"
+        "core/gossip.gd",
+        "core/development.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T16:26:27+00:00"
+      "updated": "2026-12-26T18:40:39+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
