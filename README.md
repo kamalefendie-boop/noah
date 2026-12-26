@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 0/3 · Claude 1/5: NO-651 · Слияние и проверка main — NO-651
+Места PR · Codex 0/3 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -30,10 +30,9 @@
 | [NO-579](https://github.com/kamalefendie-boop/noah/issues/579) | Ной на риге Mixamo: заново подогнать визуальные приёмы (Codex) | В работе | codex-acec9c4146206888 | Локально 3d677cd9 на 42782ae9. GUT 2171/2171. Видео и 10 сравнений в look579. Ждём просмотра автора перед публикацией. · intaglio/noah_skin.gdshaderinc, intaglio/noah_skin.gdshaderinc.uid, intaglio/hero.gdshader, assets/characters/noah/pose.json, scenes/noah_figure.gd, scenes/fall_floor.gd, tests/test_noah_hands.gd, tests/test_noah_model.gd, intaglio/style.gd, engraving/line.gdshader |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
 | [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | Свободно | — |  |
-| [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | На ревью | agent-864c8a764cfd3b92 | [PR #682](https://github.com/kamalefendie-boop/noah/pull/682) · Обучение новому бою, урок с бочкой, документы; автор разрешил влить · core/combat.gd, core/combat_lessons.gd, core/prologue.gd, core/combat_dodge.gd, core/combat_strikes.gd, core/combat_push.gd, scenes/tutorial_focus.gd, scenes/combat_hud.gd, scenes/world_view.gd, scenes/levels/story_view.gd, scenes/pause_page.gd, data/grey, data/srok, tests/test_prologue_fight.gd, tests/test_noah_guard.gd, tests/test_tutorial_focus.gd, tests/test_srok_tutorial.gd, tests/test_grey_prologue.gd, docs/world-system.md, docs/code-notes.md, docs/index.md |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Пауза | codex-b2c7d5e605c46149 | 5be66624 локально. GUT 2378/2378. Видео ждёт одобрения автора до слияния. · scenes/pot_smoke.gd, wash/ink_cloud.gd, wash/ink_cloud.gd.uid, wash/ink_cloud.gdshader, wash/ink_cloud.gdshader.uid, art/ui/items/item_smoke_pot_out.png, art/ui/items/item_smoke_pot_out.png.import, tests/test_ink_cloud.gd, tests/test_ink_cloud.gd.uid, assets/fx/fx_billows_a.png, assets/fx/fx_billows_a.png.import, assets/fx/fx_billows_b.png, assets/fx/fx_billows_b.png.import, assets/fx/fx_billows_c.png, assets/fx/fx_billows_c.png.import, assets/fx/fx_billows_wisp.png, assets/fx/fx_billows_wisp.png.import |
 | [NO-676](https://github.com/kamalefendie-boop/noah/issues/676) | Бой: удар вслед не открывает врага, знакомый удар — из прошлой жизни или после раны | Свободно | — |  |
-| [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно · ждёт NO-651 | — |  |
-| [NO-686](https://github.com/kamalefendie-boop/noah/issues/686) | Включить беды в «Сроке»: места, засада, тесты | Свободно · ждёт NO-651 | — |  |
+| [NO-679](https://github.com/kamalefendie-boop/noah/issues/679) | Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита | Свободно | — |  |
+| [NO-686](https://github.com/kamalefendie-boop/noah/issues/686) | Включить беды в «Сроке»: места, засада, тесты | Свободно | — |  |
 | [NO-687](https://github.com/kamalefendie-boop/noah/issues/687) | Память, дневник и следы событий лагеря | В работе | codex-bf67085b3ca62275 | scenes/afterlife, core/life_memory.gd, core/life_memory.gd.uid, core/head.gd, core/loop_manager.gd, core/dialogues.gd, scenes/main.gd, scenes/hud.gd, scenes/levels/story_camp.gd, data/life_memory.json, tests/test_life_memory.gd, tests/test_life_memory.gd.uid, docs/art/no-687.md, core/systems.gd, core/recorder.gd, scenes/levels/camp_world.gd, shaders/tent/canvas.gdshader, shaders/paint_probe/ink.gdshader, shaders/paint_probe/plaza.gdshader, scenes/sfx.gd, scenes/levels/camp_test.gd, tools/camp_session.gd, core/gossip.gd |
