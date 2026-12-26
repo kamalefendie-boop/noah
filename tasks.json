@@ -319,10 +319,11 @@
         "shaders/paint_probe/ink.gdshader",
         "shaders/paint_probe/plaza.gdshader",
         "scenes/sfx.gd",
-        "scenes/levels/camp_test.gd"
+        "scenes/levels/camp_test.gd",
+        "tools/camp_session.gd"
       ],
       "note": "",
-      "updated": "2026-12-26T16:20:19+00:00"
+      "updated": "2026-12-26T16:22:00+00:00"
     }
   }
 }
