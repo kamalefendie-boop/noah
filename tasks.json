@@ -238,7 +238,7 @@
       "issue": 676,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_dodge.gd",
@@ -254,9 +254,10 @@
         "tools/fight_sim_styles.gd",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T17:36:14+00:00",
-      "slot": true
+      "note": "3d10ea0c7; тесты боя зелёные, снимки и пути свежие; ждём CI",
+      "updated": "2026-12-26T17:36:26+00:00",
+      "slot": true,
+      "pr": 692
     },
     "NO-679": {
       "title": "Бой: толкнутый не бьёт, уворот от двоих и восемь багов из аудита",
