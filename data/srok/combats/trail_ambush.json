@@ -1,0 +1,68 @@
+{
+	"_note": "Засада для события «Иди вперёд» (data/troubles.json → vanguard, #681): трое в кустах у развилки ждут первого, кто пройдёт. Двое своих идут следом и вступают, когда добегут.",
+	"label": "Засада у развилки",
+	"zone": "trail_fork",
+	"round_steps": 16,
+	"ours": [],
+	"units": [
+		{
+			"id": "ta_spear",
+			"name": "Гоблин-копейщик",
+			"cell": [
+				46,
+				43
+			],
+			"dir": 1,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "melee",
+			"reach": 2,
+			"cause": "goblin_spear",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"style": "keep_distance"
+		},
+		{
+			"id": "ta_cutter",
+			"name": "Гоблин с ножом",
+			"cell": [
+				43,
+				46
+			],
+			"dir": 1,
+			"armor": "none",
+			"wounds_max": 2,
+			"ai": "melee",
+			"reach": 1,
+			"cause": "goblin_blade",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [
+				"thief"
+			],
+			"style": "flanker"
+		},
+		{
+			"id": "ta_archer",
+			"name": "Гоблин-лучник",
+			"cell": [
+				42,
+				43
+			],
+			"dir": 1,
+			"armor": "none",
+			"wounds_max": 1,
+			"ai": "ranged",
+			"reach": 1,
+			"cause": "goblin_arrow",
+			"kind": "goblin",
+			"power": 1,
+			"traits": [],
+			"range": 6,
+			"style": "skirmisher"
+		}
+	],
+	"on_win": [],
+	"on_flee": []
+}

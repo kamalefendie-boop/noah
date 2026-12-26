@@ -8,6 +8,7 @@ const ARC: Dictionary = {"id": "srok", "dir": "res://data/srok/", "title": "Ср
 func before_each() -> void:
 	TestKit.reset()
 	ArcData.arcs_override = [ARC.duplicate()]
+	ArcData.overlay = {"troubles.json": {}}  # проверяем сюжет: беды (test_srok_troubles) приходят поверх него
 	ArcData.clear_cache()
 	ArcData.use_arc("srok")
 	Snapshots.clear()

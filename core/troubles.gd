@@ -225,8 +225,10 @@ static func on_step(_s: int) -> void:
 			npc["dir"] = Rules.dir_towards(Vector2i(int(npc["x"]), int(npc["y"])), WorldState.noah_cell())
 
 
+## В снимки точек возврата беды не попадают: их собирают на зерне 0, и у всех игр порядок был бы один, а Ной
+## просыпался бы посреди чужого приказа (#686).
 static func on_minute(s: int) -> void:
-	if not _on or RunState.no_noah or not WorldState.combat.is_empty() or WorldState.noah_frozen() or DeathMark.pending():
+	if not _on or RunState.building or RunState.no_noah or not WorldState.combat.is_empty() or WorldState.noah_frozen() or DeathMark.pending():
 		return
 	var st: TroublesState = _now()
 	if st.id != "":
