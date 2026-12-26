@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-649 · Claude 1/5: NO-669 · Слияние и проверка main — NO-669
+Места PR · Codex 1/3: NO-649 · Claude 0/5 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -35,5 +35,4 @@
 | [NO-649](https://github.com/kamalefendie-boop/noah/issues/649) | Бой: вид: камера вздрагивает, открытый враг, толчок и уворот (Codex) | На ревью | codex-b8aeec422a390123 | [PR #658](https://github.com/kamalefendie-boop/noah/pull/658) · 0d2ce4bc, visual-hades. GUT 2306/2306, CI зелёный, 19 моделей. До просмотра не сливать. · core/settings.gd, data/camera.json, scenes/camera_follow.gd, scenes/pause_page.gd, tests/test_wound_camera.gd, tests/test_wound_camera.gd.uid, scenes/action_preview.gd, impact/burst.gd, impact/strokes.json, impact/strike.gd, tests/test_strokes.gd, scenes/signs.gd, tests/test_signs.gd, sable/needle.gd, strike/mark.gd, strike/mark.gd.uid, quill/contact.gd, quill/contact.gd.uid, tests/test_contact_ink.gd, tests/test_contact_ink.gd.uid, wash/effects.gd, watch/formation.gd, watch/formation.gd.uid, trace/trail.gd |
 | [NO-651](https://github.com/kamalefendie-boop/noah/issues/651) | Бой: обучение и документы под новые правила | Свободно · ждёт NO-646 | — |  |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
-| [NO-669](https://github.com/kamalefendie-boop/noah/issues/669) | Бой: поза открытого, толчок, «отдышаться» — видно в игре | На ревью | agent-733f1fce8ed5b04f | [PR #671](https://github.com/kamalefendie-boop/noah/pull/671) · Автор отменил позы и анимации: PR теперь только снимает записи толчка и уворота. Правила и подсказки не менялись. Ждёт CI. · scenes/combat_motion.gd, tests/test_combat_motion.gd, tests/test_combat_push.gd, tests/test_combat_dodge.gd |
 | [NO-673](https://github.com/kamalefendie-boop/noah/issues/673) | Красивый дым: разбитый дымокур, дым в бою, струйка над горшком (Codex) | Свободно | — |  |
