@@ -165,7 +165,7 @@ static func further_mark() -> String:
 	return str(ArcData.stress_data().get("further_mark", "В этот раз — дальше"))
 
 
-## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом). Частичной копилки нет:
-## очко дают бой с новым противником и преодоление целиком (#284).
-static func bank_marks(points: int) -> String:
-	return "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")
+## Копилка словами-знаками (#120): готовые очки — «●» (больше пяти — числом), «½» — половина за бегство (#694).
+static func bank_marks(points: int, half: bool = false) -> String:
+	var whole: String = "●".repeat(mini(points, 5)) + ("+%d" % (points - 5) if points > 5 else "")
+	return (whole + " ½").strip_edges() if half else whole

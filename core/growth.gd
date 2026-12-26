@@ -231,19 +231,55 @@ static func points_cap() -> int:
 	return maxi(0, int(ArcData.stress_data().get("points_per_arc", DEFAULT_POINTS_PER_ARC)))
 
 
+## Пометки в Head.fought (решение автора 26.12.2026, #694): FLED + код — от этого противника Ной сбежал и
+## взял половину очка; HALF — половина лежит в копилке и ждёт второй.
+const FLED: String = "~"
+const HALF: String = "~½"
+
+
 ## Бой кончился, Ной жив (#284): если среди противников есть тот, из боя с кем он ещё не выходил живым
 ## в этой арке, — очко, одно на бой, сколько бы новых ни было. foes — код именного или «kind:вид».
-static func fought(foes: Array[String]) -> void:
+## fled — просто сбежал: ни раны врагу, ни уворота, — половина очка (#694). Вернулся и победил того, от
+## кого сбежал, — вторая половина.
+static func fought(foes: Array[String], fled: bool = false) -> void:
 	if not counts():
 		return
-	var fresh: bool = false
+	match _credit(foes, fled):
+		1:
+			_gain_half("fled" if fled else "fight")
+		2:
+			_gain_point("fight")
+
+
+## Засчитать противников. Сколько половин очка за это: 2 — есть совсем новый, 1 — сбежал от нового или
+## добрал своё с тем, от кого сбегал, 0 — все уже засчитаны.
+static func _credit(foes: Array[String], fled: bool) -> int:
+	var best: int = 0
 	for f: String in foes:
-		if f != "" and not Head.fought.has(f):
-			Head.fought.append(f)
-			fresh = true
-	if fresh:
+		if f == "" or Head.fought.has(f) or (fled and Head.fought.has(FLED + f)):
+			continue
+		best = maxi(best, 1 if fled or Head.fought.has(FLED + f) else 2)
+		Head.fought.erase(FLED + f)
+		Head.fought.append(FLED + f if fled else f)
 		Head.dirty = true
-		_gain_point("fight")
+	return best
+
+
+static func has_half() -> bool:
+	return Head.fought.has(HALF)
+
+
+## Половина очка: первая ждёт в копилке, со второй — целое очко.
+static func _gain_half(source: String) -> void:
+	if Head.arc_points >= points_cap():
+		return
+	if has_half():
+		Head.fought.erase(HALF)
+		_gain_point(source)
+		return
+	Head.fought.append(HALF)
+	Trace.write("half_point_gained", [source])
+	_think("flee_thought" if source == "fled" else "point_thought")
 
 
 ## Разошлись без крови (решение автора 24.12.2026, #562): человек уже готов был напасть, а Ной остановил его
@@ -253,10 +289,11 @@ static func fought(foes: Array[String]) -> void:
 static func parted(by: String, averted: Array = []) -> void:
 	if not counts() or by == "":
 		return
-	if not Head.fought.has(by):
-		Head.fought.append(by)
-		Head.dirty = true
-		_gain_point("parted", "peace_thought")
+	match _credit([by] as Array[String], false):
+		1:
+			_gain_half("parted")
+		2:
+			_gain_point("parted", "peace_thought")
 	for pair: Array in open_threats():
 		if averted.has("%s|%s" % pair) or pair[1] == by and not dodge_ways(str(pair[0])).is_empty():
 			dodged_pair(str(pair[0]), str(pair[1]))
@@ -330,7 +367,11 @@ static func _gain_point(source: String, thought: String = "point_thought") -> vo
 	Head.skill_points += 1
 	Head.dirty = true
 	Trace.write("point_gained", [source])
+	_think(thought)
+
+
+static func _think(key: String) -> void:
 	var words: Dictionary = ArcData.stress_data()
-	var text: String = str(words.get(thought, words.get("point_thought", "")))
+	var text: String = str(words.get(key, words.get("point_thought", "")))
 	if text != "":
 		Head.noah_thought.emit("point", text)

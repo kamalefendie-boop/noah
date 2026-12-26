@@ -490,8 +490,10 @@ static func _act(c: Dictionary, uid: String, hurt: bool) -> void:
 	_engage(c, uid, target)
 
 
-## Цель пропала в кустах или за дымом: где она, боец уже не знает.
+## Цель пропала в кустах, за дымом или — в погоне — за преградой: где она, боец уже не знает.
 static func _lost_sight(c: Dictionary, uid: String, target: String) -> bool:
+	if target == Combat.NOAH and Combat.noah_outside(c) and not CombatChase.follows(c, uid):
+		return true
 	if CombatSmoke.hides(c, Combat.pos(c, uid), Combat.pos(c, target)):
 		return true
 	var shrub := Grid.in_bush(CombatGrid.world(Combat.pos(c, target), c)) or Combat.remembers_bush(c, uid, target)
@@ -516,7 +518,8 @@ static func _search(c: Dictionary, uid: String, target: String) -> void:
 		return
 	if Combat.pos(c, uid) != at:
 		Combat.turn(c, uid, Rules.dir_towards(Combat.pos(c, uid), at))
-	if not Combat.sees(c, uid, target):
+	# В погоне не забывает: ждёт и смотрит, пока не бросят все (CombatChase.gave_up).
+	if not Combat.sees(c, uid, target) and not (target == Combat.NOAH and Combat.noah_outside(c)):
 		seen.erase(target)
 
 

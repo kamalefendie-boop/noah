@@ -654,7 +654,7 @@ func _end(c: Dictionary, outcome: String) -> void:
 		if uid != NOAH and unit_side(c, uid) != unit_side(c, NOAH):
 			var u: Dictionary = c["units"][uid]
 			foes.append(str(u["npc"]) if str(u["npc"]) != "" else "kind:" + str(u["kind"]))
-	Growth.fought(foes)
+	Growth.fought(foes, outcome == "flee" and not bool(c.get("noah_earned", false)))
 	for foe: String in foes:
 		Growth.survived(foe, "combat")
 	var pending: Array = (c["pending"] as Array).duplicate()
@@ -1503,17 +1503,10 @@ func run_queue(c: Dictionary, s: int, fresh_show: bool = true) -> void:
 				c["qi"] = int(c["qi"]) + 1
 				tell("Ной поднимается")
 				continue
-			# Погоня: Ной за краем места боя. Никто из врагов его не видит или гонятся уже дольше,
-			# чем гонятся в этом бою (chase_turns), — отстали: Ной ушёл.
-			if int(c["chase"]) > 0 and not noah_outside(c):
-				c["chase"] = 0  # вернулся в место боя — погони больше нет
-			if int(c["chase"]) > 0:
-				var limit: int = int(combats.get(c["id"], {}).get("chase_turns", CHASE_TURNS))
-				if not enemy_has_trail(c) or int(c["chase"]) > limit:
-					showing = false
-					escape(c)
-					return
-				c["chase"] = int(c["chase"]) + 1
+			if CombatChase.gave_up(c, int(combats.get(c["id"], {}).get("chase_turns", CHASE_TURNS))):
+				showing = false
+				escape(c)
+				return
 			showing = false
 			if int(c["qi"]) > 0 and check_end(c):
 				return  # до Ноя уже ходили — может, бой кончился
@@ -1559,17 +1552,6 @@ func _run_others(c: Dictionary) -> void:
 ## Ной за краем места боя.
 func noah_outside(c: Dictionary) -> bool:
 	return str(c["zone"]) != "" and not Rules.in_zone(WorldState.noah_cell(), str(c["zone"]))
-
-
-## За границей боя даём преследователю проверить замеченный куст до конца обычной погони.
-func enemy_has_trail(c: Dictionary) -> bool:
-	if enemy_sees_noah(c):
-		return true
-	for uid: String in unit_ids(c):
-		if active(c, uid) and unit_side(c, uid) != OURS and not civilian(c, uid) and not CombatAI.breaks(c, uid) \
-				and remembers_bush(c, uid, NOAH):
-			return true
-	return false
 
 
 func remembers_bush(c: Dictionary, uid: String, target: String) -> bool:
@@ -2041,6 +2023,7 @@ static func load_tuning(errors: Array[String]) -> void:
 	CombatAI.THREAT_WEIGHT = _tune_f(d, "threat_weight", errors)
 	CombatAI.OIL_WEIGHT = _tune_f(d, "oil_weight", errors)
 	CombatOpen.load_table(d, errors)
+	CombatChase.load_table(d, errors)
 	CombatBlows.load_kinds(d, errors)
 	CombatForce.load_numbers(d, errors)
 	CombatPush.load_numbers(d, errors)

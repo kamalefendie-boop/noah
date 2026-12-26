@@ -65,7 +65,7 @@ func _init() -> void:
 	bank.add_theme_font_size_override("font_size", 18)
 	bank.add_theme_color_override("font_color", Color(0.92, 0.78, 0.5))
 	bank.mouse_filter = Control.MOUSE_FILTER_PASS
-	bank.tooltip_text = "Копилка: кружок за бой с новым противником и за пережитое. На смерти — по карте навыка на кружок. Подробно — щелчок по лицу, «Ной»."
+	bank.tooltip_text = "Копилка: кружок за бой с новым противником и за пережитое, ½ — если просто сбежал. На смерти — по карте навыка на кружок. Подробно — щелчок по лицу, «Ной»."
 	add_child(bank)
 	feather = Feather.new()
 	feather.position = Vector2(84, -34)
@@ -82,7 +82,7 @@ func show_state(day: DayTasks, pain: float, journal_noah_open: bool) -> void:
 	var remembers: bool = _recognition != null and _recognition.is_running()
 	texture = Portraits.texture("noah", DeathShow.noah_face(str(Growth.stage()["id"]), 1.0 if remembers else pain))
 	edge_mark.visible = Growth.on_edge()
-	bank.text = LifeWords.bank_marks(Head.skill_points)
+	bank.text = LifeWords.bank_marks(Head.skill_points, Growth.has_half())
 	feather.visible = Faces.has_news()
 	self_modulate = day.portrait_tint(DeathShow.phantom_tint(pain), edge_mark.visible,
 			journal_noah_open, Time.get_ticks_msec() / 1000.0)

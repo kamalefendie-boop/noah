@@ -366,6 +366,12 @@ func point_gained(source: String) -> void:
 	_count_in("points_by_source", source)
 
 
+## Половина очка: сбежал из боя (#694).
+func half_point_gained(source: String) -> void:
+	if not _quiet():
+		_count_in("half_points_by_source", source)
+
+
 func _on_death() -> void:
 	var d: Dictionary = Head.last_death()
 	if d.is_empty():
