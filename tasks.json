@@ -237,7 +237,7 @@
       "issue": 679,
       "after": [],
       "manual": false,
-      "state": "review",
+      "state": "active",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_push.gd",
@@ -258,6 +258,8 @@
         "data/grey/skills.json",
         "data/arc1/deaths.json",
         "data/arc1/skills.json",
+        "data/srok/deaths.json",
+        "data/srok/skills.json",
         "tests/test_combat_audit_12_26.gd",
         "tests/test_combat_audit_12_26.gd.uid",
         "tests/test_combat_stance.gd",
@@ -267,7 +269,7 @@
         "docs/world-system.md"
       ],
       "note": "1185a9056; тесты боя зелёные, снимки и пути пересобираются, ждём CI",
-      "updated": "2026-12-26T18:07:05+00:00",
+      "updated": "2026-12-26T18:56:02+00:00",
       "slot": true,
       "pr": 693
     },
