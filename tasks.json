@@ -325,35 +325,10 @@
       "manual": false,
       "state": "free"
     },
-    "NO-681": {
-      "title": "Беда сама приходит к Ною: «Крайний», «Попробуй первым», «Чужой пост», «Иди вперёд»",
-      "issue": 681,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "agent-94490bd96fd0673a",
-      "areas": [
-        "core/troubles.gd",
-        "core/troubles_state.gd",
-        "data/troubles.json",
-        "core/orders.gd",
-        "core/perception.gd",
-        "scenes/day_tasks.gd",
-        "scenes/wayfinding.gd",
-        "docs/decisions/2026-12-14-karkas.md",
-        "tests/test_troubles.gd"
-      ],
-      "note": "Ещё четыре события; выключено до data/srok. Ждёт CI",
-      "updated": "2026-12-26T13:55:51+00:00",
-      "slot": true,
-      "pr": 685,
-      "merging": true
-    },
     "NO-686": {
       "title": "Включить беды в «Сроке»: места, засада, тесты",
       "issue": 686,
       "after": [
-        "NO-681",
         "NO-651"
       ],
       "manual": false,
