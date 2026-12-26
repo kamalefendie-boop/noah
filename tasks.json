@@ -238,7 +238,7 @@
       "issue": 679,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat_push.gd",
@@ -267,9 +267,10 @@
         "tests/test_prologue_fight.gd",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-26T18:06:50+00:00",
-      "slot": true
+      "note": "1185a9056; тесты боя зелёные, снимки и пути пересобираются, ждём CI",
+      "updated": "2026-12-26T18:07:05+00:00",
+      "slot": true,
+      "pr": 693
     },
     "NO-686": {
       "title": "Включить беды в «Сроке»: места, засада, тесты",
