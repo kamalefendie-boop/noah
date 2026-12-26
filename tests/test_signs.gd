@@ -30,6 +30,26 @@ func test_hit_effects_replace_only_the_drop_and_armor_feedback() -> void:
 		assert_gt((UiSigns.EVENTS[word][1] as Color).a, 0.0, word)
 
 
+func test_recovery_and_retreat_float_as_visible_signs_instead_of_words() -> void:
+	var view := WorldView.new()
+	add_child_autofree(view)
+	var enemy := Node3D.new()
+	view.add_child(enemy)
+	view._units["foe"] = {"node": enemy}
+	for word: String in ["отдышался", "отступил"]:
+		var recovery := word == "отдышался"
+		var count := view.get_child_count()
+		view.float_word(Combat.NOAH if recovery else "foe", word)
+		assert_eq(view.get_child_count(), count + 1, word)
+		var icon := view.get_child(-1) as Sprite3D
+		assert_not_null(icon, word)
+		if icon != null:
+			assert_same(icon.texture, UiSigns.tex("breath" if recovery else "retreat"), word)
+			assert_eq(icon.modulate, UiSigns.JADE if recovery else UiSigns.PALE, word)
+			assert_true(icon.texture.get_image().get_used_rect().has_area(), word)
+	view._units.erase("foe")
+
+
 func test_refusals_speak_in_signs() -> void:
 	assert_eq(UiSigns.why("Далеко: 7, а шагов 4"), "walk")
 	assert_eq(UiSigns.why("Путь перекрыт"), "wall")

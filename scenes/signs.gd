@@ -53,6 +53,7 @@ const SHAPES: Dictionary[String, String] = {
 	"action": '<path d="M16 3l13 13-13 13L3 16z"/>',
 	"action_spent": '<path d="M16 4l12 12-12 12L4 16z" fill="none" stroke-width="2.8" stroke-linejoin="round"/>',
 	"then": '<path d="M11 6l10 10-10 10" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+	"retreat": '<path d="M14 6L4 16l10 10M27 6L17 16l10 10" fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
 	"breath": '<path d="M4 10h15q5 0 5-4t-5-3M4 16h21q4 1 3 5t-6 3M4 22h11q4 1 3 4t-5 2" fill="none" stroke-width="2.8" stroke-linecap="round"/>',
 	"food": '<path d="M4 14h24q-1 12-12 12T4 14zM10 10q-2-3 0-6M16 10q-2-3 0-6M22 10q-2-3 0-6" stroke-width="2.2" stroke-linecap="round" fill-rule="evenodd"/>',
 	"take": '<path d="M16 3v14M9 11l7 7 7-7" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 22v6h24v-6" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -73,6 +74,7 @@ const EVENTS: Dictionary[String, Array] = {
 	"броня": ["shield", Color.TRANSPARENT], "не берёт": ["shield", Color.TRANSPARENT],
 	"отскочил": ["shield", Color.TRANSPARENT], "мимо": ["miss", PALE],
 	"обернулся": ["open", JADE], "без сил": ["breath", GOLD],
+	"отдышался": ["breath", JADE], "отступил": ["retreat", PALE],
 	"хватает": ["grab", RED], "вырвался": ["free", JADE], "прикрыл": ["shield", JADE],
 	"открыт": ["open", JADE], "увернулся": ["miss", JADE],
 }
