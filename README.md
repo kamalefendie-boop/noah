@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-701 · Claude 3/5: NO-556, NO-699, NO-700 · Слияние и проверка main — NO-701
+Места PR · Codex 0/3 · Claude 3/5: NO-556, NO-699, NO-700 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -38,4 +38,3 @@
 | [NO-696](https://github.com/kamalefendie-boop/noah/issues/696) | Срыв не стирает узнанное в трёх жизнях | Свободно · ждёт NO-687 | — |  |
 | [NO-699](https://github.com/kamalefendie-boop/noah/issues/699) | Новый меч Хорста и Латника | На ревью | agent-a69b70d604d43196 | [PR #704](https://github.com/kamalefendie-boop/noah/pull/704) · 79da38ed97, GUT 2441, связанные тесты прошли; ждём CI · assets/weapons/sword.glb, assets/weapons/sword.glb.import, impact/patina.gd, scenes/cast_equipment.gd, burin/gear.gd, shaders/draw_blade.gdshader, tools/art/weapons, tests/test_sword_model.gd, tests/test_sword_model.gd.uid |
 | [NO-700](https://github.com/kamalefendie-boop/noah/issues/700) | Обучение: тёмный экран и нажатия только туда, куда надо | На ревью | agent-864c8a764cfd3b92 | [PR #705](https://github.com/kamalefendie-boop/noah/pull/705) · Замок обучения; вид — автору до слияния · scenes/tutorial_focus.gd, scenes/tutorial_focus.gdshader, scenes/prologue_view.gd, core/prologue.gd, tests/test_tutorial_lock.gd, tests/test_tutorial_lock.gd.uid, tests/test_tutorial_focus.gd, tests/test_prologue_view.gd, docs/code-notes.md, docs/index.md |
-| [NO-701](https://github.com/kamalefendie-boop/noah/issues/701) | Интеграция боевой панели навыков и выбора оружия | На ревью | codex-b8aeec422a390123 | [PR #703](https://github.com/kamalefendie-boop/noah/pull/703) · 6c7fc8b0, GUT 2440/2440, панель 59/59, запуск и камера 7. Ждём GitHub Actions. · art/ui/cards/action_smoke_pot.png, art/ui/cards/action_smoke_pot.png.import, scenes/action_preview.gd, scenes/card_art.gd, scenes/fight_panel.gd, scenes/pause_page.gd, tests/test_combat_hud_layout.gd, tests/test_end_turn_button.gd |
