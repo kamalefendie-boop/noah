@@ -629,6 +629,19 @@
 		},
 		{
 			"participants": {
+				"dir": "down",
+				"level": "-2",
+				"other": "yon",
+				"relation": "trust",
+				"who": "pia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 15240,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"item": "bucket_full",
 				"who": "noah"
 			},
@@ -670,6 +683,19 @@
 		{
 			"participants": {
 				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "patrol_2"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 15704,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
 				"level": "1",
 				"other": "matilda",
 				"relation": "trust",
@@ -678,6 +704,45 @@
 			"response": "default_relation_changed",
 			"speaker": "",
 			"step": 15960,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "agnes"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16200,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-2",
+				"other": "yon",
+				"relation": "trust",
+				"who": "laska"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16200,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "lia"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16200,
 			"type": "relation_changed"
 		},
 		{
@@ -702,6 +767,19 @@
 		},
 		{
 			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "hilda"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16448,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"fact": "why_hanged",
 				"who": "noah"
 			},
@@ -709,6 +787,32 @@
 			"speaker": "",
 			"step": 16720,
 			"type": "revealed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-2",
+				"other": "yon",
+				"relation": "trust",
+				"who": "matilda"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16848,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "patrol_1"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 16848,
+			"type": "relation_changed"
 		},
 		{
 			"participants": {
@@ -722,6 +826,32 @@
 		},
 		{
 			"participants": {
+				"dir": "down",
+				"level": "-2",
+				"other": "yon",
+				"relation": "trust",
+				"who": "horst"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 17352,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "yon",
+				"relation": "trust",
+				"who": "sivy"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 17384,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"fact": "tracks_at_edge",
 				"who": "noah"
 			},
@@ -729,6 +859,19 @@
 			"speaker": "",
 			"step": 18000,
 			"type": "revealed"
+		},
+		{
+			"participants": {
+				"dir": "down",
+				"level": "-2",
+				"other": "yon",
+				"relation": "trust",
+				"who": "veronika"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 18176,
+			"type": "relation_changed"
 		},
 		{
 			"participants": {
@@ -745,6 +888,32 @@
 		},
 		{
 			"participants": {
+				"dir": "down",
+				"level": "-1",
+				"other": "sivy",
+				"relation": "trust",
+				"who": "patrol_1"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 19520,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
+				"dir": "up",
+				"level": "1",
+				"other": "sivy",
+				"relation": "fear",
+				"who": "patrol_1"
+			},
+			"response": "default_relation_changed",
+			"speaker": "",
+			"step": 19520,
+			"type": "relation_changed"
+		},
+		{
+			"participants": {
 				"item": "firewood",
 				"who": "noah"
 			},
@@ -756,33 +925,20 @@
 		{
 			"participants": {
 				"dir": "down",
-				"level": "-3",
-				"other": "laska",
+				"level": "-1",
+				"other": "yon",
 				"relation": "trust",
-				"who": "matilda"
+				"who": "shchuka"
 			},
 			"response": "default_relation_changed",
 			"speaker": "",
-			"step": 20240,
+			"step": 20248,
 			"type": "relation_changed"
 		},
 		{
 			"participants": {
 				"dir": "up",
 				"level": "2",
-				"other": "laska",
-				"relation": "fear",
-				"who": "matilda"
-			},
-			"response": "default_relation_changed",
-			"speaker": "",
-			"step": 20240,
-			"type": "relation_changed"
-		},
-		{
-			"participants": {
-				"dir": "up",
-				"level": "1",
 				"other": "sivy",
 				"relation": "fear",
 				"who": "patrol_1"
@@ -1109,13 +1265,6 @@
 		],
 		"held": [],
 		"inst": {
-			"tpl:bad_omen:0": {
-				"cast": {
-					"listener": "lia",
-					"seer": "hilda"
-				},
-				"t": "bad_omen"
-			},
 			"tpl:bully_the_weak:0": {
 				"cast": {
 					"bully": "sivy",
@@ -1128,14 +1277,20 @@
 					"scared": "pia"
 				},
 				"t": "dark_fright",
-				"until": 12640
+				"until": 24160
 			},
-			"tpl:old_debt:0": {
+			"tpl:hangover:0": {
 				"cast": {
-					"debtor": "sivy",
-					"lender": "laska"
+					"drunk": "matilda"
 				},
-				"t": "old_debt"
+				"t": "hangover"
+			},
+			"tpl:ration_missing:0": {
+				"cast": {
+					"eater": "laska",
+					"hungry": "agnes"
+				},
+				"t": "ration_missing"
 			}
 		},
 		"notice": 0,
@@ -1157,10 +1312,6 @@
 				"dr_twins_feast"
 			],
 			[
-				31040,
-				"tpl:bully_the_weak:0"
-			],
-			[
 				31600,
 				"dr_dice_debt"
 			],
@@ -1171,10 +1322,6 @@
 			[
 				32000,
 				"dr_yon_dream_said"
-			],
-			[
-				32400,
-				"tpl:bad_omen:0"
 			],
 			[
 				32480,
@@ -1194,7 +1341,7 @@
 		"stay": 80
 	},
 	"event_queue": [],
-	"fingerprint": "66802f76ded2cc0d3e7803df4a240e38683c87fc7d1e34a3d962ce9560d19591",
+	"fingerprint": "b019f020a5b20103a1a47c938d7209c41a291526022e8293381d65fe48263924",
 	"fired_once": [
 		"pro_watch_comes",
 		"pro_flask_order",
@@ -1211,6 +1358,47 @@
 	},
 	"follow": "",
 	"gait": "walk",
+	"gossip_knows": {
+		"agnes": [
+			"yon.theft"
+		],
+		"hilda": [
+			"yon.theft"
+		],
+		"horst": [
+			"yon.theft"
+		],
+		"laska": [
+			"yon.theft"
+		],
+		"lia": [
+			"yon.theft"
+		],
+		"matilda": [
+			"yon.theft"
+		],
+		"noah": [
+			"yon.theft"
+		],
+		"patrol_1": [
+			"yon.theft"
+		],
+		"patrol_2": [
+			"yon.theft"
+		],
+		"pia": [
+			"yon.theft"
+		],
+		"shchuka": [
+			"yon.theft"
+		],
+		"sivy": [
+			"yon.theft"
+		],
+		"veronika": [
+			"yon.theft"
+		]
+	},
 	"ground": [],
 	"hidden": false,
 	"idler_since": -1,
@@ -1827,27 +2015,59 @@
 			},
 			"sivy": {
 				"fear": 3
+			},
+			"yon": {
+				"trust": -1
+			}
+		},
+		"hilda": {
+			"yon": {
+				"trust": -1
+			}
+		},
+		"horst": {
+			"yon": {
+				"trust": -2
+			}
+		},
+		"laska": {
+			"yon": {
+				"trust": -2
 			}
 		},
 		"lia": {
 			"matilda": {
 				"trust": 1
+			},
+			"yon": {
+				"trust": -1
 			}
 		},
 		"matilda": {
-			"laska": {
-				"fear": 2,
-				"trust": -3
+			"yon": {
+				"trust": -2
 			}
 		},
 		"patrol_1": {
 			"sivy": {
-				"fear": 1
+				"fear": 2,
+				"trust": -1
+			},
+			"yon": {
+				"trust": -1
+			}
+		},
+		"patrol_2": {
+			"yon": {
+				"trust": -1
 			}
 		},
 		"pia": {
 			"veronika": {
 				"trust": -1
+			},
+			"yon": {
+				"trust": -2
 			}
 		},
 		"shchuka": {
@@ -1856,10 +2076,16 @@
 			},
 			"noah": {
 				"trust": 2
+			},
+			"yon": {
+				"trust": -1
 			}
 		},
 		"sivy": {
 			"veronika": {
+				"trust": -1
+			},
+			"yon": {
 				"trust": -1
 			}
 		},
@@ -1869,6 +2095,9 @@
 			},
 			"hilda": {
 				"trust": 1
+			},
+			"yon": {
+				"trust": -2
 			}
 		}
 	},

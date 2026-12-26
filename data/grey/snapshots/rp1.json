@@ -204,13 +204,6 @@
 		"done": [],
 		"held": [],
 		"inst": {
-			"tpl:bad_omen:0": {
-				"cast": {
-					"listener": "lia",
-					"seer": "hilda"
-				},
-				"t": "bad_omen"
-			},
 			"tpl:bully_the_weak:0": {
 				"cast": {
 					"bully": "sivy",
@@ -222,19 +215,28 @@
 				"cast": {
 					"scared": "pia"
 				},
-				"t": "dark_fright",
-				"until": 12640
+				"t": "dark_fright"
 			},
-			"tpl:old_debt:0": {
+			"tpl:hangover:0": {
 				"cast": {
-					"debtor": "sivy",
-					"lender": "laska"
+					"drunk": "matilda"
 				},
-				"t": "old_debt"
+				"t": "hangover"
+			},
+			"tpl:ration_missing:0": {
+				"cast": {
+					"eater": "laska",
+					"hungry": "agnes"
+				},
+				"t": "ration_missing"
 			}
 		},
 		"notice": 0,
 		"plan": [
+			[
+				15240,
+				"tpl:ration_missing:0"
+			],
 			[
 				15400,
 				"dr_pia_hanged"
@@ -280,8 +282,8 @@
 				"dr_ribbon_gone"
 			],
 			[
-				20240,
-				"tpl:old_debt:0"
+				19520,
+				"tpl:bully_the_weak:0"
 			],
 			[
 				20320,
@@ -302,6 +304,14 @@
 			[
 				22240,
 				"dr_owl_thrice"
+			],
+			[
+				23200,
+				"tpl:dark_fright:0"
+			],
+			[
+				26440,
+				"tpl:hangover:0"
 			],
 			[
 				26960,
@@ -344,10 +354,6 @@
 				"dr_twins_feast"
 			],
 			[
-				31040,
-				"tpl:bully_the_weak:0"
-			],
-			[
 				31600,
 				"dr_dice_debt"
 			],
@@ -358,10 +364,6 @@
 			[
 				32000,
 				"dr_yon_dream_said"
-			],
-			[
-				32400,
-				"tpl:bad_omen:0"
 			],
 			[
 				32480,
@@ -375,7 +377,7 @@
 	},
 	"errand": {},
 	"event_queue": [],
-	"fingerprint": "2f6367a2209320c7b2b475c8fa9630d538f269c5c8b2b044b466c24fb5c772b3",
+	"fingerprint": "062d5959783b33801bb5f0cd5d6c164313c3cae0a5ff5f992c7b75aeb96202d6",
 	"fired_once": [
 		"pro_watch_comes",
 		"pro_flask_order",

@@ -181,7 +181,8 @@ func test_he_backs_off_when_a_friend_is_near() -> void:
 	Relations.shift(FRIEND, Relations.NOAH, "trust", 3)
 	_until("22:30")
 	assert_eq(WorldState.noah_wounds, 0)
-	assert_eq(words.size(), 2, "нашёл, посмотрел и ушёл")
+	assert_eq(words.size() - _omens().size(), 2, "нашёл, посмотрел и ушёл")
+	assert_eq(_omens().size(), 1, "а друг успел предупредить")
 
 
 # --- яблоко ----------------------------------------------------------------------------
@@ -512,6 +513,67 @@ func test_another_is_sent_if_noah_hides() -> void:
 
 
 # --- общее ------------------------------------------------------------------------------------
+
+# --- друг предупреждает -------------------------------------------------------------------
+
+## Что говорит друг перед бедой.
+func _omens() -> Array:
+	return words.filter(func(w: String) -> bool: return (ArcData._clean(Troubles.DATA)["warn"]["says"] as Array).has(w))
+
+
+## Друг рядом с Ноем, пьяница далеко; до беды — hours часов.
+func _with_friend(hours: int, trust: int = 2) -> void:
+	_use("anger", hours * 60)
+	_put(DRUNK, AWAY)
+	_put(FRIEND, OPEN + Vector2i(2, 0))
+	Relations.shift(FRIEND, "noah", "trust", trust - Relations.value(FRIEND, "noah", "trust"))
+
+
+func test_a_friend_warns_when_trouble_is_near() -> void:
+	_with_friend(9)
+	_minutes(2)
+	assert_eq(_omens().size(), 1, "сказал")
+	_minutes(30)
+	assert_eq(_omens().size(), 1, "и больше не повторяет")
+	assert_eq(TroublesState.of().next_id, "anger", "беда правда придёт")
+
+
+func test_no_warning_long_before_from_a_stranger_or_from_afar() -> void:
+	_with_friend(14)
+	_minutes(5)
+	assert_eq(_omens(), [], "рано")
+	_with_friend(9, 1)
+	_minutes(5)
+	assert_eq(_omens(), [], "не друг")
+	_with_friend(9)
+	_put(FRIEND, OPEN + Vector2i(6, 0))
+	_minutes(5)
+	assert_eq(_omens(), [], "далеко")
+
+
+func test_no_trouble_no_warning() -> void:
+	_with_friend(9)
+	ArcData.overlay.erase("troubles.json")
+	World.read_arc()
+	_minutes(5)
+	assert_eq(_omens(), [], "беды выключены — и предупреждать не о чем")
+
+
+func test_the_warning_is_spent_with_its_trouble() -> void:
+	_with_friend(9)
+	_minutes(2)
+	var st: TroublesState = TroublesState.of()
+	assert_true(st.warned)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(WorldState.snapshot()))
+	st.warned = false
+	WorldState.restore(saved)
+	assert_true(TroublesState.of().warned, "сохранение помнит")
+	_put(DRUNK, OPEN + Vector2i(5, 0))
+	_jump("21:10")
+	_minutes(3)
+	assert_eq(TroublesState.of().id, "anger")
+	assert_false(TroublesState.of().warned, "к следующей беде — заново")
+
 
 func test_off_without_the_arc_file() -> void:
 	assert_false(Troubles.enabled(), "у заглушек бед нет")

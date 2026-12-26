@@ -30,6 +30,9 @@ extends RefCounted
 ## шагах, if — условия, unseen — пока человек не видит, needs — что Ной знает или взял: heard — слышал (и в прошлой
 ## жизни), saw — видел сам (или уже умер так: died — причина), got и другое — то, что дала (gives) другая кнопка.
 ## Кто-то из нужных людей уснул, погиб или дерётся — беды нет.
+##
+## warn — друг Ноя чует беду заранее (решение автора 27.12.2026, #556): когда до неё не больше hours часов, друг
+## (Relations.friend), который видит Ноя с meters метров, говорит одну из says. Раз на беду; нет беды — молчит.
 
 const DATA: String = ArcData.TROUBLES
 const ARC: String = "troubles.json"
@@ -49,6 +52,7 @@ const REACH: int = 2
 const GUARD_METERS: int = 4
 ## На сколько метров дальше слышно того, кто зовёт на весь лагерь (after).
 const SHOUT_METERS: int = 25
+const WARN_KEYS: Array[String] = ["hours", "meters", "says"]
 const ASKED: int = 4
 ## Сколько минут ждут, пока найдётся кому начать.
 const TRY_MINUTES: int = 60
@@ -63,6 +67,7 @@ const POISONED: String = "trouble_poison"
 static var _on: bool = false
 static var _arc: Dictionary = {}
 static var _list: Dictionary = {}
+static var _omen: Dictionary = {}
 
 
 static func register_words() -> void:
@@ -83,10 +88,16 @@ static func load_arc(errors: Array[String]) -> void:
 	_arc = ArcData._clean(ARC)
 	_on = not _arc.is_empty()
 	_list = {}
+	_omen = {}
 	if not _on:
 		return
 	if not ArcData.zones().has(str(_arc.get("zone", ""))):
 		errors.append("%s — zone: место, где живут люди" % ARC)
+	_omen = ArcData._clean(DATA).get("warn", {})
+	if not _omen.is_empty():
+		_keys(_omen, WARN_KEYS, "troubles.json — warn", errors)
+		if int(_omen.get("hours", 0)) <= 0 or int(_omen.get("meters", 0)) <= 0 or (_omen.get("says", []) as Array).is_empty():
+			errors.append("troubles.json — warn: нужны hours и meters больше нуля и says — варианты слов")
 	var raw: Dictionary = ArcData._clean(DATA).get("troubles", {})
 	for o: Variant in _arc.get("off", []):
 		if not raw.has(o):
@@ -238,6 +249,26 @@ static func on_minute(s: int) -> void:
 		_plan(st, s)
 	if st.next_id != "" and s >= st.next_at:
 		_begin(st, s)
+	elif st.next_id != "" and not st.warned:
+		_warn(st, s)
+
+
+## До беды недолго, а рядом друг: предупредит. Следующей в этой жизни — другими словами.
+static func _warn(st: TroublesState, s: int) -> void:
+	if _omen.is_empty() or Body.asleep() or st.next_at - s > int(_omen["hours"]) * Clock.STEPS_PER_HOUR:
+		return
+	for code: String in ArcData.npc_codes():
+		if not Relations.friend(code) or not _up(code) or not Perception.can_see(code, "noah") \
+				or Grid.metres(WorldState.person_cell(code), WorldState.noah_cell()) > int(_omen["meters"]):
+			continue
+		st.warned = true
+		var said: Array = _omen["says"]
+		var before: int = 0
+		for id: Variant in st.times:
+			before += int(st.times[id])
+		var v: int = (_roll("trouble_warn", "trouble_says", said.size()) + before) % said.size()
+		Perception.overhear([{"id": "trouble_warn_%d_%d" % [before, v], "who": code, "text": str(said[v]), "fact": ""}])
+		return
 
 
 ## Что придёт следующим: сперва те, кто обещал вернуться, потом то, чего ещё не было, — по броску мира.
@@ -284,10 +315,12 @@ static func _begin(st: TroublesState, s: int) -> void:
 		else:
 			st.again.remove_at(0)
 		st.next_id = ""
+		st.warned = false
 		return
 	if not back.is_empty():
 		st.again.remove_at(0)
 	st.clear_now()
+	st.warned = false
 	st.id = st.next_id
 	st.cast = cast
 	st.next_id = ""
