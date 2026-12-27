@@ -124,10 +124,11 @@
         "tests/test_strike_assist.gd",
         "tests/test_strike_assist.gd.uid",
         "scenes/cast_equipment.gd",
-        "scenes/noah_draw.gd"
+        "scenes/noah_draw.gd",
+        "scenes/cast_style.gd"
       ],
       "note": "Локально 7bdcbd56. 150 тестов, замах у ящика и падение Ноя на арене 1×. Общие файлы свободны. Ждём просмотра автором.",
-      "updated": "2026-12-27T00:10:25+00:00"
+      "updated": "2026-12-27T00:42:40+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
