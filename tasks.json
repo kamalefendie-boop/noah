@@ -110,7 +110,7 @@
       "issue": 500,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "intaglio/goblin_chief.res",
@@ -121,10 +121,13 @@
         "scenes/strike_assist.gd",
         "scenes/strike_assist.gd.uid",
         "tests/test_strike_assist.gd",
-        "tests/test_strike_assist.gd.uid"
+        "tests/test_strike_assist.gd.uid",
+        "scenes/cast_equipment.gd",
+        "scenes/noah_draw.gd",
+        "scenes/combat_motion.gd"
       ],
       "note": "Локально 3b2ac412. Доводка ударов, 160 тестов, видео 1×. Общие файлы свободны. Пауза до сигнала автора.",
-      "updated": "2026-12-27T02:42:33+00:00"
+      "updated": "2026-12-27T02:49:19+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
