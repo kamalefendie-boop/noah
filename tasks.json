@@ -222,10 +222,13 @@
         "tests/test_loop.gd",
         "scenes/main.gd",
         "scenes/hud.gd",
-        "core/rescues.gd"
+        "core/rescues.gd",
+        "core/perception.gd",
+        "core/growth.gd",
+        "core/world_state.gd"
       ],
       "note": "Локально 32180855. Жду разрешения автора на публикацию.",
-      "updated": "2026-12-27T00:37:41+00:00"
+      "updated": "2026-12-27T00:38:34+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
