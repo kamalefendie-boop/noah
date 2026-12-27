@@ -294,7 +294,7 @@
       "issue": 707,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-733f1fce8ed5b04f",
       "areas": [
         "core/combat.gd",
@@ -327,9 +327,10 @@
         "tools/readme.md",
         "docs/world-system.md"
       ],
-      "note": "",
-      "updated": "2026-12-27T00:39:08+00:00",
-      "slot": true
+      "note": "72bc316a9; второй коммит (перебежавший стрелок не стреляет) ждёт решения автора; ждём CI",
+      "updated": "2026-12-27T00:41:56+00:00",
+      "slot": true,
+      "pr": 710
     }
   }
 }
