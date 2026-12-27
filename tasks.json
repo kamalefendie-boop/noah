@@ -351,7 +351,7 @@
       "issue": 712,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-bf67085b3ca62275",
       "areas": [
         "art/portraits/parts",
@@ -367,7 +367,7 @@
         "scenes/turn_portraits.gd"
       ],
       "note": "Сохранено локально на 76206212, 29/29 профильных проверок. Публикация кода не разрешена.",
-      "updated": "2026-12-27T04:22:51+00:00"
+      "updated": "2026-12-27T04:24:46+00:00"
     }
   }
 }
