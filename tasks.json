@@ -170,38 +170,6 @@
       "manual": false,
       "state": "free"
     },
-    "NO-635": {
-      "title": "Лужа крови под Ноем: рисунок, кромка, скорость (Codex)",
-      "issue": 635,
-      "after": [],
-      "manual": false,
-      "state": "review",
-      "owner": "codex-b8aeec422a390123",
-      "areas": [
-        "scenes/world_view.gd",
-        "tests/test_death_show.gd",
-        "tests/test_wash.gd",
-        "wash/blood.gdshader",
-        "wash/blood.gdshader.uid",
-        "wash/effects.gd",
-        "wash/mark.gd",
-        "wash/wash.json",
-        "scenes/levels/map_air.gd",
-        "shaders/map_air.gdshader",
-        "tests/test_grove.gd",
-        "tests/test_grove.gd.uid",
-        "wash/hearth.gd",
-        "weather/airborne.gdshader",
-        "weather/airborne.gdshader.uid",
-        "weather/woodlife.gd",
-        "weather/woodlife.gd.uid"
-      ],
-      "note": "0f0d9b45, кровь и окружение. GUT 2483/2483, профильные 117/117, запуск прошёл. Ждём CI.",
-      "updated": "2026-12-27T03:41:16+00:00",
-      "slot": true,
-      "pr": 711,
-      "merging": true
-    },
     "NO-653": {
       "title": "Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex)",
       "issue": 653,

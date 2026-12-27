@@ -4,7 +4,7 @@
 
 Состояние меняет команда из [инструкции](https://github.com/kamalefendie-boop/noah/blob/main/AGENT_WORKFLOW.md). Не сливайте служебную ветку в main.
 
-Места PR · Codex 1/3: NO-635 · Claude 2/5: NO-700, NO-707 · Слияние и проверка main — NO-635
+Места PR · Codex 0/3 · Claude 2/5: NO-700, NO-707 · Слияние и проверка main — свободно
 
 Для старых рабочих копий возьмите клиент очереди из свежей main.
 
@@ -27,7 +27,6 @@
 | [NO-560](https://github.com/kamalefendie-boop/noah/issues/560) | Сюжет первой арки с автором — чат «Летопись» | По согласованию | — |  |
 | [NO-565](https://github.com/kamalefendie-boop/noah/issues/565) | Модели деревенских для первой арки: Ульрих, женщина в платке, рядовые, серп (Codex) | Свободно | — |  |
 | [NO-624](https://github.com/kamalefendie-boop/noah/issues/624) | Художественная доводка моделей-предметов: чтобы не выбивались из общей картинки (Codex) | Свободно | — |  |
-| [NO-635](https://github.com/kamalefendie-boop/noah/issues/635) | Лужа крови под Ноем: рисунок, кромка, скорость (Codex) | На ревью | codex-b8aeec422a390123 | [PR #711](https://github.com/kamalefendie-boop/noah/pull/711) · 0f0d9b45, кровь и окружение. GUT 2483/2483, профильные 117/117, запуск прошёл. Ждём CI. · scenes/world_view.gd, tests/test_death_show.gd, tests/test_wash.gd, wash/blood.gdshader, wash/blood.gdshader.uid, wash/effects.gd, wash/mark.gd, wash/wash.json, scenes/levels/map_air.gd, shaders/map_air.gdshader, tests/test_grove.gd, tests/test_grove.gd.uid, wash/hearth.gd, weather/airborne.gdshader, weather/airborne.gdshader.uid, weather/woodlife.gd, weather/woodlife.gd.uid |
 | [NO-653](https://github.com/kamalefendie-boop/noah/issues/653) | Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex) | Свободно | — |  |
 | [NO-687](https://github.com/kamalefendie-boop/noah/issues/687) | Память, дневник и следы событий лагеря | Пауза | codex-bf67085b3ca62275 | Локально dbcc49ea. По просьбе автора пауза до сигнала. Код не публиковать. · scenes/afterlife, core/life_memory.gd, core/life_memory.gd.uid, core/head.gd, core/loop_manager.gd, core/dialogues.gd, scenes/levels/story_camp.gd, data/life_memory.json, tests/test_life_memory.gd, tests/test_life_memory.gd.uid, docs/art/no-687.md, core/systems.gd, core/recorder.gd, scenes/levels/camp_world.gd, shaders/tent/canvas.gdshader, shaders/paint_probe/ink.gdshader, shaders/paint_probe/plaza.gdshader, scenes/sfx.gd, scenes/levels/camp_test.gd, tools/camp_session.gd, core/gossip.gd, core/development.gd, scenes/last_sight.gd, scenes/own_body.gd, tests/test_loop.gd, scenes/main.gd, scenes/hud.gd, core/rescues.gd, core/perception.gd, core/growth.gd, core/world_state.gd, core/combat_push.gd |
 | [NO-395](https://github.com/kamalefendie-boop/noah/issues/395) | Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов | Пауза | codex-b8aeec422a390123 | Первый этап вошёл в #708, main 3c34cc15. Остался профиль релизной сборки и проверка размера поставки. · tests/test_grid_half.gd |
