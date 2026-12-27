@@ -178,7 +178,7 @@
       "issue": 635,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "codex-b8aeec422a390123",
       "areas": [
         "scenes/world_view.gd",
@@ -199,9 +199,10 @@
         "weather/woodlife.gd",
         "weather/woodlife.gd.uid"
       ],
-      "note": "",
-      "updated": "2026-12-27T03:07:23+00:00",
-      "slot": true
+      "note": "0f0d9b45, кровь и окружение. GUT 2483/2483, профильные 117/117, запуск прошёл. Ждём CI.",
+      "updated": "2026-12-27T03:08:25+00:00",
+      "slot": true,
+      "pr": 711
     },
     "NO-653": {
       "title": "Кровь в сцене смерти: новые эффекты под камеру глаз Ноя (Codex)",
