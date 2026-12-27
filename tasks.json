@@ -110,7 +110,7 @@
       "issue": 500,
       "after": [],
       "manual": false,
-      "state": "blocked",
+      "state": "active",
       "owner": "codex-acec9c4146206888",
       "areas": [
         "intaglio/goblin_chief.res",
@@ -121,10 +121,14 @@
         "scenes/strike_assist.gd",
         "scenes/strike_assist.gd.uid",
         "tests/test_strike_assist.gd",
-        "tests/test_strike_assist.gd.uid"
+        "tests/test_strike_assist.gd.uid",
+        "scenes/cast_style.gd",
+        "scenes/combat_motion.gd",
+        "tests/test_motion_transitions.gd",
+        "scenes/noah_figure.gd"
       ],
       "note": "Локальный main 25b2da55, GUT 2498/2498, 7 ударов совпали. Общие пути свободны. Без публикации.",
-      "updated": "2026-12-27T04:25:28+00:00"
+      "updated": "2026-12-27T04:29:19+00:00"
     },
     "NO-516": {
       "title": "Интерфейс: единый материал журнала, рамка места, кнопки (Codex)",
