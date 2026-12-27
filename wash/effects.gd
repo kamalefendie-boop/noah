@@ -155,12 +155,14 @@ func _embers(at: Vector3, key: String, phase: int) -> Node3D:
 	return patch
 
 
-func spill(pos: Vector3, key: String, death: bool = false) -> Mark:
+func spill(pos: Vector3, key: String, death: bool = false, outline: int = -1) -> Mark:
 	var mark := Mark.new()
 	add_child(mark)
 	var id := "ink_death" if death else "blood_pool"
 	var ink := Color("180f0df5") if death else Color(cfg.blood)
-	mark.draw(id, Vector3(pos.x, 0., pos.z), key, ink, 1.65 if death else 1.12, .18 if death else .54, camp != null)
+	mark.draw(id, Vector3(pos.x, 0., pos.z), key, ink, 1.65 if death else float(cfg.blood_pool_m), .18 if death else .54, camp != null)
+	if not death and mark.impression != null:
+		mark.spread(float(cfg.blood_pool_seconds), _land_material(), posmod(key.hash(), 3) if outline < 0 else outline)
 	pools.append(mark)
 	if pools.size() > int(cfg.pools):
 		var faded: Variant = pools.pop_front()
@@ -168,19 +170,32 @@ func spill(pos: Vector3, key: String, death: bool = false) -> Mark:
 	return mark
 
 
-## Кровь под упавшим Ноем (#626): та же лужа, что под убитыми, но растекается медленнее — показ смерти замедлен.
+func _land_material() -> ShaderMaterial:
+	if camp != null:
+		var ground := camp.get("floor_view") as Node3D
+		var plane := ground.get_node_or_null("Land") as MeshInstance3D
+		if plane != null:
+			return plane.material_override as ShaderMaterial
+	return null
+
+
+## Затемнение начинается, пока пятно ещё растёт. Падение идёт в обычном темпе (#635).
 ## Камера глаз её не видит: в последнем взгляде крови хватает своей. На воде лужи нет.
-func bleed(at: Vector3, key: String) -> Mark:
+func bleed(at: Vector3, death_number: int) -> Mark:
 	if Senses.floor_at(Vector2i(floori(at.x), floori(at.z))) == "water" \
 			or (camp != null and camp.get("floor_view").on_ford(Vector2(at.x, at.z))):
 		return null
-	var mark := spill(at, key)
+	var mark := spill(at, "noah:%d" % death_number, false, pool_outline(death_number))
 	if mark.impression == null:
 		return null
-	mark.impression._fps = float(cfg.noah_pool_fps)
 	for part: VisualInstance3D in mark.find_children("*", "VisualInstance3D", true, false):
 		part.layers = 1 << (WorldView.DARK_LAYER - 1)
 	return mark
+
+
+## Форма зависит только от номера смерти. Повторный показ не меняет рисунок.
+static func pool_outline(death_number: int) -> int:
+	return posmod(death_number - 1, 3)
 
 
 func after_fall(actor: Node3D, sk: Skeleton3D, key: String, seconds: float) -> void:
