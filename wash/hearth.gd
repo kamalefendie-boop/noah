@@ -11,6 +11,7 @@ var surfaces: Array[ShaderMaterial] = []
 var fire: ShaderMaterial
 var smoke: InkFx
 var lamp: OmniLight3D
+var lamp_anchor := Vector3.ZERO
 var ground_glow: ShaderMaterial
 var prop: Node3D
 var cfg: Dictionary
@@ -149,8 +150,13 @@ func update_heat(age: float,dark: bool,burn: float = 1.) -> void:
 		for child: Node in prop.get_children():
 			if child is OmniLight3D:
 				lamp=child
+				lamp_anchor = lamp.position
 				break
 	if is_instance_valid(lamp):
+		# Источник ходит за вершиной пламени. Ночь и реальная геометрия
+		# задают тени, исходное положение лампы не дрейфует.
+		var tip := Vector3(.079*sin(t*.9)+.048*sin(1.71*t),.12*(surge-.5),.073*cos(t*.76))
+		lamp.position = lamp_anchor + tip*burn*(.61 if small else 1.)
 		lamp.light_color = Color("ffac60").lerp(Color("ffad5c"),dusk)
 		lamp.omni_attenuation = lerpf(2.,1.48,dusk)
 		lamp.light_energy = lerpf(1.68 if small else 2.2,3.65 if small else 5.85,dusk) * beat * glow

@@ -5,6 +5,7 @@ var coat: ShaderMaterial
 var ttl := 0.0
 var age := 0.0
 var ink: Color
+var spread_seconds := 0.0
 
 
 func draw(id: String, pos: Vector3, key: String, color: Color, size: float, wet: float,
@@ -24,11 +25,33 @@ func draw(id: String, pos: Vector3, key: String, color: Color, size: float, wet:
 		set_process(false)
 
 
+## Оставляем последний силуэт для маски DeathShow. Сам цвет наносит только
+## плоскость на земле, чтобы проекция декали не окрашивала лежащее тело.
+func spread(seconds: float, land: ShaderMaterial, outline: int) -> void:
+	impression.set_process(false)
+	var stamp: Texture2D = impression._ground_frames.back()
+	impression._decal.texture_albedo = stamp
+	impression._decal.visible = false
+	coat.shader = preload("res://wash/blood.gdshader")
+	coat.set_shader_parameter("stamp", stamp)
+	coat.set_shader_parameter("outline", outline)
+	if land != null:
+		for param: String in ["weights0", "weights1", "extent", "margin"]:
+			coat.set_shader_parameter(param, land.get_shader_parameter(param))
+	spread_seconds = seconds
+	set_process(true)
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(impression):
 		queue_free()
 		return
 	age += delta
+	if spread_seconds > 0.:
+		coat.set_shader_parameter("progress", minf(age / spread_seconds, 1.))
+		if age >= spread_seconds:
+			set_process(false)
+		return
 	var alpha := 1. - smoothstep(ttl * .55, ttl, age)
 	impression._decal.modulate = Color(ink, ink.a * alpha)
 	if coat != null:

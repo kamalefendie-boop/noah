@@ -12,6 +12,11 @@ func before_each() -> void:
 	TestKit.reset()
 
 
+func test_pool_shapes_cycle_between_lives_and_repeat_on_replay() -> void:
+	for life: int in range(1, 7):
+		assert_eq(Wash.pool_outline(life), (life - 1) % 3)
+
+
 func test_surface() -> void:
 	assert_true(Wash.surface_ok("mud", false, false))
 	assert_true(Wash.surface_ok("", true, false))

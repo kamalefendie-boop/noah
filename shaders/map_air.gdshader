@@ -33,6 +33,32 @@ float flecks(vec2 p,float t) {
 	return step(.67,h.z)*(1.-smoothstep(.002,.016,length(d)))*(.6+.4*sin(2.6*t+28.*h.z));
 }
 
+// Тень колод на расписанной земле. Направление задаёт светящийся
+// центр, за опорой полутень раскрывается веером.
+uniform vec2 timbers[3];
+uniform vec2 pit;
+float long_shadow(vec2 soil,vec3 light){
+	vec2 delta = soil-pit;
+	vec2 shift = light.xz-pit;
+	float occlusion=0.;
+	for(int i=0;i<3;i++){
+		vec2 a=timbers[i];
+		vec2 b=vec2(-a.y,a.x);
+		float range=dot(a,delta);
+		float dist=dot(a,shift);
+		float k=clamp((2.13-dist)/max(range-dist,.25),.32,1.);
+		float height=light.y*(1.-k);
+		float edge=abs(dot(b,mix(shift,delta,k)))-1.;
+		float blur=.048+.14*(1.-k);
+		float span=1.-smoothstep(-blur,blur,edge);
+		float post=1.-smoothstep(.09,.18+blur,abs(edge+.28));
+		float wood=smoothstep(.10,.26,height)*(1.-smoothstep(.46,.61,height));
+		float cover=max(wood*span,post*(1.-smoothstep(.24,.34,height)));
+		occlusion=max(occlusion,cover*smoothstep(2.09,2.24,range));
+	}
+	return occlusion;
+}
+
 float fire_light(vec4 lamp,vec3 p,vec3 ray) {
 	vec3 v = lamp.xyz-p;
 	vec3 diff = v-ray*max(0.,dot(v,ray));
@@ -135,7 +161,34 @@ void fragment() {
 
 	float fire = fire_light(hearth_a,wp,view)+fire_light(hearth_b,wp,view);
 	float amber = fire*(.006+.026*night)*(.57+.65*cloud);
-	float light = .196*column+1.25*sparks;
+	// Пятна света привязаны к лесу. Широкое облако движется с ветром,
+	// тень мелких ветвей качается в пределах кроны.
+	vec2 projected=wp.xz-sunlight*wp.y;
+	vec2 wave=vec2(dot(projected,vec2(.812,-.584)),dot(projected,vec2(.584,.812)))-t*vec2(.91,.16);
+	float cover=wash(wave*vec2(.016,.009));
+	float fringe=wash(wave*vec2(.048,.034)+.04*cover);
+	float shadow=smoothstep(.39,.63,cover*.81+fringe*.19);
+	float dim=1.-weather.x*.9;
+	float path=1.-smoothstep(.22,1.41,wp.y);
+	float dapple=0.;
+	if(tree>.005 && path>.01){
+		vec2 sway=squall.xy*.27+.113*vec2(sin(1.41*t+low*5.),sin(t*1.62+high*4.));
+		vec2 wood=projected+sunlight*2.1-sway;
+		float branch=wash(wood*.069);
+		float lace=wash(wood*.197+sway*.073);
+		dapple=tree*path*smoothstep(.404,.599,branch*.62+lace*.38);
+	}
+	float noon=mix(.46,.25,night);
+	float shade_wind=(shadow*noon+dapple*(.47-.22*shadow))*dim;
+	shade_wind*=mix(.5,1.,path)*(1.-smoothstep(.18,1.48,fire));
+	float reach=distance(wp.xz,pit);
+	float torch=0.;
+	if(hearth_a.w>.1 && reach<5.6 && wp.y<.10 && night>.02){
+		torch=long_shadow(wp.xz,hearth_a.xyz)*smoothstep(.1,2.5,hearth_a.w)*night;
+		torch*=1.-smoothstep(2.75,5.6,reach);
+	}
+	ink+=(1.-ink)*air.y*clamp(shade_wind+.57*torch,0.,.74);
+	float light=(.196*column+1.25*sparks)*(1.-.81*shadow);
 	float strength = air.y;
 	// Низкая дымка под деревьями и размытые края туч, без молочной пелены на лицах.
 	fog += weather.w*(.012+.108*cloud)*(.18+.82*height)*(.58+.40*woods+1.04*distance_fade);

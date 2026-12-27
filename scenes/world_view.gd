@@ -2234,7 +2234,7 @@ func pool_under_noah() -> Wash.Mark:
 	var at: Vector3 = figure.wound()
 	if wash == null or not held or not at.is_finite() or not LastSight.POOLS.has(str(Head.last_death().get("way", ""))):
 		return null
-	return wash.bleed(at + pool_shift(get_viewport().get_camera_3d()), "noah:%d" % Head.deaths.size())
+	return wash.bleed(at + pool_shift(get_viewport().get_camera_3d()), Head.deaths.size())
 
 
 ## Лужа сдвинута к зрителю: её дальний край, видный между рукой и бедром, читался отдельным пятном на теле.
