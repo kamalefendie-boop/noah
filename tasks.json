@@ -371,10 +371,11 @@
         "docs/art/no-712.md",
         "core/arc_data.gd",
         "core/portrait_identity.gd",
-        "core/portrait_identity.gd.uid"
+        "core/portrait_identity.gd.uid",
+        "scenes/turn_portraits.gd"
       ],
       "note": "",
-      "updated": "2026-12-27T03:36:14+00:00"
+      "updated": "2026-12-27T03:39:42+00:00"
     }
   }
 }
