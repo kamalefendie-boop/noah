@@ -310,6 +310,7 @@
         "scenes/action_preview.gd",
         "tests/test_battle_forecast.gd",
         "tests/test_battle_reach.gd",
+        "tests/test_combat_actions.gd",
         "tests/test_combat_arrows.gd",
         "tests/test_combat_arrows.gd.uid",
         "tests/test_combat_fatigue.gd",
@@ -324,7 +325,7 @@
         "docs/world-system.md"
       ],
       "note": "",
-      "updated": "2026-12-26T23:38:36+00:00"
+      "updated": "2026-12-27T00:33:46+00:00"
     }
   }
 }
