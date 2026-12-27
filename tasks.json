@@ -362,7 +362,22 @@
       "issue": 712,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "codex-bf67085b3ca62275",
+      "areas": [
+        "art/portraits/parts",
+        "scenes/portraits.gd",
+        "scenes/portrait_parts",
+        "data/portrait_parts.json",
+        "tests/test_portrait_parts.gd",
+        "tests/test_portrait_parts.gd.uid",
+        "docs/art/no-712.md",
+        "core/arc_data.gd",
+        "core/portrait_identity.gd",
+        "core/portrait_identity.gd.uid"
+      ],
+      "note": "",
+      "updated": "2026-12-27T03:36:14+00:00"
     }
   }
 }
