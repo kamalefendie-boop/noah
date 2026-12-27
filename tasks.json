@@ -226,10 +226,11 @@
         "core/rescues.gd",
         "core/perception.gd",
         "core/growth.gd",
-        "core/world_state.gd"
+        "core/world_state.gd",
+        "core/combat_push.gd"
       ],
       "note": "Локально 32180855. Жду разрешения автора на публикацию.",
-      "updated": "2026-12-27T00:38:34+00:00"
+      "updated": "2026-12-27T00:46:49+00:00"
     },
     "NO-395": {
       "title": "Производительность и размер сборки. Первый этап — повторные вычисления и загрузка ресурсов",
