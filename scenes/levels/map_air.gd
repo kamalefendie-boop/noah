@@ -8,6 +8,7 @@ const RES := 3
 const HOURS := [0., 4.5, 6., 7., 9., 11., 13., 16., 18., 19., 20., 21., 24.]
 const MIST := [.105, .13, .27, .23, .125, .045, .025, .04, .062, .08, .10, .115, .105]
 const SUN := [0.,0.,.20,.85,1.,.79,.44,.73,.92,.62,.06,0.,0.]
+var weather := preload("res://weather/front.gd").new()
 var paint := ShaderMaterial.new()
 var indoors: OmniLight3D
 var fires: Array[OmniLight3D] = []
@@ -70,6 +71,7 @@ func prepare(forest: FOREST, shelter: OmniLight3D, props: Dictionary) -> void:
 	paint.set_shader_parameter("crowns",ImageTexture.create_from_image(canopy(forest.cells,extent)))
 	material_override = paint
 	indoors = shelter
+	weather.bind(self, forest, paint)
 	for id: String in ["big_fire","small_fire"]:
 		if props.has(id):
 			for part: Node in props[id].get_children():
@@ -94,3 +96,11 @@ func _process(delta: float) -> void:
 		var power := lamp.light_energy if lamp.is_visible_in_tree() else 0.
 		var p := lamp.global_position
 		paint.set_shader_parameter("hearth_a" if i == 0 else "hearth_b",Vector4(p.x,p.y,p.z,power))
+	weather.update(t, Cycle.dusk(step), exposure)
+	if weather.layer != null:
+		get_viewport().set_meta(&"outdoor_air", weather.last_flow)
+
+
+func _exit_tree() -> void:
+	if weather.layer != null and get_viewport() != null:
+		get_viewport().remove_meta(&"outdoor_air")

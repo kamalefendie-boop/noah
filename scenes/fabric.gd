@@ -69,6 +69,11 @@ func _bind() -> bool:
 	else:
 		# У воспоминаний собственные материалы и прозрачность.
 		return false
+	if net.pattern.model == "noah" and _mesh.has_meta(&"etched"):
+		var hair: Variant = _material.get_shader_parameter("zones")
+		if hair is Texture2D:
+			_set_cloth("weather_hair", hair)
+			_set_cloth("weather_locks", true)
 	_set_cloth("fabric_uv", net.pattern.lookup(_mesh))
 	_set_cloth("fabric_size", Vector2i(net.pattern.columns, net.pattern.rows))
 	_set_cloth("closed_hem", net.pattern.loop)
@@ -88,6 +93,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	if not _bind():
 		return
+	var outdoor: Vector4 = get_viewport().get_meta(&"outdoor_air", Vector4.ZERO)
+	_mesh.set_instance_shader_parameter(&"weather_drape", outdoor)
 	var dead: bool = _rag.active
 	var cell: Vector2i = Vector2i(floori(pos.x), floori(pos.z))
 	if cell != _cell or dead != _dead or _grid != Grid.astar or _sleeping:

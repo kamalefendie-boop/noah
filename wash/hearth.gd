@@ -121,20 +121,25 @@ static func fire_beat(t: float, surge: float) -> float:
 	return .84 + .30 * surge + .032 * sin(2.34 * t) + .015 * sin(3.84 * t)
 
 
-func update_heat(age: float,dark: bool) -> void:
+func update_heat(age: float,dark: bool,burn: float = 1.) -> void:
 	if not is_instance_valid(prop): return
 	var dusk := SkyCycle.dusk(WorldState.step)
 	if dark!=last_dark:
 		smoke._mat.set_shader_parameter("tint",Color(cfg.ash_night if dark else cfg.ash_day))
 		last_dark=dark
+	# Пар остаётся над углями. Свет, звук и тени гаснут вместе с пламенем.
+	var glow := .012+.988*burn*burn
+	prop.set_meta(&"fire_crackle",burn)
+	fire.set_shader_parameter("burn",burn)
+	smoke._mat.set_shader_parameter("burn",burn)
 	var t := age*4.4+phase
 	var surge := .5+.26*sin(t*.71)+.16*sin(t*1.39+.65)+.08*sin(t*2.85)
 	var beat := fire_beat(t, surge)
 	if ground_glow != null:
-		ground_glow.set_shader_parameter("strength", lerpf(.20,.65,dusk) * beat)
+		ground_glow.set_shader_parameter("strength", lerpf(.20,.65,dusk) * beat * glow)
 	for mat: ShaderMaterial in surfaces:
 		mat.set_shader_parameter("pulse",t*.38)
-		mat.set_shader_parameter("heat",beat*lerpf(.76,1.31,dusk))
+		mat.set_shader_parameter("heat",beat*lerpf(.76,1.31,dusk)*lerpf(.22,1.,burn))
 	var flow := Vector4(t,age,surge,lerpf(1.,1.46,dusk))
 	fire.set_shader_parameter("flow",flow)
 	smoke._mat.set_shader_parameter("flow",flow)
@@ -148,8 +153,8 @@ func update_heat(age: float,dark: bool) -> void:
 	if is_instance_valid(lamp):
 		lamp.light_color = Color("ffac60").lerp(Color("ffad5c"),dusk)
 		lamp.omni_attenuation = lerpf(2.,1.48,dusk)
-		lamp.light_energy = lerpf(1.68 if small else 2.2,3.65 if small else 5.85,dusk) * beat
-		var occlusion := .68 * smoothstep(.08,.84,dusk) if DisplayOptions.shadows == "high" else 0.
+		lamp.light_energy = lerpf(1.68 if small else 2.2,3.65 if small else 5.85,dusk) * beat * glow
+		var occlusion := .68 * burn * smoothstep(.08,.84,dusk) if DisplayOptions.shadows == "high" else 0.
 		if lamp.shadow_enabled != (occlusion > .001):
 			lamp.shadow_enabled = occlusion > .001
 		lamp.shadow_opacity = occlusion

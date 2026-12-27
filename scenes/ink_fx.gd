@@ -6,6 +6,8 @@ extends Node3D
 ## поворот к камере и по направлению на экране считает шейдер. Лежащий (ground) — Decal сверху.
 ## Вариант — от ключа события (sha256), не случайно. Без графики (headless) эффектов нет.
 
+const Cloud := preload("res://wash/ink_cloud.gd")
+var _ink_smoke := false
 const FILE: String = "res://data/fx.json"
 const DIR: String = "res://assets/fx/"
 const FRAME: int = 512
@@ -167,17 +169,22 @@ func lift(priority: int) -> void:
 
 ## Летящий эффект в точке at (мир), dir — направление удара в мире (для направленных). key — для варианта.
 static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: String) -> InkFx:
+	var kind := Cloud.effect(id, key)
+	var battle := kind != id
+	id = kind
 	var e: Dictionary = effect(id)
 	if not can_show() or e.is_empty() or str(e["kind"]) != "fly" or parent == null or not parent.is_inside_tree():
 		return null
-	var file: String = str((e["files"] as Array)[pick(id, key)])
+	var choice := key + ":" + str(parent.get_child_count()) if battle else key
+	var file: String = str((e["files"] as Array)[pick(id, choice)])
 	var fx: InkFx = InkFx.new()
 	fx._setup(e, frames_of(file))
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
 	fx._mat = ShaderMaterial.new()
-	fx._mat.shader = _shader
+	fx._ink_smoke = id in ["billows", "pot_wisp"]
+	fx._mat.shader = Cloud.PAINT if fx._ink_smoke else _shader
 	fx._mat.set_shader_parameter("atlas", _texture(file))
 	fx._mat.set_shader_parameter("frames", float(fx._frames))
 	fx._mat.set_shader_parameter("tint", _color(e))
@@ -199,6 +206,8 @@ static func fly(parent: Node3D, id: String, at: Vector3, dir: Vector3, key: Stri
 		fx._add_ring()
 	parent.add_child(fx)
 	fx.global_position = at
+	if fx._ink_smoke:
+		Cloud.prepare(fx, fx._mat, parent, battle, id == "pot_wisp")
 	return fx
 
 
@@ -285,6 +294,9 @@ func _setup(e: Dictionary, frames: int) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _ink_smoke:
+		_mat.set_shader_parameter("frame", fmod(_t * _fps, float(_frames)))
+		return
 	var f: int = int(_t * _fps)
 	if _decal != null:
 		_decal.texture_albedo = _ground_frames[mini(f, _ground_frames.size() - 1)]

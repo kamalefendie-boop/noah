@@ -6,6 +6,7 @@ uniform vec2 sight_corner;
 varying float elevation;
 varying float axis_offset;
 uniform bool birch = false;
+uniform vec4 squall;
 uniform float wind_time = -1.;
 uniform vec2 figures[16];
 uniform int figure_count = 0;
@@ -93,6 +94,8 @@ void vertex() {
 		flex *= 1.-press;
 	}
 #endif
+	vec3 sway = vec3(squall.x,0.,squall.y) * flex * (4.6 + 1.2*gust);
+	VERTEX += transpose(mat3(MODEL_MATRIX))*sway;
 	VERTEX.x += flex*gust;
 	VERTEX.z += flex*.54*sin(wave*1.14+VERTEX.z);
 	fade = dot(INV_VIEW_MATRIX[2].xyz,MAIN_CAM_INV_VIEW_MATRIX[2].xyz)>.999 ? INSTANCE_CUSTOM.z : -1.;

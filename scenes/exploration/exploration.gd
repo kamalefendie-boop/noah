@@ -41,6 +41,9 @@ const LOST_ACTION: String = "Действие больше недоступно"
 
 func _start_play() -> void:
 	super()
+	var pointer := preload("res://scenes/exploration/quill_cursor.gd").new()
+	pointer.journal = _hud.journal
+	_hud.add_child(pointer)
 	_hud.person_menu = true
 	_combat_hud._tip.add_theme_stylebox_override("panel", Ink.Print.plate("black", 10))
 	_hud.turn_strip.status.add_theme_font_override("font", Ink.Print.BOLD)

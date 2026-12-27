@@ -14,6 +14,8 @@ var areas: Dictionary = {}
 var tracks: Array[Mark] = []
 var pools: Array[Mark] = []
 var night := false
+var basins: Basins
+const Basins := preload("res://weather/basins.gd")
 var glows: Array[MeshInstance3D] = []
 var age := 0.
 var neighbours := 0.
@@ -231,11 +233,18 @@ func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -
 	var earth := surface_ok(floor_id,camp != null,ford)
 	var fresh := blood_step(model, ford or floor_id == "water", earth and not contact.pivot)
 	if not earth: return
+	var damp := basins.wet if basins != null else 0.
+	var depth := 0.
+	if damp > .01 and floor_id != "snow":
+		depth = basins.contact(self,model,contact,key,quiet)
 	var running: bool = contact.speed > 3.75
 	if not contact.pivot:
 		var mark := Mark.new()
 		add_child(mark)
 		var ink: Color = SOLES[fresh - 1] if fresh > 0 else Color(cfg.wet)
+		if fresh == 0:
+			ink = ink.lerp(Color("281811cc"),damp*.8)
+		ink.a *= 1.-.87*depth
 		ink.a *= .51 if quiet else (1. if running else .85)
 		var side := 1. if contact.side == 0 else -1.
 		var stamp: int = contact.side + (3 if fresh == SOLES.size() else 0)
@@ -245,7 +254,7 @@ func _print_step(contact: Dictionary, key: String, quiet: bool, model: Node3D) -
 		if tracks.size()>int(cfg.prints):
 			var old: Variant = tracks.pop_front()
 			if is_instance_valid(old): old.queue_free()
-	if quiet or floor_id in ["mud","snow"]: return
+	if quiet or damp > .31 or (basins != null and basins.rain > .27) or floor_id in ["mud","snow"]: return
 	var strength := .64 if contact.pivot else (1. if running else .61)
 	var tint := Color(cfg.dust_dark if night else cfg.dust_sun)
 	tint.a *= strength
@@ -293,6 +302,8 @@ func _actor(actor: Node3D, rig: Skeleton3D, hero: bool, delta: float, outdoors: 
 	if attack: state.effort = maxf(state.effort,.84)
 	if outdoors and not contact.is_empty():
 		_print_step(contact,key+str(contact.index),quiet,actor.get_node_or_null("Model") as Node3D)
+	if basins != null:
+		basins.coat(actor.get_node_or_null("Model") as Node3D,delta)
 	if not outdoors or not night or not cfg.cold_nights: return
 	state.next_breath -= delta
 	if state.next_breath>0. or attack: return
@@ -335,7 +346,8 @@ func _process(delta: float) -> void:
 	age += delta
 	formation.update(view, delta)
 	for effect: Hearth in hearths:
-		effect.update_heat(age,night)
+		var burn := 1. if basins == null else Basins.flame(basins.soaked,basins.rain,effect.small)
+		effect.update_heat(age,night,burn)
 	for i: int in range(glows.size() - 1, -1, -1):
 		if not is_instance_valid(glows[i]):
 			glows.remove_at(i)

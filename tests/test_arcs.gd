@@ -24,6 +24,44 @@ func after_each() -> void:
 	TestKit.reset()
 
 
+func test_arc_list_isolated_from_callers_and_overrides() -> void:
+	var saved: Array = ArcData.arcs_override
+	ArcData.arcs_override = []
+	var first: Array[Dictionary] = ArcData.arcs()
+	var expected: Array[Dictionary] = first.duplicate(true)
+	first[0].title = "замена"
+	assert_eq_deep(ArcData.arcs(), expected)
+	ArcData.arcs_override = saved
+	assert_eq(ArcData.arcs()[1].id, "arc_two")
+
+
+func test_map_reads_follow_overlay_without_sharing_writable_arrays() -> void:
+	var real_size: Vector2i = ArcData.map_size()
+	ArcData.overlay["map.json"] = {"width": 5, "height": 6, "props": [{"x": 1, "y": 2}]}
+	var copy: Dictionary = ArcData.map()
+	copy.props[0].x = 4
+	assert_eq(ArcData.map_size(), Vector2i(5, 6))
+	assert_eq(ArcData.blocked_cells(), [Vector2i(1, 2)] as Array[Vector2i])
+	ArcData.overlay["map.json"].width = 8
+	ArcData.overlay["map.json"].props.clear()
+	assert_eq(ArcData.map_size(), Vector2i(8, 6))
+	assert_true(ArcData.blocked_cells().is_empty())
+	ArcData.overlay.erase("map.json")
+	assert_eq(ArcData.map_size(), real_size)
+
+
+func test_optional_tables_follow_arc_and_overlay() -> void:
+	var first: Dictionary = ArcData.fatigue_data()
+	assert_true(first.is_read_only())
+	assert_true(is_same(first, ArcData.fatigue_data()))
+	ArcData.overlay["fatigue.json"] = {"spent_moves": 17}
+	assert_eq(ArcData.fatigue_data().spent_moves, 17)
+	ArcData.overlay.erase("fatigue.json")
+	assert_eq_deep(ArcData.fatigue_data(), first)
+	assert_true(ArcData.use_arc("arc_two"))
+	assert_false(is_same(first, ArcData.fatigue_data()))
+
+
 func _e(list: Array) -> Array[Dictionary]:
 	var errors: Array[String] = []
 	var out: Array[Dictionary] = Rules.compile_effects(list, "тест", errors)

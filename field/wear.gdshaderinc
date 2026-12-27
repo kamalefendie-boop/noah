@@ -6,6 +6,7 @@ uniform sampler2D stamp : filter_linear_mipmap,repeat_disable;
 uniform int kit = 0;
 uniform float hem_wear=0.;
 uniform float baldric=0.;
+uniform vec3 boot_mud = vec3(0.);
 float imprint(vec2 p) {
 	return texture(stamp,clamp(.5+p,.002,.998)).a;
 }
@@ -39,6 +40,20 @@ vec3 wear(vec3 base, vec3 r, float face_mask) {
 		float dust=clamp(lower*(.48+.38*fleck+.14*fray)+.24*fleck*(1.-smoothstep(.52,.79,h)),0.,1.);
 		vec3 earth=mix(vec3(.073,.035,.017),vec3(.219,.123,.062),smoothstep(.01,.21,bright));
 		base=mix(base,earth*(.61+bright*.78),dust*hem_wear);
+	}
+	// Прилипает к ткани в позе привязки, по отдельности на каждой ноге.
+	if (boot_mud.x+boot_mud.y>.0 && r.y < fit.x && face_mask<.05) {
+		float dirt = mix(boot_mud.y,boot_mud.x,smoothstep(-.045,.045,r.x));
+		float h = r.y/max(.35,fit.x);
+		vec2 lay = vec2(r.x+.56*r.z,r.y+.33*r.z);
+		float stain = imprint(fract(lay*vec2(2.7,2.15))-.5);
+		float spatter = imprint(fract(lay*vec2(8.4,5.3)+.15)-.5);
+		float hem = .59*dirt+.15*stain+.13*spatter;
+		float coat = (1.-smoothstep(hem-.095,hem+.05,h))*(.60+.37*stain);
+		coat += .84*spatter*stain*(1.-smoothstep(hem+.08,hem+.29,h));
+		vec3 earth = mix(vec3(.155,.074,.030),vec3(.048,.022,.011),boot_mud.z);
+		earth *= .55+min(1.08,bright*4.7);
+		base = mix(base,earth,clamp(coat*smoothstep(.0,.27,dirt),0.,.94));
 	}
 	if (condition.y>.0) {
 		float low=1.-smoothstep(.21,.57,r.y/fit.x);

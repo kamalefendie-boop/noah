@@ -6,9 +6,12 @@ uniform sampler2D scene : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D paper : filter_linear_mipmap, repeat_enable;
 uniform sampler2D crowns : filter_linear, repeat_disable;
 uniform vec2 land_size;
+uniform sampler2D basin : filter_linear, repeat_disable;
 uniform vec3 sun = vec3(.6,.5,-.4);
 uniform vec4 climate;
 uniform vec2 air;
+uniform vec4 weather;
+uniform vec4 squall;
 uniform vec4 hearth_a;
 uniform vec4 hearth_b;
 
@@ -97,7 +100,7 @@ void fragment() {
 	// Ветер сносит два слоя тушевой дымки вдоль земли. Верхние ветки
 	// и головы перед туманом получают меньше рассеянного света.
 	vec2 bank = vec2(dot(foot,vec2(.825,-.565)),dot(foot,vec2(.565,.825)));
-	vec2 drift = vec2(-.21,.027)*t;
+	vec2 drift = vec2(-.21,.027)*t - squall.xy*.15;
 	float low = wash((bank+drift)*vec2(.038,.106));
 	float high = wash((bank+drift*1.58)*vec2(.098,.245)+low*.043);
 	float cloud = smoothstep(.29,.74,.72*low+.28*high);
@@ -118,7 +121,7 @@ void fragment() {
 	float stand = texture(crowns,(foot+sunlight*1.35)/land_size).r;
 	float tree = smoothstep(.035,.76,.76*stand+.58*woods);
 	float beam = 0.;
-	float lit = climate.y*tree*(.60+.49*cloud);
+	float lit = climate.y*(1.-.98*weather.x)*tree*(.60+.49*cloud);
 	if (lit>.001) {
 		vec2 tile = floor(foot/5.6);
 		for (int k=0;k<4;k++) {
@@ -134,10 +137,60 @@ void fragment() {
 	float amber = fire*(.006+.026*night)*(.57+.65*cloud);
 	float light = .196*column+1.25*sparks;
 	float strength = air.y;
+	// Низкая дымка под деревьями и размытые края туч, без молочной пелены на лицах.
+	fog += weather.w*(.012+.108*cloud)*(.18+.82*height)*(.58+.40*woods+1.04*distance_fade);
+	mist = mix(mist,mix(vec3(.14,.18,.215),vec3(.040,.069,.104),night),weather.x*.84);
 	float alpha = clamp((light+fog+amber)*strength,0.,.86);
 	vec3 glow = strength*(gold*light+mist*fog+vec3(.96,.29,.05)*amber);
 	// Чёрный пигмент только затемняет, исключая белые штрихи в ночи.
 	float opacity = alpha+(1.-alpha)*ink;
+	if (weather.x + weather.z > .001) {
+		// Привязка к земле сохраняет рисунок луж при прокрутке. Тон и
+		// отражения складываются с тушью за один проход, без размытия.
+		float floor_mask = 1.-smoothstep(.038,.145,abs(wp.y));
+		float damp = weather.z*strength;
+		float sky = weather.x*strength;
+		float cast = sky*(.195+.20*cloud)*(1.-.66*night);
+		float shine = 0.;
+		vec3 reflected = vec3(0.);
+		if (floor_mask*damp > .001) {
+			// Крупные углубления остаются тёмными дольше земли вокруг них.
+			float hollow = texture(basin,foot/land_size).r;
+			float relief = hollow + .072*(grain-.5);
+			float margin = .94-.39*damp;
+			float fill = smoothstep(.12,.51,damp);
+			float edge = relief-margin;
+			float pool = smoothstep(-.011,.023,edge)*fill;
+			float rim_wet = smoothstep(-.118,-.025,edge)*(1.-pool)*fill;
+			float wick = smoothstep(-.024,-.006,edge)*(1.-pool)*fill;
+			float bed_wet = smoothstep(.06,.8,damp+.54*(hollow-.5))*smoothstep(.0,.2,damp);
+			// Широкий след неба, полутон низких веток и прерывистый край тушью.
+			vec2 along = vec2(dot(foot,vec2(.7071,-.7071)),dot(foot,vec2(.7071)));
+			float riffle = wash(along*vec2(.11,1.02)-vec2(.006,.105)*t);
+			float streak = smoothstep(.56,.73,.73*riffle+.27*grain);
+			float branch = wash(along*vec2(.24,.036)+vec2(.0,riffle*.12));
+			float shade_tree = smoothstep(.32,.63,branch+woods*.19);
+			float flash = smoothstep(.59,.76,riffle)*smoothstep(.44,.61,grain);
+			float border = 1.-smoothstep(.004,.013,abs(edge-.014));
+			float silver = fill*border*smoothstep(.44,.71,grain)*(.4+.6*streak);
+			shine = floor_mask*(.029*bed_wet*streak+pool*(.38+.16*streak+.14*flash)+.27*silver);
+			vec3 water = mix(vec3(.085,.103,.109),vec3(.021,.033,.056),night);
+			water *= .88-.53*shade_tree+.42*streak;
+			water += mix(vec3(.105,.121,.109),vec3(.042,.052,.061),night)*(.8*silver+.61*flash);
+			cast += floor_mask*(.19*rim_wet+.41*wick+.09*bed_wet);
+			// Разорванная отражённая дорожка от ближнего костра.
+			vec2 ca = foot-hearth_a.xz;
+			vec2 cb = foot-hearth_b.xz;
+			vec2 lamp = dot(ca,ca) < dot(cb,cb) ? ca : cb;
+			vec2 mirror = vec2(dot(lamp,vec2(.707,-.707)),dot(lamp,vec2(.707)));
+			float strip = exp2(-4.1*mirror.x*mirror.x-.37*mirror.y*mirror.y)*smoothstep(.1,.76,mirror.y);
+			reflected = water+vec3(.84,.264,.048)*strip*(.11+.72*streak)*night*min(1.,max(hearth_a.w,hearth_b.w));
+		}
+		float darken = clamp(cast+.145*damp*floor_mask,0.,.62)*(1.-.72*min(1.,fire));
+		float veil = 1.-(1.-darken)*(1.-shine);
+		glow += (1.-opacity)*(reflected*shine+vec3(.004,.012,.022)*cast);
+		opacity += (1.-opacity)*veil;
+	}
 	ALBEDO = glow/max(.0001,opacity);
 	ALPHA = opacity;
 }

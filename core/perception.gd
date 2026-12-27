@@ -41,6 +41,10 @@ var zone_access_data: Dictionary = {}
 
 
 func load_arc(errors: Array[String]) -> void:
+	_danger_key = []
+	_danger_cache = {}
+	_zone_region = Rect2i()
+	_zone_masks = PackedInt64Array()
 	zone_access_data = {}
 	Witnesses.load_arc(errors)
 	var zones: Dictionary = ArcData.zones()
@@ -161,13 +165,13 @@ func can_see(a: String, b: String) -> bool:
 
 ## У Ноя в пределах 1,5 м видны семь соседних клеток. Прямо за спиной остаётся слепая зона.
 ## Не расширяем конус чужого взгляда или сектор удара самого Ноя.
-func noah_sees_cell(cell: Vector2i) -> bool:
+func noah_sees_cell(cell: Vector2i, light_key: String = "", penalty: int = -1) -> bool:
 	var origin := WorldState.noah_cell()
 	var offset := cell - origin
 	if offset == Vector2i.ZERO or Grid.metres(origin, cell) > 1:
-		return can_see_cell(origin, WorldState.noah_dir, cell)
+		return can_see_cell(origin, WorldState.noah_dir, cell, false, light_key)
 	var straight: bool = offset.x == 0 or offset.y == 0 or absi(offset.x) == absi(offset.y)
-	if straight and offset.sign() == -WorldState.DIRS[WorldState.noah_dir] or noah_view_range(cell) < 1:
+	if straight and offset.sign() == -WorldState.DIRS[WorldState.noah_dir] or noah_view_range(cell, penalty, light_key) < 1:
 		return false
 	if absi(offset.x) == 1 and absi(offset.y) == 1:
 		if Grid.blocks_sight(origin + Vector2i(offset.x, 0)) and Grid.blocks_sight(origin + Vector2i(0, offset.y)):
@@ -187,24 +191,11 @@ func crouched_behind_cover(observer: Vector2i, cell: Vector2i) -> bool:
 
 ## Клетка луча (тот же Брезенхем, что line_clear) прямо перед концом.
 func _cell_before(a: Vector2i, b: Vector2i) -> Vector2i:
-	var x: int = a.x
-	var y: int = a.y
-	var dx: int = absi(b.x - a.x)
-	var dy: int = -absi(b.y - a.y)
-	var sx: int = 1 if a.x < b.x else -1
-	var sy: int = 1 if a.y < b.y else -1
-	var err: int = dx + dy
-	var prev: Vector2i = a
-	while not (x == b.x and y == b.y):
-		prev = Vector2i(x, y)
-		var e2: int = 2 * err
-		if e2 >= dy:
-			err += dy
-			x += sx
-		if e2 <= dx:
-			err += dx
-			y += sy
-	return prev
+	# По главной оси всегда шаг. По малой — только при наклоне больше 1/2:
+	# при равенстве Брезенхем делает его раньше. Не обходим весь луч второй раз.
+	var d: Vector2i = b - a
+	return b - Vector2i(signi(d.x) if 2 * absi(d.x) > absi(d.y) else 0,
+			signi(d.y) if 2 * absi(d.y) > absi(d.x) else 0)
 
 
 ## Погас огонь-предмет (Ной залил или задул, #440): кто видел огонь или стоял в его свете, замечает,
@@ -284,8 +275,8 @@ func bush_hides(observer: Vector2i, cell: Vector2i, noah: bool) -> bool:
 
 
 ## Дальность взгляда Ноя до клетки с учётом сна (Body.view_minus).
-func noah_view_range(cell: Vector2i) -> int:
-	return maxi(0, view_range(cell) - Body.view_minus())
+func noah_view_range(cell: Vector2i, penalty: int = -1, light_key: String = "") -> int:
+	return maxi(0, view_range(cell, false, light_key) - (Body.view_minus() if penalty < 0 else penalty))
 
 
 ## Увидит ли человек Ноя, если тот окажется в клетке (для конусов; Ной в том же виде, что сейчас:
@@ -296,19 +287,28 @@ func sees_noah_at(who: String, cell: Vector2i) -> bool:
 		return can_see(who, "noah")
 	if not _active(who) or RunState.no_noah:
 		return false
-	var at: Vector2i = WorldState.person_cell(who)
-	var d: int = Grid.metres(at, cell)
-	if d > Senses.max_view():
+	var origin: Vector2i = WorldState.person_cell(who)
+	var dir: int = WorldState.person_dir(who)
+	if Grid.metres(origin, cell) > Senses.max_view() or not _facing(origin, dir, cell):
 		return false
-	var still: bool = WorldState.path.is_empty() and WorldState.busy_action == ""
-	if Head.skill_rank("stealth") >= 1 and WorldState.sneak and still and Senses.light_at(cell) < Senses.BRIGHT \
-			and d > Senses.hidden_view():
+	return _preview_visible(origin, dir, cell, _can_freeze(), _stealth_cut(), "")
+
+
+func _can_freeze() -> bool:
+	return WorldState.sneak and WorldState.path.is_empty() and WorldState.busy_action == "" and Head.skill_rank("stealth") >= 1
+
+
+## Клетка уже в секторе взгляда. Свет нужен и для «Замереть», и для дальности.
+func _preview_visible(origin: Vector2i, dir: int, cell: Vector2i, still: bool, cut: int, light_key: String) -> bool:
+	var d: int = Grid.metres(origin, cell)
+	var level: int = Senses.light_at(cell, light_key)
+	if still and d > Senses.hidden_view() and level < Senses.BRIGHT:
 		return false
-	if bush_hides(at, cell, true):
+	if not _within_reach(origin, dir, cell, d, _reach(level, cut)):
 		return false
-	if crouched_behind_cover(at, cell):
+	if bush_hides(origin, cell, true) or crouched_behind_cover(origin, cell):
 		return false
-	return can_see_cell(at, WorldState.person_dir(who), cell, true)
+	return origin == cell or line_clear(origin, cell)
 
 
 ## Чем грозит, что человек увидит Ноя в клетке (для цвета конуса): DANGER_NONE — видит, но ему всё
@@ -324,12 +324,22 @@ const DANGER_CATCH: int = 2
 func danger_at(who: String, cell: Vector2i, memo: Variant = null) -> int:
 	if not sees_noah_at(who, cell):
 		return -1
+	var fixed: int = _fixed_danger(who)
+	return fixed if fixed >= 0 else _zone_danger(who, cell, memo)
+
+
+## Не зависит от клетки. Отрицательный ответ означает, что нужны правила места.
+func _fixed_danger(who: String) -> int:
 	if Hunts.holds(who):
 		return DANGER_CATCH
 	if Relations.avoids(who):
 		return DANGER_NONE
 	if WorldState.busy_action != "" and Actions.is_suspicious_to(WorldState.busy_action, who):
 		return DANGER_CATCH
+	return -1
+
+
+func _zone_danger(who: String, cell: Vector2i, memo: Variant) -> int:
 	var acc: Dictionary = access_info_at(cell) if memo == null else _access_by_zones(cell, memo)
 	var access: String = str(acc["access"])
 	if access == "allowed":
@@ -343,38 +353,61 @@ func danger_at(who: String, cell: Vector2i, memo: Variant = null) -> int:
 
 
 ## Цвет конуса по клеткам вокруг человека: {клетка: DANGER_*}, только те, где он увидит Ноя.
-## Считается раз на шаг мира и состояние Ноя (показ зовёт каждый кадр): кэш — только показ,
-## мир его не читает и в снимки он не идёт.
+## Для показа и подсказки. Сбрасывается при смене шага, света, состояния Ноя или наблюдателя.
 var _danger_cache: Dictionary = {}
 var _danger_key: Array = []
+## Границы зон постоянны до загрузки следующей карты. Один int на клетку, −1 — ещё не смотрели.
+var _zone_masks: PackedInt64Array = PackedInt64Array()
+var _zone_region: Rect2i
 
 
 ## Доступ зависит только от того, в каких местах клетка: один расчёт на набор.
 func _access_by_zones(cell: Vector2i, memo: Dictionary) -> Dictionary:
-	var key: int = 0
-	var bit: int = 1
-	for z: Variant in zone_access_data:
-		if zone_covers(cell, str(z)):
-			key |= bit
-		bit <<= 1
+	var region: Rect2i = Grid.astar.region
+	if zone_access_data.size() > 63 or not region.has_point(cell):
+		return access_info_at(cell)  # знаковый бит зарезервирован
+	if _zone_region != region:
+		_zone_region = region
+		_zone_masks.resize(region.get_area())
+		_zone_masks.fill(-1)
+	var offset: Vector2i = cell - region.position
+	var index: int = offset.y * region.size.x + offset.x
+	var key: int = _zone_masks[index]
+	if key == -1:
+		key = 0
+		var bit: int = 1
+		for z: Variant in zone_access_data:
+			if zone_covers(cell, str(z)):
+				key |= bit
+			bit <<= 1
+		_zone_masks[index] = key
+	# Сам доступ (тревога, пропуск, хозяин на месте) живёт только в пределах одного обхода.
 	if not memo.has(key):
 		memo[key] = access_info_at(cell)
 	return memo[key]
 
 
 func danger_map(who: String) -> Dictionary:
+	var light_key: String = Senses.static_light_key()
 	var key: Array = [WorldState.step, WorldState.noah_x, WorldState.noah_y, WorldState.sneak,
 			WorldState.path.is_empty(), WorldState.busy_action, WorldState.hidden,
-			Head.skill_rank("stealth"), str(WorldState.items.get("hands", "")), Hunts.hunter()]
+			Head.skill_rank("stealth"), str(WorldState.items.get("hands", "")), Hunts.hunter(),
+			RunState.no_noah, Senses.view_light_key(light_key)]
 	if key != _danger_key:
 		_danger_key = key
 		_danger_cache = {}
-	if _danger_cache.has(who):
-		return _danger_cache[who]
+	var origin: Vector2i = WorldState.person_cell(who)
+	var dir: int = WorldState.person_dir(who)
+	var active: bool = _active(who) and not RunState.no_noah
+	var pose: Array = [origin, dir, active]
+	if _danger_cache.has(who) and _danger_cache[who].pose == pose:
+		return _danger_cache[who].cells
 	var out: Dictionary = {}
-	if _active(who):
-		var origin: Vector2i = WorldState.person_cell(who)
-		var dir: int = WorldState.person_dir(who)
+	if active:
+		var still: bool = _can_freeze()
+		var cut: int = _stealth_cut()
+		var fixed: int = _fixed_danger(who)
+		var noah: Vector2i = WorldState.noah_cell()
 		var memo: Dictionary = {}
 		var area: Rect2i = Grid.astar.region.intersection(Rect2i(origin, Vector2i.ONE).grow(Grid.cells(Senses.max_view())))
 		for y: int in range(area.position.y, area.end.y):
@@ -382,37 +415,35 @@ func danger_map(who: String) -> Dictionary:
 				var cell: Vector2i = Vector2i(x, y)
 				if not _facing(origin, dir, cell):
 					continue  # вне конуса не увидит — без расчёта света (#463)
-				var d: int = danger_at(who, cell, memo)
-				if d >= 0:
-					out[cell] = d
-	_danger_cache[who] = out
+				if cell == noah:
+					if not can_see(who, "noah"):
+						continue
+				elif not _preview_visible(origin, dir, cell, still, cut, light_key):
+					continue
+				out[cell] = fixed if fixed >= 0 else _zone_danger(who, cell, memo)
+	_danger_cache[who] = {"pose": pose, "cells": out}
 	return out
 
 
 ## «Замереть» (скрытность 1): крадётся, стоит и ничего не делает не на свету — виден только вплотную,
 ## даже в чужом конусе.
 func frozen() -> bool:
-	return Head.skill_rank("stealth") >= 1 and WorldState.sneak and WorldState.path.is_empty() \
-			and WorldState.busy_action == "" and Senses.light_at(WorldState.noah_cell()) < Senses.BRIGHT
+	return _can_freeze() and Senses.light_at(WorldState.noah_cell()) < Senses.BRIGHT
 
 
-func can_see_cell(from: Vector2i, dir: int, cell: Vector2i, preview_noah: bool = false) -> bool:
+func can_see_cell(from: Vector2i, dir: int, cell: Vector2i, preview_noah: bool = false, light_key: String = "") -> bool:
 	if from == cell:
 		return true
+	if not _facing(from, dir, cell):
+		return false
 	var d: int = Grid.metres(from, cell)
-	var reach: int = view_range(cell, preview_noah)
-	if d > reach:
-		return false
-	# Половина угла 60°: dot ≥ ½·|f|·|v| ⇔ 4·dot² ≥ |f|²·|v|² — в целых числах, без дробей.
-	var f: Vector2i = WorldState.DIRS[dir]
-	var v: Vector2i = cell - from
-	var dot: int = f.x * v.x + f.y * v.y
-	if dot <= 0 or 4 * dot * dot < (f.x * f.x + f.y * f.y) * (v.x * v.x + v.y * v.y):
-		return false
+	var reach: int = view_range(cell, preview_noah, light_key)
+	return _within_reach(from, dir, cell, d, reach) and line_clear(from, cell)
+
+
+func _within_reach(from: Vector2i, dir: int, cell: Vector2i, d: int, reach: int) -> bool:
 	# Краем глаза видно ближе (senses.json → edge_divisor).
-	if d > 1 and not in_center(from, dir, cell) and d > maxi(1, reach / Senses.edge_divisor):
-		return false
-	return line_clear(from, cell)
+	return d <= reach and (d <= maxi(1, reach / Senses.edge_divisor) or in_center(from, dir, cell))
 
 
 ## Клетка прямо перед взглядом — не дальше 30° от него: 4·dot² ≥ 3·|f|²·|v|².
@@ -428,13 +459,18 @@ func in_center(from: Vector2i, dir: int, cell: Vector2i) -> bool:
 ## Дальность взгляда до клетки — по свету в ней (Senses.light_at: светло, полумрак, темно).
 ## Ноя («Скрытность»): разглядят на skills.json → stealth.numbers.view_cells клеток короче за ступень,
 ## но не короче, чем из-за укрытия (senses.json → view.hidden). Конусы на земле берут это отсюда же.
-func view_range(cell: Vector2i, preview_noah: bool = false) -> int:
-	var reach: int = Senses.view_for(Senses.light_at(cell))
-	if preview_noah or cell == WorldState.noah_cell():
-		var cut: int = roundi(Growth.per_rank("stealth", "view_cells"))
-		if cut > 0:
-			reach = maxi(mini(reach, Senses.hidden_view()), reach - cut)
-	return reach
+func view_range(cell: Vector2i, preview_noah: bool = false, light_key: String = "") -> int:
+	var cut: int = _stealth_cut() if preview_noah or cell == WorldState.noah_cell() else 0
+	return _reach(Senses.light_at(cell, light_key), cut)
+
+
+func _stealth_cut() -> int:
+	return roundi(Growth.per_rank("stealth", "view_cells"))
+
+
+func _reach(level: int, cut: int) -> int:
+	var reach: int = Senses.view_for(level)
+	return maxi(mini(reach, Senses.hidden_view()), reach - cut) if cut > 0 else reach
 
 
 ## Зона освещена целиком (zones.json → lit / lit_if) — для света по клеткам (Senses).

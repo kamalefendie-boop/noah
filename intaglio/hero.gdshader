@@ -119,6 +119,9 @@ void fragment(){
 	float thread=clamp((paper_value(mid)+.006)/(paper_value(broad)+.006),.32,1.24);
 	float underarm=fold*(1.-smoothstep(.02,.10,paper_value(ALBEDO)))*(1.-.5*pen);
 	ALBEDO+=underarm*thread*vec3(.061,.041,.019);
+	// Мокрое сукно темнее, скользящий блик остаётся только на гребнях волос и коже ремня.
+	ALBEDO *= 1.-weather_drape.z*(1.-face)*(.17+.08*locks);
+	crown_reflection *= 1.+weather_drape.z*(.32*stock.y+.36*strand*locks);
 	}
 	ALBEDO=mix(ALBEDO,vec3(.246,.117,.064)*(1.-.29*edge),.96*wrist);
 	ROUGHNESS = 1.;
