@@ -364,16 +364,17 @@
       "issue": 721,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "assets/props/food_kit.png",
         "tools/art/props/food",
         "tools/art/props/readme.md"
       ],
-      "note": "",
-      "updated": "2026-12-28T12:27:33+00:00",
-      "slot": true
+      "note": "Краска еды в тоне лагеря; полный GUT 2499/2499, ждёт CI",
+      "updated": "2026-12-28T12:27:46+00:00",
+      "slot": true,
+      "pr": 726
     },
     "NO-722": {
       "title": "Никто не проходит сквозь предметы лагеря",
