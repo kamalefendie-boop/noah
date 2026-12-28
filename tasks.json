@@ -327,16 +327,17 @@
       "issue": 714,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-ada03fdd764a1012",
       "areas": [
         "docs/plot",
         "docs/reviews/personal-threads-fable-2026-12-28.md",
         "docs/reviews/readme.md"
       ],
-      "note": "",
-      "updated": "2026-12-28T02:37:46+00:00",
-      "slot": true
+      "note": "Черновик личных арок и разбор Fable, только документы",
+      "updated": "2026-12-28T02:37:50+00:00",
+      "slot": true,
+      "pr": 716
     },
     "NO-715": {
       "title": "Еда в лагере: корзины, связки и нарезка на кухне",
