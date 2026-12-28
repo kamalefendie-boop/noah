@@ -403,7 +403,14 @@
       "issue": 724,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-ada03fdd764a1012",
+      "areas": [
+        "docs/plot",
+        "docs/reviews/personal-threads-fable-2026-12-28.md"
+      ],
+      "note": "",
+      "updated": "2026-12-28T12:02:43+00:00"
     }
   }
 }
