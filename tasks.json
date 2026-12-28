@@ -312,15 +312,16 @@
       "issue": 713,
       "after": [],
       "manual": false,
-      "state": "active",
+      "state": "review",
       "owner": "agent-94490bd96fd0673a",
       "areas": [
         "docs/voices.md",
         "docs/reviews/voices-fable-2026-12-28.md"
       ],
-      "note": "",
-      "updated": "2026-12-28T02:37:42+00:00",
-      "slot": true
+      "note": "ce0f61616f, только docs; ждёт решения автора, до него не сливать",
+      "updated": "2026-12-28T02:38:05+00:00",
+      "slot": true,
+      "pr": 717
     },
     "NO-714": {
       "title": "Сюжет: личные арки людей лагеря и аудит Fable",
