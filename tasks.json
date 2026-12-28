@@ -355,7 +355,14 @@
       "issue": 713,
       "after": [],
       "manual": false,
-      "state": "free"
+      "state": "active",
+      "owner": "agent-94490bd96fd0673a",
+      "areas": [
+        "docs/voices.md",
+        "docs/reviews/voices-fable-2026-12-28.md"
+      ],
+      "note": "",
+      "updated": "2026-12-28T02:22:24+00:00"
     }
   }
 }
