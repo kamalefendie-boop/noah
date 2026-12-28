@@ -382,19 +382,21 @@
         "scenes/levels/tent/shell.gd",
         "scenes/levels/camp_grid.gd",
         "scenes/levels/camp_motion.gd",
-        "scenes/levels/footing.gd",
-        "scenes/levels/footing.gd.uid",
-        "scenes/levels/camp/footing.json",
+        "core/footing.gd",
+        "core/footing.gd.uid",
+        "data/camp_footing.json",
         "core/combat_grid.gd",
         "tools/footing",
         "tests/test_footing.gd",
         "tests/test_footing.gd.uid",
         "data/grey/painted_terrain.json",
+        "data/srok/painted_terrain.json",
         "data/grey/snapshots",
-        "data/grey/paths"
+        "data/grey/paths",
+        "tools/bake_camp_terrain.gd"
       ],
       "note": "",
-      "updated": "2026-12-28T11:39:46+00:00"
+      "updated": "2026-12-28T11:58:24+00:00"
     }
   }
 }
