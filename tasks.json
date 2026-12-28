@@ -325,7 +325,8 @@
         "tests/test_prop_kit.gd"
       ],
       "note": "",
-      "updated": "2026-12-28T02:35:01+00:00"
+      "updated": "2026-12-28T03:30:52+00:00",
+      "slot": true
     }
   }
 }
