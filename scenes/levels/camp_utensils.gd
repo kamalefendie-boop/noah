@@ -57,6 +57,7 @@ func prepare(job: String, scale_factor: float) -> void:
 					_put(self, "dough_board", Vector3(0, h, .45))
 					_put(bowl, "dough")
 					_put(self, "flour", Vector3(-.324, h, .50))
+					_put(self, "eggs", Vector3(.335, h, .38))
 				"grind":
 					bowl.position = Vector3(-.066, h + .059, .44)
 					_put(bowl, "mortar", Vector3.DOWN * .059)
@@ -68,7 +69,12 @@ func prepare(job: String, scale_factor: float) -> void:
 					_put(bowl, "vial", Vector3.DOWN * .055)
 					_put(self, "mortar", Vector3(.105, h, .335), 0., Vector3.ONE * .85)
 				"prepare":
-					_put(self, "board", Vector3(0, h, .45))
+					# Нарезка у дальнего края: ближе к человеку ходят руки и нож.
+					_put(self, "dough_board", Vector3(0, h, .45))
+					var top := h + .021
+					_put(self, "carrot_cut", Vector3(-.20, top, .52)).rotation.y = .3
+					_put(self, "onion_cut", Vector3(.02, top, .53)).rotation.y = .2
+					_put(self, "cabbage_half", Vector3(.21, top, .47)).rotation.y = -.35
 					_put(hand_tool, "cook_knife")
 				"desk":
 					_put(self, "paper", Vector3(-.085, h, .49))

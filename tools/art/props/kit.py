@@ -178,9 +178,9 @@ def mug(part, m=None, fill="wine"):
     mo.tube(part, "pole", [m@Vector((.066+.045*math.sin(t), 0, .035+.045*(1-math.cos(t)))) for t in [math.pi*i/6 for i in range(7)]], .009, 6)
 
 def loaf(part, m, r=.1):
-    mo.lump(part, "bread", m @ at(k=(r*1.25, r, r*.95)), 3, .62, 14, .04)
-    for k in (-.45, 0, .45):
-        mo.rod(part, "dough", m@Vector((r*k-.012, -r*.45, r*.57)), m@Vector((r*k+.012, r*.45, r*.57)), .008, n=5)
+    """Булка на подносе: надрез крестом. Большой каравай — в food/food.py."""
+    mo.lump(part, "bread", m @ at(k=(r*1.12, r*1.05, r*.95)), 3, .62, 14, .04)
+    for a in (.4, .4+math.pi/2): mo.lump(part, "dough", m @ Matrix.Rotation(a, 4, "Z") @ at(0, 0, r*.52, k=(r*.72, r*.13, r*.46)), 5, .62, 10, .03)
 
 def jug(part, m=None, fill="wine"):
     m = m or Matrix()
@@ -274,7 +274,7 @@ turned("smoke_pot", "clay2", "dark", [(.045, 0), (.075, .04), (.07, .09), (.04, 
 def flask(part, key, cork="pole"):
     mo.lathe(part, key, [(.045, 0), (.052, .03), (.05, .09), (.02, .125), (.018, .16), (.024, .165)], 14); mo.disc(part, key, .045, 0, 14); mo.rod(part, cork, (0, 0, .158), (0, 0, .185), .017, .015, 8)
 flask("oil", "clay2"); flask("vial", "glass"); flask("flask", "leather")
-loaf("bread", at(0, 0, .06)); mo.lump("bundle", "plum", at(0, 0, .07, k=(.13, .11, .12)), 9, .6, 14, .09)
+mo.lump("bundle", "plum", at(0, 0, .07, k=(.13, .11, .12)), 9, .6, 14, .09)
 for a in (.5, 2.4, 3.9): mo.rod("bundle", "plum", (0, 0, .135), (.07*math.cos(a), .07*math.sin(a), .185), .022, .006, 6)
 mo.lump("shoe", "leather", at(.05, 0, .04, k=(.09, .042, .05)), 2, .8, 12, .05); mo.lathe("shoe", "leather", [(.036, .01), (.044, .05), (.04, .10)], 12, m=at(-.04, 0, 0)); mo.disc("shoe", "dark", .036, .085, 12, at(-.04, 0, 0))
 

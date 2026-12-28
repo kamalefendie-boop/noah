@@ -1,10 +1,12 @@
 extends RefCounted
-## Наборы предметов из Blender (tools/art/props/kit.py): лагерная мелочь и предметы боя с кострами.
+## Наборы предметов из Blender (tools/art/props/kit.py и food/food.py): лагерная мелочь, предметы боя с
+## кострами, еда.
 ## У набора одна развёртка и два материала на всё. Имя вещи — имя узла в GLB; начало координат у опоры,
-## у инструментов — в ладони. «<вещь>_hot» — её угли: светят и ночью.
+## у инструментов — в ладони, у висящих связок — у петли. «<вещь>_hot» — её угли: светят и ночью.
 const SETS: Array[Array] = [
 	[preload("res://assets/props/camp_kit.glb"), preload("res://assets/props/camp_kit.png")],
-	[preload("res://assets/props/field_kit.glb"), preload("res://assets/props/field_kit.png")]]
+	[preload("res://assets/props/field_kit.glb"), preload("res://assets/props/field_kit.png")],
+	[preload("res://assets/props/food_kit.glb"), preload("res://assets/props/food_kit.png")]]
 const HOT := "_hot"
 const HOT_GLOW := 1.7
 const INK := preload("res://assets/props/prop_ink.gdshader")

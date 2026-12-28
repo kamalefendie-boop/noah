@@ -3,6 +3,7 @@ extends RefCounted
 const Cut = preload("res://scenes/levels/mill/building_cutaway.gd")
 const Mill = preload("res://scenes/levels/mill/mill.gd")
 const Wheel = preload("res://scenes/levels/mill/wheel.gd")
+const Larder = preload("res://scenes/levels/larder.gd")
 const PROJECTOR: Shader = preload("res://shaders/paint_probe/mill_ink.gdshader")
 const ART_DIR: String = "res://assets/paint_probe/"
 const CENTER: Vector3 = Vector3(68.5,0,88.1)
@@ -16,6 +17,11 @@ func setup(objects: Dictionary) -> void:
 	var wheel: Wheel = objects.mill_wheel as Wheel
 	_building(mill,"mill",Vector2(4144,1848))
 	_building(kitchen,"kitchen",Vector2(2608,288))
+	# После росписи: у припасов своя краска, проекция их не трогает.
+	var larder: Larder = Larder.new()
+	larder.name = "Larder"
+	kitchen.add_child(larder)
+	larder.furnish()
 	var drive: Texture2D = load(ART_DIR+"mill_drive.jpg") as Texture2D
 	_project(wheel,wheel.rotor,drive,Vector2(400,512))
 	_project(mill,mill.gear,drive,Vector2(1130,230))
