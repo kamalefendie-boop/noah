@@ -360,6 +360,13 @@
       "after": [],
       "manual": false,
       "state": "free"
+    },
+    "NO-722": {
+      "title": "Никто не проходит сквозь предметы лагеря",
+      "issue": 722,
+      "after": [],
+      "manual": false,
+      "state": "free"
     }
   }
 }
