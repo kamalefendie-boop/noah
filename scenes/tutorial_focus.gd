@@ -1,20 +1,28 @@
 class_name TutorialFocus
 extends CanvasLayer
 ## Обучение на экране (решение автора 23.12.2026, #513): слова задачи в плашке и сведение взгляда к одной
-## точке — рамка сходится к тому, что надо нажать, вокруг темнеет, рядом короткое слово. Дальше рамка
-## тихо пульсирует, пока дело не сделано; топчется на месте — сведение повторяется. Цель за кадром —
-## стрелка у края. Что показывать, решает Prologue; здесь только место на экране. Мышь не перехватывает.
+## точке — рамка сходится к тому, что надо нажать, рядом короткое слово; топчется на месте — сведение
+## повторяется. Цель за кадром — стрелка у края. Что показывать, решает Prologue; здесь только место.
+##
+## Замок (решение автора 26.12.2026, #700): пока ждём нажатия, всё, кроме этого места, тёмное, и нажать можно
+## только туда; щелчок в окне делает само дело точки. Идёт дело или чужой ход — светло, но нажатий тоже нет.
+## Подсказать нечего и ничего не происходит — ввод свободен: обучение не может запереть игрока. Esc — всегда.
 
 const Ink = preload("res://scenes/exploration/ink.gd")
 const Figures = preload("res://scenes/exploration/figures.gd")
 const PersonMenu = preload("res://scenes/exploration/person_menu.gd")
 const SHADE: Shader = preload("res://scenes/tutorial_focus.gdshader")
 
-## Рамка сходится, темнота держится и уходит, секунды.
+## Рамка сходится; темнота приходит и уходит, секунды.
 const CONVERGE: float = 0.45
-const HOLD: float = 0.9
-const RELEASE: float = 0.6
-const DARK: float = 0.5
+const RELEASE: float = 0.3
+const DARK: float = 0.6
+## Нажимать нечего, только посмотреть: темнеет лишь на столько секунд.
+const GLANCE: float = 1.35
+## Точка есть, а показать её негде, или точки нет и ничего не идёт: через столько секунд ввод свободен.
+const LOST: float = 0.7
+## Запас вокруг цели, в котором щелчок ещё считается, пиксели.
+const REACH: float = 8.0
 ## С какого запаса вокруг цели рамка начинает сходиться, пиксели.
 const FAR: float = 420.0
 ## Точка та же, а игрок ничего не делает столько секунд — показать ещё раз.
@@ -38,12 +46,20 @@ var _here: Vector2i
 var _rect: Rect2
 var _ground: bool = false
 var _off: bool = false
+## Человек или его дело: на экране уже строка меню, а не сама фигура.
+var _button_there: bool = false
 ## Точка — строка списка: слово сбоку, чтобы не закрыть соседние строки.
 var _row: bool = false
 var _words: String = ""
 var _task: String = ""
 var _task_id: String = ""
 var _done_left: float = 0.0
+var _point: Dictionary = {}
+var _dark: float = 0.0
+## Последнее окно: темнота уходит, а точки уже нет.
+var _window: Rect2
+## Сколько секунд нечего показать.
+var _lost: float = 0.0
 
 
 func _init(main: Node3D) -> void:
@@ -92,10 +108,104 @@ func _go() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if plate.visible and event is InputEventKey and event.keycode == KEY_TAB:
-		if event.pressed and not event.echo:
+	if not locked():
+		if plate.visible and event is InputEventKey and event.keycode == KEY_TAB:
+			if event.pressed and not event.echo:
+				_go()
+			get_viewport().set_input_as_handled()
+		return
+	if not event.is_pressed() or not (event is InputEventKey or event is InputEventMouseButton):
+		return  # мышь двигать можно, отпустить кнопку — тоже
+	if event is InputEventKey:
+		if _key_passes(event as InputEventKey):
+			return
+	elif _click_passes(event as InputEventMouseButton):
+		return
+	get_viewport().set_input_as_handled()
+
+
+## Ввод сейчас только через точку внимания.
+func locked() -> bool:
+	var alone: bool = not WorldState.combat.is_empty() and CombatLessons.finished()  # дальше Ной дерётся сам
+	return available() and not alone and _lost < LOST
+
+
+## Куда можно нажать; пусто — сейчас никуда.
+func window() -> Rect2:
+	if _off:
+		return edge.get_global_rect() if edge.visible else Rect2()
+	return _rect
+
+
+## Клавиша, которая делает то же, что точка. Esc — пауза — всегда.
+func _key_passes(key: InputEventKey) -> bool:
+	if key.keycode == KEY_ESCAPE:
+		return true
+	if key.echo or not window().has_area():
+		return false
+	if _off:
+		if key.keycode == KEY_TAB:
 			_go()
-		get_viewport().set_input_as_handled()
+		return false
+	match str(_point.get("kind", "")):
+		"hud":
+			return key.keycode == {"end_turn": KEY_SPACE, "sneak": KEY_CTRL, "wait": KEY_Z}[_point["id"]]
+		"field":
+			if key.keycode == KEY_F and _turning():
+				_main.call("_submit", "cface:%d" % Rules.dir_towards(CombatGrid.noah(), _point["cell"]))
+	return false
+
+
+## Точка боя — враг, которого Ной не видит: сперва повернуться.
+func _turning() -> bool:
+	return _point.get("kind", "") == "field" and _point["id"] != "" and not Combat.noah_sees(str(_point["id"]))
+
+
+## Кнопки интерфейса нажимаются сами. Щелчок по месту в мире делаем отсюда: с края окна он попал бы в соседнюю
+## клетку, а над целью может лежать полоса или меню.
+func _click_passes(click: InputEventMouseButton) -> bool:
+	if click.button_index != MOUSE_BUTTON_LEFT or not window().has_area() or not window().grow(REACH).has_point(click.position):
+		if click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			_age = 0.0  # мимо — рамка сходится ещё раз
+		return false
+	if _off or _on_control():
+		return true
+	var kind: String = str(_point["kind"])
+	if kind in ["look", "turn"] or _turning():
+		return false
+	var menu: PersonMenu = _main.get("menu")
+	if is_instance_valid(menu) and menu.visible:
+		menu.close()
+	if not WorldState.combat.is_empty():
+		_press_field(click)
+	elif kind == "cell":
+		_walk(_point["cell"], click)
+	else:
+		var npc: String = str(_point["npc"])
+		if menu.options(npc).is_empty():
+			_walk(_point["cell"], click)  # далеко или не видно: сперва подойти
+		else:
+			_main.call("_open_person", npc, false)
+	return false
+
+
+## Точка — кнопка или строка, а не место в мире.
+func _on_control() -> bool:
+	return _point["kind"] in ["hud", "say"] or _point["kind"] in ["button", "person"] and _button_there
+
+
+func _walk(cell: Vector2i, click: InputEventMouseButton) -> void:
+	_main.call("_submit", "move:%d,%d%s" % [cell.x, cell.y, ",run" if click.shift_pressed or click.double_click else ""])
+
+
+func _press_field(click: InputEventMouseButton) -> void:
+	var cell: Vector2i = _point["cell"]
+	if CombatDodge.is_asking():
+		_main.call("_submit", "cdodge:%d,%d" % [cell.x, cell.y])
+		return
+	var hit: FigurePick = FigurePick.new(_main.get("_camera"), click.position, [] as Array[MeshInstance3D])
+	hit.cell = CombatGrid.from_world(cell) if _point["kind"] == "cell" else cell
+	_main.call("_click_hit", hit, false, "body")
 
 
 ## Обучение идёт, и поверх игры ничего не открыто.
@@ -115,6 +225,9 @@ func _process(delta: float) -> void:
 		edge.hide()
 		_shade.hide()
 		_rect = Rect2()
+		_point = {}
+		_dark = 0.0
+		_lost = 0.0
 		_off = false
 		_key = ""
 		_canvas.queue_redraw()
@@ -123,7 +236,11 @@ func _process(delta: float) -> void:
 	_update_plate(shot, delta)
 	var busy: bool = _done_left > 0.0 or (not WorldState.combat.is_empty() and (_main.get("_view") as WorldView).is_playing())
 	var point: Dictionary = {} if busy else shot.point
+	_point = point
 	_locate(point)
+	if point.is_empty() and Dialogues.is_open():
+		_choice()
+	_lost = 0.0 if busy or _rect.has_area() or _running(shot) else _lost + delta
 	edge.visible = _off and shot.can_go()
 	edge.text = "Показать  ·  Tab" if WorldState.combat.is_empty() else "Показать"
 	edge.reset_size()
@@ -138,27 +255,60 @@ func _process(delta: float) -> void:
 		_still = 0.0
 	else:
 		_age += delta
-	_shade.visible = _rect.has_area() and not _calm(point) and _dark() > 0.0
+	if _rect.has_area():
+		_window = _frame()
+	var wanted: bool = _rect.has_area() and WorldState.path.is_empty() and locked() \
+			and (point.get("kind", "") != "look" or _age < GLANCE)
+	_dark = move_toward(_dark, DARK if wanted else 0.0, delta * DARK / (CONVERGE if wanted else RELEASE))
+	_shade.visible = _dark > 0.0
 	if _shade.visible:
-		var frame: Rect2 = _frame()
 		_paint.set_shader_parameter("screen", _shade.size)
-		_paint.set_shader_parameter("window", Vector4(frame.get_center().x, frame.get_center().y, frame.size.x * 0.5, frame.size.y * 0.5))
-		_paint.set_shader_parameter("round_by", _corner(frame))
-		_paint.set_shader_parameter("strength", _dark())
+		_paint.set_shader_parameter("window", _halves(_window))
+		_paint.set_shader_parameter("round_by", _corner(_window))
+		_paint.set_shader_parameter("reading", _halves(_reading()))
+		_paint.set_shader_parameter("strength", _dark)
 	_canvas.queue_redraw()
 
 
-## Между делами гуляй сколько хочешь: кнопка ожидания отмечена, но мир не темнеет. В разговоре тоже: читают.
-func _calm(point: Dictionary) -> bool:
-	return point.is_empty() or point["kind"] == "say" or _shot().lesson.is_empty() and WorldState.combat.is_empty()
+## Что-то идёт само: ждём, нажимать нечего.
+func _running(shot: PrologueView) -> bool:
+	if not WorldState.combat.is_empty():
+		return not Combat.waits_for_noah()
+	return shot.showing() or WorldState.busy_action != "" or WorldState.wait_until >= 0 or WorldState.auto_errand \
+			or not WorldState.path.is_empty() or Body.asleep() or WorldState.noah_frozen() \
+			or shot.point.is_empty() and str(shot.lesson.get("hint", "-")) == ""
 
 
-## В бою — слабее: строку урока и очередь хода читают в то же время.
-func _dark() -> float:
-	var most: float = DARK if WorldState.combat.is_empty() else DARK * 0.65
-	if _age < CONVERGE:
-		return most * _age / CONVERGE
-	return most * (1.0 - clampf((_age - CONVERGE - HOLD) / RELEASE, 0.0, 1.0))
+## Ответ любой: окно — все ответы разговора, без слова и рамки на одном.
+func _choice() -> void:
+	_rect = _control_rect((_main.get("_hud") as Hud).dialogue.options)
+	_point = {"kind": "say", "id": ""}
+	_words = ""
+
+
+## Что при этом надо прочесть: разговор целиком, строка урока в бою, мысль Ноя, чужая реплика.
+func _reading() -> Rect2:
+	if Dialogues.is_open():
+		return _control_rect((_main.get("_hud") as Hud).dialogue.body)
+	var thought: Label = (_main.get("_combat_hud") as Node).get("_lesson")
+	if is_instance_valid(thought) and thought.is_visible_in_tree():
+		return _control_rect(thought).grow(6.0)
+	for line: Label in [_main.get("_thought"), _main.get("_subtitle")]:
+		if line.is_visible_in_tree() and line.text != "":
+			return _text_rect(line).grow(10.0)
+	return Rect2()
+
+
+## Место самих слов: строка по центру шире своего текста.
+static func _text_rect(line: Label) -> Rect2:
+	var box: Rect2 = line.get_global_rect()
+	var words: Vector2 = line.get_theme_font("font").get_multiline_string_size(line.text, HORIZONTAL_ALIGNMENT_CENTER,
+			box.size.x, line.get_theme_font_size("font_size"))
+	return box.grow_individual((words.x - box.size.x) * 0.5, 0.0, (words.x - box.size.x) * 0.5, 0.0)
+
+
+static func _halves(box: Rect2) -> Vector4:
+	return Vector4(box.get_center().x, box.get_center().y, box.size.x * 0.5, box.size.y * 0.5)
 
 
 ## Рамка в этот миг: издалека сходится к точке, потом чуть дышит.
@@ -212,6 +362,7 @@ func _locate(point: Dictionary) -> void:
 	_ground = false
 	_off = false
 	_row = false
+	_button_there = false
 	_words = str(point.get("words", ""))
 	if point.is_empty():
 		return
@@ -223,13 +374,15 @@ func _locate(point: Dictionary) -> void:
 			_row = true
 		"button":
 			_rect = _control_rect(_action_button(str(point["id"]), str(point["npc"])))
-			_row = _rect.has_area() and str(point["npc"]) != ""
+			_button_there = _rect.has_area()
+			_row = _button_there and str(point["npc"]) != ""
 			if not _rect.has_area() and str(point["npc"]) != "":
 				_person(str(point["npc"]))
 				_words = "Щёлкни по человеку"
 		"person":
 			_rect = _control_rect(_talk_row(str(point["npc"])))
 			_row = _rect.has_area()
+			_button_there = _row
 			if _row:
 				_words = "Нажми"
 			if not _rect.has_area():
