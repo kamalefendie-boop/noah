@@ -4,6 +4,7 @@ import numpy as np, cv2
 S = 2                       # рисуем вдвое крупнее листа
 SH = 4
 INK = "15100d"
+EARTH, CHROMA = 70, 31     # тон лагеря в градусах круга Lab и потолок насыщенности
 
 
 def rgb(c):
@@ -13,6 +14,17 @@ def rgb(c):
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+def weather(im):
+    """Общая пелена: светлое темнее, яркое глуше, тон на треть ближе к бурому лагерю (замер по кадру, #721)."""
+    L, a, b = cv2.split(cv2.cvtColor(im.astype(np.float32) / 255, cv2.COLOR_RGB2LAB))
+    L = L * (.82 - .13 * smooth(50, 92, L))
+    c = CHROMA * np.tanh(.86 * np.hypot(a, b) / CHROMA)
+    turn = (np.degrees(np.arctan2(b, a)) - EARTH + 180) % 360 - 180
+    h = np.radians(EARTH + .68 * turn)
+    out = cv2.cvtColor(cv2.merge([L, c * np.cos(h), c * np.sin(h)]).astype(np.float32), cv2.COLOR_LAB2RGB)
+    return np.round(np.clip(out, 0, 1) * 255).astype(np.uint8)
 
 
 class Pad:

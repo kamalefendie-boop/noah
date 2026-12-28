@@ -655,7 +655,7 @@ def sheet(size=2048, scale=1):
     for k in sorted(pads, key=lambda k: -pads[k].h):
         p = pads[k]
         if x + p.w > size: x, y, row = 0, y + row + 4, 0
-        big.paste(Image.fromarray(p.out(scale)), (x * scale, y * scale)); s.box[k] = (x, y, p.w, p.h)
+        big.paste(Image.fromarray(ink.weather(p.out(scale))), (x * scale, y * scale)); s.box[k] = (x, y, p.w, p.h)
         x += p.w + 4; row = max(row, p.h)
     assert y + row <= size, y + row
     s.im = big
