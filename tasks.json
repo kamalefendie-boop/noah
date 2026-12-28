@@ -363,10 +363,11 @@
       "owner": "agent-a69b70d604d43196",
       "areas": [
         "assets/props/food_kit.png",
-        "tools/art/props/food"
+        "tools/art/props/food",
+        "tools/art/props/readme.md"
       ],
       "note": "",
-      "updated": "2026-12-28T11:25:09+00:00"
+      "updated": "2026-12-28T11:25:23+00:00"
     },
     "NO-722": {
       "title": "Никто не проходит сквозь предметы лагеря",
