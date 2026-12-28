@@ -379,12 +379,11 @@
         "tests/test_footing.gd.uid",
         "data/grey/painted_terrain.json",
         "data/srok/painted_terrain.json",
-        "data/grey/snapshots",
-        "data/grey/paths",
+        "docs/index.md",
         "tools/bake_camp_terrain.gd"
       ],
       "note": "",
-      "updated": "2026-12-28T11:58:24+00:00"
+      "updated": "2026-12-28T13:00:07+00:00"
     }
   }
 }
